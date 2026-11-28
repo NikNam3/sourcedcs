@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Airfields of PersianGulf, one entry per DCS airdrome (helipads and platforms included). dcsId and dcsName verbatim from pydcs dcs/terrain/persiangulf/airports.py @ c6e16c862faf8063daff190a2495f3d3f60ad11e (refdata/tools/import-pydcs.mjs); dcsName is the exact DCS airbase name crc-sync matches on. aliases: the other names crc-sync/data/icao.json used for the same field. icao: real-world code, never a DCS value (pydcs has none); icaoKind ICAO for an assigned code, PSEUDO for a DAFIF/FAA-style location identifier (OSnn and the like, not ICAO-assigned), NONE when no code is known. source: where the code comes from, icao.json (the value it had) or docs/wip/SSOT-refdata-resolutions.md (its section). Changed only by PR.",
+  "theater": "PersianGulf",
+  "airfields": [
+    {
+      "dcsId": 1,
+      "dcsName": "Abu Musa Island",
+      "aliases": [],
+      "icao": "OIBA",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3a"
+    },
+    {
+      "dcsId": 2,
+      "dcsName": "Bandar Abbas Intl",
+      "aliases": [
+        "Bandar Abbas",
+        "Bandar Abbas International"
+      ],
+      "icao": "OIKB",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 3,
+      "dcsName": "Bandar Lengeh",
+      "aliases": [],
+      "icao": "OIBL",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 4,
+      "dcsName": "Al Dhafra AFB",
+      "aliases": [
+        "Al Dhafra"
+      ],
+      "icao": "OMAM",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 5,
+      "dcsName": "Dubai Intl",
+      "aliases": [
+        "Dubai International",
+        "Dubai"
+      ],
+      "icao": "OMDB",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 6,
+      "dcsName": "Al Maktoum Intl",
+      "aliases": [
+        "Al Maktoum International"
+      ],
+      "icao": "OMDW",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 7,
+      "dcsName": "Fujairah Intl",
+      "aliases": [
+        "Fujairah",
+        "Fujairah International"
+      ],
+      "icao": "OMFJ",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 8,
+      "dcsName": "Tunb Island AFB",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code found (SSOT-refdata-resolutions §3c)"
+    },
+    {
+      "dcsId": 9,
+      "dcsName": "Havadarya",
+      "aliases": [],
+      "icao": "OIKP",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 10,
+      "dcsName": "Khasab",
+      "aliases": [],
+      "icao": "OOKB",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 11,
+      "dcsName": "Lar",
+      "aliases": [],
+      "icao": "OISL",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 12,
+      "dcsName": "Al Minhad AFB",
+      "aliases": [
+        "Al Minhad"
+      ],
+      "icao": "OMDM",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 13,
+      "dcsName": "Qeshm Island",
+      "aliases": [],
+      "icao": "OIKQ",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 14,
+      "dcsName": "Sharjah Intl",
+      "aliases": [
+        "Sharjah"
+      ],
+      "icao": "OMSJ",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 15,
+      "dcsName": "Sirri Island",
+      "aliases": [],
+      "icao": "OIBS",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3a"
+    },
+    {
+      "dcsId": 16,
+      "dcsName": "Tunb Kochak",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code found (SSOT-refdata-resolutions §3c)"
+    },
+    {
+      "dcsId": 17,
+      "dcsName": "Sir Abu Nuayr",
+      "aliases": [],
+      "icao": "OMSN",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 18,
+      "dcsName": "Kerman",
+      "aliases": [],
+      "icao": "OIKK",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 19,
+      "dcsName": "Shiraz Intl",
+      "aliases": [],
+      "icao": "OISS",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 20,
+      "dcsName": "Sas Al Nakheel",
+      "aliases": [],
+      "icao": "OMNK",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 21,
+      "dcsName": "Bandar-e-Jask",
+      "aliases": [],
+      "icao": "OIZJ",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 22,
+      "dcsName": "Abu Dhabi Intl",
+      "aliases": [
+        "Abu Dhabi International",
+        "Abu Dhabi"
+      ],
+      "icao": "OMAA",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 23,
+      "dcsName": "Al-Bateen",
+      "aliases": [
+        "Al Bateen",
+        "Al Bateen Executive"
+      ],
+      "icao": "OMAD",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 24,
+      "dcsName": "Kish Intl",
+      "aliases": [],
+      "icao": "OIBK",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 25,
+      "dcsName": "Al Ain Intl",
+      "aliases": [
+        "Al Ain"
+      ],
+      "icao": "OMAL",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 26,
+      "dcsName": "Lavan Island",
+      "aliases": [],
+      "icao": "OIBV",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 27,
+      "dcsName": "Jiroft",
+      "aliases": [],
+      "icao": "OIKJ",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 28,
+      "dcsName": "Ras Al Khaimah Intl",
+      "aliases": [
+        "Ras Al Khaimah",
+        "Ras al-Khaimah"
+      ],
+      "icao": "OMRK",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 29,
+      "dcsName": "Liwa AFB",
+      "aliases": [
+        "Liwa"
+      ],
+      "icao": "OMLW",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3a"
+    }
+  ]
+}

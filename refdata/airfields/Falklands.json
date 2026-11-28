@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Airfields of Falklands, one entry per DCS airdrome (helipads and platforms included). dcsId and dcsName verbatim from pydcs dcs/terrain/falklands/airports.py @ c6e16c862faf8063daff190a2495f3d3f60ad11e (refdata/tools/import-pydcs.mjs); dcsName is the exact DCS airbase name crc-sync matches on. aliases: the other names crc-sync/data/icao.json used for the same field. icao: real-world code, never a DCS value (pydcs has none); icaoKind ICAO for an assigned code, PSEUDO for a DAFIF/FAA-style location identifier (OSnn and the like, not ICAO-assigned), NONE when no code is known. source: where the code comes from, icao.json (the value it had) or docs/wip/SSOT-refdata-resolutions.md (its section). Changed only by PR.",
+  "theater": "Falklands",
+  "airfields": [
+    {
+      "dcsId": 1,
+      "dcsName": "Port Stanley",
+      "aliases": [
+        "Stanley"
+      ],
+      "icao": "SFAL",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 2,
+      "dcsName": "Mount Pleasant",
+      "aliases": [],
+      "icao": "EGYP",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 3,
+      "dcsName": "San Carlos FOB",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 5,
+      "dcsName": "Rio Gallegos",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 6,
+      "dcsName": "Rio Grande",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 7,
+      "dcsName": "Ushuaia",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 8,
+      "dcsName": "Ushuaia Helo Port",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 9,
+      "dcsName": "Punta Arenas",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 10,
+      "dcsName": "Pampa Guanaco",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 11,
+      "dcsName": "San Julian",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 12,
+      "dcsName": "Puerto Williams",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 13,
+      "dcsName": "Puerto Natales",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 14,
+      "dcsName": "El Calafate",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 15,
+      "dcsName": "Puerto Santa Cruz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 16,
+      "dcsName": "Comandante Luis Piedrabuena",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 17,
+      "dcsName": "Tolhuin",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 18,
+      "dcsName": "Porvenir",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 19,
+      "dcsName": "Almirante Schroeders",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 20,
+      "dcsName": "Rio Turbio",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 21,
+      "dcsName": "Rio Chico",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 23,
+      "dcsName": "Franco Bianco",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 24,
+      "dcsName": "Goose Green",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 25,
+      "dcsName": "Hipico Flying Club",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 26,
+      "dcsName": "Gobernador Gregores",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 27,
+      "dcsName": "O'Higgins",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 29,
+      "dcsName": "Gull Point",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    }
+  ]
+}

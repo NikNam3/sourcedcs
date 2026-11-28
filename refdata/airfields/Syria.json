@@ -1,0 +1,1809 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Airfields of Syria, one entry per DCS airdrome (helipads and platforms included). dcsId and dcsName verbatim from pydcs dcs/terrain/syria/airports.py @ c6e16c862faf8063daff190a2495f3d3f60ad11e (refdata/tools/import-pydcs.mjs); dcsName is the exact DCS airbase name crc-sync matches on. aliases: the other names crc-sync/data/icao.json used for the same field. icao: real-world code, never a DCS value (pydcs has none); icaoKind ICAO for an assigned code, PSEUDO for a DAFIF/FAA-style location identifier (OSnn and the like, not ICAO-assigned), NONE when no code is known. source: where the code comes from, icao.json (the value it had) or docs/wip/SSOT-refdata-resolutions.md (its section). Changed only by PR.",
+  "theater": "Syria",
+  "airfields": [
+    {
+      "dcsId": 1,
+      "dcsName": "Abu al-Duhur",
+      "aliases": [],
+      "icao": "OS57",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 2,
+      "dcsName": "Adana Sakirpasa",
+      "aliases": [
+        "Adana"
+      ],
+      "icao": "LTAF",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 3,
+      "dcsName": "Al Qusayr",
+      "aliases": [],
+      "icao": "OS70",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 4,
+      "dcsName": "An Nasiriyah",
+      "aliases": [],
+      "icao": "OS64",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 5,
+      "dcsName": "Tha'lah",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 6,
+      "dcsName": "Beirut-Rafic Hariri",
+      "aliases": [
+        "Beirut"
+      ],
+      "icao": "OLBA",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 7,
+      "dcsName": "Damascus",
+      "aliases": [
+        "Damascus International"
+      ],
+      "icao": "OSDI",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 8,
+      "dcsName": "Marj as Sultan South",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 9,
+      "dcsName": "Al-Dumayr",
+      "aliases": [],
+      "icao": "OS61",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 10,
+      "dcsName": "Eyn Shemer",
+      "aliases": [],
+      "icao": "LLES",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 11,
+      "dcsName": "Gaziantep",
+      "aliases": [],
+      "icao": "LTAJ",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 12,
+      "dcsName": "H4",
+      "aliases": [],
+      "icao": "OJHR",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 13,
+      "dcsName": "Haifa",
+      "aliases": [],
+      "icao": "LLHA",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 14,
+      "dcsName": "Hama",
+      "aliases": [],
+      "icao": "OS58",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 15,
+      "dcsName": "Hatay",
+      "aliases": [],
+      "icao": "LTDA",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 16,
+      "dcsName": "Incirlik",
+      "aliases": [
+        "Incirlik AB"
+      ],
+      "icao": "LTAG",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 17,
+      "dcsName": "Jirah",
+      "aliases": [],
+      "icao": "OS62",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 18,
+      "dcsName": "Khalkhalah",
+      "aliases": [],
+      "icao": "OS69",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 19,
+      "dcsName": "King Hussein Air College",
+      "aliases": [],
+      "icao": "OJMF",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 20,
+      "dcsName": "Kiryat Shmona",
+      "aliases": [],
+      "icao": "LLKS",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 21,
+      "dcsName": "Bassel Al-Assad",
+      "aliases": [
+        "Latakia"
+      ],
+      "icao": "OSLK",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 22,
+      "dcsName": "Marj as Sultan North",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 23,
+      "dcsName": "Marj Ruhayyil",
+      "aliases": [],
+      "icao": "OS63",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 24,
+      "dcsName": "Megiddo",
+      "aliases": [],
+      "icao": "LLMG",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 25,
+      "dcsName": "Mezzeh",
+      "aliases": [],
+      "icao": "OS67",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 26,
+      "dcsName": "Minakh",
+      "aliases": [],
+      "icao": "OS71",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 27,
+      "dcsName": "Aleppo",
+      "aliases": [],
+      "icao": "OSAP",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 28,
+      "dcsName": "Palmyra",
+      "aliases": [],
+      "icao": "OSPR",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 29,
+      "dcsName": "Qabr as Sitt",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 30,
+      "dcsName": "Ramat David",
+      "aliases": [],
+      "icao": "LLRD",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 31,
+      "dcsName": "Kuweires",
+      "aliases": [],
+      "icao": "OS66",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 32,
+      "dcsName": "Rayak",
+      "aliases": [],
+      "icao": "OLRA",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 33,
+      "dcsName": "Rene Mouawad",
+      "aliases": [],
+      "icao": "OLKA",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 34,
+      "dcsName": "Rosh Pina",
+      "aliases": [],
+      "icao": "LLIB",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 35,
+      "dcsName": "Sayqal",
+      "aliases": [],
+      "icao": "OS68",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 36,
+      "dcsName": "Shayrat",
+      "aliases": [],
+      "icao": "OS65",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 37,
+      "dcsName": "Tabqa",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code found (SSOT-refdata-resolutions §2)"
+    },
+    {
+      "dcsId": 38,
+      "dcsName": "Taftanaz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 39,
+      "dcsName": "Tiyas",
+      "aliases": [],
+      "icao": "OS72",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 40,
+      "dcsName": "Wujah Al Hajar",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 41,
+      "dcsName": "Gazipasa",
+      "aliases": [],
+      "icao": "LTFG",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 42,
+      "dcsName": "Deir ez-Zor",
+      "aliases": [],
+      "icao": "OSDZ",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 44,
+      "dcsName": "Akrotiri",
+      "aliases": [],
+      "icao": "LCRA",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 45,
+      "dcsName": "Kingsfield",
+      "aliases": [],
+      "icao": "LCRE",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 46,
+      "dcsName": "Paphos",
+      "aliases": [],
+      "icao": "LCPH",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 47,
+      "dcsName": "Larnaca",
+      "aliases": [],
+      "icao": "LCLK",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 48,
+      "dcsName": "Lakatamia",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 49,
+      "dcsName": "Ercan",
+      "aliases": [],
+      "icao": "LCEN",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 50,
+      "dcsName": "Gecitkale",
+      "aliases": [],
+      "icao": "LCGK",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 51,
+      "dcsName": "Pinarbashi",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 52,
+      "dcsName": "Naqoura",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 53,
+      "dcsName": "H3",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 54,
+      "dcsName": "H3 Northwest",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 55,
+      "dcsName": "H3 Southwest",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 56,
+      "dcsName": "Zarqa",
+      "aliases": [],
+      "icao": "OJ38",
+      "icaoKind": "PSEUDO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 57,
+      "dcsName": "Ruwayshid",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 58,
+      "dcsName": "Sanliurfa",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "LTCS unconfirmed, which field DCS models is open (SSOT-refdata-resolutions §3c)"
+    },
+    {
+      "dcsId": 59,
+      "dcsName": "Kharab Ishk",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 60,
+      "dcsName": "Tal Siman",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 61,
+      "dcsName": "H4 Emergency",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 62,
+      "dcsName": "Nevatim",
+      "aliases": [],
+      "icao": "LLNV",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 63,
+      "dcsName": "At Tanf",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 64,
+      "dcsName": "Prince Hassan",
+      "aliases": [],
+      "icao": "OJHF",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 65,
+      "dcsName": "King Abdullah II",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 66,
+      "dcsName": "Herzliya",
+      "aliases": [],
+      "icao": "LLHZ",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 67,
+      "dcsName": "Marka",
+      "aliases": [],
+      "icao": "OJAM",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 68,
+      "dcsName": "Muwaffaq Salti",
+      "aliases": [],
+      "icao": "OJMS",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 69,
+      "dcsName": "HC01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 70,
+      "dcsName": "HC02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 71,
+      "dcsName": "HC03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 72,
+      "dcsName": "HC04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 73,
+      "dcsName": "HC05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 74,
+      "dcsName": "HC06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 75,
+      "dcsName": "Kahramanmaras",
+      "aliases": [],
+      "icao": "LTCN",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 76,
+      "dcsName": "HI08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 77,
+      "dcsName": "HI09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 79,
+      "dcsName": "HI01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 80,
+      "dcsName": "HI02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 81,
+      "dcsName": "Hatzerim",
+      "aliases": [],
+      "icao": "LLHB",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 82,
+      "dcsName": "HI03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 83,
+      "dcsName": "HI05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 84,
+      "dcsName": "HI06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 85,
+      "dcsName": "HI07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 86,
+      "dcsName": "HI11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 87,
+      "dcsName": "HI12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 88,
+      "dcsName": "Kedem",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 89,
+      "dcsName": "HS02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 90,
+      "dcsName": "Chukurova",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 91,
+      "dcsName": "Teyman",
+      "aliases": [],
+      "icao": "LLBS",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 92,
+      "dcsName": "HS05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 93,
+      "dcsName": "HS06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 94,
+      "dcsName": "HS08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 95,
+      "dcsName": "HS09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 96,
+      "dcsName": "HS10",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 97,
+      "dcsName": "HS11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 98,
+      "dcsName": "HS19",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 99,
+      "dcsName": "HS18",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 100,
+      "dcsName": "HS17",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 101,
+      "dcsName": "HS16",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 102,
+      "dcsName": "HS15",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 103,
+      "dcsName": "HS14",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 104,
+      "dcsName": "HS13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 105,
+      "dcsName": "HS12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 106,
+      "dcsName": "HS25",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 107,
+      "dcsName": "HS24",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 108,
+      "dcsName": "HS23",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 109,
+      "dcsName": "HS22",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 110,
+      "dcsName": "HS21",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 111,
+      "dcsName": "HS20",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 112,
+      "dcsName": "HI17",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 113,
+      "dcsName": "HI16",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 114,
+      "dcsName": "HI15",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 115,
+      "dcsName": "HI14",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 116,
+      "dcsName": "HI13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 117,
+      "dcsName": "HT01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 118,
+      "dcsName": "HS33",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 119,
+      "dcsName": "HMed10",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 120,
+      "dcsName": "HMed09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 121,
+      "dcsName": "HMed08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 122,
+      "dcsName": "HMed07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 123,
+      "dcsName": "HMed06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 124,
+      "dcsName": "HMed05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 125,
+      "dcsName": "HMed04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 126,
+      "dcsName": "HMed03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 127,
+      "dcsName": "HMed02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 128,
+      "dcsName": "HMed01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 129,
+      "dcsName": "HMed00",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 130,
+      "dcsName": "HMed11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 131,
+      "dcsName": "H_med_orig_08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 132,
+      "dcsName": "H_med_orig_07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 133,
+      "dcsName": "H_med_orig_06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 134,
+      "dcsName": "H_med_orig_05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 135,
+      "dcsName": "H_med_orig_04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 136,
+      "dcsName": "H_med_orig_03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 137,
+      "dcsName": "H_med_orig_02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 138,
+      "dcsName": "H_med_orig_01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 139,
+      "dcsName": "HStad06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 140,
+      "dcsName": "HStad05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 141,
+      "dcsName": "HStad04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 142,
+      "dcsName": "HStad03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 143,
+      "dcsName": "HStad02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 144,
+      "dcsName": "HStad01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 145,
+      "dcsName": "HS26",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 146,
+      "dcsName": "HS42",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 147,
+      "dcsName": "HL13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 148,
+      "dcsName": "HL12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 149,
+      "dcsName": "HS41",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 150,
+      "dcsName": "HS35",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 151,
+      "dcsName": "HL11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 152,
+      "dcsName": "HL10",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 153,
+      "dcsName": "HL09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 154,
+      "dcsName": "HL08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 155,
+      "dcsName": "HL07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 156,
+      "dcsName": "HS27",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 157,
+      "dcsName": "HL06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 158,
+      "dcsName": "HMed30",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 159,
+      "dcsName": "HMed29",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 160,
+      "dcsName": "HMed28",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 161,
+      "dcsName": "HMed27",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 162,
+      "dcsName": "HMed26",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 163,
+      "dcsName": "HMed25",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 164,
+      "dcsName": "HMed24",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 165,
+      "dcsName": "HMed23",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 166,
+      "dcsName": "HMed22",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 167,
+      "dcsName": "HMed21",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 168,
+      "dcsName": "HMed20",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 169,
+      "dcsName": "HMed19",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 170,
+      "dcsName": "HMed18",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 171,
+      "dcsName": "HMed17",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 172,
+      "dcsName": "HMed16",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 173,
+      "dcsName": "HMed15",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 174,
+      "dcsName": "HMed14",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 175,
+      "dcsName": "HMed13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 176,
+      "dcsName": "HMed12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 177,
+      "dcsName": "HOil05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 178,
+      "dcsName": "HOil04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 179,
+      "dcsName": "HOil03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 180,
+      "dcsName": "HOil02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 181,
+      "dcsName": "HOil01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 182,
+      "dcsName": "H_med_orig_09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 183,
+      "dcsName": "HS34",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 184,
+      "dcsName": "HS04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 185,
+      "dcsName": "HS07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 186,
+      "dcsName": "HI18",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 187,
+      "dcsName": "HS03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 188,
+      "dcsName": "HS36",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 189,
+      "dcsName": "HS28",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 190,
+      "dcsName": "HS29",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 191,
+      "dcsName": "HS30",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 192,
+      "dcsName": "HT02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 193,
+      "dcsName": "HI20",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 194,
+      "dcsName": "HI26",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 195,
+      "dcsName": "HI25",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 196,
+      "dcsName": "HI24",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 197,
+      "dcsName": "HI23",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 198,
+      "dcsName": "HI22",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 199,
+      "dcsName": "HI21",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 200,
+      "dcsName": "HJ04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 201,
+      "dcsName": "HJ03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 202,
+      "dcsName": "HJ02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 203,
+      "dcsName": "HJ01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 204,
+      "dcsName": "HL05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 205,
+      "dcsName": "HL04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 206,
+      "dcsName": "HL03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 207,
+      "dcsName": "HL02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 208,
+      "dcsName": "HL01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 209,
+      "dcsName": "HS32",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 210,
+      "dcsName": "HS31",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 211,
+      "dcsName": "HOil06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 212,
+      "dcsName": "HS40",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 213,
+      "dcsName": "HS39",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 214,
+      "dcsName": "HS38",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 215,
+      "dcsName": "HS37",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 216,
+      "dcsName": "Gulechoba",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 217,
+      "dcsName": "Diyarbakir",
+      "aliases": [],
+      "icao": "LTCC",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 218,
+      "dcsName": "Konya",
+      "aliases": [],
+      "icao": "LTAN",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 219,
+      "dcsName": "Adiyaman",
+      "aliases": [],
+      "icao": "LTCP",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §2"
+    },
+    {
+      "dcsId": 220,
+      "dcsName": "Tel Nof",
+      "aliases": [],
+      "icao": "LLEK",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3a"
+    },
+    {
+      "dcsId": 221,
+      "dcsName": "Ben Gurion",
+      "aliases": [],
+      "icao": "LLBG",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 222,
+      "dcsName": "Hatzor",
+      "aliases": [],
+      "icao": "LLHS",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 223,
+      "dcsName": "Palmachim",
+      "aliases": [],
+      "icao": "LLPL",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3c"
+    },
+    {
+      "dcsId": 224,
+      "dcsName": "Sanliurfa Heliport",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 225,
+      "dcsName": "T2",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 226,
+      "dcsName": "T3",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    }
+  ]
+}

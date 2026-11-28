@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Airfields of TheChannel, one entry per DCS airdrome (helipads and platforms included). dcsId and dcsName verbatim from pydcs dcs/terrain/thechannel/airports.py @ c6e16c862faf8063daff190a2495f3d3f60ad11e (refdata/tools/import-pydcs.mjs); dcsName is the exact DCS airbase name crc-sync matches on. aliases: the other names crc-sync/data/icao.json used for the same field. icao: real-world code, never a DCS value (pydcs has none); icaoKind ICAO for an assigned code, PSEUDO for a DAFIF/FAA-style location identifier (OSnn and the like, not ICAO-assigned), NONE when no code is known. source: where the code comes from, icao.json (the value it had) or docs/wip/SSOT-refdata-resolutions.md (its section). Changed only by PR.",
+  "theater": "TheChannel",
+  "airfields": [
+    {
+      "dcsId": 1,
+      "dcsName": "Abbeville Drucat",
+      "aliases": [
+        "Abbeville"
+      ],
+      "icao": "LFOI",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 2,
+      "dcsName": "Merville Calonne",
+      "aliases": [
+        "Merville"
+      ],
+      "icao": "LFQT",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 3,
+      "dcsName": "Saint Omer Longuenesse",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 4,
+      "dcsName": "Dunkirk Mardyck",
+      "aliases": [
+        "Dunkirk"
+      ],
+      "icao": "LFAK",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 5,
+      "dcsName": "Manston",
+      "aliases": [],
+      "icao": "EGMH",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 6,
+      "dcsName": "Hawkinge",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 7,
+      "dcsName": "Lympne",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 8,
+      "dcsName": "Detling",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 10,
+      "dcsName": "Eastchurch",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 12,
+      "dcsName": "High Halden",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 13,
+      "dcsName": "Headcorn",
+      "aliases": [],
+      "icao": "EGKH",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 14,
+      "dcsName": "Biggin Hill",
+      "aliases": [],
+      "icao": "EGKB",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    }
+  ]
+}

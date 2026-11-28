@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Airfields of MarianaIslandsWWII. pydcs has no terrain for this map, so there are no DCS ids; crc-sync/data/icao.json had no entry for it either, so the list is empty. Changed only by PR.",
+  "theater": "MarianaIslandsWWII",
+  "airfields": []
+}

@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Airfields of SinaiMap, one entry per DCS airdrome (helipads and platforms included). dcsId and dcsName verbatim from pydcs dcs/terrain/sinai/airports.py @ c6e16c862faf8063daff190a2495f3d3f60ad11e (refdata/tools/import-pydcs.mjs); dcsName is the exact DCS airbase name crc-sync matches on. aliases: the other names crc-sync/data/icao.json used for the same field. icao: real-world code, never a DCS value (pydcs has none); icaoKind ICAO for an assigned code, PSEUDO for a DAFIF/FAA-style location identifier (OSnn and the like, not ICAO-assigned), NONE when no code is known. source: where the code comes from, icao.json (the value it had) or docs/wip/SSOT-refdata-resolutions.md (its section). Changed only by PR.",
+  "theater": "SinaiMap",
+  "airfields": [
+    {
+      "dcsId": 1,
+      "dcsName": "Difarsuwar Airfield",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 2,
+      "dcsName": "Abu Suwayr",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 3,
+      "dcsName": "As Salihiyah",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 4,
+      "dcsName": "Al Ismailiyah",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 5,
+      "dcsName": "Melez",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 6,
+      "dcsName": "Fayed",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 7,
+      "dcsName": "Hatzerim",
+      "aliases": [],
+      "icao": "LLHB",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 8,
+      "dcsName": "Nevatim",
+      "aliases": [],
+      "icao": "LLNV",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 9,
+      "dcsName": "Ramon Airbase",
+      "aliases": [
+        "Ramon"
+      ],
+      "icao": "LLRM",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 10,
+      "dcsName": "Ovda",
+      "aliases": [],
+      "icao": "LLOV",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 11,
+      "dcsName": "Kibrit Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 12,
+      "dcsName": "Kedem",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 13,
+      "dcsName": "Wadi al Jandali",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 14,
+      "dcsName": "Al Mansurah",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 15,
+      "dcsName": "AzZaqaziq",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 16,
+      "dcsName": "Bilbeis Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 17,
+      "dcsName": "Cairo International Airport",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 18,
+      "dcsName": "Cairo West",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 19,
+      "dcsName": "Inshas Airbase",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 20,
+      "dcsName": "Hatzor",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 21,
+      "dcsName": "Palmachim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 22,
+      "dcsName": "Sde Dov",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 23,
+      "dcsName": "Tel Nof",
+      "aliases": [],
+      "icao": "LLEK",
+      "icaoKind": "ICAO",
+      "source": "SSOT-refdata-resolutions §3a"
+    },
+    {
+      "dcsId": 24,
+      "dcsName": "Ben-Gurion",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 25,
+      "dcsName": "St Catherine",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 26,
+      "dcsName": "Abu Rudeis",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 27,
+      "dcsName": "Baluza",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 28,
+      "dcsName": "Bir Hasanah",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 29,
+      "dcsName": "El Arish",
+      "aliases": [
+        "Al-Arish"
+      ],
+      "icao": "HEAR",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 30,
+      "dcsName": "El Gora",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 31,
+      "dcsName": "Al Khatatbah",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 32,
+      "dcsName": "Al Rahmaniyah Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 33,
+      "dcsName": "Beni Suef",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 34,
+      "dcsName": "Birma Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 35,
+      "dcsName": "Borg El Arab International Airport",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 36,
+      "dcsName": "El Minya",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 37,
+      "dcsName": "Gebel El Basur Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 38,
+      "dcsName": "Hurghada International Airport",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 39,
+      "dcsName": "Jiyanklis Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 40,
+      "dcsName": "Kom Awshim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 41,
+      "dcsName": "Ramon International Airport",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 42,
+      "dcsName": "Sharm El Sheikh International Airport",
+      "aliases": [
+        "Sharm El Sheikh",
+        "Sharm el-Sheikh"
+      ],
+      "icao": "HESH",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 43,
+      "dcsName": "Wadi Abu Rish",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 44,
+      "dcsName": "Al Bahr al Ahmar",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 45,
+      "dcsName": "Quwaysina",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 46,
+      "dcsName": "Rafic Hariri Intl",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 47,
+      "dcsName": "Tabuk",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 48,
+      "dcsName": "Damascus Intl",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 49,
+      "dcsName": "Mezzeh Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 50,
+      "dcsName": "Ramat David",
+      "aliases": [],
+      "icao": "LLRD",
+      "icaoKind": "ICAO",
+      "source": "icao.json"
+    },
+    {
+      "dcsId": 51,
+      "dcsName": "Megiddo",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 52,
+      "dcsName": "Ein Shamer",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 53,
+      "dcsName": "Taba International Airport",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 54,
+      "dcsName": "King Feisal Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 55,
+      "dcsName": "Khalkhalah Air Base",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    }
+  ]
+}

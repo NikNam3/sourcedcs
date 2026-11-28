@@ -5,6 +5,11 @@ never writes (`docs/wip/DES-SSOT.md`).
 
 - `theaters.json`: per DCS theater, the UTC offset, transition altitude, Transverse Mercator constants (`tm`),
   an optional magnetic variation override and the terrain extent.
+- `airfields/<Theater>.json`: one file per theater in `theaters.json`, every DCS airdrome with its DCS id, exact
+  DCS name, the other names it went by, and its ICAO (or pseudo) code with the code's source. The ids and names
+  come from pydcs through `tools/import-pydcs.mjs` (human-run, for a new DCS map:
+  `node tools/import-pydcs.mjs <pydcsTerrainDir> <TheaterName>` prints the skeleton; the codes are filled in by hand
+  from a cited source).
 - `schema/<kind>.schema.json`: one JSON Schema per kind of file. A file under `airfields/` is kind `airfields`;
   any other file's kind is its path without `.json`, `/` replaced by `-` (`weapons/short-codes.json` is
   `weapons-short-codes`). The schema's `$id` is its kind.

@@ -1,0 +1,1983 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Airfields of GermanyCW, one entry per DCS airdrome (helipads and platforms included). dcsId and dcsName verbatim from pydcs dcs/terrain/germany/airports.py @ c6e16c862faf8063daff190a2495f3d3f60ad11e (refdata/tools/import-pydcs.mjs); dcsName is the exact DCS airbase name crc-sync matches on. aliases: the other names crc-sync/data/icao.json used for the same field. icao: real-world code, never a DCS value (pydcs has none); icaoKind ICAO for an assigned code, PSEUDO for a DAFIF/FAA-style location identifier (OSnn and the like, not ICAO-assigned), NONE when no code is known. source: where the code comes from, icao.json (the value it had) or docs/wip/SSOT-refdata-resolutions.md (its section). Changed only by PR.",
+  "theater": "GermanyCW",
+  "airfields": [
+    {
+      "dcsId": 1,
+      "dcsName": "Wittstock",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 2,
+      "dcsName": "Altes Lager",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 3,
+      "dcsName": "Barth",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 4,
+      "dcsName": "Zerbst",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 5,
+      "dcsName": "Bremen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 6,
+      "dcsName": "Briest",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 7,
+      "dcsName": "Buckeburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 8,
+      "dcsName": "Celle",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 9,
+      "dcsName": "Cochstedt",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 10,
+      "dcsName": "Damgarten",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 11,
+      "dcsName": "Fassberg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 12,
+      "dcsName": "Finow",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 13,
+      "dcsName": "Garz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 14,
+      "dcsName": "Gatow",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 15,
+      "dcsName": "Templin",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 16,
+      "dcsName": "Gutersloh",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 17,
+      "dcsName": "Hamburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 18,
+      "dcsName": "Hamburg Finkenwerder",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 19,
+      "dcsName": "Hannover",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 20,
+      "dcsName": "Laage",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 21,
+      "dcsName": "Larz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 22,
+      "dcsName": "Mahlwinkel",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 23,
+      "dcsName": "Neubrandenburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 24,
+      "dcsName": "Neuruppin",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 25,
+      "dcsName": "Peenemunde",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 26,
+      "dcsName": "Schonefeld",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 27,
+      "dcsName": "Stendal",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 28,
+      "dcsName": "Tegel",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 29,
+      "dcsName": "Tempelhof",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 30,
+      "dcsName": "Tutow",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 31,
+      "dcsName": "Werneuchen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 32,
+      "dcsName": "Wunstorf",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 33,
+      "dcsName": "Bornholm",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 34,
+      "dcsName": "Brand",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 35,
+      "dcsName": "Brandis",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 36,
+      "dcsName": "Chojna",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 37,
+      "dcsName": "Cologne",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 38,
+      "dcsName": "Dusseldorf",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 39,
+      "dcsName": "Falkenberg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 40,
+      "dcsName": "Heidelberg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 41,
+      "dcsName": "Kastrup",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 42,
+      "dcsName": "Kiel",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 43,
+      "dcsName": "Landstuhl",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 44,
+      "dcsName": "Mainz Finthen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 45,
+      "dcsName": "Sturup",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 46,
+      "dcsName": "Marxwalde",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 47,
+      "dcsName": "Nordholz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 48,
+      "dcsName": "Norvenich",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 49,
+      "dcsName": "Oranienburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 50,
+      "dcsName": "Szczecin-Goleniow",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 51,
+      "dcsName": "Obermehler Schlotheim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 52,
+      "dcsName": "Adelsheim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 53,
+      "dcsName": "H FRG 01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 54,
+      "dcsName": "H FRG 02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 55,
+      "dcsName": "H FRG 03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 56,
+      "dcsName": "H FRG 04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 57,
+      "dcsName": "H FRG 05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 58,
+      "dcsName": "H FRG 06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 59,
+      "dcsName": "H FRG 07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 60,
+      "dcsName": "H FRG 08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 61,
+      "dcsName": "H FRG 09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 62,
+      "dcsName": "H FRG 10",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 64,
+      "dcsName": "H FRG 12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 65,
+      "dcsName": "H FRG 13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 66,
+      "dcsName": "H FRG 14",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 67,
+      "dcsName": "H GDR 01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 68,
+      "dcsName": "H GDR 02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 69,
+      "dcsName": "H GDR 03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 70,
+      "dcsName": "H GDR 04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 71,
+      "dcsName": "H GDR 05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 72,
+      "dcsName": "H GDR 06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 73,
+      "dcsName": "H GDR 07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 74,
+      "dcsName": "H GDR 08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 75,
+      "dcsName": "H GDR 09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 76,
+      "dcsName": "H GDR 10",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 77,
+      "dcsName": "H GDR 11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 78,
+      "dcsName": "H FRG 15",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 79,
+      "dcsName": "Revinge",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 80,
+      "dcsName": "Gross Mohrdorf",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 81,
+      "dcsName": "Lubeck",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 82,
+      "dcsName": "Kothen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 83,
+      "dcsName": "Dessau",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 84,
+      "dcsName": "Parchim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 85,
+      "dcsName": "H GDR 12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 86,
+      "dcsName": "Uetersen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 87,
+      "dcsName": "Tagra",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 89,
+      "dcsName": "Luneburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 90,
+      "dcsName": "Northeim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 91,
+      "dcsName": "H GDR 13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 92,
+      "dcsName": "H GDR 14",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 93,
+      "dcsName": "H GDR 15",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 94,
+      "dcsName": "H GDR 16",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 95,
+      "dcsName": "H GDR 17",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 96,
+      "dcsName": "H FRG 16",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 97,
+      "dcsName": "H FRG 17",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 98,
+      "dcsName": "H FRG 18",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 99,
+      "dcsName": "H FRG 19",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 100,
+      "dcsName": "H FRG 11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 101,
+      "dcsName": "Sperenberg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 102,
+      "dcsName": "Uelzen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 103,
+      "dcsName": "Dedelow",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 104,
+      "dcsName": "Kammermark",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 106,
+      "dcsName": "Weser Wumme",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 107,
+      "dcsName": "Braunschweig",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 108,
+      "dcsName": "Wismar",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 109,
+      "dcsName": "Waren Vielist",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 110,
+      "dcsName": "Bienenfarm",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 111,
+      "dcsName": "Pinnow",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 112,
+      "dcsName": "Gardelegen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 113,
+      "dcsName": "Glindbruchkippe",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 114,
+      "dcsName": "Ummern",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 115,
+      "dcsName": "Hildesheim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 116,
+      "dcsName": "Verden-Scharnhorst",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 117,
+      "dcsName": "Rinteln",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 118,
+      "dcsName": "Holzdorf",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 119,
+      "dcsName": "H Med GDR 01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 120,
+      "dcsName": "H Med GDR 02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 121,
+      "dcsName": "H Med GDR 03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 122,
+      "dcsName": "H GDR 33",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 123,
+      "dcsName": "Airracing Koblenz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 124,
+      "dcsName": "H GDR 34",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 125,
+      "dcsName": "Perwenitz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 126,
+      "dcsName": "H Med GDR 08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 127,
+      "dcsName": "H Med GDR 09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 128,
+      "dcsName": "H Med GDR 10",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 129,
+      "dcsName": "H Med FRG 01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 130,
+      "dcsName": "H Med FRG 02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 131,
+      "dcsName": "Sittensen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 132,
+      "dcsName": "H Med FRG 04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 134,
+      "dcsName": "H Med FRG 06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 135,
+      "dcsName": "Sprendlingen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 136,
+      "dcsName": "Thurland",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 137,
+      "dcsName": "Zollschen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 138,
+      "dcsName": "Stuttgart",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 139,
+      "dcsName": "H Med FRG 11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 140,
+      "dcsName": "Hasselfelde",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 141,
+      "dcsName": "Grosse Wiese",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 142,
+      "dcsName": "H GDR 18",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 143,
+      "dcsName": "H FRG 20",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 144,
+      "dcsName": "H Med FRG 12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 145,
+      "dcsName": "H GDR 19",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 146,
+      "dcsName": "H GDR 30",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 147,
+      "dcsName": "H Med GDR 11",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 148,
+      "dcsName": "H FRG 21",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 149,
+      "dcsName": "H FRG 50",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 150,
+      "dcsName": "H FRG 23",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 151,
+      "dcsName": "H FRG 39",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 152,
+      "dcsName": "H GDR 21",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 153,
+      "dcsName": "H GDR 22",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 154,
+      "dcsName": "Fritzlar",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 155,
+      "dcsName": "Hahn",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 156,
+      "dcsName": "Sembach",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 157,
+      "dcsName": "Allstedt",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 158,
+      "dcsName": "Zweibrucken",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 159,
+      "dcsName": "Giebelstadt",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 160,
+      "dcsName": "Schweinfurt",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 161,
+      "dcsName": "Haina",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 162,
+      "dcsName": "Spangdahlem",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 163,
+      "dcsName": "Frankfurt",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 164,
+      "dcsName": "Bindersleben",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 165,
+      "dcsName": "Ramstein",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 166,
+      "dcsName": "Fulda",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 167,
+      "dcsName": "Ahlhorn Highway Strip",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 168,
+      "dcsName": "Mendig",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 169,
+      "dcsName": "Merseburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 170,
+      "dcsName": "Wiesbaden",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 171,
+      "dcsName": "Schkeuditz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 172,
+      "dcsName": "Ahlhorn",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 173,
+      "dcsName": "Finsterwalde",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 174,
+      "dcsName": "Oldenburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 175,
+      "dcsName": "Sjobo",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 176,
+      "dcsName": "Strasbourg Entzeim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 177,
+      "dcsName": "Phalsbourg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 178,
+      "dcsName": "Bremerhaven",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 179,
+      "dcsName": "Sniatowo",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 180,
+      "dcsName": "H Med GDR 12",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 181,
+      "dcsName": "H Med GDR 13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 182,
+      "dcsName": "H Med GDR 14",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 183,
+      "dcsName": "Kluczewo",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 184,
+      "dcsName": "H Med GDR 16",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 185,
+      "dcsName": "H GDR 24",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 186,
+      "dcsName": "H Med FRG 13",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 187,
+      "dcsName": "H Med FRG 14",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 188,
+      "dcsName": "H Med FRG 15",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 189,
+      "dcsName": "H Med FRG 16",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 190,
+      "dcsName": "H Med FRG 17",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 191,
+      "dcsName": "H FRG 25",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 192,
+      "dcsName": "Baden-Soellingen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 193,
+      "dcsName": "H Radar GDR 01",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 194,
+      "dcsName": "H Radar GDR 02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 195,
+      "dcsName": "H Radar GDR 03",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 196,
+      "dcsName": "H Radar GDR 04",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 197,
+      "dcsName": "H Radar GDR 05",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 198,
+      "dcsName": "H Radar GDR 06",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 199,
+      "dcsName": "H Radar GDR 07",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 200,
+      "dcsName": "Bitburg",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 201,
+      "dcsName": "Airracing Lubeck",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 202,
+      "dcsName": "H FRG 27",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 203,
+      "dcsName": "Kolobrzeg-Bagicz",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 204,
+      "dcsName": "Airracing Frankfurt",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 205,
+      "dcsName": "Makowice",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 206,
+      "dcsName": "Avno",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 207,
+      "dcsName": "Lolland-Falster",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 208,
+      "dcsName": "H Med FRG 21",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 209,
+      "dcsName": "Lahr",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 210,
+      "dcsName": "Vaerlose",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 211,
+      "dcsName": "H FRG 30",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 212,
+      "dcsName": "H FRG 31",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 213,
+      "dcsName": "H FRG 32",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 214,
+      "dcsName": "Bruchsal",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 215,
+      "dcsName": "H FRG 34",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 216,
+      "dcsName": "Pattonville",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 218,
+      "dcsName": "H FRG 51",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 219,
+      "dcsName": "H FRG 38",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 220,
+      "dcsName": "H FRG 48",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 221,
+      "dcsName": "H FRG 49",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 222,
+      "dcsName": "H Med FRG 24",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 223,
+      "dcsName": "H Radar FRG 02",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 225,
+      "dcsName": "H Med FRG 26",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 226,
+      "dcsName": "H GDR 25",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 227,
+      "dcsName": "H GDR 26",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 229,
+      "dcsName": "H GDR 31",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 230,
+      "dcsName": "H GDR 32",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 231,
+      "dcsName": "H Med FRG 27",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 232,
+      "dcsName": "Pferdsfeld",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 233,
+      "dcsName": "H Med FRG 29",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 234,
+      "dcsName": "H FRG 40",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 235,
+      "dcsName": "Buchel",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 236,
+      "dcsName": "Leipzig Mockau",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 237,
+      "dcsName": "H FRG 43",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 238,
+      "dcsName": "H FRG 44",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 239,
+      "dcsName": "H FRG 45",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 240,
+      "dcsName": "H FRG 46",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 241,
+      "dcsName": "H FRG 47",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 242,
+      "dcsName": "Bad Durkheim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 243,
+      "dcsName": "Gelnhausen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 244,
+      "dcsName": "Herrenteich",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 245,
+      "dcsName": "Hockenheim",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 246,
+      "dcsName": "Langenselbold",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 247,
+      "dcsName": "Walldorf",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 248,
+      "dcsName": "Ober-Morlen",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 249,
+      "dcsName": "Pottschutthohe",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 250,
+      "dcsName": "Worms",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 251,
+      "dcsName": "H Radar GDR 09",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 252,
+      "dcsName": "H Radar GDR 08",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 253,
+      "dcsName": "H FRG 41",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    },
+    {
+      "dcsId": 254,
+      "dcsName": "H FRG 42",
+      "aliases": [],
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "no code in icao.json or SSOT-refdata-resolutions"
+    }
+  ]
+}
