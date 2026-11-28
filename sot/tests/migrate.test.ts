@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 import { createPgliteDb } from '../src/db/pglite.ts';
 import { migrate } from '../src/db/migrate.ts';
 
+const CORE_DIR = fileURLToPath(new URL('../migrations/core', import.meta.url));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 test('migrate applies the core migration once, and the epoch is a UUID', async () => {
@@ -51,6 +53,36 @@ test('migrations run in path order across schemas', async () => {
     await writeFile(join(dir, 'a', '0002_y.sql'), 'select 1;');
     await writeFile(join(dir, 'a', '0001_z.sql'), 'select 1;');
     assert.deepEqual(await migrate(db, dir), ['a/0001_z.sql', 'a/0002_y.sql', 'b/0001_x.sql']);
+  } finally {
+    await db.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('core migrations run before a schema named before core', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sot-migrate-'));
+  const db = await createPgliteDb();
+  try {
+    await cp(CORE_DIR, join(dir, 'core'), { recursive: true });
+    await mkdir(join(dir, 'airspace'));
+    await writeFile(join(dir, 'airspace', '0001_x.sql'), "insert into sot_core.topics (topic) values ('airspace.x');");
+    assert.deepEqual(await migrate(db, dir), ['core/0001_core.sql', 'airspace/0001_x.sql']);
+  } finally {
+    await db.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a .sql file not named NNNN_*.sql is an error naming it', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sot-migrate-'));
+  const db = await createPgliteDb();
+  try {
+    await mkdir(join(dir, 'demo'));
+    await writeFile(join(dir, 'demo', '0001_ok.sql'), 'select 1;');
+    await writeFile(join(dir, 'demo', 'add-table.sql'), 'select 1;');
+    await assert.rejects(migrate(db, dir), /demo\/add-table\.sql/);
+    const { rows } = await db.query('select name from sot_core.migrations');
+    assert.deepEqual(rows, []);
   } finally {
     await db.close();
     await rm(dir, { recursive: true, force: true });

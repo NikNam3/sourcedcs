@@ -1,5 +1,6 @@
-// The migration runner: applies every <schema>/<NNNN>_*.sql not yet in sot_core.migrations, in path order,
-// each in its own transaction, and returns the names it applied.
+// The migration runner: applies every <schema>/<NNNN>_*.sql not yet in sot_core.migrations, core/ first and then
+// the other schemas in path order, each in its own transaction, and returns the names it applied.
+// A .sql file in a schema directory that does not match NNNN_*.sql is an error, never skipped.
 
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -9,6 +10,7 @@ import type { Db } from './db.ts';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../migrations', import.meta.url));
 const MIGRATION_FILE = /^\d{4}_.+\.sql$/;
+const CORE_SCHEMA = 'core';
 
 export class MigrationError extends Error {
   readonly file: string;
@@ -47,8 +49,15 @@ async function listMigrations(dir: string): Promise<string[]> {
   for (const schema of await readdir(dir, { withFileTypes: true })) {
     if (!schema.isDirectory()) continue;
     for (const file of await readdir(join(dir, schema.name))) {
-      if (MIGRATION_FILE.test(file)) names.push(`${schema.name}/${file}`);
+      if (!file.endsWith('.sql')) continue;
+      const name = `${schema.name}/${file}`;
+      if (!MIGRATION_FILE.test(file)) {
+        throw new Error(`migration ${name} is not named NNNN_<name>.sql`);
+      }
+      names.push(name);
     }
   }
-  return names.sort();
+  // The other schemas build on sot_core, so core/ runs first whatever the others are called.
+  const isCore = (name: string): boolean => name.startsWith(`${CORE_SCHEMA}/`);
+  return [...names.filter(isCore).sort(), ...names.filter((name) => !isCore(name)).sort()];
 }

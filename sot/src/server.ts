@@ -6,6 +6,7 @@ import { readDatabaseUrl, readPort } from './config.ts';
 import type { Db } from './db/db.ts';
 import { migrate } from './db/migrate.ts';
 import { createPgDb } from './db/pg.ts';
+import { listen } from './listen.ts';
 
 async function start(): Promise<void> {
   let db: Db | undefined;
@@ -15,9 +16,8 @@ async function start(): Promise<void> {
     const applied = await migrate(db);
     if (applied.length > 0) console.log(`migrations applied: ${applied.join(', ')}`);
     const port = readPort(process.env);
-    app.listen(port, () => {
-      console.log(`sot listening on ${String(port)}`);
-    });
+    await listen(app, port);
+    console.log(`sot listening on ${String(port)}`);
   } catch (error) {
     // A MigrationError's message names the file.
     console.error(error instanceof Error ? error.message : String(error));
