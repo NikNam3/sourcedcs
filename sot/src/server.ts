@@ -1,8 +1,29 @@
-// Starts the SOT: reads config from the process env, builds the database, then createApp and listen.
+// Starts the SOT: builds the database from SOT_DATABASE_URL, builds the app (which reads the rest of the config),
+// applies the migrations, then listens. A start-up error prints its message only and exits 1.
 
-import { readConfig } from './config.ts';
+import { createApp } from './app.ts';
+import { readDatabaseUrl, readPort } from './config.ts';
+import type { Db } from './db/db.ts';
+import { migrate } from './db/migrate.ts';
+import { createPgDb } from './db/pg.ts';
 
-readConfig(process.env);
-// Task 2 builds the real Db here, then: createApp({ env: process.env, db }).listen(config.port).
-console.error('database layer not implemented');
-process.exit(1);
+async function start(): Promise<void> {
+  let db: Db | undefined;
+  try {
+    db = createPgDb(readDatabaseUrl(process.env));
+    const app = createApp({ env: process.env, db });
+    const applied = await migrate(db);
+    if (applied.length > 0) console.log(`migrations applied: ${applied.join(', ')}`);
+    const port = readPort(process.env);
+    app.listen(port, () => {
+      console.log(`sot listening on ${String(port)}`);
+    });
+  } catch (error) {
+    // A MigrationError's message names the file.
+    console.error(error instanceof Error ? error.message : String(error));
+    await db?.close().catch(() => undefined);
+    process.exit(1);
+  }
+}
+
+await start();

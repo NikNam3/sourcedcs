@@ -5,15 +5,23 @@ export type SotConfig = { port: number; databaseUrl: string; appKeys: ReadonlyMa
 const DEFAULT_PORT = 3100;
 const KEY_PREFIX = 'SOT_KEY_';
 
-export function readConfig(env: Record<string, string | undefined>): SotConfig {
+type Env = Record<string, string | undefined>;
+
+export function readConfig(env: Env): SotConfig {
+  return { port: readPort(env), databaseUrl: readDatabaseUrl(env), appKeys: readAppKeys(env) };
+}
+
+// server.ts needs these two before createApp (to build the Db and to listen); they are readConfig's own parsers.
+export function readDatabaseUrl(env: Env): string {
   const databaseUrl = env['SOT_DATABASE_URL'];
   if (databaseUrl === undefined || databaseUrl === '') {
     throw new Error('SOT_DATABASE_URL is not set');
   }
-  return { port: readPort(env['PORT']), databaseUrl, appKeys: readAppKeys(env) };
+  return databaseUrl;
 }
 
-function readPort(value: string | undefined): number {
+export function readPort(env: Env): number {
+  const value = env['PORT'];
   if (value === undefined || value === '') return DEFAULT_PORT;
   const port = Number(value);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
@@ -24,7 +32,7 @@ function readPort(value: string | undefined): number {
 
 // Every non-empty SOT_KEY_<APP> defines app id <app>, lower-cased with _ as - (SOT_KEY_CRC_SYNC: crc-sync).
 // There is no built-in app list: an app without a key cannot authenticate.
-function readAppKeys(env: Record<string, string | undefined>): ReadonlyMap<string, string> {
+function readAppKeys(env: Env): ReadonlyMap<string, string> {
   const appKeys = new Map<string, string>();
   for (const [name, key] of Object.entries(env)) {
     if (!name.startsWith(KEY_PREFIX) || key === undefined || key === '') continue;

@@ -13,13 +13,17 @@ Node ≥ 22.18 runs the `.ts` files directly (type stripping); there is no build
 
 ```bash
 cd sot && npm ci
-npm start                  # node src/server.ts (until the database layer lands it exits 1)
+npm start                  # node src/server.ts: applies the migrations, then listens
 npm test                   # node --test on tests/**/*.test.ts
 npm run typecheck && npm run lint && npm run format:check
 ```
 
+On start the SOT applies every `migrations/<schema>/<NNNN>_*.sql` not yet recorded in `sot_core.migrations`, in path
+order, each in its own transaction. A start-up error (config, database, a failed migration naming its file) prints
+its message and exits 1. Tests run on an in-memory PGlite database (`src/db/pglite.ts`).
+
 `GET /healthz` answers `200 { state: 'OK', value: { db: 'up' }, asOf }` when the database answers `select 1`, and
-`503 { state: 'NONE', reason: 'DB_UNAVAILABLE' }` when it does not.
+`503 { state: 'NONE', reason: 'DB_UNAVAILABLE' }` when it fails or does not answer within 3 s.
 
 ## Environment
 
