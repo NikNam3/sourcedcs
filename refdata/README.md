@@ -41,4 +41,5 @@ cd refdata && npm ci
 npm test
 ```
 
-CI runs the same on every push and pull request that touches `refdata/` (`.github/workflows/refdata-check.yml`).
+CI runs the same on every push and pull request that touches `refdata/` (`.github/workflows/refdata-check.yml`),
+and the test job of `atobrief-docker.yml` and `crc-sync-docker.yml` runs it before an image is built.

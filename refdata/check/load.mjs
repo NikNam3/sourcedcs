@@ -1,6 +1,6 @@
 // Reads the reference-data files of this directory. Used by the check only; services resolve the directory
 // themselves (README.md, "Where a service finds refdata").
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,6 +23,22 @@ export function readRefdata(rel) {
   } catch (err) {
     throw new Error(`refdata: cannot read ${abs}: ${err.message}`);
   }
+}
+
+// The schema gate for one file: the errors of `data` (the contents of `rel`) against schema/<kind>.schema.json,
+// [] when it passes. `ajv` is the caller's Ajv instance, so a schema is compiled once per run.
+export function schemaErrors(ajv, rel, data) {
+  const kind = kindOf(rel);
+  const schemaRel = `schema/${kind}.schema.json`;
+  if (!existsSync(join(REFDATA_DIR, schemaRel))) return [`${rel}: no ${schemaRel}`];
+  const schema = readRefdata(schemaRel);
+  if (schema.$id !== kind) return [`${schemaRel}: $id must be ${kind}`];
+  const validate = ajv.getSchema(kind) ?? ajv.compile(schema);
+  const errors = [];
+  if (!validate(data)) errors.push(`${rel}: ${ajv.errorsText(validate.errors)}`);
+  if (data.schemaVersion !== 1) errors.push(`${rel}: schemaVersion`);
+  if (typeof data._comment !== 'string') errors.push(`${rel}: _comment`);
+  return errors;
 }
 
 export function listRefdata() {

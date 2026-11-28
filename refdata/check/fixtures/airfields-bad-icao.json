@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Test fixture, not reference data: an airfields file whose one entry has a numeric icao, which the schema gate must refuse (check/schemas.test.mjs).",
+  "theater": "Fixture",
+  "airfields": [
+    { "dcsId": 1, "dcsName": "Fixture Field", "aliases": [], "icao": 123, "icaoKind": "ICAO", "source": "test fixture" }
+  ]
+}

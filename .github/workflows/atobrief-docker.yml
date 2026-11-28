@@ -33,8 +33,14 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        working-directory: atobrief
-        run: npm ci
+        run: |
+          (cd atobrief && npm ci)
+          (cd refdata && npm ci)
+
+      # The image ships refdata/, so its schema check gates the build too.
+      - name: refdata check
+        working-directory: refdata
+        run: npm test
 
       - name: atobrief tests
         working-directory: atobrief

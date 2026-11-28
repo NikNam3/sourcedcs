@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Ajv from 'ajv';
-import { REFDATA_DIR, kindOf, listRefdata, readRefdata } from './load.mjs';
+import { REFDATA_DIR, kindOf, listRefdata, readRefdata, schemaErrors } from './load.mjs';
 
 test('kind rule', () => {
   assert.equal(kindOf('theaters.json'), 'theaters');
@@ -28,15 +28,14 @@ test('readRefdata names the path when a file cannot be read', () => {
 test('every refdata file has a schema with its kind as $id and validates against it', () => {
   const ajv = new Ajv({ allErrors: true });
   for (const rel of listRefdata()) {
-    const kind = kindOf(rel);
-    const schemaRel = `schema/${kind}.schema.json`;
-    assert.ok(existsSync(join(REFDATA_DIR, schemaRel)), `${rel}: no ${schemaRel}`);
-    const schema = readRefdata(schemaRel);
-    assert.equal(schema.$id, kind, `${schemaRel}: $id must be ${kind}`);
-    const validate = ajv.getSchema(kind) ?? ajv.compile(schema);
-    const data = readRefdata(rel);
-    assert.ok(validate(data), `${rel}: ${ajv.errorsText(validate.errors)}`);
-    assert.equal(data.schemaVersion, 1, `${rel}: schemaVersion`);
-    assert.equal(typeof data._comment, 'string', `${rel}: _comment`);
+    assert.deepEqual(schemaErrors(ajv, rel, readRefdata(rel)), []);
   }
+});
+
+test('the schema gate fails a file that violates its schema', () => {
+  const ajv = new Ajv({ allErrors: true });
+  const bad = JSON.parse(readFileSync(join(REFDATA_DIR, 'check/fixtures/airfields-bad-icao.json'), 'utf8'));
+  const errors = schemaErrors(ajv, 'airfields/Fixture.json', bad);
+  assert.equal(errors.length, 1, errors.join('; '));
+  assert.match(errors[0], /^airfields\/Fixture\.json: .*icao.* must be string/);
 });
