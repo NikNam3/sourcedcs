@@ -189,6 +189,13 @@ class TestExtract:
         with pytest.raises(Exception):
             extract(str(bad))
 
+    def test_no_theatre_entry_raises(self, tmp_path):
+        miz = tmp_path / "no_theatre.miz"
+        with zipfile.ZipFile(miz, 'w') as z:
+            z.writestr("mission", '["date"] = { ["Year"] = 2024 }')
+        with pytest.raises(ValueError, match=r"no_theatre\.miz: no 'theatre' entry"):
+            extract(str(miz))
+
     def test_meta_section(self, minimal_miz):
         setup_logging(debug=True)
         doc = extract(minimal_miz, "blue")

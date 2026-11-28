@@ -46,8 +46,10 @@ def extract(miz_path: str, coalition: str = "blue") -> dict:
 
     with zipfile.ZipFile(miz_path) as z:
         mission_text = z.read("mission").decode("utf-8", errors="replace")
-        theatre = z.read("theatre").decode().strip() \
-                  if "theatre" in z.namelist() else "Syria"
+        # Airdrome ids are per theater, so a mission without one cannot be read (DES-SSOT §4: never guess).
+        if "theatre" not in z.namelist():
+            raise ValueError(f"{miz_path}: no 'theatre' entry in the .miz, cannot tell which theater it is")
+        theatre = z.read("theatre").decode().strip()
         dtcs = load_dtc_files(z)
 
     if dtcs:
