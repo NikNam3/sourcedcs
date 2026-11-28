@@ -198,22 +198,22 @@ Module responsibilities:
 - `dtc.py` — DTC file and SPINS markdown parsing
 - `sam.py` — SAM threat definitions and classification
 
-## How the docker-image services deploy (atobrief, sourcedcs-web, crc-sync, perf)
+## How the docker-image services deploy (atobrief, sourcedcs-web, crc-sync, perf, sot)
 
 Each has its own `.github/workflows/<name>-docker.yml`: on push to `main`/`dev` (path-filtered to that service's directory) or a `v*` tag, it builds and pushes `ghcr.io/niknam3/sourcedcs/<name>:<tag>`.
 
-`.github/workflows/deploy.yml` listens for any of those four workflows completing successfully on `main`/`dev`, then SSHes into the server and runs:
+`.github/workflows/deploy.yml` listens for any of those five workflows completing successfully on `main`/`dev`, then SSHes into the server and runs:
 ```bash
 cd <PATH>            # repo checkout root on the server
 git pull --ff-only    # picks up infra/docker-compose.yml, .env key names, etc.
 cd infra
-docker compose pull main-website atobrief perf crc-sync   # only our own published images —
-docker compose up -d                                  #   NOT mariadb/casdoor/certbot/nginx (see below)
+docker compose pull main-website atobrief perf crc-sync sot   # only our own published images —
+docker compose up -d                                      #   NOT mariadb/casdoor/certbot/nginx (see below)
 ```
 On `main`, a "Wire protocol gate" step runs first (`.github/scripts/protocol-gate.sh`, tested by `infra/tests/protocol-gate.test.js`). It resolves the crc-sync image to a digest, reads the `org.sourcedcs.wire-protocol` label `crc-sync-docker.yml` stamped on it, compares that with the newest published crc-desktop release, and **fails closed**; the SSH step then exports `CRC_SYNC_IMAGE=<that digest>` so compose pulls exactly the image that was checked (unset, compose uses `crc-sync:${TAG:-latest}`). A hold leaves only crc-sync alone. Recreate crc-sync by re-running the Deploy workflow, never by a bare `docker compose up -d` (`infra/RUNBOOK.md`).
 
 **Two non-obvious things about this pipeline, both found the hard way:**
-1. `docker compose pull` is deliberately scoped to just the four images we publish. Pulling every service (including third-party base images like `mariadb:11`) means one transient registry hiccup on an image that didn't even change aborts the *entire* deploy under `set -e` — this once blocked an unrelated nginx config fix for hours.
+1. `docker compose pull` is deliberately scoped to just the five images we publish. Pulling every service (including third-party base images like `mariadb:11`) means one transient registry hiccup on an image that didn't even change aborts the *entire* deploy under `set -e` — this once blocked an unrelated nginx config fix for hours.
 2. The `git pull` step is what actually gets a **non-image** config change (e.g. `infra/docker-compose.yml`, `nginx`'s embedded config, `.env.example`) onto the server. Before it existed, editing `docker-compose.yml` in the repo did nothing to the running stack until someone manually pulled on the server — `docker compose pull && up -d` alone only ever picks up new *images*.
 
 The atobrief and crc-sync images copy `refdata/` to `/refdata` from a named build context `refdata` (`docker build --build-context refdata=../refdata`; their workflows pass `build-contexts: refdata=./refdata` and also trigger on `refdata/**`).

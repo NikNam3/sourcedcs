@@ -1,0 +1,131 @@
+name: Build and Push sot Docker Image
+
+# test: lint, format, types and unit tests of sot, then sot-client's tests, on every push touching sot/ or sot-client/.
+# sot's tests load ../../sot-client/index.js (tests/client-e2e.test.ts), so both packages are installed. The postgres
+# service runs tests/pg-integration.test.ts, which is skipped without SOT_TEST_PG_URL; it creates and drops its own
+# databases, so the URL names the superuser. build-and-push: only on main, dev and v* tags, like the other
+# docker-image services; deploy.yml listens to this workflow's name.
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+    paths:
+      - 'sot/**'
+      - 'sot-client/**'
+      - '.github/workflows/sot-docker.yml'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/sot
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sot_test
+          POSTGRES_PASSWORD: sot_test
+          POSTGRES_DB: sot_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sot_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SOT_TEST_PG_URL: postgres://sot_test:sot_test@localhost:5432/sot_test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install sot-client dependencies
+        working-directory: sot-client
+        run: npm ci
+
+      - name: Install sot dependencies
+        working-directory: sot
+        run: npm ci
+
+      - name: Lint
+        working-directory: sot
+        run: npm run lint
+
+      - name: Format check
+        working-directory: sot
+        run: npm run format:check
+
+      - name: Type check
+        working-directory: sot
+        run: npm run typecheck
+
+      - name: sot tests (with the postgres integration test)
+        working-directory: sot
+        run: npm test
+
+      - name: sot-client tests
+        working-directory: sot-client
+        run: npm test
+
+  build-and-push:
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # R3-37: a v* release tag must be on main.
+      - name: Refuse a tag whose commit is not on main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error title=Release refused::${GITHUB_REF_NAME} (${GITHUB_SHA}) is not on main. Merge to main first, then tag from main."
+            exit 1
+          }
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./sot
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

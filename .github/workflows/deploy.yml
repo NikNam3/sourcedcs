@@ -2,7 +2,7 @@ name: Deploy
 
 on:
   workflow_run:
-    workflows: ["Build and Push atobrief Docker Image", "Build and Push sourcedcs-web Docker Image", "Build and Push crc-sync Docker Image", "Build and Push perf Docker Image"]
+    workflows: ["Build and Push atobrief Docker Image", "Build and Push sourcedcs-web Docker Image", "Build and Push crc-sync Docker Image", "Build and Push perf Docker Image", "Build and Push sot Docker Image"]
     types:
       - completed
   workflow_dispatch:
@@ -103,11 +103,11 @@ jobs:
               # The wire protocol gate held crc-sync (see the "Wire protocol gate" step's error). Deploy everything else and
               # leave the running crc-sync alone: no pull, no recreate.
               echo "crc-sync is HELD by the wire protocol gate; deploying every other service."
-              docker compose pull main-website atobrief perf
+              docker compose pull main-website atobrief perf sot
               docker compose up -d --remove-orphans --no-deps $(docker compose config --services | grep -vx crc-sync)
             else
               # CRC_SYNC_IMAGE (exported by the action from the gate's output) makes compose use that digest for crc-sync.
               echo "crc-sync image: ${CRC_SYNC_IMAGE:-crc-sync:$TAG}"
-              docker compose pull main-website atobrief perf crc-sync
+              docker compose pull main-website atobrief perf crc-sync sot
               docker compose up -d --remove-orphans
             fi
