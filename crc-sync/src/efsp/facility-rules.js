@@ -15,7 +15,6 @@ const nla = require('./nla');
 const blockMap = require('./block-map');
 const coordination = require('./coordination');
 const { createDivertDestinations } = require('./divert-destination');
-const icaoByName = require('../../data/icao.json');
 
 /**
  * @param {object} deps
@@ -26,14 +25,16 @@ const icaoByName = require('../../data/icao.json');
  * @param {Map<string, {boardStore:object}>} deps.facilities every Facility's Board, filled in as they are built
  * @param {{airspaceStore:object, marsaStore:object, runwayStatusStore:object, carrierStore:object}} deps.stores the shared stores
  * @param {(flightDataId:string, forFacilityId:string) => object} deps.regimeLocator the TOFI regime locator (regime-locator.js)
+ * @param {{namesToIcao:(theater:string|null)=>Record<string,string>}} deps.airfields the airfield index (src/airfields.js)
  */
-function buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores, regimeLocator }) {
+function buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores, regimeLocator, airfields }) {
   const { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore = null } = stores;
   // docs/adr/0111 §3: a field we run is one a Facility config names, or a carrier hull.
   const divertDestinationFor = createDivertDestinations({
     airportIcaos: () => facilityConfig.getFacilityIds().map(id => (facilityConfig.getFacilityConfig(id).runwayStatus || {}).airportIcao).filter(Boolean),
     hullIds: () => carrierStore.hullIds(),
-    icaoByName,
+    // A typed field name, in the loaded mission's theater (the airspace store's, docs/adr/0098 §2).
+    icaoByName: () => airfields.namesToIcao(airspaceStore.currentTheater()),
   });
   /** The airspace an entry op names: the op's for an approval, the Strip's current entry for a clear. */
   function _entryAirspaceOf(strip, op) {

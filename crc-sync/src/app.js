@@ -32,6 +32,7 @@ const { MissionClock, WALL_CLOCK } = require('./mission-clock');
 const { MissionSession } = require('./mission-session');
 const { loadTheaters } = require('./theaters');
 const { TheaterContext } = require('./theater-context');
+const { createAirfieldIndex } = require('./airfields');
 const { createAirspaceService } = require('./airspace-service');
 const { listUpcomingAirspaceBookings } = require('./efsp/booking-lookup');
 const { AirspaceCalendar } = require('./efsp/airspace-calendar');
@@ -69,6 +70,8 @@ function nlaGuardFromEnv(env) {
  * @param {{read:string, write:string}} [deps.paths] the Board snapshot's paths (default: state/ per `env`)
  * @param {object} [deps.grpcClient] the DCS-gRPC client (default: a new, unconnected GrpcClient). server.js connects it
  * @param {object} [deps.srsClient] the SRS client (default: a new, unconnected SrsClient)
+ * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: a new one from `env`); server.js
+ *   passes the one its GrpcClient was built with
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
  * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the gRPC game-time poll
  *
@@ -108,7 +111,10 @@ function createApp(deps = {}) {
   const trackStore  = new TrackStore();
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   const atisStore   = new AtisStore();
-  const grpcClient  = deps.grpcClient || new GrpcClient({ env });
+  // The one airfield ICAO index (refdata/airfields/, src/airfields.js): the gRPC client tags airports with it, the Boards
+  // name a typed divert destination through it. server.js builds it for the gRPC client it constructs and passes both.
+  const airfields   = deps.airfields || createAirfieldIndex(env);
+  const grpcClient  = deps.grpcClient || new GrpcClient({ env, airfields });
   const srsClient   = deps.srsClient || new SrsClient({ env });
   // EFSP (src/efsp/) is durably persisted (docs/adr/0002-durable-board-persistence.md) — deliberately NOT cleared on mission
   // reload, unlike trackStore/collabStore. Strips represent real controller work product and must survive a DCS mission reload,
@@ -143,6 +149,7 @@ function createApp(deps = {}) {
     env, facilityConfig: efspFacilityConfig, stereoRoutes, clock: missionClock, wallClock: WALL_CLOCK, nlaGuardMs: nlaGuardFromEnv(env),
     transitionAltFt: () => theaterContext.transitionAltFt(), currentTheater: () => missionSession.current().theatre || null, locateTrack,
     paths: boardPaths,
+    airfields,
     archiveRetentionMs: deps.archiveRetentionMs, // the soak host only (ADR 0107)
     isAbsent: (controllerId) => pendingSignOffs.has(controllerId),
     // F-408's clock-driven half: the changed-Strips-only delta of the NLA-status sweep (docs/ui-findings/lane4.md F-408).

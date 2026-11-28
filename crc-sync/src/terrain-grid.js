@@ -40,7 +40,7 @@ function terrainCacheDir(env = process.env) {
 
 /**
  * The caches shipped in the image, read when the state directory has none for the theater (the ADR 0048 read rule):
- * `data/terrain/` (read-only reference data, beside icao.json), gzipped in git. CRCSYNC_TERRAIN_SHIPPED_DIR overrides it;
+ * `data/terrain/` (read-only reference data, beside data/wmm/), gzipped in git. CRCSYNC_TERRAIN_SHIPPED_DIR overrides it;
  * empty means none (the e2e harness and the soak host, which bring their own).
  * @returns {string|null}
  */

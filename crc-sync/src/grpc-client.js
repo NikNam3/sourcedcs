@@ -68,6 +68,9 @@ const CHANNEL_OPTS = {
   'grpc.http2.max_pings_without_data': 0,
 };
 
+/** An airport from _getAirbases -> the names DCS gave it (display name, internal name), for the ICAO lookup. */
+const DCS_NAMES = new WeakMap();
+
 function loadSvc(protoFile) {
   const pkg = protoLoader.loadSync(path.join(PROTO_ROOT, protoFile), PROTO_OPTS);
   return grpc.loadPackageDefinition(pkg);
@@ -84,6 +87,8 @@ class GrpcClient extends EventEmitter {
    * @param {number} [opts.connectBackoffCapMs] longest pause between abandoned attempts
    * @param {object} [opts.env]            the environment (default process.env): `CRCSYNC_DCS_GRPC_HOST` ?? `DCS_GRPC_HOST`, `DCS_GRPC_POLL_RATE`, `DCS_GRPC_MAX_BACKOFF`
    * @param {() => number} [opts.random]   the jitter's source, in [0, 1); Math.random unless a test scripts it
+   * @param {{icaoFor: Function}} [opts.airfields] src/airfields.js's index, built by the composition root; without it
+   *   every airport's `icao` stays null
    */
   constructor(opts = {}) {
     super();
@@ -93,6 +98,7 @@ class GrpcClient extends EventEmitter {
     this._backoffCap   = opts.backoffCapMs  || BACKOFF_CAP_MS;
     this._stableMs     = opts.stableMs      || STREAM_STABLE_MS;
     this._random       = opts.random        || Math.random;
+    this._airfields    = opts.airfields     || null;
     this._connectTimeout    = opts.connectTimeoutMs    || CONNECT_TIMEOUT_MS;
     this._connectBackoffCap = opts.connectBackoffCapMs || CONNECT_BACKOFF_CAP_MS;
     this._channel           = null; // the one channel all eight clients share
@@ -126,7 +132,6 @@ class GrpcClient extends EventEmitter {
     this._unitSvc        = null;
     this._evalErrorLoggedAt = 0;
     this._statusTimer        = null; // debounce for 'reconnecting' broadcasts
-    this._icao               = null;
     this._missionFetchActive = false; // prevents duplicate retry loops
     this._missionRetryTimer  = null;
     this._protos = null; // the loaded service packages, set by connect()
@@ -149,7 +154,6 @@ class GrpcClient extends EventEmitter {
       const srsPkg     = loadSvc('dcs/srs/v0/srs.proto');
       const unitPkg    = loadSvc('dcs/unit/v0/unit.proto');
       this._protos = { missionPkg, coalPkg, worldPkg, customPkg, atmPkg, timerPkg, srsPkg, unitPkg };
-      this._icao       = require('../data/icao.json');
     } catch (e) {
       log.error('proto load failed', { error: e.message });
       this._setState('disconnected');
@@ -589,19 +593,27 @@ class GrpcClient extends EventEmitter {
       this._getTheatre(),
     ]);
 
+    const theatreName = theatre.status === 'fulfilled' ? theatre.value : null;
+    const airports = airbases.status === 'fulfilled' ? airbases.value : [];
+    // The ICAO code is the theater's (refdata/airfields/<theatre>.json), so it is filled in once both have settled.
+    for (const a of airports) {
+      const names = DCS_NAMES.get(a) || [];
+      a.icao = this._airfields ? this._airfields.icaoFor(theatreName, ...names) : null;
+    }
+
     return {
       bullseye: {
         blue: blue.status === 'fulfilled' ? blue.value : null,
         red:  red.status  === 'fulfilled' ? red.value  : null,
       },
-      airports:  airbases.status  === 'fulfilled' ? airbases.value  : [],
+      airports,
       waypoints: waypoints.status === 'fulfilled' ? waypoints.value : [],
       drawings:  drawings.status  === 'fulfilled' ? drawings.value  : [],
       // Theatre (map) name, e.g. "Syria" — matches the identifiers in
       // the theater keys of refdata/theaters.json. Used client-side purely
       // for the grid-convergence correction on heading readouts (see
       // crc-desktop/app/public/js/geo.js), not for anything gameplay-critical.
-      theatre:   theatre.status    === 'fulfilled' ? theatre.value    : null,
+      theatre:   theatreName,
     };
   }
 
@@ -631,14 +643,16 @@ class GrpcClient extends EventEmitter {
           .filter(a => this._airbaseCatNum(a.category) === 1) // AIRDROME only
           .map(a => {
             const name = a.display_name || a.name;
-            return {
+            const airport = {
               name,
-              icao:      this._icao[name] || this._icao[a.name] || null,
+              icao:      null, // fetchMissionData fills it in from the theater's refdata
               coalition: this._coalNum(a.coalition),
               lat:       a.position ? a.position.lat  : 0,
               lon:       a.position ? a.position.lon  : 0,
               elev:      a.position ? Math.round(a.position.alt) : 0,
             };
+            DCS_NAMES.set(airport, [a.display_name, a.name]);
+            return airport;
           });
         resolve(airports);
       });

@@ -30,7 +30,8 @@ const { TrafficCount } = await import('../src/efsp/traffic-count.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 
 const STAFFED = { OPS: 'INCIRLIK', CD: 'INCIRLIK', GC: 'INCIRLIK', LC: 'INCIRLIK', AP: 'INCIRLIK', CTR: 'CENTER', CV_MARSHAL: 'CARRIER' };
-const world = () => freshEfsp(createEfsp, STAFFED);
+// A typed field name maps to its ICAO code through the loaded mission's theater (refdata/airfields/Syria.json).
+const world = () => freshEfsp(createEfsp, STAFFED, { currentTheater: () => 'Syria' });
 const ctrBoard = (efsp) => efsp.boardStoreFor('CENTER');
 const apBoard = (efsp) => efsp.boardStoreFor('INCIRLIK');
 
@@ -214,4 +215,18 @@ test('traffic count: an overflight that became an arrival counts as an arrival, 
   assert.equal(records.find(r => r.stripId === b.stripId).stripType, 'OVERFLIGHT');
   assert.equal(records.find(r => r.stripId === b.stripId).counted, true);
   assert.equal(counter.reconcile().ok, true);
+});
+
+test('a typed field name is named in the current theater, read at each call', async () => {
+  const { createDivertDestinations } = await import('../src/efsp/divert-destination.js');
+  const { createAirfieldIndex } = await import('../src/airfields.js');
+  const airfields = createAirfieldIndex({});
+  let theater = null;
+  const classify = createDivertDestinations({ airportIcaos: () => ['LTAG'], hullIds: () => [], icaoByName: () => airfields.namesToIcao(theater) });
+  assert.deepEqual(classify('incirlik'), { kind: 'OTHER', code: 'INCIRLIK' }, 'no mission: no names');
+  theater = 'Syria';
+  assert.deepEqual(classify('incirlik'), { kind: 'FIELD', code: 'LTAG' });
+  assert.deepEqual(classify('Incirlik AB'), { kind: 'FIELD', code: 'LTAG' }, 'an alias');
+  theater = 'Caucasus';
+  assert.deepEqual(classify('incirlik'), { kind: 'OTHER', code: 'INCIRLIK' }, 'another map has no Incirlik');
 });

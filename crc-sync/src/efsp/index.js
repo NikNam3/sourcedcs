@@ -40,6 +40,7 @@ const { NO_STRIP_OP_CLASSES } = require('./authority/classes');
 const { createFacilityConfig } = require('./facility-config');
 const { createStereoRoutes } = require('./stereo-routes');
 const { createRegimeLocator } = require('./regime-locator');
+const { createAirfieldIndex } = require('../airfields');
 const { buildFacilityRules } = require('./facility-rules');
 const { handleMessage, signOffController, snapshotMessage, filterForSession, supplementFor, readScopeKey, directedFor, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames } = require('./efsp-ws');
 const { NlaStatusMonitor } = require('./nla-status-monitor');
@@ -76,6 +77,8 @@ const log = require('../log').logger('efsp');
  * @param {() => number} [deps.transitionAltFt] the theater's transition altitude
  *   (theater-context.js); the FlightDataStore writes a block's text with it. A fixture
  *   that omits it gets 18,000 ft.
+ * @param {{namesToIcao:Function}} [deps.airfields] the airfield index (src/airfields.js) a typed divert destination is
+ *   named through; the composition root passes its one index, a caller that omits it gets one built now from `env`.
  * @param {{read:string, write:string}} [deps.paths] where the Board snapshot is read from and written to.
  *   Resolved when createEfsp is called, not when this file is required.
  *   Overridable so tests exercise the restore/persist path against a temp
@@ -86,6 +89,7 @@ const log = require('../log').logger('efsp');
  *   data/ now; see src/state-paths.js.
  */
 function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({ env }), stereoRoutes = createStereoRoutes({ env }), clock = WALL_CLOCK, wallClock = WALL_CLOCK, nlaGuardMs = NLA_GUARD_MS, transitionAltFt, currentTheater = () => null, locateTrack = null, onNlaDelta = null, airborneEvidence = null, isAbsent = () => false, archiveRetentionMs = undefined,
+  airfields = createAirfieldIndex(env),
   paths = statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, env),
   standingPaths = statePaths('efsp-airspaces.json', env.CRCSYNC_EFSP_AIRSPACES_PATH, env) } = {}) {
   // The Facilities' config and the stereo routes are read when they are built: the composition root builds them and
@@ -141,7 +145,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   for (const facilityId of facilityIds) {
     const positionStore = new PositionStore(facilityConfig.getPositionSet(facilityId), facilityConfig.getHatMaps(facilityId), { clock, frequencies: () => facilityConfig.getPositionFrequencies(facilityId), isAbsent });
 
-    const rules = buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores: { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore }, regimeLocator });
+    const rules = buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores: { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore }, regimeLocator, airfields });
 
     const boardStore = new BoardStore(flightDataStore, rules, { clock, wallClock, undoHistory, nlaGuard, mutationLog, airborneObserver: airborneEvidence, controlInvariantMode: () => (env.CRCSYNC_CONTROL_INVARIANT === 'throw' ? 'throw' : 'repair') });
     facilities.set(facilityId, { boardStore, positionStore, rules });
