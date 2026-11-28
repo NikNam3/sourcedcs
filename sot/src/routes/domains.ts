@@ -22,6 +22,7 @@ export function domainRoutes(db: Db, registry: DomainRegistry): Router {
       res.status(404).json({ error: 'unknown item' });
       return;
     }
+    res.locals['item'] = topicOf(found.domain, found.item);
     res.status(200).json(await found.def.read(db));
   });
 
@@ -31,6 +32,7 @@ export function domainRoutes(db: Db, registry: DomainRegistry): Router {
       res.status(404).json({ error: 'unknown item' });
       return;
     }
+    res.locals['item'] = topicOf(found.domain, found.item);
     const actor = readActor(req.get('x-sot-actor'));
     if ('error' in actor) {
       res.status(400).json({ error: 'invalid X-SOT-Actor header', detail: actor.error });

@@ -59,9 +59,11 @@ async function withNotes(fn: (call: Call, db: Db) => Promise<void>): Promise<voi
   }
 }
 
+const refused = (): Promise<never> =>
+  Promise.reject(Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' }));
 const failingDb: Db = {
-  query: () => Promise.reject(new Error('connection refused')),
-  transaction: () => Promise.reject(new Error('connection refused')),
+  query: refused,
+  transaction: refused,
   close: () => Promise.resolve(),
 };
 
@@ -147,7 +149,7 @@ test('any other path is a JSON 404 not found', () =>
     });
   }));
 
-test('a database error is 503 DB_UNAVAILABLE on GET and on POST', () =>
+test('an unreachable database is 503 DB_UNAVAILABLE on GET and on POST', () =>
   serve(failingDb, REGISTRY, async (call) => {
     const unavailable = {
       status: 503,
@@ -195,3 +197,37 @@ test('a non-database error thrown inside the change transaction stays a 500, and
     await db.close();
   }
 });
+
+test('an apply that violates a unique constraint is 500, logged with SQLSTATE and item but no body value', async (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  const insertTwice = async (tx: Db, value: unknown): Promise<unknown> => {
+    const { text } = value as { text: string };
+    await tx.query('insert into sot_test.notes (id, text) values (1, $1)', [text]);
+    await tx.query('insert into sot_test.notes (id, text) values (1, $1)', [text]);
+    return { text };
+  };
+  const broken: DomainRegistry = { domains: [{ name: 'test', items: { note: { ...noteItem, apply: insertTwice } } }] };
+  const db = await createPgliteDb();
+  try {
+    await migrate(db);
+    await createNotesTable(db);
+    await serve(db, broken, async (call) => {
+      const reply = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"secret-value"}' });
+      assert.deepEqual(reply.body, { error: 'internal error' });
+      assert.equal(reply.status, 500);
+    });
+    assert.equal(logged.mock.callCount(), 1);
+    const line = logged.mock.calls[0]?.arguments.map(String).join(' ') ?? '';
+    assert.match(line, /23505/);
+    assert.match(line, /test\.note/);
+    assert.doesNotMatch(line, /secret-value/);
+    assert.equal(await count(db), 0);
+  } finally {
+    await db.close();
+  }
+});
+
+async function count(db: Db): Promise<number> {
+  const { rows } = await db.query<{ n: number }>('select count(*)::int as n from sot_test.notes');
+  return rows[0]?.n ?? -1;
+}
