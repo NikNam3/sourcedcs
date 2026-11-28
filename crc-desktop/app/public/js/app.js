@@ -48,36 +48,21 @@ const SWEEP_BEAM_DEG  = 4;
 // detected here and 250ms is smooth enough for a ten-second fade.
 const FADE_TICK_MS    = 250;
 
-// Assumed antenna/mast height (meters) above field elevation / waterline —
-// DCS doesn't report actual radar tower height, so ground-based radars need
-// an assumed offset or terrain LOS masking would make them unrealistically
-// easy to block (airborne radars use their own live altitude instead).
-const AIRPORT_RADAR_HEIGHT_M = 15;
-const SHIP_RADAR_HEIGHT_M    = 40;
-
 // ── State ─────────────────────────────────────────────────────────────────
 
 // The picture, the map handle, the settings and the small view state live in leaf modules (picture.js, map-handle.js,
 // settings.js, view-state.js); this module writes them from the socket.
 export let _ws              = null;
-let airportsDb    = {};
-let weather          = { pressurePa: 101325, tempK: 288.15 }; // ISA defaults until server sends live data
 
 // ── Static data ───────────────────────────────────────────────────────────
 
 async function loadStaticData() {
   try {
-    const [at, ap] = await Promise.all([
-      fetch('/data/aircraft-types.json').then(r => r.json()),
-      fetch('/data/airports.json').then(r => r.json()),
-    ]);
-    // Strip the _comment key
+    const at = await fetch('/data/aircraft-types.json').then(r => r.json());
     // Remove comment keys so they don't appear in type lookups
     Object.keys(at).filter(k => k.startsWith('_comment')).forEach(k => delete at[k]);
-    delete ap._comment;
     setAircraftTypes(at);
-    airportsDb    = ap;
-    console.log(`[crc] loaded ${Object.keys(at).length} aircraft types, ${Object.keys(airportsDb).length} airports`);
+    console.log(`[crc] loaded ${Object.keys(at).length} aircraft types`);
   } catch (e) {
     console.warn('[crc-desktop] failed to load static data:', e);
   }
@@ -312,9 +297,7 @@ async function connect() {
 
   const onSyncMessage = (msg) => {
     switch (msg.type) {
-      case 'weather':
-        weather = { pressurePa: msg.pressurePa, tempK: msg.tempK };
-        break;
+      case 'weather': break; // crc-sync's theater weather; the client draws nothing from it
       case 'game-time':
         updateGameTime(msg);
         break;

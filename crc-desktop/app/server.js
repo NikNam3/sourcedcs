@@ -156,7 +156,7 @@ const httpServer = http.createServer((req, res) => {
     return;
   }
 
-  // Serve static data files (aircraft-types.json, airports.json, icao.json …)
+  // Serve static data files (aircraft-types.json)
   if (req.url.startsWith('/data/')) {
     const dataPath = path.normalize(path.join(DATA_DIR, req.url.slice(6).split('?')[0]));
     if (!dataPath.startsWith(DATA_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
