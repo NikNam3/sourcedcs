@@ -10,9 +10,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import magnetic from '../src/magnetic.js';
+import { loadTheaters } from '../src/theaters.js';
 
 const CFG = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
-const THEATERS = JSON.parse(fs.readFileSync(new URL('../config/theaters.json', import.meta.url), 'utf8'));
+const THEATERS = loadTheaters(new URL('../../refdata/theaters.json', import.meta.url).pathname);
 const MISSION_DATE = Date.UTC(2026, 7, 27);
 const LTAG = { lat: 37.0021, lon: 35.4259 };
 
@@ -56,7 +57,7 @@ test('each final course is the threshold-to-threshold bearing, the same in the r
 });
 
 test('at LTAG on the mission date: grid 055.0 is 052.7 true and 047 magnetic', () => {
-  const gamma = magnetic.convergenceAt(LTAG.lat, LTAG.lon, THEATERS.theaters.Syria);
+  const gamma = magnetic.convergenceAt(LTAG.lat, LTAG.lon, THEATERS.Syria);
   assert.ok(Math.abs(gamma - (-2.15)) < 0.01, `convergence ${gamma}`);
   const v = magnetic.variationAt(LTAG.lat, LTAG.lon, MISSION_DATE);
   assert.ok(Math.abs(v - 5.74) < 0.01, `variation ${v}`);

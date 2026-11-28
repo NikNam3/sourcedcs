@@ -66,7 +66,7 @@ async function buildTerrain(o) {
   const print = o.print || ((l) => process.stdout.write(`${l}\n`));
   const { evalLua, theater, extent, outDir } = o;
 
-  if (!extent) throw new Error(`config/theaters.json has no terrainExtent for ${theater}: add the map rectangle first (see its _comment)`);
+  if (!extent) throw new Error(`refdata/theaters.json has no terrainExtent for ${theater}: add the map rectangle first (see its _comment)`);
   if (!(Number.isInteger(spacingM) && spacingM >= 50)) throw new Error('--spacing must be a whole number of metres, at least 50');
   if (!(Number.isInteger(chunkPoints) && chunkPoints >= 1)) throw new Error('--chunk must be a positive whole number of samples');
 

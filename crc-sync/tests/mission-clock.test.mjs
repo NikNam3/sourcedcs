@@ -278,7 +278,7 @@ test('WALL_CLOCK is the fallback fixtures get, and it labels itself', () => {
 // ── The shipped theater table ───────────────────────────────────────────
 
 test('the shipped table covers every DCS theater, with Syria at Z+3 (decisions.md H11)', () => {
-  const theaters = loadTheaters(path.join(import.meta.dirname, '../config/theaters.json'));
+  const theaters = loadTheaters(path.join(import.meta.dirname, '../../refdata/theaters.json'));
   assert.equal(theaters.Syria.utcOffsetHours, 3);
   for (const [name, { utcOffsetHours }] of Object.entries(theaters)) {
     assert.ok(utcOffsetHours >= -12 && utcOffsetHours <= 14, `${name}: ${utcOffsetHours}`);

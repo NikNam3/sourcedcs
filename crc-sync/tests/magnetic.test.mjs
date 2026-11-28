@@ -114,9 +114,9 @@ test('same sign as the carrier model: angles.js gridToTrue(grid, convergenceAt(.
   assert.ok(Math.abs(gridToTrue(90, gamma) - (90 + gamma)) < 1e-12);
 });
 
-// ── config/theaters.json ─────────────────────────────────────────────────
+// ── refdata/theaters.json ─────────────────────────────────────────────────
 
-const SHIPPED = path.join(import.meta.dirname, '../config/theaters.json');
+const SHIPPED = path.join(import.meta.dirname, '../../refdata/theaters.json');
 
 test('transition altitude is per theater: Syria 10,000 ft (H62), every theater has one', () => {
   const theaters = loadTheaters(SHIPPED);
@@ -124,14 +124,14 @@ test('transition altitude is per theater: Syria 10,000 ft (H62), every theater h
   for (const [name, t] of Object.entries(theaters)) assert.ok(t.transitionAltFt > 0, `${name} has no transitionAltFt`);
 });
 
-test('the central meridians are miztoyaml projection.py\'s, theater for theater', () => {
-  const py = fs.readFileSync(path.join(import.meta.dirname, '../../tools/miztoyaml/projection.py'), 'utf8');
-  const table = Object.fromEntries([...py.matchAll(/"(\w+)":\s*dict\(lon0=\s*(-?\d+(?:\.\d+)?)/g)].map(m => [m[1], Number(m[2])]));
+test('the central meridians are refdata tm.lon0 (the projection miztoyaml uses), theater for theater', () => {
+  const raw = JSON.parse(fs.readFileSync(SHIPPED, 'utf8')).theaters;
+  const table = Object.fromEntries(Object.entries(raw).filter(([, t]) => t.tm).map(([name, t]) => [name, t.tm.lon0]));
   assert.ok(Object.keys(table).length >= 8);
   const theaters = loadTheaters(SHIPPED);
   for (const [name, lon0] of Object.entries(table)) assert.equal(theaters[name]?.tmCentralMeridianDeg, lon0, name);
   for (const [name, t] of Object.entries(theaters)) {
-    if ('tmCentralMeridianDeg' in t) assert.ok(name in table, `${name} has a meridian projection.py does not`);
+    if ('tmCentralMeridianDeg' in t) assert.ok(name in table, `${name} has a meridian refdata tm does not`);
   }
 });
 
@@ -144,7 +144,7 @@ test('the loader keeps a valid override and drops a malformed one (both kinds at
     A: { utcOffsetHours: 0, magneticVariation: { fixedDeg: 3 } },
     B: { utcOffsetHours: 0, magneticVariation: { offsetDeg: -1 } },
     C: { utcOffsetHours: 0, magneticVariation: { fixedDeg: 3, offsetDeg: 1 } },
-    D: { utcOffsetHours: 0, transitionAltFt: 'high', tmCentralMeridianDeg: 'x' },
+    D: { utcOffsetHours: 0, transitionAltFt: 'high', tm: { lon0: 'x' } },
   } }));
   const th = loadTheaters(file);
   assert.deepEqual(th.A.magneticVariation, { fixedDeg: 3 });

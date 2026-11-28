@@ -24,6 +24,8 @@ function envFor(stateDir) {
     // soak cannot drift with a squadron config edit. The only files in it are the
     // four facility JSONs, copied in by host-client.js's writeFixtures().
     CRCSYNC_CONFIG_DIR: p('config-empty'),
+    // The soak's refdata: only theaters.json, an empty table (host-client.js writeFixtures()).
+    CRCSYNC_REFDATA_DIR: p('refdata-empty'),
     CRCSYNC_EFSP_FACILITY_CONFIG_PATH: p('facility-incirlik.json'),
     CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: p('facility-center.json'),
     CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: p('facility-tactical.json'),

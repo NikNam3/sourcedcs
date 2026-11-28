@@ -24,7 +24,6 @@ const CASES = [
   ['carrier recovery', "require('./src/efsp/carrier/recovery-tuning').loadRecoveryTuning()", 'efsp-carrier-recovery.json'],
   ['PAR', "require('./src/surveillance/par-tuning').loadParTuning()", 'par.json'],
   ['sensor specs', "require('./src/radars').loadSensorSpecs()", 'sensor-specs.json'],
-  ['theaters', "require('./src/theaters').defaultTransitionAltFt()", 'theaters.json'],
   ['server resources', "require('./src/server-resources').loadServerResourcesConfig()", 'server-resources.json'],
 ];
 
@@ -36,6 +35,15 @@ for (const [label, script, file] of CASES) {
     assert.ok(r.stderr.includes(file), r.stderr.slice(0, 400));
   });
 }
+
+test('theaters: an empty refdata dir is a startup error naming theaters.json', () => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'refdata-empty-'));
+  const r = spawnSync(process.execPath, ['-e', "require('./src/theaters').defaultTransitionAltFt()"], {
+    cwd: ROOT, encoding: 'utf8', env: { ...process.env, CRCSYNC_REFDATA_DIR: empty },
+  });
+  assert.notEqual(r.status, 0);
+  assert.ok(r.stderr.includes(path.join(empty, 'theaters.json')), r.stderr.slice(0, 400));
+});
 
 test('the shipped files load: the defaults are the JSON values', () => {
   const r = load(`

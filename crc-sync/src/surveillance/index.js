@@ -37,7 +37,7 @@ function createSurveillance({ collab, srs = null, sensorSpecs = loadSensorSpecs(
   return {
     transponders, trackNumbers, identity, datalink,
     // [SOURCE-DEFINED] (docs/adr/0085, H62): with no injected env, i.e. before any
-    // `theater` message, the transition altitude is config/theaters.json's default.
+    // `theater` message, the transition altitude is refdata/theaters.json's default.
     env: env || (() => ({ weather: {}, transitionAltFt: defaultTransitionAltFt() })),
 
     /**

@@ -9,6 +9,7 @@ on:
       - 'v*'
     paths:
       - 'crc-sync/**'
+      - 'refdata/**'
       - '.github/workflows/crc-sync-docker.yml'
   workflow_dispatch:
 
@@ -102,6 +103,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ./crc-sync
+          build-contexts: refdata=./refdata
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |

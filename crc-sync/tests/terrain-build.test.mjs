@@ -177,7 +177,7 @@ test('cli: arguments', () => {
 test('theaters.json: Syria and Caucasus ship a terrain extent; a malformed one is dropped with a warning', async (t) => {
   const crcLog = (await import('../src/log.js')).default;
   const cap = crcLog.capture(); t.after(() => cap.stop());
-  const shipped = loadTheaters(path.join(path.dirname(new URL(import.meta.url).pathname), '../config/theaters.json'));
+  const shipped = loadTheaters(path.join(path.dirname(new URL(import.meta.url).pathname), '../../refdata/theaters.json'));
   assert.deepEqual(shipped.Syria.terrainExtent, { xMin: -320000, xMax: 300000, zMin: -579986, zMax: 579998 });
   assert.ok(shipped.Caucasus.terrainExtent);
   const f = path.join(tmp(), 'theaters.json');

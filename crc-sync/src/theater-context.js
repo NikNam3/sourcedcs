@@ -1,7 +1,7 @@
 'use strict';
 
 // What crc-sync knows about the map the mission is on (docs/adr/0085): the
-// theater's fixed facts from config/theaters.json (transition altitude,
+// theater's fixed facts from refdata/theaters.json (transition altitude,
 // projection, variation override) plus the two inputs magnetic variation
 // depends on that change at run time, the theater itself and the mission date.
 //
@@ -75,7 +75,7 @@ class TheaterContext {
   }
 
   // [SOURCE-DEFINED] (docs/adr/0085, H62): the fallback for "no `theater`
-  // message yet" (no theater known), config/theaters.json `defaultTransitionAltFt`.
+  // message yet" (no theater known), refdata/theaters.json `defaultTransitionAltFt`.
   transitionAltFt() {
     const e = this.entry();
     return (e && e.transitionAltFt) || defaultTransitionAltFt();

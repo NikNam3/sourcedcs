@@ -3,6 +3,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY . .
+# Shared reference data (repo refdata/, the theater table), from the named build
+# context `refdata` (docker build --build-context refdata=../refdata).
+# src/refdata.js resolves <service root>/../refdata, which is /refdata here.
+COPY --from=refdata . /refdata
 # Runtime state lives in state/ — not config/ (shipped squadron data) and not
 # data/ (shipped reference tables); see src/state-paths.js. Created and chowned
 # BEFORE dropping to `node`: COPY runs as root, so /app is root-owned, and the

@@ -598,7 +598,7 @@ class GrpcClient extends EventEmitter {
       waypoints: waypoints.status === 'fulfilled' ? waypoints.value : [],
       drawings:  drawings.status  === 'fulfilled' ? drawings.value  : [],
       // Theatre (map) name, e.g. "Syria" — matches the identifiers in
-      // tools/miztoyaml/projection.py's _TM table. Used client-side purely
+      // the theater keys of refdata/theaters.json. Used client-side purely
       // for the grid-convergence correction on heading readouts (see
       // crc-desktop/app/public/js/geo.js), not for anything gameplay-critical.
       theatre:   theatre.status    === 'fulfilled' ? theatre.value    : null,

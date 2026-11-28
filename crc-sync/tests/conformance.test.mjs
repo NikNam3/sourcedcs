@@ -300,7 +300,7 @@ async function syriaMonitor(course, { theatre = 'Syria', at = [37.0, 35.43] } = 
   const { ConformanceMonitor } = await import('../src/efsp/conformance.js');
   const { TheaterContext } = await import('../src/theater-context.js');
   const { loadTheaters } = await import('../src/theaters.js');
-  const theaters = loadTheaters(path.join(import.meta.dirname, '../config/theaters.json'));
+  const theaters = loadTheaters(path.join(import.meta.dirname, '../../refdata/theaters.json'));
   const ctx = new TheaterContext({ theaters, clock: { now: () => Date.UTC(2026, 0, 15), source: 'MISSION' } });
   ctx.setMission({ theatre, airports: [{ lat: at[0], lon: at[1] }] });
   const flightData = { flightDataId: 'f1', clearance: { heading: { entries: [{ value: '050', parsed: 50, status: 'ACTIVE', at: 0 }] }, altitude: { entries: [] } } };

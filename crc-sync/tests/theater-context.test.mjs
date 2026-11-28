@@ -21,7 +21,7 @@ const M = await import('../src/magnetic.js');
 await import('../../crc-desktop/tests/helpers/client-env.mjs');
 const client = await import('../../crc-desktop/app/public/js/magnetic.js');
 
-const THEATERS = loadTheaters(path.join(import.meta.dirname, '../config/theaters.json'));
+const THEATERS = loadTheaters(path.join(import.meta.dirname, '../../refdata/theaters.json'));
 const JAN_2026 = Date.UTC(2026, 0, 15, 10);
 
 function clock(ms = JAN_2026, source = 'MISSION') {
@@ -234,4 +234,25 @@ test('/api/apt-weather sends the wind in both named frames and never the raw win
   const route = src.slice(src.indexOf("app.get('/api/apt-weather'"), src.indexOf('\n  });\n', src.indexOf("app.get('/api/apt-weather'")));
   assert.match(route, /const \{ windFrom, \.\.\.rest \} = w;/);
   assert.match(route, /\.\.\.theaterContext\.windFrom\(windFrom, airport\.lat, airport\.lon\)/);
+});
+
+// Moved from theater-parity.test.mjs when refdata/theaters.json became the one copy of the projection constants.
+test('convergence spot checks at miztoyaml dcs_to_latlon points of the added theaters (sign and size)', () => {
+  // lat/lon from tools/miztoyaml/projection.py's dcs_to_latlon at the map point named
+  const cases = [
+    ['TheChannel', 50.8751, 1.5875, -1.4125 * Math.sin(50.8751 * Math.PI / 180)], // west of 3E: negative
+    ['Kola', 68.0, 22.5, 1.5 * Math.sin(68 * Math.PI / 180)],                     // east of 21E: positive
+    ['GermanyCW', 50.4551, 14.1588, -6.8412 * Math.sin(50.4551 * Math.PI / 180)],
+  ];
+  for (const [name, lat, lon, want] of cases) {
+    const g = M.convergenceAt(lat, lon, THEATERS[name]);
+    assert.ok(Math.abs(g - want) < 1e-9, name);
+  }
+  assert.ok(M.convergenceAt(50.4551, 14.1588, THEATERS.GermanyCW) < -5);
+});
+
+test('theaters without a citable projection stay absent rather than guessed', () => {
+  for (const n of ['MarianaIslandsWWII', 'Afghanistan', 'Iraq']) {
+    assert.equal(THEATERS[n].tmCentralMeridianDeg, undefined, n);
+  }
 });

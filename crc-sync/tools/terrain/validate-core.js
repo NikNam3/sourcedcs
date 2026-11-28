@@ -76,7 +76,7 @@ async function validateTerrain(o) {
   const opt = { ...DEFAULTS, ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) };
   const sleep = opt.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const print = opt.print || ((l) => process.stdout.write(`${l}\n`));
-  if (!opt.extent) throw new Error(`config/theaters.json has no terrainExtent for ${opt.theater}: add the map rectangle first`);
+  if (!opt.extent) throw new Error(`refdata/theaters.json has no terrainExtent for ${opt.theater}: add the map rectangle first`);
 
   const { bbox } = await probe(opt.evalLua, opt.theater, opt.extent);
   const plans = opt.spacings.map((s) => ({ spacingM: s, plan: planGrid(bbox, s) }));

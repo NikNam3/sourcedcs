@@ -18,7 +18,7 @@ import { saveSettings, settings } from '../settings.js';
 // manual weather entry, ATIS build/transmit/loop, and a read-only line of
 // theater facts. Nothing about the theater is a setting any more: crc-sync
 // applies the UTC offset (docs/adr/0079) and owns the transition altitude and
-// magnetic variation (docs/adr/0085), all from its config/theaters.json.
+// magnetic variation (docs/adr/0085), all from refdata/theaters.json.
 
 // The APRT panel's runway in true, for the extended AP-radar centerline
 // (geojson.js buildExtendedCenterline()). Cached rather than read from the DOM
