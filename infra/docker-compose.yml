@@ -309,7 +309,8 @@ services:
     networks:
       - internal
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "sot", "-d", "sot"]
+      # Over TCP: the unix-socket check already passes during first-boot init.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sot", "-d", "sot"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -332,9 +333,13 @@ services:
       - SOT_DATABASE_URL=postgres://sot:${SOT_DB_PASSWORD}@sot-postgres:5432/sot
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
+    # Plain depends_on (started, not service_healthy): a failing sot-postgres
+    # (e.g. SOT_DB_PASSWORD unset) must not make `docker compose up -d` exit 1,
+    # which under deploy.yml's `set -e` would fail every deploy. sot itself
+    # exits 1 while the database is unreachable and `restart: unless-stopped`
+    # retries it until sot-postgres is up.
     depends_on:
-      sot-postgres:
-        condition: service_healthy
+      - sot-postgres
     mem_limit: 128m
     networks:
       - web

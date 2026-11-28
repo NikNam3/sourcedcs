@@ -70,6 +70,15 @@ test('sot-postgres and sot both carry a mem_limit', () => {
   assert.ok(keysOf(service('sot')).includes('mem_limit'), 'sot needs mem_limit');
 });
 
+// service_healthy would make `docker compose up -d` exit 1 whenever sot-postgres fails (e.g. SOT_DB_PASSWORD unset),
+// and deploy.yml runs it under `set -e`, so one broken database would fail every deploy. sot exits while the database
+// is unreachable and its restart policy retries it, so a plain start-order dependency is enough.
+test('sot depends on sot-postgres without waiting for it to be healthy', () => {
+  const sot = service('sot');
+  assert.deepStrictEqual(listOf(sot, 'depends_on'), ['sot-postgres']);
+  assert.ok(!sot.some((l) => l.includes('service_healthy')), 'sot must not wait for service_healthy');
+});
+
 test('the sot-pgdata volume is declared', () => {
   assert.ok(section('volumes').includes('  sot-pgdata:'), 'top-level volumes must declare sot-pgdata');
 });
