@@ -1,0 +1,39 @@
+// The SOT client's types. Answer matches sot/src/answer.ts.
+
+export type Answer<T = unknown> = { state: 'OK'; value: T; asOf: string } | { state: 'NONE'; reason: string };
+
+// What `get` returns: the SOT's answer, or the last OK answer marked old while the SOT cannot be reached.
+export type Known<T = unknown> = Answer<T> & { old?: true };
+
+// Recorded in the SOT's audit row; never an authorisation.
+export type Actor = { sub: string | null; name: string | null };
+
+export type SendResult = { ok: true; seq: number } | { ok: false; status: number; error: string };
+
+export type Change = { topic: string; seq: number; payload: unknown };
+
+export type StreamState = 'live' | 'reconnecting';
+
+export type StreamHandlers = {
+  onChange?: (change: Change) => void;
+  onResync?: (topic: string) => void; // the cue to call `get` again
+  onState?: (state: StreamState) => void;
+};
+
+export type Subscription = { close(): void };
+
+export type SotClientOptions = {
+  baseUrl: string;
+  appKey: string;
+  fetchImpl?: typeof fetch;
+  now?: () => Date;
+  timeoutMs?: number; // per get and send, default 3000
+};
+
+export type SotClient = {
+  get<T = unknown>(domain: string, item: string): Promise<Known<T>>;
+  send(domain: string, item: string, body: unknown, actor?: Actor): Promise<SendResult>;
+  subscribe(topics: readonly string[], handlers?: StreamHandlers): Subscription;
+};
+
+export function createSotClient(options: SotClientOptions): SotClient;

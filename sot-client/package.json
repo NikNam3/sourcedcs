@@ -1,0 +1,15 @@
+{
+  "name": "@sourcedcs/sot-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The client apps use to read, write and follow the SOT service",
+  "type": "commonjs",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
