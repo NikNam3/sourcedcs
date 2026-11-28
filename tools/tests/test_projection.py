@@ -3,6 +3,7 @@
 import pytest
 
 from tools.miztoyaml.projection import dcs_to_latlon, dms
+from tools.miztoyaml.refdata import RefdataError
 
 
 class TestDcsToLatlon:
@@ -29,11 +30,14 @@ class TestDcsToLatlon:
         assert 30 < lat < 45
         assert -120 < lon < -110
 
-    def test_unknown_theatre_defaults_to_syria(self):
-        lat1, lon1 = dcs_to_latlon(100, 200, "UnknownMap")
-        lat2, lon2 = dcs_to_latlon(100, 200, "Syria")
-        assert lat1 == pytest.approx(lat2)
-        assert lon1 == pytest.approx(lon2)
+    def test_unknown_theatre_raises(self):
+        # no Syria fallback: a map refdata does not know is an error
+        with pytest.raises(RefdataError, match="UnknownMap"):
+            dcs_to_latlon(100, 200, "UnknownMap")
+
+    def test_theatre_without_projection_raises(self):
+        with pytest.raises(RefdataError, match="Iraq"):
+            dcs_to_latlon(100, 200, "Iraq")
 
     def test_movement_north_increases_lat(self):
         lat1, _ = dcs_to_latlon(0, 0, "Syria")

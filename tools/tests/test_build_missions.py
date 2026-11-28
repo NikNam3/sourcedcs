@@ -3,7 +3,6 @@
 import pytest
 
 from tools.miztoyaml.build_missions import (
-    AIRDROME_IDS,
     SPECIAL_WAYPOINT_TYPES,
     _FT_TO_M,
     _ft_between_2d,
@@ -108,10 +107,25 @@ class TestBuildAirfieldsRegistry:
         result = build_airfields_registry([f], [], "Syria")
         assert "LTAG" in result
 
-    def test_unknown_airfield(self):
+    def test_known_airfield_takes_dcs_name(self):
+        # ids are per theater: Syria 2 is Adana Sakirpasa (LTAF), not Aleppo
+        result = build_airfields_registry([self._make_flight(2)], [], "Syria")
+        assert result["LTAF"]["name"] == "Adana Sakirpasa"
+        result = build_airfields_registry([self._make_flight(4)], [], "PersianGulf")
+        assert result["OMAM"]["name"] == "Al Dhafra AFB"
+
+    def test_known_airfield_without_icao_gets_placeholder(self):
+        # Syria 37 Tabqa: refdata knows it, no ICAO is known, so no made-up code
+        result = build_airfields_registry([self._make_flight(37)], [], "Syria")
+        assert result == {"AF37": {"name": "Tabqa", "coords": result["AF37"]["coords"]}}
+
+    def test_unknown_airfield(self, caplog):
+        import logging
         f = self._make_flight(999)
-        result = build_airfields_registry([f], [], "Syria")
+        with caplog.at_level(logging.WARNING, logger="miztoyaml"):
+            result = build_airfields_registry([f], [], "Syria")
         assert "AF999" in result
+        assert "999" in caplog.text
 
     def test_carrier_excluded(self):
         c = Carrier(id="CVN-1", type="CVN_75", name="TRUMAN",
@@ -227,20 +241,20 @@ class TestBuildMissions:
 
     def test_basic(self):
         f = self._make_flight("VIPER-1")
-        missions, shared = build_missions([f], 1000, {}, [], {"LTAG": {}}, {})
+        missions, shared = build_missions([f], 1000, {}, [], {"LTAG": {}}, {}, theatre="Syria")
         assert len(missions) == 1
         assert missions[0]["callsign"] == "VIPER1"   # H60 ATO callsign
 
     def test_tanker_is_refueling_mission(self):
         f = self._make_flight("SHELL-1", task="TANKER", is_tanker=True)
-        missions, _ = build_missions([f], 1000, {}, [], {}, {})
+        missions, _ = build_missions([f], 1000, {}, [], {}, {}, theatre="Syria")
         assert len(missions) == 1
         assert missions[0]["mission_type"] == "REFUELING"
         assert missions[0]["callsign"] == "SHELL1"
 
     def test_awacs_is_aew_mission(self):
         f = self._make_flight("MAGIC-1", task="AWACS", is_awacs=True)
-        missions, _ = build_missions([f], 1000, {}, [], {}, {})
+        missions, _ = build_missions([f], 1000, {}, [], {}, {}, theatre="Syria")
         assert len(missions) == 1
         assert missions[0]["mission_type"] == "AEW"
 
@@ -248,19 +262,19 @@ class TestBuildMissions:
         fs = [self._make_flight("A-1"),
               self._make_flight("SHELL-1", task="TANKER", is_tanker=True),
               self._make_flight("B-1")]
-        missions, _ = build_missions(fs, 1000, {}, [], {"LTAG": {}}, {})
+        missions, _ = build_missions(fs, 1000, {}, [], {"LTAG": {}}, {}, theatre="Syria")
         assert [m["mission_number"] for m in missions] == ["MSN1000", "MSN1001", "MSN1002"]
 
     def test_mission_number_sequential(self):
         f1 = self._make_flight("A-1")
         f2 = self._make_flight("B-1")
-        missions, _ = build_missions([f1, f2], 1000, {}, [], {"LTAG": {}}, {})
+        missions, _ = build_missions([f1, f2], 1000, {}, [], {"LTAG": {}}, {}, theatre="Syria")
         assert missions[0]["mission_number"] == "MSN1000"
         assert missions[1]["mission_number"] == "MSN1001"
 
     def test_aircraft_info(self):
         f = self._make_flight("VIPER-1")
-        missions, _ = build_missions([f], 1000, {}, [], {"LTAG": {}}, {})
+        missions, _ = build_missions([f], 1000, {}, [], {"LTAG": {}}, {}, theatre="Syria")
         ac = missions[0]["aircraft"]
         assert ac["count"] == 1
         assert ac["type"] == "F16C"

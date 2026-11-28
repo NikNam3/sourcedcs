@@ -9,7 +9,8 @@ from .lua import lua_bool, lua_get_block, lua_iter_array, lua_num, lua_num_map, 
 from .models import Carrier, Flight, FlightUnit, Waypoint
 from .parse import _group_outer_name, _group_outer_text, _strip_dcs_suffix
 from .projection import dcs_to_latlon, dms
-from .weapons import CARRIER_TYPES, TASK_LABELS, condense_loadout, resolve_clsid
+from .refdata import carrier_types
+from .weapons import TASK_LABELS, condense_loadout, resolve_clsid
 
 _M_TO_FT  = 3.28084    # metres → feet
 _MPS_TO_KT = 1.94384   # m/s → knots
@@ -182,7 +183,7 @@ def parse_flights_and_carriers(
                         utype   = lua_str(ub, 'type')
                         uname   = lua_str(ub, 'name')
                         unit_id = lua_num(ub, 'unitId')
-                        if utype not in CARRIER_TYPES:
+                        if utype not in carrier_types():
                             continue
                         xy = lua_xy(ub)
                         if not xy:

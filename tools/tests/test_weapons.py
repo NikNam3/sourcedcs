@@ -2,8 +2,8 @@
 
 import pytest
 
+from tools.miztoyaml.refdata import carrier_types
 from tools.miztoyaml.weapons import (
-    CARRIER_TYPES,
     TASK_LABELS,
     condense_loadout,
     encode_loadout,
@@ -13,8 +13,10 @@ from tools.miztoyaml.weapons import (
 
 class TestResolveClsid:
     def test_known_clsid(self):
-        # weaponsdata.json should have at least some entries
-        # We can't test specific CLSIDs without the file, but test fallback
+        # refdata/weapons/clsid-names.json
+        assert resolve_clsid("{AB_250_2_SD_2}").startswith("AB 250-2 - 144 x SD-2")
+
+    def test_unknown_clsid(self):
         result = resolve_clsid("{UNKNOWN-CLSID-HERE}")
         assert result == "UNKNOWN-CLSID-HERE"
 
@@ -120,10 +122,15 @@ class TestEncodeLoadout:
 
 class TestCarrierTypes:
     def test_cvn_75(self):
-        assert "CVN_75" in CARRIER_TYPES
+        assert "CVN_75" in carrier_types()
 
     def test_tarawa(self):
-        assert "LHA_Tarawa" in CARRIER_TYPES
+        assert "LHA_Tarawa" in carrier_types()
+
+    def test_stennis_and_kuznetsov_are_dcs_types(self):
+        # the DCS types are Stennis and KUZNECOW / CV_1143_5, not CVN_74 / Kuznetsov
+        assert {"Stennis", "KUZNECOW", "CV_1143_5"} <= carrier_types()
+        assert not {"CVN_74", "CVN_76", "CVN_77", "Kuznetsov"} & carrier_types()
 
 
 class TestTaskLabels:

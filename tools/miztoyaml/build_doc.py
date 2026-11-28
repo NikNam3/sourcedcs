@@ -11,17 +11,17 @@ from .dtc import build_comms_from_dtc
 from .log import log
 from .models import Carrier, Flight
 from .build_missions import (
-    AIRDROME_IDS, CVN_NAMES,
     ato_callsign, build_airfields_registry, build_lines_registry, build_missions,
 )
 from .projection import dms
+from .refdata import carrier_name, utc_offset_hours
 
 
 def build_carriers_registry(carriers: list[Carrier]) -> dict:
     result = {}
     for c in carriers:
         result[c.id] = {
-            "name":            CVN_NAMES.get(c.type, c.type),
+            "name":            carrier_name(c.type) or c.type,
             "callsign":        c.name,
             "deploy_coords":   c.deploy_coords,
             "recovery_coords": c.recovery_coords,
@@ -383,27 +383,15 @@ def build_doc(*, mission_name, mission_date, theatre,
 
     import hashlib
 
-    # ── Theatre → local UTC offset (hours) ──────────────────────────────────
-    # DCS uses fixed offsets regardless of daylight saving time.
-    _THEATRE_OFFSET: dict[str, int] = {
-        "Syria":          3,   # Damascus / Incirlik: UTC+3
-        "PersianGulf":    4,   # UAE / Gulf Standard Time: UTC+4
-        "Caucasus":       4,   # Tbilisi / Georgia: UTC+4
-        "Nevada":        -8,   # Las Vegas (Pacific Standard Time): UTC-8
-        "Normandy":       1,   # Western Europe (UTC+1, no DST applied)
-        "MarianaIslands": 10,  # Chamorro Standard Time: UTC+10
-        "Falklands":     -3,   # Argentina / Falklands: UTC-3
-        "SinaiMap":       2,   # Egypt Standard Time: UTC+2
-    }
-    local_offset_hours = _THEATRE_OFFSET.get(theatre)
-    if local_offset_hours is None and theatre:
-        log.warning("Unknown theatre '%s' — local_offset_hours will be None", theatre)
+    # Theatre → local UTC offset (hours, standard time: DCS keeps no daylight saving).
+    # An unknown theatre raises RefdataError.
+    local_offset_hours = utc_offset_hours(theatre)
 
     # Compute Zulu start time from local start time and theatre offset
     ingame_start_zulu = None
-    if ingame_start_local and local_offset_hours is not None:
+    if ingame_start_local:
         local_mins = int(ingame_start_local[:2]) * 60 + int(ingame_start_local[2:])
-        zulu_mins  = (local_mins - local_offset_hours * 60) % 1440
+        zulu_mins  = round(local_mins - local_offset_hours * 60) % 1440
         ingame_start_zulu = f"{zulu_mins // 60:02d}{zulu_mins % 60:02d}"
         log.info("ingame_start_local=%sL → ingame_start_time=%sZ", ingame_start_local, ingame_start_zulu)
 

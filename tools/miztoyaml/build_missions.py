@@ -8,63 +8,29 @@ from collections import defaultdict
 
 from .models import Carrier, Flight, Waypoint
 from .projection import dcs_to_latlon, dms
+from .log import log
+from .refdata import airfield, airfield_icaos
 from .weapons import encode_loadout
-
-# ── Syria / PG / Caucasus airfield ID → ICAO / name lookup ───────────────────
-AIRDROME_IDS: dict[int, dict] = {
-    2:  {"icao": "OSAP", "name": "Aleppo International"},
-    4:  {"icao": "OS78", "name": "Bassel Al-Assad International"},
-    8:  {"icao": "OSDZ", "name": "Deir ez-Zor"},
-    11: {"icao": "OSDI", "name": "Damascus International"},
-    12: {"icao": "OSGH", "name": "Abu ad-Duhur"},
-    13: {"icao": "OSLK", "name": "Khalkhalah"},
-    14: {"icao": "OLBA", "name": "Beirut-Rafic Hariri International"},
-    15: {"icao": "OLLB", "name": "Rayak"},
-    16: {"icao": "LTAG", "name": "Incirlik AB"},
-    17: {"icao": "LTAS", "name": "Adana Sakirpasa"},
-    20: {"icao": "OSPR", "name": "Palmyra"},
-    21: {"icao": "OSRK", "name": "Raqqa"},
-    22: {"icao": "OSTR", "name": "Tabqa"},
-    24: {"icao": "OSHMH","name": "Hama"},
-    25: {"icao": "OSHM", "name": "Marj Ruhayyil"},
-    27: {"icao": "OSHR", "name": "Jirah"},
-    29: {"icao": "OSKL", "name": "Kuweires"},
-    34: {"icao": "OSHL", "name": "Hatay"},
-    35: {"icao": "LTAF", "name": "Adiyaman"},
-    36: {"icao": "LTAT", "name": "Gaziantep"},
-    40: {"icao": "OSQM", "name": "Qamishli"},
-    # Persian Gulf
-    100: {"icao": "OMAM", "name": "Al Dhafra AB"},
-    104: {"icao": "OMDM", "name": "Al Minhad AB"},
-    105: {"icao": "OMDB", "name": "Dubai International"},
-    109: {"icao": "OMFJ", "name": "Fujairah International"},
-    113: {"icao": "OIKB", "name": "Bandar Abbas International"},
-    # Caucasus
-    200: {"icao": "UG24", "name": "Batumi"},
-    201: {"icao": "UGKO", "name": "Kutaisi"},
-    203: {"icao": "URSS", "name": "Sochi"},
-}
-
-CVN_NAMES: dict[str, str] = {
-    "CVN_71": "USS THEODORE ROOSEVELT",
-    "CVN_72": "USS ABRAHAM LINCOLN",
-    "CVN_73": "USS GEORGE WASHINGTON",
-    "CVN_74": "USS JOHN C. STENNIS",
-    "CVN_75": "USS HARRY S. TRUMAN",
-    "CVN_76": "USS RONALD REAGAN",
-    "CVN_77": "USS GEORGE H.W. BUSH",
-    "LHA_Tarawa": "USS TARAWA",
-    "Kuznetsov":  "ADMIRAL KUZNETSOV",
-}
 
 _NM_TO_M = 1852.0
 _FT_TO_M = 0.3048
 # Proximity threshold: orbit/steer points closer than this are considered duplicates
 _ORBIT_MERGE_NM = 2.0
-# Reverse ICAO lookup set for O(1) token matching in recovery detection
-_AIRDROME_ICAO_SET: frozenset[str] = frozenset(
-    info["icao"] for info in AIRDROME_IDS.values()
-)
+
+
+def _airfield_ref(theatre: str, airdrome_id: int) -> tuple[str, str]:
+    """(registry key, name) of DCS airdrome `airdrome_id` in `theatre` (ids are per theater).
+
+    The name is the DCS name from refdata. The key is the airfield's ICAO; an airfield refdata knows
+    but has no ICAO for, and an id refdata does not know, get the placeholder AF<id>, which still says
+    which airdrome it was (never a made-up ICAO).
+    """
+    info = airfield(theatre, airdrome_id)
+    if info is None:
+        log.warning("Airdrome id %s not in refdata/airfields/%s.json — using placeholder AF%s",
+                    airdrome_id, theatre, airdrome_id)
+        return f"AF{airdrome_id}", f"Airfield {airdrome_id}"
+    return info["icao"] or f"AF{airdrome_id}", info["dcsName"]
 
 
 # ── ATO callsign (decision H60) ──────────────────────────────────────────────
@@ -160,15 +126,10 @@ def build_airfields_registry(flights: list[Flight], carriers: list[Carrier],
                 continue
             if wp.airdrome_id is None:
                 continue
-            info = AIRDROME_IDS.get(wp.airdrome_id)
-            if not info:
-                # Unknown ID — generate a placeholder
-                icao = f"AF{wp.airdrome_id}"
-                info = {"icao": icao, "name": f"Airfield {wp.airdrome_id}"}
-            icao = info["icao"]
+            icao, name = _airfield_ref(theatre, wp.airdrome_id)
             if icao not in seen:
                 seen[icao] = {
-                    "name":   info["name"],
+                    "name":   name,
                     "coords": dms(wp.lat, wp.lon),
                 }
     return seen
@@ -476,7 +437,7 @@ def merge_steerpoints(
 
 
 def _home_base(flight: Flight, airfields: dict[str, dict],
-               carriers: list[Carrier]) -> tuple[str | None, str | None]:
+               carriers: list[Carrier], theatre: str) -> tuple[str | None, str | None]:
     """
     Return (deploy_id, recovery_id) from first and last waypoints.
     Carrier detection uses two methods:
@@ -506,8 +467,7 @@ def _home_base(flight: Flight, airfields: dict[str, dict],
         if carrier_id:
             deploy = carrier_id
         elif first.airdrome_id is not None:
-            info = AIRDROME_IDS.get(first.airdrome_id)
-            deploy = info["icao"] if info else f"AF{first.airdrome_id}"
+            deploy, _ = _airfield_ref(theatre, first.airdrome_id)
 
     recovery = None
     if flight.waypoints:
@@ -527,15 +487,14 @@ def _home_base(flight: Flight, airfields: dict[str, dict],
             if not recovery:
                 for token in n.split():
                     token = token.strip(".,;:")
-                    if token in airfields or token in _AIRDROME_ICAO_SET:
+                    if token in airfields or token in airfield_icaos(theatre):
                         recovery = token
                         break
             # Only fall back to carrier if we are already carrier-deployed
             if not recovery and deploy and deploy.startswith("CVN-"):
                 recovery = carriers[0].id if carriers else None
         elif last.airdrome_id is not None:
-            info = AIRDROME_IDS.get(last.airdrome_id)
-            recovery = info["icao"] if info else f"AF{last.airdrome_id}"
+            recovery, _ = _airfield_ref(theatre, last.airdrome_id)
 
     # If deploying from a carrier and no explicit recovery found, recover there too
     if deploy and deploy.startswith("CVN-") and not recovery:
@@ -690,7 +649,7 @@ def build_missions(flights: list[Flight], msn_start: int,
                    airfields: dict[str, dict],
                    ref_pts: dict,
                    dtcs: dict | None = None,
-                   theatre: str = "Syria") -> tuple[list[dict], list[dict]]:
+                   *, theatre: str) -> tuple[list[dict], list[dict]]:
     """
     Produce the ato.missions list — one mission per flight, tankers as
     REFUELING and AWACS as AEW missions (ADR 0089) — and the steerpoints list
@@ -717,7 +676,7 @@ def build_missions(flights: list[Flight], msn_start: int,
         loadout_str = encode_loadout(
             f.units[0].loadout if f.units else [], f.task)
 
-        deploy, recovery = _home_base(f, airfields, carriers)
+        deploy, recovery = _home_base(f, airfields, carriers, theatre)
         if not recovery and deploy:
             recovery = deploy
 

@@ -2,27 +2,10 @@
 
 from __future__ import annotations
 
-import json
 import re
-import warnings
-from pathlib import Path
 
-# Load the comprehensive CLSID→name mapping from the data directory.
-# Path: <repo_root>/data/weaponsdata.json (two levels up from tools/miztoyaml/)
-_DATA_FILE = Path(__file__).parent.parent.parent / "data" / "weaponsdata.json"
-try:
-    with _DATA_FILE.open(encoding="utf-8") as _fh:
-        _WEAPONSDATA: dict[str, str] = json.load(_fh)
-except (OSError, json.JSONDecodeError) as _e:
-    warnings.warn(f"weaponsdata.json could not be loaded ({_e}); CLSID resolution will be limited.", stacklevel=1)
-    _WEAPONSDATA = {}
+from .refdata import weapon_names, weapon_short_codes
 
-
-# DCS ship types that are fixed-wing carriers
-CARRIER_TYPES: frozenset[str] = frozenset({
-    "CVN_71", "CVN_72", "CVN_73", "CVN_74", "CVN_75",
-    "CVN_76", "CVN_77", "LHA_Tarawa", "Kuznetsov",
-})
 
 # DCS group task → mission type label
 TASK_LABELS: dict[str, str] = {
@@ -45,8 +28,9 @@ TASK_LABELS: dict[str, str] = {
 
 def resolve_clsid(clsid: str) -> str:
     """Return a human-readable weapon name for a DCS CLSID string."""
-    if clsid in _WEAPONSDATA:
-        return _WEAPONSDATA[clsid]
+    names = weapon_names()
+    if clsid in names:
+        return names[clsid]
     # Strip braces for unknown CLSIDs so output stays readable
     return clsid.strip("{}")
 
@@ -98,8 +82,8 @@ def _rack_count(name: str) -> int:
 
 def _canonical_weapon(name: str) -> str | None:
     """
-    Map a full descriptive weapon name (from weaponsdata.json) to the short
-    canonical name used in _WEAPON_CAT for loadout encoding.
+    Map a full descriptive weapon name (refdata/weapons/clsid-names.json) to the short
+    canonical name used in the short-code table for loadout encoding.
     Returns None for unknown or non-encodable stores.
     """
     # AIM-120 AMRAAM — check C-7 first so it isn't consumed by the [A-Z] branch
@@ -112,14 +96,14 @@ def _canonical_weapon(name: str) -> str | None:
         return 'AIM-120C'
 
     # AIM-9 Sidewinder (exclude captive training rounds).
-    # Falls back to 'AIM-9X' for unrecognised suffixes because _WEAPON_CAT treats
+    # Falls back to 'AIM-9X' for unrecognised suffixes because the short-code table treats
     # all modern IR Sidewinders as fox2 under the 'AIM-9X' key.
     if not re.search(r'\bCATM\b|\bCaptive\b', name, re.IGNORECASE):
         m = re.search(r'\bAIM-9(X-2|XX?|[MLJP]P?5?)\b', name, re.IGNORECASE)
         if m:
             s = m.group(1).upper()
             key = f'AIM-9{s}'
-            return key if key in _WEAPON_CAT else 'AIM-9X'
+            return key if key in _weapon_cat() else 'AIM-9X'
         if re.search(r'\bAIM-9\b|\bSidewinder\b', name, re.IGNORECASE):
             return 'AIM-9X'
 
@@ -210,45 +194,11 @@ def condense_loadout(weapons: list[str]) -> list[str]:
     return result
 
 
-# Weapon category table for ATO loadout encoding. This is the encoder half
-# of a wire format whose decoder half is atobrief/public/js/loadout.js's
-# WEAPON_DB — that table must recognise every short code this one produces,
-# or a weapon added only here silently renders as "unknown" in the ATO brief
-# UI. Keep both in sync when adding a weapon.
-_WEAPON_CAT: dict[str, tuple[str, str | None]] = {
-    # ── Air-to-Air ───────────────────────────────────────────────────────────
-    "AIM-120C": ("fox3", None), "AIM-120C-7": ("fox3", None),
-    "AIM-120B": ("fox3", None), "AIM-120D":   ("fox3", None),
-    "AIM-120":  ("fox3", None),
-    "AIM-7M":   ("fox1", None), "AIM-7F":     ("fox1", None),
-    "AIM-9M":   ("fox2", None), "AIM-9X":     ("fox2", None),
-    "AIM-9X-2": ("fox2", None), "AIM-9L":     ("fox2", None),
-    # ── AGM SEAD ─────────────────────────────────────────────────────────────
-    "AGM-88C HARM": ("agm", "88C"), "AGM-88B HARM": ("agm", "88B"),
-    "AGM-88 HARM":  ("agm", "88"),
-    # ── AGM Maverick ─────────────────────────────────────────────────────────
-    "AGM-65D": ("agm", "65D"), "AGM-65E": ("agm", "65E"), "AGM-65F": ("agm", "65F"),
-    "AGM-65G": ("agm", "65G"), "AGM-65H": ("agm", "65H"), "AGM-65K": ("agm", "65K"),
-    "AGM-65L": ("agm", "65L"), "AGM-65R": ("agm", "65R"),
-    # ── AGM Stand-off ────────────────────────────────────────────────────────
-    "AGM-154A JSOW": ("agm", "154A"), "AGM-154C JSOW": ("agm", "154C"),
-    "AGM-158 JASSM": ("agm", "158"),
-    # ── GBU Paveway ──────────────────────────────────────────────────────────
-    "GBU-10": ("agm", "10"), "GBU-12": ("agm", "12"),
-    "GBU-16": ("agm", "16"), "GBU-24": ("agm", "24"),
-    "GBU-27": ("agm", "27"), "GBU-28": ("agm", "28"),
-    # ── GBU JDAM ─────────────────────────────────────────────────────────────
-    "GBU-31": ("agm", "31"), "GBU-32": ("agm", "32"),
-    "GBU-38": ("agm", "38"), "GBU-39": ("agm", "39"),
-    "GBU-54": ("agm", "54"),
-    # ── Unguided ─────────────────────────────────────────────────────────────
-    "Mk-82": ("agm", "82"), "Mk-83": ("agm", "83"), "Mk-84": ("agm", "84"),
-    # ── CBU ──────────────────────────────────────────────────────────────────
-    "CBU-87": ("agm", "87"), "CBU-97": ("agm", "97"),
-    "CBU-103": ("agm", "103"), "CBU-105": ("agm", "105"),
-    # ── BLU Anti-Runway ──────────────────────────────────────────────────────
-    "BLU-107": ("agm", "B107"),
-}
+def _weapon_cat() -> dict[str, dict]:
+    """Canonical weapon name → {cat, code|None}: the encoder half of the ATO loadout short codes
+    (refdata/weapons/short-codes.json byDcsName; atobrief's loadout.js decodes them)."""
+    return weapon_short_codes()["byDcsName"]
+
 
 # Tasks that have a gun
 _GUN_TASKS = {"CAP", "CAS", "SEAD", "STRIKE", "ESCORT", "INTERCEPT", "FAC(A)"}
@@ -268,10 +218,10 @@ def encode_loadout(condensed: list[str], task: str) -> str:
     for entry in condensed:
         m = re.match(r'^(\d+)[×x]\s+(.+)$', entry)
         count, name = (int(m.group(1)), m.group(2)) if m else (1, entry)
-        info = _WEAPON_CAT.get(name)
+        info = _weapon_cat().get(name)
         if not info:
             continue
-        cat, code = info
+        cat, code = info["cat"], info["code"]
         if   cat == "fox3": fox3 += count
         elif cat == "fox1": fox1 += count
         elif cat == "fox2": fox2 += count

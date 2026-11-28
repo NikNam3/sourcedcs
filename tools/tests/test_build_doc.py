@@ -185,10 +185,10 @@ class TestBuildDoc:
         assert doc["ato"]["local_offset_hours"] == 3
         assert doc["ato"]["ingame_start_time"] == "0600"
 
-    def test_unknown_theatre_warns(self, caplog):
-        import logging
-        with caplog.at_level(logging.WARNING, logger="miztoyaml"):
-            doc = build_doc(
+    def test_unknown_theatre_raises(self):
+        from tools.miztoyaml.refdata import RefdataError
+        with pytest.raises(RefdataError, match="theater 'UnknownMap' not in refdata/theaters.json"):
+            build_doc(
                 mission_name="Test",
                 mission_date="2024-01-01",
                 theatre="UnknownMap",
@@ -197,7 +197,6 @@ class TestBuildDoc:
                 metar="METAR", wx_notes="",
                 flights=[], carriers=[],
             )
-        assert doc["ato"]["local_offset_hours"] is None
 
     def test_meta_counts(self):
         f1 = _make_flight("VIPER-1", task="CAP")
