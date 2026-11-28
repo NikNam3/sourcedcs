@@ -1,5 +1,5 @@
 // GET /v1/:domain/:item answers the item's current Answer (200 for OK and for NONE); POST sends a change to it
-// through the change pipeline. An item the registry does not hold is 404. Mounted behind requireApp, which names
+// through the change pipeline, which publishes it to the stream hub. An item the registry does not hold is 404. Mounted behind requireApp, which names
 // the calling app in res.locals.app. Errors (a DatabaseError among them) go to the app's error handler.
 
 import express, { Router } from 'express';
@@ -8,10 +8,11 @@ import { readActor } from '../auth/actor.ts';
 import { submitChange } from '../changes.ts';
 import type { Db } from '../db/db.ts';
 import { topicOf, type DomainRegistry, type ItemDef } from '../domains/registry.ts';
+import type { Hub } from '../stream/hub.ts';
 
 type Found = { domain: string; item: string; def: ItemDef };
 
-export function domainRoutes(db: Db, registry: DomainRegistry): Router {
+export function domainRoutes(db: Db, registry: DomainRegistry, hub: Hub): Router {
   const items = indexItems(registry);
   const router = Router();
   router.use(express.json());
@@ -39,7 +40,7 @@ export function domainRoutes(db: Db, registry: DomainRegistry): Router {
       return;
     }
     const app = res.locals['app'] as string;
-    const result = await submitChange(db, { ...found, app, actor, body: req.body as unknown });
+    const result = await submitChange(db, { ...found, app, actor, body: req.body as unknown, hub });
     if (result.status === 200) {
       res.status(200).json({ seq: result.seq });
       return;

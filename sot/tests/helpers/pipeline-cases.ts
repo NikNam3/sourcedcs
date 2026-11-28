@@ -9,9 +9,10 @@ import type { ItemDef } from '../../src/domains/registry.ts';
 import { noteItem } from './fake-domain.ts';
 
 export const ACTOR = { sub: 'u-1', name: 'Viper' };
+export const QUIET_HUB = { publish: () => undefined };
 
 export function sendNote(db: Db, text: string, app = 'writer', def: ItemDef = noteItem) {
-  return submitChange(db, { domain: 'test', item: 'note', def, app, actor: ACTOR, body: { text } });
+  return submitChange(db, { domain: 'test', item: 'note', def, app, actor: ACTOR, body: { text }, hub: QUIET_HUB });
 }
 
 export async function count(db: Db, table: string): Promise<number> {

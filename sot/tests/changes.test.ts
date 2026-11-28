@@ -13,6 +13,7 @@ import {
   assertFailureHalfwayLeavesNothing,
   count,
   eventSeqs,
+  QUIET_HUB,
   sendNote,
   topicSeq,
 } from './helpers/pipeline-cases.ts';
@@ -55,6 +56,7 @@ test('an invalid body gets 400 with a detail and nothing is written', () =>
       app: 'writer',
       actor: ACTOR,
       body: { text: 7 },
+      hub: QUIET_HUB,
     });
     assert.deepEqual(result, { status: 400, error: 'invalid body', detail: 'text must be a string' });
     await assertNothingWritten(db);
@@ -96,4 +98,70 @@ test('a topic keeps its last 1000 events: after 1005 sends it holds 6..1005', ()
     assert.equal(seqs[0], 6);
     assert.equal(seqs.at(-1), 1005);
     assert.equal(await topicSeq(db), 1005);
+  }));
+
+test('a committed change is published once, after its commit', () =>
+  withDb(async (db) => {
+    const published: { topic: string; seq: number; payload: unknown; committed: number[] }[] = [];
+    const pending: Promise<void>[] = [];
+    const hub = {
+      publish(topic: string, seq: number, payload: unknown) {
+        // Read outside the transaction: a publish inside it would not see its own event yet from here.
+        pending.push(
+          eventSeqs(db).then((committed) => {
+            published.push({ topic, seq, payload, committed });
+          }),
+        );
+      },
+    };
+    const send = (body: unknown, app = 'writer') =>
+      submitChange(db, { domain: 'test', item: 'note', def: noteItem, app, actor: ACTOR, body, hub });
+    assert.deepEqual(await send({ text: 'one' }), { status: 200, seq: 1 });
+    assert.equal((await send({ text: 1 })).status, 400);
+    assert.equal((await send({ text: 'x' }, 'reader')).status, 403);
+    await Promise.all(pending);
+    assert.deepEqual(published, [{ topic: 'test.note', seq: 1, payload: { text: 'one' }, committed: [1] }]);
+  }));
+
+test('a failing change publishes nothing', () =>
+  withDb(async (db) => {
+    let published = 0;
+    const def = {
+      ...noteItem,
+      apply: () => Promise.reject(new Error('apply failed')),
+    };
+    const hub = { publish: () => (published += 1) };
+    await assert.rejects(
+      submitChange(db, { domain: 'test', item: 'note', def, app: 'writer', actor: ACTOR, body: { text: 'a' }, hub }),
+      /apply failed/,
+    );
+    assert.equal(published, 0);
+  }));
+
+test('a publish that throws does not fail the committed send', () =>
+  withDb(async (db) => {
+    const hub = {
+      publish() {
+        throw new Error('hub down');
+      },
+    };
+    const logged: unknown[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => logged.push(args);
+    try {
+      const result = await submitChange(db, {
+        domain: 'test',
+        item: 'note',
+        def: noteItem,
+        app: 'writer',
+        actor: ACTOR,
+        body: { text: 'kept' },
+        hub,
+      });
+      assert.deepEqual(result, { status: 200, seq: 1 });
+    } finally {
+      console.error = original;
+    }
+    assert.equal(logged.length, 1);
+    assert.deepEqual(await eventSeqs(db), [1]);
   }));
