@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 
 const { readRefdata } = await import('../src/refdata.js');
-const { loadTheaters } = await import('../src/theaters.js');
+const { loadTheaters, defaultTransitionAltFt } = await import('../src/theaters.js');
 
 test('readRefdata reads the checkout\'s refdata/ by default', () => {
   assert.equal(readRefdata('theaters.json', {}).theaters.Syria.utcOffsetHours, 3);
@@ -26,4 +26,17 @@ test('loadTheaters refuses a state/theaters.json', (t) => {
 
 test('loadTheaters maps refdata tm.lon0 to tmCentralMeridianDeg', () => {
   assert.equal(loadTheaters(undefined, {}).Syria.tmCentralMeridianDeg, 39);
+});
+
+test('loadTheaters reads the default transition altitude from the injected env\'s refdata dir, not process.env', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'refdata-env-'));
+  fs.mkdirSync(path.join(dir, 'state'));
+  fs.writeFileSync(path.join(dir, 'theaters.json'), JSON.stringify({ schemaVersion: 1, defaultTransitionAltFt: 12345, theaters: {} }));
+  t.after(() => {
+    loadTheaters(undefined, {}); // back to the checkout's refdata for the rest of this file
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  assert.equal(process.env.CRCSYNC_REFDATA_DIR, undefined);
+  loadTheaters(undefined, { CRCSYNC_REFDATA_DIR: dir, CRCSYNC_STATE_DIR: path.join(dir, 'state') });
+  assert.equal(defaultTransitionAltFt(), 12345);
 });
