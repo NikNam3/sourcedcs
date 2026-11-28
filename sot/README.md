@@ -1,0 +1,33 @@
+# sot
+
+The monorepo's single source of truth: one service, backed by one Postgres database, that every app reads and
+writes shared data through. The design is [`docs/wip/DES-SSOT.md`](../docs/wip/DES-SSOT.md) (§4 the rules, §5 the
+architecture).
+
+Every read answers an `Answer`: `{ state: 'OK', value, asOf }`, or `{ state: 'NONE', reason }` with an UPPER_SNAKE
+reason. The SOT never fills a gap with a default.
+
+## Run and test
+
+Node ≥ 22.18 runs the `.ts` files directly (type stripping); there is no build step.
+
+```bash
+cd sot && npm ci
+npm start                  # node src/server.ts (until the database layer lands it exits 1)
+npm test                   # node --test on tests/**/*.test.ts
+npm run typecheck && npm run lint && npm run format:check
+```
+
+`GET /healthz` answers `200 { state: 'OK', value: { db: 'up' }, asOf }` when the database answers `select 1`, and
+`503 { state: 'NONE', reason: 'DB_UNAVAILABLE' }` when it does not.
+
+## Environment
+
+| Variable           | Meaning                                                                                                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SOT_DATABASE_URL` | **Required.** The Postgres connection string. Unset or empty stops start-up with an error naming it.                                                                                                                   |
+| `PORT`             | The HTTP port, default `3100`.                                                                                                                                                                                         |
+| `SOT_KEY_<APP>`    | The key app `<app>` authenticates with; the app id is `<APP>` lower-cased with `_` as `-` (`SOT_KEY_CRC_SYNC` is `crc-sync`). There is no built-in app list: an app with no key, or an empty one, cannot authenticate. |
+
+Config is read from the env injected into `createApp`, never from `process.env` at import time; only `src/server.ts`
+reads the process env.
