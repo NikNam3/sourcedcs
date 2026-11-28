@@ -62,7 +62,7 @@ is in a MARSA relation (the interlock call is wired, no walk); the peer Board's 
 ## Findings
 
 - `crc-sync/src/efsp/facility-rules.js` maps names to ICAO through `src/airfields.js` (`refdata/airfields/<Theater>.json`,
-  exact match for the current theater); the old `data/icao.json` is gone.
+  exact match on the DCS name or one of its aliases, for the current theater); the old `data/icao.json` is gone.
 - The divert chip is appended after the ordered indicator slots (not in `INDICATOR_ORDER`); a lane that reworks indicators
   should fold it in.
 - A rack key mismatch (a TransferStrip without `rackId`) leaves the Strip in the Board but unrendered: the client keys racks by

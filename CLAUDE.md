@@ -194,7 +194,7 @@ Module responsibilities:
 - `build_targets.py` — SAM sites, airspace, aim-points
 - `build_missions.py` — airfield registry, mission list assembly
 - `build_doc.py` — final YAML document assembly
-- `weapons.py` — CLSID → weapon name lookup (tables from `refdata/` via `refdata.py`, which raises on an unknown theater)
+- `weapons.py` — CLSID → weapon name lookup (tables from `refdata/` via `refdata.py`, which raises on a missing file)
 - `dtc.py` — DTC file and SPINS markdown parsing
 - `sam.py` — SAM threat definitions and classification
 
@@ -221,7 +221,7 @@ The atobrief and crc-sync images copy `refdata/` to `/refdata` from a named buil
 **`crc-sync` has three directories, and the distinction matters for deploys.** `config/` holds shipped
 squadron defaults (facility, airspace, sensor specs, alerting thresholds) and `data/` holds shipped read-only
 data (the WMM coefficients, the gzipped terrain caches) — both baked into the image. Reference tables (theaters,
-airfield ICAO per theater, exact match in `src/airfields.js`, aircraft types served to the client at
+airfield ICAO per theater, exact match on the DCS name or one of its aliases in `src/airfields.js`, aircraft types served to the client at
 `GET /api/refdata/v1/aircraft-types.json`) come from `refdata/`. `state/` holds
 everything the service writes, and is the `crc-sync-state:/app/state` volume. A read prefers `state/`
 and falls back to the shipped default, so a new default added by an image update lands with no

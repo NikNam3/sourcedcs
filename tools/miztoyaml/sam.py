@@ -10,7 +10,7 @@ from .refdata import sam_systems
 @dataclass(frozen=True)
 class SamSystem:
     name: str
-    short_name: str            # short NATO designation used as type key in YAML / sam_database.json
+    short_name: str            # short NATO designation used as type key in YAML / refdata/sam-systems.json
     detect: tuple[str, ...]    # presence of any → system identified
     range_nm: int
     max_alt_ft: int
