@@ -28,9 +28,18 @@ function asAnswer(body) {
   return null;
 }
 
-async function readJson(res) {
+// The body as text, or undefined when it never arrived whole (a timeout or a reset while reading it).
+async function readText(res) {
   try {
-    return await res.json();
+    return await res.text();
+  } catch {
+    return undefined;
+  }
+}
+
+function parseJson(text) {
+  try {
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
@@ -56,11 +65,17 @@ function createSotClient({ baseUrl, appKey, fetchImpl = fetch, timeoutMs = TIMEO
       return unreachable();
     }
     const refusal = REFUSALS.get(res.status);
-    const body = await readJson(res);
-    if (refusal !== undefined) return none(refusal);
-    const answer = res.status === 200 ? asAnswer(body) : null;
+    if (refusal !== undefined) {
+      await res.body?.cancel().catch(() => undefined);
+      last.forget(topic);
+      return none(refusal);
+    }
+    const text = await readText(res);
+    if (text === undefined) return unreachable();
+    const answer = res.status === 200 ? asAnswer(parseJson(text)) : null;
     if (answer === null) return none('BAD_RESPONSE');
     if (answer.state === 'OK') last.remember(topic, answer);
+    else last.forget(topic);
     return answer;
   }
 
@@ -78,7 +93,9 @@ function createSotClient({ baseUrl, appKey, fetchImpl = fetch, timeoutMs = TIMEO
     } catch {
       return { ok: false, status: 0, error: 'unreachable' };
     }
-    const answer = await readJson(res);
+    const text = await readText(res);
+    if (text === undefined) return { ok: false, status: 0, error: 'unreachable' };
+    const answer = parseJson(text);
     if (res.status === 200) {
       return Number.isSafeInteger(answer?.seq)
         ? { ok: true, seq: answer.seq }

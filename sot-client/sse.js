@@ -3,9 +3,14 @@
 // reconnects with backoff 1 s, 2 s, 4 s … capped at 30 s, sending the last event id as Last-Event-ID, so the SOT
 // replays what was missed (or sends a resync for a topic it cannot replay).
 
+const { setTimeout: sleep } = require('node:timers/promises');
+
+const { createStreamEvents } = require('./stream-events.js');
+
 const FIRST_DELAY_MS = 1000;
 const MAX_DELAY_MS = 30_000;
 const STALE_AFTER_MS = 45_000; // three of the SOT's 15 s heartbeats
+const HEALTHY_AFTER_MS = 10_000; // a connection up this long (or with an event) starts the backoff again
 const REFUSED = new Set([400, 401, 403]); // the request itself is wrong: retrying soon will not help
 
 // Feeds text in, calls onMessage({ id, event, data }) per complete message. Comment lines (`: hb`) are skipped.
@@ -39,36 +44,26 @@ function createSseParser(onMessage) {
   };
 }
 
-// Opens the stream and keeps it open until close(). Handlers: onChange({ topic, seq, payload }), onResync(topic),
-// onState(state, status?), each optional. onState is called only when the state changes: 'live'; 'reconnecting'
-// after a drop, a network error, a 5xx or a silent stream (nothing, not even a heartbeat, for staleAfterMs);
-// 'refused' with the HTTP status for a 400, 401 or 403, retried only every 30 s.
+// Opens the stream and keeps it open until close(). Handlers, each optional: onChange({ topic, seq, payload }),
+// onResync(topic), onState(state, status?) and onError(error, context) (see stream-events.js). onState is called
+// only when the state changes: 'live'; 'reconnecting' after a drop, a network error, a 5xx or a silent stream
+// (nothing, not even a heartbeat, for staleAfterMs); 'refused' with the HTTP status for a 400, 401 or 403, retried
+// only every 30 s.
 function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAfterMs = STALE_AFTER_MS }) {
   const abort = new AbortController();
+  const events = createStreamEvents(handlers);
   let lastId = null;
   let state = null;
-  let timer = null;
   const setState = (next, status) => {
     const key = status === undefined ? next : `${next} ${String(status)}`;
     if (key === state) return;
     state = key;
-    if (status === undefined) handlers.onState?.(next);
-    else handlers.onState?.(next, status);
-  };
-  const dispatch = ({ id, event, data }) => {
-    if (id !== null && id !== '') lastId = id;
-    let parsed;
-    try {
-      parsed = JSON.parse(data);
-    } catch {
-      return;
-    }
-    if (event === 'change') handlers.onChange?.({ topic: parsed.topic, seq: parsed.seq, payload: parsed.payload });
-    else if (event === 'resync') handlers.onResync?.(parsed.topic);
+    if (status === undefined) events.state(next);
+    else events.state(next, status);
   };
 
-  // One connection. 'live' if it went live (the backoff starts again from 1 s), 'refused' for a 400/401/403,
-  // 'failed' otherwise.
+  // One connection: { kind: 'live', healthy } once it went live, 'refused' for a 400/401/403, 'failed' otherwise.
+  // Healthy (the backoff starts again from 1 s) means it got an event or stayed up HEALTHY_AFTER_MS.
   const connect = async () => {
     const headers = { authorization: `Bearer ${appKey}`, accept: 'text/event-stream' };
     if (lastId !== null) headers['last-event-id'] = lastId;
@@ -90,7 +85,14 @@ function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAf
       return REFUSED.has(res.status) ? { kind: 'refused', status: res.status } : { kind: 'failed' };
     }
     setState('live');
-    const parser = createSseParser(dispatch);
+    const since = Date.now();
+    let gotEvent = false;
+    // The cursor moves before the handlers run, so an event a handler chokes on is never redelivered.
+    const parser = createSseParser((message) => {
+      gotEvent = true;
+      if (message.id !== null && message.id !== '') lastId = message.id;
+      events.message(message);
+    });
     const decoder = new TextDecoder();
     try {
       for await (const chunk of res.body) {
@@ -104,7 +106,7 @@ function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAf
     } finally {
       clearTimeout(watchdog);
     }
-    return { kind: 'live' };
+    return { kind: 'live', healthy: gotEvent || Date.now() - since >= HEALTHY_AFTER_MS };
   };
 
   const run = async () => {
@@ -118,23 +120,19 @@ function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAf
         wait = MAX_DELAY_MS;
       } else {
         setState('reconnecting');
-        if (result.kind === 'live') delay = FIRST_DELAY_MS;
+        if (result.kind === 'live' && result.healthy) delay = FIRST_DELAY_MS;
         wait = delay;
         delay = Math.min(delay * 2, MAX_DELAY_MS);
       }
-      await new Promise((resolve) => {
-        timer = setTimeout(resolve, wait);
-        abort.signal.addEventListener('abort', resolve, { once: true });
-      });
-      clearTimeout(timer);
+      // timers/promises removes its abort listener when the wait ends, so waits never pile up listeners.
+      await sleep(wait, undefined, { signal: abort.signal }).catch(() => undefined);
     }
   };
-  run();
+  run().catch((error) => events.report(error, { during: 'subscribe' }));
 
   return {
     close() {
       abort.abort();
-      clearTimeout(timer);
     },
   };
 }

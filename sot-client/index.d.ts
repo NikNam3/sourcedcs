@@ -14,10 +14,22 @@ export type Change = { topic: string; seq: number; payload: unknown };
 
 export type StreamState = 'live' | 'reconnecting' | 'refused';
 
+// Where a stream error happened: the handler that threw, the event and its topic/seq (never payload values), or
+// `during: 'subscribe'` for a failure of the stream loop itself.
+export type StreamErrorContext = {
+  handler?: 'onChange' | 'onResync' | 'onState' | 'onError';
+  event?: string;
+  topic?: string;
+  seq?: number;
+  state?: StreamState;
+  during?: 'subscribe';
+};
+
 export type StreamHandlers = {
   onChange?: (change: Change) => void;
   onResync?: (topic: string) => void; // the cue to call `get` again
   onState?: (state: StreamState, status?: number) => void; // status only with 'refused' (400, 401, 403)
+  onError?: (error: unknown, context: StreamErrorContext) => void; // default: console.error, no payload values
 };
 
 export type Subscription = { close(): void };

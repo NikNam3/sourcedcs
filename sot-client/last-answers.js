@@ -8,6 +8,10 @@ function createLastAnswers() {
     remember(topic, answer) {
       answers.set(topic, answer);
     },
+    // A definite answer (NONE, or a refusal) ends what was known: it is never handed back after that.
+    forget(topic) {
+      answers.delete(topic);
+    },
     // The remembered answer marked `old: true`, or undefined when there is none.
     recall(topic) {
       const answer = answers.get(topic);

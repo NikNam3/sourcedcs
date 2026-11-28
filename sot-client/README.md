@@ -12,29 +12,36 @@ const sot = createSotClient({ baseUrl: 'http://sot:3000', appKey: process.env.SO
 
 Answers `{ state: 'OK', value, asOf }` or `{ state: 'NONE', reason }`, as the SOT does.
 
-- An OK answer is remembered in memory per `domain.item`.
-- A network error, a timeout (3 s, `timeoutMs`) or a 5xx returns the remembered answer with `old: true` and its
+- An OK answer is remembered in memory per `domain.item`. A definite answer (a 200 NONE, a 401, 403 or 404)
+  forgets it.
+- A network error, a timeout (3 s, `timeoutMs`), a body that breaks off while it is read, or a 5xx returns the remembered answer with `old: true` and its
   original `asOf`, or NONE `UNREACHABLE` if there is none. The remembered answer is never refreshed by itself and
   never written to disk.
 - 401, 403 and 404 are NONE `UNAUTHORIZED`, `FORBIDDEN` and `UNKNOWN_ITEM`, and a 200 that is not an Answer is NONE
-  `BAD_RESPONSE`. These are never covered by a remembered answer: a refusal or a broken answer is not an outage.
+  `BAD_RESPONSE` (a body that arrived whole but is not an Answer). These are never covered by a remembered
+  answer: a refusal or a broken answer is not an outage.
 
 ## `send(domain, item, body, actor?)`
 
 POSTs `body` as JSON, with `actor` (`{ sub, name }`) in `X-SOT-Actor`. Returns `{ ok: true, seq }`, or
 `{ ok: false, status, error }`: the SOT's status and error, or status `0` and `unreachable` when the request never
-got an answer.
+got an answer. **`unreachable` means unknown, not "not applied"**: a request that timed out or lost its connection
+may still have reached the SOT and been applied. A caller that retries must expect its change may already be in.
 
 ## `subscribe(topics, { onChange, onResync, onState })`
 
 Follows `GET /v1/stream` for topics named `<domain>.<item>`. `onChange({ topic, seq, payload })` per change;
-`onResync(topic)` when the SOT cannot replay a topic, the cue to call `get` again; `onState(state, status?)` when the
-connection's state changes:
+`onResync(topic)` when the SOT cannot replay a topic, the cue to call `get` again; `onError(error, context)` when
+a handler throws or an event's data is malformed (default: `console.error` with the event, topic and seq, never
+payload values). The stream moves past such an event and goes on; it is never redelivered. `onState(state,
+status?)` when the connection's state changes:
 
 - `'live'`: connected.
 - `'reconnecting'`: the stream dropped, the request failed or got a 5xx, or the stream went silent (no event and no
   `: hb` heartbeat for `staleAfterMs`, default 45 s, a client option). It retries after 1 s, 2 s, 4 s … at most
-  30 s, sending the last event id as `Last-Event-ID`, so changes made while it was away are replayed.
+  30 s, sending the last event id as `Last-Event-ID`, so changes made while it was away are replayed. The backoff
+  starts again from 1 s only after a connection that got an event or stayed up 10 s, so a SOT that accepts and
+  drops at once is backed off.
 - `'refused'`, with the HTTP status: a 400, 401 or 403. It retries every 30 s.
 
 Returns `{ close() }`.
@@ -44,4 +51,4 @@ Client options: `baseUrl`, `appKey`, `fetchImpl` (default `fetch`), `timeoutMs` 
 
 ## Tests
 
-`npm test` (against a fake server); `sot/tests/client-e2e.test.ts` runs it against the real SOT on PGlite.
+`npm test` (against a fake server, `test/helpers.js`); `sot/tests/client-e2e.test.ts` runs it against the real SOT on PGlite.
