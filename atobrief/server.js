@@ -25,6 +25,7 @@ const path       = require('path');
 const rateLimit  = require('express-rate-limit');
 const { Server } = require('socket.io');
 const { mountUsmtfRoutes } = require('./usmtf-api');
+const { refdataDir, assertRefdata } = require('./refdata-dir');
 
 function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -158,7 +159,11 @@ app.post('/api/auth/token', authLimiter, async (req, res) => {
 const PUBLIC = path.join(__dirname, 'public');
 app.use('/css',    express.static(path.join(PUBLIC, 'css')));
 app.use('/js',     express.static(path.join(PUBLIC, 'js')));
-app.use('/data',   express.static(path.join(__dirname, 'data')));
+// Shared reference data (repo refdata/: SAM systems, weapon short codes), checked before it is served:
+// a missing file stops start-up with its path instead of the browser getting an empty table.
+const REFDATA = refdataDir();
+assertRefdata(REFDATA);
+app.use('/refdata/v1', express.static(REFDATA));
 app.use('/vendor', express.static(path.join(__dirname, 'node_modules', 'js-yaml', 'dist')));
 /* Serve index.html and auth-callback.html from public root */
 app.use(express.static(PUBLIC, { index: 'index.html', dotfiles: 'ignore' }));

@@ -39,75 +39,25 @@
 //   missiles: last 2-3 digits of the designation number
 //   bombs:    2-3 digit number from GBU/Mk/CBU designation
 //
-// This is the decoder half of a wire format whose encoder half is
-// tools/miztoyaml/weapons.py's _WEAPON_CAT (that's what produces the short
-// codes this table looks up). A weapon added only on the Python side
-// silently renders here as "unknown" — keep both in sync when adding one.
-const WEAPON_DB = {
-  // ── Air-to-Air (code used in AA section, not A2G groups) ─
-  // Handled separately via the 3-digit air-to-air prefix
+// This is the decoder half of the short-code format; the encoder half is
+// tools/miztoyaml (it produces the codes this table looks up). Both halves
+// read refdata/weapons/short-codes.json (byDcsName encodes, codes decodes),
+// so a weapon is added there once. The table is filled by loadWeaponTable()
+// before app.js decodes the first package; a code it lacks renders as
+// "Unknown (code X)".
+let WEAPON_DB = null;
 
-  // ── Air-to-Ground Missiles (AGM) ────────────────────────
-  '62':   { name: 'AGM-62',   full: 'AGM-62 Walleye',                    cat: 'agm', color: '#c084fc' },
-  '65':   { name: 'AGM-65',   full: 'AGM-65 Maverick',                   cat: 'agm', color: '#c084fc' },
-  '65D':  { name: 'AGM-65D',  full: 'AGM-65D Maverick (IIR)',             cat: 'agm', color: '#c084fc' },
-  '65E':  { name: 'AGM-65E',  full: 'AGM-65E Maverick (Laser/Lg Whd)',    cat: 'agm', color: '#c084fc' },
-  '65F':  { name: 'AGM-65F',  full: 'AGM-65F Maverick (IIR Naval)',       cat: 'agm', color: '#c084fc' },
-  '65G':  { name: 'AGM-65G',  full: 'AGM-65G Maverick (IIR/Lg Whd)',      cat: 'agm', color: '#c084fc' },
-  '65H':  { name: 'AGM-65H',  full: 'AGM-65H Maverick (CCD)',             cat: 'agm', color: '#c084fc' },
-  '65K':  { name: 'AGM-65K',  full: 'AGM-65K Maverick (CCD Imp)',         cat: 'agm', color: '#c084fc' },
-  '65L':  { name: 'AGM-65L',  full: 'AGM-65L Maverick (CCD Laser)',       cat: 'agm', color: '#c084fc' },
-  '65R':  { name: 'AGM-65R',  full: 'AGM-65R Maverick (Imaging IR)',      cat: 'agm', color: '#c084fc' },
-  '88':   { name: 'AGM-88',   full: 'AGM-88 HARM (Anti-Radiation)',       cat: 'agm', color: '#ff8c00' },
-  '88B':  { name: 'AGM-88B',  full: 'AGM-88B HARM (Anti-Radiation)',      cat: 'agm', color: '#ff8c00' },
-  '88C':  { name: 'AGM-88C',  full: 'AGM-88C HARM (Anti-Radiation)',      cat: 'agm', color: '#ff8c00' },
-  '114':  { name: 'AGM-114',  full: 'AGM-114 Hellfire',                   cat: 'agm', color: '#c084fc' },
-  '122':  { name: 'AGM-122',  full: 'AGM-122 Sidearm (Anti-Radiation)',   cat: 'agm', color: '#ff8c00' },
-  '130':  { name: 'AGM-130',  full: 'AGM-130 (Powered Bomb)',             cat: 'agm', color: '#c084fc' },
-  '141':  { name: 'ADM-141',  full: 'ADM-141 TALD (Decoy)',               cat: 'agm', color: '#7a7875' },
-  '154':  { name: 'AGM-154',  full: 'AGM-154 JSOW',                      cat: 'agm', color: '#c084fc' },
-  '154A': { name: 'AGM-154A', full: 'AGM-154A JSOW (Unitary)',            cat: 'agm', color: '#c084fc' },
-  '154C': { name: 'AGM-154C', full: 'AGM-154C JSOW (Penetrator)',         cat: 'agm', color: '#c084fc' },
-  '158':  { name: 'AGM-158',  full: 'AGM-158 JASSM',                     cat: 'agm', color: '#c084fc' },
-  '179':  { name: 'AGM-179',  full: 'AGM-179 JAGM (Joint Air-Ground)',    cat: 'agm', color: '#c084fc' },
-
-  // ── Guided Bombs (GBU) ───────────────────────────────────
-  '10':  { name: 'GBU-10',  full: 'GBU-10 Paveway II (2000lb LGB)', cat: 'gbu', color: '#4fc3f7' },
-  '12':  { name: 'GBU-12',  full: 'GBU-12 Paveway II (500lb LGB)',  cat: 'gbu', color: '#4fc3f7' },
-  '16':  { name: 'GBU-16',  full: 'GBU-16 Paveway II (1000lb LGB)', cat: 'gbu', color: '#4fc3f7' },
-  '24':  { name: 'GBU-24',  full: 'GBU-24 Paveway III (2000lb)',    cat: 'gbu', color: '#4fc3f7' },
-  '27':  { name: 'GBU-27',  full: 'GBU-27 Paveway III (Bunker)',    cat: 'gbu', color: '#4fc3f7' },
-  '28':  { name: 'GBU-28',  full: 'GBU-28 Bunker Buster (5000lb)',  cat: 'gbu', color: '#1a3a6b' },
-  '31':  { name: 'GBU-31',  full: 'GBU-31 JDAM (2000lb GPS)',       cat: 'gbu', color: '#39a0ff' },
-  '32':  { name: 'GBU-32',  full: 'GBU-32 JDAM (1000lb GPS)',       cat: 'gbu', color: '#39a0ff' },
-  '38':  { name: 'GBU-38',  full: 'GBU-38 JDAM (500lb GPS)',        cat: 'gbu', color: '#39a0ff' },
-  '39':  { name: 'GBU-39',  full: 'GBU-39 SDB (250lb Small Diam.)', cat: 'gbu', color: '#39a0ff' },
-  '54':  { name: 'GBU-54',  full: 'GBU-54 Laser JDAM (500lb)',      cat: 'gbu', color: '#39a0ff' },
-
-  // ── Anti-Runway Bombs (BLU) ─────────────────────────────
-  'B107': { name: 'BLU-107', full: 'BLU-107 Durandal (Anti-Runway)', cat: 'mk',  color: '#7a7875' },
-
-  // ── Cluster Bombs (CBU) ──────────────────────────────────
-  '87':  { name: 'CBU-87',  full: 'CBU-87 CEM Cluster Bomb',        cat: 'cbu', color: '#ff4444' },
-  '97':  { name: 'CBU-97',  full: 'CBU-97 SFW Cluster Bomb',        cat: 'cbu', color: '#ff4444' },
-  '99':  { name: 'CBU-99',  full: 'CBU-99 Rockeye (Anti-Armor)',     cat: 'cbu', color: '#ff4444' },
-  '103': { name: 'CBU-103', full: 'CBU-103 WCMD CEM Cluster',        cat: 'cbu', color: '#ff4444' },
-  '105': { name: 'CBU-105', full: 'CBU-105 WCMD SFW Cluster',        cat: 'cbu', color: '#ff4444' },
-
-  // ── Unguided Bombs (Mk) ──────────────────────────────────
-  '82':  { name: 'Mk 82',   full: 'Mk 82 (500lb Dumb Bomb)',        cat: 'mk',  color: '#7a7875' },
-  '83':  { name: 'Mk 83',   full: 'Mk 83 (1000lb Dumb Bomb)',       cat: 'mk',  color: '#7a7875' },
-  '84':  { name: 'Mk 84',   full: 'Mk 84 (2000lb Dumb Bomb)',       cat: 'mk',  color: '#7a7875' },
-  '20':  { name: 'Mk 20',   full: 'Mk 20 Rockeye (Cluster)',        cat: 'mk',  color: '#7a7875' },
-
-  // ── Rockets (LAU pods) ───────────────────────────────────
-  '3':   { name: 'LAU-3',   full: 'LAU-3 (19× Hydra 70mm)',        cat: 'rkt', color: '#ffb020' },
-  '61':  { name: 'LAU-61',  full: 'LAU-61 (19× Hydra 70mm)',        cat: 'rkt', color: '#ffb020' },
-  '68':  { name: 'LAU-68',  full: 'LAU-68 (7× Hydra 70mm)',         cat: 'rkt', color: '#ffb020' },
-  '131': { name: 'LAU-131', full: 'LAU-131 (7× Hydra 70mm)',        cat: 'rkt', color: '#ffb020' },
+// One colour per weapon category (the MFD theme uses these as badge colours).
+const CAT_COLOR = {
+  'agm': '#c084fc',
+  'gbu': '#4fc3f7',
+  'cbu': '#ff4444',
+  'mk':  '#7a7875',
+  'rkt': '#ffb020',
 };
+const UNKNOWN_COLOR = '#7a7875';
 
-// MFD theme overrides (slightly brighter already in DB since MFD is dark)
+// Professional theme badge colours.
 const WEAPON_COLORS_PRO = {
   'agm': '#4a1a6b',  // purple
   'gbu': '#1a3a6b',  // navy
@@ -115,16 +65,30 @@ const WEAPON_COLORS_PRO = {
   'mk':  '#4a4845',  // gray
   'rkt': '#7c5000',  // amber
 };
-const WEAPON_COLORS_MFD = {
-  'agm': '#c084fc',
-  'gbu': '#4fc3f7',
-  'cbu': '#ff4444',
-  'mk':  '#7a7875',
-  'rkt': '#ffb020',
-};
+
+/** Fills WEAPON_DB from refdata/v1/weapons/short-codes.json `codes`; on failure leaves it empty and toasts once. */
+function loadWeaponTable() {
+  return fetch('refdata/v1/weapons/short-codes.json')
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (data) {
+      const db = {};
+      Object.entries(data.codes).forEach(function ([code, w]) {
+        db[code] = { name: w.name, full: w.full, cat: w.cat, color: CAT_COLOR[w.cat] || UNKNOWN_COLOR };
+      });
+      WEAPON_DB = db;
+    })
+    .catch(function (err) {
+      console.error('Failed to load refdata/v1/weapons/short-codes.json:', err);
+      WEAPON_DB = Object.create(null);  // every code decodes as "Unknown (code X)"
+      showToast('weapon table unavailable', 'error');
+    });
+}
 
 function weaponColor(cat) {
-  return (STATE.theme === 'movie' ? WEAPON_COLORS_MFD : WEAPON_COLORS_PRO)[cat] || '#7a7875';
+  return (STATE.theme === 'movie' ? CAT_COLOR : WEAPON_COLORS_PRO)[cat] || UNKNOWN_COLOR;
 }
 
 // ── Air-to-air reference ─────────────────────────────────────
@@ -166,6 +130,7 @@ function parseLoadout(raw) {
   }));
 
   // Parse weapon groups from agStr
+  if (!WEAPON_DB) throw new Error('loadout: weapon table not loaded yet (app.js loads it before the first package)');
   // Uses WEAPON_DB to resolve ambiguous code boundaries when multi-digit
   // quantities follow digit-only codes (e.g. "3X3812XB107" → 3×GBU-38 + 12×BLU-107).
   const weapons = [];
@@ -198,7 +163,7 @@ function parseLoadout(raw) {
       weapons.push({
         qty,
         code,
-        info: WEAPON_DB[code] || { name: code, full: `Unknown (code ${code})`, cat: 'unknown', color: '#7a7875' },
+        info: WEAPON_DB[code] || { name: code, full: `Unknown (code ${code})`, cat: 'unknown', color: UNKNOWN_COLOR },
       });
     }
   }

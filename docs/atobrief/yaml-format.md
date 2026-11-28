@@ -188,7 +188,7 @@ registry:
   targets:
     SAM-1:
       name: SA-2 Guideline
-      type: SA-2          # short NATO designation — keys into sam_database.json
+      type: SA-2          # short NATO designation — keys into refdata/sam-systems.json (shortName)
       coords: N26°30'00" E056°20'00"
       elevation: 150ft
       aim_points:
@@ -201,15 +201,15 @@ registry:
 ```
 
 `engagement_range_nm` and `max_alt_ft` are **not stored in YAML** — they are
-resolved at load time from `atobrief/data/sam_database.json` using `type` as
-the lookup key, and stored as `_engagement_range_nm` / `_max_alt_ft` (runtime
-prefix `_` = not persisted).  The database maps short NATO designations such as
+resolved at load time from `refdata/sam-systems.json` (served at `/refdata/v1/`),
+matching `type` against each system's `shortName`, and stored as `_engagement_range_nm` / `_max_alt_ft` (runtime
+prefix `_` = not persisted).  The table maps short NATO designations such as
 `SA-2`, `SA-10`, `PATRIOT`, `HAWK` etc. to their range and altitude envelope.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `name` | string | Display name |
-| `type` | string | Short NATO SAM designation (e.g. `SA-2`, `SA-10`, `PATRIOT`) — resolves threat data from `sam_database.json` |
+| `type` | string | Short NATO SAM designation (e.g. `SA-2`, `SA-10`, `PATRIOT`) — resolves threat data from `refdata/sam-systems.json` |
 | `coords` | coord string | Position |
 | `elevation` | string | Target elevation (e.g. `E350FT`) |
 | `aim_points` | list | Optional nested aim points (see below) |

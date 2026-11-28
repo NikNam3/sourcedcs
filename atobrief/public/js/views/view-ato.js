@@ -918,7 +918,7 @@ function selectMission(idx) {
         var tgtType = target.type || '';
         detailField(col, 'TARGET', tgtRef + (tgtType ? ' (' + tgtType + ')' : ''));
 
-        // SAM threat data resolved from sam_database.json at load time
+        // SAM threat data resolved from refdata/sam-systems.json at load time
         if (target._engagement_range_nm || target._max_alt_ft) {
           var samParts = [];
           if (target._engagement_range_nm) samParts.push('ER: ' + target._engagement_range_nm + 'nm');

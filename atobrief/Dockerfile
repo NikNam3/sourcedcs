@@ -18,6 +18,12 @@ COPY --from=deps /app/node_modules ./node_modules
 # (shipped without releases.js, crashed every container on boot).
 COPY . .
 
+# Shared reference data (repo refdata/, SAM systems and weapon short codes),
+# from the named build context `refdata` (docker build --build-context
+# refdata=../refdata). refdata-dir.js resolves <service root>/../refdata,
+# which is /refdata here.
+COPY --from=refdata . /refdata
+
 ENV NODE_ENV=production
 ENV PORT=4000
 EXPOSE 4000

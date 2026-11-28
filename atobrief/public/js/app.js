@@ -328,8 +328,45 @@ function showTab(name) {
   });
 }
 
+// ── Reference tables (refdata/, served at /refdata/v1) ───────
+// A package is decoded only once the SAM and weapon tables have loaded
+// (or failed: then rings are not drawn and weapons show "Unknown").
+let _refdataSettled = false;
+let _settleRefdata;
+const _refdataReady = new Promise(resolve => {
+  _settleRefdata = () => { _refdataSettled = true; resolve(); };
+});
+
+/** window.SAM_DB = { [shortName]: { range_nm, max_alt_ft } } from refdata/v1/sam-systems.json. */
+function loadSamTable() {
+  return fetch('refdata/v1/sam-systems.json')
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (data) {
+      const db = {};
+      data.systems.forEach(function (s) {
+        db[s.shortName] = { range_nm: s.rangeNm, max_alt_ft: s.maxAltFt };
+      });
+      window.SAM_DB = db;
+    })
+    .catch(function (err) {
+      console.error('Failed to load refdata/v1/sam-systems.json:', err);
+      window.SAM_DB = {};
+      showToast('SAM table unavailable: threat rings are not drawn', 'error');
+    });
+}
+
 // ── Package loading ───────────────────────────────────────────
 function loadPackage(yamlText) {
+  // Not window.loadPackage: session.js may wrap that to broadcast, and the
+  // wrapper has already run for this load.
+  if (!_refdataSettled) _refdataReady.then(() => _decodePackageText(yamlText));
+  else _decodePackageText(yamlText);
+}
+
+function _decodePackageText(yamlText) {
   let data;
   try {
     data = jsyaml.load(yamlText);
@@ -668,14 +705,9 @@ document.addEventListener('DOMContentLoaded', () => {
       window.SPINS_PRESETS = {};
     });
 
-  // ── Load SAM database for engagement ring resolution ─────
-  fetch('data/sam_database.json')
-    .then(function (r) { return r.json(); })
-    .then(function (data) { window.SAM_DB = data; })
-    .catch(function (err) {
-      console.error('Failed to load sam_database.json:', err);
-      window.SAM_DB = {};
-    });
+  // ── Load the shared reference tables (SAM rings, weapon codes) ─
+  // loadPackage() waits for both before it decodes a package.
+  Promise.all([loadSamTable(), loadWeaponTable()]).then(_settleRefdata);
 
   const fileInput = document.getElementById('fileInput');
   const dropZone  = document.getElementById('dropZone');
