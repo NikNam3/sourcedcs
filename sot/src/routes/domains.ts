@@ -1,0 +1,64 @@
+// GET /v1/:domain/:item answers the item's current Answer (200 for OK and for NONE); POST sends a change to it
+// through the change pipeline. An item the registry does not hold is 404. Mounted behind requireApp, which names
+// the calling app in res.locals.app. Errors (a DatabaseError among them) go to the app's error handler.
+
+import express, { Router } from 'express';
+
+import { readActor } from '../auth/actor.ts';
+import { submitChange } from '../changes.ts';
+import type { Db } from '../db/db.ts';
+import { topicOf, type DomainRegistry, type ItemDef } from '../domains/registry.ts';
+
+type Found = { domain: string; item: string; def: ItemDef };
+
+export function domainRoutes(db: Db, registry: DomainRegistry): Router {
+  const items = indexItems(registry);
+  const router = Router();
+  router.use(express.json());
+
+  router.get('/:domain/:item', async (req, res) => {
+    const found = items.get(topicOf(req.params.domain, req.params.item));
+    if (found === undefined) {
+      res.status(404).json({ error: 'unknown item' });
+      return;
+    }
+    res.status(200).json(await found.def.read(db));
+  });
+
+  router.post('/:domain/:item', async (req, res) => {
+    const found = items.get(topicOf(req.params.domain, req.params.item));
+    if (found === undefined) {
+      res.status(404).json({ error: 'unknown item' });
+      return;
+    }
+    const actor = readActor(req.get('x-sot-actor'));
+    if ('error' in actor) {
+      res.status(400).json({ error: 'invalid X-SOT-Actor header', detail: actor.error });
+      return;
+    }
+    const app = res.locals['app'] as string;
+    const result = await submitChange(db, { ...found, app, actor, body: req.body as unknown });
+    if (result.status === 200) {
+      res.status(200).json({ seq: result.seq });
+      return;
+    }
+    const { status, ...body } = result;
+    res.status(status).json(body);
+  });
+
+  return router;
+}
+
+// Keyed by topic. Own properties only, so a name such as `constructor` is never an item.
+function indexItems(registry: DomainRegistry): ReadonlyMap<string, Found> {
+  const items = new Map<string, Found>();
+  const names = new Set<string>();
+  for (const domain of registry.domains) {
+    if (names.has(domain.name)) throw new Error(`domain ${domain.name} is registered twice`);
+    names.add(domain.name);
+    for (const [item, def] of Object.entries(domain.items)) {
+      items.set(topicOf(domain.name, item), { domain: domain.name, item, def });
+    }
+  }
+  return items;
+}

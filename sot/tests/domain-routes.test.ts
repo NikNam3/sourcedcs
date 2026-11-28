@@ -1,0 +1,197 @@
+import assert from 'node:assert/strict';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { test } from 'node:test';
+
+import { createApp } from '../src/app.ts';
+import type { Db } from '../src/db/db.ts';
+import { migrate } from '../src/db/migrate.ts';
+import { createPgliteDb } from '../src/db/pglite.ts';
+import type { DomainRegistry } from '../src/domains/registry.ts';
+import { createNotesTable, noteItem, testDomain } from './helpers/fake-domain.ts';
+
+const ENV = { SOT_DATABASE_URL: 'postgres://unused', SOT_KEY_WRITER: 'wk', SOT_KEY_READER: 'rk' };
+const REGISTRY: DomainRegistry = { domains: [testDomain] };
+
+type Reply = { status: number; type: string | null; body: unknown };
+type Call = (
+  method: 'GET' | 'POST',
+  path: string,
+  opts?: { key?: string; body?: string; actor?: string },
+) => Promise<Reply>;
+
+async function serve(db: Db, registry: DomainRegistry, fn: (call: Call) => Promise<void>): Promise<void> {
+  const server: Server = createApp({ env: ENV, db, registry }).listen(0);
+  await new Promise<void>((resolve) =>
+    server.once('listening', () => {
+      resolve();
+    }),
+  );
+  const { port } = server.address() as AddressInfo;
+  const call: Call = async (method, path, opts = {}) => {
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (opts.key !== undefined) headers['authorization'] = `Bearer ${opts.key}`;
+    if (opts.actor !== undefined) headers['x-sot-actor'] = opts.actor;
+    const init: RequestInit = { method, headers };
+    if (opts.body !== undefined) init.body = opts.body;
+    const response = await fetch(`http://127.0.0.1:${String(port)}${path}`, init);
+    return { status: response.status, type: response.headers.get('content-type'), body: await response.json() };
+  };
+  try {
+    await fn(call);
+  } finally {
+    await new Promise<void>((resolve) =>
+      server.close(() => {
+        resolve();
+      }),
+    );
+  }
+}
+
+async function withNotes(fn: (call: Call, db: Db) => Promise<void>): Promise<void> {
+  const db = await createPgliteDb();
+  try {
+    await migrate(db);
+    await createNotesTable(db);
+    await serve(db, REGISTRY, (call) => fn(call, db));
+  } finally {
+    await db.close();
+  }
+}
+
+const failingDb: Db = {
+  query: () => Promise.reject(new Error('connection refused')),
+  transaction: () => Promise.reject(new Error('connection refused')),
+  close: () => Promise.resolve(),
+};
+
+test('GET before any write answers NONE NO_NOTE', () =>
+  withNotes(async (call) => {
+    assert.deepEqual(await call('GET', '/v1/test/note', { key: 'rk' }), {
+      status: 200,
+      type: 'application/json; charset=utf-8',
+      body: { state: 'NONE', reason: 'NO_NOTE' },
+    });
+  }));
+
+test('a POST by a sender answers its seq, then GET answers OK with the text', () =>
+  withNotes(async (call, db) => {
+    const actor = JSON.stringify({ sub: 'u-1', name: 'Viper' });
+    const posted = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"hello"}', actor });
+    assert.deepEqual(posted.body, { seq: 1 });
+    assert.equal(posted.status, 200);
+    const read = await call('GET', '/v1/test/note', { key: 'rk' });
+    assert.equal(read.status, 200);
+    const answer = read.body as { state: string; value: unknown; asOf: string };
+    assert.equal(answer.state, 'OK');
+    assert.deepEqual(answer.value, { text: 'hello' });
+    assert.equal(new Date(answer.asOf).toISOString(), answer.asOf);
+    const audit = await db.query('select app, actor_sub, actor_name from sot_core.audit');
+    assert.deepEqual(audit.rows, [{ app: 'writer', actor_sub: 'u-1', actor_name: 'Viper' }]);
+  }));
+
+test('a POST by an app that is not a sender is 403', () =>
+  withNotes(async (call) => {
+    const reply = await call('POST', '/v1/test/note', { key: 'rk', body: '{"text":"hello"}' });
+    assert.equal(reply.status, 403);
+    assert.equal(typeof (reply.body as { error: unknown }).error, 'string');
+  }));
+
+test('an invalid body or invalid JSON is 400 with error and detail', () =>
+  withNotes(async (call) => {
+    const invalid = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":1}' });
+    assert.deepEqual(invalid, {
+      status: 400,
+      type: 'application/json; charset=utf-8',
+      body: { error: 'invalid body', detail: 'text must be a string' },
+    });
+    const malformed = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":' });
+    assert.equal(malformed.status, 400);
+    const body = malformed.body as { error: unknown; detail: unknown };
+    assert.equal(typeof body.error, 'string');
+    assert.equal(typeof body.detail, 'string');
+  }));
+
+test('a malformed X-SOT-Actor header on POST is 400 with error and detail, and nothing is written', () =>
+  withNotes(async (call, db) => {
+    const reply = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"x"}', actor: '{"sub":1}' });
+    assert.equal(reply.status, 400);
+    const body = reply.body as { error: unknown; detail: unknown };
+    assert.equal(typeof body.error, 'string');
+    assert.equal(typeof body.detail, 'string');
+    const { rows } = await db.query<{ n: number }>('select count(*)::int as n from sot_core.audit');
+    assert.deepEqual(rows, [{ n: 0 }]);
+  }));
+
+test('an unknown domain or item is 404 unknown item, also for an Object.prototype name', () =>
+  withNotes(async (call) => {
+    const unknown = { status: 404, type: 'application/json; charset=utf-8', body: { error: 'unknown item' } };
+    assert.deepEqual(await call('GET', '/v1/nope/x', { key: 'rk' }), unknown);
+    assert.deepEqual(await call('GET', '/v1/test/nope', { key: 'rk' }), unknown);
+    assert.deepEqual(await call('GET', '/v1/test/constructor', { key: 'rk' }), unknown);
+    assert.deepEqual(await call('POST', '/v1/nope/x', { key: 'wk', body: '{}' }), unknown);
+  }));
+
+test('the domain routes sit behind the app key', () =>
+  withNotes(async (call) => {
+    assert.equal((await call('GET', '/v1/test/note')).status, 401);
+    assert.equal((await call('POST', '/v1/test/note', { key: 'bad', body: '{"text":"x"}' })).status, 401);
+  }));
+
+test('any other path is a JSON 404 not found', () =>
+  withNotes(async (call) => {
+    assert.deepEqual(await call('GET', '/nowhere'), {
+      status: 404,
+      type: 'application/json; charset=utf-8',
+      body: { error: 'not found' },
+    });
+  }));
+
+test('a database error is 503 DB_UNAVAILABLE on GET and on POST', () =>
+  serve(failingDb, REGISTRY, async (call) => {
+    const unavailable = {
+      status: 503,
+      type: 'application/json; charset=utf-8',
+      body: { state: 'NONE', reason: 'DB_UNAVAILABLE' },
+    };
+    assert.deepEqual(await call('GET', '/v1/test/note', { key: 'rk' }), unavailable);
+    assert.deepEqual(await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"x"}' }), unavailable);
+  }));
+
+test('any other error is a JSON 500 internal error with no stack', (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  const broken: DomainRegistry = {
+    domains: [
+      { name: 'test', items: { note: { ...noteItem, read: () => Promise.reject(new TypeError('bug at x.ts:1')) } } },
+    ],
+  };
+  return serve(failingDb, broken, async (call) => {
+    assert.deepEqual(await call('GET', '/v1/test/note', { key: 'rk' }), {
+      status: 500,
+      type: 'application/json; charset=utf-8',
+      body: { error: 'internal error' },
+    });
+    assert.equal(logged.mock.callCount(), 1);
+  });
+});
+
+test('a non-database error thrown inside the change transaction stays a 500, and nothing is written', async (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  const bug = () => Promise.reject(new TypeError('bug in apply'));
+  const broken: DomainRegistry = { domains: [{ name: 'test', items: { note: { ...noteItem, apply: bug } } }] };
+  const db = await createPgliteDb();
+  try {
+    await migrate(db);
+    await createNotesTable(db);
+    await serve(db, broken, async (call) => {
+      const reply = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"x"}' });
+      assert.deepEqual(reply.body, { error: 'internal error' });
+      assert.equal(reply.status, 500);
+    });
+    const { rows } = await db.query<{ n: number }>('select count(*)::int as n from sot_core.topics');
+    assert.deepEqual(rows, [{ n: 0 }]);
+    assert.equal(logged.mock.callCount(), 1);
+  } finally {
+    await db.close();
+  }
+});
