@@ -32,11 +32,23 @@ export function readPort(env: Env): number {
 
 // Every non-empty SOT_KEY_<APP> defines app id <app>, lower-cased with _ as - (SOT_KEY_CRC_SYNC: crc-sync).
 // There is no built-in app list: an app without a key cannot authenticate.
+// Start-up errors (each names the variables, never a key): a bare SOT_KEY_, two variables for one app id, and
+// two apps with the same key (the SOT tells apps apart by their key).
 function readAppKeys(env: Env): ReadonlyMap<string, string> {
   const appKeys = new Map<string, string>();
+  const variableOfApp = new Map<string, string>();
+  const variableOfKey = new Map<string, string>();
   for (const [name, key] of Object.entries(env)) {
     if (!name.startsWith(KEY_PREFIX) || key === undefined || key === '') continue;
-    appKeys.set(name.slice(KEY_PREFIX.length).toLowerCase().replaceAll('_', '-'), key);
+    const app = name.slice(KEY_PREFIX.length).toLowerCase().replaceAll('_', '-');
+    if (app === '') throw new Error(`${name} names no app: use SOT_KEY_<APP>`);
+    const sameApp = variableOfApp.get(app);
+    if (sameApp !== undefined) throw new Error(`${sameApp} and ${name} both define app ${app}`);
+    const sameKey = variableOfKey.get(key);
+    if (sameKey !== undefined) throw new Error(`${sameKey} and ${name} have the same key: each app needs its own`);
+    variableOfApp.set(app, name);
+    variableOfKey.set(key, name);
+    appKeys.set(app, key);
   }
   return appKeys;
 }
