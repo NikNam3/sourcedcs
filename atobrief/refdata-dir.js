@@ -27,4 +27,23 @@ function assertRefdata(dir) {
   }
 }
 
-module.exports = { refdataDir, assertRefdata, SERVED_FILES };
+// Parts of refdata/ that are not reference data (the check's dependencies and code, the build tools).
+const NON_DATA_DIRS = new Set(['node_modules', 'check', 'tools']);
+
+/**
+ * Middleware for the /refdata/v1 mount, before express.static: 404 for node_modules/, check/, tools/
+ * and package*.json, so only the data files and their schemas are served.
+ */
+function refdataGuard(req, res, next) {
+  let segments;
+  try {
+    segments = decodeURIComponent(req.path).split('/').filter((s) => s !== '' && s !== '.');
+  } catch {
+    return res.sendStatus(404);
+  }
+  const name = segments[segments.length - 1] || '';
+  if (NON_DATA_DIRS.has(segments[0]) || name.startsWith('package')) return res.sendStatus(404);
+  return next();
+}
+
+module.exports = { refdataDir, assertRefdata, refdataGuard, SERVED_FILES };

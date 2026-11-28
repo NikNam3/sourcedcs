@@ -31,3 +31,20 @@ test('assertRefdata throws on a directory without the files, naming the path', (
 test('assertRefdata accepts the shipped refdata directory', () => {
   assert.doesNotThrow(() => assertRefdata(refdataDir({})));
 });
+
+test('refdataGuard 404s the non-data parts of refdata/ and passes the data files', () => {
+  const { refdataGuard } = require('../refdata-dir');
+  const run = (p) => {
+    let status = null, nexted = false;
+    const res = { sendStatus(s) { status = s; return this; } };
+    refdataGuard({ path: p }, res, () => { nexted = true; });
+    return nexted ? 'next' : status;
+  };
+  for (const p of ['/node_modules/ajv/package.json', '/check/load.mjs', '/tools/x.js', '/tools',
+    '/package.json', '/package-lock.json', '/%6Eode_modules/x', '/./check/load.mjs']) {
+    assert.strictEqual(run(p), 404, p);
+  }
+  for (const p of ['/sam-systems.json', '/weapons/short-codes.json', '/airfields/Syria.json', '/schema/theaters.schema.json']) {
+    assert.strictEqual(run(p), 'next', p);
+  }
+});

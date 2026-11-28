@@ -25,7 +25,7 @@ const path       = require('path');
 const rateLimit  = require('express-rate-limit');
 const { Server } = require('socket.io');
 const { mountUsmtfRoutes } = require('./usmtf-api');
-const { refdataDir, assertRefdata } = require('./refdata-dir');
+const { refdataDir, assertRefdata, refdataGuard } = require('./refdata-dir');
 
 function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -163,7 +163,7 @@ app.use('/js',     express.static(path.join(PUBLIC, 'js')));
 // a missing file stops start-up with its path instead of the browser getting an empty table.
 const REFDATA = refdataDir();
 assertRefdata(REFDATA);
-app.use('/refdata/v1', express.static(REFDATA));
+app.use('/refdata/v1', refdataGuard, express.static(REFDATA));
 app.use('/vendor', express.static(path.join(__dirname, 'node_modules', 'js-yaml', 'dist')));
 /* Serve index.html and auth-callback.html from public root */
 app.use(express.static(PUBLIC, { index: 'index.html', dotfiles: 'ignore' }));
