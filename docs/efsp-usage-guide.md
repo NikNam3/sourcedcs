@@ -1641,7 +1641,7 @@ for being ours; it is only not doctrine, and not to be quoted as doctrine.
 | **Conformance, Conflict Alert and MCI thresholds** (`config/alerting.json`), the formation-member distances, the refuelling block's ±1,000 ft | Ours, not a published standard; the turn time's 3°/s and 25° of bank follow the AIM's holding turns (¶5-3-8), its 15 s margin is ours. The tactical Positions get no CA: a squadron decision. Sourced: CA between tracked targets and MCI against untracked ones reporting altitude (P/CG), MCI's 500 ft AGL / 5,000 ft MSL base (STARS / ERAM), the refuelling block's 3 NM | `adr/0058`, `0059`, `0118` |
 | **Surveillance hints** (airborne at 60 kt, 200 ft, 5 s; `STALE` after 120 s) | Ours | `adr/0076` |
 | **Flight following as one action**, the 8 s Show on map ring | Ours. The acts it bundles are the FAA's (track and tag ¶5-14-4 c, code ¶5-2-7 a, radar contact ¶5-3-7, termination ¶5-1-9 a) | no ADR |
-| **The transition altitude**: Syria 10,000 ft, 18,000 ft elsewhere | A per-theater setting in `config/theaters.json`; the 18,000 ft is a placeholder | `adr/0085` |
+| **The transition altitude**: Syria 10,000 ft, 18,000 ft elsewhere | A per-theater setting in `refdata/theaters.json`; the 18,000 ft is a placeholder | `adr/0085` |
 | **Airspace**: working and range-control frequencies and approving a flight onto one, MOAs around Incirlik belonging to `CTR`, the shipped airspace list (the jurisdiction areas only); the airspace-conflict alert's containment rule, the `SAA` tag, an IFR flight alerting in a MOA; a mission drawing hidden under its airspace; the badge's amber rule; the card list; the transit request, who decides it, its marks, Transit complete by hand and the decider's acknowledgement, and the `COORD` mark; the Class E of the carrier area and CENTER, the control zone's Class D (the squadron's), the RAPCON's surface floor and the carrier area | Ours (squadron practice and the project owner's airspace picture). Sourced: "ATC approves activation" (guide §9.11); the controlling and using agencies (JO 7400.2R ¶21-1-10, ¶21-1-11); who may be in which airspace (14 CFR 73.13, 91.133, JO 7400.2R ¶25-1-6); activation deciding who owns the block (JO 7110.65BB ¶9-3-1 c, ¶9-3-4); the transit decided by whoever separates the users (JO 7610.14A ¶8-1-9 b.1, ¶3-3-4 a); the control zone and the RAPCON's lateral limits and the RAPCON being unclassified (AIP Türkiye); the area types (the FAA's special use airspace, 14 CFR 73, JO 7400.2R) and a prohibited area being continuous (¶22-1-4); the VFR services by class (JO 7110.65BB ¶7-9-4, ¶7-8-2, ¶7-6-1) | `adr/0036`, `0037`, `0119`, `0124`, `0125`, `0128`, `0134`, `0136`, `0143`, `0144` |
 | **The VFR departure** in one step, its read-out line, DIR as Block `9K` | Ours; the phraseology is JO 7110.65BB ¶7-6-10, and a VFR plan never reaching ATC is the FAA's (Flight Service holds it) | `adr/0143` |
 | **The data-block menu** (HDG, SPEED, ALT for the Strip's owner) | Ours | `adr/0140` |
@@ -1871,7 +1871,7 @@ The topbar clock is the mission clock, in-game Zulu. A grey flag beside it says 
   appears within about 15 seconds of the pause; on unpause the clock steps back by at most 12 seconds.
 - **`WALL`**: DCS is really gone (no link for 30 seconds), or it shows for a second or two right after a reconnect or a
   mission restart. Times then run on the server's own clock.
-- **`?`**: mission time on a theater crc-sync has no UTC offset for (`config/theaters.json`), so it may be hours out.
+- **`?`**: mission time on a theater crc-sync has no UTC offset for (`refdata/theaters.json`), so it may be hours out.
 
 A restarted mission starts its new session from the new mission's own time, not the old one's.
 
@@ -1905,12 +1905,12 @@ north and the World Magnetic Model. Incirlik's runway headings and PAR final cou
 true), so the PAR panel reads the final as 047.
 
 The **transition altitude** is per theater (Syria 10,000 ft; every other theater 18,000 ft, a
-`[SOURCE-DEFINED]` placeholder) and lives in crc-sync's `config/theaters.json`. Everything that shows or
+`[SOURCE-DEFINED]` placeholder) and lives in `refdata/theaters.json`. Everything that shows or
 writes an altitude uses it: block altitudes switch to flight levels at it (§4B), and the scope, the track
 panel and the APRT card read it from crc-sync rather than a local default (the client shows 18,000 only
 until the first theater message arrives). A squadron correction to
-the variation goes in that file's `magneticVariation` (`fixedDeg` or `offsetDeg`) or in
-`state/theaters.json`, and applies on restart. The airport weather popup, the APRT reference card and
+the variation goes in that file's `magneticVariation` (`fixedDeg` or `offsetDeg`) by a PR to `refdata/` (a
+`state/theaters.json` stops crc-sync's start-up), and applies on restart. The airport weather popup, the APRT reference card and
 the ATIS text give the wind **magnetic** (`NNN°M`; the reference card's tooltip shows the true value, and
 the ATIS says "Wind not available." when the variation is unknown, H76).
 

@@ -11,6 +11,12 @@ the code on `main` at `c0badc33`.
 
 ## 0. The short version
 
+**Status (2026-11-28): phases 0 and 1 are done** (branch `ssot-p01`, `DES-SSOT.md` §8). `refdata/` holds
+theaters, airfields per theater, SAM systems, weapons, carrier types and aircraft types; miztoyaml, atobrief, crc-sync
+and crc-desktop read it and their copies are deleted (`crc-sync/tests/no-reference-copies.test.mjs` pins it). One
+deviation from D7: crc-sync's hull config `config/efsp-carriers.json` stayed crc-sync config, and refdata holds the
+DCS carrier types instead.
+
 1. **The brief's premise only partly matches the repo.** No tool fetches airport data from an external API
    (grep across all services finds no airport, navdata, openAIP, METAR or weather URL, **V**). The drift is real,
    but it comes from **hand-typed tables copied between tools**, not from "several similar-but-different APIs".

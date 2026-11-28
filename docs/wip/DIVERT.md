@@ -21,7 +21,7 @@
 - A blank optional field means "unchanged"; the typed route replaces the whole route (the app does not apply the "change X to
   read Y" phrasing, the controller says that on frequency).
 - "A field we run" = an ICAO named by a Facility's `runwayStatus.airportIcao` (LTAG) or a carrier hull id (CVN-72); a name in
-  `data/icao.json` is mapped (so "Incirlik" works). Konya/Akrotiri need no code change when their Facility configs name them.
+  `refdata/airfields/<Theater>.json` is mapped (exact DCS name, the mission's theater) (so "Incirlik" works). Konya/Akrotiri need no code change when their Facility configs name them.
 - Only OVERFLIGHT at INBOUND/IN_SECTOR and ARRIVAL at INBOUND divert (an arrival already with the tower is the tower's).
 - ARRIVAL to a field not ours becomes OVERFLIGHT at IN_SECTOR (it is already being worked); OVERFLIGHT keeps its state.
 - Refused while: a coordination proposal is open; the Strip is the sender side of an ACTIVE HANDOFF (HANDED_OFF senders do not
@@ -61,8 +61,8 @@ is in a MARSA relation (the interlock call is wired, no walk); the peer Board's 
 
 ## Findings
 
-- `crc-sync/src/efsp/facility-rules.js` reads `data/icao.json` at require time of the module (a static require, the file is
-  read once); fine, but `facility-rules` now depends on `data/`.
+- `crc-sync/src/efsp/facility-rules.js` maps names to ICAO through `src/airfields.js` (`refdata/airfields/<Theater>.json`,
+  exact match for the current theater); the old `data/icao.json` is gone.
 - The divert chip is appended after the ordered indicator slots (not in `INDICATOR_ORDER`); a lane that reworks indicators
   should fold it in.
 - A rack key mismatch (a TransferStrip without `rackId`) leaves the Strip in the Board but unrendered: the client keys racks by

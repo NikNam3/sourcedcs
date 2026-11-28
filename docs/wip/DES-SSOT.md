@@ -222,6 +222,12 @@ are **reviewed by the human before they merge** **(human, D)**.
 Each phase is planned on its own. **Phases 4 and 5 get their own short design first**, because they cut into EFSP
 (the frequency table, ADR 0131/0138; the airspace store, ADR 0098).
 
+**Status (2026-11-28): phases 0 and 1 are done** (branch `ssot-p01`). Deviation from §7 D7 and from phase 1's
+last item: the hull config `crc-sync/config/efsp-carriers.json` stayed crc-sync config (Positions and hull ids, not
+reference data); refdata holds the DCS carrier types instead (`refdata/carrier-types.json`). crc-sync's
+`data/icao.json` and `config/theaters.json` are deleted, not copied: crc-sync reads `refdata/` at start-up, which the
+image gets at `/refdata` from a `refdata` build context. perf did not change in these phases.
+
 0. **Dead copies out**: the unused client tables and literals (`SSOT.md` §5 step 0). This needs no SOT.
 1. **refdata/**:
    - the schema, the corrected files and the CI check;

@@ -101,7 +101,7 @@ crc-sync/src/mission-clock.js             in-game Zulu, injected into every EFSP
 crc-sync/src/mission-session.js           which mission we are in: new session on start/other mission/clock step-back (F3, 0086)
 crc-sync/src/magnetic.js                  WMM2025 variation + grid convergence, per-theater override (F2, 0085)
 crc-sync/src/theater-context.js           the one conversion point: variationAt, trueToMagnetic, gridToMagnetic, transitionAltFt
-crc-sync/config/theaters.json             per-theater table: local offset, transitionAltFt, tmCentralMeridianDeg, magneticVariation override
+refdata/theaters.json                     per-theater table: local offset, transitionAltFt, tm (TM constants), magneticVariation override
 crc-sync/src/radars.js                    the radar list, derived from mission data + tracks
 crc-sync/src/coverage.js                  what each radar is illuminating, one phase for everybody
 crc-sync/src/terrain.js, terrain-grid.js  the DCS height cache per theater (<Theater>-<spacing>m.terrain), read at mission load, radar line of sight; GET /api/terrain/grid|status (0133)
@@ -192,7 +192,7 @@ notes on them.
 **In-game Zulu is the one clock (F1, `0079`).** crc-sync owns a `MissionClock` whose `now()` is the
 DCS mission time as Zulu. Every EFSP time gate, the Strip clock, vul windows, MTR times and metrics
 buckets take it **by injection**, never `Date.now()` (H11). The theater's local offset comes from
-`config/theaters.json` (Syria Z+3), not a controller setting.
+`refdata/theaters.json` (Syria Z+3), not a controller setting.
 
 **Wave 1 of the parallel lanes** (`0061`–`0067`, `0078`, `0084`). See §3I.
 
@@ -886,7 +886,7 @@ tested against both NCEI tables) at a position and the mission date, snapped to 
 `trueToMagnetic`, `magneticToTrue`, `gridToMagnetic`, `transitionAltFt`, `windFrom`) and builds the
 `theater` wire message: **its own message** (a 1° grid covering the airfields' box plus 3°, values to
 0.01°, a few hundred numbers that change once a day), not a field on `game-time`. `theater-settings.js`,
-its messages and `hdgCorrection` are deleted (and stay deleted: `theater-context.js` and `config/theaters.json`, ADR `0085`). Client: `app/public/js/magnetic.js` (`toMagneticDisplay`,
+its messages and `hdgCorrection` are deleted (and stay deleted: `theater-context.js` and `refdata/theaters.json`, ADR `0085`). Client: `app/public/js/magnetic.js` (`toMagneticDisplay`,
 `magneticText`, `magneticVariationAt`, `gridConvergenceDeg`, `requestTrueFromMagnetic`);
 `GET /api/magnetic/to-true` is proxied by crc-desktop's local server and is for local drawing only.
 **Rules for any lane:** show a true bearing with `magneticText(trueDeg, lat, lon)` (`"045"` / `"---"`);
@@ -1365,9 +1365,8 @@ the human chose to leave (AC-2).
   Not walked: a read-scoped session (`0080`): `hatOffers` counts all Strips server-side while the callsigns come from the local Board; the carrier's
   consolidation never met a real DCS ship; two hulls.
 - **THEATERS (F2).** `tmCentralMeridianDeg` for TheChannel (3), Kola (21) and GermanyCW (21; far from the map, so convergence is about -6 deg at 50N 14E, as the source
-  exports it) came from pydcs master `55dc18ad`, in `config/theaters.json` and `tools/miztoyaml/projection.py`; `crc-sync/tests/theater-parity.test.mjs`
-  keeps them equal both ways. MarianaIslandsWWII, Afghanistan and Iraq are unsourced (pydcs has no terrain for them) and left out; `projection.py` still
-  defaults an unknown theater to Syria.
+  exports it) came from pydcs master `55dc18ad`, now in `refdata/theaters.json` (`tm`), which crc-sync and miztoyaml both read (the old `theater-parity` test is gone with the second copy). MarianaIslandsWWII, Afghanistan and Iraq are unsourced (pydcs has no terrain for them) and carry no `tm`; `projection.py`
+  raises for a theater without one (SSOT phase 1).
 - **NX-1, the soak (tools only).** `run.js` sets `CRCSYNC_SOAK_HINTS=1` so `createApp` builds the hint monitor and the Boards' `airborneEvidence` as in
   production; shadow clients keep one cursor per `STORE_SYNC` store (six then, five since `0117`; parity-tested against `STORE_SYNC`), resync like the client and fail on a store more than 6
   beats behind (`mutations.storeSync.stale`, selfcheck case `drop-store-delta`). Limits: `hints.airborneEver` stays 0 (the synthetic flights never leave
@@ -1437,11 +1436,11 @@ CARRIER-MAP,SIDE-SWAP,WIRE-RECORD,PAR-1,PAR-2,CARRIER-FOLLOWUP}.md`; where a lat
   localStorage `crc-desktop-settings`, never synced. Registered tabs sit before SRS. Static tabs renamed DECLTR -> RADAR, RADIO -> SRS.
   Registered today: `par`, `marshal`, `carrier-map`. The CARRIER panel has none.
 - **DIVERT (`0111`).** `Divert` Board op, AP/CTR only, owner only; OVERFLIGHT at INBOUND/IN_SECTOR and ARRIVAL at INBOUND. Destination
-  classified by `rules.divertDestinationFor` (a Facility's `runwayStatus.airportIcao` or a hull id = ours, `data/icao.json` maps names):
+  classified by `rules.divertDestinationFor` (a Facility's `runwayStatus.airportIcao` or a hull id = ours, `refdata/airfields/<Theater>.json` maps names, exact match):
   ours -> ARRIVAL at INBOUND; not ours -> OVERFLIGHT (an ARRIVAL becomes OVERFLIGHT at IN_SECTOR). Form fields from FAA JO 7110.65 ¶4-2-1,
   ¶4-2-5, ¶4-5-7; blank = unchanged; altitude through the clearance history; `strip.diverts` append-only (persisted shape; split parts do not
   copy it); 10 s Undo. Refused for departures, open coordination or TOFI, the sender of an ACTIVE HANDOFF, and the receiver before
-  TRANSFER_CONTROL (the conservative default, kept, S-ARCH-37). No new refusal code. `facility-rules.js` now reads `data/icao.json`.
+  TRANSFER_CONTROL (the conservative default, kept, S-ARCH-37). No new refusal code. `facility-rules.js` maps names through `src/airfields.js`.
 - **CARRIER-STATE (`0113`).** One state per hull, each value `{value, source: dcs|default|override|none, override, default}`; one op
   `SetCarrierState {field, value}` (null clears) replaces `SetCase`, `SetShipInput`, `SetCharlieTime`, `SetMarshalRadial`; capability
   `editsCarrierState` for CV_PRIFLY and CV_MARSHAL; every change audited, last-writer-wins per field. Bearings typed magnetic, refused with no
@@ -2020,7 +2019,7 @@ path; `SyncedStore` for a new sequenced store; config factories and `createApp({
 - **Tuning files are read once at startup and never written by code** (P5): `alerting.json`,
   `sensor-specs.json`, `efsp-instrumentation.json`, the facility config. A change applies on
   restart only.
-- **Theater-specific values go in per-theater tables** (`config/theaters.json`), never hardcoded to
+- **Theater-specific values go in per-theater tables** (`refdata/theaters.json`), never hardcoded to
   Syria (H13). Every theater is coming.
 - **Stop only processes you started, by PID** (P7). A `pkill -f "node server.js"` in wave 1 killed
   the human's live crc-sync on :3000, which belongs to the human and is never touched by an agent.

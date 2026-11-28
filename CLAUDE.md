@@ -11,6 +11,7 @@ SOURCE DCS is an open-source monorepo for a virtual aviation squadron. It contai
 - **crc-sync** — Central multiplayer sync backend for crc-desktop (DCS-gRPC + SRS client, Casdoor-authed WebSocket feed). Also owns the **radar picture**: radars, sweep, terrain line-of-sight and per-Position coverage all live here rather than in each client (`docs/adr/0042`). Replaces the retired `asacs_link`.
 - **crc-desktop** — Electron desktop GCI/datalink client ("CRC") that connects to crc-sync. Bundles a local Node server and a Python SRS radio bridge (`lxsrs_v2`).
 - **lxsrs_v2** — Python SRS Standalone client library used by crc-desktop's bundled radio bridge (not a standalone service — see crc-desktop's architecture below).
+- **refdata** — the shared reference data, one copy for every service (`docs/wip/DES-SSOT.md`): `theaters.json` (UTC offset, transition altitude, Transverse Mercator constants `tm`), `airfields/<Theater>.json` (DCS ids and names from pydcs, ICAO), `sam-systems.json`, `weapons/{clsid-names,short-codes}.json`, `carrier-types.json`, `aircraft-types.json`; one JSON Schema per kind in `refdata/schema/`. Never written at run time. A service finds it at `REFDATA_DIR` (crc-sync: `CRCSYNC_REFDATA_DIR` first), else `<service root>/../refdata`; a missing file is a start-up error, never an empty table. `refdata/tools/import-pydcs.mjs` is human-run. `crc-sync/tests/no-reference-copies.test.mjs` keeps the old per-app copies deleted.
 - **tools/miztoyaml** — Python CLI that converts DCS `.miz` mission files to ATO brief YAML
 - **perf** — F-16 performance calculator, TOLD first (takeoff and landing data from the flight manual's charts, exact and conservative). Static TypeScript app, all calculation in the browser, public without login. Plan `docs/wip/TOLD.md`, ADRs 0148–0153; step 1 (TOLD, figure and Limitations pages) built, served at `https://perf.sourcedcs.page/f16/` as a static nginx image.
 
@@ -87,6 +88,12 @@ nix develop .. -c python3 -I extraction/extract.py "$PERF_PDF" [id ...]   # in p
 ```
 Extraction: specs in `perf/extraction/specs/<id>.yaml`, data in `perf/data/f16c-f110-129/` (`<id>.json`, `pages/<id>.png`, `manifest.json`), overlays in `perf/extraction/out/` (gitignored), errata in `perf/extraction/manual-errata.yaml`. Commit order: extractor change, then re-run, then data (the manifest records the commit that last produced the data, `-dirty` if `perf/extraction/` had uncommitted changes; a re-run that changes no file keeps it, so it is not simply `git rev-parse HEAD`). CI never extracts, and the PDF is never committed. See `perf/README.md`.
 
+### refdata (JSON, Node for the check)
+```bash
+cd refdata && npm ci
+npm test   # Ajv schema check + cross checks (node --test check/*.test.mjs); CI: .github/workflows/refdata-check.yml
+```
+
 ### miztoyaml (Python 3)
 ```bash
 pip install pyyaml
@@ -120,7 +127,7 @@ Frontend structure under `public/js/`:
 - `editor/` — per-section YAML editors (ACO, COMMS, SPINS, etc.)
 - `views/` — tab renderers (ATO, ACO, Weather, SPINS)
 - `map/` — interactive SVG tactical map (routes, targets, airspace drawn from YAML data)
-- `loadout.js` — decodes aircraft loadout CLSIDs
+- `loadout.js` — decodes short loadout codes from refdata (`SAM_DB` / `WEAPON_DB` are built from `refdata/`, which the server serves read-only at `/refdata/v1`)
 
 The presenter hashes their password with `crypto.scryptSync` + salt server-side; presentees join with a room code. Session state (current tab, scroll position) is broadcast to all presentees in real time.
 
@@ -187,7 +194,7 @@ Module responsibilities:
 - `build_targets.py` — SAM sites, airspace, aim-points
 - `build_missions.py` — airfield registry, mission list assembly
 - `build_doc.py` — final YAML document assembly
-- `weapons.py` — CLSID → weapon name lookup
+- `weapons.py` — CLSID → weapon name lookup (tables from `refdata/` via `refdata.py`, which raises on an unknown theater)
 - `dtc.py` — DTC file and SPINS markdown parsing
 - `sam.py` — SAM threat definitions and classification
 
@@ -209,20 +216,24 @@ On `main`, a "Wire protocol gate" step runs first (`.github/scripts/protocol-gat
 1. `docker compose pull` is deliberately scoped to just the four images we publish. Pulling every service (including third-party base images like `mariadb:11`) means one transient registry hiccup on an image that didn't even change aborts the *entire* deploy under `set -e` — this once blocked an unrelated nginx config fix for hours.
 2. The `git pull` step is what actually gets a **non-image** config change (e.g. `infra/docker-compose.yml`, `nginx`'s embedded config, `.env.example`) onto the server. Before it existed, editing `docker-compose.yml` in the repo did nothing to the running stack until someone manually pulled on the server — `docker compose pull && up -d` alone only ever picks up new *images*.
 
+The atobrief and crc-sync images copy `refdata/` to `/refdata` from a named build context `refdata` (`docker build --build-context refdata=../refdata`; their workflows pass `build-contexts: refdata=./refdata` and also trigger on `refdata/**`).
+
 **`crc-sync` has three directories, and the distinction matters for deploys.** `config/` holds shipped
 squadron defaults (facility, airspace, sensor specs, alerting thresholds) and `data/` holds shipped read-only
-reference tables (the airfield name-to-ICAO map) — both baked into the image. `state/` holds
+data (the WMM coefficients, the gzipped terrain caches) — both baked into the image. Reference tables (theaters,
+airfield ICAO per theater, exact match in `src/airfields.js`, aircraft types served to the client at
+`GET /api/refdata/v1/aircraft-types.json`) come from `refdata/`. `state/` holds
 everything the service writes, and is the `crc-sync-state:/app/state` volume. A read prefers `state/`
 and falls back to the shipped default, so a new default added by an image update lands with no
 migration (`crc-sync/src/state-paths.js`, `docs/adr/0048`). **`state/` is strict, not forgiving:** an old or unknown-key Board snapshot, invalid JSON in the Board snapshot, a missing/invalid facility file, an unknown key in a tuning layer, or an unknown key in the carrier hull config (`efsp-carriers.json`, shipped or `state/`), or an invalid stereo-route table (`efsp-stereo-routes.json`; an unknown key such as the old `remarks` included), an invalid standing airspace list (`efsp-airspaces.json`, which a `state/` copy replaces whole, so it must carry the jurisdiction areas; a `RANGE` or `DANGER` area, in it or in the Board, is invalid since ADR 0144) or an invalid frequency table (`state/efsp-frequencies.json`, ADR 0131/0138) stops start-up with the file and the reason (`checkPersistedShape` in `src/efsp/stores.js`, `docs/adr/0095`; `checkLayerKeys` in `src/tuning-file.js`; `checkShape` in `src/persisted-shape.js` for the hull config, H127; `validateStereoRoutes` in `src/efsp/stereo-routes.js`; `loadStandingList` in `src/efsp/airspace-schema.js`; `src/efsp/frequency-table.js`); an unparseable tuning layer is instead ignored with a warning (the shipped file applies), and so is an unreadable `apt-config.json` (starts empty); there is no migration or merge, so the fix is to correct or delete the named file.
 
-`config/theaters.json` holds the fixed per-theater facts keyed by the name DCS-gRPC's `GetTheatre` returns: UTC
+`refdata/theaters.json` holds the fixed per-theater facts keyed by the name DCS-gRPC's `GetTheatre` returns: UTC
 offset, **transition altitude** (Syria 10,000 ft, the rest 18,000 until someone checks the AIP), the Transverse
 Mercator central meridian (grid convergence) and an optional **magnetic variation override** (`fixedDeg` or
 `offsetDeg`; none shipped, otherwise the World Magnetic Model at the mission date, `docs/adr/0085`) and an optional
 `terrainExtent` (the DCS map rectangle in x/z metres, from pydcs bounds; Syria and Caucasus shipped) that `npm run terrain:build` needs. It is read once
-at startup, never written by code, and a copy in `state/theaters.json` overrides it theater by theater, field by
-field (`crc-sync/src/theaters.js`). It replaced `theater-settings.json`, one of the seven lost-state items in the next paragraph.
+at startup, never written by code, and a `state/theaters.json` stops start-up (a wrong value is fixed by a PR to
+`refdata/`; `crc-sync/src/theaters.js`). It replaced `theater-settings.json`, one of the seven lost-state items in the next paragraph.
 
 Before that split, seven things were written into the image with no volume behind them and were
 silently discarded by every `docker compose up -d` — the EFSP Board, the whole Mutation audit log, the
