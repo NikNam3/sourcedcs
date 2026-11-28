@@ -8,6 +8,7 @@ import { readActor } from '../auth/actor.ts';
 import { submitChange } from '../changes.ts';
 import type { Db } from '../db/db.ts';
 import { topicOf, type DomainRegistry, type ItemDef } from '../domains/registry.ts';
+import { isName } from '../names.ts';
 import type { Hub } from '../stream/hub.ts';
 
 type Found = { domain: string; item: string; def: ItemDef };
@@ -52,14 +53,19 @@ export function domainRoutes(db: Db, registry: DomainRegistry, hub: Hub): Router
   return router;
 }
 
-// Keyed by topic. Own properties only, so a name such as `constructor` is never an item.
+// Keyed by topic. Own properties only, so a name such as `constructor` is never an item. A domain or item name that
+// is not a NAME (names.ts) is a start-up error: it could break the cursor or share a topic with another item.
 function indexItems(registry: DomainRegistry): ReadonlyMap<string, Found> {
   const items = new Map<string, Found>();
   const names = new Set<string>();
   for (const domain of registry.domains) {
+    if (!isName(domain.name)) throw new Error(`domain name ${JSON.stringify(domain.name)} is not a valid name`);
     if (names.has(domain.name)) throw new Error(`domain ${domain.name} is registered twice`);
     names.add(domain.name);
     for (const [item, def] of Object.entries(domain.items)) {
+      if (!isName(item)) {
+        throw new Error(`item name ${JSON.stringify(item)} in domain ${domain.name} is not a valid name`);
+      }
       items.set(topicOf(domain.name, item), { domain: domain.name, item, def });
     }
   }

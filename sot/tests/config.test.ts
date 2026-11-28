@@ -58,3 +58,22 @@ test('two apps with the same key are an error naming both variables, never the k
       !error.message.includes('secret-key'),
   );
 });
+
+test('a variable that gives an app id that is not a name is an error naming the variable, never the key', () => {
+  for (const name of [
+    'SOT_KEY__X',
+    'SOT_KEY_X_',
+    'SOT_KEY_A__B',
+    'SOT_KEY_A.B',
+    'SOT_KEY_A~B',
+    'SOT_KEY_A=B',
+    'SOT_KEY_A,B',
+  ]) {
+    assert.throws(
+      () => readConfig({ SOT_DATABASE_URL: 'x', [name]: 'secret-key' }),
+      (error: Error) => error.message.includes(name) && !error.message.includes('secret-key'),
+      name,
+    );
+  }
+  assert.deepEqual([...readConfig({ SOT_DATABASE_URL: 'x', SOT_KEY_APP2_X: 'k' }).appKeys], [['app2-x', 'k']]);
+});

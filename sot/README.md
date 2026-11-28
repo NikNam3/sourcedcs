@@ -27,11 +27,14 @@ its message and exits 1. Tests run on an in-memory PGlite database (`src/db/pgli
 
 ## Environment
 
-| Variable           | Meaning                                                                                                                                                                                                                |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SOT_DATABASE_URL` | **Required.** The Postgres connection string. Unset or empty stops start-up with an error naming it.                                                                                                                   |
-| `PORT`             | The HTTP port, default `3100`.                                                                                                                                                                                         |
-| `SOT_KEY_<APP>`    | The key app `<app>` authenticates with; the app id is `<APP>` lower-cased with `_` as `-` (`SOT_KEY_CRC_SYNC` is `crc-sync`). There is no built-in app list: an app with no key, or an empty one, cannot authenticate. |
+| Variable           | Meaning                                                                                                                                                                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SOT_DATABASE_URL` | **Required.** The Postgres connection string. Unset or empty stops start-up with an error naming it.                                                                                                                                                                                             |
+| `PORT`             | The HTTP port, default `3100`.                                                                                                                                                                                                                                                                   |
+| `SOT_KEY_<APP>`    | The key app `<app>` authenticates with; the app id is `<APP>` lower-cased with `_` as `-` (`SOT_KEY_CRC_SYNC` is `crc-sync`). There is no built-in app list: an app with no key, or an empty one, cannot authenticate. The app id must be a name (below), or start-up stops naming the variable. |
+
+App ids, domain names and item names are all **names**: `/^[a-z0-9]+(-[a-z0-9]+)*$/` (`src/names.ts`). A domain or
+item that is not one stops start-up, since `~ , = .` would break the stream cursor or let two items share a topic.
 
 Config is read from the env injected into `createApp`, never from `process.env` at import time; only `src/server.ts`
 reads the process env.

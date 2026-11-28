@@ -1,5 +1,7 @@
 // The SOT's configuration, read from an injected env (never process.env at import time).
 
+import { isName } from './names.ts';
+
 export type SotConfig = { port: number; databaseUrl: string; appKeys: ReadonlyMap<string, string> };
 
 const DEFAULT_PORT = 3100;
@@ -32,8 +34,8 @@ export function readPort(env: Env): number {
 
 // Every non-empty SOT_KEY_<APP> defines app id <app>, lower-cased with _ as - (SOT_KEY_CRC_SYNC: crc-sync).
 // There is no built-in app list: an app without a key cannot authenticate.
-// Start-up errors (each names the variables, never a key): a bare SOT_KEY_, two variables for one app id, and
-// two apps with the same key (the SOT tells apps apart by their key).
+// Start-up errors (each names the variables, never a key): a bare SOT_KEY_, an app id that is not a NAME
+// (names.ts), two variables for one app id, and two apps with the same key (the SOT tells apps apart by their key).
 function readAppKeys(env: Env): ReadonlyMap<string, string> {
   const appKeys = new Map<string, string>();
   const variableOfApp = new Map<string, string>();
@@ -42,6 +44,9 @@ function readAppKeys(env: Env): ReadonlyMap<string, string> {
     if (!name.startsWith(KEY_PREFIX) || key === undefined || key === '') continue;
     const app = name.slice(KEY_PREFIX.length).toLowerCase().replaceAll('_', '-');
     if (app === '') throw new Error(`${name} names no app: use SOT_KEY_<APP>`);
+    if (!isName(app)) {
+      throw new Error(`${name} gives app id ${JSON.stringify(app)}, not a valid name: use SOT_KEY_<WORD>_<WORD>`);
+    }
     const sameApp = variableOfApp.get(app);
     if (sameApp !== undefined) throw new Error(`${sameApp} and ${name} both define app ${app}`);
     const sameKey = variableOfKey.get(key);

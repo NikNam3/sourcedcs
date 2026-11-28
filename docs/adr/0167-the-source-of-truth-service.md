@@ -83,7 +83,8 @@ Every response is JSON, never Express's HTML page and never a stack.
   SQLSTATE class `08` and `57P01`-`57P03` (`sot/src/db/database-error.ts`). `GET /healthz` answers the same 503
   when `select 1` fails or takes longer than 3 s.
 - **Any other database error is 500 `{ error: 'internal error' }`**, logged with its SQLSTATE and the item, never
-  with its message or body values (a message may quote the request).
+  with its message or body values (a message may quote the request). **Any other error is the same 500**, logged
+  with its name, the item and its stack frames, never its message (a domain's `TypeError` may quote a body value).
 
 `X-SOT-Actor` is strict: a JSON object with only `sub` and `name`, each a string or null (absent counts as null).
 
@@ -93,8 +94,11 @@ Every response is JSON, never Express's HTML page and never a stack.
   `process.env`.
 - **A start-up error prints one line and exits 1**: `SOT_DATABASE_URL` unset or empty, a `PORT` that is not a port
   number, a failed migration (the line names its file), a port in use.
-- **App keys**: a bare `SOT_KEY_`, two variables for one app id, or two apps with the same key value is a start-up
-  error. The line names the variables, never a key.
+- **App keys**: a bare `SOT_KEY_`, an app id that is not a name, two variables for one app id, or two apps with the
+  same key value is a start-up error. The line names the variables, never a key.
+- **Names**: app ids, domain names and item names all match `/^[a-z0-9]+(-[a-z0-9]+)*$/` (`sot/src/names.ts`). A
+  registered domain or item that does not is a start-up error: a `~ , = .` in a name would break the cursor or let
+  two items share a topic.
 - **Migrations** (`sot/src/db/migrate.ts`): every `migrations/<schema>/<NNNN>_*.sql` not yet in
   `sot_core.migrations`, `core/` first, then the other schema directories in path order, each file in its own
   transaction. A `.sql` file in a schema directory that is not named `NNNN_<name>.sql` is a start-up error, never
@@ -142,6 +146,7 @@ CommonJS, no dependencies, with types (`index.d.ts`).
 | `sot/src/server.ts` | start: database, app, migrations, listen, signals |
 | `sot/src/app.ts` | `createApp({ env, db, registry })`, the composition root |
 | `sot/src/config.ts` | `SOT_DATABASE_URL`, `PORT`, the app keys, from the injected env |
+| `sot/src/names.ts` | the one name pattern for app ids, domains and items |
 | `sot/src/answer.ts` | `Answer<T>`, `ok`, `none` |
 | `sot/src/listen.ts`, `sot/src/shutdown.ts` | listening, clean shutdown |
 | `sot/src/auth/app-keys.ts`, `senders.ts`, `actor.ts` | the key gate, who may send an item, `X-SOT-Actor` |

@@ -231,3 +231,41 @@ async function count(db: Db): Promise<number> {
   const { rows } = await db.query<{ n: number }>('select count(*)::int as n from sot_test.notes');
   return rows[0]?.n ?? -1;
 }
+
+test('a domain or item name that is not a name is a start-up error naming it', () => {
+  for (const name of ['', 'a.b', 'a~b', 'a,b', 'a=b', 'A', '-a', 'a-', 'a--b', 'a b']) {
+    const badDomain: DomainRegistry = { domains: [{ name, items: { note: noteItem } }] };
+    assert.throws(
+      () => createApp({ env: ENV, db: failingDb, registry: badDomain }),
+      (error: Error) => error.message.includes(`domain name ${JSON.stringify(name)}`),
+    );
+    const badItem: DomainRegistry = { domains: [{ name: 'test', items: { [name]: noteItem } }] };
+    assert.throws(
+      () => createApp({ env: ENV, db: failingDb, registry: badItem }),
+      (error: Error) => error.message.includes(`item name ${JSON.stringify(name)}`),
+    );
+  }
+  assert.doesNotThrow(() =>
+    createApp({
+      env: ENV,
+      db: failingDb,
+      registry: { domains: [{ name: 'flight-plans', items: { dd1801: noteItem } }] },
+    }),
+  );
+});
+
+test('a non-database 500 logs the name, the item and stack frames, never the message', (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  const broken: DomainRegistry = {
+    domains: [
+      { name: 'test', items: { note: { ...noteItem, read: () => Promise.reject(new Error('secret-value')) } } },
+    ],
+  };
+  return serve(failingDb, broken, async (call) => {
+    assert.equal((await call('GET', '/v1/test/note', { key: 'rk' })).status, 500);
+    assert.equal(logged.mock.callCount(), 1);
+    const line = logged.mock.calls[0]?.arguments.map(String).join(' ') ?? '';
+    assert.ok(!line.includes('secret-value'), line);
+    assert.match(line, /^Error on test\.note\n\s+at /);
+  });
+});
