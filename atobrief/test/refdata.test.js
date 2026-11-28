@@ -41,7 +41,8 @@ test('refdataGuard 404s the non-data parts of refdata/ and passes the data files
     return nexted ? 'next' : status;
   };
   for (const p of ['/node_modules/ajv/package.json', '/check/load.mjs', '/tools/x.js', '/tools',
-    '/package.json', '/package-lock.json', '/%6Eode_modules/x', '/./check/load.mjs']) {
+    '/package.json', '/package-lock.json', '/%6Eode_modules/x', '/./check/load.mjs',
+    '/weapons/../check/load.mjs', '/weapons/%2e%2e/check/load.mjs', '/weapons/..%2fcheck/load.mjs', '/weapons/%E0%A4%A.json']) {
     assert.strictEqual(run(p), 404, p);
   }
   for (const p of ['/sam-systems.json', '/weapons/short-codes.json', '/airfields/Syria.json', '/schema/theaters.schema.json']) {

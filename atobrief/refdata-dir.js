@@ -32,7 +32,8 @@ const NON_DATA_DIRS = new Set(['node_modules', 'check', 'tools']);
 
 /**
  * Middleware for the /refdata/v1 mount, before express.static: 404 for node_modules/, check/, tools/
- * and package*.json, so only the data files and their schemas are served.
+ * and package*.json, so only the data files and their schemas are served. The path is decoded once; a `..`
+ * segment or a malformed encoding is also a 404.
  */
 function refdataGuard(req, res, next) {
   let segments;
@@ -41,6 +42,9 @@ function refdataGuard(req, res, next) {
   } catch {
     return res.sendStatus(404);
   }
+  // express.static normalizes `..` after this guard runs, so a `..` (also from %2e%2e or an embedded %2f)
+  // could climb into a hidden directory: refuse any.
+  if (segments.includes('..')) return res.sendStatus(404);
   const name = segments[segments.length - 1] || '';
   if (NON_DATA_DIRS.has(segments[0]) || name.startsWith('package')) return res.sendStatus(404);
   return next();
