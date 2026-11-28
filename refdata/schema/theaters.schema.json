@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "theaters",
+  "title": "Fixed per-theater facts, keyed by the DCS theater name",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "_comment", "defaultTransitionAltFt", "theaters"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "_comment": { "type": "string", "minLength": 1 },
+    "defaultTransitionAltFt": { "type": "integer", "minimum": 0 },
+    "theaters": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/definitions/theater" }
+    }
+  },
+  "definitions": {
+    "theater": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["utcOffsetHours"],
+      "properties": {
+        "utcOffsetHours": { "type": "number", "minimum": -12, "maximum": 14 },
+        "transitionAltFt": { "type": "integer", "minimum": 0 },
+        "tm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lon0", "fe", "fn", "k0"],
+          "properties": {
+            "lon0": { "type": "number", "minimum": -180, "maximum": 180 },
+            "fe": { "type": "number" },
+            "fn": { "type": "number" },
+            "k0": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "magneticVariation": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "fixedDeg": { "type": "number" },
+            "offsetDeg": { "type": "number" }
+          }
+        },
+        "terrainExtent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["xMin", "xMax", "zMin", "zMax"],
+          "properties": {
+            "xMin": { "type": "number" },
+            "xMax": { "type": "number" },
+            "zMin": { "type": "number" },
+            "zMax": { "type": "number" }
+          }
+        }
+      }
+    }
+  }
+}

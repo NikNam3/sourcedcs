@@ -1,0 +1,34 @@
+name: refdata check
+
+# Every refdata/ file has its schema and passes it, plus the value tests in refdata/check/.
+on:
+  push:
+    paths:
+      - 'refdata/**'
+      - '.github/workflows/refdata-check.yml'
+  pull_request:
+    paths:
+      - 'refdata/**'
+      - '.github/workflows/refdata-check.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: refdata
+        run: npm ci
+
+      - name: Check
+        working-directory: refdata
+        run: npm test
