@@ -5,6 +5,8 @@
 
 const FIRST_DELAY_MS = 1000;
 const MAX_DELAY_MS = 30_000;
+const STALE_AFTER_MS = 45_000; // three of the SOT's 15 s heartbeats
+const REFUSED = new Set([400, 401, 403]); // the request itself is wrong: retrying soon will not help
 
 // Feeds text in, calls onMessage({ id, event, data }) per complete message. Comment lines (`: hb`) are skipped.
 function createSseParser(onMessage) {
@@ -38,16 +40,20 @@ function createSseParser(onMessage) {
 }
 
 // Opens the stream and keeps it open until close(). Handlers: onChange({ topic, seq, payload }), onResync(topic),
-// onState('live' | 'reconnecting'), each optional; onState is called only when the state changes.
-function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers }) {
+// onState(state, status?), each optional. onState is called only when the state changes: 'live'; 'reconnecting'
+// after a drop, a network error, a 5xx or a silent stream (nothing, not even a heartbeat, for staleAfterMs);
+// 'refused' with the HTTP status for a 400, 401 or 403, retried only every 30 s.
+function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAfterMs = STALE_AFTER_MS }) {
   const abort = new AbortController();
   let lastId = null;
   let state = null;
   let timer = null;
-  const setState = (next) => {
-    if (next === state) return;
-    state = next;
-    handlers.onState?.(next);
+  const setState = (next, status) => {
+    const key = status === undefined ? next : `${next} ${String(status)}`;
+    if (key === state) return;
+    state = key;
+    if (status === undefined) handlers.onState?.(next);
+    else handlers.onState?.(next, status);
   };
   const dispatch = ({ id, event, data }) => {
     if (id !== null && id !== '') lastId = id;
@@ -61,48 +67,66 @@ function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers }) {
     else if (event === 'resync') handlers.onResync?.(parsed.topic);
   };
 
-  // One connection: resolves true if it went live (the backoff starts again from 1 s), false if it was refused.
+  // One connection. 'live' if it went live (the backoff starts again from 1 s), 'refused' for a 400/401/403,
+  // 'failed' otherwise.
   const connect = async () => {
     const headers = { authorization: `Bearer ${appKey}`, accept: 'text/event-stream' };
     if (lastId !== null) headers['last-event-id'] = lastId;
     const url = `${baseUrl}/v1/stream?topics=${encodeURIComponent(topics.join(','))}`;
+    const connection = new AbortController();
+    const signal = AbortSignal.any([abort.signal, connection.signal]);
+    // The watchdog, from the request on: any bytes (an event or a `: hb` comment) prove the SOT is still there.
+    let watchdog = setTimeout(() => connection.abort(), staleAfterMs);
     let res;
     try {
-      res = await fetchImpl(url, { headers, signal: abort.signal });
+      res = await fetchImpl(url, { headers, signal });
     } catch {
-      return false;
+      clearTimeout(watchdog);
+      return { kind: 'failed' };
     }
     if (res.status !== 200 || res.body === null) {
+      clearTimeout(watchdog);
       await res.body?.cancel().catch(() => undefined);
-      return false;
+      return REFUSED.has(res.status) ? { kind: 'refused', status: res.status } : { kind: 'failed' };
     }
     setState('live');
     const parser = createSseParser(dispatch);
     const decoder = new TextDecoder();
     try {
       for await (const chunk of res.body) {
+        clearTimeout(watchdog);
+        watchdog = setTimeout(() => connection.abort(), staleAfterMs);
         if (abort.signal.aborted) break;
         parser.push(decoder.decode(chunk, { stream: true }));
       }
     } catch {
-      // the connection broke, or close() aborted it
+      // the connection broke, went silent, or close() aborted it
+    } finally {
+      clearTimeout(watchdog);
     }
-    return true;
+    return { kind: 'live' };
   };
 
   const run = async () => {
     let delay = FIRST_DELAY_MS;
     while (!abort.signal.aborted) {
-      const wentLive = await connect();
+      const result = await connect();
       if (abort.signal.aborted) return;
-      setState('reconnecting');
-      if (wentLive) delay = FIRST_DELAY_MS;
+      let wait;
+      if (result.kind === 'refused') {
+        setState('refused', result.status);
+        wait = MAX_DELAY_MS;
+      } else {
+        setState('reconnecting');
+        if (result.kind === 'live') delay = FIRST_DELAY_MS;
+        wait = delay;
+        delay = Math.min(delay * 2, MAX_DELAY_MS);
+      }
       await new Promise((resolve) => {
-        timer = setTimeout(resolve, delay);
+        timer = setTimeout(resolve, wait);
         abort.signal.addEventListener('abort', resolve, { once: true });
       });
       clearTimeout(timer);
-      delay = Math.min(delay * 2, MAX_DELAY_MS);
     }
   };
   run();

@@ -28,11 +28,19 @@ got an answer.
 ## `subscribe(topics, { onChange, onResync, onState })`
 
 Follows `GET /v1/stream` for topics named `<domain>.<item>`. `onChange({ topic, seq, payload })` per change;
-`onResync(topic)` when the SOT cannot replay a topic, the cue to call `get` again; `onState('live' | 'reconnecting')`
-when the connection's state changes. A dropped or refused stream reconnects after 1 s, 2 s, 4 s … at most 30 s,
-sending the last event id as `Last-Event-ID`, so changes made while it was away are replayed. Returns `{ close() }`.
+`onResync(topic)` when the SOT cannot replay a topic, the cue to call `get` again; `onState(state, status?)` when the
+connection's state changes:
 
-`now` is accepted for the interface; nothing uses the clock yet.
+- `'live'`: connected.
+- `'reconnecting'`: the stream dropped, the request failed or got a 5xx, or the stream went silent (no event and no
+  `: hb` heartbeat for `staleAfterMs`, default 45 s, a client option). It retries after 1 s, 2 s, 4 s … at most
+  30 s, sending the last event id as `Last-Event-ID`, so changes made while it was away are replayed.
+- `'refused'`, with the HTTP status: a 400, 401 or 403. It retries every 30 s.
+
+Returns `{ close() }`.
+
+Client options: `baseUrl`, `appKey`, `fetchImpl` (default `fetch`), `timeoutMs` (per `get` and `send`, default
+3000), `staleAfterMs` (default 45000).
 
 ## Tests
 

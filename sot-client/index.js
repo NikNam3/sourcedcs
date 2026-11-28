@@ -36,8 +36,7 @@ async function readJson(res) {
   }
 }
 
-function createSotClient({ baseUrl, appKey, fetchImpl = fetch, now = () => new Date(), timeoutMs = TIMEOUT_MS }) {
-  void now; // part of the interface; nothing here needs the clock yet
+function createSotClient({ baseUrl, appKey, fetchImpl = fetch, timeoutMs = TIMEOUT_MS, staleAfterMs }) {
   const base = baseUrl.replace(/\/+$/, '');
   const last = createLastAnswers();
   const itemUrl = (domain, item) => `${base}/v1/${encodeURIComponent(domain)}/${encodeURIComponent(item)}`;
@@ -90,7 +89,7 @@ function createSotClient({ baseUrl, appKey, fetchImpl = fetch, now = () => new D
   }
 
   function subscribe(topics, handlers = {}) {
-    return subscribeStream({ baseUrl: base, appKey, fetchImpl, topics, handlers });
+    return subscribeStream({ baseUrl: base, appKey, fetchImpl, topics, handlers, staleAfterMs });
   }
 
   return { get, send, subscribe };

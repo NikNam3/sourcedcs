@@ -12,12 +12,12 @@ export type SendResult = { ok: true; seq: number } | { ok: false; status: number
 
 export type Change = { topic: string; seq: number; payload: unknown };
 
-export type StreamState = 'live' | 'reconnecting';
+export type StreamState = 'live' | 'reconnecting' | 'refused';
 
 export type StreamHandlers = {
   onChange?: (change: Change) => void;
   onResync?: (topic: string) => void; // the cue to call `get` again
-  onState?: (state: StreamState) => void;
+  onState?: (state: StreamState, status?: number) => void; // status only with 'refused' (400, 401, 403)
 };
 
 export type Subscription = { close(): void };
@@ -26,8 +26,8 @@ export type SotClientOptions = {
   baseUrl: string;
   appKey: string;
   fetchImpl?: typeof fetch;
-  now?: () => Date;
   timeoutMs?: number; // per get and send, default 3000
+  staleAfterMs?: number; // a stream silent this long (no event, no heartbeat) reconnects, default 45000
 };
 
 export type SotClient = {

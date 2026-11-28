@@ -271,3 +271,98 @@ test('subscribe keeps retrying a refused stream, and close stops it', async () =
   assert.equal(sot.requests.length, tries);
   await sot.stop();
 });
+
+test('a stream silent for staleAfterMs is dropped and reconnected with the cursor', async () => {
+  const sot = await fakeSot((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    res.flushHeaders();
+    if (sot.requests.length === 1) {
+      res.write('id: E~test.note=4\nevent: change\ndata: {"topic":"test.note","seq":4,"payload":null}\n\n');
+    }
+    // then silent, never closing
+  });
+  const states = [];
+  const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1', staleAfterMs: 200 });
+  const sub = client.subscribe(['test.note'], { onState: (state) => states.push(state) });
+  try {
+    assert.ok(await waitFor(() => states.length >= 3), 'a reconnect within 5 s');
+    assert.deepEqual(states.slice(0, 3), ['live', 'reconnecting', 'live']);
+    assert.equal(sot.requests[1].headers['last-event-id'], 'E~test.note=4');
+  } finally {
+    sub.close();
+    await sot.stop();
+  }
+});
+
+test('heartbeats keep a quiet stream live', async () => {
+  const sot = await fakeSot((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    res.flushHeaders();
+    const beat = setInterval(() => res.write(': hb\n\n'), 50);
+    res.on('close', () => clearInterval(beat));
+  });
+  const states = [];
+  const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1', staleAfterMs: 200 });
+  const sub = client.subscribe(['test.note'], { onState: (state) => states.push(state) });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.deepEqual(states, ['live']);
+    assert.equal(sot.requests.length, 1);
+  } finally {
+    sub.close();
+    await sot.stop();
+  }
+});
+
+test('a stream refused with 400, 401 or 403 reports refused with the status and waits the capped backoff', async () => {
+  await Promise.all(
+    [400, 401, 403].map(async (status) => {
+      const sot = await fakeSot((req, res) => json(res, status, { error: 'no' }));
+      const states = [];
+      const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
+      const sub = client.subscribe(['test.note'], { onState: (...args) => states.push(args) });
+      try {
+        assert.ok(await waitFor(() => states.length === 1), `${status}: a state within 5 s`);
+        // A short backoff would have retried after 1 s; the capped one waits 30 s.
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        assert.deepEqual(states, [['refused', status]]);
+        assert.equal(sot.requests.length, 1, `${status}: no early retry`);
+      } finally {
+        sub.close();
+        await sot.stop();
+      }
+    }),
+  );
+});
+
+test('a stream whose headers never come is dropped by the watchdog and retried', async () => {
+  const sot = await fakeSot(() => undefined); // takes the request, never answers
+  const states = [];
+  const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1', staleAfterMs: 200 });
+  const sub = client.subscribe(['test.note'], { onState: (state) => states.push(state) });
+  try {
+    assert.ok(await waitFor(() => sot.requests.length === 2), 'a second try within 5 s');
+    assert.deepEqual(states, ['reconnecting']);
+  } finally {
+    sub.close();
+    await sot.stop();
+  }
+});
+
+test('a network error is reconnecting, retried with the short backoff', async () => {
+  const url = await deadUrl();
+  let tries = 0;
+  const fetchImpl = (...args) => {
+    tries += 1;
+    return fetch(...args);
+  };
+  const states = [];
+  const client = createSotClient({ baseUrl: url, appKey: 'k1', fetchImpl });
+  const sub = client.subscribe(['test.note'], { onState: (...args) => states.push(args) });
+  try {
+    assert.ok(await waitFor(() => tries === 2), 'a second try within 5 s');
+    assert.deepEqual(states, [['reconnecting']]);
+  } finally {
+    sub.close();
+  }
+});
