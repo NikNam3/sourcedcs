@@ -15,9 +15,9 @@
       "dcsId": 13,
       "dcsName": "Krasnodar-Center",
       "aliases": [],
-      "icao": "URKK",
-      "icaoKind": "ICAO",
-      "source": "icao.json, unconfirmed (SSOT-refdata-resolutions §3)"
+      "icao": null,
+      "icaoKind": "NONE",
+      "source": "SSOT-refdata-resolutions §3 (URKK is Pashkovsky; no confirmed code for Center)"
     },
     {
       "dcsId": 14,

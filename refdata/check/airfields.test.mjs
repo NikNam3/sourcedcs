@@ -25,6 +25,20 @@ test('dcsId unique, and dcsName plus aliases unique, within a file', () => {
   }
 });
 
+test('no two airfields in one theater share an icao', () => {
+  for (const t of THEATERS) {
+    const codes = files[t].airfields.map((a) => a.icao).filter((icao) => icao !== null);
+    const dups = codes.filter((icao, i) => codes.indexOf(icao) !== i);
+    assert.deepEqual(dups, [], `${t}: shared icao`);
+  }
+});
+
+test('Krasnodar-Center has no code: URKK is Pashkovsky (SSOT-refdata-resolutions §3)', () => {
+  assert.equal(field('Caucasus', 'Krasnodar-Center').icao, null);
+  assert.equal(field('Caucasus', 'Krasnodar-Center').icaoKind, 'NONE');
+  assert.equal(field('Caucasus', 'Krasnodar-Pashkovsky').icao, 'URKK');
+});
+
 test('icaoKind matches the code', () => {
   for (const t of THEATERS) {
     for (const a of files[t].airfields) {
