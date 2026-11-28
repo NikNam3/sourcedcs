@@ -9,6 +9,13 @@ export const REFDATA_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 // Top-level directories that hold no reference data.
 const SKIPPED_DIRS = new Set(['schema', 'check', 'tools', 'node_modules']);
 
+// A file under airfields/ is kind `airfields`; any other file's kind is its path without `.json`, `/` -> `-`.
+// The kind names the file's schema, schema/<kind>.schema.json, whose $id is the kind.
+export function kindOf(rel) {
+  if (rel.startsWith('airfields/')) return 'airfields';
+  return rel.replace(/\.json$/, '').replaceAll('/', '-');
+}
+
 export function readRefdata(rel) {
   const abs = join(REFDATA_DIR, rel);
   try {

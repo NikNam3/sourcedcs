@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "weapons-short-codes",
+  "title": "ATO loadout short codes: encoder (byDcsName) and decoder (codes) halves",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "_comment", "byDcsName", "codes"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "_comment": { "type": "string", "minLength": 1 },
+    "byDcsName": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cat", "code"],
+        "properties": {
+          "cat": { "enum": ["fox1", "fox2", "fox3", "agm"] },
+          "code": { "type": ["string", "null"], "minLength": 1 }
+        }
+      }
+    },
+    "codes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[A-Z]?[0-9]+[A-Z]?$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "full", "cat"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "full": { "type": "string", "minLength": 1 },
+          "cat": { "enum": ["agm", "gbu", "cbu", "mk", "rkt"] }
+        }
+      }
+    }
+  }
+}

@@ -3,13 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import Ajv from 'ajv';
-import { REFDATA_DIR, listRefdata, readRefdata } from './load.mjs';
-
-// A file under airfields/ is kind `airfields`; any other file's kind is its path without `.json`, `/` -> `-`.
-function kindOf(rel) {
-  if (rel.startsWith('airfields/')) return 'airfields';
-  return rel.replace(/\.json$/, '').replaceAll('/', '-');
-}
+import { REFDATA_DIR, kindOf, listRefdata, readRefdata } from './load.mjs';
 
 test('kind rule', () => {
   assert.equal(kindOf('theaters.json'), 'theaters');

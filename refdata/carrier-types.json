@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "_comment": "DCS ship types that are fixed-wing carriers -> display name. Sources: tools/miztoyaml/build_missions.py CVN_NAMES and weapons.py CARRIER_TYPES, corrected per docs/wip/SSOT-refdata-resolutions.md 1c (pydcs dcs/ships.py @ c6e16c8): CVN_74 is DCS type Stennis; CVN_76 and CVN_77 are not DCS types and are dropped; Kuznetsov is DCS types KUZNECOW and CV_1143_5; VINSON, Forrestal, hms_invincible and Essex added. Names are CVN_NAMES's where the type was there; VINSON's is the pydcs name from the resolutions doc; Forrestal, hms_invincible and Essex have no name in either source, so their name is the DCS type itself.",
+  "types": {
+    "CVN_71": { "name": "USS THEODORE ROOSEVELT" },
+    "CVN_72": { "name": "USS ABRAHAM LINCOLN" },
+    "CVN_73": { "name": "USS GEORGE WASHINGTON" },
+    "Stennis": { "name": "USS JOHN C. STENNIS" },
+    "CVN_75": { "name": "USS HARRY S. TRUMAN" },
+    "LHA_Tarawa": { "name": "USS TARAWA" },
+    "KUZNECOW": { "name": "ADMIRAL KUZNETSOV" },
+    "CV_1143_5": { "name": "ADMIRAL KUZNETSOV" },
+    "VINSON": { "name": "CVN-70 Carl Vinson" },
+    "Forrestal": { "name": "Forrestal", "_comment": "No name in CVN_NAMES or the resolutions doc: name is the DCS type." },
+    "hms_invincible": { "name": "hms_invincible", "_comment": "No name in CVN_NAMES or the resolutions doc: name is the DCS type." },
+    "Essex": { "name": "Essex", "_comment": "No name in CVN_NAMES or the resolutions doc: name is the DCS type." }
+  }
+}

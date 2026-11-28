@@ -10,6 +10,13 @@ never writes (`docs/wip/DES-SSOT.md`).
   come from pydcs through `tools/import-pydcs.mjs` (human-run, for a new DCS map:
   `node tools/import-pydcs.mjs <pydcsTerrainDir> <TheaterName>` prints the skeleton; the codes are filled in by hand
   from a cited source).
+- `sam-systems.json`: the SAM systems miztoyaml classifies ground groups by, in priority order (first match wins),
+  with their detect, launcher and radar unit types and range and ceiling.
+- `weapons/clsid-names.json`: DCS weapon CLSID to DCS display name.
+- `weapons/short-codes.json`: the ATO loadout short codes, the encoder half (`byDcsName`, canonical weapon name to
+  category and code) and the decoder half (`codes`); every encoded code must be decodable (`check/cross.test.mjs`).
+- `carrier-types.json`: the DCS ship types that are fixed-wing carriers, with a display name.
+- `aircraft-types.json`: DCS unit type to display label for the radar-carrying aircraft and carrier hulls.
 - `schema/<kind>.schema.json`: one JSON Schema per kind of file. A file under `airfields/` is kind `airfields`;
   any other file's kind is its path without `.json`, `/` replaced by `-` (`weapons/short-codes.json` is
   `weapons-short-codes`). The schema's `$id` is its kind.

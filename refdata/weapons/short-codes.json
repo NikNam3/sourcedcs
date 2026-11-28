@@ -1,0 +1,419 @@
+{
+  "schemaVersion": 1,
+  "_comment": "The ATO loadout short codes (format: atobrief/public/js/loadout.js header). byDcsName is the encoder half: canonical weapon name -> category and short code (null: air-to-air, counted in the 3-digit prefix), from tools/miztoyaml/weapons.py _WEAPON_CAT. codes is the decoder half: short code -> display name, full name and category, from atobrief/public/js/loadout.js WEAPON_DB without color. The two halves use different category sets (byDcsName fox1/fox2/fox3/agm for the encoder, codes agm/gbu/cbu/mk/rkt for the renderer). Every non-null byDcsName code is a key of codes (check/cross.test.mjs).",
+  "byDcsName": {
+    "AIM-120C": {
+      "cat": "fox3",
+      "code": null
+    },
+    "AIM-120C-7": {
+      "cat": "fox3",
+      "code": null
+    },
+    "AIM-120B": {
+      "cat": "fox3",
+      "code": null
+    },
+    "AIM-120D": {
+      "cat": "fox3",
+      "code": null
+    },
+    "AIM-120": {
+      "cat": "fox3",
+      "code": null
+    },
+    "AIM-7M": {
+      "cat": "fox1",
+      "code": null
+    },
+    "AIM-7F": {
+      "cat": "fox1",
+      "code": null
+    },
+    "AIM-9M": {
+      "cat": "fox2",
+      "code": null
+    },
+    "AIM-9X": {
+      "cat": "fox2",
+      "code": null
+    },
+    "AIM-9X-2": {
+      "cat": "fox2",
+      "code": null
+    },
+    "AIM-9L": {
+      "cat": "fox2",
+      "code": null
+    },
+    "AGM-88C HARM": {
+      "cat": "agm",
+      "code": "88C"
+    },
+    "AGM-88B HARM": {
+      "cat": "agm",
+      "code": "88B"
+    },
+    "AGM-88 HARM": {
+      "cat": "agm",
+      "code": "88"
+    },
+    "AGM-65D": {
+      "cat": "agm",
+      "code": "65D"
+    },
+    "AGM-65E": {
+      "cat": "agm",
+      "code": "65E"
+    },
+    "AGM-65F": {
+      "cat": "agm",
+      "code": "65F"
+    },
+    "AGM-65G": {
+      "cat": "agm",
+      "code": "65G"
+    },
+    "AGM-65H": {
+      "cat": "agm",
+      "code": "65H"
+    },
+    "AGM-65K": {
+      "cat": "agm",
+      "code": "65K"
+    },
+    "AGM-65L": {
+      "cat": "agm",
+      "code": "65L"
+    },
+    "AGM-65R": {
+      "cat": "agm",
+      "code": "65R"
+    },
+    "AGM-154A JSOW": {
+      "cat": "agm",
+      "code": "154A"
+    },
+    "AGM-154C JSOW": {
+      "cat": "agm",
+      "code": "154C"
+    },
+    "AGM-158 JASSM": {
+      "cat": "agm",
+      "code": "158"
+    },
+    "GBU-10": {
+      "cat": "agm",
+      "code": "10"
+    },
+    "GBU-12": {
+      "cat": "agm",
+      "code": "12"
+    },
+    "GBU-16": {
+      "cat": "agm",
+      "code": "16"
+    },
+    "GBU-24": {
+      "cat": "agm",
+      "code": "24"
+    },
+    "GBU-27": {
+      "cat": "agm",
+      "code": "27"
+    },
+    "GBU-28": {
+      "cat": "agm",
+      "code": "28"
+    },
+    "GBU-31": {
+      "cat": "agm",
+      "code": "31"
+    },
+    "GBU-32": {
+      "cat": "agm",
+      "code": "32"
+    },
+    "GBU-38": {
+      "cat": "agm",
+      "code": "38"
+    },
+    "GBU-39": {
+      "cat": "agm",
+      "code": "39"
+    },
+    "GBU-54": {
+      "cat": "agm",
+      "code": "54"
+    },
+    "Mk-82": {
+      "cat": "agm",
+      "code": "82"
+    },
+    "Mk-83": {
+      "cat": "agm",
+      "code": "83"
+    },
+    "Mk-84": {
+      "cat": "agm",
+      "code": "84"
+    },
+    "CBU-87": {
+      "cat": "agm",
+      "code": "87"
+    },
+    "CBU-97": {
+      "cat": "agm",
+      "code": "97"
+    },
+    "CBU-103": {
+      "cat": "agm",
+      "code": "103"
+    },
+    "CBU-105": {
+      "cat": "agm",
+      "code": "105"
+    },
+    "BLU-107": {
+      "cat": "agm",
+      "code": "B107"
+    }
+  },
+  "codes": {
+    "3": {
+      "name": "LAU-3",
+      "full": "LAU-3 (19× Hydra 70mm)",
+      "cat": "rkt"
+    },
+    "10": {
+      "name": "GBU-10",
+      "full": "GBU-10 Paveway II (2000lb LGB)",
+      "cat": "gbu"
+    },
+    "12": {
+      "name": "GBU-12",
+      "full": "GBU-12 Paveway II (500lb LGB)",
+      "cat": "gbu"
+    },
+    "16": {
+      "name": "GBU-16",
+      "full": "GBU-16 Paveway II (1000lb LGB)",
+      "cat": "gbu"
+    },
+    "20": {
+      "name": "Mk 20",
+      "full": "Mk 20 Rockeye (Cluster)",
+      "cat": "mk"
+    },
+    "24": {
+      "name": "GBU-24",
+      "full": "GBU-24 Paveway III (2000lb)",
+      "cat": "gbu"
+    },
+    "27": {
+      "name": "GBU-27",
+      "full": "GBU-27 Paveway III (Bunker)",
+      "cat": "gbu"
+    },
+    "28": {
+      "name": "GBU-28",
+      "full": "GBU-28 Bunker Buster (5000lb)",
+      "cat": "gbu"
+    },
+    "31": {
+      "name": "GBU-31",
+      "full": "GBU-31 JDAM (2000lb GPS)",
+      "cat": "gbu"
+    },
+    "32": {
+      "name": "GBU-32",
+      "full": "GBU-32 JDAM (1000lb GPS)",
+      "cat": "gbu"
+    },
+    "38": {
+      "name": "GBU-38",
+      "full": "GBU-38 JDAM (500lb GPS)",
+      "cat": "gbu"
+    },
+    "39": {
+      "name": "GBU-39",
+      "full": "GBU-39 SDB (250lb Small Diam.)",
+      "cat": "gbu"
+    },
+    "54": {
+      "name": "GBU-54",
+      "full": "GBU-54 Laser JDAM (500lb)",
+      "cat": "gbu"
+    },
+    "61": {
+      "name": "LAU-61",
+      "full": "LAU-61 (19× Hydra 70mm)",
+      "cat": "rkt"
+    },
+    "62": {
+      "name": "AGM-62",
+      "full": "AGM-62 Walleye",
+      "cat": "agm"
+    },
+    "65": {
+      "name": "AGM-65",
+      "full": "AGM-65 Maverick",
+      "cat": "agm"
+    },
+    "68": {
+      "name": "LAU-68",
+      "full": "LAU-68 (7× Hydra 70mm)",
+      "cat": "rkt"
+    },
+    "82": {
+      "name": "Mk 82",
+      "full": "Mk 82 (500lb Dumb Bomb)",
+      "cat": "mk"
+    },
+    "83": {
+      "name": "Mk 83",
+      "full": "Mk 83 (1000lb Dumb Bomb)",
+      "cat": "mk"
+    },
+    "84": {
+      "name": "Mk 84",
+      "full": "Mk 84 (2000lb Dumb Bomb)",
+      "cat": "mk"
+    },
+    "87": {
+      "name": "CBU-87",
+      "full": "CBU-87 CEM Cluster Bomb",
+      "cat": "cbu"
+    },
+    "88": {
+      "name": "AGM-88",
+      "full": "AGM-88 HARM (Anti-Radiation)",
+      "cat": "agm"
+    },
+    "97": {
+      "name": "CBU-97",
+      "full": "CBU-97 SFW Cluster Bomb",
+      "cat": "cbu"
+    },
+    "99": {
+      "name": "CBU-99",
+      "full": "CBU-99 Rockeye (Anti-Armor)",
+      "cat": "cbu"
+    },
+    "103": {
+      "name": "CBU-103",
+      "full": "CBU-103 WCMD CEM Cluster",
+      "cat": "cbu"
+    },
+    "105": {
+      "name": "CBU-105",
+      "full": "CBU-105 WCMD SFW Cluster",
+      "cat": "cbu"
+    },
+    "114": {
+      "name": "AGM-114",
+      "full": "AGM-114 Hellfire",
+      "cat": "agm"
+    },
+    "122": {
+      "name": "AGM-122",
+      "full": "AGM-122 Sidearm (Anti-Radiation)",
+      "cat": "agm"
+    },
+    "130": {
+      "name": "AGM-130",
+      "full": "AGM-130 (Powered Bomb)",
+      "cat": "agm"
+    },
+    "131": {
+      "name": "LAU-131",
+      "full": "LAU-131 (7× Hydra 70mm)",
+      "cat": "rkt"
+    },
+    "141": {
+      "name": "ADM-141",
+      "full": "ADM-141 TALD (Decoy)",
+      "cat": "agm"
+    },
+    "154": {
+      "name": "AGM-154",
+      "full": "AGM-154 JSOW",
+      "cat": "agm"
+    },
+    "158": {
+      "name": "AGM-158",
+      "full": "AGM-158 JASSM",
+      "cat": "agm"
+    },
+    "179": {
+      "name": "AGM-179",
+      "full": "AGM-179 JAGM (Joint Air-Ground)",
+      "cat": "agm"
+    },
+    "65D": {
+      "name": "AGM-65D",
+      "full": "AGM-65D Maverick (IIR)",
+      "cat": "agm"
+    },
+    "65E": {
+      "name": "AGM-65E",
+      "full": "AGM-65E Maverick (Laser/Lg Whd)",
+      "cat": "agm"
+    },
+    "65F": {
+      "name": "AGM-65F",
+      "full": "AGM-65F Maverick (IIR Naval)",
+      "cat": "agm"
+    },
+    "65G": {
+      "name": "AGM-65G",
+      "full": "AGM-65G Maverick (IIR/Lg Whd)",
+      "cat": "agm"
+    },
+    "65H": {
+      "name": "AGM-65H",
+      "full": "AGM-65H Maverick (CCD)",
+      "cat": "agm"
+    },
+    "65K": {
+      "name": "AGM-65K",
+      "full": "AGM-65K Maverick (CCD Imp)",
+      "cat": "agm"
+    },
+    "65L": {
+      "name": "AGM-65L",
+      "full": "AGM-65L Maverick (CCD Laser)",
+      "cat": "agm"
+    },
+    "65R": {
+      "name": "AGM-65R",
+      "full": "AGM-65R Maverick (Imaging IR)",
+      "cat": "agm"
+    },
+    "88B": {
+      "name": "AGM-88B",
+      "full": "AGM-88B HARM (Anti-Radiation)",
+      "cat": "agm"
+    },
+    "88C": {
+      "name": "AGM-88C",
+      "full": "AGM-88C HARM (Anti-Radiation)",
+      "cat": "agm"
+    },
+    "154A": {
+      "name": "AGM-154A",
+      "full": "AGM-154A JSOW (Unitary)",
+      "cat": "agm"
+    },
+    "154C": {
+      "name": "AGM-154C",
+      "full": "AGM-154C JSOW (Penetrator)",
+      "cat": "agm"
+    },
+    "B107": {
+      "name": "BLU-107",
+      "full": "BLU-107 Durandal (Anti-Runway)",
+      "cat": "mk"
+    }
+  }
+}
