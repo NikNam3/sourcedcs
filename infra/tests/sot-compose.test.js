@@ -1,0 +1,92 @@
+// The single-source-of-truth service's place in the stack (docs/wip/DES-SSOT.md §5): sot-postgres is reachable only
+// on the `internal` network, neither service publishes a port, both carry a memory limit, nginx never routes the SOT,
+// and the deploy pulls the sot image but never the third-party postgres one (CLAUDE.md, "found the hard way").
+// Run: node --test infra/tests/*.test.js. infra-nginx-check.yml installs nothing, so this reads the compose file as
+// structured text (service blocks by indentation) instead of with a YAML library.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const repo = path.join(__dirname, '..', '..');
+const compose = fs.readFileSync(path.join(repo, 'infra/docker-compose.yml'), 'utf8');
+const deploy = fs.readFileSync(path.join(repo, '.github/workflows/deploy.yml'), 'utf8');
+
+// The lines of one top-level section (`services:`, `volumes:`), comments and blank lines dropped.
+function section(name) {
+  const lines = compose.split('\n');
+  const start = lines.indexOf(`${name}:`);
+  assert.notStrictEqual(start, -1, `compose has no top-level ${name}:`);
+  const out = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break;
+    if (line.trim() === '' || line.trim().startsWith('#')) continue;
+    out.push(line);
+  }
+  return out;
+}
+
+// A service's own lines (everything indented under `  <name>:`).
+function service(name) {
+  const lines = section('services');
+  const start = lines.indexOf(`  ${name}:`);
+  assert.notStrictEqual(start, -1, `compose has no service ${name}`);
+  const out = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^ {0,2}\S/.test(line)) break;
+    out.push(line);
+  }
+  return out;
+}
+
+// The service's direct keys (4-space indent), e.g. 'image', 'ports', 'mem_limit'.
+const keysOf = (lines) => lines.filter((l) => /^ {4}[\w-]+:/.test(l)).map((l) => l.trim().split(':')[0]);
+
+// The list items directly under a service key (`    networks:` then `      - x`).
+function listOf(lines, key) {
+  const start = lines.indexOf(`    ${key}:`);
+  if (start === -1) return null;
+  const out = [];
+  for (const line of lines.slice(start + 1)) {
+    const m = /^ {6}- (.+)$/.exec(line);
+    if (!m) break;
+    out.push(m[1].trim());
+  }
+  return out;
+}
+
+test('sot-postgres is on the internal network only and publishes no port', () => {
+  const pg = service('sot-postgres');
+  assert.deepStrictEqual(listOf(pg, 'networks'), ['internal']);
+  assert.ok(!keysOf(pg).includes('ports'), 'sot-postgres must not publish a port');
+});
+
+test('sot publishes no port', () => {
+  assert.ok(!keysOf(service('sot')).includes('ports'), 'sot must not publish a port');
+});
+
+test('sot-postgres and sot both carry a mem_limit', () => {
+  assert.ok(keysOf(service('sot-postgres')).includes('mem_limit'), 'sot-postgres needs mem_limit');
+  assert.ok(keysOf(service('sot')).includes('mem_limit'), 'sot needs mem_limit');
+});
+
+test('the sot-pgdata volume is declared', () => {
+  assert.ok(section('volumes').includes('  sot-pgdata:'), 'top-level volumes must declare sot-pgdata');
+});
+
+test('every deploy pull names sot and never postgres or sot-postgres', () => {
+  const pulls = deploy.split('\n').filter((l) => /docker compose pull\b/.test(l) && !l.trim().startsWith('#'));
+  assert.ok(pulls.length > 0, 'deploy.yml has no docker compose pull');
+  for (const line of pulls) {
+    const words = line.trim().split(/\s+/);
+    assert.ok(words.includes('sot'), `pull does not name sot: ${line.trim()}`);
+    assert.ok(!words.some((w) => /postgres/.test(w)), `pull names a postgres image: ${line.trim()}`);
+  }
+});
+
+test('no nginx template routes to sot:3100', () => {
+  const dir = path.join(repo, 'infra/nginx/templates');
+  for (const f of fs.readdirSync(dir)) {
+    assert.ok(!fs.readFileSync(path.join(dir, f), 'utf8').includes('sot:3100'), `${f} routes to sot:3100`);
+  }
+});

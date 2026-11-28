@@ -286,12 +286,66 @@ services:
     networks:
       - web
 
+  # ─────────────────────────────────────────
+  # SOT-POSTGRES (the single source of truth's database)
+  # Written only by the sot service (docs/wip/DES-SSOT.md §4 rule 1). On
+  # `internal` only, no published port. Sized for the 2 GB server: small
+  # buffers, few connections. Never in deploy.yml's scoped `docker compose
+  # pull` (third-party image, CLAUDE.md "found the hard way").
+  # ─────────────────────────────────────────
+  sot-postgres:
+    image: postgres:17-alpine
+    container_name: sot-postgres
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      - POSTGRES_DB=sot
+      - POSTGRES_USER=sot
+      - POSTGRES_PASSWORD=${SOT_DB_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=16MB", "-c", "max_connections=20", "-c", "work_mem=2MB", "-c", "maintenance_work_mem=16MB"]
+    mem_limit: 160m
+    volumes:
+      - sot-pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sot", "-d", "sot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────────────────────
+  # SOT (single source of truth, docs/wip/DES-SSOT.md)
+  # The one service every app reads shared facts from and writes them to,
+  # over HTTP + Server-Sent Events on port 3100. Apps reach it inside the
+  # stack (http://sot:3100) with their SOT_KEY_<APP>; it is NOT routed by
+  # nginx and publishes no port. `web` for the apps, `internal` for
+  # sot-postgres. A key left unset means that app cannot authenticate.
+  # ─────────────────────────────────────────
+  sot:
+    image: ${SOT_IMAGE:-ghcr.io/niknam3/sourcedcs/sot:${TAG:-latest}}
+    container_name: sot
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      - PORT=3100
+      - SOT_DATABASE_URL=postgres://sot:${SOT_DB_PASSWORD}@sot-postgres:5432/sot
+      - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
+      - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
+    depends_on:
+      sot-postgres:
+        condition: service_healthy
+    mem_limit: 128m
+    networks:
+      - web
+      - internal
+
 networks:
   web:
     driver: bridge
   internal:
     driver: bridge
-    internal: true   # mariadb never exposed to internet
+    internal: true   # mariadb and sot-postgres never exposed to internet
 
 volumes:
   mariadb-data:
@@ -301,3 +355,5 @@ volumes:
   casdoor-conf:
   sourcedcs-web-data:
   crc-sync-state:
+  # The SOT's Postgres data (sot-postgres). No backup yet: one must exist before SSOT phase 4 merges (DES-SSOT).
+  sot-pgdata:
