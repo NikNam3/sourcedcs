@@ -47,6 +47,8 @@ function writeFixtures(stateDir) {
   // own refdata dir (host-env.js CRCSYNC_REFDATA_DIR), so the soak cannot drift with a refdata/ edit.
   fs.mkdirSync(path.join(stateDir, 'refdata-empty'), { recursive: true });
   fs.writeFileSync(path.join(stateDir, 'refdata-empty', 'theaters.json'), JSON.stringify({ schemaVersion: 1, defaultTransitionAltFt: 18000, theaters: {} }));
+  // No aircraft-type labels: the soak has no client that shows them, and createApp needs the file to start.
+  fs.writeFileSync(path.join(stateDir, 'refdata-empty', 'aircraft-types.json'), JSON.stringify({ schemaVersion: 1, types: {} }));
   // The soak's sensor layer: no airborne or ship radar types, as when the file was absent.
   fs.writeFileSync(path.join(stateDir, 'sensor-specs.json'), JSON.stringify({ radar: {}, carrierRadar: {}, datalink: { participants: [] } }));
   // The three facility overrides are deliberately NOT written: a missing file

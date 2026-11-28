@@ -56,15 +56,22 @@ export let _ws              = null;
 
 // ── Static data ───────────────────────────────────────────────────────────
 
-async function loadStaticData() {
+// The aircraft-type display labels are refdata's (refdata/aircraft-types.json), served by crc-sync after sign-in and
+// fetched where the MapTiler key is (connect()). Until they arrive, or if crc-sync cannot give them, a track label shows
+// the DCS type itself (track-label.js typeText), which is the real value. A failure is logged once, not per reconnect.
+let _aircraftTypesWarned = false;
+async function loadStaticData(token) {
   try {
-    const at = await fetch('/data/aircraft-types.json').then(r => r.json());
-    // Remove comment keys so they don't appear in type lookups
-    Object.keys(at).filter(k => k.startsWith('_comment')).forEach(k => delete at[k]);
-    setAircraftTypes(at);
-    console.log(`[crc] loaded ${Object.keys(at).length} aircraft types`);
+    const res = await fetch('/api/refdata/v1/aircraft-types.json', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const { types } = await res.json();
+    if (!types || typeof types !== 'object') throw new Error('no types in the response');
+    setAircraftTypes(types);
+    _aircraftTypesWarned = false;
+    console.log(`[crc] loaded ${Object.keys(types).length} aircraft types`);
   } catch (e) {
-    console.warn('[crc-desktop] failed to load static data:', e);
+    if (!_aircraftTypesWarned) console.warn('[crc-desktop] aircraft types unavailable from crc-sync, labels show the DCS type:', e.message);
+    _aircraftTypesWarned = true;
   }
 }
 
@@ -275,6 +282,7 @@ async function connect() {
   const url = await getSyncFeedUrl();
   if (!url) { setTimeout(connect, 2000); return; }
   loadMaptilerKey(getSyncToken());
+  loadStaticData(getSyncToken());
 
   const ws = new WebSocket(url);
   _ws = ws;
@@ -453,7 +461,6 @@ _startTrackFadeBeat();
 _startMaintenanceBeats();
 loadSettings();
 loadUserCoalition();
-loadStaticData();
 // Settings is now a lazily-mounted dockable panel (see dock.js) — it may
 // never mount if the user never opens it, but the light/dark theme it
 // controls is app-wide and must apply unconditionally at boot.

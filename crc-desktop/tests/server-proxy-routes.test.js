@@ -47,6 +47,11 @@ const CASES = [
   ['GET', '/api/terrain/status', '/api/terrain/status'],
   ['POST', '/api/terrain/grid', null],
   ['GET', '/api/terrain/grid?x=1', null],
+  ['GET', '/api/refdata/v1/aircraft-types.json', '/api/refdata/v1/aircraft-types.json'],
+  ['POST', '/api/refdata/v1/aircraft-types.json', null],
+  ['GET', '/api/refdata/v1/aircraft-types.json?x=1', null],
+  ['GET', '/api/refdata/v1/carrier-types.json', null],
+  ['GET', '/data/aircraft-types.json', null],
   ['GET', '/api/other', null],
 ];
 

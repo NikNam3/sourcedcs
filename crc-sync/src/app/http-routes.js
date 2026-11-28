@@ -2,16 +2,18 @@
 
 // The HTTP surface of crc-sync, mounted by createApp (app.js). Two groups:
 //   mountAuthRoutes  the Casdoor code exchange (cross-origin from crc-desktop's renderer), the WebSocket connect ticket,
-//                    GET /js/config.js and GET /api/client-config
+//                    GET /js/config.js, GET /api/client-config and GET /api/refdata/v1/aircraft-types.json
 //   mountApiRoutes   the on-demand RPC proxy endpoints crc-desktop's local server calls (ATIS, SRS clients, flight plans, stereo
 //                    routes, magnetic conversion, airport weather, EFSP metrics and traffic count, the terrain grid)
 // Each takes what it reads as a plain dependency; nothing here builds a store.
 
+const crypto = require('crypto');
 const zlib = require('zlib');
 const rateLimit = require('express-rate-limit');
 
 const auth = require('../auth');
 const { createAtisTransmitHandler } = require('../atis-transmit');
+const { readRefdata } = require('../refdata');
 const { haversineM } = require('../geo');
 const { lookupFlightPlan, toFlightDataFiledSeed, listFiledFlightPlans } = require('../efsp/flight-plan-lookup');
 const authLog = require('../log').logger('auth');
@@ -51,7 +53,8 @@ function nearestAirport(lat, lon, missionData) {
 
 /**
  * @param {import('express').Express} app
- * @param {{env: object}} deps `CRCSYNC_MAPTILER_CLIENT_KEY` and `CRCSYNC_MAPTILER_KEY` are read here
+ * @param {{env: object}} deps `CRCSYNC_MAPTILER_CLIENT_KEY` and `CRCSYNC_MAPTILER_KEY` are read here, and the refdata
+ *   directory (`CRCSYNC_REFDATA_DIR`, `REFDATA_DIR`) for the aircraft types
  */
 function mountAuthRoutes(app, { env }) {
   const authLimiter = rateLimit({
@@ -117,6 +120,17 @@ function mountAuthRoutes(app, { env }) {
   app.get('/api/client-config', auth.requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ maptilerKey: maptilerClientKey });
+  });
+
+  // ── Aircraft types: refdata's display labels, which crc-desktop's track labels use (docs/wip/DES-SSOT.md) ──
+  // One file, not a directory mount. Read once here, so a missing or broken file is a start-up error naming it; the
+  // ETag is the content's hash, so a client that has it gets a 304.
+  const aircraftTypes = Buffer.from(JSON.stringify(readRefdata('aircraft-types.json', env)));
+  const aircraftTypesEtag = `"${crypto.createHash('sha256').update(aircraftTypes).digest('hex').slice(0, 32)}"`;
+  app.get('/api/refdata/v1/aircraft-types.json', auth.requireAuth, (req, res) => {
+    res.set({ ETag: aircraftTypesEtag, 'Cache-Control': 'no-cache', 'Content-Type': 'application/json; charset=utf-8' });
+    if (req.headers['if-none-match'] === aircraftTypesEtag) return res.status(304).end();
+    res.end(aircraftTypes);
   });
 }
 

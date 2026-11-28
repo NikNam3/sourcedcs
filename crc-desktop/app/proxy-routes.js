@@ -28,6 +28,8 @@ const PROXY_ROUTES = [
   // The theater's DCS height grid and its status (crc-sync docs/adr/0133; public/js/terrain-grid.js).
   { match: exact('/api/terrain/grid'),             method: 'GET',  path: '/api/terrain/grid' },
   { match: exact('/api/terrain/status'),           method: 'GET',  path: '/api/terrain/status' },
+  // The aircraft-type display labels, refdata's copy (crc-sync GET /api/refdata/v1/aircraft-types.json; app.js).
+  { match: exact('/api/refdata/v1/aircraft-types.json'), method: 'GET', path: '/api/refdata/v1/aircraft-types.json' },
 ];
 
 // Returns the upstream path for a request, or null when it is not a proxy route.

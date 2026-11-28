@@ -9,7 +9,6 @@ const { resolveGlyphs } = require('./glyph-route');
 const { attachSrsRoute } = require('./srs/srs-route');
 
 const PUBLIC_DIR       = path.join(__dirname, 'public');
-const DATA_DIR         = path.join(__dirname, 'data');
 const FONTS_DIR        = path.join(PUBLIC_DIR, 'fonts');
 const SRS_RADIO_API    = parseInt(process.env.SRS_RADIO_API_PORT) || 5003;
 // Which SRS client runs (ADR 0158 step 2, S-RADIO-1 RQ11): 'lxsrs' (the Python bridge, /srs-api/) or 'node' (/srs).
@@ -154,17 +153,6 @@ const httpServer = http.createServer((req, res) => {
     if (req.method === 'POST') req.pipe(upstream);
     else upstream.end();
     return;
-  }
-
-  // Serve static data files (aircraft-types.json)
-  if (req.url.startsWith('/data/')) {
-    const dataPath = path.normalize(path.join(DATA_DIR, req.url.slice(6).split('?')[0]));
-    if (!dataPath.startsWith(DATA_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
-    return fs.readFile(dataPath, (err, data) => {
-      if (err) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(data);
-    });
   }
 
   // Map glyphs (glyph-route.js): the shipped fonts of the requested stack, merged; an unshipped range is an empty 200.
