@@ -12,6 +12,8 @@ SOURCE DCS is an open-source monorepo for a virtual aviation squadron. It contai
 - **crc-desktop** — Electron desktop GCI/datalink client ("CRC") that connects to crc-sync. Bundles a local Node server and a Python SRS radio bridge (`lxsrs_v2`).
 - **lxsrs_v2** — Python SRS Standalone client library used by crc-desktop's bundled radio bridge (not a standalone service — see crc-desktop's architecture below).
 - **refdata** — the shared reference data, one copy for every service (`docs/wip/DES-SSOT.md`): `theaters.json` (UTC offset, transition altitude, Transverse Mercator constants `tm`), `airfields/<Theater>.json` (DCS ids and names from pydcs, ICAO), `sam-systems.json`, `weapons/{clsid-names,short-codes}.json`, `carrier-types.json`, `aircraft-types.json`; one JSON Schema per kind in `refdata/schema/`. Never written at run time. A service finds it at `REFDATA_DIR` (crc-sync: `CRCSYNC_REFDATA_DIR` first), else `<service root>/../refdata`; a missing file is a start-up error, never an empty table. `refdata/tools/import-pydcs.mjs` is human-run. `crc-sync/tests/no-reference-copies.test.mjs` keeps the old per-app copies deleted.
+- **sot** — the single source of truth (`docs/adr/0167`, `docs/wip/DES-SSOT.md`): one TypeScript service (Node type stripping, Express 5, port 3100) with its own Postgres (`sot-postgres`), the only writer of the shared run-time data. Apps send changes over HTTP with their `SOT_KEY_<APP>`, read `Answer`s (`OK` with `asOf`, or `NONE` with a reason, never a default) and follow a Server-Sent Events change stream per `<domain>.<item>` topic. On the compose `internal` and `web` networks only, never routed by nginx. Phase 2 holds no domain yet; phase 3 (sim time) is its first user.
+- **sot-client** — the CommonJS package apps talk to the SOT with (`get` with the last OK answer kept in memory and marked `old` while the SOT is unreachable, `send`, `subscribe` with `Last-Event-ID` catch-up). A `file:` dependency; app images get it through the build context `sotclient`.
 - **tools/miztoyaml** — Python CLI that converts DCS `.miz` mission files to ATO brief YAML
 - **perf** — F-16 performance calculator, TOLD first (takeoff and landing data from the flight manual's charts, exact and conservative). Static TypeScript app, all calculation in the browser, public without login. Plan `docs/wip/TOLD.md`, ADRs 0148–0153; step 1 (TOLD, figure and Limitations pages) built, served at `https://perf.sourcedcs.page/f16/` as a static nginx image.
 
@@ -92,6 +94,15 @@ Extraction: specs in `perf/extraction/specs/<id>.yaml`, data in `perf/data/f16c-
 ```bash
 cd refdata && npm ci
 npm test   # Ajv schema check + cross checks (node --test check/*.test.mjs); CI: .github/workflows/refdata-check.yml
+```
+
+### sot (TypeScript, Node ≥ 22.18, port 3100)
+```bash
+cd sot && npm ci
+npm start      # needs SOT_DATABASE_URL; applies the migrations, then listens
+npm test       # node --test on tests/**/*.test.ts, on in-process PGlite (SOT_TEST_PG_URL adds the Postgres integration test)
+npm run typecheck && npm run lint && npm run format:check
+cd sot-client && npm test
 ```
 
 ### miztoyaml (Python 3)
@@ -289,4 +300,6 @@ See `.env.example` for all required variables. Key ones:
 | `CRCSYNC_TERRAIN_CACHE_DIR` | crc-sync (the DCS terrain cache files `<Theater>-<spacing>m.terrain`, ADR 0133; the Docker stack points it at the `crc-sync-state` volume) |
 | `DCS_GRPC_POLL_RATE` / `DCS_GRPC_MAX_BACKOFF` | crc-sync (DCS-gRPC unit stream: seconds between polls, default 1, floor 1; longest re-poll wait for a unit that isn't changing, default 5). Leave unset |
 | `CRCSYNC_DOWNLOAD_URL` | crc-sync (optional: the download page the `update-required` frame links an out-of-date crc-desktop to; compose defaults it to `https://sourcedcs.page/download.html`, unset means the frame carries no link) |
+| `SOT_DB_PASSWORD` | sot-postgres (the `sot` role's password, read on the volume's first start only) and sot (inside its `SOT_DATABASE_URL`, which compose builds); letters and digits only |
+| `SOT_KEY_<APP>` | sot (each defines app id `<app>`, lower-cased with `_` as `-`: `SOT_KEY_CRC_SYNC` is `crc-sync`; no built-in app list, an unset key means that app cannot authenticate) + that app (sends it). Shipped: `SOT_KEY_CRC_SYNC`, `SOT_KEY_SOURCEDCS_WEB` |
 | `ATOBRIEF_USMTF_TOKEN` | atobrief (accepts USMTF ATO reads from a machine caller). **Nothing sends it yet**: crc-sync never reads it, and its ATO import (L14) is paste/drop of a USMTF file, not a fetch from atobrief. Only an external USMTF consumer needs it |

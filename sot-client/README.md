@@ -5,7 +5,7 @@ Apps take it as a `file:` dependency; images get it through the named build cont
 
 ```js
 const { createSotClient } = require('@sourcedcs/sot-client');
-const sot = createSotClient({ baseUrl: 'http://sot:3000', appKey: process.env.SOT_KEY });
+const sot = createSotClient({ baseUrl: 'http://sot:3100', appKey: process.env.SOT_KEY });
 ```
 
 ## `get(domain, item)`
