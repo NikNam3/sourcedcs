@@ -158,6 +158,22 @@ nothing waits on a timer.
 
 - **The SOT is now in the time path.** With it down, crc-sync's clock is `WALL` after 30 s and mission changes wait
   for it. crc-sync still starts and keeps working.
+- **crc-sync started while the SOT is down, or before its first `OK`, has no theater.** There is no fallback (DES-SSOT
+  rule 4), so until the SOT answers:
+  - the transition altitude is `null`, so no contact has an indicated altitude (`presentTrack` sends none) and
+    altitude text is plain feet;
+  - `locateTrack` and the airspace entry monitor's `locate` find no contact, so airspace entry alerts stay quiet and
+    the EFSP's TOFI regime (ADR 0102) sees every flight unlocated;
+  - every `icao` is `null`, so a coverage selector that names its airfield by ICAO (the LTAG field and approach radars)
+    matches no radar, and those Positions have no field-radar coverage;
+  - no terrain cache is loaded (no masking), there is no theater-scoped airspace and no wind-derived runway, and the
+    APRT panel is read-only.
+
+  Once a theater is known, an SOT outage keeps it, in memory only. The mission picture keeps its theater and its last
+  picture (`noteTheater` ignores no theater), `TheaterContext` keeps that picture (ICAO, transition altitude, the
+  loaded terrain), and the clock keeps the last `OK` answer's theater. The clock itself turns `WALL` after 30 s, so the
+  magnetic variation is then read at the server's date, not the mission's. A crc-sync mission load during the outage
+  is joined with the kept theater. A crc-sync restart during the outage loses all of it and starts with no theater.
 - **The deploy needs a client release.** Protocol 9 holds crc-sync at the deploy gate until a `crc-desktop-v*`
   release ships it.
 - **Prod's metrics and archive keep their numbering**: the version-1 session file keeps its `seq`.

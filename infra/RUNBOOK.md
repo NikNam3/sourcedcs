@@ -190,7 +190,11 @@ crc-sync now gets the mission time, the theater and the mission identity from th
 - **Prod's `state/mission-session.json` is version 1.** The new crc-sync keeps its `seq`, adopts the SOT's first
   answer with no roll and no Board reset, and rewrites the file as version 2. Nothing to delete.
 - **Check after the deploy:** `docker logs --tail 200 sot` shows no start-up error, and the topbar clock in crc-desktop
-  is not `WALL`. `WALL` with "source of truth not configured" means crc-sync has no `CRCSYNC_SOT_URL` or key; "source
+  is not `WALL`. If crc-sync came up before the SOT's first `OK`, it has no theater until that answer, with no
+  fallback: no indicated altitude on any contact, airspace entry alerts quiet, every ICAO `null` (so the LTAG field and
+  approach radars, selected by ICAO, give their Positions no coverage), no terrain masking, no theater-scoped airspace.
+  It all fills in when the SOT answers; `docker logs crc-sync | grep "mission init"` shows the theater it got. Once a
+  theater is known, an SOT outage keeps it in memory (a crc-sync restart during the outage does not). `WALL` with "source of truth not configured" means crc-sync has no `CRCSYNC_SOT_URL` or key; "source
   of truth unreachable" means sot is down; "DCS not connected" means sot cannot reach DCS.
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
