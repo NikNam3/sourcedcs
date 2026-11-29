@@ -291,10 +291,13 @@
    "transformMaptilerRequest"
   ],
   "mission-clock.js": [
+   "clockReasonText",
    "hasMissionTime",
+   "missionClockReason",
    "missionClockSource",
    "missionNow",
-   "updateGameTime"
+   "updateGameTime",
+   "wallClockTitle"
   ],
   "panels/airport-selector.js": [
    "closeAptWeatherPanel",
