@@ -171,6 +171,26 @@ The per-frame `version: 1` is unrelated and stays 1.
 - Clients installed before the handshake send no protocol: they are refused and keep reconnecting every 2 s with the topbar showing
   disconnected, until electron-updater installs the new release on their next launch. This is a one-time, accepted cost.
 
+## Sim time from the SOT (ADR 0168): before the deploy
+
+crc-sync now gets the mission time, the theater and the mission identity from the SOT only. This is wire protocol 9
+(the last release shipped 8).
+
+- **The sot service needs `SOT_DCS_GRPC_HOST`.** Compose sets it from the root `CRCSYNC_DCS_GRPC_HOST`, so there is
+  nothing to add to `infra/.env`. Unset, sot stops at start-up with one line naming it. Compose also gives crc-sync
+  `CRCSYNC_SOT_URL=http://sot:3100` and `SOT_KEY_CRC_SYNC`.
+- **Release order.**
+  1. Phases 0-2 of SSOT are pushed and deployed first (`docs/wip/SSOT-HANDOFF.md`, "Push order"), and the `sot`
+     package is public ("sot: first deploy" above).
+  2. Merge phase 3 to `main`. The Deploy runs; the wire protocol gate holds crc-sync (protocol 9 against the
+     release's 8). The rest deploys, the new sot included.
+  3. Tag `crc-desktop-vX.Y.Z` from `main`. The release dispatches the crc-sync image, and the gate lets it through.
+- **Prod's `state/mission-session.json` is version 1.** The new crc-sync keeps its `seq`, adopts the SOT's first
+  answer with no roll and no Board reset, and rewrites the file as version 2. Nothing to delete.
+- **Check after the deploy:** `docker logs --tail 200 sot` shows no start-up error, and the topbar clock in crc-desktop
+  is not `WALL`. `WALL` with "source of truth not configured" means crc-sync has no `CRCSYNC_SOT_URL` or key; "source
+  of truth unreachable" means sot is down; "DCS not connected" means sot cannot reach DCS.
+
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 
 - **SRS server: `RETRANSMISSION_NODE_LIMIT` must be ≥ 1** (set to 1 on 2026-11-10), or linked-frequency relay is

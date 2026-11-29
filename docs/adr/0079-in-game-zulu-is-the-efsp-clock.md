@@ -1,5 +1,7 @@
 # 0079 — in-game Zulu is the EFSP clock: a server-owned mission clock, a fixed per-theater offset, and no client-side offset
 
+**Amended by [0168](0168-sim-time-and-mission-identity-come-from-the-sot.md):** the clock reads the SOT's `sim.time`; `MISSION_NO_OFFSET` is gone and `WALL` carries a reason.
+
 ## Context
 
 Every EFSP time gate was measured against `Date.now()`, the wall clock of the crc-sync host. That

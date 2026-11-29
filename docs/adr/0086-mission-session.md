@@ -1,5 +1,7 @@
 # 0086 — one mission session: which DCS mission we are in, decided in one place
 
+**Amended by [0168](0168-sim-time-and-mission-identity-come-from-the-sot.md):** the session rules run in the SOT (`sim.mission`); crc-sync's session follows it and keeps its own `seq`.
+
 ## Context
 
 Three decisions depend on knowing when a new mission starts:

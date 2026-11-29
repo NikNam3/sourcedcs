@@ -233,6 +233,13 @@ image gets at `/refdata` from a `refdata` build context. perf did not change in 
 `sot-client/` package, compose, `sot-docker.yml` and the deploy. It holds no domain yet. Deviation from phase 2's
 list: **no backup**, which the human parked; it is owed before phase 4 merges, the first phase that stores data.
 
+**Status (2026-11-29): phase 3 is done** (branch `ssot-p03`, `docs/adr/0168`): the SOT's `sim` domain (`sim.time`,
+`sim.mission`, read from DCS by the SOT), crc-sync's clock and mission session as readers of it with the labelled
+`WALL` fallback, the mission picture that orders crc-sync's own mission load against the SOT's theater (§9), and
+wire protocol 9. Deviations from §6: crc-sync's own mission data reaches the clients before the theater is known,
+with `theatre` and ICAO `null` (rule 3); the APRT panel keys on the ICAO only, so an airfield with no ICAO is
+read-only there.
+
 0. **Dead copies out**: the unused client tables and literals (`SSOT.md` §5 step 0). This needs no SOT.
 1. **refdata/**:
    - the schema, the corrected files and the CI check;
@@ -295,9 +302,10 @@ list: **no backup**, which the human parked; it is owed before phase 4 merges, t
   package, `sot-client/` (ADR 0167 §2).
 - ~~**The stream transport** (SSE or WebSocket) and the topic layout.~~ SSE, one topic per `<domain>.<item>`
   (ADR 0167 §2, §4).
-- **Ordering the SOT's mission start against crc-sync's DCS unit stream** (section 6).
-- **ADRs**: ~~one for the SOT and its rules (section 4)~~ (ADR 0167), one for sim time (section 6), more per phase.
-  Numbering continues from 0168.
+- ~~**Ordering the SOT's mission start against crc-sync's DCS unit stream** (section 6).~~ They are independent:
+  crc-sync's mission picture joins its own mission load with the SOT's theater (ADR 0168 §5).
+- **ADRs**: ~~one for the SOT and its rules (section 4)~~ (ADR 0167), ~~one for sim time (section 6)~~ (ADR 0168),
+  more per phase. Numbering continues from 0169.
 - **The refdata URL and version scheme**: `schemaVersion` in the files, with a version in the path.
 - **Moving existing prod data** (`fpl1801.json`, `bookings.json`, `state/efsp-frequencies.json`, the Board's
   airspaces) into the SOT. Each phase needs a one-shot import and a rehearsal against a copy of prod (standing rule).

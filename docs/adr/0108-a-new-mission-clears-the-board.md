@@ -1,5 +1,7 @@
 # 0108 — A new mission clears the Board
 
+**Amended by [0168](0168-sim-time-and-mission-identity-come-from-the-sot.md):** the SOT decides the reset (`sim.mission` `reset`); crc-sync clears the Board when it says `YES`.
+
 ## Context
 
 F3's mission session (ADR 0086) decides when DCS is in a new mission, and the archiver (ADR 0082, rule 3) files the DROPPED

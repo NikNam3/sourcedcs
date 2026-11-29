@@ -1,5 +1,7 @@
 # 0085 — magnetic means the World Magnetic Model at the mission date, converted by crc-sync
 
+**Amended by [0168](0168-sim-time-and-mission-identity-come-from-the-sot.md):** a theater the table does not list has no transition altitude (`null`), not 18,000 ft.
+
 ## Context
 
 The controller decided that every displayed heading, course, bearing and radial is **magnetic**

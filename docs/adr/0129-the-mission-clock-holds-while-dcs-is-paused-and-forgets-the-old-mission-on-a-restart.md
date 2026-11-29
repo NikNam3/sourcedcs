@@ -1,5 +1,7 @@
 # 0129 — the mission clock holds while DCS is paused, and forgets the old mission on a restart
 
+**Amended by [0168](0168-sim-time-and-mission-identity-come-from-the-sot.md):** the hold, the stale rule and the forget-on-restart run in the SOT's sim clock.
+
 Amends [0079](0079-in-game-zulu-is-the-efsp-clock.md)'s fallback rule (0079 is not edited, P4). Builds on
 [0086](0086-mission-session.md) (the mission session), [0096](0096-durations-on-the-wall-clock-facts-on-the-mission-clock.md)
 (wall-clock durations) and [0108](0108-a-new-mission-clears-the-board.md) (the mission reset).
