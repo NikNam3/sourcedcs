@@ -27,8 +27,10 @@
 // The high-water mark (the highest sim-clock reading of the mission) is saved through saveLastAt, at most once a
 // sim minute, with no event. A stale stored value only makes the step-back test more lenient.
 //
-// While a commit runs, current() and startedWallAt() already answer the new mission, so the commit can save it;
-// a failed commit puts the tracker back where it was. Calls run one at a time, in the order they were made.
+// current() and startedWallAt() answer only a committed mission: a failed commit leaves the tracker where it was.
+// Calls run one at a time, in the order they were made. Until init() has succeeded every other call does nothing,
+// so a database that was unreachable at start-up can never make a stored mission look new; the caller retries
+// init().
 
 import type { MissionReason, MissionStore, SimMission } from './mission-store.ts';
 
@@ -46,8 +48,8 @@ const CONFIRM_WINDOW_MS = 10 * 60_000;
 
 export type MissionTrackerDeps = {
   store: Pick<MissionStore, 'load' | 'saveLastAt'>;
-  /** Commits the mission as topic sim.mission (recordChange; its apply calls store.save). */
-  commit: (m: SimMission) => Promise<void>;
+  /** Commits the mission as topic sim.mission (recordChange; its apply calls store.save with both arguments). */
+  commit: (m: SimMission, startedWallAt: string) => Promise<void>;
   /** The sim clock's Zulu ms, or null when it has none. */
   zuluNow: () => number | null;
   /** Epoch ms. */
@@ -56,6 +58,7 @@ export type MissionTrackerDeps = {
 };
 
 export type MissionTracker = {
+  /** Loads the stored mission. Rejects when the store does; may be called again until it succeeds. */
   init(): Promise<void>;
   noteMissionStart(): void;
   noteLoad(theater: string, fingerprint: string | null): Promise<void>;
@@ -70,6 +73,7 @@ type State = { mission: SimMission; startedWallMs: number; lastAt: number | null
 type PendingReset = { lastAt: number | null; wallAt: number };
 
 export function createMissionTracker({ store, commit, zuluNow, wallNow, newId }: MissionTrackerDeps): MissionTracker {
+  let initialized = false;
   let state: State | null = null;
   let persistedLastAt: number | null = null;
   let pendingStart = false;
@@ -82,16 +86,10 @@ export function createMissionTracker({ store, commit, zuluNow, wallNow, newId }:
     return run;
   }
 
-  // Commits next; the tracker holds it while the commit runs, and goes back if it fails.
+  // Commits next, and only then holds it.
   async function put(next: State): Promise<void> {
-    const before = state;
+    await commit(next.mission, new Date(next.startedWallMs).toISOString());
     state = next;
-    try {
-      await commit(next.mission);
-    } catch (error) {
-      state = before;
-      throw error;
-    }
   }
 
   function fresh(seq: number, reason: MissionReason, theater: string, fingerprint: string | null): SimMission {
@@ -177,7 +175,9 @@ export function createMissionTracker({ store, commit, zuluNow, wallNow, newId }:
   return {
     init: () =>
       serial(async () => {
+        if (initialized) return;
         const stored = await store.load();
+        initialized = true;
         if (stored === null) return;
         const startedWallMs = Date.parse(stored.startedWallAt);
         state = { mission: stored.mission, startedWallMs, lastAt: stored.lastAtZuluMs };
@@ -186,11 +186,11 @@ export function createMissionTracker({ store, commit, zuluNow, wallNow, newId }:
       }),
     noteMissionStart() {
       void serial(() => {
-        pendingStart = true;
+        if (initialized) pendingStart = true;
       });
     },
-    noteLoad: (theater, fingerprint) => serial(() => load(theater, fingerprint)),
-    observeClock: () => serial(observe),
+    noteLoad: (theater, fingerprint) => serial(() => (initialized ? load(theater, fingerprint) : undefined)),
+    observeClock: () => serial(() => (initialized ? observe() : undefined)),
     current: () => (state === null ? null : { ...state.mission }),
     startedWallAt: () => (state === null ? null : new Date(state.startedWallMs).toISOString()),
   };

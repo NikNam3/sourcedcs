@@ -17,6 +17,7 @@ function rig(stored: StoredMission | null = null) {
   let zulu: number | null = null;
   let ids = 0;
   const commits: SimMission[] = [];
+  const wallStarts: string[] = [];
   const lastAts: number[] = [];
   const tracker: MissionTracker = createMissionTracker({
     store: {
@@ -26,8 +27,9 @@ function rig(stored: StoredMission | null = null) {
         return Promise.resolve();
       },
     },
-    commit: (m) => {
+    commit: (m, startedWallAt) => {
       commits.push(m);
+      wallStarts.push(startedWallAt);
       return Promise.resolve();
     },
     zuluNow: () => zulu,
@@ -37,6 +39,7 @@ function rig(stored: StoredMission | null = null) {
   return {
     tracker,
     commits,
+    wallStarts,
     lastAts,
     advance(ms: number): void {
       wall += ms;
@@ -94,6 +97,7 @@ test('first load commits FIRST, reset NO', async () => {
     },
   ]);
   assert.equal(r.tracker.startedWallAt(), new Date(WALL0).toISOString());
+  assert.deepEqual(r.wallStarts, [new Date(WALL0).toISOString()]);
 });
 
 test('a restart onto the same mission commits nothing', async () => {
@@ -231,11 +235,15 @@ test('the high-water mark is saved at most once a mission minute, with no commit
   assert.deepEqual(r.commits, []);
 });
 
-test('a failed commit leaves the tracker where it was', async () => {
+test('a failed commit leaves the tracker where it was, and readers never see it', async () => {
   let fail = true;
-  const tracker = createMissionTracker({
+  const seenDuringCommit: (SimMission | null)[] = [];
+  const tracker: MissionTracker = createMissionTracker({
     store: { load: () => Promise.resolve(null), saveLastAt: () => Promise.resolve() },
-    commit: () => (fail ? Promise.reject(new Error('db down')) : Promise.resolve()),
+    commit: () => {
+      seenDuringCommit.push(tracker.current());
+      return fail ? Promise.reject(new Error('db down')) : Promise.resolve();
+    },
     zuluNow: () => null,
     wallNow: () => WALL0,
     newId: () => 'x',
@@ -243,7 +251,56 @@ test('a failed commit leaves the tracker where it was', async () => {
   await tracker.init();
   await assert.rejects(tracker.noteLoad('Syria', FP_A), /db down/);
   assert.equal(tracker.current(), null);
+  assert.equal(tracker.startedWallAt(), null);
   fail = false;
   await tracker.noteLoad('Syria', FP_A);
   assert.equal(tracker.current()?.reason, 'FIRST');
+  assert.deepEqual(seenDuringCommit, [null, null]);
+});
+
+test('until init succeeds nothing commits; a retried init keeps the stored mission', async () => {
+  const mission: SimMission = {
+    id: 'stored',
+    seq: 3,
+    reason: 'MISSION_CHANGED',
+    theater: 'Syria',
+    fingerprint: FP_A,
+    startedZuluMs: Z0,
+    reset: 'YES',
+  };
+  let reachable = false;
+  const commits: SimMission[] = [];
+  const lastAts: number[] = [];
+  const tracker = createMissionTracker({
+    store: {
+      load: () =>
+        reachable
+          ? Promise.resolve({ mission, lastAtZuluMs: Z0, startedWallAt: new Date(WALL0).toISOString() })
+          : Promise.reject(new Error('db unreachable')),
+      saveLastAt: (ms) => {
+        lastAts.push(ms);
+        return Promise.resolve();
+      },
+    },
+    commit: (m) => {
+      commits.push(m);
+      return Promise.resolve();
+    },
+    zuluNow: () => Z0 + 10 * MIN,
+    wallNow: () => WALL0,
+    newId: () => 'new',
+  });
+  await assert.rejects(tracker.init(), /db unreachable/);
+  tracker.noteMissionStart();
+  await tracker.noteLoad('Syria', FP_A);
+  await tracker.observeClock();
+  assert.deepEqual(commits, []);
+  assert.deepEqual(lastAts, []);
+  assert.equal(tracker.current(), null);
+  reachable = true;
+  await tracker.init();
+  assert.deepEqual(tracker.current(), mission);
+  // The mission_start sent before init was dropped: the same fingerprint is the same mission.
+  await tracker.noteLoad('Syria', FP_A);
+  assert.deepEqual(commits, []);
 });
