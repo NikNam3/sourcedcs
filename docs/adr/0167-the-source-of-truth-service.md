@@ -3,7 +3,7 @@
 **Status.** Accepted (2026-11-29). [SOURCE-DEFINED]: `docs/wip/DES-SSOT.md`, approved by the human on 2026-11-28
 (§4 the rules, §5 the architecture, §8 phase 2); the builder's calls are in `docs/wip/SSOT-PLAN-P02.md`, "Decisions
 this plan takes", and were refined during the build (branch `ssot-p02`). Amended by [0168](0168-sim-time-and-mission-identity-come-from-the-sot.md) (§3: steps 3-4 are
-`recordChange`; app id `sot` is reserved).
+`recordChange`; app id `sot` is reserved; §8: `sot`'s `mem_limit` is 160m).
 
 ## Context
 

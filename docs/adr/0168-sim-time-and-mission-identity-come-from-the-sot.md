@@ -51,6 +51,7 @@ The SOT reads DCS itself (`sot/src/sim/`) and answers two items. No app sends ei
 | **The DCS protos** | Moved from `crc-sync/protos/` to the top-level `dcs-grpc-protos/`. Both services read `<service root>/../dcs-grpc-protos`, or `DCS_GRPC_PROTO_PATH`. Images get it through a named build context `dcsprotos`. |
 | **The time poll** | Every 5 s, but never while an ask from the same epoch is still pending. DCS holds time asks through a pause, and an idle server can sit paused for hours, so a poll per tick would pile up thousands of held calls. A connect or a `mission_start` bumps the epoch, so its ask goes out at once. The hold is judged on the sample's age, so the guard does not change it. |
 | **The DCS link's backoff** | 1 s doubling to a cap, jittered. The optional `backoffCapMs` is 30 s in production and 2 s in the Playwright harness. |
+| **The sot container's memory** | `mem_limit: 160m` (it was 128m, ADR 0167 §8), `NODE_OPTIONS=--max-old-space-size=64` kept. The DCS link brings grpc-js and protobufjs (about 45 MB), and idle RSS with Postgres and the link was measured at 98 MB. |
 | **One start-up** | `sot/src/start.ts` `startSot` is shared by `server.ts` (Postgres) and `tools/harness-server.ts` (PGlite, for the Playwright harness only). |
 
 ### 3. crc-sync follows the SOT
@@ -133,6 +134,7 @@ nothing waits on a timer.
 | **0108** | The guard (when a roll clears the Board) is decided in the SOT as `reset`. crc-sync clears the Board once, when the value it follows says `YES`. A `PENDING` reset survives a crc-sync restart (`resetApplied`), but an SOT restart can only turn it `NO`. |
 | **0129** | The hold, the stale rule and "forget on a restart or a reconnect" run in the SOT's clock. crc-sync's `MISSION_HELD` now means "the SOT said `PAUSED`". The game-time epoch rule is the SOT DCS link's (`sot/src/sim/dcs-link.ts`). |
 | **0085** | An unknown theater no longer gets 18,000 ft: its transition altitude is `null`. |
+| **0167 §8** | `sot`'s `mem_limit` is 160m, not 128m (section 2, "The sot container's memory"). |
 | **0167 §3** | Steps 3-4 of the pipeline are `recordChange`, which `submitChange` calls after its sender check and validation. The SOT's own changes call it directly, with app id `sot`. App id `sot` is reserved: `SOT_KEY_SOT` is a start-up error. |
 
 ### 9. Module layout

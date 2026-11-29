@@ -70,6 +70,12 @@ test('sot-postgres and sot both carry a mem_limit', () => {
   assert.ok(keysOf(service('sot')).includes('mem_limit'), 'sot needs mem_limit');
 });
 
+// Measured idle RSS with Postgres and the DCS link is about 98 MB (grpc-js and protobufjs alone about 45 MB): 128m
+// left too little room above it (ADR 0168).
+test('sot has mem_limit 160m', () => {
+  assert.ok(service('sot').includes('    mem_limit: 160m'), 'sot needs mem_limit: 160m');
+});
+
 // service_healthy would make `docker compose up -d` exit 1 whenever sot-postgres fails (e.g. SOT_DB_PASSWORD unset),
 // and deploy.yml runs it under `set -e`, so one broken database would fail every deploy. sot exits while the database
 // is unreachable and its restart policy retries it, so a plain start-order dependency is enough.

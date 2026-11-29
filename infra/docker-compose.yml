@@ -342,7 +342,7 @@ services:
       - SOT_DCS_GRPC_HOST=${CRCSYNC_DCS_GRPC_HOST:-server.sourcedcs.page:50051}
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
-      # The whole V8 heap stays under mem_limit (128m): 64 MB old space plus
+      # The V8 heap stays well under mem_limit (160m): 64 MB old space plus
       # the young generation is about 112 MB (v8 heap_size_limit), so the
       # heap runs out before the kernel kills the process.
       - NODE_OPTIONS=--max-old-space-size=64
@@ -357,7 +357,9 @@ services:
     # above). Apps run without the SOT and show its absence (ADR 0167 rule 3).
     depends_on:
       - sot-postgres
-    mem_limit: 128m
+    # Idle RSS with Postgres and the DCS link was measured at 98 MB
+    # (grpc-js and protobufjs about 45 MB of it), so 128m was too tight.
+    mem_limit: 160m
     # busybox wget, in node:22-alpine. /healthz is 503 while the database is
     # down, so this reports the database too.
     healthcheck:

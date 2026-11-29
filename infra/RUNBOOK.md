@@ -122,6 +122,8 @@ The fix is step 3 (or a successful `sot-docker.yml` run), then re-run the Deploy
   ```
 - Logs: `docker logs --tail 200 sot` (and `docker logs --tail 200 sot-postgres`). A start-up error is one line, then
   exit 1; `restart: unless-stopped` retries.
+- Memory: `mem_limit: 160m`, V8 old space 64 MB (ADR 0168). Idle RSS with Postgres and the DCS link is about
+  98 MB; `docker stats --no-stream sot` shows it. An OOM kill shows as `OOMKilled: true` in `docker inspect sot`.
 - Restart: `cd infra && docker compose restart sot`. Nothing depends on it being healthy, so a restart never blocks
   another service.
 - **The database password is set once.** Postgres reads `SOT_DB_PASSWORD` only when it first creates the
