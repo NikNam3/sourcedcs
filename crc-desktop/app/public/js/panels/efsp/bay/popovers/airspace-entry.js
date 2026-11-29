@@ -8,6 +8,7 @@ import { _resolveActingPositionId } from '../dispatch.js';
 import { openPopover } from '../popover-portal.js';
 import { isUsing } from '../../airspace-capabilities.js';
 import { entryBlockTexts, parseEntryBlock } from '../../entry-block.js';
+import { settings } from '../../../../settings.js';
 
 
 // Only the Positions that hold an airborne flight approve one into an
@@ -126,7 +127,7 @@ export function _openAirspaceEntryPopover(strip, anchorEl, agencyChoices) {
 function _blockInputs(current) {
   const el = document.createElement('div');
   el.className = 'efsp-entry-block';
-  const texts = entryBlockTexts(current);
+  const texts = entryBlockTexts(current, settings.transitionAltFt);
   const field = (cls, placeholder, value) => {
     const input = document.createElement('input');
     input.type = 'text';
@@ -145,7 +146,7 @@ function _blockInputs(current) {
   return {
     el,
     read: (definition) => {
-      const parsed = parseEntryBlock(lower.value, upper.value, definition || {});
+      const parsed = parseEntryBlock(lower.value, upper.value, definition || {}, settings.transitionAltFt);
       why.textContent = parsed.ok ? '' : parsed.detail;
       return parsed;
     },

@@ -82,8 +82,10 @@ test('the entry block fields: both empty is the whole airspace; one empty, rever
   assert.match(parseEntryBlock('FL240', 'FL200', d).detail, /above the lower/);
   assert.match(parseEntryBlock('abc', 'FL200', d).detail, /write an altitude/);
   assert.match(parseEntryBlock('5000', 'FL200', d).detail, /starts at 10000/);
-  assert.match(parseEntryBlock('FL200', 'FL300', d).detail, /tops at FL240/);
-  assert.deepEqual(entryBlockTexts({ lowerFt: 20000, upperFt: 24000 }), { lower: 'FL200', upper: 'FL240' });
+  assert.match(parseEntryBlock('FL200', 'FL300', d, 18000).detail, /tops at FL240/);
+  assert.match(parseEntryBlock('FL200', 'FL300', d).detail, /tops at 24000/); // no theater: plain feet
+  assert.deepEqual(entryBlockTexts({ lowerFt: 20000, upperFt: 24000 }, 18000), { lower: 'FL200', upper: 'FL240' });
+  assert.deepEqual(entryBlockTexts({ lowerFt: 20000, upperFt: 24000 }), { lower: '20000', upper: '24000' });
   assert.deepEqual(entryBlockTexts(null), { lower: '', upper: '' });
 });
 
