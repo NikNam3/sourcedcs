@@ -220,10 +220,13 @@ function buildMonitors({ env, efsp, facilityConfig, missionClock, missionSession
   const airspaceEntryAlertMonitor = new AirspaceEntryAlertMonitor({
     trackStore,
     airspaceStore: efsp.airspaceStore,
-    // The registry's limits are indicated feet (I4), as app.js's locateTrack.
-    locate: (track) => (Number.isFinite(track.lat) && Number.isFinite(track.lon)
-      ? { lat: track.lat, lon: track.lon, altFt: indicatedAltFt(track.alt, grpcClient.getWeather(), theaterContext.transitionAltFt()) }
-      : null),
+    // The registry's limits are indicated feet (I4), as app.js's locateTrack. No indicated altitude (no theater, D10):
+    // not located, as a track with no position.
+    locate: (track) => {
+      if (!Number.isFinite(track.lat) || !Number.isFinite(track.lon)) return null;
+      const altFt = indicatedAltFt(track.alt, grpcClient.getWeather(), theaterContext.transitionAltFt());
+      return altFt == null ? null : { lat: track.lat, lon: track.lon, altFt };
+    },
     trackedFlights: () => {
       const out = new Map();
       for (const [trackId, { flightDataId, state }] of efsp.correlationStore.trackIndex()) {

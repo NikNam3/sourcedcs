@@ -31,7 +31,7 @@ const DEFAULTS = {
   showDatalinkLocks: true, // draw the datalink's radar-lock lines (geojson.js's buildDatalinkLines)
   conflictAlertPaths: true, // T30: draw a conflict alert's predicted paths and closest-point line (geojson.js's buildConflictAlertOverlay); the CA in the data block stays either way
   conflictAlertMarker: false, // off by default (live test 2026-11-14): draw the orange closest-point circle with its countdown (buildConflictAlertOverlay); STARS has none, the CA in the data block is the alert
-  transitionAltFt: 18000, // ft — how an ASSIGNED altitude is written. The theater's, from crc-sync's `theater` message (its docs/adr/0085); not a setting. [SOURCE-DEFINED] (docs/adr/0085): 18,000 ft is only the fallback until the first `theater` message (sent on connect); the other client files read it with no fallback of their own
+  transitionAltFt: null,  // ft — how an ASSIGNED altitude is written. The theater's, from crc-sync's `theater` message (its docs/adr/0085); not a setting. Null until that message, or when no theater is known: there is no default (D10), so every reader writes plain feet
   aprtManualWx:    {},    // per-airport manually-entered vis/cloud data, keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
   aprtAtisFreq:    {},    // per-airport saved ATIS frequency (the UHF one), keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
   aprtAtisVhfFreq: {},    // per-airport saved optional VHF ATIS frequency (crc-sync docs/adr/0158 §5), keyed by ICAO — squadron-wide, as above
@@ -70,6 +70,8 @@ export function loadSettings() {
   if (!settings.navDeclutterOffH70) { settings.navDeclutter = false; settings.navDeclutter5 = false; settings.navDeclutterOffH70 = true; }
   // H15: headings are magnetic from crc-sync's model; the manual correction is gone.
   delete settings.hdgCorrection;
+  // The transition altitude is the theater's, never a saved setting: a copy saved with the settings is not used (D10).
+  settings.transitionAltFt = null;
   migratePar(settings);
 }
 

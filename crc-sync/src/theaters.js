@@ -44,8 +44,7 @@ function validTerrainExtent(e) {
  *   magneticVariation?:{fixedDeg?:number, offsetDeg?:number}, terrainExtent?:{xMin:number, xMax:number, zMin:number, zMax:number}}>} only entries with a finite offset;
  *   an invalid optional field is dropped with a warning, the rest of the entry kept. The refdata `tm` block is
  *   reduced to `tmCentralMeridianDeg` (its `lon0`), the one projection constant crc-sync uses.
- * @throws when refdata/theaters.json cannot be read or its defaultTransitionAltFt is not positive, or when
- *   state/theaters.json exists
+ * @throws when refdata/theaters.json cannot be read, or when state/theaters.json exists
  */
 function loadTheaters(override, env = process.env) {
   let table;
@@ -55,9 +54,7 @@ function loadTheaters(override, env = process.env) {
     if (fs.existsSync(path.join(dirs(env).stateDir, 'theaters.json'))) {
       throw new Error('state/theaters.json is not allowed: theaters are refdata (refdata/theaters.json); delete the file');
     }
-    const file = readRefdata('theaters.json', env);
-    DEFAULT_TRANSITION_ALT_FT = _defaultTransitionAltFtOf(file);
-    table = _theatersOf(file);
+    table = _theatersOf(readRefdata('theaters.json', env));
   }
   const merged = {};
   for (const [name, entry] of Object.entries(table)) {
@@ -94,22 +91,7 @@ function loadTheaters(override, env = process.env) {
   return out;
 }
 
-// What a theater the table does not list gets (and what a test fixture that
-// injects no theater gets): refdata/theaters.json `defaultTransitionAltFt`, the
-// 18,000 ft every theater used before H62. Read strictly at load (DATA-2, H88):
-// a missing file or a non-positive value is a startup error naming the file.
-// loadTheaters() sets it from the file it reads with the injected env (createApp, the terrain CLI); a process that
-// never loads the table (a test fixture) reads it on first use from process.env's refdata dir.
-function _defaultTransitionAltFtOf(file) {
-  const v = file.defaultTransitionAltFt;
-  if (!(Number.isFinite(v) && v > 0)) throw new Error('[theaters] refdata/theaters.json: defaultTransitionAltFt must be a positive number');
-  return v;
-}
-let DEFAULT_TRANSITION_ALT_FT = null;
-/** The default transition altitude, read on first use (not when this file is required). */
-function defaultTransitionAltFt() {
-  if (DEFAULT_TRANSITION_ALT_FT === null) DEFAULT_TRANSITION_ALT_FT = _defaultTransitionAltFtOf(readRefdata('theaters.json'));
-  return DEFAULT_TRANSITION_ALT_FT;
-}
+// A theater the table does not list, or one without transitionAltFt, has no transition altitude: there is no
+// default (DES-SSOT rule 4, D10). TheaterContext answers null and every consumer handles it.
 
-module.exports = { loadTheaters, defaultTransitionAltFt, validTerrainExtent };
+module.exports = { loadTheaters, validTerrainExtent };

@@ -55,6 +55,23 @@ for (const [name, ta, text, shown] of [
   });
 }
 
+test('no transition altitude known: the text is plain feet, the stored band the same', () => {
+  assert.equal(formatAltitudeBlock(blk(22000, 24000), null), '22000-24000');
+  const store = new FlightDataStore(undefined, { transitionAltFt: () => null });
+  const flightData = store.createFlightData({ callsign: 'VPR9', ...FILED }, { by: 'test' }).flightData;
+  assert.equal(store.setClearance(flightData.flightDataId, 'altitude', { value: 'FL220B240' }, { by: 'cd' }).ok, true);
+  const e = store.getFlightData(flightData.flightDataId).clearance.altitude.entries.at(-1);
+  assert.deepEqual([e.value, e.block], ['22000-24000', blk(22000, 24000)]);
+  assert.deepEqual(normalizeMtrValue('military.mtr.requestedAltitudeAfterExit', 'FL210', 0, null), { ok: true, value: 'FL210' }, 'a single altitude keeps its typed text');
+});
+
+test('a FlightDataStore given no transition altitude writes plain feet', () => {
+  const store = new FlightDataStore();
+  const flightData = store.createFlightData({ callsign: 'VPR9', ...FILED }, { by: 'test' }).flightData;
+  store.setClearance(flightData.flightDataId, 'altitude', { value: 'FL220B240' }, { by: 'cd' });
+  assert.equal(store.getFlightData(flightData.flightDataId).clearance.altitude.entries.at(-1).value, '22000-24000');
+});
+
 test('the transition altitude is read when the text is written, so a theater change applies to the next entry', () => {
   let ta = CAUCASUS;
   const store = new FlightDataStore(undefined, { transitionAltFt: () => ta });
@@ -67,14 +84,14 @@ test('the transition altitude is read when the text is written, so a theater cha
   assert.equal(entries.at(-1).value, 'FL100-FL120');
 });
 
-test('theater context answers the theater table, else the 18,000 default', () => {
+test('theater context answers the theater table, else null (no default, D10)', () => {
   const ctx = new TheaterContext({ theaters: { Syria: { utcOffsetHours: 3, transitionAltFt: 10000 }, Kola: { utcOffsetHours: 3 } }, clock: { now: () => 0, source: 'WALL' } });
-  assert.equal(ctx.transitionAltFt(), 18000, 'no mission yet');
+  assert.equal(ctx.transitionAltFt(), null, 'no mission yet');
   ctx.setMission({ theatre: 'Syria', airports: [] });
   assert.equal(ctx.transitionAltFt(), 10000);
   assert.equal(ctx.wireBody().transitionAltFt, 10000);
   ctx.setMission({ theatre: 'Kola', airports: [] });
-  assert.equal(ctx.transitionAltFt(), 18000);
+  assert.equal(ctx.transitionAltFt(), null, 'a theater entry with no transition altitude');
 });
 
 test('indicated altitude switches to standard pressure at the theater transition altitude', () => {

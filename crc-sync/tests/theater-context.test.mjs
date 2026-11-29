@@ -11,8 +11,7 @@ import { fakeWs } from './helpers/ws.mjs';
  * client. The client half (crc-desktop/app/public/js/magnetic.js) is loaded
  * here as-is, so the parity checks run against the file the app ships. */
 
-const { TheaterContext, defaultTransitionAltFt } = await import('../src/theater-context.js');
-const DEFAULT_TRANSITION_ALT_FT = defaultTransitionAltFt();
+const { TheaterContext } = await import('../src/theater-context.js');
 const { loadTheaters } = await import('../src/theaters.js');
 const M = await import('../src/magnetic.js');
 
@@ -47,12 +46,17 @@ function syria(c = clock()) {
 
 // ── server ───────────────────────────────────────────────────────────────
 
-test('transition altitude comes from the theater; an unknown theater gets the old 18,000 ft', () => {
+test('transition altitude comes from the theater', () => {
   assert.equal(syria().transitionAltFt(), 10000);
+});
+
+// DES-SSOT rule 4 (D10): no hardcoded default. Unknown is null, and the wire says so.
+test('no theater: transitionAltFt is null', () => {
   const ctx = new TheaterContext({ theaters: THEATERS, clock: clock() });
-  assert.equal(ctx.transitionAltFt(), DEFAULT_TRANSITION_ALT_FT);
+  assert.equal(ctx.transitionAltFt(), null);
+  assert.equal(ctx.wireBody().transitionAltFt, null);
   ctx.setMission({ theatre: 'NoSuchMap', airports: [] });
-  assert.equal(ctx.transitionAltFt(), 18000);
+  assert.equal(ctx.transitionAltFt(), null, 'a theater the table does not list');
 });
 
 test('a typed magnetic value becomes true with the model at that position and mission date, and back', () => {

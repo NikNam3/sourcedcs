@@ -140,10 +140,10 @@ export function altitudeLong(t) {
   return a.source === 'MODE_C' ? altitudeText(a.ft, a.ref) : `${altitudeText(a.ft, a.ref)} (${word})`;
 }
 
-/** An assigned altitude (feet) as a controller writes it: FL above transition, feet below. */
+/** An assigned altitude (feet) as a controller writes it: FL above transition, feet below; feet when no theater is known (D10). */
 export function assignedAltText(ft) {
   const ta = _settings().transitionAltFt;
-  return ft >= ta ? `FL${String(Math.round(ft / 100)).padStart(3, '0')}` : Number(ft).toLocaleString('en-US');
+  return ta != null && ft >= ta ? `FL${String(Math.round(ft / 100)).padStart(3, '0')}` : Number(ft).toLocaleString('en-US');
 }
 
 /**

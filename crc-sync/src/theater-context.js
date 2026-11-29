@@ -16,7 +16,6 @@
 // theater-settings.js is removed, docs/adr/0085).
 
 const magnetic = require('./magnetic');
-const { defaultTransitionAltFt } = require('./theaters');
 
 const { DAY_MS } = require('./units');
 
@@ -74,11 +73,14 @@ class TheaterContext {
     return true;
   }
 
-  // [SOURCE-DEFINED] (docs/adr/0085, H62): the fallback for "no `theater`
-  // message yet" (no theater known), refdata/theaters.json `defaultTransitionAltFt`.
+  /**
+   * The theater's transition altitude (docs/adr/0085, H62), or null when no theater is known or its entry has
+   * none. There is no default (DES-SSOT rule 4, D10): a null means no indicated altitude and no flight levels.
+   * @returns {number|null}
+   */
   transitionAltFt() {
     const e = this.entry();
-    return (e && e.transitionAltFt) || defaultTransitionAltFt();
+    return (e && Number.isFinite(e.transitionAltFt)) ? e.transitionAltFt : null;
   }
 
   _override() { const e = this.entry(); return (e && e.magneticVariation) || null; }
@@ -160,4 +162,4 @@ class TheaterContext {
   }
 }
 
-module.exports = { TheaterContext, defaultTransitionAltFt };
+module.exports = { TheaterContext };

@@ -280,7 +280,7 @@ function mountRoute(ctx, definition) {
     if (refs.dot) refs.dot.hidden = !changed;
     if (refs.summary) refs.summary.textContent = summaryText();
   }
-  const summaryText = () => `A blank width uses the default (${st.defaultWidthNm} NM). Altitudes are indicated feet, FL from ${settings.transitionAltFt}. ${routeSummary(st.rows, st.defaultWidthNm)}.${canAddFix(st.rows) ? '' : ` At most ${MAX_ROUTE_SEGMENTS} fixes.`}`;
+  const summaryText = () => `A blank width uses the default (${st.defaultWidthNm} NM). Altitudes are indicated feet${settings.transitionAltFt != null ? `, FL from ${settings.transitionAltFt}` : ''}. ${routeSummary(st.rows, st.defaultWidthNm)}.${canAddFix(st.rows) ? '' : ` At most ${MAX_ROUTE_SEGMENTS} fixes.`}`;
 
   function navMenu(i, anchor) {
     const menu = _el('div', 'asg-navmenu');

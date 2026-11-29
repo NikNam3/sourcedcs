@@ -32,10 +32,10 @@ const fmtFreq = (v) => (v == null ? '' : Number(v).toFixed(3));
 
 // ── values: how a number is written and read back ──────────────────────────────────────────────
 
-/** An altitude as a controller writes it: FL at and above the transition altitude, feet below; null is `none`. */
-export function altitudeText(ft, transitionAltFt = 18000) {
+/** An altitude as a controller writes it: FL at and above the transition altitude, feet below; null is `none`. No transition altitude known (D10): feet. */
+export function altitudeText(ft, transitionAltFt = null) {
   if (ft == null) return '';
-  return ft >= transitionAltFt ? `FL${String(Math.round(ft / 100)).padStart(3, '0')}` : String(ft);
+  return transitionAltFt != null && ft >= transitionAltFt ? `FL${String(Math.round(ft / 100)).padStart(3, '0')}` : String(ft);
 }
 
 /** Read an altitude field: '' is none (null), `FL230` is 23000, `5000` is 5000; anything else is NaN (a parse error). */
@@ -58,7 +58,7 @@ export function parseFrequencyText(text) {
 // ── the draft ───────────────────────────────────────────────────────────────────────────────────
 
 /** The form buffer for a definition: text for every scalar field, the structures as they are. `definition` null = a new AREA. */
-export function draftFromDefinition(definition, transitionAltFt = 18000) {
+export function draftFromDefinition(definition, transitionAltFt = null) {
   const d = definition || { kind: 'AREA', type: 'MOA' };
   return {
     airspaceId: d.airspaceId || '',
@@ -144,7 +144,7 @@ export function editableFields({ record, creating, authority, kind }) {
 // ── what the draft changes, and what is wrong with it ───────────────────────────────────────────
 
 /** The fields of `base` the draft changes (text that does not parse counts as changed when it differs from the original text). */
-export function dirtyFields(base, draft, transitionAltFt = 18000) {
+export function dirtyFields(base, draft, transitionAltFt = null) {
   const original = draftFromDefinition(base, transitionAltFt);
   const { definition } = definitionFromDraft(base, draft);
   return [...SCALAR_FIELDS, ...GEOMETRY_FIELDS].filter((f) => {
@@ -161,7 +161,7 @@ function _parses(field, text) {
 }
 
 /** The patch an EditAirspace carries: the changed, editable fields only, with `null` clearing an optional one. */
-export function buildPatch(base, draft, editable, transitionAltFt = 18000) {
+export function buildPatch(base, draft, editable, transitionAltFt = null) {
   const { definition } = definitionFromDraft(base, draft);
   const patch = {};
   for (const f of dirtyFields(base, draft, transitionAltFt)) {
@@ -172,9 +172,9 @@ export function buildPatch(base, draft, editable, transitionAltFt = 18000) {
 }
 
 /** The "was ..." text under a changed field. */
-export function wasText(field, base, transitionAltFt = 18000) {
+export function wasText(field, base, transitionAltFt = null) {
   const v = base[field];
-  if (ALTITUDE_FIELDS.includes(field)) return v == null ? 'none' : (v >= transitionAltFt ? `${v} · ${altitudeText(v, transitionAltFt)}` : String(v));
+  if (ALTITUDE_FIELDS.includes(field)) return v == null ? 'none' : (transitionAltFt != null && v >= transitionAltFt ? `${v} · ${altitudeText(v, transitionAltFt)}` : String(v));
   if (FREQUENCY_FIELDS.includes(field)) return v == null ? 'none' : fmtFreq(v);
   if (GEOMETRY_FIELDS.includes(field)) return field === 'geometry' ? (v && v.points ? `${v.points.length} points` : 'none') : String(Array.isArray(v) ? `${v.length} fixes` : v ?? 'none');
   return v == null || v === '' ? 'none' : String(v);
@@ -337,9 +337,9 @@ export function resolveConflicts(model, choices) {
 }
 
 /** A value as the conflict table and the History view show it. */
-export function valueText(field, value, transitionAltFt = 18000) {
+export function valueText(field, value, transitionAltFt = null) {
   if (value == null) return 'none';
-  if (ALTITUDE_FIELDS.includes(field)) return value >= transitionAltFt ? `${value} · ${altitudeText(value, transitionAltFt)}` : String(value);
+  if (ALTITUDE_FIELDS.includes(field)) return transitionAltFt != null && value >= transitionAltFt ? `${value} · ${altitudeText(value, transitionAltFt)}` : String(value);
   if (FREQUENCY_FIELDS.includes(field)) return fmtFreq(value);
   if (field === 'geometry') return value.points ? `${value.points.length} points` : 'none';
   if (field === 'segments') return `${value.length} fixes`;

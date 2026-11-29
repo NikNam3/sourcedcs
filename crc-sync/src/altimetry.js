@@ -28,10 +28,12 @@ function pressureAtAlt(zM, seaPa, T0) {
 /**
  * @param {number} trueAltM  DCS altitude, metres MSL
  * @param {{pressurePa?:number, tempK?:number}} weather  sea-level pressure and temperature
- * @param {number} transitionAltFt  the theater's: at and above it the standard pressure is the reference
- * @returns {number} feet
+ * @param {number|null} transitionAltFt  the theater's: at and above it the standard pressure is the reference
+ * @returns {number|null} feet; null when the transition altitude is unknown (no theater, D10): the reference
+ *   pressure cannot be chosen, so there is no indicated altitude, and a caller treats the track as having none
  */
 function indicatedAltFt(trueAltM, weather, transitionAltFt) {
+  if (transitionAltFt == null) return null;
   weather = weather || {};
   const pressurePa = weather.pressurePa || ISA_P0;
   const tempK = weather.tempK || 288.15;

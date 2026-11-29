@@ -48,10 +48,15 @@ test('a block is written back in one canonical form', () => {
   assert.equal(formatAltitudeBlock(blk(16000, 20000), 18000), '16000-FL200');
 });
 
+test('formatAltitudeBlock FL220-FL240 band with a null TA is 22000-24000', () => {
+  assert.equal(formatAltitudeBlock(blk(22000, 24000), null), '22000-24000');
+  assert.equal(formatAltitudeBlock(blk(5000, 8000), null), '5000-8000');
+});
+
 const FILED = { aircraftType: 'F16', wakeCategory: 'M', departureAirport: 'LTAG', destinationAirport: 'LTAC', route: 'DCT', requestedAltitude: 'FL250' };
 
 test('setClearance stores a block structurally and canonicalises its text', () => {
-  const store = new FlightDataStore();
+  const store = new FlightDataStore(undefined, { transitionAltFt: () => 18000 });
   const flightData = store.createFlightData({ callsign: 'VPR1', ...FILED }, { by: 'test' }).flightData;
   assert.equal(store.setClearance(flightData.flightDataId, 'altitude', { value: 'fl220b240' }, { by: 'cd' }).ok, true);
   const e = store.getFlightData(flightData.flightDataId).clearance.altitude.entries[0];
@@ -63,7 +68,7 @@ test('setClearance stores a block structurally and canonicalises its text', () =
   const e2 = store.getFlightData(flightData.flightDataId).clearance.altitude.entries[1];
   assert.deepEqual([e2.parsed, e2.block], [18000, null]);
   store.setClearance(flightData.flightDataId, 'altitude', { value: '220-240' }, { by: 'cd' });
-  const copy = new FlightDataStore();
+  const copy = new FlightDataStore(undefined, { transitionAltFt: () => 18000 });
   copy.restore(JSON.parse(JSON.stringify(store.snapshot())));
   const r = copy.getFlightData(flightData.flightDataId).clearance.altitude.entries.at(-1);
   assert.deepEqual(r.block, blk(22000, 24000));
@@ -79,15 +84,15 @@ test('setClearance stores a block structurally and canonicalises its text', () =
 test('the requested altitude after MTR exit may be a block', async () => {
   const { normalizeMtrValue } = await import('../src/efsp/flight-data-store.js');
   const path = 'military.mtr.requestedAltitudeAfterExit';
-  assert.deepEqual(normalizeMtrValue(path, 'fl210b230', 0), { ok: true, value: 'FL210-FL230' });
-  assert.deepEqual(normalizeMtrValue(path, 'FL210', 0), { ok: true, value: 'FL210' });
-  assert.equal(normalizeMtrValue(path, 'FL230-FL210', 0).ok, false);
+  assert.deepEqual(normalizeMtrValue(path, 'fl210b230', 0, 18000), { ok: true, value: 'FL210-FL230' });
+  assert.deepEqual(normalizeMtrValue(path, 'FL210', 0, 18000), { ok: true, value: 'FL210' });
+  assert.equal(normalizeMtrValue(path, 'FL230-FL210', 0, 18000).ok, false);
 });
 
 test('a block set through SetBlock reaches the wire shape every Strip reads', async () => {
   const { createEfsp } = await import('../src/efsp/index.js');
   const crypto = await import('crypto');
-  const efsp = createEfsp();
+  const efsp = createEfsp({ transitionAltFt: () => 18000 });
   const session = { controllerId: 'c-OPS', who: 'OPS' };
   efsp.handleMessage(session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['OPS'] });
   const send = (strip, op) => efsp.handleMessage(session, {

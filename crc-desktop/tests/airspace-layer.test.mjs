@@ -21,6 +21,13 @@ test('limits: FL at and above the transition altitude, feet below; GND and UNL f
   assert.equal(limitsText(5000, null, 18000), '5000–UNL');
 });
 
+// DES-SSOT rule 4 (D10): before the first `theater` message there is no transition altitude, and no FL is guessed.
+test('limitsText(22000, 24000, null) is 22000-24000', () => {
+  assert.equal(limitsText(22000, 24000, null), '22000–24000');
+  assert.equal(limitsText(null, 18000, null), 'GND–18000');
+  assert.equal(labelText(area('A', 'ACTIVE', null, 18000), null).line2, 'GND–18000');
+});
+
 test('labels: ACTIVE shows name and limits; any other state also shows its state', () => {
   assert.deepEqual(labelText(area('A', 'ACTIVE', null, 18000), 18000), { line1: 'A NAME', line2: 'GND–FL180', text: 'A NAME\nGND–FL180' });
   assert.equal(labelText(area('A', 'RETURNED', 5000, 23000), 18000).line2, 'RETURNED · 5000–FL230');

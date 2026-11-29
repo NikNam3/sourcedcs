@@ -1294,7 +1294,7 @@ the human chose to leave (AC-2).
   **`createApp({ env })` means it: the injected env is the whole environment**, so a test that passed `env: {}` and relied on `process.env`
   paths must pass `{ ...process.env }`. `tests/no-require-time-config.test.mjs` requires the config modules with missing dirs and expects
   success and no files. Still lazy-on-first-use process caches, not factories: `instrumentation-config`, `surveillance-hints-config`,
-  `theaters` (`defaultTransitionAltFt()`), `synthetic-block`, `carrier/hull-config`, `carrier/flight-record`. Still reading `process.env` at
+  `synthetic-block`, `carrier/hull-config`, `carrier/flight-record`. Still reading `process.env` at
   require time: `booking-lookup.js`, `airspace-schema.js` (`loadStandingList` default path), `DCS_GRPC_PROTO_PATH` in `grpc-client.js`
   (SERVER-SEAMS-1's list; re-check before relying on it).
 - **Clocks.** The clock allow-list in `tests/clock-policy.test.mjs` is **empty** under `src/efsp`: the next bare `Date.now()` there fails.

@@ -8,6 +8,7 @@ import { getUserCoalition } from '../iff.js';
 import { facilityRunwayTrueDeg } from './aprt-runway.js';
 import { atisFreqProblem, atisFrequenciesHz, atisInUseElsewhere, atisInUseText } from './aprt-atis-freqs.js';
 import { getAllEfspRunwayStatuses } from './efsp/runway-status-state.js';
+import { applyAprtEditable, aprtKeyOf, reselectAirports } from './aprt-airport.js';
 
 import { atisActive, missionData } from '../picture.js';
 import { saveSettings, settings } from '../settings.js';
@@ -93,8 +94,8 @@ export function _updateAprtRefCard() {
   $card.style.display = 'block';
 
   const wx       = _aprtLastFetchedWx;
-  const key      = apt.icao || apt.name;
-  const manualWx = (settings.aprtManualWx && settings.aprtManualWx[key]) || {};
+  const key      = aprtKeyOf(apt);
+  const manualWx = (key && settings.aprtManualWx && settings.aprtManualWx[key]) || {};
 
   // Header
   document.getElementById('aprt-ref-name').textContent = apt.name || apt.icao;
@@ -169,7 +170,7 @@ export function _updateAprtRefCard() {
   if ($rwy)  { $rwy.textContent  = rwyRaw || '—';  $rwy.className  = rwyRaw  ? 'aprt-ref-v' : 'aprt-ref-v dim'; }
   if ($info) { $info.textContent = info || '—'; $info.className = info ? 'aprt-ref-v' : 'aprt-ref-v dim'; }
   if ($freq) { $freq.textContent = freqs ? `${freqs} MHz` : '—'; $freq.className = freqs ? 'aprt-ref-v' : 'aprt-ref-v dim'; }
-  if ($ta)   { $ta.textContent   = taFt ? `${taFt.toLocaleString()} ft` : '—'; $ta.className = 'aprt-ref-v'; }
+  if ($ta)   { $ta.textContent   = taFt != null ? `${taFt.toLocaleString()} ft` : '—'; $ta.className = taFt != null ? 'aprt-ref-v' : 'aprt-ref-v dim'; }
 
   if (_atisLiveRefresh) _atisLiveRefresh();
 }
@@ -181,7 +182,8 @@ export function refreshAprtTheaterFacts() {
   const msg = currentTheaterFacts();
   const $ta  = document.getElementById('aprt-theater-ta');
   const $var = document.getElementById('aprt-theater-var');
-  if ($ta) $ta.textContent = `${settings.transitionAltFt.toLocaleString('en-US')} ft`;
+  // No theater known: no transition altitude (D10), a dash.
+  if ($ta) $ta.textContent = settings.transitionAltFt != null ? `${settings.transitionAltFt.toLocaleString('en-US')} ft` : '—';
   if (!$var) return;
   const apt = _aprtSelectedApt;
   const v = magneticVariationAt(apt ? apt.lat : undefined, apt ? apt.lon : undefined);
@@ -242,16 +244,16 @@ export function initAprtPanel() {
     $freqEl.addEventListener('input', () => {
       _markAtisFreqProblem($freqEl, 'UHF');
       _updateAprtRefCard();
-      if (_aprtSelectedApt) {
-        const k = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+      const k = aprtKeyOf(_aprtSelectedApt);
+      if (k) {
         if (!settings.aprtAtisFreq) settings.aprtAtisFreq = {};
         settings.aprtAtisFreq[k] = $freqEl.value;
         saveSettings();
       }
     });
     $freqEl.addEventListener('change', () => {
-      if (!_aprtSelectedApt) return;
-      const k = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+      const k = aprtKeyOf(_aprtSelectedApt);
+      if (!k) return;
       sendToSync({ type: 'aptConfigSet', key: k, freq: $freqEl.value });
     });
   }
@@ -264,8 +266,8 @@ export function initAprtPanel() {
       _updateAprtRefCard();
     });
     $vhfEl.addEventListener('change', () => {
-      if (!_aprtSelectedApt || atisFreqProblem($vhfEl.value, 'VHF')) return;
-      const k = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+      const k = aprtKeyOf(_aprtSelectedApt);
+      if (!k || atisFreqProblem($vhfEl.value, 'VHF')) return;
       if (!settings.aprtAtisVhfFreq) settings.aprtAtisVhfFreq = {};
       settings.aprtAtisVhfFreq[k] = $vhfEl.value.trim();
       saveSettings();
@@ -276,8 +278,8 @@ export function initAprtPanel() {
   if ($infoField) {
     $infoField.addEventListener('input', _updateAprtRefCard);
     $infoField.addEventListener('change', () => {
-      if (!_aprtSelectedApt) return;
-      const k = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+      const k = aprtKeyOf(_aprtSelectedApt);
+      if (!k) return;
       if (!settings.aprtAtisInfo) settings.aprtAtisInfo = {};
       settings.aprtAtisInfo[k] = $infoField.value;
       saveSettings();
@@ -288,8 +290,8 @@ export function initAprtPanel() {
   if ($rwyField) {
     $rwyField.addEventListener('input', () => { _updateAprtRwyHeading(); _updateAprtRefCard(); });
     $rwyField.addEventListener('change', () => {
-      if (!_aprtSelectedApt) return;
-      const k = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+      const k = aprtKeyOf(_aprtSelectedApt);
+      if (!k) return;
       if (!settings.aprtAtisRwy) settings.aprtAtisRwy = {};
       settings.aprtAtisRwy[k] = $rwyField.value;
       saveSettings();
@@ -476,7 +478,8 @@ function _renderAprtAptList(filter) {
       // Restore this airport's squadron-wide saved ATIS setup (freq/rwy/info
       // — see crc-sync's apt-config.js; settings.aprtAtis* here is just this
       // client's cache of the server-authoritative value).
-      const key = a.icao || a.name;
+      const key = aprtKeyOf(a) || ''; // no ICAO yet: nothing saved is shown, and the inputs are read-only
+      applyAprtEditable(a);
       const $f = document.getElementById('aprt-atis-freq');
       if ($f) $f.value = (settings.aprtAtisFreq || {})[key] || '';
       const $vf = document.getElementById('aprt-atis-vhf-freq');
@@ -547,7 +550,7 @@ function _buildAtisText() {
   // ── Data ─────────────────────────────────────────────────────────────────
   const apt      = _aprtSelectedApt;
   const wx       = _aprtLastFetchedWx;
-  const key      = apt ? (apt.icao || apt.name) : null;
+  const key      = aprtKeyOf(apt);
   const manualWx = (key && settings.aprtManualWx && settings.aprtManualWx[key]) || {};
 
   const infoLetter = ((document.getElementById('aprt-atis-info')    || {}).value || 'A').toUpperCase().charAt(0);
@@ -566,12 +569,12 @@ function _buildAtisText() {
   const qnhInhg  = (qnhHpa / 33.8639).toFixed(2);
   const visRaw   = manualWx.vis !== '' && manualWx.vis != null ? String(manualWx.vis) : '10';
   const vis      = spellDigits(visRaw) + ' kilometers';
-  const taK      = Math.round(taFt / 1000);
+  const taK      = taFt != null ? Math.round(taFt / 1000) : null;
 
   // ── TTS-ready values ──────────────────────────────────────────────────────
   const infoPhon    = NATO[infoLetter] || infoLetter;
   const rwySpelled  = rwyRaw  ? spellRwy(rwyRaw)            : '—';
-  const taSpelled   = spellDigits(taK)  + ' thousand';
+  const taSpelled   = taK != null ? spellDigits(taK) + ' thousand' : null;
   const windDirSp   = windDir == null ? null : spellDigits(windDir);
   const windKtSp    = spellNum(windKt);
   const tempSp      = spellNum(tempC);
@@ -595,7 +598,8 @@ function _buildAtisText() {
   const lines = [
     `This is ${aptName} ATIS information ${infoPhon}.`,
     `Expect runway ${rwySpelled}.`,
-    `Transition altitude ${taSpelled}.`,
+    // No transition altitude known (no theater, D10): the ATIS says none rather than a guess.
+    ...(taSpelled != null ? [`Transition altitude ${taSpelled}.`] : []),
     windDirSp == null ? 'Wind not available.' : `Wind ${windDirSp} degrees, ${windKtSp} knots.`,
     `Visibility ${vis}.`,
     ...cloudLines,
@@ -620,8 +624,8 @@ function _manualWxFromDom() {
 }
 
 function _saveAprtManualWx() {
-  if (!_aprtSelectedApt) return;
-  const key = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+  const key = aprtKeyOf(_aprtSelectedApt);
+  if (!key) return;
   if (!settings.aprtManualWx) settings.aprtManualWx = {};
   settings.aprtManualWx[key] = _manualWxFromDom();
   saveSettings();
@@ -631,14 +635,14 @@ function _saveAprtManualWx() {
 // wide, src/apt-config.js) — called on 'change' (see initAprtPanel), not
 // per-keystroke like _saveAprtManualWx above.
 function _syncAprtManualWx() {
-  if (!_aprtSelectedApt) return;
-  const key = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+  const key = aprtKeyOf(_aprtSelectedApt);
+  if (!key) return;
   sendToSync({ type: 'aptConfigSet', key, manualWx: _manualWxFromDom() });
 }
 
 function _loadAprtManualWx(apt) {
-  const key = apt.icao || apt.name;
-  const wx  = (settings.aprtManualWx || {})[key] || {};
+  const key = aprtKeyOf(apt);
+  const wx  = (key && (settings.aprtManualWx || {})[key]) || {};
   const $vis = document.getElementById('aprt-wx-vis');
   if ($vis) $vis.value = wx.vis || '';
   (wx.clouds || []).forEach((c, i) => {
@@ -665,8 +669,10 @@ function _loadAprtManualWx(apt) {
 // can't overwrite this controller's own in-progress keystrokes.
 export function refreshAprtSelectedApt() {
   if (!_aprtSelectedApt) return;
-  const key    = _aprtSelectedApt.icao || _aprtSelectedApt.name;
+  // No ICAO yet: no key, so the empty object below and every field blank and read-only (aprt-airport.js).
+  const key    = aprtKeyOf(_aprtSelectedApt) || '';
   const active = document.activeElement;
+  applyAprtEditable(_aprtSelectedApt);
 
   const $f    = document.getElementById('aprt-atis-freq');
   const $rwy  = document.getElementById('aprt-atis-rwy');
@@ -694,8 +700,11 @@ export function refreshAprtSelectedApt() {
   _updateAprtRefCard();
 }
 
-// Called when airport list changes (new mission) while panel is open
+// Called on every mission data (app.js's 'init'). The selected airports are looked up again by name first, so an
+// ICAO that a later message fills in is picked up (aprt-airport.js); the list is redrawn only while the panel is open.
 export function refreshAprtAptList() {
+  if (reselectAirports((missionData && missionData.airports) || []) && typeof document !== 'undefined') refreshAprtSelectedApt();
+  if (typeof document === 'undefined') return;
   const $panel = document.getElementById('aprt-panel');
   if (!$panel || !$panel.classList.contains('open')) return;
   _renderAprtAptList(document.getElementById('aprt-search').value || '');

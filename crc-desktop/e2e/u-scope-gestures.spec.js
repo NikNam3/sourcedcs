@@ -82,7 +82,7 @@ const asgnLine = (page, tid) => page.evaluate((id) => {
 /** The strip's text for feet, at the theater's transition altitude (gesture-values.js altitudeEndText). */
 const altText = (page, ft) => page.evaluate((v) => {
   const ta = crc.settings.settings.transitionAltFt;
-  return v >= ta ? `FL${String(v / 100).padStart(3, '0')}` : String(v);
+  return ta != null && v >= ta ? `FL${String(v / 100).padStart(3, '0')}` : String(v);
 }, ft);
 
 async function ctrlDrag(page, from, to) {

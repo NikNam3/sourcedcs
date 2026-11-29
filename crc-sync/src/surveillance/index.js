@@ -4,7 +4,6 @@
 // transponder sends, who each contact is, and the datalink feed. ws-hub.js
 // asks it about a contact; presentation.js turns the answers into the wire.
 
-const { defaultTransitionAltFt } = require('../theaters');
 const { Transponders } = require('./transponder');
 const { loadSensorSpecs } = require('../radars');
 const { TrackNumbers } = require('./track-numbers');
@@ -21,7 +20,7 @@ const NO_FLIGHT_DATA_LIST = { getFlightData: () => null };
  * @param {object} [deps.correlationStore]
  * @param {object} [deps.flightDataStore]
  * @param {object} [deps.datalink]            DatalinkFeed, or null
- * @param {() => {weather:object, transitionAltFt:number}} [deps.env]
+ * @param {() => {weather:object, transitionAltFt:number|null}} [deps.env]
  * @param {number} [deps.ownCoalition]        which DCS coalition is own (iff.js's ownCoalitionFrom)
  */
 function createSurveillance({ collab, srs = null, sensorSpecs = loadSensorSpecs(), correlationStore, flightDataStore, datalink = null, env, ownCoalition, carrierFlightIds }) {
@@ -36,9 +35,8 @@ function createSurveillance({ collab, srs = null, sensorSpecs = loadSensorSpecs(
   });
   return {
     transponders, trackNumbers, identity, datalink,
-    // [SOURCE-DEFINED] (docs/adr/0085, H62): with no injected env, i.e. before any
-    // `theater` message, the transition altitude is refdata/theaters.json's default.
-    env: env || (() => ({ weather: {}, transitionAltFt: defaultTransitionAltFt() })),
+    // With no injected env no theater is known, so there is no transition altitude (D10): no contact gets an altitude.
+    env: env || (() => ({ weather: {}, transitionAltFt: null })),
 
     /**
      * Everything about a contact that does not depend on which controller is

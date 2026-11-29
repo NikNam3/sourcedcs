@@ -91,6 +91,9 @@ function createHost(env, { stateDir }) {
     },
   });
   env.configureLog(); // createApp reset the logger's sink; the soak reads its output (host-env.js)
+  // The soak has no DCS to send mission data, so the theater is set here: its transition altitude (host-client.js's
+  // theater table) is what makes a track's altitude indicated feet. There is no default (D10).
+  app.theaterContext.setMission({ theatre: SOAK_THEATER, airports: [] });
   const { efsp, trackStore, collabStore, wsHub: hub, monitors } = app;
   const { correlation: reconciler, conformance, conflictAlert, obligation: obligationMonitor, surveillanceHints } = monitors;
   if (HINTS_ON && !surveillanceHints) throw new Error('soak: createApp built no hint monitor (CRCSYNC_SOAK_HINTS=1)');

@@ -85,7 +85,8 @@ test('dirty tracking: only what changed is dirty, 139.25 for 139.250 is no chang
   const { editable } = editableFields({ record: rec(), creating: false, authority: ALL });
   assert.deepEqual(buildPatch(base, draft, editable), { workingFrequencyMhz: 139.1, altUpperFt: 20000 });
   assert.equal(wasText('workingFrequencyMhz', base), '138.000');
-  assert.equal(wasText('altUpperFt', base), '18000 · FL180');
+  assert.equal(wasText('altUpperFt', base, 18000), '18000 · FL180');
+  assert.equal(wasText('altUpperFt', base, null), '18000', 'no theater known: plain feet (D10)');
 });
 
 test('clearing an optional field patches null; the patch never carries a field the session may not change', () => {

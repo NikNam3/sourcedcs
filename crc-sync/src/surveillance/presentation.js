@@ -142,7 +142,8 @@ function presentTrack(track, ctx) {
   if (altSource && Number.isFinite(track.alt)) {
     const ta = ctx.env.transitionAltFt;
     const ft = indicatedAltFt(track.alt, ctx.env.weather || {}, ta);
-    altitude = { ft: Math.round(ft / 100) * 100, ref: ft >= ta ? 'STD' : 'QNH', source: altSource };
+    // No transition altitude (no theater, D10): no indicated altitude, so none is sent.
+    if (ft != null) altitude = { ft: Math.round(ft / 100) * 100, ref: ft >= ta ? 'STD' : 'QNH', source: altSource };
   }
 
   const who = ctx.who;

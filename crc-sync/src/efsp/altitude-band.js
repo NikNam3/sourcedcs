@@ -2,7 +2,8 @@
 
 // An assigned altitude as a band in feet (docs/adr/0091, docs/adr/0163): its parsing and its one canonical text.
 // A single altitude is a zero-width band, a block a closed one, a limit ("<080", ">FL240") a band with one open end
-// (`lowFt` or `highFt` null). Pure: no store, no clock; the transition altitude is passed in.
+// (`lowFt` or `highFt` null). Pure: no store, no clock; the transition altitude is passed in, null when no theater is
+// known (D10): then every end is plain feet.
 
 /**
  * An altitude as a strip carries it, in feet. "FL180" / "F180" is a flight
@@ -22,6 +23,11 @@ function parseAltitudeFt(text) {
   return m[1].length <= 3 ? n * 100 : n;
 }
 
+/** At or above the transition altitude; never when it is unknown (null). */
+function aboveTransition(ft, transitionAltFt) {
+  return transitionAltFt != null && ft >= transitionAltFt;
+}
+
 /**
  * A flight level at and above the theater's transition altitude, feet below it,
  * as the canonical block text writes an end. Only the text depends on the
@@ -29,7 +35,7 @@ function parseAltitudeFt(text) {
  * parseAltitudeFt() reads "FL100" as 10,000 ft in every theater.
  */
 function formatAltitudeEnd(ft, transitionAltFt) {
-  return ft >= transitionAltFt && ft % 100 === 0 ? `FL${String(ft / 100).padStart(3, '0')}` : String(ft);
+  return aboveTransition(ft, transitionAltFt) && ft % 100 === 0 ? `FL${String(ft / 100).padStart(3, '0')}` : String(ft);
 }
 
 /**
@@ -40,7 +46,7 @@ function formatAltitudeEnd(ft, transitionAltFt) {
 function formatAltitudeBlock(band, transitionAltFt, typedEnd = null) {
   if (band.lowFt == null || band.highFt == null) {
     const ft = band.lowFt == null ? band.highFt : band.lowFt;
-    const end = ft >= transitionAltFt || !typedEnd ? formatAltitudeEnd(ft, transitionAltFt) : typedEnd;
+    const end = aboveTransition(ft, transitionAltFt) || !typedEnd ? formatAltitudeEnd(ft, transitionAltFt) : typedEnd;
     return `${band.lowFt == null ? '<' : '>'}${end}`;
   }
   return `${formatAltitudeEnd(band.lowFt, transitionAltFt)}-${formatAltitudeEnd(band.highFt, transitionAltFt)}`;
