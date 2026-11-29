@@ -247,6 +247,14 @@ list: **no backup**, which the human parked; it is owed before phase 4 merges, t
    - a wire change, so `wire:record` and the client release order (ADR 0103).
 4. **Flight plans and bookings**: sourcedcs-web sends them and crc-sync reads the stream. Both sides' direct calls
    and their two tokens go.
+   Two design items are owed before phase 4 (found in phase 2's final review):
+   - **A backup restore must write a new epoch.** A restored database reuses seqs a client may already have seen
+     under the same epoch, so the client would skip or mix changes. The restore procedure (with the backup itself)
+     sets `sot_core.meta`'s epoch to a fresh id.
+   - **Per-record topics need a different design.** The cursor is O(topics): every SSE event id and every
+     `Last-Event-ID` header carries every subscribed topic's seq. One topic per flight plan or booking would grow it
+     without bound, and the registry's fixed `items` cannot express a record-keyed topic anyway. Phase 4 needs
+     either one topic per collection (events carrying the record id) or a new cursor and registry shape.
 5. **Frequencies, then the airspace registry**, last.
 6. **D14 identity inside sourcedcs-web** (section 8a). It is independent of the SOT and can run any time after phase 0.
 
