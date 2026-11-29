@@ -14,14 +14,12 @@
 // THE EPOCH RULE (ADR 0129): every connect, drop and mission_start bumps the epoch, and an answer to a request
 // asked under an older epoch is dropped. During a pause DCS holds the time requests and answers them all on the
 // unpause, with the same epoch, which is right; one asked before a mission_start carries the old mission's time.
-
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// So the poll asks again only once the last ask answered; a connect or mission_start asks at once (a new epoch).
 
 import * as grpc from '@grpc/grpc-js';
-import * as protoLoader from '@grpc/proto-loader';
 
 import { describeError } from '../error-log.ts';
+import { backoffMs, BACKOFF_CAP_MS, ctor, parseFields } from './dcs-protos.ts';
 import { FINGERPRINT_LUA, type FingerprintFields } from './fingerprint.ts';
 
 export type DcsLinkEvents = {
@@ -48,16 +46,6 @@ export type DcsLinkOptions = {
   backoffCapMs?: number;
 };
 
-const SOT_ROOT = fileURLToPath(new URL('../../', import.meta.url));
-
-/** The DCS-gRPC protos: DCS_GRPC_PROTO_PATH, else <sot root>/../dcs-grpc-protos (the image copies them there). */
-export function dcsProtoRoot(env: Record<string, string | undefined>): string {
-  const dir = env['DCS_GRPC_PROTO_PATH'];
-  return dir === undefined || dir === '' ? join(SOT_ROOT, '..', 'dcs-grpc-protos') : dir;
-}
-
-const BACKOFF_BASE_MS = 1000;
-const BACKOFF_CAP_MS = 30_000;
 const STABLE_MS = 5000;
 // grpc-js opens its TCP connection with no timeout: a host that drops SYNs would otherwise hold an attempt for
 // the kernel's SYN retry window.
@@ -81,7 +69,6 @@ type MissionClient = grpc.Client & {
 };
 type WorldClient = grpc.Client & { GetTheatre: Unary<object, { theatre?: string }> };
 type CustomClient = grpc.Client & { Eval: Unary<{ lua: string }, { json?: string }> };
-type ClientCtor<C> = new (address: string, credentials: grpc.ChannelCredentials, options: object) => C;
 
 type Connection = {
   channel: grpc.Channel;
@@ -92,12 +79,6 @@ type Connection = {
   timers: Set<NodeJS.Timeout>;
   upAt: number | null;
 };
-
-// The wait before reconnect attempt n (0 first): 1 s doubling to the cap, jittered to 50-100 % and never below 1 s.
-export function backoffMs(n: number, random: () => number, capMs = BACKOFF_CAP_MS): number {
-  const nominal = Math.min(capMs, BACKOFF_BASE_MS * 2 ** Math.min(n, 30));
-  return Math.max(BACKOFF_BASE_MS, Math.round(nominal * (0.5 + random() / 2)));
-}
 
 export function createDcsLink({
   host,
@@ -124,6 +105,8 @@ export function createDcsLink({
   let stopped = true;
   let reopenTimer: NodeJS.Timeout | null = null;
   let pollTimer: NodeJS.Timeout | null = null;
+  // The epoch of the time ask still waiting for its answer, or null.
+  let timeAsked: number | null = null;
 
   function emit<E extends keyof DcsLinkEvents>(event: E, ...args: Parameters<DcsLinkEvents[E]>): void {
     for (const fn of listeners[event]) {
@@ -245,8 +228,13 @@ export function createDcsLink({
     });
   }
 
+  // DCS holds time asks through a pause, which can last hours: one pending ask per epoch, not one per poll.
   function fetchTime(c: Connection): void {
+    if (timeAsked === epoch) return;
+    const asked = epoch;
+    timeAsked = asked;
     void ask<{ datetime?: string }>(c, (cb) => c.mission.GetScenarioCurrentTime({}, cb)).then((res) => {
+      if (timeAsked === asked) timeAsked = null;
       const datetime = res?.datetime;
       if (datetime !== undefined && datetime !== '') emit('time', datetime);
     });
@@ -293,23 +281,4 @@ export function createDcsLink({
       return Promise.resolve();
     },
   };
-}
-
-function ctor<C>(protoRoot: string, file: string, path: string[]): ClientCtor<C> {
-  const def = protoLoader.loadSync(join(protoRoot, file), { keepCase: true, includeDirs: [protoRoot] });
-  let node: unknown = grpc.loadPackageDefinition(def);
-  for (const key of path) node = (node as Record<string, unknown>)[key];
-  if (typeof node !== 'function') throw new Error(`${file} has no service ${path.join('.')}`);
-  return node as ClientCtor<C>;
-}
-
-// Eval answers the JSON of what the Lua returned; net.lua2json returned a JSON string, so it is parsed twice.
-function parseFields(json: string | undefined): FingerprintFields | null {
-  if (json === undefined) return null;
-  try {
-    const parsed: unknown = JSON.parse(JSON.parse(json) as string);
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
 }

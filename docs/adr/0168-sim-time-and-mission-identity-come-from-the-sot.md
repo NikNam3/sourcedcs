@@ -49,6 +49,7 @@ The SOT reads DCS itself (`sot/src/sim/`) and answers two items. No app sends ei
 | **An SOT restart** | Same mission, same row, same `id`, no event. A `PENDING` reset no longer knows the old high-water mark, so it can only become `NO`. |
 | **The DCS host** | `SOT_DCS_GRPC_HOST`, required. Compose fills it from the root `CRCSYNC_DCS_GRPC_HOST`, so both services read one DCS server. |
 | **The DCS protos** | Moved from `crc-sync/protos/` to the top-level `dcs-grpc-protos/`. Both services read `<service root>/../dcs-grpc-protos`, or `DCS_GRPC_PROTO_PATH`. Images get it through a named build context `dcsprotos`. |
+| **The time poll** | Every 5 s, but never while an ask from the same epoch is still pending. DCS holds time asks through a pause, and an idle server can sit paused for hours, so a poll per tick would pile up thousands of held calls. A connect or a `mission_start` bumps the epoch, so its ask goes out at once. The hold is judged on the sample's age, so the guard does not change it. |
 | **The DCS link's backoff** | 1 s doubling to a cap, jittered. The optional `backoffCapMs` is 30 s in production and 2 s in the Playwright harness. |
 | **One start-up** | `sot/src/start.ts` `startSot` is shared by `server.ts` (Postgres) and `tools/harness-server.ts` (PGlite, for the Playwright harness only). |
 
@@ -139,7 +140,8 @@ nothing waits on a timer.
 | File | Job |
 |---|---|
 | `sot/src/start.ts` | `startSot`: the one start-up for `server.ts` and `tools/harness-server.ts` |
-| `sot/src/sim/dcs-link.ts` | the SOT's DCS-gRPC link: time poll, `mission_start` stream, load (`GetTheatre` plus the fingerprint `Eval`), backoff, the epoch rule |
+| `sot/src/sim/dcs-link.ts` | the SOT's DCS-gRPC link: time poll, `mission_start` stream, load (`GetTheatre` plus the fingerprint `Eval`), the epoch rule |
+| `sot/src/sim/dcs-protos.ts` | its pure helpers: the proto root, loading a service client, the backoff, parsing the `Eval` answer |
 | `sot/src/sim/clock.ts`, `scenario-time.ts` | the sim clock (`sim.time`), parsing DCS's scenario time |
 | `sot/src/sim/mission.ts`, `mission-store.ts`, `fingerprint.ts` | the mission tracker, its row in `sot_sim.mission`, the fingerprint |
 | `sot/src/sim/sim-domain.ts`, `wire-sim.ts` | the `sim` domain's two items; building the sim and feeding it from the link |

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { backoffMs, createDcsLink, type DcsLink } from '../src/sim/dcs-link.ts';
+import { createDcsLink, type DcsLink } from '../src/sim/dcs-link.ts';
+import { backoffMs } from '../src/sim/dcs-protos.ts';
 import { PROTO_ROOT, startFakeDcs, type FakeDcs } from './helpers/fake-dcs.ts';
 import { waitFor } from './helpers/sse-harness.ts';
 
@@ -65,7 +66,7 @@ test('a time answer from before a mission_start is dropped', () =>
   withLink(async (dcs, _link, seen) => {
     assert.ok(await waitFor(() => kinds(seen).includes('time') && dcs.streams() > 0));
     dcs.silence();
-    assert.ok(await waitFor(() => dcs.held() >= 2));
+    assert.ok(await waitFor(() => dcs.held() >= 1));
     const old = dcs.held();
     dcs.missionStart();
     assert.ok(await waitFor(() => kinds(seen).includes('mission-start')));
@@ -79,6 +80,26 @@ test('a time answer from before a mission_start is dropped', () =>
     const times = seen.slice(start).filter((s) => s.kind === 'time');
     assert.ok(times.length > 0);
     for (const t of times) assert.equal(t.detail, '2020-01-01T12:00:00Z');
+  }));
+
+test('a time ask DCS holds is not asked again until it answers; a mission_start asks at once', () =>
+  withLink(async (dcs, _link, seen) => {
+    assert.ok(await waitFor(() => kinds(seen).includes('time') && dcs.streams() > 0));
+    dcs.silence();
+    assert.ok(await waitFor(() => dcs.held() === 1));
+    const asked = dcs.timeRequests();
+    // Ten polls of 50 ms: a paused DCS would hold ten calls without the guard.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(dcs.held(), 1);
+    assert.equal(dcs.timeRequests(), asked);
+    dcs.missionStart();
+    assert.ok(await waitFor(() => dcs.held() === 2));
+    // The new mission's ask is pending now: the polls wait for it too.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(dcs.held(), 2);
+    dcs.speak();
+    const before = dcs.timeRequests();
+    assert.ok(await waitFor(() => dcs.timeRequests() > before));
   }));
 
 test('the reconnect backoff doubles from 1 s to the cap, jittered to 50-100 % and never below 1 s', () => {

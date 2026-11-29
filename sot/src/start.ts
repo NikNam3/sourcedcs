@@ -12,7 +12,8 @@ import { migrate } from './db/migrate.ts';
 import { listen } from './listen.ts';
 import { loadUtcOffsets } from './refdata/theaters.ts';
 import { createShutdown, onShutdownSignals } from './shutdown.ts';
-import { createDcsLink, dcsProtoRoot, type DcsLink } from './sim/dcs-link.ts';
+import { createDcsLink, type DcsLink } from './sim/dcs-link.ts';
+import { dcsProtoRoot } from './sim/dcs-protos.ts';
 import { buildSim, wireSim } from './sim/wire-sim.ts';
 import { createHub } from './stream/hub.ts';
 
