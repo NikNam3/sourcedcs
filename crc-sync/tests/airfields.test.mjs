@@ -67,21 +67,28 @@ test('a refdata file that exists but cannot be parsed is an error naming it', ()
   assert.throws(() => createAirfieldIndex({ CRCSYNC_REFDATA_DIR: dir }).icaoFor('Broken', 'Alpha'), /\[refdata\] cannot read .*Broken\.json/);
 });
 
-test('the gRPC client tags each airport with the ICAO code of the mission theater, by display or internal name', async () => {
+test('the gRPC client gives each airport its DCS names; the mission picture tags it with the SOT theater\'s ICAO code', async () => {
   const { createRequire } = await import('node:module');
-  const GrpcClient = createRequire(import.meta.url)('../src/grpc-client.js');
-  const c = new GrpcClient({ env: {}, airfields });
+  const require = createRequire(import.meta.url);
+  const GrpcClient = require('../src/grpc-client.js');
+  const { createMissionPicture } = require('../src/sim/mission-picture.js');
+  const c = new GrpcClient({ env: {} });
   const fail = (_req, cb) => cb(new Error('not in this test'));
   c._coalSvc = { GetBullseye: fail };
   c._customSvc = { Eval: fail };
   const airbase = (display_name, name) => ({ display_name, name, category: 'AIRBASE_CATEGORY_AIRDROME', coalition: 'COALITION_BLUE', position: { lat: 37, lon: 35.4, alt: 70 } });
   c._worldSvc = {
-    GetTheatre: (_req, cb) => cb(null, { theatre: 'Syria' }),
     GetAirbases: (_req, cb) => cb(null, { airbases: [airbase('', 'Incirlik AB'), airbase('Hatay', 'Hatay'), airbase('', 'Nowhere Strip')] }),
   };
   const md = await c.fetchMissionData();
-  assert.equal(md.theatre, 'Syria');
-  assert.deepEqual(md.airports.map(a => [a.name, a.icao]), [['Incirlik AB', 'LTAG'], ['Hatay', 'LTDA'], ['Nowhere Strip', null]]);
-  assert.deepEqual(Object.keys(md.airports[0]), ['name', 'icao', 'coalition', 'lat', 'lon', 'elev'], 'the airport shape is unchanged');
+  assert.equal('theatre' in md, false, 'the theater is the SOT\'s');
+  assert.deepEqual(md.airports.map(a => [a.name, a.icao, a.dcsNames]), [['Incirlik AB', null, ['', 'Incirlik AB']], ['Hatay', null, ['Hatay', 'Hatay']], ['Nowhere Strip', null, ['', 'Nowhere Strip']]]);
+  let ready = null;
+  const picture = createMissionPicture({ airfields, onReady: (p) => { ready = p; } });
+  picture.noteLoad(md);
+  picture.noteTheater('Syria');
+  assert.equal(ready.theatre, 'Syria');
+  assert.deepEqual(ready.airports.map(a => [a.name, a.icao]), [['Incirlik AB', 'LTAG'], ['Hatay', 'LTDA'], ['Nowhere Strip', null]]);
+  assert.deepEqual(Object.keys(ready.airports[0]), ['name', 'icao', 'coalition', 'lat', 'lon', 'elev'], 'the airport shape on the wire is unchanged');
   c.close();
 });

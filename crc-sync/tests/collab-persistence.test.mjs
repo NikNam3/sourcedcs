@@ -40,7 +40,6 @@ server.addService(missionDef, {
     for (const u of fake.units) call.write(unitMsg(u));
   },
   StreamEvents(call) { call.on('error', () => {}); },
-  GetScenarioCurrentTime(_c, cb) { cb(null, { datetime: '2026-09-30T12:00:00Z' }); },
 });
 const port = await new Promise((res, rej) =>
   server.bindAsync('127.0.0.1:0', grpc.ServerCredentials.createInsecure(), (e, p) => e ? rej(e) : res(p)));

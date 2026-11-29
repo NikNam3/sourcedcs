@@ -6,6 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
+import { fakeSot } from './helpers/fake-sot.mjs';
+import { until } from './helpers/wait.mjs';
 
 /* docs/adr/0133's hard rule: a running crc-sync never asks DCS (or the web) for terrain. The cache is built only by the
  * human-run command in tools/terrain/; the server reads the file at mission load and serves it to clients. */
@@ -20,7 +22,7 @@ const { planGrid, encodeGrid, cacheFileName, FORMAT } = await import('../src/ter
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, '../src');
 const jwt = 'x.' + Buffer.from(JSON.stringify({ name: 'ctrl' })).toString('base64url') + '.y';
-const MISSION = (theatre) => ({ theatre, airports: [], waypoints: [], drawings: [], coalitions: {}, bullseye: {} });
+const MISSION = { airports: [], waypoints: [], drawings: [], coalitions: {}, bullseye: {} }; // crc-sync's own load: no theater
 
 function writeCache() {
   const plan = planGrid({ latMin: 35, latMax: 35.2, lonMin: 36, lonMax: 36.2 }, 2000);
@@ -56,10 +58,11 @@ test('createApp: a mission load and every ticker never call Eval for terrain nor
   const fetched = [];
   globalThis.fetch = async (url, ...rest) => { fetched.push(String(url)); return realFetch(url, ...rest); };
   t.after(() => { globalThis.fetch = realFetch; });
-  const app = createApp({ grpcClient, srsClient: new EventEmitter(), env: { ...paths.env } });
+  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot: fakeSot('Syria'), env: { ...paths.env } });
   app.start();
   t.after(() => app.stop());
-  grpcClient.emit('mission-load', MISSION('Syria'));
+  grpcClient.emit('mission-load', MISSION);
+  await until(() => app.theaterContext.theatre === 'Syria'); // the theater is the SOT's
   for (const tk of app.tickers) await tk.tick();
   assert.deepEqual(evals.filter((l) => /land\.|coord\.LLtoLO/.test(l)), []);
   assert.deepEqual(fetched.filter((u) => /maptiler|terrain/i.test(u)), []);
@@ -69,9 +72,12 @@ test('createApp: a mission load and every ticker never call Eval for terrain nor
 async function serve(t, theatre) {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
-  const app = createApp({ grpcClient, srsClient: new EventEmitter(), env: { ...paths.env } });
+  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot: theatre ? fakeSot(theatre) : null, env: { ...paths.env } });
   app.start();
-  if (theatre) grpcClient.emit('mission-load', MISSION(theatre));
+  if (theatre) {
+    grpcClient.emit('mission-load', MISSION);
+    await until(() => app.theaterContext.theatre === theatre); // the theater is the SOT's
+  }
   const srv = await new Promise((r) => { const s = app.http.listen(0, '127.0.0.1', () => r(s)); });
   t.after(() => { app.stop(); srv.close(); });
   return (p, headers = {}) => fetch(`http://127.0.0.1:${srv.address().port}${p}`, { headers });

@@ -6,14 +6,17 @@
 // stream. The session follows the SOT's sim.mission (mission-session.js); the
 // gRPC client only says which units exist.
 
+/** @returns {(() => void)[]} the session listeners' unsubscribe functions (the gRPC ones go with the caller's emitter) */
 function wireCollabSession({ grpcClient, missionSession, collabStore }) {
   collabStore.bindSession(() => missionSession.currentSeq());
-  // A new session means new unit ids: nobody's declarations carry over.
-  missionSession.onNewSession(() => collabStore.clear());
-  // A restored overlay is shown once the session has followed a fresh answer.
-  missionSession.onSettled(() => collabStore.noteSettled());
   grpcClient.on('unit', (u) => collabStore.observeUnit(u));
   grpcClient.on('gone', (id) => collabStore.release(id));
+  return [
+    // A new session means new unit ids: nobody's declarations carry over.
+    missionSession.onNewSession(() => collabStore.clear()),
+    // A restored overlay is shown once the session has followed a fresh answer.
+    missionSession.onSettled(() => collabStore.noteSettled()),
+  ];
 }
 
 module.exports = { wireCollabSession };

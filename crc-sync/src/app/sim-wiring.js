@@ -1,13 +1,16 @@
 'use strict';
 
 // Ties the SOT's sim answers to crc-sync (docs/adr/0167, docs/wip/DES-SSOT.md): `sim.time` into the mission clock
-// (sim/sim-time-poll.js) and `sim.mission` into the mission session (sim/mission-follower.js). One SOT client for both,
-// built on start() from the injected env (src/sot.js). An injected clock (the soak's) is not polled, and an injected
-// session (the soak's) is not followed: the soak names its own time and mission. wireSessionRolls is what a roll does.
+// (sim/sim-time-poll.js) and its theater into the mission picture (sim/mission-picture.js), and `sim.mission` into the
+// mission session (sim/mission-follower.js). One SOT client for both, built on start() from the injected env (src/sot.js).
+// An injected clock (the soak's) is not polled, and an injected session (the soak's) is not followed: the soak names its
+// own time and mission. wireMissionPicture is what a ready picture does, wireSessionRolls what a roll does.
 
 const { createSot } = require('../sot');
 const { startSimTimePoll } = require('../sim/sim-time-poll');
 const { followMission } = require('../sim/mission-follower');
+const { createMissionPicture } = require('../sim/mission-picture');
+const { reportUnresolvedSelectors } = require('../efsp/position-coverage');
 const log = require('../log').logger('app');
 
 /**
@@ -16,22 +19,33 @@ const log = require('../log').logger('app');
  * @param {object|null|undefined} d.sot the SOT client; undefined builds one with createSot(env)
  * @param {boolean} d.pollClock true when the clock is crc-sync's own MissionClock
  * @param {boolean} d.followSession true when the session is crc-sync's own MissionSession
- * @param {{apply: Function}} d.missionClock
+ * @param {{apply: Function, theater: string|null}} d.missionClock
+ * @param {{noteTheater: Function}} d.missionPicture wireMissionPicture's
  * @param {{apply: Function}} d.missionSession
  * @param {{broadcastGameTime: Function, broadcastTheater: Function}} d.wsHub
  * @param {{noteClock: () => boolean}} d.theaterContext
- * @returns {{start: () => void, stop: () => void}}
+ * @returns {{start: () => void, stop: () => void, polling: () => boolean}} `polling()` is true while the sim.time poll runs
+ *   (a clock to poll and a SOT to ask): the clock-source ticker stands in for it otherwise (app/tickers.js)
  */
-function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionClock, missionSession, wsHub, theaterContext }) {
+function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionClock, missionPicture, missionSession, wsHub, theaterContext }) {
   let stopPoll = () => {};
   let follower = { stop() {} };
-  // After every sim.time answer: the clients' Zulu clock, and the theater message when a new mission date moved the variation.
-  const onSimTimeApplied = () => { wsHub.broadcastGameTime(); if (theaterContext.noteClock()) wsHub.broadcastTheater(); };
+  let polling = false;
+  // After every sim.time answer: the clients' Zulu clock, the theater message when a new mission date moved the variation,
+  // and, on an OK answer, its theater into the mission picture.
+  const onSimTimeApplied = (known) => {
+    wsHub.broadcastGameTime();
+    if (theaterContext.noteClock()) wsHub.broadcastTheater();
+    if (known && known.state === 'OK') missionPicture.noteTheater(missionClock.theater);
+  };
 
   function start() {
     if (!pollClock && !followSession) return;
     const sot = sotDep !== undefined ? sotDep : createSot(env);
-    if (pollClock) stopPoll = startSimTimePoll({ sot, clock: missionClock, onApplied: onSimTimeApplied });
+    if (pollClock) {
+      stopPoll = startSimTimePoll({ sot, clock: missionClock, onApplied: onSimTimeApplied });
+      polling = sot !== null;
+    }
     if (followSession) follower = followMission({ sot, session: missionSession });
   }
 
@@ -40,9 +54,53 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
     follower.stop();
     stopPoll = () => {};
     follower = { stop() {} };
+    polling = false;
   }
 
-  return { start, stop };
+  return { start, stop, polling: () => polling };
+}
+
+/**
+ * The mission picture (sim/mission-picture.js) and what it does when ready: everything that belongs to the theater. The
+ * load's own half (clearing tracks, coverage and correlations) stays on the gRPC mission load (app/feed-handlers.js).
+ * Every session roll re-reads the wind for the runways too: the session may roll after the picture, when the SOT answers.
+ * @param {object} d
+ * @param {object|null} d.airfields src/airfields.js's index
+ * @param {{onNewSession: Function}} d.missionSession
+ * @param {object} d.wsHub setMissionData, broadcastGameTime, broadcastTheater
+ * @param {{setMission: Function}} d.theaterContext
+ * @param {object} d.facilityConfig
+ * @param {() => object[]} d.currentRadars
+ * @param {{loadTheater: Function}} d.terrainStore
+ * @param {{reset: Function, refresh: Function}} d.airportWeather
+ * @param {(picture: object) => void} d.deriveActiveRunwaysFromWind app/active-runway.js
+ * @returns {{noteLoad: Function, noteTheater: Function, last: () => object|null}}
+ */
+function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, deriveActiveRunwaysFromWind }) {
+  const picture = createMissionPicture({
+    airfields,
+    onReady: (mission) => {
+      wsHub.setMissionData(mission);
+      wsHub.broadcastGameTime();
+      theaterContext.setMission(mission);
+      wsHub.broadcastTheater();
+      log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
+      // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
+      // selector naming an airfield the map lacks is legitimate config.
+      reportUnresolvedSelectors(facilityConfig, currentRadars());
+      // The theater's terrain cache (docs/adr/0133): a local file the build command wrote, read here and nowhere else.
+      // No file means one log line and no masking; nothing asks DCS or the web for terrain.
+      terrainStore.loadTheater(mission.theatre);
+      airportWeather.reset();
+      airportWeather.refresh(mission);
+      deriveActiveRunwaysFromWind(mission); // L1 runway status: active runway from wind (H22)
+    },
+  });
+  missionSession.onNewSession(() => {
+    const last = picture.last();
+    if (last) deriveActiveRunwaysFromWind(last);
+  });
+  return picture;
 }
 
 /**
@@ -66,4 +124,4 @@ function wireSessionRolls({ missionSession, efsp, archive, deliver }) {
   });
 }
 
-module.exports = { createSimWiring, wireSessionRolls };
+module.exports = { createSimWiring, wireMissionPicture, wireSessionRolls };

@@ -43,7 +43,6 @@ const BACKOFF_BASE_MS   = 1000;
 const BACKOFF_CAP_MS    = 30000;
 const STREAM_STABLE_MS  = 5000;
 const END_LOG_WINDOW_MS = 60000; // at most one 'unit stream ended' line per window
-const GAMETIME_POLL_MS  =  5000; // poll scenario current time every 5 s
 // How long a channel may take to become READY before the attempt is abandoned
 // and a fresh one started. grpc-js opens its TCP connection with no connect
 // timeout, so a host that drops SYNs would otherwise cost the kernel's SYN
@@ -68,9 +67,6 @@ const CHANNEL_OPTS = {
   'grpc.http2.max_pings_without_data': 0,
 };
 
-/** An airport from _getAirbases -> the names DCS gave it (display name, internal name), for the ICAO lookup. */
-const DCS_NAMES = new WeakMap();
-
 function loadSvc(protoFile) {
   const pkg = protoLoader.loadSync(path.join(PROTO_ROOT, protoFile), PROTO_OPTS);
   return grpc.loadPackageDefinition(pkg);
@@ -87,8 +83,6 @@ class GrpcClient extends EventEmitter {
    * @param {number} [opts.connectBackoffCapMs] longest pause between abandoned attempts
    * @param {object} [opts.env]            the environment (default process.env): `CRCSYNC_DCS_GRPC_HOST` ?? `DCS_GRPC_HOST`, `DCS_GRPC_POLL_RATE`, `DCS_GRPC_MAX_BACKOFF`
    * @param {() => number} [opts.random]   the jitter's source, in [0, 1); Math.random unless a test scripts it
-   * @param {{icaoFor: Function}} [opts.airfields] src/airfields.js's index, built by the composition root; without it
-   *   every airport's `icao` stays null
    */
   constructor(opts = {}) {
     super();
@@ -98,7 +92,6 @@ class GrpcClient extends EventEmitter {
     this._backoffCap   = opts.backoffCapMs  || BACKOFF_CAP_MS;
     this._stableMs     = opts.stableMs      || STREAM_STABLE_MS;
     this._random       = opts.random        || Math.random;
-    this._airfields    = opts.airfields     || null;
     this._connectTimeout    = opts.connectTimeoutMs    || CONNECT_TIMEOUT_MS;
     this._connectBackoffCap = opts.connectBackoffCapMs || CONNECT_BACKOFF_CAP_MS;
     this._channel           = null; // the one channel all eight clients share
@@ -127,8 +120,6 @@ class GrpcClient extends EventEmitter {
     this._unitTimer      = null;
     this._eventTimer     = null;
     this._weatherTimer   = null;
-    this._gameTimeTimer  = null;
-    this._gameTimeEpoch  = 0; // bumped on a mission_start and on (re)connect: an answer to an older request is dropped (ADR 0129)
     this._unitSvc        = null;
     this._evalErrorLoggedAt = 0;
     this._statusTimer        = null; // debounce for 'reconnecting' broadcasts
@@ -165,7 +156,6 @@ class GrpcClient extends EventEmitter {
     this._startEventStream();
     this._startUnitKeepalive();
     this._startWeatherPoll();
-    this._startGameTimePoll();
 
     this._fetchMissionWithRetry();
   }
@@ -324,9 +314,9 @@ class GrpcClient extends EventEmitter {
   close() {
     this._closed = true;
     for (const t of [this._unitTimer, this._eventTimer, this._missionRetryTimer, this._statusTimer, this._connectTimer, this._rebuildTimer]) clearTimeout(t);
-    for (const t of [this._weatherTimer, this._gameTimeTimer, this._keepaliveTimer]) clearInterval(t);
+    for (const t of [this._weatherTimer, this._keepaliveTimer]) clearInterval(t);
     this._missionRetryTimer = this._statusTimer = this._rebuildTimer = null;
-    this._weatherTimer = this._gameTimeTimer = this._keepaliveTimer = null;
+    this._weatherTimer = this._keepaliveTimer = null;
     this._closeClients();
     this._state = 'disconnected';
   }
@@ -433,29 +423,6 @@ class GrpcClient extends EventEmitter {
     );
   }
 
-  // ── Game time poll ────────────────────────────────────────────────────────
-  // `datetime` is an ISO 8601 string of the mission's in-game LOCAL time (the
-  // mission date plus timer.getAbsTime()), whatever its suffix says.
-  // mission-clock.js turns it into Zulu with the theater's fixed offset.
-
-  _startGameTimePoll() {
-    this._fetchGameTime();
-    this._gameTimeTimer = setInterval(() => this._fetchGameTime(), GAMETIME_POLL_MS);
-  }
-
-  // An answer to a request asked before the last mission_start or reconnect is dropped: it can carry the old
-  // mission's time after the clock has forgotten it (ADR 0129). During a pause the requests queue and all answer
-  // on the unpause, with the same epoch, which is right.
-  _fetchGameTime() {
-    if (!this._missionSvc) return;
-    const epoch = this._gameTimeEpoch;
-    this._missionSvc.GetScenarioCurrentTime({}, (err, res) => {
-      if (err || !res || !res.datetime) return;
-      if (epoch !== this._gameTimeEpoch) return;
-      this.emit('game-time', res.datetime);
-    });
-  }
-
   // ── Mission scripting ─────────────────────────────────────────────────────
 
   /**
@@ -546,15 +513,11 @@ class GrpcClient extends EventEmitter {
 
     stream.on('data', (event) => {
       if (stream !== this._eventStream) return; // stale — ignore
+      // Only a cue to read this mission's data again. Whether it is a new mission is the SOT's to say (sim.mission,
+      // mission-session.js); the time and the theater are the SOT's too (sim.time).
       if (event.mission_start) {
         log.info('mission_start event');
-        // Before the fetch: a mission_start is a new mission even when the
-        // mission-load that follows looks the same (mission-session.js, ADR 0086).
-        // A time answer still in flight belongs to the mission before (ADR 0129).
-        this._gameTimeEpoch++;
-        this.emit('mission-start');
         this._fetchMissionWithRetry();
-        this._fetchGameTime(); // the clock forgot its sample: do not wait out a poll for the new mission's time
       }
     });
 
@@ -584,23 +547,16 @@ class GrpcClient extends EventEmitter {
   // ── Mission data ──────────────────────────────────────────────────────────
 
   async fetchMissionData() {
-    const [blue, red, airbases, waypoints, drawings, theatre] = await Promise.allSettled([
+    const [blue, red, airbases, waypoints, drawings] = await Promise.allSettled([
       this._getBullseye(3), // COALITION_BLUE
       this._getBullseye(2), // COALITION_RED
       this._getAirbases(),
       this._getNavpoints(),
       this._getDrawings(),
-      this._getTheatre(),
     ]);
 
-    const theatreName = theatre.status === 'fulfilled' ? theatre.value : null;
+    // No theater here: it is the SOT's (sim.time). sim/mission-picture.js joins the two and fills in each airport's ICAO.
     const airports = airbases.status === 'fulfilled' ? airbases.value : [];
-    // The ICAO code is the theater's (refdata/airfields/<theatre>.json), so it is filled in once both have settled.
-    for (const a of airports) {
-      const names = DCS_NAMES.get(a) || [];
-      a.icao = this._airfields ? this._airfields.icaoFor(theatreName, ...names) : null;
-    }
-
     return {
       bullseye: {
         blue: blue.status === 'fulfilled' ? blue.value : null,
@@ -609,21 +565,7 @@ class GrpcClient extends EventEmitter {
       airports,
       waypoints: waypoints.status === 'fulfilled' ? waypoints.value : [],
       drawings:  drawings.status  === 'fulfilled' ? drawings.value  : [],
-      // Theatre (map) name, e.g. "Syria" — matches the identifiers in
-      // the theater keys of refdata/theaters.json. Used client-side purely
-      // for the grid-convergence correction on heading readouts (see
-      // crc-desktop/app/public/js/geo.js), not for anything gameplay-critical.
-      theatre:   theatreName,
     };
-  }
-
-  _getTheatre() {
-    return new Promise((resolve, reject) => {
-      this._worldSvc.GetTheatre({}, (err, res) => {
-        if (err || !res || !res.theatre) return reject(err || new Error('no theatre'));
-        resolve(res.theatre);
-      });
-    });
   }
 
   _getBullseye(coalitionNum) {
@@ -643,16 +585,15 @@ class GrpcClient extends EventEmitter {
           .filter(a => this._airbaseCatNum(a.category) === 1) // AIRDROME only
           .map(a => {
             const name = a.display_name || a.name;
-            const airport = {
+            return {
               name,
-              icao:      null, // fetchMissionData fills it in from the theater's refdata
+              icao:      null, // sim/mission-picture.js fills it in from the theater's refdata
               coalition: this._coalNum(a.coalition),
               lat:       a.position ? a.position.lat  : 0,
               lon:       a.position ? a.position.lon  : 0,
               elev:      a.position ? Math.round(a.position.alt) : 0,
+              dcsNames:  [a.display_name, a.name], // the names DCS gave it, for the ICAO lookup; never sent to a client
             };
-            DCS_NAMES.set(airport, [a.display_name, a.name]);
-            return airport;
           });
         resolve(airports);
       });
@@ -837,10 +778,7 @@ return net.lua2json(result)
   _setState(state) {
     if (this._state === state) return;
     this._state = state;
-    if (state === 'connected') this._gameTimeEpoch++; // whatever was asked before the reconnect is the old link's
-    // Every change, at once: the mission clock holds through a pause only while the link is up (ADR 0129).
     this.emit('link', state);
-    if (state === 'connected') this._fetchGameTime(); // the clock forgot its sample on 'link'
 
     if (state === 'reconnecting') {
       // Brief reconnects (stream ended + restarted within 4 s) are invisible to

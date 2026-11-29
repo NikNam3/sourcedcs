@@ -16,10 +16,10 @@ const COVERAGE_TICK_MS = 250;
  * @param {object} d everything a tick reads or drives: wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext,
  *   missionClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors (monitors.js),
  *   airportWeather, airspaceCalendar, archive (archive.js), `missionState` (`{ lastMissionData }`, kept by the gRPC handlers),
- *   `clockPolled` (true when app/sim-wiring.js polls sim.time into the clock)
+ *   `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, airspaceCalendar, archive, missionState, clockPolled = false }) {
+function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, airspaceCalendar, archive, missionState, clockPolled = () => false }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   const { obligationMonitor, correlationReconciler, efspInstrumentation, conformanceMonitor, surveillanceHints, conflictAlertMonitor, airspaceEntryAlertMonitor, tofiRegimeMonitor, carrierTick, parMonitor, broadcastEfspAlerts } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
@@ -43,9 +43,10 @@ function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveil
       coverageEngine.tick(positionCoverage.activeRadars(), trackStore.getAll(), wsHub.getMissionData());
     } },
     // An injected clock (the soak's) has no sim.time poll to broadcast after each answer, so this does it: on the wall
-    // clock every 5 s, and when the source changes. With the poll running (clockPolled) the poll's own callback does both.
+    // clock every 5 s, and when the source changes. While the poll runs (clockPolled()) the poll's own callback does both; with no
+    // SOT to ask the poll applies its one null and stops, and this does them again.
     { name: 'clock-source', periodMs: 5000, tick: () => {
-      if (clockPolled) return;
+      if (clockPolled()) return;
       const source = missionClock.source;
       if (source === 'WALL' || source !== lastClockSource) wsHub.broadcastGameTime();
       if (theaterContext.noteClock()) wsHub.broadcastTheater();

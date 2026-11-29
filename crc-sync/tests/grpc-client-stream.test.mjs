@@ -72,7 +72,6 @@ server.addService(
       call.on('error', () => {});
       fake.onStreamEvents(call);
     },
-    GetScenarioCurrentTime(_call, cb) { cb(null, { datetime: '2026-09-30T12:00:00Z' }); },
   },
 );
 const port = await new Promise((resolve, reject) =>

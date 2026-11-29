@@ -9,10 +9,10 @@ const { createAirfieldIndex } = require('./src/airfields');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 
-// One airfield ICAO index for the gRPC client (airport tags) and the Boards (divert destinations); it reads refdata/ on
-// first use per theater, not here.
+// One airfield ICAO index for the mission picture (airport tags) and the Boards (divert destinations); it reads refdata/
+// on first use per theater, not here.
 const airfields  = createAirfieldIndex(process.env);
-const grpcClient = new GrpcClient({ airfields });
+const grpcClient = new GrpcClient();
 const srsClient  = new SrsClient();
 const app = createApp({ env: process.env, grpcClient, srsClient, airfields });
 app.start();

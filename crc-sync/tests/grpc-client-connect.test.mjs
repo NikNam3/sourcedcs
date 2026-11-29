@@ -76,7 +76,6 @@ test('once DCS answers, the client connects and streams units within one bound',
       call.write({ time: 1, unit: { id: 7, name: 'u7', callsign: 'c7', coalition: 'COALITION_BLUE', type: 'F-16C', position: { lat: 35, lon: 36, alt: 100 }, group: { category: 'GROUP_CATEGORY_AIRPLANE' } } });
     },
     StreamEvents(call) { call.on('error', () => {}); },
-    GetScenarioCurrentTime(_c, cb) { cb(null, { datetime: '2026-09-30T12:00:00Z' }); },
   });
   await new Promise((resolve, reject) => server.bindAsync(`127.0.0.1:${hole.port}`, grpc.ServerCredentials.createInsecure(), (e) => e ? reject(e) : resolve()));
   t.after(() => server.forceShutdown());
@@ -97,7 +96,7 @@ test('close() stops the abandon loop and leaves no timers', async (t) => {
   c.close();
   const n = hole.connections.length;
   for (const k of ['_connectTimer', '_rebuildTimer', '_unitTimer', '_eventTimer', '_statusTimer', '_missionRetryTimer',
-    '_weatherTimer', '_gameTimeTimer', '_keepaliveTimer']) assert.equal(c[k], null, k);
+    '_weatherTimer', '_keepaliveTimer']) assert.equal(c[k], null, k);
   assert.equal(c._channel, null);
   await new Promise((r) => setTimeout(r, 700)); // three bounds
   assert.equal(hole.connections.length, n, 'no new attempt after close');

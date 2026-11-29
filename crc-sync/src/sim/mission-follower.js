@@ -18,6 +18,11 @@ function followMission({ sot, session }) {
   let reading = false;
   let again = false;
 
+  // A throw from the session is its own failure, not a failed read.
+  function apply(known) {
+    try { session.apply(known); } catch (err) { log.error('sim.mission apply failed', { error: err && err.message }); }
+  }
+
   async function read() {
     if (stopped) return;
     if (reading) { again = true; return; }
@@ -27,7 +32,7 @@ function followMission({ sot, session }) {
         again = false;
         try {
           const known = await sot.get('sim', 'mission');
-          if (!stopped) session.apply(known);
+          if (!stopped) apply(known);
         } catch (err) {
           log.error('sim.mission read failed', { error: err && err.message });
         }

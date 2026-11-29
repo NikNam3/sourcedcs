@@ -1,21 +1,22 @@
 'use strict';
 
 // What createApp's start() attaches to the DCS-gRPC and SRS clients' events, in this order, and stop() detaches again: unit
-// telemetry into the TrackStore, the mission-load fan-out (clearing the picture, re-deriving everything that belonged to the
-// old theater), status and weather. The game clock and the mission session are not here: app/sim-wiring.js follows the SOT.
+// telemetry into the TrackStore, the mission load (clearing the picture, then handing the load to the mission picture),
+// status and weather. The game clock, the mission session and the theater are not here: app/sim-wiring.js follows the SOT,
+// and what belonged to the old theater is re-derived when the mission picture is ready (app/sim-wiring.js).
 
-const { reportUnresolvedSelectors } = require('../efsp/position-coverage');
 const { wireCollabSession } = require('../collab-wiring');
-const log = require('../log').logger('app');
 
 /**
  * @param {object} d
  * @param {{lastMissionData: object|null}} d.missionState written here on every mission load, read by the airport-weather ticker
+ * @param {{noteLoad: Function}} d.missionPicture sim/mission-picture.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, theaterContext, wsHub, correlationReconciler, coverageEngine, terrainStore, facilityConfig, currentRadars, airportWeather, deriveActiveRunwaysFromWind, collabStore, missionState }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, correlationReconciler, coverageEngine, collabStore, missionState, missionPicture }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
+  const unsubscribe = []; // the mission session's listeners, removed by detach() too
   function on(emitter, event, fn) { emitter.on(event, fn); attached.push([emitter, event, fn]); }
   const grpcTap = { on: (event, fn) => on(grpcClient, event, fn) };
 
@@ -44,39 +45,20 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
       // Do NOT add efsp.boardStore.clear()/efsp.flightDataStore.clear() here — EFSP
       // Strips are durably persisted and a bare mission-load (every gRPC connect) MUST NOT clear them (docs/adr/0002). The Board is
       // cleared only by the mission reset, which mission-session.js decides and app.js wires (docs/adr/0108).
-      wsHub.setMissionData(missionData);
-      wsHub.broadcastGameTime();
-      theaterContext.setMission(missionData);
-      wsHub.broadcastTheater();
-      log.info('mission init', { airports: missionData.airports.length, theater: missionData.theatre || 'unknown' });
-
-      // Which selectors found nothing in THIS theater — the only point at which
-      // that question has an answer, since a selector naming an airfield the map
-      // lacks is legitimate config.
-      const radars = currentRadars();
-      reportUnresolvedSelectors(facilityConfig, radars);
-
-      // The theater's terrain cache (docs/adr/0133): a local file the build command wrote, read here and nowhere else.
-      // No file means one log line and no masking; nothing asks DCS or the web for terrain.
-      terrainStore.loadTheater(missionData.theatre || null);
-
-      airportWeather.reset();
-      airportWeather.refresh(missionData);
-
-      // ── L1 runway status: active runway from wind (H22) ─────────────────────────
-      deriveActiveRunwaysFromWind(missionData);
-      // ── end L1 runway status ────────────────────────────────────────────────────
+      // The theater-dependent half waits for the SOT's theater (sim/mission-picture.js).
+      missionPicture.noteLoad(missionData);
     });
 
     on(grpcClient, 'status', (state) => wsHub.setGrpcStatus(state));
     on(grpcClient, 'weather', (data) => wsHub.setWeather(data));
-    wireCollabSession({ grpcClient: grpcTap, missionSession, collabStore }); // docs/adr/0094
+    unsubscribe.push(...wireCollabSession({ grpcClient: grpcTap, missionSession, collabStore })); // docs/adr/0094
 
     on(srsClient, 'status', (state) => wsHub.setSrsStatus(state));
   }
 
   function detach() {
     for (const [emitter, event, fn] of attached.splice(0)) emitter.removeListener(event, fn);
+    for (const off of unsubscribe.splice(0)) off();
   }
 
   return { attach, detach };
