@@ -5,6 +5,7 @@
 
 const { setTimeout: sleep } = require('node:timers/promises');
 
+const { isNotConfigured } = require('./not-configured.js');
 const { createStreamEvents } = require('./stream-events.js');
 
 const FIRST_DELAY_MS = 1000;
@@ -48,7 +49,7 @@ function createSseParser(onMessage) {
 // onResync(topic), onState(state, status?) and onError(error, context) (see stream-events.js). onState is called
 // only when the state changes: 'live'; 'reconnecting' after a drop, a network error, a 5xx or a silent stream
 // (nothing, not even a heartbeat, for staleAfterMs); 'refused' with the HTTP status for a 400, 401 or 403, retried
-// only every 30 s.
+// only every 30 s. A 503 NOT_CONFIGURED (the SOT has no app keys) is 'refused' with 503 too: not an outage.
 function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAfterMs = STALE_AFTER_MS }) {
   const abort = new AbortController();
   const events = createStreamEvents(handlers);
@@ -62,7 +63,8 @@ function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAf
     else events.state(next, status);
   };
 
-  // One connection: { kind: 'live', healthy } once it went live, 'refused' for a 400/401/403, 'failed' otherwise.
+  // One connection: { kind: 'live', healthy } once it went live, 'refused' for a 400/401/403 or a 503
+  // NOT_CONFIGURED, 'failed' otherwise.
   // Healthy (the backoff starts again from 1 s) means it got an event or stayed up HEALTHY_AFTER_MS.
   const connect = async () => {
     const headers = { authorization: `Bearer ${appKey}`, accept: 'text/event-stream' };
@@ -80,9 +82,12 @@ function subscribeStream({ baseUrl, appKey, fetchImpl, topics, handlers, staleAf
       return { kind: 'failed' };
     }
     if (res.status !== 200 || res.body === null) {
+      // The watchdog still runs while a 503's body is read, so a body that never ends cannot hang the loop.
+      const notConfigured = await isNotConfigured(res);
       clearTimeout(watchdog);
       await res.body?.cancel().catch(() => undefined);
-      return REFUSED.has(res.status) ? { kind: 'refused', status: res.status } : { kind: 'failed' };
+      if (notConfigured || REFUSED.has(res.status)) return { kind: 'refused', status: res.status };
+      return { kind: 'failed' };
     }
     setState('live');
     const since = Date.now();

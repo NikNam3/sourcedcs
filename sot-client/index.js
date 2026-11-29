@@ -1,10 +1,13 @@
 'use strict';
 // createSotClient: how an app reads, writes and follows the SOT. `get` answers what the SOT answers; while the SOT
 // cannot be reached (network error, timeout, 5xx) it hands back the last OK answer it saw, marked `old: true`.
-// A refusal (401, 403, 404) or a broken answer is never covered up by a remembered one.
+// A refusal (401, 403, 404), a SOT with no app keys (503 NOT_CONFIGURED) or a broken answer is never covered up by a
+// remembered one.
 
 const { createLastAnswers } = require('./last-answers.js');
+const { NOT_CONFIGURED, isNotConfigured } = require('./not-configured.js');
 const { subscribeStream } = require('./sse.js');
+const { checkTopics } = require('./topics.js');
 
 const TIMEOUT_MS = 3000;
 const REASON = /^[A-Z][A-Z0-9_]*$/;
@@ -60,6 +63,10 @@ function createSotClient({ baseUrl, appKey, fetchImpl = fetch, timeoutMs = TIMEO
     } catch {
       return unreachable();
     }
+    if (await isNotConfigured(res)) {
+      last.forget(topic);
+      return none(NOT_CONFIGURED);
+    }
     if (res.status >= 500) {
       await res.body?.cancel().catch(() => undefined);
       return unreachable();
@@ -106,6 +113,7 @@ function createSotClient({ baseUrl, appKey, fetchImpl = fetch, timeoutMs = TIMEO
   }
 
   function subscribe(topics, handlers = {}) {
+    checkTopics(topics);
     return subscribeStream({ baseUrl: base, appKey, fetchImpl, topics, handlers, staleAfterMs });
   }
 

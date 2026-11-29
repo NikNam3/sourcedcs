@@ -99,7 +99,7 @@ test('a POST by an app that is not a sender is 403', () =>
     assert.equal(typeof (reply.body as { error: unknown }).error, 'string');
   }));
 
-test('an invalid body or invalid JSON is 400 with error and detail', () =>
+test('an invalid body, invalid JSON or a bare primitive body is 400 with error and detail', () =>
   withNotes(async (call) => {
     const invalid = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":1}' });
     assert.deepEqual(invalid, {
@@ -112,6 +112,12 @@ test('an invalid body or invalid JSON is 400 with error and detail', () =>
     const body = malformed.body as { error: unknown; detail: unknown };
     assert.equal(typeof body.error, 'string');
     assert.equal(typeof body.detail, 'string');
+    // express.json() is strict: a bare primitive or null is 400 before the domain's validate.
+    for (const primitive of ['null', '"x"', '1', 'true']) {
+      const reply = await call('POST', '/v1/test/note', { key: 'wk', body: primitive });
+      assert.equal(reply.status, 400, primitive);
+      assert.equal((reply.body as { error: unknown }).error, 'invalid request', primitive);
+    }
   }));
 
 test('a malformed X-SOT-Actor header on POST is 400 with error and detail, and nothing is written', () =>

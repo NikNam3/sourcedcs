@@ -28,7 +28,7 @@ export type StreamErrorContext = {
 export type StreamHandlers = {
   onChange?: (change: Change) => void;
   onResync?: (topic: string) => void; // the cue to call `get` again
-  onState?: (state: StreamState, status?: number) => void; // status only with 'refused' (400, 401, 403)
+  onState?: (state: StreamState, status?: number) => void; // status only with 'refused' (400, 401, 403, 503)
   onError?: (error: unknown, context: StreamErrorContext) => void; // default: console.error, no payload values
 };
 
@@ -45,6 +45,7 @@ export type SotClientOptions = {
 export type SotClient = {
   get<T = unknown>(domain: string, item: string): Promise<Known<T>>;
   send(domain: string, item: string, body: unknown, actor?: Actor): Promise<SendResult>;
+  // Throws a TypeError for an empty list or a topic that is not `<domain>.<item>` with both parts names.
   subscribe(topics: readonly string[], handlers?: StreamHandlers): Subscription;
 };
 

@@ -232,3 +232,21 @@ test('a 200 body that stalls past the timeout is an outage', async () => {
     await sot.stop();
   }
 });
+
+test('a 503 NOT_CONFIGURED is NONE NOT_CONFIGURED, never a fallback, and forgets the remembered answer', async () => {
+  let reason = null;
+  const sot = await fakeSot((req, res) =>
+    reason === null ? json(res, 200, OK) : json(res, 503, { state: 'NONE', reason }),
+  );
+  try {
+    const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
+    assert.deepEqual(await client.get('test', 'note'), OK);
+    reason = 'NOT_CONFIGURED';
+    assert.deepEqual(await client.get('test', 'note'), { state: 'NONE', reason: 'NOT_CONFIGURED' });
+    // Forgotten: an outage now has nothing to fall back to.
+    reason = 'DB_UNAVAILABLE';
+    assert.deepEqual(await client.get('test', 'note'), { state: 'NONE', reason: 'UNREACHABLE' });
+  } finally {
+    await sot.stop();
+  }
+});

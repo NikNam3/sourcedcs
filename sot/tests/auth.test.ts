@@ -59,7 +59,7 @@ test('a wrong key, no header or a non-bearer header is 401', async () => {
 test('no keys configured at all is 503', async () => {
   assert.deepEqual(await whoAmI(new Map(), 'Bearer k1'), {
     status: 503,
-    body: { error: 'SOT app keys not configured' },
+    body: { state: 'NONE', reason: 'NOT_CONFIGURED' },
   });
 });
 

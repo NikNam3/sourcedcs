@@ -106,10 +106,11 @@ test('heartbeats keep a quiet stream live', async () => {
   }
 });
 
-test('a stream refused with 400, 401 or 403 reports refused with the status and waits the capped backoff', async () => {
+test('a stream refused with 400, 401, 403 or 503 NOT_CONFIGURED reports refused and waits the capped backoff', async () => {
+  const notConfigured = { state: 'NONE', reason: 'NOT_CONFIGURED' };
   await Promise.all(
-    [400, 401, 403].map(async (status) => {
-      const sot = await fakeSot((req, res) => json(res, status, { error: 'no' }));
+    [400, 401, 403, 503].map(async (status) => {
+      const sot = await fakeSot((req, res) => json(res, status, status === 503 ? notConfigured : { error: 'no' }));
       const states = [];
       const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
       const sub = client.subscribe(['test.note'], { onState: (...args) => states.push(args) });
@@ -177,7 +178,7 @@ test('a throwing onChange is reported through onError, and later events still ar
   const seen = [];
   const errors = [];
   const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
-  const sub = client.subscribe(['t'], {
+  const sub = client.subscribe(['test.t'], {
     onChange: (change) => {
       seen.push(change.seq);
       if (change.seq === 1) throw new Error('boom');
@@ -198,7 +199,7 @@ test('the default onError logs the event, topic and seq, never the payload', asy
   t.mock.method(console, 'error', (...args) => logged.push(args.join(' ')));
   const sot = await streamOnce('id: E~t=1\nevent: change\ndata: {"topic":"t","seq":1,"payload":"secret"}\n\n');
   const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
-  const sub = client.subscribe(['t'], {
+  const sub = client.subscribe(['test.t'], {
     onChange: () => {
       throw new Error('boom');
     },
@@ -219,7 +220,7 @@ test('a throwing onState does not kill the subscription', async () => {
   const seen = [];
   const errors = [];
   const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
-  const sub = client.subscribe(['t'], {
+  const sub = client.subscribe(['test.t'], {
     onState: () => {
       throw new Error('state boom');
     },
@@ -245,7 +246,7 @@ test('malformed event data is reported and skipped, not fatal', async () => {
   const seen = [];
   const errors = [];
   const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
-  const sub = client.subscribe(['t'], {
+  const sub = client.subscribe(['test.t'], {
     onChange: (change) => seen.push(change.seq),
     onError: (error, context) => errors.push(context),
   });
@@ -267,7 +268,7 @@ test('a stream that is accepted and dropped at once backs off', async () => {
     res.end();
   });
   const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
-  const sub = client.subscribe(['t'], {});
+  const sub = client.subscribe(['test.t'], {});
   try {
     assert.ok(await waitFor(() => at.length === 3), 'three tries within 5 s');
     assert.ok(at[2] - at[1] >= 1800, `the second wait doubled: ${String(at[2] - at[1])} ms`);
@@ -275,4 +276,31 @@ test('a stream that is accepted and dropped at once backs off', async () => {
     sub.close();
     await sot.stop();
   }
+});
+
+test('subscribe throws at once for an empty list or a topic that is not <domain>.<item> of names', () => {
+  let fetched = 0;
+  const fetchImpl = () => {
+    fetched += 1;
+    return Promise.reject(new Error('never'));
+  };
+  const client = createSotClient({ baseUrl: 'http://127.0.0.1:1', appKey: 'k1', fetchImpl });
+  assert.throws(() => client.subscribe([]), TypeError);
+  assert.throws(() => client.subscribe('test.note'), TypeError);
+  for (const bad of [
+    't',
+    'a.b.c',
+    'Test.note',
+    'test.',
+    '.note',
+    'te~st.note',
+    'test.no,te',
+    'test.no=te',
+    'a--b.c',
+    1,
+  ]) {
+    assert.throws(() => client.subscribe(['test.note', bad]), TypeError, String(bad));
+  }
+  assert.equal(fetched, 0);
+  client.subscribe(['flight-plans.dd1801']).close();
 });

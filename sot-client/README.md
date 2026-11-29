@@ -17,11 +17,15 @@ Answers `{ state: 'OK', value, asOf }` or `{ state: 'NONE', reason }`, as the SO
 - A network error, a timeout (3 s, `timeoutMs`), a body that breaks off while it is read, or a 5xx returns the remembered answer with `old: true` and its
   original `asOf`, or NONE `UNREACHABLE` if there is none. The remembered answer is never refreshed by itself and
   never written to disk.
-- 401, 403 and 404 are NONE `UNAUTHORIZED`, `FORBIDDEN` and `UNKNOWN_ITEM`, and a 200 that is not an Answer is NONE
-  `BAD_RESPONSE` (a body that arrived whole but is not an Answer). These are never covered by a remembered
-  answer: a refusal or a broken answer is not an outage.
+- 401, 403 and 404 are NONE `UNAUTHORIZED`, `FORBIDDEN` and `UNKNOWN_ITEM`, a 503 NONE `NOT_CONFIGURED` (the SOT
+  runs with no app keys set) is NONE `NOT_CONFIGURED`, and a 200 that is not an Answer is NONE `BAD_RESPONSE` (a
+  body that arrived whole but is not an Answer). These are never covered by a remembered answer, and each forgets
+  it: a refusal, an unconfigured SOT or a broken answer is not an outage.
 
 ## `send(domain, item, body, actor?)`
+
+`body` must be a JSON object or array: the SOT parses strictly, so a bare primitive or `null` is a 400 before the
+domain ever validates it.
 
 POSTs `body` as JSON, with `actor` (`{ sub, name }`) in `X-SOT-Actor`. Returns `{ ok: true, seq }`, or
 `{ ok: false, status, error }`: the SOT's status and error, or status `0` and `unreachable` when the request never
@@ -30,7 +34,8 @@ may still have reached the SOT and been applied. A caller that retries must expe
 
 ## `subscribe(topics, { onChange, onResync, onState })`
 
-Follows `GET /v1/stream` for topics named `<domain>.<item>`. `onChange({ topic, seq, payload })` per change;
+Follows `GET /v1/stream` for topics named `<domain>.<item>`, each part a name (`/^[a-z0-9]+(-[a-z0-9]+)*$/`). An
+empty list or any other topic throws a `TypeError` at once, instead of a stream the SOT refuses forever. `onChange({ topic, seq, payload })` per change;
 `onResync(topic)` when the SOT cannot replay a topic, the cue to call `get` again; `onError(error, context)` when
 a handler throws or an event's data is malformed (default: `console.error` with the event, topic and seq, never
 payload values). The stream moves past such an event and goes on; it is never redelivered. `onState(state,
@@ -42,7 +47,8 @@ status?)` when the connection's state changes:
   30 s, sending the last event id as `Last-Event-ID`, so changes made while it was away are replayed. The backoff
   starts again from 1 s only after a connection that got an event or stayed up 10 s, so a SOT that accepts and
   drops at once is backed off.
-- `'refused'`, with the HTTP status: a 400, 401 or 403. It retries every 30 s.
+- `'refused'`, with the HTTP status: a 400, 401 or 403, or 503 for a SOT with no app keys (NONE `NOT_CONFIGURED`).
+  It retries every 30 s.
 
 Returns `{ close() }`.
 

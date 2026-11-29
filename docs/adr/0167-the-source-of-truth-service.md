@@ -75,9 +75,11 @@ so no change is lost or sent twice across the switch, and a gap seen live is a `
 
 Every response is JSON, never Express's HTML page and never a stack.
 
-- 401 missing or wrong key; 503 `{ error: 'SOT app keys not configured' }` when no key is set at all (as
-  `service-token.js`). Keys are compared as SHA-256 hashes with `timingSafeEqual`, against every key.
-- 403 not a sender; 400 invalid body, bad JSON or a malformed `X-SOT-Actor`; 404 unknown item or route.
+- 401 missing or wrong key; 503 `{ state: 'NONE', reason: 'NOT_CONFIGURED' }` when no key is set at all (the
+  status as `service-token.js`; the reason tells a client it is not an outage). Keys are compared as SHA-256 hashes with `timingSafeEqual`, against every key.
+- 403 not a sender; 400 invalid body, bad JSON or a malformed `X-SOT-Actor`; 404 unknown item or route. A change
+  body is a JSON object or array: `express.json()` stays strict, so a bare primitive or `null` is 400 before the
+  domain's `validate` sees it.
 - **503 `{ state: 'NONE', reason: 'DB_UNAVAILABLE' }` only for a database that is unreachable or going away**:
   connection errors (`ECONNREFUSED`, `ECONNRESET`, `ETIMEDOUT`, …, pg's and PGlite's connection-lost messages),
   SQLSTATE class `08` and `57P01`-`57P03` (`sot/src/db/database-error.ts`). `GET /healthz` answers the same 503
@@ -114,15 +116,17 @@ CommonJS, no dependencies, with types (`index.d.ts`).
 - **`get(domain, item)`** remembers the last `OK` answer per item, in memory only. A network error, a timeout (3 s),
   a 5xx or a body that breaks off while it is read returns that answer with `old: true` and its original `asOf`, or
   `NONE UNREACHABLE` if there is none. A definite answer (a 200 `NONE`, a 401, 403 or 404) forgets it; 401, 403 and
-  404 are `NONE UNAUTHORIZED`, `FORBIDDEN` and `UNKNOWN_ITEM`, and a 200 that is not an Answer is `NONE BAD_RESPONSE`.
-  A refusal is never covered by a remembered answer.
+  404 are `NONE UNAUTHORIZED`, `FORBIDDEN` and `UNKNOWN_ITEM`, a 503 `NONE NOT_CONFIGURED` is `NONE NOT_CONFIGURED`
+  (and forgets it too), and a 200 that is not an Answer is `NONE BAD_RESPONSE`. A refusal is never covered by a
+  remembered answer.
 - **`send(domain, item, body, actor?)`** returns `{ ok: true, seq }` or `{ ok: false, status, error }`; status `0`,
   `unreachable` when no answer came. **A send that timed out may have landed**: a caller that retries must expect its
   change may already be in.
 - **`subscribe(topics, handlers)`** follows the SSE stream with `Last-Event-ID` resume. On a drop, a failed request,
   a 5xx or 45 s without an event or heartbeat it reconnects after 1 s, 2 s, 4 s … at most 30 s, and the backoff
-  starts again only after a healthy connection (one that got an event or stayed up 10 s). A 400, 401 or 403 is
-  `onState('refused', status)`, retried every 30 s. A handler that throws, or an event with malformed data, is
+  starts again only after a healthy connection (one that got an event or stayed up 10 s). A 400, 401, 403 or 503
+  `NOT_CONFIGURED` is `onState('refused', status)`, retried every 30 s. An empty topic list or a topic that is not
+  `<domain>.<item>` of names throws at once. A handler that throws, or an event with malformed data, is
   reported through `onError` and skipped: it is never redelivered.
 
 ### 8. Deploy
@@ -156,7 +160,7 @@ CommonJS, no dependencies, with types (`index.d.ts`).
 | `sot/src/stream/cursor.ts`, `hub.ts`, `sse-route.ts` | the cursor, the in-process hub, `/v1/stream` |
 | `sot/src/db/db.ts`, `pg.ts`, `pglite.ts`, `migrate.ts`, `database-error.ts` | the `Db` interface, Postgres, PGlite for tests, migrations, which errors mean unavailable |
 | `sot/migrations/core/0001_core.sql` | `sot_core`: meta (epoch), topics, events, audit |
-| `sot-client/index.js`, `last-answers.js`, `sse.js`, `stream-events.js` | `get`/`send`, the last-answer memory, the stream connection with its backoff, handing events to the handlers |
+| `sot-client/index.js`, `last-answers.js`, `sse.js`, `stream-events.js`, `not-configured.js`, `topics.js` | `get`/`send`, the last-answer memory, the stream connection with its backoff, handing events to the handlers, the 503 `NOT_CONFIGURED` test, topic names |
 
 ## Consequences
 

@@ -1,10 +1,13 @@
 // The app-key gate: every SOT route an app calls sits behind it. It names the calling app in res.locals.app.
 // Status policy, as crc-sync's service-token.js: no keys configured -> 503 (an operator problem, never
-// mistaken for a bad caller); a missing or wrong key -> 401.
+// mistaken for a bad caller), as the Answer NONE NOT_CONFIGURED so a client tells it from an outage; a missing or
+// wrong key -> 401.
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 import type express from 'express';
+
+import { none } from '../answer.ts';
 
 const BEARER = 'Bearer ';
 
@@ -15,7 +18,7 @@ export function requireApp(appKeys: ReadonlyMap<string, string>): express.Reques
   const hashed = [...appKeys].map(([app, key]) => ({ app, hash: sha256(key) }));
   return (req, res, next) => {
     if (hashed.length === 0) {
-      res.status(503).json({ error: 'SOT app keys not configured' });
+      res.status(503).json(none('NOT_CONFIGURED'));
       return;
     }
     const app = matchingApp(hashed, req.headers.authorization);
