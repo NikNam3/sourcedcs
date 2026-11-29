@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { submitChange } from '../src/changes.ts';
+import { recordChange, submitChange } from '../src/changes.ts';
 import type { Db } from '../src/db/db.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
@@ -167,4 +167,35 @@ test('a publish that throws does not fail the committed send, and its message is
     assert.ok(!line.includes('secret-value'), line);
     assert.match(line, /^publishing test\.note seq 1 failed: Error\n\s+at /);
     assert.deepEqual(await eventSeqs(db), [1]);
+  }));
+
+test('recordChange numbers, audits and publishes an internal change', () =>
+  withDb(async (db) => {
+    const published: { topic: string; seq: number; payload: unknown }[] = [];
+    const hub = {
+      publish(topic: string, seq: number, payload: unknown) {
+        published.push({ topic, seq, payload });
+      },
+    };
+    const record = (text: string) =>
+      recordChange(db, {
+        topic: 'test.note',
+        app: 'sot',
+        actor: ACTOR,
+        body: { text },
+        apply: (tx) => noteItem.apply(tx, { text }),
+        hub,
+      });
+    assert.deepEqual(await record('one'), { seq: 1 });
+    assert.deepEqual(await record('two'), { seq: 2 });
+    const audit = await db.query<{ app: string; item: string }>('select app, item from sot_core.audit order by id');
+    assert.deepEqual(audit.rows, [
+      { app: 'sot', item: 'test.note' },
+      { app: 'sot', item: 'test.note' },
+    ]);
+    assert.deepEqual(
+      published.map((event) => event.seq),
+      [1, 2],
+    );
+    assert.deepEqual(published[0], { topic: 'test.note', seq: 1, payload: { text: 'one' } });
   }));

@@ -2,7 +2,15 @@
 
 import { isName } from './names.ts';
 
-export type SotConfig = { port: number; databaseUrl: string; appKeys: ReadonlyMap<string, string> };
+export type SotConfig = {
+  port: number;
+  databaseUrl: string;
+  dcsHost: string;
+  appKeys: ReadonlyMap<string, string>;
+};
+
+// The app id the SOT writes its own changes as (ADR 0167 §3). No SOT_KEY_* may define it.
+export const SOT_APP_ID = 'sot';
 
 const DEFAULT_PORT = 3100;
 const KEY_PREFIX = 'SOT_KEY_';
@@ -10,7 +18,19 @@ const KEY_PREFIX = 'SOT_KEY_';
 type Env = Record<string, string | undefined>;
 
 export function readConfig(env: Env): SotConfig {
-  return { port: readPort(env), databaseUrl: readDatabaseUrl(env), appKeys: readAppKeys(env) };
+  return {
+    port: readPort(env),
+    databaseUrl: readDatabaseUrl(env),
+    dcsHost: readDcsHost(env),
+    appKeys: readAppKeys(env),
+  };
+}
+
+// The DCS-gRPC server the SOT reads the sim from, as host:port.
+export function readDcsHost(env: Env): string {
+  const host = env['SOT_DCS_GRPC_HOST'];
+  if (host === undefined || host === '') throw new Error('SOT_DCS_GRPC_HOST is not set');
+  return host;
 }
 
 // server.ts needs these two before createApp (to build the Db and to listen); they are readConfig's own parsers.
@@ -35,7 +55,7 @@ export function readPort(env: Env): number {
 // Every non-empty SOT_KEY_<APP> defines app id <app>, lower-cased with _ as - (SOT_KEY_CRC_SYNC: crc-sync).
 // There is no built-in app list: an app without a key cannot authenticate.
 // Start-up errors (each names the variables, never a key): a bare SOT_KEY_, an app id that is not a NAME
-// (names.ts), two variables for one app id, and two apps with the same key (the SOT tells apps apart by their key).
+// (names.ts), the SOT's own app id, two variables for one app id, and two apps with the same key (the SOT tells apps apart by their key).
 function readAppKeys(env: Env): ReadonlyMap<string, string> {
   const appKeys = new Map<string, string>();
   const variableOfApp = new Map<string, string>();
@@ -47,6 +67,7 @@ function readAppKeys(env: Env): ReadonlyMap<string, string> {
     if (!isName(app)) {
       throw new Error(`${name} gives app id ${JSON.stringify(app)}, not a valid name: use SOT_KEY_<WORD>_<WORD>`);
     }
+    if (app === SOT_APP_ID) throw new Error(`${name} names the SOT itself: app ${SOT_APP_ID} is reserved`);
     const sameApp = variableOfApp.get(app);
     if (sameApp !== undefined) throw new Error(`${sameApp} and ${name} both define app ${app}`);
     const sameKey = variableOfKey.get(key);

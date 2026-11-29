@@ -7,8 +7,9 @@ import express from 'express';
 
 import { createApp, type Db } from '../src/app.ts';
 import { healthRoutes } from '../src/routes/health.ts';
+import { BASE_ENV } from './helpers/env.ts';
 
-const ENV = { SOT_DATABASE_URL: 'postgres://unused' };
+const ENV = BASE_ENV;
 
 function fakeDb(query: Db['query']): Db {
   return {

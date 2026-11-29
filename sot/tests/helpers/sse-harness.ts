@@ -12,8 +12,9 @@ import { createPgliteDb } from '../../src/db/pglite.ts';
 import type { DomainRegistry } from '../../src/domains/registry.ts';
 import { createHub, type Hub } from '../../src/stream/hub.ts';
 import { createNotesTable, testDomain } from './fake-domain.ts';
+import { BASE_ENV } from './env.ts';
 
-export const ENV = { SOT_DATABASE_URL: 'postgres://unused', SOT_KEY_WRITER: 'wk', SOT_KEY_READER: 'rk' };
+export const ENV = { ...BASE_ENV, SOT_KEY_WRITER: 'wk', SOT_KEY_READER: 'rk' };
 export const REGISTRY: DomainRegistry = { domains: [testDomain] };
 export const TOPIC = 'test.note';
 

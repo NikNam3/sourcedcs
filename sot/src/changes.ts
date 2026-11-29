@@ -33,6 +33,30 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
   if (!checked.ok) return { status: 400, error: 'invalid body', detail: checked.detail };
   const { value } = checked;
 
+  const { seq } = await recordChange(db, {
+    topic,
+    app: args.app,
+    actor: args.actor,
+    body: value,
+    apply: (tx) => args.def.apply(tx, value),
+    hub: args.hub,
+  });
+  return { status: 200, seq };
+}
+
+export type RecordArgs = {
+  topic: string;
+  app: string;
+  actor: Actor;
+  body: unknown;
+  apply: (tx: Db) => Promise<unknown>;
+  hub: Pick<Hub, 'publish'>;
+};
+
+// Steps 3 and 4 of the pipeline, with no sender check and no validation: submitChange calls it after both, and the
+// SOT calls it directly for its own changes (app sot).
+export async function recordChange(db: Db, args: RecordArgs): Promise<{ seq: number }> {
+  const { topic } = args;
   const committed = await db.transaction(async (tx) => {
     // The row lock serialises every change to the topic, so each gets the next seq exactly once.
     await tx.query('insert into sot_core.topics (topic) values ($1) on conflict (topic) do nothing', [topic]);
@@ -42,7 +66,7 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
     const row = rows[0];
     if (row === undefined) throw new Error(`topic ${topic} has no row after its upsert`);
     const newSeq = Number(row.seq) + 1;
-    const payload = (await args.def.apply(tx, value)) ?? null;
+    const payload = (await args.apply(tx)) ?? null;
     await tx.query('insert into sot_core.events (topic, seq, payload) values ($1, $2, $3::jsonb)', [
       topic,
       newSeq,
@@ -51,7 +75,7 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
     await tx.query('update sot_core.topics set seq = $2 where topic = $1', [topic, newSeq]);
     await tx.query(
       'insert into sot_core.audit (app, actor_sub, actor_name, item, change) values ($1, $2, $3, $4, $5::jsonb)',
-      [args.app, args.actor.sub, args.actor.name, topic, JSON.stringify({ body: value })],
+      [args.app, args.actor.sub, args.actor.name, topic, JSON.stringify({ body: args.body })],
     );
     await tx.query('delete from sot_core.events where topic = $1 and seq <= $2', [topic, newSeq - EVENTS_KEPT]);
     return { seq: newSeq, payload };
@@ -61,5 +85,5 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
   } catch (error) {
     console.error(`publishing ${topic} seq ${String(committed.seq)} failed: ${describeError(error)}`);
   }
-  return { status: 200, seq: committed.seq };
+  return { seq: committed.seq };
 }

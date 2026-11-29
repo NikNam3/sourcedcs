@@ -9,8 +9,9 @@ import { migrate } from '../src/db/migrate.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
 import type { DomainRegistry } from '../src/domains/registry.ts';
 import { createNotesTable, noteItem, testDomain } from './helpers/fake-domain.ts';
+import { BASE_ENV } from './helpers/env.ts';
 
-const ENV = { SOT_DATABASE_URL: 'postgres://unused', SOT_KEY_WRITER: 'wk', SOT_KEY_READER: 'rk' };
+const ENV = { ...BASE_ENV, SOT_KEY_WRITER: 'wk', SOT_KEY_READER: 'rk' };
 const REGISTRY: DomainRegistry = { domains: [testDomain] };
 
 type Reply = { status: number; type: string | null; body: unknown };
