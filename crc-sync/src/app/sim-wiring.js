@@ -61,8 +61,8 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
 }
 
 /**
- * The mission picture (sim/mission-picture.js) and what it does when ready: everything that belongs to the theater. The
- * load's own half (clearing tracks, coverage and correlations) stays on the gRPC mission load (app/feed-handlers.js).
+ * The mission picture (sim/mission-picture.js) and what it does when ready: everything that belongs to the theater. A load
+ * with no theater known goes to the hub as it is (theatre and ICAO null). The load's own half (clearing tracks, coverage and correlations) stays on the gRPC mission load (app/feed-handlers.js).
  * Every session roll re-reads the wind for the runways too: the session may roll after the picture, when the SOT answers.
  * @param {object} d
  * @param {object|null} d.airfields src/airfields.js's index
@@ -79,6 +79,8 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
 function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, deriveActiveRunwaysFromWind }) {
   const picture = createMissionPicture({
     airfields,
+    // crc-sync's own data reaches the clients with no SOT theater yet (DES-SSOT rule 3); nothing theater-dependent runs.
+    onLoad: (bare) => wsHub.setMissionData(bare),
     onReady: (mission) => {
       wsHub.setMissionData(mission);
       wsHub.broadcastGameTime();

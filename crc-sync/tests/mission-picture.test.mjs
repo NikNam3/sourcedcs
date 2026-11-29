@@ -21,8 +21,9 @@ const LOAD = {
 
 function picture() {
   const ready = [];
-  const p = createMissionPicture({ airfields, onReady: (pic) => ready.push(pic) });
-  return { p, ready };
+  const loads = [];
+  const p = createMissionPicture({ airfields, onReady: (pic) => ready.push(pic), onLoad: (m) => loads.push(m) });
+  return { p, ready, loads };
 }
 
 function assertSyria(pic) {
@@ -75,4 +76,21 @@ test('no theater: no onReady', () => {
   p.noteTheater('');
   assert.equal(ready.length, 0);
   assert.equal(p.last(), null);
+});
+
+test('no theater: each load goes to onLoad at once, theatre and ICAO null; a theater then goes to onReady only', () => {
+  const { p, ready, loads } = picture();
+  p.noteLoad(LOAD);
+  assert.equal(loads.length, 1);
+  assert.equal(loads[0].theatre, null);
+  assert.deepEqual(loads[0].airports.map((a) => [a.name, a.icao]), [['Incirlik AB', null], ['Hatay', null], ['Nowhere', null]]);
+  assert.deepEqual(Object.keys(loads[0].airports[0]), ['name', 'icao', 'coalition', 'lat', 'lon', 'elev'], 'no dcsNames on the wire');
+  p.noteLoad(LOAD);
+  assert.equal(loads.length, 2, 'every load');
+  p.noteTheater('Syria');
+  assert.equal(ready.length, 1);
+  assertSyria(ready[0]);
+  p.noteLoad(LOAD);
+  assert.equal(loads.length, 2, 'with a theater known, a load goes to onReady');
+  assert.equal(ready.length, 2);
 });
