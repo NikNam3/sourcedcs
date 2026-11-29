@@ -332,7 +332,7 @@ function altitudeToCheck(flightData, entryBlock) {
 class ConformanceMonitor {
   /**
    * @param {object} deps { trackStore, flightDataStore, correlationStore, weather: () => {pressurePa,tempK},
-   *                        transitionAltFt: () => number, indicatedAltFt, config, clock?, wallClock?,
+   *                        transitionAltFt: () => number|null, indicatedAltFt, config, clock?, wallClock?,
    *                        gridToMagnetic?: (gridDeg, lat, lon) => number|null,
    *                        finals?: () => Map<flightDataId, {glidepath: {elevDevDeg:number, beyondDa:boolean}|null}>,
    *                        refueling?: () => Map<receiverFlightDataId, {tankerFlightDataId:string|null, tanker:string}>,

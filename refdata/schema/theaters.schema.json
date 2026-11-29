@@ -4,11 +4,10 @@
   "title": "Fixed per-theater facts, keyed by the DCS theater name",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "_comment", "defaultTransitionAltFt", "theaters"],
+  "required": ["schemaVersion", "_comment", "theaters"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "_comment": { "type": "string", "minLength": 1 },
-    "defaultTransitionAltFt": { "type": "integer", "minimum": 0 },
     "theaters": {
       "type": "object",
       "minProperties": 1,

@@ -167,6 +167,15 @@ test('an assigned altitude follows the theater transition altitude (lane TA)', (
   } finally { settings.transitionAltFt = saved; }
 });
 
+test('no transition altitude known (D10): an assigned altitude is plain feet', () => {
+  const saved = settings.transitionAltFt;
+  try {
+    settings.transitionAltFt = null;
+    assert.equal(L.assignedAltText(22000), '22,000');
+    assert.equal(L.assignedBlockText({ lowFt: 22000, highFt: 24000 }), '22,000-24,000');
+  } finally { settings.transitionAltFt = saved; }
+});
+
 test('the carrier map label: side number and altitude in hundreds; no side number, the contact\'s usual name', () => {
   const t = { id: 7, domain: 'AIR', label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'T07' }, altitude: { ft: 1240, ref: 'QNH', source: 'MODE_C' } };
   assert.equal(L.sideAltText(t, '201'), '201 012');

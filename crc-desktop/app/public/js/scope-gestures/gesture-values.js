@@ -77,7 +77,7 @@ export function parseAssignedAltitude(text) {
  * strip keeps the typed text of a single altitude or a limit.
  */
 export function altitudeEndText(ft, transitionAltFt, style = '') {
-  if (ft >= transitionAltFt && ft % 100 === 0) return `FL${String(ft / 100).padStart(3, '0')}`;
+  if (transitionAltFt != null && ft >= transitionAltFt && ft % 100 === 0) return `FL${String(ft / 100).padStart(3, '0')}`;
   if (style && ft % 100 === 0 && ft < 100000) {
     const h = String(ft / 100).padStart(3, '0');
     return style === 'A' ? `A${h}` : h;

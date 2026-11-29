@@ -982,7 +982,7 @@ test('MTR times refuse what is not a time of day, legibly, and leave the flight 
 });
 
 test('the requested altitude after exit takes whatever parseAltitude parses (a block included, docs/adr/0091), and refuses the rest', () => {
-  const store = new FlightDataStore(undefined, { clock: missionClock });
+  const store = new FlightDataStore(undefined, { clock: missionClock, transitionAltFt: () => 18000 });
   const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
   for (const [typed, stored] of [['FL210', 'FL210'], ['080', '080'], ['8000', '8000'], [' fl 190 ', 'FL190'], ['A050', 'A050'], ['FL190B210', 'FL190-FL210']]) {
     const r = store.setField(flightData.flightDataId, 'military.mtr.requestedAltitudeAfterExit', typed, { by: 'CTR' });

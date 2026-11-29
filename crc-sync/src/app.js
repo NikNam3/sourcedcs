@@ -146,7 +146,8 @@ function createApp(deps = {}) {
   const locateTrack = (trackId) => {
     const track = trackStore.get(trackId);
     if (!track || !Number.isFinite(track.lat) || !Number.isFinite(track.lon)) return null;
-    return { lat: track.lat, lon: track.lon, altFt: indicatedAltFt(track.alt, grpcClient.getWeather(), theaterContext.transitionAltFt()) };
+    const altFt = indicatedAltFt(track.alt, grpcClient.getWeather(), theaterContext.transitionAltFt());
+    return altFt == null ? null : { lat: track.lat, lon: track.lon, altFt }; // no theater, no indicated altitude (D10)
   };
   const efsp = createEfsp({
     env, facilityConfig: efspFacilityConfig, stereoRoutes, clock: missionClock, wallClock: WALL_CLOCK, nlaGuardMs: nlaGuardFromEnv(env),

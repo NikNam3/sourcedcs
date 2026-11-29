@@ -105,7 +105,8 @@ export function _formatWindow(window) {
   return `${_zulu(window.fromUtc)}–${_zulu(window.toUtc)}`;
 }
 
-export function _transitionAlt() { return (settings && settings.transitionAltFt) || 18000; }
+/** The theater's transition altitude, or null when none is known (D10): the altitude texts are then plain feet. */
+export function _transitionAlt() { return (settings && settings.transitionAltFt) ?? null; }
 
 export function _altText(ft) { return altitudeText(ft, _transitionAlt()); }
 

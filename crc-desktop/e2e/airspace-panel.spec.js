@@ -105,7 +105,8 @@ test('editing: a changed field shows a dot and "was"; Save sends one EditAirspac
   await fld(ed, 'WORK FREQ').locator('input').fill('139.100');
   await fld(ed, 'ALT UPPER').locator('input').fill('FL200');
   await expect(fld(ed, 'WORK FREQ').locator('.airspace-field-was')).toHaveText('was 138.000');
-  await expect(fld(ed, 'ALT UPPER').locator('.airspace-field-was')).toHaveText('was 18000 · FL180');
+  // No DCS mission in this rig, so no theater and no transition altitude (D10): the old value is plain feet.
+  await expect(fld(ed, 'ALT UPPER').locator('.airspace-field-was')).toHaveText('was 18000');
   await expect(ed.locator('.airspace-dot:visible')).toHaveCount(2);
   await expect(ed.locator('.airspace-editor-status')).toContainText('2 fields changed.');
   await save.click();

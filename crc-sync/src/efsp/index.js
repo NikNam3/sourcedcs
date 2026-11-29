@@ -74,9 +74,9 @@ const log = require('../log').logger('efsp');
  *   to it, and with no mission loaded the panel's list is empty. A fixture that omits it has no mission.
  * @param {{read:string, write:string}} [deps.standingPaths] where the theater-keyed standing airspace list is read from
  *   (config/efsp-airspaces.json, a state/ copy replaces it whole). Resolved when createEfsp is called.
- * @param {() => number} [deps.transitionAltFt] the theater's transition altitude
+ * @param {() => (number|null)} [deps.transitionAltFt] the theater's transition altitude, null when none is known (D10)
  *   (theater-context.js); the FlightDataStore writes a block's text with it. A fixture
- *   that omits it gets 18,000 ft.
+ *   that omits it has none: block texts are plain feet.
  * @param {{namesToIcao:Function}} [deps.airfields] the airfield index (src/airfields.js) a typed divert destination is
  *   named through; the composition root passes its one index, a caller that omits it gets one built now from `env`.
  * @param {{read:string, write:string}} [deps.paths] where the Board snapshot is read from and written to.

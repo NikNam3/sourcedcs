@@ -23,9 +23,12 @@ export const OUTLINE_COLOUR = { dark: { active: '#9aa5b0', other: '#6c7782' }, l
 
 // ── limits text ─────────────────────────────────────────────────────────────────────────────────
 
-/** "GND-FL180", "500-6000", "FL100-FL280": FL from the transition altitude up; null low = surface, null high = unbounded. */
-export function limitsText(lowerFt, upperFt, transitionAltFt = 18000) {
-  const t = (ft, none) => (ft == null ? none : ft >= transitionAltFt ? `FL${String(Math.round(ft / 100)).padStart(3, '0')}` : String(ft));
+/**
+ * "GND-FL180", "500-6000", "FL100-FL280": FL from the transition altitude up; null low = surface, null high = unbounded.
+ * A null transition altitude (no theater known, D10) writes plain feet.
+ */
+export function limitsText(lowerFt, upperFt, transitionAltFt) {
+  const t = (ft, none) => (ft == null ? none : transitionAltFt != null && ft >= transitionAltFt ? `FL${String(Math.round(ft / 100)).padStart(3, '0')}` : String(ft));
   return `${t(lowerFt, 'GND')}–${t(upperFt, 'UNL')}`;
 }
 
@@ -128,7 +131,7 @@ const ll = (p) => [p[1], p[0]];
  * GeoJSON for the airspaces the menu shows: `outlines` (area polygons and route corridors, line features), `centrelines`,
  * `labels` (one point each) and the style flags the paint reads (`dashed`, `colour`).
  */
-export function buildAirspaceFeatures(airspaces, menu, theater, { transitionAltFt = 18000, lightMode = false, hullPosition = () => null } = {}) {
+export function buildAirspaceFeatures(airspaces, menu, theater, { transitionAltFt = null, lightMode = false, hullPosition = () => null } = {}) {
   const outlines = []; const centrelines = []; const labels = [];
   const pal = lightMode ? OUTLINE_COLOUR.light : OUTLINE_COLOUR.dark;
   for (const rec of airspaces || []) {

@@ -61,7 +61,7 @@ export function vfrServiceLine(def) {
 }
 
 /** "SFC–3000", "SFC–FL280", "SFC–UNL". */
-export function limitsLine(def, transitionAltFt = 18000) {
+export function limitsLine(def, transitionAltFt = null) {
   return `${def.altLowerFt == null ? 'SFC' : altitudeText(def.altLowerFt, transitionAltFt)}–${def.altUpperFt == null ? 'UNL' : altitudeText(def.altUpperFt, transitionAltFt)}`;
 }
 
@@ -76,7 +76,7 @@ function parseLatLon(text) {
 }
 
 /** The form buffer: text for every editable value. */
-export function draftOf(def, transitionAltFt = 18000) {
+export function draftOf(def, transitionAltFt = null) {
   const g = def.geometry || {};
   const d = {
     airspaceClass: def.airspaceClass || '',
@@ -275,7 +275,7 @@ function _openForm(record, authority, transitionAltFt) {
  * @param {string[]} signedOn the Positions this session acts as
  * @param {{transitionAltFt?:number}} [o]
  */
-export function buildJurisdictionSection(airspaces, signedOn, { transitionAltFt = 18000 } = {}) {
+export function buildJurisdictionSection(airspaces, signedOn, { transitionAltFt = null } = {}) {
   const areas = jurisdictionAreas(airspaces);
   for (const key of [..._open.keys()]) if (!areas.some(a => a.airspaceId === key)) { const v = _open.get(key); _open.delete(key); v.el.remove(); }
   if (!areas.length) return null;

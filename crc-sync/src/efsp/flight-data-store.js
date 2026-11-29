@@ -29,7 +29,6 @@ const { createStereoRoutes, toFlightDataFiledSeed: stereoSeedOf } = require('./s
 const { resolveZuluHhmm, resolveTypedTime, formatZuluHhmm } = require('./zulu-time');
 const { setCarrierFlightField } = require('./carrier/flight-record');
 const { WALL_CLOCK } = require('../mission-clock');
-const { defaultTransitionAltFt } = require('../theaters');
 const {
   parseAltitudeFt, parseAltitude, formatAltitudeBlock, isAltitudeLimit, isMisorderedBlock, altitudeKey,
 } = require('./altitude-band');
@@ -387,7 +386,7 @@ function normalizeTypedTime(path, value, nowMs, startMs = null) {
  * `transitionAltFt` is the theater's, used only to write a block's text.
  * Returns { ok: true, value } or { ok: false, detail }. Empty clears to null.
  */
-function normalizeMtrValue(path, value, nowMs, transitionAltFt = defaultTransitionAltFt()) {
+function normalizeMtrValue(path, value, nowMs, transitionAltFt = null) {
   if (TYPED_TIME_LABELS[path]) return normalizeTypedTime(path, value, nowMs);
   const text = value == null ? '' : String(value).trim().toUpperCase();
   if (text === '') return { ok: true, value: null };
@@ -436,14 +435,14 @@ function activeClearanceEntry(flightData, field) {
 class FlightDataStore {
   /**
    * @param {CodeAllocator} [codeAllocator]
-   * @param {{clock?:{now:()=>number}, transitionAltFt?:()=>number}} [deps] the mission clock (docs/adr/0079)
+   * @param {{clock?:{now:()=>number}, transitionAltFt?:()=>(number|null)}} [deps] the mission clock (docs/adr/0079)
    *   — every timestamp on the flight data is a time a controller reads — and the
    *   theater's transition altitude, which decides how a block's text writes
-   *   an end (FL or feet). A fixture that omits it gets 18,000 ft.
+   *   an end (FL or feet). Omitted, or null, none is known: every end is plain feet (D10).
    * @param {(flightDataId:string, paths:string[]) => void} [deps.onWrite] the undo history's hook (docs/adr/0100): called after every
    *   controller or system write but an observed one. Omitted, nothing is observed.
    */
-  constructor(codeAllocator, { clock = WALL_CLOCK, transitionAltFt = () => defaultTransitionAltFt(), stereoRoutes = createStereoRoutes(), onWrite = null } = {}) {
+  constructor(codeAllocator, { clock = WALL_CLOCK, transitionAltFt = () => null, stereoRoutes = createStereoRoutes(), onWrite = null } = {}) {
     this._clock = clock;
     this._stereoRoutes = stereoRoutes; // the table of canned routes, read at start by the composition root
     this._transitionAltFt = transitionAltFt;

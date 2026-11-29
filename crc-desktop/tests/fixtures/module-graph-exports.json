@@ -306,6 +306,13 @@
    "resolveApproachCourse",
    "showAptWeatherPanel"
   ],
+  "panels/aprt-airport.js": [
+   "APRT_SAVED_INPUT_IDS",
+   "applyAprtEditable",
+   "aprtKeyOf",
+   "reselectAirports",
+   "reselectByName"
+  ],
   "panels/aprt-atis-freqs.js": [
    "atisFreqProblem",
    "atisFrequenciesHz",

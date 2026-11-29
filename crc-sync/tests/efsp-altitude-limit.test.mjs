@@ -39,6 +39,12 @@ test('a limit is written as typed below the transition altitude, as a flight lev
   assert.equal(formatAltitudeBlock(band(22000, 24000), TA), 'FL220-FL240');
 });
 
+test('a limit with no transition altitude known is written as typed, else plain feet (D10)', () => {
+  assert.equal(formatAltitudeBlock(band(24000, null), null, '240'), '>240');
+  assert.equal(formatAltitudeBlock(band(24000, null), null), '>24000');
+  assert.equal(formatAltitudeBlock(band(null, 8000), null, '080'), '<080');
+});
+
 test('bandEnds reads an open end as an infinity; entryBand reads every entry shape', () => {
   assert.deepEqual(bandEnds(band(null, 8000)), { low: -Infinity, high: 8000 });
   assert.deepEqual(bandEnds(band(24000, null)), { low: 24000, high: Infinity });
@@ -51,7 +57,7 @@ test('bandEnds reads an open end as an infinity; entryBand reads every entry sha
 const FILED = { aircraftType: 'F16', wakeCategory: 'M', departureAirport: 'LTAG', destinationAirport: 'LTAC', route: 'DCT', requestedAltitude: 'FL250' };
 
 test('setClearance stores a limit as a block with one open end, parsed null, and it survives snapshot/restore', () => {
-  const store = new FlightDataStore();
+  const store = new FlightDataStore(undefined, { transitionAltFt: () => TA });
   const id = store.createFlightData({ callsign: 'VPR1', ...FILED }, { by: 'test' }).flightData.flightDataId;
   assert.equal(store.setClearance(id, 'altitude', { value: '<080' }, { by: 'ap' }).ok, true);
   let e = store.getFlightData(id).clearance.altitude.entries.at(-1);
