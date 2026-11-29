@@ -1,6 +1,8 @@
 'use strict';
 
-/* What the Playwright harness gives crc-sync: the environment, and the files in its throwaway state directory.
+/* What the Playwright harness gives crc-sync: the environment, and the files in its throwaway state directory. Also the
+ * SOT's environment: the harness runs a SOT on PGlite (sot/tools/harness-server.ts) next to the fake DCS, since crc-sync
+ * gets the theater and the mission time only from the SOT.
  *
  * One module, three users: playwright.config.js (the first boot), e2e/helpers/sync-supervisor.js (every reset restart), and
  * tests/e2e-boot.test.mjs (which boots crc-sync exactly as the harness does, in `npm test`, so a change to a state or
@@ -14,6 +16,12 @@ const path = require('path');
 const { fakeDcsPort } = require('./fake-dcs');
 
 const SYNC_DIR = path.join(__dirname, '..', '..', '..', 'crc-sync');
+const SOT_DIR = path.join(__dirname, '..', '..', '..', 'sot');
+
+/** Where the harness's SOT listens: next to crc-sync's port, so every lane has its own. */
+const sotPort = (syncPort) => syncPort + 300;
+// The one key crc-sync and the harness's SOT share. A throwaway value: the SOT is on loopback and lives for one run.
+const SOT_KEY = 'e2e-harness-sot-key';
 const STEREO_FIXTURE = path.join(__dirname, '..', 'fixtures', 'l16-stereo-routes.json');
 
 // Written once at the first boot and kept across resets: read-only inputs, not state the service writes. `terrain` is the
@@ -64,6 +72,21 @@ function syncEnv(stateDir, port) {
     CRCSYNC_SRS_PORT: '1',
     SRS_HOST: '127.0.0.1',
     SRS_PORT: '1',
+    // The harness's SOT (sotEnv). Set here, so a CRCSYNC_SOT_URL in crc-sync/.env never points a run at a real SOT.
+    CRCSYNC_SOT_URL: `http://127.0.0.1:${sotPort(Number(port))}`,
+    SOT_KEY_CRC_SYNC: SOT_KEY,
+  };
+}
+
+/**
+ * The harness SOT's environment, next to crc-sync on `syncPort`: it reads the sim from the same fake DCS port, so with no
+ * fake DCS started it answers NO_DCS. Only crc-sync's key: the caller drops every other SOT_* variable it inherits.
+ */
+function sotEnv(syncPort) {
+  return {
+    PORT: String(sotPort(syncPort)),
+    SOT_DCS_GRPC_HOST: `127.0.0.1:${fakeDcsPort(syncPort)}`,
+    SOT_KEY_CRC_SYNC: SOT_KEY,
   };
 }
 
@@ -91,4 +114,4 @@ function wipeState(stateDir) {
   seedAirspaces(stateDir);
 }
 
-module.exports = { SYNC_DIR, STEREO_FIXTURE, syncEnv, seedState, wipeState };
+module.exports = { SYNC_DIR, SOT_DIR, STEREO_FIXTURE, syncEnv, sotEnv, sotPort, seedState, wipeState };

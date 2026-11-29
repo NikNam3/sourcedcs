@@ -44,6 +44,8 @@ export type DcsLinkOptions = {
   pollMs?: number;
   /** Tests only: the jitter's source, in [0, 1). */
   random?: () => number;
+  /** The longest reconnect wait. Only the Playwright harness lowers it, so a fake DCS started late is found soon. */
+  backoffCapMs?: number;
 };
 
 const SOT_ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -91,7 +93,19 @@ type Connection = {
   upAt: number | null;
 };
 
-export function createDcsLink({ host, protoRoot, pollMs = 5000, random = Math.random }: DcsLinkOptions): DcsLink {
+// The wait before reconnect attempt n (0 first): 1 s doubling to the cap, jittered to 50-100 % and never below 1 s.
+export function backoffMs(n: number, random: () => number, capMs = BACKOFF_CAP_MS): number {
+  const nominal = Math.min(capMs, BACKOFF_BASE_MS * 2 ** Math.min(n, 30));
+  return Math.max(BACKOFF_BASE_MS, Math.round(nominal * (0.5 + random() / 2)));
+}
+
+export function createDcsLink({
+  host,
+  protoRoot,
+  pollMs = 5000,
+  random = Math.random,
+  backoffCapMs = BACKOFF_CAP_MS,
+}: DcsLinkOptions): DcsLink {
   // Loaded here, so a missing proto is a start-up error.
   const ctors = {
     mission: ctor<MissionClient>(protoRoot, 'dcs/mission/v0/mission.proto', ['dcs', 'mission', 'v0', 'MissionService']),
@@ -177,10 +191,11 @@ export function createDcsLink({ host, protoRoot, pollMs = 5000, random = Math.ra
     epoch += 1;
     if (wasUp) emit('link', false);
     if (stopped) return;
+    const wait = backoffMs(retries, random, backoffCapMs);
     reopenTimer = setTimeout(() => {
       reopenTimer = null;
       if (!stopped) open();
-    }, backoff(retries));
+    }, wait);
     retries += 1;
   }
 
@@ -190,11 +205,6 @@ export function createDcsLink({ host, protoRoot, pollMs = 5000, random = Math.ra
     for (const call of c.calls) call.cancel();
     c.calls.clear();
     c.channel.close();
-  }
-
-  function backoff(n: number): number {
-    const nominal = Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** Math.min(n, 30));
-    return Math.max(BACKOFF_BASE_MS, Math.round(nominal * (0.5 + random() / 2)));
   }
 
   function later(c: Connection, ms: number, fn: () => void): void {

@@ -1,9 +1,13 @@
 'use strict';
 
-/* A DCS-gRPC stand-in that is just enough for crc-sync to load a mission: GetTheatre and one airdrome. Every other RPC is
- * left unimplemented, which crc-sync already treats as "not available" (navpoints, drawings and bullseye resolve empty, the
- * unit and event streams retry). The harness points crc-sync's DCS_GRPC_HOST at `fakeDcsPort(syncPort)`, where nothing listens
- * until a spec calls `startFakeDcs`; that is the same hermetic "no DCS" as before for every other spec.
+/* A DCS-gRPC stand-in that is just enough for the SOT and crc-sync to load a mission: GetTheatre, one airdrome, and what the
+ * SOT's DCS link asks for (sot/src/sim/dcs-link.ts; the handler shapes are sot/tests/helpers/fake-dcs.ts's):
+ * GetScenarioCurrentTime (the wall clock by default, as crc-sync showed before the SOT), StreamEvents (open and silent, no
+ * mission_start) and CustomService.Eval for the SOT's fingerprint Lua only (the mission's sortie, date and start time).
+ * Every other RPC, and an Eval of any other Lua, is left unimplemented, which crc-sync already treats as "not available"
+ * (navpoints, drawings and bullseye resolve empty, the unit stream retries). The harness points crc-sync's DCS_GRPC_HOST and
+ * the SOT's SOT_DCS_GRPC_HOST at `fakeDcsPort(syncPort)`, where nothing listens until a spec calls `startFakeDcs`; that is the
+ * same hermetic "no DCS" as before for every other spec (the SOT answers NO_DCS).
  *
  * Why it exists: crc-sync scopes the airspace registry to the loaded mission's theater (its docs/adr/0098 §2), and a panel
  * Create/Edit/Delete with no mission is refused "no mission loaded". With a theater loaded, the airspace specs that need the
@@ -19,34 +23,54 @@ const syncRequire = createRequire(path.join(SYNC_DIR, 'package.json'));
 /** Where the harness's crc-sync looks for DCS-gRPC: next to its own port, so every lane has its own. */
 const fakeDcsPort = (syncPort) => syncPort + 200;
 
+// What the SOT's fingerprint Eval asks for (sot/src/sim/fingerprint.ts's FINGERPRINT_LUA). Any other Lua is crc-sync's.
+const isFingerprintLua = (lua) => /^return net\.lua2json\(\{ sortie = env\.mission\.sortie,/.test(String(lua));
+const FIELDS = { sortie: 'E2E', date: { Year: 2016, Month: 6, Day: 21 }, start_time: 0 };
+
 /**
  * `units: true` also serves MissionService.StreamUnits (crc-sync docs/adr/0122's e2e: an aircraft crossing an airspace
  * boundary): `setUnit({id, lat, lon, altM, ...})` sends a unit to every open stream and to every stream opened later. Off by
- * default, so every other spec keeps the "no units" rig.
+ * default, so every other spec keeps the "no units" rig. `time` is a fixed scenario datetime (ISO); unset, each answer is
+ * the wall clock.
  */
-async function startFakeDcs(port, { theatre = 'Syria', units = false } = {}) {
+async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null } = {}) {
   const grpc = syncRequire('@grpc/grpc-js');
   const protoLoader = syncRequire('@grpc/proto-loader');
   const root = process.env.DCS_GRPC_PROTO_PATH || path.join(SYNC_DIR, '..', 'dcs-grpc-protos');
-  const def = protoLoader.loadSync(path.join(root, 'dcs/world/v0/world.proto'), { keepCase: true, includeDirs: [root] });
-  const world = grpc.loadPackageDefinition(def).dcs.world.v0.WorldService;
   const server = new grpc.Server();
   const live = new Map(); // unit id -> the StreamUnitsResponse last sent for it
-  const streams = new Set();
-  if (units) {
-    const mdef = protoLoader.loadSync(path.join(root, 'dcs/mission/v0/mission.proto'), { keepCase: true, includeDirs: [root] });
-    const mission = grpc.loadPackageDefinition(mdef).dcs.mission.v0.MissionService;
-    server.addService(mission.service, {
+  const streams = new Set(); // open StreamUnits calls
+  const events = new Set(); // open StreamEvents calls: never written to, ended on stop
+  const track = (set, call) => {
+    set.add(call);
+    const drop = () => set.delete(call);
+    call.on('cancelled', drop);
+    call.on('close', drop);
+    call.on('error', drop);
+  };
+  const load = (file, ...names) => {
+    const def = protoLoader.loadSync(path.join(root, file), { keepCase: true, includeDirs: [root] });
+    return names.reduce((node, n) => node[n], grpc.loadPackageDefinition(def));
+  };
+  const world = load('dcs/world/v0/world.proto', 'dcs', 'world', 'v0', 'WorldService');
+  const mission = load('dcs/mission/v0/mission.proto', 'dcs', 'mission', 'v0', 'MissionService');
+  const custom = load('dcs/custom/v0/custom.proto', 'dcs', 'custom', 'v0', 'CustomService');
+  server.addService(mission.service, {
+    GetScenarioCurrentTime: (_call, cb) => cb(null, { datetime: time || new Date().toISOString() }),
+    StreamEvents: (call) => track(events, call),
+    ...(units ? {
       StreamUnits: (call) => {
-        streams.add(call);
+        track(streams, call);
         for (const msg of live.values()) call.write(msg);
-        const drop = () => streams.delete(call);
-        call.on('cancelled', drop);
-        call.on('close', drop);
-        call.on('error', drop);
       },
-    });
-  }
+    } : {}),
+  });
+  server.addService(custom.service, {
+    // Double-encoded, as DCS-gRPC answers net.lua2json.
+    Eval: (call, cb) => (isFingerprintLua(call.request.lua)
+      ? cb(null, { json: JSON.stringify(JSON.stringify(FIELDS)) })
+      : cb({ code: grpc.status.UNIMPLEMENTED, details: 'the fake DCS evaluates only the SOT fingerprint' })),
+  });
   server.addService(world.service, {
     GetTheatre: (_call, cb) => cb(null, { theatre }),
     GetAirbases: (_call, cb) => cb(null, { airbases: [{
@@ -71,7 +95,7 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false } = {}) {
     setUnit,
     streams: () => streams.size,
     stop: () => new Promise((resolve) => {
-      for (const call of streams) { try { call.end(); } catch (_) { /* gone */ } }
+      for (const call of [...streams, ...events]) { try { call.end(); } catch (_) { /* gone */ } }
       server.tryShutdown(() => resolve());
     }),
   };

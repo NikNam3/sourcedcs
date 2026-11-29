@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createDcsLink, type DcsLink } from '../src/sim/dcs-link.ts';
+import { backoffMs, createDcsLink, type DcsLink } from '../src/sim/dcs-link.ts';
 import { PROTO_ROOT, startFakeDcs, type FakeDcs } from './helpers/fake-dcs.ts';
 import { waitFor } from './helpers/sse-harness.ts';
 
@@ -80,3 +80,25 @@ test('a time answer from before a mission_start is dropped', () =>
     assert.ok(times.length > 0);
     for (const t of times) assert.equal(t.detail, '2020-01-01T12:00:00Z');
   }));
+
+test('the reconnect backoff doubles from 1 s to the cap, jittered to 50-100 % and never below 1 s', () => {
+  const top = () => 0.999999;
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5, 6, 40].map((n) => Math.round(backoffMs(n, top, 30_000) / 1000)),
+    [1, 2, 4, 8, 16, 30, 30, 30],
+  );
+  assert.equal(
+    backoffMs(10, () => 0, 30_000),
+    15_000,
+  );
+  assert.equal(
+    backoffMs(0, () => 0, 30_000),
+    1000,
+  );
+  // The Playwright harness's cap: a fake DCS started late is found within a couple of seconds.
+  assert.equal(backoffMs(10, top, 2000), 2000);
+  assert.equal(
+    backoffMs(10, () => 0, 2000),
+    1000,
+  );
+});

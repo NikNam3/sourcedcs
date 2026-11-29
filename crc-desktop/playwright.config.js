@@ -27,7 +27,8 @@ const harness = require('./e2e/helpers/harness-env');
 //
 // E2E_LANE lets several cataloguing agents run at once without fighting over
 // ports or output directories. Lane 0 is the default, so anything that does
-// not set it behaves exactly as before. Lanes 0-19: crc-sync 3010+n, the app 3110+n and the fake DCS 3210+n never meet.
+// not set it behaves exactly as before. Lanes 0-19: crc-sync 3010+n, the app 3110+n, the fake DCS 3210+n and the SOT 3310+n
+// never meet.
 const LANE = Number(process.env.E2E_LANE || 0);
 if (!Number.isInteger(LANE) || LANE < 0 || LANE > 19) {
   throw new Error(`E2E_LANE must be an integer 0-19, got ${process.env.E2E_LANE}`);
@@ -82,7 +83,8 @@ module.exports = {
   webServer: [
     {
       // The supervisor restarts crc-sync on a clean state directory when the test reset hook ends it
-      // (crc-sync/src/test-reset.js, e2e/helpers/test.js). It adds CRCSYNC_TEST_RESET=1 itself.
+      // (crc-sync/src/test-reset.js, e2e/helpers/test.js). It adds CRCSYNC_TEST_RESET=1 itself. It also starts the
+      // harness's SOT first (sot/tools/harness-server.ts, on PGlite), which crc-sync gets the theater and time from.
       command: 'node e2e/helpers/sync-supervisor.js',
       cwd: __dirname,
       // `port`, not `url`: crc-sync serves no `/` route, so polling for a 2xx

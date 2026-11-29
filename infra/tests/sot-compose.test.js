@@ -127,3 +127,31 @@ test('no nginx template routes to sot:3100', () => {
     assert.ok(!fs.readFileSync(path.join(dir, f), 'utf8').includes('sot:3100'), `${f} routes to sot:3100`);
   }
 });
+
+// crc-sync gets the theater and the mission time only from the SOT (docs/wip/DES-SSOT.md §6, phase 3).
+test('crc-sync reaches the SOT at http://sot:3100 with its own key', () => {
+  const env = listOf(service('crc-sync'), 'environment');
+  assert.ok(env.includes('CRCSYNC_SOT_URL=http://sot:3100'), 'crc-sync needs CRCSYNC_SOT_URL');
+  assert.ok(env.includes('SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}'), 'crc-sync needs SOT_KEY_CRC_SYNC');
+});
+
+test('crc-sync and sot share a network', () => {
+  const sotNets = listOf(service('sot'), 'networks');
+  const shared = listOf(service('crc-sync'), 'networks').filter((n) => sotNets.includes(n));
+  assert.ok(shared.length > 0, 'crc-sync and sot share no network');
+});
+
+// Started, not service_healthy: crc-sync runs without the SOT and shows its absence (ADR 0167 rule 3).
+test('crc-sync starts after sot without waiting for it to be healthy', () => {
+  const sync = service('crc-sync');
+  assert.deepStrictEqual(listOf(sync, 'depends_on'), ['sot']);
+  assert.ok(!sync.some((l) => l.includes('service_healthy')), 'crc-sync must not wait for service_healthy');
+});
+
+test('sot reads the sim from the same DCS-gRPC host as crc-sync', () => {
+  const env = listOf(service('sot'), 'environment');
+  assert.ok(
+    env.includes('SOT_DCS_GRPC_HOST=${CRCSYNC_DCS_GRPC_HOST:-server.sourcedcs.page:50051}'),
+    'sot needs SOT_DCS_GRPC_HOST',
+  );
+});

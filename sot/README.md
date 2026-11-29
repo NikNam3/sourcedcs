@@ -39,4 +39,5 @@ App ids, domain names and item names are all **names**: `/^[a-z0-9]+(-[a-z0-9]+)
 item that is not one stops start-up, since `~ , = .` would break the stream cursor or let two items share a topic.
 
 Config is read from the env injected into `createApp`, never from `process.env` at import time; only `src/server.ts`
-reads the process env.
+and `tools/harness-server.ts` read the process env. Both run `startSot` (`src/start.ts`): server.ts on Postgres,
+harness-server.ts on an in-memory PGlite for crc-desktop's Playwright harness only (it needs the dev dependencies).
