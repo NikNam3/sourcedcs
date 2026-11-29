@@ -10,7 +10,7 @@
 // (decisions S-W3: the per-theater variation table does not exist yet, so it
 // is an injected input, never a constant here). The other conversion this
 // file offers is gridToTrue(): DCS-gRPC's `orientation.heading` is a
-// flat-world GRID heading (protos/dcs/common/v0/common.proto:418-424), and
+// flat-world GRID heading (dcs-grpc-protos/dcs/common/v0/common.proto:418-424), and
 // grid differs from true by the theater projection's grid convergence.
 //
 // Storage uses 0 for north; "360" instead of "000" is a rendering convention

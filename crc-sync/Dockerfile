@@ -7,6 +7,10 @@ COPY . .
 # context `refdata` (docker build --build-context refdata=../refdata).
 # src/refdata.js resolves <service root>/../refdata, which is /refdata here.
 COPY --from=refdata . /refdata
+# The DCS-gRPC protos (repo dcs-grpc-protos/, shared with the SOT), from the
+# named build context `dcsprotos`. src/grpc-client.js resolves
+# <service root>/../dcs-grpc-protos, which is /dcs-grpc-protos here.
+COPY --from=dcsprotos . /dcs-grpc-protos
 # Runtime state lives in state/ — not config/ (shipped squadron data) and not
 # data/ (shipped reference tables); see src/state-paths.js. Created and chowned
 # BEFORE dropping to `node`: COPY runs as root, so /app is root-owned, and the

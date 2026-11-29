@@ -7,7 +7,7 @@ const log = require('./log').logger('grpc');
 const srsLog = require('./log').logger('srs');
 
 const PROTO_ROOT = process.env.DCS_GRPC_PROTO_PATH ||
-  path.join(__dirname, '../protos');
+  path.join(__dirname, '..', '..', 'dcs-grpc-protos');
 const DEFAULT_DCS_HOST = 'server.sourcedcs.page:50051';
 // The root `.env` name wins, so compose passes it straight through; the bare name is what a local run and the e2e harness set.
 const dcsHostOf = (env) => env.CRCSYNC_DCS_GRPC_HOST || env.DCS_GRPC_HOST || DEFAULT_DCS_HOST;

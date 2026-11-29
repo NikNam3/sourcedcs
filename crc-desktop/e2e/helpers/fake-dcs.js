@@ -27,7 +27,7 @@ const fakeDcsPort = (syncPort) => syncPort + 200;
 async function startFakeDcs(port, { theatre = 'Syria', units = false } = {}) {
   const grpc = syncRequire('@grpc/grpc-js');
   const protoLoader = syncRequire('@grpc/proto-loader');
-  const root = process.env.DCS_GRPC_PROTO_PATH || path.join(SYNC_DIR, 'protos');
+  const root = process.env.DCS_GRPC_PROTO_PATH || path.join(SYNC_DIR, '..', 'dcs-grpc-protos');
   const def = protoLoader.loadSync(path.join(root, 'dcs/world/v0/world.proto'), { keepCase: true, includeDirs: [root] });
   const world = grpc.loadPackageDefinition(def).dcs.world.v0.WorldService;
   const server = new grpc.Server();

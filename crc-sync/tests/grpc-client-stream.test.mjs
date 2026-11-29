@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../protos');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../dcs-grpc-protos');
 const missionPkg = grpc.loadPackageDefinition(protoLoader.loadSync(
   path.join(ROOT, 'dcs/mission/v0/mission.proto'), { keepCase: true, includeDirs: [ROOT] }));
 const missionDef = missionPkg.dcs.mission.v0.MissionService.service;
