@@ -1,13 +1,15 @@
 // Shutting the SOT down on SIGTERM or SIGINT. Node runs as PID 1 in the container, where a signal with no handler
 // is ignored, so without this `docker stop` waits out its timeout and kills the process.
 //
-// The first signal stops accepting connections, ends every open one (open SSE streams among them: their response
-// 'close' fires, which drops their hub subscription and clears their heartbeat), closes the database and exits 0.
+// The first signal stops the DCS link (so no sim change starts while the database closes), stops accepting
+// connections, ends every open one (open SSE streams among them: their response 'close' fires, which drops their
+// hub subscription and clears their heartbeat), closes the database and exits 0.
 // A second signal, a failing database close, or a shutdown that takes longer than the timeout exits 1.
 
 import type { Server } from 'node:http';
 
 import type { Db } from './db/db.ts';
+import type { DcsLink } from './sim/dcs-link.ts';
 
 export const SHUTDOWN_TIMEOUT_MS = 5000;
 const SIGNALS = ['SIGTERM', 'SIGINT'] as const;
@@ -15,6 +17,7 @@ const SIGNALS = ['SIGTERM', 'SIGINT'] as const;
 export type ShutdownDeps = {
   server: Pick<Server, 'close' | 'closeAllConnections'>;
   db: Pick<Db, 'close'>;
+  link?: Pick<DcsLink, 'stop'>;
   exit: (code: number) => void;
   timeoutMs?: number;
   log?: (message: string) => void;
@@ -40,6 +43,9 @@ export function createShutdown(deps: ShutdownDeps): (signal: string) => void {
       deps.exit(1);
     }, deps.timeoutMs ?? SHUTDOWN_TIMEOUT_MS);
     timer.unref();
+    const linkStopped = (deps.link?.stop() ?? Promise.resolve()).catch((error: unknown) => {
+      log(`stopping the DCS link failed: ${error instanceof Error ? error.message : String(error)}`);
+    });
     // close() only stops accepting and waits for the open connections; closeAllConnections() ends them.
     const closed = new Promise<void>((resolve) => {
       deps.server.close(() => {
@@ -47,7 +53,7 @@ export function createShutdown(deps: ShutdownDeps): (signal: string) => void {
       });
     });
     deps.server.closeAllConnections();
-    closed
+    Promise.all([closed, linkStopped])
       .then(() => deps.db.close())
       .then(
         () => {

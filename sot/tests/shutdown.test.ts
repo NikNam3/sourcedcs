@@ -107,3 +107,30 @@ test('SIGTERM and SIGINT each run the shutdown', () => {
   target.emit('SIGINT');
   assert.deepEqual(seen, ['SIGTERM', 'SIGINT']);
 });
+
+test('shutdown stops the DCS link before it closes the database', async () => {
+  const order: string[] = [];
+  const exits: number[] = [];
+  createShutdown({
+    server: idleServer((done) => {
+      done();
+    }),
+    db: {
+      close: () => {
+        order.push('db');
+        return Promise.resolve();
+      },
+    },
+    link: {
+      stop: () => {
+        order.push('link');
+        return Promise.resolve();
+      },
+    },
+    exit: (code) => exits.push(code),
+    log: quiet,
+  })('SIGTERM');
+  assert.ok(await waitFor(() => exits.length > 0));
+  assert.deepEqual(order, ['link', 'db']);
+  assert.deepEqual(exits, [0]);
+});

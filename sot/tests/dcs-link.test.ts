@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createDcsLink, type DcsLink } from '../src/sim/dcs-link.ts';
+import { PROTO_ROOT, startFakeDcs, type FakeDcs } from './helpers/fake-dcs.ts';
+import { waitFor } from './helpers/sse-harness.ts';
+
+type Seen = { kind: string; detail?: unknown };
+
+async function withLink(fn: (dcs: FakeDcs, link: DcsLink, seen: Seen[]) => Promise<void>): Promise<void> {
+  const dcs = await startFakeDcs();
+  const link = createDcsLink({ host: dcs.host, protoRoot: PROTO_ROOT, pollMs: 50 });
+  const seen: Seen[] = [];
+  link.on('link', (up) => seen.push({ kind: 'link', detail: up }));
+  link.on('time', (datetime) => seen.push({ kind: 'time', detail: datetime }));
+  link.on('mission-start', () => seen.push({ kind: 'mission-start' }));
+  link.on('load', (theater, fields) => seen.push({ kind: 'load', detail: { theater, fields } }));
+  try {
+    link.start();
+    await fn(dcs, link, seen);
+  } finally {
+    await link.stop();
+    await dcs.stop();
+  }
+}
+
+const kinds = (seen: Seen[]) => seen.map((s) => s.kind);
+
+test('emits link up, load and time against the fake', () =>
+  withLink(async (_dcs, _link, seen) => {
+    assert.ok(await waitFor(() => kinds(seen).includes('load') && kinds(seen).includes('time')));
+    assert.deepEqual(seen[0], { kind: 'link', detail: true });
+    assert.deepEqual(
+      seen.find((s) => s.kind === 'load'),
+      {
+        kind: 'load',
+        detail: {
+          theater: 'Syria',
+          fields: { sortie: 'Op One', date: { Year: 2016, Month: 6, Day: 21 }, start_time: 9000 },
+        },
+      },
+    );
+    assert.deepEqual(
+      seen.find((s) => s.kind === 'time'),
+      { kind: 'time', detail: '2016-06-21T02:40:07Z' },
+    );
+  }));
+
+test('a mission_start emits mission-start then a fresh load', () =>
+  withLink(async (dcs, _link, seen) => {
+    assert.ok(await waitFor(() => kinds(seen).includes('load') && dcs.streams() > 0));
+    dcs.setTheater('Caucasus');
+    dcs.setFields({ sortie: 'Op Two' });
+    const before = seen.length;
+    dcs.missionStart();
+    assert.ok(await waitFor(() => kinds(seen.slice(before)).includes('load')));
+    const after = seen.slice(before).filter((s) => s.kind !== 'time');
+    assert.deepEqual(after, [
+      { kind: 'mission-start' },
+      { kind: 'load', detail: { theater: 'Caucasus', fields: { sortie: 'Op Two' } } },
+    ]);
+  }));
+
+test('a time answer from before a mission_start is dropped', () =>
+  withLink(async (dcs, _link, seen) => {
+    assert.ok(await waitFor(() => kinds(seen).includes('time') && dcs.streams() > 0));
+    dcs.silence();
+    assert.ok(await waitFor(() => dcs.held() >= 2));
+    const old = dcs.held();
+    dcs.missionStart();
+    assert.ok(await waitFor(() => kinds(seen).includes('mission-start')));
+    const start = seen.findIndex((s) => s.kind === 'mission-start');
+    dcs.answerHeld(old, '2016-06-21T09:00:00Z');
+    dcs.setTime('2020-01-01T12:00:00Z');
+    dcs.speak();
+    assert.ok(await waitFor(() => seen.slice(start).some((s) => s.kind === 'time')));
+    // Give a late answer from before the mission_start time to show up.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const times = seen.slice(start).filter((s) => s.kind === 'time');
+    assert.ok(times.length > 0);
+    for (const t of times) assert.equal(t.detail, '2020-01-01T12:00:00Z');
+  }));
