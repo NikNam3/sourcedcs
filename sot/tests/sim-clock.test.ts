@@ -179,8 +179,5 @@ test('the answer is in whole milliseconds even when the monotonic clock has frac
   clock.sample('2016-06-21T05:40:00');
   mono = 1000.7;
   const a = clock.answer();
-  assert.equal(a.state, 'OK');
-  if (a.state === 'OK') {
-    assert.ok(Number.isInteger(a.value.zuluMs) && Number.isInteger(a.value.localMs));
-  }
+  assert.ok(a.state === 'OK' && Number.isInteger(a.value.zuluMs) && Number.isInteger(a.value.localMs));
 });
