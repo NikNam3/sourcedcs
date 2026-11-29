@@ -194,8 +194,16 @@ crc-sync now gets the mission time, the theater and the mission identity from th
   fallback: no indicated altitude on any contact, airspace entry alerts quiet, every ICAO `null` (so the LTAG field and
   approach radars, selected by ICAO, give their Positions no coverage), no terrain masking, no theater-scoped airspace.
   It all fills in when the SOT answers; `docker logs crc-sync | grep "mission init"` shows the theater it got. Once a
-  theater is known, an SOT outage keeps it in memory (a crc-sync restart during the outage does not). `WALL` with "source of truth not configured" means crc-sync has no `CRCSYNC_SOT_URL` or key; "source
-  of truth unreachable" means sot is down; "DCS not connected" means sot cannot reach DCS.
+  theater is known, an SOT outage keeps it in memory (a crc-sync restart during the outage does not).
+- **The `WALL` reasons** (the topbar clock's title):
+  - "source of truth not configured" (`NOT_CONFIGURED`): crc-sync has no `CRCSYNC_SOT_URL` or key;
+  - "source of truth unreachable" (`UNREACHABLE`): sot is down;
+  - "source of truth refused the key" (`UNAUTHORIZED`): `SOT_KEY_CRC_SYNC` differs between crc-sync and sot;
+  - "not allowed by the source of truth" (`FORBIDDEN`): sot refused crc-sync this item;
+  - "source of truth has no sim time" (`UNKNOWN_ITEM`): the sot image has no `sim` domain (an older image);
+  - "bad answer from the source of truth" (`BAD_RESPONSE`): sot's answer did not parse or had the wrong shape;
+  - "DCS not connected" (`NO_DCS`): sot cannot reach DCS;
+  - "no mission time from DCS yet" (`NO_SAMPLE`), "theater not in refdata" (`UNKNOWN_THEATER`).
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 

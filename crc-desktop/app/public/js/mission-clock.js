@@ -42,6 +42,10 @@ const REASON_TEXT = {
   UNKNOWN_THEATER: 'theater not in refdata',
   UNREACHABLE: 'source of truth unreachable',
   NOT_CONFIGURED: 'source of truth not configured',
+  UNAUTHORIZED: 'source of truth refused the key',
+  FORBIDDEN: 'not allowed by the source of truth',
+  UNKNOWN_ITEM: 'source of truth has no sim time',
+  BAD_RESPONSE: 'bad answer from the source of truth',
 };
 
 /** Why the clock is WALL, in short plain words; a code this list does not know, as itself; null for none. */

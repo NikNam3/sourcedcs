@@ -37,6 +37,10 @@ test('each WALL reason reads as short plain words; an unknown one as its code', 
   assert.equal(clock.clockReasonText('UNKNOWN_THEATER'), 'theater not in refdata');
   assert.equal(clock.clockReasonText('UNREACHABLE'), 'source of truth unreachable');
   assert.equal(clock.clockReasonText('NOT_CONFIGURED'), 'source of truth not configured');
+  assert.equal(clock.clockReasonText('UNAUTHORIZED'), 'source of truth refused the key');
+  assert.equal(clock.clockReasonText('FORBIDDEN'), 'not allowed by the source of truth');
+  assert.equal(clock.clockReasonText('UNKNOWN_ITEM'), 'source of truth has no sim time');
+  assert.equal(clock.clockReasonText('BAD_RESPONSE'), 'bad answer from the source of truth');
   assert.equal(clock.clockReasonText('SOMETHING_NEW'), 'SOMETHING_NEW');
   assert.equal(clock.clockReasonText(null), null);
 });
