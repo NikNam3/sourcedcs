@@ -348,10 +348,13 @@ class WsHub {
 
   _statusMsg()  { return { version: VERSION, type: 'status', grpc: this._grpcStatus, srs: this._srsStatus }; }
   _weatherMsg() { return { version: VERSION, type: 'weather', pressurePa: this._weather.pressurePa, tempK: this._weather.tempK }; }
-  // Already Zulu: the theater offset is applied here, server-side, from the
-  // shipped table — the client only advances it between messages.
+  // Already Zulu (the SOT's sim.time, mission-clock.js): the client only
+  // advances it between messages. `reason` says why a WALL clock is WALL
+  // (an UPPER_SNAKE code); null otherwise, and for a clock that has none.
   _gameTimeMsg(){
-    return { version: VERSION, type: 'game-time', zuluMs: this._clock.now(), source: this._clock.source };
+    const source = this._clock.source;
+    const reason = source === 'WALL' ? (this._clock.reason ?? null) : null;
+    return { version: VERSION, type: 'game-time', zuluMs: this._clock.now(), source, reason };
   }
   _atisMsg()      { return { version: VERSION, type: 'atis', active: this._atisActive }; }
   // What the map is (docs/adr/0085): transition altitude, and the magnetic

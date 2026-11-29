@@ -121,7 +121,7 @@ test('`theater` goes out on connect with exactly its keys — its own message, n
   assert.equal(msg.transitionAltFt, 10000);
   assert.equal(msg.convergence.tmCentralMeridianDeg, 39);
   const gt = ws.sent.find(m => m.type === 'game-time');
-  assert.deepEqual(Object.keys(gt).sort(), ['source', 'type', 'version', 'zuluMs'], 'game-time is unchanged');
+  assert.deepEqual(Object.keys(gt).sort(), ['reason', 'source', 'type', 'version', 'zuluMs'], 'game-time carries only the clock');
   assert.equal(ws.sent.some(m => m.type === 'theater-settings'), false, 'the old message is gone');
 });
 

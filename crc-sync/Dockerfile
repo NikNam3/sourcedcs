@@ -1,6 +1,9 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
+# The SOT client (repo sot-client/, a file: dependency at ../sot-client), from
+# the named build context `sotclient`, before npm ci links it.
+COPY --from=sotclient . /sot-client
 RUN npm ci --omit=dev
 COPY . .
 # Shared reference data (repo refdata/, the theater table), from the named build

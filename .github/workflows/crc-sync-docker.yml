@@ -11,6 +11,7 @@ on:
       - 'crc-sync/**'
       - 'refdata/**'
       - 'dcs-grpc-protos/**'
+      - 'sot-client/**'
       - '.github/workflows/crc-sync-docker.yml'
   workflow_dispatch:
 
@@ -113,6 +114,7 @@ jobs:
           build-contexts: |
             refdata=./refdata
             dcsprotos=./dcs-grpc-protos
+            sotclient=./sot-client
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |

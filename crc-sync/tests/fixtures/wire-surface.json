@@ -1,5 +1,5 @@
 {
-  "protocol": 8,
+  "protocol": 9,
   "surface": {
     "clientToServer": [
       "aptConfigSet",
@@ -420,6 +420,7 @@
         "version"
       ],
       "game-time": [
+        "reason",
         "source",
         "type",
         "version",

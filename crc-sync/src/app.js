@@ -29,6 +29,8 @@ const { createAptConfig } = require('./apt-config');
 const { loadSessionConfig } = require('./session-config');
 const { indicatedAltFt } = require('./altimetry');
 const { MissionClock, WALL_CLOCK } = require('./mission-clock');
+const { createSot } = require('./sot');
+const { startSimTimePoll } = require('./sim/sim-time-poll');
 const { MissionSession } = require('./mission-session');
 const { loadTheaters } = require('./theaters');
 const { TheaterContext } = require('./theater-context');
@@ -73,7 +75,9 @@ function nlaGuardFromEnv(env) {
  * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: a new one from `env`); server.js
  *   passes the one its GrpcClient was built with
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
- * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the gRPC game-time poll
+ * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
+ *   (sim/sim-time-poll.js). An injected clock (the soak's) is not polled
+ * @param {object|null} [deps.sot] the SOT client; default createSot(env) (src/sot.js) when start() runs, null without CRCSYNC_SOT_URL or SOT_KEY_CRC_SYNC
  *
  * Test/soak seams (the soak host has no sensors and no DCS, so it names what the production wiring would add):
  * @param {object|null} [deps.missionSession] default a MissionSession on its state file; the soak passes an in-memory one
@@ -120,10 +124,10 @@ function createApp(deps = {}) {
   // reload, unlike trackStore/collabStore. Strips represent real controller work product and must survive a DCS mission reload,
   // not just a crc-sync restart. DO NOT add efsp.boardStore/flightDataStore clear() calls to the mission-reload handler
   // (app/feed-handlers.js).
-  // The mission clock (docs/adr/0079): in-game Zulu, fed by the gRPC game-time poll. Every EFSP time a controller reads —
-  // gates, deadlines, Strip clocks, Mutation timestamps — comes from here, never from Date.now().
+  // The mission clock (docs/adr/0079): in-game Zulu from the SOT's sim.time (sim/sim-time-poll.js, run by start()). Every EFSP
+  // time a controller reads — gates, deadlines, Strip clocks, Mutation timestamps — comes from here, never from Date.now().
   const theaters     = loadTheaters(undefined, env);
-  const missionClock = deps.clock || new MissionClock({ offsetHoursFor: (theatre) => theaters[theatre]?.utcOffsetHours ?? null });
+  const missionClock = deps.clock || new MissionClock();
   // The map the mission is on (docs/adr/0085): transition altitude, and what "magnetic" means at a position on the mission date.
   // The one place a typed magnetic value becomes true, and the source of the `theater` message.
   const theaterContext = new TheaterContext({ theaters, clock: missionClock });
@@ -251,13 +255,16 @@ function createApp(deps = {}) {
     airportWeather, airspaceCalendar, archive, missionState,
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
-    grpcClient, srsClient, trackStore, surveillance, missionSession, missionClock, theaterContext, wsHub,
+    grpcClient, srsClient, trackStore, surveillance, missionSession, theaterContext, wsHub,
     correlationReconciler: monitors.correlationReconciler, coverageEngine: radarPicture.coverageEngine, terrainStore: radarPicture.terrainStore,
     facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, airportWeather, deriveActiveRunwaysFromWind, collabStore, missionState,
   });
 
   const timers = [];
   let started = false;
+  let stopSimTimePoll = () => {};
+  // After every sim.time answer: the clients' Zulu clock, and the theater message when a new mission date moved the variation.
+  const onSimTimeApplied = () => { wsHub.broadcastGameTime(); if (theaterContext.noteClock()) wsHub.broadcastTheater(); };
 
   function start() {
     if (started) return;
@@ -265,6 +272,10 @@ function createApp(deps = {}) {
     wsHub.attach(server);
     feed.attach();
     for (const t of tickers) timers.push(setInterval(() => t.tick(), t.periodMs));
+    if (!deps.clock) {
+      const sot = deps.sot !== undefined ? deps.sot : createSot(env);
+      stopSimTimePoll = startSimTimePoll({ sot, clock: missionClock, onApplied: onSimTimeApplied });
+    }
     serverResources.start();
     airspaceCalendar.refresh().catch(() => {}); // the first pull does not wait a minute
   }
@@ -273,6 +284,7 @@ function createApp(deps = {}) {
     if (!started) return;
     started = false;
     for (const h of timers.splice(0)) clearInterval(h);
+    stopSimTimePoll();
     serverResources.stop();
     feed.detach();
     wsHub.stop();
