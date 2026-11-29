@@ -1,5 +1,8 @@
 // The in-process hub: the change pipeline publishes each committed change to it, and every open stream that
-// subscribed to the change's topic gets it. A subscriber that throws is logged and does not stop the others.
+// subscribed to the change's topic gets it. A subscriber that throws is logged (name and stack frames, never the
+// message, error-log.ts) and does not stop the others.
+
+import { describeError } from '../error-log.ts';
 
 export type ChangeEvent = { topic: string; seq: number; payload: unknown };
 
@@ -21,7 +24,7 @@ export function createHub(): Hub {
         try {
           fn(event);
         } catch (error) {
-          console.error(`stream subscriber failed on ${topic} seq ${String(seq)}`, error);
+          console.error(`stream subscriber failed on ${topic} seq ${String(seq)}: ${describeError(error)}`);
         }
       }
     },

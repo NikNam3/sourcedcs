@@ -8,6 +8,7 @@ import type { Actor } from './auth/actor.ts';
 import { canSend } from './auth/senders.ts';
 import type { Db } from './db/db.ts';
 import { topicOf, type ItemDef } from './domains/registry.ts';
+import { describeError } from './error-log.ts';
 import type { Hub } from './stream/hub.ts';
 
 export const EVENTS_KEPT = 1000;
@@ -58,7 +59,7 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
   try {
     args.hub.publish(topic, committed.seq, committed.payload);
   } catch (error) {
-    console.error(`publishing ${topic} seq ${String(committed.seq)} failed`, error);
+    console.error(`publishing ${topic} seq ${String(committed.seq)} failed: ${describeError(error)}`);
   }
   return { status: 200, seq: committed.seq };
 }

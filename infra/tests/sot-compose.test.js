@@ -95,7 +95,7 @@ test('sot has a wget healthcheck on /healthz and caps its V8 heap under mem_limi
     'retries: 3',
     'start_period: 20s',
   ]);
-  assert.ok(listOf(sot, 'environment').includes('NODE_OPTIONS=--max-old-space-size=96'), 'sot needs NODE_OPTIONS');
+  assert.ok(listOf(sot, 'environment').includes('NODE_OPTIONS=--max-old-space-size=64'), 'sot needs NODE_OPTIONS');
 });
 
 // An unhealthy SOT must never fail a deploy: no service waits for sot to be healthy.

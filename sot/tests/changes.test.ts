@@ -138,11 +138,11 @@ test('a failing change publishes nothing', () =>
     assert.equal(published, 0);
   }));
 
-test('a publish that throws does not fail the committed send', () =>
+test('a publish that throws does not fail the committed send, and its message is not logged', () =>
   withDb(async (db) => {
     const hub = {
       publish() {
-        throw new Error('hub down');
+        throw new Error('hub down: secret-value');
       },
     };
     const logged: unknown[] = [];
@@ -163,5 +163,8 @@ test('a publish that throws does not fail the committed send', () =>
       console.error = original;
     }
     assert.equal(logged.length, 1);
+    const line = (logged[0] as unknown[]).map(String).join(' ');
+    assert.ok(!line.includes('secret-value'), line);
+    assert.match(line, /^publishing test\.note seq 1 failed: Error\n\s+at /);
     assert.deepEqual(await eventSeqs(db), [1]);
   }));

@@ -333,9 +333,10 @@ services:
       - SOT_DATABASE_URL=postgres://sot:${SOT_DB_PASSWORD}@sot-postgres:5432/sot
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
-      # The V8 heap stays well under mem_limit (128m), leaving room for the
-      # rest of the process, so the heap runs out before the kernel kills it.
-      - NODE_OPTIONS=--max-old-space-size=96
+      # The whole V8 heap stays under mem_limit (128m): 64 MB old space plus
+      # the young generation is about 112 MB (v8 heap_size_limit), so the
+      # heap runs out before the kernel kills the process.
+      - NODE_OPTIONS=--max-old-space-size=64
     # Plain depends_on (started, not service_healthy): a failing sot-postgres
     # (e.g. SOT_DB_PASSWORD unset) must not make `docker compose up -d` exit 1,
     # which under deploy.yml's `set -e` would fail every deploy. sot itself

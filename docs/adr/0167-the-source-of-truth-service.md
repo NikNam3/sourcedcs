@@ -86,7 +86,8 @@ Every response is JSON, never Express's HTML page and never a stack.
   when `select 1` fails or takes longer than 3 s.
 - **Any other database error is 500 `{ error: 'internal error' }`**, logged with its SQLSTATE and the item, never
   with its message or body values (a message may quote the request). **Any other error is the same 500**, logged
-  with its name, the item and its stack frames, never its message (a domain's `TypeError` may quote a body value).
+  with its name, the item and its stack frames, never its message (a domain's `TypeError` may quote a body value). A
+  failed stream subscriber or publish is logged the same way, name and stack frames only (`sot/src/error-log.ts`).
 
 `X-SOT-Actor` is strict: a JSON object with only `sub` and `name`, each a string or null (absent counts as null).
 
@@ -134,7 +135,7 @@ CommonJS, no dependencies, with types (`index.d.ts`).
 - `sot` and `sot-postgres` (`postgres:17-alpine`) are services in `infra/docker-compose.yml`. The SOT listens on 3100
   on the `web` and `internal` networks, publishes no port and is never routed by nginx; `sot-postgres` is on
   `internal` only, with volume `sot-pgdata`. Memory: `sot-postgres` `mem_limit: 160m` with small buffers and 20
-  connections, `sot` `mem_limit: 128m` with `NODE_OPTIONS=--max-old-space-size=96`. `sot` has a healthcheck,
+  connections, `sot` `mem_limit: 128m` with `NODE_OPTIONS=--max-old-space-size=64` (the whole V8 heap, young generation included, is then about 112 MB). `sot` has a healthcheck,
   busybox `wget -qO- http://127.0.0.1:3100/healthz` every 30 s (unhealthy also while the database is down).
 - **`sot` waits for `sot-postgres` only to start, not to be healthy**, so a failing database never turns a deploy red
   under `deploy.yml`'s `set -e`. The SOT exits 1 while it cannot connect and `restart: unless-stopped` retries it.
@@ -153,6 +154,7 @@ CommonJS, no dependencies, with types (`index.d.ts`).
 | `sot/src/app.ts` | `createApp({ env, db, registry })`, the composition root |
 | `sot/src/config.ts` | `SOT_DATABASE_URL`, `PORT`, the app keys, from the injected env |
 | `sot/src/names.ts` | the one name pattern for app ids, domains and items |
+| `sot/src/error-log.ts` | how an unexpected error is logged: name and stack frames, never the message |
 | `sot/src/answer.ts` | `Answer<T>`, `ok`, `none` |
 | `sot/src/listen.ts`, `sot/src/shutdown.ts` | listening, clean shutdown |
 | `sot/src/auth/app-keys.ts`, `senders.ts`, `actor.ts` | the key gate, who may send an item, `X-SOT-Actor` |
