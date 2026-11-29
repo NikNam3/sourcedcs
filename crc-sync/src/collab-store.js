@@ -26,10 +26,6 @@ const VERSION = 1;
 // is dropped for good. A despawned unit's id is never reused within one DCS
 // mission, so waiting costs nothing but memory.
 const PARK_MS = 10 * 60 * 1000;
-// After a crc-sync restart, how long to wait for the first mission-clock sample
-// (the only thing that can reveal a restarted .miz, mission-session.js) before
-// trusting the persisted session without it (DCS gone, wall-clock fallback).
-const CLOCK_GRACE_MS = 15 * 1000;
 
 /** What makes a unit the same unit: its DCS name and type, else its callsign. */
 function identityOfTrack(t) {
@@ -59,20 +55,16 @@ class CollaborativeStore {
    * @param {(id:string)=>object|null} [deps.identityOf] the track as streamed now
    * @param {() => number} [deps.sessionSeq] the mission session number (bindSession)
    * @param {() => number} [deps.wallNow]
-   * @param {number} [deps.clockGraceMs]
    */
-  constructor({ persist = false, path: filePath, identityOf = () => null, sessionSeq = () => 0, wallNow = WALL_CLOCK.now, clockGraceMs = CLOCK_GRACE_MS, env = process.env } = {}) {
+  constructor({ persist = false, path: filePath, identityOf = () => null, sessionSeq = () => 0, wallNow = WALL_CLOCK.now, env = process.env } = {}) {
     this._paths = persist ? statePaths(FILE_NAME, filePath || env.CRCSYNC_COLLAB_PATH, env) : null;
     this._identityOf = identityOf;
     this._sessionSeq = sessionSeq;
     this._wallNow = wallNow;
-    this._clockGraceMs = clockGraceMs;
     this._overlay = new Map(); // id (string) -> { id, iff, rename, identity } — live, shown to controllers
     this._parked = new Map();  // id -> entry + { parkedAt } — waiting for its unit to (re)appear
     this._gateOpen = true;     // false until a restored overlay is confirmed to belong to this mission
     this._persistedSeq = null;
-    this._seen = { load: false, clock: false };
-    this._graceTimer = null;
     this._load();
   }
 
@@ -144,7 +136,6 @@ class CollaborativeStore {
     this._overlay.clear();
     this._parked.clear();
     this._gateOpen = true;
-    this._clearGrace();
     this._persist();
   }
 
@@ -181,26 +172,10 @@ class CollaborativeStore {
 
   // ── Restart restore gate ─────────────────────────────────────────────────
   // After a crc-sync restart the restored entries wait, unshown, until the
-  // mission session has had its say: the first mission-load (a different
-  // mission) and the first mission-clock sample (the same .miz restarted).
-  // If MissionSession rolled meanwhile, clear() already emptied them.
+  // mission session has followed a fresh answer of the SOT (mission-session.js
+  // onSettled). If the session rolled on it, clear() already emptied them.
 
-  noteMissionLoad() { this._seen.load = true; this._maybeOpen(); }
-
-  noteClockSample() { this._seen.clock = true; this._maybeOpen(); }
-
-  _maybeOpen() {
-    if (this._gateOpen) return;
-    if (!this._seen.load) return;
-    if (this._seen.clock) return this._open();
-    if (!this._graceTimer) {
-      this._graceTimer = setTimeout(() => { this._graceTimer = null; this._open(); }, this._clockGraceMs);
-      if (this._graceTimer.unref) this._graceTimer.unref();
-    }
-  }
-
-  _open() {
-    this._clearGrace();
+  noteSettled() {
     if (this._gateOpen) return;
     if (this._persistedSeq !== this._sessionSeq()) {
       this._parked.clear(); // belongs to another session
@@ -217,10 +192,6 @@ class CollaborativeStore {
     }
     this._persist();
   }
-
-  _clearGrace() { if (this._graceTimer) { clearTimeout(this._graceTimer); this._graceTimer = null; } }
-
-  close() { this._clearGrace(); }
 
   // ── Stale-track eviction ─────────────────────────────────────────────────
   // Called from the same tick as TrackStore's stale-reaper. A declared or

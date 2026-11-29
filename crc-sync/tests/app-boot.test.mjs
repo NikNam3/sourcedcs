@@ -49,7 +49,7 @@ test('createApp: every ticker runs once, start() installs and stop() clears time
 
   app.start();
   assert.ok(timeouts() >= baseTimers + app.tickers.length, 'start() installs one timer per ticker');
-  for (const ev of ['unit', 'gone', 'mission-load', 'game-time']) assert.ok(grpcClient.listenerCount(ev) > 0, `${ev} handler attached`);
+  for (const ev of ['unit', 'gone', 'mission-load']) assert.ok(grpcClient.listenerCount(ev) > 0, `${ev} handler attached`);
   assert.equal(srsClient.listenerCount('status'), 1);
 
   app.stop();
@@ -71,4 +71,26 @@ test('createApp: the express app serves /js/config.js without listening', async 
       } catch (e) { reject(e); } finally { srv.close(); }
     });
   });
+});
+
+test('createApp: no SOT theater and one load: the hub has the mission data with null ICAO; terrain and theater untouched', async (t) => {
+  { const cap = crcLog.capture(); t.after(() => cap.stop()); }
+  const { grpcClient, srsClient } = fakes();
+  let weatherAsks = 0;
+  grpcClient.getAptWeather = async () => { weatherAsks++; return {}; };
+  const app = createApp({ grpcClient, srsClient, sot: null, env: { ...paths.env } });
+  app.start();
+  t.after(() => app.stop());
+  const airport = { name: 'Incirlik AB', icao: null, coalition: 2, lat: 37, lon: 35.4, elev: 70, dcsNames: ['', 'Incirlik AB'] };
+  grpcClient.emit('mission-load', { bullseye: { blue: null, red: null }, airports: [airport], waypoints: [], drawings: [] });
+  const md = app.wsHub.getMissionData();
+  assert.equal(md.theatre, null);
+  assert.deepEqual(md.airports, [{ name: 'Incirlik AB', icao: null, coalition: 2, lat: 37, lon: 35.4, elev: 70 }]);
+  assert.equal(app.theaterContext.theatre, null, 'theaterContext not set');
+  assert.equal(weatherAsks, 0, 'no airport weather, no runway derivation');
+  const srv = await new Promise((r) => { const s = app.http.listen(0, '127.0.0.1', () => r(s)); });
+  t.after(() => srv.close());
+  const jwt = 'x.' + Buffer.from(JSON.stringify({ name: 'ctrl' })).toString('base64url') + '.y';
+  const status = await (await fetch(`http://127.0.0.1:${srv.address().port}/api/terrain/status`, { headers: { Authorization: 'Bearer ' + jwt } })).json();
+  assert.deepEqual([status.theater, status.reason], [null, 'no mission loaded'], 'terrain not touched');
 });

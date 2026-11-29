@@ -1,44 +1,31 @@
 'use strict';
 
-// Which DCS mission are we in? (docs/adr/0086, decisions.md S-R2-2)
+// Which DCS mission are we in? (docs/adr/0086, 0108, 0167)
 //
 // Three decisions hang on "a new mission": the active runway is derived from
 // the mission wind once per mission (H22), a metrics session is one mission to
 // the next (H32), and finished flights are archived at mission change (H36).
 // This module is the one answer all three read.
 //
-// DCS-gRPC gives no mission id, and grpc-client.js emits 'mission-load' on
-// EVERY (re)connect, so neither "a mission-load happened" nor "the mission
-// content is the same" is enough on its own. A new session starts when:
+// The SOT decides it now (its `sim.mission`, docs/wip/DES-SSOT.md): the rules
+// of ADR 0086 (MISSION_START, MISSION_CHANGED, CLOCK_STEP_BACK) and of the
+// mission reset (ADR 0108: when a roll is sure enough to clear the Board) run
+// there. crc-sync only follows the answers (sim/mission-follower.js calls
+// apply()) and keeps its own session number, so the Board, the metrics and the
+// archive keep the numbers they already carry.
 //
-//   MISSION_START    DCS said so (grpc-client.js 'mission-start'). The same
-//                    .miz restarted for tomorrow's sortie has the same
-//                    fingerprint, and this is how it is told apart. The roll
-//                    happens at the mission-load that follows, so the new
-//                    session carries that load's fingerprint and theater.
-//   MISSION_CHANGED  a mission-load whose fingerprint differs from the
-//                    persisted one: a different mission, loaded while
-//                    crc-sync was away or disconnected.
-//   CLOCK_STEP_BACK  the mission clock stepped back by more than 5 min: the
-//                    same .miz reloaded while crc-sync did not see the
-//                    mission_start. A paused mission steps back by at most
-//                    the clock's 12 s hold (ADR 0129), far inside the margin.
+// apply(known):
+//   - an old answer, NONE or null: nothing. The SOT being away is no mission change.
+//   - the mission id it already follows: nothing, unless the value now says
+//     reset YES and this session's reset has not run (PENDING, then YES).
+//   - no id followed yet (first boot, or a version-1 file), or FIRST with the
+//     same fingerprint (the SOT lost its database mid-mission): adopt the id,
+//     no roll, no reset.
+//   - any other id: a new session (seq + 1), then the reset if the value says YES.
+// Every fresh OK answer then calls onSettled (the collab overlay's restore gate).
 //
-// A plain gRPC reconnect, or a crc-sync restart onto the same running mission,
-// keeps the session: same fingerprint, and the clock carried on.
-//
-// The MISSION RESET (docs/adr/0108, decisions.md H108) is a second, narrower question on top of the first: of the rolls above,
-// which ones are sure enough that the Board is cleared? `onMissionReset(fn)` fires for
-//   - MISSION_CHANGED and CLOCK_STEP_BACK, at once: a different fingerprint, or a clock that provably went back;
-//   - MISSION_START with a DIFFERENT fingerprint from the session before it, at once;
-//   - MISSION_START with the SAME fingerprint (or none known before): only once the mission clock is then seen
-//     more than CONFIRM_STEP_BACK_MS behind the old session's high-water mark, within CONFIRM_WINDOW_MS (wall). A bare
-//     mission_start is not enough: whether DCS-gRPC sends one to a stream that connects mid-mission is still unchecked
-//     live (S-F3), and a spurious one must never clear a Board. A real restart puts the clock back to the mission's start.
-// Never for FIRST, a reconnect, or a restart onto the same mission. The pending confirmation is memory only: a crc-sync
-// restart inside the window loses it, which errs toward not clearing.
-//
-// Persisted under state/ (docs/adr/0048), so a restart knows what it was in.
+// Persisted under state/ (docs/adr/0048), so a restart knows what it was in and
+// whether that mission's reset already ran.
 
 const fs = require('fs');
 const { statePaths, ensureDirFor } = require('./state-paths');
@@ -46,32 +33,13 @@ const { WALL_CLOCK } = require('./mission-clock');
 const log = require('./log').logger('mission-session');
 
 const FILE_NAME = 'mission-session.json';
-const VERSION = 1;
-// [SOURCE-DEFINED] (docs/adr/0086): how far the mission clock may step back
-// before it counts as a new session.
-const CLOCK_STEP_BACK_MS = 5 * 60 * 1000;
-// Engineering bound, not policy: lastAt only ever moves forward within a
-// session, and a stale persisted value only makes the step-back test more
-// lenient, so it need not be written on every 5 s poll.
-const LAST_AT_PERSIST_MS = 60 * 1000;
-// A clock step seen on a reconnect just BEFORE the mission-load that names a
-// different mission is the same event, not two: the load adopts the
-// fingerprint into the session the step opened instead of opening another.
-// [SOURCE-DEFINED] (docs/adr/0086): the two-minute window for that.
-const CLOCK_ROLL_ADOPT_MS = 2 * 60 * 1000;
-
-// [SOURCE-DEFINED] (docs/adr/0108): the same-fingerprint mission_start clears only once the clock is seen this far behind
-// the old session's highest reading (an unpause steps back at most the clock's 12 s hold, ADR 0129), within this much wall time.
-const CONFIRM_STEP_BACK_MS = 60 * 1000;
-const CONFIRM_WINDOW_MS = 10 * 60 * 1000;
-
+const VERSION = 2;
 const REASONS = Object.freeze(['FIRST', 'MISSION_START', 'MISSION_CHANGED', 'CLOCK_STEP_BACK']);
 
 /**
  * A fingerprint of the loaded mission (hoisted from L1's missionKeyOf): FNV-1a
- * over the theater and the waypoint and drawing names. Same mission content,
- * same fingerprint — which is exactly why it cannot tell a restarted .miz from
- * the one still running, and why mission_start and the clock rule exist.
+ * over the theater and the waypoint and drawing names. The airspace editor's
+ * drawing references carry it (crc-desktop keeps a parity copy).
  */
 function missionFingerprint(missionData) {
   if (!missionData) return null;
@@ -86,25 +54,28 @@ function missionFingerprint(missionData) {
   return `${missionData.theatre || '?'}:${h.toString(16)}`;
 }
 
+const str = (v) => (typeof v === 'string' ? v : null);
+const num = (v) => (Number.isFinite(v) ? v : null);
+
 class MissionSession {
   /**
    * @param {object} [deps]
    * @param {string|null} [deps.path] the state file; null keeps it in memory only
-   *   (unit tests, and stores composed without a server). Default:
-   *   state/mission-session.json, or CRCSYNC_MISSION_SESSION_PATH.
-   * @param {{now:()=>number, source?:string}} [deps.clock] the mission clock (H11)
-   * @param {() => number} [deps.wallNow] only for the reconnect adopt window
+   *   (unit tests, the soak). Default: state/mission-session.json, or CRCSYNC_MISSION_SESSION_PATH.
+   * @param {object} [deps.env]
+   * @param {() => number} [deps.wallNow] when a session started, on the wall clock
    */
-  constructor({ path: filePath, clock = WALL_CLOCK, wallNow = WALL_CLOCK.now, env = process.env } = {}) {
+  constructor({ path: filePath, env = process.env, wallNow = WALL_CLOCK.now } = {}) {
     this._paths = filePath === null ? null : statePaths(FILE_NAME, filePath || env.CRCSYNC_MISSION_SESSION_PATH, env);
-    this._clock = clock;
     this._wallNow = wallNow;
     this._listeners = new Set();
     this._resetListeners = new Set();
-    this._pendingReset = null; // { seq, lastAt, wallAt }: a same-fingerprint mission_start waiting for the clock to confirm it
-    this._pendingStart = false;
-    this._persistedLastAt = null;
-    this._state = this._load() || this._fresh(1, 'FIRST', null, null);
+    this._settledListeners = new Set();
+    this._loaded = false;
+    this._state = this._load() || {
+      seq: 1, sotMissionId: null, resetApplied: true, reason: 'FIRST', theatre: null, fingerprint: null,
+      startedAt: null, startedWallAt: this._wallNow(),
+    };
     if (!this._loaded) this._persist();
   }
 
@@ -118,140 +89,79 @@ class MissionSession {
 
   currentSeq() { return this._state.seq; }
 
-  /**
-   * `fn(session, previous)` after every new session (H36's archiver, H22's
-   * re-derivation on a clock step). Not called for the first session or when a
-   * load only names the session it is already in. Returns an unsubscribe.
-   */
-  onNewSession(fn) {
-    this._listeners.add(fn);
-    return () => this._listeners.delete(fn);
-  }
+  /** `fn(session, previous)` after every new session (H36's archiver, the collab overlay). Returns an unsubscribe. */
+  onNewSession(fn) { return add(this._listeners, fn); }
 
-  /**
-   * `fn(session, previous)` when the roll-over is sure enough to clear the per-mission state (see the header). Registered after
-   * onNewSession's listeners, it runs after them for an immediate reset. Returns an unsubscribe.
-   */
-  onMissionReset(fn) {
-    this._resetListeners.add(fn);
-    return () => this._resetListeners.delete(fn);
-  }
+  /** `fn(session, previous)` when the SOT says the mission's reset is due (ADR 0108). After onNewSession's listeners. */
+  onMissionReset(fn) { return add(this._resetListeners, fn); }
 
-  // ── inputs (server.js wires these to grpc-client.js) ──
+  /** `fn(session)` after every fresh OK answer, rolled or not. */
+  onSettled(fn) { return add(this._settledListeners, fn); }
 
-  /** DCS mission_start: the next mission-load is a new mission, whatever it contains. */
-  noteMissionStart() {
-    this._pendingStart = true;
-  }
+  // ── the one input ──
 
-  /** Every mission-load (every gRPC connect, and after each mission_start). Returns current(). */
-  noteMissionLoad(missionData) {
-    const fingerprint = missionFingerprint(missionData);
-    const theatre = (missionData && missionData.theatre) || null;
+  /** One `sim.mission` answer from the SOT (Known<SimMission>, or null without a SOT). */
+  apply(known) {
+    if (!known || known.old || known.state !== 'OK' || !known.value || typeof known.value.id !== 'string') return;
+    const v = known.value;
     const s = this._state;
-    if (this._pendingStart) {
-      this._pendingStart = false;
-      this._roll('MISSION_START', fingerprint, theatre);
-    } else if (fingerprint === null || fingerprint === s.fingerprint) {
-      // A reconnect or a restart onto the same mission.
-    } else if (s.fingerprint === null
-      || (s.reason === 'CLOCK_STEP_BACK' && this._wallNow() - s.startedWallAt <= CLOCK_ROLL_ADOPT_MS)) {
-      // The session before any load (first boot) — or one a clock step opened
-      // a moment ago on this same reconnect — takes the load's identity.
-      Object.assign(s, { fingerprint, theatre, lastAt: null });
+    if (v.id === s.sotMissionId) {
+      if (this._takeValue(v)) this._persist();
+      if (v.reset === 'YES' && !s.resetApplied) {
+        s.resetApplied = true;
+        this._persist();
+        this._fireReset(this.current(), { ...this.current(), seq: s.seq - 1 });
+      }
+    } else if (s.sotMissionId === null || (v.reason === 'FIRST' && v.fingerprint !== null && v.fingerprint === s.fingerprint)) {
+      // The id this session is already in, newly named: nothing rolls and nothing is cleared.
+      s.sotMissionId = v.id;
+      s.resetApplied = true;
+      this._takeValue(v);
       this._persist();
+      log.info('session adopts the SOT mission', { seq: s.seq, mission: v.id, reason: v.reason });
     } else {
-      this._roll('MISSION_CHANGED', fingerprint, theatre);
+      this._roll(v);
     }
-    return this.current();
-  }
-
-  /**
-   * Called after each mission-clock sample (grpc-client.js 'game-time'). Opens
-   * a new session when the clock stepped back by more than 5 min. Ignored on the
-   * wall-clock fallback, and between a mission_start and its load (the clock
-   * may still carry the previous theater's offset). The first mission reading
-   * in a session opened on the wall clock fills in its startedAt (ADR 0129).
-   * Returns true on a roll.
-   */
-  observeClock() {
-    if (this._pendingStart) return false;
-    if ((this._clock.source || 'WALL') === 'WALL') return false;
-    const now = this._clock.now();
-    if (!Number.isFinite(now)) return false;
-    this._confirmPendingReset(now);
-    const s = this._state;
-    if (s.startedAt === null) {
-      // Opened before the first mission sample (the clock forgets the old mission's on a mission_start or reconnect,
-      // docs/adr/0129): this is the session's first mission time, so it is when it started.
-      s.startedAt = now;
-      this._persist();
-    }
-    if (s.lastAt !== null && now < s.lastAt - CLOCK_STEP_BACK_MS) {
-      this._roll('CLOCK_STEP_BACK', s.fingerprint, s.theatre, now);
-      return true;
-    }
-    if (s.lastAt === null || now > s.lastAt) {
-      s.lastAt = now;
-      if (this._persistedLastAt === null || now - this._persistedLastAt >= LAST_AT_PERSIST_MS) this._persist();
-    }
-    return false;
+    this._fire(this._settledListeners, 'onSettled', this.current());
   }
 
   // ── internals ──
 
-  _fresh(seq, reason, fingerprint, theatre, lastAt = null) {
-    const source = this._clock.source || 'WALL';
-    return {
-      seq, reason, fingerprint, theatre,
-      startedAt: source === 'WALL' ? null : this._clock.now(),
-      startedWallAt: this._wallNow(),
-      // The highest mission-clock reading seen in this session. Reset on a
-      // load-driven roll: the clock may still carry the previous theater's
-      // offset until server.js has set the new one.
-      lastAt,
+  /** The value's reason, theater, fingerprint and start time into the session. Returns true when any changed. */
+  _takeValue(v) {
+    const s = this._state;
+    const next = {
+      reason: REASONS.includes(v.reason) ? v.reason : s.reason,
+      theatre: str(v.theater), fingerprint: str(v.fingerprint), startedAt: num(v.startedZuluMs),
     };
+    const changed = Object.keys(next).some(k => next[k] !== s[k]);
+    Object.assign(s, next);
+    return changed;
   }
 
-  _roll(reason, fingerprint, theatre, lastAt = null) {
+  _roll(v) {
     const previous = this.current();
-    const previousLastAt = this._state.lastAt;
-    this._pendingReset = null;
-    this._state = this._fresh(previous.seq + 1, reason, fingerprint, theatre, lastAt);
+    this._state = { ...this._state, seq: previous.seq + 1, sotMissionId: v.id, resetApplied: v.reset === 'YES', startedWallAt: this._wallNow() };
+    this._takeValue(v);
     this._persist();
-    log.info('session', { seq: this._state.seq, reason, theater: theatre || 'unknown', mission: fingerprint || 'unknown' });
     const session = this.current();
-    for (const fn of this._listeners) {
-      try { fn(session, previous); } catch (e) { log.warn('onNewSession listener failed', { error: e.message }); }
-    }
-    if (reason === 'MISSION_START' && (previous.fingerprint === null || fingerprint === previous.fingerprint)) {
-      // Same mission content (or nothing known to compare): the clock has to say it was restarted.
-      this._pendingReset = { seq: session.seq, lastAt: previousLastAt, wallAt: this._wallNow() };
-      log.info('mission_start with an unchanged mission: the Board is cleared only if the mission clock confirms a restart', { seq: session.seq });
-    } else {
-      this._fireReset(session, previous);
-    }
+    log.info('session', { seq: session.seq, reason: session.reason, theater: session.theatre || 'unknown', mission: v.id, reset: v.reset });
+    this._fire(this._listeners, 'onNewSession', session, previous);
+    if (v.reset === 'YES') this._fireReset(session, previous);
   }
 
   _fireReset(session, previous) {
     log.info('mission reset', { seq: session.seq, reason: session.reason });
-    for (const fn of this._resetListeners) {
-      try { fn(session, previous); } catch (e) { log.warn('onMissionReset listener failed', { error: e.message }); }
+    this._fire(this._resetListeners, 'onMissionReset', session, previous);
+  }
+
+  _fire(listeners, name, ...args) {
+    for (const fn of listeners) {
+      try { fn(...args); } catch (e) { log.warn(`${name} listener failed`, { error: e.message }); }
     }
   }
 
-  /** A pending same-fingerprint mission_start: confirmed by a clock reading well behind the old session, dropped by time or a later roll. */
-  _confirmPendingReset(now) {
-    const p = this._pendingReset;
-    if (!p) return;
-    if (p.seq !== this._state.seq || this._wallNow() - p.wallAt > CONFIRM_WINDOW_MS) { this._pendingReset = null; return; }
-    if (p.lastAt === null || !(now < p.lastAt - CONFIRM_STEP_BACK_MS)) return;
-    this._pendingReset = null;
-    this._fireReset(this.current(), { ...this.current(), seq: p.seq - 1 });
-  }
-
   _load() {
-    this._loaded = false;
     if (!this._paths) return null;
     let raw;
     try {
@@ -263,18 +173,17 @@ class MissionSession {
       const d = JSON.parse(raw);
       if (!d || !Number.isSafeInteger(d.seq) || d.seq < 1) throw new Error('no session number');
       this._loaded = true;
-      const num = (v) => (Number.isFinite(v) ? v : null);
-      const state = {
+      // A version-1 file (before the SOT) has no mission id: the first answer is adopted into its seq.
+      return {
         seq: d.seq,
+        sotMissionId: d.version === VERSION ? str(d.sotMissionId) : null,
+        resetApplied: d.version === VERSION ? d.resetApplied !== false : true,
         reason: REASONS.includes(d.reason) ? d.reason : 'FIRST',
-        fingerprint: typeof d.fingerprint === 'string' ? d.fingerprint : null,
-        theatre: typeof d.theatre === 'string' ? d.theatre : null,
+        theatre: str(d.theatre),
+        fingerprint: str(d.fingerprint),
         startedAt: num(d.startedAt),
         startedWallAt: num(d.startedWallAt),
-        lastAt: num(d.lastAt),
       };
-      this._persistedLastAt = state.lastAt;
-      return state;
     } catch (e) {
       // Kept for inspection rather than overwritten.
       const aside = `${this._paths.read}.corrupt-${this._wallNow()}`;
@@ -285,17 +194,25 @@ class MissionSession {
   }
 
   _persist() {
-    if (!this._paths) { this._persistedLastAt = this._state.lastAt; return; }
+    if (!this._paths) return;
     try {
       ensureDirFor(this._paths.write);
       const tmp = `${this._paths.write}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify({ version: VERSION, ...this._state }));
+      const s = this._state;
+      fs.writeFileSync(tmp, JSON.stringify({
+        version: VERSION, seq: s.seq, sotMissionId: s.sotMissionId, resetApplied: s.resetApplied, reason: s.reason,
+        theatre: s.theatre, fingerprint: s.fingerprint, startedAt: s.startedAt, startedWallAt: s.startedWallAt,
+      }));
       fs.renameSync(tmp, this._paths.write);
-      this._persistedLastAt = this._state.lastAt;
     } catch (e) {
       log.warn('failed to persist', { error: e.message });
     }
   }
 }
 
-module.exports = { MissionSession, missionFingerprint, CLOCK_STEP_BACK_MS, CONFIRM_STEP_BACK_MS, CONFIRM_WINDOW_MS };
+function add(set, fn) {
+  set.add(fn);
+  return () => set.delete(fn);
+}
+
+module.exports = { MissionSession, missionFingerprint };

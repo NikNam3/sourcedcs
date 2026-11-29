@@ -10,6 +10,7 @@
 //   app/monitors.js       the monitors + efsp-alerts  app/tickers.js        every timer, by name
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        archiving finished flights
 //   app/airport-weather.js, app/active-runway.js      weather and the wind-derived runways
+//   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
 // The two real cycles (hub <-> producers, Boards <-> hint monitor) are closed by app/late-binding.js, nowhere else.
 
 const express     = require('express');
@@ -39,7 +40,6 @@ const { AirspaceCalendar } = require('./efsp/airspace-calendar');
 const { serverBoardDelta } = require('./efsp/wire/frames');
 const { ownCoalitionFrom } = require('./surveillance/iff');
 const { lateBinding } = require('./app/late-binding');
-const log = require('./log').logger('app');
 const { mountAuthRoutes, mountApiRoutes } = require('./app/http-routes');
 const { buildRadarPicture } = require('./app/radar-picture');
 const { buildMonitors } = require('./app/monitors');
@@ -51,6 +51,7 @@ const { createAirportWeather } = require('./app/airport-weather');
 const { createActiveRunwayFromWind } = require('./app/active-runway');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
+const { createSimWiring, wireMissionPicture, wireSessionRolls } = require('./app/sim-wiring');
 
 /**
  * The NLA double-tap guard's length in ms. Only the e2e harness (CRCSYNC_TEST_RESET=1) may change it, with
@@ -70,13 +71,15 @@ function nlaGuardFromEnv(env) {
  * @param {{read:string, write:string}} [deps.paths] the Board snapshot's paths (default: state/ per `env`)
  * @param {object} [deps.grpcClient] the DCS-gRPC client (default: a new, unconnected GrpcClient). server.js connects it
  * @param {object} [deps.srsClient] the SRS client (default: a new, unconnected SrsClient)
- * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: a new one from `env`); server.js
- *   passes the one its GrpcClient was built with
+ * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: a new one from `env`)
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
- * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the gRPC game-time poll
+ * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
+ *   (app/sim-wiring.js). An injected clock (the soak's) is not polled
+ * @param {object|null} [deps.sot] the SOT client; default createSot(env) (src/sot.js) when start() runs, null without CRCSYNC_SOT_URL or SOT_KEY_CRC_SYNC
  *
  * Test/soak seams (the soak host has no sensors and no DCS, so it names what the production wiring would add):
- * @param {object|null} [deps.missionSession] default a MissionSession on its state file; the soak passes an in-memory one
+ * @param {object|null} [deps.missionSession] default a MissionSession on its state file, following the SOT's sim.mission; the soak
+ *   passes an in-memory one, which is not followed
  * @param {object|null} [deps.surveillanceHints] undefined builds the SurveillanceHintMonitor (and wires every Board's airborne
  *   observer to it); null leaves both out, so efsp-alerts carries no `surveillance` slice and the departure gate has no observer
  * @param {{beacon?:Function, callsign?:Function, gridToMagnetic?:Function}} [deps.trackSeams] how a synthetic track is
@@ -111,28 +114,27 @@ function createApp(deps = {}) {
   const trackStore  = new TrackStore();
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   const atisStore   = new AtisStore();
-  // The one airfield ICAO index (refdata/airfields/, src/airfields.js): the gRPC client tags airports with it, the Boards
-  // name a typed divert destination through it. server.js builds it for the gRPC client it constructs and passes both.
+  // The one airfield ICAO index (refdata/airfields/, src/airfields.js): the mission picture tags airports with it, the Boards
+  // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex(env);
-  const grpcClient  = deps.grpcClient || new GrpcClient({ env, airfields });
+  const grpcClient  = deps.grpcClient || new GrpcClient({ env });
   const srsClient   = deps.srsClient || new SrsClient({ env });
   // EFSP (src/efsp/) is durably persisted (docs/adr/0002-durable-board-persistence.md) — deliberately NOT cleared on mission
   // reload, unlike trackStore/collabStore. Strips represent real controller work product and must survive a DCS mission reload,
   // not just a crc-sync restart. DO NOT add efsp.boardStore/flightDataStore clear() calls to the mission-reload handler
   // (app/feed-handlers.js).
-  // The mission clock (docs/adr/0079): in-game Zulu, fed by the gRPC game-time poll. Every EFSP time a controller reads —
-  // gates, deadlines, Strip clocks, Mutation timestamps — comes from here, never from Date.now().
+  // The mission clock (docs/adr/0079): in-game Zulu from the SOT's sim.time (sim/sim-time-poll.js, run by start()). Every EFSP
+  // time a controller reads — gates, deadlines, Strip clocks, Mutation timestamps — comes from here, never from Date.now().
   const theaters     = loadTheaters(undefined, env);
-  const missionClock = deps.clock || new MissionClock({ offsetHoursFor: (theatre) => theaters[theatre]?.utcOffsetHours ?? null });
+  const missionClock = deps.clock || new MissionClock();
   // The map the mission is on (docs/adr/0085): transition altitude, and what "magnetic" means at a position on the mission date.
   // The one place a typed magnetic value becomes true, and the source of the `theater` message.
   const theaterContext = new TheaterContext({ theaters, clock: missionClock });
   const boardPaths   = deps.paths || statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH);
-  // F3 mission session (docs/adr/0086, decisions.md S-R2-2): which mission we are in. Built before the EFSP because the airspace
-  // registry is scoped to the loaded mission's theater (docs/adr/0098 §2); H22's wind-derived runway, H32's metrics session and
-  // H36's archiver read it too. Registered BEFORE the mission-load handler (app/feed-handlers.js), so that handler already sees
-  // the session this load belongs to.
-  const missionSession = deps.missionSession || new MissionSession({ clock: missionClock, env });
+  // F3 mission session (docs/adr/0086, 0108): which mission we are in, as the SOT's sim.mission says (app/sim-wiring.js). Built
+  // before the EFSP because the airspace registry is scoped to the mission's theater (docs/adr/0098 §2); H22's wind-derived runway,
+  // H32's metrics session and H36's archiver read it too.
+  const missionSession = deps.missionSession || new MissionSession({ env });
   // Configuration that used to be read when a module was required is read here, once, from `env` (ADR 0095 §4).
   const efspFacilityConfig = createFacilityConfig({ env });
   const stereoRoutes = createStereoRoutes({ env });
@@ -180,16 +182,8 @@ function createApp(deps = {}) {
 
   // ── Archiving finished flights (H36, docs/adr/0082) ───────────────────────
   const archive = createArchiveSweep({ efsp, deliver: (frames) => hubLink.get().deliverEfsp(frames) });
-  missionSession.onNewSession((session) => archive(efsp.archiver.onMissionSessionChange(session)));
-  // H108 (docs/adr/0108): a real mission roll-over clears the Board and the per-mission stores. mission-session.js decides when
-  // (onMissionReset: never for a reconnect or a restart onto the same mission), the reset's own deltas go out through the normal
-  // path, and the roll-over sweep then files what the reset dropped, with its flight data.
-  missionSession.onMissionReset((session) => {
-    const { frames, summary } = efsp.resetForMission(session);
-    if (frames.length) hubLink.get().deliverEfsp(frames);
-    log.info('mission reset: Board and per-mission state cleared', { missionSession: session.seq, sessionReason: session.reason, ...summary });
-    archive(efsp.archiver.onMissionSessionChange(session));
-  });
+  // A new session archives; the mission reset (H108, docs/adr/0108) clears the Board (app/sim-wiring.js).
+  wireSessionRolls({ missionSession, efsp, archive, deliver: (frames) => hubLink.get().deliverEfsp(frames) });
 
   // ── The linked-frequency relay (docs/adr/0160): crc-sync's own SRS client(s), connected only while a network exists ──
   const relayService = createRelayService({
@@ -214,11 +208,8 @@ function createApp(deps = {}) {
   // ── Weather, and the runway the wind picks ────────────────────────────────────
   const missionState = { lastMissionData: null }; // the last mission loaded (app/feed-handlers.js writes it)
   const deriveActiveRunwaysFromWind = createActiveRunwayFromWind({ missionSession, facilityConfig: efspFacilityConfig, efsp, grpcClient, deliver: (frames) => wsHub.deliverEfsp(frames) });
-  // A clock step back opens a session with no mission-load behind it: the wind is re-read then too (a load-driven session is
-  // handled by the mission-load handler).
-  missionSession.onNewSession((session) => {
-    if (session.reason === 'CLOCK_STEP_BACK' && missionState.lastMissionData) deriveActiveRunwaysFromWind(missionState.lastMissionData);
-  });
+  // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater, and every roll re-reads the wind.
+  const missionPicture = wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
   mountApiRoutes(app, { atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });
@@ -248,14 +239,14 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js), the soak's included: it drives these same ticks by name.
   const tickers = buildTickers({
     wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock: WALL_CLOCK, picture: radarPicture, monitors,
-    airportWeather, airspaceCalendar, archive, missionState,
+    airportWeather, airspaceCalendar, archive, missionState, clockPolled: () => sim.polling(),
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
-    grpcClient, srsClient, trackStore, surveillance, missionSession, missionClock, theaterContext, wsHub,
-    correlationReconciler: monitors.correlationReconciler, coverageEngine: radarPicture.coverageEngine, terrainStore: radarPicture.terrainStore,
-    facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, airportWeather, deriveActiveRunwaysFromWind, collabStore, missionState,
+    grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, correlationReconciler: monitors.correlationReconciler,
+    coverageEngine: radarPicture.coverageEngine, collabStore, missionState, missionPicture,
   });
 
+  const sim = createSimWiring({ env, sot: deps.sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext });
   const timers = [];
   let started = false;
 
@@ -265,6 +256,7 @@ function createApp(deps = {}) {
     wsHub.attach(server);
     feed.attach();
     for (const t of tickers) timers.push(setInterval(() => t.tick(), t.periodMs));
+    sim.start();
     serverResources.start();
     airspaceCalendar.refresh().catch(() => {}); // the first pull does not wait a minute
   }
@@ -273,6 +265,7 @@ function createApp(deps = {}) {
     if (!started) return;
     started = false;
     for (const h of timers.splice(0)) clearInterval(h);
+    sim.stop();
     serverResources.stop();
     feed.detach();
     wsHub.stop();

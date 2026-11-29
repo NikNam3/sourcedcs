@@ -8,6 +8,7 @@ import { WebSocket } from 'ws';
 import crcLog from '../src/log.js';
 import { until } from './helpers/wait.mjs';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
+import { fakeSot } from './helpers/fake-sot.mjs';
 
 // /api/airspace-registry/* through createApp (docs/adr/0098 §9): auth, validation, the three routes, an idempotent
 // replay, and a connected panel session receiving the delta and the calendar. Same temp-dir setup as app-boot.test.mjs.
@@ -23,14 +24,16 @@ const TOKEN = 'service-secret';
 const THEATER = 'Syria';
 const MOA = { airspaceId: 'MOA-9', name: 'Nine', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 134.25 };
 const ACTOR = { sub: 'u-1', name: 'Ann Admin' };
-const MISSION = { theatre: THEATER, airports: [], waypoints: [], drawings: [], coalitions: {}, bullseye: {} };
+const MISSION = { airports: [], waypoints: [], drawings: [], coalitions: {}, bullseye: {} };
 
 async function boot({ token = TOKEN, bookings = { ok: true, bookings: [] }, mission = true } = {}) {
   const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
-  const app = createApp({ grpcClient, srsClient: new EventEmitter(), env: token ? { ...process.env, AIRSPACE_SERVICE_TOKEN: token, CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL: 'https://web.test/' } : { ...process.env }, bookingLookup: async () => bookings });
+  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot: fakeSot(THEATER), env: token ? { ...process.env, AIRSPACE_SERVICE_TOKEN: token, CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL: 'https://web.test/' } : { ...process.env }, bookingLookup: async () => bookings });
   await new Promise(r => app.server.listen(0, '127.0.0.1', r));
   app.start();
   if (mission) grpcClient.emit('mission-load', MISSION);
+  // The theater is the SOT's (sim.time and sim.mission), read on start().
+  await until(() => app.missionSession.current().theatre === THEATER && (!mission || app.theaterContext.theatre === THEATER));
   const base = `http://127.0.0.1:${app.server.address().port}`;
   const call = (method, p, { headers = { Authorization: `Bearer ${TOKEN}` }, body } = {}) =>
     fetch(base + p, { method, headers: { ...headers, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })

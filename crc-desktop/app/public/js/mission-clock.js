@@ -1,26 +1,29 @@
 'use strict';
 
 // crc-sync owns the mission clock (crc-sync/src/mission-clock.js, docs/adr/
-// 0079): it converts DCS's in-game local time to Zulu with the theater's fixed
-// offset and sends the result as `game-time` { zuluMs, source } after every
-// poll. This side only advances it in real time between messages — there is
-// no offset, and no clock arithmetic, here.
+// 0079): it reads the SOT's sim.time, already Zulu, and sends `game-time`
+// { zuluMs, source, reason } after every read. This side only advances it in
+// real time between messages — there is no offset, and no clock arithmetic,
+// here.
 //
 // missionNow() is the client's one answer to "what time is it" for anything a
 // controller reads as a time of day (a booking window, how long an exchange
 // has waited). Before the first message it is the wall clock, which is also
-// what the server answers before DCS does. MISSION_HELD (DCS paused, ADR 0129)
-// is not advanced: a paused game clock does not move.
+// what the server answers before the SOT does. MISSION_HELD (DCS paused, ADR
+// 0129) is not advanced: a paused game clock does not move. A WALL clock
+// carries crc-sync's reason, an UPPER_SNAKE code the topbar shows in words.
 
 let _missionAnchorWallMs = null; // Date.now() when the last game-time arrived
 let _missionAnchorZuluMs = null; // what it said
 let _missionClockSource  = 'WALL';
+let _missionClockReason  = null;
 
 export function updateGameTime(msg) {
   if (!Number.isFinite(msg.zuluMs)) return;
   _missionAnchorWallMs = Date.now();
   _missionAnchorZuluMs = msg.zuluMs;
   _missionClockSource  = msg.source || 'WALL';
+  _missionClockReason  = _missionClockSource === 'WALL' && typeof msg.reason === 'string' ? msg.reason : null;
 }
 
 export function missionNow() {
@@ -31,3 +34,24 @@ export function missionNow() {
 
 export function hasMissionTime() { return _missionAnchorZuluMs !== null; }
 export function missionClockSource() { return _missionClockSource; }
+export function missionClockReason() { return _missionClockReason; }
+
+const REASON_TEXT = {
+  NO_DCS: 'DCS not connected',
+  NO_SAMPLE: 'no mission time from DCS yet',
+  UNKNOWN_THEATER: 'theater not in refdata',
+  UNREACHABLE: 'source of truth unreachable',
+  NOT_CONFIGURED: 'source of truth not configured',
+};
+
+/** Why the clock is WALL, in short plain words; a code this list does not know, as itself; null for none. */
+export function clockReasonText(reason) {
+  if (!reason) return null;
+  return Object.hasOwn(REASON_TEXT, reason) ? REASON_TEXT[reason] : reason;
+}
+
+/** The topbar clock's title while it shows real UTC. */
+export function wallClockTitle(reason) {
+  const words = clockReasonText(reason);
+  return words ? `Not mission time — showing real UTC (${words})` : 'Not mission time — showing real UTC';
+}

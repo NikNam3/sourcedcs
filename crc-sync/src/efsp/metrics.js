@@ -19,10 +19,9 @@
 // restart-to-apply) is a storage lifetime and is measured on the wall clock,
 // because mission time can jump years between two missions.
 //
-// Session identity is an injected seam until supervisor fix F3's shared
-// mission-session.js lands (S-R2-2): until then this module tracks it itself,
-// with F3's rules — a new session on a mission load that is not the same
-// mission carrying on, or when the mission clock steps back by more than 5 min.
+// Session identity is injected: the app's MissionSession, which follows the
+// SOT's sim.mission. Without one (tests) an in-memory session that is never
+// applied stays session 1.
 //
 // Survives a restart: hour buckets, the session list and the `sources` stamps
 // live in `state/efsp-metrics.json`, written atomically (sibling + rename) by
@@ -167,7 +166,7 @@ class EfspMetrics {
     this._path = filePath || metricsFilePath(env);
     this._clock = clock;
     this._wallNow = wallNow;
-    this._session = missionSession || new MissionSession({ path: null, clock, wallNow });
+    this._session = missionSession || new MissionSession({ path: null, wallNow });
     this._retentionDays = config && Number.isInteger(config.retentionDays) && config.retentionDays >= 1 ? config.retentionDays : defaults.retentionDays;
     this._facilityIds = [...facilityIds];
     this._positionStoreFor = positionStoreFor;
@@ -803,7 +802,7 @@ function createEfspInstrumentation({
   efsp, facilityConfig, correlationStats = null, obligationStats = null,
   clock = efsp.clock || WALL_CLOCK, wallNow = WALL_CLOCK.now,
   config = getInstrumentationConfig(), metricsPath, trafficCountPath, env = process.env,
-  missionSession = new MissionSession({ path: null, clock, wallNow }),
+  missionSession = new MissionSession({ path: null, wallNow }),
   serverResources = null,
 }) {
   const facilityIds = facilityConfig.getFacilityIds();

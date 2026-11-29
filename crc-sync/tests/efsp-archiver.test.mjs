@@ -274,13 +274,13 @@ test('5. a mission change archives every counted DROPPED Strip at once, and no l
   const live = airborneDeparture(efsp, c, { ...DEPARTURE_FLIGHT_DATA, callsign: 'MSN2' });
   const archiver = archiverFor();
 
-  // Wired as server.js wires it: F3's session roll-over (S-F3).
-  const session = new MissionSession({ path: null, clock: { now: () => Date.now(), source: 'DCS' } });
+  // Wired as app.js wires it: the session's roll-over (S-F3), now on the SOT's sim.mission.
+  const session = new MissionSession({ path: null, env: {} });
   session.onNewSession((s) => archiver.onMissionSessionChange(s));
-  session.noteMissionLoad({ theatre: 'Syria', waypoints: [{ name: 'A' }] });
-  assert.ok(incirlik().getStrip(young.stripId), 'the first load is not a roll-over');
-  session.noteMissionStart();
-  session.noteMissionLoad({ theatre: 'Syria', waypoints: [{ name: 'A' }] });
+  const answer = (id, reason) => ({ state: 'OK', asOf: 'x', value: { id, seq: 1, reason, theater: 'Syria', fingerprint: 'Syria:a', startedZuluMs: null, reset: 'NO' } });
+  session.apply(answer('m-1', 'FIRST'));
+  assert.ok(incirlik().getStrip(young.stripId), 'the first answer is not a roll-over');
+  session.apply(answer('m-2', 'MISSION_START'));
 
   assert.equal(incirlik().getStrip(young.stripId), null, 'seconds old, and gone');
   assert.equal(efsp.flightDataStore.getFlightData(young.flightDataId), null);

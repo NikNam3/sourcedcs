@@ -4,6 +4,8 @@
 // (docs/adr/0061, 0086): the store skips a Facility whose runway was already derived in the current session, so a gRPC
 // reconnect or a crc-sync restart keeps the end LC has since chosen, and the same .miz restarted for a new sortie reads the
 // wind again. DCS wind is TRUE and is compared with each end's true heading from the inventory, never with the magnetic end number.
+// It is given the mission picture (sim/mission-picture.js: the load with the SOT's theater and each airport's ICAO), each
+// time the picture is ready and on every session roll (app/sim-wiring.js): the session may roll after the picture.
 
 const { runwayStatusDelta } = require('../efsp/wire/frames');
 const log = require('../log').logger('runway-status');
@@ -15,7 +17,7 @@ const log = require('../log').logger('runway-status');
  * @param {object} deps.efsp the facade: `runwayStatusStore`, `persist`, `nlaStatusMonitor`
  * @param {{getAptWeather: Function}} deps.grpcClient
  * @param {(frames: object|object[]) => void} deps.deliver sends EFSP frames to every session (WsHub#deliverEfsp)
- * @returns {(missionData: object) => void}
+ * @returns {(missionPicture: object) => void}
  */
 function createActiveRunwayFromWind({ missionSession, facilityConfig, efsp, grpcClient, deliver }) {
   return function deriveActiveRunwaysFromWind(missionData) {
@@ -27,6 +29,9 @@ function createActiveRunwayFromWind({ missionSession, facilityConfig, efsp, grpc
       if (!airport) { log.warn('no such airport in this mission — active runway left as it is', { facilityId, icao }); continue; }
       grpcClient.getAptWeather(airport.lat, airport.lon, airport.elev || 0)
         .then((w) => {
+          // An answer for a session that has since rolled is dropped: recording it would mark the old session as derived,
+          // and the new session's next picture would then overwrite the end LC chose. Every roll derives again.
+          if (missionSession.currentSeq() !== missionSessionSeq) return;
           const r = efsp.runwayStatusStore.setActiveRunwayFromWind(facilityId, { windFromTrue: w.windFrom, windKt: w.windKt, missionSession: missionSessionSeq });
           // Persisted even when the end is unchanged: the store has recorded
           // that this session's wind is applied (docs/adr/0086).
