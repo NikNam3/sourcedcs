@@ -22,9 +22,18 @@ has the rules, §8 the phases), `docs/adr/0167-the-source-of-truth-service.md` (
   - **wire protocol 9** (the last release, `crc-desktop-v2.3.2`, ships 8).
 - **Tests on `ssot-p03`** (the controller's full run, Task 11): sot 143 passing plus 2 Postgres-only tests,
   sot-client 31/31, refdata 21/21, crc-sync 3082/3082, crc-desktop 1923 (its one failure, the entry block's FL text,
-  was fixed in `513c200c`), atobrief 87/87, infra 42/42, `soak:selfcheck` PASS. The full Playwright run and the
-  rehearsal on a copy of prod's `state/mission-session.json` (version 1, seq 155) are the controller's Task 11
-  Steps 3-4.
+  was fixed in `513c200c`), atobrief 87/87, infra 42/42, `soak:selfcheck` PASS, freeze 59/59.
+- **Playwright (full, 2 lanes):** 303/310 on `5059d374`. Three failures were load-sensitive and passed alone. Four
+  were consistent and are fixed: three FL-text specs ran with no theater (they now start the fake DCS,
+  `useFakeDcs`/`waitForTheater`, `06c8b428`), and carrier-map 04 had a spec stub that a carrier resync replaced
+  (`d71bd121`; it failed on `main` too). The three affected spec files pass together, 22/22.
+- **Prod rehearsal:** prod's `state/mission-session.json` (version 1, seq 155) with the new crc-sync, a harness
+  SOT and the fake DCS (Syria): "session adopts the SOT mission seq=155", no reset, the file rewritten as version 2.
+  It found fractional milliseconds in both clocks (fixed, `24b59130`).
+- **After the final review** (fix wave `926d3e80`..`5788c177`): the DCS time poll keeps one ask per epoch, the sot
+  `mem_limit` is 160m (idle RSS with the DCS link is 98 MB), ADR 0168 and the runbook say what crc-sync lacks with
+  no SOT theater, the clock words cover the SOT's refusals, the airspace registry's theater is the mission
+  picture's (in memory), and a mission reset re-derives the wind runway.
 - **Prod `infra/.env`:** it already holds `SOT_DB_PASSWORD`, `SOT_KEY_CRC_SYNC` and `SOT_KEY_SOURCEDCS_WEB`. They
   are letters and digits, all different, and were checked 2026-11-28 without printing them. Phase 3 needs no new
   key: compose builds `CRCSYNC_SOT_URL` and `SOT_DCS_GRPC_HOST` itself.
@@ -88,19 +97,22 @@ has the rules, §8 the phases), `docs/adr/0167-the-source-of-truth-service.md` (
 
 **Phase 3:**
 - **sot:**
-  - `sot/src/sim/dcs-link.ts` is 315 lines: split out the proto helpers;
-  - its time poll has no in-flight guard (as crc-sync's had);
+  - a time ask DCS drops for good, while the channel stays up, stalls the poll until the next reconnect or
+    mission_start (the ask has no deadline: a pause can last hours);
   - a comment in `config.ts` above `readAppKeys` is over 120 columns;
   - `loadUtcOffsets` has no test for a malformed shape.
 - **crc-sync:**
+  - a failed wind fetch after a mission reset leaves the runway underived, and a later reconnect derives it over a
+    runway LC has chosen since (as after any roll);
+  - `missionFingerprint` lives on in `mission-session.js` for the airspace parity copy only;
   - `tests/proto-root.test.mjs` fails when `DCS_GRPC_PROTO_PATH` is exported in the shell; `grpc-client.js` reads
     `PROTO_ROOT` from `process.env` at require time (older than phase 3);
   - `tests/airspace-service.test.mjs` spreads the whole `process.env` into its app env;
   - during the bare-load window (no SOT theater yet) the coverage selectors by ICAO find nothing; this fits rule 3
     but is untested.
+- **e2e:** the shared harness SOT keeps the fake DCS's theater for up to 30 s after a spec stops it, so the next
+  spec file can still see Syria; the 8 older fake-DCS specs could move to `useFakeDcs`.
 - **crc-desktop:**
-  - the clock's `REASON_TEXT` has no plain words for `BAD_RESPONSE`, `UNAUTHORIZED`, `FORBIDDEN` and `UNKNOWN_ITEM`
-    (they show as the code);
   - the topbar's APT label is not redrawn after an airport is found again by name;
   - that reselect runs on every mission data, not only when the key changed;
   - `aprt-panel.js` is 719 lines (older than phase 3);
