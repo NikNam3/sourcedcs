@@ -40,6 +40,10 @@ async function mapPage(browser, baseURL, name) {
     crc.msgRegistry.addEfspMessageObserver((msg) => {
       for (const v of (msg.carriers && (msg.carriers.updated || msg.carriers)) || []) window.__cmPatch(v);
       if (msg.carrier) window.__cmPatch(msg.carrier);
+      // A store resync's slice replaces the whole carrier store (efsp-state.js applyEfspStoreSlices). A Case I check-in moves
+      // carrierSeq by two in one delta (Append, then the quiet SetAngels); the client does not adopt the jump, the heartbeat
+      // then resyncs the carrier store, and an unpatched slice would leave the map with the harness's "hull not found".
+      for (const v of (msg.stores && msg.stores.carriers && msg.stores.carriers.slice) || []) window.__cmPatch(v);
       for (const r of (msg.correlations && msg.correlations.updated) || []) {
         if (window.__cm.corr[r.flightDataId]) r.trackId = window.__cm.corr[r.flightDataId];
       }
