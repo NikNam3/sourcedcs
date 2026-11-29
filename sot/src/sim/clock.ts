@@ -68,7 +68,8 @@ export function createSimClock({
     const offset = offsets.get(theater);
     if (offset === undefined) return none('UNKNOWN_THEATER');
     const paused = linkUp && age > holdMs;
-    const localMs = last.localMs + (paused ? holdMs : age);
+    // Whole milliseconds, like every epoch-ms time the apps keep (the monotonic clock has fractions).
+    const localMs = Math.round(last.localMs + (paused ? holdMs : age));
     return ok(
       { zuluMs: localMs - offset * HOUR_MS, localMs, theater, state: paused ? 'PAUSED' : 'RUNNING' },
       new Date(wallNow()),

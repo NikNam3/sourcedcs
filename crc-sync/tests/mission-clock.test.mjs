@@ -154,3 +154,11 @@ test('loadTheaters keeps one object per theater and drops an entry without a num
   fs.writeFileSync(file, JSON.stringify({ theaters: { Syria: { utcOffsetHours: 3, futureField: 'kept' }, Broken: { utcOffsetHours: 'three' }, Bare: 3 } }));
   assert.deepEqual(loadTheaters(file), { Syria: { utcOffsetHours: 3, futureField: 'kept' } });
 });
+
+test('now() is whole milliseconds while RUNNING, though the monotonic clock has fractions', () => {
+  let mono = 0.3;
+  const clock = new MissionClock({ monoNow: () => mono, wallNow: () => 0 });
+  clock.apply({ state: 'OK', value: { zuluMs: 1000, localMs: 1000, theater: 'Syria', state: 'RUNNING' }, asOf: new Date(0).toISOString() });
+  mono = 1500.9;
+  assert.ok(Number.isInteger(clock.now()));
+});

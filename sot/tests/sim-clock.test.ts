@@ -170,3 +170,17 @@ test('setLink(true) while already up keeps the sample', () => {
   clock.setLink(true);
   assert.equal(value(clock.answer()).zuluMs, Z0440);
 });
+
+test('the answer is in whole milliseconds even when the monotonic clock has fractions', () => {
+  let mono = 0.25;
+  const clock = createSimClock({ offsets: new Map([['Syria', 3]]), monoNow: () => mono, wallNow: () => 0 });
+  clock.setLink(true);
+  clock.setTheater('Syria');
+  clock.sample('2016-06-21T05:40:00');
+  mono = 1000.7;
+  const a = clock.answer();
+  assert.equal(a.state, 'OK');
+  if (a.state === 'OK') {
+    assert.ok(Number.isInteger(a.value.zuluMs) && Number.isInteger(a.value.localMs));
+  }
+});

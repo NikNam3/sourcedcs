@@ -92,7 +92,8 @@ class MissionClock {
   now() {
     if (this._source === 'WALL') return this._wallNow();
     if (this._source === 'MISSION_HELD') return this._zuluMs;
-    return this._zuluMs + (this._monoNow() - this._appliedAt);
+    // Whole milliseconds, as Date.now() gives: the monotonic clock has fractions.
+    return Math.round(this._zuluMs + (this._monoNow() - this._appliedAt));
   }
 }
 
