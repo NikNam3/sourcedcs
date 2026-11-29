@@ -1,15 +1,20 @@
 'use strict';
 
 /* U6 — a block altitude in the ALT field (docs/adr/0091). A CTR arrival: its Block 7 is the
- * assigned ALT (docs/adr/0058). */
+ * assigned ALT (docs/adr/0058). The FL text needs a transition altitude, so the file runs with the fake DCS's theater
+ * (Syria, TA 10,000 ft); with no theater every end is plain feet (D10). */
 
 const { test, expect } = require('./helpers/test');
 const { openPanel, seedStrip, dropStrips, settle } = require('./helpers/app');
+const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
+
+useFakeDcs(test);
 
 const CS = 'U6BLK1';
 
 test('ALT takes FL220B240, shows it as FL220-FL240, refuses a reversed block, and a single altitude replaces it', async ({ page }) => {
   await openPanel(page, { signedOn: ['CTR'], facilityId: 'CENTER', controller: 'u6-ctr' });
+  await waitForTheater(page, expect);
   try {
     const s = await seedStrip(page, { callsign: CS, actingPositionId: 'CTR', bayId: 'ctr-enroute', stripType: 'ARRIVAL', facilityId: 'CENTER' });
     const id = await s.getAttribute('data-strip-id');

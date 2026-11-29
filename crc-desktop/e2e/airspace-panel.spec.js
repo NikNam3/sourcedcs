@@ -2,15 +2,19 @@
 
 /* AIRSP-2P-A: the AIRSPACE panel edits the registry (docs/adr/0098), in a real browser.
  *
- * crc-sync in this rig has no DCS mission, so it has no current theater and shows no airspaces: the records here are
- * injected the way the wire delivers them (an `efsp-airspace-delta`, through the client's own dispatcher), and the
- * panel's sends are captured through the sender setter, then answered with acks built from the ADR's wire shapes.
+ * The file runs with the fake DCS (helpers/fake-dcs.js), so the SOT names a theater (Syria, TA 10,000 ft) and the limits
+ * read as flight levels above it (D10: with no theater they are plain feet). The records here are still injected the way
+ * the wire delivers them (an `efsp-airspace-delta`, through the client's own dispatcher), and the panel's sends are
+ * captured through the sender setter, then answered with acks built from the ADR's wire shapes.
  * What is under test is the panel: grouping, the Mine/All filter, the ⋯ menu and its reasons, the editor and the R3-23
  * lock, dirty marks, the conflict table, History, Delete, the ROUTE labels and the calendar chip.
  */
 
 const { test, expect } = require('./helpers/test');
 const { openPanel } = require('./helpers/app');
+const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
+
+useFakeDcs(test);
 
 const def = (extra = {}) => ({
   airspaceId: 'R-TOROS', name: 'TOROS RANGE', kind: 'AREA', type: 'RESTRICTED', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP',
@@ -33,6 +37,7 @@ const SET = [
 
 async function open(page, signedOn, facilityId = 'INCIRLIK') {
   const errors = (await openPanel(page, { signedOn, facilityId })).consoleErrors;
+  await waitForTheater(page, expect);
   await page.evaluate(() => { if (!crc.dock.isDockPanelOpen('airspace')) crc.dock.toggleDockPanel('airspace', true); });
   await expect(page.locator('#airspace-panel')).toBeVisible({ timeout: 10000 });
   // capture the panel's sends; the cmid is the ack's key
@@ -57,6 +62,8 @@ async function inject(page, records) {
 // a field row by its LABEL (a row's help text also says "name" and "frequencies")
 const fld = (ed, label) => ed.locator('.airspace-field').filter({ has: ed.page().locator('.airspace-field-label', { hasText: label }) });
 const card = (page, id) => page.locator(`.airspace-card[data-airspace-id="${id}"]`);
+// The Facility groups only: with a theater the panel also shows the theater's JURISDICTION section (its own group header).
+const facilityGroups = (page) => page.locator('#airspace-list > .airspace-group');
 async function menu(page, id) {
   await card(page, id).locator('.airspace-more-btn').click();
   return card(page, id).locator('.airspace-menu');
@@ -65,12 +72,12 @@ const ack = (page, a) => page.evaluate((m) => crc.msgRegistry.dispatchEfspMessag
 
 test('grouped by Facility, Mine by default, ALL adds the other Facility; the card shows the id, the limits and Using', async ({ page }) => {
   await open(page, ['AP']);
-  await expect(page.locator('.airspace-group')).toHaveText(['INCIRLIK · 3']);
+  await expect(facilityGroups(page)).toHaveText(['INCIRLIK · 3']);
   await expect(card(page, 'MOA-KYE')).toHaveCount(0);
   await expect(card(page, 'MOA-TAC').locator('.airspace-using')).toHaveText('Using: TACTICAL');
   await expect(card(page, 'MOA-ADS').locator('.airspace-ids')).toHaveText('MOA-ADS · 5000–FL230');
   await page.locator('.airspace-seg-btn[data-filter="all"]').click();
-  await expect(page.locator('.airspace-group')).toHaveText(['INCIRLIK · 3', 'CENTER · 2']);
+  await expect(facilityGroups(page)).toHaveText(['INCIRLIK · 3', 'CENTER · 2']);
 });
 
 test('Edit is disabled with the reason where the session does not own the airspace, and TAC_C2 edits nothing', async ({ page }) => {
@@ -105,8 +112,7 @@ test('editing: a changed field shows a dot and "was"; Save sends one EditAirspac
   await fld(ed, 'WORK FREQ').locator('input').fill('139.100');
   await fld(ed, 'ALT UPPER').locator('input').fill('FL200');
   await expect(fld(ed, 'WORK FREQ').locator('.airspace-field-was')).toHaveText('was 138.000');
-  // No DCS mission in this rig, so no theater and no transition altitude (D10): the old value is plain feet.
-  await expect(fld(ed, 'ALT UPPER').locator('.airspace-field-was')).toHaveText('was 18000');
+  await expect(fld(ed, 'ALT UPPER').locator('.airspace-field-was')).toHaveText('was 18000 · FL180');
   await expect(ed.locator('.airspace-dot:visible')).toHaveCount(2);
   await expect(ed.locator('.airspace-editor-status')).toContainText('2 fields changed.');
   await save.click();

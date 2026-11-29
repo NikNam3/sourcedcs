@@ -101,4 +101,27 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
   };
 }
 
-module.exports = { startFakeDcs, fakeDcsPort };
+/**
+ * The fake DCS for a whole spec file, on this lane's port: started before the file's first test, stopped after its last.
+ * For a spec whose subject needs a theater (D10, docs/adr/0168): with none the transition altitude is unknown and every
+ * altitude is plain feet, so FL text and indicated altitudes only exist once the SOT has named the theater from DCS.
+ * `opts` are startFakeDcs's. Returns a getter for the running fake (its `setUnit`, ...).
+ */
+function useFakeDcs(test, opts = {}) {
+  const lane = Number(process.env.E2E_LANE || 0);
+  let fake = null;
+  test.beforeAll(async () => { fake = await startFakeDcs(fakeDcsPort(3010 + lane), opts); });
+  test.afterAll(async () => { if (fake) await fake.stop(); fake = null; });
+  return () => fake;
+}
+
+/**
+ * Waits until the page has the theater crc-sync loaded from the SOT, with its transition altitude (the `theater` frame).
+ * crc-sync is reset before every test, so every test that needs the theater waits for it after it opens the page.
+ */
+async function waitForTheater(page, expect, { theatre = 'Syria', timeout = 20000 } = {}) {
+  await expect.poll(() => page.evaluate(() => ({ theater: crc.airspaceLayer.currentTheater(), ta: crc.settings.settings.transitionAltFt })), { timeout })
+    .toEqual({ theater: theatre, ta: expect.any(Number) });
+}
+
+module.exports = { startFakeDcs, fakeDcsPort, useFakeDcs, waitForTheater };
