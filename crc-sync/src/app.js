@@ -150,7 +150,7 @@ function createApp(deps = {}) {
   };
   const efsp = createEfsp({
     env, facilityConfig: efspFacilityConfig, stereoRoutes, clock: missionClock, wallClock: WALL_CLOCK, nlaGuardMs: nlaGuardFromEnv(env),
-    transitionAltFt: () => theaterContext.transitionAltFt(), currentTheater: () => missionSession.current().theatre || null, locateTrack,
+    transitionAltFt: () => theaterContext.transitionAltFt(), currentTheater: () => theaterContext.theatre || null, locateTrack,
     paths: boardPaths,
     airfields,
     archiveRetentionMs: deps.archiveRetentionMs, // the soak host only (ADR 0107)

@@ -113,6 +113,17 @@ test('create, list, theaters, edit with a stale base (conflict passed through), 
   assert.equal((await post(c, { theater: THEATER, clientMutationId: 'd2', airspaceId: 'MOA-9', baseDefRev: 2, op: { kind: 'DeleteAirspace' }, actor: ACTOR })).status, 404);
 });
 
+// DES-SSOT §8a: the theater lives in memory, from the SOT, never from the persisted mission session.
+test("the registry's theater is the mission picture's, not the persisted session's", async (t) => {
+  quiet(t);
+  const c = await boot({ mission: false }); t.after(c.close);
+  assert.equal(c.app.missionSession.current().theatre, THEATER);
+  assert.equal(c.app.efsp.airspaceStore.currentTheater(), null, 'no picture yet: no theater');
+  c.grpcClient.emit('mission-load', MISSION);
+  await until(() => c.app.theaterContext.theatre === THEATER);
+  assert.equal(c.app.efsp.airspaceStore.currentTheater(), THEATER);
+});
+
 test('an invalid definition is refused 400 with a detail; a refusal never says 401 or 403', async (t) => {
   quiet(t);
   const c = await boot(); t.after(c.close);

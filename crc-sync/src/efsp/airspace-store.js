@@ -130,7 +130,7 @@ class AirspaceStore extends SyncedStore {
   /**
    * @param {object} deps
    * @param {{now:()=>number}} [deps.clock] the mission clock (docs/adr/0079): a booking window and every timestamp here is read as a time of day
-   * @param {()=>string|null} [deps.currentTheater] the loaded mission's theater (MissionSession); null with no mission
+   * @param {()=>string|null} [deps.currentTheater] the mission picture's theater, in memory from the SOT (TheaterContext); null while none is known
    * @param {(airspaceId:string)=>Array<{stripId:string, callsign:string|null, frequencyMhz:number|null}>} [deps.occupantsFor]
    *   the non-DROPPED Strips whose `airspaceEntry` names the airspace, across every Facility's Board. Injected, as ever:
    *   this store has no business reaching into Boards, and they do not exist yet when it is built.
