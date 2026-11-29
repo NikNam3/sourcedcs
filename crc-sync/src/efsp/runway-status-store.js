@@ -718,14 +718,16 @@ class RunwayStatusStore extends SyncedStore {
 
   /**
    * The mission reset (docs/adr/0108): every runway is OPEN again with no suspension, closure, inspection or pending request,
-   * no runway change is open, and the pads are empty. What is kept: the active runway and where it came from. It belongs to the
-   * session's wind, which the mission-load that follows re-reads for the new session (setActiveRunwayFromWind), and a stale value
-   * is the safer answer if that read fails. Audited as a system change, one entry per Facility that had anything to clear.
+   * no runway change is open, and the pads are empty. What is kept: the active runway and where it came from, the safer answer
+   * if the next wind read fails. That the wind was applied is forgotten: a PENDING roll that became YES resets in the session
+   * whose wind was already read, and the reset's re-derive (app/sim-wiring.js) must not be skipped. Audited as a system change,
+   * one entry per Facility that had anything to clear.
    * @returns {string[]} the Facilities that changed
    */
   resetForMission(by = SYSTEM_ACTOR) {
     const changed = [];
     for (const [facilityId, record] of this._records) {
+      record.windDerivedSession = null;
       const fresh = this._seed(facilityId);
       const slice = (r) => JSON.stringify([r.runways, r.runwayChange, r.hotCargoPad, r.alertPad]);
       if (slice(record) === slice(fresh)) continue;

@@ -63,10 +63,11 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
 /**
  * The mission picture (sim/mission-picture.js) and what it does when ready: everything that belongs to the theater. A load
  * with no theater known goes to the hub as it is (theatre and ICAO null). The load's own half (clearing tracks, coverage and correlations) stays on the gRPC mission load (app/feed-handlers.js).
- * Every session roll re-reads the wind for the runways too: the session may roll after the picture, when the SOT answers.
+ * Every session roll and every mission reset re-reads the wind for the runways too: the session may roll after the picture,
+ * when the SOT answers, and a reset may come later in the same session.
  * @param {object} d
  * @param {object|null} d.airfields src/airfields.js's index
- * @param {{onNewSession: Function}} d.missionSession
+ * @param {{onNewSession: Function, onMissionReset: Function}} d.missionSession
  * @param {object} d.wsHub setMissionData, broadcastGameTime, broadcastTheater
  * @param {{setMission: Function}} d.theaterContext
  * @param {object} d.facilityConfig
@@ -98,10 +99,14 @@ function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, 
       deriveActiveRunwaysFromWind(mission); // L1 runway status: active runway from wind (H22)
     },
   });
-  missionSession.onNewSession(() => {
+  const rederive = () => {
     const last = picture.last();
     if (last) deriveActiveRunwaysFromWind(last);
-  });
+  };
+  missionSession.onNewSession(rederive);
+  // A reset can come in a session whose wind was already read (PENDING, then YES); the store forgot it, so read it again.
+  // The wind answer is asynchronous, so it lands after the reset whichever listener runs first.
+  missionSession.onMissionReset(rederive);
   return picture;
 }
 

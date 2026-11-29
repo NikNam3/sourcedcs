@@ -495,6 +495,17 @@ test('the mission wind sets the active end once per mission; a reconnect keeps w
   assert.equal(store.setActiveRunwayFromWind('CENTER', { windFromTrue: 60 }).reason, 'NOT_FOUND');
 });
 
+test('the mission reset forgets that the wind was applied: the same session derives again (docs/adr/0108)', () => {
+  const { store } = freshStore();
+  store.setActiveRunwayFromWind('INCIRLIK', { windFromTrue: 240, missionSession: 1 });
+  assert.equal(store.getRunwayStatus('INCIRLIK').activeRunway, '23');
+  // A PENDING roll became YES: the reset comes in the same session, after its wind was applied.
+  store.resetForMission();
+  const r = store.setActiveRunwayFromWind('INCIRLIK', { windFromTrue: 60, missionSession: 1 });
+  assert.notEqual(r.skipped, true);
+  assert.equal(store.getRunwayStatus('INCIRLIK').activeRunway, '05');
+});
+
 test('snapshot/restore round-trips a SUSPENDED_WORKS runway intact', () => {
   const { store } = freshStore();
   store.setActiveRunwayFromWind('INCIRLIK', { windFromTrue: 60, missionSession: 1 });

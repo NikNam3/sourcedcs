@@ -98,8 +98,9 @@ nothing waits on a timer.
 - **What waits for the picture**: the ICAO fill, `TheaterContext` and the `theater` message, the terrain cache, the
   coverage selector report, airport weather and the wind-derived runways. When the picture is ready, the mission
   data is sent again with the ICAO filled in.
-- **Runways** are derived from the wind on every picture and on every session roll. The store's once-per-session skip
-  makes a repeat harmless.
+- **Runways** are derived from the wind on every picture, on every session roll and on every mission reset. The store's
+  once-per-session skip makes a repeat harmless. The reset forgets that the session's wind was applied: a `PENDING`
+  reset that becomes `YES` comes in a session whose wind was already read.
 - **A wind answer for a session that has since rolled is dropped.** Recording it would mark the old session as
   derived, and the new session's next picture would then overwrite the end LC chose.
 - **A theater switch** can run the picture once with the old theater, for up to 5 s (one `sim.time` poll), before

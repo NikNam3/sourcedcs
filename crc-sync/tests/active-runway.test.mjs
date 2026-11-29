@@ -13,7 +13,14 @@ const AIRPORT = { name: 'Incirlik AB', icao: 'LTAG', lat: 37, lon: 35.4, elev: 7
 function fakes() {
   let seq = 1;
   const listeners = [];
-  const missionSession = { currentSeq: () => seq, onNewSession: (fn) => { listeners.push(fn); return () => {}; }, roll() { seq++; for (const fn of listeners) fn({ seq }); } };
+  const resets = [];
+  const missionSession = {
+    currentSeq: () => seq,
+    onNewSession: (fn) => { listeners.push(fn); return () => {}; },
+    onMissionReset: (fn) => { resets.push(fn); return () => {}; },
+    roll() { seq++; for (const fn of listeners) fn({ seq }); },
+    reset() { for (const fn of resets) fn({ seq }); },
+  };
   const facilityConfig = { getFacilityIds: () => ['F1'], getFacilityConfig: () => ({ runwayStatus: { airportIcao: 'LTAG' } }) };
   const recorded = [];
   const efsp = {
@@ -65,4 +72,27 @@ test('a session roll re-derives the runways from the last mission picture (app/s
   assert.equal(derived.length, 2, 'and so does every roll after it');
   assert.equal(derived[1], picture.last());
   assert.equal(derived[1].airports[0].icao, 'LTAG');
+});
+
+test('a mission reset re-derives the runways from the last mission picture (a PENDING roll that became YES)', (t) => {
+  { const cap = crcLog.capture(); t.after(() => cap.stop()); }
+  const { missionSession } = fakes();
+  const derived = [];
+  const picture = wireMissionPicture({
+    airfields: { icaoFor: () => 'LTAG' },
+    missionSession,
+    wsHub: { setMissionData() {}, broadcastGameTime() {}, broadcastTheater() {} },
+    theaterContext: { setMission() {} },
+    facilityConfig: { getFacilityIds: () => [] }, currentRadars: () => [],
+    terrainStore: { loadTheater() {} }, airportWeather: { reset() {}, refresh() {} },
+    deriveActiveRunwaysFromWind: (p) => derived.push(p),
+  });
+  missionSession.reset();
+  assert.equal(derived.length, 0, 'no picture yet: a reset derives nothing');
+  picture.noteLoad({ airports: [{ ...AIRPORT, icao: null, dcsNames: ['', 'Incirlik AB'] }], waypoints: [], drawings: [] });
+  picture.noteTheater('Syria');
+  assert.equal(derived.length, 1);
+  missionSession.reset();
+  assert.equal(derived.length, 2, 'the reset derives again, in the same session');
+  assert.equal(derived[1], picture.last());
 });
