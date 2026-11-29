@@ -91,6 +91,48 @@ or when `PERF_DOMAIN` is empty (`server_name ;`), and then every site is down. S
 
 Done for `perf.sourcedcs.page` on 12 Nov 2026 (steps 1 to 3).
 
+## sot: first deploy
+
+The SOT (`sot/`, ADR 0167) runs as `sot` with its database `sot-postgres`, inside the stack only (no port, no nginx
+vhost). **Deploy pulls `sot` anonymously from GHCR**, so its package must be public, and the image must exist before
+the first deploy that names it. Order:
+
+1. Push and deploy phases 0 and 1 first (nothing in them pulls `sot`).
+2. Merge phase 2 and watch its first `sot-docker.yml` run ("Build and Push sot Docker Image") push
+   `ghcr.io/niknam3/sourcedcs/sot`. That run also triggers Deploy.
+3. Before relying on that Deploy, check the package is public:
+   ```bash
+   curl -s "https://ghcr.io/token?scope=repository:niknam3/sourcedcs/sot:pull"
+   ```
+   A public package answers `{"token":"..."}`; a private one answers `DENIED`. A new GHCR package starts private:
+   on GitHub, the package's page (Packages, `sourcedcs/sot`), **Package settings**, **Change visibility**, Public.
+4. The three `infra/.env` keys are already set on the server: `SOT_DB_PASSWORD`, `SOT_KEY_CRC_SYNC`,
+   `SOT_KEY_SOURCEDCS_WEB`.
+
+**What failure looks like:** while the package is private (or the image was never pushed), every Deploy goes red at
+`docker compose pull` (`denied` or `manifest unknown` for `sot`), and that blocks the other services' deploys too.
+The fix is step 3 (or a successful `sot-docker.yml` run), then re-run the Deploy workflow.
+
+## sot: health, logs, restart, database password
+
+- Health (`/healthz` is `503 DB_UNAVAILABLE` while sot-postgres is down; compose runs the same probe every 30 s):
+  ```bash
+  docker exec sot wget -qO- localhost:3100/healthz
+  docker inspect --format '{{.State.Health.Status}}' sot
+  ```
+- Logs: `docker logs --tail 200 sot` (and `docker logs --tail 200 sot-postgres`). A start-up error is one line, then
+  exit 1; `restart: unless-stopped` retries.
+- Restart: `cd infra && docker compose restart sot`. Nothing depends on it being healthy, so a restart never blocks
+  another service.
+- **The database password is set once.** Postgres reads `SOT_DB_PASSWORD` only when it first creates the
+  `sot-pgdata` volume. To change it later, change the role first, then `infra/.env`, then recreate `sot`:
+  ```bash
+  docker exec -it sot-postgres psql -U sot -d sot -c "ALTER ROLE sot PASSWORD 'the-new-password'"
+  # the human edits SOT_DB_PASSWORD in infra/.env
+  cd infra && docker compose up -d sot
+  ```
+  Changing only `infra/.env` leaves the old password in the database, and `sot` then exits 1 on every start.
+
 ## Wire protocol and the deploy gate (crc-sync ADR 0103)
 
 crc-sync and crc-desktop each compile in a wire protocol number (`crc-sync/src/wire-protocol.js`, `crc-desktop/app/public/js/wire-protocol.js`).
