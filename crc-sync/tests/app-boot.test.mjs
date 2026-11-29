@@ -49,7 +49,7 @@ test('createApp: every ticker runs once, start() installs and stop() clears time
 
   app.start();
   assert.ok(timeouts() >= baseTimers + app.tickers.length, 'start() installs one timer per ticker');
-  for (const ev of ['unit', 'gone', 'mission-load', 'game-time']) assert.ok(grpcClient.listenerCount(ev) > 0, `${ev} handler attached`);
+  for (const ev of ['unit', 'gone', 'mission-load']) assert.ok(grpcClient.listenerCount(ev) > 0, `${ev} handler attached`);
   assert.equal(srsClient.listenerCount('status'), 1);
 
   app.stop();

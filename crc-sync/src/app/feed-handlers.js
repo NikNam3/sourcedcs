@@ -1,8 +1,8 @@
 'use strict';
 
 // What createApp's start() attaches to the DCS-gRPC and SRS clients' events, in this order, and stop() detaches again: unit
-// telemetry into the TrackStore, the mission session, the mission-load fan-out (clearing the picture, re-deriving everything
-// that belonged to the old theater), status and weather. The game clock is not here: sim/sim-time-poll.js reads it from the SOT.
+// telemetry into the TrackStore, the mission-load fan-out (clearing the picture, re-deriving everything that belonged to the
+// old theater), status and weather. The game clock and the mission session are not here: app/sim-wiring.js follows the SOT.
 
 const { reportUnresolvedSelectors } = require('../efsp/position-coverage');
 const { wireCollabSession } = require('../collab-wiring');
@@ -25,17 +25,12 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
     });
     on(grpcClient, 'gone', (id) => { trackStore.remove(id); transponders.release(id); });
 
-    on(grpcClient, 'mission-start', () => missionSession.noteMissionStart());
     on(grpcClient, 'mission-load', (missionData) => {
       missionState.lastMissionData = missionData;
-      missionSession.noteMissionLoad(missionData);
-    });
-
-    on(grpcClient, 'mission-load', (missionData) => {
       trackStore.clear();
       surveillance.clear();
       // collabStore is NOT cleared here: a mission-load that does not roll the mission
-      // session keeps the same unit ids (docs/adr/0094); a roll cleared it above.
+      // session keeps the same unit ids (docs/adr/0094); a roll clears it (collab-wiring.js).
       // Every radar id, sweep phase and line-of-sight answer belonged to the
       // theater that just went away.
       coverageEngine.reset();
@@ -75,10 +70,7 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
 
     on(grpcClient, 'status', (state) => wsHub.setGrpcStatus(state));
     on(grpcClient, 'weather', (data) => wsHub.setWeather(data));
-    // F3: the session's step-back check reads the mission clock (ADR 0086), which sim/sim-time-poll.js now feeds from the
-    // SOT. It still runs on the gRPC poll's beat until mission-session.js follows the SOT too.
-    on(grpcClient, 'game-time', () => missionSession.observeClock());
-    wireCollabSession({ grpcClient: grpcTap, missionSession, collabStore }); // after the handlers it orders against (docs/adr/0094)
+    wireCollabSession({ grpcClient: grpcTap, missionSession, collabStore }); // docs/adr/0094
 
     on(srsClient, 'status', (state) => wsHub.setSrsStatus(state));
   }

@@ -58,6 +58,18 @@ test('a read still running when the next interval comes is not doubled', async (
   stop();
 });
 
+test('a read that rejects applies NONE UNREACHABLE, so the clock still hears it', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const cap = crcLog.capture(); t.after(() => cap.stop());
+  const events = [];
+  const sot = { get: async () => { throw new Error('boom'); } };
+  const stop = startSimTimePoll({ sot, clock: { apply: (k) => events.push(['apply', k]) }, onApplied: (k) => events.push(['onApplied', k]), intervalMs: 5000 });
+  await settle();
+  const none = { state: 'NONE', reason: 'UNREACHABLE' };
+  assert.deepEqual(events, [['apply', none], ['onApplied', none]]);
+  stop();
+});
+
 test('with sot === null, apply(null) is called once and nothing is polled', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
   const events = [];

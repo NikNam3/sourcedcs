@@ -59,26 +59,23 @@ test('a bare store never writes a file', () => {
   assert.equal(store.getAll().length, 1);
 });
 
-test('the clock grace opens the gate when no game time ever arrives', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); // the grace is a timer: step it, never wait for it
+test('a restored overlay waits, unshown, until the mission session settles', () => {
   const p = file();
   mk(p).declare('5', 'hostile', 'A');
-  const b = mk(p, { clockGraceMs: 30, identityOf: () => null });
-  b.noteMissionLoad();
+  const b = mk(p, { identityOf: () => null });
   assert.equal(b.get('5'), null);
   b.observeUnit(VIPER); // streamed while the gate is closed: not shown yet
   assert.equal(b.get('5'), null);
-  t.mock.timers.tick(30);
+  b.noteSettled();
   b.observeUnit(VIPER);
   assert.equal(b.get('5').iff.state, 'hostile');
-  b.close();
 });
 
 test('a persisted overlay from another session number is discarded at the gate', () => {
   const p = file();
   mk(p).declare('5', 'hostile', 'A');
   const b = mk(p, { sessionSeq: () => 4 });
-  b.noteMissionLoad(); b.noteClockSample();
+  b.noteSettled();
   b.observeUnit(VIPER);
   assert.equal(b.get('5'), null);
   assert.equal(JSON.parse(fs.readFileSync(p, 'utf8')).entries.length, 0);

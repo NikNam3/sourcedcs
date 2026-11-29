@@ -1,8 +1,9 @@
 // docs/adr/0094: the collaborative overlay survives a crc-sync restart onto the
 // same running DCS mission, survives a gRPC reconnect, and does not survive a
-// DCS restart or mission reload. The unit unit stream is the real GrpcClient
-// against an in-process fake of DCS-gRPC (as tests/grpc-client-stream.test.mjs);
-// the wiring is src/collab-wiring.js, the same call server.js makes.
+// new mission session (the SOT's sim.mission, applied to MissionSession). The
+// unit stream is the real GrpcClient against an in-process fake of DCS-gRPC (as
+// tests/grpc-client-stream.test.mjs); the wiring is src/collab-wiring.js, the
+// same call the feed handlers make.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -51,39 +52,27 @@ const CollaborativeStore = require('../src/collab-store.js');
 const { MissionSession } = require('../src/mission-session.js');
 const { wireCollabSession } = require('../src/collab-wiring.js');
 
-const MISSION = { theatre: 'Syria', waypoints: [{ name: 'A' }], drawings: [], airports: [] };
 const VIPER = { id: 101, name: 'Viper 1-1', type: 'F-16C_50' };
 const BEAR = { id: 102, name: 'Bear 1-1', type: 'Tu-95MS' };
 
-// One crc-sync process: the same stores and wiring server.js builds.
-// `clockT` is where the mission clock stands at boot. A restart onto the SAME running mission
-// carries the clock on, so a test that restarts crc-sync passes the previous process's `clock.t`;
-// booting at the default instead put the clock ~30 mission-minutes BEHIND the persisted high-water
-// mark, and whether the gRPC connect's own 'game-time' beat the test's explicit step-back decided
-// how many CLOCK_STEP_BACK sessions opened (the seq 3 !== 2 flake).
-function boot(t, dir, { grace = 150, clockT = 1_000_000 } = {}) {
-  const clock = { source: 'MISSION', t: clockT, now() { return this.t; } };
+// One crc-sync process: the same stores and wiring the app builds. The SOT's answers are applied by hand.
+function boot(t, dir) {
   const trackStore = new TrackStore();
-  const collab = new CollaborativeStore({
-    persist: true, path: path.join(dir, 'collab.json'), identityOf: (id) => trackStore.get(id), clockGraceMs: grace,
-  });
-  const session = new MissionSession({ path: path.join(dir, 'session.json'), clock });
+  const collab = new CollaborativeStore({ persist: true, path: path.join(dir, 'collab.json'), identityOf: (id) => trackStore.get(id) });
+  const session = new MissionSession({ path: path.join(dir, 'session.json'), env: {} });
   const grpcClient = new GrpcClient({ backoffBaseMs: 50, backoffCapMs: 50 });
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   grpcClient.on('unit', (u) => trackStore.update(u));
-  grpcClient.on('mission-start', () => session.noteMissionStart());
-  grpcClient.on('mission-load', (m) => session.noteMissionLoad(m));
-  grpcClient.on('game-time', () => session.observeClock());
   wireCollabSession({ grpcClient, missionSession: session, collabStore: collab });
   const p = {
-    clock, trackStore, collab, session, grpcClient,
-    // what GetScenarioCurrentTime + the mission fetch do on a real connect
-    announce(minutes = 0) {
-      clock.t += minutes * 60000;
-      grpcClient.emit('mission-load', MISSION);
-      grpcClient.emit('game-time');
+    trackStore, collab, session, grpcClient,
+    // a fresh sim.mission answer naming mission `id`
+    announce(id = 'm-1', { reason = 'FIRST', reset = 'NO', old } = {}) {
+      const known = { state: 'OK', asOf: 'x', value: { id, seq: 1, reason, theater: 'Syria', fingerprint: 'Syria:1', startedZuluMs: 0, reset } };
+      if (old) known.old = true;
+      session.apply(known);
     },
-    stop() { grpcClient.close(); collab.close(); },
+    stop() { grpcClient.close(); },
   };
   t.after(() => p.stop());
   grpcClient.connect();
@@ -105,31 +94,31 @@ test('declare, restart crc-sync against the same running mission: still declared
   const b = boot(t, dir);
   assert.equal(b.collab.get('101'), null, 'held back until the session is confirmed');
   await streamed(b, 101, 102);
-  b.announce(1);
+  b.announce('m-1', { old: true }); // a last answer kept while the SOT is away settles nothing
+  assert.equal(b.collab.get('101'), null, 'an old answer does not open the gate');
+  b.announce();
   assert.equal(b.session.currentSeq(), a.session.currentSeq(), 'same mission session');
   assert.equal(b.collab.get('101').iff.state, 'hostile');
   assert.equal(b.collab.get('102').rename.value, 'BOMBER ONE');
 });
 
-test('DCS restarted while crc-sync was down (same .miz, clock steps back): gone', async (t) => {
+test('DCS restarted while crc-sync was down (the SOT names a new mission): gone', async (t) => {
   const dir = tmp();
   fake.units = [VIPER];
   const a = boot(t, dir);
   await streamed(a, 101);
-  a.announce(30); // the mission had been running a while
-  a.session.observeClock(); // (announce emitted game-time; make the high-water mark explicit)
+  a.announce();
   a.collab.declare('101', 'hostile', 'Alice');
   a.stop();
 
-  // Same .miz, same unit, same id: only the clock reveals the restart.
-  const b = boot(t, dir, { clockT: a.clock.t });
+  // Same .miz, same unit, same id: only the SOT's new mission id reveals the restart.
+  const b = boot(t, dir);
   await streamed(b, 101);
-  b.clock.t -= 20 * 60000;
-  b.announce();
+  b.announce('m-2', { reason: 'MISSION_START', reset: 'YES' });
   assert.equal(b.session.currentSeq(), a.session.currentSeq() + 1);
   assert.equal(b.collab.get('101'), null);
   await sleep(300);
-  assert.equal(b.collab.get('101'), null, 'and never comes back at the end of the grace');
+  assert.equal(b.collab.get('101'), null, 'and never comes back');
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'collab.json'), 'utf8')).entries.length, 0);
 });
 
@@ -145,21 +134,20 @@ test('DCS restarted and the id re-minted to another unit, no session signal at a
   fake.units = [{ id: 101, name: 'Tanker 9', type: 'KC-135' }]; // id 101, a different unit
   const b = boot(t, dir);
   await streamed(b, 101);
-  b.announce(1);
+  b.announce();
   await sleep(300);
   assert.equal(b.collab.get('101'), null, 'no stale colour on the re-minted unit');
 });
 
-test('mission_start while up: cleared at once, a reused id does not inherit', async (t) => {
+test('a new mission session while up: cleared at once, a reused id does not inherit', async (t) => {
   const dir = tmp();
   fake.units = [VIPER];
   const a = boot(t, dir);
   await streamed(a, 101);
   a.announce();
   a.collab.declare('101', 'hostile', 'Alice');
-  a.grpcClient.emit('mission-start');
+  a.announce('m-2', { reason: 'MISSION_START', reset: 'PENDING' });
   assert.equal(a.collab.get('101'), null);
-  a.announce();
   fake.units = [VIPER]; // the very same unit and id in the restarted mission
   await sleep(1200); // a keepalive re-emit
   assert.equal(a.collab.get('101'), null);

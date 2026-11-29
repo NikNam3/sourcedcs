@@ -72,8 +72,9 @@ function createHost(env, { stateDir }) {
   // unset, so createApp builds the SurveillanceHintMonitor and wires every Board's airborneEvidence, as in production
   // (docs/wip/NX-1.md). Its MissionSession lives in memory. Time comes from `clock`; nothing is started, the driver calls the tickers.
   // Its mission is in the standing list's theater (ADR 0098: airspaces are scoped to the loaded mission's theater).
-  const missionSession = new MissionSession({ path: null, clock });
-  missionSession.noteMissionLoad({ theatre: SOAK_THEATER, waypoints: [], drawings: [] });
+  // One fixed sim.mission answer: the soak never rolls the mission (docs/wip/folded-phase3/NX-1.md), and the session is not followed.
+  const missionSession = new MissionSession({ path: null });
+  missionSession.apply({ state: 'OK', asOf: 'soak', value: { id: 'soak', seq: 1, reason: 'FIRST', theater: SOAK_THEATER, fingerprint: null, startedZuluMs: null, reset: 'NO' } });
   const app = createApp({
     env: process.env,
     paths: boardPaths,

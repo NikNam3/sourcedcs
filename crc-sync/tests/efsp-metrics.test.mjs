@@ -187,24 +187,25 @@ test('gestures: count, mean, max and over-ceiling per gesture', () => {
   assert.deepEqual(g.OFFSET, { count: 0, meanInputs: null, maxInputs: null, overCeiling: 0 });
 });
 
-const SYRIA = { theatre: 'Syria', waypoints: [{ name: 'A' }], drawings: [] };
-const CAUCASUS = { theatre: 'Caucasus', waypoints: [{ name: 'A' }], drawings: [] };
+/** A sim.mission answer for mission `id` (the SOT decides the session; src/mission-session.js follows it). */
+const mission = (id, { reason = 'MISSION_CHANGED', theater = 'Syria' } = {}) => ({
+  state: 'OK', asOf: 'x', value: { id, seq: 1, reason, theater, fingerprint: `${theater}:${id}`, startedZuluMs: null, reset: 'NO' },
+});
 
 /** A metric store over its own in-memory mission session (src/mission-session.js). */
 function withSession(c) {
-  const session = new MissionSession({ path: null, clock: c.clock, wallNow: c.wallNow });
+  const session = new MissionSession({ path: null, env: {}, wallNow: c.wallNow });
   return { session, m: build(c, { session }) };
 }
 
-test('metrics sessions (H32): a mission load that is the same mission carrying on is NOT a new session', () => {
+test('metrics sessions (H32): the same mission carrying on is NOT a new session', () => {
   const c = clocks();
   const { session, m } = withSession(c);
-  session.noteMissionLoad(SYRIA);
+  session.apply(mission('m-1', { reason: 'FIRST' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
-  assert.equal(m.currentMissionSession(), 1, 'the pre-load session is adopted by the first load');
+  assert.equal(m.currentMissionSession(), 1, 'the first session is adopted by the first answer');
   c.advance(20 * 60000);
-  session.observeClock();
-  session.noteMissionLoad(SYRIA); // a crc-sync restart or a gRPC reconnect
+  session.apply(mission('m-1', { reason: 'FIRST' })); // a crc-sync restart or a SOT reconnect
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   assert.equal(m.currentMissionSession(), 1);
   assert.equal(m.buildMetricsBody().missionSession.theatre, 'Syria');
@@ -213,23 +214,19 @@ test('metrics sessions (H32): a mission load that is the same mission carrying o
 test('metrics sessions (ADR 0129): a session opened on the wall clock takes its startedAt from the first mission reading', () => {
   const c = clocks();
   const { session, m } = withSession(c);
-  session.noteMissionLoad(SYRIA);
+  session.apply(mission('m-1', { reason: 'FIRST' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   c.advance(HOUR);
-  session.observeClock();
-  // A .miz restart: the clock forgot the old mission's sample, so the roll happens on the wall clock.
+  // A .miz restart: the clock has no sample of the new mission yet, so the roll happens on the wall clock.
   c.source = 'WALL'; const wallMission = c.m; c.m = c.w;
-  session.noteMissionStart();
-  session.noteMissionLoad(SYRIA);
+  session.apply(mission('m-2', { reason: 'MISSION_START' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   assert.equal(m.currentMissionSession(), 2);
   assert.equal(typeof m.buildMetricsBody().missionSession.startedAt, 'number', 'the contract keeps a number meanwhile');
   c.source = 'MISSION'; c.m = T0 + 1000; // the new mission's first sample
-  session.observeClock();
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   const body = m.buildMetricsBody();
   assert.equal(body.missionSession.startedAt, T0 + 1000, 'not the wall time, not the old mission\'s ' + wallMission);
-  assert.equal(session.current().startedAt, T0 + 1000);
   c.advance(60000);
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   assert.equal(m.buildMetricsBody().missionSession.startedAt, T0 + 1000, 'replaced once');
@@ -238,25 +235,20 @@ test('metrics sessions (ADR 0129): a session opened on the wall clock takes its 
 test('metrics sessions (H32) follow the mission session: mission_start, another mission, the clock stepping back', () => {
   const c = clocks();
   const { session, m } = withSession(c);
-  session.noteMissionLoad(SYRIA);
+  session.apply(mission('m-1', { reason: 'FIRST' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   c.advance(HOUR);
-  session.observeClock();
-  c.m = T0; // the same mission file restarted: DCS says mission_start
-  session.noteMissionStart();
-  session.noteMissionLoad(SYRIA);
+  session.apply(mission('m-2', { reason: 'MISSION_START' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   assert.equal(m.currentMissionSession(), 2);
 
-  session.noteMissionLoad(CAUCASUS);
+  session.apply(mission('m-3', { theater: 'Caucasus' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   assert.equal(m.currentMissionSession(), 3);
 
   c.advance(30 * 60000);
-  session.observeClock();
   m.recordMutation({ type: 'efsp-mutation', ok: true });
-  c.m -= 10 * 60000; // no load event at all, but the mission clock went back
-  session.observeClock();
+  session.apply(mission('m-4', { reason: 'CLOCK_STEP_BACK', theater: 'Caucasus' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   assert.equal(m.currentMissionSession(), 4);
 
@@ -272,18 +264,15 @@ test('metrics sessions (H32) follow the mission session: mission_start, another 
 test('a fallback to the wall clock (DCS gone) is not a new session when the mission comes back', () => {
   const c = clocks();
   const { session, m } = withSession(c);
-  session.noteMissionLoad(SYRIA);
-  session.observeClock();
+  session.apply(mission('m-1', { reason: 'FIRST' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   c.source = 'WALL';
   const missionAt = c.m;
   c.m = c.w; // the clock now answers wall time, years ahead
-  session.observeClock();
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   c.source = 'MISSION';
   c.m = missionAt + 60000;
-  session.observeClock();
-  session.noteMissionLoad(SYRIA);
+  session.apply(mission('m-1', { reason: 'FIRST' }));
   m.recordMutation({ type: 'efsp-mutation', ok: true });
   assert.equal(m.currentMissionSession(), 1);
 });
@@ -308,9 +297,9 @@ test('the rolling last hour sits beside the session (S-R2-4)', () => {
 test('persistence: a restart restores buckets, sessions and sources; nothing about who', () => {
   const c = clocks();
   const p = freshPath();
-  const session = new MissionSession({ path: null, clock: c.clock, wallNow: c.wallNow });
+  const session = new MissionSession({ path: null, env: {}, wallNow: c.wallNow });
   const m = build(c, { path: p, store: positions(['GC']), session });
-  session.noteMissionLoad(SYRIA);
+  session.apply(mission('m-1', { reason: 'FIRST' }));
   report(m, 'INCIRLIK', 'GC', [{ kind: 'SEARCH' }]);
   m.declareSource('staleness');
   m.recordTransfer({ kind: 'TRANSFER', ok: false, cause: 'NO_RECEIVING_POSITION' });

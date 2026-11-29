@@ -8,6 +8,7 @@
 const log = require('../log').logger('sim-time');
 
 const DEFAULT_INTERVAL_MS = 5000;
+const UNREACHABLE = Object.freeze({ state: 'NONE', reason: 'UNREACHABLE' });
 
 /**
  * @param {object} d
@@ -35,7 +36,9 @@ function startSimTimePoll({ sot, clock, onApplied, intervalMs = DEFAULT_INTERVAL
       const known = await sot.get('sim', 'time');
       if (!stopped) applied(known);
     } catch (err) {
+      // sot-client answers an outage itself; a throw here is a bug, and the clock is still told it has no answer.
       log.error('sim.time read failed', { error: err && err.message });
+      if (!stopped) applied(UNREACHABLE);
     } finally {
       busy = false;
     }

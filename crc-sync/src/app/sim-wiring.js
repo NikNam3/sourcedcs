@@ -1,0 +1,69 @@
+'use strict';
+
+// Ties the SOT's sim answers to crc-sync (docs/adr/0167, docs/wip/DES-SSOT.md): `sim.time` into the mission clock
+// (sim/sim-time-poll.js) and `sim.mission` into the mission session (sim/mission-follower.js). One SOT client for both,
+// built on start() from the injected env (src/sot.js). An injected clock (the soak's) is not polled, and an injected
+// session (the soak's) is not followed: the soak names its own time and mission. wireSessionRolls is what a roll does.
+
+const { createSot } = require('../sot');
+const { startSimTimePoll } = require('../sim/sim-time-poll');
+const { followMission } = require('../sim/mission-follower');
+const log = require('../log').logger('app');
+
+/**
+ * @param {object} d
+ * @param {object} d.env the injected environment
+ * @param {object|null|undefined} d.sot the SOT client; undefined builds one with createSot(env)
+ * @param {boolean} d.pollClock true when the clock is crc-sync's own MissionClock
+ * @param {boolean} d.followSession true when the session is crc-sync's own MissionSession
+ * @param {{apply: Function}} d.missionClock
+ * @param {{apply: Function}} d.missionSession
+ * @param {{broadcastGameTime: Function, broadcastTheater: Function}} d.wsHub
+ * @param {{noteClock: () => boolean}} d.theaterContext
+ * @returns {{start: () => void, stop: () => void}}
+ */
+function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionClock, missionSession, wsHub, theaterContext }) {
+  let stopPoll = () => {};
+  let follower = { stop() {} };
+  // After every sim.time answer: the clients' Zulu clock, and the theater message when a new mission date moved the variation.
+  const onSimTimeApplied = () => { wsHub.broadcastGameTime(); if (theaterContext.noteClock()) wsHub.broadcastTheater(); };
+
+  function start() {
+    if (!pollClock && !followSession) return;
+    const sot = sotDep !== undefined ? sotDep : createSot(env);
+    if (pollClock) stopPoll = startSimTimePoll({ sot, clock: missionClock, onApplied: onSimTimeApplied });
+    if (followSession) follower = followMission({ sot, session: missionSession });
+  }
+
+  function stop() {
+    stopPoll();
+    follower.stop();
+    stopPoll = () => {};
+    follower = { stop() {} };
+  }
+
+  return { start, stop };
+}
+
+/**
+ * What a session roll does (H36, docs/adr/0082): a new session archives the finished flights. H108 (docs/adr/0108): a real
+ * mission roll-over clears the Board and the per-mission stores. The SOT decides when (onMissionReset: never for a reconnect or a
+ * restart onto the same mission); the reset's own deltas go out through the normal path, and the roll-over sweep then files what
+ * the reset dropped, with its flight data.
+ * @param {object} d
+ * @param {object} d.missionSession onNewSession, onMissionReset
+ * @param {object} d.efsp the facade: `archiver`, `resetForMission`
+ * @param {(sweep: object) => void} d.archive app/archive.js
+ * @param {(frames: object[]) => void} d.deliver WsHub#deliverEfsp
+ */
+function wireSessionRolls({ missionSession, efsp, archive, deliver }) {
+  missionSession.onNewSession((session) => archive(efsp.archiver.onMissionSessionChange(session)));
+  missionSession.onMissionReset((session) => {
+    const { frames, summary } = efsp.resetForMission(session);
+    if (frames.length) deliver(frames);
+    log.info('mission reset: Board and per-mission state cleared', { missionSession: session.seq, sessionReason: session.reason, ...summary });
+    archive(efsp.archiver.onMissionSessionChange(session));
+  });
+}
+
+module.exports = { createSimWiring, wireSessionRolls };
