@@ -79,6 +79,34 @@ test('sot depends on sot-postgres without waiting for it to be healthy', () => {
   assert.ok(!sot.some((l) => l.includes('service_healthy')), 'sot must not wait for service_healthy');
 });
 
+test('sot has a wget healthcheck on /healthz and caps its V8 heap under mem_limit', () => {
+  const sot = service('sot');
+  const at = sot.indexOf('    healthcheck:');
+  assert.notStrictEqual(at, -1, 'sot needs a healthcheck');
+  const check = [];
+  for (const line of sot.slice(at + 1)) {
+    if (!/^ {6}\S/.test(line)) break;
+    check.push(line.trim());
+  }
+  assert.deepStrictEqual(check, [
+    'test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/healthz"]',
+    'interval: 30s',
+    'timeout: 5s',
+    'retries: 3',
+    'start_period: 20s',
+  ]);
+  assert.ok(listOf(sot, 'environment').includes('NODE_OPTIONS=--max-old-space-size=96'), 'sot needs NODE_OPTIONS');
+});
+
+// An unhealthy SOT must never fail a deploy: no service waits for sot to be healthy.
+test('no service depends on sot with service_healthy', () => {
+  const lines = section('services');
+  lines.forEach((line, i) => {
+    if (line.trim() !== 'sot:' || !/^ {6}sot:$/.test(line)) return;
+    assert.notStrictEqual(lines[i + 1]?.trim(), 'condition: service_healthy', 'a service waits for sot to be healthy');
+  });
+});
+
 test('the sot-pgdata volume is declared', () => {
   assert.ok(section('volumes').includes('  sot-pgdata:'), 'top-level volumes must declare sot-pgdata');
 });

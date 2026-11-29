@@ -134,9 +134,11 @@ CommonJS, no dependencies, with types (`index.d.ts`).
 - `sot` and `sot-postgres` (`postgres:17-alpine`) are services in `infra/docker-compose.yml`. The SOT listens on 3100
   on the `web` and `internal` networks, publishes no port and is never routed by nginx; `sot-postgres` is on
   `internal` only, with volume `sot-pgdata`. Memory: `sot-postgres` `mem_limit: 160m` with small buffers and 20
-  connections, `sot` `mem_limit: 128m`.
+  connections, `sot` `mem_limit: 128m` with `NODE_OPTIONS=--max-old-space-size=96`. `sot` has a healthcheck,
+  busybox `wget -qO- http://127.0.0.1:3100/healthz` every 30 s (unhealthy also while the database is down).
 - **`sot` waits for `sot-postgres` only to start, not to be healthy**, so a failing database never turns a deploy red
   under `deploy.yml`'s `set -e`. The SOT exits 1 while it cannot connect and `restart: unless-stopped` retries it.
+  For the same reason no app may `depends_on: sot` with `condition: service_healthy`.
 - `.github/workflows/sot-docker.yml` tests `sot` and `sot-client` (with a Postgres service for the integration test)
   and builds `ghcr.io/niknam3/sourcedcs/sot` on `main`, `dev` and `v*` tags. `deploy.yml` listens to it and its scoped
   `docker compose pull` gains `sot`, never `postgres`.

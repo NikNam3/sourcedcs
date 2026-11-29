@@ -333,14 +333,29 @@ services:
       - SOT_DATABASE_URL=postgres://sot:${SOT_DB_PASSWORD}@sot-postgres:5432/sot
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
+      # The V8 heap stays well under mem_limit (128m), leaving room for the
+      # rest of the process, so the heap runs out before the kernel kills it.
+      - NODE_OPTIONS=--max-old-space-size=96
     # Plain depends_on (started, not service_healthy): a failing sot-postgres
     # (e.g. SOT_DB_PASSWORD unset) must not make `docker compose up -d` exit 1,
     # which under deploy.yml's `set -e` would fail every deploy. sot itself
     # exits 1 while the database is unreachable and `restart: unless-stopped`
     # retries it until sot-postgres is up.
+    # The other way round, likewise: an app must never `depends_on: sot` with
+    # `condition: service_healthy`. An unhealthy SOT would then make
+    # `docker compose up -d` exit 1 and fail every deploy (as sot-postgres
+    # above). Apps run without the SOT and show its absence (ADR 0167 rule 3).
     depends_on:
       - sot-postgres
     mem_limit: 128m
+    # busybox wget, in node:22-alpine. /healthz is 503 while the database is
+    # down, so this reports the database too.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - web
       - internal
