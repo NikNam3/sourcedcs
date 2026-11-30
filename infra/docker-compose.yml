@@ -216,6 +216,10 @@ services:
       - ATOBRIEF_CLIENT_ID=${ATOBRIEF_CLIENT_ID}
       - ATOBRIEF_CLIENT_SECRET=${ATOBRIEF_CLIENT_SECRET}
       - ATOBRIEF_USMTF_TOKEN=${ATOBRIEF_USMTF_TOKEN}
+      # The SOT (docs/wip/DES-SSOT-P05.md section 5.4): SAM systems and weapon codes are read there. Its key must match
+      # the sot service's SOT_KEY_ATOBRIEF; unset, atobrief starts and /refdata/v1 answers 503.
+      - ATOBRIEF_SOT_URL=http://sot:3100
+      - SOT_KEY_ATOBRIEF=${SOT_KEY_ATOBRIEF:-}
     networks:
       - web
 

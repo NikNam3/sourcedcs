@@ -41,8 +41,9 @@
 //
 // This is the decoder half of the short-code format; the encoder half is
 // tools/miztoyaml (it produces the codes this table looks up). Both halves
-// read refdata/weapons/short-codes.json (byDcsName encodes, codes decodes),
-// so a weapon is added there once. The table is filled by loadWeaponTable()
+// read the same table (byDcsName encodes, codes decodes): the encoder from
+// refdata/weapons/short-codes.json, this decoder from the SOT's weapon codes,
+// which the server serves at /refdata/v1. The table is filled by loadWeaponTable()
 // before app.js decodes the first package; a code it lacks renders as
 // "Unknown (code X)".
 let WEAPON_DB = null;
@@ -66,7 +67,7 @@ const WEAPON_COLORS_PRO = {
   'rkt': '#7c5000',  // amber
 };
 
-/** Fills WEAPON_DB from refdata/v1/weapons/short-codes.json `codes`; on failure leaves it empty and toasts once. */
+/** Fills WEAPON_DB from /refdata/v1/weapons/short-codes.json `codes` (the SOT's weapon codes); on failure leaves it empty and toasts once. */
 function loadWeaponTable() {
   return fetch('refdata/v1/weapons/short-codes.json')
     .then(function (r) {

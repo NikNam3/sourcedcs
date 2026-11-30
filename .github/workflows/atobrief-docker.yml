@@ -9,7 +9,9 @@ on:
       - 'v*'
     paths:
       - 'atobrief/**'
+      # The reference-route tests compare the SOT shapes with refdata/'s files.
       - 'refdata/**'
+      - 'sot-client/**'
       - '.github/workflows/atobrief-docker.yml'
   workflow_dispatch:
 
@@ -35,12 +37,6 @@ jobs:
       - name: Install dependencies
         run: |
           (cd atobrief && npm ci)
-          (cd refdata && npm ci)
-
-      # The image ships refdata/, so its schema check gates the build too.
-      - name: refdata check
-        working-directory: refdata
-        run: npm test
 
       - name: atobrief tests
         working-directory: atobrief
@@ -92,7 +88,8 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ./atobrief
-          build-contexts: refdata=./refdata
+          build-contexts: |
+            sotclient=./sot-client
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
