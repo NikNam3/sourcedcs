@@ -59,7 +59,7 @@ test('a put of a valid record is stored and read back', () =>
 
 test('a minimal record and each optional field are valid', () => {
   assert.equal(validateTheater('Iraq', { utcOffsetHours: 3, transitionAltFt: 18000 }).ok, true);
-  assert.equal(validateTheater('Afghanistan', { utcOffsetHours: 4.5, transitionAltFt: 0 }).ok, true);
+  assert.equal(validateTheater('Afghanistan', { utcOffsetHours: 4.5, transitionAltFt: 1 }).ok, true);
   assert.equal(
     validateTheater('X', { utcOffsetHours: -12, transitionAltFt: 1, magneticVariation: { fixedDeg: 5 } }).ok,
     true,
@@ -93,6 +93,8 @@ test('an unknown key is 400 invalid body naming the key', () =>
 test('the other field rules follow the theaters schema', () => {
   assert.match(detail({ ...SYRIA, transitionAltFt: 1000.5 }), /transitionAltFt/);
   assert.match(detail({ ...SYRIA, transitionAltFt: -1 }), /transitionAltFt/);
+  // crc-sync drops a transition altitude that is not above 0, so a stored 0 would mean nothing.
+  assert.equal(detail({ ...SYRIA, transitionAltFt: 0 }), 'transitionAltFt must be an integer of at least 1');
   assert.match(detail({ utcOffsetHours: 3 }), /transitionAltFt/);
   assert.match(detail({ ...SYRIA, tm: { lon0: 39, fe: 1, fn: 1 } }), /tm/);
   assert.match(detail({ ...SYRIA, tm: { ...SYRIA.tm, lon0: 181 } }), /tm/);

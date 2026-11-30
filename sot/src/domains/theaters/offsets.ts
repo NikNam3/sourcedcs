@@ -6,7 +6,8 @@ import type { Db } from '../../db/db.ts';
 import { describeError } from '../../error-log.ts';
 import type { Hub } from '../../stream/hub.ts';
 import { topicOf } from '../registry.ts';
-import { ALL_ITEM, THEATERS_DOMAIN, theatersTable } from './domain.ts';
+import { ALL_ITEM, THEATERS_DOMAIN } from './domain.ts';
+import { theatersTable } from './table.ts';
 import type { Theater } from './validate.ts';
 
 export async function readUtcOffsets(db: Db): Promise<ReadonlyMap<string, number>> {

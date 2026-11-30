@@ -1,5 +1,6 @@
 // A theater record's checks, from refdata/schema/theaters.schema.json's theater entry (DES-SSOT-P05 §5.1, which
-// also makes transitionAltFt required). No other keys, at any level. The record is rebuilt from the checked fields.
+// also makes transitionAltFt required, and at least 1: crc-sync drops a value that is not above 0). No other keys,
+// at any level. The record is rebuilt from the checked fields.
 
 export type Tm = { lon0: number; fe: number; fn: number; k0: number };
 export type MagneticVariation = { fixedDeg: number } | { offsetDeg: number };
@@ -75,8 +76,8 @@ export function validateTheater(_key: string, record: Record<string, unknown>): 
       detail: `utcOffsetHours must be a number from ${String(MIN_OFFSET_HOURS)} to ${String(MAX_OFFSET_HOURS)}`,
     };
   }
-  if (typeof transitionAltFt !== 'number' || !Number.isInteger(transitionAltFt) || transitionAltFt < 0) {
-    return { ok: false, detail: 'transitionAltFt must be an integer of at least 0' };
+  if (typeof transitionAltFt !== 'number' || !Number.isInteger(transitionAltFt) || transitionAltFt < 1) {
+    return { ok: false, detail: 'transitionAltFt must be an integer of at least 1' };
   }
   const theater: Theater = { utcOffsetHours, transitionAltFt };
   if (record.tm !== undefined) {

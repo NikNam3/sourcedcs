@@ -16,6 +16,7 @@ test('migrate applies the shipped migrations once, core first, and the epoch is 
   try {
     assert.deepEqual(await migrate(db), [
       'core/0001_core.sql',
+      'airfields/0001_airfields.sql',
       'bookings/0001_bookings.sql',
       'flight-plans/0001_flight_plans.sql',
       'sim/0001_sim.sql',
