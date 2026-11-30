@@ -8,7 +8,7 @@ import './helpers/client-env.mjs';
 
 import {
   lookupFlightPlanClient, FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS,
-  listFiledFlightPlansClient, FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS, filedPlanAsOfNote,
+  listFiledFlightPlansClient, FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS, filedPlanAsOfNote, asOfZulu,
 } from '../app/public/js/panels/efsp/efsp-flight-plan-lookup.js';
 
 function fakeFetch(status, body) {
@@ -23,6 +23,18 @@ test('a successful lookup returns {found:true, seed}', async () => {
 
 test('a 404 (no plan on file) resolves {found:false}', async () => {
   const result = await lookupFlightPlanClient('GHOST1', { fetchImpl: fakeFetch(404, { found: false }), authHeaders: () => ({}) });
+  assert.deepEqual(result, { found: false });
+});
+
+test('a 404 whose reason is "flight plans unavailable" resolves {found:false, unavailable:true}', async () => {
+  const body = { found: false, reason: 'flight plans unavailable' };
+  const result = await lookupFlightPlanClient('VIPER1', { fetchImpl: fakeFetch(404, body), authHeaders: () => ({}) });
+  assert.deepEqual(result, { found: false, unavailable: true });
+});
+
+test('a 404 for a callsign with no plan stays {found:false}', async () => {
+  const body = { found: false, reason: 'no active flight plan for this callsign' };
+  const result = await lookupFlightPlanClient('GHOST1', { fetchImpl: fakeFetch(404, body), authHeaders: () => ({}) });
   assert.deepEqual(result, { found: false });
 });
 
@@ -89,38 +101,47 @@ test('FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS is a sane positive number', () => {
 
 // ── listFiledFlightPlansClient — the ops-filed queue ─────────────────────
 
-test('a successful fetch returns the plans array', async () => {
+const UNAVAILABLE_LIST = { plans: [], old: false, asOf: null, unavailable: true };
+
+test('a successful fetch returns the plans, not old, not unavailable', async () => {
   const plans = [{ id: 1, callsign: 'VIPER1', submittedByName: 'Alice', submittedAt: 't', seed: { route: 'DCT' } }];
   const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(200, { ok: true, plans }), authHeaders: () => ({}) });
-  assert.deepEqual(result, plans);
+  assert.deepEqual(result, { plans, old: false, asOf: null, unavailable: false });
 });
 
-test('a non-2xx response resolves an empty array, never a throw', async () => {
-  const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(503, {}), authHeaders: () => ({}) });
-  assert.deepEqual(result, []);
+test('an old answer keeps its plans and carries old and asOf', async () => {
+  const plans = [{ id: 1, callsign: 'VIPER1', seed: {} }];
+  const body = { ok: true, plans, old: true, asOf: '2026-11-30T12:34:00.000Z' };
+  const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(200, body), authHeaders: () => ({}) });
+  assert.deepEqual(result, { plans, old: true, asOf: '2026-11-30T12:34:00.000Z', unavailable: false });
 });
 
-test('a malformed body (ok:false, missing plans, or a non-array plans) resolves an empty array', async () => {
+test('a non-2xx response (crc-sync has no answer) is unavailable, never a throw', async () => {
+  const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(503, { ok: false, reason: 'flight plans unavailable' }), authHeaders: () => ({}) });
+  assert.deepEqual(result, UNAVAILABLE_LIST);
+});
+
+test('a malformed body (ok:false, missing plans, or a non-array plans) is unavailable', async () => {
   for (const body of [{ ok: false }, { ok: true }, { ok: true, plans: 'not an array' }, {}]) {
     const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(200, body), authHeaders: () => ({}) });
-    assert.deepEqual(result, [], JSON.stringify(body));
+    assert.deepEqual(result, UNAVAILABLE_LIST, JSON.stringify(body));
   }
 });
 
-test('a network error never throws — resolves an empty array instead', async () => {
+test('a network error never throws: unavailable instead', async () => {
   const throwingFetch = async () => { throw new Error('network error'); };
   await assert.doesNotReject(async () => {
     const result = await listFiledFlightPlansClient({ fetchImpl: throwingFetch, authHeaders: () => ({}) });
-    assert.deepEqual(result, []);
+    assert.deepEqual(result, UNAVAILABLE_LIST);
   });
 });
 
-test('a timeout resolves an empty array, never hangs the caller', async () => {
+test('a timeout is unavailable, never hangs the caller', async () => {
   const hangingFetch = (url, { signal }) => new Promise((_resolve, reject) => {
     signal.addEventListener('abort', () => reject(new Error('aborted')));
   });
   const result = await listFiledFlightPlansClient({ fetchImpl: hangingFetch, timeoutMs: 20, authHeaders: () => ({}) });
-  assert.deepEqual(result, []);
+  assert.deepEqual(result, UNAVAILABLE_LIST);
 });
 
 test('the auth headers callback is applied and the request hits /api/flight-plan-list', async () => {
@@ -150,4 +171,9 @@ test('filedPlanAsOfNote names the answer time in Zulu, hh:mmZ', () => {
   assert.equal(filedPlanAsOfNote('2026-11-30T23:59:00.000+01:00'), 'filed plan as of 22:59Z');
   assert.equal(filedPlanAsOfNote('garbage'), 'filed plan, time unknown');
   assert.equal(filedPlanAsOfNote(undefined), 'filed plan, time unknown');
+});
+
+test('asOfZulu gives the grey "as of hh:mmZ" line', () => {
+  assert.equal(asOfZulu('2026-11-30T09:05:59.000Z'), 'as of 09:05Z');
+  assert.equal(asOfZulu('garbage'), 'time unknown');
 });

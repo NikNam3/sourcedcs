@@ -1,6 +1,6 @@
 'use strict';
 import { createStripFromFiledPlan } from '../panel/create-strip.js';
-import { listFiledFlightPlansClient } from '../efsp-flight-plan-lookup.js';
+import { listFiledFlightPlansClient, asOfZulu } from '../efsp-flight-plan-lookup.js';
 import { markEfspChanged } from '../efsp-change-bus.js';
 
 
@@ -32,6 +32,8 @@ import { markEfspChanged } from '../efsp-change-bus.js';
 // unnecessary model change — see docs/efsp-usage-guide.md §4.
 
 let _opsFiledPlans = [];
+let _opsFiledOldAsOf = null; // the answer's time when crc-sync kept it while the SOT was unreachable, else null
+let _opsFiledUnavailable = false; // no answer at all: not the same as an empty queue
 let _opsFiledFetchedAt = 0;
 let _opsFiledFetching = false;
 let _opsFiledUsedPlanIds = new Set(); // this-session-only, cleared on reload — see the card's "already created" note below
@@ -45,6 +47,19 @@ export function _renderOpsFiledCards(container) {
     loading.textContent = 'Loading filed flight plans…';
     container.appendChild(loading);
     return;
+  }
+  if (_opsFiledUnavailable) {
+    const none = document.createElement('div');
+    none.className = 'efsp-empty';
+    none.textContent = 'FLIGHT PLANS UNAVAILABLE';
+    container.appendChild(none);
+    return;
+  }
+  if (_opsFiledOldAsOf !== null) {
+    const asOf = document.createElement('div');
+    asOf.className = 'efsp-filed-plan-asof';
+    asOf.textContent = asOfZulu(_opsFiledOldAsOf);
+    container.appendChild(asOf);
   }
   if (_opsFiledPlans.length === 0) {
     const empty = document.createElement('div');
@@ -97,13 +112,15 @@ export function _renderOpsFiledCards(container) {
   }
 }
 
-/** Called from renderBay() whenever ops-filed is the Bay actually being shown — fetches (throttled) and (re)renders. Never blocks renderBay() itself; the fetch is fire-and-forget, re-rendering once it lands. */
+/** Called from renderBay() whenever ops-filed is the Bay actually being shown — fetches (throttled) and (re)renders. Never blocks renderBay() itself; the fetch is fire-and-forget, re-rendering once it lands. Returns the fetch's promise (tests wait on it), or undefined when nothing was fetched. */
 export function _refreshOpsFiledIfStale(container) {
   const stale = Date.now() - _opsFiledFetchedAt > OPS_FILED_REFRESH_MS;
-  if (_opsFiledFetching || !stale) return;
+  if (_opsFiledFetching || !stale) return undefined;
   _opsFiledFetching = true;
-  listFiledFlightPlansClient().then((plans) => {
+  return listFiledFlightPlansClient().then(({ plans, old, asOf, unavailable }) => {
     _opsFiledPlans = plans;
+    _opsFiledOldAsOf = old ? (asOf ?? '') : null;
+    _opsFiledUnavailable = unavailable;
     _opsFiledFetchedAt = Date.now();
   }).finally(() => {
     _opsFiledFetching = false;

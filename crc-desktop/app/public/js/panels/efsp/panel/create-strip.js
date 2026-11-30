@@ -503,6 +503,7 @@ async function _submitCreateStrip() {
 
   let seed = {};
   let seedAsOf = null; // set when the plan came from an old SOT answer
+  let plansUnavailable = false; // crc-sync has no SOT answer, so "no plan" says nothing
   if (!stereoRouteName && origin.stripType !== 'ARRIVAL' && origin.stripType !== 'OVERFLIGHT' && origin.stripType !== 'MISSION') {
     _createStripLookupInFlight = true;
     if (_createStripInputEl) _createStripInputEl.disabled = true;
@@ -512,6 +513,7 @@ async function _submitCreateStrip() {
       const result = await lookupFlightPlanClient(callsign);
       if (result.found) seed = result.seed;
       if (result.found && result.old) seedAsOf = result.asOf || '';
+      if (!result.found && result.unavailable) plansUnavailable = true;
     } finally {
       // lookupFlightPlanClient is designed to never throw (see its own
       // header comment) — this finally is a defense-in-depth backstop, not
@@ -557,6 +559,7 @@ async function _submitCreateStrip() {
       : stereoRouteName ? `Creating (${stereoRouteName})…`
         : seedAsOf !== null ? `Creating (${filedPlanAsOfNote(seedAsOf)})…`
         : seed.route ? 'Creating (flight plan found)…'
+          : plansUnavailable ? 'Creating (flight plans unavailable)…'
           : 'Creating…',
     false);
 }

@@ -44,7 +44,7 @@ function strip(stripId, flightDataId, stripType, over = {}) {
   };
 }
 
-async function mount({ strips, flightDataList }) {
+async function mount({ strips, flightDataList, lookup = { ok: true, body: { found: false } } }) {
   const sent = [];
   const els = {};
   for (const id of IDS) els[id] = makeElement(id.endsWith('-btn') ? 'button' : /role|type|stereo|bind/.test(id) ? 'select' : 'input');
@@ -53,7 +53,7 @@ async function mount({ strips, flightDataList }) {
   globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.startsWith('/api/stereo-routes')) return { ok: true, json: async () => ({ ok: true, routes: [] }) };
-    return { ok: true, json: async () => ({ found: false }) }; // lookupFlightPlanClient
+    return { ok: lookup.ok, json: async () => lookup.body }; // lookupFlightPlanClient
   };
   const g = freshGraph();
   const state = await g.import('panels/efsp/efsp-state.js');
@@ -105,4 +105,26 @@ test('a flight that already has an ATC Strip, or no ATO, is not offered', async 
   assert.equal(m.els['efsp-create-strip-bind'].hidden, true);
   m.type('DUDE21');
   assert.equal(m.els['efsp-create-strip-bind'].hidden, true);
+});
+
+test('a lookup crc-sync cannot answer says "flight plans unavailable" in the CreateStrip note, not an error', async () => {
+  const m = await mount({
+    flightDataList: [], strips: [],
+    lookup: { ok: false, body: { found: false, reason: 'flight plans unavailable' } },
+  });
+  m.type('GHOST1');
+  await m.press();
+  assert.equal(m.sent.length, 1, 'the Strip is still created');
+  assert.equal(m.els['efsp-create-strip-msg'].textContent, 'Creating (flight plans unavailable)…');
+  assert.equal(m.els['efsp-create-strip-msg'].classList.contains('efsp-msg-error'), false);
+});
+
+test('a callsign with no plan on file keeps the plain note', async () => {
+  const m = await mount({
+    flightDataList: [], strips: [],
+    lookup: { ok: false, body: { found: false, reason: 'no active flight plan for this callsign' } },
+  });
+  m.type('GHOST1');
+  await m.press();
+  assert.equal(m.els['efsp-create-strip-msg'].textContent, 'Creating…');
 });
