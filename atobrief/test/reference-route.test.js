@@ -20,7 +20,8 @@ const CODES_FILE = readFile('weapons/short-codes.json');
 
 const ok = (value, extra = {}) => ({ state: 'OK', value, asOf: '2026-11-30T10:00:00.000Z', ...extra });
 
-// The SOT's rows, in a different order from the file, with a unit of another kind.
+// The SOT's rows, in a different order from the file, with a unit of another kind. The real SOT keeps records in
+// JSONB, which reorders their keys, so the answers are compared by value, not byte for byte.
 function sotRows() {
   const units = SAM_FILE.systems.map((s, i) => ({ key: `SAM/${s.shortName}`, record: { kind: 'SAM', ...s, priority: i } }));
   units.reverse();
@@ -50,17 +51,17 @@ async function serve(getSot, fn) {
   }
 }
 
-test('sam-systems.json is the file, byte for byte: SAM units only, in priority order, without kind and priority', async () => {
+test('sam-systems.json equals the file: SAM units only, in priority order, without kind and priority', async () => {
   await serve(() => fakeSot(okAnswers()), async (get) => {
     const res = await get('/refdata/v1/sam-systems.json');
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type'), /application\/json/);
     assert.equal(res.headers.get('x-sot-as-of'), null);
-    assert.equal(await res.text(), JSON.stringify(SAM_FILE));
+    assert.deepEqual(await res.json(), SAM_FILE);
   });
 });
 
-test('weapons/short-codes.json is the file, byte for byte: codes and byDcsName', async () => {
+test('weapons/short-codes.json equals the file: codes and byDcsName', async () => {
   await serve(() => fakeSot(okAnswers()), async (get) => {
     const res = await get('/refdata/v1/weapons/short-codes.json');
     assert.equal(res.status, 200);
@@ -89,7 +90,7 @@ test('an old answer is served with X-SOT-As-Of, the oldest of the answers it use
     const sam = await get('/refdata/v1/sam-systems.json');
     assert.equal(sam.status, 200);
     assert.equal(sam.headers.get('x-sot-as-of'), '2026-11-29T08:00:00.000Z');
-    assert.equal(await sam.text(), JSON.stringify(SAM_FILE));
+    assert.deepEqual(await sam.json(), SAM_FILE);
     const codes = await get('/refdata/v1/weapons/short-codes.json');
     assert.equal(codes.status, 200);
     assert.equal(codes.headers.get('x-sot-as-of'), '2026-11-29T07:00:00.000Z');

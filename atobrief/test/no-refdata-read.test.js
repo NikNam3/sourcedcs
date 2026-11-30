@@ -26,6 +26,7 @@ function serverFiles(dir) {
 const READS = [
   /REFDATA_DIR/,
   /\.\.\/refdata\b/,
+  /['"`](\.\/)?refdata\//,
   /['"`]\/refdata['"`/](?!v1\b)/,
   /path\.(join|resolve)\([^)]*['"`]refdata['"`]/,
   /require\([^)]*refdata[^)]*\)/,
