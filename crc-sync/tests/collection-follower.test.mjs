@@ -52,7 +52,7 @@ test('three changes during a get give one more get, not three', async () => {
   assert.deepEqual(follower.last().value, [{ id: 'p2' }]);
 });
 
-test('a resync and a live stream each give a get; reconnecting does not', async () => {
+test('a resync and every stream state each give a get', async () => {
   const f = fakeSot();
   followCollection({ sot: f.sot, domain: 'flight-plans', item: 'dd1801' });
   f.handlers.onResync('flight-plans.dd1801');
@@ -60,12 +60,54 @@ test('a resync and a live stream each give a get; reconnecting does not', async 
   assert.equal(f.gets, 1);
   f.pending.shift()(OK([]));
   await settle();
-  f.handlers.onState('reconnecting');
-  await settle();
-  assert.equal(f.gets, 1);
+  for (const [state, gets] of [['reconnecting', 2], ['refused', 3], ['live', 4]]) {
+    f.handlers.onState(state);
+    await settle();
+    assert.equal(f.gets, gets, state);
+    f.pending.shift()(OK([]));
+    await settle();
+  }
+});
+
+// Like sot-client's get: the SOT's answer while up; while down, the last OK marked old (NONE if there was none).
+function sotLike() {
+  const f = { up: true, value: [{ id: 'p1' }], lastOk: null, handlers: null };
+  f.sot = {
+    get: async () => {
+      if (f.up) { f.lastOk = OK(f.value); return f.lastOk; }
+      return f.lastOk ? { ...f.lastOk, old: true } : { state: 'NONE', reason: 'UNREACHABLE' };
+    },
+    subscribe: (topics, handlers) => { f.handlers = handlers; return { close() {} }; },
+  };
+  return f;
+}
+
+test('the stream going down marks the kept answer old; live again gives a fresh one', async () => {
+  const f = sotLike();
+  const follower = followCollection({ sot: f.sot, domain: 'flight-plans', item: 'dd1801' });
   f.handlers.onState('live');
   await settle();
-  assert.equal(f.gets, 2);
+  assert.equal(follower.last().old, undefined);
+  f.up = false;
+  f.handlers.onState('reconnecting');
+  await settle();
+  assert.equal(follower.last().old, true, 'served marked old through the outage');
+  assert.deepEqual(follower.last().value, [{ id: 'p1' }]);
+  f.up = true;
+  f.value = [{ id: 'p2' }];
+  f.handlers.onState('live');
+  await settle();
+  assert.equal(follower.last().old, undefined);
+  assert.deepEqual(follower.last().value, [{ id: 'p2' }]);
+});
+
+test('down before any OK answer: the follower holds NONE, not nothing', async () => {
+  const f = sotLike();
+  f.up = false;
+  const follower = followCollection({ sot: f.sot, domain: 'flight-plans', item: 'dd1801' });
+  f.handlers.onState('refused', 401);
+  await settle();
+  assert.deepEqual(follower.last(), { state: 'NONE', reason: 'UNREACHABLE' });
 });
 
 test('a failed get keeps the last answer; a throwing onAnswer does not stop the follower', async () => {

@@ -1,8 +1,9 @@
 'use strict';
 
 // Follows one SOT collection item (docs/wip/DES-SSOT-P04.md §4.1): an event names only the record that changed, so on every
-// change, on a resync and each time the stream is live again the whole item is read again with `get`, and that answer is
-// kept. One read at a time: cues that come during a read give one more read after it, not one each. A failed read keeps
+// change, on a resync and on every stream state the whole item is read again with `get`, and that answer is kept. A read
+// when the stream goes down is what marks the kept answer: the sot-client answers it with its last OK marked `old` (or
+// NONE), so a reader never serves a fresh-looking answer through an outage; the read when it is live again clears it. One read at a time: cues that come during a read give one more read after it, not one each. A failed read keeps
 // the last answer (the sot-client already marks it old). Without a SOT nothing is followed and there is no answer.
 
 const log = require('../log').logger('sot-collection');
@@ -50,7 +51,7 @@ function followCollection({ sot, domain, item, onAnswer = () => {} }) {
   const subscription = sot.subscribe([topic], {
     onChange: () => { read(); },
     onResync: () => { read(); },
-    onState: (state) => { if (state === 'live') read(); },
+    onState: () => { read(); },
   });
   return {
     last: () => known,

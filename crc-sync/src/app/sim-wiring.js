@@ -25,7 +25,8 @@ const log = require('../log').logger('app');
  * @param {{apply: Function}} d.missionSession
  * @param {{broadcastGameTime: Function, broadcastTheater: Function}} d.wsHub
  * @param {{noteClock: () => boolean}} d.theaterContext
- * @param {{start: Function, stop: Function}} [d.collections] app/sot-collections.js's; started with the same client
+ * @param {{start: Function, stop: Function}} d.collections app/sot-collections.js's; started with the same client, so start()
+ *   always builds the client (the soak, which injects clock and session, never calls start())
  * @returns {{start: () => void, stop: () => void, polling: () => boolean}} `polling()` is true while the sim.time poll runs
  *   (a clock to poll and a SOT to ask): the clock-source ticker stands in for it otherwise (app/tickers.js)
  */
@@ -42,20 +43,19 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
   };
 
   function start() {
-    if (!pollClock && !followSession && !collections) return;
     const sot = sotDep !== undefined ? sotDep : createSot(env);
     if (pollClock) {
       stopPoll = startSimTimePoll({ sot, clock: missionClock, onApplied: onSimTimeApplied });
       polling = sot !== null;
     }
     if (followSession) follower = followMission({ sot, session: missionSession });
-    if (collections) collections.start(sot);
+    collections.start(sot);
   }
 
   function stop() {
     stopPoll();
     follower.stop();
-    if (collections) collections.stop();
+    collections.stop();
     stopPoll = () => {};
     follower = { stop() {} };
     polling = false;
