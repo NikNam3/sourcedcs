@@ -65,7 +65,7 @@ var REGISTRY_CATEGORIES = {
     idLabel: 'ID',
     fields: [
       { key: 'name',     label: 'Name',        placeholder: 'e.g. SA-2 Guideline' },
-      { key: 'type',     label: 'SAM Type',    placeholder: 'e.g. SA-2, PATRIOT — keys refdata/sam-systems.json shortName' },
+      { key: 'type',     label: 'SAM Type',    placeholder: 'e.g. SA-2, PATRIOT — a SAM system's shortName' },
       { key: 'coords',   label: 'Coordinates', placeholder: "N26°30'00\" E056°20'00\"", coordPick: true },
       { key: 'elevation', label: 'Elevation',  placeholder: '150ft' },
     ],

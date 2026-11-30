@@ -25,7 +25,8 @@ const path       = require('path');
 const rateLimit  = require('express-rate-limit');
 const { Server } = require('socket.io');
 const { mountUsmtfRoutes } = require('./usmtf-api');
-const { refdataDir, assertRefdata, refdataGuard } = require('./refdata-dir');
+const { createReferenceRouter, checkReferenceData } = require('./reference-route');
+const { getSot } = require('./sot');
 
 function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -159,11 +160,9 @@ app.post('/api/auth/token', authLimiter, async (req, res) => {
 const PUBLIC = path.join(__dirname, 'public');
 app.use('/css',    express.static(path.join(PUBLIC, 'css')));
 app.use('/js',     express.static(path.join(PUBLIC, 'js')));
-// Shared reference data (repo refdata/: SAM systems, weapon short codes), checked before it is served:
-// a missing file stops start-up with its path instead of the browser getting an empty table.
-const REFDATA = refdataDir();
-assertRefdata(REFDATA);
-app.use('/refdata/v1', refdataGuard, express.static(REFDATA));
+// Reference tables (SAM systems, weapon short codes), answered from the SOT in their old file shapes.
+// atobrief starts without the SOT: then these answer 503 and the browser shows its failure toast.
+app.use('/refdata/v1', createReferenceRouter({ getSot }));
 app.use('/vendor', express.static(path.join(__dirname, 'node_modules', 'js-yaml', 'dist')));
 /* Serve index.html and auth-callback.html from public root */
 app.use(express.static(PUBLIC, { index: 'index.html', dotfiles: 'ignore' }));
@@ -373,7 +372,8 @@ const PORT = process.env.PORT || 4000;
 
 if (require.main === module) {
   server.listen(PORT, () => {
-    log.info(`ATO BRIEF server listening on http://localhost:${PORT}`);
+    log.info(`ATO BRIEF server listening on http://localhost:${server.address().port}`);
+    checkReferenceData({ getSot });
   });
 }
 

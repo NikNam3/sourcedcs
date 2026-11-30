@@ -328,7 +328,7 @@ function showTab(name) {
   });
 }
 
-// ── Reference tables (refdata/, served at /refdata/v1) ───────
+// ── Reference tables (the SOT's, served at /refdata/v1) ───────
 // A package is decoded only once the SAM and weapon tables have loaded
 // (or failed: then rings are not drawn and weapons show "Unknown").
 let _refdataSettled = false;
@@ -337,7 +337,7 @@ const _refdataReady = new Promise(resolve => {
   _settleRefdata = () => { _refdataSettled = true; resolve(); };
 });
 
-/** window.SAM_DB = { [shortName]: { range_nm, max_alt_ft } } from refdata/v1/sam-systems.json. */
+/** window.SAM_DB = { [shortName]: { range_nm, max_alt_ft } } from /refdata/v1/sam-systems.json (the SOT's SAM units). */
 function loadSamTable() {
   return fetch('refdata/v1/sam-systems.json')
     .then(function (r) {
