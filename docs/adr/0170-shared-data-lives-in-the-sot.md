@@ -118,7 +118,10 @@ and both "does not wait" cases, against real Postgres (`SOT_TEST_PG_URL`). PGlit
     `/refdata/v1/weapons/short-codes.json` and answers them from the SOT in today's file shapes, so `public/js/` is
     unchanged. SAM systems are sorted by priority;
   - with no answer (no client, `NONE`, or a failed `get`) a path is 503 `reference data unavailable`, and the editor
-    shows its failure toast. An old answer is served with `X-SOT-As-Of`;
+    shows its failure toast. So is an OK answer with no SAM unit or no loadout code (empty domains, before the
+    import): an empty table is never right. An old answer is served with `X-SOT-As-Of`;
+  - a fresh OK table is kept in memory for 30 s, so a request (the paths are public) does not always reach the SOT;
+    an old answer is not kept;
   - **it starts with the SOT down** (`assertRefdata` is gone). One read at start only logs whether each table is
     available;
   - its image gets `sot-client` through the `sotclient` build context and no longer copies `refdata/`.
@@ -193,8 +196,7 @@ None. crc-desktop gets the aircraft types and the theater facts from crc-sync as
   ICAO codes (so no ICAO-based radar selectors), the sim answers `UNKNOWN_THEATER` (crc-sync's clock is `WALL`), and
   atobrief answers 503. The import must run before the readers deploy (`infra/RUNBOOK.md`).
 - **An SOT outage** keeps crc-sync's last answers, marked old. A crc-sync restart during the outage starts with none.
-- **A change lands at the next mission or restart** in crc-sync, at the next browser request in atobrief, and at
-  once in the sim.
+- **A change lands at the next mission or restart** in crc-sync, within 30 s in atobrief, and at once in the sim.
 - **Every shared value has an audit row** naming the actor, since a change is a request, not a commit.
 - **miztoyaml breaks** when `refdata/` goes. Nobody runs it.
 - The next ADR in the SSOT series (phase 5 step 2, frequencies) is 0171.

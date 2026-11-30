@@ -32,9 +32,10 @@ Start here when you pick up the single-source-of-truth work. Read:
     record by app `admin`, read whole, sorted by key: consumers sort SAM units by priority;
   - locks: put-side rule reads take `FOR KEY SHARE`, the delete side `FOR UPDATE`, with real-Postgres race tests;
   - reads are ordinary requests, never subscriptions: the sim reloads its offsets in-process when a theater changes;
-    crc-sync reads theaters and airfields at start and at every mission load, and a late answer re-runs the mission
-    picture; atobrief answers `/refdata/v1/...` from the SOT when the browser asks (503 with no answer,
-    `X-SOT-As-Of` on an old one) and starts with the SOT down;
+    crc-sync reads theaters and airfields at start, at every mission load and, while either is not a fresh OK, on an
+    OK `sim.time` answer, and a late answer re-runs the mission picture; atobrief answers `/refdata/v1/...` from the
+    SOT when the browser asks (503 with no answer or an empty table, `X-SOT-As-Of` on an old one, a fresh table kept
+    30 s) and starts with the SOT down;
   - `SOT_KEY_ADMIN`, `SOT_KEY_ATOBRIEF`, `ATOBRIEF_SOT_URL`; `sot/tools/send.ts` (one hand change) and
     `sot/tools/import-reference.ts` (one-shot, refuses on a non-empty SOT); `sot/.dockerignore` keeps `tools/`;
   - aircraft types and naval types (renamed from carrier types) are crc-sync's `config/`;
@@ -62,7 +63,8 @@ Start here when you pick up the single-source-of-truth work. Read:
    deploys: sot, sourcedcs-web, `sot-backup`. **Do not tag a release yet.**
 5. **Set `SOT_KEY_ADMIN` and `SOT_KEY_ATOBRIEF` in `infra/.env`** (the human).
 6. **Merge `ssot-p05` into `main` and push it.** sot (four empty domains) and atobrief deploy; crc-sync is still
-   held. Until the import, atobrief's SAM table and loadout codes answer 503.
+   held. Until the import, atobrief's SAM table and loadout codes answer 503 (the SOT answers OK with no records,
+   and atobrief treats an empty SAM or loadout-code table as unavailable).
 7. **Run the import, then check `theaters/all`** (`infra/RUNBOOK.md`, "Shared data in the SOT").
 8. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
 9. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const express = require('express');
-const { createReferenceRouter } = require('../reference-route');
+const { createReferenceRouter, FRESH_MS } = require('../reference-route');
 
 const REFDATA = path.resolve(__dirname, '..', '..', 'refdata');
 const readFile = (rel) => {
@@ -31,8 +31,13 @@ function sotRows() {
   return { 'units.all': units, 'weapons.codes': codes, 'weapons.dcs-names': dcsNames };
 }
 
-function fakeSot(answers) {
-  return { get: async (domain, item) => answers[`${domain}.${item}`] ?? { state: 'NONE', reason: 'UNKNOWN_ITEM' } };
+function fakeSot(answers, calls = []) {
+  return {
+    get: async (domain, item) => {
+      calls.push(`${domain}.${item}`);
+      return answers[`${domain}.${item}`] ?? { state: 'NONE', reason: 'UNKNOWN_ITEM' };
+    },
+  };
 }
 
 function okAnswers() {
@@ -40,9 +45,9 @@ function okAnswers() {
   return Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, ok(v)]));
 }
 
-async function serve(getSot, fn) {
+async function serve(getSot, fn, now) {
   const app = express();
-  app.use('/refdata/v1', createReferenceRouter({ getSot }));
+  app.use('/refdata/v1', createReferenceRouter({ getSot, ...(now ? { now } : {}) }));
   const srv = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
   try {
     await fn((p) => fetch(`http://127.0.0.1:${srv.address().port}${p}`));
@@ -115,6 +120,55 @@ test('no answer is 503 reference data unavailable', async () => {
   await serve(() => throws, async (get) => {
     await unavailable(await get('/refdata/v1/sam-systems.json'));
   });
+});
+
+test('an empty SAM table or no loadout code is 503: an empty table is never right', async () => {
+  const unavailable = async (res) => {
+    assert.equal(res.status, 503);
+    assert.deepEqual(await res.json(), { error: 'reference data unavailable' });
+  };
+  const empty = okAnswers();
+  empty['units.all'] = ok([]);
+  empty['weapons.codes'] = ok([]);
+  empty['weapons.dcs-names'] = ok([]);
+  await serve(() => fakeSot(empty), async (get) => {
+    await unavailable(await get('/refdata/v1/sam-systems.json'));
+    await unavailable(await get('/refdata/v1/weapons/short-codes.json'));
+  });
+  const noSam = okAnswers();
+  noSam['units.all'] = ok([{ key: 'SHIP/CVN_71', record: { kind: 'SHIP', name: 'CVN-71' } }]);
+  await serve(() => fakeSot(noSam), async (get) => {
+    await unavailable(await get('/refdata/v1/sam-systems.json'));
+  });
+});
+
+test('a fresh OK table is kept for 30 s, then read again; an old or NONE answer is not kept', async () => {
+  let t = 1_000_000;
+  const now = () => t;
+  const calls = [];
+  const answers = okAnswers();
+  await serve(() => fakeSot(answers, calls), async (get) => {
+    assert.equal(FRESH_MS, 30_000);
+    assert.equal((await get('/refdata/v1/sam-systems.json')).status, 200);
+    t += FRESH_MS - 1;
+    assert.equal((await get('/refdata/v1/sam-systems.json')).status, 200);
+    assert.deepEqual(calls, ['units.all'], 'the second request within 30 s did not reach the SOT');
+    t += 1;
+    answers['units.all'] = ok(answers['units.all'].value, { asOf: '2026-11-29T08:00:00.000Z', old: true });
+    const old = await get('/refdata/v1/sam-systems.json');
+    assert.equal(old.status, 200);
+    assert.equal(old.headers.get('x-sot-as-of'), '2026-11-29T08:00:00.000Z');
+    await get('/refdata/v1/sam-systems.json');
+    assert.deepEqual(calls, ['units.all', 'units.all', 'units.all'], 'an old answer is asked again');
+    answers['units.all'] = { state: 'NONE', reason: 'UNREACHABLE' };
+    assert.equal((await get('/refdata/v1/sam-systems.json')).status, 503);
+    assert.equal((await get('/refdata/v1/sam-systems.json')).status, 503);
+    assert.equal(calls.length, 5, 'a NONE answer is asked again');
+    answers['units.all'] = okAnswers()['units.all'];
+    assert.equal((await get('/refdata/v1/sam-systems.json')).status, 200);
+    assert.equal((await get('/refdata/v1/sam-systems.json')).status, 200);
+    assert.equal(calls.length, 6);
+  }, now);
 });
 
 test('no SOT configured is 503', async () => {

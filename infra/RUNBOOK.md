@@ -304,7 +304,8 @@ later step. No wire change: `WIRE_PROTOCOL` stays 9.
   2. The two keys are set.
   3. Merge phase 5 step 1 to `main` and push. sot (four empty domains) and atobrief deploy; the gate still holds
      crc-sync if the release is not out yet. Until the import, `sim.time` answers `UNKNOWN_THEATER` and atobrief's
-     SAM table and loadout codes answer 503.
+     SAM table and loadout codes answer 503 (the SOT answers OK with no records, and atobrief treats an empty SAM or
+     loadout-code table as unavailable).
   4. Run the import and check `theaters/all` (next two items).
   5. Then tag `crc-desktop-vX.Y.Z` from `main` (one release for phases 3 to 5). crc-sync deploys and reads the
      theaters at start.
@@ -341,8 +342,8 @@ later step. No wire change: `WIRE_PROTOCOL` stays 9.
   whole record, so read the item first (the `fetch` above, or `wget -qO- --header "Authorization: Bearer
   $SOT_KEY_ADMIN" ...` inside `sh -c`). Keys: theaters `Syria`; airfields `<theater>/<dcsId>`; weapons `all` by
   CLSID, `codes` by loadout code, `dcs-names` by DCS weapon name; units `SAM/<shortName>`.
-  - Where a change lands: the sim at once; atobrief at the next browser request; crc-sync at the next mission load or
-    restart.
+  - Where a change lands: the sim at once; atobrief within 30 s (it keeps a fresh table that long); crc-sync at the
+    next mission load or restart.
 - **Check after the deploy:**
   - `docker logs crc-sync 2>&1 | grep -E "no theater data|no airfield data"` finds nothing after the import. `no
     theater data for <theater>` means the SOT answered but holds no record for the loaded map (one line per map name):
