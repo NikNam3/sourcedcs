@@ -23,8 +23,8 @@ export type Sim = { clock: SimClock; tracker: MissionTracker; domain: Domain };
 export type SimDeps = {
   db: Db;
   hub: Pick<Hub, 'publish'>;
-  /** loadUtcOffsets(env). */
-  offsets: ReadonlyMap<string, number>;
+  /** The theaters' UTC offsets as they are now (followUtcOffsets). */
+  offsets: () => ReadonlyMap<string, number>;
   monoNow?: () => number;
   wallNow?: () => number;
 };

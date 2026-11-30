@@ -27,7 +27,7 @@ async function withSim(fn: (rig: Rig) => Promise<void>): Promise<void> {
   try {
     await migrate(db);
     const hub = createHub();
-    const sim = buildSim({ db, hub, offsets: OFFSETS });
+    const sim = buildSim({ db, hub, offsets: () => OFFSETS });
     await sim.tracker.init();
     const server: Server = createApp({ env: ENV, db, hub, registry: { domains: [sim.domain] } }).listen(0);
     await new Promise<void>((resolve) => server.once('listening', resolve));

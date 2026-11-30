@@ -31,8 +31,9 @@ export type SimClock = {
 };
 
 export type SimClockDeps = {
-  /** local = Z + offset, per theater (loadUtcOffsets). */
-  offsets: ReadonlyMap<string, number>;
+  /** local = Z + offset, per theater (the theaters domain, offsets.ts). Read at every answer, so a change made
+   *  through the API applies from the next answer on. */
+  offsets: () => ReadonlyMap<string, number>;
   /** Monotonic ms, for the age of a sample. */
   monoNow: () => number;
   /** Epoch ms, only for asOf. */
@@ -65,7 +66,7 @@ export function createSimClock({
     const age = last === null ? null : monoNow() - last.monoAt;
     if (!linkUp && (age === null || age > staleMs)) return none('NO_DCS');
     if (theater === null || last === null || age === null) return none('NO_SAMPLE');
-    const offset = offsets.get(theater);
+    const offset = offsets().get(theater);
     if (offset === undefined) return none('UNKNOWN_THEATER');
     const paused = linkUp && age > holdMs;
     // Whole milliseconds, like every epoch-ms time the apps keep (the monotonic clock has fractions).

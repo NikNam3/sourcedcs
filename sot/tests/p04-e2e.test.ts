@@ -60,9 +60,9 @@ async function withApp(fn: (baseUrl: string, db: Db) => Promise<void>): Promise<
   }
 }
 
-test('start-up serves the sim, then flight-plans and bookings', () => {
+test('start-up serves the sim, then flight-plans, bookings and theaters', () => {
   const names = servedRegistry(SIM_STUB, () => NOW).domains.map((domain) => domain.name);
-  assert.deepEqual(names, ['sim', 'flight-plans', 'bookings']);
+  assert.deepEqual(names, ['sim', 'flight-plans', 'bookings', 'theaters']);
 });
 
 test('a filed plan is streamed as { op, id }, read back, and a duplicate is refused with 409', () =>

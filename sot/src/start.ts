@@ -1,7 +1,7 @@
 // Starts the SOT on a database: builds the database, builds the app (which reads the rest of the config), applies
-// the migrations, expires the due flight plans and schedules that hourly, loads the mission tracker, starts the DCS
-// link, then listens. A start-up error prints its message only and exits 1. Once it listens, SIGTERM and SIGINT
-// shut it down (shutdown.ts).
+// the migrations, reads the theaters' UTC offsets (and follows their changes), expires the due flight plans and
+// schedules that hourly, loads the mission tracker, starts the DCS link, then listens. A start-up error prints its
+// message only and exits 1. Once it listens, SIGTERM and SIGINT shut it down (shutdown.ts).
 //
 // Two callers: server.ts (Postgres, from SOT_DATABASE_URL) and tools/harness-server.ts (PGlite, for the Playwright
 // harness only). Both run this same start-up.
@@ -13,8 +13,8 @@ import { migrate } from './db/migrate.ts';
 import { expireFlightPlans } from './domains/flight-plans/expiry.ts';
 import { scheduleExpiry } from './domains/flight-plans/expiry-schedule.ts';
 import { servedRegistry } from './domains/served.ts';
+import { followUtcOffsets } from './domains/theaters/offsets.ts';
 import { listen } from './listen.ts';
-import { loadUtcOffsets } from './refdata/theaters.ts';
 import { createShutdown, onShutdownSignals } from './shutdown.ts';
 import { createDcsLink, type DcsLink } from './sim/dcs-link.ts';
 import { dcsProtoRoot } from './sim/dcs-protos.ts';
@@ -36,8 +36,7 @@ export async function startSot({ env, openDb, backoffCapMs }: StartOptions): Pro
   try {
     db = await openDb();
     const { dcsHost } = readConfig(env);
-    // Missing refdata or protos are start-up errors, before anything is served.
-    const offsets = loadUtcOffsets(env);
+    // Missing protos are a start-up error, before anything is served.
     link = createDcsLink({
       host: dcsHost,
       protoRoot: dcsProtoRoot(env),
@@ -45,12 +44,16 @@ export async function startSot({ env, openDb, backoffCapMs }: StartOptions): Pro
     });
     // One hub: the sim's own changes reach /v1/stream through it.
     const hub = createHub();
-    const sim = buildSim({ db, hub, offsets });
+    // The offsets come from the theaters domain, read after the migrations and again on each of its changes (an
+    // in-process subscription, not an app stream). A theater with no record has no offset: sim.time answers NONE.
+    const offsets = followUtcOffsets({ db, hub });
+    const sim = buildSim({ db, hub, offsets: () => offsets.current() });
     // Plans and bookings are real-world records: their clock is the wall clock, never the sim's.
     const now = () => new Date();
     const app = createApp({ env, db, hub, registry: servedRegistry(sim.domain, now) });
     const applied = await migrate(db);
     if (applied.length > 0) console.log(`migrations applied: ${applied.join(', ')}`);
+    await offsets.load();
     // A failing first run is a start-up error; a failing hourly run is only logged.
     const expired = await expireFlightPlans(db, hub, now);
     if (expired > 0) console.log(`flight plans expired: ${String(expired)}`);

@@ -18,7 +18,7 @@ const Z0440 = L0440 - 3 * HOUR;
 function rig() {
   let mono = 1_000;
   let wall = WALL0;
-  const clock = createSimClock({ offsets: OFFSETS, monoNow: () => mono, wallNow: () => wall });
+  const clock = createSimClock({ offsets: () => OFFSETS, monoNow: () => mono, wallNow: () => wall });
   const advance = (ms: number): void => {
     mono += ms;
     wall += ms;
@@ -100,7 +100,7 @@ test('rule 4: link up and the sample older than holdAfterMs is PAUSED at sample 
 test('rule 5: otherwise RUNNING, advanced by monotonic elapsed time, asOf from the wall clock', () => {
   let mono = 0;
   let wall = WALL0;
-  const clock = createSimClock({ offsets: OFFSETS, monoNow: () => mono, wallNow: () => wall });
+  const clock = createSimClock({ offsets: () => OFFSETS, monoNow: () => mono, wallNow: () => wall });
   clock.setLink(true);
   clock.setTheater('Syria');
   clock.sample('2016-06-21T04:40:00');
@@ -173,11 +173,26 @@ test('setLink(true) while already up keeps the sample', () => {
 
 test('the answer is in whole milliseconds even when the monotonic clock has fractions', () => {
   let mono = 0.25;
-  const clock = createSimClock({ offsets: new Map([['Syria', 3]]), monoNow: () => mono, wallNow: () => 0 });
+  const clock = createSimClock({ offsets: () => new Map([['Syria', 3]]), monoNow: () => mono, wallNow: () => 0 });
   clock.setLink(true);
   clock.setTheater('Syria');
   clock.sample('2016-06-21T05:40:00');
   mono = 1000.7;
   const a = clock.answer();
   assert.ok(a.state === 'OK' && Number.isInteger(a.value.zuluMs) && Number.isInteger(a.value.localMs));
+});
+
+test('an offset change takes effect at the next answer (the provider is read each time)', () => {
+  let offsets: ReadonlyMap<string, number> = new Map([['Syria', 3]]);
+  const clock = createSimClock({ offsets: () => offsets, monoNow: () => 0, wallNow: () => WALL0 });
+  clock.setLink(true);
+  clock.setTheater('Syria');
+  clock.sample('2016-06-21T04:40:00');
+  assert.equal(value(clock.answer()).zuluMs, Z0440);
+  offsets = new Map([['Syria', 2]]);
+  const after = value(clock.answer());
+  assert.equal(after.localMs, L0440, 'local time is what DCS says');
+  assert.equal(after.zuluMs, L0440 - 2 * HOUR);
+  offsets = new Map();
+  assert.deepEqual(clock.answer(), { state: 'NONE', reason: 'UNKNOWN_THEATER' });
 });
