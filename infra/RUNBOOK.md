@@ -137,7 +137,7 @@ The fix is step 3 (or a successful `sot-docker.yml` run), then re-run the Deploy
 
 ## sot: backup and restore
 
-The `sot-backup` service (`infra/sot-backup/backup.sh`, docs/wip/DES-SSOT-P04.md §5.4) dumps the SOT database every
+The `sot-backup` service (`infra/sot-backup/backup.sh`, ADR 0169 §6) dumps the SOT database every
 day at 03:00 UTC with `pg_dump -Fc` and keeps 14 days. Off-box copies are still to come: today the dumps live only on
 the server, next to the database.
 
@@ -216,6 +216,7 @@ crc-sync now gets the mission time, the theater and the mission identity from th
   2. Merge phase 3 to `main`. The Deploy runs; the wire protocol gate holds crc-sync (protocol 9 against the
      release's 8). The rest deploys, the new sot included.
   3. Tag `crc-desktop-vX.Y.Z` from `main`. The release dispatches the crc-sync image, and the gate lets it through.
+     With phase 4 ready, merge and deploy it first and tag once, after it (the next section).
 - **Prod's `state/mission-session.json` is version 1.** The new crc-sync keeps its `seq`, adopts the SOT's first
   answer with no roll and no Board reset, and rewrites the file as version 2. Nothing to delete.
 - **Check after the deploy:** `docker logs --tail 200 sot` shows no start-up error, and the topbar clock in crc-desktop
@@ -233,6 +234,44 @@ crc-sync now gets the mission time, the theater and the mission identity from th
   - "bad answer from the source of truth" (`BAD_RESPONSE`): sot's answer did not parse or had the wrong shape;
   - "DCS not connected" (`NO_DCS`): sot cannot reach DCS;
   - "no mission time from DCS yet" (`NO_SAMPLE`), "theater not in refdata" (`UNKNOWN_THEATER`).
+
+## Flight plans and bookings in the SOT (ADR 0169): before the deploy
+
+DD1801 plans and airspace bookings now live in the SOT. sourcedcs-web reads and writes them there, and crc-sync
+follows them. The `efsp-airspace-calendar` frame changed, but `WIRE_PROTOCOL` stays 9: phase 3 already moved it past
+the released 8, so **one crc-desktop release covers phases 3 and 4**.
+
+- **Nothing to add to `infra/.env`.** Compose gives `main-website` `SOURCEDCS_SOT_URL=http://sot:3100` and
+  `SOT_KEY_SOURCEDCS_WEB` (already set on the server). `FLIGHT_PLAN_SERVICE_TOKEN` is no longer read by anything; the
+  human may delete it from `infra/.env`. `AIRSPACE_SERVICE_TOKEN` stays (the web's call to crc-sync's registry).
+- **Release order.**
+  1. Phases 0-3 are pushed and deployed first ("Sim time from the SOT" above, without its release step).
+  2. Merge phase 4 to `main`. The new sot (two domains, empty) and sourcedcs-web deploy, and `sot-backup` starts.
+     The gate still holds crc-sync (protocol 9 against the release's 8). The old crc-sync then finds no plans and no
+     bookings: the web routes it called are gone. It fails closed (an empty list), and prod has nothing live anyway.
+  3. Tag `crc-desktop-vX.Y.Z` from `main`. The release dispatches the crc-sync image, and the gate lets it through.
+- **The old files can be deleted.** Nothing reads `data/fpl1801.json` (prod: 0 plans) or the `airspace` entries of
+  `data/bookings.json` (prod: 2, both ended) any more; no data was moved. Leaving them is harmless. To delete them,
+  stop the web first, since it keeps `bookings.json` in memory and writes it back:
+  ```bash
+  cd /opt/sourcedcs/infra
+  docker compose stop main-website
+  docker compose run --rm --no-deps main-website node -e "const fs=require('fs'),f='/app/data/bookings.json';
+    const b=JSON.parse(fs.readFileSync(f,'utf8'));
+    fs.writeFileSync(f,JSON.stringify(b.filter((x)=>x.resourceType!=='airspace'),null,2));
+    fs.rmSync('/app/data/fpl1801.json',{force:true});"
+  docker compose start main-website
+  ```
+  The 7 legacy ranges and their 11 bookings stay: they are read-only history.
+- **Check after the deploy:**
+  - `docker logs --tail 50 main-website` has no `[sot] no source of truth configured` line;
+  - the booking page lists the controller and range bookings with no "source of truth unreachable" note, and a new
+    airspace booking stays on it after a reload (it is in the SOT);
+  - the DD1801 page shows no plans and no "unavailable" error;
+  - after the release, a booking appears on the airspace card in crc-desktop with no "as of" and no
+    "BOOKINGS UNAVAILABLE".
+- **`/opt/sourcedcs/backups/`** is created by Docker on `sot-backup`'s first start, owned by root. It is in
+  `.gitignore`, so `git pull` ignores it; never run `git clean -x` there ("sot: backup and restore" above).
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 

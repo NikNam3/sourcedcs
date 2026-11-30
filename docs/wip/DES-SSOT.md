@@ -240,6 +240,15 @@ wire protocol 9. Deviations from §6: crc-sync's own mission data reaches the cl
 with `theatre` and ICAO `null` (rule 3); the APRT panel keys on the ICAO only, so an airfield with no ICAO is
 read-only there.
 
+**Status (2026-11-30): phase 4 is done** (branch `ssot-p04`, design `docs/wip/DES-SSOT-P04.md`, `docs/adr/0169`): the
+SOT's `flight-plans.dd1801` and `bookings.airspace`, with their rules inside the transaction (one plan per callsign,
+the 999 ft rule, the hourly expiry); sourcedcs-web reads and writes them through the SOT; crc-sync follows them;
+the three routes, crc-sync's pulls and `FLIGHT_PLAN_SERVICE_TOKEN` are gone. The two owed items are settled: one
+topic per collection (events carry `{op, id}`, readers re-read the item), and a restore that writes a new epoch,
+with a nightly backup (`sot-backup`, 14 days, on the server only). Deviations: no data was moved (the booking tool is
+a proof of concept, human), and the legacy range migration is retired (its ranges stay read-only history).
+`AIRSPACE_SERVICE_TOKEN` stays for the web → crc-sync registry call until phase 5.
+
 0. **Dead copies out**: the unused client tables and literals (`SSOT.md` §5 step 0). This needs no SOT.
 1. **refdata/**:
    - the schema, the corrected files and the CI check;

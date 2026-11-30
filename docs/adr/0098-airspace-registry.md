@@ -1,4 +1,7 @@
 > Amended for H100 (2026-10-01): DA-5 (b) one-time migration of legacy ranges (§9); other DA answers as recommended.
+> Amended by [0169](0169-flight-plans-and-airspace-bookings-in-the-sot.md) (2026-11-30), §9: airspace bookings live in the
+> SOT and crc-sync follows them there (no calendar pull); the legacy range migration is retired, and the ranges stay
+> read-only history.
 
 # 0098. The airspace registry: editable definitions per theater, AREA and ROUTE, geometry, one source of truth
 
