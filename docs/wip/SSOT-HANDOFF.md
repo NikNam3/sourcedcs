@@ -53,7 +53,8 @@ Start here when you pick up the single-source-of-truth work. Read:
 4. **Push phase 3** (local `main`, `8fae6c57`). The gate holds crc-sync (protocol 9 against the release's 8). The
    rest deploys, the new sot included. **Do not tag a release yet.**
 5. **Merge `ssot-p04` into `main` and push it.** The sot (two empty domains), sourcedcs-web and `sot-backup` deploy;
-   crc-sync is still held. The old crc-sync then finds no plans and no bookings (fails closed).
+   crc-sync is still held. The old crc-sync then finds no plans and no bookings (fails closed). Push so the sot image
+   deploys before sourcedcs-web's, or accept a few minutes of "unavailable" on the web until it does.
 6. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
    See `infra/RUNBOOK.md`, "Sim time from the SOT" and "Flight plans and bookings in the SOT".
 7. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and
@@ -64,13 +65,6 @@ Start here when you pick up the single-source-of-truth work. Read:
 - **Off-box backup copies.** The dumps live only on the server, next to the database. Name a destination.
 - **The old files** (`fpl1801.json`, the `airspace` entries of `bookings.json`) can be deleted; the RUNBOOK has the
   command. Leaving them is harmless.
-- **The calendar is not re-sent when the theater changes** (found in Task 10, not fixed): after a mission load with a
-  new theater, the chip stays empty or shows the old theater's bookings for up to 60 s (the next ticker run). The fix
-  is one `airspaceCalendar.notify()` on a theater change.
-- **Stale text outside the phase's docs:**
-  - `docs/efsp-usage-guide.md` (§ the flight-plan lookup and `ops-filed`) still describes crc-sync asking
-    sourcedcs-web and `FLIGHT_PLAN_SERVICE_TOKEN`;
-  - the `sot-pgdata` comment in `infra/docker-compose.yml` still says "no backup yet".
 - **From phase 3, still open:** APRT and airfields with no ICAO; the unconfirmed Caucasus ICAO codes (Mozdok,
   Gudauta, Senaki-Kolkhi, Novorossiysk); the airfields with no code (TheChannel's Saint Omer Longuenesse, SinaiMap's
   Damascus, Rafic Hariri, Khalkhalah, Ben-Gurion); the `carrierRadar` type names in `crc-sync/config/sensor-specs.json`
@@ -114,11 +108,9 @@ airspace store, ADR 0098), so **it needs its own short design first**, like `doc
   - in a partial race, the expiry's audit body can name more ids than its event payload.
 - **sourcedcs-web:**
   - the bookings page builds `onclick` with `esc()` in a JS-in-attribute context (safe while ids are `A?\d+`;
-    drop non-integer ids or bind with `data-id`);
-  - an airspace POST whose re-read misses the new booking still sends the Discord notice, while fpl1801 skips it.
+    drop non-integer ids or bind with `data-id`).
 - **crc-sync / crc-desktop:**
-  - `create-strip.js` is 599 lines (older than phase 4);
-  - the client drops the "flight plans unavailable" reason text;
+  - `create-strip.js` is 602 lines (older than phase 4);
   - with no SOT (dev), every airspace card shows "BOOKINGS UNAVAILABLE".
 - **infra:** the backup's TERM test only greps the script.
 
