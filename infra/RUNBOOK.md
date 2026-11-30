@@ -149,11 +149,13 @@ the server, next to the database.
   docker logs --tail 20 sot-backup          # "wrote sot-....dump" or "dump failed: <reason>"
   docker exec sot-backup pg_restore -l /dumps/sot-YYYY-MM-DD.dump | head   # the dump reads back
   ```
-  A failed dump logs one line and the next try is the next night; no dump is removed until a dump succeeds.
+  A failed dump logs one line and the next try is the next night; no dump is removed until a dump succeeds. Use
+  `sudo ls` if the folder is not readable to you.
 - **Restore** (a human, on the server):
   ```bash
-  /opt/sourcedcs/infra/scripts/sot-restore.sh /opt/sourcedcs/backups/sot/sot-YYYY-MM-DD.dump
+  sudo /opt/sourcedcs/infra/scripts/sot-restore.sh /opt/sourcedcs/backups/sot/sot-YYYY-MM-DD.dump
   ```
+  The dumps are `0600` and owned by root (they hold user data), hence `sudo` unless you are root.
   It stops `sot`, drops every `sot_*` schema, restores the dump (`pg_restore --clean --if-exists`) and writes a new
   epoch, all in one transaction, then starts `sot` again (also when the restore fails, which then changes nothing). The
   new epoch makes every client resync every topic (ADR 0167 §2): a restored database reuses seqs a client may already

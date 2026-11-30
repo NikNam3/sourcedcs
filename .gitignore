@@ -223,3 +223,6 @@ perf/web/js/
 perf/node_modules/
 perf/test-results/
 perf/playwright-report/
+
+# sot-backup dumps on the server (/opt/sourcedcs/backups/sot, infra/docker-compose.yml); never commit or clean
+/backups/

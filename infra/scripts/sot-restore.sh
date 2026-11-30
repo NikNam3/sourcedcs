@@ -14,13 +14,22 @@ if [ ! -f "$1" ]; then
   echo "sot-restore: no such file: $1" >&2
   exit 2
 fi
+# sot-backup writes dumps 0600 as root (they hold user data).
+if [ ! -r "$1" ]; then
+  echo "sot-restore: cannot read $1 (the dumps are root's: run with sudo)" >&2
+  exit 2
+fi
 dump=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 
 # compose runs from infra/, where docker-compose.yml and .env live.
 cd "$(dirname "$0")/.."
 
 # The same statement as the core migration's insert (sot/migrations/core/0001_core.sql): meta is key/value text.
-new_epoch="update sot_core.meta set value = gen_random_uuid()::text where key = 'epoch';"
+# No epoch row fails the whole transaction: a restore without a new epoch would let clients mix two databases' seqs.
+new_epoch="do \$\$ begin
+  update sot_core.meta set value = gen_random_uuid()::text where key = 'epoch';
+  if not found then raise exception 'sot-restore: the dump has no epoch row in sot_core.meta'; end if;
+end \$\$;"
 # Every sot_* schema goes first, so a dump older than the last migration restores too (--clean drops only what the
 # dump holds, and a newer table would block its drop schema).
 drop_schemas="do \$\$ declare s text; begin
