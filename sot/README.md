@@ -21,6 +21,8 @@ npm run typecheck && npm run lint && npm run format:check
 On start the SOT applies every `migrations/<schema>/<NNNN>_*.sql` not yet recorded in `sot_core.migrations`, in path
 order, each in its own transaction. A start-up error (config, database, a failed migration naming its file) prints
 its message and exits 1. Tests run on an in-memory PGlite database (`src/db/pglite.ts`).
+`SOT_TEST_PG_URL` (a throwaway Postgres whose user may create databases) adds `tests/pg-integration.test.ts`, the
+concurrent cases PGlite cannot run.
 
 `GET /healthz` answers `200 { state: 'OK', value: { db: 'up' }, asOf }` when the database answers `select 1`, and
 `503 { state: 'NONE', reason: 'DB_UNAVAILABLE' }` when it fails or does not answer within 3 s.
@@ -41,3 +43,18 @@ item that is not one stops start-up, since `~ , = .` would break the stream curs
 Config is read from the env injected into `createApp`, never from `process.env` at import time; only `src/server.ts`
 and `tools/harness-server.ts` read the process env. Both run `startSot` (`src/start.ts`): server.ts on Postgres,
 harness-server.ts on an in-memory PGlite for crc-desktop's Playwright harness only (it needs the dev dependencies).
+
+## Domains
+
+`src/domains/served.ts` lists what the running SOT serves, one topic per item (`docs/wip/DES-SSOT-P04.md` §5.1):
+
+| Topic                 | Sent by         | Read answers                                                    |
+| --------------------- | --------------- | --------------------------------------------------------------- |
+| `sim.time`            | no app (DCS)    | in-game Zulu and local time from DCS                            |
+| `sim.mission`         | no app (DCS)    | the mission and when it started                                 |
+| `flight-plans.dd1801` | `sourcedcs-web` | every active DD1801 plan; `file` a second one per callsign: 409 |
+| `bookings.airspace`   | `sourcedcs-web` | every airspace booking; one less than 999 ft from another: 409  |
+
+A plan whose DOF is more than 2 days past expires: the SOT sends `{op: 'expire', ids}` on `flight-plans.dd1801`
+itself (app `sot`), once after the migrations at start and then every hour (`expiry-schedule.ts`). Plans and
+bookings run on the wall clock, never the sim clock.

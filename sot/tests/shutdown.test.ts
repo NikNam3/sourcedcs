@@ -134,3 +134,24 @@ test('shutdown stops the DCS link before it closes the database', async () => {
   assert.deepEqual(order, ['link', 'db']);
   assert.deepEqual(exits, [0]);
 });
+
+test('shutdown stops the flight-plan expiry timer', async () => {
+  const exits: number[] = [];
+  let stopped = 0;
+  createShutdown({
+    server: idleServer((done) => {
+      done();
+    }),
+    db: { close: () => Promise.resolve() },
+    expiry: {
+      stop: () => {
+        stopped += 1;
+      },
+    },
+    exit: (code) => exits.push(code),
+    log: quiet,
+  })('SIGTERM');
+  assert.equal(stopped, 1);
+  assert.ok(await waitFor(() => exits.length > 0));
+  assert.deepEqual(exits, [0]);
+});
