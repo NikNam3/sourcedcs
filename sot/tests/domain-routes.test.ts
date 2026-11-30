@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import { createApp } from '../src/app.ts';
 import type { Db } from '../src/db/db.ts';
 import { migrate } from '../src/db/migrate.ts';
+import { DomainRefusal } from '../src/domain-refusal.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
-import type { DomainRegistry } from '../src/domains/registry.ts';
+import type { ApplyOutcome, DomainRegistry } from '../src/domains/registry.ts';
 import { createNotesTable, noteItem, testDomain } from './helpers/fake-domain.ts';
 import { BASE_ENV } from './helpers/env.ts';
 
@@ -207,11 +208,11 @@ test('a non-database error thrown inside the change transaction stays a 500, and
 
 test('an apply that violates a unique constraint is 500, logged with SQLSTATE and item but no body value', async (t) => {
   const logged = t.mock.method(console, 'error', () => undefined);
-  const insertTwice = async (tx: Db, value: unknown): Promise<unknown> => {
+  const insertTwice = async (tx: Db, value: unknown): Promise<ApplyOutcome> => {
     const { text } = value as { text: string };
     await tx.query('insert into sot_test.notes (id, text) values (1, $1)', [text]);
     await tx.query('insert into sot_test.notes (id, text) values (1, $1)', [text]);
-    return { text };
+    return { payload: { text } };
   };
   const broken: DomainRegistry = { domains: [{ name: 'test', items: { note: { ...noteItem, apply: insertTwice } } }] };
   const db = await createPgliteDb();
@@ -274,5 +275,48 @@ test('a non-database 500 logs the name, the item and stack frames, never the mes
     const line = logged.mock.calls[0]?.arguments.map(String).join(' ') ?? '';
     assert.ok(!line.includes('secret-value'), line);
     assert.match(line, /^Error on test\.note\n\s+at /);
+  });
+});
+
+async function withItem(def: typeof noteItem, fn: (call: Call, db: Db) => Promise<void>): Promise<void> {
+  const db = await createPgliteDb();
+  try {
+    await migrate(db);
+    await createNotesTable(db);
+    await serve(db, { domains: [{ name: 'test', items: { note: def } }] }, (call) => fn(call, db));
+  } finally {
+    await db.close();
+  }
+}
+
+test('a POST that the domain refuses answers its status with the error, and nothing is written', async (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  for (const [status, error] of [
+    [409, 'note already taken'],
+    [404, 'no such note'],
+  ] as const) {
+    const refusing = { ...noteItem, apply: () => Promise.reject(new DomainRefusal(status, error)) };
+    await withItem(refusing, async (call, db) => {
+      const reply = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"x"}' });
+      assert.deepEqual(reply, { status, type: 'application/json; charset=utf-8', body: { error } });
+      const { rows } = await db.query<{ n: number }>('select count(*)::int as n from sot_core.topics');
+      assert.deepEqual(rows, [{ n: 0 }]);
+    });
+  }
+  assert.equal(logged.mock.callCount(), 0);
+});
+
+test('a POST whose apply has a result answers its seq and the result', () => {
+  const withResult = {
+    ...noteItem,
+    async apply(tx: Db, value: unknown) {
+      const { payload } = await noteItem.apply(tx, value);
+      return { payload, result: { id: 12 } };
+    },
+  };
+  return withItem(withResult, async (call) => {
+    const reply = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"x"}' });
+    assert.deepEqual(reply.body, { seq: 1, result: { id: 12 } });
+    assert.equal(reply.status, 200);
   });
 });

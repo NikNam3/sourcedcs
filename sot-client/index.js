@@ -104,9 +104,8 @@ function createSotClient({ baseUrl, appKey, fetchImpl = fetch, timeoutMs = TIMEO
     if (text === undefined) return { ok: false, status: 0, error: 'unreachable' };
     const answer = parseJson(text);
     if (res.status === 200) {
-      return Number.isSafeInteger(answer?.seq)
-        ? { ok: true, seq: answer.seq }
-        : { ok: false, status: 200, error: 'bad response' };
+      if (!Number.isSafeInteger(answer?.seq)) return { ok: false, status: 200, error: 'bad response' };
+      return 'result' in answer ? { ok: true, seq: answer.seq, result: answer.result } : { ok: true, seq: answer.seq };
     }
     const error = answer?.error ?? answer?.reason ?? `HTTP ${String(res.status)}`;
     return { ok: false, status: res.status, error: String(error) };

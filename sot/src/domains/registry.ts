@@ -4,10 +4,14 @@
 import type { Answer } from '../answer.ts';
 import type { Db } from '../db/db.ts';
 
+// What an apply hands back: the event's payload and, optionally, a result for the sender only (a new record's id).
+export type ApplyOutcome = { payload: unknown; result?: unknown };
+
 export type ItemDef = {
   senders: ReadonlySet<string>; // app ids allowed to send changes
   validate(body: unknown): { ok: true; value: unknown } | { ok: false; detail: string };
-  apply(tx: Db, value: unknown): Promise<unknown>; // writes the domain row(s), returns the event payload
+  // Writes the domain row(s). It may throw a DomainRefusal (domain-refusal.ts) to refuse the change.
+  apply(tx: Db, value: unknown): Promise<ApplyOutcome>;
   read(db: Db): Promise<Answer<unknown>>; // the item's current answer
 };
 

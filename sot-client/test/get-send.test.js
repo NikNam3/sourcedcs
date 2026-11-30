@@ -140,6 +140,29 @@ test('send posts the body and the actor, and returns the seq', async () => {
   }
 });
 
+test('send returns the result the SOT answers with', async () => {
+  const sot = await fakeSot((req, res) => json(res, 200, { seq: 3, result: { id: 12 } }));
+  try {
+    const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
+    assert.deepEqual(await client.send('test', 'note', { text: 'hi' }), { ok: true, seq: 3, result: { id: 12 } });
+  } finally {
+    await sot.stop();
+  }
+});
+
+test('send returns ok false with the status and error on a 404 or 409 refusal', async () => {
+  let status = 409;
+  const sot = await fakeSot((req, res) => json(res, status, { error: 'refused here' }));
+  try {
+    const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
+    assert.deepEqual(await client.send('test', 'note', {}), { ok: false, status: 409, error: 'refused here' });
+    status = 404;
+    assert.deepEqual(await client.send('test', 'note', {}), { ok: false, status: 404, error: 'refused here' });
+  } finally {
+    await sot.stop();
+  }
+});
+
 test('send without an actor sends no actor header', async () => {
   const sot = await fakeSot((req, res) => json(res, 200, { seq: 1 }));
   try {

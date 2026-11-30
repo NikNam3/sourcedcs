@@ -49,7 +49,7 @@ export function buildSim({
         body: m,
         apply: async (tx) => {
           await store.save(tx, m, startedWallAt);
-          return m;
+          return { payload: m };
         },
         hub,
       });

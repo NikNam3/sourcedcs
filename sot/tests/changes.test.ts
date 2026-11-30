@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { recordChange, submitChange } from '../src/changes.ts';
 import type { Db } from '../src/db/db.ts';
+import { DomainRefusal } from '../src/domain-refusal.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
 import { topicOf } from '../src/domains/registry.ts';
@@ -198,4 +199,55 @@ test('recordChange numbers, audits and publishes an internal change', () =>
       [1, 2],
     );
     assert.deepEqual(published[0], { topic: 'test.note', seq: 1, payload: { text: 'one' } });
+  }));
+
+test('a DomainRefusal in apply rolls back and returns its status', (t) =>
+  withDb(async (db) => {
+    const logged = t.mock.method(console, 'error', () => undefined);
+    let published = 0;
+    const hub = { publish: () => (published += 1) };
+    const def = {
+      ...noteItem,
+      async apply(tx: Db, value: unknown) {
+        await noteItem.apply(tx, value);
+        throw new DomainRefusal(409, 'note already taken');
+      },
+    };
+    const result = await submitChange(db, {
+      domain: 'test',
+      item: 'note',
+      def,
+      app: 'writer',
+      actor: ACTOR,
+      body: { text: 'a' },
+      hub,
+    });
+    assert.deepEqual(result, { status: 409, error: 'note already taken' });
+    await assertNothingWritten(db);
+    assert.equal(published, 0);
+    assert.equal(logged.mock.callCount(), 0);
+  }));
+
+test('a result reaches the sender', () =>
+  withDb(async (db) => {
+    const published: unknown[] = [];
+    const hub = { publish: (_topic: string, _seq: number, payload: unknown) => published.push(payload) };
+    const def = {
+      ...noteItem,
+      async apply(tx: Db, value: unknown) {
+        const { payload } = await noteItem.apply(tx, value);
+        return { payload, result: { id: 7 } };
+      },
+    };
+    const result = await submitChange(db, {
+      domain: 'test',
+      item: 'note',
+      def,
+      app: 'writer',
+      actor: ACTOR,
+      body: { text: 'a' },
+      hub,
+    });
+    assert.deepEqual(result, { status: 200, seq: 1, result: { id: 7 } });
+    assert.deepEqual(published, [{ text: 'a' }]);
   }));

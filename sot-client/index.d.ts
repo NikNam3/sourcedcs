@@ -8,7 +8,9 @@ export type Known<T = unknown> = Answer<T> & { old?: true };
 // Recorded in the SOT's audit row; never an authorisation.
 export type Actor = { sub: string | null; name: string | null };
 
-export type SendResult = { ok: true; seq: number } | { ok: false; status: number; error: string };
+// result: what the domain hands back to the sender (a new record's id), only when it gives one. A refusal (403, 404,
+// 409) is ok false with the SOT's error.
+export type SendResult = { ok: true; seq: number; result?: unknown } | { ok: false; status: number; error: string };
 
 export type Change = { topic: string; seq: number; payload: unknown };
 

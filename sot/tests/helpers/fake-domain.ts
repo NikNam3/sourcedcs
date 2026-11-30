@@ -29,7 +29,7 @@ export const noteItem: ItemDef = {
       'insert into sot_test.notes (id, text) values (1, $1) on conflict (id) do update set text = $1, at = now()',
       [text],
     );
-    return { text };
+    return { payload: { text } };
   },
   async read(db) {
     const { rows } = await db.query<{ text: string; at: Date }>('select text, at from sot_test.notes where id = 1');
