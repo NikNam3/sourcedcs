@@ -9,6 +9,7 @@ on:
       - 'v*'
     paths:
       - 'sourcedcs-web/**'
+      - 'sot-client/**'
       - '.github/workflows/sourcedcs-web-docker.yml'
   workflow_dispatch:
 
@@ -75,6 +76,8 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ./sourcedcs-web
+          build-contexts: |
+            sotclient=./sot-client
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

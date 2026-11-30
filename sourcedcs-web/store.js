@@ -28,7 +28,6 @@ const GRADING_REQS_FILE = path.join(DATA_DIR, 'grading-requests.json');
 const PILOT_REGISTRY_FILE = path.join(DATA_DIR, 'pilot-registry.json');
 const FLIGHT_PLANS_FILE = path.join(DATA_DIR, 'flight-plans.json');
 const FLIGHT_PLANS_CFG_FILE = path.join(DATA_DIR, 'flight-plans-config.json');
-const FPL1801_FILE = path.join(DATA_DIR, 'fpl1801.json');
 const PILOT_SQ_OVERRIDES_FILE = path.join(DATA_DIR, 'pilot-squadron-overrides.json'); /* legacy — read once for migration */
 const MEMBERS_FILE = path.join(DATA_DIR, 'members.json');
 const BOOKING_RESOURCES_FILE = path.join(DATA_DIR, 'booking-resources.json');
@@ -168,7 +167,6 @@ const state = {
   flightPlans,
   nextFlightPlanId: flightPlans.reduce((m, fp) => Math.max(m, fp.id || 0), 0) + 1,
   fpConfig: loadJSON(FLIGHT_PLANS_CFG_FILE, { controllerSquadron: '' }),
-  fpl1801Plans: loadJSON(FPL1801_FILE, []),
   discordRoles: loadJSON(DISCORD_ROLES_FILE, {}),
   roleSortOrder: Array.isArray(rawRoleSortOrder) ? rawRoleSortOrder : DEFAULT_ROLE_SORT_ORDER,
   members: loadJSON(MEMBERS_FILE, {}),
@@ -176,7 +174,6 @@ const state = {
   gallery: Array.isArray(rawGallery) ? rawGallery : DEFAULT_GALLERY,
   heroImage: (rawHero && typeof rawHero === 'object' && !Array.isArray(rawHero)) ? rawHero : DEFAULT_HERO,
 };
-state.nextFpl1801Id = state.fpl1801Plans.reduce((m, fp) => Math.max(m, fp.id || 0), 0) + 1;
 
 /* Multer — images land in the data volume (not in the Docker image) */
 const upload = multer({
@@ -216,7 +213,7 @@ module.exports = {
   DATA_DIR, EVENTS_FILE, APPS_FILE, SQUADRONS_FILE, DISCORD_ROLES_FILE,
   ROLE_SORT_ORDER_FILE, GALLERY_FILE, HERO_FILE, SKILL_TREE_FILE,
   SKILL_GRADES_FILE, GRADING_REQS_FILE, PILOT_REGISTRY_FILE,
-  FLIGHT_PLANS_FILE, FLIGHT_PLANS_CFG_FILE, FPL1801_FILE,
+  FLIGHT_PLANS_FILE, FLIGHT_PLANS_CFG_FILE,
   PILOT_SQ_OVERRIDES_FILE, MEMBERS_FILE, BOOKING_RESOURCES_FILE,
   BOOKINGS_FILE, UPLOADS_DIR, RELEASES_DIR,
   loadJSON, saveJSON, sanitizeStr, parseCallsign, normalizeSkillTree,
