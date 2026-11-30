@@ -518,6 +518,15 @@
         "carriers",
         "type",
         "version"
+      ],
+      "efsp-airspace-calendar": [
+        "asOf",
+        "bookingUrl",
+        "byAirspace",
+        "state",
+        "theater",
+        "type",
+        "version"
       ]
     }
   }

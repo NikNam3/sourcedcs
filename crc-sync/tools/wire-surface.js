@@ -86,6 +86,8 @@ function frameKeys() {
   hub._missionData = { bullseye: null, airports: [], waypoints: [], drawings: [], theatre: 'T' };
   const airspaceStore = stubStore({ currentTheater: () => 'T' });
   const airspaceDelta = airspaceFamily.broadcasts({ theater: 'T', airspace: {} }, { airspaceStore }).primary;
+  const { AirspaceCalendar } = require(path.join(EFSP, 'airspace-calendar.js'));
+  const calendar = new AirspaceCalendar({ bookings: () => null, currentTheater: () => 'T', bookingUrl: 'x' });
   return {
     'status': keys(hub._statusMsg()),
     'weather': keys(hub._weatherMsg()),
@@ -104,6 +106,8 @@ function frameKeys() {
     'efsp-marsa-delta': keys(frames.marsaDelta(stubStore(), [])),
     'efsp-runway-status-delta': keys(frames.runwayStatusDelta(stubStore(), [])),
     'efsp-carrier-delta': keys(frames.carrierDelta(carrierStoreWithEntry().store)),
+    // The booking calendar (docs/wip/DES-SSOT-P04.md §5.3), with its optional booking link.
+    'efsp-airspace-calendar': keys(calendar.message()),
   };
 }
 
