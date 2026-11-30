@@ -81,11 +81,13 @@ and both "does not wait" cases, against real Postgres (`SOT_TEST_PG_URL`). PGlit
   ```bash
   docker compose exec -e SOT_ACTOR_NAME=<name> sot node tools/send.ts theaters all '{"op":"put","key":"Syria","record":{...}}'
   ```
-- **`sot/tools/import-reference.ts <refdata-dir>`** is the one-shot import. It reads every file first, then refuses
-  (exit 2, nothing sent) when any of the six items holds a record. It sends theaters, airfields, weapons codes,
-  dcs-names and names, then the SAM units (`priority` = file index), through the HTTP API, so every record meets its
-  domain's rules. It stops at the first refusal, naming the item and key (exit 1), and prints each item's count. On
-  the server, once:
+- **`sot/tools/import-reference.ts [--resume] <refdata-dir>`** is the one-shot import. It reads every file first,
+  then refuses (exit 2, nothing sent) when any of the six items holds a record. It sends theaters, airfields, weapons
+  codes, dcs-names and names, then the SAM units (`priority` = file index × 10, which leaves room to reorder), one
+  record at a time through the HTTP API, so every record meets its domain's rules. It stops at the first refusal,
+  naming the item and key (exit 1), and prints each item's count. `--resume` finishes a stopped import: it keeps a
+  stored record that deep-equals the file's for its key, puts the rest, and refuses (exit 2, nothing sent) when any
+  stored record differs. On the server, once:
   ```bash
   docker compose exec -e SOT_ACTOR_NAME=<name> sot node tools/import-reference.ts /refdata
   ```

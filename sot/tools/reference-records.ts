@@ -1,6 +1,7 @@
 // Today's refdata/ files as the records the import sends (DES-SSOT-P05 §5.3), in the order it sends them: theaters;
 // airfields (each theater's file, by file name, with `theater` added); weapons codes, dcs-names, all; units (each SAM
-// system in file order, `priority` its index, key SAM/<shortName>). Reads the files only; never writes.
+// system in file order, `priority` its index times 10, which leaves room to reorder, key SAM/<shortName>). Reads the
+// files only; never writes.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -94,11 +95,11 @@ function weapons(dir: string): ReferenceRecord[] {
 
 function units(dir: string): ReferenceRecord[] {
   const path = join(dir, 'sam-systems.json');
-  return arrayAt(readJson(path), 'systems', path).map((system, priority) => ({
+  return arrayAt(readJson(path), 'systems', path).map((system, index) => ({
     domain: 'units',
     item: 'all',
     key: `SAM/${String(system['shortName'])}`,
-    record: { kind: 'SAM', ...system, priority },
+    record: { kind: 'SAM', ...system, priority: index * 10 },
   }));
 }
 

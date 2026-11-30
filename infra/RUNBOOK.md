@@ -316,9 +316,16 @@ later step. No wire change: `WIRE_PROTOCOL` stays 9.
   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-reference.ts /refdata
   ```
   It prints one count per item: `theaters.all 14`, `airfields.all 794`, `weapons.codes 47`, `weapons.dcs-names 44`,
-  `weapons.all 1265`, `units.all 9`. Exit 2 means an item already held records and nothing was sent: the import runs
-  only into empty domains, so fix a value with `send.ts` instead. Exit 1 names the first refused record (`<item>
-  <key>: <status> <error>`); the records before it stay, so a second run then refuses with exit 2.
+  `weapons.all 1265`, `units.all 9`. It sends one record at a time. Exit 2 means an item
+  already held records and nothing was sent: the import runs only into empty domains, so fix a value with `send.ts`
+  instead. Exit 1 names the first refused record (`<item> <key>: <status> <error>`); the records before it stay. Fix
+  the cause, then finish with `--resume`:
+  ```bash
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-reference.ts --resume /refdata
+  ```
+  `--resume` keeps every stored record that equals the file's record for its key and puts the rest. A stored record
+  that differs from the file (or is not in it) is exit 2, naming the key, and nothing is sent: delete or correct it
+  with `send.ts` first.
 - **Check `theaters/all` before the readers deploy:**
   ```bash
   docker compose exec sot node -e "fetch('http://127.0.0.1:3100/v1/theaters/all',{headers:{authorization:'Bearer '+process.env.SOT_KEY_ADMIN}}).then(r=>r.json()).then(a=>console.log(a.state,a.value.length,JSON.stringify(a.value.find(t=>t.key==='Syria'))))"

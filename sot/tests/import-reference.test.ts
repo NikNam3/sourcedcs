@@ -1,5 +1,6 @@
 // tools/import-reference.ts against the app on PGlite, reading the real refdata/ (read only): every record goes in
-// through the HTTP API and the domains' rules, and a second run refuses before it sends anything.
+// through the HTTP API and the domains' rules, and a second run refuses before it sends anything. --resume finishes an
+// import that stopped part way, and refuses a stored record that is not the file's.
 
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -63,10 +64,14 @@ async function withApp(fn: (baseUrl: string, db: Db) => Promise<void>): Promise<
   }
 }
 
-async function importInto(baseUrl: string, dir = REFDATA): Promise<{ code: number; stdout: string; stderr: string }> {
+async function importInto(
+  baseUrl: string,
+  dir = REFDATA,
+  flags: string[] = [],
+): Promise<{ code: number; stdout: string; stderr: string }> {
   const env = { ...process.env, SOT_URL: baseUrl, SOT_KEY_ADMIN: 'adm', SOT_ACTOR_NAME: 'import test' };
   try {
-    const { stdout, stderr } = await run(process.execPath, [TOOL, dir], { env, maxBuffer: 1 << 20 });
+    const { stdout, stderr } = await run(process.execPath, [TOOL, ...flags, dir], { env, maxBuffer: 1 << 20 });
     return { code: 0, stdout, stderr };
   } catch (error) {
     const failed = error as { code: number; stdout: string; stderr: string };
@@ -79,6 +84,26 @@ async function read(baseUrl: string, domain: string, item: string): Promise<Row[
   const answer = (await response.json()) as { state: string; value: Row[] };
   assert.equal(answer.state, 'OK');
   return answer.value;
+}
+
+async function put(baseUrl: string, domain: string, item: string, key: string, record: unknown): Promise<void> {
+  const response = await fetch(`${baseUrl}/v1/${domain}/${item}`, {
+    method: 'POST',
+    headers: {
+      authorization: 'Bearer adm',
+      'content-type': 'application/json',
+      'x-sot-actor': JSON.stringify({ sub: null, name: 'import test' }),
+    },
+    body: JSON.stringify({ op: 'put', key, record }),
+  });
+  assert.equal(response.status, 200, await response.text());
+}
+
+function theatersInFile(): [string, Record<string, unknown>][] {
+  const file = JSON.parse(readFileSync(join(REFDATA, 'theaters.json'), 'utf8')) as {
+    theaters: Record<string, Record<string, unknown>>;
+  };
+  return Object.entries(file.theaters);
 }
 
 test('importing refdata/ puts every record, and a second run refuses and sends nothing', { timeout: 300_000 }, () =>
@@ -134,7 +159,7 @@ test('importing refdata/ puts every record, and a second run refuses and sends n
     assert.deepEqual([sa5?.record['kind'], sa5?.record['priority']], ['SAM', 0]);
     assert.deepEqual(
       units.map((row) => row.record['priority']).sort((a, b) => Number(a) - Number(b)),
-      [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      [0, 10, 20, 30, 40, 50, 60, 70, 80],
     );
 
     const audit = await count(db, 'sot_core.audit');
@@ -169,5 +194,44 @@ test('the import stops at the first refusal and names the key', { timeout: 120_0
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  }),
+);
+
+test('a partly filled item: a plain run refuses and sends nothing, --resume finishes it', { timeout: 300_000 }, () =>
+  withApp(async (baseUrl, db) => {
+    const [first, second] = theatersInFile();
+    assert.ok(first !== undefined && second !== undefined);
+    await put(baseUrl, 'theaters', 'all', ...first);
+    await put(baseUrl, 'theaters', 'all', ...second);
+    const audit = await count(db, 'sot_core.audit');
+
+    const plain = await importInto(baseUrl);
+    assert.equal(plain.code, 2);
+    assert.equal(plain.stdout, '');
+    assert.match(plain.stderr, /theaters\.all already holds records \(2\)/);
+    assert.equal(await count(db, 'sot_core.audit'), audit, 'the plain run sent nothing');
+
+    const resumed = await importInto(baseUrl, REFDATA, ['--resume']);
+    assert.equal(resumed.stderr, '');
+    assert.equal(resumed.code, 0);
+    assert.match(resumed.stdout, /^theaters\.all 14\n/);
+    assert.equal((await read(baseUrl, 'theaters', 'all')).length, 14);
+    assert.equal((await read(baseUrl, 'units', 'all')).length, 9);
+  }),
+);
+
+test('--resume refuses a stored record that differs from the file and sends nothing', { timeout: 120_000 }, () =>
+  withApp(async (baseUrl, db) => {
+    const [first] = theatersInFile();
+    assert.ok(first !== undefined);
+    const [key, record] = first;
+    await put(baseUrl, 'theaters', 'all', key, { ...record, transitionAltFt: 12000 });
+    const audit = await count(db, 'sot_core.audit');
+
+    const resumed = await importInto(baseUrl, REFDATA, ['--resume']);
+    assert.equal(resumed.code, 2);
+    assert.equal(resumed.stdout, '');
+    assert.match(resumed.stderr, new RegExp(`theaters\\.all ${key}: stored record differs`));
+    assert.equal(await count(db, 'sot_core.audit'), audit, 'nothing sent');
   }),
 );
