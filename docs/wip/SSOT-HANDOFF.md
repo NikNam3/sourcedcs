@@ -37,7 +37,8 @@ Start here when you pick up the single-source-of-truth work. Read:
     SOT when the browser asks (503 with no answer or an empty table, `X-SOT-As-Of` on an old one, a fresh table kept
     30 s) and starts with the SOT down;
   - `SOT_KEY_ADMIN`, `SOT_KEY_ATOBRIEF`, `ATOBRIEF_SOT_URL`; `sot/tools/send.ts` (one hand change) and
-    `sot/tools/import-reference.ts` (one-shot, refuses on a non-empty SOT); `sot/.dockerignore` keeps `tools/`;
+    `sot/tools/import-reference.ts` (one-shot, refuses on a non-empty SOT; `--resume` finishes a stopped one);
+    `sot/.dockerignore` keeps `tools/`;
   - aircraft types and naval types (renamed from carrier types) are crc-sync's `config/`;
   - the terrain tools take `--extent`; the human pushes the same values with `send.ts` (`infra/RUNBOOK.md`);
   - the Playwright harness SOT imports `refdata/` at start;
@@ -120,18 +121,12 @@ Start here when you pick up the single-source-of-truth work. Read:
 - **sot:**
   - the real-data weapons test compares counts, not records;
   - the units migration comment names `domains/units/validate.ts`; the SAM fields are now in `sam.ts`;
-  - no import test with only one item partly full (the refusal then names that one item);
-  - a refused record halfway through the import leaves the records before it, and a second run refuses (exit 2):
-    the rest must be sent by hand.
 - **crc-sync:**
   - no app-boot test that a late theaters answer re-sends the `theater` frame;
   - the `no-refdata-read` guard misses a quoted `'refdata'` path segment and does not scan `server.js`;
   - the repo-wide hand-copy scan (`TABLE_MARKERS`, the atobrief, miztoyaml and crc-desktop copies) went with
     `no-reference-copies.test.mjs` and has no replacement;
   - `tests/helpers/reference-answers.mjs` reads the checkout's `refdata/`: it needs a fixture in step 5.
-- **crc-desktop:** user-facing text still names refdata: the APRT variation tooltip ("crc-sync's theaters.json",
-  `aprt-panel.js` ~197) and the `UNKNOWN_THEATER` clock reason "theater not in refdata" (`mission-clock.js`, with its
-  test); comments in `aprt-panel.js`, `index.html` and `app.js` too.
 
 **Phase 4:**
 - **sot:**
