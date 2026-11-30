@@ -56,7 +56,7 @@ export let _ws              = null;
 
 // ── Static data ───────────────────────────────────────────────────────────
 
-// The aircraft-type display labels are refdata's (refdata/aircraft-types.json), served by crc-sync after sign-in and
+// The aircraft-type display labels are crc-sync's (its config/aircraft-types.json), served after sign-in and
 // fetched where the MapTiler key is (connect()). Until they arrive, or if crc-sync cannot give them, a track label shows
 // the DCS type itself (track-label.js typeText), which is the real value. A failure is logged once, not per reconnect.
 let _aircraftTypesWarned = false;

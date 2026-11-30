@@ -39,7 +39,7 @@ export function missionClockReason() { return _missionClockReason; }
 const REASON_TEXT = {
   NO_DCS: 'DCS not connected',
   NO_SAMPLE: 'no mission time from DCS yet',
-  UNKNOWN_THEATER: 'theater not in refdata',
+  UNKNOWN_THEATER: 'no theater data in the source of truth',
   UNREACHABLE: 'source of truth unreachable',
   NOT_CONFIGURED: 'source of truth not configured',
   UNAUTHORIZED: 'source of truth refused the key',

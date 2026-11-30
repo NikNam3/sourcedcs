@@ -245,7 +245,7 @@ crc-sync now gets the mission time, the theater and the mission identity from th
   - "source of truth has no sim time" (`UNKNOWN_ITEM`): the sot image has no `sim` domain (an older image);
   - "bad answer from the source of truth" (`BAD_RESPONSE`): sot's answer did not parse or had the wrong shape;
   - "DCS not connected" (`NO_DCS`): sot cannot reach DCS;
-  - "no mission time from DCS yet" (`NO_SAMPLE`), "theater not in refdata" (`UNKNOWN_THEATER`: since ADR 0170 the
+  - "no mission time from DCS yet" (`NO_SAMPLE`), "no theater data in the source of truth" (`UNKNOWN_THEATER`: since ADR 0170 the
     SOT's `theaters` domain has no record for the theater, usually because the import has not run).
 
 ## Flight plans and bookings in the SOT (ADR 0169): before the deploy

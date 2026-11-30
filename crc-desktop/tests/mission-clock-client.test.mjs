@@ -34,7 +34,7 @@ test('WALL keeps its reason; a mission clock has none', () => {
 test('each WALL reason reads as short plain words; an unknown one as its code', () => {
   assert.equal(clock.clockReasonText('NO_DCS'), 'DCS not connected');
   assert.equal(clock.clockReasonText('NO_SAMPLE'), 'no mission time from DCS yet');
-  assert.equal(clock.clockReasonText('UNKNOWN_THEATER'), 'theater not in refdata');
+  assert.equal(clock.clockReasonText('UNKNOWN_THEATER'), 'no theater data in the source of truth');
   assert.equal(clock.clockReasonText('UNREACHABLE'), 'source of truth unreachable');
   assert.equal(clock.clockReasonText('NOT_CONFIGURED'), 'source of truth not configured');
   assert.equal(clock.clockReasonText('UNAUTHORIZED'), 'source of truth refused the key');

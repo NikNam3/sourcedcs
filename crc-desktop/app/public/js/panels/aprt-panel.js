@@ -19,7 +19,7 @@ import { saveSettings, settings } from '../settings.js';
 // manual weather entry, ATIS build/transmit/loop, and a read-only line of
 // theater facts. Nothing about the theater is a setting any more: crc-sync
 // applies the UTC offset (docs/adr/0079) and owns the transition altitude and
-// magnetic variation (docs/adr/0085), all from refdata/theaters.json.
+// magnetic variation (docs/adr/0085), all from the source of truth's theaters (docs/adr/0170).
 
 // The APRT panel's runway in true, for the extended AP-radar centerline
 // (geojson.js buildExtendedCenterline()). Cached rather than read from the DOM
@@ -194,7 +194,7 @@ export function refreshAprtTheaterFacts() {
   $var.textContent = `${Math.abs(v).toFixed(1)}°${v >= 0 ? 'E' : 'W'} (${note}, ${where})`;
   $var.title = m.modelDateValid === false
     ? 'The mission date is outside WMM2025\'s 2025–2030 window, so the model is extrapolated.'
-    : 'World Magnetic Model 2025 at the mission date, unless crc-sync\'s theaters.json overrides it.';
+    : 'World Magnetic Model 2025 at the mission date, unless the theater\'s record in the source of truth overrides it.';
 }
 
 export function initAprtPanel() {
