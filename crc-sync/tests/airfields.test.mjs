@@ -1,17 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
 
 const { createAirfieldIndex } = await import('../src/airfields.js');
+const { airfieldsAnswer } = await import('./helpers/reference-answers.mjs');
 const crcLog = (await import('../src/log.js')).default;
 
-// Every line this file causes is captured, so the run stays quiet; the last test reads them.
+// Every line this file causes is captured, so the run stays quiet; the tests read them.
 const cap = crcLog.capture();
 
-// The checkout's refdata/ (the default directory), so these read the real Syria file.
-const airfields = createAirfieldIndex({});
+// The SOT's airfields answer (docs/wip/DES-SSOT-P05.md §5.4), here the checkout's refdata/airfields/Syria.json.
+const SYRIA = airfieldsAnswer(['Syria']);
+const airfields = createAirfieldIndex({ answer: () => SYRIA });
 
 test('a DCS airbase name gives its ICAO code, by dcsName or by an alias', () => {
   assert.equal(airfields.icaoFor('Syria', 'Incirlik'), 'LTAG');
@@ -22,28 +21,26 @@ test('the match is exact: no case folding', () => {
   assert.equal(airfields.icaoFor('Syria', 'incirlik'), null);
 });
 
-test('a theater with no refdata file, or no theater, gives no ICAO', () => {
+test('a theater the answer has no airfield for, or no theater, gives no ICAO', () => {
   assert.equal(airfields.icaoFor('Atlantis', 'Incirlik'), null);
   assert.equal(airfields.icaoFor(null, 'Incirlik'), null);
   assert.deepEqual(airfields.namesToIcao('Atlantis'), {});
   assert.deepEqual(airfields.namesToIcao(null), {});
 });
 
-test('namesToIcao maps every name of the theater to its ICAO code', () => {
+test('namesToIcao maps every name of the theater to its ICAO code, the same object while the answer stands', () => {
   assert.equal(airfields.namesToIcao('Syria')['Hatay'], 'LTDA');
   assert.equal(airfields.namesToIcao('Syria')['Incirlik AB'], 'LTAG');
+  assert.equal(airfields.namesToIcao('Syria'), airfields.namesToIcao('Syria'));
 });
 
-test('a theater with no file logs once per process, and the file is read on first use only', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'airfields-'));
-  fs.mkdirSync(path.join(dir, 'airfields'));
-  const index = createAirfieldIndex({ CRCSYNC_REFDATA_DIR: dir });
-  // Written after the index is built: nothing is read until the first lookup.
-  fs.writeFileSync(path.join(dir, 'airfields', 'Testland.json'), JSON.stringify({
-    schemaVersion: 1, _comment: 'test', theater: 'Testland',
-    airfields: [{ dcsId: 1, dcsName: 'Alpha', aliases: ['Alpha AB'], icao: 'XXAA', icaoKind: 'ICAO', source: 'test' },
-      { dcsId: 2, dcsName: 'Bravo', aliases: [], icao: null, icaoKind: 'NONE', source: 'test' }],
-  }));
+const TESTLAND = { state: 'OK', asOf: 't', value: [
+  { key: 'Testland/1', record: { theater: 'Testland', dcsId: 1, dcsName: 'Alpha', aliases: ['Alpha AB'], icao: 'XXAA', icaoKind: 'ICAO', source: 'test' } },
+  { key: 'Testland/2', record: { theater: 'Testland', dcsId: 2, dcsName: 'Bravo', aliases: [], icao: null, icaoKind: 'NONE', source: 'test' } },
+] };
+
+test('a theater with no airfield logs once per process; a row with no ICAO is no ICAO', () => {
+  const index = createAirfieldIndex({ answer: () => TESTLAND });
   cap.clear();
   assert.equal(index.icaoFor('Testland', 'Alpha AB'), 'XXAA');
   assert.equal(index.icaoFor('Testland', 'Bravo'), null);
@@ -51,20 +48,30 @@ test('a theater with no file logs once per process, and the file is read on firs
   assert.equal(index.icaoFor('Nowhere', 'Alpha'), null);
   assert.deepEqual(index.namesToIcao('Nowhere'), {});
   // A second index in the same process does not log the theater again.
-  assert.equal(createAirfieldIndex({ CRCSYNC_REFDATA_DIR: dir }).icaoFor('Nowhere', 'Alpha'), null);
+  assert.equal(createAirfieldIndex({ answer: () => TESTLAND }).icaoFor('Nowhere', 'Alpha'), null);
   assert.equal(cap.records.filter(r => r.ctx.theater === 'Nowhere').length, 1);
   assert.equal(cap.records.filter(r => r.ctx.theater === 'Testland').length, 0);
 });
 
-test('a theater name that is not a plain file name is no theater, not a path', () => {
-  assert.equal(airfields.icaoFor('../airfields/Syria', 'Incirlik'), null);
+test('no answer or a NONE: no ICAO anywhere, and no per-theater line (the reader logs it once)', () => {
+  cap.clear();
+  let known = null;
+  const index = createAirfieldIndex({ answer: () => known });
+  assert.equal(index.icaoFor('Syria', 'Incirlik'), null);
+  known = { state: 'NONE', reason: 'UNREACHABLE' };
+  assert.equal(index.icaoFor('Syria', 'Incirlik'), null);
+  assert.equal(cap.records.length, 0);
+  assert.equal(createAirfieldIndex().icaoFor('Syria', 'Incirlik'), null, 'no answer source at all');
 });
 
-test('a refdata file that exists but cannot be parsed is an error naming it', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'airfields-'));
-  fs.mkdirSync(path.join(dir, 'airfields'));
-  fs.writeFileSync(path.join(dir, 'airfields', 'Broken.json'), '{');
-  assert.throws(() => createAirfieldIndex({ CRCSYNC_REFDATA_DIR: dir }).icaoFor('Broken', 'Alpha'), /\[refdata\] cannot read .*Broken\.json/);
+test('a later answer is read at the next lookup: the codes it names apply at once', () => {
+  let known = null;
+  const index = createAirfieldIndex({ answer: () => known });
+  assert.equal(index.icaoFor('Testland', 'Alpha'), null);
+  known = TESTLAND;
+  assert.equal(index.icaoFor('Testland', 'Alpha'), 'XXAA');
+  known = { ...TESTLAND, old: true };
+  assert.equal(index.icaoFor('Testland', 'Alpha'), 'XXAA', 'an old answer still names the codes');
 });
 
 test('the gRPC client gives each airport its DCS names; the mission picture tags it with the SOT theater\'s ICAO code', async () => {

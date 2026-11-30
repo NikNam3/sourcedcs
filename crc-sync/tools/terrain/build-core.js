@@ -46,7 +46,7 @@ async function probe(evalLua, theater, extent) {
  * @param {object} o
  * @param {(lua:string)=>Promise<any>} o.evalLua
  * @param {string} o.theater
- * @param {{xMin:number, xMax:number, zMin:number, zMax:number}|undefined} o.extent theaters.json terrainExtent
+ * @param {{xMin:number, xMax:number, zMin:number, zMax:number}|undefined} o.extent the map rectangle, from --extent (cli.js)
  * @param {string} o.outDir
  * @param {number} [o.spacingM] @param {number} [o.chunkPoints] @param {number} [o.pauseMs]
  * @param {(ms:number)=>Promise<void>} [o.sleep] @param {()=>number} [o.now] wall clock, ms
@@ -66,7 +66,7 @@ async function buildTerrain(o) {
   const print = o.print || ((l) => process.stdout.write(`${l}\n`));
   const { evalLua, theater, extent, outDir } = o;
 
-  if (!extent) throw new Error(`refdata/theaters.json has no terrainExtent for ${theater}: add the map rectangle first (see its _comment)`);
+  if (!extent) throw new Error(`no map rectangle for ${theater}: pass --extent xMin,xMax,zMin,zMax (tools/terrain/cli.js)`);
   if (!(Number.isInteger(spacingM) && spacingM >= 50)) throw new Error('--spacing must be a whole number of metres, at least 50');
   if (!(Number.isInteger(chunkPoints) && chunkPoints >= 1)) throw new Error('--chunk must be a positive whole number of samples');
 

@@ -299,7 +299,7 @@ async function syriaMonitor(course, { theatre = 'Syria', at = [37.0, 35.43] } = 
   const path = await import('path');
   const { ConformanceMonitor } = await import('../src/efsp/conformance.js');
   const { TheaterContext } = await import('../src/theater-context.js');
-  const { loadTheaters } = await import('../src/theaters.js');
+  const { loadTheatersFile: loadTheaters } = await import('./helpers/reference-answers.mjs');
   const theaters = loadTheaters(path.join(import.meta.dirname, '../../refdata/theaters.json'));
   const ctx = new TheaterContext({ theaters, clock: { now: () => Date.UTC(2026, 0, 15), source: 'MISSION' } });
   ctx.setMission({ theatre, airports: [{ lat: at[0], lon: at[1] }] });

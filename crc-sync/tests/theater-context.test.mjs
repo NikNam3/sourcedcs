@@ -12,7 +12,7 @@ import { fakeWs } from './helpers/ws.mjs';
  * here as-is, so the parity checks run against the file the app ships. */
 
 const { TheaterContext } = await import('../src/theater-context.js');
-const { loadTheaters } = await import('../src/theaters.js');
+const { loadTheatersFile: loadTheaters } = await import('./helpers/reference-answers.mjs');
 const M = await import('../src/magnetic.js');
 
 // The client is ES modules (ESM-1): magnetic.js imports sync.js, which assigns config.js's globals at load, so the

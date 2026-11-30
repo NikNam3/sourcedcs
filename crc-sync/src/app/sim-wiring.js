@@ -80,9 +80,11 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
  * @param {{reset: Function, refresh: Function}} d.airportWeather
  * @param {(picture: object) => void} d.deriveActiveRunwaysFromWind app/active-runway.js
  * @param {() => void} [d.onTheater] after the theater is set: what else shows per theater (the booking calendar)
- * @returns {{noteLoad: Function, noteTheater: Function, last: () => object|null}}
+ * @param {{refresh: () => Promise<void>}} [d.references] app/sot-collections.js's: every mission load reads the SOT's theaters
+ *   and airfields again (docs/wip/DES-SSOT-P05.md §5.4); a new answer comes back through noteReference
+ * @returns {{noteLoad: Function, noteTheater: Function, noteReference: Function, last: () => object|null}}
  */
-function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater = () => {} }) {
+function wireMissionPicture({ references = { refresh: async () => {} }, airfields, missionSession, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater = () => {} }) {
   const picture = createMissionPicture({
     airfields,
     // crc-sync's own data reaches the clients with no SOT theater yet (DES-SSOT rule 3); nothing theater-dependent runs.
@@ -113,7 +115,7 @@ function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, 
   // A reset can come in a session whose wind was already read (PENDING, then YES); the store forgot it, so read it again.
   // The wind answer is asynchronous, so it lands after the reset whichever listener runs first.
   missionSession.onMissionReset(rederive);
-  return picture;
+  return { ...picture, noteLoad: (missionData) => { picture.noteLoad(missionData); references.refresh(); } };
 }
 
 /**

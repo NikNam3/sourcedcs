@@ -74,6 +74,12 @@ function createHost(env, { stateDir }) {
   // Its mission is in the standing list's theater (ADR 0098: airspaces are scoped to the loaded mission's theater).
   // One fixed sim.mission answer: the soak never rolls the mission (docs/wip/folded-phase3/NX-1.md), and the session is not followed.
   const missionSession = new MissionSession({ path: null });
+  // The soak's own theater table, in the shape src/reference-reader.js keeps the SOT's answers in, so the soak cannot drift
+  // with a change to the SOT's data: its one theater, offset 0 as before, with the 18,000 ft transition altitude the soak
+  // always had. There is no default (D10): without it the soak's tracks would have no indicated altitude. No airfields.
+  const theatersAnswer = { state: 'OK', asOf: 'soak', value: [{ key: SOAK_THEATER, record: { utcOffsetHours: 0, transitionAltFt: 18000 } }] };
+  const airfieldsAnswer = { state: 'OK', asOf: 'soak', value: [] };
+  const references = { theaters: () => theatersAnswer, airfields: () => airfieldsAnswer, refresh: async () => {} };
   missionSession.apply({ state: 'OK', asOf: 'soak', value: { id: 'soak', seq: 1, reason: 'FIRST', theater: SOAK_THEATER, fingerprint: null, startedZuluMs: null, reset: 'NO' } });
   const app = createApp({
     env: process.env,
@@ -83,6 +89,7 @@ function createHost(env, { stateDir }) {
     clock,
     archiveRetentionMs: retentionMinFromEnv() * 60000, // ADR 0107: the soak's own retention, not production's 12 h
     missionSession,
+    references,
     ...(HINTS_ON ? {} : { surveillanceHints: null }), // unset builds the hint monitor and wires airborneEvidence (see HINTS_ON)
     trackSeams: {
       beacon: (t) => { const c = squawks.get(String(t.id)); return c === undefined ? null : c; },
@@ -91,8 +98,8 @@ function createHost(env, { stateDir }) {
     },
   });
   env.configureLog(); // createApp reset the logger's sink; the soak reads its output (host-env.js)
-  // The soak has no DCS to send mission data, so the theater is set here: its transition altitude (host-client.js's
-  // theater table) is what makes a track's altitude indicated feet. There is no default (D10).
+  // The soak has no DCS to send mission data, so the theater is set here: its transition altitude (the reference
+  // answers above) is what makes a track's altitude indicated feet. There is no default (D10).
   app.theaterContext.setMission({ theatre: SOAK_THEATER, airports: [] });
   const { efsp, trackStore, collabStore, wsHub: hub, monitors } = app;
   const { correlation: reconciler, conformance, conflictAlert, obligation: obligationMonitor, surveillanceHints } = monitors;

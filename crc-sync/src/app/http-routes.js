@@ -8,12 +8,14 @@
 // Each takes what it reads as a plain dependency; nothing here builds a store.
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const zlib = require('zlib');
 const rateLimit = require('express-rate-limit');
 
 const auth = require('../auth');
 const { createAtisTransmitHandler } = require('../atis-transmit');
-const { readRefdata } = require('../refdata');
+const { dirs } = require('../state-paths');
 const { haversineM } = require('../geo');
 const { toFlightDataFiledSeed } = require('../efsp/flight-plan-lookup');
 const authLog = require('../log').logger('auth');
@@ -51,10 +53,20 @@ function nearestAirport(lat, lon, missionData) {
   return best;
 }
 
+/** One shipped config file, parsed; a missing or broken file is an error naming it. */
+function readConfigJson(name, env) {
+  const file = path.join(dirs(env).configDir, name);
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new Error(`[config] cannot read ${file}: ${e.message}`);
+  }
+}
+
 /**
  * @param {import('express').Express} app
- * @param {{env: object}} deps `CRCSYNC_MAPTILER_CLIENT_KEY` and `CRCSYNC_MAPTILER_KEY` are read here, and the refdata
- *   directory (`CRCSYNC_REFDATA_DIR`, `REFDATA_DIR`) for the aircraft types
+ * @param {{env: object}} deps `CRCSYNC_MAPTILER_CLIENT_KEY` and `CRCSYNC_MAPTILER_KEY` are read here, and the config
+ *   directory (`CRCSYNC_CONFIG_DIR`, src/state-paths.js) for the aircraft types
  */
 function mountAuthRoutes(app, { env }) {
   const authLimiter = rateLimit({
@@ -122,10 +134,10 @@ function mountAuthRoutes(app, { env }) {
     res.json({ maptilerKey: maptilerClientKey });
   });
 
-  // ── Aircraft types: refdata's display labels, which crc-desktop's track labels use (docs/wip/DES-SSOT.md) ──
-  // One file, not a directory mount. Read once here, so a missing or broken file is a start-up error naming it; the
-  // ETag is the content's hash, so a client that has it gets a 304.
-  const aircraftTypes = Buffer.from(JSON.stringify(readRefdata('aircraft-types.json', env)));
+  // ── Aircraft types: the display labels crc-desktop's track labels use, crc-sync's shipped config (DES-SSOT-P05 §5.4) ──
+  // The path keeps its old name, which crc-desktop asks. Read once here, so a missing or broken file is a start-up error
+  // naming it; the ETag is the content's hash, so a client that has it gets a 304.
+  const aircraftTypes = Buffer.from(JSON.stringify(readConfigJson('aircraft-types.json', env)));
   const aircraftTypesEtag = `"${crypto.createHash('sha256').update(aircraftTypes).digest('hex').slice(0, 32)}"`;
   app.get('/api/refdata/v1/aircraft-types.json', auth.requireAuth, (req, res) => {
     res.set({ ETag: aircraftTypesEtag, 'Cache-Control': 'no-cache', 'Content-Type': 'application/json; charset=utf-8' });

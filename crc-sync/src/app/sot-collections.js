@@ -5,22 +5,48 @@
 // last answer the calendar reads (efsp/airspace-calendar.js). The readers exist from createApp on, so the routes can hold
 // them; the followers start with the SOT client (app/sim-wiring.js start()). Before that, and without a SOT, every
 // reader answers as it does with no answer: unavailable.
+// The shared reference data (docs/wip/DES-SSOT-P05.md §5.4) is read, not followed: src/reference-reader.js reads `theaters`
+// and `airfields` at start and at every mission load (app/sim-wiring.js). `references` exists from createApp on too.
 
 const { followCollection } = require('../sim/collection-follower');
 const { createFlightPlanSource } = require('../efsp/flight-plan-lookup');
+const { createReferenceReader } = require('../reference-reader');
+
+// What an answer says, without its asOf: the same answer read again at a mission load is no news.
+const said = (known) => JSON.stringify(known ? [known.state, known.value, known.reason] : null);
 
 /**
- * @param {{onBookings?: () => void}} [d] `onBookings` runs after every bookings.airspace answer
- * @returns {{flightPlans: {lookup: Function, list: Function}, bookings: () => object|null, start: (sot: object|null) => void, stop: () => void}}
+ * @param {object} [d]
+ * @param {() => void} [d.onBookings] runs after every bookings.airspace answer
+ * @param {() => void} [d.onReference] runs after a theaters or airfields answer that says something new
+ * @param {object} [d.references] a reader of src/reference-reader.js's shape to use instead of one built on start (the soak's)
+ * @returns {{flightPlans: {lookup: Function, list: Function}, bookings: () => object|null,
+ *   references: {theaters: () => object|null, airfields: () => object|null, refresh: () => Promise<void>},
+ *   start: (sot: object|null) => void, stop: () => void}}
  *   `bookings()` is the last bookings.airspace answer (a sot-client Known), or null
  */
-function createSotCollections({ onBookings = () => {} } = {}) {
+function createSotCollections({ onBookings = () => {}, onReference = () => {}, references: injected = null } = {}) {
   let flightPlans = null;
   let bookings = null;
+  let reader = injected;
   const flightPlanAnswer = { last: () => (flightPlans ? flightPlans.last() : null) };
+  const lastSaid = {};
+  const onAnswer = (kind, known) => {
+    const now = said(known);
+    if (now === lastSaid[kind]) return;
+    lastSaid[kind] = now;
+    onReference();
+  };
+  const references = {
+    theaters: () => (reader ? reader.theaters() : null),
+    airfields: () => (reader ? reader.airfields() : null),
+    refresh: () => (reader ? reader.refresh() : Promise.resolve()),
+  };
 
   function start(sot) {
     stop();
+    if (!injected) reader = createReferenceReader({ sot, onAnswer });
+    references.refresh();
     flightPlans = followCollection({ sot, domain: 'flight-plans', item: 'dd1801' });
     bookings = followCollection({ sot, domain: 'bookings', item: 'airspace', onAnswer: () => onBookings() });
   }
@@ -35,6 +61,7 @@ function createSotCollections({ onBookings = () => {} } = {}) {
   return {
     flightPlans: createFlightPlanSource(flightPlanAnswer),
     bookings: () => (bookings ? bookings.last() : null),
+    references,
     start,
     stop,
   };

@@ -587,7 +587,7 @@ class GrpcClient extends EventEmitter {
             const name = a.display_name || a.name;
             return {
               name,
-              icao:      null, // sim/mission-picture.js fills it in from the theater's refdata
+              icao:      null, // sim/mission-picture.js fills it in from the SOT's airfields
               coalition: this._coalNum(a.coalition),
               lat:       a.position ? a.position.lat  : 0,
               lon:       a.position ? a.position.lon  : 0,

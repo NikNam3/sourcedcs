@@ -78,7 +78,8 @@ const log = require('../log').logger('efsp');
  *   (theater-context.js); the FlightDataStore writes a block's text with it. A fixture
  *   that omits it has none: block texts are plain feet.
  * @param {{namesToIcao:Function}} [deps.airfields] the airfield index (src/airfields.js) a typed divert destination is
- *   named through; the composition root passes its one index, a caller that omits it gets one built now from `env`.
+ *   named through; the composition root passes its one index (on the SOT's airfields answer), a caller that omits it gets
+ *   one with no answer: no name has an ICAO code.
  * @param {{read:string, write:string}} [deps.paths] where the Board snapshot is read from and written to.
  *   Resolved when createEfsp is called, not when this file is required.
  *   Overridable so tests exercise the restore/persist path against a temp
@@ -89,7 +90,7 @@ const log = require('../log').logger('efsp');
  *   data/ now; see src/state-paths.js.
  */
 function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({ env }), stereoRoutes = createStereoRoutes({ env }), clock = WALL_CLOCK, wallClock = WALL_CLOCK, nlaGuardMs = NLA_GUARD_MS, transitionAltFt, currentTheater = () => null, locateTrack = null, onNlaDelta = null, airborneEvidence = null, isAbsent = () => false, archiveRetentionMs = undefined,
-  airfields = createAirfieldIndex(env),
+  airfields = createAirfieldIndex(),
   paths = statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, env),
   standingPaths = statePaths('efsp-airspaces.json', env.CRCSYNC_EFSP_AIRSPACES_PATH, env) } = {}) {
   // The Facilities' config and the stereo routes are read when they are built: the composition root builds them and

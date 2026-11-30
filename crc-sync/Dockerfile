@@ -6,9 +6,10 @@ COPY package.json package-lock.json ./
 COPY --from=sotclient . /sot-client
 RUN npm ci --omit=dev
 COPY . .
-# Shared reference data (repo refdata/, the theater table), from the named build
-# context `refdata` (docker build --build-context refdata=../refdata).
-# src/refdata.js resolves <service root>/../refdata, which is /refdata here.
+# Shared reference data (repo refdata/), from the named build context `refdata`
+# (docker build --build-context refdata=../refdata). Nothing in src/ reads it any
+# more: theaters and airfields come from the SOT (docs/wip/DES-SSOT-P05.md §5.4).
+# The copy goes with refdata/ itself (§6 step 5).
 COPY --from=refdata . /refdata
 # The DCS-gRPC protos (repo dcs-grpc-protos/, shared with the SOT), from the
 # named build context `dcsprotos`. src/grpc-client.js resolves
