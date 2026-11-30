@@ -421,5 +421,5 @@ volumes:
   casdoor-conf:
   sourcedcs-web-data:
   crc-sync-state:
-  # The SOT's Postgres data (sot-postgres). No backup yet: one must exist before SSOT phase 4 merges (DES-SSOT).
+  # The SOT's Postgres data (sot-postgres). Dumped nightly by sot-backup into ../backups/sot (infra/RUNBOOK.md).
   sot-pgdata:
