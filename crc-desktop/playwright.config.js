@@ -36,7 +36,7 @@ if (!Number.isInteger(LANE) || LANE < 0 || LANE > 19) {
 // e2e/tools/run-order.js starts the two servers itself and runs one spec file at a time against them,
 // to prove a file does not depend on which ran before it; it sets this so Playwright reuses them.
 const REUSE = process.env.E2E_REUSE_SERVERS === '1';
-const CRC_SYNC_PORT = 3010 + LANE;
+const CRC_SYNC_PORT = harness.syncPortOf(LANE);
 const APP_PORT = 3110 + LANE;
 
 // Every piece of crc-sync's durable state is redirected into a throwaway directory (e2e/helpers/harness-env.js builds the

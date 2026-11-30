@@ -18,10 +18,15 @@ const { fakeDcsPort } = require('./fake-dcs');
 const SYNC_DIR = path.join(__dirname, '..', '..', '..', 'crc-sync');
 const SOT_DIR = path.join(__dirname, '..', '..', '..', 'sot');
 
+/** crc-sync's port for an E2E_LANE (playwright.config.js checks the lane). */
+const syncPortOf = (lane) => 3010 + lane;
 /** Where the harness's SOT listens: next to crc-sync's port, so every lane has its own. */
 const sotPort = (syncPort) => syncPort + 300;
-// The one key crc-sync and the harness's SOT share. A throwaway value: the SOT is on loopback and lives for one run.
+// The keys of the harness's SOT, throwaway values: the SOT is on loopback and lives for one run. crc-sync's, and
+// sourcedcs-web's, which the specs send flight plans and bookings with (helpers/sot.js), as the web does. The SOT
+// refuses two apps with one key, so they differ.
 const SOT_KEY = 'e2e-harness-sot-key';
+const SOT_WEB_KEY = 'e2e-harness-web-key';
 const STEREO_FIXTURE = path.join(__dirname, '..', 'fixtures', 'l16-stereo-routes.json');
 
 // Written once at the first boot and kept across resets: read-only inputs, not state the service writes. `terrain` is the
@@ -75,18 +80,21 @@ function syncEnv(stateDir, port) {
     // The harness's SOT (sotEnv). Set here, so a CRCSYNC_SOT_URL in crc-sync/.env never points a run at a real SOT.
     CRCSYNC_SOT_URL: `http://127.0.0.1:${sotPort(Number(port))}`,
     SOT_KEY_CRC_SYNC: SOT_KEY,
+    // The calendar's booking link, fixed so a developer's crc-sync/.env cannot change it (airspace-panel.spec.js).
+    CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL: 'https://sourcedcs.page',
   };
 }
 
 /**
  * The harness SOT's environment, next to crc-sync on `syncPort`: it reads the sim from the same fake DCS port, so with no
- * fake DCS started it answers NO_DCS. Only crc-sync's key: the caller drops every other SOT_* variable it inherits.
+ * fake DCS started it answers NO_DCS. Only the two harness keys: the caller drops every other SOT_* variable it inherits.
  */
 function sotEnv(syncPort) {
   return {
     PORT: String(sotPort(syncPort)),
     SOT_DCS_GRPC_HOST: `127.0.0.1:${fakeDcsPort(syncPort)}`,
     SOT_KEY_CRC_SYNC: SOT_KEY,
+    SOT_KEY_SOURCEDCS_WEB: SOT_WEB_KEY,
   };
 }
 
@@ -114,4 +122,4 @@ function wipeState(stateDir) {
   seedAirspaces(stateDir);
 }
 
-module.exports = { SYNC_DIR, SOT_DIR, STEREO_FIXTURE, syncEnv, sotEnv, sotPort, seedState, wipeState };
+module.exports = { SYNC_DIR, SOT_DIR, STEREO_FIXTURE, SOT_WEB_KEY, syncEnv, sotEnv, sotPort, syncPortOf, seedState, wipeState };

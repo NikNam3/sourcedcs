@@ -5,7 +5,8 @@
  * The file runs with the fake DCS (helpers/fake-dcs.js), so the SOT names a theater (Syria, TA 10,000 ft) and the limits
  * read as flight levels above it (D10: with no theater they are plain feet). The records here are still injected the way
  * the wire delivers them (an `efsp-airspace-delta`, through the client's own dispatcher), and the panel's sends are
- * captured through the sender setter, then answered with acks built from the ADR's wire shapes.
+ * captured through the sender setter, then answered with acks built from the ADR's wire shapes. The calendar chip's
+ * booking is real: sent to the harness SOT (helpers/sot.js), as sourcedcs-web books one.
  * What is under test is the panel: grouping, the Mine/All filter, the ⋯ menu and its reasons, the editor and the R3-23
  * lock, dirty marks, the conflict table, History, Delete, the ROUTE labels and the calendar chip.
  */
@@ -13,6 +14,7 @@
 const { test, expect } = require('./helpers/test');
 const { openPanel } = require('./helpers/app');
 const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
+const { seedSot } = require('./helpers/sot');
 
 useFakeDcs(test);
 
@@ -254,14 +256,21 @@ test('ROUTE: Confirm and Delay, never Approve or Deny; Delay takes a note', asyn
   expect(s).toMatchObject({ pos: 'CTR', id: 'IR-100', op: { kind: 'DelayActivation', note: 'after 1500Z' } });
 });
 
+// The booking is sent to the harness SOT as sourcedcs-web sends it; crc-sync's calendar frame carries it to the panel. An
+// injected frame raced crc-sync's own (empty) one, which replaced it. Sent once the theater is loaded (open waits for it):
+// crc-sync sends the calendar on a bookings answer, and a theater change alone re-sends it only on the minute ticker.
 test('the calendar chip: the next booking in real UTC with the booking link', async ({ page }) => {
   await open(page, ['AP']);
-  await page.evaluate(() => crc.msgRegistry.dispatchEfspMessage({
-    version: 1, type: 'efsp-airspace-calendar', theater: 'Syria', bookingUrl: 'https://sourcedcs.page/bookings.html',
-    byAirspace: { 'R-TOROS': [{ startUtc: '2099-10-04T14:00:00.000Z', endUtc: '2099-10-04T16:00:00.000Z', by: 'Viper', altitudeFt: 23000 }] },
-  }));
-  const chip = card(page, 'R-TOROS').locator('.airspace-booking');
-  await expect(chip).toContainText('NEXT BOOKING 2099-10-04 1400Z–1600Z · Viper · FL230');
-  await expect(chip.locator('a')).toHaveAttribute('href', 'https://sourcedcs.page/bookings.html');
-  await expect(card(page, 'MOA-ADS').locator('.airspace-booking')).toContainText('NO BOOKING');
+  const { id } = await seedSot('bookings', 'airspace', { op: 'book', booking: {
+    airspaceRef: { theater: 'Syria', airspaceId: 'R-TOROS' }, altitudeFt: 23000,
+    startUtc: '2099-10-04T14:00:00.000Z', endUtc: '2099-10-04T16:00:00.000Z', bookedBy: { sub: 'e2e-viper', name: 'Viper' },
+  } });
+  try {
+    const chip = card(page, 'R-TOROS').locator('.airspace-booking');
+    await expect(chip).toContainText('NEXT BOOKING 2099-10-04 1400Z–1600Z · Viper · FL230', { timeout: 10000 });
+    await expect(chip.locator('a')).toHaveAttribute('href', 'https://sourcedcs.page/bookings.html');
+    await expect(card(page, 'MOA-ADS').locator('.airspace-booking')).toContainText('NO BOOKING');
+  } finally {
+    await seedSot('bookings', 'airspace', { op: 'cancel', id });
+  }
 });
