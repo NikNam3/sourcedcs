@@ -15,7 +15,7 @@ const auth = require('../auth');
 const { createAtisTransmitHandler } = require('../atis-transmit');
 const { readRefdata } = require('../refdata');
 const { haversineM } = require('../geo');
-const { lookupFlightPlan, toFlightDataFiledSeed, listFiledFlightPlans } = require('../efsp/flight-plan-lookup');
+const { toFlightDataFiledSeed } = require('../efsp/flight-plan-lookup');
 const authLog = require('../log').logger('auth');
 const fplLog = require('../log').logger('efsp:flight-plan-lookup');
 const stereoLog = require('../log').logger('efsp:stereo-routes');
@@ -134,9 +134,13 @@ function mountAuthRoutes(app, { env }) {
   });
 }
 
+// An old answer's marks, for a flight-plan route's body.
+const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
+
 /**
  * @param {import('express').Express} app
  * @param {object} deps
+ * @param {{lookup: Function, list: Function}} deps.flightPlans the DD1801 reader (app/sot-collections.js)
  * @param {object} deps.atisStore
  * @param {object} deps.grpcClient
  * @param {object} deps.wsHub `setAtisActive`, `getMissionData`
@@ -146,7 +150,7 @@ function mountAuthRoutes(app, { env }) {
  * @param {object} deps.efspInstrumentation `metricsHttp`, `trafficCountHttp`
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  */
-function mountApiRoutes(app, { atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation, terrainStore, serverResources = null }) {
+function mountApiRoutes(app, { flightPlans, atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation, terrainStore, serverResources = null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
   // ATIS on one or two frequencies (docs/adr/0158 §5); ownership per frequency, see src/atis-store.js and src/atis-transmit.js.
   app.post('/api/atis-transmit', auth.requireAuth, createAtisTransmitHandler({ atisStore, grpcClient, wsHub }));
@@ -157,33 +161,26 @@ function mountApiRoutes(app, { atisStore, grpcClient, wsHub, stereoRoutes, theat
       .catch(err => res.status(503).json({ error: err.message }));
   });
 
-  // EFSP CreateStrip pre-fill — looks up a pilot-submitted DD1801 flight plan
-  // from sourcedcs-web by callsign (crc-sync/src/efsp/flight-plan-lookup.js).
-  // lookupFlightPlan() never throws/rejects by construction (see that
-  // module's own header comment) — this handler is still wrapped so a bug
-  // there can never become an unhandled rejection that crashes the process,
-  // same discipline the stores' apply catch-alls use (board-store.js's applyMutation() among them).
-  app.get('/api/flight-plan-lookup/:callsign', auth.requireAuth, async (req, res) => {
+  // EFSP CreateStrip pre-fill and the ops-filed queue: the DD1801 plans the SOT holds, read from the collection follower's
+  // kept answer (efsp/flight-plan-lookup.js, app/sot-collections.js), so nothing here waits on the network. An old answer
+  // (the SOT unreachable) is still served, marked `old` with its `asOf`. Still wrapped, so a bug there answers 503
+  // instead of throwing out of the handler.
+  app.get('/api/flight-plan-lookup/:callsign', auth.requireAuth, (req, res) => {
     try {
-      const result = await lookupFlightPlan(req.params.callsign);
+      const result = flightPlans.lookup(req.params.callsign);
       if (!result.found) return res.status(404).json({ found: false, reason: result.reason });
-      res.json({ found: true, seed: toFlightDataFiledSeed(result.plan) });
+      res.json({ found: true, seed: toFlightDataFiledSeed(result.plan), ...ageOf(result) });
     } catch (err) {
       fplLog.error('unexpected error, responding 503 instead of crashing', { err });
       res.status(503).json({ found: false, reason: 'lookup failed unexpectedly' });
     }
   });
 
-  // EFSP ops-filed queue — every currently-filed DD1801 plan
-  // (crc-sync/src/efsp/flight-plan-lookup.js's listFiledFlightPlans(), which
-  // itself talks to sourcedcs-web's service-token-gated /api/fpl1801/
-  // service/all). Same never-throws-out-of-the-handler discipline as
-  // /api/flight-plan-lookup above.
-  app.get('/api/flight-plan-list', auth.requireAuth, async (req, res) => {
+  app.get('/api/flight-plan-list', auth.requireAuth, (req, res) => {
     try {
-      const result = await listFiledFlightPlans();
+      const result = flightPlans.list();
       if (!result.ok) return res.status(503).json({ ok: false, reason: result.reason });
-      res.json({ ok: true, plans: result.plans });
+      res.json({ ok: true, plans: result.plans, ...ageOf(result) });
     } catch (err) {
       fplLog.error('unexpected error listing plans, responding 503 instead of crashing', { err });
       res.status(503).json({ ok: false, reason: 'list failed unexpectedly' });
@@ -196,8 +193,7 @@ function mountApiRoutes(app, { atisStore, grpcClient, wsHub, stereoRoutes, theat
   // Read-only — there is no editor this slice, and an editor cannot just POST
   // here, because guide §8.4 requires configuration changes to be versioned
   // and attributed. Same never-throws-out-of-the-handler discipline as the two
-  // flight-plan routes above, though nothing here does I/O: the table is
-  // already in memory.
+  // flight-plan routes above; the table is already in memory.
   app.get('/api/stereo-routes', auth.requireAuth, (_req, res) => {
     try {
       res.json({ ok: true, routes: stereoRoutes.getActiveStereoRoutes() });

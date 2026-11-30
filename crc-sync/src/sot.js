@@ -15,7 +15,7 @@ function createSot(env, { createSotClient } = {}) {
   const baseUrl = env.CRCSYNC_SOT_URL || '';
   const appKey = env.SOT_KEY_CRC_SYNC || '';
   if (!baseUrl || !appKey) {
-    log.warn('no source of truth configured: the mission clock shows the wall clock', {
+    log.warn('no source of truth configured: the mission clock shows the wall clock and flight plans are unavailable', {
       missing: [!baseUrl && 'CRCSYNC_SOT_URL', !appKey && 'SOT_KEY_CRC_SYNC'].filter(Boolean),
     });
     return null;

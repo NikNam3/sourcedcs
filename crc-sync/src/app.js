@@ -11,6 +11,7 @@
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        archiving finished flights
 //   app/airport-weather.js, app/active-runway.js      weather and the wind-derived runways
 //   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
+//   app/sot-collections.js the SOT collections (DD1801 flight plans) the routes read
 // The two real cycles (hub <-> producers, Boards <-> hint monitor) are closed by app/late-binding.js, nowhere else.
 
 const express     = require('express');
@@ -52,6 +53,7 @@ const { createActiveRunwayFromWind } = require('./app/active-runway');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture, wireSessionRolls } = require('./app/sim-wiring');
+const { createSotCollections } = require('./app/sot-collections');
 
 /**
  * The NLA double-tap guard's length in ms. Only the e2e harness (CRCSYNC_TEST_RESET=1) may change it, with
@@ -213,7 +215,8 @@ function createApp(deps = {}) {
   const missionPicture = wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  mountApiRoutes(app, { atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });
+  const collections = createSotCollections();
+  mountApiRoutes(app, { flightPlans: collections.flightPlans, atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.
   // Required only here: test-reset.js mints its boot id (crypto.randomUUID) when loaded, and the soak's
@@ -247,7 +250,7 @@ function createApp(deps = {}) {
     coverageEngine: radarPicture.coverageEngine, collabStore, missionState, missionPicture,
   });
 
-  const sim = createSimWiring({ env, sot: deps.sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext });
+  const sim = createSimWiring({ env, sot: deps.sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext, collections });
   const timers = [];
   let started = false;
 

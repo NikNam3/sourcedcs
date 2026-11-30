@@ -1,8 +1,9 @@
 'use strict';
 
 // Ties the SOT's sim answers to crc-sync (docs/adr/0167, docs/wip/DES-SSOT.md): `sim.time` into the mission clock
-// (sim/sim-time-poll.js) and its theater into the mission picture (sim/mission-picture.js), and `sim.mission` into the
-// mission session (sim/mission-follower.js). One SOT client for both, built on start() from the injected env (src/sot.js).
+// (sim/sim-time-poll.js) and its theater into the mission picture (sim/mission-picture.js), `sim.mission` into the
+// mission session (sim/mission-follower.js), and the collections' followers (app/sot-collections.js). One SOT client for
+// all, built on start() from the injected env (src/sot.js).
 // An injected clock (the soak's) is not polled, and an injected session (the soak's) is not followed: the soak names its
 // own time and mission. wireMissionPicture is what a ready picture does, wireSessionRolls what a roll does.
 
@@ -24,10 +25,11 @@ const log = require('../log').logger('app');
  * @param {{apply: Function}} d.missionSession
  * @param {{broadcastGameTime: Function, broadcastTheater: Function}} d.wsHub
  * @param {{noteClock: () => boolean}} d.theaterContext
+ * @param {{start: Function, stop: Function}} [d.collections] app/sot-collections.js's; started with the same client
  * @returns {{start: () => void, stop: () => void, polling: () => boolean}} `polling()` is true while the sim.time poll runs
  *   (a clock to poll and a SOT to ask): the clock-source ticker stands in for it otherwise (app/tickers.js)
  */
-function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionClock, missionPicture, missionSession, wsHub, theaterContext }) {
+function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionClock, missionPicture, missionSession, wsHub, theaterContext, collections }) {
   let stopPoll = () => {};
   let follower = { stop() {} };
   let polling = false;
@@ -40,18 +42,20 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
   };
 
   function start() {
-    if (!pollClock && !followSession) return;
+    if (!pollClock && !followSession && !collections) return;
     const sot = sotDep !== undefined ? sotDep : createSot(env);
     if (pollClock) {
       stopPoll = startSimTimePoll({ sot, clock: missionClock, onApplied: onSimTimeApplied });
       polling = sot !== null;
     }
     if (followSession) follower = followMission({ sot, session: missionSession });
+    if (collections) collections.start(sot);
   }
 
   function stop() {
     stopPoll();
     follower.stop();
+    if (collections) collections.stop();
     stopPoll = () => {};
     follower = { stop() {} };
     polling = false;
