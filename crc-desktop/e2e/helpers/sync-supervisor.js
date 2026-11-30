@@ -22,6 +22,7 @@ const SOT_START_MS = 30000;
 const SYNC_PORT = Number(process.env.PORT);
 let child = null;
 let sot = null;
+let importer = null;
 let stopping = false;
 
 // The inherited environment without any SOT_* (a developer's SOT_KEY_*, SOT_URL or database URL), plus `own`.
@@ -56,11 +57,14 @@ function importReference() {
     const tool = spawn(process.execPath, ['tools/import-reference.ts', REFDATA_DIR], {
       cwd: SOT_DIR, stdio: ['ignore', 'pipe', 'pipe'], env: withoutSot(importEnv(SYNC_PORT)),
     });
+    importer = tool;
     let output = '';
     tool.stdout.on('data', (d) => { output += d; });
     tool.stderr.on('data', (d) => { output += d; });
     tool.once('error', reject);
     tool.once('exit', (code, signal) => {
+      importer = null;
+      if (stopping) return; // stopAll killed it and exits itself
       if (code === 0) resolve();
       else reject(new Error(`the reference import failed (${signal || code}):\n${output.trim()}`));
     });
@@ -80,7 +84,7 @@ function run() {
 // Stops whatever still runs, then exits with `code`.
 function stopAll(code, sig = 'SIGTERM') {
   stopping = true;
-  const running = [child, sot].filter(Boolean);
+  const running = [child, importer, sot].filter(Boolean);
   if (running.length === 0) process.exit(code);
   let left = running.length;
   for (const p of running) {

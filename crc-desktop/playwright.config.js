@@ -92,7 +92,8 @@ module.exports = {
       // asks whether it is listening, which is the actual question.
       port: CRC_SYNC_PORT,
       reuseExistingServer: REUSE,
-      timeout: 60000,
+      // The SOT's start and its reference import (about 20 s) come before crc-sync's own start.
+      timeout: 120000,
       env: { ...syncEnv, E2E_STATE_DIR: STATE_DIR },
     },
     {
