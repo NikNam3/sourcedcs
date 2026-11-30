@@ -213,3 +213,11 @@ test('no deploy pull names sot-backup', () => {
     assert.ok(!line.trim().split(/\s+/).includes('sot-backup'), `pull names sot-backup: ${line.trim()}`);
   }
 });
+
+// An app id exists only through its key in the SOT's environment (docs/wip/DES-SSOT-P05.md §5.2): admin sends the
+// reference domains by hand and through the import, and atobrief reads them.
+test('sot has the admin and atobrief keys', () => {
+  const env = listOf(service('sot'), 'environment');
+  assert.ok(env.includes('SOT_KEY_ADMIN=${SOT_KEY_ADMIN:-}'), 'sot needs SOT_KEY_ADMIN');
+  assert.ok(env.includes('SOT_KEY_ATOBRIEF=${SOT_KEY_ATOBRIEF:-}'), 'sot needs SOT_KEY_ATOBRIEF');
+});

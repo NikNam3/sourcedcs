@@ -3,4 +3,4 @@ tests
 .env
 .env.*
 *.log
-tools
+tools/harness-server.ts

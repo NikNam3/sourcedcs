@@ -184,9 +184,10 @@ test('a theater that airfields still name cannot be deleted', () =>
     const refused = await send(db, defs.theaters, 'theaters', { op: 'delete', key: 'Syria' });
     assert.equal(refused.status, 409);
     assert.equal(errorOf(refused), 'Theater Syria still has 2 airfields');
-    for (const key of ['Syria/16', 'Syria/8']) {
-      assert.equal((await send(db, defs.airfields, 'airfields', { op: 'delete', key })).status, 200);
-    }
+    assert.equal((await send(db, defs.airfields, 'airfields', { op: 'delete', key: 'Syria/16' })).status, 200);
+    const one = await send(db, defs.theaters, 'theaters', { op: 'delete', key: 'Syria' });
+    assert.equal(errorOf(one), 'Theater Syria still has 1 airfield');
+    assert.equal((await send(db, defs.airfields, 'airfields', { op: 'delete', key: 'Syria/8' })).status, 200);
     assert.equal((await send(db, defs.theaters, 'theaters', { op: 'delete', key: 'Syria' })).status, 200);
   }));
 

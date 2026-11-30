@@ -11,9 +11,12 @@ import { submitChange } from '../src/changes.ts';
 import type { Db } from '../src/db/db.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPgDb } from '../src/db/pg.ts';
+import { createAirfieldsDomain } from '../src/domains/airfields/domain.ts';
 import { createBookingsDomain } from '../src/domains/bookings/domain.ts';
 import { createFlightPlansDomain } from '../src/domains/flight-plans/domain.ts';
 import type { Domain, ItemDef } from '../src/domains/registry.ts';
+import { createTheatersDomain } from '../src/domains/theaters/domain.ts';
+import { createWeaponsDomain } from '../src/domains/weapons/domain.ts';
 import { createNotesTable } from './helpers/fake-domain.ts';
 import {
   ACTOR,
@@ -104,6 +107,141 @@ test('Postgres: two book sends for one block at once give one 200 and one 409, a
     const seed = { op: 'book', booking: { ...booking, airspaceRef: { theater: 'Syria', airspaceId: 'R-2' } } };
     assert.deepEqual(await twoAtOnce(db, domain, 'airspace', seed, { op: 'book', booking }), [200, 409]);
     assert.equal(await count(db, 'sot_bookings.airspace'), 2);
+  }),
+);
+
+// The theater-row races: a theater change and an airfield put for that theater at once, on two topics, so only the
+// theater row's lock orders them. The first send holds its lock until it commits (its pause comes after its apply);
+// the second starts during that pause.
+const SYRIA = { utcOffsetHours: 3, transitionAltFt: 10000 };
+const INCIRLIK = {
+  theater: 'Syria',
+  dcsId: 16,
+  dcsName: 'Incirlik',
+  aliases: [],
+  icao: 'LTAG',
+  icaoKind: 'ICAO',
+  source: 'icao.json',
+};
+
+function itemAll(domain: Domain): ItemDef {
+  return domain.items['all'] ?? assert.fail(`${domain.name} has no item all`);
+}
+
+function sendAll(db: Db, domain: Domain, body: unknown, def = itemAll(domain)) {
+  return submitChange(db, { domain: domain.name, item: 'all', def, app: 'admin', actor: ACTOR, body, hub: QUIET_HUB });
+}
+
+// Holds the locks it took: the pause is after the apply, before the commit.
+function holding(def: ItemDef): ItemDef {
+  return {
+    ...def,
+    apply: async (tx, value) => {
+      const outcome = await def.apply(tx, value);
+      await delay(RACE_PAUSE_MS);
+      return outcome;
+    },
+  };
+}
+
+// Starts once the first send holds its locks.
+function late(def: ItemDef): ItemDef {
+  return {
+    ...def,
+    apply: async (tx, value) => {
+      await delay(RACE_PAUSE_MS / 4);
+      return def.apply(tx, value);
+    },
+  };
+}
+
+// A Syria record, and a second pool connection open, so neither send waits for one.
+async function withSyria(db: Db): Promise<void> {
+  assert.equal((await sendAll(db, createTheatersDomain(), { op: 'put', key: 'Syria', record: SYRIA })).status, 200);
+  await Promise.all([db.query('select pg_sleep(0.05)'), db.query('select pg_sleep(0.05)')]);
+}
+
+async function orphans(db: Db): Promise<number> {
+  const { rows } = await db.query<{ n: number }>(
+    `select count(*)::int as n from sot_airfields.airfields a
+     where not exists (select 1 from sot_theaters.theaters t where t.key = a.record->>'theater')`,
+  );
+  return rows[0]?.n ?? -1;
+}
+
+// Either order gives one 200 and one 409, and never an airfield without its theater.
+async function deleteAndPutAtOnce(db: Db, first: 'delete' | 'put'): Promise<Record<string, number>> {
+  const theaters = createTheatersDomain();
+  const airfields = createAirfieldsDomain();
+  await withSyria(db);
+  const [deleted, put] = await Promise.all([
+    sendAll(db, theaters, { op: 'delete', key: 'Syria' }, (first === 'delete' ? holding : late)(itemAll(theaters))),
+    sendAll(
+      db,
+      airfields,
+      { op: 'put', key: 'Syria/16', record: INCIRLIK },
+      (first === 'put' ? holding : late)(itemAll(airfields)),
+    ),
+  ]);
+  return { delete: deleted.status, put: put.status, orphans: await orphans(db) };
+}
+
+test('Postgres: a theater delete first, then an airfield put for it, gives 200 and 409, and no orphan', { skip }, () =>
+  withFreshDatabase(async (db) => {
+    assert.deepEqual(await deleteAndPutAtOnce(db, 'delete'), { delete: 200, put: 409, orphans: 0 });
+  }),
+);
+
+test('Postgres: an airfield put first, then a theater delete, gives 200 and 409, and no orphan', { skip }, () =>
+  withFreshDatabase(async (db) => {
+    assert.deepEqual(await deleteAndPutAtOnce(db, 'put'), { delete: 409, put: 200, orphans: 0 });
+  }),
+);
+
+// The put's lock is FOR KEY SHARE, which a theater put (an update of the record, not the key) does not block.
+test('Postgres: an airfield put does not wait for a theater put of its theater', { skip }, () =>
+  withFreshDatabase(async (db) => {
+    const theaters = createTheatersDomain();
+    const airfields = createAirfieldsDomain();
+    await withSyria(db);
+    const done: string[] = [];
+    await Promise.all([
+      sendAll(
+        db,
+        theaters,
+        { op: 'put', key: 'Syria', record: { ...SYRIA, utcOffsetHours: 2 } },
+        holding(itemAll(theaters)),
+      ).then((result) => done.push(`theater ${String(result.status)}`)),
+      sendAll(db, airfields, { op: 'put', key: 'Syria/16', record: INCIRLIK }, late(itemAll(airfields))).then(
+        (result) => done.push(`airfield ${String(result.status)}`),
+      ),
+    ]);
+    assert.deepEqual(done, ['airfield 200', 'theater 200']);
+  }),
+);
+
+// The same for weapons: a dcs-names put locks its codes row for key share, which a codes put does not block.
+test('Postgres: a dcs-names put does not wait for a codes put of its code', { skip }, () =>
+  withFreshDatabase(async (db) => {
+    const weapons = createWeaponsDomain();
+    const item = (name: string) => weapons.items[name] ?? assert.fail(`weapons has no item ${name}`);
+    const send = (name: string, body: unknown, def = item(name)) =>
+      submitChange(db, { domain: 'weapons', item: name, def, app: 'admin', actor: ACTOR, body, hub: QUIET_HUB });
+    const code = { name: 'AGM-65D', full: 'AGM-65D Maverick', cat: 'agm' };
+    assert.equal((await send('codes', { op: 'put', key: '65D', record: code })).status, 200);
+    await Promise.all([db.query('select pg_sleep(0.05)'), db.query('select pg_sleep(0.05)')]);
+    const done: string[] = [];
+    await Promise.all([
+      send('codes', { op: 'put', key: '65D', record: { ...code, name: 'AGM-65' } }, holding(item('codes'))).then(
+        (result) => done.push(`codes ${String(result.status)}`),
+      ),
+      send(
+        'dcs-names',
+        { op: 'put', key: 'AGM-65D', record: { cat: 'agm', code: '65D' } },
+        late(item('dcs-names')),
+      ).then((result) => done.push(`dcs-names ${String(result.status)}`)),
+    ]);
+    assert.deepEqual(done, ['dcs-names 200', 'codes 200']);
   }),
 );
 

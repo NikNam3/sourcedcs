@@ -376,6 +376,10 @@ services:
       - SOT_DCS_GRPC_HOST=${CRCSYNC_DCS_GRPC_HOST:-server.sourcedcs.page:50051}
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
+      - SOT_KEY_ATOBRIEF=${SOT_KEY_ATOBRIEF:-}
+      # app admin: the human, sending the reference domains by hand
+      # (tools/send.ts) and through the one-shot import.
+      - SOT_KEY_ADMIN=${SOT_KEY_ADMIN:-}
       # The V8 heap stays well under mem_limit (160m): 64 MB old space plus
       # the young generation is about 112 MB (v8 heap_size_limit), so the
       # heap runs out before the kernel kills the process.

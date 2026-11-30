@@ -17,7 +17,7 @@ function namesOf(airfield: Airfield): string[] {
 export async function airfieldRules(tx: Db, op: RecordOp<Airfield>): Promise<void> {
   if (op.op === 'delete') return;
   const airfield = op.record;
-  if (!(await lockTheater(tx, airfield.theater, 'share'))) {
+  if (!(await lockTheater(tx, airfield.theater, 'key share'))) {
     throw new DomainRefusal(409, `Theater ${airfield.theater} not found`);
   }
   const others = (await airfieldsOf(tx, airfield.theater, op.key)).map((row) => ({
@@ -39,5 +39,10 @@ export async function airfieldRules(tx: Db, op: RecordOp<Airfield>): Promise<voi
 export async function theaterDeleteRule(tx: Db, theater: string): Promise<void> {
   if (!(await lockTheater(tx, theater, 'update'))) return;
   const count = await countAirfieldsOf(tx, theater);
-  if (count > 0) throw new DomainRefusal(409, `Theater ${theater} still has ${String(count)} airfields`);
+  if (count > 0) {
+    throw new DomainRefusal(
+      409,
+      `Theater ${theater} still has ${String(count)} ${count === 1 ? 'airfield' : 'airfields'}`,
+    );
+  }
 }

@@ -10,8 +10,9 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY . .
-# Shared from the repo root through named build contexts: the reference tables (refdata/theaters.json) and the
-# DCS-gRPC protos. Both land next to /app, where <sot root>/../refdata and <sot root>/../dcs-grpc-protos find them.
+# Shared from the repo root through named build contexts: the reference tables (refdata/, read only by the one-shot
+# tools/import-reference.ts /refdata) and the DCS-gRPC protos (next to /app, where <sot root>/../dcs-grpc-protos
+# finds them).
 COPY --from=refdata . /refdata
 COPY --from=dcsprotos . /dcs-grpc-protos
 
