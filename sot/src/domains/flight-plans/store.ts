@@ -1,0 +1,44 @@
+// sot_flight_plans.plans: one row per active plan. The row's id is the plan's id and is added to the record on
+// read, so the record never holds a second copy of it.
+
+import type { Db } from '../../db/db.ts';
+
+export type PlanRecord = Record<string, unknown> & { aircraftId: string };
+export type StoredPlan = PlanRecord & { id: number };
+
+// Inserts the plan, or answers the id of the plan already filed for its callsign.
+export async function insertPlan(
+  tx: Db,
+  record: PlanRecord,
+): Promise<{ inserted: true; id: number } | { inserted: false; existingId: number }> {
+  const { rows } = await tx.query<{ id: unknown }>(
+    'insert into sot_flight_plans.plans (aircraft_id, record) values ($1, $2::jsonb) ' +
+      'on conflict (aircraft_id) do nothing returning id',
+    [record.aircraftId, JSON.stringify(record)],
+  );
+  const row = rows[0];
+  if (row !== undefined) return { inserted: true, id: Number(row.id) };
+  const existing = await tx.query<{ id: unknown }>('select id from sot_flight_plans.plans where aircraft_id = $1', [
+    record.aircraftId,
+  ]);
+  const found = existing.rows[0];
+  if (found === undefined) throw new Error(`plan for ${record.aircraftId} conflicted but has no row`);
+  return { inserted: false, existingId: Number(found.id) };
+}
+
+// Deletes the given ids and answers the ones that were there, in id order.
+export async function deletePlans(tx: Db, ids: readonly number[]): Promise<number[]> {
+  const { rows } = await tx.query<{ id: unknown }>(
+    'delete from sot_flight_plans.plans where id = any($1::bigint[]) returning id',
+    [ids],
+  );
+  return rows.map((row) => Number(row.id)).sort((a, b) => a - b);
+}
+
+// Every plan with its id, ordered by id.
+export async function listPlans(db: Db): Promise<StoredPlan[]> {
+  const { rows } = await db.query<{ id: unknown; record: PlanRecord }>(
+    'select id, record from sot_flight_plans.plans order by id',
+  );
+  return rows.map((row) => ({ ...row.record, id: Number(row.id) }));
+}

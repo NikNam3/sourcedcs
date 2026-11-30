@@ -14,7 +14,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 test('migrate applies the shipped migrations once, core first, and the epoch is a UUID', async () => {
   const db = await createPgliteDb();
   try {
-    assert.deepEqual(await migrate(db), ['core/0001_core.sql', 'sim/0001_sim.sql']);
+    assert.deepEqual(await migrate(db), [
+      'core/0001_core.sql',
+      'flight-plans/0001_flight_plans.sql',
+      'sim/0001_sim.sql',
+    ]);
     assert.deepEqual(await migrate(db), []);
     const { rows } = await db.query<{ value: string }>("select value from sot_core.meta where key='epoch'");
     const [row] = rows;
