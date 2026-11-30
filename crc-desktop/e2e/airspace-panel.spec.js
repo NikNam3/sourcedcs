@@ -258,7 +258,7 @@ test('ROUTE: Confirm and Delay, never Approve or Deny; Delay takes a note', asyn
 
 // The booking is sent to the harness SOT as sourcedcs-web sends it; crc-sync's calendar frame carries it to the panel. An
 // injected frame raced crc-sync's own (empty) one, which replaced it. Sent once the theater is loaded (open waits for it):
-// crc-sync sends the calendar on a bookings answer, and a theater change alone re-sends it only on the minute ticker.
+// crc-sync re-sends the calendar on a bookings answer and on a theater change.
 test('the calendar chip: the next booking in real UTC with the booking link', async ({ page }) => {
   await open(page, ['AP']);
   const { id } = await seedSot('bookings', 'airspace', { op: 'book', booking: {
@@ -271,6 +271,6 @@ test('the calendar chip: the next booking in real UTC with the booking link', as
     await expect(chip.locator('a')).toHaveAttribute('href', 'https://sourcedcs.page/bookings.html');
     await expect(card(page, 'MOA-ADS').locator('.airspace-booking')).toContainText('NO BOOKING');
   } finally {
-    await seedSot('bookings', 'airspace', { op: 'cancel', id });
+    await seedSot('bookings', 'airspace', { op: 'cancel', id }).catch(() => {});
   }
 });

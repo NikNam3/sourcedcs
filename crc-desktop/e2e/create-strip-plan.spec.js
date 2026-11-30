@@ -11,10 +11,10 @@ const { seedSot } = require('./helpers/sot');
 
 const CALLSIGN = `FPL${Date.now() % 10000}`;
 
-/** The live Strip's flight data for a callsign, from the page's own state. */
-const flightDataOf = (page, callsign) => page.evaluate((cs) => {
+/** The live Strip for a callsign and its flight data, from the page's own state. */
+const stripOf = (page, callsign) => page.evaluate((cs) => {
   const s = crc.state.getAllEfspStrips().find(x => x.state !== 'DROPPED' && (crc.state.getEfspFlightData(x.flightDataId) || { identity: {} }).identity.callsign === cs);
-  return s ? crc.state.getEfspFlightData(s.flightDataId) : null;
+  return s ? { stripType: s.stripType, fd: crc.state.getEfspFlightData(s.flightDataId) } : null;
 }, callsign);
 
 test('CreateStrip fills a DEPARTURE from the DD1801 filed in the SOT', async ({ page }) => {
@@ -26,13 +26,15 @@ test('CreateStrip fills a DEPARTURE from the DD1801 filed in the SOT', async ({ 
     await openPanel(page, { signedOn: ['OPS'] });
     await page.locator('#efsp-new-strip-callsign').fill(CALLSIGN);
     await page.locator('#efsp-create-strip-btn').click();
-    await expect.poll(() => flightDataOf(page, CALLSIGN), { timeout: 15000 }).not.toBe(null);
-    const fd = await flightDataOf(page, CALLSIGN);
+    // The Strip can land before its flight data does: wait for the filed route itself.
+    await expect.poll(async () => (await stripOf(page, CALLSIGN))?.fd?.filed?.route ?? null, { timeout: 15000 }).toBe('DCT KEMER DCT');
+    const { stripType, fd } = await stripOf(page, CALLSIGN);
+    expect(stripType).toBe('DEPARTURE');
     expect(fd.identity.aircraftType).toBe('F16');
     expect(fd.filed).toMatchObject({
       departureAirport: 'LTAG', destinationAirport: 'LTAF', route: 'DCT KEMER DCT', requestedAltitude: '250', remarks: 'TRAINING',
     });
   } finally {
-    await seedSot('flight-plans', 'dd1801', { op: 'delete', id });
+    await seedSot('flight-plans', 'dd1801', { op: 'delete', id }).catch(() => {});
   }
 });
