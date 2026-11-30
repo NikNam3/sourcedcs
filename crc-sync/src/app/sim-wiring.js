@@ -62,7 +62,8 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
     if (theaterContext.noteClock()) wsHub.broadcastTheater();
     if (known && known.state === 'OK') {
       missionPicture.noteTheater(missionClock.theater);
-      rereadReferences();
+      // Only a fresh answer says the SOT answers again; an old one is the kept answer while it is down.
+      if (!known.old) rereadReferences();
     }
   };
 
