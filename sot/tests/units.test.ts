@@ -9,7 +9,8 @@ import { migrate } from '../src/db/migrate.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
 import type { ItemDef } from '../src/domains/registry.ts';
 import { createUnitsDomain } from '../src/domains/units/domain.ts';
-import { UNIT_KINDS, validateUnit } from '../src/domains/units/validate.ts';
+import { UNIT_KINDS } from '../src/domains/units/kinds.ts';
+import { type KindTable, validateUnit as validateWith } from '../src/domains/units/validate.ts';
 
 const ACTOR = { sub: null, name: 'admin' };
 const SAM_FILE = fileURLToPath(new URL('../../refdata/sam-systems.json', import.meta.url));
@@ -34,11 +35,11 @@ const SA2 = {
   priority: 1,
 };
 
-async function withDb(fn: (db: Db, all: ItemDef) => Promise<void>): Promise<void> {
+async function withDb(fn: (db: Db, all: ItemDef) => Promise<void>, kinds: KindTable = UNIT_KINDS): Promise<void> {
   const db = await createPgliteDb();
   try {
     await migrate(db);
-    const { all } = createUnitsDomain().items;
+    const { all } = createUnitsDomain(kinds).items;
     assert.ok(all !== undefined);
     await fn(db, all);
   } finally {
@@ -55,6 +56,8 @@ function put(db: Db, all: ItemDef, key: string, record: unknown): Promise<Change
   return send(db, all, { op: 'put', key, record });
 }
 
+const validateUnit = (key: string, record: Record<string, unknown>) => validateWith(UNIT_KINDS, key, record);
+
 function detail(key: string, record: unknown): string {
   const checked = validateUnit(key, record as Record<string, unknown>);
   assert.ok(!checked.ok, 'expected a refusal');
@@ -66,7 +69,7 @@ test('the domain is units, item all, sent by admin only; SAM is the only kind', 
   assert.equal(domain.name, 'units');
   assert.deepEqual(Object.keys(domain.items), ['all']);
   assert.deepEqual([...(domain.items.all?.senders ?? [])], ['admin']);
-  assert.deepEqual([...UNIT_KINDS], ['SAM']);
+  assert.deepEqual(Object.keys(UNIT_KINDS), ['SAM']);
 });
 
 test('a SAM put is stored and read back, and a delete removes it', () =>
@@ -153,3 +156,31 @@ test("today's SAM systems pass, priority their file index", () =>
       systems.map((system) => system.shortName),
     );
   }));
+
+// A throwaway second kind, only here: its check takes any priority, and it has no rules of its own.
+const TEST_KINDS: KindTable = {
+  ...UNIT_KINDS,
+  TEST: {
+    check: (key, record) =>
+      key === `TEST/${String(record.name)}`
+        ? { ok: true, value: { ...record, kind: 'TEST' } }
+        : { ok: false, detail: 'bad key' },
+  },
+};
+
+test('a second kind comes from its table entry alone, and the SAM priority rule does not touch it', () =>
+  withDb(async (db, all) => {
+    assert.equal((await put(db, all, 'SAM/SA-5', SA5)).status, 200);
+    assert.equal((await put(db, all, 'TEST/one', { kind: 'TEST', name: 'one', priority: 0 })).status, 200);
+    assert.equal((await put(db, all, 'TEST/two', { kind: 'TEST', name: 'two', priority: 0 })).status, 200);
+    assert.deepEqual(await put(db, all, 'SAM/SA-2', { ...SA2, priority: 0 }), {
+      status: 409,
+      error: 'Priority 0 is already SAM/SA-5',
+    });
+    const answer = await all.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(
+      (answer.value as { key: string }[]).map((row) => row.key),
+      ['SAM/SA-5', 'TEST/one', 'TEST/two'],
+    );
+  }, TEST_KINDS));
