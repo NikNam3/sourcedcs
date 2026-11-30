@@ -186,9 +186,15 @@ services:
       - GRADING_CHANNEL_ID=${GRADING_CHANNEL_ID}
       - CASDOOR_CLIENT_SECRET=${CASDOOR_CLIENT_SECRET}
       - RELEASE_UPLOAD_TOKEN=${RELEASE_UPLOAD_TOKEN}
-      - FLIGHT_PLAN_SERVICE_TOKEN=${FLIGHT_PLAN_SERVICE_TOKEN}
       - AIRSPACE_SERVICE_TOKEN=${AIRSPACE_SERVICE_TOKEN}
       - SOURCEDCS_CRCSYNC_URL=http://crc-sync:3000
+      # The SOT (docs/wip/DES-SSOT-P04.md): DD1801 plans and airspace bookings are written there. Its key must match
+      # the sot service's SOT_KEY_SOURCEDCS_WEB.
+      - SOURCEDCS_SOT_URL=http://sot:3100
+      - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
+    # Plain depends_on (started, not service_healthy): an unhealthy SOT must not fail a deploy (see sot below).
+    depends_on:
+      - sot
     networks:
       - web
     volumes:
@@ -251,8 +257,6 @@ services:
       - CRCSYNC_SRS_HOST=${CRCSYNC_SRS_HOST:-server.sourcedcs.page}
       - CRCSYNC_SRS_PORT=${CRCSYNC_SRS_PORT:-5002}
       - CRCSYNC_COALITION=${CRCSYNC_COALITION:-3}
-      - CRCSYNC_SOURCEDCS_WEB_URL=${CRCSYNC_SOURCEDCS_WEB_URL:-http://main-website:7000}
-      - FLIGHT_PLAN_SERVICE_TOKEN=${FLIGHT_PLAN_SERVICE_TOKEN}
       - AIRSPACE_SERVICE_TOKEN=${AIRSPACE_SERVICE_TOKEN}
       - CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL=${CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL:-https://sourcedcs.page}
       # MapTiler is the client basemap only (crc-sync docs/adr/0133); terrain is the DCS height cache in
@@ -266,7 +270,8 @@ services:
       - CRCSYNC_TERRAIN_CACHE_DIR=/app/state/terrain-cache
       # Where an out-of-date crc-desktop is pointed by the update-required frame (crc-sync docs/adr/0103).
       - CRCSYNC_DOWNLOAD_URL=${CRCSYNC_DOWNLOAD_URL:-https://sourcedcs.page/download.html}
-      # The SOT (docs/wip/DES-SSOT.md): crc-sync gets the theater and the mission time only from it. Its key must
+      # The SOT (docs/wip/DES-SSOT.md): crc-sync gets the theater, the mission time, the DD1801 plans and the
+      # airspace bookings only from it. Its key must
       # match the sot service's SOT_KEY_CRC_SYNC; unset, crc-sync runs without the SOT and shows the wall clock.
       - CRCSYNC_SOT_URL=http://sot:3100
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}

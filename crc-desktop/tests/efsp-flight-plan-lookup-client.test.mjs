@@ -8,7 +8,7 @@ import './helpers/client-env.mjs';
 
 import {
   lookupFlightPlanClient, FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS,
-  listFiledFlightPlansClient, FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS,
+  listFiledFlightPlansClient, FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS, filedPlanAsOfNote,
 } from '../app/public/js/panels/efsp/efsp-flight-plan-lookup.js';
 
 function fakeFetch(status, body) {
@@ -133,4 +133,21 @@ test('the auth headers callback is applied and the request hits /api/flight-plan
 
 test('FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS is a sane positive number', () => {
   assert.ok(FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS > 0);
+});
+
+// ── DES-SSOT-P04 §5.3: a plan from an old SOT answer says how old it is ──
+
+test('an old answer passes old and asOf through; a fresh one carries neither', async () => {
+  const seed = { route: 'DCT' };
+  const old = await lookupFlightPlanClient('VIPER1', { fetchImpl: fakeFetch(200, { found: true, seed, old: true, asOf: '2026-11-30T12:05:00.000Z' }), authHeaders: () => ({}) });
+  assert.deepEqual(old, { found: true, seed, old: true, asOf: '2026-11-30T12:05:00.000Z' });
+  const fresh = await lookupFlightPlanClient('VIPER1', { fetchImpl: fakeFetch(200, { found: true, seed }), authHeaders: () => ({}) });
+  assert.deepEqual(fresh, { found: true, seed });
+});
+
+test('filedPlanAsOfNote names the answer time in Zulu, hh:mmZ', () => {
+  assert.equal(filedPlanAsOfNote('2026-11-30T09:05:59.000Z'), 'filed plan as of 09:05Z');
+  assert.equal(filedPlanAsOfNote('2026-11-30T23:59:00.000+01:00'), 'filed plan as of 22:59Z');
+  assert.equal(filedPlanAsOfNote('garbage'), 'filed plan, time unknown');
+  assert.equal(filedPlanAsOfNote(undefined), 'filed plan, time unknown');
 });

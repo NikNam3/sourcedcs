@@ -145,7 +145,8 @@ registerEfspMessage('efsp-airspace-delta', (msg) => {
 });
 registerEfspStoreRedraw('airspaces', renderAirspacePanel);
 
-// The booking calendar (crc-sync's airspace-calendar.js, ADR 0098 §9): information only, it changes no state. The
+// The booking calendar (crc-sync's airspace-calendar.js, ADR 0098 §9): information only, it changes no state, and its
+// chip says when the SOT's bookings are old or unavailable (DES-SSOT-P04 §5.3). The
 // booking page's URL is also reported to the app's main process, which opens a link to that origin and no other (S-2PA0).
 registerEfspMessage('efsp-airspace-calendar', (msg) => {
   applyAirspaceCalendar(msg);

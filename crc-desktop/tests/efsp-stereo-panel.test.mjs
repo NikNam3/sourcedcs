@@ -175,6 +175,25 @@ test('with no stereo picked, the existing flight-plan pre-fill path is untouched
   assert.equal(sent[0].op.flightData.stereoRouteName, undefined);
 });
 
+test('a plan from an old SOT answer: CreateStrip says "filed plan as of hh:mmZ" (DES-SSOT-P04 §5.3)', async () => {
+  const { els, sent } = await mounted({
+    lookupSpy: async () => ({ found: true, seed: { route: 'DCT' }, old: true, asOf: '2026-11-30T12:05:00.000Z' }),
+  });
+  els['efsp-new-strip-callsign'].value = 'VIPER1';
+  els['efsp-create-strip-stereo'].value = '';
+  for (const fn of els['efsp-create-strip-btn']._listeners.click) await fn({});
+  assert.equal(sent[0].op.flightData.route, 'DCT');
+  assert.equal(els['efsp-create-strip-msg'].textContent, 'Creating (filed plan as of 12:05Z)…');
+});
+
+test('a plan from a fresh answer keeps today\'s note', async () => {
+  const { els } = await mounted({ lookupSpy: async () => ({ found: true, seed: { route: 'DCT' } }) });
+  els['efsp-new-strip-callsign'].value = 'VIPER1';
+  els['efsp-create-strip-stereo'].value = '';
+  for (const fn of els['efsp-create-strip-btn']._listeners.click) await fn({});
+  assert.equal(els['efsp-create-strip-msg'].textContent, 'Creating (flight plan found)…');
+});
+
 test('the picker resets after a filing, so the next Strip is not silently on the same route', async () => {
   const { els } = await mounted();
   els['efsp-new-strip-callsign'].value = 'PACK11';

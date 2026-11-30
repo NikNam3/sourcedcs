@@ -7,7 +7,7 @@ import { getActingPositions, sendEfspCreateStrip, sendEfspMutation } from '../ef
 import { facilityOfPosition } from '../facility-topology.js';
 import { getAllEfspStrips, getEfspFlightData, liveStripsForCallsign } from '../efsp-state.js';
 import { listStereoRoutesClient } from '../efsp-stereo-routes.js';
-import { lookupFlightPlanClient } from '../efsp-flight-plan-lookup.js';
+import { lookupFlightPlanClient, filedPlanAsOfNote } from '../efsp-flight-plan-lookup.js';
 import { refreshAtoImportButton } from '../ato-import.js';
 
 // Deliberately NOT window.prompt() — it's the only blocking native dialog
@@ -502,6 +502,7 @@ async function _submitCreateStrip() {
   const stereoRouteName = _stereoEligibleOrigin(origin) ? _selectedStereoName() : '';
 
   let seed = {};
+  let seedAsOf = null; // set when the plan came from an old SOT answer
   if (!stereoRouteName && origin.stripType !== 'ARRIVAL' && origin.stripType !== 'OVERFLIGHT' && origin.stripType !== 'MISSION') {
     _createStripLookupInFlight = true;
     if (_createStripInputEl) _createStripInputEl.disabled = true;
@@ -510,6 +511,7 @@ async function _submitCreateStrip() {
     try {
       const result = await lookupFlightPlanClient(callsign);
       if (result.found) seed = result.seed;
+      if (result.found && result.old) seedAsOf = result.asOf || '';
     } finally {
       // lookupFlightPlanClient is designed to never throw (see its own
       // header comment) — this finally is a defense-in-depth backstop, not
@@ -553,6 +555,7 @@ async function _submitCreateStrip() {
   _setCreateStripMsg(
     bindFlightDataId ? (origin.stripType === 'MISSION' ? `Fragging a mission line for ${boundCallsign || 'this flight'}…` : `Filing ${boundCallsign} against its ATO mission…`)
       : stereoRouteName ? `Creating (${stereoRouteName})…`
+        : seedAsOf !== null ? `Creating (${filedPlanAsOfNote(seedAsOf)})…`
         : seed.route ? 'Creating (flight plan found)…'
           : 'Creating…',
     false);

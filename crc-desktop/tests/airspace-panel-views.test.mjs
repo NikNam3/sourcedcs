@@ -5,7 +5,7 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { historyEntries, deleteBlockers } from '../app/public/js/panels/efsp/airspace-detail-views.js';
-import { applyAirspaceCalendar, nextBooking, formatBooking, _resetAirspaceCalendarForTest } from '../app/public/js/panels/efsp/airspace-calendar.js';
+import { applyAirspaceCalendar, nextBooking, formatBooking, bookingChipParts, _resetAirspaceCalendarForTest } from '../app/public/js/panels/efsp/airspace-calendar.js';
 import {
   applyEfspSnapshot, applyEfspAirspaceDelta, getAllEfspAirspaces, getEfspAirspaceEdits, _resetEfspStateForTest,
 } from '../app/public/js/panels/efsp/efsp-state.js';
@@ -152,6 +152,28 @@ test('calendar: the next booking not yet ended, real UTC with its date, who and 
   assert.equal(nextBooking('NOPE', 'Syria', now), null);
   assert.equal(formatBooking({ startUtc: '2026-10-04T23:00:00Z', endUtc: '2026-10-05T01:00:00Z', by: '', altitudeFt: null }), '2026-10-04 2300Z–2026-10-05 0100Z');
   assert.deepEqual(applyAirspaceCalendar({ byAirspace: 'bad' }).byAirspace, {}, 'a malformed frame leaves an empty calendar');
+  _resetAirspaceCalendarForTest();
+});
+
+test('calendar chip: OK as today, OLD adds "as of hh:mmZ", UNAVAILABLE says so (DES-SSOT-P04 §5.3)', () => {
+  _resetAirspaceCalendarForTest();
+  const fl = (ft) => `FL${ft / 100}`;
+  const now = Date.parse('2026-10-02T12:00:00Z');
+  const rows = { 'R-TOROS': [{ startUtc: '2026-10-04T14:00:00.000Z', endUtc: '2026-10-04T16:00:00.000Z', by: 'Viper', altitudeFt: 23000 }] };
+  const url = 'https://sourcedcs.page/bookings.html';
+  assert.equal(bookingChipParts('R-TOROS', 'Syria', now, fl), null, 'no frame yet, no link: no chip');
+
+  applyAirspaceCalendar({ theater: 'Syria', state: 'OK', asOf: null, bookingUrl: url, byAirspace: rows });
+  assert.deepEqual(bookingChipParts('R-TOROS', 'Syria', now, fl), { label: 'NEXT BOOKING', text: '2026-10-04 1400Z–1600Z · Viper · FL230', asOf: null });
+  assert.deepEqual(bookingChipParts('NOPE', 'Syria', now, fl), { label: 'NO BOOKING', text: null, asOf: null });
+
+  applyAirspaceCalendar({ theater: 'Syria', state: 'OLD', asOf: '2026-10-02T11:42:30.000Z', bookingUrl: url, byAirspace: rows });
+  assert.deepEqual(bookingChipParts('R-TOROS', 'Syria', now, fl), { label: 'NEXT BOOKING', text: '2026-10-04 1400Z–1600Z · Viper · FL230', asOf: 'as of 11:42Z' });
+
+  applyAirspaceCalendar({ theater: 'Syria', state: 'UNAVAILABLE', asOf: null, bookingUrl: url, byAirspace: {} });
+  assert.deepEqual(bookingChipParts('R-TOROS', 'Syria', now, fl), { label: 'BOOKINGS UNAVAILABLE', text: null, asOf: null });
+  applyAirspaceCalendar({ theater: 'Syria', state: 'UNAVAILABLE', asOf: null, byAirspace: {} });
+  assert.deepEqual(bookingChipParts('R-TOROS', 'Syria', now, fl), { label: 'BOOKINGS UNAVAILABLE', text: null, asOf: null }, 'shown with no link too');
   _resetAirspaceCalendarForTest();
 });
 

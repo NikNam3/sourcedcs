@@ -161,3 +161,25 @@ test('sot reads the sim from the same DCS-gRPC host as crc-sync', () => {
     'sot needs SOT_DCS_GRPC_HOST',
   );
 });
+
+// Flight plans and bookings come from the SOT (docs/wip/DES-SSOT-P04.md §6): crc-sync no longer pulls them from the web.
+test('crc-sync has no web pull env (CRCSYNC_SOURCEDCS_WEB_URL, FLIGHT_PLAN_SERVICE_TOKEN)', () => {
+  const env = listOf(service('crc-sync'), 'environment');
+  for (const name of ['CRCSYNC_SOURCEDCS_WEB_URL', 'FLIGHT_PLAN_SERVICE_TOKEN']) {
+    assert.ok(!env.some((e) => e.startsWith(`${name}=`)), `crc-sync still sets ${name}`);
+  }
+});
+
+test('main-website reaches the SOT at http://sot:3100 with its own key', () => {
+  const env = listOf(service('main-website'), 'environment');
+  assert.ok(env.includes('SOURCEDCS_SOT_URL=http://sot:3100'), 'main-website needs SOURCEDCS_SOT_URL');
+  assert.ok(env.includes('SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}'), 'main-website needs SOT_KEY_SOURCEDCS_WEB');
+});
+
+test('main-website and sot share a network, and main-website starts after sot without waiting for health', () => {
+  const web = service('main-website');
+  const sotNets = listOf(service('sot'), 'networks');
+  assert.ok(listOf(web, 'networks').some((n) => sotNets.includes(n)), 'main-website and sot share no network');
+  assert.deepStrictEqual(listOf(web, 'depends_on'), ['sot']);
+  assert.ok(!web.some((l) => l.includes('service_healthy')), 'main-website must not wait for service_healthy');
+});

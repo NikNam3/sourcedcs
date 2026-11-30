@@ -1,23 +1,19 @@
+// DD1801 plans from the SOT (src/efsp/flight-plan-lookup.js, docs/wip/DES-SSOT-P04.md §5.3): the lookup and the list read
+// the collection follower's kept answer, never the network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { lookupFlightPlan, toFlightDataFiledSeed, listFiledFlightPlans } = await import('../src/efsp/flight-plan-lookup.js');
+const { createFlightPlanSource, toFlightDataFiledSeed } = await import('../src/efsp/flight-plan-lookup.js');
 
-// Every test injects fetchImpl directly rather than mocking the global
-// `fetch` — matches the module's own injectable-for-tests design, and
-// means these tests can run in parallel with anything else that might
-// otherwise stub global fetch.
-
-function fakeFetch(status, body) {
-  return async () => ({
-    status, ok: status >= 200 && status < 300,
-    json: async () => body,
-  });
-}
+const AS_OF = '2026-11-30T12:05:00.000Z';
+const fakeFollower = (known) => ({ last: () => known });
+const OK = (plans, extra = {}) => ({ state: 'OK', value: plans, asOf: AS_OF, ...extra });
 
 function makePlan(overrides = {}) {
   return {
-    id: 'plan-1', route: 'DCT', levelValue: '250',
+    id: 'plan-1', aircraftId: 'VIPER1', submittedBy: { sub: 'user-sub-1', name: 'Alice' },
+    submittedAt: '2026-01-01T00:00:00.000Z',
+    route: 'DCT', levelValue: '250',
     depAerodrome: 'LTAG', destAerodrome: 'LTAC', otherInfo: 'DOF/260101',
     aircraftType: 'F16', wtc: 'M',
     fplMessage: '(FPL-VIPER1-IG...)', worldTour: false,
@@ -25,75 +21,81 @@ function makePlan(overrides = {}) {
   };
 }
 
-// ── lookupFlightPlan — the "never throws, never crashes crc-sync" contract ──
+// ── lookup: CreateStrip's pre-fill ─────────────────────────────────────────
 
-test('a successful lookup returns {found:true, plan}', async () => {
-  const plan = makePlan();
-  const result = await lookupFlightPlan('VIPER1', { fetchImpl: fakeFetch(200, plan) });
-  assert.deepEqual(result, { found: true, plan });
+test('lookup finds the plan filed for the callsign, case and spaces ignored as the web did', () => {
+  const source = createFlightPlanSource(fakeFollower(OK([makePlan({ id: 'other', aircraftId: 'EAGLE1' }), makePlan()])));
+  const result = source.lookup(' viper1 ');
+  assert.equal(result.found, true);
+  assert.equal(result.plan.id, 'plan-1');
+  assert.equal(result.old, undefined, 'a fresh answer is not marked');
+  assert.equal(result.asOf, undefined);
 });
 
-test('a 404 (no active plan for this callsign) is a normal not-found, not an error', async () => {
-  const result = await lookupFlightPlan('GHOST1', { fetchImpl: fakeFetch(404, {}) });
-  assert.equal(result.found, false);
-  assert.match(result.reason, /no active flight plan/);
+test('lookup: a callsign not in the answer is not filed', () => {
+  const source = createFlightPlanSource(fakeFollower(OK([makePlan()])));
+  assert.deepEqual(source.lookup('GHOST1'), { found: false, reason: 'no active flight plan for this callsign' });
 });
 
-test('a non-2xx, non-404 response is a graceful not-found with the status surfaced', async () => {
-  const result = await lookupFlightPlan('VIPER1', { fetchImpl: fakeFetch(503, {}) });
-  assert.equal(result.found, false);
-  assert.match(result.reason, /503/);
-});
-
-test('a network error (fetch rejects) never throws out of lookupFlightPlan — resolves {found:false} instead', async () => {
-  const throwingFetch = async () => { throw new Error('ECONNREFUSED'); };
-  await assert.doesNotReject(async () => {
-    const result = await lookupFlightPlan('VIPER1', { fetchImpl: throwingFetch });
-    assert.equal(result.found, false);
-    assert.match(result.reason, /unreachable/);
-  });
-});
-
-test('a malformed (non-JSON-parseable) body never throws — resolves {found:false} instead', async () => {
-  const badJsonFetch = async () => ({
-    status: 200, ok: true,
-    json: async () => { throw new SyntaxError('Unexpected token in JSON'); },
-  });
-  const result = await lookupFlightPlan('VIPER1', { fetchImpl: badJsonFetch });
-  assert.equal(result.found, false);
-  assert.match(result.reason, /unreachable/);
-});
-
-test('a 200 response whose body is not an object (null, a bare string, an array) is treated as malformed, not found', async () => {
-  for (const body of [null, 'just a string', [1, 2, 3]]) {
-    const result = await lookupFlightPlan('VIPER1', { fetchImpl: fakeFetch(200, body) });
-    assert.equal(result.found, false, JSON.stringify(body));
+test('lookup: no OK answer (none yet, NONE, no follower) is "flight plans unavailable"', () => {
+  for (const known of [null, { state: 'NONE', reason: 'NOT_CONFIGURED' }, { state: 'OK', value: 'garbage', asOf: AS_OF }]) {
+    assert.deepEqual(createFlightPlanSource(fakeFollower(known)).lookup('VIPER1'), { found: false, reason: 'flight plans unavailable' });
   }
+  assert.deepEqual(createFlightPlanSource(null).lookup('VIPER1'), { found: false, reason: 'flight plans unavailable' });
 });
 
-test('a timeout (fetchImpl hangs past timeoutMs) resolves {found:false}, never hangs the caller forever', async () => {
-  const hangingFetch = (url, { signal }) => new Promise((resolve, reject) => {
-    signal.addEventListener('abort', () => reject(new Error('aborted')));
+test('lookup: an old answer still finds the plan, marked old with its asOf', () => {
+  const result = createFlightPlanSource(fakeFollower(OK([makePlan()], { old: true }))).lookup('VIPER1');
+  assert.equal(result.found, true);
+  assert.equal(result.old, true);
+  assert.equal(result.asOf, AS_OF);
+});
+
+test('lookup: the plan loses submittedBy.sub', () => {
+  const result = createFlightPlanSource(fakeFollower(OK([makePlan()]))).lookup('VIPER1');
+  assert.deepEqual(result.plan.submittedBy, { name: 'Alice' });
+  assert.equal(JSON.stringify(result).includes('user-sub-1'), false);
+});
+
+test('lookup: no callsign is not a lookup', () => {
+  const source = createFlightPlanSource(fakeFollower(OK([makePlan()])));
+  for (const bad of ['', null, undefined, 42]) assert.equal(source.lookup(bad).found, false);
+});
+
+// ── list: the ops-filed queue ──────────────────────────────────────────────
+
+test('list maps each plan to a {id, callsign, submittedByName, submittedAt, seed} card, with no sub anywhere', () => {
+  const result = createFlightPlanSource(fakeFollower(OK([makePlan({ aircraftType: '' , wtc: '' })]))).list();
+  assert.deepEqual(result, {
+    ok: true,
+    plans: [{
+      id: 'plan-1', callsign: 'VIPER1', submittedByName: 'Alice', submittedAt: '2026-01-01T00:00:00.000Z',
+      seed: {
+        route: 'DCT', requestedAltitude: '250', departureAirport: 'LTAG', destinationAirport: 'LTAC', remarks: 'DOF/260101',
+        aircraftType: '', wakeCategory: '', flightPlanDepartureTimeHhmm: '',
+      },
+    }],
   });
-  const result = await lookupFlightPlan('VIPER1', { fetchImpl: hangingFetch, timeoutMs: 20 });
-  assert.equal(result.found, false);
+  assert.equal(JSON.stringify(result).includes('user-sub-1'), false);
 });
 
-test('an empty or non-string callsign is rejected up front, without ever calling fetch', async () => {
-  let called = false;
-  const spyFetch = async () => { called = true; return { status: 200, ok: true, json: async () => ({}) }; };
-  for (const bad of ['', null, undefined, 42]) {
-    const result = await lookupFlightPlan(bad, { fetchImpl: spyFetch });
-    assert.equal(result.found, false);
-  }
-  assert.equal(called, false);
+test('list: an old answer is marked old with its asOf', () => {
+  const result = createFlightPlanSource(fakeFollower(OK([makePlan()], { old: true }))).list();
+  assert.equal(result.ok, true);
+  assert.equal(result.old, true);
+  assert.equal(result.asOf, AS_OF);
 });
 
-test('the callsign is URL-encoded into the request path', async () => {
-  let requestedUrl = null;
-  const spyFetch = async (url) => { requestedUrl = url; return { status: 200, ok: true, json: async () => makePlan() }; };
-  await lookupFlightPlan('VIPER 1/2', { fetchImpl: spyFetch, baseUrl: 'http://example.test' });
-  assert.equal(requestedUrl, 'http://example.test/api/fpl1801/by-callsign/VIPER%201%2F2');
+test('list: no OK answer is {ok:false, reason:"flight plans unavailable"}', () => {
+  assert.deepEqual(createFlightPlanSource(fakeFollower(null)).list(), { ok: false, reason: 'flight plans unavailable' });
+  assert.deepEqual(createFlightPlanSource(fakeFollower({ state: 'NONE', reason: 'X' })).list(), { ok: false, reason: 'flight plans unavailable' });
+});
+
+test('list drops a plan with no aircraftId, and a plan with no submittedBy maps to a null name', () => {
+  const result = createFlightPlanSource(fakeFollower(OK([makePlan({ aircraftId: '' }), makePlan({ id: 2, aircraftId: 'EAGLE1', submittedBy: null })]))).list();
+  assert.equal(result.plans.length, 1);
+  assert.equal(result.plans[0].callsign, 'EAGLE1');
+  assert.equal(result.plans[0].submittedByName, null);
 });
 
 // ── toFlightDataFiledSeed — the DD1801 -> flight data `filed` field mapping ─────────────────
@@ -129,98 +131,6 @@ test('toFlightDataFiledSeed on null/non-object input returns an empty object, no
   assert.deepEqual(toFlightDataFiledSeed(null), {});
   assert.deepEqual(toFlightDataFiledSeed(undefined), {});
   assert.deepEqual(toFlightDataFiledSeed('not an object'), {});
-});
-
-// ── listFiledFlightPlans — the ops-filed queue, service-token gated ─────
-
-function makeRawPlan(overrides = {}) {
-  return {
-    id: 1, aircraftId: 'VIPER1', submittedBy: { sub: 'user-sub-1', name: 'Alice' },
-    submittedAt: '2026-01-01T00:00:00.000Z',
-    route: 'DCT', levelValue: '250', depAerodrome: 'LTAG', destAerodrome: 'LTAC', otherInfo: 'DOF/260101',
-    ...overrides,
-  };
-}
-
-test('listFiledFlightPlans maps each raw plan into a lightweight {id, callsign, submittedByName, submittedAt, seed} card', async () => {
-  const fetchImpl = async () => ({ ok: true, json: async () => [makeRawPlan()] });
-  const result = await listFiledFlightPlans({ fetchImpl, serviceToken: 'test-token' });
-  assert.equal(result.ok, true, JSON.stringify(result));
-  assert.deepEqual(result.plans, [{
-    id: 1, callsign: 'VIPER1', submittedByName: 'Alice', submittedAt: '2026-01-01T00:00:00.000Z',
-    seed: {
-      route: 'DCT', requestedAltitude: '250', departureAirport: 'LTAG', destinationAirport: 'LTAC', remarks: 'DOF/260101',
-      aircraftType: '', wakeCategory: '', flightPlanDepartureTimeHhmm: '',
-    },
-  }]);
-});
-
-test('listFiledFlightPlans sends the service token as a Bearer header', async () => {
-  let seenHeaders = null;
-  const fetchImpl = async (url, opts) => { seenHeaders = opts.headers; return { ok: true, json: async () => [] }; };
-  await listFiledFlightPlans({ fetchImpl, serviceToken: 'my-secret-token' });
-  assert.deepEqual(seenHeaders, { Authorization: 'Bearer my-secret-token' });
-});
-
-test('listFiledFlightPlans hits the /service/all path, not by-callsign', async () => {
-  let requestedUrl = null;
-  const fetchImpl = async (url) => { requestedUrl = url; return { ok: true, json: async () => [] }; };
-  await listFiledFlightPlans({ fetchImpl, baseUrl: 'http://example.test', serviceToken: 'x' });
-  assert.equal(requestedUrl, 'http://example.test/api/fpl1801/service/all');
-});
-
-test('an unconfigured service token short-circuits to {ok:false} without ever calling fetch', async () => {
-  let called = false;
-  const fetchImpl = async () => { called = true; return { ok: true, json: async () => [] }; };
-  const result = await listFiledFlightPlans({ fetchImpl, serviceToken: '' });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /not configured/);
-  assert.equal(called, false);
-});
-
-test('a non-2xx response (e.g. 401 from an expired/wrong token) resolves {ok:false}, never a throw', async () => {
-  const fetchImpl = async () => ({ ok: false, status: 401, json: async () => ({ error: 'invalid token' }) });
-  const result = await listFiledFlightPlans({ fetchImpl, serviceToken: 'wrong' });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /rejected the service token \(HTTP 401\)/);
-});
-
-test('a slow sourcedcs-web is aborted and reported as timed out', async () => {
-  const slow = (_u, init) => new Promise((_res, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
-  const result = await listFiledFlightPlans({ fetchImpl: slow, serviceToken: 't', timeoutMs: 20 });
-  assert.deepEqual(result, { ok: false, reason: 'sourcedcs-web timed out' });
-});
-
-test('a non-array response body is treated as malformed, not a throw', async () => {
-  for (const body of [{ notAnArray: true }, null, 'string']) {
-    const fetchImpl = async () => ({ ok: true, json: async () => body });
-    const result = await listFiledFlightPlans({ fetchImpl, serviceToken: 'x' });
-    assert.equal(result.ok, false, JSON.stringify(body));
-  }
-});
-
-test('a network error never throws — resolves {ok:false} instead', async () => {
-  const throwingFetch = async () => { throw new Error('ECONNREFUSED'); };
-  await assert.doesNotReject(async () => {
-    const result = await listFiledFlightPlans({ fetchImpl: throwingFetch, serviceToken: 'x' });
-    assert.equal(result.ok, false);
-    assert.match(result.reason, /unreachable/);
-  });
-});
-
-test('a plan with no aircraftId is dropped from the results rather than surfaced as an unusable card', async () => {
-  const fetchImpl = async () => ({ ok: true, json: async () => [makeRawPlan({ aircraftId: '' }), makeRawPlan({ id: 2, aircraftId: 'EAGLE1' })] });
-  const result = await listFiledFlightPlans({ fetchImpl, serviceToken: 'x' });
-  assert.equal(result.ok, true);
-  assert.equal(result.plans.length, 1);
-  assert.equal(result.plans[0].callsign, 'EAGLE1');
-});
-
-test('a plan with no submittedBy at all still maps cleanly (submittedByName null, not a throw)', async () => {
-  const fetchImpl = async () => ({ ok: true, json: async () => [makeRawPlan({ submittedBy: null })] });
-  const result = await listFiledFlightPlans({ fetchImpl, serviceToken: 'x' });
-  assert.equal(result.ok, true);
-  assert.equal(result.plans[0].submittedByName, null);
 });
 
 // ── docs/adr/0073 — item 13's departure time reaches the seed ──────────────

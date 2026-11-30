@@ -19,7 +19,8 @@ export const FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS = 4000;
 /**
  * @param {string} callsign
  * @param {{fetchImpl?:typeof fetch, timeoutMs?:number, authHeaders?:()=>object}} [opts] — injectable for tests
- * @returns {Promise<{found:true, seed:object}|{found:false}>} never throws
+ * @returns {Promise<{found:true, seed:object, old?:true, asOf?:string}|{found:false}>} never throws. `old` and `asOf`
+ *   come with a plan from an answer crc-sync kept while the SOT was unreachable (docs/wip/DES-SSOT-P04.md §5.3)
  */
 export async function lookupFlightPlanClient(callsign, opts = {}) {
   const fetchImpl = opts.fetchImpl || fetch;
@@ -37,7 +38,7 @@ export async function lookupFlightPlanClient(callsign, opts = {}) {
     if (!res.ok) return { found: false };
     const data = await res.json();
     if (!data || data.found !== true || !data.seed || typeof data.seed !== 'object') return { found: false };
-    return { found: true, seed: data.seed };
+    return data.old === true ? { found: true, seed: data.seed, old: true, asOf: data.asOf } : { found: true, seed: data.seed };
   } catch (err) {
     console.warn('[efsp] flight-plan lookup failed or unavailable — proceeding with a blank Strip:', err.message);
     return { found: false };
@@ -46,13 +47,25 @@ export async function lookupFlightPlanClient(callsign, opts = {}) {
   }
 }
 
+/**
+ * The CreateStrip note for a plan from an old answer: the answer's time in Zulu.
+ * @param {string} asOf ISO time
+ * @returns {string}
+ */
+export function filedPlanAsOfNote(asOf) {
+  const d = new Date(asOf);
+  if (!asOf || Number.isNaN(d.getTime())) return 'filed plan, time unknown';
+  const two = (n) => String(n).padStart(2, '0');
+  return `filed plan as of ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}Z`;
+}
+
 export const FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS = 4000;
 
 /**
  * Fetches the ops-filed queue — every currently-filed DD1801 plan
  * (crc-sync's GET /api/flight-plan-list, itself gated server-to-server by
  * a service credential against sourcedcs-web — see crc-sync/src/efsp/
- * flight-plan-lookup.js's listFiledFlightPlans()). Same never-throws
+ * flight-plan-lookup.js's list()). Same never-throws
  * contract as lookupFlightPlanClient() above; an empty list is exactly
  * what a failure/unavailable backend and "nothing is actually filed"
  * both look like to this function — efsp-panel.js's own rendering decides
