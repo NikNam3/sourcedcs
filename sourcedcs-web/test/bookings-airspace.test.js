@@ -36,6 +36,39 @@ test('book: sends op book and answers 201 with id A1 in the web field names; boo
   } finally { h.stop(); }
 });
 
+test('book: a booking the re-read does not find answers 201 with its id only, and sends no Discord notice', async () => {
+  const h = await boot(REG());
+  const notices = require('../booking-notices');
+  const real = notices.notifyBooked;
+  const noticed = [];
+  notices.notifyBooked = (...a) => { noticed.push(a); };
+  try {
+    h.fake.handle({
+      get: () => ({ state: 'OK', value: [], asOf: ASOF }),
+      send: () => ({ ok: true, seq: 7, result: { id: 7 } }),
+    });
+    const r = await h.call('POST', '/bookings', tokens.member, body());
+    assert.equal(r.status, 201);
+    assert.deepEqual(r.body, { id: 'A7' });
+    assert.equal(noticed.length, 0);
+  } finally { notices.notifyBooked = real; h.stop(); }
+});
+
+test('book: a booking the re-read finds sends the Discord notice', async () => {
+  const h = await boot(REG());
+  const notices = require('../booking-notices');
+  const real = notices.notifyBooked;
+  const noticed = [];
+  notices.notifyBooked = (...a) => { noticed.push(a); };
+  try {
+    airspaceSot(h.fake);
+    const r = await h.call('POST', '/bookings', tokens.member, body());
+    assert.equal(r.status, 201);
+    assert.equal(noticed.length, 1);
+    assert.equal(noticed[0][0].id, 'A1');
+  } finally { notices.notifyBooked = real; h.stop(); }
+});
+
 test('book: the SOT\'s 409 passes through with its text, and a 400 with its field message', async () => {
   const h = await boot(REG());
   try {

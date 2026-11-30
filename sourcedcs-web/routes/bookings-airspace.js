@@ -125,7 +125,9 @@ async function create(req, res, bookedBy) {
 
   const id = sent.result && sent.result.id;
   const after = await read();
-  const rec = (after.records && after.records.find(x => x.id === id)) || { ...booking, id, createdAt: new Date().toISOString() };
+  const rec = after.records && after.records.find(x => x.id === id);
+  /* Booked, but the re-read does not show it yet: the id only, and no notice. */
+  if (!rec) return res.status(201).json({ id: toWebId(id) });
   const web = toWebBooking(rec);
   log.debug('[bookings] Booking ' + web.id + ' created by ' + bookedBy.name);
   res.status(201).json(web);
