@@ -108,7 +108,10 @@ function createSotClient({ baseUrl, appKey, fetchImpl = fetch, timeoutMs = TIMEO
       return 'result' in answer ? { ok: true, seq: answer.seq, result: answer.result } : { ok: true, seq: answer.seq };
     }
     const error = answer?.error ?? answer?.reason ?? `HTTP ${String(res.status)}`;
-    return { ok: false, status: res.status, error: String(error) };
+    const failed = { ok: false, status: res.status, error: String(error) };
+    // The field message of a 400 ('invalid body'), when the SOT gave one.
+    if (typeof answer?.detail === 'string') failed.detail = answer.detail;
+    return failed;
   }
 
   function subscribe(topics, handlers = {}) {

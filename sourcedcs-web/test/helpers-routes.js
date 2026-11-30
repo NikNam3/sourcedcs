@@ -1,10 +1,13 @@
 'use strict';
 /* Shared harness for the bookings route tests: the real router over a real
    express app on an ephemeral port, the real store state with saveJSON stubbed
-   (so no file under data/ is written), and a fake crc-sync client. */
+   (so no file under data/ is written), a fake crc-sync client and a fake SOT
+   (`fake`, test/helpers/fake-sot.js). */
 const express = require('express');
 const store = require('../store');
 const crcsync = require('../crcsync-client');
+const sot = require('../sot');
+const { createFakeSot } = require('./helpers/fake-sot');
 
 function jwt(payload) {
   return 'h.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.s';
@@ -42,6 +45,8 @@ async function boot(registry, fixture) {
   st.nextBookingId = 1000;
   st.pilotRegistry = {};
   crcsync.setClient(registry);
+  const fake = createFakeSot();
+  sot.setSotForTest(fake);
   const app = express();
   app.use(express.json());
   app.use('/api', require('../routes/bookings'));
@@ -54,11 +59,11 @@ async function boot(registry, fixture) {
     return { status: res.status, body: json };
   };
   const stop = () => {
-    srv.close(); crcsync.setClient(null);
+    srv.close(); crcsync.setClient(null); sot.setSotForTest(undefined);
     store.saveJSON = saved.saveJSON;
     Object.assign(st, saved.state);
   };
-  return { call, stop, st, saves };
+  return { call, stop, st, saves, fake };
 }
 
 const iso = (offsetH) => new Date(Date.now() + offsetH * 3600 * 1000).toISOString();

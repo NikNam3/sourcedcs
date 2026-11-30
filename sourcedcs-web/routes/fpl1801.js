@@ -39,9 +39,10 @@ async function readPlans() {
 }
 
 /* A send's refusal as our answer: the statuses in `pass` go through with the
-   SOT's error, anything else (unreachable included) is 503. */
+   SOT's error (a 400's field message when it gave one), anything else
+   (unreachable included) is 503. */
 function refuse(res, result, pass) {
-  if (pass.includes(result.status)) return res.status(result.status).json({ error: result.error });
+  if (pass.includes(result.status)) return res.status(result.status).json({ error: result.detail ?? result.error });
   log.warn('[fpl1801] SOT send failed: ' + result.status + ' ' + result.error);
   return res.status(503).json(UNAVAILABLE);
 }
@@ -81,8 +82,10 @@ router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, async (req, res) => {
 
   const id = sent.result && sent.result.id;
   const read = await readPlans();
-  const plan = (read && read.plans.find(fp => fp.id === id)) || { ...fields, id, submittedBy: actor };
+  const plan = read && read.plans.find(fp => fp.id === id);
   log.debug('[fpl1801] Plan ' + id + ' submitted by ' + actor.name);
+  /* Filed, but the re-read does not show it yet: the id and callsign only, and no notice. */
+  if (!plan) return res.status(201).json({ id, aircraftId: typeof fields.aircraftId === 'string' ? fields.aircraftId : undefined });
   res.status(201).json(plan);
 
   sendFpl1801ToDiscord(plan).catch(err =>
@@ -94,7 +97,7 @@ router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, async (req, res) => {
 router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, async (req, res) => {
   const id = Number(req.params.id);
   const read = await readPlans();
-  if (!read) return res.status(503).json(UNAVAILABLE);
+  if (!read || read.old) return res.status(503).json(UNAVAILABLE);
   const plan = read.plans.find(fp => fp.id === id);
   if (!plan) return res.status(404).json({ error: 'Flight plan not found' });
   if (!seesAll(req) && !isOwner(req, plan)) return res.status(403).json({ error: 'Access denied' });

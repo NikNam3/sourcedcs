@@ -14,7 +14,7 @@ function getSot() {
   if (!baseUrl || !appKey) {
     log.warn('[sot] no source of truth configured (' +
       [!baseUrl && 'SOURCEDCS_SOT_URL', !appKey && 'SOT_KEY_SOURCEDCS_WEB'].filter(Boolean).join(', ') +
-      ' unset): flight plans are unavailable');
+      ' unset): flight plans and airspace bookings are unavailable');
     client = null;
     return client;
   }

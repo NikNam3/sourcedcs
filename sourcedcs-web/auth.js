@@ -35,11 +35,6 @@ const CASDOOR_ENDPOINT = process.env.CASDOOR_ENDPOINT;
    installers/manifests is gated by a separate shared-secret bearer token
    instead of requireAuth/requireAdmin. */
 
-/* Airspace registry service access (docs/adr/0098 section 9): crc-sync reads the
-   upcoming airspace bookings with this shared secret, the same shape as
-   RELEASE_UPLOAD_TOKEN but a separate secret. The same token is what the
-   web sends to crc-sync's /api/airspace-registry (crcsync-client.js). */
-
 /* Low-level "make the request, collect the body" helper shared by every
    hand-rolled REST caller in this codebase (Casdoor here, Discord in
    discord-client.js) — replaces 5 near-identical https.request wrappers
@@ -158,12 +153,11 @@ function requireBookingAdmin(req, res, next) {
 }
 
 const requireReleaseUpload = requireServiceToken('release upload token', () => process.env.RELEASE_UPLOAD_TOKEN);
-const requireAirspaceService = requireServiceToken('airspace service token', () => process.env.AIRSPACE_SERVICE_TOKEN);
 
 module.exports = {
   SKILL_ADMIN_ROLES, BOOKING_ADMIN_ROLES,
   CASDOOR_CLIENT_ID, CASDOOR_ENDPOINT,
   rawRequest, casdoorTokenExchange, decodeJWT, registerPilot,
   requireAuth, requireAdmin, requireSkillAdmin, isBookingAdminUser,
-  requireBookingAdmin, requireReleaseUpload, requireAirspaceService,
+  requireBookingAdmin, requireReleaseUpload,
 };

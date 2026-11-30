@@ -3,7 +3,8 @@
    test scripts what `get` and `send` answer with `handle({get, send})`, and
    reads what was sent from `sends`. setDown(true) answers like the real client
    while the SOT cannot be reached: `get` gives the last OK answer marked
-   old (or NONE UNREACHABLE), `send` gives {ok: false, status: 0}. */
+   old (or NONE UNREACHABLE), `send` gives {ok: false, status: 0}.
+   invalidBody(detail) is the real client's answer to the SOT's 400. */
 
 function createFakeSot() {
   let down = false;
@@ -40,4 +41,9 @@ function createFakeSot() {
   return { get, send, handle, setDown, sends };
 }
 
-module.exports = { createFakeSot };
+/* What sot-client's send gives for the SOT's 400: {error: 'invalid body', detail}. */
+function invalidBody(detail) {
+  return { ok: false, status: 400, error: 'invalid body', detail };
+}
+
+module.exports = { createFakeSot, invalidBody };

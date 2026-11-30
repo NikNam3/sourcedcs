@@ -7,7 +7,7 @@ const express = require('express');
 const store = require('../store');
 const sot = require('../sot');
 const { tokens } = require('./helpers-routes');
-const { createFakeSot } = require('./helpers/fake-sot');
+const { createFakeSot, invalidBody } = require('./helpers/fake-sot');
 
 const ASOF = '2026-11-30T12:34:00.000Z';
 const plan = (id, sub, aircraftId) => ({
@@ -81,10 +81,10 @@ test('file: a duplicate callsign is the SOT\'s 409, passed through', async () =>
 test('file: the SOT\'s 400 passes through', async () => {
   const { call, stop, fake } = await boot();
   try {
-    fake.handle({ send: () => ({ ok: false, status: 400, error: 'Field 13 (Departure Aerodrome) is required.' }) });
+    fake.handle({ send: () => invalidBody('Field 13 (Departure Aerodrome) is required.') });
     const r = await call('POST', '/fpl1801', tokens.member, { aircraftId: 'X' });
     assert.equal(r.status, 400);
-    assert.match(r.body.error, /Field 13/);
+    assert.equal(r.body.error, 'Field 13 (Departure Aerodrome) is required.');
   } finally { stop(); }
 });
 
@@ -162,5 +162,28 @@ test('the service routes crc-sync used are gone', async () => {
     fake.handle({ get: okList([plan(1, 'u-member', 'VIPER11')]) });
     assert.equal((await call('GET', '/fpl1801/by-callsign/VIPER11')).status, 404);
     assert.equal((await call('GET', '/fpl1801/service/all')).status, 404);
+  } finally { stop(); }
+});
+
+test('file: a plan the re-read does not find answers only its id and callsign', async () => {
+  const { call, stop, fake } = await boot();
+  try {
+    fake.handle({ send: () => ({ ok: true, seq: 8, result: { id: 13 } }), get: okList([]) });
+    const r = await call('POST', '/fpl1801', tokens.member, filing);
+    assert.equal(r.status, 201);
+    assert.deepEqual(r.body, { id: 13, aircraftId: 'viper11' });
+  } finally { stop(); }
+});
+
+test('DELETE: while the list is old it is 503 and nothing is sent', async () => {
+  const { call, stop, fake } = await boot();
+  try {
+    fake.handle({ get: okList([plan(5, 'u-other', 'VIPER11')]) });
+    await call('GET', '/fpl1801', tokens.member);
+    fake.setDown(true);
+    const r = await call('DELETE', '/fpl1801/5', tokens.member);
+    assert.equal(r.status, 503);
+    assert.equal(r.body.error, 'flight plans unavailable');
+    assert.equal(fake.sends.length, 0);
   } finally { stop(); }
 });

@@ -28,8 +28,8 @@ Answers `{ state: 'OK', value, asOf }` or `{ state: 'NONE', reason }`, as the SO
 domain ever validates it.
 
 POSTs `body` as JSON, with `actor` (`{ sub, name }`) in `X-SOT-Actor`. Returns `{ ok: true, seq }`, or
-`{ ok: false, status, error }`: the SOT's status and error, or status `0` and `unreachable` when the request never
-got an answer. **`unreachable` means unknown, not "not applied"**: a request that timed out or lost its connection
+`{ ok: false, status, error }`: the SOT's status and error (plus `detail`, the field message of a 400, when the SOT
+gave one), or status `0` and `unreachable` when the request never got an answer. **`unreachable` means unknown, not "not applied"**: a request that timed out or lost its connection
 may still have reached the SOT and been applied. A caller that retries must expect its change may already be in.
 
 ## `subscribe(topics, { onChange, onResync, onState })`
