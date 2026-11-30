@@ -2,7 +2,7 @@
 
 /* What the Playwright harness gives crc-sync: the environment, and the files in its throwaway state directory. Also the
  * SOT's environment: the harness runs a SOT on PGlite (sot/tools/harness-server.ts) next to the fake DCS, since crc-sync
- * gets the theater and the mission time only from the SOT.
+ * gets the theater and the mission time only from the SOT, and the import of refdata/ into it (importEnv).
  *
  * One module, three users: playwright.config.js (the first boot), e2e/helpers/sync-supervisor.js (every reset restart), and
  * tests/e2e-boot.test.mjs (which boots crc-sync exactly as the harness does, in `npm test`, so a change to a state or
@@ -24,9 +24,12 @@ const syncPortOf = (lane) => 3010 + lane;
 const sotPort = (syncPort) => syncPort + 300;
 // The keys of the harness's SOT, throwaway values: the SOT is on loopback and lives for one run. crc-sync's, and
 // sourcedcs-web's, which the specs send flight plans and bookings with (helpers/sot.js), as the web does. The SOT
-// refuses two apps with one key, so they differ.
+// refuses two apps with one key, so they differ. Admin's, which the supervisor imports refdata/ with at start
+// (sot/tools/import-reference.ts), as the human does once on the server.
 const SOT_KEY = 'e2e-harness-sot-key';
 const SOT_WEB_KEY = 'e2e-harness-web-key';
+const SOT_ADMIN_KEY = 'e2e-harness-admin-key';
+const REFDATA_DIR = path.join(__dirname, '..', '..', '..', 'refdata');
 const STEREO_FIXTURE = path.join(__dirname, '..', 'fixtures', 'l16-stereo-routes.json');
 
 // Written once at the first boot and kept across resets: read-only inputs, not state the service writes. `terrain` is the
@@ -87,7 +90,7 @@ function syncEnv(stateDir, port) {
 
 /**
  * The harness SOT's environment, next to crc-sync on `syncPort`: it reads the sim from the same fake DCS port, so with no
- * fake DCS started it answers NO_DCS. Only the two harness keys: the caller drops every other SOT_* variable it inherits.
+ * fake DCS started it answers NO_DCS. Only the three harness keys: the caller drops every other SOT_* variable it inherits.
  */
 function sotEnv(syncPort) {
   return {
@@ -95,6 +98,16 @@ function sotEnv(syncPort) {
     SOT_DCS_GRPC_HOST: `127.0.0.1:${fakeDcsPort(syncPort)}`,
     SOT_KEY_CRC_SYNC: SOT_KEY,
     SOT_KEY_SOURCEDCS_WEB: SOT_WEB_KEY,
+    SOT_KEY_ADMIN: SOT_ADMIN_KEY,
+  };
+}
+
+/** The import tool's environment against the harness SOT next to crc-sync on `syncPort` (sot/tools/sot-http.ts). */
+function importEnv(syncPort) {
+  return {
+    SOT_URL: `http://127.0.0.1:${sotPort(syncPort)}`,
+    SOT_KEY_ADMIN: SOT_ADMIN_KEY,
+    SOT_ACTOR_NAME: 'E2E HARNESS',
   };
 }
 
@@ -122,4 +135,4 @@ function wipeState(stateDir) {
   seedAirspaces(stateDir);
 }
 
-module.exports = { SYNC_DIR, SOT_DIR, STEREO_FIXTURE, SOT_WEB_KEY, syncEnv, sotEnv, sotPort, syncPortOf, seedState, wipeState };
+module.exports = { SYNC_DIR, SOT_DIR, REFDATA_DIR, STEREO_FIXTURE, SOT_WEB_KEY, syncEnv, sotEnv, importEnv, sotPort, syncPortOf, seedState, wipeState };
