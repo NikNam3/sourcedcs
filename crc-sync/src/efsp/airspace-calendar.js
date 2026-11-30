@@ -3,9 +3,9 @@
 // The airspace booking calendar, information only (docs/adr/0098 §9, DA-6). A booking is real-world time and never
 // changes an airspace's state, so this builds one message, `efsp-airspace-calendar`, for the loaded theater from the
 // SOT's bookings.airspace answer (docs/wip/DES-SSOT-P04.md §5.3): the next NEXT_PER_AIRSPACE bookings of each airspace,
-// and how good the answer is (`state` OK, OLD with its `asOf`, or UNAVAILABLE). `notify()` runs on every answer and on
-// a ticker (so ended bookings drop); `onChange` fires only when the message would differ from the one last sent. The
-// booker's sub never reaches a frame: `by` is the name.
+// and how good the answer is (`state` OK, OLD with its `asOf`, or UNAVAILABLE). `notify()` runs on every answer, on
+// every theater change (app/sim-wiring.js) and on a ticker (so ended bookings drop); `onChange` fires only when the
+// message would differ from the one last sent. The booker's sub never reaches a frame: `by` is the name.
 
 const { WALL_CLOCK } = require('../mission-clock');
 const log = require('../log').logger('efsp:airspace-calendar');

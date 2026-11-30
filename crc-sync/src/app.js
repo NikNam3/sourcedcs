@@ -210,8 +210,9 @@ function createApp(deps = {}) {
   // ── Weather, and the runway the wind picks ────────────────────────────────────
   const missionState = { lastMissionData: null }; // the last mission loaded (app/feed-handlers.js writes it)
   const deriveActiveRunwaysFromWind = createActiveRunwayFromWind({ missionSession, facilityConfig: efspFacilityConfig, efsp, grpcClient, deliver: (frames) => wsHub.deliverEfsp(frames) });
-  // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater, and every roll re-reads the wind.
-  const missionPicture = wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind });
+  // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater (the booking
+  // calendar, built below, included), and every roll re-reads the wind.
+  const missionPicture = wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater: () => airspaceCalendar.notify() });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
   // The bookings answer re-sends the calendar (built below; only called once the followers start).
@@ -229,7 +230,8 @@ function createApp(deps = {}) {
   }));
 
   // ── The booking calendar, information only: the SOT's airspace bookings (app/sot-collections.js), sent to every
-  // session on each answer and re-checked on a ticker so ended bookings drop (docs/adr/0098 §9, DES-SSOT-P04 §5.3). ──
+  // session on each answer and each theater change, and re-checked on a ticker so ended bookings drop (docs/adr/0098 §9,
+  // DES-SSOT-P04 §5.3). ──
   const airspaceCalendar = new AirspaceCalendar({
     bookings: collections.bookings,
     currentTheater: () => efsp.airspaceStore.currentTheater(),

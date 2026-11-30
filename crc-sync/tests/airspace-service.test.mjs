@@ -124,6 +124,26 @@ test("the registry's theater is the mission picture's, not the persisted session
   assert.equal(c.app.efsp.airspaceStore.currentTheater(), THEATER);
 });
 
+// A theater that becomes known after the bookings answer re-sends the calendar at once, not on the 60 s tick.
+test('the calendar is re-sent when the mission picture brings the theater', async (t) => {
+  quiet(t);
+  const booking = { id: 1, airspaceRef: { theater: THEATER, airspaceId: 'MOA-9' }, startUtc: new Date(Date.now() + 3600e3).toISOString(), endUtc: new Date(Date.now() + 7200e3).toISOString(), bookedBy: { sub: 's', name: 'Bea' }, altitudeFt: null };
+  const c = await boot({ mission: false, bookings: [booking] }); t.after(c.close);
+  const sent = [];
+  const real = c.app.wsHub.broadcastAirspaceCalendar.bind(c.app.wsHub);
+  c.app.wsHub.broadcastAirspaceCalendar = (msg) => { sent.push(msg); return real(msg); };
+  await until(() => c.app.airspaceCalendar.message().state === 'OK');
+  c.app.airspaceCalendar.notify(); // the bookings answer is in, with no theater yet
+  const before = sent.length;
+  assert.equal(c.app.airspaceCalendar.message().theater, null);
+  c.grpcClient.emit('mission-load', MISSION);
+  await until(() => c.app.theaterContext.theatre === THEATER);
+  assert.equal(sent.length, before + 1, 'one new calendar message');
+  const last = sent[sent.length - 1];
+  assert.equal(last.theater, THEATER);
+  assert.deepEqual(Object.keys(last.byAirspace), ['MOA-9']);
+});
+
 test('an invalid definition is refused 400 with a detail; a refusal never says 401 or 403', async (t) => {
   quiet(t);
   const c = await boot(); t.after(c.close);

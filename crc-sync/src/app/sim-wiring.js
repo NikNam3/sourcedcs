@@ -79,9 +79,10 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
  * @param {{loadTheater: Function}} d.terrainStore
  * @param {{reset: Function, refresh: Function}} d.airportWeather
  * @param {(picture: object) => void} d.deriveActiveRunwaysFromWind app/active-runway.js
+ * @param {() => void} [d.onTheater] after the theater is set: what else shows per theater (the booking calendar)
  * @returns {{noteLoad: Function, noteTheater: Function, last: () => object|null}}
  */
-function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, deriveActiveRunwaysFromWind }) {
+function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater = () => {} }) {
   const picture = createMissionPicture({
     airfields,
     // crc-sync's own data reaches the clients with no SOT theater yet (DES-SSOT rule 3); nothing theater-dependent runs.
@@ -91,6 +92,7 @@ function wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, 
       wsHub.broadcastGameTime();
       theaterContext.setMission(mission);
       wsHub.broadcastTheater();
+      onTheater();
       log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
       // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
       // selector naming an airfield the map lacks is legitimate config.
