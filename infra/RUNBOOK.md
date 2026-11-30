@@ -344,7 +344,9 @@ later step. No wire change: `WIRE_PROTOCOL` stays 9.
   - Where a change lands: the sim at once; atobrief at the next browser request; crc-sync at the next mission load or
     restart.
 - **Check after the deploy:**
-  - `docker logs crc-sync 2>&1 | grep -E "no theater data|no airfield data"` finds nothing after the import;
+  - `docker logs crc-sync 2>&1 | grep -E "no theater data|no airfield data"` finds nothing after the import. `no
+    theater data for <theater>` means the SOT answered but holds no record for the loaded map (one line per map name):
+    send that theater's record with `send.ts`;
   - the APRT panel in crc-desktop shows LTAG with a TA of 10000;
   - `docker logs atobrief 2>&1 | grep "reference table"` says `available` twice, and
     `docker exec atobrief node -e "fetch('http://127.0.0.1:4000/refdata/v1/sam-systems.json').then(r=>r.json()).then(j=>console.log(j.systems.length))"`

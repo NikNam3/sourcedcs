@@ -16,6 +16,7 @@
 // theater-settings.js is removed, docs/adr/0085).
 
 const magnetic = require('./magnetic');
+const log = require('./log').logger('reference');
 
 const { DAY_MS } = require('./units');
 
@@ -31,10 +32,14 @@ class TheaterContext {
    * @param {object} deps
    * @param {(() => Record<string, object>)|Record<string, object>} deps.theaters the theater table (src/theaters.js), read
    *   at each call so a later answer applies; a plain object is a fixed table (tests)
+   * @param {() => object|null} [deps.answer] the theaters answer the table is built from (src/reference-reader.js): an OK
+   *   answer without the loaded theater logs one line per theater name
    * @param {{now:() => number, source:string}} deps.clock the mission clock (docs/adr/0079)
    */
-  constructor({ theaters = {}, clock }) {
+  constructor({ theaters = {}, answer = () => null, clock }) {
     this._theaters = typeof theaters === 'function' ? theaters : () => theaters;
+    this._answer = answer;
+    this._missingLogged = new Set();
     this._clock = clock;
     this._theatre = null;
     this._airports = [];
@@ -45,7 +50,20 @@ class TheaterContext {
   }
 
   /** The theater's config entry, or null. */
-  entry() { return (this._theatre && this._theaters()[this._theatre]) || null; }
+  entry() {
+    const e = (this._theatre && this._theaters()[this._theatre]) || null;
+    if (!e && this._theatre) this._noteMissing(this._theatre);
+    return e;
+  }
+
+  // The SOT answered but has no record for this map. A NONE answer is the reader's line, not this one.
+  _noteMissing(name) {
+    if (this._missingLogged.has(name)) return;
+    const known = this._answer();
+    if (!known || known.state !== 'OK') return;
+    this._missingLogged.add(name);
+    log.warn(`no theater data for ${name}: transition altitude, grid convergence and the variation override are unknown`, { theater: name });
+  }
 
   get theatre() { return this._theatre; }
 
@@ -55,6 +73,7 @@ class TheaterContext {
     this._airports = ((missionData && missionData.airports) || []).filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon));
     this._grid = null;
     this.noteClock();
+    this.entry();
     return true;
   }
 

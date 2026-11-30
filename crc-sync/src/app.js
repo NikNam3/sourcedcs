@@ -133,7 +133,7 @@ function createApp(deps = {}) {
   const missionClock = deps.clock || new MissionClock();
   // The map the mission is on (docs/adr/0085): transition altitude, and what "magnetic" means at a position on the mission date.
   // The one place a typed magnetic value becomes true, and the source of the `theater` message.
-  const theaterContext = new TheaterContext({ theaters: theaterTableOf(collections.references.theaters), clock: missionClock });
+  const theaterContext = new TheaterContext({ theaters: theaterTableOf(collections.references.theaters), answer: collections.references.theaters, clock: missionClock });
   const boardPaths   = deps.paths || statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH);
   // F3 mission session (docs/adr/0086, 0108): which mission we are in, as the SOT's sim.mission says (app/sim-wiring.js). Built
   // before the EFSP because the airspace registry is scoped to the mission's theater (docs/adr/0098 §2); H22's wind-derived runway,

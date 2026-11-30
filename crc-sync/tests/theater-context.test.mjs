@@ -6,6 +6,7 @@ import WsHub from '../src/ws-hub.js';
 import TrackStore from '../src/tracks.js';
 import CollaborativeStore from '../src/collab-store.js';
 import { fakeWs } from './helpers/ws.mjs';
+import crcLog from '../src/log.js';
 
 /* docs/adr/0085: the theater's facts on the server, on the wire, and on the
  * client. The client half (crc-desktop/app/public/js/magnetic.js) is loaded
@@ -57,6 +58,24 @@ test('no theater: transitionAltFt is null', () => {
   assert.equal(ctx.wireBody().transitionAltFt, null);
   ctx.setMission({ theatre: 'NoSuchMap', airports: [] });
   assert.equal(ctx.transitionAltFt(), null, 'a theater the table does not list');
+});
+
+test('an OK theaters answer without the loaded theater: one log line per theater name; a NONE answer logs nothing here', (t) => {
+  const cap = crcLog.capture(); t.after(() => cap.stop());
+  let answer = { state: 'OK', asOf: 't1', value: [] };
+  const ctx = new TheaterContext({ theaters: THEATERS, answer: () => answer, clock: clock() });
+  const lines = () => cap.records.filter((r) => /^no theater data for /.test(r.message)).map((r) => r.message.split(':')[0]);
+  ctx.setMission({ theatre: 'NoSuchMap', airports: [] });
+  ctx.transitionAltFt(); ctx.convergenceAt(35, 36); ctx.setMission({ theatre: 'NoSuchMap', airports: [] });
+  assert.deepEqual(lines(), ['no theater data for NoSuchMap']);
+  ctx.setMission(SYRIA);
+  assert.equal(ctx.transitionAltFt(), 10000);
+  ctx.setMission({ theatre: 'OtherMap', airports: [] });
+  assert.deepEqual(lines(), ['no theater data for NoSuchMap', 'no theater data for OtherMap']);
+  answer = { state: 'NONE', reason: 'UNREACHABLE' };
+  ctx.setMission({ theatre: 'ThirdMap', airports: [] });
+  ctx.transitionAltFt();
+  assert.equal(lines().length, 2, 'the reader logs a NONE answer itself');
 });
 
 test('a typed magnetic value becomes true with the model at that position and mission date, and back', () => {
