@@ -53,7 +53,7 @@ function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveil
       lastClockSource = source;
     } },
     { name: 'airport-weather', periodMs: 60000, tick: () => airportWeather.refresh(missionState.lastMissionData) },
-    { name: 'airspace-calendar', periodMs: 60000, tick: () => airspaceCalendar.refresh() },
+    { name: 'airspace-calendar', periodMs: 60000, tick: () => airspaceCalendar.notify() }, // the answers send it; this drops ended bookings
     { name: 'efsp-metrics', periodMs: 60000, tick: () => efspInstrumentation.tick() },
     { name: 'efsp-archiver', periodMs: 60 * 1000, tick: () => archive(efsp.archiver.sweep()) },
     // ── Stale reaper — mirrors crc-desktop's original 12s track eviction, now

@@ -26,9 +26,9 @@ const MOA = { airspaceId: 'MOA-9', name: 'Nine', type: 'MOA', controllingFacilit
 const ACTOR = { sub: 'u-1', name: 'Ann Admin' };
 const MISSION = { airports: [], waypoints: [], drawings: [], coalitions: {}, bullseye: {} };
 
-async function boot({ token = TOKEN, bookings = { ok: true, bookings: [] }, mission = true } = {}) {
+async function boot({ token = TOKEN, bookings = [], mission = true } = {}) {
   const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
-  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot: fakeSot(THEATER), env: token ? { ...process.env, AIRSPACE_SERVICE_TOKEN: token, CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL: 'https://web.test/' } : { ...process.env }, bookingLookup: async () => bookings });
+  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot: fakeSot(THEATER, { answers: { 'bookings.airspace': { state: 'OK', asOf: 'test', value: bookings } } }), env: token ? { ...process.env, AIRSPACE_SERVICE_TOKEN: token, CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL: 'https://web.test/' } : { ...process.env } });
   await new Promise(r => app.server.listen(0, '127.0.0.1', r));
   app.start();
   if (mission) grpcClient.emit('mission-load', MISSION);
@@ -168,15 +168,17 @@ function connect(c) {
 
 test('a web edit reaches a connected panel as an efsp-airspace-delta; the calendar arrives on connect and on change', async (t) => {
   quiet(t);
-  const c = await boot({ bookings: { ok: true, bookings: [{ theater: THEATER, airspaceId: 'MOA-9', startUtc: '2099-01-01T10:00:00.000Z', endUtc: '2099-01-01T12:00:00.000Z', by: 'Bob', altitudeFt: 9000 }] } });
+  const c = await boot({ bookings: [{ id: 'b-1', airspaceRef: { theater: THEATER, airspaceId: 'MOA-9' }, startUtc: '2099-01-01T10:00:00.000Z', endUtc: '2099-01-01T12:00:00.000Z', bookedBy: { sub: 'u-9', name: 'Bob' }, altitudeFt: 9000, createdAt: '2098-12-01T00:00:00.000Z' }] });
   t.after(c.close);
-  await c.app.airspaceCalendar.refresh(); // what the ticker does
+  // The bookings follower reads the SOT's answer on start(); the calendar is sent once it has it.
+  await until(() => c.app.airspaceCalendar.message().state === 'OK');
   const p = connect(c); t.after(() => p.ws.close());
   await p.ready;
   await until(() => p.frames.some(f => f.type === 'efsp-airspace-calendar') && p.frames.some(f => f.type === 'efsp-snapshot' || f.airspaces));
   const cal = p.frames.find(f => f.type === 'efsp-airspace-calendar');
   assert.equal(cal.theater, THEATER);
   assert.equal(cal.bookingUrl, 'https://web.test/bookings.html');
+  assert.equal(cal.state, 'OK');
   assert.equal(cal.byAirspace['MOA-9'][0].by, 'Bob');
 
   const r = await post(c, create({ airspaceId: 'MOA-D', op: { kind: 'CreateAirspace', definition: { ...MOA, airspaceId: 'MOA-D', name: 'Delta' } } }));

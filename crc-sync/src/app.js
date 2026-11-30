@@ -11,7 +11,7 @@
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        archiving finished flights
 //   app/airport-weather.js, app/active-runway.js      weather and the wind-derived runways
 //   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
-//   app/sot-collections.js the SOT collections (DD1801 flight plans) the routes read
+//   app/sot-collections.js the SOT collections (DD1801 flight plans, airspace bookings) the routes and the calendar read
 // The two real cycles (hub <-> producers, Boards <-> hint monitor) are closed by app/late-binding.js, nowhere else.
 
 const express     = require('express');
@@ -36,7 +36,6 @@ const { loadTheaters } = require('./theaters');
 const { TheaterContext } = require('./theater-context');
 const { createAirfieldIndex } = require('./airfields');
 const { createAirspaceService } = require('./airspace-service');
-const { listUpcomingAirspaceBookings } = require('./efsp/booking-lookup');
 const { AirspaceCalendar } = require('./efsp/airspace-calendar');
 const { serverBoardDelta } = require('./efsp/wire/frames');
 const { ownCoalitionFrom } = require('./surveillance/iff');
@@ -215,7 +214,8 @@ function createApp(deps = {}) {
   const missionPicture = wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  const collections = createSotCollections();
+  // The bookings answer re-sends the calendar (built below; only called once the followers start).
+  const collections = createSotCollections({ onBookings: () => airspaceCalendar.notify() });
   mountApiRoutes(app, { flightPlans: collections.flightPlans, atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.
@@ -228,12 +228,10 @@ function createApp(deps = {}) {
     efsp, getToken: () => env.AIRSPACE_SERVICE_TOKEN, broadcast: (frames) => wsHub.deliverEfsp(frames),
   }));
 
-  // ── The booking calendar, information only: the web's upcoming airspace bookings, pulled on a ticker and sent to
-  // every session (docs/adr/0098 §9). `deps.bookingLookup` is the test/soak seam for the pull. ──
+  // ── The booking calendar, information only: the SOT's airspace bookings (app/sot-collections.js), sent to every
+  // session on each answer and re-checked on a ticker so ended bookings drop (docs/adr/0098 §9, DES-SSOT-P04 §5.3). ──
   const airspaceCalendar = new AirspaceCalendar({
-    list: deps.bookingLookup || (() => listUpcomingAirspaceBookings({
-      baseUrl: env.CRCSYNC_SOURCEDCS_WEB_URL, serviceToken: env.AIRSPACE_SERVICE_TOKEN || '',
-    })),
+    bookings: collections.bookings,
     currentTheater: () => efsp.airspaceStore.currentTheater(),
     bookingUrl: env.CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL ? `${String(env.CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL).replace(/\/+$/, '')}/bookings.html` : null,
     onChange: (msg) => wsHub.broadcastAirspaceCalendar(msg),
@@ -262,7 +260,7 @@ function createApp(deps = {}) {
     for (const t of tickers) timers.push(setInterval(() => t.tick(), t.periodMs));
     sim.start();
     serverResources.start();
-    airspaceCalendar.refresh().catch(() => {}); // the first pull does not wait a minute
+    airspaceCalendar.notify(); // the first message does not wait for the first answer: until then, UNAVAILABLE
   }
 
   function stop() {

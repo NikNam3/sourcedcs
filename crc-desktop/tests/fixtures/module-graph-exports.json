@@ -336,6 +336,7 @@
   "panels/efsp/airspace-calendar.js": [
    "_resetAirspaceCalendarForTest",
    "applyAirspaceCalendar",
+   "bookingChipParts",
    "bookingUrl",
    "formatBooking",
    "nextBooking"

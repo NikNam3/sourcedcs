@@ -1,6 +1,6 @@
 'use strict';
 import { getEfspFlightData, stripsInAirspace } from './efsp-state.js';
-import { nextBooking, formatBooking, bookingUrl } from './airspace-calendar.js';
+import { bookingChipParts, bookingUrl } from './airspace-calendar.js';
 import { markEfspChanged } from './efsp-change-bus.js';
 import { _delayFor, _denyFor, _draftInputs, _drafts, _menuFor, _setDelayFor, _setDenyFor, _setMenuFor, _views } from './airspace-view-state.js';
 import { _altText, _flightsOf, _formatFrequency, _formatWindow, airspaceActionsFor, deleteReason, editReason, routeFlightCount } from './airspace-rules.js';
@@ -30,12 +30,13 @@ function _buildMenu(airspace, signedOn) {
 }
 
 function _buildCalendarChip(airspace) {
-  const booking = nextBooking(airspace.airspaceId, airspace.theater, Date.now());
+  const parts = bookingChipParts(airspace.airspaceId, airspace.theater, Date.now(), _altText);
+  if (!parts) return null;
   const url = bookingUrl();
-  if (!booking && !url) return null;
   const chip = _el('div', 'airspace-booking');
-  chip.appendChild(_el('span', 'airspace-booking-label', booking ? 'NEXT BOOKING ' : 'NO BOOKING '));
-  if (booking) chip.appendChild(_el('span', 'airspace-booking-text', formatBooking(booking, _altText)));
+  chip.appendChild(_el('span', 'airspace-booking-label', parts.label + ' '));
+  if (parts.text) chip.appendChild(_el('span', 'airspace-booking-text', parts.text));
+  if (parts.asOf) chip.appendChild(_el('span', 'airspace-booking-asof', ' ' + parts.asOf));
   chip.appendChild(document.createTextNode(' '));
   if (url) {
     const a = document.createElement('a');
