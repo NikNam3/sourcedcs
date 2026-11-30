@@ -2,7 +2,8 @@
 
 // crc-sync's reader of the SOT's shared reference data (docs/wip/DES-SSOT-P05.md §5.4): the `theaters` and `airfields`
 // domains, each one item `all`. Read with sot-client `get` at start and at every mission load crc-sync itself sees (the
-// "next ordinary request"), so a change lands at the next mission or on a restart. Nothing is subscribed and nothing is
+// "next ordinary request"), so a change lands at the next mission or on a restart; a reader that has no fresh OK answer is
+// also read again on an OK sim.time answer (app/sim-wiring.js), so a crc-sync started before the SOT gets its data. Nothing is subscribed and nothing is
 // written to disk: the last answers are kept in memory, and the sot-client marks them `old` while the SOT is unreachable.
 // With no answer, theater facts and ICAO codes are unknown; each kind logs one line until an OK answer comes again.
 

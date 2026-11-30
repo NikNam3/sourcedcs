@@ -14,6 +14,26 @@ const { createMissionPicture } = require('../sim/mission-picture');
 const { reportUnresolvedSelectors } = require('../efsp/position-coverage');
 const log = require('../log').logger('app');
 
+const fresh = (known) => Boolean(known && known.state === 'OK' && !known.old);
+
+/**
+ * A crc-sync that started before the SOT has no theaters or airfields, and the next mission load may be days away. An OK
+ * sim.time answer says the SOT answers again, so the references are read again, one read at a time, until both are a
+ * fresh OK. A bounded read, not a subscription.
+ * @param {{theaters: () => object|null, airfields: () => object|null, refresh: () => Promise<void>}|undefined} references
+ * @returns {() => void}
+ */
+function rereadWhileUnknown(references) {
+  let running = false;
+  return () => {
+    if (!references || running || (fresh(references.theaters()) && fresh(references.airfields()))) return;
+    running = true;
+    Promise.resolve(references.refresh())
+      .catch((err) => log.error('reference re-read failed', { error: err && err.message }))
+      .finally(() => { running = false; });
+  };
+}
+
 /**
  * @param {object} d
  * @param {object} d.env the injected environment
@@ -25,7 +45,7 @@ const log = require('../log').logger('app');
  * @param {{apply: Function}} d.missionSession
  * @param {{broadcastGameTime: Function, broadcastTheater: Function}} d.wsHub
  * @param {{noteClock: () => boolean}} d.theaterContext
- * @param {{start: Function, stop: Function}} d.collections app/sot-collections.js's; started with the same client, so start()
+ * @param {{start: Function, stop: Function, references: object}} d.collections app/sot-collections.js's; started with the same client, so start()
  *   always builds the client (the soak, which injects clock and session, never calls start())
  * @returns {{start: () => void, stop: () => void, polling: () => boolean}} `polling()` is true while the sim.time poll runs
  *   (a clock to poll and a SOT to ask): the clock-source ticker stands in for it otherwise (app/tickers.js)
@@ -34,12 +54,16 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
   let stopPoll = () => {};
   let follower = { stop() {} };
   let polling = false;
+  const rereadReferences = rereadWhileUnknown(collections.references);
   // After every sim.time answer: the clients' Zulu clock, the theater message when a new mission date moved the variation,
-  // and, on an OK answer, its theater into the mission picture.
+  // and, on an OK answer, its theater into the mission picture and a new read of the references while they are unknown.
   const onSimTimeApplied = (known) => {
     wsHub.broadcastGameTime();
     if (theaterContext.noteClock()) wsHub.broadcastTheater();
-    if (known && known.state === 'OK') missionPicture.noteTheater(missionClock.theater);
+    if (known && known.state === 'OK') {
+      missionPicture.noteTheater(missionClock.theater);
+      rereadReferences();
+    }
   };
 
   function start() {

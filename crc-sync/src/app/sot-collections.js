@@ -6,7 +6,8 @@
 // them; the followers start with the SOT client (app/sim-wiring.js start()). Before that, and without a SOT, every
 // reader answers as it does with no answer: unavailable.
 // The shared reference data (docs/wip/DES-SSOT-P05.md §5.4) is read, not followed: src/reference-reader.js reads `theaters`
-// and `airfields` at start and at every mission load (app/sim-wiring.js). `references` exists from createApp on too.
+// and `airfields` at start, at every mission load and, while either is not a fresh OK, on an OK sim.time answer
+// (app/sim-wiring.js). `references` exists from createApp on too.
 
 const { followCollection } = require('../sim/collection-follower');
 const { createFlightPlanSource } = require('../efsp/flight-plan-lookup');
