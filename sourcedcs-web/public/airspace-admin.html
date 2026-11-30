@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Airspaces — Admin — SOURCE DCS</title>
-  <meta name="description" content="Manage the airspace registry per theater and migrate legacy booking ranges.">
+  <meta name="description" content="Manage the airspace registry per theater.">
   <link rel="icon" href="sourcelogobg.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/bookings.css">
@@ -51,15 +51,6 @@
 
 <div id="aaMain" class="aa-wrap" style="display:none">
   <div id="aaBanner"></div>
-
-  <div id="aaMigration" class="aa-panel" style="display:none">
-    <div class="aa-panel-head"><span>LEGACY RANGE MIGRATION (ONE TIME)</span></div>
-    <div class="aa-panel-body">
-      <p class="bk-hint">Each legacy range is mapped to a registry airspace. Its bookings move with it, all or nothing. A range disappears from this list once migrated.</p>
-      <div class="aa-scroll"><table class="aa-table" id="aaLegacyTable"></table></div>
-      <div id="aaMigrateResult"></div>
-    </div>
-  </div>
 
   <div class="aa-toolbar">
     <div class="form-group">

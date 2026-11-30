@@ -163,6 +163,21 @@ test('send returns ok false with the status and error on a 404 or 409 refusal', 
   }
 });
 
+test('send keeps the SOT\'s detail on a 400', async () => {
+  const sot = await fakeSot((req, res) => json(res, 400, { error: 'invalid body', detail: 'altitudeFt must be a whole number' }));
+  try {
+    const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
+    assert.deepEqual(await client.send('test', 'note', {}), {
+      ok: false,
+      status: 400,
+      error: 'invalid body',
+      detail: 'altitudeFt must be a whole number',
+    });
+  } finally {
+    await sot.stop();
+  }
+});
+
 test('send without an actor sends no actor header', async () => {
   const sot = await fakeSot((req, res) => json(res, 200, { seq: 1 }));
   try {

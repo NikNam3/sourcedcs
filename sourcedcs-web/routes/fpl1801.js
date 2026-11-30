@@ -10,35 +10,42 @@ const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
 const fpShared = require('../fp-shared');
+const { getSot } = require('../sot');
 const { writeOpsLimiter } = require('../rate-limiters');
+
+/* The plans live in the SOT (docs/wip/DES-SSOT-P04.md section 5.2). The SOT
+   sanitises the fields, keeps a callsign unique among active plans and
+   expires old ones; this file keeps only the checks that need our users. */
+const DOMAIN = 'flight-plans';
+const ITEM = 'dd1801';
+const UNAVAILABLE = { error: 'flight plans unavailable' };
 
 const router = express.Router();
 
-/* Parse DOF/YYMMDD from field 18 otherInfo; returns a UTC Date or null */
-function parseFpl1801Dof(otherInfo) {
-  const m = (otherInfo || '').match(/\bDOF\/(\d{2})(\d{2})(\d{2})\b/i);
-  if (!m) return null;
-  return new Date(Date.UTC(2000 + parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)));
-}
+const actorOf = (req) => ({ sub: req.user.sub, name: req.user.name || req.user.sub });
+const isOwner = (req, plan) => Boolean(plan.submittedBy && plan.submittedBy.sub === req.user.sub);
+const seesAll = (req) => fpShared.fpIsAdminUser(req) || fpShared.fpIsControllerUser(req);
 
-/* Delete plans whose DOF is more than 2 days in the past */
-function cleanupExpiredFpl1801() {
-  const cutoff = Date.now() - 2 * 24 * 60 * 60 * 1000;
-  const before = store.state.fpl1801Plans.length;
-  store.state.fpl1801Plans = store.state.fpl1801Plans.filter(fp => {
-    const dof = parseFpl1801Dof(fp.otherInfo);
-    return !dof || dof.getTime() >= cutoff;
-  });
-  const removed = before - store.state.fpl1801Plans.length;
-  if (removed > 0) {
-    store.saveJSON(store.FPL1801_FILE, store.state.fpl1801Plans);
-    log.debug('[fpl1801] Removed ' + removed + ' expired plan(s)');
+/* The SOT's list, or null when it has none to give (NONE, or no SOT). */
+async function readPlans() {
+  const sot = getSot();
+  if (!sot) return null;
+  const answer = await sot.get(DOMAIN, ITEM);
+  if (answer.state !== 'OK' || !Array.isArray(answer.value)) {
+    if (answer.state !== 'OK') log.warn('[fpl1801] SOT has no plans to give: ' + answer.reason);
+    return null;
   }
+  return { plans: answer.value, old: answer.old === true, asOf: answer.asOf };
 }
 
-/* Run cleanup on startup and every hour */
-cleanupExpiredFpl1801();
-setInterval(cleanupExpiredFpl1801, 60 * 60 * 1000);
+/* A send's refusal as our answer: the statuses in `pass` go through with the
+   SOT's error (a 400's field message when it gave one), anything else
+   (unreachable included) is 503. */
+function refuse(res, result, pass) {
+  if (pass.includes(result.status)) return res.status(result.status).json({ error: result.detail ?? result.error });
+  log.warn('[fpl1801] SOT send failed: ' + result.status + ' ' + result.error);
+  return res.status(503).json(UNAVAILABLE);
+}
 
 /* Send a plain-text FPL message to the configured notify channel */
 async function sendFpl1801ToDiscord(plan) {
@@ -51,90 +58,34 @@ async function sendFpl1801ToDiscord(plan) {
   log.debug('[fpl1801] FPL-' + plan.id + ' posted to Discord channel ' + chId);
 }
 
-/* GET /api/fpl1801/by-callsign/:callsign — public, returns active plan for a callsign */
-router.get('/fpl1801/by-callsign/:callsign', (req, res) => {
-  const callsign = (req.params.callsign || '').toUpperCase().trim();
-  if (!callsign) return res.status(400).json({ error: 'callsign is required' });
-  const plan = store.state.fpl1801Plans.find(fp => fp.aircraftId === callsign);
-  if (!plan) return res.status(404).json({ error: 'No active flight plan for callsign ' + callsign });
-  res.json({ ...plan, submittedBy: plan.submittedBy ? { name: plan.submittedBy.name } : null });
-});
-
-/* GET /api/fpl1801/service/all — every currently-filed plan, for crc-sync's
-   EFSP "filed but not yet an active Strip" queue (OPS's ops-filed Bay).
-   Gated by the FLIGHT_PLAN_SERVICE_TOKEN shared secret (auth.js) instead
-   of a Casdoor session, same shape as /api/releases/upload -- crc-sync has
-   no interactive login of its own, and the alternative (asking it to
-   impersonate an admin/controller via requireAuth's unsigned JWT decode)
-   was deliberately rejected. submittedBy is redacted to .name only,
-   matching by-callsign's existing redaction above -- the caller only ever
-   needs "who filed this" for display, never the Casdoor sub. */
-router.get('/fpl1801/service/all', auth.requireFlightPlanService, (req, res) => {
-  const plans = store.state.fpl1801Plans.map(fp => ({
-    ...fp,
-    submittedBy: fp.submittedBy ? { name: fp.submittedBy.name } : null,
-  }));
-  res.json(plans);
-});
-
-/* GET /api/fpl1801 */
-router.get('/fpl1801', auth.requireAuth, (req, res) => {
-  if (fpShared.fpIsAdminUser(req) || fpShared.fpIsControllerUser(req)) return res.json(store.state.fpl1801Plans);
-  const sub = req.user.sub;
-  res.json(store.state.fpl1801Plans.filter(fp => fp.submittedBy && fp.submittedBy.sub === sub));
+/* GET /api/fpl1801: {plans, state: 'OK' | 'OLD', asOf}; OLD is the last
+   answer while the SOT cannot be reached. */
+router.get('/fpl1801', auth.requireAuth, async (req, res) => {
+  const read = await readPlans();
+  if (!read) return res.status(503).json(UNAVAILABLE);
+  const plans = seesAll(req) ? read.plans : read.plans.filter(fp => isOwner(req, fp));
+  res.json({ plans, state: read.old ? 'OLD' : 'OK', asOf: read.asOf });
 });
 
 /* POST /api/fpl1801 */
-router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, (req, res) => {
+router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, async (req, res) => {
   const b = req.body;
-  if (!b || typeof b !== 'object') return res.status(400).json({ error: 'Invalid request body' });
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'Invalid request body' });
+  const sot = getSot();
+  if (!sot) return res.status(503).json(UNAVAILABLE);
 
-  const aircraftId = store.sanitizeStr(b.aircraftId, 7).toUpperCase();
-  if (!aircraftId) return res.status(400).json({ error: 'Field 7 (Aircraft Identification) is required.' });
-  if (!b.depAerodrome) return res.status(400).json({ error: 'Field 13 (Departure Aerodrome) is required.' });
-  if (!b.destAerodrome) return res.status(400).json({ error: 'Field 16 (Destination Aerodrome) is required.' });
+  /* The SOT assigns id, submittedAt and status. */
+  const { id: _id, submittedAt: _at, status: _status, ...fields } = b;
+  const actor = actorOf(req);
+  const sent = await sot.send(DOMAIN, ITEM, { op: 'file', plan: { ...fields, submittedBy: actor } }, actor);
+  if (!sent.ok) return refuse(res, sent, [400, 409]);
 
-  const existing = store.state.fpl1801Plans.find(fp => fp.aircraftId === aircraftId);
-  if (existing) {
-    return res.status(409).json({ error: 'An active flight plan already exists for callsign ' + aircraftId + ' (FPL-' + existing.id + '). Delete it before filing a new one.' });
-  }
-
-  const plan = {
-    id: store.state.nextFpl1801Id++,
-    submittedAt: new Date().toISOString(),
-    submittedBy: { sub: req.user.sub, name: req.user.name || req.user.sub },
-    aircraftId,
-    flightRules: store.sanitizeStr(b.flightRules, 1).toUpperCase() || 'I',
-    typeOfFlight: store.sanitizeStr(b.typeOfFlight, 1).toUpperCase() || 'M',
-    numAircraft: Math.max(1, Math.min(99, parseInt(b.numAircraft, 10) || 1)),
-    aircraftType: store.sanitizeStr(b.aircraftType, 4).toUpperCase(),
-    wtc: store.sanitizeStr(b.wtc, 1).toUpperCase() || 'M',
-    equipment: store.sanitizeStr(b.equipment, 64).toUpperCase(),
-    transponder: store.sanitizeStr(b.transponder, 8).toUpperCase(),
-    depAerodrome: store.sanitizeStr(b.depAerodrome, 4).toUpperCase(),
-    depTime: store.sanitizeStr(b.depTime, 4),
-    speedUnit: store.sanitizeStr(b.speedUnit, 1).toUpperCase(),
-    speedValue: store.sanitizeStr(b.speedValue, 4),
-    levelUnit: store.sanitizeStr(b.levelUnit, 1).toUpperCase(),
-    levelValue: store.sanitizeStr(b.levelValue, 4),
-    route: store.sanitizeStr(b.route, 1000).toUpperCase(),
-    destAerodrome: store.sanitizeStr(b.destAerodrome, 4).toUpperCase(),
-    eet: store.sanitizeStr(b.eet, 4),
-    altn1: store.sanitizeStr(b.altn1, 4).toUpperCase(),
-    altn2: store.sanitizeStr(b.altn2, 4).toUpperCase(),
-    otherInfo: store.sanitizeStr(b.otherInfo, 500).toUpperCase(),
-    worldTour: Boolean(b.worldTour),
-    liveStreaming: Boolean(b.liveStreaming),
-    endurance: store.sanitizeStr(b.endurance, 4),
-    pob: store.sanitizeStr(b.pob, 8),
-    pic: store.sanitizeStr(b.pic, 56).toUpperCase(),
-    fplMessage: store.sanitizeStr(b.fplMessage, 2000),
-    status: 'submitted',
-  };
-
-  store.state.fpl1801Plans.push(plan);
-  store.saveJSON(store.FPL1801_FILE, store.state.fpl1801Plans);
-  log.debug('[fpl1801] Plan ' + plan.id + ' submitted by ' + plan.submittedBy.name);
+  const id = sent.result && sent.result.id;
+  const read = await readPlans();
+  const plan = read && read.plans.find(fp => fp.id === id);
+  log.debug('[fpl1801] Plan ' + id + ' submitted by ' + actor.name);
+  /* Filed, but the re-read does not show it yet: the id and callsign only, and no notice. */
+  if (!plan) return res.status(201).json({ id, aircraftId: typeof fields.aircraftId === 'string' ? fields.aircraftId : undefined });
   res.status(201).json(plan);
 
   sendFpl1801ToDiscord(plan).catch(err =>
@@ -143,17 +94,16 @@ router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, (req, res) => {
 });
 
 /* DELETE /api/fpl1801/:id */
-router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, (req, res) => {
+router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, async (req, res) => {
   const id = Number(req.params.id);
-  const idx = store.state.fpl1801Plans.findIndex(fp => fp.id === id);
-  if (idx === -1) return res.status(404).json({ error: 'Flight plan not found' });
-  const plan = store.state.fpl1801Plans[idx];
-  const isOwner = plan.submittedBy && plan.submittedBy.sub === req.user.sub;
-  if (!fpShared.fpIsAdminUser(req) && !fpShared.fpIsControllerUser(req) && !isOwner) {
-    return res.status(403).json({ error: 'Access denied' });
-  }
-  store.state.fpl1801Plans.splice(idx, 1);
-  store.saveJSON(store.FPL1801_FILE, store.state.fpl1801Plans);
+  const read = await readPlans();
+  if (!read || read.old) return res.status(503).json(UNAVAILABLE);
+  const plan = read.plans.find(fp => fp.id === id);
+  if (!plan) return res.status(404).json({ error: 'Flight plan not found' });
+  if (!seesAll(req) && !isOwner(req, plan)) return res.status(403).json({ error: 'Access denied' });
+
+  const sent = await getSot().send(DOMAIN, ITEM, { op: 'delete', id }, actorOf(req));
+  if (!sent.ok) return refuse(res, sent, [404]);
   log.debug('[fpl1801] Plan ' + id + ' deleted by ' + (req.user.name || req.user.sub));
   res.json({ ok: true });
 });

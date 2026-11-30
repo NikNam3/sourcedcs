@@ -20,6 +20,8 @@ var fpl1801AvailableSquadrons = [];
 var fpl1801UserIsController   = false;
 var fpl1801NotifyChannelId    = '';
 var fpl1801AllPlans           = [];
+var fpl1801PlansNote          = '';
+var fpl1801PlansError         = '';
 var currentToken = getToken();
 
 /* ════════════════════════════════════════════════════════════
@@ -419,12 +421,27 @@ function fpl1801LoadPlans() {
   fetch('/api/fpl1801', {
     headers: authHeaders(currentToken),
   })
-  .then(function(r) { return r.json(); })
-  .then(function(plans) {
-    fpl1801AllPlans = Array.isArray(plans) ? plans : [];
+  .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, body: j }; }); })
+  .then(function(res) {
+    if (!res.ok) {
+      fpl1801AllPlans = [];
+      fpl1801PlansNote = '';
+      fpl1801PlansError = (res.body && res.body.error) || 'Flight plans could not be loaded.';
+    } else {
+      fpl1801AllPlans = Array.isArray(res.body.plans) ? res.body.plans : [];
+      fpl1801PlansNote = res.body.state === 'OLD' ? fpl1801OldNote(res.body.asOf) : '';
+      fpl1801PlansError = '';
+    }
     fpl1801RenderPlans();
   })
   .catch(function() {});
+}
+
+/* "as of hh:mmZ, source of truth unreachable" for a list the SOT could not refresh. */
+function fpl1801OldNote(asOf) {
+  var t = asOf ? new Date(asOf) : null;
+  var hhmm = t && !isNaN(t) ? t.toISOString().slice(11, 16) : '--:--';
+  return 'as of ' + hhmm + 'Z, source of truth unreachable';
 }
 
 function fpl1801RenderPlans() {
@@ -439,8 +456,14 @@ function fpl1801RenderPlans() {
       : 'YOUR SUBMITTED FLIGHT PLANS';
   }
 
+  if (fpl1801PlansError) {
+    el.innerHTML = '<div class="fp-msg fp-error">' + esc(fpl1801PlansError) + '</div>';
+    return;
+  }
+  var note = fpl1801PlansNote ? '<div class="fp-plans-empty">' + esc(fpl1801PlansNote) + '</div>' : '';
+
   if (!fpl1801AllPlans.length) {
-    el.innerHTML = '<div class="fp-plans-empty">No flight plans submitted yet.</div>';
+    el.innerHTML = note + '<div class="fp-plans-empty">No flight plans submitted yet.</div>';
     return;
   }
 
@@ -448,7 +471,7 @@ function fpl1801RenderPlans() {
     return new Date(b.submittedAt) - new Date(a.submittedAt);
   });
 
-  el.innerHTML = sorted.map(function(p) {
+  el.innerHTML = note + sorted.map(function(p) {
     var route   = esc(p.depAerodrome || '----') + ' &rarr; ' + esc(p.destAerodrome || '----');
     var status  = p.status || 'submitted';
     var dt      = p.submittedAt ? new Date(p.submittedAt) : null;

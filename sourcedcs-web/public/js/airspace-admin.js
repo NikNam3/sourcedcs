@@ -10,7 +10,7 @@ var AA_PATCHABLE = ['name', 'type', 'controllingFacilityId', 'controllingPositio
   'workingFrequencyMhz', 'controlFrequencyMhz', 'altLowerFt', 'altUpperFt', 'geometry', 'segments', 'defaultWidthNm'];
 
 var aaToken = getToken();
-var aa = { theaters: [], theater: '', list: [], ed: null, legacy: [] };
+var aa = { theaters: [], theater: '', list: [], ed: null };
 
 function $(id) { return document.getElementById(id); }
 function aaHeaders(json) { var h = authHeaders(aaToken); if (json) h['Content-Type'] = 'application/json'; return h; }
@@ -39,17 +39,14 @@ function aaDown(res) {
     if (aa.theaters.indexOf(t) === -1) aa.theaters.push(t);
     aa.theater = t; $('aaNewTheater').value = ''; aaRenderTheaters(); aaLoadList();
   });
-  $('aaReload').addEventListener('click', function () { aaLoadList(); aaLoadLegacy(); });
+  $('aaReload').addEventListener('click', aaLoadList);
   $('aaCreate').addEventListener('click', function () { aaOpenEditor(null); });
   $('aaTable').addEventListener('click', function (e) {
     var tr = e.target.closest('tr[data-id]');
     if (tr) aaOpenEditor(tr.getAttribute('data-id'));
   });
   $('aaEditor').addEventListener('click', aaEditorClick);
-  $('aaLegacyTable').addEventListener('click', aaLegacyClick);
-  $('aaLegacyTable').addEventListener('change', aaLegacyChange);
   aaLoadTheaters();
-  aaLoadLegacy();
 })();
 
 function aaLoadTheaters() {
@@ -390,55 +387,3 @@ function aaDelete() {
   });
 }
 
-/* ── legacy range migration (H100 DA-5 b) ── */
-function aaLoadLegacy() {
-  aaApi('GET', '/api/booking-resources/ranges/legacy').then(function (res) {
-    aa.legacy = res.ok ? (res.body.ranges || []) : [];
-    $('aaMigration').style.display = aa.legacy.length ? '' : 'none';   /* hides itself once none remain */
-    if (!aa.legacy.length) return;
-    aa.legacyAirspaces = aa.legacyAirspaces || {};
-    $('aaLegacyTable').innerHTML = '<thead><tr><th>ID</th><th>NAME</th><th>BOOKINGS</th><th>FUTURE</th><th>THEATER</th><th>AIRSPACE</th><th></th></tr></thead><tbody>' +
-      aa.legacy.map(function (r) {
-        return '<tr data-range="' + esc(r.id) + '"><td>' + esc(r.id) + '</td><td>' + esc(r.name) + '</td><td>' + r.bookingCount + '</td><td>' + r.futureBookingCount + '</td>' +
-          '<td><select class="form-select" data-role="theater">' + aa.theaters.map(function (t) { return '<option' + (t === aa.theater ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></td>' +
-          '<td><select class="form-select" data-role="airspace"><option value="">(pick a theater)</option></select></td>' +
-          '<td><button class="btn btn-primary" style="font-size:9px;padding:6px 12px" data-role="migrate">MIGRATE</button></td></tr>';
-      }).join('') + '</tbody>';
-    Array.prototype.forEach.call($('aaLegacyTable').querySelectorAll('tr[data-range]'), aaFillAirspaces);
-  });
-}
-function aaFillAirspaces(tr) {
-  var theater = tr.querySelector('[data-role=theater]').value, sel = tr.querySelector('[data-role=airspace]');
-  if (!theater) return;
-  aaApi('GET', '/api/airspaces?theater=' + encodeURIComponent(theater)).then(function (res) {
-    if (!res.ok) { sel.innerHTML = '<option value="">' + (res.status === 503 ? 'crc-sync unreachable' : 'unavailable') + '</option>'; return; }
-    sel.innerHTML = '<option value="">(choose)</option>' + (res.body.airspaces || []).map(function (e) {
-      var d = e.definition; return '<option value="' + esc(d.airspaceId) + '">' + esc(d.airspaceId + ' - ' + d.name + ' (' + aaFmtAlt(d) + ')') + '</option>';
-    }).join('');
-  });
-}
-function aaLegacyChange(e) { var tr = e.target.closest('tr[data-range]'); if (tr && e.target.getAttribute('data-role') === 'theater') aaFillAirspaces(tr); }
-function aaLegacyClick(e) {
-  var btn = e.target.closest('[data-role=migrate]'); if (!btn) return;
-  var tr = btn.closest('tr'), id = tr.getAttribute('data-range');
-  aaMigrate(id, tr.querySelector('[data-role=theater]').value, tr.querySelector('[data-role=airspace]').value, false);
-}
-function aaMigrate(id, theater, airspaceId, allowOutOfBand) {
-  var out = $('aaMigrateResult');
-  if (!theater || !airspaceId) { out.innerHTML = '<div class="form-error">Pick a theater and an airspace.</div>'; return; }
-  aaApi('POST', '/api/booking-resources/ranges/' + encodeURIComponent(id) + '/migrate', { theater: theater, airspaceId: airspaceId, allowOutOfBand: allowOutOfBand }).then(function (res) {
-    if (res.status === 503) { out.innerHTML = '<div class="form-error">crc-sync unreachable: nothing was changed.</div>'; return; }
-    if (res.ok) {
-      out.innerHTML = '<div class="form-success">Range ' + esc(id) + (res.body.alreadyMigrated ? ' was already migrated' : ' migrated') + ': ' + res.body.moved + ' booking(s) now on ' + esc(theater + ' / ' + airspaceId) + '.</div>';
-      aaLoadLegacy(); return;
-    }
-    var ref = res.body.refusals || [];
-    var allBand = ref.length && ref.every(function (r) { return r.kind === 'OUT_OF_BAND'; });
-    out.innerHTML = '<div class="form-error">' + esc(res.body.error || 'Migration refused') + '</div><ul class="aa-list">' + ref.map(function (r) {
-      if (r.kind === 'OUT_OF_BAND') return '<li>Booking ' + r.bookingId + ' (' + esc(r.by || '') + ', ' + esc(r.startTime) + '): ' + r.altitude + ' ft is outside ' + esc(r.band) + '</li>';
-      if (r.kind === 'DECONFLICTION') return '<li>Booking ' + r.bookingId + ' at ' + r.altitude + ' ft overlaps booking ' + r.otherBookingId + ' at ' + r.otherAltitude + ' ft (less than 999 ft apart). Edit or cancel one of them first.</li>';
-      return '<li>' + esc(r.detail || r.kind) + '</li>';
-    }).join('') + '</ul>' + (allBand ? '<button class="btn btn-ghost" id="aaForceMigrate">MOVE ANYWAY (ALLOW OUT OF BAND)</button>' : '');
-    var f = $('aaForceMigrate'); if (f) f.addEventListener('click', function () { aaMigrate(id, theater, airspaceId, true); });
-  });
-}
