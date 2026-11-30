@@ -11,10 +11,10 @@ import { fakeDcs } from './helpers/fake-dcs-terrain.mjs';
 const { buildTerrain } = await import('../tools/terrain/build-core.js');
 const { validateTerrain, makePairs } = await import('../tools/terrain/validate-core.js');
 const { heightsLua, parseHeights, probeLua, parseProbe, visibilityLua, parseVisibility, num } = await import('../tools/terrain/lua.js');
-const { parseArgs } = await import('../tools/terrain/cli.js');
+const { parseArgs, parseExtent, main } = await import('../tools/terrain/cli.js');
 const { decodeGrid, cacheFileName } = await import('../src/terrain-grid.js');
 const { TerrainStore } = await import('../src/terrain.js');
-const { loadTheaters } = await import('../src/theaters.js');
+const { loadTheatersFile: loadTheaters } = await import('./helpers/reference-answers.mjs');
 
 // A 40 x 30 km map rectangle; at 2 km that is ~21 x 16 samples, small enough to build many times.
 const EXTENT = { xMin: 0, xMax: 30000, zMin: 0, zMax: 40000 };
@@ -102,7 +102,7 @@ test('build: progress for another grid is refused, naming the files to delete', 
 });
 
 test('build: refuses a theater with no extent, and a DCS running another map', async () => {
-  await assert.rejects(run({ evalLua: fakeDcs().evalLua, outDir: tmp(), extent: undefined }), /no terrainExtent for Syria/);
+  await assert.rejects(run({ evalLua: fakeDcs().evalLua, outDir: tmp(), extent: undefined }), /no map rectangle for Syria/);
   await assert.rejects(run({ evalLua: fakeDcs({ theatre: 'Caucasus' }).evalLua, outDir: tmp() }), /DCS is running "Caucasus", not Syria/);
 });
 
@@ -172,6 +172,22 @@ test('cli: arguments', () => {
   assert.deepEqual(parseArgs(['--theater', 'Syria', '--spacing=250', '--pause', '0']), { theater: 'Syria', spacing: '250', pause: '0' });
   assert.deepEqual(parseArgs(['--theater', 'Syria', '--dry-run', '--max-chunks', '3']), { theater: 'Syria', 'dry-run': 'true', 'max-chunks': '3' });
   assert.throws(() => parseArgs(['Syria']), /unexpected/);
+});
+
+test('cli: --extent xMin,xMax,zMin,zMax is the map rectangle', () => {
+  assert.deepEqual(parseExtent('-320000,300000,-579986,579998'), { xMin: -320000, xMax: 300000, zMin: -579986, zMax: 579998 });
+  for (const bad of ['1,2,3', '1,0,0,1', '0,1,0,1,2', 'a,b,c,d', 'true', '0,1,1,1']) assert.throws(() => parseExtent(bad), /--extent/, bad);
+});
+
+test('cli: without --extent the tool refuses with exit code 2, before it talks to DCS', async () => {
+  const msg = 'pass --extent (and push the same values to the SOT: infra/RUNBOOK.md)';
+  for (const command of ['build', 'validate']) {
+    await assert.rejects(main([command, '--theater', 'Syria'], {}), (e) => e.message === msg && e.exitCode === 2);
+  }
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [path.join(import.meta.dirname, '../tools/terrain/cli.js'), 'build', '--theater', 'Syria'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /pass --extent \(and push the same values to the SOT: infra\/RUNBOOK\.md\)/);
 });
 
 test('theaters.json: Syria and Caucasus ship a terrain extent; a malformed one is dropped with a warning', async (t) => {

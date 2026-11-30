@@ -6,7 +6,7 @@ import path from 'path';
 import crcLog from '../src/log.js';
 
 const { MissionClock, WALL_CLOCK, DEFAULT_STALE_MS } = await import('../src/mission-clock.js');
-const { loadTheaters } = await import('../src/theaters.js');
+const { loadTheatersFile: loadTheaters } = await import('./helpers/reference-answers.mjs');
 
 // A clock the test moves by hand.
 function fakeClock(start) {

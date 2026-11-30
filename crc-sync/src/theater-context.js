@@ -1,8 +1,8 @@
 'use strict';
 
 // What crc-sync knows about the map the mission is on (docs/adr/0085): the
-// theater's fixed facts from refdata/theaters.json (transition altitude,
-// projection, variation override) plus the two inputs magnetic variation
+// theater's fixed facts from the SOT's latest `theaters` answer (transition altitude,
+// projection, variation override; src/theaters.js, docs/wip/DES-SSOT-P05.md §5.4) plus the two inputs magnetic variation
 // depends on that change at run time, the theater itself and the mission date.
 //
 // One instance, built in server.js. It is the server's single answer to
@@ -29,11 +29,12 @@ const GRID_MAX_CELLS = 40; // per axis — a mission whose airfields span the gl
 class TheaterContext {
   /**
    * @param {object} deps
-   * @param {Record<string, object>} deps.theaters loadTheaters() output
+   * @param {(() => Record<string, object>)|Record<string, object>} deps.theaters the theater table (src/theaters.js), read
+   *   at each call so a later answer applies; a plain object is a fixed table (tests)
    * @param {{now:() => number, source:string}} deps.clock the mission clock (docs/adr/0079)
    */
   constructor({ theaters = {}, clock }) {
-    this._theaters = theaters;
+    this._theaters = typeof theaters === 'function' ? theaters : () => theaters;
     this._clock = clock;
     this._theatre = null;
     this._airports = [];
@@ -44,7 +45,7 @@ class TheaterContext {
   }
 
   /** The theater's config entry, or null. */
-  entry() { return (this._theatre && this._theaters[this._theatre]) || null; }
+  entry() { return (this._theatre && this._theaters()[this._theatre]) || null; }
 
   get theatre() { return this._theatre; }
 

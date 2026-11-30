@@ -29,7 +29,7 @@
 //
 // NOT `data/`. That name was the first choice and it was wrong: `data/` already
 // exists and holds shipped read-only reference data (the terrain caches, the
-// magnetic model; the airfield ICAO codes are in the repository's refdata/ now). Overloading one directory to
+// magnetic model; the airfield ICAO codes come from the SOT now). Overloading one directory to
 // mean both "baked in, never written" and "written constantly, must be a
 // volume" is the same ambiguity this module exists to remove, and it cost a
 // tracked file before it was noticed.

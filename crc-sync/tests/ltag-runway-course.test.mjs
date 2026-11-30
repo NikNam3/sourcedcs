@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import magnetic from '../src/magnetic.js';
-import { loadTheaters } from '../src/theaters.js';
+import { loadTheatersFile as loadTheaters } from './helpers/reference-answers.mjs';
 
 const CFG = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
 const THEATERS = loadTheaters(new URL('../../refdata/theaters.json', import.meta.url).pathname);

@@ -43,13 +43,9 @@ function writeFixtures(stateDir) {
   fs.mkdirSync(path.join(stateDir, 'terrain'), { recursive: true });
   fs.writeFileSync(path.join(stateDir, 'airspaces.json'), JSON.stringify({ [SOAK_THEATER]: AIRSPACES }, null, 2));
   fs.writeFileSync(path.join(stateDir, 'stereo-routes.json'), '[]');
-  // The soak's own theater table (host-env.js CRCSYNC_REFDATA_DIR), so the soak cannot drift with a refdata/ edit: its
-  // one theater, offset 0 as before, with the 18,000 ft transition altitude the soak always had. There is no default
-  // (D10): without the entry the soak's tracks would have no indicated altitude.
-  fs.mkdirSync(path.join(stateDir, 'refdata-empty'), { recursive: true });
-  fs.writeFileSync(path.join(stateDir, 'refdata-empty', 'theaters.json'), JSON.stringify({ schemaVersion: 1, theaters: { [SOAK_THEATER]: { utcOffsetHours: 0, transitionAltFt: 18000 } } }));
-  // No aircraft-type labels: the soak has no client that shows them, and createApp needs the file to start.
-  fs.writeFileSync(path.join(stateDir, 'refdata-empty', 'aircraft-types.json'), JSON.stringify({ schemaVersion: 1, types: {} }));
+  // No aircraft-type labels: the soak has no client that shows them, and createApp needs the file to start. (The soak's
+  // theater table is host-core.js's reference answers.)
+  fs.writeFileSync(path.join(stateDir, 'config-empty', 'aircraft-types.json'), JSON.stringify({ schemaVersion: 1, types: {} }));
   // The soak's sensor layer: no airborne or ship radar types, as when the file was absent.
   fs.writeFileSync(path.join(stateDir, 'sensor-specs.json'), JSON.stringify({ radar: {}, carrierRadar: {}, datalink: { participants: [] } }));
   // The three facility overrides are deliberately NOT written: a missing file

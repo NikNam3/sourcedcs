@@ -94,3 +94,30 @@ test('no theater: each load goes to onLoad at once, theatre and ICAO null; a the
   assert.equal(loads.length, 2, 'with a theater known, a load goes to onReady');
   assert.equal(ready.length, 2);
 });
+
+// docs/wip/DES-SSOT-P05.md §5.4: the SOT's airfields answer is an input to the picture. A late answer re-runs onReady,
+// which re-tags the ICAO codes; with no picture yet it runs nothing.
+test('a late airfields answer re-tags the ICAO codes', () => {
+  let known = null;
+  const late = { icaoFor: (theater, ...names) => (known ? airfields.icaoFor(theater, ...names) : null) };
+  const ready = [];
+  const p = createMissionPicture({ airfields: late, onReady: (pic) => ready.push(pic) });
+  p.noteReference();
+  assert.equal(ready.length, 0, 'no picture: nothing runs');
+  p.noteLoad(LOAD);
+  p.noteTheater('Syria');
+  assert.equal(ready.length, 1);
+  assert.deepEqual(ready[0].airports.map((a) => a.icao), [null, null, null], 'no airfields answer yet: no ICAO');
+  known = true;
+  p.noteReference();
+  assert.equal(ready.length, 2);
+  assertSyria(ready[1]);
+});
+
+test('a reference answer with only a load and no theater runs nothing', () => {
+  const { p, ready, loads } = picture();
+  p.noteLoad(LOAD);
+  p.noteReference();
+  assert.equal(ready.length, 0);
+  assert.equal(loads.length, 1);
+});

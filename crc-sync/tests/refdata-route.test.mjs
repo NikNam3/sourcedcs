@@ -5,13 +5,12 @@ import fs from 'node:fs';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
 
-// GET /api/refdata/v1/aircraft-types.json: refdata's aircraft-type labels for crc-desktop, behind the same auth as
+// GET /api/refdata/v1/aircraft-types.json: crc-sync's config/aircraft-types.json labels for crc-desktop (the path keeps its name), behind the same auth as
 // /api/client-config, with an ETag. Same temp-dir setup as client-config.test.mjs.
 const paths = withPaths('refdata-route-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
 
 const { createApp } = await import('../src/app.js');
-const { readRefdata } = await import('../src/refdata.js');
 
 const jwt = 'x.' + Buffer.from(JSON.stringify({ name: 'ctrl' })).toString('base64url') + '.y';
 const auth = { Authorization: 'Bearer ' + jwt };
@@ -30,7 +29,7 @@ test('refdata route: needs a token', async (t) => {
   });
 });
 
-test('refdata route: serves refdata/aircraft-types.json with an ETag, 304 when it matches', async (t) => {
+test('refdata route: serves config/aircraft-types.json with an ETag, 304 when it matches', async (t) => {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   await withServer(async (base) => {
     const res = await fetch(base + '/api/refdata/v1/aircraft-types.json', { headers: auth });
@@ -39,7 +38,7 @@ test('refdata route: serves refdata/aircraft-types.json with an ETag, 304 when i
     assert.equal(res.headers.get('cache-control'), 'no-cache');
     const etag = res.headers.get('etag');
     assert.match(etag, /^"[0-9a-f]+"$/);
-    assert.deepEqual(await res.json(), readRefdata('aircraft-types.json', {}));
+    assert.deepEqual(await res.json(), JSON.parse(fs.readFileSync(new URL('../config/aircraft-types.json', import.meta.url), 'utf8')));
 
     const again = await fetch(base + '/api/refdata/v1/aircraft-types.json', { headers: { ...auth, 'If-None-Match': etag } });
     assert.equal(again.status, 304);
@@ -50,7 +49,7 @@ test('refdata route: serves refdata/aircraft-types.json with an ETag, 304 when i
 test('refdata route: a whitelist of one, no other refdata file', async (t) => {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   await withServer(async (base) => {
-    for (const p of ['carrier-types.json', 'theaters.json', '../package.json', '%2e%2e/package.json']) {
+    for (const p of ['carrier-types.json', 'naval-types.json', 'theaters.json', '../package.json', '%2e%2e/package.json']) {
       assert.equal((await fetch(base + '/api/refdata/v1/' + p, { headers: auth })).status, 404, p);
     }
   });

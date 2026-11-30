@@ -5,7 +5,7 @@
 //
 // The grid is regular in latitude and longitude, not in DCS x/z: every sample is DCS's height at that exact lat/lon
 // (the build's Lua turns each one into map coordinates with coord.LLtoLO), so a lookup needs no Transverse Mercator
-// constants in Node, which three theaters have no citable source for (refdata/theaters.json `tm`). The steps are the
+// constants in Node, which three theaters have no citable source for (the theater record's `tm`). The steps are the
 // spacing in metres at the extent's middle latitude, so a cell is `spacingM` square there and within a few percent of
 // it across a theater.
 //

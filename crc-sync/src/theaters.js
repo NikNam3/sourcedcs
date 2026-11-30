@@ -3,24 +3,14 @@
 // Fixed per-theater facts: each theater's local-time offset from Zulu
 // (docs/adr/0079), its transition altitude (decisions.md H62), the central
 // meridian of its DCS projection, an optional magnetic-variation override
-// (docs/adr/0085) and the map rectangle the terrain build samples (docs/adr/0133). They are refdata
-// (refdata/theaters.json, shared with miztoyaml), so a state/theaters.json is refused rather than layered over
-// them: a wrong value is corrected by a PR to refdata/, the one copy every service reads.
+// (docs/adr/0085) and the map rectangle the terrain build samples (docs/adr/0133). They are the SOT's `theaters`
+// domain (docs/wip/DES-SSOT-P05.md §5.4), read by src/reference-reader.js; this file turns the last answer into the
+// table by theater name that TheaterContext and magnetic.js read. A wrong value is corrected in the SOT, never here.
 //
-// Read ONCE, at startup, and never written by code (docs/parallel P5, the same
-// rule alerting-config.js keeps). The offset used to be `gameTimeOffset`, a
-// synced setting any controller could edit from the Airport panel and that
-// only the topbar clock ever applied.
+// Never written by code. The offset used to be `gameTimeOffset`, a synced setting any controller could edit from the
+// Airport panel and that only the topbar clock ever applied.
 
-const fs = require('fs');
-const path = require('path');
-const { dirs } = require('./state-paths');
-const { readRefdata } = require('./refdata');
 const log = require('./log').logger('theaters');
-
-function _theatersOf(parsed) {
-  return (parsed && typeof parsed.theaters === 'object' && parsed.theaters) || {};
-}
 
 // An override is one of { fixedDeg } or { offsetDeg }, never both: which one
 // wins would otherwise be a silent rule nobody wrote down.
@@ -39,37 +29,26 @@ function validTerrainExtent(e) {
 }
 
 /**
- * @param {string} [override] one file in the refdata shape to read instead of refdata/theaters.json (tests)
+ * The theater table from a `theaters/all` answer.
+ * @param {{state:string, value?:Array<{key:string, record:object}>}|null} known a sot-client Known, or null
  * @returns {Record<string, {utcOffsetHours:number, transitionAltFt?:number, tmCentralMeridianDeg?:number,
- *   magneticVariation?:{fixedDeg?:number, offsetDeg?:number}, terrainExtent?:{xMin:number, xMax:number, zMin:number, zMax:number}}>} only entries with a finite offset;
- *   an invalid optional field is dropped with a warning, the rest of the entry kept. The refdata `tm` block is
- *   reduced to `tmCentralMeridianDeg` (its `lon0`), the one projection constant crc-sync uses.
- * @throws when refdata/theaters.json cannot be read, or when state/theaters.json exists
+ *   magneticVariation?:{fixedDeg?:number, offsetDeg?:number}, terrainExtent?:{xMin:number, xMax:number, zMin:number, zMax:number}}>}
+ *   `{}` with no OK answer. Only entries with a finite offset; an invalid optional field is dropped with a warning, the
+ *   rest of the entry kept. The record's `tm` block is reduced to `tmCentralMeridianDeg` (its `lon0`), the one
+ *   projection constant crc-sync uses.
  */
-function loadTheaters(override, env = process.env) {
-  let table;
-  if (override) {
-    table = _theatersOf(JSON.parse(fs.readFileSync(override, 'utf8')));
-  } else {
-    if (fs.existsSync(path.join(dirs(env).stateDir, 'theaters.json'))) {
-      throw new Error('state/theaters.json is not allowed: theaters are refdata (refdata/theaters.json); delete the file');
-    }
-    table = _theatersOf(readRefdata('theaters.json', env));
-  }
-  const merged = {};
-  for (const [name, entry] of Object.entries(table)) {
-    if (!entry || typeof entry !== 'object') continue;
-    const { tm, ...rest } = entry;
-    delete rest.tmCentralMeridianDeg; // the refdata shape carries it only inside tm
-    merged[name] = tm === undefined ? rest : { ...rest, tmCentralMeridianDeg: tm && tm.lon0 };
-  }
+function theaterTable(known) {
   const out = {};
-  for (const [name, entry] of Object.entries(merged)) {
-    if (!Number.isFinite(entry.utcOffsetHours)) {
+  if (!known || known.state !== 'OK' || !Array.isArray(known.value)) return out;
+  for (const { key: name, record } of known.value) {
+    if (typeof name !== 'string' || !record || typeof record !== 'object') continue;
+    const { tm, ...rest } = record;
+    delete rest.tmCentralMeridianDeg; // the record carries it only inside tm
+    const clean = tm === undefined ? rest : { ...rest, tmCentralMeridianDeg: tm && tm.lon0 };
+    if (!Number.isFinite(clean.utcOffsetHours)) {
       log.warn('no numeric utcOffsetHours — ignored', { theater: name });
       continue;
     }
-    const clean = { ...entry };
     if ('transitionAltFt' in clean && !(Number.isFinite(clean.transitionAltFt) && clean.transitionAltFt > 0)) {
       log.warn('transitionAltFt is not a positive number — ignored', { theater: name });
       delete clean.transitionAltFt;
@@ -79,7 +58,7 @@ function loadTheaters(override, env = process.env) {
       delete clean.tmCentralMeridianDeg;
     }
     if ('terrainExtent' in clean && !validTerrainExtent(clean.terrainExtent)) {
-      log.warn('terrainExtent must be {xMin, xMax, zMin, zMax}, finite, min below max — ignored, the terrain build refuses this theater', { theater: name });
+      log.warn('terrainExtent must be {xMin, xMax, zMin, zMax}, finite, min below max — ignored', { theater: name });
       delete clean.terrainExtent;
     }
     if ('magneticVariation' in clean && !_validVariationOverride(clean.magneticVariation)) {
@@ -91,7 +70,22 @@ function loadTheaters(override, env = process.env) {
   return out;
 }
 
+/**
+ * The table of the latest answer, built again only when the answer changes (a new answer object).
+ * @param {() => object|null} answer src/reference-reader.js `theaters`
+ * @returns {() => Record<string, object>}
+ */
+function theaterTableOf(answer) {
+  let source;
+  let table = {};
+  return () => {
+    const known = answer();
+    if (known !== source) { source = known; table = theaterTable(known); }
+    return table;
+  };
+}
+
 // A theater the table does not list, or one without transitionAltFt, has no transition altitude: there is no
 // default (DES-SSOT rule 4, D10). TheaterContext answers null and every consumer handles it.
 
-module.exports = { loadTheaters, validTerrainExtent };
+module.exports = { theaterTable, theaterTableOf, validTerrainExtent };

@@ -94,3 +94,48 @@ test('createApp: no SOT theater and one load: the hub has the mission data with 
   const status = await (await fetch(`http://127.0.0.1:${srv.address().port}/api/terrain/status`, { headers: { Authorization: 'Bearer ' + jwt } })).json();
   assert.deepEqual([status.theater, status.reason], [null, 'no mission loaded'], 'terrain not touched');
 });
+
+// docs/wip/DES-SSOT-P05.md §5.4: theaters and airfields come from the SOT, at start and at every mission load.
+const { fakeSot } = await import('./helpers/fake-sot.mjs');
+const { theatersAnswer, airfieldsAnswer } = await import('./helpers/reference-answers.mjs');
+const until = async (ok, what) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(ok(), what); };
+const INCIRLIK = { name: 'Incirlik AB', icao: null, coalition: 2, lat: 37, lon: 35.4, elev: 70, dcsNames: ['', 'Incirlik AB'] };
+const load = { bullseye: { blue: null, red: null }, airports: [INCIRLIK], waypoints: [], drawings: [] };
+
+test('createApp: no SOT at all boots, starts and takes a mission load without throwing; theater facts unknown', async (t) => {
+  { const cap = crcLog.capture(); t.after(() => cap.stop()); }
+  const { grpcClient, srsClient } = fakes();
+  const app = createApp({ grpcClient, srsClient, sot: null, env: { ...paths.env } });
+  app.start();
+  t.after(() => app.stop());
+  grpcClient.emit('mission-load', load);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(app.theaterContext.transitionAltFt(), null);
+  assert.equal(app.wsHub.getMissionData().airports[0].icao, null);
+});
+
+test('createApp: a SOT theater but no reference answers: the picture is ready with ICAO and transition altitude null', async (t) => {
+  { const cap = crcLog.capture(); t.after(() => cap.stop()); }
+  const { grpcClient, srsClient } = fakes();
+  const app = createApp({ grpcClient, srsClient, sot: fakeSot('Syria'), env: { ...paths.env } });
+  app.start();
+  t.after(() => app.stop());
+  grpcClient.emit('mission-load', load);
+  await until(() => app.theaterContext.theatre === 'Syria', 'the picture got the theater');
+  assert.equal(app.theaterContext.transitionAltFt(), null);
+  assert.equal(app.theaterContext.wireBody().convergence.tmCentralMeridianDeg, null);
+  assert.equal(app.wsHub.getMissionData().airports[0].icao, null);
+});
+
+test('createApp: the SOT\'s theaters and airfields reach the theater facts and the ICAO tags', async (t) => {
+  { const cap = crcLog.capture(); t.after(() => cap.stop()); }
+  const { grpcClient, srsClient } = fakes();
+  const answers = { 'theaters.all': theatersAnswer(), 'airfields.all': airfieldsAnswer(['Syria']) };
+  const app = createApp({ grpcClient, srsClient, sot: fakeSot('Syria', { answers }), env: { ...paths.env } });
+  app.start();
+  t.after(() => app.stop());
+  grpcClient.emit('mission-load', load);
+  await until(() => app.wsHub.getMissionData() && app.wsHub.getMissionData().airports[0].icao === 'LTAG', 'Incirlik tagged LTAG');
+  assert.equal(app.theaterContext.transitionAltFt(), 10000);
+  assert.equal(app.theaterContext.wireBody().convergence.tmCentralMeridianDeg, 39);
+});

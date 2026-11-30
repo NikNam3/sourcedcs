@@ -30,8 +30,11 @@ const { TrafficCount } = await import('../src/efsp/traffic-count.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 
 const STAFFED = { OPS: 'INCIRLIK', CD: 'INCIRLIK', GC: 'INCIRLIK', LC: 'INCIRLIK', AP: 'INCIRLIK', CTR: 'CENTER', CV_MARSHAL: 'CARRIER' };
-// A typed field name maps to its ICAO code through the loaded mission's theater (refdata/airfields/Syria.json).
-const world = () => freshEfsp(createEfsp, STAFFED, { currentTheater: () => 'Syria' });
+// A typed field name maps to its ICAO code through the loaded mission's theater (the SOT's airfields answer, here refdata/airfields/Syria.json).
+const { createAirfieldIndex: airfieldIndex } = await import('../src/airfields.js');
+const { airfieldsAnswer: answerOf } = await import('./helpers/reference-answers.mjs');
+const SYRIA_AIRFIELDS = answerOf(['Syria']);
+const world = () => freshEfsp(createEfsp, STAFFED, { currentTheater: () => 'Syria', airfields: airfieldIndex({ answer: () => SYRIA_AIRFIELDS }) });
 const ctrBoard = (efsp) => efsp.boardStoreFor('CENTER');
 const apBoard = (efsp) => efsp.boardStoreFor('INCIRLIK');
 
@@ -220,7 +223,9 @@ test('traffic count: an overflight that became an arrival counts as an arrival, 
 test('a typed field name is named in the current theater, read at each call', async () => {
   const { createDivertDestinations } = await import('../src/efsp/divert-destination.js');
   const { createAirfieldIndex } = await import('../src/airfields.js');
-  const airfields = createAirfieldIndex({});
+  const { airfieldsAnswer } = await import('./helpers/reference-answers.mjs');
+  const answer = airfieldsAnswer(['Syria', 'Caucasus']);
+  const airfields = createAirfieldIndex({ answer: () => answer });
   let theater = null;
   const classify = createDivertDestinations({ airportIcaos: () => ['LTAG'], hullIds: () => [], icaoByName: () => airfields.namesToIcao(theater) });
   assert.deepEqual(classify('incirlik'), { kind: 'OTHER', code: 'INCIRLIK' }, 'no mission: no names');

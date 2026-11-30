@@ -16,7 +16,7 @@ import crcLog from '../src/log.js';
  */
 
 const M = await import('../src/magnetic.js');
-const { loadTheaters } = await import('../src/theaters.js');
+const { loadTheatersFile: loadTheaters } = await import('./helpers/reference-answers.mjs');
 
 const FIX = path.join(import.meta.dirname, 'fixtures/wmm');
 const rows = (file) => fs.readFileSync(path.join(FIX, file), 'utf8').split('\n')
@@ -114,7 +114,7 @@ test('same sign as the carrier model: angles.js gridToTrue(grid, convergenceAt(.
   assert.ok(Math.abs(gridToTrue(90, gamma) - (90 + gamma)) < 1e-12);
 });
 
-// ── refdata/theaters.json ─────────────────────────────────────────────────
+// ── refdata/theaters.json, as the SOT answers it ─────────────────────────────────────────────────
 
 const SHIPPED = path.join(import.meta.dirname, '../../refdata/theaters.json');
 

@@ -14,7 +14,7 @@
 //
 // VARIATION comes from the World Magnetic Model, WMM2025, evaluated at the
 // position and the MISSION date (decisions.md H69), unless the theater sets an
-// override in refdata/theaters.json:
+// override in its SOT `theaters` record (src/theaters.js):
 //   { "magneticVariation": { "fixedDeg": 5 } }    one value for the whole map
 //   { "magneticVariation": { "offsetDeg": 0.5 } } the model, plus a squadron correction
 //
@@ -37,7 +37,7 @@
 // CONVERGENCE is the first-order Transverse Mercator formula the client has
 // used since geo.js's gridConvergenceDeg (crc-desktop/app/public/js/
 // magnetic.js now), γ = (lon − lon0)·sin(lat), with lon0 the theater
-// projection's central meridian (refdata/theaters.json `tm.lon0`, which
+// projection's central meridian (the theater record's `tm.lon0`, which
 // theaters.js hands on as `tmCentralMeridianDeg`). Accurate to a small fraction of a
 // degree across a DCS map. A theater with no central meridian has unknown
 // convergence (null), never 0.
@@ -199,7 +199,7 @@ function variationSource(override) {
  * east of true north — the same sign as efsp/carrier/angles.js gridToTrue).
  * @param {number} lat
  * @param {number} lon
- * @param {{tmCentralMeridianDeg?:number}|null} theater the theater's loadTheaters() entry (refdata/theaters.json)
+ * @param {{tmCentralMeridianDeg?:number}|null} theater the theater's entry in the theater table (src/theaters.js)
  * @returns {number|null} null when the theater's projection is unknown
  */
 function convergenceAt(lat, lon, theater) {

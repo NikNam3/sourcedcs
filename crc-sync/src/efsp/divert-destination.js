@@ -3,7 +3,7 @@
 // Which destinations are "a field we run" (docs/adr/0111 §3, H114). Pure: it reads nothing at require time. The caller
 // passes what the Facilities and the carrier config already say, so a Facility added later (Konya, Akrotiri) makes its
 // field ours with no change here. A typed airfield name becomes its ICAO code through the current theater's names
-// (refdata/airfields/<theater>.json, src/airfields.js), read at call time so a mission on another map uses its own.
+// (the SOT's airfields answer, src/airfields.js), read at call time so a mission on another map uses its own.
 
 /**
  * @param {object} deps

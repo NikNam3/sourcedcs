@@ -6,13 +6,16 @@
 // onReady runs then, and again when either the load or the theater changes. The same theater twice runs nothing.
 // The load itself is crc-sync's own, not the SOT's: while no theater is known, onLoad gets it at once with `theatre`
 // and every `icao` null (DES-SSOT rule 3: work on without the datum), and onReady sends it again filled in.
+// The SOT's theaters and airfields answers are inputs too (docs/wip/DES-SSOT-P05.md §5.4): a new one re-runs onReady when a
+// picture exists, which re-tags the ICAO codes and re-sends the theater message. Nothing waits on a timeout.
 
 /**
  * @param {object} d
- * @param {{icaoFor: (theater: string, ...names: string[]) => string|null}|null} d.airfields src/airfields.js's index
+ * @param {{icaoFor: (theater: string, ...names: string[]) => string|null}|null} d.airfields src/airfields.js's index, read at each run
  * @param {(picture: object) => void} d.onReady gets `{ ...missionData, theatre, airports }`, each airport with its `icao`
  * @param {(missionData: object) => void} [d.onLoad] a load while no theater is known: `theatre` and each `icao` null
- * @returns {{noteLoad: (missionData: object) => void, noteTheater: (theater: string|null) => void, last: () => object|null}}
+ * @returns {{noteLoad: (missionData: object) => void, noteTheater: (theater: string|null) => void, noteReference: () => void,
+ *   last: () => object|null}}
  */
 function createMissionPicture({ airfields, onReady, onLoad = () => {} }) {
   let load = null;
@@ -42,6 +45,10 @@ function createMissionPicture({ airfields, onReady, onLoad = () => {} }) {
       if (typeof next !== 'string' || next === '' || next === theater) return;
       theater = next;
       run();
+    },
+    // A new theaters or airfields answer: only a picture that was ready is redone; a bare load has no ICAO to tag.
+    noteReference() {
+      if (last) run();
     },
     last: () => last,
   };

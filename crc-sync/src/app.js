@@ -32,7 +32,7 @@ const { loadSessionConfig } = require('./session-config');
 const { indicatedAltFt } = require('./altimetry');
 const { MissionClock, WALL_CLOCK } = require('./mission-clock');
 const { MissionSession } = require('./mission-session');
-const { loadTheaters } = require('./theaters');
+const { theaterTableOf } = require('./theaters');
 const { TheaterContext } = require('./theater-context');
 const { createAirfieldIndex } = require('./airfields');
 const { createAirspaceService } = require('./airspace-service');
@@ -72,7 +72,8 @@ function nlaGuardFromEnv(env) {
  * @param {{read:string, write:string}} [deps.paths] the Board snapshot's paths (default: state/ per `env`)
  * @param {object} [deps.grpcClient] the DCS-gRPC client (default: a new, unconnected GrpcClient). server.js connects it
  * @param {object} [deps.srsClient] the SRS client (default: a new, unconnected SrsClient)
- * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: a new one from `env`)
+ * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: one on the SOT's airfields answer)
+ * @param {object} [deps.references] the theaters and airfields reader, src/reference-reader.js's shape (default: one on the SOT)
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
  * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
  *   (app/sim-wiring.js). An injected clock (the soak's) is not polled
@@ -115,9 +116,12 @@ function createApp(deps = {}) {
   const trackStore  = new TrackStore();
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   const atisStore   = new AtisStore();
-  // The one airfield ICAO index (refdata/airfields/, src/airfields.js): the mission picture tags airports with it, the Boards
+  // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
+  // mission picture, a bookings answer re-sends the calendar (both built below; called only once start() runs).
+  const collections = createSotCollections({ onBookings: () => airspaceCalendar.notify(), onReference: () => missionPicture.noteReference(), references: deps.references });
+  // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
-  const airfields   = deps.airfields || createAirfieldIndex(env);
+  const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
   const grpcClient  = deps.grpcClient || new GrpcClient({ env });
   const srsClient   = deps.srsClient || new SrsClient({ env });
   // EFSP (src/efsp/) is durably persisted (docs/adr/0002-durable-board-persistence.md) — deliberately NOT cleared on mission
@@ -126,11 +130,10 @@ function createApp(deps = {}) {
   // (app/feed-handlers.js).
   // The mission clock (docs/adr/0079): in-game Zulu from the SOT's sim.time (sim/sim-time-poll.js, run by start()). Every EFSP
   // time a controller reads — gates, deadlines, Strip clocks, Mutation timestamps — comes from here, never from Date.now().
-  const theaters     = loadTheaters(undefined, env);
   const missionClock = deps.clock || new MissionClock();
   // The map the mission is on (docs/adr/0085): transition altitude, and what "magnetic" means at a position on the mission date.
   // The one place a typed magnetic value becomes true, and the source of the `theater` message.
-  const theaterContext = new TheaterContext({ theaters, clock: missionClock });
+  const theaterContext = new TheaterContext({ theaters: theaterTableOf(collections.references.theaters), clock: missionClock });
   const boardPaths   = deps.paths || statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH);
   // F3 mission session (docs/adr/0086, 0108): which mission we are in, as the SOT's sim.mission says (app/sim-wiring.js). Built
   // before the EFSP because the airspace registry is scoped to the mission's theater (docs/adr/0098 §2); H22's wind-derived runway,
@@ -212,11 +215,9 @@ function createApp(deps = {}) {
   const deriveActiveRunwaysFromWind = createActiveRunwayFromWind({ missionSession, facilityConfig: efspFacilityConfig, efsp, grpcClient, deliver: (frames) => wsHub.deliverEfsp(frames) });
   // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater (the booking
   // calendar, built below, included), and every roll re-reads the wind.
-  const missionPicture = wireMissionPicture({ airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater: () => airspaceCalendar.notify() });
+  const missionPicture = wireMissionPicture({ references: collections.references, airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater: () => airspaceCalendar.notify() });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  // The bookings answer re-sends the calendar (built below; only called once the followers start).
-  const collections = createSotCollections({ onBookings: () => airspaceCalendar.notify() });
   mountApiRoutes(app, { flightPlans: collections.flightPlans, atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.
