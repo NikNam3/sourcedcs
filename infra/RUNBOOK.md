@@ -135,6 +135,33 @@ The fix is step 3 (or a successful `sot-docker.yml` run), then re-run the Deploy
   ```
   Changing only `infra/.env` leaves the old password in the database, and `sot` then exits 1 on every start.
 
+## sot: backup and restore
+
+The `sot-backup` service (`infra/sot-backup/backup.sh`, docs/wip/DES-SSOT-P04.md §5.4) dumps the SOT database every
+day at 03:00 UTC with `pg_dump -Fc` and keeps 14 days. Off-box copies are still to come: today the dumps live only on
+the server, next to the database.
+
+- **Where:** `/opt/sourcedcs/backups/sot/sot-YYYY-MM-DD.dump` (compose's `../backups/sot`, relative to `infra/`).
+  Docker creates the folder on the first start of `sot-backup`.
+- **Check the last one:**
+  ```bash
+  ls -lt /opt/sourcedcs/backups/sot | head -3
+  docker logs --tail 20 sot-backup          # "wrote sot-....dump" or "dump failed: <reason>"
+  docker exec sot-backup pg_restore -l /dumps/sot-YYYY-MM-DD.dump | head   # the dump reads back
+  ```
+  A failed dump logs one line and the next try is the next night; no dump is removed until a dump succeeds.
+- **Restore** (a human, on the server):
+  ```bash
+  /opt/sourcedcs/infra/scripts/sot-restore.sh /opt/sourcedcs/backups/sot/sot-YYYY-MM-DD.dump
+  ```
+  It stops `sot`, drops every `sot_*` schema, restores the dump (`pg_restore --clean --if-exists`) and writes a new
+  epoch, all in one transaction, then starts `sot` again (also when the restore fails, which then changes nothing). The
+  new epoch makes every client resync every topic (ADR 0167 §2): a restored database reuses seqs a client may already
+  have seen. It prints the epoch before and after; they must differ. `sot` then applies any migration newer than the
+  dump on its start.
+- `sot-backup` is `postgres:17-alpine`, like `sot-postgres`: never in the deploy's pull. A new image arrives with a
+  manual `docker compose pull sot-backup sot-postgres`.
+
 ## Wire protocol and the deploy gate (crc-sync ADR 0103)
 
 crc-sync and crc-desktop each compile in a wire protocol number (`crc-sync/src/wire-protocol.js`, `crc-desktop/app/public/js/wire-protocol.js`).

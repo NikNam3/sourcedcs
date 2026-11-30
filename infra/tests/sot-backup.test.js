@@ -1,0 +1,63 @@
+'use strict';
+// The SOT's nightly backup (infra/sot-backup/backup.sh) and restore (infra/scripts/sot-restore.sh),
+// docs/wip/DES-SSOT-P04.md §5.4. The prune runs against a temp dir with a fixed NOW; the restore is checked as text.
+// Run: node --test infra/tests/*.test.js (needs sh and a date that knows `-d @<seconds>`).
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const BACKUP = path.resolve(__dirname, '../sot-backup/backup.sh');
+const RESTORE = path.resolve(__dirname, '../scripts/sot-restore.sh');
+const DAY = 86400;
+
+function day(seconds) {
+  return new Date(seconds * 1000).toISOString().slice(0, 10);
+}
+
+function prune(dir, now, extraEnv = {}) {
+  const r = spawnSync('sh', [BACKUP, 'prune'], {
+    env: { ...process.env, BACKUP_DIR: dir, NOW: String(now), ...extraEnv },
+    encoding: 'utf8',
+  });
+  assert.strictEqual(r.status, 0, r.stderr);
+  return fs.readdirSync(dir).sort();
+}
+
+test('the prune keeps the 14 newest days of dumps and removes older ones', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sot-backup-'));
+  const now = Date.UTC(2026, 10, 30, 3, 0, 5) / 1000;
+  const all = [];
+  for (let i = 0; i < 20; i++) all.push(`sot-${day(now - i * DAY)}.dump`);
+  for (const f of [...all, 'notes.txt', 'sot-latest.txt']) fs.writeFileSync(path.join(dir, f), 'x');
+  const kept = prune(dir, now);
+  assert.deepStrictEqual(kept, [...all.slice(0, 14), 'notes.txt', 'sot-latest.txt'].sort());
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('KEEP_DAYS overrides how many days are kept', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sot-backup-'));
+  const now = Date.UTC(2026, 0, 2, 3, 0, 0) / 1000;
+  const all = [];
+  for (let i = 0; i < 5; i++) all.push(`sot-${day(now - i * DAY)}.dump`);
+  for (const f of all) fs.writeFileSync(path.join(dir, f), 'x');
+  assert.deepStrictEqual(prune(dir, now, { KEEP_DAYS: '3' }), all.slice(0, 3).sort());
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('the restore writes a new epoch the way the core migration makes it', () => {
+  const text = fs.readFileSync(RESTORE, 'utf8');
+  assert.match(text, /update sot_core\.meta set value = gen_random_uuid\(\)::text where key = 'epoch'/);
+  assert.match(text, /pg_restore --clean --if-exists/);
+  assert.match(text, /docker compose stop sot/);
+  assert.match(text, /docker compose start sot/);
+});
+
+test('the restore refuses to run with no argument or a missing file', () => {
+  for (const args of [[], ['/nonexistent/sot-2026-01-01.dump']]) {
+    const r = spawnSync('bash', [RESTORE, ...args], { encoding: 'utf8', env: { ...process.env, PATH: '/nonexistent' } });
+    assert.notStrictEqual(r.status, 0, `ran with ${JSON.stringify(args)}`);
+  }
+});

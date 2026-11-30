@@ -328,6 +328,35 @@ services:
       retries: 5
 
   # ─────────────────────────────────────────
+  # SOT-BACKUP (nightly pg_dump of sot-postgres, docs/wip/DES-SSOT-P04.md §5.4)
+  # backup.sh dumps at 03:00 UTC into sot-YYYY-MM-DD.dump and keeps 14 days.
+  # `../backups/sot` is relative to this file, so on the server it is
+  # /opt/sourcedcs/backups/sot. Restore: infra/scripts/sot-restore.sh
+  # (RUNBOOK "sot: backup and restore"). Same third-party image as
+  # sot-postgres, so never in deploy.yml's scoped pull; plain depends_on, for
+  # the reason given at sot below.
+  # ─────────────────────────────────────────
+  sot-backup:
+    image: postgres:17-alpine
+    container_name: sot-backup
+    restart: unless-stopped
+    logging: *default-logging
+    command: ["sh", "/backup/backup.sh"]
+    environment:
+      - PGHOST=sot-postgres
+      - PGUSER=sot
+      - PGPASSWORD=${SOT_DB_PASSWORD}
+      - PGDATABASE=sot
+    volumes:
+      - ./sot-backup:/backup:ro
+      - ../backups/sot:/dumps
+    depends_on:
+      - sot-postgres
+    mem_limit: 64m
+    networks:
+      - internal
+
+  # ─────────────────────────────────────────
   # SOT (single source of truth, docs/wip/DES-SSOT.md)
   # The one service every app reads shared facts from and writes them to,
   # over HTTP + Server-Sent Events on port 3100. Apps reach it inside the

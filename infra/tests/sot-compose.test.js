@@ -183,3 +183,33 @@ test('main-website and sot share a network, and main-website starts after sot wi
   assert.deepStrictEqual(listOf(web, 'depends_on'), ['sot']);
   assert.ok(!web.some((l) => l.includes('service_healthy')), 'main-website must not wait for service_healthy');
 });
+
+// The nightly backup (docs/wip/DES-SSOT-P04.md §5.4): the third-party postgres image, never pulled by the deploy, and a
+// plain start order so a broken database never fails `docker compose up -d`.
+test('sot-backup runs backup.sh in the postgres image, on internal only, with a mem_limit', () => {
+  const b = service('sot-backup');
+  assert.ok(b.includes('    image: postgres:17-alpine'), 'sot-backup needs image postgres:17-alpine');
+  assert.ok(b.includes('    command: ["sh", "/backup/backup.sh"]'), 'sot-backup needs command sh /backup/backup.sh');
+  assert.deepStrictEqual(listOf(b, 'networks'), ['internal']);
+  assert.deepStrictEqual(listOf(b, 'depends_on'), ['sot-postgres']);
+  assert.ok(!b.some((l) => l.includes('service_healthy')), 'sot-backup must not wait for service_healthy');
+  assert.ok(b.includes('    mem_limit: 64m'), 'sot-backup needs mem_limit: 64m');
+  assert.ok(b.includes('    restart: unless-stopped'), 'sot-backup needs restart: unless-stopped');
+  assert.ok(!keysOf(b).includes('ports'), 'sot-backup must not publish a port');
+});
+
+test('sot-backup mounts its script read-only and writes the dumps to the server backup folder', () => {
+  const b = service('sot-backup');
+  assert.deepStrictEqual(listOf(b, 'volumes'), ['./sot-backup:/backup:ro', '../backups/sot:/dumps']);
+  const env = listOf(b, 'environment');
+  for (const e of ['PGHOST=sot-postgres', 'PGUSER=sot', 'PGPASSWORD=${SOT_DB_PASSWORD}', 'PGDATABASE=sot']) {
+    assert.ok(env.includes(e), `sot-backup needs ${e}`);
+  }
+});
+
+test('no deploy pull names sot-backup', () => {
+  const pulls = deploy.split('\n').filter((l) => /docker compose pull\b/.test(l) && !l.trim().startsWith('#'));
+  for (const line of pulls) {
+    assert.ok(!line.trim().split(/\s+/).includes('sot-backup'), `pull names sot-backup: ${line.trim()}`);
+  }
+});
