@@ -34,11 +34,16 @@ Start here when you pick up the single-source-of-truth work. Read:
   - no data was moved: prod had 0 plans and 2 ended airspace bookings. The old `fpl1801.json` and the `airspace`
     entries of `bookings.json` can be deleted (`infra/RUNBOOK.md`);
   - `WIRE_PROTOCOL` stays 9, so one crc-desktop release covers phases 3 and 4.
-- **Tests on `ssot-p04`:** the controller's full run (Task 11, steps 2-4: suites, Playwright, the rehearsal on a copy
-  of prod's `data/`) is recorded in `.superpowers/sdd/SSOT-PLAN-P04/` (not committed). An earlier full run on the
-  merged lanes: sourcedcs-web 161, crc-sync 3089, crc-desktop 1929, refdata 21, atobrief 87, infra 54, all passing;
-  `soak:selfcheck` PASS. The real-Postgres race test (`sot/tests/pg-integration.test.ts`) needs `SOT_TEST_PG_URL`;
-  it passed 3 of 3 runs against `postgres:17-alpine`.
+- **Tests on `ssot-p04`** (the controller's run, Task 11):
+  - unit suites: sot 176 (plus 4 Postgres-only), sot-client 34, refdata 21, sourcedcs-web 161, crc-sync 3089,
+    crc-desktop 1929, atobrief 87, infra 54, all passing; sot typecheck, lint and format clean; `soak:selfcheck`
+    PASS;
+  - the real-Postgres race test (`sot/tests/pg-integration.test.ts`, needs `SOT_TEST_PG_URL`) passed 3 of 3 runs
+    against `postgres:17-alpine`; the backup, restore and new epoch were checked by hand in docker;
+  - Playwright (full, 2 lanes): 310/311, the one failure (`obligation-retract`) load-sensitive and passing alone;
+    the final fix wave's two specs pass alone;
+  - rehearsal: the new sourcedcs-web on a copy of prod's `data/` with a harness SOT listed the 12 local bookings,
+    an empty DD1801 list, saved a new airspace booking in the SOT as `A1` and refused a conflicting one with 409.
 - **Prod `infra/.env`:** it already holds `SOT_DB_PASSWORD`, `SOT_KEY_CRC_SYNC` and `SOT_KEY_SOURCEDCS_WEB` (checked
   2026-11-28 without printing them). Phase 4 needs no new key. `FLIGHT_PLAN_SERVICE_TOKEN` is now unused; the human
   may delete it.
