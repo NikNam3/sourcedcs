@@ -48,8 +48,15 @@ Start here when you pick up the single-source-of-truth work. Read:
   goes with it).
 - **Ignored or waiting:** miztoyaml is ignored (human) and breaks when `refdata/` goes; perf's read path of
   `weapons` and `airfields` is designed when perf needs it.
-- **Tests on `ssot-p05`:** the controller's run (full suites, Playwright, the rehearsal of the import against a
-  harness SOT) is recorded in `.superpowers/sdd/SSOT-PLAN-P05/progress.md` and added here when it is done.
+- **Tests on `ssot-p05`** (the controller's run):
+  - unit suites: sot 227 (plus 8 Postgres-only), sot-client 34, refdata 21, sourcedcs-web 163, crc-sync 3103,
+    crc-desktop 1939, atobrief 96, infra 55, all passing; sot typecheck, lint and format clean; `soak:selfcheck`
+    PASS; the real-Postgres race tests passed against `postgres:17-alpine`;
+  - Playwright (full, 2 lanes, each lane's harness SOT importing `refdata/` at start): 310/311, the one failure
+    (`obligation-retract`) load-sensitive and passing alone;
+  - rehearsal: the import into a harness SOT took 7.5 s, a second run refused, `--resume` on a full SOT changed
+    nothing; atobrief served the 9 SAM systems in the old order and the 47 codes and 44 DCS names; with the SOT
+    stopped it kept serving, from its 30 s copy and then the last answer with `X-SOT-As-Of`.
 - **Prod `infra/.env`:** it holds `SOT_DB_PASSWORD`, `SOT_KEY_CRC_SYNC` and `SOT_KEY_SOURCEDCS_WEB`. **Phase 5
   step 1 needs two new keys, `SOT_KEY_ADMIN` and `SOT_KEY_ATOBRIEF`**, set by the human before its deploy.
 
