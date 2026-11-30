@@ -1,52 +1,55 @@
-# SSOT handoff (2026-11-30, after phase 4)
+# SSOT handoff (2026-11-30, after phase 5 step 1)
 
 Start here when you pick up the single-source-of-truth work. Read:
 - `docs/wip/DES-SSOT.md`, the approved design (§4 the rules, §8 the phases and their status);
 - `docs/adr/0167-the-source-of-truth-service.md` (phase 2 as built);
 - `docs/adr/0168-sim-time-and-mission-identity-come-from-the-sot.md` (phase 3 as built);
-- `docs/adr/0169-flight-plans-and-airspace-bookings-in-the-sot.md` (phase 4 as built).
+- `docs/adr/0169-flight-plans-and-airspace-bookings-in-the-sot.md` (phase 4 as built);
+- `docs/adr/0170-shared-data-lives-in-the-sot.md` (phase 5 step 1 as built; design `docs/wip/DES-SSOT-P05.md`).
 
 ## State
 
-- **Nothing of phases 0-4 is pushed.**
-  - Phases 0-3 are on local `main` (tip `8fae6c57`), 73 commits ahead of `origin/main`.
+- **Nothing of phases 0-5 is pushed.**
+  - Phases 0-4 are on local `main` (tip `a03ad041`), 97 commits ahead of `origin/main`.
     - Phases 0+1 end at `69e151de`: `refdata/` replaces the hand-typed copies (plan `docs/wip/SSOT-PLAN-P01.md`).
     - Phase 2 ends at `4fb9c26b`: `sot/`, `sot-client/` and the `sot` + `sot-postgres` services (ADR 0167).
-    - Phase 3 is merged: sim time and mission identity from the SOT, wire protocol 9 (ADR 0168).
-  - **Phase 4 is on branch `ssot-p04`** (worktree `../sourcedcs-ssot-p04`, base `390dd5e4` on `main`), **not merged
-    into `main` and not pushed.** Design `docs/wip/DES-SSOT-P04.md`, plan `docs/wip/SSOT-PLAN-P04.md`, ADR 0169.
-    The lane branches `ssot-p04-web` and `ssot-p04-crc` are merged into it and can be deleted with their worktrees.
-- **Phase 4 in short:**
-  - the SOT serves `flight-plans.dd1801` (one active plan per callsign, an hourly expiry by app `sot`) and
-    `bookings.airspace` (the 999 ft rule against bookings not yet ended);
-  - a domain refuses inside the transaction with `DomainRefusal` (404/409), and a send returns `result`;
-    sot-client's failed send carries `detail` from a 400;
-  - one topic per collection, events carry `{op, id}`, readers re-read the whole item;
-  - sourcedcs-web reads and writes through the SOT (`SOURCEDCS_SOT_URL`, `SOT_KEY_SOURCEDCS_WEB`); airspace booking
-    ids are `A<n>` in its API; its GETs carry `OK`/`OLD`/`UNAVAILABLE`; `routes/bookings.js` is split;
-  - crc-sync follows both collections with one generic follower (it re-reads on every change and every stream
-    state, so an outage marks the answer old); CreateStrip shows "filed plan as of"; the calendar chip shows the
-    booking, "as of" or "BOOKINGS UNAVAILABLE";
-  - gone: the three web routes, crc-sync's pulls, `web-call.js`, `CRCSYNC_SOURCEDCS_WEB_URL`,
-    `FLIGHT_PLAN_SERVICE_TOKEN`, and the legacy range migration (the 7 ranges are read-only history);
-  - `sot-backup` dumps nightly at 03:00 UTC to `/opt/sourcedcs/backups/sot` (14 days, `0600`); the restore
-    (`sudo infra/scripts/sot-restore.sh`) writes a new epoch in the same transaction;
-  - no data was moved: prod had 0 plans and 2 ended airspace bookings. The old `fpl1801.json` and the `airspace`
-    entries of `bookings.json` can be deleted (`infra/RUNBOOK.md`);
-  - `WIRE_PROTOCOL` stays 9, so one crc-desktop release covers phases 3 and 4.
-- **Tests on `ssot-p04`** (the controller's run, Task 11):
-  - unit suites: sot 176 (plus 4 Postgres-only), sot-client 34, refdata 21, sourcedcs-web 161, crc-sync 3089,
-    crc-desktop 1929, atobrief 87, infra 54, all passing; sot typecheck, lint and format clean; `soak:selfcheck`
-    PASS;
-  - the real-Postgres race test (`sot/tests/pg-integration.test.ts`, needs `SOT_TEST_PG_URL`) passed 3 of 3 runs
-    against `postgres:17-alpine`; the backup, restore and new epoch were checked by hand in docker;
-  - Playwright (full, 2 lanes): 310/311, the one failure (`obligation-retract`) load-sensitive and passing alone;
-    the final fix wave's two specs pass alone;
-  - rehearsal: the new sourcedcs-web on a copy of prod's `data/` with a harness SOT listed the 12 local bookings,
-    an empty DD1801 list, saved a new airspace booking in the SOT as `A1` and refused a conflicting one with 409.
-- **Prod `infra/.env`:** it already holds `SOT_DB_PASSWORD`, `SOT_KEY_CRC_SYNC` and `SOT_KEY_SOURCEDCS_WEB` (checked
-  2026-11-28 without printing them). Phase 4 needs no new key. `FLIGHT_PLAN_SERVICE_TOKEN` is now unused; the human
-  may delete it.
+    - Phase 3: sim time and mission identity from the SOT, wire protocol 9 (ADR 0168).
+    - Phase 4: flight plans and bookings in the SOT, `sot-backup` (ADR 0169).
+  - **Phase 5 step 1 is on branch `ssot-p05`** (worktree `../sourcedcs-ssot-p05`, base `8c8a861e` on `main`).
+    Design `docs/wip/DES-SSOT-P05.md`, plan `docs/wip/SSOT-PLAN-P05.md`, ADR 0170. Merge it into local `main` only;
+    do not push it before the push order below. The lane branches `ssot-p05-crc` and `ssot-p05-ato` are merged into
+    it and can be deleted with their worktrees.
+- **Phase 5 is three steps** (human), each with its own short design and plan:
+  1. theaters, airfields, weapons and units (built);
+  2. frequencies (next);
+  3. airspace definitions.
+- **Phase 5 step 1 in short:**
+  - shared data lives only in the SOT (human): the data is not fixed, and crc-sync only has to start and show the
+    error without the SOT. DES-SSOT §4 rule 5 is withdrawn;
+  - four domains: `theaters.all` (TA at least 1), `airfields.all` (key `<theater>/<dcsId>`, cross-record rules, a
+    theater delete is refused while airfields name it), `weapons.{all,codes,dcs-names}` (closed category lists) and
+    `units.all` (key `<kind>/<name>`, a kind table `{check, rules?}`, SAM first with a priority). Put/delete per
+    record by app `admin`, read whole, sorted by key: consumers sort SAM units by priority;
+  - locks: put-side rule reads take `FOR KEY SHARE`, the delete side `FOR UPDATE`, with real-Postgres race tests;
+  - reads are ordinary requests, never subscriptions: the sim reloads its offsets in-process when a theater changes;
+    crc-sync reads theaters and airfields at start and at every mission load, and a late answer re-runs the mission
+    picture; atobrief answers `/refdata/v1/...` from the SOT when the browser asks (503 with no answer,
+    `X-SOT-As-Of` on an old one) and starts with the SOT down;
+  - `SOT_KEY_ADMIN`, `SOT_KEY_ATOBRIEF`, `ATOBRIEF_SOT_URL`; `sot/tools/send.ts` (one hand change) and
+    `sot/tools/import-reference.ts` (one-shot, refuses on a non-empty SOT); `sot/.dockerignore` keeps `tools/`;
+  - aircraft types and naval types (renamed from carrier types) are crc-sync's `config/`;
+  - the terrain tools take `--extent`; the human pushes the same values with `send.ts` (`infra/RUNBOOK.md`);
+  - the Playwright harness SOT imports `refdata/` at start;
+  - `WIRE_PROTOCOL` stays 9: one crc-desktop release covers phases 3 to 5.
+- **`refdata/` is kept**, still checked by its CI, and read at run time by nothing but the import (tests and the
+  harness read it too). **It is deleted only when the human says so** (DES-SSOT-P05 §6 step 5; ADR 0170 §6 lists what
+  goes with it).
+- **Ignored or waiting:** miztoyaml is ignored (human) and breaks when `refdata/` goes; perf's read path of
+  `weapons` and `airfields` is designed when perf needs it.
+- **Tests on `ssot-p05`:** the controller's run (full suites, Playwright, the rehearsal of the import against a
+  harness SOT) is recorded in `.superpowers/sdd/SSOT-PLAN-P05/progress.md` and added here when it is done.
+- **Prod `infra/.env`:** it holds `SOT_DB_PASSWORD`, `SOT_KEY_CRC_SYNC` and `SOT_KEY_SOURCEDCS_WEB`. **Phase 5
+  step 1 needs two new keys, `SOT_KEY_ADMIN` and `SOT_KEY_ATOBRIEF`**, set by the human before its deploy.
 
 ## Push order (or every Deploy goes red)
 
@@ -55,36 +58,39 @@ Start here when you pick up the single-source-of-truth work. Read:
    after it will likely fail, because a new GHCR package is private and the server pulls anonymously. **Set the
    `sot` package public**, then re-run Deploy (`infra/RUNBOOK.md`, "sot: first deploy").
 3. **After crc-sync deploys,** the human's crc-desktop window needs a reload: aircraft labels now come from crc-sync.
-4. **Push phase 3** (local `main`, `8fae6c57`). The gate holds crc-sync (protocol 9 against the release's 8). The
-   rest deploys, the new sot included. **Do not tag a release yet.**
-5. **Merge `ssot-p04` into `main` and push it.** The sot (two empty domains), sourcedcs-web and `sot-backup` deploy;
-   crc-sync is still held. The old crc-sync then finds no plans and no bookings (fails closed). Push so the sot image
-   deploys before sourcedcs-web's, or accept a few minutes of "unavailable" on the web until it does.
-6. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
-   See `infra/RUNBOOK.md`, "Sim time from the SOT" and "Flight plans and bookings in the SOT".
-7. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and
+4. **Push phases 3 and 4** (local `main`). The gate holds crc-sync (protocol 9 against the release's 8). The rest
+   deploys: sot, sourcedcs-web, `sot-backup`. **Do not tag a release yet.**
+5. **Set `SOT_KEY_ADMIN` and `SOT_KEY_ATOBRIEF` in `infra/.env`** (the human).
+6. **Merge `ssot-p05` into `main` and push it.** sot (four empty domains) and atobrief deploy; crc-sync is still
+   held. Until the import, atobrief's SAM table and loadout codes answer 503.
+7. **Run the import, then check `theaters/all`** (`infra/RUNBOOK.md`, "Shared data in the SOT").
+8. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
+9. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and
    restore").
 
 ## Open items for the human
 
+- **Deleting `refdata/`** (step 5), once you have seen everything work.
 - **Off-box backup copies.** The dumps live only on the server, next to the database. Name a destination.
 - **The old files** (`fpl1801.json`, the `airspace` entries of `bookings.json`) can be deleted; the RUNBOOK has the
-  command. Leaving them is harmless.
+  command. Leaving them is harmless. `FLIGHT_PLAN_SERVICE_TOKEN` is unused and may be deleted from `infra/.env`.
 - **From phase 3, still open:** APRT and airfields with no ICAO; the unconfirmed Caucasus ICAO codes (Mozdok,
   Gudauta, Senaki-Kolkhi, Novorossiysk); the airfields with no code (TheChannel's Saint Omer Longuenesse, SinaiMap's
   Damascus, Rafic Hariri, Khalkhalah, Ben-Gurion); the `carrierRadar` type names in `crc-sync/config/sensor-specs.json`
   (`Kuznetsov`, `CV_59` against DCS's `KUZNECOW`/`CV_1143_5` and `Forrestal`); the Persian Gulf names against a live
   `GetAirbases`; atobrief with `Flashbang 1.6.yaml` not checked in a browser; the flaky
-  `tests/grpc-client-connect.test.mjs` under load.
+  `tests/grpc-client-connect.test.mjs` under load. These are now SOT records: a fix is a `send.ts` change.
 
-## Next: phase 5
+## Next: phase 5 step 2, frequencies
 
-Frequencies, then the airspace registry (DES-SSOT §8). It cuts into EFSP (the frequency table, ADR 0131/0138; the
-airspace store, ADR 0098), so **it needs its own short design first**, like `docs/wip/DES-SSOT-P04.md`.
-- The airspace registry ends the last app-to-app call (web → crc-sync, `AIRSPACE_SERVICE_TOKEN`,
-  `SOURCEDCS_CRCSYNC_URL`), and with it the web's definition check before a booking.
+- **Frequencies**, published and live in one SOT domain. A controller's edit becomes crc-sync's change request,
+  keyed by airfield and published service (`LTAG/TWR`, DES-SSOT §8a). It cuts into EFSP's frequency table (ADR
+  0131/0138), so **it needs its own short design first**, like `docs/wip/DES-SSOT-P05.md`.
+- **Then step 3, airspace definitions**, with its own short design. crc-sync and the web send changes; the live state
+  (ACTIVE/COLD, transits, entries) stays in crc-sync's Board. The web's registry call (`AIRSPACE_SERVICE_TOKEN`,
+  `SOURCEDCS_CRCSYNC_URL`) goes, the last app-to-app call.
 - Phase 6 (D14, identity inside sourcedcs-web) is independent and can run any time.
-- **ADR numbering continues at 0170.**
+- **ADR numbering continues at 0171.**
 
 ## Constraints for phase 5+
 
@@ -93,16 +99,37 @@ airspace store, ADR 0098), so **it needs its own short design first**, like `doc
 - **Request bodies** to `POST /v1/<domain>/<item>` must be a JSON object or array (strict `express.json`).
 - **Names.** Domain, item and app names match `/^[a-z0-9]+(-[a-z0-9]+)*$/`. A topic is `<domain>.<item>`. App id
   `sot` is reserved for the SOT's own changes (`recordChange`).
-- **Collections** are one item each: events carry `{op, id}`, readers re-read the item (crc-sync:
-  `src/sim/collection-follower.js`). A rule that must see the database runs in `apply` and refuses with
-  `DomainRefusal`.
+- **Collections** are one item each: events carry `{op, id}` (records keyed by a name: `{op, key}`), readers re-read
+  the item (crc-sync: `src/sim/collection-follower.js`). A rule that must see the database runs in `apply` and refuses
+  with `DomainRefusal`.
+- **Records keyed by name** use `sot/src/domains/record-ops.ts` (`put`/`delete`, read whole). A rule that reads
+  another topic takes `FOR KEY SHARE` on the put side and `FOR UPDATE` on the delete side.
+- **Reads are ordinary requests** unless the data is truly live (sim time, the mission, flight plans, bookings). No
+  copy anywhere: the last answer in memory only.
 - **Images.** Apps get `sot-client` as a `file:../sot-client` dependency, and their images get it through a named
-  build context `sotclient` (crc-sync and sourcedcs-web do).
+  build context `sotclient` (crc-sync, sourcedcs-web and atobrief do).
 - **Every change to the wire** needs `npm run wire:record` and a crc-desktop release before crc-sync deploys.
 - **Postgres-only behaviour** (locks, concurrency) needs a case in `sot/tests/pg-integration.test.ts`: PGlite runs
   one transaction at a time.
 
 ## Deferred minor findings (none block anything)
+
+**Phase 5 step 1:**
+- **sot:**
+  - the real-data weapons test compares counts, not records;
+  - the units migration comment names `domains/units/validate.ts`; the SAM fields are now in `sam.ts`;
+  - no import test with only one item partly full (the refusal then names that one item);
+  - a refused record halfway through the import leaves the records before it, and a second run refuses (exit 2):
+    the rest must be sent by hand.
+- **crc-sync:**
+  - no app-boot test that a late theaters answer re-sends the `theater` frame;
+  - the `no-refdata-read` guard misses a quoted `'refdata'` path segment and does not scan `server.js`;
+  - the repo-wide hand-copy scan (`TABLE_MARKERS`, the atobrief, miztoyaml and crc-desktop copies) went with
+    `no-reference-copies.test.mjs` and has no replacement;
+  - `tests/helpers/reference-answers.mjs` reads the checkout's `refdata/`: it needs a fixture in step 5.
+- **crc-desktop:** user-facing text still names refdata: the APRT variation tooltip ("crc-sync's theaters.json",
+  `aprt-panel.js` ~197) and the `UNKNOWN_THEATER` clock reason "theater not in refdata" (`mission-clock.js`, with its
+  test); comments in `aprt-panel.js`, `index.html` and `app.js` too.
 
 **Phase 4:**
 - **sot:**
@@ -120,4 +147,4 @@ airspace store, ADR 0098), so **it needs its own short design first**, like `doc
 - **infra:** the backup's TERM test only greps the script.
 
 **Phases 1-3:** the lists in the phase 3 handoff (`git show 8fae6c57:docs/wip/SSOT-HANDOFF.md`, "Deferred minor
-findings") still stand.
+findings") still stand, except `loadUtcOffsets` (gone: the offsets come from the `theaters` domain).

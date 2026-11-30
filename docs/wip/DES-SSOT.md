@@ -80,6 +80,8 @@ truth; the truth never adapts to an app's quirks **(human)**.
    default.
 5. **Reference data baked into an image is not a second source.** It is the SOT's own files at the same version,
    read locally. That is what lets crc-sync start while the SOT is down.
+   **Withdrawn by ADR 0170 (human, 2026-11-30):** shared data lives only in the SOT, and crc-sync only has to start
+   and show the error without it.
 
 ## 5. Approach and architecture
 
@@ -248,6 +250,19 @@ topic per collection (events carry `{op, id}`, readers re-read the item), and a 
 with a nightly backup (`sot-backup`, 14 days, on the server only). Deviations: no data was moved (the booking tool is
 a proof of concept, human), and the legacy range migration is retired (its ranges stay read-only history).
 `AIRSPACE_SERVICE_TOKEN` stays for the web → crc-sync registry call until phase 5.
+
+**Status (2026-11-30): phase 5 step 1 is built** (branch `ssot-p05`, design `docs/wip/DES-SSOT-P05.md`,
+`docs/adr/0170`). Phase 5 is re-scoped into three steps (human): 1. theaters, airfields, weapons and units; 2.
+frequencies; 3. airspace definitions, each with its own short design. Step 1:
+- the SOT serves `theaters.all`, `airfields.all`, `weapons.{all,codes,dcs-names}` and `units.all`, put/delete per
+  record by app `admin`, read whole, each with its own rules;
+- the sim's UTC offsets come from `theaters`; crc-sync reads theaters and airfields at start and at every mission
+  load; atobrief reads units and weapons when its browser asks. No app subscribes;
+- `SOT_KEY_ADMIN`, `SOT_KEY_ATOBRIEF`, `sot/tools/send.ts` and the one-shot `sot/tools/import-reference.ts`;
+- aircraft and naval types are crc-sync config; the terrain tools take `--extent`.
+
+Deviations: rule 5 is withdrawn (ADR 0170); `refdata/` stays, read by nothing but the import, until the human has
+seen everything work, and its deletion is its own small step; miztoyaml is ignored and perf's read path waits.
 
 0. **Dead copies out**: the unused client tables and literals (`SSOT.md` §5 step 0). This needs no SOT.
 1. **refdata/**:

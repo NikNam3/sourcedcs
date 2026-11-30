@@ -39,7 +39,8 @@ another map; a mission change mid-build stops it).
 
 ```bash
 cd <repo>/infra
-docker compose exec crc-sync npm run terrain:build -- --theater Syria
+docker compose exec crc-sync npm run terrain:build -- --theater Syria --extent -320000,300000,-579986,579998
+#   required: --extent xMin,xMax,zMin,zMax (the DCS map rectangle in metres, x north, z east; see "The extent" below)
 #   optional: --spacing 500 (metres, default 500)  --chunk 4000 (samples per Eval, at least one row)
 #             --pause 500 (ms between Evals)        --out <dir> (default CRCSYNC_TERRAIN_CACHE_DIR)
 #             --dry-run (plan only)                 --max-chunks <n> (stop cleanly after n Evals)
@@ -53,7 +54,7 @@ rather throw it away.
 
 - **Where it lands:** `/app/state/terrain-cache/Syria-500m.terrain` on the `crc-sync-state` volume
   (`CRCSYNC_TERRAIN_CACHE_DIR` is already that in the stack). While it runs, `Syria-500m.terrain.partial` and
-  `.progress.json` sit beside it. Or build locally (`cd crc-sync && npm run terrain:build -- --theater Syria` with
+  `.progress.json` sit beside it. Or build locally (`cd crc-sync && npm run terrain:build -- --theater Syria --extent ...` with
   `CRCSYNC_DCS_GRPC_HOST` set) and `docker compose cp Syria-500m.terrain crc-sync:/app/state/terrain-cache/` (owned by `node`).
 - **Interrupted?** Run the same command again: it continues from the next row. To start over, delete the `.partial` and
   `.progress.json` files; to rebuild a finished file, delete it first.
@@ -64,10 +65,21 @@ rather throw it away.
 - **Then** restart the mission (or crc-sync). crc-sync reads the file at every mission load and logs `terrain cache
   loaded`; `GET /api/terrain/status` (bearer token) says what is loaded or why not. Clients pick it up at their next
   `theater` message. Without a file for the theater: logged once, no masking, no contours.
-- **Pick the spacing:** `docker compose exec crc-sync npm run terrain:validate -- --theater Syria` (optional `--spacings
+- **Pick the spacing:** `docker compose exec crc-sync npm run terrain:validate -- --theater Syria --extent ...` (optional `--spacings
   1000,500,250 --pairs 200 --seed 1 --pause 500`) compares grid line of sight with DCS `land.isVisible`. If 500 m is clearly
   worse than 250 m, build `--spacing 250` (25 MB, ~45–60 min); the server takes the finest file present.
-- Only theaters with a `terrainExtent` in `crc-sync/config/theaters.json` can be built (Syria and Caucasus today).
+- **The extent** (ADR 0170). The tools no longer read it from a file: pass `--extent`, or they exit 2 before they
+  contact DCS. Work it out locally from pydcs, `dcs/terrain/<map>/<map>.py`,
+  `bounds = mapping.Rectangle(top, left, bottom, right)`: xMin = bottom, xMax = top, zMin = left, zMax = right. Then
+  push the same values to the theater's SOT record (`terrainExtent`), so the record says what the cache was built for.
+  A put replaces the whole record, so read it first and send it back whole with the extent in it:
+  ```bash
+  cd /opt/sourcedcs/infra
+  docker compose exec sot sh -c 'wget -qO- --header "Authorization: Bearer $SOT_KEY_ADMIN" http://127.0.0.1:3100/v1/theaters/all'
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts theaters all \
+    '{"op":"put","key":"Syria","record":{"utcOffsetHours":3,"transitionAltFt":10000,"tm":{"lon0":39,"fe":282801,"fn":-3879866,"k0":0.9996},"terrainExtent":{"xMin":-320000,"xMax":300000,"zMin":-579986,"zMax":579998}}}'
+  ```
+  The import gave Syria and Caucasus their extents; the other theaters have none yet.
 - **Cleanup:** the old MapTiler tiles on the volume are never read again:
   `docker compose exec crc-sync rm -rf /app/state/terrain-cache/10`.
 - No wire protocol change; nothing to set in `infra/.env`.
@@ -233,7 +245,8 @@ crc-sync now gets the mission time, the theater and the mission identity from th
   - "source of truth has no sim time" (`UNKNOWN_ITEM`): the sot image has no `sim` domain (an older image);
   - "bad answer from the source of truth" (`BAD_RESPONSE`): sot's answer did not parse or had the wrong shape;
   - "DCS not connected" (`NO_DCS`): sot cannot reach DCS;
-  - "no mission time from DCS yet" (`NO_SAMPLE`), "theater not in refdata" (`UNKNOWN_THEATER`).
+  - "no mission time from DCS yet" (`NO_SAMPLE`), "theater not in refdata" (`UNKNOWN_THEATER`: since ADR 0170 the
+    SOT's `theaters` domain has no record for the theater, usually because the import has not run).
 
 ## Flight plans and bookings in the SOT (ADR 0169): before the deploy
 
@@ -272,6 +285,65 @@ the released 8, so **one crc-desktop release covers phases 3 and 4**.
     "BOOKINGS UNAVAILABLE".
 - **`/opt/sourcedcs/backups/`** is created by Docker on `sot-backup`'s first start, owned by root. It is in
   `.gitignore`, so `git pull` ignores it; never run `git clean -x` there ("sot: backup and restore" above).
+
+## Shared data in the SOT (ADR 0170): before the deploy
+
+Theaters, airfields, weapons and units (SAM systems) now live only in the SOT. The sim reads its UTC offsets there,
+crc-sync reads theaters and airfields at start and at every mission load, and atobrief answers `/refdata/v1/...` from
+the SOT. `refdata/` stays in the repo, read by nothing but the one-shot import below, until the human deletes it in a
+later step. No wire change: `WIRE_PROTOCOL` stays 9.
+
+- **Two new keys in `infra/.env`** (the human sets them, e.g. `openssl rand -hex 32` each):
+  - `SOT_KEY_ADMIN`: app `admin`, the human. Compose passes it to `sot` only. The import and every hand change use it.
+  - `SOT_KEY_ATOBRIEF`: atobrief's key, passed to `sot` and `atobrief`. Unset, atobrief starts and its `/refdata/v1`
+    paths answer 503.
+  Set them before the deploy. If they are set after it, recreate only those two: `docker compose up -d sot atobrief`
+  (never a bare `docker compose up -d`: it recreates crc-sync past the gate).
+- **Release order.**
+  1. Phases 0-4 are pushed and deployed first ("Flight plans and bookings in the SOT" above, without its release step).
+  2. The two keys are set.
+  3. Merge phase 5 step 1 to `main` and push. sot (four empty domains) and atobrief deploy; the gate still holds
+     crc-sync if the release is not out yet. Until the import, `sim.time` answers `UNKNOWN_THEATER` and atobrief's
+     SAM table and loadout codes answer 503.
+  4. Run the import and check `theaters/all` (next two items).
+  5. Then tag `crc-desktop-vX.Y.Z` from `main` (one release for phases 3 to 5). crc-sync deploys and reads the
+     theaters at start.
+  If crc-sync is already running the new image when the import runs (the release went out first), restart the
+  mission or `docker compose restart crc-sync` afterwards: it reads at start and at mission load only.
+- **The import** (once, on the server):
+  ```bash
+  cd /opt/sourcedcs/infra
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-reference.ts /refdata
+  ```
+  It prints one count per item: `theaters.all 14`, `airfields.all 794`, `weapons.codes 47`, `weapons.dcs-names 44`,
+  `weapons.all 1265`, `units.all 9`. Exit 2 means an item already held records and nothing was sent: the import runs
+  only into empty domains, so fix a value with `send.ts` instead. Exit 1 names the first refused record (`<item>
+  <key>: <status> <error>`); the records before it stay, so a second run then refuses with exit 2.
+- **Check `theaters/all` before the readers deploy:**
+  ```bash
+  docker compose exec sot node -e "fetch('http://127.0.0.1:3100/v1/theaters/all',{headers:{authorization:'Bearer '+process.env.SOT_KEY_ADMIN}}).then(r=>r.json()).then(a=>console.log(a.state,a.value.length,JSON.stringify(a.value.find(t=>t.key==='Syria'))))"
+  ```
+  Expect `OK 14` and Syria's record with `"transitionAltFt":10000`. `OK 0` means the import has not run.
+- **Sending a change by hand.** One record at a time, as app `admin`; your name goes into the audit row:
+  ```bash
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts <domain> <item> '<json body>'
+  # the body is {"op":"put","key":"<key>","record":{...}} (the whole record) or {"op":"delete","key":"<key>"}
+  ```
+  It prints `seq <n>`, or the refusal: `400 invalid body: <field>` (a bad record), `404 <Thing> not found` (no such
+  key), `409 <reason>` (a cross-record rule, e.g. deleting a theater that airfields still name). A put replaces the
+  whole record, so read the item first (the `fetch` above, or `wget -qO- --header "Authorization: Bearer
+  $SOT_KEY_ADMIN" ...` inside `sh -c`). Keys: theaters `Syria`; airfields `<theater>/<dcsId>`; weapons `all` by
+  CLSID, `codes` by loadout code, `dcs-names` by DCS weapon name; units `SAM/<shortName>`.
+  - Where a change lands: the sim at once; atobrief at the next browser request; crc-sync at the next mission load or
+    restart.
+- **Check after the deploy:**
+  - `docker logs crc-sync 2>&1 | grep -E "no theater data|no airfield data"` finds nothing after the import;
+  - the APRT panel in crc-desktop shows LTAG with a TA of 10000;
+  - `docker logs atobrief 2>&1 | grep "reference table"` says `available` twice, and
+    `docker exec atobrief node -e "fetch('http://127.0.0.1:4000/refdata/v1/sam-systems.json').then(r=>r.json()).then(j=>console.log(j.systems.length))"`
+    prints `9`. An old answer (the SOT unreachable since) carries an `X-SOT-As-Of` header.
+- **Moved to crc-sync's config:** `config/aircraft-types.json` and `config/naval-types.json` (renamed from carrier
+  types). Nothing to do. A `state/theaters.json` is no longer refused at start; prod has none.
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 
