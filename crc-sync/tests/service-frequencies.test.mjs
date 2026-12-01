@@ -150,12 +150,3 @@ test('in the EFSP, a late answer sends each changed Facility\'s delta and its Po
   assert.equal(snap.frequencyState, 'OK');
   assert.ok(snap.frequencies.some(r => r.key === 'LTAF/TWR'), 'the snapshot carries every row, OTHER included');
 });
-
-test('every frequency op is refused until it goes to the SOT (Task 6 of the plan)', () => {
-  const { createEfsp } = require('../src/efsp/index.js');
-  const efsp = createEfsp({ env: { CRCSYNC_STATE_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'service-frequencies-op-')) } });
-  const session = { controllerId: 'c-LC' };
-  efsp.handleMessage(session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['LC'] });
-  const { ack } = efsp.handleMessage(session, { version: 1, type: 'efsp-frequency-mutation', clientMutationId: 'f1', facilityId: 'INCIRLIK', actingPositionId: 'LC', op: { kind: 'SetFrequency', key: 'LTAG/TWR', mhz: 251.1 } });
-  assert.deepEqual([ack.ok, ack.reason, ack.detail], [false, 'VALIDATION_ERROR', 'frequency ops move to the SOT (Task 6)']);
-});

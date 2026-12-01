@@ -57,6 +57,7 @@ export const MUTATION_ERROR_MESSAGES = {
   BAY_FULL: 'That Bay is full — clear a Strip from it or use another Bay',
   FREQUENCY_IN_USE: 'A flight is on that frequency — hand it off or move it first',
   FACILITY_MISMATCH: 'That Position belongs to another Facility — act as one of this Facility\'s Positions',
+  SOT_UNAVAILABLE: 'Frequencies unavailable: not sent.', // docs/wip/DES-SSOT-P05-FREQ.md §5.3: the SOT did not answer
   UNDO_BLOCKED: 'Something has changed since that action, so it can no longer be undone',
   UNDO_UNAVAILABLE: 'There is nothing left to undo — the window has passed',
   INTERNAL_ERROR: 'crc-sync hit an internal error handling that — check the Strip before trying again, and report it if it repeats',

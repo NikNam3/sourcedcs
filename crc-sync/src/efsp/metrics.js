@@ -1007,8 +1007,14 @@ function createEfspInstrumentation({
     let pre = null;
     try { if (msg && typeof msg.type === 'string') pre = _pre(msg); } catch (e) { log.warn('tap (pre) failed', { error: e.message }); }
     const result = original(session, msg);
-    try { if (msg && typeof msg.type === 'string') _post(session, msg, result, pre); } catch (e) { log.warn('tap failed', { error: e.message }); }
-    return result;
+    const post = (settled) => {
+      try { if (msg && typeof msg.type === 'string') _post(session, msg, settled, pre); } catch (e) { log.warn('tap failed', { error: e.message }); }
+      return settled;
+    };
+    // An op the SOT decides settles later (wire/skeleton.js's applyAsync): the tap records the settled result, never the
+    // placeholder, and hands the same settled result on.
+    if (result && result.later) return { ...result, later: result.later.then(post) };
+    return post(result);
   };
   const originalDisconnect = efsp.onDisconnect;
   efsp.onDisconnect = (session) => {

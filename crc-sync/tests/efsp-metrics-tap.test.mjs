@@ -300,3 +300,30 @@ test('a SystemReassign in the log is counted (only a TACTICAL handBack moves Str
   assert.equal(body().metrics.systemReassigned.total, moved, 'one per reassigned Strip, every one in the log');
   assert.ok(body().metrics.systemReassigned.total > before);
 });
+
+// A frequency op settles later (docs/wip/DES-SSOT-P05-FREQ.md §5.3): the tap records the SOT's answer, not the
+// placeholder, and crc-sync's own refusal (FACILITY_MISMATCH) reaches the Mutation log once.
+test('the tap records a frequency op\'s settled answer, and crc-sync\'s own refusal is logged', async () => {
+  const { giveFrequencies } = await import('./helpers/frequency-answer.mjs');
+  giveFrequencies(efsp);
+  efsp.serviceFrequencies.start({ get: () => new Promise(() => {}), subscribe: () => ({ close() {} }), send: async () => ({ ok: false, status: 409, error: 'Frequency already exists' }) });
+  const before = body().metrics.rejectedMutations;
+  const freq = (op) => {
+    const msg = { type: 'efsp-frequency-mutation', clientMutationId: crypto.randomUUID(), actingPositionId: 'AP', op };
+    const r = send(c.AP, msg);
+    assert.equal(r.ack, null);
+    return r.later.then(out => ({ msg, out }));
+  };
+  const sot = await freq({ kind: 'AddFrequency', key: 'LTAG/GND', mhz: 276 });
+  assert.equal(sot.out.ack.reason, 'VALIDATION_ERROR');
+  const own = await freq({ kind: 'SetFrequency', key: 'LTAA/CTR', mhz: 254.6 });
+  assert.equal(own.out.ack.reason, 'FACILITY_MISMATCH');
+  const after = body().metrics.rejectedMutations;
+  assert.equal((after.byReason.VALIDATION_ERROR || 0) - (before.byReason.VALIDATION_ERROR || 0), 1);
+  assert.equal((after.byReason.FACILITY_MISMATCH || 0) - (before.byReason.FACILITY_MISMATCH || 0), 1);
+  assert.equal(logFor(sot.msg.clientMutationId).length, 0, 'the SOT\'s refusal is the SOT\'s to audit');
+  const [entry] = logFor(own.msg.clientMutationId);
+  assert.equal(entry.reason, 'FACILITY_MISMATCH');
+  assert.equal(logFor(own.msg.clientMutationId).length, 1);
+  efsp.serviceFrequencies.stop();
+});

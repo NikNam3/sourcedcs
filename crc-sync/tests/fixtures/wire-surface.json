@@ -142,7 +142,6 @@
       "efsp-frequency-mutation": [
         "AddFrequency",
         "RemoveFrequency",
-        "ResetFrequency",
         "SetFrequency"
       ],
       "efsp-marsa-mutation": [
@@ -516,6 +515,13 @@
         "carrierEpoch",
         "carrierSeq",
         "carriers",
+        "type",
+        "version"
+      ],
+      "efsp-frequency-delta": [
+        "facilityId",
+        "frequencies",
+        "state",
         "type",
         "version"
       ],

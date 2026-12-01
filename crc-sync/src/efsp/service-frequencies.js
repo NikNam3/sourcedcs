@@ -16,7 +16,8 @@
 // An answer that changes or takes away an SFA frequency a flight is on, without a crc-sync op, is an admin hand change:
 // one warning naming the Rack and the flights (sfa-frequencies.js's watchHandChanges, §5.2a). crc-sync's own sends are
 // told apart by noteOwnChange(key), called before the send and consumed by the next answer that changes that key
-// (dropOwnChange(key) when the send fails).
+// (dropOwnChange(key) when the send fails). The frequency ops send their change with sendChange (the wire family,
+// wire/families/frequency.js), through the client this follows with.
 
 const { followCollection } = require('../sim/collection-follower');
 const frequencyConfig = require('./frequency-config');
@@ -71,7 +72,7 @@ function buildRows(facilityId, config, keys, records, state) {
 
 /**
  * @param {object} d
- * @param {{get: Function, subscribe: Function}|null} [d.sot] the sot-client (src/sot.js); null follows nothing until start()
+ * @param {{get: Function, subscribe: Function, send: Function}|null} [d.sot] the sot-client (src/sot.js); null follows nothing until start()
  * @param {object} d.facilityConfig facility-config.js's instance, whose frequency overlay this sets
  * @param {(facilityIds: (string|null)[]) => void} [d.onChange] the Facilities (null: OTHER) whose rows or state an answer changed
  * @param {(facilityId: string, mhz: number) => boolean} [d.inUse] whether a live Strip of the Facility has a flight on `mhz`
@@ -80,10 +81,12 @@ function buildRows(facilityId, config, keys, records, state) {
  *   the hand-change warning
  * @returns {{ start: (sot: object|null) => void, noteAnswer: (known: object|null) => void, rowsFor: (facilityId: string|null) => object[],
  *   getAll: () => object[], state: () => 'OK'|'OLD'|'NONE', recordOf: (key: string) => object|null, inUse: Function,
- *   noteOwnChange: (key: string) => void, dropOwnChange: (key: string) => void, stop: () => void }}
+ *   sendChange: (body: object, actor: object) => Promise<object>, noteOwnChange: (key: string) => void,
+ *   dropOwnChange: (key: string) => void, stop: () => void }}
  */
 function createServiceFrequencies({ sot = null, facilityConfig, onChange = () => {}, inUse = () => false, flightsOn = () => [] } = {}) {
   let follower = null;
+  let client = null;
   let state = 'NONE';
   let records = null;
   let rows = new Map(); // facilityId (null: OTHER) -> rows
@@ -148,14 +151,22 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     if (changed.length) onChange(changed);
   }
 
-  function start(client) {
+  function start(sotClient) {
     stop();
+    client = sotClient || null;
     follower = followCollection({ sot: client, domain: DOMAIN, item: ITEM, onAnswer: noteAnswer });
   }
 
   function stop() {
     if (follower) follower.stop();
     follower = null;
+    client = null;
+  }
+
+  /** One change to frequencies.all (the sot-client's send answer); with no client, the answer of an unreachable SOT. */
+  function sendChange(body, actor) {
+    if (!client) return Promise.resolve({ ok: false, status: 0, error: 'no SOT client' });
+    return client.send(DOMAIN, ITEM, body, actor);
   }
 
   facilityConfig.setFrequencyOverlay(null);
@@ -170,6 +181,7 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     state: () => state,
     recordOf: (key) => (records && records.has(key) ? { ...records.get(key) } : null),
     inUse,
+    sendChange,
     noteOwnChange: (key) => { ownPending.add(key); },
     dropOwnChange: (key) => { ownPending.delete(key); },
   };

@@ -92,6 +92,7 @@ class ReplayCache {
     this._kinds = kinds ? new Set(kinds) : null;
     this._build = familyRecord;
     this._map = new Map(); // `${kind}|${cmid}` -> frozen record, insertion order
+    this._pending = new Map(); // `${kind}|${cmid}` -> Promise of the record, while an asynchronous op is out
   }
 
   /** A Board's cache: keyed by cmid alone, records stored as built (replayRecord), no kinds. */
@@ -124,6 +125,25 @@ class ReplayCache {
     const key = this._key(kind, cmid);
     this._map.set(key, this._build(record));
     if (this._map.size > this._cap) this._map.delete(this._map.keys().next().value);
+  }
+
+  /**
+   * An asynchronous op that is out (wire/skeleton.js's applyAsync): `promise` resolves with its record. A replay
+   * meanwhile waits for it (pendingOf) instead of applying again. The skeleton clears it when the op settles, after
+   * the record is set.
+   */
+  setPending(kind, cmid, promise) {
+    if (keyed(cmid)) this._pending.set(this._key(kind, cmid), promise);
+  }
+
+  clearPending(kind, cmid) {
+    if (keyed(cmid)) this._pending.delete(this._key(kind, cmid));
+  }
+
+  /** The Promise of the record of an op still out for this clientMutationId, or null. */
+  pendingOf(kind, cmid) {
+    if (!keyed(cmid)) return null;
+    return this._pending.get(this._key(kind, cmid)) || null;
   }
 
   get size() { return this._map.size; }

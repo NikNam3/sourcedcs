@@ -106,6 +106,7 @@ function frameKeys() {
     'efsp-marsa-delta': keys(frames.marsaDelta(stubStore(), [])),
     'efsp-runway-status-delta': keys(frames.runwayStatusDelta(stubStore(), [])),
     'efsp-carrier-delta': keys(frames.carrierDelta(carrierStoreWithEntry().store)),
+    'efsp-frequency-delta': keys(frames.frequencyDelta({ state: () => 'OK', rowsFor: () => [] }, 'F')),
     // The booking calendar (docs/wip/DES-SSOT-P04.md §5.3), with its optional booking link.
     'efsp-airspace-calendar': keys(calendar.message()),
   };

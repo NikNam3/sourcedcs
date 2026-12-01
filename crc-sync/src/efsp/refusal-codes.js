@@ -11,6 +11,8 @@ const REFUSAL_CODES = Object.freeze([
   'BAY_FULL', 'UNDO_BLOCKED', 'UNDO_UNAVAILABLE', 'INTERNAL_ERROR', 'FREQUENCY_IN_USE',
   // docs/adr/0132 §4: a message whose Facility is not its acting Position's.
   'FACILITY_MISMATCH',
+  // docs/wip/DES-SSOT-P05-FREQ.md §5.3: a change crc-sync sends to the SOT that the SOT did not answer.
+  'SOT_UNAVAILABLE',
 ]);
 
 module.exports = { REFUSAL_CODES };

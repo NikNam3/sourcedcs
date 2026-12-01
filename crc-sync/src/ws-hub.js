@@ -295,6 +295,19 @@ class WsHub {
     }
   }
 
+  /**
+   * A round trip that settles later (wire/skeleton.js's applyAsync, a change the SOT decides): its ack goes to the
+   * sender if the socket is still open, else it is dropped (a replay gets it from the cache); its broadcasts are
+   * delivered either way, through `_deliver` like any round trip's.
+   */
+  _settleEfsp(ws, later) {
+    later.then((out) => {
+      if (!out) return;
+      if (out.ack && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(out.ack));
+      this._deliver(out);
+    }).catch((err) => { log.error('EFSP round trip failed', { err }); });
+  }
+
   /** Server-originated EFSP frames (a monitor, the carrier tick, the archiver, the HTTP airspace path): one frame or a list. */
   deliverEfsp(frames) { this._deliver({ broadcasts: [].concat(frames || []).filter(Boolean) }); }
 
@@ -770,6 +783,7 @@ class WsHub {
         // Not every handler goes through the skeleton: the metrics report/request and the resync answers
         // return `{ ack }` alone, which means nothing to broadcast.
         this._deliver(result);
+        if (result.later) this._settleEfsp(ws, result.later);
         // Declaring a different signed-on set is what changes a controller's
         // coverage (docs/adr/0042) — signing on to AP gives you the RAPCON's
         // scopes, signing off takes them away again. Done here rather than
