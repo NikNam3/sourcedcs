@@ -14,6 +14,9 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
   // beacon code. Cheaper to refuse than to hunt for later.
   const bayCheck = ctx.placement.requireKnownBay(op.bayId);
   if (bayCheck) return bayCheck;
+  // docs/adr/0171: nor on an SFA Rack that has no frequency (a new Strip is on no Rack yet).
+  const noFrequency = ctx.placement.sfaRackRefusal(op.bayId, op.rackId, null);
+  if (noFrequency) return { ok: false, reason: noFrequency.reason, detail: noFrequency.detail };
   const stripType = op.stripType || 'DEPARTURE';
   if (!ctx.rules.isValidStripType(stripType)) {
     return { ok: false, reason: 'VALIDATION_ERROR', detail: `unknown strip type: ${stripType}` };

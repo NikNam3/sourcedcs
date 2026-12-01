@@ -2,7 +2,6 @@
 
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 const { warn } = require('../../warnings');
-const { sfaRackRefusal } = require('../sfa-placement');
 
 function _applyTransferStrip(ctx, strip, op, by) {
   // docs/adr/0146 (H175 VR-Q2): a VFR strip moves only by the STARS handoff, which the receiver accepts (VfrHandoff), so
@@ -75,8 +74,8 @@ function _applyTransferStrip(ctx, strip, op, by) {
   // docs/adr/0171: a Strip that lands on the op's Rack (not routed to a hand-back target) is not placed on an SFA Rack
   // with no frequency. Checked here, before anything about the Strip changes.
   if (!routedTo) {
-    const noFrequency = sfaRackRefusal(ctx, strip, op.bayId, op.rackId);
-    if (noFrequency) return { ...noFrequency, strip };
+    const noFrequency = ctx.placement.sfaRackRefusal(op.bayId, op.rackId, strip);
+    if (noFrequency) return { ok: false, reason: noFrequency.reason, detail: noFrequency.detail, strip };
   }
 
   // Self-coordination (guide §4.8.3): when the same controller who is

@@ -355,6 +355,17 @@ class Placement {
   }
 
   /**
+   * A Strip is never placed on an SFA Rack that has no frequency (docs/adr/0171, DES-SSOT-P05-FREQ §5.2): the Rack IS
+   * the flight's frequency (sfa.js), and with no SOT record for its service, or no answer at all, there is none to give.
+   * A Strip already on that Rack may be re-ordered there: that places nothing. Returns a refusal or null.
+   */
+  sfaRackRefusal(bayId, rackId, strip) {
+    if (strip && strip.bayId === bayId && strip.rackId === rackId) return null;
+    if (!this._rules.sfaRackWithoutFrequency(bayId, rackId)) return null;
+    return { reason: 'VALIDATION_ERROR', detail: `${rackId} has no frequency (the SOT holds none for it): file the Strip on a Rack with one` };
+  }
+
+  /**
    * The Bay a Strip in `state` sits in when `positionId` becomes its owner
    * without choosing one (docs/adr/0080, B3): the owner's Bay that implies the
    * state; else its first Bay that implies none (its coordination-style Bay);

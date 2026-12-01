@@ -5,8 +5,8 @@ import os from 'os';
 import path from 'path';
 
 /* An SFA Rack with no frequency takes no Strip (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md §5.2): the Rack IS the
- * flight's frequency (sfa.js), so with no SOT record for its service, or no answer at all, MoveStrip and TransferStrip
- * onto it are refused before the Strip changes. A Strip already there may be re-ordered on it. A handoff to PAR from an
+ * flight's frequency (sfa.js), so with no SOT record for its service, or no answer at all, CreateStrip, MoveStrip,
+ * TransferStrip and an Undo onto it are refused before the Strip changes (Placement#sfaRackRefusal). A Strip already there may be re-ordered on it. A handoff to PAR from an
  * SFA Rack still records the Rack it left when the answer has gone meanwhile. */
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-sfa-nofreq-'));
@@ -87,4 +87,27 @@ test('a handoff to PAR from an SFA Rack records the Rack it left even when the a
   const handed = mustAct(efsp, c.AP, 'AP', strip(efsp, s), toPar);
   assert.equal(handed.sfaTransfer.frequencyRackId, 'freq-2');
   assert.equal(freqOf(efsp, handed), 233.1, 'the flight keeps the frequency it was given');
+});
+
+test('a Strip is not created straight onto an SFA Rack with no frequency', () => {
+  const { 'LTAG/SFA-3': _gone, ...rest } = SHIPPED;
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED, { frequencies: rest });
+  const before = board(efsp).getAll().length;
+  const ack = act(efsp, c.AP, 'AP', null, {
+    kind: 'CreateStrip', bayId: 'ap-sfa', rackId: 'freq-3', stripType: 'ARRIVAL',
+    flightData: { callsign: `NOF${++n}`, aircraftType: 'F16', wakeCategory: 'M', originAirport: 'LTAG' },
+  });
+  refusedNoFrequency(ack, 'freq-3');
+  assert.equal(board(efsp).getAll().length, before, 'nothing was created');
+});
+
+test('an Undo that would put a Strip back on an SFA Rack that lost its frequency is refused', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  const s = mustAct(efsp, c.AP, 'AP', inbound(efsp, c), { kind: 'MoveStrip', bayId: 'ap-sfa', rackId: 'freq-2' });
+  const moveAck = act(efsp, c.AP, 'AP', strip(efsp, s), { kind: 'MoveStrip', bayId: 'ap-inbound', rackId: 'main' });
+  assert.equal(moveAck.ok, true, JSON.stringify(moveAck));
+  assert.ok(moveAck.undoable, 'a MoveStrip is undoable');
+  efsp.serviceFrequencies.noteAnswer(null);
+  refusedNoFrequency(act(efsp, c.AP, 'AP', strip(efsp, s), { kind: 'Undo', actionId: moveAck.undoable.actionId }), 'freq-2');
+  assert.deepEqual([strip(efsp, s).bayId, strip(efsp, s).rackId], ['ap-inbound', 'main']);
 });

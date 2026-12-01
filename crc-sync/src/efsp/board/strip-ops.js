@@ -265,7 +265,8 @@ class StripOps {
 
   /**
    * What can have changed underneath a restore of `images` (Strips of this Board): an archived Strip
-   * (`NOT_FOUND`, ADR 0082 rule 4), an owner no longer staffed (`NOT_STAFFED`), a full Bay (`BAY_FULL`). The op
+   * (`NOT_FOUND`, ADR 0082 rule 4), an owner no longer staffed (`NOT_STAFFED`), a full Bay (`BAY_FULL`), an SFA Rack
+   * that has lost its frequency (`VALIDATION_ERROR`, docs/adr/0171). The op
    * gates are not re-run: the state was valid a few seconds ago.
    * @returns {{ok:false, reason:string, detail:string}|null}
    */
@@ -282,6 +283,10 @@ class StripOps {
       if (img.placement && img.placement.bayId !== live.bayId) {
         const full = this.placement.bayFullRefusal(img.placement.bayId, live);
         if (full) return { ok: false, reason: 'BAY_FULL', detail: full.detail };
+      }
+      if (img.placement) {
+        const noFrequency = this.placement.sfaRackRefusal(img.placement.bayId, img.placement.rackId, live);
+        if (noFrequency) return { ok: false, reason: noFrequency.reason, detail: noFrequency.detail };
       }
     }
     return null;

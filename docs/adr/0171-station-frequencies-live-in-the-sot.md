@@ -88,8 +88,9 @@ A record whose owner no Facility lists (an admin's row, another airfield's ATIS)
 - **Only the last answer, in memory.** An answer the sot-client marks `old` (the SOT unreachable) still serves its
   values, every row `OLD`. With no answer there are no rows, no Position has a frequency, and the SFA Racks have
   none. **A Strip is not placed on an SFA Rack with no frequency** (no record for its service, or no answer):
-  `MoveStrip` and `TransferStrip` onto it are refused `VALIDATION_ERROR` (`<rack> has no frequency ...`) before the
-  Strip changes (`board/sfa-placement.js`, the rule `sfaRackWithoutFrequency`); a Strip already on that Rack may be
+  `CreateStrip`, `MoveStrip`, `TransferStrip` and an Undo onto it are refused `VALIDATION_ERROR` (`<rack> has no
+  frequency ...`) before the Strip changes (`Placement#sfaRackRefusal` in `board/placement.js`, the rule
+  `sfaRackWithoutFrequency`); a Strip already on that Rack may be
   re-ordered there, and a handoff to PAR off it still records the Rack it left. The SFA Bay's header then shows one
   grey **FREQUENCIES UNAVAILABLE** in place of the frequencies. Nothing is guessed.
 - **A row** on the wire: `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy, setAtClock?,
