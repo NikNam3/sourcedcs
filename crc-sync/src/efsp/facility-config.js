@@ -364,7 +364,9 @@ function createFacilityConfig({ env = process.env } = {}) {
         const d = { ...deepClone(bay), positionId, facilityId };
         // The SFA Bay carries its pool, so a client draws the frequencies from the Bay it shows (docs/adr/0117).
         // Its Racks are the pool's, so a record beyond the file's numbers is one of its Racks (docs/adr/0171).
-        if (bay.view === 'sfa-freqs' && config.singleFrequencyApproach) { d.sfaPool = getSingleFrequencyApproach(facilityId).pool; d.rackIds = [...d.rackIds, ...d.sfaPool.map(p => p.rackId).filter(r => !d.rackIds.includes(r))]; }
+        // `poolRackIds` are the file's Racks (the pool's uses), which stay with no record; a client keeps the Bay in step
+        // from the frequency rows with it.
+        if (bay.view === 'sfa-freqs' && config.singleFrequencyApproach) { d.sfaPool = getSingleFrequencyApproach(facilityId).pool; d.poolRackIds = [...d.rackIds]; d.rackIds = [...d.rackIds, ...d.sfaPool.map(p => p.rackId).filter(r => !d.rackIds.includes(r))]; }
         out.push(d);
       }
     }

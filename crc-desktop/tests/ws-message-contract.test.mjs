@@ -66,9 +66,6 @@ const HANDLED_BY_CLIENT = [...new Set([...CORE_CASES, ...REGISTERED])].sort();
 const SERVER_ONLY_OK = {
   // connect()'s onmessage handles it before the switch, because it ends the connection (crc-sync docs/adr/0103).
   'update-required': 'handled in app.js connect() ahead of the switch',
-  // crc-sync's answer to the APRT panel's aptAtisFrequencySet (docs/wip/DES-SSOT-P05-FREQ.md §5.4). The client half is
-  // SSOT phase 5 step 2's Task 8, which handles it and removes this entry.
-  'apt-atis-frequency-ack': 'not handled yet: the APRT panel reads it from Task 8 on',
 };
 
 test('the scans find the wire at all (guards against a regex that silently matches nothing)', () => {

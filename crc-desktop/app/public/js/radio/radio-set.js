@@ -3,13 +3,13 @@
 // The radio set (docs/adr/0158 §2): the panel's radios as a pure function of four inputs, passed in, never read here:
 //  - `staffed`: the Positions this session is signed on at, `[{ facilityId, positionId, observer }]` in staffing order
 //    (S-RADIO-1 RQ14: Primary and Observer; an Observer's radios are receive-only and unlinked);
-//  - `rows`: the frequency table rows (panels/efsp/frequency-state.js, ADR 0131/0138);
+//  - `rows`: the station frequency rows (panels/efsp/frequency-state.js, ADR 0131/0171), each naming the Positions that work it;
 //  - the two guards, always 243.000 UHF and 121.500 VHF, each its own radio, linked to nothing by default;
 //  - `manual`: the controller's manual radios `[{ id, label, mhz, modulation }]` (radio-prefs.js; AM or FM, RQ18);
 //  - `intercom`: the controller's intercom `{ unitId }`, or null/false when there is none (H183). Its own kind and
 //    modulation `INTERCOM`, identity `INTERCOM`, no frequency (`mhz` null: the engine owns its SRS tuning), never linked.
-// A Position's radio in a band is its first row in that band, in table order: shipped rows first, then added rows in
-// the order they were added. Further rows of the band stay in the FREQUENCIES panel. A row outside both bands gets no
+// A Position's radio in a band is its first row in that band, in row order (crc-sync's: the facility file's
+// positionServices order, then by key). Further rows of the band stay in the FREQUENCIES panel. A row outside both bands gets no
 // radio (`rowsWithoutRadio`), nor does a Position with no row (`positionsWithoutRow`); the panel notes both in grey.
 //
 // SRS slots (RQ13): the engine tunes one SRS slot per distinct frequency and modulation, 11 at most. Past 11, the
@@ -34,14 +34,14 @@ export function guardRadioId(band) { return `GUARD:${band}`; }
 export function manualRadioId(id) { return `MANUAL:${id}`; }
 export const INTERCOM_RADIO_ID = 'INTERCOM';
 
-/** A staffed Position's own frequency rows, in table order (shipped first, then added in the order they came). */
+/** A staffed Position's own frequency rows: its Facility's rows whose `positions` name it, in row order. */
 export function positionRowsOf(rows, { facilityId, positionId }) {
-  const own = (rows || []).filter(r => r && r.kind === 'POSITION' && r.positionId === positionId && r.facilityId === facilityId);
-  return [...own.filter(r => r.added !== true), ...own.filter(r => r.added === true)];
+  return (rows || []).filter(r => r && r.facilityId === facilityId && Array.isArray(r.positions) && r.positions.includes(positionId));
 }
 
+/** `<Position> <service>`, or the Position alone when the service is named after it. */
 function positionLabel(positionId, row) {
-  return row.label && row.label !== positionId ? `${positionId} ${row.label}` : positionId;
+  return row.service && row.service !== positionId ? `${positionId} ${row.service}` : positionId;
 }
 
 function uniqueStaffed(staffed) {

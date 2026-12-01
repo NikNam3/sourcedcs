@@ -6,7 +6,7 @@
 //
 // Without a ticket it keeps retrying and only reports it: the radio runs as an SRS client either way, never behind a
 // login gate. The URL carries `role=radio`, so crc-sync never counts this session as the controller (decisions S-RO-1
-// RO1): no Board, no picture, and the frequency table as one `efsp-frequency-delta` per Facility. The handler is
+// RO1): no Board, no picture, and the frequency rows as one `efsp-frequency-delta` per Facility and OTHER. The handler is
 // registered in start(), not at load: the full client's own lives in panels/, and a type may be registered once.
 
 import { _setSyncSocket, getSyncFeedUrlNoGate, hasSyncToken } from '../sync.js';

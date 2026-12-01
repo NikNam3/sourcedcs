@@ -32,8 +32,9 @@ import {
 } from './panels/radar-panel.js';
 import { initAptSelector, initRwyInput, resolveApproachCourse } from './panels/airport-selector.js';
 import {
-  _updateAprtRefCard, _updateAprtRwyHeading, refreshAprtAptList, refreshAprtSelectedApt, refreshAprtTheaterFacts
+  _updateAprtRefCard, _updateAprtRwyHeading, applyAptAtisFrequencyAck, refreshAprtAptList, refreshAprtSelectedApt, refreshAprtTheaterFacts
 } from './panels/aprt-panel.js';
+import { setAtisRecords } from './panels/aprt-atis-freqs.js';
 import { dispatchEfspMessage } from './panels/efsp/efsp-message-registry.js';
 import './panels/efsp/efsp-messages.js';
 
@@ -366,25 +367,29 @@ async function connect() {
         break;
       case 'apt-config':
         // Squadron-wide config (crc-sync/src/apt-config.js): per-airport
-        // saved ATIS freq/runway/info-letter/manual-wx, same deal as
+        // saved ATIS runway/info-letter/manual-wx, same deal as
         // 'squawk-map' — pushed on connect and whenever any client edits an
         // airport's setup from the Airport panel, authoritative over this
-        // client's cache, so every controller sees the same runway/freq/wx
-        // for a given airport instead of only whoever last edited it.
-        settings.aprtAtisFreq = {};
-        settings.aprtAtisVhfFreq = {};
+        // client's cache, so every controller sees the same runway/wx
+        // for a given airport instead of only whoever last edited it. The
+        // ATIS frequencies are the SOT's records (`atis`, `atisState`), kept
+        // in memory only (panels/aprt-atis-freqs.js).
+        setAtisRecords(msg);
         settings.aprtAtisRwy  = {};
         settings.aprtAtisInfo = {};
         settings.aprtManualWx = {};
         for (const [key, entry] of Object.entries(msg.airports || {})) {
-          settings.aprtAtisFreq[key] = entry.freq || '';
-          settings.aprtAtisVhfFreq[key] = entry.vhfFreq || '';
           settings.aprtAtisRwy[key]  = entry.rwy  || '';
           settings.aprtAtisInfo[key] = entry.info || '';
           settings.aprtManualWx[key] = entry.manualWx || { vis: '', clouds: [] };
         }
         saveSettings();
         refreshAprtSelectedApt();
+        break;
+      case 'apt-atis-frequency-ack':
+        // crc-sync's answer to an ATIS frequency input's aptAtisFrequencySet (atis-frequencies.js): the outcome only;
+        // the record comes with the next apt-config message.
+        applyAptAtisFrequencyAck(msg);
         break;
       // Which radars the Positions we are signed on to let us look through. Arrives before
       // the first snapshot and again whenever the signed-on set changes — see

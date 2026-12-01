@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { SHIPPED } from '../../../crc-sync/tests/helpers/frequency-answer.mjs';
+import { SHIPPED, frequencyAnswer } from '../../../crc-sync/tests/helpers/frequency-answer.mjs';
 const require = createRequire(import.meta.url);
 
 const facilityModule = require('../../../crc-sync/src/efsp/facility-config.js');
@@ -24,3 +24,19 @@ export const classOf = facilityInstance.getPositionClass;
 export const permission = { ...permissionModule, ...permissionModule.createPermission({ classOf }) };
 /** authority.airspaceRowOf as it was: the airspace row a Position gets under the shipped classes. */
 export const airspaceRowOf = (positionId) => authority.airspaceRowFor(positionId, classOf);
+
+const { createServiceFrequencies } = require('../../../crc-sync/src/efsp/service-frequencies.js');
+
+/**
+ * The frequency rows crc-sync sends (service-frequencies.js, docs/adr/0171) for an answer, built by crc-sync itself from
+ * the shipped facility files, so a client test reads the real row shape. Its own facility instance: the answer never
+ * moves `facilityConfig`'s overlay. `extra` adds records (`{ <key>: mhz }`), `old` marks the answer old.
+ */
+export function serverFrequencyRows(extra = {}, { old = false, setBy = 'test' } = {}) {
+  const instance = facilityModule.createFacilityConfig({ env: { ...process.env, CRCSYNC_STATE_DIR: stateDir } });
+  const frequencies = createServiceFrequencies({ facilityConfig: instance });
+  frequencies.noteAnswer(frequencyAnswer({ ...SHIPPED, ...extra }, { old, setBy }));
+  const owners = Object.fromEntries(instance.getFacilityIds().map(f => [f, [...(instance.getFacilityConfig(f).frequencyOwners || [])]]));
+  const bays = instance.getFacilityIds().flatMap(f => instance.getAllBays(f));
+  return { rows: frequencies.getAll(), state: frequencies.state(), owners, bays };
+}

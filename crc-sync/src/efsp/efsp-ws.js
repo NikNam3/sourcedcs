@@ -700,6 +700,9 @@ function _fullSnapshotMessage(ctx) {
   // against the server-side check in board/coordination.js's
   // _applyCoordinationPropose) when no written directive is on file.
   const aitAuthorizedByFacility = {};
+  // The owners whose station frequencies each Facility's controllers add, change and remove (docs/adr/0171): the
+  // FREQUENCIES panel's ADD line offers them. Config, so snapshot only; in file order.
+  const frequencyOwnersByFacility = {};
 
   for (const facilityId of facilityIds) {
     const boardStore = ctx.boardStoreFor(facilityId);
@@ -707,6 +710,7 @@ function _fullSnapshotMessage(ctx) {
     boardSeqByFacility[facilityId] = boardStore.currentSeq;
     boardEpochByFacility[facilityId] = boardStore.epoch;
     aitAuthorizedByFacility[facilityId] = !!facilityConfig.getFacilityConfig(facilityId).aitAuthorized;
+    frequencyOwnersByFacility[facilityId] = [...(facilityConfig.getFacilityConfig(facilityId).frequencyOwners || [])];
     for (const s of boardStore.getAll().filter(s => s.state !== 'DROPPED')) strips.push(stampStrip(boardStore, s, facilityId, ctx));
     positions.push(...positionsWire(ctx, facilityId));
     bays.push(...facilityConfig.getAllBays(facilityId));
@@ -734,6 +738,7 @@ function _fullSnapshotMessage(ctx) {
     ...familySnapshots(ctx),
     // Whether the frequencies (familySnapshots' `frequencies`) are the SOT's answer, a kept old one, or none (docs/adr/0171).
     frequencyState: ctx.serviceFrequencies ? ctx.serviceFrequencies.state() : 'NONE',
+    frequencyOwnersByFacility,
   };
 }
 

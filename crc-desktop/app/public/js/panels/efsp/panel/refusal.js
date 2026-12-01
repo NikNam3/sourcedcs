@@ -66,7 +66,9 @@ export const MUTATION_ERROR_MESSAGES = {
   CONNECTION_LOST: 'The connection to crc-sync dropped before it answered — check whether that went through',
 };
 
-function _refusalSentence(reason, detail) {
+/** The sentence a refusal is shown with: the canned wording for its code, with the server's detail; a panel that shows
+ * a refusal in place (the FREQUENCIES panel's row) uses it too. */
+export function refusalSentence(reason, detail) {
   const canned = Object.prototype.hasOwnProperty.call(MUTATION_ERROR_MESSAGES, reason)
     ? MUTATION_ERROR_MESSAGES[reason]
     : undefined;
@@ -142,7 +144,7 @@ let _mutationWarningClearTimer = null;
 
 export function _showMutationError(reason, detail, context) {
   const subject = _refusalSubject(context);
-  const sentence = _refusalSentence(reason, detail);
+  const sentence = refusalSentence(reason, detail);
   _currentRefusal = {
     stripId: subject.stripId,
     blockId: subject.blockId,

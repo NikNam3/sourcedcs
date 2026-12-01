@@ -12,14 +12,19 @@ import {
 } from '../app/public/js/radio/link-groups.js';
 
 const F = 'FAC1';
-const row = (positionId, label, mhz, extra = {}) => ({ facilityId: F, kind: 'POSITION', positionId, label, mhz, defaultMhz: mhz, added: false, ...extra });
+// crc-sync's row shape (service-frequencies.js, docs/adr/0171): the Positions that work a service are its `positions`.
+const key = (positionId, service) => `OWN/${positionId}-${service}`;
+const row = (positionId, service, mhz, extra = {}) => ({
+  facilityId: F, kind: 'SERVICE', key: key(positionId, service), owner: 'OWN', service, mhz,
+  setAt: null, setBy: null, positions: [positionId], state: 'OK', ...extra,
+});
 const ROWS = [
   row('P1', 'TWR', 275.8),
-  row('P1', 'TWR VHF', 122.1),
-  row('P1', 'TWR 2', 290.2), // a second UHF row: no second radio
+  row('P1', 'TWR-VHF', 122.1),
+  row('P1', 'TWR-2', 290.2), // a second UHF row: no second radio
   row('P2', 'APP', 340.2),
   row('P3', 'FM', 40.5),     // outside both bands
-  { facilityId: F, kind: 'SFA', rackId: 'freq-1', use: 'RANGE', mhz: 251.0, defaultMhz: 251.0 },
+  { facilityId: F, kind: 'SFA', key: 'OWN/SFA-1', owner: 'OWN', service: 'SFA-1', rackId: 'freq-1', use: 'ROTATION', mhz: 251.0, positions: [], state: 'OK' },
 ];
 const staff = (...ids) => ids.map(positionId => ({ facilityId: F, positionId }));
 const ids = (set) => set.radios.map(r => r.id);
@@ -56,24 +61,28 @@ test('a Position with UHF only has one radio; several Positions link into one au
 test('a row outside both bands gets no radio, and is listed for the panel\'s note', () => {
   const set = buildRadioSet({ staffed: staff('P3'), rows: ROWS });
   assert.deepEqual(ids(set), ['GUARD:UHF', 'GUARD:VHF']);
-  assert.deepEqual(rowsWithoutRadio(staff('P1', 'P3'), ROWS).map(r => r.label), ['FM']);
+  assert.deepEqual(rowsWithoutRadio(staff('P1', 'P3'), ROWS).map(r => r.service), ['FM']);
 });
 
-test('table order: shipped rows first, then added rows in the order they came', () => {
+test('positionRowsOf finds a row by positions', () => {
   const rows = [
-    row('P5', 'ADD1', 251.0, { added: true, defaultMhz: null }),
-    row('P5', 'SHIP', 260.0),
-    row('P5', 'ADD2', 124.0, { added: true, defaultMhz: null }),
-    row('P5', 'ADD3', 125.0, { added: true, defaultMhz: null }),
+    row('P5', 'ONE', 251.0),
+    row('P6', 'SHARED', 260.0, { positions: ['P6', 'P5'] }), // a service two Positions work is each one's
+    row('P6', 'OTHER', 262.0),
+    row('P5', 'TWO', 124.0),
+    row('P5', 'THREE', 125.0),
   ];
-  assert.deepEqual(positionRowsOf(rows, { facilityId: F, positionId: 'P5' }).map(r => r.label), ['SHIP', 'ADD1', 'ADD2', 'ADD3']);
+  assert.deepEqual(positionRowsOf(rows, { facilityId: F, positionId: 'P5' }).map(r => r.service), ['ONE', 'SHARED', 'TWO', 'THREE'], 'in row order');
+  assert.deepEqual(positionRowsOf(rows, { facilityId: F, positionId: 'P6' }).map(r => r.service), ['SHARED', 'OTHER']);
+  assert.deepEqual(positionRowsOf([{ ...rows[0], positions: [] }], { facilityId: F, positionId: 'P5' }), [], 'a service nobody works is no Position\'s');
   const set = buildRadioSet({ staffed: staff('P5'), rows });
-  assert.equal(radio(set, 'POSITION:P5:UHF').mhz, 260.0);
+  assert.equal(radio(set, 'POSITION:P5:UHF').mhz, 251.0);
   assert.equal(radio(set, 'POSITION:P5:VHF').mhz, 124.0);
+  assert.equal(radio(set, 'POSITION:P5:UHF').label, 'P5 ONE');
 });
 
 test('a row of another Facility with the same Position id is not this Position\'s', () => {
-  const rows = [{ ...row('P1', 'TWR', 275.8), facilityId: 'OTHER' }];
+  const rows = [{ ...row('P1', 'TWR', 275.8), facilityId: 'ELSEWHERE' }, { ...row('P1', 'ATIS', 270.1), facilityId: null }];
   assert.deepEqual(positionRadios(staff('P1'), rows), []);
 });
 
@@ -119,7 +128,7 @@ test('staff then unstaff: the Position radios come and go, the membership stays'
 test('a retune keeps the radio\'s identity and its group', () => {
   const membership = { 'POSITION:P1:UHF': null };
   const before = buildRadioSet({ staffed: staff('P1'), rows: ROWS, membership });
-  const rows = ROWS.map(r => (r.positionId === 'P1' && r.label === 'TWR' ? { ...r, mhz: 280.0 } : r));
+  const rows = ROWS.map(r => (r.key === key('P1', 'TWR') ? { ...r, mhz: 280.0 } : r));
   const after = buildRadioSet({ staffed: staff('P1'), rows, membership });
   assert.equal(radio(before, 'POSITION:P1:UHF').mhz, 275.8);
   assert.equal(radio(after, 'POSITION:P1:UHF').mhz, 280.0);
@@ -127,10 +136,10 @@ test('a retune keeps the radio\'s identity and its group', () => {
 });
 
 test('a retune that moves a row out of its band moves the radio to the Position\'s next row of that band', () => {
-  const rows = ROWS.map(r => (r.positionId === 'P1' && r.label === 'TWR' ? { ...r, mhz: 40.0 } : r));
+  const rows = ROWS.map(r => (r.key === key('P1', 'TWR') ? { ...r, mhz: 40.0 } : r));
   const set = buildRadioSet({ staffed: staff('P1'), rows });
   assert.equal(radio(set, 'POSITION:P1:UHF').mhz, 290.2);
-  assert.equal(radio(set, 'POSITION:P1:UHF').label, 'P1 TWR 2');
+  assert.equal(radio(set, 'POSITION:P1:UHF').label, 'P1 TWR-2');
 });
 
 // ── one frequency per group ──────────────────────────────────────────────────

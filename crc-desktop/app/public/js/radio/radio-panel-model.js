@@ -48,10 +48,10 @@ export function radioFrequencyText(radio) { return frequencyText(radio.mhz); }
 /** The band cell: `UHF`, `VHF`, or `--` for a manual radio outside both. */
 export function radioBandText(radio) { return radio.band || '--'; }
 
-/** The one grey line for staffed Positions' rows outside both bands: `no radio: P3 FM 40.500 (outside VHF and UHF)`. */
+/** The one grey line for staffed Positions' rows outside both bands: `no radio: LTAG/FM 40.500 (outside VHF and UHF)`. */
 export function outOfBandNote(rows = []) {
   if (!rows.length) return '';
-  const what = rows.map(r => `${r.positionId} ${r.label} ${frequencyText(r.mhz)}`).join(', ');
+  const what = rows.map(r => `${r.key} ${frequencyText(r.mhz)}`).join(', ');
   return `no radio: ${what} (outside VHF and UHF)`;
 }
 

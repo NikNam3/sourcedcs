@@ -6,7 +6,10 @@ import { escapeHtml } from '../html-escape.js';
 import { currentTheaterFacts, magneticVariationAt, requestTrueFromMagnetic } from '../magnetic.js';
 import { getUserCoalition } from '../iff.js';
 import { facilityRunwayTrueDeg } from './aprt-runway.js';
-import { atisFreqProblem, atisFrequenciesHz, atisInUseElsewhere, atisInUseText } from './aprt-atis-freqs.js';
+import {
+  atisFreqProblem, atisFrequencySetMessage, atisInputText, atisInUseElsewhere, atisInUseText, atisRecordHz, atisRecordOf,
+} from './aprt-atis-freqs.js';
+import { refusalSentence } from './efsp/panel/refusal.js';
 import { getAllEfspRunwayStatuses } from './efsp/runway-status-state.js';
 import { applyAprtEditable, aprtKeyOf, reselectAirports } from './aprt-airport.js';
 
@@ -67,21 +70,50 @@ const _atisOwnerId = crypto.randomUUID();
 // visible to update yet either.
 let _atisLiveRefresh = null;
 
-// Dark cockpit: an ATIS frequency input stays grey unless its value is wrong for its band (aprt-atis-freqs.js).
-function _markAtisFreqProblem($el, band) {
+// Dark cockpit: an ATIS frequency input stays grey unless its value is wrong for its band (aprt-atis-freqs.js), or
+// crc-sync refused it (the refusal stays on the input, in amber, until it is typed in again).
+function _markAtisFreqProblem($el, band, refused = null) {
   if (!$el) return;
-  const problem = atisFreqProblem($el.value, band);
+  const problem = refused || atisFreqProblem($el.value, band);
   $el.classList.toggle('aprt-atis-freq-bad', problem != null);
   $el.title = problem || '';
 }
 
-// Best-effort release of this client's ATIS on `frequencies` (crc-sync cancels each in-flight call).
-function _postAtisStop(frequencies) {
-  if (!frequencies.length) return;
+// The ATIS frequency inputs (docs/wip/DES-SSOT-P05-FREQ.md §5.4): each change sends aptAtisFrequencySet, answered by
+// apt-atis-frequency-ack. The sends waiting for theirs, by requestId: the input and its band.
+const _atisFreqSends = new Map();
+
+function _sendAtisFrequency($el, band) {
+  const msg = atisFrequencySetMessage(aprtKeyOf(_aprtSelectedApt), band, $el.value, crypto.randomUUID());
+  if (!msg) return;
+  _atisFreqSends.set(msg.requestId, { $el, band });
+  sendToSync(msg);
+}
+
+/** app.js's 'apt-atis-frequency-ack': a refusal marks its input; the value itself comes with the next apt-config. */
+export function applyAptAtisFrequencyAck(msg) {
+  const sent = msg && _atisFreqSends.get(msg.requestId);
+  if (!sent) return;
+  _atisFreqSends.delete(msg.requestId);
+  _markAtisFreqProblem(sent.$el, sent.band, msg.ok ? null : refusalSentence(msg.reason, msg.detail));
+}
+
+/** Shows the selected airport's ATIS records in the inputs, skipping the one being typed in. */
+function _showAtisRecords(key, active = null) {
+  const record = atisRecordOf(key);
+  const $f = document.getElementById('aprt-atis-freq');
+  const $vf = document.getElementById('aprt-atis-vhf-freq');
+  if ($f && active !== $f) { $f.value = atisInputText(record.uhf); _markAtisFreqProblem($f, 'UHF'); }
+  if ($vf && active !== $vf) { $vf.value = atisInputText(record.vhf); _markAtisFreqProblem($vf, 'VHF'); }
+}
+
+// Best-effort release of this client's ATIS at `icao` (crc-sync cancels each in-flight call on its frequencies).
+function _postAtisStop(icao) {
+  if (!icao) return;
   fetch('/api/atis-transmit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ..._syncAuthHeaders() },
-    body: JSON.stringify({ stop: true, frequencies, ownerId: _atisOwnerId }),
+    body: JSON.stringify({ stop: true, icao, ownerId: _atisOwnerId }),
   }).catch(() => {});
 }
 
@@ -236,43 +268,16 @@ export function initAprtPanel() {
     el.addEventListener('change', _syncAprtManualWx);
   });
 
-  // ATIS inputs that affect the ref card; freq/rwy/info also persisted per
-  // airport and synced squadron-wide (same local-instant / synced-on-change
-  // split as the manual wx inputs above).
-  const $freqEl = document.getElementById('aprt-atis-freq');
-  if ($freqEl) {
-    $freqEl.addEventListener('input', () => {
-      _markAtisFreqProblem($freqEl, 'UHF');
-      _updateAprtRefCard();
-      const k = aprtKeyOf(_aprtSelectedApt);
-      if (k) {
-        if (!settings.aprtAtisFreq) settings.aprtAtisFreq = {};
-        settings.aprtAtisFreq[k] = $freqEl.value;
-        saveSettings();
-      }
-    });
-    $freqEl.addEventListener('change', () => {
-      const k = aprtKeyOf(_aprtSelectedApt);
-      if (!k) return;
-      sendToSync({ type: 'aptConfigSet', key: k, freq: $freqEl.value });
-    });
-  }
+  // ATIS inputs that affect the ref card. The two frequencies are the airport's SOT records: a change sends
+  // aptAtisFrequencySet (empty clears the record) and is kept nowhere here. rwy/info are persisted per airport and
+  // synced squadron-wide (same local-instant / synced-on-change split as the manual wx inputs above).
   // The optional VHF one (crc-sync docs/adr/0158 §5): crc-sync refuses a value outside the VHF band, so only an empty
   // or in-band value is sent; a wrong one stays red here until it is corrected.
-  const $vhfEl = document.getElementById('aprt-atis-vhf-freq');
-  if ($vhfEl) {
-    $vhfEl.addEventListener('input', () => {
-      _markAtisFreqProblem($vhfEl, 'VHF');
-      _updateAprtRefCard();
-    });
-    $vhfEl.addEventListener('change', () => {
-      const k = aprtKeyOf(_aprtSelectedApt);
-      if (!k || atisFreqProblem($vhfEl.value, 'VHF')) return;
-      if (!settings.aprtAtisVhfFreq) settings.aprtAtisVhfFreq = {};
-      settings.aprtAtisVhfFreq[k] = $vhfEl.value.trim();
-      saveSettings();
-      sendToSync({ type: 'aptConfigSet', key: k, vhfFreq: $vhfEl.value.trim() });
-    });
+  for (const [id, band] of [['aprt-atis-freq', 'UHF'], ['aprt-atis-vhf-freq', 'VHF']]) {
+    const $el = document.getElementById(id);
+    if (!$el) continue;
+    $el.addEventListener('input', () => { _markAtisFreqProblem($el, band); _updateAprtRefCard(); });
+    $el.addEventListener('change', () => _sendAtisFrequency($el, band));
   }
   const $infoField = document.getElementById('aprt-atis-info');
   if ($infoField) {
@@ -319,7 +324,7 @@ export function initAprtPanel() {
   // Cached node references, not re-queried per tick — same reasoning as
   // $tx/$status above. dockview detaches the airport panel's DOM subtree
   // from `document` when the panel is closed (checkbox, pin, its own tab's
-  // "x"), so a live `document.getElementById('aprt-atis-freq')` inside the
+  // "x"), so a live `document.getElementById('aprt-atis-text')` inside the
   // 5s _doAtisTransmit loop below started returning null the moment the
   // panel closed — `.value` on that null then threw, silently killing the
   // loop (uncaught inside a setTimeout callback) and the ATIS with it. The
@@ -327,12 +332,11 @@ export function initAprtPanel() {
   // .value — even while detached, so the loop (and a real ATIS on a real
   // frequency shouldn't care whether anyone has the panel open) keeps
   // running regardless of the panel's open/closed state.
-  const $freq   = document.getElementById('aprt-atis-freq');
-  const $vhf    = document.getElementById('aprt-atis-vhf-freq');
   const $text   = document.getElementById('aprt-atis-text');
-  const _atisFreqsHz = () => atisFrequenciesHz(($freq || {}).value, ($vhf || {}).value);
-  // The frequencies the loop last started on: STOP releases these, even if an input was edited since.
-  let _atisLoopFreqs = [];
+  // The airport the loop runs at: STOP releases its ATIS there, even if another airport was selected since. The
+  // frequencies are the airport's records, which crc-sync reads at every tick (atis-transmit.js).
+  let _atisLoopIcao = null;
+  const _atisIcao = () => _atisLoopIcao || aprtKeyOf(_aprtSelectedApt);
 
   // Live cross-client indicator: `atisActive` (app.js) is the "who's
   // transmitting on which frequency" list crc-sync broadcasts on every
@@ -345,7 +349,7 @@ export function initAprtPanel() {
   function _refreshAtisLiveStatus() {
     if (_atisLooping || !$status) return; // our own loop's status already reflects reality
     // Either frequency (UHF or VHF) held by another controller's ATIS.
-    const inUseHz = atisInUseElsewhere(atisActive, _atisFreqsHz(), _atisOwnerId);
+    const inUseHz = atisInUseElsewhere(atisActive, atisRecordHz(_atisIcao()), _atisOwnerId);
     if (inUseHz != null) {
       $status.textContent = atisInUseText(inUseHz);
       $status.className   = 'aprt-atis-status err';
@@ -367,22 +371,19 @@ export function initAprtPanel() {
     // still-in-flight transmit doesn't keep playing and the frequency frees
     // up for another client immediately, instead of waiting out the TTL.
     // Both frequencies: crc-sync cancels each in-flight call.
-    const frequencies = _atisLoopFreqs.length ? _atisLoopFreqs : _atisFreqsHz();
-    _atisLoopFreqs = [];
-    _postAtisStop(frequencies);
+    const icao = _atisIcao();
+    _atisLoopIcao = null;
+    _postAtisStop(icao);
   }
 
   function _doAtisTransmit() {
     if (!_atisLooping) return;
 
-    const freqMhz = parseFloat(($freq || {}).value);
-    const text    = (($text || {}).value || '').trim();
-    if (!freqMhz || !text) { _stopAtisLoop(); return; }
-    // The UHF and, when set, the VHF frequency; crc-sync transmits on both at once and answers when both have played.
-    const frequencies = _atisFreqsHz();
-    // An edit mid-loop: the frequency no longer used is released (stop only touches this owner's own entries).
-    _postAtisStop(_atisLoopFreqs.filter(f => !frequencies.includes(f)));
-    _atisLoopFreqs = frequencies;
+    const icao = _atisLoopIcao;
+    const text = (($text || {}).value || '').trim();
+    if (!icao || !text) { _stopAtisLoop(); return; }
+    // The airport's UHF and, when set, VHF record; crc-sync transmits on both at once and answers when both have played,
+    // and releases a frequency a changed record no longer uses.
 
     const pos  = _aprtSelectedApt
       ? { lat: _aprtSelectedApt.lat, lon: _aprtSelectedApt.lon, alt: _aprtSelectedApt.elev || 0 }
@@ -395,7 +396,7 @@ export function initAprtPanel() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ..._syncAuthHeaders() },
       body: JSON.stringify({
-        ssml: text, frequencies, coalition: coal, position: pos,
+        ssml: text, icao, coalition: coal, position: pos,
         ownerId: _atisOwnerId,
       }),
     })
@@ -405,7 +406,7 @@ export function initAprtPanel() {
         if (status === 409) {
           // Refused whole: crc-sync started neither frequency and says which one another client holds.
           _atisLooping = false;
-          _atisLoopFreqs = [];
+          _atisLoopIcao = null;
           clearTimeout(_atisPauseTimer);
           if ($tx) { $tx.textContent = 'TRANSMIT'; $tx.classList.remove('aprt-btn-active'); $tx.disabled = false; }
           if ($status) { $status.textContent = d.frequency ? atisInUseText(d.frequency) : 'IN USE (another client)'; $status.className = 'aprt-atis-status err'; }
@@ -425,13 +426,14 @@ export function initAprtPanel() {
       e.stopPropagation();
       if (_atisLooping) { _stopAtisLoop(); return; }
 
-      const freqMhz = parseFloat(($freq || {}).value);
-      const text    = (($text || {}).value || '').trim();
-      if (!freqMhz || !text) {
+      const icao = aprtKeyOf(_aprtSelectedApt);
+      const text = (($text || {}).value || '').trim();
+      if (atisRecordOf(icao).uhf == null || !text) {
         if ($status) { $status.textContent = 'Freq and text required.'; $status.className = 'aprt-atis-status err'; }
         return;
       }
 
+      _atisLoopIcao = icao;
       _atisLooping = true;
       $tx.textContent = 'STOP';
       $tx.classList.add('aprt-btn-active');
@@ -475,17 +477,13 @@ function _renderAprtAptList(filter) {
       e.stopPropagation();
       _setAprtSelectedApt(a);
       _renderAprtAptList(document.getElementById('aprt-search').value || '');
-      // Restore this airport's squadron-wide saved ATIS setup (freq/rwy/info
-      // — see crc-sync's apt-config.js; settings.aprtAtis* here is just this
-      // client's cache of the server-authoritative value).
+      // Restore this airport's squadron-wide ATIS setup: its frequency records
+      // (the SOT's, aprt-atis-freqs.js) and its rwy/info (crc-sync's
+      // apt-config.js; settings.aprtAtis* here is just this client's cache of
+      // the server-authoritative value).
       const key = aprtKeyOf(a) || ''; // no ICAO yet: nothing saved is shown, and the inputs are read-only
       applyAprtEditable(a);
-      const $f = document.getElementById('aprt-atis-freq');
-      if ($f) $f.value = (settings.aprtAtisFreq || {})[key] || '';
-      const $vf = document.getElementById('aprt-atis-vhf-freq');
-      if ($vf) $vf.value = (settings.aprtAtisVhfFreq || {})[key] || '';
-      _markAtisFreqProblem($f, 'UHF');
-      _markAtisFreqProblem($vf, 'VHF');
+      _showAtisRecords(key);
       const $rwy = document.getElementById('aprt-atis-rwy');
       if ($rwy) $rwy.value = (settings.aprtAtisRwy || {})[key] || '';
       const $info = document.getElementById('aprt-atis-info');
@@ -674,14 +672,9 @@ export function refreshAprtSelectedApt() {
   const active = document.activeElement;
   applyAprtEditable(_aprtSelectedApt);
 
-  const $f    = document.getElementById('aprt-atis-freq');
   const $rwy  = document.getElementById('aprt-atis-rwy');
   const $info = document.getElementById('aprt-atis-info');
-  if ($f    && active !== $f)    $f.value    = (settings.aprtAtisFreq || {})[key] || '';
-  const $vf = document.getElementById('aprt-atis-vhf-freq');
-  if ($vf   && active !== $vf)   $vf.value   = (settings.aprtAtisVhfFreq || {})[key] || '';
-  _markAtisFreqProblem($f, 'UHF');
-  _markAtisFreqProblem($vf, 'VHF');
+  _showAtisRecords(key, active);
   if ($rwy  && active !== $rwy)  $rwy.value  = (settings.aprtAtisRwy  || {})[key] || '';
   if ($info && active !== $info) $info.value = (settings.aprtAtisInfo || {})[key] || '';
 

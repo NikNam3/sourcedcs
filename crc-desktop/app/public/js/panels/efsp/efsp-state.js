@@ -8,7 +8,7 @@ import { _replaceMarsa, _resetMarsaState } from './marsa-state.js';
 import { _replaceRunwayStatuses, _resetRunwayStatusState } from './runway-status-state.js';
 import { _resetAlertsState } from './alerts-state.js';
 import { setAirportSurfacePositions } from '../../airport-surface.js';
-import { applyFrequencyDelta, getFrequencyRows, positionFrequenciesOf, replaceFrequencyRows, sfaPoolOf } from './frequency-state.js';
+import { applyFrequencyDelta, getFrequencyRows, positionFrequenciesOf, replaceFrequencyRows, sfaBayInStep } from './frequency-state.js';
 
 // The stores split out of this file (DESK-SPLIT) keep their public names here, so importers read them from one place.
 export { efspStrips, getEfspStrip, getAllEfspStrips } from './board-data.js';
@@ -90,7 +90,7 @@ export function applyEfspSnapshot(msg) {
   _replaceCorrelations(msg.correlations);
   _replaceMarsa(msg.marsa);
   _replaceRunwayStatuses(msg.runwayStatuses);
-  replaceFrequencyRows(msg.frequencies); // crc-sync docs/adr/0131
+  replaceFrequencyRows(msg.frequencies, { state: msg.frequencyState, owners: msg.frequencyOwnersByFacility }); // crc-sync docs/adr/0131, 0171
   // crc-sync's docs/adr/0074 — the carrier's hull record (carrier-state.js).
   applyEfspCarrierSnapshot(msg);
   _adoptSnapshotStoreSyncs(msg);
@@ -181,23 +181,22 @@ export function applyEfspDelta(msg) {
 }
 
 /**
- * An efsp-frequency-delta (crc-sync docs/adr/0131): the Facility's frequency rows, and the two places the snapshot
+ * An efsp-frequency-delta (crc-sync docs/adr/0131, 0171): the Facility's frequency rows, and the two places the snapshot
  * carried those values, its Positions' `frequencies` and its SFA Bay's `sfaPool`, so every reader sees the new ones now.
+ * OTHER's delta (`facilityId` null) has neither.
  */
 export function applyEfspFrequencyDelta(msg) {
   applyFrequencyDelta(msg);
   const facilityId = msg && msg.facilityId;
-  if (!facilityId) return;
+  if (!facilityId || !Array.isArray(msg.frequencies)) return;
   const rows = getFrequencyRows(facilityId);
   const byPosition = positionFrequenciesOf(rows, facilityId);
   for (const [id, p] of efspPositions) {
-    // A Position whose last added frequency was removed has none (crc-sync docs/adr/0138).
+    // A Position whose frequencies all went has none.
     if (p.facilityId === facilityId) efspPositions.set(id, { ...p, frequencies: byPosition[id] || [] });
   }
-  const pool = sfaPoolOf(rows, facilityId);
-  // The SFA Bay's Racks are the pool's, so a Rack added or removed at run time comes and goes with it (docs/adr/0138).
-  const racksOf = (b) => [...(b.rackIds || []).filter(r => pool.some(p => p.rackId === r)), ...pool.map(p => p.rackId).filter(r => !(b.rackIds || []).includes(r))];
-  if (pool) efspBays = efspBays.map(b => (b.view === 'sfa-freqs' && (!b.facilityId || b.facilityId === facilityId) ? { ...b, sfaPool: pool, rackIds: racksOf(b) } : b));
+  // The SFA Bay's Racks follow the pool's records, so an added SPARE is a Rack with no new snapshot (docs/adr/0138).
+  efspBays = efspBays.map(b => (b.view === 'sfa-freqs' && Array.isArray(b.sfaPool) && b.facilityId === facilityId ? sfaBayInStep(b, rows) : b));
 }
 
 /**

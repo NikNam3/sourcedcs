@@ -1,74 +1,99 @@
 'use strict';
 
-// The runtime frequency table on the client (crc-sync docs/adr/0131, H154): the rows crc-sync sends in the snapshot's
-// `frequencies` and in each `efsp-frequency-delta` (a Facility's rows, whole), and the pure model the FREQUENCIES panel
-// draws. A leaf: it imports nothing, so node:test imports it directly.
+// The station frequencies on the client (crc-sync docs/adr/0131, 0171): the rows crc-sync sends in the snapshot's
+// `frequencies` and in each `efsp-frequency-delta` (one Facility's rows, whole; `facilityId: null` is OTHER), the answer's
+// state, the Facilities' frequency owners, and the pure model the FREQUENCIES panel draws. A leaf: it imports nothing, so
+// node:test imports it directly. Nothing here is stored anywhere but memory: the SOT keeps the frequencies.
 //
-// A row: `{ facilityId, kind: 'POSITION', positionId, label, mhz, defaultMhz, added, setAt, setBy }` or
-// `{ facilityId, kind: 'SFA', rackId, use, mhz, defaultMhz, added, setAt, setBy }`; an added row (docs/adr/0138, a row a
-// controller added at run time) has `added: true` and `defaultMhz: null`. The server decides; the input check here
-// mirrors the SOT's channel rule, sot/src/domains/frequencies/channel.ts (sot/tests/frequency-channel-parity.test.ts
-// holds the two to each other), so a typo is answered at once, before a round trip.
+// A row (crc-sync service-frequencies.js): `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy,
+// setAtClock?, positions, rackId?, use?, state }`, keyed `<owner>/<service>`; `positions` are the Positions that work it,
+// an SFA row carries its Rack and use. The server decides; the input check here mirrors the SOT's channel rule,
+// sot/src/domains/frequencies/channel.ts (sot/tests/frequency-channel-parity.test.ts holds the two to each other), so a
+// typo is answered at once, before a round trip.
 
 let _rows = [];
+let _state = 'NONE'; // the answer's: OK, OLD (a kept one, the SOT unreachable) or NONE (no answer)
+let _owners = {};    // facilityId -> its frequencyOwners, in file order (the snapshot's frequencyOwnersByFacility)
 
-/** The snapshot's table replaces everything this client held. */
-export function replaceFrequencyRows(rows) { _rows = Array.isArray(rows) ? rows.map(r => ({ ...r })) : []; }
+const STATES = ['OK', 'OLD', 'NONE'];
+const copy = (r) => ({ ...r, positions: Array.isArray(r.positions) ? [...r.positions] : [] });
 
-/** An `efsp-frequency-delta`: that Facility's rows, whole. */
+/** The snapshot: its rows, state and owners replace everything this client held. */
+export function replaceFrequencyRows(rows, { state, owners } = {}) {
+  _rows = Array.isArray(rows) ? rows.map(copy) : [];
+  _state = STATES.includes(state) ? state : 'NONE';
+  _owners = owners && typeof owners === 'object' ? Object.fromEntries(Object.entries(owners).map(([f, o]) => [f, [...(o || [])]])) : {};
+}
+
+/** An `efsp-frequency-delta`: that Facility's rows (OTHER's with `facilityId` null), whole, and the answer's state. */
 export function applyFrequencyDelta(msg) {
-  if (!msg || !msg.facilityId || !Array.isArray(msg.frequencies)) return;
-  _rows = [..._rows.filter(r => r.facilityId !== msg.facilityId), ...msg.frequencies.map(r => ({ ...r }))];
+  if (!msg || !Object.hasOwn(msg, 'facilityId') || !Array.isArray(msg.frequencies)) return;
+  const facilityId = msg.facilityId ?? null;
+  _rows = [..._rows.filter(r => (r.facilityId ?? null) !== facilityId), ...msg.frequencies.map(copy)];
+  if (STATES.includes(msg.state)) _state = msg.state;
 }
 
-/** Every row, or one Facility's. */
+/** Every row (no argument), or one Facility's (`null`: OTHER's). */
 export function getFrequencyRows(facilityId) {
-  return facilityId ? _rows.filter(r => r.facilityId === facilityId) : [..._rows];
+  if (facilityId === undefined) return [..._rows];
+  return _rows.filter(r => (r.facilityId ?? null) === facilityId);
 }
 
-/** One row's identity inside the table. */
-export function frequencyRowKey(row) {
-  return row.kind === 'SFA' ? `${row.facilityId}/SFA/${row.rackId}` : `${row.facilityId}/${row.positionId}/${row.label}`;
-}
+/** OK, OLD or NONE. */
+export function getFrequencyState() { return _state; }
 
-/** A controller-set value (differs from the facility file's, or a row added at run time): the server keeps only those, with who set it. */
-export function isFrequencySet(row) { return !!row && (row.added === true || row.mhz !== row.defaultMhz); }
+/** A Facility's frequency owners (the snapshot's), in file order. */
+export function getFrequencyOwners(facilityId) { return [...(_owners[facilityId] || [])]; }
 
-/** A row a controller added at run time (crc-sync docs/adr/0138): removed, never reset. */
-export function isFrequencyAdded(row) { return !!row && row.added === true; }
+/** The Facilities the snapshot named owners for, in file order. */
+export function frequencyFacilityIds() { return Object.keys(_owners); }
+
+/** One row's identity: its key. */
+export function frequencyRowKey(row) { return row.key; }
 
 /** `275.800`. */
 export function frequencyText(mhz) { return Number.isFinite(mhz) ? mhz.toFixed(3) : '--'; }
 
+/** The row's name cell: its service (`GND`, `SFA-2`). */
+export function frequencyRowName(row) { return row.service; }
+
+/** Who works it: the Positions (`GC LC`), on an SFA row its Rack and use (`freq-2 ROTATION`). */
+export function frequencyRowWho(row) {
+  if (row.kind === 'SFA') return `${row.rackId} ${String(row.use).replace(/_/g, ' ')}`;
+  return (row.positions || []).join(' ');
+}
+
+/** REMOVE: any service row; on an SFA row only a SPARE (crc-sync sfa-frequencies.js). */
+export function isFrequencyRemovable(row) { return !!row && (row.kind !== 'SFA' || row.use === 'SPARE'); }
+
+/** A value stamped on the wall clock, not the mission's (the SOT's `setAtClock: 'WALL'`). */
+export function isWallStamped(row) { return !!row && row.setAtClock === 'WALL'; }
+
+/** The grey note: `Viper 1432Z` (who, and when in Zulu). Empty when the record says neither. */
+export function frequencySetNote(row) {
+  const t = row && row.setAt ? Date.parse(row.setAt) : NaN;
+  const when = Number.isFinite(t) ? new Date(t).toISOString().slice(11, 16).replace(':', '') + 'Z' : '';
+  return [row && row.setBy, when].filter(Boolean).join(' ');
+}
+
 /**
- * The panel's sections, in the order rows came: one per Facility, its Position rows grouped by Position, then its SFA
- * pool. `[{ facilityId, positions: [{ positionId, rows }], sfa: [rows] }]`.
+ * The panel's sections: one per Facility in file order (`owners`' order, then any other a row names), its rows grouped by
+ * owner (its frequencyOwners' order, then any other); OTHER (`facilityId` null) last.
+ * `[{ facilityId, owners: [{ owner, rows }] }]`. A Facility with no rows is not listed.
  */
-export function frequencySections(rows = _rows) {
+export function frequencySections(rows = _rows, owners = _owners) {
+  const order = [...Object.keys(owners || {})];
+  for (const r of rows) if (r.facilityId != null && !order.includes(r.facilityId)) order.push(r.facilityId);
   const out = [];
-  const byFacility = new Map();
-  for (const r of rows) {
-    let s = byFacility.get(r.facilityId);
-    if (!s) { s = { facilityId: r.facilityId, positions: [], sfa: [] }; byFacility.set(r.facilityId, s); out.push(s); }
-    if (r.kind === 'SFA') { s.sfa.push(r); continue; }
-    let p = s.positions.find(x => x.positionId === r.positionId);
-    if (!p) { p = { positionId: r.positionId, rows: [] }; s.positions.push(p); }
-    p.rows.push(r);
+  for (const facilityId of [...order, null]) {
+    const own = rows.filter(r => (r.facilityId ?? null) === facilityId);
+    if (!own.length) continue;
+    const ownerOrder = [...((owners || {})[facilityId] || [])];
+    for (const r of own) if (!ownerOrder.includes(r.owner)) ownerOrder.push(r.owner);
+    const groups = ownerOrder.map(owner => ({ owner, rows: own.filter(r => r.owner === owner) })).filter(g => g.rows.length);
+    out.push({ facilityId, owners: groups });
   }
   return out;
-}
-
-/** What the row's name cell says: `GND` for a Position frequency, `freq-2 ROTATION` for an SFA one. */
-export function frequencyRowName(row) {
-  return row.kind === 'SFA' ? `${row.rackId} ${String(row.use).replace(/_/g, ' ')}` : row.label;
-}
-
-/** The grey note on a set row: `default 275.800 · c-GC 1432Z`, on an added row `added · c-GC 1432Z`. Empty on a default row. */
-export function frequencySetNote(row) {
-  if (!isFrequencySet(row)) return '';
-  const when = Number.isFinite(row.setAt) ? new Date(row.setAt).toISOString().slice(11, 16).replace(':', '') + 'Z' : '';
-  const what = isFrequencyAdded(row) ? 'added' : `default ${frequencyText(row.defaultMhz)}`;
-  return [what, [row.setBy, when].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 }
 
 // crc-sync airspace-schema.js MIN/MAX_FREQUENCY_MHZ, facility-schema.js SFA_MIN/MAX_MHZ and the SOT's VHF airband (the
@@ -88,7 +113,7 @@ export function frequencyChannelProblem(mhz) {
 
 /**
  * What the controller typed, for this row: `{ mhz }` or `{ error }`. Accepts `275.8`, `275.800`, `275,8`. The SFA pool is
- * UHF and its frequencies differ from one another (the other rows of the same pool are passed in `pool`).
+ * UHF and its frequencies differ from one another (the pool's other rows are passed in `pool`).
  */
 export function parseFrequencyInput(text, row, pool = []) {
   const t = String(text == null ? '' : text).trim().replace(',', '.');
@@ -97,7 +122,7 @@ export function parseFrequencyInput(text, row, pool = []) {
   const L = FREQUENCY_LIMITS;
   if (row && row.kind === 'SFA') {
     if (mhz < L.sfaMin || mhz > L.sfaMax) return { error: `an SFA frequency is UHF, ${L.sfaMin} to ${L.sfaMax} MHz` };
-    const other = pool.find(p => p.rackId !== row.rackId && p.mhz === mhz);
+    const other = pool.find(p => p.key !== row.key && p.mhz === mhz);
     if (other) return { error: `${frequencyText(mhz)} is already ${other.rackId}` };
   } else if (mhz < L.min || mhz > L.max) {
     return { error: `a frequency is a number from ${L.min} to ${L.max} MHz` };
@@ -106,55 +131,58 @@ export function parseFrequencyInput(text, row, pool = []) {
   return problem ? { error: problem } : { mhz };
 }
 
+// The SOT's service rule (sot/src/domains/frequencies/validate.ts): 1 to 12 of A-Z, 0-9, -.
+const SERVICE = /^[A-Z0-9-]{1,12}$/;
+
+/** What the controller typed as a new service: `{ service }` (upper case, trimmed) or `{ error }`. `taken`: the owner's services. */
+export function parseFrequencyService(text, taken = []) {
+  const service = String(text == null ? '' : text).trim().toUpperCase();
+  if (!SERVICE.test(service)) return { error: 'a service of 1 to 12 letters, digits or -, e.g. GND' };
+  if (taken.includes(service)) return { error: `${service} is already there` };
+  return { service };
+}
+
 /** The op that sets a row to `mhz` (`efsp-frequency-mutation`'s `op`). */
-export function setFrequencyOp(row, mhz) {
-  return row.kind === 'SFA' ? { kind: 'SetFrequency', rackId: row.rackId, mhz } : { kind: 'SetFrequency', positionId: row.positionId, label: row.label, mhz };
-}
+export function setFrequencyOp(row, mhz) { return { kind: 'SetFrequency', key: row.key, mhz }; }
 
-/** The op that removes a row a controller added (crc-sync docs/adr/0138). */
-export function removeFrequencyOp(row) {
-  return row.kind === 'SFA' ? { kind: 'RemoveFrequency', rackId: row.rackId } : { kind: 'RemoveFrequency', positionId: row.positionId, label: row.label };
-}
+/** The op that removes a row. */
+export function removeFrequencyOp(row) { return { kind: 'RemoveFrequency', key: row.key }; }
 
-/** The op that adds a frequency: to a Position (`positionId`, `label`), or with `positionId` null to the SFA pool (crc-sync names its Rack). */
-export function addFrequencyOp(positionId, label, mhz) {
-  return positionId ? { kind: 'AddFrequency', positionId, label, mhz } : { kind: 'AddFrequency', sfa: true, mhz };
-}
-
-// The SOT's service name rule (sot/src/domains/frequencies/validate.ts): 1 to 12 characters.
-export const FREQUENCY_LABEL_MAX = 12;
-
-/**
- * What the controller typed as a new frequency's label: `{ label }` (upper case, trimmed) or `{ error }`. `taken` are the
- * labels the Position already has.
- */
-export function parseFrequencyLabel(text, taken = []) {
-  const label = String(text == null ? '' : text).trim().toUpperCase();
-  if (!label || label.length > FREQUENCY_LABEL_MAX) return { error: `a label of 1 to ${FREQUENCY_LABEL_MAX} characters, e.g. GND` };
-  if (taken.includes(label)) return { error: `${label} is already there` };
-  return { label };
-}
-
-/** The op that returns a row to the facility file's value. */
-export function resetFrequencyOp(row) {
-  return row.kind === 'SFA' ? { kind: 'ResetFrequency', rackId: row.rackId } : { kind: 'ResetFrequency', positionId: row.positionId, label: row.label };
+/** The op that adds a frequency: `{ owner, service }`, or null for the SFA pool (crc-sync names its key). */
+export function addFrequencyOp(target, mhz) {
+  return target ? { kind: 'AddFrequency', key: `${target.owner}/${target.service}`, mhz } : { kind: 'AddFrequency', sfa: true, mhz };
 }
 
 /** A Facility's Position frequencies as crc-sync's positions frames carry them: `{ <Position>: [{ label, mhz }] }`. */
 export function positionFrequenciesOf(rows, facilityId) {
   const out = {};
   for (const r of rows) {
-    if (r.facilityId !== facilityId || r.kind !== 'POSITION') continue;
-    (out[r.positionId] || (out[r.positionId] = [])).push({ label: r.label, mhz: r.mhz });
+    if (r.facilityId !== facilityId) continue;
+    for (const p of r.positions || []) (out[p] || (out[p] = [])).push({ label: r.service, mhz: r.mhz });
   }
   return out;
 }
 
-/** A Facility's SFA pool as the SFA Bay descriptor carries it (`sfaPool`: `[{ rackId, mhz, use }]`), or null when it has none. */
-export function sfaPoolOf(rows, facilityId) {
-  const pool = rows.filter(r => r.facilityId === facilityId && r.kind === 'SFA').map(r => ({ rackId: r.rackId, mhz: r.mhz, use: r.use }));
-  return pool.length ? pool : null;
+const rackNumber = (rackId) => Number(String(rackId).replace(/^\D+/, ''));
+
+/**
+ * The SFA Bay in step with its Facility's SFA rows (crc-sync facility-config.js getAllBays, docs/adr/0117, 0171): the
+ * file's Racks (`poolRackIds`) always, with no frequency when they have no record, then a Rack for every other record
+ * (an added SPARE), in number order. A Rack that loses its record and is not a file Rack goes.
+ */
+export function sfaBayInStep(bay, rows) {
+  const sfa = rows.filter(r => r.kind === 'SFA');
+  const base = Array.isArray(bay.poolRackIds) ? bay.poolRackIds : (bay.rackIds || []);
+  const extra = sfa.map(r => r.rackId).filter(r => !base.includes(r)).sort((a, b) => rackNumber(a) - rackNumber(b));
+  const before = new Map((bay.sfaPool || []).map(p => [p.rackId, p]));
+  const sfaPool = [...base, ...extra].sort((a, b) => rackNumber(a) - rackNumber(b)).map((rackId) => {
+    const r = sfa.find(x => x.rackId === rackId);
+    if (r) return { rackId, mhz: r.mhz, use: r.use, key: r.key };
+    const was = before.get(rackId) || {};
+    return { rackId, mhz: null, use: was.use, key: was.key };
+  });
+  return { ...bay, sfaPool, rackIds: [...base, ...extra] };
 }
 
 /** Tests only. */
-export function _resetFrequencyStateForTest() { _rows = []; }
+export function _resetFrequencyStateForTest() { _rows = []; _state = 'NONE'; _owners = {}; }

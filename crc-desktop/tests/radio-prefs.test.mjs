@@ -45,7 +45,7 @@ test('volume, pan and mute are per radio identity and survive a retune', () => {
   p = P.withRadioAudio(p, 'POSITION:P1:UHF', { pan: -0.5, muted: true });
   assert.deepEqual(P.radioAudioOf(p, 'POSITION:P1:UHF'), { volume: 2.5, pan: -0.5, muted: true });
   assert.deepEqual(P.radioAudioOf(p, 'POSITION:P1:VHF'), P.DEFAULT_AUDIO);
-  const row = (mhz) => [{ facilityId: 'F', kind: 'POSITION', positionId: 'P1', label: 'TWR', mhz }];
+  const row = (mhz) => [{ facilityId: 'F', kind: 'SERVICE', key: 'OWN/TWR', owner: 'OWN', service: 'TWR', mhz, positions: ['P1'], state: 'OK' }];
   const before = buildRadioSet({ staffed: [{ facilityId: 'F', positionId: 'P1' }], rows: row(275.8) }).radios[0];
   const after = buildRadioSet({ staffed: [{ facilityId: 'F', positionId: 'P1' }], rows: row(280.0) }).radios[0];
   assert.equal(before.id, after.id);

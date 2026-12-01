@@ -43,7 +43,8 @@ async function feedHarness({ urls = [], token = true } = {}) {
 }
 
 const frame = (ws, msg) => ws.onmessage({ data: JSON.stringify(msg) });
-const ROW = { facilityId: 'FAC1', kind: 'POSITION', positionId: 'P1', label: 'TWR', mhz: 275.8, defaultMhz: 275.8, added: false };
+// crc-sync's row shape (service-frequencies.js, docs/adr/0171).
+const ROW = { facilityId: 'FAC1', kind: 'SERVICE', key: 'OWN/TWR', owner: 'OWN', service: 'TWR', mhz: 275.8, setAt: null, setBy: null, positions: ['P1'], state: 'OK' };
 
 test('no ticket and no login: says so, opens nothing, keeps retrying, draws no gate', async () => {
   const appended = [];
@@ -83,6 +84,8 @@ test('frames go through the registry: the frequency deltas fill the table', asyn
   assert.deepEqual(h.state.getFrequencyRows().map(r => r.mhz), [275.8]);
   frame(ws, { type: 'efsp-frequency-delta', facilityId: 'FAC1', frequencies: [{ ...ROW, mhz: 251 }] });
   assert.deepEqual(h.state.getFrequencyRows().map(r => r.mhz), [251]);
+  frame(ws, { type: 'efsp-frequency-delta', facilityId: null, state: 'OK', frequencies: [{ ...ROW, facilityId: null, key: 'UGTB/ATIS', mhz: 270.1 }] });
+  assert.deepEqual(h.state.getFrequencyRows().map(r => r.mhz), [251, 270.1], 'OTHER\'s delta adds its rows');
   assert.deepEqual(h.registry.registeredEfspTypes(), ['efsp-frequency-delta'], 'no Board frame has a handler here');
   frame(ws, { type: 'some-frame-nobody-registered' }); // ignored
   ws.onmessage({ data: 'not json' }); // ignored
@@ -118,18 +121,20 @@ test('picks: rows on a band, one per frequency, none already tuned', async () =>
   const { frequencyPicks } = await freshGraph().import('radio/frequency-picks.js');
   const rows = [
     ROW,
-    { ...ROW, positionId: 'P2', label: 'SAME' },                                     // 275.800 again
-    { ...ROW, positionId: 'P3', label: 'P3', mhz: 122.1 },                            // the label is the Position's
-    { ...ROW, positionId: 'P4', label: 'FM', mhz: 40.5 },                             // outside both bands
-    { ...ROW, positionId: 'P5', label: 'GUARDED', mhz: 243 },                         // already a radio
-    { facilityId: 'FAC1', kind: 'SFA', rackId: 'freq-2', use: 'ROTATION_X', mhz: 300.5 },
-    { ...ROW, positionId: 'A-LONG-POSITION', label: 'LONG', mhz: 301 },
+    { ...ROW, key: 'OWN/SAME', positions: ['P2'], service: 'SAME' },                  // 275.800 again
+    { ...ROW, key: 'OWN/P3', positions: ['P3'], service: 'P3', mhz: 122.1 },          // the service is the Position's name
+    { ...ROW, key: 'OWN/FM', positions: ['P4'], service: 'FM', mhz: 40.5 },           // outside both bands
+    { ...ROW, key: 'OWN/GUARDED', positions: ['P5'], service: 'GUARDED', mhz: 243 },  // already a radio
+    { ...ROW, kind: 'SFA', key: 'OWN/SFA-2', service: 'SFA-2', positions: [], rackId: 'freq-2', use: 'ROTATION_X', mhz: 300.5 },
+    { ...ROW, key: 'OWN/LONG', positions: ['A-LONG-POSITION'], service: 'LONG', mhz: 301 },
+    { ...ROW, facilityId: null, key: 'UGTB/ATIS', owner: 'UGTB', service: 'ATIS', positions: [], mhz: 270.1 }, // OTHER, nobody works it
   ];
   assert.deepEqual(frequencyPicks(rows, [{ mhz: 243 }, { mhz: null }]), [
     { mhz: 275.8, label: 'P1 TWR', text: 'FAC1 P1 TWR 275.800' },
     { mhz: 122.1, label: 'P3', text: 'FAC1 P3 122.100' },
     { mhz: 300.5, label: 'freq-2 ROTAT', text: 'FAC1 freq-2 ROTATION X 300.500' },
     { mhz: 301, label: 'A-LONG-POSIT', text: 'FAC1 A-LONG-POSITION LONG 301.000' },
+    { mhz: 270.1, label: 'UGTB ATIS', text: 'OTHER UGTB ATIS 270.100' },
   ]);
 });
 

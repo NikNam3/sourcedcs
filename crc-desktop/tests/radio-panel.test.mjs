@@ -39,8 +39,8 @@ function setup() {
   root.querySelectorAll = (sel) => (sel === '.radio-row' ? byClass('radio-row') : []);
   globalThis.queueMicrotask = globalThis.queueMicrotask || ((fn) => Promise.resolve().then(fn));
   replaceFrequencyRows([
-    { facilityId: 'FAC1', kind: 'POSITION', positionId: 'P1', label: 'TWR', mhz: 275.8, defaultMhz: 275.8, added: false },
-    { facilityId: 'FAC1', kind: 'POSITION', positionId: 'P1', label: 'TWR VHF', mhz: 122.1, defaultMhz: 122.1, added: false },
+    { facilityId: 'FAC1', kind: 'SERVICE', key: 'OWN/TWR', owner: 'OWN', service: 'TWR', mhz: 275.8, positions: ['P1'], state: 'OK' },
+    { facilityId: 'FAC1', kind: 'SERVICE', key: 'OWN/TWR-VHF', owner: 'OWN', service: 'TWR-VHF', mhz: 122.1, positions: ['P1'], state: 'OK' },
   ]);
   initRadioPanel({ engine: fakeEngine });
 }

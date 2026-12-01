@@ -315,15 +315,21 @@
   ],
   "panels/aprt-atis-freqs.js": [
    "atisFreqProblem",
-   "atisFrequenciesHz",
+   "atisFrequencySetMessage",
    "atisInUseElsewhere",
    "atisInUseText",
-   "atisMhzText"
+   "atisInputText",
+   "atisMhzText",
+   "atisRecordHz",
+   "atisRecordOf",
+   "atisRecordsState",
+   "setAtisRecords"
   ],
   "panels/aprt-panel.js": [
    "_setAprtRunwayForTest",
    "_updateAprtRefCard",
    "_updateAprtRwyHeading",
+   "applyAptAtisFrequencyAck",
    "initAprtPanel",
    "refreshAprtAptList",
    "refreshAprtSelectedApt",
@@ -1203,33 +1209,39 @@
    "splitOffer",
    "splitRemainderText"
   ],
+  "panels/efsp/frequency-add-line.js": [
+   "SFA_TARGET",
+   "frequencyAddLine"
+  ],
   "panels/efsp/frequency-panel.js": [
    "initFrequencyPanel",
    "renderFrequencyPanel"
   ],
   "panels/efsp/frequency-state.js": [
-   "FREQUENCY_LABEL_MAX",
    "FREQUENCY_LIMITS",
    "_resetFrequencyStateForTest",
    "addFrequencyOp",
    "applyFrequencyDelta",
    "frequencyChannelProblem",
+   "frequencyFacilityIds",
    "frequencyRowKey",
    "frequencyRowName",
+   "frequencyRowWho",
    "frequencySections",
    "frequencySetNote",
    "frequencyText",
+   "getFrequencyOwners",
    "getFrequencyRows",
-   "isFrequencyAdded",
-   "isFrequencySet",
+   "getFrequencyState",
+   "isFrequencyRemovable",
+   "isWallStamped",
    "parseFrequencyInput",
-   "parseFrequencyLabel",
+   "parseFrequencyService",
    "positionFrequenciesOf",
    "removeFrequencyOp",
    "replaceFrequencyRows",
-   "resetFrequencyOp",
    "setFrequencyOp",
-   "sfaPoolOf"
+   "sfaBayInStep"
   ],
   "panels/efsp/highlight-colour.js": [
    "HIGHLIGHT_SWATCHES",
@@ -1402,7 +1414,8 @@
    "dismissEfspRefusal",
    "getCurrentEfspRefusal",
    "notifyEfspMutationAck",
-   "notifyEfspOrphanedMutation"
+   "notifyEfspOrphanedMutation",
+   "refusalSentence"
   ],
   "panels/efsp/panel/staleness.js": [
    "noteEfspHeartbeat",

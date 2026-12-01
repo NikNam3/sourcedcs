@@ -33,8 +33,6 @@ const DEFAULTS = {
   conflictAlertMarker: false, // off by default (live test 2026-11-14): draw the orange closest-point circle with its countdown (buildConflictAlertOverlay); STARS has none, the CA in the data block is the alert
   transitionAltFt: null,  // ft — how an ASSIGNED altitude is written. The theater's, from crc-sync's `theater` message (its docs/adr/0085); not a setting. Null until that message, or when no theater is known: there is no default (D10), so every reader writes plain feet
   aprtManualWx:    {},    // per-airport manually-entered vis/cloud data, keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
-  aprtAtisFreq:    {},    // per-airport saved ATIS frequency (the UHF one), keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
-  aprtAtisVhfFreq: {},    // per-airport saved optional VHF ATIS frequency (crc-sync docs/adr/0158 §5), keyed by ICAO — squadron-wide, as above
   aprtAtisRwy:     {},    // per-airport saved ATIS runway, keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
   aprtAtisInfo:    {},    // per-airport saved ATIS info letter, keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
   radio:           null,  // the new radio panel's preferences (radio/radio-prefs.js, S-RADIO-1 RQ17); null until first changed
@@ -72,6 +70,9 @@ export function loadSettings() {
   delete settings.hdgCorrection;
   // The transition altitude is the theater's, never a saved setting: a copy saved with the settings is not used (D10).
   settings.transitionAltFt = null;
+  // The ATIS frequencies are the SOT's records (panels/aprt-atis-freqs.js): a copy saved before they moved is not kept.
+  delete settings.aprtAtisFreq;
+  delete settings.aprtAtisVhfFreq;
   migratePar(settings);
 }
 

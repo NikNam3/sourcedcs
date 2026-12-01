@@ -5,14 +5,16 @@
 
 import { el } from './radio-dom.js';
 import { bandOf } from './bands.js';
-import { frequencyRowName, frequencyText } from '../panels/efsp/frequency-state.js';
+import { frequencyRowWho, frequencyText } from '../panels/efsp/frequency-state.js';
 
 const LABEL_MAX = 12; // a manual radio's label (manual-radio-form.js)
 const khzOf = (mhz) => Math.round(mhz * 1000);
 
+// A service row by the first Position that works it (`GC GND`), else its owner (`LTAG ATIS`); an SFA row by its Rack.
 function nameOf(row) {
-  if (row.kind === 'SFA') return frequencyRowName(row);
-  return row.label && row.label !== row.positionId ? `${row.positionId} ${row.label}` : row.positionId;
+  if (row.kind === 'SFA') return frequencyRowWho(row);
+  const who = (row.positions || [])[0] || row.owner;
+  return row.service && row.service !== who ? `${who} ${row.service}` : who;
 }
 
 /**
@@ -26,7 +28,7 @@ export function frequencyPicks(rows = [], radios = []) {
     if (!Number.isFinite(row.mhz) || bandOf(row.mhz) === null || taken.has(khzOf(row.mhz))) continue;
     taken.add(khzOf(row.mhz));
     const name = nameOf(row);
-    out.push({ mhz: row.mhz, label: name.slice(0, LABEL_MAX), text: `${row.facilityId} ${name} ${frequencyText(row.mhz)}` });
+    out.push({ mhz: row.mhz, label: name.slice(0, LABEL_MAX), text: `${row.facilityId || 'OTHER'} ${name} ${frequencyText(row.mhz)}` });
   }
   return out;
 }
