@@ -149,11 +149,11 @@ function marsaDelta(marsaStore, relations) {
 }
 
 /**
- * One Facility's frequency rows, sent whole (docs/adr/0131): no seq, the table is small and every delta states it all, so a
- * lost one is mended by the next or by the snapshot.
+ * One Facility's frequency rows (OTHER's with `facilityId` null), sent whole with the answer's state (docs/adr/0131, 0171):
+ * no seq, the rows are few and every delta states them all, so a lost one is mended by the next or by the snapshot.
  */
-function frequencyDelta(frequencyTable, facilityId) {
-  return { version: VERSION, type: 'efsp-frequency-delta', facilityId, frequencies: frequencyTable.rowsFor(facilityId) };
+function frequencyDelta(serviceFrequencies, facilityId) {
+  return { version: VERSION, type: 'efsp-frequency-delta', facilityId, state: serviceFrequencies.state(), frequencies: serviceFrequencies.rowsFor(facilityId) };
 }
 
 /**

@@ -35,19 +35,15 @@
     "PAR": ["AP"]
   },
   "handBack": {},
-  "positionFrequencies": {
-    "GC": [
-      {
-        "label": "GND",
-        "mhz": 275.8
-      }
-    ],
-    "LC": [
-      {
-        "label": "TWR",
-        "mhz": 251
-      }
-    ]
+  "frequencyOwners": ["LTAG"],
+  "positionServices": {
+    "_comment": "Who works which station frequency (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md 5.1). The values are not here: they are the SOT records frequencies.all, keyed <owner>/<service>. frequencyOwners: the owners whose services this Facility's controllers may add, change and remove (an owner is in one Facility at most). positionServices: the services each Position works, in display order; every key's owner is one of frequencyOwners. A record no Facility owns is shown read-only under OTHER.",
+    "GC": ["LTAG/GND"],
+    "LC": ["LTAG/TWR"],
+    "AP": ["LTAG/RAPCON"],
+    "PAR": ["LTAG/PAR"],
+    "CD": ["LTAG/CD"],
+    "OPS": ["LTAG/OPS"]
   },
   "positionRadars": {
     "OPS": [],
@@ -286,33 +282,11 @@
   },
   "singleFrequencyApproach": {
     "jurisdiction": "AP",
-    "pool": [
-      {
-        "rackId": "freq-1",
-        "mhz": 232.1,
-        "use": "INITIAL_CONTACT"
-      },
-      {
-        "rackId": "freq-2",
-        "mhz": 233.1,
-        "use": "ROTATION"
-      },
-      {
-        "rackId": "freq-3",
-        "mhz": 234.1,
-        "use": "ROTATION"
-      },
-      {
-        "rackId": "freq-4",
-        "mhz": 235.1,
-        "use": "ROTATION"
-      },
-      {
-        "rackId": "freq-5",
-        "mhz": 236.1,
-        "use": "SPARE"
-      }
-    ]
+    "pool": {
+      "_comment": "The SFA pool (docs/adr/0117, 0171): service <servicePrefix><n> is Rack freq-<n>; uses says what each number is for, and a record whose number is not in uses is a SPARE. The values are the SOT records; a number with no record is a Rack with no frequency.",
+      "servicePrefix": "LTAG/SFA-",
+      "uses": { "1": "INITIAL_CONTACT", "2": "ROTATION", "3": "ROTATION", "4": "ROTATION", "5": "SPARE" }
+    }
   },
   "dataOnly": false,
   "standingReleases": [],

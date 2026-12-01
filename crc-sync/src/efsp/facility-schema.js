@@ -8,7 +8,6 @@
 const blockMap = require('./block-map');
 const runwayStatus = require('./runway-status'); // pure, requires nothing back (docs/adr/0061)
 const { validateAlertPadConfig } = require('./alert-scramble'); // pure (docs/adr/0070)
-const { isValidFrequency, MIN_FREQUENCY_MHZ, MAX_FREQUENCY_MHZ } = require('./airspace-schema'); // the one frequency check (docs/adr/0105)
 const { validateParApproaches } = require('../surveillance/par'); // pure (docs/adr/0112)
 
 /**
@@ -80,10 +79,6 @@ function validateConfig(candidate) {
   }
   const bayProblem = validateBayDescriptors(candidate);
   if (bayProblem) return { ok: false, reason: 'VALIDATION_ERROR', detail: bayProblem };
-  if (candidate.positionFrequencies !== undefined) {
-    const problem = validatePositionFrequencies(candidate.positionFrequencies, candidate.positions || []);
-    if (problem) return { ok: false, reason: 'VALIDATION_ERROR', detail: problem };
-  }
   if (candidate.modeCIntruder !== undefined) {
     const problem = validateModeCIntruder(candidate.modeCIntruder, candidate.positions || []);
     if (problem) return { ok: false, reason: 'VALIDATION_ERROR', detail: problem };
@@ -150,30 +145,6 @@ function validateBayDescriptors(candidate) {
 // UHF, [SOURCE-DEFINED]: guide §4.7 says "UHF", the squadron's pool lives in 225.000 to 399.975.
 const SFA_MIN_MHZ = 225;
 const SFA_MAX_MHZ = 399.975;
-/**
- * `positionFrequencies` (docs/adr/0105): `{ <Position>: [ { label, mhz } ] }`. Every key is a Position of this Facility, a
- * label is a short non-empty string unique within the Position, and mhz is airspace-schema's isValidFrequency. Returns a
- * problem string or null.
- */
-function validatePositionFrequencies(freqs, positions) {
-  if (!freqs || typeof freqs !== 'object' || Array.isArray(freqs)) return 'positionFrequencies must be an object';
-  for (const [positionId, list] of Object.entries(freqs)) {
-    if (!positions.includes(positionId)) return `positionFrequencies names unknown Position ${positionId}`;
-    if (!Array.isArray(list)) return `positionFrequencies.${positionId} must be an array of { label, mhz }`;
-    const labels = new Set();
-    for (const f of list) {
-      if (!f || typeof f !== 'object' || Array.isArray(f)) return `positionFrequencies.${positionId} entries must be { label, mhz }`;
-      const extra = Object.keys(f).filter(k => k !== 'label' && k !== 'mhz');
-      if (extra.length) return `positionFrequencies.${positionId}: unknown key ${extra[0]}`;
-      if (typeof f.label !== 'string' || !f.label.trim() || f.label.length > 12) return `positionFrequencies.${positionId}: label must be a string of 1 to 12 characters`;
-      if (labels.has(f.label)) return `positionFrequencies.${positionId} repeats label ${f.label}`;
-      labels.add(f.label);
-      if (!isValidFrequency(f.mhz)) return `positionFrequencies.${positionId}.${f.label}: mhz must be a number between ${MIN_FREQUENCY_MHZ} and ${MAX_FREQUENCY_MHZ}`;
-    }
-  }
-  return null;
-}
-
 // The Mode C Intruder setting (docs/adr/0118, H136 VQ7 a). JO 7210.3EE para 12-6-12 b (STARS): "MCI Alert base altitude
 // must be set at any value between ground level and 500 feet AGL"; para 8-2-5 b (ERAM): "between ground level and 5,000
 // feet MSL ... When a facility's or sector's ground level is above 5,000 feet MSL, base altitudes may be set to 1,500 AGL";
@@ -204,18 +175,15 @@ function validateModeCIntruder(mci, positions) {
   return null;
 }
 
-const SFA_MIN_POOL = 5; // JO 7610.14A para 7-1-5 b: "at least five discrete ultra-high frequency (UHF) frequencies"
-const SFA_ROTATION_COUNT = 3; // para 7-1-5 c: "the rotation of three frequencies between himself and the GCA controller"
 // What each pool frequency is for (docs/adr/0117, H134 LT-RQ5 a). ROTATION: one of the three that rotate between AP and PAR
-// (para 7-1-5 c). INITIAL_CONTACT and SPARE are ours: the order leaves the other frequencies to the LOA (para 7-1-5 d).
+// (JO 7610.14A para 7-1-5 c). INITIAL_CONTACT and SPARE are ours: the order leaves the other frequencies to the LOA (para 7-1-5 d).
 const SFA_USES = Object.freeze(['ROTATION', 'INITIAL_CONTACT', 'SPARE']);
 const SFA_KEYS = Object.freeze(['jurisdiction', 'pool']);
-const SFA_POOL_KEYS = Object.freeze(['rackId', 'mhz', 'use']);
 
 /**
- * The SFA pool, checked as a unit (docs/adr/0117): at least five unique UHF frequencies, exactly three of them marked
- * ROTATION, whose Racks are exactly the one `sfa-freqs` Bay's, that Bay being the jurisdiction Position's. Returns a
- * problem string or null.
+ * The single frequency approach's Position and Bay (docs/adr/0117): the jurisdiction is a Position of this Facility and
+ * holds the one `sfa-freqs` Bay. The pool itself (`{ servicePrefix, uses }`, its Racks those of the Bay) is
+ * frequency-config.js's (docs/adr/0171). Returns a problem string or null.
  */
 function validateSingleFrequencyApproach(sfa, candidate) {
   if (!isPlainObject(sfa)) return 'singleFrequencyApproach must be an object';
@@ -223,37 +191,11 @@ function validateSingleFrequencyApproach(sfa, candidate) {
   if (strayKey) return `singleFrequencyApproach: unknown key ${JSON.stringify(strayKey)}`;
   const positions = candidate.positions || [];
   if (!positions.includes(sfa.jurisdiction)) return `singleFrequencyApproach.jurisdiction ${JSON.stringify(sfa.jurisdiction)} is not a Position of this Facility`;
-  if (!Array.isArray(sfa.pool) || sfa.pool.length < SFA_MIN_POOL) {
-    return `singleFrequencyApproach.pool needs at least ${SFA_MIN_POOL} frequencies (JO 7610.14A para 7-1-5 b), has ${Array.isArray(sfa.pool) ? sfa.pool.length : 0}`;
-  }
-  const ids = new Set();
-  const mhzs = new Set();
-  for (const entry of sfa.pool) {
-    if (!isPlainObject(entry) || typeof entry.rackId !== 'string' || !entry.rackId) return 'every singleFrequencyApproach.pool entry needs a rackId';
-    const stray = Object.keys(entry).find(k => !SFA_POOL_KEYS.includes(k));
-    if (stray) return `singleFrequencyApproach.pool ${entry.rackId}: unknown key ${JSON.stringify(stray)}`;
-    if (ids.has(entry.rackId)) return `singleFrequencyApproach.pool repeats rackId ${entry.rackId}`;
-    ids.add(entry.rackId);
-    if (typeof entry.mhz !== 'number' || !Number.isFinite(entry.mhz) || entry.mhz < SFA_MIN_MHZ || entry.mhz > SFA_MAX_MHZ) {
-      return `singleFrequencyApproach.pool ${entry.rackId}: mhz must be a UHF number from ${SFA_MIN_MHZ} to ${SFA_MAX_MHZ}`;
-    }
-    if (mhzs.has(entry.mhz)) return `singleFrequencyApproach.pool repeats ${entry.mhz} MHz`;
-    mhzs.add(entry.mhz);
-    if (!SFA_USES.includes(entry.use)) return `singleFrequencyApproach.pool ${entry.rackId}: use must be one of ${SFA_USES.join(', ')}`;
-  }
-  const rotating = sfa.pool.filter(e => e.use === 'ROTATION').length;
-  if (rotating !== SFA_ROTATION_COUNT) {
-    return `singleFrequencyApproach.pool marks ${rotating} frequencies ROTATION; JO 7610.14A para 7-1-5 c rotates ${SFA_ROTATION_COUNT}`;
-  }
   const sfaBays = [];
   for (const [positionId, bays] of Object.entries(candidate.bays || {})) for (const b of bays) if (b.view === 'sfa-freqs') sfaBays.push({ positionId, bay: b });
   if (sfaBays.length !== 1) return `exactly one Bay must have view 'sfa-freqs', found ${sfaBays.length}`;
   if (sfaBays[0].positionId !== sfa.jurisdiction) {
     return `the SFA Bay ${sfaBays[0].bay.bayId} must be a Bay of ${sfa.jurisdiction}, which holds the rotation (JO 7610.14A para 7-1-5 c), not of ${sfaBays[0].positionId}`;
-  }
-  const bayRacks = sfaBays[0].bay.rackIds || [];
-  if (bayRacks.length !== ids.size || !bayRacks.every(r => ids.has(r))) {
-    return `the SFA Bay's Racks (${bayRacks.join(', ')}) must be exactly the pool's rackIds (${[...ids].join(', ')})`;
   }
   return null;
 }
@@ -375,17 +317,14 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    `app-overflight` and `ctr-overflight` hold OVERFLIGHT Strips whatever their state (docs/adr/0023, 0087).
 //  singleFrequencyApproach (optional): docs/adr/0117 (superseding 0075's and 0093's SFA parts). `jurisdiction` is the
 //    radar approach controller (AP), who "retains jurisdiction over the rotation of three frequencies between himself
-//    and the GCA controller" (JO 7610.14A para 7-1-5 c); `pool` is at least five discrete UHF frequencies (para 7-1-5 b),
-//    each `{ rackId, mhz, use }`, `use` one of ROTATION (exactly three), INITIAL_CONTACT, SPARE. The pool's rackIds ARE
-//    the Racks of the one `sfa-freqs` Bay, which is the jurisdiction Position's. Which three rotate and what the others
-//    are for is the letter of agreement's (para 7-1-5 d): ours (H134 LT-RQ5 a) is the first AP's initial-contact
-//    frequency, the last a spare. [SOURCE-DEFINED]: the frequencies are placeholders, "squadron data to verify". Read
-//    once at start-up, never written by code (P5). Who is on a rotating frequency is not stored: it follows the flight
-//    on it (PAR while PAR holds that flight's Strip, else AP; sfa.js).
-//  positionFrequencies (optional): docs/adr/0105, H104 GCLC-4. `{ <Position>: [ { label, mhz } ] }`, the frequencies a
-//    Position works, checked by validatePositionFrequencies (mhz by airspace-schema's isValidFrequency). A controller who
-//    holds two Positions has both. [SOURCE-DEFINED]: the shipped Incirlik values are placeholders, squadron data to
-//    confirm. Read once at start-up, never written by code (P5).
+//    and the GCA controller" (JO 7610.14A para 7-1-5 c); its Position holds the one `sfa-freqs` Bay. `pool` is
+//    `{ servicePrefix, uses }` (docs/adr/0171, checked by frequency-config.js): at least five numbers, exactly three of
+//    them ROTATION; service `<servicePrefix><n>` is Rack `freq-<n>` of that Bay, its value the SOT's record. Which three
+//    rotate and what the others are for is the letter of agreement's (para 7-1-5 d): ours (H134 LT-RQ5 a) is the first
+//    AP's initial-contact frequency, the last a spare. Who is on a rotating frequency is not stored: it follows the
+//    flight on it (PAR while PAR holds that flight's Strip, else AP; sfa.js).
+//  frequencyOwners, positionServices (optional): who works which station frequency (docs/adr/0171), checked by
+//    frequency-config.js. The values are the SOT's frequencies.all; no facility file carries one.
 //  dataOnly: whether this Facility is data-only. §4.6.1's 3-minute-verification obligation branches only when the
 //    RECEIVING Facility is data-only; every shipped Facility has a real controller interface, so false
 //    everywhere, exercised only by test fixtures (docs/adr/0021).
@@ -422,7 +361,7 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    [SOURCE-DEFINED] until someone copies the plate. Read once at start-up, never written by code (P5).
 
 // Keys every facility file must carry (a shipped file is complete: nothing is merged in from the code).
-// `singleFrequencyApproach`, `runwayStatus`, `positionFrequencies` and `parApproaches` are optional: a Facility without those Bays has none.
+// `singleFrequencyApproach`, `runwayStatus`, `frequencyOwners`, `positionServices` and `parApproaches` are optional: a Facility without those Bays has none.
 // `modeCIntruder` is optional too: without it the terminal default applies (MCI_DEFAULT, docs/adr/0118).
 const REQUIRED_KEYS = Object.freeze({
   facility: 'string', positions: 'array', positionClasses: 'object', positionLetters: 'object', consolidation: 'object', handBack: 'object',

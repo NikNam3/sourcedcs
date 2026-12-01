@@ -7,8 +7,8 @@
 // A row: `{ facilityId, kind: 'POSITION', positionId, label, mhz, defaultMhz, added, setAt, setBy }` or
 // `{ facilityId, kind: 'SFA', rackId, use, mhz, defaultMhz, added, setAt, setBy }`; an added row (docs/adr/0138, a row a
 // controller added at run time) has `added: true` and `defaultMhz: null`. The server decides; the input check here
-// mirrors crc-sync's frequency-table.js (tests/frequency-state.test.mjs holds the two to each other), so a typo is
-// answered at once, before a round trip.
+// mirrors the SOT's channel rule, sot/src/domains/frequencies/channel.ts (sot/tests/frequency-channel-parity.test.ts
+// holds the two to each other), so a typo is answered at once, before a round trip.
 
 let _rows = [];
 
@@ -71,11 +71,11 @@ export function frequencySetNote(row) {
   return [what, [row.setBy, when].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 }
 
-// crc-sync airspace-schema.js MIN/MAX_FREQUENCY_MHZ, facility-schema.js SFA_MIN/MAX_MHZ and frequency-table.js's
-// VHF airband (the 8.33 kHz channel names). Drift-tested against the server's channelProblem.
+// crc-sync airspace-schema.js MIN/MAX_FREQUENCY_MHZ, facility-schema.js SFA_MIN/MAX_MHZ and the SOT's VHF airband (the
+// 8.33 kHz channel names, sot/src/domains/frequencies/channel.ts). Drift-tested against it by the SOT's parity test.
 export const FREQUENCY_LIMITS = Object.freeze({ min: 30, max: 400, sfaMin: 225, sfaMax: 399.975, airbandMin: 118, airbandMax: 137 });
 
-/** Null when `mhz` is on a channel (crc-sync frequency-table.js channelProblem), else why not. */
+/** Null when `mhz` is on a channel (sot/src/domains/frequencies/channel.ts channelProblem), else why not. */
 export function frequencyChannelProblem(mhz) {
   const khz = Math.round(mhz * 1000);
   if (Math.abs(mhz * 1000 - khz) > 1e-6) return `${mhz} is not a whole kHz`;
@@ -121,7 +121,7 @@ export function addFrequencyOp(positionId, label, mhz) {
   return positionId ? { kind: 'AddFrequency', positionId, label, mhz } : { kind: 'AddFrequency', sfa: true, mhz };
 }
 
-// crc-sync facility-schema.js validatePositionFrequencies / frequency-table.js labelProblem: 1 to 12 characters.
+// The SOT's service name rule (sot/src/domains/frequencies/validate.ts): 1 to 12 characters.
 export const FREQUENCY_LABEL_MAX = 12;
 
 /**

@@ -27,6 +27,7 @@
 const fs = require('fs');
 const runwayStatus = require('./runway-status'); // pure, requires nothing back (docs/adr/0061)
 const schema = require('./facility-schema');
+const frequencyConfig = require('./frequency-config'); // who works which frequency; the values are the SOT's (docs/adr/0171)
 const { MCI_DEFAULT } = schema;
 const { validateConfig, validateRadarSelector, BAY_VIEWS } = schema;
 // The RANGES Facility's Position set is derived from the airspace definitions (see _rangesConfig). The definitions
@@ -159,6 +160,8 @@ function createFacilityConfig({ env = process.env } = {}) {
     }
     const check = schema.validateFacilityConfig(config, facilityId);
     if (!check.ok) throw new Error(`[efsp-facility-config] ${facilityId}: ${file} is not a valid facility config: ${check.detail}`);
+    const frequencyProblem = frequencyConfig.checkFacility(config);
+    if (frequencyProblem) throw new Error(`[efsp-facility-config] ${facilityId}: ${file} is not a valid facility config: ${frequencyProblem}`);
     for (const warning of runwayStatus.runwayInventoryWarnings(config)) {
       log.warn(warning, { facilityId });
     }
@@ -181,8 +184,14 @@ function createFacilityConfig({ env = process.env } = {}) {
    */
   function load({ reload = false } = {}) {
     if (configs && !reload) return;
+    frequencyConfig.checkNoStateFile(env);
     const loaded = new Map();
     for (const id of [...SHIPPED_FACILITY_IDS, ...DERIVED_FACILITY_IDS]) loaded.set(id, _loadOne(id));
+    const across = frequencyConfig.checkAcross(loaded);
+    if (across) {
+      const files = across.facilityIds.map(id => _readFrom(...FACILITY_CONFIG_FILES[id]));
+      throw new Error(`[efsp-facility-config] ${files.join(' and ')}: ${across.detail}`);
+    }
     configs = loaded;
   }
 
@@ -215,31 +224,19 @@ function createFacilityConfig({ env = process.env } = {}) {
 
   function getPositionSet(facilityId = DEFAULT_FACILITY_ID) { return [...(_configs().get(facilityId).positions)]; }
 
-  // The runtime frequency table's values over the shipped ones (docs/adr/0131): facilityId -> { positions: { <Position>:
-  // { <label>: mhz } }, sfa: { <rackId>: mhz }, added: { positions: { <Position>: [{ label, mhz }] }, sfa: [{ rackId, mhz,
-  // use }] } } (`added`: the rows controllers added at run time, docs/adr/0138). Set only by frequency-table.js; the files
-  // are never written for it (P5).
-  const frequencyOverlay = new Map();
+  // The last frequencies.all answer's records by key (docs/adr/0171), null with no answer. Set only by
+  // service-frequencies.js; the files are never written for it, and nothing keeps it but memory.
+  let frequencyRecords = null;
 
-  /** Replaces one Facility's frequency overlay (frequency-table.js, docs/adr/0131). */
-  function setFrequencyOverlay(facilityId, overlay) {
-    frequencyOverlay.set(facilityId, deepClone(overlay || { positions: {}, sfa: {} }));
+  /** Replaces the frequency overlay: the answer's records, `Map<key, {mhz, ...}>`, or null with no answer (service-frequencies.js). */
+  function setFrequencyOverlay(records) {
+    frequencyRecords = records ? new Map([...records].map(([key, r]) => [key, { ...r }])) : null;
   }
 
-  /** The shipped Position frequencies, `{ <Position>: [ { label, mhz } ] }` (docs/adr/0105), without the runtime table. */
-  function getShippedPositionFrequencies(facilityId = DEFAULT_FACILITY_ID) { return deepClone(_configs().get(facilityId).positionFrequencies || {}); }
-
-  /** A Position's frequencies, `{ <Position>: [ { label, mhz } ] }` (docs/adr/0105), the runtime table's value where it sets one (docs/adr/0131); `{}` when the Facility ships none. */
-  function getPositionFrequencies(facilityId = DEFAULT_FACILITY_ID) {
-    const out = getShippedPositionFrequencies(facilityId);
-    const over = (frequencyOverlay.get(facilityId) || {}).positions || {};
-    for (const [positionId, list] of Object.entries(out)) for (const f of list) {
-      const mhz = (over[positionId] || {})[f.label];
-      if (mhz !== undefined) f.mhz = mhz;
-    }
-    const added = ((frequencyOverlay.get(facilityId) || {}).added || {}).positions || {};
-    for (const [positionId, list] of Object.entries(added)) (out[positionId] || (out[positionId] = [])).push(...deepClone(list));
-    return out;
+  /** A Facility's Position frequencies, `{ <Position>: [ { label: service, mhz } ] }`: its positionServices joined with the answer; `{}` with none (frequency-config.js). */
+  function getPositionFrequencies(facilityId) {
+    const config = _configs().get(facilityId);
+    return config ? frequencyConfig.positionFrequencies(config, frequencyRecords) : {};
   }
 
   /** The Facility's Mode C Intruder setting (docs/adr/0118); the terminal default when its file names none. */
@@ -366,7 +363,7 @@ function createFacilityConfig({ env = process.env } = {}) {
       for (const bay of bays) {
         const d = { ...deepClone(bay), positionId, facilityId };
         // The SFA Bay carries its pool, so a client draws the frequencies from the Bay it shows (docs/adr/0117).
-        // Its Racks are the pool's, so a Rack added at run time is one of its Racks (docs/adr/0138).
+        // Its Racks are the pool's, so a record beyond the file's numbers is one of its Racks (docs/adr/0171).
         if (bay.view === 'sfa-freqs' && config.singleFrequencyApproach) { d.sfaPool = getSingleFrequencyApproach(facilityId).pool; d.rackIds = [...d.rackIds, ...d.sfaPool.map(p => p.rackId).filter(r => !d.rackIds.includes(r))]; }
         out.push(d);
       }
@@ -392,23 +389,15 @@ function createFacilityConfig({ env = process.env } = {}) {
     return getAllBays(facilityId).find(b => b.bayId === bayId) || null;
   }
 
-  /** A Facility's shipped single frequency approach config (docs/adr/0117), without the runtime table; null when it has none. */
-  function getShippedSingleFrequencyApproach(facilityId = DEFAULT_FACILITY_ID) {
-    const config = _configs().get(facilityId);
-    return config && config.singleFrequencyApproach ? deepClone(config.singleFrequencyApproach) : null;
-  }
-
   /**
-   * A Facility's single frequency approach config (docs/adr/0117), each pool frequency the runtime table's value where it
-   * sets one (docs/adr/0131), or null when it has none (every Facility but INCIRLIK).
+   * A Facility's single frequency approach (docs/adr/0117), its pool as Racks `[{ rackId: 'freq-<n>', mhz, use, key }]`
+   * from the answer (frequency-config.js's sfaPool: `mhz: null` for a number with no record), or null when it has none.
    */
-  function getSingleFrequencyApproach(facilityId = DEFAULT_FACILITY_ID) {
-    const sfa = getShippedSingleFrequencyApproach(facilityId);
-    if (!sfa) return null;
-    const over = (frequencyOverlay.get(facilityId) || {}).sfa || {};
-    for (const entry of sfa.pool) if (over[entry.rackId] !== undefined) entry.mhz = over[entry.rackId];
-    sfa.pool.push(...deepClone(((frequencyOverlay.get(facilityId) || {}).added || {}).sfa || [])); // docs/adr/0138
-    return sfa;
+  function getSingleFrequencyApproach(facilityId) {
+    const config = _configs().get(facilityId);
+    if (!config || !config.singleFrequencyApproach) return null;
+    const sfa = deepClone(config.singleFrequencyApproach);
+    return { ...sfa, pool: frequencyConfig.sfaPool(sfa.pool, frequencyRecords) };
   }
 
   /** A Bay's configured implied EfspState (guide §3.5 rule 4), or null if the Bay doesn't imply one. */
@@ -434,6 +423,8 @@ function createFacilityConfig({ env = process.env } = {}) {
     const whole = deepClone(next);
     const check = schema.validateFacilityConfig(whole, facilityId);
     if (!check.ok) return check; // {ok:false, reason:'VALIDATION_ERROR', detail} — rejected, not persisted
+    const frequencyProblem = frequencyConfig.checkFacility(whole);
+    if (frequencyProblem) return { ok: false, reason: 'VALIDATION_ERROR', detail: frequencyProblem };
     _configs().set(facilityId, whole);
     _persist(facilityId);
     return true;
@@ -474,7 +465,7 @@ function createFacilityConfig({ env = process.env } = {}) {
     getPositionRadars, radarBearingPositionIds, validateRadarSelector,
     bayImpliesState, bayHoldsStripType, bayForImpliedState, bayExists, coordinationBayFor, setFacilityConfig, validateConfig,
     getBay, getSingleFrequencyApproach, BAY_VIEWS,
-    getShippedPositionFrequencies, getShippedSingleFrequencyApproach, setFrequencyOverlay,
+    setFrequencyOverlay,
     getShippedConfig, load,
   };
 }

@@ -1,5 +1,5 @@
-/* The FREQUENCIES panel's model (frequency-state.js, crc-sync docs/adr/0131) and its drift test against crc-sync's
- * frequency-table.js: the client's input check must refuse exactly what the server refuses. */
+/* The FREQUENCIES panel's model (frequency-state.js, crc-sync docs/adr/0131). Its channel check is held to the SOT's by
+ * sot/tests/frequency-channel-parity.test.ts (docs/adr/0171); the limits are still crc-sync's. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,6 @@ import * as fs from '../app/public/js/panels/efsp/frequency-state.js';
 import * as state from '../app/public/js/panels/efsp/efsp-state.js';
 
 const require = createRequire(import.meta.url);
-const server = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/frequency-table.js'));
 const airspaceSchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/airspace-schema.js'));
 const facilitySchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/facility-schema.js'));
 
@@ -27,29 +26,13 @@ test('the limits are crc-sync\'s', () => {
   assert.equal(fs.FREQUENCY_LIMITS.sfaMax, facilitySchema.SFA_MAX_MHZ);
 });
 
-test('the channel check agrees with crc-sync\'s over a sweep of values', () => {
-  const samples = [];
-  for (let khz = 117900; khz <= 137100; khz += 5) samples.push(khz / 1000);
-  for (let khz = 224900; khz <= 400000; khz += 5) samples.push(khz / 1000);
-  samples.push(30, 30.025, 87.975, 251.0001, 275.8, 118.0125);
-  for (const mhz of samples) {
-    assert.equal(fs.frequencyChannelProblem(mhz) === null, server.channelProblem(mhz) === null, `${mhz}`);
-  }
-});
-
-test('parseFrequencyInput agrees with the server on what it accepts', () => {
+test('parseFrequencyInput', () => {
   const position = ROWS[0];
   const sfa = ROWS[3];
-  for (const text of ['275.8', '275.800', '275,8', '29.9', '400.025', '275.81', '118.005', '118.02', '251', 'abc', '', '1275.8']) {
-    const c = fs.parseFrequencyInput(text, position);
-    const mhz = Number(String(text).replace(',', '.'));
-    const serverOk = text !== '' && Number.isFinite(mhz) && /^\d{2,3}(\.\d{1,3})?$/.test(String(text).replace(',', '.')) && server.positionFrequencyProblem(mhz) === null;
-    assert.equal(!c.error, serverOk, `position ${JSON.stringify(text)}: ${c.error}`);
-  }
-  for (const text of ['240.250', '226', '224.975', '399.975', '127.5', '240.26']) {
-    const c = fs.parseFrequencyInput(text, sfa, []);
-    assert.equal(!c.error, server.sfaFrequencyProblem(Number(text)) === null, `sfa ${text}: ${c.error}`);
-  }
+  const accepts = { '275.8': true, '275.800': true, '275,8': true, '29.9': false, '400.025': false, '275.81': false, '118.005': true, '118.02': false, '251': true, abc: false, '': false, '1275.8': false };
+  for (const [text, ok] of Object.entries(accepts)) assert.equal(!fs.parseFrequencyInput(text, position).error, ok, `position ${JSON.stringify(text)}`);
+  const sfaAccepts = { '240.250': true, '226': true, '224.975': false, '399.975': true, '127.5': false, '240.26': false };
+  for (const [text, ok] of Object.entries(sfaAccepts)) assert.equal(!fs.parseFrequencyInput(text, sfa, []).error, ok, `sfa ${text}`);
   assert.match(fs.parseFrequencyInput('232.1', sfa, ROWS.filter(r => r.kind === 'SFA')).error, /already freq-1/);
   assert.deepEqual(fs.parseFrequencyInput(' 276,1 ', position), { mhz: 276.1 });
 });
@@ -59,7 +42,6 @@ test('the ops are the ones crc-sync takes', () => {
   assert.deepEqual(fs.setFrequencyOp(ROWS[3], 241), { kind: 'SetFrequency', rackId: 'freq-2', mhz: 241 });
   assert.deepEqual(fs.resetFrequencyOp(ROWS[0]), { kind: 'ResetFrequency', positionId: 'GC', label: 'GND' });
   assert.deepEqual(fs.resetFrequencyOp(ROWS[3]), { kind: 'ResetFrequency', rackId: 'freq-2' });
-  for (const op of [fs.setFrequencyOp(ROWS[0], 1), fs.resetFrequencyOp(ROWS[3])]) assert.ok(server.OP_KINDS.includes(op.kind));
 });
 
 test('sections group by Facility and Position, the SFA pool last; a set row carries its note', () => {
@@ -108,15 +90,11 @@ test('an added row is SET, its note says added, and its ops are the ones crc-syn
   assert.deepEqual(fs.removeFrequencyOp(ADDED_SFA), { kind: 'RemoveFrequency', rackId: 'freq-6' });
   assert.deepEqual(fs.addFrequencyOp('CD', 'CLR', 251.65), { kind: 'AddFrequency', positionId: 'CD', label: 'CLR', mhz: 251.65 });
   assert.deepEqual(fs.addFrequencyOp(null, null, 237.1), { kind: 'AddFrequency', sfa: true, mhz: 237.1 });
-  for (const op of [fs.removeFrequencyOp(ADDED), fs.addFrequencyOp(null, null, 1)]) assert.ok(server.OP_KINDS.includes(op.kind));
-  // crc-sync names the row an SFA add made by its frequency.
-  assert.equal(server.rowMatchesOp(ADDED_SFA, fs.addFrequencyOp(null, null, 237.1)), true);
 });
 
-test('parseFrequencyLabel agrees with crc-sync\'s label rule', () => {
-  for (const text of ['GND', 'clr', ' TWR 2 ', '', '   ', 'ABCDEFGHIJKL', 'ABCDEFGHIJKLM']) {
-    const c = fs.parseFrequencyLabel(text);
-    assert.equal(!c.error, server.labelProblem(String(text).trim().toUpperCase()) === null, `${JSON.stringify(text)}: ${c.error}`);
+test('parseFrequencyLabel', () => {
+  for (const [text, ok] of Object.entries({ GND: true, clr: true, ' TWR 2 ': true, '': false, '   ': false, ABCDEFGHIJKL: true, ABCDEFGHIJKLM: false })) {
+    assert.equal(!fs.parseFrequencyLabel(text).error, ok, JSON.stringify(text));
   }
   assert.deepEqual(fs.parseFrequencyLabel(' clr '), { label: 'CLR' });
   assert.match(fs.parseFrequencyLabel('gnd', ['GND']).error, /already/);

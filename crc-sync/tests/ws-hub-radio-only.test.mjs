@@ -8,6 +8,7 @@ const { createEfsp } = await import('../src/efsp/index.js');
 const { default: WsHub } = await import('../src/ws-hub.js');
 const { default: TrackStore } = await import('../src/tracks.js');
 const { default: CollaborativeStore } = await import('../src/collab-store.js');
+const { giveFrequencies } = await import('./helpers/frequency-answer.mjs');
 
 const GRACE = 15000;
 const HELD_COVERAGE = { radars: [{ id: 'R1' }], radarIds: new Set(['R1']), signedOnPositions: [{ facilityId: 'INCIRLIK', positionId: 'LC', isPrimary: true }], radarBearingPositions: [], datalink: true };
@@ -15,7 +16,7 @@ const HELD_COVERAGE = { radars: [{ id: 'R1' }], radarIds: new Set(['R1']), signe
 function rig({ radioRelay = null } = {}) {
   let wall = 1_000_000;
   const pendingSignOffs = new Map();
-  const efsp = createEfsp({ isAbsent: (id) => pendingSignOffs.has(id) });
+  const efsp = giveFrequencies(createEfsp({ isAbsent: (id) => pendingSignOffs.has(id) }));
   const picture = { coverageFor: () => HELD_COVERAGE, illuminated: () => new Map(), radars: () => [] };
   const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp, picture, wallClock: { now: () => wall }, signOnGraceMs: GRACE, pendingSignOffs, radioRelay });
   hub._wss = { clients: new Set() };

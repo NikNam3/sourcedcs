@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import fs from 'fs';
+import { giveFrequencies } from './frequency-answer.mjs';
 
 // Shared harness for the end-to-end sortie walks. Deliberately takes the
 // `efsp` facade as a parameter rather than importing it: every scenario file
@@ -33,11 +34,14 @@ export async function lapseNlaGuard(wallClock) {
 /**
  * A fresh EFSP over an emptied Board snapshot, with one controller per Position of `staffed` (Position -> Facility).
  * `createEfsp` is a parameter for the reason this file imports no src: each scenario sets its env paths first.
- * The snapshot path comes from CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, like the scenario's own.
+ * The snapshot path comes from CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, like the scenario's own. It is handed the frequencies
+ * the facility files carried before they moved to the SOT (frequency-answer.mjs); `frequencies: null` hands none.
  */
-export function freshEfsp(createEfsp, staffed, opts) {
+export function freshEfsp(createEfsp, staffed, opts = {}) {
   fs.rmSync(process.env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, { force: true });
-  const efsp = createEfsp(opts);
+  const { frequencies, ...rest } = opts || {};
+  const efsp = createEfsp(rest);
+  if (frequencies !== null) giveFrequencies(efsp, frequencies);
   return { efsp, c: crew(efsp, staffed) };
 }
 

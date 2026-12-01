@@ -25,6 +25,12 @@ const { CorrelationReconciler, INELIGIBLE_STATES } = await import('../src/efsp/c
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const valid = (cfg) => fc.validateConfig(cfg);
+const frequencyConfig = await import('../src/efsp/frequency-config.js');
+const { giveFrequencies } = await import('./helpers/frequency-answer.mjs');
+// The SFA pool's values are the SOT's (docs/adr/0171): the shipped ones, as an answer.
+giveFrequencies({ serviceFrequencies: (await import('../src/efsp/service-frequencies.js')).createServiceFrequencies({ facilityConfig: fc }) });
+/** The schema's checks, then the frequency keys' (frequency-config.js), as start-up runs them. */
+const validWhole = (cfg) => { const r = valid(cfg); if (!r.ok) return r; const p = frequencyConfig.checkFacility(cfg); return p ? { ok: false, detail: p } : { ok: true }; };
 
 test('INCIRLIK has PAR, MILITARY_ATC (so CA keeps it), unique letters; no SFA Position (docs/adr/0117), no RSU (docs/adr/0126)', () => {
   const cfg = fc.getFacilityConfig();
@@ -64,7 +70,7 @@ test('Bays: each Position\'s Bay implies a state its Role really has, and the ne
 test('Bay descriptor flags: the PAR and SFA Bays carry `view`; only PAR\'s final Bay has `capacity`; the SFA Bay carries its pool', () => {
   assert.equal(fc.getBay('par-final').view, 'final');
   assert.equal(fc.getBay('ap-sfa').view, 'sfa-freqs');
-  assert.deepEqual(fc.getBay('ap-sfa').sfaPool, fc.getSingleFrequencyApproach().pool);
+  assert.deepEqual(fc.getBay('ap-sfa').sfaPool, fc.getSingleFrequencyApproach('INCIRLIK').pool);
   assert.equal(fc.getBay('ap-inbound').sfaPool, undefined);
   assert.equal(fc.getBay('par-final').capacity, 1);
   assert.equal(fc.getBay('par-final').replacesRacks, true);
@@ -95,7 +101,7 @@ test('Bay descriptor flags are validated: an unknown view and a bad capacity are
 });
 
 test('singleFrequencyApproach: AP holds the rotation of three of at least five UHF frequencies (JO 7610.14A ¶7-1-5 b, c); one is AP\'s initial contact, one a spare (H134 LT-RQ5 a); the pool IS AP\'s SFA Bay\'s Racks', () => {
-  const sfa = fc.getSingleFrequencyApproach();
+  const sfa = fc.getSingleFrequencyApproach('INCIRLIK');
   assert.equal(sfa.jurisdiction, 'AP');
   assert.ok(sfa.pool.length >= 5);
   assert.deepEqual(sfa.pool.map(p => p.use), ['INITIAL_CONTACT', 'ROTATION', 'ROTATION', 'ROTATION', 'SPARE']);
@@ -105,30 +111,25 @@ test('singleFrequencyApproach: AP holds the rotation of three of at least five U
 });
 
 test('singleFrequencyApproach is rejected when malformed (¶7-1-5: at least five discrete UHF frequencies, three rotating, AP\'s Bay)', () => {
-  const mutate = (fn) => { const c = clone(fc.getShippedConfig('INCIRLIK')); fn(c); return valid(c); };
+  const mutate = (fn) => { const c = clone(fc.getShippedConfig('INCIRLIK')); fn(c); return validWhole(c); };
   const sfaBay = (c) => c.bays.AP.find(b => b.view === 'sfa-freqs');
-  let r = mutate(c => { c.singleFrequencyApproach.pool.pop(); sfaBay(c).rackIds.pop(); });
+  const uses = (c) => c.singleFrequencyApproach.pool.uses;
+  let r = mutate(c => { delete uses(c)['5']; sfaBay(c).rackIds.pop(); });
   assert.equal(r.ok, false); assert.match(r.detail, /at least 5/, 'a pool of four');
   r = mutate(c => { c.singleFrequencyApproach.jurisdiction = 'NOBODY'; });
   assert.match(r.detail, /jurisdiction/);
-  r = mutate(c => { c.singleFrequencyApproach.pool[0].use = 'ROTATION'; });
+  r = mutate(c => { uses(c)['1'] = 'ROTATION'; });
   assert.match(r.detail, /marks 4 frequencies ROTATION/, 'four rotating');
-  r = mutate(c => { c.singleFrequencyApproach.pool[1].use = 'SPARE'; });
+  r = mutate(c => { uses(c)['2'] = 'SPARE'; });
   assert.match(r.detail, /marks 2 frequencies ROTATION/);
-  r = mutate(c => { delete c.singleFrequencyApproach.pool[1].use; });
-  assert.match(r.detail, /use must be one of/);
-  r = mutate(c => { c.singleFrequencyApproach.pool[1].use = 'GUARD'; });
+  r = mutate(c => { uses(c)['2'] = 'GUARD'; });
   assert.match(r.detail, /use must be one of/);
   r = mutate(c => { c.singleFrequencyApproach.rotationSize = 3; });
   assert.match(r.detail, /unknown key "rotationSize"/, 'the old shape is refused');
-  r = mutate(c => { c.singleFrequencyApproach.pool[0].label = 'x'; });
+  r = mutate(c => { c.singleFrequencyApproach.pool = [{ rackId: 'freq-1', mhz: 232.1, use: 'SPARE' }]; });
+  assert.match(r.detail, /pool must be \{ servicePrefix, uses \}/, 'the pre-SOT pool with values is refused');
+  r = mutate(c => { c.singleFrequencyApproach.pool.label = 'x'; });
   assert.match(r.detail, /unknown key "label"/);
-  r = mutate(c => { c.singleFrequencyApproach.pool[1].rackId = 'freq-1'; });
-  assert.match(r.detail, /repeats rackId/);
-  r = mutate(c => { c.singleFrequencyApproach.pool[1].mhz = 232.1; });
-  assert.match(r.detail, /repeats 232.1/);
-  r = mutate(c => { c.singleFrequencyApproach.pool[0].mhz = 121.5; });
-  assert.match(r.detail, /UHF/, 'VHF guard is not UHF');
   r = mutate(c => { sfaBay(c).rackIds = ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'other']; });
   assert.match(r.detail, /must be exactly the pool/);
   r = mutate(c => { delete sfaBay(c).view; });
@@ -203,7 +204,7 @@ test('no Position name of PAR is written in a second table: every PAR literal in
 });
 
 test('the tuning stays read-only (P5): no code path writes singleFrequencyApproach', () => {
-  const cfg = fc.getFacilityConfig();
-  cfg.singleFrequencyApproach.pool.pop();
-  assert.equal(fc.getSingleFrequencyApproach().pool.length, 5, 'getFacilityConfig returns a copy');
+  const cfg = fc.getFacilityConfig('INCIRLIK');
+  delete cfg.singleFrequencyApproach.pool.uses['5'];
+  assert.equal(fc.getSingleFrequencyApproach('INCIRLIK').pool.length, 5, 'getFacilityConfig returns a copy');
 });

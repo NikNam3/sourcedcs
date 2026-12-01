@@ -651,9 +651,23 @@ function _snapshotMessage(ctx, session = null) {
   return { ...readScope.filterSnapshot(full, readScopeOf(ctx, session)), self: { controllerId: session.controllerId || null } };
 }
 
-/** The frequency table as one `efsp-frequency-delta` per Facility: what a radio-only session gets in place of a snapshot (decisions S-RO-1 RO1). */
+/** The frequencies as one `efsp-frequency-delta` per Facility and one for OTHER (facilityId null): what a radio-only session gets in place of a snapshot (decisions S-RO-1 RO1). */
 function frequencyFrames(ctx) {
-  return ctx.frequencyTable ? ctx.facilityConfig.getFacilityIds().map(f => frames.frequencyDelta(ctx.frequencyTable, f)) : [];
+  return ctx.serviceFrequencies ? [...ctx.facilityConfig.getFacilityIds(), null].map(f => frames.frequencyDelta(ctx.serviceFrequencies, f)) : [];
+}
+
+/**
+ * What a frequencies answer sends (docs/adr/0171): each changed Facility's `efsp-frequency-delta` and, for a real Facility,
+ * its Positions again in a board delta, since their frequencies came with the answer (no Strip, no seq moves).
+ */
+function frequencyChangeFrames(ctx, facilityIds) {
+  const out = [];
+  for (const facilityId of facilityIds) {
+    out.push(frames.frequencyDelta(ctx.serviceFrequencies, facilityId));
+    if (facilityId === null || !ctx.positionStoreFor(facilityId)) continue;
+    out.push(boardDelta(ctx, ctx.boardStoreFor(facilityId), facilityId, { updated: [], gone: [] }, [], positionsWire(ctx, facilityId)));
+  }
+  return out;
 }
 
 /** The snapshot keys the families own, in registry order (airspaces, correlations, marsa, runwayStatuses, carriers). */
@@ -718,7 +732,9 @@ function _fullSnapshotMessage(ctx) {
     positions, bays, strips,
     flightDataList: flightDataStore.getAll(),
     ...familySnapshots(ctx),
+    // Whether the frequencies (familySnapshots' `frequencies`) are the SOT's answer, a kept old one, or none (docs/adr/0171).
+    frequencyState: ctx.serviceFrequencies ? ctx.serviceFrequencies.state() : 'NONE',
   };
 }
 
-module.exports = { handleMessage, signOffController, directedFor, carrierDelta, snapshotMessage: _snapshotMessage, filterForSession, supplementFor, readScopeKey, readScopeOf, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames, RESYNC_RING_WINDOW };
+module.exports = { handleMessage, signOffController, directedFor, carrierDelta, snapshotMessage: _snapshotMessage, filterForSession, supplementFor, readScopeKey, readScopeOf, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames, frequencyChangeFrames, RESYNC_RING_WINDOW };

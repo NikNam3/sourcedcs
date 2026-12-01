@@ -11,6 +11,15 @@
   },
   "consolidation": {},
   "handBack": {},
+  "frequencyOwners": [
+    "LTAA"
+  ],
+  "positionServices": {
+    "_comment": "Who works which station frequency (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md 5.1). The values are not here: they are the SOT records frequencies.all, keyed <owner>/<service>. frequencyOwners: the owners whose services this Facility's controllers may add, change and remove (an owner is in one Facility at most). positionServices: the services each Position works, in display order; every key's owner is one of frequencyOwners. A record no Facility owns is shown read-only under OTHER.",
+    "CTR": [
+      "LTAA/CTR"
+    ]
+  },
   "positionRadars": {
     "CTR": [
       {

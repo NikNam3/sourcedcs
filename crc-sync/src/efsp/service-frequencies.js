@@ -1,0 +1,139 @@
+'use strict';
+
+// The station frequencies crc-sync works with are the SOT's frequencies.all (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md
+// §5.2): followed with sim/collection-follower.js, each answer becomes the frequency overlay facility-config.js serves
+// (a Position's frequencies, the SFA pool's Racks) and the rows the FREQUENCIES panel draws, per Facility. crc-sync keeps
+// no frequency of its own: the last answer, in memory, is all there is. With no answer there are no rows, no Position has
+// a frequency and the SFA Racks have none; an answer the sot-client marks `old` (the SOT unreachable) still serves its
+// values, every row marked OLD.
+//
+// A row: `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy, setAtClock?, positions, rackId?,
+// use?, state: 'OK'|'OLD' }`. A record belongs to the Facility whose frequencyOwners has its owner; one no Facility
+// lists is OTHER (`facilityId: null`). Order: Facility file order (OTHER last), then the positionServices order, then by
+// key. `positions` are the Positions whose positionServices name the key ([] for a service nobody works, an ATIS one).
+// An SFA row is a record under the pool's servicePrefix: its Rack and use (frequency-config.js's sfaPool).
+
+const { followCollection } = require('../sim/collection-follower');
+const frequencyConfig = require('./frequency-config');
+
+const DOMAIN = 'frequencies';
+const ITEM = 'all';
+const byKey = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+
+/** The state an answer gives: OK, OLD (a kept OK the sot-client marked old), or NONE. */
+function stateOf(known) {
+  if (!known || known.state !== 'OK' || !Array.isArray(known.value)) return 'NONE';
+  return known.old ? 'OLD' : 'OK';
+}
+
+/** The answer's records by key, or null when it has none. */
+function recordsOf(known) {
+  if (stateOf(known) === 'NONE') return null;
+  const out = new Map();
+  for (const entry of known.value) if (entry && typeof entry.key === 'string' && entry.record) out.set(entry.key, entry.record);
+  return out;
+}
+
+/**
+ * One Facility's rows (or OTHER's, `facilityId` null) from the records.
+ * @param {string|null} facilityId
+ * @param {object|null} config the facility file (null for OTHER)
+ * @param {string[]} keys the records' keys that belong here
+ */
+function buildRows(facilityId, config, keys, records, state) {
+  const services = Object.entries((config && config.positionServices) || {}).filter(([positionId]) => positionId !== '_comment');
+  const ordered = [];
+  for (const [, list] of services) for (const key of list) if (keys.includes(key) && !ordered.includes(key)) ordered.push(key);
+  for (const key of [...keys].sort(byKey)) if (!ordered.includes(key)) ordered.push(key);
+  const pool = config && config.singleFrequencyApproach ? config.singleFrequencyApproach.pool : null;
+  return ordered.map((key) => {
+    const { owner, service } = frequencyConfig.splitKey(key);
+    const record = records.get(key);
+    const row = { facilityId, kind: 'SERVICE', key, owner, service, mhz: record.mhz, setAt: record.setAt ?? null, setBy: record.setBy ?? null };
+    if (record.setAtClock !== undefined) row.setAtClock = record.setAtClock;
+    row.positions = services.filter(([, list]) => list.includes(key)).map(([positionId]) => positionId);
+    const n = pool ? frequencyConfig.rackNumber(key, pool.servicePrefix) : null;
+    if (n) Object.assign(row, { kind: 'SFA', rackId: `${frequencyConfig.RACK_PREFIX}${n}`, use: pool.uses[n] || frequencyConfig.SPARE });
+    row.state = state;
+    return row;
+  });
+}
+
+/**
+ * @param {object} d
+ * @param {{get: Function, subscribe: Function}|null} [d.sot] the sot-client (src/sot.js); null follows nothing until start()
+ * @param {object} d.facilityConfig facility-config.js's instance, whose frequency overlay this sets
+ * @param {(facilityIds: (string|null)[]) => void} [d.onChange] the Facilities (null: OTHER) whose rows or state an answer changed
+ * @param {(facilityId: string, mhz: number) => boolean} [d.inUse] whether a live Strip of the Facility has a flight on `mhz`
+ *   (the SFA rules, docs/wip/DES-SSOT-P05-FREQ.md §5.2a), handed on as `inUse`
+ * @returns {{ start: (sot: object|null) => void, noteAnswer: (known: object|null) => void, rowsFor: (facilityId: string|null) => object[],
+ *   getAll: () => object[], state: () => 'OK'|'OLD'|'NONE', recordOf: (key: string) => object|null, inUse: Function, stop: () => void }}
+ */
+function createServiceFrequencies({ sot = null, facilityConfig, onChange = () => {}, inUse = () => false } = {}) {
+  let follower = null;
+  let state = 'NONE';
+  let records = null;
+  let rows = new Map(); // facilityId (null: OTHER) -> rows
+  let said = new Map(); // facilityId -> what its delta said last (state and rows)
+
+  const groups = () => [...facilityConfig.getFacilityIds(), null];
+
+  /** One answer: the overlay, the rows, and onChange with every group whose delta would now say something else. */
+  function noteAnswer(known) {
+    state = stateOf(known);
+    records = recordsOf(known);
+    facilityConfig.setFrequencyOverlay(records);
+    const ownerOf = new Map();
+    const configs = new Map();
+    for (const facilityId of facilityConfig.getFacilityIds()) {
+      const config = facilityConfig.getFacilityConfig(facilityId);
+      configs.set(facilityId, config);
+      for (const owner of config.frequencyOwners || []) ownerOf.set(owner, facilityId);
+    }
+    const keysOf = new Map(groups().map(id => [id, []]));
+    for (const key of records ? records.keys() : []) {
+      const split = frequencyConfig.splitKey(key);
+      if (!split) continue; // the SOT checks keys; one it let through that is not <owner>/<service> has nowhere to go
+      keysOf.get(ownerOf.has(split.owner) ? ownerOf.get(split.owner) : null).push(key);
+    }
+    const next = new Map();
+    const nextSaid = new Map();
+    const changed = [];
+    for (const id of groups()) {
+      const list = records ? buildRows(id, configs.get(id) || null, keysOf.get(id), records, state) : [];
+      next.set(id, list);
+      const now = JSON.stringify([state, list]);
+      nextSaid.set(id, now);
+      if (said.get(id) !== now && !(said.get(id) === undefined && state === 'NONE')) changed.push(id);
+    }
+    rows = next;
+    said = nextSaid;
+    if (changed.length) onChange(changed);
+  }
+
+  function start(client) {
+    stop();
+    follower = followCollection({ sot: client, domain: DOMAIN, item: ITEM, onAnswer: noteAnswer });
+  }
+
+  function stop() {
+    if (follower) follower.stop();
+    follower = null;
+  }
+
+  facilityConfig.setFrequencyOverlay(null);
+  if (sot) start(sot);
+
+  return {
+    start,
+    stop,
+    noteAnswer,
+    rowsFor: (facilityId) => (rows.get(facilityId === undefined ? null : facilityId) || []).map(r => ({ ...r, positions: [...r.positions] })),
+    getAll: () => groups().flatMap(id => (rows.get(id) || []).map(r => ({ ...r, positions: [...r.positions] }))),
+    state: () => state,
+    recordOf: (key) => (records && records.has(key) ? { ...records.get(key) } : null),
+    inUse,
+  };
+}
+
+module.exports = { createServiceFrequencies };

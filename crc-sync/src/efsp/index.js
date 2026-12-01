@@ -42,7 +42,7 @@ const { createStereoRoutes } = require('./stereo-routes');
 const { createRegimeLocator } = require('./regime-locator');
 const { createAirfieldIndex } = require('../airfields');
 const { buildFacilityRules } = require('./facility-rules');
-const { handleMessage, signOffController, snapshotMessage, filterForSession, supplementFor, readScopeKey, directedFor, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames } = require('./efsp-ws');
+const { handleMessage, signOffController, snapshotMessage, filterForSession, supplementFor, readScopeKey, directedFor, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames, frequencyChangeFrames } = require('./efsp-ws');
 const { NlaStatusMonitor } = require('./nla-status-monitor');
 const { Archiver } = require('./archiver');
 const { statePaths, ensureDirFor } = require('../state-paths');
@@ -53,7 +53,7 @@ const { REGISTRY, RESTORE_ORDER, checkPersistedShape } = require('./stores');
 const { SERVICE_ROWS } = require('./authority/airspace');
 const { stampStrip, touchedStrips, boardDelta, airspaceDelta } = require('./wire/frames');
 const { resetForMission } = require('./mission-reset');
-const { FrequencyTable } = require('./frequency-table');
+const { createServiceFrequencies } = require('./service-frequencies');
 const log = require('../log').logger('efsp');
 
 /**
@@ -67,6 +67,8 @@ const log = require('../log').logger('efsp');
  *   regime locator (docs/adr/0102), altitude in indicated feet. A real server passes it; omitting it logs an error at the first
  *   regime question and every flight stays unlocated. A fixture with no tracks passes `() => null`.
  * @param {(payload:object) => void} [deps.onNlaDelta] where the NLA-status sweep's changed-Strips payload goes (app.js hands it to the hub); omitted, the sweep's deltas are dropped
+ * @param {(frames:object[]) => void} [deps.onFrequencyFrames] where a frequencies answer's frames go (app.js hands them to the hub's
+ *   deliverEfsp): one efsp-frequency-delta per changed Facility and its Positions again; omitted, they are dropped
  * @param {(strip:object) => boolean} [deps.airborneEvidence] whether the server itself vouches a Strip's aircraft is airborne (the hint monitor's
  *   AIRBORNE_ADVANCE); omitted, no SetState is ever let past the runway gate (docs/wip/UI-B.md)
  * @param {(controllerId:string) => boolean} [deps.isAbsent] whether a controller's connection is closed but within the sign-on grace (the hub's)
@@ -89,7 +91,7 @@ const log = require('../log').logger('efsp');
  *   or worse, restored a snapshot somebody had committed to git. It lives in
  *   data/ now; see src/state-paths.js.
  */
-function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({ env }), stereoRoutes = createStereoRoutes({ env }), clock = WALL_CLOCK, wallClock = WALL_CLOCK, nlaGuardMs = NLA_GUARD_MS, transitionAltFt, currentTheater = () => null, locateTrack = null, onNlaDelta = null, airborneEvidence = null, isAbsent = () => false, archiveRetentionMs = undefined,
+function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({ env }), stereoRoutes = createStereoRoutes({ env }), clock = WALL_CLOCK, wallClock = WALL_CLOCK, nlaGuardMs = NLA_GUARD_MS, transitionAltFt, currentTheater = () => null, locateTrack = null, onNlaDelta = null, onFrequencyFrames = null, airborneEvidence = null, isAbsent = () => false, archiveRetentionMs = undefined,
   airfields = createAirfieldIndex(),
   paths = statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, env),
   standingPaths = statePaths('efsp-airspaces.json', env.CRCSYNC_EFSP_AIRSPACES_PATH, env) } = {}) {
@@ -124,10 +126,13 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     const trackId = correlationStore.correlatedTrackId(flightDataId);
     return trackId ? locateTrack(trackId) : null;
   };
-  // The runtime frequency table (docs/adr/0131), its own state file; built before the Facilities so its values are the
-  // facility config's from the first read. An SFA frequency is in use while a live Strip's flight is on it.
-  const frequencyTable = new FrequencyTable({
-    facilityConfig, env, clock, wallClock, mutationLog,
+  // The station frequencies are the SOT's frequencies.all (docs/adr/0171), followed once the SOT client exists (start(sot),
+  // app/sot-collections.js); until an answer no Position has a frequency. Each answer that changes a Facility's rows sends
+  // its efsp-frequency-delta and its Positions again. An SFA frequency is in use while a live Strip's flight is on it.
+  let ctx = null;
+  const serviceFrequencies = createServiceFrequencies({
+    facilityConfig,
+    onChange: (changed) => { if (ctx && onFrequencyFrames) onFrequencyFrames(frequencyChangeFrames(ctx, changed)); },
     inUse: (facilityId, mhz) => {
       const f = facilities.get(facilityId);
       return !!f && f.boardStore.getAll().some((s) => {
@@ -187,7 +192,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     retentionMs: archiveRetentionMs, // undefined: ARCHIVE_AFTER_MS (12 h, ADR 0107); only the soak host shortens it
   });
 
-  const ctx = {
+  ctx = {
     flightDataStore,
     airspaceStore,
     correlationStore,
@@ -199,7 +204,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     permission: permissionRules, // the class-dependent predicates (permission.js's createPermission), for the wire families
     nlaStatusMonitor,
     runwayStatusStore,
-    frequencyTable,
+    serviceFrequencies,
     // The real, Facility-aware accessors WP4A's wire protocol uses.
     boardStoreFor: (facilityId) => {
       const f = _facilityOrThrow(facilities, facilityId);
@@ -223,7 +228,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     flightDataStore, mutationLog, clock, wallClock, undoHistory, facilityConfig, stereoRoutes,
     /** Tests only (src/test-reset.js): the NLA double-tap guard's length, ms, for every Board. */
     setNlaGuardMs: (ms) => { nlaGuard.ms = ms; },
-    airspaceStore, correlationStore, marsaStore, nlaStatusMonitor, runwayStatusStore, carrierStore, frequencyTable,
+    airspaceStore, correlationStore, marsaStore, nlaStatusMonitor, runwayStatusStore, carrierStore, serviceFrequencies,
     boardStoreFor: ctx.boardStoreFor, positionStoreFor: ctx.positionStoreFor,
 
     /**

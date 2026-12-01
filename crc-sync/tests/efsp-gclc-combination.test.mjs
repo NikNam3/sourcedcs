@@ -27,6 +27,7 @@ for (const [k, v] of Object.entries({
 fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
 const { createEfsp } = await import('../src/efsp/index.js');
 const { crew, hold, act, mustAct, jumpTo, DEPARTURE_FLIGHT_DATA } = await import('./helpers/efsp-scenario.mjs');
+const { giveFrequencies } = await import('./helpers/frequency-answer.mjs');
 
 const reject = (c, fragment) => {
   const r = schema.validateFacilityConfig(c);
@@ -34,23 +35,12 @@ const reject = (c, fragment) => {
   assert.match(r.detail, new RegExp(fragment));
 };
 
-test('the shipped Incirlik config carries GC and LC frequencies (the offer lists are asserted in efsp-facility-config.test.mjs)', () => {
+test('the shipped Incirlik config names the services GC and LC work (docs/adr/0171); the values are the SOT\'s', () => {
   const c = shipped();
-  assert.deepEqual(Object.keys(c.positionFrequencies).sort(), ['GC', 'LC']);
+  assert.equal(c.positionFrequencies, undefined);
+  assert.deepEqual(c.positionServices.GC, ['LTAG/GND']);
+  assert.deepEqual(c.positionServices.LC, ['LTAG/TWR']);
   assert.deepEqual(schema.validateFacilityConfig(c, 'INCIRLIK'), { ok: true });
-});
-
-test('positionFrequencies is checked: known Position, array of { label, mhz }, isValidFrequency, unique labels, no extra keys', () => {
-  const bad = (mutate, fragment) => { const c = shipped(); mutate(c.positionFrequencies); reject(c, fragment); };
-  bad(f => { f.NOPE = []; }, 'unknown Position NOPE');
-  bad(f => { f.GC = {}; }, 'must be an array');
-  bad(f => { f.GC = [{ label: 'GND', mhz: 12 }]; }, 'mhz must be a number between 30 and 400');
-  bad(f => { f.GC = [{ label: 'GND', mhz: '275.8' }]; }, 'mhz must be a number');
-  bad(f => { f.GC = [{ label: '', mhz: 275.8 }]; }, 'label');
-  bad(f => { f.GC = [{ label: 'A', mhz: 275.8 }, { label: 'A', mhz: 275.9 }]; }, 'repeats label A');
-  bad(f => { f.GC = [{ label: 'A', mhz: 275.8, extra: 1 }]; }, 'unknown key extra');
-  const ok = shipped(); delete ok.positionFrequencies;
-  assert.deepEqual(schema.validateFacilityConfig(ok), { ok: true }, 'optional');
 });
 
 test('PositionStore carries frequencies and is combined-Position aware', () => {
@@ -70,7 +60,7 @@ test('PositionStore carries frequencies and is combined-Position aware', () => {
 });
 
 test('the positions ack names the combination and the frequencies to monitor; GC alone or LC alone is no combination', () => {
-  const efsp = createEfsp({ currentTheater: () => 'Test' });
+  const efsp = giveFrequencies(createEfsp({ currentTheater: () => 'Test' }));
   const c = crew(efsp, { LC: 'INCIRLIK' });
   const lone = hold(efsp, c.LC.session, 'INCIRLIK', ['LC']).ack;
   assert.equal(lone.combination, null);
@@ -87,7 +77,7 @@ test('the positions ack names the combination and the frequencies to monitor; GC
 });
 
 test('the Positions the snapshot sends carry frequencies and combinedWith', () => {
-  const efsp = createEfsp({ currentTheater: () => 'Test' });
+  const efsp = giveFrequencies(createEfsp({ currentTheater: () => 'Test' }));
   const c = crew(efsp, { LC: 'INCIRLIK' });
   const res = hold(efsp, c.LC.session, 'INCIRLIK', ['LC', 'GC']);
   const positions = res.broadcasts.flatMap(b => (b.positions && b.positions.updated) || []);

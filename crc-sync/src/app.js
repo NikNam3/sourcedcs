@@ -118,7 +118,7 @@ function createApp(deps = {}) {
   const atisStore   = new AtisStore();
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture, a bookings answer re-sends the calendar (both built below; called only once start() runs).
-  const collections = createSotCollections({ onBookings: () => airspaceCalendar.notify(), onReference: () => missionPicture.noteReference(), references: deps.references });
+  const collections = createSotCollections({ onBookings: () => airspaceCalendar.notify(), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -161,6 +161,8 @@ function createApp(deps = {}) {
     isAbsent: (controllerId) => pendingSignOffs.has(controllerId),
     // F-408's clock-driven half: the changed-Strips-only delta of the NLA-status sweep (docs/ui-findings/lane4.md F-408).
     onNlaDelta: (payload) => hubLink.get().deliverEfsp(serverBoardDelta(payload, efsp.boardStoreFor)),
+    // docs/adr/0171: a frequencies answer's deltas and the Positions whose frequencies it changed.
+    onFrequencyFrames: (frames) => hubLink.get().deliverEfsp(frames),
     // docs/wip/UI-B.md: the chip's SetState to DEPARTED may pass the runway gate only when the server itself agrees the chip is on
     // (its own AIRBORNE_ADVANCE hint): the client's observedAirborne flag is a claim, this is the evidence. The soak has no hints.
     airborneEvidence: (strip) => { const hints = hintsLink.get(); return !!hints && hints.getAll().some(h => h.stripId === strip.stripId && h.kind === 'AIRBORNE_ADVANCE'); },
