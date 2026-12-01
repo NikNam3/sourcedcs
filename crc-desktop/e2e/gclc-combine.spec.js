@@ -5,6 +5,12 @@
 
 const { test, expect } = require('./helpers/test');
 const { openPanel, seedStrip, lapseNlaGuard } = require('./helpers/app');
+const { importedFrequencyText } = require('./helpers/sot');
+
+// LC's and GC's frequencies as the harness imported them (crc-sync docs/adr/0171: the SOT's, from its fixture).
+const TWR = importedFrequencyText('LC', 'TWR');
+const GND = importedFrequencyText('GC', 'GND');
+const MONITOR = `Monitor ${TWR}, ${GND}`;
 
 test.describe.configure({ timeout: 60000 });
 
@@ -12,9 +18,9 @@ test('LC with GC: the line names both frequencies, a click acknowledges it, and 
   await openPanel(page, { signedOn: ['LC', 'GC'] });
   const line = page.locator('#efsp-combination .efsp-combination-line');
   // T26: only the frequencies to monitor, no rule text.
-  await expect(line).toHaveText('Monitor TWR 251.0, GND 275.8');
+  await expect(line).toHaveText(MONITOR);
   await expect(line).not.toHaveClass(/efsp-combination-severe/);
-  await expect(page.locator('.efsp-position-tab[data-position-id="GC"] .efsp-tab-freq')).toHaveText('GND 275.8');
+  await expect(page.locator('.efsp-position-tab[data-position-id="GC"] .efsp-tab-freq')).toHaveText(GND);
   await expect(page.locator('.efsp-position-tab[data-position-id="LC"]')).toHaveClass(/efsp-position-tab-combined/);
   await page.screenshot({ path: test.info().outputPath('gclc-combined-line.png') });
   // T26: a click acknowledges it, and it stays away while the combination stands (a re-render does not bring it back).
@@ -26,7 +32,7 @@ test('LC with GC: the line names both frequencies, a click acknowledges it, and 
   await page.evaluate(() => crc.ws.sendEfspSetPositions('INCIRLIK', ['LC']));
   await expect.poll(() => page.evaluate(() => crc.ws.getAckedPositions('INCIRLIK').sort().join())).toBe('LC');
   await page.evaluate(() => crc.ws.sendEfspSetPositions('INCIRLIK', ['LC', 'GC']));
-  await expect(line).toHaveText('Monitor TWR 251.0, GND 275.8');
+  await expect(line).toHaveText(MONITOR);
 });
 
 const stripOwner = (page, cs) => page.evaluate((cs) => {
@@ -58,7 +64,7 @@ test('LC alone has no combination line; the standing offer to take GC signs the 
     await expect(offer).not.toContainText('¶'); // T26: no rule text
     await page.screenshot({ path: test.info().outputPath('gclc-offer.png') });
     await offer.locator('.efsp-offer-take').click();
-    await expect(page.locator('#efsp-combination .efsp-combination-line').first()).toHaveText('Monitor TWR 251.0, GND 275.8');
+    await expect(page.locator('#efsp-combination .efsp-combination-line').first()).toHaveText(MONITOR);
     await expect(offer).toHaveCount(0);
   } finally { await ctx.close().catch(() => {}); }
 });

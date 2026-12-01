@@ -6,8 +6,10 @@
  * resets: a spec removes what it sent (`delete` a plan, `cancel` a booking) with the id the send gave back.
  */
 
+const fs = require('fs');
+const path = require('path');
 const { createSotClient } = require('../../../sot-client');
-const { SOT_WEB_KEY, SOT_ADMIN_KEY, sotPort, syncPortOf } = require('./harness-env');
+const { SOT_WEB_KEY, SOT_ADMIN_KEY, FREQUENCY_FIXTURES, sotPort, syncPortOf } = require('./harness-env');
 
 const baseUrl = `http://127.0.0.1:${sotPort(syncPortOf(Number(process.env.E2E_LANE || 0)))}`;
 const sot = createSotClient({ baseUrl, appKey: SOT_WEB_KEY });
@@ -42,4 +44,16 @@ async function restoreFrequencies(mhzByKey, gone = []) {
   }
 }
 
-module.exports = { seedSot, restoreFrequencies };
+/**
+ * A Position's frequency as the harness imported it, read from the fixture the supervisor imports
+ * (sot/tests/fixtures/frequencies/efsp-frequencies.json), in the panel's text: `TWR 233.95`, `GND 275.0` (the client's
+ * combination-rules.js formatFrequency). A spec expects this, never a copied number, so a fixture change moves it too.
+ */
+function importedFrequencyText(positionId, label, facilityId = 'INCIRLIK') {
+  const table = JSON.parse(fs.readFileSync(path.join(FREQUENCY_FIXTURES, 'efsp-frequencies.json'), 'utf8'));
+  const row = ((((table.facilities || {})[facilityId] || {}).positions || {})[positionId] || {})[label];
+  if (!row || typeof row.mhz !== 'number') throw new Error(`no imported frequency ${facilityId} ${positionId} ${label} in the fixture`);
+  return `${label} ${row.mhz.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0')}`;
+}
+
+module.exports = { seedSot, restoreFrequencies, importedFrequencyText };

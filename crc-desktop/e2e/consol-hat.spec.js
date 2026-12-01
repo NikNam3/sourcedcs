@@ -6,6 +6,7 @@
 
 const { test, expect } = require('./helpers/test');
 const { openPanel, seedStrip, lapseNlaGuard } = require('./helpers/app');
+const { importedFrequencyText } = require('./helpers/sot');
 
 test.describe.configure({ timeout: 120000 });
 
@@ -73,7 +74,7 @@ test('LC signs off with a Strip: AP is offered LC, takes it, and the combination
   await ap.screenshot({ path: test.info().outputPath('consol-offer.png') });
 
   await row.locator('.efsp-offer-take').click();
-  await expect(ap.locator('#efsp-combination .efsp-combination-line').first()).toContainText('Monitor TWR 251.0');
+  await expect(ap.locator('#efsp-combination .efsp-combination-line').first()).toContainText(`Monitor ${importedFrequencyText('LC', 'TWR')}`);
   await expect(offerRow(ap, 'LC')).toHaveCount(0);
   expect(await ap.evaluate(() => crc.ws.getActingPositions('INCIRLIK').sort())).toEqual(['AP', 'LC']);
 });
