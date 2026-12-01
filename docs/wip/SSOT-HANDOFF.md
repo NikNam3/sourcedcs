@@ -19,8 +19,8 @@ Start here when you pick up the single-source-of-truth work. Read:
     - Phase 4: flight plans and bookings in the SOT, `sot-backup` (ADR 0169).
     - Phase 5 step 1: theaters, airfields, weapons and units (ADR 0170). Its lane branches and worktrees
       (`ssot-p05`, `ssot-p05-crc`, `ssot-p05-ato`) can be deleted.
-- **Phase 5 step 2 is on branch `ssot-p05-freq`** (worktree `../sourcedcs-ssot-p05-freq`, base `06ff8ccf` on
-  `main`). Merge it into local `main` only; do not push it before the push order below.
+- **Phase 5 step 2 is merged into local `main`** (2026-12-01, up to `e4a8707a`; branch and worktree deleted). Do not
+  push it before the push order below.
 - **Phase 5 is three steps** (human), each with its own short design and plan:
   1. theaters, airfields, weapons and units (built);
   2. frequencies (built);
@@ -127,7 +127,7 @@ Start here when you pick up the single-source-of-truth work. Read:
    is still held. Until the import, atobrief's SAM table and loadout codes answer 503 (the SOT answers OK with no records,
    and atobrief treats an empty SAM or loadout-code table as unavailable).
 7. **Run the import, then check `theaters/all`** (`infra/RUNBOOK.md`, "Shared data in the SOT").
-8. **Merge `ssot-p05-freq` into `main` and push it.** sot (the `frequencies` domain, empty) deploys; crc-sync is
+8. **Push phase 5 step 2** (local `main` up to `e4a8707a`). sot (the `frequencies` domain, empty) deploys; crc-sync is
    still held, so the running crc-sync is the old one.
 9. **Move the frequencies** from the running (old) crc-sync (`infra/RUNBOOK.md`, "Moving the frequencies"), with the
    controllers asked not to change a frequency until the release:
@@ -144,9 +144,6 @@ Start here when you pick up the single-source-of-truth work. Read:
 
 ## Open items for the human
 
-- **`docs/wip/DES-ROLES.md` §8a** (untracked in the main checkout, so not edited on the branch) should say that the
-  frequencies step landed first and that the facility files now carry `frequencyOwners` and `positionServices`
-  (what a Position works is config, ADR 0171 §3), which the roles redo builds on.
 - **Deleting `refdata/`** (step 5), once you have seen everything work.
 - **Off-box backup copies.** The dumps live only on the server, next to the database. Name a destination.
 - **The old files** (`fpl1801.json`, the `airspace` entries of `bookings.json`) can be deleted; the RUNBOOK has the
