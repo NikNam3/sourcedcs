@@ -173,6 +173,9 @@ the server, next to the database.
   new epoch makes every client resync every topic (ADR 0167 §2): a restored database reuses seqs a client may already
   have seen. It prints the epoch before and after; they must differ. `sot` then applies any migration newer than the
   dump on its start.
+- **A restore is SOT downtime: never recreate crc-sync during it.** A crc-sync started while the SOT is down has no
+  frequencies (no radios, the SFA Bay closed) until the SOT answers; a running one keeps its last answer ("Moving the
+  frequencies", ADR 0171). Prefer a time with no mission on.
 - `sot-backup` is `postgres:17-alpine`, like `sot-postgres`: never in the deploy's pull. A new image arrives with a
   manual `docker compose pull sot-backup sot-postgres`.
 
@@ -367,21 +370,25 @@ Do this after the merge to `main` has deployed sot (the new domain, empty) and *
 the gate still holds the old crc-sync, which is the one whose files are copied. Ask the controllers not to change a
 frequency from the first step until the release: the old crc-sync writes its state file on every change.
 
-1. **Copy prod's three files out of the running (old) crc-sync.** The facility file must be the old container's: the
-   new image's has no SFA values.
+1. **Copy prod's three files out of the running (old) crc-sync** into a folder under `/opt/sourcedcs/backups`, which
+   survives a reboot (`/tmp` does not). The facility file must be the old container's: the new image's has no SFA
+   values.
    ```bash
    cd /opt/sourcedcs/infra
-   mkdir -p /tmp/freq-move
-   docker compose cp crc-sync:/app/state/efsp-frequencies.json /tmp/freq-move/
-   docker compose cp crc-sync:/app/state/apt-config.json /tmp/freq-move/
-   docker compose cp crc-sync:/app/config/efsp-facility-incirlik.json /tmp/freq-move/
+   MOVE=/opt/sourcedcs/backups/freq-move-$(date -u +%F)   # set the same value again in any new shell
+   sudo install -d -o "$(id -u)" -g "$(id -g)" "$MOVE"
+   docker compose cp crc-sync:/app/state/efsp-frequencies.json "$MOVE"/
+   docker compose cp crc-sync:/app/state/apt-config.json "$MOVE"/
+   docker compose cp crc-sync:/app/config/efsp-facility-incirlik.json "$MOVE"/
    ```
-   Keep `/tmp/freq-move` until the release has been checked: it is the only copy of the old values outside the SOT.
+   **Keep `$MOVE`; never delete it.** It is the only copy of the old values, and of who set them when, outside the
+   SOT: the import stamps every record as set now by `frequency-move` (the SOT's own `setAt`/`setBy`, ADR 0171), and
+   the old setters are only here and in crc-sync's Mutation log (`state/efsp-mutations*.jsonl`).
 2. **Copy them into the sot container and run the import:**
    ```bash
    docker compose exec sot mkdir -p /tmp/freq-move
-   for f in efsp-frequencies.json apt-config.json efsp-facility-incirlik.json; do docker compose cp /tmp/freq-move/$f sot:/tmp/freq-move/; done
-   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-frequencies.ts \
+   for f in efsp-frequencies.json apt-config.json efsp-facility-incirlik.json; do docker compose cp "$MOVE/$f" sot:/tmp/freq-move/; done
+   docker compose exec -e SOT_ACTOR_NAME=frequency-move sot node tools/import-frequencies.ts \
      --efsp /tmp/freq-move/efsp-frequencies.json --apt /tmp/freq-move/apt-config.json \
      --facility /tmp/freq-move/efsp-facility-incirlik.json
    ```
@@ -400,16 +407,17 @@ frequency from the first step until the release: the old crc-sync writes its sta
 4. **Compare, then delete the old state file.** First check that nobody changed a frequency or an ATIS frequency since
    step 1: both live files must equal the copies.
    ```bash
-   docker compose exec -T crc-sync cat /app/state/efsp-frequencies.json | diff - /tmp/freq-move/efsp-frequencies.json && echo SAME
-   docker compose exec -T crc-sync cat /app/state/apt-config.json | diff - /tmp/freq-move/apt-config.json && echo SAME
+   docker compose exec -T crc-sync cat /app/state/efsp-frequencies.json | diff - "$MOVE"/efsp-frequencies.json && echo SAME
+   docker compose exec -T crc-sync cat /app/state/apt-config.json | diff - "$MOVE"/apt-config.json && echo SAME
    ```
    Both must print `SAME`. On a difference the SOT holds the old value, and `--resume` refuses a record that differs
    from the files, so either:
    - send each changed record by hand (`send.ts`, "A change by hand" below: the row's `<owner>/<service>` and the new
      `mhz`; an ATIS change is `LTAG/ATIS` or `LTAG/ATIS-VHF`), then compare again after copying the live files to
-     `/tmp/freq-move` once more; or
+     a new `$MOVE` folder (keep the first); or
    - empty the item (`send.ts frequencies all '{"op":"delete","key":"<key>"}'` for every key `frequencies/all`
-     lists), copy the live files again (step 1) and run the import again (steps 2 and 3).
+     lists), copy the live files again (step 1, a new `$MOVE` folder; keep the first) and run the import again (steps
+     2 and 3).
    An apt-config difference in the runway, info letter or weather only is harmless: those stay in `apt-config.json`.
    Then delete the file from the `crc-sync-state` volume:
    ```bash
@@ -426,13 +434,18 @@ frequency from the first step until the release: the old crc-sync writes its sta
   ```bash
   docker compose stop crc-sync
   VOL="$(docker volume ls -q | grep crc-sync-state)"
-  docker run --rm -v "$VOL":/s alpine cat /s/efsp-frequencies.json | diff - /tmp/freq-move/efsp-frequencies.json && echo SAME
+  docker run --rm -v "$VOL":/s alpine cat /s/efsp-frequencies.json | diff - "$MOVE"/efsp-frequencies.json && echo SAME
   ```
   A changed value goes to the SOT with `send.ts` (below). Then delete the file and start crc-sync again:
   ```bash
   docker run --rm -v "$VOL":/s alpine rm /s/efsp-frequencies.json
   docker compose start crc-sync
   ```
+- **Never recreate crc-sync while the SOT is down.** crc-sync keeps the SOT's last answer in its own memory only, so
+  one started during an SOT or Postgres outage comes up with no frequencies at all: every Position has no radio, the
+  FREQUENCIES panel shows one grey FREQUENCIES UNAVAILABLE and the SFA Bay is closed (its Racks take no Strip) until
+  the SOT answers. A running crc-sync rides an outage out on the kept answer (every row `OLD`). Wait for the SOT
+  first ("sot: health, logs, restart").
 - **Check after the release:** the FREQUENCIES panel shows each Facility's rows with the moved values and no grey
   FREQUENCIES UNAVAILABLE; AP's SFA Bay shows 232.1 to 236.1 (or prod's values); the APRT panel shows LTAG's two ATIS
   frequencies. `docker logs crc-sync 2>&1 | grep apt-config.json` shows the one ignored-ATIS warning.
