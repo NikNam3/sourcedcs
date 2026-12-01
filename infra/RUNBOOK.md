@@ -397,7 +397,21 @@ frequency from the first step until the release: the old crc-sync writes its sta
    Expect `OK` and one line per record, among them `LTAG/TWR`, `LTAG/GND`, `LTAG/SFA-1` to `LTAG/SFA-5`, `LTAG/ATIS`,
    `LTAA/CTR` (prod's `CENTER CTR LTFA`, a typo) and the five `CVN-72/...` rows, with the values the copied files
    hold.
-4. **Delete the old state file** from the `crc-sync-state` volume:
+4. **Compare, then delete the old state file.** First check that nobody changed a frequency or an ATIS frequency since
+   step 1: both live files must equal the copies.
+   ```bash
+   docker compose exec -T crc-sync cat /app/state/efsp-frequencies.json | diff - /tmp/freq-move/efsp-frequencies.json && echo SAME
+   docker compose exec -T crc-sync cat /app/state/apt-config.json | diff - /tmp/freq-move/apt-config.json && echo SAME
+   ```
+   Both must print `SAME`. On a difference the SOT holds the old value, and `--resume` refuses a record that differs
+   from the files, so either:
+   - send each changed record by hand (`send.ts`, "A change by hand" below: the row's `<owner>/<service>` and the new
+     `mhz`; an ATIS change is `LTAG/ATIS` or `LTAG/ATIS-VHF`), then compare again after copying the live files to
+     `/tmp/freq-move` once more; or
+   - empty the item (`send.ts frequencies all '{"op":"delete","key":"<key>"}'` for every key `frequencies/all`
+     lists), copy the live files again (step 1) and run the import again (steps 2 and 3).
+   An apt-config difference in the runway, info letter or weather only is harmless: those stay in `apt-config.json`.
+   Then delete the file from the `crc-sync-state` volume:
    ```bash
    docker compose exec crc-sync rm /app/state/efsp-frequencies.json
    ```
@@ -407,11 +421,16 @@ frequency from the first step until the release: the old crc-sync writes its sta
    reads the frequencies from the SOT at start.
 
 - **If the new crc-sync stops at start** with `state file efsp-frequencies.json is no longer read`, the file came
-  back (a controller changed a frequency on the old crc-sync after step 4) or step 4 was missed. Compare it with
-  `/tmp/freq-move/efsp-frequencies.json`; a changed value goes to the SOT with `send.ts` (below). Then delete it with
-  the container stopped, and start crc-sync again:
+  back (a controller changed a frequency on the old crc-sync after step 4) or step 4 was missed. Stop crc-sync first
+  (it is `restart: unless-stopped`, so it keeps restarting otherwise) and compare the file with the step-1 copy:
   ```bash
-  docker run --rm -v "$(docker volume ls -q | grep crc-sync-state)":/s alpine rm /s/efsp-frequencies.json
+  docker compose stop crc-sync
+  VOL="$(docker volume ls -q | grep crc-sync-state)"
+  docker run --rm -v "$VOL":/s alpine cat /s/efsp-frequencies.json | diff - /tmp/freq-move/efsp-frequencies.json && echo SAME
+  ```
+  A changed value goes to the SOT with `send.ts` (below). Then delete the file and start crc-sync again:
+  ```bash
+  docker run --rm -v "$VOL":/s alpine rm /s/efsp-frequencies.json
   docker compose start crc-sync
   ```
 - **Check after the release:** the FREQUENCIES panel shows each Facility's rows with the moved values and no grey

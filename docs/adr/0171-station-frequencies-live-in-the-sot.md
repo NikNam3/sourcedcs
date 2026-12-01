@@ -8,8 +8,8 @@ SSOT effort (ADR 0170's list). **Supersedes** [0131](0131-the-controllers-set-st
 §1 (the runtime table and its state file), §2 (the overlay over shipped defaults), §6's ops and row shape, and RESET
 (§3, §7); [0138](0138-controllers-add-and-remove-frequency-rows-and-edit-only-their-own-facilitys-frequencies.md) §1's
 op forms, §2 (the `added` rows in the state file) and §4's SET mark. **Amends** 0170 §1 (record domains were admin
-only) and [0158](0158-the-radio-is-part-of-crc-desktop-position-radios-and-linked-frequencies.md) §5 (where the ATIS
-frequencies are kept). Section 9 lists what stands.
+only) and [0158](0158-the-radio-is-part-of-crc-desktop-position-radios-and-linked-frequencies.md) §3 (a VHF per
+Position by an added row) and §5 (where the ATIS frequencies are kept). Section 9 lists what stands.
 
 ## Context
 
@@ -87,8 +87,11 @@ A record whose owner no Facility lists (an admin's row, another airfield's ATIS)
   and the per-Facility rows. `frequency-table.js` and its state file are gone.
 - **Only the last answer, in memory.** An answer the sot-client marks `old` (the SOT unreachable) still serves its
   values, every row `OLD`. With no answer there are no rows, no Position has a frequency, and the SFA Racks have
-  none: a Strip placed on one is placed but gets no working frequency (`assignSfaFrequency` assigns nothing). Nothing
-  is guessed. (DES-SSOT-P05-FREQ §5.2 said such a placement is refused; that was not built.)
+  none. **A Strip is not placed on an SFA Rack with no frequency** (no record for its service, or no answer):
+  `MoveStrip` and `TransferStrip` onto it are refused `VALIDATION_ERROR` (`<rack> has no frequency ...`) before the
+  Strip changes (`board/sfa-placement.js`, the rule `sfaRackWithoutFrequency`); a Strip already on that Rack may be
+  re-ordered there, and a handoff to PAR off it still records the Rack it left. The SFA Bay's header then shows one
+  grey **FREQUENCIES UNAVAILABLE** in place of the frequencies. Nothing is guessed.
 - **A row** on the wire: `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy, setAtClock?,
   positions, rackId?, use?, state: 'OK'|'OLD' }`. `positions` are the Positions whose `positionServices` name the key
   (`[]` for a service nobody works, such as ATIS); an SFA row carries its Rack and use. `defaultMhz` and `added` are
@@ -154,7 +157,8 @@ The wire family `efsp-frequency-mutation` (`wire/families/frequency.js`):
   owner from `frequencyOwners` and a service, or SFA where the Facility has a pool; then the frequency. The ops go by
   key.
 - **Dark cockpit.** An `OLD` answer greys the values under one grey **OLD** per Facility; no answer is one grey
-  **FREQUENCIES UNAVAILABLE** and no ADD. A refusal stays in its row in amber.
+  **FREQUENCIES UNAVAILABLE** and no ADD, in the panel and in the SFA Bay's header (`sfa-state.js`
+  `sfaUnavailableLine`, `bay-views.js`). A refusal stays in its row in amber.
 - The delta is the only source of rows; the ack is the outcome only. A delta keeps the SFA Bay in step
   (`sfaBayInStep`: the file's Racks always, every other SFA record a Rack).
 - **Radios** find a Position's rows by `positions` (`radio/radio-set.js`, `radio/frequency-picks.js`); the label is
@@ -185,6 +189,7 @@ record as `admin` with `expect: 'absent'`.
 |---|---|---|
 | **0131** | §4 the channel rule (now the SOT's), §5 a change does not rewrite an assignment and `FREQUENCY_IN_USE`, §7 the panel's place and edit in place | §1 the runtime table and `state/efsp-frequencies.json`; §2 the overlay over shipped defaults; §3 RESET and "last write wins" in crc-sync (the SOT's audit holds every change); §6's ops and row shape; §7's SET mark and RESET |
 | **0138** | §1 adding and removing at run time, an added SFA frequency a SPARE on the next free number; §3 only the acting Position's Facility (`FACILITY_MISMATCH`), now by `frequencyOwners` | §1's op forms and "a shipped row is reset, never removed" (any own service row is removed; on the SFA pool only a SPARE); §2 the `added` rows in the state file; §4's SET mark and `added` note |
+| **0158 §3** | the band derived from the frequency; one radio per band per Position, the first row of the band | a VHF per Position by a second `positionFrequencies` row, or by an AddFrequency at run time: an added service is worked by no Position until the facility file's `positionServices` names it. "Table order" is now `positionServices` order |
 | **0158 §5** | the UHF/VHF pair, the loop on both, ownership per frequency | the storage: `apt-config.js` and `settings.aprtAtisFreq` no longer hold them; `/api/atis-transmit` takes `icao`, not `frequencies` |
 | **0170 §1** | the record shape, ops and read | "senders `{'admin'}`" for every record domain: a domain may name its senders |
 
@@ -208,9 +213,8 @@ record as `admin` with `expect: 'absent'`.
 
 - **One value per service, with an audit row per change.** A deployed squadron's frequencies are in the SOT's
   database (and its nightly backup), not the `crc-sync-state` volume.
-- **No SOT answer means no station frequencies**: one grey panel line, Positions with none, SFA Racks that assign
-  no frequency. An SOT
-  outage keeps the last answer, greyed `OLD`; a crc-sync restart during it starts with none.
+- **No SOT answer means no station frequencies**: one grey line in the panel and in the SFA Bay, Positions with
+  none, and no Strip placed on an SFA Rack. An SOT outage keeps the last answer, greyed `OLD`; a crc-sync restart during it starts with none.
 - **A change is acked after the SOT answers**, so an edit takes a round trip more than before.
 - **A forgotten `state/efsp-frequencies.json` stops crc-sync** at start, naming the file: loud, not silent. The same
   holds on a developer's checkout.

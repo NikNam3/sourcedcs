@@ -277,8 +277,8 @@ seen everything work, and its deletion is its own small step; miztoyaml is ignor
   `icao`); the FREQUENCIES panel has no SET mark and no RESET;
 - `sot/tools/import-frequencies.ts` moves prod's rows once; the Playwright harness imports its fixtures.
 
-Deviations: tactical frequencies are deferred to their own design (human); an SFA Rack with no record takes a Strip
-and assigns no frequency rather than refusing it (§5.2 of the step's design said refuse).
+Deviations: tactical frequencies are deferred to their own design (human). With no answer an SFA Rack refuses a
+Strip and the SFA Bay shows FREQUENCIES UNAVAILABLE (the step's design §5.2, as written).
 
 0. **Dead copies out**: the unused client tables and literals (`SSOT.md` §5 step 0). This needs no SOT.
 1. **refdata/**:

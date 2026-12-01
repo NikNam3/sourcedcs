@@ -38,6 +38,8 @@ Start here when you pick up the single-source-of-truth work. Read:
     pending entry); no answer is the new refusal `SOT_UNAVAILABLE`. The SFA rules stay crc-sync's; an admin hand
     change skips them and is logged;
   - `frequency-table.js` and `state/efsp-frequencies.json` are gone, and **the file stops start-up while it exists**;
+  - an SFA Rack with no frequency (no record, or no answer) takes no Strip (`VALIDATION_ERROR`, `board/sfa-placement.js`),
+    and with no answer the SFA Bay shows one grey FREQUENCIES UNAVAILABLE;
   - ATIS: the APRT inputs send `aptAtisFrequencySet`, answered `apt-atis-frequency-ack`; `/api/atis-transmit` takes
     `icao`; `apt-config.json`'s `freq`/`vhfFreq` are ignored with a warning;
   - the snapshot carries `frequencies`, `frequencyState` and `frequencyOwnersByFacility`; the SFA Bay carries

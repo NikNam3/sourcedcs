@@ -2331,8 +2331,9 @@ to. A frequency no Facility owns is shown last, under **OTHER**, and only reads.
 - Values are MHz in the UHF and VHF bands (30–400 MHz, UHF 225–399.975), on a 25 kHz channel or an 8.33 kHz channel name
   between 118 and 137 MHz (the grid is ours). SFA frequencies must differ within the pool.
 - **When the SOT cannot be reached** the values stay, greyed, with a grey **OLD** beside each Facility; with no answer
-  at all the panel shows only **FREQUENCIES UNAVAILABLE**. A change that could not be sent says "Frequencies
-  unavailable: not sent." in its row.
+  at all the panel shows only **FREQUENCIES UNAVAILABLE**, and so does `AP`'s SFA Bay, whose frequency Racks then
+  take no Strip. An SFA Rack whose frequency was removed takes none either. A change that could not be sent says
+  "Frequencies unavailable: not sent." in its row.
 - The ATIS frequencies are the airport's `ATIS` (UHF) and `ATIS-VHF` services: set them in the APRT panel, or here.
   The airspace frequencies are edited in the airspace editor (§8A), not here. Your SRS radio's own frequencies are in
   crc-desktop's `config.json` and the radio panel.
