@@ -83,8 +83,28 @@ Start here when you pick up the single-source-of-truth work. Read:
   - rehearsal: the import into a harness SOT took 7.5 s, a second run refused, `--resume` on a full SOT changed
     nothing; atobrief served the 9 SAM systems in the old order and the 47 codes and 44 DCS names; with the SOT
     stopped it kept serving, from its 30 s copy and then the last answer with `X-SOT-As-Of`.
-- **Tests on `ssot-p05-freq`:** the per-task runs are in each task's commit; the full suites, freeze, `soak:selfcheck`,
-  Playwright and the rehearsal against a copy of prod's files are Task 10's (`docs/wip/SSOT-PLAN-P05-FREQ.md`).
+- **Tests on `ssot-p05-freq`** (Task 10, 2026-12-01):
+  - unit suites: sot 259 (with the 8 Postgres-only against `postgres:17-alpine`), sot-client 34, sourcedcs-web 163,
+    crc-desktop 1953, atobrief 96, infra 55, all passing; sot typecheck, lint and format clean; `soak:selfcheck` PASS;
+  - **crc-sync 3145/3146: `tests/board-seam.test.mjs` fails** (also alone): `board/ops/move-strip.js` and
+    `board/ops/transfer-strip.js` require `../sfa-placement` (from `f4407652`), a sibling under `board/`, which the
+    seam forbids. Open: fix before the merge;
+  - freeze: 38 of 59 differed, every path a frequency one (rows, `frequencyState`, `frequencyOwnersByFacility`, a
+    Position's frequencies and monitoring, the SFA Bay's `sfaPool`/`poolRackIds`, facility-default hashes);
+    re-recorded alone (`f5c944a0`), 59/59 after;
+  - Playwright (full, 2 lanes): 295/311. 13 failures passed alone (load-sensitive; the run was slowed by the machine).
+    **3 fail alone too**: `gclc-combine.spec.js` (both tests) and `consol-hat.spec.js` "LC signs off with a Strip"
+    still expect the old facility values `TWR 251.0, GND 275.8`, while the harness SOT now holds the fixture's
+    `233.95`/`371.35`. Open: the specs follow the imported values;
+  - rehearsal against copies of prod's files (`efsp-frequencies.json`, `apt-config.json`, the old container's
+    `efsp-facility-incirlik.json`): `import-frequencies.ts` into a harness SOT printed `frequencies.all 19`; a second
+    run refused (exit 2), `--resume` kept all 19. `frequencies/all` held: `CVN-72/APP1` 339.5, `CVN-72/APP2` 339.6,
+    `CVN-72/DEP` 315.5, `CVN-72/MRSHL` 377.2, `CVN-72/PFLY` 307.5, `LTAA/CTR` 380.25, `LTAG/ATIS` 377.475,
+    `LTAG/ATIS-VHF` 129.75, `LTAG/CD` 372.45, `LTAG/GND` 371.35, `LTAG/OPS` 323.3, `LTAG/PAR` 282.5, `LTAG/RAPCON`
+    362.3, `LTAG/SFA-1` to `-5` 232.1 to 236.1, `LTAG/TWR` 233.95, the files' values. The branch's crc-sync on a copy
+    of prod's `state/` without the file started, loaded prod's Board and served the 19 rows (state OK) on `/feed`,
+    with one warning that `apt-config.json`'s ATIS frequencies are ignored; with the file present it stopped at start
+    naming it.
 - **Local dev:** the maintainer's main checkout has `crc-sync/state/efsp-frequencies.json`. It now stops a local
   crc-sync at start until deleted. Import it into the local SOT first if you want its values
   (`sot/tools/import-frequencies.ts`, with `crc-sync/state/apt-config.json` and a facility file that still has the
@@ -107,11 +127,18 @@ Start here when you pick up the single-source-of-truth work. Read:
    and atobrief treats an empty SAM or loadout-code table as unavailable).
 7. **Run the import, then check `theaters/all`** (`infra/RUNBOOK.md`, "Shared data in the SOT").
 8. **Merge `ssot-p05-freq` into `main` and push it.** sot (the `frequencies` domain, empty) deploys; crc-sync is
-   still held. Then **move the frequencies** from the running (old) crc-sync: copy its `state/efsp-frequencies.json`,
-   `state/apt-config.json` and `/app/config/efsp-facility-incirlik.json` out, run the import in the sot container,
-   check `frequencies/all`, delete `state/efsp-frequencies.json` (`infra/RUNBOOK.md`, "Moving the frequencies").
-9. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
-10. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and
+   still held, so the running crc-sync is the old one.
+9. **Move the frequencies** from the running (old) crc-sync (`infra/RUNBOOK.md`, "Moving the frequencies"), with the
+   controllers asked not to change a frequency until the release:
+   1. copy its `state/efsp-frequencies.json`, `state/apt-config.json` and `/app/config/efsp-facility-incirlik.json`
+      out (the old container's facility file: the new one has no SFA values);
+   2. run `tools/import-frequencies.ts` in the sot container: it prints `frequencies.all 19`;
+   3. check `frequencies/all` (the 19 keys and values are listed under "Tests on `ssot-p05-freq`" above);
+   4. compare the live files with the copies (both `SAME`), then delete `state/efsp-frequencies.json`. Keep the copies
+      until the release has been checked.
+10. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
+   The new crc-sync stops at start while `state/efsp-frequencies.json` exists: step 9 must be done first.
+11. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and
    restore").
 
 ## Open items for the human
