@@ -455,9 +455,15 @@ frequency from the first step until the release: the old crc-sync writes its sta
   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LTAG/TWR","record":{"mhz":233.95}}'
   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"delete","key":"LTAG/OPS"}'
   ```
-  A record is `{ mhz }` only; the SOT adds who and when. `400` names a value off the channel grid (ADR 0131 §4).
-  crc-sync follows the change at once. A key whose owner no facility file lists (`frequencyOwners`) shows read-only
-  under OTHER.
+  A record is `{ mhz }` only; the SOT adds who and when (`setAt` is always wall time). `400` names a value off the
+  channel grid (ADR 0131 §4). crc-sync follows the change at once. A key whose owner no facility file lists
+  (`frequencyOwners`) shows read-only under OTHER.
+- **What only a hand change can do** (ADR 0171 §5, by design): delete a Position's own service (a key a facility
+  file's `positionServices` names; the panel's REMOVE refuses it, "change its frequency instead"). To retire one, take
+  it out of the facility file first and release, then delete the record: a deleted service that a Position still
+  names leaves that Position with no frequency for it. The ATIS records (`<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`) are set in
+  the APRT panel, which checks the VHF band; the FREQUENCIES panel only shows them. A hand put on `ATIS-VHF` skips that
+  check (the ATIS loop then skips an out-of-band value with a warning).
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 

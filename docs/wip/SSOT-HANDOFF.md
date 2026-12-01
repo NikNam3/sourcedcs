@@ -29,21 +29,24 @@ Start here when you pick up the single-source-of-truth work. Read:
   - one SOT domain, `frequencies.all`: the published station frequencies (airfields, ships, the Center, the SFA pool,
     `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`), keyed `<owner>/<service>`, one value each, no default and no RESET
     (human). Senders `crc-sync` and `admin`; a sender sends `{ mhz }`, the SOT checks the channel rule and stamps
-    `setAt` (sim Zulu, else wall time marked `WALL`) and `setBy`;
+    `setAt` (always wall time, human, Q wave) and `setBy`; there is no `setAtClock`;
   - `record-ops.ts` gained `senders`, a put's `expect: 'absent'|'present'` (409/404, under the topic lock) and a
     `stamp`; the four step 1 domains behave as before;
   - crc-sync follows the domain and keeps no frequency (one frequency table, human): the facility files name
     `frequencyOwners`, `positionServices` and the SFA pool's `servicePrefix`/`uses`, and hold no `mhz`. The ops are
     SOT changes acked after the SOT answers (a new async apply in the wire skeleton, the replay cache waiting on a
     pending entry); no answer is the new refusal `SOT_UNAVAILABLE`. The SFA rules stay crc-sync's; an admin hand
-    change skips them and is logged;
+    change skips them and is logged. RemoveFrequency refuses a Position's own service (a key any `positionServices`
+    names; human, Q wave): only an admin `send.ts` delete removes one. The three ops refuse an ATIS key;
   - `frequency-table.js` and `state/efsp-frequencies.json` are gone, and **the file stops start-up while it exists**;
   - an SFA Rack with no frequency (no record, or no answer) takes no Strip (`VALIDATION_ERROR`, Placement's `sfaRackRefusal`,
     also on CreateStrip and Undo), and with no answer the SFA Bay shows one grey FREQUENCIES UNAVAILABLE;
-  - ATIS: the APRT inputs send `aptAtisFrequencySet`, answered `apt-atis-frequency-ack`; `/api/atis-transmit` takes
+  - ATIS: APRT is the only editor (human, Q wave): its inputs send `aptAtisFrequencySet`, answered
+    `apt-atis-frequency-ack`, with the VHF band check; the FREQUENCIES panel shows ATIS rows read-only; `/api/atis-transmit` takes
     `icao`; `apt-config.json`'s `freq`/`vhfFreq` are ignored with a warning;
   - the snapshot carries `frequencies`, `frequencyState` and `frequencyOwnersByFacility`; the SFA Bay carries
-    `poolRackIds`. The FREQUENCIES panel groups by Facility then owner, OTHER last; no SET mark, no RESET;
+    `poolRackIds`. The FREQUENCIES panel groups by Facility then owner, OTHER last; no SET mark, no RESET, no WALL
+    mark; REMOVE only on a service no Position works (an SFA row only a SPARE);
   - `sot/tools/import-frequencies.ts` moves prod's rows once (`infra/RUNBOOK.md`, "Moving the frequencies"); the
     Playwright harness imports `sot/tests/fixtures/frequencies/` after refdata;
   - tactical frequencies are deferred to their own design (human); the coalition does not apply to station

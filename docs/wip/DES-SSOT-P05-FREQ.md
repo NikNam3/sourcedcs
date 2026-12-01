@@ -1,7 +1,8 @@
 # DES-SSOT-P05-FREQ: shared data into the SOT, step 2: frequencies
 
 Status: design, approved by the maintainer 2026-12-01. Step 2 of phase 5 (`docs/wip/DES-SSOT-P05.md` §1). Decisions marked **(human)** were made by
-the maintainer on 2026-12-01. The rest is the designer's call and can be overruled.
+the maintainer on 2026-12-01; the three marked **(human, Q wave)** (§4 `setAt`, §5.3 REMOVE, §5.4 ATIS) on the same
+day, after the final review. The rest is the designer's call and can be overruled.
 
 Read first: DES-SSOT §4 (the rules) and §8a (frequencies keyed by published service), ADR 0131 (the runtime frequency
 table), ADR 0138 (added rows, own Facility only), ADR 0158 §5 (the ATIS UHF/VHF pair), ADR 0170 (record domains).
@@ -72,9 +73,9 @@ a comm card would list it. A controller's edit in the FREQUENCIES panel becomes 
   keeps no copy, and the client's `frequency-state.js` keeps its typing check under a parity test against the SOT
   file. `setAt` and `setBy` (the change's actor name) are written by the SOT, not taken from the sender
   **(designer)**: the audit row already has both; the record carries them so the panel's note needs no audit read.
-  `setAt` is mission time (EFSP times are in-game Zulu, ADR 0079), taken from the SOT's own `sim.time` when it is a
-  fresh OK, else wall time with `setAtClock: 'WALL'` (crc-sync's labelled fallback, ADR 0168) **(designer, builder
-  check)**.
+  **`setAt` is always wall time** (`now()`, ISO), never the sim's Zulu **(human, Q wave)**: a published frequency
+  outlives every mission, like a flight plan or a booking, and mission time is not monotonic across missions. There is
+  no `setAtClock` and no WALL mark.
 - **Add and set are checked inside the transaction** **(designer, builder check)**: `record-ops.ts`'s envelope gains
   an optional `expect: 'absent'|'present'` on a put, refused 409 when the key is or is not there. `AddFrequency` sends
   `absent`, `SetFrequency` `present`, so a Set never recreates a key another controller just removed and an Add never
@@ -134,13 +135,21 @@ crc-sync logs a warning naming the Rack and the flights. It refuses nothing, bec
 |---|---|
 | `SetFrequency { key, mhz }` | put on an existing key |
 | `AddFrequency { key, mhz }` | put on a key the SOT does not hold; refused if it does |
-| `RemoveFrequency { key }` | delete |
+| `RemoveFrequency { key }` | delete; never a Position's own service (below) |
 | `AddFrequency { sfa: true, mhz }` | the next free SFA service of the Facility's pool (§5.2a) |
 
 SFA rows are service rows like the others: `SetFrequency`/`RemoveFrequency` take their `key`. `ResetFrequency` goes.
 
 - **Gate:** Primary at the acting Position (as today). The key's owner must be in the acting Position's Facility's
   `frequencyOwners`, else `FACILITY_MISMATCH` (ADR 0138 §3), audited.
+- **An ATIS key is refused** by all three ops (`<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`, `atis-frequencies.js`'s `isAtisKey`):
+  `VALIDATION_ERROR` "set it on the APRT panel" (§5.4) **(human, Q wave)**.
+- **`RemoveFrequency` refuses a Position's own service** **(human, Q wave)**: any key that any facility file's
+  `positionServices` names is `VALIDATION_ERROR` "`<key>` is worked by `<Positions>`: only a service no Position works
+  is removed; change its frequency instead", the SFA pool's "only a SPARE is removed" applied to the services. It is
+  config, not a literal id (ADR 0132). A service no Position works (an added `CLR`) stays removable. An admin hand
+  change (`sot/tools/send.ts`) can still delete one: intended, the way to retire a service is to take it out of the
+  facility file and then delete the record.
 - **The SOT decides:** crc-sync sends the change with the controller's id as the actor name and acks the controller
   with the SOT's answer: a 400 or 409 becomes `VALIDATION_ERROR` with the SOT's `detail`; no answer becomes
   **`SOT_UNAVAILABLE`** (new code in `REFUSAL_CODES` and the client's wording table). The ack carries no row; the
@@ -151,17 +160,20 @@ SFA rows are service rows like the others: `SetFrequency`/`RemoveFrequency` take
   rows. Wire change: `npm run wire:record`; `WIRE_PROTOCOL` is still unreleased at 9, so one crc-desktop release
   covers phases 3 to 5.
 - The SOT's audit is the record of every change; crc-sync logs a refusal it makes itself (`FACILITY_MISMATCH`,
-  `FREQUENCY_IN_USE`, the SFA rules) in the Mutation log as today.
+  `FREQUENCY_IN_USE`, the SFA rules, an ATIS key, a Position's own service) in the Mutation log as today.
 - An SFA row also carries `rackId` and `use`.
 
 ### 5.4 ATIS
 
-- The APRT panel's two ATIS inputs become the services `<ICAO>/ATIS` (UHF) and `<ICAO>/ATIS-VHF` (optional): editing
-  them is `SetFrequency`/`AddFrequency`/`RemoveFrequency`. **They keep today's gate, not the Facility rule**
-  **(designer, builder check)**: any connected session may set any airport's ATIS (as `aptConfigSet` allows today),
-  like the runway, info letter and manual weather beside them in the same panel. crc-sync knows an ATIS op by the
-  APRT message it comes from, not by the service name. The VHF band check stays on the APRT panel's VHF input and in
-  crc-sync's APRT handler (ADR 0158 §5); the SOT checks only the channel rule. `freq` and
+- The APRT panel's two ATIS inputs become the services `<ICAO>/ATIS` (UHF) and `<ICAO>/ATIS-VHF` (optional), set with
+  `aptAtisFrequencySet { icao, band, mhz }` (a number puts, null deletes). **They keep today's gate, not the Facility
+  rule** **(designer, builder check)**: any connected session may set any airport's ATIS (as `aptConfigSet` allows
+  today), like the runway, info letter and manual weather beside them in the same panel.
+- **APRT is their only editor** **(human, Q wave)**: the ATIS keys are ATIS everywhere, known by the service name
+  (`atis-frequencies.js` already names `ATIS` and `ATIS-VHF`). The frequency family's three ops refuse them (§5.3),
+  the FREQUENCIES panel shows them read-only (§6), and its ADD cannot name one. One record, one gate, one editor.
+- The VHF band check stays on the APRT panel's VHF input, in crc-sync's APRT handler and in the ATIS loop
+  (`atisBandProblem`, ADR 0158 §5); the frequency family no longer needs it. The SOT checks only the channel rule. `freq` and
   `vhfFreq` leave `apt-config.json`; a `state/apt-config.json` that still has them is read with them ignored and a
   warning (that file is forgiving today, and this keeps it so) **(designer)**.
 - The ATIS loop's frequencies come from those two records. The ATIS owner rule (ADR 0158 §5) is unchanged.
@@ -169,9 +181,12 @@ SFA rows are service rows like the others: `SetFrequency`/`RemoveFrequency` take
 ## 6. crc-desktop
 
 - The FREQUENCIES panel groups rows by Facility, then owner. Each row shows the service, the value and the Positions
-  that work it (an SFA row its Rack and use); SET and RESET go, REMOVE (on an SFA row, a SPARE only) and ADD stay. ADD
-  opens one line: owner (one of the Facility's `frequencyOwners`) and service, or SFA where the Facility has a pool;
-  then the frequency.
+  that work it (an SFA row its Rack and use) and a grey note, who set it and when (wall time, in Zulu). SET mark and
+  RESET go; the value is set in place, REMOVE and ADD stay. REMOVE shows only on a row no Position works (on an SFA row,
+  a SPARE only): a Position's own service is changed, never removed. **An ATIS row is read-only**: its value is text,
+  with no SET and no REMOVE (APRT is its editor). Hidden, not explained (dark cockpit, as another Facility's rows). ADD
+  opens one line: owner (one of the Facility's `frequencyOwners`) and service (not `ATIS` or `ATIS-VHF`), or SFA where
+  the Facility has a pool; then the frequency.
 - An `OLD` answer: the values stay, greyed, with one grey **OLD** mark per Facility (dark cockpit). No answer: one grey
   line **FREQUENCIES UNAVAILABLE**, no ADD. A refusal stays in its row in amber, as today.
 - The APRT panel's ATIS inputs read and write the two ATIS records.

@@ -4,7 +4,9 @@
 2026-12-01 (its **(human)** marks: one value per service and no RESET, the SFA pool and the ATIS frequencies join the
 table, one frequency table, tactical frequencies deferred, this step before the roles redo). The builder's calls are in
 `docs/wip/SSOT-PLAN-P05-FREQ.md` and were refined during the build (branch `ssot-p05-freq`). Phase 5 step 2 of the
-SSOT effort (ADR 0170's list). **Supersedes** [0131](0131-the-controllers-set-station-frequencies-at-run-time-over-the-facility-files.md)
+SSOT effort (ADR 0170's list). Three rulings the human made after the final review, the same day, bind here: `setAt`
+is always wall time (section 1), REMOVE refuses a Position's own service (section 5), and APRT is the only editor of
+the ATIS records (sections 5, 6, 7). **Supersedes** [0131](0131-the-controllers-set-station-frequencies-at-run-time-over-the-facility-files.md)
 §1 (the runtime table and its state file), §2 (the overlay over shipped defaults), §6's ops and row shape, and RESET
 (§3, §7); [0138](0138-controllers-add-and-remove-frequency-rows-and-edit-only-their-own-facilitys-frequencies.md) §1's
 op forms, §2 (the `added` rows in the state file) and §4's SET mark. **Amends** 0170 §1 (record domains were admin
@@ -37,10 +39,11 @@ service as a comm card lists it (`LTAG/TWR`, `CVN-72/MRSHL`). A controller's edi
   the SOT (`channel.ts`): 30 to 400 MHz; in 118 to 137 MHz a 25 kHz channel or an 8.33 kHz channel name (within each
   25 kHz block .x00, .x05, .x10, .x15); elsewhere the 25 kHz grid. crc-sync keeps no copy. The client's
   `frequency-state.js` keeps its typing check, held to `channel.ts` by `sot/tests/frequency-channel-parity.test.ts`.
-- **The SOT stamps the record** it stores: `{ mhz, setAt, setBy, setAtClock? }`. `setBy` is the change's actor name.
-  `setAt` is mission time (in-game Zulu, ADR 0079) from the SOT's own sim clock when it has an OK answer, else wall
-  time with `setAtClock: 'WALL'` (the labelled fallback of ADR 0168). The audit row has both too; the record carries
-  them so the panel's note needs no audit read.
+- **The SOT stamps the record** it stores: `{ mhz, setAt, setBy }`. `setBy` is the change's actor name. **`setAt` is
+  always wall time** (ISO, `now()`), never the sim's Zulu (human): a published frequency outlives every mission, like
+  the plans and bookings whose clock is the wall clock (`sot/src/start.ts`), and mission time is not monotonic across
+  missions, so a Zulu stamp could not say which change came last. ADR 0079's mission clock is for EFSP times inside a
+  mission. The audit row has both too; the record carries them so the panel's note needs no audit read.
 - **Senders: `crc-sync` and `admin`.** crc-sync sends the controllers' changes; `admin` is the human with
   `sot/tools/send.ts`.
 - **No uniqueness across services.** Two services may share a frequency (a combined TWR/GND).
@@ -56,7 +59,7 @@ their behaviour (each only gained its `exists` text):
 - **`expect`** on a put: `'absent'` (create only, else 409 `<Thing> already exists`) or `'present'` (change only,
   else 404 `<Thing> not found`). It is checked in `apply`, under the topic's row lock, so it cannot race. A put with
   no `expect` is the upsert it was.
-- **`stamp`**: what the SOT adds to a checked record before the write (here `setAt`, `setBy`, `setAtClock`), with the
+- **`stamp`**: what the SOT adds to a checked record before the write (here `setAt`, `setBy`), with the
   stored shape its own type. `ItemDef.apply` now gets an `ApplyContext` (`{ actor }`) from `submitChange`.
 
 ### 3. Who works what: the facility files
@@ -93,7 +96,7 @@ A record whose owner no Facility lists (an admin's row, another airfield's ATIS)
   `sfaRackWithoutFrequency`); a Strip already on that Rack may be
   re-ordered there, and a handoff to PAR off it still records the Rack it left. The SFA Bay's header then shows one
   grey **FREQUENCIES UNAVAILABLE** in place of the frequencies. Nothing is guessed.
-- **A row** on the wire: `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy, setAtClock?,
+- **A row** on the wire: `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy,
   positions, rackId?, use?, state: 'OK'|'OLD' }`. `positions` are the Positions whose `positionServices` name the key
   (`[]` for a service nobody works, such as ATIS); an SFA row carries its Rack and use. `defaultMhz` and `added` are
   gone. OTHER's rows have `facilityId: null`.
@@ -111,15 +114,25 @@ The wire family `efsp-frequency-mutation` (`wire/families/frequency.js`):
 | `SetFrequency { key, mhz }` | `put`, `expect: 'present'` |
 | `AddFrequency { key, mhz }` | `put`, `expect: 'absent'` |
 | `AddFrequency { sfa: true, mhz }` | `put` on the pool's next free `<servicePrefix><n>`, `expect: 'absent'` |
-| `RemoveFrequency { key }` | `delete` |
+| `RemoveFrequency { key }` | `delete`, never on a Position's own service |
 
 `ResetFrequency` and the old `positionId`/`label`/`rackId` forms are refused.
 
-- **Order of checks:** the gate (Primary at the acting Position, as before); the key's owner in the acting Position's
-  Facility's `frequencyOwners`, else **`FACILITY_MISMATCH`** (ADR 0138 §3); then, on an SFA key, the SFA rules
-  (`efsp/sfa-frequencies.js`), which need the Board and so stay crc-sync's: UHF 225 to 399.975 MHz, unique within the
-  pool, **`FREQUENCY_IN_USE`** for a change or removal under a live flight (ADR 0131 §5), only a SPARE removed
-  (`VALIDATION_ERROR`). crc-sync logs these refusals in the Mutation log as before.
+- **Order of checks:** the gate (Primary at the acting Position, as before); **an ATIS key** (`<ICAO>/ATIS`,
+  `<ICAO>/ATIS-VHF`, `atis-frequencies.js`'s `isAtisKey`) is `VALIDATION_ERROR` "set it on the APRT panel" on all three
+  ops (section 6); the key's owner in the acting Position's Facility's `frequencyOwners`, else
+  **`FACILITY_MISMATCH`** (ADR 0138 §3); then, on an SFA key, the SFA rules (`efsp/sfa-frequencies.js`), which need the
+  Board and so stay crc-sync's: UHF 225 to 399.975 MHz, unique within the pool, **`FREQUENCY_IN_USE`** for a change or
+  removal under a live flight (ADR 0131 §5), only a SPARE removed (`VALIDATION_ERROR`); last, **a remove of a
+  Position's own service** (a key any facility file's `positionServices` names) is `VALIDATION_ERROR` "`<key>` is
+  worked by `<Positions>`: only a service no Position works is removed; change its frequency instead" (human). crc-sync
+  logs these refusals in the Mutation log as before.
+- **Why a Position's own service is not removed.** There is no default and no RESET, so one click on REMOVE beside
+  `LTAG/TWR` would leave LC with no radio and the value only in the SOT's audit table. The SFA pool's "only a SPARE"
+  rule already said why: a facility's published frequencies change by facility management (the Chart Supplement, the
+  LOA), not by a controller clearing a line at the scope. The rule reads config, not a literal id (ADR 0132); a
+  service no Position works (an added `CLR`) stays removable. **An admin hand change (`sot/tools/send.ts`) can still
+  delete one**: intended, it is how a service is retired after the facility file stops naming it (`infra/RUNBOOK.md`).
 - **The SOT decides the rest.** crc-sync sends the change with the controller's id as the actor and acks after the
   SOT answers (`efsp/frequency-send.js`): 200 is ok, with no row (the row comes with the delta); 400 and 409 are
   `VALIDATION_ERROR` with the SOT's detail or text; 404 is `NOT_FOUND`; anything else, or no answer, is the new
@@ -141,11 +154,13 @@ The wire family `efsp-frequency-mutation` (`wire/families/frequency.js`):
   crc-desktop.
 - The APRT panel sends **`aptAtisFrequencySet { icao, band: 'UHF'|'VHF', mhz, requestId }`**; `mhz` a number puts the
   record (no `expect`), `null` (an emptied input) deletes it, a 404 counting as done. It keeps `aptConfigSet`'s gate,
-  any connected session, not the Facility rule, like the runway and info letter beside it. The VHF one must be in the
-  VHF band (`radio/bands.js`), checked before the SOT. The same rule (`atis-frequencies.js`'s `atisBandProblem`)
-  refuses a `SetFrequency`/`AddFrequency` on `<ICAO>/ATIS-VHF` from the FREQUENCIES panel, whose input checks it too,
-  and the ATIS loop skips, with one warning, a VHF record outside the band (an admin hand change). crc-sync answers **`apt-atis-frequency-ack { requestId, ok,
-  reason?, detail? }`**, reasons as section 5.
+  any connected session, not the Facility rule, like the runway and info letter beside it. **APRT is the only editor**
+  (human): the ATIS keys are ATIS everywhere, known by the service name `atis-frequencies.js` already uses. The
+  frequency family refuses them (section 5) and the FREQUENCIES panel shows them read-only (section 7), so one record
+  has one gate. The VHF one must be in the VHF band (`radio/bands.js`, `atis-frequencies.js`'s `atisBandProblem`),
+  checked before the SOT on this path, and the ATIS loop skips, with one warning, a VHF record outside the band (an
+  admin hand change). crc-sync answers **`apt-atis-frequency-ack { requestId, ok, reason?, detail? }`**, reasons as
+  section 5.
 - The `apt-config` message carries `atis: { <ICAO>: { uhf, vhf } }` and `atisState`, and goes out again when an answer
   changes them.
 - **`POST /api/atis-transmit` takes `icao`**, never frequencies (a request carrying them is 400): the loop transmits
@@ -155,10 +170,12 @@ The wire family `efsp-frequency-mutation` (`wire/families/frequency.js`):
 
 - **The FREQUENCIES panel** (`panels/efsp/frequency-panel.js`, `frequency-add-line.js`, `frequency-state.js`) groups
   rows by Facility in file order, then owner; OTHER last and read-only. A row is its service, MHz, who works it (the
-  Positions; on an SFA row its Rack and use) and a grey note (who, when; a wall-clock time marked `WALL`). There is no
-  SET mark and no RESET. REMOVE is on every row of an own Facility, on an SFA row a SPARE only. ADD opens one line: an
-  owner from `frequencyOwners` and a service, or SFA where the Facility has a pool; then the frequency. The ops go by
-  key.
+  Positions; on an SFA row its Rack and use) and a grey note (who, and when in Zulu: the SOT's wall-clock stamp, with
+  no clock mark). There is no SET mark and no RESET. REMOVE is on a row of an own Facility that no Position works, on
+  an SFA row a SPARE only; on a Position's own service it is not drawn. **An ATIS row is read-only**: its value is text,
+  no SET and no REMOVE (APRT is its editor). Both are hidden, not explained, as another Facility's rows (dark cockpit,
+  grey). ADD opens one line: an owner from `frequencyOwners` and a service (`ATIS` and `ATIS-VHF` refused: set on the
+  APRT panel), or SFA where the Facility has a pool; then the frequency. The ops go by key.
 - **Dark cockpit.** An `OLD` answer greys the values under one grey **OLD** per Facility; no answer is one grey
   **FREQUENCIES UNAVAILABLE** and no ADD, in the panel and in the SFA Bay's header (`sfa-state.js`
   `sfaUnavailableLine`, `bay-views.js`). A refusal stays in its row in amber.
@@ -191,7 +208,7 @@ record as `admin` with `expect: 'absent'`.
 | Source | Stands | Gone |
 |---|---|---|
 | **0131** | §4 the channel rule (now the SOT's), §5 a change does not rewrite an assignment and `FREQUENCY_IN_USE`, §7 the panel's place and edit in place | §1 the runtime table and `state/efsp-frequencies.json`; §2 the overlay over shipped defaults; §3 RESET and "last write wins" in crc-sync (the SOT's audit holds every change); §6's ops and row shape; §7's SET mark and RESET |
-| **0138** | §1 adding and removing at run time, an added SFA frequency a SPARE on the next free number; §3 only the acting Position's Facility (`FACILITY_MISMATCH`), now by `frequencyOwners` | §1's op forms and "a shipped row is reset, never removed" (any own service row is removed; on the SFA pool only a SPARE); §2 the `added` rows in the state file; §4's SET mark and `added` note |
+| **0138** | §1 adding and removing at run time, an added SFA frequency a SPARE on the next free number; §3 only the acting Position's Facility (`FACILITY_MISMATCH`), now by `frequencyOwners` | §1's op forms and "a shipped row is reset, never removed" (a service no Position works is removed; a Position's own service and an ATIS record are not; on the SFA pool only a SPARE); §2 the `added` rows in the state file; §4's SET mark and `added` note |
 | **0158 §3** | the band derived from the frequency; one radio per band per Position, the first row of the band | a VHF per Position by a second `positionFrequencies` row, or by an AddFrequency at run time: an added service is worked by no Position until the facility file's `positionServices` names it. "Table order" is now `positionServices` order |
 | **0158 §5** | the UHF/VHF pair, the loop on both, ownership per frequency | the storage: `apt-config.js` and `settings.aprtAtisFreq` no longer hold them; `/api/atis-transmit` takes `icao`, not `frequencies` |
 | **0170 §1** | the record shape, ops and read | "senders `{'admin'}`" for every record domain: a domain may name its senders |
@@ -209,7 +226,7 @@ record as `admin` with `expect: 'absent'`.
 | `crc-sync/src/efsp/sfa-frequencies.js` | the SFA rules, the next SFA key, the hand-change warning |
 | `crc-sync/src/efsp/frequency-send.js` | the send and the SOT's answer as an ack outcome |
 | `crc-sync/src/efsp/wire/families/frequency.js` | the ops, their checks and the change each sends |
-| `crc-sync/src/atis-frequencies.js` | the ATIS records, `aptAtisFrequencySet` |
+| `crc-sync/src/atis-frequencies.js` | the ATIS records, `aptAtisFrequencySet`, `isAtisKey`, the VHF band rule |
 | `crc-desktop/app/public/js/panels/efsp/frequency-{panel,add-line,state}.js` | the panel, its add line, the rows in memory |
 
 ## Consequences

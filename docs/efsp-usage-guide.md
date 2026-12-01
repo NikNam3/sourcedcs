@@ -44,7 +44,7 @@ Built and tested (`npm test` in `crc-sync` and `crc-desktop`, both green per lan
 - **The airspace card lists its flights** (inside and filed through) with **Approve** for whoever approves entry; **transits** through an active MOA, warning or restricted area are requested on the Strip, decided by whoever separates its users and ended by hand with **Transit complete**; a grey `COORD` mark shows a flight filed through one that nobody has coordinated yet. The Strip's airspace badge is amber only while the aircraft is inside an approved airspace that is not active. See §8A.
 - **Jurisdiction areas** — the airspaces panel shows whose airspace an aircraft is in: the LTAG control zone (the tower's), the Incirlik RAPCON (AP's and PAR's), the carrier area, and CENTER's everywhere else. See §8A.
 - **Handoffs are released or not** — the receiver marks the aircraft **Checked in** when the pilot calls, and control moves then (released) or once the aircraft is inside the receiver's airspace (not released); **Request release…** asks for it sooner. See §8.
-- **Frequencies are set at run time** — the FREQUENCIES panel lists the station frequencies the SOT keeps, by Facility and owner, and the SFA pool; a controller edits, adds and removes their own Facility's. See §8N.
+- **Frequencies are set at run time** — the FREQUENCIES panel lists the station frequencies the SOT keeps, by Facility and owner, and the SFA pool; a controller edits and adds their own Facility's, and removes a service no Position works. See §8N.
 - **The mission clock holds while DCS is paused** — the topbar clock reads `PAUSED` and no EFSP time moves. See §8J.
 - **The map needs no MapTiler key to work** — labels are drawn with fonts the app ships, the basemap falls back to a free one when MapTiler refuses, and terrain heights come from DCS itself. See §8O.
 - **Remarks on every Strip** — a one-line RMKS row, the whole remark in a small window on a click; a long value is cut with "…" in its cell. See §4B.
@@ -2314,8 +2314,8 @@ frequency has one value, kept in the source of truth (the SOT), which every CRC 
 to. A frequency no Facility owns is shown last, under **OTHER**, and only reads.
 
 - **A row** shows the service, the frequency, who works it (the Positions, for example `GC`; on an SFA row its Rack and
-  use, for example `freq-2 ROTATION`) and a grey note: who set it, and when in Zulu. **WALL** after the time means it
-  was set while the SOT had no mission time and the wall clock was used.
+  use, for example `freq-2 ROTATION`) and a grey note: who set it, and when in Zulu (real time, not the mission's: a
+  frequency outlives every mission).
 - **You set your own Facility's frequencies**: each Facility's rows are editable from one of its Positions you are
   Primary at; another Facility's rows only read. Signed on to no Position, the panel says "Sign on to a Position to set
   frequencies."
@@ -2324,8 +2324,10 @@ to. A frequency no Facility owns is shown last, under **OTHER**, and only reads.
 - **Add one:** **ADD** beside the Facility's name: pick the owner (or SFA, where the Facility has a pool), type the
   service (up to 12 letters, digits or `-`) and the frequency, Enter. An added service is worked by no Position until
   the facility file names it; an added SFA frequency is a spare and gets its own Rack in `AP`'s SFA Bay.
-- **Remove one:** **REMOVE** on the row. On the SFA pool only a spare can be removed; the initial-contact and rotating
-  frequencies are changed, never removed.
+- **Remove one:** **REMOVE** on the row. Only a service no Position works has it (an added `CLR`, say): a Position's own
+  service (`GND`, `TWR`, …) is changed, never removed. On the SFA pool only a spare can be removed; the initial-contact
+  and rotating frequencies are changed, never removed. Taking a Position's service out for good is a facility-file
+  change and an admin's job.
 - **A frequency already given to a flight is not changed.** An SFA frequency with a flight on it can be neither changed
   nor removed: move or hand off the flight first. A Position's frequency changes no Strip.
 - Values are MHz in the UHF and VHF bands (30–400 MHz, UHF 225–399.975), on a 25 kHz channel or an 8.33 kHz channel name
@@ -2334,7 +2336,9 @@ to. A frequency no Facility owns is shown last, under **OTHER**, and only reads.
   at all the panel shows only **FREQUENCIES UNAVAILABLE**, and so does `AP`'s SFA Bay, whose frequency Racks then
   take no Strip. An SFA Rack whose frequency was removed takes none either. A change that could not be sent says
   "Frequencies unavailable: not sent." in its row.
-- The ATIS frequencies are the airport's `ATIS` (UHF) and `ATIS-VHF` services: set them in the APRT panel, or here.
+- The ATIS frequencies are the airport's `ATIS` (UHF) and `ATIS-VHF` services: they show here but only read; set them
+  in the APRT panel, which also checks that `ATIS-VHF` is in the VHF band. ADD does not take an `ATIS` or `ATIS-VHF`
+  service.
   The airspace frequencies are edited in the airspace editor (§8A), not here. Your SRS radio's own frequencies are in
   crc-desktop's `config.json` and the radio panel.
 
