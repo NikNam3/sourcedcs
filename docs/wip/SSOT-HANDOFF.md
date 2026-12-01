@@ -38,8 +38,8 @@ Start here when you pick up the single-source-of-truth work. Read:
     pending entry); no answer is the new refusal `SOT_UNAVAILABLE`. The SFA rules stay crc-sync's; an admin hand
     change skips them and is logged;
   - `frequency-table.js` and `state/efsp-frequencies.json` are gone, and **the file stops start-up while it exists**;
-  - an SFA Rack with no frequency (no record, or no answer) takes no Strip (`VALIDATION_ERROR`, `board/sfa-placement.js`),
-    and with no answer the SFA Bay shows one grey FREQUENCIES UNAVAILABLE;
+  - an SFA Rack with no frequency (no record, or no answer) takes no Strip (`VALIDATION_ERROR`, Placement's `sfaRackRefusal`,
+    also on CreateStrip and Undo), and with no answer the SFA Bay shows one grey FREQUENCIES UNAVAILABLE;
   - ATIS: the APRT inputs send `aptAtisFrequencySet`, answered `apt-atis-frequency-ack`; `/api/atis-transmit` takes
     `icao`; `apt-config.json`'s `freq`/`vhfFreq` are ignored with a warning;
   - the snapshot carries `frequencies`, `frequencyState` and `frequencyOwnersByFacility`; the SFA Bay carries
@@ -86,16 +86,14 @@ Start here when you pick up the single-source-of-truth work. Read:
 - **Tests on `ssot-p05-freq`** (Task 10, 2026-12-01):
   - unit suites: sot 259 (with the 8 Postgres-only against `postgres:17-alpine`), sot-client 34, sourcedcs-web 163,
     crc-desktop 1953, atobrief 96, infra 55, all passing; sot typecheck, lint and format clean; `soak:selfcheck` PASS;
-  - **crc-sync 3145/3146: `tests/board-seam.test.mjs` fails** (also alone): `board/ops/move-strip.js` and
-    `board/ops/transfer-strip.js` require `../sfa-placement` (from `f4407652`), a sibling under `board/`, which the
-    seam forbids. Open: fix before the merge;
+  - crc-sync 3145/3146 at Task 10: `tests/board-seam.test.mjs` failed (the SFA check sat in a `board/` sibling);
+    fixed in the final fix wave (`83645645`, the check moved to Placement);
   - freeze: 38 of 59 differed, every path a frequency one (rows, `frequencyState`, `frequencyOwnersByFacility`, a
     Position's frequencies and monitoring, the SFA Bay's `sfaPool`/`poolRackIds`, facility-default hashes);
     re-recorded alone (`f5c944a0`), 59/59 after;
   - Playwright (full, 2 lanes): 295/311. 13 failures passed alone (load-sensitive; the run was slowed by the machine).
-    **3 fail alone too**: `gclc-combine.spec.js` (both tests) and `consol-hat.spec.js` "LC signs off with a Strip"
-    still expect the old facility values `TWR 251.0, GND 275.8`, while the harness SOT now holds the fixture's
-    `233.95`/`371.35`. Open: the specs follow the imported values;
+    3 failed alone too (`gclc-combine.spec.js` x2, `consol-hat.spec.js`): they expected the old facility values;
+    fixed in `e3661253` (they read the fixture), 6/6 alone after;
   - rehearsal against copies of prod's files (`efsp-frequencies.json`, `apt-config.json`, the old container's
     `efsp-facility-incirlik.json`): `import-frequencies.ts` into a harness SOT printed `frequencies.all 19`; a second
     run refused (exit 2), `--resume` kept all 19. `frequencies/all` held: `CVN-72/APP1` 339.5, `CVN-72/APP2` 339.6,
