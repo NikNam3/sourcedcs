@@ -154,6 +154,7 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {object} deps
  * @param {{lookup: Function, list: Function}} deps.flightPlans the DD1801 reader (app/sot-collections.js)
  * @param {object} deps.atisStore
+ * @param {object} deps.atisFrequencies atis-frequencies.js: the frequencies the ATIS loop transmits on
  * @param {object} deps.grpcClient
  * @param {object} deps.wsHub `setAtisActive`, `getMissionData`
  * @param {object} deps.stereoRoutes
@@ -162,10 +163,11 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {object} deps.efspInstrumentation `metricsHttp`, `trafficCountHttp`
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  */
-function mountApiRoutes(app, { flightPlans, atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation, terrainStore, serverResources = null }) {
+function mountApiRoutes(app, { flightPlans, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation, terrainStore, serverResources = null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
-  // ATIS on one or two frequencies (docs/adr/0158 §5); ownership per frequency, see src/atis-store.js and src/atis-transmit.js.
-  app.post('/api/atis-transmit', auth.requireAuth, createAtisTransmitHandler({ atisStore, grpcClient, wsHub }));
+  // ATIS on the airport's one or two frequency records (docs/adr/0158 §5, docs/wip/DES-SSOT-P05-FREQ.md §5.4); ownership per
+  // frequency, see src/atis-store.js and src/atis-transmit.js.
+  app.post('/api/atis-transmit', auth.requireAuth, createAtisTransmitHandler({ atisStore, grpcClient, wsHub, atisFrequencies }));
 
   app.get('/api/srs-clients', auth.requireAuth, (_req, res) => {
     grpcClient.getSrsClients()

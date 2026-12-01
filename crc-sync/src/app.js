@@ -28,6 +28,7 @@ const { statePaths } = require('./state-paths');
 const { createFacilityConfig } = require('./efsp/facility-config');
 const { createStereoRoutes } = require('./efsp/stereo-routes');
 const { createAptConfig } = require('./apt-config');
+const { createAtisFrequencies } = require('./atis-frequencies');
 const { loadSessionConfig } = require('./session-config');
 const { indicatedAltFt } = require('./altimetry');
 const { MissionClock, WALL_CLOCK } = require('./mission-clock');
@@ -168,6 +169,10 @@ function createApp(deps = {}) {
     airborneEvidence: (strip) => { const hints = hintsLink.get(); return !!hints && hints.getAll().some(h => h.stripId === strip.stripId && h.kind === 'AIRBORNE_ADVANCE'); },
   });
 
+  // The airports' ATIS frequencies are SOT records (docs/wip/DES-SSOT-P05-FREQ.md §5.4): an answer that changes them sends the
+  // apt-config message again.
+  const atisFrequencies = createAtisFrequencies({ serviceFrequencies: efsp.serviceFrequencies, onChange: () => hubLink.get().broadcastAptConfig() });
+
   // ── The radar picture (docs/adr/0042) and what a controller is told about a contact (docs/adr/0059) ───────────────
   const radarPicture = buildRadarPicture({ env, hubLink, trackStore, efsp, facilityConfig: efspFacilityConfig, ownCoalition, collabStore, srsClient, grpcClient, theaterContext });
   const { picture, surveillance } = radarPicture;
@@ -203,7 +208,7 @@ function createApp(deps = {}) {
   const sessionConfig = loadSessionConfig();
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
-    wallClock: WALL_CLOCK, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, pendingSignOffs,
+    wallClock: WALL_CLOCK, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
     // After any EFSP delivery: obligations re-evaluated at once rather than on the next 15 s sweep (docs/adr/0067).
     onEfspChange: monitors.recheckObligations,
     timeTick: serverResources.time,
@@ -220,7 +225,7 @@ function createApp(deps = {}) {
   const missionPicture = wireMissionPicture({ references: collections.references, airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater: () => airspaceCalendar.notify() });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  mountApiRoutes(app, { flightPlans: collections.flightPlans, atisStore, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });
+  mountApiRoutes(app, { flightPlans: collections.flightPlans, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.
   // Required only here: test-reset.js mints its boot id (crypto.randomUUID) when loaded, and the soak's

@@ -4,6 +4,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const { presentTrack, presentable, labelPart } = require('./surveillance/presentation');
 const { createSurveillance } = require('./surveillance');
 const { createAptConfig } = require('./apt-config');
+const { createAtisFrequencies } = require('./atis-frequencies');
 const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
@@ -63,11 +64,14 @@ class WsHub {
    * @param {(name:string, fn:Function, periodMs:number) => *} [deps.timeTick] times the 500 ms feed tick as `hub-feed` (server-resources.js, docs/adr/0141).
    * @param {{setSuppressed: Function}} [deps.conflictAlert] the CA/MCI monitor (conflict-alert.js), for a controller's suppress
    *   (docs/adr/0145). Absent: every suppress is refused.
+   * @param {object} [deps.atisFrequencies] atis-frequencies.js: the airports' ATIS frequency records the apt-config message
+   *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
    */
-  constructor({ trackStore, collabStore, efsp = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null }) {
+  constructor({ trackStore, collabStore, efsp = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
     this._conflictAlert = conflictAlert;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
     this._aptConfig = aptConfig; // per-airport ATIS config, built by the composition root
+    this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the apt-config message
     this._wall = wallClock;
     this._signOnGraceMs = signOnGraceMs;
     this._pendingSignOff = pendingSignOffs; // controllerId -> { session, dueAt } (wall time): a closed session still holding its Positions
@@ -375,7 +379,19 @@ class WsHub {
   // field of `game-time`: it is a few hundred numbers that change once per
   // mission load or mission day, and `game-time` goes out every 5 s.
   _theaterMsg() { return { version: VERSION, type: 'theater', ...this._theater.wireBody() }; }
-  _aptConfigMsg() { return { version: VERSION, type: 'apt-config', airports: this._aptConfig.getAptConfig() }; }
+  // The airports' runway, info letter and manual weather (apt-config.js), and their ATIS frequencies from the SOT's records
+  // (atis-frequencies.js: `atis`, and `atisState` OK, OLD or NONE).
+  _aptConfigMsg() { return { version: VERSION, type: 'apt-config', airports: this._aptConfig.getAptConfig(), ...this._atisFrequencies.view() }; }
+
+  /** The apt-config message again, to everyone: the composition root calls it when an answer changes the ATIS records. */
+  broadcastAptConfig() { this._broadcast(this._aptConfigMsg()); }
+
+  /** One aptAtisFrequencySet (atis-frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
+  async _setAtisFrequency(ws, session, msg) {
+    const outcome = await this._atisFrequencies.set(msg, { sub: session.controllerId, name: session.controllerId });
+    if (ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ version: VERSION, type: 'apt-atis-frequency-ack', requestId: msg.requestId ?? null, ...outcome }));
+  }
   _initMsg() {
     return {
       version:   VERSION,
@@ -812,11 +828,16 @@ class WsHub {
       return;
     }
 
-    // Per-airport ATIS config (freq / runway / info letter / manual wx) —
+    // Per-airport ATIS config (runway / info letter / manual wx) —
     // same squadron-wide-config deal, keyed by airport (msg.key) instead of
     // a single flat object.
     if (msg.type === 'aptConfigSet') {
       if (this._aptConfig.setAptConfig(msg.key, msg)) this._broadcast(this._aptConfigMsg());
+      return;
+    }
+    // An airport's ATIS frequency (docs/wip/DES-SSOT-P05-FREQ.md §5.4): aptConfigSet's gate, any connected session.
+    if (msg.type === 'aptAtisFrequencySet') {
+      this._setAtisFrequency(ws, session, msg).catch(err => log.error('ATIS frequency set failed', { error: err && err.message }));
       return;
     }
 

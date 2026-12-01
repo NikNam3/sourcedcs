@@ -4,23 +4,20 @@
 // UHF and its optional VHF). DCS-gRPC's TransmitRequest carries a single frequency, so a tick starts one SRS Transmit
 // per frequency, concurrently, and answers once every one has finished: the client's loop waits for that answer before
 // its next tick. Ownership stays per frequency in AtisStore; a start is refused whole when any of its frequencies is
-// held by another client, and says which one. A stop releases (and cancels) every frequency it names.
+// held by another client, and says which one. A stop releases (and cancels) every frequency of that loop.
+//
+// The frequencies are the airport's ATIS records, `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF` (atis-frequencies.js,
+// docs/wip/DES-SSOT-P05-FREQ.md §5.4): a request names the airport (`icao`), never a frequency. What each owner's loop
+// on an airport last started on is kept here, so a record changed mid-loop releases the frequency no longer used at the
+// next tick, and a stop releases what the loop started even when the records have changed since.
 
-const MAX_FREQUENCIES = 2;
+const hzOf = (mhz) => Math.round(mhz * 1e6);
 
-/**
- * The request's frequencies in Hz, or an error string. One or two, each a positive whole number of Hz, no repeats.
- * @param {unknown} list
- * @returns {{frequencies: number[]}|{error: string}}
- */
-function parseFrequencies(list) {
-  if (!Array.isArray(list) || list.length < 1 || list.length > MAX_FREQUENCIES) {
-    return { error: `frequencies must list one or ${MAX_FREQUENCIES} frequencies in Hz` };
-  }
-  const frequencies = list.map(Number);
-  if (!frequencies.every(f => Number.isSafeInteger(f) && f > 0)) return { error: 'each frequency must be a positive whole number of Hz' };
-  if (new Set(frequencies).size !== frequencies.length) return { error: 'frequencies must not repeat' };
-  return { frequencies };
+/** The airport's ATIS frequencies in Hz, UHF first: the records', never the request's. Empty with no UHF record. */
+function frequenciesOf(atisFrequencies, icao) {
+  const { uhf, vhf } = atisFrequencies.mhzOf(icao);
+  if (uhf == null) return [];
+  return [...new Set(vhf == null ? [hzOf(uhf)] : [hzOf(uhf), hzOf(vhf)])]; // one record equal to the other: one transmit
 }
 
 function mhzText(hz) { return (hz / 1e6).toFixed(3); }
@@ -30,23 +27,34 @@ function mhzText(hz) { return (hz / 1e6).toFixed(3); }
  * @param {import('./atis-store')} deps.atisStore
  * @param {{transmitAtis: (opts: object) => {call: object|null, promise: Promise<object>}}} deps.grpcClient
  * @param {{setAtisActive: (list: object[]) => void}} deps.wsHub
+ * @param {{mhzOf: (icao: string) => {uhf: number|null, vhf: number|null}}} deps.atisFrequencies atis-frequencies.js
  * @returns {(req: {body?: object}, res: object) => void}
  */
-function createAtisTransmitHandler({ atisStore, grpcClient, wsHub }) {
+function createAtisTransmitHandler({ atisStore, grpcClient, wsHub, atisFrequencies }) {
   const broadcast = () => wsHub.setAtisActive(atisStore.getActive());
+  const loops = new Map(); // `${ownerId} ${icao}` -> the Hz its last tick started on
 
   return function atisTransmit(req, res) {
     const body = req.body || {};
-    const { ownerId, stop } = body;
+    const { ownerId, icao, stop } = body;
     if (!ownerId) return res.status(400).json({ error: 'ownerId is required' });
-    const parsed = parseFrequencies(body.frequencies);
-    if ('error' in parsed) return res.status(400).json({ error: parsed.error });
-    const { frequencies } = parsed;
+    if (typeof icao !== 'string' || !icao) return res.status(400).json({ error: 'icao is required' });
+    if (body.frequencies !== undefined || body.frequency !== undefined) {
+      return res.status(400).json({ error: "the frequencies are the airport's ATIS records: send icao, not frequencies" });
+    }
+    const loopKey = `${ownerId} ${icao}`;
+    const frequencies = frequenciesOf(atisFrequencies, icao);
+    const last = loops.get(loopKey) || [];
 
     if (stop) {
-      for (const f of frequencies) atisStore.stop(f, ownerId);
+      for (const f of new Set([...last, ...frequencies])) atisStore.stop(f, ownerId);
+      loops.delete(loopKey);
       broadcast();
       return res.json({ ok: true });
+    }
+
+    if (!frequencies.length) {
+      return res.status(404).json({ error: `${icao} has no ATIS frequency (${icao}/ATIS)`, reason: 'no-frequency' });
     }
 
     const refused = atisStore.firstRefused(frequencies, ownerId);
@@ -56,6 +64,10 @@ function createAtisTransmitHandler({ atisStore, grpcClient, wsHub }) {
         reason: 'in-use', frequency: refused,
       });
     }
+
+    // A record changed mid-loop: the frequency no longer used is released (stop only touches this owner's own entries).
+    for (const f of last) if (!frequencies.includes(f)) atisStore.stop(f, ownerId);
+    loops.set(loopKey, frequencies);
 
     // What grpc-client.js's transmitAtis reads, with one frequency each.
     const { ssml, text, coalition, position, lat, lon, alt, clientName } = body;
@@ -79,4 +91,4 @@ function createAtisTransmitHandler({ atisStore, grpcClient, wsHub }) {
   };
 }
 
-module.exports = { createAtisTransmitHandler, parseFrequencies };
+module.exports = { createAtisTransmitHandler };

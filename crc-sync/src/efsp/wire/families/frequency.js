@@ -2,7 +2,7 @@
 
 const { sfaProblem, nextSfaKey, isSfaKey } = require('../../sfa-frequencies');
 const { splitKey } = require('../../frequency-config');
-const log = require('../../../log').logger('efsp:frequency-ops');
+const { outcomeOf, sendOwnChange } = require('../../frequency-send');
 
 const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 
@@ -57,36 +57,15 @@ function plan(ctx, msg) {
   return { key, body: { op: 'put', key, record: { mhz: op.mhz }, expect: op.kind === 'SetFrequency' ? 'present' : 'absent' } };
 }
 
-/** The ack's outcome for the SOT's answer to a send (sot-client's `send`). */
-function outcomeOf(answer) {
-  if (answer && answer.ok === true) return { ok: true };
-  const status = answer && answer.status;
-  const error = (answer && answer.error) || 'no answer';
-  if (status === 400) return { ok: false, reason: 'VALIDATION_ERROR', detail: answer.detail || error };
-  if (status === 404) return { ok: false, reason: 'NOT_FOUND', detail: error };
-  if (status === 409) return { ok: false, reason: 'VALIDATION_ERROR', detail: error };
-  return { ok: false, reason: 'SOT_UNAVAILABLE', detail: status ? `the SOT did not take the change (HTTP ${status}: ${error})` : `the SOT did not answer (${error})` };
-}
-
 /**
- * Sends the op's change and resolves with the SOT's answer as an outcome, `id` the key. The key is noted as crc-sync's
- * own change before the send and dropped when the send fails (not a 200), so the hand-change warning stays right
- * (service-frequencies.js).
+ * Sends the op's change and resolves with the SOT's answer as an outcome, `id` the key (frequency-send.js, which also
+ * keeps the hand-change warning right).
  */
 async function applyAsync(ctx, session, msg) {
   const planned = plan(ctx, msg);
   if (planned.refusal) return { ...planned.refusal, id: opOf(msg).key };
   const { key, body } = planned;
-  const frequencies = ctx.serviceFrequencies;
-  frequencies.noteOwnChange(key);
-  let answer;
-  try {
-    answer = await frequencies.sendChange(body, { sub: session.controllerId, name: session.controllerId });
-  } catch (err) {
-    log.warn('send to the SOT failed', { key, error: err && err.message });
-    answer = { ok: false, status: 0, error: (err && err.message) || 'send failed' };
-  }
-  if (!(answer && answer.ok === true) && !(answer && answer.status === 200)) frequencies.dropOwnChange(key);
+  const answer = await sendOwnChange(ctx.serviceFrequencies, key, body, { sub: session.controllerId, name: session.controllerId });
   return { ...outcomeOf(answer), id: key };
 }
 

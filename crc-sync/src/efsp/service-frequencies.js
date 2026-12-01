@@ -82,7 +82,8 @@ function buildRows(facilityId, config, keys, records, state) {
  * @returns {{ start: (sot: object|null) => void, noteAnswer: (known: object|null) => void, rowsFor: (facilityId: string|null) => object[],
  *   getAll: () => object[], state: () => 'OK'|'OLD'|'NONE', recordOf: (key: string) => object|null, inUse: Function,
  *   sendChange: (body: object, actor: object) => Promise<object>, noteOwnChange: (key: string) => void,
- *   dropOwnChange: (key: string) => void, stop: () => void }}
+ *   dropOwnChange: (key: string) => void, watch: (fn: () => void) => () => void, stop: () => void }}
+ *   `watch(fn)` calls fn after every answer (and returns the unwatch): a reader of its own records compares them itself.
  */
 function createServiceFrequencies({ sot = null, facilityConfig, onChange = () => {}, inUse = () => false, flightsOn = () => [] } = {}) {
   let follower = null;
@@ -92,6 +93,7 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
   let rows = new Map(); // facilityId (null: OTHER) -> rows
   let said = new Map(); // facilityId -> what its delta said last (state and rows)
   const ownPending = new Set(); // keys crc-sync has sent a change to, until an answer changes them
+  const watchers = new Set(); // other readers told of every answer (atis-frequencies.js)
 
   const groups = () => [...facilityConfig.getFacilityIds(), null];
 
@@ -149,6 +151,9 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     rows = next;
     said = nextSaid;
     if (changed.length) onChange(changed);
+    for (const fn of watchers) {
+      try { fn(); } catch (err) { log.error('frequency watcher failed', { error: err && err.message }); }
+    }
   }
 
   function start(sotClient) {
@@ -183,6 +188,7 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     inUse,
     sendChange,
     noteOwnChange: (key) => { ownPending.add(key); },
+    watch: (fn) => { watchers.add(fn); return () => watchers.delete(fn); },
     dropOwnChange: (key) => { ownPending.delete(key); },
   };
 }

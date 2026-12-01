@@ -2,6 +2,7 @@
   "protocol": 9,
   "surface": {
     "clientToServer": [
+      "aptAtisFrequencySet",
       "aptConfigSet",
       "clearDeclare",
       "clearRename",
@@ -22,6 +23,7 @@
       "rename"
     ],
     "serverToClient": [
+      "apt-atis-frequency-ack",
       "apt-config",
       "atis",
       "coverage",
@@ -432,6 +434,8 @@
       ],
       "apt-config": [
         "airports",
+        "atis",
+        "atisState",
         "type",
         "version"
       ],
