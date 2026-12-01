@@ -45,10 +45,15 @@ async function withApp(fn: (baseUrl: string, db: Db) => Promise<void>): Promise<
   let server: Server | undefined;
   try {
     await migrate(db);
-    server = createApp({ env: ENV, db, registry: servedRegistry({ name: 'sim', items: {} }, () => NOW) }).listen(
-      0,
-      '127.0.0.1',
-    );
+    server = createApp({
+      env: ENV,
+      db,
+      registry: servedRegistry(
+        { name: 'sim', items: {} },
+        () => NOW,
+        () => null,
+      ),
+    }).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server?.once('listening', resolve));
     await fn(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}`, db);
   } finally {

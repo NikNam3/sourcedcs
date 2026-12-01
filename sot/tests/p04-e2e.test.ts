@@ -43,7 +43,11 @@ async function withApp(fn: (baseUrl: string, db: Db) => Promise<void>): Promise<
   let server: Server | undefined;
   try {
     await migrate(db);
-    const registry = servedRegistry(SIM_STUB, () => NOW);
+    const registry = servedRegistry(
+      SIM_STUB,
+      () => NOW,
+      () => null,
+    );
     server = createApp({ env: ENV, db, registry }).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server?.once('listening', resolve));
     await fn(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}`, db);

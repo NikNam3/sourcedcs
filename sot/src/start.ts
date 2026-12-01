@@ -48,9 +48,11 @@ export async function startSot({ env, openDb, backoffCapMs }: StartOptions): Pro
     // in-process subscription, not an app stream). A theater with no record has no offset: sim.time answers NONE.
     const offsets = followUtcOffsets({ db, hub });
     const sim = buildSim({ db, hub, offsets: () => offsets.current() });
-    // Plans and bookings are real-world records: their clock is the wall clock, never the sim's.
+    // Plans and bookings are real-world records: their clock is the wall clock, never the sim's. A frequency's setAt
+    // is the sim's Zulu, the wall clock only when the sim has none.
     const now = () => new Date();
-    const app = createApp({ env, db, hub, registry: servedRegistry(sim.domain, now) });
+    const registry = servedRegistry(sim.domain, now, () => sim.clock.zuluNow());
+    const app = createApp({ env, db, hub, registry });
     const applied = await migrate(db);
     if (applied.length > 0) console.log(`migrations applied: ${applied.join(', ')}`);
     await offsets.load();

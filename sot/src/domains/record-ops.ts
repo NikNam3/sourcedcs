@@ -82,7 +82,7 @@ export function createRecordTable(schema: string, table: string): RecordTable {
   };
 }
 
-export type RecordItemSpec<R> = {
+export type RecordItemSpec<R, S = R> = {
   table: RecordTable;
   /** App ids allowed to send changes; app admin when not given. */
   senders?: ReadonlySet<string>;
@@ -93,13 +93,14 @@ export type RecordItemSpec<R> = {
   validateRecord(key: string, record: Record<string, unknown>): Checked<R>;
   /** Cross-record rules, in the change transaction before the write. They refuse with DomainRefusal(409, …). */
   rules?(tx: Db, op: RecordOp<R>): Promise<void>;
-  /** What is stored for a put: the checked record with what the SOT adds to it. After the rules, before the write. */
-  stamp?(record: R, ctx: ApplyContext): R;
+  /** What is stored for a put: the checked record with what the SOT adds to it (S, the stored shape). After the
+   *  rules, before the write. */
+  stamp?(record: R, ctx: ApplyContext): S;
 };
 
 const ADMIN_ONLY: ReadonlySet<string> = new Set(['admin']);
 
-export function createRecordItem<R>(spec: RecordItemSpec<R>): ItemDef {
+export function createRecordItem<R, S = R>(spec: RecordItemSpec<R, S>): ItemDef {
   return {
     senders: spec.senders ?? ADMIN_ONLY,
     validate(body) {
