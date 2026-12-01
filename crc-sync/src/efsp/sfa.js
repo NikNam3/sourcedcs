@@ -45,4 +45,15 @@ function rackForFrequency(bay, config, mhz) {
   return entry ? entry.rackId : null;
 }
 
-module.exports = { SFA_USE, poolEntryFor, isSfaBay, frequencyForRack, rackForFrequency };
+/**
+ * True when `rackId` is a Rack of the SFA pool of `bay` that has no frequency: the SOT holds no record for its service,
+ * or crc-sync has no answer (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md §5.2). A Strip is not placed there: the Rack
+ * IS its frequency, and a flight on a Rack with none would have no frequency it was given.
+ */
+function rackWithoutFrequency(bay, config, rackId) {
+  if (!isSfaBay(bay, config)) return false;
+  const entry = poolEntryFor(config, rackId);
+  return !!entry && entry.mhz == null;
+}
+
+module.exports = { SFA_USE, poolEntryFor, isSfaBay, frequencyForRack, rackForFrequency, rackWithoutFrequency };

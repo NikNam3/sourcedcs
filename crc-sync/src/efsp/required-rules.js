@@ -13,7 +13,7 @@ const REQUIRED_RULES = [
   'conversionFor', 'coordinationEligibleState', 'correlationHolderOfTrack', 'bindTrackOnStart', 'endTrackBinding', 'consolidatedAt', 'divertDestinationFor', 'drainMarsaRegimeWrites', 'facilityId', 'fieldAirport', 'formationEligibility', 'runwayStatusFor',
   'handBackTargetsFor', 'handBackTo', 'isAirspaceUsingAgency', 'isBlockVisible', 'isStaffed', 'isSelfCoordinated', 'isValidStripType', 'isValidState',
   'liveStripsForFlightData', 'marsaInterlockFor', 'mayActBesideOwner', 'peerBoard', 'regimeLocation', 'resolveBlockTarget', 'retireMarsaForFlightData',
-  'sfaFrequencyFor', 'sfaRackFor', 'standingReleases', 'tofiCounterparts',
+  'sfaFrequencyFor', 'sfaRackFor', 'sfaRackWithoutFrequency', 'standingReleases', 'tofiCounterparts',
   'tofiEligibleState', 'validateCarrierHandoff', 'voidMarsaForAssignment',
 ];
 

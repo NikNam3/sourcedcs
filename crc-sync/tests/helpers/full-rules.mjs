@@ -67,6 +67,7 @@ export const DEFAULT_RULES = {
   retireMarsaForFlightData: () => null,
   sfaFrequencyFor: () => null,
   sfaRackFor: () => null,
+  sfaRackWithoutFrequency: () => false,
   standingReleases: [],
   tofiCounterparts: (positionId) => require('../../src/efsp/permission.js').tofiCounterparts(positionId),
   tofiEligibleState: (stripType) => coordination.tofiEligibleState(stripType),

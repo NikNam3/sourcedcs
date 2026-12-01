@@ -11,15 +11,23 @@
 
 const { test, expect } = require('./helpers/test');
 const { openPanel } = require('./helpers/app');
+const { restoreFrequencies } = require('./helpers/sot');
 
 test.describe.configure({ mode: 'serial', timeout: 120000 });
 test.use({ resetScope: 'file' });
 
 const shot = (page, name) => page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: false });
 
+// What the tests change, as the harness imported it (sot/tests/fixtures/frequencies/), and the keys they add. Put back
+// after every test, passed or not: the SOT outlives crc-sync's resets, and l18-incirlik and par-panel on the same lane
+// read the SFA pool.
+const IMPORTED = { 'LTAG/GND': 371.35, 'LTAG/SFA-5': 236.1 };
+const ADDED = ['LTAG/CLR', 'LTAG/SFA-6'];
+
 const _contexts = [];
 test.afterEach(async () => {
   while (_contexts.length) await _contexts.pop().close().catch(() => {});
+  await restoreFrequencies(IMPORTED, ADDED);
   await new Promise((r) => setTimeout(r, 300));
 });
 

@@ -1,6 +1,7 @@
 'use strict';
 
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
+const { sfaRackRefusal } = require('../sfa-placement');
 
 function _applyMoveStrip(ctx, strip, op, by) {
   const bayCheck = ctx.placement.requireKnownBay(op.bayId, strip);
@@ -9,6 +10,8 @@ function _applyMoveStrip(ctx, strip, op, by) {
   if (!check.ok) return { ok: false, reason: check.reason, detail: check.detail, strip };
   const full = ctx.placement.bayFullRefusal(op.bayId, strip);
   if (full) return { ok: false, reason: full.reason, detail: full.detail, strip };
+  const noFrequency = sfaRackRefusal(ctx, strip, op.bayId, op.rackId);
+  if (noFrequency) return { ...noFrequency, strip };
 
   strip.bayId = op.bayId;
   strip.rackId = op.rackId;

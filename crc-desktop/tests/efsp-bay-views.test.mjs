@@ -32,8 +32,9 @@ let now = Date.UTC(2026, 5, 1, 9, 0);
 // feeds them through applyEfspSnapshot, sendEfspSetPositions and setEfspSender instead of stubbing globals.
 const syncBoard = () => applyEfspSnapshot({
   strips: Object.values(strips), flightDataList: Object.entries(flightDataList).map(([flightDataId, f]) => ({ flightDataId, ...f })),
-  positions: [], bays: allBays(), boardSeq: 1,
+  positions: [], bays: allBays(), boardSeq: 1, frequencyState,
 });
+let frequencyState = 'OK'; // the SOT answered (crc-sync's snapshot `frequencyState`, docs/adr/0171)
 const setHeld = (h) => {
   signedOn = h;
   for (const f of ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'RANGES']) sendEfspSetPositions(f, signedOn[f] || []);
@@ -55,7 +56,7 @@ const rackEl = (b, rackId) => { const el = makeElement('div'); el.className = 'e
 const containerFor = (b) => { const c = makeElement('div'); for (const r of b.rackIds) c.appendChild(rackEl(b, r)); return c; };
 const click = (el) => (el._listeners.click || []).forEach(fn => fn({ stopPropagation() {} }));
 
-test.beforeEach(() => { setGlobals(); setHeld({}); clearBoard(); });
+test.beforeEach(() => { setGlobals(); setHeld({}); frequencyState = 'OK'; clearBoard(); });
 
 test('the descriptor flags reach a client exactly as the server sends them (the mount reads nothing else)', () => {
   assert.equal(bay('cv-prifly-charlie').view, undefined, 'PriFly has no leg board (live test U19, docs/adr/0137; Bay since docs/adr/0157)');
@@ -140,6 +141,25 @@ test('sfa header: every pool frequency is a row, grey; a rotating one shows who 
   const heads = all.filter(e => e.className === 'efsp-rack-header').map(e => e.textContent);
   assert.deepEqual(heads, ['232.100 · INIT', '233.100 · AP', '234.100 · PAR', '235.100 · AP', '236.100 · SPARE']);
   assert.ok([...c.children].filter(x => x.className === 'efsp-rack').every(r => r.style.display === ''), 'the SFA racks ARE the frequencies and stay');
+});
+
+test('sfa header with no SOT answer: one grey FREQUENCIES UNAVAILABLE in place of the frequencies, the Racks named by id', () => {
+  frequencyState = 'NONE';
+  syncBoard();
+  const b = bay('ap-sfa');
+  const c = containerFor(b);
+  renderBayDescriptorView(c, b);
+  const all = descendants(c);
+  const lines = all.filter(e => e.className === 'efsp-sfa-unavailable');
+  assert.deepEqual(lines.map(e => e.textContent), ['FREQUENCIES UNAVAILABLE']);
+  assert.equal(all.filter(e => e.className === 'efsp-sfa-row').length, 0, 'no frequency rows');
+  assert.deepEqual(all.filter(e => e.className === 'efsp-rack-header').map(e => e.textContent), b.rackIds);
+  const css = fs.readFileSync(path.join(import.meta.dirname, '..', 'app', 'public', 'css', 'efsp-pattern-final.css'), 'utf8');
+  assert.match(css, /\.efsp-sfa-unavailable \{ color: var\(--efsp-muted/, 'grey, the muted text token');
+  frequencyState = 'OLD';
+  syncBoard();
+  renderBayDescriptorView(c, b);
+  assert.equal(descendants(c).filter(e => e.className === 'efsp-sfa-unavailable').length, 0, 'an OLD answer still shows its values');
 });
 
 test('Hand off to PAR sends the ordinary transfer as the Strip\'s owner and goes dead on the press; off a rotating frequency there is no button', () => {

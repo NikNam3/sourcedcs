@@ -138,4 +138,4 @@ function wipeState(stateDir) {
   seedAirspaces(stateDir);
 }
 
-module.exports = { SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, STEREO_FIXTURE, SOT_WEB_KEY, syncEnv, sotEnv, importEnv, sotPort, syncPortOf, seedState, wipeState };
+module.exports = { SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, STEREO_FIXTURE, SOT_WEB_KEY, SOT_ADMIN_KEY, syncEnv, sotEnv, importEnv, sotPort, syncPortOf, seedState, wipeState };

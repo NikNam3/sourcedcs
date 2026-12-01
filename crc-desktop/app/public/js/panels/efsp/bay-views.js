@@ -5,7 +5,8 @@ import {
 import { parTerminalOp, parTerminalRecorded, parTerminals } from './par-model.js';
 import { carrierFinalDistanceText } from './carrier-final-distance.js';
 import { onEfspChanged } from './efsp-change-bus.js';
-import { FINAL_HANDOFF_LABEL, FINAL_RECEIVER, finalHandoffOffered, finalHandoffOp, sfaBayOf, sfaRows } from './sfa-state.js';
+import { FINAL_HANDOFF_LABEL, FINAL_RECEIVER, finalHandoffOffered, finalHandoffOp, sfaBayOf, sfaRows, sfaUnavailableLine } from './sfa-state.js';
+import { getFrequencyState } from './frequency-state.js';
 import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 
 // Bay descriptor views (crc-sync docs/adr/0075, 0093): a Bay whose descriptor says
@@ -116,6 +117,20 @@ function _renderSfaHeader(container, bay) {
   const box = document.createElement('div');
   box.className = 'efsp-sfa-header';
   box.dataset.bayView = 'sfa-freqs';
+  // No SOT answer: one grey line in place of the frequencies (dark cockpit), and the Racks name no frequency.
+  const unavailable = sfaUnavailableLine(getFrequencyState());
+  if (unavailable) {
+    const line = document.createElement('div');
+    line.className = 'efsp-sfa-unavailable';
+    line.textContent = unavailable;
+    box.appendChild(line);
+    _replace(mount, box);
+    for (const el of _racksOf(container)) {
+      const head = [...el.children].find(c => typeof c.className === 'string' && c.className.split(/\s+/).includes('efsp-rack-header'));
+      if (head) head.textContent = el.dataset.rackId;
+    }
+    return;
+  }
   const rows = document.createElement('div');
   rows.className = 'efsp-sfa-rows';
   for (const row of rowsModel) {

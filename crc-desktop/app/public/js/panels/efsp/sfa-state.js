@@ -20,6 +20,13 @@ export const FINAL_HANDOFF_LABEL = 'Hand off to PAR';
 // crc-sync sfa.js's SFA_USE (the facility config's pool `use`).
 export const SFA_USE = Object.freeze({ ROTATION: 'ROTATION', INITIAL_CONTACT: 'INITIAL_CONTACT', SPARE: 'SPARE' });
 
+/**
+ * The one grey line the SFA Bay's header shows instead of its frequencies, or null (crc-sync docs/adr/0171,
+ * docs/wip/DES-SSOT-P05-FREQ.md §5.2): with no SOT answer (`frequencyState` NONE) the Racks have no frequency and crc-sync
+ * places no Strip on them. An OLD answer still has its values, which the header shows.
+ */
+export function sfaUnavailableLine(frequencyState) { return frequencyState === 'NONE' ? 'FREQUENCIES UNAVAILABLE' : null; }
+
 /** `232.100`, the way a controller reads a UHF frequency. */
 export function sfaFrequencyText(mhz) { return Number.isFinite(mhz) ? mhz.toFixed(3) : '--'; }
 

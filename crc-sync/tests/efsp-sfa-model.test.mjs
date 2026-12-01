@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-const { frequencyForRack, rackForFrequency, isSfaBay } = createRequire(import.meta.url)('../src/efsp/sfa.js');
+const { frequencyForRack, rackForFrequency, isSfaBay, rackWithoutFrequency } = createRequire(import.meta.url)('../src/efsp/sfa.js');
 
 // The SFA lookups the Board's rules forward to (facility-rules.js sfaFrequencyFor/sfaRackFor), pure.
 const SFA = { pool: [{ rackId: 'R1', mhz: 134.1 }, { rackId: 'R2', mhz: 134.2 }] };
@@ -19,4 +19,13 @@ test('an unknown Rack or frequency, a non-SFA Bay, or no SFA config answers null
   assert.equal(rackForFrequency(null, SFA, 134.1), null);
   assert.equal(frequencyForRack(BAY, null, 'R1'), null);
   assert.equal(isSfaBay(BAY, SFA), true);
+});
+
+test('a pool Rack with no frequency (no SOT record, or no answer) is told apart from a Rack that is not in the pool', () => {
+  const pool = { pool: [{ rackId: 'R1', mhz: 134.1 }, { rackId: 'R2', mhz: null }] };
+  assert.equal(rackWithoutFrequency(BAY, pool, 'R2'), true);
+  assert.equal(rackWithoutFrequency(BAY, pool, 'R1'), false);
+  assert.equal(rackWithoutFrequency(BAY, pool, 'R9'), false, 'not a pool Rack');
+  assert.equal(rackWithoutFrequency({ view: 'strips' }, pool, 'R2'), false, 'not the SFA Bay');
+  assert.equal(rackWithoutFrequency(BAY, null, 'R2'), false, 'no single frequency approach');
 });

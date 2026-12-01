@@ -7,12 +7,13 @@
  */
 
 const { createSotClient } = require('../../../sot-client');
-const { SOT_WEB_KEY, sotPort, syncPortOf } = require('./harness-env');
+const { SOT_WEB_KEY, SOT_ADMIN_KEY, sotPort, syncPortOf } = require('./harness-env');
 
-const sot = createSotClient({
-  baseUrl: `http://127.0.0.1:${sotPort(syncPortOf(Number(process.env.E2E_LANE || 0)))}`,
-  appKey: SOT_WEB_KEY,
-});
+const baseUrl = `http://127.0.0.1:${sotPort(syncPortOf(Number(process.env.E2E_LANE || 0)))}`;
+const sot = createSotClient({ baseUrl, appKey: SOT_WEB_KEY });
+// App admin, as the supervisor's imports and the human's send.ts: the only way a spec puts a station frequency back
+// (crc-sync docs/adr/0171), since the web is no sender of frequencies.all.
+const admin = createSotClient({ baseUrl, appKey: SOT_ADMIN_KEY });
 
 /**
  * Sends one change as sourcedcs-web; throws when the SOT refuses it, so a spec never runs on a seed that did not land.
@@ -24,4 +25,21 @@ async function seedSot(domain, item, body) {
   return sent.result;
 }
 
-module.exports = { seedSot };
+/**
+ * Puts the station frequencies back as the harness imported them (`mhzByKey`, a put each) and deletes `gone` keys a spec
+ * may have added (a key that is not there is fine). For a spec's afterEach, so a test that failed half way leaves the
+ * lane's SOT as the next spec expects it. Throws on any other refusal.
+ */
+async function restoreFrequencies(mhzByKey, gone = []) {
+  const actor = { sub: 'e2e-harness', name: 'E2E HARNESS' };
+  for (const [key, mhz] of Object.entries(mhzByKey)) {
+    const sent = await admin.send('frequencies', 'all', { op: 'put', key, record: { mhz } }, actor);
+    if (!sent.ok) throw new Error(`restoreFrequencies ${key}: ${sent.status} ${sent.error}`);
+  }
+  for (const key of gone) {
+    const sent = await admin.send('frequencies', 'all', { op: 'delete', key }, actor);
+    if (!sent.ok && sent.status !== 404) throw new Error(`restoreFrequencies delete ${key}: ${sent.status} ${sent.error}`);
+  }
+}
+
+module.exports = { seedSot, restoreFrequencies };

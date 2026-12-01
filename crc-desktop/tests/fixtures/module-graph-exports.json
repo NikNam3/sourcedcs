@@ -1596,7 +1596,8 @@
    "sfaBayOf",
    "sfaFrequencyText",
    "sfaPoolEntryForFrequency",
-   "sfaRows"
+   "sfaRows",
+   "sfaUnavailableLine"
   ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",

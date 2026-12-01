@@ -171,6 +171,8 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // every Facility (a Facility without an SFA Bay or a final controller answers null).
     bayDescriptor:           (bayId) => facilityConfig.getBay(bayId, facilityId),
     sfaFrequencyFor:         (bayId, rackId) => sfaModel.frequencyForRack(facilityConfig.getBay(bayId, facilityId), facilityConfig.getSingleFrequencyApproach(facilityId), rackId),
+    // docs/adr/0171: a pool Rack with no record (or no answer at all) takes no Strip (move-strip.js, transfer-strip.js).
+    sfaRackWithoutFrequency: (bayId, rackId) => sfaModel.rackWithoutFrequency(facilityConfig.getBay(bayId, facilityId), facilityConfig.getSingleFrequencyApproach(facilityId), rackId),
     sfaRackFor:              (bayId, mhz) => sfaModel.rackForFrequency(facilityConfig.getBay(bayId, facilityId), facilityConfig.getSingleFrequencyApproach(facilityId), mhz),
     conversionFor:           (strip, targetBayId) => parFinal.conversionFor(strip, facilityConfig.bayImpliesState(targetBayId, facilityId), facilityId),
     canHandOffToFinal:       (actingPositionId) => permission.canHandOffToFinal(actingPositionId),

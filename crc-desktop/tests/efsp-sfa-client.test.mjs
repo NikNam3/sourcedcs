@@ -69,3 +69,9 @@ test('the button sends the ordinary transfer into PAR\'s final Bay', () => {
   assert.equal(S.sfaFrequencyText(233.1), '233.100');
   assert.equal(S.sfaFrequencyText(null), '--');
 });
+
+test('the SFA header\'s unavailable line: only with no SOT answer (crc-sync docs/adr/0171)', () => {
+  assert.equal(S.sfaUnavailableLine('NONE'), 'FREQUENCIES UNAVAILABLE');
+  assert.equal(S.sfaUnavailableLine('OK'), null);
+  assert.equal(S.sfaUnavailableLine('OLD'), null, 'an OLD answer keeps its values');
+});

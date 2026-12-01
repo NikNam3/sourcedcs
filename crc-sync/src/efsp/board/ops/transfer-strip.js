@@ -2,6 +2,7 @@
 
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 const { warn } = require('../../warnings');
+const { sfaRackRefusal } = require('../sfa-placement');
 
 function _applyTransferStrip(ctx, strip, op, by) {
   // docs/adr/0146 (H175 VR-Q2): a VFR strip moves only by the STARS handoff, which the receiver accepts (VfrHandoff), so
@@ -71,6 +72,12 @@ function _applyTransferStrip(ctx, strip, op, by) {
       warnings = [warn('UNSTAFFED_RECEIVER', `${op.toPositionId} is unstaffed: offered to ${offeredTo}`)];
     }
   }
+  // docs/adr/0171: a Strip that lands on the op's Rack (not routed to a hand-back target) is not placed on an SFA Rack
+  // with no frequency. Checked here, before anything about the Strip changes.
+  if (!routedTo) {
+    const noFrequency = sfaRackRefusal(ctx, strip, op.bayId, op.rackId);
+    if (noFrequency) return { ...noFrequency, strip };
+  }
 
   // Self-coordination (guide §4.8.3): when the same controller who is
   // sending the Strip is also signed on as Primary at the destination Position,
@@ -93,7 +100,8 @@ function _applyTransferStrip(ctx, strip, op, by) {
     strip.sfaTransfer = {
       kind: conversion.kind, trigger: conversion.trigger, label: conversion.label, at: ctx.clock.now(), by: by || null,
       from: from.ownerPositionId, to: destPositionId, fromStripType: from.stripType, toStripType: strip.stripType,
-      frequencyRackId: ctx.rules.sfaFrequencyFor(from.bayId, from.rackId) == null ? null : from.rackId,
+      // An SFA Rack whether or not it has a frequency now (with no SOT answer it has none, and is still the Rack it left).
+      frequencyRackId: ctx.rules.sfaFrequencyFor(from.bayId, from.rackId) != null || ctx.rules.sfaRackWithoutFrequency(from.bayId, from.rackId) ? from.rackId : null,
     };
   }
   // A missed approach starts the next approach clean (LT-PAR-MISSED): the calls recorded on this one (Begin descent,

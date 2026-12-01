@@ -23,3 +23,4 @@
 .efsp-sfa-freq { color: var(--efsp-text, #d8e0e6); font-variant-numeric: tabular-nums; }
 .efsp-sfa-on { color: var(--efsp-muted, #8c9aa6); min-width: 36px; }
 .efsp-sfa-spare { color: #5d6973; }
+.efsp-sfa-unavailable { color: var(--efsp-muted, #8c9aa6); font-size: 11px; letter-spacing: 0.05em; }
