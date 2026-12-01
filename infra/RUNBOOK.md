@@ -375,7 +375,7 @@ frequency from the first step until the release: the old crc-sync writes its sta
    values.
    ```bash
    cd /opt/sourcedcs/infra
-   MOVE=/opt/sourcedcs/backups/freq-move-$(date -u +%F)   # set the same value again in any new shell
+   MOVE=/opt/sourcedcs/backups/freq-move-$(date -u +%Y%m%dT%H%M%SZ)   # in a new shell, set it again to the folder this made (ls /opt/sourcedcs/backups)
    sudo install -d -o "$(id -u)" -g "$(id -g)" "$MOVE"
    docker compose cp crc-sync:/app/state/efsp-frequencies.json "$MOVE"/
    docker compose cp crc-sync:/app/state/apt-config.json "$MOVE"/
