@@ -2,8 +2,8 @@
 
 /* The FREQUENCIES panel (crc-sync docs/adr/0131, 0171, H154) in a real browser, on the harness SOT's frequencies (the
  * supervisor imports sot/tests/fixtures/frequencies/: LTAG/GND 371.350, the SFA pool 232.100 to 236.100). A controller
- * sets GND in place and another sees it at once with a grey note (who, and when on the WALL clock: the harness has no
- * DCS); a refused value stays in the row with its reason; the SFA pool's new frequency reaches the SFA Bay. Rows added
+ * sets GND in place and another sees it at once with a grey note (who, and when: the SOT stamps wall time); GND, a
+ * Position's own service, has no REMOVE, and the ATIS rows are read-only (APRT is their editor); a refused value stays in the row with its reason; the SFA pool's new frequency reaches the SFA Bay. Rows added
  * and removed at run time, and another Facility's rows read-only (crc-sync docs/adr/0138). There is no RESET: the SOT
  * outlives crc-sync's resets, so every test sets back or removes what it changed. Run on one E2E_LANE. Screenshots go
  * to test-results/.
@@ -62,6 +62,12 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
   await expect(gnd.locator('.freq-who')).toHaveText('GC');
   await expect(rowOf(gc.page, 'LTAG/SFA-2').locator('.freq-who')).toHaveText('freq-2 ROTATION');
   await expect(gc.page.locator('#frequency-panel .freq-reset, #frequency-panel .freq-set-mark')).toHaveCount(0);
+  // A Position's own service is changed, never removed; the ATIS rows only read (APRT sets them).
+  await expect(gnd.locator('.freq-remove')).toHaveCount(0);
+  for (const key of ['LTAG/ATIS', 'LTAG/ATIS-VHF']) {
+    await expect(rowOf(gc.page, key).locator('span.freq-value')).toHaveCount(1);
+    await expect(rowOf(gc.page, key).locator('button.freq-value, .freq-remove')).toHaveCount(0);
+  }
 
   // An off-grid value: refused in the row before any round trip, the typed text kept.
   await gnd.locator('.freq-value').click();
@@ -77,7 +83,6 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
   await input.press('Enter');
   await expect(gnd.locator('.freq-value')).toHaveText('371.375');
   await expect(gnd.locator('.freq-note')).toContainText('freq-gc');
-  await expect(gnd.locator('.freq-wall')).toHaveText('WALL');
 
   // The other controller, at once; and its Position data carries the new value.
   const lcGnd = rowOf(lc.page, 'LTAG/GND');

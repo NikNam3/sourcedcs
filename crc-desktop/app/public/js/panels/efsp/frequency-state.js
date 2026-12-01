@@ -2,19 +2,18 @@
 
 // The station frequencies on the client (crc-sync docs/adr/0131, 0171): the rows crc-sync sends in the snapshot's
 // `frequencies` and in each `efsp-frequency-delta` (one Facility's rows, whole; `facilityId: null` is OTHER), the answer's
-// state, the Facilities' frequency owners, and the pure model the FREQUENCIES panel draws. It imports only the leaf
-// radio/bands.js, so node:test imports it directly. Nothing here is stored anywhere but memory: the SOT keeps the frequencies.
+// state, the Facilities' frequency owners, and the pure model the FREQUENCIES panel draws. It imports nothing, so
+// node:test imports it directly. Nothing here is stored anywhere but memory: the SOT keeps the frequencies.
 //
 // A row (crc-sync service-frequencies.js): `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy,
-// setAtClock?, positions, rackId?, use?, state }`, keyed `<owner>/<service>`; `positions` are the Positions that work it,
+// positions, rackId?, use?, state }`, keyed `<owner>/<service>`; `positions` are the Positions that work it,
 // an SFA row carries its Rack and use. The server decides; the input check here mirrors the SOT's channel rule,
 // sot/src/domains/frequencies/channel.ts (sot/tests/frequency-channel-parity.test.ts holds the two to each other), so a
-// typo is answered at once, before a round trip.
+// typo is answered at once, before a round trip. An ATIS row is read-only here: the APRT panel is its only editor (crc-sync
+// atis-frequencies.js), which keeps the VHF band rule.
 
-import { BANDS, bandOf } from '../../radio/bands.js';
-
-// An airport's VHF ATIS service (crc-sync atis-frequencies.js, docs/adr/0158 §5): its value stays in the VHF band.
-const ATIS_VHF_SERVICE = 'ATIS-VHF';
+// An airport's ATIS services (crc-sync atis-frequencies.js's isAtisKey): set only through APRT.
+const ATIS_SERVICES = Object.freeze(['ATIS', 'ATIS-VHF']);
 
 let _rows = [];
 let _state = 'NONE'; // the answer's: OK, OLD (a kept one, the SOT unreachable) or NONE (no answer)
@@ -68,11 +67,19 @@ export function frequencyRowWho(row) {
   return (row.positions || []).join(' ');
 }
 
-/** REMOVE: any service row; on an SFA row only a SPARE (crc-sync sfa-frequencies.js). */
-export function isFrequencyRemovable(row) { return !!row && (row.kind !== 'SFA' || row.use === 'SPARE'); }
+/** An airport's ATIS row (`ATIS`, `ATIS-VHF`): read-only here, set on the APRT panel. */
+export function isAtisRow(row) { return !!row && ATIS_SERVICES.includes(row.service); }
 
-/** A value stamped on the wall clock, not the mission's (the SOT's `setAtClock: 'WALL'`). */
-export function isWallStamped(row) { return !!row && row.setAtClock === 'WALL'; }
+/** SET: every row but an ATIS one. */
+export function isFrequencyEditable(row) { return !!row && !isAtisRow(row); }
+
+/**
+ * REMOVE: a row no Position works and no ATIS row; on an SFA row only a SPARE (crc-sync wire/families/frequency.js,
+ * sfa-frequencies.js). A Position's own service is changed, never removed.
+ */
+export function isFrequencyRemovable(row) {
+  return isFrequencyEditable(row) && !(row.positions || []).length && (row.kind !== 'SFA' || row.use === 'SPARE');
+}
 
 /** The grey note: `Viper 1432Z` (who, and when in Zulu). Empty when the record says neither. */
 export function frequencySetNote(row) {
@@ -118,8 +125,7 @@ export function frequencyChannelProblem(mhz) {
 
 /**
  * What the controller typed, for this row: `{ mhz }` or `{ error }`. Accepts `275.8`, `275.800`, `275,8`. The SFA pool is
- * UHF and its frequencies differ from one another (the pool's other rows are passed in `pool`). A row whose `service` is
- * `ATIS-VHF` takes only a VHF value (crc-sync refuses any other, atis-frequencies.js atisBandProblem).
+ * UHF and its frequencies differ from one another (the pool's other rows are passed in `pool`).
  */
 export function parseFrequencyInput(text, row, pool = []) {
   const t = String(text == null ? '' : text).trim().replace(',', '.');
@@ -132,9 +138,6 @@ export function parseFrequencyInput(text, row, pool = []) {
     if (other) return { error: `${frequencyText(mhz)} is already ${other.rackId}` };
   } else if (mhz < L.min || mhz > L.max) {
     return { error: `a frequency is a number from ${L.min} to ${L.max} MHz` };
-  } else if (row && row.service === ATIS_VHF_SERVICE && bandOf(mhz) !== 'VHF') {
-    const edge = (khz) => (khz / 1000).toFixed(3);
-    return { error: `a VHF ATIS is in the VHF band, ${edge(BANDS.VHF.minKhz)} to ${edge(BANDS.VHF.maxKhz)} MHz` };
   }
   const problem = frequencyChannelProblem(mhz);
   return problem ? { error: problem } : { mhz };
@@ -143,10 +146,14 @@ export function parseFrequencyInput(text, row, pool = []) {
 // The SOT's service rule (sot/src/domains/frequencies/validate.ts): 1 to 12 of A-Z, 0-9, -.
 const SERVICE = /^[A-Z0-9-]{1,12}$/;
 
-/** What the controller typed as a new service: `{ service }` (upper case, trimmed) or `{ error }`. `taken`: the owner's services. */
+/**
+ * What the controller typed as a new service: `{ service }` (upper case, trimmed) or `{ error }`. `taken`: the owner's
+ * services. An ATIS service is never added here (crc-sync refuses it): APRT sets it.
+ */
 export function parseFrequencyService(text, taken = []) {
   const service = String(text == null ? '' : text).trim().toUpperCase();
   if (!SERVICE.test(service)) return { error: 'a service of 1 to 12 letters, digits or -, e.g. GND' };
+  if (ATIS_SERVICES.includes(service)) return { error: `${service} is set on the APRT panel` };
   if (taken.includes(service)) return { error: `${service} is already there` };
   return { service };
 }

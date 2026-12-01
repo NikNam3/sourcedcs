@@ -7,7 +7,7 @@ import { _showMutationError, refusalSentence } from './panel/refusal.js';
 import { SFA_TARGET, frequencyAddLine } from './frequency-add-line.js';
 import {
   addFrequencyOp, frequencyFacilityIds, frequencyRowKey, frequencyRowName, frequencyRowWho, frequencySections, frequencySetNote,
-  frequencyText, getFrequencyOwners, getFrequencyRows, getFrequencyState, isFrequencyRemovable, isWallStamped, parseFrequencyInput,
+  frequencyText, getFrequencyOwners, getFrequencyRows, getFrequencyState, isFrequencyEditable, isFrequencyRemovable, parseFrequencyInput,
   parseFrequencyService, removeFrequencyOp, setFrequencyOp,
 } from './frequency-state.js';
 
@@ -16,13 +16,14 @@ import {
 // shared by everyone, so its own dock panel rather than a Settings tab (Settings holds a controller's own choices).
 //
 // Dark cockpit (H115-H119): a grey table. A row is its service, value, the Positions that work it (an SFA row its Rack
-// and use) and a grey note, who set it and when (a time on the wall clock is marked WALL). Nothing is coloured unless a
+// and use) and a grey note, who set it and when (the SOT's wall-clock time, in Zulu). Nothing is coloured unless a
 // typed value is refused, and the refusal stays in its row in amber. An answer the SOT could not renew (OLD) greys the
 // values under one grey OLD per Facility; no answer at all is one grey FREQUENCIES UNAVAILABLE and nothing else.
 //
 // Edit in place: click the value, type, Enter sends, Escape abandons. A Facility's rows are edited only from one of its
 // own Positions (crc-sync docs/adr/0138, H156 FQ-Q2 b): another Facility's only read, with no edit affordance and no
-// text saying why. REMOVE on every row of an own Facility, on an SFA row only a SPARE. ADD opens one line: an owner of
+// text saying why. REMOVE only on a row no Position works (a Position's own service is changed, never removed), on an
+// SFA row only a SPARE. An ATIS row is read-only, no SET and no REMOVE: the APRT panel is its editor. ADD opens one line: an owner of
 // the Facility's and a service, or SFA where the Facility has a pool (crc-sync names its key); then the frequency.
 //
 // The ack is the outcome only: the row and its value come with the delta, before or after the ack.
@@ -136,12 +137,11 @@ function _freqRow(row, pool, canEdit, old) {
   const line = _freqEl('div', `freq-row${old ? ' freq-row-old' : ''}`);
   line.dataset.key = key;
   line.append(_freqEl('span', 'freq-name', frequencyRowName(row)));
-  line.append(_freqValueCell(row, pool, canEdit));
+  line.append(_freqValueCell(row, pool, canEdit && isFrequencyEditable(row)));
   const tail = _freqEl('div', 'freq-tail');
   tail.append(_freqEl('span', 'freq-who', frequencyRowWho(row)));
   const note = frequencySetNote(row);
   if (note) tail.append(_freqEl('span', 'freq-note', note));
-  if (note && isWallStamped(row)) tail.append(_freqEl('span', 'freq-wall', 'WALL'));
   if (canEdit && isFrequencyRemovable(row)) {
     const remove = _freqEl('button', 'freq-remove', 'REMOVE');
     remove.type = 'button';

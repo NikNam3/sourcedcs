@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const airspaceSchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/airspace-schema.js'));
 const facilitySchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/facility-schema.js'));
 
-const SERVER = serverFrequencyRows({ 'LTAG/SFA-9': 238.1, 'UGTB/ATIS': 270.1, 'LTAA/CTR': 300.1 });
+const SERVER = serverFrequencyRows({ 'LTAG/SFA-9': 238.1, 'UGTB/ATIS': 270.1, 'LTAA/CTR': 300.1, 'LTAG/ATIS-VHF': 121.1, 'LTAG/CLR': 251.65 });
 const ROWS = SERVER.rows;
 const row = (key) => ROWS.find(r => r.key === key);
 
@@ -50,12 +50,13 @@ test('parseFrequencyInput', () => {
   assert.deepEqual(fs.parseFrequencyInput(' 276,1 ', service), { mhz: 276.1 });
 });
 
-test('parseFrequencyInput: a VHF ATIS row takes only a VHF value (docs/adr/0158 §5); the UHF ATIS has no band rule', () => {
-  const vhfAtis = { kind: 'SERVICE', service: 'ATIS-VHF' };
-  assert.match(fs.parseFrequencyInput('251.000', vhfAtis).error, /VHF band, 118\.000 to 136\.975 MHz/);
-  assert.match(fs.parseFrequencyInput('137.000', vhfAtis).error, /VHF band/);
-  assert.deepEqual(fs.parseFrequencyInput('136.975', vhfAtis), { mhz: 136.975 });
-  assert.deepEqual(fs.parseFrequencyInput('251.000', { kind: 'SERVICE', service: 'ATIS' }), { mhz: 251 });
+test('an ATIS row is read-only (APRT sets it): no SET, no REMOVE; every other row is set', () => {
+  for (const key of ['UGTB/ATIS', 'LTAG/ATIS-VHF']) {
+    assert.equal(fs.isAtisRow(row(key)), true, key);
+    assert.equal(fs.isFrequencyEditable(row(key)), false, key);
+    assert.equal(fs.isFrequencyRemovable(row(key)), false, key);
+  }
+  for (const key of ['LTAG/GND', 'LTAG/SFA-2', 'LTAG/CLR']) assert.equal(fs.isFrequencyEditable(row(key)), true, key);
 });
 
 test('the ops are the ones crc-sync takes: by key, no reset', () => {
@@ -69,8 +70,9 @@ test('the ops are the ones crc-sync takes: by key, no reset', () => {
   for (const op of [fs.setFrequencyOp(row('LTAG/GND'), 1), fs.removeFrequencyOp(row('LTAG/GND')), fs.addFrequencyOp(null, 1)]) assert.ok(family.opKinds.includes(op.kind));
 });
 
-test('REMOVE: any service row, an SFA row only when SPARE', () => {
-  assert.equal(fs.isFrequencyRemovable(row('LTAG/GND')), true);
+test('REMOVE: a service row no Position works, an SFA row only when SPARE', () => {
+  assert.equal(fs.isFrequencyRemovable(row('LTAG/GND')), false, 'GC works it');
+  assert.equal(fs.isFrequencyRemovable(row('LTAG/CLR')), true);
   assert.equal(fs.isFrequencyRemovable(row('LTAG/SFA-2')), false);
   assert.equal(fs.isFrequencyRemovable(row('LTAG/SFA-5')), true);
   assert.equal(fs.isFrequencyRemovable(row('LTAG/SFA-9')), true);
@@ -82,13 +84,13 @@ test('parseFrequencyService: the SOT\'s service rule, and a key already there', 
   }
   assert.deepEqual(fs.parseFrequencyService(' clr '), { service: 'CLR' });
   assert.match(fs.parseFrequencyService('gnd', ['GND']).error, /already/);
+  for (const text of ['ATIS', 'atis-vhf']) assert.match(fs.parseFrequencyService(text).error, /APRT panel/, text);
 });
 
-test('the note: who and when, Zulu; a WALL stamp is marked', () => {
+test('the note: who and when, Zulu (the SOT stamps wall time)', () => {
   const r = { ...row('LTAG/GND'), setAt: '2026-10-17T14:32:00.000Z', setBy: 'Viper' };
   assert.equal(fs.frequencySetNote(r), 'Viper 1432Z');
-  assert.equal(fs.isWallStamped(r), false);
-  assert.equal(fs.isWallStamped({ ...r, setAtClock: 'WALL' }), true);
+  assert.equal(fs.isWallStamped, undefined);
   assert.equal(fs.frequencySetNote({ ...r, setAt: null, setBy: null }), '');
 });
 

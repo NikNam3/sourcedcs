@@ -60,7 +60,7 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
 .freq-tail { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .freq-who { color: var(--efsp-muted, #8c9aa6); font-size: 11px; white-space: nowrap; }
 .freq-note { color: var(--efsp-muted, #8c9aa6); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.freq-wall, .freq-old {
+.freq-old {
   color: var(--efsp-muted, #8c9aa6);
   border: 1px solid var(--efsp-line, #2e3740);
   padding: 0 3px;

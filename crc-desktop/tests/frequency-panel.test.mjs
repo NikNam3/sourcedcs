@@ -58,27 +58,34 @@ test('the panel shows OTHER read-only and last', async () => {
   assert.deepEqual(texts(facilities[0], 'freq-group-id'), ['LTAG']);
 });
 
-test('a row: service, MHz, its Positions (an SFA row its Rack and use), the grey note; WALL marked', async () => {
-  const { list, g } = await mount();
+test('a row: service, MHz, its Positions (an SFA row its Rack and use), the grey note; no clock mark', async () => {
+  const { list } = await mount();
   const gnd = rowOf(list, 'LTAG/GND');
   assert.deepEqual(texts(gnd, 'freq-name'), ['GND']);
   assert.equal(byClass(gnd, 'freq-value')[0].textContent, '275.800');
   assert.deepEqual(texts(gnd, 'freq-who'), ['GC']);
   assert.deepEqual(texts(gnd, 'freq-note'), ['test 1200Z']);
   assert.deepEqual(texts(rowOf(list, 'LTAG/SFA-2'), 'freq-who'), ['freq-2 ROTATION']);
-  assert.deepEqual(byClass(list, 'freq-wall'), []);
-  const rows = serverFrequencyRows().rows.filter(r => r.facilityId === 'INCIRLIK').map(r => (r.key === 'LTAG/GND' ? { ...r, setAtClock: 'WALL' } : r));
-  (await g.import('panels/efsp/efsp-message-registry.js')).dispatchEfspMessage({ type: 'efsp-frequency-delta', facilityId: 'INCIRLIK', state: 'OK', frequencies: rows });
-  assert.deepEqual(texts(rowOf(list, 'LTAG/GND'), 'freq-wall'), ['WALL']);
-  assert.deepEqual(texts(rowOf(list, 'LTAG/GND'), 'freq-note'), ['test 1200Z'], 'the time stays, marked');
+  assert.deepEqual(all(list).filter(n => n.textContent === 'WALL'), [], 'setAt is always wall time: nothing to mark');
 });
 
-test('no RESET; SFA REMOVE only on SPARE', async () => {
-  const { list, sent } = await mount({ extra: { 'LTAG/SFA-9': 238.1 } });
+test('an ATIS row is read-only: no SET, no REMOVE (APRT is its editor)', async () => {
+  const { list } = await mount({ extra: { 'LTAG/ATIS': 251.1, 'LTAG/ATIS-VHF': 121.1 } });
+  for (const key of ['LTAG/ATIS', 'LTAG/ATIS-VHF']) {
+    const r = rowOf(list, key);
+    assert.ok(byClass(r, 'freq-value').every(n => n.tagName === 'span'), `${key}: value only read`);
+    assert.deepEqual(byClass(r, 'freq-remove'), [], `${key}: no REMOVE`);
+  }
+  assert.equal(byClass(rowOf(list, 'LTAG/GND'), 'freq-value')[0].tagName, 'button', 'another row of the Facility is still set');
+});
+
+test('no RESET; REMOVE only on a service no Position works, SFA REMOVE only on SPARE', async () => {
+  const { list, sent } = await mount({ extra: { 'LTAG/SFA-9': 238.1, 'LTAG/CLR': 251.65 } });
   assert.deepEqual(all(list).filter(n => n.textContent === 'RESET'), []);
   assert.deepEqual(byClass(list, 'freq-set-mark'), [], 'no SET mark');
   const removable = (key) => byClass(rowOf(list, key), 'freq-remove').length === 1;
-  assert.equal(removable('LTAG/GND'), true);
+  assert.equal(removable('LTAG/GND'), false, 'GC works it: changed, never removed');
+  assert.equal(removable('LTAG/CLR'), true, 'no Position works it');
   assert.equal(removable('LTAG/SFA-1'), false);
   assert.equal(removable('LTAG/SFA-2'), false);
   assert.equal(removable('LTAG/SFA-5'), true);
