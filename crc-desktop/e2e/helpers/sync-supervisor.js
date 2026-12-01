@@ -7,7 +7,10 @@
  * The SOT (sot/tools/harness-server.ts, on PGlite) listens on syncPort + 300 and reads the sim from the fake DCS port;
  * crc-sync gets the theater and the mission time only from it. It is started first and kept across crc-sync's resets.
  * Once it listens, refdata/ is imported into it as app admin (sot/tools/import-reference.ts), since crc-sync gets the
- * theaters and airfields only from the SOT; a failed import stops the supervisor with the tool's message, exit 1.
+ * theaters and airfields only from the SOT, then the station frequencies (sot/tools/import-frequencies.ts, on the SOT's
+ * fixtures, crc-sync docs/adr/0171), since crc-sync has no frequency of its own. A failed import stops the supervisor
+ * with the tool's message, exit 1. The SOT, and so the frequencies, outlive crc-sync's resets: a spec that changes a
+ * frequency puts it back.
  * If the SOT exits, the supervisor stops crc-sync and exits 1. A signal stops both.
  *
  * Used as the webServer command in playwright.config.js; the environment is the one the config
@@ -15,8 +18,9 @@
  */
 
 const { spawn } = require('child_process');
+const path = require('path');
 
-const { SYNC_DIR, SOT_DIR, REFDATA_DIR, sotEnv, importEnv, sotPort, wipeState } = require('./harness-env');
+const { SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, sotEnv, importEnv, sotPort, wipeState } = require('./harness-env');
 const RESET_EXIT_CODE = 75;
 const SOT_START_MS = 30000;
 const SYNC_PORT = Number(process.env.PORT);
@@ -51,10 +55,10 @@ function startSot() {
   });
 }
 
-// Imports refdata/ into the fresh SOT. Resolves when the tool exits 0; otherwise rejects with what it printed.
-function importReference() {
+// Runs one of the SOT's import tools against the fresh SOT. Resolves when it exits 0; otherwise rejects with what it printed.
+function importTool(what, args) {
   return new Promise((resolve, reject) => {
-    const tool = spawn(process.execPath, ['tools/import-reference.ts', REFDATA_DIR], {
+    const tool = spawn(process.execPath, args, {
       cwd: SOT_DIR, stdio: ['ignore', 'pipe', 'pipe'], env: withoutSot(importEnv(SYNC_PORT)),
     });
     importer = tool;
@@ -66,10 +70,15 @@ function importReference() {
       importer = null;
       if (stopping) return; // stopAll killed it and exits itself
       if (code === 0) resolve();
-      else reject(new Error(`the reference import failed (${signal || code}):\n${output.trim()}`));
+      else reject(new Error(`the ${what} import failed (${signal || code}):\n${output.trim()}`));
     });
   });
 }
+
+const importReference = () => importTool('reference', ['tools/import-reference.ts', REFDATA_DIR]);
+const fixture = (name) => path.join(FREQUENCY_FIXTURES, name);
+const importFrequencies = () => importTool('frequency', ['tools/import-frequencies.ts',
+  '--efsp', fixture('efsp-frequencies.json'), '--apt', fixture('apt-config.json'), '--facility', fixture('efsp-facility-incirlik.json')]);
 
 function run() {
   child = spawn(process.execPath, ['server.js'], { cwd: SYNC_DIR, stdio: 'inherit', env: { ...process.env, CRCSYNC_TEST_RESET: '1' } });
@@ -96,4 +105,4 @@ function stopAll(code, sig = 'SIGTERM') {
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => stopAll(0, sig));
 
 startSot();
-waitForSot().then(importReference).then(run, (err) => { console.error(`sync-supervisor: ${err.message}`); stopAll(1); });
+waitForSot().then(importReference).then(importFrequencies).then(run, (err) => { console.error(`sync-supervisor: ${err.message}`); stopAll(1); });

@@ -2,7 +2,8 @@
 
 /* What the Playwright harness gives crc-sync: the environment, and the files in its throwaway state directory. Also the
  * SOT's environment: the harness runs a SOT on PGlite (sot/tools/harness-server.ts) next to the fake DCS, since crc-sync
- * gets the theater and the mission time only from the SOT, and the import of refdata/ into it (importEnv).
+ * gets the theater and the mission time only from the SOT, and the imports of refdata/ and the station frequencies into
+ * it (importEnv).
  *
  * One module, three users: playwright.config.js (the first boot), e2e/helpers/sync-supervisor.js (every reset restart), and
  * tests/e2e-boot.test.mjs (which boots crc-sync exactly as the harness does, in `npm test`, so a change to a state or
@@ -24,12 +25,16 @@ const syncPortOf = (lane) => 3010 + lane;
 const sotPort = (syncPort) => syncPort + 300;
 // The keys of the harness's SOT, throwaway values: the SOT is on loopback and lives for one run. crc-sync's, and
 // sourcedcs-web's, which the specs send flight plans and bookings with (helpers/sot.js), as the web does. The SOT
-// refuses two apps with one key, so they differ. Admin's, which the supervisor imports refdata/ with at start
-// (sot/tools/import-reference.ts), as the human does once on the server.
+// refuses two apps with one key, so they differ. Admin's, which the supervisor imports refdata/ and the frequencies with
+// at start (sot/tools/import-reference.ts, import-frequencies.ts), as the human does once on the server.
 const SOT_KEY = 'e2e-harness-sot-key';
 const SOT_WEB_KEY = 'e2e-harness-web-key';
 const SOT_ADMIN_KEY = 'e2e-harness-admin-key';
 const REFDATA_DIR = path.join(__dirname, '..', '..', '..', 'refdata');
+// The station frequencies (crc-sync docs/adr/0171) come only from the SOT: the supervisor imports the SOT's own fixtures,
+// prod's shape with prod's values (sot/tests/fixtures/frequencies/, DES-SSOT-P05-FREQ §7). Their facility file still has
+// the SFA pool's values (232.1 to 236.1), which the shipped facility file no longer carries.
+const FREQUENCY_FIXTURES = path.join(SOT_DIR, 'tests', 'fixtures', 'frequencies');
 const STEREO_FIXTURE = path.join(__dirname, '..', 'fixtures', 'l16-stereo-routes.json');
 
 // Written once at the first boot and kept across resets: read-only inputs, not state the service writes. `terrain` is the
@@ -48,8 +53,6 @@ function syncEnv(stateDir, port) {
     CRCSYNC_EFSP_MUTATION_LOG_PATH: stateFile('efsp-mutations.jsonl'),
     CRCSYNC_EFSP_AIRSPACES_PATH: stateFile('efsp-airspaces.json'),
     CRCSYNC_EFSP_STEREO_ROUTES_PATH: stateFile('efsp-stereo-routes.json'),
-    // The runtime frequency table (crc-sync docs/adr/0131): a reset starts from the facility files' frequencies.
-    CRCSYNC_EFSP_FREQUENCIES_PATH: stateFile('efsp-frequencies.json'),
     CRCSYNC_TERRAIN_CACHE_DIR: stateFile('terrain'),
     CRCSYNC_TERRAIN_SHIPPED_DIR: '', // the shipped data/terrain/ caches would mask the harness's radars
     // No MapTiler key. server.js runs dotenv, and dotenv never overrides a key already set, so an empty value here keeps
@@ -135,4 +138,4 @@ function wipeState(stateDir) {
   seedAirspaces(stateDir);
 }
 
-module.exports = { SYNC_DIR, SOT_DIR, REFDATA_DIR, STEREO_FIXTURE, SOT_WEB_KEY, syncEnv, sotEnv, importEnv, sotPort, syncPortOf, seedState, wipeState };
+module.exports = { SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, STEREO_FIXTURE, SOT_WEB_KEY, syncEnv, sotEnv, importEnv, sotPort, syncPortOf, seedState, wipeState };
