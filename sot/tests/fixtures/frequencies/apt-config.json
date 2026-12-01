@@ -1,0 +1,25 @@
+{
+  "LTAG": {
+    "freq": "377.475",
+    "rwy": "05",
+    "info": "A",
+    "manualWx": {
+      "vis": "10",
+      "clouds": [
+        {
+          "cover": "FEW",
+          "base": "10000"
+        },
+        {
+          "cover": "FEW",
+          "base": "20000"
+        },
+        {
+          "cover": "",
+          "base": ""
+        }
+      ]
+    },
+    "vhfFreq": "129.750"
+  }
+}

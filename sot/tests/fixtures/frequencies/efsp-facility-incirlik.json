@@ -1,0 +1,33 @@
+{
+  "facility": "INCIRLIK",
+  "singleFrequencyApproach": {
+    "jurisdiction": "AP",
+    "pool": [
+      {
+        "rackId": "freq-1",
+        "mhz": 232.1,
+        "use": "INITIAL_CONTACT"
+      },
+      {
+        "rackId": "freq-2",
+        "mhz": 233.1,
+        "use": "ROTATION"
+      },
+      {
+        "rackId": "freq-3",
+        "mhz": 234.1,
+        "use": "ROTATION"
+      },
+      {
+        "rackId": "freq-4",
+        "mhz": 235.1,
+        "use": "ROTATION"
+      },
+      {
+        "rackId": "freq-5",
+        "mhz": 236.1,
+        "use": "SPARE"
+      }
+    ]
+  }
+}

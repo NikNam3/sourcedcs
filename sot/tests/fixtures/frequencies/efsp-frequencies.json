@@ -1,0 +1,109 @@
+{
+  "facilities": {
+    "INCIRLIK": {
+      "added": {
+        "positions": {
+          "AP": {
+            "RAPCON": {
+              "mhz": 362.3,
+              "setAt": 1787803601000,
+              "setBy": "tester"
+            }
+          },
+          "PAR": {
+            "PAR": {
+              "mhz": 282.5,
+              "setAt": 1787803602000,
+              "setBy": "tester"
+            }
+          },
+          "CD": {
+            "CD": {
+              "mhz": 372.45,
+              "setAt": 1787803603000,
+              "setBy": "tester"
+            }
+          },
+          "OPS": {
+            "OPS": {
+              "mhz": 323.3,
+              "setAt": 1787803604000,
+              "setBy": "tester"
+            }
+          }
+        }
+      },
+      "positions": {
+        "GC": {
+          "GND": {
+            "mhz": 371.35,
+            "setAt": 1787803605000,
+            "setBy": "tester"
+          }
+        },
+        "LC": {
+          "TWR": {
+            "mhz": 233.95,
+            "setAt": 1787803606000,
+            "setBy": "tester"
+          }
+        }
+      }
+    },
+    "CENTER": {
+      "added": {
+        "positions": {
+          "CTR": {
+            "LTFA": {
+              "mhz": 380.25,
+              "setAt": 1787803607000,
+              "setBy": "tester"
+            }
+          }
+        }
+      }
+    },
+    "CARRIER": {
+      "added": {
+        "positions": {
+          "CV_MARSHAL": {
+            "MRSHL": {
+              "mhz": 377.2,
+              "setAt": 1787803608000,
+              "setBy": "tester"
+            }
+          },
+          "CV_PRIFLY": {
+            "PFLY": {
+              "mhz": 307.5,
+              "setAt": 1787803609000,
+              "setBy": "tester"
+            }
+          },
+          "CV_APP1": {
+            "APP1": {
+              "mhz": 339.5,
+              "setAt": 1787803610000,
+              "setBy": "tester"
+            }
+          },
+          "CV_APP2": {
+            "APP2": {
+              "mhz": 339.6,
+              "setAt": 1787803611000,
+              "setBy": "tester"
+            }
+          },
+          "CV_DEP": {
+            "DEP": {
+              "mhz": 315.5,
+              "setAt": 1787803612000,
+              "setBy": "tester"
+            }
+          }
+        }
+      }
+    }
+  },
+  "persistedWallAt": 1787863000000
+}
