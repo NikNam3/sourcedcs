@@ -8,7 +8,7 @@ import type { Db } from '../src/db/db.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { DomainRefusal } from '../src/domain-refusal.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
-import type { ApplyOutcome, DomainRegistry } from '../src/domains/registry.ts';
+import type { ApplyContext, ApplyOutcome, DomainRegistry } from '../src/domains/registry.ts';
 import { createNotesTable, noteItem, testDomain } from './helpers/fake-domain.ts';
 import { BASE_ENV } from './helpers/env.ts';
 
@@ -309,8 +309,8 @@ test('a POST that the domain refuses answers its status with the error, and noth
 test('a POST whose apply has a result answers its seq and the result', () => {
   const withResult = {
     ...noteItem,
-    async apply(tx: Db, value: unknown) {
-      const { payload } = await noteItem.apply(tx, value);
+    async apply(tx: Db, value: unknown, ctx: ApplyContext) {
+      const { payload } = await noteItem.apply(tx, value, ctx);
       return { payload, result: { id: 12 } };
     },
   };

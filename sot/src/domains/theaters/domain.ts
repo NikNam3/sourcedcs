@@ -21,6 +21,7 @@ export function createTheatersDomain(): Domain {
   const all = createRecordItem({
     table: theatersTable,
     notFound: 'Theater not found',
+    exists: 'Theater already exists',
     validateRecord: validateTheater,
     rules: theaterRules,
   });

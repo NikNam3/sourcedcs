@@ -45,7 +45,7 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
       app: args.app,
       actor: args.actor,
       body: value,
-      apply: (tx) => args.def.apply(tx, value),
+      apply: (tx) => args.def.apply(tx, value, { actor: args.actor }),
       hub: args.hub,
     });
     return { status: 200, ...recorded };

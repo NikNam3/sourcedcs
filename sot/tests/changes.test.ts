@@ -6,7 +6,7 @@ import type { Db } from '../src/db/db.ts';
 import { DomainRefusal } from '../src/domain-refusal.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
-import { topicOf } from '../src/domains/registry.ts';
+import { topicOf, type ApplyContext } from '../src/domains/registry.ts';
 import { createNotesTable, noteItem } from './helpers/fake-domain.ts';
 import {
   ACTOR,
@@ -184,7 +184,7 @@ test('recordChange numbers, audits and publishes an internal change', () =>
         app: 'sot',
         actor: ACTOR,
         body: { text },
-        apply: (tx) => noteItem.apply(tx, { text }),
+        apply: (tx) => noteItem.apply(tx, { text }, { actor: ACTOR }),
         hub,
       });
     assert.deepEqual(await record('one'), { seq: 1 });
@@ -208,8 +208,8 @@ test('a DomainRefusal in apply rolls back and returns its status', (t) =>
     const hub = { publish: () => (published += 1) };
     const def = {
       ...noteItem,
-      async apply(tx: Db, value: unknown) {
-        await noteItem.apply(tx, value);
+      async apply(tx: Db, value: unknown, ctx: ApplyContext) {
+        await noteItem.apply(tx, value, ctx);
         throw new DomainRefusal(409, 'note already taken');
       },
     };
@@ -234,8 +234,8 @@ test('a result reaches the sender', () =>
     const hub = { publish: (_topic: string, _seq: number, payload: unknown) => published.push(payload) };
     const def = {
       ...noteItem,
-      async apply(tx: Db, value: unknown) {
-        const { payload } = await noteItem.apply(tx, value);
+      async apply(tx: Db, value: unknown, ctx: ApplyContext) {
+        const { payload } = await noteItem.apply(tx, value, ctx);
         return { payload, result: { id: 7 } };
       },
     };
@@ -250,4 +250,27 @@ test('a result reaches the sender', () =>
     });
     assert.deepEqual(result, { status: 200, seq: 1, result: { id: 7 } });
     assert.deepEqual(published, [{ text: 'a' }]);
+  }));
+
+test('apply receives the sending actor', () =>
+  withDb(async (db) => {
+    const seen: unknown[] = [];
+    const def = {
+      ...noteItem,
+      async apply(tx: Db, value: unknown, ctx: ApplyContext) {
+        seen.push(ctx);
+        return noteItem.apply(tx, value, ctx);
+      },
+    };
+    const result = await submitChange(db, {
+      domain: 'test',
+      item: 'note',
+      def,
+      app: 'writer',
+      actor: ACTOR,
+      body: { text: 'a' },
+      hub: QUIET_HUB,
+    });
+    assert.equal(result.status, 200);
+    assert.deepEqual(seen, [{ actor: ACTOR }]);
   }));

@@ -39,8 +39,8 @@ export async function assertFailureHalfwayLeavesNothing(db: Db): Promise<void> {
   assert.deepEqual(await sendNote(db, 'first'), { status: 200, seq: 1 });
   const throwing: ItemDef = {
     ...noteItem,
-    async apply(tx, value) {
-      await noteItem.apply(tx, value);
+    async apply(tx, value, ctx) {
+      await noteItem.apply(tx, value, ctx);
       throw new Error('apply failed halfway');
     },
   };

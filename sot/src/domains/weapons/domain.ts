@@ -38,17 +38,20 @@ export function createWeaponsDomain(): Domain {
   const all = createRecordItem({
     table: createRecordTable('sot_weapons', 'names'),
     notFound: 'Weapon not found',
+    exists: 'Weapon already exists',
     validateRecord: validateName,
   });
   const codes = createRecordItem({
     table: createRecordTable('sot_weapons', 'codes'),
     notFound: 'Code not found',
+    exists: 'Code already exists',
     validateRecord: validateCode,
     rules: codeRules,
   });
   const dcsNames = createRecordItem({
     table: createRecordTable('sot_weapons', 'dcs_names'),
     notFound: 'DCS weapon name not found',
+    exists: 'DCS weapon name already exists',
     validateRecord: validateDcsName,
     rules: dcsNameRules,
   });

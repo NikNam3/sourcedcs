@@ -72,9 +72,9 @@ async function twoAtOnce(db: Db, domain: Domain, item: string, seed: unknown, bo
   assert.ok(inner !== undefined);
   const def: ItemDef = {
     ...inner,
-    apply: async (tx, value) => {
+    apply: async (tx, value, ctx) => {
       await delay(RACE_PAUSE_MS);
-      return inner.apply(tx, value);
+      return inner.apply(tx, value, ctx);
     },
   };
   const send = (change: unknown) =>
@@ -136,8 +136,8 @@ function sendAll(db: Db, domain: Domain, body: unknown, def = itemAll(domain)) {
 function holding(def: ItemDef): ItemDef {
   return {
     ...def,
-    apply: async (tx, value) => {
-      const outcome = await def.apply(tx, value);
+    apply: async (tx, value, ctx) => {
+      const outcome = await def.apply(tx, value, ctx);
       await delay(RACE_PAUSE_MS);
       return outcome;
     },
@@ -148,9 +148,9 @@ function holding(def: ItemDef): ItemDef {
 function late(def: ItemDef): ItemDef {
   return {
     ...def,
-    apply: async (tx, value) => {
+    apply: async (tx, value, ctx) => {
       await delay(RACE_PAUSE_MS / 4);
-      return def.apply(tx, value);
+      return def.apply(tx, value, ctx);
     },
   };
 }

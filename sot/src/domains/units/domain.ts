@@ -16,6 +16,7 @@ export function createUnitsDomain(kinds: KindTable = UNIT_KINDS): Domain {
   const all = createRecordItem({
     table: createRecordTable('sot_units', 'units'),
     notFound: 'Unit not found',
+    exists: 'Unit already exists',
     validateRecord: (key, record) => validateUnit(kinds, key, record),
     async rules(tx: Db, op: RecordOp<Unit>) {
       if (op.op === 'put') await kindEntry(kinds, op.record.kind)?.rules?.(tx, op.key, op.record);

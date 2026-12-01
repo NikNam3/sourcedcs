@@ -14,6 +14,7 @@ export function createAirfieldsDomain(): Domain {
   const all = createRecordItem({
     table: airfieldsTable,
     notFound: 'Airfield not found',
+    exists: 'Airfield already exists',
     validateRecord: validateAirfield,
     rules: airfieldRules,
   });

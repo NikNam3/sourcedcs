@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { Actor } from '../src/auth/actor.ts';
 import { submitChange } from '../src/changes.ts';
 import type { Db } from '../src/db/db.ts';
 import { migrate } from '../src/db/migrate.ts';
@@ -12,6 +13,7 @@ import type { ChangeEvent } from '../src/stream/hub.ts';
 
 const ACTOR = { sub: null, name: 'admin' };
 const table = createRecordTable('sot_test', 'things');
+const SPEC = { table, notFound: 'Thing not found', exists: 'Thing already exists', validateRecord: checkThing };
 
 function checkThing(_key: string, record: Record<string, unknown>) {
   return typeof record.n === 'number'
@@ -32,13 +34,13 @@ async function withDb(fn: (db: Db) => Promise<void>): Promise<void> {
   }
 }
 
-function send(db: Db, def: ItemDef, body: unknown, events: ChangeEvent[] = []) {
+function send(db: Db, def: ItemDef, body: unknown, events: ChangeEvent[] = [], actor: Actor = ACTOR, app = 'admin') {
   return submitChange(db, {
     domain: 'test',
     item: 'all',
     def,
-    app: 'admin',
-    actor: ACTOR,
+    app,
+    actor,
     body,
     hub: { publish: (topic, seq, payload) => events.push({ topic, seq, payload }) },
   });
@@ -73,7 +75,7 @@ test('parseRecordOp refuses a bad envelope with a detail naming the field', () =
 
 test('a put is read back by all, sorted by key, and streamed as { op, key }', () =>
   withDb(async (db) => {
-    const def = createRecordItem({ table, notFound: 'Thing not found', validateRecord: checkThing });
+    const def = createRecordItem(SPEC);
     assert.deepEqual([...def.senders], ['admin']);
     const events: ChangeEvent[] = [];
     assert.equal((await send(db, def, { op: 'put', key: 'b', record: { n: 2 } }, events)).status, 200);
@@ -99,7 +101,7 @@ test('a put is read back by all, sorted by key, and streamed as { op, key }', ()
 
 test('an empty collection reads OK []', () =>
   withDb(async (db) => {
-    const def = createRecordItem({ table, notFound: 'Thing not found', validateRecord: checkThing });
+    const def = createRecordItem(SPEC);
     const answer = await def.read(db);
     assert.ok(answer.state === 'OK');
     assert.deepEqual(answer.value, []);
@@ -107,7 +109,7 @@ test('an empty collection reads OK []', () =>
 
 test('a bad record is 400 invalid body with the validator detail', () =>
   withDb(async (db) => {
-    const def = createRecordItem({ table, notFound: 'Thing not found', validateRecord: checkThing });
+    const def = createRecordItem(SPEC);
     assert.deepEqual(await send(db, def, { op: 'put', key: 'a', record: { n: 'x' } }), {
       status: 400,
       error: 'invalid body',
@@ -117,7 +119,7 @@ test('a bad record is 400 invalid body with the validator detail', () =>
 
 test('a delete removes the record; a delete of an unknown key is 404 with notFound', () =>
   withDb(async (db) => {
-    const def = createRecordItem({ table, notFound: 'Thing not found', validateRecord: checkThing });
+    const def = createRecordItem(SPEC);
     await send(db, def, { op: 'put', key: 'a', record: { n: 1 } });
     const events: ChangeEvent[] = [];
     assert.equal((await send(db, def, { op: 'delete', key: 'a' }, events)).status, 200);
@@ -131,9 +133,7 @@ test('a delete removes the record; a delete of an unknown key is 404 with notFou
 test('a rules refusal is 409 and writes nothing', () =>
   withDb(async (db) => {
     const def = createRecordItem({
-      table,
-      notFound: 'Thing not found',
-      validateRecord: checkThing,
+      ...SPEC,
       rules: (_tx, op) => {
         if (op.op === 'delete') throw new DomainRefusal(409, 'Thing is in use');
         return Promise.resolve();
@@ -142,4 +142,86 @@ test('a rules refusal is 409 and writes nothing', () =>
     await send(db, def, { op: 'put', key: 'a', record: { n: 1 } });
     assert.deepEqual(await send(db, def, { op: 'delete', key: 'a' }), { status: 409, error: 'Thing is in use' });
     assert.equal(await table.has(db, 'a'), true);
+  }));
+
+test('parseRecordOp takes an expect on a put; an unknown expect is a 400', () =>
+  withDb(async (db) => {
+    assert.deepEqual(parseRecordOp({ op: 'put', key: 'a', record: {}, expect: 'absent' }), {
+      ok: true,
+      value: { op: 'put', key: 'a', record: {}, expect: 'absent' },
+    });
+    const parsed = parseRecordOp({ op: 'put', key: 'a', record: {}, expect: 'maybe' });
+    assert.deepEqual(parsed, { ok: false, detail: "expect must be 'absent' or 'present'" });
+    const def = createRecordItem(SPEC);
+    assert.deepEqual(await send(db, def, { op: 'put', key: 'a', record: { n: 1 }, expect: 'maybe' }), {
+      status: 400,
+      error: 'invalid body',
+      detail: "expect must be 'absent' or 'present'",
+    });
+  }));
+
+test('put with expect absent refuses an existing key with 409 <exists>', () =>
+  withDb(async (db) => {
+    const def = createRecordItem(SPEC);
+    assert.equal((await send(db, def, { op: 'put', key: 'a', record: { n: 1 }, expect: 'absent' })).status, 200);
+    assert.deepEqual(await send(db, def, { op: 'put', key: 'a', record: { n: 2 }, expect: 'absent' }), {
+      status: 409,
+      error: 'Thing already exists',
+    });
+    const answer = await def.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(answer.value, [{ key: 'a', record: { n: 1 } }]);
+  }));
+
+test('put with expect present refuses a missing key with 404 <notFound>', () =>
+  withDb(async (db) => {
+    const def = createRecordItem(SPEC);
+    assert.deepEqual(await send(db, def, { op: 'put', key: 'a', record: { n: 1 }, expect: 'present' }), {
+      status: 404,
+      error: 'Thing not found',
+    });
+    assert.equal(await table.has(db, 'a'), false);
+    await send(db, def, { op: 'put', key: 'a', record: { n: 1 } });
+    assert.equal((await send(db, def, { op: 'put', key: 'a', record: { n: 2 }, expect: 'present' })).status, 200);
+    const answer = await def.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(answer.value, [{ key: 'a', record: { n: 2 } }]);
+  }));
+
+test('put without expect still upserts', () =>
+  withDb(async (db) => {
+    const def = createRecordItem(SPEC);
+    assert.equal((await send(db, def, { op: 'put', key: 'a', record: { n: 1 } })).status, 200);
+    assert.equal((await send(db, def, { op: 'put', key: 'a', record: { n: 2 } })).status, 200);
+    const answer = await def.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(answer.value, [{ key: 'a', record: { n: 2 } }]);
+  }));
+
+test('stamp sees the actor and its result is stored', () =>
+  withDb(async (db) => {
+    const seen: Actor[] = [];
+    const def = createRecordItem({
+      ...SPEC,
+      stamp: (record, ctx) => {
+        seen.push(ctx.actor);
+        return { ...record, by: ctx.actor.name };
+      },
+    });
+    const viper = { sub: 'u-1', name: 'Viper' };
+    assert.equal((await send(db, def, { op: 'put', key: 'a', record: { n: 1 } }, [], viper)).status, 200);
+    assert.deepEqual(seen, [viper]);
+    const answer = await def.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(answer.value, [{ key: 'a', record: { n: 1, by: 'Viper' } }]);
+  }));
+
+test('senders defaults to admin and takes a list', () =>
+  withDb(async (db) => {
+    assert.deepEqual([...createRecordItem(SPEC).senders], ['admin']);
+    const def = createRecordItem({ ...SPEC, senders: new Set(['admin', 'sourcedcs-web']) });
+    assert.deepEqual([...def.senders].sort(), ['admin', 'sourcedcs-web']);
+    const put = { op: 'put', key: 'a', record: { n: 1 } };
+    assert.equal((await send(db, def, put, [], ACTOR, 'sourcedcs-web')).status, 200);
+    assert.equal((await send(db, def, put, [], ACTOR, 'crc-sync')).status, 403);
   }));
