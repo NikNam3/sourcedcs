@@ -3,7 +3,8 @@
 /* The FREQUENCIES panel (crc-sync docs/adr/0131, 0171, H154) in a real browser, on the harness SOT's frequencies (the
  * supervisor imports sot/tests/fixtures/frequencies/: LTAG/GND 371.350, the SFA pool 232.100 to 236.100). A controller
  * sets GND in place and another sees it at once with a grey note (who, and when: the SOT stamps wall time); GND, a
- * Position's own service, has no REMOVE, and the ATIS rows are read-only (APRT is their editor); a refused value stays in the row with its reason; the SFA pool's new frequency reaches the SFA Bay. Rows added
+ * Position's own service, has no REMOVE, and the ATIS rows are read-only (APRT is their editor); a refused value
+ * stays in the row with its reason; the SFA pool's new frequency reaches the SFA Bay. Rows added
  * and removed at run time, and another Facility's rows read-only (crc-sync docs/adr/0138). There is no RESET: the SOT
  * outlives crc-sync's resets, so every test sets back or removes what it changed. Run on one E2E_LANE. Screenshots go
  * to test-results/.

@@ -459,7 +459,7 @@ frequency from the first step until the release: the old crc-sync writes its sta
   channel grid (ADR 0131 §4). crc-sync follows the change at once. A key whose owner no facility file lists
   (`frequencyOwners`) shows read-only under OTHER.
 - **What only a hand change can do** (ADR 0171 §5, by design): delete a Position's own service (a key a facility
-  file's `positionServices` names; the panel's REMOVE refuses it, "change its frequency instead"). To retire one, take
+  file's `positionServices` names; the panel shows no REMOVE on it and crc-sync refuses the op, "change its frequency instead"). To retire one, take
   it out of the facility file first and release, then delete the record: a deleted service that a Position still
   names leaves that Position with no frequency for it. The ATIS records (`<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`) are set in
   the APRT panel, which checks the VHF band; the FREQUENCIES panel only shows them. A hand put on `ATIS-VHF` skips that
