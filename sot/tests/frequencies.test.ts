@@ -11,16 +11,13 @@ import type { Actor } from '../src/auth/actor.ts';
 import type { ItemDef } from '../src/domains/registry.ts';
 
 const WALL = new Date('2026-12-01T10:00:00.000Z');
-const ZULU_MS = Date.parse('2016-06-21T14:30:00.000Z');
 const ACTOR: Actor = { sub: 'sub-1', name: 'Viper' };
 
-type Deps = { zuluNow?: () => number | null };
-
-async function withDb(fn: (db: Db, def: ItemDef) => Promise<void>, { zuluNow = () => ZULU_MS }: Deps = {}) {
+async function withDb(fn: (db: Db, def: ItemDef) => Promise<void>) {
   const db = await createPgliteDb();
   try {
     await migrate(db);
-    const def = createFrequenciesDomain({ zuluNow, now: () => WALL }).items.all;
+    const def = createFrequenciesDomain({ now: () => WALL }).items.all;
     assert.ok(def !== undefined);
     await fn(db, def);
   } finally {
@@ -52,7 +49,7 @@ async function records(db: Db, def: ItemDef): Promise<unknown> {
 }
 
 test('the domain is frequencies, item all, sent by crc-sync and admin', () => {
-  const domain = createFrequenciesDomain({ zuluNow: () => null, now: () => WALL });
+  const domain = createFrequenciesDomain({ now: () => WALL });
   assert.equal(domain.name, 'frequencies');
   assert.deepEqual(Object.keys(domain.items), ['all']);
   assert.deepEqual([...(domain.items.all?.senders ?? [])].sort(), ['admin', 'crc-sync']);
@@ -109,27 +106,13 @@ test('a bad mhz is a 400 naming the problem', () =>
     assert.match(result.detail ?? '', /25 kHz/);
   }));
 
-test('setAt is the sim zulu when the clock has one', () =>
+test('setAt is always the wall clock, never the sim', () =>
   withDb(async (db, def) => {
     assert.equal((await send(db, def, { op: 'put', key: 'LTAG/TWR', record: { mhz: 251 } })).status, 200);
     assert.deepEqual(await records(db, def), [
-      { key: 'LTAG/TWR', record: { mhz: 251, setAt: '2016-06-21T14:30:00.000Z', setBy: 'Viper' } },
+      { key: 'LTAG/TWR', record: { mhz: 251, setAt: '2026-12-01T10:00:00.000Z', setBy: 'Viper' } },
     ]);
   }));
-
-test('setAt is wall time with setAtClock WALL otherwise', () =>
-  withDb(
-    async (db, def) => {
-      assert.equal((await send(db, def, { op: 'put', key: 'LTAG/TWR', record: { mhz: 251 } })).status, 200);
-      assert.deepEqual(await records(db, def), [
-        {
-          key: 'LTAG/TWR',
-          record: { mhz: 251, setAt: '2026-12-01T10:00:00.000Z', setBy: 'Viper', setAtClock: 'WALL' },
-        },
-      ]);
-    },
-    { zuluNow: () => null },
-  ));
 
 test("setBy is the actor's name, else its sub, else null", () =>
   withDb(async (db, def) => {

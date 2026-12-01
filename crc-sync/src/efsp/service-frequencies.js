@@ -7,7 +7,7 @@
 // a frequency and the SFA Racks have none; an answer the sot-client marks `old` (the SOT unreachable) still serves its
 // values, every row marked OLD.
 //
-// A row: `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy, setAtClock?, positions, rackId?,
+// A row: `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy, positions, rackId?,
 // use?, state: 'OK'|'OLD' }`. A record belongs to the Facility whose frequencyOwners has its owner; one no Facility
 // lists is OTHER (`facilityId: null`). Order: Facility file order (OTHER last), then the positionServices order, then by
 // key. `positions` are the Positions whose positionServices name the key ([] for a service nobody works, an ATIS one).
@@ -35,7 +35,7 @@ function stateOf(known) {
 }
 
 /** Whether two records say the same (the stored fields the SOT writes). */
-const sameRecord = (a, b) => !!a && !!b && a.mhz === b.mhz && a.setAt === b.setAt && a.setBy === b.setBy && a.setAtClock === b.setAtClock;
+const sameRecord = (a, b) => !!a && !!b && a.mhz === b.mhz && a.setAt === b.setAt && a.setBy === b.setBy;
 
 /** The answer's records by key, or null when it has none. */
 function recordsOf(known) {
@@ -61,7 +61,6 @@ function buildRows(facilityId, config, keys, records, state) {
     const { owner, service } = frequencyConfig.splitKey(key);
     const record = records.get(key);
     const row = { facilityId, kind: 'SERVICE', key, owner, service, mhz: record.mhz, setAt: record.setAt ?? null, setBy: record.setBy ?? null };
-    if (record.setAtClock !== undefined) row.setAtClock = record.setAtClock;
     row.positions = services.filter(([, list]) => list.includes(key)).map(([positionId]) => positionId);
     const n = pool ? frequencyConfig.rackNumber(key, pool.servicePrefix) : null;
     if (n) Object.assign(row, { kind: 'SFA', rackId: `${frequencyConfig.RACK_PREFIX}${n}`, use: pool.uses[n] || frequencyConfig.SPARE });

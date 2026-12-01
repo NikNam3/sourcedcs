@@ -1,7 +1,7 @@
 // The frequencies domain (DES-SSOT-P05-FREQ §4): item all, the published station frequencies (airfields, ships,
 // Center, the SFA pool), keyed <owner>/<service>. Apps crc-sync and admin send it (record-ops.ts). The SOT stamps
-// each put: setAt is mission time (in-game Zulu, ADR 0079) from its own sim clock when that is OK, else wall time
-// marked setAtClock WALL (ADR 0168); setBy is the change's actor.
+// each put: setAt is always the wall clock, never the sim's (a published frequency outlives every mission, like a plan
+// or a booking); setBy is the change's actor.
 
 import type { Actor } from '../../auth/actor.ts';
 import { createRecordItem, createRecordTable } from '../record-ops.ts';
@@ -16,19 +16,16 @@ const SENDERS: ReadonlySet<string> = new Set(['crc-sync', 'admin']);
 export const frequenciesTable = createRecordTable('sot_frequencies', 'frequencies');
 
 export type FrequenciesDeps = {
-  /** The sim clock's Zulu in epoch ms, null when it has no OK answer. */
-  zuluNow: () => number | null;
-  /** The wall clock, when the sim has no time. */
+  /** The wall clock: every setAt is stamped from it. */
   now: () => Date;
 };
 
-function stampOf({ zuluNow, now }: FrequenciesDeps) {
-  return (record: Frequency, { actor }: { actor: Actor }): StoredFrequency => {
-    const setBy = actor.name ?? actor.sub;
-    const zulu = zuluNow();
-    if (zulu !== null) return { mhz: record.mhz, setAt: new Date(zulu).toISOString(), setBy };
-    return { mhz: record.mhz, setAt: now().toISOString(), setBy, setAtClock: 'WALL' };
-  };
+function stampOf({ now }: FrequenciesDeps) {
+  return (record: Frequency, { actor }: { actor: Actor }): StoredFrequency => ({
+    mhz: record.mhz,
+    setAt: now().toISOString(),
+    setBy: actor.name ?? actor.sub,
+  });
 }
 
 export function createFrequenciesDomain(deps: FrequenciesDeps): Domain {

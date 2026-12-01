@@ -1,6 +1,6 @@
 // The domains the running SOT serves, in this order: the sim (built with its clock and tracker, wire-sim.ts), then
 // flight-plans and bookings, then the reference domains theaters, airfields, weapons and units, then frequencies
-// (stamped with the sim clock's Zulu, DES-SSOT-P05-FREQ §4). start.ts registers exactly this list.
+// (stamped with the wall clock, DES-SSOT-P05-FREQ §4). start.ts registers exactly this list.
 
 import { createAirfieldsDomain } from './airfields/domain.ts';
 import { createBookingsDomain } from './bookings/domain.ts';
@@ -11,7 +11,7 @@ import { createTheatersDomain } from './theaters/domain.ts';
 import { createUnitsDomain } from './units/domain.ts';
 import { createWeaponsDomain } from './weapons/domain.ts';
 
-export function servedRegistry(sim: Domain, now: () => Date, zuluNow: () => number | null): DomainRegistry {
+export function servedRegistry(sim: Domain, now: () => Date): DomainRegistry {
   return {
     domains: [
       sim,
@@ -21,7 +21,7 @@ export function servedRegistry(sim: Domain, now: () => Date, zuluNow: () => numb
       createAirfieldsDomain(),
       createWeaponsDomain(),
       createUnitsDomain(),
-      createFrequenciesDomain({ zuluNow, now }),
+      createFrequenciesDomain({ now }),
     ],
   };
 }

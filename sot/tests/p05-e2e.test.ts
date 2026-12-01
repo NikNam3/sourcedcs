@@ -45,11 +45,7 @@ async function withStack(fn: (baseUrl: string) => Promise<void>): Promise<void> 
       env: ENV,
       db,
       hub,
-      registry: servedRegistry(
-        sim.domain,
-        () => NOW,
-        () => sim.clock.zuluNow(),
-      ),
+      registry: servedRegistry(sim.domain, () => NOW),
     });
     await migrate(db);
     await offsets.load();
@@ -100,11 +96,7 @@ async function send(baseUrl: string, args: string[]): Promise<{ code: number; st
 }
 
 test('start-up serves the sim, flight-plans, bookings, theaters, airfields, weapons, units and frequencies', () => {
-  const names = servedRegistry(
-    { name: 'sim', items: {} },
-    () => NOW,
-    () => null,
-  ).domains.map((domain) => domain.name);
+  const names = servedRegistry({ name: 'sim', items: {} }, () => NOW).domains.map((domain) => domain.name);
   assert.deepEqual(names, [
     'sim',
     'flight-plans',

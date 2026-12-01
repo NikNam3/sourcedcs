@@ -1,11 +1,11 @@
 // A frequency's key and record checks (DES-SSOT-P05-FREQ §4). The key is <owner>/<service>: the owner an airfield
 // ICAO or a hull id, the service ADR 0138's label rule in upper case; no cross-check against airfields. A sender
-// sends { mhz } only: setAt, setBy and setAtClock are the SOT's (domain.ts).
+// sends { mhz } only: setAt (wall time) and setBy are the SOT's (domain.ts).
 
 import { channelProblem } from './channel.ts';
 
 export type Frequency = { mhz: number };
-export type StoredFrequency = { mhz: number; setAt: string; setBy: string | null; setAtClock?: 'WALL' };
+export type StoredFrequency = { mhz: number; setAt: string; setBy: string | null };
 
 type Checked<T> = { ok: true; value: T } | { ok: false; detail: string };
 
