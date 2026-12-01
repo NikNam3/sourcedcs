@@ -117,7 +117,7 @@ crc-sync/src/efsp/conformance.js          ALT/HDG conformance; the tanker block 
 crc-sync/src/efsp/airspace-entry-alert.js the airspace-conflict alert by airspace type (0119), the card list (`airspaceTraffic`, 0124), the badge fact (`airspaceInside`, 0134), the COORD fact (`airspaceCoordinate`, 0136); vfr.js `hasNoClearance` (parity with the client; an emptied ALT/HDG is no clearance)
 crc-sync/src/efsp/airspace/               containment.js (incl. `legCrossesPolygon`), jurisdiction.js (0125), route-geometry.js ("filed through" from nav points, ICAOs, ROUTE fixes; 0128)
 crc-sync/src/efsp/handoff-guards.js       HANDOFF_GUARDS (empty), phases OFFER / CONTROL (0122); board/handoff-control.js the release model, `settleHandoffControl` on the `handoff-control` ticker
-crc-sync/src/efsp/frequency-table.js      station frequency overrides and added rows, strict `state/efsp-frequencies.json` (`CRCSYNC_EFSP_FREQUENCIES_PATH`), not a SyncedStore (0131, 0138)
+crc-sync/src/efsp/service-frequencies.js  follows the SOT's frequencies.all, the rows and deltas; frequency-config.js `frequencyOwners`/`positionServices`/the pool; sfa-frequencies.js the SFA rules; frequency-send.js the send and ack (0171; `state/efsp-frequencies.json` stops start-up)
 crc-sync/src/efsp/par-final.js            PAR_HANDOFF / LANDED / MISSED_APPROACH conversions and the FinalCall calls (0117); sfa.js the pool; Placement.followSfaFrequency moves a Strip whose frequency changed
 crc-sync/src/efsp/aircraft-data.js        Block 3 parser, the ICAO wake table (Doc 8643) and `designatorFor` (ATO / DD-1801 names to designators)
 crc-sync/src/efsp/runway-status*.js         runway status: pure rules + RunwayStatusStore (0061); `SetParApproach` and `parValues` per runway end (0130)
@@ -1672,7 +1672,8 @@ limits that is asked first.
   (ops `SetFrequency`, `ResetFrequency`, `AddFrequency`, `RemoveFrequency`), snapshot key `frequencies`, refusals `FREQUENCY_IN_USE` (an SFA frequency a
   live Strip is on) and `FACILITY_MISMATCH` (a Primary edits only the acting Position's Facility; `_facilityOfPosition` until U-ROLE-POSITIONS'
   `facilityOf`). Not a SyncedStore: no seq, no `STORE_SYNC` entry (a new SyncedStore's seeded `randomUUID` epoch shifts every later seeded id in the
-  freeze goldens). Added SFA rows are SPARE with Rack `freq-<n>`.
+  freeze goldens). Added SFA rows are SPARE with Rack `freq-<n>`. (Superseded by `0171`: the frequencies are the SOT's
+  `frequencies.all`; `frequency-table.js`, its state file and `ResetFrequency` are gone.)
 - **U-SMALL2 (S-ARCH-71).** `crc-desktop/tests/lxsrs-copies-identical.test.mjs` diffs the two `lxsrs_v2` trees in `npm test`; the soak selfcheck's leak case
   is judged against a clean twin (fails `memory.slope` and adds 15 MB/h ±20 %), `--no-flush-bytecode` on the forked soak host, `--seed n`.
 - **U-GLYPHS (S-ARCH-78).** Glyphs bundled at `/fonts/` (openmaptiles v2.0, `app/public/fonts/`), answered merged per stack by `app/glyph-route.js`

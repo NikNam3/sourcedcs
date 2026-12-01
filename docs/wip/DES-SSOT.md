@@ -150,7 +150,7 @@ sot/                           the service (TypeScript, Node, like perf)
 | Sim state: in-game Z and L, theater, running/paused, mission identity | the SOT itself, from DCS | crc-sync now; sourcedcs-web and the Discord bot when a page shows it |
 | DD1801 flight plans (`fpl1801.json` today) | sourcedcs-web | crc-sync |
 | Airspace bookings (`bookings.json` today) | sourcedcs-web | crc-sync |
-| Live frequencies: run-time changes and added rows (`state/efsp-frequencies.json` today) | crc-sync | crc-sync, sourcedcs-web |
+| Live frequencies: run-time changes and added rows (`state/efsp-frequencies.json` before phase 5 step 2; now `frequencies.all`, ADR 0171) | crc-sync, admin | crc-sync |
 | Live airspace registry (Board `airspaces` today) | crc-sync (controllers) and sourcedcs-web (the admin page) | both |
 
 ## 6. Sim time (human)
@@ -263,6 +263,22 @@ frequencies; 3. airspace definitions, each with its own short design. Step 1:
 
 Deviations: rule 5 is withdrawn (ADR 0170); `refdata/` stays, read by nothing but the import, until the human has
 seen everything work, and its deletion is its own small step; miztoyaml is ignored and perf's read path waits.
+
+**Status (2026-12-01): phase 5 step 2 is built** (branch `ssot-p05-freq`, design `docs/wip/DES-SSOT-P05-FREQ.md`,
+`docs/adr/0171`): the station frequencies.
+- the SOT serves `frequencies.all`, records keyed `<owner>/<service>` (`LTAG/TWR`, `LTAG/SFA-1`, `LTAG/ATIS`), one
+  value each with no default; senders `crc-sync` and `admin`; the SOT stamps who and when. `record-ops.ts` gained
+  `senders`, a put's `expect: 'absent'|'present'` and a `stamp`;
+- crc-sync follows it and keeps no frequency: the facility files name `frequencyOwners`, `positionServices` and the
+  SFA pool's `servicePrefix`/`uses`; the ops are SOT changes, acked after the SOT answers (`SOT_UNAVAILABLE` with no
+  answer); the SFA rules stay crc-sync's; `frequency-table.js` and `state/efsp-frequencies.json` are gone, and the
+  file stops start-up while it exists;
+- the ATIS frequencies are records too (`aptAtisFrequencySet`, `apt-atis-frequency-ack`; `/api/atis-transmit` takes
+  `icao`); the FREQUENCIES panel has no SET mark and no RESET;
+- `sot/tools/import-frequencies.ts` moves prod's rows once; the Playwright harness imports its fixtures.
+
+Deviations: tactical frequencies are deferred to their own design (human); an SFA Rack with no record takes a Strip
+and assigns no frequency rather than refusing it (§5.2 of the step's design said refuse).
 
 0. **Dead copies out**: the unused client tables and literals (`SSOT.md` §5 step 0). This needs no SOT.
 1. **refdata/**:

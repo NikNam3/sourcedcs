@@ -298,9 +298,9 @@ export function sendEfspRunwayStatusMutation(actingPositionId, facilityId, baseR
 }
 
 /**
- * A frequency table op (crc-sync docs/adr/0131): SetFrequency / ResetFrequency on one Position or SFA frequency of
- * `facilityId`. `actingPositionId` is any Position this controller is Primary at (the server's gate). No baseRev (last
- * write wins, every change audited); not a pending mutation, for the reason the airspace and carrier sends give.
+ * A frequency op (crc-sync docs/adr/0171): SetFrequency / AddFrequency / RemoveFrequency by key, which crc-sync sends to
+ * the SOT. `actingPositionId` is a Position of `facilityId` this controller is Primary at (the server's gate). No baseRev
+ * (the SOT's expect precondition and audit row); not a pending mutation, for the reason the airspace and carrier sends give.
  */
 export function sendEfspFrequencyMutation(actingPositionId, facilityId, op, { onAck } = {}) {
   return sendEfsp({

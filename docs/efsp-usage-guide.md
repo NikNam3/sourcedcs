@@ -44,7 +44,7 @@ Built and tested (`npm test` in `crc-sync` and `crc-desktop`, both green per lan
 - **The airspace card lists its flights** (inside and filed through) with **Approve** for whoever approves entry; **transits** through an active MOA, warning or restricted area are requested on the Strip, decided by whoever separates its users and ended by hand with **Transit complete**; a grey `COORD` mark shows a flight filed through one that nobody has coordinated yet. The Strip's airspace badge is amber only while the aircraft is inside an approved airspace that is not active. See §8A.
 - **Jurisdiction areas** — the airspaces panel shows whose airspace an aircraft is in: the LTAG control zone (the tower's), the Incirlik RAPCON (AP's and PAR's), the carrier area, and CENTER's everywhere else. See §8A.
 - **Handoffs are released or not** — the receiver marks the aircraft **Checked in** when the pilot calls, and control moves then (released) or once the aircraft is inside the receiver's airspace (not released); **Request release…** asks for it sooner. See §8.
-- **Frequencies are set at run time** — the FREQUENCIES panel lists each Facility's station frequencies and the SFA pool; a controller edits, adds and removes their own Facility's. See §8N.
+- **Frequencies are set at run time** — the FREQUENCIES panel lists the station frequencies the SOT keeps, by Facility and owner, and the SFA pool; a controller edits, adds and removes their own Facility's. See §8N.
 - **The mission clock holds while DCS is paused** — the topbar clock reads `PAUSED` and no EFSP time moves. See §8J.
 - **The map needs no MapTiler key to work** — labels are drawn with fonts the app ships, the basemap falls back to a free one when MapTiler refuses, and terrain heights come from DCS itself. See §8O.
 - **Remarks on every Strip** — a one-line RMKS row, the whole remark in a small window on a click; a long value is cut with "…" in its cell. See §4B.
@@ -1678,7 +1678,7 @@ for being ours; it is only not doctrine, and not to be quoted as doctrine.
 | **Consolidation** (who is offered an unstaffed Position) | The guide's default (§4.8.6 rule 2) moves an unstaffed Position's Strips along a chain. We ship the FAA meaning instead (JO 7210.3 ¶2-2-3: one controller signed on and responsible for each open position, including consolidated ones): **no Strip moves at a sign-off at any ATC Facility**, and the next controller takes the hat, offered in an ordered list per Position (`adr/0110`, H111; the lists are in the Facility table and the facility files' `consolidation`). The order is the squadron's: AP last on every tower list, carrier Marshal first, then the approach lanes, then PriFly (H111). PAR → AP is the guide's default. Nothing crosses a Facility (`adr/0013`), so `OPS`, `AP`, `CTR` and `TAC_C2` have no list. `TACTICAL` keeps the guide's hand-back to `TAC_C2` as `handBack` (`adr/0080`); `JTAC → TAC_C2` is ours. Sign-off warns, it does not block (guide §4.8.6) | `facility-schema.js` notes |
 | **Runway status**: which states count as using the runway (`RUNWAY_GATED_STATES`: a DEPARTURE in `RUNWAY_QUEUE`, `LUAW` or `DEPARTED`; an ARRIVAL in `FINAL`), the button labels (CLOSE, OPEN, WORKS, WRK DONE, INSP OK, ACCEPT, REJECT, REQ CLS, REQ WRKS, REQ OPEN, CHG RWY, SELF CHG, ACK, WITHDRAW, BEGIN), the "works in progress" and "runway change in progress" wordings, Tower as sole authority, the wind rule for the active end, the skipped acknowledger | Ours | `adr/0061`, `0068`, `0070` |
 | **Incirlik's runway data**: runway 05/23 with true headings 52.7 and 232.7 (DCS's own `RW05`/`RW23` points; the PAR final course and thresholds are the same), the airport `LTAG` whose wind picks the active end, acknowledgers `OPS` and `AP`, `OPS` as inspection authority, the hot cargo and alert pad names and the alert access route, no arresting gear | Squadron data, **to verify**; the headings are DCS's runway, true, not magnetic | `adr/0061`, `0070` |
-| **SFA, PAR and the pattern**: five UHF frequencies 232.1 to 236.1 MHz and which is initial contact, rotating or spare; Landed going straight to GC, a missed approach going back to AP, no clearance alerts once the final controller holds the flight, the glidepath alert's 2 s, the fixed ±3° azimuth window and the final-heading display; the PAR's coverage (20 NM, ±15°, −1° to +7°, from the AN/FPN-68A), its 500 ms sample, the 3-second no-plot age, the PAR panel's look, the azimuth window's ±15° cap and its 0.1° readout, the approach values' ranges; the tower's P/S and OPT cells, the IN PATTERN Bay, Closed traffic and Leave pattern as conversions | Ours; the frequencies are placeholders, editable in the FREQUENCIES panel (§8N). Sourced: at least five frequencies, three rotating between AP and PAR (JO 7610.14A ¶7-1-5), the pilot keeping the frequency (JO 7110.65BB ¶5-10-15), Begin descent ending the altitude (¶5-12-3); the elevation limit 0.5° below the glidepath (the lower safe limit of Order 8200.1D); the pattern's boundary (JO 7110.65BB ¶3-8-2) and the option (AIM 4-3-23; stop-and-go and missed approach are not offered). The PAR defaults (3.06° glideslope, ±1° azimuth, 1° above the glidepath, no tolerance below DA) are the squadron's. The approach values (TDZE, TCH, DH, glidepath angle) are the PAR controller's to set; the facility file's are defaults only | `adr/0075`, `0093`, `0112`, `0117`, `0123`, `0126`, `0130` |
+| **SFA, PAR and the pattern**: five UHF frequencies 232.1 to 236.1 MHz and which is initial contact, rotating or spare; Landed going straight to GC, a missed approach going back to AP, no clearance alerts once the final controller holds the flight, the glidepath alert's 2 s, the fixed ±3° azimuth window and the final-heading display; the PAR's coverage (20 NM, ±15°, −1° to +7°, from the AN/FPN-68A), its 500 ms sample, the 3-second no-plot age, the PAR panel's look, the azimuth window's ±15° cap and its 0.1° readout, the approach values' ranges; the tower's P/S and OPT cells, the IN PATTERN Bay, Closed traffic and Leave pattern as conversions | Ours; the frequencies are the SOT's, editable in the FREQUENCIES panel (§8N). Sourced: at least five frequencies, three rotating between AP and PAR (JO 7610.14A ¶7-1-5), the pilot keeping the frequency (JO 7110.65BB ¶5-10-15), Begin descent ending the altitude (¶5-12-3); the elevation limit 0.5° below the glidepath (the lower safe limit of Order 8200.1D); the pattern's boundary (JO 7110.65BB ¶3-8-2) and the option (AIM 4-3-23; stop-and-go and missed approach are not offered). The PAR defaults (3.06° glideslope, ±1° azimuth, 1° above the glidepath, no tolerance below DA) are the squadron's. The approach values (TDZE, TCH, DH, glidepath angle) are the PAR controller's to set; the facility file's are defaults only | `adr/0075`, `0093`, `0112`, `0117`, `0123`, `0126`, `0130` |
 | **Carrier figures**: default Case III, approach types and button range, Marshal stack limit, the angled deck, night as the sun 6 degrees below the horizon, the alternating CV_APP lanes; the 6-minute fix-to-ramp time under every EAT, the tanker's 6,000 ft and port pattern, Delta's 60-minute cap, the 6 nm approach turn when none is assigned, the carrier map's figures NATOPS leaves open and its spin rule (3.5 nm, 1,000 ft), DIST to the ship's centre | Ours, where the guide's §9.12 and CV NATOPS give none. Sourced from CV NATOPS: ramp time, EAT, the marshal fix (angels + 15, 21 DME), one minute between pushes, Delta, the pattern shapes. Not yet seen against a real DCS ship | `adr/0064`, `0074`, `0113`-`0116` |
 | **Divert**: the action itself, which destinations make an ARRIVAL or an OVERFLIGHT, the guards, a blank field meaning "unchanged" | Ours. The form's fields and their order are FAA JO 7110.65 ¶4-2-1, ¶4-2-5, ¶4-5-7 | `adr/0111` |
 | **Radar picture**: which scope sits at which console (`positionRadars`), the figures and kinds in `sensor-specs.json` (range, sweep, 2D or height-finding, SSR, Mode 4), which scheme draws which radar (ATC or TACTICAL), the datalink membership | Ours. DCS publishes none of it, and none of it describes a real system | `adr/0042`, `0043`, `0059`, `0066`, `0088` |
@@ -1691,7 +1691,7 @@ for being ours; it is only not doctrine, and not to be quoted as doctrine.
 | **The VFR departure** in one step, its read-out line, DIR as Block `9K` | Ours; the phraseology is JO 7110.65BB ¶7-6-10, and a VFR plan never reaching ATC is the FAA's (Flight Service holds it) | `adr/0143` |
 | **The data-block menu** (HDG, SPEED, ALT for the Strip's owner) | Ours | `adr/0140` |
 | **Handoffs**: released by default, check-in by the receiver, the not-checked-in time (60 s) and the two amber obligations, control at the jurisdiction area's edge | Sourced: control at a coordinated point or after handoff and frequency change (JO 7110.65BB ¶2-1-15 a 1, a 2, c), communications before the boundary (¶2-1-17 a). The released default and the 60 s are ours | `adr/0122` |
-| **Station frequencies at run time**: who may edit, the channel grid, an added SFA frequency being a spare | Ours | `adr/0131`, `0138` |
+| **Station frequencies at run time**: who may edit, the channel grid, an added SFA frequency being a spare, one value per service keyed by owner and service | Ours | `adr/0131`, `0138`, `0171` |
 | **The ATO import**: the USMTF set layouts (from a community wiki), the vowel-cut rule, one ATO at a time | Ours | `adr/0071`, `0078` |
 | **Metrics targets** and the 30 s time-to-find window: every target in the panel is ours (the header says so once); the Server section's thresholds | Ours | `adr/0072`, `0141` |
 | **Instrumentation and archiving** (the 12 h retention of finished flights) | Ours. The instrumentation thresholds are tunable in config; the 12 h retention is a constant (`ARCHIVE_AFTER_MS`), not a setting | `adr/0065`, `0082`, `0107` |
@@ -2289,7 +2289,7 @@ squadron's (H111). `TACTICAL` alone still hands lines back to `TAC_C2` (§8C1).
 - **The sign-off warning.** "N Strip(s) stay with LC; AP is offered LC (nobody has taken it yet)", with "(K on the
   runway)" when an aircraft is in `LUAW` or `FINAL`; with nobody to offer it says "nobody is offered it". It never blocks.
 - **The combination line.** While you hold `LC` with a non-local Position (`OPS`, `CD`, `GC`, `AP` or `PAR`), a grey
-  line above the Position tabs lists only the frequencies to monitor, for example *Monitor TWR 251.0, GND 275.8*
+  line above the Position tabs lists only the frequencies to monitor, for example *Monitor TWR 233.95, GND 371.35*
   (¶3-3-3). Click it (or Enter/Space) to acknowledge; it stays away until the combination changes (a Position joins or
   leaves it, or LUAW starts or stops). The acknowledgement is your window's only and comes back after a reload. With a
   departure lined up (LUAW) while combined the line is coloured and says so: *LUAW in use while LC is combined. Monitor
@@ -2299,34 +2299,43 @@ squadron's (H111). `TACTICAL` alone still hands lines back to `TAC_C2` (§8C1).
   block would end the one-controller tower. Background, not on screen: combining local and non-local positions is for
   significantly reduced traffic (JO 7210.3 ¶2-6-5b), tower and radar approach not normally outside the midwatch
   (¶2-6-12); the FAA's doctrine applied to a USAF field by analogy.
-- **Frequencies.** Each Position can carry frequencies (§8N). They are shown in the Position selector and on the Position
-  tab, and a controller holding two Positions has both. Incirlik ships `GC` GND 275.8 and `LC` TWR 251.0:
-  **placeholders**, which a controller changes in the FREQUENCIES panel. Nothing tunes a radio from them yet.
+- **Frequencies.** Each Position works the services its facility file names (Incirlik's `GC` works `LTAG/GND`, `LC`
+  `LTAG/TWR`), with the values from the FREQUENCIES panel (§8N). They are shown in the Position selector and on the
+  Position tab, and a controller holding two Positions has both.
 - **Metrics.** The transfers row counts `to an unstaffed Position` (a delivery under `UNSTAFFED_RECEIVER`, and a
   `TACTICAL` hand-back) where it used to count `routed to a consolidated Position`.
 - Sign-on and sign-off are not undoable one-click moves (`adr/0100`).
 
-## 8N. Frequencies: the FREQUENCIES panel (`adr/0131`, `0138`)
+## 8N. Frequencies: the FREQUENCIES panel (`adr/0131`, `0138`, `0171`)
 
-Open **FREQUENCIES** from the PANELS list. It lists each Facility's station frequencies: each Position's (GND, TWR, …)
-and the SFA pool. The facility files hold the defaults; what controllers set is kept by crc-sync across restarts and
-new missions.
+Open **FREQUENCIES** from the PANELS list. It lists the station frequencies by Facility, then by owner (the airfield
+or ship: `LTAG`, `CVN-72`, `LTAA`): each published service (GND, TWR, RAPCON, ATIS, …) and the SFA pool. Each
+frequency has one value, kept in the source of truth (the SOT), which every CRC reads; there is no default to go back
+to. A frequency no Facility owns is shown last, under **OTHER**, and only reads.
 
+- **A row** shows the service, the frequency, who works it (the Positions, for example `GC`; on an SFA row its Rack and
+  use, for example `freq-2 ROTATION`) and a grey note: who set it, and when in Zulu. **WALL** after the time means it
+  was set while the SOT had no mission time and the wall clock was used.
 - **You set your own Facility's frequencies**: each Facility's rows are editable from one of its Positions you are
   Primary at; another Facility's rows only read. Signed on to no Position, the panel says "Sign on to a Position to set
   frequencies."
-- **Change one:** click the value, type the new one, Enter. A value you or another controller set shows a grey **SET**
-  with the default and who set it when; **RESET** puts the default back. Everyone sees a change at once; the last write
-  wins.
-- **Add one:** **ADD** beside the Facility's name: pick the Position (or SFA), type a label (up to 12 characters) and the
-  frequency, Enter. An added frequency is marked SET with `added`, and **REMOVE** takes it away. A frequency from the
-  facility file cannot be removed, only reset. An added SFA frequency is a spare and gets its own Rack in `AP`'s SFA Bay.
+- **Change one:** click the value, type the new one, Enter. Everyone sees the change at once. To undo a change, set
+  the old value again.
+- **Add one:** **ADD** beside the Facility's name: pick the owner (or SFA, where the Facility has a pool), type the
+  service (up to 12 letters, digits or `-`) and the frequency, Enter. An added service is worked by no Position until
+  the facility file names it; an added SFA frequency is a spare and gets its own Rack in `AP`'s SFA Bay.
+- **Remove one:** **REMOVE** on the row. On the SFA pool only a spare can be removed; the initial-contact and rotating
+  frequencies are changed, never removed.
 - **A frequency already given to a flight is not changed.** An SFA frequency with a flight on it can be neither changed
   nor removed: move or hand off the flight first. A Position's frequency changes no Strip.
 - Values are MHz in the UHF and VHF bands (30–400 MHz, UHF 225–399.975), on a 25 kHz channel or an 8.33 kHz channel name
   between 118 and 137 MHz (the grid is ours). SFA frequencies must differ within the pool.
-- The airspace frequencies are edited in the airspace editor (§8A), not here. Your SRS radio's own frequencies are in
-  crc-desktop's `config.json` and the radio panel; nothing here tunes a radio.
+- **When the SOT cannot be reached** the values stay, greyed, with a grey **OLD** beside each Facility; with no answer
+  at all the panel shows only **FREQUENCIES UNAVAILABLE**. A change that could not be sent says "Frequencies
+  unavailable: not sent." in its row.
+- The ATIS frequencies are the airport's `ATIS` (UHF) and `ATIS-VHF` services: set them in the APRT panel, or here.
+  The airspace frequencies are edited in the airspace editor (§8A), not here. Your SRS radio's own frequencies are in
+  crc-desktop's `config.json` and the radio panel.
 
 ## 8P. Radio only, the intercom and Global PTT (`adr/0161`, `0166`)
 

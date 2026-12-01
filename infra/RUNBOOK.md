@@ -355,6 +355,78 @@ later step. No wire change: `WIRE_PROTOCOL` stays 9.
 - **Moved to crc-sync's config:** `config/aircraft-types.json` and `config/naval-types.json` (renamed from carrier
   types). Nothing to do. A `state/theaters.json` is no longer refused at start; prod has none.
 
+## Moving the frequencies (ADR 0171): before the release
+
+The station frequencies (every FREQUENCIES panel row, the SFA pool and the ATIS frequencies) now live only in the
+SOT's `frequencies.all`, keyed `<owner>/<service>` (`LTAG/TWR`, `CVN-72/MRSHL`, `LTAG/SFA-1`, `LTAG/ATIS`). The new
+crc-sync keeps none: it follows the SOT, and **it stops at start while `state/efsp-frequencies.json` exists**. The
+facility files in the new image hold no `mhz` values. No new key: crc-sync sends with `SOT_KEY_CRC_SYNC`, the import
+with `SOT_KEY_ADMIN`. `WIRE_PROTOCOL` stays 9.
+
+Do this after the merge to `main` has deployed sot (the new domain, empty) and **before** the `crc-desktop-v*` tag:
+the gate still holds the old crc-sync, which is the one whose files are copied. Ask the controllers not to change a
+frequency from the first step until the release: the old crc-sync writes its state file on every change.
+
+1. **Copy prod's three files out of the running (old) crc-sync.** The facility file must be the old container's: the
+   new image's has no SFA values.
+   ```bash
+   cd /opt/sourcedcs/infra
+   mkdir -p /tmp/freq-move
+   docker compose cp crc-sync:/app/state/efsp-frequencies.json /tmp/freq-move/
+   docker compose cp crc-sync:/app/state/apt-config.json /tmp/freq-move/
+   docker compose cp crc-sync:/app/config/efsp-facility-incirlik.json /tmp/freq-move/
+   ```
+   Keep `/tmp/freq-move` until the release has been checked: it is the only copy of the old values outside the SOT.
+2. **Copy them into the sot container and run the import:**
+   ```bash
+   docker compose exec sot mkdir -p /tmp/freq-move
+   for f in efsp-frequencies.json apt-config.json efsp-facility-incirlik.json; do docker compose cp /tmp/freq-move/$f sot:/tmp/freq-move/; done
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-frequencies.ts \
+     --efsp /tmp/freq-move/efsp-frequencies.json --apt /tmp/freq-move/apt-config.json \
+     --facility /tmp/freq-move/efsp-facility-incirlik.json
+   ```
+   It prints `frequencies.all <n>` (19 with today's prod rows). Exit 2 sent nothing: a row the tool's mapping does not
+   name (it lists every one; a new prod row needs a line in `PROD_ROWS` of `sot/tools/import-frequencies.ts`), or the
+   item already holds records. Exit 1 names the first refused record (`frequencies.all <key>: <status> <error>`); the
+   records before it stay. Fix the cause and finish with the same command plus `--resume`, which keeps every stored
+   record whose `mhz` equals the files' and refuses (exit 2, naming the key) any other.
+3. **Check `frequencies/all`:**
+   ```bash
+   docker compose exec sot node -e "fetch('http://127.0.0.1:3100/v1/frequencies/all',{headers:{authorization:'Bearer '+process.env.SOT_KEY_ADMIN}}).then(r=>r.json()).then(a=>{console.log(a.state,a.value.length);for(const f of a.value)console.log(f.key,f.record.mhz)})"
+   ```
+   Expect `OK` and one line per record, among them `LTAG/TWR`, `LTAG/GND`, `LTAG/SFA-1` to `LTAG/SFA-5`, `LTAG/ATIS`,
+   `LTAA/CTR` (prod's `CENTER CTR LTFA`, a typo) and the five `CVN-72/...` rows, with the values the copied files
+   hold.
+4. **Delete the old state file** from the `crc-sync-state` volume:
+   ```bash
+   docker compose exec crc-sync rm /app/state/efsp-frequencies.json
+   ```
+   `state/apt-config.json` stays: its `freq` and `vhfFreq` are ignored by the new crc-sync with one warning per load,
+   which is harmless.
+5. **Then the release:** tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate"). The new crc-sync
+   reads the frequencies from the SOT at start.
+
+- **If the new crc-sync stops at start** with `state file efsp-frequencies.json is no longer read`, the file came
+  back (a controller changed a frequency on the old crc-sync after step 4) or step 4 was missed. Compare it with
+  `/tmp/freq-move/efsp-frequencies.json`; a changed value goes to the SOT with `send.ts` (below). Then delete it with
+  the container stopped, and start crc-sync again:
+  ```bash
+  docker run --rm -v "$(docker volume ls -q | grep crc-sync-state)":/s alpine rm /s/efsp-frequencies.json
+  docker compose start crc-sync
+  ```
+- **Check after the release:** the FREQUENCIES panel shows each Facility's rows with the moved values and no grey
+  FREQUENCIES UNAVAILABLE; AP's SFA Bay shows 232.1 to 236.1 (or prod's values); the APRT panel shows LTAG's two ATIS
+  frequencies. `docker logs crc-sync 2>&1 | grep apt-config.json` shows the one ignored-ATIS warning.
+- **A change by hand** (as app `admin`, skipping crc-sync's SFA rules: crc-sync logs a warning if a flight is on a
+  changed SFA frequency):
+  ```bash
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LTAG/TWR","record":{"mhz":233.95}}'
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"delete","key":"LTAG/OPS"}'
+  ```
+  A record is `{ mhz }` only; the SOT adds who and when. `400` names a value off the channel grid (ADR 0131 §4).
+  crc-sync follows the change at once. A key whose owner no facility file lists (`frequencyOwners`) shows read-only
+  under OTHER.
+
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 
 - **SRS server: `RETRANSMISSION_NODE_LIMIT` must be ≥ 1** (set to 1 on 2026-11-10), or linked-frequency relay is
@@ -417,7 +489,8 @@ Ship crc-desktop and the crc-sync image together, as always. Strict state again 
    or `DANGER` entry, or an unclassified area with no `vfrService`, stops start-up (ADR 0143, 0144); a copy of the old
    shipped `LTAG-RAPCON` (Class C) is valid but out of date.
 4. **`efsp-frequencies.json`** is new and written by crc-sync (the FREQUENCIES panel). It is strict: an unknown key, row or
-   bad value stops start-up naming the file. Delete it to go back to the facility files' frequencies.
+   bad value stops start-up naming the file. Delete it to go back to the facility files' frequencies. (Since ADR 0171
+   the file is no longer read and stops start-up while it exists: "Moving the frequencies" above.)
 5. **The terrain cache:** build it after the deploy ("Building the terrain cache" above), and delete the old
    `terrain-cache/10/` MapTiler tiles.
 6. Release in the order of "Wire protocol and the deploy gate" above (this tree carries protocol 2; the last release shipped 1),

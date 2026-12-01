@@ -275,7 +275,8 @@ plan `docs/wip/SSOT-PLAN-P05.md` for the record-domain pattern (`sot/src/domains
   - Message `aptAtisFrequencySet { icao, band: 'UHF'|'VHF', mhz: number|null, requestId }` from any connected session
     (today's `aptConfigSet` gate). Key `<icao>/ATIS` (UHF) or `<icao>/ATIS-VHF`. `mhz` number → put (no `expect`);
     `null` → delete (a 404 counts as done). VHF must be in the VHF band (`radio/bands.js`), else refused before the
-    SOT. Reply `aptAtisFrequencyAck { requestId, ok, reason?, detail? }` to the sender, reasons as Task 6.
+    SOT. Reply `apt-atis-frequency-ack { requestId, ok, reason?, detail? }` (a server frame, kebab-case like the other
+    acks) to the sender, reasons as Task 6.
   - `_aptConfigMsg()` gains `atis: { <ICAO>: { uhf: number|null, vhf: number|null } }` and `atisState:
     'OK'|'OLD'|'NONE'`, built from every `*/ATIS` and `*/ATIS-VHF` record; it is re-broadcast on each frequencies
     answer that changes them.
@@ -335,7 +336,7 @@ plan `docs/wip/SSOT-PLAN-P05.md` for the record-domain pattern (`sot/src/domains
   out, run the import in the sot container, check `frequencies/all`, delete `state/efsp-frequencies.json`, then the
   release), `CLAUDE.md` (sot line: `frequencies.all`, senders; crc-sync strict-state list: the file now stops
   start-up while present), `docs/wip/SSOT-HANDOFF.md`
-- Delete: `docs/atobrief/default_freq`
+- Delete: `docs/atobrief/default_freq` (already gone: phase 1 deleted it, `19e85a4f`)
 
 - [ ] **Step 1:** Make the harness and spec changes; run the frequency and APRT specs alone (sharded, 2 lanes): PASS.
 - [ ] **Step 2:** Write the docs; `grep -rn "efsp-frequencies.json\|ResetFrequency\|positionFrequencies" --include=*.md

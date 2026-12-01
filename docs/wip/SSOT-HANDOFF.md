@@ -1,28 +1,52 @@
-# SSOT handoff (2026-11-30, after phase 5 step 1)
+# SSOT handoff (2026-12-01, after phase 5 step 2)
 
 Start here when you pick up the single-source-of-truth work. Read:
 - `docs/wip/DES-SSOT.md`, the approved design (§4 the rules, §8 the phases and their status);
 - `docs/adr/0167-the-source-of-truth-service.md` (phase 2 as built);
 - `docs/adr/0168-sim-time-and-mission-identity-come-from-the-sot.md` (phase 3 as built);
 - `docs/adr/0169-flight-plans-and-airspace-bookings-in-the-sot.md` (phase 4 as built);
-- `docs/adr/0170-shared-data-lives-in-the-sot.md` (phase 5 step 1 as built; design `docs/wip/DES-SSOT-P05.md`).
+- `docs/adr/0170-shared-data-lives-in-the-sot.md` (phase 5 step 1 as built; design `docs/wip/DES-SSOT-P05.md`);
+- `docs/adr/0171-station-frequencies-live-in-the-sot.md` (phase 5 step 2 as built; design
+  `docs/wip/DES-SSOT-P05-FREQ.md`, plan `docs/wip/SSOT-PLAN-P05-FREQ.md`).
 
 ## State
 
 - **Nothing of phases 0-5 is pushed.**
-  - Phases 0-4 are on local `main` (tip `a03ad041`), 97 commits ahead of `origin/main`.
+  - Phases 0-4 and phase 5 step 1 are on local `main` (step 1 merged from `ssot-p05`, ADR 0170).
     - Phases 0+1 end at `69e151de`: `refdata/` replaces the hand-typed copies (plan `docs/wip/SSOT-PLAN-P01.md`).
     - Phase 2 ends at `4fb9c26b`: `sot/`, `sot-client/` and the `sot` + `sot-postgres` services (ADR 0167).
     - Phase 3: sim time and mission identity from the SOT, wire protocol 9 (ADR 0168).
     - Phase 4: flight plans and bookings in the SOT, `sot-backup` (ADR 0169).
-  - **Phase 5 step 1 is on branch `ssot-p05`** (worktree `../sourcedcs-ssot-p05`, base `8c8a861e` on `main`).
-    Design `docs/wip/DES-SSOT-P05.md`, plan `docs/wip/SSOT-PLAN-P05.md`, ADR 0170. Merge it into local `main` only;
-    do not push it before the push order below. The lane branches `ssot-p05-crc` and `ssot-p05-ato` are merged into
-    it and can be deleted with their worktrees.
+    - Phase 5 step 1: theaters, airfields, weapons and units (ADR 0170). Its lane branches and worktrees
+      (`ssot-p05`, `ssot-p05-crc`, `ssot-p05-ato`) can be deleted.
+- **Phase 5 step 2 is on branch `ssot-p05-freq`** (worktree `../sourcedcs-ssot-p05-freq`, base `06ff8ccf` on
+  `main`). Merge it into local `main` only; do not push it before the push order below.
 - **Phase 5 is three steps** (human), each with its own short design and plan:
   1. theaters, airfields, weapons and units (built);
-  2. frequencies (next);
-  3. airspace definitions.
+  2. frequencies (built);
+  3. airspace definitions (next).
+- **Phase 5 step 2 in short** (ADR 0171):
+  - one SOT domain, `frequencies.all`: the published station frequencies (airfields, ships, the Center, the SFA pool,
+    `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`), keyed `<owner>/<service>`, one value each, no default and no RESET
+    (human). Senders `crc-sync` and `admin`; a sender sends `{ mhz }`, the SOT checks the channel rule and stamps
+    `setAt` (sim Zulu, else wall time marked `WALL`) and `setBy`;
+  - `record-ops.ts` gained `senders`, a put's `expect: 'absent'|'present'` (409/404, under the topic lock) and a
+    `stamp`; the four step 1 domains behave as before;
+  - crc-sync follows the domain and keeps no frequency (one frequency table, human): the facility files name
+    `frequencyOwners`, `positionServices` and the SFA pool's `servicePrefix`/`uses`, and hold no `mhz`. The ops are
+    SOT changes acked after the SOT answers (a new async apply in the wire skeleton, the replay cache waiting on a
+    pending entry); no answer is the new refusal `SOT_UNAVAILABLE`. The SFA rules stay crc-sync's; an admin hand
+    change skips them and is logged;
+  - `frequency-table.js` and `state/efsp-frequencies.json` are gone, and **the file stops start-up while it exists**;
+  - ATIS: the APRT inputs send `aptAtisFrequencySet`, answered `apt-atis-frequency-ack`; `/api/atis-transmit` takes
+    `icao`; `apt-config.json`'s `freq`/`vhfFreq` are ignored with a warning;
+  - the snapshot carries `frequencies`, `frequencyState` and `frequencyOwnersByFacility`; the SFA Bay carries
+    `poolRackIds`. The FREQUENCIES panel groups by Facility then owner, OTHER last; no SET mark, no RESET;
+  - `sot/tools/import-frequencies.ts` moves prod's rows once (`infra/RUNBOOK.md`, "Moving the frequencies"); the
+    Playwright harness imports `sot/tests/fixtures/frequencies/` after refdata;
+  - tactical frequencies are deferred to their own design (human); the coalition does not apply to station
+    frequencies;
+  - `WIRE_PROTOCOL` stays 9: one crc-desktop release covers phases 3 to 5.
 - **Phase 5 step 1 in short:**
   - shared data lives only in the SOT (human): the data is not fixed, and crc-sync only has to start and show the
     error without the SOT. DES-SSOT §4 rule 5 is withdrawn;
@@ -57,6 +81,12 @@ Start here when you pick up the single-source-of-truth work. Read:
   - rehearsal: the import into a harness SOT took 7.5 s, a second run refused, `--resume` on a full SOT changed
     nothing; atobrief served the 9 SAM systems in the old order and the 47 codes and 44 DCS names; with the SOT
     stopped it kept serving, from its 30 s copy and then the last answer with `X-SOT-As-Of`.
+- **Tests on `ssot-p05-freq`:** the per-task runs are in each task's commit; the full suites, freeze, `soak:selfcheck`,
+  Playwright and the rehearsal against a copy of prod's files are Task 10's (`docs/wip/SSOT-PLAN-P05-FREQ.md`).
+- **Local dev:** the maintainer's main checkout has `crc-sync/state/efsp-frequencies.json`. It now stops a local
+  crc-sync at start until deleted. Import it into the local SOT first if you want its values
+  (`sot/tools/import-frequencies.ts`, with `crc-sync/state/apt-config.json` and a facility file that still has the
+  SFA `mhz` values, such as `sot/tests/fixtures/frequencies/efsp-facility-incirlik.json`).
 - **Prod `infra/.env`:** it holds `SOT_DB_PASSWORD`, `SOT_KEY_CRC_SYNC` and `SOT_KEY_SOURCEDCS_WEB`. **Phase 5
   step 1 needs two new keys, `SOT_KEY_ADMIN` and `SOT_KEY_ATOBRIEF`**, set by the human before its deploy.
 
@@ -70,16 +100,23 @@ Start here when you pick up the single-source-of-truth work. Read:
 4. **Push phases 3 and 4** (local `main`). The gate holds crc-sync (protocol 9 against the release's 8). The rest
    deploys: sot, sourcedcs-web, `sot-backup`. **Do not tag a release yet.**
 5. **Set `SOT_KEY_ADMIN` and `SOT_KEY_ATOBRIEF` in `infra/.env`** (the human).
-6. **Merge `ssot-p05` into `main` and push it.** sot (four empty domains) and atobrief deploy; crc-sync is still
-   held. Until the import, atobrief's SAM table and loadout codes answer 503 (the SOT answers OK with no records,
+6. **Push phase 5 step 1** (local `main` up to `06ff8ccf`). sot (four empty domains) and atobrief deploy; crc-sync
+   is still held. Until the import, atobrief's SAM table and loadout codes answer 503 (the SOT answers OK with no records,
    and atobrief treats an empty SAM or loadout-code table as unavailable).
 7. **Run the import, then check `theaters/all`** (`infra/RUNBOOK.md`, "Shared data in the SOT").
-8. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
-9. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and
+8. **Merge `ssot-p05-freq` into `main` and push it.** sot (the `frequencies` domain, empty) deploys; crc-sync is
+   still held. Then **move the frequencies** from the running (old) crc-sync: copy its `state/efsp-frequencies.json`,
+   `state/apt-config.json` and `/app/config/efsp-facility-incirlik.json` out, run the import in the sot container,
+   check `frequencies/all`, delete `state/efsp-frequencies.json` (`infra/RUNBOOK.md`, "Moving the frequencies").
+9. **Tag one `crc-desktop-v*` release from `main`.** It dispatches the crc-sync image, and the gate lets it through.
+10. **The next morning,** check that `sot-backup` wrote its first dump (`infra/RUNBOOK.md`, "sot: backup and
    restore").
 
 ## Open items for the human
 
+- **`docs/wip/DES-ROLES.md` §8a** (untracked in the main checkout, so not edited on the branch) should say that the
+  frequencies step landed first and that the facility files now carry `frequencyOwners` and `positionServices`
+  (what a Position works is config, ADR 0171 §3), which the roles redo builds on.
 - **Deleting `refdata/`** (step 5), once you have seen everything work.
 - **Off-box backup copies.** The dumps live only on the server, next to the database. Name a destination.
 - **The old files** (`fpl1801.json`, the `airspace` entries of `bookings.json`) can be deleted; the RUNBOOK has the
@@ -91,16 +128,14 @@ Start here when you pick up the single-source-of-truth work. Read:
   `GetAirbases`; atobrief with `Flashbang 1.6.yaml` not checked in a browser; the flaky
   `tests/grpc-client-connect.test.mjs` under load. These are now SOT records: a fix is a `send.ts` change.
 
-## Next: phase 5 step 2, frequencies
+## Next: phase 5 step 3, airspace definitions
 
-- **Frequencies**, published and live in one SOT domain. A controller's edit becomes crc-sync's change request,
-  keyed by airfield and published service (`LTAG/TWR`, DES-SSOT §8a). It cuts into EFSP's frequency table (ADR
-  0131/0138), so **it needs its own short design first**, like `docs/wip/DES-SSOT-P05.md`.
-- **Then step 3, airspace definitions**, with its own short design. crc-sync and the web send changes; the live state
+- **Step 3, airspace definitions**, with its own short design. crc-sync and the web send changes; the live state
   (ACTIVE/COLD, transits, entries) stays in crc-sync's Board. The web's registry call (`AIRSPACE_SERVICE_TOKEN`,
   `SOURCEDCS_CRCSYNC_URL`) goes, the last app-to-app call.
 - Phase 6 (D14, identity inside sourcedcs-web) is independent and can run any time.
-- **ADR numbering continues at 0171.**
+- **Tactical frequencies** (a mission's comm plan) get their own design when the human asks (deferred in step 2).
+- **ADR numbering continues at 0172.**
 
 ## Constraints for phase 5+
 
