@@ -3,7 +3,7 @@
 const { sfaProblem, nextSfaKey, isSfaKey } = require('../../sfa-frequencies');
 const { splitKey } = require('../../frequency-config');
 const { outcomeOf, sendOwnChange } = require('../../frequency-send');
-const { atisBandProblem } = require('../../../atis-frequencies');
+const { isAtisKey } = require('../../../atis-frequencies');
 
 const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 
@@ -11,7 +11,9 @@ const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 //   SetFrequency { key, mhz }        put on an existing key    { op: 'put', key, record: { mhz }, expect: 'present' }
 //   AddFrequency { key, mhz }        put on a new key          { op: 'put', key, record: { mhz }, expect: 'absent' }
 //   AddFrequency { sfa: true, mhz }  the next free SFA service of the acting Facility's pool, expect 'absent' (§5.2a)
-//   RemoveFrequency { key }          { op: 'delete', key }
+//   RemoveFrequency { key }          { op: 'delete', key }; never a Position's own service (a key any facility file's
+//                                    positionServices names): its frequency is changed instead
+// An ATIS key (<ICAO>/ATIS, <ICAO>/ATIS-VHF) is refused by all three: APRT is its only editor (atis-frequencies.js).
 // ResetFrequency and the table's `positionId`/`label`/`rackId` forms are gone.
 const OP_KINDS = Object.freeze(['SetFrequency', 'AddFrequency', 'RemoveFrequency']);
 const OLD_FORM = Object.freeze(['positionId', 'label', 'rackId']);
@@ -25,10 +27,20 @@ function homeOf(facilityConfig, positionId) {
   return facilityConfig.getFacilityIds().find(f => facilityConfig.getPositionSet(f).includes(positionId)) || null;
 }
 
+/** The Positions, of every Facility, whose positionServices name `key`. */
+function positionsWorking(facilityConfig, key) {
+  const out = [];
+  for (const f of facilityConfig.getFacilityIds()) {
+    const services = facilityConfig.getFacilityConfig(f).positionServices || {};
+    for (const [positionId, keys] of Object.entries(services)) if (Array.isArray(keys) && keys.includes(key)) out.push(positionId);
+  }
+  return out;
+}
+
 /**
- * The change one op sends, `{ key, body }`, or `{ refusal }`. Order (§5.3): the op's form, the key's owner in the
- * acting Position's Facility's frequencyOwners (else FACILITY_MISMATCH, docs/adr/0138 §3), the SFA rules, then the
- * ATIS band rule (atis-frequencies.js's atisBandProblem).
+ * The change one op sends, `{ key, body }`, or `{ refusal }`. Order (§5.3): the op's form, an ATIS key (APRT's), the
+ * key's owner in the acting Position's Facility's frequencyOwners (else FACILITY_MISMATCH, docs/adr/0138 §3), the SFA
+ * rules, then on a remove a Position's own service.
  */
 function plan(ctx, msg) {
   const op = opOf(msg);
@@ -48,6 +60,7 @@ function plan(ctx, msg) {
   }
   const split = splitKey(key);
   if (!split) return { refusal: refuse('VALIDATION_ERROR', `key ${JSON.stringify(key)} is not <owner>/<service>`) };
+  if (isAtisKey(key)) return { refusal: refuse('VALIDATION_ERROR', `${key} is an ATIS frequency: set it on the APRT panel`) };
   if (!(config.frequencyOwners || []).includes(split.owner)) {
     return { refusal: refuse('FACILITY_MISMATCH', `${key}: ${split.owner} is not one of ${home}'s frequency owners; set it from a Position of its own Facility`) };
   }
@@ -55,9 +68,11 @@ function plan(ctx, msg) {
     const problem = sfaProblem({ facilityId: home, op, pool: sfa.pool, inUse: ctx.serviceFrequencies.inUse });
     if (problem) return { refusal: refuse(problem.reason, problem.detail) };
   }
-  if (op.kind === 'RemoveFrequency') return { key, body: { op: 'delete', key } };
-  const bandProblem = atisBandProblem(key, op.mhz); // docs/adr/0158 §5: a VHF ATIS stays in the VHF band on this path too
-  if (bandProblem) return { refusal: refuse('VALIDATION_ERROR', bandProblem) };
+  if (op.kind === 'RemoveFrequency') {
+    const working = positionsWorking(facilityConfig, key);
+    if (working.length) return { refusal: refuse('VALIDATION_ERROR', `${key} is worked by ${working.join(' ')}: only a service no Position works is removed; change its frequency instead`) };
+    return { key, body: { op: 'delete', key } };
+  }
   return { key, body: { op: 'put', key, record: { mhz: op.mhz }, expect: op.kind === 'SetFrequency' ? 'present' : 'absent' } };
 }
 

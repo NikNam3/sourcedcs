@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServiceFrequencies } from '../src/efsp/service-frequencies.js';
-import { createAtisFrequencies } from '../src/atis-frequencies.js';
+import { createAtisFrequencies, isAtisKey } from '../src/atis-frequencies.js';
 import { frequencyAnswer } from './helpers/frequency-answer.mjs';
 import WsHub from '../src/ws-hub.js';
 import TrackStore from '../src/tracks.js';
@@ -118,4 +118,9 @@ test('the hub answers aptAtisFrequencySet to the sender with its requestId', asy
   await hub._setAtisFrequency(ws, session, { type: 'aptAtisFrequencySet', icao: 'LTAG', band: 'UHF', mhz: 251.15, requestId: 'r1' });
   assert.deepEqual(sot.sent[0].actor, ACTOR);
   assert.deepEqual(out, [{ version: 1, type: 'apt-atis-frequency-ack', requestId: 'r1', ok: true }]);
+});
+
+test('isAtisKey: an airport\'s ATIS and ATIS-VHF, nothing else (the frequency family refuses them, APRT sets them)', () => {
+  for (const key of ['LTAG/ATIS', 'LTAG/ATIS-VHF']) assert.equal(isAtisKey(key), true, key);
+  for (const key of ['LTAG/GND', 'LTAG/ATIS2', 'ATIS', 'LTAG/atis', null]) assert.equal(isAtisKey(key), false, String(key));
 });

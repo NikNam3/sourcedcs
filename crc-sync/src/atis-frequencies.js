@@ -6,9 +6,10 @@
 //
 // The APRT panel sets them with `aptAtisFrequencySet { icao, band, mhz, requestId }` (ws-hub.js): `mhz` a number puts the
 // record (no `expect`: set and add are one), null deletes it (a 404 is done: the record is gone either way). It keeps
-// aptConfigSet's gate, any connected session, not the Facility rule (§5.4). The VHF one must be in the VHF band
-// (radio/bands.js, atisBandProblem) and is refused before the SOT otherwise, on this path and on the FREQUENCIES panel's; the SOT checks only the channel rule. The answer's reasons are
-// the frequency ops' (efsp/frequency-send.js).
+// aptConfigSet's gate, any connected session, not the Facility rule (§5.4). APRT is their only editor: the frequency
+// family refuses an ATIS key (isAtisKey) and the FREQUENCIES panel shows the rows read-only. The VHF one must be in the
+// VHF band (radio/bands.js, atisBandProblem) and is refused before the SOT otherwise; the SOT checks only the channel
+// rule. The answer's reasons are the frequency ops' (efsp/frequency-send.js).
 //
 // view() is what the apt-config message carries, `{ atis: { <ICAO>: { uhf, vhf } }, atisState }`; onChange is called
 // when an answer changes it. mhzOf(icao) is what the ATIS loop transmits on (atis-transmit.js).
@@ -23,10 +24,16 @@ const BAND_OF_SERVICE = Object.freeze({ ATIS: 'uhf', 'ATIS-VHF': 'vhf' });
 const refuse = (detail) => ({ ok: false, reason: 'VALIDATION_ERROR', detail });
 const mhzEdge = (khz) => (khz / 1000).toFixed(3);
 
+/** Whether `key` is an airport's ATIS frequency (`<ICAO>/ATIS` or `<ICAO>/ATIS-VHF`), which only APRT sets. */
+function isAtisKey(key) {
+  const split = splitKey(key);
+  return !!split && Object.hasOwn(BAND_OF_SERVICE, split.service);
+}
+
 /**
  * The ATIS band rule (docs/adr/0158 §5), the one owner of it: a refusal detail when `key` is an airport's VHF ATIS
- * (`<ICAO>/ATIS-VHF`) and `mhz` is not in the VHF band, else null. Every other key: null. The APRT path (plan below),
- * the FREQUENCIES panel's ops (wire/families/frequency.js) and the ATIS loop (atis-transmit.js) all ask it.
+ * (`<ICAO>/ATIS-VHF`) and `mhz` is not in the VHF band, else null. Every other key: null. The APRT path (plan below)
+ * and the ATIS loop (atis-transmit.js) ask it.
  */
 function atisBandProblem(key, mhz) {
   const split = splitKey(key);
@@ -101,4 +108,4 @@ function createAtisFrequencies({ serviceFrequencies, onChange = () => {} }) {
   return { view, mhzOf, set };
 }
 
-module.exports = { createAtisFrequencies, atisBandProblem };
+module.exports = { createAtisFrequencies, atisBandProblem, isAtisKey };
