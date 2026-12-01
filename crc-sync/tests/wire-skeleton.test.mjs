@@ -138,8 +138,26 @@ test('an applyAsync refusal carries `unaudited` when the family says so; a throw
   try {
     t = await skeleton.run(asyncFamily(async () => { throw new Error('boom'); }), ctx, {}, { clientMutationId: 't1' }, () => {}).later;
   } finally { cap.stop(); }
-  assert.deepEqual([t.ack.ok, t.ack.reason], [false, 'INTERNAL_ERROR']);
+  assert.deepEqual([t.ack.ok, t.ack.reason, t.unaudited], [false, 'INTERNAL_ERROR', true], 'crc-sync\'s own refusal is audited by the tap');
   assert.equal(ctx.replayCache.pendingOf('frequency', 't1'), null, 'nothing left pending');
+});
+
+test('an ack that throws even for the refusal still settles: a waiting replay is never left hanging', async () => {
+  const ctx = { replayCache: new ReplayCache() };
+  let release;
+  const family = asyncFamily(() => new Promise((resolve) => { release = resolve; }), { ack: () => { throw new Error('ack broke'); } });
+  const msg = { clientMutationId: 'h1' };
+  const crcLog = (await import('../src/log.js')).default;
+  const cap = crcLog.capture();
+  try {
+    const first = skeleton.run(family, ctx, {}, msg, () => {});
+    await new Promise(setImmediate);
+    const replay = skeleton.run(family, ctx, {}, msg, () => {});
+    release({ ok: true });
+    await assert.rejects(first.later, /ack broke/);
+    await assert.rejects(replay.later, /ack broke/, 'the replay settles too (its own ack throws the same way)');
+    assert.equal(ctx.replayCache.pendingOf('frequency', 'h1'), null, 'nothing left pending');
+  } finally { cap.stop(); }
 });
 
 test('ws-hub sends later\'s ack while the socket is open, and always delivers its broadcasts', async () => {

@@ -131,9 +131,10 @@ function runAsync(family, ctx, session, msg, persist, prefix) {
   let record = null;
   let settleRecord = () => {};
   if (cache) cache.setPending(kind, msg.clientMutationId, new Promise((resolve) => { settleRecord = resolve; }));
+  // crc-sync's own refusal (nothing took the change): `unaudited`, so the metrics tap writes it (docs/adr/0083).
   const failed = (err, detail) => {
     log.error('asynchronous op failed', { type: family.type, error: err && err.message });
-    return { ok: false, reason: 'INTERNAL_ERROR', detail };
+    return { ok: false, reason: 'INTERNAL_ERROR', detail, unaudited: true };
   };
   const later = Promise.resolve()
     .then(() => family.applyAsync(ctx, session, msg))
@@ -151,13 +152,13 @@ function runAsync(family, ctx, session, msg, persist, prefix) {
     .catch((err) => {
       const result = failed(err, `${family.type} failed after it was applied`);
       record = result; // a replay that waited answers what this ack says
-      return { ack: { ...prefix(), ok: false, ...family.ack(result, ctx, msg) }, broadcasts: orderSlots(null) };
+      return { ack: { ...prefix(), ok: false, ...family.ack(result, ctx, msg) }, broadcasts: orderSlots(null), unaudited: true };
     })
-    .then((out) => {
-      // Settled: the cache answers from here on, and a replay that waited gets the same record.
+    .finally(() => {
+      // Settled, even if building the refusal's ack threw: the cache answers from here on, and a replay that waited
+      // gets the same record (never left hanging).
       if (cache) cache.clearPending(kind, msg.clientMutationId);
       settleRecord(record);
-      return out;
     });
   return { ack: null, broadcasts: orderSlots(null), later };
 }

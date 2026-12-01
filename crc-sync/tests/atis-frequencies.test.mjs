@@ -83,6 +83,7 @@ test('the SOT\'s refusals are the frequency ops\' reasons', async () => {
     assert.equal(out.ok, want.ok);
     assert.equal(out.reason, want.reason);
     if (want.detail) assert.equal(out.detail, want.detail);
+    assert.equal('unaudited' in out, false, 'the APRT ack carries no tap flag');
   }
 });
 

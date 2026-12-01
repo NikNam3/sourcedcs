@@ -84,14 +84,18 @@ function createAtisFrequencies({ serviceFrequencies, onChange = () => {} }) {
     return { uhf: uhf ? uhf.mhz : null, vhf: vhf ? vhf.mhz : null };
   }
 
-  /** One aptAtisFrequencySet: resolves with `{ ok, reason?, detail? }`. */
+  /**
+   * One aptAtisFrequencySet: resolves with `{ ok, reason?, detail? }`, the ack's fields (the outcome's `unaudited` is
+   * the metrics tap's, which this path does not go through).
+   */
   async function set(msg, actor) {
     const planned = plan(msg || {});
     if (planned.refusal) return planned.refusal;
-    if (!serviceFrequencies) return outcomeOf(null);
+    const ackOf = ({ unaudited: _tap, ...outcome }) => outcome;
+    if (!serviceFrequencies) return ackOf(outcomeOf(null));
     const answer = await sendOwnChange(serviceFrequencies, planned.key, planned.body, actor);
     if (planned.body.op === 'delete' && answer && answer.status === 404) return { ok: true };
-    return outcomeOf(answer);
+    return ackOf(outcomeOf(answer));
   }
 
   return { view, mhzOf, set };

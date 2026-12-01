@@ -135,6 +135,7 @@ test('an unreachable SOT is SOT_UNAVAILABLE, and the own change is dropped', asy
     const out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 }));
     assert.equal(out.ack.ok, false);
     assert.equal(out.ack.reason, 'SOT_UNAVAILABLE');
+    assert.equal(out.unaudited, true, 'crc-sync\'s own refusal: the SOT never took it, so the Mutation log has it');
     assert.deepEqual([noted, dropped], [['LTAG/GND'], ['LTAG/GND']]);
   }
 });
@@ -143,6 +144,8 @@ test('with no SOT client every op is SOT_UNAVAILABLE', async () => {
   const { efsp, c } = freshEfsp(createEfsp, STAFFED, { currentTheater: () => 'Test' });
   const out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 }));
   assert.equal(out.ack.reason, 'SOT_UNAVAILABLE');
+  assert.equal(out.unaudited, true);
+  assert.equal('unaudited' in out.ack, false, 'the tap\'s flag, not the wire\'s');
 });
 
 test('an own change that the SOT took is not dropped', async () => {
@@ -227,6 +230,6 @@ test('a throw inside applyAsync still acks with the op\'s key', async () => {
   const cap = crcLog.capture();
   let out;
   try { out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 })); } finally { cap.stop(); }
-  assert.deepEqual([out.ack.ok, out.ack.reason, out.ack.key], [false, 'INTERNAL_ERROR', 'LTAG/GND']);
+  assert.deepEqual([out.ack.ok, out.ack.reason, out.ack.key, out.unaudited], [false, 'INTERNAL_ERROR', 'LTAG/GND', true]);
   assert.deepEqual(sot.sent, []);
 });
