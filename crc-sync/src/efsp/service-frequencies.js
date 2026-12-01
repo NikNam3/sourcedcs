@@ -12,9 +12,16 @@
 // lists is OTHER (`facilityId: null`). Order: Facility file order (OTHER last), then the positionServices order, then by
 // key. `positions` are the Positions whose positionServices name the key ([] for a service nobody works, an ATIS one).
 // An SFA row is a record under the pool's servicePrefix: its Rack and use (frequency-config.js's sfaPool).
+//
+// An answer that changes or takes away an SFA frequency a flight is on, without a crc-sync op, is an admin hand change:
+// one warning naming the Rack and the flights (sfa-frequencies.js's watchHandChanges, §5.2a). crc-sync's own sends are
+// told apart by noteOwnChange(key), called before the send and consumed by the next answer that changes that key
+// (dropOwnChange(key) when the send fails).
 
 const { followCollection } = require('../sim/collection-follower');
 const frequencyConfig = require('./frequency-config');
+const { watchHandChanges } = require('./sfa-frequencies');
+const log = require('../log').logger('efsp:service-frequencies');
 
 const DOMAIN = 'frequencies';
 const ITEM = 'all';
@@ -25,6 +32,9 @@ function stateOf(known) {
   if (!known || known.state !== 'OK' || !Array.isArray(known.value)) return 'NONE';
   return known.old ? 'OLD' : 'OK';
 }
+
+/** Whether two records say the same (the stored fields the SOT writes). */
+const sameRecord = (a, b) => !!a && !!b && a.mhz === b.mhz && a.setAt === b.setAt && a.setBy === b.setBy && a.setAtClock === b.setAtClock;
 
 /** The answer's records by key, or null when it has none. */
 function recordsOf(known) {
@@ -66,23 +76,50 @@ function buildRows(facilityId, config, keys, records, state) {
  * @param {(facilityIds: (string|null)[]) => void} [d.onChange] the Facilities (null: OTHER) whose rows or state an answer changed
  * @param {(facilityId: string, mhz: number) => boolean} [d.inUse] whether a live Strip of the Facility has a flight on `mhz`
  *   (the SFA rules, docs/wip/DES-SSOT-P05-FREQ.md §5.2a), handed on as `inUse`
+ * @param {(facilityId: string, mhz: number) => string[]} [d.flightsOn] those flights (callsign, else flight data id), for
+ *   the hand-change warning
  * @returns {{ start: (sot: object|null) => void, noteAnswer: (known: object|null) => void, rowsFor: (facilityId: string|null) => object[],
- *   getAll: () => object[], state: () => 'OK'|'OLD'|'NONE', recordOf: (key: string) => object|null, inUse: Function, stop: () => void }}
+ *   getAll: () => object[], state: () => 'OK'|'OLD'|'NONE', recordOf: (key: string) => object|null, inUse: Function,
+ *   noteOwnChange: (key: string) => void, dropOwnChange: (key: string) => void, stop: () => void }}
  */
-function createServiceFrequencies({ sot = null, facilityConfig, onChange = () => {}, inUse = () => false } = {}) {
+function createServiceFrequencies({ sot = null, facilityConfig, onChange = () => {}, inUse = () => false, flightsOn = () => [] } = {}) {
   let follower = null;
   let state = 'NONE';
   let records = null;
   let rows = new Map(); // facilityId (null: OTHER) -> rows
   let said = new Map(); // facilityId -> what its delta said last (state and rows)
+  const ownPending = new Set(); // keys crc-sync has sent a change to, until an answer changes them
 
   const groups = () => [...facilityConfig.getFacilityIds(), null];
 
+  /** Every Facility's SFA Racks as the overlay serves them now, `{ facilityId, rackId, key, mhz }`. */
+  const sfaRacks = () => facilityConfig.getFacilityIds().flatMap((facilityId) => {
+    const sfa = facilityConfig.getSingleFrequencyApproach(facilityId);
+    return sfa ? sfa.pool.map(p => ({ facilityId, rackId: p.rackId, key: p.key, mhz: p.mhz })) : [];
+  });
+
+  /** The keys whose record differs between two answers' records, the pending own ones among them consumed. */
+  function consumeOwn(before, after) {
+    const own = new Set();
+    for (const key of new Set([...before.keys(), ...after.keys()])) {
+      if (sameRecord(before.get(key), after.get(key)) || !ownPending.has(key)) continue;
+      ownPending.delete(key);
+      own.add(key);
+    }
+    return own;
+  }
+
   /** One answer: the overlay, the rows, and onChange with every group whose delta would now say something else. */
   function noteAnswer(known) {
+    const prevRecords = records;
+    const prevRacks = prevRecords ? sfaRacks() : null;
     state = stateOf(known);
     records = recordsOf(known);
     facilityConfig.setFrequencyOverlay(records);
+    // No answer is no hand change (the SOT unreachable), and the first answer changes nothing.
+    if (prevRecords && records) {
+      watchHandChanges({ before: prevRacks, after: sfaRacks(), flightsOn, log, own: consumeOwn(prevRecords, records) });
+    }
     const ownerOf = new Map();
     const configs = new Map();
     for (const facilityId of facilityConfig.getFacilityIds()) {
@@ -133,6 +170,8 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     state: () => state,
     recordOf: (key) => (records && records.has(key) ? { ...records.get(key) } : null),
     inUse,
+    noteOwnChange: (key) => { ownPending.add(key); },
+    dropOwnChange: (key) => { ownPending.delete(key); },
   };
 }
 

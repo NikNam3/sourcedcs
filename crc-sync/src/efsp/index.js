@@ -129,18 +129,24 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   // The station frequencies are the SOT's frequencies.all (docs/adr/0171), followed once the SOT client exists (start(sot),
   // app/sot-collections.js); until an answer no Position has a frequency. Each answer that changes a Facility's rows sends
   // its efsp-frequency-delta and its Positions again. An SFA frequency is in use while a live Strip's flight is on it.
+  // An admin hand change under a flight is logged with the flights' callsigns (docs/wip/DES-SSOT-P05-FREQ.md §5.2a).
   let ctx = null;
+  const flightsOn = (facilityId, mhz) => {
+    const f = facilities.get(facilityId);
+    if (!f) return [];
+    const out = [];
+    for (const s of f.boardStore.getAll()) {
+      if (s.state === 'DROPPED') continue;
+      const fd = flightDataStore.getFlightData(s.flightDataId);
+      if (fd && fd.comms && fd.comms.workingFrequencyMhz === mhz) out.push((fd.identity && fd.identity.callsign) || s.flightDataId);
+    }
+    return out;
+  };
   const serviceFrequencies = createServiceFrequencies({
     facilityConfig,
     onChange: (changed) => { if (ctx && onFrequencyFrames) onFrequencyFrames(frequencyChangeFrames(ctx, changed)); },
-    inUse: (facilityId, mhz) => {
-      const f = facilities.get(facilityId);
-      return !!f && f.boardStore.getAll().some((s) => {
-        if (s.state === 'DROPPED') return false;
-        const fd = flightDataStore.getFlightData(s.flightDataId);
-        return !!(fd && fd.comms && fd.comms.workingFrequencyMhz === mhz);
-      });
-    },
+    inUse: (facilityId, mhz) => flightsOn(facilityId, mhz).length > 0,
+    flightsOn,
   });
   const facilityIds = facilityConfig.getFacilityIds();
   undoHistory.attach(undoEnv({
