@@ -8,6 +8,7 @@ import { getUserCoalition } from '../iff.js';
 import { facilityRunwayTrueDeg } from './aprt-runway.js';
 import {
   atisFreqProblem, atisFrequencySetMessage, atisInputText, atisInUseElsewhere, atisInUseText, atisRecordHz, atisRecordOf,
+  atisRecordsMark,
 } from './aprt-atis-freqs.js';
 import { refusalSentence } from './efsp/panel/refusal.js';
 import { getAllEfspRunwayStatuses } from './efsp/runway-status-state.js';
@@ -72,11 +73,17 @@ let _atisLiveRefresh = null;
 
 // Dark cockpit: an ATIS frequency input stays grey unless its value is wrong for its band (aprt-atis-freqs.js), or
 // crc-sync refused it (the refusal stays on the input, in amber, until it is typed in again).
+// When the records are not OK the inputs are greyed with a grey UNAVAILABLE (NONE) or keep their last values greyed
+// (OLD), atisRecordsMark; a problem's amber and its title win over that.
 function _markAtisFreqProblem($el, band, refused = null) {
   if (!$el) return;
   const problem = refused || atisFreqProblem($el.value, band);
+  const mark = atisRecordsMark();
+  if ($el.dataset.placeholder === undefined) $el.dataset.placeholder = $el.placeholder;
+  $el.placeholder = mark && mark.placeholder ? mark.placeholder : $el.dataset.placeholder;
+  $el.classList.toggle('aprt-atis-freq-stale', mark != null);
   $el.classList.toggle('aprt-atis-freq-bad', problem != null);
-  $el.title = problem || '';
+  $el.title = problem || (mark ? mark.title : '');
 }
 
 // The ATIS frequency inputs (docs/wip/DES-SSOT-P05-FREQ.md §5.4): each change sends aptAtisFrequencySet, answered by

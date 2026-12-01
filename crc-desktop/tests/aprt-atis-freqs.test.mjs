@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   atisFreqProblem, atisRecordHz, atisInUseElsewhere, atisInUseText, atisFrequencySetMessage, atisInputText,
-  setAtisRecords, atisRecordOf, atisRecordsState,
+  setAtisRecords, atisRecordOf, atisRecordsState, atisRecordsMark,
 } from '../app/public/js/panels/aprt-atis-freqs.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 
@@ -76,4 +76,15 @@ test('the old aprtAtisFreq key is removed', async () => {
   assert.equal('aprtAtisFreq' in saved, false);
   assert.equal('aprtAtisVhfFreq' in saved, false);
   localStorage.removeItem('crc-desktop-settings');
+});
+
+test('atisRecordsMark: grey UNAVAILABLE with no answer, OLD keeps the values, none when OK', () => {
+  setAtisRecords({ atis: {}, atisState: 'NONE' });
+  assert.equal(atisRecordsMark().placeholder, 'UNAVAILABLE');
+  setAtisRecords({ atis: { LTAG: { uhf: 251, vhf: null } }, atisState: 'OLD' });
+  assert.equal(atisRecordsMark().placeholder, null);
+  assert.match(atisRecordsMark().title, /OLD/);
+  setAtisRecords({ atis: {}, atisState: 'OK' });
+  assert.equal(atisRecordsMark(), null);
+  setAtisRecords({});
 });

@@ -170,6 +170,8 @@
     .aprt-atis-status.err { color: #cc4444; }
     /* An ATIS frequency wrong for its band (aprt-atis-freqs.js); grey otherwise. Inline border, hence !important. */
     .aprt-atis-freq-bad { border-color: #cc4444 !important; }
+    /* The ATIS records not OK (aprt-atis-freqs.js atisRecordsMark): the value and its UNAVAILABLE placeholder in grey. */
+    .aprt-atis-freq-stale, .aprt-atis-freq-stale::placeholder { color: var(--ui-text-dim) !important; }
     #aprt-panel input[type="number"] {
       background: var(--ui-bg-input);
       border: 1px solid var(--ui-border-2);

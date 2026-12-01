@@ -31,6 +31,18 @@ export function atisRecordOf(icao) { return { ...(icao && _atis[icao] ? _atis[ic
 /** OK, OLD or NONE: the answer the records came with. */
 export function atisRecordsState() { return _atisState; }
 
+/**
+ * The grey mark the ATIS inputs carry when the records are not OK (dark cockpit: show the problem, in grey): with no
+ * answer (NONE) an empty input reads UNAVAILABLE, never like an airport with no ATIS frequency; with a kept answer (OLD)
+ * the values are the last known ones. Null when OK.
+ * @returns {{placeholder: string|null, title: string}|null}
+ */
+export function atisRecordsMark(state = _atisState) {
+  if (state === 'NONE') return { placeholder: 'UNAVAILABLE', title: 'Frequencies unavailable: crc-sync has no answer from the SOT' };
+  if (state === 'OLD') return { placeholder: null, title: 'OLD: the last known value, the SOT is unreachable' };
+  return null;
+}
+
 /** What an input shows for a record: `251.000`, or empty with none. */
 export function atisInputText(mhz) { return Number.isFinite(mhz) ? mhz.toFixed(3) : ''; }
 
