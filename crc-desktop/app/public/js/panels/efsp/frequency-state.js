@@ -2,14 +2,19 @@
 
 // The station frequencies on the client (crc-sync docs/adr/0131, 0171): the rows crc-sync sends in the snapshot's
 // `frequencies` and in each `efsp-frequency-delta` (one Facility's rows, whole; `facilityId: null` is OTHER), the answer's
-// state, the Facilities' frequency owners, and the pure model the FREQUENCIES panel draws. A leaf: it imports nothing, so
-// node:test imports it directly. Nothing here is stored anywhere but memory: the SOT keeps the frequencies.
+// state, the Facilities' frequency owners, and the pure model the FREQUENCIES panel draws. It imports only the leaf
+// radio/bands.js, so node:test imports it directly. Nothing here is stored anywhere but memory: the SOT keeps the frequencies.
 //
 // A row (crc-sync service-frequencies.js): `{ facilityId, kind: 'SERVICE'|'SFA', key, owner, service, mhz, setAt, setBy,
 // setAtClock?, positions, rackId?, use?, state }`, keyed `<owner>/<service>`; `positions` are the Positions that work it,
 // an SFA row carries its Rack and use. The server decides; the input check here mirrors the SOT's channel rule,
 // sot/src/domains/frequencies/channel.ts (sot/tests/frequency-channel-parity.test.ts holds the two to each other), so a
 // typo is answered at once, before a round trip.
+
+import { BANDS, bandOf } from '../../radio/bands.js';
+
+// An airport's VHF ATIS service (crc-sync atis-frequencies.js, docs/adr/0158 §5): its value stays in the VHF band.
+const ATIS_VHF_SERVICE = 'ATIS-VHF';
 
 let _rows = [];
 let _state = 'NONE'; // the answer's: OK, OLD (a kept one, the SOT unreachable) or NONE (no answer)
@@ -113,7 +118,8 @@ export function frequencyChannelProblem(mhz) {
 
 /**
  * What the controller typed, for this row: `{ mhz }` or `{ error }`. Accepts `275.8`, `275.800`, `275,8`. The SFA pool is
- * UHF and its frequencies differ from one another (the pool's other rows are passed in `pool`).
+ * UHF and its frequencies differ from one another (the pool's other rows are passed in `pool`). A row whose `service` is
+ * `ATIS-VHF` takes only a VHF value (crc-sync refuses any other, atis-frequencies.js atisBandProblem).
  */
 export function parseFrequencyInput(text, row, pool = []) {
   const t = String(text == null ? '' : text).trim().replace(',', '.');
@@ -126,6 +132,9 @@ export function parseFrequencyInput(text, row, pool = []) {
     if (other) return { error: `${frequencyText(mhz)} is already ${other.rackId}` };
   } else if (mhz < L.min || mhz > L.max) {
     return { error: `a frequency is a number from ${L.min} to ${L.max} MHz` };
+  } else if (row && row.service === ATIS_VHF_SERVICE && bandOf(mhz) !== 'VHF') {
+    const edge = (khz) => (khz / 1000).toFixed(3);
+    return { error: `a VHF ATIS is in the VHF band, ${edge(BANDS.VHF.minKhz)} to ${edge(BANDS.VHF.maxKhz)} MHz` };
   }
   const problem = frequencyChannelProblem(mhz);
   return problem ? { error: problem } : { mhz };

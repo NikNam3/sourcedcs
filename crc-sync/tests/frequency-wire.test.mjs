@@ -109,6 +109,20 @@ test('an owner outside the Facility is FACILITY_MISMATCH and sends nothing', asy
   assert.deepEqual(sot.sent, []);
 });
 
+test('a VHF ATIS outside the VHF band is VALIDATION_ERROR before the SOT, on Set and Add (docs/adr/0158 §5)', async () => {
+  const { efsp, c, sot } = fresh();
+  for (const op of [{ kind: 'SetFrequency', key: 'LTAG/ATIS-VHF', mhz: 251 }, { kind: 'AddFrequency', key: 'LTAG/ATIS-VHF', mhz: 137 }]) {
+    const out = await settled(freqOp(efsp, c.GC, 'GC', op));
+    assert.equal(out.ack.reason, 'VALIDATION_ERROR', JSON.stringify(op));
+    assert.match(out.ack.detail, /not in the VHF band \(118\.000 to 136\.975 MHz\)/);
+    assert.equal(out.unaudited, true, 'crc-sync\'s own refusal');
+  }
+  assert.deepEqual(sot.sent, []);
+  await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/ATIS-VHF', mhz: 121.5 }));
+  await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/ATIS', mhz: 251 }));
+  assert.deepEqual(sot.sent.map(s => s[2].key), ['LTAG/ATIS-VHF', 'LTAG/ATIS'], 'in band, and the UHF ATIS has no band rule');
+});
+
 test('an unreachable SOT is SOT_UNAVAILABLE, and the own change is dropped', async () => {
   for (const answer of [() => ({ ok: false, status: 0, error: 'unreachable' }), () => ({ ok: false, error: 'unreachable' }), () => { throw new Error('boom'); }, () => ({ ok: false, status: 503, error: 'NOT_CONFIGURED' })]) {
     const { efsp, c } = fresh(answer);

@@ -50,6 +50,14 @@ test('parseFrequencyInput', () => {
   assert.deepEqual(fs.parseFrequencyInput(' 276,1 ', service), { mhz: 276.1 });
 });
 
+test('parseFrequencyInput: a VHF ATIS row takes only a VHF value (docs/adr/0158 §5); the UHF ATIS has no band rule', () => {
+  const vhfAtis = { kind: 'SERVICE', service: 'ATIS-VHF' };
+  assert.match(fs.parseFrequencyInput('251.000', vhfAtis).error, /VHF band, 118\.000 to 136\.975 MHz/);
+  assert.match(fs.parseFrequencyInput('137.000', vhfAtis).error, /VHF band/);
+  assert.deepEqual(fs.parseFrequencyInput('136.975', vhfAtis), { mhz: 136.975 });
+  assert.deepEqual(fs.parseFrequencyInput('251.000', { kind: 'SERVICE', service: 'ATIS' }), { mhz: 251 });
+});
+
 test('the ops are the ones crc-sync takes: by key, no reset', () => {
   assert.deepEqual(fs.setFrequencyOp(row('LTAG/GND'), 276), { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 });
   assert.deepEqual(fs.setFrequencyOp(row('LTAG/SFA-2'), 241), { kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 241 });

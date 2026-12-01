@@ -3,6 +3,7 @@
 const { sfaProblem, nextSfaKey, isSfaKey } = require('../../sfa-frequencies');
 const { splitKey } = require('../../frequency-config');
 const { outcomeOf, sendOwnChange } = require('../../frequency-send');
+const { atisBandProblem } = require('../../../atis-frequencies');
 
 const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 
@@ -26,7 +27,8 @@ function homeOf(facilityConfig, positionId) {
 
 /**
  * The change one op sends, `{ key, body }`, or `{ refusal }`. Order (§5.3): the op's form, the key's owner in the
- * acting Position's Facility's frequencyOwners (else FACILITY_MISMATCH, docs/adr/0138 §3), then the SFA rules.
+ * acting Position's Facility's frequencyOwners (else FACILITY_MISMATCH, docs/adr/0138 §3), the SFA rules, then the
+ * ATIS band rule (atis-frequencies.js's atisBandProblem).
  */
 function plan(ctx, msg) {
   const op = opOf(msg);
@@ -54,6 +56,8 @@ function plan(ctx, msg) {
     if (problem) return { refusal: refuse(problem.reason, problem.detail) };
   }
   if (op.kind === 'RemoveFrequency') return { key, body: { op: 'delete', key } };
+  const bandProblem = atisBandProblem(key, op.mhz); // docs/adr/0158 §5: a VHF ATIS stays in the VHF band on this path too
+  if (bandProblem) return { refusal: refuse('VALIDATION_ERROR', bandProblem) };
   return { key, body: { op: 'put', key, record: { mhz: op.mhz }, expect: op.kind === 'SetFrequency' ? 'present' : 'absent' } };
 }
 

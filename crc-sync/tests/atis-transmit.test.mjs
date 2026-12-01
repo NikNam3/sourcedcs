@@ -37,13 +37,13 @@ function fakeRes() {
 }
 
 /** The records' frequencies by airport, MHz (atis-frequencies.js's mhzOf); a test changes them in place. */
-function setup(records = { LTAG: { uhf: 251, vhf: 121.5 }, OTHR: { uhf: 243, vhf: null } }) {
+function setup(records = { LTAG: { uhf: 251, vhf: 121.5 }, OTHR: { uhf: 243, vhf: null } }, log = { warn() {} }) {
   const atisStore = new AtisStore();
   const grpc = fakeGrpc();
   const broadcasts = [];
   const wsHub = { setAtisActive: (l) => broadcasts.push(l) };
   const atisFrequencies = { mhzOf: (icao) => records[icao] || { uhf: null, vhf: null } };
-  const handler = createAtisTransmitHandler({ atisStore, grpcClient: grpc, wsHub, atisFrequencies });
+  const handler = createAtisTransmitHandler({ atisStore, grpcClient: grpc, wsHub, atisFrequencies, log });
   const post = (body) => { const res = fakeRes(); handler({ body }, res); return res; };
   return { atisStore, grpc, broadcasts, post, records };
 }
@@ -57,6 +57,16 @@ test('the ATIS loop transmits on the records\' frequencies', () => {
   records.OTHR = { uhf: 243.025, vhf: 118.005 };
   post(tick('a', 'OTHR'));
   assert.deepEqual(grpc.sent.slice(1).map(s => s.opts.frequency), [243025000, 118005000]);
+});
+
+test('a VHF record outside the VHF band is skipped with one warning; the UHF one still transmits', () => {
+  const warnings = [];
+  const { grpc, post } = setup({ BAD: { uhf: 251, vhf: 255 } }, { warn: (m) => warnings.push(m) });
+  post(tick('a', 'BAD'));
+  post(tick('a', 'BAD'));
+  assert.deepEqual(grpc.sent.map(s => s.opts.frequency), [UHF, UHF]);
+  assert.equal(warnings.length, 1, 'once, not every tick');
+  assert.match(warnings[0], /BAD\/ATIS-VHF/);
 });
 
 test('a VHF record equal to the UHF one transmits once on it', () => {

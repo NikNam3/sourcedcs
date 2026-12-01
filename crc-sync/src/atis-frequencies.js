@@ -7,13 +7,13 @@
 // The APRT panel sets them with `aptAtisFrequencySet { icao, band, mhz, requestId }` (ws-hub.js): `mhz` a number puts the
 // record (no `expect`: set and add are one), null deletes it (a 404 is done: the record is gone either way). It keeps
 // aptConfigSet's gate, any connected session, not the Facility rule (§5.4). The VHF one must be in the VHF band
-// (radio/bands.js) and is refused before the SOT otherwise; the SOT checks only the channel rule. The answer's reasons are
+// (radio/bands.js, atisBandProblem) and is refused before the SOT otherwise, on this path and on the FREQUENCIES panel's; the SOT checks only the channel rule. The answer's reasons are
 // the frequency ops' (efsp/frequency-send.js).
 //
 // view() is what the apt-config message carries, `{ atis: { <ICAO>: { uhf, vhf } }, atisState }`; onChange is called
 // when an answer changes it. mhzOf(icao) is what the ATIS loop transmits on (atis-transmit.js).
 
-const { bandOf } = require('./radio/bands');
+const { BANDS, bandOf } = require('./radio/bands');
 const { splitKey } = require('./efsp/frequency-config');
 const { outcomeOf, sendOwnChange } = require('./efsp/frequency-send');
 
@@ -21,6 +21,18 @@ const SERVICE = Object.freeze({ UHF: 'ATIS', VHF: 'ATIS-VHF' });
 const BAND_OF_SERVICE = Object.freeze({ ATIS: 'uhf', 'ATIS-VHF': 'vhf' });
 
 const refuse = (detail) => ({ ok: false, reason: 'VALIDATION_ERROR', detail });
+const mhzEdge = (khz) => (khz / 1000).toFixed(3);
+
+/**
+ * The ATIS band rule (docs/adr/0158 §5), the one owner of it: a refusal detail when `key` is an airport's VHF ATIS
+ * (`<ICAO>/ATIS-VHF`) and `mhz` is not in the VHF band, else null. Every other key: null. The APRT path (plan below),
+ * the FREQUENCIES panel's ops (wire/families/frequency.js) and the ATIS loop (atis-transmit.js) all ask it.
+ */
+function atisBandProblem(key, mhz) {
+  const split = splitKey(key);
+  if (!split || split.service !== SERVICE.VHF || bandOf(mhz) === 'VHF') return null;
+  return `${mhz} MHz is not in the VHF band (${mhzEdge(BANDS.VHF.minKhz)} to ${mhzEdge(BANDS.VHF.maxKhz)} MHz): ${key} is a VHF ATIS`;
+}
 
 /** The change a set sends, `{ key, body }`, or `{ refusal }`. */
 function plan({ icao, band, mhz }) {
@@ -29,7 +41,8 @@ function plan({ icao, band, mhz }) {
   if (typeof icao !== 'string' || !splitKey(key)) return { refusal: refuse(`${JSON.stringify(icao)} is not an airport ICAO a frequency can be kept under`) };
   if (mhz === null) return { key, body: { op: 'delete', key } };
   if (typeof mhz !== 'number' || !Number.isFinite(mhz)) return { refusal: refuse('mhz must be a number of MHz, or null to clear') };
-  if (band === 'VHF' && bandOf(mhz) !== 'VHF') return { refusal: refuse(`${mhz} MHz is not in the VHF band (118.000 to 136.975 MHz)`) };
+  const bandProblem = atisBandProblem(key, mhz);
+  if (bandProblem) return { refusal: refuse(bandProblem) };
   return { key, body: { op: 'put', key, record: { mhz } } };
 }
 
@@ -84,4 +97,4 @@ function createAtisFrequencies({ serviceFrequencies, onChange = () => {} }) {
   return { view, mhzOf, set };
 }
 
-module.exports = { createAtisFrequencies };
+module.exports = { createAtisFrequencies, atisBandProblem };

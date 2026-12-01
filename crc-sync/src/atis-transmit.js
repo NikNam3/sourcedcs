@@ -11,13 +11,22 @@
 // on an airport last started on is kept here, so a record changed mid-loop releases the frequency no longer used at the
 // next tick, and a stop releases what the loop started even when the records have changed since.
 
+const { atisBandProblem } = require('./atis-frequencies');
+
 const hzOf = (mhz) => Math.round(mhz * 1e6);
 
-/** The airport's ATIS frequencies in Hz, UHF first: the records', never the request's. Empty with no UHF record. */
-function frequenciesOf(atisFrequencies, icao) {
+/**
+ * The airport's ATIS frequencies in Hz, UHF first: the records', never the request's. Empty with no UHF record. A VHF
+ * record outside the VHF band (an admin hand change, which skips crc-sync's check) is skipped, never transmitted:
+ * `skipped` gets its warning.
+ */
+function frequenciesOf(atisFrequencies, icao, skipped) {
   const { uhf, vhf } = atisFrequencies.mhzOf(icao);
   if (uhf == null) return [];
-  return [...new Set(vhf == null ? [hzOf(uhf)] : [hzOf(uhf), hzOf(vhf)])]; // one record equal to the other: one transmit
+  const problem = vhf == null ? null : atisBandProblem(`${icao}/ATIS-VHF`, vhf);
+  if (problem) skipped(problem);
+  const useVhf = vhf != null && !problem;
+  return [...new Set(useVhf ? [hzOf(uhf), hzOf(vhf)] : [hzOf(uhf)])]; // one record equal to the other: one transmit
 }
 
 function mhzText(hz) { return (hz / 1e6).toFixed(3); }
@@ -28,10 +37,17 @@ function mhzText(hz) { return (hz / 1e6).toFixed(3); }
  * @param {{transmitAtis: (opts: object) => {call: object|null, promise: Promise<object>}}} deps.grpcClient
  * @param {{setAtisActive: (list: object[]) => void}} deps.wsHub
  * @param {{mhzOf: (icao: string) => {uhf: number|null, vhf: number|null}}} deps.atisFrequencies atis-frequencies.js
+ * @param {{warn: (msg: string) => void}} [deps.log]
  * @returns {(req: {body?: object}, res: object) => void}
  */
-function createAtisTransmitHandler({ atisStore, grpcClient, wsHub, atisFrequencies }) {
+function createAtisTransmitHandler({ atisStore, grpcClient, wsHub, atisFrequencies, log = console }) {
   const broadcast = () => wsHub.setAtisActive(atisStore.getActive());
+  const warned = new Set(); // each out-of-band record's warning once, not every tick
+  const skipped = (problem) => {
+    if (warned.has(problem)) return;
+    warned.add(problem);
+    log.warn(`[atis] not transmitting on it: ${problem}`);
+  };
   const loops = new Map(); // `${ownerId} ${icao}` -> the Hz its last tick started on
 
   return function atisTransmit(req, res) {
@@ -43,7 +59,7 @@ function createAtisTransmitHandler({ atisStore, grpcClient, wsHub, atisFrequenci
       return res.status(400).json({ error: "the frequencies are the airport's ATIS records: send icao, not frequencies" });
     }
     const loopKey = `${ownerId} ${icao}`;
-    const frequencies = frequenciesOf(atisFrequencies, icao);
+    const frequencies = frequenciesOf(atisFrequencies, icao, skipped);
     const last = loops.get(loopKey) || [];
 
     if (stop) {

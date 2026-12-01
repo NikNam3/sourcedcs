@@ -180,7 +180,7 @@ function _freqCommitAdd() {
     if (parsed.error) { a.error = parsed.error; renderFrequencyPanel(); return; }
     target = { owner: a.owner, service: parsed.service };
   }
-  const parsed = parseFrequencyInput(a.mhz, target ? { kind: 'SERVICE' } : { kind: 'SFA' }, rows.filter(r => r.kind === 'SFA'));
+  const parsed = parseFrequencyInput(a.mhz, target ? { kind: 'SERVICE', service: target.service } : { kind: 'SFA' }, rows.filter(r => r.kind === 'SFA'));
   if (parsed.error) { a.error = parsed.error; renderFrequencyPanel(); return; }
   a.pending = true;
   sendEfspFrequencyMutation(acting, a.facilityId, addFrequencyOp(target, parsed.mhz), {

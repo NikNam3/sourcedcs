@@ -142,7 +142,9 @@ The wire family `efsp-frequency-mutation` (`wire/families/frequency.js`):
 - The APRT panel sends **`aptAtisFrequencySet { icao, band: 'UHF'|'VHF', mhz, requestId }`**; `mhz` a number puts the
   record (no `expect`), `null` (an emptied input) deletes it, a 404 counting as done. It keeps `aptConfigSet`'s gate,
   any connected session, not the Facility rule, like the runway and info letter beside it. The VHF one must be in the
-  VHF band (`radio/bands.js`), checked before the SOT. crc-sync answers **`apt-atis-frequency-ack { requestId, ok,
+  VHF band (`radio/bands.js`), checked before the SOT. The same rule (`atis-frequencies.js`'s `atisBandProblem`)
+  refuses a `SetFrequency`/`AddFrequency` on `<ICAO>/ATIS-VHF` from the FREQUENCIES panel, whose input checks it too,
+  and the ATIS loop skips, with one warning, a VHF record outside the band (an admin hand change). crc-sync answers **`apt-atis-frequency-ack { requestId, ok,
   reason?, detail? }`**, reasons as section 5.
 - The `apt-config` message carries `atis: { <ICAO>: { uhf, vhf } }` and `atisState`, and goes out again when an answer
   changes them.
