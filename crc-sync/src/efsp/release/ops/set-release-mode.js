@@ -5,7 +5,8 @@
 // open or held RELEASED, `standing: true`, by the Position that set the switch: an audited standing release, which stays
 // if the switch goes back. AUTO -> ON_REQ needs nothing here: a flight not yet cleared for takeoff follows the switch.
 
-const { MODES, OPEN_REQUEST_STATES } = require('../release-gate');
+const { MODES } = require('../release-gate');
+const { releaseStanding } = require('../release-standing');
 
 function airfieldWithIcao(ctx, icao) {
   for (const facilityId of ctx.facilityConfig.getFacilityIds()) {
@@ -27,19 +28,8 @@ module.exports = function setReleaseMode(ctx, { actingPositionId, op, by }) {
   }
   const wasOnReq = ctx.releaseStore.modeOf(op.airportIcao, op.runwayEnd) === 'ON_REQ';
   const changed = ctx.releaseStore.setMode(op.airportIcao, op.runwayEnd, op.mode);
-  const standing = [];
-  if (changed && wasOnReq && op.mode === 'AUTO') {
-    const answeredBy = { facilityId, positionId: actingPositionId };
-    for (const r of ctx.releaseStore.getAll()) {
-      if (r.airportIcao !== op.airportIcao || r.runwayEnd !== op.runwayEnd || !OPEN_REQUEST_STATES.includes(r.state)) continue;
-      const w = ctx.flightDataStore.setDepartureRelease(r.flightDataId, { departureRelease: 'RELEASED', answeredBy }, { by });
-      if (!w.ok) continue; // its flight data is gone: the reconcile closes the request
-      ctx.releaseStore.answer(r.flightDataId, {
-        state: 'RELEASED', revoked: false,
-        answer: { departureRelease: 'RELEASED', releaseTimeUtc: null, voidTimeUtc: null, expectDelayMin: null, heading: null, altitude: null, by: answeredBy, at: ctx.clock.now(), standing: true },
-      });
-      standing.push(r.flightDataId);
-    }
-  }
+  const standing = changed && wasOnReq && op.mode === 'AUTO'
+    ? releaseStanding(ctx, { airportIcao: op.airportIcao, runwayEnd: op.runwayEnd, answeredBy: { facilityId, positionId: actingPositionId }, by })
+    : [];
   return { ok: true, changed, subject, standing: standing.length ? standing : undefined, flightDataChanged: standing };
 };

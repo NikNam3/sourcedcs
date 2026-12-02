@@ -161,7 +161,8 @@ class ReleaseStore extends SyncedStore {
     this._writeAudit(mutation, {
       subject: { flightDataId: subject.flightDataId ?? mutation.op?.flightDataId ?? null, airportIcao: subject.airportIcao ?? null, runwayEnd: subject.runwayEnd ?? null },
       actingPositionId, by, result: rest, after: () => (subject.flightDataId ? this.get(subject.flightDataId) : null),
-      extra: result.standing ? { standing: result.standing } : undefined,
+      // `why`: a system change's cause (release-unstaffed.js), where a refusal has its `reason`.
+      extra: (result.why || result.standing) ? { ...(result.why ? { reason: result.why } : {}), ...(result.standing ? { standing: result.standing } : {}) } : undefined,
     });
     return rest;
   }
