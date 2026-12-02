@@ -110,6 +110,21 @@ test('CTR unstaffed and nobody offered its hat: the status is inhibited, the pre
   assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'no replica at CENTER');
 });
 
+test('F-408 across Facilities: CTR signing on re-sends TESTFIELD\'s DEPARTED Strip with its handoff in the same response; signing off inhibits it again', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], staffedAt('TESTFIELD', TF));
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF10');
+  const ctr = { controllerId: 'c-CTR', who: 'CTR' };
+  const sentIn = (res) => res.broadcasts.filter(b => b && b.type === 'efsp-board-delta' && b.facilityId === 'TESTFIELD')
+    .flatMap(b => b.strips.updated).find(x => x.stripId === s.stripId);
+  const on = w.efsp.handleMessage(ctr, { type: 'efsp-set-positions', facilityId: 'CENTER', signedOn: ['CTR'] });
+  assert.deepEqual(on.ack.signedOn, ['CTR']);
+  assert.deepEqual(sentIn(on) && sentIn(on).nla, { toState: 'HANDED_OFF' }, 'the sign-on\'s own response carries the new status');
+  const off = w.efsp.handleMessage(ctr, { type: 'efsp-set-positions', facilityId: 'CENTER', signedOn: [] });
+  assert.deepEqual(sentIn(off) && sentIn(off).nla, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' }, 'and the sign-off\'s');
+  const again = w.efsp.handleMessage(ctr, { type: 'efsp-set-positions', facilityId: 'CENTER', signedOn: [] });
+  assert.equal(sentIn(again), undefined, 'nothing moved: not sent again');
+});
+
 test('two Centers, only CTR2 staffed: one target, no transferChoices; the press hands to CTR2', async () => {
   const w = world([tf({ departureHandoff: { TF_LC: ['CTR', 'CTR2'] } }), centerFacility('CENTER2', 'CTR2', 6)],
     { ...staffedAt('TESTFIELD', TF), CTR2: 'CENTER2' });

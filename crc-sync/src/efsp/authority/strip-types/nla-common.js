@@ -61,12 +61,12 @@ function _handTo(ctx, role, { toState, ...extra }, { gated = true, inhibitExtra 
  * role it is `_handTo`'s. Without one (`receiverFor(role)` null, the owner not of the role), the topology's targets for
  * the owner and this strip type (`ctx.handoffTargets`, `departureHandoff`) make it a cross-Facility HANDOFF:
  * `{ toState, handoffTo: [{facilityId, positionId}] }`, with `transferChoices: [ids]` when there are several (the
- * controller's pick, efsp/nla-handoff.js). Only a target that is present counts (`ctx.presentElsewhere`: staffed, or
- * consolidated at a staffed Position, in its own Facility), as `_receiver` does in the Facility: none present inhibits.
+ * controller's pick, efsp/nla-handoff.js). Only a target that is present counts (`_present`: staffed, or consolidated at
+ * a staffed Position, in its own Facility, which the Position stores answer for), as `_receiver` does: none present inhibits.
  */
 function _handOnward(ctx, role, stripType, { toState, ...extra }) {
   if (ctx.ownerRole === role || ctx.receiverFor(role) !== null) return _handTo(ctx, role, { toState, ...extra });
-  const handoffTo = ctx.handoffTargets(stripType).filter(t => ctx.presentElsewhere(t.positionId))
+  const handoffTo = ctx.handoffTargets(stripType).filter(t => _present(ctx, t.positionId))
     .map(t => ({ facilityId: t.facilityId, positionId: t.positionId }));
   if (!handoffTo.length) return { inhibited: NO_RECEIVER };
   return handoffTo.length > 1

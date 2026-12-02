@@ -146,8 +146,6 @@ class Placement {
       isStaffed: this._rules.isStaffed, consolidatedAt: this._rules.consolidatedAt,
       receiverFor: (role) => (owner ? this._rules.receiverFor(owner, role) : null),
       handoffTargets: (stripType) => (owner ? this._rules.handoffTargets(owner, stripType) : []),
-      // A target of another Facility: the Position stores answer for it through that Facility's store (index.js).
-      presentElsewhere: (positionId) => !!(this._rules.isStaffed(positionId) || this._rules.consolidatedAt(positionId)),
       ownerPositionId: owner, ownerRole: owner ? this._rules.roleOf(owner) : null,
       facilityId: this._rules.facilityId, standingReleases: this._rules.standingReleases,
       // §9.7 rule 1 (docs/adr/0061) — the runway status view, on every

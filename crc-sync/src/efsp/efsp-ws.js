@@ -499,13 +499,17 @@ function staffingChanged(ctx, controllerId, changes, persist, offersBefore = nul
   }
 
   // A repair writes both halves of an exchange, so it touches the OTHER Facility's Board whichever side lost its holder:
-  // what any Board that is not re-sent in full touched is sent in this round trip, to the sessions that read it.
+  // what any Board that is not re-sent in full touched is sent in this round trip, to the sessions that read it. So is
+  // every live Strip there whose NLA status moved (F-408 across Facilities: a DEPARTED Strip handed to this Facility's
+  // Position, a Strip whose receiver one of its Positions covers, docs/adr/0132 §5), as the NLA sweep would find it.
   const peer = [];
   for (const id of ctx.facilityConfig.getFacilityIds()) {
     if (changed.has(id)) continue;
     const b = ctx.boardStoreFor(id);
     const touched = b ? b.drainTouched() : [];
-    if (touched.length) peer.push(boardDelta(ctx, b, id, touchedStrips(ctx, b, id, touched, null), []));
+    const moved = b && ctx.nlaStatusMonitor ? ctx.nlaStatusMonitor.movedStripIds(id) : [];
+    const ids = [...new Set([...touched, ...moved])];
+    if (ids.length) peer.push(boardDelta(ctx, b, id, touchedStrips(ctx, b, id, ids, null), []));
   }
   if (offersBefore) {
     const offersAfter = offersSignature(ctx);
