@@ -1,3 +1,13 @@
+### Changed in 2.4.0
+- **One source of truth for the squadron's shared data:** the mission clock, the theater, airfields, flight plans, airspace bookings and the station frequencies now come from one place, so every CRC, the website and the briefing tool show the same values
+- **The mission clock:** if it cannot be read, the clock shows WALL (your computer's time) and says why in plain words
+- **FREQUENCIES:** grouped by Facility, then by station. A frequency you change is saved once the server confirms it; if it cannot be saved, you are told and nothing changes. REMOVE only shows on a service no Position works
+- **ATIS frequencies are set in APRT only;** FREQUENCIES shows them read-only. The VHF ATIS frequency must be in the VHF band
+- **SFA:** a Rack with no frequency takes no Strip; with no frequencies at all, the SFA Bay shows FREQUENCIES UNAVAILABLE
+- **Airspace entry blocks write flight levels with the theater's transition altitude** (Syria 10,000 ft)
+- **Filed flight plans:** the list tells an empty queue apart from one it could not read
+- This release changes the wire protocol: update CRC, an older version shows "Update required"
+
 ### Changed in 2.3.2
 - **Ctrl + right-drag a heading:** from your own track's dot or label, drag a line with the right mouse button and let go: the heading (to 5°) is assigned to its Strip, replacing the one before. Esc cancels
 - **Alt + mouse wheel an altitude:** over your own track's dot or label, each notch moves the assigned altitude 1,000 ft (Shift: 100 ft), a block as a whole; the label shows it with a `?` and it is sent when you let go of Alt
