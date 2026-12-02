@@ -37,6 +37,8 @@ const { validateConfig, validateRadarSelector, BAY_VIEWS } = schema;
 const path = require('path');
 const { dirs, ensureDirFor } = require('../state-paths');
 const facilityFiles = require('./facility-files'); // which files, read and written where (docs/adr/0172)
+const { createFacilityDirectory } = require('./facility-directory'); // roleOf, facilityOf, positionsWithRole (docs/adr/0132 §2)
+const { ROLES } = require('./authority/roles');
 const log = require('../log').logger('efsp:facility-config');
 
 const DEFAULT_FACILITY_ID = 'INCIRLIK';
@@ -143,8 +145,10 @@ function createFacilityConfig({ env = process.env } = {}) {
     return config;
   }
 
-  // The facilities, read when createFacilityConfig() is called (never at require time).
+  // The facilities, read when createFacilityConfig() is called (never at require time), and who is where in them.
   let configs = null;
+  let directory = null;
+  function _rebuildDirectory() { directory = createFacilityDirectory(configs, { derivedRoles: Object.fromEntries([...DERIVED_FACILITY_IDS].map(id => [id, ROLES.RANGE])) }); }
 
   /**
    * Reads every discovered facility file, in displayOrder, then RANGES. A second call is a no-op unless `reload` is
@@ -173,6 +177,7 @@ function createFacilityConfig({ env = process.env } = {}) {
     }
     configs = loaded;
     files = located;
+    _rebuildDirectory();
   }
 
   function _configs() { return configs; }
@@ -183,7 +188,7 @@ function createFacilityConfig({ env = process.env } = {}) {
    */
   function setRangePositionIds(ids) {
     rangePositionIds = [...new Set(ids)];
-    if (configs) configs.set('RANGES', _rangesConfig());
+    if (configs) { configs.set('RANGES', _rangesConfig()); _rebuildDirectory(); }
   }
 
   function _persist(facilityId) {
@@ -408,6 +413,7 @@ function createFacilityConfig({ env = process.env } = {}) {
     const frequencyProblem = frequencyConfig.checkFacility(whole);
     if (frequencyProblem) return { ok: false, reason: 'VALIDATION_ERROR', detail: frequencyProblem };
     _configs().set(facilityId, whole);
+    _rebuildDirectory();
     _persist(facilityId);
     return true;
   }
@@ -441,6 +447,10 @@ function createFacilityConfig({ env = process.env } = {}) {
 
   load();
   return {
+    roleOf: (positionId) => directory.roleOf(positionId),
+    facilityOf: (positionId) => directory.facilityOf(positionId),
+    positionsWithRole: (facilityId, role) => directory.positionsWithRole(facilityId, role),
+    hasRole: (facilityId, role) => directory.hasRole(facilityId, role),
     setRangePositionIds,
     DEFAULT_FACILITY_ID, getFacilityIds,
     getFacilityConfig, getPositionSet, getPositionClass, getPositionLetter, allPositionLetters, allAirportSurfacePositions, getConsolidation, getHandBack, getHatMaps, getPositionFrequencies, getModeCIntruder, getBaysFor, getAllBays, isBlockVisible,
