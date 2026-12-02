@@ -284,9 +284,8 @@ test('the Blocks the release and airspace sorties depend on are on the Strips of
   }
 });
 
-test('the release state is a picker, not free text — six exact strings nobody should type', () => {
-  assert.deepEqual(enumSelectOptionsFor('14A'),
-    ['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME', 'CLEARANCE_VOID_TIME', 'EDCT', 'CALL_FOR_RELEASE']);
+test('the release state is a picker, not free text — departure\'s three answers (docs/adr/0174)', () => {
+  assert.deepEqual(enumSelectOptionsFor('14A'), ['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME']);
 });
 
 // ── 2. dispatch ──────────────────────────────────────────────────────────

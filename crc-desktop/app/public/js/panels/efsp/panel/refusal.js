@@ -50,6 +50,10 @@ export const MUTATION_ERROR_MESSAGES = {
   RECEIVER_REQUIRED: 'Pick the Position to hand it to', // docs/adr/0172 §3: the facility file lists several
   NOT_A_RECEIVER: 'That Position does not take this hand-off',
   NOT_IN_TOPOLOGY: 'Not a handoff this Position makes', // DES-ROLES §4.2a: outside the Facilities' topology
+  // docs/adr/0174: the takeoff clearance needs a departure release; a release op from a Position that does not release the flight.
+  RELEASE_REQUIRED: 'Release required before takeoff',
+  RELEASE_VOID: 'Release void: request a new one',
+  NOT_RELEASE_POSITION: 'This Position does not release that departure',
   NOT_HOLDING_POSITION: 'You are not Primary at that Position',
   NOT_OWNER: 'Another Position owns this Strip',
   PERMISSION_DENIED: 'Your Position is not allowed to do that',

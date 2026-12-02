@@ -21,7 +21,7 @@ test('every strip type family is a strip type of nla.js and carries every field'
 });
 
 test('accessors answer from the composed tables', () => {
-  assert.deepEqual(authority.stateOwners('DEPARTURE', 'HELD'), ['CD', 'GC']);
+  assert.deepEqual(authority.stateOwners('DEPARTURE', 'READY'), ['GC']);
   assert.deepEqual(authority.stateOwners('FINAL', 'ON_FINAL'), ['PAR']);
   assert.deepEqual(authority.stateOwners('NOPE', 'X'), []);
   assert.equal(authority.initialStateFor('CV_RECOVERY'), 'STACK');

@@ -39,7 +39,7 @@
 // fixture table and requires identical answers.
 
 const SCRAMBLE_PRE_AIRBORNE = Object.freeze({
-  DEPARTURE: Object.freeze(['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
+  DEPARTURE: Object.freeze(['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
 });
 
 const GROUND_STATES = Object.freeze({

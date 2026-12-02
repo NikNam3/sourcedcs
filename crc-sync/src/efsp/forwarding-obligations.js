@@ -91,17 +91,15 @@ function computeDueObligations(strip, flightData, now, ctx = {}) {
 
   // VOID_TIME_EXPIRED — §3.8: a clearance void time carries "a derived
   // deadline 30 minutes after the void time, at which the system MUST alert
-  // if the flight is not airborne." isVoidExpired() has existed since Phase 1
-  // but had exactly one caller: nla.js's own HELD case, where it inhibits the
-  // release button. That is a passive check — a controller has to go and look
-  // at the Strip to discover it. This is the alert the guide actually asks
-  // for, and it is the obligation this module's own header comment was
-  // written about (the "aspirational, not real" note above predates it).
+  // if the flight is not airborne." Since docs/adr/0174 the void time is an
+  // attribute of departure's RELEASED / RELEASE_TIME answer and the flight may
+  // be anywhere on the ground when it passes (HELD is gone): JO 7110.65 para
+  // 4-3-4 h's "intentions within 30 minutes" applies in every ground state.
   //
   // OVERDUE with no earlier WARNING tier, unlike ADVANCE_FORWARDING: §3.8
   // describes a hard deadline, not a lead-time window, so there is no
   // meaningful "due soon" moment to escalate from.
-  if (strip.stripType === 'DEPARTURE' && strip.state === 'HELD' && isVoidExpired(flightData, now)) {
+  if (_onTheGround(strip) && isVoidExpired(flightData, now)) {
     obligations.push({
       obligationType: 'VOID_TIME_EXPIRED',
       dueAt: flightData.assigned.voidDeadlineUtc,
@@ -186,7 +184,7 @@ function computePendingObligations(strip, flightData, now) {
     if (now < dueAt) pending.push({ obligationType: 'ADVANCE_FORWARDING', dueAt });
   }
   const voidDeadline = flightData.assigned && flightData.assigned.voidDeadlineUtc;
-  if (strip.stripType === 'DEPARTURE' && strip.state === 'HELD' && voidDeadline && now < voidDeadline) {
+  if (_onTheGround(strip) && voidDeadline && now < voidDeadline) {
     pending.push({ obligationType: 'VOID_TIME_EXPIRED', dueAt: voidDeadline });
   }
   return pending;
@@ -194,14 +192,19 @@ function computePendingObligations(strip, flightData, now) {
 
 // "Met": the condition that satisfies a pending obligation, checked against
 // the same live Strip on the tick its pending window ended. For VOID_TIME,
-// "got away" means moved on past HELD in the departure lifecycle — a Strip
-// put back to CLEARED did not get away, and one DROPPED is not live.
-const HELD_INDEX = DEPARTURE_STATES.indexOf('HELD');
+// "got away" means airborne (DEPARTED or later, docs/adr/0174) — a Strip still
+// on the ground did not get away, and one DROPPED is not live.
+const DEPARTED_INDEX = DEPARTURE_STATES.indexOf('DEPARTED');
 const MET_WHEN = {
   ADVANCE_FORWARDING: (strip) => strip.stripType === 'ARRIVAL' && !!strip.coordination,
   VOID_TIME_EXPIRED: (strip) => strip.stripType === 'DEPARTURE' && strip.state !== 'DROPPED'
-    && DEPARTURE_STATES.indexOf(strip.state) > HELD_INDEX,
+    && DEPARTURE_STATES.indexOf(strip.state) >= DEPARTED_INDEX,
 };
+
+/** A DEPARTURE not yet airborne (before DEPARTED), the void time's states. */
+function _onTheGround(strip) {
+  return strip.stripType === 'DEPARTURE' && DEPARTURE_STATES.indexOf(strip.state) >= 0 && DEPARTURE_STATES.indexOf(strip.state) < DEPARTED_INDEX;
+}
 
 /**
  * Stateful scanner — ticked on the 15 s sweep and right after any EFSP

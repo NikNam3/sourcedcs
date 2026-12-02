@@ -85,11 +85,11 @@ test('W1 CD leaves with VIPER1 held, GC staffed: it stays CD\'s, GC is offered C
   assert.ok(!strip(efsp, cleared).consolidatedFrom);
   assert.deepEqual(offersAt(left, 'GC'), [{ positionId: 'CD', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }]);
   // GC acting as CD is refused before the hat is taken, and works after.
-  assert.equal(act(efsp, c.GC, 'CD', strip(efsp, cleared), { kind: 'SetState', toState: 'HELD' }).reason, 'NOT_HOLDING_POSITION');
+  assert.equal(act(efsp, c.GC, 'CD', strip(efsp, cleared), { kind: 'SetState', toState: 'PENDING_CLEARANCE' }).reason, 'NOT_HOLDING_POSITION');
   const taken = hold(efsp, c.GC.session, 'INCIRLIK', ['GC', 'CD']);
   assert.deepEqual(taken.ack.signedOn.sort(), ['CD', 'GC']);
   assert.equal(offersAt(taken, 'GC').length, 0, 'staffed again: the offer lapses');
-  assert.equal(mustAct(efsp, c.GC, 'CD', strip(efsp, cleared), { kind: 'SetState', toState: 'HELD' }).state, 'HELD');
+  assert.equal(mustAct(efsp, c.GC, 'CD', strip(efsp, cleared), { kind: 'SetState', toState: 'PENDING_CLEARANCE' }).state, 'PENDING_CLEARANCE');
 });
 
 test('W2 OPS sends a flight to CD while CD is empty and GC staffed: delivered to CD with UNSTAFFED_RECEIVER, GC\'s offer appears in the same round trip', () => {

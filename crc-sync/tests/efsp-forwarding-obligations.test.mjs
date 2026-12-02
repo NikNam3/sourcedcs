@@ -307,7 +307,7 @@ test('computePendingObligations: VOID_TIME_EXPIRED is pending at dueAt - 1, not 
   const flightData = makeVoidFlightData(NOW);
   assert.deepEqual(computePendingObligations(makeHeldStrip(), flightData, NOW - 1), [{ obligationType: 'VOID_TIME_EXPIRED', dueAt: NOW }]);
   assert.deepEqual(computePendingObligations(makeHeldStrip(), flightData, NOW), []);
-  assert.deepEqual(computePendingObligations(makeHeldStrip({ state: 'CLEARED' }), flightData, NOW - 1), []);
+  assert.deepEqual(computePendingObligations(makeHeldStrip({ state: 'DEPARTED' }), flightData, NOW - 1), []);
 });
 
 test('coordination proposed at ETA - 20 min counts ADVANCE_FORWARDING met', () => {
@@ -332,12 +332,12 @@ test('a pending ADVANCE_FORWARDING whose Strip is dropped instead counts nothing
   assert.deepEqual(monitor.getComplianceStats(), {});
 });
 
-test('a VOID Strip leaving HELD before the deadline counts met; one left HELD past it counts missed', () => {
+test('a VOID Strip airborne before the deadline counts met; one still on the ground past it counts missed (docs/adr/0174)', () => {
   const got = makeHeldStrip();
   const flightData = makeVoidFlightData(NOW + MIN);
   const m1 = makeMonitor({ strips: [got], flightData });
   m1.tick(NOW);
-  got.state = 'READY';
+  got.state = 'DEPARTED';
   m1.tick(NOW + 30000);
   assert.deepEqual(m1.getComplianceStats(), { VOID_TIME_EXPIRED: { met: 1, missed: 0 } });
 
@@ -348,11 +348,11 @@ test('a VOID Strip leaving HELD before the deadline counts met; one left HELD pa
   assert.deepEqual(m2.getComplianceStats(), { VOID_TIME_EXPIRED: { met: 0, missed: 1 } });
 });
 
-test('a VOID Strip put back to CLEARED before the deadline did not get away: counts nothing', () => {
+test('a VOID Strip that moves along the ground before the deadline did not get away: counts nothing', () => {
   const strip = makeHeldStrip();
   const monitor = makeMonitor({ strips: [strip], flightData: makeVoidFlightData(NOW + MIN) });
   monitor.tick(NOW);
-  strip.state = 'CLEARED';
+  strip.state = 'RUNWAY_QUEUE';
   monitor.tick(NOW + 30000);
   assert.deepEqual(monitor.getComplianceStats(), {});
 });
@@ -374,14 +374,15 @@ test('the due-the-moment-they-exist types never count met', () => {
 // inhibited the release button — a passive check a controller had to go and
 // look at. These cover it as a real obligation.
 
+// docs/adr/0174: a void time is an attribute of departure's release, and the flight may be anywhere on the ground.
 function makeHeldStrip(overrides = {}) {
-  return { stripId: 's1', stripType: 'DEPARTURE', state: 'HELD', coordination: null, ...overrides };
+  return { stripId: 's1', stripType: 'DEPARTURE', state: 'TAXI', coordination: null, ...overrides };
 }
 function makeVoidFlightData(voidDeadlineUtc, overrides = {}) {
   return {
     updatedAt: NOW,
     filed: { estimatedArrivalTimeUtc: null, proposedDepartureTimeUtc: null, ...overrides.filed },
-    assigned: { departureRelease: 'CLEARANCE_VOID_TIME', voidTimeUtc: voidDeadlineUtc - 30 * MIN, voidDeadlineUtc },
+    assigned: { departureRelease: 'RELEASED', voidTimeUtc: voidDeadlineUtc - 30 * MIN, voidDeadlineUtc },
   };
 }
 
@@ -397,23 +398,23 @@ test('VOID_TIME_EXPIRED fires as OVERDUE at exactly the deadline — a hard dead
   ]);
 });
 
-test('VOID_TIME_EXPIRED never fires without a CLEARANCE_VOID_TIME release state — there is no deadline to miss', () => {
+test('VOID_TIME_EXPIRED never fires without a void time — there is no deadline to miss', () => {
   const flightData = { updatedAt: NOW, filed: {}, assigned: { departureRelease: 'RELEASED', voidTimeUtc: null, voidDeadlineUtc: null } };
   assert.deepEqual(computeDueObligations(makeHeldStrip(), flightData, NOW), []);
 });
 
-test('VOID_TIME_EXPIRED never fires for a Strip that is no longer HELD — the flight got away in time', () => {
+test('VOID_TIME_EXPIRED never fires for a Strip that is airborne — the flight got away in time', () => {
   const flightData = makeVoidFlightData(NOW - MIN);
   assert.deepEqual(computeDueObligations(makeHeldStrip({ state: 'DEPARTED' }), flightData, NOW), []);
 });
 
 test('VOID_TIME_EXPIRED never fires for a non-DEPARTURE strip type — void time is a departure-clearance concept', () => {
   const flightData = makeVoidFlightData(NOW - MIN);
-  const strip = { stripId: 's1', stripType: 'ARRIVAL', state: 'HELD', coordination: null };
+  const strip = { stripId: 's1', stripType: 'ARRIVAL', state: 'LANDED', coordination: null };
   assert.equal(computeDueObligations(strip, flightData, NOW).some(o => o.obligationType === 'VOID_TIME_EXPIRED'), false);
 });
 
-test('the monitor raises VOID_TIME_EXPIRED once, and retracts it when the Strip leaves HELD', () => {
+test('the monitor raises VOID_TIME_EXPIRED once, in any ground state, and retracts it when the Strip is airborne', () => {
   const strip = makeHeldStrip();
   const flightData = makeVoidFlightData(NOW - MIN);
   const monitor = makeMonitor({ strips: [strip], flightData });
@@ -425,7 +426,9 @@ test('the monitor raises VOID_TIME_EXPIRED once, and retracts it when the Strip 
   assert.equal(monitor.getAll()[0].severity, 'OVERDUE');
   assert.equal(monitor.getComplianceStats().VOID_TIME_EXPIRED.missed, 1);
 
-  strip.state = 'CLEARED';
-  assert.equal(monitor.tick(NOW + 2 * MIN), true);
+  strip.state = 'LUAW';
+  assert.equal(monitor.tick(NOW + 2 * MIN), false, 'still on the ground: still due');
+  strip.state = 'DEPARTED';
+  assert.equal(monitor.tick(NOW + 3 * MIN), true);
   assert.deepEqual(monitor.getAll(), []);
 });

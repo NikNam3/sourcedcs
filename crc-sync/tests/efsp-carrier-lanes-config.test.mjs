@@ -30,7 +30,7 @@ function secondCarrier() {
     positionLetters: {}, consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
 }
 

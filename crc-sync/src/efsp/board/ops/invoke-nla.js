@@ -23,7 +23,20 @@ function _pickedReceiver(result, toPositionId) {
   return toPositionId && result.transferTo ? pickReceiver([result.transferTo], toPositionId) : null;
 }
 
-function _applyInvokeNla(ctx, strip, by, toPositionId = null) {
+/**
+ * A press of a state-only button beside the NLA (`also`, docs/adr/0157, 0174): LC's CLEARED FOR TAKEOFF from
+ * RUNWAY_QUEUE beside its LUAW. Its own inhibit (a release refusal) refuses with its code.
+ */
+function _applySibling(ctx, strip, result, toState, by, wallNow) {
+  const sibling = ((result && result.also) || []).find(a => a && a.toState === toState && !a.carrierHandoff && toState !== 'DROPPED');
+  if (!sibling) return { ok: false, reason: 'VALIDATION_ERROR', detail: `${toState} is not offered beside ${strip.state}'s NLA`, strip };
+  if (sibling.inhibited) return { ok: false, reason: sibling.reason || 'NLA_INHIBITED', detail: sibling.inhibited, strip };
+  const applied = ctx.applySetState(strip, toState, by);
+  if (applied.ok) ctx.nlaHistory.set(strip.stripId, { invokedAt: wallNow });
+  return applied;
+}
+
+function _applyInvokeNla(ctx, strip, by, toPositionId = null, toState = null) {
   // Two clocks, deliberately. The latch (400ms double tap) is how
   // long a person's finger took, in real time; the NLA gate is a release
   // time or a void deadline, in mission time (docs/adr/0079).
@@ -43,8 +56,12 @@ function _applyInvokeNla(ctx, strip, by, toPositionId = null) {
 
   const flightData = ctx.flightDataStore.getFlightData(strip.flightDataId);
   const result = ctx.rules.computeNla(strip, flightData, now, ctx.placement.nlaCtx(strip));
+  if (toState && (!result || toState !== result.toState)) {
+    if (result && result.inhibited) return { ok: false, reason: result.reason || 'NLA_INHIBITED', detail: result.inhibited, strip };
+    return _applySibling(ctx, strip, result, toState, by, wallNow);
+  }
   if (!result || result.inhibited) {
-    return { ok: false, reason: 'NLA_INHIBITED', detail: result ? result.inhibited : 'no NLA for this state', strip };
+    return { ok: false, reason: (result && result.reason) || 'NLA_INHIBITED', detail: result ? result.inhibited : 'no NLA for this state', strip };
   }
   const inert = ctx.rejectedReplicaRefusal(strip, result.toState);
   if (inert) return { ok: false, reason: inert.reason, detail: inert.detail, strip };
@@ -135,5 +152,6 @@ module.exports = {
     ...ctx.auditFieldsFor('CarrierHandoff', result, op).tail,
     ...ctx.auditFieldsFor('HANDOFF', result, op).tail,
   } }),
-  apply: (ctx, strip, op, meta) => _applyInvokeNla(ctx, strip, meta.by, op.toPositionId || null),
+  // `toState` (docs/adr/0174): a state-only button beside the NLA, CLEARED FOR TAKEOFF from RUNWAY_QUEUE.
+  apply: (ctx, strip, op, meta) => _applyInvokeNla(ctx, strip, meta.by, op.toPositionId || null, typeof op.toState === 'string' ? op.toState : null),
 };

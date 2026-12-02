@@ -246,7 +246,6 @@ test('DEPARTURE_STATE_OWNERS matches guide §3.4\'s "normally owned by" column, 
     PROPOSED: ['OPS'],
     PENDING_CLEARANCE: ['CD'],
     CLEARED: ['CD'],
-    HELD: ['CD', 'GC'],
     READY: ['GC'],
     TAXI: ['GC'],
     RUNWAY_QUEUE: ['LC'],
@@ -270,10 +269,8 @@ test('the exact hazard this was built for: OPS may NOT act on PENDING_CLEARANCE 
   assert.equal(canActOnState('CD', 'DEPARTURE', 'CLEARED'), true);
 });
 
-test('HELD is shared between CD and GC (guide §3.4: "CD / GC"), no one else', () => {
-  assert.equal(canActOnState('CD', 'DEPARTURE', 'HELD'), true);
-  assert.equal(canActOnState('GC', 'DEPARTURE', 'HELD'), true);
-  for (const id of ['OPS', 'LC', 'AP']) {
+test('HELD left DEPARTURE (docs/adr/0174): nobody acts on it', () => {
+  for (const id of ['OPS', 'CD', 'GC', 'LC', 'AP']) {
     assert.equal(canActOnState(id, 'DEPARTURE', 'HELD'), false, id);
   }
 });

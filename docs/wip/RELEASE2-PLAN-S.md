@@ -144,6 +144,10 @@ of READY is GC; `InvokeNla` takes an optional `toState` naming a state-only `als
 
 ### Task S2: the departure answer on the flight data
 
+> Built as one commit with S4 and S5: the null default trips the old CLEARED gate, and the envelope tests walk through
+> HELD, so none of the three stands green alone. A snapshot holding a retired `departureRelease` value stops start-up
+> (`flight-data-store.js` restore), like a HELD or PUSHBACK Strip (`stores.js`, the state check).
+
 **Files:** Modify `crc-sync/src/efsp/flight-data-store.js` (states, defaults, derivations, `setDepartureRelease`),
 `stores.js` (persisted shape), `block-map.js` (comments); Test `crc-sync/tests/efsp-flight-data-store.test.mjs`,
 `efsp-flight-data-release.test.mjs` (new).

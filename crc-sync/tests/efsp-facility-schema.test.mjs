@@ -156,3 +156,12 @@ test('airportSurfacePositions: Incirlik ships GC and LC, the others none; unknow
   const other = shipped('CENTER'); other.airportSurfacePositions = ['CTR'];
   assert.deepEqual(schema.validateFacilityConfig(other, 'CENTER'), { ok: true }, 'any Facility may list its own');
 });
+
+test('a facility file still carrying standingReleases is refused with the reason (docs/adr/0174)', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(CONFIG, 'efsp-facility-incirlik.json'), 'utf8'));
+  assert.equal('standingReleases' in cfg, false, 'no shipped file carries it');
+  cfg.standingReleases = [];
+  const r = schema.validateFacilityConfig(cfg, 'INCIRLIK');
+  assert.equal(r.ok, false);
+  assert.match(r.detail, /standingReleases is no longer read: the per-runway release switch is the standing release/);
+});

@@ -29,7 +29,7 @@ fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
 const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 const { ForwardingObligationMonitor } = await import('../src/efsp/forwarding-obligations.js');
-const { crew, act, mustAct, jumpTo, advance, freshStrip: fresh, DEPARTURE_FLIGHT_DATA } = await import('./helpers/efsp-scenario.mjs');
+const { crew, act, mustAct, jumpTo, advance, lapseNlaGuard, freshStrip: fresh, DEPARTURE_FLIGHT_DATA } = await import('./helpers/efsp-scenario.mjs');
 
 const ATC = { OPS: 'INCIRLIK', CD: 'INCIRLIK', GC: 'INCIRLIK', LC: 'INCIRLIK', AP: 'INCIRLIK' };
 const MINUTE = 60 * 1000;
@@ -61,54 +61,60 @@ async function cleared(efsp, c, callsign) {
 }
 
 
+/** Walk a cleared flight to LUAW (a release blocks only the takeoff clearance, docs/adr/0174). */
+async function linedUp(efsp, c, strip) {
+  strip = await advance(efsp, c.CD, 'CD', strip);
+  strip = await advance(efsp, c.GC, 'GC', strip);
+  strip = await advance(efsp, c.GC, 'GC', strip);
+  return advance(efsp, c.LC, 'LC', strip);
+}
+/** Departure's answer, typed the way the card sends it (the AnswerRelease op writes through this). */
+const answer = (efsp, strip, args) => efsp.flightDataStore.setDepartureRelease(strip.flightDataId,
+  { answeredBy: { facilityId: 'INCIRLIK', positionId: 'AP' }, ...args }, { by: 'c-ap' });
+
 // ── 1. a typed void time expires ─────────────────────────────────────────
 
 test('SCENARIO a void time typed as 1400 is dated on the mission day and actually expires at 1430', async () => {
   const { clock, efsp, c, monitor } = setup();
   let strip = await cleared(efsp, c, 'VOID9');
-
-  strip = mustAct(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '14A', value: 'CLEARANCE_VOID_TIME' });
-  strip = mustAct(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '14D', value: '1400' });
-  strip = jumpTo(efsp, c.CD, 'CD', strip, 'HELD');
+  assert.equal(answer(efsp, strip, { departureRelease: 'RELEASED', voidTimeUtc: '1400' }).ok, true);
+  strip = await linedUp(efsp, c, strip);
 
   const assigned = efsp.flightDataStore.getFlightData(strip.flightDataId).assigned;
   assert.equal(assigned.voidTimeUtc, zulu(14, 0), 'epoch ms on the MISSION date, not the typed string');
   assert.equal(assigned.voidDeadlineUtc, zulu(14, 30), 'the derived deadline is arithmetic, not concatenation');
 
-  // 1350Z: the clearance is still good, nobody is alerted.
   monitor.tick();
   assert.equal(monitor.getAll().some(a => a.stripId === strip.stripId), false, JSON.stringify(monitor.getAll()));
 
-  // 1431Z: the deadline has passed with the flight still on the ground.
+  // 1401Z: the release is void, the takeoff clearance refused; 1431Z: the obligation is overdue.
+  clock.set(zulu(14, 1));
+  await lapseNlaGuard(efsp.wallClock);
+  const blocked = act(efsp, c.LC, 'LC', fresh(efsp, strip), { kind: 'InvokeNla' });
+  assert.equal(blocked.reason, 'RELEASE_VOID');
   clock.set(zulu(14, 31));
-  const blocked = act(efsp, c.CD, 'CD', fresh(efsp, strip), { kind: 'InvokeNla' });
-  assert.equal(blocked.ok, false);
-  assert.match(blocked.detail, /void time expired/);
   monitor.tick();
   const alert = monitor.getAll().find(a => a.stripId === strip.stripId && a.obligationType === 'VOID_TIME_EXPIRED');
   assert.ok(alert, JSON.stringify(monitor.getAll()));
   assert.equal(alert.severity, 'OVERDUE');
 });
 
-// ── 2. a typed release time gates the HELD NLA ───────────────────────────
+// ── 2. a typed release time gates the takeoff clearance ──────────────────
 
-test('SCENARIO a release time typed as 14:00Z holds the flight until 1400, then lets it push', async () => {
+test('SCENARIO a release time typed as 14:00Z holds the takeoff until 1400', async () => {
   const { clock, efsp, c } = setup();
   let strip = await cleared(efsp, c, 'RLS9');
-
-  strip = mustAct(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '14A', value: 'RELEASE_TIME' });
-  strip = mustAct(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '14', value: '14:00Z' });
-  strip = jumpTo(efsp, c.CD, 'CD', strip, 'HELD');
+  assert.equal(answer(efsp, strip, { departureRelease: 'RELEASE_TIME', releaseTimeUtc: '14:00Z' }).ok, true);
   assert.equal(efsp.flightDataStore.getFlightData(strip.flightDataId).assigned.releaseTimeUtc, zulu(14, 0));
+  strip = await linedUp(efsp, c, strip);
 
-  const early = act(efsp, c.CD, 'CD', fresh(efsp, strip), { kind: 'InvokeNla' });
+  await lapseNlaGuard(efsp.wallClock);
+  const early = act(efsp, c.LC, 'LC', fresh(efsp, strip), { kind: 'InvokeNla' });
   assert.equal(early.ok, false, 'ten minutes early: held');
   assert.match(early.detail, /release time not reached/);
 
   clock.set(zulu(14, 0));
-  const pushed = await advance(efsp, c.CD, 'CD', fresh(efsp, strip));
-  assert.equal(pushed.state, 'READY');
-  assert.equal(pushed.ownerPositionId, 'GC');
+  assert.equal((await advance(efsp, c.LC, 'LC', fresh(efsp, strip))).state, 'DEPARTED');
 });
 
 // ── 3. the slot windows derive from a typed time ─────────────────────────
@@ -117,39 +123,40 @@ test('SCENARIO an EDCT typed as 1355 opens its window at 1350 and a CFR typed as
   const { clock, efsp, c } = setup();
 
   let edct = await cleared(efsp, c, 'EDCT9');
-  edct = mustAct(efsp, c.CD, 'CD', edct, { kind: 'SetBlock', blockId: '14A', value: 'EDCT' });
   edct = mustAct(efsp, c.CD, 'CD', edct, { kind: 'SetBlock', blockId: '14B', value: '1355' });
-  edct = jumpTo(efsp, c.CD, 'CD', edct, 'HELD');
   const e = efsp.flightDataStore.getFlightData(edct.flightDataId).assigned;
   assert.deepEqual([e.edctTimeUtc, e.edctWindowStartUtc, e.edctWindowEndUtc], [zulu(13, 55), zulu(13, 50), zulu(14, 0)]);
+  edct = await linedUp(efsp, c, edct);
 
   let cfr = await cleared(efsp, c, 'CFR9');
-  cfr = mustAct(efsp, c.CD, 'CD', cfr, { kind: 'SetBlock', blockId: '14A', value: 'CALL_FOR_RELEASE' });
   cfr = mustAct(efsp, c.CD, 'CD', cfr, { kind: 'SetBlock', blockId: '14C', value: '1400' });
-  cfr = jumpTo(efsp, c.CD, 'CD', cfr, 'HELD');
-  assert.match(act(efsp, c.CD, 'CD', fresh(efsp, cfr), { kind: 'InvokeNla' }).detail, /call-for-release window is not open yet/);
+  cfr = await linedUp(efsp, c, cfr);
+  await lapseNlaGuard(efsp.wallClock);
+  assert.match(act(efsp, c.LC, 'LC', fresh(efsp, cfr), { kind: 'InvokeNla' }).detail, /call-for-release window is not open yet/);
 
   clock.set(zulu(13, 58));
-  assert.equal((await advance(efsp, c.CD, 'CD', fresh(efsp, cfr))).state, 'READY');
-  assert.equal((await advance(efsp, c.CD, 'CD', fresh(efsp, edct))).state, 'READY');
+  assert.equal((await advance(efsp, c.LC, 'LC', fresh(efsp, cfr))).state, 'DEPARTED');
+  assert.equal((await advance(efsp, c.LC, 'LC', fresh(efsp, edct))).state, 'DEPARTED');
 });
 
 // ── 4. a typo is refused, never stored ───────────────────────────────────
 
-test('SCENARIO a typo\'d void time (1472) is refused and the FDR is unchanged; an empty cell clears the time', async () => {
+test('SCENARIO a typo\'d void time (1472) is refused and the flight data is unchanged; a release with no void time clears it', async () => {
   const { efsp, c } = setup();
-  let strip = await cleared(efsp, c, 'TYPO9');
-  strip = mustAct(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '14A', value: 'CLEARANCE_VOID_TIME' });
-  strip = mustAct(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '14D', value: '1400' });
+  const strip = await cleared(efsp, c, 'TYPO9');
+  assert.equal(answer(efsp, strip, { departureRelease: 'RELEASED', voidTimeUtc: '1400' }).ok, true);
   const before = structuredClone(efsp.flightDataStore.getFlightData(strip.flightDataId));
 
-  const typo = act(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '14D', value: '1472' });
+  const typo = answer(efsp, strip, { departureRelease: 'RELEASED', voidTimeUtc: '1472' });
   assert.equal(typo.ok, false);
   assert.equal(typo.reason, 'VALIDATION_ERROR');
   assert.match(typo.detail, /void time must be a UTC time as HHMM/);
   assert.deepEqual(efsp.flightDataStore.getFlightData(strip.flightDataId), before, 'no partial write, no rev bump');
 
-  mustAct(efsp, c.CD, 'CD', fresh(efsp, strip), { kind: 'SetBlock', blockId: '14D', value: '' });
+  // The answer paths are not Blocks: typing into 14D is refused (docs/adr/0174).
+  assert.equal(act(efsp, c.CD, 'CD', fresh(efsp, strip), { kind: 'SetBlock', blockId: '14D', value: '1400' }).ok, false);
+
+  assert.equal(answer(efsp, strip, { departureRelease: 'RELEASED' }).ok, true);
   const assigned = efsp.flightDataStore.getFlightData(strip.flightDataId).assigned;
   assert.equal(assigned.voidTimeUtc, null);
   assert.equal(assigned.voidDeadlineUtc, null);

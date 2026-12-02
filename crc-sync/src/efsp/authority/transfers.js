@@ -13,8 +13,8 @@
 //  - FINAL        the PAR handoff: roles with `handsOffToFinal` -> roles with `receivesFinal` (positions/incirlik-military.js)
 //  - TOFI_ANSWER  the tactical `tofiAnsweredBy` column: the owner's role -> the answering role (positions/tactical.js)
 //
-// A sender of the receiving role itself is left out of `from`: a GC working a HELD departure keeps it at READY, which
-// is no transfer (departure.js), and a Marshal's ABORT_TO_STACK stays with the Marshal. A row whose senders are then none
+// A sender of the receiving role itself is left out of `from`: a transfer to one's own role is no transfer (nla-common.js
+// keeps the Strip), and a Marshal's ABORT_TO_STACK stays with the Marshal. A row whose senders are then none
 // is dropped. `source` names the rule the row comes from, for the start-up message.
 
 const authority = require('./index');

@@ -108,7 +108,7 @@ test('every state of every strip type is classified: ELIGIBLE here plus INELIGIB
 });
 
 test('a pre-movement flight is not eligible, so it does not drag the rate down', () => {
-  for (const state of ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'TASKED', 'DROPPED']) {
+  for (const state of ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'TASKED', 'DROPPED']) {
     assert.equal(CorrelationReconciler.isEligible([strip('f', state)]), false, state);
   }
 });

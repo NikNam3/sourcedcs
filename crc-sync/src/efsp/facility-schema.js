@@ -357,9 +357,8 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //  dataOnly: whether this Facility is data-only. §4.6.1's 3-minute-verification obligation branches only when the
 //    RECEIVING Facility is data-only; every shipped Facility has a real controller interface, so false
 //    everywhere, exercised only by test fixtures (docs/adr/0021).
-//  standingReleases: §4.6.2's standing-release envelopes, granted BY the delegating (center) Facility TO the
-//    approach Facility, held in AP's own config. Empty by default: a real envelope is facility data, not
-//    code (release-envelope.js's matchesStandingRelease).
+//  standingReleases: no longer read. The per-runway release switch is the standing release (docs/adr/0174); a
+//    file that still carries the key is refused, so a stale copy in state/ is found at start-up.
 //  aitAuthorized: AIT is configuration, not a default (guide §4.6 rule 7): false until a real written
 //    directive is on file (docs/adr/0022).
 //  runwayStatus (optional): the runway INVENTORY only, guide §9.7 (docs/adr/0061): which runways, ends and gear
@@ -395,7 +394,7 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // `receivers` is optional: a Facility with one Position of every role a rule transfers to needs none (docs/adr/0172 §3).
 const REQUIRED_KEYS = Object.freeze({
   facility: 'string', displayOrder: 'number', positions: 'array', positionClasses: 'object', positionRoles: 'object', positionLetters: 'object', consolidation: 'object', handBack: 'object',
-  positionRadars: 'object', hiddenBlocks: 'object', bays: 'object', dataOnly: 'boolean', standingReleases: 'array', aitAuthorized: 'boolean',
+  positionRadars: 'object', hiddenBlocks: 'object', bays: 'object', dataOnly: 'boolean', aitAuthorized: 'boolean',
 });
 
 /**
@@ -413,6 +412,7 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
     if (v === undefined) return fail(`missing required key ${key}`);
     if (!okType) return fail(`${key} must be ${type === 'array' ? 'an array' : type === 'object' ? 'an object' : `a ${type}`}`);
   }
+  if ('standingReleases' in candidate) return fail('standingReleases is no longer read: the per-runway release switch is the standing release (docs/adr/0174)');
   if (expectedFacilityId !== undefined && candidate.facility !== expectedFacilityId) {
     return fail(`facility is ${JSON.stringify(candidate.facility)}, expected ${JSON.stringify(expectedFacilityId)}`);
   }

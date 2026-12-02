@@ -13,7 +13,7 @@ const REQUIRED_RULES = [
   'conversionFor', 'coordinationEligibleState', 'correlationHolderOfTrack', 'bindTrackOnStart', 'endTrackBinding', 'consolidatedAt', 'divertDestinationFor', 'drainMarsaRegimeWrites', 'facilityId', 'fieldAirport', 'formationEligibility', 'runwayStatusFor',
   'handBackTargetsFor', 'handBackTo', 'handoffTargets', 'isAirspaceUsingAgency', 'isBlockVisible', 'isStaffed', 'isSelfCoordinated', 'isValidStripType', 'isValidState',
   'liveStripsForFlightData', 'marsaInterlockFor', 'mayActBesideOwner', 'peerBoard', 'receiverFor', 'regimeLocation', 'resolveBlockTarget', 'retireMarsaForFlightData', 'roleOf',
-  'sfaFrequencyFor', 'sfaRackFor', 'sfaRackWithoutFrequency', 'standingReleases', 'tofiCounterparts',
+  'sfaFrequencyFor', 'sfaRackFor', 'sfaRackWithoutFrequency', 'tofiCounterparts',
   'tofiEligibleState', 'validateCarrierHandoff', 'voidMarsaForAssignment',
 ];
 
@@ -21,7 +21,6 @@ const REQUIRED_RULES = [
 const DATA_RULES = {
   aitAuthorized: (v) => typeof v === 'boolean',
   carrierHandoffs: (v) => v !== null && typeof v === 'object',
-  standingReleases: (v) => Array.isArray(v),
   facilityId: (v) => v === null || typeof v === 'string',
 };
 

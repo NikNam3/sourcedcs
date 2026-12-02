@@ -237,40 +237,7 @@ test('setBeaconAssigned accepts an AI aircraft\'s synthetic code a controller ty
   assert.ok(!/^6[0-7]{3}$/.test(c.identity.beaconAssigned), c.identity.beaconAssigned);
 });
 
-test('setField on assigned.departureRelease computes voidDeadlineUtc = voidTimeUtc + 30min only for CLEARANCE_VOID_TIME', () => {
-  const store = new FlightDataStore();
-  const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
-  const voidTime = Date.UTC(2026, 0, 1, 12, 0, 0);
-
-  store.setField(flightData.flightDataId, 'assigned.voidTimeUtc', voidTime, { by: 'CD' });
-  const result = store.setField(flightData.flightDataId, 'assigned.departureRelease', 'CLEARANCE_VOID_TIME', { by: 'CD' });
-  assert.equal(result.ok, true);
-  assert.equal(result.flightData.assigned.voidDeadlineUtc, voidTime + VOID_DEADLINE_MINUTES * 60 * 1000);
-});
-
-test('assigned.voidDeadlineUtc is null when departureRelease is not CLEARANCE_VOID_TIME, even with a voidTimeUtc set', () => {
-  const store = new FlightDataStore();
-  const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
-  store.setField(flightData.flightDataId, 'assigned.voidTimeUtc', Date.now(), { by: 'CD' });
-  const result = store.setField(flightData.flightDataId, 'assigned.departureRelease', 'HOLD_FOR_RELEASE', { by: 'CD' });
-  assert.equal(result.flightData.assigned.voidDeadlineUtc, null);
-});
-
-test('setting voidTimeUtc AFTER departureRelease is already CLEARANCE_VOID_TIME recomputes the deadline', () => {
-  const store = new FlightDataStore();
-  const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
-  store.setField(flightData.flightDataId, 'assigned.departureRelease', 'CLEARANCE_VOID_TIME', { by: 'CD' });
-  const voidTime = Date.UTC(2026, 0, 1, 8, 0, 0);
-  const result = store.setField(flightData.flightDataId, 'assigned.voidTimeUtc', voidTime, { by: 'CD' });
-  assert.equal(result.flightData.assigned.voidDeadlineUtc, voidTime + VOID_DEADLINE_MINUTES * 60 * 1000);
-});
-
-test('setField rejects an invalid departureRelease value', () => {
-  const store = new FlightDataStore();
-  const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
-  const result = store.setField(flightData.flightDataId, 'assigned.departureRelease', 'BOGUS', { by: 'CD' });
-  assert.equal(result.ok, false);
-});
+// The void deadline and the departure answer: tests/efsp-flight-data-release.test.mjs (docs/adr/0174).
 
 test('setField rejects an unknown/non-whitelisted path', () => {
   const store = new FlightDataStore();
@@ -328,47 +295,31 @@ test('a fresh flight data starts with every EDCT/CALL_FOR_RELEASE field null', (
   assert.equal(flightData.assigned.callForReleaseWindowEndUtc, null);
 });
 
-test('setting departureRelease EDCT with an edctTimeUtc derives a +/-5min window', () => {
+test('an edctTimeUtc derives a +/-5min window by itself (docs/adr/0174: no 14A value names it)', () => {
   const store = new FlightDataStore();
   const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
   const t = Date.UTC(2026, 0, 1, 12, 0, 0);
-
-  store.setField(flightData.flightDataId, 'assigned.edctTimeUtc', t, { by: 'CTR' });
-  const result = store.setField(flightData.flightDataId, 'assigned.departureRelease', 'EDCT', { by: 'CTR' });
-
+  const result = store.setField(flightData.flightDataId, 'assigned.edctTimeUtc', t, { by: 'CTR' });
   assert.equal(result.ok, true);
   assert.equal(result.flightData.assigned.edctWindowStartUtc, t - EDCT_WINDOW_MINUTES * 60 * 1000);
   assert.equal(result.flightData.assigned.edctWindowEndUtc, t + EDCT_WINDOW_MINUTES * 60 * 1000);
 });
 
-test('setting departureRelease CALL_FOR_RELEASE with a callForReleaseTimeUtc derives a -2/+1min window', () => {
+test('a callForReleaseTimeUtc derives a -2/+1min window by itself', () => {
   const store = new FlightDataStore();
   const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
   const t = Date.UTC(2026, 0, 1, 12, 0, 0);
-
-  store.setField(flightData.flightDataId, 'assigned.callForReleaseTimeUtc', t, { by: 'CTR' });
-  const result = store.setField(flightData.flightDataId, 'assigned.departureRelease', 'CALL_FOR_RELEASE', { by: 'CTR' });
-
+  const result = store.setField(flightData.flightDataId, 'assigned.callForReleaseTimeUtc', t, { by: 'CTR' });
   assert.equal(result.ok, true);
   assert.equal(result.flightData.assigned.callForReleaseWindowStartUtc, t - CALL_FOR_RELEASE_BEFORE_MINUTES * 60 * 1000);
   assert.equal(result.flightData.assigned.callForReleaseWindowEndUtc, t + CALL_FOR_RELEASE_AFTER_MINUTES * 60 * 1000);
 });
 
-test('leaving departureRelease anything other than EDCT/CALL_FOR_RELEASE keeps both windows null, even with a time set (mirrors voidDeadlineUtc\'s own guard)', () => {
+test('clearing the EDCT time clears its window', () => {
   const store = new FlightDataStore();
   const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
   store.setField(flightData.flightDataId, 'assigned.edctTimeUtc', Date.now(), { by: 'CTR' });
-  const result = store.setField(flightData.flightDataId, 'assigned.departureRelease', 'RELEASED', { by: 'CTR' });
-  assert.equal(result.flightData.assigned.edctWindowStartUtc, null);
-  assert.equal(result.flightData.assigned.edctWindowEndUtc, null);
-});
-
-test('switching departureRelease away from EDCT clears its window even though edctTimeUtc itself is untouched', () => {
-  const store = new FlightDataStore();
-  const { flightData } = store.createFlightData(makeSeed(), { by: 'OPS' });
-  store.setField(flightData.flightDataId, 'assigned.edctTimeUtc', Date.now(), { by: 'CTR' });
-  store.setField(flightData.flightDataId, 'assigned.departureRelease', 'EDCT', { by: 'CTR' });
-  const result = store.setField(flightData.flightDataId, 'assigned.departureRelease', 'HOLD_FOR_RELEASE', { by: 'CTR' });
+  const result = store.setField(flightData.flightDataId, 'assigned.edctTimeUtc', '', { by: 'CTR' });
   assert.equal(result.flightData.assigned.edctWindowStartUtc, null);
   assert.equal(result.flightData.assigned.edctWindowEndUtc, null);
 });

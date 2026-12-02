@@ -107,7 +107,6 @@ function createFacilityConfig({ env = process.env } = {}) {
       positionRadars: {},
       bays: {},
       dataOnly: false,
-      standingReleases: [],
       aitAuthorized: false,
     };
   }

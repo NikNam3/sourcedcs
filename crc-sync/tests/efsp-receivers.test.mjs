@@ -30,7 +30,7 @@ function twogc(receivers) {
     positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
   if (receivers !== undefined) config.receivers = receivers;
   return config;
@@ -157,7 +157,6 @@ test('TRANSFERS lists every transfer the rules make', () => {
   assert.deepEqual(TRANSFERS.map(t => ({ ...t, from: [...t.from] })), [
     nla('DEPARTURE PROPOSED', ['OPS'], 'CD'),
     nla('DEPARTURE CLEARED', ['CD'], 'GC'),
-    nla('DEPARTURE HELD', ['CD'], 'GC'), // GC's own HELD stays with it: no transfer
     nla('DEPARTURE TAXI', ['GC'], 'LC'),
     nla('DEPARTURE DEPARTED', ['LC'], 'AP'),
     nla('ARRIVAL INBOUND', ['AP', 'CTR'], 'LC'),

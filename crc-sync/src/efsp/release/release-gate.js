@@ -7,7 +7,7 @@
 // The effective release, first match (§3.3):
 //   1. one controller would clear it for takeoff and also holds the release Position   -> RELEASED, source SELF;
 //   2. a departure answer on the flight data (RELEASED, HOLD_FOR_RELEASE, RELEASE_TIME) -> that answer, source ANSWER;
-//   3. CD's own time (EDCT, then call for release, para 4-3-4 d, e)                     -> its window, source CD;
+//   3. CD's own time (EDCT, then call for release, para 4-3-4 d, e)                     -> its window, source TIME;
 //   4. the runway's switch: AUTO -> RELEASED (the standing release); ON_REQ -> RELEASE_REQUIRED.
 // Derived, never stamped: a hat move, a switch change or a runway change is never stale.
 //
@@ -24,7 +24,7 @@ const WINDOWS = {
 
 /**
  * @param {{selfHeld:boolean, flightData:object|null, mode:'AUTO'|'ON_REQ', request:object|null, now:number}} args
- * @returns {{state:string, source:'SELF'|'ANSWER'|'CD'|'AUTO'|'ON_REQ', releaseTimeUtc:number|null, voidTimeUtc:number|null,
+ * @returns {{state:string, source:'SELF'|'ANSWER'|'TIME'|'AUTO'|'ON_REQ', releaseTimeUtc:number|null, voidTimeUtc:number|null,
  *   expectDelayMin:number|null, by:{facilityId:string, positionId:string}|null, requested:boolean, void:boolean, revoked:boolean}}
  */
 function effectiveRelease({ selfHeld, flightData, mode, request, now }) {
@@ -45,8 +45,8 @@ function effectiveRelease({ selfHeld, flightData, mode, request, now }) {
       void: voidTimeUtc !== null && now >= voidTimeUtc,
     });
   }
-  if (Number.isFinite(a.edctTimeUtc)) return stamp('EDCT', 'CD');
-  if (Number.isFinite(a.callForReleaseTimeUtc)) return stamp('CALL_FOR_RELEASE', 'CD');
+  if (Number.isFinite(a.edctTimeUtc)) return stamp('EDCT', 'TIME');
+  if (Number.isFinite(a.callForReleaseTimeUtc)) return stamp('CALL_FOR_RELEASE', 'TIME');
   if (mode === 'ON_REQ') return stamp('RELEASE_REQUIRED', 'ON_REQ');
   return stamp('RELEASED', 'AUTO');
 }
@@ -55,6 +55,8 @@ function effectiveRelease({ selfHeld, flightData, mode, request, now }) {
 function isReleased(stamp) {
   return !!stamp && (stamp.state === 'RELEASED' || stamp.state === 'RELEASE_TIME') && !stamp.void;
 }
+
+const refusal = (reason, detail) => ({ reason, detail });
 
 /**
  * Why CLEARED FOR TAKEOFF is refused, or null (§3.6: release time, the EDCT and call-for-release windows, void).
@@ -65,26 +67,26 @@ function takeoffRefusal(stamp, flightData, now) {
   const a = (flightData && flightData.assigned) || {};
   switch (stamp.state) {
     case 'RELEASE_TIME':
-      if (stamp.releaseTimeUtc !== null && now < stamp.releaseTimeUtc) return { reason: 'NLA_INHIBITED', detail: 'release time not reached' };
-      return stamp.void ? { reason: 'RELEASE_VOID', detail: 'release void, request a new one' } : null;
+      if (stamp.releaseTimeUtc !== null && now < stamp.releaseTimeUtc) return refusal('NLA_INHIBITED', 'release time not reached');
+      return stamp.void ? refusal('RELEASE_VOID', 'release void, request a new one') : null;
     case 'RELEASED':
-      return stamp.void ? { reason: 'RELEASE_VOID', detail: 'release void, request a new one' } : null;
+      return stamp.void ? refusal('RELEASE_VOID', 'release void, request a new one') : null;
     case 'HOLD_FOR_RELEASE': {
       const who = stamp.by && stamp.by.positionId ? ` by ${stamp.by.positionId}` : '';
       const delay = stamp.expectDelayMin !== null ? `, expect ${stamp.expectDelayMin} min` : '';
-      return { reason: 'RELEASE_REQUIRED', detail: `held for release${who}${delay}` };
+      return refusal('RELEASE_REQUIRED', `held for release${who}${delay}`);
     }
     case 'EDCT':
     case 'CALL_FOR_RELEASE': {
       const w = WINDOWS[stamp.state];
       const opensAt = a[w.startKey];
       const closesAt = a[w.endKey];
-      if (Number.isFinite(opensAt) && now < opensAt) return { reason: 'NLA_INHIBITED', detail: `${w.label} window is not open yet` };
-      if (Number.isFinite(closesAt) && now > closesAt) return { reason: 'NLA_INHIBITED', detail: `${w.label} window has passed — a new slot is needed` };
+      if (Number.isFinite(opensAt) && now < opensAt) return refusal('NLA_INHIBITED', `${w.label} window is not open yet`);
+      if (Number.isFinite(closesAt) && now > closesAt) return refusal('NLA_INHIBITED', `${w.label} window has passed — a new slot is needed`);
       return null;
     }
     case 'RELEASE_REQUIRED':
-      return { reason: 'RELEASE_REQUIRED', detail: stamp.requested ? 'release requested, no answer yet' : 'release required' };
+      return refusal('RELEASE_REQUIRED', stamp.requested ? 'release requested, no answer yet' : 'release required');
     default:
       return null;
   }

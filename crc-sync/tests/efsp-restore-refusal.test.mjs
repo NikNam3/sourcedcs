@@ -56,6 +56,24 @@ test('an OVERFLIGHT Strip saved as TRANSITING (before docs/adr/0087) stops start
   assertRefusedUntouched(() => createEfsp(), new RegExp(`${strip.stripId}.*TRANSITING`));
 });
 
+test('a DEPARTURE Strip saved as HELD or PUSHBACK (before docs/adr/0174) stops start-up, naming the Strip and state', () => {
+  for (const old of ['HELD', 'PUSHBACK']) {
+    const { strip, body } = savedBoard();
+    const saved = body.boards.CENTER.strips.find(s => s.stripId === strip.stripId);
+    saved.stripType = 'DEPARTURE';
+    saved.state = old;
+    fs.writeFileSync(file, JSON.stringify(body));
+    assertRefusedUntouched(() => createEfsp(), new RegExp(`${strip.stripId}.*"${old}"`));
+  }
+});
+
+test('flight data saved with a retired departureRelease (EDCT, CALL_FOR_RELEASE, CLEARANCE_VOID_TIME) stops start-up', () => {
+  const { body } = savedBoard();
+  body.flightData.flightDataList[0].assigned.departureRelease = 'CLEARANCE_VOID_TIME';
+  fs.writeFileSync(file, JSON.stringify(body));
+  assertRefusedUntouched(() => createEfsp(), /departureRelease "CLEARANCE_VOID_TIME", which docs\/adr\/0174 retired/);
+});
+
 test('the pre-WP4A snapshot shape (a top-level board) stops start-up', () => {
   const { body } = savedBoard();
   const old = { flightData: body.flightData, board: body.boards.CENTER };

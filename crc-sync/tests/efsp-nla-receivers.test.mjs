@@ -35,7 +35,7 @@ function fixture(facility, displayOrder, roles, bays, receivers) {
     facility, displayOrder, positions: ids, positionClasses: classes, positionRoles: roles, positionLetters: {},
     consolidation: {}, handBack: {}, positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, bays[id] || [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
   if (receivers) config.receivers = receivers;
   return config;
@@ -99,10 +99,10 @@ test('shipped Incirlik: OPS hands a PROPOSED departure to CD when CD is present,
     { inhibited: 'no receiving Position present' });
 });
 
-test('a HELD departure its GC holds stays with that GC, no receiver asked; one at CD goes to the GC', () => {
-  const strip = { stripType: 'DEPARTURE', state: 'HELD' };
+test('a departure whose owner already has the role stays with it, no receiver asked; one at CD goes to the GC', () => {
+  const strip = { stripType: 'DEPARTURE', state: 'CLEARED' };
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'GC', everyoneStaffed)), { toState: 'READY', transferTo: 'GC' });
-  // TWOGC: a GC holding HELD needs no receivers entry (Task 2 leaves it out of the senders), and stays itself
+  // TWOGC: a GC needs no receivers entry to keep its own Strip (Task 2 leaves it out of the senders), and stays itself
   const kept = nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_GC2', { ...everyoneStaffed, receiverFor: () => assert.fail('a kept Strip asks no receiver') });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, kept), { toState: 'READY', transferTo: 'T2_GC2' });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', everyoneStaffed)),

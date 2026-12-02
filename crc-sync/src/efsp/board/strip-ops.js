@@ -601,7 +601,8 @@ class StripOps {
     // no PriFly present, DROP beside a LAUNCHED with no departure control).
     const also = alsoStatus(result, strip);
     // A cross-Facility press with nobody present keeps its targets, so the disabled button names them (nla-common.js).
-    if (result.inhibited) return { inhibited: result.inhibited, reason: 'NLA_INHIBITED', ...(result.handoffTo ? { handoffTo: result.handoffTo } : {}), ...(also ? { also } : {}) };
+    // docs/adr/0174: a release refusal carries its own code (RELEASE_REQUIRED, RELEASE_VOID).
+    if (result.inhibited) return { inhibited: result.inhibited, reason: result.reason || 'NLA_INHIBITED', ...(result.handoffTo ? { handoffTo: result.handoffTo } : {}), ...(also ? { also } : {}) };
 
     const inert = this.rejectedReplicaRefusal(strip, result.toState);
     if (inert) return { inhibited: inert.detail, reason: inert.reason };

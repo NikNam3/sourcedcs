@@ -19,7 +19,7 @@ export function groundFacility(prefix, facilityId, displayOrder) {
     positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
 }
 
@@ -63,6 +63,6 @@ export function centerFacility(facilityId, positionId, displayOrder) {
       { bayId: `${lower}-departures`, rackIds: ['main'], impliesState: 'HANDED_OFF' },
       { bayId: `${lower}-coordination`, rackIds: ['main'] },
     ] },
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
 }

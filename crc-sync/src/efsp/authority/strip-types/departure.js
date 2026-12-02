@@ -6,11 +6,13 @@
 // The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
 const { ROLES } = require('../roles');
 
-const { matchesStandingRelease } = require('../../release-envelope');
 const { _requireNow, _runwayInhibit, _handTo, _handOnward } = require('./nla-common');
+const { takeoffRefusal } = require('../../release/release-gate');
 
+// docs/adr/0174 (DES-RELEASE-2 §3.6): no HELD. A hold for release blocks the takeoff clearance only (JO 7110.65 para
+// 4-3-4 b: the departure clearance is not valid until released); the aircraft still pushes and taxis.
 const DEPARTURE_STATES = [
-  'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI',
+  'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'READY', 'TAXI',
   'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF', 'DROPPED',
 ];
 
@@ -36,7 +38,6 @@ const DEPARTURE_STATE_OWNERS = {
   PROPOSED:          [ROLES.OPS],
   PENDING_CLEARANCE: [ROLES.CD],
   CLEARED:           [ROLES.CD],
-  HELD:              [ROLES.CD, ROLES.GC],
   READY:             [ROLES.GC],
   TAXI:              [ROLES.GC],
   RUNWAY_QUEUE:      [ROLES.LC],
@@ -105,18 +106,15 @@ function flightPlanInhibitReason(flightData) {
   return `flight plan incomplete — ${missingForClearance(flightData).join(', ')} not filed`;
 }
 
-// The two release states whose gate is a derived WINDOW rather than a single
-// instant (docs/adr/0017). RELEASE_TIME is deliberately absent — it is a
-// "not before" with no upper bound, checked separately in the HELD case.
-const WINDOWED_DEPARTURE_RELEASE_STATES = {
-  EDCT:             { startKey: 'edctWindowStartUtc',           endKey: 'edctWindowEndUtc',           label: 'EDCT' },
-  CALL_FOR_RELEASE: { startKey: 'callForReleaseWindowStartUtc', endKey: 'callForReleaseWindowEndUtc', label: 'call-for-release' },
-};
-
-/** True at or after the derived 30-minute void deadline (guide §3.8). Alerting on this is a periodic job elsewhere (this is pure logic, no timers). */
+/** True at or after the derived 30-minute void deadline (guide §3.8, JO 7110.65 para 4-3-4 h). The VOID_TIME_EXPIRED obligation reads it in every ground state (forwarding-obligations.js); the takeoff gate refuses at the void time itself (release-gate.js). */
 function isVoidExpired(flightData, now) {
   _requireNow(now);
-  return !!(flightData && flightData.assigned.voidDeadlineUtc && now >= flightData.assigned.voidDeadlineUtc);
+  return !!(flightData && flightData.assigned && flightData.assigned.voidDeadlineUtc && now >= flightData.assigned.voidDeadlineUtc);
+}
+
+/** The takeoff clearance's release refusal for this Strip ({reason, detail}) or null, from the effective release `ctx.releaseFor` derives (release/release-gate.js). */
+function _releaseRefusal(strip, flightData, now, ctx) {
+  return takeoffRefusal(ctx.releaseFor(strip, flightData, now), flightData, now);
 }
 
 /**
@@ -147,45 +145,8 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       return { toState: 'CLEARED' };
 
     case 'CLEARED':
-      if (flightData && flightData.assigned.departureRelease !== 'RELEASED') return { inhibited: 'a hold is in force' };
-      // Alert-pad conflict (§9.6) is a flag from alert-scramble.js, never an
-      // inhibit here — the guide's [GAP] (docs/adr/0070).
-      return _handTo(ctx, ROLES.GC, { toState: 'READY' });
-
-    case 'HELD':
-      if (flightData && flightData.assigned.departureRelease === 'RELEASE_TIME' && flightData.assigned.releaseTimeUtc && now < flightData.assigned.releaseTimeUtc) {
-        return { inhibited: 'release time not reached' };
-      }
-      // WP4A (docs/adr/0017), §4.6.2: a HOLD_FOR_RELEASE flight that falls
-      // inside a configured standing-release envelope resolves on its own
-      // (the agreement already covers it); one that doesn't needs an
-      // explicit per-flight OPERATIONAL_REQUEST — the fallback the guide's
-      // own text names. Only checked for HOLD_FOR_RELEASE specifically:
-      // RELEASE_TIME/EDCT/CALL_FOR_RELEASE already have their own
-      // time-based gates above/below, and RELEASED has none at all.
-      if (flightData && flightData.assigned.departureRelease === 'HOLD_FOR_RELEASE' && !matchesStandingRelease(flightData, ctx.standingReleases)) {
-        return { inhibited: 'outside standing release envelope — file OPERATIONAL_REQUEST' };
-      }
-      // WP4A (docs/adr/0017), §4.6.2 — the EDCT and call-for-release
-      // windows. flight-data-store.js has derived both on every write since that
-      // slice (EDCT ±5 min, call-for-release −2/+1), and until now nothing
-      // anywhere read them: a flight with a slot an hour away was not held
-      // at all, which made the whole derivation inert. Found by walking a
-      // release sortie. Missing a window inhibits too — a slot that has
-      // passed needs a new one, and sliding through it silently is exactly
-      // what the window exists to prevent.
-      const windowed = flightData && WINDOWED_DEPARTURE_RELEASE_STATES[flightData.assigned.departureRelease];
-      if (windowed) {
-        const opensAt = flightData.assigned[windowed.startKey];
-        const closesAt = flightData.assigned[windowed.endKey];
-        if (opensAt && now < opensAt) return { inhibited: `${windowed.label} window is not open yet` };
-        if (closesAt && now > closesAt) return { inhibited: `${windowed.label} window has passed — a new slot is needed` };
-      }
-      if (isVoidExpired(flightData, now)) return { inhibited: 'void time expired' };
-      // HELD is jointly owned by CD and GC (DEPARTURE_STATE_OWNERS) since
-      // either may be the one holding it, but READY is GC's alone —
-      // always transfer to GC here, a no-op reassignment when a GC already
-      // held it (_handTo keeps it with that GC: no receiver is asked).
+      // docs/adr/0174: no release check here (the gate is the takeoff clearance). Alert-pad conflict (§9.6) is a flag
+      // from alert-scramble.js, never an inhibit here — the guide's [GAP] (docs/adr/0070).
       return _handTo(ctx, ROLES.GC, { toState: 'READY' });
 
     case 'READY':
@@ -204,10 +165,15 @@ function computeDepartureNla(strip, flightData, now, ctx) {
     case 'RUNWAY_QUEUE': {
       // §9.7 rule 1: no line-up on a suspended or closed runway. Runway
       // OCCUPANCY is not implemented (no §9.7 field for it — see the module
-      // comment); this is the runway-status inhibit only.
+      // comment); this is the runway-status inhibit only. LUAW needs no release
+      // (lining up while waiting for one is normal); CLEARED FOR TAKEOFF stands
+      // beside it (docs/adr/0174: the human's two buttons side by side), gated
+      // by the release like the one from LUAW.
       const runway = _runwayInhibit(strip, flightData, ctx);
       if (runway) return { inhibited: runway };
-      return { toState: 'LUAW' };
+      const refusal = _releaseRefusal(strip, flightData, now, ctx);
+      const takeoff = refusal ? { toState: 'DEPARTED', inhibited: refusal.detail, reason: refusal.reason } : { toState: 'DEPARTED' };
+      return refusal ? { toState: 'LUAW', also: [takeoff] } : { toState: 'LUAW', also: [takeoff], alsoLegal: ['DEPARTED'] };
     }
 
     case 'LUAW': {
@@ -216,6 +182,9 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       // is not implemented.
       const runway = _runwayInhibit(strip, flightData, ctx);
       if (runway) return { inhibited: runway };
+      // docs/adr/0174 §3.6: every release check runs on CLEARED FOR TAKEOFF.
+      const refusal = _releaseRefusal(strip, flightData, now, ctx);
+      if (refusal) return { inhibited: refusal.detail, reason: refusal.reason };
       return { toState: 'DEPARTED' };
     }
 
@@ -241,7 +210,7 @@ const family = {
   stateOwners: DEPARTURE_STATE_OWNERS,
   computeNla: computeDepartureNla,
   // The receiving role of each state's NLA transfer (authority/transfers.js; the Position is receiverFor's, docs/adr/0172 §3)
-  transfersTo: { PROPOSED: ROLES.CD, CLEARED: ROLES.GC, HELD: ROLES.GC, TAXI: ROLES.LC, DEPARTED: ROLES.AP },
+  transfersTo: { PROPOSED: ROLES.CD, CLEARED: ROLES.GC, TAXI: ROLES.LC, DEPARTED: ROLES.AP },
   countablePreDropStates: ['DEPARTED', 'HANDED_OFF'],   // it got airborne
   excludedWhenNotCountable: 'NEVER_DEPARTED',
   replicaStateOnReceipt: null,                    // absent = the sender's state
@@ -253,7 +222,7 @@ const family = {
   // docs/adr/0099 §4 (H100 Q-SJ2): any live IFR Strip may split or join; `groundStates` are the states a split needs no assignment in
   splitEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),
   joinEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),
-  groundStates: ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
+  groundStates: ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
 };
 
 module.exports = {

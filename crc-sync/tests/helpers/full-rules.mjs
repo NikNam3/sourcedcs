@@ -91,7 +91,6 @@ export const DEFAULT_RULES = {
   sfaFrequencyFor: () => null,
   sfaRackFor: () => null,
   sfaRackWithoutFrequency: () => false,
-  standingReleases: [],
   tofiCounterparts: (positionId) => shipped().permission.tofiCounterparts(positionId),
   tofiEligibleState: (stripType) => coordination.tofiEligibleState(stripType),
   validateCarrierHandoff: () => ({ ok: true }),

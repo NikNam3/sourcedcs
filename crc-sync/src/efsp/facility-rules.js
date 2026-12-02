@@ -110,13 +110,9 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // BoardStore instances don't exist yet on the first iteration of
     // this loop — see the wiring loop below.
     facilityId,
-    // WP4A (docs/adr/0017) — this Facility's own standing-release
-    // envelopes (facility-config.js data, §4.6.2), a plain array rather
-    // than a function since it's cheap, small config, not derived state.
-    standingReleases: facilityConfig.getFacilityConfig(facilityId).standingReleases || [],
     // WP4A gap-closure (docs/adr/0022) — is a written directive on file
     // for AIT at this Facility? Guide §4.6 rule 7: "configuration, not a
-    // default." Plain config value, same shape as standingReleases above.
+    // default." Plain config value.
     aitAuthorized: !!facilityConfig.getFacilityConfig(facilityId).aitAuthorized,
     peerBoard: (otherFacilityId) => {
       const other = facilities.get(otherFacilityId);
