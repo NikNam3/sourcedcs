@@ -31,7 +31,10 @@ function buildCopy() {
   const dest = path.join(root, 'crc-sync');
   fs.cpSync(CRC_SYNC, dest, { recursive: true, filter: (p) => !/(^|\/)(node_modules|out|\.git)(\/|$)/.test(path.relative(CRC_SYNC, p)) });
   fs.symlinkSync(path.join(CRC_SYNC, 'node_modules'), path.join(dest, 'node_modules'));
-  for (const sib of ['atobrief', 'docs', 'crc-desktop']) if (fs.existsSync(path.join(REPO, sib))) fs.symlinkSync(path.join(REPO, sib), path.join(root, sib));
+  // Every sibling of crc-sync (refdata, dcs-grpc-protos, sot-client, docs, crc-desktop, …): tests read them by relative path.
+  for (const e of fs.readdirSync(REPO, { withFileTypes: true })) {
+    if (e.isDirectory() && e.name !== 'crc-sync' && !e.name.startsWith('.')) fs.symlinkSync(path.join(REPO, e.name), path.join(root, e.name));
+  }
   return { root, dest };
 }
 
