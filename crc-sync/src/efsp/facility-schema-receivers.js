@@ -11,7 +11,7 @@
 // approach lanes), and then the same list for every sender of the Facility.
 //
 // Two checks. checkReceivers is per file (facility-schema.js calls it): the shape, and that every name is a Position of
-// the file with the role it is named for. checkTransfers is across the loaded files (facility-config.js, at load() and in
+// the file with the role it is named for. checkTransfers is across the loaded files (facility-load.js, at load and in
 // setFacilityConfig): every transfer some rule makes to a role held by several Positions of a Facility has an entry for
 // every Position of that Facility that can send it. Strict (docs/adr/0095): no default, and a missing entry stops start-up.
 

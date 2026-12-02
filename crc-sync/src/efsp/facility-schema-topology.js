@@ -10,7 +10,7 @@
 //
 // Two checks, like facility-schema-receivers.js. checkTopologyShape is per file (facility-schema.js calls it): each key
 // optional, an object of non-empty id lists (departureHandoff may name one id). checkTopology is across the loaded files
-// (facility-config.js, at load() and in setFacilityConfig): every key is a Position of its file, every name a Position
+// (facility-load.js, at load and in setFacilityConfig): every key is a Position of its file, every name a Position
 // some Facility has, not a range Position, not twice in one list, of another Facility (consolidation excepted), and a
 // TOFI partner holds a role TOFI_COUNTERPARTS pairs with the key's. Strict (docs/adr/0095): the first failure stops start-up.
 

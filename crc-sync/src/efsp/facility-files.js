@@ -5,7 +5,7 @@
 // volume) is one Facility: adding an airfield is dropping a file, never a code change, and a file only in the facility
 // directory adds a Facility without an image rebuild. Per file name, the facility-directory copy replaces the shipped
 // one whole (docs/adr/0048's read rule); writes always go to the facility directory. Which Facility a file is comes from
-// its `facility` key, read by facility-config.js, never from the name.
+// its `facility` key, read by facility-load.js, never from the name.
 
 const fs = require('fs');
 const path = require('path');

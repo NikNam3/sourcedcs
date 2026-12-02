@@ -8,7 +8,7 @@
 //    is one of the Facility's owners.
 //  - `singleFrequencyApproach.pool`: `{ servicePrefix, uses }`. Service `<servicePrefix><n>` is Rack `freq-<n>`; `uses`
 //    names what each number is for (docs/adr/0117), and a record whose number is not in `uses` is a SPARE.
-// The checks here stop start-up (facility-config.js names the file), and the overlay functions join a file with the last
+// The checks here stop start-up (facility-load.js names the file), and the overlay functions join a file with the last
 // answer. Nothing here keeps a value: with no answer a Position has no frequency and a Rack has none.
 
 const fs = require('fs');

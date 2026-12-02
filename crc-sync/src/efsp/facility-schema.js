@@ -1,7 +1,7 @@
 'use strict';
 
 // The Facility config schema: what a facility JSON must say and how its parts refer to one another
-// (docs/wip/DATA-1.md; guide §8.3). Pure: facility-config.js loads the files, this module judges them.
+// (docs/wip/DATA-1.md; guide §8.3). Pure: facility-load.js loads the files, this module judges them.
 // validateConfig is the shape check every caller already used; validateFacilityConfig adds the
 // required keys and the cross-references a complete file must satisfy.
 
@@ -245,7 +245,7 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // coveringChain), `runwayStatus` (was fieldState), `holdsStripType` (was holdsRole); this is what is true now.
 //
 //  facility: the Facility's id (INCIRLIK, CENTER, TACTICAL, CARRIER shipped), unique across the files, and matching FACILITY_ID (upper-case letters, digits, underscores, a letter first). Facility files are
-//    discovered (facility-files.js, docs/adr/0172): the id comes from this key, never from the file name. RANGES has no file: its Position set is derived from the airspace definitions, every boot (facility-config.js).
+//    discovered (facility-files.js, docs/adr/0172): the id comes from this key, never from the file name. RANGES has no file: its Position set is derived from the airspace definitions, every boot (facility-ranges.js).
 //  displayOrder: where the Facility sorts among the others, a positive integer unique across the files (docs/wip/DES-ROLES.md
 //    §4.5): the order of getFacilityIds(), the snapshot and the client's tabs comes from here, never from code or file
 //    names. Shipped INCIRLIK 1, CENTER 2, TACTICAL 3, CARRIER 4 (the order before the key existed). RANGES, which has no

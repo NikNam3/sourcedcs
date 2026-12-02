@@ -2,7 +2,7 @@
 
 // The facility file's role and order keys (docs/adr/0132 §2, docs/wip/DES-ROLES.md §4.1, §4.5): every Position has a
 // role of the closed vocabulary (authority/roles.js), and the Facility a display order. Pure; facility-schema.js
-// calls it after the required-key and class checks. Uniqueness of displayOrder across files is facility-config.js's
+// calls it after the required-key and class checks. Uniqueness of displayOrder across files is facility-load.js's
 // (it needs every file).
 
 const { FILE_ROLES, isFileRole } = require('./authority/roles');
