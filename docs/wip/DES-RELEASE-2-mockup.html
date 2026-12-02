@@ -201,8 +201,8 @@ release is needed. Tapping a line reopens it as a card (release again, or HOLD t
   </div>
 </div>
 <p class="annot">HOLD answers "hold for release, expect 10 minutes delay" (¶4-3-4 b): the card stays in the list, grey, so departure can release
-later with one tap ("EAGLE41 released"). REL AT gives the earliest time (¶4-3-4 c), and under call for release the tower sees the −2/+1 minute
-window around it (¶4-3-4 e). EDCT is not here: it is a flight-plan time OPS or CD enters.</p>
+later with one tap ("EAGLE41 released"). REL AT gives the earliest time (¶4-3-4 c), a "not before" with no upper bound. EDCT (±5 min) and call for release
+(−2/+1 min) are not here: they are traffic-management times CD enters (¶4-3-4 d, e).</p>
 
 <h2>5 · Where the answer lands: the tower's Strip (for reference)</h2>
 <div class="panel scene">
@@ -233,10 +233,11 @@ window around it (¶4-3-4 e). EDCT is not here: it is a flight-plan time OPS or 
     </div>
   </div>
 </div>
-<p class="annot">The tower's REQ REL sends the request; it shows only while the runway is ON REQ and the flight is not released. A hold blocks the
+<p class="annot">The request goes by itself when LC takes the Strip (RUNWAY QUEUE); REQ REL shows only to ask again (after a void, or to ask
+early) and only while the runway is ON REQ and the flight is not released. A hold blocks the
 takeoff, never the pushback or the taxi. The release fills HDG and ALT on the Strip and RELEASE reads "RELL 1432" (released, void 1432).
-LUAW and CLEARED FOR TAKEOFF side by side, as you asked (needs the server change after roles slice 2). When one controller holds LC and AP,
-none of this appears: released automatically, as today.</p>
+LUAW and CLEARED FOR TAKEOFF side by side, as you asked (needs the server change after roles slice 2). When one controller holds LC and AP
+(directly or by consolidation), none of this appears and the AP row for that airfield is hidden: released, as today.</p>
 </div>
 </body>
 </html>
