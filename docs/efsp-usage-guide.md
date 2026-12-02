@@ -734,6 +734,30 @@ release marks it withdrawn (amber at LC) until it is released again. The request
 **Void times** belong to a release (RELEASED or REL AT). Past the void time CTO is refused "release void, request a
 new one"; `VOID_TIME_EXPIRED` (void + 30 min) still fires in any ground state.
 
+**What each controller sees** (crc-desktop):
+
+| Who holds what | What shows |
+|---|---|
+| One controller holds CD to LC and the release Position (consolidation counts) | Nothing new: no switch row, no request, no card, no RELEASE field. CTO as before. |
+| Tower split from departure, runway AUTO (the default) | Nothing new on either side. |
+| Tower split, runway ON REQ | `LC`: the Strip's RELEASE reads `HOLD`, CTO is disabled with the reason ("release requested, no answer yet"); no click, the request goes by itself. Departure: a card with an amber edge and a count on its departures Bay tab; one tap on RELEASED. |
+| A hat moves so that one controller holds both ends | The card goes and the flight is released. |
+| The departure controller works two airfields | One switch row per airfield, shown only while a tower Position of that field is held by another controller. |
+
+- **Departure's Bay** (the release Position's departures Bay, `ap-departures` at Incirlik, `ctr-departures` at the
+  Center): at the top, the switch row (`LTAG RELEASES  RWY 05 AUTO | ON REQ ...`), the request cards (ACID, TYPE, RWY,
+  STEREO, CRUS ALT; HDG, ALT pre-filled from the stereo route, VOID IF NOT OFF BY), then **Released, not yet
+  airborne**. RELEASED answers at once; REL AT… and HOLD… open one more field (the time, the expected delay) and a SEND
+  button. A HOLD card stays, grey, until it is released. A line turns amber when its void time passes; a tap on a
+  line reopens it as a card (release again, or HOLD to take the release back).
+- **The tower's Strip:** in `RUNWAY_QUEUE`, LUAW and CTO side by side. RELEASE (14A, on CD's, GC's and LC's faces, no
+  longer on AP's or CTR's) shows only when it says something: `RELL` (released), `RELL 1432` (released, void 1432),
+  `REL 1440` (release time), `HOLD +10`, `HOLD`, `EDCT`, `CFR`; amber when void or taken back. RLS TIME, RELEASE and
+  VOID are not edited on the Strip: only departure's answer writes them. REQ REL shows only to ask again (after a void)
+  or when nothing has been asked.
+- **Tower and CD** get one grey line when a switch moves ("LTAG RWY 23 releases on request"), also when the server puts
+  a field back to AUTO because its last release Position left; a click dismisses it.
+
 CTO refusals: `RELEASE_REQUIRED` ("held for release", "release required", "release requested, no answer yet", a
 release time not reached, an EDCT or call-for-release window not open or passed) and `RELEASE_VOID`.
 

@@ -1,3 +1,11 @@
+### Unreleased
+- **Departure releases on request:** each runway is AUTO (released automatically, the default) or ON REQ, set by departure (AP, or the Center for a field that hands straight to it). On ON REQ the request goes by itself when LC takes the Strip; departure answers on a card in its departures Bay: RELEASED, REL AT or HOLD (expect N min), with an optional heading, altitude and void time
+- **The hold is on the takeoff clearance,** not the push or the taxi. LUAW and CTO stand side by side in the runway queue; CTO says why when it is held
+- **RELEASE on the Strip** shows only when it says something (RELL, RELL 1432, REL 1440, HOLD +10, EDCT, CFR), amber when void or taken back; it is no longer on AP's and CTR's Strips
+- **One controller working the whole tower and departure sees nothing new:** no switch, no request, CTO as before
+- **PUSHBACK is READY,** and the HELD state is gone from departures
+- This release changes the wire protocol: update CRC, an older version shows "Update required"
+
 ### Changed in 2.4.0
 - **One source of truth for the squadron's shared data:** the mission clock, the theater, airfields, flight plans, airspace bookings and the station frequencies now come from one place, so every CRC, the website and the briefing tool show the same values
 - **The mission clock:** if it cannot be read, the clock shows WALL (your computer's time) and says why in plain words
