@@ -15,38 +15,42 @@ const tmpDir = paths.dir;
 const { BoardStore } = await import('../src/efsp/board-store.js');
 import { fullRules } from "./helpers/full-rules.mjs";
 import { withPaths, FACILITIES } from './helpers/with-paths.mjs';
+import { writeFacility } from './helpers/fixture-facilities.mjs';
 const { FlightDataStore } = await import('../src/efsp/flight-data-store.js');
 const { PositionStore } = await import('../src/efsp/position-store.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 const blockMap = await import('../src/efsp/block-map.js');
 const nla = await import('../src/efsp/nla.js');
 const permission = await import('../src/efsp/permission.js');
-const classPermission = (await import('./helpers/permission.mjs')).classPermission();
+const classPermissionOf = (await import('./helpers/permission.mjs')).classPermission;
+const classPermission = classPermissionOf();
+const requireCjs = (await import('node:module')).createRequire(import.meta.url);
 const coordination = await import('../src/efsp/coordination.js');
 
 // docs/adr/0102: where the flight is, for accept and MARK_ENTERED. Outside by default.
 let LOCATION = { located: false, inside: [], unknown: [] };
 
-function makeFacilities() {
+/** The Facilities of `fc` (default: the shipped files), each Board's rules from `perm` (built from the same config). */
+function makeFacilities(fc = facilityConfig, perm = classPermission) {
   LOCATION = { located: false, inside: [], unknown: [] };
   const flightDataStore = new FlightDataStore();
   const facilities = new Map();
 
-  for (const facilityId of facilityConfig.getFacilityIds()) {
-    const positionStore = new PositionStore(facilityConfig.getPositionSet(facilityId), facilityConfig.getHatMaps(facilityId));
+  for (const facilityId of fc.getFacilityIds()) {
+    const positionStore = new PositionStore(fc.getPositionSet(facilityId), fc.getHatMaps(facilityId));
     const rules = {
       resolveBlockTarget: (blockId, stripType) => blockMap.resolveBlockTarget(stripType, blockId),
-      bayImpliesState: (bayId) => facilityConfig.bayImpliesState(bayId, facilityId),
-      bayForImpliedState: (positionId, state) => facilityConfig.bayForImpliedState(positionId, state, facilityId),
-      coordinationBayFor: (positionId) => facilityConfig.coordinationBayFor(positionId, facilityId),
+      bayImpliesState: (bayId) => fc.bayImpliesState(bayId, facilityId),
+      bayForImpliedState: (positionId, state) => fc.bayForImpliedState(positionId, state, facilityId),
+      coordinationBayFor: (positionId) => fc.coordinationBayFor(positionId, facilityId),
       computeNla: (strip, flightData, now, ctx) => nla.computeNla(strip, flightData, now, ctx),
       isValidState: (state, stripType) => nla.isValidState(state, stripType),
       isValidStripType: (stripType) => blockMap.isValidStripType(stripType),
       isStaffed: (id) => positionStore.isStaffed(id),
       consolidatedAt: (id) => positionStore.consolidatedAt(id),
-      canMutate: (actingPositionId, opKind) => classPermission.canMutate(actingPositionId, opKind),
-      canCreateStripType: (actingPositionId, stripType) => classPermission.canCreateStripType(actingPositionId, stripType),
-      canActOnState: (actingPositionId, stripType, state) => classPermission.canActOnState(actingPositionId, stripType, state),
+      canMutate: (actingPositionId, opKind) => perm.canMutate(actingPositionId, opKind),
+      canCreateStripType: (actingPositionId, stripType) => perm.canCreateStripType(actingPositionId, stripType),
+      canActOnState: (actingPositionId, stripType, state) => perm.canActOnState(actingPositionId, stripType, state),
       isSelfCoordinated: (controllerId, id) => positionStore.isSelfCoordinated(controllerId, id),
       facilityId,
       regimeLocation: () => LOCATION,
@@ -56,7 +60,7 @@ function makeFacilities() {
       },
       coordinationEffect: (primitive) => coordination.coordinationEffect(primitive),
       coordinationEligibleState: (stripType) => coordination.coordinationEligibleState(stripType),
-      tofiCounterparts: (actingPositionId) => classPermission.tofiCounterparts(actingPositionId),
+      tofiCounterparts: (actingPositionId) => perm.tofiCounterparts(actingPositionId),
       // Wired as of the mission-line slice. It was absent, and
       // the `if (rules.tofiEligibleState)` guard then in the Board meant
       // docs/adr/0031's (stripType, state) gate was SILENTLY SKIPPED across this
@@ -598,4 +602,36 @@ test('a rejected TOFI leaves no residue, but never retires a mission line TAC_C2
   const after = tacBoard.getStrip(bound.strip.stripId);
   assert.equal(after.state, 'TASKED', 'a tasked mission line is not this exchange\'s to retire');
   assert.equal(after.tofiCoordination.state, 'REJECTED');
+});
+
+// DES-ROLES §4.2 (lesson 3): the counterparts are the facility files' tofiPartners, not every Position of a counterpart
+// role. TACTICAL2's TAC2_C2 holds role TAC_C2, but no file pairs it with CTR, so CTR may not propose to it.
+/** A second tactical Facility with one Position, TAC2_C2 (role TAC_C2), and no tofiPartners. */
+function tactical2() {
+  const bay = (bayId) => ({ bayId, rackIds: ['main'] });
+  return {
+    facility: 'TACTICAL2', displayOrder: 9, positions: ['TAC2_C2'],
+    positionClasses: { TAC2_C2: 'MRU' }, positionRoles: { TAC2_C2: 'TAC_C2' }, positionLetters: { TAC2_C2: 'M' },
+    consolidation: {}, handBack: {}, positionRadars: { TAC2_C2: [] }, hiddenBlocks: {},
+    bays: { TAC2_C2: [bay('tac2-c2-tasked'), bay('tac2-c2-coordination')] },
+    dataOnly: false, standingReleases: [], aitAuthorized: false,
+  };
+}
+
+test('TOFI counterparts come from tofiPartners: a TAC_C2-role Position no file pairs with CTR is not one', () => {
+  const fixture = withPaths('efsp-tofi-partners-', { ...FACILITIES });
+  writeFacility(fixture.file('facilities'), tactical2());
+  const fc = (requireCjs('../src/efsp/facility-config.js')).createFacilityConfig({ env: fixture.env });
+  const perm = classPermissionOf(fc);
+  assert.deepEqual(perm.tofiCounterparts('CTR'), [{ facilityId: 'TACTICAL', positionId: 'TAC_C2' }, { facilityId: 'TACTICAL', positionId: 'GCI' }]);
+  assert.deepEqual(perm.tofiCounterparts('TAC2_C2'), []);
+
+  const facilities = makeFacilities(fc, perm);
+  const refused = proposeEntry(facilities, createCtrStrip(facilities), { toFacilityId: 'TACTICAL2', toPositionId: 'TAC2_C2' });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.reason, 'VALIDATION_ERROR');
+  assert.match(refused.detail, /not a valid TOFI counterpart/);
+
+  const shipped = proposeEntry(facilities, createCtrStrip(facilities), { toPositionId: 'GCI' });
+  assert.equal(shipped.ok, true, JSON.stringify(shipped));
 });

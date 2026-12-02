@@ -55,7 +55,7 @@ const _own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.
 
 /**
  * The directory createPermission reads, from a facility config (facility-config.js's roleOf, facilityOf,
- * positionsWithRole, receiverFor, getFacilityIds), each read at call time so a reloaded config is seen.
+ * positionsWithRole, receiverFor, topology.tofiPartnersOf), each read at call time so a reloaded config is seen.
  */
 function directoryOf(facilityConfig) {
   return {
@@ -63,7 +63,7 @@ function directoryOf(facilityConfig) {
     facilityOf: (positionId) => facilityConfig.facilityOf(positionId),
     positionsWithRole: (facilityId, role) => facilityConfig.positionsWithRole(facilityId, role),
     receiverFor: (facilityId, fromPositionId, role) => facilityConfig.receiverFor(facilityId, fromPositionId, role),
-    facilityIds: () => facilityConfig.getFacilityIds(),
+    tofiPartnersOf: (positionId) => facilityConfig.topology.tofiPartnersOf(positionId),
   };
 }
 
@@ -73,12 +73,12 @@ function directoryOf(facilityConfig) {
  * row of every table. Built by the composition root from the facility config it built, so nothing here reads
  * configuration when this file is required (docs/adr/0095 §4).
  * @param {{classOf:(positionId:string)=>string|null, directory:{roleOf:Function, facilityOf:Function,
- *   positionsWithRole:Function, receiverFor:Function, facilityIds:Function}}} deps  classOf: facility-config's getPositionClass; directory:
+ *   positionsWithRole:Function, receiverFor:Function, tofiPartnersOf:Function}}} deps  classOf: facility-config's getPositionClass; directory:
  *   directoryOf(facilityConfig)
  */
 function createPermission({ classOf, directory } = {}) {
   if (typeof classOf !== 'function') throw new Error('createPermission needs classOf (facility-config getPositionClass)');
-  for (const k of ['roleOf', 'facilityOf', 'positionsWithRole', 'receiverFor', 'facilityIds']) {
+  for (const k of ['roleOf', 'facilityOf', 'positionsWithRole', 'receiverFor', 'tofiPartnersOf']) {
     if (!directory || typeof directory[k] !== 'function') throw new Error(`createPermission needs directory.${k} (permission.js directoryOf(facilityConfig))`);
   }
   const roleOf = (positionId) => (typeof positionId === 'string' ? directory.roleOf(positionId) : null);
@@ -230,23 +230,13 @@ function createPermission({ classOf, directory } = {}) {
   }
 
   /**
-   * The valid TOFI counterparts of `actingPositionId`: every Position, in ANOTHER Facility, holding one of its role's
-   * counterpart roles, in role order then Facility order. [] when it has none.
-   * Scaffolding: DES-ROLES slice 4's `tofiPartners` (facility-file topology) replaces this role search.
+   * The valid TOFI counterparts of `actingPositionId`: its facility file's `tofiPartners` (topology.js, DES-ROLES §4.2),
+   * in file order; start-up refuses a pair TOFI_COUNTERPARTS does not allow (facility-schema-topology.js). The rule says
+   * which roles may pair, the file says whom. [] when it has none.
    * @returns {{facilityId:string, positionId:string}[]}
    */
   function tofiCounterparts(actingPositionId) {
-    const role = roleOf(actingPositionId);
-    const roles = _own(TOFI_COUNTERPARTS, role) ? TOFI_COUNTERPARTS[role] : [];
-    const own = directory.facilityOf(actingPositionId);
-    const out = [];
-    for (const r of roles) {
-      for (const facilityId of directory.facilityIds()) {
-        if (facilityId === own) continue;
-        for (const positionId of directory.positionsWithRole(facilityId, r)) out.push({ facilityId, positionId });
-      }
-    }
-    return out;
+    return typeof actingPositionId === 'string' ? directory.tofiPartnersOf(actingPositionId) : [];
   }
 
   /**

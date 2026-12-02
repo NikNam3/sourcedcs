@@ -38,7 +38,7 @@ writeFacility(FACILITY_DIR, airfieldWithAp('XB', 'XFIELDB', 7, { XB_AP: ['CTR'] 
 writeFacility(FACILITY_DIR, airfieldWithAp('XC', 'XFIELDC', 8, null));
 
 const { createEfsp } = await import('../src/efsp/index.js');
-const { freshEfsp, mustAct, act, hold, airborneDeparture } = await import('./helpers/efsp-scenario.mjs');
+const { freshEfsp, mustAct, act, hold, airborneDeparture, jumpTo } = await import('./helpers/efsp-scenario.mjs');
 
 const STAFFED = {
   OPS: 'INCIRLIK', CD: 'INCIRLIK', GC: 'INCIRLIK', LC: 'INCIRLIK', AP: 'INCIRLIK', CTR: 'CENTER', CV_MARSHAL: 'CARRIER',
@@ -136,4 +136,28 @@ test('every strip-type family names its handoffDirection: DEPARTURE, ARRIVAL, BO
     assert.equal(authority.handoffDirectionOf(stripType), expected[stripType] || null, stripType);
   }
   assert.equal(authority.handoffDirectionOf('NOPE'), null);
+});
+
+// OVERFLIGHT follows both directions ('BOTH'): departureHandoff then arrivalFrom.
+function overflightInSector(efsp, crewMember, positionId, bayId) {
+  const strip = mustAct(efsp, crewMember, positionId, null, { kind: 'CreateStrip', bayId, rackId: 'main', stripType: 'OVERFLIGHT', flightData: ARRIVAL_FLIGHT_DATA });
+  return jumpTo(efsp, crewMember, positionId, strip, 'IN_SECTOR');
+}
+
+test('OVERFLIGHT IN_SECTOR: CTR → INCIRLIK/AP ok (arrivalFrom), AP → CENTER/CTR ok (departureHandoff)', () => {
+  const { efsp, c } = world();
+  const ctrHeld = overflightInSector(efsp, c.CTR, 'CTR', 'ctr-enroute');
+  assert.equal(ctrHeld.state, 'IN_SECTOR');
+  const toAp = act(efsp, c.CTR, 'CTR', ctrHeld, handoff('INCIRLIK', 'AP'));
+  assert.equal(toAp.ok, true, JSON.stringify(toAp));
+  const apHeld = overflightInSector(efsp, c.AP, 'AP', 'ap-overflight');
+  const toCtr = act(efsp, c.AP, 'AP', apHeld, handoff('CENTER', 'CTR'));
+  assert.equal(toCtr.ok, true, JSON.stringify(toCtr));
+});
+
+test('OVERFLIGHT IN_SECTOR from a Position with no topology entry (XC_AP) → CENTER/CTR: NOT_IN_TOPOLOGY', () => {
+  const { efsp, c } = world();
+  const strip = overflightInSector(efsp, c.XC_AP, 'XC_AP', 'xc_ap-inbound');
+  const ack = act(efsp, c.XC_AP, 'XC_AP', strip, handoff('CENTER', 'CTR'));
+  assertNotInTopology(efsp, ack, strip, 'CTR is not where XC_AP hands a OVERFLIGHT');
 });

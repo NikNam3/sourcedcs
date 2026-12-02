@@ -329,17 +329,10 @@ function airspaceRowFor(role, positionId, classOf) {
 /** permission.js's mayActBesideOwner: every family's non-owner Block writes. */
 const NON_OWNER_BLOCK_WRITES = positionFamilies.flatMap(f => f.nonOwnerBlockWrites || []);
 
-// WP4A second slice — TOFI's target resolution (guide §4.6.3, ATC<->MRU). By role: { role: counterpart roles[] };
-// permission.js's tofiCounterparts() finds the Positions holding them in the other Facilities.
-// Per guide §4.1's own Position table, TOFI is listed only for CTR among
-// the ATC Positions built so far (not AP) — so the ATC side is CTR only,
-// but the MRU side has two candidates (TAC_C2, GCI), and this table
-// resolves which counterpart(s) are valid for a given acting Position
-// rather than assuming a fixed 1:1 pair the way the older, narrower
-// COORDINATION_TARGETS-style stub could. Small and static (not full
-// dynamic discovery) — board/tofi.js's TOFI propose validates a
-// proposal's target against this for defense in depth, and
-// crc-desktop's TOFI popover mirrors it to build its target picker.
+// TOFI's pairing rule (guide §4.6.3, ATC<->MRU): { role: counterpart roles[] }. The rule says which roles may pair;
+// the facility files' `tofiPartners` say whom (DES-ROLES §4.2): permission.js's tofiCounterparts() returns the acting
+// Position's tofiPartners, and start-up (facility-schema-topology.js) refuses a pair whose roles this table does not
+// pair. Per guide §4.1, TOFI is CTR's on the ATC side; the MRU side is TAC_C2 and GCI.
 const TOFI_COUNTERPARTS = {};
 for (const f of positionFamilies) Object.assign(TOFI_COUNTERPARTS, f.tofiCounterparts || {});
 
