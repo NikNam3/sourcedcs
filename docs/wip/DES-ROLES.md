@@ -172,8 +172,10 @@ client's metrics traffic view with no single acting Facility shows "pick a Facil
 ADR 0172 §4). Its calls: the topology keys are per-Position maps in the facility files (`departureHandoff`,
 `arrivalFrom`, `tofiPartners`, ruling 1a); the client's Facility directory is the snapshot's `facilityTopology` only,
 with no static table (2a); each strip-type family names a `handoffDirection`, and OVERFLIGHT goes both ways; AP handing
-an ARRIVAL back to CTR is refused (`NOT_IN_TOPOLOGY`). An OVERFLIGHT is offered only to a receiver whose role can hold
-it, so not to CV_MARSHAL (fix pending in this slice). Several receivers give the picker: a Facility select, shown only
+an ARRIVAL back to CTR is refused (`NOT_IN_TOPOLOGY`). A target is offered for a strip type only if that Position can take
+one: a Bay that holds the type or implies its state, after its role's receipt mapping (`receipt-bay.js`); the snapshot's
+`facilityTopology` positions carry it as `receives`, and the client filters by it. So an OVERFLIGHT is not offered to
+CV_MARSHAL. Several receivers give the picker: a Facility select, shown only
 when they span more than one Facility and with nothing preselected, then the Position (`bay/target-picker.js`, also for
 `transferChoices`). Listing the destination Facility first and marking an unstaffed receiver wait for cross-Facility
 staffing on the client. A field with no AP hands its departures to `departureHandoff`'s Position at DEPARTED; with no

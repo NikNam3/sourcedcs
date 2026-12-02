@@ -83,8 +83,10 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   `'DEPARTURE'`, ARRIVAL `'ARRIVAL'`, OVERFLIGHT `'BOTH'`, every other family `null` (not coordinated). The targets of
   a HANDOFF by the acting Position: `'DEPARTURE'` its `departureHandoff`; `'ARRIVAL'` every Position whose
   `arrivalFrom` names it, in Facility display order, then file order; `'BOTH'` the union, departure targets first. A
-  target is offered for a strip type only when the receiver's role can hold that type (fix pending in this slice): the
-  Marshal holds an ARRIVAL, not an OVERFLIGHT.
+  target is offered (and accepted) for a strip type only if that Position can take one: a Bay that holds the type or
+  implies the state its replica is minted at, after its role's receipt mapping (`replicaOnReceipt`; `receipt-bay.js`,
+  read by `facility-rules.js`'s `handoffTargets`). So CTR's ARRIVAL goes to AP or CV_MARSHAL, its OVERFLIGHT only to
+  AP: the Marshal holds an ARRIVAL, not an OVERFLIGHT. The client filters by each Position's `receives` (below).
 - **`NOT_IN_TOPOLOGY`.** A HANDOFF PROPOSE to any other Position is refused, detail `<to> is not where <acting> hands a
   <stripType>`, also when the controller holds both ends (ADR 0162). This changes behaviour: AP handing an INBOUND
   ARRIVAL back to CTR is refused, since no topology entry lists it. CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so
@@ -109,9 +111,12 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   `bay/popovers/receiver-pick.js`. Listing the destination Facility first and marking an unstaffed receiver come later:
   they need cross-Facility staffing on the client.
 - **On the wire (protocol 10).** The snapshot carries `facilityTopology`: every Facility in display order, RANGES last
-  with `displayOrder: null`, each `{ facilityId, displayOrder, positions: [{ positionId, role }], departureHandoff,
-  arrivalFrom, tofiPartners, consolidation, receivers }` (`departureHandoff` values always lists). Every `positions`
-  entry carries `role` (`RANGE` for a range Position). The client keeps no static Facility table: before the first
+  with `displayOrder: null`, each `{ facilityId, displayOrder, positions: [{ positionId, role, receives }],
+  departureHandoff, arrivalFrom, tofiPartners, consolidation, receivers }` (`departureHandoff` values always lists).
+  Every `positions` entry carries `role` (`RANGE` for a range Position). A `facilityTopology` position also carries
+  `receives`: the strip types it can take as a HANDOFF receipt (`receipt-bay.js`'s `receivedStripTypes`, in the
+  authority's strip-type order; `[]` for none). The client offers a HANDOFF target only for a strip type its `receives`
+  names; a position without `receives` is a wire error and is offered no HANDOFF, with no fallback. The client keeps no static Facility table: before the first
   snapshot every answer is empty and the panels say CONNECTING (`panels/efsp/facility-topology.js`). The client's rule
   mirrors are keyed by role (`panels/efsp/roles.js`).
 - **The scan.** `tests/no-position-ids.test.mjs` also walks crc-desktop's `panels/efsp/**`, allowing only
