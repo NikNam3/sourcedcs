@@ -28,7 +28,7 @@ function createDivertDestinations({ airportIcaos, hullIds, icaoByName = () => ({
     const typed = String(text == null ? '' : text).trim().toUpperCase();
     if (typed === '') return { kind: 'OTHER', code: '' };
     const hulls = hullIds().map(h => String(h).toUpperCase());
-    if (hulls.includes(typed)) return { kind: 'CARRIER', code: typed };
+    if (hulls.includes(typed)) return { kind: 'CARRIER', code: typed }; // not a Position id: the destination kind (a hull)
     const code = namesNow().get(typed) || typed;
     const fields = airportIcaos().map(c => String(c).toUpperCase());
     if (fields.includes(code)) return { kind: 'FIELD', code };

@@ -42,7 +42,7 @@ function composeTransfers() {
   }
   for (const [kind, h] of Object.entries(CARRIER_HANDOFFS)) {
     if (!Array.isArray(h.to)) continue;
-    for (const to of h.to) rows.push(_row(kind, h.from, to, 'CARRIER', ORDERED_CARRIER_HANDOFFS.includes(kind)));
+    for (const to of h.to) rows.push(_row(kind, h.from, to, 'CARRIER', ORDERED_CARRIER_HANDOFFS.includes(kind))); // not a Position id: the `via` kind
   }
   const finalSenders = _rolesWithCapability('handsOffToFinal');
   for (const to of _rolesWithCapability('receivesFinal')) rows.push(_row('PAR_HANDOFF', finalSenders, to, 'FINAL'));

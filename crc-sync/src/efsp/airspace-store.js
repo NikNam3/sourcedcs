@@ -28,6 +28,7 @@ const containment = require('./airspace/containment');
 const jurisdiction = require('./airspace/jurisdiction');
 const log = require('../log').logger('efsp:airspace-store');
 const airspaceAuthority = require('./authority/airspace');
+const { RANGES_FACILITY_ID } = require('./facility-config'); // the derived Facility's id
 
 const AIRSPACE_STATES = ['SCHEDULED', 'ACTIVE', 'RELEASED', 'RETURNED'];
 
@@ -90,11 +91,11 @@ function checkReferences(def, lookup) {
   if (def.usingFacilityId) {
     if (!lookup.hasFacility(def.usingFacilityId)) return verr(`${id}: usingFacilityId ${def.usingFacilityId} is not a configured Facility`);
     if (def.usingFacilityId === def.controllingFacilityId) return verr(`${id}: the using Facility cannot be the controlling Facility`);
-    if (def.usingFacilityId === 'RANGES') return verr(`${id}: the using Facility cannot be RANGES (name a usingPositionId instead)`);
+    if (def.usingFacilityId === RANGES_FACILITY_ID) return verr(`${id}: the using Facility cannot be RANGES (name a usingPositionId instead)`);
   }
   if (def.usingPositionId) {
     const home = lookup.facilityOfPosition(def.usingPositionId);
-    if (home && home !== 'RANGES') return verr(`${id}: ${def.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own`);
+    if (home && home !== RANGES_FACILITY_ID) return verr(`${id}: ${def.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own`);
   }
   if (def.kind === 'JURISDICTION') {
     // ADR 0125: the owners are Positions of the owning Facility; a carrier circle names a configured hull.

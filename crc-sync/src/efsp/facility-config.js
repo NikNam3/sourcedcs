@@ -44,6 +44,8 @@ const { checkTransfers } = require('./facility-schema-receivers');
 const log = require('../log').logger('efsp:facility-config');
 
 const DEFAULT_FACILITY_ID = 'INCIRLIK';
+// The derived Facility of the range-control Positions: it has no file, so its id is written once, here.
+const RANGES_FACILITY_ID = 'RANGES'; // not a Position id: the derived Facility's id
 
 /**
  * The Facilities' configuration, read now from `env`'s paths (docs/adr/0095 §4). The composition root builds ONE and
@@ -63,7 +65,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   // added or removed. Deriving it every boot is the whole point — there is
   // nothing here a facility config could usefully say. Also spares a
   // load-failure warning on every startup for a file that should never exist.
-  const DERIVED_FACILITY_IDS = new Set(['RANGES']);
+  const DERIVED_FACILITY_IDS = new Set([RANGES_FACILITY_ID]);
 
 
 
@@ -85,7 +87,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   // Position's Strips (defect D19), and a Position that owns no Strips has none to strand.
   function _rangesConfig() {
     return {
-      facility: 'RANGES',
+      facility: RANGES_FACILITY_ID,
       positions: rangePositionIds,
       positionClasses: Object.fromEntries(
         rangePositionIds.map(id => [id, 'USING_AGENCY'])
@@ -196,7 +198,7 @@ function createFacilityConfig({ env = process.env } = {}) {
    */
   function setRangePositionIds(ids) {
     rangePositionIds = [...new Set(ids)];
-    if (configs) { configs.set('RANGES', _rangesConfig()); _rebuildDirectory(); }
+    if (configs) { configs.set(RANGES_FACILITY_ID, _rangesConfig()); _rebuildDirectory(); }
   }
 
   function _persist(facilityId) {
@@ -485,4 +487,4 @@ function createFacilityConfig({ env = process.env } = {}) {
   };
 }
 
-module.exports = { createFacilityConfig, DEFAULT_FACILITY_ID, validateConfig, validateRadarSelector, BAY_VIEWS };
+module.exports = { createFacilityConfig, DEFAULT_FACILITY_ID, RANGES_FACILITY_ID, validateConfig, validateRadarSelector, BAY_VIEWS };
