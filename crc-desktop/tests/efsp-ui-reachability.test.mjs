@@ -350,6 +350,14 @@ function click(el) {
  * that menu, which is portalled like every popover. Undefined when the Strip
  * has no menu at all, or the menu has no such item.
  */
+/** Picks a TOFI counterpart in the open popover's picker, as a controller would (nothing is preselected, DES-ROLES §4.2a). */
+function pickTofiCounterpart(r, positionId) {
+  const picker = visible(r.el).find(c => c.tagName === 'select' && c.dataset && c.dataset.testid === 'tofi-counterpart');
+  assert.ok(picker, 'no TOFI counterpart picker');
+  picker.value = positionId;
+  for (const fn of picker._listeners.change || []) fn({ stopPropagation() {} });
+}
+
 function menuItem(el, text) {
   const isItem = (c) => c.textContent === text && (c.className || '').includes('efsp-strip-menu-item');
   const open = visible(el).find(isItem);
@@ -546,6 +554,29 @@ test('a HANDOFF carries the one switch: Released by default, unticked sends not 
   assert.equal(sent[0].op.released, undefined);
 });
 
+test('CTR hands an ARRIVAL to AP or the Marshal: a Facility picker with nothing chosen, Send disabled until the receiver is known (DES-ROLES §4.2a)', async () => {
+  const { el, sent } = await renderStrip({ strip: stripAt({ ownerPositionId: 'CTR', stripType: 'ARRIVAL', state: 'INBOUND', bayId: 'ctr-enroute' }), flightData: FDR, signedOn: ['CTR'] });
+  click(menuItem(el, 'Coordinate…'));
+  const byClass = (cls) => visible(el).find(c => (c.className || '').includes(cls));
+  const facility = byClass('efsp-coordinate-facility-select');
+  assert.ok(facility && !facility.hidden, 'two Facilities, so a Facility choice');
+  assert.deepEqual(facility.children.map(o => o.value), ['', 'INCIRLIK', 'CARRIER']);
+  assert.equal(facility.value, '');
+  assert.equal(byClass('efsp-coordinate-target-select').hidden, true, 'no receiver choice before a Facility');
+  assert.equal(findByText(el, 'Hand off to …').disabled, true);
+  facility.value = 'CARRIER';
+  for (const fn of facility._listeners.change || []) fn({});
+  // CARRIER holds one target: it is the receiver, shown as text in the receiver select's place.
+  assert.equal(byClass('efsp-coordinate-target-select').hidden, true);
+  const receiver = byClass('efsp-coordinate-receiver');
+  assert.equal(receiver.hidden, false);
+  assert.equal(receiver.textContent, 'CV_MARSHAL');
+  click(findByText(el, 'Hand off to CV_MARSHAL'));
+  assert.equal(sent[0].op.kind, 'HANDOFF');
+  assert.equal(sent[0].op.toFacilityId, 'CARRIER');
+  assert.equal(sent[0].op.toPositionId, 'CV_MARSHAL');
+});
+
 test('the receiving controller can accept, reject or say stand by', async () => {
   const replica = stripAt({
     bayId: 'ctr-ap-coordination', ownerPositionId: 'CTR',
@@ -588,9 +619,13 @@ test('TOFI with one counterpart names it and sends at once (T20, S-ARCH-49)', as
 test('a controller can open tactical control, and the MRU side can accept it', async () => {
   const ctr = await renderStrip({ strip: stripAt({ ownerPositionId: 'CTR' }), flightData: FDR, signedOn: ['CTR'] });
   click(menuItem(ctr.el, 'TOFI…'));
-  const picker = visible(ctr.el).find(c => c.tagName === 'select');
-  assert.ok(picker, 'CTR has two counterparts, so it must offer a choice');
-  assert.deepEqual(picker.children.map(o => JSON.parse(o.value).positionId), ['TAC_C2', 'GCI']);
+  const picker = visible(ctr.el).find(c => c.tagName === 'select' && c.dataset && c.dataset.testid === 'tofi-counterpart');
+  assert.ok(picker && !picker.hidden, 'CTR has two counterparts, so it must offer a choice');
+  // DES-ROLES §4.2a: a "pick a Position" placeholder, then the counterparts; nothing is preselected and Send waits.
+  assert.deepEqual(picker.children.map(o => o.value), ['', 'TAC_C2', 'GCI']);
+  assert.equal(picker.value, '');
+  assert.equal(findByText(ctr.el, 'TOFI to …').disabled, true, 'no silent pick of the first counterpart');
+  pickTofiCounterpart(ctr, 'TAC_C2');
   click(findByText(ctr.el, 'TOFI to TAC_C2'));
   assert.equal(ctr.sent[0].op.kind, 'TOFI');
   assert.equal(ctr.sent[0].op.direction, 'ENTRY');
@@ -1701,7 +1736,7 @@ test('acting from a popover uses the Strip as it is NOW, not as it was when the 
   // relation's and correlation record's current rev, never the Strip's.
   const cases = [
     { ...POPOVER_CASES[0], act: (r) => click(findByText(r.el, 'Hand off to CTR')) },
-    { ...POPOVER_CASES[1], act: (r) => click(findByText(r.el, 'TOFI to TAC_C2')) },
+    { ...POPOVER_CASES[1], act: (r) => { pickTofiCounterpart(r, 'TAC_C2'); click(findByText(r.el, 'TOFI to TAC_C2')); } },
     { ...POPOVER_CASES[3], act: (r) => click(findByText(r.el, 'Approve entry')) },
     { ...POPOVER_CASES[5], act: (r) => click(descendants(openPopoverIn(r)).find(d => /efsp-highlight-swatch/.test(d.className || ''))) },
   ];

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as serverConfig from "./helpers/server-config.mjs";
 
-import { COORDINATION_OP_KINDS, COORDINATION_ELIGIBLE_STATES, TOFI_OP_KINDS, TOFI_ELIGIBLE_STATES } from '../app/public/js/panels/efsp/efsp-nla.js';
+import { COORDINATION_OP_KINDS, COORDINATION_ELIGIBLE_STATES, HANDOFF_DIRECTION, TOFI_OP_KINDS, TOFI_ELIGIBLE_STATES } from '../app/public/js/panels/efsp/efsp-nla.js';
 const require = createRequire(import.meta.url);
 
 const server = serverConfig.permission;
@@ -79,7 +79,7 @@ test('TOFI eligibility covers every airborne ATC-side strip type, and never MISS
  * the arrays come from the sandbox's realm, so they are copied before a
  * deepStrictEqual that compares prototypes.
  */
-import * as mirror from '../app/public/js/panels/efsp/bay/authority-mirror.js'; // COORDINATION_TARGETS/TOFI_COUNTERPARTS derive their Facilities, so they are imported, not read as literals
+import * as mirror from '../app/public/js/panels/efsp/bay/authority-mirror.js'; // the coordination and TOFI targets come from the topology, so they are imported, not read as literals
 import { shippedTopology } from './helpers/topology-fixture.mjs';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 
@@ -103,23 +103,46 @@ test('the roles the client offers Convert to Arrival to are exactly the ones the
   assert.deepEqual([...mirror.CONVERT_TO_ARRIVAL_ROLES].sort(), granted);
 });
 
-// D12, client side (guide §4.1 rule 1, §13 "audited in the UI"). bay-view.js's
-// D12 audit note under TOFI_COUNTERPARTS and docs/adr/0025 both say this guard
-// lives here; until now it did not. A key in COORDINATION_TARGETS is what makes
-// the Coordinate menu render for a Position at all.
-test('D12: no MRU or non-ATC Position is a key of the client\'s COORDINATION_TARGETS', () => {
+// D12, client side (guide §4.1 rule 1, §13 "audited in the UI"). tofi.js's
+// D12 audit note and docs/adr/0025 both say this guard lives here. Having a
+// coordination target in the topology is what makes the Coordinate menu render
+// for a Position at all (hasCoordinationTargets).
+test('D12: no MRU or non-ATC Position has a coordination target in the shipped topology', () => {
   const facilityConfig = serverConfig.facilityConfig;
-  for (const id of Object.keys(mirror.COORDINATION_TARGETS)) {
+  const coordinating = serverConfig.shippedPositionIds().filter(id => mirror.hasCoordinationTargets({ ownerPositionId: id }));
+  assert.deepEqual(coordinating.sort(), ['AP', 'CTR']);
+  for (const id of coordinating) {
     assert.ok(!['MRU', 'MRU_POSITION', 'NON_ATC'].includes(facilityConfig.getPositionClass(id)), id);
     for (const k of server.COORDINATION_OP_KINDS) assert.ok(SERVER_OPS[id].has(k), `${id} ${k}`);
   }
 });
 
-// The TOFI menu's counterpart list, mirrored from permission.js. A drift offers
+// The TOFI menu's counterparts (the topology's tofiPartners) are permission.js's. A drift offers
 // a TOFI proposal the server refuses as "not a valid TOFI counterpart", or
 // hides one it would accept.
-test('the client TOFI_COUNTERPARTS mirror equals permission.js\'s', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(mirror.TOFI_COUNTERPARTS)), JSON.parse(JSON.stringify(serverConfig.tofiCounterpartsByPosition())));
+test('the client TOFI targets of every shipped Position equal permission.js\'s', () => {
+  const client = Object.fromEntries(serverConfig.shippedPositionIds().map(p => [p, mirror.tofiTargetsFor({ ownerPositionId: p })]).filter(([, c]) => c.length));
+  assert.deepEqual(JSON.parse(JSON.stringify(client)), JSON.parse(JSON.stringify(serverConfig.tofiCounterpartsByPosition())));
+});
+
+// docs/adr/0101: a coordination target answers only the primitives its grant holds (the server refuses the rest), so the
+// client offers a Position only those. Every Position the shipped topology makes a target is held to the server's grant.
+test('the primitives each coordination target takes (PRIMITIVES_TAKEN) are the ones the server grants it', () => {
+  const ids = serverConfig.shippedPositionIds();
+  const targets = new Set(ids.flatMap(id => mirror.coordinationTargetsFor({ ownerPositionId: id, stripType: 'OVERFLIGHT' }, 'HANDOFF').map(t => t.positionId)));
+  assert.ok(targets.has('CV_MARSHAL'));
+  for (const t of targets) {
+    const client = COORDINATION_OP_KINDS.filter(k => mirror.takesPrimitive(t, k));
+    const granted = server.COORDINATION_OP_KINDS.filter(k => server.canMutateAction(t, k, 'ACCEPT'));
+    assert.deepEqual(client, granted, t);
+  }
+});
+
+// DES-ROLES §4.2a: the direction a HANDOFF of each strip type follows. Only the client table's own values here: the
+// server's families' `handoffDirection` is not on this branch (controller ruling; the supervisor adds the parity after the merge).
+test('HANDOFF_DIRECTION: DEPARTURE, ARRIVAL and OVERFLIGHT, every other strip type none', () => {
+  assert.deepEqual({ ...HANDOFF_DIRECTION }, { DEPARTURE: 'DEPARTURE', ARRIVAL: 'ARRIVAL', OVERFLIGHT: 'BOTH' });
+  for (const t of ['VFR', 'MISSION', 'CV_LAUNCH', 'CV_RECOVERY', 'FINAL']) assert.equal(HANDOFF_DIRECTION[t], undefined, t);
 });
 
 test('a range Position works no Strips — the class refusal is a rule, not an absent table entry', () => {

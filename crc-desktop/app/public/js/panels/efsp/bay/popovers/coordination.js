@@ -3,10 +3,13 @@ import { forceCaps } from '../../../../force-caps.js';
 import { COORDINATION_ELIGIBLE_STATES } from '../../efsp-nla.js';
 import { getEfspFlightData, getEfspStrip, isAitAuthorizedFor } from '../../efsp-state.js';
 import { sendEfspMutation } from '../../efsp-ws.js';
-import { CARRIER_HANDOFF_TARGET, COORDINATION_TARGETS, canHandOffToCarrier } from '../authority-mirror.js';
+import { coordinationTargetsFor, hasCoordinationTargets } from '../authority-mirror.js';
 import { _resolveActingPositionId, _swallowRepeatAdvance } from '../dispatch.js';
 import { openPopover, _sendFromPopover } from '../popover-portal.js';
 import { _coordinationIsReplica } from '../coordination-rules.js';
+import { allFacilityIds } from '../../facility-topology.js';
+import { chooseFacility, choosePosition, targetPickerModel } from '../target-picker.js';
+import { buildTargetPicker } from '../target-picker-view.js';
 
 
 // COORDINATION_ELIGIBLE_STATES (docs/adr/0022) lives in efsp-nla.js, imported
@@ -34,7 +37,7 @@ import { _coordinationIsReplica } from '../coordination-rules.js';
  * first place, an entirely spurious third replica.
  */
 export function _canProposeCoordination(strip) {
-  if (!COORDINATION_TARGETS[strip.ownerPositionId]) return false;
+  if (!hasCoordinationTargets(strip)) return false;
   if (COORDINATION_ELIGIBLE_STATES[strip.stripType] !== strip.state) return false;
   if (strip.bayId.endsWith('-coordination')) return false;
   if (!strip.coordination) return true;
@@ -58,7 +61,7 @@ export function _canProposeCoordination(strip) {
  * _dispatchMarsa/_dispatchCorrelation: those two send their own relation's or
  * correlation record's current rev, not the Strip's.
  */
-export function _dispatchCoordination(strip, primitive, action, note, targetOverride, { onAck, released } = {}) {
+export function _dispatchCoordination(strip, primitive, action, note, target, { onAck, released } = {}) {
   strip = getEfspStrip(strip.stripId) || strip;
   const actingPositionId = _resolveActingPositionId(strip);
   if (!actingPositionId) return false;
@@ -69,7 +72,8 @@ export function _dispatchCoordination(strip, primitive, action, note, targetOver
   // neither moves the Strip and neither removes a control from it.
   if ((action === 'ACCEPT' || action === 'REJECT') && _swallowRepeatAdvance()) return false;
   if (action === 'PROPOSE') {
-    const target = targetOverride || COORDINATION_TARGETS[strip.ownerPositionId];
+    // The target is the controller's pick; with none given, only a single target is one (DES-ROLES §4.2a: no silent pick).
+    if (!target) target = targetPickerModel(coordinationTargetsFor(strip, primitive)).selected;
     if (!target) return false;
     // docs/adr/0122: a HANDOFF carries the handing-off station's one switch (released unless it says not).
     const releasedField = primitive === 'HANDOFF' && typeof released === 'boolean' ? { released } : {};
@@ -90,9 +94,9 @@ const COORDINATION_SEND_VERBS = {
   HANDOFF: 'Hand off', POINT_OUT: 'Point out', TRAFFIC: 'Traffic', OPERATIONAL_REQUEST: 'Request', AIT: 'AIT',
 };
 
-/** "Hand off to CTR": the Send button's text for a primitive and a target Position. */
+/** "Hand off to CTR": the Send button's text for a primitive and a target Position ("Hand off to …" before a pick). */
 export function coordinationSendLabel(primitive, toPositionId) {
-  return `${COORDINATION_SEND_VERBS[primitive] || COORDINATION_PRIMITIVE_LABELS[primitive] || primitive} to ${toPositionId}`;
+  return `${COORDINATION_SEND_VERBS[primitive] || COORDINATION_PRIMITIVE_LABELS[primitive] || primitive} to ${toPositionId || '…'}`;
 }
 
 // ── F-302/F-304 display helpers ─────────────────────────────────────────
@@ -170,30 +174,23 @@ export function _openCoordinatePopover(strip, anchorEl) {
     if (primitive === 'AIT' && !aitAuthorized) {
       opt.disabled = true;
       opt.textContent += ' (no written directive)';
+    } else if (coordinationTargetsFor(strip, primitive).length === 0) {
+      opt.disabled = true; // the topology names no Position this one goes to from here (a CTR-held DEPARTURE's HANDOFF)
+      opt.textContent += ' (no Position takes it)';
     }
     select.appendChild(opt);
   }
   popover.appendChild(select);
 
-  // docs/adr/0101 (DR-3): an ARRIVAL in its coordination-eligible state may be handed to the carrier's Marshal instead of the counterpart.
-  // Only a HANDOFF goes there, so the choice shows with HANDOFF and falls back to the counterpart otherwise.
-  let toSelect = null;
-  if (canHandOffToCarrier(strip)) {
-    const counterpart = COORDINATION_TARGETS[strip.ownerPositionId];
-    toSelect = document.createElement('select');
-    toSelect.className = 'efsp-coordinate-target-select';
-    toSelect.setAttribute('aria-label', 'hand off to');
-    for (const t of [counterpart, CARRIER_HANDOFF_TARGET]) {
-      const opt = document.createElement('option');
-      opt.value = t.positionId;
-      opt.textContent = `to ${t.positionId}`;
-      toSelect.appendChild(opt);
-    }
-    const sync = () => { toSelect.hidden = select.value !== 'HANDOFF'; };
-    select.addEventListener('change', sync);
-    sync();
-    popover.appendChild(toSelect);
-  }
+  // DES-ROLES §4.2a: the targets are the topology's for the chosen primitive. One is named on the Send button; several
+  // are a Facility then a receiver choice (bay/target-picker.js), nothing preselected, Send disabled until the receiver
+  // is known. A choice survives a change of primitive while the new primitive still offers it.
+  let chosen = {};
+  const model = () => targetPickerModel(coordinationTargetsFor(strip, select.value), chosen, allFacilityIds());
+  const picker = buildTargetPicker(popover, {
+    onFacility: (f) => { chosen = chooseFacility(chosen, f); refresh(); },
+    onPosition: (p) => { chosen = choosePosition(chosen, p); refresh(); },
+  });
 
   // docs/adr/0122 (H142): the HANDOFF's one switch. Released (the default): control moves when the aircraft checks in with
   // the receiver. Not released: control moves once it is also inside the receiver's airspace. Only a HANDOFF has it.
@@ -221,23 +218,24 @@ export function _openCoordinatePopover(strip, anchorEl) {
   // T20: the button names its target whether there is one candidate or a choice ("Hand off to CTR", "Point out to CTR").
   const sendBtn = document.createElement('button');
   sendBtn.className = 'efsp-coordinate-send-btn';
-  const defaultTarget = COORDINATION_TARGETS[strip.ownerPositionId];
-  const relabel = () => {
-    const to = toSelect && select.value === 'HANDOFF' ? toSelect.value : defaultTarget.positionId;
-    sendBtn.textContent = coordinationSendLabel(select.value, to);
-  };
-  select.addEventListener('change', relabel);
-  if (toSelect) toSelect.addEventListener('change', relabel);
-  relabel();
+  function refresh() {
+    const m = model();
+    picker.showModel(m);
+    sendBtn.disabled = !m.sendEnabled;
+    sendBtn.textContent = coordinationSendLabel(select.value, m.selected && m.selected.positionId);
+  }
+  select.addEventListener('change', refresh);
+  refresh();
   sendBtn.addEventListener('click', (e) => {
     e.stopPropagation();
+    const target = model().selected;
+    if (!target) return;
     if (degraded && !note.value.trim()) {
       note.classList.add('efsp-coordinate-note-required');
       return;
     }
-    const toCarrier = toSelect && select.value === 'HANDOFF' && toSelect.value === CARRIER_HANDOFF_TARGET.positionId;
     const released = select.value === 'HANDOFF' ? releasedBox.checked : undefined;
-    _sendFromPopover(popover, sendBtn, (onAck) => _dispatchCoordination(strip, select.value, 'PROPOSE', note.value.trim(), toCarrier ? CARRIER_HANDOFF_TARGET : undefined, { onAck, released }));
+    _sendFromPopover(popover, sendBtn, (onAck) => _dispatchCoordination(strip, select.value, 'PROPOSE', note.value.trim(), target, { onAck, released }));
   });
   popover.appendChild(sendBtn);
 

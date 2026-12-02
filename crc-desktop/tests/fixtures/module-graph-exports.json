@@ -623,18 +623,18 @@
   ],
   "panels/efsp/bay/authority-mirror.js": [
    "AIRSPACE_ENTRY_ROLES",
-   "CARRIER_HANDOFF_STRIP_TYPE",
-   "CARRIER_HANDOFF_TARGET",
    "CONVERT_TO_ARRIVAL_ROLES",
-   "COORDINATION_TARGETS",
    "HAND_BACK_TO",
+   "PRIMITIVES_TAKEN",
    "TOFI_ANSWERED_BY",
-   "TOFI_COUNTERPARTS",
    "approvesAirspaceEntry",
-   "canHandOffToCarrier",
    "convertsToArrival",
+   "coordinationTargetsFor",
    "handBackTargetsFor",
-   "tofiAnswerersFor"
+   "hasCoordinationTargets",
+   "takesPrimitive",
+   "tofiAnswerersFor",
+   "tofiTargetsFor"
   ],
   "panels/efsp/bay/block-edit.js": [
    "_blockLabel",
@@ -785,6 +785,14 @@
   "panels/efsp/bay/strip-signer.js": [
    "setStripSigner",
    "stripSigner"
+  ],
+  "panels/efsp/bay/target-picker-view.js": [
+   "buildTargetPicker"
+  ],
+  "panels/efsp/bay/target-picker.js": [
+   "chooseFacility",
+   "choosePosition",
+   "targetPickerModel"
   ],
   "panels/efsp/board-data.js": [
    "efspStrips",
@@ -1023,6 +1031,7 @@
    "DOUBLE_TAP_MS",
    "FINAL_STATE_OWNERS",
    "FINAL_TRANSFER_LABELS",
+   "HANDOFF_DIRECTION",
    "HOLDER_WORKS_EVERY_STATE",
    "LAUNCH_STATE_OWNERS",
    "MISSION_STATE_OWNERS",

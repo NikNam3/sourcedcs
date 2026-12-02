@@ -8,7 +8,7 @@ import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 import { noteEfspGesture } from './efsp-metrics-client.js';
 import { correlationBadgeFor, showOnMapTrackFor, showStripOnMap } from './correlation-highlight.js';
 import { _dispatchCorrelation, _dispatchGesture, _dispatchHandBack, _handBackBayFor, _resolveActingPositionId } from './bay/dispatch.js';
-import { approvesAirspaceEntry, COORDINATION_TARGETS, handBackTargetsFor, TOFI_COUNTERPARTS } from './bay/authority-mirror.js';
+import { approvesAirspaceEntry, coordinationTargetsFor, handBackTargetsFor, hasCoordinationTargets, tofiTargetsFor } from './bay/authority-mirror.js';
 import { openPopover } from './bay/popover-portal.js';
 import { _canApproveAirspaceEntry, _canConvertToArrival, _openAirspaceEntryPopover, _openEntryBlockPopover, _pendingConvertStripId, _usingAgencyEntryChoices } from './bay/popovers/airspace-entry.js';
 import { _openBindPopover } from './bay/popovers/bind.js';
@@ -48,6 +48,11 @@ import { openCarrierCallsignPopover } from './bay/popovers/carrier-callsign.js';
  * listed, disabled, with the reason — so the menu teaches what exists.
  * @returns {{group:string, key:string, label:string, cls:string, enabled:boolean, reason?:string, run:(anchor:HTMLElement, item:HTMLElement)=>boolean|void}[]}
  */
+/** "CTR" or "AP or CV_MARSHAL": every Position the Coordinate popover may offer (the 'BOTH' targets, DES-ROLES §4.2a). */
+function _coordinationTargetsText(strip) {
+  return coordinationTargetsFor(strip, 'POINT_OUT').map(t => t.positionId).join(' or ');
+}
+
 function _stripMenuItems(strip) {
   if (_isRejectedCoordinationReplica(strip)) return [];
   const items = [];
@@ -83,7 +88,7 @@ function _stripMenuItems(strip) {
       reason: step.reason || '', title: step.title,
       run: (anchor) => (step.form ? _openControlReleasePopover(strip, anchor, step.form) : _dispatchHandoffStep(strip, step.key)) });
   }
-  if (COORDINATION_TARGETS[strip.ownerPositionId]) {
+  if (hasCoordinationTargets(strip)) {
     const ok = _canProposeCoordination(strip) && !!acting;
     let reason = '';
     if (!ok) {
@@ -93,10 +98,10 @@ function _stripMenuItems(strip) {
       else reason = `not from ${String(strip.state).replace(/_/g, ' ')}`;
     }
     items.push({ group: 'Start', key: 'coordinate', label: 'Coordinate…', cls: 'efsp-coordinate-btn', enabled: ok, reason,
-      title: `Propose a cross-Facility coordination to ${COORDINATION_TARGETS[strip.ownerPositionId].positionId}`,
+      title: `Propose a cross-Facility coordination to ${_coordinationTargetsText(strip)}`,
       run: (anchor) => _openCoordinatePopover(strip, anchor) });
   }
-  if (TOFI_COUNTERPARTS[strip.ownerPositionId] && strip.stripType !== 'MISSION') {
+  if (tofiTargetsFor(strip).length > 0 && strip.stripType !== 'MISSION') {
     if (_canProposeTofiExit(strip)) {
       items.push({ group: 'Start', key: 'tofi-exit', label: 'TOFI Exit…', cls: 'efsp-coordinate-btn', enabled: true,
         title: `Propose returning separation to ${strip.tofiCoordination.peerPositionId}`,
@@ -107,7 +112,7 @@ function _stripMenuItems(strip) {
       const reason = ok ? '' : pendingIn ? answerFirst
         : tofi && tofi.state === 'INITIATED' ? 'a TOFI proposal is already open'
           : `not from ${String(strip.state).replace(/_/g, ' ')}`;
-      const counterparts = TOFI_COUNTERPARTS[strip.ownerPositionId];
+      const counterparts = tofiTargetsFor(strip);
       // One counterpart sends at once, so the item names it ("TOFI to CTR", T20's rule); a choice opens the picker.
       const only = counterparts.length === 1 ? counterparts[0] : null;
       items.push({ group: 'Start', key: 'tofi', label: only ? tofiSendLabel(only.positionId) : 'TOFI…', cls: 'efsp-coordinate-btn', enabled: ok, reason,

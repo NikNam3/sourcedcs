@@ -5,7 +5,7 @@ import { correlationBadgeFor } from './correlation-highlight.js';
 import { marsaInterlockArmed } from './marsa-badge.js';
 import { getActingPositions } from './efsp-ws.js';
 import { _dispatchMarsa, _resolveActingPositionId } from './bay/dispatch.js';
-import { TOFI_COUNTERPARTS } from './bay/authority-mirror.js';
+import { tofiTargetsFor } from './bay/authority-mirror.js';
 import { _openBindPopover } from './bay/popovers/bind.js';
 import { _buildCoordinationNoteEl, _coordinationProposerOf, _coordinationStateWord, _dispatchCoordination, COORDINATION_PRIMITIVE_LABELS } from './bay/popovers/coordination.js';
 import { _coordinationIsReplica, _isPendingCoordinationReplica } from './bay/coordination-rules.js';
@@ -272,7 +272,7 @@ export function _pairedMissionStrip(strip) {
 
 /** UI-A U8: should this Strip's NLA slot be TOFI Exit right now? (the mission line is OFF_STATION or RTB.) */
 export function _tofiExitIsPrimary(strip) {
-  if (!TOFI_COUNTERPARTS[strip.ownerPositionId] || !_canProposeTofiExit(strip)) return false;
+  if (tofiTargetsFor(strip).length === 0 || !_canProposeTofiExit(strip)) return false;
   return tofiExitDueFor(strip, _pairedMissionStrip(strip));
 }
 

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import * as topo from '../app/public/js/panels/efsp/facility-topology.js';
 import * as roles from '../app/public/js/panels/efsp/roles.js';
-import { COORDINATION_TARGETS, CARRIER_HANDOFF_TARGET, TOFI_COUNTERPARTS } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
+import { coordinationTargetsFor, tofiTargetsFor } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
 import { readClient } from './helpers/mirror-source.mjs';
 
@@ -48,7 +48,8 @@ test('the fixture is the shipped Facility configs, in display order, RANGES last
 test('every coordination, carrier and TOFI target names the Facility its Position really belongs to', () => {
   topo.setFacilityTopology(shippedTopology());
   const home = Object.fromEntries(shipped.flatMap(c => c.positions.map(p => [p, c.facility])));
-  const all = [...Object.values(COORDINATION_TARGETS), CARRIER_HANDOFF_TARGET, ...Object.values(TOFI_COUNTERPARTS).flat()];
+  const owners = Object.keys(home).map(ownerPositionId => ({ ownerPositionId, stripType: 'OVERFLIGHT' }));
+  const all = owners.flatMap(s => [...coordinationTargetsFor(s, 'HANDOFF'), ...tofiTargetsFor(s)]);
   assert.ok(all.length >= 5);
   for (const t of all) assert.equal(t.facilityId, home[t.positionId], `${t.positionId}`);
   topo.setFacilityTopology([]);

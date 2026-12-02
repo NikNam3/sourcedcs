@@ -206,12 +206,12 @@ export const MISSION_STATE_OWNERS = {
 // table, same "UX convenience, not a second source of enforcement" caveat
 // as everything else in this file. Used only for display (Coordinate
 // popover labels, POINT_OUT badge text) — bay-view.js's own
-// COORDINATION_TARGETS/dispatch never consult this for anything gating.
+// coordination targets/dispatch never consult this for anything gating.
 export const COORDINATION_OP_KINDS = ['HANDOFF', 'POINT_OUT', 'TRAFFIC', 'OPERATIONAL_REQUEST', 'AIT'];
 
 // WP4A second slice — client mirror of crc-sync's TOFI_OP_KINDS (authority/op-kinds.js), same
 // convenience-only caveat. Used only by the drift test below — bay-view.js
-// gates its own TOFI button off TOFI_COUNTERPARTS (which Positions have a
+// gates its own TOFI button off tofiTargetsFor (which Positions have a
 // valid target, not which op kinds exist), consistent with how
 // COORDINATION_OP_KINDS above is also drift-tested only, never consulted
 // by bay-view.js's own gating logic.
@@ -223,6 +223,11 @@ export const TOFI_OP_KINDS = ['TOFI'];
 // bay-view.js's _canProposeCoordination consults this directly (unlike
 // COORDINATION_OP_KINDS above, which only the drift test reads).
 export const COORDINATION_ELIGIBLE_STATES = { ARRIVAL: 'INBOUND', DEPARTURE: 'HANDED_OFF', OVERFLIGHT: 'IN_SECTOR' };
+
+// DES-ROLES §4.2a: which topology direction a HANDOFF of each strip type follows, a mirror of crc-sync's strip-type
+// families' `handoffDirection` (DEPARTURE its own departureHandoff, ARRIVAL every arrivalFrom naming the owner, BOTH
+// the union). A strip type not listed (the server's `null`) is not handed off. Read by authority-mirror.js.
+export const HANDOFF_DIRECTION = { DEPARTURE: 'DEPARTURE', ARRIVAL: 'ARRIVAL', OVERFLIGHT: 'BOTH' };
 
 // TOFI's own eligibility gate — client mirror of coordination.js's
 // TOFI_ELIGIBLE_STATES (OVERFLIGHT at IN_SECTOR, docs/adr/0087). Read by

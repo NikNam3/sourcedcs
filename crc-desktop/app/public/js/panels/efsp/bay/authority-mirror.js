@@ -1,57 +1,46 @@
 'use strict';
-import { COORDINATION_ELIGIBLE_STATES } from '../efsp-nla.js';
-import { facilityOfPosition, positionsWithRole, roleOf } from '../facility-topology.js';
+import { HANDOFF_DIRECTION } from '../efsp-nla.js';
+import { facilityOfPosition, handoffTargetsFor, positionsWithRole, roleOf, tofiPartnersOf } from '../facility-topology.js';
 import { ROLES } from '../roles.js';
 
 
-// ── WP4A: cross-Facility coordination (guide §4.6, docs/adr/0015-0016) ──
+// ── WP4A: cross-Facility coordination (guide §4.6, docs/adr/0015-0016), from the topology (DES-ROLES §4.2a) ──
 //
-// Only HANDOFF/POINT_OUT/TRAFFIC/OPERATIONAL_REQUEST/AIT — the 5 primitives
-// crc-sync's authority tables grant exclusively to AP/CTR (§4.6, this slice's civil
-// ATC<->ATC scope). No MRU-refusal audit is needed yet: no MRU Position
-// exists this slice (docs/adr/0020's deferral) — gating the Coordinate
-// button to AP/CTR only is what D12 will extend once one does.
+// HANDOFF/POINT_OUT/TRAFFIC/OPERATIONAL_REQUEST/AIT go to another Facility's Position the snapshot's topology names:
+// a HANDOFF follows its strip type's direction (efsp-nla.js HANDOFF_DIRECTION, the server's `handoffDirection`), the
+// other four take the 'BOTH' targets. The server refuses a HANDOFF outside the topology (NOT_IN_TOPOLOGY). Several
+// targets are a choice the controller makes (bay/target-picker.js), never the first.
 //
-// Target Facility/Position is DETERMINISTIC this slice — there are only
-// two Facilities, and each of AP/CTR has exactly one counterpart on the
-// other side. A real multi-Facility topology would need a picker; this
-// slice deliberately doesn't build one it can't yet exercise.
-// A target's Facility is looked up when read (the directory is the snapshot's, empty at load: DES-ROLES §4.7).
-const at = (positionId) => ({ positionId, get facilityId() { return facilityOfPosition(positionId); } });
-export const COORDINATION_TARGETS = {
-  AP: at('CTR'),
-  CTR: at('AP'),
-};
+// A target answers only the primitives its grant holds (docs/adr/0101: the carrier's Marshal takes a HANDOFF and
+// nothing else; the server refuses the rest, board/coordination.js). PRIMITIVES_TAKEN names the roles that take fewer than
+// all five, by role (absent: all five); efsp-coordination-client.test.mjs holds it to the server's grants.
+//
+// TOFI (guide §4.6.3) is a different sub-protocol (crc-sync's board/tofi.js): its targets are the owner's
+// `tofiPartners` (CTR has two, TAC_C2 and GCI one each). A Position the topology does not name coordinates nothing.
 
-// docs/adr/0101 (DR-3): APP or CTR may also hand an ARRIVAL in its coordination-eligible state to the carrier's Marshal (the Strip never leaves
-// the EFSP). The only primitive it takes is a HANDOFF; the server refuses the rest ("CV_MARSHAL does not take ...").
-export const CARRIER_HANDOFF_TARGET = at('CV_MARSHAL');
-export const CARRIER_HANDOFF_STRIP_TYPE = 'ARRIVAL';
+export const PRIMITIVES_TAKEN = { [ROLES.CV_MARSHAL]: ['HANDOFF'] };
 
-/** Can this Strip be handed to the Marshal? (A key of COORDINATION_TARGETS holding an ARRIVAL in that state.) */
-export function canHandOffToCarrier(strip) {
-  return !!COORDINATION_TARGETS[strip.ownerPositionId]
-    && strip.stripType === CARRIER_HANDOFF_STRIP_TYPE && strip.state === COORDINATION_ELIGIBLE_STATES[CARRIER_HANDOFF_STRIP_TYPE];
+/** Does a Position answer this coordination primitive (PRIMITIVES_TAKEN, by its role)? */
+export function takesPrimitive(positionId, primitive) {
+  const taken = PRIMITIVES_TAKEN[roleOf(positionId)];
+  return !taken || taken.includes(primitive);
 }
 
-// ── WP4A second slice: TOFI (guide §4.6.3) — a genuinely different
-// sub-protocol from the 5 primitives above, not a 6th COORDINATION_TARGETS
-// entry (see crc-sync's board/tofi.js for the full list of
-// structural differences: two independent exchanges per Strip, a distinct
-// comms-transfer action, no jurisdiction transfer ever, a different strip
-// type on the receiving side sharing one flightDataId).
-//
-// Unlike COORDINATION_TARGETS' fixed 1:1 stub, TOFI genuinely needs a
-// picker: per the guide's own §4.1 Position table, TOFI is listed only for
-// CTR among the ATC Positions built so far (not AP), but the MRU side has
-// TWO candidates (TAC_C2, GCI) — CTR-initiated TOFI must let the controller
-// choose. TAC_C2/GCI-initiated TOFI has exactly one candidate (CTR) and
-// skips the picker, behaving like today's deterministic stub.
-export const TOFI_COUNTERPARTS = {
-  CTR:    [at('TAC_C2'), at('GCI')],
-  TAC_C2: [at('CTR')],
-  GCI:    [at('CTR')],
-};
+/** Where a `primitive` proposed on this Strip may go, `{ facilityId, positionId }[]` in the topology's order. */
+export function coordinationTargetsFor(strip, primitive) {
+  if (!strip) return [];
+  const direction = primitive === 'HANDOFF' ? HANDOFF_DIRECTION[strip.stripType] : 'BOTH';
+  return direction ? handoffTargetsFor(strip.ownerPositionId, direction).filter(t => takesPrimitive(t.positionId, primitive)) : [];
+}
+
+/** Does this Strip's owner coordinate with any other Facility at all (what puts "Coordinate…" on its menu)? */
+export function hasCoordinationTargets(strip) {
+  return !!strip && handoffTargetsFor(strip.ownerPositionId, 'BOTH').length > 0;
+}
+
+/** The TOFI counterparts of this Strip's owner, `{ facilityId, positionId }[]` ([] when it has none). */
+export function tofiTargetsFor(strip) { return strip ? tofiPartnersOf(strip.ownerPositionId) : []; }
+
 // The tables below name roles, never Position ids (DES-ROLES §4.2); the readers under them answer for a Position, by its
 // role, in its own Facility. A Position the topology does not name has no role and is answered "no" / [].
 //
