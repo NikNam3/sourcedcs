@@ -120,7 +120,7 @@ Every DEPARTURE Strip on the ground (not DEPARTED, HANDED_OFF, DROPPED) carries 
 
 ```json
 "release": { "state": "RELEASED"|"HOLD_FOR_RELEASE"|"RELEASE_TIME"|"EDCT"|"CALL_FOR_RELEASE"|"RELEASE_REQUIRED",
-             "source": "SELF"|"ANSWER"|"CD"|"AUTO"|"ON_REQ",
+             "source": "SELF"|"ANSWER"|"TIME"|"AUTO"|"ON_REQ",
              "releaseTimeUtc": null, "voidTimeUtc": null, "expectDelayMin": null,
              "by": null | { "facilityId", "positionId" }, "requested": false, "void": false, "revoked": false }
 ```
