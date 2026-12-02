@@ -3,6 +3,8 @@
 // The DEPARTURE strip-type family (authority registry, docs/adr/0095): its
 // states, NLA table, state owners and the rest of the per-strip-type tables
 // named on each field below. nla.js and permission.js are facades over it.
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
+const { ROLES } = require('../roles');
 
 const { matchesStandingRelease } = require('../../release-envelope');
 const { _requireNow, _runwayInhibit } = require('./nla-common');
@@ -31,15 +33,15 @@ const DEPARTURE_STATES = [
 // guide §3.5 rule 4 makes NLA an accelerator, never the ONLY path to a
 // transition, so gating only the button would be a trivial bypass via drag.
 const DEPARTURE_STATE_OWNERS = {
-  PROPOSED:          ['OPS'],
-  PENDING_CLEARANCE: ['CD'],
-  CLEARED:           ['CD'],
-  HELD:              ['CD', 'GC'],
-  PUSHBACK:          ['GC'],
-  TAXI:              ['GC'],
-  RUNWAY_QUEUE:      ['LC'],
-  LUAW:              ['LC'],
-  DEPARTED:          ['LC'],
+  PROPOSED:          [ROLES.OPS],
+  PENDING_CLEARANCE: [ROLES.CD],
+  CLEARED:           [ROLES.CD],
+  HELD:              [ROLES.CD, ROLES.GC],
+  PUSHBACK:          [ROLES.GC],
+  TAXI:              [ROLES.GC],
+  RUNWAY_QUEUE:      [ROLES.LC],
+  LUAW:              [ROLES.LC],
+  DEPARTED:          [ROLES.LC],
   // CTR added (docs/adr/0022 bug fix) — a CENTER-held HANDED_OFF Strip
   // (received via AP's real HANDOFF, mirroring ARRIVAL_STATE_OWNERS.
   // INBOUND's existing ['AP','CTR'] entry for the reverse direction)
@@ -49,7 +51,7 @@ const DEPARTURE_STATE_OWNERS = {
   // ctr-ap-coordination — had NO way to ever be cleared: NLA's Drop
   // button rendered but stayed permanently disabled (canActOnState denied
   // to CTR), found in live testing.
-  HANDED_OFF:        ['AP', 'CTR'],
+  HANDED_OFF:        [ROLES.AP, ROLES.CTR],
   // DROPPED is terminal — no NLA exists for it, so no entry is needed.
 };
 

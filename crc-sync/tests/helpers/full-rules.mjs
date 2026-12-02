@@ -6,6 +6,17 @@ const require = createRequire(import.meta.url);
 const { REQUIRED_RULES } = require('../../src/efsp/required-rules.js');
 const coordination = require('../../src/efsp/coordination.js');
 
+// The shipped facility config and its permission predicates, built on first use (after the test set its env).
+let _shipped = null;
+function shipped() {
+  if (!_shipped) {
+    const facilityConfig = require('../../src/efsp/facility-config.js').createFacilityConfig();
+    const permission = require('../../src/efsp/permission.js');
+    _shipped = { facilityConfig, permission: permission.createPermission({ classOf: facilityConfig.getPositionClass, directory: permission.directoryOf(facilityConfig) }) };
+  }
+  return _shipped;
+}
+
 // A Position with every Bay: a fixture's Bay ids are arbitrary, so the "is this one of the Position's Bays" check passes.
 class EveryBay extends Array { some() { return true; } }
 
@@ -63,13 +74,16 @@ export const DEFAULT_RULES = {
   mayActBesideOwner: () => false,
   isAirspaceUsingAgency: () => false,
   peerBoard: () => null,
+  // The rules name roles (DES-ROLES §4.2): the shipped files' roles, so a shipped Position id answers as it does live.
+  roleOf: (positionId) => shipped().facilityConfig.roleOf(positionId),
+  positionsWithRole: () => [],
   resolveBlockTarget: () => null,
   retireMarsaForFlightData: () => null,
   sfaFrequencyFor: () => null,
   sfaRackFor: () => null,
   sfaRackWithoutFrequency: () => false,
   standingReleases: [],
-  tofiCounterparts: (positionId) => require('../../src/efsp/permission.js').tofiCounterparts(positionId),
+  tofiCounterparts: (positionId) => shipped().permission.tofiCounterparts(positionId),
   tofiEligibleState: (stripType) => coordination.tofiEligibleState(stripType),
   validateCarrierHandoff: () => ({ ok: true }),
   voidMarsaForAssignment: () => null,

@@ -4,13 +4,15 @@
 // (CV_DEP) works it airborne to KILO. Whoever holds it last drops it or hands it to the Marshal, where it becomes the
 // flight's CV_RECOVERY in place (carrier/handoffs.js). A recovery that traps becomes one again, ON_DECK (docs/adr/0157). State names collide with no other strip type's but DROPPED
 // (ADR 0074's rule): MISSION has AIRBORNE, so this one is CV_AIRBORNE.
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
+const { ROLES } = require('../roles');
 
 const LAUNCH_STATES = ['ON_DECK', 'CV_AIRBORNE', 'KILO', 'DROPPED'];
 
 const LAUNCH_STATE_OWNERS = {
-  ON_DECK:     ['CV_PRIFLY'],
-  CV_AIRBORNE: ['CV_DEP'],
-  KILO:        ['CV_DEP'],
+  ON_DECK:     [ROLES.CV_PRIFLY],
+  CV_AIRBORNE: [ROLES.CV_DEP],
+  KILO:        [ROLES.CV_DEP],
 };
 
 const _present = (ctx, p) => ctx.isStaffed(p) || !!ctx.consolidatedAt(p);

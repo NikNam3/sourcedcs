@@ -9,7 +9,6 @@
 const carrierModel = require('./carrier');
 const sfaModel = require('./sfa');
 const parFinal = require('./par-final');
-const permission = require('./permission');
 const authority = require('./authority');
 const nla = require('./nla');
 const blockMap = require('./block-map');
@@ -20,7 +19,7 @@ const { createDivertDestinations } = require('./divert-destination');
  * @param {object} deps
  * @param {string} deps.facilityId
  * @param {object} deps.facilityConfig
- * @param {object} deps.permissionRules `permission.createPermission({ classOf })`
+ * @param {object} deps.permissionRules `permission.createPermission({ classOf, directory })`: every predicate, for Position ids
  * @param {object} deps.positionStore this Facility's PositionStore
  * @param {Map<string, {boardStore:object}>} deps.facilities every Facility's Board, filled in as they are built
  * @param {{airspaceStore:object, marsaStore:object, runwayStatusStore:object, carrierStore:object}} deps.stores the shared stores
@@ -60,22 +59,26 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     isValidState:        (state, stripType) => nla.isValidState(state, stripType),
     isValidStripType:         (stripType) => blockMap.isValidStripType(stripType),
     isStaffed:          (positionId) => positionStore.isStaffed(positionId),
+    // docs/wip/DES-ROLES.md §4.2: the rules name roles. A Position's role, and every Position of a role in THIS Facility
+    // (a list: a caller that needs one Position takes it only when the list has one).
+    roleOf:              (positionId) => facilityConfig.roleOf(positionId),
+    positionsWithRole:   (role) => facilityConfig.positionsWithRole(facilityId, role),
     consolidatedAt: (positionId) => positionStore.consolidatedAt(positionId),
     handBackTo: (positionId) => positionStore.handBackTo(positionId),
     canMutate:           (actingPositionId, opKind) => permissionRules.canMutate(actingPositionId, opKind),
     canMutateAction:     (actingPositionId, opKind, action) => permissionRules.canMutateAction(actingPositionId, opKind, action),
     // docs/adr/0101 — which control axis (TURNS, ALTITUDE) a Block write is, from the Block Map's own tags.
     controlAxisFor:      (stripType, blockId) => blockMap.controlAxisFor(stripType, blockId),
-    canCreateStripType:  (actingPositionId, stripType) => permission.canCreateStripType(actingPositionId, stripType),
-    canActOnState:       (actingPositionId, stripType, state) => permission.canActOnState(actingPositionId, stripType, state),
+    canCreateStripType:  (actingPositionId, stripType) => permissionRules.canCreateStripType(actingPositionId, stripType),
+    canActOnState:       (actingPositionId, stripType, state) => permissionRules.canActOnState(actingPositionId, stripType, state),
     isSelfCoordinated:   (controllerId, positionId) => positionStore.isSelfCoordinated(controllerId, positionId),
     // docs/adr/0080 — the tactical capability table and the Bay lookups the
     // ownership, hand-back and consolidation rules read.
     baysFor:             (positionId) => facilityConfig.getBaysFor(positionId, facilityId),
-    handBackTargetsFor:  (positionId) => permission.handBackTargetsFor(positionId),
+    handBackTargetsFor:  (positionId) => permissionRules.handBackTargetsFor(positionId),
     // docs/adr/0119 (H136 VQ5 a, 14 CFR 73.15 (c)(2), JO 7110.65BB para 9-3-1 a-b): beside permission.js's table, the using
     // agency of an airspace approves (or clears) a flight's entry into it on a Strip of its own Facility it does not hold.
-    mayActBesideOwner:   (actingPositionId, strip, op) => permission.mayActBesideOwner(actingPositionId, strip, op)
+    mayActBesideOwner:   (actingPositionId, strip, op) => permissionRules.mayActBesideOwner(actingPositionId, strip, op)
       || _usingAgencyEntry(actingPositionId, strip, op),
     // `airspaceId` null: the using agency of any airspace (ClearAirspaceEntry's authorize, before the Strip is read).
     isAirspaceUsingAgency: (positionId, airspaceId) => airspaceStore.isUsingAgency(airspaceId == null ? null : airspaceId, positionId),
@@ -121,7 +124,7 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     coordinationEligibleState: (stripType) => coordination.coordinationEligibleState(stripType),
     tofiEligibleState: (stripType) => coordination.tofiEligibleState(stripType),
     // WP4A second slice — TOFI's target resolution (permission.js).
-    tofiCounterparts: (actingPositionId) => permission.tofiCounterparts(actingPositionId),
+    tofiCounterparts: (actingPositionId) => permissionRules.tofiCounterparts(actingPositionId),
     // The RANGE slice — the airspace an entry approval names, so the Strip
     // op can default the frequency from it and see whether it is active.
     // The store is shared across every Facility, so this rule is the same
@@ -160,8 +163,9 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     carrierLaneFor:          (strip) => carrierStore.laneFor(strip.flightDataId),
     carrierInStack:          (strip) => carrierStore.inStack(strip.flightDataId),
     carrierCaseOf:           (strip) => carrierStore.caseOf(strip.flightDataId), // docs/adr/0156
-    canRecordCarrierHandoff: (actingPositionId, kind) => permission.canRecordCarrierHandoff(actingPositionId, kind),
-    validateCarrierHandoff: (kind, args) => carrierModel.validateCarrierHandoff(kind, args),
+    canRecordCarrierHandoff: (actingPositionId, kind) => permissionRules.canRecordCarrierHandoff(actingPositionId, kind),
+    // The rows name roles (docs/wip/DES-ROLES.md §4.2): the sender and the receiver are checked by their role.
+    validateCarrierHandoff: (kind, args) => carrierModel.validateCarrierHandoff(kind, { ...args, roleOf: facilityConfig.roleOf }),
     carrierHandoffs:        carrierModel.CARRIER_HANDOFFS,
     carrierApplyEffect:      (effect, flightDataId, meta) => carrierStore.applyEffect(effect, flightDataId, meta),
     carrierAppendFlight:     (flightDataId, meta) => carrierStore.appendFlight(flightDataId, meta),
@@ -175,8 +179,8 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     sfaRackWithoutFrequency: (bayId, rackId) => sfaModel.rackWithoutFrequency(facilityConfig.getBay(bayId, facilityId), facilityConfig.getSingleFrequencyApproach(facilityId), rackId),
     sfaRackFor:              (bayId, mhz) => sfaModel.rackForFrequency(facilityConfig.getBay(bayId, facilityId), facilityConfig.getSingleFrequencyApproach(facilityId), mhz),
     conversionFor:           (strip, targetBayId) => parFinal.conversionFor(strip, facilityConfig.bayImpliesState(targetBayId, facilityId), facilityId),
-    canHandOffToFinal:       (actingPositionId) => permission.canHandOffToFinal(actingPositionId),
-    canRecordFinalCall:      (actingPositionId) => permission.canRecordFinalCall(actingPositionId),
+    canHandOffToFinal:       (actingPositionId) => permissionRules.canHandOffToFinal(actingPositionId),
+    canRecordFinalCall:      (actingPositionId) => permissionRules.canRecordFinalCall(actingPositionId),
     // H136 (docs/wip/LT-VFR.md) — flight following binds the contact in the same Mutation, and its end ends the binding.
     // The correlation store is shared theater-wide, so these are the same functions for every Facility.
     correlationHolderOfTrack: (trackId) => (correlationStore ? correlationStore.holderOfTrack(trackId) : null),

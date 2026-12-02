@@ -33,9 +33,8 @@
 //
 // Authority is the caller's two-way check: the wire gate (wire/skeleton.js) verifies the session is
 // Primary at the acting Position (docs/adr/0029), and this store asks
-// permission.js's one-parameter predicates which Position may do what (D21).
+// permission.js's one-Position predicates (createPermission, injected) which Position may do what (D21).
 
-const permission = require('./permission');
 const carrier = require('./carrier');
 const { resolveZuluHhmm } = require('./zulu-time');
 const { WALL_CLOCK } = require('../mission-clock');
@@ -55,9 +54,14 @@ class CarrierStore extends SyncedStore {
    * @param {(positionId:string)=>boolean} [deps.isStaffed] CARRIER Position staffing, for lane feeding
    * @param {{now:()=>number}} [deps.clock] the mission clock
    * @param {object} [deps.tuning] carrier/recovery-tuning.js (the shipped file when absent)
+   * @param {{canSequenceMarshalStack:Function, canEditCarrierState:Function}} deps.permission permission.js's createPermission()
    */
-  constructor({ hulls, flightDataExists, isStaffed, clock = WALL_CLOCK, mutationLog = null, tuning = null } = {}) {
+  constructor({ hulls, flightDataExists, isStaffed, clock = WALL_CLOCK, mutationLog = null, tuning = null, permission } = {}) {
     super({ clock, mutationLog });
+    if (!permission || typeof permission.canSequenceMarshalStack !== 'function' || typeof permission.canEditCarrierState !== 'function') {
+      throw new Error('CarrierStore needs permission (permission.js createPermission)');
+    }
+    this._permission = permission;
     this._tuning = tuning || carrier.loadRecoveryTuning();
     this._flightDataExists = flightDataExists || (() => true);
     this._isStaffed = isStaffed || (() => false);
@@ -322,7 +326,7 @@ class CarrierStore extends SyncedStore {
   _dispatch(record, op, actingPositionId, by) {
     if (op.kind === STATE_OP) return this._setState(record, op, actingPositionId, by);
     if (carrier.STACK_OP_KINDS.includes(op.kind)) {
-      if (!permission.canSequenceMarshalStack(actingPositionId)) {
+      if (!this._permission.canSequenceMarshalStack(actingPositionId)) {
         return { ok: false, reason: 'PERMISSION_DENIED', detail: `${actingPositionId} does not sequence the Marshal stack` };
       }
       return this._stackOp(record, op, by, false);
@@ -341,7 +345,7 @@ class CarrierStore extends SyncedStore {
    * The Case is PriFly's call and is never refused on the weather (D11): the advisory only advises.
    */
   _setState(record, op, actingPositionId, by) {
-    if (!permission.canEditCarrierState(actingPositionId)) {
+    if (!this._permission.canEditCarrierState(actingPositionId)) {
       return { ok: false, reason: 'PERMISSION_DENIED', detail: `${actingPositionId} does not set the carrier state — PriFly and the Marshal do` };
     }
     const at = this._clock.now();
@@ -482,7 +486,7 @@ class CarrierStore extends SyncedStore {
     const entry = stack.entries.find(e => e.flightDataId === flightDataId);
     if (!entry) return;
     const ordinal = stack.entries.length - 1; // the flights already there
-    const lane = carrier.laneFor(ordinal, { isStaffed: this._isStaffed }) || carrier.APP_LANES[ordinal % 2];
+    const lane = carrier.laneFor(ordinal, { isStaffed: this._isStaffed }) || carrier.LANE_POSITION_IDS[ordinal % 2];
     stack.entries = stack.entries.map(e => (e.flightDataId === flightDataId ? { ...e, lane } : e));
   }
 

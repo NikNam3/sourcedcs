@@ -11,6 +11,8 @@ import { LOCAL_POSITION, NON_LOCAL } from '../app/public/js/panels/efsp/combinat
 import { handoffSteps, buildStepOp } from '../app/public/js/panels/efsp/control-release-rules.js';
 import { _canMarkTofiEntered } from '../app/public/js/panels/efsp/bay/popovers/tofi.js';
 
+import * as serverConfig from './helpers/server-config.mjs';
+
 const require = createRequire(import.meta.url);
 const tactical = require('../../crc-sync/src/efsp/authority/positions/tactical.js');
 const combination = require('../../crc-sync/src/efsp/combination.js');
@@ -19,11 +21,13 @@ const { Tofi } = require('../../crc-sync/src/efsp/board/tofi.js');
 const { BoardState } = require('../../crc-sync/src/efsp/board/board-state.js');
 
 test('LINES_WITH_OTHERS: a Position lists exactly the owners whose line it answers for or takes hand-backs from (ADR 0080)', () => {
-  const owners = Object.keys(tactical.TACTICAL_CAPABILITIES);
-  const targets = new Set(owners.flatMap(o => [...(tactical.handBackTargetsFor(o) || []), tactical.tofiAnswererFor(o)].filter(Boolean)));
+  // The server's table is keyed by role (DES-ROLES §4.2): its owners are the shipped Positions holding a row's role.
+  const { permission } = serverConfig;
+  const owners = Object.keys(serverConfig.expandRoles(tactical.TACTICAL_CAPABILITIES));
+  const targets = new Set(owners.flatMap(o => [...(permission.handBackTargetsFor(o) || []), ...permission.tofiAnswerersFor(o)]));
   assert.deepEqual(Object.keys(LINES_WITH_OTHERS).sort(), [...targets].sort());
   for (const p of targets) {
-    const server = owners.filter(o => (tactical.handBackTargetsFor(o) || []).includes(p) || tactical.tofiAnswererFor(o) === p);
+    const server = owners.filter(o => (permission.handBackTargetsFor(o) || []).includes(p) || permission.tofiAnswerersFor(o).includes(p));
     assert.deepEqual([...LINES_WITH_OTHERS[p]].sort(), server.sort(), p);
   }
 });

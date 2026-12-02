@@ -138,43 +138,43 @@ test('singleFrequencyApproach is rejected when malformed (¶7-1-5: at least five
 
 test('permission rows: one capability table; PAR gets ordinary Strip ops and no coordination, TOFI, conversion or airspace op', () => {
   for (const id of ['PAR']) {
-    const ops = classPermission.PERMISSIONS[id];
+    const ops = classPermission.opsOf(id);
     for (const k of [...permission.COORDINATION_OP_KINDS, ...permission.TOFI_OP_KINDS, ...permission.AP_CTR_ONLY_OP_KINDS, ...permission.AIRSPACE_ENTRY_OP_KINDS]) {
       assert.equal(ops.has(k), false, `${id} must not hold ${k}`);
     }
     assert.equal(ops.has('MoveStrip') && ops.has('TransferStrip') && ops.has('SetState'), true, id);
   }
   assert.equal(classPermission.canMutate('PAR', 'CreateStrip'), false, 'PAR\'s arrive by AP\'s handoff');
-  assert.equal(classPermission.PERMISSIONS.RSU, undefined, 'no RSU (docs/adr/0126)');
-  assert.equal(permission.canCreateStripType('PAR', 'FINAL'), false);
+  assert.deepEqual([...classPermission.opsOf('RSU')], [], 'no RSU (docs/adr/0126)');
+  assert.equal(classPermission.canCreateStripType('PAR', 'FINAL'), false);
 });
 
 test('state authority: PAR works FINAL on final and after a missed approach; no other row moved', () => {
-  assert.equal(permission.canActOnState('RSU', 'PATTERN', 'IN_PATTERN'), false, 'no RSU (docs/adr/0126)');
-  assert.equal(permission.canActOnState('CV_PRIFLY', 'CV_RECOVERY', 'SIGNAL_CHARLIE'), true, 'the carrier row survives');
+  assert.equal(classPermission.canActOnState('RSU', 'PATTERN', 'IN_PATTERN'), false, 'no RSU (docs/adr/0126)');
+  assert.equal(classPermission.canActOnState('CV_PRIFLY', 'CV_RECOVERY', 'SIGNAL_CHARLIE'), true, 'the carrier row survives');
   assert.deepEqual(permission.STATE_OWNERS_BY_STRIP_TYPE.ARRIVAL.INBOUND, ['AP', 'CTR']);
-  for (const s of ['ON_FINAL', 'BOLTER_WAVEOFF']) assert.equal(permission.canActOnState('PAR', 'FINAL', s), true, s);
-  assert.equal(permission.canActOnState('PAR', 'FINAL', 'BALL'), false);
-  for (const s of ['ON_FINAL', 'BOLTER_WAVEOFF']) assert.equal(permission.canActOnState('CV_APP1', 'FINAL', s), false, s);
-  assert.deepEqual(permission.STATE_OWNERS_BY_STRIP_TYPE.CV_RECOVERY.FINAL_APPROACH, ['CV_APP1', 'CV_APP2'], 'PAR did not leak into the carrier table through a shared array');
-  assert.equal(permission.canActOnState('PAR', 'ARRIVAL', 'INBOUND'), false);
+  for (const s of ['ON_FINAL', 'BOLTER_WAVEOFF']) assert.equal(classPermission.canActOnState('PAR', 'FINAL', s), true, s);
+  assert.equal(classPermission.canActOnState('PAR', 'FINAL', 'BALL'), false);
+  for (const s of ['ON_FINAL', 'BOLTER_WAVEOFF']) assert.equal(classPermission.canActOnState('CV_APP1', 'FINAL', s), false, s);
+  assert.deepEqual(permission.STATE_OWNERS_BY_STRIP_TYPE.CV_RECOVERY.FINAL_APPROACH, ['CV_APP'], 'PAR did not leak into the carrier table through a shared array');
+  assert.equal(classPermission.canActOnState('PAR', 'ARRIVAL', 'INBOUND'), false);
 });
 
 test('PAR never asks about, closes or opens a runway (H18); it sets only its own approach values (docs/adr/0130)', () => {
-  assert.equal(permission.canActOnRunwayStatus('PAR', 'SetParApproach'), true);
+  assert.equal(classPermission.canActOnRunwayStatus('PAR', 'SetParApproach'), true);
   for (const kind of Object.keys(permission.RUNWAY_STATUS_OP_OWNERS)) {
     if (kind === 'RequestRunwayStatus' || kind === 'SetParApproach') continue;
-    for (const id of ['PAR']) assert.equal(permission.canActOnRunwayStatus(id, kind), false, `${id} / ${kind}`);
+    for (const id of ['PAR']) assert.equal(classPermission.canActOnRunwayStatus(id, kind), false, `${id} / ${kind}`);
   }
-  assert.equal(permission.canActOnRunwayStatus('PAR', 'RequestRunwayStatus'), false);
+  assert.equal(classPermission.canActOnRunwayStatus('PAR', 'RequestRunwayStatus'), false);
 });
 
 test('the final\'s predicates read the one table: AP hands off to the final, PAR receives it and records the calls (one acting Position, D21)', () => {
-  assert.equal(permission.canHandOffToFinal('AP'), true);
-  for (const id of ['PAR', 'LC', 'CV_MARSHAL', 'NOBODY', undefined, 'toString']) assert.equal(permission.canHandOffToFinal(id), false, String(id));
-  assert.equal(permission.canRecordFinalCall('PAR'), true);
-  for (const id of ['AP', 'LC', 'CV_APP1', 'toString']) assert.equal(permission.canRecordFinalCall(id), false, String(id));
-  assert.equal(permission.finalReceiver(), 'PAR');
+  assert.equal(classPermission.canHandOffToFinal('AP'), true);
+  for (const id of ['PAR', 'LC', 'CV_MARSHAL', 'NOBODY', undefined, 'toString']) assert.equal(classPermission.canHandOffToFinal(id), false, String(id));
+  assert.equal(classPermission.canRecordFinalCall('PAR'), true);
+  for (const id of ['AP', 'LC', 'CV_APP1', 'toString']) assert.equal(classPermission.canRecordFinalCall(id), false, String(id));
+  assert.deepEqual(fc.positionsWithRole('INCIRLIK', 'PAR'), ['PAR'], 'the final is handed to the PAR role, one Position at Incirlik');
   assert.equal(permission.canRotateSfa, undefined, 'no rotation record to change (docs/adr/0117)');
 });
 

@@ -15,6 +15,8 @@ import { COORDINATION_OP_KINDS, COORDINATION_ELIGIBLE_STATES, TOFI_OP_KINDS, TOF
 const require = createRequire(import.meta.url);
 
 const server = serverConfig.permission;
+// The server's answers per shipped Position (its tables are keyed by role, DES-ROLES §4.2).
+const SERVER_OPS = serverConfig.opsByPosition();
 const serverCoordination = require('../../crc-sync/src/efsp/coordination.js');
 
 test('the client mirror of the 5 coordination primitives stays in lockstep with permission.js\'s COORDINATION_OP_KINDS', () => {
@@ -90,8 +92,8 @@ function bayViewValue(name) {
 // of step either offers a button the server refuses or hides one it allows.
 test('the Positions the client offers airspace entry to are exactly the ones the server grants it to', () => {
   const clientPositions = bayViewValue('AIRSPACE_ENTRY_POSITIONS');
-  const granted = Object.keys(server.PERMISSIONS)
-    .filter(id => server.AIRSPACE_ENTRY_OP_KINDS.every(k => server.PERMISSIONS[id].has(k)));
+  const granted = Object.keys(SERVER_OPS)
+    .filter(id => server.AIRSPACE_ENTRY_OP_KINDS.every(k => SERVER_OPS[id].has(k)));
   assert.deepEqual(clientPositions.sort(), granted.sort());
 });
 
@@ -100,8 +102,8 @@ test('the Positions the client offers airspace entry to are exactly the ones the
 // the button on an AP-owned departure and the server refused every press.
 test('the Positions the client offers Convert to Arrival to are exactly the ones the server lets do it', () => {
   const clientPositions = bayViewValue('CONVERT_TO_ARRIVAL_POSITIONS');
-  const granted = Object.keys(server.PERMISSIONS)
-    .filter(id => server.PERMISSIONS[id].has('ConvertToArrival') && server.canCreateStripType(id, 'ARRIVAL'));
+  const granted = Object.keys(SERVER_OPS)
+    .filter(id => SERVER_OPS[id].has('ConvertToArrival') && server.canCreateStripType(id, 'ARRIVAL'));
   assert.deepEqual(clientPositions.sort(), granted.sort());
 });
 
@@ -113,7 +115,7 @@ test('D12: no MRU or non-ATC Position is a key of the client\'s COORDINATION_TAR
   const facilityConfig = serverConfig.facilityConfig;
   for (const id of Object.keys(mirror.COORDINATION_TARGETS)) {
     assert.ok(!['MRU', 'MRU_POSITION', 'NON_ATC'].includes(facilityConfig.getPositionClass(id)), id);
-    for (const k of server.COORDINATION_OP_KINDS) assert.ok(server.PERMISSIONS[id].has(k), `${id} ${k}`);
+    for (const k of server.COORDINATION_OP_KINDS) assert.ok(SERVER_OPS[id].has(k), `${id} ${k}`);
   }
 });
 
@@ -121,7 +123,7 @@ test('D12: no MRU or non-ATC Position is a key of the client\'s COORDINATION_TAR
 // a TOFI proposal the server refuses as "not a valid TOFI counterpart", or
 // hides one it would accept.
 test('the client TOFI_COUNTERPARTS mirror equals permission.js\'s', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(mirror.TOFI_COUNTERPARTS)), JSON.parse(JSON.stringify(server.TOFI_COUNTERPARTS)));
+  assert.deepEqual(JSON.parse(JSON.stringify(mirror.TOFI_COUNTERPARTS)), JSON.parse(JSON.stringify(serverConfig.tofiCounterpartsByPosition())));
 });
 
 test('a range Position works no Strips — the class refusal is a rule, not an absent table entry', () => {

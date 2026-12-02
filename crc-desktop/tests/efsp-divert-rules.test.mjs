@@ -11,10 +11,7 @@ const permission = serverConfig.permission;
 const divertOp = require('../../crc-sync/src/efsp/board/ops/divert.js');
 
 test('DIVERT_POSITIONS are exactly the Positions the server grants Divert', () => {
-  const holders = Object.keys(permission.PERMISSIONS).filter((id) => {
-    const v = permission.PERMISSIONS[id];
-    return (v.has ? v.has('Divert') : v.includes('Divert'));
-  });
+  const holders = serverConfig.shippedPositionIds().filter((id) => permission.opsOf(id).has('Divert'));
   assert.deepEqual([...D.DIVERT_POSITIONS].sort(), holders.sort());
   assert.equal(divertOp.kind, 'Divert');
 });

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { classPermission } from './helpers/permission.mjs';
 
 // The "changed, not yet passed" marks of the recovery board live on the server (decisions H123, docs/adr/0115): the stack entry
 // carries `unpassed` (the angels and/or EAT that changed since the pilot was last told), the server alone decides what counts as
@@ -17,7 +18,7 @@ function rig() {
   const t = { v: T0 };
   const clock = { now: () => t.v, source: 'TEST' };
   const audit = [];
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock, mutationLog: { record: (x) => audit.push(x) } });
+  const store = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock, mutationLog: { record: (x) => audit.push(x) } });
   let n = 0;
   const op = (o, pos = 'CV_MARSHAL') => store.apply({ clientMutationId: `m${n++}`, op: o }, pos, `u-${pos}`);
   const set = (field, value, pos = 'CV_PRIFLY') => op({ kind: 'SetCarrierState', field, value }, pos);

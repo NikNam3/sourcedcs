@@ -534,7 +534,7 @@ function readScopeOf(ctx, session) {
     if (!positionStore) continue;
     for (const positionId of positionStore.signedOnBy(session.controllerId)) signedOn.push({ facilityId, positionId });
   }
-  return readScope.scopeOf(signedOn, permission.readScopeFor);
+  return readScope.scopeOf(signedOn, (positionId) => ctx.permission.readScopeFor(positionId));
 }
 
 /**
@@ -732,6 +732,7 @@ function _fullSnapshotMessage(ctx) {
     airportSurfacePositions: facilityConfig.allAirportSurfacePositions ? facilityConfig.allAirportSurfacePositions() : {},
     // The Block writes a Position may make on a Strip it does not hold (permission.js mayActBesideOwner): the client names
     // that Position as the acting one, and leaves the cell read-only when it holds none of them. Rules, snapshot only.
+    // `positions` names roles now (DES-ROLES §4.2), which equal the shipped Position ids; the client keeps ids until slice 4.
     nonOwnerBlockWrites: permission.NON_OWNER_BLOCK_WRITES.map(r => ({ blockId: r.blockId, stripType: r.stripType, positions: [...r.positions] })),
     positions, bays, strips,
     flightDataList: flightDataStore.getAll(),

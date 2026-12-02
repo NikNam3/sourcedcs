@@ -2,8 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  TRIGGER_TYPES, CARRIER_HANDOFFS, validateCarrierHandoff, laneFor, assignLanes,
+  TRIGGER_TYPES, CARRIER_HANDOFFS, validateCarrierHandoff as validateByRole, laneFor, assignLanes,
 } from '../src/efsp/carrier/handoffs.js';
+import { createRequire } from 'node:module';
+
+// The rows name roles (docs/wip/DES-ROLES.md §4.2): the shipped files' roles check each Position.
+const { roleOf } = createRequire(import.meta.url)('../src/efsp/facility-config.js').createFacilityConfig();
+const validateCarrierHandoff = (kind, args) => validateByRole(kind, args && { ...args, roleOf });
 import { deriveStack } from '../src/efsp/carrier/marshal-stack.js';
 import nla from '../src/efsp/nla.js';
 
@@ -65,7 +70,7 @@ test('validateCarrierHandoff: whose Case each row reads, and who sends it to who
   ok('COMMENCE', { shipCase: 'I', flightCase: 'III', fromPositionId: 'CV_MARSHAL' });
   refuse('COMMENCE', { shipCase: 'III', flightCase: 'I', fromPositionId: 'CV_MARSHAL' }, /flight is flying Case I/);
   ok('TO_APPROACH', { flightCase: 'II', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_APP2' });
-  refuse('TO_APPROACH', { flightCase: 'II', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_PRIFLY' }, /goes to CV_APP1 or CV_APP2/);
+  refuse('TO_APPROACH', { flightCase: 'II', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_PRIFLY' }, /goes to CV_APP, not CV_PRIFLY/);
   refuse('TO_APPROACH', { flightCase: 'III', fromPositionId: 'CV_APP1', toPositionId: 'CV_APP2' }, /sent by CV_MARSHAL/);
   ok('CASE_I_TO_PRIFLY', { shipCase: 'III', flightCase: 'I', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_PRIFLY' });
   for (const p of ['CV_MARSHAL', 'CV_APP1', 'CV_APP2']) ok('RETURN_TO_STACK', { flightCase: 'III', fromPositionId: p, toPositionId: 'CV_MARSHAL' });

@@ -23,6 +23,7 @@ fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
 const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 const permission = await import('../src/efsp/permission.js');
+const classPermission = (await import('./helpers/permission.mjs')).classPermission();
 const { BoardStore } = await import('../src/efsp/board-store.js');
 import { fullRules } from "./helpers/full-rules.mjs";
 const { FlightDataStore } = await import('../src/efsp/flight-data-store.js');
@@ -192,7 +193,7 @@ test('B2 the exception is TOFI on a MISSION line for the one Position the table 
 });
 
 test('B2 the exception is MISSION-only and TOFI-only, and OPS\'s 14E exception is DEPARTURE-only and ends at DROPPED', () => {
-  const { mayActBesideOwner } = permission;
+  const { mayActBesideOwner } = classPermission;
   const mission = { stripType: 'MISSION', ownerPositionId: 'AIC', state: 'ON_STATION' };
   assert.equal(mayActBesideOwner('TAC_C2', mission, { kind: 'TOFI', action: 'ACCEPT' }), true);
   assert.equal(mayActBesideOwner('TAC_C2', mission, { kind: 'TOFI', action: 'PROPOSE' }), false);

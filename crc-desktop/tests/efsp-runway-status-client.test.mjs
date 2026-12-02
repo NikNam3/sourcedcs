@@ -169,6 +169,7 @@ function facilityConfigFixture() {
 function storeAfter(history) {
   let t = Date.UTC(2026, 8, 30, 14, 0);
   const store = new RunwayStatusStore(facilityConfigFixture(), {
+    permission: serverPermission,
     clock: { now: () => (t += 60000) },
     isStaffed: () => true,
     primaryOf: () => 'c1',

@@ -97,7 +97,8 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   standingPaths = statePaths('efsp-airspaces.json', env.CRCSYNC_EFSP_AIRSPACES_PATH, env) } = {}) {
   // The Facilities' config and the stereo routes are read when they are built: the composition root builds them and
   // passes them in (docs/adr/0095 §4); a caller that passes neither gets them read now from `env`.
-  const permissionRules = permission.createPermission({ classOf: facilityConfig.getPositionClass });
+  // Every predicate, for Position ids: the tables are keyed by role, read through the facility config's roles (DES-ROLES §4.2).
+  const permissionRules = permission.createPermission({ classOf: facilityConfig.getPositionClass, directory: permission.directoryOf(facilityConfig) });
   // The saved snapshot is read ONCE, here, with the same strict shape check the restore uses, and the RANGES Facility's
   // Positions are derived from it (and from the standing list's ids not yet seeded) before any Facility is built: the
   // definitions are data in the registry now, and a Position of RANGES must exist when its PositionStore is made.
@@ -114,7 +115,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   // attached once the stores it reads exist; the flight data store reports its writes to it from its constructor.
   const undoHistory = new UndoHistory({ wallClock });
   const onFlightDataWrite = (id, paths) => undoHistory.observe({ kind: 'flightData', id, paths });
-  const buildDeps = { onFlightDataWrite, clock, transitionAltFt, currentTheater, codeAllocator, mutationLog, facilities, stores, facilityConfig, stereoRoutes };
+  const buildDeps = { onFlightDataWrite, clock, transitionAltFt, currentTheater, codeAllocator, mutationLog, facilities, stores, facilityConfig, stereoRoutes, permissionRules };
   for (const entry of REGISTRY) stores[entry.key] = entry.build(buildDeps);
   const { flightData: flightDataStore, airspaces: airspaceStore, correlations: correlationStore, marsa: marsaStore,
     runwayStatuses: runwayStatusStore, carriers: carrierStore } = stores;
@@ -524,20 +525,21 @@ function _reconcileLogTail(facilities, mutationLog, persistedWallAt, clock, airs
 }
 
 /**
- * Every Position a Facility configures (but a using agency, which does no Strip op) must have a registered
- * Position family in authority/, or its permissions are silently empty. A start-up error (ARCH-D5; was AUTH's
+ * Every Position a Facility configures (but a using agency, which does no Strip op) must have a role some registered
+ * Position family in authority/ holds, or its permissions are silently empty. A start-up error (ARCH-D5; was AUTH's
  * authority-coverage test).
- * @param {{getFacilityIds: () => string[], getPositionSet: (f:string) => string[], getPositionClass: (p:string) => string}} config
+ * @param {{getFacilityIds: () => string[], getPositionSet: (f:string) => string[], getPositionClass: (p:string) => string,
+ *   roleOf: (p:string) => string|null}} config
  */
 function assertAuthorityCoverage(config) {
   const uncovered = [];
   for (const facilityId of config.getFacilityIds()) {
     for (const positionId of config.getPositionSet(facilityId)) {
       if (NO_STRIP_OP_CLASSES.has(config.getPositionClass(positionId))) continue;
-      if (!authority.positionFamilyOf(positionId)) uncovered.push(`${facilityId}/${positionId}`);
+      if (!authority.roleFamilyOf(config.roleOf(positionId))) uncovered.push(`${facilityId}/${positionId}`);
     }
   }
-  if (uncovered.length) throw new Error(`[efsp] Position(s) configured with no Position family in authority/: ${uncovered.join(', ')}`);
+  if (uncovered.length) throw new Error(`[efsp] Position(s) configured with a role no Position family in authority/ holds: ${uncovered.join(', ')}`);
 }
 
 // boardStoreFor/positionStoreFor take a Facility id and nothing defaults it (ARCH-D5): calling one without is a

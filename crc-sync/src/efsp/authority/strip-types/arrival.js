@@ -2,6 +2,8 @@
 
 // The ARRIVAL strip-type family (authority registry, docs/adr/0095): states,
 // NLA table and state owners.
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
+const { ROLES } = require('../roles');
 
 const { _runwayInhibit } = require('./nla-common');
 
@@ -35,12 +37,12 @@ const ARRIVAL_STATE_OWNERS = {
   // it" now means proposing a cross-Facility HANDOFF via the Coordinate
   // button rather than an ordinary NLA transfer (computeArrivalNla's
   // INBOUND case below is Facility-aware).
-  INBOUND:         ['AP', 'CTR'],
-  HANDED_TO_TOWER: ['LC'],
-  TRAFFIC_PATTERN: ['LC'], // docs/adr/0126: the tower works the pattern (H149, no RSU)
-  FINAL:           ['LC'],
-  LANDED:          ['LC'],
-  TAXI_IN:         ['GC'],
+  INBOUND:         [ROLES.AP, ROLES.CTR],
+  HANDED_TO_TOWER: [ROLES.LC],
+  TRAFFIC_PATTERN: [ROLES.LC], // docs/adr/0126: the tower works the pattern (H149, no RSU)
+  FINAL:           [ROLES.LC],
+  LANDED:          [ROLES.LC],
+  TAXI_IN:         [ROLES.GC],
 };
 
 /** [SOURCE-DEFINED] ARRIVAL lifecycle NLA (docs/adr/0008) — same shape as DEPARTURE's table above. */

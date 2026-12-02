@@ -70,10 +70,10 @@ test('every state of every strip type has an explicit correlation-eligibility de
 });
 
 test('permissions: PriFly creates the launch, the Marshal the recovery; no CV Position proposes a coordination, TOFIs or converts (the Marshal answers a HANDOFF, docs/adr/0101)', () => {
-  assert.equal(permission.canCreateStripType('CV_PRIFLY', 'CV_LAUNCH'), true);
-  assert.equal(permission.canCreateStripType('CV_PRIFLY', 'CV_RECOVERY'), false);
-  assert.equal(permission.canCreateStripType('CV_MARSHAL', 'CV_RECOVERY'), true);
-  assert.equal(permission.canCreateStripType('CV_MARSHAL', 'CV_LAUNCH'), false);
+  assert.equal(classPermission.canCreateStripType('CV_PRIFLY', 'CV_LAUNCH'), true);
+  assert.equal(classPermission.canCreateStripType('CV_PRIFLY', 'CV_RECOVERY'), false);
+  assert.equal(classPermission.canCreateStripType('CV_MARSHAL', 'CV_RECOVERY'), true);
+  assert.equal(classPermission.canCreateStripType('CV_MARSHAL', 'CV_LAUNCH'), false);
   for (const p of ['CV_MARSHAL', 'CV_PRIFLY']) assert.equal(classPermission.canMutate(p, 'CreateStrip'), true, p);
   for (const p of ['CV_APP1', 'CV_APP2', 'CV_DEP']) assert.equal(classPermission.canMutate(p, 'CreateStrip'), false, p);
   for (const p of ['CV_MARSHAL', 'CV_PRIFLY', 'CV_APP1', 'CV_APP2', 'CV_DEP']) {
@@ -88,22 +88,22 @@ test('permissions: PriFly creates the launch, the Marshal the recovery; no CV Po
 });
 
 test('ship-level predicates take exactly one Position (D21)', () => {
-  assert.equal(permission.canEditCarrierState.length, 1);
-  assert.equal(permission.canSequenceMarshalStack.length, 1);
-  assert.equal(permission.canEditCarrierState('CV_PRIFLY'), true);
-  assert.equal(permission.canEditCarrierState('CV_MARSHAL'), true);
-  assert.equal(permission.canEditCarrierState('CV_APP1'), false);
-  assert.equal(permission.canSequenceMarshalStack('CV_MARSHAL'), true);
-  assert.equal(permission.canSequenceMarshalStack('CV_PRIFLY'), false);
-  assert.equal(permission.canRecordCarrierHandoff('CV_MARSHAL', 'TO_APPROACH'), true);
-  assert.equal(permission.canRecordCarrierHandoff('CV_APP1', 'TO_APPROACH'), false);
-  assert.equal(permission.canRecordCarrierHandoff('CV_APP2', 'RETURN_TO_STACK'), true);
-  assert.equal(permission.canRecordCarrierHandoff('CV_MARSHAL', 'nonsense'), false);
-  assert.equal(permission.canEditCarrierState('LC'), false);
+  assert.equal(classPermission.canEditCarrierState.length, 1);
+  assert.equal(classPermission.canSequenceMarshalStack.length, 1);
+  assert.equal(classPermission.canEditCarrierState('CV_PRIFLY'), true);
+  assert.equal(classPermission.canEditCarrierState('CV_MARSHAL'), true);
+  assert.equal(classPermission.canEditCarrierState('CV_APP1'), false);
+  assert.equal(classPermission.canSequenceMarshalStack('CV_MARSHAL'), true);
+  assert.equal(classPermission.canSequenceMarshalStack('CV_PRIFLY'), false);
+  assert.equal(classPermission.canRecordCarrierHandoff('CV_MARSHAL', 'TO_APPROACH'), true);
+  assert.equal(classPermission.canRecordCarrierHandoff('CV_APP1', 'TO_APPROACH'), false);
+  assert.equal(classPermission.canRecordCarrierHandoff('CV_APP2', 'RETURN_TO_STACK'), true);
+  assert.equal(classPermission.canRecordCarrierHandoff('CV_MARSHAL', 'nonsense'), false);
+  assert.equal(classPermission.canEditCarrierState('LC'), false);
 });
 
 test('state authority (docs/adr/0156, 0157): PriFly on deck, departure control airborne, the Marshal to TO APPR, the lane to the trap, PriFly Signal Charlie', () => {
-  const t = (p, type, s) => permission.canActOnState(p, type, s);
+  const t = (p, type, s) => classPermission.canActOnState(p, type, s);
   assert.equal(t('CV_PRIFLY', 'CV_LAUNCH', 'ON_DECK'), true);
   assert.equal(t('CV_MARSHAL', 'CV_LAUNCH', 'ON_DECK'), false);
   for (const s of ['CV_AIRBORNE', 'KILO']) { assert.equal(t('CV_DEP', 'CV_LAUNCH', s), true, s); assert.equal(t('CV_MARSHAL', 'CV_LAUNCH', s), false, s); }

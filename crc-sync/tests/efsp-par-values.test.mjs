@@ -24,6 +24,7 @@ const facilityConfig = (await import('../src/efsp/facility-config.js')).createFa
 const { RunwayStatusStore } = await import('../src/efsp/runway-status-store.js');
 const { MutationLog } = await import('../src/efsp/mutation-log.js');
 const permission = await import('../src/efsp/permission.js');
+const classPermission = (await import('./helpers/permission.mjs')).classPermission();
 const { checkPersistedShape } = await import('../src/efsp/stores.js');
 
 const INCIRLIK = facilityConfig.getFacilityConfig('INCIRLIK');
@@ -35,7 +36,7 @@ function fixtureConfig(over = {}) {
 let logN = 0;
 function freshStore({ config, clock } = {}) {
   const logPath = path.join(tmpDir, `store-${++logN}.jsonl`);
-  const store = new RunwayStatusStore(config || fixtureConfig(), { mutationLog: new MutationLog(logPath), ...(clock ? { clock } : {}) });
+  const store = new RunwayStatusStore(config || fixtureConfig(), { mutationLog: new MutationLog(logPath), permission: classPermission, ...(clock ? { clock } : {}) });
   const log = () => (fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : []);
   return { store, log };
 }
@@ -61,7 +62,7 @@ test('validateParValue: the ranges, rounding and null (reset to the default)', (
 
 test('SetParApproach is the PAR Position\'s, and only its (the Position the final is handed to)', () => {
   assert.deepEqual(permission.RUNWAY_STATUS_OP_OWNERS.SetParApproach, ['PAR']);
-  for (const id of ['LC', 'AP', 'OPS', 'GC', 'CD', 'CTR', 'CV_MARSHAL']) assert.equal(permission.canActOnRunwayStatus(id, 'SetParApproach'), false, id);
+  for (const id of ['LC', 'AP', 'OPS', 'GC', 'CD', 'CTR', 'CV_MARSHAL']) assert.equal(classPermission.canActOnRunwayStatus(id, 'SetParApproach'), false, id);
   const { store } = freshStore();
   const r = set(store, 'AP', { runwayEnd: '05', field: 'gpaDeg', value: 3 });
   assert.equal(r.reason, 'PERMISSION_DENIED');

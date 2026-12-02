@@ -31,12 +31,12 @@ test('accessors answer from the composed tables', () => {
   assert.equal(authority.senderStateOnAccept('HANDOFF', 'ARRIVAL', 'INBOUND'), undefined);
   assert.deepEqual(authority.creatorsOf('ARRIVAL'), ['AP', 'CTR']);
   assert.deepEqual(authority.creatorsOf('FINAL'), [], 'FINAL Strips come from a handoff to the final, never a create');
-  const ap = authority.capabilitiesFor('AP');
+  const ap = authority.capabilitiesForRole('AP');
   assert.equal(ap.family, 'civil-atc');
   assert.equal(ap.capabilities.handsOffToFinal, true, 'incirlik-military extends AP');
-  assert.equal(authority.capabilitiesFor('PAR').capabilities.receivesFinal, true);
-  assert.equal(authority.capabilitiesFor('JTAC').capabilities.readScope, 'OWNED');
-  assert.equal(authority.capabilitiesFor('NOBODY'), null);
+  assert.equal(authority.capabilitiesForRole('PAR').capabilities.receivesFinal, true);
+  assert.equal(authority.capabilitiesForRole('JTAC').capabilities.readScope, 'OWNED');
+  assert.equal(authority.capabilitiesForRole('NOBODY'), null);
 });
 
 test('the registry is sealed once loaded: a late family is a loud error', () => {

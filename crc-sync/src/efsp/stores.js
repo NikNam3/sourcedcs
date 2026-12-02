@@ -25,7 +25,6 @@ const { CorrelationStore } = require('./correlation-store');
 const { MarsaStore } = require('./marsa-store');
 const { RunwayStatusStore } = require('./runway-status-store');
 const { CarrierStore } = require('./carrier-store');
-const authority = require('./authority');
 const carrierHulls = require('./carrier/hull-config');
 const { loadRecoveryTuning } = require('./carrier/recovery-tuning');
 const log = require('../log').logger('efsp:stores');
@@ -103,7 +102,7 @@ const REGISTRY = [
     // The airspace REGISTRY (docs/adr/0098): definitions per theater and their state, one store for every Facility,
     // like flightDataStore. An airspace is a theater entity that NAMES its controlling Facility rather than being
     // replicated into each one, so there is no D13 replication question: the record has one home.
-    build: ({ clock, currentTheater, facilities, stores, facilityConfig, mutationLog }) => {
+    build: ({ clock, currentTheater, facilities, stores, facilityConfig, mutationLog, permissionRules }) => {
       // The Strips working an AREA: non-DROPPED Strips whose `airspaceEntry` names it, on any Facility's Board.
       const occupantsFor = (airspaceId) => {
         const out = [];
@@ -140,7 +139,8 @@ const REGISTRY = [
           // A carrier circle names a configured hull (docs/adr/0125).
           hasHull: (hullId) => carrierHulls.getHulls().some(h => h.hullId === hullId),
         },
-        authority: { rowOf: (positionId) => authority.airspaceRowFor(positionId, facilityConfig.getPositionClass), classOf: facilityConfig.getPositionClass },
+        // The rows are keyed by role (DES-ROLES §4.2): permission.js's createPermission reads the Position's.
+        authority: { rowOf: (positionId) => permissionRules.airspaceRowFor(positionId), classOf: facilityConfig.getPositionClass, editsCarrierState: (positionId) => permissionRules.canEditCarrierState(positionId) },
         // docs/adr/0128: a transit's flight, its IFR-ness (vfr.js) and the owners of its live Strips, read lazily.
         transitFlight: (flightDataId) => {
           const fd = stores.flightData && stores.flightData.getFlightData(flightDataId);
@@ -227,8 +227,8 @@ const REGISTRY = [
     // Staffing is read lazily through `facilities`, the same
     // shape airspaceStore's occupancyFor has: an unstaffed acknowledger of a
     // runway change reverts or is skipped (decisions.md H20).
-    build: ({ clock, facilities, facilityConfig, mutationLog }) => new RunwayStatusStore(facilityConfig, {
-      clock, mutationLog,
+    build: ({ clock, facilities, facilityConfig, mutationLog, permissionRules }) => new RunwayStatusStore(facilityConfig, {
+      clock, mutationLog, permission: permissionRules,
       isStaffed: (facilityId, positionId) => {
         const f = facilities.get(facilityId);
         return !!f && f.positionStore.isStaffed(positionId);
@@ -254,8 +254,9 @@ const REGISTRY = [
     // stack and the overrides over the ship's state, one record per hull. Shared across Facilities
     // like flightDataStore (there is exactly one CARRIER Facility; nothing is replicated).
     // Lane feeding reads CARRIER staffing lazily through `facilities`.
-    build: ({ clock, facilities, stores, mutationLog }) => new CarrierStore({
+    build: ({ clock, facilities, stores, mutationLog, permissionRules }) => new CarrierStore({
       mutationLog,
+      permission: permissionRules,
       hulls: carrierHulls.getHulls(),
       tuning: loadRecoveryTuning(process.env.CRCSYNC_EFSP_CARRIER_RECOVERY_PATH),
       clock,

@@ -36,18 +36,19 @@ test('REQUIRED_RULES is exactly the set of rule names the Board reads', () => {
 test('a BoardStore built without rules it reads fails at construction, naming each one', () => {
   const { facilityId, peerBoard, ...partial } = fullRules();
   assert.throws(() => new BoardStore({ getFlightData: () => null }, partial), (e) => /2 required rule\(s\)/.test(e.message) && e.message.includes('facilityId') && e.message.includes('peerBoard'));
-  assert.throws(() => new BoardStore({ getFlightData: () => null }, {}), /63 required rule\(s\)/); // fieldAirport since docs/adr/0126
+  assert.throws(() => new BoardStore({ getFlightData: () => null }, {}), /65 required rule\(s\)/); // fieldAirport since docs/adr/0126; roleOf, positionsWithRole since DES-ROLES slice 2
   // a function rule that is null is as missing as an absent one
   assert.throws(() => new BoardStore({ getFlightData: () => null }, fullRules({ peerBoard: null })), /1 required rule\(s\).*peerBoard/);
   // null, false and [] are values for the data rules
   assert.doesNotThrow(() => new BoardStore({ getFlightData: () => null }, fullRules({ facilityId: null, aitAuthorized: false, standingReleases: [] })));
 });
 
-test('a configured Position with no registered Position family stops start-up', () => {
+test('a configured Position whose role no Position family registers stops start-up', () => {
   const config = {
     getFacilityIds: () => ['F'],
     getPositionSet: () => ['LC', 'NOBODY'],
     getPositionClass: () => 'CONTROLLER',
+    roleOf: (p) => (p === 'LC' ? 'LC' : null),
   };
   assert.throws(() => assertAuthorityCoverage(config), /F\/NOBODY/);
   assert.doesNotThrow(() => assertAuthorityCoverage({ ...config, getPositionSet: () => ['LC'] }));

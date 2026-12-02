@@ -125,7 +125,8 @@ class BoardStore {
       activeCmid: () => this._activeCmid,
       retire: (strip, by) => this._stripOps.retire(strip, by),
       control: this._control,
-      replicaOnReceipt,
+      // The registry's rows are keyed by the receiving Position's role (docs/wip/DES-ROLES.md §4.2).
+      replicaOnReceipt: (toPositionId, stripType, senderState) => replicaOnReceipt(rules.roleOf(toPositionId), stripType, senderState),
       senderStateOnAccept,
     });
     this._tofi = new Tofi({

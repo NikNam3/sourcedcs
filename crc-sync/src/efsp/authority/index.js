@@ -6,17 +6,22 @@
 //  - A strip-type family (`strip-types/<type>.js`) is one strip type: its states, initial
 //    state, NLA, state owners, countable states, replica state on receipt,
 //    sender state on accept, and coordination/TOFI eligibility.
-//  - A Position family (`positions/<family>.js`) is a group of Positions: their
+//  - A Position family (`positions/<family>.js`) is a group of roles: their
 //    op grants, the strip types they create, their capability columns and read scope.
+//
+// Every table here is keyed by ROLE and names roles (docs/wip/DES-ROLES.md §4.2): a rule says what a role may do, and
+// permission.js's createPermission() looks the one acting Position's role up (roleOf) before it reads a table.
 //
 // Families register by being listed below, as plain requires in a fixed order.
 // There is no dynamic discovery. The doctrine tables stay in code (decisions.md
-// H88); the facility JSON lists which Positions a Facility has, and
+// H88); the facility JSON lists which Positions a Facility has and the role of each, and
 // tests/authority-coverage.test.mjs holds the two to each other.
 //
 // permission.js, nla.js and coordination.js are facades over this module and
 // export exactly what they exported before it existed (the client's parity
 // tests and the freeze tables read them).
+
+const { isRole } = require('./roles');
 
 const stripTypeFamilies = new Map();
 let sealed = false;
@@ -36,7 +41,10 @@ function registerStripTypeFamily(def) {
   if (!Array.isArray(states) || !states.includes('DROPPED')) _fail(`${def.stripType}: \`states\` must list the strip type's states, DROPPED included`);
   if (!states.includes(def.initialState)) _fail(`${def.stripType}: initialState ${def.initialState} is not one of its states`);
   if (typeof def.computeNla !== 'function') _fail(`${def.stripType}: \`computeNla\` must be a function`);
-  for (const s of Object.keys(def.stateOwners || {})) if (!states.includes(s)) _fail(`${def.stripType}: stateOwners names unknown state ${s}`);
+  for (const [s, owners] of Object.entries(def.stateOwners || {})) {
+    if (!states.includes(s)) _fail(`${def.stripType}: stateOwners names unknown state ${s}`);
+    for (const r of owners) if (!isRole(r)) _fail(`${def.stripType}: stateOwners.${s} names ${r}, which is not a role`);
+  }
   if (!Array.isArray(def.countablePreDropStates)) _fail(`${def.stripType}: \`countablePreDropStates\` must be an array (empty = never counted)`);
   for (const s of def.countablePreDropStates) if (!states.includes(s)) _fail(`${def.stripType}: countable state ${s} is not one of its states`);
   if (typeof def.excludedWhenNotCountable !== 'string') _fail(`${def.stripType}: \`excludedWhenNotCountable\` is required`);
@@ -65,30 +73,40 @@ registerStripTypeFamily(require('./strip-types/final').family);
 registerStripTypeFamily(require('./strip-types/vfr').family); // docs/adr/0146
 
 const positionFamilies = [];
-const positionOwner = new Map(); // positionId -> family name
+const roleOwner = new Map(); // role -> family name
 
 /**
- * @param {{family:string, positions:string[], extends?:string[], permissions:object, createsStripTypes?:object, airspace?:object,
+ * @param {{family:string, roles:string[], extends?:string[], permissions:object, createsStripTypes?:object, airspace?:object,
  *   ownsStates?:object, runwayStatusOwners?:object, runwayStatusGrants?:object, nonOwnerBlockWrites?:object[],
- *   tofiCounterparts?:object, capabilities?:object}} def
+ *   tofiCounterparts?:object, capabilities?:object}} def  every key and every listed name a role (authority/roles.js)
  */
 function registerPositionFamily(def) {
   if (sealed) _fail(`Position family ${def && def.family} registered after the registry was sealed; list it in authority/index.js`);
   if (!def || typeof def.family !== 'string' || !def.family) _fail('a Position family needs a `family` name');
   if (positionFamilies.some(f => f.family === def.family)) _fail(`Position family ${def.family} is registered twice`);
-  if (!Array.isArray(def.positions) || def.positions.length === 0) _fail(`${def.family}: \`positions\` must list its Position ids`);
-  for (const id of def.positions) {
-    if (positionOwner.has(id)) _fail(`${def.family}: Position ${id} already belongs to ${positionOwner.get(id)}`);
+  if (!Array.isArray(def.roles) || def.roles.length === 0) _fail(`${def.family}: \`roles\` must list its roles`);
+  for (const role of def.roles) {
+    if (!isRole(role)) _fail(`${def.family}: ${role} is not a role (authority/roles.js)`);
+    if (roleOwner.has(role)) _fail(`${def.family}: role ${role} already belongs to ${roleOwner.get(role)}`);
   }
   const ext = def.extends || [];
-  for (const id of ext) if (!positionOwner.has(id)) _fail(`${def.family}: extends ${id}, which no earlier family registered`);
-  const mine = new Set([...def.positions, ...ext]);
-  for (const key of ['permissions', 'createsStripTypes', 'ownsStates', 'tofiCounterparts', 'capabilities', 'airspace']) {
-    for (const id of Object.keys(def[key] || {})) if (!mine.has(id)) _fail(`${def.family}: ${key} names ${id}, which is not its Position`);
+  for (const role of ext) if (!roleOwner.has(role)) _fail(`${def.family}: extends ${role}, which no earlier family registered`);
+  const mine = new Set([...def.roles, ...ext]);
+  for (const key of ['permissions', 'createsStripTypes', 'ownsStates', 'tofiCounterparts', 'capabilities', 'airspace', 'coordinationActions', 'replicaOnReceipt']) {
+    for (const role of Object.keys(def[key] || {})) if (!mine.has(role)) _fail(`${def.family}: ${key} names ${role}, which is not its role`);
   }
-  for (const id of def.positions) if (!(def.permissions[id] instanceof Set)) _fail(`${def.family}: ${id} has no op grant`);
-  for (const [id, stripTypes] of Object.entries(def.createsStripTypes || {})) {
-    for (const r of stripTypes) if (!stripTypeFamilies.has(r)) _fail(`${def.family}: ${id} creates unknown strip type ${r}`);
+  for (const [role, counterparts] of Object.entries(def.tofiCounterparts || {})) {
+    for (const r of counterparts) if (!isRole(r)) _fail(`${def.family}: tofiCounterparts.${role} names ${r}, which is not a role`);
+  }
+  for (const [opKind, roles] of Object.entries({ ...(def.runwayStatusOwners || {}), ...(def.runwayStatusGrants || {}) })) {
+    for (const r of roles) if (!isRole(r)) _fail(`${def.family}: runway status ${opKind} names ${r}, which is not a role`);
+  }
+  for (const w of def.nonOwnerBlockWrites || []) {
+    for (const r of w.positions) if (!isRole(r)) _fail(`${def.family}: the non-owner write of Block ${w.blockId} names ${r}, which is not a role`);
+  }
+  for (const role of def.roles) if (!(def.permissions[role] instanceof Set)) _fail(`${def.family}: ${role} has no op grant`);
+  for (const [role, stripTypes] of Object.entries(def.createsStripTypes || {})) {
+    for (const r of stripTypes) if (!stripTypeFamilies.has(r)) _fail(`${def.family}: ${role} creates unknown strip type ${r}`);
   }
   for (const [id, byStripType] of Object.entries(def.ownsStates || {})) {
     for (const [stripType, states] of Object.entries(byStripType)) {
@@ -97,7 +115,7 @@ function registerPositionFamily(def) {
       for (const s of states) if (!f.states.includes(s)) _fail(`${def.family}: ${id} owns ${stripType}.${s}, which is not a ${stripType} state`);
     }
   }
-  for (const id of def.positions) positionOwner.set(id, def.family);
+  for (const role of def.roles) roleOwner.set(role, def.family);
   positionFamilies.push(def);
 }
 
@@ -117,7 +135,7 @@ const _byStripTypeWhere = (pick) => Object.fromEntries([...stripTypeFamilies.val
 
 /** { stripType: states[] } — the same arrays the strip-type families own. */
 const STATES_BY_STRIP_TYPE = _byStripType(f => f.states);
-/** { stripType: { state: owners[] } } — the same objects the strip-type families own. */
+/** { stripType: { state: owner roles[] } } — the same objects the strip-type families own. */
 const STATE_OWNERS_BY_STRIP_TYPE = _byStripType(f => f.stateOwners);
 /** { stripType: initial state }, read through initialStateFor(). */
 const DEFAULT_INITIAL_STATE_BY_STRIP_TYPE = _byStripType(f => f.initialState);
@@ -193,14 +211,14 @@ function initialStateFor(stripType) { return _own(DEFAULT_INITIAL_STATE_BY_STRIP
 /** The state a coordination replica of a `stripType` Strip at `senderState` is minted in. */
 function replicaStateOnReceipt(stripType, senderState) { return ((REPLICA_STATE_ON_RECEIPT[stripType] || {})[senderState]) || senderState; }
 /**
- * What the replica of a `stripType` Strip at `senderState` is minted as at Position `toPositionId`: a Position family's
+ * What the replica of a `stripType` Strip at `senderState` is minted as at a Position of role `toRole`: a Position family's
  * `replicaOnReceipt` row (a carrier Marshal mints a MARSHAL Strip, docs/adr/0101), else the sender's strip type with the
  * strip type family's `replicaStateOnReceipt`.
  * @returns {{stripType:string, state:string}}
  */
-function replicaOnReceipt(toPositionId, stripType, senderState) {
+function replicaOnReceipt(toRole, stripType, senderState) {
   for (const f of positionFamilies) {
-    const row = f.replicaOnReceipt && _own(f.replicaOnReceipt, toPositionId) ? f.replicaOnReceipt[toPositionId] : null;
+    const row = f.replicaOnReceipt && typeof toRole === 'string' && _own(f.replicaOnReceipt, toRole) ? f.replicaOnReceipt[toRole] : null;
     const hit = row && _own(row, stripType) && _own(row[stripType], senderState) ? row[stripType][senderState] : null;
     if (hit) return { stripType: hit.stripType, state: hit.state };
   }
@@ -224,9 +242,11 @@ const { _isMruOrNonAtc } = require('./classes');
 // ConvertToArrival is restricted the same way, for the same underlying
 // reason (only AP/CTR ever hold a DEPARTURE Strip at its HANDED_OFF
 // terminus in a position to convert it).
+/** { role: Set<opKind> } */
 const PERMISSIONS = {};
+/** { role: Set<stripType> } */
 const CREATE_STRIP_TYPE_PERMISSIONS = {};
-/** { positionId: { opKind: actions[] } }: where a grant is narrower than the op kind (docs/adr/0101). */
+/** { role: { opKind: actions[] } }: where a grant is narrower than the op kind (docs/adr/0101). */
 const COORDINATION_ACTIONS = {};
 for (const f of positionFamilies) {
   Object.assign(COORDINATION_ACTIONS, f.coordinationActions || {});
@@ -238,34 +258,34 @@ for (const f of positionFamilies) {
 // above (docs/adr/0020's own directive — see MRU_OR_NON_ATC_CLASSES'
 // comment). Any Position whose facility-config class is MRU/MRU_POSITION/
 // NON_ATC loses every one of the 5 COORDINATION_OP_KINDS, regardless
-// of what PERMISSIONS[positionId] was constructed with above. The classes live in
+// of what PERMISSIONS[role] was constructed with above. The classes live in
 // the facility config, which is built at start and not required here, so the strip-back
 // is a function of a `classOf` and permission.js's createPermission() applies it.
+const STRIPPED_FROM_MRU = new Set([...COORDINATION_OP_KINDS, ...COORDINATION_STEP_OP_KINDS]);
+/** Is `opKind` taken from the Position by its class (D12)? */
+function strippedByClass(opKind, positionId, classOf) { return STRIPPED_FROM_MRU.has(opKind) && _isMruOrNonAtc(classOf, positionId); }
 /**
+ * The op kinds a Position holds: its role's grant with the D12 strip-back of its class applied.
+ * @param {string|null} role  the Position's role (facility-config roleOf)
+ * @param {string} positionId  the Position, whose class decides the strip-back
  * @param {(positionId:string) => string|null} classOf facility-config's getPositionClass
- * @returns {Record<string, Set<string>>} a copy of PERMISSIONS with the D12 strip-back applied
+ * @returns {Set<string>} a fresh copy; empty for a role no family registered
  */
-function permissionsFor(classOf) {
-  const out = {};
-  for (const [positionId, ops] of Object.entries(PERMISSIONS)) {
-    out[positionId] = new Set(ops);
-    if (_isMruOrNonAtc(classOf, positionId)) {
-      for (const opKind of [...COORDINATION_OP_KINDS, ...COORDINATION_STEP_OP_KINDS]) out[positionId].delete(opKind);
-    }
-  }
-  return out;
+function opsFor(role, positionId, classOf) {
+  const ops = typeof role === 'string' && _own(PERMISSIONS, role) ? PERMISSIONS[role] : null;
+  return new Set(ops ? [...ops].filter(k => !strippedByClass(k, positionId, classOf)) : []);
 }
 
 // A family's `ownsStates` column (incirlik-military.js: PAR),
 // merged here with FRESH arrays: FINAL's rows share CV_LANES, so a push would
 // also hand PAR the carrier Marshal's COMMENCED.
 for (const f of positionFamilies) {
-  for (const [positionId, byStripType] of Object.entries(f.ownsStates || {})) {
+  for (const [role, byStripType] of Object.entries(f.ownsStates || {})) {
     for (const [stripType, byState] of Object.entries(byStripType)) {
       const table = STATE_OWNERS_BY_STRIP_TYPE[stripType];
       for (const state of byState) {
         const owners = table[state] || [];
-        if (!owners.includes(positionId)) table[state] = [...owners, positionId];
+        if (!owners.includes(role)) table[state] = [...owners, role];
       }
     }
   }
@@ -281,19 +301,20 @@ for (const f of positionFamilies) {
   }
 }
 
-/** The airspace rows (docs/adr/0098 §11, authority/airspace.js): { positionId: { create, edit, delete, use } }. */
+/** The airspace rows (docs/adr/0098 §11, authority/airspace.js): { role: { create, edit, delete, use } }. */
 const AIRSPACE_ROWS = {};
 for (const f of positionFamilies) Object.assign(AIRSPACE_ROWS, f.airspace || {});
 const airspaceAuthority = require('./airspace');
-/** @returns {{create:string|null, edit:string|null, delete:string|null, use:boolean}} a Position's airspace row (its class's row when no family lists it). */
-function airspaceRowFor(positionId, classOf) {
-  return airspaceAuthority.rowFor(positionId, { familyRows: AIRSPACE_ROWS, classOf });
+/** @returns {{create:string|null, edit:string|null, delete:string|null, use:boolean}} a Position's airspace row: its role's, merged over its class's. */
+function airspaceRowFor(role, positionId, classOf) {
+  return airspaceAuthority.rowFor(positionId, { role, familyRows: AIRSPACE_ROWS, classOf });
 }
 
 /** permission.js's mayActBesideOwner: every family's non-owner Block writes. */
 const NON_OWNER_BLOCK_WRITES = positionFamilies.flatMap(f => f.nonOwnerBlockWrites || []);
 
-// WP4A second slice — TOFI's target resolution (guide §4.6.3, ATC<->MRU).
+// WP4A second slice — TOFI's target resolution (guide §4.6.3, ATC<->MRU). By role: { role: counterpart roles[] };
+// permission.js's tofiCounterparts() finds the Positions holding them in the other Facilities.
 // Per guide §4.1's own Position table, TOFI is listed only for CTR among
 // the ATC Positions built so far (not AP) — so the ATC side is CTR only,
 // but the MRU side has two candidates (TAC_C2, GCI), and this table
@@ -308,35 +329,36 @@ for (const f of positionFamilies) Object.assign(TOFI_COUNTERPARTS, f.tofiCounter
 
 // ── Position accessors ─────────────────────────────────────────────────────
 
-/** @returns {string|null} the family a Position id belongs to, or null when none registered it. */
-function positionFamilyOf(positionId) { return positionOwner.get(positionId) || null; }
+/** @returns {string|null} the family a role belongs to, or null when none registered it. */
+function roleFamilyOf(role) { return (typeof role === 'string' && roleOwner.get(role)) || null; }
 /** @returns {object|null} a registered Position family by name. */
 function positionFamily(name) { return positionFamilies.find(f => f.family === name) || null; }
-/** @returns {string[]} every registered Position id, in registration order. */
-function positionIds() { return [...positionOwner.keys()]; }
+/** @returns {string[]} every registered role, in registration order. */
+function registeredRoles() { return [...roleOwner.keys()]; }
 /**
- * Everything the registry knows a Position may do, for reading (never for a
- * gate: permission.js's one-Position predicates are the gates, D21).
+ * Everything the registry knows a role may do, for reading (never for a
+ * gate: permission.js's one-Position predicates are the gates, D21). `ops` is the role's grant before any class
+ * strip-back (permission.js's capabilitiesFor gives one Position's).
  * @returns {{family:string, ops:Set<string>, createsStripTypes:Set<string>|null, capabilities:object}|null}
  */
-function capabilitiesFor(positionId, classOf = null) {
-  const family = positionFamilyOf(positionId);
+function capabilitiesForRole(role) {
+  const family = roleFamilyOf(role);
   if (!family) return null;
   const capabilities = {};
   for (const f of positionFamilies) {
-    const row = f.capabilities && _own(f.capabilities, positionId) ? f.capabilities[positionId] : null;
+    const row = f.capabilities && _own(f.capabilities, role) ? f.capabilities[role] : null;
     if (row) Object.assign(capabilities, row);
   }
   return {
     family,
-    ops: (classOf ? permissionsFor(classOf) : PERMISSIONS)[positionId] || new Set(),
-    createsStripTypes: CREATE_STRIP_TYPE_PERMISSIONS[positionId] || null,
+    ops: new Set(PERMISSIONS[role] || []),
+    createsStripTypes: CREATE_STRIP_TYPE_PERMISSIONS[role] || null,
     capabilities,
   };
 }
-/** @returns {string[]} the Positions that may CreateStrip a `stripType` Strip, in registration order. */
+/** @returns {string[]} the roles that may CreateStrip a `stripType` Strip, in registration order. */
 function creatorsOf(stripType) {
-  return Object.keys(CREATE_STRIP_TYPE_PERMISSIONS).filter(p => CREATE_STRIP_TYPE_PERMISSIONS[p].has(stripType));
+  return Object.keys(CREATE_STRIP_TYPE_PERMISSIONS).filter(r => CREATE_STRIP_TYPE_PERMISSIONS[r].has(stripType));
 }
 
 const { runwayInspectionRefusal, selfCoordinationRefusal } = require('./narrowing');
@@ -344,8 +366,8 @@ const { runwayInspectionRefusal, selfCoordinationRefusal } = require('./narrowin
 module.exports = {
   runwayInspectionRefusal, selfCoordinationRefusal,
   registerStripTypeFamily, registerPositionFamily,
-  positionFamilyOf, positionFamily, positionIds, capabilitiesFor, creatorsOf,
-  airspaceRowFor, airspaceAuthority, AIRSPACE_ROWS, permissionsFor,
+  roleFamilyOf, positionFamily, registeredRoles, capabilitiesForRole, creatorsOf,
+  airspaceRowFor, airspaceAuthority, AIRSPACE_ROWS, opsFor, strippedByClass,
   PERMISSIONS, CREATE_STRIP_TYPE_PERMISSIONS, COORDINATION_ACTIONS, replicaOnReceipt, RUNWAY_STATUS_OP_OWNERS, NON_OWNER_BLOCK_WRITES, TOFI_COUNTERPARTS,
   stripTypeFamily, stripTypeNames, formationEligibility, stateOwners, initialStateFor, replicaStateOnReceipt, senderStateOnAccept,
   STATES_BY_STRIP_TYPE, STATE_OWNERS_BY_STRIP_TYPE, DEFAULT_INITIAL_STATE_BY_STRIP_TYPE, REPLICA_STATE_ON_RECEIPT, SENDER_STATE_ON_ACCEPT,

@@ -2,15 +2,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const {
-  canCreateStripType, canActOnState, tofiCounterparts,
   CREATE_STRIP_TYPE_PERMISSIONS, STATE_OWNERS_BY_STRIP_TYPE,
   DEPARTURE_STATE_OWNERS, ARRIVAL_STATE_OWNERS, MISSION_STATE_OWNERS,
   OP_KINDS, COORDINATION_OP_KINDS, AP_CTR_ONLY_OP_KINDS, TOFI_OP_KINDS, AIRSPACE_ENTRY_OP_KINDS,
   NO_STRIP_OP_CLASSES,
-  TACTICAL_CAPABILITIES, READ_SCOPES, handBackTargetsFor, tofiAnswererFor, readScopeFor,
+  TACTICAL_CAPABILITIES, READ_SCOPES,
 } = await import('../src/efsp/permission.js');
+const authority = await import('../src/efsp/authority/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
-const { PERMISSIONS, canMutate, canCorrelate, canDeclareMarsa } = (await import('./helpers/permission.mjs')).classPermission(facilityConfig);
+// The predicates answer for Positions, the tables are keyed by role (docs/wip/DES-ROLES.md §4.2).
+const {
+  canMutate, canCorrelate, canDeclareMarsa, canCreateStripType, canActOnState, tofiCounterparts, opsOf,
+  handBackTargetsFor, tofiAnswerersFor, readScopeFor, canActOnRunwayStatus,
+} = (await import('./helpers/permission.mjs')).classPermission(facilityConfig);
+/** { positionId: ops } for every shipped Position whose role a family registers: the table the predicates answer from. */
+const PERMISSIONS = Object.fromEntries(facilityConfig.getFacilityIds().flatMap(f => facilityConfig.getPositionSet(f))
+  .filter(p => authority.roleFamilyOf(facilityConfig.roleOf(p))).map(p => [p, opsOf(p)]));
 
 test('canMutate has exactly two parameters — structurally cannot accept a "signed-on set" (guards defect D21 by construction)', () => {
   assert.equal(canMutate.length, 2);
@@ -192,7 +199,7 @@ test('GC/LC may originate no strip type at all', () => {
 test('every Position with CreateStrip in its coarse op-kind set has a CREATE_STRIP_TYPE_PERMISSIONS entry (even if empty) — nothing silently falls through to "allowed"', () => {
   for (const id of Object.keys(PERMISSIONS)) {
     if (PERMISSIONS[id].has('CreateStrip')) {
-      assert.ok(CREATE_STRIP_TYPE_PERMISSIONS[id], `${id} passes the coarse CreateStrip gate but has no role-scoped entry`);
+      assert.ok(CREATE_STRIP_TYPE_PERMISSIONS[facilityConfig.roleOf(id)], `${id} passes the coarse CreateStrip gate but has no role-scoped entry`);
     }
   }
 });
@@ -415,7 +422,7 @@ test('MARSA is NOT in OP_KINDS — a new op kind there would be picked up silent
 
 // ── runway status (guide §9.7, docs/adr/0061) ─────────────────────────────────
 
-const { canActOnRunwayStatus, RUNWAY_STATUS_OP_OWNERS } = await import('../src/efsp/permission.js');
+const { RUNWAY_STATUS_OP_OWNERS } = await import('../src/efsp/permission.js');
 
 test('canActOnRunwayStatus has exactly two parameters — never a signed-on set (D21 by construction)', () => {
   assert.equal(canActOnRunwayStatus.length, 2);
@@ -465,13 +472,13 @@ test('D21 regression: a controller holding both LC and AP cannot satisfy BeginRu
 
 // ── L23: the tactical capability table and B5 (docs/adr/0080) ───────────────
 
-test('TACTICAL_CAPABILITIES: every row names a Position of TACTICAL, values are in their enums, hand-back targets are TACTICAL Positions', () => {
-  const tactical = new Set(facilityConfig.getPositionSet('TACTICAL'));
-  for (const [positionId, row] of Object.entries(TACTICAL_CAPABILITIES)) {
-    assert.ok(tactical.has(positionId), `${positionId} is a TACTICAL Position`);
-    assert.ok(READ_SCOPES.includes(row.readScope), `${positionId} readScope`);
-    for (const target of row.handBackTo) assert.ok(tactical.has(target), `${positionId} hands back to ${target}`);
-    if (row.tofiAnsweredBy) assert.ok(tactical.has(row.tofiAnsweredBy), `${positionId} tofiAnsweredBy`);
+test('TACTICAL_CAPABILITIES: every row names a role of TACTICAL, values are in their enums, hand-back targets are TACTICAL roles', () => {
+  const tactical = (role) => facilityConfig.hasRole('TACTICAL', role);
+  for (const [role, row] of Object.entries(TACTICAL_CAPABILITIES)) {
+    assert.ok(tactical(role), `${role} is a TACTICAL role`);
+    assert.ok(READ_SCOPES.includes(row.readScope), `${role} readScope`);
+    for (const target of row.handBackTo) assert.ok(tactical(target), `${role} hands back to ${target}`);
+    if (row.tofiAnsweredBy) assert.ok(tactical(row.tofiAnsweredBy), `${role} tofiAnsweredBy`);
   }
 });
 
@@ -480,9 +487,9 @@ test('the accessors read the table; a Position with no row gets the defaults', (
   assert.deepEqual(handBackTargetsFor('AIC'), ['TAC_C2']);
   assert.equal(handBackTargetsFor('TAC_C2'), null);
   assert.equal(handBackTargetsFor('OPS'), null);
-  assert.equal(tofiAnswererFor('AIC'), 'TAC_C2');
-  assert.equal(tofiAnswererFor('JTAC'), null);
-  assert.equal(tofiAnswererFor('GCI'), null, 'GCI has its own TOFI grant and no row');
+  assert.deepEqual(tofiAnswerersFor('AIC'), ['TAC_C2']);
+  assert.deepEqual(tofiAnswerersFor('JTAC'), []);
+  assert.deepEqual(tofiAnswerersFor('GCI'), [], 'GCI has its own TOFI grant and no row');
   assert.equal(readScopeFor('JTAC'), 'OWNED');
   for (const id of ['AIC', 'TAC_C2', 'GCI', 'OPS', 'CTR', 'NOBODY']) assert.equal(readScopeFor(id), 'ALL', id);
 });

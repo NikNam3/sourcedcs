@@ -8,19 +8,23 @@
 //                                                     BOLTER: CV_PATTERN (lane), which offers TRAPPED / BOLTER again
 // There is no pattern in Case I (the human, 2026-11-10): SIGNAL_CHARLIE is "cleared to land", PriFly's alone. The trap is
 // the landing; the drop of the launch it became ends the Strip.
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
 
-const CV_LANES = ['CV_APP1', 'CV_APP2'];
+const { ROLES } = require('../roles');
+
+// The approach lanes: one role, held by every lane Position of the carrier Facility (CV_APP1, CV_APP2 in the shipped file).
+const CV_LANES = [ROLES.CV_APP];
 
 const RECOVERY_STATES = ['STACK', 'COMMENCED', 'FINAL_APPROACH', 'DIRTY', 'BULLSEYE', 'CV_PATTERN', 'SIGNAL_CHARLIE', 'DROPPED'];
 
 const RECOVERY_STATE_OWNERS = {
-  STACK:          ['CV_MARSHAL'],
-  COMMENCED:      ['CV_MARSHAL'],
+  STACK:          [ROLES.CV_MARSHAL],
+  COMMENCED:      [ROLES.CV_MARSHAL],
   FINAL_APPROACH: CV_LANES,
   DIRTY:          CV_LANES,
   BULLSEYE:       CV_LANES,
   CV_PATTERN:     CV_LANES,
-  SIGNAL_CHARLIE: ['CV_PRIFLY'],
+  SIGNAL_CHARLIE: [ROLES.CV_PRIFLY],
 };
 
 const _present = (ctx, p) => ctx.isStaffed(p) || !!ctx.consolidatedAt(p);

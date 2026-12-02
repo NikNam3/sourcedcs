@@ -43,20 +43,20 @@ function makeCtx() {
       isStaffed: (id) => positionStore.isStaffed(id),
       consolidatedAt: (id) => positionStore.consolidatedAt(id),
       canMutate: (actingPositionId, opKind) => classPermission.canMutate(actingPositionId, opKind),
-      canCreateStripType: (actingPositionId, stripType) => permission.canCreateStripType(actingPositionId, stripType),
-      canActOnState: (actingPositionId, stripType, state) => permission.canActOnState(actingPositionId, stripType, state),
+      canCreateStripType: (actingPositionId, stripType) => classPermission.canCreateStripType(actingPositionId, stripType),
+      canActOnState: (actingPositionId, stripType, state) => classPermission.canActOnState(actingPositionId, stripType, state),
       isSelfCoordinated: (controllerId, id) => positionStore.isSelfCoordinated(controllerId, id),
       facilityId,
       peerBoard: (otherFacilityId) => (facilities.get(otherFacilityId) || {}).boardStore || null,
       coordinationEffect: (primitive) => coordination.coordinationEffect(primitive),
-      tofiCounterparts: (actingPositionId) => permission.tofiCounterparts(actingPositionId),
+      tofiCounterparts: (actingPositionId) => classPermission.tofiCounterparts(actingPositionId),
     };
     const boardStore = new BoardStore(flightDataStore, fullRules(rules));
     facilities.set(facilityId, { boardStore, positionStore });
   }
 
   return {
-    flightDataStore, facilityConfig,
+    flightDataStore, facilityConfig, permission: classPermission,
     boardStoreFor: (facilityId = facilityConfig.DEFAULT_FACILITY_ID) => (facilities.get(facilityId) || {}).boardStore || null,
     positionStoreFor: (facilityId = facilityConfig.DEFAULT_FACILITY_ID) => (facilities.get(facilityId) || {}).positionStore || null,
   };

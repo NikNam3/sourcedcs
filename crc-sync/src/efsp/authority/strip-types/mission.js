@@ -2,6 +2,8 @@
 
 // The MISSION strip-type family (authority registry, docs/adr/0095): states,
 // NLA table and state owners.
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
+const { ROLES } = require('../roles');
 
 // [SOURCE-DEFINED] — the guide's own mission lifecycle (the lifecycle list
 // under §3.4's [SOURCE-DEFINED] heading; §9.8 names it too). No staffing/
@@ -21,11 +23,11 @@ const MISSION_STATES = ['TASKED', 'AIRBORNE', 'ON_STATION', 'OFF_STATION', 'RTB'
 // itself; JTAC's absence alone is what makes it read-only (guide §4.1:
 // "MISSION (read-only)"), no separate mechanism needed.
 const MISSION_STATE_OWNERS = {
-  TASKED:     ['TAC_C2', 'GCI'],
-  AIRBORNE:   ['TAC_C2', 'GCI'],
-  ON_STATION: ['TAC_C2', 'GCI'],
-  OFF_STATION: ['TAC_C2', 'GCI'],
-  RTB:        ['TAC_C2', 'GCI'],
+  TASKED:     [ROLES.TAC_C2, ROLES.GCI],
+  AIRBORNE:   [ROLES.TAC_C2, ROLES.GCI],
+  ON_STATION: [ROLES.TAC_C2, ROLES.GCI],
+  OFF_STATION: [ROLES.TAC_C2, ROLES.GCI],
+  RTB:        [ROLES.TAC_C2, ROLES.GCI],
   // DROPPED is terminal — no NLA exists for it, so no entry is needed.
 };
 

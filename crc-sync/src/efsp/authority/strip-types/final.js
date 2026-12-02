@@ -2,7 +2,7 @@
 
 // The FINAL strip-type family (authority registry, S3-2): PAR's talk-down strip type (L18). The carrier used it until
 // docs/adr/0156 (its approach is now CV_RECOVERY's FINAL_APPROACH, DIRTY, BULLSEYE). PAR's state owners come from
-// positions/incirlik-military.js's `ownsStates`.
+// positions/incirlik-military.js's `ownsStates`, as roles (the owner tables are keyed by state and name roles, DES-ROLES §4.2).
 
 const FINAL_STATES = ['ON_FINAL', 'BOLTER_WAVEOFF', 'DROPPED'];
 

@@ -15,9 +15,11 @@ const bays = () => facilityConfig.getAllBays('INCIRLIK');
 const sfaBay = () => S.sfaBayOf(bays(), 'INCIRLIK');
 
 test('drift: who hands off to the final, who receives it, the label and the pool uses are the server\'s', () => {
-  assert.deepEqual([...S.FINAL_HANDOFF_SENDERS].sort(), permission.incirlikPositionsWith('handsOffToFinal').sort());
-  for (const id of S.FINAL_HANDOFF_SENDERS) assert.equal(permission.canHandOffToFinal(id), true, id);
-  assert.equal(S.FINAL_RECEIVER, permission.finalReceiver());
+  // The server names roles (DES-ROLES §4.2): the shipped Incirlik Positions holding them.
+  const incirlik = facilityConfig.getPositionSet('INCIRLIK');
+  assert.deepEqual([...S.FINAL_HANDOFF_SENDERS].sort(), incirlik.filter(id => permission.canHandOffToFinal(id)).sort());
+  const receivers = incirlik.filter(id => permission.capabilitiesFor(id) && permission.capabilitiesFor(id).capabilities.receivesFinal === true);
+  assert.deepEqual([S.FINAL_RECEIVER], receivers);
   assert.equal(S.FINAL_HANDOFF_LABEL, CONVERSIONS.PAR_HANDOFF.label);
   assert.deepEqual(S.SFA_USE, SFA_USE);
 });

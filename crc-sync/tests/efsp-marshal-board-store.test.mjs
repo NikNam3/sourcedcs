@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { classPermission } from './helpers/permission.mjs';
 
 // The recovery board's server half (docs/adr/0114): the time a flight commenced is stored and never rewritten, Delta (CV NATOPS
 // 6.4.9) moves holding flights only and tells the top of the stack first, Back to stack takes the next free slot at the top, a
@@ -15,7 +16,7 @@ const MIN = 60_000;
 function rig() {
   const t = { v: T0 };
   const clock = { now: () => t.v, source: 'TEST' };
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock });
+  const store = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock });
   let n = 0;
   const op = (o, pos = 'CV_MARSHAL') => store.apply({ clientMutationId: `m${n++}`, op: o }, pos, `u-${pos}`);
   const set = (field, value, pos = 'CV_PRIFLY') => op({ kind: 'SetCarrierState', field, value }, pos);

@@ -3,6 +3,8 @@
 // The OVERFLIGHT strip-type family (authority registry, docs/adr/0095): states,
 // NLA table, state owners, and the replica/sender states (replicaStateOnReceipt,
 // senderStateOnAccept below).
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
+const { ROLES } = require('../roles');
 
 // [SOURCE-DEFINED] (docs/adr/0087, superseding 0023's two-state lifecycle) —
 // the guide's own OVERFLIGHT lifecycle (EFSPImplementationGuide.md:214, itself
@@ -18,9 +20,9 @@ const OVERFLIGHT_STATES = ['INBOUND', 'IN_SECTOR', 'HANDED_OFF', 'DROPPED'];
 // (permission.js's CREATE_STRIP_TYPE_PERMISSIONS) may also act on it, same
 // "self-originator owns it" precedent as ARRIVAL's INBOUND row.
 const OVERFLIGHT_STATE_OWNERS = {
-  INBOUND:    ['AP', 'CTR'],
-  IN_SECTOR:  ['AP', 'CTR'],
-  HANDED_OFF: ['AP', 'CTR'],
+  INBOUND:    [ROLES.AP, ROLES.CTR],
+  IN_SECTOR:  [ROLES.AP, ROLES.CTR],
+  HANDED_OFF: [ROLES.AP, ROLES.CTR],
   // DROPPED is terminal — no NLA exists for it, so no entry is needed.
 };
 

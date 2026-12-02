@@ -29,7 +29,10 @@ function _applyCarrierHandoff(ctx, strip, kind, toPositionId, by, actingPosition
   const handsOn = row.to !== 'SAME';
   let dest = strip.ownerPositionId;
   if (handsOn) {
-    dest = toPositionId || (row.to.length === 1 ? row.to[0] : ctx.rules.carrierLaneFor(strip));
+    // The row names roles (docs/wip/DES-ROLES.md §4.2): a role one Position of this Facility holds is that Position; a
+    // role several hold (the approach lanes) is fed by the Marshal stack's lane rotation (carrierLaneFor), never the first.
+    const holders = row.to.length === 1 ? ctx.rules.positionsWithRole(row.to[0]) : [];
+    dest = toPositionId || (holders.length === 1 ? holders[0] : ctx.rules.carrierLaneFor(strip));
     if (!dest) return { ok: false, reason: 'NO_RECEIVING_POSITION', detail: 'no receiving Position present', strip };
   }
   const v = ctx.rules.validateCarrierHandoff(kind, {

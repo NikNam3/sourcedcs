@@ -137,7 +137,8 @@ class AirspaceStore extends SyncedStore {
    * @param {(airspaceId:string)=>number} [deps.routeOccupancyFor] the non-DROPPED Strips whose flight data's
    *   `military.mtr.designator` names the route (ADR 0098 §8). A count, never a warning.
    * @param {object} [deps.facilityLookup] `{hasFacility, positionsOf, facilityOfPosition}`, the hard reference check's eyes
-   * @param {{rowOf:(positionId:string)=>object}} [deps.authority] the airspace rows (authority/index.js's airspaceRowOf)
+   * @param {{rowOf:(positionId:string)=>object, classOf?:Function, editsCarrierState?:Function}} [deps.authority] the airspace
+   *   rows and the carrier-state editors (permission.js's createPermission airspaceRowFor, canEditCarrierState)
    * @param {(hullId:string)=>({lat:number, lon:number, found?:boolean}|null)} [deps.hullPosition] the live ship position
    *   (CarrierStore#getShipState), read lazily by the JURISDICTION query (ADR 0125); null while the hull is not found
    * @param {(flightDataId:string)=>({callsign:string|null, ifr:boolean, holders:{facilityId:string, positionId:string}[]}|null)} [deps.transitFlight]
@@ -153,6 +154,8 @@ class AirspaceStore extends SyncedStore {
     this._lookup = facilityLookup || { hasFacility: () => true, positionsOf: () => [], facilityOfPosition: () => null };
     this._rowOf = authority ? authority.rowOf : () => ({ create: null, edit: null, delete: null, use: false });
     this._classOf = (authority && authority.classOf) || (() => null); // docs/adr/0128: an MRU using agency decides transits
+    // A carrier circle is also edited by the Positions that edit the carrier's state (permission.js canEditCarrierState).
+    this._editsCarrierState = (authority && authority.editsCarrierState) || (() => false);
     this._transitFlight = transitFlight;
     this._byTheater = new Map(); // theater -> Map(airspaceId -> record)
     this._seeded = new Map();    // theater -> Set(airspaceId) imported from the standing list at least once
@@ -453,7 +456,7 @@ class AirspaceStore extends SyncedStore {
 
   // ── authority (the registry's rows, authority/airspace.js) ─────────────
 
-  _deps() { return { rowOf: this._rowOf, facilityOf: (id) => this._lookup.facilityOfPosition(id), positionsOf: (id) => this._lookup.positionsOf(id) || [], classOf: this._classOf }; }
+  _deps() { return { rowOf: this._rowOf, facilityOf: (id) => this._lookup.facilityOfPosition(id), positionsOf: (id) => this._lookup.positionsOf(id) || [], classOf: this._classOf, editsCarrierState: this._editsCarrierState }; }
   _principal(actor) { return actor.service ? { service: actor.service } : { positionId: actor.positionId }; }
   _isControlling(def, positionId) { return airspaceAuthority.isControlling(def, positionId); }
   _isUsing(def, positionId) { return airspaceAuthority.isUsing(def, positionId, this._deps()); }
