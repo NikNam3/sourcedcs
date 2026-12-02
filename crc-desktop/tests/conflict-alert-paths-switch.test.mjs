@@ -45,7 +45,7 @@ test('both switched off, the scope draws nothing for the alert (the data block s
 
 test('both switches are in the RADAR tab, paths on and the marker off by default', async () => {
   const html = fs.readFileSync(path.join(CLIENT_JS, '../index.html'), 'utf8');
-  const radar = html.slice(html.indexOf('id="stab-radar"'), html.indexOf('id="stab-srs"'));
+  const radar = html.slice(html.indexOf('id="stab-radar"'), html.indexOf('id="stab-tools"'));
   assert.match(radar, /id="set-ca-paths"/);
   assert.match(radar, /id="set-ca-marker"/);
   const { settings } = await freshGraph().import('settings.js');

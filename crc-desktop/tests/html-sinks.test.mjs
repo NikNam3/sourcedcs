@@ -14,7 +14,6 @@ const JS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app', 
 const ALLOWED = {
   'sync-connection.js': [/^_connFieldRow\(/],               // label, id and value all go through escapeHtml
   'update-required.js': [/^link$/, /^BTN2?$/],   // link is built with escapeHtml'd href and text; BTN* are style constants
-  'srs-radio.js': [/^modBadge$/],
   'airspace-geometry-editor.js': [/^sketchSvg\(/], // numbers only, by construction (airspace-geometry-model.js)                // built just above from escapeHtml'd parts
 };
 

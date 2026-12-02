@@ -2279,7 +2279,6 @@
    "saveSettings",
    "settings"
   ],
-  "srs-radio.js": [],
   "sync-connection.js": [
    "applyConnOverrides",
    "showConnWidget"

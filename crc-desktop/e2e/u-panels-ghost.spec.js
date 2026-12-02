@@ -22,12 +22,12 @@ function fakeToken(name) {
 
 const LEFT = { type: 'leaf', data: { views: ['track', 'radars'], activeView: 'radars', id: '2' }, size: 500 };
 const MAP = { type: 'leaf', data: { views: ['map'], activeView: 'map', id: '1' }, size: 900 };
-const RADIO = { type: 'leaf', data: { views: ['radio'], activeView: 'radio', id: '3' }, size: 200 };
+const RADIO = { type: 'leaf', data: { views: ['radio2'], activeView: 'radio2', id: '3' }, size: 200 };
 const PANELS = {
   map: { id: 'map', contentComponent: 'map', tabComponent: 'no-close', title: 'map' },
   track: { id: 'track', contentComponent: 'track', title: 'TRACK INFO' },
   radars: { id: 'radars', contentComponent: 'radars', title: 'PANELS' },
-  radio: { id: 'radio', contentComponent: 'radio', title: 'RADIO' },
+  radio2: { id: 'radio2', contentComponent: 'radio2', title: 'RADIO' },
   calls: { id: 'calls', contentComponent: 'calls', title: 'SQUAWK C/S' },
 };
 const layout = (left, map) => ({

@@ -2,9 +2,8 @@
 
 // The new radio panel's push-to-talk (S-RADIO-1 RQ12): the panel owns the PTT controller (ptt-controller.js: key,
 // blur, visibility, maximum transmit time), and its `post` becomes `engine.setPtt(down, target)`. The key is bound
-// only while this panel is the selected radio client (RQ11: `config.json` `radioClient`); until the supervisor joins
-// it to that choice, it binds none, so it never fights the old SRS panel for the same key. The PTT button works
-// either way. The intercom PTT key (docs/adr/0166 §1) has a controller of its own, keying only the intercom;
+// once the panel has started (it is the only radio client since ADR 0173); before that it binds none. The PTT button
+// works either way. The intercom PTT key (docs/adr/0166 §1) has a controller of its own, keying only the intercom;
 // radio-ptt-arbiter.js decides which of the two transmits when both are held.
 
 import { createPttController, PTT_MAX_TX_DEFAULT_S } from '../ptt-controller.js';
@@ -16,7 +15,7 @@ import { createPttArbiter } from './radio-ptt-arbiter.js';
 
 let _isClient = false;
 
-/** The supervisor calls this when the new client is the selected one (and with false when it is not). */
+/** initRadioPanel calls this with true when the panel starts (tests also call it with false). */
 export function setRadioPanelIsClient(on) { _isClient = !!on; }
 export function isRadioPanelClient() { return _isClient; }
 

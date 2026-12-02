@@ -31,7 +31,7 @@ test('the drawings and airport surface switches are on by default, in the Declut
   assert.equal(settings.airportSurface, true);
   assert.equal(settings.textMarksEnabled, false);
   const html = fs.readFileSync(path.join(CLIENT_JS, '../index.html'), 'utf8');
-  const declutter = html.slice(html.indexOf('id="stab-radar"'), html.indexOf('id="stab-srs"'));
+  const declutter = html.slice(html.indexOf('id="stab-radar"'), html.indexOf('id="stab-tools"'));
   for (const id of ['set-drawings', 'set-text-marks', 'set-airport-surface']) assert.match(declutter, new RegExp(`id="${id}"`));
   assert.equal(html.match(/id="set-text-marks"/g).length, 1);
 });

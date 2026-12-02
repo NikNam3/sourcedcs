@@ -8,7 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
-  launchModePath, readLaunchMode, writeLaunchMode, modeFromArgs, resolveLaunchMode, radioClientFor, windowFor, relaunchOptions,
+  launchModePath, readLaunchMode, writeLaunchMode, modeFromArgs, resolveLaunchMode, windowFor, relaunchOptions,
   appImageRelaunch, switchLaunchMode,
 } = require('../launch-mode');
 
@@ -64,13 +64,6 @@ test('the last flag wins; other arguments are no flags', () => {
   assert.equal(modeFromArgs(['crc', '--full', '--radio-only']), 'radio');
   assert.equal(modeFromArgs(['crc', '--radio-only', '--full']), 'full');
   assert.equal(modeFromArgs(['crc', '.', '--no-sandbox', '--radio', 'full']), null);
-});
-
-test('radio-only always runs the built-in radio; full keeps what config.json chose', () => {
-  assert.equal(radioClientFor('radio', 'lxsrs'), 'node');
-  assert.equal(radioClientFor('radio', 'node'), 'node');
-  assert.equal(radioClientFor('full', 'lxsrs'), 'lxsrs');
-  assert.equal(radioClientFor('full', 'node'), 'node');
 });
 
 test('each mode has its window', () => {

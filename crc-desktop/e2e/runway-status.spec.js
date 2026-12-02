@@ -57,8 +57,6 @@ async function controller(browser, signedOn, name) {
   _contexts.push(ctx);
   const page = await ctx.newPage();
   const { consoleErrors } = await openPanel(page, { signedOn, controller: name });
-  // The radio strip stays open: closing it makes srs-radio.js throw on every
-  // poll (docs/wip/L1b.md, Findings), which would drown the console check.
   _errors.push({ name, consoleErrors });
   return page;
 }

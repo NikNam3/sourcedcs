@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[2] / "python-pkg"))
+sys.path.insert(0, str(HERE.parents[3] / "lxsrs_v2"))  # the repo's lxsrs_v2/, the reference the Node port is checked against
 
 import numpy as np  # noqa: E402
 from lxsrs_v2.audio import VoiceProcessor  # noqa: E402

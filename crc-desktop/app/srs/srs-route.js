@@ -35,7 +35,6 @@ function isAllowed(req, port) {
  * @param {import('http').Server} server
  * @param {object} o
  * @param {number} o.port this server's port (the Origin check)
- * @param {boolean} o.enabled config.json `radioClient` is 'node' (S-RADIO-1 RQ11); off, the socket only says so
  * @param {string} o.srsHost @param {number} o.srsPort
  * @param {Function} [o.createSession] for tests
  * @param {(msg:string) => void} [o.log]
@@ -63,12 +62,8 @@ function attachSrsRoute(server, o) {
     let session = null;
     const sendState = (s) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type: 'state', ...s })); };
 
-    if (!o.enabled) {
-      sendState({ connected: false, enabled: false, error: 'the built-in radio is off (config.json radioClient is not "node")' });
-      return;
-    }
     if (!o.srsHost || !o.srsPort) {
-      sendState({ connected: false, enabled: true, error: 'no SRS server configured (config.json srsHost, srsPort)' });
+      sendState({ connected: false, error: 'no SRS server configured (config.json srsHost, srsPort)' });
       return;
     }
 
@@ -86,7 +81,7 @@ function attachSrsRoute(server, o) {
         session = makeSession({
           host: o.srsHost, port: o.srsPort, guid, debug: process.env.CRC_SRS_DEBUG === '1',
           name: typeof msg.name === 'string' && msg.name.trim() ? msg.name.trim().slice(0, 64) : DEFAULT_NAME,
-          onState: (s) => sendState({ enabled: true, ...s }),
+          onState: (s) => sendState(s),
           onRx: ({ header, opus }) => { if (ws.readyState === ws.OPEN) ws.send(encodeFrame(header, opus)); },
           log,
         });

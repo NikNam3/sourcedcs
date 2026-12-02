@@ -4,9 +4,5 @@
   "casdoorEndpoint": "https://auth.sourcedcs.page",
   "srsHost": "server.sourcedcs.page",
   "srsPort": 5002,
-  "srsApiPort": 5003,
-  "wsPort": 3100,
-  "freqs": ["251.000", "305.500"],
-  "txFreq": "251.000",
-  "defaultFreq": "251.000"
+  "wsPort": 3100
 }
