@@ -337,7 +337,14 @@ test('U3: COMMS: and CTRL: are grey with no background on both sides of an accep
     await startAction(s, 'Coordinate…');
     const popover = ctr.locator('.efsp-coordinate-popover');
     await popover.locator('.efsp-coordinate-primitive-select').selectOption('HANDOFF');
-    await popover.locator('.efsp-coordinate-send-btn').dispatchEvent('click');
+    // CTR's ARRIVAL goes to AP or the carrier's Marshal (DES-ROLES §4.2a): nothing preselected. INCIRLIK, whose one
+    // receiver is AP (shown as text, no Position select).
+    const send = popover.locator('.efsp-coordinate-send-btn');
+    await expect(send).toBeDisabled();
+    await popover.locator('.efsp-coordinate-facility-select').selectOption('INCIRLIK');
+    await expect(popover.locator('.efsp-coordinate-receiver')).toHaveText('AP');
+    await expect(send).toHaveText('Hand off to AP');
+    await send.dispatchEvent('click');
     await popover.waitFor({ state: 'detached' });
     await openBay(ap, 'AP', 'ap-coordination');
     await stripOf(ap, cs).getByRole('button', { name: 'Accept Hand Off' }).click();
