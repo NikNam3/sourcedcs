@@ -26,6 +26,14 @@
     "JTAC": "M"
   },
   "consolidation": {},
+  "tofiPartners": {
+    "TAC_C2": [
+      "CTR"
+    ],
+    "GCI": [
+      "CTR"
+    ]
+  },
   "handBack": {
     "AIC": "TAC_C2",
     "GCI": "TAC_C2",

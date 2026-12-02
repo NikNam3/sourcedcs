@@ -31,6 +31,8 @@ const family = {
   senderStateOnAccept: null,
   coordinationEligibleState: undefined, // ADR 0146: handed off inside the Facility by VfrHandoff, not the cross-Facility primitives
   tofiEligibleState: undefined,
+  // DES-ROLES §4.2a: which topology keys a HANDOFF of this strip type follows (topology.js); null = not coordinated
+  handoffDirection: null,
   splitEligibleStates: [],
   joinEligibleStates: [],
   groundStates: [],

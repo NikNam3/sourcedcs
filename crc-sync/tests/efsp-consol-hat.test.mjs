@@ -52,8 +52,8 @@ test('hatOffers rides the snapshot, the staffing re-send and a mutation delta th
   assert.equal(standing(efsp, 'GC').length, 0, 'CD is staffed: no offer');
 
   const left = hold(efsp, c.CD.session, 'INCIRLIK', []);
-  assert.deepEqual(offersAt(left, 'GC'), [{ positionId: 'CD', count: 1, onRunway: 0, observersFirst: false }], 'the staffing re-send');
-  assert.deepEqual(standing(efsp, 'GC'), [{ positionId: 'CD', count: 1, onRunway: 0, observersFirst: false }], 'the snapshot');
+  assert.deepEqual(offersAt(left, 'GC'), [{ positionId: 'CD', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }], 'the staffing re-send');
+  assert.deepEqual(standing(efsp, 'GC'), [{ positionId: 'CD', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }], 'the snapshot');
   const sess = c.GC.session;
   const snap = efsp.snapshotFor(sess);
   assert.deepEqual(snap.self, { controllerId: 'c-GC' });
@@ -83,7 +83,7 @@ test('W1 CD leaves with VIPER1 held, GC staffed: it stays CD\'s, GC is offered C
   assert.deepEqual(left.ack.warnings, [{ positionId: 'CD', count: 1, offeredTo: 'GC' }]);
   assert.equal(strip(efsp, cleared).ownerPositionId, 'CD');
   assert.ok(!strip(efsp, cleared).consolidatedFrom);
-  assert.deepEqual(offersAt(left, 'GC'), [{ positionId: 'CD', count: 1, onRunway: 0, observersFirst: false }]);
+  assert.deepEqual(offersAt(left, 'GC'), [{ positionId: 'CD', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }]);
   // GC acting as CD is refused before the hat is taken, and works after.
   assert.equal(act(efsp, c.GC, 'CD', strip(efsp, cleared), { kind: 'SetState', toState: 'HELD' }).reason, 'NOT_HOLDING_POSITION');
   const taken = hold(efsp, c.GC.session, 'INCIRLIK', ['GC', 'CD']);
@@ -101,7 +101,7 @@ test('W2 OPS sends a flight to CD while CD is empty and GC staffed: delivered to
   assert.equal(res.ack.strip.ownerPositionId, 'CD');
   assert.deepEqual(res.ack.warnings.map(w => w.code), ['UNSTAFFED_RECEIVER']);
   assert.match(res.ack.warnings[0].detail, /CD is unstaffed: offered to GC/);
-  assert.deepEqual(offersAt(res, 'GC'), [{ positionId: 'CD', count: 1, onRunway: 0, observersFirst: false }], 'the delta carries the changed offers');
+  assert.deepEqual(offersAt(res, 'GC'), [{ positionId: 'CD', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }], 'the delta carries the changed offers');
   s = strip(efsp, s);
   assert.equal(s.ownerPositionId, 'CD');
 });
@@ -114,7 +114,7 @@ test('W3 LC leaves with VIPER1 in LUAW, AP staffed: both stay LC\'s, the ack nam
   assert.deepEqual(left.ack.warnings, [{ positionId: 'LC', count: 1, offeredTo: 'AP', onRunway: 1 }]);
   assert.equal(strip(efsp, dep).ownerPositionId, 'LC');
   assert.equal(strip(efsp, dep).state, 'LUAW');
-  assert.deepEqual(offersAt(left, 'AP'), [{ positionId: 'LC', count: 1, onRunway: 1, observersFirst: false }]);
+  assert.deepEqual(offersAt(left, 'AP'), [{ positionId: 'LC', facilityId: 'INCIRLIK', count: 1, onRunway: 1, observersFirst: false }]);
   const taken = hold(efsp, c.AP.session, 'INCIRLIK', ['AP', 'LC']);
   assert.deepEqual(taken.ack.combination.with, ['AP']);
   assert.equal(taken.ack.combination.luaw, true, 'the combination is warned, severe while LUAW is in use');
@@ -208,7 +208,7 @@ test('W7 sign-on later: GC leaves with Strips while nobody holds LC or AP; a con
   assert.deepEqual(left.ack.warnings, [{ positionId: 'GC', count: 1, offeredTo: null }]);
   assert.deepEqual(standing(efsp, 'LC'), []);
   const later = hold(efsp, person('late-lc'), 'INCIRLIK', ['LC']);
-  assert.deepEqual(offersAt(later, 'LC'), [{ positionId: 'GC', count: 1, onRunway: 0, observersFirst: false }]);
+  assert.deepEqual(offersAt(later, 'LC'), [{ positionId: 'GC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }]);
 });
 
 test('W8 a combined controller signs off one of two: A holds LC+GC, signs off GC with a Strip; the offer is derived to A (self), B at AP is not offered it', () => {
@@ -223,7 +223,7 @@ test('W8 a combined controller signs off one of two: A holds LC+GC, signs off GC
   assert.equal(offersAt(left, 'AP').length, 0, 'B is not prompted');
   // A signs off LC too: GC's first staffed member is now AP (LC unstaffed with Strips? it owns none)
   const both = hold(efsp, a, 'INCIRLIK', []);
-  assert.deepEqual(offersAt(both, 'AP'), [{ positionId: 'GC', count: 1, onRunway: 0, observersFirst: false }]);
+  assert.deepEqual(offersAt(both, 'AP'), [{ positionId: 'GC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }]);
 });
 
 test('W9 A holds LC+GC and signs off LC with a LUAW departure, keeps GC; B holds AP: stays LC\'s, B offered LC with the runway count', () => {
@@ -235,7 +235,7 @@ test('W9 A holds LC+GC and signs off LC with a LUAW departure, keeps GC; B holds
   jumpTo(efsp, { session: a, facilityId: 'INCIRLIK' }, 'LC', s, 'LUAW');
   const left = hold(efsp, a, 'INCIRLIK', ['GC']);
   assert.deepEqual(left.ack.warnings, [{ positionId: 'LC', count: 1, offeredTo: 'AP', onRunway: 1 }]);
-  assert.deepEqual(offersAt(left, 'AP'), [{ positionId: 'LC', count: 1, onRunway: 1, observersFirst: false }]);
+  assert.deepEqual(offersAt(left, 'AP'), [{ positionId: 'LC', facilityId: 'INCIRLIK', count: 1, onRunway: 1, observersFirst: false }]);
 });
 
 test('W10 reconnect: the snapshot a reconnecting session gets carries the standing offer and its own controllerId', () => {
@@ -293,7 +293,7 @@ test('W15 an Observer sits at GC; GC\'s Primary signs off with Strips; LC staffe
   const gc = entries(left).find(p => p.positionId === 'GC');
   assert.equal(gc.primary, null);
   assert.deepEqual(gc.observers.map(o => o.controllerId), ['obs']);
-  assert.deepEqual(offersAt(left, 'LC'), [{ positionId: 'GC', count: 1, onRunway: 0, observersFirst: true }], 'observersFirst: the Observer is offered it before LC');
+  assert.deepEqual(offersAt(left, 'LC'), [{ positionId: 'GC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: true }], 'observersFirst: the Observer is offered it before LC');
   const taken = hold(efsp, obs, 'INCIRLIK', ['GC']);
   assert.equal(efsp.positionStoreFor('INCIRLIK').primaryOf('GC'), 'obs');
   assert.equal(offersAt(taken, 'LC').length, 0);
@@ -315,7 +315,7 @@ test('W17 the hat-taker is an Observer elsewhere: B observes LC (A is Primary), 
   hold(efsp, b, 'INCIRLIK', ['LC']);
   departureAt(efsp, c, 'W17', 'LC', 'lc-runway-queue', 'rwy-05', 'RUNWAY_QUEUE');
   const left = hold(efsp, c.LC.session, 'INCIRLIK', []);
-  assert.deepEqual(offersAt(left, 'AP'), [{ positionId: 'LC', count: 1, onRunway: 0, observersFirst: true }]);
+  assert.deepEqual(offersAt(left, 'AP'), [{ positionId: 'LC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: true }]);
   assert.deepEqual(entries(left).find(p => p.positionId === 'LC').observers.map(o => o.controllerId), ['B']);
 });
 
@@ -413,8 +413,10 @@ test('onRunway counts a DEPARTURE in LUAW and an ARRIVAL in FINAL, not DEPARTED 
   const store = new PositionStore(['LC', 'AP', 'AIC', 'TAC_C2'], { consolidation: { LC: ['AP'] }, handBack: { AIC: 'TAC_C2' } });
   store.setSignedOnPositions('a', 'A', ['AP']);
   store.setSignedOnPositions('t', 'T', ['TAC_C2']);
-  assert.deepEqual(combination.hatOffersFor(store, 'AP', strips), [{ positionId: 'LC', count: 4, onRunway: 2, observersFirst: false }]);
-  assert.deepEqual(combination.hatOffersFor(store, 'TAC_C2', strips), [], 'a handBack source is never offered');
+  const stores = [['F', store]];
+  const stripsOf = () => strips;
+  assert.deepEqual(combination.hatOffersFor(stores, 'AP', stripsOf), [{ positionId: 'LC', facilityId: 'F', count: 4, onRunway: 2, observersFirst: false }]);
+  assert.deepEqual(combination.hatOffersFor(stores, 'TAC_C2', stripsOf), [], 'a handBack source is never offered');
   store.setSignedOnPositions('l', 'L', ['LC']);
-  assert.deepEqual(combination.hatOffersFor(store, 'AP', strips), [], 'LC is staffed: no offer');
+  assert.deepEqual(combination.hatOffersFor(stores, 'AP', stripsOf), [], 'LC is staffed: no offer');
 });

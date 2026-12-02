@@ -61,20 +61,26 @@ function actsCombinedAtLocal(positionStore, actingPositionId, controllerId, role
 }
 
 /**
- * The hats `positionId`'s Primary is offered (docs/adr/0110 §3, §6): each unstaffed Position whose first staffed `consolidation`
- * member is `positionId` and that still owns a live Strip. A TACTICAL `handBack` source is never offered (its Strips move).
- * `observersFirst` is true when the Position has Observers, who are offered Primary there before this.
- * @param {object[]} strips the Facility's Strips (any state; DROPPED is ignored)
- * @returns {{positionId:string, count:number, onRunway:number, observersFirst:boolean}[]}
+ * The hats `positionId`'s Primary is offered (docs/adr/0110 §3, §6): each unstaffed Position, of any Facility (docs/adr/0132
+ * §5), whose first staffed `consolidation` member is `positionId` and that still owns a live Strip. A TACTICAL `handBack`
+ * source is never offered (its Strips move). `observersFirst` is true when the Position has Observers, who are offered
+ * Primary there before this. In Facility order, then each Facility's `positions` order.
+ * @param {Iterable<[string, object]>} positionStores every Facility's `[facilityId, PositionStore]`
+ * @param {(facilityId:string) => object[]} stripsOf a Facility's Strips (any state; DROPPED is ignored)
+ * @returns {{positionId:string, facilityId:string, count:number, onRunway:number, observersFirst:boolean}[]}
  */
-function hatOffersFor(positionStore, positionId, strips) {
+function hatOffersFor(positionStores, positionId, stripsOf) {
   const out = [];
-  for (const q of positionStore.positionIds()) {
-    if (q === positionId || positionStore.isStaffed(q) || positionStore.hasHandBack(q)) continue;
-    if (positionStore.hatTakerOf(q) !== positionId) continue;
-    const owned = (strips || []).filter(s => s.ownerPositionId === q && s.state !== 'DROPPED');
-    if (owned.length === 0) continue;
-    out.push({ positionId: q, count: owned.length, onRunway: onRunwayCount(owned), observersFirst: positionStore.observersOf(q).length > 0 });
+  for (const [facilityId, positionStore] of positionStores) {
+    let strips = null;
+    for (const q of positionStore.positionIds()) {
+      if (q === positionId || positionStore.isStaffed(q) || positionStore.hasHandBack(q)) continue;
+      if (positionStore.hatTakerOf(q) !== positionId) continue;
+      if (strips === null) strips = stripsOf(facilityId) || [];
+      const owned = strips.filter(s => s.ownerPositionId === q && s.state !== 'DROPPED');
+      if (owned.length === 0) continue;
+      out.push({ positionId: q, facilityId, count: owned.length, onRunway: onRunwayCount(owned), observersFirst: positionStore.observersOf(q).length > 0 });
+    }
   }
   return out;
 }

@@ -356,24 +356,40 @@ function luawWhileCombined(positionStore, actingPositionId, controllerId, result
 }
 
 /**
- * Every Position entry of a Facility as the wire carries it: the store's own plus `facilityId` and the standing `hatOffers`
- * (docs/adr/0110 §6). The one place Positions are serialised.
+ * Every Position entry of a Facility as the wire carries it: the store's own plus `facilityId`, its `role` (the facility
+ * file's positionRoles, docs/adr/0172 §4) and the standing `hatOffers` (docs/adr/0110 §6). The one place Positions are serialised.
  */
 function positionsWire(ctx, facilityId) {
   const positionStore = ctx.positionStoreFor(facilityId);
-  const strips = ctx.boardStoreFor(facilityId).getAll();
-  return positionStore.getAll().map(p => ({ ...p, facilityId, hatOffers: combination.hatOffersFor(positionStore, p.positionId, strips) }));
+  const stores = allPositionStores(ctx);
+  const stripsOf = stripsOfFor(ctx);
+  const { roleOf } = ctx.facilityConfig;
+  return positionStore.getAll().map(p => ({ ...p, facilityId, role: roleOf(p.positionId), hatOffers: combination.hatOffersFor(stores, p.positionId, stripsOf) }));
 }
 
-/** Per Facility, the offers standing now as a string: a before/after compare says whether a round trip changed any (docs/adr/0110 §6). */
+/** Every Facility's `[facilityId, PositionStore]` that has a Board, in Facility order: where an offer can come from (docs/adr/0132 §5). */
+function allPositionStores(ctx) {
+  return ctx.facilityConfig.getFacilityIds()
+    .filter(id => ctx.positionStoreFor(id) && ctx.boardStoreFor(id))
+    .map(id => [id, ctx.positionStoreFor(id)]);
+}
+
+/** A Facility's Strips, each Board read once per call of the function returned. */
+function stripsOfFor(ctx) {
+  const cache = new Map();
+  return (facilityId) => {
+    if (!cache.has(facilityId)) cache.set(facilityId, ctx.boardStoreFor(facilityId).getAll());
+    return cache.get(facilityId);
+  };
+}
+
+/** Per Facility, the offers its Positions stand to take now as a string: a before/after compare says whether a round trip changed any (docs/adr/0110 §6). */
 function offersSignature(ctx) {
   const out = new Map();
-  for (const facilityId of ctx.facilityConfig.getFacilityIds()) {
-    const positionStore = ctx.positionStoreFor(facilityId);
-    const boardStore = ctx.boardStoreFor(facilityId);
-    if (!positionStore || !boardStore) continue;
-    const strips = boardStore.getAll();
-    out.set(facilityId, JSON.stringify(positionStore.positionIds().map(id => [id, positionStore.observersOf(id).length > 0, combination.hatOffersFor(positionStore, id, strips)])));
+  const stores = allPositionStores(ctx);
+  const stripsOf = stripsOfFor(ctx);
+  for (const [facilityId, positionStore] of stores) {
+    out.set(facilityId, JSON.stringify(positionStore.positionIds().map(id => [id, positionStore.observersOf(id).length > 0, combination.hatOffersFor(stores, id, stripsOf)])));
   }
   return out;
 }
@@ -398,11 +414,12 @@ function _handleSetPositions(ctx, session, msg, persist) {
     return refuse('FACILITY_MISMATCH', foreign.map(id => `${id} is a Position of ${ctx.facilityConfig.facilityOf(id)}, not ${facilityId}`).join('; '));
   }
   const staffedBefore = new Set(facilityConfig_positionIds(ctx, facilityId).filter(id => positionStore.isStaffed(id)));
+  const offersBefore = offersSignature(ctx);
   const { signedOn: actuallySignedOn, vacated } = positionStore.setSignedOnPositions(session.controllerId, session.who, signedOn);
 
   // A takeover (a sign-on that ended an absent Primary's held entry) is a sign-off of that Position too: same effects.
   const takenOver = positionStore.drainTakenOver();
-  const fx = staffingChanged(ctx, session.controllerId, [{ facilityId, signedOn: actuallySignedOn, vacated: [...vacated, ...takenOver], staffedBefore }], persist);
+  const fx = staffingChanged(ctx, session.controllerId, [{ facilityId, signedOn: actuallySignedOn, vacated: [...vacated, ...takenOver], staffedBefore }], persist, offersBefore);
   const { warnings } = fx.byFacility.get(facilityId);
   const result = {
     // docs/adr/0105: `combination` is the warning for one controller holding LC with GC or CD (null otherwise), and
@@ -422,12 +439,14 @@ function _handleSetPositions(ctx, session, msg, persist) {
  *
  * `changes` is `[{ facilityId, signedOn, vacated, staffedBefore }]`, one per Facility whose staffing moved, the Position
  * store already updated. Does: (1) a Position left unstaffed with Strips warns who is offered its hat (nothing moves; TACTICAL hands the Strips back, docs/adr/0110); (2) a Position that gained a Primary gets its routed-away Strips back; (3) the control invariant is repaired on
- * every Facility's Board (docs/adr/0101, sign-off is never blocked, DR-6); (4) the other Boards' touched Strips are sent;
- * (5) the Board is persisted when 1-3 changed it.
+ * every Facility's Board (docs/adr/0101, sign-off is never blocked, DR-6); (4) the other Boards' touched Strips are sent, and so are another Board's Strips whose NLA status the staffing change moved;
+ * (5) the Board is persisted when 1-3 changed it; (6) another Facility whose Positions' hat offers moved (`offersBefore`,
+ * offersSignature's, read before the change: a consolidation list may name another Facility's Position, docs/adr/0132 §5)
+ * gets its Positions again.
  * @returns {{byFacility: Map, primary: Map, peer: object[]}} per changed Facility `{warnings}`,
  *   its full-Board delta, and the other Boards' deltas. The hat offers are standing state on the Position entries (docs/adr/0110), not frames.
  */
-function staffingChanged(ctx, controllerId, changes, persist) {
+function staffingChanged(ctx, controllerId, changes, persist, offersBefore = null) {
   const byFacility = new Map();
   const changed = new Set(changes.map(c => c.facilityId));
   let boardChanged = false;
@@ -481,13 +500,26 @@ function staffingChanged(ctx, controllerId, changes, persist) {
   }
 
   // A repair writes both halves of an exchange, so it touches the OTHER Facility's Board whichever side lost its holder:
-  // what any Board that is not re-sent in full touched is sent in this round trip, to the sessions that read it.
+  // what any Board that is not re-sent in full touched is sent in this round trip, to the sessions that read it. So is
+  // every live Strip there whose NLA status moved (F-408 across Facilities: a DEPARTED Strip handed to this Facility's
+  // Position, a Strip whose receiver one of its Positions covers, docs/adr/0132 §5), as the NLA sweep would find it.
   const peer = [];
   for (const id of ctx.facilityConfig.getFacilityIds()) {
     if (changed.has(id)) continue;
     const b = ctx.boardStoreFor(id);
     const touched = b ? b.drainTouched() : [];
-    if (touched.length) peer.push(boardDelta(ctx, b, id, touchedStrips(ctx, b, id, touched, null), []));
+    const moved = b && ctx.nlaStatusMonitor ? ctx.nlaStatusMonitor.movedStripIds(id) : [];
+    const ids = [...new Set([...touched, ...moved])];
+    if (ids.length) peer.push(boardDelta(ctx, b, id, touchedStrips(ctx, b, id, ids, null), []));
+  }
+  if (offersBefore) {
+    const offersAfter = offersSignature(ctx);
+    for (const [id, after] of offersAfter) {
+      if (changed.has(id) || after === offersBefore.get(id)) continue;
+      const own = peer.find(f => f.facilityId === id);
+      if (own) own.positions = { updated: positionsWire(ctx, id) };
+      else peer.push(boardDelta(ctx, ctx.boardStoreFor(id), id, { updated: [], gone: [] }, [], positionsWire(ctx, id)));
+    }
   }
 
   // The re-send carries every live Strip (taking or giving up a Position changes who is there to receive a transfer, which
@@ -515,6 +547,7 @@ function staffingChanged(ctx, controllerId, changes, persist) {
  */
 function signOffController(ctx, controllerId, persist) {
   const changes = [];
+  const offersBefore = offersSignature(ctx);
   for (const facilityId of ctx.facilityConfig.getFacilityIds()) {
     const positionStore = ctx.positionStoreFor(facilityId);
     if (!positionStore) continue;
@@ -523,7 +556,7 @@ function signOffController(ctx, controllerId, persist) {
     if (vacated.length) changes.push({ facilityId, signedOn: [], vacated, staffedBefore });
   }
   if (changes.length === 0) return { broadcasts: [] };
-  const fx = staffingChanged(ctx, controllerId, changes, persist);
+  const fx = staffingChanged(ctx, controllerId, changes, persist, offersBefore);
   const [first, ...rest] = changes.map(c => fx.primary.get(c.facilityId));
   return { broadcasts: skeleton.orderSlots({ primary: first, peer: [...rest, ...fx.peer] }) };
 }
@@ -727,8 +760,11 @@ function _fullSnapshotMessage(ctx) {
 
   return {
     version: VERSION, type: 'efsp-snapshot',
-    // The default Facility comes first (docs/adr/0104): a client selects `facilities[0]`.
+    // Every Facility in display order, RANGES last (docs/adr/0172).
     facilities: facilityIds,
+    // How the Facilities hand to each other, and every Position's role (docs/adr/0172 §4): read off the facility files
+    // at each snapshot, RANGES last with displayOrder null. Config, so snapshot only.
+    facilityTopology: facilityConfig.topology.wireTopology(),
     boardSeqByFacility,
     boardEpochByFacility,
     // Every other store's seq and lifetime, by snapshot key (docs/adr/0106).
@@ -741,7 +777,7 @@ function _fullSnapshotMessage(ctx) {
     airportSurfacePositions: facilityConfig.allAirportSurfacePositions ? facilityConfig.allAirportSurfacePositions() : {},
     // The Block writes a Position may make on a Strip it does not hold (permission.js mayActBesideOwner): the client names
     // that Position as the acting one, and leaves the cell read-only when it holds none of them. Rules, snapshot only.
-    // `positions` names roles now (DES-ROLES §4.2), which equal the shipped Position ids; the client keeps ids until slice 4.
+    // `positions` names roles (DES-ROLES §4.2): the client matches them against the role on each Position entry.
     nonOwnerBlockWrites: permission.NON_OWNER_BLOCK_WRITES.map(r => ({ blockId: r.blockId, stripType: r.stripType, positions: [...r.positions] })),
     positions, bays, strips,
     flightDataList: flightDataStore.getAll(),

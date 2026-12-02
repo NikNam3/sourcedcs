@@ -11,7 +11,7 @@ const REQUIRED_RULES = [
   'canHandOffToFinal', 'canRecordFinalCall', 'carrierAppendFlight', 'carrierApplyEffect', 'carrierCase', 'carrierCaseOf', 'carrierInStack',
   'carrierLaneFor', 'carrierRetireFlight', 'carrierHandoffs', 'computeNla', 'coordinationBayFor', 'coordinationEffect',
   'conversionFor', 'coordinationEligibleState', 'correlationHolderOfTrack', 'bindTrackOnStart', 'endTrackBinding', 'consolidatedAt', 'divertDestinationFor', 'drainMarsaRegimeWrites', 'facilityId', 'fieldAirport', 'formationEligibility', 'runwayStatusFor',
-  'handBackTargetsFor', 'handBackTo', 'isAirspaceUsingAgency', 'isBlockVisible', 'isStaffed', 'isSelfCoordinated', 'isValidStripType', 'isValidState',
+  'handBackTargetsFor', 'handBackTo', 'handoffTargets', 'isAirspaceUsingAgency', 'isBlockVisible', 'isStaffed', 'isSelfCoordinated', 'isValidStripType', 'isValidState',
   'liveStripsForFlightData', 'marsaInterlockFor', 'mayActBesideOwner', 'peerBoard', 'receiverFor', 'regimeLocation', 'resolveBlockTarget', 'retireMarsaForFlightData', 'roleOf',
   'sfaFrequencyFor', 'sfaRackFor', 'sfaRackWithoutFrequency', 'standingReleases', 'tofiCounterparts',
   'tofiEligibleState', 'validateCarrierHandoff', 'voidMarsaForAssignment',

@@ -3,10 +3,9 @@
 // the role's answers with no edit to any table, and the carrier's two approach lanes share one row.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import { createRequire } from 'node:module';
 import { withPaths, FACILITIES } from './helpers/with-paths.mjs';
+import { testfield, writeFacility } from './helpers/fixture-facilities.mjs';
 
 const require = createRequire(import.meta.url);
 const { createFacilityConfig } = require('../src/efsp/facility-config.js');
@@ -19,23 +18,8 @@ const { TACTICAL_CAPABILITIES } = require('../src/efsp/authority/positions/tacti
 const { CARRIER_CAPABILITIES } = require('../src/efsp/authority/positions/carrier.js');
 const { INCIRLIK_CAPABILITIES } = require('../src/efsp/authority/positions/incirlik-military.js');
 
-/** A Facility only in the facility directory: Incirlik's ground roles under new ids. */
-function testfield() {
-  const roles = { TF_OPS: 'OPS', TF_CD: 'CD', TF_GC: 'GC', TF_LC: 'LC' };
-  const ids = Object.keys(roles);
-  return {
-    facility: 'TESTFIELD', displayOrder: 5, positions: ids,
-    positionClasses: { TF_OPS: 'BASOPS', TF_CD: 'MILITARY_ATC', TF_GC: 'MILITARY_ATC', TF_LC: 'MILITARY_ATC' },
-    positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {},
-    positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
-    bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
-  };
-}
-
 const paths = withPaths('efsp-rules-by-role-', FACILITIES);
-fs.mkdirSync(paths.file('facilities'), { recursive: true });
-fs.writeFileSync(path.join(paths.file('facilities'), 'efsp-facility-testfield.json'), JSON.stringify(testfield()));
+writeFacility(paths.file('facilities'), testfield()); // a Facility only in the facility directory
 const facilityConfig = createFacilityConfig({ env: paths.env });
 const permission = permissionModule.createPermission({ classOf: facilityConfig.getPositionClass, directory: permissionModule.directoryOf(facilityConfig) });
 const KINDS = [...new Set([...OP_KINDS, 'CreateStrip', 'TOFI', 'HANDOFF', 'ControlRelease', 'TransferStrip', 'SetBlock'])];

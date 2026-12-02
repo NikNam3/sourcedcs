@@ -26,9 +26,12 @@ const { WALL_CLOCK } = require('../mission-clock');
 class PositionStore {
   /**
    * @param {string[]} positionIds — the fixed Position set, e.g. ['OPS','CD','GC','LC'] (a Facility's Position set)
-   * @param {{consolidation?:object, handBack?:object}} maps — `consolidation`: who is offered a Position's hat, in order, e.g. { CD:['GC','LC','AP'] } (docs/adr/0110; read, never walked); `handBack`: the TACTICAL one-hop reassignment, e.g. { AIC:'TAC_C2' }. A Position in neither (like OPS) has nobody to take it.
+   * @param {{consolidation?:object, handBack?:object}} maps — `consolidation`: who is offered a Position's hat, in order, e.g. { CD:['GC','LC','AP'] } (docs/adr/0110; read, never walked), any Facility's ids (docs/adr/0132 §5); `handBack`: the TACTICAL one-hop reassignment, e.g. { AIC:'TAC_C2' }. A Position in neither (like OPS) has nobody to take it.
+   * @param {object} [opts] `staffedElsewhere(positionId)` answers for a Position of another Facility (its own store, read
+   *   when asked, so a later sign-on there shows); `consolidatedElsewhere(positionId)` is that store's consolidatedAt.
+   *   Both default to "nobody", the answer a lone store gives.
    */
-  constructor(positionIds, { consolidation = {}, handBack = {} } = {}, { clock = WALL_CLOCK, frequencies = {}, isAbsent = () => false } = {}) {
+  constructor(positionIds, { consolidation = {}, handBack = {} } = {}, { clock = WALL_CLOCK, frequencies = {}, isAbsent = () => false, staffedElsewhere = () => false, consolidatedElsewhere = () => null } = {}) {
     // docs/adr/0105: `{ <Position>: [ { label, mhz } ] }` from the facility config. Data only; nothing here acts on it.
     // A function is read at every use, so the runtime frequency table's changes show at once (docs/adr/0131).
     this._frequencies = frequencies || {};
@@ -49,12 +52,15 @@ class PositionStore {
     this._isAbsent = isAbsent;
     // Positions whose absent Primary a sign-on ended (the takeover): read once by the caller that owns the sign-off's effects.
     this._takenOver = [];
+    this._staffedElsewhere = staffedElsewhere;
+    this._consolidatedElsewhere = consolidatedElsewhere;
   }
 
   /** The Positions whose held (absent) Primary a sign-on has ended since the last call. */
   drainTakenOver() { const out = this._takenOver; this._takenOver = []; return out; }
 
   isStaffed(positionId) {
+    if (!this._positionIds.has(positionId)) return !!this._staffedElsewhere(positionId);
     const s = this._state.get(positionId);
     return !!(s && s.primary);
   }
@@ -80,10 +86,11 @@ class PositionStore {
    * sign-on grace counts as staffed.
    */
   consolidatedAt(positionId) {
+    if (!this._positionIds.has(positionId)) return this._consolidatedElsewhere(positionId) || null;
     return this.hatTakerOf(positionId) || this.handBackTo(positionId);
   }
 
-  /** The first member of `positionId`'s `consolidation` list that is staffed: who is offered its hat. null when none is (or it has no list). */
+  /** The first member of `positionId`'s `consolidation` list that is staffed (a member of another Facility through `staffedElsewhere`): who is offered its hat. null when none is (or it has no list). */
   hatTakerOf(positionId) {
     for (const id of this._consolidation[positionId] || []) if (this.isStaffed(id)) return id;
     return null;

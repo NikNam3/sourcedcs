@@ -62,8 +62,10 @@ test('holdsStripType must be a known strip type', () => {
 });
 
 test('consolidation is a list of offered Positions: known members, not itself, no repeats, non-empty, never a string', () => {
-  const a = shipped('INCIRLIK'); a.consolidation.CD = ['GC', 'NOPE'];
-  reject(a, 'consolidation.CD names unknown Position NOPE');
+  // A name outside the file is not refused here: consolidation may name another Facility's Position, which the
+  // check across the files judges (facility-schema-topology.js checkTopology, efsp-topology.test.mjs).
+  const a = shipped('INCIRLIK'); a.consolidation.CD = ['GC', 'CTR'];
+  assert.deepEqual(schema.validateFacilityConfig(a), { ok: true });
   const b = shipped('INCIRLIK'); b.consolidation.NOPE = ['CD'];
   reject(b, 'consolidation names unknown Position NOPE');
   const self = shipped('INCIRLIK'); self.consolidation.CD = ['GC', 'CD'];

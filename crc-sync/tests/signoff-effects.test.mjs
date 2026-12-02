@@ -106,7 +106,7 @@ test('grace expiry leaving GC unstaffed with Strips: LC\'s Primary is offered GC
   // The offer is standing state (docs/adr/0110): GC's Strips make LC's Position entry carry it, and every session is sent that entry.
   assert.equal(lc.frames.some(f => f.type === 'efsp-position-offer'), false, 'no one-shot frame any more');
   const entry = lc.frames.filter(f => f.type === 'efsp-board-delta').flatMap(f => f.positions ? f.positions.updated : []).find(p => p.positionId === 'LC');
-  assert.deepEqual(entry && entry.hatOffers, [{ positionId: 'GC', count: 1, onRunway: 0, observersFirst: false }], 'LC\'s Position entry carries the offer');
+  assert.deepEqual(entry && entry.hatOffers, [{ positionId: 'GC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }], 'LC\'s Position entry carries the offer');
   assert.equal(ops.frames.some(f => f.type === 'efsp-position-offer'), false);
 });
 
