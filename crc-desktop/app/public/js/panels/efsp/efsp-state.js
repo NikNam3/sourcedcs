@@ -8,6 +8,7 @@ import { _replaceMarsa, _resetMarsaState } from './marsa-state.js';
 import { _replaceRunwayStatuses, _resetRunwayStatusState } from './runway-status-state.js';
 import { _resetAlertsState } from './alerts-state.js';
 import { setAirportSurfacePositions } from '../../airport-surface.js';
+import { setFacilityTopology } from './facility-topology.js';
 import { applyFrequencyDelta, getFrequencyRows, positionFrequenciesOf, replaceFrequencyRows, sfaBayInStep } from './frequency-state.js';
 
 // The stores split out of this file (DESK-SPLIT) keep their public names here, so importers read them from one place.
@@ -73,6 +74,8 @@ export function applyEfspSnapshot(msg) {
   for (const s of msg.strips || []) efspStrips.set(s.stripId, s);
   for (const f of msg.flightDataList || []) efspFlightDataList.set(f.flightDataId, f);
   for (const p of msg.positions || []) efspPositions.set(p.positionId, p);
+  // The Facility directory (DES-ROLES §4.7): a snapshot without it (a resync answer) leaves the one held.
+  if (Array.isArray(msg.facilityTopology)) setFacilityTopology(msg.facilityTopology);
   clearCursors(); // a snapshot replaces every position, the Boards' and the stores' (named below)
   for (const [f, seq] of Object.entries(msg.boardSeqByFacility || {})) adoptCursor(boardCursorName(f), { seq });
   for (const [f, epoch] of Object.entries(msg.boardEpochByFacility || {})) adoptCursor(boardCursorName(f), { epoch });

@@ -340,6 +340,9 @@
    "facilityRunwayTrueDeg",
    "runwayEndKey"
   ],
+  "panels/efsp/acting-as-model.js": [
+   "actingAsModel"
+  ],
   "panels/efsp/airspace-calendar.js": [
    "_resetAirspaceCalendarForTest",
    "applyAirspaceCalendar",
@@ -352,10 +355,10 @@
    "AIRSPACE_ROWS",
    "CARRIER_STATE_EDITORS",
    "CLASS_ROWS",
-   "FACILITY_POSITIONS",
    "MRU_POSITIONS",
    "TRANSIT_TYPES",
    "airspaceRowOf",
+   "allFacilityIds",
    "authorityFor",
    "controllingChoicesFor",
    "controllingPositionFor",
@@ -1156,12 +1159,16 @@
    "parseEntryBlock"
   ],
   "panels/efsp/facility-topology.js": [
-   "FACILITY_POSITIONS",
-   "RANGES_FACILITY_ID",
    "allFacilityIds",
+   "facilityIds",
    "facilityOfPosition",
+   "handoffTargetsFor",
+   "hasTopology",
    "positionsOf",
-   "shippedFacilityIds"
+   "positionsWithRole",
+   "roleOf",
+   "setFacilityTopology",
+   "tofiPartnersOf"
   ],
   "panels/efsp/flag-writer.js": [
    "_resetFlagWriterForTest",
@@ -1548,6 +1555,10 @@
    "patternConversionsFor",
    "stateDisplayLabel"
   ],
+  "panels/efsp/roles.js": [
+   "ROLES",
+   "isRole"
+  ],
   "panels/efsp/route-row.js": [
    "FULL_ROW_BLOCKS",
    "isFullRowBlock",
@@ -1609,7 +1620,8 @@
    "isObserverAt",
    "observerKeys",
    "setObserverKeys",
-   "setSignedOnAt"
+   "setSignedOnAt",
+   "signedOnFacilityIds"
   ],
   "panels/efsp/strip-alerts.js": [
    "ALERT_SLOT_KEYS",

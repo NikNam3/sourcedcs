@@ -16,6 +16,7 @@ import './helpers/client-env.mjs';
 import domStub from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { panelFacade } from './helpers/panel-facade.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 // Unref'd, so a panel timer — the refusal banner's 30 s auto-clear above all — never holds the test
 // process open until it fires. That one timer kept `npm test` (and so `npm run dev-check`) waiting
@@ -69,6 +70,7 @@ async function mountPanel({ signedOn = ['OPS'], stereoRoutes = ROUTES, lookupSpy
   };
 
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const state = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const panel = await panelFacade(g);

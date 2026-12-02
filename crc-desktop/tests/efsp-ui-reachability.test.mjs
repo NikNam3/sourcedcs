@@ -27,6 +27,7 @@ import { INDICATOR_ORDER } from '../app/public/js/panels/efsp/strip-alerts.js';
 import { HAND_BACK_TO, TOFI_ANSWERED_BY } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
 import * as domStub from './helpers/dom-stub.js';
 import * as serverConfig from "./helpers/server-config.mjs";
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -50,6 +51,7 @@ const SANDBOX_MODULES = [
 ];
 async function loadSandbox() {
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const namespaces = [];
   for (const m of SANDBOX_MODULES) namespaces.push(await g.import(m));
   const bayView = namespaces[0];

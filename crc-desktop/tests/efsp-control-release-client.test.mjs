@@ -6,6 +6,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as R from '../app/public/js/panels/efsp/control-release-rules.js';
 import { CARRIER_HANDOFF_TARGET, canHandOffToCarrier } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 
 const NOW = Date.UTC(2026, 5, 1, 12, 0, 0);
 

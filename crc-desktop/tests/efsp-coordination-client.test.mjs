@@ -81,6 +81,11 @@ test('TOFI eligibility covers every airborne ATC-side strip type, and never MISS
  * deepStrictEqual that compares prototypes.
  */
 import * as mirror from '../app/public/js/panels/efsp/bay/authority-mirror.js'; // COORDINATION_TARGETS/TOFI_COUNTERPARTS derive their Facilities, so they are imported, not read as literals
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 const bayViewSrc = readClient('panels/efsp/bay/authority-mirror.js'); // ESM-2a: the hand-copied authority tables
 function bayViewValue(name) {
   return constLiteral(bayViewSrc, name, 'authority-mirror.js');

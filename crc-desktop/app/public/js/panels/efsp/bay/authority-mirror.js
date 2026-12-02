@@ -15,14 +15,16 @@ import { facilityOfPosition } from '../facility-topology.js';
 // two Facilities, and each of AP/CTR has exactly one counterpart on the
 // other side. A real multi-Facility topology would need a picker; this
 // slice deliberately doesn't build one it can't yet exercise.
+// A target's Facility is looked up when read (the directory is the snapshot's, empty at load: DES-ROLES §4.7).
+const at = (positionId) => ({ positionId, get facilityId() { return facilityOfPosition(positionId); } });
 export const COORDINATION_TARGETS = {
-  AP: { facilityId: facilityOfPosition('CTR'), positionId: 'CTR' },
-  CTR: { facilityId: facilityOfPosition('AP'), positionId: 'AP' },
+  AP: at('CTR'),
+  CTR: at('AP'),
 };
 
 // docs/adr/0101 (DR-3): APP or CTR may also hand an ARRIVAL in its coordination-eligible state to the carrier's Marshal (the Strip never leaves
 // the EFSP). The only primitive it takes is a HANDOFF; the server refuses the rest ("CV_MARSHAL does not take ...").
-export const CARRIER_HANDOFF_TARGET = { facilityId: facilityOfPosition('CV_MARSHAL'), positionId: 'CV_MARSHAL' };
+export const CARRIER_HANDOFF_TARGET = at('CV_MARSHAL');
 export const CARRIER_HANDOFF_STRIP_TYPE = 'ARRIVAL';
 
 /** Can this Strip be handed to the Marshal? (A key of COORDINATION_TARGETS holding an ARRIVAL in that state.) */
@@ -44,7 +46,6 @@ export function canHandOffToCarrier(strip) {
 // TWO candidates (TAC_C2, GCI) — CTR-initiated TOFI must let the controller
 // choose. TAC_C2/GCI-initiated TOFI has exactly one candidate (CTR) and
 // skips the picker, behaving like today's deterministic stub.
-const at = (positionId) => ({ facilityId: facilityOfPosition(positionId), positionId });
 export const TOFI_COUNTERPARTS = {
   CTR:    [at('TAC_C2'), at('GCI')],
   TAC_C2: [at('CTR')],

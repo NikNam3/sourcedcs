@@ -13,6 +13,7 @@ import './helpers/client-env.mjs';
 import domStub from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { panelFacade } from './helpers/panel-facade.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const { makeElement, descendants } = domStub;
 
@@ -23,6 +24,7 @@ globalThis.setTimeout = (fn, ms, ...a) => { const t = realSetTimeout(fn, ms, ...
 async function mount({ signedOn = ['TAC_C2'] } = {}) {
   const sent = [];
   const g = freshGraph(); // a new instance of the client modules per mount, as the old vm context was
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const panel = await panelFacade(g);
   const api = await g.import('panels/efsp/ato-import.js');

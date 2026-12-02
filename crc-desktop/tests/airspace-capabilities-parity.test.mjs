@@ -9,6 +9,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import * as caps from '../app/public/js/panels/efsp/airspace-capabilities.js';
 import * as serverConfig from "./helpers/server-config.mjs";
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 const SYNC = path.join(import.meta.dirname, '../../crc-sync');
@@ -19,9 +21,12 @@ const airspace = require('../../crc-sync/src/efsp/authority/airspace.js');
 const shipped = fs.readdirSync(path.join(SYNC, 'config')).filter(f => /^efsp-facility-.*\.json$/.test(f))
   .map(f => JSON.parse(fs.readFileSync(path.join(SYNC, 'config', f), 'utf8')));
 
-test('the Facility -> Position table is the shipped Facility configs\'', () => {
-  const server = Object.fromEntries(shipped.map(c => [c.facility, c.positions]));
-  assert.deepEqual(caps.FACILITY_POSITIONS, server);
+// The editor's pickers read the snapshot's Facility directory: the shipped one, with one range-control Position.
+setFacilityTopology(shippedTopology({ ranges: ['RNG1'] }));
+
+test('the pickers read the Facility directory: the shipped Facility configs\' Position sets', () => {
+  for (const c of shipped) assert.deepEqual(caps.positionsOf(c.facility), c.positions, c.facility);
+  assert.deepEqual([...caps.facilityIds()].sort(), shipped.map(c => c.facility).sort());
 });
 
 test('every Position of every shipped Facility has the row the server gives it', () => {
@@ -32,7 +37,7 @@ test('every Position of every shipped Facility has the row the server gives it',
   }
 });
 
-test('a Position no Facility lists (a RANGES Position) gets the USING_AGENCY class row, as on the server', () => {
+test('a RANGES Position (role RANGE) gets the USING_AGENCY class row, as on the server', () => {
   const server = airspace.rowFor('RNG1', { familyRows: authority.AIRSPACE_ROWS, classOf: () => 'USING_AGENCY' });
   assert.deepEqual(caps.airspaceRowOf('RNG1'), server);
   assert.equal(caps.facilityOfPosition('RNG1'), 'RANGES');

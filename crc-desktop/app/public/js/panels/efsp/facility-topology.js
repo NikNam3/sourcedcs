@@ -1,36 +1,117 @@
 'use strict';
 
-// The one client copy of the Facility -> Position topology (ARCH-C #8). It is a table, not derived from the snapshot,
-// because the "acting as" checkboxes and the airspace editor's pickers must work before the first snapshot lands (the
-// wire carries no Facility config). tests/facility-topology-parity.test.mjs holds it to crc-sync's shipped
-// config/efsp-facility-*.json and facility-config.js. A leaf module: it imports nothing.
+// The client's Facility directory (docs/wip/DES-ROLES.md §4.7, ruling 2a): the snapshot's `facilityTopology`, kept as
+// the wire sends it. There is no seed and no static table: before the first snapshot every question answers empty or
+// null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
 //
-// RANGES is deliberately absent from FACILITY_POSITIONS: its Position set is derived server-side from the airspace config
-// (a Position exists only for a range with control of its own), so the snapshot's `positions` are the only source.
+// An entry is `{ facilityId, displayOrder, positions: [{ positionId, role }], departureHandoff, arrivalFrom,
+// tofiPartners, consolidation, receivers }`. `displayOrder: null` marks a derived Facility (RANGES), which is listed
+// last and is not one of facilityIds().
 
-/** Facility -> its Position ids, in display order (crc-sync config/efsp-facility-*.json). */
-export const FACILITY_POSITIONS = {
-  INCIRLIK: ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR'],
-  CENTER: ['CTR'],
-  TACTICAL: ['TAC_C2', 'AIC', 'GCI', 'JTAC'],
-  CARRIER: ['CV_MARSHAL', 'CV_PRIFLY', 'CV_APP1', 'CV_APP2', 'CV_DEP'],
-};
+let _entries = [];
+let _home = new Map(); // positionId -> { facilityId, role }
 
-/** The Facility with no static Position list: its Positions are the snapshot's with this facilityId. */
-export const RANGES_FACILITY_ID = 'RANGES';
+const _list = (v) => (Array.isArray(v) ? v : []);
+const _map = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
-/** The shipped (static) Facility ids. */
-export function shippedFacilityIds() { return Object.keys(FACILITY_POSITIONS); }
-
-/** Every Facility id the client tracks signed-on Positions for: the shipped ones plus RANGES. */
-export function allFacilityIds() { return [...shippedFacilityIds(), RANGES_FACILITY_ID]; }
-
-/** The Facility a Position belongs to: a shipped one, else RANGES (a range-control Position), null for no Position. */
-export function facilityOfPosition(positionId) {
-  if (!positionId) return null;
-  for (const [facility, positions] of Object.entries(FACILITY_POSITIONS)) if (positions.includes(positionId)) return facility;
-  return RANGES_FACILITY_ID;
+function _entry(raw) {
+  return {
+    facilityId: raw.facilityId,
+    displayOrder: Number.isFinite(raw.displayOrder) ? raw.displayOrder : null,
+    positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string')
+      .map(p => ({ positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null })),
+    departureHandoff: _map(raw.departureHandoff),
+    arrivalFrom: _map(raw.arrivalFrom),
+    tofiPartners: _map(raw.tofiPartners),
+    consolidation: _map(raw.consolidation),
+    receivers: _map(raw.receivers),
+  };
 }
 
-/** The Position ids of a shipped Facility ([] for anything else, RANGES included). */
-export function positionsOf(facilityId) { return [...(FACILITY_POSITIONS[facilityId] || [])]; }
+/** Display order first, derived Facilities (displayOrder null) last; the wire's order breaks ties. */
+function _byDisplayOrder(a, b) {
+  if (a.displayOrder === null || b.displayOrder === null) return (a.displayOrder === null) - (b.displayOrder === null);
+  return a.displayOrder - b.displayOrder;
+}
+
+/** Replaces the directory with the snapshot's `facilityTopology` (anything not an array empties it). */
+export function setFacilityTopology(list) {
+  _entries = _list(list).filter(e => e && typeof e.facilityId === 'string').map(_entry).sort(_byDisplayOrder);
+  _home = new Map();
+  for (const e of _entries) for (const p of e.positions) _home.set(p.positionId, { facilityId: e.facilityId, role: p.role });
+}
+
+/** Has a snapshot named the Facilities yet? */
+export function hasTopology() { return _entries.length > 0; }
+
+/** The Facilities with a display order, in it (a derived Facility such as RANGES is not one). */
+export function facilityIds() { return _entries.filter(e => e.displayOrder !== null).map(e => e.facilityId); }
+
+/** Every Facility of the directory, derived ones last. */
+export function allFacilityIds() { return _entries.map(e => e.facilityId); }
+
+const _entryOf = (facilityId) => _entries.find(e => e.facilityId === facilityId) || null;
+
+/** The Position ids of a Facility, in its order ([] for a Facility the directory does not name). */
+export function positionsOf(facilityId) {
+  const e = _entryOf(facilityId);
+  return e ? e.positions.map(p => p.positionId) : [];
+}
+
+/** The Facility a Position belongs to, or null for a Position the directory does not name. */
+export function facilityOfPosition(positionId) {
+  const h = positionId ? _home.get(positionId) : null;
+  return h ? h.facilityId : null;
+}
+
+/** A Position's role, or null for a Position the directory does not name. */
+export function roleOf(positionId) {
+  const h = positionId ? _home.get(positionId) : null;
+  return h ? h.role : null;
+}
+
+/** The Positions of a Facility with this role, in the Facility's order (a list: several may share one). */
+export function positionsWithRole(facilityId, role) {
+  const e = _entryOf(facilityId);
+  return e ? e.positions.filter(p => p.role === role).map(p => p.positionId) : [];
+}
+
+const _at = (positionId) => ({ facilityId: facilityOfPosition(positionId), positionId });
+const _known = (t) => t.facilityId !== null;
+
+function _departureTargets(positionId) {
+  const e = _entryOf(facilityOfPosition(positionId));
+  const v = e ? e.departureHandoff[positionId] : undefined;
+  return (Array.isArray(v) ? v : v ? [v] : []).map(_at).filter(_known);
+}
+
+function _arrivalTargets(positionId) {
+  const out = [];
+  for (const e of _entries) {
+    for (const [p, from] of Object.entries(e.arrivalFrom)) {
+      if (Array.isArray(from) && from.includes(positionId)) out.push({ facilityId: e.facilityId, positionId: p });
+    }
+  }
+  return out;
+}
+
+/**
+ * Where a HANDOFF by `positionId` may go, as `{ facilityId, positionId }[]` (the server's rule, DES-ROLES §4.2a):
+ * 'DEPARTURE' its own Facility's `departureHandoff`; 'ARRIVAL' every Position whose `arrivalFrom` names it, in
+ * Facility display order then file order; 'BOTH' the union, departure targets first, no duplicates. Anything else: [].
+ */
+export function handoffTargetsFor(positionId, direction) {
+  if (!positionId) return [];
+  const dep = direction === 'DEPARTURE' || direction === 'BOTH' ? _departureTargets(positionId) : [];
+  const arr = direction === 'ARRIVAL' || direction === 'BOTH' ? _arrivalTargets(positionId) : [];
+  const out = [];
+  for (const t of [...dep, ...arr]) if (!out.some(o => o.positionId === t.positionId)) out.push(t);
+  return out;
+}
+
+/** The TOFI counterparts of a Position, as `{ facilityId, positionId }[]` ([] when it has none). */
+export function tofiPartnersOf(positionId) {
+  const e = _entryOf(facilityOfPosition(positionId));
+  const v = e ? e.tofiPartners[positionId] : undefined;
+  return (Array.isArray(v) ? v : []).map(_at).filter(_known);
+}

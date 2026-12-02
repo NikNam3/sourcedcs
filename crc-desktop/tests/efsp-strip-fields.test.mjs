@@ -13,6 +13,11 @@ import { COMPACT_BLOCKS_BY_POSITION, COMPACT_BLOCKS_BY_STRIP_TYPE, compactBlocks
 import { hasMtrData, mtrLostCommsAdvisory } from '../app/public/js/panels/efsp/mtr-advisory.js';
 import { setAirportSurfacePositions } from '../app/public/js/airport-surface.js';
 import { FULL_ROW_BLOCKS, oneLine } from '../app/public/js/panels/efsp/route-row.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 
 const everyList = () => Object.entries(COMPACT_BLOCKS_BY_POSITION)
   .flatMap(([stripType, byPos]) => Object.entries(byPos).map(([positionId, list]) => ({ stripType, positionId, list })));

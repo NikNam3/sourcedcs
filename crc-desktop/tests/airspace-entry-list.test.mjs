@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/client-env.mjs';
 import { freshGraph } from './helpers/fresh-graph.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const MOA = {
   airspaceId: 'MOA-1', state: 'ACTIVE', pendingRequest: null, window: null, rev: 1,
@@ -27,7 +28,7 @@ async function mount({ signedOn = ['OPS'], traffic }) {
   ws.setEfspSender('_sendEfsp', () => {});
   ws.sendEfspSetPositions('INCIRLIK', signedOn);
   ws.setEfspSender('sendEfspMutation', (...args) => { sent.push(args); return 'mid'; });
-  state.applyEfspSnapshot({ strips: [strip('s-ap', 'fd1', 'AP'), strip('s-ctr', 'fd2', 'CTR', 'CENTER')], flightDataList: [], positions: [], bays: [], airspaces: [], correlations: [], marsa: [] });
+  state.applyEfspSnapshot({ strips: [strip('s-ap', 'fd1', 'AP'), strip('s-ctr', 'fd2', 'CTR', 'CENTER')], flightDataList: [], positions: [], bays: [], airspaces: [], correlations: [], marsa: [], facilityTopology: shippedTopology() });
   state.applyEfspAlerts({ airspaceTraffic: traffic });
   return { list, sent };
 }

@@ -217,7 +217,7 @@ export function validateDraft(base, draft, { creating, editable, others = [] }) 
   }
   if (definition.usingPositionId && !errors.usingPositionId) {
     const home = caps.facilityOfPosition(definition.usingPositionId);
-    if (home !== 'RANGES') set('usingPositionId', `${definition.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own.`);
+    if (home && home !== 'RANGES') set('usingPositionId', `${definition.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own.`);
   }
   for (const f of FREQUENCY_FIELDS) {
     if (!errors[f] && definition[f] != null && (definition[f] < MIN_FREQUENCY_MHZ || definition[f] > MAX_FREQUENCY_MHZ)) set(f, `${MIN_FREQUENCY_MHZ} to ${MAX_FREQUENCY_MHZ} MHz.`);
@@ -263,7 +263,7 @@ export function validateDraft(base, draft, { creating, editable, others = [] }) 
 }
 
 function _lookup() {
-  return { hasFacility: (id) => caps.facilityIds().includes(id) || id === 'RANGES', positionsOf: (id) => caps.positionsOf(id), facilityOfPosition: caps.facilityOfPosition };
+  return { hasFacility: (id) => caps.allFacilityIds().includes(id), positionsOf: (id) => caps.positionsOf(id), facilityOfPosition: caps.facilityOfPosition };
 }
 /** A definition as the validator takes it: no fields it does not know, a ROUTE without its derived altitudes. */
 function _forValidator(def) {
