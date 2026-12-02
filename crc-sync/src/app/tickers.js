@@ -70,6 +70,9 @@ function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveil
       wsHub.setAtisActive(atisStore.getActive());
     } },
     { name: 'obligations-nla', periodMs: 15000, tick: () => {
+      // docs/adr/0174: a release request opens or closes on the sweep too (a sign-on, a time window passing).
+      const { messages } = efsp.reconcileReleases();
+      if (messages.length) wsHub.deliverEfsp(messages);
       if (obligationMonitor.tick()) broadcastEfspAlerts();
       efsp.nlaStatusMonitor.tick();
     } },

@@ -43,6 +43,8 @@ const { createRegimeLocator } = require('./regime-locator');
 const { createAirfieldIndex } = require('../airfields');
 const { buildFacilityRules } = require('./facility-rules');
 const { createReleasePositions } = require('./release/release-position');
+const { reconcileReleases } = require('./release/release-auto-request');
+const { releaseDelta } = require('./release/release-wire');
 const { createReleaseFor } = require('./release/release-for');
 const { handleMessage, signOffController, snapshotMessage, filterForSession, supplementFor, readScopeKey, directedFor, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames, frequencyChangeFrames } = require('./efsp-ws');
 const { NlaStatusMonitor } = require('./nla-status-monitor');
@@ -332,6 +334,20 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
       const changed = airspaceStore.sweepTransits((view) => { messages.push(airspaceDelta(airspaceStore, [view])); });
       if (changed.length) _persist({ wallClock, facilities, stores, persistState, paths });
       return { ended: changed.length, messages };
+    },
+
+    /**
+     * docs/adr/0174: the release requests that open and close by themselves (release/release-auto-request.js), after
+     * every EFSP delivery and on the 15 s sweep. Returns the release delta to deliver; the stamps the change moved go
+     * out through the NLA sweep (`onNlaDelta`).
+     */
+    reconcileReleases: () => {
+      const { changed, opened, closed } = reconcileReleases(ctx);
+      if (!changed) return { opened, closed, messages: [] };
+      _persist({ wallClock, facilities, stores, persistState, paths });
+      const delta = releaseDelta(ctx);
+      nlaStatusMonitor.tick();
+      return { opened, closed, messages: delta ? [delta] : [] };
     },
 
     /** Where a flight's correlated contact is, `{lat, lon, altFt}` (indicated feet), or null (docs/adr/0122). */

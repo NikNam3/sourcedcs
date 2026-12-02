@@ -30,6 +30,7 @@ class ReleaseStore extends SyncedStore {
     this._flightDataExists = flightDataExists;
     this._modes = new Map();    // '<ICAO>/<end>' -> 'ON_REQ' (AUTO is absent)
     this._requests = new Map(); // flightDataId -> request record
+    this._closedRevs = new Map(); // flightDataId -> the rev a closed request had (open() goes on from it)
     this._changed = new Set();  // flightDataIds changed since the last drain
     this._modesMoved = false;
   }
@@ -68,7 +69,7 @@ class ReleaseStore extends SyncedStore {
   open(rec) {
     const old = this._requests.get(rec.flightDataId);
     const record = {
-      flightDataId: rec.flightDataId, rev: old ? old.rev : 0, stripId: rec.stripId, facilityId: rec.facilityId,
+      flightDataId: rec.flightDataId, rev: old ? old.rev : (this._closedRevs.get(rec.flightDataId) || 0), stripId: rec.stripId, facilityId: rec.facilityId,
       requestedBy: clone(rec.requestedBy), requestedAt: this._clock.now(), auto: !!rec.auto,
       airportIcao: rec.airportIcao, runwayEnd: rec.runwayEnd ?? null, releasePositions: clone(rec.releasePositions),
       flight: clone(rec.flight), state: 'OPEN', answer: null, revoked: !!(old && old.revoked),
@@ -107,7 +108,12 @@ class ReleaseStore extends SyncedStore {
 
   /** The request goes (the flight is airborne, dropped, or settled by §3.3 rule 1). @returns {boolean} */
   close(flightDataId) {
-    if (!this._requests.delete(flightDataId)) return false;
+    const record = this._requests.get(flightDataId);
+    if (!record) return false;
+    // A request that opens again goes on from this rev, so an answer to the closed one is STALE_REV, never taken for the
+    // new one. In memory only: a restart is a new store lifetime (a new epoch), which every client resyncs on.
+    this._closedRevs.set(flightDataId, record.rev);
+    this._requests.delete(flightDataId);
     this._sync.advance();
     this._changed.add(flightDataId);
     return true;
@@ -140,6 +146,7 @@ class ReleaseStore extends SyncedStore {
     if (this._modes.size) this._modesMoved = true;
     this._modes.clear();
     this._requests.clear();
+    this._closedRevs.clear();
     this._sync.advance();
     return true;
   }
