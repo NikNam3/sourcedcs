@@ -15,8 +15,9 @@
 // airspace definitions, every boot. setFacilityConfig re-validates, replaces the live copy and persists it to the
 // facility directory, so a config survives a crc-sync restart; the module ships no editing UI.
 //
-// WP4A (docs/adr/0013) added a second Facility, `CENTER` (Ankara Center, Position `CTR`) — every exported
-// function takes an OPTIONAL trailing `facilityId` defaulting to DEFAULT_FACILITY_ID ('INCIRLIK').
+// WP4A (docs/adr/0013) added a second Facility, `CENTER` (Ankara Center, Position `CTR`). A per-Facility getter takes
+// its `facilityId` as a required trailing argument and throws on a missing or unknown one: there is no default
+// Facility (docs/adr/0172, DES-ROLES §4.4).
 // `configs` is a Map keyed by facilityId — see docs/adr/0013-facility-config-multi-facility.md.
 //
 // `bayImpliesState` (guide §3.5 rule 4 / §2 "Bay membership expresses operational state") only covers Bays whose
@@ -43,7 +44,6 @@ const { TRANSFERS } = require('./authority/transfers'); // every (sender roles -
 const { checkTransfers } = require('./facility-schema-receivers');
 const log = require('../log').logger('efsp:facility-config');
 
-const DEFAULT_FACILITY_ID = 'INCIRLIK';
 // The derived Facility of the range-control Positions: it has no file, so its id is written once, here.
 const RANGES_FACILITY_ID = 'RANGES'; // not a Position id: the derived Facility's id
 
@@ -192,6 +192,13 @@ function createFacilityConfig({ env = process.env } = {}) {
 
   function _configs() { return configs; }
 
+  /** One Facility's live config; throws on a missing or unknown id (no default Facility, DES-ROLES §4.4). */
+  function _configOf(facilityId) {
+    const config = facilityId == null ? undefined : _configs().get(facilityId);
+    if (!config) throw new Error('facility-config: unknown Facility: ' + facilityId);
+    return config;
+  }
+
   /**
    * The RANGES Facility's Positions: every distinct `usingPositionId` of every theater's definitions (R3-24: a change
    * takes effect at the next start). Called by createEfsp before the Facilities are built.
@@ -215,9 +222,9 @@ function createFacilityConfig({ env = process.env } = {}) {
   /** Every Facility this server knows about — index.js's composition root iterates this to build one {boardStore, positionStore} pair per Facility, generically (no hard-coded facility count). */
   function getFacilityIds() { return [..._configs().keys()]; }
 
-  function getFacilityConfig(facilityId = DEFAULT_FACILITY_ID) { return deepClone(_configs().get(facilityId)); }
+  function getFacilityConfig(facilityId) { return deepClone(_configOf(facilityId)); }
 
-  function getPositionSet(facilityId = DEFAULT_FACILITY_ID) { return [...(_configs().get(facilityId).positions)]; }
+  function getPositionSet(facilityId) { return [...(_configOf(facilityId).positions)]; }
 
   // The last frequencies.all answer's records by key (docs/adr/0171), null with no answer. Set only by
   // service-frequencies.js; the files are never written for it, and nothing keeps it but memory.
@@ -235,20 +242,19 @@ function createFacilityConfig({ env = process.env } = {}) {
   }
 
   /** The Facility's Mode C Intruder setting (docs/adr/0118); the terminal default when its file names none. */
-  function getModeCIntruder(facilityId = DEFAULT_FACILITY_ID) {
-    const cfg = _configs().get(facilityId);
-    const mci = (cfg && cfg.modeCIntruder) || MCI_DEFAULT;
+  function getModeCIntruder(facilityId) {
+    const mci = _configOf(facilityId).modeCIntruder || MCI_DEFAULT;
     return { baseAltitudeFt: mci.baseAltitudeFt, reference: mci.reference, highTerrainAglFt: mci.highTerrainAglFt ?? null, inhibitedPositions: [...(mci.inhibitedPositions || [])] };
   }
 
   /** `{ <Position>: [Position, ...] }`: who is offered a Position's hat, in order (docs/adr/0110). */
-  function getConsolidation(facilityId = DEFAULT_FACILITY_ID) { return deepClone(_configs().get(facilityId).consolidation); }
+  function getConsolidation(facilityId) { return deepClone(_configOf(facilityId).consolidation); }
 
   /** What a PositionStore is built with: `{ consolidation, handBack }`. */
-  function getHatMaps(facilityId = DEFAULT_FACILITY_ID) { return { consolidation: getConsolidation(facilityId), handBack: getHandBack(facilityId) }; }
+  function getHatMaps(facilityId) { return { consolidation: getConsolidation(facilityId), handBack: getHandBack(facilityId) }; }
 
   /** `{ <Position>: Position }`: the TACTICAL one-hop reassignment (docs/adr/0110 decision 7). */
-  function getHandBack(facilityId = DEFAULT_FACILITY_ID) { return { ...(_configs().get(facilityId).handBack) }; }
+  function getHandBack(facilityId) { return { ...(_configOf(facilityId).handBack) }; }
 
   /**
    * WP4A second slice — a Position's doctrinal class (guide §4.1's own Class
@@ -299,9 +305,8 @@ function createFacilityConfig({ env = process.env } = {}) {
    * scope — Ground and Clearance Delivery genuinely have none, and that is the
    * answer, not a gap.
    */
-  function getPositionRadars(positionId, facilityId = DEFAULT_FACILITY_ID) {
-    const config = _configs().get(facilityId);
-    if (!config) return [];
+  function getPositionRadars(positionId, facilityId) {
+    const config = _configOf(facilityId);
     return deepClone((config.positionRadars || {})[positionId] || []);
   }
 
@@ -316,8 +321,8 @@ function createFacilityConfig({ env = process.env } = {}) {
     return out;
   }
 
-  function getBaysFor(positionId, facilityId = DEFAULT_FACILITY_ID) {
-    return deepClone(_configs().get(facilityId).bays[positionId] || []);
+  function getBaysFor(positionId, facilityId) {
+    return deepClone(_configOf(facilityId).bays[positionId] || []);
   }
 
   /**
@@ -339,9 +344,8 @@ function createFacilityConfig({ env = process.env } = {}) {
    * An exclusion list cannot drift that way: a new Block is visible until
    * somebody deliberately hides it.
    */
-  function isBlockVisible(stripType, blockId, facilityId = DEFAULT_FACILITY_ID) {
-    const config = _configs().get(facilityId);
-    if (!config) return true;
+  function isBlockVisible(stripType, blockId, facilityId) {
+    const config = _configOf(facilityId);
     const hidden = (config.hiddenBlocks || {})[stripType];
     return !hidden || !hidden.includes(blockId);
   }
@@ -351,9 +355,9 @@ function createFacilityConfig({ env = process.env } = {}) {
   // Position, never merged into one undifferentiated pile" (guide §4.8.5
   // rule 2). Also stamps facilityId, since a client can be signed on at Positions
   // across both Facilities and needs to know which Board a Bay belongs to.
-  function getAllBays(facilityId = DEFAULT_FACILITY_ID) {
+  function getAllBays(facilityId) {
     const out = [];
-    const config = _configs().get(facilityId);
+    const config = _configOf(facilityId);
     for (const [positionId, bays] of Object.entries(config.bays)) {
       for (const bay of bays) {
         const d = { ...deepClone(bay), positionId, facilityId };
@@ -377,12 +381,12 @@ function createFacilityConfig({ env = process.env } = {}) {
    * every read path goes through a Bay. A typo in a client, or a stale bayId
    * after a config change, produced a ghost.
    */
-  function bayExists(bayId, facilityId = DEFAULT_FACILITY_ID) {
+  function bayExists(bayId, facilityId) {
     return getAllBays(facilityId).some(b => b.bayId === bayId);
   }
 
   /** One Bay's descriptor (bayId, rackIds, impliesState, and the `view` / `capacity` flags), with its positionId, or null. */
-  function getBay(bayId, facilityId = DEFAULT_FACILITY_ID) {
+  function getBay(bayId, facilityId) {
     return getAllBays(facilityId).find(b => b.bayId === bayId) || null;
   }
 
@@ -398,7 +402,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   }
 
   /** A Bay's configured implied EfspState (guide §3.5 rule 4), or null if the Bay doesn't imply one. */
-  function bayImpliesState(bayId, facilityId = DEFAULT_FACILITY_ID) {
+  function bayImpliesState(bayId, facilityId) {
     const bay = getAllBays(facilityId).find(b => b.bayId === bayId);
     return (bay && bay.impliesState) || null;
   }
@@ -411,7 +415,7 @@ function createFacilityConfig({ env = process.env } = {}) {
    * shipped copy. No editing UI calls this yet; it exists so
    * one is additive later, and so tests can exercise the persist path.
    */
-  function setFacilityConfig(next, facilityId = DEFAULT_FACILITY_ID) {
+  function setFacilityConfig(next, facilityId) {
     if (!next || typeof next !== 'object') return false;
     if (DERIVED_FACILITY_IDS.has(facilityId)) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `${facilityId}'s Positions are derived from the airspace config — edit that instead` };
@@ -442,7 +446,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   }
 
   /** The Bay whose configured impliesState matches `state` for a Position, or that Position's first Bay as a defensive fallback (guide §3.5 rule 4 accelerator target). */
-  function bayForImpliedState(positionId, state, facilityId = DEFAULT_FACILITY_ID) {
+  function bayForImpliedState(positionId, state, facilityId) {
     const bays = getBaysFor(positionId, facilityId);
     // The fallback never lands on a strip-type Bay (`holdsStripType`, docs/adr/0087): that Bay belongs to one strip type, and a caller
     // that gets it back for another strip type's Strip files the Strip under the wrong strip type.
@@ -450,7 +454,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   }
 
   /** The strip type a Bay is reserved for (`holdsStripType`, docs/adr/0087), or null for an ordinary Bay. */
-  function bayHoldsStripType(bayId, facilityId = DEFAULT_FACILITY_ID) {
+  function bayHoldsStripType(bayId, facilityId) {
     const bay = getAllBays(facilityId).find(b => b.bayId === bayId);
     return (bay && bay.holdsStripType) || null;
   }
@@ -463,7 +467,7 @@ function createFacilityConfig({ env = process.env } = {}) {
    * (board/coordination.js treats that as "this Position cannot receive a
    * coordination proposal at all").
    */
-  function coordinationBayFor(positionId, facilityId = DEFAULT_FACILITY_ID) {
+  function coordinationBayFor(positionId, facilityId) {
     const bays = getBaysFor(positionId, facilityId);
     return bays.find(b => b.bayId.endsWith('-coordination')) || null;
   }
@@ -477,7 +481,7 @@ function createFacilityConfig({ env = process.env } = {}) {
     receiverFor: (facilityId, fromPositionId, role) => directory.receiverFor(facilityId, fromPositionId, role),
     feedOrder: (facilityId, role) => directory.feedOrder(facilityId, role),
     setRangePositionIds,
-    DEFAULT_FACILITY_ID, getFacilityIds,
+    getFacilityIds,
     getFacilityConfig, getPositionSet, getPositionClass, getPositionLetter, allPositionLetters, allAirportSurfacePositions, getConsolidation, getHandBack, getHatMaps, getPositionFrequencies, getModeCIntruder, getBaysFor, getAllBays, isBlockVisible,
     getPositionRadars, radarBearingPositionIds, validateRadarSelector,
     bayImpliesState, bayHoldsStripType, bayForImpliedState, bayExists, coordinationBayFor, setFacilityConfig, validateConfig,
@@ -487,4 +491,4 @@ function createFacilityConfig({ env = process.env } = {}) {
   };
 }
 
-module.exports = { createFacilityConfig, DEFAULT_FACILITY_ID, RANGES_FACILITY_ID, validateConfig, validateRadarSelector, BAY_VIEWS };
+module.exports = { createFacilityConfig, RANGES_FACILITY_ID, validateConfig, validateRadarSelector, BAY_VIEWS };

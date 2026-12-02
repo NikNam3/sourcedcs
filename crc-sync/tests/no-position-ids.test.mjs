@@ -23,7 +23,6 @@ const MARKER = 'not a Position id';
 const ALLOW = { 'authority/roles.js': 'the role vocabulary: the one place a role is written as a string' };
 // file (relative to src/efsp) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {
-  'facility-config.js': [1, 3],          // DEFAULT_FACILITY_ID = 'INCIRLIK' (the default Facility goes)
   'ato/ato-board.js': [2, 5],            // the ATO import origin: 'TACTICAL', 'TAC_C2'
   'carrier/ato-bind.js': [1, 5],         // 'TACTICAL'
   'par-final.js': [1, 5],                // CARRIER_FACILITY = 'CARRIER'
