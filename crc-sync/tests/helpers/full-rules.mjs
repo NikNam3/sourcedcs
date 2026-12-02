@@ -64,11 +64,10 @@ export const DEFAULT_RULES = {
   runwayStatusFor: () => null,
   fieldAirport: () => null, // docs/adr/0126
   handBackTargetsFor: () => null,
-  // DES-ROLES §4.2a: the shipped files' topology, so a shipped Position hands off as it does live.
-  handoffTargets: (actingPositionId, stripType) => {
-    const direction = require('../../src/efsp/authority').handoffDirectionOf(stripType);
-    return direction ? shipped().facilityConfig.topology.handoffTargetsFor(actingPositionId, direction) : [];
-  },
+  // DES-ROLES §4.2a: production's rule (facility-rules.js handoffTargetsOf: the topology, then receipt-bay.js's
+  // canReceive) over the shipped files, so a shipped Position hands off as it does live.
+  handoffTargets: (actingPositionId, stripType) =>
+    require('../../src/efsp/facility-rules.js').handoffTargetsOf(shipped().facilityConfig)(actingPositionId, stripType),
   isBlockVisible: () => true,
   isStaffed: () => false,
   isSelfCoordinated: () => false,

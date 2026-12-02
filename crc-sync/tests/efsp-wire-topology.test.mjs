@@ -136,3 +136,11 @@ test('handoffTargets is the topology targets filtered by the wire\'s receives, f
   }
   assert.ok(offered >= 5, `${offered} targets offered`);
 });
+
+// The unit tests' rules (helpers/full-rules.mjs) hand off with production's rule, receipt filter included.
+test('full-rules.mjs handoffTargets is production\'s: CTR\'s OVERFLIGHT goes to AP, not the Marshal; its ARRIVAL to both', async () => {
+  const { fullRules } = await import('./helpers/full-rules.mjs');
+  const ids = (stripType) => fullRules().handoffTargets('CTR', stripType).map(t => t.positionId);
+  assert.deepEqual(ids('OVERFLIGHT'), ['AP']);
+  assert.deepEqual(ids('ARRIVAL'), ['AP', 'CV_MARSHAL']);
+});
