@@ -153,12 +153,14 @@ function createApp(deps = {}) {
     const altFt = indicatedAltFt(track.alt, grpcClient.getWeather(), theaterContext.transitionAltFt());
     return altFt == null ? null : { lat: track.lat, lon: track.lon, altFt }; // no theater, no indicated altitude (D10)
   };
+  const sessionConfig = loadSessionConfig();
   const efsp = createEfsp({
     env, facilityConfig: efspFacilityConfig, stereoRoutes, clock: missionClock, wallClock: WALL_CLOCK, nlaGuardMs: nlaGuardFromEnv(env),
     transitionAltFt: () => theaterContext.transitionAltFt(), currentTheater: () => theaterContext.theatre || null, locateTrack,
     paths: boardPaths,
     airfields,
     archiveRetentionMs: deps.archiveRetentionMs, // the soak host only (ADR 0107)
+    releaseRevertGraceMs: sessionConfig.signOnGraceMs, // H190: no field back to AUTO while the last process's controllers reconnect
     isAbsent: (controllerId) => pendingSignOffs.has(controllerId),
     // F-408's clock-driven half: the changed-Strips-only delta of the NLA-status sweep (docs/ui-findings/lane4.md F-408).
     onNlaDelta: (payload) => hubLink.get().deliverEfsp(serverBoardDelta(payload, efsp.boardStoreFor)),
@@ -205,7 +207,6 @@ function createApp(deps = {}) {
   });
 
   // ── The hub ────────────────────────────────────────────────────────────────
-  const sessionConfig = loadSessionConfig();
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
     wallClock: WALL_CLOCK, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,

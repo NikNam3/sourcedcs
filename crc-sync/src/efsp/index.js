@@ -95,7 +95,7 @@ const log = require('../log').logger('efsp');
  *   or worse, restored a snapshot somebody had committed to git. It lives in
  *   data/ now; see src/state-paths.js.
  */
-function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({ env }), stereoRoutes = createStereoRoutes({ env }), clock = WALL_CLOCK, wallClock = WALL_CLOCK, nlaGuardMs = NLA_GUARD_MS, transitionAltFt, currentTheater = () => null, locateTrack = null, onNlaDelta = null, onFrequencyFrames = null, airborneEvidence = null, isAbsent = () => false, archiveRetentionMs = undefined,
+function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({ env }), stereoRoutes = createStereoRoutes({ env }), clock = WALL_CLOCK, wallClock = WALL_CLOCK, nlaGuardMs = NLA_GUARD_MS, transitionAltFt, currentTheater = () => null, locateTrack = null, onNlaDelta = null, onFrequencyFrames = null, airborneEvidence = null, isAbsent = () => false, archiveRetentionMs = undefined, releaseRevertGraceMs = 0,
   airfields = createAirfieldIndex(),
   paths = statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, env),
   standingPaths = statePaths('efsp-airspaces.json', env.CRCSYNC_EFSP_AIRSPACES_PATH, env) } = {}) {
@@ -223,6 +223,10 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     marsaStore,
     carrierStore,
     releaseStore, // docs/adr/0174
+    // H190: no field goes back to AUTO (release-unstaffed.js) before this wall time: the sign-on grace after start-up,
+    // while the controllers of the last process reconnect (who is signed on is not persisted).
+    releaseRevertAfter: wallClock.now() + releaseRevertGraceMs,
+    wallClock,
     releasePositions,
     release,
     stereoRoutes, // the stereo route's altitude on a release request (release/apply.js)
