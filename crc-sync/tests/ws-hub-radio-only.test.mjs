@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { withPaths, BOARD, MUTATION_LOG } from './helpers/with-paths.mjs';
 
 // A radio-only /feed session (`&role=radio`, docs/adr/0161, decisions S-RO-1 RO1) is never the controller.
-withPaths('radio-only-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'facility.json' }).apply();
+withPaths('radio-only-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const { createEfsp } = await import('../src/efsp/index.js');
 const { default: WsHub } = await import('../src/ws-hub.js');
 const { default: TrackStore } = await import('../src/tracks.js');

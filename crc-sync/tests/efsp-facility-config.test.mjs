@@ -6,21 +6,10 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { withPaths } from './helpers/with-paths.mjs';
 
-// facility-config.js reads its config paths once at module load — set both
-// override env vars before the first import, same pattern as
-// apt-config.test.mjs. WP4A (docs/adr/0013) added a second Facility
-// with its own path/env var — omitting this one would let a test that
-// mutates CENTER's config (setFacilityConfig(..., 'CENTER')) write
-// straight to the real, committed config/efsp-facility-center.json.
-const paths = withPaths('efsp-facility-config-test-', {
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'efsp-facility-incirlik.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: 'efsp-facility-center.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: 'efsp-facility-tactical.json',
-}).apply();
-const tmpDir  = paths.dir;
-const tmpFile = paths.file('efsp-facility-incirlik.json');
-const tmpFileCenter = paths.file('efsp-facility-center.json');
-const tmpFileTactical = paths.file('efsp-facility-tactical.json');
+// The facility directory (docs/adr/0172) points into a temp dir, so a test that mutates a Facility's config
+// (setFacilityConfig) writes there, never into the committed config/ files.
+const paths = withPaths('efsp-facility-config-test-', { CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
+const tmpFile = paths.file('facilities/efsp-facility-incirlik.json');
 
 const { createFacilityConfig, validateConfig, DEFAULT_FACILITY_ID } = await import('../src/efsp/facility-config.js');
 const {
@@ -392,9 +381,7 @@ function scratchConfigDir() {
 /** Runs `body` (it sees `fc`, the facility-config module) in a fresh node process with the given env. */
 function inChild({ config, state }, body, extraEnv = {}) {
   const env = { ...process.env, CRCSYNC_CONFIG_DIR: config, CRCSYNC_STATE_DIR: state, ...extraEnv };
-  for (const k of ['CRCSYNC_EFSP_FACILITY_CONFIG_PATH', 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER', 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL', 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CARRIER']) {
-    if (!(k in extraEnv)) delete env[k];
-  }
+  if (!('CRCSYNC_EFSP_FACILITY_DIR' in extraEnv)) delete env.CRCSYNC_EFSP_FACILITY_DIR; // the default: state/
   return spawnSync(process.execPath, ['-e', `const fc = require('./src/efsp/facility-config.js').createFacilityConfig(); ${body}`], { cwd: CHILD_CWD, encoding: 'utf8', env });
 }
 const posOf = (id = 'INCIRLIK') => `console.log(JSON.stringify(fc.getPositionSet('${id}')))`;
@@ -417,31 +404,32 @@ test('load, branch 2: a state/ copy replaces the shipped file', () => {
   assert.equal(r.stdout.trim(), '["CTR","CTR2"]');
 });
 
-test('load, branch 3: an override path that exists beats state/ and config/', () => {
+test('load, branch 3: CRCSYNC_EFSP_FACILITY_DIR names the facility directory, and its copy beats state/ and config/', () => {
   const d = scratchConfigDir();
   fs.mkdirSync(d.state);
   const center = JSON.parse(fs.readFileSync(path.join(d.config, FILES[1]), 'utf8'));
   fs.writeFileSync(path.join(d.state, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_STATE'], positionClasses: { ...center.positionClasses, FROM_STATE: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_STATE: 'CTR' } }));
-  const override = path.join(d.dir, 'override-center.json');
-  fs.writeFileSync(override, JSON.stringify({ ...center, positions: ['CTR', 'FROM_OVERRIDE'], positionClasses: { ...center.positionClasses, FROM_OVERRIDE: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_OVERRIDE: 'CTR' } }));
-  const r = inChild(d, posOf('CENTER'), { CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: override });
+  const facilities = path.join(d.dir, 'facilities');
+  fs.mkdirSync(facilities);
+  fs.writeFileSync(path.join(facilities, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_DIR'], positionClasses: { ...center.positionClasses, FROM_DIR: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_DIR: 'CTR' } }));
+  const r = inChild(d, posOf('CENTER'), { CRCSYNC_EFSP_FACILITY_DIR: facilities });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout.trim(), '["CTR","FROM_OVERRIDE"]');
+  assert.equal(r.stdout.trim(), '["CTR","FROM_DIR"]');
 });
 
-test('load, branch 4: an override path that does not exist is read through to state/ then config/ (a write target, not a hard requirement)', () => {
+test('load, branch 4: a facility directory that does not exist yet is read through to config/ (a write target, not a hard requirement)', () => {
   const d = scratchConfigDir();
-  const r = inChild(d, posOf('CENTER'), { CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: path.join(d.dir, 'not-there.json') });
+  const r = inChild(d, posOf('CENTER'), { CRCSYNC_EFSP_FACILITY_DIR: path.join(d.dir, 'not-there') });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), '["CTR"]');
 });
 
-test('a Facility file missing in the override, state/ and config/ is a loud startup error, never a fallback', () => {
+test('a Facility is its file: removing the file removes the Facility, nothing falls back', () => {
   const d = scratchConfigDir();
   fs.rmSync(path.join(d.config, FILES[2]));
-  const r = inChild(d, posOf());
-  assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /\[efsp-facility-config\] TACTICAL: cannot read its facility file .*efsp-facility-tactical\.json/);
+  const r = inChild(d, `console.log(JSON.stringify(fc.getFacilityIds()))`);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), '["INCIRLIK","CENTER","CARRIER","RANGES"]');
 });
 
 test('an invalid file is a startup error carrying the validation message, and does not fall back to the shipped copy', () => {
@@ -481,7 +469,7 @@ test('a file that is not JSON is a startup error', () => {
   fs.writeFileSync(path.join(d.config, FILES[3]), '{ not json');
   const r = inChild(d, posOf());
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /CARRIER: cannot read its facility file/);
+  assert.match(r.stderr, /efsp-facility-carrier\.json: cannot read this facility file/);
 });
 
 test('a legacy blockVisibility list in a file is a startup error naming the file', () => {
@@ -516,11 +504,11 @@ test('setFacilityConfig takes the whole file: a partial one is rejected, not mer
   assert.equal(fs.existsSync(path.join(d.state, FILES[1])), false);
 });
 
-test('the file for a Facility must say it is that Facility', () => {
+test('a Facility\'s id is its file\'s facility key, never the file name', () => {
   const d = scratchConfigDir();
   const c = JSON.parse(fs.readFileSync(path.join(d.config, FILES[1]), 'utf8'));
   fs.writeFileSync(path.join(d.config, FILES[1]), JSON.stringify({ ...c, facility: 'ELSEWHERE' }));
-  const r = inChild(d, posOf());
-  assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /CENTER: .*facility is "ELSEWHERE", expected "CENTER"/);
+  const r = inChild(d, `console.log(JSON.stringify(fc.getFacilityIds()))`);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), '["INCIRLIK","ELSEWHERE","TACTICAL","CARRIER","RANGES"]');
 });

@@ -17,9 +17,7 @@ import { legacyShape } from '../helpers/wire-slots.mjs';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'freeze-table-'));
 const SNAP = path.join(tmp, 'board.json');
 Object.assign(process.env, {
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH: path.join(tmp, 'incirlik.json'),
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: path.join(tmp, 'center.json'),
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: path.join(tmp, 'tactical.json'),
+  CRCSYNC_EFSP_FACILITY_DIR: path.join(tmp, 'facilities'),
   CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: SNAP,
   CRCSYNC_EFSP_MUTATION_LOG_PATH: path.join(tmp, 'mutations.jsonl'),
   CRCSYNC_EFSP_AIRSPACES_PATH: path.join(tmp, 'airspaces.json'),

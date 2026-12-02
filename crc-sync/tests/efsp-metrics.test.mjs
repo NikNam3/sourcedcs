@@ -10,9 +10,7 @@ import crcLog from '../src/log.js';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-metrics-'));
 for (const [k, v] of Object.entries({
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'incirlik.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: 'center.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: 'tactical.json',
+  CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
   CRCSYNC_EFSP_METRICS_PATH: 'metrics.json',
   CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: 'instrumentation.json',
 })) process.env[k] = path.join(tmpDir, v);

@@ -11,10 +11,7 @@ import path from 'path';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-l18-config-'));
 for (const [k, v] of Object.entries({
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'incirlik.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: 'center.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: 'tactical.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CARRIER: 'carrier.json',
+  CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
 })) process.env[k] = path.join(tmpDir, v);
 
 const fc = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

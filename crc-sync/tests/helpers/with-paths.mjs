@@ -14,9 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 export const FACILITIES = {
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'incirlik.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: 'center.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: 'tactical.json',
+  CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
 };
 export const BOARD = { CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: 'board.json' };
 export const MUTATION_LOG = { CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl' };

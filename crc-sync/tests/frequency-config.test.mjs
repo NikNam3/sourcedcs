@@ -20,14 +20,13 @@ function build(edit = {}, { stateFile = false } = {}) {
   const stateDir = path.join(dir, 'state');
   fs.mkdirSync(stateDir);
   const env = { CRCSYNC_STATE_DIR: stateDir };
-  const vars = { incirlik: 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH', center: 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER', tactical: 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL', carrier: 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CARRIER' };
   const files = {};
   for (const [name, fn] of Object.entries(edit)) {
     const c = shipped(name);
     fn(c);
-    files[name] = path.join(dir, `${name}.json`);
+    // A copy in the facility directory (state/ here) replaces the shipped file (docs/adr/0172).
+    files[name] = path.join(stateDir, `efsp-facility-${name}.json`);
     fs.writeFileSync(files[name], JSON.stringify(c));
-    env[vars[name]] = files[name];
   }
   if (stateFile) fs.writeFileSync(path.join(stateDir, 'efsp-frequencies.json'), '{"facilities":{}}');
   return { make: () => createFacilityConfig({ env }), files, stateDir };

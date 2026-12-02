@@ -22,11 +22,9 @@ function envFor(stateDir) {
     CRCSYNC_STATE_DIR: stateDir,
     // An empty config dir: nothing shipped in crc-sync/config/ is read, so the
     // soak cannot drift with a squadron config edit. The only files in it are the
-    // four facility JSONs, copied in by host-client.js's writeFixtures().
+    // shipped facility JSONs and tuning files, copied in by host-client.js's writeFixtures().
     CRCSYNC_CONFIG_DIR: p('config-empty'),
-    CRCSYNC_EFSP_FACILITY_CONFIG_PATH: p('facility-incirlik.json'),
-    CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: p('facility-center.json'),
-    CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: p('facility-tactical.json'),
+    CRCSYNC_EFSP_FACILITY_DIR: p('facilities'),
     CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: p('board.json'),
     CRCSYNC_EFSP_MUTATION_LOG_PATH: p('mutations.jsonl'),
     CRCSYNC_EFSP_AIRSPACES_PATH: p('airspaces.json'),

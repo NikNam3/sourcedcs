@@ -4,16 +4,16 @@
 // Bay/Rack definitions, consolidation, the Bay-implies-State mapping. "The configurability is the
 // specification" (§8.1).
 //
-// The data is not here. Each shipped Facility is config/efsp-facility-<id>.json (docs/wip/DATA-1.md); this module
-// loads them, lazily (the first use, or an explicit load(), never at require time), and answers questions about
-// them. facility-schema.js says what every key means and where its value comes from (the doctrine and
-// [SOURCE-DEFINED] notes live there, per key, because a JSON file takes no comments). The file layering is: an
-// env override path if set and present, else the live copy in state/, else the shipped config/ file; a copy
-// replaces the shipped one WHOLE, never key by key. A missing or invalid file is a start-up error, not a silent
-// fall back, and so is a file that still carries the replaced `blockVisibility` list (the code token below stays;
-// the file is refused, docs/adr/0041). RANGES alone is derived from the airspace definitions, every boot.
-// setFacilityConfig re-validates, replaces the live copy and persists it to state/, so a config survives a
-// crc-sync restart; the module ships no editing UI.
+// The data is not here. Each Facility is one discovered efsp-facility-<name>.json (facility-files.js, docs/adr/0172):
+// every such file in config/ and in the facility directory (CRCSYNC_EFSP_FACILITY_DIR, default state/), its id the
+// file's `facility` key, its order the file's `displayOrder`. This module loads them, lazily (the first use, or an
+// explicit load(), never at require time), and answers questions about them. facility-schema.js says what every key
+// means and where its value comes from (the doctrine and [SOURCE-DEFINED] notes live there, per key, because a JSON
+// file takes no comments). A facility-directory copy replaces the shipped file WHOLE, never key by key. An invalid
+// file, two files claiming one Facility, Position or display order, or a file that still carries the replaced
+// `blockVisibility` list (docs/adr/0041) is a start-up error, not a silent fall back. RANGES alone is derived from the
+// airspace definitions, every boot. setFacilityConfig re-validates, replaces the live copy and persists it to the
+// facility directory, so a config survives a crc-sync restart; the module ships no editing UI.
 //
 // WP4A (docs/adr/0013) added a second Facility, `CENTER` (Ankara Center, Position `CTR`) — every exported
 // function takes an OPTIONAL trailing `facilityId` defaulting to DEFAULT_FACILITY_ID ('INCIRLIK').
@@ -35,7 +35,8 @@ const { validateConfig, validateRadarSelector, BAY_VIEWS } = schema;
 // ids from every theater's saved definitions and the standing list, and hands them over with setRangePositionIds()
 // before it builds the Facilities.
 const path = require('path');
-const { dirs, readPath, writePath, ensureDirFor } = require('../state-paths');
+const { dirs, ensureDirFor } = require('../state-paths');
+const facilityFiles = require('./facility-files'); // which files, read and written where (docs/adr/0172)
 const log = require('../log').logger('efsp:facility-config');
 
 const DEFAULT_FACILITY_ID = 'INCIRLIK';
@@ -48,35 +49,11 @@ const DEFAULT_FACILITY_ID = 'INCIRLIK';
 function createFacilityConfig({ env = process.env } = {}) {
   let rangePositionIds = [];
 
-  // Overridable so tests exercise the mutate/persist path against a temp
-  // file (the CRCSYNC_EFSP_FACILITY_CONFIG_PATH* env vars, read by load()).
-  // One env var per Facility, so a test can override either (or both)
-  // independently without the two Facilities' on-disk state colliding.
-  // `setFacilityConfig` rewrites these, so each has a read path (state/ if a live
-  // copy exists, else the shipped default) and a write path (always state/) — see
-  // state-paths.js for why that split exists at all.
-  const FACILITY_CONFIG_FILES = {
-    INCIRLIK: ['efsp-facility-incirlik.json', env.CRCSYNC_EFSP_FACILITY_CONFIG_PATH],
-    CENTER: ['efsp-facility-center.json', env.CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER],
-    // WP4A second slice — the TACTICAL Facility (docs/adr/0013's pattern
-    // repeated for a third Facility).
-    TACTICAL: ['efsp-facility-tactical.json', env.CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL],
-    // docs/adr/0074 — the CARRIER Facility (docs/adr/0064 B1).
-    CARRIER: ['efsp-facility-carrier.json', env.CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CARRIER],
-  };
+  // The discovered facility files, `Map<facilityId, {name, readPath, writePath}>` (facility-files.js, docs/adr/0172),
+  // filled by load(). A Facility's id is its file's `facility` key.
+  let files = new Map();
 
-  /** Kept as a name->path map for any existing reader; resolved fresh per call. */
-  const FACILITY_CONFIG_PATHS = new Proxy({}, {
-    get: (_t, facilityId) => {
-      const entry = FACILITY_CONFIG_FILES[facilityId];
-      return entry ? writePath(entry[0], entry[1], env) : undefined;
-    },
-    has: (_t, facilityId) => facilityId in FACILITY_CONFIG_FILES,
-    ownKeys: () => Object.keys(FACILITY_CONFIG_FILES),
-    getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
-  });
-
-  // RANGES is deliberately absent from the path table above: its Position set
+  // RANGES has no file: its Position set
   // is DERIVED from airspace-schema.js, so an on-disk override would freeze a
   // `positions` array that then silently goes stale the moment an airspace is
   // added or removed. Deriving it every boot is the whole point — there is
@@ -84,10 +61,6 @@ function createFacilityConfig({ env = process.env } = {}) {
   // load-failure warning on every startup for a file that should never exist.
   const DERIVED_FACILITY_IDS = new Set(['RANGES']);
 
-
-  // The shipped Facilities are config/efsp-facility-<id>.json (docs/wip/DATA-1.md): the code
-  // holds rules, never the Facility's own data. RANGES alone is derived, below.
-  const SHIPPED_FACILITY_IDS = ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER'];
 
 
   // The RANGES Facility (guide §4.1's fifth Facility, §4.1 rule 2). Unlike
@@ -131,68 +104,75 @@ function createFacilityConfig({ env = process.env } = {}) {
     };
   }
 
-  /** One Facility's shipped config (config/, never state/), a fresh copy. For tests and tools that need the pristine file. */
+  /** One Facility's shipped config (config/, never the facility directory), a fresh copy. For tests and tools that need the pristine file. */
   function getShippedConfig(facilityId) {
     if (DERIVED_FACILITY_IDS.has(facilityId)) return _rangesConfig();
-    return JSON.parse(fs.readFileSync(path.join(dirs(env).configDir, FACILITY_CONFIG_FILES[facilityId][0]), 'utf8'));
+    const { configDir } = dirs(env);
+    for (const name of fs.readdirSync(configDir).filter(n => facilityFiles.FACILITY_FILE.test(n))) {
+      const config = JSON.parse(fs.readFileSync(path.join(configDir, name), 'utf8'));
+      if (config.facility === facilityId) return config;
+    }
+    return undefined;
   }
 
   function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
 
-  // A missing or invalid facility file is a startup error, never a silent fall back to something else
-  // (S-ARCH2 (12)): the shipped JSON is the only source of a Facility's data, a copy in state/ or at an
-  // override path replaces it WHOLE (no key-by-key merge), and what it says must pass the schema.
-  function _loadOne(facilityId) {
-    if (DERIVED_FACILITY_IDS.has(facilityId)) return _rangesConfig();
-    const [name, override] = FACILITY_CONFIG_FILES[facilityId];
-    const file = _readFrom(name, override);
+  // An invalid facility file is a startup error, never a silent fall back to something else (S-ARCH2 (12)): a copy in
+  // the facility directory replaces the shipped file WHOLE (no key-by-key merge), and what it says must pass the schema.
+  function _loadOne(file) {
     let config;
     try {
       config = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (e) {
-      throw new Error(`[efsp-facility-config] ${facilityId}: cannot read its facility file ${file} (looked at the override, state/ and config/): ${e.message}`);
+      throw new Error(`[efsp-facility-config] ${file}: cannot read this facility file: ${e.message}`);
     }
+    const id = config && typeof config.facility === 'string' ? config.facility : '(no facility key)';
     // `blockVisibility` was the inclusion list `hiddenBlocks` replaced (docs/adr/0041). No handling is left (ARCH-D5):
     // a file that still has one is an old file, and stops start-up rather than being half read.
     if (config && config.blockVisibility !== undefined) {
-      throw new Error(`[efsp-facility-config] ${facilityId}: ${file} still has a "blockVisibility" list, which was replaced by "hiddenBlocks" (docs/adr/0041): restate any narrowing as hiddenBlocks, or delete the file to use the shipped one`);
+      throw new Error(`[efsp-facility-config] ${id}: ${file} still has a "blockVisibility" list, which was replaced by "hiddenBlocks" (docs/adr/0041): restate any narrowing as hiddenBlocks, or delete the file to use the shipped one`);
     }
-    const check = schema.validateFacilityConfig(config, facilityId);
-    if (!check.ok) throw new Error(`[efsp-facility-config] ${facilityId}: ${file} is not a valid facility config: ${check.detail}`);
+    const check = schema.validateFacilityConfig(config);
+    if (!check.ok) throw new Error(`[efsp-facility-config] ${id}: ${file} is not a valid facility config: ${check.detail}`);
     const frequencyProblem = frequencyConfig.checkFacility(config);
-    if (frequencyProblem) throw new Error(`[efsp-facility-config] ${facilityId}: ${file} is not a valid facility config: ${frequencyProblem}`);
+    if (frequencyProblem) throw new Error(`[efsp-facility-config] ${id}: ${file} is not a valid facility config: ${frequencyProblem}`);
     for (const warning of runwayStatus.runwayInventoryWarnings(config)) {
-      log.warn(warning, { facilityId });
+      log.warn(warning, { facilityId: id });
     }
     return config;
-  }
-
-  // The file's read path: the override if one is set and exists, else the live copy in state/, else the shipped
-  // config/ file. (state-paths.js's readPath returns an override whether or not it exists; tests point the
-  // overrides at temp files that do not.) Writes always go to the override or state/ — FACILITY_CONFIG_PATHS.
-  function _readFrom(name, override) {
-    return override && fs.existsSync(override) ? override : readPath(name, undefined, env);
   }
 
   // The facilities, read when createFacilityConfig() is called (never at require time).
   let configs = null;
 
   /**
-   * Reads every Facility's config. A second call is a no-op unless `reload` is set, because setFacilityConfig changes
-   * the live Map. The env overrides were read when this instance was created.
+   * Reads every discovered facility file, in displayOrder, then RANGES. A second call is a no-op unless `reload` is
+   * set, because setFacilityConfig changes the live Map.
    */
   function load({ reload = false } = {}) {
     if (configs && !reload) return;
+    facilityFiles.checkNoOldFacilityEnv(env);
     frequencyConfig.checkNoStateFile(env);
+    const found = facilityFiles.discoverFacilityFiles(env);
+    if (!found.length) {
+      throw new Error(`[efsp-facility-config] no facility files (efsp-facility-*.json) in ${dirs(env).configDir} or ${facilityFiles.facilityDir(env)}`);
+    }
+    const read = found.map(entry => ({ entry, file: entry.readPath, config: _loadOne(entry.readPath) }));
+    const clash = facilityFiles.checkAcrossFiles(read, [...DERIVED_FACILITY_IDS]);
+    if (clash) throw new Error(`[efsp-facility-config] ${clash}`);
+    read.sort((a, b) => a.config.displayOrder - b.config.displayOrder);
     const loaded = new Map();
-    for (const id of [...SHIPPED_FACILITY_IDS, ...DERIVED_FACILITY_IDS]) loaded.set(id, _loadOne(id));
+    const located = new Map();
+    for (const { entry, config } of read) { loaded.set(config.facility, config); located.set(config.facility, entry); }
+    for (const id of DERIVED_FACILITY_IDS) loaded.set(id, _rangesConfig());
     const across = frequencyConfig.checkAcross(loaded);
     if (across) {
-      const files = across.facilityIds.map(id => _readFrom(...FACILITY_CONFIG_FILES[id]));
-      throw new Error(`[efsp-facility-config] ${files.join(' and ')}: ${across.detail}`);
+      const paths = across.facilityIds.map(id => located.get(id).readPath);
+      throw new Error(`[efsp-facility-config] ${paths.join(' and ')}: ${across.detail}`);
     }
     configs = loaded;
+    files = located;
   }
 
   function _configs() { return configs; }
@@ -209,7 +189,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   function _persist(facilityId) {
     if (DERIVED_FACILITY_IDS.has(facilityId)) return; // see DERIVED_FACILITY_IDS
     try {
-      const target = FACILITY_CONFIG_PATHS[facilityId];
+      const target = files.get(facilityId).writePath;
       ensureDirFor(target);
       fs.writeFileSync(target, JSON.stringify(_configs().get(facilityId), null, 2));
     } catch (e) {
