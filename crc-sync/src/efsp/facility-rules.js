@@ -14,6 +14,7 @@ const nla = require('./nla');
 const blockMap = require('./block-map');
 const coordination = require('./coordination');
 const { createDivertDestinations } = require('./divert-destination');
+const { canReceive } = require('./receipt-bay');
 
 /**
  * @param {object} deps
@@ -64,6 +65,16 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // docs/adr/0172 §3: the Position a transfer from `from` to `role` lands on in THIS Facility ({ positionId } | { choices }
     // | { alternate } | null), from the facility file's `receivers` or the one Position of the role; never another Facility's.
     receiverFor:         (from, role) => facilityConfig.receiverFor(facilityId, from, role),
+    // DES-ROLES §4.2a: where the acting Position may hand a Strip of `stripType` ({facilityId, positionId}[]), from the
+    // topology keys in the direction the strip type's family names; [] for a strip type that is not coordinated. A target
+    // that could not hold the replica (receipt-bay.js, the accept's own placement rule) is left out (ROLES-PLAN-S4 S7).
+    handoffTargets: (actingPositionId, stripType) => {
+      const direction = authority.handoffDirectionOf(stripType);
+      if (!direction) return [];
+      return facilityConfig.topology.handoffTargetsFor(actingPositionId, direction).filter(t => canReceive({
+        bays: facilityConfig.getBaysFor(t.positionId, t.facilityId), role: facilityConfig.roleOf(t.positionId), stripType,
+      }));
+    },
     consolidatedAt: (positionId) => positionStore.consolidatedAt(positionId),
     handBackTo: (positionId) => positionStore.handBackTo(positionId),
     canMutate:           (actingPositionId, opKind) => permissionRules.canMutate(actingPositionId, opKind),

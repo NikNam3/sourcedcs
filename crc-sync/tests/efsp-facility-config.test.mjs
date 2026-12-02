@@ -426,10 +426,18 @@ test('load, branch 4: a facility directory that does not exist yet is read throu
 
 test('a Facility is its file: removing the file removes the Facility, nothing falls back', () => {
   const d = scratchConfigDir();
-  fs.rmSync(path.join(d.config, FILES[2]));
+  fs.rmSync(path.join(d.config, FILES[3])); // CARRIER: no other file's topology names its Positions
   const r = inChild(d, `console.log(JSON.stringify(fc.getFacilityIds()))`);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout.trim(), '["INCIRLIK","CENTER","CARRIER","RANGES"]');
+  assert.equal(r.stdout.trim(), '["INCIRLIK","CENTER","TACTICAL","RANGES"]');
+});
+
+test('removing a file another file\'s topology names stops start-up, naming the file that names it (docs/adr/0172 §4)', () => {
+  const d = scratchConfigDir();
+  fs.rmSync(path.join(d.config, FILES[2])); // TACTICAL, which CENTER's tofiPartners names
+  const r = inChild(d, posOf());
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /efsp-facility-center\.json: tofiPartners\.CTR names TAC_C2, which no Facility has/);
 });
 
 test('an invalid file is a startup error carrying the validation message, and does not fall back to the shipped copy', () => {

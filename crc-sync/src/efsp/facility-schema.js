@@ -11,6 +11,7 @@ const { validateAlertPadConfig } = require('./alert-scramble'); // pure (docs/ad
 const { validateParApproaches } = require('../surveillance/par'); // pure (docs/adr/0112)
 const { checkRolesAndOrder } = require('./facility-schema-roles'); // pure (docs/adr/0132 §2)
 const { checkReceivers } = require('./facility-schema-receivers'); // pure (docs/adr/0172 §3)
+const { checkTopologyShape } = require('./facility-schema-topology'); // pure (docs/adr/0172 §4)
 
 /**
  * Validates a candidate facility config (guide §8.3): every required Block
@@ -278,6 +279,12 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    lanes fed alternately in push order (guide §9.12, H30). Every name is a Position of this file with the role it is
 //    named for (facility-schema-receivers.js checkReceivers); a missing entry for a sender of a role held by several
 //    Positions stops start-up (checkTransfers, across the loaded files). [SOURCE-DEFINED].
+//  departureHandoff, arrivalFrom, tofiPartners (optional): the topology between Facilities (docs/adr/0172 §4,
+//    docs/wip/DES-ROLES.md §4.2, §4.2a), `{ <own Position>: [<Position of another Facility>, ...] }` (departureHandoff
+//    may name one id): where a departure leaving the Position goes, who may hand it an arrival, its TOFI partners (a
+//    role TOFI_COUNTERPARTS pairs). Shape here (checkTopologyShape), names across the files (checkTopology); read
+//    through topology.js. Shipped: INCIRLIK AP departs to and receives arrivals from CTR, the CARRIER's Marshal from CTR
+//    and AP, CENTER's CTR and TACTICAL's TAC_C2/GCI partner each other. [SOURCE-DEFINED].
 //  positionLetters: the one character an ATC scope draws on a contact this Position owns (docs/adr/0088, the
 //    STARS "position symbol"). [SOURCE-DEFINED] (docs/adr/0088): the letters are ours; one A-Z or 0-9 each.
 //    The whole tactical side shares `M`, shown on a flight under tactical control after TOFI (H48).
@@ -290,10 +297,11 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    2-6-5: one controller signed on and responsible for each open position, consolidated ones included). Nothing moves:
 //    an unstaffed Position's Strips stay its own, and taking the hat is an ordinary sign-on (a combination, docs/adr/0105).
 //    A list is read off the file, never walked: CV_APP1 and CV_APP2 name each other. Each list is non-empty, names
-//    Positions of this Facility, not the Position itself, no repeats. Guide §4.8.6 rule 2's default chain is not
+//    Positions of any Facility (a cross-Facility hat, docs/adr/0172 §4; checked across the files by
+//    facility-schema-topology.js), not the Position itself, no repeats. Guide §4.8.6 rule 2's default chain is not
 //    followed: the order is the squadron's (docs/parallel/decisions.md H111: AP last on every tower list; the carrier's
 //    Marshal first, then the lanes, then PriFly; the other lane takes a lane's Position). [SOURCE-DEFINED] (docs/adr/0013)
-//    there is no AP to CTR (nor TAC_C2 to CTR): consolidation is INTRAFACILITY, never crossing a Facility. OPS and AP have
+//    there is no AP to CTR (nor TAC_C2 to CTR): no shipped list crosses a Facility, though a file may. OPS and AP have
 //    no list (OPS is not a control position, guide §4.1 rule 3); CENTER's CTR and RANGES have none; so a sign-off there
 //    warns `offeredTo: null` (guide §4.8.6 rule 3, defect D19: warn, do not block). A Position with NO list is also one an
 //    unstaffed hand-off is refused at (NO_RECEIVING_POSITION): removing GC's line restores ADR 0105's behaviour for GC.
@@ -421,6 +429,8 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
   if (roleProblem) return fail(roleProblem);
   const receiverProblem = checkReceivers(candidate);
   if (receiverProblem) return fail(receiverProblem);
+  const topologyProblem = checkTopologyShape(candidate); // the names are checked across the files (checkTopology)
+  if (topologyProblem) return fail(topologyProblem);
   for (const [from, list] of Object.entries(candidate.consolidation)) {
     if (!positions.has(from)) return fail(`consolidation names unknown Position ${from}`);
     if (!Array.isArray(list)) {
@@ -429,7 +439,7 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
     if (!list.length) return fail(`consolidation.${from} must not be empty (leave ${from} out instead)`);
     const seen = new Set();
     for (const to of list) {
-      if (!positions.has(to)) return fail(`consolidation.${from} names unknown Position ${to}`);
+      if (typeof to !== 'string' || !to) return fail(`consolidation.${from} must list Position ids`); // which Facility's: checkTopology
       if (to === from) return fail(`consolidation.${from} names itself`);
       if (seen.has(to)) return fail(`consolidation.${from} names ${to} twice`);
       seen.add(to);

@@ -7,6 +7,7 @@
 const { deepClone, trackDegradationRefusal, mintReplica } = require('./strip-util');
 const { warn } = require('../warnings');
 const { handoffGuardRefusal } = require('../handoff-guards');
+const { holdingBay } = require('../receipt-bay');
 
 class Coordination {
   /**
@@ -137,6 +138,12 @@ class Coordination {
     }
     const peer = this._rules.peerBoard(op.toFacilityId);
     if (!peer) return { ok: false, reason: 'VALIDATION_ERROR', detail: `unknown Facility: ${op.toFacilityId}`, strip };
+    // DES-ROLES §4.2a: a HANDOFF goes where the topology says (departureHandoff, arrivalFrom), also when the controller
+    // holds both ends (ADR 0162); POINT_OUT, TRAFFIC, OPERATIONAL_REQUEST and AIT go to any Position that takes them.
+    if (primitive === 'HANDOFF' && !this._rules.handoffTargets(actingPositionId, strip.stripType)
+      .some(t => t.facilityId === op.toFacilityId && t.positionId === op.toPositionId)) {
+      return { ok: false, reason: 'NOT_IN_TOPOLOGY', detail: `${op.toPositionId} is not where ${actingPositionId} hands a ${strip.stripType}`, strip };
+    }
     // docs/adr/0101 (DR-3): a Position answers only the primitives its grant holds (the carrier Marshal takes a HANDOFF
     // and nothing else, so a POINT_OUT proposed to it would mint a replica nobody could answer).
     if (!peer.canTakeCoordination(op.toPositionId, primitive)) {
@@ -235,7 +242,9 @@ class Coordination {
     // already minted with (docs/adr/0022) — the replica's state was set
     // correctly by receiveCoordinationProposal already; accept only
     // relocates it, it never advances the state itself.
-    const targetBay = this._placement.stripTypeBayFor(strip) || this._rules.bayForImpliedState(strip.ownerPositionId, strip.state);
+    // The Bay is receipt-bay.js's `holdingBay`, the rule facility-rules.js's handoffTargets checks a target against.
+    const targetBay = holdingBay(this._rules.baysFor(strip.ownerPositionId), strip.stripType, strip.state)
+      || this._rules.bayForImpliedState(strip.ownerPositionId, strip.state);
     if (targetBay) {
       strip.bayId = targetBay.bayId;
       strip.rackId = this._placement.placementRack(strip, targetBay);

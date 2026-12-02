@@ -15,6 +15,8 @@ const REFUSAL_CODES = Object.freeze([
   'SOT_UNAVAILABLE',
   // docs/adr/0172 §3: a hand-off to a role the facility file gives several receivers needs the controller's pick, in the list.
   'RECEIVER_REQUIRED', 'NOT_A_RECEIVER',
+  // docs/wip/DES-ROLES.md §4.2a: a HANDOFF to a Position the topology keys (departureHandoff, arrivalFrom) do not name.
+  'NOT_IN_TOPOLOGY',
 ]);
 
 module.exports = { REFUSAL_CODES };

@@ -30,10 +30,10 @@ const { createEfsp } = await import('../../src/efsp/index.js');
 const facilityConfig = (await import('../../src/efsp/facility-config.js')).createFacilityConfig();
 const nla = await import('../../src/efsp/nla.js');
 const permission = await import('../../src/efsp/permission.js');
-// The owner tables name roles (DES-ROLES §4.2): the walk hands a Strip to a shipped Position holding one.
-const { makeExpandRoles } = await import('../helpers/expand-roles.mjs');
-const expandOwners = makeExpandRoles(facilityConfig);
-const ownersOf = (stripType, state) => expandOwners((permission.STATE_OWNERS_BY_STRIP_TYPE[stripType] || {})[state] || []);
+// The owner tables name roles (DES-ROLES §4.2): the walk hands a Strip to every shipped Position holding one, in Facility
+// then file order.
+const positionsOfRole = (role) => facilityConfig.getFacilityIds().flatMap(f => facilityConfig.positionsWithRole(f, role));
+const ownersOf = (stripType, state) => ((permission.STATE_OWNERS_BY_STRIP_TYPE[stripType] || {})[state] || []).flatMap(positionsOfRole);
 
 function coordBay(p, f) { const b = facilityConfig.coordinationBayFor(p, f); return b ? b.bayId : facilityConfig.getBaysFor(p, f)[0].bayId; }
 

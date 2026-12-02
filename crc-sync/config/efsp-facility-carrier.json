@@ -71,6 +71,12 @@
       "CV_PRIFLY"
     ]
   },
+  "arrivalFrom": {
+    "CV_MARSHAL": [
+      "CTR",
+      "AP"
+    ]
+  },
   "handBack": {},
   "frequencyOwners": [
     "CVN-72"

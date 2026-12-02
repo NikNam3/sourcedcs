@@ -2,6 +2,7 @@
 
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 const { pickReceiver } = require('../../receiver-pick');
+const { proposeAcrossFacility } = require('../../nla-handoff');
 
 /** What the NLA would do now (the state table), or null when it has none or is inhibited: the undo scope's route. */
 /** The double-tap guard's default length, ms (§3.5 rule 3). */
@@ -43,6 +44,14 @@ function _applyInvokeNla(ctx, strip, by, toPositionId = null) {
   }
   const inert = ctx.rejectedReplicaRefusal(strip, result.toState);
   if (inert) return { ok: false, reason: inert.reason, detail: inert.detail, strip };
+
+  // DES-ROLES §4.6: a departure the topology hands to another Facility (HANDED_OFF and the HANDOFF PROPOSE, as the owner,
+  // in this Mutation; ../../nla-handoff.js). The owner stays, so the double-tap latch keeps a second tap from the Drop.
+  if (result.handoffTo) {
+    const proposed = proposeAcrossFacility(ctx, strip, result, { by, toPositionId });
+    if (proposed.ok) ctx.nlaHistory.set(strip.stripId, { invokedAt: wallNow });
+    return proposed;
+  }
 
   // docs/adr/0172 §3: the facility file names several receivers, so the controller names one (never the first).
   const transferTo = _pickedReceiver(result, toPositionId);
@@ -93,7 +102,8 @@ function _applyInvokeNla(ctx, strip, by, toPositionId = null) {
 module.exports = {
   NLA_GUARD_MS,
   kind: 'InvokeNla',
-  // docs/adr/0100: as the op the NLA routes to (state-only, transfer-shaped, terminal Drop, carrier handoff).
+  // docs/adr/0100: as the op the NLA routes to (state-only, transfer-shaped, terminal Drop, carrier handoff); a
+  // cross-Facility HANDOFF is not undoable.
   undo: {
     label: (op, strip, ctx) => {
       const route = _route(ctx, strip);
@@ -107,6 +117,9 @@ module.exports = {
     },
     scope: (ctx, strip) => {
       const route = _route(ctx, strip);
+      // A cross-Facility HANDOFF is not undone (its PROPOSE has CANCEL, coordination.js): restoring the Strip would
+      // orphan the replica at the other Facility.
+      if (route && route.handoffTo) return null;
       if (route && route.toState === 'DROPPED' && !route.transferTo && !route.carrierHandoff) return retireScope(ctx, strip);
       if (route && route.carrierHandoff) return union(stripScope(ctx, strip), { carrier: [{ flightDataId: strip.flightDataId }] });
       return stripScope(ctx, strip);
@@ -116,6 +129,7 @@ module.exports = {
   auditFields: (ctx, result, op) => ({ tail: {
     ...ctx.auditFieldsFor('TransferStrip', result, op).tail,
     ...ctx.auditFieldsFor('CarrierHandoff', result, op).tail,
+    ...ctx.auditFieldsFor('HANDOFF', result, op).tail,
   } }),
   apply: (ctx, strip, op, meta) => _applyInvokeNla(ctx, strip, meta.by, op.toPositionId || null),
 };

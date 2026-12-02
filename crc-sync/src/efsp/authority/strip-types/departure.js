@@ -7,7 +7,7 @@
 const { ROLES } = require('../roles');
 
 const { matchesStandingRelease } = require('../../release-envelope');
-const { _requireNow, _runwayInhibit, _handTo } = require('./nla-common');
+const { _requireNow, _runwayInhibit, _handTo, _handOnward } = require('./nla-common');
 
 const DEPARTURE_STATES = [
   'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI',
@@ -124,7 +124,7 @@ function isVoidExpired(flightData, now) {
  * @param {object|null} flightData
  * @param {number} now
  * @param {{isStaffed:(positionId:string)=>boolean, consolidatedAt:(positionId:string)=>string|null, receiverFor:(role:string)=>object|null}} ctx  (nla.js _normalizeCtx)
- * @returns {{toState:string, transferTo?:string}|{inhibited:string}|null}
+ * @returns {{toState:string, transferTo?:string, handoffTo?:object[], transferChoices?:string[]}|{inhibited:string}|null}
  */
 function computeDepartureNla(strip, flightData, now, ctx) {
   switch (strip.state) {
@@ -221,8 +221,9 @@ function computeDepartureNla(strip, flightData, now, ctx) {
 
     case 'DEPARTED':
       // Real, staffing-gated "Hand Off" to AP (docs/adr/0007) — an
-      // intrafacility TransferStrip, not WP4A's cross-Facility HANDOFF.
-      return _handTo(ctx, ROLES.AP, { toState: 'HANDED_OFF' });
+      // intrafacility TransferStrip. A Facility with no AP hands it across by its
+      // `departureHandoff` instead: the cross-Facility HANDOFF (DES-ROLES §4.6).
+      return _handOnward(ctx, ROLES.AP, 'DEPARTURE', { toState: 'HANDED_OFF' });
 
     case 'HANDED_OFF':
       return { toState: 'DROPPED' };
@@ -247,6 +248,8 @@ const family = {
   senderStateOnAccept: null,
   coordinationEligibleState: 'HANDED_OFF',        // docs/adr/0022: AP->CTR
   tofiEligibleState: 'HANDED_OFF',
+  // DES-ROLES §4.2a: which topology keys a HANDOFF of this strip type follows (topology.js); null = not coordinated
+  handoffDirection: 'DEPARTURE',
   // docs/adr/0099 §4 (H100 Q-SJ2): any live IFR Strip may split or join; `groundStates` are the states a split needs no assignment in
   splitEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),
   joinEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),

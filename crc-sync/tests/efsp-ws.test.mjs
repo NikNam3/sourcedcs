@@ -270,7 +270,7 @@ test('GC vacated with Strips while LC is staffed: the Strips stay GC\'s, the war
   assert.deepEqual(result.ack.warnings, [{ positionId: 'GC', count: 1, offeredTo: 'LC' }]);
   assert.equal(ctx.boardStoreFor('INCIRLIK').getStrip(strip.stripId).ownerPositionId, 'GC', 'nothing is reassigned to LC');
   const lcEntry = slot(result, 'primary').positions.updated.find(p => p.positionId === 'LC');
-  assert.deepEqual(lcEntry.hatOffers, [{ positionId: 'GC', count: 1, onRunway: 0, observersFirst: false }]);
+  assert.deepEqual(lcEntry.hatOffers, [{ positionId: 'GC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }]);
   assert.equal('consolidatedPositions' in lcEntry, false);
   assert.equal(result.directed, undefined, 'the offer is standing state, not a directed frame (docs/adr/0110)');
   const bob = { controllerId: 'controller-2', who: 'Bob' };

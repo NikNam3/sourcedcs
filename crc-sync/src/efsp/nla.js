@@ -20,6 +20,9 @@
 //    Strip's Facility and owner (docs/adr/0172 §3, nla-common.js _handTo): one
 //    Position, or the facility file's `receivers` list, which is the controller's
 //    pick (`transferChoices`, taken from InvokeNla's `toPositionId`). Never the first.
+//  - A Facility with no AP hands a DEPARTED departure across instead (DES-ROLES §4.6):
+//    `handoffTo` (the topology's `departureHandoff` targets, `ctx.handoffTargets`), the
+//    HANDED_OFF plus HANDOFF PROPOSE of nla-handoff.js; several targets are `transferChoices`.
 //  - ARRIVAL's INBOUND origination at CTR is a cross-Facility HANDOFF
 //    (docs/adr/0014): computeArrivalNla tells it by the Facility having no LC
 //    Position to receive it (receiverFor(LC) === null), not by its id.
@@ -64,6 +67,9 @@ function _normalizeCtx(ctx) {
     facilityId: ctx && ctx.facilityId,
     // docs/adr/0172 §3: the receiving Position of a role, for this Strip (nla-common.js _handTo)
     receiverFor: (ctx && ctx.receiverFor) || (() => null),
+    // DES-ROLES §4.2a, §4.6: where the Strip's owner hands a Strip of a strip type in another Facility ({facilityId,
+    // positionId}[], the topology's); none by default, so a Facility without the receiving role inhibits as before.
+    handoffTargets: (ctx && ctx.handoffTargets) || (() => []),
     ownerRole: (ctx && ctx.ownerRole) || null,
     ownerPositionId: (ctx && ctx.ownerPositionId) || null,
     standingReleases: (ctx && ctx.standingReleases) || [],

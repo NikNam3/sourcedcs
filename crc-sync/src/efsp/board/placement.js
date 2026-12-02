@@ -145,6 +145,7 @@ class Placement {
     return {
       isStaffed: this._rules.isStaffed, consolidatedAt: this._rules.consolidatedAt,
       receiverFor: (role) => (owner ? this._rules.receiverFor(owner, role) : null),
+      handoffTargets: (stripType) => (owner ? this._rules.handoffTargets(owner, stripType) : []),
       ownerPositionId: owner, ownerRole: owner ? this._rules.roleOf(owner) : null,
       facilityId: this._rules.facilityId, standingReleases: this._rules.standingReleases,
       // §9.7 rule 1 (docs/adr/0061) — the runway status view, on every
@@ -321,6 +322,11 @@ class Placement {
     if (sibling) {
       const t = this._rules.carrierHandoffs[sibling.carrierHandoff];
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `use the ${t ? t.label : sibling.carrierHandoff} button — a carrier handoff is recorded, not dragged` };
+    }
+    // DES-ROLES §4.6: a departure the topology hands to another Facility goes there by its HANDOFF PROPOSE
+    // (nla-handoff.js); a drag into a Bay implying HANDED_OFF would set the state with no PROPOSE.
+    if (nla.handoffTo && nla.toState === impliedState) {
+      return { ok: false, reason: 'VALIDATION_ERROR', detail: 'use the NLA or Coordinate — a handoff to another Facility is proposed, not dragged' };
     }
     if (nla.toState !== impliedState && (nla.alsoLegal || []).includes(impliedState)) {
       return { ok: true, impliedState };

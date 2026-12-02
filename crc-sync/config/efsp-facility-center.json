@@ -14,6 +14,12 @@
     "CTR": "C"
   },
   "consolidation": {},
+  "tofiPartners": {
+    "CTR": [
+      "TAC_C2",
+      "GCI"
+    ]
+  },
   "handBack": {},
   "frequencyOwners": [
     "LTAA"

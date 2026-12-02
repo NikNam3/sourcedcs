@@ -77,6 +77,20 @@ class NlaStatusMonitor {
   }
 
   /**
+   * The live Strips of `facilityId` whose status is no longer what was last put on the wire, without noting anything: a
+   * caller that sends them stamps them (stampStrip notes each). A staffing change at one Facility moves the status of
+   * another's Strips that hand to it (docs/adr/0132 §5), and efsp-ws.js sends those in the same round trip.
+   * @returns {string[]}
+   */
+  movedStripIds(facilityId, now = this._clock.now()) {
+    const boardStore = this._boardStoreFor(facilityId);
+    if (!boardStore) return [];
+    return boardStore.getAll()
+      .filter(s => s.state !== 'DROPPED' && this._last.get(s.stripId) !== statusKey(boardStore.nlaStatusFor(s, now)))
+      .map(s => s.stripId);
+  }
+
+  /**
    * @returns {Array<{facilityId:string, boardSeq:number, strips:object[]}>} one
    *   payload per Facility that had anything change — also passed to onDelta.
    *   Empty when nothing moved, which is the ordinary case.
