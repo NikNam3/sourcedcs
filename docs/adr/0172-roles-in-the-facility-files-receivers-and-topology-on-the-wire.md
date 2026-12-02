@@ -71,7 +71,7 @@ stay free.
 | key | shape | names | shipped |
 |---|---|---|---|
 | `departureHandoff` | `{ <own>: id \| id[] }` | another Facility's Positions: where a departure leaving this Position goes | INCIRLIK `{ "AP": "CTR" }` |
-| `arrivalFrom` | `{ <own>: id[] }` | another Facility's Positions: who may hand this Position an arrival | INCIRLIK `{ "AP": ["CTR"] }`; CARRIER `{ "CV_MARSHAL": ["CTR", "AP"] }` |
+| `arrivalFrom` | `{ <own>: id[] }` | another Facility's Positions: who may hand this Position an arrival | INCIRLIK `{ "AP": ["CTR"] }`; CENTER `{ "CTR": ["AP"] }`; CARRIER `{ "CV_MARSHAL": ["CTR", "AP"] }` |
 | `tofiPartners` | `{ <own>: id[] }` | another Facility's Positions, of a role `TOFI_COUNTERPARTS` pairs with | CENTER `{ "CTR": ["TAC_C2", "GCI"] }`; TACTICAL `{ "TAC_C2": ["CTR"], "GCI": ["CTR"] }` |
 | `consolidation` | `{ <own>: id[] }` (existing) | any Facility's Positions, never itself: who is offered the hat | unchanged |
 
@@ -88,9 +88,10 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   read by `facility-rules.js`'s `handoffTargets`). So CTR's ARRIVAL goes to AP or CV_MARSHAL, its OVERFLIGHT only to
   AP: the Marshal holds an ARRIVAL, not an OVERFLIGHT. The client filters by each Position's `receives` (below).
 - **`NOT_IN_TOPOLOGY`.** A HANDOFF PROPOSE to any other Position is refused, detail `<to> is not where <acting> hands a
-  <stripType>` ("an" before a vowel: "an ARRIVAL"), also when the controller holds both ends (ADR 0162). This changes behaviour: AP handing an INBOUND
-  ARRIVAL back to CTR is refused, since no topology entry lists it. CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so
-  the client shows the picker; AP's has one (CV_MARSHAL).
+  <stripType>` ("an" before a vowel: "an ARRIVAL"), also when the controller holds both ends (ADR 0162). A handoff goes to the controller whose airspace the aircraft enters next, in either direction, as a letter of agreement sets per pair
+  of Facilities (FAA 7110.65 ¶5-4-5): so CENTER's `arrivalFrom` names AP, and AP hands an ARRIVAL back to CTR (a divert
+  to another field, a return to hold at a Center fix). CTR's ARRIVAL has two targets (AP, CV_MARSHAL), and so has
+  AP's (CTR, CV_MARSHAL): the client shows the picker.
 - **A field with no approach.** In a Facility with no AP, LC's DEPARTED press hands the departure straight to its
   `departureHandoff` Position in another Facility: HANDED_OFF plus a HANDOFF PROPOSE in one Mutation, as the owner
   (`nla-handoff.js`; LC still holds no HANDOFF grant). Only targets present in their own Facility count (staffed, or

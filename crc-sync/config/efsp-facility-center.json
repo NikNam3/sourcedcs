@@ -14,6 +14,11 @@
     "CTR": "C"
   },
   "consolidation": {},
+  "arrivalFrom": {
+    "CTR": [
+      "AP"
+    ]
+  },
   "tofiPartners": {
     "CTR": [
       "TAC_C2",

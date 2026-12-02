@@ -70,7 +70,8 @@ test('handoff targets follow the server rule', () => {
   topo.setFacilityTopology(shippedTopology());
   assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL'),
     [{ facilityId: 'INCIRLIK', positionId: 'AP' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
-  assert.deepEqual(topo.handoffTargetsFor('AP', 'ARRIVAL'), [{ facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
+  assert.deepEqual(topo.handoffTargetsFor('AP', 'ARRIVAL'),
+    [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
   assert.deepEqual(topo.handoffTargetsFor('AP', 'DEPARTURE'), [{ facilityId: 'CENTER', positionId: 'CTR' }]);
   assert.deepEqual(topo.handoffTargetsFor('AP', 'BOTH'),
     [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);

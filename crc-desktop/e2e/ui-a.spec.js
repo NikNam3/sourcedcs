@@ -4,7 +4,7 @@
  * Every Strip a test seeds is dropped at its end (the Board lives for the whole run). */
 
 const { test, expect } = require('./helpers/test');
-const { openPanel, seedStrip, stripByCallsign, startAction, dropStrips, lapseNlaGuard } = require('./helpers/app');
+const { openPanel, seedStrip, stripByCallsign, startAction, dropStrips } = require('./helpers/app');
 
 test.describe.configure({ timeout: 60000 });
 test.use({ viewport: { width: 1500, height: 1000 } });
@@ -111,35 +111,29 @@ test('S-L16 W5: retyping a shown estimate accepts it as the actual', async ({ pa
   }
 });
 
-// An OVERFLIGHT, because AP hands an ARRIVAL only to the carrier's Marshal (DES-ROLES §4.2a: AP to CTR is
-// NOT_IN_TOPOLOGY); AP's OVERFLIGHT goes to CTR alone (departureHandoff), so there is no pick.
-test('U2: an AP overflight handed to CTR announces a new Strip at CTR, even to one controller holding AP and CTR', async ({ browser }) => {
+// FAA 7110.65 ¶5-4-5: AP hands an ARRIVAL back to CTR (CENTER's arrivalFrom). AP's ARRIVAL goes to CTR or the
+// carrier's Marshal, two Facilities, so the picker asks: CENTER, whose one receiver is CTR (DES-ROLES §4.2a).
+test('U2: a HANDOFF proposal to CTR announces a new Strip at CTR, even to one controller holding AP and CTR', async ({ browser }) => {
   const page = await controller(browser, { signedOn: ['AP'], facilityId: 'INCIRLIK', controller: 'uia-combo' });
   await page.evaluate(() => crc.ws.sendEfspSetPositions('CENTER', ['CTR']));
   await page.waitForFunction(() => crc.ws.getActingPositions('CENTER').includes('CTR'));
   const callsign = cs('HND');
-  await page.locator('#efsp-position-tabs .efsp-position-tab[data-position-id="AP"]').click();
-  await page.locator('#efsp-bay-tabs .efsp-bay-tab[data-bay-id="ap-overflight"]').click(); // the seed waits on the visible Bay
-  await seedStrip(page, { callsign, actingPositionId: 'AP', bayId: 'ap-overflight', stripType: 'OVERFLIGHT', facilityId: 'INCIRLIK' });
+  const s = await seedStrip(page, { callsign, actingPositionId: 'AP', bayId: 'ap-inbound', stripType: 'ARRIVAL' });
   try {
-    // Radar Contact: INBOUND to IN_SECTOR, the state a coordination is proposed from.
-    await lapseNlaGuard(page);
-    await stripByCallsign(page, callsign).locator('.efsp-nla-btn').click();
-    await expect.poll(() => page.evaluate((c) => {
-      const x = crc.state.getAllEfspStrips().find(y => y.state !== 'DROPPED' && crc.state.getEfspFlightData(y.flightDataId).identity.callsign === c);
-      return x && x.state;
-    }, callsign)).toBe('IN_SECTOR');
-    await startAction(stripByCallsign(page, callsign), 'Coordinate…');
+    await startAction(s, 'Coordinate…');
     const popover = page.locator('.efsp-coordinate-popover');
     await popover.locator('.efsp-coordinate-primitive-select').selectOption('HANDOFF');
-    await popover.locator('.efsp-coordinate-send-btn').dispatchEvent('click');
+    const send = popover.locator('.efsp-coordinate-send-btn');
+    await expect(send, 'nothing preselected').toBeDisabled();
+    await popover.locator('.efsp-coordinate-facility-select').selectOption('CENTER');
+    await expect(popover.locator('.efsp-coordinate-receiver')).toHaveText('CTR');
+    await expect(send).toHaveText('Hand off to CTR');
+    await send.dispatchEvent('click');
     const ctrTab = page.locator('.efsp-position-tab[data-position-id="CTR"]');
     await expect(ctrTab.locator('.efsp-tab-new-dot, .efsp-tab-new'), 'CTR\'s tab says a Strip arrived').toBeVisible({ timeout: 10000 });
     await ctrTab.click();
     // docs/adr/0162: one controller holding AP and CTR has the HANDOFF accepted at once, so the Strip lands in CTR's
-    // own Bay, not in the coordination Bay: ctr-overflight, the Bay that holds OVERFLIGHT (receipt-bay.js holdingBay),
-    // still marked as from AP.
-    await page.locator('#efsp-bay-tabs .efsp-bay-tab[data-bay-id="ctr-overflight"]').click();
+    // own Bay (the one CTR opens on), not in the coordination Bay: it is on screen, still marked as from AP.
     const arrived = page.locator('.efsp-strip', { hasText: callsign }).first();
     await expect(arrived.locator('.efsp-strip-from')).toContainText('from AP');
     await expect(arrived, 'accepted at once').toContainText('ACTIVE');

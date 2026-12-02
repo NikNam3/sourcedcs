@@ -23,7 +23,7 @@ const SHIPPED = [
     departureHandoff: { AP: ['CTR'] }, arrivalFrom: { AP: ['CTR'] }, tofiPartners: {},
     consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {} },
   { facilityId: 'CENTER', displayOrder: 2, positions: [P('CTR', 'CTR', ALL_THREE)],
-    departureHandoff: {}, arrivalFrom: {}, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {} },
+    departureHandoff: {}, arrivalFrom: { CTR: ['AP'] }, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {} },
   { facilityId: 'TACTICAL', displayOrder: 3, positions: [P('TAC_C2'), P('AIC'), P('GCI'), P('JTAC')],
     departureHandoff: {}, arrivalFrom: {}, tofiPartners: { TAC_C2: ['CTR'], GCI: ['CTR'] }, consolidation: {}, receivers: {} },
   { facilityId: 'CARRIER', displayOrder: 4,

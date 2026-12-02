@@ -31,9 +31,21 @@ test('shipped: CTR hands an INBOUND ARRIVAL to AP or the carrier\'s Marshal, a c
   assert.equal(targetPickerModel(targets, { facilityId: 'TACTICAL' }, allFacilityIds()).selected, null, 'a choice not in the list is no choice');
 });
 
-test('shipped: AP hands an ARRIVAL only to the Marshal (no topology entry back to CTR)', () => {
+// FAA 7110.65 ¶5-4-5: the handoff goes to whose airspace the aircraft enters next, either way (CENTER's arrivalFrom).
+test('shipped: AP hands an ARRIVAL back to CTR or to the Marshal, a choice, CENTER before CARRIER', () => {
   setFacilityTopology(shippedTopology());
-  assert.deepEqual(ids(coordinationTargetsFor(strip('AP', 'ARRIVAL', 'INBOUND'), 'HANDOFF')), ['CARRIER/CV_MARSHAL']);
+  const targets = coordinationTargetsFor(strip('AP', 'ARRIVAL', 'INBOUND'), 'HANDOFF');
+  assert.deepEqual(ids(targets), ['CENTER/CTR', 'CARRIER/CV_MARSHAL']);
+  const model = targetPickerModel(targets, {}, allFacilityIds());
+  assert.equal(model.showPicker, true);
+  assert.equal(model.showFacility, true, 'the Facility select');
+  assert.deepEqual(model.facilities, ['CENTER', 'CARRIER']);
+  assert.equal(model.selected, null, 'nothing preselected');
+  assert.equal(model.sendEnabled, false);
+  const center = targetPickerModel(targets, { facilityId: 'CENTER' }, allFacilityIds());
+  assert.deepEqual(center.selected, { facilityId: 'CENTER', positionId: 'CTR' });
+  assert.equal(center.receiverText, 'CTR');
+  assert.equal(center.sendEnabled, true);
 });
 
 test('an OVERFLIGHT HANDOFF and the other primitives take the BOTH targets, departure first; the Marshal takes only a HANDOFF', () => {

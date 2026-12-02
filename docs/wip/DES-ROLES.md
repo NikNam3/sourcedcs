@@ -88,6 +88,9 @@ file gains `positionRoles` (required for every Position, closed vocabulary in `a
 - **The server refuses a HANDOFF to a Position the topology does not list** for that direction (a new refusal code in
   `REFUSAL_CODES`, mirrored on the client). This is new behaviour: coordination was free before. POINT_OUT, TRAFFIC
   and OPERATIONAL_REQUEST stay free (they move no control).
+- A handoff goes to whose airspace the aircraft enters next, either way, per pair of Facilities (FAA 7110.65 ¶5-4-5, the
+  human's ruling 2026-12-02): CENTER's `arrivalFrom` names AP, so AP may hand an ARRIVAL back to CTR (a divert, a
+  return to hold at a Center fix).
 
 ### 4.3 Facility kinds instead of Facility literals
 Code that asks "is this the carrier/tactical/center Facility" asks a property instead: derived from the roles it
@@ -171,8 +174,8 @@ client's metrics traffic view with no single acting Facility shows "pick a Facil
 **Slice 4 is done** (branches `roles-s4-server` and `roles-s4-client`, 2026-12-02, plan `docs/wip/ROLES-PLAN-S4.md`,
 ADR 0172 §4). Its calls: the topology keys are per-Position maps in the facility files (`departureHandoff`,
 `arrivalFrom`, `tofiPartners`, ruling 1a); the client's Facility directory is the snapshot's `facilityTopology` only,
-with no static table (2a); each strip-type family names a `handoffDirection`, and OVERFLIGHT goes both ways; AP handing
-an ARRIVAL back to CTR is refused (`NOT_IN_TOPOLOGY`). A target is offered for a strip type only if that Position can take
+with no static table (2a); each strip-type family names a `handoffDirection`, and OVERFLIGHT goes both ways; AP may hand
+an ARRIVAL back to CTR (CENTER's `arrivalFrom`, FAA 7110.65 ¶5-4-5: the handoff goes to whose airspace comes next). A target is offered for a strip type only if that Position can take
 one: a Bay that holds the type or implies its state, after its role's receipt mapping (`receipt-bay.js`); the snapshot's
 `facilityTopology` positions carry it as `receives`, and the client filters by it. So an OVERFLIGHT is not offered to
 CV_MARSHAL. Several receivers give the picker: a Facility select, shown only

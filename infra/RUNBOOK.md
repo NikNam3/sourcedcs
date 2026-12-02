@@ -481,14 +481,16 @@ their Positions, roles and topology from the snapshot.
     not staffed or covered. With a degraded track the press is inhibited too (the HANDOFF needs a note, which the press
     has none of): hand the departure verbally and drop the Strip (a known limit).
   - `arrivalFrom`: who may hand this Position an arrival (`{ "AP": ["CTR"] }`). Without it, CTR cannot hand the field
-    an arrival (`NOT_IN_TOPOLOGY`).
+    an arrival (`NOT_IN_TOPOLOGY`). A handoff goes to whose airspace the aircraft enters next, either way (FAA 7110.65
+    ¶5-4-5): CENTER's own `arrivalFrom.CTR` lists the APs that hand arrivals back to CTR (shipped `["AP"]`).
   - `tofiPartners`: TOFI counterparts, of a role TOFI pairs with.
   - `consolidation` (existing) may now name another Facility's Position: it is offered the hat.
   The other Facility's file needs no change for a departure, or for an arrival from CTR. A Position that receives an
   arrival names its senders in its own `arrivalFrom`, though: a new AP handing arrivals to CV_MARSHAL needs CARRIER's
-  `arrivalFrom` to name it. CARRIER is a shipped file, so that means a `state/` copy of it, and a copy replaces the
-  shipped file whole: it no longer follows the shipped file's updates, and each release's changes to it are yours to
-  carry over. A name no loaded file has stops start-up, with the file and the reason in the log.
+  `arrivalFrom` to name it, and every new approach Position that hands arrivals back to CTR is added to CENTER's
+  `arrivalFrom.CTR` list. CARRIER and CENTER are shipped files, so that means a shipped change, or a `state/` copy, and
+  a copy replaces the shipped file whole: it no longer follows the shipped file's updates, and each release's changes
+  to it are yours to carry over. A name no loaded file has stops start-up, with the file and the reason in the log.
 - **Racks.** The Racks of a Bay a controller creates a Strip in must be named `main` for now: the client sends
   `rackId: 'main'` (deferred).
 - **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together. A directory copy

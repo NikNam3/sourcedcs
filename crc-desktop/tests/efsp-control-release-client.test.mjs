@@ -126,7 +126,7 @@ test('the carrier target: CV_MARSHAL in CARRIER takes an ARRIVAL HANDOFF from AP
   const marshal = { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' };
   const to = (ownerPositionId, stripType) => coordinationTargetsFor({ ownerPositionId, stripType, state: 'INBOUND' }, 'HANDOFF');
   assert.deepEqual(to('CTR', 'ARRIVAL').at(-1), marshal);
-  assert.deepEqual(to('AP', 'ARRIVAL'), [marshal]);
+  assert.deepEqual(to('AP', 'ARRIVAL'), [{ facilityId: 'CENTER', positionId: 'CTR' }, marshal], 'CENTER\'s arrivalFrom names AP too (¶5-4-5)');
   assert.ok(!to('CTR', 'DEPARTURE').some(t => t.positionId === 'CV_MARSHAL'));
   assert.deepEqual(to('TWR', 'ARRIVAL'), []);
 });
