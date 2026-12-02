@@ -11,6 +11,7 @@ const { deepClone } = require('./strip-util');
 const { undoDeclarationProblem } = require('../undo/undo-history');
 const { voidAppendedEntries } = require('../undo/append-only');
 const { isCarrierStrip } = require('../carrier/strip-types');
+const { handoffNlaStatus } = require('../nla-handoff');
 
 // A DEPARTURE in these states has left the ground (docs/adr/0076).
 const DEPARTURE_AIRBORNE_STATES = ['DEPARTED', 'HANDED_OFF'];
@@ -604,9 +605,10 @@ class StripOps {
     const inert = this.rejectedReplicaRefusal(strip, result.toState);
     if (inert) return { inhibited: inert.detail, reason: inert.reason };
 
-    // The two refusals that live inside the apply path rather than in the
-    // state table, reproduced here with their exact wordings so the advisory
-    // never disagrees with the press.
+    // The refusals that live inside the apply path rather than in the state table, with their exact wordings so the
+    // advisory never disagrees with the press (a cross-Facility handoff: its PROPOSE's offer checks, nla-handoff.js).
+    const handoff = result.handoffTo ? handoffNlaStatus({ strip, flightData, handoffTo: result.handoffTo, steps: this.control.modelOfPrimitive('HANDOFF') === 'STEPS' }) : null;
+    if (handoff && handoff.inhibited) return handoff;
     if (result.transferTo) {
       const targetBay = this.rules.bayForImpliedState(result.transferTo, result.toState);
       if (!targetBay) return { inhibited: `no Bay configured for ${result.transferTo}/${result.toState}`, reason: 'NLA_INHIBITED' };
@@ -619,6 +621,7 @@ class StripOps {
     if (result.carrierHandoff) status.carrierHandoff = result.carrierHandoff;
     // docs/adr/0172 §3: the controller's pick of receivers; a press needs one of them (invoke-nla.js RECEIVER_REQUIRED).
     if (Array.isArray(result.transferChoices)) status.transferChoices = [...result.transferChoices];
+    if (handoff) status.handoffTo = handoff.handoffTo; // DES-ROLES §4.6: where the press hands across, for its label
     if (also) status.also = also;
     return status;
   }

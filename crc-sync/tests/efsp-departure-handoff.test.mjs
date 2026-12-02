@@ -90,7 +90,7 @@ async function handOffAndDrop(w, facilityId, lc, strip, { ctrFacility = 'CENTER'
 test('TESTFIELD → CENTER: OPS, CD, GC, LC by NLA; LC\'s DEPARTED press proposes the HANDOFF to CTR; ACCEPT; LC drops its copy', async () => {
   const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
   const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF1');
-  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF' }, 'one target: no pick');
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF', handoffTo: [{ facilityId: 'CENTER', positionId: 'CTR' }] }, 'one target: no pick, named for the label');
   await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s);
 });
 
@@ -118,7 +118,7 @@ test('F-408 across Facilities: CTR signing on re-sends TESTFIELD\'s DEPARTED Str
     .flatMap(b => b.strips.updated).find(x => x.stripId === s.stripId);
   const on = w.efsp.handleMessage(ctr, { type: 'efsp-set-positions', facilityId: 'CENTER', signedOn: ['CTR'] });
   assert.deepEqual(on.ack.signedOn, ['CTR']);
-  assert.deepEqual(sentIn(on) && sentIn(on).nla, { toState: 'HANDED_OFF' }, 'the sign-on\'s own response carries the new status');
+  assert.deepEqual(sentIn(on) && sentIn(on).nla, { toState: 'HANDED_OFF', handoffTo: [{ facilityId: 'CENTER', positionId: 'CTR' }] }, 'the sign-on\'s own response carries the new status');
   const off = w.efsp.handleMessage(ctr, { type: 'efsp-set-positions', facilityId: 'CENTER', signedOn: [] });
   assert.deepEqual(sentIn(off) && sentIn(off).nla, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' }, 'and the sign-off\'s');
   const again = w.efsp.handleMessage(ctr, { type: 'efsp-set-positions', facilityId: 'CENTER', signedOn: [] });
@@ -129,7 +129,7 @@ test('two Centers, only CTR2 staffed: one target, no transferChoices; the press 
   const w = world([tf({ departureHandoff: { TF_LC: ['CTR', 'CTR2'] } }), centerFacility('CENTER2', 'CTR2', 6)],
     { ...staffedAt('TESTFIELD', TF), CTR2: 'CENTER2' });
   const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF9');
-  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF' }, 'CTR is not present: no pick');
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF', handoffTo: [{ facilityId: 'CENTER2', positionId: 'CTR2' }] }, 'CTR is not present: no pick');
   await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s, { ctrFacility: 'CENTER2', ctr: 'CTR2' });
   assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'nothing at CENTER');
 });
@@ -138,7 +138,10 @@ test('two Centers (departureHandoff [CTR, CTR2]): the pick; no toPositionId is R
   const w = world([tf({ departureHandoff: { TF_LC: ['CTR', 'CTR2'] } }), centerFacility('CENTER2', 'CTR2', 6)],
     { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER', CTR2: 'CENTER2' });
   const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF3');
-  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF', transferChoices: ['CTR', 'CTR2'] });
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), {
+    toState: 'HANDED_OFF', transferChoices: ['CTR', 'CTR2'],
+    handoffTo: [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CENTER2', positionId: 'CTR2' }],
+  });
   await lapseNlaGuard(w.wallClock);
   const none = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
   assert.equal(none.reason, 'RECEIVER_REQUIRED', JSON.stringify(none));
@@ -242,7 +245,54 @@ test('a throw inside the PROPOSE leaves the Strip DEPARTED, and its NLA is still
   const now = stripAt(w, 'TESTFIELD', s.stripId);
   assert.equal(now.state, 'DEPARTED');
   assert.equal(now.coordination || null, null);
-  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(now), { toState: 'HANDED_OFF' });
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(now), { toState: 'HANDED_OFF', handoffTo: [{ facilityId: 'CENTER', positionId: 'CTR' }] });
   await lapseNlaGuard(w.wallClock);
   await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', now);
+});
+
+// ── final review: the press meets the PROPOSE's own offer checks in its status (track degradation, ADR 0122 guards) ──
+
+test('a degraded track: the DEPARTED status is inhibited with the PROPOSE\'s own refusal; the press is refused alike, nothing changes', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF11');
+  w.efsp.flightDataStore.setField(s.flightDataId, 'identity.trackDegradationFlag', 'CST', { by: 'TF_LC' });
+  const detail = 'track degradation (CST) forces verbal coordination — a note is required';
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { inhibited: detail, reason: 'VALIDATION_ERROR' });
+  await lapseNlaGuard(w.wallClock);
+  const ack = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
+  assert.equal(ack.ok, false, JSON.stringify(ack));
+  assert.equal(ack.reason, 'VALIDATION_ERROR');
+  assert.equal(ack.detail, detail, 'the status and the press say the same');
+  const now = stripAt(w, 'TESTFIELD', s.stripId);
+  assert.equal(now.state, 'DEPARTED');
+  assert.equal(now.coordination || null, null);
+  assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'no replica at CENTER');
+});
+
+test('an ADR 0122 offer guard refusing the receiver inhibits the status with its reason; with two targets only both refused inhibit', async () => {
+  const { HANDOFF_GUARDS } = require('../src/efsp/handoff-guards.js');
+  const guard = ({ phase, receivingPositionId }) => (phase === 'OFFER' && receivingPositionId === 'CTR' ? { reason: 'NOT_IN_TOPOLOGY', detail: 'test: CTR refuses' } : null);
+  HANDOFF_GUARDS.push(guard);
+  try {
+    const one = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+    const s = await walkToDeparted(one, 'TESTFIELD', 'TF', 'TF12');
+    assert.deepEqual(one.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { inhibited: 'test: CTR refuses', reason: 'NOT_IN_TOPOLOGY' });
+    const two = world([tf({ departureHandoff: { TF_LC: ['CTR', 'CTR2'] } }), centerFacility('CENTER2', 'CTR2', 6)],
+      { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER', CTR2: 'CENTER2' });
+    const s2 = await walkToDeparted(two, 'TESTFIELD', 'TF', 'TF13');
+    assert.deepEqual(two.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s2).transferChoices, ['CTR', 'CTR2'], 'CTR2 takes it: the pick stands');
+  } finally {
+    HANDOFF_GUARDS.splice(HANDOFF_GUARDS.indexOf(guard), 1);
+  }
+});
+
+test('a staffing change that changes only the targets re-sends the Strip: CTR2 signing on turns "to CTR" into the pick', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: ['CTR', 'CTR2'] } }), centerFacility('CENTER2', 'CTR2', 6)],
+    { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF14');
+  const sentIn = (res) => res.broadcasts.filter(b => b && b.type === 'efsp-board-delta' && b.facilityId === 'TESTFIELD')
+    .flatMap(b => b.strips.updated).find(x => x.stripId === s.stripId);
+  const on = w.efsp.handleMessage({ controllerId: 'c-CTR2', who: 'CTR2' }, { type: 'efsp-set-positions', facilityId: 'CENTER2', signedOn: ['CTR2'] });
+  assert.deepEqual(on.ack.signedOn, ['CTR2']);
+  assert.deepEqual(sentIn(on) && sentIn(on).nla && sentIn(on).nla.transferChoices, ['CTR', 'CTR2'], 'the label\'s targets moved: sent again');
 });

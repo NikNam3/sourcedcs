@@ -12,6 +12,7 @@
 // nothing else was changed and nothing touched (no undo footprint, no delta). On success the Bay follows the new state.
 
 const { pickReceiver } = require('./receiver-pick');
+const { offerRefusal } = require('./handoff-offer');
 
 /** The target the press names: the one there is, or the controller's pick of several (never the first). */
 function _target(handoffTo, toPositionId) {
@@ -54,4 +55,18 @@ function proposeAcrossFacility(ctx, strip, result, { by, toPositionId }) {
   return proposed;
 }
 
-module.exports = { proposeAcrossFacility };
+/**
+ * The press's part of its NLA status (StripOps#nlaStatusFor): the targets, `handoffTo` (the client labels the press from
+ * them), or the inhibit the PROPOSE's own offer checks would refuse it with (handoff-offer.js; the press carries no note,
+ * so a degraded track is always refused: the departure is handed verbally). Inhibited only when every target refuses,
+ * with the first one's reason: one target the PROPOSE takes leaves the press (or the pick) live.
+ * @param {{strip:object, flightData:object|null, handoffTo:{facilityId:string, positionId:string}[], steps:boolean}} p
+ * @returns {{handoffTo:{facilityId:string, positionId:string}[]}|{inhibited:string, reason:string}}
+ */
+function handoffNlaStatus({ strip, flightData, handoffTo, steps }) {
+  const refusals = handoffTo.map(t => offerRefusal({ strip, flightData, note: null, steps, receivingFacilityId: t.facilityId, receivingPositionId: t.positionId }));
+  if (refusals.length && refusals.every(Boolean)) return { inhibited: refusals[0].detail, reason: refusals[0].reason };
+  return { handoffTo: handoffTo.map(t => ({ facilityId: t.facilityId, positionId: t.positionId })) };
+}
+
+module.exports = { proposeAcrossFacility, handoffNlaStatus };
