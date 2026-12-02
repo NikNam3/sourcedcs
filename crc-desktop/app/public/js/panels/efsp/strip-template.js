@@ -683,7 +683,7 @@ const ENUM_SELECT_BLOCKS = {
   // flight-data-store.js's ALERT_STATUSES is the authority. 'NONE' is its cleared
   // value and is in the list, as 3G's 'CLEAN' is (crc-sync docs/adr/0070).
   '14E': ['NONE', 'ALERT', 'SCRAMBLE'],
-  'C4': ['TACAN', 'ICLS', 'ACLS', 'PAR', 'VISUAL'], // crc-sync carrier/flight-record.js APPROACH_TYPES
+  'C4': ['TACAN', 'ICLS', 'ACLS', 'PAR', 'VISUAL'], // crc-sync carrier/flight-record.js APPROACH_TYPES; not a Position id: approach types
 };
 
 // Block 9F's options come from the stereo route table, which is runtime

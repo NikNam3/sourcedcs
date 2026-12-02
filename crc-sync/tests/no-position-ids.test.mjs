@@ -1,7 +1,7 @@
 // DES-ROLES §2, §4.2 (docs/wip/ROLES-PLAN-S2.md Task 7): a rule in crc-sync/src/efsp names a role (ROLES.X, [ROLES.X]),
 // never a Position id. Position ids belong in the facility files and in tests.
 //
-// Every .js under src/efsp/** is scanned with its comments stripped. A hit is:
+// Every .js under src/efsp/** and crc-desktop/app/public/js/panels/efsp/** (keyed 'panels/efsp/<rel>') is scanned with its comments stripped. A hit is:
 //   - a quoted Position id of any shipped facility file, or a quoted role name ('X', "X", `X`);
 //   - an unquoted object key `X:` with X as above (outside strings);
 //   - a quoted Facility id of a shipped file, or 'RANGES'.
@@ -18,10 +18,16 @@ const require = createRequire(import.meta.url);
 const { ROLE_NAMES } = require('../src/efsp/authority/roles.js');
 
 const SRC = path.join(import.meta.dirname, '../src/efsp');
+// The client's EFSP panels (DES-ROLES §6 slice 4): its files are keyed 'panels/efsp/<rel>', which no server path is.
+const CLIENT = path.join(import.meta.dirname, '../../crc-desktop/app/public/js/panels/efsp');
+const CLIENT_PREFIX = 'panels/efsp/';
 const CONFIG = path.join(import.meta.dirname, '../config');
 const MARKER = 'not a Position id';
-const ALLOW = { 'authority/roles.js': 'the role vocabulary: the one place a role is written as a string' };
-// file (relative to src/efsp) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
+const ALLOW = {
+  'authority/roles.js': 'the role vocabulary: the one place a role is written as a string',
+  'panels/efsp/roles.js': 'the client mirror of the role vocabulary',
+};
+// file (relative to src/efsp, or 'panels/efsp/<rel>' for the client) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {
   'ato/ato-board.js': [2, 5],            // the ATO import origin: 'TACTICAL', 'TAC_C2'
   'carrier/ato-bind.js': [1, 5],         // 'TACTICAL'
@@ -29,6 +35,21 @@ const PENDING = {
   'stores.js': [2, 5],                   // facilities.get('CARRIER'), feedOrder('CARRIER', ...)
   'wire/families/carrier.js': [1, 5],    // facilityOf: () => 'CARRIER'
   'airspace/jurisdiction.js': [1, 6],    // FALLBACK_FACILITY_ID = 'CENTER'
+  // The client (slice 4 extended the scan): the carrier panels assume one carrier Facility and its two lanes (slice 5,
+  // DES-ROLES §4.3a); the derived Facility's id goes with the Facility kinds (slice 6, §4.3).
+  'panels/efsp/airspace-draft.js': [1, 6],          // home !== 'RANGES'
+  'panels/efsp/airspace-validate.js': [2, 6],       // usingFacilityId === 'RANGES', home !== 'RANGES'
+  'panels/efsp/bay-views.js': [1, 5],               // a FINAL Strip afloat: facilityId !== 'CARRIER'
+  'panels/efsp/carrier-checkin.js': [2, 5],         // getActingPositions('CARRIER')
+  'panels/efsp/carrier-final-distance.js': [1, 5],  // facilityOfPosition(...) === 'CARRIER'
+  'panels/efsp/carrier-menu-rules.js': [3, 5],      // the lanes 'CV_APP1', 'CV_APP2'
+  'panels/efsp/carrier-panel.js': [2, 5],           // getActingPositions('CARRIER')
+  'panels/efsp/carrier-send.js': [1, 5],            // getActingPositions('CARRIER')
+  'panels/efsp/label-menu.js': [1, 5],              // getActingPositions('CARRIER')
+  'panels/efsp/marshal-board-model.js': [4, 5],     // APPROACH_BUTTON keyed by lane id
+  'panels/efsp/marshal-panel.js': [4, 5],           // the lanes, getActingPositions('CARRIER')
+  'panels/efsp/marshal-picture.js': [2, 5],         // LANE_LETTER keyed by lane id
+  'panels/efsp/strip-menu.js': [1, 5],              // getActingPositions('CARRIER')
 };
 
 const files = fs.readdirSync(CONFIG).filter(f => /^efsp-facility-.*\.json$/.test(f))
@@ -130,10 +151,17 @@ function hitsIn(src) {
   return out;
 }
 
+/** The scanned file -> its key in ALLOW and PENDING. */
+const absOf = (rel) => rel.startsWith(CLIENT_PREFIX) ? path.join(CLIENT, rel.slice(CLIENT_PREFIX.length)) : path.join(SRC, rel);
+
 function scan() {
   const byFile = {};
-  for (const f of walk(SRC)) {
-    const rel = path.relative(SRC, f).split(path.sep).join('/');
+  const files = [
+    ...walk(SRC).map(f => [f, path.relative(SRC, f)]),
+    ...walk(CLIENT).map(f => [f, CLIENT_PREFIX + path.relative(CLIENT, f)]),
+  ];
+  for (const [f, relRaw] of files) {
+    const rel = relRaw.split(path.sep).join('/');
     if (ALLOW[rel]) continue;
     const hits = hitsIn(fs.readFileSync(f, 'utf8'));
     if (hits.length) byFile[rel] = hits;
@@ -162,7 +190,7 @@ test('the comment stripper keeps code and strings, and drops only comments', () 
   assert.deepEqual(hitsIn(src), ["1: 'GC'", '2: AP:', "3: 'CD'", "4: 'OPS'", '5: "CTR"', "9: 'TAC_C2'"]);
 });
 
-test('no Position id or role string in crc-sync/src/efsp outside the allow-list and the pending list (DES-ROLES §2)', () => {
+test('no Position id or role string in crc-sync/src/efsp or the client\'s panels/efsp outside the allow-list and the pending list (DES-ROLES §2)', () => {
   const byFile = scan();
   const unexpected = Object.entries(byFile).filter(([f]) => !PENDING[f]).flatMap(([f, hits]) => hits.map(h => `${f}:${h}`));
   assert.deepEqual(unexpected, [], 'name a role (ROLES.X, [ROLES.X]) and look the acting Position\'s role up instead');
@@ -174,5 +202,5 @@ test('no Position id or role string in crc-sync/src/efsp outside the allow-list 
 });
 
 test('the allow-list and the pending list name files that exist', () => {
-  for (const rel of [...Object.keys(ALLOW), ...Object.keys(PENDING)]) assert.ok(fs.existsSync(path.join(SRC, rel)), rel);
+  for (const rel of [...Object.keys(ALLOW), ...Object.keys(PENDING)]) assert.ok(fs.existsSync(absOf(rel)), rel);
 });

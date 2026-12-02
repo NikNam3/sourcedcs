@@ -58,13 +58,63 @@ controller's explicit choice. LC owns DEPARTURE `HANDED_OFF` (DES-ROLES §4.6). 
 Position ids and role strings out of `crc-sync/src/efsp/**`, with a shrinking list of Facility literals left to
 slices 3, 5 and 6.
 
-### 4. Topology, and it is on the wire (0132 §5; slice 4)
+### 4. Topology, and it is on the wire (0132 §5; slice 4, built)
 
 `departureHandoff` (a Position id or a list), `arrivalFrom`, cross-Facility `consolidation` and **`tofiPartners`**
 (replacing the TOFI role search) are Position ids in the facility files, sent to the client in the snapshot. The
 client's coordination target comes from them; several candidates give a picker. The server refuses a HANDOFF to a
 Position the topology does not list for that direction (a new refusal code); POINT_OUT, TRAFFIC and OPERATIONAL_REQUEST
 stay free.
+
+**Built in slice 4** (`docs/wip/ROLES-PLAN-S4.md`). The keys, each keyed by a Position of the file:
+
+| key | shape | names | shipped |
+|---|---|---|---|
+| `departureHandoff` | `{ <own>: id \| id[] }` | another Facility's Positions: where a departure leaving this Position goes | INCIRLIK `{ "AP": "CTR" }` |
+| `arrivalFrom` | `{ <own>: id[] }` | another Facility's Positions: who may hand this Position an arrival | INCIRLIK `{ "AP": ["CTR"] }`; CARRIER `{ "CV_MARSHAL": ["CTR", "AP"] }` |
+| `tofiPartners` | `{ <own>: id[] }` | another Facility's Positions, of a role `TOFI_COUNTERPARTS` pairs with | CENTER `{ "CTR": ["TAC_C2", "GCI"] }`; TACTICAL `{ "TAC_C2": ["CTR"], "GCI": ["CTR"] }` |
+| `consolidation` | `{ <own>: id[] }` (existing) | any Facility's Positions, never itself: who is offered the hat | unchanged |
+
+`facility-schema-topology.js` checks the shape per file and the names across the loaded files: a key is a Position of
+its file; a name is a Position some Facility has, not a range Position, not twice in one list, and of another Facility
+(`consolidation` excepted). The first failure stops start-up. `topology.js` answers from the checked files.
+
+- **Direction by strip type.** Each strip-type family names `handoffDirection`, a rule, not config: DEPARTURE
+  `'DEPARTURE'`, ARRIVAL `'ARRIVAL'`, OVERFLIGHT `'BOTH'`, every other family `null` (not coordinated). The targets of
+  a HANDOFF by the acting Position: `'DEPARTURE'` its `departureHandoff`; `'ARRIVAL'` every Position whose
+  `arrivalFrom` names it, in Facility display order, then file order; `'BOTH'` the union, departure targets first. A
+  target is offered for a strip type only when the receiver's role can hold that type (fix pending in this slice): the
+  Marshal holds an ARRIVAL, not an OVERFLIGHT.
+- **`NOT_IN_TOPOLOGY`.** A HANDOFF PROPOSE to any other Position is refused, detail `<to> is not where <acting> hands a
+  <stripType>`, also when the controller holds both ends (ADR 0162). This changes behaviour: AP handing an INBOUND
+  ARRIVAL back to CTR is refused, since no topology entry lists it. CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so
+  the client shows the picker; AP's has one (CV_MARSHAL).
+- **A field with no approach.** In a Facility with no AP, LC's DEPARTED press hands the departure straight to its
+  `departureHandoff` Position in another Facility: HANDED_OFF plus a HANDOFF PROPOSE in one Mutation, as the owner
+  (`nla-handoff.js`; LC still holds no HANDOFF grant). Only targets present in their own Facility count (staffed, or
+  consolidated at a staffed Position). With none present the press is inhibited, not refused on press. Several are
+  `transferChoices`. A staffing change in the other Facility re-sends the Strips whose status it moved. Shipped
+  INCIRLIK is unchanged: LC still transfers to AP.
+- **Cross-Facility hat.** `consolidation` may name another Facility's Position: a list naming CTR offers CTR the hat
+  when no earlier member is staffed. Each Facility's Position store asks the other Facility's store about a Position it
+  does not hold, so a Position covered from another Facility (its hat taker staffed there) counts as present, for a
+  transfer to it and for the cross-Facility DEPARTED handoff. Every hat offer carries its `facilityId`, and the client
+  signs on to the offered Position with it (fix pending in this slice). A sign-on that moves another Facility's offers
+  sends that Facility's Positions again.
+- **The picker.** When a HANDOFF, a TOFI or a transfer (`transferChoices`, §3) has several receivers, the controller
+  picks a Facility first. That select shows only when the receivers span more than one Facility, with nothing
+  preselected. Then the controller picks a Position, or sees the one receiver as text; Send stays disabled until the
+  receiver is known. `bay/target-picker.js` (pure) and `bay/target-picker-view.js`, reused by
+  `bay/popovers/receiver-pick.js`. Listing the destination Facility first and marking an unstaffed receiver come later:
+  they need cross-Facility staffing on the client.
+- **On the wire (protocol 10).** The snapshot carries `facilityTopology`: every Facility in display order, RANGES last
+  with `displayOrder: null`, each `{ facilityId, displayOrder, positions: [{ positionId, role }], departureHandoff,
+  arrivalFrom, tofiPartners, consolidation, receivers }` (`departureHandoff` values always lists). Every `positions`
+  entry carries `role` (`RANGE` for a range Position). The client keeps no static Facility table: before the first
+  snapshot every answer is empty and the panels say CONNECTING (`panels/efsp/facility-topology.js`). The client's rule
+  mirrors are keyed by role (`panels/efsp/roles.js`).
+- **The scan.** `tests/no-position-ids.test.mjs` also walks crc-desktop's `panels/efsp/**`, allowing only
+  `panels/efsp/roles.js`. Its pending list keeps the carrier Facility and lane literals (slice 5) and `RANGES` (slice 6).
 
 ### 5. Facility kinds, not Facility literals (slice 5 and 6)
 
@@ -87,8 +137,8 @@ Position store always did. `efsp-resync` naming no Facility is answered with the
 
 ## Consequences
 
-- Adding an airfield is a facility file (in `config/`, or in the facility directory on a running server) and, from
-  slice 4 on, no client release.
+- Adding an airfield is a facility file (in `config/`, or in the facility directory on a running server) with its
+  topology keys, and no client release (since slice 4).
 - A facility file without `positionRoles` or `displayOrder` stops start-up; there is no migration (prod had no
   facility-directory copy on 2026-12-02).
 - The freeze golden that hashes each facility file changed once in slice 1 (the two keys); the Facility order, and so

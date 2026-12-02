@@ -168,6 +168,19 @@ the acting Position (`wire/message-facility.js`), so `facilityId` on a mutation 
 it); `efsp-resync` without a Facility is a full snapshot. The facility-config getters throw on a missing Facility. The
 client's metrics traffic view with no single acting Facility shows "pick a Facility" and keeps its picker.
 
+**Slice 4 is done** (branches `roles-s4-server` and `roles-s4-client`, 2026-12-02, plan `docs/wip/ROLES-PLAN-S4.md`,
+ADR 0172 §4). Its calls: the topology keys are per-Position maps in the facility files (`departureHandoff`,
+`arrivalFrom`, `tofiPartners`, ruling 1a); the client's Facility directory is the snapshot's `facilityTopology` only,
+with no static table (2a); each strip-type family names a `handoffDirection`, and OVERFLIGHT goes both ways; AP handing
+an ARRIVAL back to CTR is refused (`NOT_IN_TOPOLOGY`). An OVERFLIGHT is offered only to a receiver whose role can hold
+it, so not to CV_MARSHAL (fix pending in this slice). Several receivers give the picker: a Facility select, shown only
+when they span more than one Facility and with nothing preselected, then the Position (`bay/target-picker.js`, also for
+`transferChoices`). Listing the destination Facility first and marking an unstaffed receiver wait for cross-Facility
+staffing on the client. A field with no AP hands its departures to `departureHandoff`'s Position at DEPARTED; with no
+receiver present the press is inhibited. `consolidation` may name another Facility's Position; the hat offer carries
+its `facilityId`, and the client signs on with it (fix pending in this slice). Wire protocol 10. The id scan covers the
+client's `panels/efsp/**`; the carrier panels (slice 5) and `RANGES` (slice 6) stay on its pending list.
+
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,
    start-up checks. ADR 0172. No rule changes. Plan: `docs/wip/ROLES-PLAN-S1.md`.

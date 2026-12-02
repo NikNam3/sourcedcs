@@ -465,6 +465,32 @@ frequency from the first step until the release: the old crc-sync writes its sta
   the APRT panel, which checks the VHF band; the FREQUENCIES panel only shows them. A hand put on `ATIS-VHF` skips that
   check (the ATIS loop then skips an out-of-band value with a warning).
 
+## Adding or removing a Facility (an airfield) (crc-sync ADR 0172)
+
+A Facility is one `efsp-facility-<name>.json` file. No client release is needed: crc-desktop reads the Facilities,
+their Positions, roles and topology from the snapshot.
+
+- **Adding.** Put the file in the facility directory (`CRCSYNC_EFSP_FACILITY_DIR`, default `state/`, the
+  `crc-sync-state` volume) and restart crc-sync. Its id is the file's `facility` key. Every Position needs a
+  `positionRoles` entry. A Facility that exists only on the server uses a `displayOrder` of 100 or more, so a later
+  shipped file cannot take its number (two files with one `displayOrder` stop start-up).
+- **The topology keys**, Position ids of another Facility, each keyed by one of the file's own Positions:
+  - `departureHandoff`: where a departure goes when it leaves (`{ "AP": "CTR" }`). A field with no AP names its LC
+    (`{ "XX_LC": "CTR" }`): LC's DEPARTED press then hands the departure straight to CTR, and is inhibited while CTR is
+    not staffed or covered.
+  - `arrivalFrom`: who may hand this Position an arrival (`{ "AP": ["CTR"] }`). Without it, CTR cannot hand the field
+    an arrival (`NOT_IN_TOPOLOGY`).
+  - `tofiPartners`: TOFI counterparts, of a role TOFI pairs with.
+  - `consolidation` (existing) may now name another Facility's Position: it is offered the hat.
+  The other Facility's file needs no change for a departure or an arrival. A name no loaded file has stops start-up,
+  with the file and the reason in the log.
+- **Removing.** Delete the file and restart: removing a file removes its Facility. A name in another file that pointed
+  at it then stops start-up. TACTICAL cannot be removed alone: CENTER's `tofiPartners` names TAC_C2 and GCI (and
+  TACTICAL's names CTR). Remove the names first, with a facility-directory copy of the other file.
+- A facility-directory copy of a shipped file replaces it whole (ADR 0048). A copy made before slice 4 has none of the
+  three keys: it starts, but loses the shipped topology (for INCIRLIK, AP's departures and arrivals with CTR). Add the
+  keys to it or delete it.
+
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 
 - **SRS server: `RETRANSMISSION_NODE_LIMIT` must be ≥ 1** (set to 1 on 2026-11-10), or linked-frequency relay is
