@@ -724,9 +724,10 @@ it. ON REQ → AUTO releases every open request of that end at once.
 | 4 | The runway's switch | AUTO: released. ON REQ: held, "release required" |
 
 **The request goes by itself.** On an ON REQ runway the request opens when `LC` takes the Strip in `RUNWAY_QUEUE`
-(or lined up), unless rule 1 or 2 already releases it; REQ REL asks again after a void or a withdrawn release. No
-request opens while no release Position is present, and an unanswered one goes away until one signs on: the flight
-stays held. Departure answers RELEASED, REL AT, or HOLD (expect N min), each with an optional heading, altitude
+(or lined up), unless rule 1 or 2 already releases it; REQ REL asks again after a void or a withdrawn release. When
+the field's last release Position leaves (none staffed, none consolidated), its runways go back to AUTO by themselves:
+open and held requests are released standing, and the tower and CD see the switch change as usual (decision H189). A
+returning departure controller sets ON REQ again. Departure answers RELEASED, REL AT, or HOLD (expect N min), each with an optional heading, altitude
 (pre-filled from the stereo route) and VOID IF NOT OFF BY; the answer is written to the flight data, the heading and
 altitude to their Blocks. Two answers at once: the first wins, the second is told the request moved. A HOLD after a
 release marks it withdrawn (amber at LC) until it is released again. The request goes when the flight is airborne.

@@ -90,18 +90,67 @@ test('row 5: the stack splits again (a new LC signs on): an uncleared flight fol
   assert.equal(stampOf(efsp, strip).state, 'RELEASE_REQUIRED');
 });
 
-test('no release Position present: no request opens, and an open one closes until one signs on', async () => {
+/** Every audit line of `op` in the Mutation log. */
+const auditOf = (op) => (fs.existsSync(paths.file('mutations.jsonl')) ? fs.readFileSync(paths.file('mutations.jsonl'), 'utf8') : '')
+  .split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(e => e.op === op);
+
+test('H189 (3c): the last release Position leaves: the field goes back to AUTO, the open request released standing, audited', async () => {
   const { efsp, c } = fresh();
   allOnRequest(efsp, c.AP);
   const strip = await departureTo(efsp, c, 'GONE11');
   efsp.reconcileReleases();
+  assert.equal(efsp.releaseStore.get(strip.flightDataId).state, 'OPEN');
+  const auditBefore = auditOf('SystemReleaseModeAuto').length;
   hold(efsp, c.AP.session, 'INCIRLIK', []);
   hold(efsp, c.CTR.session, 'CENTER', []);
-  assert.deepEqual(efsp.reconcileReleases().closed, [strip.flightDataId]);
-  assert.deepEqual(efsp.reconcileReleases().opened, [], 'nobody to answer it');
-  assert.equal(stampOf(efsp, strip).state, 'RELEASE_REQUIRED', 'still held: no release without one');
+  const r = efsp.reconcileReleases();
+  assert.deepEqual(efsp.releaseStore.modesOf('LTAG', ['05', '23']), { '05': 'AUTO', 23: 'AUTO' });
+  assert.deepEqual(r.standing, [strip.flightDataId]);
+  const rec = efsp.releaseStore.get(strip.flightDataId);
+  assert.equal(rec.state, 'RELEASED');
+  assert.equal(rec.answer.standing, true);
+  assert.equal(rec.answer.by, null, 'no Position answered: the switch went back by itself');
+  assert.equal(efsp.flightDataStore.getFlightData(strip.flightDataId).assigned.departureRelease, 'RELEASED');
+  assert.equal(stampOf(efsp, strip).state, 'RELEASED');
+  // The same change the switch sends: the release delta with the airfields whole, and the flight data on its Board.
+  const delta = r.messages.find(m => m.type === 'efsp-release-delta');
+  assert.deepEqual(delta.airfields[0].modes, { '05': 'AUTO', 23: 'AUTO' });
+  assert.ok(r.messages.some(m => m.type === 'efsp-board-delta' && m.flightDataList.updated.some(f => f.flightDataId === strip.flightDataId)), 'the flight data goes out');
+  const lines = auditOf('SystemReleaseModeAuto').slice(auditBefore);
+  assert.deepEqual(lines.map(l => [l.airportIcao, l.runwayEnd, l.actorId, l.reason, l.ok]), [['LTAG', '05', 'system', 'NO_RELEASE_POSITION', true], ['LTAG', '23', 'system', 'NO_RELEASE_POSITION', true]]);
+  assert.ok(lines.some(l => (l.standing || []).includes(strip.flightDataId)));
+  // Once: nothing moves again.
+  const again = efsp.reconcileReleases();
+  assert.equal(again.changed, false);
+  // A returning release controller finds AUTO; ON_REQ is set again by hand.
   hold(efsp, c.AP.session, 'INCIRLIK', ['AP']);
-  assert.deepEqual(efsp.reconcileReleases().opened, [strip.flightDataId]);
+  efsp.reconcileReleases();
+  assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), 'AUTO');
+});
+
+test('H189 (3c): a held request is released standing too', async () => {
+  const { efsp, c } = fresh();
+  allOnRequest(efsp, c.AP);
+  const strip = await departureTo(efsp, c, 'HELD11');
+  efsp.reconcileReleases();
+  const rec = efsp.releaseStore.get(strip.flightDataId);
+  mustReleaseAct(efsp, c.AP, 'AP', { kind: 'AnswerRelease', flightDataId: strip.flightDataId, answer: 'HOLD', expectDelayMin: 10 }, rec.rev);
+  hold(efsp, c.AP.session, 'INCIRLIK', []);
+  hold(efsp, c.CTR.session, 'CENTER', []);
+  efsp.reconcileReleases();
+  assert.equal(efsp.releaseStore.get(strip.flightDataId).state, 'RELEASED');
+  assert.equal(stampOf(efsp, strip).state, 'RELEASED');
+});
+
+test('H189 (3c): a release Position consolidated at a staffed one keeps the switch', async () => {
+  const { efsp, c } = fresh();
+  allOnRequest(efsp, c.AP);
+  await departureTo(efsp, c, 'KEEP11');
+  hold(efsp, c.AP.session, 'INCIRLIK', []);
+  hold(efsp, c.LC.session, 'INCIRLIK', ['LC', 'AP']);
+  efsp.reconcileReleases();
+  assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), 'ON_REQ');
+  assert.equal(auditOf('SystemReleaseModeAuto').filter(l => l.at === efsp.clock.now()).length, 0);
 });
 
 test('the request closes once the flight is airborne', async () => {
@@ -116,7 +165,7 @@ test('the request closes once the flight is airborne', async () => {
   assert.deepEqual(efsp.reconcileReleases().closed, [strip.flightDataId]);
 });
 
-test('property: over generated holdings, no request where one controller holds both ends, and every open request has someone to answer it', async () => {
+test('property: over generated holdings, no request where one controller holds both ends, every open request has someone to answer it, and the switch is AUTO when no release Position is left', async () => {
   let seed = 7;
   const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
   const { efsp, c } = fresh();
@@ -131,10 +180,14 @@ test('property: over generated holdings, no request where one controller holds b
       hold(efsp, s, 'INCIRLIK', incirlik[i]);
       hold(efsp, s, 'CENTER', rnd(3) === 0 ? ['CTR'] : []);
     });
+    // The switch as a release controller would have set it (H189: it goes back to AUTO when none is left).
+    for (const end of ['05', '23']) efsp.releaseStore.setMode('LTAG', end, 'ON_REQ');
     efsp.reconcileReleases();
     const live = freshStrip(efsp, strip);
     const rec = efsp.releaseStore.get(strip.flightDataId);
     const why = `round ${round}: ${JSON.stringify(incirlik)}`;
+    const anyRelease = rp.releasePositionsOfAirfield('INCIRLIK').some(p => rp.isPresent(p));
+    assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), anyRelease ? 'ON_REQ' : 'AUTO', `${why}: AUTO exactly when no release Position is left`);
     if (rp.selfHeld('INCIRLIK', live)) assert.equal(rec, null, why);
     if (rec && rec.state === 'OPEN') {
       const present = rp.releasePositionsOfStrip('INCIRLIK', live).filter(p => rp.isPresent(p));
@@ -151,9 +204,11 @@ test('a request that closes and opens again goes on from its rev: an answer to t
   const strip = await departureTo(efsp, c, 'REV11');
   efsp.reconcileReleases();
   const old = efsp.releaseStore.get(strip.flightDataId);
+  // The hat moves to LC's controller (rule 1 closes it), then AP signs on again (it opens again).
   hold(efsp, c.AP.session, 'INCIRLIK', []);
-  hold(efsp, c.CTR.session, 'CENTER', []);
-  efsp.reconcileReleases();
+  hold(efsp, c.LC.session, 'INCIRLIK', ['LC', 'AP']);
+  assert.deepEqual(efsp.reconcileReleases().closed, [strip.flightDataId]);
+  hold(efsp, c.LC.session, 'INCIRLIK', ['LC']);
   hold(efsp, c.AP.session, 'INCIRLIK', ['AP']);
   efsp.reconcileReleases();
   const again = efsp.releaseStore.get(strip.flightDataId);

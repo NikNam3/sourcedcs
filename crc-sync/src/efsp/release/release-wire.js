@@ -4,7 +4,7 @@
 // `releases`, the efsp-release-delta, and the read-scope filter of both. The airfields are derived when sent: their
 // switches are the store's, their release and tower Positions the facility files'.
 
-const { VERSION } = require('../wire/frames');
+const { VERSION, boardDelta, liveStamped } = require('../wire/frames');
 
 /** Every Facility whose tower works a field: `{ facilityId, airportIcao, runwayEnds, modes, releasePositions, towerPositions }`. */
 function airfieldsWire(ctx) {
@@ -53,4 +53,28 @@ function filterReleasesSlice(slice, flightDataIds) {
   return slice ? { ...slice, requests: (slice.requests || []).filter(r => flightDataIds.has(r.flightDataId)) } : slice;
 }
 
-module.exports = { airfieldsWire, releasesSnapshot, releaseDelta, filterReleaseDelta, filterReleasesSlice };
+/**
+ * The flight data a release wrote (an answer, a standing release), on the Board of each flight's departure: one Strip-less
+ * efsp-board-delta per Facility (no Strip changed; the `release` stamps go with the NLA sweep).
+ */
+function flightDataDeltas(ctx, flightDataIds) {
+  const byFacility = new Map();
+  for (const flightDataId of flightDataIds || []) {
+    const flightData = ctx.flightDataStore.getFlightData(flightDataId);
+    const facilityId = _facilityOfFlight(ctx, flightDataId);
+    if (!flightData || !facilityId) continue;
+    if (!byFacility.has(facilityId)) byFacility.set(facilityId, []);
+    byFacility.get(facilityId).push(flightData);
+  }
+  return [...byFacility].map(([facilityId, list]) => boardDelta(ctx, ctx.boardStoreFor(facilityId), facilityId, { updated: [], gone: [] }, list));
+}
+
+/** The Facility of the flight's live Strip (the request's, when it has one). */
+function _facilityOfFlight(ctx, flightDataId) {
+  const request = ctx.releaseStore.get(flightDataId);
+  if (request) return request.facilityId;
+  for (const s of liveStamped(ctx)) if (s.flightDataId === flightDataId) return s.facilityId;
+  return null;
+}
+
+module.exports = { flightDataDeltas, airfieldsWire, releasesSnapshot, releaseDelta, filterReleaseDelta, filterReleasesSlice };

@@ -522,15 +522,32 @@ docker compose exec -T crc-sync node -e '
   walk(b); console.log(c)'
 ```
 
-Start-up stops on each of these, naming it:
+Start-up stops on each of these, naming it (the Board's two go with the deleted file, below):
 - a Strip in `HELD` or `PUSHBACK` (`state=HELD`, `state=PUSHBACK`): READY replaces PUSHBACK, HELD is gone;
 - a flight with `departureRelease=CLEARANCE_VOID_TIME` (the void time is now part of a release);
 - a facility copy in `state/` with `standingReleases`, or a Bay implying `HELD` or `PUSHBACK` (`cd-held`,
   `gc-pushback`): delete the copy, or remove the key and the `cd-held` Bay and set `gc-pushback` to `READY`.
 
-Fix each before the deploy, with the running version: release the flight (Block 14A RELEASED) or drop it, move or drop
-the Strip. Deleting `state/efsp-board.json` clears the whole Board. Every runway starts AUTO: nothing changes for
-controllers until departure sets ON REQ.
+**The deploy clears the Board (decision H189 (1b)): delete `state/efsp-board.json` before the new crc-sync starts.**
+Prod's Board is not repaired (VIPER11's `CLEARANCE_VOID_TIME` with no void time included). The running crc-sync
+writes the file on every change, so stop it first; the release's deploy then starts the new one on an empty Board:
+
+1. Right before the tag, stop crc-sync and delete the file from the `crc-sync-state` volume:
+   ```bash
+   cd /opt/sourcedcs/infra
+   docker compose stop crc-sync
+   VOL="$(docker volume ls -q | grep crc-sync-state)"
+   docker run --rm -v "$VOL":/s alpine rm -f /s/efsp-board.json
+   ```
+   crc-sync is down from here until the deploy (a few minutes: tell the controllers).
+2. Tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate"). Its deploy recreates crc-sync from the
+   new image, which starts on the empty Board. Never `docker compose up -d` by hand.
+3. If the release fails and the gate holds crc-sync, it stays stopped: `docker compose start crc-sync` brings the old
+   one back on an empty Board, and it writes the file again, so repeat step 1 before the next try.
+
+The `state/` facility copies above are still checked and fixed by hand. Every runway starts AUTO: nothing changes for
+controllers until departure sets ON REQ, and a field goes back to AUTO by itself when its last release Position leaves
+(H189 (3c)).
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 

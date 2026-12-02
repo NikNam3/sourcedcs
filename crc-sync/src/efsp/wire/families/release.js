@@ -1,9 +1,9 @@
 'use strict';
 
-const { boardDelta, liveStamped } = require('../frames');
+const { liveStamped } = require('../frames');
 const readScope = require('../../read-scope');
 const { applyRelease } = require('../../release/apply');
-const { releasesSnapshot, releaseDelta, filterReleaseDelta } = require('../../release/release-wire');
+const { releasesSnapshot, releaseDelta, filterReleaseDelta, flightDataDeltas } = require('../../release/release-wire');
 
 /**
  * Departure releases on request (docs/adr/0174): RequestRelease, AnswerRelease and SetReleaseMode. Its own dispatch path
@@ -44,17 +44,8 @@ module.exports = {
   }),
   broadcasts: (result, ctx) => {
     const out = { release: releaseDelta(ctx) };
-    // The flight data an answer wrote, on the Board of each flight's departure (Strip-less: no Strip changed, its stamp
-    // goes with the NLA sweep in `after`).
-    const byFacility = new Map();
-    for (const flightDataId of result.flightDataChanged || []) {
-      const flightData = ctx.flightDataStore.getFlightData(flightDataId);
-      const facilityId = _facilityOfFlight(ctx, flightDataId);
-      if (!flightData || !facilityId) continue;
-      if (!byFacility.has(facilityId)) byFacility.set(facilityId, []);
-      byFacility.get(facilityId).push(flightData);
-    }
-    const primary = [...byFacility].map(([facilityId, list]) => boardDelta(ctx, ctx.boardStoreFor(facilityId), facilityId, { updated: [], gone: [] }, list));
+    // The flight data an answer wrote, on the Board of each flight's departure (release-wire.js).
+    const primary = flightDataDeltas(ctx, result.flightDataChanged);
     if (primary.length) out.primary = primary;
     return out;
   },
@@ -65,10 +56,3 @@ module.exports = {
   filter: (ctx, scope, msg) => filterReleaseDelta(msg, readScope.visibleFlightDataIdsOf(scope, liveStamped(ctx))),
 };
 
-/** The Facility of the flight's live Strip (the request's, when it has one). */
-function _facilityOfFlight(ctx, flightDataId) {
-  const request = ctx.releaseStore.get(flightDataId);
-  if (request) return request.facilityId;
-  for (const s of liveStamped(ctx)) if (s.flightDataId === flightDataId) return s.facilityId;
-  return null;
-}

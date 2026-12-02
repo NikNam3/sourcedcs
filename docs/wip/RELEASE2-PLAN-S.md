@@ -47,6 +47,9 @@ topology), ADR 0110 (the hat), ADR 0106 (store sync), ADR 0103 (wire protocol). 
    under rules 1 and 2).
 4. **No release Position present** (none staffed, none consolidated): the flight stays `RELEASE_REQUIRED`, no request is
    opened until one is present (so every open request has a present release Position). Question Q2.
+   **Amended by H189 (3c)** (`docs/parallel/decisions.md`): with no release Position present, that airfield's runway
+   ends go back to AUTO, open and held requests released standing (`answer.by: null`, audit `SystemReleaseModeAuto`),
+   built in `release/release-unstaffed.js`; a returning release controller sets ON_REQ again.
 5. **Unresolved runway end** (no rack, no 8A, no active runway): the field's most restrictive switch applies.
 6. **ON_REQ → AUTO** answers every OPEN or HOLD request of that runway `RELEASED`, `standing: true`, by the Position that
    set the switch (an audited standing release); the answer stays if the switch goes back.

@@ -44,7 +44,7 @@ const { createAirfieldIndex } = require('../airfields');
 const { buildFacilityRules } = require('./facility-rules');
 const { createReleasePositions } = require('./release/release-position');
 const { reconcileReleases } = require('./release/release-auto-request');
-const { releaseDelta } = require('./release/release-wire');
+const { releaseDelta, flightDataDeltas } = require('./release/release-wire');
 const { createReleaseFor } = require('./release/release-for');
 const { handleMessage, signOffController, snapshotMessage, filterForSession, supplementFor, readScopeKey, directedFor, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames, frequencyChangeFrames } = require('./efsp-ws');
 const { NlaStatusMonitor } = require('./nla-status-monitor');
@@ -342,12 +342,13 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
      * out through the NLA sweep (`onNlaDelta`).
      */
     reconcileReleases: () => {
-      const { changed, opened, closed } = reconcileReleases(ctx);
-      if (!changed) return { opened, closed, messages: [] };
+      const { changed, opened, closed, standing, ends } = reconcileReleases(ctx);
+      if (!changed) return { changed, opened, closed, standing, ends, messages: [] };
       _persist({ wallClock, facilities, stores, persistState, paths });
       const delta = releaseDelta(ctx);
       nlaStatusMonitor.tick();
-      return { opened, closed, messages: delta ? [delta] : [] };
+      // A field gone back to AUTO (decision H189) wrote the standing releases' flight data: it goes on its Boards.
+      return { changed, opened, closed, standing, ends, messages: [...(delta ? [delta] : []), ...flightDataDeltas(ctx, standing)] };
     },
 
     /** Where a flight's correlated contact is, `{lat, lon, altFt}` (indicated feet), or null (docs/adr/0122). */
