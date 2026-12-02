@@ -178,7 +178,7 @@ when they span more than one Facility and with nothing preselected, then the Pos
 `transferChoices`). Listing the destination Facility first and marking an unstaffed receiver wait for cross-Facility
 staffing on the client. A field with no AP hands its departures to `departureHandoff`'s Position at DEPARTED; with no
 receiver present the press is inhibited. `consolidation` may name another Facility's Position; the hat offer carries
-its `facilityId`, and the client signs on with it (fix pending in this slice). Wire protocol 10. The id scan covers the
+its `facilityId`, and the client signs on with it; an offer without one is refused locally. Wire protocol 10. The id scan covers the
 client's `panels/efsp/**`; the carrier panels (slice 5) and `RANGES` (slice 6) stay on its pending list.
 
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`

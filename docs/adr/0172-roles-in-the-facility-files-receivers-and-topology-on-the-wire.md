@@ -99,7 +99,8 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   when no earlier member is staffed. Each Facility's Position store asks the other Facility's store about a Position it
   does not hold, so a Position covered from another Facility (its hat taker staffed there) counts as present, for a
   transfer to it and for the cross-Facility DEPARTED handoff. Every hat offer carries its `facilityId`, and the client
-  signs on to the offered Position with it (fix pending in this slice). A sign-on that moves another Facility's offers
+  signs on to the offered Position with it (`combination-rules.js` `hatRows`). An offer without one is a wire error:
+  it is refused locally, never signed on at the taker's own Facility. A sign-on that moves another Facility's offers
   sends that Facility's Positions again.
 - **The picker.** When a HANDOFF, a TOFI or a transfer (`transferChoices`, §3) has several receivers, the controller
   picks a Facility first. That select shows only when the receivers span more than one Facility, with nothing

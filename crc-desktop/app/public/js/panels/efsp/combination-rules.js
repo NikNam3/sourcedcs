@@ -96,7 +96,8 @@ const live = (strips, positionId) => (strips || []).filter(s => s.ownerPositionI
 
 /**
  * The hat rows for this controller (crc-sync docs/adr/0110 §3, §6): one "Take Q as well?" for each entry of a Position's
- * `hatOffers` where `self` is that Position's Primary (an Observer is never offered it), and one "Take it?" for each
+ * `hatOffers` where `self` is that Position's Primary (an Observer is never offered it; a take row's `facilityId` is the
+ * offer's, the offered Position's Facility), and one "Take it?" for each
  * Position this controller observes that has no Primary and still owns Strips. A row hidden by `hidden` (Position -> the
  * count and runway count it was hidden at) comes back when either grows.
  * @param {object[]} positions every Position entry ({positionId, facilityId, primary, observers, hatOffers})
@@ -118,6 +119,9 @@ export function hatRows(positions, selfId, strips, acting, { hidden = new Map(),
   for (const p of positions || []) {
     if (!p.primary || p.primary.controllerId !== selfId) continue;
     for (const o of p.hatOffers || []) {
+      // The offer names the offered Position's Facility (crc-sync docs/adr/0172 §4: it may be another Facility's), and
+      // the sign-on goes there. An offer without one is a wire error: no row, never the taker's own Facility instead.
+      if (typeof o.facilityId !== 'string' || !o.facilityId) continue;
       if ((acting || []).includes(o.positionId) || !grown(o.positionId, o.count, o.onRunway)) continue;
       // The combination this would make, if it is one: LC with a non-local Position, either way round.
       const holdsLc = (acting || []).some(_isLocal);
@@ -126,7 +130,7 @@ export function hatRows(positions, selfId, strips, acting, { hidden = new Map(),
       const severe = o.onRunway > 0 || (nonLocal.length > 0 && luaw);
       let text = `${o.positionId} is unstaffed with ${plural(o.count, 'Strip')}${o.onRunway ? ` (${o.onRunway} on the runway)` : ''}${names(o.positionId)}. Take ${o.positionId} as well?`;
       if (o.observersFirst) text += ` It has Observers, who are offered Primary first.`;
-      rows.push({ kind: 'take', facilityId: p.facilityId, positionId: o.positionId, count: o.count, onRunway: o.onRunway, severe, text, label: `Take ${o.positionId}` });
+      rows.push({ kind: 'take', facilityId: o.facilityId, positionId: o.positionId, count: o.count, onRunway: o.onRunway, severe, text, label: `Take ${o.positionId}` });
     }
   }
   for (const p of positions || []) {
