@@ -77,6 +77,12 @@ export const DEFAULT_RULES = {
   // The rules name roles (DES-ROLES §4.2): the shipped files' roles, so a shipped Position id answers as it does live.
   roleOf: (positionId) => shipped().facilityConfig.roleOf(positionId),
   positionsWithRole: () => [],
+  // docs/adr/0172 §3: the shipped files' receiver in the sender's own Facility, so a shipped Position hands off as it does live.
+  receiverFor: (from, role) => {
+    const { facilityConfig } = shipped();
+    const facilityId = facilityConfig.facilityOf(from);
+    return facilityId ? facilityConfig.receiverFor(facilityId, from, role) : null;
+  },
   resolveBlockTarget: () => null,
   retireMarsaForFlightData: () => null,
   sfaFrequencyFor: () => null,

@@ -26,9 +26,11 @@ test('siblings stand beside an inhibited NLA, each with its own reason; nothing 
   assert.equal(nlaAlsoSignature(at({ also: [{ carrierHandoff: 'BOLTER', toState: 'CV_PATTERN', inhibited: 'x' }] })), 'BOLTER!');
 });
 
-test('every sibling the server can offer is one the client can draw', () => {
+test('every sibling the server can offer is one the client can draw', async () => {
   const nla = require('../../crc-sync/src/efsp/nla.js');
-  const ctx = (ship, flight, staffed) => ({ carrierCase: () => ship, carrierCaseOf: () => flight, carrierLaneFor: () => 'CV_APP1',
+  // The carrier's receivers from its facility file (docs/adr/0172 §3), as the Board binds them.
+  const { shippedNlaCtx } = await import('../../crc-sync/tests/helpers/nla-ctx.mjs');
+  const ctx = (ship, flight, staffed) => shippedNlaCtx('CARRIER', null, { carrierCase: () => ship, carrierCaseOf: () => flight, carrierLaneFor: () => 'CV_APP1',
     isStaffed: () => staffed, consolidatedAt: () => null, carrierInStack: () => true });
   for (const stripType of ['CV_LAUNCH', 'CV_RECOVERY']) {
     for (const state of nla.STATES_BY_STRIP_TYPE[stripType]) {

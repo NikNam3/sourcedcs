@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 
 const { hungOrdnanceAdvisoryFor, buildStatusView } = await import('../src/efsp/runway-status.js');
 const nla = await import('../src/efsp/nla.js');
+const { shippedNlaCtx } = await import('./helpers/nla-ctx.mjs');
 
 /** A runway-status record in the shape runway-status-store.js getRunwayStatus puts on the wire. */
 function record({ pad = 'Hot cargo pad', activeRunway = '05', status = 'OPEN', facilityId = 'INCIRLIK' } = {}) {
@@ -112,7 +113,7 @@ test('the advisory is never an inhibit: NLA for a HUNG flight equals the same fl
   const NOW = Date.UTC(2026, 8, 30, 12, 0, 0);
   const rec = record();
   const view = buildStatusView(rec, rec);
-  const ctx = { isStaffed: () => true, consolidatedAt: () => null, runwayStatusFor: () => view };
+  const ctx = shippedNlaCtx('INCIRLIK', null, { isStaffed: () => true, consolidatedAt: () => null, runwayStatusFor: () => view }); // Incirlik's receivers (docs/adr/0172 §3)
   const cases = [
     [arrival({ state: 'HANDED_TO_TOWER' }), { assigned: { landingRunway: '05' } }],
     [arrival({ state: 'FINAL' }), { assigned: { landingRunway: '05' } }],

@@ -139,10 +139,13 @@ class Placement {
     return this.resolveOrderKey(bayId, rackId, last, null, excludeStripId);
   }
 
-  /** {isStaffed, consolidatedAt, facilityId} bound from this._rules — computeNla()'s staffing context (guide §4.5, e.g. DEPARTED's real Hand-Off-to-AP inhibit). `facilityId` (WP4A, docs/adr/0014) lets nla.js distinguish a CENTER-held ARRIVAL Strip's INBOUND state (whose next step is the Coordinate/HANDOFF button, not an intrafacility NLA transfer) from an INCIRLIK one. Built once per call site rather than inline so both computeNla() call sites below stay in lockstep. */
-  nlaCtx(target = null) {
+  /** {isStaffed, consolidatedAt, receiverFor, …} bound from this._rules for `strip` — computeNla()'s staffing context (guide §4.5, e.g. DEPARTED's real Hand-Off-to-AP inhibit). `receiverFor(role)` is this Facility's receiving Position from the Strip's owner (docs/adr/0172 §3), and `ownerRole` lets a Strip whose owner already has the role stay with it (nla-common.js _handTo); a Facility with no LC Position is how a held ARRIVAL INBOUND is told to Coordinate (docs/adr/0014). Built once per call site rather than inline so every computeNla() call site stays in lockstep; each passes the Strip. */
+  nlaCtx(strip, target = null) {
+    const owner = (strip && strip.ownerPositionId) || null;
     return {
       isStaffed: this._rules.isStaffed, consolidatedAt: this._rules.consolidatedAt,
+      receiverFor: (role) => (owner ? this._rules.receiverFor(owner, role) : null),
+      ownerPositionId: owner, ownerRole: owner ? this._rules.roleOf(owner) : null,
       facilityId: this._rules.facilityId, standingReleases: this._rules.standingReleases,
       // §9.7 rule 1 (docs/adr/0061) — the runway status view, on every
       // computeNla call site at once: the button, the advisory stamp, and the
@@ -301,7 +304,7 @@ class Placement {
     if (inert) return { ok: false, reason: inert.reason, detail: inert.detail };
 
     const flightData = this._flightDataStore.getFlightData(strip.flightDataId);
-    const nla = this._rules.computeNla(strip, flightData, this._clock.now(), this.nlaCtx({ bayId: targetBayId, rackId: targetRackId }));
+    const nla = this._rules.computeNla(strip, flightData, this._clock.now(), this.nlaCtx(strip, { bayId: targetBayId, rackId: targetRackId }));
     if (!nla || nla.inhibited) {
       return { ok: false, reason: 'NLA_INHIBITED', detail: nla ? nla.inhibited : `no legal transition from ${strip.state}` };
     }

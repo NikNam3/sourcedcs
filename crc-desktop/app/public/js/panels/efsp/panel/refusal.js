@@ -47,6 +47,8 @@ export const MUTATION_ERROR_MESSAGES = {
   NOT_FOUND: 'That record is no longer on the Board',
   NLA_INHIBITED: 'That step is not available on this Strip yet',
   NO_RECEIVING_POSITION: 'Nobody is holding the Position this would go to',
+  RECEIVER_REQUIRED: 'Pick the Position to hand it to', // docs/adr/0172 §3: the facility file lists several
+  NOT_A_RECEIVER: 'That Position does not take this hand-off',
   NOT_HOLDING_POSITION: 'You are not Primary at that Position',
   NOT_OWNER: 'Another Position owns this Strip',
   PERMISSION_DENIED: 'Your Position is not allowed to do that',

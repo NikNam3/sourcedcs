@@ -63,6 +63,9 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // (a list: a caller that needs one Position takes it only when the list has one).
     roleOf:              (positionId) => facilityConfig.roleOf(positionId),
     positionsWithRole:   (role) => facilityConfig.positionsWithRole(facilityId, role),
+    // docs/adr/0172 §3: the Position a transfer from `from` to `role` lands on in THIS Facility ({ positionId } | { choices }
+    // | { alternate } | null), from the facility file's `receivers` or the one Position of the role; never another Facility's.
+    receiverFor:         (from, role) => facilityConfig.receiverFor(facilityId, from, role),
     consolidatedAt: (positionId) => positionStore.consolidatedAt(positionId),
     handBackTo: (positionId) => positionStore.handBackTo(positionId),
     canMutate:           (actingPositionId, opKind) => permissionRules.canMutate(actingPositionId, opKind),

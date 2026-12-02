@@ -5,6 +5,7 @@
 // positions/incirlik-military.js's `ownsStates`, as roles (the owner tables are keyed by state and name roles, DES-ROLES §4.2).
 
 const { ROLES } = require('../roles');
+const { _handTo } = require('./nla-common');
 
 const FINAL_STATES = ['ON_FINAL', 'BOLTER_WAVEOFF', 'DROPPED'];
 
@@ -26,11 +27,11 @@ function computeFinalNla(strip, flightData, now, ctx = {}) {
     case 'ON_FINAL':
       // Never inhibited on GC's staffing: that would also refuse the missed approach drag (alsoLegal). An unstaffed GC
       // nobody is offered refuses the transfer itself (NO_RECEIVING_POSITION).
-      return { toState: 'TAXI_IN', transferTo: 'GC', alsoLegal: ['BOLTER_WAVEOFF'] };
+      return _handTo(ctx, ROLES.GC, { toState: 'TAXI_IN', alsoLegal: ['BOLTER_WAVEOFF'] }, { gated: false });
     case 'BOLTER_WAVEOFF':
       // A missed approach goes back to AP for another approach (H137 LT-PQ1 a, ours), the same transfer as the FINAL
       // line's Missed approach (par-final.js MISSED_APPROACH).
-      return { toState: 'INBOUND', transferTo: 'AP' };
+      return _handTo(ctx, ROLES.AP, { toState: 'INBOUND' }, { gated: false });
     case 'DROPPED':
     default:               return null;
   }

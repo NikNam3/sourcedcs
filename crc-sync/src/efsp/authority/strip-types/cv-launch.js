@@ -6,6 +6,7 @@
 // (ADR 0074's rule): MISSION has AIRBORNE, so this one is CV_AIRBORNE.
 // The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
 const { ROLES } = require('../roles');
+const { _handTo, _receiverPresent, NO_RECEIVER } = require('./nla-common');
 
 const LAUNCH_STATES = ['ON_DECK', 'CV_AIRBORNE', 'KILO', 'DROPPED'];
 
@@ -15,12 +16,10 @@ const LAUNCH_STATE_OWNERS = {
   KILO:        [ROLES.CV_DEP],
 };
 
-const _present = (ctx, p) => ctx.isStaffed(p) || !!ctx.consolidatedAt(p);
-
 /** A handoff to the Marshal beside the NLA, inhibited while no Marshal is present (staffed or consolidated). */
 function _toMarshal(kind, ctx) {
   const item = { carrierHandoff: kind, toState: 'STACK' };
-  if (!_present(ctx, 'CV_MARSHAL')) item.inhibited = 'no receiving Position present';
+  if (!_receiverPresent(ctx, ROLES.CV_MARSHAL)) item.inhibited = NO_RECEIVER;
   return item;
 }
 
@@ -35,8 +34,7 @@ function computeLaunchNla(strip, flightData, now, ctx) {
     case 'ON_DECK': {
       if (ctx.carrierCase() === 'I') return { toState: 'DROPPED', also: [_toMarshal('LAUNCH_TO_MARSHAL', ctx)] };
       const also = [{ toState: 'DROPPED' }];
-      if (!_present(ctx, 'CV_DEP')) return { inhibited: 'no receiving Position present', also };
-      return { toState: 'CV_AIRBORNE', transferTo: 'CV_DEP', carrierHandoff: 'LAUNCH_TO_DEPARTURE', also };
+      return _handTo(ctx, ROLES.CV_DEP, { toState: 'CV_AIRBORNE', carrierHandoff: 'LAUNCH_TO_DEPARTURE', also }, { inhibitExtra: { also } });
     }
     case 'CV_AIRBORNE': return { toState: 'KILO' };
     case 'KILO':        return { toState: 'DROPPED', also: [_toMarshal('DEPARTURE_TO_MARSHAL', ctx)] };

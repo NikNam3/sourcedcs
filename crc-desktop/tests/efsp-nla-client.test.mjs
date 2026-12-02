@@ -211,11 +211,14 @@ test('every carrier state has its plain button label (docs/adr/0156); a drop rea
 test('FINAL BOLTER_WAVEOFF: an airfield\'s missed approach goes back to AP (H137 LT-PQ1 a); parity with crc-sync final.js', async () => {
   const c = await import('../app/public/js/panels/efsp/efsp-nla.js');
   const { computeFinalNla } = require('../../crc-sync/src/efsp/authority/strip-types/final.js');
-  const airfield = computeFinalNla({ state: 'BOLTER_WAVEOFF' }, null, 0, { facilityId: 'INCIRLIK' });
+  // The receiver is the facility files' (docs/adr/0172 §3): Incirlik's AP and GC, from its PAR.
+  const { shippedNlaCtx } = await import('../../crc-sync/tests/helpers/nla-ctx.mjs');
+  const parCtx = shippedNlaCtx('INCIRLIK', 'PAR');
+  const airfield = computeFinalNla({ state: 'BOLTER_WAVEOFF' }, null, 0, parCtx);
   assert.deepEqual(airfield, { toState: 'INBOUND', transferTo: 'AP' });
   assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'BOLTER_WAVEOFF', nla: airfield }), 'Back to AP');
   assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'ON_FINAL', nla: { toState: 'TAXI_IN', transferTo: 'GC' } }), 'Landed');
   for (const state of Object.keys(c.FINAL_TRANSFER_LABELS)) {
-    assert.ok(computeFinalNla({ state }, null, 0, { facilityId: 'INCIRLIK' }).transferTo, `${state} is a transfer at an airfield`);
+    assert.ok(computeFinalNla({ state }, null, 0, parCtx).transferTo, `${state} is a transfer at an airfield`);
   }
 });

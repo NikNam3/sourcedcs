@@ -13,6 +13,8 @@ const REFUSAL_CODES = Object.freeze([
   'FACILITY_MISMATCH',
   // docs/wip/DES-SSOT-P05-FREQ.md §5.3: a change crc-sync sends to the SOT that the SOT did not answer.
   'SOT_UNAVAILABLE',
+  // docs/adr/0172 §3: a hand-off to a role the facility file gives several receivers needs the controller's pick, in the list.
+  'RECEIVER_REQUIRED', 'NOT_A_RECEIVER',
 ]);
 
 module.exports = { REFUSAL_CODES };

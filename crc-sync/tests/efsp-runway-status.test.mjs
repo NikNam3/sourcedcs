@@ -656,7 +656,9 @@ test('a handler with no runway-status store answers, never throws (a hand-built 
 
 const nla = await import('../src/efsp/nla.js');
 const NOW = Date.UTC(2026, 8, 30, 12, 0, 0);
-const everyoneHome = { isStaffed: () => true, consolidatedAt: () => null };
+// The receivers are Incirlik's (docs/adr/0172 §3), as the Board binds them (tests/helpers/nla-ctx.mjs).
+const { shippedNlaCtx } = await import('./helpers/nla-ctx.mjs');
+const everyoneHome = shippedNlaCtx('INCIRLIK', null, { isStaffed: () => true, consolidatedAt: () => null });
 const ctxWith = (view, extra = {}) => ({ ...everyoneHome, runwayStatusFor: () => view, ...extra });
 const readyFlightData = (over = {}) => ({
   identity: { beaconAssigned: '4001' },

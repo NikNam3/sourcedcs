@@ -11,6 +11,7 @@
 // The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
 
 const { ROLES } = require('../roles');
+const { _handTo, NO_RECEIVER } = require('./nla-common');
 
 // The approach lanes: one role, held by every lane Position of the carrier Facility (CV_APP1, CV_APP2 in the shipped file).
 const CV_LANES = [ROLES.CV_APP];
@@ -27,8 +28,6 @@ const RECOVERY_STATE_OWNERS = {
   SIGNAL_CHARLIE: [ROLES.CV_PRIFLY],
 };
 
-const _present = (ctx, p) => ctx.isStaffed(p) || !!ctx.consolidatedAt(p);
-
 /**
  * The end of an approach (ADR 0157): TRAPPED is the NLA, BOLTER the other button beside it (`also`). In Case II/III the
  * trap hands the jet to PriFly, so it is inhibited while PriFly is not present (staffed or consolidated); the bolter never is.
@@ -38,8 +37,7 @@ function _trapOrBolter(sequenced, ctx) {
     return { toState: 'ON_DECK', carrierHandoff: 'CASE_I_TRAPPED', also: [{ carrierHandoff: 'CASE_I_BOLTER', toState: 'SIGNAL_CHARLIE' }] };
   }
   const also = [{ carrierHandoff: 'BOLTER', toState: 'CV_PATTERN' }];
-  if (!_present(ctx, 'CV_PRIFLY')) return { inhibited: 'no receiving Position present', also };
-  return { toState: 'ON_DECK', transferTo: 'CV_PRIFLY', carrierHandoff: 'TRAPPED', also };
+  return _handTo(ctx, ROLES.CV_PRIFLY, { toState: 'ON_DECK', carrierHandoff: 'TRAPPED', also }, { inhibitExtra: { also } });
 }
 
 /** The recovery NLA (ADR 0156 §4, §5; ADR 0157), with its `also` buttons. Every trigger is a controller gesture. */
@@ -49,13 +47,12 @@ function computeRecoveryNla(strip, flightData, now, ctx) {
     case 'STACK':
       if (!ctx.carrierInStack(strip)) return { inhibited: 'not in the Marshal stack — give it a stack position first' };
       if (caseValue === 'I') {
-        if (!_present(ctx, 'CV_PRIFLY')) return { inhibited: 'no receiving Position present' };
-        return { toState: 'SIGNAL_CHARLIE', transferTo: 'CV_PRIFLY', carrierHandoff: 'CASE_I_TO_PRIFLY' };
+        return _handTo(ctx, ROLES.CV_PRIFLY, { toState: 'SIGNAL_CHARLIE', carrierHandoff: 'CASE_I_TO_PRIFLY' });
       }
       return { toState: 'COMMENCED', carrierHandoff: 'COMMENCE' };
     case 'COMMENCED': {
       const lane = ctx.carrierLaneFor(strip);
-      if (!lane) return { inhibited: 'no receiving Position present' };
+      if (!lane) return { inhibited: NO_RECEIVER };
       return { toState: 'FINAL_APPROACH', transferTo: lane, carrierHandoff: 'TO_APPROACH' };
     }
     case 'FINAL_APPROACH': return { toState: 'DIRTY' };

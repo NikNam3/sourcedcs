@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
  * Facility. Every assertion here is a decision that used to be a default. */
 
 const nla = await import('../src/efsp/nla.js');
+const { shippedNlaCtx } = await import('./helpers/nla-ctx.mjs');
 const permission = await import('../src/efsp/permission.js');
 const classPermission = (await import('./helpers/permission.mjs')).classPermission();
 const blockMap = await import('../src/efsp/block-map.js');
@@ -136,7 +137,8 @@ test('the CARRIER Facility (docs/adr/0156): five MILITARY_ATC Positions and Bays
 });
 
 test('the NLA tables (docs/adr/0156, 0157): the NLA and the buttons beside it, the flight\'s Case for a recovery, the ship\'s for a launch', () => {
-  const ctx = ({ ship = 'III', flight = null, lane = 'CV_APP1', staffed = true, inStack = true } = {}) => ({
+  // The carrier file's receivers (docs/adr/0172 §3), as the Board binds them.
+  const ctx = ({ ship = 'III', flight = null, lane = 'CV_APP1', staffed = true, inStack = true } = {}) => shippedNlaCtx('CARRIER', null, {
     carrierCase: () => ship, carrierCaseOf: () => flight, carrierLaneFor: () => lane, isStaffed: () => staffed,
     consolidatedAt: () => null, carrierInStack: () => inStack,
   });
@@ -168,8 +170,10 @@ test('the NLA tables (docs/adr/0156, 0157): the NLA and the buttons beside it, t
   }
   // Case I: Signal Charlie is PriFly's, the trap stays with PriFly
   assert.deepEqual(R('SIGNAL_CHARLIE', { flight: 'I', ship: 'I' }), { toState: 'ON_DECK', carrierHandoff: 'CASE_I_TRAPPED', also: [{ carrierHandoff: 'CASE_I_BOLTER', toState: 'SIGNAL_CHARLIE' }] });
-  // FINAL is PAR's only now: the carrier Facility gets the airfield's table.
-  assert.deepEqual(nla.computeNla(strip('FINAL', 'ON_FINAL'), null, NOW, { facilityId: 'CARRIER' }), { toState: 'TAXI_IN', transferTo: 'GC', alsoLegal: ['BOLTER_WAVEOFF'] });
+  // FINAL is PAR's only now: the carrier Facility gets the airfield's table, whose GC it has none of (docs/adr/0172 §3:
+  // the receiver is the Strip's own Facility's, never another's), so the hand-off has no receiver there.
+  assert.deepEqual(nla.computeNla(strip('FINAL', 'ON_FINAL'), null, NOW, shippedNlaCtx('CARRIER', null)), { inhibited: 'no receiving Position present' });
+  assert.deepEqual(nla.computeNla(strip('FINAL', 'ON_FINAL'), null, NOW, shippedNlaCtx('INCIRLIK', 'PAR')), { toState: 'TAXI_IN', transferTo: 'GC', alsoLegal: ['BOLTER_WAVEOFF'] });
 });
 
 test('a ship radar selector can name the radar and the hull', async () => {
