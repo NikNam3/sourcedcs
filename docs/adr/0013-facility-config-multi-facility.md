@@ -1,5 +1,10 @@
 # 0013 — A second Facility (`CENTER`/`CTR`) added; the EFSP backend becomes N Facility-scoped `{BoardStore, PositionStore}` pairs sharing one `FdrStore`
 
+> **The default Facility is gone** (2026-12-02, [ADR 0172](0172-roles-in-the-facility-files-receivers-and-topology-on-the-wire.md)
+> §6, `docs/wip/DES-ROLES.md` slice 3): `DEFAULT_FACILITY_ID` and every default `facilityId` below no longer exist. A
+> getter takes its Facility and throws without one; a message's Facility is its acting Position's (`FACILITY_MISMATCH`
+> when it names another); `efsp-set-positions` must name its Facility. Points 1 and 3 are history.
+
 ## Context
 
 WP4A (`docs/efsp-wp4a-briefing.md`, confirmed by the project owner as the next work package per the guide's own build-order note, §16: *"WP4A must not slip... every other work package assumes both"*) requires inter-Facility coordination. The user confirmed the briefing's recommended scope cut: civil ATC↔ATC only — a new `CENTER` Facility (Ankara Center) with a `CTR` Position, coordinating with the existing `APP` Position. `TOFI` and the `TACTICAL` Facility/MRU Positions are deferred (see `docs/adr/0020`).
