@@ -8,8 +8,8 @@
 //
 // No op rolls back: each writes the Strip in place. So the state change's own refusals are checked first, without a
 // write; the PROPOSE then sees the Strip at HANDED_OFF (its eligibility gate and the replica's state read it), and a
-// refused PROPOSE gets the state field back. Every refusal of a PROPOSE comes before its first write, so nothing else
-// was changed and nothing touched (no undo footprint, no delta). On success the Bay follows the new state.
+// refused (or throwing) PROPOSE gets the state field back. Every refusal of a PROPOSE comes before its first write, so
+// nothing else was changed and nothing touched (no undo footprint, no delta). On success the Bay follows the new state.
 
 const { pickReceiver } = require('./receiver-pick');
 
@@ -35,9 +35,17 @@ function proposeAcrossFacility(ctx, strip, result, { by, toPositionId }) {
 
   const fromState = strip.state;
   strip.state = result.toState;
-  const proposed = ctx.run('HANDOFF', strip, {
-    kind: 'HANDOFF', action: 'PROPOSE', toFacilityId: picked.target.facilityId, toPositionId: picked.target.positionId,
-  }, { by, actingPositionId: strip.ownerPositionId });
+  let proposed;
+  try {
+    proposed = ctx.run('HANDOFF', strip, {
+      kind: 'HANDOFF', action: 'PROPOSE', toFacilityId: picked.target.facilityId, toPositionId: picked.target.positionId,
+    }, { by, actingPositionId: strip.ownerPositionId });
+  } catch (err) {
+    // The in-place state is no touch, so nothing would persist or send it: a throw must not leave the Strip at
+    // HANDED_OFF with no link (its NLA would then offer the Drop of a departure never handed off).
+    strip.state = fromState;
+    throw err;
+  }
   if (!proposed.ok) {
     strip.state = fromState;
     return { ...proposed, strip };

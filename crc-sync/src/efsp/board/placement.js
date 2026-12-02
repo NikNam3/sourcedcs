@@ -323,6 +323,11 @@ class Placement {
       const t = this._rules.carrierHandoffs[sibling.carrierHandoff];
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `use the ${t ? t.label : sibling.carrierHandoff} button — a carrier handoff is recorded, not dragged` };
     }
+    // DES-ROLES §4.6: a departure the topology hands to another Facility goes there by its HANDOFF PROPOSE
+    // (nla-handoff.js); a drag into a Bay implying HANDED_OFF would set the state with no PROPOSE.
+    if (nla.handoffTo && nla.toState === impliedState) {
+      return { ok: false, reason: 'VALIDATION_ERROR', detail: 'use the NLA or Coordinate — a handoff to another Facility is proposed, not dragged' };
+    }
     if (nla.toState !== impliedState && (nla.alsoLegal || []).includes(impliedState)) {
       return { ok: true, impliedState };
     }

@@ -41,7 +41,10 @@ async function walkToDeparted(w, facilityId, prefix, callsign) {
   const owners = [s.ownerPositionId];
   for (let i = 0; i < 12 && s.state !== 'DEPARTED'; i++) {
     await lapseNlaGuard(w.wallClock);
-    s = mustAct(w.efsp, w.c[s.ownerPositionId], s.ownerPositionId, s, { kind: 'InvokeNla' });
+    const ack = act(w.efsp, w.c[s.ownerPositionId], s.ownerPositionId, s, { kind: 'InvokeNla' });
+    assert.equal(ack.ok, true, `InvokeNla from ${s.state}: ${JSON.stringify(ack)}`);
+    w.lastAck = ack; // the DEPARTED press's, once the walk ends
+    s = ack.strip;
     if (owners[owners.length - 1] !== s.ownerPositionId) owners.push(s.ownerPositionId);
   }
   assert.equal(s.state, 'DEPARTED', `${callsign} reached DEPARTED`);
@@ -157,4 +160,64 @@ test('§7: the same walk on each of 10 generated Facilities, every one handing i
     await handOffAndDrop(w, f.facility, `${prefix}_LC`, s);
   }
   assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 10, 'ten replicas at CENTER');
+});
+
+// ── fix round 1: the drag, the undo, the control invariant and a throw ──
+
+test('a drag into a Bay implying HANDED_OFF at TF_LC is refused: the cross-Facility step is the NLA or Coordinate', async () => {
+  const bays = departureBays('TF');
+  bays.TF_LC = [...bays.TF_LC, { bayId: 'tf-lc-handed-off', rackIds: ['main'], impliesState: 'HANDED_OFF' }];
+  const w = world([tf({ bays, departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF5');
+  const ack = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'MoveStrip', bayId: 'tf-lc-handed-off', rackId: 'main' });
+  assert.equal(ack.ok, false, JSON.stringify(ack));
+  assert.equal(ack.reason, 'VALIDATION_ERROR');
+  assert.match(ack.detail, /use the NLA or Coordinate/);
+  assert.equal(stripAt(w, 'TESTFIELD', s.stripId).state, 'DEPARTED');
+  assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'no replica at CENTER');
+});
+
+test('the open undo of the DEPARTED press is blocked once the handoff is proposed (no restore under the link)', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF6');
+  const departedPress = w.lastAck.undoable;
+  assert.ok(departedPress && departedPress.actionId, 'the LUAW → DEPARTED press is undoable before the handoff');
+  await lapseNlaGuard(w.wallClock);
+  mustAct(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
+  const undo = act(w.efsp, w.c.TF_LC, 'TF_LC', null, { kind: 'Undo', actionId: departedPress.actionId });
+  assert.equal(undo.ok, false, JSON.stringify(undo));
+  const now = stripAt(w, 'TESTFIELD', s.stripId);
+  assert.equal(now.state, 'HANDED_OFF');
+  assert.equal(now.coordination.state, 'INITIATED', 'the link stands');
+});
+
+test('the walk and handoff with CRCSYNC_CONTROL_INVARIANT=throw: no control repair is ever needed', async () => {
+  const saved = process.env.CRCSYNC_CONTROL_INVARIANT;
+  process.env.CRCSYNC_CONTROL_INVARIANT = 'throw';
+  try {
+    const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+    const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF7');
+    await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s);
+  } finally {
+    if (saved === undefined) delete process.env.CRCSYNC_CONTROL_INVARIANT; else process.env.CRCSYNC_CONTROL_INVARIANT = saved;
+  }
+});
+
+test('a throw inside the PROPOSE leaves the Strip DEPARTED, and its NLA is still the handoff (never the Drop)', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF8');
+  const center = w.efsp.boardStoreFor('CENTER');
+  const real = center.receiveCoordinationProposal;
+  center.receiveCoordinationProposal = () => { throw new Error('test: the peer Board throws'); };
+  await lapseNlaGuard(w.wallClock);
+  const ack = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
+  center.receiveCoordinationProposal = real;
+  assert.equal(ack.ok, false);
+  assert.equal(ack.reason, 'INTERNAL_ERROR');
+  const now = stripAt(w, 'TESTFIELD', s.stripId);
+  assert.equal(now.state, 'DEPARTED');
+  assert.equal(now.coordination || null, null);
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(now), { toState: 'HANDED_OFF' });
+  await lapseNlaGuard(w.wallClock);
+  await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', now);
 });
