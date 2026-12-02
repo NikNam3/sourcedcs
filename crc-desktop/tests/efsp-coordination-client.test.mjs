@@ -139,6 +139,19 @@ test('the primitives each coordination target takes (PRIMITIVES_TAKEN) are the o
   }
 });
 
+// Final review (slice 4): a Position may propose a primitive only if the server grants it (canMutate, then the PROPOSE
+// action, docs/adr/0101). The topology alone is not enough: a field with no AP names its LC in departureHandoff for the
+// NLA's own handoff, and LC holds no coordination grant. PRIMITIVES_PROPOSED is keyed by role; every shipped Position's
+// answer equals the server's.
+test('the primitives each Position may propose (PRIMITIVES_PROPOSED, by role) are the ones the server grants it', () => {
+  for (const id of serverConfig.shippedPositionIds()) {
+    const client = COORDINATION_OP_KINDS.filter(k => mirror.proposesPrimitive(id, k));
+    const granted = server.COORDINATION_OP_KINDS.filter(k => server.canMutate(id, k) && server.canMutateAction(id, k, 'PROPOSE'));
+    assert.deepEqual(client, granted, id);
+  }
+  assert.deepEqual(COORDINATION_OP_KINDS.filter(k => mirror.proposesPrimitive('LC', k)), [], 'LC proposes nothing');
+});
+
 // DES-ROLES §4.2a: the direction a HANDOFF of each strip type follows. The parity with the server's families'
 // `handoffDirection` is facility-topology-parity.test.mjs's.
 test('HANDOFF_DIRECTION: DEPARTURE, ARRIVAL and OVERFLIGHT, every other strip type none', () => {

@@ -5,6 +5,7 @@
 
    shippedTopology({ ranges: ['RNG1'] }) gives RANGES those derived Positions (the shipped airspace list has none). */
 
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -25,6 +26,19 @@ export function shippedFacilityConfig() {
 
 export function shippedTopology({ ranges = [] } = {}) {
   const config = shippedFacilityConfig();
+  config.setRangePositionIds(ranges);
+  return config.topology.wireTopology();
+}
+
+/**
+ * The topology crc-sync sends with the shipped files plus `fixtures` (facility files, crc-sync's
+ * tests/helpers/fixture-facilities.mjs) in a fresh facility directory: a Facility the shipped config lacks, such as a
+ * field with no AP.
+ */
+export function topologyWithFacilities(fixtures, { ranges = [] } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crc-topology-fixture-'));
+  for (const f of fixtures) fs.writeFileSync(path.join(dir, `efsp-facility-${f.facility.toLowerCase()}.json`), JSON.stringify(f));
+  const config = createFacilityConfig({ env: { CRCSYNC_STATE_DIR: path.join(dir, 'no-state'), CRCSYNC_EFSP_FACILITY_DIR: dir } });
   config.setRangePositionIds(ranges);
   return config.topology.wireTopology();
 }

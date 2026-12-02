@@ -32,3 +32,13 @@ export function transferChoiceTargets(choices, facilityOf) {
     facilityId: facilityOf(positionId) || UNKNOWN_FACILITY, positionId,
   }));
 }
+
+/**
+ * The label of a press that hands the Strip to another Facility (crc-sync's `strip.nla.handoffTo`, a field with no AP):
+ * "Hand Off to <id>" for one target, "Hand Off…" for several (the picker names it). null when the press is not one.
+ */
+export function handoffPressLabel(status) {
+  const to = status && Array.isArray(status.handoffTo) ? status.handoffTo : [];
+  if (!to.length) return null;
+  return to.length === 1 ? `Hand Off to ${to[0].positionId}` : 'Hand Off…';
+}

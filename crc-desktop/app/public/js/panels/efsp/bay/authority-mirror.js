@@ -1,5 +1,5 @@
 'use strict';
-import { HANDOFF_DIRECTION } from '../efsp-nla.js';
+import { COORDINATION_OP_KINDS, HANDOFF_DIRECTION } from '../efsp-nla.js';
 import { facilityOfPosition, handoffTargetsFor, positionsWithRole, receivesStripType, roleOf, tofiPartnersOf } from '../facility-topology.js';
 import { ROLES } from '../roles.js';
 
@@ -28,9 +28,17 @@ export function takesPrimitive(positionId, primitive) {
   return !taken || taken.includes(primitive);
 }
 
+// The sender's side: a role proposes only the primitives the server grants it (canMutate, then the PROPOSE action,
+// docs/adr/0101), absent: none. A topology entry is not a grant: a field with no AP names its LC in departureHandoff for
+// the NLA's own handoff (crc-sync nla-handoff.js), and LC proposes nothing. efsp-coordination-client.test.mjs holds it.
+export const PRIMITIVES_PROPOSED = { [ROLES.AP]: COORDINATION_OP_KINDS, [ROLES.CTR]: COORDINATION_OP_KINDS };
+
+/** May a Position propose this coordination primitive (PRIMITIVES_PROPOSED, by its role)? */
+export function proposesPrimitive(positionId, primitive) { return (PRIMITIVES_PROPOSED[roleOf(positionId)] || []).includes(primitive); }
+
 /** Where a `primitive` proposed on this Strip may go, `{ facilityId, positionId }[]` in the topology's order. */
 export function coordinationTargetsFor(strip, primitive) {
-  if (!strip) return [];
+  if (!strip || !proposesPrimitive(strip.ownerPositionId, primitive)) return [];
   const direction = primitive === 'HANDOFF' ? HANDOFF_DIRECTION[strip.stripType] : 'BOTH';
   if (!direction) return [];
   return handoffTargetsFor(strip.ownerPositionId, direction).filter(t => takesPrimitive(t.positionId, primitive)
@@ -39,7 +47,8 @@ export function coordinationTargetsFor(strip, primitive) {
 
 /** Does this Strip's owner coordinate with any other Facility at all (what puts "Coordinate…" on its menu)? */
 export function hasCoordinationTargets(strip) {
-  return !!strip && handoffTargetsFor(strip.ownerPositionId, 'BOTH').length > 0;
+  return !!strip && COORDINATION_OP_KINDS.some(k => proposesPrimitive(strip.ownerPositionId, k))
+    && handoffTargetsFor(strip.ownerPositionId, 'BOTH').length > 0;
 }
 
 /** The TOFI counterparts of this Strip's owner, `{ facilityId, positionId }[]` ([] when it has none). */

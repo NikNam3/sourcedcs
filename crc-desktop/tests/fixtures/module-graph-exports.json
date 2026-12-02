@@ -625,6 +625,7 @@
    "AIRSPACE_ENTRY_ROLES",
    "CONVERT_TO_ARRIVAL_ROLES",
    "HAND_BACK_TO",
+   "PRIMITIVES_PROPOSED",
    "PRIMITIVES_TAKEN",
    "TOFI_ANSWERED_BY",
    "approvesAirspaceEntry",
@@ -632,6 +633,7 @@
    "coordinationTargetsFor",
    "handBackTargetsFor",
    "hasCoordinationTargets",
+   "proposesPrimitive",
    "takesPrimitive",
    "tofiAnswerersFor",
    "tofiTargetsFor"
@@ -672,6 +674,7 @@
   ],
   "panels/efsp/bay/nla-press.js": [
    "UNKNOWN_FACILITY",
+   "handoffPressLabel",
    "nlaPickOp",
    "nlaPress",
    "transferChoiceTargets"

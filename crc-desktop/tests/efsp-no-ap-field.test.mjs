@@ -1,0 +1,43 @@
+// A field with no AP (DES-ROLES §4.6): LC's DEPARTED press hands the departure to its `departureHandoff` Position in
+// another Facility (crc-sync's nla-handoff.js). The press is labelled from the server's `strip.nla.handoffTo`; LC holds no
+// coordination grant, so the topology entry that names it puts no Coordinate… on its menu. Over the topology crc-sync's
+// own wireTopology() builds from the shipped files plus the TESTFIELD fixture (crc-sync tests/helpers/fixture-facilities.mjs).
+import './helpers/client-env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { nlaButtonLabel } from '../app/public/js/panels/efsp/efsp-nla.js';
+import { nlaPress } from '../app/public/js/panels/efsp/bay/nla-press.js';
+import { coordinationTargetsFor, hasCoordinationTargets } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { topologyWithFacilities } from './helpers/topology-fixture.mjs';
+import { testfield, departureBays } from '../../crc-sync/tests/helpers/fixture-facilities.mjs';
+
+const noApField = () => topologyWithFacilities([testfield({ bays: departureBays('TF'), departureHandoff: { TF_LC: 'CTR' } })]);
+const departed = (nla) => ({ stripId: 'S1', ownerPositionId: 'TF_LC', stripType: 'DEPARTURE', state: 'DEPARTED', bayId: 'tf-lc-airborne', nla });
+
+test('one cross-Facility target: the DEPARTED press reads "Hand Off to CTR" and sends at once', () => {
+  const nla = { toState: 'HANDED_OFF', handoffTo: [{ facilityId: 'CENTER', positionId: 'CTR' }] };
+  assert.equal(nlaButtonLabel(departed(nla)), 'Hand Off to CTR');
+  assert.deepEqual(nlaPress(nla), { send: { kind: 'InvokeNla' } });
+});
+
+test('several targets: the press reads "Hand Off…" and opens the picker, sending nothing', () => {
+  const nla = {
+    toState: 'HANDED_OFF', transferChoices: ['CTR', 'CTR2'],
+    handoffTo: [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CENTER2', positionId: 'CTR2' }],
+  };
+  assert.equal(nlaButtonLabel(departed(nla)), 'Hand Off…');
+  assert.deepEqual(nlaPress(nla), { pick: ['CTR', 'CTR2'] });
+});
+
+test('an airfield with an AP is unchanged: the in-Facility transfer reads "Hand Off to AP"', () => {
+  assert.equal(nlaButtonLabel({ ...departed({ toState: 'HANDED_OFF', transferTo: 'AP' }), ownerPositionId: 'LC' }), 'Hand Off to AP');
+});
+
+test('TF_LC has a departureHandoff but no coordination grant: no Coordinate… and no target for any primitive', () => {
+  setFacilityTopology(noApField());
+  const handedOff = { ...departed(null), state: 'HANDED_OFF' };
+  assert.equal(hasCoordinationTargets(handedOff), false, 'the server refuses LC every primitive (canMutate)');
+  for (const k of ['HANDOFF', 'POINT_OUT', 'TRAFFIC', 'OPERATIONAL_REQUEST', 'AIT']) assert.deepEqual(coordinationTargetsFor(handedOff, k), [], k);
+  assert.equal(hasCoordinationTargets({ ...handedOff, ownerPositionId: 'AP' }), true, 'AP keeps its Coordinate…');
+});

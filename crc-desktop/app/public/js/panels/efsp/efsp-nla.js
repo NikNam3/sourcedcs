@@ -2,6 +2,7 @@
 
 import { ROLES } from './roles.js';
 import { roleOf } from './facility-topology.js';
+import { handoffPressLabel } from './bay/nla-press.js';
 
 // Client-side NLA button labels + the 400ms double-tap guard and 30s Undo-
 // availability window (guide §3.5 rules 3 and 5). crc-sync's own
@@ -14,10 +15,8 @@ import { roleOf } from './facility-topology.js';
 
 // [SOURCE-DEFINED] — mirrors crc-sync's STATES_BY_STRIP_TYPE (authority/index.js) and
 // the strip-type `computeNla` functions (authority/strip-types/*.js) exactly,
-// role-keyed since Phase 2 adds ARRIVAL. DEPARTED's label reflects the
-// real transfer-shaped Hand Off now (docs/adr/0007, superseding ADR
-// 0005's "(local)" stub wording — this IS the real intrafacility
-// TransferStrip to AP, just not WP4A's cross-Facility HANDOFF).
+// role-keyed since Phase 2 adds ARRIVAL. DEPARTED's label is the in-Facility TransferStrip to AP (docs/adr/0007); a
+// field with no AP labels its cross-Facility press from `strip.nla.handoffTo` (nlaButtonLabel).
 export const NLA_LABELS = {
   DEPARTURE: {
     PROPOSED:          'Send to Clearance',
@@ -122,6 +121,8 @@ export const FINAL_TRANSFER_LABELS = { BOLTER_WAVEOFF: 'Back to AP' };
 
 /** The label on a Strip's NLA button: the handoff's own name when the server says the NLA is one, else the strip type's state table. */
 export function nlaButtonLabel(strip) {
+  const across = handoffPressLabel(strip && strip.nla); // a field with no AP: the press names its target (DES-ROLES §4.6)
+  if (across) return across;
   const t = strip && strip.nla && strip.nla.carrierHandoff;
   if (t && CARRIER_HANDOFFS[t]) return CARRIER_HANDOFFS[t].label;
   // A carrier Strip whose next step is the drop (a Case I launch on deck, a launch at KILO) reads DROP (docs/adr/0156).
