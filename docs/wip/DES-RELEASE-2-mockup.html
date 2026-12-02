@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Departure release: the departure controller's view (mockup)</title>
+<meta name="description" content="DES-RELEASE-2 mockup: how AP (the departure controller) sets releases on request per runway, answers a tower's release request, and sees what is released. For approval before any product code.">
+<style>
+:root {
+  --page: #11151a; --page-text: #d8e0e6; --page-muted: #8c9aa6; --page-line: #2e3740; --page-note: #6fb3ff;
+  --efsp-strip: #1c2228; --efsp-strip-2: #232a32; --efsp-tab: #20272e; --efsp-line: #2e3740; --efsp-line-2: #4a5560;
+  --efsp-text: #d8e0e6; --efsp-muted: #8c9aa6; --efsp-faint: #56616c; --efsp-attn: #e0a83c; --efsp-attn-text: #ffe0a8;
+  --efsp-go: #4a7dbf; --efsp-bg: #0e1114;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--page-text); font: 14px/1.5 system-ui, sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; }
+h1 { font-size: 20px; font-weight: 600; margin: 4px 0; }
+h2 { font-size: 13px; margin: 30px 0 6px; letter-spacing: .08em; text-transform: uppercase; color: var(--page-muted);
+  border-top: 1px solid var(--page-line); padding-top: 14px; }
+p { margin: 6px 0 10px; max-width: 100ch; }
+.lede { color: var(--page-muted); }
+.annot { color: var(--page-note); font-style: italic; font-size: 12px; margin: 6px 0 0; max-width: 100ch; }
+
+/* The panel, in crc-desktop's EFSP look */
+.panel { font-family: Consolas, 'DejaVu Sans Mono', monospace; font-size: 12px; background: var(--efsp-bg);
+  border: 1px solid var(--efsp-line); border-radius: 4px; color: var(--efsp-text); }
+.tabs { display: flex; gap: 2px; padding: 4px 6px 0; border-bottom: 1px solid var(--efsp-line); }
+.tab { padding: 4px 10px; color: var(--efsp-muted); border: 1px solid transparent; border-bottom: none; }
+.tab.on { color: var(--efsp-text); background: var(--efsp-tab); border-color: var(--efsp-line); }
+.tab .n { color: var(--efsp-attn); margin-left: 4px; }
+.bay { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.status { display: flex; gap: 14px; align-items: center; padding: 6px 8px; border: 1px solid var(--efsp-line);
+  background: var(--efsp-strip); color: var(--efsp-muted); font-size: 11px; letter-spacing: .03em; }
+.status b { color: var(--efsp-text); font-weight: normal; }
+.seg { display: inline-flex; border: 1px solid var(--efsp-line-2); }
+.seg span { padding: 3px 9px; color: var(--efsp-muted); min-height: 24px; }
+.seg span.on { background: var(--efsp-strip-2); color: var(--efsp-text); }
+.seg span.req.on { color: var(--efsp-text); box-shadow: inset 0 -2px 0 var(--efsp-muted); }
+.sec { font-size: 10px; letter-spacing: .08em; color: var(--efsp-faint); text-transform: uppercase; margin: 4px 0 -2px; }
+
+.card { display: grid; grid-template-columns: 150px 1fr auto; border: 1px solid var(--efsp-line); background: var(--efsp-strip); }
+.card.new { border-left: 3px solid var(--efsp-attn); }
+.card .side { padding: 6px 8px; border-right: 1px solid var(--efsp-line); background: var(--efsp-tab); font-size: 10px;
+  letter-spacing: .06em; color: var(--efsp-muted); }
+.card .side .from { color: var(--efsp-attn-text); margin-top: 2px; }
+.card .side .age { margin-top: 2px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px 10px; padding: 6px 8px; }
+.f { display: flex; flex-direction: column; min-width: 0; }
+.f.w2 { grid-column: span 2; }
+.f.rs { grid-column-start: 1; }
+.l { font-size: 9px; letter-spacing: .04em; color: #6b7480; text-transform: uppercase; }
+.v { padding: 1px 0; border-bottom: 1px dashed var(--efsp-line-2); min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v.ro { border-bottom-color: transparent; }
+.v.big { font-weight: bold; font-size: 13px; }
+.v.in { border: 1px solid #4a7dbf; background: #0e1114; padding: 0 4px; }
+.v.empty { color: var(--efsp-faint); }
+.acts { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-left: 1px solid var(--efsp-line); min-width: 130px; }
+.btn { min-height: 32px; padding: 0 10px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--efsp-line-2);
+  color: var(--efsp-text); background: var(--efsp-strip-2); font-size: 11px; letter-spacing: .04em; }
+.btn.go { background: var(--efsp-go); border-color: var(--efsp-go); color: #fff; font-weight: bold; }
+.btn.dim { color: var(--efsp-muted); }
+.line { display: flex; gap: 12px; align-items: baseline; padding: 4px 8px; border: 1px solid var(--efsp-line); background: var(--efsp-strip);
+  color: var(--efsp-muted); }
+.line b { color: var(--efsp-text); font-weight: normal; min-width: 70px; }
+.line .r { margin-left: auto; }
+.line.attn { border-left: 3px solid var(--efsp-attn); color: var(--efsp-attn-text); }
+.line.attn::before { content: '▲'; font-size: 9px; color: var(--efsp-attn); }
+.reason { font-size: 11px; color: var(--efsp-attn-text); padding: 0 8px 6px; grid-column: 1 / -1; }
+.reason::before { content: '▲ '; font-size: 9px; color: var(--efsp-attn); }
+.strip { display: grid; grid-template-columns: 150px 1fr auto; border: 1px solid var(--efsp-line); background: var(--efsp-strip); }
+.strip .side { padding: 6px 8px; border-right: 1px solid var(--efsp-line); background: var(--efsp-tab); display: flex; flex-direction: column; gap: 6px;
+  font-size: 10px; letter-spacing: .06em; color: var(--efsp-muted); }
+.strip .side .btn { font-size: 11px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.scene { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Departure release: what the departure controller (AP) sees</h1>
+<p class="lede">DES-RELEASE-2 mockup, 2026-12-02, for approval before any product code. Your rulings: A a (a release is valid until departure gives a
+void time), B a (releases on request are set per runway). JO 7110.65 ¶4-3-4. AP never has the Strip before takeoff, so AP works the
+<b>request</b>, not a Strip. Everything grey until it needs an answer (dark cockpit).</p>
+
+<h2>1 · Releases per runway, the one thing AP sets ahead of time</h2>
+<div class="panel scene">
+  <div class="tabs"><span class="tab on">AP · DEPARTURES</span><span class="tab">INBOUND</span><span class="tab">OVERFLIGHT</span><span class="tab">COORD</span></div>
+  <div class="bay">
+    <div class="status">
+      <span>LTAG RELEASES</span>
+      <span>RWY 05 <span class="seg"><span class="on">AUTO</span><span class="req">ON REQ</span></span></span>
+      <span>RWY 23 <span class="seg"><span>AUTO</span><span class="req on">ON REQ</span></span></span>
+    </div>
+  </div>
+</div>
+<p class="annot">AUTO is the standing release of the LOA: the tower departs IFR traffic with nobody calling, and the Strip says RELEASED. ON REQ
+("departures on request") puts HOLD FOR RELEASE on every new clearance for that runway, so CD reads "hold for release" into it. A change shows
+once, grey, in the tower's and CD's panel ("RWY 23 releases on request"). The row is per airfield in AP's facility; two airfields, two rows.</p>
+
+<h2>2 · A request arrives</h2>
+<div class="panel scene">
+  <div class="tabs"><span class="tab on">AP · DEPARTURES<span class="n">1</span></span><span class="tab">INBOUND</span><span class="tab">OVERFLIGHT</span><span class="tab">COORD</span></div>
+  <div class="bay">
+    <div class="sec">Release requests</div>
+    <div class="card new">
+      <div class="side">REQ REL<div class="from">from LC</div><div class="age">0:12</div></div>
+      <div class="fields">
+        <div class="f w2"><span class="l">ACID</span><span class="v ro big">VIPER11</span></div>
+        <div class="f w2"><span class="l">TYPE</span><span class="v ro">2/F16/M</span></div>
+        <div class="f"><span class="l">RWY</span><span class="v ro">23</span></div>
+        <div class="f"><span class="l">STEREO</span><span class="v ro">BLUE1</span></div>
+        <div class="f"><span class="l">CRUS ALT</span><span class="v ro">FL240</span></div>
+        <div class="f rs"><span class="l">HDG</span><span class="v empty">—</span></div>
+        <div class="f w2"><span class="l">ALT</span><span class="v">050</span></div>
+        <div class="f w2"><span class="l">VOID IF NOT OFF BY</span><span class="v empty">—</span></div>
+      </div>
+      <div class="acts">
+        <div class="btn go">RELEASED</div>
+        <div class="two"><div class="btn">REL AT…</div><div class="btn">HOLD…</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="annot">The request is a card, not a Strip: what departure needs to decide (who, what, which runway, which way out, where to). The tab
+count and the amber left edge are the only colour: something is waiting for an answer. HDG, ALT and VOID are the restrictions the release may
+carry (¶4-3-4 "departure restrictions"); ALT starts from the stereo route's initial altitude, the rest empty. One tap on RELEASED is the
+common answer ("VIPER11 released"). With several departure Positions the request goes to the one the topology names (roles slice 4).</p>
+
+<h2>3 · Released with restrictions</h2>
+<div class="panel scene">
+  <div class="tabs"><span class="tab on">AP · DEPARTURES</span><span class="tab">INBOUND</span><span class="tab">OVERFLIGHT</span><span class="tab">COORD</span></div>
+  <div class="bay">
+    <div class="sec">Release requests</div>
+    <div class="card">
+      <div class="side">REQ REL<div class="from">from LC</div><div class="age">0:31</div></div>
+      <div class="fields">
+        <div class="f w2"><span class="l">ACID</span><span class="v ro big">VIPER11</span></div>
+        <div class="f w2"><span class="l">TYPE</span><span class="v ro">2/F16/M</span></div>
+        <div class="f"><span class="l">RWY</span><span class="v ro">23</span></div>
+        <div class="f"><span class="l">STEREO</span><span class="v ro">BLUE1</span></div>
+        <div class="f"><span class="l">CRUS ALT</span><span class="v ro">FL240</span></div>
+        <div class="f rs"><span class="l">HDG</span><span class="v in">270</span></div>
+        <div class="f w2"><span class="l">ALT</span><span class="v">050</span></div>
+        <div class="f w2"><span class="l">VOID IF NOT OFF BY</span><span class="v in">1432</span></div>
+      </div>
+      <div class="acts">
+        <div class="btn go">RELEASED</div>
+        <div class="two"><div class="btn">REL AT…</div><div class="btn">HOLD…</div></div>
+      </div>
+    </div>
+    <div class="sec">Released, not yet airborne</div>
+    <div class="line"><b>VIPER11</b><span>RWY 23</span><span>270 / 050</span><span>void 1432</span><span class="r">released 1426</span></div>
+    <div class="line"><b>COBRA21</b><span>RWY 23</span><span>—</span><span>no void</span><span class="r">released 1419</span></div>
+    <div class="line attn"><b>HAWK31</b><span>RWY 23</span><span>—</span><span>void 1420 passed</span><span class="r">released 1415</span></div>
+  </div>
+</div>
+<p class="annot">Before sending: HDG and VOID typed. After RELEASED the card becomes a grey line under "Released, not yet airborne" and the answer
+lands on the tower's Strip (scene 5). A line goes away by itself when the Strip reaches AP after DEPARTED. Ruling A a: a release with no void
+time stays valid (COBRA21); a void time that passes turns the line amber (HAWK31): the authority to depart IFR is gone (¶4-3-4 h), and a new
+release is needed. Tapping a line reopens it as a card (release again, or HOLD to take the release back).</p>
+
+<h2>4 · REL AT and HOLD</h2>
+<div class="panel scene">
+  <div class="tabs"><span class="tab on">AP · DEPARTURES</span><span class="tab">INBOUND</span><span class="tab">OVERFLIGHT</span><span class="tab">COORD</span></div>
+  <div class="bay">
+    <div class="sec">Release requests</div>
+    <div class="card">
+      <div class="side">REQ REL<div class="from">from LC</div><div class="age">1:05</div></div>
+      <div class="fields">
+        <div class="f w2"><span class="l">ACID</span><span class="v ro big">EAGLE41</span></div>
+        <div class="f w2"><span class="l">TYPE</span><span class="v ro">F15E/M</span></div>
+        <div class="f"><span class="l">RWY</span><span class="v ro">23</span></div>
+        <div class="f"><span class="l">STEREO</span><span class="v ro empty">—</span></div>
+        <div class="f"><span class="l">CRUS ALT</span><span class="v ro">FL310</span></div>
+        <div class="f rs w2"><span class="l">HOLD · EXPECT DELAY</span><span class="v">10 MIN</span></div>
+      </div>
+      <div class="acts">
+        <div class="btn go">RELEASED</div>
+        <div class="two"><div class="btn">REL AT…</div><div class="btn dim">HOLDING</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="side">REQ REL<div class="from">from LC</div><div class="age">0:20</div></div>
+      <div class="fields">
+        <div class="f w2"><span class="l">ACID</span><span class="v ro big">VIPER12</span></div>
+        <div class="f w2"><span class="l">TYPE</span><span class="v ro">F16/M</span></div>
+        <div class="f"><span class="l">RWY</span><span class="v ro">23</span></div>
+        <div class="f"><span class="l">STEREO</span><span class="v ro">BLUE1</span></div>
+        <div class="f"><span class="l">CRUS ALT</span><span class="v ro">FL240</span></div>
+        <div class="f rs w2"><span class="l">REL AT</span><span class="v in">1440</span></div>
+        <div class="f"><span class="l">HDG</span><span class="v empty">—</span></div>
+        <div class="f w2"><span class="l">ALT</span><span class="v">050</span></div>
+      </div>
+      <div class="acts">
+        <div class="btn go">SEND REL AT</div>
+        <div class="two"><div class="btn">RELEASED</div><div class="btn">HOLD…</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="annot">HOLD answers "hold for release, expect 10 minutes delay" (¶4-3-4 b): the card stays in the list, grey, so departure can release
+later with one tap ("EAGLE41 released"). REL AT gives the earliest time (¶4-3-4 c), and under call for release the tower sees the −2/+1 minute
+window around it (¶4-3-4 e). EDCT is not here: it is a flight-plan time OPS or CD enters.</p>
+
+<h2>5 · Where the answer lands: the tower's Strip (for reference)</h2>
+<div class="panel scene">
+  <div class="tabs"><span class="tab on">LC · RUNWAY QUEUE</span><span class="tab">AIRBORNE</span><span class="tab">ARRIVALS</span></div>
+  <div class="bay">
+    <div class="strip">
+      <div class="side">DEP · RUNWAY QUEUE<div class="btn dim">REQ REL</div></div>
+      <div class="fields">
+        <div class="f w2"><span class="l">ACID</span><span class="v ro big">EAGLE41</span></div>
+        <div class="f w2"><span class="l">TYPE</span><span class="v ro">F15E/M</span></div>
+        <div class="f"><span class="l">RWY</span><span class="v">23</span></div>
+        <div class="f"><span class="l">RELEASE</span><span class="v ro">HOLD +10</span></div>
+        <div class="reason">held for release by AP, expect 10 min</div>
+      </div>
+      <div class="acts"><div class="btn dim">Line Up and Wait</div><div class="btn dim">Cleared for Takeoff</div></div>
+    </div>
+    <div class="strip">
+      <div class="side">DEP · RUNWAY QUEUE</div>
+      <div class="fields">
+        <div class="f w2"><span class="l">ACID</span><span class="v ro big">VIPER11</span></div>
+        <div class="f w2"><span class="l">TYPE</span><span class="v ro">2/F16/M</span></div>
+        <div class="f"><span class="l">RWY</span><span class="v">23</span></div>
+        <div class="f"><span class="l">HDG</span><span class="v">270</span></div>
+        <div class="f w2"><span class="l">ALT</span><span class="v">050</span></div>
+        <div class="f"><span class="l">RELEASE</span><span class="v ro">RELL 1432</span></div>
+      </div>
+      <div class="acts"><div class="two"><div class="btn go">LUAW</div><div class="btn go">CTO</div></div></div>
+    </div>
+  </div>
+</div>
+<p class="annot">The tower's REQ REL sends the request; it shows only while the runway is ON REQ and the flight is not released. A hold blocks the
+takeoff, never the pushback or the taxi. The release fills HDG and ALT on the Strip and RELEASE reads "RELL 1432" (released, void 1432).
+LUAW and CLEARED FOR TAKEOFF side by side, as you asked (needs the server change after roles slice 2). When one controller holds LC and AP,
+none of this appears: released automatically, as today.</p>
+</div>
+</body>
+</html>
