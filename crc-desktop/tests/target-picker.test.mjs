@@ -71,3 +71,15 @@ test('changing the Facility clears the receiver; a receiver not in the chosen Fa
     'CARRIER holds one target: that one, not the stale PAR');
   assert.equal(targetPickerModel(targets, { facilityId: 'TACTICAL' }, ORDER).facilityId, null, 'a Facility not among the targets is no choice');
 });
+
+test('the picker\'s selects and receiver text are styled like the primitive select, and hidden outside #efsp-panel too', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../app/public/css/efsp-panel.css', import.meta.url), 'utf8');
+  const rule = (selector) => css.match(new RegExp(`(^|[},\\s])${selector.replace(/[.[\]]/g, '\\$&')}\\s*[,{]`, 'm'));
+  for (const cls of ['.efsp-coordinate-facility-select', '.efsp-coordinate-target-select', '.efsp-coordinate-receiver']) {
+    assert.ok(rule(cls), `${cls} has a rule`);
+    assert.ok(rule(`${cls}[hidden]`), `${cls}[hidden] has a rule (the popover is portalled to body)`);
+  }
+  const shared = css.match(/\.efsp-coordinate-primitive-select,\s*\.efsp-coordinate-facility-select,\s*\.efsp-coordinate-target-select\s*\{/);
+  assert.ok(shared, 'the two picker selects share the primitive select\'s rule');
+});

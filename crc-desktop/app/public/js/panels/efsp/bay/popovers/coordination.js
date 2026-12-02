@@ -99,6 +99,12 @@ export function coordinationSendLabel(primitive, toPositionId) {
   return `${COORDINATION_SEND_VERBS[primitive] || COORDINATION_PRIMITIVE_LABELS[primitive] || primitive} to ${toPositionId || '…'}`;
 }
 
+/** The Coordinate menu item's title: the HANDOFF receivers for this Strip's type ("… to AP or CV_MARSHAL"), none named when it has none. */
+export function coordinationMenuTitle(strip) {
+  const to = coordinationTargetsFor(strip, 'HANDOFF').map(t => t.positionId);
+  return to.length ? `Propose a cross-Facility coordination to ${to.join(' or ')}` : 'Propose a cross-Facility coordination';
+}
+
 // ── F-302/F-304 display helpers ─────────────────────────────────────────
 
 /** Which Position asked. The replica's `peerPositionId` IS the proposer; on the sender's own Strip the proposer is its owner. */
@@ -175,6 +181,7 @@ export function _openCoordinatePopover(strip, anchorEl) {
       opt.disabled = true;
       opt.textContent += ' (no written directive)';
     } else if (coordinationTargetsFor(strip, primitive).length === 0) {
+      // A disabled HANDOFF (first in the list) leaves the select on the first enabled option, so the popover opens on that.
       opt.disabled = true; // the topology names no Position this one goes to from here (a CTR-held DEPARTURE's HANDOFF)
       opt.textContent += ' (no Position takes it)';
     }

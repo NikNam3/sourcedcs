@@ -716,6 +716,7 @@
    "_coordinationStateWord",
    "_dispatchCoordination",
    "_openCoordinatePopover",
+   "coordinationMenuTitle",
    "coordinationSendLabel"
   ],
   "panels/efsp/bay/popovers/divert.js": [

@@ -8,14 +8,14 @@ import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 import { noteEfspGesture } from './efsp-metrics-client.js';
 import { correlationBadgeFor, showOnMapTrackFor, showStripOnMap } from './correlation-highlight.js';
 import { _dispatchCorrelation, _dispatchGesture, _dispatchHandBack, _handBackBayFor, _resolveActingPositionId } from './bay/dispatch.js';
-import { approvesAirspaceEntry, coordinationTargetsFor, handBackTargetsFor, hasCoordinationTargets, tofiTargetsFor } from './bay/authority-mirror.js';
+import { approvesAirspaceEntry, handBackTargetsFor, hasCoordinationTargets, tofiTargetsFor } from './bay/authority-mirror.js';
 import { openPopover } from './bay/popover-portal.js';
 import { _canApproveAirspaceEntry, _canConvertToArrival, _openAirspaceEntryPopover, _openEntryBlockPopover, _pendingConvertStripId, _usingAgencyEntryChoices } from './bay/popovers/airspace-entry.js';
 import { _openBindPopover } from './bay/popovers/bind.js';
 import { _openDivertPopover } from './bay/popovers/divert.js';
 import { openRemarksPopover, remarksEditable } from './bay/popovers/remarks.js';
 import { divertOffer } from './divert-rules.js';
-import { _canProposeCoordination, _dispatchCoordination, _openCoordinatePopover } from './bay/popovers/coordination.js';
+import { _canProposeCoordination, _dispatchCoordination, _openCoordinatePopover, coordinationMenuTitle } from './bay/popovers/coordination.js';
 import { _isPendingCoordinationReplica, _isRejectedCoordinationReplica } from './bay/coordination-rules.js';
 import { _openMarsaPopover } from './bay/popovers/marsa.js';
 import { _canProposeTofiEntry, _canProposeTofiExit, _dispatchTofi, _openTofiEntryPopover, tofiSendLabel } from './bay/popovers/tofi.js';
@@ -48,11 +48,6 @@ import { openCarrierCallsignPopover } from './bay/popovers/carrier-callsign.js';
  * listed, disabled, with the reason — so the menu teaches what exists.
  * @returns {{group:string, key:string, label:string, cls:string, enabled:boolean, reason?:string, run:(anchor:HTMLElement, item:HTMLElement)=>boolean|void}[]}
  */
-/** "CTR" or "AP or CV_MARSHAL": every Position the Coordinate popover may offer (the 'BOTH' targets, DES-ROLES §4.2a). */
-function _coordinationTargetsText(strip) {
-  return coordinationTargetsFor(strip, 'POINT_OUT').map(t => t.positionId).join(' or ');
-}
-
 function _stripMenuItems(strip) {
   if (_isRejectedCoordinationReplica(strip)) return [];
   const items = [];
@@ -98,7 +93,7 @@ function _stripMenuItems(strip) {
       else reason = `not from ${String(strip.state).replace(/_/g, ' ')}`;
     }
     items.push({ group: 'Start', key: 'coordinate', label: 'Coordinate…', cls: 'efsp-coordinate-btn', enabled: ok, reason,
-      title: `Propose a cross-Facility coordination to ${_coordinationTargetsText(strip)}`,
+      title: coordinationMenuTitle(strip),
       run: (anchor) => _openCoordinatePopover(strip, anchor) });
   }
   if (tofiTargetsFor(strip).length > 0 && strip.stripType !== 'MISSION') {

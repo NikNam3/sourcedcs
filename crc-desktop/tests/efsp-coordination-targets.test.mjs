@@ -89,3 +89,11 @@ test('TOFI: a CTR-held Strip goes to TAC_C2 or GCI; TAC_C2 to CTR; AP to nobody'
   assert.deepEqual(ids(tofiTargetsFor(strip('TAC_C2', 'DEPARTURE', 'HANDED_OFF'))), ['CENTER/CTR']);
   assert.deepEqual(tofiTargetsFor(strip('AP', 'DEPARTURE', 'HANDED_OFF')), []);
 });
+
+test('the Coordinate menu title names the HANDOFF receivers for the Strip\'s type, and never ends in "to "', async () => {
+  const { coordinationMenuTitle } = await import('../app/public/js/panels/efsp/bay/popovers/coordination.js');
+  setFacilityTopology(shippedTopology());
+  assert.equal(coordinationMenuTitle(strip('CTR', 'ARRIVAL', 'INBOUND')), 'Propose a cross-Facility coordination to AP or CV_MARSHAL');
+  assert.equal(coordinationMenuTitle(strip('AP', 'DEPARTURE', 'HANDED_OFF')), 'Propose a cross-Facility coordination to CTR');
+  assert.equal(coordinationMenuTitle(strip('CTR', 'DEPARTURE', 'HANDED_OFF')), 'Propose a cross-Facility coordination');
+});
