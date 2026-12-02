@@ -68,9 +68,13 @@ export function ifrStripTypesAt(positionId) {
     .filter((o, i, all) => all.findIndex(x => x.stripType === o.stripType) === i);
 }
 
-/** The one Bay of `positionId` a row names (see CREATE_STRIP_ORIGINS), or null: none, or several (no silent pick). */
+/**
+ * The one Bay of `positionId` a row names (see CREATE_STRIP_ORIGINS), or null: none, or several (no silent pick). A Bay
+ * with a `view` is a special board (the SFA frequencies, the final), reached by a transfer, never a create target: it is
+ * no candidate (AP's `ap-sfa` implies INBOUND as `ap-inbound` does).
+ */
 function _originBay(positionId, want, bays) {
-  const mine = (bays || []).filter(b => b && b.positionId === positionId);
+  const mine = (bays || []).filter(b => b && b.positionId === positionId && !b.view);
   const match = want.holdsStripType
     ? mine.filter(b => b.holdsStripType === want.holdsStripType)
     : mine.filter(b => !b.holdsStripType && b.impliesState === want.impliesState);

@@ -6,6 +6,7 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { shippedBays, shippedPositionIds } from './helpers/server-config.mjs';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { canActOnState } from '../app/public/js/panels/efsp/efsp-nla.js';
 import { createStripOriginsFor } from '../app/public/js/panels/efsp/panel/create-strip.js';
@@ -30,12 +31,28 @@ setFacilityTopology([...shippedTopology(), KONYA]);
 const strip = (ownerPositionId, extra = {}) => ({
   stripId: 's', ownerPositionId, stripType: 'ARRIVAL', state: 'INBOUND', coordination: null, tofiCoordination: null, ...extra,
 });
-// The Bays the snapshot carries (crc-sync getAllBays's shape): AP's shipped two and KONYA_AP's own, with other ids.
+// The Bays the snapshot carries (crc-sync getAllBays's shape): AP's shipped three and KONYA_AP's own, with other ids.
+// Each has an SFA Bay with a `view` that implies INBOUND too, as the shipped `ap-sfa` does: never an origin.
 const BAYS = [
   { bayId: 'ap-inbound', positionId: 'AP', facilityId: 'INCIRLIK', impliesState: 'INBOUND', rackIds: ['main'] },
   { bayId: 'ap-overflight', positionId: 'AP', facilityId: 'INCIRLIK', holdsStripType: 'OVERFLIGHT', rackIds: ['main'] },
+  { bayId: 'ap-sfa', positionId: 'AP', facilityId: 'INCIRLIK', impliesState: 'INBOUND', view: 'sfa-freqs', rackIds: [] },
   { bayId: 'konya-ap-arrivals', positionId: 'KONYA_AP', facilityId: 'KONYA', impliesState: 'INBOUND', rackIds: ['main'] },
   { bayId: 'konya-ap-transit', positionId: 'KONYA_AP', facilityId: 'KONYA', holdsStripType: 'OVERFLIGHT', rackIds: ['main'] },
+  { bayId: 'konya-ap-sfa', positionId: 'KONYA_AP', facilityId: 'KONYA', impliesState: 'INBOUND', view: 'sfa-freqs', rackIds: [] },
+];
+// Every shipped Position's create-strip origins before slice 4 (eef6aa0b's CREATE_STRIP_ORIGINS): a lost button fails.
+const SHIPPED_ORIGINS = [
+  { actingPositionId: 'OPS', bayId: 'ops-proposed', stripType: undefined, initialState: undefined },
+  { actingPositionId: 'CD', bayId: 'cd-pending-clearance', stripType: undefined, initialState: 'PENDING_CLEARANCE' },
+  { actingPositionId: 'AP', bayId: 'ap-inbound', stripType: 'ARRIVAL', initialState: undefined },
+  { actingPositionId: 'AP', bayId: 'ap-overflight', stripType: 'OVERFLIGHT', initialState: undefined },
+  { actingPositionId: 'CTR', bayId: 'ctr-enroute', stripType: 'ARRIVAL', initialState: undefined },
+  { actingPositionId: 'CTR', bayId: 'ctr-overflight', stripType: 'OVERFLIGHT', initialState: undefined },
+  { actingPositionId: 'TAC_C2', bayId: 'tac-c2-tasked', stripType: 'MISSION', initialState: undefined },
+  { actingPositionId: 'GCI', bayId: 'gci-on-station', stripType: 'MISSION', initialState: 'ON_STATION' },
+  { actingPositionId: 'CV_MARSHAL', bayId: 'cv-marshal-stack', stripType: 'CV_RECOVERY', initialState: undefined },
+  { actingPositionId: 'CV_PRIFLY', bayId: 'cv-prifly-launch', stripType: 'CV_LAUNCH', initialState: undefined },
 ];
 const originsOf = (id, bays = BAYS) => createStripOriginsFor(id, bays).map(o => ({ stripType: o.stripType, initialState: o.initialState }));
 const RUNWAY = { runways: [{ runwayId: '05/23', status: 'OPEN', ends: ['05', '23'] }], activeRunway: '05' };
@@ -54,6 +71,21 @@ test('create-strip origins: KONYA_AP originates what AP does, as itself, in its 
   const own = new Set(BAYS.filter(b => b.positionId === 'KONYA_AP').map(b => b.bayId));
   assert.deepEqual(konya.map(o => o.bayId), ['konya-ap-arrivals', 'konya-ap-transit']);
   assert.ok(konya.every(o => own.has(o.bayId)), 'every origin\'s Bay is the acting Position\'s own');
+});
+
+test('create-strip origins: with the shipped Bays, every shipped Position originates what it did before slice 4', () => {
+  const bays = shippedBays();
+  const got = shippedPositionIds().flatMap(id => createStripOriginsFor(id, bays))
+    .map(o => ({ actingPositionId: o.actingPositionId, bayId: o.bayId, stripType: o.stripType, initialState: o.initialState }));
+  const key = (o) => `${o.actingPositionId}|${o.bayId}|${o.stripType}`;
+  assert.deepEqual(got.sort((a, b) => key(a).localeCompare(key(b))), [...SHIPPED_ORIGINS].sort((a, b) => key(a).localeCompare(key(b))));
+});
+
+test('create-strip origins: an SFA Bay with a view is no candidate, so the Arrival origin still resolves', () => {
+  assert.equal(createStripOriginsFor('KONYA_AP', BAYS).find(o => o.stripType === 'ARRIVAL')?.bayId, 'konya-ap-arrivals');
+  assert.equal(createStripOriginsFor('AP', BAYS).find(o => o.stripType === 'ARRIVAL')?.bayId, 'ap-inbound');
+  const onlySfa = BAYS.filter(b => b.bayId !== 'konya-ap-arrivals');
+  assert.deepEqual(originsOf('KONYA_AP', onlySfa), [{ stripType: 'OVERFLIGHT', initialState: undefined }], 'the SFA Bay alone is no Arrival origin');
 });
 
 test('create-strip origins: no Bay for a row, no origin; two Bays for one row, no pick', () => {
