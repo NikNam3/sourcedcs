@@ -1,5 +1,6 @@
 {
   "facility": "CARRIER",
+  "displayOrder": 4,
   "positions": [
     "CV_MARSHAL",
     "CV_PRIFLY",
@@ -13,6 +14,13 @@
     "CV_APP1": "MILITARY_ATC",
     "CV_APP2": "MILITARY_ATC",
     "CV_DEP": "MILITARY_ATC"
+  },
+  "positionRoles": {
+    "CV_MARSHAL": "CV_MARSHAL",
+    "CV_PRIFLY": "CV_PRIFLY",
+    "CV_APP1": "CV_APP",
+    "CV_APP2": "CV_APP",
+    "CV_DEP": "CV_DEP"
   },
   "positionLetters": {
     "CV_MARSHAL": "V",

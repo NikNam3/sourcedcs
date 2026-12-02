@@ -1,10 +1,14 @@
 {
   "facility": "CENTER",
+  "displayOrder": 2,
   "positions": [
     "CTR"
   ],
   "positionClasses": {
     "CTR": "CIVIL_ATC"
+  },
+  "positionRoles": {
+    "CTR": "CTR"
   },
   "positionLetters": {
     "CTR": "C"

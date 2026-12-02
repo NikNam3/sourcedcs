@@ -1,5 +1,6 @@
 {
   "facility": "INCIRLIK",
+  "displayOrder": 1,
   "positions": [
     "OPS",
     "CD",
@@ -15,6 +16,14 @@
     "LC": "MILITARY_ATC",
     "AP": "MILITARY_ATC",
     "PAR": "MILITARY_ATC"
+  },
+  "positionRoles": {
+    "OPS": "OPS",
+    "CD": "CD",
+    "GC": "GC",
+    "LC": "LC",
+    "AP": "AP",
+    "PAR": "PAR"
   },
   "positionLetters": {
     "OPS": "O",

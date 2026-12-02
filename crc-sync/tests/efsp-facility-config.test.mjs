@@ -410,7 +410,7 @@ test('load, branch 2: a state/ copy replaces the shipped file', () => {
   const d = scratchConfigDir();
   fs.mkdirSync(d.state);
   const center = JSON.parse(fs.readFileSync(path.join(d.config, FILES[1]), 'utf8'));
-  center.positions = ['CTR', 'CTR2']; center.positionClasses.CTR2 = 'CIVIL_ATC';
+  center.positions = ['CTR', 'CTR2']; center.positionClasses.CTR2 = 'CIVIL_ATC'; center.positionRoles.CTR2 = 'CTR';
   fs.writeFileSync(path.join(d.state, FILES[1]), JSON.stringify(center));
   const r = inChild(d, posOf('CENTER'));
   assert.equal(r.status, 0, r.stderr);
@@ -421,9 +421,9 @@ test('load, branch 3: an override path that exists beats state/ and config/', ()
   const d = scratchConfigDir();
   fs.mkdirSync(d.state);
   const center = JSON.parse(fs.readFileSync(path.join(d.config, FILES[1]), 'utf8'));
-  fs.writeFileSync(path.join(d.state, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_STATE'], positionClasses: { ...center.positionClasses, FROM_STATE: 'CIVIL_ATC' } }));
+  fs.writeFileSync(path.join(d.state, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_STATE'], positionClasses: { ...center.positionClasses, FROM_STATE: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_STATE: 'CTR' } }));
   const override = path.join(d.dir, 'override-center.json');
-  fs.writeFileSync(override, JSON.stringify({ ...center, positions: ['CTR', 'FROM_OVERRIDE'], positionClasses: { ...center.positionClasses, FROM_OVERRIDE: 'CIVIL_ATC' } }));
+  fs.writeFileSync(override, JSON.stringify({ ...center, positions: ['CTR', 'FROM_OVERRIDE'], positionClasses: { ...center.positionClasses, FROM_OVERRIDE: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_OVERRIDE: 'CTR' } }));
   const r = inChild(d, posOf('CENTER'), { CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: override });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), '["CTR","FROM_OVERRIDE"]');

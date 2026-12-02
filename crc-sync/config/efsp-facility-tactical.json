@@ -1,5 +1,6 @@
 {
   "facility": "TACTICAL",
+  "displayOrder": 3,
   "positions": [
     "TAC_C2",
     "AIC",
@@ -11,6 +12,12 @@
     "GCI": "MRU",
     "AIC": "MRU_POSITION",
     "JTAC": "NON_ATC"
+  },
+  "positionRoles": {
+    "TAC_C2": "TAC_C2",
+    "AIC": "AIC",
+    "GCI": "GCI",
+    "JTAC": "JTAC"
   },
   "positionLetters": {
     "TAC_C2": "M",
