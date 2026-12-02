@@ -100,10 +100,12 @@ function _departureTargets(positionId) {
   return (Array.isArray(v) ? v : v ? [v] : []).map(_at).filter(_known);
 }
 
+/** Every Position whose `arrivalFrom` names `positionId`: Facilities in display order, each in its `positions` order (the server's, not the keys'). */
 function _arrivalTargets(positionId) {
   const out = [];
   for (const e of _entries) {
-    for (const [p, from] of Object.entries(e.arrivalFrom)) {
+    for (const { positionId: p } of e.positions) {
+      const from = e.arrivalFrom[p];
       if (Array.isArray(from) && from.includes(positionId)) out.push({ facilityId: e.facilityId, positionId: p });
     }
   }

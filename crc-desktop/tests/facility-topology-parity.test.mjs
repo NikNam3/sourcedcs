@@ -13,7 +13,8 @@ import * as topo from '../app/public/js/panels/efsp/facility-topology.js';
 import * as roles from '../app/public/js/panels/efsp/roles.js';
 import { coordinationTargetsFor, tofiTargetsFor } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
 import { HANDOFF_DIRECTION } from '../app/public/js/panels/efsp/efsp-nla.js';
-import { shippedFacilityConfig, shippedTopology } from './helpers/topology-fixture.mjs';
+import { facilityConfigWith, shippedFacilityConfig, shippedTopology } from './helpers/topology-fixture.mjs';
+import { groundFacility } from '../../crc-sync/tests/helpers/fixture-facilities.mjs';
 import { readClient } from './helpers/mirror-source.mjs';
 
 const require = createRequire(import.meta.url);
@@ -93,4 +94,23 @@ test('no client module outside the topology hard-codes a Facility id for a defau
   for (const f of ['panels/efsp/facility-topology.js', 'panels/efsp/acting-as-model.js', 'panels/efsp/signed-on-state.js']) {
     assert.doesNotMatch(strip(f), /'(INCIRLIK|TACTICAL|CENTER|CARRIER|RANGES)'/, f);
   }
+});
+
+// Final review (slice 4): the ARRIVAL targets of one Facility are listed in its `positions` order on both sides, never in
+// the order of the file's `arrivalFrom` keys (the server walks `positions`, topology.js _arrivalTargets).
+test('arrivalFrom keys out of order: both sides list a Facility\'s arrival targets in its positions order', () => {
+  const twoAp = {
+    ...groundFacility('XX', 'TWOAP', 7), positions: ['XA_AP', 'XB_AP'],
+    positionClasses: { XA_AP: 'MILITARY_ATC', XB_AP: 'MILITARY_ATC' }, positionRoles: { XA_AP: 'AP', XB_AP: 'AP' },
+    positionRadars: { XA_AP: [], XB_AP: [] },
+    bays: { XA_AP: [{ bayId: 'xa-inbound', rackIds: ['main'], impliesState: 'INBOUND' }], XB_AP: [{ bayId: 'xb-inbound', rackIds: ['main'], impliesState: 'INBOUND' }] },
+    arrivalFrom: { XB_AP: ['CTR'], XA_AP: ['CTR'] },
+  };
+  const config = facilityConfigWith([twoAp]);
+  const wire = config.topology.wireTopology();
+  assert.deepEqual(Object.keys(wire.find(e => e.facilityId === 'TWOAP').arrivalFrom), ['XB_AP', 'XA_AP'], 'the wire keeps the file\'s key order');
+  topo.setFacilityTopology(wire);
+  const ids = (targets) => targets.filter(t => t.facilityId === 'TWOAP').map(t => t.positionId);
+  assert.deepEqual(ids(topo.handoffTargetsFor('CTR', 'ARRIVAL')), ['XA_AP', 'XB_AP'], 'the client walks positions');
+  assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL'), config.topology.handoffTargetsFor('CTR', 'ARRIVAL'), 'as the server does');
 });

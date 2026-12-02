@@ -31,14 +31,18 @@ export function shippedTopology({ ranges = [] } = {}) {
 }
 
 /**
- * The topology crc-sync sends with the shipped files plus `fixtures` (facility files, crc-sync's
+ * crc-sync's facility config over the shipped files plus `fixtures` (facility files, crc-sync's
  * tests/helpers/fixture-facilities.mjs) in a fresh facility directory: a Facility the shipped config lacks, such as a
- * field with no AP.
+ * field with no AP. `topologyWithFacilities` is its wire topology.
  */
-export function topologyWithFacilities(fixtures, { ranges = [] } = {}) {
+export function facilityConfigWith(fixtures) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crc-topology-fixture-'));
   for (const f of fixtures) fs.writeFileSync(path.join(dir, `efsp-facility-${f.facility.toLowerCase()}.json`), JSON.stringify(f));
-  const config = createFacilityConfig({ env: { CRCSYNC_STATE_DIR: path.join(dir, 'no-state'), CRCSYNC_EFSP_FACILITY_DIR: dir } });
+  return createFacilityConfig({ env: { CRCSYNC_STATE_DIR: path.join(dir, 'no-state'), CRCSYNC_EFSP_FACILITY_DIR: dir } });
+}
+
+export function topologyWithFacilities(fixtures, { ranges = [] } = {}) {
+  const config = facilityConfigWith(fixtures);
   config.setRangePositionIds(ranges);
   return config.topology.wireTopology();
 }
