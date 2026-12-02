@@ -14,11 +14,14 @@
 const { pickReceiver } = require('./receiver-pick');
 const { offerRefusal } = require('./handoff-offer');
 
-/** The target the press names: the one there is, or the controller's pick of several (never the first). */
+/**
+ * The target the press names: the one there is, or the controller's pick of several (never the first). A pick named
+ * with one target must be that target (NOT_A_RECEIVER otherwise, never swapped for it: a stale pick is refused).
+ */
 function _target(handoffTo, toPositionId) {
   const byId = new Map(handoffTo.map(t => [t.positionId, t]));
   const ids = [...byId.keys()];
-  const picked = ids.length === 1 ? { positionId: ids[0] } : pickReceiver(ids, toPositionId);
+  const picked = ids.length === 1 && !toPositionId ? { positionId: ids[0] } : pickReceiver(ids, toPositionId);
   return picked.refusal ? picked : { target: byId.get(picked.positionId) };
 }
 

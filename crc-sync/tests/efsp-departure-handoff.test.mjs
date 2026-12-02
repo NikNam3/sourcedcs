@@ -296,3 +296,30 @@ test('a staffing change that changes only the targets re-sends the Strip: CTR2 s
   assert.deepEqual(on.ack.signedOn, ['CTR2']);
   assert.deepEqual(sentIn(on) && sentIn(on).nla && sentIn(on).nla.transferChoices, ['CTR', 'CTR2'], 'the label\'s targets moved: sent again');
 });
+
+// ── final review: a pick that is not the one target is refused, never swapped for it ──
+
+test('one cross-Facility target: a toPositionId that is not it is NOT_A_RECEIVER and changes nothing; naming it hands off', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF15');
+  await lapseNlaGuard(w.wallClock);
+  const other = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla', toPositionId: 'CTR2' });
+  assert.equal(other.reason, 'NOT_A_RECEIVER', JSON.stringify(other));
+  assert.equal(other.detail, 'CTR2 is not one of CTR');
+  assert.equal(stripAt(w, 'TESTFIELD', s.stripId).rev, s.rev, 'not bumped');
+  await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s, { toPositionId: 'CTR' });
+});
+
+test('an in-Facility transfer with one receiver: a toPositionId that is not it is NOT_A_RECEIVER; naming it transfers', async () => {
+  const ids = ['OPS', 'CD', 'GC', 'LC', 'AP'];
+  const w = world([], staffedAt('INCIRLIK', ids));
+  const s = await walkToDeparted(w, 'INCIRLIK', null, 'INC2');
+  await lapseNlaGuard(w.wallClock);
+  const other = act(w.efsp, w.c.LC, 'LC', s, { kind: 'InvokeNla', toPositionId: 'GC' });
+  assert.equal(other.reason, 'NOT_A_RECEIVER', JSON.stringify(other));
+  assert.equal(other.detail, 'GC is not one of AP');
+  assert.equal(stripAt(w, 'INCIRLIK', s.stripId).ownerPositionId, 'LC', 'not transferred');
+  const named = act(w.efsp, w.c.LC, 'LC', s, { kind: 'InvokeNla', toPositionId: 'AP' });
+  assert.equal(named.ok, true, JSON.stringify(named));
+  assert.equal(named.strip.ownerPositionId, 'AP');
+});
