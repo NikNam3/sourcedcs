@@ -547,3 +547,10 @@ test('14E routes to military.alertStatus', () => {
   assert.equal(resolveBlockTarget('ARRIVAL', '14E'), null);
   assert.equal(interlockFor('DEPARTURE', '14E'), null);
 });
+
+test("GC's taxi route (9A-TAXI) is an optional annotation on DEPARTURE and ARRIVAL only", () => {
+  for (const stripType of ['DEPARTURE', 'ARRIVAL']) {
+    assert.deepEqual(BLOCK_MAPS[stripType]['9A-TAXI'], { required: false, target: { kind: 'annotation' } }, stripType);
+  }
+  for (const stripType of ['OVERFLIGHT', 'MISSION']) assert.equal(BLOCK_MAPS[stripType]['9A-TAXI'], undefined, stripType);
+});
