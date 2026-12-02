@@ -1,7 +1,7 @@
 'use strict';
 
 // The CARRIER Position family (authority registry, S3-2): CV_MARSHAL, CV_PRIFLY,
-// CV_APP1, CV_APP2 (docs/adr/0064 B4, docs/adr/0074) and CV_DEP (docs/adr/0155). Moved from permission.js.
+// the approach lanes CV_APP (docs/adr/0064 B4, docs/adr/0074) and CV_DEP (docs/adr/0155). Moved from permission.js.
 // Every table here is keyed by role and names roles (docs/wip/DES-ROLES.md §4.2): the two approach lanes share the
 // one role CV_APP, so they share one row.
 

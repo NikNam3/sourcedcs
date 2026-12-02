@@ -13,7 +13,7 @@
 const { ROLES } = require('../roles');
 const { _handTo, NO_RECEIVER } = require('./nla-common');
 
-// The approach lanes: one role, held by every lane Position of the carrier Facility (CV_APP1, CV_APP2 in the shipped file).
+// The approach lanes: one role, held by every lane Position of the carrier Facility (the carrier file's `receivers` alternate list, in feed order).
 const CV_LANES = [ROLES.CV_APP];
 
 const RECOVERY_STATES = ['STACK', 'COMMENCED', 'FINAL_APPROACH', 'DIRTY', 'BULLSEYE', 'CV_PATTERN', 'SIGNAL_CHARLIE', 'DROPPED'];

@@ -20,11 +20,9 @@ const { ROLES } = require('../authority/roles');
 
 const TRIGGER_TYPES = Object.freeze(['CONTROLLER_INITIATED']);
 
-// The approach lanes' role: one role, two lane Positions in the shipped carrier file.
+// The approach lanes' role. Which Positions hold it, and the order they are fed in, is the carrier file's
+// `receivers.<marshal>.CV_APP.alternate` (docs/adr/0172 §3, DES-ROLES §8b): laneFor below takes that list as `lanes`.
 const APP_LANES = Object.freeze([ROLES.CV_APP]);
-// The lane rotation, as Position ids, in feed order (laneFor below). The carrier file's receivers replace it (DES-ROLES
-// slice 2, Task 4).
-const LANE_POSITION_IDS = Object.freeze(['CV_APP1', 'CV_APP2']);
 const SEQUENCED = Object.freeze(['II', 'III']);
 const ANY_CASE = Object.freeze(['I', 'II', 'III']);
 
@@ -113,14 +111,16 @@ function _fail(detail) {
  * Is this handoff legal in this Case, from this Position, to that one? `shipCase` is the ship's, `flightCase` the flight's
  * (carrier/strip-types.js flightCaseOf); the row's `caseOf` says which one its `cases` are about, and `flightCases`, when
  * a row has it, holds the flight's Case too. `to: 'SAME'` means the sender keeps the Strip (toPositionId may be omitted).
- * The row names roles: `roleOf` (facility-config's) gives each Position's.
+ * The row names roles: `roleOf` (facility-config's) gives each Position's, and `facilityOf` keeps the receiver on the
+ * sender's Facility.
  * @returns {{ok:true, transfer:object} | {ok:false, reason:'VALIDATION_ERROR', detail:string}}
  */
-function validateCarrierHandoff(kind, { shipCase, flightCase, fromPositionId, toPositionId = null, roleOf } = {}) {
+function validateCarrierHandoff(kind, { shipCase, flightCase, fromPositionId, toPositionId = null, roleOf, facilityOf } = {}) {
   if (typeof kind !== 'string' || !Object.prototype.hasOwnProperty.call(CARRIER_HANDOFFS, kind)) {
     return _fail(`unknown carrier transfer '${kind}'`);
   }
   if (typeof roleOf !== 'function') throw new Error('validateCarrierHandoff needs roleOf (facility-config roleOf)');
+  if (typeof facilityOf !== 'function') throw new Error('validateCarrierHandoff needs facilityOf (facility-config facilityOf)');
   const t = CARRIER_HANDOFFS[kind];
   const caseValue = t.caseOf === 'SHIP' ? shipCase : flightCase;
   if (!t.cases.includes(caseValue)) {
@@ -139,27 +139,49 @@ function validateCarrierHandoff(kind, { shipCase, flightCase, fromPositionId, to
     }
   } else if (!t.to.includes(roleOf(toPositionId))) {
     return _fail(`${t.label} goes to ${t.to.join(' or ')}, not ${toPositionId ?? 'nobody'}`);
+  } else if (facilityOf(toPositionId) !== facilityOf(fromPositionId)) {
+    // A carrier handoff stays on the ship: the receiver is a Position of the sender's Facility.
+    return _fail(`${t.label} goes to a Position of ${facilityOf(fromPositionId) ?? 'the sender\'s Facility'}, not ${toPositionId}`);
   }
   return { ok: true, transfer: t };
 }
 
 /**
  * §9.12: "Feed them alternately from the Marshal stack in push order."
- * Even push ordinal → CV_APP1, odd → CV_APP2 ([SOURCE-DEFINED] parity, guide
- * OQ8). If the preferred lane is unstaffed, the other; if neither is, null —
- * the NLA inhibits with nla.js's existing "no receiving Position present".
+ * `lanes` is the feed order (the carrier file's `alternate` receivers, facility-directory feedOrder): push ordinal n goes
+ * to lanes[n % lanes.length] ([SOURCE-DEFINED] parity, guide OQ8). If that lane is unstaffed, the next staffed lane after
+ * it in the list (cyclic); if none is, null — the NLA inhibits with nla.js's existing "no receiving Position present".
+ * With the shipped two lanes this is today's rule: even → the first, odd → the second, the other one when unstaffed.
  * @param {number} pushOrdinal  0-based place in push order
- * @param {{isStaffed:(positionId:string)=>boolean}} ctx
+ * @param {{lanes:string[], isStaffed:(positionId:string)=>boolean}} ctx
  */
-function laneFor(pushOrdinal, { isStaffed = () => true } = {}) {
+function laneFor(pushOrdinal, { lanes = [], isStaffed = () => true } = {}) {
   if (!Number.isInteger(pushOrdinal) || pushOrdinal < 0) return null;
-  const preferred = LANE_POSITION_IDS[pushOrdinal % 2];
-  const other = LANE_POSITION_IDS[(pushOrdinal + 1) % 2];
+  if (!Array.isArray(lanes) || lanes.length === 0) return null;
   const occ = (p) => {
     try { return isStaffed(p) === true; } catch { return false; }
   };
-  if (occ(preferred)) return preferred;
-  if (occ(other)) return other;
+  for (let i = 0; i < lanes.length; i++) {
+    const lane = lanes[(pushOrdinal + i) % lanes.length];
+    if (occ(lane)) return lane;
+  }
+  return null;
+}
+
+/**
+ * The next staffed lane after `lane` in the feed order (cyclic), or null: where a flight told `lane` goes when that lane
+ * is unstaffed (carrier-store.js laneFor). A lane not in the list has no next one.
+ */
+function nextStaffedLane(lane, { lanes = [], isStaffed = () => true } = {}) {
+  const at = Array.isArray(lanes) ? lanes.indexOf(lane) : -1;
+  if (at < 0) return null;
+  const occ = (p) => {
+    try { return isStaffed(p) === true; } catch { return false; }
+  };
+  for (let i = 1; i < lanes.length; i++) {
+    const next = lanes[(at + i) % lanes.length];
+    if (occ(next)) return next;
+  }
   return null;
 }
 
@@ -169,15 +191,16 @@ function laneFor(pushOrdinal, { isStaffed = () => true } = {}) {
  * stack count, so a flight's lane does not flip when the one below it
  * commences; vacancies do not count, so the alternation survives a gap).
  * @param {Array<{flightDataId, stackIndex, status}>} derivedStack  marshal-stack.deriveStack() output
+ * @param {{lanes:string[], isStaffed:(positionId:string)=>boolean}} ctx  as laneFor
  * @returns {Array<{flightDataId:string, pushOrdinal:number, lane:string|null}>}
  */
-function assignLanes(derivedStack, { isStaffed = () => true } = {}) {
+function assignLanes(derivedStack, { lanes = [], isStaffed = () => true } = {}) {
   const list = Array.isArray(derivedStack) ? derivedStack.filter((d) => d && Number.isInteger(d.stackIndex)) : [];
   const ordered = list.slice().sort((a, b) => a.stackIndex - b.stackIndex);
   const out = [];
   ordered.forEach((d, i) => {
     // docs/adr/0156: a commenced flight is still the Marshal's (TO APPR hands it to its lane), so it keeps its lane.
-    out.push({ flightDataId: d.flightDataId, pushOrdinal: i, lane: laneFor(i, { isStaffed }) });
+    out.push({ flightDataId: d.flightDataId, pushOrdinal: i, lane: laneFor(i, { lanes, isStaffed }) });
   });
   return out;
 }
@@ -185,9 +208,9 @@ function assignLanes(derivedStack, { isStaffed = () => true } = {}) {
 module.exports = {
   TRIGGER_TYPES,
   APP_LANES,
-  LANE_POSITION_IDS,
   CARRIER_HANDOFFS,
   validateCarrierHandoff,
   laneFor,
+  nextStaffedLane,
   assignLanes,
 };

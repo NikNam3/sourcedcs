@@ -25,6 +25,7 @@ const { CorrelationStore } = require('./correlation-store');
 const { MarsaStore } = require('./marsa-store');
 const { RunwayStatusStore } = require('./runway-status-store');
 const { CarrierStore } = require('./carrier-store');
+const { ROLES } = require('./authority/roles');
 const carrierHulls = require('./carrier/hull-config');
 const { loadRecoveryTuning } = require('./carrier/recovery-tuning');
 const log = require('../log').logger('efsp:stores');
@@ -253,8 +254,9 @@ const REGISTRY = [
     // docs/adr/0074 (ADR 0064 B6), 0113 — the carrier's Case, Marshal
     // stack and the overrides over the ship's state, one record per hull. Shared across Facilities
     // like flightDataStore (there is exactly one CARRIER Facility; nothing is replicated).
-    // Lane feeding reads CARRIER staffing lazily through `facilities`.
-    build: ({ clock, facilities, stores, mutationLog, permissionRules }) => new CarrierStore({
+    // Lane feeding reads CARRIER staffing lazily through `facilities`, and the lanes (the CV_APP role's feed order,
+    // the carrier file's `receivers` alternate, docs/adr/0172 §3) lazily through the facility config.
+    build: ({ clock, facilities, facilityConfig, stores, mutationLog, permissionRules }) => new CarrierStore({
       mutationLog,
       permission: permissionRules,
       hulls: carrierHulls.getHulls(),
@@ -265,6 +267,7 @@ const REGISTRY = [
         const f = facilities.get('CARRIER');
         return !!f && f.positionStore.isStaffed(positionId);
       },
+      lanes: () => facilityConfig.feedOrder('CARRIER', ROLES.CV_APP) || [],
     }),
     snapshot: (s) => s.snapshot(),
     // The carrier's Case and stack come back INTACT, MARSA's reasoning: they are

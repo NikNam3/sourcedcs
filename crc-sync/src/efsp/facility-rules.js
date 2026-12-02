@@ -59,10 +59,8 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     isValidState:        (state, stripType) => nla.isValidState(state, stripType),
     isValidStripType:         (stripType) => blockMap.isValidStripType(stripType),
     isStaffed:          (positionId) => positionStore.isStaffed(positionId),
-    // docs/wip/DES-ROLES.md §4.2: the rules name roles. A Position's role, and every Position of a role in THIS Facility
-    // (a list: a caller that needs one Position takes it only when the list has one).
+    // docs/wip/DES-ROLES.md §4.2: the rules name roles. A Position's role; the Position a rule hands to is receiverFor's.
     roleOf:              (positionId) => facilityConfig.roleOf(positionId),
-    positionsWithRole:   (role) => facilityConfig.positionsWithRole(facilityId, role),
     // docs/adr/0172 §3: the Position a transfer from `from` to `role` lands on in THIS Facility ({ positionId } | { choices }
     // | { alternate } | null), from the facility file's `receivers` or the one Position of the role; never another Facility's.
     receiverFor:         (from, role) => facilityConfig.receiverFor(facilityId, from, role),
@@ -168,7 +166,7 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     carrierCaseOf:           (strip) => carrierStore.caseOf(strip.flightDataId), // docs/adr/0156
     canRecordCarrierHandoff: (actingPositionId, kind) => permissionRules.canRecordCarrierHandoff(actingPositionId, kind),
     // The rows name roles (docs/wip/DES-ROLES.md §4.2): the sender and the receiver are checked by their role.
-    validateCarrierHandoff: (kind, args) => carrierModel.validateCarrierHandoff(kind, { ...args, roleOf: facilityConfig.roleOf }),
+    validateCarrierHandoff: (kind, args) => carrierModel.validateCarrierHandoff(kind, { ...args, roleOf: facilityConfig.roleOf, facilityOf: facilityConfig.facilityOf }),
     carrierHandoffs:        carrierModel.CARRIER_HANDOFFS,
     carrierApplyEffect:      (effect, flightDataId, meta) => carrierStore.applyEffect(effect, flightDataId, meta),
     carrierAppendFlight:     (flightDataId, meta) => carrierStore.appendFlight(flightDataId, meta),

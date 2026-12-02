@@ -3,6 +3,7 @@
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 
 const { warn } = require('../../warnings');
+const { pickReceiver } = require('../../receiver-pick');
 const { flightCaseOf } = require('../../carrier/strip-types');
 const { activeClearanceEntry } = require('../../flight-data-store');
 
@@ -29,10 +30,19 @@ function _applyCarrierHandoff(ctx, strip, kind, toPositionId, by, actingPosition
   const handsOn = row.to !== 'SAME';
   let dest = strip.ownerPositionId;
   if (handsOn) {
-    // The row names roles (docs/wip/DES-ROLES.md §4.2): a role one Position of this Facility holds is that Position; a
-    // role several hold (the approach lanes) is fed by the Marshal stack's lane rotation (carrierLaneFor), never the first.
-    const holders = row.to.length === 1 ? ctx.rules.positionsWithRole(row.to[0]) : [];
-    dest = toPositionId || (holders.length === 1 ? holders[0] : ctx.rules.carrierLaneFor(strip));
+    // The row names roles (docs/wip/DES-ROLES.md §4.2); the receiver is configuration's (receiverFor, docs/adr/0172 §3):
+    // one Position is that Position, an `alternate` (the approach lanes) is fed by the Marshal stack's lane rotation
+    // (carrierLaneFor; the Marshal may name the other lane), a list is the controller's pick (never the first).
+    const resolved = row.to.length === 1 ? ctx.rules.receiverFor(strip.ownerPositionId, row.to[0]) : null;
+    if (resolved && resolved.choices) {
+      const picked = pickReceiver(resolved.choices, toPositionId);
+      if (picked.refusal) return { ...picked.refusal, strip };
+      dest = picked.positionId;
+    } else if (resolved && resolved.alternate) {
+      dest = toPositionId || ctx.rules.carrierLaneFor(strip);
+    } else {
+      dest = toPositionId || (resolved ? resolved.positionId : null);
+    }
     if (!dest) return { ok: false, reason: 'NO_RECEIVING_POSITION', detail: 'no receiving Position present', strip };
   }
   const v = ctx.rules.validateCarrierHandoff(kind, {

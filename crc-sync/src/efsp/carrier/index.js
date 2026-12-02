@@ -91,10 +91,10 @@ const {
 const {
   TRIGGER_TYPES,
   APP_LANES,
-  LANE_POSITION_IDS,
   CARRIER_HANDOFFS,
   validateCarrierHandoff,
   laneFor,
+  nextStaffedLane,
   assignLanes,
 } = require('./handoffs');
 
@@ -183,9 +183,9 @@ module.exports = {
   marshalMessage,
   TRIGGER_TYPES,
   APP_LANES,
-  LANE_POSITION_IDS,
   CARRIER_HANDOFFS,
   validateCarrierHandoff,
   laneFor,
+  nextStaffedLane,
   assignLanes,
 };

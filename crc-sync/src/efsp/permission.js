@@ -268,16 +268,19 @@ function createPermission({ classOf, directory } = {}) {
     if (!strip || !op) return false;
     const role = roleOf(actingPositionId);
     if (role === null) return false;
+    // The Marshal acts beside the owner only on his own ship's Strips: the acting and owning Positions in one Facility.
+    const sameFacility = () => typeof strip.ownerPositionId === 'string'
+      && directory.facilityOf(actingPositionId) === directory.facilityOf(strip.ownerPositionId);
     if (op.kind === 'TOFI' && strip.stripType === 'MISSION' && TOFI_ANSWER_ACTIONS.includes(op.action)) {
       return tofiAnswerersFor(strip.ownerPositionId).includes(actingPositionId);
     }
     // docs/adr/0156: Back to stack. The Marshal sends a flight on the approach (the lane's Strip) back into its stack.
     if (op.kind === 'CarrierHandoff' && op.transfer === 'RETURN_TO_STACK') {
-      return role === ROLES.CV_MARSHAL && strip.stripType === 'CV_RECOVERY' && ['FINAL_APPROACH', 'DIRTY'].includes(strip.state);
+      return role === ROLES.CV_MARSHAL && sameFacility() && strip.stripType === 'CV_RECOVERY' && ['FINAL_APPROACH', 'DIRTY'].includes(strip.state);
     }
     // docs/adr/0156, 0157: Abort to the Case II/III stack, on a Case I flight PriFly already holds, cleared to land.
     if (op.kind === 'CarrierHandoff' && op.transfer === 'ABORT_TO_STACK') {
-      return role === ROLES.CV_MARSHAL && strip.stripType === 'CV_RECOVERY' && strip.state === 'SIGNAL_CHARLIE';
+      return role === ROLES.CV_MARSHAL && sameFacility() && strip.stripType === 'CV_RECOVERY' && strip.state === 'SIGNAL_CHARLIE';
     }
     // docs/adr/0146 (H175 VR-Q2): the receiver of a VFR handoff accepts it (the STARS accept): the one Position it names.
     if (op.kind === 'VfrHandoff' && op.action === 'ACCEPT') {

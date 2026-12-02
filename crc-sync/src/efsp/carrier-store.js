@@ -52,11 +52,13 @@ class CarrierStore extends SyncedStore {
    * @param {object[]} deps.hulls hull configs (carrier/hull-config.js)
    * @param {(flightDataId:string)=>boolean} [deps.flightDataExists]
    * @param {(positionId:string)=>boolean} [deps.isStaffed] CARRIER Position staffing, for lane feeding
+   * @param {()=>string[]} [deps.lanes] the approach lanes in feed order, read at each use (the carrier file's
+   *   `receivers.<marshal>.CV_APP.alternate`, facility-directory feedOrder; docs/adr/0172 §3). None: no flight is told a lane.
    * @param {{now:()=>number}} [deps.clock] the mission clock
    * @param {object} [deps.tuning] carrier/recovery-tuning.js (the shipped file when absent)
    * @param {{canSequenceMarshalStack:Function, canEditCarrierState:Function}} deps.permission permission.js's createPermission()
    */
-  constructor({ hulls, flightDataExists, isStaffed, clock = WALL_CLOCK, mutationLog = null, tuning = null, permission } = {}) {
+  constructor({ hulls, flightDataExists, isStaffed, lanes, clock = WALL_CLOCK, mutationLog = null, tuning = null, permission } = {}) {
     super({ clock, mutationLog });
     if (!permission || typeof permission.canSequenceMarshalStack !== 'function' || typeof permission.canEditCarrierState !== 'function') {
       throw new Error('CarrierStore needs permission (permission.js createPermission)');
@@ -65,6 +67,10 @@ class CarrierStore extends SyncedStore {
     this._tuning = tuning || carrier.loadRecoveryTuning();
     this._flightDataExists = flightDataExists || (() => true);
     this._isStaffed = isStaffed || (() => false);
+    this._lanes = () => {
+      const list = typeof lanes === 'function' ? lanes() : null;
+      return Array.isArray(list) ? list : [];
+    };
     if (!hulls || !hulls.length) throw new Error('CarrierStore needs at least one hull (config/efsp-carriers.json)');
     this._hulls = hulls.map(deepClone);
     this._records = new Map();
@@ -132,8 +138,8 @@ class CarrierStore extends SyncedStore {
 
   /**
    * The staffed CV_APP lane the stack would feed this flight to, or null
-   * (carrier/handoffs.js: alternating by push ordinal, the other lane when the
-   * preferred one is unstaffed, none when neither is).
+   * (carrier/handoffs.js: alternating by push ordinal over the configured lanes, the next staffed one when the
+   * preferred one is unstaffed, none when no lane is).
    */
   laneFor(flightDataId, hullId = this.defaultHullId) {
     const r = this._records.get(hullId);
@@ -141,12 +147,12 @@ class CarrierStore extends SyncedStore {
     const { inputs } = this._resolve(r);
     // Only the Case II/III stack feeds the lanes. The lane the flight was told at check-in, the other one when it is unstaffed.
     const entry = r.stacks[carrier.DEFAULT_STACK_ID].entries.find(e => e.flightDataId === flightDataId);
+    const lanes = this._lanes();
     if (entry && entry.lane) {
-      const other = entry.lane === 'CV_APP1' ? 'CV_APP2' : 'CV_APP1';
-      return this._isStaffed(entry.lane) ? entry.lane : this._isStaffed(other) ? other : null;
+      return this._isStaffed(entry.lane) ? entry.lane : carrier.nextStaffedLane(entry.lane, { lanes, isStaffed: this._isStaffed });
     }
     const derived = carrier.deriveStack(r.stacks[carrier.DEFAULT_STACK_ID], this._inputsFor(carrier.DEFAULT_STACK_ID, inputs));
-    const lane = carrier.assignLanes(derived, { isStaffed: this._isStaffed }).find(l => l.flightDataId === flightDataId);
+    const lane = carrier.assignLanes(derived, { lanes, isStaffed: this._isStaffed }).find(l => l.flightDataId === flightDataId);
     return lane ? lane.lane : null;
   }
 
@@ -202,8 +208,9 @@ class CarrierStore extends SyncedStore {
       }
     }
     const lanes = {};
+    const feed = this._lanes();
     for (const [stackId, stack] of Object.entries(r.stacks)) {
-      lanes[stackId] = stackId === carrier.DEFAULT_STACK_ID ? carrier.assignLanes(carrier.deriveStack(stack, this._inputsFor(stackId, inputs)), { isStaffed: this._isStaffed }) : [];
+      lanes[stackId] = stackId === carrier.DEFAULT_STACK_ID ? carrier.assignLanes(carrier.deriveStack(stack, this._inputsFor(stackId, inputs)), { lanes: feed, isStaffed: this._isStaffed }) : [];
     }
     // The banner is what the GAME says about the ship (BRC, final bearing, altimeter as DCS has them). The values in force,
     // overrides included, are `state`; the client draws those.
@@ -332,7 +339,7 @@ class CarrierStore extends SyncedStore {
       return this._stackOp(record, op, by, false);
     }
     // SetAngels, SetDme and anything else: say why (WP7A bullet 2, D16).
-    const r = carrier.applyStackOp(this._stackOf(record, op.stackId), op);
+    const r = carrier.applyStackOp(this._stackOf(record, op.stackId), op, this._stackOpts());
     return r.ok ? { ok: false, reason: 'VALIDATION_ERROR', detail: `unknown carrier op '${op.kind}'` } : r;
   }
 
@@ -409,7 +416,7 @@ class CarrierStore extends SyncedStore {
     if ((op.kind === 'InsertAt' || op.kind === 'Append') && !this._flightDataExists(op.flightDataId)) {
       return { ok: false, reason: 'NOT_FOUND', detail: `unknown flight data ${op.flightDataId}` };
     }
-    const opts = { ...carrier.STACK_DEFAULTS };
+    const opts = this._stackOpts();
     const derivedBefore = this._derivedAll(record);
     if (op.kind === 'PassClearance') {
       // What the flight's clearance reads now; the op must name the same values (it was passed as read).
@@ -478,7 +485,8 @@ class CarrierStore extends SyncedStore {
 
   /**
    * The lane a Case II/III flight is told on initial contact (the approach button the Marshal gives it), fixed on its entry:
-   * alternating by the flights already in the stack (handoffs.js `laneFor`, the other lane when that one is unstaffed).
+   * alternating by the flights already in the stack (handoffs.js `laneFor`, the next staffed lane when that one is
+   * unstaffed; with none staffed, the lane the rotation gives anyway; with no lanes configured, no lane).
    * The MARSHAL header's APPR is this rule for the next check-in.
    */
   _giveLane(record, flightDataId) {
@@ -486,9 +494,14 @@ class CarrierStore extends SyncedStore {
     const entry = stack.entries.find(e => e.flightDataId === flightDataId);
     if (!entry) return;
     const ordinal = stack.entries.length - 1; // the flights already there
-    const lane = carrier.laneFor(ordinal, { isStaffed: this._isStaffed }) || carrier.LANE_POSITION_IDS[ordinal % 2];
+    const lanes = this._lanes();
+    if (!lanes.length) return;
+    const lane = carrier.laneFor(ordinal, { lanes, isStaffed: this._isStaffed }) || lanes[ordinal % lanes.length];
     stack.entries = stack.entries.map(e => (e.flightDataId === flightDataId ? { ...e, lane } : e));
   }
+
+  /** The marshal-stack options every stack op validates with: the shipped bounds and the configured lanes. */
+  _stackOpts() { return { ...carrier.STACK_DEFAULTS, lanes: this._lanes() }; }
 
   /** The stack a flight is in, or null. */
   _stackIdOf(record, flightDataId) {
@@ -508,9 +521,9 @@ class CarrierStore extends SyncedStore {
     if (!from.entries.some(e => e.flightDataId === flightDataId)) return { ok: false, reason: 'NOT_FOUND', detail: `${flightDataId} is not in the Case I stack` };
     const before = deepClone(record);
     const derivedBefore = this._derivedAll(record);
-    const out = carrier.remove(from, { flightDataId, closeUp: false });
+    const out = carrier.remove(from, { flightDataId, closeUp: false }, this._stackOpts());
     const main = record.stacks[carrier.DEFAULT_STACK_ID];
-    const into = out.ok ? carrier.append(main, { flightDataId, unpassed: ['angels', 'eat'] }) : out;
+    const into = out.ok ? carrier.append(main, { flightDataId, unpassed: ['angels', 'eat'] }, this._stackOpts()) : out;
     if (!into.ok) {
       this._audit({ clientMutationId, op: { kind: 'Stack:Recase' }, hullId }, actingPositionId, by, before, into);
       return into;
@@ -623,7 +636,7 @@ class CarrierStore extends SyncedStore {
     for (const record of this._records.values()) {
       for (const [stackId, stack] of Object.entries(record.stacks)) {
         if (!stack.entries.some(e => e.flightDataId === flightDataId)) continue;
-        const r = carrier.remove(stack, { flightDataId, closeUp: false });
+        const r = carrier.remove(stack, { flightDataId, closeUp: false }, this._stackOpts());
         if (r.ok) { record.stacks[stackId] = r.stack; this._touch(record, by, 'RetireFlight', flightDataId); changed = true; }
       }
     }
@@ -675,7 +688,7 @@ class CarrierStore extends SyncedStore {
       const fresh = this._fresh(saved.hullId);
       const stacks = {};
       for (const [stackId, raw] of Object.entries(saved.stacks && typeof saved.stacks === 'object' ? saved.stacks : {})) {
-        stacks[stackId] = carrier.normalizeStack(raw, { stackId, hullId: saved.hullId }).stack;
+        stacks[stackId] = carrier.normalizeStack(raw, { stackId, hullId: saved.hullId, lanes: this._lanes() }).stack;
       }
       for (const stackId of carrier.STACK_IDS) if (!stacks[stackId]) stacks[stackId] = fresh.stacks[stackId];
       this._records.set(saved.hullId, {
