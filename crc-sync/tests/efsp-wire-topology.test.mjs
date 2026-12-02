@@ -14,19 +14,20 @@ const { createFacilityConfig } = require('../src/efsp/facility-config.js');
 
 const fresh = () => withPaths('efsp-wire-topology-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG });
 
-const P = (positionId, role = positionId) => ({ positionId, role });
+const P = (positionId, role = positionId, receives = []) => ({ positionId, role, receives });
+const ALL_THREE = ['DEPARTURE', 'ARRIVAL', 'OVERFLIGHT'];
 const CV_RING = (self, others) => [self, others];
 const SHIPPED = [
   { facilityId: 'INCIRLIK', displayOrder: 1,
-    positions: [P('OPS'), P('CD'), P('GC'), P('LC'), P('AP'), P('PAR')],
+    positions: [P('OPS'), P('CD'), P('GC'), P('LC'), P('AP', 'AP', ALL_THREE), P('PAR')],
     departureHandoff: { AP: ['CTR'] }, arrivalFrom: { AP: ['CTR'] }, tofiPartners: {},
     consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {} },
-  { facilityId: 'CENTER', displayOrder: 2, positions: [P('CTR')],
+  { facilityId: 'CENTER', displayOrder: 2, positions: [P('CTR', 'CTR', ALL_THREE)],
     departureHandoff: {}, arrivalFrom: {}, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {} },
   { facilityId: 'TACTICAL', displayOrder: 3, positions: [P('TAC_C2'), P('AIC'), P('GCI'), P('JTAC')],
     departureHandoff: {}, arrivalFrom: {}, tofiPartners: { TAC_C2: ['CTR'], GCI: ['CTR'] }, consolidation: {}, receivers: {} },
   { facilityId: 'CARRIER', displayOrder: 4,
-    positions: [P('CV_MARSHAL'), P('CV_PRIFLY'), P('CV_APP1', 'CV_APP'), P('CV_APP2', 'CV_APP'), P('CV_DEP')],
+    positions: [P('CV_MARSHAL', 'CV_MARSHAL', ['ARRIVAL']), P('CV_PRIFLY'), P('CV_APP1', 'CV_APP'), P('CV_APP2', 'CV_APP'), P('CV_DEP')],
     departureHandoff: {}, arrivalFrom: { CV_MARSHAL: ['CTR', 'AP'] }, tofiPartners: {},
     consolidation: Object.fromEntries([
       CV_RING('CV_APP1', ['CV_MARSHAL', 'CV_APP2', 'CV_DEP', 'CV_PRIFLY']),
@@ -87,4 +88,24 @@ test('a facility file added to the directory appears in facilityTopology after l
   assert.deepEqual(tf.departureHandoff, { TF_LC: ['CTR'] });
   assert.deepEqual(tf.arrivalFrom, { TF_LC: ['CTR'] });
   assert.deepEqual(tf.tofiPartners, {});
+});
+
+// ROLES-PLAN-S4 Task S7 part 2 (ruling 2a: the client takes the topology from the wire only): every positions entry of
+// facilityTopology says which strip types the Position can take as a HANDOFF receipt (receipt-bay.js, the rule
+// handoffTargets uses), in the authority's strip-type order.
+test('S7: every facilityTopology positions entry carries receives; CV_MARSHAL takes an ARRIVAL, not an OVERFLIGHT; CTR an OVERFLIGHT', () => {
+  const efsp = createEfsp({ env: fresh().env });
+  const topology = efsp.snapshotFor().facilityTopology;
+  const order = require('../src/efsp/authority').stripTypeNames();
+  for (const f of topology) {
+    for (const p of f.positions) {
+      assert.ok(Array.isArray(p.receives), `${f.facilityId}/${p.positionId} has receives`);
+      assert.deepEqual(p.receives, [...p.receives].sort((a, b) => order.indexOf(a) - order.indexOf(b)), `${p.positionId}: strip-type order`);
+    }
+  }
+  const at = (positionId) => topology.flatMap(f => f.positions).filter(p => p.positionId === positionId);
+  assert.equal(at('CV_MARSHAL').length, 1);
+  assert.ok(at('CV_MARSHAL')[0].receives.includes('ARRIVAL'), JSON.stringify(at('CV_MARSHAL')[0]));
+  assert.ok(!at('CV_MARSHAL')[0].receives.includes('OVERFLIGHT'), JSON.stringify(at('CV_MARSHAL')[0]));
+  assert.ok(at('CTR')[0].receives.includes('OVERFLIGHT'), JSON.stringify(at('CTR')[0]));
 });

@@ -57,7 +57,7 @@ test('wireTopology: every Facility in display order, RANGES last, departureHando
   assert.deepEqual(wire.map(f => f.facilityId), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'RANGES']);
   const incirlik = wire[0];
   assert.equal(incirlik.displayOrder, 1);
-  assert.deepEqual(incirlik.positions[0], { positionId: 'OPS', role: 'OPS' });
+  assert.deepEqual(incirlik.positions[0], { positionId: 'OPS', role: 'OPS', receives: [] });
   assert.deepEqual(incirlik.departureHandoff, { AP: ['CTR'] });
   assert.deepEqual(incirlik.arrivalFrom, { AP: ['CTR'] });
   assert.deepEqual(incirlik.tofiPartners, {});

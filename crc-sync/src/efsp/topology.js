@@ -12,6 +12,7 @@
 // Several targets are the controller's choice; this module never picks one.
 
 const { asList } = require('./facility-schema-topology');
+const { receivedStripTypes } = require('./receipt-bay');
 
 const { HANDOFF_DIRECTIONS: DIRECTIONS } = require('./authority');
 const _own = (o, k) => o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -65,12 +66,16 @@ function createTopology(configs, directory, { derivedFacilityIds = [] } = {}) {
 
   const _lists = (map) => Object.fromEntries(Object.entries(map || {}).map(([k, v]) => [k, [...asList(v)]]));
 
-  /** The snapshot's `facilityTopology`: every Facility in display order, RANGES last with displayOrder null. */
+  /** The snapshot's `facilityTopology`: every Facility in display order, RANGES last with displayOrder null; each Position's role and `receives`. */
   function wireTopology() {
     return [...configs].map(([facilityId, config]) => ({
       facilityId,
       displayOrder: derived.has(facilityId) ? null : config.displayOrder,
-      positions: config.positions.map(positionId => ({ positionId, role: directory.roleOf(positionId) })),
+      // `receives`: the strip types the Position can take as a HANDOFF receipt (receipt-bay.js, handoffTargets' rule).
+      positions: config.positions.map(positionId => ({
+        positionId, role: directory.roleOf(positionId),
+        receives: receivedStripTypes({ bays: (config.bays && config.bays[positionId]) || [], role: directory.roleOf(positionId) }),
+      })),
       departureHandoff: _lists(config.departureHandoff),
       arrivalFrom: _lists(config.arrivalFrom),
       tofiPartners: _lists(config.tofiPartners),

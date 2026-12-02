@@ -6,10 +6,11 @@
 //     bayForImpliedState's fallback Bay);
 //   - facility-rules.js's `handoffTargets` offers and accepts a topology target only if `receiptBayFor` finds a Bay
 //     there (ROLES-PLAN-S4 Task S7, DES-ROLES §4.2a): CARRIER's arrivalFrom names CV_MARSHAL for CTR, but the Marshal
-//     can hold an ARRIVAL at INBOUND (minted as the recovery at STACK) and no OVERFLIGHT.
+//     can hold an ARRIVAL at INBOUND (minted as the recovery at STACK) and no OVERFLIGHT;
+//   - topology.js's `wireTopology` says per Position which strip types it `receives`, so the client mirrors it.
 // The replica is minted as authority's `replicaOnReceipt` says, the function receiveCoordinationProposal mints with.
 
-const { replicaOnReceipt } = require('./authority');
+const { replicaOnReceipt, handoffDirectionOf, stripTypeNames, COORDINATION_ELIGIBLE_STATES } = require('./authority');
 
 /**
  * The Bay that files a Strip of `stripType` at `state`: the Bay that holds its strip type whatever the state
@@ -29,4 +30,18 @@ function receiptBayFor({ bays, role, stripType, senderState }) {
   return holdingBay(bays, minted.stripType, minted.state);
 }
 
-module.exports = { holdingBay, receiptBayFor };
+/**
+ * May a Position of role `role` with these Bays take a HANDOFF of a `stripType` Strip? Only a coordinated strip type
+ * (a `handoffDirection`), handed from the one state a coordination is proposed in, whose replica finds a Bay there.
+ */
+function canReceive({ bays, role, stripType }) {
+  if (!handoffDirectionOf(stripType)) return false;
+  return !!receiptBayFor({ bays, role, stripType, senderState: COORDINATION_ELIGIBLE_STATES[stripType] });
+}
+
+/** @returns {string[]} the strip types `canReceive` allows, in the authority's strip-type order (facilityTopology's `receives`) */
+function receivedStripTypes({ bays, role }) {
+  return stripTypeNames().filter(stripType => canReceive({ bays, role, stripType }));
+}
+
+module.exports = { holdingBay, receiptBayFor, canReceive, receivedStripTypes };

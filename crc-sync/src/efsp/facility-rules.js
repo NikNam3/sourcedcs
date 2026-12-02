@@ -14,7 +14,7 @@ const nla = require('./nla');
 const blockMap = require('./block-map');
 const coordination = require('./coordination');
 const { createDivertDestinations } = require('./divert-destination');
-const { receiptBayFor } = require('./receipt-bay');
+const { canReceive } = require('./receipt-bay');
 
 /**
  * @param {object} deps
@@ -71,9 +71,8 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     handoffTargets: (actingPositionId, stripType) => {
       const direction = authority.handoffDirectionOf(stripType);
       if (!direction) return [];
-      const senderState = coordination.coordinationEligibleState(stripType);
-      return facilityConfig.topology.handoffTargetsFor(actingPositionId, direction).filter(t => receiptBayFor({
-        bays: facilityConfig.getBaysFor(t.positionId, t.facilityId), role: facilityConfig.roleOf(t.positionId), stripType, senderState,
+      return facilityConfig.topology.handoffTargetsFor(actingPositionId, direction).filter(t => canReceive({
+        bays: facilityConfig.getBaysFor(t.positionId, t.facilityId), role: facilityConfig.roleOf(t.positionId), stripType,
       }));
     },
     consolidatedAt: (positionId) => positionStore.consolidatedAt(positionId),
