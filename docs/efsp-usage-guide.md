@@ -7,7 +7,7 @@ A working reference for the Electronic Flight Strip Panel — what's built, how 
 Built and tested (`npm test` in `crc-sync` and `crc-desktop`, both green per lane; the last full Playwright run is recorded in the briefing's §1). This reflects `efsp-wp5-correlation` as it goes out for the v2 launch: a working EFSP panel, a first working prototype of the carrier panels, the PAR and the single frequency approach (§8K, §8L), and OVERFLIGHT's four-state lifecycle (`adr/0087`):
 
 - **WP0-WP4** (guide): domain model, Mutation protocol, Position staffing/combination, Block Map, Bays/Racks/drag, Strip states/NLA/strip transfer, 10 s Undo.
-- **WP4A first slice**: a second Facility (`CENTER`/`CTR`) alongside `INCIRLIK`'s five Positions; the 5 cross-Facility coordination primitives (`HANDOFF`/`POINT_OUT`/`TRAFFIC`/`OPERATIONAL_REQUEST`/`AIT`) between `AP` and `CTR`; per-Facility Strip replication (two independent Strips linked by `coordination`, not one moved Strip); `EDCT`/`CALL_FOR_RELEASE` departure release states + standing-release envelopes; airspace ownership as a direction; track-degradation soft interlock; timed forwarding-obligation alerts — see §8.
+- **WP4A first slice**: a second Facility (`CENTER`/`CTR`) alongside `INCIRLIK`'s five Positions; the 5 cross-Facility coordination primitives (`HANDOFF`/`POINT_OUT`/`TRAFFIC`/`OPERATIONAL_REQUEST`/`AIT`) between `AP` and `CTR`; per-Facility Strip replication (two independent Strips linked by `coordination`, not one moved Strip); `EDCT`/`CALL_FOR_RELEASE` departure release states (the standing-release envelopes went in `docs/adr/0174`: §7); airspace ownership as a direction; track-degradation soft interlock; timed forwarding-obligation alerts — see §8.
 - **WP4A second slice**: the `TACTICAL` Facility (`TAC_C2`/`AIC`/`GCI`/`JTAC`), a `MISSION` strip type, and TOFI — the ATC⇄MRU exchange for handing a flight into tactical control and getting it back (`docs/adr/0025`/`0026`).
 - **The `RANGE` Position**: MOAs and ranges as real entities with a booked schedule, an activation approval round trip, and flights approved onto a working or range-control frequency — see §8A.
 - **Flight-plan pre-fill**: `OPS`'s CreateStrip form looks up a pilot-submitted DD1801 (ICAO IFR) flight plan from sourcedcs-web by callsign and pre-fills the departure fields — see §4.
@@ -79,7 +79,7 @@ Facility/Position map as it stands:
 
 ## 2. How to mark a Strip CLEARED
 
-The full pre-departure chain is `PROPOSED → PENDING_CLEARANCE → CLEARED → HELD/PUSHBACK → ...`. To get a Strip to `CLEARED`:
+The full pre-departure chain is `PROPOSED → PENDING_CLEARANCE → CLEARED → READY → TAXI → RUNWAY_QUEUE → LUAW → DEPARTED`. To get a Strip to `CLEARED`:
 
 1. **Strip must exist and be owned by `OPS`, state `PROPOSED`.** Create one via the callsign box (OPS only) or `.` dot-commands. If `OPS` holds a filed DD1801 plan for that callsign, it's auto-fetched and pre-fills the flight plan fields — see §4.
 2. **`OPS` presses the NLA button ("Send to Clearance")** — requires a beacon code already assigned (Block 5) and `CD` staffed (or an empty `CD` that a staffed Position is offered, §8M). This is strip-transfer-shaped: it both advances the state to `PENDING_CLEARANCE` *and* moves ownership to `CD` in one action (`docs/adr/0012`) — you don't drag it separately.
@@ -88,7 +88,7 @@ The full pre-departure chain is `PROPOSED → PENDING_CLEARANCE → CLEARED → 
 
 Equivalently: drag the Strip directly into `CD`'s `cd-cleared` Bay — `board/placement.js`'s `Placement#validateBayImpliedTransition` enforces the exact same flight-plan-valid gate on the drag path (guide §3.5 rule 4: NLA is an accelerator, never the *only* path).
 
-One extra gate exists on the state **after** CLEARED: `CLEARED`'s own NLA ("Approve Pushback") additionally checks `flightData.assigned.departureRelease === 'RELEASED'` — if the flight has any other departure release state (`HOLD_FOR_RELEASE`, `RELEASE_TIME`, `CLEARANCE_VOID_TIME`, `EDCT`, `CALL_FOR_RELEASE`), pushing past `CLEARED` is inhibited (`"a hold is in force"`) until that clears — see §7 below.
+The departure release does **not** hold a Strip at CLEARED any more (`docs/adr/0174`): it pushes and taxis, and the release is checked when Tower clears it for takeoff — see §7 below.
 
 Per-State authority table for reference (who's allowed to advance a Strip **out of** its current state):
 
@@ -96,12 +96,11 @@ Per-State authority table for reference (who's allowed to advance a Strip **out 
 |---|---|---|---|
 | `PROPOSED` | `OPS` | Send to Clearance | `PENDING_CLEARANCE` (transfers to `CD`) |
 | `PENDING_CLEARANCE` | `CD` | Mark Cleared | `CLEARED` |
-| `CLEARED` | `CD` | Approve Pushback | `PUSHBACK` (transfers to `GC`) |
-| `HELD` | `CD` or `GC` | Release | `PUSHBACK` (transfers to `GC`) |
-| `PUSHBACK` | `GC` | Taxi | `TAXI` |
+| `CLEARED` | `CD` | Approve Pushback | `READY` (transfers to `GC`) |
+| `READY` | `GC` | Taxi | `TAXI` |
 | `TAXI` | `GC` | To Runway Queue | `RUNWAY_QUEUE` (transfers to `LC`) |
 | `RUNWAY_QUEUE` | `LC` | Line Up and Wait | `LUAW` |
-| `LUAW` | `LC` | Cleared for Takeoff | `DEPARTED` |
+| `LUAW` | `LC` | Cleared for Takeoff | `DEPARTED` (also from `RUNWAY_QUEUE`; refused while the flight is not released, §7) |
 | `DEPARTED` | `LC` | Hand Off to AP | `HANDED_OFF` (transfers to `AP`, intrafacility) |
 | `HANDED_OFF` | `AP` | Drop | `DROPPED` |
 
@@ -126,8 +125,7 @@ Every Position's Bay set is fixed by the facility files (`facility-config.js` lo
 | Bay | Implies state | Intended usage |
 |---|---|---|
 | `cd-pending-clearance` | `PENDING_CLEARANCE` | **Your intake queue.** Everything `OPS` sends via "Send to Clearance" lands here. Review/complete the flight plan (route, altitude, departure/destination airport), then advance to `cd-cleared`. |
-| `cd-cleared` | `CLEARED` | Strips you've cleared, still yours, waiting on release conditions (§7) before pushback can be approved. If a hold is in force, "Approve Pushback" stays inhibited here — check `cd-held` isn't where it actually belongs. |
-| `cd-held` | `HELD` | Strips on an active hold — `HOLD_FOR_RELEASE`/`RELEASE_TIME`/`CLEARANCE_VOID_TIME`/`EDCT`/`CALL_FOR_RELEASE`. Shared ownership with `GC` (either can hold a Strip here) — release it once the hold condition clears, which transfers it on to `GC`. |
+| `cd-cleared` | `CLEARED` | Strips you've cleared, still yours, until "Approve Pushback" hands them to `GC`. A hold for release is read into the clearance from the RELEASE field (§7); it does not stop the push. |
 | `cd-coordination` | — | Inert this slice (see `ops-coordination`). |
 
 **A departure with nothing at OPS.** `CD` creates a DEPARTURE Strip itself: the create box's **CD · Departure**
@@ -150,7 +148,7 @@ after it leaves the Class D control zone it is in the Adana MTMA, where Approach
 
 | Bay | Implies state | Intended usage |
 |---|---|---|
-| `gc-pushback` | `PUSHBACK` | Strips released and approved for push/engine start. Once physically moving, advance to Taxi. |
+| `gc-pushback` | `READY` | Strips approved for push/engine start. Once physically moving, advance to Taxi. |
 | `gc-taxi-out` | `TAXI` | Departing traffic taxiing to the runway — your outbound ground-movement queue. Hands off to `LC` once at/approaching the runway. |
 | `gc-taxi-in` | `TAXI_IN` | **Arrivals**, not departures — landed traffic taxiing in from `LC` to parking. This is the terminal Bay of the `ARRIVAL` lifecycle before Drop. |
 | `gc-coordination` | — | Inert this slice. |
@@ -332,7 +330,7 @@ itself.
 
 **Editing Block 9 (the route) also clears the `STEREO` label**, in the other direction. An amended
 route is no longer the canned one, and leaving the label would make the Strip claim a route it is not
-flying — and would keep a standing release (§7) covering a flight the agreement no longer describes.
+flying.
 
 A name that is not in the table, or one that has been retired, is **refused and changes nothing at
 all** — the Strip is left exactly as it was, with the reason shown. Retiring a route
@@ -667,8 +665,8 @@ flight data {
   }
   assigned: {
     clearedRoute, clearedAltitude,
-    departureRelease ('RELEASED'|'HOLD_FOR_RELEASE'|'RELEASE_TIME'|'CLEARANCE_VOID_TIME'|'EDCT'|'CALL_FOR_RELEASE'),
-    releaseTimeUtc, voidTimeUtc, voidDeadlineUtc (derived, +30min)
+    departureRelease ('RELEASED'|'HOLD_FOR_RELEASE'|'RELEASE_TIME'|'EDCT'|'CALL_FOR_RELEASE'),
+    releaseTimeUtc, voidTimeUtc, voidDeadlineUtc (derived, +30min), expectDelayMin, releaseAnsweredBy, releaseAnsweredAt (docs/adr/0174)
     edctTimeUtc, edctWindowStartUtc/EndUtc (derived, ±5min)          — WP4A, §4.6.2
     callForReleaseTimeUtc, callForReleaseWindowStartUtc/EndUtc (derived, −2/+1min) — WP4A
     delayInfo, atisCode, datalinkClearanceIndicator ('NONE'|'ISSUED'),
@@ -703,32 +701,44 @@ flight data {
   - The guide numbers these `M14`/`M15` in its §6.4 table. **Those numbers are not used as Block ids here** — the `M`-prefix belongs to the MISSION Strip's own Block Map, which uses `M1`–`M8` with different meanings. The mapping between the guide's numbers and this system's Block ids is in `docs/adr/0052`.
 - **`trackRef`** — permanently null, and kept only so its absence isn't a schema change later. The correlation lives in its own store keyed by `flightDataId`, because one flight can have several Strips and they are all the same aircraft — see §8C.
 
-## 7. Departure release states (why a Strip can be stuck at CLEARED/HELD)
+## 7. Departure releases (`docs/adr/0174`)
 
-Set the departure release state on Block **14A** (`RELEASE`, a picker; it was labelled `RLS ST` before UI-A) and, for a void time, Block **14D**.
-Anything other than `RELEASED` holds the Strip at `CLEARED` — move it to `HELD`, which is what
-`HELD` means, and the time-based gates below are checked there.
+A hold for release voids the **takeoff clearance**, not the push or the taxi (JO 7110.65 ¶4-3-4 b). Every release
+check runs when `LC` presses CLEARED FOR TAKEOFF (from `RUNWAY_QUEUE` or `LUAW`); lining up while waiting is normal.
 
-| `departureRelease` | Meaning | What un-sticks it |
+**Who releases.** The release Position of a departure is where its Strip goes after DEPARTED: `AP` at Incirlik, or
+the Center for a field that hands straight to it (`departureHandoff`). With several candidates every one sees the
+request; the first answer settles it.
+
+**The per-runway switch.** Each runway end is **AUTO** (released automatically, the standing release; the default,
+and the value after a mission reset) or **ON REQ** (releases required). Only a release Position of that field sets
+it. ON REQ → AUTO releases every open request of that end at once.
+
+**What the flight's release is**, first match:
+
+| | Who holds what | The release |
 |---|---|---|
-| `RELEASED` | Normal — no hold | n/a |
-| `HOLD_FOR_RELEASE` | Held pending a standing-release match or explicit coordination | Matches a facility-configured `standingReleases` envelope (route/altitude), or file `OPERATIONAL_REQUEST` (§8) |
-| `RELEASE_TIME` | Earliest departure time set | `releaseTimeUtc` must have passed |
-| `CLEARANCE_VOID_TIME` | Void-time clearance | Must depart before `voidDeadlineUtc` (= `voidTimeUtc` + 30min) or the clearance expires |
-| `EDCT` | Expected Departure Clearance Time | Window is `edctTimeUtc` ± 5 min |
-| `CALL_FOR_RELEASE` | Call-for-release procedure | Window is `callForReleaseTimeUtc` − 2 / + 1 min |
+| 1 | One controller holds the tower Position and a release Position (consolidation counts) | Released. No request, no card, nothing to click. |
+| 2 | Departure has answered | The answer: RELEASED, REL AT hhmm, or HOLD, expect N min |
+| 3 | CD set an EDCT or a call-for-release time | Its window (EDCT ±5 min, call for release −2/+1 min) |
+| 4 | The runway's switch | AUTO: released. ON REQ: held, "release required" |
 
-`HELD`'s NLA ("Release") is inhibited when the release time has not been reached, when an EDCT or
-call-for-release window is not open yet **or has already passed** (a missed slot needs a new one),
-when a `HOLD_FOR_RELEASE` flight matches no standing-release envelope, or when the void time has
-expired. `CLEARED`'s NLA is inhibited on anything other than `RELEASED`.
+**The request goes by itself.** On an ON REQ runway the request opens when `LC` takes the Strip in `RUNWAY_QUEUE`
+(or lined up), unless rule 1 or 2 already releases it; REQ REL asks again after a void or a withdrawn release. No
+request opens while no release Position is present, and an unanswered one goes away until one signs on: the flight
+stays held. Departure answers RELEASED, REL AT, or HOLD (expect N min), each with an optional heading, altitude
+(pre-filled from the stereo route) and VOID IF NOT OFF BY; the answer is written to the flight data, the heading and
+altitude to their Blocks. Two answers at once: the first wins, the second is told the request moved. A HOLD after a
+release marks it withdrawn (amber at LC) until it is released again. The request goes when the flight is airborne.
 
-**Standing releases and stereo routes.** An envelope's `stereoRoute` is matched against the flight's
-filed **short name** (§4A) when it has one, and against its route string when it does not. So an
-envelope written as `"stereoRoute": "PACK 1"` covers every flight filed on PACK 1, whatever the
-expansion is — and stops covering one the moment somebody amends its route, because that clears the
-label. Envelopes configured before stereo routes existed, which named a route string, still work
-unchanged.
+**Void times** belong to a release (RELEASED or REL AT). Past the void time CTO is refused "release void, request a
+new one"; `VOID_TIME_EXPIRED` (void + 30 min) still fires in any ground state.
+
+CTO refusals: `RELEASE_REQUIRED` ("held for release", "release required", "release requested, no answer yet", a
+release time not reached, an EDCT or call-for-release window not open or passed) and `RELEASE_VOID`.
+
+The `standingReleases` envelopes and the "file OPERATIONAL_REQUEST" fallback are gone: the switch is the standing
+release, and a facility file that still has the key stops start-up.
 
 ## 8. WP4A: cross-Facility coordination (AP ↔ CTR)
 
@@ -1630,7 +1640,7 @@ disagree. **It never moves a Strip by itself**; the controller does (`adr/0076`)
   60 kt or more, at least 200 ft above the nearest airfield while within its 5 km footprint (speed alone
   beyond it), for 5 seconds. The numbers are in `config/efsp-surveillance-hints.json`, read once at
   startup, and `[SOURCE-DEFINED]`: this guide says "a configured threshold" only.
-- **`AIRBORNE? ▸`** (amber chip) appears on a DEPARTURE Strip that is still in PUSHBACK, TAXI, RUNWAY_QUEUE
+- **`AIRBORNE? ▸`** (amber chip) appears on a DEPARTURE Strip that is still in READY, TAXI, RUNWAY_QUEUE
   or LUAW once its aircraft is detected airborne. **Click it to advance the Strip to Airborne**, the same
   `SetState` you would send yourself with every rule on it (so it is refused while the runway is suspended,
   as the Airborne step is). It is a click target only for a Position you are signed on to that owns the Strip; for
@@ -1826,7 +1836,7 @@ Strip (H56); the other three set it only while they own the Strip. `ALERT` shows
 **`SCRAMBLE`** raises a red line at the top of the Strip panel, on every tab, for every controller:
 `SCRAMBLE VIPER11 INCIRLIK · CLEARED · <access route> constrained · N flagged`. Click the callsign to
 jump to the Strip. The scrambling Strip gets a red `SCRAMBLE` chip. At the same field, every departure
-at PUSHBACK, TAXI, RUNWAY_QUEUE or LUAW, and every arrival at LANDED or TAXI_IN, gets an amber
+at READY, TAXI, RUNWAY_QUEUE or LUAW, and every arrival at LANDED or TAXI_IN, gets an amber
 `SCRAMBLE` chip and a reason line telling it to keep clear of the alert-pad access route. Two
 scramblers at once show as two rows, each ground Strip is counted once in "N flagged", and a scrambler
 is never flagged against the other. The RUNWAY STATUS panel names the access route as constrained too.

@@ -574,3 +574,9 @@ made it (`human` or `supervisor`), and the lanes affected.
 | Id | Decision | By | Ref |
 |---|---|---|---|
 | H187 | Human 2026-12-02, on how AI traffic is made (brainstorm of 2026-11-29, `docs/wip/TRAFFIC-BRAINSTORM.md`): **option C**: real DCS AI aircraft near the field (crc-sync spawns them through DCS-gRPC, and they follow controller instructions) **plus synthetic scope-only tracks for the off-map Facilities**. **The scope-only part is designed first.** Stands from 2026-11-29: Center overflights are the first proof of concept; a Strip is made by the controller who gave the IFR clearance, never by the system; player airfields Incirlik, Konya, Akrotiri (no AI fighter arrivals there); carrier and tactical out of scope; after the roles redo (`DES-ROLES.md`). | human | TRAFFIC-BRAINSTORM, DES-ROLES |
+
+## Departure releases (ADR 0174, 2026-12-02)
+
+| Id | Decision | By | Ref |
+|---|---|---|---|
+| S-REL2-1 | Lane 2026-12-02, the server half of DES-RELEASE-2 (`docs/wip/RELEASE2-PLAN-S.md`): built as designed. Where the design was silent: no request opens, and an unanswered one closes, while no release Position is present (opens again when one signs on); a runway end that does not resolve takes the field's most restrictive switch; a request that closes and opens again keeps counting its rev, so an answer to the old one is `STALE_REV`; the EDCT/call-for-release windows apply only when no earlier rule settles the release (first match, §3.3). Waiting on the human: the last two points' alternatives (see the lane report) | lane | ADR 0174 |

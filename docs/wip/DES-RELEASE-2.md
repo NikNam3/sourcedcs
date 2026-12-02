@@ -135,7 +135,7 @@ crc-desktop, `panels/efsp/release/` (new):
   prod's `state/` before the push (read only, `ssh sdcs-prod`); agree the fix with the human first (no migration).
 - Wire change: one crc-desktop release with the crc-sync push (deploy gate, `infra/RUNBOOK.md`). It can ride on the
   roles redo's release if ready by then.
-- New ADR (next free number, 0173 today) superseding ADR 0017's envelope and fallback and ADR 0039's HELD gate, and removing HELD from DEPARTURE.
+- New ADR **0174** (`docs/adr/0174-departure-releases-on-request.md`) superseding ADR 0017's envelope and fallback and ADR 0039's HELD gate, and removing HELD from DEPARTURE.
 
 ## 6. Tests
 - Property: over generated holdings (DES-ROLES §7's generator) no departure ever needs a click from a controller who
