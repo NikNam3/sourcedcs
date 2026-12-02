@@ -1,6 +1,6 @@
 'use strict';
 import { HANDOFF_DIRECTION } from '../efsp-nla.js';
-import { facilityOfPosition, handoffTargetsFor, positionsWithRole, roleOf, tofiPartnersOf } from '../facility-topology.js';
+import { facilityOfPosition, handoffTargetsFor, positionsWithRole, receivesStripType, roleOf, tofiPartnersOf } from '../facility-topology.js';
 import { ROLES } from '../roles.js';
 
 
@@ -8,7 +8,9 @@ import { ROLES } from '../roles.js';
 //
 // HANDOFF/POINT_OUT/TRAFFIC/OPERATIONAL_REQUEST/AIT go to another Facility's Position the snapshot's topology names:
 // a HANDOFF follows its strip type's direction (efsp-nla.js HANDOFF_DIRECTION, the server's `handoffDirection`), the
-// other four take the 'BOTH' targets. The server refuses a HANDOFF outside the topology (NOT_IN_TOPOLOGY). Several
+// other four take the 'BOTH' targets. A HANDOFF target is kept only if its `receives` names the Strip's type (the
+// server's handoffTargets rule, receipt-bay.js: the Marshal is an arrivalFrom target but takes no OVERFLIGHT). The
+// server refuses a HANDOFF outside the topology (NOT_IN_TOPOLOGY). Several
 // targets are a choice the controller makes (bay/target-picker.js), never the first.
 //
 // A target answers only the primitives its grant holds (docs/adr/0101: the carrier's Marshal takes a HANDOFF and
@@ -30,7 +32,9 @@ export function takesPrimitive(positionId, primitive) {
 export function coordinationTargetsFor(strip, primitive) {
   if (!strip) return [];
   const direction = primitive === 'HANDOFF' ? HANDOFF_DIRECTION[strip.stripType] : 'BOTH';
-  return direction ? handoffTargetsFor(strip.ownerPositionId, direction).filter(t => takesPrimitive(t.positionId, primitive)) : [];
+  if (!direction) return [];
+  return handoffTargetsFor(strip.ownerPositionId, direction).filter(t => takesPrimitive(t.positionId, primitive)
+    && (primitive !== 'HANDOFF' || receivesStripType(t.positionId, strip.stripType)));
 }
 
 /** Does this Strip's owner coordinate with any other Facility at all (what puts "Coordinate…" on its menu)? */

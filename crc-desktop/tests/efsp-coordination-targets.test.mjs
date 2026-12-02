@@ -38,8 +38,24 @@ test('shipped: AP hands an ARRIVAL only to the Marshal (no topology entry back t
 
 test('an OVERFLIGHT HANDOFF and the other primitives take the BOTH targets, departure first; the Marshal takes only a HANDOFF', () => {
   setFacilityTopology(shippedTopology());
-  assert.deepEqual(ids(coordinationTargetsFor(strip('AP', 'OVERFLIGHT', 'IN_SECTOR'), 'HANDOFF')), ['CENTER/CTR', 'CARRIER/CV_MARSHAL']);
+  // The Marshal is an arrivalFrom target of AP but receives no OVERFLIGHT (its `receives`, receipt-bay.js).
+  assert.deepEqual(ids(coordinationTargetsFor(strip('AP', 'OVERFLIGHT', 'IN_SECTOR'), 'HANDOFF')), ['CENTER/CTR']);
   assert.deepEqual(ids(coordinationTargetsFor(strip('AP', 'DEPARTURE', 'HANDED_OFF'), 'POINT_OUT')), ['CENTER/CTR']);
+  assert.deepEqual(ids(coordinationTargetsFor(strip('CTR', 'ARRIVAL', 'INBOUND'), 'TRAFFIC')), ['INCIRLIK/AP']);
+});
+
+test('a HANDOFF target is offered only for a strip type its `receives` names: CTR\'s OVERFLIGHT goes to AP, not the Marshal', () => {
+  setFacilityTopology(shippedTopology());
+  assert.deepEqual(ids(coordinationTargetsFor(strip('CTR', 'OVERFLIGHT', 'IN_SECTOR'), 'HANDOFF')), ['INCIRLIK/AP']);
+  assert.deepEqual(ids(coordinationTargetsFor(strip('CTR', 'ARRIVAL', 'INBOUND'), 'HANDOFF')), ['INCIRLIK/AP', 'CARRIER/CV_MARSHAL']);
+  assert.deepEqual(ids(coordinationTargetsFor(strip('CTR', 'OVERFLIGHT', 'IN_SECTOR'), 'POINT_OUT')), ['INCIRLIK/AP'], 'the other primitives are not about receipt');
+});
+
+test('an entry with no `receives` is a wire error: that Position is offered no HANDOFF, with no fallback', () => {
+  const topology = shippedTopology();
+  for (const p of topology.find(e => e.facilityId === 'INCIRLIK').positions) delete p.receives;
+  setFacilityTopology(topology);
+  assert.deepEqual(ids(coordinationTargetsFor(strip('CTR', 'ARRIVAL', 'INBOUND'), 'HANDOFF')), ['CARRIER/CV_MARSHAL']);
   assert.deepEqual(ids(coordinationTargetsFor(strip('CTR', 'ARRIVAL', 'INBOUND'), 'TRAFFIC')), ['INCIRLIK/AP']);
 });
 
@@ -57,7 +73,7 @@ test('a strip type with no handoff direction is no HANDOFF; a Position outside t
 test('Review Focus 2: two airfields\' APs both naming CTR are both offered, in display order, nothing preselected', () => {
   const topology = shippedTopology();
   topology.push({
-    facilityId: 'KONYA', displayOrder: 0, positions: [{ positionId: 'KONYA_AP', role: 'AP' }],
+    facilityId: 'KONYA', displayOrder: 0, positions: [{ positionId: 'KONYA_AP', role: 'AP', receives: ['DEPARTURE', 'ARRIVAL', 'OVERFLIGHT'] }],
     departureHandoff: {}, arrivalFrom: { KONYA_AP: ['CTR'] }, tofiPartners: {}, consolidation: {}, receivers: {},
   });
   setFacilityTopology(topology);

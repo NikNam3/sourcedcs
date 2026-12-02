@@ -4,12 +4,13 @@
 // the wire sends it. There is no seed and no static table: before the first snapshot every question answers empty or
 // null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
 //
-// An entry is `{ facilityId, displayOrder, positions: [{ positionId, role }], departureHandoff, arrivalFrom,
-// tofiPartners, consolidation, receivers }`. `displayOrder: null` marks a derived Facility (RANGES), which is listed
+// An entry is `{ facilityId, displayOrder, positions: [{ positionId, role, receives }], departureHandoff, arrivalFrom,
+// tofiPartners, consolidation, receivers }`. `receives` is the strip types the Position can take as a HANDOFF receipt
+// (crc-sync's receipt-bay.js); a Position sent without it is a wire error and receives nothing (no fallback). `displayOrder: null` marks a derived Facility (RANGES), which is listed
 // last and is not one of facilityIds().
 
 let _entries = [];
-let _home = new Map(); // positionId -> { facilityId, role }
+let _home = new Map(); // positionId -> { facilityId, role, receives }
 let _received = false; // a snapshot's `facilityTopology` arrived (even an empty one)
 
 const _list = (v) => (Array.isArray(v) ? v : []);
@@ -20,7 +21,10 @@ function _entry(raw) {
     facilityId: raw.facilityId,
     displayOrder: Number.isFinite(raw.displayOrder) ? raw.displayOrder : null,
     positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string')
-      .map(p => ({ positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null })),
+      .map(p => ({
+        positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null,
+        receives: Array.isArray(p.receives) ? p.receives.filter(t => typeof t === 'string') : null,
+      })),
     departureHandoff: _map(raw.departureHandoff),
     arrivalFrom: _map(raw.arrivalFrom),
     tofiPartners: _map(raw.tofiPartners),
@@ -43,7 +47,7 @@ export function setFacilityTopology(list) {
   _received = Array.isArray(list);
   _entries = _list(list).filter(e => e && typeof e.facilityId === 'string').map(_entry).sort(_byDisplayOrder);
   _home = new Map();
-  for (const e of _entries) for (const p of e.positions) _home.set(p.positionId, { facilityId: e.facilityId, role: p.role });
+  for (const e of _entries) for (const p of e.positions) _home.set(p.positionId, { facilityId: e.facilityId, role: p.role, receives: p.receives });
 }
 
 /** Has a snapshot's `facilityTopology` been received (since the last reset)? */
@@ -73,6 +77,12 @@ export function facilityOfPosition(positionId) {
 export function roleOf(positionId) {
   const h = positionId ? _home.get(positionId) : null;
   return h ? h.role : null;
+}
+
+/** May a Position take a HANDOFF of a `stripType` Strip (its `receives`)? False for one sent without `receives`. */
+export function receivesStripType(positionId, stripType) {
+  const h = positionId ? _home.get(positionId) : null;
+  return !!(h && h.receives && h.receives.includes(stripType));
 }
 
 /** The Positions of a Facility with this role, in the Facility's order (a list: several may share one). */

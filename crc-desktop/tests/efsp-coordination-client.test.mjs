@@ -129,7 +129,8 @@ test('the client TOFI targets of every shipped Position equal permission.js\'s',
 // client offers a Position only those. Every Position the shipped topology makes a target is held to the server's grant.
 test('the primitives each coordination target takes (PRIMITIVES_TAKEN) are the ones the server grants it', () => {
   const ids = serverConfig.shippedPositionIds();
-  const targets = new Set(ids.flatMap(id => mirror.coordinationTargetsFor({ ownerPositionId: id, stripType: 'OVERFLIGHT' }, 'HANDOFF').map(t => t.positionId)));
+  const targets = new Set(ids.flatMap(id => Object.keys(HANDOFF_DIRECTION)
+    .flatMap(stripType => mirror.coordinationTargetsFor({ ownerPositionId: id, stripType }, 'HANDOFF')).map(t => t.positionId)));
   assert.ok(targets.has('CV_MARSHAL'));
   for (const t of targets) {
     const client = COORDINATION_OP_KINDS.filter(k => mirror.takesPrimitive(t, k));
@@ -138,8 +139,8 @@ test('the primitives each coordination target takes (PRIMITIVES_TAKEN) are the o
   }
 });
 
-// DES-ROLES §4.2a: the direction a HANDOFF of each strip type follows. Only the client table's own values here: the
-// server's families' `handoffDirection` is not on this branch (controller ruling; the supervisor adds the parity after the merge).
+// DES-ROLES §4.2a: the direction a HANDOFF of each strip type follows. The parity with the server's families'
+// `handoffDirection` is facility-topology-parity.test.mjs's.
 test('HANDOFF_DIRECTION: DEPARTURE, ARRIVAL and OVERFLIGHT, every other strip type none', () => {
   assert.deepEqual({ ...HANDOFF_DIRECTION }, { DEPARTURE: 'DEPARTURE', ARRIVAL: 'ARRIVAL', OVERFLIGHT: 'BOTH' });
   for (const t of ['VFR', 'MISSION', 'CV_LAUNCH', 'CV_RECOVERY', 'FINAL']) assert.equal(HANDOFF_DIRECTION[t], undefined, t);

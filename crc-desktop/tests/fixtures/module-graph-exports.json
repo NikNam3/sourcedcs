@@ -1191,6 +1191,7 @@
    "hasTopology",
    "positionsOf",
    "positionsWithRole",
+   "receivesStripType",
    "roleOf",
    "setFacilityTopology",
    "tofiPartnersOf"
