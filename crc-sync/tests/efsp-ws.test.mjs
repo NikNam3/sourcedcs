@@ -7,7 +7,7 @@ import crypto from 'crypto';
 import { slot } from './helpers/wire-slots.mjs';
 
 // facility-config.js reads its path at module load — override before import.
-const paths = withPaths('efsp-ws-test-', { CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'facility.json' }).apply();
+const paths = withPaths('efsp-ws-test-', { CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const tmpDir = paths.dir;
 
 const { handleMessage, directedFor, RESYNC_RING_WINDOW } = await import('../src/efsp/efsp-ws.js');

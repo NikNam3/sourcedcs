@@ -13,9 +13,7 @@ import { slot } from './helpers/wire-slots.mjs';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-tactical-l23-'));
 for (const [k, v] of Object.entries({
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'incirlik.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_CENTER: 'center.json',
-  CRCSYNC_EFSP_FACILITY_CONFIG_PATH_TACTICAL: 'tactical.json',
+  CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
   CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: 'board.json',
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',

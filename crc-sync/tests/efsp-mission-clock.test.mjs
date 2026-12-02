@@ -9,7 +9,7 @@ import crypto from 'crypto';
 // Date.now(). Every test here runs a fake clock set to a mission day seven years
 // before the wall clock, so a single stray Date.now() shows up as a timestamp
 // in the wrong decade rather than as a few milliseconds of drift.
-const paths = withPaths('efsp-mission-clock-test-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'facility.json' }).apply();
+const paths = withPaths('efsp-mission-clock-test-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const tmpDir = paths.dir;
 
 const { createEfsp } = await import('../src/efsp/index.js');

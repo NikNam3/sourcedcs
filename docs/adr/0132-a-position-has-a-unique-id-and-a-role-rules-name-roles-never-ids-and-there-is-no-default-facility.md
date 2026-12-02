@@ -4,7 +4,11 @@
 use the same fallback"); built by lane **U-ROLE-POSITIONS** (queued). Rulings: decisions.md **S-ARCH-79** (what a second
 airfield needs today), the human's 2026-10-20 note that one controller may hold LC together with CTR or AP. Builds on
 ADR 0013/0025 (Facilities, Position classes), 0074 (the CARRIER Facility), 0110 (consolidation and hat offers). Supersedes
-nothing; it binds every lane from now on, including ones that never add a Facility.
+nothing; it binds every lane from now on, including ones that never add a Facility. **Amended by
+[0172](0172-roles-in-the-facility-files-receivers-and-topology-on-the-wire.md)** (2026-12-02: the redo in slices,
+`docs/wip/DES-ROLES.md`; U-ROLE-POSITIONS was never merged): the vocabulary gains `CV_DEP`, there is no singular
+`positionWithRole`, receivers and `tofiPartners` are configuration, the topology is on the wire, discovery adds
+`displayOrder`.
 
 ## Context
 

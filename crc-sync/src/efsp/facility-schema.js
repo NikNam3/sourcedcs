@@ -9,6 +9,7 @@ const blockMap = require('./block-map');
 const runwayStatus = require('./runway-status'); // pure, requires nothing back (docs/adr/0061)
 const { validateAlertPadConfig } = require('./alert-scramble'); // pure (docs/adr/0070)
 const { validateParApproaches } = require('../surveillance/par'); // pure (docs/adr/0112)
+const { checkRolesAndOrder } = require('./facility-schema-roles'); // pure (docs/adr/0132 §2)
 
 /**
  * Validates a candidate facility config (guide §8.3): every required Block
@@ -241,8 +242,12 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // first written on the old literals (commit 8476c41^): LC/GC/AP (was TWR/GND/APP), `consolidation` (was
 // coveringChain), `runwayStatus` (was fieldState), `holdsStripType` (was holdsRole); this is what is true now.
 //
-//  facility: the Facility's id (INCIRLIK, CENTER, TACTICAL, CARRIER). It must equal the file's expected id.
-//    RANGES has no file: its Position set is derived from the airspace definitions, every boot (facility-config.js).
+//  facility: the Facility's id (INCIRLIK, CENTER, TACTICAL, CARRIER shipped), unique across the files. Facility files are
+//    discovered (facility-files.js, docs/adr/0172): the id comes from this key, never from the file name. RANGES has no file: its Position set is derived from the airspace definitions, every boot (facility-config.js).
+//  displayOrder: where the Facility sorts among the others, a positive integer unique across the files (docs/wip/DES-ROLES.md
+//    §4.5): the order of getFacilityIds(), the snapshot and the client's tabs comes from here, never from code or file
+//    names. Shipped INCIRLIK 1, CENTER 2, TACTICAL 3, CARRIER 4 (the order before the key existed). RANGES, which has no
+//    file, always sorts last. [SOURCE-DEFINED].
 //  positions: the Facility's Position ids. Guide §4.1 names the Facilities and their Positions; the ids follow
 //    JO 7210.3 TBL 10-1-1 (LC, GC, AP; OPS, CD, PAR, CTR, and the tactical and carrier ids unchanged).
 //    INCIRLIK's six (no RSU since docs/adr/0126: the tower works the pattern; no SFA Position since docs/adr/0117: a single frequency approach is a procedure between AP and
@@ -257,6 +262,10 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    CARRIER's four Positions are all MILITARY_ATC for the same reason ("Military ATC afloat"); PriFly's
 //    "supervisory, not radar control" is a permission matter too. [SOURCE-DEFINED] (docs/adr/0074) where the
 //    guide is silent.
+//  positionRoles: every Position's role (docs/adr/0132 §2), one of authority/roles.js's FILE_ROLES. A role is what a
+//    Position does; the class above is what kind of agency it is; rules name roles, never ids. Incirlik's, Center's and
+//    Tactical's roles equal their ids; the carrier's CV_APP1 and CV_APP2 are both CV_APP. Every Position needs one, and
+//    RANGE is derived (RANGES) and never written in a file. Checked by facility-schema-roles.js.
 //  positionLetters: the one character an ATC scope draws on a contact this Position owns (docs/adr/0088, the
 //    STARS "position symbol"). [SOURCE-DEFINED] (docs/adr/0088): the letters are ours; one A-Z or 0-9 each.
 //    The whole tactical side shares `M`, shown on a flight under tactical control after TOFI (H48).
@@ -364,7 +373,7 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // `singleFrequencyApproach`, `runwayStatus`, `frequencyOwners`, `positionServices` and `parApproaches` are optional: a Facility without those Bays has none.
 // `modeCIntruder` is optional too: without it the terminal default applies (MCI_DEFAULT, docs/adr/0118).
 const REQUIRED_KEYS = Object.freeze({
-  facility: 'string', positions: 'array', positionClasses: 'object', positionLetters: 'object', consolidation: 'object', handBack: 'object',
+  facility: 'string', displayOrder: 'number', positions: 'array', positionClasses: 'object', positionRoles: 'object', positionLetters: 'object', consolidation: 'object', handBack: 'object',
   positionRadars: 'object', hiddenBlocks: 'object', bays: 'object', dataOnly: 'boolean', standingReleases: 'array', aitAuthorized: 'boolean',
 });
 
@@ -395,6 +404,8 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
   for (const positionId of candidate.positions) {
     if (typeof candidate.positionClasses[positionId] !== 'string') return fail(`positionClasses has no class for Position ${positionId}`);
   }
+  const roleProblem = checkRolesAndOrder(candidate);
+  if (roleProblem) return fail(roleProblem);
   for (const [from, list] of Object.entries(candidate.consolidation)) {
     if (!positions.has(from)) return fail(`consolidation names unknown Position ${from}`);
     if (!Array.isArray(list)) {

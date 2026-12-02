@@ -34,8 +34,10 @@ const TUNING_FILES = ['alerting.json', 'efsp-instrumentation.json', 'efsp-survei
 function writeFixtures(stateDir) {
   fs.mkdirSync(path.join(stateDir, 'config-empty'), { recursive: true });
   // The Facilities' own data is the shipped JSON (docs/wip/DATA-1.md): the only files copied in.
-  for (const id of ['incirlik', 'center', 'tactical', 'carrier']) {
-    fs.copyFileSync(path.join(SRC, `../config/efsp-facility-${id}.json`), path.join(stateDir, 'config-empty', `efsp-facility-${id}.json`));
+  // Every shipped facility file: they are discovered, so the soak runs whatever Facilities ship (docs/adr/0172).
+  const configDir = path.join(SRC, '../config');
+  for (const name of fs.readdirSync(configDir).filter(n => /^efsp-facility-[a-z0-9-]+\.json$/.test(n))) {
+    fs.copyFileSync(path.join(configDir, name), path.join(stateDir, 'config-empty', name));
   }
   // Tuning files have no code defaults any more (DATA-2, H88): a missing one is a
   // startup error, so the otherwise-empty config dir carries the shipped copies.

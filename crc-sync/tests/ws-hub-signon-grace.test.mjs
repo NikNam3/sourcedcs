@@ -6,7 +6,7 @@ import path from 'path';
 import { withPaths, BOARD, MUTATION_LOG } from './helpers/with-paths.mjs';
 
 // A closed session keeps its sign-ons for a grace (config/sign-on-grace.json signOnGraceMs). docs/wip/DESK-SIGNON.md.
-const paths = withPaths('signon-grace-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'facility.json' }).apply();
+const paths = withPaths('signon-grace-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const tmpDir = paths.dir;
 const { createEfsp } = await import('../src/efsp/index.js');
 const { default: WsHub } = await import('../src/ws-hub.js');

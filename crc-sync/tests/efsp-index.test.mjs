@@ -9,7 +9,7 @@ import { withPaths, BOARD, MUTATION_LOG } from './helpers/with-paths.mjs';
 // Both facility-config.js and index.js read their paths once at module
 // load — override before the first import (same pattern as every other
 // path-overridable module in this package).
-const paths = withPaths('efsp-index-test-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_CONFIG_PATH: 'facility.json' }).apply();
+const paths = withPaths('efsp-index-test-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const tmpDir = paths.dir;
 
 const { createEfsp } = await import('../src/efsp/index.js');

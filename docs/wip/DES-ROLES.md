@@ -151,6 +151,10 @@ on the wire), §4.3, §4.5's `displayOrder` and §4.4's `set-positions` rule. 01
 
 ## 6. Slices
 
+**Slice 1 is done** (branch `roles-s1`, 2026-12-02, ADR 0172). Its calls: the client `roles.js` moved to slice 4; a file
+only in the facility directory adds a Facility; a Facility's id is its file's `facility` key, so removing a file removes
+the Facility; the freeze golden hashing each facility file was re-recorded once (the two keys).
+
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,
    start-up checks. ADR 0172. No rule changes. Plan: `docs/wip/ROLES-PLAN-S1.md`.

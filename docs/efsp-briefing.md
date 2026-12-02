@@ -85,8 +85,10 @@ skeleton and `wire/families/` one file per wire family; `efsp-ws.js` binds them.
 sync log. `authority/` holds who may do what (`positions/`, `strip-types/`, `classes.js`, `op-kinds.js`; `permission.js`'s
 `canMutate` evaluates them). `stores.js` is the registry of persisted stores and `PERSISTED_SHAPE`: an unknown key or an
 old shape in `state/` stops start-up. `crc-sync/src/app.js`'s `createApp()` is the composition root with the named
-tickers; `server.js` only builds the gRPC and SRS clients and listens. Facility data is the four complete
-`config/efsp-facility-*.json` (`facility-schema.js`); a missing or invalid one is a start-up error, with no merge.
+tickers; `server.js` only builds the gRPC and SRS clients and listens. Facility data is the complete
+`efsp-facility-*.json` files, discovered in `config/` and `CRCSYNC_EFSP_FACILITY_DIR` (`facility-files.js`,
+`facility-schema.js`, ADR 0172); an invalid one, or two claiming one Facility, Position or `displayOrder`, is a start-up
+error, with no merge. Every Position has a role (`positionRoles`).
 The CRC client is native ES modules (`crc-desktop/README.md` "Client modules").
 
 ```
