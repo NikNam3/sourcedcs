@@ -667,6 +667,9 @@
    "_efspDrag",
    "_onStripPointerDown"
   ],
+  "panels/efsp/bay/nla-button.js": [
+   "pressNlaButton"
+  ],
   "panels/efsp/bay/nla-press.js": [
    "UNKNOWN_FACILITY",
    "nlaPickOp",
@@ -1370,6 +1373,7 @@
    "renderMarshalCircle"
   ],
   "panels/efsp/marshal-panel.js": [
+   "_advance",
    "initMarshalPanel",
    "renderMarshal"
   ],

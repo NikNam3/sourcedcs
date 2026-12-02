@@ -7,9 +7,8 @@ import { isMarsaHighlighted, marsaBadgeFor } from './marsa-badge.js';
 import { faceLayoutFor, fieldSpanFor, isCarrierStrip } from './strip-fields.js';
 import { carrierDecorateNlaButton, carrierExtraNlaButtons } from './carrier-panel.js';
 import { finalHandoffButtons, parCallButtons } from './bay-views.js';
-import { _invokeNla, _resolveActingPositionId } from './bay/dispatch.js';
-import { nlaPress } from './bay/nla-press.js';
-import { _openReceiverPickPopover } from './bay/popovers/receiver-pick.js';
+import { _resolveActingPositionId } from './bay/dispatch.js';
+import { pressNlaButton } from './bay/nla-button.js';
 import { _buildBlockCell } from './bay/block-edit.js';
 import { _buildCoordinationReasonEl } from './bay/popovers/coordination.js';
 import { _isRejectedCoordinationReplica } from './bay/coordination-rules.js';
@@ -77,11 +76,8 @@ function _buildLifeBlock(strip) {
     } else {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        // ADR 0172 §3: several receivers are the controller's pick, nothing sent until one is chosen.
-        const press = nlaPress(nlaStatus);
-        if (press.pick) { _openReceiverPickPopover(strip, btn, press.pick); return; }
-        // §7.9: the button goes dead on the press rather than on the ack.
-        if (_invokeNla(strip, { op: press.send })) btn.disabled = true;
+        // ADR 0172 §3: several receivers are the controller's pick; §7.9: the button goes dead on the send, not the ack.
+        pressNlaButton(strip, btn);
       });
     }
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());

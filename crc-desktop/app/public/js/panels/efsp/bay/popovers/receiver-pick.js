@@ -18,8 +18,11 @@ let _handle = null;
 /** The send button's text: "Hand to GC2", or "Hand to …" before a pick. */
 export function receiverPickSendLabel(positionId) { return `Hand to ${positionId || '…'}`; }
 
-/** Opens the pick for `strip`'s NLA, anchored on its NLA button. `choices` is the press model's `pick`. */
-export function _openReceiverPickPopover(strip, anchorEl, choices) {
+/**
+ * Opens the pick for `strip`'s NLA, anchored on its NLA button. `choices` is the press model's `pick`; `onSent` is
+ * called once the pick has sent its InvokeNla (bay/nla-button.js makes the NLA button dead then, §7.9).
+ */
+export function _openReceiverPickPopover(strip, anchorEl, choices, { onSent = null } = {}) {
   if (_handle) _handle.close();
   const popover = document.createElement('div');
   popover.className = 'efsp-coordinate-popover efsp-receiver-pick-popover';
@@ -50,7 +53,7 @@ export function _openReceiverPickPopover(strip, anchorEl, choices) {
     const current = getEfspStrip(strip.stripId) || strip;
     const op = nlaPickOp(current.nla, target.positionId);
     if (!op) return;
-    _sendFromPopover(popover, sendBtn, (onAck) => _invokeNla(current, { op, onAck }));
+    if (_sendFromPopover(popover, sendBtn, (onAck) => _invokeNla(current, { op, onAck })) && onSent) onSent();
   });
   popover.appendChild(sendBtn);
 
