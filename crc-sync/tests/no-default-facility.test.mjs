@@ -12,10 +12,6 @@ const ROOTS = ['crc-sync/src', 'crc-desktop/app/public/js'];
 const PATTERN = /DEFAULT_FACILITY_ID|defaultFacilityId/;
 // path (relative to the repo root) -> hits
 const PENDING = {
-  'crc-sync/src/efsp/efsp-ws.js': 4,
-  'crc-sync/src/efsp/metrics.js': 2,
-  'crc-sync/src/efsp/wire/families/marsa.js': 1,
-  'crc-sync/src/efsp/wire/families/runway-status.js': 1,
   'crc-desktop/app/public/js/panels/metrics-panel.js': 3,
   'crc-desktop/app/public/js/panels/efsp/facility-topology.js': 2,
   'crc-desktop/app/public/js/panels/efsp/efsp-ws.js': 2,

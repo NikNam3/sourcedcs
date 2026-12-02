@@ -69,8 +69,8 @@ function makeCtx() {
   const correlationStore = new CorrelationStore({ flightDataExists: (id) => !!flightDataStore.getFlightData(id) });
   return {
     flightDataStore, facilityConfig, correlationStore, permission: classPermission,
-    boardStoreFor: (facilityId = facilityConfig.DEFAULT_FACILITY_ID) => (facilities.get(facilityId) || {}).boardStore || null,
-    positionStoreFor: (facilityId = facilityConfig.DEFAULT_FACILITY_ID) => (facilities.get(facilityId) || {}).positionStore || null,
+    boardStoreFor: (facilityId) => (facilities.get(facilityId) || {}).boardStore || null,
+    positionStoreFor: (facilityId) => (facilities.get(facilityId) || {}).positionStore || null,
   };
 }
 
@@ -95,7 +95,7 @@ const SESSION = { controllerId: 'controller-1', who: 'Alice' };
 // efsp-ws.js now requires the acting Position to be one the sending session
 // is Primary at. Fixtures declare the same thing, the same way.
 function holding(ctx, session, signedOn) {
-  handleMessage(ctx, session, { type: 'efsp-set-positions', signedOn }, noopPersist);
+  handleMessage(ctx, session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn }, noopPersist);
 }
 
 // Only OPS may CreateStrip (guide §4.1 rule 3, enforced by permission.js) —
@@ -200,7 +200,7 @@ test('resync within the ring-buffer window returns an efsp-board-delta, not a sn
   const before = ctx.boardStoreFor('INCIRLIK').currentSeq;
   handleMessage(ctx, SESSION, createStripMsg(), noopPersist);
 
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: before, boardEpoch: ctx.boardStoreFor('INCIRLIK').epoch }, noopPersist);
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: before, boardEpoch: ctx.boardStoreFor('INCIRLIK').epoch }, noopPersist);
   assert.equal(result.ack.answer, 'delta');
 });
 
@@ -208,7 +208,7 @@ test('resync with lastBoardSeq far outside the window returns a full efsp-snapsh
   const ctx = makeCtx();
   handleMessage(ctx, SESSION, createStripMsg(), noopPersist);
 
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: -999999 }, noopPersist);
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: -999999 }, noopPersist);
   assert.equal(result.ack.answer, 'snapshot');
   assert.ok(Array.isArray(result.ack.strips));
   assert.ok(Array.isArray(result.ack.flightDataList));
@@ -218,7 +218,7 @@ test('resync with lastBoardSeq far outside the window returns a full efsp-snapsh
 
 test('resync with a missing/non-finite lastBoardSeq is treated as TOO_OLD (snapshot), the safe default', () => {
   const ctx = makeCtx();
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync' }, noopPersist);
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK' }, noopPersist);
   assert.equal(result.ack.answer, 'snapshot');
 });
 
@@ -231,7 +231,7 @@ test('resync from a client AHEAD of the server returns a snapshot — the server
   const ctx = makeCtx();
   const ahead = ctx.boardStoreFor('INCIRLIK').currentSeq + 50;
 
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: ahead }, noopPersist);
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: ahead }, noopPersist);
   assert.equal(result.ack.answer, 'snapshot', 'a client ahead of the server must be re-seeded, not patched');
   // And the snapshot is authoritative about emptiness: applyEfspSnapshot
   // clears before it fills, so this is what actually removes the stale Strips.
@@ -242,7 +242,7 @@ test('resync never returns a third message type — only efsp-board-delta or efs
   const ctx = makeCtx();
   handleMessage(ctx, SESSION, createStripMsg(), noopPersist);
   for (const lastBoardSeq of [ctx.boardStoreFor('INCIRLIK').currentSeq, 0, -1, ctx.boardStoreFor('INCIRLIK').currentSeq - RESYNC_RING_WINDOW, ctx.boardStoreFor('INCIRLIK').currentSeq + 1]) {
-    const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq }, noopPersist);
+    const result = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq }, noopPersist);
     assert.ok(['delta', 'snapshot'].includes(result.ack.answer));
   }
 });
@@ -251,7 +251,7 @@ test('resync never returns a third message type — only efsp-board-delta or efs
 
 test('setting signed-on positions acks with the actually-signed-on set and broadcasts positions', () => {
   const ctx = makeCtx();
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: ['GC', 'LC'] }, noopPersist);
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC', 'LC'] }, noopPersist);
   assert.deepEqual(result.ack.signedOn.sort(), ['GC', 'LC']);
   assert.equal(result.ack.warnings.length, 0);
   assert.equal(slot(result, 'primary').type, 'efsp-board-delta');
@@ -260,13 +260,13 @@ test('setting signed-on positions acks with the actually-signed-on set and broad
 
 test('GC vacated with Strips while LC is staffed: the Strips stay GC\'s, the warning is offeredTo:LC, LC\'s Positions entry carries the standing hatOffer, and no frame is sent (ADR 0105, 0110)', () => {
   const ctx = makeCtx();
-  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: ['GC'] }, noopPersist); // Alice is signed on at GC
-  handleMessage(ctx, { controllerId: 'controller-2', who: 'Bob' }, { type: 'efsp-set-positions', signedOn: ['LC'] }, noopPersist); // Bob signs on at LC
+  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC'] }, noopPersist); // Alice is signed on at GC
+  handleMessage(ctx, { controllerId: 'controller-2', who: 'Bob' }, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['LC'] }, noopPersist); // Bob signs on at LC
 
   // gc-coordination implies no state, which is all this fixture needs ("GC owns a Strip").
   const strip = createStripOwnedBy(ctx, 'GC', 'gc-coordination');
 
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: [] }, noopPersist); // Alice vacates GC
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: [] }, noopPersist); // Alice vacates GC
   assert.deepEqual(result.ack.warnings, [{ positionId: 'GC', count: 1, offeredTo: 'LC' }]);
   assert.equal(ctx.boardStoreFor('INCIRLIK').getStrip(strip.stripId).ownerPositionId, 'GC', 'nothing is reassigned to LC');
   const lcEntry = slot(result, 'primary').positions.updated.find(p => p.positionId === 'LC');
@@ -275,7 +275,7 @@ test('GC vacated with Strips while LC is staffed: the Strips stay GC\'s, the war
   assert.equal(result.directed, undefined, 'the offer is standing state, not a directed frame (docs/adr/0110)');
   const bob = { controllerId: 'controller-2', who: 'Bob' };
   // Accepting is an ordinary sign-on to GC: Bob now holds both, and the ack says so.
-  const accepted = handleMessage(ctx, bob, { type: 'efsp-set-positions', signedOn: ['LC', 'GC'] }, noopPersist);
+  const accepted = handleMessage(ctx, bob, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['LC', 'GC'] }, noopPersist);
   assert.deepEqual(accepted.ack.signedOn.sort(), ['GC', 'LC']);
   assert.deepEqual(accepted.ack.combination.positions, ['LC', 'GC']);
   assert.equal(ctx.boardStoreFor('INCIRLIK').getStrip(strip.stripId).ownerPositionId, 'GC', 'still GC\'s, now advanceable by the one who holds GC');
@@ -283,14 +283,14 @@ test('GC vacated with Strips while LC is staffed: the Strips stay GC\'s, the war
 
 test('vacating a Position with Strips and nobody on its offer list reports offeredTo:null, distinctly, and does not silently drop the Strip', () => {
   const ctx = makeCtx();
-  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: ['GC'] }, noopPersist); // GC signed on, but nobody signed on at LC
+  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC'] }, noopPersist); // GC signed on, but nobody signed on at LC
   // gc-coordination (not gc-taxi-in) — this fixture just needs "GC owns
   // a Strip", and gc-taxi-in now implies TAXI_IN (Phase 2), which a fresh
   // PROPOSED Strip can't legally jump straight to (correctly rejected by
   // `validateBayImpliedTransition`). gc-coordination implies no state.
   const strip = createStripOwnedBy(ctx, 'GC', 'gc-coordination');
 
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: [] }, noopPersist);
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: [] }, noopPersist);
   assert.deepEqual(result.ack.warnings, [{ positionId: 'GC', count: 1, offeredTo: null }]);
   // Strip ownership is untouched — still GC, which is now unstaffed; this
   // is the D19 boundary condition itself, surfaced rather than hidden.
@@ -299,20 +299,20 @@ test('vacating a Position with Strips and nobody on its offer list reports offer
 
 test('vacating a Position that owns no Strips produces no warnings at all', () => {
   const ctx = makeCtx();
-  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: ['GC'] }, noopPersist);
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: [] }, noopPersist);
+  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC'] }, noopPersist);
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: [] }, noopPersist);
   assert.deepEqual(result.ack.warnings, []);
 });
 
 test('a non-abrupt vacate does NOT auto-promote a waiting Observer; the Observer takes the Position by declaring it again (F1, docs/adr/0110 §3)', () => {
   const ctx = makeCtx();
   const bob = { controllerId: 'controller-2', who: 'Bob' };
-  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: ['GC'] }, noopPersist); // Alice Primary
-  handleMessage(ctx, bob, { type: 'efsp-set-positions', signedOn: ['GC'] }, noopPersist); // Bob Observer
+  handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC'] }, noopPersist); // Alice Primary
+  handleMessage(ctx, bob, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC'] }, noopPersist); // Bob Observer
 
   createStripOwnedBy(ctx, 'GC', 'gc-coordination'); // see the comment above the other two uses of this fixture
 
-  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', signedOn: [] }, noopPersist); // Alice explicitly vacates
+  const result = handleMessage(ctx, SESSION, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: [] }, noopPersist); // Alice explicitly vacates
   assert.equal(ctx.positionStoreFor('INCIRLIK').isStaffed('GC'), false); // Bob was NOT auto-promoted
   assert.deepEqual(result.ack.warnings, [{ positionId: 'GC', count: 1, offeredTo: null }]);
   const gcEntry = slot(result, 'primary').positions.updated.find(p => p.positionId === 'GC');
@@ -320,7 +320,7 @@ test('a non-abrupt vacate does NOT auto-promote a waiting Observer; the Observer
   assert.deepEqual(gcEntry.observers.map(o => o.controllerId), ['controller-2'], 'the Observer prompt reads primary:null with observers');
 
   // Bob re-sends the same declared set: the wire path F1 lacked.
-  const taken = handleMessage(ctx, bob, { type: 'efsp-set-positions', signedOn: ['GC'] }, noopPersist);
+  const taken = handleMessage(ctx, bob, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC'] }, noopPersist);
   assert.equal(ctx.positionStoreFor('INCIRLIK').primaryOf('GC'), 'controller-2');
   assert.deepEqual(taken.ack.signedOn, ['GC']);
   const after = slot(taken, 'primary').positions.updated.find(p => p.positionId === 'GC');
@@ -443,7 +443,7 @@ test('the snapshot carries correlation records alongside airspaces', () => {
   const strip = createOpsStrip(ctx, session);
   handleMessage(ctx, session, bindMsg({ flightDataId: strip.flightDataId, baseRev: 0 }), noopPersist);
 
-  const snapshot = handleMessage(ctx, session, { type: 'efsp-resync', lastBoardSeq: -1 }, noopPersist).ack;
+  const snapshot = handleMessage(ctx, session, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: -1 }, noopPersist).ack;
   assert.equal(snapshot.answer, 'snapshot');
   assert.equal(snapshot.correlations.length, 1);
   assert.equal(snapshot.correlations[0].flightDataId, strip.flightDataId);
@@ -457,7 +457,7 @@ test('efsp-resync has no correlation branch — a reconnecting client gets the s
   holding(ctx, session, ['OPS']);
   createOpsStrip(ctx, session);
 
-  const delta = handleMessage(ctx, session, { type: 'efsp-resync', lastBoardSeq: 0, boardEpoch: ctx.boardStoreFor('INCIRLIK').epoch }, noopPersist).ack;
+  const delta = handleMessage(ctx, session, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: 0, boardEpoch: ctx.boardStoreFor('INCIRLIK').epoch }, noopPersist).ack;
   assert.equal(delta.answer, 'delta');
   assert.equal(delta.correlations, undefined);
 });
@@ -670,9 +670,9 @@ test('a resync with the current epoch and a seq inside the window gets a delta',
   const ctx = makeCtx();
   holding(ctx, SESSION, ['OPS']);
   const before = ctx.boardStoreFor('INCIRLIK').currentSeq;
-  const epoch = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: -1 }, noopPersist).ack.boardEpochByFacility.INCIRLIK;
+  const epoch = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: -1 }, noopPersist).ack.boardEpochByFacility.INCIRLIK;
   createNamed(ctx, SESSION, 'EPOCH1');
-  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: before, boardEpoch: epoch }, noopPersist);
+  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: before, boardEpoch: epoch }, noopPersist);
   assert.equal(r.ack.answer, 'delta');
   assert.equal(r.ack.boardEpoch, epoch);
   assert.equal(r.ack.strips.updated.length, 1);
@@ -683,7 +683,7 @@ test('a resync with no epoch gets a snapshot', () => {
   holding(ctx, SESSION, ['OPS']);
   const before = ctx.boardStoreFor('INCIRLIK').currentSeq;
   createNamed(ctx, SESSION, 'EPOCH2');
-  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: before }, noopPersist);
+  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: before }, noopPersist);
   assert.equal(r.ack.answer, 'snapshot');
 });
 
@@ -706,11 +706,11 @@ test('a resync carrying the previous lifetime\'s epoch gets a snapshot, even whe
   holding(ctx2, SESSION, ['OPS']);
   while (ctx2.boardStoreFor('INCIRLIK').currentSeq <= oldSeq + 1) createNamed(ctx2, SESSION, `NEW${ctx2.boardStoreFor('INCIRLIK').currentSeq}`);
 
-  const r = handleMessage(ctx2, SESSION, { type: 'efsp-resync', lastBoardSeq: oldSeq, boardEpoch: oldEpoch }, noopPersist);
+  const r = handleMessage(ctx2, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: oldSeq, boardEpoch: oldEpoch }, noopPersist);
   assert.equal(r.ack.answer, 'snapshot');
   assert.ok(!r.ack.strips.some(s => s.stripId === doomed.stripId), 'the snapshot, not a delta, clears what the client should no longer show');
   // The same seq with the new lifetime's epoch is a delta.
-  const ok = handleMessage(ctx2, SESSION, { type: 'efsp-resync', lastBoardSeq: oldSeq, boardEpoch: ctx2.boardStoreFor('INCIRLIK').epoch }, noopPersist);
+  const ok = handleMessage(ctx2, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: oldSeq, boardEpoch: ctx2.boardStoreFor('INCIRLIK').epoch }, noopPersist);
   assert.equal(ok.ack.answer, 'delta');
 });
 
@@ -718,7 +718,7 @@ test('resync from the seq the rebalancing broadcast advertised returns an empty 
   const ctx = makeCtx();
   const client = replica();
   const { move } = exhaustedRack(ctx);
-  client.snapshot(handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: -1 }, noopPersist).ack);
+  client.snapshot(handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: -1 }, noopPersist).ack);
   assert.deepEqual(client.diff(ctx.boardStoreFor('INCIRLIK')), []);
 
   const result = handleMessage(ctx, SESSION, move, noopPersist);
@@ -726,7 +726,7 @@ test('resync from the seq the rebalancing broadcast advertised returns an empty 
   client.delta(slot(result, 'primary'));
   assert.deepEqual(client.diff(ctx.boardStoreFor('INCIRLIK')), [], 'the broadcast alone leaves the replica right');
 
-  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: client.boardSeq, boardEpoch: client.boardEpoch }, noopPersist);
+  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: client.boardSeq, boardEpoch: client.boardEpoch }, noopPersist);
   assert.equal(r.ack.answer, 'delta');
   assert.deepEqual(r.ack.strips.updated, []);
   assert.deepEqual(r.ack.strips.gone, []);
@@ -750,7 +750,7 @@ test('a resync delta reports a Strip no longer on the Board as gone, once (the s
 
   const delta = ctx.boardStoreFor('INCIRLIK').getDeltaSince(before);
   assert.deepEqual(delta.gone, [archived.stripId]);
-  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq: before, boardEpoch: ctx.boardStoreFor('INCIRLIK').epoch }, noopPersist);
+  const r = handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: before, boardEpoch: ctx.boardStoreFor('INCIRLIK').epoch }, noopPersist);
   assert.equal(r.ack.answer, 'delta');
   assert.deepEqual(r.ack.strips.gone.slice().sort(), [archived.stripId, dropped.stripId].sort());
   assert.deepEqual(r.ack.strips.updated.map(s => s.stripId), [kept.stripId]);
@@ -774,7 +774,7 @@ test('a resync from exactly RESYNC_RING_WINDOW (900) behind is a delta; one furt
   ctx.boardStoreFor('INCIRLIK').drainTouched();
   const current = ctx.boardStoreFor('INCIRLIK').currentSeq;
   assert.ok(current > 905);
-  const answer = (lastBoardSeq, boardEpoch = epoch) => handleMessage(ctx, SESSION, { type: 'efsp-resync', lastBoardSeq, boardEpoch }, noopPersist).ack;
+  const answer = (lastBoardSeq, boardEpoch = epoch) => handleMessage(ctx, SESSION, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq, boardEpoch }, noopPersist).ack;
   const atEdge = answer(current - RESYNC_RING_WINDOW);
   assert.equal(atEdge.answer, 'delta');
   assert.deepEqual(atEdge.strips.updated.map(s => s.stripId), [stripId], 'a Strip touched many times in the window is sent once');

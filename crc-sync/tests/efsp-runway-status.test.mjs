@@ -585,16 +585,16 @@ test('efsp-runway-status-mutation routes, applies, acks and broadcasts efsp-runw
   assert.equal(back.ack.ok, true);
 });
 
-test('a runway-status op from a session not Primary at that Position AT THAT FACILITY is refused NOT_HOLDING_POSITION', () => {
+test('a runway-status op from a session not Primary at that Position AT THAT FACILITY is refused NOT_HOLDING_POSITION; a Position of another Facility, FACILITY_MISMATCH', () => {
   // OPS's controller naming LC.
   let out = fieldAct(efsp, c.OPS, 'LC', { kind: 'CloseRunway', runwayId: '05/23' });
   assert.equal(out.ack.reason, 'NOT_HOLDING_POSITION');
   // Primary at CTR at CENTER, naming OPS: not Primary at OPS at INCIRLIK.
   out = fieldAct(efsp, c.CTR, 'OPS', { kind: 'CompleteInspection', runwayId: '05/23' });
   assert.equal(out.ack.reason, 'NOT_HOLDING_POSITION');
-  // Primary at CTR, acting CTR, against INCIRLIK's field.
+  // Primary at CTR, acting CTR, against INCIRLIK's field: CTR is CENTER's (DES-ROLES §4.4).
   out = fieldAct(efsp, c.CTR, 'CTR', { kind: 'CloseRunway', runwayId: '05/23' });
-  assert.equal(out.ack.reason, 'NOT_HOLDING_POSITION');
+  assert.equal(out.ack.reason, 'FACILITY_MISMATCH');
   assert.equal(slot(out, 'primary'), undefined);
   assert.equal(rwy(out.ack.runwayStatus).status, 'OPEN');
 });
@@ -646,7 +646,7 @@ test('a suspension persists and a fresh createEfsp() restores it SUSPENDED_WORKS
 
 test('a handler with no runway-status store answers, never throws (a hand-built ctx)', async () => {
   const { handleMessage } = await import('../src/efsp/efsp-ws.js');
-  const out = handleMessage({ facilityConfig: { DEFAULT_FACILITY_ID: 'INCIRLIK' } }, { controllerId: 'x' },
+  const out = handleMessage({ facilityConfig: { facilityOf: (id) => (id === 'LC' ? 'INCIRLIK' : null) } }, { controllerId: 'x' },
     { type: 'efsp-runway-status-mutation', actingPositionId: 'LC', op: { kind: 'CloseRunway', runwayId: '05/23' } }, () => {});
   assert.equal(out.ack.ok, false);
   assert.equal(out.ack.detail, 'no runway-status store');

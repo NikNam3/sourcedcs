@@ -57,8 +57,8 @@ function makeCtx() {
 
   return {
     flightDataStore, facilityConfig, permission: classPermission,
-    boardStoreFor: (facilityId = facilityConfig.DEFAULT_FACILITY_ID) => (facilities.get(facilityId) || {}).boardStore || null,
-    positionStoreFor: (facilityId = facilityConfig.DEFAULT_FACILITY_ID) => (facilities.get(facilityId) || {}).positionStore || null,
+    boardStoreFor: (facilityId) => (facilities.get(facilityId) || {}).boardStore || null,
+    positionStoreFor: (facilityId) => (facilities.get(facilityId) || {}).positionStore || null,
   };
 }
 
@@ -86,9 +86,9 @@ function holding(ctx, session, facilityId, signedOn) {
   handleMessage(ctx, session, { type: 'efsp-set-positions', facilityId, signedOn }, noopPersist);
 }
 
-// ── Every message carries an OPTIONAL facilityId, defaulting to INCIRLIK ─
+// ── A message's Facility is its acting Position's; its facilityId is optional (DES-ROLES §4.4) ─
 
-test('a message with no facilityId at all behaves exactly like it targeted INCIRLIK — full back-compat with pre-WP4A messages', () => {
+test('a message with no facilityId goes to its acting Position\'s Facility (OPS: INCIRLIK) — pre-WP4A messages still work', () => {
   const ctx = makeCtx();
   const msg = {
     version: 1, type: 'efsp-mutation', clientMutationId: crypto.randomUUID(), actingPositionId: 'OPS',
@@ -98,7 +98,7 @@ test('a message with no facilityId at all behaves exactly like it targeted INCIR
   holding(ctx, opsSession, 'INCIRLIK', ['OPS']);
   const result = handleMessage(ctx, opsSession, msg, noopPersist);
   assert.equal(result.ack.ok, true, JSON.stringify(result.ack));
-  assert.equal(ctx.boardStoreFor('INCIRLIK').getAll().length, 1); // landed on the INCIRLIK alias
+  assert.equal(ctx.boardStoreFor('INCIRLIK').getAll().length, 1); // landed on OPS's Facility
   assert.equal(ctx.boardStoreFor('CENTER').getAll().length, 0);
 });
 
@@ -106,6 +106,7 @@ test('a message with an unknown facilityId is rejected, not a throw', () => {
   const ctx = makeCtx();
   const result = handleMessage(ctx, CTR_SESSION, createCtrStripMsg({ facilityId: 'ATLANTIS' }), noopPersist);
   assert.equal(result.ack.ok, false);
+  assert.equal(result.ack.reason, 'FACILITY_MISMATCH'); // CTR is CENTER's
 });
 
 // ── End-to-end HANDOFF across the wire-message boundary ──────────────────

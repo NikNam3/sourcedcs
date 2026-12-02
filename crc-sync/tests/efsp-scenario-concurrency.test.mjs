@@ -143,7 +143,7 @@ test('SCENARIO a client that missed a few updates gets a delta, not a whole snap
   const first = airborneDeparture(efsp, c, { ...DEPARTURE_FLIGHT_DATA, callsign: 'LAG1' });
   airborneDeparture(efsp, c, { ...DEPARTURE_FLIGHT_DATA, callsign: 'LAG2' });
 
-  const resync = efsp.handleMessage(c.AP.session, { type: 'efsp-resync', lastBoardSeq: before, boardEpoch: efsp.snapshotFor().boardEpochByFacility.INCIRLIK });
+  const resync = efsp.handleMessage(c.AP.session, { type: 'efsp-resync', facilityId: 'INCIRLIK', lastBoardSeq: before, boardEpoch: efsp.snapshotFor().boardEpochByFacility.INCIRLIK });
   assert.equal(resync.ack.answer, 'delta', 'inside the ring buffer, so a delta');
   const ids = resync.ack.strips.updated.map(s => s.stripId);
   assert.ok(ids.includes(first.stripId));
