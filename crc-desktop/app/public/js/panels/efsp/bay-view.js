@@ -15,6 +15,7 @@ import { _moveStrip } from './bay/dispatch.js';
 import { _clearSelectedStrip, _selectedStripId } from './bay/selection.js';
 import { setStripSigner } from './bay/strip-signer.js';
 import { _stripElNeedsRebuild, _stripRenderSignature } from './bay/strip-signature.js';
+import { isReleaseSectionEl, renderReleaseSection } from './release/release-section.js';
 
 // Bay/Rack rendering + Pointer Events drag (guide §7.1-7.2, §7.5). DOM-only
 // — not unit tested (crc-desktop's test suite has no DOM harness; see the
@@ -97,6 +98,8 @@ export function renderBay(container, bayId) {
       existingRackEls.set(el.dataset.rackId, el);
     } else if (el.classList.contains('efsp-bay-view') && el.dataset.bayId === bayId) {
       // This Bay's descriptor view (bay-views.js) is kept, so a control the controller is in survives a re-render.
+    } else if (isReleaseSectionEl(el) && el.dataset.bayId === bayId) {
+      // The release section (crc-sync docs/adr/0174) is kept too: renderReleaseSection replaces or removes it.
     } else {
       el.remove(); // a different Bay's leftover Rack (or a Rack no longer in this Bay's rackIds)
     }
@@ -112,6 +115,8 @@ export function renderBay(container, bayId) {
 
   // The Bay's descriptor view (crc-sync docs/adr/0093): the pattern board, the FINAL panel or the SFA rotation header.
   renderBayDescriptorView(container, bay);
+  // Departure's release section (crc-sync docs/adr/0174): the switch row, the request cards and the released lines.
+  renderReleaseSection(container, bay);
 
   container.scrollTop = scrollTop;
   if (focusedStripId && activeEl && !container.contains(activeEl)) {
@@ -280,4 +285,4 @@ export function _setRenderBayForTest(fn) { renderBay = fn; }
 // The signature reads strip-view.js's alerts, which imports strip-element.js, so the element builder is handed it here.
 setStripSigner(_stripRenderSignature);
 
-onEfspChanged(['snapshot', 'board', 'ack', 'bays', 'selection', 'correlations', 'marsa', 'alerts'], () => renderAllOpenEfspBays(), { order: ORDER.BAYS });
+onEfspChanged(['snapshot', 'board', 'ack', 'bays', 'selection', 'correlations', 'marsa', 'alerts', 'releases'], () => renderAllOpenEfspBays(), { order: ORDER.BAYS });

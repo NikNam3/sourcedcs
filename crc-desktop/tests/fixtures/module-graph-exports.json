@@ -1594,7 +1594,17 @@
    "patternConversionsFor",
    "stateDisplayLabel"
   ],
+  "panels/efsp/release/release-card.js": [
+   "buildReleaseCard",
+   "clearReleaseDraft"
+  ],
+  "panels/efsp/release/release-lines.js": [
+   "buildReleaseLines"
+  ],
   "panels/efsp/release/release-messages.js": [],
+  "panels/efsp/release/release-modes-view.js": [
+   "buildReleaseModesRow"
+  ],
   "panels/efsp/release/release-notice.js": [
    "_resetReleaseNoticeForTest",
    "dismissReleaseNotice",
@@ -1613,6 +1623,12 @@
    "showsSwitchRow",
    "waitingAt"
   ],
+  "panels/efsp/release/release-section.js": [
+   "RELEASE_SECTION_CLASS",
+   "buildReleaseSection",
+   "isReleaseSectionEl",
+   "renderReleaseSection"
+  ],
   "panels/efsp/release/release-send.js": [
    "sendEfspReleaseMutation"
   ],
@@ -1627,6 +1643,9 @@
    "noteReleaseRecord",
    "replaceReleases",
    "switchChangesBetween"
+  ],
+  "panels/efsp/release/release-tab-mark.js": [
+   "releaseWaitingMark"
   ],
   "panels/efsp/release/release-takeoff.js": [
    "REQUEST_RELEASE_LABEL",

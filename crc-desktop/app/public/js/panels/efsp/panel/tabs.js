@@ -13,6 +13,7 @@ import { setOpenEfspBays } from '../bay/open-bays.js';
 import { renderCarrierBanner } from '../carrier-panel.js';
 import { getEfspPosition } from '../efsp-state.js';
 import { isCombinedAtLocal, formatFrequencies } from '../combination-rules.js';
+import { releaseWaitingMark } from '../release/release-tab-mark.js';
 
 // Search Bay (guide §4.3 rule 2, defect D2 — "the longest ground-control
 // dwells occurred searching the Pending bay"). A client-local pseudo-Bay,
@@ -195,6 +196,7 @@ function _renderBayTabs() {
     _fillTabLabel(tab, isSearchBay ? `🔍 ${_searchQuery}` : isWithBay ? 'with AIC/JTAC' : bay.bayId,
       isSearchBay || isOpsFiledBay ? null : isWithBay ? efspLinesWithOthers(bay.positionId).length : _stripCountForBay(bay.bayId), unseen, 'pill');
     if (isWithBay) tab.title = 'Lines you have handed to AIC or JTAC. You answer CTR\'s TOFI exit for them here.';
+    releaseWaitingMark(tab, bay); // crc-sync docs/adr/0174: release requests waiting for this Bay's Position
     // A Bay-tab drop target picks the EXACT Bay (rather than the
     // Position's default one) — see bay-view.js's _finishDrag. Search is a
     // client-local pseudo-Bay (guide §4.3), so it deliberately does NOT
@@ -310,3 +312,12 @@ function _refreshPositionTabMarks() {
 
 // A tab switch from outside this module (the arrivals line, a scramble row) marks 'tabs' (efsp-change-bus.js).
 onEfspChanged(['tabs'], () => _renderPositionTabs(), { order: ORDER.PANEL });
+// A release request came or went (crc-sync docs/adr/0174): only the marks on the Bay tabs change.
+onEfspChanged(['releases'], () => {
+  if (!_bayTabsEl || !_bayTabsEl.children) return;
+  const bays = _positionsWithBays()[_activePositionTab] || [];
+  for (const tab of _bayTabsEl.children) {
+    const bay = tab.dataset && bays.find(b => b.bayId === tab.dataset.bayId);
+    if (bay) releaseWaitingMark(tab, bay);
+  }
+}, { order: ORDER.PANEL });
