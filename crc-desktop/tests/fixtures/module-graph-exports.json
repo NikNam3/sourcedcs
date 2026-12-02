@@ -667,6 +667,12 @@
    "_efspDrag",
    "_onStripPointerDown"
   ],
+  "panels/efsp/bay/nla-press.js": [
+   "UNKNOWN_FACILITY",
+   "nlaPickOp",
+   "nlaPress",
+   "transferChoiceTargets"
+  ],
   "panels/efsp/bay/open-bays.js": [
    "_isPseudoBayId",
    "_openBayContainers",
@@ -734,6 +740,10 @@
   ],
   "panels/efsp/bay/popovers/marsa.js": [
    "_openMarsaPopover"
+  ],
+  "panels/efsp/bay/popovers/receiver-pick.js": [
+   "_openReceiverPickPopover",
+   "receiverPickSendLabel"
   ],
   "panels/efsp/bay/popovers/remarks.js": [
    "REMARKS_MAX_LENGTH",

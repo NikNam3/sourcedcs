@@ -88,17 +88,20 @@ export function besideOwnerActingPosition(strip, op, held, nonOwnerBlockWrites) 
 }
 
 /**
+ * @param {object} strip
+ * @param {{op?: {kind:'InvokeNla', toPositionId?: string}, onAck?: Function}} [o] the op (bay/nla-press.js; a picked
+ *   receiver rides in it as `toPositionId`) and the popover's ack callback
  * @returns {boolean} whether a Mutation was actually sent — the caller uses it
  *   to give the press its <50ms feedback (§7.9) without lying about a press
  *   that went nowhere.
  */
-export function _invokeNla(strip) {
+export function _invokeNla(strip, { op = { kind: 'InvokeNla' }, onAck } = {}) {
   const actingPositionId = _resolveActingPositionId(strip);
   if (!actingPositionId) return false;
   // F-101 — board-wide, because the Strip this press lands on after a reflow
   // is not the Strip the previous press was about. See _swallowRepeatAdvance.
   if (_swallowRepeatAdvance()) return false;
-  sendEfspMutation(actingPositionId, strip, { kind: 'InvokeNla' });
+  sendEfspMutation(actingPositionId, strip, op, { onAck });
   return true;
 }
 
