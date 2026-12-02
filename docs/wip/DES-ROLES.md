@@ -155,6 +155,13 @@ on the wire), §4.3, §4.5's `displayOrder` and §4.4's `set-positions` rule. 01
 only in the facility directory adds a Facility; a Facility's id is its file's `facility` key, so removing a file removes
 the Facility; the freeze golden hashing each facility file was re-recorded once (the two keys).
 
+**Slice 2 is done** (branch `roles-s2`, 2026-12-02, plan `docs/wip/ROLES-PLAN-S2.md`). Its calls: the module-level
+permission predicates are gone (`createPermission` answers for a Position); a Position with the receiving role is not a
+sender; `position-store.js` needed no change; the ARRIVAL INBOUND `CENTER` literal went here (no LC receiver); a drag
+to another Position's Bay is not checked against `receivers`; the client keeps id-keyed mirrors and the parity tests
+expand the server's role tables (`expandRoles`) until slice 4; the client does not yet offer `transferChoices` (slice 4).
+The freeze mutation goldens moved wholesale for §4.6 (one shared cmid counter); the real change is the one LC cell.
+
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,
    start-up checks. ADR 0172. No rule changes. Plan: `docs/wip/ROLES-PLAN-S1.md`.
