@@ -239,8 +239,9 @@ test('canActOnState has exactly three parameters — same D21 guard shape, never
 // cross-Facility replicas entirely and never anticipated a second
 // Facility holding its own HANDED_OFF copy). Every other row still
 // matches the guide exactly. Same precedent ARRIVAL_STATE_OWNERS.INBOUND
-// already set for the reverse direction (docs/adr/0014).
-test('DEPARTURE_STATE_OWNERS matches guide §3.4\'s "normally owned by" column, except HANDED_OFF\'s documented WP4A extension', () => {
+// already set for the reverse direction (docs/adr/0014). LC joined it too
+// (docs/wip/DES-ROLES.md §4.6): the tower drops its own copy.
+test('DEPARTURE_STATE_OWNERS matches guide §3.4\'s "normally owned by" column, except HANDED_OFF\'s documented WP4A and §4.6 extensions', () => {
   assert.deepEqual(DEPARTURE_STATE_OWNERS, {
     PROPOSED: ['OPS'],
     PENDING_CLEARANCE: ['CD'],
@@ -251,7 +252,7 @@ test('DEPARTURE_STATE_OWNERS matches guide §3.4\'s "normally owned by" column, 
     RUNWAY_QUEUE: ['LC'],
     LUAW: ['LC'],
     DEPARTED: ['LC'],
-    HANDED_OFF: ['AP', 'CTR'],
+    HANDED_OFF: ['AP', 'CTR', 'LC'],
   });
 });
 

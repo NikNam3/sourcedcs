@@ -51,7 +51,9 @@ const DEPARTURE_STATE_OWNERS = {
   // ctr-ap-coordination — had NO way to ever be cleared: NLA's Drop
   // button rendered but stayed permanently disabled (canActOnState denied
   // to CTR), found in live testing.
-  HANDED_OFF:        [ROLES.AP, ROLES.CTR],
+  // LC added (docs/wip/DES-ROLES.md §4.6): the tower drops its copy after a cross-Facility `departureHandoff`. LC still
+  // has no HANDOFF grant; this lets it act on the state (Drop), nothing more.
+  HANDED_OFF:        [ROLES.AP, ROLES.CTR, ROLES.LC],
   // DROPPED is terminal — no NLA exists for it, so no entry is needed.
 };
 
