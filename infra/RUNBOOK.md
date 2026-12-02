@@ -465,13 +465,14 @@ frequency from the first step until the release: the old crc-sync writes its sta
   the APRT panel, which checks the VHF band; the FREQUENCIES panel only shows them. A hand put on `ATIS-VHF` skips that
   check (the ATIS loop then skips an out-of-band value with a warning).
 
-## Adding or removing a Facility (an airfield) (crc-sync ADR 0172)
+## Adding or removing a Facility, such as an airfield (crc-sync ADR 0172)
 
 A Facility is one `efsp-facility-<name>.json` file. No client release is needed: crc-desktop reads the Facilities,
 their Positions, roles and topology from the snapshot.
 
 - **Adding.** Put the file in the facility directory (`CRCSYNC_EFSP_FACILITY_DIR`, default `state/`, the
-  `crc-sync-state` volume) and restart crc-sync. Its id is the file's `facility` key. Every Position needs a
+  `crc-sync-state` volume) and run `docker compose restart crc-sync` (it keeps the container, so it is not the
+  recreate the Deploy workflow owns). Its id is the file's `facility` key. Every Position needs a
   `positionRoles` entry. A Facility that exists only on the server uses a `displayOrder` of 100 or more, so a later
   shipped file cannot take its number (two files with one `displayOrder` stop start-up).
 - **The topology keys**, Position ids of another Facility, each keyed by one of the file's own Positions:
@@ -484,9 +485,14 @@ their Positions, roles and topology from the snapshot.
   - `consolidation` (existing) may now name another Facility's Position: it is offered the hat.
   The other Facility's file needs no change for a departure or an arrival. A name no loaded file has stops start-up,
   with the file and the reason in the log.
-- **Removing.** Delete the file and restart: removing a file removes its Facility. A name in another file that pointed
-  at it then stops start-up. TACTICAL cannot be removed alone: CENTER's `tofiPartners` names TAC_C2 and GCI (and
-  TACTICAL's names CTR). Remove the names first, with a facility-directory copy of the other file.
+- **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together. A directory copy
+  replaces only the shipped file of the same name.
+  - A Facility whose file is only in the facility directory: delete the file and run `docker compose restart
+    crc-sync`. The Facility is gone.
+  - Deleting a directory copy of a shipped file does not remove that Facility: the shipped file comes back.
+  - A shipped Facility (TACTICAL, for example) goes only with a release that removes its file from `config/`. The
+    names in other files that point at it go in the same release or earlier, since a name with no Position stops
+    start-up. For TACTICAL that is CENTER's `tofiPartners` (TAC_C2 and GCI).
 - A facility-directory copy of a shipped file replaces it whole (ADR 0048). A copy made before slice 4 has none of the
   three keys: it starts, but loses the shipped topology (for INCIRLIK, AP's departures and arrivals with CTR). Add the
   keys to it or delete it.
