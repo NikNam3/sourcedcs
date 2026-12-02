@@ -1435,6 +1435,8 @@
 /* §9.4 (crc-sync's docs/adr/0062): the MTR group starts its own row, so it
    lines up Strip to Strip. Every group begins with 9G-MTR (strip-fields.js). */
 .efsp-strip-fields > .efsp-field:has(> .efsp-block-9G-MTR) { grid-column-start: 1; }
+/* A Position's fixed rows (strip-fields.js FACE_ROW_STARTS_BY_POSITION): the row's first field starts in column 1. */
+.efsp-strip-fields > .efsp-field.efsp-field-row-start { grid-column-start: 1; }
 .efsp-strip .efsp-block-label {
   display: flex;
   gap: 5px;
@@ -1928,7 +1930,10 @@
   text-overflow: ellipsis;
 }
 .efsp-strip .efsp-expanded-row { min-width: 0; }
-.efsp-strip .efsp-expanded-value { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+/* The value takes the rest of the row (human 2026-12-02: every expanded value was cut in a row wide enough for it). Sized
+   to its own text, the cell's editable child (padded, max-width 100% - 2px of that same width) always lost the last few
+   pixels to the ellipsis. */
+.efsp-strip .efsp-expanded-value { flex: 1 1 auto; min-width: 0; max-width: 100%; }
 .efsp-strip .efsp-expanded-value > .efsp-block { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* U2: the remarks row, the row above the route (U-STRIP-FACE) and only when there are remarks. One line, never taller:

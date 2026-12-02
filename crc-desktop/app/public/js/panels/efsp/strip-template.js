@@ -972,12 +972,43 @@ const OVERFLIGHT_TITLES = {
 };
 
 // crc-sync docs/adr/0146: the VFR strip's cells, named as the FAA names them where it does.
+// The Blocks every strip type shares, named the same way everywhere (human 2026-12-02: every label has a hover).
+const COMMON_TITLES = {
+  '2': 'Revision number', '4': 'Computer identification number', '4A': 'Remove indicator (ours)',
+  '5': 'Beacon code assigned', '9E': 'Remarks', '25': 'Strip state (ours)', '26': 'Next logical action (ours)',
+  '3G': 'Ordnance state (ours, military)',
+};
+
 const VFR_TITLES = {
+  ...COMMON_TITLES,
+  '1': 'Aircraft identification', '3': 'Number of aircraft, wake category indicator, type of aircraft',
+  '22': 'Frequency (ours)',
   '5': 'Beacon code, if one was given (JO 7110.65BB 5-2-7; a primary target needs none)',
   '7A': 'VFR, and the altitude assigned to it (ERAM data block VFR/055)',
   '9A-VECTOR': 'Assigned heading (ours)',
   '9A-SPEED': 'Speed assignment (ours)',
   '8A': 'Runway (ours)',
+};
+
+// MISSION, carrier and FINAL have no FAA strip (above): their names are ours, from the ATO and the carrier's own words.
+const MISSION_TITLES = {
+  ...COMMON_TITLES,
+  'M1': 'Mission number (ATO AMSNDAT; ours)', 'M2': 'Package (ATO; ours)', 'M3': 'Callsign (ours)',
+  'M4': 'Beacon code assigned (ours)', 'M5': 'Controlling agency (ATO; ours)',
+  'M6': 'Vul window start, UTC HHMM (ours)', 'M7': 'Vul window end, UTC HHMM (ours)', 'M8': 'Remarks (ours)',
+  'M25': 'Strip state (ours)', 'M26': 'Next logical action (ours)',
+};
+const CARRIER_TITLES = {
+  ...COMMON_TITLES,
+  'C1': 'Callsign (ours)', 'C2': 'Aircraft type (ours)', 'C18': 'Side number (ours: the carrier names a flight by it)',
+  'C20': 'Departure radial, degrees magnetic (ours)', 'C12': 'Fuel state, pounds (ours)',
+  'C7': 'Angels: the marshal altitude, thousands of feet (ours)', 'C8': 'Expected approach time, the push, UTC HHMM (ours)',
+  '7A': 'Assigned altitude (ours)', '9A-VECTOR': 'Assigned heading (ours)', '9A-SPEED': 'Speed assignment (ours)',
+};
+const FINAL_TITLES = {
+  ...COMMON_TITLES,
+  'C1': 'Callsign (ours)', 'C2': 'Aircraft type (ours)',
+  '7A': 'Assigned altitude (ours: the final controller\'s)', '9A-VECTOR': 'Assigned heading (ours: the final controller\'s)',
 };
 
 function _titlesFor(map, titles) {
@@ -990,8 +1021,10 @@ export const BLOCK_TITLES = {
   ARRIVAL: _titlesFor(ARRIVAL_BLOCK_MAP, ARRIVAL_TITLES),
   OVERFLIGHT: _titlesFor(OVERFLIGHT_BLOCK_MAP, OVERFLIGHT_TITLES),
   VFR: _titlesFor(VFR_BLOCK_MAP, VFR_TITLES),
-  MISSION: { M6: 'Vul window start, UTC HHMM (ours)', M7: 'Vul window end, UTC HHMM (ours)' },
-  CV_LAUNCH: { C20: 'Departure radial, degrees magnetic (ours)' },
+  MISSION: _titlesFor(MISSION_BLOCK_MAP, MISSION_TITLES),
+  CV_LAUNCH: _titlesFor(CV_LAUNCH_BLOCK_MAP, CARRIER_TITLES),
+  CV_RECOVERY: _titlesFor(CV_RECOVERY_BLOCK_MAP, CARRIER_TITLES),
+  FINAL: _titlesFor(FINAL_BLOCK_MAP, FINAL_TITLES),
 };
 
 // ── §10.5's source on hover (docs/adr/0073) ─────────────────────────────────

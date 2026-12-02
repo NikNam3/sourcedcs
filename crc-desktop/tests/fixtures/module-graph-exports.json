@@ -570,6 +570,10 @@
    "surveillanceHintsForStrip",
    "tofiRegimeAlertForFlightData"
   ],
+  "panels/efsp/altitude-text.js": [
+   "stripAltitudeText",
+   "typedAltitudeText"
+  ],
   "panels/efsp/annotation-editor.js": [
    "applyAnnotationLocally"
   ],
@@ -1647,16 +1651,20 @@
    "tofiExitSignatureFor"
   ],
   "panels/efsp/strip-fields.js": [
+   "ALTITUDE_FIELD_SPANS",
    "CASE_I_HIDDEN_BLOCKS",
    "COMPACT_BLOCKS_BY_POSITION",
    "COMPACT_BLOCKS_BY_STRIP_TYPE",
    "COMPACT_BLOCKS_SHARED",
+   "FACE_ROW_STARTS_BY_POSITION",
    "FIELD_SPANS",
    "MTR_BLOCKS_BY_POSITION",
    "ORDNANCE_WHEN_SET",
    "VFR_RUNWAY_BLOCK",
+   "WHEN_SET_BLOCKS",
    "compactBlocksFor",
    "faceLayoutFor",
+   "faceRowStartsFor",
    "fieldSpanFor",
    "isCarrierStrip",
    "isOrdnanceSet",

@@ -10,8 +10,12 @@ export const PATTERN_POSITION = 'LC';
 /** The ARRIVAL state LC's Pattern Bay implies: the flight is in the visual pattern. */
 export const PATTERN_STATE = 'TRAFFIC_PATTERN';
 
-/** What the tab says instead of the raw state name: the grey IN PATTERN mark (dark cockpit, H115-H119). */
-export const STATE_DISPLAY_LABELS = { TRAFFIC_PATTERN: 'IN PATTERN' };
+/**
+ * What the tab says instead of the raw state name: the grey IN PATTERN mark (dark cockpit, H115-H119), and READY for a
+ * DEPARTURE's PUSHBACK, the cleared flight with GC before pushback or taxi (not every aircraft pushes back; the human
+ * 2026-12-02). The wire keeps PUSHBACK until it is renamed on the server, after the roles redo (docs/wip/DES-ROLES.md).
+ */
+export const STATE_DISPLAY_LABELS = { TRAFFIC_PATTERN: 'IN PATTERN', PUSHBACK: 'READY' };
 
 /** The tab's state words for a Strip. */
 export function stateDisplayLabel(state) {

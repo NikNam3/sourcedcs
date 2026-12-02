@@ -265,12 +265,15 @@ test('the Blocks the release and airspace sorties depend on are on the Strips of
   // Each of these gates a scenario: the release state and void time drive
   // §3.8's holds at the airfield, and 22 is the frequency a flight is approved
   // onto by AP or CTR, who also own the TOFI fields.
+  // 14A and 5A only while they say something (strip-fields.js WHEN_SET_BLOCKS), so the flight here has a hold and a
+  // degradation; a departure's FREQ is off AP's and CTR's face (human 2026-12-02).
   const want = {
     CD: ['14A', '14D'], GC: ['14A', '14D'],
-    AP: ['22', 'SREG', '5A', '14A'], CTR: ['22', '24A', 'SREG', 'IFR', 'RSVC', '5A', '14A'], // 14A at AP/CTR: UI-A U5
+    AP: ['SREG', '5A', '14A'], CTR: ['24A', 'SREG', 'IFR', 'RSVC', '5A', '14A'], // 14A at AP/CTR: UI-A U5
   };
+  const held = { identity: { trackDegradationFlag: 'MODE_C_FAILED' }, filed: {}, assigned: { departureRelease: 'HOLD_FOR_RELEASE' } };
   for (const [positionId, blocks] of Object.entries(want)) {
-    const compact = compactBlocksFor('DEPARTURE', positionId);
+    const compact = compactBlocksFor('DEPARTURE', positionId, held);
     for (const blockId of blocks) assert.ok(compact.includes(blockId), `Block ${blockId} is not on ${positionId}'s Strip`);
   }
 });
@@ -470,6 +473,9 @@ const FDR = {
   // seeds it, not left off, so the Strip renders what a real one would.
   military: { ordnanceState: 'CLEAN', hookRequired: false, alertStatus: 'NONE', mtr: {} },
 };
+
+// DEGR (5A) is on a departure face only once a degradation is flagged (strip-fields.js WHEN_SET_BLOCKS, human 2026-12-02).
+const FDR_DEGR = { ...FDR, identity: { ...FDR.identity, trackDegradationFlag: 'MODE_C_FAILED' } };
 
 /** The rendered cell for one Block, by its data-block attribute. */
 function blockCell(el, blockId) {
@@ -2010,7 +2016,7 @@ test('arrowing through an enum picker chooses nothing — Enter does', async () 
   // Chromium fires 'change' for every arrow press on a closed <select>, so
   // committing on 'change' amended a clearance the instant a controller
   // pressed ↓ to see the options, and took the picker away with it (F-205).
-  const { el, sent } = await renderStrip({ strip: stripAt({ ownerPositionId: 'CTR' }), flightData: FDR, signedOn: ['CTR'] });
+  const { el, sent } = await renderStrip({ strip: stripAt({ ownerPositionId: 'CTR' }), flightData: FDR_DEGR, signedOn: ['CTR'] });
   const select = openEnum(el, '5A');
 
   fire(select, 'keydown', { key: 'ArrowDown' });
@@ -2025,7 +2031,7 @@ test('arrowing through an enum picker chooses nothing — Enter does', async () 
 });
 
 test('a pointer pick still commits on change — that gesture IS the choice', async () => {
-  const { el, sent } = await renderStrip({ strip: stripAt({ ownerPositionId: 'CTR' }), flightData: FDR, signedOn: ['CTR'] });
+  const { el, sent } = await renderStrip({ strip: stripAt({ ownerPositionId: 'CTR' }), flightData: FDR_DEGR, signedOn: ['CTR'] });
   const select = openEnum(el, '5A');
   select.value = 'FAIL';
   fire(select, 'change');
@@ -2054,7 +2060,7 @@ test('"—" is offered only where the server accepts a clear, and clears with ""
 
   // 5A's cleared value is 'NONE', already one of its own options, so there is
   // nothing for "—" to do once the Block is set.
-  const fixed = await renderStrip({ strip, flightData: FDR, signedOn });
+  const fixed = await renderStrip({ strip, flightData: FDR_DEGR, signedOn });
   const degr = openEnum(fixed.el, '5A');
   assert.equal(blankOption(degr), undefined, '"—" is offered on a Block it can never clear');
   degr.value = '';

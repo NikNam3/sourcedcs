@@ -4,13 +4,14 @@ import { getCurrentEfspRefusal } from '../panel/refusal.js';
 import {
   CONFIRM_VACATED_ELIGIBLE_BLOCKS, blockValueHintFor, editRedirectFor, enumSelectOptionsFor, blockInputPlaceholderFor,
   hasActiveAnnotationEntry, isBlockEditable, isBooleanToggleBlock, isEnumBlockClearable, resolveBlockValue,
-  isCycleBlock, cycleBlockLabel, nextCycleValue, formatVfrAltitude
+  isCycleBlock, cycleBlockLabel, nextCycleValue, formatVfrAltitude, BLOCK_MAPS
 } from '../strip-template.js';
 import { getEfspFlightData, getEfspStrip } from '../efsp-state.js';
 import { sendEfspMutation } from '../efsp-ws.js';
 import { isVfrStrip } from '../vfr.js';
 import { _resolveActingPositionId } from './dispatch.js';
 import { isFullRowBlock, oneLine } from '../route-row.js';
+import { stripAltitudeText, typedAltitudeText } from '../altitude-text.js';
 
 
 /**
@@ -72,9 +73,18 @@ export function _blockLabel(flightData, strip, blockId) {
   const { value } = resolveBlockValue(blockId, flightData, strip);
   // crc-sync docs/adr/0146: the VFR strip says VFR in its altitude cell (ERAM's VFR/055); the edit still shows the value.
   if (strip && strip.stripType === 'VFR' && blockId === '7A') return formatVfrAltitude(value);
+  // SEP REG with no regime picked is ATC: every crc-sync reader takes an empty regime as ATC separating (docs/adr/0102).
+  if (blockId === 'SREG' && (value == null || value === '')) return 'ATC';
   if (value == null || value === '') return '';
   if (typeof value === 'boolean') return value ? '✓' : '';
+  // An assigned altitude block in strip form, 160B180 (altitude-text.js).
+  if (_isAltitudeBlock(strip, blockId)) return stripAltitudeText(String(value));
   return String(value);
+}
+
+function _isAltitudeBlock(strip, blockId) {
+  const map = BLOCK_MAPS[(strip && strip.stripType) || 'DEPARTURE'];
+  return !!(map && map[blockId] && map[blockId].interlock === 'ALTITUDE');
 }
 
 /**
@@ -457,6 +467,13 @@ function _startBlockEdit(strip, blockId, span, draft) {
       const at = input.selectionStart;
       input.value = flat;
       if (typeof at === 'number' && input.setSelectionRange) input.setSelectionRange(at, at);
+    });
+  }
+  // An altitude block typed as flight levels (FL160-FL180) is written the strip's way once both are complete (altitude-text.js).
+  if (_isAltitudeBlock(strip, sendBlockId)) {
+    input.addEventListener('input', () => {
+      const short = typedAltitudeText(input.value);
+      if (short !== input.value) input.value = short;
     });
   }
   const placeholder = blockInputPlaceholderFor(blockId); // T31 a: the format before a refusal, not after
