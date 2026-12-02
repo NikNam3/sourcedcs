@@ -23,6 +23,7 @@ const ALLOWED = {
   'crc-sync/src/efsp/authority/op-kinds.js': 'a comment: ConvertToArrival is a DEPARTURE Strip at HANDED_OFF (Role named)',
   'crc-sync/src/efsp/nla-handoff.js': 'comments on a DEPARTURE Strip going to HANDED_OFF on its cross-Facility handoff (strip type named; the code reads the NLA result, not a bare state)',
   'crc-sync/src/efsp/receipt-bay.js': 'a comment on the Marshal holding an ARRIVAL at INBOUND (strip type named; the code places by the minted replica, not a bare state)',
+  'crc-desktop/app/public/js/panels/efsp/panel/create-strip-origins.js': 'each origin row pairs INBOUND with its stripType ARRIVAL, the Bay found by impliesState for that type (Role-aware by construction)',
   'crc-sync/src/efsp/authority/strip-types/departure.js': 'the DEPARTURE Role family: its own states, owners and NLA',
   'crc-sync/src/efsp/authority/strip-types/arrival.js': 'the ARRIVAL Role family: its own states, owners and NLA',
   'crc-sync/src/efsp/authority/strip-types/overflight.js': 'the OVERFLIGHT Role family: its own states, owners, NLA and replica/sender states',
