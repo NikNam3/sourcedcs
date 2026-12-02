@@ -1814,7 +1814,11 @@ disagree. The release store is the sixth synced store (`releases`); its family i
 (`efsp.reconcileReleases`). Traps:
 1. **A request's rev outlives the request** in memory (`_closedRevs`), so an answer to a closed and re-opened request is
    `STALE_REV`. A restart starts a new store epoch, which every client resyncs on.
-2. **No release Position present** closes an unanswered request; the flight stays held (`RELEASE_REQUIRED`).
+2. **No release Position present** (none staffed, none consolidated): the field's ON_REQ ends go back to AUTO, and its
+   open and held requests are released standing with `answer.by: null` (`release/release-unstaffed.js`, run first in
+   every reconcile; audit op `SystemReleaseModeAuto`, actor `system`, reason `NO_RELEASE_POSITION`). Decision H189 (3c)
+   amends ADR 0174 here: a returning release controller sets ON_REQ again by hand. The closing of an OPEN request with
+   nobody to answer it is still there, for a request on an end that was AUTO already.
 3. **`impliesState` is checked against the strip types' states** (`facility-schema.js`): a `state/` copy keeping
    `cd-held` or `PUSHBACK` stops start-up rather than mounting nothing.
 4. The crc-desktop contract test lists the release frames as not yet handled until the client lane lands
