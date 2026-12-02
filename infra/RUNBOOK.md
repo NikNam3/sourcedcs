@@ -478,13 +478,19 @@ their Positions, roles and topology from the snapshot.
 - **The topology keys**, Position ids of another Facility, each keyed by one of the file's own Positions:
   - `departureHandoff`: where a departure goes when it leaves (`{ "AP": "CTR" }`). A field with no AP names its LC
     (`{ "XX_LC": "CTR" }`): LC's DEPARTED press then hands the departure straight to CTR, and is inhibited while CTR is
-    not staffed or covered.
+    not staffed or covered. With a degraded track the press is inhibited too (the HANDOFF needs a note, which the press
+    has none of): hand the departure verbally and drop the Strip (a known limit).
   - `arrivalFrom`: who may hand this Position an arrival (`{ "AP": ["CTR"] }`). Without it, CTR cannot hand the field
     an arrival (`NOT_IN_TOPOLOGY`).
   - `tofiPartners`: TOFI counterparts, of a role TOFI pairs with.
   - `consolidation` (existing) may now name another Facility's Position: it is offered the hat.
-  The other Facility's file needs no change for a departure or an arrival. A name no loaded file has stops start-up,
-  with the file and the reason in the log.
+  The other Facility's file needs no change for a departure, or for an arrival from CTR. A Position that receives an
+  arrival names its senders in its own `arrivalFrom`, though: a new AP handing arrivals to CV_MARSHAL needs CARRIER's
+  `arrivalFrom` to name it. CARRIER is a shipped file, so that means a `state/` copy of it, and a copy replaces the
+  shipped file whole: it no longer follows the shipped file's updates, and each release's changes to it are yours to
+  carry over. A name no loaded file has stops start-up, with the file and the reason in the log.
+- **Racks.** The Racks of a Bay a controller creates a Strip in must be named `main` for now: the client sends
+  `rackId: 'main'` (deferred).
 - **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together. A directory copy
   replaces only the shipped file of the same name.
   - A Facility whose file is only in the facility directory: delete the file and run `docker compose restart

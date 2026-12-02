@@ -95,7 +95,11 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   `departureHandoff` Position in another Facility: HANDED_OFF plus a HANDOFF PROPOSE in one Mutation, as the owner
   (`nla-handoff.js`; LC still holds no HANDOFF grant). Only targets present in their own Facility count (staffed, or
   consolidated at a staffed Position). With none present the press is inhibited, not refused on press. Several are
-  `transferChoices`. A staffing change in the other Facility re-sends the Strips whose status it moved. Shipped
+  `transferChoices`. The status names the targets (`handoffTo: [{ facilityId, positionId }]`), which the client labels
+  "Hand Off to <id>", or "Hand Off…" with the picker for several. It runs the PROPOSE's own offer checks
+  (`handoff-offer.js`: track degradation, the ADR 0122 guards), so a press the PROPOSE would refuse is inhibited with
+  that reason. Known limit: the press carries no note, so with a degraded track the departure is handed verbally and
+  the Strip dropped. A staffing change in the other Facility re-sends the Strips whose status it moved. Shipped
   INCIRLIK is unchanged: LC still transfers to AP.
 - **Cross-Facility hat.** `consolidation` may name another Facility's Position: a list naming CTR offers CTR the hat
   when no earlier member is staffed. Each Facility's Position store asks the other Facility's store about a Position it
@@ -103,7 +107,9 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   transfer to it and for the cross-Facility DEPARTED handoff. Every hat offer carries its `facilityId`, and the client
   signs on to the offered Position with it (`combination-rules.js` `hatRows`). An offer without one is a wire error:
   it is refused locally, never signed on at the taker's own Facility. A sign-on that moves another Facility's offers
-  sends that Facility's Positions again.
+  sends that Facility's Positions again. Cross-Facility cover never auto-accepts: a controller covering another
+  Facility's Position still sees the proposal, since ADR 0162's at-once accept is within one Facility (`self-held.js`
+  asks the receiving Facility's store, which holds no Primary of another Facility's Position).
 - **The picker.** When a HANDOFF, a TOFI or a transfer (`transferChoices`, §3) has several receivers, the controller
   picks a Facility first. That select shows only when the receivers span more than one Facility, with nothing
   preselected. Then the controller picks a Position, or sees the one receiver as text; Send stays disabled until the
