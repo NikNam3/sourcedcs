@@ -130,7 +130,7 @@ test('SCENARIO civil round trip: Incirlik IFR departure -> CTR -> airspace hande
   strip = await advance(efsp, c.OPS, 'OPS', strip);  // PROPOSED -> PENDING_CLEARANCE, transfers to CD
   assert.equal(strip.ownerPositionId, 'CD');
   strip = jumpTo(efsp, c.CD, 'CD', strip, 'CLEARED');
-  strip = await advance(efsp, c.CD, 'CD', strip);    // -> PUSHBACK, transfers to GC
+  strip = await advance(efsp, c.CD, 'CD', strip);    // -> READY, transfers to GC
   assert.equal(strip.ownerPositionId, 'GC');
   strip = jumpTo(efsp, c.GC, 'GC', strip, 'TAXI');
   strip = await advance(efsp, c.GC, 'GC', strip);  // -> RUNWAY_QUEUE, transfers to LC

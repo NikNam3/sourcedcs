@@ -337,7 +337,7 @@ test('a VOID Strip leaving HELD before the deadline counts met; one left HELD pa
   const flightData = makeVoidFlightData(NOW + MIN);
   const m1 = makeMonitor({ strips: [got], flightData });
   m1.tick(NOW);
-  got.state = 'PUSHBACK';
+  got.state = 'READY';
   m1.tick(NOW + 30000);
   assert.deepEqual(m1.getComplianceStats(), { VOID_TIME_EXPIRED: { met: 1, missed: 0 } });
 

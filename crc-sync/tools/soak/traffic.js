@@ -74,7 +74,7 @@ const SCRIPT_WEIGHTS = [
 // When a state-only NLA stays inhibited, the controller does what the sortie
 // tests do (efsp-scenarios.test.mjs's jumpTo): set the state by hand.
 const NLA_FALLBACK = {
-  DEPARTURE: { PENDING_CLEARANCE: 'CLEARED', HELD: 'CLEARED', PUSHBACK: 'TAXI', RUNWAY_QUEUE: 'DEPARTED', LUAW: 'DEPARTED' },
+  DEPARTURE: { PENDING_CLEARANCE: 'CLEARED', HELD: 'CLEARED', READY: 'TAXI', RUNWAY_QUEUE: 'DEPARTED', LUAW: 'DEPARTED' },
   ARRIVAL: { HANDED_TO_TOWER: 'LANDED', FINAL: 'LANDED' },
   MISSION: { TASKED: 'AIRBORNE', AIRBORNE: 'ON_STATION', ON_STATION: 'OFF_STATION', OFF_STATION: 'RTB' },
   OVERFLIGHT: {},

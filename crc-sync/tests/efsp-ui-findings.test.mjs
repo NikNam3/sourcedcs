@@ -91,7 +91,7 @@ test('F-102: every NLA in the departure chain leaves the Strip in the Bay for it
   const walk = [
     ['OPS', 'cd-pending-clearance', 'PENDING_CLEARANCE'],
     ['CD',  'cd-cleared',           'CLEARED'],
-    ['CD',  'gc-pushback',         'PUSHBACK'],
+    ['CD',  'gc-pushback',         'READY'],
     ['GC', 'gc-taxi-out',         'TAXI'],
     ['GC', 'lc-runway-queue',     'RUNWAY_QUEUE'],
     ['LC', 'lc-runway-queue',     'LUAW'],
@@ -559,7 +559,7 @@ test('F-408: a release time passing is broadcast exactly once, and a second tick
   assert.equal(payload.facilityId, 'INCIRLIK');
   assert.equal(payload.strips.length, 1);
   assert.equal(payload.strips[0].stripId, strip.stripId);
-  assert.deepEqual(payload.strips[0].nla, { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(payload.strips[0].nla, { toState: 'READY', transferTo: 'GC' });
   assert.equal(payload.strips[0].facilityId, 'INCIRLIK', 'stamped like any other board-delta record');
 
   // And it does not keep saying so.

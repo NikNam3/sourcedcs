@@ -106,7 +106,7 @@ test('a departure on the ground side with a contact airborne for holdSec gets th
 });
 
 test('the chip is a hint and never a move: the Strip comes back byte-identical (§10.3)', () => {
-  const strips = [dep('PUSHBACK')];
+  const strips = [dep('READY')];
   const before = JSON.parse(JSON.stringify(strips));
   const { mon } = build({ strips, track: trk({ agl: 800, kt: 160 }) });
   for (let t = 0; t <= 300000; t += 1000) mon.tick(t);

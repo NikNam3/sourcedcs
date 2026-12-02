@@ -10,7 +10,7 @@ const { matchesStandingRelease } = require('../../release-envelope');
 const { _requireNow, _runwayInhibit, _handTo, _handOnward } = require('./nla-common');
 
 const DEPARTURE_STATES = [
-  'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI',
+  'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI',
   'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF', 'DROPPED',
 ];
 
@@ -37,7 +37,7 @@ const DEPARTURE_STATE_OWNERS = {
   PENDING_CLEARANCE: [ROLES.CD],
   CLEARED:           [ROLES.CD],
   HELD:              [ROLES.CD, ROLES.GC],
-  PUSHBACK:          [ROLES.GC],
+  READY:             [ROLES.GC],
   TAXI:              [ROLES.GC],
   RUNWAY_QUEUE:      [ROLES.LC],
   LUAW:              [ROLES.LC],
@@ -150,7 +150,7 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       if (flightData && flightData.assigned.departureRelease !== 'RELEASED') return { inhibited: 'a hold is in force' };
       // Alert-pad conflict (§9.6) is a flag from alert-scramble.js, never an
       // inhibit here — the guide's [GAP] (docs/adr/0070).
-      return _handTo(ctx, ROLES.GC, { toState: 'PUSHBACK' });
+      return _handTo(ctx, ROLES.GC, { toState: 'READY' });
 
     case 'HELD':
       if (flightData && flightData.assigned.departureRelease === 'RELEASE_TIME' && flightData.assigned.releaseTimeUtc && now < flightData.assigned.releaseTimeUtc) {
@@ -183,12 +183,12 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       }
       if (isVoidExpired(flightData, now)) return { inhibited: 'void time expired' };
       // HELD is jointly owned by CD and GC (DEPARTURE_STATE_OWNERS) since
-      // either may be the one holding it, but PUSHBACK is GC's alone —
+      // either may be the one holding it, but READY is GC's alone —
       // always transfer to GC here, a no-op reassignment when a GC already
       // held it (_handTo keeps it with that GC: no receiver is asked).
-      return _handTo(ctx, ROLES.GC, { toState: 'PUSHBACK' });
+      return _handTo(ctx, ROLES.GC, { toState: 'READY' });
 
-    case 'PUSHBACK':
+    case 'READY':
       // TAXI is still GC's own — state-only.
       return { toState: 'TAXI' };
 
@@ -253,7 +253,7 @@ const family = {
   // docs/adr/0099 §4 (H100 Q-SJ2): any live IFR Strip may split or join; `groundStates` are the states a split needs no assignment in
   splitEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),
   joinEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),
-  groundStates: ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
+  groundStates: ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
 };
 
 module.exports = {

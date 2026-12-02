@@ -347,7 +347,7 @@ test('S14 every strip type declares both eligibility keys and groundStates; ever
 
 test('S15 eligibility: every IFR type in a ground and an airborne state; MISSION, carrier types and DROPPED refused', () => {
   const elig = (t) => authority.formationEligibility(t);
-  assert.deepEqual(elig('DEPARTURE').split, ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF']);
+  assert.deepEqual(elig('DEPARTURE').split, ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF']);
   assert.deepEqual(elig('ARRIVAL').ground, ['LANDED', 'TAXI_IN']);
   assert.ok(elig('ARRIVAL').split.includes('INBOUND') && !elig('ARRIVAL').split.includes('DROPPED'));
   assert.deepEqual(elig('OVERFLIGHT').ground, []);

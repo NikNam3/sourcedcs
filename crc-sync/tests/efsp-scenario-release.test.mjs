@@ -49,7 +49,7 @@ test('SCENARIO a flight held for release cannot push until somebody releases it'
     kind: 'SetBlock', blockId: '14A', value: 'RELEASED',
   });
   const released = await advance(efsp, c.CD, 'CD', strip);
-  assert.equal(released.state, 'PUSHBACK');
+  assert.equal(released.state, 'READY');
   assert.equal(released.ownerPositionId, 'GC');
 });
 
@@ -123,7 +123,7 @@ test('SCENARIO an EDCT slot: inside the window it goes, outside it waits', async
   const window = efsp.flightDataStore.getFlightData(strip.flightDataId).assigned;
   assert.equal(window.edctWindowStartUtc, window.edctTimeUtc - 5 * MINUTE, '±5 minutes, derived');
   assert.equal(window.edctWindowEndUtc, window.edctTimeUtc + 5 * MINUTE);
-  assert.equal((await advance(efsp, c.CD, 'CD', strip)).state, 'PUSHBACK');
+  assert.equal((await advance(efsp, c.CD, 'CD', strip)).state, 'READY');
 
   // A second flight whose slot is an hour away is not going anywhere yet.
   const early = await cleared(efsp, c, 'EDCT2');

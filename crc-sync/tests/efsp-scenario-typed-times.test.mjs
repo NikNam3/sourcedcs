@@ -107,7 +107,7 @@ test('SCENARIO a release time typed as 14:00Z holds the flight until 1400, then 
 
   clock.set(zulu(14, 0));
   const pushed = await advance(efsp, c.CD, 'CD', fresh(efsp, strip));
-  assert.equal(pushed.state, 'PUSHBACK');
+  assert.equal(pushed.state, 'READY');
   assert.equal(pushed.ownerPositionId, 'GC');
 });
 
@@ -130,8 +130,8 @@ test('SCENARIO an EDCT typed as 1355 opens its window at 1350 and a CFR typed as
   assert.match(act(efsp, c.CD, 'CD', fresh(efsp, cfr), { kind: 'InvokeNla' }).detail, /call-for-release window is not open yet/);
 
   clock.set(zulu(13, 58));
-  assert.equal((await advance(efsp, c.CD, 'CD', fresh(efsp, cfr))).state, 'PUSHBACK');
-  assert.equal((await advance(efsp, c.CD, 'CD', fresh(efsp, edct))).state, 'PUSHBACK');
+  assert.equal((await advance(efsp, c.CD, 'CD', fresh(efsp, cfr))).state, 'READY');
+  assert.equal((await advance(efsp, c.CD, 'CD', fresh(efsp, edct))).state, 'READY');
 });
 
 // ── 4. a typo is refused, never stored ───────────────────────────────────

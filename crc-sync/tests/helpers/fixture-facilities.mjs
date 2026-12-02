@@ -47,7 +47,7 @@ export function departureBays(prefix) {
   return {
     [`${prefix}_OPS`]: [bay('ops-proposed', 'PROPOSED')],
     [`${prefix}_CD`]: [bay('cd-pending', 'PENDING_CLEARANCE'), bay('cd-cleared', 'CLEARED')],
-    [`${prefix}_GC`]: [bay('gc-pushback', 'PUSHBACK'), bay('gc-taxi', 'TAXI')],
+    [`${prefix}_GC`]: [bay('gc-pushback', 'READY'), bay('gc-taxi', 'TAXI')],
     [`${prefix}_LC`]: [bay('lc-queue', 'RUNWAY_QUEUE'), bay('lc-airborne', 'DEPARTED')],
   };
 }

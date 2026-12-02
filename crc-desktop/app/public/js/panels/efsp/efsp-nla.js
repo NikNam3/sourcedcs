@@ -24,7 +24,7 @@ export const NLA_LABELS = {
     // Not every aircraft pushes back: the action hands the cleared Strip to GC for pushback or taxi (human 2026-12-02).
     CLEARED:           'PBCK / TO GC',
     HELD:              'Release',
-    PUSHBACK:          'Taxi',
+    READY:             'Taxi',
     TAXI:              'To Runway Queue',
     RUNWAY_QUEUE:      'Line Up and Wait',
     LUAW:              'Cleared for Takeoff',
@@ -166,7 +166,7 @@ export const DEPARTURE_STATE_OWNERS = {
   PENDING_CLEARANCE: [ROLES.CD],
   CLEARED:           [ROLES.CD],
   HELD:              [ROLES.CD, ROLES.GC],
-  PUSHBACK:          [ROLES.GC],
+  READY:             [ROLES.GC],
   TAXI:              [ROLES.GC],
   RUNWAY_QUEUE:      [ROLES.LC],
   LUAW:              [ROLES.LC],

@@ -304,7 +304,7 @@ test('W16 a pilot calls for taxi while GC is empty and LC is offered GC but has 
   const c = crew(efsp, { OPS: 'INCIRLIK', LC: 'INCIRLIK' });
   const s = departureAt(efsp, c, 'W16', 'GC', 'gc-coordination', 'main', 'PROPOSED');
   assert.equal(strip(efsp, s).ownerPositionId, 'GC');
-  assert.equal(act(efsp, c.LC, 'GC', strip(efsp, s), { kind: 'SetState', toState: 'PUSHBACK' }).reason, 'NOT_HOLDING_POSITION');
+  assert.equal(act(efsp, c.LC, 'GC', strip(efsp, s), { kind: 'SetState', toState: 'READY' }).reason, 'NOT_HOLDING_POSITION');
   assert.deepEqual(standing(efsp, 'LC').map(o => [o.positionId, o.count]), [['GC', 1]]);
 });
 

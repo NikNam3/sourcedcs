@@ -104,8 +104,8 @@ test('SCENARIO a squadron jet files PACK 1 by phone and flies it', async () => {
   assert.equal(strip.state, 'PENDING_CLEARANCE');
   strip = await advance(efsp, c.CD, 'CD', strip);        // -> CLEARED
   assert.equal(strip.state, 'CLEARED');
-  strip = await advance(efsp, c.CD, 'CD', strip);        // -> PUSHBACK at GC
-  assert.equal(strip.state, 'PUSHBACK');
+  strip = await advance(efsp, c.CD, 'CD', strip);        // -> READY at GC
+  assert.equal(strip.state, 'READY');
   assert.equal(strip.ownerPositionId, 'GC');
   // The stereo name survives the whole walk — it is filed intent, and filed
   // intent does not change because a flight taxied.
@@ -126,7 +126,7 @@ test('SCENARIO the standing release is for the route\'s name, not its text', asy
   onPack = efsp.boardStoreFor('INCIRLIK').getStrip(onPack.stripId);
   onPack = jumpTo(efsp, c.CD, 'CD', onPack, 'HELD');
   onPack = await advance(efsp, c.CD, 'CD', onPack);
-  assert.equal(onPack.state, 'PUSHBACK', 'a PACK 1 flight is inside the PACK 1 envelope');
+  assert.equal(onPack.state, 'READY', 'a PACK 1 flight is inside the PACK 1 envelope');
 
   // (b) hand-filed with PACK 1's expanded route and NO name: the docs/adr/
   // 0017 fallback still matches it, because the envelope predates the table.
@@ -142,7 +142,7 @@ test('SCENARIO the standing release is for the route\'s name, not its text', asy
   byRoute = efsp.boardStoreFor('INCIRLIK').getStrip(byRoute.stripId);
   byRoute = jumpTo(efsp, c.CD, 'CD', byRoute, 'HELD');
   byRoute = await advance(efsp, c.CD, 'CD', byRoute);
-  assert.equal(byRoute.state, 'PUSHBACK', 'the pre-table route-string envelope still matches');
+  assert.equal(byRoute.state, 'READY', 'the pre-table route-string envelope still matches');
 
   // (c) filed on PACK 1, then the route is amended: the label clears with
   // it, so the agreement no longer covers the flight and the controller is
@@ -319,7 +319,7 @@ test('SCENARIO a re-filed flight moves into the NEW route\'s standing-release en
   mustAct(efsp, c.CD, 'CD', strip, { kind: 'SetBlock', blockId: '9F', value: 'PACK 1' });
   strip = efsp.boardStoreFor('INCIRLIK').getStrip(strip.stripId);
   const released = await advance(efsp, c.CD, 'CD', strip);
-  assert.equal(released.state, 'PUSHBACK');
+  assert.equal(released.state, 'READY');
 });
 
 test('SCENARIO "request PACK 1" from a flight that filed a plain route the normal way', async () => {

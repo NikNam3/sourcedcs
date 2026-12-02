@@ -49,8 +49,8 @@ const PICK = ['T2_GC1', 'T2_GC2'];
 const TWOGC = fixture('TWOGC', 6, { T2_OPS: 'OPS', T2_CD: 'CD', T2_GC1: 'GC', T2_GC2: 'GC', T2_LC: 'LC' }, {
   T2_OPS: [bay('t2-ops-proposed', 'PROPOSED')],
   T2_CD: [bay('t2-cd-pending', 'PENDING_CLEARANCE'), bay('t2-cd-cleared', 'CLEARED')],
-  T2_GC1: [bay('t2-gc1-pushback', 'PUSHBACK')],
-  T2_GC2: [bay('t2-gc2-pushback', 'PUSHBACK')],
+  T2_GC1: [bay('t2-gc1-pushback', 'READY')],
+  T2_GC2: [bay('t2-gc2-pushback', 'READY')],
   T2_LC: [bay('t2-lc-queue', 'RUNWAY_QUEUE')],
 }, { T2_CD: { GC: PICK }, T2_LC: { GC: PICK } });
 
@@ -101,12 +101,12 @@ test('shipped Incirlik: OPS hands a PROPOSED departure to CD when CD is present,
 
 test('a HELD departure its GC holds stays with that GC, no receiver asked; one at CD goes to the GC', () => {
   const strip = { stripType: 'DEPARTURE', state: 'HELD' };
-  assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'GC', everyoneStaffed)), { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'GC', everyoneStaffed)), { toState: 'READY', transferTo: 'GC' });
   // TWOGC: a GC holding HELD needs no receivers entry (Task 2 leaves it out of the senders), and stays itself
   const kept = nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_GC2', { ...everyoneStaffed, receiverFor: () => assert.fail('a kept Strip asks no receiver') });
-  assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, kept), { toState: 'PUSHBACK', transferTo: 'T2_GC2' });
+  assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, kept), { toState: 'READY', transferTo: 'T2_GC2' });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', everyoneStaffed)),
-    { toState: 'PUSHBACK', transferTo: null, transferChoices: PICK });
+    { toState: 'READY', transferTo: null, transferChoices: PICK });
 });
 
 test('TESTFIELD: a departure walks PROPOSED to DEPARTED by NLA through its own Positions; DEPARTED inhibits (no AP role)', () => {
@@ -130,9 +130,9 @@ test('TESTFIELD: a departure walks PROPOSED to DEPARTED by NLA through its own P
 test('TWOGC: CLEARED offers the pick, only of the GCs present', () => {
   const strip = { stripType: 'DEPARTURE', state: 'CLEARED' };
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', everyoneStaffed)),
-    { toState: 'PUSHBACK', transferTo: null, transferChoices: PICK });
+    { toState: 'READY', transferTo: null, transferChoices: PICK });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', { isStaffed: (p) => p === 'T2_GC2', consolidatedAt: () => null })),
-    { toState: 'PUSHBACK', transferTo: null, transferChoices: ['T2_GC2'] });
+    { toState: 'READY', transferTo: null, transferChoices: ['T2_GC2'] });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', { isStaffed: () => false, consolidatedAt: () => null })),
     { inhibited: 'no receiving Position present' });
 });
@@ -149,7 +149,7 @@ test('TWOGC through a Board: InvokeNla needs the pick, refuses one outside the l
   await lapseNlaGuard(wallClock);
   s = mustAct(efsp, c.T2_CD, 'T2_CD', s, { kind: 'InvokeNla' });
   assert.equal(s.state, 'CLEARED');
-  assert.deepEqual(efsp.boardStoreFor('TWOGC').nlaStatusFor(s), { toState: 'PUSHBACK', transferChoices: PICK }, 'the advisory offers the pick');
+  assert.deepEqual(efsp.boardStoreFor('TWOGC').nlaStatusFor(s), { toState: 'READY', transferChoices: PICK }, 'the advisory offers the pick');
 
   await lapseNlaGuard(wallClock);
   const none = act(efsp, c.T2_CD, 'T2_CD', s, { kind: 'InvokeNla' });
@@ -161,7 +161,7 @@ test('TWOGC through a Board: InvokeNla needs the pick, refuses one outside the l
   assert.match(outside.detail, /T2_LC is not one of T2_GC1, T2_GC2/);
   const picked = mustAct(efsp, c.T2_CD, 'T2_CD', s, { kind: 'InvokeNla', toPositionId: 'T2_GC2' });
   assert.equal(picked.ownerPositionId, 'T2_GC2');
-  assert.equal(picked.state, 'PUSHBACK');
+  assert.equal(picked.state, 'READY');
   assert.equal(picked.bayId, 't2-gc2-pushback');
 });
 

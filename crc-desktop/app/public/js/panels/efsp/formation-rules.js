@@ -16,7 +16,7 @@ export const FORMATION_STRIP_TYPES = ['DEPARTURE', 'ARRIVAL', 'OVERFLIGHT'];
 
 /** Per strip type, the states a split needs no assignment in (the Strip is on the ground, not the track). */
 export const FORMATION_GROUND_STATES = {
-  DEPARTURE: ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
+  DEPARTURE: ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
   ARRIVAL: ['LANDED', 'TAXI_IN'],
   OVERFLIGHT: [],
 };

@@ -128,7 +128,7 @@ test('isFlightPlanValid is false for a null flightData', () => {
   assert.equal(isFlightPlanValid(null), false);
 });
 
-// ── CLEARED -> PUSHBACK ─────────────────────────────────────────────────
+// ── CLEARED -> READY ─────────────────────────────────────────────────
 
 test('CLEARED is inhibited when a hold is in force (departureRelease !== RELEASED)', () => {
   for (const state of ['HOLD_FOR_RELEASE', 'RELEASE_TIME', 'CLEARANCE_VOID_TIME']) {
@@ -144,13 +144,13 @@ test('CLEARED with departureRelease RELEASED but GC neither staffed nor consolid
   assert.deepEqual(result, { inhibited: 'no receiving Position present' });
 });
 
-test('CLEARED with departureRelease RELEASED advances to PUSHBACK, transferring to GC, once GC is staffed', () => {
+test('CLEARED with departureRelease RELEASED advances to READY, transferring to GC, once GC is staffed', () => {
   const ctx = { isStaffed: (id) => id === 'GC', consolidatedAt: () => null };
   const result = computeNla(makeStrip('CLEARED'), makeFlightData(), Date.now(), ctx);
-  assert.deepEqual(result, { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(result, { toState: 'READY', transferTo: 'GC' });
 });
 
-// ── HELD -> PUSHBACK (Release) ───────────────────────────────────────────
+// ── HELD -> READY (Release) ───────────────────────────────────────────
 
 test('HELD is inhibited when the release time has not yet been reached', () => {
   const now = Date.UTC(2026, 0, 1, 12, 0, 0);
@@ -164,7 +164,7 @@ test('HELD releases once the release time has passed, transferring to GC, once G
   const flightData = makeFlightData({ assigned: { departureRelease: 'RELEASE_TIME', releaseTimeUtc: now - 1000 } });
   const ctx = { isStaffed: (id) => id === 'GC', consolidatedAt: () => null };
   const result = computeNla(makeStrip('HELD'), flightData, now, ctx);
-  assert.deepEqual(result, { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(result, { toState: 'READY', transferTo: 'GC' });
 });
 
 test('HELD is inhibited once the derived void deadline has expired', () => {
@@ -180,10 +180,10 @@ test('HELD with no active hold condition but GC neither staffed nor consolidated
   assert.deepEqual(result, { inhibited: 'no receiving Position present' });
 });
 
-test('HELD with no active hold condition releases to PUSHBACK, transferring to GC — a no-op reassignment if GC already held it', () => {
+test('HELD with no active hold condition releases to READY, transferring to GC — a no-op reassignment if GC already held it', () => {
   const ctx = { isStaffed: (id) => id === 'GC', consolidatedAt: () => null };
   const result = computeNla(makeStrip('HELD'), makeFlightData(), Date.now(), ctx);
-  assert.deepEqual(result, { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(result, { toState: 'READY', transferTo: 'GC' });
 });
 
 // ── WP4A (docs/adr/0017), §4.6.2: HOLD_FOR_RELEASE + standing releases ───
@@ -202,7 +202,7 @@ test('HELD with departureRelease HOLD_FOR_RELEASE and a matching standing releas
     standingReleases: [{ envelopeId: 'e1', stereoRoute: 'DCT', active: true }],
   };
   const result = computeNla(makeStrip('HELD'), flightData, Date.now(), ctx);
-  assert.deepEqual(result, { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(result, { toState: 'READY', transferTo: 'GC' });
 });
 
 test('every pre-WP4A caller (ctx.standingReleases omitted) defaults to an empty envelope list — HOLD_FOR_RELEASE is inhibited by default, never a throw', () => {
@@ -216,7 +216,7 @@ test('RELEASE_TIME and CLEARANCE_VOID_TIME are unaffected by the standing-releas
   const flightData = makeFlightData({ assigned: { departureRelease: 'RELEASE_TIME', releaseTimeUtc: now - 1000 } });
   const ctx = { isStaffed: (id) => id === 'GC', consolidatedAt: () => null, standingReleases: [] };
   const result = computeNla(makeStrip('HELD'), flightData, now, ctx);
-  assert.deepEqual(result, { toState: 'PUSHBACK', transferTo: 'GC' }); // not the standing-release inhibit
+  assert.deepEqual(result, { toState: 'READY', transferTo: 'GC' }); // not the standing-release inhibit
 });
 
 // ── isVoidExpired ────────────────────────────────────────────────────────
@@ -234,8 +234,8 @@ test('isVoidExpired is false when no voidDeadlineUtc is set', () => {
 
 // ── The rest of the straight-line lifecycle ─────────────────────────────
 
-test('PUSHBACK -> TAXI, state-only (still GC\'s own — no boundary crossed)', () => {
-  assert.deepEqual(computeNla(makeStrip('PUSHBACK'), makeFlightData(), NOW), { toState: 'TAXI' });
+test('READY -> TAXI, state-only (still GC\'s own — no boundary crossed)', () => {
+  assert.deepEqual(computeNla(makeStrip('READY'), makeFlightData(), NOW), { toState: 'TAXI' });
 });
 
 test('TAXI is inhibited when LC is neither staffed nor consolidated at another Position', () => {
@@ -332,10 +332,10 @@ test('a ctx that names no receivers knows of no LC: INBOUND is the cross-Facilit
   assert.deepEqual(rawComputeNla(makeArrivalStrip('INBOUND'), makeFlightData(), Date.now(), ctx), { inhibited: 'cross-Facility HANDOFF required — use Coordinate' });
 });
 
-test('a HELD departure a GC already holds stays with that GC at PUSHBACK, no receiver asked (the kept case)', () => {
+test('a HELD departure a GC already holds stays with that GC at READY, no receiver asked (the kept case)', () => {
   let asked = 0;
   const ctx = { isStaffed: (id) => id === 'GC', consolidatedAt: () => null, ownerPositionId: 'GC', ownerRole: 'GC', receiverFor: () => { asked++; return null; } };
-  assert.deepEqual(rawComputeNla(makeStrip('HELD'), makeFlightData(), Date.now(), ctx), { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(rawComputeNla(makeStrip('HELD'), makeFlightData(), Date.now(), ctx), { toState: 'READY', transferTo: 'GC' });
   assert.equal(asked, 0);
 });
 
@@ -364,7 +364,7 @@ test('ARRIVAL\'s DROPPED has no NLA — a terminal state, same as DEPARTURE\'s',
 });
 
 test('a Strip with no role at all (or stripType:DEPARTURE) is unaffected by ARRIVAL\'s table — dispatch is per-Strip, not global state', () => {
-  assert.deepEqual(computeNla(makeStrip('PUSHBACK'), makeFlightData(), NOW), { toState: 'TAXI' });
+  assert.deepEqual(computeNla(makeStrip('READY'), makeFlightData(), NOW), { toState: 'TAXI' });
 });
 
 // ── OVERFLIGHT lifecycle (docs/adr/0023 — [SOURCE-DEFINED]) ──────────────
@@ -449,7 +449,7 @@ test('HELD + HOLD_FOR_RELEASE clears when the flight was FILED on the envelope\'
     isStaffed: (id) => id === 'GC', consolidatedAt: () => null,
     standingReleases: [{ envelopeId: 'e1', stereoRoute: 'PACK 1', active: true }],
   };
-  assert.deepEqual(computeNla(makeStrip('HELD'), flightData, Date.now(), ctx), { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(computeNla(makeStrip('HELD'), flightData, Date.now(), ctx), { toState: 'READY', transferTo: 'GC' });
 });
 
 test('an envelope naming the EXPANDED route does not release a flight filed under a stereo name', () => {

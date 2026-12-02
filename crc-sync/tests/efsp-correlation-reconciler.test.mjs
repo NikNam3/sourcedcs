@@ -88,7 +88,7 @@ test('an empty board reports null, never 1.0 — otherwise the 95% gate passes v
 // ineligible side; this is the eligible side. A state added to the authority registry's
 // STATES_BY_STRIP_TYPE fails here until it is put on one side (docs/adr/0041's lesson).
 const ELIGIBLE = new Set([
-  'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF', 'INBOUND', 'HANDED_TO_TOWER', 'TRAFFIC_PATTERN', 'FINAL', 'LANDED',
+  'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF', 'INBOUND', 'HANDED_TO_TOWER', 'TRAFFIC_PATTERN', 'FINAL', 'LANDED',
   'TAXI_IN', 'IN_SECTOR', 'AIRBORNE', 'ON_STATION', 'OFF_STATION', 'RTB',
   'ON_DECK', 'CV_AIRBORNE', 'KILO', 'STACK', 'COMMENCED', 'FINAL_APPROACH', 'DIRTY', 'BULLSEYE', 'CV_PATTERN', 'SIGNAL_CHARLIE', 'ON_FINAL', 'BOLTER_WAVEOFF',
   'TRACKED', // docs/adr/0146: a tagged VFR has a track by definition
@@ -114,7 +114,7 @@ test('a pre-movement flight is not eligible, so it does not drag the rate down',
 });
 
 test('everything from pushback onward is eligible — an aircraft on the ramp is a DCS unit', () => {
-  for (const state of ['PUSHBACK', 'TAXI', 'LUAW', 'DEPARTED', 'HANDED_OFF', 'INBOUND', 'AIRBORNE']) {
+  for (const state of ['READY', 'TAXI', 'LUAW', 'DEPARTED', 'HANDED_OFF', 'INBOUND', 'AIRBORNE']) {
     assert.equal(CorrelationReconciler.isEligible([strip('f', state)]), true, state);
   }
 });
@@ -381,10 +381,10 @@ test('nothing in the sweep can move a Strip — §10.3 is a MUST NOT, enforced b
 });
 
 test('the sweep never touches a Strip even when the contact contradicts its state', () => {
-  // An airborne contact under a Strip still at PUSHBACK is exactly the case
+  // An airborne contact under a Strip still at READY is exactly the case
   // §10.3's suggestion chip is for — and the chip is deferred (docs/adr/0047),
   // so the correct behaviour here is to leave the Strip entirely alone.
-  const strips = [strip('f1', 'PUSHBACK')];
+  const strips = [strip('f1', 'READY')];
   const before = JSON.parse(JSON.stringify(strips));
   const { reconciler, store } = build({
     flightDataList: [flightData('f1', 'VIPER1', '0041')], strips, tracks: [track(1, 'VIPER1', 41)],
@@ -444,7 +444,7 @@ test('a finished flight\'s lingering aircraft is not the next flight\'s, by cons
   assert.equal(store.getCorrelation('f1').trackId, '1');
 
   strips.length = 0;
-  strips.push(strip('f2', 'PUSHBACK'));
+  strips.push(strip('f2', 'READY'));
   flightDataList.length = 0; flightDataList.push(flightData('f2', 'VIPER1', '0042'));
   reconciler.tick();
   const rec = store.getCorrelation('f2');
@@ -458,7 +458,7 @@ test('an explicit binding can take a finished flight\'s contact (S-L27)', () => 
   const { reconciler, store } = build({ flightDataList, strips, tracks: [track(1, 'VIPER1')] });
   store.apply({ flightDataId: 'f1', baseRev: 0, op: { kind: 'BindTrack', trackId: '1' } }, 'AP', 'c');
   reconciler.tick();
-  strips.length = 0; strips.push(strip('f2', 'PUSHBACK'));
+  strips.length = 0; strips.push(strip('f2', 'READY'));
   flightDataList.length = 0; flightDataList.push(flightData('f2', 'VIPER1', null));
   reconciler.tick();
   const r = store.apply({ clientMutationId: 'm1', flightDataId: 'f2', baseRev: store.getCorrelation('f2').rev, op: { kind: 'BindTrack', trackId: '1' } }, 'GCI', 'u1');

@@ -25,7 +25,7 @@
 // and the audit). Only a controller's SetBlock 14E ever writes it.
 //
 // [SOURCE-DEFINED] — GROUND_STATES is "everything physically on the movement
-// area at the scrambler's Facility": a DEPARTURE from PUSHBACK to LUAW, and an
+// area at the scrambler's Facility": a DEPARTURE from READY to LUAW, and an
 // ARRIVAL rolling out or taxiing in ("must not block runway access from the
 // alert pad" makes LUAW and a landing roll-out count). No taxi-route model
 // exists, so this is Facility-wide. A route model (taxiway segments per Strip,
@@ -39,11 +39,11 @@
 // fixture table and requires identical answers.
 
 const SCRAMBLE_PRE_AIRBORNE = Object.freeze({
-  DEPARTURE: Object.freeze(['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
+  DEPARTURE: Object.freeze(['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
 });
 
 const GROUND_STATES = Object.freeze({
-  DEPARTURE: Object.freeze(['PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
+  DEPARTURE: Object.freeze(['READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
   ARRIVAL: Object.freeze(['LANDED', 'TAXI_IN']),
 });
 

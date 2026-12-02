@@ -31,7 +31,7 @@ test('S1 "no": with no GC entry in consolidation an empty GC has nobody to offer
   const positions = efsp.positionStoreFor('INCIRLIK');
   assert.equal(positions.consolidatedAt('GC'), null, 'GC has no list');
   assert.equal(positions.consolidatedAt('PAR'), null, 'AP is not signed on');
-  // CD -> GC (CLEARED -> PUSHBACK) into the empty GC is inhibited / refused
+  // CD -> GC (CLEARED -> READY) into the empty GC is inhibited / refused
   let s = mustAct(efsp, c.OPS, 'OPS', null, { kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: { ...DEPARTURE_FLIGHT_DATA, callsign: 'S1NO' } });
   const refused = act(efsp, c.OPS, 'OPS', s, { kind: 'TransferStrip', toPositionId: 'GC', bayId: 'gc-coordination', rackId: 'main' });
   assert.equal(refused.ok, false);
