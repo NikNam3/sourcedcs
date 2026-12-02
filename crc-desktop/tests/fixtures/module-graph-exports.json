@@ -1396,6 +1396,10 @@
    "getControlAttestation",
    "noteAttestationRefusal"
   ],
+  "panels/efsp/panel/create-strip-origins.js": [
+   "createStripOriginsFor",
+   "ifrStripTypesAt"
+  ],
   "panels/efsp/panel/create-strip.js": [
    "_availableCreateStripOrigins",
    "_createStripOrigin",

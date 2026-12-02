@@ -432,7 +432,9 @@ function _renderTerminals(sample) {
 /** The Position this session acts as that may set the approach values at the header's Facility, or null (the mirror of SetParApproach's owners). */
 function _valueSetter(ctx) {
   if (!ctx) return null;
-  return getActingPositions(ctx.facilityId).find(p => runwayStatusOwns(p, 'SetParApproach')) || null;
+  // Exactly one held setter, else none: two PAR-role Positions are a choice this does not make (no silent pick).
+  const setters = getActingPositions(ctx.facilityId).filter(p => runwayStatusOwns(p, 'SetParApproach'));
+  return setters.length === 1 ? setters[0] : null;
 }
 
 function _renderValues(ctx) {

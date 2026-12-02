@@ -17,6 +17,7 @@ import domStub from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { panelFacade } from './helpers/panel-facade.mjs';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { shippedBays } from './helpers/server-config.mjs';
 
 // Unref'd, so a panel timer — the refusal banner's 30 s auto-clear above all — never holds the test
 // process open until it fires. That one timer kept `npm test` (and so `npm run dev-check`) waiting
@@ -40,7 +41,7 @@ const { makeElement } = domStub;
  * `stereoRoutes` is what the (injected) client fetch resolves to, so the
  * empty-table case — which is the SHIPPED case — is just `[]`.
  */
-async function mountPanel({ signedOn = ['OPS'], stereoRoutes = ROUTES, lookupSpy = null, liveStrips = [] } = {}) {
+async function mountPanel({ signedOn = ['OPS'], stereoRoutes = ROUTES, lookupSpy = null, liveStrips = [], bays = shippedBays({ racks: false }) } = {}) {
   const sent = [];
   const els = {};
   for (const id of ['efsp-panel', 'efsp-position-tabs', 'efsp-bay-tabs', 'efsp-bay-content',
@@ -86,7 +87,8 @@ async function mountPanel({ signedOn = ['OPS'], stereoRoutes = ROUTES, lookupSpy
     annotations: {}, flags: {}, coordination: null, tofiCoordination: null, airspaceEntry: null, ...l,
   }));
   const liveFlightDataList = live.length ? [{ flightDataId: 'f-live', rev: 1, identity: { callsign: 'VIPER11' }, filed: {}, assigned: {}, military: {} }] : [];
-  state.applyEfspSnapshot({ strips: live, flightDataList: liveFlightDataList, positions: [], bays: [], airspaces: [], correlations: [] });
+  state.applyEfspSnapshot({ strips: live, flightDataList: liveFlightDataList, positions: [], bays, // the create-strip origins read their Bays (create-strip-origins.js)
+    airspaces: [], correlations: [] });
   panel.initEfspPanel();
   return {
     els, sent, sandbox: panel,
@@ -268,7 +270,7 @@ test('every other dot-command verb still works — .stereo did not shadow the se
   // .stereo returns early, above the selected-Strip guard, exactly as .find
   // does. A regression here would look like .drop/.undo silently doing
   // nothing, which is the failure mode this whole file exists to catch.
-  const m = await mounted();
+  const m = await mounted({ bays: [] }); // no Bays: .find draws no Position tab the DOM stub cannot hold
   await runDotCommand(m, '.find VIPER');
   await runDotCommand(m, '.drop no strip selected');
   assert.equal(m.sent.length, 0); // nothing selected, so nothing dispatched — and no throw

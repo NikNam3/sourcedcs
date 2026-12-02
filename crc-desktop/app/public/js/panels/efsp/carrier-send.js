@@ -22,11 +22,19 @@ export const CARRIER_CAPABILITIES = {
 
 const _capsOf = (id) => CARRIER_CAPABILITIES[roleOf(id)] || null;
 
-/** The signed-on CV Position whose role has this capability, or null. Pure over `signedOnIds` and the topology. */
+/**
+ * The signed-on CV Position that acts for this capability, or null. Pure over `signedOnIds` and the topology. Roles are
+ * taken in the order of `signedOnIds`; within one role, the Position is taken only when exactly one holds it (two
+ * Marshals is a choice this does not make: null). Across roles the first signed-on capable role still wins (Marshal vs
+ * PriFly for editsCarrierState): that predates the roles redo and a test pins it.
+ */
 export function carrierActingFor(capability, signedOnIds) {
-  for (const id of signedOnIds || []) {
+  const ids = signedOnIds || [];
+  for (const id of ids) {
     const caps = _capsOf(id);
-    if (caps && caps[capability]) return id;
+    if (!caps || !caps[capability]) continue;
+    const sameRole = ids.filter(p => roleOf(p) === roleOf(id));
+    return sameRole.length === 1 ? id : null;
   }
   return null;
 }

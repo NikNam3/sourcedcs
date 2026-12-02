@@ -46,9 +46,10 @@ export function sfaPoolEntryForFrequency(mhz, bay) {
 }
 
 /**
- * The pool as rows for the Bay's header, in pool order: `{ rackId, mhz, text, use, positionId }`. `positionId` is who
- * has a ROTATION frequency selected now (the receiver while it holds a live Strip whose flight is on it, else the
- * Bay's Position, AP); null on the others, which do not rotate.
+ * The pool as rows for the Bay's header, in pool order: `{ rackId, mhz, text, use, positionId }`. `positionId` names who
+ * has a ROTATION frequency selected now: the final controller (every PAR-role owner of a live Strip whose flight is on
+ * it, space-separated, never one picked from several), else the Bay's Position, AP; null on the others, which do not
+ * rotate.
  * @param {object} bay the SFA Bay descriptor
  * @param {object[]} strips the Facility's Strips
  * @param {(flightDataId:string) => object|null} flightDataOf
@@ -58,12 +59,13 @@ export function sfaRows(bay, strips, flightDataOf) {
   return bay.sfaPool.map(p => {
     let positionId = null;
     if (p.use === SFA_USE.ROTATION) {
-      const atReceiver = (strips || []).find(s => {
+      // Every final-controller owner of a live flight on it, in Strip order, each once; none: the Bay's own Position.
+      const owners = [...new Set((strips || []).filter(s => {
         if (roleOf(s.ownerPositionId) !== FINAL_RECEIVER_ROLE || s.state === 'DROPPED') return false;
         const fd = flightDataOf(s.flightDataId);
         return !!(fd && fd.comms && fd.comms.workingFrequencyMhz === p.mhz);
-      });
-      positionId = atReceiver ? atReceiver.ownerPositionId : bay.positionId;
+      }).map(s => s.ownerPositionId))];
+      positionId = owners.length ? owners.join(' ') : bay.positionId;
     }
     return { rackId: p.rackId, mhz: p.mhz, text: sfaFrequencyText(p.mhz), use: p.use, positionId };
   });
