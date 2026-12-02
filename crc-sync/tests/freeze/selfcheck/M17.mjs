@@ -5,7 +5,7 @@ export default {
   id: "M17",
   what: "frame order: the skeleton sends the MARSA delta before the peer delta",
   file: "src/efsp/wire/slots.js",
-  find: "const SLOT_ORDER = ['primary', 'peer', 'marsa', 'carrier'];",
-  replace: "const SLOT_ORDER = ['primary', 'marsa', 'peer', 'carrier'];",
+  find: "const SLOT_ORDER = ['primary', 'peer', 'marsa', 'carrier', 'correlation'];",
+  replace: "const SLOT_ORDER = ['primary', 'marsa', 'peer', 'carrier', 'correlation'];",
   detect: ["freeze-hub"],
 };
