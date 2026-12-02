@@ -13,7 +13,19 @@ let _entries = [];
 let _home = new Map(); // positionId -> { facilityId, role, receives }
 let _received = false; // a snapshot's `facilityTopology` arrived (even an empty one)
 
+const _noReceivesWarned = new Set(); // positionIds already warned about: once per Position, not per snapshot
+
 const _list = (v) => (Array.isArray(v) ? v : []);
+
+/** A Position's `receives`, or null (a wire error, warned once per Position: it is offered no HANDOFF). */
+function _receives(p) {
+  if (Array.isArray(p.receives)) return p.receives.filter(t => typeof t === 'string');
+  if (!_noReceivesWarned.has(p.positionId)) {
+    _noReceivesWarned.add(p.positionId);
+    console.warn(`facilityTopology: ${p.positionId} has no receives; it is offered no HANDOFF`);
+  }
+  return null;
+}
 const _map = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 function _entry(raw) {
@@ -23,7 +35,7 @@ function _entry(raw) {
     positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string')
       .map(p => ({
         positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null,
-        receives: Array.isArray(p.receives) ? p.receives.filter(t => typeof t === 'string') : null,
+        receives: _receives(p),
       })),
     departureHandoff: _map(raw.departureHandoff),
     arrivalFrom: _map(raw.arrivalFrom),
