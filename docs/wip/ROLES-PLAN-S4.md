@@ -77,7 +77,7 @@ entry); CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so the client shows the 
 ```
   `departureHandoff` values are always lists on the wire. RANGES' entry: its derived Positions, the other maps `{}`.
 - Refusal code **`NOT_IN_TOPOLOGY`** (server `refusal-codes.js`, client `panel/refusal.js`), detail
-  `<to> is not where <acting> hands a <stripType>`.
+  `<to> is not where <acting> hands a <stripType>` ("an" before a vowel, final review).
 - `transferChoices` (existing, ids) also carries the cross-Facility choices of S4; the op's `toPositionId` picks.
 
 ## Review Focus
@@ -157,7 +157,7 @@ entry); CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so the client shows the 
 - [ ] **Step 1: Write the failing tests** (through `handleMessage`, the `efsp-ws-coordination.test.mjs` harness):
   - AP's DEPARTURE in HANDED_OFF → HANDOFF to CENTER/CTR: ok (today's flow).
   - AP's ARRIVAL in INBOUND → HANDOFF to CENTER/CTR: `reason: 'NOT_IN_TOPOLOGY'`, detail
-    `CTR is not where AP hands a ARRIVAL`, unaudited.
+    `CTR is not where AP hands an ARRIVAL`, unaudited.
   - the same with the controller also Primary at CTR (Review Focus 4): still `NOT_IN_TOPOLOGY`.
   - AP's ARRIVAL → POINT_OUT to CTR: ok (free).
   - CTR's ARRIVAL → HANDOFF to CARRIER/CV_MARSHAL and to INCIRLIK/AP: both ok.

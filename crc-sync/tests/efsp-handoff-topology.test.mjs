@@ -73,12 +73,19 @@ test('AP\'s DEPARTURE in HANDED_OFF → HANDOFF to CENTER/CTR: ok (today\'s flow
   assert.equal(ack.ok, true, JSON.stringify(ack));
 });
 
+test('AP\'s DEPARTURE → HANDOFF to CARRIER/CV_MARSHAL: NOT_IN_TOPOLOGY, "a DEPARTURE" (the article follows the strip type)', () => {
+  const { efsp, c } = world();
+  const strip = airborneDeparture(efsp, c);
+  const ack = act(efsp, c.AP, 'AP', strip, handoff('CARRIER', 'CV_MARSHAL'));
+  assertNotInTopology(efsp, ack, strip, 'CV_MARSHAL is not where AP hands a DEPARTURE');
+});
+
 test('AP\'s ARRIVAL in INBOUND → HANDOFF to CENTER/CTR: NOT_IN_TOPOLOGY, unaudited', () => {
   const { efsp, c } = world();
   const strip = apArrival(efsp, c);
   const before = mutationLog();
   const ack = act(efsp, c.AP, 'AP', strip, handoff('CENTER', 'CTR'));
-  assertNotInTopology(efsp, ack, strip, 'CTR is not where AP hands a ARRIVAL');
+  assertNotInTopology(efsp, ack, strip, 'CTR is not where AP hands an ARRIVAL');
   assert.equal(efsp.boardStoreFor('CENTER').getAll().length, 0, 'no replica at CENTER');
   assert.doesNotMatch(mutationLog().slice(before.length), /NOT_IN_TOPOLOGY/, 'the Board logs none of its refusals');
 });
@@ -90,7 +97,7 @@ test('the same with the controller also Primary at CTR (ADR 0162 self-coordinati
   hold(efsp, c.AP.session, 'CENTER', ['CTR']);
   const strip = apArrival(efsp, c);
   const ack = act(efsp, c.AP, 'AP', strip, handoff('CENTER', 'CTR'));
-  assertNotInTopology(efsp, ack, strip, 'CTR is not where AP hands a ARRIVAL');
+  assertNotInTopology(efsp, ack, strip, 'CTR is not where AP hands an ARRIVAL');
   assert.equal(efsp.boardStoreFor('CENTER').getAll().length, 0, 'no replica at CENTER');
 });
 
@@ -117,7 +124,7 @@ test('two fixture airfields with arrivalFrom CTR: CTR hands to either; a third w
   }
   const strip = ctrArrival(efsp, c);
   const ack = act(efsp, c.CTR, 'CTR', strip, handoff('XFIELDC', 'XC_AP'));
-  assertNotInTopology(efsp, ack, strip, 'XC_AP is not where CTR hands a ARRIVAL');
+  assertNotInTopology(efsp, ack, strip, 'XC_AP is not where CTR hands an ARRIVAL');
 });
 
 test('a target named under the wrong Facility is not in the topology either', () => {
@@ -159,7 +166,7 @@ test('OVERFLIGHT IN_SECTOR from a Position with no topology entry (XC_AP) → CE
   const { efsp, c } = world();
   const strip = overflightInSector(efsp, c.XC_AP, 'XC_AP', 'xc_ap-inbound');
   const ack = act(efsp, c.XC_AP, 'XC_AP', strip, handoff('CENTER', 'CTR'));
-  assertNotInTopology(efsp, ack, strip, 'CTR is not where XC_AP hands a OVERFLIGHT');
+  assertNotInTopology(efsp, ack, strip, 'CTR is not where XC_AP hands an OVERFLIGHT');
 });
 
 // ROLES-PLAN-S4 Task S7: a topology target must be able to hold the Strip's type. 'BOTH' (OVERFLIGHT) takes the
@@ -169,7 +176,7 @@ test('S7: CTR\'s OVERFLIGHT IN_SECTOR → HANDOFF to CARRIER/CV_MARSHAL: NOT_IN_
   const { efsp, c } = world();
   const strip = overflightInSector(efsp, c.CTR, 'CTR', 'ctr-enroute');
   const ack = act(efsp, c.CTR, 'CTR', strip, handoff('CARRIER', 'CV_MARSHAL'));
-  assertNotInTopology(efsp, ack, strip, 'CV_MARSHAL is not where CTR hands a OVERFLIGHT');
+  assertNotInTopology(efsp, ack, strip, 'CV_MARSHAL is not where CTR hands an OVERFLIGHT');
   assert.equal(efsp.boardStoreFor('CARRIER').getAll().length, 0, 'no replica at CARRIER');
 });
 

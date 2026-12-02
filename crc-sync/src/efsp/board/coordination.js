@@ -142,7 +142,7 @@ class Coordination {
     // holds both ends (ADR 0162); POINT_OUT, TRAFFIC, OPERATIONAL_REQUEST and AIT go to any Position that takes them.
     if (primitive === 'HANDOFF' && !this._rules.handoffTargets(actingPositionId, strip.stripType)
       .some(t => t.facilityId === op.toFacilityId && t.positionId === op.toPositionId)) {
-      return { ok: false, reason: 'NOT_IN_TOPOLOGY', detail: `${op.toPositionId} is not where ${actingPositionId} hands a ${strip.stripType}`, strip };
+      return { ok: false, reason: 'NOT_IN_TOPOLOGY', detail: `${op.toPositionId} is not where ${actingPositionId} hands ${/^[AEIOU]/.test(strip.stripType) ? 'an' : 'a'} ${strip.stripType}`, strip };
     }
     // docs/adr/0101 (DR-3): a Position answers only the primitives its grant holds (the carrier Marshal takes a HANDOFF
     // and nothing else, so a POINT_OUT proposed to it would mint a replica nobody could answer).

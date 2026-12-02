@@ -88,7 +88,7 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   read by `facility-rules.js`'s `handoffTargets`). So CTR's ARRIVAL goes to AP or CV_MARSHAL, its OVERFLIGHT only to
   AP: the Marshal holds an ARRIVAL, not an OVERFLIGHT. The client filters by each Position's `receives` (below).
 - **`NOT_IN_TOPOLOGY`.** A HANDOFF PROPOSE to any other Position is refused, detail `<to> is not where <acting> hands a
-  <stripType>`, also when the controller holds both ends (ADR 0162). This changes behaviour: AP handing an INBOUND
+  <stripType>` ("an" before a vowel: "an ARRIVAL"), also when the controller holds both ends (ADR 0162). This changes behaviour: AP handing an INBOUND
   ARRIVAL back to CTR is refused, since no topology entry lists it. CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so
   the client shows the picker; AP's has one (CV_MARSHAL).
 - **A field with no approach.** In a Facility with no AP, LC's DEPARTED press hands the departure straight to its
