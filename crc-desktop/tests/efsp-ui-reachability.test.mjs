@@ -92,8 +92,8 @@ const CLIENT = path.join(import.meta.dirname, '../app/public/js/panels/efsp');
 // be excused by assertion.
 
 /** The compact Block list bay-view.js actually renders, read from the module rather than scraped out of its source. */
-function compactBlocksFor(stripType, positionId, flightData) {
-  return _compactBlocksFor(stripType, positionId, flightData);
+function compactBlocksFor(stripType, positionId, flightData, strip = null) {
+  return _compactBlocksFor(stripType, positionId, flightData, strip);
 }
 
 // Every (strip type, owning Position) pair the field lists distinguish, plus one
@@ -274,18 +274,21 @@ test('the Blocks the release and airspace sorties depend on are on the Strips of
   // 14A and 5A only while they say something (strip-fields.js WHEN_SET_BLOCKS), so the flight here has a hold and a
   // degradation; a departure's FREQ is off AP's and CTR's face (human 2026-12-02).
   const want = {
-    CD: ['14A', '14D'], GC: ['14A', '14D'],
-    AP: ['SREG', '5A', '14A'], CTR: ['24A', 'SREG', 'IFR', 'RSVC', '5A', '14A'], // 14A at AP/CTR: UI-A U5
+    CD: ['14A', '14D'], GC: ['14A', '14D'], LC: ['14A', '14D'],
+    AP: ['SREG', '5A'], CTR: ['24A', 'SREG', 'IFR', 'RSVC', '5A'], // 14A off AP/CTR: DES-RELEASE-2 §8.2
   };
   const held = { identity: { trackDegradationFlag: 'MODE_C_FAILED' }, filed: {}, assigned: { departureRelease: 'HOLD_FOR_RELEASE' } };
+  const strip = { stripType: 'DEPARTURE', release: { state: 'HOLD_FOR_RELEASE', source: 'ANSWER' } };
   for (const [positionId, blocks] of Object.entries(want)) {
-    const compact = compactBlocksFor('DEPARTURE', positionId, held);
+    const compact = compactBlocksFor('DEPARTURE', positionId, held, strip);
     for (const blockId of blocks) assert.ok(compact.includes(blockId), `Block ${blockId} is not on ${positionId}'s Strip`);
   }
 });
 
-test('the release state is a picker, not free text — departure\'s three answers (docs/adr/0174)', () => {
-  assert.deepEqual(enumSelectOptionsFor('14A'), ['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME']);
+test('the release cells are not edited on the Strip: only departure\'s answer writes them (docs/adr/0174)', () => {
+  assert.equal(enumSelectOptionsFor('14A'), null);
+  for (const id of ['14', '14A', '14D']) assert.equal(isBlockEditable(id, 'DEPARTURE'), false, id);
+  assert.equal(isBlockEditable('14B', 'DEPARTURE'), true, 'EDCT stays CD\'s');
 });
 
 // ── 2. dispatch ──────────────────────────────────────────────────────────
@@ -3115,4 +3118,56 @@ test('every other free-text cell still edits in a one-line input, in capitals', 
   input.value = 'fl350';
   for (const fn of input._listeners.input || []) fn({});
   assert.equal(input.value, 'FL350');
+});
+
+// ── DES-RELEASE-2 (crc-sync docs/adr/0174): the release on the tower's Strip ────────────────────────────────────
+
+const queued = (release, nla) => stripAt({ state: 'RUNWAY_QUEUE', ownerPositionId: 'LC', bayId: 'lc-runway-queue', rackId: 'rwy-23', release, nla });
+const AUTO = { state: 'RELEASED', source: 'AUTO', releaseTimeUtc: null, voidTimeUtc: null, expectDelayMin: null, by: null, requested: false, void: false, revoked: false };
+
+test('release: on an AUTO runway LUAW and CTO stand side by side, CTO sends the takeoff sibling, and RELEASE is not on the face', async () => {
+  const { el, sent } = await renderStrip({ strip: queued(AUTO, { toState: 'LUAW', also: [{ toState: 'DEPARTED' }], alsoLegal: ['DEPARTED'] }), flightData: FDR, signedOn: ['LC'] });
+  assert.ok(findByText(el, 'LUAW'), 'LUAW');
+  click(findByText(el, 'CTO'));
+  assert.deepEqual(sent.map(s => s.op), [{ kind: 'InvokeNla', toState: 'DEPARTED' }]);
+  assert.equal(blockCell(el, '14A'), undefined, 'a standing release needs nobody\'s attention');
+  assert.equal(findByText(el, 'REQ REL'), undefined);
+});
+
+test('release: a hold disables CTO with the server\'s reason on the Strip, RELEASE reads HOLD +10, and REQ REL stays hidden while asked', async () => {
+  const hold = { ...AUTO, state: 'HOLD_FOR_RELEASE', source: 'ANSWER', expectDelayMin: 10, by: { facilityId: 'INCIRLIK', positionId: 'AP' }, requested: true };
+  const nla = { toState: 'LUAW', also: [{ toState: 'DEPARTED', inhibited: 'held for release by AP, expect 10 min', reason: 'RELEASE_REQUIRED' }] };
+  const { el } = await renderStrip({ strip: queued(hold, nla), flightData: FDR, signedOn: ['LC'] });
+  const cto = findByText(el, 'CTO');
+  assert.equal(cto.disabled, true);
+  assert.ok(findByText(el, 'held for release by AP, expect 10 min'), 'the reason is a line on the Strip');
+  assert.equal(blockCell(el, '14A').textContent, 'HOLD +10');
+  assert.equal(findByText(el, 'REQ REL'), undefined);
+});
+
+test('release: REQ REL asks departure when the runway needs a release and nothing was asked; a void release turns RELEASE amber', async () => {
+  const required = { ...AUTO, state: 'RELEASE_REQUIRED', source: 'ON_REQ' };
+  const r = await renderStrip({ strip: queued(required, { toState: 'LUAW', also: [{ toState: 'DEPARTED', inhibited: 'release required', reason: 'RELEASE_REQUIRED' }] }), flightData: FDR, signedOn: ['LC'] });
+  const out = [];
+  r.sandbox.setEfspSender('_sendEfsp', (m) => { out.push(m); return true; });
+  click(findByText(r.el, 'REQ REL'));
+  assert.equal(out.length, 1);
+  assert.equal(out[0].type, 'efsp-release-mutation');
+  assert.deepEqual([out[0].actingPositionId, out[0].op], ['LC', { kind: 'RequestRelease', flightDataId: 'f1' }]);
+  assert.equal(blockCell(r.el, '14A').textContent, 'HOLD');
+
+  const voided = { ...AUTO, state: 'RELEASED', source: 'ANSWER', voidTimeUtc: Date.UTC(2026, 0, 1, 14, 32), void: true };
+  const v = await renderStrip({ strip: queued(voided, { toState: 'LUAW', also: [{ toState: 'DEPARTED', inhibited: 'release void, request a new one', reason: 'RELEASE_VOID' }] }), flightData: FDR, signedOn: ['LC'] });
+  const cell = blockCell(v.el, '14A');
+  assert.equal(cell.textContent, 'RELL 1432');
+  assert.ok(cell.classList.contains('efsp-block-release-attn'));
+  assert.ok(findByText(v.el, 'REQ REL'), 'a void release is asked for again');
+});
+
+test('release: one controller holding the whole stack sees nothing new (no RELEASE, no REQ REL), CTO as today', async () => {
+  const self = { ...AUTO, source: 'SELF' };
+  const { el } = await renderStrip({ strip: stripAt({ state: 'LUAW', ownerPositionId: 'LC', bayId: 'lc-runway-queue', rackId: 'rwy-23', release: self, nla: { toState: 'DEPARTED' } }), flightData: FDR, signedOn: ['LC', 'AP'] });
+  assert.ok(findByText(el, 'Cleared for Takeoff'));
+  assert.equal(blockCell(el, '14A'), undefined);
+  assert.equal(findByText(el, 'REQ REL'), undefined);
 });

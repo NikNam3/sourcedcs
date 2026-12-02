@@ -4,7 +4,7 @@ import { getCurrentEfspRefusal } from '../panel/refusal.js';
 import {
   CONFIRM_VACATED_ELIGIBLE_BLOCKS, blockValueHintFor, editRedirectFor, enumSelectOptionsFor, blockInputPlaceholderFor,
   hasActiveAnnotationEntry, isBlockEditable, isBooleanToggleBlock, isEnumBlockClearable, resolveBlockValue,
-  isCycleBlock, cycleBlockLabel, nextCycleValue, formatVfrAltitude, BLOCK_MAPS
+  isCycleBlock, cycleBlockLabel, nextCycleValue, formatVfrAltitude, BLOCK_MAPS, RELEASE_ANSWER_BLOCKS
 } from '../strip-template.js';
 import { getEfspFlightData, getEfspStrip } from '../efsp-state.js';
 import { sendEfspMutation } from '../efsp-ws.js';
@@ -12,6 +12,7 @@ import { isVfrStrip } from '../vfr.js';
 import { _resolveActingPositionId } from './dispatch.js';
 import { isFullRowBlock, oneLine } from '../route-row.js';
 import { stripAltitudeText, typedAltitudeText } from '../altitude-text.js';
+import { releaseFieldAttn, releaseFieldText } from '../release/release-text.js';
 
 
 /**
@@ -70,6 +71,8 @@ function _maybeSeedRefusedBlockEdit(strip, refusedBlockId, blockId = refusedBloc
 }
 
 export function _blockLabel(flightData, strip, blockId) {
+  // crc-sync docs/adr/0174: RELEASE says the release the flight has (the Strip's stamp), not the flight data's answer alone.
+  if (blockId === '14A' && strip && strip.stripType === 'DEPARTURE') return releaseFieldText(strip.release);
   const { value } = resolveBlockValue(blockId, flightData, strip);
   // crc-sync docs/adr/0146: the VFR strip says VFR in its altitude cell (ERAM's VFR/055); the edit still shows the value.
   if (strip && strip.stripType === 'VFR' && blockId === '7A') return formatVfrAltitude(value);
@@ -159,6 +162,8 @@ function _buildBlockCellInner(strip, blockId) {
   // deliberately excluded from that generic path (see strip-template.js's
   // isBlockEditable comment).
   // crc-sync docs/adr/0126: LC's pattern cells, one click per step (PAT -> STR -> empty; T&G -> FS -> LA -> empty).
+  if (blockId === '14A' && releaseFieldAttn(strip.release)) span.classList.add('efsp-block-release-attn'); // void, or taken back
+  if (RELEASE_ANSWER_BLOCKS.includes(blockId)) return span; // written only by departure's answer
   if (isCycleBlock(blockId)) return _buildCycleCell(strip, blockId, span, flightData);
   // A cell this controller cannot write (it holds neither the Strip nor a Position allowed beside its Owner) stays read-only.
   if (!_resolveActingPositionId(strip, { kind: 'SetBlock', blockId: redirect ? redirect.blockId : blockId })) return span;

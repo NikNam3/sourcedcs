@@ -29,6 +29,7 @@ import { facilityOfPosition, roleOf } from './facility-topology.js';
 import { ROLES } from './roles.js';
 import { getAirportSurfacePositions } from '../../airport-surface.js';
 import { isFullRowBlock } from './route-row.js';
+import { releaseFieldShown } from './release/release-text.js';
 
 export const COMPACT_BLOCKS_SHARED = [
   '1', '3', '5', '5A', '7', '8', '8A', '8B', '9', '22', '24A', 'IFR', 'RSVC', 'SREG',
@@ -82,10 +83,11 @@ export const COMPACT_BLOCKS_BY_STRIP_TYPE = {
 //    which AP can declare — writes it.
 //  - TAXI (17) on GC's face and TAKEOFF (18) on LC's: the off-block call and the takeoff call are
 //    what those two Positions receive and type (S-L16 W2, ADR 0073), and neither was on any face.
-//  - RELEASE (14A, the release state) on a DEPARTURE at CD, GC, LC, AP and CTR, because the release
-//    travels CTR -> AP -> LC (guide §4.6.2) and each of them reads and passes it (UI-A U5); CD reads a hold into the
-//    clearance, GC paces the taxi to a release time, EDCT or call for release (JO 7110.65 ¶4-3-4 d). On the face only
-//    while it is not RELEASED (WHEN_SET_BLOCKS): RELEASED is the default and needs nobody's attention.
+//  - RELEASE (14A, the release the flight has: crc-sync's `strip.release` stamp, docs/adr/0174) on a DEPARTURE at CD,
+//    GC and LC: CD reads a hold into the clearance, GC paces the taxi to a release time, EDCT or call for release
+//    (JO 7110.65 ¶4-3-4 d), LC clears for takeoff by it. Not at AP or CTR (DES-RELEASE-2 §8.2, superseding UI-A U5 there):
+//    departure works the release on its cards, and gets the Strip airborne. On the face only while it says something
+//    (WHEN_SET_BLOCKS): a standing release (AUTO) or one controller holding the whole stack (SELF) needs nobody's attention.
 //  - The pattern cells P/S (9J-ENTRY) and OPT (9J-OPTION) where pattern traffic is worked: LC's arrivals and AP's
 //    arrivals, so the pilot's intentions can be set before the transfer (crc-sync docs/adr/0126, H150). Not on LC's
 //    departure face (H164 FT-Q3 a): a departure that stays in the pattern sets them in the expanded ▼ view.
@@ -106,8 +108,8 @@ export const COMPACT_BLOCKS_BY_ROLE = {
     [ROLES.CD]:  ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9'],
     [ROLES.GC]: ['1', '3', '5', '8', '8A', '10', '14A', '14D', '17', '14E', '9A-TAXI'],
     [ROLES.LC]: ['1', '3', '5', '8A', '10', '21', '14A', '14D', '18', '3G', '14E'],
-    [ROLES.AP]: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '14A', '5A', 'SREG'],
-    [ROLES.CTR]: ['1', '3', '5', '7', '21', '20', '9A-SPEED', '8B', '9', '14A', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
+    [ROLES.AP]: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '5A', 'SREG'],
+    [ROLES.CTR]: ['1', '3', '5', '7', '21', '20', '9A-SPEED', '8B', '9', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
   },
   ARRIVAL: {
     [ROLES.GC]: ['1', '3', '5', '8B', '10', '9A-TAXI'],
@@ -152,7 +154,7 @@ export function compactBlocksFor(stripType, positionId, flightData, strip = null
   if (mtr) list = [...list, ...mtr];
   const map = _blockMapFor(stripType);
   let out = map ? list.filter(id => Object.prototype.hasOwnProperty.call(map, id)) : list;
-  out = out.filter(id => _shownWhenSet(id, stripType, positionId, flightData));
+  out = out.filter(id => _shownWhenSet(id, stripType, positionId, flightData, strip));
   const facilityId = positionId ? facilityOfPosition(positionId) : null;
   // crc-sync docs/adr/0156: a Case I flight has no radar service: no squawk, no EAT, no assignments.
   if (strip && carrierFlightCase(strip) === 'I') out = out.filter(id => !CASE_I_HIDDEN_BLOCKS.includes(id));
@@ -200,24 +202,20 @@ export function faceRowStartsFor(stripType, positionId, fields) {
 // is one tap away in the expanded view (▼), like ORDNANCE and the MTR group (dark cockpit). `always`: the Positions that
 // set the value and keep the field on their face to set it.
 export const WHEN_SET_BLOCKS = {
-  // The release state: RELEASED is the default (JO 7110.65 ¶4-3-4 a).
-  '14A': { stripTypes: ['DEPARTURE'], always: [], isSet: fd => _assigned(fd, 'departureRelease') !== 'RELEASED' && _assigned(fd, 'departureRelease') != null },
+  // The release (crc-sync docs/adr/0174): the Strip's stamp, quiet for AUTO and SELF (DES-RELEASE-2 §3.7 rows 1 and 2).
+  '14A': { stripTypes: ['DEPARTURE'], always: [], isSet: (fd, strip) => releaseFieldShown(strip && strip.release) },
   // The stereo route: most flights file none. OPS files it.
   '9F': { stripTypes: ['DEPARTURE'], always: [ROLES.OPS], isSet: fd => !!(fd && fd.filed && fd.filed.stereoRouteName) },
   // The track degradation flag: NONE until a transponder or Mode C fails.
   '5A': { stripTypes: ['DEPARTURE'], always: [], isSet: fd => { const f = fd && fd.identity ? fd.identity.trackDegradationFlag : null; return !!f && f !== 'NONE'; } },
 };
 
-function _assigned(flightData, key) {
-  return flightData && flightData.assigned ? flightData.assigned[key] : null;
-}
-
-function _shownWhenSet(blockId, stripType, positionId, flightData) {
+function _shownWhenSet(blockId, stripType, positionId, flightData, strip) {
   const rule = WHEN_SET_BLOCKS[blockId];
   if (!rule || !rule.stripTypes.includes(stripType)) return true;
   const role = roleOf(positionId);
   if (role && rule.always.includes(role)) return true;
-  return rule.isSet(flightData);
+  return rule.isSet(flightData, strip);
 }
 
 /** The Blocks a Case I carrier flight does not show (crc-sync block-map.js CARRIER_RADAR_SERVICE_BLOCKS, plus the EAT). */

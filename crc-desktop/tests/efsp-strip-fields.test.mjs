@@ -307,9 +307,10 @@ const fd = (over = {}) => ({
 });
 
 test('CD reads its clearance in CRAFT order, in fixed rows, with no runway, ATIS or filed altitude', () => {
-  const all = fd({ filed: { stereoRouteName: 'BLUE1' }, assigned: { departureRelease: 'HOLD_FOR_RELEASE' } });
-  assert.deepEqual(compactBlocksFor('DEPARTURE', 'CD', all), ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9']);
-  const face = faceLayoutFor('DEPARTURE', 'CD', all);
+  const all = fd({ filed: { stereoRouteName: 'BLUE1' } });
+  const held = { stripType: 'DEPARTURE', release: { state: 'RELEASE_REQUIRED', source: 'ON_REQ' } };
+  assert.deepEqual(compactBlocksFor('DEPARTURE', 'CD', all, held), ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9']);
+  const face = faceLayoutFor('DEPARTURE', 'CD', all, held);
   assert.deepEqual(face.rows, ['9']);
   assert.deepEqual(face.rowStarts, ['8B', '8']);
   for (const id of ['8A', '10', '7']) assert.equal(compactBlocksFor('DEPARTURE', 'CD', all).includes(id), false, id);
@@ -324,13 +325,18 @@ test('OPS has no runway field', () => {
   assert.equal(compactBlocksFor('DEPARTURE', 'OPS', fd()).includes('8A'), false);
 });
 
-test('RELEASE is on the face only while it is not RELEASED', () => {
-  for (const positionId of ['CD', 'GC', 'LC', 'AP', 'CTR']) {
-    assert.equal(compactBlocksFor('DEPARTURE', positionId, fd()).includes('14A'), false, `${positionId} RELEASED`);
-    for (const state of ['HOLD_FOR_RELEASE', 'RELEASE_TIME', 'CLEARANCE_VOID_TIME', 'EDCT', 'CALL_FOR_RELEASE']) {
-      assert.ok(compactBlocksFor('DEPARTURE', positionId, fd({ assigned: { departureRelease: state } })).includes('14A'), `${positionId} ${state}`);
+test('RELEASE is on the face at CD, GC and LC while the stamp says something: never for AUTO or the whole stack (docs/adr/0174)', () => {
+  const strip = (state, source) => ({ stripType: 'DEPARTURE', release: { state, source } });
+  for (const positionId of ['CD', 'GC', 'LC']) {
+    assert.equal(compactBlocksFor('DEPARTURE', positionId, fd(), strip('RELEASED', 'AUTO')).includes('14A'), false, `${positionId} AUTO`);
+    assert.equal(compactBlocksFor('DEPARTURE', positionId, fd(), strip('RELEASED', 'SELF')).includes('14A'), false, `${positionId} SELF`);
+    assert.equal(compactBlocksFor('DEPARTURE', positionId, fd(), null).includes('14A'), false, `${positionId} no stamp`);
+    for (const [state, source] of [['RELEASED', 'ANSWER'], ['HOLD_FOR_RELEASE', 'ANSWER'], ['RELEASE_TIME', 'ANSWER'], ['EDCT', 'TIME'], ['CALL_FOR_RELEASE', 'TIME'], ['RELEASE_REQUIRED', 'ON_REQ']]) {
+      assert.ok(compactBlocksFor('DEPARTURE', positionId, fd(), strip(state, source)).includes('14A'), `${positionId} ${state}`);
     }
   }
+  // DES-RELEASE-2 §8.2: off AP's and CTR's faces (supersedes UI-A U5 there).
+  for (const positionId of ['AP', 'CTR']) assert.equal(compactBlocksFor('DEPARTURE', positionId, fd(), strip('HOLD_FOR_RELEASE', 'ANSWER')).includes('14A'), false, positionId);
 });
 
 test('STEREO is on the face only once set, except at OPS, which files it', () => {
