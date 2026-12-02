@@ -361,19 +361,34 @@ function luawWhileCombined(positionStore, actingPositionId, controllerId, result
  */
 function positionsWire(ctx, facilityId) {
   const positionStore = ctx.positionStoreFor(facilityId);
-  const strips = ctx.boardStoreFor(facilityId).getAll();
-  return positionStore.getAll().map(p => ({ ...p, facilityId, hatOffers: combination.hatOffersFor(positionStore, p.positionId, strips) }));
+  const stores = allPositionStores(ctx);
+  const stripsOf = stripsOfFor(ctx);
+  return positionStore.getAll().map(p => ({ ...p, facilityId, hatOffers: combination.hatOffersFor(stores, p.positionId, stripsOf) }));
 }
 
-/** Per Facility, the offers standing now as a string: a before/after compare says whether a round trip changed any (docs/adr/0110 §6). */
+/** Every Facility's `[facilityId, PositionStore]` that has a Board, in Facility order: where an offer can come from (docs/adr/0132 §5). */
+function allPositionStores(ctx) {
+  return ctx.facilityConfig.getFacilityIds()
+    .filter(id => ctx.positionStoreFor(id) && ctx.boardStoreFor(id))
+    .map(id => [id, ctx.positionStoreFor(id)]);
+}
+
+/** A Facility's Strips, each Board read once per call of the function returned. */
+function stripsOfFor(ctx) {
+  const cache = new Map();
+  return (facilityId) => {
+    if (!cache.has(facilityId)) cache.set(facilityId, ctx.boardStoreFor(facilityId).getAll());
+    return cache.get(facilityId);
+  };
+}
+
+/** Per Facility, the offers its Positions stand to take now as a string: a before/after compare says whether a round trip changed any (docs/adr/0110 §6). */
 function offersSignature(ctx) {
   const out = new Map();
-  for (const facilityId of ctx.facilityConfig.getFacilityIds()) {
-    const positionStore = ctx.positionStoreFor(facilityId);
-    const boardStore = ctx.boardStoreFor(facilityId);
-    if (!positionStore || !boardStore) continue;
-    const strips = boardStore.getAll();
-    out.set(facilityId, JSON.stringify(positionStore.positionIds().map(id => [id, positionStore.observersOf(id).length > 0, combination.hatOffersFor(positionStore, id, strips)])));
+  const stores = allPositionStores(ctx);
+  const stripsOf = stripsOfFor(ctx);
+  for (const [facilityId, positionStore] of stores) {
+    out.set(facilityId, JSON.stringify(positionStore.positionIds().map(id => [id, positionStore.observersOf(id).length > 0, combination.hatOffersFor(stores, id, stripsOf)])));
   }
   return out;
 }
@@ -398,11 +413,12 @@ function _handleSetPositions(ctx, session, msg, persist) {
     return refuse('FACILITY_MISMATCH', foreign.map(id => `${id} is a Position of ${ctx.facilityConfig.facilityOf(id)}, not ${facilityId}`).join('; '));
   }
   const staffedBefore = new Set(facilityConfig_positionIds(ctx, facilityId).filter(id => positionStore.isStaffed(id)));
+  const offersBefore = offersSignature(ctx);
   const { signedOn: actuallySignedOn, vacated } = positionStore.setSignedOnPositions(session.controllerId, session.who, signedOn);
 
   // A takeover (a sign-on that ended an absent Primary's held entry) is a sign-off of that Position too: same effects.
   const takenOver = positionStore.drainTakenOver();
-  const fx = staffingChanged(ctx, session.controllerId, [{ facilityId, signedOn: actuallySignedOn, vacated: [...vacated, ...takenOver], staffedBefore }], persist);
+  const fx = staffingChanged(ctx, session.controllerId, [{ facilityId, signedOn: actuallySignedOn, vacated: [...vacated, ...takenOver], staffedBefore }], persist, offersBefore);
   const { warnings } = fx.byFacility.get(facilityId);
   const result = {
     // docs/adr/0105: `combination` is the warning for one controller holding LC with GC or CD (null otherwise), and
@@ -423,11 +439,13 @@ function _handleSetPositions(ctx, session, msg, persist) {
  * `changes` is `[{ facilityId, signedOn, vacated, staffedBefore }]`, one per Facility whose staffing moved, the Position
  * store already updated. Does: (1) a Position left unstaffed with Strips warns who is offered its hat (nothing moves; TACTICAL hands the Strips back, docs/adr/0110); (2) a Position that gained a Primary gets its routed-away Strips back; (3) the control invariant is repaired on
  * every Facility's Board (docs/adr/0101, sign-off is never blocked, DR-6); (4) the other Boards' touched Strips are sent;
- * (5) the Board is persisted when 1-3 changed it.
+ * (5) the Board is persisted when 1-3 changed it; (6) another Facility whose Positions' hat offers moved (`offersBefore`,
+ * offersSignature's, read before the change: a consolidation list may name another Facility's Position, docs/adr/0132 §5)
+ * gets its Positions again.
  * @returns {{byFacility: Map, primary: Map, peer: object[]}} per changed Facility `{warnings}`,
  *   its full-Board delta, and the other Boards' deltas. The hat offers are standing state on the Position entries (docs/adr/0110), not frames.
  */
-function staffingChanged(ctx, controllerId, changes, persist) {
+function staffingChanged(ctx, controllerId, changes, persist, offersBefore = null) {
   const byFacility = new Map();
   const changed = new Set(changes.map(c => c.facilityId));
   let boardChanged = false;
@@ -489,6 +507,15 @@ function staffingChanged(ctx, controllerId, changes, persist) {
     const touched = b ? b.drainTouched() : [];
     if (touched.length) peer.push(boardDelta(ctx, b, id, touchedStrips(ctx, b, id, touched, null), []));
   }
+  if (offersBefore) {
+    const offersAfter = offersSignature(ctx);
+    for (const [id, after] of offersAfter) {
+      if (changed.has(id) || after === offersBefore.get(id)) continue;
+      const own = peer.find(f => f.facilityId === id);
+      if (own) own.positions = { updated: positionsWire(ctx, id) };
+      else peer.push(boardDelta(ctx, ctx.boardStoreFor(id), id, { updated: [], gone: [] }, [], positionsWire(ctx, id)));
+    }
+  }
 
   // The re-send carries every live Strip (taking or giving up a Position changes who is there to receive a transfer, which
   // changes the `nla` status of Strips this change never touched, F-408), so whatever was touched is already in it; drained
@@ -515,6 +542,7 @@ function staffingChanged(ctx, controllerId, changes, persist) {
  */
 function signOffController(ctx, controllerId, persist) {
   const changes = [];
+  const offersBefore = offersSignature(ctx);
   for (const facilityId of ctx.facilityConfig.getFacilityIds()) {
     const positionStore = ctx.positionStoreFor(facilityId);
     if (!positionStore) continue;
@@ -523,7 +551,7 @@ function signOffController(ctx, controllerId, persist) {
     if (vacated.length) changes.push({ facilityId, signedOn: [], vacated, staffedBefore });
   }
   if (changes.length === 0) return { broadcasts: [] };
-  const fx = staffingChanged(ctx, controllerId, changes, persist);
+  const fx = staffingChanged(ctx, controllerId, changes, persist, offersBefore);
   const [first, ...rest] = changes.map(c => fx.primary.get(c.facilityId));
   return { broadcasts: skeleton.orderSlots({ primary: first, peer: [...rest, ...fx.peer] }) };
 }

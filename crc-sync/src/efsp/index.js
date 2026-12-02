@@ -155,8 +155,18 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     flightDataStore, carrierStore, marsaStore, correlationStore,
   }));
 
+  // docs/adr/0132 §5: a consolidation list may name another Facility's Position. Each store asks that Position's own store,
+  // found through facilityOf when it is asked (so a later sign-on there shows); never itself, so a Position no store holds is nobody.
+  const otherStoreOf = (self, positionId) => {
+    const f = facilities.get(facilityConfig.facilityOf(positionId));
+    return f && f.positionStore !== self ? f.positionStore : null;
+  };
   for (const facilityId of facilityIds) {
-    const positionStore = new PositionStore(facilityConfig.getPositionSet(facilityId), facilityConfig.getHatMaps(facilityId), { clock, frequencies: () => facilityConfig.getPositionFrequencies(facilityId), isAbsent });
+    const positionStore = new PositionStore(facilityConfig.getPositionSet(facilityId), facilityConfig.getHatMaps(facilityId), {
+      clock, frequencies: () => facilityConfig.getPositionFrequencies(facilityId), isAbsent,
+      staffedElsewhere: (positionId) => { const other = otherStoreOf(positionStore, positionId); return !!other && other.isStaffed(positionId); },
+      consolidatedElsewhere: (positionId) => { const other = otherStoreOf(positionStore, positionId); return other ? other.consolidatedAt(positionId) : null; },
+    });
 
     const rules = buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores: { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore }, regimeLocator, airfields });
 
