@@ -37,11 +37,16 @@ const goBay = async (page, positionId, bayId) => {
 };
 const shot = (page, name) => page.screenshot({ path: test.info().outputPath(name) });
 
-/** Hand off from the Coordinate popover; `released: false` unticks the one switch. */
-async function handOff(page, s, { toPositionId, released = true } = {}) {
+/**
+ * Hand off from the Coordinate popover; `released: false` unticks the one switch. Several receivers are a pick with
+ * nothing preselected (DES-ROLES §4.2a): `toFacilityId` picks the Facility, `toPositionId` the receiver when that
+ * Facility holds several. One receiver needs neither.
+ */
+async function handOff(page, s, { toFacilityId, toPositionId, released = true } = {}) {
   await startAction(s, 'Coordinate…');
   const popover = page.locator('.efsp-coordinate-popover');
   await popover.locator('.efsp-coordinate-primitive-select').selectOption('HANDOFF');
+  if (toFacilityId) await popover.locator('.efsp-coordinate-facility-select').selectOption(toFacilityId);
   if (toPositionId) await popover.locator('.efsp-coordinate-target-select').selectOption(toPositionId);
   const box = popover.locator('.efsp-coordinate-released-box');
   await expect(box).toBeChecked(); // released is the default (H142)
@@ -50,9 +55,10 @@ async function handOff(page, s, { toPositionId, released = true } = {}) {
   await popover.waitFor({ state: 'detached' });
 }
 
+/** CTR's ARRIVAL goes to AP or the carrier's Marshal: AP (INCIRLIK) unless `toFacilityId` says otherwise. */
 async function proposeHandoff(page, callsign, opts = {}) {
   const s = await seedStrip(page, { callsign, actingPositionId: 'CTR', bayId: 'ctr-enroute', stripType: 'ARRIVAL', facilityId: 'CENTER' });
-  await handOff(page, s, opts);
+  await handOff(page, s, { toFacilityId: 'INCIRLIK', ...opts });
 }
 
 /** The row's step button on a Strip. */
@@ -168,7 +174,7 @@ test('CTR to CV_MARSHAL: the Marshal accepts, the flight joins the stack, Checke
   const a = await ctr(browser);
   const m = await marshal(browser);
   const cs = `CRM${Date.now() % 10000}`;
-  await proposeHandoff(a, cs, { toPositionId: 'CV_MARSHAL' });
+  await proposeHandoff(a, cs, { toFacilityId: 'CARRIER' });
   await expect(chip(a, cs, 'comms')).toHaveCount(0); // not accepted yet
   await m.waitForFunction((c) => crc.state.getAllEfspStrips().some(x => x.facilityId === 'CARRIER' && x.state !== 'DROPPED'
     && (crc.state.getEfspFlightData(x.flightDataId) || { identity: {} }).identity.callsign === c), cs);

@@ -81,6 +81,8 @@ async function propose(page, stripEl, primitive, note) {
   await startAction(stripEl, 'Coordinate…');
   const popover = page.locator('.efsp-coordinate-popover');
   await popover.locator('.efsp-coordinate-primitive-select').selectOption(primitive);
+  // CTR's ARRIVAL HANDOFF goes to AP or the Marshal, nothing preselected (DES-ROLES §4.2a); the others have AP only.
+  if (primitive === 'HANDOFF') await popover.locator('.efsp-coordinate-facility-select').selectOption('INCIRLIK');
   if (note) await popover.locator('textarea').fill(note);
   await popover.locator('.efsp-coordinate-send-btn').dispatchEvent('click');
 }

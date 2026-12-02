@@ -80,9 +80,14 @@ test('T20: the coordination button names its target, with one candidate and with
   await startAction(s, 'Coordinate…');
   const popover = page.locator('.efsp-coordinate-popover');
   const send = popover.locator('.efsp-coordinate-send-btn');
-  // A HANDOFF of an ARRIVAL may go to AP or to the carrier's Marshal (ADR 0101): the button follows the choice.
+  // A HANDOFF of an ARRIVAL may go to AP or to the carrier's Marshal (ADR 0101), in two Facilities: nothing is
+  // preselected (DES-ROLES §4.2a), the Facility select picks, and the button follows the choice.
+  const facility = popover.locator('.efsp-coordinate-facility-select');
+  await expect(send).toHaveText('Hand off to …');
+  await expect(send).toBeDisabled();
+  await facility.selectOption('INCIRLIK');
   await expect(send).toHaveText('Hand off to AP');
-  await popover.locator('.efsp-coordinate-target-select').selectOption('CV_MARSHAL');
+  await facility.selectOption('CARRIER');
   await expect(send).toHaveText('Hand off to CV_MARSHAL');
   // A point-out has one candidate and no picker: the button still names it.
   await popover.locator('.efsp-coordinate-primitive-select').selectOption('POINT_OUT');
