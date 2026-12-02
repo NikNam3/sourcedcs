@@ -1244,3 +1244,15 @@ test('CRCSYNC_NLA_GUARD_MS is honoured only with CRCSYNC_TEST_RESET=1', async ()
   assert.equal(nlaGuardFromEnv({ CRCSYNC_TEST_RESET: '1', CRCSYNC_NLA_GUARD_MS: '0' }), 0);
   assert.throws(() => nlaGuardFromEnv({ CRCSYNC_TEST_RESET: '1', CRCSYNC_NLA_GUARD_MS: 'x' }), /CRCSYNC_NLA_GUARD_MS/);
 });
+
+test("SetBlock 9A-TAXI (GC's taxi route) is a Strip annotation, not flight data: a new value supersedes the old", () => {
+  const { board, flightDataStore } = makeStore();
+  const strip = createStrip(board);
+  const fdBefore = JSON.stringify(flightDataStore.getFlightData(strip.flightDataId));
+  assert.equal(board.applyMutation(mutation(strip, { kind: 'SetBlock', blockId: '9A-TAXI', value: 'A B1 HS 23' }), 'OPS', 'OPS').ok, true);
+  const result = board.applyMutation(mutation(board.getStrip(strip.stripId), { kind: 'SetBlock', blockId: '9A-TAXI', value: 'A B2 HS 23' }), 'OPS', 'OPS');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.strip.annotations['9A-TAXI'].entries.map(e => [e.value, e.status]),
+    [['A B1 HS 23', 'SUPERSEDED'], ['A B2 HS 23', 'ACTIVE']]);
+  assert.equal(JSON.stringify(flightDataStore.getFlightData(strip.flightDataId)), fdBefore, 'the flight data is untouched');
+});

@@ -103,13 +103,13 @@ export const COMPACT_BLOCKS_BY_POSITION = {
     // DEST, STEREO, ALT, BEACON on one row, the departure, type, void time and alert under it, the route last. The rows
     // are FACE_ROW_STARTS_BY_POSITION's (human 2026-12-02).
     CD:  ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9'],
-    GC: ['1', '3', '5', '8', '8A', '10', '14A', '14D', '17', '14E'],
+    GC: ['1', '3', '5', '8', '8A', '10', '14A', '14D', '17', '14E', '9A-TAXI'],
     LC: ['1', '3', '5', '8A', '10', '21', '14A', '14D', '18', '3G', '14E'],
     AP: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '14A', '5A', 'SREG'],
     CTR: ['1', '3', '5', '7', '21', '20', '9A-SPEED', '8B', '9', '14A', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
   },
   ARRIVAL: {
-    GC: ['1', '3', '5', '8B', '10'],
+    GC: ['1', '3', '5', '8B', '10', '9A-TAXI'],
     LC: ['1', '3', '5', '7', '8B', '10', '9A-FUEL', '3F', '3G', '9J-ENTRY', '9J-OPTION'],
     AP: ['1', '3', '5', '6', '7', '8A', '8B', '10', '9A-VECTOR', '9A-SPEED', '22', '5A', 'SREG', '9J-ENTRY', '9J-OPTION'],
     CTR: ['1', '3', '5', '6', '7', '10', '9A-VECTOR', '9A-SPEED', '22', '24A', 'IFR', 'RSVC', 'SREG', '5A'],

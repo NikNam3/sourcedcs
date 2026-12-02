@@ -554,6 +554,9 @@ Three times fall back to an estimate until a controller types the actual (§10.5
   earlier than the (new) proposed departure is shown with a dotted underline and a hover saying why a
   typed time does not follow a P-time. **Retyping the value an estimate shows now accepts it as the
   actual** (the hover says "Type it again to accept it as the actual").
+- **TAXI RTE** (Block `9A-TAXI`, ours) is GC's taxi route, on the bottom row of GC's departure and arrival
+  faces, wrapped like the route: type the route and the hold-short points as you issue them (JO 7110.65
+  ¶3-7-2). It is a note on the Strip, so LC sees it in `▼` after the handoff, and a new Strip starts empty.
 - **Takeoff is stamped for you.** When a DEPARTURE Strip enters Airborne (`DEPARTED`) or `HANDED_OFF` from a
   non-airborne state, crc-sync stamps that mission-clock time (first stamp wins); the hover says "stamped
   when the Strip entered Airborne". Taking the Strip back (Undo, a `SetState` to an earlier state) clears

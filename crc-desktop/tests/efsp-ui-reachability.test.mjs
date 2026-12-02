@@ -3034,8 +3034,24 @@ test('a face without the route (GC, LC, VFR) draws no route row', async () => {
   const flightData = { ...FDR, filed: { route: LONG_RTE } };
   for (const [stripType, positionId] of [['DEPARTURE', 'GC'], ['DEPARTURE', 'LC']]) {
     const { el } = await renderStrip({ strip: stripAt({ stripType, ownerPositionId: positionId }), flightData, signedOn: [positionId] });
-    assert.equal(descendants(el).some(c => (c.className || '').includes('efsp-strip-route')), false, `${stripType} at ${positionId}`);
+    assert.equal(descendants(el).some(c => c.dataset && c.dataset.block === '9'), false, `${stripType} at ${positionId}: no filed route`);
   }
+  // LC has no full-width row at all; GC's is its taxi route (next test).
+  const { el } = await renderStrip({ strip: stripAt({ ownerPositionId: 'LC' }), flightData, signedOn: ['LC'] });
+  assert.equal(descendants(el).some(c => (c.className || '').includes('efsp-strip-route')), false, 'DEPARTURE at LC');
+});
+
+test("GC's taxi route (9A-TAXI) is the bottom full-width row of GC's departure face, drawn to wrap", async () => {
+  const taxi = 'A B1 HOLD SHORT RWY 23 AT A3';
+  const strip = { ...stripAt({ ownerPositionId: 'GC' }), annotations: { '9A-TAXI': { blockId: '9A-TAXI', entries: [{ value: taxi, status: 'ACTIVE' }] } } };
+  const { el } = await renderStrip({ strip, flightData: FDR, signedOn: ['GC'] });
+  assert.equal(inFields(el, '9A-TAXI'), false, 'the taxi route is not a grid field');
+  const rows = mainOf(el).children;
+  const last = rows[rows.length - 1];
+  assert.ok((last.className || '').includes('efsp-strip-route'), `the last row is ${last.className}`);
+  const cell = descendants(last).find(c => c.dataset && c.dataset.block === '9A-TAXI');
+  assert.equal(cell.textContent, taxi);
+  assert.ok(cell.classList.contains('efsp-block-wrap'));
 });
 
 test('the route edits in a wrapping box: capitals as typed, a pasted newline folded, Enter sends one line', async () => {

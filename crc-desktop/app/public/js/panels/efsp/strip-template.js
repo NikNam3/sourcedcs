@@ -132,6 +132,7 @@ export const DEPARTURE_BLOCK_MAP = {
   '20': { required: false, label: 'HDG',      target: { kind: 'clearance', field: 'heading' }, interlock: 'COURSE' },
   '21': { required: false, label: 'ALT',      target: { kind: 'clearance', field: 'altitude' }, interlock: 'ALTITUDE' },
   '9A-SPEED': { required: false, label: 'SPEED',    target: { kind: 'clearance', field: 'speed' } }, // docs/adr/0099 §3, no interlock
+  '9A-TAXI':  { required: false, label: 'TAXI RTE', target: { kind: 'annotation' } }, // GC's taxi route, mirrors block-map.js
   // The guide's own Block 22, "Frequency" — structured rather than a
   // free-text annotation since the RANGE slice, so approving a flight onto
   // an airspace's frequency can write it directly and it validates as one
@@ -188,6 +189,7 @@ export const ARRIVAL_BLOCK_MAP = {
   '9A-PTOUT': { required: false, label: 'PT OUT',   target: { kind: 'annotation' } },
   '9A-VECTOR':{ required: false, label: 'HDG',      target: { kind: 'clearance', field: 'heading' }, interlock: 'COURSE' }, // docs/adr/0058 — a radar vector IS the assigned heading
   '9A-SPEED': { required: false, label: 'SPEED',    target: { kind: 'clearance', field: 'speed' } }, // docs/adr/0099 §3: the speed cell, a recorded assignment (no interlock)
+  '9A-TAXI':  { required: false, label: 'TAXI RTE', target: { kind: 'annotation' } }, // GC's taxi-in route
   // §9.4 MTR fields — see DEPARTURE_BLOCK_MAP's '9G-*' comment
   '9G-MTR':   { required: false, label: 'MTR',      target: { kind: 'flightData', path: 'military.mtr.designator' } },
   '9G-ENTRY': { required: false, label: 'ENTRY',    target: { kind: 'flightData', path: 'military.mtr.entryFix' } },
@@ -917,6 +919,7 @@ const DEPARTURE_TITLES = {
   '9H-TIME': 'MTR exit estimate, UTC HHMM (ours, military)',
   '9H-ALT': 'Requested altitude after MTR exit (ours, military)',
   '9A-SPEED': 'Speed assignment (ours on a departure)',
+  '9A-TAXI': 'Taxi route and hold-short points (ours, JO 7110.65 ¶3-7-2)',
   '10': 'ATIS code (ours, facility-directive space 10-18)',
   '11': 'Approval request (APREQ) (ours, space 10-18)',
   '14': 'Release time, UTC HHMM (P/CG RELEASE TIME; space 10-18)',
