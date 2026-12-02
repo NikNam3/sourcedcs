@@ -178,3 +178,18 @@ test('docs/adr/0174: a Bay implying HELD or PUSHBACK, or any state no strip type
   assert.match(withBay('NOPE').detail, /impliesState "NOPE" is no strip state$/);
   assert.equal(schema.validateFacilityConfig(base).ok, true);
 });
+
+test('a Facility id is upper-case letters, digits and underscores, starting with a letter; anything else is refused', () => {
+  for (const id of ['', ' ', 'incirlik', 'Incirlik', '1ST', '_X', 'IN-CIRLIK', 'IN CIRLIK', 'INCİRLİK', 'X\n']) {
+    const c = shipped('INCIRLIK'); c.facility = id;
+    const r = schema.validateFacilityConfig(c);
+    assert.equal(r.ok, false, `${JSON.stringify(id)} must be refused`);
+    assert.match(r.detail, /facility .* is not a Facility id: upper-case letters, digits and underscores, starting with a letter/);
+  }
+  for (const id of ['K', 'KONYA', 'CARRIER2', 'GEN_10']) {
+    const c = shipped('INCIRLIK'); c.facility = id;
+    assert.deepEqual(schema.validateFacilityConfig(c), { ok: true }, `${id} is a Facility id`);
+  }
+  for (const id of IDS) assert.match(id, schema.FACILITY_ID, `shipped ${id}`);
+  assert.match('RANGES', schema.FACILITY_ID, 'the derived Facility too');
+});

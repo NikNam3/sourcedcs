@@ -102,6 +102,13 @@ test('a file claiming RANGES stops start-up: RANGES is derived, never a file', (
   assert.throws(() => createFacilityConfig({ env: s.env }), /efsp-facility-ranges\.json.*RANGES/);
 });
 
+test('a file whose facility id breaks the id rule stops start-up naming the file and the reason', () => {
+  const s = scratch();
+  write(s.facilities, 'efsp-facility-testfield.json', { ...testfield(6), facility: '' });
+  assert.throws(() => createFacilityConfig({ env: s.env }), (e) =>
+    e.message.includes('efsp-facility-testfield.json') && /"" is not a Facility id/.test(e.message));
+});
+
 test('one Position id in two files stops start-up naming the Position and both files', () => {
   const s = scratch();
   const tf = testfield(5);

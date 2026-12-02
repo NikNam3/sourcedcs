@@ -1,7 +1,7 @@
 'use strict';
 
 // The Facility config schema: what a facility JSON must say and how its parts refer to one another
-// (docs/wip/DATA-1.md; guide §8.3). Pure: facility-config.js loads the files, this module judges them.
+// (docs/wip/DATA-1.md; guide §8.3). Pure: facility-load.js loads the files, this module judges them.
 // validateConfig is the shape check every caller already used; validateFacilityConfig adds the
 // required keys and the cross-references a complete file must satisfy.
 
@@ -244,8 +244,8 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // first written on the old literals (commit 8476c41^): LC/GC/AP (was TWR/GND/APP), `consolidation` (was
 // coveringChain), `runwayStatus` (was fieldState), `holdsStripType` (was holdsRole); this is what is true now.
 //
-//  facility: the Facility's id (INCIRLIK, CENTER, TACTICAL, CARRIER shipped), unique across the files. Facility files are
-//    discovered (facility-files.js, docs/adr/0172): the id comes from this key, never from the file name. RANGES has no file: its Position set is derived from the airspace definitions, every boot (facility-config.js).
+//  facility: the Facility's id (INCIRLIK, CENTER, TACTICAL, CARRIER shipped), unique across the files, and matching FACILITY_ID (upper-case letters, digits, underscores, a letter first). Facility files are
+//    discovered (facility-files.js, docs/adr/0172): the id comes from this key, never from the file name. RANGES has no file: its Position set is derived from the airspace definitions, every boot (facility-ranges.js).
 //  displayOrder: where the Facility sorts among the others, a positive integer unique across the files (docs/wip/DES-ROLES.md
 //    §4.5): the order of getFacilityIds(), the snapshot and the client's tabs comes from here, never from code or file
 //    names. Shipped INCIRLIK 1, CENTER 2, TACTICAL 3, CARRIER 4 (the order before the key existed). RANGES, which has no
@@ -392,6 +392,10 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // `singleFrequencyApproach`, `runwayStatus`, `frequencyOwners`, `positionServices` and `parApproaches` are optional: a Facility without those Bays has none.
 // `modeCIntruder` is optional too: without it the terminal default applies (MCI_DEFAULT, docs/adr/0118).
 // `receivers` is optional: a Facility with one Position of every role a rule transfers to needs none (docs/adr/0172 §3).
+// A Facility id: upper-case ASCII letters, digits and underscores, starting with a letter (INCIRLIK, CENTER, CARRIER2).
+// It names a Board on the wire and in state/, so an empty or free-text id is a start-up error, not a Facility.
+const FACILITY_ID = /^[A-Z][A-Z0-9_]*$/;
+
 const REQUIRED_KEYS = Object.freeze({
   facility: 'string', displayOrder: 'number', positions: 'array', positionClasses: 'object', positionRoles: 'object', positionLetters: 'object', consolidation: 'object', handBack: 'object',
   positionRadars: 'object', hiddenBlocks: 'object', bays: 'object', dataOnly: 'boolean', aitAuthorized: 'boolean',
@@ -423,6 +427,9 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
     const okType = type === 'array' ? Array.isArray(v) : type === 'object' ? isPlainObject(v) : typeof v === type;
     if (v === undefined) return fail(`missing required key ${key}`);
     if (!okType) return fail(`${key} must be ${type === 'array' ? 'an array' : type === 'object' ? 'an object' : `a ${type}`}`);
+  }
+  if (!FACILITY_ID.test(candidate.facility)) {
+    return fail(`facility ${JSON.stringify(candidate.facility)} is not a Facility id: upper-case letters, digits and underscores, starting with a letter`);
   }
   if ('standingReleases' in candidate) return fail('standingReleases is no longer read: the per-runway release switch is the standing release (docs/adr/0174)');
   if (expectedFacilityId !== undefined && candidate.facility !== expectedFacilityId) {
@@ -496,4 +503,4 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
   return { ok: true };
 }
 
-module.exports = { validateConfig, validateFacilityConfig, validateRadarSelector, BAY_VIEWS, SFA_USES, REQUIRED_KEYS, MCI_DEFAULT, SFA_MIN_MHZ, SFA_MAX_MHZ };
+module.exports = { FACILITY_ID, validateConfig, validateFacilityConfig, validateRadarSelector, BAY_VIEWS, SFA_USES, REQUIRED_KEYS, MCI_DEFAULT, SFA_MIN_MHZ, SFA_MAX_MHZ };

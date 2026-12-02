@@ -472,7 +472,9 @@ their Positions, roles and topology from the snapshot.
 
 - **Adding.** Put the file in the facility directory (`CRCSYNC_EFSP_FACILITY_DIR`, default `state/`, the
   `crc-sync-state` volume) and run `docker compose restart crc-sync` (it keeps the container, so it is not the
-  recreate the Deploy workflow owns). Its id is the file's `facility` key. Every Position needs a
+  recreate the Deploy workflow owns). Its id is the file's `facility` key: upper-case letters, digits and
+  underscores, a letter first (`KONYA`, `CARRIER2`); an empty or other id stops start-up, with the file and the
+  reason in the log (`FACILITY_ID`, `crc-sync/src/efsp/facility-schema.js`). Every Position needs a
   `positionRoles` entry. A Facility that exists only on the server uses a `displayOrder` of 100 or more, so a later
   shipped file cannot take its number (two files with one `displayOrder` stop start-up).
 - **The topology keys**, Position ids of another Facility, each keyed by one of the file's own Positions:
