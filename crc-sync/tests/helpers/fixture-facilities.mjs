@@ -40,3 +40,29 @@ export function writeFacility(dir, config) {
   fs.writeFileSync(file, JSON.stringify(config));
   return file;
 }
+
+/** Bays a departure walks through by NLA, each implying its state, for `<prefix>_OPS` ... `<prefix>_LC`. */
+export function departureBays(prefix) {
+  const bay = (id, impliesState) => ({ bayId: `${prefix.toLowerCase()}-${id}`, rackIds: ['main'], ...(impliesState ? { impliesState } : {}) });
+  return {
+    [`${prefix}_OPS`]: [bay('ops-proposed', 'PROPOSED')],
+    [`${prefix}_CD`]: [bay('cd-pending', 'PENDING_CLEARANCE'), bay('cd-cleared', 'CLEARED')],
+    [`${prefix}_GC`]: [bay('gc-pushback', 'PUSHBACK'), bay('gc-taxi', 'TAXI')],
+    [`${prefix}_LC`]: [bay('lc-queue', 'RUNWAY_QUEUE'), bay('lc-airborne', 'DEPARTED')],
+  };
+}
+
+/** A Center-like Facility of one Position of role CTR (`positionId`), with a departures and a coordination Bay. */
+export function centerFacility(facilityId, positionId, displayOrder) {
+  const lower = positionId.toLowerCase();
+  return {
+    facility: facilityId, displayOrder, positions: [positionId],
+    positionClasses: { [positionId]: 'CIVIL_ATC' }, positionRoles: { [positionId]: 'CTR' }, positionLetters: {},
+    consolidation: {}, handBack: {}, positionRadars: { [positionId]: [] }, hiddenBlocks: {},
+    bays: { [positionId]: [
+      { bayId: `${lower}-departures`, rackIds: ['main'], impliesState: 'HANDED_OFF' },
+      { bayId: `${lower}-coordination`, rackIds: ['main'] },
+    ] },
+    dataOnly: false, standingReleases: [], aitAuthorized: false,
+  };
+}

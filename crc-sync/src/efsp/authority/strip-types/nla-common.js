@@ -56,7 +56,24 @@ function _handTo(ctx, role, { toState, ...extra }, { gated = true, inhibitExtra 
   return { toState, transferTo: r.positionId, ...extra };
 }
 
+/**
+ * A transfer to `role` that leaves the Facility when the Facility has none (DES-ROLES §4.6, §7): with a receiver of the
+ * role it is `_handTo`'s. Without one (`receiverFor(role)` null, the owner not of the role), the topology's targets for
+ * the owner and this strip type (`ctx.handoffTargets`, `departureHandoff`) make it a cross-Facility HANDOFF:
+ * `{ toState, handoffTo: [{facilityId, positionId}] }`, with `transferChoices: [ids]` when there are several (the
+ * controller's pick, efsp/nla-handoff.js). No target and no receiver inhibit, as before. Staffing at the other
+ * Facility is the PROPOSE's to refuse (NO_RECEIVING_POSITION), not the NLA's.
+ */
+function _handOnward(ctx, role, stripType, { toState, ...extra }) {
+  if (ctx.ownerRole === role || ctx.receiverFor(role) !== null) return _handTo(ctx, role, { toState, ...extra });
+  const handoffTo = ctx.handoffTargets(stripType).map(t => ({ facilityId: t.facilityId, positionId: t.positionId }));
+  if (!handoffTo.length) return { inhibited: NO_RECEIVER };
+  return handoffTo.length > 1
+    ? { toState, handoffTo, transferChoices: handoffTo.map(t => t.positionId), ...extra }
+    : { toState, handoffTo, ...extra };
+}
+
 /** Whether a receiver of `role` is present for this Strip (a carrier handoff offered beside the NLA, cv-launch.js). */
 function _receiverPresent(ctx, role) { return !_receiver(ctx, role).inhibited; }
 
-module.exports = { _requireNow, _runwayInhibit, _handTo, _receiverPresent, NO_RECEIVER };
+module.exports = { _requireNow, _runwayInhibit, _handTo, _handOnward, _receiverPresent, NO_RECEIVER };

@@ -423,7 +423,8 @@ class StripOps {
     });
   }
 
-  applySetState(strip, toState, by) {
+  /** applySetState's refusal for `toState`, or null; writes nothing (nla-handoff.js checks it before its PROPOSE). */
+  stateChangeRefusal(strip, toState) {
     if (!this.rules.isValidState(toState, strip.stripType)) {
       return { ok: false, reason: 'VALIDATION_ERROR', strip };
     }
@@ -434,6 +435,12 @@ class StripOps {
       const full = this.placement.bayFullRefusal(into.bayId, strip);
       if (full) return { ok: false, reason: full.reason, detail: full.detail, strip };
     }
+    return null;
+  }
+
+  applySetState(strip, toState, by) {
+    const refused = this.stateChangeRefusal(strip, toState);
+    if (refused) return refused;
     strip.state = toState;
     this.placement.relocateForImpliedState(strip, toState);
     this.state.bump(strip, by);

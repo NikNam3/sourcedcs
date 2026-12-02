@@ -7,7 +7,7 @@
 const { ROLES } = require('../roles');
 
 const { matchesStandingRelease } = require('../../release-envelope');
-const { _requireNow, _runwayInhibit, _handTo } = require('./nla-common');
+const { _requireNow, _runwayInhibit, _handTo, _handOnward } = require('./nla-common');
 
 const DEPARTURE_STATES = [
   'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI',
@@ -124,7 +124,7 @@ function isVoidExpired(flightData, now) {
  * @param {object|null} flightData
  * @param {number} now
  * @param {{isStaffed:(positionId:string)=>boolean, consolidatedAt:(positionId:string)=>string|null, receiverFor:(role:string)=>object|null}} ctx  (nla.js _normalizeCtx)
- * @returns {{toState:string, transferTo?:string}|{inhibited:string}|null}
+ * @returns {{toState:string, transferTo?:string, handoffTo?:object[], transferChoices?:string[]}|{inhibited:string}|null}
  */
 function computeDepartureNla(strip, flightData, now, ctx) {
   switch (strip.state) {
@@ -221,8 +221,9 @@ function computeDepartureNla(strip, flightData, now, ctx) {
 
     case 'DEPARTED':
       // Real, staffing-gated "Hand Off" to AP (docs/adr/0007) — an
-      // intrafacility TransferStrip, not WP4A's cross-Facility HANDOFF.
-      return _handTo(ctx, ROLES.AP, { toState: 'HANDED_OFF' });
+      // intrafacility TransferStrip. A Facility with no AP hands it across by its
+      // `departureHandoff` instead: the cross-Facility HANDOFF (DES-ROLES §4.6).
+      return _handOnward(ctx, ROLES.AP, 'DEPARTURE', { toState: 'HANDED_OFF' });
 
     case 'HANDED_OFF':
       return { toState: 'DROPPED' };

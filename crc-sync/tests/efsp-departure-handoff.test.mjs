@@ -1,0 +1,160 @@
+// A departure handed straight to another Facility by its DEPARTED NLA (DES-ROLES §4.6, §7; ROLES-PLAN-S4 Task S4).
+// The NLA keeps naming the receiving role (AP) for the in-Facility transfer; only a Facility with no AP and a
+// `departureHandoff` for the owner turns the press into a cross-Facility HANDOFF: HANDED_OFF and the PROPOSE in one
+// Mutation, as the owner. One target is direct, several are the controller's pick (`transferChoices`, `toPositionId`).
+// Through handleMessage, against the shipped facility files plus fixture Facilities in a facility directory per world.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
+import { testfield, generatedFacilities, departureBays, centerFacility, writeFacility } from './helpers/fixture-facilities.mjs';
+import { crew, act, mustAct, steppedWallClock, lapseNlaGuard, DEPARTURE_FLIGHT_DATA } from './helpers/efsp-scenario.mjs';
+import { giveFrequencies } from './helpers/frequency-answer.mjs';
+
+const require = createRequire(import.meta.url);
+const { createEfsp } = require('../src/efsp/index.js');
+const { createFacilityConfig } = require('../src/efsp/facility-config.js');
+
+const TF = ['TF_OPS', 'TF_CD', 'TF_GC', 'TF_LC'];
+const tf = (overrides) => testfield({ bays: departureBays('TF'), ...overrides });
+
+/** A fresh EFSP over the shipped files plus `fixtures`, everyone in `staffed` (Position -> Facility) signed on. */
+function world(fixtures, staffed) {
+  const paths = withPaths('efsp-departure-handoff-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES });
+  fs.writeFileSync(paths.file('airspaces.json'), '{}');
+  for (const f of fixtures) writeFacility(paths.file('facilities'), f);
+  const wallClock = steppedWallClock();
+  const efsp = createEfsp({ env: paths.env, facilityConfig: createFacilityConfig({ env: paths.env }), wallClock });
+  giveFrequencies(efsp);
+  return { efsp, c: crew(efsp, staffed), wallClock };
+}
+const staffedAt = (facilityId, ids) => Object.fromEntries(ids.map(id => [id, facilityId]));
+
+/** OPS creates a departure; every press is an NLA press by the Strip's owner, until it is DEPARTED at `<prefix>_LC`. */
+async function walkToDeparted(w, facilityId, prefix, callsign) {
+  const id = (role) => (prefix ? `${prefix}_${role}` : role);
+  let s = mustAct(w.efsp, w.c[id('OPS')], id('OPS'), null, {
+    kind: 'CreateStrip', bayId: prefix ? `${prefix.toLowerCase()}-ops-proposed` : 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE',
+    flightData: { ...DEPARTURE_FLIGHT_DATA, callsign },
+  });
+  const owners = [s.ownerPositionId];
+  for (let i = 0; i < 12 && s.state !== 'DEPARTED'; i++) {
+    await lapseNlaGuard(w.wallClock);
+    s = mustAct(w.efsp, w.c[s.ownerPositionId], s.ownerPositionId, s, { kind: 'InvokeNla' });
+    if (owners[owners.length - 1] !== s.ownerPositionId) owners.push(s.ownerPositionId);
+  }
+  assert.equal(s.state, 'DEPARTED', `${callsign} reached DEPARTED`);
+  assert.deepEqual(owners, ['OPS', 'CD', 'GC', 'LC'].map(id), `${callsign}: OPS → CD → GC → LC`);
+  assert.equal(s.facilityId || facilityId, facilityId);
+  return s;
+}
+
+const stripAt = (w, facilityId, stripId) => w.efsp.boardStoreFor(facilityId).getStrip(stripId);
+
+/** LC's DEPARTED press hands to `ctrFacility`/`ctr`: a proposed replica there, ACCEPT, CHECKED_IN, then LC drops its copy. */
+async function handOffAndDrop(w, facilityId, lc, strip, { ctrFacility = 'CENTER', ctr = 'CTR', toPositionId } = {}) {
+  await lapseNlaGuard(w.wallClock);
+  const ack = act(w.efsp, w.c[lc], lc, strip, { kind: 'InvokeNla', ...(toPositionId ? { toPositionId } : {}) });
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.equal(ack.undoable, undefined, 'a cross-Facility HANDOFF is not undone (CANCEL is its way back)');
+  const handed = ack.strip;
+  assert.equal(handed.state, 'HANDED_OFF');
+  assert.equal(handed.ownerPositionId, lc, 'the tower keeps its copy');
+  assert.equal(handed.coordination.primitive, 'HANDOFF');
+  assert.equal(handed.coordination.state, 'INITIATED');
+  assert.equal(handed.coordination.peerFacilityId, ctrFacility);
+  assert.equal(handed.coordination.peerPositionId, ctr);
+  const replica = stripAt(w, ctrFacility, handed.coordination.peerStripId);
+  assert.ok(replica, `a replica on ${ctrFacility}'s Board`);
+  assert.equal(replica.ownerPositionId, ctr);
+  assert.equal(replica.state, 'HANDED_OFF');
+  assert.equal(replica.coordination.state, 'INITIATED');
+  assert.equal(replica.flightDataId, strip.flightDataId, 'one flight data');
+
+  const accepted = mustAct(w.efsp, w.c[ctr], ctr, replica, { kind: 'HANDOFF', action: 'ACCEPT' });
+  assert.equal(accepted.coordination.state, 'ACTIVE');
+  const checkedIn = mustAct(w.efsp, w.c[ctr], ctr, accepted, { kind: 'HANDOFF', action: 'CHECKED_IN' });
+  assert.equal(checkedIn.coordination.control.holder, 'RECEIVING', `control at ${ctr}`);
+  assert.equal(stripAt(w, facilityId, strip.stripId).coordination.state, 'ACTIVE', 'the tower\'s copy mirrors the ACCEPT');
+
+  await lapseNlaGuard(w.wallClock);
+  const dropped = mustAct(w.efsp, w.c[lc], lc, stripAt(w, facilityId, strip.stripId), { kind: 'InvokeNla' });
+  assert.equal(dropped.state, 'DROPPED', 'the tower drops its copy (§4.6)');
+  assert.notEqual(stripAt(w, ctrFacility, replica.stripId).state, 'DROPPED', `${ctr}'s Strip lives on`);
+}
+
+test('TESTFIELD → CENTER: OPS, CD, GC, LC by NLA; LC\'s DEPARTED press proposes the HANDOFF to CTR; ACCEPT; LC drops its copy', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF1');
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF' }, 'one target: no pick');
+  await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s);
+});
+
+test('CTR unstaffed and nobody offered its hat: the press is NO_RECEIVING_POSITION and the Strip stays DEPARTED, untouched', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], staffedAt('TESTFIELD', TF));
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF2');
+  await lapseNlaGuard(w.wallClock);
+  const ack = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
+  assert.equal(ack.ok, false, JSON.stringify(ack));
+  assert.equal(ack.reason, 'NO_RECEIVING_POSITION');
+  const now = stripAt(w, 'TESTFIELD', s.stripId);
+  assert.equal(now.state, 'DEPARTED');
+  assert.equal(now.rev, s.rev, 'not bumped');
+  assert.equal(now.bayId, s.bayId);
+  assert.equal(now.coordination || null, null, 'no coordination link');
+  assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'no replica at CENTER');
+});
+
+test('two Centers (departureHandoff [CTR, CTR2]): the pick; no toPositionId is RECEIVER_REQUIRED; CTR2 lands on CENTER2', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: ['CTR', 'CTR2'] } }), centerFacility('CENTER2', 'CTR2', 6)],
+    { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER', CTR2: 'CENTER2' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF3');
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF', transferChoices: ['CTR', 'CTR2'] });
+  await lapseNlaGuard(w.wallClock);
+  const none = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
+  assert.equal(none.reason, 'RECEIVER_REQUIRED', JSON.stringify(none));
+  assert.match(none.detail, /CTR, CTR2/);
+  const outside = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla', toPositionId: 'AP' });
+  assert.equal(outside.reason, 'NOT_A_RECEIVER', JSON.stringify(outside));
+  assert.equal(stripAt(w, 'TESTFIELD', s.stripId).rev, s.rev, 'a refused pick changes nothing');
+  await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s, { ctrFacility: 'CENTER2', ctr: 'CTR2', toPositionId: 'CTR2' });
+  assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'nothing at CENTER');
+});
+
+test('no AP and no departureHandoff: DEPARTED stays inhibited', async () => {
+  const w = world([tf()], staffedAt('TESTFIELD', TF));
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF4');
+  await lapseNlaGuard(w.wallClock);
+  const ack = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
+  assert.equal(ack.reason, 'NLA_INHIBITED');
+  assert.equal(ack.detail, 'no receiving Position present');
+});
+
+test('shipped INCIRLIK: LC\'s DEPARTED press still transfers to AP in the Facility (it has an AP)', async () => {
+  const ids = ['OPS', 'CD', 'GC', 'LC', 'AP'];
+  const w = world([], { ...staffedAt('INCIRLIK', ids), CTR: 'CENTER' });
+  const s = await walkToDeparted(w, 'INCIRLIK', null, 'INC1');
+  assert.deepEqual(w.efsp.boardStoreFor('INCIRLIK').nlaStatusFor(s), { toState: 'HANDED_OFF', transferTo: 'AP' });
+  await lapseNlaGuard(w.wallClock);
+  const ack = act(w.efsp, w.c.LC, 'LC', s, { kind: 'InvokeNla' });
+  assert.ok(ack.undoable, 'the in-Facility transfer is undoable, as before');
+  const handed = ack.strip;
+  assert.equal(handed.ownerPositionId, 'AP');
+  assert.equal(handed.state, 'HANDED_OFF');
+  assert.equal(handed.coordination || null, null, 'no cross-Facility HANDOFF');
+  assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0);
+});
+
+test('§7: the same walk on each of 10 generated Facilities, every one handing its departures to CTR', async () => {
+  const fields = generatedFacilities(10).map((f, k) => ({ ...f, bays: departureBays(`G${k + 1}`), departureHandoff: { [`G${k + 1}_LC`]: 'CTR' } }));
+  const staffed = { CTR: 'CENTER' };
+  for (const f of fields) Object.assign(staffed, staffedAt(f.facility, f.positions));
+  const w = world(fields, staffed);
+  for (const [k, f] of fields.entries()) {
+    const prefix = `G${k + 1}`;
+    const s = await walkToDeparted(w, f.facility, prefix, `GEN${k + 1}`);
+    await handOffAndDrop(w, f.facility, `${prefix}_LC`, s);
+  }
+  assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 10, 'ten replicas at CENTER');
+});
