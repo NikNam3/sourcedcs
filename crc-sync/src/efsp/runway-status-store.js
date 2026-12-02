@@ -30,7 +30,7 @@
 const crypto = require('crypto');
 const { WALL_CLOCK } = require('../mission-clock');
 const { SyncedStore } = require('./synced-store');
-const permission = require('./permission');
+const { RUNWAY_STATUS_OP_OWNERS } = require('./permission');
 const authority = require('./authority');
 const {
   canGo, buildStatusView, activeEndIntoWind, isRunwayChangeInProgress, isRunwayChangeOpen,
@@ -68,9 +68,12 @@ class RunwayStatusStore extends SyncedStore {
    *   runway change (an unstaffed acknowledger reverts or is skipped)
    * @param {(facilityId:string, positionId:string)=>string|null} [deps.primaryOf]
    *   the controllerId Primary at that Position — for SelfCoordinateRunwayChange
+   * @param {{canActOnRunwayStatus:Function}} deps.permission permission.js's createPermission() (who may do which op, by role)
    */
-  constructor(facilityConfig, { clock = WALL_CLOCK, isStaffed, primaryOf, mutationLog = null } = {}) {
+  constructor(facilityConfig, { clock = WALL_CLOCK, isStaffed, primaryOf, mutationLog = null, permission } = {}) {
     super({ clock, mutationLog });
+    if (!permission || typeof permission.canActOnRunwayStatus !== 'function') throw new Error('RunwayStatusStore needs permission (permission.js createPermission)');
+    this._permission = permission;
     this._isStaffed = isStaffed || (() => false);
     this._primaryOf = primaryOf || (() => null);
     this._inventories = new Map(); // facilityId -> runwayStatus inventory (config, read once)
@@ -257,8 +260,8 @@ class RunwayStatusStore extends SyncedStore {
         // Audited, like correlation-store.js and unlike airspace-store.js, which returns here without a trace.
         return { ok: false, reason: 'STALE_REV', detail: `runway status is at rev ${record.rev}, not ${mutation.baseRev}` };
       }
-      if (!permission.canActOnRunwayStatus(actingPositionId, op.kind)) {
-        return Object.prototype.hasOwnProperty.call(permission.RUNWAY_STATUS_OP_OWNERS, op.kind)
+      if (!this._permission.canActOnRunwayStatus(actingPositionId, op.kind)) {
+        return Object.prototype.hasOwnProperty.call(RUNWAY_STATUS_OP_OWNERS, op.kind)
           ? { ok: false, reason: 'PERMISSION_DENIED', detail: `${op.kind} is not ${actingPositionId}'s` }
           : { ok: false, reason: 'VALIDATION_ERROR', detail: `unknown runway-status op: ${op.kind}` };
       }

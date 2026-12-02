@@ -8,10 +8,13 @@
 // (docs/adr/0117): a single frequency approach is a procedure between AP and PAR
 // (JO 7610.14A para 7-1-5), not a third controller.
 
+// Every table here is keyed by role and names roles (docs/wip/DES-ROLES.md §4.2).
+
+const { ROLES } = require('../roles');
 const { NON_CREATE_OPS, FORMATION_OP_KINDS } = require('../op-kinds');
 
 // Incirlik's radar-approach Positions (docs/adr/0075, 0117, 0126):
-// PAR, plus AP's columns. ONE table, one row per Position,
+// PAR, plus AP's columns. ONE table, one row per role,
 // one column per capability (the shape docs/adr/0080 gave the tactical Positions
 // and L17 the carrier), and every grant below is DERIVED from it, so no Position
 // name is repeated in a second table. Static (P5): read at load, never written.
@@ -32,15 +35,15 @@ const { NON_CREATE_OPS, FORMATION_OP_KINDS } = require('../op-kinds');
 //  handsOffToFinal     may hand an ARRIVAL at INBOUND to the final controller (the
 //                      PAR_HANDOFF conversion, par-final.js): the radar approach
 //                      controller, who also holds the SFA rotation (para 7-1-5 c)
-//  receivesFinal       the Position that handoff lands on (the GCA controller)
+//  receivesFinal       the role that handoff lands on (the GCA controller)
 //  recordsFinalCalls   may record Begin descent, Cleared to land and Landed on a
 //                      FINAL Strip (op FinalCall, par-final.js)
 const INCIRLIK_CAPABILITIES = {
-  AP: { // AP's own op grant is in positions/civil-atc.js; these are the columns L18 adds to it
+  [ROLES.AP]: { // AP's own op grant is in positions/civil-atc.js; these are the columns L18 adds to it
     ops: null, createsStripTypes: null, ownsStates: {},
     requestsRunwayStatus: true, handsOffToFinal: true, receivesFinal: false, recordsFinalCalls: false,
   },
-  PAR: {
+  [ROLES.PAR]: {
     ops: [...NON_CREATE_OPS, ...FORMATION_OP_KINDS],
     createsStripTypes: [],
     ownsStates: { FINAL: ['ON_FINAL', 'BOLTER_WAVEOFF'] },
@@ -48,35 +51,30 @@ const INCIRLIK_CAPABILITIES = {
   },
 };
 
-function _incirlikCap(positionId, key) {
-  return Object.prototype.hasOwnProperty.call(INCIRLIK_CAPABILITIES, positionId) && INCIRLIK_CAPABILITIES[positionId][key] === true;
+/** Does `role` hold the boolean column `key` of INCIRLIK_CAPABILITIES? (permission.js's canHandOffToFinal, canRecordFinalCall) */
+function incirlikCapOf(role, key) {
+  return typeof role === 'string' && Object.prototype.hasOwnProperty.call(INCIRLIK_CAPABILITIES, role) && INCIRLIK_CAPABILITIES[role][key] === true;
 }
-/** Positions holding a boolean column of INCIRLIK_CAPABILITIES, in table order. */
-function incirlikPositionsWith(key) {
-  return Object.keys(INCIRLIK_CAPABILITIES).filter(p => INCIRLIK_CAPABILITIES[p][key] === true);
+/** The roles holding a boolean column of INCIRLIK_CAPABILITIES, in table order. */
+function _rolesWith(key) {
+  return Object.keys(INCIRLIK_CAPABILITIES).filter(r => INCIRLIK_CAPABILITIES[r][key] === true);
 }
-/** May this Position hand an arrival to the final controller (D21: one acting Position)? */
-function canHandOffToFinal(actingPositionId) { return _incirlikCap(actingPositionId, 'handsOffToFinal'); }
-/** May this Position record the final controller's calls on a FINAL Strip? */
-function canRecordFinalCall(actingPositionId) { return _incirlikCap(actingPositionId, 'recordsFinalCalls'); }
-/** The Position a handoff to the final lands on (PAR), or null. */
-function finalReceiver() { return incirlikPositionsWith('receivesFinal')[0] || null; }
 
-// Every grant DERIVED from the table, so no Position name is repeated below.
+// Every grant DERIVED from the table, so no role name is repeated below.
 const _rows = Object.entries(INCIRLIK_CAPABILITIES);
 const family = {
   family: 'incirlik-military',
-  positions: _rows.filter(([, row]) => row.ops).map(([id]) => id),
-  extends: _rows.filter(([, row]) => !row.ops).map(([id]) => id),
-  permissions: Object.fromEntries(_rows.filter(([, row]) => row.ops).map(([id, row]) => [id, new Set(row.ops)])),
-  createsStripTypes: Object.fromEntries(_rows.filter(([, row]) => row.createsStripTypes && row.createsStripTypes.length).map(([id, row]) => [id, new Set(row.createsStripTypes)])),
-  ownsStates: Object.fromEntries(_rows.map(([id, row]) => [id, row.ownsStates || {}])),
-  // The PAR approach values (docs/adr/0130, decisions H153) are the final controller's: the Position the final is handed to.
-  runwayStatusOwners: { SetParApproach: incirlikPositionsWith('receivesFinal') },
-  runwayStatusGrants: { RequestRunwayStatus: incirlikPositionsWith('requestsRunwayStatus') },
+  roles: _rows.filter(([, row]) => row.ops).map(([role]) => role),
+  extends: _rows.filter(([, row]) => !row.ops).map(([role]) => role),
+  permissions: Object.fromEntries(_rows.filter(([, row]) => row.ops).map(([role, row]) => [role, new Set(row.ops)])),
+  createsStripTypes: Object.fromEntries(_rows.filter(([, row]) => row.createsStripTypes && row.createsStripTypes.length).map(([role, row]) => [role, new Set(row.createsStripTypes)])),
+  ownsStates: Object.fromEntries(_rows.map(([role, row]) => [role, row.ownsStates || {}])),
+  // The PAR approach values (docs/adr/0130, decisions H153) are the final controller's: the role the final is handed to.
+  runwayStatusOwners: { SetParApproach: _rolesWith('receivesFinal') },
+  runwayStatusGrants: { RequestRunwayStatus: _rolesWith('requestsRunwayStatus') },
   capabilities: INCIRLIK_CAPABILITIES,
 };
 
 module.exports = {
-  family, INCIRLIK_CAPABILITIES, canHandOffToFinal, canRecordFinalCall, finalReceiver, incirlikPositionsWith,
+  family, INCIRLIK_CAPABILITIES, incirlikCapOf,
 };

@@ -39,9 +39,13 @@ const { dirs, ensureDirFor } = require('../state-paths');
 const facilityFiles = require('./facility-files'); // which files, read and written where (docs/adr/0172)
 const { createFacilityDirectory } = require('./facility-directory'); // roleOf, facilityOf, positionsWithRole (docs/adr/0132 §2)
 const { ROLES } = require('./authority/roles');
+const { TRANSFERS } = require('./authority/transfers'); // every (sender roles -> role) transfer a rule makes (docs/adr/0172 §3)
+const { checkTransfers } = require('./facility-schema-receivers');
 const log = require('../log').logger('efsp:facility-config');
 
 const DEFAULT_FACILITY_ID = 'INCIRLIK';
+// The derived Facility of the range-control Positions: it has no file, so its id is written once, here.
+const RANGES_FACILITY_ID = 'RANGES'; // not a Position id: the derived Facility's id
 
 /**
  * The Facilities' configuration, read now from `env`'s paths (docs/adr/0095 §4). The composition root builds ONE and
@@ -61,7 +65,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   // added or removed. Deriving it every boot is the whole point — there is
   // nothing here a facility config could usefully say. Also spares a
   // load-failure warning on every startup for a file that should never exist.
-  const DERIVED_FACILITY_IDS = new Set(['RANGES']);
+  const DERIVED_FACILITY_IDS = new Set([RANGES_FACILITY_ID]);
 
 
 
@@ -83,7 +87,7 @@ function createFacilityConfig({ env = process.env } = {}) {
   // Position's Strips (defect D19), and a Position that owns no Strips has none to strand.
   function _rangesConfig() {
     return {
-      facility: 'RANGES',
+      facility: RANGES_FACILITY_ID,
       positions: rangePositionIds,
       positionClasses: Object.fromEntries(
         rangePositionIds.map(id => [id, 'USING_AGENCY'])
@@ -148,7 +152,8 @@ function createFacilityConfig({ env = process.env } = {}) {
   // The facilities, read when createFacilityConfig() is called (never at require time), and who is where in them.
   let configs = null;
   let directory = null;
-  function _rebuildDirectory() { directory = createFacilityDirectory(configs, { derivedRoles: Object.fromEntries([...DERIVED_FACILITY_IDS].map(id => [id, ROLES.RANGE])) }); }
+  const _directoryOf = (map) => createFacilityDirectory(map, { derivedRoles: Object.fromEntries([...DERIVED_FACILITY_IDS].map(id => [id, ROLES.RANGE])) });
+  function _rebuildDirectory() { directory = _directoryOf(configs); }
 
   /**
    * Reads every discovered facility file, in displayOrder, then RANGES. A second call is a no-op unless `reload` is
@@ -178,6 +183,8 @@ function createFacilityConfig({ env = process.env } = {}) {
       const paths = across.facilityIds.map(id => located.get(id).readPath);
       throw new Error(`[efsp-facility-config] ${paths.join(' and ')}: ${across.detail}`);
     }
+    // Every transfer to a role several Positions of a Facility hold has its receivers named (docs/adr/0172 §3).
+    checkTransfers(loaded, _directoryOf(loaded), TRANSFERS, { fileOf: (id) => located.get(id).readPath });
     configs = loaded;
     files = located;
     _rebuildDirectory();
@@ -191,7 +198,7 @@ function createFacilityConfig({ env = process.env } = {}) {
    */
   function setRangePositionIds(ids) {
     rangePositionIds = [...new Set(ids)];
-    if (configs) { configs.set('RANGES', _rangesConfig()); _rebuildDirectory(); }
+    if (configs) { configs.set(RANGES_FACILITY_ID, _rangesConfig()); _rebuildDirectory(); }
   }
 
   function _persist(facilityId) {
@@ -416,13 +423,18 @@ function createFacilityConfig({ env = process.env } = {}) {
     const frequencyProblem = frequencyConfig.checkFacility(whole);
     if (frequencyProblem) return { ok: false, reason: 'VALIDATION_ERROR', detail: frequencyProblem };
     // The checks load() makes across the files, on the candidate set: a change that would stop the next start-up is
-    // refused now, not saved (one Position id, Facility id and displayOrder per file).
+    // refused now, not saved (one Position id, Facility id and displayOrder per file; every transfer's receivers named).
     const candidate = new Map(_configs()); candidate.set(facilityId, whole);
     const asFiles = [...files].map(([id, entry]) => ({ file: entry.readPath, config: candidate.get(id) }));
     const clash = facilityFiles.checkAcrossFiles(asFiles, [...DERIVED_FACILITY_IDS]);
     if (clash) return { ok: false, reason: 'VALIDATION_ERROR', detail: clash };
     const across = frequencyConfig.checkAcross(candidate);
     if (across) return { ok: false, reason: 'VALIDATION_ERROR', detail: across.detail };
+    try {
+      checkTransfers(candidate, _directoryOf(candidate), TRANSFERS, { fileOf: (id) => (files.get(id) ? files.get(id).readPath : id) });
+    } catch (e) {
+      return { ok: false, reason: 'VALIDATION_ERROR', detail: e.message };
+    }
     _configs().set(facilityId, whole);
     _rebuildDirectory();
     _persist(facilityId);
@@ -462,6 +474,8 @@ function createFacilityConfig({ env = process.env } = {}) {
     facilityOf: (positionId) => directory.facilityOf(positionId),
     positionsWithRole: (facilityId, role) => directory.positionsWithRole(facilityId, role),
     hasRole: (facilityId, role) => directory.hasRole(facilityId, role),
+    receiverFor: (facilityId, fromPositionId, role) => directory.receiverFor(facilityId, fromPositionId, role),
+    feedOrder: (facilityId, role) => directory.feedOrder(facilityId, role),
     setRangePositionIds,
     DEFAULT_FACILITY_ID, getFacilityIds,
     getFacilityConfig, getPositionSet, getPositionClass, getPositionLetter, allPositionLetters, allAirportSurfacePositions, getConsolidation, getHandBack, getHatMaps, getPositionFrequencies, getModeCIntruder, getBaysFor, getAllBays, isBlockVisible,
@@ -473,4 +487,4 @@ function createFacilityConfig({ env = process.env } = {}) {
   };
 }
 
-module.exports = { createFacilityConfig, DEFAULT_FACILITY_ID, validateConfig, validateRadarSelector, BAY_VIEWS };
+module.exports = { createFacilityConfig, DEFAULT_FACILITY_ID, RANGES_FACILITY_ID, validateConfig, validateRadarSelector, BAY_VIEWS };

@@ -25,10 +25,7 @@ test('the eligibility and ground-state mirrors equal the server registry', () =>
 });
 
 test('FORMATION_POSITIONS are exactly the Positions the server grants the ops', () => {
-  const holders = Object.keys(permission.PERMISSIONS).filter((id) => {
-    const v = permission.PERMISSIONS[id];
-    return (v.has ? v.has('SplitFormation') : v.includes('SplitFormation'));
-  });
+  const holders = serverConfig.shippedPositionIds().filter((id) => permission.opsOf(id).has('SplitFormation'));
   assert.deepEqual([...F.FORMATION_POSITIONS].sort(), holders.sort());
 });
 

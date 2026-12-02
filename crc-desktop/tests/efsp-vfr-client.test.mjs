@@ -17,6 +17,7 @@ import { atcRelation } from '../app/public/js/atc-scope.js';
 import { latestFromServer } from '../app/public/js/picture.js';
 
 const server = serverConfig.permission;
+const SERVER_OPS = serverConfig.opsByPosition(); // the server's answers per shipped Position (its tables are keyed by role)
 const ALL_BAYS = [...serverConfig.facilityConfig.getAllBays('INCIRLIK'), ...serverConfig.facilityConfig.getAllBays('CENTER')];
 
 test('every Position with a VFR Bay in the shipped facility files holds the VFR strip\'s ops, and nobody else tags', () => {
@@ -24,10 +25,10 @@ test('every Position with a VFR Bay in the shipped facility files holds the VFR 
   assert.deepEqual(withBay, ['AP', 'CD', 'CTR', 'GC', 'LC']);
   for (const id of withBay) {
     for (const op of ['StartFlightFollowing', 'VfrHandoff', 'AssignCode', 'ChangeFlightRules', 'TerminateRadarService']) {
-      assert.ok(server.PERMISSIONS[id].has(op), `${id} ${op}`);
+      assert.ok(SERVER_OPS[id].has(op), `${id} ${op}`);
     }
   }
-  const granted = Object.keys(server.PERMISSIONS).filter(id => server.PERMISSIONS[id].has('StartFlightFollowing')).sort();
+  const granted = Object.keys(SERVER_OPS).filter(id => SERVER_OPS[id].has('StartFlightFollowing')).sort();
   assert.deepEqual(granted, withBay, 'the grant and the Bay name the same Positions');
 });
 

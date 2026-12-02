@@ -21,6 +21,7 @@ fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
 
 const runwayStatus = await import('../src/efsp/runway-status.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
+const classPermission = (await import('./helpers/permission.mjs')).classPermission(facilityConfig);
 
 const {
   LEGAL_TRANSITIONS, RUNWAY_STATUSES, canGo, normalizeRunwayEnd, buildStatusView,
@@ -247,7 +248,7 @@ function fixtureConfig(runwayStatusOverride) {
 let logN = 0;
 function freshStore({ runwayStatusOverride, deps } = {}) {
   const logPath = path.join(tmpDir, `store-${++logN}.jsonl`);
-  const store = new RunwayStatusStore(fixtureConfig(runwayStatusOverride), { ...deps, mutationLog: new MutationLog(logPath) });
+  const store = new RunwayStatusStore(fixtureConfig(runwayStatusOverride), { permission: classPermission, ...deps, mutationLog: new MutationLog(logPath) });
   const log = () => (fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : []);
   return { store, log };
 }
@@ -655,7 +656,9 @@ test('a handler with no runway-status store answers, never throws (a hand-built 
 
 const nla = await import('../src/efsp/nla.js');
 const NOW = Date.UTC(2026, 8, 30, 12, 0, 0);
-const everyoneHome = { isStaffed: () => true, consolidatedAt: () => null };
+// The receivers are Incirlik's (docs/adr/0172 §3), as the Board binds them (tests/helpers/nla-ctx.mjs).
+const { shippedNlaCtx } = await import('./helpers/nla-ctx.mjs');
+const everyoneHome = shippedNlaCtx('INCIRLIK', null, { isStaffed: () => true, consolidatedAt: () => null });
 const ctxWith = (view, extra = {}) => ({ ...everyoneHome, runwayStatusFor: () => view, ...extra });
 const readyFlightData = (over = {}) => ({
   identity: { beaconAssigned: '4001' },

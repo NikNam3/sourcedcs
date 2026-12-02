@@ -30,6 +30,10 @@ const { createEfsp } = await import('../../src/efsp/index.js');
 const facilityConfig = (await import('../../src/efsp/facility-config.js')).createFacilityConfig();
 const nla = await import('../../src/efsp/nla.js');
 const permission = await import('../../src/efsp/permission.js');
+// The owner tables name roles (DES-ROLES §4.2): the walk hands a Strip to a shipped Position holding one.
+const { makeExpandRoles } = await import('../helpers/expand-roles.mjs');
+const expandOwners = makeExpandRoles(facilityConfig);
+const ownersOf = (stripType, state) => expandOwners((permission.STATE_OWNERS_BY_STRIP_TYPE[stripType] || {})[state] || []);
 
 function coordBay(p, f) { const b = facilityConfig.coordinationBayFor(p, f); return b ? b.bayId : facilityConfig.getBaysFor(p, f)[0].bayId; }
 
@@ -89,7 +93,7 @@ function seed(h, spec, state, ownerVariant) {
     r = send(h, spec.facilityId, strip.ownerPositionId, strip, { kind: 'SetState', toState: order[i] });
     if (!r.ack.ok && r.ack.reason === 'PERMISSION_DENIED') {
       // the current owner may not act on the next state: hand the Strip to that state's owner, then retry as them
-      const want = ((permission.STATE_OWNERS_BY_STRIP_TYPE[spec.stripType] || {})[order[i]] || []).find(p => facilityConfig.getPositionSet(spec.facilityId).includes(p));
+      const want = ownersOf(spec.stripType, order[i]).find(p => facilityConfig.getPositionSet(spec.facilityId).includes(p));
       if (want) {
         const t = send(h, spec.facilityId, strip.ownerPositionId, strip, { kind: 'TransferStrip', toPositionId: want, bayId: coordBay(want, spec.facilityId), rackId: 'main' });
         if (t.ack.ok) { strip = bs.getStrip(strip.stripId); r = send(h, spec.facilityId, want, strip, { kind: 'SetState', toState: order[i] }); }
@@ -99,7 +103,7 @@ function seed(h, spec, state, ownerVariant) {
     strip = bs.getStrip(strip.stripId);
   }
   if (ownerVariant === 'STATE_OWNER') {
-    const owners = (permission.STATE_OWNERS_BY_STRIP_TYPE[spec.stripType] || {})[state] || [];
+    const owners = ownersOf(spec.stripType, state);
     const want = owners.find(p => facilityConfig.getPositionSet(spec.facilityId).includes(p));
     if (!want) return { refused: 'no-state-owner-in-facility' };
     if (want !== strip.ownerPositionId) {

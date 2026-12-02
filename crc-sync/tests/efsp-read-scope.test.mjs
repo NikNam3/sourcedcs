@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // The pure module behind B6 (docs/adr/0080): every row of the table in the ADR.
 
 const rs = (await import('../src/efsp/read-scope.js')).default || await import('../src/efsp/read-scope.js');
-const { readScopeFor } = await import('../src/efsp/permission.js');
+const { readScopeFor } = (await import('./helpers/permission.mjs')).classPermission();
 
 const jtac = rs.scopeOf([{ facilityId: 'TACTICAL', positionId: 'JTAC' }], readScopeFor);
 const strip = (id, owner, flightData, facilityId = 'TACTICAL') => ({ stripId: id, ownerPositionId: owner, flightDataId: flightData, facilityId });

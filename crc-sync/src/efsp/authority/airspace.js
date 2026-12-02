@@ -3,8 +3,8 @@
 // Who may create, edit, delete, import and use an airspace (docs/adr/0098 §11): the airspace rows of the authority
 // registry (S3-2, AUTH's follow-up: the store used to keep its own `_isControlling`/`_isUsing`).
 //
-// Rows, by Position, on the Position families (`airspace` column, authority/positions/*.js) and by Position class
-// below. A row is `{ create, edit, delete, use }`:
+// Rows, by role, on the Position families (`airspace` column, authority/positions/*.js; keyed by role, DES-ROLES §4.2)
+// and by Position class below. A row is `{ create, edit, delete, use }`:
 //
 //   create/edit/delete  'OWN'       the Position that IS the airspace's controllingPositionId
 //                       'FACILITY'  any airspace whose controllingFacilityId is the Position's own Facility (no row
@@ -19,8 +19,6 @@
 // airspaces are not flights). Approve/confirm/deny/return stay with the controlling Position alone, as before.
 // Static (P5): read at load, never written.
 
-const { canEditCarrierState } = require('./positions/carrier');
-
 const SERVICE_ROWS = {
   // The web service principal (ADR 0098 §9): create, edit and delete any airspace in any theater, and import. Still
   // subject to R3-23, the delete guard, defRev and validation, which are not authority.
@@ -34,17 +32,21 @@ const CLASS_ROWS = {
   USING_AGENCY: { create: null, edit: 'FREQUENCY', delete: null, use: true },
 };
 
-/** The registry's row for one Position: its family's row merged over its class's row. Null scopes mean "no". */
-function rowFor(positionId, { familyRows, classOf }) {
+/**
+ * The registry's row for one Position: its role's family row merged over its class's row. Null scopes mean "no".
+ * @param {string|null} positionId
+ * @param {{role:string|null, familyRows:object, classOf:(positionId:string)=>string|null}} deps  `role` the Position's
+ */
+function rowFor(positionId, { role, familyRows, classOf }) {
   if (!positionId) return { create: null, edit: null, delete: null, use: false }; // a session signed on to nothing
-  const own = familyRows[positionId] || {};
+  const own = (typeof role === 'string' && Object.prototype.hasOwnProperty.call(familyRows, role) && familyRows[role]) || {};
   const cls = CLASS_ROWS[classOf(positionId)] || {};
   return { create: null, edit: null, delete: null, use: false, ...cls, ...own };
 }
 
 /**
  * @typedef {{positionId:string}|{service:string}} Principal
- * @param {object} deps `{ rowOf(positionId), facilityOf(positionId) }`
+ * @param {object} deps `{ rowOf(positionId), facilityOf(positionId), editsCarrierState(positionId) }`
  */
 function _scopeAllows(scope, def, positionId, facilityOf) {
   if (scope === 'ANY') return true;
@@ -59,20 +61,24 @@ function _scopeAllows(scope, def, positionId, facilityOf) {
  * and a carrier circle also the Positions that edit the carrier's state (H119: CV_PRIFLY and CV_MARSHAL, the carrier
  * management panel's right). The rows play no part. Ours (U-JURISDICTION default).
  */
-function _jurisdictionAuthority(positionId, action, def, facilityOf) {
+function _jurisdictionAuthority(positionId, action, def, facilityOf, editsCarrierState) {
   if (action !== 'edit' || !positionId) return null;
   if (def.controllingPositionId === positionId) return 'ALL';
   const onHull = !!(def.geometry && def.geometry.centre && typeof def.geometry.centre.hullId === 'string');
-  return onHull && canEditCarrierState(positionId) && facilityOf(positionId) === def.controllingFacilityId ? 'ALL' : null;
+  return onHull && editsCarrierState(positionId) && facilityOf(positionId) === def.controllingFacilityId ? 'ALL' : null;
 }
 
-/** 'ALL' (any field), 'FREQUENCY' (control frequency only) or null, for creating/editing/deleting `def`. */
-function definitionAuthority(principal, action, def, { rowOf, facilityOf }) {
+/**
+ * 'ALL' (any field), 'FREQUENCY' (control frequency only) or null, for creating/editing/deleting `def`. `editsCarrierState`
+ * is permission.js's canEditCarrierState (createPermission), read only for a carrier circle; absent, nobody but the
+ * controlling Position edits one.
+ */
+function definitionAuthority(principal, action, def, { rowOf, facilityOf, editsCarrierState = () => false }) {
   const row = principal.service ? SERVICE_ROWS[principal.service] : rowOf(principal.positionId);
   if (!row) return null;
   const scope = row[action];
   if (principal.service) return scope === 'ANY' ? 'ALL' : null;
-  if (def && def.kind === 'JURISDICTION') return _jurisdictionAuthority(principal.positionId, action, def, facilityOf);
+  if (def && def.kind === 'JURISDICTION') return _jurisdictionAuthority(principal.positionId, action, def, facilityOf, editsCarrierState);
   if (_scopeAllows(scope, def, principal.positionId, facilityOf)) return 'ALL';
   if (action === 'edit' && scope === 'FREQUENCY' && def.usingPositionId === principal.positionId) return 'FREQUENCY';
   return null;
@@ -86,9 +92,9 @@ function definitionAuthority(principal, action, def, { rowOf, facilityOf }) {
  * @param {object} deps `{ rowOf, facilityOf, positionsOf(facilityId) }`
  * @returns {string[]}
  */
-function positionsThatMay(action, def, { rowOf, facilityOf, positionsOf }) {
+function positionsThatMay(action, def, { rowOf, facilityOf, positionsOf, editsCarrierState }) {
   const candidates = [def.controllingPositionId, ...((positionsOf && positionsOf(def.controllingFacilityId)) || [])].filter(Boolean);
-  return [...new Set(candidates)].filter(p => definitionAuthority({ positionId: p }, action, def, { rowOf, facilityOf }) === 'ALL');
+  return [...new Set(candidates)].filter(p => definitionAuthority({ positionId: p }, action, def, { rowOf, facilityOf, editsCarrierState }) === 'ALL');
 }
 
 /** "CTR", "AP or OPS", "AP, LC or OPS". */

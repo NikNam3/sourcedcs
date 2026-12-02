@@ -47,6 +47,17 @@ server refuses a Position outside it); `alternate` is a declared rotation (the c
 length). Start-up refuses a file where a role some rule transfers to has several Positions and no entry. Never the first
 found.
 
+**Built in slice 2** (`docs/wip/ROLES-PLAN-S2.md`). The authority tables are keyed by role; `createPermission({ classOf,
+directory })` answers for a Position (there are no module-level predicates). Every transfer a rule can make is listed in
+`authority/transfers.js`, and the start-up check (`facility-schema-receivers.js`) reads it; a Position that already has
+the receiving role is not a sender (it keeps the Strip). The NLA returns `transferChoices` for a list; an InvokeNla (or
+final call) without `toPositionId` is `RECEIVER_REQUIRED`, one outside the list `NOT_A_RECEIVER`. `alternate` is allowed
+only on an ordered transfer (the carrier's TO_APPROACH), must be one list for every sender in the Facility (the push
+order is the ship's), and is read as `feedOrder(facility, role)`. A drag onto another Position's Bay stays the
+controller's explicit choice. LC owns DEPARTURE `HANDED_OFF` (DES-ROLES §4.6). `tests/no-position-ids.test.mjs` keeps
+Position ids and role strings out of `crc-sync/src/efsp/**`, with a shrinking list of Facility literals left to
+slices 3, 5 and 6.
+
 ### 4. Topology, and it is on the wire (0132 §5; slice 4)
 
 `departureHandoff` (a Position id or a list), `arrivalFrom`, cross-Facility `consolidation` and **`tofiPartners`**

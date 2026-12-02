@@ -58,9 +58,9 @@ const { isSequencedCase, isCase } = require('./recovery-case');
 // value until cleared; a Case I flight's angels is only ever this (it has no slot arithmetic). Present only while set, cleared
 // when the flight returns to the stack.
 // `lane` (the human, 2026-11-09): the approach lane a Case II/III flight is told on initial contact (its approach button), fixed
-// at check-in so a flight leaving below it does not change it. Present only once given.
+// at check-in so a flight leaving below it does not change it. Present only once given. The lanes are the carrier file's
+// (`receivers.<marshal>.CV_APP.alternate`, facility-directory feedOrder): validateStack and normalizeStack take them as `lanes`.
 const ENTRY_KEYS = Object.freeze(['flightDataId', 'stackIndex', 'status', 'angelsOverride', 'dmeOverride', 'pushedAtUtc', 'eatUtc', 'unpassed', 'eatOverrideUtc', 'lane']);
-const LANE_IDS = Object.freeze(['CV_APP1', 'CV_APP2']);
 const OVERRIDE_KEYS = Object.freeze(['eatOverrideUtc', 'angelsOverride', 'dmeOverride']);
 const CLEARANCE_FIELDS = Object.freeze(['angels', 'eat']);
 const STACK_KEYS = Object.freeze(['stackId', 'hullId', 'entries', 'deltaMs']);
@@ -142,10 +142,12 @@ function _validDelta(v) { return Number.isFinite(v) && v >= 0 && v % 60_000 === 
 /**
  * Strict — for mutations. Refuses any entry key outside ENTRY_KEYS (derived
  * values by name), any stack key outside STACK_KEYS, duplicates, bad indices,
- * and entries out of stackIndex order.
+ * and entries out of stackIndex order. An entry's `lane` must be one of `opts.lanes` (the carrier file's feed order;
+ * none given, no lane is valid).
  */
 function validateStack(stack, opts = STACK_DEFAULTS) {
   const maxIndex = _maxIndex(opts);
+  const lanes = _isObj(opts) && Array.isArray(opts.lanes) ? opts.lanes : [];
   if (!_isObj(stack)) return _fail('stack must be an object');
   for (const k of Object.keys(stack)) {
     if (!STACK_KEYS.includes(k)) return _fail(`unknown stack key '${k}'`);
@@ -182,7 +184,7 @@ function validateStack(stack, opts = STACK_DEFAULTS) {
     if (e.status === 'HOLDING' && (e.pushedAtUtc != null || e.eatUtc != null)) {
       return _fail(`entry ${e.flightDataId}: a holding flight has no push time on record`);
     }
-    if (e.lane !== undefined && !LANE_IDS.includes(e.lane)) return _fail(`entry ${e.flightDataId}: lane must be one of ${LANE_IDS.join(', ')}`);
+    if (e.lane !== undefined && !lanes.includes(e.lane)) return _fail(`entry ${e.flightDataId}: lane must be one of ${lanes.join(', ') || 'no lane (none configured)'}`);
     if (e.unpassed !== undefined && !_validUnpassed(e.unpassed)) {
       return _fail(`entry ${e.flightDataId}: unpassed must be a list of ${CLEARANCE_FIELDS.join(', ')}, each once`);
     }
@@ -198,9 +200,9 @@ function validateStack(stack, opts = STACK_DEFAULTS) {
  * entries that cannot be kept (bad flightDataId, duplicate flightDataId, an index clash or
  * out of range), sorts the rest, and reports what it dropped. Never refuses:
  * a restart that comes up with one stray key removed beats one that comes up
- * with an empty carrier.
+ * with an empty carrier. A `lane` outside `lanes` (the carrier file's feed order) is dropped from its entry, which stays.
  */
-function normalizeStack(raw, { stackId = DEFAULT_STACK_ID, hullId = null, maxIndex } = {}) {
+function normalizeStack(raw, { stackId = DEFAULT_STACK_ID, hullId = null, maxIndex, lanes = [] } = {}) {
   const max = _maxIndex({ maxIndex });
   const src = _isObj(raw) ? raw : {};
   const dropped = [];
@@ -227,7 +229,7 @@ function normalizeStack(raw, { stackId = DEFAULT_STACK_ID, hullId = null, maxInd
     const angels = e.angelsOverride != null ? e.angelsOverride : e.caseIAngels;
     if (angels != null && _validAngels(angels)) override.angelsOverride = angels;
     if (e.dmeOverride != null && _validDme(e.dmeOverride)) override.dmeOverride = e.dmeOverride;
-    if (LANE_IDS.includes(e.lane)) override.lane = e.lane;
+    if (Array.isArray(lanes) && lanes.includes(e.lane)) override.lane = e.lane;
     cleaned.push({
       ...override,
       flightDataId: e.flightDataId,

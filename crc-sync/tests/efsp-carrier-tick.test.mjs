@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { classPermission } from './helpers/permission.mjs';
 
 /* The ship-state tick, the sun, and the hull config (docs/adr/0074). */
 
@@ -30,7 +31,7 @@ test('the sun: noon over Syria in June is day, local midnight is night, and an u
 
 function rig(track) {
   const t = { v: Date.UTC(2026, 5, 1, 9, 0) };
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock: clock(t) });
+  const store = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock: clock(t) });
   const sent = [];
   const tracks = { list: track ? [track] : [] };
   const tick = new CarrierTick({

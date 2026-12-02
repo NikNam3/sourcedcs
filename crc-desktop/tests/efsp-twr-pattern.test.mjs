@@ -76,7 +76,7 @@ test('Closed traffic and Leave pattern mirror crc-sync\'s conversions, and only 
   }
   assert.deepEqual(Object.keys(PATTERN_CONVERSIONS).sort(), Object.keys(serverOps.CONVERSIONS).sort());
   assert.deepEqual(Object.keys(PATTERN_CONVERSIONS).sort(), [...opKinds.PATTERN_OP_KINDS].sort());
-  const holders = Object.keys(permission.PERMISSIONS).filter(p => opKinds.PATTERN_OP_KINDS.some(k => permission.canMutate(p, k)));
+  const holders = serverConfig.shippedPositionIds().filter(p => opKinds.PATTERN_OP_KINDS.some(k => permission.canMutate(p, k)));
   assert.deepEqual(holders, [PATTERN_POSITION]);
 });
 

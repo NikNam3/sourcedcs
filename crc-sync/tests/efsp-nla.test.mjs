@@ -1,8 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { STATES, ARRIVAL_STATES, isValidState, isFlightPlanValid, isVoidExpired, computeNla, missingForClearance } =
+const { STATES, ARRIVAL_STATES, isValidState, isFlightPlanValid, isVoidExpired, computeNla: rawComputeNla, missingForClearance } =
   await import('../src/efsp/nla.js');
+const { shippedNlaCtx } = await import('./helpers/nla-ctx.mjs');
+
+// The receiving Position comes from the facility files (docs/adr/0172 §3): a hand-built staffing ctx gets the shipped
+// receivers of its Facility (Incirlik unless it names one) for the Position that works the Strip's state there.
+const OWNER = { PROPOSED: 'OPS', CLEARED: 'CD', HELD: 'CD', TAXI: 'GC', DEPARTED: 'LC', INBOUND: 'AP', LANDED: 'LC' };
+const OWNER_AT = { CENTER: { INBOUND: 'CTR' } };
+function computeNla(strip, flightData, now, ctx) {
+  if (!ctx) return rawComputeNla(strip, flightData, now, ctx);
+  const facilityId = ctx.facilityId || 'INCIRLIK';
+  const owner = (OWNER_AT[facilityId] || {})[strip.state] || OWNER[strip.state] || 'OPS';
+  return rawComputeNla(strip, flightData, now, shippedNlaCtx(facilityId, owner, ctx));
+}
 
 // Mission-clock ms (docs/adr/0079) — the gates take `now` explicitly, never the wall clock.
 const NOW = Date.UTC(2016, 5, 21, 2, 40);
@@ -314,10 +326,17 @@ test('INBOUND is inhibited with a HANDOFF-pointing reason when ctx.facilityId is
   );
 });
 
-test('every pre-WP4A caller (ctx.facilityId omitted entirely) is completely unaffected — INBOUND still resolves via the ordinary LC-staffing path', () => {
+test('a ctx that names no receivers knows of no LC: INBOUND is the cross-Facility HANDOFF (nla.js _normalizeCtx default), never a guessed LC', () => {
   const ctx = { isStaffed: (id) => id === 'LC', consolidatedAt: () => null };
-  assert.equal('facilityId' in ctx, false);
-  assert.deepEqual(computeNla(makeArrivalStrip('INBOUND'), makeFlightData(), Date.now(), ctx), { toState: 'HANDED_TO_TOWER', transferTo: 'LC' });
+  assert.equal('receiverFor' in ctx, false);
+  assert.deepEqual(rawComputeNla(makeArrivalStrip('INBOUND'), makeFlightData(), Date.now(), ctx), { inhibited: 'cross-Facility HANDOFF required — use Coordinate' });
+});
+
+test('a HELD departure a GC already holds stays with that GC at PUSHBACK, no receiver asked (the kept case)', () => {
+  let asked = 0;
+  const ctx = { isStaffed: (id) => id === 'GC', consolidatedAt: () => null, ownerPositionId: 'GC', ownerRole: 'GC', receiverFor: () => { asked++; return null; } };
+  assert.deepEqual(rawComputeNla(makeStrip('HELD'), makeFlightData(), Date.now(), ctx), { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.equal(asked, 0);
 });
 
 test('HANDED_TO_TOWER -> FINAL -> LANDED, unconditionally (no WP6/WP7A machinery gates these in Phase 2)', () => {

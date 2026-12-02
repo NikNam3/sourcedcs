@@ -128,3 +128,20 @@ test('an empty GC with LC staffed is offered to LC; CD is offered to the first s
   assert.equal(positions.consolidatedAt('LC'), null, 'LC is staffed: AP is empty');
   assert.ok(c.CD);
 });
+
+test('the combination is found by role (DES-ROLES §4.2): a TESTFIELD controller holding TF_LC and TF_GC is combined', () => {
+  const roles = { TF_OPS: 'OPS', TF_CD: 'CD', TF_GC: 'GC', TF_LC: 'LC' };
+  const roleOf = id => roles[id] ?? null;
+  const store = new PositionStore(Object.keys(roles), {}, { frequencies: { TF_LC: [{ label: 'TWR', mhz: 251 }] } });
+  store.setSignedOnPositions('a', 'Alice', ['TF_GC', 'TF_LC']);
+  const combo = combination.combinationOf(store, 'a', [], roleOf);
+  assert.deepEqual(combo.positions, ['TF_LC', 'TF_GC']);
+  assert.deepEqual(combo.with, ['TF_GC']);
+  assert.deepEqual(combo.frequencies.map(f => f.positionId), ['TF_LC']);
+  store.setSignedOnPositions('a', 'Alice', ['TF_GC', 'TF_CD']);
+  assert.equal(combination.combinationOf(store, 'a', [], roleOf), null, 'no LC-role Position held');
+  store.setSignedOnPositions('a', 'Alice', ['TF_LC']);
+  assert.equal(combination.combinationOf(store, 'a', [], roleOf), null, 'LC alone');
+  store.setSignedOnPositions('a', 'Alice', ['TF_LC', 'TF_CD', 'TF_GC', 'TF_OPS']);
+  assert.deepEqual(combination.combinationOf(store, 'a', [], roleOf).with, ['TF_OPS', 'TF_CD', 'TF_GC'], 'in the Facility\'s positions order');
+});

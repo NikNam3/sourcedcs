@@ -166,7 +166,7 @@ export const DEPARTURE_STATE_OWNERS = {
   RUNWAY_QUEUE:      ['LC'],
   LUAW:              ['LC'],
   DEPARTED:          ['LC'],
-  HANDED_OFF:        ['AP', 'CTR'], // docs/adr/0022 bug fix — mirrors the authority tables exactly
+  HANDED_OFF:        ['AP', 'CTR', 'LC'], // docs/adr/0022 bug fix; LC drops its copy (DES-ROLES §4.6) — mirrors the authority tables exactly
 };
 
 // [SOURCE-DEFINED] ARRIVAL lifecycle authority (docs/adr/0008/0010). CTR

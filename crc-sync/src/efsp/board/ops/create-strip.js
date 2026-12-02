@@ -51,7 +51,7 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
   // Marshal the recovery).
   if (family && family.creatorOwnsInitialState) {
     const startState = op.initialState || impliedState || ctx.initialStateFor(stripType);
-    if (!authority.stateOwners(stripType, startState).includes(actingPositionId)) {
+    if (!authority.stateOwners(stripType, startState).includes(ctx.rules.roleOf(actingPositionId))) { // owners are roles (DES-ROLES §4.2)
       return { ok: false, reason: 'PERMISSION_DENIED', detail: `${actingPositionId} does not create a ${stripType} Strip in ${startState}` };
     }
   }

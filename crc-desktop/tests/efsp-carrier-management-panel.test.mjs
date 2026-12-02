@@ -10,6 +10,7 @@ import domStub from './helpers/dom-stub.js';
 import * as state from '../app/public/js/panels/efsp/carrier-state.js';
 import { initCarrierManagementPanel, renderCarrierManagement } from '../app/public/js/panels/efsp/carrier-management-panel.js';
 import { setEfspSender, sendEfspSetPositions } from '../app/public/js/panels/efsp/efsp-ws.js';
+import * as serverConfig from './helpers/server-config.mjs';
 
 const require = createRequire(import.meta.url);
 const { CarrierStore } = require('../../crc-sync/src/efsp/carrier-store.js');
@@ -19,7 +20,7 @@ const { makeElement, descendants } = domStub;
 const clock = { now: () => Date.UTC(2026, 5, 1, 9, 0), source: 'TEST' };
 
 function storeWith(ops = [], { ship = true } = {}) {
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock });
+  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock, permission: serverConfig.permission });
   if (ship) store.setShipState('CVN-72', { hullId: 'CVN-72', found: true, stale: false, headingRef: 'TRUE', headingDeg: 346, brcDeg: 346, finalBearingDeg: 337, speedKt: 15, magneticVariationDeg: 5, altimeterInHg: 29.92, altimeterSource: 'THEATER_WEATHER', atUtc: clock.now(), lat: 35, lon: 36 });
   for (const [field, value] of ops) store.apply({ clientMutationId: Math.random().toString(), op: { kind: 'SetCarrierState', field, value } }, 'CV_PRIFLY', 'p');
   return store;

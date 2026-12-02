@@ -72,7 +72,7 @@ test('definitionAuthority agrees with the server for every Position, action and 
     for (const p of POSITIONS) {
       for (const action of ['create', 'edit', 'delete']) {
         const row = p === 'RNG1' ? airspace.rowFor('RNG1', { familyRows: authority.AIRSPACE_ROWS, classOf: () => 'USING_AGENCY' }) : rowOf(p);
-        const server = airspace.definitionAuthority({ positionId: p }, action, def, { rowOf: () => row, facilityOf });
+        const server = airspace.definitionAuthority({ positionId: p }, action, def, { rowOf: () => row, facilityOf, editsCarrierState: serverConfig.permission.canEditCarrierState });
         assert.equal(caps.definitionAuthority(p, action, def), server, `${p} ${action} ${JSON.stringify(def)}`);
       }
     }

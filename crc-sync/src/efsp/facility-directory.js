@@ -7,7 +7,8 @@
 //
 // There is deliberately no singular "the Position with role X": several Positions may share a role (the carrier's two
 // CV_APP lanes, a second tower), and a rule that silently picked one would be the failure DES-ROLES §3 lesson 2 names.
-// A caller that needs one Position resolves it from configuration (the receivers and topology of later slices).
+// A caller that needs one Position resolves it from configuration: receiverFor reads the facility files' `receivers`
+// (docs/adr/0172 §3); the topology comes in a later slice.
 
 /**
  * @param {Map<string, {positions: string[], positionRoles?: object}>} configs  every Facility's config, by id
@@ -44,7 +45,47 @@ function createFacilityDirectory(configs, { derivedRoles = {} } = {}) {
   /** @returns {boolean} whether the Facility has a Position with `role` */
   function hasRole(facilityId, role) { return positionsWithRole(facilityId, role).length > 0; }
 
-  return { roleOf, facilityOf, positionsWithRole, hasRole };
+  /** The facility file's `receivers` entry for (sender, role), or undefined (facility-schema-receivers.js checks the shape). */
+  function _entry(facilityId, fromPositionId, role) {
+    const config = configs.get(facilityId);
+    const byRole = config && config.receivers && Object.prototype.hasOwnProperty.call(config.receivers, fromPositionId) ? config.receivers[fromPositionId] : null;
+    return byRole && Object.prototype.hasOwnProperty.call(byRole, role) ? byRole[role] : undefined;
+  }
+
+  /**
+   * The Position a transfer from `fromPositionId` to `role` lands on, in the Facility only (docs/adr/0172 §3): the file's
+   * `receivers` entry when it has one (`{ positionId }` for one id, `{ choices }` for the controller's pick, `{ alternate }`
+   * for a rotation in feed order), else the one Position with the role (`{ positionId }`). Null when the Facility has
+   * none of the role, or several and no entry: never a pick. Start-up (checkTransfers) makes sure every transfer a rule
+   * makes has an answer.
+   * @returns {{positionId:string}|{choices:string[]}|{alternate:string[]}|null}
+   */
+  function receiverFor(facilityId, fromPositionId, role) {
+    const entry = _entry(facilityId, fromPositionId, role);
+    if (typeof entry === 'string') return { positionId: entry };
+    if (Array.isArray(entry)) return { choices: [...entry] };
+    if (entry && Array.isArray(entry.alternate)) return { alternate: [...entry.alternate] };
+    const holders = positionsWithRole(facilityId, role);
+    return holders.length === 1 ? { positionId: holders[0] } : null;
+  }
+
+  /**
+   * The rotation `role` is fed in, in the Facility: the `alternate` list its senders name (one list for every sender,
+   * checkTransfers), or null when none names one.
+   * @returns {string[]|null}
+   */
+  function feedOrder(facilityId, role) {
+    const config = configs.get(facilityId);
+    const lists = new Set();
+    for (const byRole of Object.values((config && config.receivers) || {})) {
+      const entry = byRole && byRole[role];
+      if (entry && Array.isArray(entry.alternate)) lists.add(JSON.stringify(entry.alternate));
+    }
+    if (lists.size > 1) throw new Error(`facility-directory: ${facilityId} feeds role ${role} in ${lists.size} different orders (receivers); start-up should have refused it`);
+    return lists.size ? JSON.parse([...lists][0]) : null;
+  }
+
+  return { roleOf, facilityOf, positionsWithRole, hasRole, receiverFor, feedOrder };
 }
 
 module.exports = { createFacilityDirectory };

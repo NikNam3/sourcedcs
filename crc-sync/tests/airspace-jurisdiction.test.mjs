@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { classPermission } from './helpers/permission.mjs';
 const require = createRequire(import.meta.url);
 const schema = require('../src/efsp/airspace-schema.js');
 const j = require('../src/efsp/airspace/jurisdiction.js');
@@ -30,12 +31,16 @@ const lookup = {
   facilityOfPosition: (p) => Object.keys(FACILITIES).find(f => FACILITIES[f].includes(p)) || null,
   hasHull: (id) => id === 'CVN-72',
 };
-const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
+// The rows are keyed by role (DES-ROLES §4.2): the shipped files' roles, the same as the ids for these Positions.
+const { roleOf: shippedRoleOf } = require('../src/efsp/facility-config.js').createFacilityConfig();
+const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { role: shippedRoleOf(id), familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
+// The Positions that edit the carrier's state also edit its circle (permission.js canEditCarrierState).
+const { canEditCarrierState } = classPermission();
 
 function registry({ defs = SYRIA, ship = { lat: 36.3, lon: 34.6, found: true } } = {}) {
   const state = { ship };
   const store = new AirspaceStore({
-    currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf },
+    currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState: canEditCarrierState },
     hullPosition: (hullId) => (hullId === 'CVN-72' ? state.ship : null),
   });
   const r = store.apply({ op: { kind: 'ImportAirspaces', theater: 'Syria', source: 'STANDING', definitions: defs } },

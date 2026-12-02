@@ -56,8 +56,8 @@ function makeFacilities(entries = null) {
       isStaffed: (id) => positionStore.isStaffed(id),
       consolidatedAt: (id) => positionStore.consolidatedAt(id),
       canMutate: (actingPositionId, opKind) => classPermission.canMutate(actingPositionId, opKind),
-      canCreateStripType: (actingPositionId, stripType) => permission.canCreateStripType(actingPositionId, stripType),
-      canActOnState: (actingPositionId, stripType, state) => permission.canActOnState(actingPositionId, stripType, state),
+      canCreateStripType: (actingPositionId, stripType) => classPermission.canCreateStripType(actingPositionId, stripType),
+      canActOnState: (actingPositionId, stripType, state) => classPermission.canActOnState(actingPositionId, stripType, state),
       isSelfCoordinated: (controllerId, id) => positionStore.isSelfCoordinated(controllerId, id),
       facilityId,
       regimeLocation: () => LOCATION,
@@ -67,7 +67,7 @@ function makeFacilities(entries = null) {
       },
       coordinationEffect: (primitive) => coordination.coordinationEffect(primitive),
       coordinationEligibleState: (stripType) => coordination.coordinationEligibleState(stripType),
-      tofiCounterparts: (actingPositionId) => permission.tofiCounterparts(actingPositionId),
+      tofiCounterparts: (actingPositionId) => classPermission.tofiCounterparts(actingPositionId),
       // Wired as of the mission-line slice. It was absent, and
       // the `if (rules.tofiEligibleState)` guard then in the Board meant
       // docs/adr/0031's (stripType, state) gate was SILENTLY SKIPPED across this

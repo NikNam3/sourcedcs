@@ -67,7 +67,10 @@ const stubStore = (extra = {}) => ({ currentSeq: 1, epoch: 'e', ...extra });
 function carrierStoreWithEntry() {
   const { CarrierStore } = require(path.join(EFSP, 'carrier-store.js'));
   const hulls = require(path.join(EFSP, 'carrier', 'hull-config.js')).getHulls();
-  const store = new CarrierStore({ hulls, clock: { now: () => 0 } });
+  const facilityConfig = require(path.join(EFSP, 'facility-config.js')).createFacilityConfig();
+  const permissionModule = require(path.join(EFSP, 'permission.js'));
+  const permission = permissionModule.createPermission({ classOf: facilityConfig.getPositionClass, directory: permissionModule.directoryOf(facilityConfig) });
+  const store = new CarrierStore({ hulls, clock: { now: () => 0 }, permission });
   const hullId = store.defaultHullId;
   const r = store.apply({ clientMutationId: 'wire-surface', hullId, baseRev: 0, op: { kind: 'Append', flightDataId: 'fd-wire-surface' } }, 'CV_MARSHAL', 'wire-surface');
   if (!r.ok) throw new Error(`wire-surface: could not stack a flight on the carrier (${r.reason}: ${r.detail}); update tools/wire-surface.js`);

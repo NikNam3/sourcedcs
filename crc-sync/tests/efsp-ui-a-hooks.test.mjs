@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import permission from '../src/efsp/permission.js';
+import { classPermission } from './helpers/permission.mjs';
 
 test('U1 OPS records ORDNANCE (3G) on a departure whoever holds it, and nothing else of the kind', () => {
-  const { mayActBesideOwner } = permission;
+  const { mayActBesideOwner } = classPermission();
   const dep = { stripType: 'DEPARTURE', ownerPositionId: 'LC', state: 'AIRBORNE' };
   assert.equal(mayActBesideOwner('OPS', dep, { kind: 'SetBlock', blockId: '3G' }), true);
   assert.equal(mayActBesideOwner('OPS', { ...dep, state: 'DROPPED' }, { kind: 'SetBlock', blockId: '3G' }), false);

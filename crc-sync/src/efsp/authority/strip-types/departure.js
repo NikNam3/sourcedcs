@@ -3,9 +3,11 @@
 // The DEPARTURE strip-type family (authority registry, docs/adr/0095): its
 // states, NLA table, state owners and the rest of the per-strip-type tables
 // named on each field below. nla.js and permission.js are facades over it.
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
+const { ROLES } = require('../roles');
 
 const { matchesStandingRelease } = require('../../release-envelope');
-const { _requireNow, _runwayInhibit } = require('./nla-common');
+const { _requireNow, _runwayInhibit, _handTo } = require('./nla-common');
 
 const DEPARTURE_STATES = [
   'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI',
@@ -31,15 +33,15 @@ const DEPARTURE_STATES = [
 // guide §3.5 rule 4 makes NLA an accelerator, never the ONLY path to a
 // transition, so gating only the button would be a trivial bypass via drag.
 const DEPARTURE_STATE_OWNERS = {
-  PROPOSED:          ['OPS'],
-  PENDING_CLEARANCE: ['CD'],
-  CLEARED:           ['CD'],
-  HELD:              ['CD', 'GC'],
-  PUSHBACK:          ['GC'],
-  TAXI:              ['GC'],
-  RUNWAY_QUEUE:      ['LC'],
-  LUAW:              ['LC'],
-  DEPARTED:          ['LC'],
+  PROPOSED:          [ROLES.OPS],
+  PENDING_CLEARANCE: [ROLES.CD],
+  CLEARED:           [ROLES.CD],
+  HELD:              [ROLES.CD, ROLES.GC],
+  PUSHBACK:          [ROLES.GC],
+  TAXI:              [ROLES.GC],
+  RUNWAY_QUEUE:      [ROLES.LC],
+  LUAW:              [ROLES.LC],
+  DEPARTED:          [ROLES.LC],
   // CTR added (docs/adr/0022 bug fix) — a CENTER-held HANDED_OFF Strip
   // (received via AP's real HANDOFF, mirroring ARRIVAL_STATE_OWNERS.
   // INBOUND's existing ['AP','CTR'] entry for the reverse direction)
@@ -49,7 +51,9 @@ const DEPARTURE_STATE_OWNERS = {
   // ctr-ap-coordination — had NO way to ever be cleared: NLA's Drop
   // button rendered but stayed permanently disabled (canActOnState denied
   // to CTR), found in live testing.
-  HANDED_OFF:        ['AP', 'CTR'],
+  // LC added (docs/wip/DES-ROLES.md §4.6): the tower drops its copy after a cross-Facility `departureHandoff`. LC still
+  // has no HANDOFF grant; this lets it act on the state (Drop), nothing more.
+  HANDED_OFF:        [ROLES.AP, ROLES.CTR, ROLES.LC],
   // DROPPED is terminal — no NLA exists for it, so no entry is needed.
 };
 
@@ -119,7 +123,7 @@ function isVoidExpired(flightData, now) {
  * @param {object} strip
  * @param {object|null} flightData
  * @param {number} now
- * @param {{isStaffed:(positionId:string)=>boolean, consolidatedAt:(positionId:string)=>string|null}} ctx
+ * @param {{isStaffed:(positionId:string)=>boolean, consolidatedAt:(positionId:string)=>string|null, receiverFor:(role:string)=>object|null}} ctx  (nla.js _normalizeCtx)
  * @returns {{toState:string, transferTo?:string}|{inhibited:string}|null}
  */
 function computeDepartureNla(strip, flightData, now, ctx) {
@@ -134,10 +138,7 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       // alone has no drop target to hand a Strip to CD at all (CD's Bay
       // tabs only render for Positions the acting controller holds).
       if (!flightData || !flightData.identity.beaconAssigned) return { inhibited: 'no beacon code assigned' };
-      if (!ctx.isStaffed('CD') && !ctx.consolidatedAt('CD')) {
-        return { inhibited: 'no receiving Position present' };
-      }
-      return { toState: 'PENDING_CLEARANCE', transferTo: 'CD' };
+      return _handTo(ctx, ROLES.CD, { toState: 'PENDING_CLEARANCE' });
 
     case 'PENDING_CLEARANCE':
       // CLEARED is still CD's own (DEPARTURE_STATE_OWNERS), so this stays
@@ -149,10 +150,7 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       if (flightData && flightData.assigned.departureRelease !== 'RELEASED') return { inhibited: 'a hold is in force' };
       // Alert-pad conflict (§9.6) is a flag from alert-scramble.js, never an
       // inhibit here — the guide's [GAP] (docs/adr/0070).
-      if (!ctx.isStaffed('GC') && !ctx.consolidatedAt('GC')) {
-        return { inhibited: 'no receiving Position present' };
-      }
-      return { toState: 'PUSHBACK', transferTo: 'GC' };
+      return _handTo(ctx, ROLES.GC, { toState: 'PUSHBACK' });
 
     case 'HELD':
       if (flightData && flightData.assigned.departureRelease === 'RELEASE_TIME' && flightData.assigned.releaseTimeUtc && now < flightData.assigned.releaseTimeUtc) {
@@ -186,12 +184,9 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       if (isVoidExpired(flightData, now)) return { inhibited: 'void time expired' };
       // HELD is jointly owned by CD and GC (DEPARTURE_STATE_OWNERS) since
       // either may be the one holding it, but PUSHBACK is GC's alone —
-      // always transfer to GC here, a no-op reassignment when GC already
-      // held it.
-      if (!ctx.isStaffed('GC') && !ctx.consolidatedAt('GC')) {
-        return { inhibited: 'no receiving Position present' };
-      }
-      return { toState: 'PUSHBACK', transferTo: 'GC' };
+      // always transfer to GC here, a no-op reassignment when a GC already
+      // held it (_handTo keeps it with that GC: no receiver is asked).
+      return _handTo(ctx, ROLES.GC, { toState: 'PUSHBACK' });
 
     case 'PUSHBACK':
       // TAXI is still GC's own — state-only.
@@ -203,10 +198,7 @@ function computeDepartureNla(strip, flightData, now, ctx) {
       // the runway is the reason it cannot go, whoever is in the tower.
       const runway = _runwayInhibit(strip, flightData, ctx);
       if (runway) return { inhibited: runway };
-      if (!ctx.isStaffed('LC') && !ctx.consolidatedAt('LC')) {
-        return { inhibited: 'no receiving Position present' };
-      }
-      return { toState: 'RUNWAY_QUEUE', transferTo: 'LC' };
+      return _handTo(ctx, ROLES.LC, { toState: 'RUNWAY_QUEUE' });
     }
 
     case 'RUNWAY_QUEUE': {
@@ -230,10 +222,7 @@ function computeDepartureNla(strip, flightData, now, ctx) {
     case 'DEPARTED':
       // Real, staffing-gated "Hand Off" to AP (docs/adr/0007) — an
       // intrafacility TransferStrip, not WP4A's cross-Facility HANDOFF.
-      if (!ctx.isStaffed('AP') && !ctx.consolidatedAt('AP')) {
-        return { inhibited: 'no receiving Position present' };
-      }
-      return { toState: 'HANDED_OFF', transferTo: 'AP' };
+      return _handTo(ctx, ROLES.AP, { toState: 'HANDED_OFF' });
 
     case 'HANDED_OFF':
       return { toState: 'DROPPED' };
@@ -250,6 +239,8 @@ const family = {
   initialState: 'PROPOSED',                       // read through authority/index.js's initialStateFor
   stateOwners: DEPARTURE_STATE_OWNERS,
   computeNla: computeDepartureNla,
+  // The receiving role of each state's NLA transfer (authority/transfers.js; the Position is receiverFor's, docs/adr/0172 §3)
+  transfersTo: { PROPOSED: ROLES.CD, CLEARED: ROLES.GC, HELD: ROLES.GC, TAXI: ROLES.LC, DEPARTED: ROLES.AP },
   countablePreDropStates: ['DEPARTED', 'HANDED_OFF'],   // it got airborne
   excludedWhenNotCountable: 'NEVER_DEPARTED',
   replicaStateOnReceipt: null,                    // absent = the sender's state

@@ -579,7 +579,7 @@ class StripOps {
   nlaStatusFor(strip, now = this.clock.now()) {
     if (!strip) return null;
     const flightData = this.flightDataStore.getFlightData(strip.flightDataId);
-    const result = this.rules.computeNla(strip, flightData, now, this.placement.nlaCtx());
+    const result = this.rules.computeNla(strip, flightData, now, this.placement.nlaCtx(strip));
     // No NLA at all for this State (every strip type's terminal DROPPED) — null, not
     // a reason. board/ops/invoke-nla.js's _applyInvokeNla runs the precheck FIRST and so answers a press
     // on a terminal Strip with whichever precheck refusal comes up; that is
@@ -610,6 +610,8 @@ class StripOps {
     // docs/adr/0074, 0156: which carrier handoff this NLA button records, so the panel labels it from the model's own
     // table; docs/adr/0157: the next actions offered beside it (efsp/nla-also.js).
     if (result.carrierHandoff) status.carrierHandoff = result.carrierHandoff;
+    // docs/adr/0172 §3: the controller's pick of receivers; a press needs one of them (invoke-nla.js RECEIVER_REQUIRED).
+    if (Array.isArray(result.transferChoices)) status.transferChoices = [...result.transferChoices];
     if (also) status.also = also;
     return status;
   }

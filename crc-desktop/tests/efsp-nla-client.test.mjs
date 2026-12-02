@@ -146,12 +146,14 @@ test('MISSION states use their own independent table (WP4A second slice)', () =>
 });
 
 test('this client mirror stays in lockstep with the real, authoritative server table (permission.js) — this is a UX convenience, not a second source of truth, so drift here would be silently misleading, not just cosmetic', () => {
+  // The server's owners are roles (DES-ROLES §4.2); the client's mirror stays by Position id until slice 4.
   const server = serverConfig.permission;
-  assert.deepEqual(STATE_OWNERS_BY_STRIP_TYPE, server.STATE_OWNERS_BY_STRIP_TYPE);
-  assert.deepEqual(DEPARTURE_STATE_OWNERS, server.DEPARTURE_STATE_OWNERS);
-  assert.deepEqual(ARRIVAL_STATE_OWNERS, server.ARRIVAL_STATE_OWNERS);
-  assert.deepEqual(OVERFLIGHT_STATE_OWNERS, server.OVERFLIGHT_STATE_OWNERS);
-  assert.deepEqual(MISSION_STATE_OWNERS, server.MISSION_STATE_OWNERS);
+  const { expandRoles } = serverConfig;
+  assert.deepEqual(STATE_OWNERS_BY_STRIP_TYPE, Object.fromEntries(Object.entries(server.STATE_OWNERS_BY_STRIP_TYPE).map(([t, o]) => [t, expandRoles(o)])));
+  assert.deepEqual(DEPARTURE_STATE_OWNERS, expandRoles(server.DEPARTURE_STATE_OWNERS));
+  assert.deepEqual(ARRIVAL_STATE_OWNERS, expandRoles(server.ARRIVAL_STATE_OWNERS));
+  assert.deepEqual(OVERFLIGHT_STATE_OWNERS, expandRoles(server.OVERFLIGHT_STATE_OWNERS));
+  assert.deepEqual(MISSION_STATE_OWNERS, expandRoles(server.MISSION_STATE_OWNERS));
 });
 
 test('a VFR strip has no state owners: its holder works it, on both sides (crc-sync docs/adr/0146)', () => {
@@ -164,17 +166,19 @@ test('a VFR strip has no state owners: its holder works it, on both sides (crc-s
 
 // crc-sync's docs/adr/0156: the carrier's strip types. The server tables are authoritative; these are the mirrors.
 test('the carrier state owners and handoff table mirror the server exactly', () => {
+  // The server's tables name roles (DES-ROLES §4.2): CV_APP is both lanes in the client's id-keyed mirror.
   const server = serverConfig.permission;
+  const { expandRoles } = serverConfig;
   const transfers = require('../../crc-sync/src/efsp/carrier/handoffs.js');
-  assert.deepEqual(c.LAUNCH_STATE_OWNERS, server.LAUNCH_STATE_OWNERS);
-  assert.deepEqual(c.RECOVERY_STATE_OWNERS, server.RECOVERY_STATE_OWNERS);
-  assert.deepEqual(c.FINAL_STATE_OWNERS, server.STATE_OWNERS_BY_STRIP_TYPE.FINAL);
+  assert.deepEqual(c.LAUNCH_STATE_OWNERS, expandRoles(server.LAUNCH_STATE_OWNERS));
+  assert.deepEqual(c.RECOVERY_STATE_OWNERS, expandRoles(server.RECOVERY_STATE_OWNERS));
+  assert.deepEqual(c.FINAL_STATE_OWNERS, expandRoles(server.STATE_OWNERS_BY_STRIP_TYPE.FINAL));
   assert.deepEqual(Object.keys(c.CARRIER_HANDOFFS).sort(), Object.keys(transfers.CARRIER_HANDOFFS).sort());
   for (const [kind, row] of Object.entries(transfers.CARRIER_HANDOFFS)) {
     const m = c.CARRIER_HANDOFFS[kind];
     assert.equal(m.label, row.label, kind);
     assert.equal(m.trigger, row.trigger, kind);
-    assert.deepEqual(m.from, [...row.from], kind);
+    assert.deepEqual(m.from, expandRoles([...row.from]), kind);
     assert.deepEqual(m.cases, [...row.cases], kind);
     assert.equal(m.caseOf, row.caseOf, kind);
   }
@@ -207,11 +211,14 @@ test('every carrier state has its plain button label (docs/adr/0156); a drop rea
 test('FINAL BOLTER_WAVEOFF: an airfield\'s missed approach goes back to AP (H137 LT-PQ1 a); parity with crc-sync final.js', async () => {
   const c = await import('../app/public/js/panels/efsp/efsp-nla.js');
   const { computeFinalNla } = require('../../crc-sync/src/efsp/authority/strip-types/final.js');
-  const airfield = computeFinalNla({ state: 'BOLTER_WAVEOFF' }, null, 0, { facilityId: 'INCIRLIK' });
+  // The receiver is the facility files' (docs/adr/0172 §3): Incirlik's AP and GC, from its PAR.
+  const { shippedNlaCtx } = await import('../../crc-sync/tests/helpers/nla-ctx.mjs');
+  const parCtx = shippedNlaCtx('INCIRLIK', 'PAR');
+  const airfield = computeFinalNla({ state: 'BOLTER_WAVEOFF' }, null, 0, parCtx);
   assert.deepEqual(airfield, { toState: 'INBOUND', transferTo: 'AP' });
   assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'BOLTER_WAVEOFF', nla: airfield }), 'Back to AP');
   assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'ON_FINAL', nla: { toState: 'TAXI_IN', transferTo: 'GC' } }), 'Landed');
   for (const state of Object.keys(c.FINAL_TRANSFER_LABELS)) {
-    assert.ok(computeFinalNla({ state }, null, 0, { facilityId: 'INCIRLIK' }).transferTo, `${state} is a transfer at an airfield`);
+    assert.ok(computeFinalNla({ state }, null, 0, parCtx).transferTo, `${state} is a transfer at an airfield`);
   }
 });

@@ -88,7 +88,8 @@ old shape in `state/` stops start-up. `crc-sync/src/app.js`'s `createApp()` is t
 tickers; `server.js` only builds the gRPC and SRS clients and listens. Facility data is the complete
 `efsp-facility-*.json` files, discovered in `config/` and `CRCSYNC_EFSP_FACILITY_DIR` (`facility-files.js`,
 `facility-schema.js`, ADR 0172); an invalid one, or two claiming one Facility, Position or `displayOrder`, is a start-up
-error, with no merge. Every Position has a role (`positionRoles`).
+error, with no merge. Every Position has a role (`positionRoles`); rules are keyed by role, and where a Facility has
+several Positions of a receiving role its file names them in `receivers` (ADR 0172 §3, roles slice 2).
 The CRC client is native ES modules (`crc-desktop/README.md` "Client modules").
 
 ```

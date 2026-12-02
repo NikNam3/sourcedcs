@@ -2,7 +2,22 @@
 
 const { stripScope, callsignOf } = require('../../undo/scopes');
 const { FINAL_CALLS, CONVERSIONS, CARRIER_FACILITY } = require('../../par-final');
-const { ARRIVAL_STATE_OWNERS } = require('../../authority/strip-types/arrival');
+const { ROLES } = require('../../authority/roles');
+const { pickReceiver } = require('../../receiver-pick');
+
+// The role that works each conversion's state: GC the taxi-in, AP the climb-out of a missed approach (the FINAL family's
+// own transfers, final.js transfersTo). Which Position that is, is the Facility's receiverFor (docs/adr/0172 §3).
+const RECEIVING_ROLE = Object.freeze({ LANDED: ROLES.GC, MISSED_APPROACH: ROLES.AP });
+
+/** The Position a conversion hands the Strip to, from its owner in this Facility, or a refusal; a list is the op's pick. */
+function _receiverOf(ctx, strip, conversion, toPositionId) {
+  const role = RECEIVING_ROLE[conversion];
+  const resolved = ctx.rules.receiverFor(strip.ownerPositionId, role);
+  if (!resolved) return { refusal: { ok: false, reason: 'NO_RECEIVING_POSITION', detail: `no ${role} Position in this Facility` } };
+  if (resolved.choices) return pickReceiver(resolved.choices, toPositionId);
+  if (resolved.alternate) return { refusal: { ok: false, reason: 'VALIDATION_ERROR', detail: `${role} is fed in rotation by the carrier stack, not by a final call` } };
+  return { positionId: resolved.positionId };
+}
 const { activeClearanceEntry } = require('../../flight-data-store');
 
 /**
@@ -32,9 +47,11 @@ function _applyFinalCall(ctx, strip, op, by) {
   if (blocked) return { ok: false, reason: blocked.reason, detail: blocked.detail, strip };
 
   if (call.conversion) {
-    // The receiving Position is the one that works the converted state: GC for TAXI_IN, AP for INBOUND.
+    // The receiving Position works the converted state: this Facility's GC for TAXI_IN, AP for INBOUND (one, or the pick).
     const { toState } = CONVERSIONS[call.conversion];
-    const toPositionId = ARRIVAL_STATE_OWNERS[toState][0];
+    const receiver = _receiverOf(ctx, strip, call.conversion, op.toPositionId || null);
+    if (receiver.refusal) return { ...receiver.refusal, strip };
+    const toPositionId = receiver.positionId;
     const target = ctx.placement.transferTargetFor(toPositionId, toState, strip);
     if (!target || target.bay.impliesState !== toState) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `${toPositionId} has no Bay for ${toState}`, strip };

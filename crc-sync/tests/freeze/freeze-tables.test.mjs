@@ -14,6 +14,7 @@ const require = createRequire(import.meta.url);
 const SRC = path.resolve(HERE, '../../src');
 const permission = require('../../src/efsp/permission.js');
 const classPermission = (await import('../helpers/permission.mjs')).classPermission();
+const { makeExpandRoles } = await import('../helpers/expand-roles.mjs');
 const nla = require('../../src/efsp/nla.js');
 const coordination = require('../../src/efsp/coordination.js');
 const blockMap = require('../../src/efsp/block-map.js');
@@ -31,6 +32,18 @@ const plain = (v) => {
 const entries = (o) => Object.entries(o).map(([k, v]) => ({ id: k, v: canonical(plain(v)) }));
 const units = (d) => d.rows.map(r => [r.id, r]);
 
+// The tables are keyed by role since DES-ROLES slice 2 (§4.2); the goldens pin the shipped Positions' answers, so each
+// table is expanded through the shipped files' roles into the id-keyed shape it was recorded in.
+const expandRoles = makeExpandRoles(facilityConfig);
+const SHIPPED_POSITIONS = facilityConfig.getFacilityIds().flatMap(f => facilityConfig.getPositionSet(f))
+  .filter(p => require('../../src/efsp/authority').roleFamilyOf(facilityConfig.roleOf(p)));
+const ID_KEYED = {
+  PERMISSIONS: () => Object.fromEntries(SHIPPED_POSITIONS.map(p => [p, classPermission.opsOf(p)])),
+  STATE_OWNERS_BY_STRIP_TYPE: () => Object.fromEntries(Object.entries(permission.STATE_OWNERS_BY_STRIP_TYPE).map(([t, byState]) => [t, expandRoles(byState)])),
+  TOFI_COUNTERPARTS: () => Object.fromEntries(SHIPPED_POSITIONS.filter(p => classPermission.tofiCounterparts(p).length).map(p => [p, classPermission.tofiCounterparts(p)])),
+};
+const idKeyed = (k) => (ID_KEYED[k] ? ID_KEYED[k]() : expandRoles(permission[k]));
+
 const POSITIONS = ['OPS', 'CD', 'GC', 'LC', 'AP', 'CTR', 'TAC_C2', 'AIC', 'GCI', 'JTAC', 'CV_MARSHAL', 'CV_PRIFLY', 'CV_APP1', 'CV_APP2'];
 
 test('freeze tables: permission tables', () => {
@@ -38,7 +51,7 @@ test('freeze tables: permission tables', () => {
   for (const k of ['PERMISSIONS', 'CREATE_STRIP_TYPE_PERMISSIONS', 'STATE_OWNERS_BY_STRIP_TYPE', 'OP_KINDS', 'COORDINATION_OP_KINDS', 'AP_CTR_ONLY_OP_KINDS',
     'TOFI_OP_KINDS', 'AIRSPACE_ENTRY_OP_KINDS', 'TOFI_COUNTERPARTS', 'NO_STRIP_OP_CLASSES', 'RUNWAY_STATUS_OP_OWNERS', 'TACTICAL_CAPABILITIES',
     'READ_SCOPES', 'CARRIER_CAPABILITIES', 'LAUNCH_STATE_OWNERS', 'RECOVERY_STATE_OWNERS', 'FINAL_STATE_OWNERS']) {
-    rows.push({ id: `permission.${k}`, v: canonical(plain(k === 'PERMISSIONS' ? classPermission.PERMISSIONS : permission[k])) });
+    rows.push({ id: `permission.${k}`, v: canonical(plain(Array.isArray(permission[k]) || permission[k] instanceof Set ? permission[k] : idKeyed(k))) });
   }
   checkGolden(assert, 'tables-permission-data', { rows }, units);
 });
@@ -47,13 +60,13 @@ test('freeze tables: permission decisions (Position x op kind, Position x role x
   const rows = [];
   for (const p of POSITIONS) {
     rows.push({ id: `canMutate ${p}`, v: Object.fromEntries(permission.OP_KINDS.map(k => [k, classPermission.canMutate(p, k)])) });
-    rows.push({ id: `canCreateStripType ${p}`, v: Object.fromEntries(Object.keys(nla.STATES_BY_STRIP_TYPE).map(r => [r, permission.canCreateStripType(p, r)])) });
+    rows.push({ id: `canCreateStripType ${p}`, v: Object.fromEntries(Object.keys(nla.STATES_BY_STRIP_TYPE).map(r => [r, classPermission.canCreateStripType(p, r)])) });
     for (const [stripType, states] of Object.entries(nla.STATES_BY_STRIP_TYPE)) {
-      rows.push({ id: `canActOnState ${p} ${stripType}`, v: Object.fromEntries(states.map(s => [s, permission.canActOnState(p, stripType, s)])) });
+      rows.push({ id: `canActOnState ${p} ${stripType}`, v: Object.fromEntries(states.map(s => [s, classPermission.canActOnState(p, stripType, s)])) });
     }
-    rows.push({ id: `handBackTargetsFor ${p}`, v: plain(permission.handBackTargetsFor(p)) });
-    rows.push({ id: `tofiCounterparts ${p}`, v: plain(permission.tofiCounterparts(p)) });
-    rows.push({ id: `readScopeFor ${p}`, v: plain(permission.readScopeFor(p)) });
+    rows.push({ id: `handBackTargetsFor ${p}`, v: plain(classPermission.handBackTargetsFor(p)) });
+    rows.push({ id: `tofiCounterparts ${p}`, v: plain(classPermission.tofiCounterparts(p)) });
+    rows.push({ id: `readScopeFor ${p}`, v: plain(classPermission.readScopeFor(p)) });
   }
   checkGolden(assert, 'tables-permission-decisions', { rows }, units);
 });

@@ -15,9 +15,14 @@
 //  - A transition that crosses a state-owner boundary carries `transferTo` and a
 //    staffing-gated inhibit (docs/adr/0007, 0012); one that stays with the same
 //    owner is state-only. DEPARTED's "Hand Off to AP" is the intrafacility
-//    TransferStrip (docs/adr/0016), not the cross-Facility HANDOFF.
+//    TransferStrip (docs/adr/0016), not the cross-Facility HANDOFF. A table names
+//    the receiving ROLE; the Position is `ctx.receiverFor(role)`'s, from the
+//    Strip's Facility and owner (docs/adr/0172 §3, nla-common.js _handTo): one
+//    Position, or the facility file's `receivers` list, which is the controller's
+//    pick (`transferChoices`, taken from InvokeNla's `toPositionId`). Never the first.
 //  - ARRIVAL's INBOUND origination at CTR is a cross-Facility HANDOFF
-//    (docs/adr/0014), so computeArrivalNla is Facility-aware via ctx.facilityId.
+//    (docs/adr/0014): computeArrivalNla tells it by the Facility having no LC
+//    Position to receive it (receiverFor(LC) === null), not by its id.
 //  - Runway status (§9.7 rule 1, docs/adr/0061) inhibits: a DEPARTURE's
 //    TAXI/RUNWAY_QUEUE/LUAW steps and an ARRIVAL's HANDED_TO_TOWER -> FINAL are
 //    refused while the Strip's runway is suspended or closed, with the runway and
@@ -51,12 +56,16 @@ function isValidState(state, stripType = 'DEPARTURE') {
   return !!set && set.has(state);
 }
 
-/** Normalizes the injected staffing context, defaulting to "nothing is staffed, nothing is consolidated anywhere" when omitted — a safe, meaningful degrade (a staffing-gated NLA simply reports inhibited) rather than a throw, since not every caller has staffing info at hand (e.g. a fixture-driven test). `facilityId` defaults to undefined, which computeArrivalNla treats as "not CENTER", so a caller that never passes it gets the INCIRLIK behavior. `standingReleases` (§4.6.2) defaults to an empty array — no envelopes configured means nothing is ever pre-cleared by one. */
+/** Normalizes the injected staffing context, defaulting to "nothing is staffed, nothing is consolidated anywhere" when omitted — a safe, meaningful degrade (a staffing-gated NLA simply reports inhibited) rather than a throw, since not every caller has staffing info at hand (e.g. a fixture-driven test). `receiverFor(role)` (board/placement.js nlaCtx binds it to the Strip's Facility and owner) defaults to "no Position of the role", so every transfer inhibits and an INBOUND arrival reads as held where there is no tower; `ownerRole`/`ownerPositionId` (the Strip's owner) default to none, which keeps nothing. `standingReleases` (§4.6.2) defaults to an empty array — no envelopes configured means nothing is ever pre-cleared by one. Tests build a shipped one with tests/helpers/nla-ctx.mjs. */
 function _normalizeCtx(ctx) {
   return {
     isStaffed: (ctx && ctx.isStaffed) || (() => false),
     consolidatedAt: (ctx && ctx.consolidatedAt) || (() => null),
     facilityId: ctx && ctx.facilityId,
+    // docs/adr/0172 §3: the receiving Position of a role, for this Strip (nla-common.js _handTo)
+    receiverFor: (ctx && ctx.receiverFor) || (() => null),
+    ownerRole: (ctx && ctx.ownerRole) || null,
+    ownerPositionId: (ctx && ctx.ownerPositionId) || null,
     standingReleases: (ctx && ctx.standingReleases) || [],
     // §9.7 (docs/adr/0061): this Facility's runway status view, or null. A
     // caller that never passes it — every pre-L1 caller, a hand-built test
@@ -89,7 +98,7 @@ const computeDepartureNla = departure.computeDepartureNla;
  * @param {object|null} flightData
  * @param {number} now  mission-clock ms (docs/adr/0079)
  * @param {object} [ctx]
- * @returns {{toState:string, transferTo?:string}|{inhibited:string}|null} null means no NLA is
+ * @returns {{toState:string, transferTo?:string|null, transferChoices?:string[]}|{inhibited:string}|null} null means no NLA is
  *   defined for this State at all (a terminal state).
  */
 function computeNla(strip, flightData, now, ctx = {}) {

@@ -98,7 +98,7 @@ function _handleMutation(ctx, session, msg, persist) {
   const updatedFlightDataList = mergeFlightDataList(result.flightData, result.flightDataList);
 
   // docs/wip/SERVER-BUGS.md (B4): every warning the op made, then the one the wire adds; absent when there are none.
-  const luaw = luawWhileCombined(positionStore, msg.actingPositionId, session.controllerId, result, stateBefore);
+  const luaw = luawWhileCombined(positionStore, msg.actingPositionId, session.controllerId, result, stateBefore, ctx.facilityConfig.roleOf);
   const warnings = [...(result.warnings || []), ...(luaw ? [luaw] : [])];
 
   const ack = {
@@ -345,12 +345,10 @@ function _deltaCanServe(boardStore, boardEpoch, lastSeq) {
   return canServeDelta({ seq: boardStore.currentSeq, epoch: boardStore.epoch }, boardEpoch, lastSeq);
 }
 
-/** docs/adr/0105 (H104 GCLC-2): LC putting a Strip into LUAW while the same controller also holds GC or CD. A warning, never a refusal. */
-function luawWhileCombined(positionStore, actingPositionId, controllerId, result, stateBefore) {
+/** docs/adr/0105 (H104 GCLC-2): LC putting a Strip into LUAW while the same controller also holds GC or CD (by role). A warning, never a refusal. */
+function luawWhileCombined(positionStore, actingPositionId, controllerId, result, stateBefore, roleOf) {
   if (!result.ok || !result.strip || result.strip.state !== 'LUAW' || stateBefore === 'LUAW') return undefined;
-  if (actingPositionId !== combination.LOCAL) return undefined;
-  const held = positionStore.primaryPositionsOf(controllerId);
-  return combination.NON_LOCAL.some(id => held.includes(id)) ? warn('LUAW_WHILE_COMBINED') : undefined;
+  return combination.actsCombinedAtLocal(positionStore, actingPositionId, controllerId, roleOf) ? warn('LUAW_WHILE_COMBINED') : undefined;
 }
 
 /**
@@ -399,7 +397,7 @@ function _handleSetPositions(ctx, session, msg, persist) {
     // docs/adr/0105: `combination` is the warning for one controller holding LC with GC or CD (null otherwise), and
     // `monitoring` the frequencies of every Position this controller is Primary at (a combination has both).
     ack: { version: VERSION, type: 'efsp-positions-ack', facilityId, signedOn: actuallySignedOn, warnings,
-      combination: combination.combinationOf(positionStore, session.controllerId, boardStore.getAll()),
+      combination: combination.combinationOf(positionStore, session.controllerId, boardStore.getAll(), ctx.facilityConfig.roleOf),
       monitoring: positionStore.frequenciesHeldBy(session.controllerId) },
     broadcasts: skeleton.orderSlots({ primary: fx.primary.get(facilityId), peer: fx.peer.length ? fx.peer : null }),
   };
@@ -534,7 +532,7 @@ function readScopeOf(ctx, session) {
     if (!positionStore) continue;
     for (const positionId of positionStore.signedOnBy(session.controllerId)) signedOn.push({ facilityId, positionId });
   }
-  return readScope.scopeOf(signedOn, permission.readScopeFor);
+  return readScope.scopeOf(signedOn, (positionId) => ctx.permission.readScopeFor(positionId));
 }
 
 /**
@@ -732,6 +730,7 @@ function _fullSnapshotMessage(ctx) {
     airportSurfacePositions: facilityConfig.allAirportSurfacePositions ? facilityConfig.allAirportSurfacePositions() : {},
     // The Block writes a Position may make on a Strip it does not hold (permission.js mayActBesideOwner): the client names
     // that Position as the acting one, and leaves the cell read-only when it holds none of them. Rules, snapshot only.
+    // `positions` names roles now (DES-ROLES §4.2), which equal the shipped Position ids; the client keeps ids until slice 4.
     nonOwnerBlockWrites: permission.NON_OWNER_BLOCK_WRITES.map(r => ({ blockId: r.blockId, stripType: r.stripType, positions: [...r.positions] })),
     positions, bays, strips,
     flightDataList: flightDataStore.getAll(),

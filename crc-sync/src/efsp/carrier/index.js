@@ -94,6 +94,7 @@ const {
   CARRIER_HANDOFFS,
   validateCarrierHandoff,
   laneFor,
+  nextStaffedLane,
   assignLanes,
 } = require('./handoffs');
 
@@ -185,5 +186,6 @@ module.exports = {
   CARRIER_HANDOFFS,
   validateCarrierHandoff,
   laneFor,
+  nextStaffedLane,
   assignLanes,
 };

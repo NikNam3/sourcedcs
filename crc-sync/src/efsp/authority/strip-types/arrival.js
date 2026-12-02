@@ -2,8 +2,10 @@
 
 // The ARRIVAL strip-type family (authority registry, docs/adr/0095): states,
 // NLA table and state owners.
+// The state-owner table is keyed by state and names roles (docs/wip/DES-ROLES.md §4.2).
+const { ROLES } = require('../roles');
 
-const { _runwayInhibit } = require('./nla-common');
+const { _runwayInhibit, _handTo } = require('./nla-common');
 
 // [SOURCE-DEFINED], per guide §3.4's arrival lifecycle:
 // INBOUND -> HANDED_TO_TOWER -> FINAL -> LANDED -> TAXI_IN -> DROPPED,
@@ -35,12 +37,12 @@ const ARRIVAL_STATE_OWNERS = {
   // it" now means proposing a cross-Facility HANDOFF via the Coordinate
   // button rather than an ordinary NLA transfer (computeArrivalNla's
   // INBOUND case below is Facility-aware).
-  INBOUND:         ['AP', 'CTR'],
-  HANDED_TO_TOWER: ['LC'],
-  TRAFFIC_PATTERN: ['LC'], // docs/adr/0126: the tower works the pattern (H149, no RSU)
-  FINAL:           ['LC'],
-  LANDED:          ['LC'],
-  TAXI_IN:         ['GC'],
+  INBOUND:         [ROLES.AP, ROLES.CTR],
+  HANDED_TO_TOWER: [ROLES.LC],
+  TRAFFIC_PATTERN: [ROLES.LC], // docs/adr/0126: the tower works the pattern (H149, no RSU)
+  FINAL:           [ROLES.LC],
+  LANDED:          [ROLES.LC],
+  TAXI_IN:         [ROLES.GC],
 };
 
 /** [SOURCE-DEFINED] ARRIVAL lifecycle NLA (docs/adr/0008) — same shape as DEPARTURE's table above. */
@@ -53,16 +55,13 @@ function computeArrivalNla(strip, flightData, now, ctx) {
       // via the Coordinate button/dispatch path, not this ordinary
       // intrafacility-transfer NLA. There is no LC Position at CENTER to
       // transfer to at all, so this branches BEFORE attempting the
-      // INCIRLIK-only LC-staffing check below. Every caller that never
-      // sets ctx.facilityId (every pre-WP4A call site, and every
-      // INCIRLIK-scoped one) is unaffected.
-      if (ctx.facilityId === 'CENTER') {
+      // LC-staffing check below. Which Facility that is, is derived from its
+      // configuration (docs/wip/DES-ROLES.md §4.3): one with no LC Position
+      // at all, where receiverFor answers null.
+      if (ctx.receiverFor(ROLES.LC) === null) {
         return { inhibited: 'cross-Facility HANDOFF required — use Coordinate' };
       }
-      if (!ctx.isStaffed('LC') && !ctx.consolidatedAt('LC')) {
-        return { inhibited: 'no receiving Position present' };
-      }
-      return { toState: 'HANDED_TO_TOWER', transferTo: 'LC' };
+      return _handTo(ctx, ROLES.LC, { toState: 'HANDED_TO_TOWER' });
 
     case 'HANDED_TO_TOWER': {
       // docs/adr/0126: PAT on the Strip (Block 9J-ENTRY) sends the flight into the pattern
@@ -100,10 +99,7 @@ function computeArrivalNla(strip, flightData, now, ctx) {
       return { toState: 'LANDED', alsoLegal: ['TRAFFIC_PATTERN'] };
 
     case 'LANDED':
-      if (!ctx.isStaffed('GC') && !ctx.consolidatedAt('GC')) {
-        return { inhibited: 'no receiving Position present' };
-      }
-      return { toState: 'TAXI_IN', transferTo: 'GC' };
+      return _handTo(ctx, ROLES.GC, { toState: 'TAXI_IN' });
 
     case 'TAXI_IN':
       // Matches DEPARTURE's own HANDED_OFF -> DROPPED precedent — a plain
@@ -123,6 +119,8 @@ const family = {
   initialState: 'INBOUND',
   stateOwners: ARRIVAL_STATE_OWNERS,
   computeNla: computeArrivalNla,
+  // The receiving role of each state's NLA transfer (authority/transfers.js; the Position is receiverFor's, docs/adr/0172 §3)
+  transfersTo: { INBOUND: ROLES.LC, LANDED: ROLES.GC },
   countablePreDropStates: ['LANDED', 'TAXI_IN'],          // it got down
   excludedWhenNotCountable: 'NEVER_LANDED',
   replicaStateOnReceipt: null,

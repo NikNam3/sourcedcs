@@ -21,7 +21,9 @@ const lookup = {
   facilityOfPosition: (p) => Object.keys(FACILITIES).find(f => FACILITIES[f].includes(p)) || null,
   hasHull: (id) => id === 'CVN-72',
 };
-const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
+// The rows are keyed by role (DES-ROLES §4.2): the shipped files' roles, the same as the ids for these Positions.
+const { roleOf: shippedRoleOf } = require('../src/efsp/facility-config.js').createFacilityConfig();
+const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { role: shippedRoleOf(id), familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
 
 function registry(defs = SYRIA) {
   const store = new AirspaceStore({

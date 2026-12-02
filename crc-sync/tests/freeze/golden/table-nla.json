@@ -18,7 +18,7 @@
     {"cell":"DEPARTURE/LUAW/owner=STATE_OWNER","nla":null,"nlaStatus":{"toState":"DEPARTED"}},
     {"cell":"DEPARTURE/DEPARTED/owner=CREATOR","nla":null,"nlaStatus":{"toState":"HANDED_OFF","transferTo":"AP"}},
     {"cell":"DEPARTURE/DEPARTED/owner=STATE_OWNER","nla":null,"nlaStatus":{"toState":"HANDED_OFF","transferTo":"AP"}},
-    {"cell":"DEPARTURE/HANDED_OFF/owner=CREATOR","nla":null,"nlaStatus":{"inhibited":"HANDED_OFF is not LC's to advance","reason":"PERMISSION_DENIED"}},
+    {"cell":"DEPARTURE/HANDED_OFF/owner=CREATOR","nla":null,"nlaStatus":{"toState":"DROPPED"}},
     {"cell":"DEPARTURE/HANDED_OFF/owner=STATE_OWNER","nla":null,"nlaStatus":{"toState":"DROPPED"}},
     {"cell":"DEPARTURE/DROPPED/owner=CREATOR","nla":null,"nlaStatus":null},
     {"cell":"DEPARTURE/DROPPED/owner=STATE_OWNER","nla":null,"nlaStatus":null},

@@ -2,8 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  TRIGGER_TYPES, CARRIER_HANDOFFS, validateCarrierHandoff, laneFor, assignLanes,
+  TRIGGER_TYPES, CARRIER_HANDOFFS, validateCarrierHandoff as validateByRole, laneFor, assignLanes,
 } from '../src/efsp/carrier/handoffs.js';
+import { createRequire } from 'node:module';
+
+// The rows name roles (docs/wip/DES-ROLES.md §4.2): the shipped files' roles check each Position.
+const shippedConfig = createRequire(import.meta.url)('../src/efsp/facility-config.js').createFacilityConfig();
+const { roleOf, facilityOf } = shippedConfig;
+const validateCarrierHandoff = (kind, args) => validateByRole(kind, args && { ...args, roleOf, facilityOf });
+// The lanes in feed order: the carrier file's receivers (docs/adr/0172 §3).
+const LANES = shippedConfig.feedOrder('CARRIER', 'CV_APP');
 import { deriveStack } from '../src/efsp/carrier/marshal-stack.js';
 import nla from '../src/efsp/nla.js';
 
@@ -65,7 +73,7 @@ test('validateCarrierHandoff: whose Case each row reads, and who sends it to who
   ok('COMMENCE', { shipCase: 'I', flightCase: 'III', fromPositionId: 'CV_MARSHAL' });
   refuse('COMMENCE', { shipCase: 'III', flightCase: 'I', fromPositionId: 'CV_MARSHAL' }, /flight is flying Case I/);
   ok('TO_APPROACH', { flightCase: 'II', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_APP2' });
-  refuse('TO_APPROACH', { flightCase: 'II', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_PRIFLY' }, /goes to CV_APP1 or CV_APP2/);
+  refuse('TO_APPROACH', { flightCase: 'II', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_PRIFLY' }, /goes to CV_APP, not CV_PRIFLY/);
   refuse('TO_APPROACH', { flightCase: 'III', fromPositionId: 'CV_APP1', toPositionId: 'CV_APP2' }, /sent by CV_MARSHAL/);
   ok('CASE_I_TO_PRIFLY', { shipCase: 'III', flightCase: 'I', fromPositionId: 'CV_MARSHAL', toPositionId: 'CV_PRIFLY' });
   for (const p of ['CV_MARSHAL', 'CV_APP1', 'CV_APP2']) ok('RETURN_TO_STACK', { flightCase: 'III', fromPositionId: p, toPositionId: 'CV_MARSHAL' });
@@ -89,16 +97,17 @@ test('validateCarrierHandoff: whose Case each row reads, and who sends it to who
 });
 
 test('laneFor alternates, falls back to the staffed lane, and is null when neither is', () => {
-  assert.equal(laneFor(0), 'CV_APP1');
-  assert.equal(laneFor(1), 'CV_APP2');
-  assert.equal(laneFor(2), 'CV_APP1');
-  const onlyApp1 = { isStaffed: (p) => p === 'CV_APP1' };
+  const lanes = LANES;
+  assert.equal(laneFor(0, { lanes }), 'CV_APP1');
+  assert.equal(laneFor(1, { lanes }), 'CV_APP2');
+  assert.equal(laneFor(2, { lanes }), 'CV_APP1');
+  const onlyApp1 = { lanes, isStaffed: (p) => p === 'CV_APP1' };
   assert.equal(laneFor(1, onlyApp1), 'CV_APP1');
-  assert.equal(laneFor(0, { isStaffed: (p) => p === 'CV_APP2' }), 'CV_APP2');
-  assert.equal(laneFor(0, { isStaffed: () => false }), null);
-  assert.equal(laneFor(0, { isStaffed: () => { throw new Error('x'); } }), null, 'never throws');
-  assert.equal(laneFor(-1), null);
-  assert.equal(laneFor(1.5), null);
+  assert.equal(laneFor(0, { lanes, isStaffed: (p) => p === 'CV_APP2' }), 'CV_APP2');
+  assert.equal(laneFor(0, { lanes, isStaffed: () => false }), null);
+  assert.equal(laneFor(0, { lanes, isStaffed: () => { throw new Error('x'); } }), null, 'never throws');
+  assert.equal(laneFor(-1, { lanes }), null);
+  assert.equal(laneFor(1.5, { lanes }), null);
 });
 
 test('assignLanes: every entry in push order, a commenced one keeping its lane; gaps do not count', () => {
@@ -111,7 +120,7 @@ test('assignLanes: every entry in push order, a commenced one keeping its lane; 
       { flightDataId: 'd', stackIndex: 4, status: 'HOLDING' },
     ],
   };
-  const lanes = assignLanes(deriveStack(stack, { caseValue: 'III' }));
+  const lanes = assignLanes(deriveStack(stack, { caseValue: 'III' }), { lanes: LANES });
   assert.deepEqual(lanes, [
     { flightDataId: 'a', pushOrdinal: 0, lane: 'CV_APP1' },
     { flightDataId: 'b', pushOrdinal: 1, lane: 'CV_APP2' },

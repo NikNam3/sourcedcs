@@ -1,13 +1,17 @@
 // The shipped crc-sync facility config and class-dependent permission, built once from the factories
 // (crc-sync/src/efsp/facility-config.js's createFacilityConfig, permission.js's createPermission) so the client parity
 // tests read the same answers the server gives. The factory results are merged over the modules' static exports, so
-// `facilityConfig.getAllBays()` and `permission.PERMISSIONS` / `permission.OP_KINDS` both work as they did when these
+// `facilityConfig.getAllBays()` and `permission.canMutate` / `permission.OP_KINDS` both work as they did when these
 // were module singletons. Mirrors crc-sync/tests/helpers/permission.mjs.
+//
+// The server's tables are keyed by role (DES-ROLES §4.2); the client's mirrors stay keyed by Position id until slice 4.
+// `expandRoles` turns a server table into the id-keyed shape the client holds, through the shipped files' roles.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { SHIPPED, frequencyAnswer } from '../../../crc-sync/tests/helpers/frequency-answer.mjs';
+import { makeExpandRoles } from '../../../crc-sync/tests/helpers/expand-roles.mjs';
 const require = createRequire(import.meta.url);
 
 const facilityModule = require('../../../crc-sync/src/efsp/facility-config.js');
@@ -21,9 +25,18 @@ const facilityInstance = facilityModule.createFacilityConfig({ env: { ...process
 facilityInstance.setFrequencyOverlay(new Map(Object.entries(SHIPPED).map(([key, mhz]) => [key, { mhz }])));
 export const facilityConfig = { ...facilityModule, ...facilityInstance };
 export const classOf = facilityInstance.getPositionClass;
-export const permission = { ...permissionModule, ...permissionModule.createPermission({ classOf }) };
-/** authority.airspaceRowOf as it was: the airspace row a Position gets under the shipped classes. */
-export const airspaceRowOf = (positionId) => authority.airspaceRowFor(positionId, classOf);
+export const permission = { ...permissionModule, ...permissionModule.createPermission({ classOf, directory: permissionModule.directoryOf(facilityInstance) }) };
+/** The airspace row a Position gets under the shipped classes and roles. */
+export const airspaceRowOf = (positionId) => permission.airspaceRowFor(positionId);
+
+/** A role-keyed server table in the client's id-keyed shape, through the shipped files (crc-sync tests/helpers/expand-roles.mjs). */
+export const expandRoles = makeExpandRoles(facilityInstance);
+/** Every shipped Position id, in Facility then file order. */
+export const shippedPositionIds = () => facilityInstance.getFacilityIds().flatMap(f => facilityInstance.getPositionSet(f));
+/** { positionId: Set<opKind> }: what the server answers for every shipped Position whose role a family registers (opsOf). */
+export const opsByPosition = () => Object.fromEntries(shippedPositionIds().filter(p => permission.capabilitiesFor(p)).map(p => [p, permission.opsOf(p)]));
+/** { positionId: counterparts } for every shipped Position the server gives TOFI counterparts (tofiCounterparts). */
+export const tofiCounterpartsByPosition = () => Object.fromEntries(shippedPositionIds().map(p => [p, permission.tofiCounterparts(p)]).filter(([, c]) => c.length));
 
 const { createServiceFrequencies } = require('../../../crc-sync/src/efsp/service-frequencies.js');
 

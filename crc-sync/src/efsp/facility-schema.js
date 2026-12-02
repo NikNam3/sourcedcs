@@ -10,6 +10,7 @@ const runwayStatus = require('./runway-status'); // pure, requires nothing back 
 const { validateAlertPadConfig } = require('./alert-scramble'); // pure (docs/adr/0070)
 const { validateParApproaches } = require('../surveillance/par'); // pure (docs/adr/0112)
 const { checkRolesAndOrder } = require('./facility-schema-roles'); // pure (docs/adr/0132 §2)
+const { checkReceivers } = require('./facility-schema-receivers'); // pure (docs/adr/0172 §3)
 
 /**
  * Validates a candidate facility config (guide §8.3): every required Block
@@ -266,6 +267,17 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    Position does; the class above is what kind of agency it is; rules name roles, never ids. Incirlik's, Center's and
 //    Tactical's roles equal their ids; the carrier's CV_APP1 and CV_APP2 are both CV_APP. Every Position needs one, and
 //    RANGE is derived (RANGES) and never written in a file. Checked by facility-schema-roles.js.
+//  receivers (optional): which Position a transfer lands on where the Facility has several Positions of the receiving
+//    role (docs/adr/0172 §3, docs/wip/DES-ROLES.md §4.2, §8b): `{ <sender Position>: { <role>: <Position> | [Positions]
+//    | { alternate: [Positions] } } }`. A rule names only the receiving role (authority/transfers.js lists every transfer
+//    the rules make); with one Position of that role the Position is unique by configuration and needs no entry, with
+//    several the file must say which, because a rule that took "the first one found" would hand traffic to a Position
+//    nobody chose (DES-ROLES §3 lesson 2). One id: that Position; a list: the controller picks, and the server refuses a
+//    Position outside it; `alternate`: a declared rotation (push ordinal modulo its length), only for an ordered transfer,
+//    one list for every sender. Shipped: the carrier's `CV_MARSHAL: { CV_APP: { alternate: [CV_APP1, CV_APP2] } }`, the
+//    lanes fed alternately in push order (guide §9.12, H30). Every name is a Position of this file with the role it is
+//    named for (facility-schema-receivers.js checkReceivers); a missing entry for a sender of a role held by several
+//    Positions stops start-up (checkTransfers, across the loaded files). [SOURCE-DEFINED].
 //  positionLetters: the one character an ATC scope draws on a contact this Position owns (docs/adr/0088, the
 //    STARS "position symbol"). [SOURCE-DEFINED] (docs/adr/0088): the letters are ours; one A-Z or 0-9 each.
 //    The whole tactical side shares `M`, shown on a flight under tactical control after TOFI (H48).
@@ -372,6 +384,7 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // Keys every facility file must carry (a shipped file is complete: nothing is merged in from the code).
 // `singleFrequencyApproach`, `runwayStatus`, `frequencyOwners`, `positionServices` and `parApproaches` are optional: a Facility without those Bays has none.
 // `modeCIntruder` is optional too: without it the terminal default applies (MCI_DEFAULT, docs/adr/0118).
+// `receivers` is optional: a Facility with one Position of every role a rule transfers to needs none (docs/adr/0172 §3).
 const REQUIRED_KEYS = Object.freeze({
   facility: 'string', displayOrder: 'number', positions: 'array', positionClasses: 'object', positionRoles: 'object', positionLetters: 'object', consolidation: 'object', handBack: 'object',
   positionRadars: 'object', hiddenBlocks: 'object', bays: 'object', dataOnly: 'boolean', standingReleases: 'array', aitAuthorized: 'boolean',
@@ -406,6 +419,8 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
   }
   const roleProblem = checkRolesAndOrder(candidate);
   if (roleProblem) return fail(roleProblem);
+  const receiverProblem = checkReceivers(candidate);
+  if (receiverProblem) return fail(receiverProblem);
   for (const [from, list] of Object.entries(candidate.consolidation)) {
     if (!positions.has(from)) return fail(`consolidation names unknown Position ${from}`);
     if (!Array.isArray(list)) {
