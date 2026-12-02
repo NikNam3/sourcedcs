@@ -12,7 +12,7 @@ useFakeDcs(test);
 
 const CS = 'U6BLK1';
 
-test('ALT takes FL220B240, shows it as FL220-FL240, refuses a reversed block, and a single altitude replaces it', async ({ page }) => {
+test('ALT takes FL220B240, stores FL220-FL240 and shows it as 220B240 (human 2026-12-02), refuses a reversed block, and a single altitude replaces it', async ({ page }) => {
   await openPanel(page, { signedOn: ['CTR'], facilityId: 'CENTER', controller: 'u6-ctr' });
   await waitForTheater(page, expect);
   try {
@@ -33,7 +33,7 @@ test('ALT takes FL220B240, shows it as FL220-FL240, refuses a reversed block, an
 
     await type('fl220b240');
     await expect.poll(stored).toEqual({ value: 'FL220-FL240', parsed: null, block: { lowFt: 22000, highFt: 24000 } });
-    await expect(cell).toHaveText('FL220-FL240');
+    await expect(cell).toHaveText('220B240'); // the Strip's way of writing a block (altitude-text.js)
 
     // A reversed block is refused and the stored one stays.
     await type('FL240-FL220');
@@ -42,7 +42,7 @@ test('ALT takes FL220B240, shows it as FL220-FL240, refuses a reversed block, an
     // The refusal is on screen, and the editor stays open on what was typed so it can be fixed.
     await expect(page.getByText(/write the lower altitude first/).first()).toBeVisible();
     const input = page.locator(`.efsp-strip[data-strip-id="${id}"] input.efsp-block-input`);
-    await expect(input).toHaveValue('FL240-FL220');
+    await expect(input).toHaveValue('240B220'); // a complete flight-level block is shortened as it is typed
     await input.fill('FL180');
     await input.press('Enter');
     await expect.poll(stored).toEqual({ value: 'FL180', parsed: 18000, block: null });

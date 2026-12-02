@@ -57,7 +57,7 @@ async function show(page, cs) {
 // outside the window proves nothing and is retried with a fresh pair, and the
 // test fails loudly if the harness cannot produce a double tap at all.
 const DOUBLE_TAP_MS = 400;
-for (const [label, n, tag] of [['Approve Pushback', 2, 'P'], ['To Runway Queue', 4, 'Q'], ['Hand Off to AP', 7, 'H']]) {
+for (const [label, n, tag] of [['PBCK / TO GC', 2, 'P'], ['To Runway Queue', 4, 'Q'], ['Hand Off to AP', 7, 'H']]) {
   test(`a double-tap on ${label} moves only the Strip that was tapped`, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 1600, height: 1600 });

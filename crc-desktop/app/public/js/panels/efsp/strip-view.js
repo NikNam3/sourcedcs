@@ -128,10 +128,11 @@ function _buildStripFields(strip) {
   const grid = _stripEl('div', 'efsp-strip-fields');
   const flightData = getEfspFlightData(strip.flightDataId);
   const sideLeads = isCarrierStrip(strip); // H122, crc-sync docs/adr/0156: a carrier Strip leads with its side number
-  const { fields, rows } = faceLayoutFor(strip.stripType, strip.ownerPositionId, flightData, strip);
+  const { fields, rows, rowStarts } = faceLayoutFor(strip.stripType, strip.ownerPositionId, flightData, strip);
   for (const id of fields) {
-    const span = fieldSpanFor(id, sideLeads);
-    grid.appendChild(_buildFieldChip(strip, id, `efsp-block-chip efsp-field${span > 1 ? ' efsp-field-w' + span : ''}`));
+    const span = fieldSpanFor(id, sideLeads, strip.stripType);
+    const rowStart = rowStarts.includes(id) ? ' efsp-field-row-start' : ''; // strip-fields.js FACE_ROW_STARTS_BY_POSITION
+    grid.appendChild(_buildFieldChip(strip, id, `efsp-block-chip efsp-field${span > 1 ? ' efsp-field-w' + span : ''}${rowStart}`));
   }
   return { grid, rows: rows.map(id => _buildFieldChip(strip, id, 'efsp-block-chip efsp-field efsp-strip-route')) };
 }

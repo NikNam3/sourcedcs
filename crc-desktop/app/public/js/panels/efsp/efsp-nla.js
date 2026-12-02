@@ -19,7 +19,8 @@ export const NLA_LABELS = {
   DEPARTURE: {
     PROPOSED:          'Send to Clearance',
     PENDING_CLEARANCE: 'Mark Cleared',
-    CLEARED:           'Approve Pushback',
+    // Not every aircraft pushes back: the action hands the cleared Strip to GC for pushback or taxi (human 2026-12-02).
+    CLEARED:           'PBCK / TO GC',
     HELD:              'Release',
     PUSHBACK:          'Taxi',
     TAXI:              'To Runway Queue',

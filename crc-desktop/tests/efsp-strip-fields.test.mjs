@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BLOCK_MAPS } from '../app/public/js/panels/efsp/strip-template.js';
-import { COMPACT_BLOCKS_BY_POSITION, COMPACT_BLOCKS_BY_STRIP_TYPE, compactBlocksFor, faceLayoutFor, fieldSpanFor, MTR_BLOCKS_BY_POSITION, leadingFlightName, isCarrierStrip, CASE_I_HIDDEN_BLOCKS } from '../app/public/js/panels/efsp/strip-fields.js';
+import { COMPACT_BLOCKS_BY_POSITION, COMPACT_BLOCKS_BY_STRIP_TYPE, compactBlocksFor, faceLayoutFor, fieldSpanFor, MTR_BLOCKS_BY_POSITION, leadingFlightName, isCarrierStrip, CASE_I_HIDDEN_BLOCKS, faceRowStartsFor, WHEN_SET_BLOCKS, ALTITUDE_FIELD_SPANS } from '../app/public/js/panels/efsp/strip-fields.js';
 import { hasMtrData, mtrLostCommsAdvisory } from '../app/public/js/panels/efsp/mtr-advisory.js';
 import { setAirportSurfacePositions } from '../app/public/js/airport-surface.js';
 import { FULL_ROW_BLOCKS, oneLine } from '../app/public/js/panels/efsp/route-row.js';
@@ -100,8 +100,12 @@ test('FREQ only where a controller works more than one frequency', () => {
       assert.equal(list.includes('22'), false, `${stripType} at ${positionId} sits on one frequency`);
     }
   }
-  assert.ok(compactBlocksFor('DEPARTURE', 'AP').includes('22'));
-  assert.ok(compactBlocksFor('DEPARTURE', 'CTR').includes('22'));
+  // A departure's frequency is the one it calls on: AP and CTR keep FREQ on their arrivals and overflights only
+  // (human 2026-12-02).
+  for (const positionId of ['AP', 'CTR']) {
+    assert.equal(compactBlocksFor('DEPARTURE', positionId).includes('22'), false, `DEPARTURE at ${positionId}`);
+    for (const stripType of ['ARRIVAL', 'OVERFLIGHT']) assert.ok(compactBlocksFor(stripType, positionId).includes('22'), `${stripType} at ${positionId}`);
+  }
 });
 
 test('STATE is on no Strip — the tab header says it', () => {
@@ -253,16 +257,16 @@ test('a VFR strip shows callsign, type, code, VFR/ALT, HDG, SPEED, and RWY at an
 
 // Lane U-STRIP-ATIS (human 2026-11-10): the ATIS code (Block 10) is on every ARRIVAL Strip's face, whichever Position
 // holds it, and on a DEPARTURE at GC and LC (CD already had it). Same flight data field on both strip types.
-test('ATIS (10) is on every ARRIVAL face and on a DEPARTURE at CD, GC and LC', () => {
+test('ATIS (10) is on every ARRIVAL face and on a DEPARTURE at GC and LC', () => {
   assert.deepEqual(BLOCK_MAPS.ARRIVAL['10'].target, BLOCK_MAPS.DEPARTURE['10'].target);
   assert.equal(BLOCK_MAPS.ARRIVAL['10'].label, 'ATIS');
   for (const positionId of [...Object.keys(COMPACT_BLOCKS_BY_POSITION.ARRIVAL), 'NOLIST', null]) {
     assert.ok(compactBlocksFor('ARRIVAL', positionId, null).includes('10'), `ARRIVAL at ${positionId}`);
   }
-  for (const positionId of ['CD', 'GC', 'LC']) {
+  for (const positionId of ['GC', 'LC']) {
     assert.ok(compactBlocksFor('DEPARTURE', positionId, null).includes('10'), `DEPARTURE at ${positionId}`);
   }
-  for (const positionId of ['OPS', 'AP', 'CTR']) {
+  for (const positionId of ['OPS', 'CD', 'AP', 'CTR']) {
     assert.equal(compactBlocksFor('DEPARTURE', positionId, null).includes('10'), false, `DEPARTURE at ${positionId}`);
   }
 });
@@ -287,4 +291,68 @@ test('faceLayoutFor splits the face: the route goes to the bottom rows, everythi
 test('a route is stored as one line: a pasted newline is a space', () => {
   assert.equal(oneLine('LTAG DCT\r\nERGEP\nDCT'), 'LTAG DCT ERGEP DCT');
   assert.equal(oneLine(null), '');
+});
+
+// ── Human 2026-12-02: the CD face in CRAFT order, the fields shown only when set ──
+
+const fd = (over = {}) => ({
+  identity: { trackDegradationFlag: 'NONE', ...(over.identity || {}) },
+  filed: { stereoRouteName: null, ...(over.filed || {}) },
+  assigned: { departureRelease: 'RELEASED', ...(over.assigned || {}) },
+});
+
+test('CD reads its clearance in CRAFT order, in fixed rows, with no runway, ATIS or filed altitude', () => {
+  const all = fd({ filed: { stereoRouteName: 'BLUE1' }, assigned: { departureRelease: 'HOLD_FOR_RELEASE' } });
+  assert.deepEqual(compactBlocksFor('DEPARTURE', 'CD', all), ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9']);
+  const face = faceLayoutFor('DEPARTURE', 'CD', all);
+  assert.deepEqual(face.rows, ['9']);
+  assert.deepEqual(face.rowStarts, ['8B', '8']);
+  for (const id of ['8A', '10', '7']) assert.equal(compactBlocksFor('DEPARTURE', 'CD', all).includes(id), false, id);
+});
+
+test('a row start that is hidden passes to the next field of its row', () => {
+  assert.deepEqual(faceRowStartsFor('DEPARTURE', 'CD', ['1', '21', '5', '8', '3']), ['21', '8']);
+  assert.deepEqual(faceRowStartsFor('DEPARTURE', 'GC', ['1', '3']), []);
+});
+
+test('OPS has no runway field', () => {
+  assert.equal(compactBlocksFor('DEPARTURE', 'OPS', fd()).includes('8A'), false);
+});
+
+test('RELEASE is on the face only while it is not RELEASED', () => {
+  for (const positionId of ['CD', 'GC', 'LC', 'AP', 'CTR']) {
+    assert.equal(compactBlocksFor('DEPARTURE', positionId, fd()).includes('14A'), false, `${positionId} RELEASED`);
+    for (const state of ['HOLD_FOR_RELEASE', 'RELEASE_TIME', 'CLEARANCE_VOID_TIME', 'EDCT', 'CALL_FOR_RELEASE']) {
+      assert.ok(compactBlocksFor('DEPARTURE', positionId, fd({ assigned: { departureRelease: state } })).includes('14A'), `${positionId} ${state}`);
+    }
+  }
+});
+
+test('STEREO is on the face only once set, except at OPS, which files it', () => {
+  assert.equal(compactBlocksFor('DEPARTURE', 'CD', fd()).includes('9F'), false);
+  assert.ok(compactBlocksFor('DEPARTURE', 'CD', fd({ filed: { stereoRouteName: 'BLUE1' } })).includes('9F'));
+  assert.ok(compactBlocksFor('DEPARTURE', 'OPS', fd()).includes('9F'));
+});
+
+test('DEGR is on a departure face only once a degradation is flagged', () => {
+  for (const positionId of ['AP', 'CTR']) {
+    assert.equal(compactBlocksFor('DEPARTURE', positionId, fd()).includes('5A'), false, positionId);
+    assert.ok(compactBlocksFor('DEPARTURE', positionId, fd({ identity: { trackDegradationFlag: 'MODE_C_FAILED' } })).includes('5A'), positionId);
+  }
+  assert.ok(compactBlocksFor('ARRIVAL', 'AP', fd()).includes('5A'), 'arrivals keep it');
+});
+
+test('WHEN_SET_BLOCKS names only Blocks the strip types have', () => {
+  for (const [id, rule] of Object.entries(WHEN_SET_BLOCKS)) {
+    for (const t of rule.stripTypes) assert.ok(Object.prototype.hasOwnProperty.call(BLOCK_MAPS[t], id), `${t} ${id}`);
+  }
+});
+
+test('the assigned altitude with its ⌿ takes two columns, on the strip types where that Block is the altitude', () => {
+  assert.equal(fieldSpanFor('21', false, 'DEPARTURE'), 2);
+  assert.equal(fieldSpanFor('7', false, 'ARRIVAL'), 2);
+  assert.equal(fieldSpanFor('7A', false, 'OVERFLIGHT'), 2);
+  assert.equal(fieldSpanFor('21', false, 'ARRIVAL'), 1, 'SCRATCH2 on an arrival');
+  assert.equal(fieldSpanFor('7', false, 'DEPARTURE'), 1, 'CRUS ALT on a departure');
+  for (const [t, spans] of Object.entries(ALTITUDE_FIELD_SPANS)) for (const id of Object.keys(spans)) assert.equal(BLOCK_MAPS[t][id].interlock, 'ALTITUDE', `${t} ${id}`);
 });

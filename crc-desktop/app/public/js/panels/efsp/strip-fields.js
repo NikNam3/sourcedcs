@@ -67,9 +67,11 @@ export const COMPACT_BLOCKS_BY_STRIP_TYPE = {
 //    face only once it is set to something other than CLEAN — see
 //    ORDNANCE_WHEN_SET below (decisions.md H55 and S-L12, crc-sync's
 //    docs/adr/0069).
-//  - A runway field only for the airfield Positions: OPS, CD, GC, LC, AP.
+//  - A runway field only where the runway is worked: GC, LC, AP. OPS files the flight and CD clears it; neither
+//    uses the runway (human 2026-12-02).
 //  - FREQ (22) only where a controller works more than one frequency: AP and
-//    CTR. OPS, CD, GC and LC each sit on one.
+//    CTR, and on their arrivals and overflights only: a departure's frequency is the one it calls on (human
+//    2026-12-02). OPS, CD, GC and LC each sit on one.
 //  - The assigned altitude (ALT) wherever a clearance is issued or worked: CD,
 //    LC, AP, CTR. The assigned heading (HDG) only where aircraft are
 //    vectored: AP and CTR (docs/adr/0058) — a departure clearance rarely
@@ -79,27 +81,32 @@ export const COMPACT_BLOCKS_BY_STRIP_TYPE = {
 //    which AP can declare — writes it.
 //  - TAXI (17) on GC's face and TAKEOFF (18) on LC's: the off-block call and the takeoff call are
 //    what those two Positions receive and type (S-L16 W2, ADR 0073), and neither was on any face.
-//  - RELEASE (14A, the release state) on a DEPARTURE at AP and CTR, because the release
-//    travels CTR -> AP -> LC (guide §4.6.2) and each of them reads and passes it (UI-A U5).
+//  - RELEASE (14A, the release state) on a DEPARTURE at CD, GC, LC, AP and CTR, because the release
+//    travels CTR -> AP -> LC (guide §4.6.2) and each of them reads and passes it (UI-A U5); CD reads a hold into the
+//    clearance, GC paces the taxi to a release time, EDCT or call for release (JO 7110.65 ¶4-3-4 d). On the face only
+//    while it is not RELEASED (WHEN_SET_BLOCKS): RELEASED is the default and needs nobody's attention.
 //  - The pattern cells P/S (9J-ENTRY) and OPT (9J-OPTION) where pattern traffic is worked: LC's arrivals and AP's
 //    arrivals, so the pilot's intentions can be set before the transfer (crc-sync docs/adr/0126, H150). Not on LC's
 //    departure face (H164 FT-Q3 a): a departure that stays in the pattern sets them in the expanded ▼ view.
 //  - ATIS (10) on every ARRIVAL, whichever Position holds it (this table's rows and the strip type's fallback), and on
 //    a DEPARTURE at GC and LC, where the pilot reports "with information X" at taxi and at the runway (human
-//    2026-11-10, lane U-STRIP-ATIS; JO 7110.65 ¶2-9-2: ask for the code when the pilot does not state it). CD keeps
-//    its own. Never prefilled: the Strip records what the pilot reported. These rows are still keyed by Position id
+//    2026-11-10, lane U-STRIP-ATIS; JO 7110.65 ¶2-9-2: ask for the code when the pilot does not state it). CD has
+//    none on its face since 2026-12-02 (the human: it does not read the code into the clearance). Never prefilled: the Strip records what the pilot reported. These rows are still keyed by Position id
 //    (ADR 0056, from before ADR 0132); U-ROLE-POSITIONS re-keys them by role.
 //  - ALERT (14E) where an alert aircraft is ordered and moved: OPS sets it
 //    (decisions.md H56), and every ground Position shows it: CD, GC, LC
 //    (crc-sync docs/adr/0070).
 export const COMPACT_BLOCKS_BY_POSITION = {
   DEPARTURE: {
-    OPS: ['1', '3', '5', '6', '7', '8', '8A', '8B', '9', '9F', '3D', '3E', '3G', '14E'],
-    CD:  ['1', '3', '5', '7', '8', '8A', '8B', '9', '9F', '10', '14A', '14D', '21', '14E'],
+    OPS: ['1', '3', '5', '6', '7', '8', '8B', '9', '9F', '3D', '3E', '3G', '14E'],
+    // CD reads the clearance in CRAFT order (FAA AIM 4-4-3: clearance limit, route, altitude, frequency, transponder):
+    // DEST, STEREO, ALT, BEACON on one row, the departure, type, void time and alert under it, the route last. The rows
+    // are FACE_ROW_STARTS_BY_POSITION's (human 2026-12-02).
+    CD:  ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9'],
     GC: ['1', '3', '5', '8', '8A', '10', '14A', '14D', '17', '14E'],
-    LC: ['1', '3', '5', '8A', '10', '21', '14D', '18', '3G', '14E'],
-    AP: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '14A', '22', '5A', 'SREG'],
-    CTR: ['1', '3', '5', '7', '21', '20', '9A-SPEED', '8B', '9', '14A', '22', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
+    LC: ['1', '3', '5', '8A', '10', '21', '14A', '14D', '18', '3G', '14E'],
+    AP: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '14A', '5A', 'SREG'],
+    CTR: ['1', '3', '5', '7', '21', '20', '9A-SPEED', '8B', '9', '14A', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
   },
   ARRIVAL: {
     GC: ['1', '3', '5', '8B', '10'],
@@ -143,6 +150,7 @@ export function compactBlocksFor(stripType, positionId, flightData, strip = null
   if (mtr) list = [...list, ...mtr];
   const map = _blockMapFor(stripType);
   let out = map ? list.filter(id => Object.prototype.hasOwnProperty.call(map, id)) : list;
+  out = out.filter(id => _shownWhenSet(id, stripType, positionId, flightData));
   const facilityId = positionId ? facilityOfPosition(positionId) : null;
   // crc-sync docs/adr/0156: a Case I flight has no radar service: no squawk, no EAT, no assignments.
   if (strip && carrierFlightCase(strip) === 'I') out = out.filter(id => !CASE_I_HIDDEN_BLOCKS.includes(id));
@@ -163,7 +171,49 @@ export function compactBlocksFor(stripType, positionId, flightData, strip = null
  */
 export function faceLayoutFor(stripType, positionId, flightData, strip = null) {
   const all = compactBlocksFor(stripType, positionId, flightData, strip);
-  return { fields: all.filter(id => !isFullRowBlock(id)), rows: all.filter(isFullRowBlock) };
+  const fields = all.filter(id => !isFullRowBlock(id));
+  return { fields, rows: all.filter(isFullRowBlock), rowStarts: faceRowStartsFor(stripType, positionId, fields) };
+}
+
+// ── Fixed rows (human 2026-12-02) ─────────────────────────────────────────────
+//
+// The grid fills itself to the Strip's width (efsp-panel.css). A Position that reads its fields in a fixed order names
+// the field that starts each row; the row then begins in the first column whatever the width. A start that is not on
+// the face (hidden while unset) passes to the next field of its row, so a row never joins the one above.
+export const FACE_ROW_STARTS_BY_POSITION = {
+  DEPARTURE: { CD: [['1'], ['8B', '9F', '21', '5'], ['8', '3', '14D', '14E', '14A']] },
+};
+
+/** The fields of `fields` (the face's grid, in order) that start a row: the first one on the face of each named row. */
+export function faceRowStartsFor(stripType, positionId, fields) {
+  const rows = FACE_ROW_STARTS_BY_POSITION[stripType] && positionId ? FACE_ROW_STARTS_BY_POSITION[stripType][positionId] : null;
+  if (!rows) return [];
+  return rows.slice(1).map(row => row.find(id => fields.includes(id))).filter(Boolean);
+}
+
+// ── Fields on the face only while they say something (human 2026-12-02) ─────
+//
+// A field whose usual value needs nobody's attention goes on the face only once it says something else; before that it
+// is one tap away in the expanded view (▼), like ORDNANCE and the MTR group (dark cockpit). `always`: the Positions that
+// set the value and keep the field on their face to set it.
+export const WHEN_SET_BLOCKS = {
+  // The release state: RELEASED is the default (JO 7110.65 ¶4-3-4 a).
+  '14A': { stripTypes: ['DEPARTURE'], always: [], isSet: fd => _assigned(fd, 'departureRelease') !== 'RELEASED' && _assigned(fd, 'departureRelease') != null },
+  // The stereo route: most flights file none. OPS files it.
+  '9F': { stripTypes: ['DEPARTURE'], always: ['OPS'], isSet: fd => !!(fd && fd.filed && fd.filed.stereoRouteName) },
+  // The track degradation flag: NONE until a transponder or Mode C fails.
+  '5A': { stripTypes: ['DEPARTURE'], always: [], isSet: fd => { const f = fd && fd.identity ? fd.identity.trackDegradationFlag : null; return !!f && f !== 'NONE'; } },
+};
+
+function _assigned(flightData, key) {
+  return flightData && flightData.assigned ? flightData.assigned[key] : null;
+}
+
+function _shownWhenSet(blockId, stripType, positionId, flightData) {
+  const rule = WHEN_SET_BLOCKS[blockId];
+  if (!rule || !rule.stripTypes.includes(stripType)) return true;
+  if (positionId && rule.always.includes(positionId)) return true;
+  return rule.isSet(flightData);
 }
 
 /** The Blocks a Case I carrier flight does not show (crc-sync block-map.js CARRIER_RADAR_SERVICE_BLOCKS, plus the EAT). */
@@ -217,11 +267,20 @@ export function isOrdnanceSet(flightData) {
   return !!state && state !== 'CLEAN';
 }
 
-/** `sideLeads` (sideNumberLeads): the side number has the callsign's slot, so it takes the callsign's width too. */
-export function fieldSpanFor(blockId, sideLeads = false) {
+// The assigned altitude with its ⌿ (confirm vacated) beside it, by strip type: two columns, so a block (160B180) and its
+// open editor sit beside the ⌿ without running over the next field (human 2026-12-02: ALT covered SPEED).
+export const ALTITUDE_FIELD_SPANS = { DEPARTURE: { '21': 2 }, ARRIVAL: { '7': 2 }, OVERFLIGHT: { '7A': 2 } };
+
+/**
+ * `sideLeads` (sideNumberLeads): the side number has the callsign's slot, so it takes the callsign's width too.
+ * `stripType`: the altitude field's width is per strip type (ALTITUDE_FIELD_SPANS), since a Block id means another field
+ * on another strip type.
+ */
+export function fieldSpanFor(blockId, sideLeads = false, stripType = null) {
   if (sideLeads && blockId === 'C18') return fieldSpanFor('C1');
   if (sideLeads && blockId === 'C1') return fieldSpanFor('C18');
-  return FIELD_SPANS[blockId] || 1;
+  const alt = stripType && ALTITUDE_FIELD_SPANS[stripType] ? ALTITUDE_FIELD_SPANS[stripType][blockId] : null;
+  return alt || FIELD_SPANS[blockId] || 1;
 }
 
 // ── §9.4 Military Training Routes (crc-sync's docs/adr/0062) ───────────────
