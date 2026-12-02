@@ -12,11 +12,13 @@ import { createRequire } from 'node:module';
 import * as topo from '../app/public/js/panels/efsp/facility-topology.js';
 import * as roles from '../app/public/js/panels/efsp/roles.js';
 import { coordinationTargetsFor, tofiTargetsFor } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
-import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { HANDOFF_DIRECTION } from '../app/public/js/panels/efsp/efsp-nla.js';
+import { shippedFacilityConfig, shippedTopology } from './helpers/topology-fixture.mjs';
 import { readClient } from './helpers/mirror-source.mjs';
 
 const require = createRequire(import.meta.url);
 const serverRoles = require('../../crc-sync/src/efsp/authority/roles.js');
+const authority = require('../../crc-sync/src/efsp/authority');
 const CONFIG = path.join(import.meta.dirname, '../../crc-sync/config');
 const shipped = fs.readdirSync(CONFIG).filter(f => /^efsp-facility-.*\.json$/.test(f))
   .map(f => JSON.parse(fs.readFileSync(path.join(CONFIG, f), 'utf8')))
@@ -45,6 +47,31 @@ test('the fixture is the shipped Facility configs, in display order, RANGES last
   assert.equal(ranges.displayOrder, null);
   assert.deepEqual(ranges.positions, []);
   for (const e of fixture) for (const p of e.positions) assert.equal(roles.isRole(p.role), true, p.positionId);
+});
+
+test('HANDOFF_DIRECTION is the server strip types\' handoffDirection, for every strip type', () => {
+  for (const stripType of authority.stripTypeNames()) {
+    assert.equal(HANDOFF_DIRECTION[stripType] ?? null, authority.handoffDirectionOf(stripType), stripType);
+  }
+  for (const stripType of Object.keys(HANDOFF_DIRECTION)) assert.ok(authority.stripTypeNames().includes(stripType), stripType);
+});
+
+test('handoffTargetsFor and tofiPartnersOf answer as the server topology, for every shipped Position and direction', () => {
+  const server = shippedFacilityConfig().topology;
+  topo.setFacilityTopology(shippedTopology());
+  const ids = shippedTopology().flatMap(e => e.positions.map(p => p.positionId));
+  assert.ok(ids.length >= 15);
+  let nonEmpty = 0;
+  for (const id of ids) {
+    for (const direction of authority.HANDOFF_DIRECTIONS) {
+      const want = server.handoffTargetsFor(id, direction);
+      nonEmpty += want.length;
+      assert.deepEqual(topo.handoffTargetsFor(id, direction), want, `${id} ${direction}`);
+    }
+    assert.deepEqual(topo.tofiPartnersOf(id), server.tofiPartnersOf(id), `${id} TOFI`);
+  }
+  assert.ok(nonEmpty > 0);
+  topo.setFacilityTopology(null);
 });
 
 test('every coordination, carrier and TOFI target names the Facility its Position really belongs to', () => {
