@@ -21,6 +21,15 @@ test('one cross-Facility target: the DEPARTED press reads "Hand Off to CTR" and 
   assert.deepEqual(nlaPress(nla), { send: { kind: 'InvokeNla' } });
 });
 
+// N1: an inhibited status keeps the topology targets (crc-sync nla-handoff.js, nla-common.js), so the disabled press
+// names the Position the Strip would go to, never the in-Facility "Hand Off to AP".
+test('an inhibited press (a degraded track, or CTR not present) still reads "Hand Off to CTR"', () => {
+  const to = [{ facilityId: 'CENTER', positionId: 'CTR' }];
+  const degraded = { inhibited: 'track degradation (CST) forces verbal coordination — a note is required', reason: 'VALIDATION_ERROR', handoffTo: to };
+  assert.equal(nlaButtonLabel(departed(degraded)), 'Hand Off to CTR');
+  assert.equal(nlaButtonLabel(departed({ inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', handoffTo: to })), 'Hand Off to CTR');
+});
+
 test('several targets: the press reads "Hand Off…" and opens the picker, sending nothing', () => {
   const nla = {
     toState: 'HANDED_OFF', transferChoices: ['CTR', 'CTR2'],

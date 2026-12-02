@@ -62,14 +62,18 @@ function proposeAcrossFacility(ctx, strip, result, { by, toPositionId }) {
  * The press's part of its NLA status (StripOps#nlaStatusFor): the targets, `handoffTo` (the client labels the press from
  * them), or the inhibit the PROPOSE's own offer checks would refuse it with (handoff-offer.js; the press carries no note,
  * so a degraded track is always refused: the departure is handed verbally). Inhibited only when every target refuses,
- * with the first one's reason: one target the PROPOSE takes leaves the press (or the pick) live.
- * @param {{strip:object, flightData:object|null, handoffTo:{facilityId:string, positionId:string}[], steps:boolean}} p
- * @returns {{handoffTo:{facilityId:string, positionId:string}[]}|{inhibited:string, reason:string}}
+ * with the first one's reason: one target the PROPOSE takes leaves the press (or the pick) live. The checks see the
+ * Strip at `toState`, as the PROPOSE does (proposeAcrossFacility sets it first); an inhibit keeps `handoffTo`, so the
+ * disabled press names where it would go.
+ * @param {{strip:object, toState:string, flightData:object|null, handoffTo:{facilityId:string, positionId:string}[], steps:boolean}} p
+ * @returns {{handoffTo:{facilityId:string, positionId:string}[]}|{inhibited:string, reason:string, handoffTo:object[]}}
  */
-function handoffNlaStatus({ strip, flightData, handoffTo, steps }) {
-  const refusals = handoffTo.map(t => offerRefusal({ strip, flightData, note: null, steps, receivingFacilityId: t.facilityId, receivingPositionId: t.positionId }));
-  if (refusals.length && refusals.every(Boolean)) return { inhibited: refusals[0].detail, reason: refusals[0].reason };
-  return { handoffTo: handoffTo.map(t => ({ facilityId: t.facilityId, positionId: t.positionId })) };
+function handoffNlaStatus({ strip, toState, flightData, handoffTo, steps }) {
+  const targets = handoffTo.map(t => ({ facilityId: t.facilityId, positionId: t.positionId }));
+  const atTarget = { ...strip, state: toState };
+  const refusals = targets.map(t => offerRefusal({ strip: atTarget, flightData, note: null, steps, receivingFacilityId: t.facilityId, receivingPositionId: t.positionId }));
+  if (refusals.length && refusals.every(Boolean)) return { inhibited: refusals[0].detail, reason: refusals[0].reason, handoffTo: targets };
+  return { handoffTo: targets };
 }
 
 module.exports = { proposeAcrossFacility, handoffNlaStatus };

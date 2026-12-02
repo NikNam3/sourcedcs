@@ -600,14 +600,15 @@ class StripOps {
     // docs/adr/0157: the buttons beside the NLA stand even when the NLA itself is inhibited (BOLTER beside a TRAPPED with
     // no PriFly present, DROP beside a LAUNCHED with no departure control).
     const also = alsoStatus(result, strip);
-    if (result.inhibited) return { inhibited: result.inhibited, reason: 'NLA_INHIBITED', ...(also ? { also } : {}) };
+    // A cross-Facility press with nobody present keeps its targets, so the disabled button names them (nla-common.js).
+    if (result.inhibited) return { inhibited: result.inhibited, reason: 'NLA_INHIBITED', ...(result.handoffTo ? { handoffTo: result.handoffTo } : {}), ...(also ? { also } : {}) };
 
     const inert = this.rejectedReplicaRefusal(strip, result.toState);
     if (inert) return { inhibited: inert.detail, reason: inert.reason };
 
     // The refusals that live inside the apply path rather than in the state table, with their exact wordings so the
     // advisory never disagrees with the press (a cross-Facility handoff: its PROPOSE's offer checks, nla-handoff.js).
-    const handoff = result.handoffTo ? handoffNlaStatus({ strip, flightData, handoffTo: result.handoffTo, steps: this.control.modelOfPrimitive('HANDOFF') === 'STEPS' }) : null;
+    const handoff = result.handoffTo ? handoffNlaStatus({ strip, toState: result.toState, flightData, handoffTo: result.handoffTo, steps: this.control.modelOfPrimitive('HANDOFF') === 'STEPS' }) : null;
     if (handoff && handoff.inhibited) return handoff;
     if (result.transferTo) {
       const targetBay = this.rules.bayForImpliedState(result.transferTo, result.toState);
