@@ -5,6 +5,11 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { jurisdictionAreas, geometryText, limitsLine, draftOf, patchFrom, vfrServiceLine } from '../app/public/js/panels/efsp/jurisdiction-section.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 
 const cz = { airspaceId: 'LTAG-CZ', name: 'LTAG CTR (control zone)', kind: 'JURISDICTION', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'LC', ownerPositionIds: ['LC', 'GC'], airspaceClass: 'D', altLowerFt: null, altUpperFt: 3000,
   geometry: { source: 'CIRCLE', centre: { lat: 37.003333, lon: 35.425 }, radiusNm: 5, cut: { from: [36.985, 35.323611], to: [37.075556, 35.476944] } } };

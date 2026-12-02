@@ -1,5 +1,7 @@
 'use strict';
 import { getEfspFlightData, getEfspRunwayStatus } from './efsp-state.js';
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
 
 // Runway status on the client (guide §9.7, crc-sync docs/adr/0061, crc-desktop
 // docs/adr/0068) — the PURE rules: which runway a Strip uses, what is wrong
@@ -22,24 +24,24 @@ import { getEfspFlightData, getEfspRunwayStatus } from './efsp-state.js';
 // ── the mirrored tables ────────────────────────────────────────────────────
 
 // crc-sync's RUNWAY_STATUS_OP_OWNERS (authority/positions/civil-atc.js), verbatim (the drift test
-// asserts deep equality).
+// asserts deep equality). The owners are roles (DES-ROLES §4.2); runwayStatusOwns asks for a Position.
 export const RUNWAY_STATUS_ACTION_OWNERS = {
-  CloseRunway:                ['LC'],
-  OpenRunway:                 ['LC'],
-  BeginRunwayWorks:           ['LC'],
-  CompleteRunwayWorks:        ['OPS'],
-  CompleteInspection:         ['OPS'],
-  RequestRunwayStatus:        ['OPS', 'CD', 'GC', 'AP'], // AP asks, never closes (H18, docs/adr/0075)
-  AcceptRunwayRequest:        ['LC'],
-  RejectRunwayRequest:        ['LC'],
-  ProposeRunwayChange:        ['LC'],
-  SelfCoordinateRunwayChange: ['LC'],
-  WithdrawRunwayChange:       ['LC'],
-  BeginRunwayChange:          ['LC'],
-  CompleteRunwayChange:       ['LC'],
-  AckRunwayChange:            ['OPS', 'AP'],
-  RejectRunwayChange:         ['OPS', 'AP'],
-  SetParApproach:             ['PAR'], // the PAR approach values, the final controller's (positions/incirlik-military.js, crc-sync docs/adr/0130)
+  CloseRunway:                [ROLES.LC],
+  OpenRunway:                 [ROLES.LC],
+  BeginRunwayWorks:           [ROLES.LC],
+  CompleteRunwayWorks:        [ROLES.OPS],
+  CompleteInspection:         [ROLES.OPS],
+  RequestRunwayStatus:        [ROLES.OPS, ROLES.CD, ROLES.GC, ROLES.AP], // AP asks, never closes (H18, docs/adr/0075)
+  AcceptRunwayRequest:        [ROLES.LC],
+  RejectRunwayRequest:        [ROLES.LC],
+  ProposeRunwayChange:        [ROLES.LC],
+  SelfCoordinateRunwayChange: [ROLES.LC],
+  WithdrawRunwayChange:       [ROLES.LC],
+  BeginRunwayChange:          [ROLES.LC],
+  CompleteRunwayChange:       [ROLES.LC],
+  AckRunwayChange:            [ROLES.OPS, ROLES.AP],
+  RejectRunwayChange:         [ROLES.OPS, ROLES.AP],
+  SetParApproach:             [ROLES.PAR], // the PAR approach values, the final controller's (positions/incirlik-military.js, crc-sync docs/adr/0130)
 };
 
 // [SOURCE-DEFINED] (docs/adr/0068) — which Strips show a RWY chip
@@ -310,9 +312,12 @@ export function runwayStatusSignatureFor(strip) {
 
 // ── the panel's buttons ───────────────────────────────────────────────────
 
-function _fsOwns(positionId, kind) {
-  return (RUNWAY_STATUS_ACTION_OWNERS[kind] || []).includes(positionId);
+/** May this Position send this runway-status op? Its role must own it; a Position the topology does not name owns none. */
+export function runwayStatusOwns(positionId, kind) {
+  const role = roleOf(positionId);
+  return role !== null && (RUNWAY_STATUS_ACTION_OWNERS[kind] || []).includes(role);
 }
+const _fsOwns = runwayStatusOwns;
 
 function _fsOpenChange(change) {
   return !!change && ['PROPOSED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'PENDING_INSPECTION'].includes(change.state);
@@ -391,7 +396,7 @@ export function runwayStatusActionsFor(record, signedOnPositionIds) {
     if (toEnds.length) {
       as('ProposeRunwayChange', { label: 'CHG RWY', needs: 'toEnd', toEnds, title: 'propose a runway change' });
       const acknowledgers = RUNWAY_STATUS_ACTION_OWNERS.AckRunwayChange;
-      if (holdsTower && acknowledgers.every(p => signedOn.includes(p))) {
+      if (holdsTower && acknowledgers.every(r => signedOn.some(p => roleOf(p) === r))) {
         as('SelfCoordinateRunwayChange', { label: 'SELF CHG', needs: 'toEnd', toEnds, title: `change the runway, acknowledging as ${acknowledgers.join(' and ')} yourself` });
       }
     }

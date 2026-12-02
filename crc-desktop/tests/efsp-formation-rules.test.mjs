@@ -6,6 +6,11 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as F from '../app/public/js/panels/efsp/formation-rules.js';
 import * as serverConfig from "./helpers/server-config.mjs";
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The rules read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 const require = createRequire(import.meta.url);
 const authority = require('../../crc-sync/src/efsp/authority/index.js');
@@ -24,9 +29,8 @@ test('the eligibility and ground-state mirrors equal the server registry', () =>
   }
 });
 
-test('FORMATION_POSITIONS are exactly the Positions the server grants the ops', () => {
-  const holders = serverConfig.shippedPositionIds().filter((id) => permission.opsOf(id).has('SplitFormation'));
-  assert.deepEqual([...F.FORMATION_POSITIONS].sort(), holders.sort());
+test('FORMATION_ROLES are exactly the roles the server grants the ops', () => {
+  assert.deepEqual([...F.FORMATION_ROLES].sort(), serverConfig.shippedRolesWhere((id) => permission.opsOf(id).has('SplitFormation')));
 });
 
 test('.split parser: heading, speed, Mach, altitude, MARSA, ground form', () => {

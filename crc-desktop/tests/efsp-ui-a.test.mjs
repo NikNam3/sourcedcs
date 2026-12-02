@@ -8,6 +8,11 @@ import * as tpl from '../app/public/js/panels/efsp/strip-template.js';
 import * as fields from '../app/public/js/panels/efsp/strip-fields.js';
 import { tofiExitDueFor } from '../app/public/js/panels/efsp/efsp-nla.js';
 import * as st from '../app/public/js/panels/efsp/efsp-state.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The field lists read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 test('U4 / T7: TYPE (3) is edited as one field, opening on [count/]TYPE[/WAKE] without the suffix', () => {
   const flightData = { identity: { aircraftType: 'F16', wakeCategory: 'M', equipmentSuffix: 'G', flightSize: 2 } };
@@ -63,7 +68,7 @@ test('S-L16 W3/W5: a typed TAXI behind a later P-time is flagged; an estimate sa
 test('S-L23 finding: TAC_C2 lists the live lines AIC and JTAC hold, and no one else gets the list', () => {
   st._resetEfspStateForTest();
   const mk = (stripId, over) => ({ stripId, flightDataId: stripId, stripType: 'MISSION', state: 'ON_STATION', ownerPositionId: 'AIC', bayId: 'aic-on-station', rackId: 'main', orderKey: stripId, updatedAt: 1, flags: {}, ...over });
-  st.applyEfspSnapshot({ strips: [mk('a'), mk('b', { ownerPositionId: 'JTAC' }), mk('c', { ownerPositionId: 'TAC_C2' }), mk('d', { state: 'DROPPED' }), mk('e', { stripType: 'ARRIVAL' })], flightDataList: [], positions: [], bays: [] });
+  st.applyEfspSnapshot({ strips: [mk('a'), mk('b', { ownerPositionId: 'JTAC' }), mk('c', { ownerPositionId: 'TAC_C2' }), mk('d', { state: 'DROPPED' }), mk('e', { stripType: 'ARRIVAL' })], flightDataList: [], positions: [], bays: [], facilityTopology: shippedTopology() });
   assert.deepEqual(st.efspLinesWithOthers('TAC_C2').map(s => s.stripId).sort(), ['a', 'b']);
   assert.deepEqual(st.efspLinesWithOthers('CTR'), []);
   assert.equal(st.isWithOthersBayId(st.withOthersBayId('TAC_C2')), true);

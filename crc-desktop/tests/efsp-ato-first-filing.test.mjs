@@ -10,6 +10,8 @@ import './helpers/client-env.mjs';
 import domStub from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { panelFacade } from './helpers/panel-facade.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { shippedBays } from './helpers/server-config.mjs';
 
 const { makeElement } = domStub;
 
@@ -56,6 +58,7 @@ async function mount({ strips, flightDataList, lookup = { ok: true, body: { foun
     return { ok: lookup.ok, json: async () => lookup.body }; // lookupFlightPlanClient
   };
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const state = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const panel = await panelFacade(g);
@@ -63,7 +66,8 @@ async function mount({ strips, flightDataList, lookup = { ok: true, body: { foun
   ws.sendEfspSetPositions('INCIRLIK', ['OPS']); // getActingPositions() = ['OPS']
   ws.setEfspSender('sendEfspCreateStrip', (actingPositionId, op, facilityId) => { sent.push({ actingPositionId, op, facilityId }); return 'mid'; });
   ws.setEfspSender('sendEfspMutation', () => 'mid');
-  state.applyEfspSnapshot({ strips, flightDataList, positions: [], bays: [], airspaces: [], correlations: [], marsa: [] });
+  state.applyEfspSnapshot({ strips, flightDataList, positions: [], bays: shippedBays({ racks: false }), // the create-strip origins read their Bays (create-strip-origins.js)
+    airspaces: [], correlations: [], marsa: [] });
   panel.initEfspPanel();
   const type = (v) => { els['efsp-new-strip-callsign'].value = v; for (const fn of els['efsp-new-strip-callsign']._listeners.input || []) fn({}); };
   const press = async () => { for (const fn of els['efsp-create-strip-btn']._listeners.click || []) await fn({ preventDefault() {} }); };

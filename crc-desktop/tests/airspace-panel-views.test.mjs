@@ -10,6 +10,11 @@ import {
   applyEfspSnapshot, applyEfspAirspaceDelta, getAllEfspAirspaces, getEfspAirspaceEdits, _resetEfspStateForTest,
 } from '../app/public/js/panels/efsp/efsp-state.js';
 import { airspaceActionsFor, editReason, deleteReason, visibleAirspaces, groupByFacility } from '../app/public/js/panels/efsp/airspace-rules.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one, with one range-control Position.
+setFacilityTopology(shippedTopology({ ranges: ['RNG1'] }));
 
 const def = (extra = {}) => ({
   airspaceId: 'R-TOROS', name: 'TOROS RANGE', kind: 'AREA', type: 'RESTRICTED', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP',

@@ -4,7 +4,7 @@
 // Strip here is still reachable in its expanded view (bay-view.js's
 // _appendExpandedView), which is what makes trimming these lists legal.
 //
-// The layout these feed, and why the lists are per-Position rather than
+// The layout these feed, and why the lists are per-Position (now per role, DES-ROLES §4.2) rather than
 // per-strip-type, is docs/adr/0056.
 
 // ── Fallback lists, by strip type ────────────────────────────────────────────────
@@ -16,7 +16,7 @@
 // is issued constantly. Every field costs Strip height, and Strip height costs
 // Strips-visible-per-Bay. Keep these lists earned.
 //
-// Used for any (strip type, Position) pair COMPACT_BLOCKS_BY_POSITION does not name.
+// Used for any (strip type, Position) pair COMPACT_BLOCKS_BY_ROLE does not name.
 // STATE (25 / M25) is on no list: the Strip's tab header already says it.
 //
 // Filtered by the strip type's own Block Map before use (compactBlocksFor), so a
@@ -25,7 +25,8 @@
 import { BLOCK_MAPS } from './strip-template.js';
 import { carrierFlightCase } from './carrier-state.js';
 import { hasMtrData } from './mtr-advisory.js';
-import { facilityOfPosition } from './facility-topology.js';
+import { facilityOfPosition, roleOf } from './facility-topology.js';
+import { ROLES } from './roles.js';
 import { getAirportSurfacePositions } from '../../airport-surface.js';
 import { isFullRowBlock } from './route-row.js';
 
@@ -91,32 +92,32 @@ export const COMPACT_BLOCKS_BY_STRIP_TYPE = {
 //  - ATIS (10) on every ARRIVAL, whichever Position holds it (this table's rows and the strip type's fallback), and on
 //    a DEPARTURE at GC and LC, where the pilot reports "with information X" at taxi and at the runway (human
 //    2026-11-10, lane U-STRIP-ATIS; JO 7110.65 ¶2-9-2: ask for the code when the pilot does not state it). CD has
-//    none on its face since 2026-12-02 (the human: it does not read the code into the clearance). Never prefilled: the Strip records what the pilot reported. These rows are still keyed by Position id
-//    (ADR 0056, from before ADR 0132); U-ROLE-POSITIONS re-keys them by role.
+//    none on its face since 2026-12-02 (the human: it does not read the code into the clearance). Never prefilled: the Strip records what the pilot reported. These rows are keyed by role
+//    (ADR 0056, re-keyed by DES-ROLES §4.2): a Position reads the row of its role (facility-topology.js roleOf).
 //  - ALERT (14E) where an alert aircraft is ordered and moved: OPS sets it
 //    (decisions.md H56), and every ground Position shows it: CD, GC, LC
 //    (crc-sync docs/adr/0070).
-export const COMPACT_BLOCKS_BY_POSITION = {
+export const COMPACT_BLOCKS_BY_ROLE = {
   DEPARTURE: {
-    OPS: ['1', '3', '5', '6', '7', '8', '8B', '9', '9F', '3D', '3E', '3G', '14E'],
+    [ROLES.OPS]: ['1', '3', '5', '6', '7', '8', '8B', '9', '9F', '3D', '3E', '3G', '14E'],
     // CD reads the clearance in CRAFT order (FAA AIM 4-4-3: clearance limit, route, altitude, frequency, transponder):
     // DEST, STEREO, ALT, BEACON on one row, the departure, type, void time and alert under it, the route last. The rows
-    // are FACE_ROW_STARTS_BY_POSITION's (human 2026-12-02).
-    CD:  ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9'],
-    GC: ['1', '3', '5', '8', '8A', '10', '14A', '14D', '17', '14E', '9A-TAXI'],
-    LC: ['1', '3', '5', '8A', '10', '21', '14A', '14D', '18', '3G', '14E'],
-    AP: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '14A', '5A', 'SREG'],
-    CTR: ['1', '3', '5', '7', '21', '20', '9A-SPEED', '8B', '9', '14A', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
+    // are FACE_ROW_STARTS_BY_ROLE's (human 2026-12-02).
+    [ROLES.CD]:  ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9'],
+    [ROLES.GC]: ['1', '3', '5', '8', '8A', '10', '14A', '14D', '17', '14E', '9A-TAXI'],
+    [ROLES.LC]: ['1', '3', '5', '8A', '10', '21', '14A', '14D', '18', '3G', '14E'],
+    [ROLES.AP]: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '14A', '5A', 'SREG'],
+    [ROLES.CTR]: ['1', '3', '5', '7', '21', '20', '9A-SPEED', '8B', '9', '14A', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
   },
   ARRIVAL: {
-    GC: ['1', '3', '5', '8B', '10', '9A-TAXI'],
-    LC: ['1', '3', '5', '7', '8B', '10', '9A-FUEL', '3F', '3G', '9J-ENTRY', '9J-OPTION'],
-    AP: ['1', '3', '5', '6', '7', '8A', '8B', '10', '9A-VECTOR', '9A-SPEED', '22', '5A', 'SREG', '9J-ENTRY', '9J-OPTION'],
-    CTR: ['1', '3', '5', '6', '7', '10', '9A-VECTOR', '9A-SPEED', '22', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
+    [ROLES.GC]: ['1', '3', '5', '8B', '10', '9A-TAXI'],
+    [ROLES.LC]: ['1', '3', '5', '7', '8B', '10', '9A-FUEL', '3F', '3G', '9J-ENTRY', '9J-OPTION'],
+    [ROLES.AP]: ['1', '3', '5', '6', '7', '8A', '8B', '10', '9A-VECTOR', '9A-SPEED', '22', '5A', 'SREG', '9J-ENTRY', '9J-OPTION'],
+    [ROLES.CTR]: ['1', '3', '5', '6', '7', '10', '9A-VECTOR', '9A-SPEED', '22', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
   },
   OVERFLIGHT: {
-    AP: ['1', '3', '5', '7A', '8B', '9', '9A-VECTOR', '9A-SPEED', '22', '5A', 'SREG'],
-    CTR: ['1', '3', '5', '7A', '8B', '9', '9A-VECTOR', '9A-SPEED', '22', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
+    [ROLES.AP]: ['1', '3', '5', '7A', '8B', '9', '9A-VECTOR', '9A-SPEED', '22', '5A', 'SREG'],
+    [ROLES.CTR]: ['1', '3', '5', '7A', '8B', '9', '9A-VECTOR', '9A-SPEED', '22', '24A', 'IFR', 'RSVC', 'SREG', '5A'],
   },
 };
 
@@ -138,15 +139,16 @@ function _blockMapFor(stripType) {
  * only Blocks the strip type's Block Map actually has.
  */
 export function compactBlocksFor(stripType, positionId, flightData, strip = null) {
-  const byPosition = COMPACT_BLOCKS_BY_POSITION[stripType];
-  let list = (byPosition && positionId && byPosition[positionId])
+  const byRole = COMPACT_BLOCKS_BY_ROLE[stripType];
+  const role = roleOf(positionId);
+  let list = (byRole && role && byRole[role])
     || COMPACT_BLOCKS_BY_STRIP_TYPE[stripType] || COMPACT_BLOCKS_SHARED;
   // Hung ordnance (crc-sync's docs/adr/0069): ORDNANCE, only once it says something —
   // before the MTR group, which starts its own grid row.
   if (_ordnanceWhenSet(stripType, positionId) && isOrdnanceSet(flightData) && !list.includes('3G')) list = [...list, '3G'];
   // §9.4 (docs/adr/0062): the flight's MTR group, only when it has MTR data.
-  const mtr = flightData && hasMtrData(flightData) && MTR_BLOCKS_BY_POSITION[stripType] && positionId
-    ? MTR_BLOCKS_BY_POSITION[stripType][positionId] : null;
+  const mtr = flightData && hasMtrData(flightData) && MTR_BLOCKS_BY_ROLE[stripType] && role
+    ? MTR_BLOCKS_BY_ROLE[stripType][role] : null;
   if (mtr) list = [...list, ...mtr];
   const map = _blockMapFor(stripType);
   let out = map ? list.filter(id => Object.prototype.hasOwnProperty.call(map, id)) : list;
@@ -180,13 +182,14 @@ export function faceLayoutFor(stripType, positionId, flightData, strip = null) {
 // The grid fills itself to the Strip's width (efsp-panel.css). A Position that reads its fields in a fixed order names
 // the field that starts each row; the row then begins in the first column whatever the width. A start that is not on
 // the face (hidden while unset) passes to the next field of its row, so a row never joins the one above.
-export const FACE_ROW_STARTS_BY_POSITION = {
-  DEPARTURE: { CD: [['1'], ['8B', '9F', '21', '5'], ['8', '3', '14D', '14E', '14A']] },
+export const FACE_ROW_STARTS_BY_ROLE = {
+  DEPARTURE: { [ROLES.CD]: [['1'], ['8B', '9F', '21', '5'], ['8', '3', '14D', '14E', '14A']] },
 };
 
 /** The fields of `fields` (the face's grid, in order) that start a row: the first one on the face of each named row. */
 export function faceRowStartsFor(stripType, positionId, fields) {
-  const rows = FACE_ROW_STARTS_BY_POSITION[stripType] && positionId ? FACE_ROW_STARTS_BY_POSITION[stripType][positionId] : null;
+  const role = roleOf(positionId);
+  const rows = FACE_ROW_STARTS_BY_ROLE[stripType] && role ? FACE_ROW_STARTS_BY_ROLE[stripType][role] : null;
   if (!rows) return [];
   return rows.slice(1).map(row => row.find(id => fields.includes(id))).filter(Boolean);
 }
@@ -200,7 +203,7 @@ export const WHEN_SET_BLOCKS = {
   // The release state: RELEASED is the default (JO 7110.65 ¶4-3-4 a).
   '14A': { stripTypes: ['DEPARTURE'], always: [], isSet: fd => _assigned(fd, 'departureRelease') !== 'RELEASED' && _assigned(fd, 'departureRelease') != null },
   // The stereo route: most flights file none. OPS files it.
-  '9F': { stripTypes: ['DEPARTURE'], always: ['OPS'], isSet: fd => !!(fd && fd.filed && fd.filed.stereoRouteName) },
+  '9F': { stripTypes: ['DEPARTURE'], always: [ROLES.OPS], isSet: fd => !!(fd && fd.filed && fd.filed.stereoRouteName) },
   // The track degradation flag: NONE until a transponder or Mode C fails.
   '5A': { stripTypes: ['DEPARTURE'], always: [], isSet: fd => { const f = fd && fd.identity ? fd.identity.trackDegradationFlag : null; return !!f && f !== 'NONE'; } },
 };
@@ -212,7 +215,8 @@ function _assigned(flightData, key) {
 function _shownWhenSet(blockId, stripType, positionId, flightData) {
   const rule = WHEN_SET_BLOCKS[blockId];
   if (!rule || !rule.stripTypes.includes(stripType)) return true;
-  if (positionId && rule.always.includes(positionId)) return true;
+  const role = roleOf(positionId);
+  if (role && rule.always.includes(role)) return true;
   return rule.isSet(flightData);
 }
 
@@ -254,11 +258,12 @@ export function leadingFlightName(strip, flightData) {
 // that is almost always CLEAN, so — as the MTR group does (H51) — ORDNANCE goes
 // on their face only while it says something other than CLEAN (S-L12). Before
 // that it is one tap away in the expanded view (▼), where every Block off the
-// face is. Tower keeps it on its face unconditionally (COMPACT_BLOCKS_BY_POSITION).
-export const ORDNANCE_WHEN_SET = { positions: ['AP', 'CTR'], roles: ['MISSION'] };
+// face is. Tower keeps it on its face unconditionally (COMPACT_BLOCKS_BY_ROLE).
+export const ORDNANCE_WHEN_SET = { roles: [ROLES.AP, ROLES.CTR], stripTypes: ['MISSION'] };
 
 function _ordnanceWhenSet(stripType, positionId) {
-  return ORDNANCE_WHEN_SET.roles.includes(stripType) || (!!positionId && ORDNANCE_WHEN_SET.positions.includes(positionId));
+  const role = roleOf(positionId);
+  return ORDNANCE_WHEN_SET.stripTypes.includes(stripType) || (!!role && ORDNANCE_WHEN_SET.roles.includes(role));
 }
 
 /** True when the flight's ordnance state is anything but CLEAN or empty. */
@@ -301,20 +306,20 @@ export function fieldSpanFor(blockId, sideLeads = false, stripType = null) {
 //    exit: the whole group, M11 first. An ARRIVAL is past the route, so its
 //    entry is history and stays in the expanded view.
 //  - MISSION: no MTR Blocks at all. Any Position not named: the expanded view.
-export const MTR_BLOCKS_BY_POSITION = {
+export const MTR_BLOCKS_BY_ROLE = {
   DEPARTURE: {
-    OPS: ['9G-MTR', '9G-ENTRY', '9G-TIME'],
-    CD:  ['9G-MTR'],
-    AP: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
-    CTR: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
+    [ROLES.OPS]: ['9G-MTR', '9G-ENTRY', '9G-TIME'],
+    [ROLES.CD]:  ['9G-MTR'],
+    [ROLES.AP]: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
+    [ROLES.CTR]: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
   },
   ARRIVAL: {
-    AP: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT'],
-    CTR: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT'],
+    [ROLES.AP]: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT'],
+    [ROLES.CTR]: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT'],
   },
   OVERFLIGHT: {
-    AP: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
-    CTR: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
+    [ROLES.AP]: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
+    [ROLES.CTR]: ['9G-MTR', '9H-EXIT', '9H-TIME', '9H-ALT', '9G-ENTRY', '9G-TIME'],
   },
 };
 

@@ -4,7 +4,9 @@ import { _createStripBindEl, _createStripBtnEl, _createStripInputEl, _createStri
 import { carrierCreateSeed, isCarrierOrigin } from './carrier-create.js';
 import { _resolveActingPositionId } from '../bay/dispatch.js';
 import { getActingPositions, sendEfspCreateStrip, sendEfspMutation } from '../efsp-ws.js';
-import { facilityOfPosition } from '../facility-topology.js';
+import { facilityOfPosition, roleOf } from '../facility-topology.js';
+import { ROLES } from '../roles.js';
+import { createStripOriginsFor } from './create-strip-origins.js';
 import { getAllEfspStrips, getEfspFlightData, liveStripsForCallsign } from '../efsp-state.js';
 import { listStereoRoutesClient } from '../efsp-stereo-routes.js';
 import { lookupFlightPlanClient, filedPlanAsOfNote } from '../efsp-flight-plan-lookup.js';
@@ -114,69 +116,14 @@ export function _setCreateStripMsg(text, isError) {
   _createStripMsgEl.classList.toggle('efsp-msg-error', !!isError);
 }
 
-// WP4A (docs/adr/0014) started this as CTR self-originating ARRIVAL Strips
-// — the same "no Facility further upstream is built yet" terminus stub
-// OPS/DEPARTURE always had. docs/adr/0023 opens the same right to AP (for
-// ARRIVAL, matching guide §4.1's "all" strip types for AP) and adds
-// OVERFLIGHT for both — real pop-up ATC scenarios (a VFR aircraft picking
-// up an IFR clearance airborne, an aircraft transiting Center's airspace
-// without landing at Incirlik) have no sending Facility to HANDOFF from,
-// so whichever Position takes the call originates the Strip directly.
-//
-// Every (Position, strip type) origin this app can ever originate a Strip from —
-// a flat, exhaustive list rather than a priority order. An earlier version
-// of this picked OPS unconditionally whenever it was held, silently
-// ignoring AP/CTR even if ALSO held — wrong per guide §4.8.1's own
-// framing: "under low manning the combined case is the NORMAL case," not
-// an edge case to deprioritize. A controller holding OPS+AP+CTR at once
-// (entirely plausible under low manning) must be able to originate any of
-// the three, not just whichever this list happened to check first.
-const CREATE_STRIP_ORIGINS = [
-  { actingPositionId: 'OPS', bayId: 'ops-proposed',    stripType: undefined,     label: 'OPS · Departure' },
-  // H164 FT-Q2 a: Clearance Delivery originates a departure for a pilot who calls with nothing filed at OPS. It starts
-  // in PENDING_CLEARANCE in CD's own Bay: PROPOSED is OPS's state, and a CD Strip there could never move.
-  { actingPositionId: 'CD', bayId: 'cd-pending-clearance', stripType: undefined, label: 'CD · Departure', initialState: 'PENDING_CLEARANCE' },
-  { actingPositionId: 'AP', bayId: 'ap-inbound',     stripType: 'ARRIVAL',     label: 'AP · Arrival' },
-  { actingPositionId: 'AP', bayId: 'ap-overflight',  stripType: 'OVERFLIGHT',  label: 'AP · Overflight' },
-  { actingPositionId: 'CTR', bayId: 'ctr-enroute',     stripType: 'ARRIVAL',     label: 'CTR · Arrival' },
-  { actingPositionId: 'CTR', bayId: 'ctr-overflight',  stripType: 'OVERFLIGHT',  label: 'CTR · Overflight' },
-  // WP4A second slice — TAC_C2/GCI self-originate a standalone MISSION
-  // Strip (guide §9.8), for a mission that never needs to touch ATC-
-  // controlled airspace at all. Distinct from a MISSION Strip minted as a
-  // TOFI ENTRY exchange's byproduct (crc-sync's board/tofi.js
-  // `receiveTofiProposal`), which shares its flight data with the ATC-side Strip
-  // instead — both paths coexist, same "origin OR replica" duality
-  // DEPARTURE/ARRIVAL Strips already have. GCI has no Tasked/Airborne Bay
-  // of its own (guide §4.2 only gives those to TAC_C2 — AIC/GCI get the
-  // narrower On Station/Committed/Coordination set), so its origin starts
-  // already ON_STATION rather than at MISSION's default TASKED, matching
-  // the one Bay it actually has to land in.
-  { actingPositionId: 'TAC_C2', bayId: 'tac-c2-tasked', stripType: 'MISSION', label: 'TAC_C2 · Mission' },
-  { actingPositionId: 'GCI', bayId: 'gci-on-station', stripType: 'MISSION', label: 'GCI · Mission', initialState: 'ON_STATION' },
-  // The carrier (crc-sync docs/adr/0156): the Marshal originates the recovery, which joins the stack, and PriFly the launch,
-  // on deck, each by its side number. Departure and the lanes receive their Strips by a carrier handoff and create none.
-  { actingPositionId: 'CV_MARSHAL', bayId: 'cv-marshal-stack', stripType: 'CV_RECOVERY', label: 'Marshal · Recovery' },
-  { actingPositionId: 'CV_PRIFLY', bayId: 'cv-prifly-launch', stripType: 'CV_LAUNCH', label: 'PriFly · Launch' },
-];
-
-/**
- * crc-sync docs/adr/0146: the IFR strip types a VFR strip held at `positionId` can become (ChangeFlightRules to IFR): the
- * ones that Position originates (this table, the server's canCreateStripType), DEPARTURE/ARRIVAL/OVERFLIGHT only.
- * @returns {{stripType:string, label:string}[]}
- */
-export function ifrStripTypesAt(positionId) {
-  return CREATE_STRIP_ORIGINS
-    .filter(o => o.actingPositionId === positionId && ['DEPARTURE', 'ARRIVAL', 'OVERFLIGHT'].includes(o.stripType || 'DEPARTURE'))
-    .map(o => ({ stripType: o.stripType || 'DEPARTURE', label: o.label.split(' · ')[1] || o.stripType }))
-    .filter((o, i, all) => all.findIndex(x => x.stripType === o.stripType) === i);
-}
+// The origin table and its readers live in create-strip-origins.js (one job per file); re-exported for the menu and tests.
+export { createStripOriginsFor, ifrStripTypesAt } from './create-strip-origins.js';
 
 function _createStripOriginKey(o) { return `${o.actingPositionId}:${o.stripType || 'DEPARTURE'}${o.initialState ? `:${o.initialState}` : ''}`; }
 
 /** Every origin CURRENTLY reachable, given the Positions actually signed on right now — not a fixed list, since signed-on Positions change live during a session (guide §4.1: "the set changes live during a session"). */
 export function _availableCreateStripOrigins() {
-  const signedOn = getActingPositions();
-  return CREATE_STRIP_ORIGINS.filter(o => signedOn.includes(o.actingPositionId));
+  return getActingPositions().flatMap(p => createStripOriginsFor(p));
 }
 
 export function _createStripOrigin() {
@@ -225,7 +172,7 @@ function _selectedBindFlightDataId() {
  */
 function _refreshMissionBindPicker(origin) {
   if (!_createStripBindEl) return;
-  const eligible = !!origin && origin.stripType === 'MISSION' && origin.actingPositionId === 'TAC_C2';
+  const eligible = !!origin && origin.stripType === 'MISSION' && origin.role === ROLES.TAC_C2;
   const candidates = eligible ? _missionBindCandidates() : [];
   // Same "no empty picker to puzzle over" rule the stereo select follows.
   _createStripBindEl.hidden = !eligible || candidates.length === 0;
@@ -284,7 +231,7 @@ function _atoFirstCandidates(callsign) {
 
 export function _refreshAtoFirstPicker(origin) {
   if (!_createStripBindEl || !_createStripInputEl) return;
-  if (!origin || origin.actingPositionId !== 'OPS' || (origin.stripType || 'DEPARTURE') !== 'DEPARTURE') return;
+  if (!origin || origin.role !== ROLES.OPS || (origin.stripType || 'DEPARTURE') !== 'DEPARTURE') return;
   const candidates = _atoFirstCandidates(_createStripInputEl.value);
   _createStripBindEl.hidden = candidates.length === 0;
   if (_createStripBindEl.hidden) { _createStripBindEl.value = ''; return; }
@@ -576,8 +523,11 @@ async function _submitCreateStrip() {
  */
 export function createStripFromFiledPlan(plan) {
   if (!plan || !plan.callsign) return;
-  if (!getActingPositions().includes('OPS')) {
-    _setCreateStripMsg('OPS only — select OPS in Panels to create Strips', true);
+  // The OPS-role Position this controller holds; several are a choice this shortcut does not make (no silent pick).
+  const ops = getActingPositions().filter(p => roleOf(p) === ROLES.OPS);
+  if (ops.length !== 1) {
+    _setCreateStripMsg(ops.length === 0 ? 'OPS only — select OPS in Panels to create Strips'
+      : `you hold ${ops.join(' and ')}: create the Strip from the toolbar as one of them`, true);
     return;
   }
   const flightData = {
@@ -585,9 +535,15 @@ export function createStripFromFiledPlan(plan) {
     departureAirport: '', destinationAirport: '', route: '', requestedAltitude: '',
     ...(plan.seed || {}),
   };
-  _sendCreateStrip('OPS', {
-    kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', flightData,
-  }, facilityOfPosition('OPS'));
+  // OPS's departure origin, with its own PROPOSED Bay; none when the snapshot names no such Bay (never a shipped Bay id).
+  const origin = createStripOriginsFor(ops[0]).find(o => (o.stripType || 'DEPARTURE') === 'DEPARTURE' && !o.initialState);
+  if (!origin) {
+    _setCreateStripMsg(`${ops[0]} has no Bay to create a departure in`, true);
+    return;
+  }
+  _sendCreateStrip(ops[0], {
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', flightData,
+  }, facilityOfPosition(ops[0]));
   _setCreateStripMsg('Creating ' + plan.callsign + ' (flight plan found)…', false);
 }
 

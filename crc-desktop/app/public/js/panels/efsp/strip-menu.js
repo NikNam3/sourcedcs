@@ -8,14 +8,14 @@ import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 import { noteEfspGesture } from './efsp-metrics-client.js';
 import { correlationBadgeFor, showOnMapTrackFor, showStripOnMap } from './correlation-highlight.js';
 import { _dispatchCorrelation, _dispatchGesture, _dispatchHandBack, _handBackBayFor, _resolveActingPositionId } from './bay/dispatch.js';
-import { AIRSPACE_ENTRY_POSITIONS, COORDINATION_TARGETS, HAND_BACK_TO, TOFI_COUNTERPARTS } from './bay/authority-mirror.js';
+import { approvesAirspaceEntry, handBackTargetsFor, hasCoordinationTargets, tofiTargetsFor } from './bay/authority-mirror.js';
 import { openPopover } from './bay/popover-portal.js';
 import { _canApproveAirspaceEntry, _canConvertToArrival, _openAirspaceEntryPopover, _openEntryBlockPopover, _pendingConvertStripId, _usingAgencyEntryChoices } from './bay/popovers/airspace-entry.js';
 import { _openBindPopover } from './bay/popovers/bind.js';
 import { _openDivertPopover } from './bay/popovers/divert.js';
 import { openRemarksPopover, remarksEditable } from './bay/popovers/remarks.js';
 import { divertOffer } from './divert-rules.js';
-import { _canProposeCoordination, _dispatchCoordination, _openCoordinatePopover } from './bay/popovers/coordination.js';
+import { _canProposeCoordination, _dispatchCoordination, _openCoordinatePopover, coordinationMenuTitle } from './bay/popovers/coordination.js';
 import { _isPendingCoordinationReplica, _isRejectedCoordinationReplica } from './bay/coordination-rules.js';
 import { _openMarsaPopover } from './bay/popovers/marsa.js';
 import { _canProposeTofiEntry, _canProposeTofiExit, _dispatchTofi, _openTofiEntryPopover, tofiSendLabel } from './bay/popovers/tofi.js';
@@ -59,7 +59,7 @@ function _stripMenuItems(strip) {
   // H2 / H40 (docs/adr/0080): an AIC- or JTAC-held line goes back to TAC_C2
   // from here, since a controller holding only that Position has no TAC_C2 tab
   // to drag it to. One item per target.
-  for (const to of HAND_BACK_TO[strip.ownerPositionId] || []) {
+  for (const to of handBackTargetsFor(strip.ownerPositionId)) {
     const bay = _handBackBayFor(strip, to);
     const holdsOwner = acting === strip.ownerPositionId; // acting as another Position cannot transfer this line
     const ok = holdsOwner && !!bay && !pendingIn;
@@ -83,7 +83,7 @@ function _stripMenuItems(strip) {
       reason: step.reason || '', title: step.title,
       run: (anchor) => (step.form ? _openControlReleasePopover(strip, anchor, step.form) : _dispatchHandoffStep(strip, step.key)) });
   }
-  if (COORDINATION_TARGETS[strip.ownerPositionId]) {
+  if (hasCoordinationTargets(strip)) {
     const ok = _canProposeCoordination(strip) && !!acting;
     let reason = '';
     if (!ok) {
@@ -93,10 +93,10 @@ function _stripMenuItems(strip) {
       else reason = `not from ${String(strip.state).replace(/_/g, ' ')}`;
     }
     items.push({ group: 'Start', key: 'coordinate', label: 'Coordinate…', cls: 'efsp-coordinate-btn', enabled: ok, reason,
-      title: `Propose a cross-Facility coordination to ${COORDINATION_TARGETS[strip.ownerPositionId].positionId}`,
+      title: coordinationMenuTitle(strip),
       run: (anchor) => _openCoordinatePopover(strip, anchor) });
   }
-  if (TOFI_COUNTERPARTS[strip.ownerPositionId] && strip.stripType !== 'MISSION') {
+  if (tofiTargetsFor(strip).length > 0 && strip.stripType !== 'MISSION') {
     if (_canProposeTofiExit(strip)) {
       items.push({ group: 'Start', key: 'tofi-exit', label: 'TOFI Exit…', cls: 'efsp-coordinate-btn', enabled: true,
         title: `Propose returning separation to ${strip.tofiCoordination.peerPositionId}`,
@@ -107,7 +107,7 @@ function _stripMenuItems(strip) {
       const reason = ok ? '' : pendingIn ? answerFirst
         : tofi && tofi.state === 'INITIATED' ? 'a TOFI proposal is already open'
           : `not from ${String(strip.state).replace(/_/g, ' ')}`;
-      const counterparts = TOFI_COUNTERPARTS[strip.ownerPositionId];
+      const counterparts = tofiTargetsFor(strip);
       // One counterpart sends at once, so the item names it ("TOFI to CTR", T20's rule); a choice opens the picker.
       const only = counterparts.length === 1 ? counterparts[0] : null;
       items.push({ group: 'Start', key: 'tofi', label: only ? tofiSendLabel(only.positionId) : 'TOFI…', cls: 'efsp-coordinate-btn', enabled: ok, reason,
@@ -136,7 +136,7 @@ function _stripMenuItems(strip) {
         reason: pendingIn ? answerFirst : '', title: 'Approve this flight into an airspace you are the using agency for',
         run: (anchor) => _openAirspaceEntryPopover(strip, anchor, agency) });
     }
-  } else if (AIRSPACE_ENTRY_POSITIONS.includes(strip.ownerPositionId)) {
+  } else if (approvesAirspaceEntry(strip.ownerPositionId)) {
     const ok = _canApproveAirspaceEntry(strip) && !pendingIn;
     if (strip.airspaceEntry) {
       items.push({ group: 'Start', key: 'entry-block', label: 'Entry block…', cls: 'efsp-coordinate-btn', enabled: ok && !!acting,

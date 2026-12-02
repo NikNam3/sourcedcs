@@ -4,7 +4,7 @@ import { NM_M } from '../geo.js';
 import { PANEL_TITLES, isDockPanelOpen, isPanelPinned, setPanelPinned, toggleDockPanel } from '../dock-handle.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { getAllEfspPositions, getEfspSelf } from './efsp/efsp-state.js';
-import { FACILITY_POSITIONS, shippedFacilityIds, RANGES_FACILITY_ID } from './efsp/facility-topology.js';
+import { actingAsModel } from './efsp/acting-as-model.js';
 import { formatFrequencies, heldByOtherText } from './efsp/combination-rules.js';
 import { getSignedOnPositions, isObserverAt, sendEfspSetPositions } from './efsp/efsp-ws.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
@@ -237,31 +237,8 @@ export function renderPanelControls() {
 // Facility's held set is sent independently (sendEfspSetPositions(
 // facilityId, held)) since each has its own PositionStore instance
 // server-side — checking CTR never touches INCIRLIK's held set at all.
-// The Facility -> Position table is efsp/facility-topology.js's; RANGES comes from the snapshot (_efspPositionsFor).
-
-/**
- * The Positions to offer for a Facility. Static for the three Strip
- * Facilities, whose sets are fixed in facility-config.js; read from the
- * snapshot for RANGES, whose set depends on which ranges are configured.
- *
- * Reading the snapshot for ALL of them would be tidier and would kill this
- * hand-maintained mirror outright, but it would also mean no "acting as"
- * checkboxes at all until the first snapshot lands — a worse failure than
- * the drift it would prevent.
- */
-function _efspPositionsFor(facilityId) {
-  if (FACILITY_POSITIONS[facilityId]) return FACILITY_POSITIONS[facilityId];
-  return getAllEfspPositions()
-    .filter(p => p.facilityId === facilityId)
-    .map(p => p.positionId);
-}
-
-/** Every Facility with at least one Position to act as — RANGES disappears entirely when no range is configured. */
-function _efspFacilityIds() {
-  const ids = shippedFacilityIds();
-  if (_efspPositionsFor(RANGES_FACILITY_ID).length > 0) ids.push(RANGES_FACILITY_ID);
-  return ids;
-}
+// The Facilities and their Positions are the snapshot's facilityTopology (efsp/acting-as-model.js); before the first
+// snapshot the list says CONNECTING and offers nothing (DES-ROLES §4.7, ruling 2a).
 
 // Cached once in initRadarPanel(), not looked up fresh per render — this
 // panel is called from app.js's async WS message handler (an
@@ -275,10 +252,12 @@ let _positionWarningsEl = null;
 
 function _selfId() { const me = getEfspSelf(); return me ? me.controllerId : null; }
 
-/** Who is Primary where (other than this controller): the Acting As list redraws only when this changes. */
+/** The list's Positions and who is Primary where (other than this controller): the Acting As list redraws only when this changes. */
 function _heldSignature() {
   const self = _selfId();
-  return getAllEfspPositions().map(p => `${p.facilityId || ''}/${p.positionId}=${heldByOtherText(p, self)}`).sort().join('|');
+  const model = actingAsModel();
+  const listed = `${model.state}:${model.positions.map(p => `${p.facilityId}/${p.positionId}`).join(',')}`;
+  return `${listed}#${getAllEfspPositions().map(p => `${p.facilityId || ''}/${p.positionId}=${heldByOtherText(p, self)}`).sort().join('|')}`;
 }
 let _heldSig = '';
 
@@ -288,8 +267,16 @@ export function renderPositionControls() {
   const $positions = _positionControlsEl;
   $positions.innerHTML = '';
 
-  for (const facilityId of _efspFacilityIds()) {
-    const positionIds = _efspPositionsFor(facilityId);
+  const model = actingAsModel();
+  if (model.state === 'connecting') {
+    const $note = document.createElement('div');
+    $note.className = 'panel-ctrl-facility-header';
+    $note.textContent = 'CONNECTING';
+    $positions.appendChild($note);
+    return;
+  }
+  for (const facilityId of [...new Set(model.positions.map(p => p.facilityId))]) {
+    const positionIds = model.positions.filter(p => p.facilityId === facilityId).map(p => p.positionId);
     const signedOn = new Set(getSignedOnPositions(facilityId));
 
     const $facilityHeader = document.createElement('div');

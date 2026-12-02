@@ -4,7 +4,10 @@ import { getAllTracks } from '../../picture.js';
 import { carrierHhmm, carrierStateOf, getEfspCarrier } from './carrier-state.js';
 import { shipBearingRangeTo } from './carrier-final-distance.js';
 import { sendCarrier } from './carrier-send.js';
-import { sendEfspCreateStrip } from './efsp-ws.js';
+import { getActingPositions, sendEfspCreateStrip } from './efsp-ws.js';
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
+import { createStripOriginsFor } from './panel/create-strip-origins.js';
 import { checkInEatUtc } from './marshal-board-model.js';
 import { carrierCreateSeed } from './panel/carrier-create.js';
 
@@ -43,8 +46,14 @@ export function carrierCheckIn({ side, squawk = '', track = null }) {
   if (!seed.ok) return seed;
   if (squawk && !/^[0-7]{4}$/.test(squawk)) return { ok: false, msg: 'a squawk is four digits 0-7' };
   const eatUtc = checkInEatFor(track || trackSquawking(squawk));
-  sendEfspCreateStrip('CV_MARSHAL', {
-    kind: 'CreateStrip', bayId: 'cv-marshal-stack', rackId: 'main', stripType: 'CV_RECOVERY',
+  // The Marshal-role Position this controller holds (DES-ROLES §4.2); several are a choice this shortcut does not make.
+  const marshals = getActingPositions('CARRIER').filter(p => roleOf(p) === ROLES.CV_MARSHAL);
+  if (marshals.length !== 1) return { ok: false, msg: marshals.length ? `you hold ${marshals.join(' and ')}: check in from one Marshal` : 'only the Marshal checks a flight in' };
+  // The Marshal's own stack Bay, from the snapshot's Bays (create-strip-origins.js); never a shipped Bay id.
+  const origin = createStripOriginsFor(marshals[0]).find(o => o.stripType === 'CV_RECOVERY');
+  if (!origin) return { ok: false, msg: `${marshals[0]} has no stack Bay to check a flight into` };
+  sendEfspCreateStrip(marshals[0], {
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: 'CV_RECOVERY',
     flightData: { ...seed.flightData, ...(squawk ? { beaconCode: squawk } : {}) },
     ...(track ? { trackId: String(track.id) } : {}),
   }, 'CARRIER', {

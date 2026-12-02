@@ -7,11 +7,14 @@ import { carrierActingFor, sendCarrier, signedOnCarrierIds } from './carrier-sen
 import { shipBearingRangeOf } from './carrier-final-distance.js';
 import { getAllEfspStrips, getEfspFlightData, getEfspPosition, getEfspPositionLetter, getEfspStrip } from './efsp-state.js';
 import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
 import { carrierCreateSeed } from './panel/carrier-create.js';
 import { carrierCheckIn } from './carrier-checkin.js';
 import { onEfspChanged } from './efsp-change-bus.js';
 import { nlaButtonLabel } from './efsp-nla.js';
 import { nlaAlsoActions, nlaAlsoSignature } from './nla-also.js';
+import { pressNlaButton } from './bay/nla-button.js';
 import {
   buildBoard, clockText, dropSlot, eatMinuteText, fuelBlockOp, fuelText, headerFigures, headerParts, marksOf, passClearanceOp, setAngelsOp, setDmeOp, setEatOp
 } from './marshal-board-model.js';
@@ -64,10 +67,16 @@ function _approachText() {
 
 function _sendStackOp(op) { return sendCarrier('sequencesStack', op); }
 
-/** The row's button: its Strip's next step (the server's NLA), or one beside it (`op`), live only for the controller who holds the Strip. */
-function _advance(row, op = { kind: 'InvokeNla' }) {
+/**
+ * The row's button `btn`: its Strip's next step (the server's NLA, pressed as every NLA button is, bay/nla-button.js:
+ * several receivers are a pick), or one beside it (`op`), live only for the controller who holds the Strip.
+ */
+export function _advance(row, btn, op = null) {
   const strip = row.stripId ? getEfspStrip(row.stripId) : null;
-  if (strip && getActingPositions('CARRIER').includes(strip.ownerPositionId)) sendEfspMutation(strip.ownerPositionId, strip, op);
+  if (!strip || !getActingPositions('CARRIER').includes(strip.ownerPositionId)) return;
+  const send = (o) => sendEfspMutation(strip.ownerPositionId, strip, o);
+  if (op) send(op);
+  else pressNlaButton(strip, btn, { send });
 }
 
 const COLUMNS = Object.freeze({
@@ -217,7 +226,7 @@ function _actionOf(r) {
 }
 
 /** The Marshal types FUEL, EAT, ANG and DME on the rows the Marshal holds (crc-sync docs/adr/0156); everyone else reads. */
-function _marshalEdits(r, canSequence) { return canSequence && r.ownerPositionId === 'CV_MARSHAL' && _ownsStrip(r); }
+function _marshalEdits(r, canSequence) { return canSequence && roleOf(r.ownerPositionId) === ROLES.CV_MARSHAL && _ownsStrip(r); }
 
 function _rowSignature(r, m, ctx) {
   const a = _actionOf(r);
@@ -284,7 +293,7 @@ function _drawRow(r, m, ctx) {
     b.type = 'button'; b.dataset.marshalAction = 'advance';
     b.disabled = !a.live;
     if (a.title) b.title = a.title;
-    b.addEventListener('click', (e) => { e.stopPropagation(); _advance(r); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); _advance(r, b); });
     act.appendChild(b);
   }
   for (const x of a.also) {
@@ -292,7 +301,7 @@ function _drawRow(r, m, ctx) {
     b.type = 'button'; b.dataset.marshalAction = 'also'; b.dataset.nlaAlso = x.key;
     b.disabled = !x.live;
     if (x.title) b.title = x.title;
-    b.addEventListener('click', (e) => { e.stopPropagation(); _advance(r, x.op); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); _advance(r, b, x.op); });
     act.appendChild(b);
   }
   tr.appendChild(act);

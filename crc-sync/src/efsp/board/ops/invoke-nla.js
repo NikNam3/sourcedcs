@@ -14,9 +14,13 @@ function _route(ctx, strip) {
   return r && !r.inhibited ? r : null;
 }
 
-/** The receiver of a `transferChoices` result, from the op's `toPositionId` (../../receiver-pick.js); null when the result names its one receiver itself. */
+/**
+ * The receiver of a `transferChoices` result, from the op's `toPositionId` (../../receiver-pick.js). A result naming its
+ * one receiver needs no pick (null), but a `toPositionId` given with it must be that one (NOT_A_RECEIVER, no swap).
+ */
 function _pickedReceiver(result, toPositionId) {
-  return Array.isArray(result.transferChoices) ? pickReceiver(result.transferChoices, toPositionId) : null;
+  if (Array.isArray(result.transferChoices)) return pickReceiver(result.transferChoices, toPositionId);
+  return toPositionId && result.transferTo ? pickReceiver([result.transferTo], toPositionId) : null;
 }
 
 function _applyInvokeNla(ctx, strip, by, toPositionId = null) {

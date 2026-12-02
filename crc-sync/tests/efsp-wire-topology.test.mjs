@@ -23,7 +23,7 @@ const SHIPPED = [
     departureHandoff: { AP: ['CTR'] }, arrivalFrom: { AP: ['CTR'] }, tofiPartners: {},
     consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {} },
   { facilityId: 'CENTER', displayOrder: 2, positions: [P('CTR', 'CTR', ALL_THREE)],
-    departureHandoff: {}, arrivalFrom: {}, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {} },
+    departureHandoff: {}, arrivalFrom: { CTR: ['AP'] }, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {} },
   { facilityId: 'TACTICAL', displayOrder: 3, positions: [P('TAC_C2'), P('AIC'), P('GCI'), P('JTAC')],
     departureHandoff: {}, arrivalFrom: {}, tofiPartners: { TAC_C2: ['CTR'], GCI: ['CTR'] }, consolidation: {}, receivers: {} },
   { facilityId: 'CARRIER', displayOrder: 4,
@@ -108,4 +108,39 @@ test('S7: every facilityTopology positions entry carries receives; CV_MARSHAL ta
   assert.ok(at('CV_MARSHAL')[0].receives.includes('ARRIVAL'), JSON.stringify(at('CV_MARSHAL')[0]));
   assert.ok(!at('CV_MARSHAL')[0].receives.includes('OVERFLIGHT'), JSON.stringify(at('CV_MARSHAL')[0]));
   assert.ok(at('CTR')[0].receives.includes('OVERFLIGHT'), JSON.stringify(at('CTR')[0]));
+});
+
+// The server's own rule and the wire agree (ROLES-PLAN-S4 INT item 5): for every shipped acting Position and every strip
+// type with a direction, facility-rules.js's handoffTargets is the topology's targets for that direction, filtered by
+// the wire's `receives`, so a client that filters by `receives` offers exactly what the server accepts.
+test('handoffTargets is the topology targets filtered by the wire\'s receives, for every shipped Position and directed strip type', () => {
+  const { buildFacilityRules } = require('../src/efsp/facility-rules.js');
+  const authority = require('../src/efsp/authority');
+  const facilityConfig = createFacilityConfig({ env: fresh().env });
+  const wire = facilityConfig.topology.wireTopology();
+  const receives = new Map(wire.flatMap(f => f.positions.map(p => [p.positionId, p.receives])));
+  const directed = authority.stripTypeNames().filter(t => authority.handoffDirectionOf(t));
+  assert.deepEqual(directed, ['DEPARTURE', 'ARRIVAL', 'OVERFLIGHT']);
+  let offered = 0;
+  for (const facilityId of facilityConfig.getFacilityIds()) {
+    const rules = buildFacilityRules({ facilityId, facilityConfig, facilities: new Map(), stores: {} });
+    for (const acting of facilityConfig.getPositionSet(facilityId)) {
+      for (const stripType of directed) {
+        const want = facilityConfig.topology.handoffTargetsFor(acting, authority.handoffDirectionOf(stripType))
+          .filter(t => receives.get(t.positionId).includes(stripType));
+        const got = rules.handoffTargets(acting, stripType);
+        offered += got.length;
+        assert.deepEqual(got, want, `${acting} ${stripType}`);
+      }
+    }
+  }
+  assert.ok(offered >= 5, `${offered} targets offered`);
+});
+
+// The unit tests' rules (helpers/full-rules.mjs) hand off with production's rule, receipt filter included.
+test('full-rules.mjs handoffTargets is production\'s: CTR\'s OVERFLIGHT goes to AP, not the Marshal; its ARRIVAL to both', async () => {
+  const { fullRules } = await import('./helpers/full-rules.mjs');
+  const ids = (stripType) => fullRules().handoffTargets('CTR', stripType).map(t => t.positionId);
+  assert.deepEqual(ids('OVERFLIGHT'), ['AP']);
+  assert.deepEqual(ids('ARRIVAL'), ['AP', 'CV_MARSHAL']);
 });

@@ -5,7 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as R from '../app/public/js/panels/efsp/control-release-rules.js';
-import { CARRIER_HANDOFF_TARGET, canHandOffToCarrier } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
+import { coordinationTargetsFor } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 
 const NOW = Date.UTC(2026, 5, 1, 12, 0, 0);
 
@@ -117,13 +122,13 @@ test('obligation labels cover exactly the HANDOFF obligations the server raises'
   for (const type of Object.keys(R.OBLIGATION_LABELS)) assert.ok(source.includes(`obligationType: '${type}'`), type);
 });
 
-test('the carrier target: CV_MARSHAL in CARRIER, offered only to AP and CTR for an ARRIVAL at INBOUND', () => {
-  assert.deepEqual(CARRIER_HANDOFF_TARGET, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' });
-  assert.equal(canHandOffToCarrier({ ownerPositionId: 'CTR', stripType: 'ARRIVAL', state: 'INBOUND' }), true);
-  assert.equal(canHandOffToCarrier({ ownerPositionId: 'AP', stripType: 'ARRIVAL', state: 'INBOUND' }), true);
-  assert.equal(canHandOffToCarrier({ ownerPositionId: 'CTR', stripType: 'ARRIVAL', state: 'ON_FINAL' }), false);
-  assert.equal(canHandOffToCarrier({ ownerPositionId: 'CTR', stripType: 'DEPARTURE', state: 'INBOUND' }), false);
-  assert.equal(canHandOffToCarrier({ ownerPositionId: 'TWR', stripType: 'ARRIVAL', state: 'INBOUND' }), false);
+test('the carrier target: CV_MARSHAL in CARRIER takes an ARRIVAL HANDOFF from AP and CTR, from the topology (DES-ROLES §4.2a)', () => {
+  const marshal = { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' };
+  const to = (ownerPositionId, stripType) => coordinationTargetsFor({ ownerPositionId, stripType, state: 'INBOUND' }, 'HANDOFF');
+  assert.deepEqual(to('CTR', 'ARRIVAL').at(-1), marshal);
+  assert.deepEqual(to('AP', 'ARRIVAL'), [{ facilityId: 'CENTER', positionId: 'CTR' }, marshal], 'CENTER\'s arrivalFrom names AP too (¶5-4-5)');
+  assert.ok(!to('CTR', 'DEPARTURE').some(t => t.positionId === 'CV_MARSHAL'));
+  assert.deepEqual(to('TWR', 'ARRIVAL'), []);
 });
 
 test('the attestation line holds the refused write and re-sends it only on the click', async () => {

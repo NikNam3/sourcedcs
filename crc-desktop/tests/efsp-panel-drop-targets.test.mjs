@@ -10,6 +10,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { computePositionTabs } from '../app/public/js/panels/efsp/panel/tabs.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The tab rules read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 const BAYS = [
   { bayId: 'ops-proposed', positionId: 'OPS', facilityId: 'INCIRLIK' },

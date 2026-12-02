@@ -3,6 +3,8 @@ import { forceCaps } from '../../force-caps.js';
 import { conflictAlertsForTrack, conflictTag, getEfspFlightData, getEfspStrip, stripIdsForTrackId } from './efsp-state.js';
 import { conflictSuppressTargets, suppressConflict } from './conflict-suppress.js';
 import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
 import { resolveBlockValue } from './strip-template.js';
 import { getOpenEfspBayIds } from './bay/open-bays.js';
 import { labelAssignOps, labelAssignmentFor } from './label-assign-rules.js';
@@ -79,7 +81,7 @@ export function openLabelMenu(trackId, clientX, clientY, { onTrackInfo, carrier 
   const acceptStrip = carrier ? null : labelVfrAcceptFor(trackId);
   const tag = !carrier && !offer && !acceptStrip && canTagTrack(trackId);
   // crc-sync docs/adr/0156: on the CARRIER MAP an uncorrelated contact is checked in by the Marshal, by side number.
-  const checkIn = carrier && !offer && stripIdsForTrackId(trackId).length === 0 && getActingPositions('CARRIER').includes('CV_MARSHAL');
+  const checkIn = carrier && !offer && stripIdsForTrackId(trackId).length === 0 && getActingPositions('CARRIER').some(p => roleOf(p) === ROLES.CV_MARSHAL);
   if (!offer && !acceptStrip && !tag && !checkIn) return false;
   const { strip = null, actingPositionId = null, cells = [] } = offer || {};
   const flightData = strip ? getEfspFlightData(strip.flightDataId) : null;

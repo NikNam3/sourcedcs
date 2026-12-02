@@ -1,5 +1,8 @@
 'use strict';
 
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
+
 // Formation Split / Join, the pure half (crc-sync docs/adr/0099): who may, on which Strips, and the typed forms.
 // No DOM and no sockets, so the popover (bay/popovers/formation.js), the `.split` / `.join` dot-commands
 // (panel/dot-commands.js) and the unit tests share one set of rules.
@@ -18,8 +21,8 @@ export const FORMATION_GROUND_STATES = {
   OVERFLIGHT: [],
 };
 
-/** Every ATC Position of the civil-ATC and Incirlik-military families (H100 Q-SJ3 c). Not tactical, not carrier. */
-export const FORMATION_POSITIONS = ['OPS', 'CD', 'GC', 'LC', 'AP', 'CTR', 'PAR'];
+/** Every ATC role of the civil-ATC and Incirlik-military families (H100 Q-SJ3 c). Not tactical, not carrier (DES-ROLES §4.2). */
+export const FORMATION_ROLES = [ROLES.OPS, ROLES.CD, ROLES.GC, ROLES.LC, ROLES.AP, ROLES.CTR, ROLES.PAR];
 
 const CALLSIGN_RE = /^[A-Z0-9]{1,7}$/;
 
@@ -46,7 +49,7 @@ function _openExchange(strip) {
 
 /** Whether the Position holds the formation grant and owns the Strip: the menu group's visibility rule. */
 export function holdsFormationGrant(strip, actingPositions) {
-  return !!strip && FORMATION_POSITIONS.includes(strip.ownerPositionId) && (actingPositions || []).includes(strip.ownerPositionId);
+  return !!strip && FORMATION_ROLES.includes(roleOf(strip.ownerPositionId)) && (actingPositions || []).includes(strip.ownerPositionId);
 }
 
 /**

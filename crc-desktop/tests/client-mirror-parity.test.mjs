@@ -17,7 +17,8 @@ import { readClient, readServer, constLiteral } from './helpers/mirror-source.mj
 import * as clientNla from '../app/public/js/panels/efsp/efsp-nla.js';
 import * as rules from '../app/public/js/panels/efsp/runway-status-rules.js';
 import { formatZuluHhmm } from '../app/public/js/format.js';
-import { COMPACT_BLOCKS_BY_POSITION } from '../app/public/js/panels/efsp/strip-fields.js';
+import { COMPACT_BLOCKS_BY_ROLE } from '../app/public/js/panels/efsp/strip-fields.js';
+import * as mirror from '../app/public/js/panels/efsp/bay/authority-mirror.js';
 import { haversineM } from '../app/public/js/geo.js';
 import * as serverConfig from "./helpers/server-config.mjs";
 
@@ -128,21 +129,20 @@ test('D-9: the gear-type labels cover exactly the server GEAR_TYPES', () => {
   assert.deepEqual(Object.keys(client).sort(), [...serverRunwayStatus.GEAR_TYPES].sort());
 });
 
-test('D-9: every Position a client authority table names is a Position some Facility actually has', () => {
-  const real = new Set(serverFacilities.getFacilityIds().flatMap(f => serverFacilities.getPositionSet(f)));
+test('D-9: every role a client authority table names is a role some Facility actually has', () => {
+  // The tables name roles (DES-ROLES §4.2): every one must be held by a shipped Position.
+  const real = new Set(serverFacilities.getFacilityIds().flatMap(f => serverFacilities.getPositionSet(f)).map(id => serverFacilities.roleOf(id)));
   const named = new Map();
   const note = (where, ids) => { for (const id of ids) named.set(id, where); };
   for (const owners of Object.values(rules.RUNWAY_STATUS_ACTION_OWNERS)) note('RUNWAY_STATUS_ACTION_OWNERS', owners);
   for (const byState of Object.values(clientNla.STATE_OWNERS_BY_STRIP_TYPE)) for (const owners of Object.values(byState)) note('STATE_OWNERS_BY_STRIP_TYPE', owners);
-  const bay = readClient(EFSP + 'bay/authority-mirror.js');
-  for (const name of ['AIRSPACE_ENTRY_POSITIONS', 'CONVERT_TO_ARRIVAL_POSITIONS']) note(name, constLiteral(bay, name, 'authority-mirror.js'));
-  const handBack = constLiteral(bay, 'HAND_BACK_TO', 'authority-mirror.js');
-  note('HAND_BACK_TO keys', Object.keys(handBack));
-  for (const v of Object.values(handBack)) note('HAND_BACK_TO', v);
-  const answered = constLiteral(bay, 'TOFI_ANSWERED_BY', 'authority-mirror.js');
-  note('TOFI_ANSWERED_BY', [...Object.keys(answered), ...Object.values(answered)]);
-  for (const byPos of Object.values(COMPACT_BLOCKS_BY_POSITION)) note('COMPACT_BLOCKS_BY_POSITION', Object.keys(byPos));
-  for (const [id, where] of named) assert.ok(real.has(id), `${where} names Position ${id}, which no Facility in facility-config.js has`);
+  note('AIRSPACE_ENTRY_ROLES', mirror.AIRSPACE_ENTRY_ROLES);
+  note('CONVERT_TO_ARRIVAL_ROLES', mirror.CONVERT_TO_ARRIVAL_ROLES);
+  note('HAND_BACK_TO keys', Object.keys(mirror.HAND_BACK_TO));
+  for (const v of Object.values(mirror.HAND_BACK_TO)) note('HAND_BACK_TO', v);
+  note('TOFI_ANSWERED_BY', [...Object.keys(mirror.TOFI_ANSWERED_BY), ...Object.values(mirror.TOFI_ANSWERED_BY)]);
+  for (const byRole of Object.values(COMPACT_BLOCKS_BY_ROLE)) note('COMPACT_BLOCKS_BY_ROLE', Object.keys(byRole));
+  for (const [id, where] of named) assert.ok(real.has(id), `${where} names role ${id}, which no Position in facility-config.js has`);
 });
 
 // Position lists and Facility ids: efsp/facility-topology.js, held to crc-sync's configs by facility-topology-parity.test.mjs.

@@ -9,6 +9,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import * as caps from '../app/public/js/panels/efsp/airspace-capabilities.js';
 import * as serverConfig from "./helpers/server-config.mjs";
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 const SYNC = path.join(import.meta.dirname, '../../crc-sync');
@@ -19,9 +21,12 @@ const airspace = require('../../crc-sync/src/efsp/authority/airspace.js');
 const shipped = fs.readdirSync(path.join(SYNC, 'config')).filter(f => /^efsp-facility-.*\.json$/.test(f))
   .map(f => JSON.parse(fs.readFileSync(path.join(SYNC, 'config', f), 'utf8')));
 
-test('the Facility -> Position table is the shipped Facility configs\'', () => {
-  const server = Object.fromEntries(shipped.map(c => [c.facility, c.positions]));
-  assert.deepEqual(caps.FACILITY_POSITIONS, server);
+// The editor's pickers read the snapshot's Facility directory: the shipped one, with one range-control Position.
+setFacilityTopology(shippedTopology({ ranges: ['RNG1'] }));
+
+test('the pickers read the Facility directory: the shipped Facility configs\' Position sets', () => {
+  for (const c of shipped) assert.deepEqual(caps.positionsOf(c.facility), c.positions, c.facility);
+  assert.deepEqual([...caps.facilityIds()].sort(), shipped.map(c => c.facility).sort());
 });
 
 test('every Position of every shipped Facility has the row the server gives it', () => {
@@ -32,7 +37,7 @@ test('every Position of every shipped Facility has the row the server gives it',
   }
 });
 
-test('a Position no Facility lists (a RANGES Position) gets the USING_AGENCY class row, as on the server', () => {
+test('a RANGES Position (role RANGE) gets the USING_AGENCY class row, as on the server', () => {
   const server = airspace.rowFor('RNG1', { familyRows: authority.AIRSPACE_ROWS, classOf: () => 'USING_AGENCY' });
   assert.deepEqual(caps.airspaceRowOf('RNG1'), server);
   assert.equal(caps.facilityOfPosition('RNG1'), 'RANGES');
@@ -43,9 +48,9 @@ test('the family rows and the class row tables are the server\'s', () => {
   assert.deepEqual(caps.CLASS_ROWS, airspace.CLASS_ROWS);
 });
 
-test('the carrier-state editors are the server\'s editsCarrierState Positions', () => {
+test('the carrier-state editor roles are the server\'s editsCarrierState roles', () => {
   const { CARRIER_CAPABILITIES } = require('../../crc-sync/src/efsp/authority/positions/carrier.js');
-  assert.deepEqual([...caps.CARRIER_STATE_EDITORS].sort(), Object.keys(CARRIER_CAPABILITIES).filter(p => CARRIER_CAPABILITIES[p].editsCarrierState).sort());
+  assert.deepEqual([...caps.CARRIER_STATE_EDITOR_ROLES].sort(), Object.keys(CARRIER_CAPABILITIES).filter(p => CARRIER_CAPABILITIES[p].editsCarrierState).sort());
 });
 
 test('a session signed on to nothing has no row', () => {
@@ -150,10 +155,10 @@ test('crc-sync ADR 0119: OPS acts for the using side of a CENTER MOA Incirlik us
 
 // ── crc-sync docs/adr/0128: the transit decider (H151 MT-Q1 a) ──
 
-test('the transit types and the MRU Positions are the server\'s', () => {
+test('the transit types and the MRU roles are the server\'s', () => {
   assert.deepEqual(caps.TRANSIT_TYPES, airspace.TRANSIT_TYPES);
-  const mru = shipped.flatMap(c => Object.entries(c.positionClasses || {}).filter(([, cls]) => cls === airspace.MRU_CLASS).map(([p]) => p));
-  assert.deepEqual([...caps.MRU_POSITIONS].sort(), mru.sort());
+  const mru = shipped.flatMap(c => Object.entries(c.positionClasses || {}).filter(([, cls]) => cls === airspace.MRU_CLASS).map(([p]) => (c.positionRoles || {})[p] || p));
+  assert.deepEqual([...caps.MRU_ROLES].sort(), [...new Set(mru)].sort());
 });
 
 test('transitDeciders agrees with the server for every definition', () => {

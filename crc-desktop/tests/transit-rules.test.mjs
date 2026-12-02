@@ -7,6 +7,11 @@ import './helpers/client-env.mjs';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import * as rules from '../app/public/js/panels/efsp/transit-rules.js';
 import { parseEntryBlock, entryBlockTexts } from '../app/public/js/panels/efsp/entry-block.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 
 const def = (over) => ({ kind: 'AREA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', ...over });
 const airspace = (airspaceId, over = {}, transits = []) => ({ airspaceId, state: 'ACTIVE', rev: 1, transits, definition: { airspaceId, name: airspaceId, ...def(over) } });
@@ -98,6 +103,7 @@ const strip = (stripId, flightDataId, ownerPositionId, facilityId = 'INCIRLIK') 
 async function mount({ facilityId, signedOn, traffic, airspaces }) {
   const sent = [];
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const state = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const list = await g.import('panels/efsp/airspace-entry-list.js');

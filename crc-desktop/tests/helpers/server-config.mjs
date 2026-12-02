@@ -4,14 +4,12 @@
 // `facilityConfig.getAllBays()` and `permission.canMutate` / `permission.OP_KINDS` both work as they did when these
 // were module singletons. Mirrors crc-sync/tests/helpers/permission.mjs.
 //
-// The server's tables are keyed by role (DES-ROLES §4.2); the client's mirrors stay keyed by Position id until slice 4.
-// `expandRoles` turns a server table into the id-keyed shape the client holds, through the shipped files' roles.
+// Both sides' tables are keyed by role (DES-ROLES §4.2), so a client mirror is compared with the server's table as it is.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { SHIPPED, frequencyAnswer } from '../../../crc-sync/tests/helpers/frequency-answer.mjs';
-import { makeExpandRoles } from '../../../crc-sync/tests/helpers/expand-roles.mjs';
 const require = createRequire(import.meta.url);
 
 const facilityModule = require('../../../crc-sync/src/efsp/facility-config.js');
@@ -29,10 +27,16 @@ export const permission = { ...permissionModule, ...permissionModule.createPermi
 /** The airspace row a Position gets under the shipped classes and roles. */
 export const airspaceRowOf = (positionId) => permission.airspaceRowFor(positionId);
 
-/** A role-keyed server table in the client's id-keyed shape, through the shipped files (crc-sync tests/helpers/expand-roles.mjs). */
-export const expandRoles = makeExpandRoles(facilityInstance);
 /** Every shipped Position id, in Facility then file order. */
 export const shippedPositionIds = () => facilityInstance.getFacilityIds().flatMap(f => facilityInstance.getPositionSet(f));
+/**
+ * Every shipped Bay descriptor, as the snapshot's `bays` carries them (facility-config.js getAllBays). `racks: false`
+ * empties each Bay's Racks, for a panel test whose DOM stub draws no Rack but whose code reads a Bay (create-strip origins).
+ */
+export const shippedBays = ({ racks = true } = {}) => facilityInstance.getFacilityIds().flatMap(f => facilityInstance.getAllBays(f))
+  .map(b => (racks ? b : { ...b, rackIds: [] }));
+/** The roles (sorted, each once) of the shipped Positions for which the server answers `pred` true. */
+export const shippedRolesWhere = (pred) => [...new Set(shippedPositionIds().filter(pred).map(id => facilityInstance.roleOf(id)))].sort();
 /** { positionId: Set<opKind> }: what the server answers for every shipped Position whose role a family registers (opsOf). */
 export const opsByPosition = () => Object.fromEntries(shippedPositionIds().filter(p => permission.capabilitiesFor(p)).map(p => [p, permission.opsOf(p)]));
 /** { positionId: counterparts } for every shipped Position the server gives TOFI counterparts (tofiCounterparts). */

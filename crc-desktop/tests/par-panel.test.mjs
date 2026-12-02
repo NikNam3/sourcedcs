@@ -69,7 +69,7 @@ test('parValueCells: the values in force, which the controller set (marked), and
 test('the PAR panel draws the approach\'s own angle: no client replot, the setter is the SetParApproach owner', () => {
   const src = fs.readFileSync(path.join(JS, 'panels/efsp/par-panel.js'), 'utf8');
   assert.ok(!/parGpa/.test(src.replace(/\/\/.*$/gm, '')), 'no per-controller default glideslope setting');
-  assert.ok(/RUNWAY_STATUS_ACTION_OWNERS\.SetParApproach/.test(src));
+  assert.ok(/runwayStatusOwns\(p, 'SetParApproach'\)/.test(src));
   assert.ok(/kind: 'SetParApproach'/.test(src));
 });
 

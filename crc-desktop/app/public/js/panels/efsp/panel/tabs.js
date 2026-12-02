@@ -4,13 +4,15 @@ import { _activeBayId, _activePositionTab, _bayContentEl, _bayTabsEl, _positionT
 import { _renderArrivalsLine } from './arrivals.js';
 import { efspLinesWithOthers, getAllEfspStrips, getEfspBays, withOthersBayId } from '../efsp-state.js';
 import { getActingPositions } from '../efsp-ws.js';
+import { ROLES } from '../roles.js';
+import { roleOf } from '../facility-topology.js';
 import { markEfspBaySeen, unseenEfspArrivalsForPosition, unseenEfspArrivalsInBay } from '../efsp-arrivals.js';
 import { noteEfspBayVisible, noteEfspSearch } from '../efsp-metrics-client.js';
 import { renderBay } from '../bay-view.js';
 import { setOpenEfspBays } from '../bay/open-bays.js';
 import { renderCarrierBanner } from '../carrier-panel.js';
 import { getEfspPosition } from '../efsp-state.js';
-import { LOCAL_POSITION, NON_LOCAL, formatFrequencies } from '../combination-rules.js';
+import { isCombinedAtLocal, formatFrequencies } from '../combination-rules.js';
 
 // Search Bay (guide §4.3 rule 2, defect D2 — "the longest ground-control
 // dwells occurred searching the Pending bay"). A client-local pseudo-Bay,
@@ -70,7 +72,7 @@ function _positionsWithBays() {
 // handed it. A drop-only tab for TAC_C2, AIC or GCI shows those Positions exist, so a controller
 // holding nothing but these Positions at a Facility gets no drop-only tabs there. (A JTAC hands a
 // line back from the Strip's menu, which needs no tab.)
-const HOLDS_ONLY_NO_DROP_TABS = ['JTAC'];
+const HOLDS_ONLY_NO_DROP_TABS = [ROLES.JTAC]; // roles (DES-ROLES §4.2)
 
 export function computePositionTabs(bays, signedOnPositionIds) {
   const signedOn = new Set(signedOnPositionIds || []);
@@ -82,7 +84,7 @@ export function computePositionTabs(bays, signedOnPositionIds) {
   // A Facility where every signed-on Position is a "no drop tabs" one offers no other Position's tab.
   for (const facilityId of [...signedOnFacilities]) {
     const signedOnHere = [...new Set((bays || []).filter(b => b.facilityId === facilityId && signedOn.has(b.positionId)).map(b => b.positionId))];
-    if (signedOnHere.length > 0 && signedOnHere.every(p => HOLDS_ONLY_NO_DROP_TABS.includes(p))) signedOnFacilities.delete(facilityId);
+    if (signedOnHere.length > 0 && signedOnHere.every(p => HOLDS_ONLY_NO_DROP_TABS.includes(roleOf(p)))) signedOnFacilities.delete(facilityId);
   }
   const signedOnFacilitiesWithTabs = signedOnFacilities;
 
@@ -288,9 +290,7 @@ function _decoratePositionTab(tab, positionId, signedOn) {
     // Colour only for the combination that carries a warning (LC with a non-local Position, crc-sync docs/adr/0105,
     // 0110): any other combination is just how the work is split, and an amber mark on every tab of a controller who
     // holds several Positions says nothing (human, 2026-10-05).
-    const warns = positionId === LOCAL_POSITION ? combinedHere.some(id => NON_LOCAL.includes(id))
-      : NON_LOCAL.includes(positionId) && combinedHere.includes(LOCAL_POSITION);
-    if (warns) tab.classList.add('efsp-position-tab-combined');
+    if (isCombinedAtLocal(positionId, combinedHere)) tab.classList.add('efsp-position-tab-combined');
   }
 }
 

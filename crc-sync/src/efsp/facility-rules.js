@@ -27,6 +27,21 @@ const { canReceive } = require('./receipt-bay');
  * @param {(flightDataId:string, forFacilityId:string) => object} deps.regimeLocator the TOFI regime locator (regime-locator.js)
  * @param {{namesToIcao:(theater:string|null)=>Record<string,string>}} deps.airfields the airfield index (src/airfields.js)
  */
+/**
+ * The `handoffTargets` rule over a facility config: where the acting Position may hand a Strip of `stripType`
+ * ({facilityId, positionId}[]), the topology's targets in the strip type's direction that can hold the replica
+ * (receipt-bay.js). Exported so the unit tests' full-rules.mjs uses this very rule.
+ */
+function handoffTargetsOf(facilityConfig) {
+  return (actingPositionId, stripType) => {
+    const direction = authority.handoffDirectionOf(stripType);
+    if (!direction) return [];
+    return facilityConfig.topology.handoffTargetsFor(actingPositionId, direction).filter(t => canReceive({
+      bays: facilityConfig.getBaysFor(t.positionId, t.facilityId), role: facilityConfig.roleOf(t.positionId), stripType,
+    }));
+  };
+}
+
 function buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores, regimeLocator, airfields }) {
   const { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore = null } = stores;
   // docs/adr/0111 §3: a field we run is one a Facility config names, or a carrier hull.
@@ -68,13 +83,7 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // DES-ROLES §4.2a: where the acting Position may hand a Strip of `stripType` ({facilityId, positionId}[]), from the
     // topology keys in the direction the strip type's family names; [] for a strip type that is not coordinated. A target
     // that could not hold the replica (receipt-bay.js, the accept's own placement rule) is left out (ROLES-PLAN-S4 S7).
-    handoffTargets: (actingPositionId, stripType) => {
-      const direction = authority.handoffDirectionOf(stripType);
-      if (!direction) return [];
-      return facilityConfig.topology.handoffTargetsFor(actingPositionId, direction).filter(t => canReceive({
-        bays: facilityConfig.getBaysFor(t.positionId, t.facilityId), role: facilityConfig.roleOf(t.positionId), stripType,
-      }));
-    },
+    handoffTargets: handoffTargetsOf(facilityConfig),
     consolidatedAt: (positionId) => positionStore.consolidatedAt(positionId),
     handBackTo: (positionId) => positionStore.handBackTo(positionId),
     canMutate:           (actingPositionId, opKind) => permissionRules.canMutate(actingPositionId, opKind),
@@ -201,4 +210,4 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
   };
 }
 
-module.exports = { buildFacilityRules };
+module.exports = { buildFacilityRules, handoffTargetsOf };

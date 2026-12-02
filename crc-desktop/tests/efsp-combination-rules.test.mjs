@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import {
   combinationLine, combinationOf, formatFrequencies, hatRows, luawInUse, vacatedBetween,
 } from '../app/public/js/panels/efsp/combination-rules.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The rules count a Position by its role (DES-ROLES §4.2), read from the snapshot's topology.
+setFacilityTopology(shippedTopology());
 
 // crc-sync docs/adr/0105 (H104): the words and the rules behind the COMBINED line, the offer and the frequencies.
 
@@ -61,7 +66,7 @@ const lcGone = { positionId: 'LC', facilityId: 'INCIRLIK', primary: null, observ
 
 test('a hat row is made for the Primary of the Position the offer is on, with the count and callsigns', () => {
   const strips = [strip('LC'), strip('LC'), strip('LC', { state: 'DROPPED' })];
-  const rows = hatRows([ap([{ positionId: 'LC', count: 2, onRunway: 0, observersFirst: false }]), lcGone], 'me', strips, ['AP'],
+  const rows = hatRows([ap([{ positionId: 'LC', facilityId: 'INCIRLIK', count: 2, onRunway: 0, observersFirst: false }]), lcGone], 'me', strips, ['AP'],
     { callsignOf: (s) => 'VIPER1' });
   assert.equal(rows.length, 1);
   assert.equal(rows[0].kind, 'take');
@@ -73,7 +78,7 @@ test('a hat row is made for the Primary of the Position the offer is on, with th
 });
 
 test('an Observer of the offered-to Position, or another controller, is never offered the hat', () => {
-  const offer = [{ positionId: 'LC', count: 1, onRunway: 0, observersFirst: false }];
+  const offer = [{ positionId: 'LC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }];
   const asObserver = { ...ap(offer), primary: { controllerId: 'x' }, observers: [{ controllerId: 'me' }] };
   assert.deepEqual(hatRows([asObserver, lcGone], 'me', [strip('LC')], []), []);
   assert.deepEqual(hatRows([ap(offer), lcGone], 'someone-else', [strip('LC')], ['AP']), []);
@@ -81,17 +86,17 @@ test('an Observer of the offered-to Position, or another controller, is never of
 });
 
 test('an offer is severe when a Strip is on the runway, and says so', () => {
-  const rows = hatRows([ap([{ positionId: 'LC', count: 2, onRunway: 1, observersFirst: false }]), lcGone], 'me', [strip('LC'), strip('LC')], ['AP']);
+  const rows = hatRows([ap([{ positionId: 'LC', facilityId: 'INCIRLIK', count: 2, onRunway: 1, observersFirst: false }]), lcGone], 'me', [strip('LC'), strip('LC')], ['AP']);
   assert.equal(rows[0].severe, true);
   assert.match(rows[0].text, /1 on the runway/);
   assert.doesNotMatch(rows[0].text, /¶/);
 });
 
 test('GC offered to LC\'s Primary, and CD to GC\'s Primary, carry no rule text (T26)', () => {
-  const lc = { positionId: 'LC', facilityId: 'INCIRLIK', primary: { controllerId: 'me' }, observers: [], hatOffers: [{ positionId: 'GC', count: 3, onRunway: 0, observersFirst: false }] };
+  const lc = { positionId: 'LC', facilityId: 'INCIRLIK', primary: { controllerId: 'me' }, observers: [], hatOffers: [{ positionId: 'GC', facilityId: 'INCIRLIK', count: 3, onRunway: 0, observersFirst: false }] };
   const [gc] = hatRows([lc], 'me', [strip('GC'), strip('GC'), strip('GC')], ['LC'], { callsignOf: () => 'X' });
   assert.equal(gc.text, 'GC is unstaffed with 3 Strips (X, X, X). Take GC as well?');
-  const gcP = { positionId: 'GC', facilityId: 'INCIRLIK', primary: { controllerId: 'me' }, observers: [], hatOffers: [{ positionId: 'CD', count: 1, onRunway: 0, observersFirst: false }] };
+  const gcP = { positionId: 'GC', facilityId: 'INCIRLIK', primary: { controllerId: 'me' }, observers: [], hatOffers: [{ positionId: 'CD', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }] };
   const [cd] = hatRows([gcP], 'me', [strip('CD')], ['GC'], { callsignOf: () => 'X' });
   assert.equal(cd.text, 'CD is unstaffed with 1 Strip (X). Take CD as well?');
   assert.doesNotMatch(cd.text, /¶/);
@@ -107,7 +112,7 @@ test('an Observer of a Position with no Primary and Strips is asked "Take it?"; 
 });
 
 test('"Not now" and a self-vacated Position hide a row until its count or runway count grows', () => {
-  const offer = (count, onRunway = 0) => [ap([{ positionId: 'LC', count, onRunway, observersFirst: false }]), lcGone];
+  const offer = (count, onRunway = 0) => [ap([{ positionId: 'LC', facilityId: 'INCIRLIK', count, onRunway, observersFirst: false }]), lcGone];
   const strips = (n) => Array.from({ length: n }, () => strip('LC'));
   const hidden = new Map([['LC', { count: 2, onRunway: 0 }]]);
   assert.equal(hatRows(offer(2), 'me', strips(2), ['AP'], { hidden }).length, 0);
@@ -117,7 +122,7 @@ test('"Not now" and a self-vacated Position hide a row until its count or runway
 });
 
 test('an offer for a Position this controller already holds is not shown', () => {
-  assert.deepEqual(hatRows([ap([{ positionId: 'LC', count: 1, onRunway: 0, observersFirst: false }])], 'me', [strip('LC')], ['AP', 'LC']), []);
+  assert.deepEqual(hatRows([ap([{ positionId: 'LC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }])], 'me', [strip('LC')], ['AP', 'LC']), []);
 });
 
 test('vacatedBetween names what the controller left', () => {
@@ -132,4 +137,18 @@ test('the Acting As list names the Primary only when it is someone else', async 
   assert.equal(heldByOtherText({ primary: { controllerId: 'a', controllerName: 'Me' } }, 'a'), '');
   assert.equal(heldByOtherText({ primary: null }, 'a'), '');
   assert.equal(heldByOtherText(null, 'a'), '');
+});
+
+// DES-ROLES slice 4 (ADR 0172 §4): a consolidation list may name another Facility's Position, so the sign-on goes to the
+// offered Position's Facility, named on the offer; never the taker's own.
+test('a hat offer of another Facility\'s Position signs on to that Facility; an offer naming none builds nothing', () => {
+  const ctr = (offers) => ({ positionId: 'CTR', facilityId: 'CENTER', primary: { controllerId: 'me' }, observers: [], hatOffers: offers });
+  const gciGone = { positionId: 'GCI', facilityId: 'TACTICAL', primary: null, observers: [], hatOffers: [] };
+  const [row, ...rest] = hatRows([ctr([{ positionId: 'GCI', facilityId: 'TACTICAL', count: 1, onRunway: 0, observersFirst: false }]), gciGone],
+    'me', [strip('GCI')], ['CTR']);
+  assert.deepEqual(rest, []);
+  assert.equal(row.kind, 'take');
+  assert.equal(row.positionId, 'GCI');
+  assert.equal(row.facilityId, 'TACTICAL');
+  assert.deepEqual(hatRows([ctr([{ positionId: 'GCI', count: 1, onRunway: 0, observersFirst: false }]), gciGone], 'me', [strip('GCI')], ['CTR']), []);
 });

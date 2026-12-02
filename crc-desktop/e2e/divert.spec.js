@@ -55,11 +55,12 @@ async function seedOverflight(page, callsign, position = 'CTR', facilityId = 'CE
   });
 }
 
-async function handOff(from, callsign, toPositionId) {
+/** CTR's ARRIVAL goes to AP (INCIRLIK) or the Marshal (CARRIER): the Facility pick, nothing preselected (DES-ROLES §4.2a). */
+async function handOff(from, callsign, toFacilityId) {
   await startAction(stripByCallsign(from, callsign), 'Coordinate…');
   const popover = from.locator('.efsp-coordinate-popover');
   await popover.locator('.efsp-coordinate-primitive-select').selectOption('HANDOFF');
-  if (toPositionId !== 'AP') await popover.locator('.efsp-coordinate-target-select').selectOption(toPositionId);
+  await popover.locator('.efsp-coordinate-facility-select').selectOption(toFacilityId);
   await popover.locator('.efsp-coordinate-send-btn').dispatchEvent('click');
 }
 
@@ -79,7 +80,7 @@ test('an overflight diverted to Incirlik becomes an arrival on the same Strip, s
     await expect(chip).toContainText('LTAG');
     await expect(chip.locator('s.efsp-divert-old')).toHaveText('OSDI');
     await shot(ctr, '01-diverted-to-incirlik');
-    await handOff(ctr, callsign, 'AP');
+    await handOff(ctr, callsign, 'INCIRLIK');
     await expect.poll(async () => (await recordAt(ap, callsign, 'INCIRLIK') || {}).stripType).toBe('ARRIVAL');
   } finally {
     await dropStrips(ctr, [callsign]);
@@ -96,7 +97,7 @@ test('an overflight diverted to the carrier becomes an arrival that CV_MARSHAL t
     await divert(ctr, callsign, { destination: 'CVN-72' });
     await expect.poll(async () => (await recordAt(ctr, callsign, 'CENTER') || {}).stripType).toBe('ARRIVAL');
     await goBay(ctr, 'CTR', 'ctr-enroute');
-    await handOff(ctr, callsign, 'CV_MARSHAL');
+    await handOff(ctr, callsign, 'CARRIER');
     await expect.poll(async () => (await recordAt(cv, callsign, 'CARRIER') || {}).state).toBeTruthy();
     await goBay(cv, 'CV_MARSHAL', 'cv-marshal-coordination');
     await cv.locator('.efsp-strip', { hasText: callsign }).first().getByRole('button', { name: /accept/i }).first().click();

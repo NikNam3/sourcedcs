@@ -111,6 +111,8 @@ test('S-L16 W5: retyping a shown estimate accepts it as the actual', async ({ pa
   }
 });
 
+// FAA 7110.65 ¶5-4-5: AP hands an ARRIVAL back to CTR (CENTER's arrivalFrom). AP's ARRIVAL goes to CTR or the
+// carrier's Marshal, two Facilities, so the picker asks: CENTER, whose one receiver is CTR (DES-ROLES §4.2a).
 test('U2: a HANDOFF proposal to CTR announces a new Strip at CTR, even to one controller holding AP and CTR', async ({ browser }) => {
   const page = await controller(browser, { signedOn: ['AP'], facilityId: 'INCIRLIK', controller: 'uia-combo' });
   await page.evaluate(() => crc.ws.sendEfspSetPositions('CENTER', ['CTR']));
@@ -121,7 +123,12 @@ test('U2: a HANDOFF proposal to CTR announces a new Strip at CTR, even to one co
     await startAction(s, 'Coordinate…');
     const popover = page.locator('.efsp-coordinate-popover');
     await popover.locator('.efsp-coordinate-primitive-select').selectOption('HANDOFF');
-    await popover.locator('.efsp-coordinate-send-btn').dispatchEvent('click');
+    const send = popover.locator('.efsp-coordinate-send-btn');
+    await expect(send, 'nothing preselected').toBeDisabled();
+    await popover.locator('.efsp-coordinate-facility-select').selectOption('CENTER');
+    await expect(popover.locator('.efsp-coordinate-receiver')).toHaveText('CTR');
+    await expect(send).toHaveText('Hand off to CTR');
+    await send.dispatchEvent('click');
     const ctrTab = page.locator('.efsp-position-tab[data-position-id="CTR"]');
     await expect(ctrTab.locator('.efsp-tab-new-dot, .efsp-tab-new'), 'CTR\'s tab says a Strip arrived').toBeVisible({ timeout: 10000 });
     await ctrTab.click();

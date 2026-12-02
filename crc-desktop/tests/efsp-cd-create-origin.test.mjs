@@ -8,6 +8,13 @@ import './helpers/client-env.mjs';
 
 const ws = await import('../app/public/js/panels/efsp/efsp-ws.js');
 const { _availableCreateStripOrigins } = await import('../app/public/js/panels/efsp/panel/create-strip.js');
+const { setFacilityTopology } = await import('../app/public/js/panels/efsp/facility-topology.js');
+const { shippedTopology } = await import('./helpers/topology-fixture.mjs');
+// The origins are keyed by role (DES-ROLES §4.2): a Position's role comes from the snapshot's topology.
+setFacilityTopology(shippedTopology());
+const { shippedBays } = await import('./helpers/server-config.mjs');
+const { applyEfspSnapshot } = await import('../app/public/js/panels/efsp/efsp-state.js');
+applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays: shippedBays() }); // the origins read the Position's Bays
 
 test('CD signed on: the bar offers CD · Departure in cd-pending-clearance, starting PENDING_CLEARANCE', () => {
   ws.sendEfspSetPositions('INCIRLIK', ['CD']);

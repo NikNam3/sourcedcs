@@ -4,9 +4,9 @@
 // PROPOSE / ACCEPT / REJECT / STAND_BY / CANCEL on the sender's Strip, and the four `receive*` calls a peer Board
 // makes on this one. BoardStore's `receiveCoordination*` delegate here.
 
-const { deepClone, trackDegradationRefusal, mintReplica } = require('./strip-util');
+const { deepClone, mintReplica } = require('./strip-util');
 const { warn } = require('../warnings');
-const { handoffGuardRefusal } = require('../handoff-guards');
+const { offerRefusal } = require('../handoff-offer');
 const { holdingBay } = require('../receipt-bay');
 
 class Coordination {
@@ -142,7 +142,7 @@ class Coordination {
     // holds both ends (ADR 0162); POINT_OUT, TRAFFIC, OPERATIONAL_REQUEST and AIT go to any Position that takes them.
     if (primitive === 'HANDOFF' && !this._rules.handoffTargets(actingPositionId, strip.stripType)
       .some(t => t.facilityId === op.toFacilityId && t.positionId === op.toPositionId)) {
-      return { ok: false, reason: 'NOT_IN_TOPOLOGY', detail: `${op.toPositionId} is not where ${actingPositionId} hands a ${strip.stripType}`, strip };
+      return { ok: false, reason: 'NOT_IN_TOPOLOGY', detail: `${op.toPositionId} is not where ${actingPositionId} hands ${/^[AEIOU]/.test(strip.stripType) ? 'an' : 'a'} ${strip.stripType}`, strip };
     }
     // docs/adr/0101 (DR-3): a Position answers only the primitives its grant holds (the carrier Marshal takes a HANDOFF
     // and nothing else, so a POINT_OUT proposed to it would mint a replica nobody could answer).
@@ -150,17 +150,14 @@ class Coordination {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `${op.toPositionId} does not take a ${primitive}`, strip };
     }
 
-    // Track-degradation soft interlock (guide §4.6 rule 5): CST/FAIL/IF/NT/
-    // TRK force verbal coordination; a non-empty note is the electronic
-    // stand-in for "verbal coordination occurred" (docs/adr/0019).
+    // Track-degradation soft interlock (guide §4.6 rule 5): CST/FAIL/IF/NT/TRK force verbal coordination; a non-empty
+    // note is the electronic stand-in for "verbal coordination occurred" (docs/adr/0019). Then, for a HANDOFF, the
+    // handoff guards at the offer (docs/adr/0122 §6), keyed on the receiving Position. ../handoff-offer.js, which the
+    // cross-Facility DEPARTED press's status runs too.
     const flightData = this._flightDataStore.getFlightData(strip.flightDataId);
-    const degradation = trackDegradationRefusal(flightData, op.note, strip);
-    if (degradation) return degradation;
-    // docs/adr/0122 §6: the handoff guards at the offer (ADR 0120's seam), keyed on the receiving Position.
-    if (this._control.modelOfPrimitive(primitive) === 'STEPS') {
-      const guard = handoffGuardRefusal({ phase: 'OFFER', strip, flightData, receivingFacilityId: op.toFacilityId, receivingPositionId: op.toPositionId });
-      if (guard) return { ok: false, reason: guard.reason, detail: guard.detail, strip };
-    }
+    const offered = offerRefusal({ strip, flightData, note: op.note, steps: this._control.modelOfPrimitive(primitive) === 'STEPS',
+      receivingFacilityId: op.toFacilityId, receivingPositionId: op.toPositionId });
+    if (offered) return offered;
     const released = op.released !== false;
 
     const now = this._clock.now();

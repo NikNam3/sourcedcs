@@ -9,12 +9,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BLOCK_MAPS } from '../app/public/js/panels/efsp/strip-template.js';
-import { COMPACT_BLOCKS_BY_POSITION, COMPACT_BLOCKS_BY_STRIP_TYPE, compactBlocksFor, faceLayoutFor, fieldSpanFor, MTR_BLOCKS_BY_POSITION, leadingFlightName, isCarrierStrip, CASE_I_HIDDEN_BLOCKS, faceRowStartsFor, WHEN_SET_BLOCKS, ALTITUDE_FIELD_SPANS } from '../app/public/js/panels/efsp/strip-fields.js';
+import { COMPACT_BLOCKS_BY_ROLE, COMPACT_BLOCKS_BY_STRIP_TYPE, compactBlocksFor, faceLayoutFor, fieldSpanFor, MTR_BLOCKS_BY_ROLE, leadingFlightName, isCarrierStrip, CASE_I_HIDDEN_BLOCKS, faceRowStartsFor, WHEN_SET_BLOCKS, ALTITUDE_FIELD_SPANS } from '../app/public/js/panels/efsp/strip-fields.js';
 import { hasMtrData, mtrLostCommsAdvisory } from '../app/public/js/panels/efsp/mtr-advisory.js';
 import { setAirportSurfacePositions } from '../app/public/js/airport-surface.js';
 import { FULL_ROW_BLOCKS, oneLine } from '../app/public/js/panels/efsp/route-row.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 
-const everyList = () => Object.entries(COMPACT_BLOCKS_BY_POSITION)
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
+
+const everyList = () => Object.entries(COMPACT_BLOCKS_BY_ROLE)
   .flatMap(([stripType, byPos]) => Object.entries(byPos).map(([positionId, list]) => ({ stripType, positionId, list })));
 
 test('every field a Position shows is a Block its strip type actually has', () => {
@@ -110,7 +115,7 @@ test('FREQ only where a controller works more than one frequency', () => {
 
 test('STATE is on no Strip — the tab header says it', () => {
   for (const stripType of Object.keys(BLOCK_MAPS)) {
-    for (const positionId of [...Object.keys(COMPACT_BLOCKS_BY_POSITION[stripType] || {}), undefined]) {
+    for (const positionId of [...Object.keys(COMPACT_BLOCKS_BY_ROLE[stripType] || {}), undefined]) {
       const list = compactBlocksFor(stripType, positionId);
       assert.equal(list.includes('25') || list.includes('M25'), false, `${stripType} at ${positionId}`);
     }
@@ -125,7 +130,7 @@ test('a Position no list names falls back to its strip type, filtered to the str
 
 // ── §9.4 MTR group (crc-sync's docs/adr/0062) ────────────────────────────────
 
-const everyMtrList = () => Object.entries(MTR_BLOCKS_BY_POSITION)
+const everyMtrList = () => Object.entries(MTR_BLOCKS_BY_ROLE)
   .flatMap(([stripType, byPos]) => Object.entries(byPos).map(([positionId, list]) => ({ stripType, positionId, list })));
 const flightDataWithMtr = (mtr) => ({ military: { mtr }, clearance: { altitude: { entries: [] } } });
 
@@ -153,11 +158,11 @@ test('M11 is prominent: the exit fix and estimate come before the entry fields',
 });
 
 test('GC, LC and MISSION get no MTR group', () => {
-  for (const stripType of Object.keys(MTR_BLOCKS_BY_POSITION)) {
-    assert.equal(MTR_BLOCKS_BY_POSITION[stripType].GC, undefined, `${stripType} GND`);
-    assert.equal(MTR_BLOCKS_BY_POSITION[stripType].LC, undefined, `${stripType} TWR`);
+  for (const stripType of Object.keys(MTR_BLOCKS_BY_ROLE)) {
+    assert.equal(MTR_BLOCKS_BY_ROLE[stripType].GC, undefined, `${stripType} GND`);
+    assert.equal(MTR_BLOCKS_BY_ROLE[stripType].LC, undefined, `${stripType} TWR`);
   }
-  assert.equal(MTR_BLOCKS_BY_POSITION.MISSION, undefined);
+  assert.equal(MTR_BLOCKS_BY_ROLE.MISSION, undefined);
 });
 
 test('compactBlocksFor without flight data, or with one that has no MTR, is exactly what it was', () => {
@@ -170,7 +175,7 @@ test('compactBlocksFor without flight data, or with one that has no MTR, is exac
 
 test('any one MTR field brings the group — the trigger is not the designator', () => {
   const list = Array.from(compactBlocksFor('DEPARTURE', 'CTR', flightDataWithMtr({ exitFix: 'F' })));
-  assert.deepEqual(list.slice(-MTR_BLOCKS_BY_POSITION.DEPARTURE.CTR.length), Array.from(MTR_BLOCKS_BY_POSITION.DEPARTURE.CTR));
+  assert.deepEqual(list.slice(-MTR_BLOCKS_BY_ROLE.DEPARTURE.CTR.length), Array.from(MTR_BLOCKS_BY_ROLE.DEPARTURE.CTR));
   assert.deepEqual(Array.from(compactBlocksFor('DEPARTURE', 'LC', flightDataWithMtr({ exitFix: 'F' }))), Array.from(compactBlocksFor('DEPARTURE', 'LC')));
 });
 
@@ -260,7 +265,7 @@ test('a VFR strip shows callsign, type, code, VFR/ALT, HDG, SPEED, and RWY at an
 test('ATIS (10) is on every ARRIVAL face and on a DEPARTURE at GC and LC', () => {
   assert.deepEqual(BLOCK_MAPS.ARRIVAL['10'].target, BLOCK_MAPS.DEPARTURE['10'].target);
   assert.equal(BLOCK_MAPS.ARRIVAL['10'].label, 'ATIS');
-  for (const positionId of [...Object.keys(COMPACT_BLOCKS_BY_POSITION.ARRIVAL), 'NOLIST', null]) {
+  for (const positionId of [...Object.keys(COMPACT_BLOCKS_BY_ROLE.ARRIVAL), 'NOLIST', null]) {
     assert.ok(compactBlocksFor('ARRIVAL', positionId, null).includes('10'), `ARRIVAL at ${positionId}`);
   }
   for (const positionId of ['GC', 'LC']) {

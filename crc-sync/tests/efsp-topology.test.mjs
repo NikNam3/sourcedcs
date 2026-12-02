@@ -26,7 +26,7 @@ const topology = shipped.topology;
 test('shipped: departure and arrival targets', () => {
   assert.deepEqual(topology.handoffTargetsFor('AP', 'DEPARTURE'), [at('CENTER', 'CTR')]);
   assert.deepEqual(topology.handoffTargetsFor('CTR', 'ARRIVAL'), [at('INCIRLIK', 'AP'), at('CARRIER', 'CV_MARSHAL')]);
-  assert.deepEqual(topology.handoffTargetsFor('AP', 'ARRIVAL'), [at('CARRIER', 'CV_MARSHAL')]);
+  assert.deepEqual(topology.handoffTargetsFor('AP', 'ARRIVAL'), [at('CENTER', 'CTR'), at('CARRIER', 'CV_MARSHAL')]);
   assert.deepEqual(topology.handoffTargetsFor('AP', 'BOTH'), [at('CENTER', 'CTR'), at('CARRIER', 'CV_MARSHAL')]);
   assert.deepEqual(topology.handoffTargetsFor('LC', 'DEPARTURE'), []);
   assert.deepEqual(topology.handoffTargetsFor('CTR', 'DEPARTURE'), []);

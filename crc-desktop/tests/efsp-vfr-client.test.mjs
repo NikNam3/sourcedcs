@@ -15,6 +15,11 @@ import {
 } from '../app/public/js/panels/efsp/flight-following.js';
 import { atcRelation } from '../app/public/js/atc-scope.js';
 import { latestFromServer } from '../app/public/js/picture.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 
 const server = serverConfig.permission;
 const SERVER_OPS = serverConfig.opsByPosition(); // the server's answers per shipped Position (its tables are keyed by role)

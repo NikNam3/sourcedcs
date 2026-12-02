@@ -340,6 +340,9 @@
    "facilityRunwayTrueDeg",
    "runwayEndKey"
   ],
+  "panels/efsp/acting-as-model.js": [
+   "actingAsModel"
+  ],
   "panels/efsp/airspace-calendar.js": [
    "_resetAirspaceCalendarForTest",
    "applyAirspaceCalendar",
@@ -350,12 +353,12 @@
   ],
   "panels/efsp/airspace-capabilities.js": [
    "AIRSPACE_ROWS",
-   "CARRIER_STATE_EDITORS",
+   "CARRIER_STATE_EDITOR_ROLES",
    "CLASS_ROWS",
-   "FACILITY_POSITIONS",
-   "MRU_POSITIONS",
+   "MRU_ROLES",
    "TRANSIT_TYPES",
    "airspaceRowOf",
+   "allFacilityIds",
    "authorityFor",
    "controllingChoicesFor",
    "controllingPositionFor",
@@ -619,15 +622,21 @@
    "renderBayDescriptorView"
   ],
   "panels/efsp/bay/authority-mirror.js": [
-   "AIRSPACE_ENTRY_POSITIONS",
-   "CARRIER_HANDOFF_STRIP_TYPE",
-   "CARRIER_HANDOFF_TARGET",
-   "CONVERT_TO_ARRIVAL_POSITIONS",
-   "COORDINATION_TARGETS",
+   "AIRSPACE_ENTRY_ROLES",
+   "CONVERT_TO_ARRIVAL_ROLES",
    "HAND_BACK_TO",
+   "PRIMITIVES_PROPOSED",
+   "PRIMITIVES_TAKEN",
    "TOFI_ANSWERED_BY",
-   "TOFI_COUNTERPARTS",
-   "canHandOffToCarrier"
+   "approvesAirspaceEntry",
+   "convertsToArrival",
+   "coordinationTargetsFor",
+   "handBackTargetsFor",
+   "hasCoordinationTargets",
+   "proposesPrimitive",
+   "takesPrimitive",
+   "tofiAnswerersFor",
+   "tofiTargetsFor"
   ],
   "panels/efsp/bay/block-edit.js": [
    "_blockLabel",
@@ -659,6 +668,16 @@
   "panels/efsp/bay/drag.js": [
    "_efspDrag",
    "_onStripPointerDown"
+  ],
+  "panels/efsp/bay/nla-button.js": [
+   "pressNlaButton"
+  ],
+  "panels/efsp/bay/nla-press.js": [
+   "UNKNOWN_FACILITY",
+   "handoffPressLabel",
+   "nlaPickOp",
+   "nlaPress",
+   "transferChoiceTargets"
   ],
   "panels/efsp/bay/open-bays.js": [
    "_isPseudoBayId",
@@ -709,6 +728,7 @@
    "_coordinationStateWord",
    "_dispatchCoordination",
    "_openCoordinatePopover",
+   "coordinationMenuTitle",
    "coordinationSendLabel"
   ],
   "panels/efsp/bay/popovers/divert.js": [
@@ -726,6 +746,10 @@
   ],
   "panels/efsp/bay/popovers/marsa.js": [
    "_openMarsaPopover"
+  ],
+  "panels/efsp/bay/popovers/receiver-pick.js": [
+   "_openReceiverPickPopover",
+   "receiverPickSendLabel"
   ],
   "panels/efsp/bay/popovers/remarks.js": [
    "REMARKS_MAX_LENGTH",
@@ -778,6 +802,14 @@
   "panels/efsp/bay/strip-signer.js": [
    "setStripSigner",
    "stripSigner"
+  ],
+  "panels/efsp/bay/target-picker-view.js": [
+   "buildTargetPicker"
+  ],
+  "panels/efsp/bay/target-picker.js": [
+   "chooseFacility",
+   "choosePosition",
+   "targetPickerModel"
   ],
   "panels/efsp/board-data.js": [
    "efspStrips",
@@ -874,7 +906,7 @@
    "getEfspCarrier"
   ],
   "panels/efsp/combination-rules.js": [
-   "LOCAL_POSITION",
+   "LOCAL_ROLE",
    "LUAW_WHILE_COMBINED_TEXT",
    "NON_LOCAL",
    "combinationLine",
@@ -883,6 +915,7 @@
    "formatFrequency",
    "hatRows",
    "heldByOtherText",
+   "isCombinedAtLocal",
    "luawInUse",
    "vacatedBetween"
   ],
@@ -931,7 +964,7 @@
   "panels/efsp/divert-rules.js": [
    "DIVERTABLE_STATES",
    "DIVERT_FIELDS",
-   "DIVERT_POSITIONS",
+   "DIVERT_ROLES",
    "buildDivertOp",
    "divertChipFor",
    "divertOffer"
@@ -1015,6 +1048,7 @@
    "DOUBLE_TAP_MS",
    "FINAL_STATE_OWNERS",
    "FINAL_TRANSFER_LABELS",
+   "HANDOFF_DIRECTION",
    "HOLDER_WORKS_EVERY_STATE",
    "LAUNCH_STATE_OWNERS",
    "MISSION_STATE_OWNERS",
@@ -1156,12 +1190,17 @@
    "parseEntryBlock"
   ],
   "panels/efsp/facility-topology.js": [
-   "FACILITY_POSITIONS",
-   "RANGES_FACILITY_ID",
    "allFacilityIds",
+   "facilityIds",
    "facilityOfPosition",
+   "handoffTargetsFor",
+   "hasTopology",
    "positionsOf",
-   "shippedFacilityIds"
+   "positionsWithRole",
+   "receivesStripType",
+   "roleOf",
+   "setFacilityTopology",
+   "tofiPartnersOf"
   ],
   "panels/efsp/flag-writer.js": [
    "_resetFlagWriterForTest",
@@ -1198,7 +1237,7 @@
    "ASSIGNMENT_KINDS",
    "ASSIGNMENT_LABELS",
    "FORMATION_GROUND_STATES",
-   "FORMATION_POSITIONS",
+   "FORMATION_ROLES",
    "FORMATION_STRIP_TYPES",
    "buildJoinOp",
    "buildSplitOp",
@@ -1337,6 +1376,7 @@
    "renderMarshalCircle"
   ],
   "panels/efsp/marshal-panel.js": [
+   "_advance",
    "initMarshalPanel",
    "renderMarshal"
   ],
@@ -1384,6 +1424,10 @@
    "getControlAttestation",
    "noteAttestationRefusal"
   ],
+  "panels/efsp/panel/create-strip-origins.js": [
+   "createStripOriginsFor",
+   "ifrStripTypesAt"
+  ],
   "panels/efsp/panel/create-strip.js": [
    "_availableCreateStripOrigins",
    "_createStripOrigin",
@@ -1401,6 +1445,7 @@
    "_wireCreateStrip",
    "convertStripToArrival",
    "createStripFromFiledPlan",
+   "createStripOriginsFor",
    "ifrStripTypesAt",
    "reloadEfspStereoRoutes"
   ],
@@ -1540,13 +1585,17 @@
   ],
   "panels/efsp/pattern-rules.js": [
    "PATTERN_CONVERSIONS",
-   "PATTERN_POSITION",
+   "PATTERN_ROLE",
    "PATTERN_STATE",
    "STATE_DISPLAY_LABELS",
    "VFR_PATTERN_MOVES",
    "patternConversionBlockedBy",
    "patternConversionsFor",
    "stateDisplayLabel"
+  ],
+  "panels/efsp/roles.js": [
+   "ROLES",
+   "isRole"
   ],
   "panels/efsp/route-row.js": [
    "FULL_ROW_BLOCKS",
@@ -1567,6 +1616,7 @@
    "runwayForStrip",
    "runwayStatusActionsFor",
    "runwayStatusAlertsFor",
+   "runwayStatusOwns",
    "runwayStatusReasonFor",
    "runwayStatusSignatureFor",
    "runwayStatusSubjectFor",
@@ -1593,7 +1643,7 @@
   "panels/efsp/sfa-state.js": [
    "FINAL_HANDOFF_LABEL",
    "FINAL_HANDOFF_SENDERS",
-   "FINAL_RECEIVER",
+   "FINAL_RECEIVER_ROLE",
    "SFA_USE",
    "finalHandoffOffered",
    "finalHandoffOp",
@@ -1609,7 +1659,8 @@
    "isObserverAt",
    "observerKeys",
    "setObserverKeys",
-   "setSignedOnAt"
+   "setSignedOnAt",
+   "signedOnFacilityIds"
   ],
   "panels/efsp/strip-alerts.js": [
    "ALERT_SLOT_KEYS",
@@ -1651,12 +1702,12 @@
   "panels/efsp/strip-fields.js": [
    "ALTITUDE_FIELD_SPANS",
    "CASE_I_HIDDEN_BLOCKS",
-   "COMPACT_BLOCKS_BY_POSITION",
+   "COMPACT_BLOCKS_BY_ROLE",
    "COMPACT_BLOCKS_BY_STRIP_TYPE",
    "COMPACT_BLOCKS_SHARED",
-   "FACE_ROW_STARTS_BY_POSITION",
+   "FACE_ROW_STARTS_BY_ROLE",
    "FIELD_SPANS",
-   "MTR_BLOCKS_BY_POSITION",
+   "MTR_BLOCKS_BY_ROLE",
    "ORDNANCE_WHEN_SET",
    "VFR_RUNWAY_BLOCK",
    "WHEN_SET_BLOCKS",

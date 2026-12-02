@@ -148,7 +148,7 @@ export function openAirspaceEditor(o) {
   addRow('controllingFacilityId', select('controllingFacilityId', facilityOptions()));
   addRow('controllingPositionId', select('controllingPositionId', positionOptions()));
   fillPositions();
-  addRow('usingFacilityId', select('usingFacilityId', caps.facilityIds().filter(f => f !== 'RANGES'), 'none'));
+  addRow('usingFacilityId', select('usingFacilityId', caps.facilityIds(), 'none'));
   addRow('usingPositionId', input('usingPositionId', { placeholder: 'none' }), `config: ${RESTART_NOTE}`);
   addRow('workingFrequencyMhz', input('workingFrequencyMhz', { inputmode: 'decimal', placeholder: 'MHz' }));
   addRow('controlFrequencyMhz', input('controlFrequencyMhz', { inputmode: 'decimal', placeholder: 'MHz' }));

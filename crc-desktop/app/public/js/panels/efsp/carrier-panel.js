@@ -3,6 +3,7 @@ import { NM_M, projectPos } from '../../geo.js';
 import { getLatestTrack } from '../../picture.js';
 import { correlatedTrackIdForStrip, getEfspStrip } from './efsp-state.js';
 import { CARRIER_HANDOFFS } from './efsp-nla.js';
+import { roleOf } from './facility-topology.js';
 import { nlaAlsoActions } from './nla-also.js';
 import { isCarrierStrip } from './strip-fields.js';
 import { carrierBannerParts, carrierDerivedFor, carrierStateOf, getEfspCarrier } from './carrier-state.js';
@@ -112,7 +113,7 @@ export function carrierExtraNlaButtons(strip) {
   const out = [];
   for (const a of nlaAlsoActions(strip)) {
     const t = a.handoff ? CARRIER_HANDOFFS[a.handoff] : null;
-    if (t && !t.from.includes(strip.ownerPositionId)) continue;
+    if (t && !t.from.includes(roleOf(strip.ownerPositionId))) continue; // `from` names roles (DES-ROLES §4.2)
     const drop = !a.handoff;
     const btn = _cel('button', `efsp-sbtn${drop ? '' : ' efsp-sbtn-go'} efsp-nla-btn${t ? ' efsp-carrier-handoff' : ''}`, a.label);
     if (t) { btn.dataset.carrierHandoff = a.handoff; btn.dataset.carrierTrigger = t.trigger; }

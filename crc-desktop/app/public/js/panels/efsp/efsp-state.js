@@ -8,6 +8,8 @@ import { _replaceMarsa, _resetMarsaState } from './marsa-state.js';
 import { _replaceRunwayStatuses, _resetRunwayStatusState } from './runway-status-state.js';
 import { _resetAlertsState } from './alerts-state.js';
 import { setAirportSurfacePositions } from '../../airport-surface.js';
+import { facilityOfPosition, roleOf, setFacilityTopology } from './facility-topology.js';
+import { ROLES } from './roles.js';
 import { applyFrequencyDelta, getFrequencyRows, positionFrequenciesOf, replaceFrequencyRows, sfaBayInStep } from './frequency-state.js';
 
 // The stores split out of this file (DESK-SPLIT) keep their public names here, so importers read them from one place.
@@ -73,6 +75,8 @@ export function applyEfspSnapshot(msg) {
   for (const s of msg.strips || []) efspStrips.set(s.stripId, s);
   for (const f of msg.flightDataList || []) efspFlightDataList.set(f.flightDataId, f);
   for (const p of msg.positions || []) efspPositions.set(p.positionId, p);
+  // The Facility directory (DES-ROLES §4.7): a snapshot without it (a resync answer) leaves the one held.
+  if (Array.isArray(msg.facilityTopology)) setFacilityTopology(msg.facilityTopology);
   clearCursors(); // a snapshot replaces every position, the Boards' and the stores' (named below)
   for (const [f, seq] of Object.entries(msg.boardSeqByFacility || {})) adoptCursor(boardCursorName(f), { seq });
   for (const [f, epoch] of Object.entries(msg.boardEpochByFacility || {})) adoptCursor(boardCursorName(f), { epoch });
@@ -348,7 +352,8 @@ export function searchEfspStrips(query) {
 // ADR 0080; the panel had nowhere to show the line). The Position tab gets one client-local
 // pseudo-Bay, "WITH AIC/JTAC", listing those lines. Like the search Bay it is not Board state and
 // not a destination: nothing can be dropped on it.
-export const LINES_WITH_OTHERS = { TAC_C2: ['AIC', 'JTAC'] };
+// Keyed by role, naming roles (DES-ROLES §4.2): the owners are the Positions of the same Facility holding them.
+export const LINES_WITH_OTHERS = { [ROLES.TAC_C2]: [ROLES.AIC, ROLES.JTAC] };
 
 export function withOthersBayId(positionId) { return `${positionId}-with`; }
 
@@ -356,10 +361,12 @@ export function isWithOthersBayId(bayId) { return typeof bayId === 'string' && b
 
 /** Live MISSION lines held by the Positions `positionId` has handed lines to, newest first. */
 export function efspLinesWithOthers(positionId) {
-  const owners = LINES_WITH_OTHERS[positionId];
+  const owners = LINES_WITH_OTHERS[roleOf(positionId)];
   if (!owners) return [];
+  const facilityId = facilityOfPosition(positionId);
   return getAllEfspStrips()
-    .filter(s => s.stripType === 'MISSION' && s.state !== 'DROPPED' && owners.includes(s.ownerPositionId))
+    .filter(s => s.stripType === 'MISSION' && s.state !== 'DROPPED' && owners.includes(roleOf(s.ownerPositionId))
+      && facilityOfPosition(s.ownerPositionId) === facilityId)
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
@@ -383,5 +390,6 @@ export function _resetEfspStateForTest() {
   efspPositionLetters = {};
   efspNonOwnerBlockWrites = [];
   setAirportSurfacePositions({});
+  setFacilityTopology(null); // no snapshot yet: the directory is empty and hasTopology() is false again
   efspSelf = null;
 }

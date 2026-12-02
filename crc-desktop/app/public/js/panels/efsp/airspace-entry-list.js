@@ -5,7 +5,7 @@ import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 import { transitRowOffer } from './transit-rules.js';
 import { isVfrFlight } from './vfr.js';
 import { sendTransitOp } from './transit-actions.js';
-import { AIRSPACE_ENTRY_POSITIONS } from './bay/authority-mirror.js';
+import { approvesAirspaceEntry } from './bay/authority-mirror.js';
 import { _isRejectedCoordinationReplica } from './bay/coordination-rules.js';
 import { isUsing } from './airspace-capabilities.js';
 import { markEfspChanged, onEfspChanged } from './efsp-change-bus.js';
@@ -29,7 +29,7 @@ export function approvePathFor(flight, definition) {
     const strip = getEfspStrip(ref.stripId);
     if (!strip || strip.state === 'DROPPED' || _isRejectedCoordinationReplica(strip)) continue;
     const held = getActingPositions(strip.facilityId || ref.facilityId);
-    if (held.includes(strip.ownerPositionId) && AIRSPACE_ENTRY_POSITIONS.includes(strip.ownerPositionId)) {
+    if (held.includes(strip.ownerPositionId) && approvesAirspaceEntry(strip.ownerPositionId)) {
       return { strip, positionId: strip.ownerPositionId };
     }
     const agency = held.find(p => isUsing(definition || {}, p));

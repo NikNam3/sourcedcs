@@ -11,6 +11,10 @@ import { descendants } from './helpers/dom-stub.js';
 import { BLOCK_MAPS } from '../app/public/js/panels/efsp/strip-template.js';
 import { assignmentCellsFor, labelAssignmentFor, labelAssignOps, LABEL_ASSIGN_FIELDS } from '../app/public/js/panels/efsp/label-assign-rules.js';
 
+// The Facility directory the snapshot would carry for this file's made-up Facility (DES-ROLES §4.7).
+const FAC_A_TOPOLOGY = [{ facilityId: 'FAC_A', displayOrder: 1,
+  positions: ['APP_X', 'TWR_Y', 'CD_X', 'OPS_X'].map(positionId => ({ positionId, role: 'AP' })) }];
+
 const strip = (stripId, facilityId, ownerPositionId, over = {}) => ({
   stripId, facilityId, ownerPositionId, stripType: 'ARRIVAL', state: 'INBOUND', bayId: 'b', rev: 1, flightDataId: 'fd1', ...over,
 });
@@ -83,6 +87,7 @@ test('Enter sends one SetBlock per changed cell, in menu order, and nothing for 
 
 async function load() {
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(FAC_A_TOPOLOGY);
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const state = await g.import('panels/efsp/efsp-state.js');
   const menu = await g.import('panels/efsp/label-menu.js');

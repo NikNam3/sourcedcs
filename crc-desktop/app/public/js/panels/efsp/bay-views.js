@@ -5,7 +5,8 @@ import {
 import { parTerminalOp, parTerminalRecorded, parTerminals } from './par-model.js';
 import { carrierFinalDistanceText } from './carrier-final-distance.js';
 import { onEfspChanged } from './efsp-change-bus.js';
-import { FINAL_HANDOFF_LABEL, FINAL_RECEIVER, finalHandoffOffered, finalHandoffOp, sfaBayOf, sfaRows, sfaUnavailableLine } from './sfa-state.js';
+import { FINAL_HANDOFF_LABEL, FINAL_RECEIVER_ROLE, finalHandoffOffered, finalHandoffOp, sfaBayOf, sfaRows, sfaUnavailableLine } from './sfa-state.js';
+import { roleOf } from './facility-topology.js';
 import { getFrequencyState } from './frequency-state.js';
 import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 
@@ -104,7 +105,7 @@ const SFA_USE_TEXT = Object.freeze({ INITIAL_CONTACT: 'INIT', SPARE: 'SPARE' });
 function _receiverStrips(bay) {
   const out = [];
   for (const b of getEfspBays()) {
-    if (b.positionId !== FINAL_RECEIVER || (bay.facilityId && b.facilityId && b.facilityId !== bay.facilityId)) continue;
+    if (roleOf(b.positionId) !== FINAL_RECEIVER_ROLE || (bay.facilityId && b.facilityId && b.facilityId !== bay.facilityId)) continue;
     for (const rackId of b.rackIds || []) out.push(...getEfspRack(b.bayId, rackId));
   }
   return out;
@@ -180,7 +181,7 @@ export function finalHandoffButtons(strip) {
   const btn = document.createElement('button');
   btn.className = 'efsp-sbtn efsp-nla-btn efsp-final-handoff';
   btn.textContent = FINAL_HANDOFF_LABEL;
-  btn.dataset.finalHandoff = FINAL_RECEIVER;
+  btn.dataset.finalHandoff = op.toPositionId;
   btn.addEventListener('pointerdown', (e) => e.stopPropagation());
   btn.addEventListener('click', (e) => {
     e.stopPropagation();

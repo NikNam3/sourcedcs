@@ -872,13 +872,31 @@
   background: #1c2228;
   border: 1px solid #6a5bbf;
 }
-.efsp-coordinate-primitive-select {
+.efsp-coordinate-primitive-select,
+.efsp-coordinate-facility-select,
+.efsp-coordinate-target-select {
   min-height: 32px;
   background: #0e1114;
   border: 1px solid #2a3038;
   color: #d8e0e6;
   font: inherit;
   padding: 4px;
+}
+/* The one receiver shown as text in the picker's place (bay/target-picker-view.js): a select's height, so the line does not jump. */
+.efsp-coordinate-receiver {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px;
+  border: 1px solid transparent;
+  color: #d8e0e6;
+}
+/* The popover is portalled to body, outside #efsp-panel's [hidden] rule. */
+.efsp-coordinate-facility-select[hidden],
+.efsp-coordinate-target-select[hidden],
+.efsp-coordinate-receiver[hidden] {
+  display: none;
 }
 .efsp-coordinate-note {
   min-height: 44px;
@@ -1435,7 +1453,7 @@
 /* §9.4 (crc-sync's docs/adr/0062): the MTR group starts its own row, so it
    lines up Strip to Strip. Every group begins with 9G-MTR (strip-fields.js). */
 .efsp-strip-fields > .efsp-field:has(> .efsp-block-9G-MTR) { grid-column-start: 1; }
-/* A Position's fixed rows (strip-fields.js FACE_ROW_STARTS_BY_POSITION): the row's first field starts in column 1. */
+/* A Position's fixed rows (strip-fields.js FACE_ROW_STARTS_BY_ROLE): the row's first field starts in column 1. */
 .efsp-strip-fields > .efsp-field.efsp-field-row-start { grid-column-start: 1; }
 .efsp-strip .efsp-block-label {
   display: flex;

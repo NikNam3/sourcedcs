@@ -48,7 +48,7 @@ All values are Position ids of **another** Facility, except `consolidation`, whi
 | key (facility file) | shape | meaning | shipped |
 |---|---|---|---|
 | `departureHandoff` | `{ <ownPositionId>: id \| id[] }` | where a departure leaving this Position for another Facility goes | INCIRLIK `{ "AP": "CTR" }` |
-| `arrivalFrom` | `{ <ownPositionId>: id[] }` | who may hand an arrival to this Position | INCIRLIK `{ "AP": ["CTR"] }`; CARRIER `{ "CV_MARSHAL": ["CTR", "AP"] }` |
+| `arrivalFrom` | `{ <ownPositionId>: id[] }` | who may hand an arrival to this Position | INCIRLIK `{ "AP": ["CTR"] }`; CENTER `{ "CTR": ["AP"] }`; CARRIER `{ "CV_MARSHAL": ["CTR", "AP"] }` |
 | `tofiPartners` | `{ <ownPositionId>: id[] }` | the TOFI counterparts of this Position | CENTER `{ "CTR": ["TAC_C2", "GCI"] }`; TACTICAL `{ "TAC_C2": ["CTR"], "GCI": ["CTR"] }` |
 | `consolidation` | `{ <ownPositionId>: id[] }` (existing) | who is offered the hat; may now name another Facility's Position | unchanged |
 
@@ -60,9 +60,9 @@ ARRIVAL `'ARRIVAL'`, OVERFLIGHT `'BOTH'`; every other family `null` (not coordin
   then file order;
 - `'BOTH'`: the union, departure targets first, no duplicates.
 
-Behaviour this changes (DES-ROLES §4.2a, accepted): AP handing an INBOUND ARRIVAL back to CTR is refused (no topology
-entry); CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so the client shows the picker; AP's ARRIVAL has one
-(CV_MARSHAL).
+Behaviour (DES-ROLES §4.2a, accepted): a handoff goes to whose airspace the aircraft enters next, either way (FAA
+7110.65 ¶5-4-5), so CENTER's `arrivalFrom` names AP and AP may hand an ARRIVAL back to CTR. CTR's ARRIVAL has two
+targets (AP, CV_MARSHAL) and AP's two (CTR, CV_MARSHAL), so the client shows the picker for both.
 
 ### The wire (fixed; lane C builds against it)
 
@@ -77,7 +77,7 @@ entry); CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so the client shows the 
 ```
   `departureHandoff` values are always lists on the wire. RANGES' entry: its derived Positions, the other maps `{}`.
 - Refusal code **`NOT_IN_TOPOLOGY`** (server `refusal-codes.js`, client `panel/refusal.js`), detail
-  `<to> is not where <acting> hands a <stripType>`.
+  `<to> is not where <acting> hands a <stripType>` ("an" before a vowel, final review).
 - `transferChoices` (existing, ids) also carries the cross-Facility choices of S4; the op's `toPositionId` picks.
 
 ## Review Focus
@@ -90,7 +90,8 @@ entry); CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so the client shows the 
    acting-as list shows "connecting" and no checkbox; nothing throws on an empty directory; the radio page still draws.
    Test in C1.
 4. **A HANDOFF a controller sends to a Position they also hold (ADR 0162 self-coordination)** outside the topology.
-   Expected: still `NOT_IN_TOPOLOGY`; holding both ends does not widen the topology. Test in S2.
+   Expected: still `NOT_IN_TOPOLOGY`; holding both ends does not widen the topology. Test in S2 (since ¶5-4-5, AP's
+   ARRIVAL to a fixture AP it also holds; AP to CTR is in the topology).
 5. **CTR takes a cross-Facility hat, then a second controller signs on at that Position.** Expected: the offer goes
    away on the next positions frame, CTR's Strips stay where they were, and no Strip changes Facility. Test in S5.
 
@@ -156,9 +157,9 @@ entry); CTR's ARRIVAL has two targets (AP, CV_MARSHAL), so the client shows the 
 
 - [ ] **Step 1: Write the failing tests** (through `handleMessage`, the `efsp-ws-coordination.test.mjs` harness):
   - AP's DEPARTURE in HANDED_OFF → HANDOFF to CENTER/CTR: ok (today's flow).
-  - AP's ARRIVAL in INBOUND → HANDOFF to CENTER/CTR: `reason: 'NOT_IN_TOPOLOGY'`, detail
-    `CTR is not where AP hands a ARRIVAL`, unaudited.
-  - the same with the controller also Primary at CTR (Review Focus 4): still `NOT_IN_TOPOLOGY`.
+  - AP's ARRIVAL in INBOUND → HANDOFF to CENTER/CTR: ok (CENTER's `arrivalFrom`, ¶5-4-5; amended 2026-12-02);
+    to a fixture AP no `arrivalFrom` names it for: `NOT_IN_TOPOLOGY`, unaudited.
+  - the same with the controller also Primary at CTR (Review Focus 4): ok.
   - AP's ARRIVAL → POINT_OUT to CTR: ok (free).
   - CTR's ARRIVAL → HANDOFF to CARRIER/CV_MARSHAL and to INCIRLIK/AP: both ok.
   - two fixture airfields both `arrivalFrom: { X_AP: ['CTR'] }`: CTR → either is ok; to a third AP with none: refused.
@@ -345,7 +346,7 @@ tests. A test helper `crc-desktop/tests/helpers/topology-fixture.mjs` gives the 
 - Test: `crc-desktop/tests/efsp-coordination-targets.test.mjs`
 
 - [ ] **Step 1: Write the failing tests**: shipped fixture: AP's DEPARTURE HANDED_OFF → `[CENTER/CTR]`; CTR's ARRIVAL
-  INBOUND → `[INCIRLIK/AP, CARRIER/CV_MARSHAL]`; AP's ARRIVAL → `[CARRIER/CV_MARSHAL]`; Review Focus 2: two airfields'
+  INBOUND → `[INCIRLIK/AP, CARRIER/CV_MARSHAL]`; AP's ARRIVAL → `[CENTER/CTR, CARRIER/CV_MARSHAL]` (amended 2026-12-02, ¶5-4-5); Review Focus 2: two airfields'
   APs both naming CTR → both, in display order, and the popover model has `selected: null` and the send disabled; one
   target → `selected` is it; `tofiTargetsFor` of a CTR-held Strip → `[TACTICAL/TAC_C2, TACTICAL/GCI]`.
 - [ ] **Step 2: Run; expect FAIL** — `nice -n 19 node --test tests/efsp-coordination-targets.test.mjs`
@@ -377,7 +378,7 @@ tests. A test helper `crc-desktop/tests/helpers/topology-fixture.mjs` gives the 
   allow-list `panels/efsp/roles.js`; same line marker; a pending list with counts for what slices 5 and 6 remove, which
   also fails when a pending file is clean)
 - Modify: `docs/wip/DES-ROLES.md` §6 (slice 4 done, its calls: per-Position maps (1a), the wire-only directory (2a),
-  `handoffDirection` per strip type with OVERFLIGHT both ways, AP's ARRIVAL back to CTR refused), ADR 0172 §4 (the
+  `handoffDirection` per strip type with OVERFLIGHT both ways, AP's ARRIVAL back to CTR allowed by ¶5-4-5), ADR 0172 §4 (the
   same, and the shape table), `CLAUDE.md` (crc-desktop bullet: the directory comes from the snapshot; crc-sync bullet:
   `departureHandoff`/`arrivalFrom`/`tofiPartners`, `NOT_IN_TOPOLOGY`), `infra/RUNBOOK.md` (adding an airfield: the
   topology keys, no client release; the slice-1 deferred notes: removing a file removes the Facility, server-only

@@ -5,14 +5,14 @@
 // radio-set.js stays pure: the panel passes it what this returns. Both change under change-bus topic `positions`
 // (a sign-on ack, a coverage message that moves Primary/Observer, a frequency delta) or `snapshot`.
 
-import { getSignedOnPositions, isObserverAt } from '../panels/efsp/signed-on-state.js';
+import { getSignedOnPositions, isObserverAt, signedOnFacilityIds } from '../panels/efsp/signed-on-state.js';
 import { getFrequencyRows } from '../panels/efsp/frequency-state.js';
 import { allFacilityIds } from '../panels/efsp/facility-topology.js';
 
-/** Every Facility the client knows: the shipped ones and any the frequency table names. */
+/** Every Facility the client knows: the snapshot's topology (none before it), then any the frequency table or a sign-on names. */
 function facilityIds(rows) {
   const ids = [...allFacilityIds()];
-  for (const r of rows) if (r.facilityId && !ids.includes(r.facilityId)) ids.push(r.facilityId);
+  for (const f of [...rows.map(r => r.facilityId), ...signedOnFacilityIds()]) if (f && !ids.includes(f)) ids.push(f);
   return ids;
 }
 

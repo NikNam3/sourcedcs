@@ -19,6 +19,8 @@ import './helpers/client-env.mjs';
 import domStub from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { panelFacade } from './helpers/panel-facade.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { shippedBays } from './helpers/server-config.mjs';
 
 const { makeElement } = domStub;
 
@@ -73,6 +75,7 @@ async function mountPanel({ signedOn = ['TAC_C2'], strips = [], flightDataList =
   };
 
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const state = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const sandbox = await panelFacade(g);
@@ -81,7 +84,8 @@ async function mountPanel({ signedOn = ['TAC_C2'], strips = [], flightDataList =
   ws.setEfspSender('sendEfspCreateStrip', (actingPositionId, op, facilityId) => { sent.push({ actingPositionId, op, facilityId }); return 'mid'; });
   ws.setEfspSender('sendEfspMutation', () => 'mid');
 
-  state.applyEfspSnapshot({ strips, flightDataList, positions: [], bays: [], airspaces: [], correlations: [], marsa: [] });
+  state.applyEfspSnapshot({ strips, flightDataList, positions: [], bays: shippedBays({ racks: false }), // the create-strip origins read their Bays (create-strip-origins.js)
+    airspaces: [], correlations: [], marsa: [] });
   sandbox.initEfspPanel();
   return { els, sent, sandbox };
 }

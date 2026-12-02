@@ -7,7 +7,8 @@ import { isMarsaHighlighted, marsaBadgeFor } from './marsa-badge.js';
 import { faceLayoutFor, fieldSpanFor, isCarrierStrip } from './strip-fields.js';
 import { carrierDecorateNlaButton, carrierExtraNlaButtons } from './carrier-panel.js';
 import { finalHandoffButtons, parCallButtons } from './bay-views.js';
-import { _invokeNla, _resolveActingPositionId } from './bay/dispatch.js';
+import { _resolveActingPositionId } from './bay/dispatch.js';
+import { pressNlaButton } from './bay/nla-button.js';
 import { _buildBlockCell } from './bay/block-edit.js';
 import { _buildCoordinationReasonEl } from './bay/popovers/coordination.js';
 import { _isRejectedCoordinationReplica } from './bay/coordination-rules.js';
@@ -75,8 +76,8 @@ function _buildLifeBlock(strip) {
     } else {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        // §7.9: the button goes dead on the press rather than on the ack.
-        if (_invokeNla(strip)) btn.disabled = true;
+        // ADR 0172 §3: several receivers are the controller's pick; §7.9: the button goes dead on the send, not the ack.
+        pressNlaButton(strip, btn);
       });
     }
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -131,7 +132,7 @@ function _buildStripFields(strip) {
   const { fields, rows, rowStarts } = faceLayoutFor(strip.stripType, strip.ownerPositionId, flightData, strip);
   for (const id of fields) {
     const span = fieldSpanFor(id, sideLeads, strip.stripType);
-    const rowStart = rowStarts.includes(id) ? ' efsp-field-row-start' : ''; // strip-fields.js FACE_ROW_STARTS_BY_POSITION
+    const rowStart = rowStarts.includes(id) ? ' efsp-field-row-start' : ''; // strip-fields.js FACE_ROW_STARTS_BY_ROLE
     grid.appendChild(_buildFieldChip(strip, id, `efsp-block-chip efsp-field${span > 1 ? ' efsp-field-w' + span : ''}${rowStart}`));
   }
   return { grid, rows: rows.map(id => _buildFieldChip(strip, id, 'efsp-block-chip efsp-field efsp-strip-route')) };

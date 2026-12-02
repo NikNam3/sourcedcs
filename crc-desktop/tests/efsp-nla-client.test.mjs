@@ -6,6 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as serverConfig from "./helpers/server-config.mjs";
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 
 import * as c from '../app/public/js/panels/efsp/efsp-nla.js';
 import {
@@ -16,6 +18,8 @@ import {
 } from '../app/public/js/panels/efsp/efsp-nla.js';
 
 const require = createRequire(import.meta.url);
+// canActOnState reads the acting Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 
 test('every DEPARTURE lifecycle state except DROPPED has a label', () => {
@@ -146,14 +150,13 @@ test('MISSION states use their own independent table (WP4A second slice)', () =>
 });
 
 test('this client mirror stays in lockstep with the real, authoritative server table (permission.js) — this is a UX convenience, not a second source of truth, so drift here would be silently misleading, not just cosmetic', () => {
-  // The server's owners are roles (DES-ROLES §4.2); the client's mirror stays by Position id until slice 4.
+  // Both sides name roles (DES-ROLES §4.2): a role table against a role table.
   const server = serverConfig.permission;
-  const { expandRoles } = serverConfig;
-  assert.deepEqual(STATE_OWNERS_BY_STRIP_TYPE, Object.fromEntries(Object.entries(server.STATE_OWNERS_BY_STRIP_TYPE).map(([t, o]) => [t, expandRoles(o)])));
-  assert.deepEqual(DEPARTURE_STATE_OWNERS, expandRoles(server.DEPARTURE_STATE_OWNERS));
-  assert.deepEqual(ARRIVAL_STATE_OWNERS, expandRoles(server.ARRIVAL_STATE_OWNERS));
-  assert.deepEqual(OVERFLIGHT_STATE_OWNERS, expandRoles(server.OVERFLIGHT_STATE_OWNERS));
-  assert.deepEqual(MISSION_STATE_OWNERS, expandRoles(server.MISSION_STATE_OWNERS));
+  assert.deepEqual(STATE_OWNERS_BY_STRIP_TYPE, server.STATE_OWNERS_BY_STRIP_TYPE);
+  assert.deepEqual(DEPARTURE_STATE_OWNERS, server.DEPARTURE_STATE_OWNERS);
+  assert.deepEqual(ARRIVAL_STATE_OWNERS, server.ARRIVAL_STATE_OWNERS);
+  assert.deepEqual(OVERFLIGHT_STATE_OWNERS, server.OVERFLIGHT_STATE_OWNERS);
+  assert.deepEqual(MISSION_STATE_OWNERS, server.MISSION_STATE_OWNERS);
 });
 
 test('a VFR strip has no state owners: its holder works it, on both sides (crc-sync docs/adr/0146)', () => {
@@ -166,19 +169,18 @@ test('a VFR strip has no state owners: its holder works it, on both sides (crc-s
 
 // crc-sync's docs/adr/0156: the carrier's strip types. The server tables are authoritative; these are the mirrors.
 test('the carrier state owners and handoff table mirror the server exactly', () => {
-  // The server's tables name roles (DES-ROLES §4.2): CV_APP is both lanes in the client's id-keyed mirror.
+  // Both sides name roles (DES-ROLES §4.2): CV_APP is the role of both approach lanes.
   const server = serverConfig.permission;
-  const { expandRoles } = serverConfig;
   const transfers = require('../../crc-sync/src/efsp/carrier/handoffs.js');
-  assert.deepEqual(c.LAUNCH_STATE_OWNERS, expandRoles(server.LAUNCH_STATE_OWNERS));
-  assert.deepEqual(c.RECOVERY_STATE_OWNERS, expandRoles(server.RECOVERY_STATE_OWNERS));
-  assert.deepEqual(c.FINAL_STATE_OWNERS, expandRoles(server.STATE_OWNERS_BY_STRIP_TYPE.FINAL));
+  assert.deepEqual(c.LAUNCH_STATE_OWNERS, server.LAUNCH_STATE_OWNERS);
+  assert.deepEqual(c.RECOVERY_STATE_OWNERS, server.RECOVERY_STATE_OWNERS);
+  assert.deepEqual(c.FINAL_STATE_OWNERS, server.STATE_OWNERS_BY_STRIP_TYPE.FINAL);
   assert.deepEqual(Object.keys(c.CARRIER_HANDOFFS).sort(), Object.keys(transfers.CARRIER_HANDOFFS).sort());
   for (const [kind, row] of Object.entries(transfers.CARRIER_HANDOFFS)) {
     const m = c.CARRIER_HANDOFFS[kind];
     assert.equal(m.label, row.label, kind);
     assert.equal(m.trigger, row.trigger, kind);
-    assert.deepEqual(m.from, expandRoles([...row.from]), kind);
+    assert.deepEqual(m.from, [...row.from], kind);
     assert.deepEqual(m.cases, [...row.cases], kind);
     assert.equal(m.caseOf, row.caseOf, kind);
   }

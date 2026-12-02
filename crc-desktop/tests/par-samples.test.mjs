@@ -6,6 +6,11 @@ import { carrierDistanceNm, carrierFinalDistanceText } from '../app/public/js/pa
 import { applyEfspCarrierSnapshot } from '../app/public/js/panels/efsp/carrier-state.js';
 import { applyEfspCorrelationDelta } from '../app/public/js/panels/efsp/efsp-state.js';
 import { latestFromServer } from '../app/public/js/picture.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
+setFacilityTopology(shippedTopology());
 
 // crc-sync docs/adr/0112: the PAR samples this session is sent. The DIST Block (C17): at an airfield the PAR's range to the
 // threshold; on the carrier the range from the ship, for every carrier Position (H125, crc-sync docs/adr/0116).

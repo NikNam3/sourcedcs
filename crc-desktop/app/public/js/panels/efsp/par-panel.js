@@ -3,7 +3,7 @@ import { getSetting, registerSettingsTab } from '../../settings-registry.js';
 import { toggleDockPanel, isDockPanelOpen } from '../../dock-handle.js';
 import { conformanceAlertsForFlightData, getEfspFlightData, getEfspStrip } from './efsp-state.js';
 import { getActingPositions, sendEfspMutation, sendEfspRunwayStatusMutation } from './efsp-ws.js';
-import { RUNWAY_STATUS_ACTION_OWNERS } from './runway-status-rules.js';
+import { runwayStatusOwns } from './runway-status-rules.js';
 import { onEfspChanged } from './efsp-change-bus.js';
 import { parFinalApproaches, parSampleTimes, parSamples, parSampleFor } from './par-samples.js';
 import {
@@ -58,7 +58,7 @@ registerSettingsTab('par', [
   { key: 'parTolElHigh', type: 'number', label: 'Elevation tolerance above', unit: '°', default: PAR_DEFAULTS.tolElHighDeg, min: 0.1, max: 3, step: 0.1, onChange: () => renderParPanel() },
   { key: 'parTolElLow', type: 'number', label: 'Elevation tolerance below', unit: '°', default: PAR_DEFAULTS.tolElLowDeg, min: 0.1, max: 3, step: 0.1, onChange: () => renderParPanel() },
   { key: 'parTolAz', type: 'number', label: 'Azimuth tolerance ±', unit: '°', default: PAR_DEFAULTS.tolAzDeg, min: 0.1, max: 5, step: 0.1, onChange: () => renderParPanel() },
-], { label: 'PAR' });
+], { label: 'PAR' }); // not a Position id: the settings tab's label
 
 let _emptyEl = null;
 let _bodyEl = null;
@@ -432,8 +432,9 @@ function _renderTerminals(sample) {
 /** The Position this session acts as that may set the approach values at the header's Facility, or null (the mirror of SetParApproach's owners). */
 function _valueSetter(ctx) {
   if (!ctx) return null;
-  const owners = RUNWAY_STATUS_ACTION_OWNERS.SetParApproach || [];
-  return getActingPositions(ctx.facilityId).find(p => owners.includes(p)) || null;
+  // Exactly one held setter, else none: two PAR-role Positions are a choice this does not make (no silent pick).
+  const setters = getActingPositions(ctx.facilityId).filter(p => runwayStatusOwns(p, 'SetParApproach'));
+  return setters.length === 1 ? setters[0] : null;
 }
 
 function _renderValues(ctx) {

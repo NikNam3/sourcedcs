@@ -7,35 +7,36 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { LINES_WITH_OTHERS, getEfspRack, applyEfspSnapshot, _resetEfspStateForTest } from '../app/public/js/panels/efsp/efsp-state.js';
-import { LOCAL_POSITION, NON_LOCAL } from '../app/public/js/panels/efsp/combination-rules.js';
+import { LOCAL_ROLE, NON_LOCAL } from '../app/public/js/panels/efsp/combination-rules.js';
 import { handoffSteps, buildStepOp } from '../app/public/js/panels/efsp/control-release-rules.js';
 import { _canMarkTofiEntered } from '../app/public/js/panels/efsp/bay/popovers/tofi.js';
 
 import * as serverConfig from './helpers/server-config.mjs';
 
 const require = createRequire(import.meta.url);
-const tactical = require('../../crc-sync/src/efsp/authority/positions/tactical.js');
 const combination = require('../../crc-sync/src/efsp/combination.js');
 const handoffControl = require('../../crc-sync/src/efsp/board/handoff-control.js');
 const { Tofi } = require('../../crc-sync/src/efsp/board/tofi.js');
 const { BoardState } = require('../../crc-sync/src/efsp/board/board-state.js');
 
-test('LINES_WITH_OTHERS: a Position lists exactly the owners whose line it answers for or takes hand-backs from (ADR 0080)', () => {
-  // The server's table is keyed by role (DES-ROLES §4.2): its owners are the shipped Positions holding a row's role.
-  const { permission } = serverConfig;
-  const owners = Object.keys(serverConfig.expandRoles(tactical.TACTICAL_CAPABILITIES));
-  const targets = new Set(owners.flatMap(o => [...(permission.handBackTargetsFor(o) || []), ...permission.tofiAnswerersFor(o)]));
-  assert.deepEqual(Object.keys(LINES_WITH_OTHERS).sort(), [...targets].sort());
-  for (const p of targets) {
-    const server = owners.filter(o => (permission.handBackTargetsFor(o) || []).includes(p) || permission.tofiAnswerersFor(o).includes(p));
-    assert.deepEqual([...LINES_WITH_OTHERS[p]].sort(), server.sort(), p);
+test('LINES_WITH_OTHERS: a role lists exactly the owner roles whose line it answers for or takes hand-backs from (ADR 0080)', () => {
+  // Both sides name roles (DES-ROLES §4.2): the server's answers for every shipped Position, read back as roles.
+  const { permission, facilityConfig } = serverConfig;
+  const server = {};
+  for (const owner of serverConfig.shippedPositionIds()) {
+    for (const t of [...(permission.handBackTargetsFor(owner) || []), ...permission.tofiAnswerersFor(owner)]) {
+      const list = (server[facilityConfig.roleOf(t)] ||= []);
+      if (!list.includes(facilityConfig.roleOf(owner))) list.push(facilityConfig.roleOf(owner));
+    }
   }
+  assert.deepEqual(Object.keys(LINES_WITH_OTHERS).sort(), Object.keys(server).sort());
+  for (const [role, owners] of Object.entries(server)) assert.deepEqual([...LINES_WITH_OTHERS[role]].sort(), owners.sort(), role);
 });
 
 // docs/adr/0110: the server's non-local list (every Incirlik Position but LC: OPS, CD, GC, AP, PAR) is the client's.
 test('combination-rules: LC and the non-local Positions are combination.js\'s', () => {
-  assert.equal(LOCAL_POSITION, combination.LOCAL);
-  assert.deepEqual([...NON_LOCAL].sort(), [...combination.NON_LOCAL].sort());
+  assert.equal(LOCAL_ROLE, combination.LOCAL);
+  assert.deepEqual(NON_LOCAL, [...combination.NON_LOCAL]);
 });
 
 test('handoffSteps: every step it can offer is an action the server accepts, and every server action is offered somewhere', () => {

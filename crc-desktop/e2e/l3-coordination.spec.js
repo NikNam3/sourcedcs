@@ -81,6 +81,8 @@ async function propose(page, stripEl, primitive, note) {
   await startAction(stripEl, 'Coordinate…');
   const popover = page.locator('.efsp-coordinate-popover');
   await popover.locator('.efsp-coordinate-primitive-select').selectOption(primitive);
+  // CTR's ARRIVAL HANDOFF goes to AP or the Marshal, nothing preselected (DES-ROLES §4.2a); the others have AP only.
+  if (primitive === 'HANDOFF') await popover.locator('.efsp-coordinate-facility-select').selectOption('INCIRLIK');
   if (note) await popover.locator('textarea').fill(note);
   await popover.locator('.efsp-coordinate-send-btn').dispatchEvent('click');
 }
@@ -194,6 +196,9 @@ test('the TOFI popover can be reached on a lone Strip', async ({ browser }) => {
   const popover = a.locator('.efsp-tofi-popover');
   await expect(popover).toBeVisible();
   await a.locator('#efsp-bay-content').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  // CTR has two TOFI partners: nothing is preselected (DES-ROLES §4.2a), so the receiver select picks TAC_C2 first.
+  await popover.getByTestId('tofi-counterpart').selectOption({ label: 'TAC_C2 (TACTICAL)' });
+  await expect(popover.getByRole('button', { name: 'TOFI to TAC_C2' })).toBeVisible();
   const verdict = await hitTest(popover.getByRole('button', { name: 'TOFI to TAC_C2' }));
   expect(verdict.onTop, `TOFI to TAC_C2 is at ${verdict.rect}, the Bay is ${verdict.bay}, and ${verdict.hit} is what is there`).toBe(true);
 });

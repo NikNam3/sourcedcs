@@ -2,7 +2,8 @@
 import { _combinationEl } from './state.js';
 import { getActingPositions, getAckedPositions, getSignedOnPositions, sendEfspSetPositions, setSignOnNoticeListener } from '../efsp-ws.js';
 import { getAllEfspPositions, getAllEfspStrips, getEfspFlightData, getEfspSelf } from '../efsp-state.js';
-import { combinationLine, combinationOf, hatRows, luawInUse, vacatedBetween } from '../combination-rules.js';
+import { combinationLine, combinationOf, hatRows, luawInUse, vacatedBetween, LOCAL_ROLE } from '../combination-rules.js';
+import { roleOf } from '../facility-topology.js';
 
 // crc-sync docs/adr/0105, 0110 (H104, H111): the line above the Position tabs that says LC is combined with a non-local Position
 // (and which frequencies to monitor), and the hat rows: "CD is unstaffed with 3 Strips. Take CD as well?" for the Primary of the
@@ -15,11 +16,11 @@ setSignOnNoticeListener((text) => { _signOnNotice = text; renderCombination(); }
 // Position -> { count, onRunway }: a row hidden by "Not now", or for a Position this controller left itself, until its count grows.
 const _hidden = new Map();
 let _heldBefore = {}; // facility -> Positions acked last render, to see what this controller vacated
-// T26: the combination line's `key` when the controller clicked it away; it stays hidden until the combination changes.
-let _ackedCombinationKey = null;
+// T26: the combination lines' `key`s the controller clicked away; each stays hidden until its combination changes.
+let _ackedCombinationKeys = new Set();
 
 /** Clears the acknowledgement (a test). */
-export function _resetCombinationAckForTest() { _ackedCombinationKey = null; }
+export function _resetCombinationAckForTest() { _ackedCombinationKeys = new Set(); }
 
 const _liveCount = (positionId) => getAllEfspStrips().filter(s => s.ownerPositionId === positionId && s.state !== 'DROPPED').length;
 const _callsignOf = (strip) => {
@@ -45,18 +46,23 @@ export function renderCombination() {
   const positions = getAllEfspPositions();
   const acting = getActingPositions();
   const facilityOf = (id) => (positions.find(p => p.positionId === id) || {}).facilityId;
-  const lcFacility = facilityOf('LC');
-  const facilityPositions = positions.filter(p => !p.facilityId || p.facilityId === lcFacility);
-  const line = combinationLine(combinationOf(facilityPositions, acting), luawInUse(getAllEfspStrips(), lcFacility));
-  if (!line) _ackedCombinationKey = null; // the combination ended: the next one is shown
-  if (line && line.key !== _ackedCombinationKey) {
+  // One line per Facility where this controller acts at an LC-role Position (DES-ROLES §4.2: a role, not a Position id).
+  const lcFacilities = [...new Set(acting.filter(id => roleOf(id) === LOCAL_ROLE).map(facilityOf))];
+  const lines = lcFacilities.map((f) => {
+    const facilityPositions = positions.filter(p => !p.facilityId || p.facilityId === f);
+    return combinationLine(combinationOf(facilityPositions, acting), luawInUse(getAllEfspStrips(), f));
+  }).filter(Boolean);
+  // A combination that ended is forgotten: the next one is shown.
+  _ackedCombinationKeys = new Set([..._ackedCombinationKeys].filter(k => lines.some(l => l.key === k)));
+  for (const line of lines) {
+    if (_ackedCombinationKeys.has(line.key)) continue;
     const row = document.createElement('div');
     row.className = 'efsp-combination-line efsp-combination-ackable' + (line.severe ? ' efsp-combination-severe' : '');
     row.textContent = line.text;
     row.title = 'click to acknowledge';
     row.setAttribute('role', 'button');
     row.tabIndex = 0;
-    const ack = () => { _ackedCombinationKey = line.key; renderCombination(); };
+    const ack = () => { _ackedCombinationKeys.add(line.key); renderCombination(); };
     row.addEventListener('click', ack);
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ack(); } });
     el.appendChild(row);

@@ -1,7 +1,8 @@
 'use strict';
 import { forceCaps } from '../../force-caps.js';
 import { _sendEfsp, getActingPositions, sendEfsp } from './efsp-ws.js';
-import { facilityOfPosition } from './facility-topology.js';
+import { facilityOfPosition, roleOf } from './facility-topology.js';
+import { ROLES } from './roles.js';
 import { _showMutationError } from './panel/refusal.js';
 
 // Importing a USMTF ATO into TACTICAL's Board (crc-sync's docs/adr/0071, guide
@@ -23,7 +24,8 @@ import { _showMutationError } from './panel/refusal.js';
 // SOURCE CAVEAT (EFSPImplementationGuide.md §9.9): the parser behind the
 // preview follows a DCS community wiki's layout, not MIL-STD-6040.
 
-const ATO_IMPORT_POSITION = 'TAC_C2';
+// The role that imports the ATO (DES-ROLES §4.2): the import is sent as the one held Position with it.
+const ATO_IMPORT_ROLE = ROLES.TAC_C2;
 const ATO_IMPORT_MAX_BYTES = 1024 * 1024;
 
 let _atoRootEl = null;
@@ -44,7 +46,13 @@ function _atoEl(tag, cls, text) {
   return el;
 }
 
-function _atoSignedOn() { return getActingPositions().includes(ATO_IMPORT_POSITION); }
+/** The held Position the ATO is imported as: the one with ATO_IMPORT_ROLE, or null when none is held or several are (no silent pick). */
+function _atoPosition() {
+  const held = getActingPositions().filter(p => roleOf(p) === ATO_IMPORT_ROLE);
+  return held.length === 1 ? held[0] : null;
+}
+
+function _atoSignedOn() { return _atoPosition() !== null; }
 
 function _atoZ(ms) {
   if (ms == null || !Number.isFinite(Number(ms))) return '—';
@@ -128,9 +136,11 @@ export function setAtoImportText(text) {
 
 export function requestAtoPreview() {
   if (!_atoText.trim()) { _atoMessage = 'Paste or drop the ATO text first.'; _renderAtoDialog(); return; }
+  const actingPositionId = _atoPosition();
+  if (!actingPositionId) return;
   _atoPreviewRequestId = _atoId();
   _atoMessage = 'Reading the ATO…';
-  _sendEfsp({ version: 1, type: 'efsp-ato-preview', requestId: _atoPreviewRequestId, actingPositionId: ATO_IMPORT_POSITION, text: _atoText });
+  _sendEfsp({ version: 1, type: 'efsp-ato-preview', requestId: _atoPreviewRequestId, actingPositionId, text: _atoText });
   _renderAtoDialog();
 }
 
@@ -178,7 +188,8 @@ export function atoImportChoices(preview, choices) {
 }
 
 export function sendAtoImport() {
-  if (!_atoPreview || _atoPendingImportId) return null;
+  const actingPositionId = _atoPosition();
+  if (!_atoPreview || _atoPendingImportId || !actingPositionId) return null;
   const blockers = atoImportBlockers(_atoPreview, _atoChoices);
   if (blockers.length) {
     _atoMessage = `Type a callsign (1–7 letters and digits) or skip: ${blockers.join(', ')}`;
@@ -186,8 +197,8 @@ export function sendAtoImport() {
     return null;
   }
   _atoPendingImportId = sendEfsp({
-    version: 1, type: 'efsp-ato-mutation', clientMutationId: _atoId(), facilityId: facilityOfPosition(ATO_IMPORT_POSITION),
-    actingPositionId: ATO_IMPORT_POSITION,
+    version: 1, type: 'efsp-ato-mutation', clientMutationId: _atoId(), facilityId: facilityOfPosition(actingPositionId),
+    actingPositionId,
     op: { kind: 'ImportAto', text: _atoText, textSha1: _atoPreview.textSha1, choices: atoImportChoices(_atoPreview, _atoChoices) },
   }, { onAck: _onAtoAck });
   _atoMessage = 'Importing…';

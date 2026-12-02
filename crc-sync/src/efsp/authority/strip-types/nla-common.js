@@ -62,13 +62,14 @@ function _handTo(ctx, role, { toState, ...extra }, { gated = true, inhibitExtra 
  * the owner and this strip type (`ctx.handoffTargets`, `departureHandoff`) make it a cross-Facility HANDOFF:
  * `{ toState, handoffTo: [{facilityId, positionId}] }`, with `transferChoices: [ids]` when there are several (the
  * controller's pick, efsp/nla-handoff.js). Only a target that is present counts (`_present`: staffed, or consolidated at
- * a staffed Position, in its own Facility, which the Position stores answer for), as `_receiver` does: none present inhibits.
+ * a staffed Position, in its own Facility, which the Position stores answer for), as `_receiver` does: none present inhibits,
+ * still naming every topology target as `handoffTo` so the disabled press is labelled with where it would go.
  */
 function _handOnward(ctx, role, stripType, { toState, ...extra }) {
   if (ctx.ownerRole === role || ctx.receiverFor(role) !== null) return _handTo(ctx, role, { toState, ...extra });
-  const handoffTo = ctx.handoffTargets(stripType).filter(t => _present(ctx, t.positionId))
-    .map(t => ({ facilityId: t.facilityId, positionId: t.positionId }));
-  if (!handoffTo.length) return { inhibited: NO_RECEIVER };
+  const targets = ctx.handoffTargets(stripType).map(t => ({ facilityId: t.facilityId, positionId: t.positionId }));
+  const handoffTo = targets.filter(t => _present(ctx, t.positionId));
+  if (!handoffTo.length) return targets.length ? { inhibited: NO_RECEIVER, handoffTo: targets } : { inhibited: NO_RECEIVER };
   return handoffTo.length > 1
     ? { toState, handoffTo, transferChoices: handoffTo.map(t => t.positionId), ...extra }
     : { toState, handoffTo, ...extra };

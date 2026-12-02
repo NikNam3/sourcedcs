@@ -91,6 +91,10 @@ test('CTR hands an ARRIVAL to unstaffed TA_AP with CTR on offer: delivered at TA
   assert.match(res.ack.warnings[0].detail, /TA_AP is unstaffed: offered to CTR/);
   const replica = efsp.boardStoreFor('TESTAPP').getStrip(res.ack.strip.coordination.peerStripId);
   assert.equal(replica.ownerPositionId, 'TA_AP');
+  // ADR 0172 §4: CTR's controller covers TA_AP from another Facility, so this is not ADR 0162's self-handoff (within one
+  // Facility): no auto-accept, the proposal waits for the controller who takes TA_AP's hat.
+  assert.equal(replica.coordination.state, 'INITIATED', 'cross-Facility cover never auto-accepts');
+  assert.equal(res.ack.strip.coordination.state, 'INITIATED');
   assert.deepEqual(standing(efsp, 'CENTER', 'CTR'), [OFFER], 'the replica is a live Strip of TA_AP: CTR is offered its hat');
 });
 

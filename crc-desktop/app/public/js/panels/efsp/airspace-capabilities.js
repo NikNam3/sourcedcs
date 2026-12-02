@@ -1,10 +1,10 @@
 'use strict';
 
 // A HAND COPY of crc-sync's airspace authority rows (docs/adr/0098 §11; src/efsp/authority/airspace.js and the `airspace`
-// column of src/efsp/authority/positions/*.js) and of the Facility -> Position table the editor's pickers need (the
-// wire carries no Facility config). tests/airspace-capabilities-parity.test.mjs reads the server's tables and compares
-// (ARCH-D7). Proactive only: it exists so a controller is never offered an Edit that will be refused, and so the panel can
-// say WHY an action is greyed out (ADR 0056). The server decides.
+// column of src/efsp/authority/positions/*.js). The editor's Facility and Position pickers read the snapshot's Facility
+// directory (facility-topology.js), empty before the first snapshot. tests/airspace-capabilities-parity.test.mjs reads
+// the server's tables and compares (ARCH-D7). Proactive only: it exists so a controller is never offered an Edit that
+// will be refused, and so the panel can say WHY an action is greyed out (ADR 0056). The server decides.
 //
 // A row is { create, edit, delete, use }:
 //   create/edit/delete  'OWN'       the Position that IS the airspace's controllingPositionId
@@ -13,18 +13,22 @@
 //   use                 true        may schedule, request activation and release for an airspace whose usingFacilityId is the
 //                                   Position's Facility (the `airspaceUse` capability, DA-7: TAC_C2; OPS, crc-sync docs/adr/0119) or whose usingPositionId is it
 
-import { FACILITY_POSITIONS, facilityOfPosition, shippedFacilityIds, positionsOf } from './facility-topology.js';
-export { FACILITY_POSITIONS, facilityOfPosition, positionsOf };
+import { allFacilityIds, facilityIds as topologyFacilityIds, facilityOfPosition, positionsOf, roleOf } from './facility-topology.js';
+import { ROLES } from './roles.js';
+export { allFacilityIds, facilityOfPosition, positionsOf };
 
 const ATC_OWN = { create: 'OWN', edit: 'OWN', delete: 'OWN', use: false };
-/** The `airspace` column of the Position families, by Position. A Position with no entry has no row (it controls no airspace). */
+/**
+ * The `airspace` column of the Position families, by role (DES-ROLES §4.2). A Position whose role has no entry has no row
+ * (it controls no airspace).
+ */
 export const AIRSPACE_ROWS = {
-  OPS: { create: null, edit: null, delete: null, use: true }, // crc-sync docs/adr/0119: the using agency, defines nothing
-  CD: { ...ATC_OWN }, GC: { ...ATC_OWN }, LC: { ...ATC_OWN }, AP: { ...ATC_OWN }, CTR: { ...ATC_OWN },
-  TAC_C2: { create: null, edit: null, delete: null, use: true },
+  [ROLES.OPS]: { create: null, edit: null, delete: null, use: true }, // crc-sync docs/adr/0119: the using agency, defines nothing
+  [ROLES.CD]: { ...ATC_OWN }, [ROLES.GC]: { ...ATC_OWN }, [ROLES.LC]: { ...ATC_OWN }, [ROLES.AP]: { ...ATC_OWN }, [ROLES.CTR]: { ...ATC_OWN },
+  [ROLES.TAC_C2]: { create: null, edit: null, delete: null, use: true },
 };
 
-/** A Position no Facility lists is a RANGES Position (class USING_AGENCY): its control frequency, and use. */
+/** A RANGES Position (role RANGE, class USING_AGENCY): its control frequency, and use. */
 export const CLASS_ROWS = {
   USING_AGENCY: { create: null, edit: 'FREQUENCY', delete: null, use: true },
 };
@@ -32,13 +36,14 @@ export const CLASS_ROWS = {
 const NO_ROW = { create: null, edit: null, delete: null, use: false };
 
 /** Every Facility id a definition may name as controlling or using (RANGES is not one: it has no panel of its own). */
-export function facilityIds() { return shippedFacilityIds(); }
+export function facilityIds() { return topologyFacilityIds(); }
 
 /** The registry's row for one Position: its family's row merged over its class's row. */
 export function airspaceRowOf(positionId) {
   if (!positionId) return { ...NO_ROW };
-  const cls = facilityOfPosition(positionId) === 'RANGES' ? CLASS_ROWS.USING_AGENCY : {};
-  return { ...NO_ROW, ...cls, ...(AIRSPACE_ROWS[positionId] || {}) };
+  const role = roleOf(positionId);
+  const cls = role === ROLES.RANGE ? CLASS_ROWS.USING_AGENCY : {};
+  return { ...NO_ROW, ...cls, ...((role && AIRSPACE_ROWS[role]) || {}) };
 }
 
 function _scopeAllows(scope, def, positionId) {
@@ -47,8 +52,8 @@ function _scopeAllows(scope, def, positionId) {
   return false;
 }
 
-/** The Positions that edit the carrier's state (crc-sync authority/positions/carrier.js `editsCarrierState`, H119). */
-export const CARRIER_STATE_EDITORS = ['CV_MARSHAL', 'CV_PRIFLY'];
+/** The roles that edit the carrier's state (crc-sync authority/positions/carrier.js `editsCarrierState`, H119). */
+export const CARRIER_STATE_EDITOR_ROLES = [ROLES.CV_MARSHAL, ROLES.CV_PRIFLY];
 
 /**
  * A JURISDICTION area (crc-sync docs/adr/0125, authority/airspace.js `_jurisdictionAuthority`): no Position creates or
@@ -58,7 +63,7 @@ function _jurisdictionAuthority(positionId, action, def) {
   if (action !== 'edit' || !positionId) return null;
   if (def.controllingPositionId === positionId) return 'ALL';
   const onHull = !!(def.geometry && def.geometry.centre && typeof def.geometry.centre.hullId === 'string');
-  return onHull && CARRIER_STATE_EDITORS.includes(positionId) && facilityOfPosition(positionId) === def.controllingFacilityId ? 'ALL' : null;
+  return onHull && CARRIER_STATE_EDITOR_ROLES.includes(roleOf(positionId)) && facilityOfPosition(positionId) === def.controllingFacilityId ? 'ALL' : null;
 }
 
 /**
@@ -155,8 +160,8 @@ export function controllingChoicesFor(signedOnPositionIds) {
 /** The airspace types a transit is requested and decided for (crc-sync TRANSIT_TYPES). */
 export const TRANSIT_TYPES = ['MOA', 'WARNING', 'RESTRICTED'];
 
-/** The Positions of class MRU (crc-sync's Facility configs `positionClasses`; the parity test reads them). */
-export const MRU_POSITIONS = ['TAC_C2', 'GCI'];
+/** The roles of the Positions of class MRU (crc-sync's Facility configs `positionClasses`; the parity test reads them). */
+export const MRU_ROLES = [ROLES.TAC_C2, ROLES.GCI];
 
 /**
  * Who decides a transit of `def` (H151 MT-Q1 a): the using Facility's MRU Positions with the airspace-use row (TAC_C2),
@@ -164,7 +169,7 @@ export const MRU_POSITIONS = ['TAC_C2', 'GCI'];
  */
 export function transitDeciders(def) {
   if (def && def.usingFacilityId) {
-    const mru = positionsOf(def.usingFacilityId).filter(p => MRU_POSITIONS.includes(p) && airspaceRowOf(p).use);
+    const mru = positionsOf(def.usingFacilityId).filter(p => MRU_ROLES.includes(roleOf(p)) && airspaceRowOf(p).use);
     if (mru.length) return mru;
   }
   return def && def.controllingPositionId ? [def.controllingPositionId] : [];

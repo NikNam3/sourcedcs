@@ -51,7 +51,9 @@ const { alsoKey } = require('./nla-also');
 function statusKey(status) {
   if (!status) return 'none';
   if (status.inhibited) return `no:${status.reason}:${status.inhibited}:${alsoKey(status.also)}`;
-  return `go:${status.toState}:${status.transferTo || ''}:${status.carrierHandoff || ''}:${alsoKey(status.also)}`;
+  // The receivers too: a pick appearing or the one cross-Facility target changing moves the button's label.
+  const to = `${status.transferTo || ''}:${(status.transferChoices || []).join(',')}:${(status.handoffTo || []).map(t => `${t.facilityId}/${t.positionId}`).join(',')}`;
+  return `go:${status.toState}:${to}:${status.carrierHandoff || ''}:${alsoKey(status.also)}`;
 }
 
 class NlaStatusMonitor {
