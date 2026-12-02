@@ -42,6 +42,8 @@ const { createFacilityDirectory } = require('./facility-directory'); // roleOf, 
 const { ROLES } = require('./authority/roles');
 const { TRANSFERS } = require('./authority/transfers'); // every (sender roles -> role) transfer a rule makes (docs/adr/0172 §3)
 const { checkTransfers } = require('./facility-schema-receivers');
+const { checkTopology } = require('./facility-schema-topology'); // docs/adr/0172 §4
+const { createTopology } = require('./topology');
 const log = require('../log').logger('efsp:facility-config');
 
 // The derived Facility of the range-control Positions: it has no file, so its id is written once, here.
@@ -152,8 +154,9 @@ function createFacilityConfig({ env = process.env } = {}) {
   // The facilities, read when createFacilityConfig() is called (never at require time), and who is where in them.
   let configs = null;
   let directory = null;
+  let topology = null; // topology.js, rebuilt with the directory
   const _directoryOf = (map) => createFacilityDirectory(map, { derivedRoles: Object.fromEntries([...DERIVED_FACILITY_IDS].map(id => [id, ROLES.RANGE])) });
-  function _rebuildDirectory() { directory = _directoryOf(configs); }
+  function _rebuildDirectory() { directory = _directoryOf(configs); topology = createTopology(configs, directory, { derivedFacilityIds: DERIVED_FACILITY_IDS }); }
 
   /**
    * Reads every discovered facility file, in displayOrder, then RANGES. A second call is a no-op unless `reload` is
@@ -185,6 +188,8 @@ function createFacilityConfig({ env = process.env } = {}) {
     }
     // Every transfer to a role several Positions of a Facility hold has its receivers named (docs/adr/0172 §3).
     checkTransfers(loaded, _directoryOf(loaded), TRANSFERS, { fileOf: (id) => located.get(id).readPath });
+    const topologyProblem = checkTopology(loaded, _directoryOf(loaded), { fileOf: (id) => located.get(id).readPath });
+    if (topologyProblem) throw new Error(`[efsp-facility-config] ${topologyProblem}`);
     configs = loaded;
     files = located;
     _rebuildDirectory();
@@ -439,6 +444,8 @@ function createFacilityConfig({ env = process.env } = {}) {
     } catch (e) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: e.message };
     }
+    const topologyProblem = checkTopology(candidate, _directoryOf(candidate), { fileOf: (id) => (files.get(id) ? files.get(id).readPath : id) });
+    if (topologyProblem) return { ok: false, reason: 'VALIDATION_ERROR', detail: topologyProblem };
     _configs().set(facilityId, whole);
     _rebuildDirectory();
     _persist(facilityId);
@@ -480,6 +487,7 @@ function createFacilityConfig({ env = process.env } = {}) {
     hasRole: (facilityId, role) => directory.hasRole(facilityId, role),
     receiverFor: (facilityId, fromPositionId, role) => directory.receiverFor(facilityId, fromPositionId, role),
     feedOrder: (facilityId, role) => directory.feedOrder(facilityId, role),
+    get topology() { return topology; }, // handoffTargetsFor, tofiPartnersOf, hatCandidatesOf, wireTopology (docs/adr/0172 §4)
     setRangePositionIds,
     getFacilityIds,
     getFacilityConfig, getPositionSet, getPositionClass, getPositionLetter, allPositionLetters, allAirportSurfacePositions, getConsolidation, getHandBack, getHatMaps, getPositionFrequencies, getModeCIntruder, getBaysFor, getAllBays, isBlockVisible,

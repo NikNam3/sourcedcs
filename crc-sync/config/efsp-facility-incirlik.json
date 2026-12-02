@@ -43,6 +43,8 @@
     "LC": ["AP"],
     "PAR": ["AP"]
   },
+  "departureHandoff": { "AP": "CTR" },
+  "arrivalFrom": { "AP": ["CTR"] },
   "handBack": {},
   "frequencyOwners": ["LTAG"],
   "positionServices": {
