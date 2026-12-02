@@ -670,7 +670,8 @@ const ENUM_SELECT_BLOCKS = {
   '5A': ['NONE', 'CST', 'FAIL', 'IF', 'NT', 'TRK'],
   // §3.8's release states. flight-data-store.js validates the value; this is the
   // picker so a controller never types one of six exact strings by hand.
-  '14A': ['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME', 'CLEARANCE_VOID_TIME', 'EDCT', 'CALL_FOR_RELEASE'],
+  // docs/adr/0174: departure's answer only (crc-sync's DEPARTURE_RELEASE_STATES); EDCT and CFR are CD's own times, 14B/14C.
+  '14A': ['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME'],
   '24A': ['CONTROLLING_AGENCY', 'USING_AGENCY'],
   'RSVC': ['ACTIVE', 'TERMINATED'],
   'SREG': ['ATC', 'MARSA', 'USING_AGENCY', 'DUE_REGARD', 'SEE_AND_AVOID'],

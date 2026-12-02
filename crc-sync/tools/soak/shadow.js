@@ -20,7 +20,7 @@ function compared(s) {
   return o;
 }
 
-// The five sequenced stores outside the Board (docs/adr/0106), as `stores.js` STORE_SYNC declares them. A test
+// The six sequenced stores outside the Board (docs/adr/0106), as `stores.js` STORE_SYNC declares them. A test
 // (tests/soak-store-stale.test.mjs) keeps this table equal to the registry's.
 const STORE_SYNC = [
   { key: 'airspaces', seqKey: 'airspaceSeq', epochKey: 'airspaceEpoch', gapFromDeltas: true },
@@ -28,8 +28,9 @@ const STORE_SYNC = [
   { key: 'marsa', seqKey: 'marsaSeq', epochKey: 'marsaEpoch', gapFromDeltas: false },
   { key: 'runwayStatuses', seqKey: 'runwayStatusSeq', epochKey: 'runwayStatusEpoch', gapFromDeltas: true },
   { key: 'carriers', seqKey: 'carrierSeq', epochKey: 'carrierEpoch', gapFromDeltas: false },
+  { key: 'releases', seqKey: 'releaseSeq', epochKey: 'releaseEpoch', gapFromDeltas: false },
 ];
-const STORE_DELTA_TYPES = new Set(['efsp-airspace-delta', 'efsp-correlation-delta', 'efsp-marsa-delta', 'efsp-runway-status-delta', 'efsp-carrier-delta']);
+const STORE_DELTA_TYPES = new Set(['efsp-airspace-delta', 'efsp-correlation-delta', 'efsp-marsa-delta', 'efsp-runway-status-delta', 'efsp-carrier-delta', 'efsp-release-delta']);
 // The shipped client asks for a slice after this many heartbeats in a row named a seq ahead of its own
 // (crc-desktop sync-cursor.js heartbeatGaps); the soak's `store-stale` detector allows STORE_STALE_BEATS
 // heartbeats behind, which a working resync never needs.
@@ -46,7 +47,7 @@ class Shadow {
     for (const f of facilityIds) { this.strips.set(f, new Map()); this.boardSeq.set(f, -1); }
     // Every stripId -> rev regression a delta tried to apply (a delta carrying an OLDER rev than the replica holds).
     this.regressions = 0;
-    // The five synced stores' cursors (stores.js STORE_SYNC), the way sync-cursor.js keeps them: key -> { seq, epoch, behind }, plus the keys the
+    // The six synced stores' cursors (stores.js STORE_SYNC), the way sync-cursor.js keeps them: key -> { seq, epoch, behind }, plus the keys the
     // client would ask a slice for (`wantResync`) and those that have stayed behind past the bound (`stale`).
     this.stores = new Map();
     this.wantResync = new Set();

@@ -317,6 +317,12 @@ class BoardStore {
    */
   nlaStatusFor(strip, now = this._clock.now()) { return this._stripOps.nlaStatusFor(strip, now); }
 
+  /** The release a ground DEPARTURE Strip has right now (docs/adr/0174), null for any other; stamped beside `nla`. */
+  releaseStatusFor(strip, now = this._clock.now()) {
+    if (!strip || !this._rules.releaseFor) return null;
+    return this._rules.releaseFor(strip, this._flightDataStore.getFlightData(strip.flightDataId), now) || null;
+  }
+
 
   // ── Peer calls (rules.peerBoard) ────────────────────────────────────────
   // A peer Facility's Board calls these on THIS facade; the work is board/coordination.js and board/tofi.js.

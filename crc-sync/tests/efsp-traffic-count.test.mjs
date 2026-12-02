@@ -53,7 +53,7 @@ test('isDropTransition: into DROPPED only, never a refusal, never DROPPED -> DRO
 
 test('isUndoOfDrop: an Undo out of DROPPED', () => {
   assert.equal(isUndoOfDrop({ op: 'Undo', before: { state: 'DROPPED' }, after: { state: 'HANDED_OFF' } }), true);
-  assert.equal(isUndoOfDrop({ op: 'Undo', before: { state: 'TAXI' }, after: { state: 'PUSHBACK' } }), false);
+  assert.equal(isUndoOfDrop({ op: 'Undo', before: { state: 'TAXI' }, after: { state: 'READY' } }), false);
   assert.equal(isUndoOfDrop({ op: 'SetState', before: { state: 'DROPPED' }, after: { state: 'HANDED_OFF' } }), false);
   assert.equal(isUndoOfDrop({ ok: false, op: 'Undo', before: { state: 'DROPPED' }, after: { state: 'HANDED_OFF' } }), false);
 });

@@ -288,6 +288,27 @@ function opMatrix() {
   w.family('app', 'efsp-correlation-mutation', { flightDataId: fd1, baseRev: 1, actingPositionId: 'AP', op: { kind: 'UnbindTrack' } });
   w.family('cd', 'efsp-correlation-mutation', { flightDataId: fd1, baseRev: 0, actingPositionId: 'CD', op: { kind: 'BindTrack', trackId: 'T1' } });
 
+  // Departure releases (docs/adr/0174): the switch, a request, each answer and the refusals, then the takeoff.
+  const rel = (id, acting, op, baseRev) => w.family(id, 'efsp-release-mutation', { actingPositionId: acting, op, ...(baseRev !== undefined ? { baseRev } : {}) });
+  const revOf = (r) => (r && r.ack && r.ack.request ? r.ack.request.rev : 0);
+  rel('twr', 'LC', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: '23', mode: 'ON_REQ' });                        // NOT_RELEASE_POSITION
+  rel('app', 'AP', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: '99', mode: 'ON_REQ' });                        // no such end
+  for (const end of ['05', '23']) rel('app', 'AP', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'ON_REQ' });
+  const relDep = chain(w, 'INCIRLIK', newDeparture(w, 'MTXREL'), 'LUAW');
+  if (relDep) {
+    const fd = relDep.flightDataId;
+    rel('gnd', 'GC', { kind: 'RequestRelease', flightDataId: fd });                                                           // PERMISSION_DENIED
+    const asked = rel('twr', 'LC', { kind: 'RequestRelease', flightDataId: fd });
+    rel('ctr', 'CTR', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASED' }, revOf(asked));                         // NOT_RELEASE_POSITION
+    const held = rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'HOLD', expectDelayMin: 5 }, revOf(asked));
+    rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASED' }, revOf(asked));                          // STALE_REV
+    rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASE_TIME' }, revOf(held));                       // no time
+    rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASED', heading: '270', altitude: '050' }, revOf(held));
+    w.advance(450);
+    byOwner(w, 'INCIRLIK', w.strip('INCIRLIK', relDep.stripId), { kind: 'InvokeNla' });                                       // cleared for takeoff
+  }
+  for (const end of ['05', '23']) rel('app', 'AP', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'AUTO' });
+
   // Runway status.
   let fsRev = 0;
   const fsm = (id, acting, op) => {
@@ -369,6 +390,15 @@ function walkCivil() {
   const back = w.truth().facilities.INCIRLIK.strips.find(x => x.coord && x.coord.peerStripId === peer.stripId && x.stripId !== s.stripId) || w.strip('INCIRLIK', s.stripId);
   app({ kind: 'HANDOFF', action: 'ACCEPT' }, w.strip('INCIRLIK', back.stripId));
   w.mut('ops', 'INCIRLIK', 'OPS', null, { kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: FDR('CIVIL2') });
+  // docs/adr/0174: departure sets the runway ON REQ; the queued flight's request goes by itself (the hub's post-change
+  // hook), departure answers it with one tap, the tower clears it for takeoff, and the switch goes back to AUTO.
+  const rel = (op, baseRev) => w.family('app', 'efsp-release-mutation', { actingPositionId: 'AP', op, ...(baseRev !== undefined ? { baseRev } : {}) });
+  for (const end of ['05', '23']) rel({ kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'ON_REQ' });
+  let r = chain(w, 'INCIRLIK', newDeparture(w, 'CIVREL1'), 'LUAW');
+  const asked = r && w.truth().releases.find(x => x.flightDataId === r.flightDataId);
+  if (asked) rel({ kind: 'AnswerRelease', flightDataId: r.flightDataId, answer: 'RELEASED' }, asked.rev);
+  if (r) r = chain(w, 'INCIRLIK', w.strip('INCIRLIK', r.stripId), 'HANDED_OFF');
+  for (const end of ['05', '23']) rel({ kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'AUTO' });
   let a = newDeparture(w, 'CIVARR1');
   a = chain(w, 'INCIRLIK', a, 'HANDED_OFF');
   byOwner(w, 'INCIRLIK', a, { kind: 'ConvertToArrival' });

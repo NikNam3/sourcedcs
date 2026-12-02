@@ -3,6 +3,7 @@
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 
 const { runwayInhibitFor, RUNWAY_GATED_STATES } = require('../../runway-status');
+const { releaseRefusalFor } = require('../../nla');
 const { warn } = require('../../warnings');
 
 /**
@@ -38,12 +39,13 @@ function _setStateOwnerRefusal(ctx, strip, toState, actingPositionId) {
 function _applySetStateGated(ctx, strip, op, actingPositionId, by) {
   const owner = _setStateOwnerRefusal(ctx, strip, op.toState, actingPositionId);
   if (owner) return owner;
-  let refusal = _setStateRunwayRefusal(ctx, strip, op.toState);
+  let refusal = _setStateRunwayRefusal(ctx, strip, op.toState) || _setStateReleaseRefusal(ctx, strip, op.toState);
   let bypass = null;
   if (refusal && _observedDeparture(ctx, strip, op)) {
-    bypass = { gate: 'RUNWAY_INHIBIT', inhibit: refusal.detail, reason: 'OBSERVED_AIRBORNE' };
+    bypass = { gate: refusal.gate === 'RELEASE' ? 'RELEASE' : 'RUNWAY_INHIBIT', inhibit: refusal.detail, reason: 'OBSERVED_AIRBORNE' };
     refusal = null;
   }
+  if (refusal) delete refusal.gate;
   if (refusal) return refusal;
   const result = _applySetStateOp(ctx, strip, op.toState, by);
   if (bypass && result.ok) result.bypass = bypass;
@@ -68,6 +70,17 @@ function _setStateRunwayRefusal(ctx, strip, toState) {
   const targetRackId = bay && bay.impliesState === toState ? ctx.placement.placementRack(strip, bay) : undefined;
   const inhibit = runwayInhibitFor(strip, ctx.flightDataStore.getFlightData(strip.flightDataId), ctx.placement.runwayStatusView(), { targetRackId });
   return inhibit ? { ok: false, reason: 'NLA_INHIBITED', detail: inhibit, strip } : null;
+}
+
+/**
+ * docs/adr/0174 §3.6: a SetState to DEPARTED is a takeoff clearance and passes the release check the NLA does. An
+ * observed departure bypasses it like the runway gate (the aircraft is already off).
+ */
+function _setStateReleaseRefusal(ctx, strip, toState) {
+  if (strip.stripType !== 'DEPARTURE' || toState !== 'DEPARTED') return null;
+  const flightData = ctx.flightDataStore.getFlightData(strip.flightDataId);
+  const r = releaseRefusalFor(strip, flightData, ctx.clock.now(), ctx.placement.nlaCtx(strip));
+  return r ? { ok: false, reason: r.reason, detail: r.detail, strip, gate: 'RELEASE' } : null;
 }
 
 /**

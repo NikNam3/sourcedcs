@@ -17,6 +17,10 @@ const REFUSAL_CODES = Object.freeze([
   'RECEIVER_REQUIRED', 'NOT_A_RECEIVER',
   // docs/wip/DES-ROLES.md §4.2a: a HANDOFF to a Position the topology keys (departureHandoff, arrivalFrom) do not name.
   'NOT_IN_TOPOLOGY',
+  // docs/adr/0174: a takeoff clearance with no release, or a void one.
+  'RELEASE_REQUIRED', 'RELEASE_VOID',
+  // docs/adr/0174: a release answer or switch from a Position that does not release that field's departures.
+  'NOT_RELEASE_POSITION',
 ]);
 
 module.exports = { REFUSAL_CODES };

@@ -48,7 +48,7 @@ test('no carrier state name collides with another strip type\'s state, except DR
 // test until somebody decides (docs/adr/0041, and the reconciler's own comment).
 const ELIGIBILITY = {
   PROPOSED: false, PENDING_CLEARANCE: false, CLEARED: false, HELD: false, TASKED: false, DROPPED: false,
-  PUSHBACK: true, TAXI: true, RUNWAY_QUEUE: true, LUAW: true, DEPARTED: true, HANDED_OFF: true,
+  READY: true, TAXI: true, RUNWAY_QUEUE: true, LUAW: true, DEPARTED: true, HANDED_OFF: true,
   INBOUND: true, HANDED_TO_TOWER: true, TRAFFIC_PATTERN: true, FINAL: true, LANDED: true, TAXI_IN: true,
   IN_SECTOR: true, AIRBORNE: true, ON_STATION: true, OFF_STATION: true, RTB: true,
   // carrier (docs/adr/0156): all eligible, ON_DECK included (correlation reads the track store; Case I is held back by

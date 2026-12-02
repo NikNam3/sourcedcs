@@ -23,7 +23,7 @@ setFacilityTopology(shippedTopology());
 
 
 test('every DEPARTURE lifecycle state except DROPPED has a label', () => {
-  for (const state of ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF']) {
+  for (const state of ['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW', 'DEPARTED', 'HANDED_OFF']) {
     assert.ok(nlaLabelFor(state), state);
   }
   assert.equal(nlaLabelFor('DROPPED'), null); // terminal, no NLA
@@ -123,10 +123,10 @@ test('OPS is authorized for PROPOSED (its own state)', () => {
   assert.equal(canActOnState('OPS', 'DEPARTURE', 'PROPOSED'), true);
 });
 
-test('HELD is shared between CD and GC, no one else', () => {
-  assert.equal(canActOnState('CD', 'DEPARTURE', 'HELD'), true);
-  assert.equal(canActOnState('GC', 'DEPARTURE', 'HELD'), true);
-  assert.equal(canActOnState('LC', 'DEPARTURE', 'HELD'), false);
+test('READY is GC\'s alone (HELD left DEPARTURE, docs/adr/0174)', () => {
+  assert.equal(canActOnState('GC', 'DEPARTURE', 'READY'), true);
+  assert.equal(canActOnState('CD', 'DEPARTURE', 'READY'), false);
+  assert.equal(canActOnState('CD', 'DEPARTURE', 'HELD'), false);
 });
 
 test('ARRIVAL states use their own independent table', () => {
@@ -207,7 +207,7 @@ test('every carrier state has its plain button label (docs/adr/0156); a drop rea
   assert.equal(L('CV_LAUNCH', 'ON_DECK', { toState: 'DROPPED', also: [{ carrierHandoff: 'LAUNCH_TO_MARSHAL', toState: 'STACK' }] }), 'DROP', 'Case I on deck');
   assert.equal(L('CV_LAUNCH', 'ON_DECK', { toState: 'CV_AIRBORNE', carrierHandoff: 'LAUNCH_TO_DEPARTURE' }), 'LAUNCHED');
   assert.equal(L('CV_LAUNCH', 'CV_AIRBORNE', { toState: 'KILO' }), 'KILO');
-  assert.equal(L('DEPARTURE', 'CLEARED', { toState: 'PUSHBACK' }), 'PBCK / TO GC');
+  assert.equal(L('DEPARTURE', 'CLEARED', { toState: 'READY' }), 'PBCK / TO GC');
 });
 
 test('FINAL BOLTER_WAVEOFF: an airfield\'s missed approach goes back to AP (H137 LT-PQ1 a); parity with crc-sync final.js', async () => {

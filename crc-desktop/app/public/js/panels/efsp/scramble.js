@@ -31,11 +31,11 @@ import { _setActiveBayId, _setActivePositionTab } from './panel/state.js';
 // ── the pure half (mirrors crc-sync's alert-scramble.js) ──────────────────
 
 export const SCRAMBLE_PRE_AIRBORNE = Object.freeze({
-  DEPARTURE: Object.freeze(['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
+  DEPARTURE: Object.freeze(['PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
 });
 
 export const GROUND_STATES = Object.freeze({
-  DEPARTURE: Object.freeze(['PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
+  DEPARTURE: Object.freeze(['READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']),
   ARRIVAL: Object.freeze(['LANDED', 'TAXI_IN']),
 });
 

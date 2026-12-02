@@ -209,8 +209,13 @@ function createApp(deps = {}) {
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
     wallClock: WALL_CLOCK, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
-    // After any EFSP delivery: obligations re-evaluated at once rather than on the next 15 s sweep (docs/adr/0067).
-    onEfspChange: monitors.recheckObligations,
+    // After any EFSP delivery: the release requests that open or close by themselves (docs/adr/0174), then the obligations
+    // re-evaluated at once rather than on the next 15 s sweep (docs/adr/0067). The hub does not re-enter this hook.
+    onEfspChange: () => {
+      const { messages } = efsp.reconcileReleases();
+      if (messages.length) hubLink.get().deliverEfsp(messages);
+      monitors.recheckObligations();
+    },
     timeTick: serverResources.time,
     conflictAlert: monitors.conflictAlertMonitor, // docs/adr/0145: a controller's suppress of one alert
     radioRelay: createRadioRelayWire({ service: relayService }), // docs/adr/0160: the link groups the relay works from

@@ -19,7 +19,7 @@ export function groundFacility(prefix, facilityId, displayOrder) {
     positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
 }
 
@@ -47,7 +47,7 @@ export function departureBays(prefix) {
   return {
     [`${prefix}_OPS`]: [bay('ops-proposed', 'PROPOSED')],
     [`${prefix}_CD`]: [bay('cd-pending', 'PENDING_CLEARANCE'), bay('cd-cleared', 'CLEARED')],
-    [`${prefix}_GC`]: [bay('gc-pushback', 'PUSHBACK'), bay('gc-taxi', 'TAXI')],
+    [`${prefix}_GC`]: [bay('gc-pushback', 'READY'), bay('gc-taxi', 'TAXI')],
     [`${prefix}_LC`]: [bay('lc-queue', 'RUNWAY_QUEUE'), bay('lc-airborne', 'DEPARTED')],
   };
 }
@@ -63,6 +63,6 @@ export function centerFacility(facilityId, positionId, displayOrder) {
       { bayId: `${lower}-departures`, rackIds: ['main'], impliesState: 'HANDED_OFF' },
       { bayId: `${lower}-coordination`, rackIds: ['main'] },
     ] },
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
 }

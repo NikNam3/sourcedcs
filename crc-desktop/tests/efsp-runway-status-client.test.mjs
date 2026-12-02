@@ -329,7 +329,7 @@ test('a quiet Strip on an OPEN active runway gets nothing (ADR 0058: nothing for
 
 test('RWY SUSP / INSP / CLSD on every runway-using state (Q5 (a)), naming the resolved end and what clears it', () => {
   const works = record({ status: 'SUSPENDED_WORKS', suspension: { kind: 'WORKS' } });
-  for (const st of ['CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']) {
+  for (const st of ['CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']) {
     const [a] = alerts(departure({ state: st }), works, flightDataDep('05'));
     assert.deepEqual({ key: a.key, tone: a.tone, text: a.text }, { key: 'rwy', tone: 'bad', text: 'RWY 05 SUSP' }, st);
     assert.equal(a.reason, 'Runway 05/23 is suspended for works; it reopens when OPS completes the works and signs off the inspection.');

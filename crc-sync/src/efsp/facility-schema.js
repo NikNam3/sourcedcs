@@ -357,9 +357,8 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //  dataOnly: whether this Facility is data-only. §4.6.1's 3-minute-verification obligation branches only when the
 //    RECEIVING Facility is data-only; every shipped Facility has a real controller interface, so false
 //    everywhere, exercised only by test fixtures (docs/adr/0021).
-//  standingReleases: §4.6.2's standing-release envelopes, granted BY the delegating (center) Facility TO the
-//    approach Facility, held in AP's own config. Empty by default: a real envelope is facility data, not
-//    code (release-envelope.js's matchesStandingRelease).
+//  standingReleases: no longer read. The per-runway release switch is the standing release (docs/adr/0174); a
+//    file that still carries the key is refused, so a stale copy in state/ is found at start-up.
 //  aitAuthorized: AIT is configuration, not a default (guide §4.6 rule 7): false until a real written
 //    directive is on file (docs/adr/0022).
 //  runwayStatus (optional): the runway INVENTORY only, guide §9.7 (docs/adr/0061): which runways, ends and gear
@@ -395,7 +394,7 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // `receivers` is optional: a Facility with one Position of every role a rule transfers to needs none (docs/adr/0172 §3).
 const REQUIRED_KEYS = Object.freeze({
   facility: 'string', displayOrder: 'number', positions: 'array', positionClasses: 'object', positionRoles: 'object', positionLetters: 'object', consolidation: 'object', handBack: 'object',
-  positionRadars: 'object', hiddenBlocks: 'object', bays: 'object', dataOnly: 'boolean', standingReleases: 'array', aitAuthorized: 'boolean',
+  positionRadars: 'object', hiddenBlocks: 'object', bays: 'object', dataOnly: 'boolean', aitAuthorized: 'boolean',
 });
 
 /**
@@ -405,6 +404,18 @@ const REQUIRED_KEYS = Object.freeze({
  * consolidation lists and handBack join Positions of this Facility (handBack has no loop).
  * Returns {ok:true} or {ok:false, reason:'VALIDATION_ERROR', detail}.
  */
+// A Bay implying a state no strip type has would mount nothing and send its Strips to the Position's first Bay. Read
+// when asked: authority/ requires the strip types, which must not load while this module does.
+const RETIRED_STATES = Object.freeze({
+  HELD: 'HELD left DEPARTURE (docs/adr/0174): remove the Bay (shipped: cd-held is gone)',
+  PUSHBACK: 'PUSHBACK is READY (docs/adr/0174)',
+});
+let _states = null;
+function _knownStates() {
+  if (!_states) _states = new Set(Object.values(require('./authority').STATES_BY_STRIP_TYPE).flat());
+  return _states;
+}
+
 function validateFacilityConfig(candidate, expectedFacilityId) {
   if (!isPlainObject(candidate)) return fail('a facility config must be an object');
   for (const [key, type] of Object.entries(REQUIRED_KEYS)) {
@@ -413,6 +424,7 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
     if (v === undefined) return fail(`missing required key ${key}`);
     if (!okType) return fail(`${key} must be ${type === 'array' ? 'an array' : type === 'object' ? 'an object' : `a ${type}`}`);
   }
+  if ('standingReleases' in candidate) return fail('standingReleases is no longer read: the per-runway release switch is the standing release (docs/adr/0174)');
   if (expectedFacilityId !== undefined && candidate.facility !== expectedFacilityId) {
     return fail(`facility is ${JSON.stringify(candidate.facility)}, expected ${JSON.stringify(expectedFacilityId)}`);
   }
@@ -469,6 +481,10 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
         return fail(`bays.${positionId}.${bay.bayId}: rackIds must be a non-empty list of unique Rack ids`);
       }
       if (bay.impliesState !== undefined && (typeof bay.impliesState !== 'string' || !bay.impliesState)) return fail(`bays.${positionId}.${bay.bayId}: impliesState is a state name`);
+      if (bay.impliesState !== undefined && !_knownStates().has(bay.impliesState)) {
+        const why = RETIRED_STATES[bay.impliesState] ? `: ${RETIRED_STATES[bay.impliesState]}` : '';
+        return fail(`bays.${positionId}.${bay.bayId}: impliesState ${JSON.stringify(bay.impliesState)} is no strip state${why}`);
+      }
       if (bay.holdsStripType !== undefined && !Object.prototype.hasOwnProperty.call(blockMap.BLOCK_MAPS, bay.holdsStripType)) {
         return fail(`bays.${positionId}.${bay.bayId}: holdsStripType ${JSON.stringify(bay.holdsStripType)} is not a strip type (one of ${Object.keys(blockMap.BLOCK_MAPS).join(', ')})`);
       }

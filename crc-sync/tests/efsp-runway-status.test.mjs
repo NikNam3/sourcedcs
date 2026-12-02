@@ -694,10 +694,10 @@ test('a CLOSED runway inhibits too (decisions.md Q28)', () => {
 test('an unresolvable runway, a runway not in the inventory, and a Facility with no runway status all fail open', () => {
   const noActive = viewWith('CLOSED', { activeRunway: null });
   const flightDataNoRunway = readyFlightData({ filed: { departureRunway: null }, assigned: { landingRunway: null } });
-  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE', rackId: 'main' }, flightDataNoRunway, NOW, ctxWith(noActive)), { toState: 'LUAW' });
+  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE', rackId: 'main' }, flightDataNoRunway, NOW, ctxWith(noActive)), { toState: 'LUAW', also: [{ toState: 'DEPARTED' }], alsoLegal: ['DEPARTED'] });
   const flightDataOther = readyFlightData({ filed: { departureRunway: '17' } });
-  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE', rackId: 'main' }, flightDataOther, NOW, ctxWith(noActive)), { toState: 'LUAW' });
-  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE', rackId: 'rwy-05' }, readyFlightData(), NOW, ctxWith(null)), { toState: 'LUAW' });
+  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE', rackId: 'main' }, flightDataOther, NOW, ctxWith(noActive)), { toState: 'LUAW', also: [{ toState: 'DEPARTED' }], alsoLegal: ['DEPARTED'] });
+  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE', rackId: 'rwy-05' }, readyFlightData(), NOW, ctxWith(null)), { toState: 'LUAW', also: [{ toState: 'DEPARTED' }], alsoLegal: ['DEPARTED'] });
 });
 
 test('a ctx with no runwayStatusFor at all behaves exactly as before (every pre-L1 caller)', () => {
@@ -727,7 +727,7 @@ test('the inhibit follows the rack a Strip is in, at a field with two independen
   };
   const view = buildStatusView(inv, { activeRunway: '05', runways: [{ runwayId: '05/23', status: 'CLOSED' }, { runwayId: '17/35', status: 'OPEN' }] });
   const at = (rackId) => nla.computeNla({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE', rackId }, readyFlightData(), NOW, ctxWith(view));
-  assert.deepEqual(at('rwy-17'), { toState: 'LUAW' });
+  assert.deepEqual(at('rwy-17'), { toState: 'LUAW', also: [{ toState: 'DEPARTED' }], alsoLegal: ['DEPARTED'] });
   assert.deepEqual(at('rwy-05'), { inhibited: 'runway 05/23 closed' });
   const taxi = (targetRackId) => nla.computeNla({ stripType: 'DEPARTURE', state: 'TAXI', rackId: 'main' }, readyFlightData(), NOW, ctxWith(view, { targetRackId }));
   assert.deepEqual(taxi('rwy-35'), { toState: 'RUNWAY_QUEUE', transferTo: 'LC' });

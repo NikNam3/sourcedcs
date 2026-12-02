@@ -51,7 +51,7 @@ const RATE_WARN_INTERVAL_MS = 60000;
 // STATES_BY_STRIP_TYPE, so a new state fails there until it is put on one side or the other.
 const INELIGIBLE_STATES = new Set([
   // Pre-movement: the aircraft may not even be spawned.
-  'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED', 'HELD',
+  'PROPOSED', 'PENDING_CLEARANCE', 'CLEARED',
   // An ATO line exists before the jet does.
   'TASKED',
   'DROPPED',

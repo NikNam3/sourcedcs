@@ -38,6 +38,7 @@
 //    priority ordering until FAA JO 7110.65 §2-1-4 and §9-2-7 are read.
 
 const authority = require('./authority');
+const { effectiveRelease, takeoffRefusal } = require('./release/release-gate');
 const { _requireNow } = require('./authority/strip-types/nla-common');
 const departure = require('./authority/strip-types/departure');
 const { ARRIVAL_STATES } = require('./authority/strip-types/arrival');
@@ -59,7 +60,7 @@ function isValidState(state, stripType = 'DEPARTURE') {
   return !!set && set.has(state);
 }
 
-/** Normalizes the injected staffing context, defaulting to "nothing is staffed, nothing is consolidated anywhere" when omitted — a safe, meaningful degrade (a staffing-gated NLA simply reports inhibited) rather than a throw, since not every caller has staffing info at hand (e.g. a fixture-driven test). `receiverFor(role)` (board/placement.js nlaCtx binds it to the Strip's Facility and owner) defaults to "no Position of the role", so every transfer inhibits and an INBOUND arrival reads as held where there is no tower; `ownerRole`/`ownerPositionId` (the Strip's owner) default to none, which keeps nothing. `standingReleases` (§4.6.2) defaults to an empty array — no envelopes configured means nothing is ever pre-cleared by one. Tests build a shipped one with tests/helpers/nla-ctx.mjs. */
+/** Normalizes the injected staffing context, defaulting to "nothing is staffed, nothing is consolidated anywhere" when omitted — a safe, meaningful degrade (a staffing-gated NLA simply reports inhibited) rather than a throw, since not every caller has staffing info at hand (e.g. a fixture-driven test). `receiverFor(role)` (board/placement.js nlaCtx binds it to the Strip's Facility and owner) defaults to "no Position of the role", so every transfer inhibits and an INBOUND arrival reads as held where there is no tower; `ownerRole`/`ownerPositionId` (the Strip's owner) default to none, which keeps nothing. `releaseFor(strip, flightData, now)` (docs/adr/0174, the effective release: facility-rules.js derives it from the release store and who holds what) defaults to the flight data's own answer and CD's times over an AUTO runway, held by nobody. Tests build a shipped one with tests/helpers/nla-ctx.mjs. */
 function _normalizeCtx(ctx) {
   return {
     isStaffed: (ctx && ctx.isStaffed) || (() => false),
@@ -72,7 +73,7 @@ function _normalizeCtx(ctx) {
     handoffTargets: (ctx && ctx.handoffTargets) || (() => []),
     ownerRole: (ctx && ctx.ownerRole) || null,
     ownerPositionId: (ctx && ctx.ownerPositionId) || null,
-    standingReleases: (ctx && ctx.standingReleases) || [],
+    releaseFor: (ctx && ctx.releaseFor) || _defaultRelease,
     // §9.7 (docs/adr/0061): this Facility's runway status view, or null. A
     // caller that never passes it — every pre-L1 caller, a hand-built test
     // ctx, a Facility with no runways — gets null, and null never inhibits.
@@ -91,6 +92,17 @@ function _normalizeCtx(ctx) {
     // docs/adr/0156: the flight's own Case, from its Marshal-stack entry; null when it has none.
     carrierCaseOf: (ctx && ctx.carrierCaseOf) || (() => null),
   };
+}
+
+/** No release store: the flight data's own answer and CD's times, over an AUTO runway held by nobody. */
+function _defaultRelease(strip, flightData, now) {
+  return effectiveRelease({ selfHeld: false, flightData, mode: 'AUTO', request: null, now });
+}
+
+/** The takeoff clearance's release refusal for `strip` under `ctx` (the NLA context), or null: what a SetState to DEPARTED checks too (board/ops/set-state.js). */
+function releaseRefusalFor(strip, flightData, now, ctx = {}) {
+  _requireNow(now);
+  return takeoffRefusal(_normalizeCtx(ctx).releaseFor(strip, flightData, now), flightData, now);
 }
 
 // Each strip-type family's computeNla is registered in the same commit as the type:
@@ -116,6 +128,6 @@ function computeNla(strip, flightData, now, ctx = {}) {
 module.exports = {
   STATES, DEPARTURE_STATES, ARRIVAL_STATES, OVERFLIGHT_STATES, MISSION_STATES, STATES_BY_STRIP_TYPE,
   LAUNCH_STATES, RECOVERY_STATES, FINAL_STATES,
-  isValidState, isFlightPlanValid, isVoidExpired, computeNla, REQUIRED_FOR_CLEARANCE,
+  isValidState, isFlightPlanValid, isVoidExpired, computeNla, releaseRefusalFor, REQUIRED_FOR_CLEARANCE,
   missingForClearance, CLEARANCE_BLOCK_LABELS,
 };

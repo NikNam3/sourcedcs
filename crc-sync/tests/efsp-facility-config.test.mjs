@@ -65,8 +65,8 @@ test('bayImpliesState resolves the known state-implying Bays from the guide\'s B
   assert.equal(bayImpliesState('ops-proposed', 'INCIRLIK'), 'PROPOSED');
   assert.equal(bayImpliesState('cd-pending-clearance', 'INCIRLIK'), 'PENDING_CLEARANCE');
   assert.equal(bayImpliesState('cd-cleared', 'INCIRLIK'), 'CLEARED');
-  assert.equal(bayImpliesState('cd-held', 'INCIRLIK'), 'HELD');
-  assert.equal(bayImpliesState('gc-pushback', 'INCIRLIK'), 'PUSHBACK');
+  assert.equal(bayImpliesState('cd-held', 'INCIRLIK'), null, 'HELD left DEPARTURE with its Bay (docs/adr/0174)');
+  assert.equal(bayImpliesState('gc-pushback', 'INCIRLIK'), 'READY');
   assert.equal(bayImpliesState('gc-taxi-out', 'INCIRLIK'), 'TAXI');
   assert.equal(bayImpliesState('gc-taxi-in', 'INCIRLIK'), 'TAXI_IN'); // ARRIVAL stripType, Phase 2
   assert.equal(bayImpliesState('lc-runway-queue', 'INCIRLIK'), 'RUNWAY_QUEUE');

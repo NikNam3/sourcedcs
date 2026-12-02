@@ -3,7 +3,7 @@
 // The mission reset (docs/adr/0108, decisions.md H108): a real mission roll-over (mission-session.js decides) ends everything
 // that belonged to the old mission. Every live Strip goes to DROPPED, one audited system pass per Board (board-store.js
 // resetForMission), and each per-mission store goes back to its start: runway works, suspensions and changes, the carrier's Case,
-// stacks and ship inputs, MARSA relations, correlation records. Strip-level state (ALERT and SCRAMBLE flags,
+// stacks and ship inputs, MARSA relations, correlation records, the release switches (back to AUTO) and requests (docs/adr/0174). Strip-level state (ALERT and SCRAMBLE flags,
 // coordination and TOFI links, comms and control) is on the Strips and ends with them.
 //
 // Not cleared: configuration (Facility config, airspace definitions and the registry, stereo routes, theaters, apt-config), the
@@ -13,6 +13,7 @@
 // roll-over sweep, which files the dropped Strips and their flight data (app.js).
 
 const { boardDelta, touchedStrips, runwayStatusDelta, carrierDelta, marsaDelta, correlationDelta, airspaceDelta } = require('./wire/frames');
+const { releaseDelta } = require('./release/release-wire');
 
 /**
  * @param {object} ctx the facade's context (efsp/index.js): the stores and boardStoreFor
@@ -65,6 +66,12 @@ function resetForMission(ctx, facilityIds, session = null) {
   if (moved('carrier')) frames.push(carrierDelta(stores.carrier));
   if (moved('runway')) frames.push(runwayStatusDelta(stores.runway, stores.runway.getAll()));
   if (moved('correlation')) frames.push(correlationDelta(stores.correlation, []));
+  // docs/adr/0174: every runway end back to AUTO, every release request gone; one delta when anything was there.
+  if (ctx.releaseStore && ctx.releaseStore.resetForMission()) {
+    summary.releasesReset = true;
+    const delta = releaseDelta(ctx);
+    if (delta) frames.push(delta);
+  }
   return { frames, summary };
 }
 

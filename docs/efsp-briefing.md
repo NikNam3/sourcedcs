@@ -94,7 +94,8 @@ The CRC client is native ES modules (`crc-desktop/README.md` "Client modules").
 
 ```
 crc-sync/src/app.js, src/app/             createApp({env}): composition root, named tickers (0095); its pieces in src/app/, two named links in late-binding.js; server.js only listens
-crc-sync/src/efsp/synced-store.js         SyncedStore: the base of the five sequenced stores outside the Board (SERVER-SEAMS-2; the SFA store went in 0117)
+crc-sync/src/efsp/synced-store.js         SyncedStore: the base of the six sequenced stores outside the Board (SERVER-SEAMS-2; the SFA store went in 0117, the release store came in 0174)
+crc-sync/src/efsp/release/                departure releases (0174): release-gate.js (pure), release-position.js, release-for.js, release-store.js, ops/, release-auto-request.js, release-wire.js
 crc-sync/src/efsp/                        the subsystem — stores, rules, the wire handler
 crc-sync/src/efsp/board/, board/ops/      BoardStore's collaborators and one file per Board op (0095)
 crc-sync/src/efsp/wire/, wire/families/   the /feed handler's skeleton and one file per wire family
@@ -1802,6 +1803,22 @@ rulings that followed (H165-H171), merged one lane at a time; lane notes `docs/w
 4. **ADR text vs wire:** `0139` §3's `windFrom` is `windFromMagnetic` on the wire.
 5. **`CreateVfrDeparture` and `EndTransit` have no hub-op-matrix golden** (`EndTransit` is in the `scenario-transit` golden), and the soak drives
    neither (unit and e2e tests only).
+
+## 3O. Departure releases (ADR `0174`, DES-RELEASE-2)
+
+The hold for release sits on CLEARED FOR TAKEOFF; HELD left DEPARTURE and PUSHBACK is READY. The release a ground
+departure has is derived (`release/release-gate.js`, first match: SELF, ANSWER, TIME, the runway switch) and rides the
+wire as `strip.release` beside `nla`; the takeoff NLA and the stamp read one function (`release-for.js`), so they never
+disagree. The release store is the sixth synced store (`releases`); its family is `efsp-release-mutation` on the
+`release` slot. Requests open and close by themselves in the hub's post-change hook and on the 15 s sweep
+(`efsp.reconcileReleases`). Traps:
+1. **A request's rev outlives the request** in memory (`_closedRevs`), so an answer to a closed and re-opened request is
+   `STALE_REV`. A restart starts a new store epoch, which every client resyncs on.
+2. **No release Position present** closes an unanswered request; the flight stays held (`RELEASE_REQUIRED`).
+3. **`impliesState` is checked against the strip types' states** (`facility-schema.js`): a `state/` copy keeping
+   `cd-held` or `PUSHBACK` stops start-up rather than mounting nothing.
+4. The crc-desktop contract test lists the release frames as not yet handled until the client lane lands
+   (`ws-message-contract.test.mjs`): remove those entries with it.
 
 ## 4. What's left, and the known bugs
 

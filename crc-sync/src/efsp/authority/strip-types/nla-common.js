@@ -27,7 +27,7 @@ function _present(ctx, positionId) { return ctx.isStaffed(positionId) || !!ctx.c
 /**
  * Who a transfer to `role` lands on, for this Strip (docs/adr/0172 §3): `{ positionId }`, `{ choices }` (the controller's
  * pick, every listed Position that is present) or `{ inhibited }`. A Strip whose owner already has the role is KEPT: the
- * receiver is the owner itself, the no-op reassignment a GC holding a HELD departure makes at PUSHBACK (authority/
+ * receiver is the owner itself, the no-op reassignment a GC already holding a departure would make at READY (authority/
  * transfers.js leaves such a sender out, so no `receivers` entry names it). Otherwise `ctx.receiverFor(role)` answers from
  * the Strip's Facility and owner; null (the Facility has no Position of the role) and an absent receiver both inhibit.
  * `gated: false` skips the staffing check (FINAL's ON_FINAL: an absent GC refuses the transfer itself, not the NLA).

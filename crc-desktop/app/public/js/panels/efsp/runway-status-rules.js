@@ -50,7 +50,7 @@ export const RUNWAY_STATUS_ACTION_OWNERS = {
 // that will still use the runway, so the controller sees the problem before
 // the NLA does. FINAL is listed although its NLA (-> LANDED) is never held.
 export const RUNWAY_STATUS_RUNWAY_STRIP_STATES = {
-  DEPARTURE: ['CLEARED', 'HELD', 'PUSHBACK', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
+  DEPARTURE: ['CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW'],
   ARRIVAL: ['INBOUND', 'HANDED_TO_TOWER', 'TRAFFIC_PATTERN', 'FINAL'], // TRAFFIC_PATTERN: crc-sync docs/adr/0126
 };
 

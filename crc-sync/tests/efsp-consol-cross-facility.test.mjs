@@ -26,7 +26,7 @@ writeFacility(process.env.CRCSYNC_EFSP_FACILITY_DIR, {
     TA_LC: [{ bayId: 'ta_lc-bay', rackIds: ['main'] }],
     TA_AP: [{ bayId: 'ta_ap-inbound', rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: 'ta_ap-coordination', rackIds: ['main'] }],
   },
-  dataOnly: false, standingReleases: [], aitAuthorized: false,
+  dataOnly: false, aitAuthorized: false,
 });
 
 const { createEfsp } = await import('../src/efsp/index.js');

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { UNKNOWN_FACILITY, nlaPickOp, nlaPress, transferChoiceTargets } from '../app/public/js/panels/efsp/bay/nla-press.js';
 import { targetPickerModel } from '../app/public/js/panels/efsp/bay/target-picker.js';
 
-const STATUS = { toState: 'PUSHBACK', transferTo: null, transferChoices: ['TF_GC1', 'TF_GC2'] };
+const STATUS = { toState: 'READY', transferTo: null, transferChoices: ['TF_GC1', 'TF_GC2'] };
 
 test('a status with transferChoices: the press is a pick of them, in their order, and no op', () => {
   const press = nlaPress(STATUS);

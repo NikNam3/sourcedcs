@@ -3,9 +3,9 @@
 // Broadcast slots: the frames one round trip sends, and the one order they leave in.
 
 // The order a round trip's frames leave in: the primary delta, the peer Facility's, the MARSA relation's, the
-// carrier's, the correlation's (a Strip op that binds or ends a binding, H136). A client sees the Strip change before
+// carrier's, the correlation's (a Strip op that binds or ends a binding, H136), the release's (docs/adr/0174). A client sees the Strip change before
 // the relation, the Case or the binding that rode with it.
-const SLOT_ORDER = ['primary', 'peer', 'marsa', 'carrier', 'correlation'];
+const SLOT_ORDER = ['primary', 'peer', 'marsa', 'carrier', 'correlation', 'release'];
 
 /**
  * The frames of `slots` (an object keyed by slot name, absent or falsy = nothing to send) as an array in

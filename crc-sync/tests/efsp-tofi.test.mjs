@@ -614,7 +614,7 @@ function tactical2() {
     positionClasses: { TAC2_C2: 'MRU' }, positionRoles: { TAC2_C2: 'TAC_C2' }, positionLetters: { TAC2_C2: 'M' },
     consolidation: {}, handBack: {}, positionRadars: { TAC2_C2: [] }, hiddenBlocks: {},
     bays: { TAC2_C2: [bay('tac2-c2-tasked'), bay('tac2-c2-coordination')] },
-    dataOnly: false, standingReleases: [], aitAuthorized: false,
+    dataOnly: false, aitAuthorized: false,
   };
 }
 

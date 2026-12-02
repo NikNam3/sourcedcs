@@ -41,12 +41,15 @@ const EDCT_WINDOW_MINUTES = 5;              // §4.6.2 — EDCT ± 5 min
 const CALL_FOR_RELEASE_BEFORE_MINUTES = 2;  // §4.6.2 — CALL_FOR_RELEASE − 2 min
 const CALL_FOR_RELEASE_AFTER_MINUTES = 1;   //           / + 1 min
 
-// WP4A (docs/adr/0017) added EDCT and CALL_FOR_RELEASE — §4.6.2's two
-// release states beyond §3.8's original four ("across the boundary": the
-// release travels controller-to-controller CTR->AP->LC, per that
-// section's own text). The original four are unchanged/still Phase-2-only
-// reachable without WP4A at all.
-const DEPARTURE_RELEASE_STATES = new Set(['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME', 'CLEARANCE_VOID_TIME', 'EDCT', 'CALL_FOR_RELEASE']);
+// docs/adr/0174 (DES-RELEASE-2 §3.4): `assigned.departureRelease` is the DEPARTURE controller's answer only (JO 7110.65
+// para 4-3-4 a-c), null until one is given: RELEASED, HOLD_FOR_RELEASE (with `expectDelayMin`) or RELEASE_TIME (with
+// `releaseTimeUtc`). A void time is an attribute of RELEASED and RELEASE_TIME (para 4-3-4 h), no longer a state. CD's own
+// times (EDCT, call for release, para 4-3-4 d, e) are their own fields (14B, 14C): a window is active while its time is set.
+// Written only by setDepartureRelease (the release ops, release/ops/), never by a Block.
+const DEPARTURE_RELEASE_STATES = new Set(['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME']);
+// The paths only the release answer writes (setField refuses them).
+const RELEASE_ANSWER_PATHS = new Set(['assigned.departureRelease', 'assigned.releaseTimeUtc', 'assigned.voidTimeUtc', 'assigned.expectDelayMin']);
+const MAX_EXPECT_DELAY_MIN = 999;
 const DEGRADATION_STATES = new Set(['NONE', 'TRANSPONDER_FAILED', 'MODE_C_FAILED']);
 const DATALINK_INDICATOR_STATES = new Set(['NONE', 'ISSUED']);
 // docs/adr/0126 (H149, H150 TWR-Q1 a): LC's pattern cells, Blocks 9J-ENTRY (pattern or straight-in) and 9J-OPTION
@@ -112,10 +115,9 @@ const MAX_FREE_TEXT = 2000;
 // that branch for why re-filing rather than relabelling is the only safe
 // reading of "put this flight on PACK 2".
 //
-// It shipped unwritable, on the reasoning that nla.js's standing-release
-// gate matches on it (release-envelope.js), so a name no table entry backs
-// would waive a HOLD_FOR_RELEASE the OPERATIONAL_REQUEST fallback exists to
-// force. That threat is real and is still closed — by resolving every
+// It shipped unwritable, on the reasoning that the standing-release gate
+// matched on it (the envelope ADR 0174 removed), so a name no table entry backs
+// would have waived a hold. That threat is closed — by resolving every
 // written name against the table, which is a stronger guarantee than
 // unwritability was, because it also makes the name and the route agree by
 // construction. What unwritability actually cost was the ability to switch
@@ -137,8 +139,9 @@ const WRITABLE_PATHS = new Set([
   // repurposed ones — filed.departureAirport means something different
   // from filed.originAirport, and confusing them would be a genuine bug.
   'filed.originAirport', 'filed.arrivalFix', 'filed.estimatedArrivalTimeUtc',
-  'assigned.clearedRoute', 'assigned.clearedAltitude', 'assigned.departureRelease', 'assigned.releaseTimeUtc',
-  'assigned.voidTimeUtc', 'assigned.delayInfo', 'assigned.atisCode', 'assigned.datalinkClearanceIndicator',
+  'assigned.clearedRoute', 'assigned.clearedAltitude',
+  // assigned.departureRelease, releaseTimeUtc, voidTimeUtc: the release answer's (setDepartureRelease, docs/adr/0174)
+  'assigned.delayInfo', 'assigned.atisCode', 'assigned.datalinkClearanceIndicator',
   'assigned.movementAreaEntryTimeUtc', 'assigned.taxiTimeUtc', 'assigned.takeoffTimeUtc',
   'assigned.landingRunway',
   // docs/adr/0126: LC's pattern cells (validated against PATTERN_ENTRIES / PATTERN_OPTIONS in setField)
@@ -432,6 +435,14 @@ function activeClearanceEntry(flightData, field) {
   return (cell && cell.entries.find(e => e.status === 'ACTIVE')) || null;
 }
 
+function _checkRestoredRelease(f) {
+  const a = f.assigned || {};
+  if (a.departureRelease != null && !DEPARTURE_RELEASE_STATES.has(a.departureRelease)) {
+    throw new Error(`[efsp] the flight data snapshot holds ${f.flightDataId} with departureRelease "${a.departureRelease}", which docs/adr/0174 retired: delete state/efsp-board.json to start clean`);
+  }
+  for (const key of ['expectDelayMin', 'releaseAnsweredBy', 'releaseAnsweredAt']) if (a[key] === undefined && f.assigned) f.assigned[key] = null;
+}
+
 class FlightDataStore {
   /**
    * @param {CodeAllocator} [codeAllocator]
@@ -542,8 +553,8 @@ class FlightDataStore {
     // be down, so degrading to a blank Strip is the right failure. This table
     // is local config. "Not in the table" is not a transient failure, it is a
     // wrong answer, and a Strip that claims a stereo it isn't flying is worse
-    // than no Strip — it would also carry a name into release-envelope.js's
-    // matcher that no configured route backs.
+    // than no Strip — it would also show departure's release card a name that
+    // no configured route backs.
     // F4: the two filed times take the same typed-time rule as setField(),
     // checked before allocate() for the same no-side-effects reason as the
     // stereo name below.
@@ -663,10 +674,13 @@ class FlightDataStore {
       assigned: {
         clearedRoute: null,
         clearedAltitude: null,
-        departureRelease: 'RELEASED',
+        departureRelease: null,          // docs/adr/0174: departure's answer, none yet
         releaseTimeUtc: null,
         voidTimeUtc: null,
-        voidDeadlineUtc: null,
+        voidDeadlineUtc: null,           // derived: voidTimeUtc + 30min on RELEASED / RELEASE_TIME
+        expectDelayMin: null,            // HOLD_FOR_RELEASE's "expect N min" (para 4-3-4 b)
+        releaseAnsweredBy: null,         // { facilityId, positionId } of the answer
+        releaseAnsweredAt: null,
         edctTimeUtc: null,               // WP4A, §4.6.2
         edctWindowStartUtc: null,        // derived: edctTimeUtc - 5min
         edctWindowEndUtc: null,          // derived: edctTimeUtc + 5min
@@ -776,6 +790,9 @@ class FlightDataStore {
     if (path === 'identity.equipmentSuffix') {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: 'equipmentSuffix is derived — set identity.equipmentCodes instead' };
     }
+    if (RELEASE_ANSWER_PATHS.has(path)) {
+      return { ok: false, reason: 'VALIDATION_ERROR', detail: `${path} is written by the departure release answer (docs/adr/0174)` };
+    }
     if (!WRITABLE_PATHS.has(path)) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `${path} is not writable` };
     }
@@ -784,9 +801,6 @@ class FlightDataStore {
     }
     if (path === 'identity.degradation' && !DEGRADATION_STATES.has(value)) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: 'invalid degradation state' };
-    }
-    if (path === 'assigned.departureRelease' && !DEPARTURE_RELEASE_STATES.has(value)) {
-      return { ok: false, reason: 'VALIDATION_ERROR', detail: 'invalid release state' };
     }
     if (path === 'assigned.datalinkClearanceIndicator' && !DATALINK_INDICATOR_STATES.has(value)) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: 'invalid datalink clearance indicator' };
@@ -858,9 +872,8 @@ class FlightDataStore {
     // A re-file REWRITES the filed route from the table rather than merely
     // relabelling the Strip. Relabelling was the alternative and it is
     // unsafe: it would let "PACK 2" sit on a Strip still carrying PACK 1's
-    // route and altitude — a lie on the board, and one release-envelope.js
-    // would believe when it decides whether a standing release covers the
-    // flight. Naming a different route IS the amendment; the derive-on-write
+    // route and altitude — a lie on the board, and on departure's release
+    // card. Naming a different route IS the amendment; the derive-on-write
     // shape is identity.equipmentCodes -> equipmentSuffix above.
     //
     // Unlike createFlightData()'s expansion, this overwrites unconditionally. There
@@ -902,23 +915,15 @@ class FlightDataStore {
     // not blank its route mid-taxi.
     if (path === 'filed.route') flightData.filed.stereoRouteName = '';
 
-    if (path === 'assigned.departureRelease' || path === 'assigned.voidTimeUtc') {
-      flightData.assigned.voidDeadlineUtc =
-        flightData.assigned.departureRelease === 'CLEARANCE_VOID_TIME' && flightData.assigned.voidTimeUtc
-          ? flightData.assigned.voidTimeUtc + VOID_DEADLINE_MINUTES * 60 * 1000
-          : null;
-    }
-
-    // WP4A (docs/adr/0017) — EDCT/CALL_FOR_RELEASE windows derive the same
-    // way voidDeadlineUtc does above: recomputed on every write of either
-    // the release state or the relevant time, never independently settable.
-    if (path === 'assigned.departureRelease' || path === 'assigned.edctTimeUtc') {
-      const active = flightData.assigned.departureRelease === 'EDCT' && flightData.assigned.edctTimeUtc;
+    // WP4A (docs/adr/0017) — the EDCT/CALL_FOR_RELEASE windows derive from CD's time alone since docs/adr/0174 (no
+    // release state names them): recomputed on every write of the time, never independently settable.
+    if (path === 'assigned.edctTimeUtc') {
+      const active = flightData.assigned.edctTimeUtc;
       flightData.assigned.edctWindowStartUtc = active ? flightData.assigned.edctTimeUtc - EDCT_WINDOW_MINUTES * 60 * 1000 : null;
       flightData.assigned.edctWindowEndUtc   = active ? flightData.assigned.edctTimeUtc + EDCT_WINDOW_MINUTES * 60 * 1000 : null;
     }
-    if (path === 'assigned.departureRelease' || path === 'assigned.callForReleaseTimeUtc') {
-      const active = flightData.assigned.departureRelease === 'CALL_FOR_RELEASE' && flightData.assigned.callForReleaseTimeUtc;
+    if (path === 'assigned.callForReleaseTimeUtc') {
+      const active = flightData.assigned.callForReleaseTimeUtc;
       flightData.assigned.callForReleaseWindowStartUtc = active ? flightData.assigned.callForReleaseTimeUtc - CALL_FOR_RELEASE_BEFORE_MINUTES * 60 * 1000 : null;
       flightData.assigned.callForReleaseWindowEndUtc   = active ? flightData.assigned.callForReleaseTimeUtc + CALL_FOR_RELEASE_AFTER_MINUTES * 60 * 1000 : null;
     }
@@ -1511,6 +1516,52 @@ class FlightDataStore {
   }
 
   /**
+   * The departure controller's answer to a release request (docs/adr/0174, JO 7110.65 para 4-3-4 a-c, h), written whole:
+   * `departureRelease` RELEASED, HOLD_FOR_RELEASE or RELEASE_TIME, or null to clear it (a mission line's reset); a
+   * `releaseTimeUtc` (RELEASE_TIME only, required there), a `voidTimeUtc` (RELEASED and RELEASE_TIME only) and an
+   * `expectDelayMin` (HOLD_FOR_RELEASE only), each epoch ms / typed HHMM / whole minutes. The void deadline (void + 30
+   * min, para 4-3-4 h) is derived here. `answeredBy` is `{ facilityId, positionId }`. Bumps rev; not a flight-plan
+   * amendment, so `updatedAt` stays (setClearance's reason).
+   * @returns {{ok:true, flightData}|{ok:false, reason:'NOT_FOUND'|'VALIDATION_ERROR', detail?:string}}
+   */
+  setDepartureRelease(flightDataId, { departureRelease, releaseTimeUtc = null, voidTimeUtc = null, expectDelayMin = null, answeredBy = null } = {}, { by } = {}) {
+    const flightData = this._flightDataList.get(flightDataId);
+    if (!flightData) return { ok: false, reason: 'NOT_FOUND' };
+    const bad = (detail) => ({ ok: false, reason: 'VALIDATION_ERROR', detail });
+    if (departureRelease !== null && !DEPARTURE_RELEASE_STATES.has(departureRelease)) {
+      return bad(`a departure release is one of ${[...DEPARTURE_RELEASE_STATES].join(', ')}`);
+    }
+    const now = this._clock.now();
+    const time = (path, value) => (value == null || value === '' ? { ok: true, value: null } : normalizeTypedTime(path, value, now));
+    const rel = time('assigned.releaseTimeUtc', releaseTimeUtc);
+    if (!rel.ok) return bad(rel.detail);
+    const vd = time('assigned.voidTimeUtc', voidTimeUtc);
+    if (!vd.ok) return bad(vd.detail);
+    if (departureRelease === 'RELEASE_TIME' && rel.value == null) return bad('a release time needs the time');
+    if (departureRelease !== 'RELEASE_TIME' && rel.value != null) return bad('a release time goes only with RELEASE_TIME');
+    if (vd.value != null && departureRelease !== 'RELEASED' && departureRelease !== 'RELEASE_TIME') return bad('a void time goes only with a release');
+    let delay = null;
+    if (expectDelayMin != null && expectDelayMin !== '') {
+      if (departureRelease !== 'HOLD_FOR_RELEASE') return bad('an expected delay goes only with a hold for release');
+      delay = Number(expectDelayMin);
+      if (!Number.isInteger(delay) || delay < 0 || delay > MAX_EXPECT_DELAY_MIN) return bad(`the expected delay is whole minutes, 0 to ${MAX_EXPECT_DELAY_MIN}`);
+    }
+    const a = flightData.assigned;
+    a.departureRelease = departureRelease;
+    a.releaseTimeUtc = rel.value;
+    a.voidTimeUtc = vd.value;
+    a.voidDeadlineUtc = vd.value != null ? vd.value + VOID_DEADLINE_MINUTES * 60 * 1000 : null;
+    a.expectDelayMin = delay;
+    a.releaseAnsweredBy = departureRelease && answeredBy ? { facilityId: answeredBy.facilityId || null, positionId: answeredBy.positionId || null } : null;
+    a.releaseAnsweredAt = departureRelease ? now : null;
+    for (const k of ['departureRelease', 'releaseTimeUtc', 'voidTimeUtc', 'expectDelayMin']) flightData.provenance[`assigned.${k}`] = 'CONTROLLER_ENTERED';
+    flightData.rev += 1;
+    flightData.updatedBy = by || null;
+    this._wrote(flightDataId, ['assigned']);
+    return { ok: true, flightData };
+  }
+
+  /**
    * Assigns (or clears) the flight's altitude or heading, or confirms an
    * altitude vacated (docs/adr/0058, guide §3.7).
    *
@@ -1718,6 +1769,8 @@ class FlightDataStore {
   }
 
   // ── Persistence (durable per ADR 0002) ──────────────────────────────────
+  // docs/adr/0174: departureRelease holds only departure's answer. A snapshot written before it (EDCT, CALL_FOR_RELEASE,
+  // CLEARANCE_VOID_TIME there) stops start-up with the flight named: no migration, state/ is strict (docs/adr/0095).
   snapshot() {
     return { flightDataList: this.getAll(), codes: this._codeAllocator.snapshot(), codeCursor: this._codeAllocator.cursor };
   }
@@ -1731,6 +1784,7 @@ class FlightDataStore {
       ensureClearance(f); // docs/adr/0058 — flight data saved before the clearance cells existed
       if (!f.timeInputs) f.timeInputs = { flightPlanDepartureUtc: null, takeoffStampedUtc: null };
       if (f.timeInputs.takeoffStampedUtc === undefined) f.timeInputs.takeoffStampedUtc = null; // docs/adr/0076 // docs/adr/0073 — flight data saved before the time chains
+      _checkRestoredRelease(f);
       return [f.flightDataId, f];
     }));
     this._codeAllocator.restore(data?.codes);
@@ -1739,7 +1793,7 @@ class FlightDataStore {
 }
 
 module.exports = {
-  FlightDataStore, deriveEquipmentSuffix, WRITABLE_PATHS, VOID_DEADLINE_MINUTES,
+  FlightDataStore, deriveEquipmentSuffix, WRITABLE_PATHS, VOID_DEADLINE_MINUTES, DEPARTURE_RELEASE_STATES,
   EDCT_WINDOW_MINUTES, CALL_FOR_RELEASE_BEFORE_MINUTES, CALL_FOR_RELEASE_AFTER_MINUTES,
   TRACK_DEGRADATION_FLAGS, AIRSPACE_OWNERS, RADAR_SERVICE_STATES, SEPARATION_REGIMES, MAX_FREE_TEXT,
   ORDNANCE_STATES, ALERT_STATUSES, MILITARY_WRITABLE_FIELDS, defaultMilitary,

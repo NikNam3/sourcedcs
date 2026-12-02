@@ -91,7 +91,7 @@ test('F-102: every NLA in the departure chain leaves the Strip in the Bay for it
   const walk = [
     ['OPS', 'cd-pending-clearance', 'PENDING_CLEARANCE'],
     ['CD',  'cd-cleared',           'CLEARED'],
-    ['CD',  'gc-pushback',         'PUSHBACK'],
+    ['CD',  'gc-pushback',         'READY'],
     ['GC', 'gc-taxi-out',         'TAXI'],
     ['GC', 'lc-runway-queue',     'RUNWAY_QUEUE'],
     ['LC', 'lc-runway-queue',     'LUAW'],
@@ -519,21 +519,26 @@ function stripIn(payloads, stripId) {
   return null;
 }
 
-/** A HELD Strip at CD with a release time — the F-408 reason that is purely a clock. */
-function heldWithReleaseTime(efsp, c, callsign, releaseAt) {
+/** A Strip lined up at LC with departure's release time (docs/adr/0174) — the F-408 reason that is purely a clock. */
+function linedUpAtLc(efsp, c, callsign) {
   let strip = createDeparture(efsp, c, callsign);
-  strip = mustAct(efsp, c.OPS, 'OPS', strip, { kind: 'SetState', toState: 'HELD' });
+  strip = mustAct(efsp, c.OPS, 'OPS', strip, { kind: 'SetState', toState: 'RUNWAY_QUEUE' });
   strip = mustAct(efsp, c.OPS, 'OPS', strip, {
-    kind: 'TransferStrip', toPositionId: 'CD', bayId: 'cd-held', rackId: 'main',
+    kind: 'TransferStrip', toPositionId: 'LC', bayId: 'lc-runway-queue', rackId: 'main',
   });
-  assert.equal(efsp.flightDataStore.setField(strip.flightDataId, 'assigned.departureRelease', 'RELEASE_TIME', { by: 'CD' }).ok, true);
-  assert.equal(efsp.flightDataStore.setField(strip.flightDataId, 'assigned.releaseTimeUtc', releaseAt, { by: 'CD' }).ok, true);
+  return mustAct(efsp, c.LC, 'LC', strip, { kind: 'SetState', toState: 'LUAW' });
+}
+const releaseBy = (efsp, strip, args) => assert.equal(efsp.flightDataStore.setDepartureRelease(strip.flightDataId,
+  { answeredBy: { facilityId: 'INCIRLIK', positionId: 'AP' }, ...args }, { by: 'c-ap' }).ok, true);
+function heldWithReleaseTime(efsp, c, callsign, releaseAt) {
+  const strip = linedUpAtLc(efsp, c, callsign);
+  releaseBy(efsp, strip, { departureRelease: 'RELEASE_TIME', releaseTimeUtc: releaseAt });
   return strip;
 }
 
 test('F-408: a release time passing is broadcast exactly once, and a second tick sends nothing', () => {
   const efsp = createEfsp({ wallClock: wall, onNlaDelta: (p) => nlaSink.fn(p) });
-  const c = crew(efsp, { OPS: 'INCIRLIK', CD: 'INCIRLIK', GC: 'INCIRLIK' });
+  const c = crew(efsp, { OPS: 'INCIRLIK', LC: 'INCIRLIK', AP: 'INCIRLIK' });
   const releaseAt = Date.now() + 10 * 60 * 1000;
   const strip = heldWithReleaseTime(efsp, c, 'HLD408', releaseAt);
 
@@ -559,7 +564,7 @@ test('F-408: a release time passing is broadcast exactly once, and a second tick
   assert.equal(payload.facilityId, 'INCIRLIK');
   assert.equal(payload.strips.length, 1);
   assert.equal(payload.strips[0].stripId, strip.stripId);
-  assert.deepEqual(payload.strips[0].nla, { toState: 'PUSHBACK', transferTo: 'GC' });
+  assert.deepEqual(payload.strips[0].nla, { toState: 'DEPARTED' });
   assert.equal(payload.strips[0].facilityId, 'INCIRLIK', 'stamped like any other board-delta record');
 
   // And it does not keep saying so.
@@ -584,24 +589,13 @@ test('F-408: the sweep never re-sends a status a Mutation already put on the wir
   assert.deepEqual(sent, [], 'and so did the InvokeNla ack and its board-delta');
 });
 
-test('F-408: a void deadline expiring reaches the sweep too, and the reason is the press\'s own wording', () => {
+test('F-408: a void time passing reaches the sweep too, and the reason is the press\'s own wording', () => {
   const efsp = createEfsp({ wallClock: wall, onNlaDelta: (p) => nlaSink.fn(p) });
-  const c = crew(efsp, { OPS: 'INCIRLIK', CD: 'INCIRLIK', GC: 'INCIRLIK' });
-  let strip = createDeparture(efsp, c, 'VOD408');
-  strip = mustAct(efsp, c.OPS, 'OPS', strip, { kind: 'SetState', toState: 'HELD' });
-  strip = mustAct(efsp, c.OPS, 'OPS', strip, {
-    kind: 'TransferStrip', toPositionId: 'CD', bayId: 'cd-held', rackId: 'main',
-  });
-  // flight-data-store derives voidDeadlineUtc from the void time (§3.8, 30 minutes).
-  // Set in the past, so the derived deadline has already gone by at the real
-  // clock the press below reads — the sweep takes an explicit `now`, the
-  // Mutation path does not.
-  const voidAt = Date.now() - 31 * 60 * 1000;
-  efsp.flightDataStore.setField(strip.flightDataId, 'assigned.departureRelease', 'CLEARANCE_VOID_TIME', { by: 'CD' });
-  efsp.flightDataStore.setField(strip.flightDataId, 'assigned.voidTimeUtc', voidAt, { by: 'CD' });
-  const deadline = efsp.flightDataStore.getFlightData(strip.flightDataId).assigned.voidDeadlineUtc;
-  assert.ok(Number.isFinite(deadline), 'the deadline is derived');
-
+  const c = crew(efsp, { OPS: 'INCIRLIK', LC: 'INCIRLIK', AP: 'INCIRLIK' });
+  const strip = linedUpAtLc(efsp, c, 'VOD408');
+  // The void time is in the past, so the press below (real clock) is refused; the sweep takes an explicit `now`.
+  const deadline = Date.now() - 60 * 1000;
+  releaseBy(efsp, strip, { departureRelease: 'RELEASED', voidTimeUtc: deadline });
   efsp.nlaStatusMonitor.tick(deadline - 1000); // settle
   const sent = [];
   nlaSink.fn = p => sent.push(p);
@@ -609,14 +603,15 @@ test('F-408: a void deadline expiring reaches the sweep too, and the reason is t
   efsp.nlaStatusMonitor.tick(deadline + 1000);
   assert.equal(sent.length, 1);
   const swept = stripIn(sent, strip.stripId);
-  assert.equal(swept.nla.inhibited, 'void time expired');
-  assert.equal(swept.nla.reason, 'NLA_INHIBITED');
+  assert.equal(swept.nla.inhibited, 'release void, request a new one');
+  assert.equal(swept.nla.reason, 'RELEASE_VOID');
 
   // Identical to what the press returns — the one-wording rule, now across
   // three surfaces: the press, the wire stamp, and this sweep.
   const fresh = efsp.boardStoreFor('INCIRLIK').getStrip(strip.stripId);
-  const refused = act(efsp, c.CD, 'CD', fresh, { kind: 'InvokeNla' });
+  const refused = act(efsp, c.LC, 'LC', fresh, { kind: 'InvokeNla' });
   assert.equal(refused.ok, false);
+  assert.equal(refused.reason, 'RELEASE_VOID');
   assert.equal(refused.detail, swept.nla.inhibited);
 });
 

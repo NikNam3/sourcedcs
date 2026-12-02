@@ -25,6 +25,7 @@ const { CorrelationStore } = require('./correlation-store');
 const { MarsaStore } = require('./marsa-store');
 const { RunwayStatusStore } = require('./runway-status-store');
 const { CarrierStore } = require('./carrier-store');
+const { ReleaseStore } = require('./release/release-store');
 const { ROLES } = require('./authority/roles');
 const carrierHulls = require('./carrier/hull-config');
 const { loadRecoveryTuning } = require('./carrier/recovery-tuning');
@@ -280,6 +281,25 @@ const REGISTRY = [
       if (gone) log.warn('dropped restored Marshal stack entries whose flight data is gone', { dropped: gone });
     },
   },
+  {
+    key: 'releases',
+    // The store's sync declaration (docs/adr/0106): `key` is its snapshot key, which is also the key of its heartbeat entry
+    // and of its resync slice; `gapFromDeltas` says a delta moves seq by exactly one change, so a client may ask at once on a jump.
+    sync: { key: 'releases', seqKey: 'releaseSeq', epochKey: 'releaseEpoch', deltaType: 'efsp-release-delta', gapFromDeltas: false },
+    // docs/adr/0174: departure releases on request, the per-runway switch and the open requests. Shared across every
+    // Facility like flightDataStore: a request is about one flight, and the tower and departure may be two Facilities.
+    build: ({ clock, stores, mutationLog }) => new ReleaseStore({
+      clock, mutationLog, flightDataExists: (flightDataId) => !!stores.flightData.getFlightData(flightDataId),
+    }),
+    snapshot: (s) => s.snapshot(),
+    // The switches and the requests come back INTACT, MARSA's reasoning: a switch is the squadron's LOA as departure set
+    // it, and a request still open is still unanswered. A request whose flight data is gone is dropped.
+    restore: (s, data) => {
+      s.restore(data);
+      const gone = s.evictMissing();
+      if (gone) log.warn('dropped restored release requests whose flight data is gone', { dropped: gone });
+    },
+  },
 ];
 
 // ── The persisted shape (H88 item 8, decisions.md S-RENA2) ──────────────────────────────────────────────────────
@@ -316,7 +336,7 @@ const FLIGHT_DATA_SECTIONS = {
     'fullRouteClearance', 'originAirport', 'proposedDepartureTimeUtc', 'remarks', 'requestedAltitude', 'route', 'stereoRouteName'),
   assigned: anyOf('atisCode', 'callForReleaseTimeUtc', 'callForReleaseWindowEndUtc', 'callForReleaseWindowStartUtc',
     'clearedAltitude', 'clearedRoute', 'datalinkClearanceIndicator', 'delayInfo', 'departureRelease', 'edctTimeUtc',
-    'edctWindowEndUtc', 'edctWindowStartUtc', 'landingRunway', 'movementAreaEntryTimeUtc', 'patternEntry', 'patternOption', 'releaseTimeUtc', 'takeoffTimeUtc',
+    'edctWindowEndUtc', 'edctWindowStartUtc', 'expectDelayMin', 'landingRunway', 'movementAreaEntryTimeUtc', 'patternEntry', 'patternOption', 'releaseAnsweredAt', 'releaseAnsweredBy', 'releaseTimeUtc', 'takeoffTimeUtc',
     'taxiTimeUtc', 'voidDeadlineUtc', 'voidTimeUtc'),
   military: {
     ...anyOf('alertStatus', 'altrvRef', 'carrier', 'fuelState', 'hookRequired', 'mtr', 'ordnanceState', 'releaseAuthority', 'scl'),
@@ -383,6 +403,12 @@ const ENTRY_SHAPES = {
     stacks: mapOf({ ...anyOf('deltaMs', 'hullId', 'stackId'),
       entries: arrayOf(anyOf('angelsOverride', 'caseIAngels', 'dmeOverride', 'eatOverrideUtc', 'eatUtc', 'flightDataId', 'lane', 'pushedAtUtc', 'stackIndex', 'status', 'unpassed')) }),
   }),
+  // docs/adr/0174
+  releases: {
+    modes: mapOf(true),
+    requests: arrayOf(anyOf('airportIcao', 'answer', 'auto', 'facilityId', 'flight', 'flightDataId', 'releasePositions', 'requestedAt',
+      'requestedBy', 'rev', 'revoked', 'runwayEnd', 'state', 'stripId')),
+  },
 };
 // The top level is the registry's keys plus the write stamp _persist adds; nothing else. A snapshot from before
 // docs/adr/0117 still carries `sfaRotation` and stops start-up like any unknown key (LT-PQ2: no exception).
@@ -403,6 +429,6 @@ function checkPersistedShape(data, file, shape = PERSISTED_SHAPE) {
 const STORE_SYNC = REGISTRY.filter(e => e.sync).map(e => ({ registryKey: e.key, ...e.sync }));
 
 // The order the saved body is restored in (it is not the order it is written in, see above).
-const RESTORE_ORDER = ['flightData', 'airspaces', 'boards', 'correlations', 'marsa', 'runwayStatuses', 'carriers'];
+const RESTORE_ORDER = ['flightData', 'airspaces', 'boards', 'correlations', 'marsa', 'runwayStatuses', 'carriers', 'releases'];
 
 module.exports = { STORE_SYNC, REGISTRY, RESTORE_ORDER, PERSISTED_SHAPE, checkPersistedShape };

@@ -505,6 +505,31 @@ their Positions, roles and topology from the snapshot.
   three keys: it starts, but loses the shipped topology (for INCIRLIK, AP's departures and arrivals with CTR). Add the
   keys to it or delete it.
 
+## Departure releases (crc-sync ADR 0174): before the deploy
+
+The new crc-sync refuses a `state/` it would misread (strict `state/`, ADR 0095). Before the release, read the
+running server's `state/` (read only):
+
+```bash
+cd /opt/sourcedcs/infra
+docker compose exec -T crc-sync ls /app/state                       # any efsp-facility-*.json copies?
+docker compose exec -T crc-sync node -e '
+  const b = require("/app/state/efsp-board.json"); const c = {};
+  const walk = (o) => { if (Array.isArray(o)) return o.forEach(walk); if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) {
+    if ((k === "state" || k === "departureRelease") && typeof v === "string") c[k + "=" + v] = (c[k + "=" + v] || 0) + 1; walk(v); } };
+  walk(b); console.log(c)'
+```
+
+Start-up stops on each of these, naming it:
+- a Strip in `HELD` or `PUSHBACK` (`state=HELD`, `state=PUSHBACK`): READY replaces PUSHBACK, HELD is gone;
+- a flight with `departureRelease=CLEARANCE_VOID_TIME` (the void time is now part of a release);
+- a facility copy in `state/` with `standingReleases`, or a Bay implying `HELD` or `PUSHBACK` (`cd-held`,
+  `gc-pushback`): delete the copy, or remove the key and the `cd-held` Bay and set `gc-pushback` to `READY`.
+
+Fix each before the deploy, with the running version: release the flight (Block 14A RELEASED) or drop it, move or drop
+the Strip. Deleting `state/efsp-board.json` clears the whole Board. Every runway starts AUTO: nothing changes for
+controllers until departure sets ON REQ.
+
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 
 - **SRS server: `RETRANSMISSION_NODE_LIMIT` must be ≥ 1** (set to 1 on 2026-11-10), or linked-frequency relay is

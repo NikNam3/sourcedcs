@@ -147,7 +147,8 @@ class Placement {
       receiverFor: (role) => (owner ? this._rules.receiverFor(owner, role) : null),
       handoffTargets: (stripType) => (owner ? this._rules.handoffTargets(owner, stripType) : []),
       ownerPositionId: owner, ownerRole: owner ? this._rules.roleOf(owner) : null,
-      facilityId: this._rules.facilityId, standingReleases: this._rules.standingReleases,
+      facilityId: this._rules.facilityId,
+      releaseFor: this._rules.releaseFor, // docs/adr/0174: the takeoff gate's release
       // §9.7 rule 1 (docs/adr/0061) — the runway status view, on every
       // computeNla call site at once: the button, the advisory stamp, and the
       // drag. `targetRackId` is set only on the drag path (decisions.md Q27).
@@ -307,7 +308,7 @@ class Placement {
     const flightData = this._flightDataStore.getFlightData(strip.flightDataId);
     const nla = this._rules.computeNla(strip, flightData, this._clock.now(), this.nlaCtx(strip, { bayId: targetBayId, rackId: targetRackId }));
     if (!nla || nla.inhibited) {
-      return { ok: false, reason: 'NLA_INHIBITED', detail: nla ? nla.inhibited : `no legal transition from ${strip.state}` };
+      return { ok: false, reason: (nla && nla.reason) || 'NLA_INHIBITED', detail: nla ? nla.inhibited : `no legal transition from ${strip.state}` };
     }
     // docs/adr/0074: the four carrier handoffs are four buttons and each
     // records its own trigger type (guide §9.12), so a drag into the Bay that
