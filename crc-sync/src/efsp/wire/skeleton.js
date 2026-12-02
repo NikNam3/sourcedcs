@@ -53,7 +53,9 @@ function _gate(family, ctx, session, msg) {
     return _isPrimarySomewhere(ctx, session, msg) ? null : { reason: 'NOT_HOLDING_POSITION', detail: family.notHolding(msg) };
   }
   if (family.gate === 'primary-at-facility') {
+    // A family's facilityOf answers an id, or `{ refusal }` when the message's Facility is wrong (wire/message-facility.js).
     const facilityId = family.facilityOf(ctx, msg);
+    if (facilityId && typeof facilityId === 'object' && facilityId.refusal) return facilityId.refusal;
     const positionStore = ctx.positionStoreFor(facilityId);
     if (!positionStore || positionStore.primaryOf(msg.actingPositionId) !== session.controllerId) {
       return { reason: 'NOT_HOLDING_POSITION', detail: family.notHolding(msg, facilityId) };

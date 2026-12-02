@@ -2,7 +2,13 @@
 
 const { runwayStatusDelta } = require('../frames');
 
-const facilityOf = (ctx, msg) => msg.facilityId || ctx.facilityConfig.DEFAULT_FACILITY_ID;
+const { facilityOfMessage } = require('../message-facility');
+
+// The field's Facility is the acting Position's (DES-ROLES §4.4): its id, or `{ refusal }` (FACILITY_MISMATCH, an
+// unknown Position), which the skeleton's gate answers. `idOf` is the id for the ack's head and the refusal tail: on a
+// refusal, the one the message named (null when none).
+const facilityOf = (ctx, msg) => { const r = facilityOfMessage(ctx, msg); return r.refusal ? r : r.facilityId; };
+const idOf = (ctx, msg) => { const r = facilityOf(ctx, msg); return typeof r === 'string' ? r : (msg.facilityId || null); };
 
 /**
  * Runway status (guide §9.7, docs/adr/0061) — its own dispatch path, since a
@@ -28,10 +34,10 @@ module.exports = {
   replayKind: 'runwayStatus',
   snapshotKey: 'runwayStatuses',
   subject: (msg) => ({ facilityId: msg.facilityId, runwayId: msg.op && msg.op.runwayId }),
-  head: (ctx, msg) => ({ facilityId: facilityOf(ctx, msg) }),
+  head: (ctx, msg) => ({ facilityId: idOf(ctx, msg) }),
   refusalTail: (ctx, msg) => {
     const store = ctx.runwayStatusStore;
-    return { runwayStatus: store ? store.getRunwayStatus(facilityOf(ctx, msg)) : null, runwayStatusSeq: store ? store.currentSeq : undefined, runwayStatusEpoch: store ? store.epoch : undefined };
+    return { runwayStatus: store ? store.getRunwayStatus(idOf(ctx, msg)) : null, runwayStatusSeq: store ? store.currentSeq : undefined, runwayStatusEpoch: store ? store.epoch : undefined };
   },
   store: (ctx) => ctx.runwayStatusStore,
   noStore: 'no runway-status store',
@@ -45,11 +51,11 @@ module.exports = {
   apply: (ctx, session, msg) => {
     const op = msg.op && typeof msg.op === 'object' ? msg.op : {};
     return ctx.runwayStatusStore.apply(
-      { clientMutationId: msg.clientMutationId, facilityId: facilityOf(ctx, msg), baseRev: msg.baseRev, op },
+      { clientMutationId: msg.clientMutationId, facilityId: idOf(ctx, msg), baseRev: msg.baseRev, op },
       msg.actingPositionId, session.controllerId,
     );
   },
-  rememberId: (result, msg, ctx) => facilityOf(ctx, msg),
+  rememberId: (result, msg, ctx) => idOf(ctx, msg),
   fromCached: (ctx, cached) => ({ ...cached, runwayStatus: ctx.runwayStatusStore.getRunwayStatus(cached.id) }),
   after: (ctx) => {
     // A runway's status moves the `nla` stamp of Strips this op never touched

@@ -15,7 +15,7 @@ test('seq and epoch are tracked per Facility: a CENTER delta does not move INCIR
   S.applyEfspDelta(delta({ facilityId: 'CENTER', boardSeq: 9, boardEpoch: 'e-C' }));
   assert.equal(S.efspResyncPositionFor('CENTER').lastBoardSeq, 9);
   assert.equal(S.efspResyncPositionFor('INCIRLIK').lastBoardSeq, 5);
-  assert.equal(S.efspResyncPositionFor(S.getEfspFacility()).lastBoardSeq, 5);
+  assert.equal(S.efspResyncPositionFor('INCIRLIK').lastBoardSeq, 5);
 });
 
 test('a delta from another epoch is flagged and its seq is not adopted', () => {
@@ -34,7 +34,7 @@ test('an ack does not move the seq (its delta does); no Board held means no resy
   assert.equal(S.efspResyncPositionFor('INCIRLIK'), null);
   S.applyEfspSnapshot(snap());
   S.applyEfspMutationAck({ clientMutationId: 'a', ok: true, boardSeq: 8, boardEpoch: 'e-I', facilityId: 'INCIRLIK' });
-  assert.equal(S.efspResyncPositionFor(S.getEfspFacility()).lastBoardSeq, 5);
+  assert.equal(S.efspResyncPositionFor('INCIRLIK').lastBoardSeq, 5);
 });
 
 const beat = (I, C) => ({ type: 'efsp-heartbeat', boards: { INCIRLIK: { seq: I, epoch: 'e-I' }, CENTER: { seq: C, epoch: 'e-C' } } });

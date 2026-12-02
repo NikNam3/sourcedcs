@@ -32,8 +32,6 @@ export const efspFlightDataList = new Map();       // flightDataId -> FlightData
 
 const efspPositions = new Map();  // positionId -> PositionStaffing
 
-let efspFacility = null;
-
 // Board sync position, per Facility (docs/adr/0081): the cursor `board:<facilityId>` in sync-cursor.js, the same
 // bookkeeping the stores use.
 let efspBays = [];
@@ -75,7 +73,6 @@ export function applyEfspSnapshot(msg) {
   for (const s of msg.strips || []) efspStrips.set(s.stripId, s);
   for (const f of msg.flightDataList || []) efspFlightDataList.set(f.flightDataId, f);
   for (const p of msg.positions || []) efspPositions.set(p.positionId, p);
-  efspFacility = (msg.facilities || [])[0] || null; // the default Facility comes first (crc-sync docs/adr/0104)
   clearCursors(); // a snapshot replaces every position, the Boards' and the stores' (named below)
   for (const [f, seq] of Object.entries(msg.boardSeqByFacility || {})) adoptCursor(boardCursorName(f), { seq });
   for (const [f, epoch] of Object.entries(msg.boardEpochByFacility || {})) adoptCursor(boardCursorName(f), { epoch });
@@ -153,7 +150,8 @@ export function applyEfspStoreSlices(stores) {
   return done;
 }
 
-function _boardFacilityOf(msg) { return msg.facilityId || efspFacility || null; }
+/** The Board a delta or ack is for: the one it names (every one does), never a guess (DES-ROLES §4.4). */
+function _boardFacilityOf(msg) { return msg.facilityId || null; }
 
 function _adoptBoardSeq(msg) {
   if (!Number.isFinite(msg.boardSeq)) return;
@@ -271,8 +269,6 @@ export function getAllEfspPositions() { return [...efspPositions.values()]; }
 /** The Board epoch (lifetime) this client holds for a Facility, or undefined. */
 export function getEfspBoardEpoch(facilityId) { const c = getCursor(boardCursorName(facilityId)); return c ? c.epoch : undefined; }
 
-export function getEfspFacility() { return efspFacility; }
-
 export function getEfspBays() { return efspBays; }
 
 export function isAitAuthorizedFor(facilityId) { return !!efspAitAuthorizedByFacility[facilityId]; }
@@ -381,7 +377,6 @@ export function _resetEfspStateForTest() {
   _resetAirspaceState();
   _resetRunwayStatusState();
   replaceFrequencyRows([]);
-  efspFacility = null;
   clearCursors();
   efspBays = [];
   efspAitAuthorizedByFacility = {};

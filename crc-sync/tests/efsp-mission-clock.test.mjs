@@ -40,7 +40,7 @@ test('createEfsp stamps Strips, flight data, Position staffing and the Mutation 
   const efsp = createEfsp({ clock });
   assert.equal(efsp.clock, clock);
   const session = { controllerId: 'c1', who: 'Alice' };
-  efsp.handleMessage(session, { type: 'efsp-set-positions', signedOn: ['OPS'] });
+  efsp.handleMessage(session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['OPS'] });
   const result = efsp.handleMessage(session, createStripMsg());
   assert.equal(result.ack.ok, true);
 

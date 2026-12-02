@@ -4,7 +4,7 @@ import { markEfspChanged } from './efsp-change-bus.js';
 import { renderPositionControls, renderPositionWarnings } from '../radar-panel.js';
 import {
   applyEfspAlerts, applyEfspCorrelationDelta, applyEfspDelta, applyEfspMarsaDelta, applyEfspMutationAck,
-  applyEfspSnapshot, applyEfspStoreSlices, getEfspFacility, getEfspStrip, getPendingMutations
+  applyEfspSnapshot, applyEfspStoreSlices, getEfspStrip, getPendingMutations
 } from './efsp-state.js';
 import { captureEfspPlacement } from './efsp-arrivals.js';
 import { applyParSamples, clearParSamples } from './par-samples.js';
@@ -82,7 +82,7 @@ registerEfspMessage('efsp-board-delta', (msg) => {
   // tell a Strip that just arrived in one of this controller's Bays
   // from one that merely changed (efsp-arrivals.js, docs/adr/0057).
   const placementBefore = captureEfspPlacement(msg, getEfspStrip);
-  noteUndoBoardEpoch(msg.facilityId || getEfspFacility(), msg.boardEpoch);
+  if (msg.facilityId) noteUndoBoardEpoch(msg.facilityId, msg.boardEpoch);
   const goneIds = (msg.strips && msg.strips.gone) || [];
   applyEfspDelta(msg);
   if (goneIds.length) closePopoversForStrips(goneIds); // a popover on a Strip that left the Board has nothing to act on

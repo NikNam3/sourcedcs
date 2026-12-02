@@ -48,7 +48,7 @@ test('controllerIdFor uses the same fallback chain as ws-hub.js\'s session.who',
 test('handleMessage end-to-end: a CreateStrip mutation is reflected in boardStore/flightDataStore directly', () => {
   const efsp = createEfsp();
   const session = { controllerId: 'c1', who: 'Alice' };
-  efsp.handleMessage(session, { type: 'efsp-set-positions', signedOn: ['OPS'] });
+  efsp.handleMessage(session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['OPS'] });
   const result = efsp.handleMessage(session, createStripMsg());
   assert.equal(result.ack.ok, true);
   assert.equal(efsp.boardStoreFor('INCIRLIK').getAll().length, 1);
@@ -69,7 +69,7 @@ test('snapshotFor returns a well-formed efsp-snapshot message with all four coll
 test('onDisconnect releases every Position the controller signed on', () => {
   const efsp = createEfsp();
   const session = { controllerId: 'c1', who: 'Alice' };
-  efsp.handleMessage(session, { type: 'efsp-set-positions', signedOn: ['GC', 'LC'] });
+  efsp.handleMessage(session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['GC', 'LC'] });
   assert.equal(efsp.positionStoreFor('INCIRLIK').isStaffed('GC'), true);
 
   efsp.onDisconnect(session);
@@ -82,7 +82,7 @@ test('onDisconnect releases every Position the controller signed on', () => {
 test('a successful mutation persists to BOARD_SNAPSHOT_PATH, and a freshly constructed efsp instance restores it', () => {
   const efsp1 = createEfsp();
   const session = { controllerId: 'c1', who: 'Alice' };
-  efsp1.handleMessage(session, { type: 'efsp-set-positions', signedOn: ['OPS'] });
+  efsp1.handleMessage(session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['OPS'] });
   const result = efsp1.handleMessage(session, createStripMsg());
   const stripId = result.ack.strip.stripId;
 
@@ -102,9 +102,9 @@ test('a Strip mid-DEPARTED-to-AP-transfer (docs/adr/0007) round-trips correctly 
   const ops = { controllerId: 'ops', who: 'Ops1' };
   const lc = { controllerId: 'lc', who: 'Lc1' };
   const ap = { controllerId: 'ap', who: 'Ap1' };
-  efsp1.handleMessage(ops, { type: 'efsp-set-positions', signedOn: ['OPS'] });
-  efsp1.handleMessage(lc, { type: 'efsp-set-positions', signedOn: ['LC'] });
-  efsp1.handleMessage(ap, { type: 'efsp-set-positions', signedOn: ['AP'] }); // AP must be staffed for the real, staffing-gated Hand Off
+  efsp1.handleMessage(ops, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['OPS'] });
+  efsp1.handleMessage(lc, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['LC'] });
+  efsp1.handleMessage(ap, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['AP'] }); // AP must be staffed for the real, staffing-gated Hand Off
 
   const created = efsp1.handleMessage(ops, createStripMsg());
   let strip = created.ack.strip;

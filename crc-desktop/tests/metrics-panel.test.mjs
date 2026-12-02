@@ -310,8 +310,19 @@ test('traffic count: the reconciliation line — plain when it reconciles, colou
   assert.equal(renderTrafficModel(trafficBody({ reconciliation: null }), 'INCIRLIK').reconciliation.tone, 'muted');
 });
 
-test('traffic count: an unknown Facility falls back to INCIRLIK', () => {
-  assert.equal(renderTrafficModel(trafficBody(), 'RANGES').facilityId, 'INCIRLIK');
+// DES-ROLES §4.4 (docs/wip/ROLES-PLAN-S3.md Task 3, Review Focus 5): no default Facility. None picked, or one the body
+// lacks, is "pick a Facility" with the Facilities to pick from; a picked one is that one.
+test('traffic count: no Facility picked, or one not in the body, is "pick a Facility", never a guess', () => {
+  for (const id of [null, undefined, 'RANGES']) {
+    const t = renderTrafficModel(trafficBody(), id);
+    assert.equal(t.ok, false, String(id));
+    assert.equal(t.error, 'pick a Facility');
+    assert.deepEqual(t.facilities, ['CENTER', 'INCIRLIK']);
+  }
+  const center = renderTrafficModel(trafficBody(), 'CENTER');
+  assert.equal(center.ok, true);
+  assert.equal(center.facilityId, 'CENTER');
+  assert.match(center.partition.text, /= 0 flights/);
 });
 
 test('the panel renders seven metric rows into the DOM', async () => {
@@ -341,6 +352,13 @@ test('the panel renders seven metric rows into the DOM', async () => {
   ], 'the Server section: grey, amber only where the server says so');
   const rows = descendants(els['metrics-content']).filter(c => c.dataset && c.dataset.metric);
   assert.deepEqual(rows.map(r => r.dataset.metric), METRICS_ROWS.map(r => r.id));
+  // No Position held, so no Facility is chosen: the traffic section asks, and offers the body's (DES-ROLES §4.4).
+  const asked = descendants(els['metrics-content']).map(c => c.textContent).join('\n');
+  assert.match(asked, /pick a Facility/);
+  const pick = descendants(els['metrics-content']).find(c => c.className === 'metrics-facility-select');
+  assert.deepEqual(pick.children.map(o => o.value), ['', 'CENTER', 'INCIRLIK']);
+  pick.value = 'INCIRLIK';
+  for (const fn of pick._listeners.change) fn();
   const text = descendants(els['metrics-content']).map(c => c.textContent).join('\n');
   assert.match(text, /reconciles with the Mutation log ✓/);
   assert.match(text, /Per Position/);

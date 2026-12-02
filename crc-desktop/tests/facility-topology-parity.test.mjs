@@ -21,13 +21,6 @@ test('FACILITY_POSITIONS is the shipped Facility configs\' Position sets, same o
   assert.deepEqual(Object.keys(topo.FACILITY_POSITIONS).sort(), shipped.map(c => c.facility).sort());
 });
 
-test('DEFAULT_FACILITY_ID is the server\'s, and is the first Facility listed', () => {
-  const m = /^const DEFAULT_FACILITY_ID = '([A-Z]+)'/m.exec(readServer('efsp/facility-config.js'));
-  assert.ok(m, 'facility-config.js no longer declares DEFAULT_FACILITY_ID; update the parity test');
-  assert.equal(topo.DEFAULT_FACILITY_ID, m[1]);
-  assert.equal(topo.shippedFacilityIds()[0], topo.DEFAULT_FACILITY_ID);
-});
-
 test('facilityOfPosition and positionsOf agree with the table; an unlisted Position is a RANGES one', () => {
   for (const c of shipped) for (const p of c.positions) assert.equal(topo.facilityOfPosition(p), c.facility);
   assert.equal(topo.facilityOfPosition('RNG1'), 'RANGES');

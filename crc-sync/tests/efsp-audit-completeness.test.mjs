@@ -73,7 +73,7 @@ function refusals() {
   const fs0 = efsp.runwayStatusStore.getRunwayStatus('INCIRLIK');
   return [
     // Board path: the tap logs every efsp-mutation refusal.
-    ['board: unknown facilityId', c.OPS, { type: 'efsp-mutation', facilityId: 'NOWHERE', actingPositionId: 'OPS', stripId: strip.stripId, baseRev: strip.rev, op: { kind: 'SetFlag', flag: 'highlight', value: true } }, 'VALIDATION_ERROR'],
+    ['board: a facilityId other than the acting Position Facility', c.OPS, { type: 'efsp-mutation', facilityId: 'NOWHERE', actingPositionId: 'OPS', stripId: strip.stripId, baseRev: strip.rev, op: { kind: 'SetFlag', flag: 'highlight', value: true } }, 'FACILITY_MISMATCH'],
     ['board: NOT_HOLDING_POSITION', c.OPS, { type: 'efsp-mutation', actingPositionId: 'AP', stripId: strip.stripId, baseRev: strip.rev, op: { kind: 'SetFlag', flag: 'highlight', value: true } }, 'NOT_HOLDING_POSITION'],
     ['board: STALE_REV', c.OPS, { type: 'efsp-mutation', actingPositionId: 'OPS', stripId: strip.stripId, baseRev: strip.rev - 1, op: { kind: 'SetBlock', blockId: '24', value: 'X' } }, 'STALE_REV'],
     ['board: PERMISSION_DENIED', c.LC, { type: 'efsp-mutation', actingPositionId: 'LC', op: { kind: 'CreateStrip', bayId: 'lc-airborne', rackId: 'main', stripType: 'DEPARTURE', flightData: DEPARTURE_FLIGHT_DATA } }, 'PERMISSION_DENIED'],

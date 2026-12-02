@@ -259,8 +259,9 @@ test('sortie 5: an aircraft on final when runway works begins still lands', asyn
 test('sortie 9: OPS at INCIRLIK is refused when not Primary at INCIRLIK; a CTR controller naming OPS is refused', () => {
   const asCtr = runwayStatusAct(efsp, c.CTR, 'OPS', { kind: 'RequestRunwayStatus', runwayId: RWY, action: 'CLOSE' });
   assert.equal(asCtr.reason, 'NOT_HOLDING_POSITION');
+  // CTR is CENTER's, so acting as CTR on INCIRLIK's field names the wrong Facility (DES-ROLES §4.4).
   const asCtrItself = runwayStatusAct(efsp, c.CTR, 'CTR', { kind: 'RequestRunwayStatus', runwayId: RWY, action: 'CLOSE' });
-  assert.equal(asCtrItself.reason, 'NOT_HOLDING_POSITION');
+  assert.equal(asCtrItself.reason, 'FACILITY_MISMATCH');
   // OPS gives the Position up; the same controller is refused a moment later.
   hold(efsp, c.OPS.session, 'INCIRLIK', []);
   const gone = runwayStatusAct(efsp, c.OPS, 'OPS', { kind: 'RequestRunwayStatus', runwayId: RWY, action: 'CLOSE' });

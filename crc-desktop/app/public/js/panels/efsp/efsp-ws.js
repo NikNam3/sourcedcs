@@ -1,12 +1,11 @@
 'use strict';
 import { isSyncOpen, sendToSync } from '../../sync.js';
 import {
-  efspEpochChangeOf, efspFrameGapsOf, getEfspFacility, getPendingMutations, rebaseForResend, registerPendingMutation
+  efspEpochChangeOf, efspFrameGapsOf, getPendingMutations, rebaseForResend, registerPendingMutation
 } from './efsp-state.js';
 import { ageResyncs, beginResync, boardCursorName, endResync, endResyncs, heartbeatGaps, resyncPositionOf } from './sync-cursor.js';
 import { addEfspMessageObserver } from './efsp-message-registry.js';
 import { markEfspChanged } from './efsp-change-bus.js';
-import { DEFAULT_FACILITY_ID } from './facility-topology.js';
 import { getSignedOnPositions, observerKeys, setObserverKeys, setSignedOnAt } from './signed-on-state.js';
 
 export { getActingPositions, getSignedOnPositions, isObserverAt } from './signed-on-state.js';
@@ -102,7 +101,7 @@ export function sendEfspMutation(actingPositionId, strip, op, { onAck } = {}) {
   const msg = {
     version: 1, type: 'efsp-mutation',
     clientMutationId: efspClientMutationId(),
-    facilityId: strip.facilityId || undefined, // omitted entirely for a pre-WP4A Strip record with no facilityId — server defaults to INCIRLIK
+    facilityId: strip.facilityId || undefined, // optional: crc-sync routes a Mutation to its acting Position's Facility (DES-ROLES §4.4)
     actingPositionId,
     stripId: strip.stripId,
     baseRev: strip.rev,
@@ -129,8 +128,9 @@ export function sendEfspUndo(actingPositionId, slot, { onAck } = {}) {
   return sendEfsp(msg, { onAck });
 }
 
-/** CreateStrip has no existing Strip to derive facilityId from — an explicit param, defaulting to INCIRLIK for back-compat with every pre-WP4A call site (efsp-panel.js's OPS-only DEPARTURE form). */
-export function sendEfspCreateStrip(actingPositionId, createOp, facilityId = DEFAULT_FACILITY_ID, { onAck } = {}) {
+/** CreateStrip has no existing Strip to derive facilityId from, so the caller names it. There is no default Facility (DES-ROLES §4.4): none throws. */
+export function sendEfspCreateStrip(actingPositionId, createOp, facilityId, { onAck } = {}) {
+  if (!facilityId) throw new Error('sendEfspCreateStrip: no Facility');
   const msg = {
     version: 1, type: 'efsp-mutation',
     clientMutationId: efspClientMutationId(),
@@ -351,7 +351,7 @@ function requestEfspResync(name, reason) {
  */
 function noteEfspFrameForSync(msg) {
   for (const name of efspFrameGapsOf(msg)) requestEfspResync(name, 'lifetime changed or a delta was missed');
-  if (msg.type === 'efsp-board-delta' && !efspEpochChangeOf(msg)) endResync(boardCursorName(msg.facilityId || getEfspFacility()));
+  if (msg.type === 'efsp-board-delta' && msg.facilityId && !efspEpochChangeOf(msg)) endResync(boardCursorName(msg.facilityId));
   if (msg.type === 'efsp-resync-reply' && (msg.answer === 'stores' || msg.stores)) endResyncs('store:'); // a store left out was current
   if (msg.type === 'efsp-heartbeat') {
     ageResyncs();

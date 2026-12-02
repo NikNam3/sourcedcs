@@ -30,7 +30,7 @@ giveFrequencies({ serviceFrequencies: (await import('../src/efsp/service-frequen
 const validWhole = (cfg) => { const r = valid(cfg); if (!r.ok) return r; const p = frequencyConfig.checkFacility(cfg); return p ? { ok: false, detail: p } : { ok: true }; };
 
 test('INCIRLIK has PAR, MILITARY_ATC (so CA keeps it), unique letters; no SFA Position (docs/adr/0117), no RSU (docs/adr/0126)', () => {
-  const cfg = fc.getFacilityConfig();
+  const cfg = fc.getFacilityConfig('INCIRLIK');
   assert.deepEqual(cfg.positions, ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
   assert.equal(fc.getPositionClass('PAR'), 'MILITARY_ATC');
   assert.equal(cfg.positionLetters.PAR, 'P');
@@ -42,21 +42,21 @@ test('INCIRLIK has PAR, MILITARY_ATC (so CA keeps it), unique letters; no SFA Po
 });
 
 test('radars: PAR the precision approach radar alone', () => {
-  assert.deepEqual(fc.getPositionRadars('PAR'), [{ kind: 'approach', airport: 'LTAG' }]);
+  assert.deepEqual(fc.getPositionRadars('PAR', 'INCIRLIK'), [{ kind: 'approach', airport: 'LTAG' }]);
   assert.ok(fc.radarBearingPositionIds().includes('PAR'));
 });
 
 test('Bays: each Position\'s Bay implies a state its Role really has, and the new states are not in INELIGIBLE_STATES (every FINAL state is decided)', () => {
   const stripTypeOfBay = { 'ap-sfa': 'ARRIVAL', 'par-final': 'FINAL', 'par-missed': 'FINAL' };
   for (const [bayId, stripType] of Object.entries(stripTypeOfBay)) {
-    const bay = fc.getBay(bayId);
+    const bay = fc.getBay(bayId, 'INCIRLIK');
     assert.ok(bay, bayId);
     assert.ok(nla.STATES_BY_STRIP_TYPE[stripType].includes(bay.impliesState), `${bayId} implies ${bay.impliesState}, not a ${stripType} state`);
   }
   // The SFA Bay is AP's, its state ARRIVAL's own INBOUND, and AP's ordinary inbound Bay comes first (the fallback placement).
-  assert.equal(fc.getBay('ap-sfa').positionId, 'AP');
-  assert.equal(fc.bayImpliesState('ap-sfa'), 'INBOUND');
-  assert.equal(fc.bayForImpliedState('AP', 'INBOUND').bayId, 'ap-inbound');
+  assert.equal(fc.getBay('ap-sfa', 'INCIRLIK').positionId, 'AP');
+  assert.equal(fc.bayImpliesState('ap-sfa', 'INCIRLIK'), 'INBOUND');
+  assert.equal(fc.bayForImpliedState('AP', 'INBOUND', 'INCIRLIK').bayId, 'ap-inbound');
   for (const state of nla.FINAL_STATES) {
     const eligible = state !== 'DROPPED';
     assert.equal(INELIGIBLE_STATES.has(state), !eligible, state);
@@ -65,14 +65,14 @@ test('Bays: each Position\'s Bay implies a state its Role really has, and the ne
 });
 
 test('Bay descriptor flags: the PAR and SFA Bays carry `view`; only PAR\'s final Bay has `capacity`; the SFA Bay carries its pool', () => {
-  assert.equal(fc.getBay('par-final').view, 'final');
-  assert.equal(fc.getBay('ap-sfa').view, 'sfa-freqs');
-  assert.deepEqual(fc.getBay('ap-sfa').sfaPool, fc.getSingleFrequencyApproach('INCIRLIK').pool);
-  assert.equal(fc.getBay('ap-inbound').sfaPool, undefined);
-  assert.equal(fc.getBay('par-final').capacity, 1);
-  assert.equal(fc.getBay('par-final').replacesRacks, true);
-  assert.equal(fc.getBay('ap-sfa').replacesRacks, undefined, 'the SFA racks ARE the frequencies');
-  assert.equal(fc.getBay('rsu-pattern'), null, 'no RSU (docs/adr/0126)');
+  assert.equal(fc.getBay('par-final', 'INCIRLIK').view, 'final');
+  assert.equal(fc.getBay('ap-sfa', 'INCIRLIK').view, 'sfa-freqs');
+  assert.deepEqual(fc.getBay('ap-sfa', 'INCIRLIK').sfaPool, fc.getSingleFrequencyApproach('INCIRLIK').pool);
+  assert.equal(fc.getBay('ap-inbound', 'INCIRLIK').sfaPool, undefined);
+  assert.equal(fc.getBay('par-final', 'INCIRLIK').capacity, 1);
+  assert.equal(fc.getBay('par-final', 'INCIRLIK').replacesRacks, true);
+  assert.equal(fc.getBay('ap-sfa', 'INCIRLIK').replacesRacks, undefined, 'the SFA racks ARE the frequencies');
+  assert.equal(fc.getBay('rsu-pattern', 'INCIRLIK'), null, 'no RSU (docs/adr/0126)');
   assert.equal(fc.getBay('cv-prifly-charlie', 'CARRIER').view, undefined, 'no leg board on PriFly (live test U19, docs/adr/0137, 0157)');
   assert.equal(fc.getAllBays('CARRIER').some(b => b.view), false, 'docs/adr/0156: no carrier Bay has a view of its own');
   const flagged = fc.getFacilityIds().flatMap(f => fc.getAllBays(f)).filter(b => b.capacity !== undefined).map(b => b.bayId);
@@ -102,7 +102,7 @@ test('singleFrequencyApproach: AP holds the rotation of three of at least five U
   assert.equal(sfa.jurisdiction, 'AP');
   assert.ok(sfa.pool.length >= 5);
   assert.deepEqual(sfa.pool.map(p => p.use), ['INITIAL_CONTACT', 'ROTATION', 'ROTATION', 'ROTATION', 'SPARE']);
-  assert.deepEqual(sfa.pool.map(p => p.rackId), fc.getBay('ap-sfa').rackIds);
+  assert.deepEqual(sfa.pool.map(p => p.rackId), fc.getBay('ap-sfa', 'INCIRLIK').rackIds);
   for (const p of sfa.pool) assert.ok(p.mhz >= 225 && p.mhz <= 399.975, `${p.rackId} is UHF`);
   assert.equal(fc.getSingleFrequencyApproach('CARRIER'), null, 'no other Facility has an SFA');
 });

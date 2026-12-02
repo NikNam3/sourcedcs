@@ -11,7 +11,7 @@ import { withPaths } from './helpers/with-paths.mjs';
 const paths = withPaths('efsp-facility-config-test-', { CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const tmpFile = paths.file('facilities/efsp-facility-incirlik.json');
 
-const { createFacilityConfig, validateConfig, DEFAULT_FACILITY_ID } = await import('../src/efsp/facility-config.js');
+const { createFacilityConfig, validateConfig } = await import('../src/efsp/facility-config.js');
 const {
   getFacilityIds, getFacilityConfig, getPositionSet, getPositionClass, getConsolidation, getHandBack, getBaysFor, getAllBays,
   bayImpliesState, bayForImpliedState, coordinationBayFor, setFacilityConfig, isBlockVisible,
@@ -20,19 +20,19 @@ const {
 const { DEPARTURE_BLOCK_MAP, OVERFLIGHT_BLOCK_MAP, MISSION_BLOCK_MAP, requiredBlocksFor } = await import('../src/efsp/block-map.js');
 
 test('getPositionSet returns exactly INCIRLIK\'s six Positions (PAR since L18, ADR 0075; no SFA since ADR 0117; no RSU since ADR 0126)', () => {
-  assert.deepEqual(getPositionSet(), ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
+  assert.deepEqual(getPositionSet('INCIRLIK'), ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
 });
 
 // The ONE place the shipped offer lists are asserted (docs/adr/0110 §1, decisions.md H111): an answer that changes a list is a
 // one-line edit to its config file plus the matching line here. `consolidation` is who is OFFERED the hat, in order.
 test('getConsolidation: the shipped Incirlik offer lists (H111 Q-C1 a: AP is last on every tower list; PAR as ADR 0110 recommends)', () => {
-  assert.deepEqual(getConsolidation(), {
+  assert.deepEqual(getConsolidation('INCIRLIK'), {
     CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'],
   });
 });
 
 test('OPS and AP have no offer list: OPS is not a control position (guide 4.1 rule 3), AP would reach CTR across a Facility (ADR 0013)', () => {
-  const lists = getConsolidation();
+  const lists = getConsolidation('INCIRLIK');
   assert.equal('OPS' in lists, false);
   assert.equal('AP' in lists, false);
 });
@@ -49,8 +49,8 @@ test('the shipped carrier offer lists (H111 Q-C2: a Position is offered to the m
 });
 
 test('every Position in the Position set has at least one Bay, including a Coordination Bay (WP4A seam, present but inert) — except PAR, which sits on no Facility boundary (ADR 0075)', () => {
-  for (const id of getPositionSet()) {
-    const bays = getBaysFor(id);
+  for (const id of getPositionSet('INCIRLIK')) {
+    const bays = getBaysFor(id, 'INCIRLIK');
     assert.ok(bays.length > 0, id);
     if (id === 'PAR') continue;
     assert.ok(bays.some(b => b.bayId.endsWith('-coordination')), `${id} has no Coordination Bay`);
@@ -58,41 +58,41 @@ test('every Position in the Position set has at least one Bay, including a Coord
 });
 
 test('getBaysFor an unknown Position returns an empty array, not a throw', () => {
-  assert.deepEqual(getBaysFor('NOT_A_POSITION'), []);
+  assert.deepEqual(getBaysFor('NOT_A_POSITION', 'INCIRLIK'), []);
 });
 
 test('bayImpliesState resolves the known state-implying Bays from the guide\'s Bay-name mapping', () => {
-  assert.equal(bayImpliesState('ops-proposed'), 'PROPOSED');
-  assert.equal(bayImpliesState('cd-pending-clearance'), 'PENDING_CLEARANCE');
-  assert.equal(bayImpliesState('cd-cleared'), 'CLEARED');
-  assert.equal(bayImpliesState('cd-held'), 'HELD');
-  assert.equal(bayImpliesState('gc-pushback'), 'PUSHBACK');
-  assert.equal(bayImpliesState('gc-taxi-out'), 'TAXI');
-  assert.equal(bayImpliesState('gc-taxi-in'), 'TAXI_IN'); // ARRIVAL stripType, Phase 2
-  assert.equal(bayImpliesState('lc-runway-queue'), 'RUNWAY_QUEUE');
-  assert.equal(bayImpliesState('lc-airborne'), 'DEPARTED');
-  assert.equal(bayImpliesState('lc-arrivals'), 'HANDED_TO_TOWER'); // ARRIVAL stripType, Phase 2
-  assert.equal(bayImpliesState('lc-final'), 'FINAL'); // ARRIVAL strip type, Phase 2 — an EfspState
-  assert.equal(bayImpliesState('lc-landed'), 'LANDED'); // ARRIVAL stripType, Phase 2
-  assert.equal(bayImpliesState('ap-inbound'), 'INBOUND'); // Phase 2
-  assert.equal(bayImpliesState('ap-departures'), 'HANDED_OFF'); // Phase 2
+  assert.equal(bayImpliesState('ops-proposed', 'INCIRLIK'), 'PROPOSED');
+  assert.equal(bayImpliesState('cd-pending-clearance', 'INCIRLIK'), 'PENDING_CLEARANCE');
+  assert.equal(bayImpliesState('cd-cleared', 'INCIRLIK'), 'CLEARED');
+  assert.equal(bayImpliesState('cd-held', 'INCIRLIK'), 'HELD');
+  assert.equal(bayImpliesState('gc-pushback', 'INCIRLIK'), 'PUSHBACK');
+  assert.equal(bayImpliesState('gc-taxi-out', 'INCIRLIK'), 'TAXI');
+  assert.equal(bayImpliesState('gc-taxi-in', 'INCIRLIK'), 'TAXI_IN'); // ARRIVAL stripType, Phase 2
+  assert.equal(bayImpliesState('lc-runway-queue', 'INCIRLIK'), 'RUNWAY_QUEUE');
+  assert.equal(bayImpliesState('lc-airborne', 'INCIRLIK'), 'DEPARTED');
+  assert.equal(bayImpliesState('lc-arrivals', 'INCIRLIK'), 'HANDED_TO_TOWER'); // ARRIVAL stripType, Phase 2
+  assert.equal(bayImpliesState('lc-final', 'INCIRLIK'), 'FINAL'); // ARRIVAL strip type, Phase 2 — an EfspState
+  assert.equal(bayImpliesState('lc-landed', 'INCIRLIK'), 'LANDED'); // ARRIVAL stripType, Phase 2
+  assert.equal(bayImpliesState('ap-inbound', 'INCIRLIK'), 'INBOUND'); // Phase 2
+  assert.equal(bayImpliesState('ap-departures', 'INCIRLIK'), 'HANDED_OFF'); // Phase 2
 });
 
 test('bayImpliesState returns null for Bays with no implied state, and for unknown Bay ids', () => {
   for (const id of ['ops-filed', 'ops-coordination', 'cd-coordination', 'gc-coordination', 'lc-coordination', 'ap-coordination']) {
-    assert.equal(bayImpliesState(id), null, id);
+    assert.equal(bayImpliesState(id, 'INCIRLIK'), null, id);
   }
-  assert.equal(bayImpliesState('not-a-real-bay'), null);
+  assert.equal(bayImpliesState('not-a-real-bay', 'INCIRLIK'), null);
 });
 
 test('LC\'s runway-queue Bay has one Rack per configured runway (guide §4.2)', () => {
-  const lcBays = getBaysFor('LC');
+  const lcBays = getBaysFor('LC', 'INCIRLIK');
   const runwayQueue = lcBays.find(b => b.bayId === 'lc-runway-queue');
   assert.ok(runwayQueue.rackIds.length >= 2);
 });
 
 test('getAllBays tags every Bay with its owning positionId — required to keep Bays grouped by Position client-side (guide §4.8.5 rule 2)', () => {
-  const all = getAllBays();
+  const all = getAllBays('INCIRLIK');
   const opsProposed = all.find(b => b.bayId === 'ops-proposed');
   const gcPushback = all.find(b => b.bayId === 'gc-pushback');
   assert.equal(opsProposed.positionId, 'OPS');
@@ -101,40 +101,40 @@ test('getAllBays tags every Bay with its owning positionId — required to keep 
 });
 
 test('getAllBays returns every Bay across every Position, flattened', () => {
-  const all = getAllBays();
-  const total = getPositionSet().reduce((sum, id) => sum + getBaysFor(id).length, 0);
+  const all = getAllBays('INCIRLIK');
+  const total = getPositionSet('INCIRLIK').reduce((sum, id) => sum + getBaysFor(id, 'INCIRLIK').length, 0);
   assert.equal(all.length, total);
 });
 
 test('getFacilityConfig returns a deep copy — mutating it never affects subsequent calls', () => {
-  const cfg = getFacilityConfig();
+  const cfg = getFacilityConfig('INCIRLIK');
   cfg.positions.push('HACKED');
   cfg.bays.OPS[0].bayId = 'tampered';
-  assert.deepEqual(getPositionSet(), getShippedConfig('INCIRLIK').positions);
-  assert.equal(getBaysFor('OPS')[0].bayId, 'ops-proposed');
+  assert.deepEqual(getPositionSet('INCIRLIK'), getShippedConfig('INCIRLIK').positions);
+  assert.equal(getBaysFor('OPS', 'INCIRLIK')[0].bayId, 'ops-proposed');
 });
 
 test('setFacilityConfig persists to disk and survives being re-read from a fresh copy of the module state', () => {
-  const patched = { ...getFacilityConfig(), aitAuthorized: true };
-  const result = setFacilityConfig(patched);
+  const patched = { ...getFacilityConfig('INCIRLIK'), aitAuthorized: true };
+  const result = setFacilityConfig(patched, 'INCIRLIK');
   assert.equal(result, true);
 
   const onDisk = JSON.parse(fs.readFileSync(tmpFile, 'utf8'));
   assert.equal(onDisk.aitAuthorized, true);
 
   // Restore for any tests that might run after this one in the same file.
-  setFacilityConfig(getShippedConfig('INCIRLIK'));
+  setFacilityConfig(getShippedConfig('INCIRLIK'), 'INCIRLIK');
 });
 
 test('setFacilityConfig rejects a non-object patch without throwing', () => {
-  assert.equal(setFacilityConfig(null), false);
-  assert.equal(setFacilityConfig('not an object'), false);
-  assert.equal(setFacilityConfig(undefined), false);
+  assert.equal(setFacilityConfig(null, 'INCIRLIK'), false);
+  assert.equal(setFacilityConfig('not an object', 'INCIRLIK'), false);
+  assert.equal(setFacilityConfig(undefined, 'INCIRLIK'), false);
 });
 
 test('the shipped INCIRLIK config matches what a fresh, unconfigured store actually serves', () => {
-  assert.deepEqual(getPositionSet(), getShippedConfig('INCIRLIK').positions);
-  assert.deepEqual(getConsolidation(), getShippedConfig('INCIRLIK').consolidation);
+  assert.deepEqual(getPositionSet('INCIRLIK'), getShippedConfig('INCIRLIK').positions);
+  assert.deepEqual(getConsolidation('INCIRLIK'), getShippedConfig('INCIRLIK').consolidation);
 });
 
 test('nothing is hidden by default, at any Facility — and a Block added later stays that way', () => {
@@ -148,7 +148,7 @@ test('nothing is hidden by default, at any Facility — and a Block added later 
 });
 
 test('validateConfig rejects a config hiding a required Block', () => {
-  const candidate = { ...getFacilityConfig(), hiddenBlocks: { DEPARTURE: ['1'] } };
+  const candidate = { ...getFacilityConfig('INCIRLIK'), hiddenBlocks: { DEPARTURE: ['1'] } };
   const result = validateConfig(candidate);
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'VALIDATION_ERROR');
@@ -157,35 +157,42 @@ test('validateConfig rejects a config hiding a required Block', () => {
 
 test('validateConfig accepts a config omitting only optional (non-required) Blocks', () => {
   const optionalId = Object.keys(DEPARTURE_BLOCK_MAP).find(id => !requiredBlocksFor('DEPARTURE').includes(id));
-  const candidate = { ...getFacilityConfig(), hiddenBlocks: { DEPARTURE: [optionalId] } };
+  const candidate = { ...getFacilityConfig('INCIRLIK'), hiddenBlocks: { DEPARTURE: [optionalId] } };
   assert.equal(validateConfig(candidate).ok, true);
 });
 
 test('validateConfig rejects a Bay set referencing a Position not in the Position set', () => {
-  const candidate = { ...getFacilityConfig(), bays: { ...getFacilityConfig().bays, GHOST: [{ bayId: 'ghost-main', rackIds: ['main'] }] } };
+  const candidate = { ...getFacilityConfig('INCIRLIK'), bays: { ...getFacilityConfig('INCIRLIK').bays, GHOST: [{ bayId: 'ghost-main', rackIds: ['main'] }] } };
   const result = validateConfig(candidate);
   assert.equal(result.ok, false);
   assert.match(result.detail, /GHOST/);
 });
 
 test('setFacilityConfig rejects an invalid config and does not persist it', () => {
-  const before = getFacilityConfig();
+  const before = getFacilityConfig('INCIRLIK');
   const invalid = { ...before, hiddenBlocks: { DEPARTURE: ['1'] } };
-  const result = setFacilityConfig(invalid);
+  const result = setFacilityConfig(invalid, 'INCIRLIK');
   assert.equal(result.ok, false);
   // Unpersisted — the live config is unchanged.
-  assert.deepEqual(getFacilityConfig().hiddenBlocks, before.hiddenBlocks);
+  assert.deepEqual(getFacilityConfig('INCIRLIK').hiddenBlocks, before.hiddenBlocks);
 });
 
 test('bayForImpliedState resolves the Bay whose impliesState matches, falling back to the Position\'s first Bay', () => {
-  assert.equal(bayForImpliedState('CD', 'CLEARED').bayId, 'cd-cleared');
-  assert.equal(bayForImpliedState('OPS', 'NOT_A_REAL_STATE').bayId, getBaysFor('OPS')[0].bayId);
+  assert.equal(bayForImpliedState('CD', 'CLEARED', 'INCIRLIK').bayId, 'cd-cleared');
+  assert.equal(bayForImpliedState('OPS', 'NOT_A_REAL_STATE', 'INCIRLIK').bayId, getBaysFor('OPS', 'INCIRLIK')[0].bayId);
 });
 
 // ── WP4A (docs/adr/0013): a second Facility, CENTER/CTR ─────────────────
 
-test('DEFAULT_FACILITY_ID is INCIRLIK — every optional trailing facilityId param defaults to it', () => {
-  assert.equal(DEFAULT_FACILITY_ID, 'INCIRLIK');
+// DES-ROLES §4.4 (docs/wip/ROLES-PLAN-S3.md Task 1): there is no default Facility; a getter names its Facility.
+test('a getter with no Facility throws, naming it', async () => {
+  const fc = createFacilityConfig();
+  assert.throws(() => fc.getPositionSet(), /unknown Facility: undefined/);
+  assert.throws(() => fc.getBay('x'), /unknown Facility: undefined/);
+  assert.throws(() => fc.getFacilityConfig('NOPE'), /unknown Facility: NOPE/);
+  const module = await import('../src/efsp/facility-config.js');
+  assert.equal('DEFAULT_FACILITY_ID' in module, false);
+  assert.equal('DEFAULT_FACILITY_ID' in fc, false);
 });
 
 test('getFacilityIds returns every Facility, INCIRLIK first', () => {
@@ -200,13 +207,6 @@ test('getFacilityIds returns every Facility, INCIRLIK first', () => {
 test('RANGES exists with no Positions until an airspace declares one, and works no Strips', () => {
   assert.deepEqual(getPositionSet('RANGES'), []);
   assert.deepEqual(getAllBays('RANGES'), []); // its board is not a strip rack (§4.2)
-});
-
-test('every zero-arg call site from before WP4A keeps behaving identically — the optional facilityId param defaults to INCIRLIK', () => {
-  assert.deepEqual(getPositionSet(), getPositionSet('INCIRLIK'));
-  assert.deepEqual(getConsolidation(), getConsolidation('INCIRLIK'));
-  assert.deepEqual(getBaysFor('OPS'), getBaysFor('OPS', 'INCIRLIK'));
-  assert.deepEqual(getFacilityConfig().facility, getFacilityConfig('INCIRLIK').facility);
 });
 
 test('CENTER has exactly one Position, CTR, with no consolidating Position (mirrors OPS\'s "absent from the chain" precedent)', () => {

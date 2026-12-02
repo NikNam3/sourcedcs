@@ -66,7 +66,7 @@ test('the IN PATTERN mark is the tab\'s state words for TRAFFIC_PATTERN, and onl
   assert.equal(PATTERN_STATE, 'TRAFFIC_PATTERN');
   assert.equal(stateDisplayLabel('TRAFFIC_PATTERN'), 'IN PATTERN');
   assert.equal(stateDisplayLabel('HANDED_TO_TOWER'), 'HANDED TO TOWER');
-  assert.equal(serverConfig.facilityConfig.getBay('lc-pattern').impliesState, PATTERN_STATE, 'LC\'s Pattern Bay implies it');
+  assert.equal(serverConfig.facilityConfig.getBay('lc-pattern', 'INCIRLIK').impliesState, PATTERN_STATE, 'LC\'s Pattern Bay implies it');
 });
 
 test('Closed traffic and Leave pattern mirror crc-sync\'s conversions, and only the tower holds them', () => {

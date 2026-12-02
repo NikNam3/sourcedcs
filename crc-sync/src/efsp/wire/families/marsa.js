@@ -97,7 +97,7 @@ module.exports = {
   // Strips can sit in different Facilities in front of different controllers —
   // pre-filtering server-side would mean working out that set here, twice
   // (once for the relation, once for its replicas), to save nothing.
-  broadcasts: (result, ctx) => {
+  broadcasts: (result, ctx, msg) => {
     const out = { marsa: marsaDelta(ctx.marsaStore, [result.relation]) };
 
     // Declaring writes `tofi.separationRegime` = MARSA on every participant, and
@@ -110,13 +110,14 @@ module.exports = {
     // is where they reach the wire.
     //
     // A board-delta with no Strips in it, because none changed. It is stamped
-    // with the default Facility's own boardSeq, unchanged for the same reason —
+    // with the acting Position's Facility's own boardSeq, unchanged for the same reason —
     // flightDataList are shared theater-wide (docs/adr/0013) and are not Facility-scoped,
-    // so there is no per-Facility delta to send N of.
+    // so there is no per-Facility delta to send N of; the acting Position's Board is one its controller holds
+    // (DES-ROLES §4.4: no default Facility). The gate (Primary somewhere) has already found the Position.
     const regimeFlightDataList = result.flightDataList || [];
-    if (regimeFlightDataList.length > 0) {
-      const facilityId = ctx.facilityConfig.DEFAULT_FACILITY_ID;
-      const boardStore = ctx.boardStoreFor(facilityId);
+    const facilityId = ctx.facilityConfig.facilityOf(msg.actingPositionId);
+    const boardStore = facilityId ? ctx.boardStoreFor(facilityId) : null;
+    if (regimeFlightDataList.length > 0 && boardStore) {
       out.primary = boardDelta(ctx, boardStore, facilityId, { updated: [], gone: [] }, regimeFlightDataList);
     }
     return out;

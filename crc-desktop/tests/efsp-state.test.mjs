@@ -11,7 +11,7 @@ import {
   applyEfspSnapshot, applyEfspDelta, applyEfspMutationAck,
   registerPendingMutation, getPendingMutations, rebaseForResend,
   getEfspStrip, getEfspFlightData, getEfspPosition, getAllEfspStrips, getAllEfspPositions,
-  getEfspRack, searchEfspStrips, getEfspFacility, getEfspBays,
+  getEfspRack, searchEfspStrips, getEfspBays,
   applyEfspAlerts, getEfspObligation, getEfspObligations,
   _resetEfspStateForTest,
 } from '../app/public/js/panels/efsp/efsp-state.js';
@@ -29,8 +29,7 @@ test('applyEfspSnapshot populates strips/flightDataList/positions and boardSeq/f
     strips: [strip()], flightDataList: [{ flightDataId: 'f1' }], positions: [{ positionId: 'OPS' }],
     bays: [{ bayId: 'b1' }],
   });
-  assert.equal(getCursor(boardCursorName(getEfspFacility())).seq, 5);
-  assert.equal(getEfspFacility(), 'INCIRLIK');
+  assert.equal(getCursor(boardCursorName('INCIRLIK')).seq, 5);
   assert.deepEqual(getEfspStrip('s1'), strip());
   assert.ok(getEfspFlightData('f1'));
   assert.ok(getEfspPosition('OPS'));
@@ -69,7 +68,7 @@ test('applyEfspDelta drops flight data named in flightDataList.gone (an undone S
 test('applyEfspDelta with a non-finite boardSeq leaves the current one unchanged', () => {
   applyEfspSnapshot({ facilities: ['INCIRLIK'], boardSeqByFacility: { INCIRLIK: 7 }, strips: [], flightDataList: [], positions: [] });
   applyEfspDelta({ strips: { updated: [], gone: [] }, flightDataList: { updated: [] }, positions: { updated: [] } });
-  assert.equal(getCursor(boardCursorName(getEfspFacility())).seq, 7);
+  assert.equal(getCursor(boardCursorName('INCIRLIK')).seq, 7);
 });
 
 // ── applyEfspMutationAck ─────────────────────────────────────────────────

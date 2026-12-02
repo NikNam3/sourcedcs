@@ -162,6 +162,12 @@ to another Position's Bay is not checked against `receivers`; the client keeps i
 expand the server's role tables (`expandRoles`) until slice 4; the client does not yet offer `transferChoices` (slice 4).
 The freeze mutation goldens moved wholesale for §4.6 (one shared cmid counter); the real change is the one LC cell.
 
+**Slice 3 is done** (branch `roles-s3`, 2026-12-02, plan `docs/wip/ROLES-PLAN-S3.md`). Its calls: the Facility follows
+the acting Position (`wire/message-facility.js`), so `facilityId` on a mutation stays optional and a different one is
+`FACILITY_MISMATCH`; an id of no Facility in `set-positions` is still dropped (only another Facility's Position refuses
+it); `efsp-resync` without a Facility is a full snapshot. The facility-config getters throw on a missing Facility. The
+client's metrics traffic view with no single acting Facility shows "pick a Facility" and keeps its picker.
+
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,
    start-up checks. ADR 0172. No rule changes. Plan: `docs/wip/ROLES-PLAN-S1.md`.

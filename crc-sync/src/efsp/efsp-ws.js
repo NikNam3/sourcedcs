@@ -15,14 +15,12 @@
 // existing 500ms tick tracks/collab-store use
 // (docs/adr/0004-immediate-board-broadcast.md).
 //
-// Every message carries an OPTIONAL `facilityId` (docs/adr/0013), defaulting
-// to facilityConfig.DEFAULT_FACILITY_ID ('INCIRLIK') when omitted, routed via
-// ctx.boardStoreFor(facilityId)/positionStoreFor(...). A message with no
-// facilityId behaves as an INCIRLIK one — a deliberate choice over a required
-// field, matching facility-config.js's own optional-trailing-param pattern
-// (docs/adr/0013's own back-compat discussion). A client
-// acting across both Facilities sends two independent messages (one per
-// facilityId) rather than one combined one — Boards remain two.
+// There is no default Facility (docs/adr/0172, DES-ROLES §4.4). A message with an acting Position is for that
+// Position's Facility (wire/message-facility.js): its `facilityId` is optional, and one naming another Facility is
+// refused FACILITY_MISMATCH. efsp-set-positions carries no acting Position, so it must name its Facility, and every
+// Position it signs on must be that Facility's (an id of no Facility is dropped, as the Position store always did).
+// efsp-resync naming no Facility gets a full snapshot. Routed via ctx.boardStoreFor(facilityId)/positionStoreFor(...).
+// A client acting across several Facilities sends one message per Facility — Boards remain separate.
 
 // The only module this file requires. Every other rule reaches it through
 // `ctx`, injected by index.js — but a correlation op targets no Strip and no
@@ -35,6 +33,7 @@ const { VERSION, stampStrip, mergeFlightDataList, touchedStrips, boardDelta, mar
 const skeleton = require('./wire/skeleton');
 const { warn } = require('./warnings');
 const families = require('./wire/families');
+const { facilityOfMessage } = require('./wire/message-facility');
 
 // The resync window and the delta-or-snapshot decision live with the ring (sync/sync-log.js).
 const { canServeDelta, RESYNC_RING_WINDOW } = require('./sync/sync-log');
@@ -52,7 +51,11 @@ function handleMessage(ctx, session, msg, persist) {
 }
 
 function _handleMutation(ctx, session, msg, persist) {
-  const facilityId = msg.facilityId || ctx.facilityConfig.DEFAULT_FACILITY_ID;
+  const home = facilityOfMessage(ctx, msg);
+  if (home.refusal) {
+    return { ack: { version: VERSION, type: 'efsp-mutation-ack', clientMutationId: msg.clientMutationId, ...skeleton.subjectOf(msg), ok: false, ...home.refusal }, broadcasts: skeleton.orderSlots(null), unaudited: true };
+  }
+  const { facilityId } = home;
   const boardStore = ctx.boardStoreFor(facilityId);
   if (!boardStore) {
     return { ack: { version: VERSION, type: 'efsp-mutation-ack', clientMutationId: msg.clientMutationId, ...skeleton.subjectOf(msg), ok: false, reason: 'VALIDATION_ERROR', detail: `unknown facilityId: ${msg.facilityId}` }, broadcasts: skeleton.orderSlots(null), unaudited: true };
@@ -303,10 +306,11 @@ function _asResyncReply(inner) {
 }
 
 function _resyncAnswer(ctx, session, msg) {
-  // 1. Resolve the Board.
-  const facilityId = msg.facilityId || ctx.facilityConfig.DEFAULT_FACILITY_ID;
-  const boardStore = ctx.boardStoreFor(facilityId);
-  const positionStore = ctx.positionStoreFor(facilityId);
+  // 1. Resolve the Board: the one the request names. Naming none (or one this server does not have) is answered with
+  // the full snapshot, never a guess at which Board's delta it meant.
+  const facilityId = msg.facilityId || null;
+  const boardStore = facilityId ? ctx.boardStoreFor(facilityId) : null;
+  const positionStore = facilityId ? ctx.positionStoreFor(facilityId) : null;
   if (!boardStore || !positionStore) return { ack: _snapshotMessage(ctx, session) };
 
   // A session that reads only what it owns (docs/adr/0080) always gets the
@@ -379,13 +383,20 @@ function facilityConfig_positionIds(ctx, facilityId) { return ctx.facilityConfig
 const combination = require('./combination'); // docs/adr/0105
 
 function _handleSetPositions(ctx, session, msg, persist) {
-  const facilityId = msg.facilityId || ctx.facilityConfig.DEFAULT_FACILITY_ID;
+  const facilityId = msg.facilityId;
+  const refuse = (reason, detail) => ({ ack: { version: VERSION, type: 'efsp-positions-ack', facilityId, signedOn: [], warnings: [], reason, detail }, broadcasts: skeleton.orderSlots(null) });
+  // It carries no acting Position, so nothing else says which Facility it is for (docs/adr/0172).
+  if (!facilityId) return refuse('VALIDATION_ERROR', 'efsp-set-positions names its Facility');
   const positionStore = ctx.positionStoreFor(facilityId);
   const boardStore = ctx.boardStoreFor(facilityId);
-  if (!positionStore || !boardStore) {
-    return { ack: { version: VERSION, type: 'efsp-positions-ack', facilityId, signedOn: [], warnings: [], reason: 'VALIDATION_ERROR', detail: `unknown facilityId: ${facilityId}` }, broadcasts: skeleton.orderSlots(null) };
-  }
+  if (!positionStore || !boardStore) return refuse('VALIDATION_ERROR', `unknown facilityId: ${facilityId}`);
   const signedOn = Array.isArray(msg.signedOn) ? msg.signedOn : [];
+  // A Position of another Facility refuses the whole message. One of no Facility (a range since deleted) is not a
+  // mismatch: the Position store drops it, as it always has.
+  const foreign = signedOn.filter(id => { const home = ctx.facilityConfig.facilityOf(id); return home && home !== facilityId; });
+  if (foreign.length) {
+    return refuse('FACILITY_MISMATCH', foreign.map(id => `${id} is a Position of ${ctx.facilityConfig.facilityOf(id)}, not ${facilityId}`).join('; '));
+  }
   const staffedBefore = new Set(facilityConfig_positionIds(ctx, facilityId).filter(id => positionStore.isStaffed(id)));
   const { signedOn: actuallySignedOn, vacated } = positionStore.setSignedOnPositions(session.controllerId, session.who, signedOn);
 

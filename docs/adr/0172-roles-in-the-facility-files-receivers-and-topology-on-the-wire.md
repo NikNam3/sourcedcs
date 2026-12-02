@@ -78,6 +78,13 @@ any number of carrier and tactical Facilities (DES-ROLES §4.3a).
 `set-positions` carries its Facility explicitly; a message without one is refused, never given "its first Position's
 Facility". A mismatch is `FACILITY_MISMATCH`.
 
+Built in slice 3 (`docs/wip/ROLES-PLAN-S3.md`), with three calls. A message with an acting Position is for that
+Position's Facility (`wire/message-facility.js`), so `facilityId` on a mutation stays optional: named and different is
+`FACILITY_MISMATCH`, an acting Position of no Facility `VALIDATION_ERROR`. In `set-positions` only a Position of
+*another* Facility refuses the message (whole); an id of no Facility (a range since deleted) is still dropped, as the
+Position store always did. `efsp-resync` naming no Facility is answered with the full snapshot, never one Board's delta.
+`DEFAULT_FACILITY_ID` is gone on both sides (`tests/no-default-facility.test.mjs` scans for it).
+
 ## Consequences
 
 - Adding an airfield is a facility file (in `config/`, or in the facility directory on a running server) and, from

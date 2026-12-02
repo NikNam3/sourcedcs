@@ -49,6 +49,7 @@ const { getInstrumentationConfig } = require('./instrumentation-config');
 const { TrafficCount, hourKey } = require('./traffic-count');
 const { HOUR_MS, DAY_MS } = require('../units');
 const log = require('../log').logger('efsp:metrics');
+const { facilityOfMessage } = require('./wire/message-facility'); // the message's Facility is its acting Position's (DES-ROLES §4.4)
 
 /** Where the metrics are written, from `env`; resolved by the constructor, never when this file is required. */
 const metricsFilePath = (env = process.env) => writePath('efsp-metrics.json', env.CRCSYNC_EFSP_METRICS_PATH, env);
@@ -829,7 +830,6 @@ function createEfspInstrumentation({
     if (entry && entry.ok !== false && entry.op === 'SystemReassign' && entry.reason !== 'position-retaken') metrics.recordSystemReassign({ at: entry.at });
   });
 
-  const defaultFacilityId = facilityConfig.DEFAULT_FACILITY_ID;
   const seenMutations = new BoundedSet(MUTATION_DEDUPE_CAP);
 
   // ── read builders, shared by HTTP and WS ──
@@ -902,7 +902,10 @@ function createEfspInstrumentation({
 
   function _pre(msg) {
     if (msg.type !== 'efsp-mutation' || !msg.op || msg.op.kind !== 'InvokeNla') return null;
-    const board = efsp.boardStoreFor(msg.facilityId || defaultFacilityId);
+    // A message the handler refuses for its Facility has no pre-state to read.
+    const home = facilityOfMessage({ facilityConfig }, msg);
+    if (home.refusal) return null;
+    const board = efsp.boardStoreFor(home.facilityId);
     const strip = board && board.getStrip(msg.stripId);
     // Only the OWNER's press can be a transfer (T4): once a transfer commits,
     // nlaStatusFor describes the receiver's next step, not the sender's.
