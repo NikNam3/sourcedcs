@@ -356,14 +356,15 @@ function luawWhileCombined(positionStore, actingPositionId, controllerId, result
 }
 
 /**
- * Every Position entry of a Facility as the wire carries it: the store's own plus `facilityId` and the standing `hatOffers`
- * (docs/adr/0110 §6). The one place Positions are serialised.
+ * Every Position entry of a Facility as the wire carries it: the store's own plus `facilityId`, its `role` (the facility
+ * file's positionRoles, docs/adr/0172 §4) and the standing `hatOffers` (docs/adr/0110 §6). The one place Positions are serialised.
  */
 function positionsWire(ctx, facilityId) {
   const positionStore = ctx.positionStoreFor(facilityId);
   const stores = allPositionStores(ctx);
   const stripsOf = stripsOfFor(ctx);
-  return positionStore.getAll().map(p => ({ ...p, facilityId, hatOffers: combination.hatOffersFor(stores, p.positionId, stripsOf) }));
+  const { roleOf } = ctx.facilityConfig;
+  return positionStore.getAll().map(p => ({ ...p, facilityId, role: roleOf(p.positionId), hatOffers: combination.hatOffersFor(stores, p.positionId, stripsOf) }));
 }
 
 /** Every Facility's `[facilityId, PositionStore]` that has a Board, in Facility order: where an offer can come from (docs/adr/0132 §5). */
@@ -438,7 +439,7 @@ function _handleSetPositions(ctx, session, msg, persist) {
  *
  * `changes` is `[{ facilityId, signedOn, vacated, staffedBefore }]`, one per Facility whose staffing moved, the Position
  * store already updated. Does: (1) a Position left unstaffed with Strips warns who is offered its hat (nothing moves; TACTICAL hands the Strips back, docs/adr/0110); (2) a Position that gained a Primary gets its routed-away Strips back; (3) the control invariant is repaired on
- * every Facility's Board (docs/adr/0101, sign-off is never blocked, DR-6); (4) the other Boards' touched Strips are sent;
+ * every Facility's Board (docs/adr/0101, sign-off is never blocked, DR-6); (4) the other Boards' touched Strips are sent, and so are another Board's Strips whose NLA status the staffing change moved;
  * (5) the Board is persisted when 1-3 changed it; (6) another Facility whose Positions' hat offers moved (`offersBefore`,
  * offersSignature's, read before the change: a consolidation list may name another Facility's Position, docs/adr/0132 §5)
  * gets its Positions again.
@@ -759,8 +760,11 @@ function _fullSnapshotMessage(ctx) {
 
   return {
     version: VERSION, type: 'efsp-snapshot',
-    // The default Facility comes first (docs/adr/0104): a client selects `facilities[0]`.
+    // Every Facility in display order, RANGES last (docs/adr/0172).
     facilities: facilityIds,
+    // How the Facilities hand to each other, and every Position's role (docs/adr/0172 §4): read off the facility files
+    // at each snapshot, RANGES last with displayOrder null. Config, so snapshot only.
+    facilityTopology: facilityConfig.topology.wireTopology(),
     boardSeqByFacility,
     boardEpochByFacility,
     // Every other store's seq and lifetime, by snapshot key (docs/adr/0106).
@@ -773,7 +777,7 @@ function _fullSnapshotMessage(ctx) {
     airportSurfacePositions: facilityConfig.allAirportSurfacePositions ? facilityConfig.allAirportSurfacePositions() : {},
     // The Block writes a Position may make on a Strip it does not hold (permission.js mayActBesideOwner): the client names
     // that Position as the acting one, and leaves the cell read-only when it holds none of them. Rules, snapshot only.
-    // `positions` names roles now (DES-ROLES §4.2), which equal the shipped Position ids; the client keeps ids until slice 4.
+    // `positions` names roles (DES-ROLES §4.2): the client matches them against the role on each Position entry.
     nonOwnerBlockWrites: permission.NON_OWNER_BLOCK_WRITES.map(r => ({ blockId: r.blockId, stripType: r.stripType, positions: [...r.positions] })),
     positions, bays, strips,
     flightDataList: flightDataStore.getAll(),
