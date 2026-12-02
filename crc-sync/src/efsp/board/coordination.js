@@ -7,6 +7,7 @@
 const { deepClone, trackDegradationRefusal, mintReplica } = require('./strip-util');
 const { warn } = require('../warnings');
 const { handoffGuardRefusal } = require('../handoff-guards');
+const { holdingBay } = require('../receipt-bay');
 
 class Coordination {
   /**
@@ -241,7 +242,9 @@ class Coordination {
     // already minted with (docs/adr/0022) — the replica's state was set
     // correctly by receiveCoordinationProposal already; accept only
     // relocates it, it never advances the state itself.
-    const targetBay = this._placement.stripTypeBayFor(strip) || this._rules.bayForImpliedState(strip.ownerPositionId, strip.state);
+    // The Bay is receipt-bay.js's `holdingBay`, the rule facility-rules.js's handoffTargets checks a target against.
+    const targetBay = holdingBay(this._rules.baysFor(strip.ownerPositionId), strip.stripType, strip.state)
+      || this._rules.bayForImpliedState(strip.ownerPositionId, strip.state);
     if (targetBay) {
       strip.bayId = targetBay.bayId;
       strip.rackId = this._placement.placementRack(strip, targetBay);

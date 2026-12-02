@@ -161,3 +161,37 @@ test('OVERFLIGHT IN_SECTOR from a Position with no topology entry (XC_AP) → CE
   const ack = act(efsp, c.XC_AP, 'XC_AP', strip, handoff('CENTER', 'CTR'));
   assertNotInTopology(efsp, ack, strip, 'CTR is not where XC_AP hands a OVERFLIGHT');
 });
+
+// ROLES-PLAN-S4 Task S7: a topology target must be able to hold the Strip's type. 'BOTH' (OVERFLIGHT) takes the
+// arrivalFrom targets too, and CARRIER's arrivalFrom names CV_MARSHAL for CTR and AP, but the Marshal has no Bay for an
+// OVERFLIGHT and its replicaOnReceipt maps only ARRIVAL at INBOUND (ADR 0101 DR-3).
+test('S7: CTR\'s OVERFLIGHT IN_SECTOR → HANDOFF to CARRIER/CV_MARSHAL: NOT_IN_TOPOLOGY (the Marshal cannot hold one)', () => {
+  const { efsp, c } = world();
+  const strip = overflightInSector(efsp, c.CTR, 'CTR', 'ctr-enroute');
+  const ack = act(efsp, c.CTR, 'CTR', strip, handoff('CARRIER', 'CV_MARSHAL'));
+  assertNotInTopology(efsp, ack, strip, 'CV_MARSHAL is not where CTR hands a OVERFLIGHT');
+  assert.equal(efsp.boardStoreFor('CARRIER').getAll().length, 0, 'no replica at CARRIER');
+});
+
+test('S7: CTR\'s ARRIVAL at INBOUND → HANDOFF to CARRIER/CV_MARSHAL: still ok (minted as the recovery at STACK)', () => {
+  const { efsp, c } = world();
+  const ack = act(efsp, c.CTR, 'CTR', ctrArrival(efsp, c), handoff('CARRIER', 'CV_MARSHAL'));
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+});
+
+test('S7: AP\'s OVERFLIGHT IN_SECTOR → HANDOFF to CENTER/CTR: still ok (CTR has an OVERFLIGHT Bay)', () => {
+  const { efsp, c } = world();
+  const strip = overflightInSector(efsp, c.AP, 'AP', 'ap-overflight');
+  const ack = act(efsp, c.AP, 'AP', strip, handoff('CENTER', 'CTR'));
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+});
+
+test('S7: the resolver\'s targets for CTR\'s OVERFLIGHT leave out CV_MARSHAL; its ARRIVAL keeps it', () => {
+  const { efsp } = world();
+  const rules = efsp.boardStoreFor('CENTER')._rules;
+  const ids = (stripType) => rules.handoffTargets('CTR', stripType).map(t => `${t.facilityId}/${t.positionId}`);
+  assert.ok(!ids('OVERFLIGHT').includes('CARRIER/CV_MARSHAL'), ids('OVERFLIGHT').join(', '));
+  assert.ok(ids('OVERFLIGHT').includes('INCIRLIK/AP'), ids('OVERFLIGHT').join(', '));
+  assert.ok(ids('ARRIVAL').includes('CARRIER/CV_MARSHAL'), ids('ARRIVAL').join(', '));
+  assert.ok(ids('ARRIVAL').includes('INCIRLIK/AP'), ids('ARRIVAL').join(', '));
+});
