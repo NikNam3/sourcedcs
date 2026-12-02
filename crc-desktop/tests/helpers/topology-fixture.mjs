@@ -1,49 +1,30 @@
-/* The snapshot's `facilityTopology` as the shipped crc-sync config sends it (docs/wip/DES-ROLES.md §4.7, the plan's
-   topology table), written by hand. tests/facility-topology-parity.test.mjs holds it to crc-sync/config's
-   efsp-facility-*.json (positions, roles, displayOrder, consolidation, receivers); departureHandoff, arrivalFrom and
-   tofiPartners are the table's values. A fresh copy per call, so a test may add to it.
+/* The snapshot's `facilityTopology` as the shipped crc-sync config sends it (docs/wip/DES-ROLES.md §4.7): built by
+   crc-sync's own `wireTopology()` (src/efsp/topology.js) over crc-sync/config's efsp-facility-*.json, so it is never a
+   hand copy. The state directory is a path that does not exist, so a checkout's state/ never leaks in. A fresh copy
+   per call, so a test may add to it.
 
    shippedTopology({ ranges: ['RNG1'] }) gives RANGES those derived Positions (the shipped airspace list has none). */
 
-const pos = (ids, roles = {}) => ids.map(positionId => ({ positionId, role: roles[positionId] || positionId }));
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { createFacilityConfig } = require('../../../crc-sync/src/efsp/facility-config.js');
+
+let _config = null;
+
+/** The server's facility config over the shipped files only (built once; RANGES set per call). */
+export function shippedFacilityConfig() {
+  if (!_config) {
+    const nowhere = path.join(os.tmpdir(), `crc-topology-fixture-no-state-${process.pid}`);
+    _config = createFacilityConfig({ env: { CRCSYNC_STATE_DIR: nowhere, CRCSYNC_EFSP_FACILITY_DIR: nowhere } });
+  }
+  return _config;
+}
 
 export function shippedTopology({ ranges = [] } = {}) {
-  return [
-    {
-      facilityId: 'INCIRLIK', displayOrder: 1,
-      positions: pos(['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']),
-      departureHandoff: { AP: ['CTR'] }, arrivalFrom: { AP: ['CTR'] }, tofiPartners: {},
-      consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {},
-    },
-    {
-      facilityId: 'CENTER', displayOrder: 2,
-      positions: pos(['CTR']),
-      departureHandoff: {}, arrivalFrom: {}, tofiPartners: { CTR: ['TAC_C2', 'GCI'] },
-      consolidation: {}, receivers: {},
-    },
-    {
-      facilityId: 'TACTICAL', displayOrder: 3,
-      positions: pos(['TAC_C2', 'AIC', 'GCI', 'JTAC']),
-      departureHandoff: {}, arrivalFrom: {}, tofiPartners: { TAC_C2: ['CTR'], GCI: ['CTR'] },
-      consolidation: {}, receivers: {},
-    },
-    {
-      facilityId: 'CARRIER', displayOrder: 4,
-      positions: pos(['CV_MARSHAL', 'CV_PRIFLY', 'CV_APP1', 'CV_APP2', 'CV_DEP'], { CV_APP1: 'CV_APP', CV_APP2: 'CV_APP' }),
-      departureHandoff: {}, arrivalFrom: { CV_MARSHAL: ['CTR', 'AP'] }, tofiPartners: {},
-      consolidation: {
-        CV_APP1: ['CV_MARSHAL', 'CV_APP2', 'CV_DEP', 'CV_PRIFLY'],
-        CV_APP2: ['CV_MARSHAL', 'CV_APP1', 'CV_DEP', 'CV_PRIFLY'],
-        CV_PRIFLY: ['CV_MARSHAL', 'CV_APP1', 'CV_APP2', 'CV_DEP'],
-        CV_MARSHAL: ['CV_APP1', 'CV_APP2', 'CV_DEP', 'CV_PRIFLY'],
-        CV_DEP: ['CV_MARSHAL', 'CV_APP1', 'CV_APP2', 'CV_PRIFLY'],
-      },
-      receivers: { CV_MARSHAL: { CV_APP: { alternate: ['CV_APP1', 'CV_APP2'] } } },
-    },
-    {
-      facilityId: 'RANGES', displayOrder: null,
-      positions: ranges.map(positionId => ({ positionId, role: 'RANGE' })),
-      departureHandoff: {}, arrivalFrom: {}, tofiPartners: {}, consolidation: {}, receivers: {},
-    },
-  ];
+  const config = shippedFacilityConfig();
+  config.setRangePositionIds(ranges);
+  return config.topology.wireTopology();
 }

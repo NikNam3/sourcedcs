@@ -1,7 +1,7 @@
 /* The client's role vocabulary (efsp/roles.js) is crc-sync's (authority/roles.js), and the topology fixture the client
-   tests use (helpers/topology-fixture.mjs) is what crc-sync's shipped Facility configs would send as the snapshot's
-   `facilityTopology`: Facilities, display order, Positions, roles, consolidation and receivers, read from
-   crc-sync/config/efsp-facility-*.json. Every client table that names a Facility looks it up in the directory. */
+   tests use (helpers/topology-fixture.mjs, built by crc-sync's own wireTopology()) carries what
+   crc-sync/config/efsp-facility-*.json say: Facilities, display order, Positions, roles, consolidation and receivers.
+   Every client table that names a Facility looks it up in the directory. */
 
 import './helpers/client-env.mjs';
 import test from 'node:test';
@@ -35,7 +35,9 @@ test('the fixture is the shipped Facility configs, in display order, RANGES last
   for (const c of shipped) {
     const e = fixture.find(x => x.facilityId === c.facility);
     assert.equal(e.displayOrder, c.displayOrder, c.facility);
-    assert.deepEqual(e.positions, c.positions.map(p => ({ positionId: p, role: c.positionRoles[p] })), c.facility);
+    assert.deepEqual(e.positions.map(({ positionId, role }) => ({ positionId, role })),
+      c.positions.map(p => ({ positionId: p, role: c.positionRoles[p] })), c.facility);
+    for (const p of e.positions) assert.ok(Array.isArray(p.receives), `${p.positionId} receives`);
     assert.deepEqual(e.consolidation, c.consolidation || {}, c.facility);
     assert.deepEqual(e.receivers, c.receivers || {}, c.facility);
   }
