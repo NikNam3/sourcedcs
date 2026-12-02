@@ -39,6 +39,7 @@ const carrier = require('./carrier');
 const { resolveZuluHhmm } = require('./zulu-time');
 const { WALL_CLOCK } = require('../mission-clock');
 const { SyncedStore } = require('./synced-store');
+const { hullBinding } = require('./carrier/hull-binding');
 const log = require('../log').logger('efsp:carrier-store');
 
 const TRANSITIONS_CAP = 200; // engineering bound: the newest transitions kept per record; no meaning attached
@@ -73,6 +74,7 @@ class CarrierStore extends SyncedStore {
     };
     if (!hulls || !hulls.length) throw new Error('CarrierStore needs at least one hull (config/efsp-carriers.json)');
     this._hulls = hulls.map(deepClone);
+    this._binding = hullBinding(this._hulls); // hull <-> carrier Facility, one to one (DES-ROLES §4.3a, checked by createEfsp)
     this._records = new Map();
     for (const h of this._hulls) this._records.set(h.hullId, this._fresh(h.hullId));
     this._shipStates = new Map(); // hullId -> banner (derived, never persisted)
@@ -91,6 +93,12 @@ class CarrierStore extends SyncedStore {
 
   get defaultHullId() { return this._hulls[0].hullId; }
   hullIds() { return this._hulls.map(h => h.hullId); }
+  /** The hull bound to a carrier Facility, or null (not a carrier Facility). */
+  hullOfFacility(facilityId) { return this._binding.hullOfFacility(facilityId); }
+  /** The carrier Facility a hull is bound to, or null (a hull configured without one: a unit test's store). */
+  facilityOfHull(hullId) { return this._binding.facilityOfHull(hullId); }
+  /** Every configured hull (copies): the list the pure hull helpers take (hull-config.js). */
+  hulls() { return this._hulls.map(deepClone); }
   hull(hullId = this.defaultHullId) { const h = this._hulls.find(x => x.hullId === hullId); return h ? deepClone(h) : null; }
 
   // ── reads ───────────────────────────────────────────────────────────────

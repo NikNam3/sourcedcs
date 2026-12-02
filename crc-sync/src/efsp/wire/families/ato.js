@@ -43,6 +43,9 @@ function _atoLiveStrips(ctx) {
   return out;
 }
 
+/** The configured carrier hulls a carrier mission line is matched against (docs/adr/0109). */
+function _hulls(ctx) { return ctx.carrierStore ? ctx.carrierStore.hulls() : []; }
+
 /** The checks both ATO messages share, in the order a refusal should name them. */
 function _atoGate(ctx, session, msg, text) {
   const origin = atoBoard.ATO_IMPORT_ORIGIN;
@@ -65,7 +68,7 @@ function handleAtoPreview(ctx, session, msg) {
   const base = { version: VERSION, type: 'efsp-ato-preview-result', requestId: msg.requestId };
   const gate = _atoGate(ctx, session, msg, msg.text);
   if (gate.reason) return { ack: { ...base, ok: false, reason: gate.reason, detail: gate.detail }, broadcasts: orderSlots(null) };
-  const preview = atoBoard.previewAto({ text: msg.text, flightDataList: ctx.flightDataStore.getAll(), liveStrips: _atoLiveStrips(ctx), nowUtc: ctx.clock.now() });
+  const preview = atoBoard.previewAto({ text: msg.text, flightDataList: ctx.flightDataStore.getAll(), liveStrips: _atoLiveStrips(ctx), nowUtc: ctx.clock.now(), hulls: _hulls(ctx) });
   return { ack: { ...base, ok: true, preview }, broadcasts: orderSlots(null) };
 }
 
@@ -102,7 +105,7 @@ function handleAtoMutation(ctx, session, msg, persist) {
   if (op.kind !== 'ImportAto') return refuse('VALIDATION_ERROR', `unknown ATO op ${JSON.stringify(op.kind)}`);
 
   const now = ctx.clock.now();
-  const analysis = atoBoard.analyseAto({ text: op.text, flightDataList: ctx.flightDataStore.getAll(), liveStrips: _atoLiveStrips(ctx), nowUtc: now });
+  const analysis = atoBoard.analyseAto({ text: op.text, flightDataList: ctx.flightDataStore.getAll(), liveStrips: _atoLiveStrips(ctx), nowUtc: now, hulls: _hulls(ctx) });
   const plan = atoBoard.planImport(analysis, op.choices, { textSha1: op.textSha1 });
   if (!plan.ok) return refuse(plan.reason, plan.detail);
 

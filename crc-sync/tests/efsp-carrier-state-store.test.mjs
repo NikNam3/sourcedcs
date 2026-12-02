@@ -17,7 +17,7 @@ const SHIP = { id: 'u1', name: 'UNION', type: 'CVN_72', category: 4, coalition: 
 function rig({ windAt = null, mutationLog = null } = {}) {
   const t = { v: T0 };
   const clock = { now: () => t.v, source: 'TEST' };
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock, mutationLog });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), permission: classPermission(), clock, mutationLog });
   const tracks = { list: [SHIP] };
   const sent = [];
   const tick = new CarrierTick({
@@ -241,7 +241,7 @@ test('snapshot and restore keep the overrides and the Case and drop what no long
   set('case', 'II');
   const snap = JSON.parse(JSON.stringify(store.snapshot()));
   snap[0].overrides.firstFixDme = 3; // out of range: dropped, not refused (a restart must come up)
-  const again = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock: { now: () => T0 } });
+  const again = new CarrierStore({ hulls: hullConfig.loadHulls(), permission: classPermission(), clock: { now: () => T0 } });
   again.restore(snap);
   assert.equal(again.state().rampTime.source, 'override');
   assert.equal(again.state().tanker.sideNumber.value, '701');

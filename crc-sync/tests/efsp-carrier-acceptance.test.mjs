@@ -13,9 +13,9 @@ import {
   buildShipState, normDeg, resolveState, emptyOverrides, validateField, initialRecoveryCase, loadRecoveryTuning,
   defaultCarrierFlight, setCarrierFlightField, normalizeCarrierFlight, marshalMessage,
 } from '../src/efsp/carrier/index.js';
-import { getDefaultHull } from '../src/efsp/carrier/hull-config.js';
+import { loadHulls } from '../src/efsp/carrier/hull-config.js';
 
-const DEFAULT_HULL = Object.freeze(getDefaultHull());
+const DEFAULT_HULL = Object.freeze(loadHulls()[0]);
 
 const CHARLIE = Date.UTC(2026, 8, 30, 14, 30, 0);
 const FIX_TO_RAMP = 360_000;

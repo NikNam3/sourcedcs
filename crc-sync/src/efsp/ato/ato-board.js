@@ -295,7 +295,7 @@ const SEED_PATH_OF_VALUES = new Set(Object.values(SEED_PATH_OF));
  * Parses the text and says what an import would do. Never throws, no side effects.
  *
  * @param {{text:string, flightDataList:object[], liveStrips:object[], nowUtc:number, hulls?:object[]}} args
- *   hulls — the configured carrier hulls (carrier/hull-config.js); the default reads the shipped config
+ *   hulls — the configured carrier hulls (the carrier store's `hulls()`); none: no line is carrier-based
  *   liveStrips — every live Strip on every Board, each carrying its facilityId;
  *   nowUtc — the mission clock (H11), used for L3's fallback reference and the date shift (H68)
  * @returns {{ preview:object, lines:Map<string,object>, doc:object, shiftMs:number }}

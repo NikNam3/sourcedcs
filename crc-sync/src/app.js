@@ -228,7 +228,7 @@ function createApp(deps = {}) {
   const deriveActiveRunwaysFromWind = createActiveRunwayFromWind({ missionSession, facilityConfig: efspFacilityConfig, efsp, grpcClient, deliver: (frames) => wsHub.deliverEfsp(frames) });
   // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater (the booking
   // calendar, built below, included), and every roll re-reads the wind.
-  const missionPicture = wireMissionPicture({ references: collections.references, airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater: () => airspaceCalendar.notify() });
+  const missionPicture = wireMissionPicture({ references: collections.references, airfields, missionSession, wsHub, theaterContext, facilityConfig: efspFacilityConfig, currentRadars: radarPicture.currentRadars, hulls: () => efsp.carrierStore.hulls(), terrainStore: radarPicture.terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater: () => airspaceCalendar.notify() });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
   mountApiRoutes(app, { flightPlans: collections.flightPlans, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation: monitors.efspInstrumentation, terrainStore: radarPicture.terrainStore, serverResources });

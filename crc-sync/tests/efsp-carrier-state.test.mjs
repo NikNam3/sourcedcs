@@ -7,11 +7,11 @@ import {
 import { loadRecoveryTuning } from '../src/efsp/carrier/recovery-tuning.js';
 import { buildShipState } from '../src/efsp/carrier/ship-state.js';
 import { initialRecoveryCase, clearCase, setCase } from '../src/efsp/carrier/recovery-case.js';
-import { getDefaultHull } from '../src/efsp/carrier/hull-config.js';
+import { loadHulls } from '../src/efsp/carrier/hull-config.js';
 
 // The carrier state (docs/adr/0113): every value with a source and an optional override. Pure.
 
-const HULL = Object.freeze(getDefaultHull());
+const HULL = Object.freeze(loadHulls()[0]);
 const TUNING = loadRecoveryTuning();
 const NOW = Date.UTC(2026, 9, 8, 20, 0, 0);
 const ship = (o = {}) => buildShipState({
