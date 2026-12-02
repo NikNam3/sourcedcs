@@ -148,6 +148,7 @@ class Placement {
       handoffTargets: (stripType) => (owner ? this._rules.handoffTargets(owner, stripType) : []),
       ownerPositionId: owner, ownerRole: owner ? this._rules.roleOf(owner) : null,
       facilityId: this._rules.facilityId,
+      releaseFor: this._rules.releaseFor, // docs/adr/0174: the takeoff gate's release
       // §9.7 rule 1 (docs/adr/0061) — the runway status view, on every
       // computeNla call site at once: the button, the advisory stamp, and the
       // drag. `targetRackId` is set only on the drag path (decisions.md Q27).

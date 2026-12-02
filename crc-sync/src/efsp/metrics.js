@@ -978,6 +978,8 @@ function createEfspInstrumentation({
     if (!ok && (msg.type === 'efsp-mutation' || result.unaudited === true)) {
       const subject = {};
       for (const k of ['stripId', 'airspaceId', 'flightDataId', 'marsaId', 'hullId']) if (msg[k] !== undefined) subject[k] = msg[k];
+      // A family whose subject is inside its op (the release's, docs/adr/0174) echoes it on the ack (skeleton subjectOf).
+      if (msg.type !== 'efsp-mutation') for (const k of ['flightDataId', 'airportIcao', 'runwayEnd']) if (subject[k] === undefined && ack[k] != null) subject[k] = ack[k];
       efsp.mutationLog.record({
         clientMutationId: id === undefined ? null : id,
         type: msg.type,

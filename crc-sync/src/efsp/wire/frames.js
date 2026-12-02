@@ -37,8 +37,10 @@ const VERSION = 1;
  */
 function stampStrip(boardStore, strip, facilityId, ctx) {
   const nla = boardStore ? boardStore.nlaStatusFor(strip) : null;
-  if (ctx && ctx.nlaStatusMonitor) ctx.nlaStatusMonitor.note(strip.stripId, nla);
-  return { ...strip, facilityId, nla };
+  // docs/adr/0174: a ground DEPARTURE Strip's release, derived like `nla` (release/release-for.js); absent on any other.
+  const release = boardStore && boardStore.releaseStatusFor ? boardStore.releaseStatusFor(strip) : null;
+  if (ctx && ctx.nlaStatusMonitor) ctx.nlaStatusMonitor.note(strip.stripId, nla, release);
+  return release ? { ...strip, facilityId, nla, release } : { ...strip, facilityId, nla };
 }
 
 /** The flight data a Mutation changed — the one it addressed, plus any it wrote as a side effect — deduplicated by flightDataId, most recent value winning. */

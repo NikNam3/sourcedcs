@@ -42,7 +42,7 @@ function handoffTargetsOf(facilityConfig) {
   };
 }
 
-function buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores, regimeLocator, airfields }) {
+function buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores, regimeLocator, airfields, release = null }) {
   const { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore = null } = stores;
   // docs/adr/0111 §3: a field we run is one a Facility config names, or a carrier hull.
   const divertDestinationFor = createDivertDestinations({
@@ -172,6 +172,8 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // (null where there are no runways, which never inhibits). Cached in the
     // store, so every NLA stamp can afford to ask.
     runwayStatusFor:           () => runwayStatusStore.statusView(facilityId),
+    // docs/adr/0174: the release a ground DEPARTURE Strip has (release/release-for.js), null for any other Strip.
+    releaseFor:                (strip, flightData, now) => (release ? release.releaseFor(facilityId, strip, flightData, now, runwayStatusStore.statusView(facilityId)) : null),
     // docs/adr/0126 — the airfield this Facility's runways belong to (LeavePattern's departure airport), or null.
     fieldAirport:              () => { const rs = facilityConfig.getFacilityConfig(facilityId).runwayStatus; return (rs && rs.airportIcao) || null; },
     // docs/adr/0074 — the carrier hooks the Board reads (board/strip-ops.js). The NLA out of

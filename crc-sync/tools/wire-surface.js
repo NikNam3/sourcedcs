@@ -110,6 +110,9 @@ function frameKeys() {
     'efsp-runway-status-delta': keys(frames.runwayStatusDelta(stubStore(), [])),
     'efsp-carrier-delta': keys(frames.carrierDelta(carrierStoreWithEntry().store)),
     'efsp-frequency-delta': keys(frames.frequencyDelta({ state: () => 'OK', rowsFor: () => [] }, 'F')),
+    // docs/adr/0174: the release delta with its optional `airfields` (a switch moved).
+    'efsp-release-delta': keys(require(path.join(EFSP, 'release', 'release-wire.js')).releaseDelta(
+      { releaseStore: stubStore(), facilityConfig: { getFacilityIds: () => [] }, releasePositions: {} }, { updated: [], gone: [], airfields: true })),
     // The booking calendar (docs/wip/DES-SSOT-P04.md §5.3), with its optional booking link.
     'efsp-airspace-calendar': keys(calendar.message()),
   };
@@ -147,6 +150,7 @@ function storeOpKinds() {
     'efsp-frequency-mutation': uniq(require(path.join(EFSP, 'wire', 'families', 'frequency.js')).opKinds), // docs/adr/0131, 0171
     'efsp-marsa-mutation': scannedOpKinds(path.join(EFSP, 'marsa-store.js')),
     'efsp-runway-status-mutation': keys(RUNWAY_STATUS_OP_OWNERS),
+    'efsp-release-mutation': uniq(require(path.join(EFSP, 'release', 'apply.js')).RELEASE_OP_KINDS), // docs/adr/0174
   };
 }
 

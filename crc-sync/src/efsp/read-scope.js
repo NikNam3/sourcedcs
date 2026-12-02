@@ -69,6 +69,8 @@ function filterSnapshot(msg, scope) {
     flightDataList: (msg.flightDataList || []).filter(f => flightDataIds.has(f.flightDataId)),
     correlations: (msg.correlations || []).filter(c => flightDataIds.has(c.flightDataId)),
     marsa: (msg.marsa || []).filter(r => (r.participants || []).some(id => flightDataIds.has(id))),
+    // docs/adr/0174: the release requests of visible flights; the airfields go to everybody.
+    ...(msg.releases ? { releases: { ...msg.releases, requests: (msg.releases.requests || []).filter(r => flightDataIds.has(r.flightDataId)) } } : {}),
   };
 }
 

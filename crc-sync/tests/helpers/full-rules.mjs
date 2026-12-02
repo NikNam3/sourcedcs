@@ -24,6 +24,7 @@ export const DEFAULT_RULES = {
   activeMarsaFor: () => null,
   airspaceFor: () => null,
   regimeLocation: () => ({ located: false, inside: [], unknown: [] }),
+  releaseFor: () => null, // docs/adr/0174: no release store, the takeoff gate's AUTO default (nla.js)
   aitAuthorized: false,
   bayDescriptor: () => null,
   bayExists: () => true,

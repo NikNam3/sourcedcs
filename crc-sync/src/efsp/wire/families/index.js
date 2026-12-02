@@ -1,13 +1,14 @@
 'use strict';
 
 // The wire families (the Board path, resync and set-positions stay in efsp-ws.js), in snapshot key order (the snapshot frame's tail is airspaces, correlations, marsa, runwayStatuses,
-// carriers, frequencies). See docs/wip/WIRE.md "How to add a family".
+// carriers, releases, frequencies). See docs/wip/WIRE.md "How to add a family".
 const FAMILIES = [
   require('./airspace'),
   require('./correlation'),
   require('./marsa'),
   require('./runway-status'),
   require('./carrier'),
+  require('./release'),
   ...require('./ato'),
   require('./frequency'),
 ];

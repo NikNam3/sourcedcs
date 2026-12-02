@@ -46,6 +46,7 @@
 
 const { WALL_CLOCK } = require('../mission-clock');
 const { alsoKey } = require('./nla-also');
+const { releaseKey } = require('./release/release-gate');
 
 /** Stable identity for a status, for change detection only — never sent anywhere. */
 function statusKey(status) {
@@ -55,6 +56,10 @@ function statusKey(status) {
   const to = `${status.transferTo || ''}:${(status.transferChoices || []).join(',')}:${(status.handoffTo || []).map(t => `${t.facilityId}/${t.positionId}`).join(',')}`;
   return `go:${status.toState}:${to}:${status.carrierHandoff || ''}:${alsoKey(status.also)}`;
 }
+
+/** The wire status of a Strip: its `nla` and its release (docs/adr/0174), as one key. */
+function wireKey(nla, release) { return release ? `${statusKey(nla)}|${releaseKey(release)}` : statusKey(nla); }
+const releaseOf = (boardStore, strip, now) => (boardStore.releaseStatusFor ? boardStore.releaseStatusFor(strip, now) : null);
 
 class NlaStatusMonitor {
   /**
@@ -74,8 +79,8 @@ class NlaStatusMonitor {
    * Mutation would re-send a Strip whose ack and board-delta had just carried
    * the identical status.
    */
-  note(stripId, status) {
-    if (stripId) this._last.set(stripId, statusKey(status));
+  note(stripId, status, release = null) {
+    if (stripId) this._last.set(stripId, wireKey(status, release));
   }
 
   /**
@@ -88,7 +93,7 @@ class NlaStatusMonitor {
     const boardStore = this._boardStoreFor(facilityId);
     if (!boardStore) return [];
     return boardStore.getAll()
-      .filter(s => s.state !== 'DROPPED' && this._last.get(s.stripId) !== statusKey(boardStore.nlaStatusFor(s, now)))
+      .filter(s => s.state !== 'DROPPED' && this._last.get(s.stripId) !== wireKey(boardStore.nlaStatusFor(s, now), releaseOf(boardStore, s, now)))
       .map(s => s.stripId);
   }
 
@@ -110,13 +115,14 @@ class NlaStatusMonitor {
         if (strip.state === 'DROPPED') continue;
         live.add(strip.stripId);
         const status = boardStore.nlaStatusFor(strip, now);
-        const key = statusKey(status);
+        const release = releaseOf(boardStore, strip, now);
+        const key = wireKey(status, release);
         if (this._last.get(strip.stripId) === key) continue;
         this._last.set(strip.stripId, key);
         // Stamped exactly as efsp-ws.js stamps one, because this record goes
         // into the same `strips.updated` a client applies from any other
         // board-delta.
-        changed.push({ ...strip, facilityId, nla: status });
+        changed.push(release ? { ...strip, facilityId, nla: status, release } : { ...strip, facilityId, nla: status });
       }
       if (changed.length) payloads.push({ facilityId, boardSeq: boardStore.currentSeq, strips: changed });
     }

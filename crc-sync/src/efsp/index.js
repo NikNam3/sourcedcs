@@ -42,6 +42,8 @@ const { createStereoRoutes } = require('./stereo-routes');
 const { createRegimeLocator } = require('./regime-locator');
 const { createAirfieldIndex } = require('../airfields');
 const { buildFacilityRules } = require('./facility-rules');
+const { createReleasePositions } = require('./release/release-position');
+const { createReleaseFor } = require('./release/release-for');
 const { handleMessage, signOffController, snapshotMessage, filterForSession, supplementFor, readScopeKey, directedFor, heartbeatBoardsAll, heartbeatBoardsFor, heartbeatStores, frequencyFrames, frequencyChangeFrames } = require('./efsp-ws');
 const { NlaStatusMonitor } = require('./nla-status-monitor');
 const { Archiver } = require('./archiver');
@@ -118,7 +120,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   const buildDeps = { onFlightDataWrite, clock, transitionAltFt, currentTheater, codeAllocator, mutationLog, facilities, stores, facilityConfig, stereoRoutes, permissionRules };
   for (const entry of REGISTRY) stores[entry.key] = entry.build(buildDeps);
   const { flightData: flightDataStore, airspaces: airspaceStore, correlations: correlationStore, marsa: marsaStore,
-    runwayStatuses: runwayStatusStore, carriers: carrierStore } = stores;
+    runwayStatuses: runwayStatusStore, carriers: carrierStore, releases: releaseStore } = stores;
   const regimeLocator = createRegimeLocator({ locateTrack, correlationStore, airspaceStore });
   // Where a flight's correlated contact is (docs/adr/0122's control tick and its obligations): null without a track source,
   // a correlated track, or a position.
@@ -161,6 +163,9 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     const f = facilities.get(facilityConfig.facilityOf(positionId));
     return f && f.positionStore !== self ? f.positionStore : null;
   };
+  // docs/adr/0174: who releases a departure and the release it has, read off every Facility when asked.
+  const releasePositions = createReleasePositions({ facilityConfig, facilities });
+  const release = createReleaseFor({ releasePositions, releaseStore: () => stores.releases || null });
   for (const facilityId of facilityIds) {
     const positionStore = new PositionStore(facilityConfig.getPositionSet(facilityId), facilityConfig.getHatMaps(facilityId), {
       clock, frequencies: () => facilityConfig.getPositionFrequencies(facilityId), isAbsent,
@@ -168,7 +173,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
       consolidatedElsewhere: (positionId) => { const other = otherStoreOf(positionStore, positionId); return other ? other.consolidatedAt(positionId) : null; },
     });
 
-    const rules = buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores: { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore }, regimeLocator, airfields });
+    const rules = buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores: { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore }, regimeLocator, airfields, release });
 
     const boardStore = new BoardStore(flightDataStore, rules, { clock, wallClock, undoHistory, nlaGuard, mutationLog, airborneObserver: airborneEvidence, controlInvariantMode: () => (env.CRCSYNC_CONTROL_INVARIANT === 'throw' ? 'throw' : 'repair') });
     facilities.set(facilityId, { boardStore, positionStore, rules });
@@ -215,6 +220,10 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     correlationStore,
     marsaStore,
     carrierStore,
+    releaseStore, // docs/adr/0174
+    releasePositions,
+    release,
+    stereoRoutes, // the stereo route's altitude on a release request (release/apply.js)
     // key -> instance, for every entry of the persisted-store registry (stores.js)
     stores,
     facilityConfig,
@@ -245,7 +254,8 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     flightDataStore, mutationLog, clock, wallClock, undoHistory, facilityConfig, stereoRoutes,
     /** Tests only (src/test-reset.js): the NLA double-tap guard's length, ms, for every Board. */
     setNlaGuardMs: (ms) => { nlaGuard.ms = ms; },
-    airspaceStore, correlationStore, marsaStore, nlaStatusMonitor, runwayStatusStore, carrierStore, serviceFrequencies,
+    airspaceStore, correlationStore, marsaStore, nlaStatusMonitor, runwayStatusStore, carrierStore, releaseStore, serviceFrequencies,
+    releasePositions, release, // docs/adr/0174: who releases a departure, the release it has
     boardStoreFor: ctx.boardStoreFor, positionStoreFor: ctx.positionStoreFor,
 
     /**

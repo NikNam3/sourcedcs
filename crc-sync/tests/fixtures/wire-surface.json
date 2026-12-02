@@ -16,6 +16,7 @@
       "efsp-frequency-mutation",
       "efsp-marsa-mutation",
       "efsp-mutation",
+      "efsp-release-mutation",
       "efsp-resync",
       "efsp-runway-status-mutation",
       "efsp-set-positions",
@@ -49,6 +50,8 @@
       "efsp-metrics-report-ack",
       "efsp-mutation-ack",
       "efsp-positions-ack",
+      "efsp-release-ack",
+      "efsp-release-delta",
       "efsp-resync-reply",
       "efsp-runway-status-ack",
       "efsp-runway-status-delta",
@@ -172,6 +175,11 @@
         "SelfCoordinateRunwayChange",
         "SetParApproach",
         "WithdrawRunwayChange"
+      ],
+      "efsp-release-mutation": [
+        "AnswerRelease",
+        "RequestRelease",
+        "SetReleaseMode"
       ]
     },
     "carrier": {
@@ -401,6 +409,12 @@
         "deltaType": "efsp-marsa-delta"
       },
       {
+        "key": "releases",
+        "seqKey": "releaseSeq",
+        "epochKey": "releaseEpoch",
+        "deltaType": "efsp-release-delta"
+      },
+      {
         "key": "runwayStatuses",
         "seqKey": "runwayStatusSeq",
         "epochKey": "runwayStatusEpoch",
@@ -526,6 +540,14 @@
         "facilityId",
         "frequencies",
         "state",
+        "type",
+        "version"
+      ],
+      "efsp-release-delta": [
+        "airfields",
+        "releaseEpoch",
+        "releaseSeq",
+        "requests",
         "type",
         "version"
       ],

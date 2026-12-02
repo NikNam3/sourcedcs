@@ -220,6 +220,10 @@ Test `crc-sync/tests/efsp-release-store.test.mjs`.
 
 ### Task S7: who releases, and the stamp
 
+> Built as one commit with S8 and S6's registry entry: a synced store needs its snapshot key's family, and the stamp
+> reads the store. `release/release-for.js` holds `releaseFor`, `runwayEndOf`, `modeFor`; `release/release-wire.js`
+> the snapshot slice, the delta and the read-scope filter. The release delta rides a new `release` broadcast slot.
+
 **Files:** Create `release/release-position.js`; Modify `facility-rules.js` (`releaseFor(strip, flightData, now)`),
 `board/placement.js` (`nlaCtx.releaseFor`), `wire/frames.js` (`stampStrip` adds `release`), `nla-status-monitor.js`
 (the key covers the stamp; `tick` re-stamps it); Test `crc-sync/tests/efsp-release-position.test.mjs`.
