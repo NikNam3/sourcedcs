@@ -1,6 +1,6 @@
 # CRC (crc-desktop)
 
-Electron desktop client for SOURCE DCS's DCS multiplayer GCI/datalink picture ("CRC"). Connects to [`crc-sync`](../crc-sync) for live track data and the collaborative overlay (IFF declarations, renames), and bundles a local SRS Standalone radio bridge ([`lxsrs_v2`](../lxsrs_v2)) on Linux.
+Electron desktop client for SOURCE DCS's DCS multiplayer GCI/datalink picture ("CRC"). Connects to [`crc-sync`](../crc-sync) for live track data and the collaborative overlay (IFF declarations, renames), and has its own SRS client (`app/srs/`, the RADIO panel, ADRs 0158-0161) on every platform. The old Python bridge (`lxsrs_v2`) was removed in ADR 0173.
 
 ## Quick start
 
@@ -10,7 +10,7 @@ npm install --prefix app   # app/ is its own package -- see "Two package.json st
 npm start                   # runs via `electron .`
 ```
 
-`config.json` holds runtime defaults (Casdoor client ID/endpoint, crc-sync URL, SRS host/port, radio frequencies) — copy and edit for local testing against a different environment; don't commit real secrets into it (there aren't any today — Casdoor's client secret never reaches this app, only the public client ID).
+`config.json` holds runtime defaults (Casdoor client ID/endpoint, crc-sync URL, SRS host/port) — copy and edit for local testing against a different environment; don't commit real secrets into it (there aren't any today — Casdoor's client secret never reaches this app, only the public client ID).
 
 ## Testing
 
@@ -18,21 +18,20 @@ npm start                   # runs via `electron .`
 npm test   # node --test 'tests/*.test.{js,mjs}'
 ```
 
-`lxsrs-setup.js` and the `build` config in `package.json` are covered — see their test files' own comments for exactly which real bug each test reproduces:
-- `tests/lxsrs-setup.test.js` — the ENOTDIR crash from spawning with a cwd inside `app.asar`, and a first-run Python venv setup that silently got reused after being interrupted mid `pip install`.
-- `tests/packaging-config.test.js` — `package.json`'s electron-builder `build` config having the wrong shape (see "Two package.json structure" below), and `app/`'s own dependencies not actually being installed.
+The `build` config in `package.json` is covered — see the test file's own comments for exactly which real bug each test reproduces:
+- `tests/packaging-config.test.js` — `package.json`'s electron-builder `build` config having the wrong shape (see "Two package.json structure" below), every local `require` in `main.js` being packed, and `app/`'s own dependencies not actually being installed.
 
-Both are cheap, fast, offline checks — no Electron download, no real Python/pip. They will not catch every packaging bug (they don't run `electron-builder` itself or launch the packaged binary). Two scripts wrap the two levels of confidence you actually want:
+It is a cheap, fast, offline check — no Electron download. They will not catch every packaging bug (they don't run `electron-builder` itself or launch the packaged binary). Two scripts wrap the two levels of confidence you actually want:
 
-- `npm run dev-check` — fast, in-place: runs `npm test` then `npm start`, so you can click through whatever you're working on in the real Electron window. Doesn't touch your existing `app/node_modules` or Python venv (those are real dev state), so it won't catch a fresh-checkout regression by itself — that's what `release-check` is for.
-- `npm run release-check` — slower, run once before tagging a release: checks out a clean `HEAD` into an isolated `git worktree`, does the same two `npm ci`s CI does, runs the tests, packages a Linux AppImage, and actually launches it, failing if it crashes or logs a fatal error. This is the step that would have caught the v1.1.2 crash (`lxsrs-setup.js` missing from `build.files`) before it shipped. It only verifies the Linux/AppImage leg — CI remains the source of truth for the Windows/NSIS leg.
+- `npm run dev-check` — fast, in-place: runs `npm test` then `npm start`, so you can click through whatever you're working on in the real Electron window. Doesn't touch your existing `app/node_modules` (real dev state), so it won't catch a fresh-checkout regression by itself — that's what `release-check` is for.
+- `npm run release-check` — slower, run once before tagging a release: checks out a clean `HEAD` into an isolated `git worktree`, does the same two `npm ci`s CI does, runs the tests, packages a Linux AppImage, and actually launches it, failing if it crashes or logs a fatal error. This is the step that would have caught the v1.1.2 crash (a since-removed `lxsrs-setup.js` missing from `build.files`) before it shipped. It only verifies the Linux/AppImage leg — CI remains the source of truth for the Windows/NSIS leg.
 
 ## Client modules
 
 The renderer UI under `app/public/js/` is native ES modules, with no bundler and no build step (H87, ESM-1). `index.html` loads
 the CDN scripts (`maplibregl`, `dockview`) and the local server's generated `/js/config.js` (four `var` globals) as
 classic scripts first. It then loads one `<script type="module" src="./js/main.js">`. `main.js` imports every module once.
-It then makes the start-up calls (atc-scope's beat, `app.js`'s `startApp()`, then `srs-radio.js`) after the whole
+It then makes the start-up calls (atc-scope's beat, then `app.js`'s `startApp()`) after the whole
 graph has been evaluated. A module does nothing at import beyond declaring its state, so the unit tests import
 the files directly. `app/public/js/package.json` (`{"type":"module"}`) makes Node treat them as ES modules. It ships
 in the asar (`app/**/*`; `tests/packaging-config.test.js` checks it), while `app/package.json` stays CommonJS for
@@ -97,27 +96,9 @@ A related, quieter failure: `build.files` must *not* exclude `app/node_modules` 
 
 `app/node_modules` is gitignored like any `node_modules`, so **CI needs its own `npm ci` inside `app/`** in addition to the one at the project root — `.github/workflows/crc-desktop-release.yml` does both. If you add a new CI job that packages this app, copy that pattern.
 
-### The Python SRS radio bridge (Linux only)
+### The SRS radio
 
-On Linux, `main.js` spawns `lxsrs_v2` (bundled as pure-Python source under `python-pkg/`, via `electron-builder`'s `build.linux.extraResources`) for the SRS radio connection. `lxsrs_v2` needs three third-party packages — `numpy`, `sounddevice`, `opuslib` — that are **not** bundled at package time and never will be: they include compiled C extensions tied to the exact CPython ABI they were built against, and there's no way to know at build time which Python version an end user's machine will have (Fedora, Ubuntu, Arch... all ship different, unpredictable ones, and none will match whatever CI's runner happens to have either).
-
-Instead, `lxsrs-setup.js`'s `ensureLxsrsVenv()` creates a venv under Electron's `userData` dir on first run, against whichever `python3` is actually on that machine, and `pip install`s into it — so pip always resolves ABI-correct wheels for the system that's about to run them. This needs network access on first run only; a completion marker file (not just the venv's `python3` existing) gates whether setup re-runs, since a half-finished install — app closed, network dropped mid `pip install` — would otherwise be silently treated as done forever, permanently missing its dependencies. This exact failure mode shipped once and is now a regression test (`tests/lxsrs-setup.test.js`).
-
-`pynput` is deliberately **not** in that dependency list, even though `lxsrs_v2`'s own `pyproject.toml` declares it: it's only needed for an alternate `--ptt-mode pynput` (hold-to-talk) path this app never selects (default is stdin/Enter-toggle), and `lxsrs_v2`'s `client.py` already lazy-imports it itself for that path. On Linux, `pynput` hard-requires `evdev`, which has no prebuilt wheel on PyPI at all — every install would need a C compiler and matching kernel headers, which most end-user desktops don't have. Don't add it back without solving that first.
-
-If you change what `lxsrs_v2` needs (e.g. bump its own `pyproject.toml` dependencies), update `LXSRS_VENV_DEPS` in `lxsrs-setup.js` to match, and re-verify by actually deleting `~/.config/crc-desktop/lxsrs-venv` (Linux) and relaunching a packaged build — `npm test`'s stubbed-python3 tests exercise the *logic* (retry-on-incomplete, marker semantics) but not real package installation.
-
-#### Keeping `python-pkg/lxsrs_v2` in sync
-
-`python-pkg/lxsrs_v2` is a **vendored copy** of the top-level [`lxsrs_v2`](../lxsrs_v2) package's source — `pip install --no-deps --target=python-pkg lxsrs_v2/`, committed to git (see repo CLAUDE.md). This is a separate concern from the venv above: this copy is `lxsrs_v2`'s own Python source (`client.py`, `audio.py`, ...), bundled via `extraResources` at package time; the venv only holds its third-party *dependencies*, installed on the end user's machine at first run.
-
-There is no build step that keeps this copy in sync automatically — a bugfix to `../lxsrs_v2/lxsrs_v2/*.py` does **not** reach crc-desktop until this vendored copy is regenerated and committed. After changing anything under `../lxsrs_v2/lxsrs_v2/`, run:
-
-```bash
-crc-desktop/scripts/sync-lxsrs.sh
-```
-
-and commit whatever it changes under `python-pkg/`, alongside your `lxsrs_v2` change. **`npm test` checks the two copies are identical** (`tests/lxsrs-copies-identical.test.mjs`: a plain Node tree diff of the `*.py` files, ignoring `__pycache__`, so it runs on the Windows release leg too) and fails naming every file that differs or exists in only one copy. `crc-desktop/scripts/check-lxsrs-sync.sh` stays as the deeper manual check: it pip-installs `lxsrs_v2` into a scratch dir and diffs that, so it also catches a packaging change a tree diff cannot see; it needs `bash`/`python3`/`pip3` on `PATH`, which `windows-latest` does not guarantee, so it is not in CI.
+The radio is crc-desktop's own SRS client (ADRs 0158-0161): `app/srs/` (Node, in the local server, reached by the renderer on the `/srs` WebSocket) and `app/public/js/radio/` (the RADIO panel, audio and push-to-talk). It needs no Python and nothing outside the package. The Python bridge it replaced (`lxsrs_v2`, its venv under `userData/lxsrs-venv` and the `/srs-api/` proxy) was removed in ADR 0173; a `radioClient` key left in a `config.json` is not read, and an old `lxsrs-venv` directory can be deleted by hand. The repo's top-level `lxsrs_v2/` stays as the reference the SRS fixtures are generated from (`tests/fixtures/srs/make-*.py`).
 
 ## Release / autoupdate
 
@@ -133,9 +114,6 @@ Installed apps autoupdate via `electron-updater` (`main.js`) against the generic
 |---|---|
 | `crcSyncUrl` | WebSocket URL of the crc-sync backend (`wss://asacs.sourcedcs.page` in production) |
 | `casdoorClientId` / `casdoorEndpoint` | Casdoor OAuth — public client ID only, no secret |
-| `srsHost` / `srsPort` | Upstream SRS server the bundled `lxsrs_v2` bridge connects to |
-| `srsApiPort` | Local HTTP API port `lxsrs_v2` exposes for the renderer's radio panel |
+| `srsHost` / `srsPort` | Upstream SRS server the built-in radio (`app/srs/`) connects to |
 | `wsPort` | Port `app/server.js` (the bundled local Node server) listens on |
 | `sourcedcsWebUrl` | Used for flight-plan lookups proxied through the local server |
-| `freqs` / `txFreq` | Default monitored/transmit radio frequencies |
-| `defaultFreq` | Frequency a radio added in the SRS panel tunes to (passed to `lxsrs_v2` as `--default-freq`); unset, it starts untuned. No station frequency is hardcoded in the bridge |

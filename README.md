@@ -11,7 +11,7 @@ sourcedcs-web/    Squadron website — Node.js / Express (also hosts crc-desktop
 atobrief/         Tactical briefing app — Node.js / Express + Socket.IO
 crc-sync/         crc-desktop's multiplayer sync backend — Node.js / Express + WebSocket
 crc-desktop/      DCS GCI/datalink desktop client — Electron
-lxsrs_v2/         Linux SRS Standalone client library, bundled into crc-desktop — Python 3
+lxsrs_v2/         Python SRS client, kept only as the reference crc-desktop's SRS test fixtures are generated from — Python 3
 tools/miztoyaml/  .miz → YAML converter — Python 3
 infra/            Docker Compose production stack (Nginx, MariaDB, Casdoor, MediaWiki)
 docs/             Reference documentation
@@ -89,7 +89,7 @@ See [`crc-sync/README.md`](crc-sync/README.md) for architecture details.
 
 ### crc-desktop — DCS GCI/Datalink Desktop Client ("CRC")
 
-Electron desktop client that connects to `crc-sync` for the live tactical picture. Bundles a local Node server (plain `http`/`https`) and, on Linux, an SRS Standalone radio bridge (`lxsrs_v2`) with its own first-run Python environment setup.
+Electron desktop client that connects to `crc-sync` for the live tactical picture. Bundles a local Node server (plain `http`/`https`) that is also its own SRS client (the RADIO panel, ADRs 0158-0161); the old Python bridge was removed (ADR 0173).
 
 **Quick start**
 

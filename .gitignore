@@ -214,7 +214,7 @@ infra/mediawiki-backup-*.sql
 infra/mediawiki_backup_*.tar.gz
 infra/*.sql
 
-# crc-desktop SRS bridge runtime state (written to cwd by lxsrs_v2)
+# lxsrs_v2 runtime state (written to cwd when lxsrs_v2 is run by hand)
 lxsrs_v2_state.json
 
 # perf (docs/wip/TOLD.md): extraction overlays, tsc output, dependencies
