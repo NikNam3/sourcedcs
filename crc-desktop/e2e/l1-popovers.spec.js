@@ -76,7 +76,17 @@ const POPOVERS = {
   TOFI: {
     facilityId: 'CENTER', positionId: 'CTR', bayId: 'ctr-enroute', selector: '.efsp-coordinate-popover',
     open: (strip) => startAction(strip, 'TOFI…', { timeout: 5000 }),
-    act: (pop) => pop.getByRole('button', { name: 'TOFI to TAC_C2' }),
+    // CTR has two TOFI partners (TAC_C2, GCI): nothing is preselected, so the send names no partner and is dead
+    // until the receiver select picks one (DES-ROLES §4.2a).
+    act: async (pop) => {
+      const send = pop.locator('.efsp-coordinate-send-btn');
+      await expect(send).toBeDisabled();
+      await expect(send).toHaveText('TOFI to …');
+      await pop.getByTestId('tofi-counterpart').selectOption({ label: 'TAC_C2 (TACTICAL)' });
+      const named = pop.getByRole('button', { name: 'TOFI to TAC_C2' });
+      await expect(named).toBeEnabled();
+      return named;
+    },
   },
   bind: {
     facilityId: 'INCIRLIK', positionId: 'AP', bayId: 'ap-inbound', selector: '.efsp-coordinate-popover',
@@ -173,7 +183,7 @@ test.describe('with room to be uncovered', () => {
   for (const name of ['coordinate', 'airspace', 'TOFI', 'highlight']) {
     test(`a popover still works after its Strip changed underneath it — ${name}`, async ({ page }) => {
       const { P, popover, callsign } = await openPopoverOn(page, name, 1);
-      const button = P.act(popover);
+      const button = await P.act(popover); // TOFI's picks its partner first
       await expectOnTop(page, button, `${name}'s action`); // not F-001: this must be reachable
 
       await remoteOffset(page, callsign);
