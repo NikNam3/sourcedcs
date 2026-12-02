@@ -70,6 +70,8 @@ function _normalizeCtx(ctx) {
     // DES-ROLES §4.2a, §4.6: where the Strip's owner hands a Strip of a strip type in another Facility ({facilityId,
     // positionId}[], the topology's); none by default, so a Facility without the receiving role inhibits as before.
     handoffTargets: (ctx && ctx.handoffTargets) || (() => []),
+    // docs/adr/0132 §5: whether such a target is present (staffed or consolidated) in its own Facility; nobody by default.
+    presentElsewhere: (ctx && ctx.presentElsewhere) || (() => false),
     ownerRole: (ctx && ctx.ownerRole) || null,
     ownerPositionId: (ctx && ctx.ownerPositionId) || null,
     standingReleases: (ctx && ctx.standingReleases) || [],

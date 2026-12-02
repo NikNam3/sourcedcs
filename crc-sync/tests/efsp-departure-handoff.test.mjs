@@ -94,19 +94,29 @@ test('TESTFIELD → CENTER: OPS, CD, GC, LC by NLA; LC\'s DEPARTED press propose
   await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s);
 });
 
-test('CTR unstaffed and nobody offered its hat: the press is NO_RECEIVING_POSITION and the Strip stays DEPARTED, untouched', async () => {
+test('CTR unstaffed and nobody offered its hat: the status is inhibited, the press is NLA_INHIBITED and the Strip stays DEPARTED, untouched', async () => {
   const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], staffedAt('TESTFIELD', TF));
   const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF2');
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' }, 'follows presence, as in the Facility');
   await lapseNlaGuard(w.wallClock);
   const ack = act(w.efsp, w.c.TF_LC, 'TF_LC', s, { kind: 'InvokeNla' });
   assert.equal(ack.ok, false, JSON.stringify(ack));
-  assert.equal(ack.reason, 'NO_RECEIVING_POSITION');
+  assert.equal(ack.reason, 'NLA_INHIBITED');
   const now = stripAt(w, 'TESTFIELD', s.stripId);
   assert.equal(now.state, 'DEPARTED');
   assert.equal(now.rev, s.rev, 'not bumped');
   assert.equal(now.bayId, s.bayId);
   assert.equal(now.coordination || null, null, 'no coordination link');
   assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'no replica at CENTER');
+});
+
+test('two Centers, only CTR2 staffed: one target, no transferChoices; the press hands to CTR2', async () => {
+  const w = world([tf({ departureHandoff: { TF_LC: ['CTR', 'CTR2'] } }), centerFacility('CENTER2', 'CTR2', 6)],
+    { ...staffedAt('TESTFIELD', TF), CTR2: 'CENTER2' });
+  const s = await walkToDeparted(w, 'TESTFIELD', 'TF', 'TF9');
+  assert.deepEqual(w.efsp.boardStoreFor('TESTFIELD').nlaStatusFor(s), { toState: 'HANDED_OFF' }, 'CTR is not present: no pick');
+  await handOffAndDrop(w, 'TESTFIELD', 'TF_LC', s, { ctrFacility: 'CENTER2', ctr: 'CTR2' });
+  assert.equal(w.efsp.boardStoreFor('CENTER').getAll().length, 0, 'nothing at CENTER');
 });
 
 test('two Centers (departureHandoff [CTR, CTR2]): the pick; no toPositionId is RECEIVER_REQUIRED; CTR2 lands on CENTER2', async () => {
