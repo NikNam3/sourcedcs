@@ -55,13 +55,14 @@ const _own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.
 
 /**
  * The directory createPermission reads, from a facility config (facility-config.js's roleOf, facilityOf,
- * positionsWithRole, getFacilityIds), each read at call time so a reloaded config is seen.
+ * positionsWithRole, receiverFor, getFacilityIds), each read at call time so a reloaded config is seen.
  */
 function directoryOf(facilityConfig) {
   return {
     roleOf: (positionId) => facilityConfig.roleOf(positionId),
     facilityOf: (positionId) => facilityConfig.facilityOf(positionId),
     positionsWithRole: (facilityId, role) => facilityConfig.positionsWithRole(facilityId, role),
+    receiverFor: (facilityId, fromPositionId, role) => facilityConfig.receiverFor(facilityId, fromPositionId, role),
     facilityIds: () => facilityConfig.getFacilityIds(),
   };
 }
@@ -72,12 +73,12 @@ function directoryOf(facilityConfig) {
  * row of every table. Built by the composition root from the facility config it built, so nothing here reads
  * configuration when this file is required (docs/adr/0095 §4).
  * @param {{classOf:(positionId:string)=>string|null, directory:{roleOf:Function, facilityOf:Function,
- *   positionsWithRole:Function, facilityIds:Function}}} deps  classOf: facility-config's getPositionClass; directory:
+ *   positionsWithRole:Function, receiverFor:Function, facilityIds:Function}}} deps  classOf: facility-config's getPositionClass; directory:
  *   directoryOf(facilityConfig)
  */
 function createPermission({ classOf, directory } = {}) {
   if (typeof classOf !== 'function') throw new Error('createPermission needs classOf (facility-config getPositionClass)');
-  for (const k of ['roleOf', 'facilityOf', 'positionsWithRole', 'facilityIds']) {
+  for (const k of ['roleOf', 'facilityOf', 'positionsWithRole', 'receiverFor', 'facilityIds']) {
     if (!directory || typeof directory[k] !== 'function') throw new Error(`createPermission needs directory.${k} (permission.js directoryOf(facilityConfig))`);
   }
   const roleOf = (positionId) => (typeof positionId === 'string' ? directory.roleOf(positionId) : null);
@@ -197,13 +198,19 @@ function createPermission({ classOf, directory } = {}) {
   }
 
   /**
-   * The Positions that answer TOFI on a line `ownerPositionId` is working: every Position of the owner's Facility with
-   * the owner role's `tofiAnsweredBy` role (TAC_C2 for an AIC-held line). [] when the role has none.
+   * The Positions that answer TOFI on a line `ownerPositionId` is working: the receivers of the owner role's
+   * `tofiAnsweredBy` role (TAC_C2 for an AIC-held line) in the owner's Facility (receiverFor, docs/adr/0172 §3): the one
+   * Position with the role, or the file's `receivers` entry (a list: any of them answers). [] when the role has none, or
+   * the Facility has no answerer.
    * @returns {string[]}
    */
   function tofiAnswerersFor(ownerPositionId) {
     const row = tacticalRowOf(roleOf(ownerPositionId));
-    return row && row.tofiAnsweredBy ? inOwnFacility(ownerPositionId, [row.tofiAnsweredBy]) : [];
+    const facilityId = typeof ownerPositionId === 'string' ? directory.facilityOf(ownerPositionId) : null;
+    if (!row || !row.tofiAnsweredBy || !facilityId) return [];
+    const r = directory.receiverFor(facilityId, ownerPositionId, row.tofiAnsweredBy);
+    if (!r) return [];
+    return r.positionId ? [r.positionId] : [...(r.choices || r.alternate)];
   }
 
   /**

@@ -252,6 +252,8 @@ const family = {
   initialState: 'PROPOSED',                       // read through authority/index.js's initialStateFor
   stateOwners: DEPARTURE_STATE_OWNERS,
   computeNla: computeDepartureNla,
+  // The receiving role of each state's NLA transfer (authority/transfers.js; the Position is receiverFor's, docs/adr/0172 §3)
+  transfersTo: { PROPOSED: ROLES.CD, CLEARED: ROLES.GC, HELD: ROLES.GC, TAXI: ROLES.LC, DEPARTED: ROLES.AP },
   countablePreDropStates: ['DEPARTED', 'HANDED_OFF'],   // it got airborne
   excludedWhenNotCountable: 'NEVER_DEPARTED',
   replicaStateOnReceipt: null,                    // absent = the sender's state

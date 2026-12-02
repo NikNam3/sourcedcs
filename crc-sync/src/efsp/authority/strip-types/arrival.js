@@ -125,6 +125,8 @@ const family = {
   initialState: 'INBOUND',
   stateOwners: ARRIVAL_STATE_OWNERS,
   computeNla: computeArrivalNla,
+  // The receiving role of each state's NLA transfer (authority/transfers.js; the Position is receiverFor's, docs/adr/0172 §3)
+  transfersTo: { INBOUND: ROLES.LC, LANDED: ROLES.GC },
   countablePreDropStates: ['LANDED', 'TAXI_IN'],          // it got down
   excludedWhenNotCountable: 'NEVER_LANDED',
   replicaStateOnReceipt: null,

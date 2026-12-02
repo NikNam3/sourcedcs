@@ -74,6 +74,9 @@ const family = {
   stateOwners: RECOVERY_STATE_OWNERS,
   creatorOwnsInitialState: true,
   computeNla: computeRecoveryNla,
+  // The receiving role of each state's NLA transfer (authority/transfers.js): STACK's in Case I, the trap's from the lanes.
+  // COMMENCED's lane is not here: it is the TO_APPROACH carrier handoff's, fed in push order (ctx.carrierLaneFor)
+  transfersTo: { STACK: ROLES.CV_PRIFLY, BULLSEYE: ROLES.CV_PRIFLY, CV_PATTERN: ROLES.CV_PRIFLY },
   // The trap is the landing, and a trapped recovery is a launch from then on (ADR 0157): its drop is counted as CV_LAUNCH's.
   // A recovery that is dropped (a divert, an error) never landed here.
   countablePreDropStates: [],

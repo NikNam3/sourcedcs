@@ -4,6 +4,8 @@
 // docs/adr/0156 (its approach is now CV_RECOVERY's FINAL_APPROACH, DIRTY, BULLSEYE). PAR's state owners come from
 // positions/incirlik-military.js's `ownsStates`, as roles (the owner tables are keyed by state and name roles, DES-ROLES §4.2).
 
+const { ROLES } = require('../roles');
+
 const FINAL_STATES = ['ON_FINAL', 'BOLTER_WAVEOFF', 'DROPPED'];
 
 const FINAL_STATE_OWNERS = {};
@@ -40,6 +42,8 @@ const family = {
   initialState: 'ON_FINAL',
   stateOwners: FINAL_STATE_OWNERS,
   computeNla: computeFinalNla,
+  // The receiving role of each state's NLA transfer (authority/transfers.js; the Position is receiverFor's, docs/adr/0172 §3)
+  transfersTo: { ON_FINAL: ROLES.GC, BOLTER_WAVEOFF: ROLES.AP },
   countablePreDropStates: [],
   excludedWhenNotCountable: 'NEVER_LANDED',
   replicaStateOnReceipt: null,

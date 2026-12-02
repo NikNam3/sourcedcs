@@ -51,6 +51,9 @@ const family = {
   stateOwners: LAUNCH_STATE_OWNERS,
   creatorOwnsInitialState: true,
   computeNla: computeLaunchNla,
+  // The receiving role of each state's NLA transfer (authority/transfers.js); the Case I TO MARSHAL and KILO's are carrier
+  // handoffs beside the NLA (`also`), listed from carrier/handoffs.js
+  transfersTo: { ON_DECK: ROLES.CV_DEP },
   // A launch is a movement whichever state it is dropped from: a Case I launch has no airborne state (ADR 0156).
   countablePreDropStates: ['ON_DECK', 'CV_AIRBORNE', 'KILO'],
   excludedWhenNotCountable: 'NEVER_DEPARTED',

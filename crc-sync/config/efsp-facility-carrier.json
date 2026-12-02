@@ -22,6 +22,16 @@
     "CV_APP2": "CV_APP",
     "CV_DEP": "CV_DEP"
   },
+  "receivers": {
+    "CV_MARSHAL": {
+      "CV_APP": {
+        "alternate": [
+          "CV_APP1",
+          "CV_APP2"
+        ]
+      }
+    }
+  },
   "positionLetters": {
     "CV_MARSHAL": "V",
     "CV_PRIFLY": "P",

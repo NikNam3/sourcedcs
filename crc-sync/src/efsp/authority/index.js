@@ -21,7 +21,7 @@
 // export exactly what they exported before it existed (the client's parity
 // tests and the freeze tables read them).
 
-const { isRole } = require('./roles');
+const { isRole, isFileRole } = require('./roles');
 
 const stripTypeFamilies = new Map();
 let sealed = false;
@@ -30,7 +30,7 @@ function _fail(what) { throw new Error(`authority registry: ${what}`); }
 
 /**
  * @param {{stripType:string, states:string[], initialState:string, stateOwners:object, computeNla:Function,
- *   countablePreDropStates:string[], excludedWhenNotCountable:string, replicaStateOnReceipt:object|null,
+ *   countablePreDropStates:string[], excludedWhenNotCountable:string, replicaStateOnReceipt:object|null, transfersTo?:object,
  *   senderStateOnAccept:object|null, coordinationEligibleState?:string, tofiEligibleState?:string}} def
  */
 function registerStripTypeFamily(def) {
@@ -44,6 +44,14 @@ function registerStripTypeFamily(def) {
   for (const [s, owners] of Object.entries(def.stateOwners || {})) {
     if (!states.includes(s)) _fail(`${def.stripType}: stateOwners names unknown state ${s}`);
     for (const r of owners) if (!isRole(r)) _fail(`${def.stripType}: stateOwners.${s} names ${r}, which is not a role`);
+  }
+  // docs/adr/0172 §3: the receiving role of a state's NLA transfer (authority/transfers.js); absent = the NLA transfers nothing
+  if (def.transfersTo !== undefined && (def.transfersTo === null || typeof def.transfersTo !== 'object' || Array.isArray(def.transfersTo))) {
+    _fail(`${def.stripType}: \`transfersTo\` must be an object of { state: role }`);
+  }
+  for (const [s, r] of Object.entries(def.transfersTo || {})) {
+    if (!states.includes(s) || s === 'DROPPED') _fail(`${def.stripType}: transfersTo names ${s}, which is not a live state`);
+    if (!isFileRole(r)) _fail(`${def.stripType}: transfersTo.${s} names ${r}, which is not a role a facility file gives`);
   }
   if (!Array.isArray(def.countablePreDropStates)) _fail(`${def.stripType}: \`countablePreDropStates\` must be an array (empty = never counted)`);
   for (const s of def.countablePreDropStates) if (!states.includes(s)) _fail(`${def.stripType}: countable state ${s} is not one of its states`);
