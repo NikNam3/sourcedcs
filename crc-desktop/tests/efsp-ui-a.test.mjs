@@ -23,9 +23,10 @@ test('U4 / T7: TYPE (3) is edited as one field, opening on [count/]TYPE[/WAKE] w
   assert.equal(tpl.isBlockEditable('3'), true, 'Block 3 is a write target (crc-sync parses it)');
 });
 
-test('U5: RELEASE (14A) is on a departure at AP and CTR once it is not RELEASED, labelled RELEASE', () => {
-  const held = { assigned: { departureRelease: 'HOLD_FOR_RELEASE' } };
-  for (const p of ['AP', 'CTR']) assert.ok(fields.compactBlocksFor('DEPARTURE', p, held).includes('14A'), p);
+test('U5, superseded at AP and CTR (DES-RELEASE-2 §8.2): RELEASE (14A) is off their departure faces, labelled RELEASE where shown', () => {
+  const held = { stripType: 'DEPARTURE', release: { state: 'HOLD_FOR_RELEASE', source: 'ANSWER' } };
+  for (const p of ['AP', 'CTR']) assert.equal(fields.compactBlocksFor('DEPARTURE', p, {}, held).includes('14A'), false, p);
+  assert.ok(fields.compactBlocksFor('DEPARTURE', 'LC', {}, held).includes('14A'));
   assert.equal(tpl.blockLabelFor('14A', 'DEPARTURE'), 'RELEASE');
 });
 

@@ -668,10 +668,6 @@ export function resolveBlockValue(blockId, flightData, strip) {
 // convention instead of a 2-option <select>.
 const ENUM_SELECT_BLOCKS = {
   '5A': ['NONE', 'CST', 'FAIL', 'IF', 'NT', 'TRK'],
-  // §3.8's release states. flight-data-store.js validates the value; this is the
-  // picker so a controller never types one of six exact strings by hand.
-  // docs/adr/0174: departure's answer only (crc-sync's DEPARTURE_RELEASE_STATES); EDCT and CFR are CD's own times, 14B/14C.
-  '14A': ['RELEASED', 'HOLD_FOR_RELEASE', 'RELEASE_TIME'],
   '24A': ['CONTROLLING_AGENCY', 'USING_AGENCY'],
   'RSVC': ['ACTIVE', 'TERMINATED'],
   'SREG': ['ATC', 'MARSA', 'USING_AGENCY', 'DUE_REGARD', 'SEE_AND_AVOID'],
@@ -817,7 +813,13 @@ export function requiredBlocksFor(stripType = 'DEPARTURE') {
  * are managed by their own dedicated mechanisms (server-derived,
  * gesture toggles, the NLA button) and are never free-text editable here.
  */
+// crc-sync docs/adr/0174: the release answer's cells (RLS TIME, RELEASE, VOID) are written only by departure's answer
+// (AnswerRelease, flight-data-store.js setDepartureRelease); a SetBlock on them is refused, so they are never edited
+// here. RELEASE shows the Strip's release stamp (release/release-text.js).
+export const RELEASE_ANSWER_BLOCKS = Object.freeze(['14', '14A', '14D']);
+
 export function isBlockEditable(blockId, stripType = 'DEPARTURE', facilityId = null) {
+  if (RELEASE_ANSWER_BLOCKS.includes(blockId)) return false;
   const map = BLOCK_MAPS[stripType];
   const def = map && map[blockId];
   // 9F is a picker (docs/adr/0073) and editable only while there is a route

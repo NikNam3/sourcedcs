@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 import './helpers/client-env.mjs';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 
-const KEYS = ['airspaces', 'correlations', 'marsa', 'runwayStatuses', 'carriers'];
+const KEYS = ['airspaces', 'correlations', 'marsa', 'runwayStatuses', 'carriers', 'releases'];
 const snap = () => ({
   facilities: ['INCIRLIK'], boardSeqByFacility: { INCIRLIK: 1 }, boardEpochByFacility: { INCIRLIK: 'b' },
   strips: [], flightDataList: [], positions: [], bays: [],
   airspaces: [{ airspaceId: 'A1', defRev: 1, definition: {} }], correlations: [{ flightDataId: 'f1', trackId: 't1' }], marsa: [],
   runwayStatuses: [{ facilityId: 'INCIRLIK', n: 1 }], carriers: [{ hullId: 'CV', caseValue: 'I' }],
+  releases: { airfields: [], requests: [] },
   storeSeqs: Object.fromEntries(KEYS.map(k => [k, 3])), storeEpochs: Object.fromEntries(KEYS.map(k => [k, `e-${k}`])),
 });
 
@@ -84,7 +85,7 @@ async function wired() {
   const S = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const reg = await g.import('panels/efsp/efsp-message-registry.js');
-  for (const m of ['efsp-messages', 'airspace-panel', 'carrier-panel', 'runway-status-panel']) await g.import(`panels/efsp/${m}.js`);
+  for (const m of ['efsp-messages', 'airspace-panel', 'carrier-panel', 'runway-status-panel', 'release/release-messages']) await g.import(`panels/efsp/${m}.js`);
   S._resetEfspStateForTest();
   S.applyEfspSnapshot(snap());
   const sent = [];

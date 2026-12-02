@@ -24,6 +24,7 @@ import { _buildIndicatorSlots } from './strip-indicators.js';
 import { PATTERN_STATE, stateDisplayLabel } from './pattern-rules.js';
 import { _buildStripTools } from './strip-menu.js';
 import { _buildRemarksRow } from './strip-remarks.js';
+import { requestReleaseButton, takeoffButton, takeoffRefusalText, TAKEOFF_TITLE } from './release/release-takeoff.js';
 
 // The Strip's face: Layout C (docs/adr/0056).
 //
@@ -82,7 +83,17 @@ function _buildLifeBlock(strip) {
     }
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());
     carrierDecorateNlaButton(btn, strip);
-    life.appendChild(btn);
+    // crc-sync docs/adr/0174: REQ REL (only to ask again or early), and CLEARED FOR TAKEOFF beside LINE UP AND WAIT.
+    const ask = requestReleaseButton(strip);
+    if (ask) life.appendChild(ask);
+    const cto = takeoffButton(strip);
+    if (cto) {
+      btn.textContent = 'LUAW';
+      if (!btn.title) btn.title = nlaLabel;
+      const two = _stripEl('div', 'efsp-nla-two');
+      two.append(btn, cto);
+      life.appendChild(two);
+    } else life.appendChild(btn);
   }
   // The buttons beside the NLA (crc-sync docs/adr/0156, 0157): TO MARSHAL beside DROP, BOLTER beside TRAPPED, DROP beside LAUNCHED.
   for (const extra of carrierExtraNlaButtons(strip)) life.appendChild(extra);
@@ -150,6 +161,13 @@ function _buildReasonLines(strip, inhibited, alerts = []) {
   if (inhibited) {
     const why = _stripEl('div', 'efsp-strip-reason efsp-nla-inhibit-reason', inhibited);
     why.title = inhibited;
+    lines.push(why);
+  }
+  // crc-sync docs/adr/0174: why CLEARED FOR TAKEOFF beside LUAW is refused ("held for release by AP, expect 10 min").
+  const takeoff = takeoffRefusalText(strip);
+  if (takeoff && takeoff !== inhibited) {
+    const why = _stripEl('div', 'efsp-strip-reason efsp-release-reason', takeoff);
+    why.title = `${TAKEOFF_TITLE}: ${takeoff}`;
     lines.push(why);
   }
   const tofi = strip.tofiCoordination;

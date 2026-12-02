@@ -66,9 +66,6 @@ const HANDLED_BY_CLIENT = [...new Set([...CORE_CASES, ...REGISTERED])].sort();
 const SERVER_ONLY_OK = {
   // connect()'s onmessage handles it before the switch, because it ends the connection (crc-sync docs/adr/0103).
   'update-required': 'handled in app.js connect() ahead of the switch',
-  // DES-RELEASE-2's client lane registers these (docs/wip/RELEASE2-PLAN-S.md, "The wire"); remove both when it lands.
-  'efsp-release-delta': 'the release store mirror comes with the client lane of DES-RELEASE-2',
-  'efsp-release-ack': 'the release cards come with the client lane of DES-RELEASE-2',
 };
 
 test('the scans find the wire at all (guards against a regex that silently matches nothing)', () => {
@@ -92,7 +89,7 @@ test('every case in app.js\'s dispatcher is a type the server actually sends', (
 
 // ── client -> server ────────────────────────────────────────────────────────
 const CLIENT_SEND_FILES = [
-  'panels/efsp/efsp-ws.js', 'panels/efsp/ato-import.js', 'panels/efsp/efsp-metrics-client.js',
+  'panels/efsp/efsp-ws.js', 'panels/efsp/release/release-send.js', 'panels/efsp/ato-import.js', 'panels/efsp/efsp-metrics-client.js',
   'panels/metrics-panel.js', 'panels/aprt-panel.js', 'geo.js', 'iff.js',
 ];
 const SENT_BY_CLIENT = matchAll(CLIENT_SEND_FILES.map(readClient).join('\n'),
@@ -128,10 +125,7 @@ test('every message type a client send helper emits is accepted by a server disp
 // The server accepts a few types the shipped client never sends. Listed so a NEW one
 // has to be acknowledged here (and the reason kept honest). Empty since S-12 was
 // wired (efsp-resync is sent on a Board epoch change and on a heartbeat gap, not on a reconnect: R3-47).
-const ACCEPTED_BUT_NEVER_SENT_BY_UI = {
-  // DES-RELEASE-2's client lane sends it (REQ REL, the release card, the switch row); remove when it lands.
-  'efsp-release-mutation': 'the release ops come with the client lane of DES-RELEASE-2',
-};
+const ACCEPTED_BUT_NEVER_SENT_BY_UI = {};
 
 test('every type the server accepts is either sent by the client or a known unreachable path', () => {
   const orphan = ACCEPTED_BY_SERVER.filter(t => !SENT_BY_CLIENT.includes(t) && !(t in ACCEPTED_BUT_NEVER_SENT_BY_UI));

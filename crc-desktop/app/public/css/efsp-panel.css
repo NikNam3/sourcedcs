@@ -2039,3 +2039,37 @@
 .efsp-entry-block-why { flex-basis: 100%; color: var(--efsp-attn, #e0a83c); font-size: 11px; }
 .efsp-entry-block-why:empty { display: none; }
 .efsp-entry-block-title { color: #8a949c; margin-bottom: 2px; }
+
+/* crc-sync docs/adr/0174 (DES-RELEASE-2): departure releases. Grey unless a problem: an open request's amber edge and
+   count, a void or withdrawn release. */
+#efsp-release-notice { order: 1; font-size: 11px; padding: 4px 8px; border-top: 1px solid #2a3038; color: #8c9aa6; }
+#efsp-release-notice[hidden] { display: none; }
+.efsp-release-notice-line { cursor: pointer; padding: 1px 0; }
+.efsp-release-section { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; font-size: 12px; }
+.efsp-release-modes { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 6px 8px; border: 1px solid #2e3740;
+  background: #1c2228; color: #8c9aa6; font-size: 11px; letter-spacing: .03em; }
+.efsp-release-modes b { color: #d8e0e6; font-weight: normal; }
+.efsp-release-seg { display: inline-flex; border: 1px solid #4a5560; }
+.efsp-release-seg button { font: inherit; padding: 3px 9px; min-height: 24px; color: #8c9aa6; background: transparent; border: 0; cursor: pointer; }
+.efsp-release-seg button.on { background: #232a32; color: #d8e0e6; }
+.efsp-release-head { font-size: 10px; letter-spacing: .08em; color: #56616c; text-transform: uppercase; margin: 4px 0 -2px; }
+.efsp-release-card { display: grid; grid-template-columns: 130px 1fr auto; border: 1px solid #2e3740; background: #1c2228; }
+.efsp-release-card.efsp-release-waiting { border-left: 3px solid #e0a83c; }
+.efsp-release-card-side { padding: 6px 8px; border-right: 1px solid #2e3740; background: #20272e; font-size: 10px; letter-spacing: .06em; color: #8c9aa6; }
+.efsp-release-waiting .efsp-release-card-from { color: #ffe0a8; }
+.efsp-release-card-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px 10px; padding: 6px 8px; }
+.efsp-release-f { display: flex; flex-direction: column; min-width: 0; }
+.efsp-release-f > span:first-child { font-size: 9px; letter-spacing: .04em; color: #6b7480; text-transform: uppercase; }
+.efsp-release-f input { font: inherit; width: 100%; box-sizing: border-box; color: #d8e0e6; background: #0e1114; border: 1px solid #4a5560; padding: 0 4px; text-transform: uppercase; }
+.efsp-release-f .efsp-release-v { min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.efsp-release-acid { font-weight: bold; font-size: 13px; }
+.efsp-release-acts { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-left: 1px solid #2e3740; min-width: 130px; }
+.efsp-release-acts .efsp-release-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.efsp-release-hold-text { grid-column: 1 / -1; color: #8c9aa6; letter-spacing: .04em; }
+.efsp-release-line { display: flex; gap: 12px; align-items: baseline; padding: 4px 8px; border: 1px solid #2e3740; background: #1c2228; color: #8c9aa6; cursor: pointer; }
+.efsp-release-line b { color: #d8e0e6; font-weight: normal; min-width: 70px; }
+.efsp-release-line .efsp-release-when { margin-left: auto; }
+.efsp-release-line.efsp-release-attn { border-left: 3px solid #e0a83c; color: #ffe0a8; }
+.efsp-block-release-attn { color: #ffe0a8; box-shadow: inset 2px 0 0 #e0a83c; padding-left: 3px; }
+.efsp-tab-release { color: #e0a83c; margin-left: 4px; }
+.efsp-nla-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }

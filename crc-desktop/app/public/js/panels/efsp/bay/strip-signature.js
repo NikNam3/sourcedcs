@@ -65,6 +65,8 @@ export function _stripRenderSignature(strip) {
   // (this State has no NLA at all) are different answers and must compare
   // differently.
   parts.push('nla:' + (strip.nla === undefined ? '?' : JSON.stringify(strip.nla)));
+  // crc-sync docs/adr/0174: the release stamp moves with a hat, a switch or a void time, never with `rev`.
+  parts.push('rel:' + (strip.release ? JSON.stringify(strip.release) : ''));
   // Which Position the controller is acting as decides which controls render.
   // On a Strip it does not hold, the held set too: a Position allowed beside the Owner (a Block write) unlocks a cell.
   parts.push('act:' + (_resolveActingPositionId(strip) || ('~' + getActingPositions().join(','))));

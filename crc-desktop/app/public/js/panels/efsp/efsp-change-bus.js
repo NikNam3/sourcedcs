@@ -31,6 +31,7 @@ export const EFSP_TOPICS = Object.freeze({
   tabs: 'the active Position or Bay tab changed; the tab chrome and the open Bay redraw',
   airspace: 'the airspace cards must redraw (an inline form or a menu opened or closed)',
   selection: 'the selected Strip changed (the highlights re-resolve, then the Bays redraw)',
+  releases: 'a release request or a runway\'s release switch changed (crc-sync docs/adr/0174)',
   par: 'a PAR sample arrived (crc-sync docs/adr/0112: the aircraft on the finals this controller works)',
 });
 

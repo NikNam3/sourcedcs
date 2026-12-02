@@ -1191,6 +1191,7 @@
   ],
   "panels/efsp/facility-topology.js": [
    "allFacilityIds",
+   "consolidationOf",
    "facilityIds",
    "facilityOfPosition",
    "handoffTargetsFor",
@@ -1593,6 +1594,79 @@
    "patternConversionsFor",
    "stateDisplayLabel"
   ],
+  "panels/efsp/release/release-card.js": [
+   "buildReleaseCard",
+   "clearReleaseDraft"
+  ],
+  "panels/efsp/release/release-lines.js": [
+   "buildReleaseLines"
+  ],
+  "panels/efsp/release/release-messages.js": [],
+  "panels/efsp/release/release-modes-view.js": [
+   "buildReleaseModesRow"
+  ],
+  "panels/efsp/release/release-notice.js": [
+   "_resetReleaseNoticeForTest",
+   "dismissReleaseNotice",
+   "noteSwitchChanges",
+   "releaseNoticeLines",
+   "switchNoticeText"
+  ],
+  "panels/efsp/release/release-rules.js": [
+   "airfieldsReleasedAt",
+   "cardsAt",
+   "controllerAt",
+   "isReleaseBay",
+   "linesAt",
+   "noticeAudience",
+   "releaseBaysOf",
+   "showsSwitchRow",
+   "waitingAt"
+  ],
+  "panels/efsp/release/release-section.js": [
+   "RELEASE_SECTION_CLASS",
+   "buildReleaseSection",
+   "isReleaseSectionEl",
+   "renderReleaseSection"
+  ],
+  "panels/efsp/release/release-send.js": [
+   "sendEfspReleaseMutation"
+  ],
+  "panels/efsp/release/release-store-client.js": [
+   "_resetReleaseStoreForTest",
+   "applyReleaseDelta",
+   "getReleaseAirfield",
+   "getReleaseAirfields",
+   "getReleaseRequest",
+   "getReleaseRequests",
+   "lastSwitchChanges",
+   "noteReleaseRecord",
+   "replaceReleases",
+   "switchChangesBetween"
+  ],
+  "panels/efsp/release/release-tab-mark.js": [
+   "releaseWaitingMark"
+  ],
+  "panels/efsp/release/release-takeoff.js": [
+   "REQUEST_RELEASE_LABEL",
+   "TAKEOFF_LABEL",
+   "TAKEOFF_TITLE",
+   "requestReleaseButton",
+   "requestReleaseOffered",
+   "takeoffButton",
+   "takeoffRefusalText",
+   "takeoffSiblingOf"
+  ],
+  "panels/efsp/release/release-text.js": [
+   "cardTypeText",
+   "isReleasedStamp",
+   "offersRequestRelease",
+   "releaseFieldAttn",
+   "releaseFieldShown",
+   "releaseFieldText",
+   "releaseLineModel",
+   "waitedText"
+  ],
   "panels/efsp/roles.js": [
    "ROLES",
    "isRole"
@@ -1748,6 +1822,7 @@
    "FINAL_BLOCK_MAP",
    "MISSION_BLOCK_MAP",
    "OVERFLIGHT_BLOCK_MAP",
+   "RELEASE_ANSWER_BLOCKS",
    "TIME_SOURCE_TEXT",
    "VFR_BLOCK_MAP",
    "ZULU_HHMM_BLOCKS",
