@@ -404,6 +404,18 @@ const REQUIRED_KEYS = Object.freeze({
  * consolidation lists and handBack join Positions of this Facility (handBack has no loop).
  * Returns {ok:true} or {ok:false, reason:'VALIDATION_ERROR', detail}.
  */
+// A Bay implying a state no strip type has would mount nothing and send its Strips to the Position's first Bay. Read
+// when asked: authority/ requires the strip types, which must not load while this module does.
+const RETIRED_STATES = Object.freeze({
+  HELD: 'HELD left DEPARTURE (docs/adr/0174): remove the Bay (shipped: cd-held is gone)',
+  PUSHBACK: 'PUSHBACK is READY (docs/adr/0174)',
+});
+let _states = null;
+function _knownStates() {
+  if (!_states) _states = new Set(Object.values(require('./authority').STATES_BY_STRIP_TYPE).flat());
+  return _states;
+}
+
 function validateFacilityConfig(candidate, expectedFacilityId) {
   if (!isPlainObject(candidate)) return fail('a facility config must be an object');
   for (const [key, type] of Object.entries(REQUIRED_KEYS)) {
@@ -469,6 +481,10 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
         return fail(`bays.${positionId}.${bay.bayId}: rackIds must be a non-empty list of unique Rack ids`);
       }
       if (bay.impliesState !== undefined && (typeof bay.impliesState !== 'string' || !bay.impliesState)) return fail(`bays.${positionId}.${bay.bayId}: impliesState is a state name`);
+      if (bay.impliesState !== undefined && !_knownStates().has(bay.impliesState)) {
+        const why = RETIRED_STATES[bay.impliesState] ? `: ${RETIRED_STATES[bay.impliesState]}` : '';
+        return fail(`bays.${positionId}.${bay.bayId}: impliesState ${JSON.stringify(bay.impliesState)} is no strip state${why}`);
+      }
       if (bay.holdsStripType !== undefined && !Object.prototype.hasOwnProperty.call(blockMap.BLOCK_MAPS, bay.holdsStripType)) {
         return fail(`bays.${positionId}.${bay.bayId}: holdsStripType ${JSON.stringify(bay.holdsStripType)} is not a strip type (one of ${Object.keys(blockMap.BLOCK_MAPS).join(', ')})`);
       }
