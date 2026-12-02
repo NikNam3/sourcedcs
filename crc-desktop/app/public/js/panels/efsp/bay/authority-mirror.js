@@ -9,7 +9,7 @@ import { ROLES } from '../roles.js';
 // HANDOFF/POINT_OUT/TRAFFIC/OPERATIONAL_REQUEST/AIT go to another Facility's Position the snapshot's topology names:
 // a HANDOFF follows its strip type's direction (efsp-nla.js HANDOFF_DIRECTION, the server's `handoffDirection`), the
 // other four take the 'BOTH' targets. A HANDOFF target is kept only if its `receives` names the Strip's type (the
-// server's handoffTargets rule, receipt-bay.js: the Marshal is an arrivalFrom target but takes no OVERFLIGHT). The
+// server's handoffTargets rule, receipt-bay module: the Marshal is an arrivalFrom target but takes no OVERFLIGHT). The
 // server refuses a HANDOFF outside the topology (NOT_IN_TOPOLOGY). Several
 // targets are a choice the controller makes (bay/target-picker.js), never the first.
 //

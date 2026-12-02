@@ -6,7 +6,7 @@
 //
 // An entry is `{ facilityId, displayOrder, positions: [{ positionId, role, receives }], departureHandoff, arrivalFrom,
 // tofiPartners, consolidation, receivers }`. `receives` is the strip types the Position can take as a HANDOFF receipt
-// (crc-sync's receipt-bay.js); a Position sent without it is a wire error and receives nothing (no fallback). `displayOrder: null` marks a derived Facility (RANGES), which is listed
+// (crc-sync's receipt-bay module); a Position sent without it is a wire error and receives nothing (no fallback). `displayOrder: null` marks a derived Facility (RANGES), which is listed
 // last and is not one of facilityIds().
 
 let _entries = [];
