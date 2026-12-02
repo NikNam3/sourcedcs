@@ -8,19 +8,9 @@ const path = require('path');
 const fs   = require('fs');
 
 const config = require('./config.json');
-const { computePythonPkgDir, computeRuntimeCwd, ensureLxsrsVenv, lxsrsArgs } = require('./lxsrs-setup');
 const { createExternalLinkGate, isCasdoorLoginUrl, isLocalAppUrl, CASDOOR_POPUP_WEB_PREFERENCES } = require('./external-link');
 const { writePendingPatchNotes, readAndClearPendingPatchNotes, readLastPatchNotes } = require('./patch-notes');
-const { RADIO, launchModePath, resolveLaunchMode, radioClientFor, windowFor, switchLaunchMode } = require('./launch-mode');
-
-const IS_LINUX = process.platform === 'linux';
-const IS_WIN   = process.platform === 'win32';
-// Which SRS client runs (ADR 0158 step 2, S-RADIO-1 RQ11): config.json `radioClient`, "lxsrs" (the Python bridge) or
-// "node" (the built-in client, app/srs/). Only one may run, or the controller is two SRS clients and hears every call
-// twice. Unset: node everywhere (H186, crc-desktop 2.2.0); lxsrs stays selectable until it is removed (H185).
-const RADIO_CLIENT = config.radioClient === 'node' || config.radioClient === 'lxsrs'
-    ? config.radioClient
-    : 'node';
+const { RADIO, launchModePath, resolveLaunchMode, windowFor, switchLaunchMode } = require('./launch-mode');
 
 // One copy at a time (decisions S-RO-1 RO5): a second one would lose port 3100 yet open a window that fights the first
 // over /srs. It only brings the running window forward; its mode flags are ignored, the mode is chosen by button.
@@ -34,41 +24,7 @@ app.on('second-instance', () => {
 });
 
 let nodeProc = null;
-let pyProc   = null;
 let win      = null;
-
-// ── Helpers ───────────────────────────────────────────────────────────────
-function logLines(prefix, stream) {
-    stream.setEncoding('utf8');
-    stream.on('data', chunk => {
-        chunk.split('\n').filter(Boolean).forEach(line => console.log(`[${prefix}] ${line}`));
-    });
-}
-
-// ── Process launchers ─────────────────────────────────────────────────────
-
-async function spawnLxsrs() {
-    const venvDir = path.join(app.getPath('userData'), 'lxsrs-venv');
-    const venvPython = await ensureLxsrsVenv(venvDir, line => console.log('[lxsrs-setup]', line));
-    if (!venvPython) return null;
-
-    const pythonPkgDir = computePythonPkgDir(app.isPackaged, process.resourcesPath, __dirname);
-    const runtimeCwd   = computeRuntimeCwd(app.isPackaged, app.getPath('userData'), __dirname);
-
-    const proc = spawn(venvPython, lxsrsArgs(config), {
-        cwd: runtimeCwd,
-        env: {
-            ...process.env,
-            PYTHONPATH: pythonPkgDir,
-        },
-    });
-
-    logLines('lxsrs', proc.stdout);
-    logLines('lxsrs', proc.stderr);
-    proc.on('exit', code => console.log(`[lxsrs] exited (${code})`));
-    return proc;
-}
-
 
 // ── App lifecycle ─────────────────────────────────────────────────────────
 
@@ -83,19 +39,9 @@ app.on('ready', async () => {
     // patch-notes.js's readLastPatchNotes.
     const lastPatchNotesPath = path.join(app.getPath('userData'), 'last-patch-notes.json');
 
-    // Full CRC or the radio alone (docs/adr/0161 §1); radio-only is always the built-in radio.
+    // Full CRC or the radio alone (docs/adr/0161 §1).
     const launchMode  = resolveLaunchMode(launchModePath(app.getPath('userData')), process.argv);
-    const radioClient = radioClientFor(launchMode, RADIO_CLIENT);
     const launchWin   = windowFor(launchMode);
-
-    if (IS_LINUX && radioClient === 'lxsrs') {
-        // Not awaited: first-run venv setup (network pip install) can take
-        // a while and must not block the window from appearing. SRS radio
-        // simply becomes available a little later than the rest of the app.
-        spawnLxsrs()
-            .then(proc => { pyProc = proc; })
-            .catch(err => console.error('[lxsrs] unexpected error:', err.message));
-    }
 
     // set env vars that server.js reads
     // DCS_GRPC_*/SRS_HOST/SRS_PORT are gone — crc-sync is now the sole
@@ -104,10 +50,9 @@ app.on('ready', async () => {
     process.env.CRCSYNC_URL       = config.crcSyncUrl || 'wss://asacs.sourcedcs.page';
     process.env.CASDOOR_CLIENT_ID  = config.casdoorClientId || '';
     process.env.CASDOOR_ENDPOINT   = config.casdoorEndpoint || '';
-    process.env.SRS_RADIO_API_PORT = String(config.srsApiPort);
     process.env.WS_PORT            = String(config.wsPort);
-    // The built-in SRS client (app/srs/) reads the same srsHost/srsPort keys lxsrs is launched with.
-    process.env.CRC_RADIO_CLIENT   = radioClient;
+    // The SRS client (app/srs/, docs/adr/0158) reads config.json's srsHost/srsPort. A `radioClient` key left in an
+    // old config.json is not read: the built-in radio is the only one (docs/adr/0173).
     process.env.CRC_RADIO_ONLY     = launchMode === RADIO ? '1' : '';
     process.env.CRC_SRS_HOST       = config.srsHost || '';
     process.env.CRC_SRS_PORT       = String(config.srsPort || '');
@@ -298,6 +243,5 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
-    pyProc?.kill();
     require('./global-ptt/index.js').shutdown();
 });

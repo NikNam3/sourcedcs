@@ -10,9 +10,6 @@ const { attachSrsRoute } = require('./srs/srs-route');
 
 const PUBLIC_DIR       = path.join(__dirname, 'public');
 const FONTS_DIR        = path.join(PUBLIC_DIR, 'fonts');
-const SRS_RADIO_API    = parseInt(process.env.SRS_RADIO_API_PORT) || 5003;
-// Which SRS client runs (ADR 0158 step 2, S-RADIO-1 RQ11): 'lxsrs' (the Python bridge, /srs-api/) or 'node' (/srs).
-const RADIO_CLIENT     = process.env.CRC_RADIO_CLIENT === 'lxsrs' ? 'lxsrs' : 'node'; // H186: the built-in radio unless lxsrs is chosen
 
 // This is the renderer's local server, built on Node's own `http`/`https`
 // modules (no Express): it serves app/public, generates /js/config.js and
@@ -83,7 +80,6 @@ const httpServer = http.createServer((req, res) => {
       'var CRCSYNC_URL      = ' + JSON.stringify(syncConfig.crcSyncUrl)      + ';\n' +
       'var CASDOOR_CLIENT_ID = ' + JSON.stringify(syncConfig.casdoorClientId) + ';\n' +
       'var CASDOOR_ENDPOINT  = ' + JSON.stringify(syncConfig.casdoorEndpoint) + ';\n' +
-      'var RADIO_CLIENT      = ' + JSON.stringify(RADIO_CLIENT) + ';\n' +
       'var RADIO_ONLY        = ' + JSON.stringify(process.env.CRC_RADIO_ONLY === '1') + ';\n'
     );
   }
@@ -117,44 +113,6 @@ const httpServer = http.createServer((req, res) => {
   const syncPath = resolveProxyPath(req.url, req.method);
   if (syncPath !== null) return proxyToSync(req, res, syncPath);
 
-  // ── SRS radio API proxy → lxsrs_v2 HTTP API (local pilot audio, unrelated to crc-sync) ─
-  if (req.url.startsWith('/srs-api/')) {
-    const upstreamPath = req.url.slice('/srs-api'.length);
-    const opts = {
-      hostname: '127.0.0.1',
-      port: SRS_RADIO_API,
-      path: upstreamPath,
-      method: req.method,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(req.headers['content-length'] ? { 'Content-Length': req.headers['content-length'] } : {}),
-      },
-    };
-    const upstream = http.request(opts, (upRes) => {
-      res.writeHead(upRes.statusCode, {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      });
-      upRes.pipe(res);
-    });
-    upstream.on('error', () => {
-      if (!res.headersSent) res.writeHead(503);
-      res.end(JSON.stringify({ error: 'SRS radio API unavailable' }));
-    });
-    if (req.method === 'OPTIONS') {
-      res.writeHead(200, {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-      });
-      res.end();
-      return;
-    }
-    if (req.method === 'POST') req.pipe(upstream);
-    else upstream.end();
-    return;
-  }
-
   // Map glyphs (glyph-route.js): the shipped fonts of the requested stack, merged; an unshipped range is an empty 200.
   const glyphs = resolveGlyphs(req.url, FONTS_DIR);
   if (glyphs) {
@@ -182,10 +140,9 @@ const httpServer = http.createServer((req, res) => {
 
 const port = parseInt(process.env.WS_PORT) || 3100;
 
-// ── /srs: the built-in SRS client (ADR 0158), only when config.json radioClient is "node" (main.js sets the env) ──
+// ── /srs: the SRS client (ADR 0158; the only one since ADR 0173) ──
 attachSrsRoute(httpServer, {
   port,
-  enabled: RADIO_CLIENT === 'node',
   srsHost: process.env.CRC_SRS_HOST || '',
   srsPort: parseInt(process.env.CRC_SRS_PORT) || 0,
 });

@@ -4,7 +4,7 @@
 # `electron-builder` run exercises, and the exact class of gap that let
 # v1.1.2 (lxsrs-setup.js missing from build.files) ship broken. Runs in an
 # isolated git worktree so it never touches this checkout's real
-# app/node_modules or ~/.config/crc-desktop/lxsrs-venv — those are real dev
+# app/node_modules — that is real dev
 # state, not something a "does a clean checkout work" check should disturb.
 #
 # Linux-only: verifies the AppImage leg. The Windows/NSIS leg is not checked

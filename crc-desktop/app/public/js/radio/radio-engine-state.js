@@ -2,7 +2,6 @@
 // What onState() listeners get:
 //   connected       the SRS sync link is up
 //   udpReady        the SRS voice link has its echo (transmitting needs it)
-//   enabled         the server runs the built-in client (config.json radioClient "node"); null until it says
 //   error           the one thing wrong, in words, or null
 //   rxRadioIds      radios receiving now (muted ones too)
 //   txRadioIds      radios transmitting now
@@ -13,7 +12,7 @@
 //   intercomUnitId  the unit id we send (the shared intercom, 100000001, until another is joined; null before SRS says)
 
 const state = {
-  connected: false, udpReady: false, enabled: null, error: null, rxRadioIds: [], txRadioIds: [], opusSupported: null,
+  connected: false, udpReady: false, error: null, rxRadioIds: [], txRadioIds: [], opusSupported: null,
   deviceNote: null, overflowRadioIds: [], invalidRadioIds: [], srsClients: [], intercomUnitId: null,
 };
 const listeners = new Set();

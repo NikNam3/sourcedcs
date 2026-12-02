@@ -14,7 +14,7 @@ async function serve(opts) {
   const calls = [];
   let hooks = null;
   const route = attachSrsRoute(server, {
-    port, srsHost: 'srs', srsPort: 5002, enabled: true, log() {}, ...opts,
+    port, srsHost: 'srs', srsPort: 5002, log() {}, ...opts,
     createSession(o) {
       hooks = o; calls.push(['create', o.name, o.guid]);
       return { start: () => calls.push(['start']), stop: () => calls.push(['stop']), setRadios: (r) => calls.push(['radios', r]),
@@ -66,7 +66,7 @@ test('hello starts a session; radios, ptt and binary frames reach it; rx and sta
   s.hooks().onState({ connected: true });
   s.hooks().onRx({ header: { radioIds: ['A'] }, opus: Buffer.from([9]) });
   await until(() => msgs.length >= 2);
-  assert.deepEqual(msgs[0], { type: 'state', enabled: true, connected: true });
+  assert.deepEqual(msgs[0], { type: 'state', connected: true });
   assert.deepEqual(msgs[1].header, { radioIds: ['A'] });
   ws.close();
   await until(() => s.calls.some(c => c[0] === 'stop'));
@@ -82,13 +82,3 @@ test('a second connection replaces the first; the GUID stays the same', async ()
   s.close();
 });
 
-test('with radioClient not "node" the socket only says the built-in radio is off', async () => {
-  const s = await serve({ enabled: false });
-  const { ws, msgs } = await open(s.port);
-  ws.send(JSON.stringify({ type: 'hello' }));
-  await until(() => msgs.length >= 1);
-  assert.equal(msgs[0].enabled, false);
-  assert.match(msgs[0].error, /radioClient/);
-  assert.equal(s.calls.length, 0);
-  ws.close(); s.close();
-});

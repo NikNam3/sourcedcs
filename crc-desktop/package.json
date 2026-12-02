@@ -43,7 +43,6 @@
     "files": [
       "package.json",
       "main.js",
-      "lxsrs-setup.js",
       "patch-notes.js",
       "external-link.js",
       "launch-mode.js",
@@ -60,16 +59,7 @@
       "target": "AppImage",
       "category": "Utility",
       "synopsis": "SOURCE DCS GCI/datalink client",
-      "syncDesktopName": true,
-      "extraResources": [
-        {
-          "from": "python-pkg",
-          "to": "python-pkg",
-          "filter": [
-            "**/*"
-          ]
-        }
-      ]
+      "syncDesktopName": true
     },
     "publish": [
       {

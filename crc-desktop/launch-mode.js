@@ -2,8 +2,8 @@
 
 // Which of crc-desktop's two launch modes runs (docs/adr/0161 §1): the full CRC, or the radio alone. Kept in
 // userData/launch-mode.json as `{ "mode": "full" | "radio" }`; `--radio-only` and `--full` on the command line override
-// it for that run, so a shortcut can pin either. Electron-free, for unit testing without a real Electron process (the
-// lxsrs-setup.js pattern).
+// it for that run, so a shortcut can pin either. Electron-free, for unit testing without a real Electron process
+// (`require('electron')` outside a running Electron process is a path string).
 
 const fs = require('fs');
 const path = require('path');
@@ -50,9 +50,6 @@ function modeFromArgs(argv) {
 
 /** This run's mode: the command line's, else the stored one. */
 function resolveLaunchMode(filePath, argv) { return modeFromArgs(argv) || readLaunchMode(filePath); }
-
-/** Which SRS client runs: radio-only is always the built-in one, never lxsrs. */
-function radioClientFor(mode, configured) { return mode === RADIO ? 'node' : configured; }
 
 /** The window of a mode: its size and the local page it opens. */
 function windowFor(mode) {
@@ -102,5 +99,5 @@ function switchLaunchMode(mode, { filePath, argv, env, app, autoUpdater, spawn, 
 module.exports = {
   appImageRelaunch, switchLaunchMode,
   FULL, RADIO, isLaunchMode, launchModePath, readLaunchMode, writeLaunchMode, modeFromArgs, resolveLaunchMode,
-  radioClientFor, windowFor, relaunchOptions,
+  windowFor, relaunchOptions,
 };

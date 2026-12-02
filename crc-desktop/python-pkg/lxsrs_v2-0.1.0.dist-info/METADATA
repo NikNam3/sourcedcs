@@ -1,7 +1,0 @@
-Metadata-Version: 2.4
-Name: lxsrs_v2
-Version: 0.1.0
-Requires-Dist: numpy
-Requires-Dist: sounddevice
-Requires-Dist: pynput
-Requires-Dist: opuslib
