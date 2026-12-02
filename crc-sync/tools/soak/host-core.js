@@ -320,7 +320,8 @@ function createHost(env, { stateDir }) {
     }
     const correlations = efsp.correlationStore.getAll().map(r => ({ flightDataId: r.flightDataId, rev: r.rev, state: r.state, trackId: r.trackId }));
     const airspaces = efsp.airspaceStore.getAll().map(a => ({ airspaceId: a.airspaceId, rev: a.rev, state: a.state }));
-    return { facilities, correlations, airspaces };
+    const releases = efsp.releaseStore ? efsp.releaseStore.getAll().map(r => ({ flightDataId: r.flightDataId, rev: r.rev, state: r.state, auto: r.auto })) : [];
+    return { facilities, correlations, airspaces, releases };
   }
 
   function tickLeak(now) {

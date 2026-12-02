@@ -390,6 +390,15 @@ function walkCivil() {
   const back = w.truth().facilities.INCIRLIK.strips.find(x => x.coord && x.coord.peerStripId === peer.stripId && x.stripId !== s.stripId) || w.strip('INCIRLIK', s.stripId);
   app({ kind: 'HANDOFF', action: 'ACCEPT' }, w.strip('INCIRLIK', back.stripId));
   w.mut('ops', 'INCIRLIK', 'OPS', null, { kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: FDR('CIVIL2') });
+  // docs/adr/0174: departure sets the runway ON REQ; the queued flight's request goes by itself (the hub's post-change
+  // hook), departure answers it with one tap, the tower clears it for takeoff, and the switch goes back to AUTO.
+  const rel = (op, baseRev) => w.family('app', 'efsp-release-mutation', { actingPositionId: 'AP', op, ...(baseRev !== undefined ? { baseRev } : {}) });
+  for (const end of ['05', '23']) rel({ kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'ON_REQ' });
+  let r = chain(w, 'INCIRLIK', newDeparture(w, 'CIVREL1'), 'LUAW');
+  const asked = r && w.truth().releases.find(x => x.flightDataId === r.flightDataId);
+  if (asked) rel({ kind: 'AnswerRelease', flightDataId: r.flightDataId, answer: 'RELEASED' }, asked.rev);
+  if (r) r = chain(w, 'INCIRLIK', w.strip('INCIRLIK', r.stripId), 'HANDED_OFF');
+  for (const end of ['05', '23']) rel({ kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'AUTO' });
   let a = newDeparture(w, 'CIVARR1');
   a = chain(w, 'INCIRLIK', a, 'HANDED_OFF');
   byOwner(w, 'INCIRLIK', a, { kind: 'ConvertToArrival' });
