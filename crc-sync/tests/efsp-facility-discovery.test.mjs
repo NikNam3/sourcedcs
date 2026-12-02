@@ -165,3 +165,32 @@ test('getShippedConfig reads the config/ file whose facility key matches, ignori
   assert.equal(fc.getFacilityConfig('CENTER').aitAuthorized, true);
   assert.equal(fc.getShippedConfig('CENTER').aitAuthorized, false);
 });
+
+test('setFacilityConfig refuses a change that would clash with another file (Position id, displayOrder), and saves nothing', () => {
+  const s = scratch();
+  const fc = createFacilityConfig({ env: s.env });
+  const c = fc.getFacilityConfig('INCIRLIK');
+  c.positions.push('CTR'); c.positionClasses.CTR = 'MILITARY_ATC'; c.positionRoles.CTR = 'AP';
+  c.positionRadars.CTR = []; c.bays.CTR = [{ bayId: 'x-ctr', rackIds: ['r1'] }];
+  const dupPosition = fc.setFacilityConfig(c, 'INCIRLIK');
+  assert.equal(dupPosition.ok, false);
+  assert.match(dupPosition.detail, /Position CTR is in both/);
+  const order = { ...fc.getFacilityConfig('INCIRLIK'), displayOrder: 2 };
+  const dupOrder = fc.setFacilityConfig(order, 'INCIRLIK');
+  assert.equal(dupOrder.ok, false);
+  assert.match(dupOrder.detail, /displayOrder 2 is in both/);
+  assert.equal(fc.facilityOf('CTR'), 'CENTER');
+  assert.equal(fs.existsSync(path.join(s.facilities, 'efsp-facility-incirlik.json')), false);
+  assert.doesNotThrow(() => createFacilityConfig({ env: s.env }));
+});
+
+test('a near-miss file name is not loaded, and start-up warns naming it', () => {
+  const s = scratch();
+  write(s.facilities, 'efsp-facility-Konya.json', testfield(5));
+  write(s.facilities, 'efsp-facility-konya_afb.JSON', testfield(6));
+  const { nearMissFacilityFiles } = require('../src/efsp/facility-files.js');
+  assert.deepEqual(nearMissFacilityFiles(s.env).map(f => path.basename(f)).sort(), ['efsp-facility-Konya.json', 'efsp-facility-konya_afb.JSON']);
+  write(s.facilities, 'efsp-facility-incirlik.json.bak', '{}');
+  assert.equal(nearMissFacilityFiles(s.env).length, 2, '.bak is a stray, not a near miss');
+  assert.equal(createFacilityConfig({ env: s.env }).getFacilityIds().includes('TESTFIELD'), false);
+});

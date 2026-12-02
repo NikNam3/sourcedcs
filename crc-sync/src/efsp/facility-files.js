@@ -45,6 +45,21 @@ function discoverFacilityFiles(env = process.env) {
   });
 }
 
+// A name that looks meant as a facility file but is not one (`efsp-facility-Konya.json`, `..._afb.JSON`): warned
+// about at start-up, so a new airfield's file is not skipped without a word. A stray (`.bak`, a swap file) is not one.
+const NEAR_MISS = /^efsp-facility-.*\.json$/i;
+
+/** @returns {string[]} the paths, in config/ and the facility directory, of near-miss facility file names */
+function nearMissFacilityFiles(env = process.env) {
+  const out = [];
+  for (const dir of [dirs(env).configDir, facilityDir(env)]) {
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    for (const n of names) if (NEAR_MISS.test(n) && !FACILITY_FILE.test(n)) out.push(path.join(dir, n));
+  }
+  return out;
+}
+
 /** Throws when a variable the facility directory replaced is still set. */
 function checkNoOldFacilityEnv(env = process.env) {
   const stale = Object.keys(env).filter(k => k.startsWith(OLD_ENV_PREFIX) && env[k] !== undefined);
@@ -77,4 +92,4 @@ function checkAcrossFiles(loaded, derivedIds) {
   return null;
 }
 
-module.exports = { FACILITY_FILE, facilityDir, discoverFacilityFiles, checkNoOldFacilityEnv, checkAcrossFiles };
+module.exports = { FACILITY_FILE, facilityDir, discoverFacilityFiles, nearMissFacilityFiles, checkNoOldFacilityEnv, checkAcrossFiles };

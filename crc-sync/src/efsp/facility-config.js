@@ -159,6 +159,9 @@ function createFacilityConfig({ env = process.env } = {}) {
     facilityFiles.checkNoOldFacilityEnv(env);
     frequencyConfig.checkNoStateFile(env);
     const found = facilityFiles.discoverFacilityFiles(env);
+    for (const file of facilityFiles.nearMissFacilityFiles(env)) {
+      log.warn('not loaded: a facility file name is efsp-facility-<lower-case letters, digits, dashes>.json', { file });
+    }
     if (!found.length) {
       throw new Error(`[efsp-facility-config] no facility files (efsp-facility-*.json) in ${dirs(env).configDir} or ${facilityFiles.facilityDir(env)}`);
     }
@@ -412,6 +415,14 @@ function createFacilityConfig({ env = process.env } = {}) {
     if (!check.ok) return check; // {ok:false, reason:'VALIDATION_ERROR', detail} — rejected, not persisted
     const frequencyProblem = frequencyConfig.checkFacility(whole);
     if (frequencyProblem) return { ok: false, reason: 'VALIDATION_ERROR', detail: frequencyProblem };
+    // The checks load() makes across the files, on the candidate set: a change that would stop the next start-up is
+    // refused now, not saved (one Position id, Facility id and displayOrder per file).
+    const candidate = new Map(_configs()); candidate.set(facilityId, whole);
+    const asFiles = [...files].map(([id, entry]) => ({ file: entry.readPath, config: candidate.get(id) }));
+    const clash = facilityFiles.checkAcrossFiles(asFiles, [...DERIVED_FACILITY_IDS]);
+    if (clash) return { ok: false, reason: 'VALIDATION_ERROR', detail: clash };
+    const across = frequencyConfig.checkAcross(candidate);
+    if (across) return { ok: false, reason: 'VALIDATION_ERROR', detail: across.detail };
     _configs().set(facilityId, whole);
     _rebuildDirectory();
     _persist(facilityId);
