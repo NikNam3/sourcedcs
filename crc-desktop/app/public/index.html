@@ -20,7 +20,6 @@
   <link rel="stylesheet" href="./css/track-panel.css"/>
   <link rel="stylesheet" href="./css/settings-panel.css"/>
   <link rel="stylesheet" href="./css/overlays.css"/>
-  <link rel="stylesheet" href="./css/srs-radio.css"/>
   <link rel="stylesheet" href="./css/radio-panel.css"/>
   <link rel="stylesheet" href="./css/efsp-panel.css"/>
   <link rel="stylesheet" href="./css/airspace-panel.css"/>
@@ -446,7 +445,6 @@
     <button class="stab active" data-pane="general">GENERAL</button>
     <button class="stab" data-pane="colors">COLOURS</button>
     <button class="stab" data-pane="radar">RADAR</button>
-    <button class="stab" data-pane="srs">SRS</button>
     <button class="stab" data-pane="tools">TOOLS</button>
   </div>
 
@@ -870,93 +868,6 @@
 
   </div><!-- /stab-radar -->
 
-  <!-- ── Radio tab ─────────────────────────────────────────────────────── -->
-  <div id="stab-srs" class="stab-pane" style="display:none">
-
-    <div class="setting-label">Microphone</div>
-    <div class="setting-group">
-      <div class="setting-row">
-        <span>Input device</span>
-        <div style="display:flex;gap:4px;align-items:center">
-          <select id="srs-mic-select" class="setting-select" title="Microphone input device">
-            <option value="default">default</option>
-          </select>
-          <button class="setting-btn" id="srs-mic-test">TEST</button>
-        </div>
-      </div>
-      <div class="setting-row">
-        <span>Input volume</span>
-        <div class="srs-vol-group">
-          <button class="srs-vol-btn" id="srs-invol-dn">−</button>
-          <span class="srs-vol-val" id="srs-in-vol-lbl">0.5x</span>
-          <button class="srs-vol-btn" id="srs-invol-up">+</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="hr"></div>
-    <div class="setting-label">Speaker</div>
-    <div class="setting-group">
-      <div class="setting-row">
-        <span>Output device</span>
-        <select id="srs-sink-select" class="setting-select" title="Speaker output sink">
-          <option value="default">default</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <span>Output volume</span>
-        <div class="srs-vol-group">
-          <button class="srs-vol-btn" id="srs-outvol-dn">−</button>
-          <span class="srs-vol-val" id="srs-out-vol-lbl">1.0x</span>
-          <button class="srs-vol-btn" id="srs-outvol-up">+</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="hr"></div>
-    <div class="setting-label">Keybind</div>
-    <div class="setting-group">
-      <div class="setting-row">
-        <span>PTT key</span>
-        <input id="srs-ptt-key-input" class="srs-ptt-key-input" readonly placeholder="Space" title="Click then press key" />
-      </div>
-    </div>
-
-    <div class="hr"></div>
-    <div class="setting-label">Audio Effects</div>
-    <div class="setting-group">
-      <div class="setting-row">
-        <span>TX sound set</span>
-        <select id="srs-sound-set-select" class="setting-select" title="Click sound played on TX start/end">
-          <option value="RADIO_TRANS">RADIO_TRANS</option>
-          <option value="RADIO_TRANS_ALTERNATE">RADIO_TRANS_ALTERNATE</option>
-          <option value="RADIO_TRANS_APACHE">RADIO_TRANS_APACHE</option>
-          <option value="MIDS">MIDS</option>
-          <option value="INTERCOM">INTERCOM</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <span>Background noise</span>
-        <label class="toggle">
-          <input type="checkbox" id="srs-noise-enabled" checked />
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-    </div>
-
-    <div class="hr"></div>
-    <div class="setting-label">Intercom</div>
-    <div class="setting-group">
-      <div class="setting-row">
-        <span>Unit</span>
-        <select id="srs-intercom-unit-sel" class="setting-select" title="DCS unit to join on intercom">
-          <option value="1">— select unit —</option>
-        </select>
-      </div>
-    </div>
-
-  </div><!-- /stab-srs -->
-
   <!-- ── Tools tab ─────────────────────────────────────────────────────── -->
   <div id="stab-tools" class="stab-pane" style="display:none">
 
@@ -1001,33 +912,7 @@
 
 </div>
 
-<!-- SRS Radio panel -->
-<div id="srs-freq-modal-overlay" class="hidden">
-  <div id="srs-freq-modal">
-    <label id="srs-freq-modal-label">Frequency MHz — slot 1:</label>
-    <input id="srs-freq-modal-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" />
-    <div id="srs-freq-modal-btns">
-      <button id="srs-freq-modal-cancel">Cancel</button>
-      <button id="srs-freq-modal-confirm">Set</button>
-    </div>
-  </div>
-</div>
-
-<div id="srs-radio-panel" class="dock-unmounted">
-  <div id="srs-main-row">
-    <div id="srs-dot-wrap">
-      <div class="dot disconnected" id="srs-dot"></div>
-    </div>
-    <div id="srs-radio-list">
-      <!-- slot wraps injected by JS; + button is always last child -->
-      <button id="srs-add-radio" title="Add radio slot">+</button>
-      <button id="srs-add-intercom" title="Add intercom (one allowed)">IC</button>
-    </div>
-    <button id="srs-ptt-btn" title="Hold to transmit (or press PTT key)">PTT</button>
-  </div>
-</div>
-
-<!-- The new radio panel (js/radio/radio-panel.js builds it; docs/adr/0158). -->
+<!-- The radio panel (js/radio/radio-panel.js builds it; docs/adr/0158). -->
 <div id="radio-panel" class="dock-unmounted"></div>
 
 <!-- Load order (ESM-1, H87: native ES modules, no bundler).
@@ -1035,8 +920,8 @@
      CDN scripts in <head> (maplibregl, dockview) stay classic scripts and run
      first; the modules read them as globals. Everything else is one module
      graph entered at js/main.js, which imports every client module and then
-     makes the start-up calls (atc-scope's beat, app.js's startApp(), then
-     srs-radio.js) once the whole graph has been evaluated. Module scripts are
+     makes the start-up calls (atc-scope's beat, then app.js's startApp())
+     once the whole graph has been evaluated. Module scripts are
      deferred, so the DOM above is complete when they run. -->
 <script src="/js/config.js"></script>
 <script type="module" src="./js/main.js"></script>

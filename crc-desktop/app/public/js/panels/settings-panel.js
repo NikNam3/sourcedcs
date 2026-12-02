@@ -205,8 +205,8 @@ function renderRegisteredTabs(panel) {
   const bar = panel.querySelector('.settings-tabs');
   const active = panel.querySelector('.stab.active')?.dataset.pane;
   panel.querySelectorAll('.stab[data-reg], .stab-pane[data-reg]').forEach(n => n.remove());
-  const anchorBtn = bar.querySelector('.stab[data-pane="srs"]');
-  const anchorPane = document.getElementById('stab-srs');
+  const anchorBtn = bar.querySelector('.stab[data-pane="tools"]');
+  const anchorPane = document.getElementById('stab-tools');
   for (const t of settingsTabs()) {
     const btn = document.createElement('button');
     btn.className = 'stab';

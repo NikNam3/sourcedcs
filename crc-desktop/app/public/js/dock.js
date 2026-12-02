@@ -57,7 +57,6 @@ export function initDock() {
         case 'settings': return mountExistingPanel('settings-panel', initSettings);
         case 'airport':  return mountExistingPanel('aprt-panel', initAprtPanel);
         case 'radars':   return mountExistingPanel('radars-panel', initRadarPanel);
-        case 'radio':    return mountExistingPanel('srs-radio-panel', null);
         case 'radio2':   return mountExistingPanel('radio-panel', initRadioPanel);
         case 'efsp':     return mountExistingPanel('efsp-panel', initEfspPanel);
         case 'airspace': return mountExistingPanel('airspace-panel', initAirspacePanel);
@@ -210,7 +209,7 @@ const PANEL_SIDE = {
   track: 'left', radars: 'left', airport: 'left', efsp: 'left', airspace: 'left',
   runwayStatus: 'left', carrier: 'left', marshal: 'left', carrierMap: 'left', par: 'left', metrics: 'left', frequencies: 'left',
   settings: 'right',
-  radio: 'bottom', radio2: 'bottom',
+  radio2: 'bottom',
 };
 
 // Track Info's reopen path: clicking a track on the map (showTrackPanel, in
@@ -366,7 +365,7 @@ const DOCKABLE_PANELS = {
       position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
     }, !anchor);
   },
-  // No referencePanel/referenceGroup at all — dockview interprets a bare
+  // The radio (docs/adr/0158). No referencePanel/referenceGroup at all — dockview interprets a bare
   // `direction` as relative to the whole grid (confirmed against its
   // source: it hits the "orthogonalize" branch rather than splitting a
   // single panel), which is what makes this a genuine full-width bottom
@@ -374,17 +373,12 @@ const DOCKABLE_PANELS = {
   // this way after a close also always lands back as a fresh full-width
   // strip, regardless of how the rest of the grid has been rearranged
   // since — always a fresh strip, so (like settings) safe to size from
-  // memory; 90 is just the first-ever-launch fallback.
-  radio: () => withRememberedPlacement('radio', {
-    id: 'radio', component: 'radio', title: PANEL_TITLES.radio,
+  // memory; 160 is just the first-ever-launch fallback.
+  radio2: () => withRememberedPlacement('radio2', {
+    id: 'radio2', component: 'radio2', title: PANEL_TITLES.radio2,
     position: { direction: 'below' },
-    initialHeight: 90,
+    initialHeight: 160,
   }, true),
-  // The new radio panel (docs/adr/0158, RADIO-SET): a tab beside the SRS panel while that is open, else its own
-  // full-width bottom strip like it. The SRS panel stays the default; the supervisor swaps them at integration.
-  radio2: () => (dock.api.getPanel('radio')
-    ? withRememberedPlacement('radio2', { id: 'radio2', component: 'radio2', title: PANEL_TITLES.radio2, position: { referencePanel: 'radio' } }, false)
-    : withRememberedPlacement('radio2', { id: 'radio2', component: 'radio2', title: PANEL_TITLES.radio2, position: { direction: 'below' }, initialHeight: 160 }, true)),
 };
 
 function isDockPanelOpen(id) {
@@ -458,7 +452,7 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
 // reopened.
 const PANEL_FLOAT_KEY = 'crc-desktop-panel-float';
 const SIDE_SIZE_KEY = 'crc-desktop-side-size';
-const PLACEMENT_TRACKED_IDS = ['track', 'radars', 'settings', 'airport', 'calls', 'radio', 'radio2'];
+const PLACEMENT_TRACKED_IDS = ['track', 'radars', 'settings', 'airport', 'calls', 'radio2'];
 
 function _loadJSON(key) {
   try {
@@ -808,8 +802,7 @@ function buildDefaultDockLayout() {
   // radars-panel's Panels section cover reopening them respectively.
   addMissingRequiredPanels();
   ensureTrackPanel();
-  // The radio panel of the client main.js runs (config.json radioClient, H186: the built-in one unless set to lxsrs).
-  toggleDockPanel(typeof RADIO_CLIENT !== 'undefined' && RADIO_CLIENT === 'lxsrs' ? 'radio' : 'radio2', true);
+  toggleDockPanel('radio2', true);
   // Settings/Airport/Squawk C/S intentionally NOT added here — they start
   // closed; the user opts in via the radars-panel's Panels checkboxes.
 }

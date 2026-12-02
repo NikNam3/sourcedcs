@@ -10,7 +10,7 @@
 // `global` (an input heard outside the window). It transmits while any holds. Losing the window ends the two that live
 // in the window, never `global`, whose release comes from outside. The fuse ends all and latches until every source
 // has let go.
-// lxsrs has no timeout of its own: it transmits for as long as `/ptt/start` keeps arriving every REPEAT_MS.
+// `down` repeats every REPEAT_MS while held (a keepalive; tx-path.js treats it as idempotent).
 
 import { mouseCode } from './radio/ptt-mouse.js';
 

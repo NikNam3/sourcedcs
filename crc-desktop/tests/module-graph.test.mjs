@@ -73,7 +73,7 @@ function cycles(g) {
   return out;
 }
 
-/** client-env.mjs's globals, with permissive elements; srs-radio.js wires its controls and starts its polls at load. */
+/** client-env.mjs's globals, with permissive elements and no timers. */
 function installDomStub() {
   document.getElementById = () => permissive();
   globalThis.setInterval = () => 0;

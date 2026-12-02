@@ -20,8 +20,7 @@ export const PANEL_TITLES = {
   radars:   'PANELS',
   settings: 'SETTINGS',
   airport:  'AIRPORT',
-  radio:    'RADIO (PYTHON)', // the lxsrs bridge's panel, until it is removed (H185)
-  radio2:   'RADIO',          // the built-in radio (ADR 0158), the default since 2.2.0 (H186)
+  radio2:   'RADIO',          // the radio (ADR 0158); id `radio2` kept for saved layouts, `radio` was the Python bridge's (ADR 0173)
   efsp:     'FLIGHT STRIPS',
   airspace: 'AIRSPACE',
   runwayStatus: 'RUNWAY STATUS',

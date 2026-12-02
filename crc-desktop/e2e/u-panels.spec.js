@@ -14,7 +14,7 @@ test.setTimeout(90000);
 const ALL_CARRIER = ['CV_MARSHAL', 'CV_APP1', 'CV_APP2', 'CV_PRIFLY'];
 
 // Map and Track Info, Panels and Radio: never removed, only brought to the front.
-const REQUIRED = ['map', 'track', 'radars', 'radio'];
+const REQUIRED = ['map', 'track', 'radars', 'radio2'];
 
 /** Docks `id` with no other optional panel open, and makes it the active tab of its group. */
 async function dockAlone(page, id) {
@@ -83,15 +83,12 @@ test('every panel sized small keeps its bottom control reachable (U12)', async (
     ['track', '#track-panel'], ['radars', '#radars-panel'], ['airport', '#aprt-panel'], ['efsp', '#efsp-panel'],
     ['airspace', '#airspace-panel'], ['runwayStatus', '#runway-status-panel'], ['carrier', '#carrier-mgmt-panel'],
     ['marshal', '#marshal-panel'], ['carrierMap', '#carrier-map-panel'], ['par', '#par-panel'], ['metrics', '#metrics-panel'],
-    ['settings', '#settings-panel'], ['radio2', '#radio-panel'], ['radio', '#srs-radio-panel'],
+    ['settings', '#settings-panel'], ['radio2', '#radio-panel'],
   ];
   const problems = [];
   for (const [id, sel] of panels) {
     await page.setViewportSize({ width: 1100, height: 900 });
     await dockAlone(page, id);
-    // The Radio panel hides its content until SRS is connected (srs-radio.js), and the e2e stack has no SRS: show it as a
-    // connected client would (a style rule, since every failed SRS reconnect hides it again; Radio is the last panel checked).
-    if (id === 'radio') await page.addStyleTag({ content: '#srs-radio-panel { display: block !important; }' });
     if (!(await page.locator(sel).isVisible())) { problems.push(`${id}: not visible`); continue; }
     await page.setViewportSize({ width: 700, height: 260 });
     await expect.poll(async () => (await reach(page, sel)).tabH, { message: `${id}: the dock tab shrank` }).toBeLessThan(240);

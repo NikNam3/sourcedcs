@@ -216,9 +216,6 @@ function srsNameFor(staffed) {
   return ids.length ? `CRC ${ids.join('+')}`.slice(0, 32) : 'CRC';
 }
 
-// The radio client this crc-desktop runs (S-RADIO-1 RQ11): /js/config.js's RADIO_CLIENT, set by main.js.
-const radioClientIsNode = () => (typeof RADIO_CLIENT !== 'undefined' && RADIO_CLIENT === 'node');
-
 export function initRadioPanel({ engine: injected, radioOnly = false } = {}) {
   _root = document.getElementById('radio-panel');
   if (!_root) return null;
@@ -227,7 +224,7 @@ export function initRadioPanel({ engine: injected, radioOnly = false } = {}) {
   if (_radioOnly && engine.setIdentity) engine.setIdentity({ name: RADIO_ONLY_SRS_NAME }); // before the socket opens: no reconnect
   _sync = createEngineSync(engine);
   _relay = createRelaySync({ onStatusChanged: () => render() });
-  setRadioPanelIsClient(radioClientIsNode());
+  setRadioPanelIsClient(true); // the only radio client (ADR 0173)
   bindRadioPrefsToSettings();
   const ptt = createRadioPtt({
     engine, getTarget: () => _target, setActive: (on) => _pttBtn && _pttBtn.classList.toggle('radio-ptt-held', on),
