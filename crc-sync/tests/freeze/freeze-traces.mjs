@@ -288,6 +288,27 @@ function opMatrix() {
   w.family('app', 'efsp-correlation-mutation', { flightDataId: fd1, baseRev: 1, actingPositionId: 'AP', op: { kind: 'UnbindTrack' } });
   w.family('cd', 'efsp-correlation-mutation', { flightDataId: fd1, baseRev: 0, actingPositionId: 'CD', op: { kind: 'BindTrack', trackId: 'T1' } });
 
+  // Departure releases (docs/adr/0174): the switch, a request, each answer and the refusals, then the takeoff.
+  const rel = (id, acting, op, baseRev) => w.family(id, 'efsp-release-mutation', { actingPositionId: acting, op, ...(baseRev !== undefined ? { baseRev } : {}) });
+  const revOf = (r) => (r && r.ack && r.ack.request ? r.ack.request.rev : 0);
+  rel('twr', 'LC', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: '23', mode: 'ON_REQ' });                        // NOT_RELEASE_POSITION
+  rel('app', 'AP', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: '99', mode: 'ON_REQ' });                        // no such end
+  for (const end of ['05', '23']) rel('app', 'AP', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'ON_REQ' });
+  const relDep = chain(w, 'INCIRLIK', newDeparture(w, 'MTXREL'), 'LUAW');
+  if (relDep) {
+    const fd = relDep.flightDataId;
+    rel('gnd', 'GC', { kind: 'RequestRelease', flightDataId: fd });                                                           // PERMISSION_DENIED
+    const asked = rel('twr', 'LC', { kind: 'RequestRelease', flightDataId: fd });
+    rel('ctr', 'CTR', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASED' }, revOf(asked));                         // NOT_RELEASE_POSITION
+    const held = rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'HOLD', expectDelayMin: 5 }, revOf(asked));
+    rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASED' }, revOf(asked));                          // STALE_REV
+    rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASE_TIME' }, revOf(held));                       // no time
+    rel('app', 'AP', { kind: 'AnswerRelease', flightDataId: fd, answer: 'RELEASED', heading: '270', altitude: '050' }, revOf(held));
+    w.advance(450);
+    byOwner(w, 'INCIRLIK', w.strip('INCIRLIK', relDep.stripId), { kind: 'InvokeNla' });                                       // cleared for takeoff
+  }
+  for (const end of ['05', '23']) rel('app', 'AP', { kind: 'SetReleaseMode', airportIcao: 'LTAG', runwayEnd: end, mode: 'AUTO' });
+
   // Runway status.
   let fsRev = 0;
   const fsm = (id, acting, op) => {
