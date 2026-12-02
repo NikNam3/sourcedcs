@@ -128,6 +128,38 @@ test('H189 (3c): the last release Position leaves: the field goes back to AUTO, 
   assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), 'AUTO');
 });
 
+test('H190: within the sign-on grace after start-up the switch stays; once it is over, a field with nobody goes back to AUTO', async () => {
+  fs.rmSync(paths.file('board.json'), { force: true });
+  const wallClock = steppedWallClock();
+  const first = createEfsp({ wallClock });
+  const c = crew(first, SPLIT);
+  allOnRequest(first, c.AP);
+  first.persist();
+  // A restart: the Board (and its switches) come back, nobody is signed on yet.
+  const efsp = createEfsp({ wallClock, releaseRevertGraceMs: 15000 });
+  assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), 'ON_REQ');
+  wallClock.step(14000);
+  assert.deepEqual(efsp.reconcileReleases().ends, [], 'inside the grace: controllers are reconnecting');
+  assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), 'ON_REQ');
+  wallClock.step(1000);
+  assert.equal(efsp.reconcileReleases().ends.length, 2, 'the grace is over and nobody came back');
+  assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), 'AUTO');
+});
+
+test('H190: a release controller back inside the grace keeps the switch', async () => {
+  fs.rmSync(paths.file('board.json'), { force: true });
+  const wallClock = steppedWallClock();
+  const first = createEfsp({ wallClock });
+  allOnRequest(first, crew(first, SPLIT).AP);
+  first.persist();
+  const efsp = createEfsp({ wallClock, releaseRevertGraceMs: 15000 });
+  efsp.reconcileReleases();
+  crew(efsp, { AP: 'INCIRLIK' });
+  wallClock.step(60000);
+  efsp.reconcileReleases();
+  assert.equal(efsp.releaseStore.modeOf('LTAG', '23'), 'ON_REQ');
+});
+
 test('H189 (3c): a held request is released standing too', async () => {
   const { efsp, c } = fresh();
   allOnRequest(efsp, c.AP);
