@@ -7,6 +7,7 @@ import { _replaceCorrelations, _resetCorrelationState } from './correlation-stat
 import { _replaceMarsa, _resetMarsaState } from './marsa-state.js';
 import { _replaceRunwayStatuses, _resetRunwayStatusState } from './runway-status-state.js';
 import { _resetAlertsState } from './alerts-state.js';
+import { replaceReleases, _resetReleaseStoreForTest } from './release/release-store-client.js';
 import { setAirportSurfacePositions } from '../../airport-surface.js';
 import { facilityOfPosition, roleOf, setFacilityTopology } from './facility-topology.js';
 import { ROLES } from './roles.js';
@@ -91,13 +92,14 @@ export function applyEfspSnapshot(msg) {
   _replaceCorrelations(msg.correlations);
   _replaceMarsa(msg.marsa);
   _replaceRunwayStatuses(msg.runwayStatuses);
+  replaceReleases(msg.releases); // crc-sync docs/adr/0174
   replaceFrequencyRows(msg.frequencies, { state: msg.frequencyState, owners: msg.frequencyOwnersByFacility }); // crc-sync docs/adr/0131, 0171
   // crc-sync's docs/adr/0074 — the carrier's hull record (carrier-state.js).
   applyEfspCarrierSnapshot(msg);
   _adoptSnapshotStoreSyncs(msg);
 }
 
-// Store sync (crc-sync docs/adr/0106): the five stores outside the Board each count changes with a seq inside one
+// Store sync (crc-sync docs/adr/0106): the six stores outside the Board each count changes with a seq inside one
 // lifetime (epoch), exactly as a Board does, and are cursors `store:<key>` in sync-cursor.js. `key` is the snapshot
 // key (also the heartbeat's and the resync's); `gapFromDeltas` is the server's declaration that a delta moves seq by
 // exactly one change (stores.js `sync`), so a jump from deltas alone is a lost delta; the others are caught by the
@@ -109,6 +111,8 @@ export const STORE_SYNC = [
   { key: 'marsa', seqKey: 'marsaSeq', epochKey: 'marsaEpoch', gapFromDeltas: false, replace: _replaceMarsa },
   { key: 'runwayStatuses', seqKey: 'runwayStatusSeq', epochKey: 'runwayStatusEpoch', gapFromDeltas: true, replace: _replaceRunwayStatuses },
   { key: 'carriers', seqKey: 'carrierSeq', epochKey: 'carrierEpoch', gapFromDeltas: false, replace: (l) => applyEfspCarrierSnapshot({ carriers: l }) },
+  // crc-sync docs/adr/0174: the departure releases (release/release-store-client.js).
+  { key: 'releases', seqKey: 'releaseSeq', epochKey: 'releaseEpoch', gapFromDeltas: false, replace: replaceReleases },
 ];
 
 function _adoptSnapshotStoreSyncs(msg) {
@@ -383,6 +387,7 @@ export function _resetEfspStateForTest() {
   _resetMarsaState();
   _resetAirspaceState();
   _resetRunwayStatusState();
+  _resetReleaseStoreForTest();
   replaceFrequencyRows([]);
   clearCursors();
   efspBays = [];

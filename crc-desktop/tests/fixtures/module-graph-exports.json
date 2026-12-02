@@ -1191,6 +1191,7 @@
   ],
   "panels/efsp/facility-topology.js": [
    "allFacilityIds",
+   "consolidationOf",
    "facilityIds",
    "facilityOfPosition",
    "handoffTargetsFor",
@@ -1592,6 +1593,37 @@
    "patternConversionBlockedBy",
    "patternConversionsFor",
    "stateDisplayLabel"
+  ],
+  "panels/efsp/release/release-messages.js": [],
+  "panels/efsp/release/release-notice.js": [
+   "_resetReleaseNoticeForTest",
+   "dismissReleaseNotice",
+   "noteSwitchChanges",
+   "releaseNoticeLines",
+   "switchNoticeText"
+  ],
+  "panels/efsp/release/release-rules.js": [
+   "airfieldsReleasedAt",
+   "cardsAt",
+   "controllerAt",
+   "isReleaseBay",
+   "linesAt",
+   "noticeAudience",
+   "releaseBaysOf",
+   "showsSwitchRow",
+   "waitingAt"
+  ],
+  "panels/efsp/release/release-store-client.js": [
+   "_resetReleaseStoreForTest",
+   "applyReleaseDelta",
+   "getReleaseAirfield",
+   "getReleaseAirfields",
+   "getReleaseRequest",
+   "getReleaseRequests",
+   "lastSwitchChanges",
+   "noteReleaseRecord",
+   "replaceReleases",
+   "switchChangesBetween"
   ],
   "panels/efsp/roles.js": [
    "ROLES",

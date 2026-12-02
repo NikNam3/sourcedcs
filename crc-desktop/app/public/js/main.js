@@ -54,6 +54,7 @@ import './panels/efsp/ato-import.js';
 import './panels/efsp/airspace-panel.js';
 import './panels/efsp/runway-status-rules.js';
 import './panels/efsp/runway-status-panel.js';
+import './panels/efsp/release/release-messages.js';
 import './panels/efsp/carrier-management-panel.js';
 import './panels/efsp/marshal-panel.js';
 import './panels/efsp/carrier-map-panel.js';

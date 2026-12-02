@@ -144,3 +144,10 @@ export function tofiPartnersOf(positionId) {
   const v = e ? e.tofiPartners[positionId] : undefined;
   return (Array.isArray(v) ? v : []).map(_at).filter(_known);
 }
+
+/** The Positions offered `positionId`'s hat when it is unstaffed, in the file's order (crc-sync docs/adr/0110); [] for none. */
+export function consolidationOf(positionId) {
+  const e = _entryOf(facilityOfPosition(positionId));
+  const v = e ? e.consolidation[positionId] : undefined;
+  return Array.isArray(v) ? v.filter(id => typeof id === 'string') : [];
+}
