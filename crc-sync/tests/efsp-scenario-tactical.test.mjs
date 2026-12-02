@@ -339,7 +339,7 @@ test('SCENARIO A6 one controller holding CTR and AIC still gets no coordination 
   // CTR's hat does not reach into TACTICAL: combination does not merge Facilities.
   refused(act(efsp, combo, 'CTR', tac(efsp, m.stripId), {
     kind: 'HANDOFF', action: 'PROPOSE', toFacilityId: 'INCIRLIK', toPositionId: 'AP',
-  }), 'NOT_HOLDING_POSITION', null, 'CTR hat on a TACTICAL Strip');
+  }), 'FACILITY_MISMATCH', null, 'CTR hat on a TACTICAL Strip');
 
   // The AIC hat works, and only as AIC.
   mustAct(efsp, combo, 'AIC', tac(efsp, m.stripId), { kind: 'SetBlock', blockId: 'M2', value: 'PKG-C' });

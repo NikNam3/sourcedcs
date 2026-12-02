@@ -404,5 +404,5 @@ test('the whole walk leaves the Board empty (no Strip left behind)', () => {
 test('there is no RSU Position and no RSU Bay (docs/adr/0126)', () => {
   const { efsp } = fresh();
   assert.equal(efsp.facilityConfig.getPositionSet('INCIRLIK').includes('RSU'), false);
-  assert.equal(efsp.facilityConfig.getBay('rsu-pattern'), null);
+  assert.equal(efsp.facilityConfig.getBay('rsu-pattern', 'INCIRLIK'), null);
 });
