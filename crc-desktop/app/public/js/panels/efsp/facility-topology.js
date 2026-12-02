@@ -19,10 +19,7 @@ export const FACILITY_POSITIONS = {
 /** The Facility with no static Position list: its Positions are the snapshot's with this facilityId. */
 export const RANGES_FACILITY_ID = 'RANGES';
 
-/** The Facility crc-sync assumes when a message names none (facility-config.js DEFAULT_FACILITY_ID); the snapshot's `facilities[0]` agrees. */
-export const DEFAULT_FACILITY_ID = 'INCIRLIK';
-
-/** The shipped (static) Facility ids, default first. */
+/** The shipped (static) Facility ids. */
 export function shippedFacilityIds() { return Object.keys(FACILITY_POSITIONS); }
 
 /** Every Facility id the client tracks signed-on Positions for: the shipped ones plus RANGES. */

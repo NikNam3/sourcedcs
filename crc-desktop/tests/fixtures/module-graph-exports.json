@@ -1081,7 +1081,6 @@
    "getEfspCorrelation",
    "getEfspCorrelationForStrip",
    "getEfspCorrelationStats",
-   "getEfspFacility",
    "getEfspFlightData",
    "getEfspMarsa",
    "getEfspNonOwnerBlockWrites",
@@ -1153,7 +1152,6 @@
    "parseEntryBlock"
   ],
   "panels/efsp/facility-topology.js": [
-   "DEFAULT_FACILITY_ID",
    "FACILITY_POSITIONS",
    "RANGES_FACILITY_ID",
    "allFacilityIds",

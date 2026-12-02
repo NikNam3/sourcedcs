@@ -136,7 +136,7 @@ test('a delta answer\'s stores are applied beside the Board delta, and a snapsho
     strips: { updated: [], gone: [] }, flightDataList: { updated: [] }, positions: { updated: [] },
     stores: { carriers: { seq: 4, epoch: 'new', slice: [{ hullId: 'CV2', caseValue: 'II' }] } } });
   assert.deepEqual(S.getEfspStoreSync('carriers'), { seq: 4, epoch: 'new' });
-  assert.equal(S.efspResyncPositionFor(S.getEfspFacility()).lastBoardSeq, 2);
+  assert.equal(S.efspResyncPositionFor('INCIRLIK').lastBoardSeq, 2);
   reg.dispatchEfspMessage({ type: 'efsp-heartbeat', stores: { carriers: { seq: 4, epoch: 'again' } } });
   assert.equal(resyncs().length, 2);
   reg.dispatchEfspMessage({ type: 'efsp-resync-reply', answer: 'snapshot', ...snap() });

@@ -2,7 +2,6 @@
 import { isSyncOpen, sendToSync } from '../sync.js';
 import { getEfspBays } from './efsp/efsp-state.js';
 import { getActingPositions } from './efsp/efsp-ws.js';
-import { DEFAULT_FACILITY_ID } from './efsp/facility-topology.js';
 import { registerEfspMessage } from './efsp/efsp-message-registry.js';
 import { EFSP_METRICS_LIMITS } from './efsp/efsp-metrics-client.js';
 
@@ -340,13 +339,17 @@ export function renderMetricsModel(body) {
   };
 }
 
-/** The traffic body → the §11.4 section. `facilityId` picks one Facility of those in the body. */
+/**
+ * The traffic body → the §11.4 section. `facilityId` picks one Facility of those in the body; none, or one the body
+ * lacks, is `{ ok: false, error: 'pick a Facility', facilities }` — no default Facility (DES-ROLES §4.4).
+ */
 export function renderTrafficModel(body, facilityId) {
   if (!body || body.ok === false || !body.facilities) {
     return { ok: false, error: (body && (body.detail || body.reason)) || 'no traffic count yet' };
   }
   const facilities = Object.keys(body.facilities).sort();
-  const id = facilities.includes(facilityId) ? facilityId : (facilities.includes(DEFAULT_FACILITY_ID) ? DEFAULT_FACILITY_ID : facilities[0]);
+  if (!facilities.includes(facilityId)) return { ok: false, error: 'pick a Facility', facilities };
+  const id = facilityId;
   const f = body.facilities[id] || {};
   const t = f.totals || {};
   const n = (x) => (Number.isFinite(x) ? x : 0);
@@ -625,9 +628,21 @@ function _renderServerSection(content) {
   content.appendChild(section);
 }
 
+/** The one Facility this controller acts at, else null: with two or none, the controller picks (no default Facility). */
 function _defaultTrafficFacility() {
   const facilities = [...new Set((getEfspBays() || []).map(b => b.facilityId).filter(Boolean))];
-  return facilities.find(f => getActingPositions(f).length > 0) || DEFAULT_FACILITY_ID;
+  const acting = facilities.filter(f => getActingPositions(f).length > 0);
+  return acting.length === 1 ? acting[0] : null;
+}
+
+/** The traffic section's Facility picker; with none chosen it shows an empty choice first. */
+function _trafficFacilitySelect(facilities, chosen) {
+  const sel = _el('select', 'metrics-facility-select');
+  if (!chosen) { const o = _el('option', null, '—'); o.value = ''; sel.appendChild(o); }
+  for (const f of facilities) { const o = _el('option', null, f); o.value = f; sel.appendChild(o); }
+  sel.value = chosen || '';
+  sel.addEventListener('change', () => { _metricsPanel.facilityId = sel.value || null; renderMetricsPanel(); });
+  return sel;
 }
 
 function _renderTrafficSection(content) {
@@ -635,14 +650,12 @@ function _renderTrafficSection(content) {
   section.appendChild(_el('div', 'metrics-section-title', 'Traffic count (§11.4)'));
   const t = renderTrafficModel(_metricsPanel.traffic, _metricsPanel.facilityId || _defaultTrafficFacility());
   if (!t.ok) {
+    if (t.facilities) section.appendChild(_trafficFacilitySelect(t.facilities, null)); // "pick a Facility": offer them
     section.appendChild(_el('div', 'efsp-empty', t.error));
     content.appendChild(section);
     return;
   }
-  const sel = _el('select', 'metrics-facility-select');
-  for (const f of t.facilities) { const o = _el('option', null, f); o.value = f; sel.appendChild(o); }
-  sel.value = t.facilityId;
-  sel.addEventListener('change', () => { _metricsPanel.facilityId = sel.value; renderMetricsPanel(); });
+  const sel = _trafficFacilitySelect(t.facilities, t.facilityId);
   const line = _el('div', 'metrics-traffic-head');
   line.appendChild(sel);
   line.appendChild(_el('span', 'metrics-asof', `${t.window}${t.homeAirports.length ? ` · home ${t.homeAirports.join(', ')}` : ''}`));
