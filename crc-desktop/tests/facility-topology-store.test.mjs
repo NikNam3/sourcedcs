@@ -26,14 +26,27 @@ test('before any topology: empty answers, nulls, nothing throws', () => {
 });
 
 test('the acting-as list with no topology is connecting, and the radio inputs still build', () => {
-  topo.setFacilityTopology([]);
+  topo.setFacilityTopology(null);
   assert.deepEqual(actingAsModel(), { state: 'connecting', positions: [] });
   assert.doesNotThrow(() => readRadioInputs());
   assert.ok(Array.isArray(readRadioInputs().staffed));
 });
 
-test('a Facility signed on before the topology is kept, and the radio inputs list it', () => {
+test('hasTopology means a snapshot\'s facilityTopology was received, even an empty one; a reset clears it', async () => {
+  topo.setFacilityTopology(null);
+  assert.equal(topo.hasTopology(), false);
   topo.setFacilityTopology([]);
+  assert.equal(topo.hasTopology(), true, 'an empty directory is a received one');
+  assert.deepEqual(actingAsModel(), { state: 'ready', positions: [] });
+  topo.setFacilityTopology(shippedTopology());
+  const st = await import('../app/public/js/panels/efsp/efsp-state.js');
+  st._resetEfspStateForTest();
+  assert.equal(topo.hasTopology(), false, '_resetEfspStateForTest resets the topology');
+  assert.equal(topo.roleOf('LC'), null);
+});
+
+test('a Facility signed on before the topology is kept, and the radio inputs list it', () => {
+  topo.setFacilityTopology(null);
   setSignedOnAt('INCIRLIK', ['LC']);
   assert.deepEqual(getSignedOnPositions('INCIRLIK'), ['LC']);
   assert.deepEqual(readRadioInputs().staffed.map(s => `${s.facilityId}/${s.positionId}`), ['INCIRLIK/LC']);

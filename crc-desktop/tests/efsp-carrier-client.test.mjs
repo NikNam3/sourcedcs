@@ -11,6 +11,11 @@ import * as state from '../app/public/js/panels/efsp/carrier-state.js';
 import * as panel from '../app/public/js/panels/efsp/carrier-panel.js';
 import * as send from '../app/public/js/panels/efsp/carrier-send.js';
 import { sendEfspSetPositions } from '../app/public/js/panels/efsp/efsp-ws.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The capabilities are keyed by role (DES-ROLES §4.2): a Position's role comes from the snapshot's topology.
+setFacilityTopology(shippedTopology());
 
 const require = createRequire(import.meta.url);
 const permission = serverConfig.permission;
@@ -30,13 +35,17 @@ function viewWith(ops = []) {
   return store.view();
 }
 
-test('the capability mirror agrees with permission.js, Position by Position', () => {
-  for (const [id, caps] of Object.entries(send.CARRIER_CAPABILITIES)) {
+test('the capability mirror agrees with permission.js, role by role and Position by Position', () => {
+  // Both tables are keyed by role (DES-ROLES §4.2); the server's predicates answer for each shipped carrier Position.
+  assert.deepEqual(Object.keys(send.CARRIER_CAPABILITIES).sort(), Object.keys(permission.CARRIER_CAPABILITIES).sort());
+  for (const [role, caps] of Object.entries(send.CARRIER_CAPABILITIES)) {
+    assert.deepEqual(Object.keys(caps).sort(), Object.keys(permission.CARRIER_CAPABILITIES[role]).sort(), `${role}: the same capabilities`);
+  }
+  for (const id of serverConfig.facilityConfig.getPositionSet('CARRIER')) {
+    const caps = send.CARRIER_CAPABILITIES[serverConfig.facilityConfig.roleOf(id)];
     assert.equal(caps.editsCarrierState, permission.canEditCarrierState(id), `${id} editsCarrierState`);
     assert.equal(caps.sequencesStack, permission.canSequenceMarshalStack(id), `${id} sequencesStack`);
-    assert.deepEqual(Object.keys(caps).sort(), Object.keys(serverConfig.expandRoles(permission.CARRIER_CAPABILITIES)[id]).sort(), `${id}: the same capabilities`);
   }
-  assert.deepEqual(Object.keys(send.CARRIER_CAPABILITIES).sort(), Object.keys(serverConfig.expandRoles(permission.CARRIER_CAPABILITIES)).sort());
   assert.equal(send.carrierActingFor('editsCarrierState', ['CV_APP1', 'CV_APP2']), null);
   assert.equal(send.carrierActingFor('editsCarrierState', ['CV_APP1', 'CV_PRIFLY']), 'CV_PRIFLY');
   assert.equal(send.carrierActingFor('editsCarrierState', ['CV_MARSHAL', 'CV_PRIFLY']), 'CV_MARSHAL', 'either edits; the first signed-on one acts');

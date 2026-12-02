@@ -8,7 +8,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readClient, constLiteral } from './helpers/mirror-source.mjs';
 import * as serverConfig from "./helpers/server-config.mjs";
 
 import { COORDINATION_OP_KINDS, COORDINATION_ELIGIBLE_STATES, TOFI_OP_KINDS, TOFI_ELIGIBLE_STATES } from '../app/public/js/panels/efsp/efsp-nla.js';
@@ -86,30 +85,22 @@ import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topol
 
 // The Facility directory is the snapshot's (DES-ROLES §4.7): the shipped one.
 setFacilityTopology(shippedTopology());
-const bayViewSrc = readClient('panels/efsp/bay/authority-mirror.js'); // ESM-2a: the hand-copied authority tables
-function bayViewValue(name) {
-  return constLiteral(bayViewSrc, name, 'authority-mirror.js');
-}
 
 // The RANGE slice — bay-view.js decides whether to offer the "Airspace…"
 // button from a hard-coded list of Positions, mirroring permission.js's
 // grant. Same drift risk as every other mirror here: a list that falls out
 // of step either offers a button the server refuses or hides one it allows.
-test('the Positions the client offers airspace entry to are exactly the ones the server grants it to', () => {
-  const clientPositions = bayViewValue('AIRSPACE_ENTRY_POSITIONS');
-  const granted = Object.keys(SERVER_OPS)
-    .filter(id => server.AIRSPACE_ENTRY_OP_KINDS.every(k => SERVER_OPS[id].has(k)));
-  assert.deepEqual(clientPositions.sort(), granted.sort());
+test('the roles the client offers airspace entry to are exactly the ones the server grants it to', () => {
+  const granted = serverConfig.shippedRolesWhere(id => !!SERVER_OPS[id] && server.AIRSPACE_ENTRY_OP_KINDS.every(k => SERVER_OPS[id].has(k)));
+  assert.deepEqual([...mirror.AIRSPACE_ENTRY_ROLES].sort(), granted);
 });
 
 // Convert to Arrival needs both the op and the right to create an ARRIVAL
 // Strip. The client used to gate on "you hold any Position" alone, so LC saw
 // the button on an AP-owned departure and the server refused every press.
-test('the Positions the client offers Convert to Arrival to are exactly the ones the server lets do it', () => {
-  const clientPositions = bayViewValue('CONVERT_TO_ARRIVAL_POSITIONS');
-  const granted = Object.keys(SERVER_OPS)
-    .filter(id => SERVER_OPS[id].has('ConvertToArrival') && server.canCreateStripType(id, 'ARRIVAL'));
-  assert.deepEqual(clientPositions.sort(), granted.sort());
+test('the roles the client offers Convert to Arrival to are exactly the ones the server lets do it', () => {
+  const granted = serverConfig.shippedRolesWhere(id => !!SERVER_OPS[id] && SERVER_OPS[id].has('ConvertToArrival') && server.canCreateStripType(id, 'ARRIVAL'));
+  assert.deepEqual([...mirror.CONVERT_TO_ARRIVAL_ROLES].sort(), granted);
 });
 
 // D12, client side (guide §4.1 rule 1, §13 "audited in the UI"). bay-view.js's

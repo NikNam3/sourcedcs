@@ -48,9 +48,9 @@ test('the family rows and the class row tables are the server\'s', () => {
   assert.deepEqual(caps.CLASS_ROWS, airspace.CLASS_ROWS);
 });
 
-test('the carrier-state editors are the server\'s editsCarrierState Positions', () => {
+test('the carrier-state editor roles are the server\'s editsCarrierState roles', () => {
   const { CARRIER_CAPABILITIES } = require('../../crc-sync/src/efsp/authority/positions/carrier.js');
-  assert.deepEqual([...caps.CARRIER_STATE_EDITORS].sort(), Object.keys(CARRIER_CAPABILITIES).filter(p => CARRIER_CAPABILITIES[p].editsCarrierState).sort());
+  assert.deepEqual([...caps.CARRIER_STATE_EDITOR_ROLES].sort(), Object.keys(CARRIER_CAPABILITIES).filter(p => CARRIER_CAPABILITIES[p].editsCarrierState).sort());
 });
 
 test('a session signed on to nothing has no row', () => {
@@ -155,10 +155,10 @@ test('crc-sync ADR 0119: OPS acts for the using side of a CENTER MOA Incirlik us
 
 // ── crc-sync docs/adr/0128: the transit decider (H151 MT-Q1 a) ──
 
-test('the transit types and the MRU Positions are the server\'s', () => {
+test('the transit types and the MRU roles are the server\'s', () => {
   assert.deepEqual(caps.TRANSIT_TYPES, airspace.TRANSIT_TYPES);
-  const mru = shipped.flatMap(c => Object.entries(c.positionClasses || {}).filter(([, cls]) => cls === airspace.MRU_CLASS).map(([p]) => p));
-  assert.deepEqual([...caps.MRU_POSITIONS].sort(), mru.sort());
+  const mru = shipped.flatMap(c => Object.entries(c.positionClasses || {}).filter(([, cls]) => cls === airspace.MRU_CLASS).map(([p]) => (c.positionRoles || {})[p] || p));
+  assert.deepEqual([...caps.MRU_ROLES].sort(), [...new Set(mru)].sort());
 });
 
 test('transitDeciders agrees with the server for every definition', () => {

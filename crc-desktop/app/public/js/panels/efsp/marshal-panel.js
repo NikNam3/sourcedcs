@@ -7,6 +7,8 @@ import { carrierActingFor, sendCarrier, signedOnCarrierIds } from './carrier-sen
 import { shipBearingRangeOf } from './carrier-final-distance.js';
 import { getAllEfspStrips, getEfspFlightData, getEfspPosition, getEfspPositionLetter, getEfspStrip } from './efsp-state.js';
 import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
 import { carrierCreateSeed } from './panel/carrier-create.js';
 import { carrierCheckIn } from './carrier-checkin.js';
 import { onEfspChanged } from './efsp-change-bus.js';
@@ -217,7 +219,7 @@ function _actionOf(r) {
 }
 
 /** The Marshal types FUEL, EAT, ANG and DME on the rows the Marshal holds (crc-sync docs/adr/0156); everyone else reads. */
-function _marshalEdits(r, canSequence) { return canSequence && r.ownerPositionId === 'CV_MARSHAL' && _ownsStrip(r); }
+function _marshalEdits(r, canSequence) { return canSequence && roleOf(r.ownerPositionId) === ROLES.CV_MARSHAL && _ownsStrip(r); }
 
 function _rowSignature(r, m, ctx) {
   const a = _actionOf(r);

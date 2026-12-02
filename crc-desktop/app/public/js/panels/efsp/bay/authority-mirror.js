@@ -1,6 +1,7 @@
 'use strict';
 import { COORDINATION_ELIGIBLE_STATES } from '../efsp-nla.js';
-import { facilityOfPosition } from '../facility-topology.js';
+import { facilityOfPosition, positionsWithRole, roleOf } from '../facility-topology.js';
+import { ROLES } from '../roles.js';
 
 
 // ── WP4A: cross-Facility coordination (guide §4.6, docs/adr/0015-0016) ──
@@ -51,23 +52,47 @@ export const TOFI_COUNTERPARTS = {
   TAC_C2: [at('CTR')],
   GCI:    [at('CTR')],
 };
-// H2 / H40 (docs/adr/0080): the Positions a working tactical Position may hand
+// The tables below name roles, never Position ids (DES-ROLES §4.2); the readers under them answer for a Position, by its
+// role, in its own Facility. A Position the topology does not name has no role and is answered "no" / [].
+//
+// H2 / H40 (docs/adr/0080): the roles a working tactical role may hand
 // a line back to — the only place it may transfer one. A mirror of
 // crc-sync's TACTICAL_CAPABILITIES[*].handBackTo (authority/positions/tactical.js), held to it by
 // client-mirror-parity.test.mjs (the efsp-nla-client.test.mjs precedent). A
 // holder of only JTAC has no TAC_C2 tab to drag to, so the ⋯ menu offers it.
-export const HAND_BACK_TO = { AIC: ['TAC_C2'], JTAC: ['TAC_C2'] };
+export const HAND_BACK_TO = { [ROLES.AIC]: [ROLES.TAC_C2], [ROLES.JTAC]: [ROLES.TAC_C2] };
 
 // B2 (docs/adr/0080): AIC "works under TAC_C2's TOFI", so on an AIC-held line
 // the TOFI dialogue is TAC_C2's. Mirror of crc-sync's TACTICAL_CAPABILITIES (authority/positions/tactical.js)
 // `tofiAnsweredBy`, held to it by the drift test in efsp-ui-reachability.test.mjs.
-export const TOFI_ANSWERED_BY = { AIC: 'TAC_C2' };
+export const TOFI_ANSWERED_BY = { [ROLES.AIC]: ROLES.TAC_C2 };
 
-export const AIRSPACE_ENTRY_POSITIONS = ['AP', 'CTR'];
+export const AIRSPACE_ENTRY_ROLES = [ROLES.AP, ROLES.CTR];
 
-// The Positions the server lets convert a DEPARTURE into its return ARRIVAL:
+// The roles the server lets convert a DEPARTURE into its return ARRIVAL:
 // they need both the ConvertToArrival op (authority/op-kinds.js) and the right to
 // create an ARRIVAL Strip (canCreateStripType). efsp-coordination-client.test.mjs
 // holds this to the server's tables.
-export const CONVERT_TO_ARRIVAL_POSITIONS = ['AP', 'CTR'];
+export const CONVERT_TO_ARRIVAL_ROLES = [ROLES.AP, ROLES.CTR];
+
+/** The Positions of `positionId`'s own Facility that hold one of these roles, in the Facility's order. */
+function _positionsOfRoles(positionId, roles) {
+  const facilityId = facilityOfPosition(positionId);
+  return facilityId ? (roles || []).flatMap(role => positionsWithRole(facilityId, role)) : [];
+}
+
+/** The Positions a line held by `positionId` may be handed back to (HAND_BACK_TO, by its role): every one is a menu item. */
+export function handBackTargetsFor(positionId) { return _positionsOfRoles(positionId, HAND_BACK_TO[roleOf(positionId)]); }
+
+/** The Positions that answer TOFI on a line held by `positionId` (TOFI_ANSWERED_BY, by its role), [] when it answers itself. */
+export function tofiAnswerersFor(positionId) {
+  const role = TOFI_ANSWERED_BY[roleOf(positionId)];
+  return role ? _positionsOfRoles(positionId, [role]) : [];
+}
+
+/** May a Strip owned by `positionId` be approved into an airspace by its owner (AIRSPACE_ENTRY_ROLES)? */
+export function approvesAirspaceEntry(positionId) { return AIRSPACE_ENTRY_ROLES.includes(roleOf(positionId)); }
+
+/** May `positionId` convert its DEPARTURE into the return ARRIVAL (CONVERT_TO_ARRIVAL_ROLES)? */
+export function convertsToArrival(positionId) { return CONVERT_TO_ARRIVAL_ROLES.includes(roleOf(positionId)); }
 

@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import {
   combinationLine, combinationOf, formatFrequencies, hatRows, luawInUse, vacatedBetween,
 } from '../app/public/js/panels/efsp/combination-rules.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The rules count a Position by its role (DES-ROLES §4.2), read from the snapshot's topology.
+setFacilityTopology(shippedTopology());
 
 // crc-sync docs/adr/0105 (H104): the words and the rules behind the COMBINED line, the offer and the frequencies.
 

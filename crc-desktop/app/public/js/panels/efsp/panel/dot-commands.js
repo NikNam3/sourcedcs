@@ -4,6 +4,7 @@ import { _dotCommandInputEl, _dotCommandPreviewEl } from './state.js';
 import { requestUndo } from './undo-slot.js';
 import { _runEfspSearch } from './tabs.js';
 import { getActingPositions, sendEfspCorrelationMutation, sendEfspMarsaMutation, sendEfspMutation } from '../efsp-ws.js';
+import { ROLES } from '../roles.js';
 import { getAllEfspStrips, getEfspCorrelationForStrip, getEfspFlightData, getEfspStrip, liveStripsForCallsign, marsaForStrip } from '../efsp-state.js';
 import { getSelectedEfspStripId } from '../bay/selection.js';
 import { normalizeStereoNameClient } from '../efsp-stereo-routes.js';
@@ -22,8 +23,11 @@ function _fragMissionLine(callsign) {
   const wanted = String(callsign || '').trim().toUpperCase();
   if (!wanted) return _showDotCommandError('.mission needs a callsign');
 
-  const origin = _availableCreateStripOrigins().find(o => o.stripType === 'MISSION' && o.actingPositionId === 'TAC_C2');
-  if (!origin) return _showDotCommandError('only TAC_C2 can frag a mission line');
+  // The TAC_C2-role origin (DES-ROLES §4.2); holding several such Positions is a choice the toolbar makes, not this.
+  const origins = _availableCreateStripOrigins().filter(o => o.stripType === 'MISSION' && o.role === ROLES.TAC_C2);
+  if (origins.length === 0) return _showDotCommandError('only TAC_C2 can frag a mission line');
+  if (origins.length > 1) return _showDotCommandError(`you hold ${origins.map(o => o.actingPositionId).join(' and ')}: frag it from the toolbar`);
+  const [origin] = origins;
 
   const candidate = _missionBindCandidates().find((s) => {
     const flightData = getEfspFlightData(s.flightDataId);

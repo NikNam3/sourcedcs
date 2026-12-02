@@ -17,6 +17,13 @@ import domStub from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import * as state from '../app/public/js/panels/efsp/efsp-state.js';
 import * as rules from '../app/public/js/panels/efsp/runway-status-rules.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The owners name roles (DES-ROLES §4.2): a Position's role comes from the snapshot's topology.
+setFacilityTopology(shippedTopology());
+/** The state reset clears the topology too: put the shipped one back. */
+function resetWithTopology() { state._resetEfspStateForTest(); setFacilityTopology(shippedTopology()); }
 
 const require = createRequire(import.meta.url);
 const serverRunwayStatus = require('../../crc-sync/src/efsp/runway-status.js');
@@ -61,7 +68,7 @@ const lookups = (rec, flightData) => ({ runwayStatusFor: (id) => (rec && rec.fac
 // ── Step 1: client state ────────────────────────────────────────────────────
 
 test('a snapshot fills the field states by Facility; a second snapshot replaces them', () => {
-  state._resetEfspStateForTest();
+  resetWithTopology();
   state.applyEfspSnapshot({ runwayStatuses: [record({ rev: 1 })] });
   assert.equal(state.getEfspRunwayStatus('INCIRLIK').rev, 1);
   assert.equal(state.getAllEfspRunwayStatuses().length, 1);
@@ -71,7 +78,7 @@ test('a snapshot fills the field states by Facility; a second snapshot replaces 
 });
 
 test('a delta replaces a record whole; an ack carrying a record applies it the same way', () => {
-  state._resetEfspStateForTest();
+  resetWithTopology();
   state.applyEfspSnapshot({ runwayStatuses: [record({ rev: 1 })] });
   state.applyEfspRunwayStatusDelta({ runwayStatusSeq: 2, runwayStatuses: { updated: [record({ rev: 2, status: 'CLOSED' })] } });
   assert.equal(state.getEfspRunwayStatus('INCIRLIK').rev, 2);
@@ -84,10 +91,10 @@ test('a delta replaces a record whole; an ack carrying a record applies it the s
 });
 
 test('a Facility with no runway status is null, and the test reset clears everything', () => {
-  state._resetEfspStateForTest();
+  resetWithTopology();
   state.applyEfspSnapshot({ runwayStatuses: [record()] });
   assert.equal(state.getEfspRunwayStatus('CENTER'), null);
-  state._resetEfspStateForTest();
+  resetWithTopology();
   assert.equal(state.getEfspRunwayStatus('INCIRLIK'), null);
 });
 
@@ -392,7 +399,7 @@ async function renderRunwayStatusBoard({ records, signedOn, scrambling = false }
   ws.setEfspSender('_sendEfsp', () => {});
   ws.sendEfspSetPositions('INCIRLIK', signedOn);
   ws.setEfspSender('sendEfspRunwayStatusMutation', (actingPositionId, facilityId, baseRev, op) => sent.push({ actingPositionId, facilityId, baseRev, op }));
-  const snapshot = { runwayStatuses: records };
+  const snapshot = { runwayStatuses: records, facilityTopology: shippedTopology() };
   if (scrambling) {
     // L13's constraint comes from a real scramble in the Board: a SCRAMBLE flight-data record with a CLEARED departure.
     snapshot.flightDataList = [{ flightDataId: 'f-viper', rev: 1, identity: { callsign: 'VIPER11' }, filed: {}, assigned: {}, military: { ordnanceState: 'CLEAN', hookRequired: false, alertStatus: 'SCRAMBLE' } }];
@@ -528,7 +535,7 @@ async function renderStripWithField({ strip, flightData, records }) {
   ws.sendEfspSetPositions('INCIRLIK', ['LC']);
   ws.setEfspSender('sendEfspMutation', () => 'mid');
   bay._setRenderAllOpenEfspBaysForTest(() => {});
-  st.applyEfspSnapshot({ strips: [strip], flightDataList: [flightData], positions: [], bays: [], airspaces: [], correlations: [], marsa: [], runwayStatuses: records });
+  st.applyEfspSnapshot({ strips: [strip], flightDataList: [flightData], positions: [], bays: [], airspaces: [], correlations: [], marsa: [], runwayStatuses: records, facilityTopology: shippedTopology() });
   return stripEl._buildStripEl(strip);
 }
 
@@ -594,7 +601,7 @@ test('the server\'s runway-status NLA inhibit still renders exactly one reason l
 });
 
 test('runwayStatusSignatureFor changes when the runway does, so bay-view.js rebuilds the Strip (S-L1b2)', () => {
-  state._resetEfspStateForTest();
+  resetWithTopology();
   const strip = departure();
   state.applyEfspSnapshot({ strips: [strip], flightDataList: [flightDataDep('05')], runwayStatuses: [record()] });
   const open = rules.runwayStatusSignatureFor(strip);

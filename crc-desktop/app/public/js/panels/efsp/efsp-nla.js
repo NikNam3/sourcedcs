@@ -1,5 +1,8 @@
 'use strict';
 
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
+
 // Client-side NLA button labels + the 400ms double-tap guard and 30s Undo-
 // availability window (guide §3.5 rules 3 and 5). crc-sync's own
 // guards are authoritative (see board/ops/invoke-nla.js's `_applyInvokeNla` and
@@ -93,19 +96,19 @@ export const NLA_LABELS = {
 const CARRIER_STATE_LABELS = { CV_LAUNCH: true, CV_RECOVERY: true };
 
 export const CARRIER_HANDOFFS = {
-  LAUNCH_TO_DEPARTURE:  { label: 'LAUNCHED',             trigger: 'CONTROLLER_INITIATED', from: ['CV_PRIFLY'], cases: ['II', 'III'], caseOf: 'SHIP' },
-  LAUNCH_TO_MARSHAL:    { label: 'TO MARSHAL',           trigger: 'CONTROLLER_INITIATED', from: ['CV_PRIFLY'], cases: ['I'], caseOf: 'SHIP' },
-  DEPARTURE_TO_MARSHAL: { label: 'TO MARSHAL',           trigger: 'CONTROLLER_INITIATED', from: ['CV_DEP'], cases: ['I', 'II', 'III'], caseOf: 'SHIP' },
-  COMMENCE:             { label: 'COMMENCE',             trigger: 'CONTROLLER_INITIATED', from: ['CV_MARSHAL'], cases: ['II', 'III'], caseOf: 'FLIGHT' },
-  TO_APPROACH:          { label: 'TO APPR',              trigger: 'CONTROLLER_INITIATED', from: ['CV_MARSHAL'], cases: ['II', 'III'], caseOf: 'FLIGHT' },
-  CASE_I_TO_PRIFLY:     { label: 'SGNL C',               trigger: 'CONTROLLER_INITIATED', from: ['CV_MARSHAL'], cases: ['I'], caseOf: 'FLIGHT' },
-  RETURN_TO_STACK:      { label: 'BACK TO STACK',        trigger: 'CONTROLLER_INITIATED', from: ['CV_MARSHAL', 'CV_APP1', 'CV_APP2'], cases: ['II', 'III'], caseOf: 'FLIGHT' },
-  ABORT_TO_STACK:       { label: 'ABORT TO CASE II/III', trigger: 'CONTROLLER_INITIATED', from: ['CV_MARSHAL'], cases: ['II', 'III'], caseOf: 'SHIP' },
+  LAUNCH_TO_DEPARTURE:  { label: 'LAUNCHED',             trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_PRIFLY], cases: ['II', 'III'], caseOf: 'SHIP' },
+  LAUNCH_TO_MARSHAL:    { label: 'TO MARSHAL',           trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_PRIFLY], cases: ['I'], caseOf: 'SHIP' },
+  DEPARTURE_TO_MARSHAL: { label: 'TO MARSHAL',           trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_DEP], cases: ['I', 'II', 'III'], caseOf: 'SHIP' },
+  COMMENCE:             { label: 'COMMENCE',             trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_MARSHAL], cases: ['II', 'III'], caseOf: 'FLIGHT' },
+  TO_APPROACH:          { label: 'TO APPR',              trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_MARSHAL], cases: ['II', 'III'], caseOf: 'FLIGHT' },
+  CASE_I_TO_PRIFLY:     { label: 'SGNL C',               trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_MARSHAL], cases: ['I'], caseOf: 'FLIGHT' },
+  RETURN_TO_STACK:      { label: 'BACK TO STACK',        trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_MARSHAL, ROLES.CV_APP], cases: ['II', 'III'], caseOf: 'FLIGHT' },
+  ABORT_TO_STACK:       { label: 'ABORT TO CASE II/III', trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_MARSHAL], cases: ['II', 'III'], caseOf: 'SHIP' },
   // crc-sync docs/adr/0157: the end of an approach.
-  TRAPPED:              { label: 'TRAPPED',              trigger: 'CONTROLLER_INITIATED', from: ['CV_APP1', 'CV_APP2'], cases: ['II', 'III'], caseOf: 'FLIGHT' },
-  BOLTER:               { label: 'BOLTER',               trigger: 'CONTROLLER_INITIATED', from: ['CV_APP1', 'CV_APP2'], cases: ['II', 'III'], caseOf: 'FLIGHT' },
-  CASE_I_TRAPPED:       { label: 'TRAPPED',              trigger: 'CONTROLLER_INITIATED', from: ['CV_PRIFLY'], cases: ['I'], caseOf: 'FLIGHT' },
-  CASE_I_BOLTER:        { label: 'BOLTER',               trigger: 'CONTROLLER_INITIATED', from: ['CV_PRIFLY'], cases: ['I'], caseOf: 'FLIGHT' },
+  TRAPPED:              { label: 'TRAPPED',              trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_APP], cases: ['II', 'III'], caseOf: 'FLIGHT' },
+  BOLTER:               { label: 'BOLTER',               trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_APP], cases: ['II', 'III'], caseOf: 'FLIGHT' },
+  CASE_I_TRAPPED:       { label: 'TRAPPED',              trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_PRIFLY], cases: ['I'], caseOf: 'FLIGHT' },
+  CASE_I_BOLTER:        { label: 'BOLTER',               trigger: 'CONTROLLER_INITIATED', from: [ROLES.CV_PRIFLY], cases: ['I'], caseOf: 'FLIGHT' },
 };
 
 // crc-sync docs/adr/0126: an ARRIVAL NLA that LC's pattern cells (9J-ENTRY, 9J-OPTION) turned towards the pattern, keyed
@@ -158,45 +161,45 @@ export function nlaLabelFor(state, stripType = 'DEPARTURE') {
 // TOFI_OP_KINDS below — the tables are still worth holding to the authority tables,
 // and the function is still what makes them testable.
 export const DEPARTURE_STATE_OWNERS = {
-  PROPOSED:          ['OPS'],
-  PENDING_CLEARANCE: ['CD'],
-  CLEARED:           ['CD'],
-  HELD:              ['CD', 'GC'],
-  PUSHBACK:          ['GC'],
-  TAXI:              ['GC'],
-  RUNWAY_QUEUE:      ['LC'],
-  LUAW:              ['LC'],
-  DEPARTED:          ['LC'],
-  HANDED_OFF:        ['AP', 'CTR', 'LC'], // docs/adr/0022 bug fix; LC drops its copy (DES-ROLES §4.6) — mirrors the authority tables exactly
+  PROPOSED:          [ROLES.OPS],
+  PENDING_CLEARANCE: [ROLES.CD],
+  CLEARED:           [ROLES.CD],
+  HELD:              [ROLES.CD, ROLES.GC],
+  PUSHBACK:          [ROLES.GC],
+  TAXI:              [ROLES.GC],
+  RUNWAY_QUEUE:      [ROLES.LC],
+  LUAW:              [ROLES.LC],
+  DEPARTED:          [ROLES.LC],
+  HANDED_OFF:        [ROLES.AP, ROLES.CTR, ROLES.LC], // docs/adr/0022 bug fix; LC drops its copy (DES-ROLES §4.6) — mirrors the authority tables exactly
 };
 
 // [SOURCE-DEFINED] ARRIVAL lifecycle authority (docs/adr/0008/0010). CTR
 // added to INBOUND (WP4A, docs/adr/0014) — mirrors the authority tables exactly.
 export const ARRIVAL_STATE_OWNERS = {
-  INBOUND:         ['AP', 'CTR'],
-  HANDED_TO_TOWER: ['LC'],
-  TRAFFIC_PATTERN: ['LC'], // crc-sync docs/adr/0126
-  FINAL:           ['LC'],
-  LANDED:          ['LC'],
-  TAXI_IN:         ['GC'],
+  INBOUND:         [ROLES.AP, ROLES.CTR],
+  HANDED_TO_TOWER: [ROLES.LC],
+  TRAFFIC_PATTERN: [ROLES.LC], // crc-sync docs/adr/0126
+  FINAL:           [ROLES.LC],
+  LANDED:          [ROLES.LC],
+  TAXI_IN:         [ROLES.GC],
 };
 
 // [SOURCE-DEFINED] OVERFLIGHT lifecycle authority (docs/adr/0087) — mirrors the authority tables exactly.
 export const OVERFLIGHT_STATE_OWNERS = {
-  INBOUND:    ['AP', 'CTR'],
-  IN_SECTOR:  ['AP', 'CTR'],
-  HANDED_OFF: ['AP', 'CTR'],
+  INBOUND:    [ROLES.AP, ROLES.CTR],
+  IN_SECTOR:  [ROLES.AP, ROLES.CTR],
+  HANDED_OFF: [ROLES.AP, ROLES.CTR],
 };
 
 // [SOURCE-DEFINED] — the guide's own mission lifecycle (the lifecycle list
 // under §3.4's [SOURCE-DEFINED] heading). WP4A second slice, mirroring crc-sync's MISSION_STATE_OWNERS (authority/strip-types/mission.js) exactly.
 // AIC/JTAC deliberately absent — see that module's own comment.
 export const MISSION_STATE_OWNERS = {
-  TASKED:      ['TAC_C2', 'GCI'],
-  AIRBORNE:    ['TAC_C2', 'GCI'],
-  ON_STATION:  ['TAC_C2', 'GCI'],
-  OFF_STATION: ['TAC_C2', 'GCI'],
-  RTB:         ['TAC_C2', 'GCI'],
+  TASKED:      [ROLES.TAC_C2, ROLES.GCI],
+  AIRBORNE:    [ROLES.TAC_C2, ROLES.GCI],
+  ON_STATION:  [ROLES.TAC_C2, ROLES.GCI],
+  OFF_STATION: [ROLES.TAC_C2, ROLES.GCI],
+  RTB:         [ROLES.TAC_C2, ROLES.GCI],
 };
 
 // WP4A (docs/adr/0015) — client mirror of coordination.js's primitive
@@ -227,13 +230,13 @@ export const COORDINATION_ELIGIBLE_STATES = { ARRIVAL: 'INBOUND', DEPARTURE: 'HA
 export const TOFI_ELIGIBLE_STATES = { DEPARTURE: 'HANDED_OFF', ARRIVAL: 'INBOUND', OVERFLIGHT: 'IN_SECTOR' };
 
 // The carrier's three strip types — mirrors the authority tables exactly (crc-sync docs/adr/0074).
-export const LAUNCH_STATE_OWNERS = { ON_DECK: ['CV_PRIFLY'], CV_AIRBORNE: ['CV_DEP'], KILO: ['CV_DEP'] };
+export const LAUNCH_STATE_OWNERS = { ON_DECK: [ROLES.CV_PRIFLY], CV_AIRBORNE: [ROLES.CV_DEP], KILO: [ROLES.CV_DEP] };
 export const RECOVERY_STATE_OWNERS = {
-  STACK: ['CV_MARSHAL'], COMMENCED: ['CV_MARSHAL'], FINAL_APPROACH: ['CV_APP1', 'CV_APP2'], DIRTY: ['CV_APP1', 'CV_APP2'],
-  BULLSEYE: ['CV_APP1', 'CV_APP2'], CV_PATTERN: ['CV_APP1', 'CV_APP2'], SIGNAL_CHARLIE: ['CV_PRIFLY'],
+  STACK: [ROLES.CV_MARSHAL], COMMENCED: [ROLES.CV_MARSHAL], FINAL_APPROACH: [ROLES.CV_APP], DIRTY: [ROLES.CV_APP],
+  BULLSEYE: [ROLES.CV_APP], CV_PATTERN: [ROLES.CV_APP], SIGNAL_CHARLIE: [ROLES.CV_PRIFLY],
 };
 // FINAL is PAR's only (crc-sync docs/adr/0156 took the carrier off it).
-export const FINAL_STATE_OWNERS = { ON_FINAL: ['PAR'], BOLTER_WAVEOFF: ['PAR'] };
+export const FINAL_STATE_OWNERS = { ON_FINAL: [ROLES.PAR], BOLTER_WAVEOFF: [ROLES.PAR] };
 
 // crc-sync docs/adr/0146: a VFR strip has no state owners; its holder works it (authority family `ownerWorksEveryState`).
 export const VFR_STATE_OWNERS = {};
@@ -246,15 +249,18 @@ export const STATE_OWNERS_BY_STRIP_TYPE = {
 };
 
 /**
+ * The owners name roles (DES-ROLES §4.2): the acting Position's role is looked up in the snapshot's topology, and a
+ * Position the topology does not name has no role and owns nothing.
  * @param {string} actingPositionId
- * @param {string} role
+ * @param {string} stripType
  * @param {string} state — the Strip's CURRENT state (the one being advanced FROM)
  * @returns {boolean}
  */
 export function canActOnState(actingPositionId, stripType, state) {
   if (HOLDER_WORKS_EVERY_STATE[stripType]) return HOLDER_WORKS_EVERY_STATE[stripType].includes(state);
   const owners = (STATE_OWNERS_BY_STRIP_TYPE[stripType] || {})[state];
-  return !!owners && owners.includes(actingPositionId);
+  const role = roleOf(actingPositionId);
+  return !!owners && role !== null && owners.includes(role);
 }
 
 export const DOUBLE_TAP_MS = 400;

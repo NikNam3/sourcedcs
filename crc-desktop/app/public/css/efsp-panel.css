@@ -1435,7 +1435,7 @@
 /* §9.4 (crc-sync's docs/adr/0062): the MTR group starts its own row, so it
    lines up Strip to Strip. Every group begins with 9G-MTR (strip-fields.js). */
 .efsp-strip-fields > .efsp-field:has(> .efsp-block-9G-MTR) { grid-column-start: 1; }
-/* A Position's fixed rows (strip-fields.js FACE_ROW_STARTS_BY_POSITION): the row's first field starts in column 1. */
+/* A Position's fixed rows (strip-fields.js FACE_ROW_STARTS_BY_ROLE): the row's first field starts in column 1. */
 .efsp-strip-fields > .efsp-field.efsp-field-row-start { grid-column-start: 1; }
 .efsp-strip .efsp-block-label {
   display: flex;

@@ -1,10 +1,14 @@
 'use strict';
 
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
+
 // Divert, the pure half (crc-sync docs/adr/0111): who may, on which Strips, and the form's fields. No DOM and no sockets.
-// The server is the gate; this decides what to offer and why an item is greyed. DIVERT_POSITIONS and DIVERTABLE_STATES
+// The server is the gate; this decides what to offer and why an item is greyed. DIVERT_ROLES and DIVERTABLE_STATES
 // mirror crc-sync's AP_CTR_ONLY_OP_KINDS grant and board/ops/divert.js; crc-desktop/tests/efsp-divert-rules.test.mjs holds them.
 
-export const DIVERT_POSITIONS = ['AP', 'CTR'];
+// Roles (DES-ROLES §4.2): the Strip's owner counts by its role.
+export const DIVERT_ROLES = [ROLES.AP, ROLES.CTR];
 
 /** Per strip type, the states a Divert applies to (crc-sync board/ops/divert.js's DIVERTABLE). */
 export const DIVERTABLE_STATES = { OVERFLIGHT: ['INBOUND', 'IN_SECTOR'], ARRIVAL: ['INBOUND'] };
@@ -26,7 +30,7 @@ export const DIVERT_FIELDS = [
  * A departure is listed greyed with its reason; an open exchange greys it with the way out.
  */
 export function divertOffer(strip) {
-  if (!strip || !DIVERT_POSITIONS.includes(strip.ownerPositionId)) return null;
+  if (!strip || !DIVERT_ROLES.includes(roleOf(strip.ownerPositionId))) return null;
   if (strip.stripType === 'DEPARTURE') {
     return strip.state === 'DROPPED' ? null : { enabled: false, reason: 'a departure does not divert' };
   }

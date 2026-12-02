@@ -1,7 +1,10 @@
 'use strict';
 
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
+
 // The single frequency approach on the client (crc-sync docs/adr/0117, superseding the SFA parts of 0075 and 0093).
-// Pure: it imports nothing and keeps no state, so node:test imports it directly.
+// Pure: it keeps no state and reads only a Position's role (facility-topology.js), so node:test imports it directly.
 //
 // No SFA Position and no rotation record. AP files an arrival on a frequency Rack of its SFA Bay, which assigns the
 // flight that frequency (the server writes it); at least five frequencies, three of them rotating between AP and PAR,
@@ -13,9 +16,10 @@
 // Two small drift-tested mirrors of crc-sync's tables (tests/efsp-sfa-client.test.mjs): who may hand an arrival to the
 // final controller, and the handoff's label. The server is the authority; these only decide what is OFFERED.
 
-// INCIRLIK_CAPABILITIES' `handsOffToFinal` and `receivesFinal` columns, and par-final.js's PAR_HANDOFF label.
-export const FINAL_HANDOFF_SENDERS = ['AP'];
-export const FINAL_RECEIVER = 'PAR';
+// INCIRLIK_CAPABILITIES' `handsOffToFinal` and `receivesFinal` columns, and par-final.js's PAR_HANDOFF label. Roles
+// (DES-ROLES §4.2): a Strip's owner counts by its role, and the receiver is the Position with FINAL_RECEIVER_ROLE.
+export const FINAL_HANDOFF_SENDERS = [ROLES.AP];
+export const FINAL_RECEIVER_ROLE = ROLES.PAR;
 export const FINAL_HANDOFF_LABEL = 'Hand off to PAR';
 // crc-sync sfa.js's SFA_USE (the facility config's pool `use`).
 export const SFA_USE = Object.freeze({ ROTATION: 'ROTATION', INITIAL_CONTACT: 'INITIAL_CONTACT', SPARE: 'SPARE' });
@@ -54,12 +58,12 @@ export function sfaRows(bay, strips, flightDataOf) {
   return bay.sfaPool.map(p => {
     let positionId = null;
     if (p.use === SFA_USE.ROTATION) {
-      const atReceiver = (strips || []).some(s => {
-        if (s.ownerPositionId !== FINAL_RECEIVER || s.state === 'DROPPED') return false;
+      const atReceiver = (strips || []).find(s => {
+        if (roleOf(s.ownerPositionId) !== FINAL_RECEIVER_ROLE || s.state === 'DROPPED') return false;
         const fd = flightDataOf(s.flightDataId);
         return !!(fd && fd.comms && fd.comms.workingFrequencyMhz === p.mhz);
       });
-      positionId = atReceiver ? FINAL_RECEIVER : bay.positionId;
+      positionId = atReceiver ? atReceiver.ownerPositionId : bay.positionId;
     }
     return { rackId: p.rackId, mhz: p.mhz, text: sfaFrequencyText(p.mhz), use: p.use, positionId };
   });
@@ -73,15 +77,21 @@ export function sfaRows(bay, strips, flightDataOf) {
  */
 export function finalHandoffOffered(strip, flightData, signedOnIds, bay) {
   if (!bay || !strip || strip.stripType !== 'ARRIVAL' || strip.state !== 'INBOUND') return false;
-  if (!FINAL_HANDOFF_SENDERS.includes(strip.ownerPositionId)) return false;
+  if (!FINAL_HANDOFF_SENDERS.includes(roleOf(strip.ownerPositionId))) return false;
   if (!(signedOnIds || []).includes(strip.ownerPositionId)) return false;
   const mhz = flightData && flightData.comms ? flightData.comms.workingFrequencyMhz : null;
   const entry = sfaPoolEntryForFrequency(mhz, bay);
   return !!entry && entry.use === SFA_USE.ROTATION;
 }
 
-/** The transfer the button sends: into the receiver's Bay that implies ON_FINAL, or null when this Facility has none. */
+/**
+ * The transfer the button sends: into the receiver's Bay that implies ON_FINAL, or null when this Facility has none. The
+ * receiver is the Position with FINAL_RECEIVER_ROLE whose Bay it is; several such Bays are a choice this button does not
+ * make (no silent pick), so it is not offered then.
+ */
 export function finalHandoffOp(bays, facilityId) {
-  const bay = (bays || []).find(b => b.positionId === FINAL_RECEIVER && b.impliesState === 'ON_FINAL' && (!facilityId || !b.facilityId || b.facilityId === facilityId));
-  return bay ? { kind: 'TransferStrip', toPositionId: FINAL_RECEIVER, bayId: bay.bayId, rackId: (bay.rackIds && bay.rackIds[0]) || 'main' } : null;
+  const candidates = (bays || []).filter(b => roleOf(b.positionId) === FINAL_RECEIVER_ROLE && b.impliesState === 'ON_FINAL' && (!facilityId || !b.facilityId || b.facilityId === facilityId));
+  if (candidates.length !== 1) return null;
+  const bay = candidates[0];
+  return { kind: 'TransferStrip', toPositionId: bay.positionId, bayId: bay.bayId, rackId: (bay.rackIds && bay.rackIds[0]) || 'main' };
 }

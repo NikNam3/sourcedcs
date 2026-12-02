@@ -3,7 +3,7 @@ import { getSetting, registerSettingsTab } from '../../settings-registry.js';
 import { toggleDockPanel, isDockPanelOpen } from '../../dock-handle.js';
 import { conformanceAlertsForFlightData, getEfspFlightData, getEfspStrip } from './efsp-state.js';
 import { getActingPositions, sendEfspMutation, sendEfspRunwayStatusMutation } from './efsp-ws.js';
-import { RUNWAY_STATUS_ACTION_OWNERS } from './runway-status-rules.js';
+import { runwayStatusOwns } from './runway-status-rules.js';
 import { onEfspChanged } from './efsp-change-bus.js';
 import { parFinalApproaches, parSampleTimes, parSamples, parSampleFor } from './par-samples.js';
 import {
@@ -432,8 +432,7 @@ function _renderTerminals(sample) {
 /** The Position this session acts as that may set the approach values at the header's Facility, or null (the mirror of SetParApproach's owners). */
 function _valueSetter(ctx) {
   if (!ctx) return null;
-  const owners = RUNWAY_STATUS_ACTION_OWNERS.SetParApproach || [];
-  return getActingPositions(ctx.facilityId).find(p => owners.includes(p)) || null;
+  return getActingPositions(ctx.facilityId).find(p => runwayStatusOwns(p, 'SetParApproach')) || null;
 }
 
 function _renderValues(ctx) {

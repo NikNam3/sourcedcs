@@ -1,6 +1,8 @@
 'use strict';
 import { getActingPositions, sendEfspCarrierMutation } from './efsp-ws.js';
 import { getEfspCarrier } from './carrier-state.js';
+import { roleOf } from './facility-topology.js';
+import { ROLES } from './roles.js';
 
 // Who may do what on the carrier, as this controller's signed-on Positions allow it, and the one way a carrier op is sent.
 // Split out of carrier-panel.js so the Strip panel's carrier surfaces and the carrier management panel share it without
@@ -10,25 +12,28 @@ import { getEfspCarrier } from './carrier-state.js';
 // convenience: the server's predicates are the authority.
 //   editsCarrierState  the carrier management panel (crc-sync docs/adr/0113, decisions H119): PriFly and the Marshal
 //   sequencesStack     who lands in which slot: the Marshal
+// Keyed by role (DES-ROLES §4.2): CV_APP is both approach lanes.
 export const CARRIER_CAPABILITIES = {
-  CV_MARSHAL: { editsCarrierState: true,  sequencesStack: true },
-  CV_PRIFLY:  { editsCarrierState: true,  sequencesStack: false },
-  CV_APP1:    { editsCarrierState: false, sequencesStack: false },
-  CV_APP2:    { editsCarrierState: false, sequencesStack: false },
-  CV_DEP:     { editsCarrierState: false, sequencesStack: false },
+  [ROLES.CV_MARSHAL]: { editsCarrierState: true,  sequencesStack: true },
+  [ROLES.CV_PRIFLY]:  { editsCarrierState: true,  sequencesStack: false },
+  [ROLES.CV_APP]:     { editsCarrierState: false, sequencesStack: false },
+  [ROLES.CV_DEP]:     { editsCarrierState: false, sequencesStack: false },
 };
 
-/** The signed-on CV Position that has this capability, or null. Pure over `signedOnIds`. */
+const _capsOf = (id) => CARRIER_CAPABILITIES[roleOf(id)] || null;
+
+/** The signed-on CV Position whose role has this capability, or null. Pure over `signedOnIds` and the topology. */
 export function carrierActingFor(capability, signedOnIds) {
   for (const id of signedOnIds || []) {
-    if (CARRIER_CAPABILITIES[id] && CARRIER_CAPABILITIES[id][capability]) return id;
+    const caps = _capsOf(id);
+    if (caps && caps[capability]) return id;
   }
   return null;
 }
 
 /** This controller's signed-on Positions at the CARRIER Facility. */
 export function signedOnCarrierIds() {
-  return getActingPositions('CARRIER').filter(id => CARRIER_CAPABILITIES[id]);
+  return getActingPositions('CARRIER').filter(id => _capsOf(id));
 }
 
 /** Sends one carrier op as the signed-on Position that has the capability. False (nothing sent) when none does. */

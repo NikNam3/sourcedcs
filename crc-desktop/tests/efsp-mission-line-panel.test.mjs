@@ -19,6 +19,7 @@ import './helpers/client-env.mjs';
 import domStub from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { panelFacade } from './helpers/panel-facade.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const { makeElement } = domStub;
 
@@ -73,6 +74,7 @@ async function mountPanel({ signedOn = ['TAC_C2'], strips = [], flightDataList =
   };
 
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const state = await g.import('panels/efsp/efsp-state.js');
   const ws = await g.import('panels/efsp/efsp-ws.js');
   const sandbox = await panelFacade(g);

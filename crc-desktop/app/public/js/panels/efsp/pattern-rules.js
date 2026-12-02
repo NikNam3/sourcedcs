@@ -1,11 +1,14 @@
 'use strict';
 
-// LC's pattern work on its ordinary Strips (crc-sync docs/adr/0126, decisions H149, H150 TWR-Q1 a). Pure, imports nothing:
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
+
+// LC's pattern work on its ordinary Strips (crc-sync docs/adr/0126, decisions H149, H150 TWR-Q1 a). Pure but for the role lookup:
 // what the Strip's tab says and which ⋯ items the tower is offered. crc-sync board/ops/pattern.js is authoritative; the
 // tables here mirror it (tests/efsp-twr-pattern.test.mjs holds them to the server's CONVERSIONS).
 
-/** The one Position holding crc-sync's PATTERN_OP_KINDS (authority/positions/civil-atc.js): the tower. */
-export const PATTERN_POSITION = 'LC';
+/** The one role holding crc-sync's PATTERN_OP_KINDS (authority/positions/civil-atc.js): the tower (DES-ROLES §4.2). */
+export const PATTERN_ROLE = ROLES.LC;
 
 /** The ARRIVAL state LC's Pattern Bay implies: the flight is in the visual pattern. */
 export const PATTERN_STATE = 'TRAFFIC_PATTERN';
@@ -39,7 +42,7 @@ export const VFR_PATTERN_MOVES = {
 
 /** The pattern conversion ops offered on `strip` to `acting` (the Position the controller acts as on it), in order. */
 export function patternConversionsFor(strip, acting) {
-  if (!strip || !acting || acting !== strip.ownerPositionId || acting !== PATTERN_POSITION) return [];
+  if (!strip || !acting || acting !== strip.ownerPositionId || roleOf(acting) !== PATTERN_ROLE) return [];
   if (strip.stripType === 'VFR') {
     if (strip.state === 'DROPPED') return [];
     return Object.entries(VFR_PATTERN_MOVES).map(([kind, c]) => ({ kind, label: c.label, title: c.title }));

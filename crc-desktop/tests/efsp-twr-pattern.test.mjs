@@ -7,12 +7,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as serverConfig from './helpers/server-config.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The rules read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 import { CYCLE_BLOCKS, isCycleBlock, cycleBlockLabel, nextCycleValue, BLOCK_MAPS } from '../app/public/js/panels/efsp/strip-template.js';
 import { ARRIVAL_PATTERN_NLA_LABELS, nlaButtonLabel } from '../app/public/js/panels/efsp/efsp-nla.js';
 import { compactBlocksFor } from '../app/public/js/panels/efsp/strip-fields.js';
 import {
-  PATTERN_POSITION, PATTERN_STATE, PATTERN_CONVERSIONS, patternConversionsFor, patternConversionBlockedBy, stateDisplayLabel,
+  PATTERN_ROLE, PATTERN_STATE, PATTERN_CONVERSIONS, patternConversionsFor, patternConversionBlockedBy, stateDisplayLabel,
 } from '../app/public/js/panels/efsp/pattern-rules.js';
 
 const require = createRequire(import.meta.url);
@@ -76,8 +81,7 @@ test('Closed traffic and Leave pattern mirror crc-sync\'s conversions, and only 
   }
   assert.deepEqual(Object.keys(PATTERN_CONVERSIONS).sort(), Object.keys(serverOps.CONVERSIONS).sort());
   assert.deepEqual(Object.keys(PATTERN_CONVERSIONS).sort(), [...opKinds.PATTERN_OP_KINDS].sort());
-  const holders = serverConfig.shippedPositionIds().filter(p => opKinds.PATTERN_OP_KINDS.some(k => permission.canMutate(p, k)));
-  assert.deepEqual(holders, [PATTERN_POSITION]);
+  assert.deepEqual(serverConfig.shippedRolesWhere(p => opKinds.PATTERN_OP_KINDS.some(k => permission.canMutate(p, k))), [PATTERN_ROLE]);
 });
 
 test('the ⋯ items: offered to LC holding the Strip, in the right state only; an open exchange blocks them', () => {

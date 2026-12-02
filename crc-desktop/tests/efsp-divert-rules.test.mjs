@@ -5,14 +5,18 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as D from '../app/public/js/panels/efsp/divert-rules.js';
 import * as serverConfig from './helpers/server-config.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The rules read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 const require = createRequire(import.meta.url);
 const permission = serverConfig.permission;
 const divertOp = require('../../crc-sync/src/efsp/board/ops/divert.js');
 
-test('DIVERT_POSITIONS are exactly the Positions the server grants Divert', () => {
-  const holders = serverConfig.shippedPositionIds().filter((id) => permission.opsOf(id).has('Divert'));
-  assert.deepEqual([...D.DIVERT_POSITIONS].sort(), holders.sort());
+test('DIVERT_ROLES are exactly the roles the server grants Divert', () => {
+  assert.deepEqual([...D.DIVERT_ROLES].sort(), serverConfig.shippedRolesWhere((id) => permission.opsOf(id).has('Divert')));
   assert.equal(divertOp.kind, 'Divert');
 });
 

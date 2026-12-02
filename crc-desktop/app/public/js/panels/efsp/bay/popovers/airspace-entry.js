@@ -2,7 +2,7 @@
 import { forceCaps } from '../../../../force-caps.js';
 import { getActingPositions, sendEfspMutation } from '../../efsp-ws.js';
 import { getAllEfspAirspaces, getEfspStrip } from '../../efsp-state.js';
-import { AIRSPACE_ENTRY_POSITIONS, CONVERT_TO_ARRIVAL_POSITIONS } from '../authority-mirror.js';
+import { approvesAirspaceEntry, convertsToArrival } from '../authority-mirror.js';
 import { _isRejectedCoordinationReplica } from '../coordination-rules.js';
 import { _resolveActingPositionId } from '../dispatch.js';
 import { openPopover } from '../popover-portal.js';
@@ -23,7 +23,7 @@ export function _setPendingConvertStripId(v) { _pendingConvertStripId = v; }
 /** Whether this client should offer Convert to Arrival at all (the button may still render disabled for an open link). */
 export function _canConvertToArrival(strip) {
   if (strip.stripType !== 'DEPARTURE' || strip.state !== 'HANDED_OFF') return false;
-  if (!CONVERT_TO_ARRIVAL_POSITIONS.includes(strip.ownerPositionId)) return false;
+  if (!convertsToArrival(strip.ownerPositionId)) return false;
   if (!getActingPositions().includes(strip.ownerPositionId)) return false;
   return !_isRejectedCoordinationReplica(strip);
 }
@@ -32,7 +32,7 @@ export function _canConvertToArrival(strip) {
 // loaded before this file. They are per-Position now, not only per-strip-type.
 
 export function _canApproveAirspaceEntry(strip) {
-  if (!AIRSPACE_ENTRY_POSITIONS.includes(strip.ownerPositionId)) return false;
+  if (!approvesAirspaceEntry(strip.ownerPositionId)) return false;
   if (_isRejectedCoordinationReplica(strip)) return false;
   return !!_resolveActingPositionId(strip);
 }

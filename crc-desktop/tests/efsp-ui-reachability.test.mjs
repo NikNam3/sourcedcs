@@ -22,12 +22,16 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { BLOCK_MAPS, isBlockEditable, enumSelectOptionsFor, isBooleanToggleBlock } from '../app/public/js/panels/efsp/strip-template.js';
-import { COMPACT_BLOCKS_BY_POSITION, compactBlocksFor as _compactBlocksFor } from '../app/public/js/panels/efsp/strip-fields.js';
+import { COMPACT_BLOCKS_BY_ROLE, compactBlocksFor as _compactBlocksFor } from '../app/public/js/panels/efsp/strip-fields.js';
 import { INDICATOR_ORDER } from '../app/public/js/panels/efsp/strip-alerts.js';
 import { HAND_BACK_TO, TOFI_ANSWERED_BY } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
 import * as domStub from './helpers/dom-stub.js';
 import * as serverConfig from "./helpers/server-config.mjs";
 import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+
+// The field lists and the mirrors read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 const require = createRequire(import.meta.url);
 
@@ -97,7 +101,7 @@ function compactBlocksFor(stripType, positionId, flightData) {
 // strip-fields.js is a plain module; reading it directly is the source of truth.
 function positionsFor(stripType) {
   if (stripType === 'MISSION') return ['TAC_C2'];
-  return [...Object.keys(COMPACT_BLOCKS_BY_POSITION[stripType] || {}), 'NOLIST'];
+  return [...Object.keys(COMPACT_BLOCKS_BY_ROLE[stripType] || {}), 'NOLIST'];
 }
 
 /**

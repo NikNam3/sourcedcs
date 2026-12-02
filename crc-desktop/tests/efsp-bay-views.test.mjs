@@ -14,6 +14,11 @@ import * as serverConfig from "./helpers/server-config.mjs";
 import * as V from '../app/public/js/panels/efsp/bay-views.js';
 import { applyEfspSnapshot } from '../app/public/js/panels/efsp/efsp-state.js';
 import { setEfspSender, sendEfspSetPositions } from '../app/public/js/panels/efsp/efsp-ws.js';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The SFA rules read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 
 const require = createRequire(import.meta.url);
 const facilityConfig = serverConfig.facilityConfig;

@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 
 // crc-sync docs/adr/0156 on the client: the carrier items of a Strip's menu and the carrier create form's seed (two leaves).
 const { carrierMenuItems } = await import('../app/public/js/panels/efsp/carrier-menu-rules.js');
+const { setFacilityTopology } = await import('../app/public/js/panels/efsp/facility-topology.js');
+const { shippedTopology } = await import('./helpers/topology-fixture.mjs');
+// The Marshal is found by its role (DES-ROLES §4.2), from the snapshot's topology.
+setFacilityTopology(shippedTopology());
 const { carrierCreateSeed, isCarrierOrigin } = await import('../app/public/js/panels/efsp/panel/carrier-create.js');
 
 const rec = (state, owner = 'CV_MARSHAL') => ({ stripType: 'CV_RECOVERY', state, ownerPositionId: owner });

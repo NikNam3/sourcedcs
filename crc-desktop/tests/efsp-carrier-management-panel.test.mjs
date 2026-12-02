@@ -11,6 +11,11 @@ import * as state from '../app/public/js/panels/efsp/carrier-state.js';
 import { initCarrierManagementPanel, renderCarrierManagement } from '../app/public/js/panels/efsp/carrier-management-panel.js';
 import { setEfspSender, sendEfspSetPositions } from '../app/public/js/panels/efsp/efsp-ws.js';
 import * as serverConfig from './helpers/server-config.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The carrier capabilities are keyed by role (DES-ROLES §4.2), read through the snapshot's topology.
+setFacilityTopology(shippedTopology());
 
 const require = createRequire(import.meta.url);
 const { CarrierStore } = require('../../crc-sync/src/efsp/carrier-store.js');

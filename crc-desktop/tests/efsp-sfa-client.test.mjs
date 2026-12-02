@@ -6,6 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../app/public/js/panels/efsp/sfa-state.js';
 import * as serverConfig from './helpers/server-config.mjs';
+import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+// The rules read a Position's role from the snapshot's topology (DES-ROLES §4.2).
+setFacilityTopology(shippedTopology());
 import { CONVERSIONS } from '../../crc-sync/src/efsp/par-final.js';
 import { SFA_USE } from '../../crc-sync/src/efsp/sfa.js';
 const permission = serverConfig.permission;
@@ -15,11 +20,10 @@ const bays = () => facilityConfig.getAllBays('INCIRLIK');
 const sfaBay = () => S.sfaBayOf(bays(), 'INCIRLIK');
 
 test('drift: who hands off to the final, who receives it, the label and the pool uses are the server\'s', () => {
-  // The server names roles (DES-ROLES §4.2): the shipped Incirlik Positions holding them.
-  const incirlik = facilityConfig.getPositionSet('INCIRLIK');
-  assert.deepEqual([...S.FINAL_HANDOFF_SENDERS].sort(), incirlik.filter(id => permission.canHandOffToFinal(id)).sort());
-  const receivers = incirlik.filter(id => permission.capabilitiesFor(id) && permission.capabilitiesFor(id).capabilities.receivesFinal === true);
-  assert.deepEqual([S.FINAL_RECEIVER], receivers);
+  // Both sides name roles (DES-ROLES §4.2).
+  assert.deepEqual([...S.FINAL_HANDOFF_SENDERS].sort(), serverConfig.shippedRolesWhere(id => permission.canHandOffToFinal(id)));
+  const receivers = serverConfig.shippedRolesWhere(id => permission.capabilitiesFor(id) && permission.capabilitiesFor(id).capabilities.receivesFinal === true);
+  assert.deepEqual([S.FINAL_RECEIVER_ROLE], receivers);
   assert.equal(S.FINAL_HANDOFF_LABEL, CONVERSIONS.PAR_HANDOFF.label);
   assert.deepEqual(S.SFA_USE, SFA_USE);
 });

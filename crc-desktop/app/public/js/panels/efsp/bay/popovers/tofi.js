@@ -3,7 +3,7 @@ import { forceCaps } from '../../../../force-caps.js';
 import { TOFI_ELIGIBLE_STATES } from '../../efsp-nla.js';
 import { getActingPositions, sendEfspMutation } from '../../efsp-ws.js';
 import { getEfspFlightData, getEfspStrip } from '../../efsp-state.js';
-import { TOFI_ANSWERED_BY, TOFI_COUNTERPARTS } from '../authority-mirror.js';
+import { tofiAnswerersFor, TOFI_COUNTERPARTS } from '../authority-mirror.js';
 import { _isRejectedCoordinationReplica } from '../coordination-rules.js';
 import { _resolveActingPositionId, _swallowRepeatAdvance } from '../dispatch.js';
 import { openPopover, _sendFromPopover } from '../popover-portal.js';
@@ -73,10 +73,14 @@ export function _canMarkTofiEntered(strip) {
   return !!(flightData && flightData.tofi && flightData.tofi.pendingSeparationRegime);
 }
 
-/** The Position a TOFI answer is sent as: the owner's TOFI answerer when this controller holds it, else the usual resolution. */
+/**
+ * The Position a TOFI answer is sent as: the owner's TOFI answerer when this controller holds exactly one, else the usual
+ * resolution (holding several is not a pick this makes).
+ */
 function _tofiActingPositionId(strip) {
-  const answerer = strip.stripType === 'MISSION' ? TOFI_ANSWERED_BY[strip.ownerPositionId] : null;
-  if (answerer && getActingPositions().includes(answerer)) return answerer;
+  const answerers = strip.stripType === 'MISSION' ? tofiAnswerersFor(strip.ownerPositionId) : [];
+  const held = answerers.filter(a => getActingPositions().includes(a));
+  if (held.length === 1) return held[0];
   return _resolveActingPositionId(strip);
 }
 

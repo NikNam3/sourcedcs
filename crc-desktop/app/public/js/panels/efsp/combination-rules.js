@@ -1,15 +1,33 @@
 'use strict';
 
+import { ROLES } from './roles.js';
+import { roleOf } from './facility-topology.js';
+
 // A controller holding LC with GC or CD, and the frequencies of a Position (crc-sync docs/adr/0105, H104). Pure: no DOM,
 // no state. The server sends each Position's `frequencies` and `combinedWith` (the other Positions whose Primary is the same
 // controller); this turns them into the words the panel shows. Warn, never block. The rules behind it (FAA JO 7210.3
 // ¶2-6-5b/c, ¶2-6-12, by analogy) are in ADR 0105 and the usage guide; the screen shows only frequencies and problems (T26).
 
-export const LOCAL_POSITION = 'LC';
-// docs/adr/0110: every Incirlik Position but LC (crc-sync's combination.js NON_LOCAL; a parity test keeps them equal).
+// Roles, never Position ids (docs/wip/DES-ROLES.md §4.2): a Position counts by its role (facility-topology.js roleOf).
+export const LOCAL_ROLE = ROLES.LC;
+// docs/adr/0110: every field role but LC (crc-sync's combination.js NON_LOCAL; a parity test keeps them equal).
 // OPS, CD and GC are the tower's non-local functions (¶2-6-5b); AP and PAR are radar approach (¶2-6-12).
-export const NON_LOCAL = ['OPS', 'CD', 'GC', 'AP', 'PAR'];
+export const NON_LOCAL = [ROLES.OPS, ROLES.CD, ROLES.GC, ROLES.AP, ROLES.PAR];
 const LUAW_STATES = ['RUNWAY_QUEUE', 'LUAW'];
+
+const _isLocal = (id) => roleOf(id) === LOCAL_ROLE;
+const _isNonLocal = (id) => NON_LOCAL.includes(roleOf(id));
+
+/**
+ * True when `positionId` with the Positions it is combined with makes the combination that carries a warning: an LC-role
+ * Position with a non-local one, either way round (crc-sync docs/adr/0105, 0110). A Position the topology does not name
+ * has no role and makes none.
+ */
+export function isCombinedAtLocal(positionId, combinedIds) {
+  const others = combinedIds || [];
+  if (_isLocal(positionId)) return others.some(_isNonLocal);
+  return _isNonLocal(positionId) && others.some(_isLocal);
+}
 
 /** "GND 275.8" for one entry. */
 export function formatFrequency(f) {
@@ -39,19 +57,21 @@ export function luawInUse(strips, facilityId) {
 }
 
 /**
- * The combination this controller holds at a Facility, or null: LC with any non-local Position, from the Positions the controller
- * acts at and what each says it is combined with.
+ * The combination this controller holds at a Facility, or null: every held LC-role Position with every held non-local one
+ * an LC-role Position says it is combined with, in the Facility's `positions` order (crc-sync combination.js's shape).
  * @param {object[]} positions the Facility's Position entries ({positionId, frequencies, combinedWith})
  * @param {string[]} acting the Positions this controller holds
  * @returns {{positions:string[], with:string[], frequencies:object[]}|null} frequencies tagged with positionId
  */
 export function combinationOf(positions, acting) {
   const byId = new Map((positions || []).map(p => [p.positionId, p]));
-  const lc = byId.get(LOCAL_POSITION);
-  if (!lc || !acting.includes(LOCAL_POSITION)) return null;
-  const withIds = NON_LOCAL.filter(id => acting.includes(id) && (lc.combinedWith || []).includes(id));
+  const held = (positions || []).map(p => p.positionId).filter(id => (acting || []).includes(id));
+  const local = held.filter(_isLocal);
+  if (local.length === 0) return null;
+  const combined = new Set(local.flatMap(id => byId.get(id).combinedWith || []));
+  const withIds = held.filter(id => _isNonLocal(id) && combined.has(id));
   if (withIds.length === 0) return null;
-  const ids = [LOCAL_POSITION, ...withIds];
+  const ids = [...local, ...withIds];
   const frequencies = [];
   for (const id of ids) for (const f of (byId.get(id) || {}).frequencies || []) frequencies.push({ positionId: id, ...f });
   return { positions: ids, with: withIds, frequencies };
@@ -100,9 +120,9 @@ export function hatRows(positions, selfId, strips, acting, { hidden = new Map(),
     for (const o of p.hatOffers || []) {
       if ((acting || []).includes(o.positionId) || !grown(o.positionId, o.count, o.onRunway)) continue;
       // The combination this would make, if it is one: LC with a non-local Position, either way round.
-      const holdsLc = (acting || []).includes(LOCAL_POSITION);
-      const nonLocal = o.positionId === LOCAL_POSITION ? (acting || []).filter(id => NON_LOCAL.includes(id))
-        : holdsLc && NON_LOCAL.includes(o.positionId) ? [o.positionId] : [];
+      const holdsLc = (acting || []).some(_isLocal);
+      const nonLocal = _isLocal(o.positionId) ? (acting || []).filter(_isNonLocal)
+        : holdsLc && _isNonLocal(o.positionId) ? [o.positionId] : [];
       const severe = o.onRunway > 0 || (nonLocal.length > 0 && luaw);
       let text = `${o.positionId} is unstaffed with ${plural(o.count, 'Strip')}${o.onRunway ? ` (${o.onRunway} on the runway)` : ''}${names(o.positionId)}. Take ${o.positionId} as well?`;
       if (o.observersFirst) text += ` It has Observers, who are offered Primary first.`;

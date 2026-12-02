@@ -353,9 +353,9 @@
   ],
   "panels/efsp/airspace-capabilities.js": [
    "AIRSPACE_ROWS",
-   "CARRIER_STATE_EDITORS",
+   "CARRIER_STATE_EDITOR_ROLES",
    "CLASS_ROWS",
-   "MRU_POSITIONS",
+   "MRU_ROLES",
    "TRANSIT_TYPES",
    "airspaceRowOf",
    "allFacilityIds",
@@ -622,15 +622,19 @@
    "renderBayDescriptorView"
   ],
   "panels/efsp/bay/authority-mirror.js": [
-   "AIRSPACE_ENTRY_POSITIONS",
+   "AIRSPACE_ENTRY_ROLES",
    "CARRIER_HANDOFF_STRIP_TYPE",
    "CARRIER_HANDOFF_TARGET",
-   "CONVERT_TO_ARRIVAL_POSITIONS",
+   "CONVERT_TO_ARRIVAL_ROLES",
    "COORDINATION_TARGETS",
    "HAND_BACK_TO",
    "TOFI_ANSWERED_BY",
    "TOFI_COUNTERPARTS",
-   "canHandOffToCarrier"
+   "approvesAirspaceEntry",
+   "canHandOffToCarrier",
+   "convertsToArrival",
+   "handBackTargetsFor",
+   "tofiAnswerersFor"
   ],
   "panels/efsp/bay/block-edit.js": [
    "_blockLabel",
@@ -877,7 +881,7 @@
    "getEfspCarrier"
   ],
   "panels/efsp/combination-rules.js": [
-   "LOCAL_POSITION",
+   "LOCAL_ROLE",
    "LUAW_WHILE_COMBINED_TEXT",
    "NON_LOCAL",
    "combinationLine",
@@ -886,6 +890,7 @@
    "formatFrequency",
    "hatRows",
    "heldByOtherText",
+   "isCombinedAtLocal",
    "luawInUse",
    "vacatedBetween"
   ],
@@ -934,7 +939,7 @@
   "panels/efsp/divert-rules.js": [
    "DIVERTABLE_STATES",
    "DIVERT_FIELDS",
-   "DIVERT_POSITIONS",
+   "DIVERT_ROLES",
    "buildDivertOp",
    "divertChipFor",
    "divertOffer"
@@ -1205,7 +1210,7 @@
    "ASSIGNMENT_KINDS",
    "ASSIGNMENT_LABELS",
    "FORMATION_GROUND_STATES",
-   "FORMATION_POSITIONS",
+   "FORMATION_ROLES",
    "FORMATION_STRIP_TYPES",
    "buildJoinOp",
    "buildSplitOp",
@@ -1408,6 +1413,7 @@
    "_wireCreateStrip",
    "convertStripToArrival",
    "createStripFromFiledPlan",
+   "createStripOriginsFor",
    "ifrStripTypesAt",
    "reloadEfspStereoRoutes"
   ],
@@ -1547,7 +1553,7 @@
   ],
   "panels/efsp/pattern-rules.js": [
    "PATTERN_CONVERSIONS",
-   "PATTERN_POSITION",
+   "PATTERN_ROLE",
    "PATTERN_STATE",
    "STATE_DISPLAY_LABELS",
    "VFR_PATTERN_MOVES",
@@ -1578,6 +1584,7 @@
    "runwayForStrip",
    "runwayStatusActionsFor",
    "runwayStatusAlertsFor",
+   "runwayStatusOwns",
    "runwayStatusReasonFor",
    "runwayStatusSignatureFor",
    "runwayStatusSubjectFor",
@@ -1604,7 +1611,7 @@
   "panels/efsp/sfa-state.js": [
    "FINAL_HANDOFF_LABEL",
    "FINAL_HANDOFF_SENDERS",
-   "FINAL_RECEIVER",
+   "FINAL_RECEIVER_ROLE",
    "SFA_USE",
    "finalHandoffOffered",
    "finalHandoffOp",
@@ -1663,12 +1670,12 @@
   "panels/efsp/strip-fields.js": [
    "ALTITUDE_FIELD_SPANS",
    "CASE_I_HIDDEN_BLOCKS",
-   "COMPACT_BLOCKS_BY_POSITION",
+   "COMPACT_BLOCKS_BY_ROLE",
    "COMPACT_BLOCKS_BY_STRIP_TYPE",
    "COMPACT_BLOCKS_SHARED",
-   "FACE_ROW_STARTS_BY_POSITION",
+   "FACE_ROW_STARTS_BY_ROLE",
    "FIELD_SPANS",
-   "MTR_BLOCKS_BY_POSITION",
+   "MTR_BLOCKS_BY_ROLE",
    "ORDNANCE_WHEN_SET",
    "VFR_RUNWAY_BLOCK",
    "WHEN_SET_BLOCKS",

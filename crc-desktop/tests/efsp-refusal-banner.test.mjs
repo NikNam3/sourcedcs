@@ -22,6 +22,7 @@ import { createRequire } from 'node:module';
 import { makeElement } from './helpers/dom-stub.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 import { panelFacade } from './helpers/panel-facade.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 // Unref'd, so a panel timer — the refusal banner's 30 s auto-clear above
 // all — never holds the test process open until it fires. That one timer
@@ -70,6 +71,7 @@ async function mountPanel() {
   document.getElementById = (id) => els[id] || null;
 
   const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const L = (f) => g.import(`panels/efsp/${f}`);
   const [state, ws, panel, bayView, geojson] = await Promise.all([
     L('efsp-state.js'), L('efsp-ws.js'), panelFacade(g), L('bay-view.js'), g.import('geojson.js'),
