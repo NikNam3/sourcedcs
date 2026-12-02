@@ -1,4 +1,4 @@
-# SSOT handoff (2026-12-01, after phase 5 step 2)
+# SSOT handoff (2026-12-02, phases 0-5 step 2 deployed)
 
 Start here when you pick up the single-source-of-truth work. Read:
 - `docs/wip/DES-SSOT.md`, the approved design (§4 the rules, §8 the phases and their status);
@@ -11,7 +11,14 @@ Start here when you pick up the single-source-of-truth work. Read:
 
 ## State
 
-- **Nothing of phases 0-5 is pushed.**
+- **Deployed 2026-12-02: phases 0-5 step 2 are on `origin/main` and in prod, released as `crc-desktop-v2.4.0`**
+  (release notes `aa8a0abc`). The push order below was followed step by step. The `sot` package was already
+  public. Import: `theaters.all 14`, `airfields.all 794`, `weapons.codes 47`, `weapons.dcs-names 44`, `weapons.all
+  1265`, `units.all 9`; the frequency move put the 19 rows (values as under "Tests on `ssot-p05-freq`"), and
+  `state/efsp-frequencies.json` is deleted. The old files are kept in
+  `/opt/sourcedcs/backups/freq-move-20261202T132150Z` (never delete). The new crc-sync (protocol 9) runs on Syria from
+  the SOT; the human checked CRC 2.4.0. Still open: the first `sot-backup` dump (check 2026-12-03). The history below
+  is how it got there.
   - Phases 0-4 and phase 5 step 1 are on local `main` (step 1 merged from `ssot-p05`, ADR 0170).
     - Phases 0+1 end at `69e151de`: `refdata/` replaces the hand-typed copies (plan `docs/wip/SSOT-PLAN-P01.md`).
     - Phase 2 ends at `4fb9c26b`: `sot/`, `sot-client/` and the `sot` + `sot-postgres` services (ADR 0167).
