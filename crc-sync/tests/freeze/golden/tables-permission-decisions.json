@@ -41,7 +41,7 @@
     {"id":"readScopeFor GC","v":"ALL"},
     {"id":"canMutate LC","v":{"CreateStrip":false,"MoveStrip":true,"SetBlock":true,"TransferStrip":true,"SetFlag":true,"SetState":true,"InvokeNla":true,"DropStrip":true,"HANDOFF":false,"POINT_OUT":false,"TRAFFIC":false,"OPERATIONAL_REQUEST":false,"AIT":false,"ControlRelease":false,"ConvertToArrival":false,"Divert":false,"TOFI":false,"ApproveAirspaceEntry":false,"ClearAirspaceEntry":false}},
     {"id":"canCreateStripType LC","v":{"DEPARTURE":false,"ARRIVAL":false,"OVERFLIGHT":false,"MISSION":false,"CV_LAUNCH":false,"CV_RECOVERY":false,"FINAL":false,"VFR":false}},
-    {"id":"canActOnState LC DEPARTURE","v":{"PROPOSED":false,"PENDING_CLEARANCE":false,"CLEARED":false,"HELD":false,"PUSHBACK":false,"TAXI":false,"RUNWAY_QUEUE":true,"LUAW":true,"DEPARTED":true,"HANDED_OFF":false,"DROPPED":false}},
+    {"id":"canActOnState LC DEPARTURE","v":{"PROPOSED":false,"PENDING_CLEARANCE":false,"CLEARED":false,"HELD":false,"PUSHBACK":false,"TAXI":false,"RUNWAY_QUEUE":true,"LUAW":true,"DEPARTED":true,"HANDED_OFF":true,"DROPPED":false}},
     {"id":"canActOnState LC ARRIVAL","v":{"INBOUND":false,"HANDED_TO_TOWER":true,"TRAFFIC_PATTERN":true,"FINAL":true,"LANDED":true,"TAXI_IN":false,"DROPPED":false}},
     {"id":"canActOnState LC OVERFLIGHT","v":{"INBOUND":false,"IN_SECTOR":false,"HANDED_OFF":false,"DROPPED":false}},
     {"id":"canActOnState LC MISSION","v":{"TASKED":false,"AIRBORNE":false,"ON_STATION":false,"OFF_STATION":false,"RTB":false,"DROPPED":false}},
