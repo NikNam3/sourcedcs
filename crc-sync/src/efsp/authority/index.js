@@ -24,6 +24,8 @@
 const { isRole, isFileRole } = require('./roles');
 
 const stripTypeFamilies = new Map();
+// DES-ROLES §4.2a: the topology keys a HANDOFF follows (topology.js reads them); a family names one, or null (not coordinated).
+const HANDOFF_DIRECTIONS = Object.freeze(['DEPARTURE', 'ARRIVAL', 'BOTH']);
 let sealed = false;
 
 function _fail(what) { throw new Error(`authority registry: ${what}`); }
@@ -31,7 +33,8 @@ function _fail(what) { throw new Error(`authority registry: ${what}`); }
 /**
  * @param {{stripType:string, states:string[], initialState:string, stateOwners:object, computeNla:Function,
  *   countablePreDropStates:string[], excludedWhenNotCountable:string, replicaStateOnReceipt:object|null, transfersTo?:object,
- *   senderStateOnAccept:object|null, coordinationEligibleState?:string, tofiEligibleState?:string}} def
+ *   senderStateOnAccept:object|null, coordinationEligibleState?:string, tofiEligibleState?:string,
+ *   handoffDirection:'DEPARTURE'|'ARRIVAL'|'BOTH'|null}} def
  */
 function registerStripTypeFamily(def) {
   if (sealed) _fail(`strip type family ${def && def.stripType} registered after the registry was sealed; list it in authority/index.js`);
@@ -58,6 +61,9 @@ function registerStripTypeFamily(def) {
   if (typeof def.excludedWhenNotCountable !== 'string') _fail(`${def.stripType}: \`excludedWhenNotCountable\` is required`);
   for (const k of ['coordinationEligibleState', 'tofiEligibleState']) {
     if (def[k] !== undefined && !states.includes(def[k])) _fail(`${def.stripType}: ${k} ${def[k]} is not one of its states`);
+  }
+  if (def.handoffDirection !== null && !HANDOFF_DIRECTIONS.includes(def.handoffDirection)) {
+    _fail(`${def.stripType}: \`handoffDirection\` must be one of ${HANDOFF_DIRECTIONS.join(', ')}, or null (not coordinated)`);
   }
   // docs/adr/0099 §4: a family without the formation keys is a start-up error (no silent default).
   for (const k of ['splitEligibleStates', 'joinEligibleStates', 'groundStates']) {
@@ -214,6 +220,8 @@ function formationEligibility(stripType) {
   const f = stripTypeFamily(stripType);
   return f ? { split: f.splitEligibleStates, join: f.joinEligibleStates, ground: f.groundStates } : null;
 }
+/** @returns {'DEPARTURE'|'ARRIVAL'|'BOTH'|null} the topology direction a HANDOFF of `stripType` follows; null when none or unknown */
+function handoffDirectionOf(stripType) { const f = stripTypeFamily(stripType); return f ? f.handoffDirection : null; }
 /** @returns {string|undefined} */
 function initialStateFor(stripType) { return _own(DEFAULT_INITIAL_STATE_BY_STRIP_TYPE, stripType) ? DEFAULT_INITIAL_STATE_BY_STRIP_TYPE[stripType] : undefined; }
 /** The state a coordination replica of a `stripType` Strip at `senderState` is minted in. */
@@ -377,7 +385,7 @@ module.exports = {
   roleFamilyOf, positionFamily, registeredRoles, capabilitiesForRole, creatorsOf,
   airspaceRowFor, airspaceAuthority, AIRSPACE_ROWS, opsFor, strippedByClass,
   PERMISSIONS, CREATE_STRIP_TYPE_PERMISSIONS, COORDINATION_ACTIONS, replicaOnReceipt, RUNWAY_STATUS_OP_OWNERS, NON_OWNER_BLOCK_WRITES, TOFI_COUNTERPARTS,
-  stripTypeFamily, stripTypeNames, formationEligibility, stateOwners, initialStateFor, replicaStateOnReceipt, senderStateOnAccept,
+  stripTypeFamily, stripTypeNames, formationEligibility, handoffDirectionOf, HANDOFF_DIRECTIONS, stateOwners, initialStateFor, replicaStateOnReceipt, senderStateOnAccept,
   STATES_BY_STRIP_TYPE, STATE_OWNERS_BY_STRIP_TYPE, DEFAULT_INITIAL_STATE_BY_STRIP_TYPE, REPLICA_STATE_ON_RECEIPT, SENDER_STATE_ON_ACCEPT,
   COUNTABLE_PRE_DROP_STATES, EXCLUDED_WHEN_NOT_COUNTABLE, COORDINATION_ELIGIBLE_STATES, TOFI_ELIGIBLE_STATES,
 };

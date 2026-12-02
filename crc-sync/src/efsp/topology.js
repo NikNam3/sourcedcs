@@ -13,7 +13,7 @@
 
 const { asList } = require('./facility-schema-topology');
 
-const DIRECTIONS = Object.freeze(['DEPARTURE', 'ARRIVAL', 'BOTH']);
+const { HANDOFF_DIRECTIONS: DIRECTIONS } = require('./authority');
 const _own = (o, k) => o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 
 /**

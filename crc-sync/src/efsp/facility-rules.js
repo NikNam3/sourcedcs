@@ -64,6 +64,12 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // docs/adr/0172 §3: the Position a transfer from `from` to `role` lands on in THIS Facility ({ positionId } | { choices }
     // | { alternate } | null), from the facility file's `receivers` or the one Position of the role; never another Facility's.
     receiverFor:         (from, role) => facilityConfig.receiverFor(facilityId, from, role),
+    // DES-ROLES §4.2a: where the acting Position may hand a Strip of `stripType` ({facilityId, positionId}[]), from the
+    // topology keys in the direction the strip type's family names; [] for a strip type that is not coordinated.
+    handoffTargets: (actingPositionId, stripType) => {
+      const direction = authority.handoffDirectionOf(stripType);
+      return direction ? facilityConfig.topology.handoffTargetsFor(actingPositionId, direction) : [];
+    },
     consolidatedAt: (positionId) => positionStore.consolidatedAt(positionId),
     handBackTo: (positionId) => positionStore.handBackTo(positionId),
     canMutate:           (actingPositionId, opKind) => permissionRules.canMutate(actingPositionId, opKind),

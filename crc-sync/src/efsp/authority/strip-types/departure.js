@@ -247,6 +247,8 @@ const family = {
   senderStateOnAccept: null,
   coordinationEligibleState: 'HANDED_OFF',        // docs/adr/0022: AP->CTR
   tofiEligibleState: 'HANDED_OFF',
+  // DES-ROLES §4.2a: which topology keys a HANDOFF of this strip type follows (topology.js); null = not coordinated
+  handoffDirection: 'DEPARTURE',
   // docs/adr/0099 §4 (H100 Q-SJ2): any live IFR Strip may split or join; `groundStates` are the states a split needs no assignment in
   splitEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),
   joinEligibleStates: DEPARTURE_STATES.filter(s => s !== 'DROPPED'),

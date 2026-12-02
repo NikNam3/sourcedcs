@@ -160,3 +160,11 @@ test('ten or more generated Facilities, each handing departures to CTR, load and
   assert.deepEqual(arrivals.slice(2), Array.from({ length: N }, (_, k) => at(`GEN${k + 1}`, `G${k + 1}_LC`)));
   assert.equal(fc.topology.wireTopology().length, 4 + N + 1);
 });
+
+test('BOTH names a Position once when departureHandoff and arrivalFrom both lead to it', () => {
+  const [gen] = generatedFacilities(1);
+  const fc = loadWith(testfield({ departureHandoff: { TF_LC: 'G1_LC' } }), { ...gen, arrivalFrom: { G1_LC: ['TF_LC'] } });
+  assert.deepEqual(fc.topology.handoffTargetsFor('TF_LC', 'DEPARTURE'), [at('GEN1', 'G1_LC')]);
+  assert.deepEqual(fc.topology.handoffTargetsFor('TF_LC', 'ARRIVAL'), [at('GEN1', 'G1_LC')]);
+  assert.deepEqual(fc.topology.handoffTargetsFor('TF_LC', 'BOTH'), [at('GEN1', 'G1_LC')]);
+});

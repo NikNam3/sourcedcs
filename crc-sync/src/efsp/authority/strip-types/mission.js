@@ -65,6 +65,8 @@ const family = {
   // own (docs/adr/0026).
   coordinationEligibleState: undefined,
   tofiEligibleState: undefined,
+  // DES-ROLES §4.2a: which topology keys a HANDOFF of this strip type follows (topology.js); null = not coordinated
+  handoffDirection: null,
   // docs/adr/0099 §4: never split or joined (MARSA records nothing; carrier control is its own regime)
   splitEligibleStates: [],
   joinEligibleStates: [],

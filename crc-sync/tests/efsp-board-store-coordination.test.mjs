@@ -301,12 +301,17 @@ test('PROPOSE to an unknown Facility is rejected, not a throw', () => {
   assert.equal(result.reason, 'VALIDATION_ERROR');
 });
 
+// DES-ROLES §4.2a: a HANDOFF to a Position the topology does not name is refused before this check, so the Coordination
+// Bay check is driven with a POINT_OUT, which goes to any Position that takes it.
 test('PROPOSE to a Position with no Coordination Bay is rejected', () => {
   const facilities = makeFacilities();
   const strip = createCtrStrip(facilities);
-  const result = proposeHandoff(facilities, strip, { toPositionId: 'NOT_A_POSITION' });
+  const result = proposeHandoff(facilities, strip, { kind: 'POINT_OUT', toPositionId: 'NOT_A_POSITION' });
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'VALIDATION_ERROR');
+  assert.match(result.detail, /no Coordination Bay configured for NOT_A_POSITION/);
+  const handoff = proposeHandoff(facilities, strip, { toPositionId: 'NOT_A_POSITION' });
+  assert.equal(handoff.reason, 'NOT_IN_TOPOLOGY');
 });
 
 test('a Strip cannot have two open coordination links at once — a second PROPOSE while one is already PROPOSED/ACTIVE is rejected', () => {
