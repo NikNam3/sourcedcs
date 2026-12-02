@@ -1,7 +1,7 @@
 # 0173: The Python SRS bridge is removed
 
 **Status.** Accepted (2026-12-02). [SOURCE-DEFINED]: decision H185 (remove `lxsrs_v2` from crc-desktop) and the
-human's ruling of 2026-12-02 (H187: remove it now). Carries out ADR
+human's ruling of 2026-12-02 (H188: remove it now). Carries out ADR
 [0158](0158-the-radio-is-part-of-crc-desktop-position-radios-and-linked-frequencies.md) §7 and build step 6, and
 **amends** §7's precondition: the removal no longer waits for the built-in radio to be tried on a real SRS server on
 Linux and Windows.
