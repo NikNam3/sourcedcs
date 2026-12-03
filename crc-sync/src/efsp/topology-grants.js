@@ -9,6 +9,8 @@
 // grant takes no HANDOFF, or whose role does not work the state the replica lands in (a tower handed an OVERFLIGHT at
 // INBOUND, AP's and CTR's state), would show the controller a target the rules then strand: start-up refuses that file.
 // CTR in a tower's `arrivalFrom` passes: LC takes a HANDOFF (civil-atc.js) and its ARRIVAL replica is HANDED_TO_TOWER.
+// A target that could hold the replica but has no Coordination Bay is refused too: the PROPOSE mints the replica there
+// and refuses without one (board/coordination.js), so handoffTargets (receipt-bay.js canReceive) would never offer it.
 //
 // The keys handoffTargetsFor reads, and the strip types each carries (the strip type's handoffDirection):
 //   departureHandoff[A] names T   (in A's file)   DEPARTURE and BOTH
@@ -18,7 +20,7 @@
 
 const authority = require('./authority');
 const { createPermission } = require('./permission');
-const { canReceive } = require('./receipt-bay');
+const { canHoldReplica, hasCoordinationBay } = require('./receipt-bay');
 const { replicaOnReceipt, stateOwners, COORDINATION_ELIGIBLE_STATES } = authority;
 const { asList } = require('./facility-schema-topology');
 
@@ -57,7 +59,8 @@ function checkTopologyGrants(configs, directory, { fileOf = (id) => id } = {}) {
         const receivers = key === 'departureHandoff' ? asList(entry) : [own];
         for (const target of receivers) {
           const role = directory.roleOf(target);
-          const offered = _stripTypesOf(key).filter(stripType => canReceive({ bays: baysOf(target), role, stripType }));
+          const bays = baysOf(target);
+          const offered = _stripTypesOf(key).filter(stripType => canHoldReplica({ bays, role, stripType }));
           if (!offered.length) continue; // it can hold no replica: the topology never offers it
           const named = key === 'departureHandoff' ? `${key}.${own} names ${target}` : `${key}.${own} names ${asList(entry).join(', ')}`;
           const fix = 'remove the entry, or the Bays that receive them';
@@ -71,6 +74,11 @@ function checkTopologyGrants(configs, directory, { fileOf = (id) => id } = {}) {
             return `${fileOf(facilityId)}: ${named}, but ${target} (${role}) does not work ` +
               `${unworked.map(m => `${m.as.stripType} at ${m.as.state}`).join(', ')}, the state its ` +
               `${unworked.map(m => m.stripType).join(', ')} replica would land in (DES-ROLES §4.2a): ${fix}`;
+          }
+          if (!hasCoordinationBay(bays)) {
+            return `${fileOf(facilityId)}: ${named}, but ${target} (${role}) has no Coordination Bay (a Bay with view ` +
+              `'coordination'), so the PROPOSE would refuse the ${offered.join(', ')} Strips its Bays could hold and the ` +
+              `topology never offers it (DES-ROLES §4.2a): give ${target} a Coordination Bay, or ${fix}`;
           }
         }
       }

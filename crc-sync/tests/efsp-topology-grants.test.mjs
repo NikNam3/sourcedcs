@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { withPaths, FACILITIES } from './helpers/with-paths.mjs';
-import { testfield, groundFacility, writeFacility } from './helpers/fixture-facilities.mjs';
+import { testfield, groundFacility, centerFacility, writeFacility } from './helpers/fixture-facilities.mjs';
 
 const require = createRequire(import.meta.url);
 const { createFacilityConfig } = require('../src/efsp/facility-config.js');
@@ -21,11 +21,16 @@ const loadWith = (...configs) => createFacilityConfig({ env: dirWith(...configs)
 const inboundBay = (positionId) => ({ bayId: `${positionId.toLowerCase()}-inbound`, rackIds: ['main'], impliesState: 'INBOUND' });
 
 const arrivalsBay = (positionId) => ({ bayId: `${positionId.toLowerCase()}-arrivals`, rackIds: ['main'], impliesState: 'HANDED_TO_TOWER' });
+const coordinationBay = (positionId) => ({ bayId: `${positionId.toLowerCase()}-coordination`, rackIds: ['main'], view: 'coordination' });
 
-/** TESTFIELD whose LC names CTR in arrivalFrom; `withBay` gives TF_LC a Bay the replica settles in (`bay`, default INBOUND). */
-function towerTakingFromCtr({ withBay, bay = inboundBay }) {
+/**
+ * TESTFIELD whose LC names CTR in arrivalFrom; `withBay` gives TF_LC a Bay the replica settles in (`bay`, default
+ * INBOUND), `withCoordination` the Coordination Bay it is minted in.
+ */
+function towerTakingFromCtr({ withBay, bay = inboundBay, withCoordination = false }) {
   const tf = testfield({ arrivalFrom: { TF_LC: ['CTR'] } });
   if (withBay) tf.bays.TF_LC.push(bay('TF_LC'));
+  if (withCoordination) tf.bays.TF_LC.push(coordinationBay('TF_LC'));
   return tf;
 }
 
@@ -36,8 +41,29 @@ test('the shipped files start: their topology offers only Positions that take a 
 
 // The human's ruling (2026-12-03): Center provides approach control at a tower-only field and hands it the arrival.
 test('arrivalFrom naming CTR for a tower with an arrivals Bay starts: LC takes the HANDOFF, its replica is HANDED_TO_TOWER', () => {
-  const config = loadWith(towerTakingFromCtr({ withBay: true, bay: arrivalsBay }));
+  const config = loadWith(towerTakingFromCtr({ withBay: true, bay: arrivalsBay, withCoordination: true }));
   assert.ok(config.topology.handoffTargetsFor('CTR', 'ARRIVAL').some(t => t.positionId === 'TF_LC'));
+});
+
+// The PROPOSE mints the replica in the target's Coordination Bay and refuses with "no Coordination Bay configured"
+// without one (board/coordination.js): the topology would name a target it can never offer.
+test('the same tower with no Coordination Bay stops start-up: the PROPOSE would refuse every Strip handed to it', () => {
+  assert.throws(() => loadWith(towerTakingFromCtr({ withBay: true, bay: arrivalsBay })),
+    (e) => /efsp-facility-testfield\.json/.test(e.message) && /arrivalFrom\.TF_LC names CTR/.test(e.message)
+      && /TF_LC \(LC\) has no Coordination Bay/.test(e.message) && /ARRIVAL/.test(e.message));
+});
+
+test('departureHandoff naming a second Center with no Coordination Bay stops start-up', () => {
+  const center2 = centerFacility('CENTER2', 'CTR2', 6);
+  center2.bays.CTR2 = center2.bays.CTR2.filter(b => b.view !== 'coordination');
+  assert.throws(() => loadWith(testfield({ departureHandoff: { TF_LC: 'CTR2' } }), center2),
+    (e) => /departureHandoff\.TF_LC names CTR2/.test(e.message) && /CTR2 \(CTR\) has no Coordination Bay/.test(e.message)
+      && /DEPARTURE/.test(e.message));
+});
+
+test('the same second Center with its Coordination Bay starts', () => {
+  const config = loadWith(testfield({ departureHandoff: { TF_LC: 'CTR2' } }), centerFacility('CENTER2', 'CTR2', 6));
+  assert.deepEqual(config.topology.handoffTargetsFor('TF_LC', 'DEPARTURE'), [{ facilityId: 'CENTER2', positionId: 'CTR2' }]);
 });
 
 test('the same tower with a Bay that implies INBOUND stops start-up: it would hold an OVERFLIGHT at INBOUND, which LC does not work', () => {
