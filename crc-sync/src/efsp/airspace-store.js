@@ -179,6 +179,9 @@ class AirspaceStore extends SyncedStore {
 
   currentTheater() { return this._currentTheater() || null; }
 
+  /** The airspace config's jurisdiction fallback Facility (fallback-facility.js), or null for nobody's. */
+  get fallbackFacilityId() { return this._fallbackFacilityId; }
+
   _theaterMap(theater, create = false) {
     let m = this._byTheater.get(theater);
     if (!m && create) { m = new Map(); this._byTheater.set(theater, m); }

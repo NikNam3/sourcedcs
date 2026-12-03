@@ -33,9 +33,9 @@ const ADMIN = { service: 'SQUADRON_ADMIN', sub: 'sub-1', name: 'Web Admin' };
 
 let theater = THEATER;
 const start = () => createEfsp({ currentTheater: () => theater, facilityConfig });
-const reset = ({ standing = {}, keepBoard = false } = {}) => {
+const reset = ({ standing = {}, keepBoard = false, fallbackFacility = 'CENTER' } = {}) => {
   theater = THEATER;
-  fs.writeFileSync(STANDING, airspaceFile({ fallbackFacility: 'CENTER', theaters: standing }));
+  fs.writeFileSync(STANDING, airspaceFile({ fallbackFacility, theaters: standing }));
   if (!keepBoard) fs.rmSync(BOARD, { force: true });
   if (!keepBoard) fs.rmSync(LOGFILE, { force: true });
 };
@@ -117,6 +117,17 @@ test('the delta carries `airspaces.updated` and, for a delete, `airspaces.remove
   assert.equal(refused.broadcasts.length, 0);
   const snap = efsp.snapshotFor(c.CTR.session);
   assert.deepEqual(snap.airspaces, []);
+});
+
+test('the snapshot names the jurisdiction fallback Facility, or null for nobody\'s (DES-ROLES §4.3)', () => {
+  reset();
+  let efsp = start();
+  const c = crew(efsp, { CTR: 'CENTER' });
+  assert.equal(efsp.snapshotFor(c.CTR.session).fallbackFacility, 'CENTER');
+  assert.equal(efsp.snapshotFor(null).fallbackFacility, 'CENTER');
+  reset({ fallbackFacility: null });
+  efsp = start();
+  assert.equal(efsp.snapshotFor(crew(efsp, { CTR: 'CENTER' }).CTR.session).fallbackFacility, null);
 });
 
 test('a change to ANOTHER theater (the web may edit any) is acked and persisted but reaches no connected panel', () => {
