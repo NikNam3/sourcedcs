@@ -1,6 +1,6 @@
 'use strict';
 import { ORDER, onEfspChanged } from '../efsp-change-bus.js';
-import { _activeBayId, _activePositionTab, _bayContentEl, _bayTabsEl, _positionTabsEl, _setActiveBayId, _setActivePositionTab, _isEfspPanelShowing, efspVisibleBayId, _searchQuery, _setSearchQuery } from './state.js';
+import { _activeBayId, _activePositionTab, _bayContentEl, _bayTabsEl, _positionTabsEl, _setActiveBayId, _setActivePositionTab, _setClickedPositionTab, _isEfspPanelShowing, efspVisibleBayId, _searchQuery, _setSearchQuery } from './state.js';
 import { _renderArrivalsLine } from './arrivals.js';
 import { efspLinesWithOthers, getAllEfspStrips, getEfspBays, withOthersBayId } from '../efsp-state.js';
 import { getActingPositions } from '../efsp-ws.js';
@@ -147,6 +147,7 @@ export function _renderPositionTabs() {
     if (signedOn) {
       tab.addEventListener('click', () => {
         _setActivePositionTab(positionId);
+        _setClickedPositionTab(positionId);
         _setActiveBayId(null);
         _renderPositionTabs();
       });

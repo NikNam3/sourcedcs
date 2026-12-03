@@ -343,6 +343,9 @@
   "panels/efsp/acting-as-model.js": [
    "actingAsModel"
   ],
+  "panels/efsp/acting-pick.js": [
+   "pickActing"
+  ],
   "panels/efsp/airspace-calendar.js": [
    "_resetAirspaceCalendarForTest",
    "applyAirspaceCalendar",
@@ -1284,6 +1287,11 @@
    "SFA_TARGET",
    "frequencyAddLine"
   ],
+  "panels/efsp/frequency-as.js": [
+   "freqActing",
+   "freqAsSelect",
+   "freqHeld"
+  ],
   "panels/efsp/frequency-panel.js": [
    "initFrequencyPanel",
    "renderFrequencyPanel"
@@ -1504,6 +1512,7 @@
    "_bayContentEl",
    "_bayTabsEl",
    "_cachePanelElements",
+   "_clickedPositionTab",
    "_combinationEl",
    "_connectionBannerEl",
    "_controlAttestEl",
@@ -1524,6 +1533,7 @@
    "_setActiveBayId",
    "_setActivePositionTab",
    "_setBayContentElForTest",
+   "_setClickedPositionTab",
    "_setSearchQuery",
    "_undoSlotEl",
    "_undoVoidedEl",

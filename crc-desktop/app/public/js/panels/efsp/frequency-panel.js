@@ -2,9 +2,10 @@
 import { registerEfspMessage } from './efsp-message-registry.js';
 import { markEfspChanged, onEfspChanged } from './efsp-change-bus.js';
 import { applyEfspFrequencyDelta, getEfspBays } from './efsp-state.js';
-import { getActingPositions, sendEfspFrequencyMutation, settleEfspAck } from './efsp-ws.js';
+import { sendEfspFrequencyMutation, settleEfspAck } from './efsp-ws.js';
 import { _showMutationError, refusalSentence } from './panel/refusal.js';
 import { SFA_TARGET, frequencyAddLine } from './frequency-add-line.js';
+import { freqActing, freqAsSelect, freqHeld } from './frequency-as.js';
 import {
   addFrequencyOp, frequencyFacilityIds, frequencyRowKey, frequencyRowName, frequencyRowWho, frequencySections, frequencySetNote,
   frequencyText, getFrequencyOwners, getFrequencyRows, getFrequencyState, isFrequencyEditable, isFrequencyRemovable, parseFrequencyInput,
@@ -48,20 +49,20 @@ function _freqEl(tag, className, text) {
   return node;
 }
 
-/** The Position this controller acts as for a frequency edit of `facilityId`: one of that Facility's it is Primary at, or null. */
-function _freqActingPosition(facilityId) {
-  return facilityId ? getActingPositions(facilityId)[0] || null : null;
-}
-
 /** Whether the Facility has an SFA pool: its SFA Bay (crc-sync docs/adr/0117). */
 function _freqHasSfa(facilityId) {
   return getEfspBays().some(b => b.view === 'sfa-freqs' && b.facilityId === facilityId);
 }
 
 function _freqSend(row, op) {
-  const acting = _freqActingPosition(row.facilityId);
-  if (!acting) return;
   const key = frequencyRowKey(row);
+  const pick = freqActing(row.facilityId);
+  if (!pick.positionId) { // two held and none picked: say so in the row, send nothing
+    if (_freqEdit && _freqEdit.key === key) _freqEdit.error = pick.refused; else _freqErrors.set(key, pick.refused);
+    renderFrequencyPanel();
+    return;
+  }
+  const acting = pick.positionId;
   _freqPending.add(key);
   _freqErrors.delete(key);
   sendEfspFrequencyMutation(acting, row.facilityId, op, {
@@ -171,8 +172,9 @@ function _freqStartAdd(facilityId, owners) {
 function _freqCommitAdd() {
   const a = _freqAdd;
   if (!a || a.pending) return;
-  const acting = _freqActingPosition(a.facilityId);
-  if (!acting) return;
+  const pick = freqActing(a.facilityId);
+  if (!pick.positionId) { a.error = pick.refused; renderFrequencyPanel(); return; }
+  const acting = pick.positionId;
   const rows = getFrequencyRows(a.facilityId);
   let target = null;
   if (a.owner !== SFA_TARGET) {
@@ -202,7 +204,7 @@ function _freqCommitAdd() {
 function _freqSections() {
   const sections = frequencySections(getFrequencyRows());
   for (const facilityId of frequencyFacilityIds()) {
-    if (sections.some(s => s.facilityId === facilityId) || !_freqActingPosition(facilityId)) continue;
+    if (sections.some(s => s.facilityId === facilityId) || !freqHeld(facilityId).length) continue;
     if (getFrequencyOwners(facilityId).length || _freqHasSfa(facilityId)) sections.push({ facilityId, owners: [] });
   }
   // File order, OTHER last: an empty own Facility goes where the file puts it.
@@ -211,12 +213,13 @@ function _freqSections() {
 }
 
 function _freqSection(s, old) {
-  const canEdit = !!_freqActingPosition(s.facilityId);
+  const canEdit = freqHeld(s.facilityId).length > 0;
   const box = _freqEl('div', 'freq-facility');
   box.dataset.facilityId = s.facilityId === null ? OTHER : s.facilityId;
   const head = _freqEl('div', 'freq-facility-head');
   head.append(_freqEl('div', 'freq-facility-id', s.facilityId === null ? OTHER : s.facilityId));
   if (old) head.append(_freqEl('span', 'freq-old', 'OLD'));
+  if (freqHeld(s.facilityId).length > 1) head.append(freqAsSelect(s.facilityId, renderFrequencyPanel));
   const owners = getFrequencyOwners(s.facilityId);
   const hasSfa = _freqHasSfa(s.facilityId);
   if (canEdit && (owners.length || hasSfa)) {
@@ -256,8 +259,8 @@ export function renderFrequencyPanel() {
   }
   const sections = _freqSections();
   _freqEmptyEl.hidden = sections.length > 0;
-  if (sections.length && !sections.some(s => _freqActingPosition(s.facilityId))) frag.append(_freqEl('div', 'freq-readonly', 'Sign on to a Position to set frequencies.'));
-  if (_freqAdd && !_freqActingPosition(_freqAdd.facilityId)) _freqAdd = null; // signed off meanwhile
+  if (sections.length && !sections.some(s => freqHeld(s.facilityId).length)) frag.append(_freqEl('div', 'freq-readonly', 'Sign on to a Position to set frequencies.'));
+  if (_freqAdd && !freqHeld(_freqAdd.facilityId).length) _freqAdd = null; // signed off meanwhile
   for (const s of sections) frag.append(_freqSection(s, state === 'OLD'));
   _freqListEl.replaceChildren(frag);
 }
