@@ -548,22 +548,18 @@ test('exhaustive: every role pair × {same Facility, other Facility} the world c
   assert.deepEqual(zero, [], `every case is made at least once: ${JSON.stringify(COUNTS)}`);
 });
 
-// A defect the generator found (not fixed here, ROLES-PLAN-S7 R1 blocks the push on it): CTR's ARRIVAL topology offers a
-// tower whose file names CTR in `arrivalFrom` and which has a Bay for the replica (facilityTopology `receives` ARRIVAL),
-// but the PROPOSE is refused: LC's grant takes no HANDOFF (board/coordination.js canTakeCoordination). The offer and the
-// PROPOSE disagree, so a field without AP can never take an arrival from CTR.
-test('a tower the topology offers CTR\'s arrival to takes the HANDOFF', { todo: 'LC is a topology target (arrivalFrom, receives ARRIVAL) but the PROPOSE says "does not take a HANDOFF"; seed none, path: CTR INBOUND → HANDOFF PROPOSE to a no-AP field\'s LC' }, () => {
+// The defect this generator found (ROLES-S6-S7-QUESTIONS, proof lane's question 2): CTR's ARRIVAL topology offered a
+// tower whose file names CTR in `arrivalFrom` and which has a Bay for the replica, but the PROPOSE refused it (LC's grant
+// takes no HANDOFF). The supervisor's default (a): such a file is refused (src/efsp/topology-grants.js), so the topology
+// never offers a target the rules refuse. The generator builds no `arrivalFrom` for a no-AP field (question 5).
+test('a tower the topology would offer CTR\'s arrival to, but whose grant takes no HANDOFF, is refused', () => {
   const w = buildWorld({ fields: [{ ap: false, twoGc: false, handoff: true, consolCtr: false }], carriers: 1, tacticals: 1 });
   const cfg = w.fields[0];
   cfg.arrivalFrom = { F1_LC: ['CTR'] };
   cfg.bays.F1_LC.push({ bayId: 'f1-lc-inbound', rackIds: ['main'], impliesState: 'INBOUND' });
-  assert.equal(w.efsp.facilityConfig.setFacilityConfig(cfg, 'FLD1'), true);
-  const offered = handoffTargetsOf(w.efsp.facilityConfig)('CTR', 'ARRIVAL');
-  assert.ok(offered.some(t => t.positionId === 'F1_LC'), 'the topology offers F1_LC');
-  assert.ok(w.efsp.snapshotFor().facilityTopology.find(f => f.facilityId === 'FLD1').positions.find(p => p.positionId === 'F1_LC').receives.includes('ARRIVAL'));
-  const s = sessionOf('c');
-  setPositions(w, s, 'CENTER', ['CTR']);
-  const created = mutate(w, s, 'CTR', null, { kind: 'CreateStrip', bayId: 'ctr-enroute', rackId: 'main', stripType: 'ARRIVAL', flightData: { callsign: 'ARR1', aircraftType: 'F16' } }).ack.strip;
-  const ack = mutate(w, s, 'CTR', created, { kind: 'HANDOFF', action: 'PROPOSE', toFacilityId: 'FLD1', toPositionId: 'F1_LC' }).ack;
-  assert.equal(ack.ok, true, JSON.stringify({ reason: ack.reason, detail: ack.detail }));
+  const answer = w.efsp.facilityConfig.setFacilityConfig(cfg, 'FLD1');
+  assert.equal(answer.ok, false);
+  assert.match(answer.detail, /arrivalFrom\.F1_LC names CTR, but F1_LC \(LC\) takes no HANDOFF/);
+  assert.ok(!handoffTargetsOf(w.efsp.facilityConfig)('CTR', 'ARRIVAL').some(t => t.positionId === 'F1_LC'), 'the topology still offers no F1_LC');
+  assert.ok(!w.efsp.snapshotFor().facilityTopology.find(f => f.facilityId === 'FLD1').positions.find(p => p.positionId === 'F1_LC').receives.includes('ARRIVAL'));
 });

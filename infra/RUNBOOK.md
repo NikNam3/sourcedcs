@@ -493,6 +493,8 @@ their Positions, roles and topology from the snapshot.
   `arrivalFrom.CTR` list. CARRIER and CENTER are shipped files, so that means a shipped change, or a `state/` copy, and
   a copy replaces the shipped file whole: it no longer follows the shipped file's updates, and each release's changes
   to it are yours to carry over. A name no loaded file has stops start-up, with the file and the reason in the log.
+  So does an entry that would offer a Strip to a Position that takes no HANDOFF (a tower: LC, GC, CD) while it has a
+  Bay the Strip would settle in, such as `arrivalFrom` naming CTR for a field's LC (`src/efsp/topology-grants.js`).
 - **Ids in a new file.** Prefix its Position ids, its Bay ids and pick its scope letters for it (`KY_LC`, `ky-lc-queue`):
   a Position id or a Bay id in two files stops start-up naming both files, and a Bay id may not end `-search` or `-with`
   (the client's own pseudo-Bays end so). Scope letters may repeat across Facilities (a known limit), so pick ones the

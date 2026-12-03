@@ -17,6 +17,7 @@ const { createFacilityDirectory } = require('./facility-directory');
 const { TRANSFERS } = require('./authority/transfers'); // every (sender roles -> role) transfer a rule makes (docs/adr/0172 §3)
 const { checkTransfers } = require('./facility-schema-receivers');
 const { checkTopology } = require('./facility-schema-topology'); // docs/adr/0172 §4
+const { checkTopologyGrants } = require('./topology-grants'); // DES-ROLES §4.2a: never offer a target the rules refuse
 const { DERIVED_FACILITY_IDS, DERIVED_ROLES } = require('./facility-ranges');
 const log = require('../log').logger('efsp:facility-config');
 
@@ -82,7 +83,7 @@ function loadFacilities(env, derived) {
   // Every transfer to a role several Positions of a Facility hold has its receivers named (docs/adr/0172 §3).
   const fileOf = (id) => files.get(id).readPath;
   checkTransfers(configs, directoryOf(configs), TRANSFERS, { fileOf });
-  const topologyProblem = checkTopology(configs, directoryOf(configs), { fileOf });
+  const topologyProblem = checkTopology(configs, directoryOf(configs), { fileOf }) || checkTopologyGrants(configs, directoryOf(configs), { fileOf });
   if (topologyProblem) throw new Error(`[efsp-facility-config] ${topologyProblem}`);
   return { configs, files };
 }
@@ -111,7 +112,7 @@ function checkReplacement(configs, files, facilityId, whole) {
   } catch (e) {
     return refuse(e.message);
   }
-  const topologyProblem = checkTopology(candidate, directoryOf(candidate), { fileOf });
+  const topologyProblem = checkTopology(candidate, directoryOf(candidate), { fileOf }) || checkTopologyGrants(candidate, directoryOf(candidate), { fileOf });
   if (topologyProblem) return refuse(topologyProblem);
   return { ok: true };
 }
