@@ -1842,6 +1842,8 @@ Facility (`ato/ato-origin.js`). The client reads a Strip's own carrier (`carrier
 3. **A test's hull view needs `facilityId`** on the client: `isCarrierFacility`, the DIST Block and the Marshal board
    all look the carrier up by it.
 
+**Known limit, not fixed (H192):** a controller holding two TAC_C2 Positions at once is offered no ATO import (the dialog never picks one of them silently). The squadron never staffs it that way, so there is no Position picker in the import dialog; add one if that changes.
+
 ## 4. What's left, and the known bugs
 
 **Not built, in the guide's order.** WP7A: Incirlik's single frequency approach and PAR are built (§3J, reworked by `0117`, §3L, §3M), with the PAR panel (§3K) and its approach values (`0130`); there is **no RSU** (H149, `0126`: the tower works the pattern); the carrier Positions (L17), their panels (§3K) and the v2 prototype fixes (`0137`) have never met a real DCS ship. **Role-based Positions** (`0132`, U-ROLE-POSITIONS) are held until after v2 (S-ARCH-85): the rule tables still name literal Position ids and `DEFAULT_FACILITY_ID` is still the default of many getters; H160 lists what its resumption must fix for N airfields. WP8's §10.3 suggestion chip
