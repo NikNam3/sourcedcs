@@ -29,8 +29,8 @@ deploying the way they do today: image build, `deploy.yml`, wire protocol gate, 
 - Packaging the apps, MariaDB, Postgres, nginx or MediaWiki as NixOS services (option B). They stay containers.
 - Replacing certbot with NixOS's ACME module. The certificates stay in the `certbot-certs` volume, renewed by the
   certbot container as today.
-- Monitoring. DigitalOcean's graphs go away; crc-sync's METRICS panel (`docs/adr/0141`) stays. A follow-up can add
-  something, not this work.
+- Graphs and metrics. DigitalOcean's graphs go away; crc-sync's METRICS panel (`docs/adr/0141`) stays. What this
+  work adds is being told when something breaks (section 12), not dashboards.
 - Secrets management with sops-nix or agenix. A possible later step; `.env` as a plain file is enough now.
 
 ## 3. What the current server is (measured 2026-12-03)
@@ -77,8 +77,15 @@ infra/nixos/
     swap.nix           zram swap (same as today) plus a 2 GB swap file
     checkout.nix       /opt/sourcedcs and /opt/sourcedcs/backups exist, owned by the deploy user; git installed
     backups.nix        nightly off-server copy (section 7)
+    notify.nix         sourcedcs-notify (one Discord message) and sourcedcs-notify@ for failed units (section 12)
+    health.nix         every 5 min: containers, disk, certificates; tells only on a change (section 12)
 .github/workflows/
   infra-nixos.yml      builds the system on every change; on main, switches the server to it (section 6)
+  uptime.yml           every 15 min from GitHub: the public URLs and RIPE Atlas pings (section 12)
+infra/uptime/
+  targets.json         the URLs and the Atlas measurement ids (all public)
+  check.js             the checker uptime.yml runs (Node, no dependencies)
+  atlas-create.js      human-run: makes the Atlas ping measurements with the human's Atlas key
 ```
 
 One job per file, none near 300 lines. The `stateVersion` is set once at install and never changed.
@@ -134,8 +141,10 @@ DigitalOcean's weekly droplet snapshots. netcup's plans include snapshots but no
 server needs its own.
 
 `backups.nix` runs a nightly systemd timer:
-1. `mariadb-dump` of the wiki and casdoor databases, through `docker exec` (credentials read from `.env` at run
-   time, never in the store).
+1. `mariadb-dump` of the wiki and casdoor databases, through `docker exec`, as the read-only MariaDB user `backup`
+   (password `BACKUP_DB_PASSWORD` in the backup's own env file, never in the store or `.env`). Changed 2026-12-03
+   (human, option b): prod's `.env` `MYSQL_ROOT_PASSWORD` is not the database's root password any more (MariaDB reads
+   it only on its first start), and the backup needs no root.
 2. The newest SOT dump (already written by `sot-backup`).
 3. A tar of `infra_sourcedcs-web-data`, `infra_crc-sync-state`, `infra_mediawiki-images`, `infra_casdoor-conf` and
    `infra_certbot-certs`.
@@ -147,18 +156,24 @@ server needs its own.
 5. The restic password and the REST credentials are a root-only file (`/var/lib/sourcedcs-backup/env`) that the
    human writes, like `.env`.
 
-**Reaching the backup server.** It sits at a private address (`10.68.60.100`, port 8000) on the human's network,
-which the human's machines reach through the human's own WireGuard VPN **(human)**. The VPS becomes one more peer
-of that VPN (`networking.wireguard.interfaces.wg-backup` in `backups.nix`):
-- The VPS's private key is generated on the VPS at first boot (`generatePrivateKeyFile`) and never leaves it. Only
-  its public key goes to the WireGuard server, which the human adds as a peer with one tunnel address.
-- The VPS routes only `10.68.60.100/32` into the tunnel (its `allowedIPs`), so none of its other traffic goes there.
-- The WireGuard server's firewall lets the VPS peer reach `10.68.60.100:8000` and nothing else. WireGuard itself
-  only limits which source address a peer may use, so this rule is what keeps a taken-over VPS off the rest of
-  the human's network. It is set by the human on the WireGuard server, outside this repo.
-- The non-secret values (the server's endpoint and public key, the VPS's tunnel address) are in `backups.nix`.
-- The tunnel is up only while a backup runs (the timer starts it and stops it), so the VPS is not a permanent
-  member of the human's network.
+**Reaching the backup server.** It sits at a private address on the human's network, which the human's machines
+reach through the human's own WireGuard VPN **(human)**. The VPS becomes one more peer of that VPN:
+- **No WireGuard value is in the repo** **(human)**: the repo is public, and the VPN's endpoint would tie the
+  human's home network to the project. The whole tunnel is one root-only file on the server,
+  `/var/lib/sourcedcs-backup/wg-backup.conf` (wg-quick format: the VPS's private key, its tunnel address, the
+  server's public key and endpoint, and `AllowedIPs` naming only the backup server's address), written by the human
+  like `.env`. `backups.nix` points `networking.wg-quick.interfaces.wg-backup.configFile` at it and knows nothing
+  else. The restic repository URL is in the restic env file, so the backup server's address is not in the repo
+  either.
+- The VPS's private key is made on the VPS (`wg genkey`) and never leaves it. Only its public key goes to the
+  WireGuard server, which the human adds as a peer.
+- The VPS routes only the backup server's address into the tunnel (`AllowedIPs`), so none of its other traffic goes
+  there.
+- The WireGuard server's firewall lets the VPS peer reach the backup server's REST port and nothing else.
+  WireGuard itself only limits which source address a peer may use, so this rule is what keeps a taken-over VPS
+  off the rest of the human's network. It is set by the human on the WireGuard server, outside this repo.
+- The tunnel is up only while a backup runs (the backup service starts it and stops it), so the VPS is not a
+  permanent member of the human's network.
 
 The restore steps go into `infra/RUNBOOK.md` with the rest of section 9, and are tried once on the new server
 before the old one is deleted.
@@ -213,8 +228,8 @@ Answered **(human)**, 2026-12-03:
 - **Q8. Reaching the backup server:** through the human's existing WireGuard VPN, the VPS as a new peer (section 7)
   **(human)**. Not Tailscale.
 
-Open: none. Needed from the human at install time: the WireGuard server's endpoint and public key, a free tunnel
-address for the VPS, the firewall rule of section 7 on the WireGuard server, and a REST server user for
+Open: none. Needed from the human at install time, all kept on the server and not in the repo: `wg-backup.conf` (section 7),
+the restic env file, the firewall rule of section 7 on the WireGuard server, and a REST server user for
 `sdcs-prod` in append-only mode.
 
 ## 11. Rethinks to take with the migration
@@ -252,3 +267,63 @@ Looked at and **not** proposed:
 - **The wiki itself** is the largest memory user (about 400 MB) and has drawn the scraper and PHP2Shell incidents
   (RUNBOOK). Whether the squadron still needs a MediaWiki is the human's question, not a technical defect; if not,
   dropping it would make the 2 GB plan comfortable.
+
+## 12. Being told when something breaks (added 2026-12-03)
+
+The human's rulings: messages go to a **Discord webhook** in a private admin channel; the outside view is **RIPE
+Atlas** pings (the human has the credits) plus a **GitHub Actions** checker; a backup that never ran is caught by
+**healthchecks.io**; the human's backup server watches itself. The webhook URL and the healthchecks.io ping URL are
+secrets: a root-only file on the server and a GitHub secret, never the repo.
+
+**On the host.**
+- `sourcedcs-notify "<text>"` posts one message (cut to 1,900 characters) to the webhook in
+  `/var/lib/sourcedcs-notify/webhook`. No file: the text goes to the journal and it exits 1. It never prints the URL.
+- `sourcedcs-notify@<unit>.service` sends "🔴 <unit> failed: <why in plain words>" and the failed run's own log
+  lines (the last 8, without systemd's routine ones), `notify/sourcedcs-unit-failed.sh`. It is the
+  `OnFailure=` of `sourcedcs-backup`, `sourcedcs-docker-prune`, `sourcedcs-health` and `docker.service`.
+- `sourcedcs-health`, every 5 minutes, finds the problems:
+  - a container whose restart policy is `unless-stopped` or `always` that is not running, is restarting, or is
+    `unhealthy` (certbot included: it got a restart policy after the rehearsal; its certificates are checked too);
+  - `/` more than 85 % full;
+  - a certificate in the `certbot-certs` volume (`live/*/cert.pem`) that expires within 14 days;
+  - a container's restart count went up since the last run (a crash Docker recovered from): an event, told once.
+
+  One line each, no header (the webhook's name, `sdcs-prod`, is the sender): 🔴 a problem, 🟢 a problem gone, 🟠 a
+  crash Docker recovered from (changed after the rehearsal, whose messages were hard to read).
+  A problem is told when it has been seen on two runs in a row (a deploy recreating containers lasts seconds, not
+  10 minutes), and "resolved" when it is gone. The same problems as last time: nothing is sent. State is
+  `/var/lib/sourcedcs-health/state`. Before the stack runs (no containers) there is nothing to report.
+- After a good backup, `sourcedcs-backup.sh` pings `HEALTHCHECK_URL` from its env file if it is set
+  (`curl -fsS -m 10 --retry 3`); a failed ping is a warning, not a failed backup. healthchecks.io tells Discord itself
+  when a day passes without a ping.
+
+**From outside.** `.github/workflows/uptime.yml` runs `infra/uptime/check.js` every 15 minutes (and by hand):
+- each URL in `targets.json` must answer below 400 within 10 s, tried again after 30 s before it counts:
+  `https://sourcedcs.page/api/health`, `https://wiki.sourcedcs.page/`, `https://auth.sourcedcs.page/`,
+  `https://ato.sourcedcs.page/`, `https://asacs.sourcedcs.page/js/config.js`, `https://perf.sourcedcs.page/f16/`.
+  An expired certificate fails here too.
+- each Atlas measurement id in `targets.json` is asked at
+  `https://atlas.ripe.net/api/v2/measurements/<id>/status-check?permitted_total_alerts=2`; `global_alert` true is a
+  problem. Atlas not answering is a note in the run, not an outage.
+- it tells Discord (`DISCORD_WEBHOOK_URL`, a repository secret) only when the problem list changed since the last
+  run (kept with `actions/cache`), so an outage is one message and its end another.
+- `atlas-create.js` (human-run, `ATLAS_API_KEY`) makes a ping measurement of `sourcedcs.page` from 10 probes every
+  5 minutes, about 8,600 credits a day, and prints its id for `targets.json`. Atlas resolves the name, so it follows
+  the move. An IPv6 ping is made at the move: today `sourcedcs.page` has no AAAA record.
+
+GitHub runs scheduled workflows only on the default branch, may start them late when busy, and stops them after 60
+days without a commit; the RUNBOOK says so.
+
+**Health checks in compose.** `main-website` (`/api/health`), `atobrief` (`/`) and `crc-sync` (`/js/config.js`) get a
+`healthcheck` (busybox `wget`, every 30 s, 3 retries, 30 s start period), as mariadb, sot-postgres and sot have.
+
+## 13. Rehearsal on the maintainer's laptop (added 2026-12-03)
+
+Before anything touches netcup or the droplet, the whole move runs once on the maintainer's laptop: a qemu VM the
+size of the Lite 1 (2 vCPU, 4 GB, 80 GB), booted from a Debian cloud image as netcup delivers it, installed with the
+same `nixos-anywhere` command, switched once more the way CI does, then the stack with a copy of today's production
+data (the human agreed). The databases come as dumps (`mariadb-dump --single-transaction` in the container, the
+newest SOT dump), the other volumes as tars; nothing on the droplet is stopped or written. The VM's `.env` is the
+human's copy with the Discord bot token, DCS-gRPC and SRS emptied or pointed nowhere, so no second bot and no second
+radio relay act on the real servers. One backup goes through WireGuard to a separate test repository on the human's
+backup server and is restored. The VM's host key and anything else from it is never committed.

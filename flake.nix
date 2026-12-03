@@ -4,10 +4,17 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
+    # The production server (infra/nixos, docs/wip/DES-NIXOS.md) runs the stable branch; the dev shells stay on
+    # unstable. Moving the server to the next release is this line, then `nix flake update nixpkgs-server`.
+    nixpkgs-server.url = "github:NixOS/nixpkgs/nixos-26.11";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs-server";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem (system:
+  outputs = { self, nixpkgs, flake-utils, nixpkgs-server, disko }:
+    nixpkgs.lib.recursiveUpdate (flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
 
@@ -99,5 +106,5 @@
           '';
         };
       }
-    );
+    )) (import ./infra/nixos { inherit nixpkgs-server disko; });
 }

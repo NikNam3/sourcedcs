@@ -176,8 +176,9 @@ the server, next to the database.
 - **A restore is SOT downtime: never recreate crc-sync during it.** A crc-sync started while the SOT is down has no
   frequencies (no radios, the SFA Bay closed) until the SOT answers; a running one keeps its last answer ("Moving the
   frequencies", ADR 0171). Prefer a time with no mission on.
-- `sot-backup` is `postgres:17-alpine`, like `sot-postgres`: never in the deploy's pull. A new image arrives with a
-  manual `docker compose pull sot-backup sot-postgres`.
+- `sot-backup` uses the same pinned postgres image as `sot-postgres` (`postgres:17.x-alpine@sha256:…`, DES-NIXOS R1):
+  never in the deploy's pull. A new version is a commit changing both `image:` lines, then
+  `docker compose pull sot-backup sot-postgres`.
 
 ## Wire protocol and the deploy gate (crc-sync ADR 0103)
 
@@ -667,6 +668,94 @@ Ship crc-desktop and the crc-sync image together, as always. Strict state again 
 6. Release in the order of "Wire protocol and the deploy gate" above (this tree carries protocol 2; the last release shipped 1),
    then deploy by re-running the Deploy workflow.
 
+## Being told when something breaks (DES-NIXOS §12)
+
+Everything posts to the private admin channel on the squadron Discord, through **one webhook** (channel settings,
+Integrations, Webhooks). The webhook URL is a password: never in the repo, a chat or a ticket. It goes to three places:
+
+| Where | How | What sends |
+|---|---|---|
+| GitHub repository secret `DISCORD_WEBHOOK_URL` | `gh secret set DISCORD_WEBHOOK_URL` (asks for the value) | `uptime.yml`, every 15 min from outside |
+| `/var/lib/sourcedcs-notify/webhook` on the server, root only, one line | `sudo install -m 600 /dev/stdin /var/lib/sourcedcs-notify/webhook` then paste, Ctrl-D | the host: failed units, `sourcedcs-health` |
+| healthchecks.io, its Discord integration | in its web UI | a day without a backup ping |
+
+Check from the server: `sudo sourcedcs-notify "test"` posts one message; without the file it says so and exits 1.
+
+**What is told.**
+Every message is one line per finding; the sender is the webhook's name (`sdcs-prod`): 🔴 something is wrong,
+🟢 it is fixed, 🟠 a crash Docker already recovered from.
+- From outside (`.github/workflows/uptime.yml`, `infra/uptime/check.js`): `🔴 seen from outside: <url> answered <status>` when a URL
+  in `infra/uptime/targets.json` answers 400 or more (or not within 10 s) twice, 30 s apart; `🟢 … answers again` when it answers
+  again; the same for a RIPE Atlas ping measurement in global alert (more than 2 of its probes failing). Run it by
+  hand: Actions, uptime, Run workflow; locally `node infra/uptime/check.js --dry-run`.
+- From the host, `sourcedcs-health` every 5 min: 🔴 after two runs in a row (10 min) for a container with a
+  restart policy that is not running or is unhealthy, the disk above 85 %, a certificate within 14 days of expiry;
+  🟢 when it is gone; 🟠 at once when a container crashed and Docker restarted it. Its state is
+  `/var/lib/sourcedcs-health/state` (deleting it re-tells what is still wrong after two runs).
+- `🔴 <unit> failed: <why>` with the failed run's own log lines, for `sourcedcs-backup`, `sourcedcs-docker-prune`,
+  `sourcedcs-health` and `docker.service`.
+- healthchecks.io: the backup pings `HEALTHCHECK_URL` (a line in `/var/lib/sourcedcs-backup/env`) after each good run;
+  give the check a period of 1 day and a grace of 2 hours.
+
+**RIPE Atlas.** `ATLAS_API_KEY=<key> node infra/uptime/atlas-create.js --af 4` makes the ping measurement (10 probes,
+every 5 min, about 8,600 credits a day) and prints its id; add the id to `targets.json` `"atlas"` and commit. Make
+the `--af 6` one when `sourcedcs.page` gets its AAAA record (the move, plan task 8). Stopping one: the Atlas web UI.
+
+**GitHub's schedule.** It runs only on the default branch, can start several minutes late when GitHub is busy, and
+GitHub turns it off after 60 days without a commit to the repository (Actions shows a banner; re-enable there).
+
+## The MariaDB backup user (DES-NIXOS §7)
+
+The nightly backup dumps MariaDB as a read-only user `backup`, not root. Make it once, on the droplet before the move
+(it moves with the data), with the real root password (on 2026-12-03 `.env`'s `MYSQL_ROOT_PASSWORD` was not it):
+
+```
+docker exec -it mariadb mariadb -uroot -p
+CREATE USER 'backup'@'localhost' IDENTIFIED BY '<new password: letters and digits>';
+GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES ON *.* TO 'backup'@'localhost';
+```
+
+`localhost` only: the dump runs inside the container (`docker exec`). Its password goes only into
+`/var/lib/sourcedcs-backup/env` on the NixOS server, as `BACKUP_DB_PASSWORD=<it>`. Check:
+`docker exec -it mariadb mariadb-dump -ubackup -p --all-databases --single-transaction --routines --events | tail -n 1`
+ends `-- Dump completed`. Correcting `.env`'s `MYSQL_ROOT_PASSWORD` to the real one is worth doing too: whoever reads
+it next will think it works.
+
+## Wiki secrets in .env (DES-NIXOS R2): before the deploy
+
+`infra/mediawiki/LocalSettings.php` is now in git and reads every secret from the environment through
+`sdcs_secret()` (a missing one stops the wiki with its name). Compose passes four keys from `infra/.env` to
+`mediawiki` and `mediawiki-jobs`: `WIKI_DB_PASSWORD` (already there), and three new ones whose values are the
+old file's:
+
+| `.env` key | was in LocalSettings.php |
+|---|---|
+| `WIKI_SECRET_KEY` | `$wgSecretKey` |
+| `WIKI_UPGRADE_KEY` | `$wgUpgradeKey` |
+| `WIKI_OIDC_CLIENT_SECRET` | the OpenID Connect `clientSecret` and `$wgCasdoorSyncClientSecret` (one Casdoor application, the same value) |
+
+A merge of this change deploys nothing by itself: `deploy.yml` runs after an app image build, and this change
+touches no app. Its first deploy also recreates nginx, certbot, mariadb, casdoor, sot-postgres and sot-backup (their
+images are now pinned, DES-NIXOS R1). So, in a window when nobody is flying:
+1. Add the three keys to `infra/.env` with the values from the server's current `LocalSettings.php`, **and set
+   `WIKI_DB_PASSWORD` to its `$wgDBpassword`**: on 2026-12-03 prod's `.env` held a different, stale value (the
+   rehearsal found it), and R2 makes the wiki read `.env`.
+2. Check, then merge: `bash infra/scripts/check-wiki-env.sh /opt/sourcedcs/infra/mediawiki/LocalSettings.php` (on the
+   server, from a checkout of this branch, or `ssh <server> bash -s -- <file> < infra/scripts/check-wiki-env.sh` from
+   the laptop) must end "safe to deploy R2" and exit 0. It prints key names and ok/DIFFERENT only.
+3. Move the file out of the checkout: `mv /opt/sourcedcs/infra/mediawiki/LocalSettings.php
+   /root/LocalSettings.pre-r2.php`. Otherwise the deploy's `git pull` refuses to overwrite an untracked file and
+   the whole deploy stops.
+4. **At once** run the Deploy workflow by hand (Actions, Deploy, Run workflow, on `main`). Between steps 3 and 4 the
+   wiki must not restart: Docker would make a directory where the file's bind mount was, the wiki would be down,
+   and the `git pull` would refuse again (then `rmdir` it and run Deploy once more).
+5. Check: sign in on the wiki ("Log in with Discord"), make one edit, and `docker logs mediawiki-jobs --since 5m`
+   shows jobs running.
+
+Going back: `git checkout <previous commit> -- infra/mediawiki/LocalSettings.php` is not enough (the old file had
+the secrets); move `/root/LocalSettings.pre-r2.php` back over the tracked file and `docker compose up -d
+mediawiki mediawiki-jobs`. Delete `/root/LocalSettings.pre-r2.php` once the wiki has run a week on the new file.
+
 ## 2026-10-29 — wiki: PHP2Shell attempt, and the job queue nobody ran
 
 **PHP2Shell (CVE-2026-109618/-109619, unauthenticated RCE, CISA KEV).** The wiki ran PHP 8.3.30
@@ -859,7 +948,8 @@ The `.gitignore` also had an unresolved git merge-conflict marker
 3. `infra/mediawiki/Dockerfile` builds `FROM mediawiki:1.43` (official image, Debian
    + Apache + mod_php) plus PluggableAuth, OpenIDConnect, and the Citizen skin.
 4. `LocalSettings.php` is not in this repo checkout — it's gitignored on purpose
-   (see "Secrets incident" above) and lives only on the host, volume-mounted in.
+   (see "Secrets incident" above) and lives only on the host, volume-mounted in. (Since DES-NIXOS R2,
+   2026-12, it is tracked and holds no secret: see "Wiki secrets in .env" below.)
 5. APCu and OPcache are both already installed and enabled in the base image (see
    "MediaWiki caching" above) — this ruled out the Dockerfile changes the spec
    anticipated as a fallback.

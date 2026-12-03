@@ -37,6 +37,10 @@ function renderNew() {
 // The one deliberate difference since the inline config: the crc-sync vhost denies the registry API (S-DES1 F6).
 const REGISTRY_DENY = '# The airspace registry API is for sourcedcs-web inside the stack only (http://crc-sync:3000); never public.\n  location /api/airspace-registry { return 404; }\n';
 
+// The wiki's installer and settings files are never served (found 2026-12-03: /mw-config/ answered 200, and
+// LocalSettings.perf.php printed a PHP error with server paths).
+const WIKI_DENY = '# The installer and the settings files are never public (DES-NIXOS, 2026-12-03).\n  location ^~ /mw-config/ { return 404; }\n  location ~ ^/LocalSettings { return 404; }\n';
+
 // The perf vhost came after the inline config (docs/wip/TOLD.md, "Deployment and operations"): the template's last part.
 const PERF_START = '# perf (F-16 TOLD calculator)';
 const withoutPerf = (t) => t.slice(0, t.indexOf(PERF_START));
@@ -44,7 +48,15 @@ const withoutPerf = (t) => t.slice(0, t.indexOf(PERF_START));
 test('new template renders identically to the old inline config (bar the registry deny and the perf vhost)', () => {
   assert.ok(renderNew().includes(REGISTRY_DENY), 'registry deny present');
   assert.ok(renderNew().includes(PERF_START), 'perf vhost present');
-  assert.strictEqual(norm(withoutPerf(renderNew()).replace(REGISTRY_DENY, '')), norm(renderOld()));
+  assert.strictEqual(norm(withoutPerf(renderNew()).replace(REGISTRY_DENY, '').replace(WIKI_DENY, '')), norm(renderOld()));
+});
+
+test('the wiki vhost never serves the installer or the settings files', () => {
+  const t = renderNew();
+  const wiki = t.slice(t.indexOf('ssl_certificate /etc/letsencrypt/live/wiki.example.org/'));
+  const vhost = wiki.slice(0, wiki.indexOf('\nserver {'));
+  assert.ok(vhost.includes(WIKI_DENY), 'the wiki vhost lacks the installer/settings deny');
+  assert.ok(vhost.indexOf(WIKI_DENY) < vhost.indexOf('location / {'), 'the deny comes after the catch-all');
 });
 
 test('the perf vhost: ACME on 80, its own certificate on 443, proxied to perf:80 with X-Forwarded-For', () => {

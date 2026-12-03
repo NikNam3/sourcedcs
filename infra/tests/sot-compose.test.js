@@ -188,7 +188,7 @@ test('main-website and sot share a network, and main-website starts after sot wi
 // plain start order so a broken database never fails `docker compose up -d`.
 test('sot-backup runs backup.sh in the postgres image, on internal only, with a mem_limit', () => {
   const b = service('sot-backup');
-  assert.ok(b.includes('    image: postgres:17-alpine'), 'sot-backup needs image postgres:17-alpine');
+  assert.ok(b.some((l) => /^    image: postgres:17\.\d+-alpine@sha256:[0-9a-f]{64}$/.test(l)), 'sot-backup needs the pinned postgres 17 alpine image');
   assert.ok(b.includes('    command: ["sh", "/backup/backup.sh"]'), 'sot-backup needs command sh /backup/backup.sh');
   assert.deepStrictEqual(listOf(b, 'networks'), ['internal']);
   assert.deepStrictEqual(listOf(b, 'depends_on'), ['sot-postgres']);

@@ -5,7 +5,8 @@
 # Run from anywhere: infra/tests/nginx-t.sh   (CI: .github/workflows/infra-nginx-check.yml)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-IMAGE="${NGINX_IMAGE:-nginx:alpine}"
+# The image the stack runs (the pinned `image:` of the nginx service), unless NGINX_IMAGE overrides it.
+IMAGE="${NGINX_IMAGE:-$(awk '/^  nginx:/{f=1} f && /^    image:/{print $2; exit}' docker-compose.yml)}"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 domains=(wiki.example.org auth.example.org example.org ato.example.org crc.example.org perf.example.org)
 for d in "${domains[@]}"; do

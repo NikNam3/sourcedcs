@@ -124,7 +124,7 @@ cd infra && docker compose up -d
 ```bash
 nix develop          # enter dev shell with Node.js, Python 3, Docker
 ```
-`flake.nix` provides dev shells only (`nix develop`, `nix develop .#srs`); the per-service nix packages were removed (R3-67).
+`flake.nix` provides the dev shells (`nix develop`, `nix develop .#srs`); the per-service nix packages were removed (R3-67). It also holds the production server, `nixosConfigurations.sdcs-prod` (`infra/nixos/`, `docs/wip/DES-NIXOS.md`): a NixOS host on its own `nixpkgs-server` input (stable), whose VM checks are `checks.x86_64-linux.sdcs-prod-*` (`nix flake check`). The stack on it is still the Docker Compose stack below.
 
 ## Architecture
 
@@ -225,6 +225,8 @@ docker compose pull main-website atobrief perf crc-sync sot   # only our own pub
 docker compose up -d                                      #   NOT mariadb/casdoor/certbot/nginx (see below)
 ```
 On `main`, a "Wire protocol gate" step runs first (`.github/scripts/protocol-gate.sh`, tested by `infra/tests/protocol-gate.test.js`). It resolves the crc-sync image to a digest, reads the `org.sourcedcs.wire-protocol` label `crc-sync-docker.yml` stamped on it, compares that with the newest published crc-desktop release, and **fails closed**; the SSH step then exports `CRC_SYNC_IMAGE=<that digest>` so compose pulls exactly the image that was checked (unset, compose uses `crc-sync:${TAG:-latest}`). A hold leaves only crc-sync alone. Recreate crc-sync by re-running the Deploy workflow, never by a bare `docker compose up -d` (`infra/RUNBOOK.md`).
+
+**The server is NixOS** (`infra/nixos/`, DES-NIXOS; until its plan's task 8 moves production off the Fedora droplet, this describes the new server): users, SSH, firewall, Docker, swap, the weekly image prune and the backups are declared there, never set by hand on the server. `.github/workflows/infra-nixos.yml` builds it and runs its VM checks on every change to `infra/nixos/**`, `flake.nix` or `flake.lock`, and on `main` switches the server (`nixos-rebuild switch --target-host`, built on the runner) once its host key `infra/nixos/hosts/sdcs-prod/ssh_host_ed25519_key.pub` is committed. It shares `deploy.yml`'s concurrency group. A change to `infra/nixos/modules/docker.nix` restarts Docker and every container. No WireGuard value and no address of the maintainer's home network goes into the repo (it is public): they are files on the server (`/var/lib/sourcedcs-backup/`), like `infra/.env`.
 
 **Two non-obvious things about this pipeline, both found the hard way:**
 1. `docker compose pull` is deliberately scoped to just the five images we publish. Pulling every service (including third-party base images like `mariadb:11`) means one transient registry hiccup on an image that didn't even change aborts the *entire* deploy under `set -e` — this once blocked an unrelated nginx config fix for hours.

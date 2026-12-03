@@ -45,6 +45,9 @@ server {
     add_header Content-Type text/plain;
     return 200 "User-agent: GPTBot\nDisallow: /\nUser-agent: Amazonbot\nDisallow: /\n\nUser-agent: *\nDisallow: /index.php?\nDisallow: /api.php\n";
   }
+  # The installer and the settings files are never public (DES-NIXOS, 2026-12-03).
+  location ^~ /mw-config/ { return 404; }
+  location ~ ^/LocalSettings { return 404; }
   location = /index.php/Special:PluggableAuthLogin {
     limit_req zone=wikiauth burst=3 nodelay;
     set $upstream mediawiki;

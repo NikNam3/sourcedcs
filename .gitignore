@@ -35,7 +35,6 @@ share/python-wheels/
 perf/**/*.pdf
 *.miz
 .env
-infra/mediawiki/LocalSettings.php
 
 MANIFEST
 
