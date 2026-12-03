@@ -130,7 +130,7 @@ export function _transferStrip(strip, toPositionId, bayId, rackId) {
  * @returns {{bayId:string, rackId:string}|null}
  */
 export function _handBackBayFor(strip, toPositionId) {
-  const bays = getEfspBays().filter(b => b.positionId === toPositionId && (!b.facilityId || b.facilityId === strip.facilityId));
+  const bays = getEfspBays().filter(b => b.positionId === toPositionId && b.facilityId === strip.facilityId);
   const bay = bays.find(b => b.impliesState === strip.state) || bays.find(b => !b.impliesState) || null;
   return bay ? { bayId: bay.bayId, rackId: (bay.rackIds && bay.rackIds[0]) || 'main' } : null;
 }

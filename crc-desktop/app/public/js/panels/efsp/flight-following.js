@@ -17,7 +17,7 @@ import { isVfrStrip } from './vfr.js';
 export function vfrBayOf(positionId, bays = getEfspBays()) {
   if (!positionId) return null;
   const facilityId = facilityOfPosition(positionId);
-  return (bays || []).find(b => b.vfr === true && b.positionId === positionId && (!b.facilityId || b.facilityId === facilityId)) || null;
+  return (bays || []).find(b => b.vfr === true && b.positionId === positionId && b.facilityId === facilityId) || null;
 }
 
 /** Every Position this controller acts at that has a VFR Bay: where a tag may put the strip (the controller picks). */
