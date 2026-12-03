@@ -6,6 +6,7 @@ import { mtrLostCommsAdvisory } from './mtr-advisory.js';
 import { carrierFinalDistanceText } from './carrier-final-distance.js';
 import { formatZuluHhmm } from '../../format.js';
 import { cachedStereoRoutesClient } from './efsp-stereo-routes.js';
+import { isVfrStrip } from './vfr.js';
 
 // The Departure Block Map as data (EFSPImplementationGuide.md §6.2, §6.5)
 // — client-side copy. Deliberately a literal duplicate of crc-sync's
@@ -850,11 +851,14 @@ export function editRedirectFor(blockId, stripType, flightData) {
 
 /**
  * The editor's placeholder: the format a Block is typed in, shown before anything is typed (T31 a). Every Zulu
- * time Block and EEAT (C15) are HHMM; TYPE is TYPE/WAKE.
+ * time Block and EEAT (C15) are HHMM; TYPE is TYPE/WAKE. An emptied Block 5 says what Enter will do (V26-PLAN-1
+ * Task 2b): NEW CODE on an IFR Strip (crc-sync draws a random code, NewCode), VFR on a VFR Strip (squawk VFR,
+ * CancelFlightFollowing, crc-sync docs/adr/0146).
  */
-export function blockInputPlaceholderFor(blockId) {
+export function blockInputPlaceholderFor(blockId, strip = null) {
   if (ZULU_HHMM_BLOCKS.has(blockId) || blockId === 'C15') return 'HHMM';
   if (blockId === '3') return 'TYPE/WAKE';
+  if (blockId === '5') return isVfrStrip(strip) ? 'VFR' : 'NEW CODE';
   return null;
 }
 

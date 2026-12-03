@@ -322,15 +322,16 @@ test('SCENARIO an AI flight: NO TRK on a near callsign, the controller enters it
   assert.equal(record.matchedBy, 'BEACON');
   assert.equal(record.trackId, '701');
 
-  // A second Strip given the same code: accepted with the DUPLICATE warning, and it does not steal the contact.
+  // A second Strip given the same code: refused, naming the flight that holds it (V26-PLAN-1 Task 2b, replacing D23's
+  // warning for a typed code), and it does not steal the contact.
   const other = airborneDeparture(efsp, c, { ...DEPARTURE_FLIGHT_DATA, callsign: 'COLT2' });
   const dup = act(efsp, c.AP, 'AP', other, { kind: 'SetBlock', blockId: '5', value: '6012' });
-  assert.equal(dup.ok, true);
-  assert.ok((dup.warnings || []).some(w => /DUPLICATE/.test(JSON.stringify(w))), JSON.stringify(dup.warnings));
+  assert.equal(dup.ok, false);
+  assert.equal(dup.reason, 'CODE_IN_USE');
+  assert.equal(dup.detail, 'COLT1');
   reconciler.tick();
   assert.equal(correlationOf(efsp, strip.flightDataId).trackId, '701');
   assert.equal(correlationOf(efsp, other.flightDataId).state, 'UNCORRELATED');
-  assert.match(correlationOf(efsp, other.flightDataId).warning.detail, /6012 is correlated to COLT1/);
 
   // COLT11 leaves; crc-sync re-mints 6012 to another AI aircraft. The Strip does not follow it.
   sky.despawn(701).spawn(702, 'HAWG21', 6012);

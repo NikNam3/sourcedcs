@@ -7,7 +7,9 @@
 //
 // Doctrine implemented here, from EFSPImplementationGuide.md §3.10.2/§3.10.4:
 //   - reserved codes are hard validation errors, never assignable (rule 4)
-//   - duplicates raise a warning, never a hard block — defect D23 (rule 7)
+//   - duplicates raise a warning, never a hard block — defect D23 (rule 7) —
+//     except a code a controller types that another flight holds: CODE_IN_USE
+//     (V26-PLAN-1 Task 2b, human 2026-12-03)
 //   - 7777 is never offered as an assignment (rule 5) — a controller can
 //     only ever *observe* it, never mint or override to it; it's in
 //     RESERVED_CODES so both allocate() and validateAssignment() refuse it
@@ -144,16 +146,25 @@ class CodeAllocator {
    *   - in the synthetic block → accepted only when a controller typed it
    *     (`controllerEntered`, docs/adr/0142): an AI aircraft's code read off
    *     the scope. Any other source (an ATO's Mode 3) is refused.
-   *   - already allocated to a *different* flight data → accepted, but flagged as
-   *     DUPLICATE_IGNORED_WARNING (defect D23 — duplicates are structural
-   *     in the real system, never blocked)
+   *   - already allocated to a *different* flight data:
+   *       - typed by a controller (`controllerEntered`) → CODE_IN_USE, the
+   *         detail naming the flight that holds it (`callsignOf`; V26-PLAN-1
+   *         Task 2b, human 2026-12-03), unless it is a US special code
+   *         (us-special-codes.js: 1200, 4000, ...), which many aircraft squawk
+   *         at once and nobody holds as a discrete code
+   *       - any other source (the ATO's Mode 3) → accepted, but flagged as
+   *         DUPLICATE_IGNORED_WARNING (defect D23: the system paths that share a
+   *         code on purpose, ADR 0023 and 0099, keep sharing)
    */
-  validateAssignment(code, flightDataId, { controllerEntered = false } = {}) {
+  validateAssignment(code, flightDataId, { controllerEntered = false, callsignOf = (id) => id } = {}) {
     if (!isValidCodeFormat(code)) return { ok: false, reason: 'VALIDATION_ERROR' };
     if (isReserved(code))         return { ok: false, reason: 'VALIDATION_ERROR' };
     if (isSynthetic(code) && !controllerEntered) return { ok: false, reason: 'VALIDATION_ERROR', detail: `reserved for AI aircraft (crc-sync's synthetic block ${syntheticBlock().SYNTHETIC_BLOCK_LABEL})` };
     const holder = this._allocated.get(code);
-    if (holder && holder !== flightDataId) return { ok: true, warning: 'DUPLICATE_IGNORED_WARNING' };
+    if (holder && holder !== flightDataId) {
+      if (controllerEntered && !isUsSpecialCode(code)) return { ok: false, reason: 'CODE_IN_USE', detail: callsignOf(holder) };
+      return { ok: true, warning: 'DUPLICATE_IGNORED_WARNING' };
+    }
     return { ok: true };
   }
 

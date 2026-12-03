@@ -978,15 +978,18 @@ class FlightDataStore {
    * code allocator rather than setField's generic path, since it needs
    * reserved/duplicate validation and must release the flight data's previous code.
    * Returns { ok:false, reason:'VALIDATION_ERROR' } for reserved/malformed
-   * codes, or { ok:true, flightData, warning? } — warning is set (never blocking)
-   * for a duplicate, per defect D23.
+   * codes, { ok:false, reason:'CODE_IN_USE', detail:<callsign> } for a code
+   * another flight holds (V26-PLAN-1 Task 2b), or { ok:true, flightData, warning? }
+   * — warning is set (never blocking) for a shared US special code (1200, 4000).
+   * Every caller is a controller's entry (Block 5, a carrier Strip's squawk).
    */
   setBeaconAssigned(flightDataId, code, { by } = {}) {
     const flightData = this._flightDataList.get(flightDataId);
     if (!flightData) return { ok: false, reason: 'NOT_FOUND' };
 
-    // A controller's entry: an AI aircraft's synthetic code is accepted (docs/adr/0142).
-    const check = this._codeAllocator.validateAssignment(code, flightDataId, { controllerEntered: true });
+    // A controller's entry: an AI aircraft's synthetic code is accepted (docs/adr/0142), a held one is refused.
+    const callsignOf = (id) => { const f = this._flightDataList.get(id); return (f && f.identity.callsign) || id; };
+    const check = this._codeAllocator.validateAssignment(code, flightDataId, { controllerEntered: true, callsignOf });
     if (!check.ok) return { ok: false, reason: check.reason, detail: check.detail };
 
     const previous = flightData.identity.beaconAssigned;
@@ -1019,6 +1022,28 @@ class FlightDataStore {
     flightData.updatedBy = by || null;
     this._wrote(flightDataId, ['identity.beaconAssigned']);
     return { ok: true, flightData, code: minted };
+  }
+
+  /**
+   * NewCode (V26-PLAN-1 Task 2b): the flight's code is replaced by a random one from the allocator. The new code is drawn
+   * while the old one is still held, so it is never the old one, and only then is the old one released (it waits 60 min).
+   * Refused, with nothing changed, when no code is free.
+   * @returns {{ok:true, flightData, code:string, releasedCode:string|null}|{ok:false, reason:string, detail?:string}}
+   */
+  drawNewCode(flightDataId, { by } = {}) {
+    const flightData = this._flightDataList.get(flightDataId);
+    if (!flightData) return { ok: false, reason: 'NOT_FOUND' };
+    const previous = flightData.identity.beaconAssigned || null;
+    const minted = this._codeAllocator.allocate(flightDataId);
+    if (minted === null) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'no discrete beacon code is free' };
+    if (previous && this._codeAllocator.holderOf(previous) === flightDataId) this._codeAllocator.release(previous);
+    flightData.identity.beaconAssigned = minted;
+    flightData.provenance['identity.beaconAssigned'] = 'COMPUTER_GENERATED';
+    flightData.rev += 1;
+    flightData.updatedAt = this._clock.now();
+    flightData.updatedBy = by || null;
+    this._wrote(flightDataId, ['identity.beaconAssigned']);
+    return { ok: true, flightData, code: minted, releasedCode: previous };
   }
 
   /**

@@ -481,7 +481,7 @@ function _startBlockEdit(strip, blockId, span, draft) {
       if (short !== input.value) input.value = short;
     });
   }
-  const placeholder = blockInputPlaceholderFor(blockId); // T31 a: the format before a refusal, not after
+  const placeholder = blockInputPlaceholderFor(blockId, strip); // T31 a: the format before a refusal, not after
   if (placeholder) input.placeholder = placeholder;
   // Carry the refusal mark onto the input, not just the span it replaces.
   // The reopened editor IS the F-207 path — the controller is looking at the
@@ -517,10 +517,11 @@ function _startBlockEdit(strip, blockId, span, draft) {
     // moved past, and it comes back rejected as STALE_REV even though
     // nothing else touched the Strip in between.
     const currentStrip = getEfspStrip(strip.stripId) || strip;
-    // An emptied Block 5 on a VFR strip is "squawk VFR": flight following ends, the strip stays (CancelFlightFollowing,
-    // crc-sync docs/adr/0146). A code is never emptied on an IFR strip.
-    if (sendBlockId === '5' && value === '' && isVfrStrip(currentStrip)) {
-      sendEfspMutation(actingPositionId, currentStrip, { kind: 'CancelFlightFollowing' });
+    // An emptied Block 5 means "the system decides" (the placeholder says which): on a VFR strip "squawk VFR", flight
+    // following ends and the strip stays (CancelFlightFollowing, crc-sync docs/adr/0146); on an IFR strip a new random
+    // code (NewCode, V26-PLAN-1 Task 2b). A code is never emptied on an IFR strip.
+    if (sendBlockId === '5' && value === '') {
+      sendEfspMutation(actingPositionId, currentStrip, { kind: isVfrStrip(currentStrip) ? 'CancelFlightFollowing' : 'NewCode' });
       return;
     }
     sendEfspMutation(actingPositionId, currentStrip, { kind: 'SetBlock', blockId: sendBlockId, value });

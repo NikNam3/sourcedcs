@@ -466,6 +466,7 @@
  * frame is also the clearer signal here — the input already has one, and this
  * is the cell holding text the server just rejected. */
 .efsp-block-input.efsp-block-refused { border-color: #ff5c5c; }
+.efsp-block-input::placeholder { color: var(--efsp-muted, #8c9aa6); } /* NEW CODE / VFR on an emptied Block 5 */
 
 /* ── Touch targets (F-105, WP3's 44x44 CSS px criterion) ─────────────────
  *

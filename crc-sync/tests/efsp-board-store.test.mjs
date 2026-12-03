@@ -309,15 +309,17 @@ test('SetBlock routed to an flightData path writes through flight-data-store and
   assert.equal(result.strip.rev, revBefore + 1);
 });
 
-test('SetBlock routed to beaconAssigned surfaces a duplicate warning without failing (defect D23)', () => {
+test('SetBlock routed to beaconAssigned refuses a code another flight holds, naming it (V26-PLAN-1 Task 2b, replacing D23\'s warning)', () => {
   const { board, flightDataStore } = makeStore();
   const a = createStrip(board, 'OPS', { op: { ...createMutation().op, flightData: { ...createMutation().op.flightData, callsign: 'AAA1111' } } });
   const b = createStrip(board, 'OPS', { op: { ...createMutation().op, flightData: { ...createMutation().op.flightData, callsign: 'BBB2222' } } });
   const aCode = flightDataStore.getFlightData(a.flightDataId).identity.beaconAssigned;
 
   const result = board.applyMutation(mutation(b, { kind: 'SetBlock', blockId: '5', value: aCode }), 'OPS', 'OPS');
-  assert.equal(result.ok, true);
-  assert.deepEqual(result.warnings, [{ code: 'DUPLICATE_IGNORED_WARNING' }]);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'CODE_IN_USE');
+  assert.equal(result.detail, 'AAA1111');
+  assert.notEqual(flightDataStore.getFlightData(b.flightDataId).identity.beaconAssigned, aCode);
 });
 
 test('SetBlock routed to an flightData path fails cleanly on invalid input (reserved beacon code) and does not bump rev', () => {

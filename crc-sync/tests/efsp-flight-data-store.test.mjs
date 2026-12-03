@@ -210,18 +210,28 @@ test('setBeaconAssigned accepts a controller override, releases the old code, an
   assert.equal(store.codeAllocator.holderOf('4321'), flightData.flightDataId);
 });
 
-test('setBeaconAssigned surfaces a duplicate as a warning, never a hard block (defect D23)', () => {
+test('setBeaconAssigned refuses a code another flight holds, naming it (V26-PLAN-1 Task 2b, replacing D23\'s warning)', () => {
   const store = new FlightDataStore();
   const { flightData: a } = store.createFlightData(makeSeed({ callsign: 'AAA1111' }), { by: 'OPS' });
   const { flightData: b } = store.createFlightData(makeSeed({ callsign: 'BBB2222' }), { by: 'OPS' });
+  const bCode = b.identity.beaconAssigned;
 
   const result = store.setBeaconAssigned(b.flightDataId, a.identity.beaconAssigned, { by: 'CD' });
-  assert.equal(result.ok, true);
-  assert.equal(result.warning, 'DUPLICATE_IGNORED_WARNING');
-  assert.equal(store.getFlightData(b.flightDataId).identity.beaconAssigned, a.identity.beaconAssigned);
+  assert.deepEqual(result, { ok: false, reason: 'CODE_IN_USE', detail: 'AAA1111' });
+  assert.equal(store.getFlightData(b.flightDataId).identity.beaconAssigned, bCode);
 });
 
-test('setBeaconAssigned accepts an AI aircraft\'s synthetic code a controller typed (docs/adr/0142), and a second Strip on it is a duplicate', () => {
+test('setBeaconAssigned still shares a US special code (4000) with a warning: many aircraft squawk it at once', () => {
+  const store = new FlightDataStore();
+  const { flightData: a } = store.createFlightData(makeSeed({ callsign: 'AAA1111' }), { by: 'OPS' });
+  const { flightData: b } = store.createFlightData(makeSeed({ callsign: 'BBB2222' }), { by: 'OPS' });
+  assert.equal(store.setBeaconAssigned(a.flightDataId, '4000', { by: 'CD' }).ok, true);
+  const result = store.setBeaconAssigned(b.flightDataId, '4000', { by: 'CD' });
+  assert.equal(result.ok, true);
+  assert.equal(result.warning, 'DUPLICATE_IGNORED_WARNING');
+});
+
+test('setBeaconAssigned accepts an AI aircraft\'s synthetic code a controller typed (docs/adr/0142), and refuses it on a second flight', () => {
   const store = new FlightDataStore();
   const { flightData: a } = store.createFlightData(makeSeed({ callsign: 'COLT1' }), { by: 'OPS' });
   const { flightData: b } = store.createFlightData(makeSeed({ callsign: 'COLT2' }), { by: 'OPS' });
@@ -230,8 +240,7 @@ test('setBeaconAssigned accepts an AI aircraft\'s synthetic code a controller ty
   assert.equal(first.warning, undefined);
   assert.equal(store.getFlightData(a.flightDataId).identity.beaconAssigned, '6012');
   const second = store.setBeaconAssigned(b.flightDataId, '6012', { by: 'AP' });
-  assert.equal(second.ok, true);
-  assert.equal(second.warning, 'DUPLICATE_IGNORED_WARNING');
+  assert.deepEqual(second, { ok: false, reason: 'CODE_IN_USE', detail: 'COLT1' });
   // and the allocator still never hands one out: a new flight gets a discrete code
   const { flightData: c } = store.createFlightData(makeSeed({ callsign: 'COLT3' }), { by: 'OPS' });
   assert.ok(!/^6[0-7]{3}$/.test(c.identity.beaconAssigned), c.identity.beaconAssigned);

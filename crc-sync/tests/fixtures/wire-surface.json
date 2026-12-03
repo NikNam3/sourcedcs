@@ -1,5 +1,5 @@
 {
-  "protocol": 10,
+  "protocol": 11,
   "surface": {
     "clientToServer": [
       "aptAtisFrequencySet",
@@ -88,6 +88,7 @@
       "JoinPattern",
       "LeavePattern",
       "MoveStrip",
+      "NewCode",
       "OPERATIONAL_REQUEST",
       "POINT_OUT",
       "SetBlock",

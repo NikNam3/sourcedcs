@@ -21,6 +21,8 @@ const REFUSAL_CODES = Object.freeze([
   'RELEASE_REQUIRED', 'RELEASE_VOID',
   // docs/adr/0174: a release answer or switch from a Position that does not release that field's departures.
   'NOT_RELEASE_POSITION',
+  // V26-PLAN-1 Task 2b: a code a controller typed into Block 5 that another flight holds (the detail names it).
+  'CODE_IN_USE',
 ]);
 
 module.exports = { REFUSAL_CODES };
