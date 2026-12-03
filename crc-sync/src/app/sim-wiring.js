@@ -161,7 +161,9 @@ function wireSessionRolls({ missionSession, efsp, archive, deliver, postPlans = 
   missionSession.onMissionReset((session) => {
     const { frames, summary } = efsp.resetForMission(session);
     if (frames.length) deliver(frames);
-    postPlans(); // DES-V26 §3.3: a plan in its window posts again at once, not on the next tick
+    // DES-V26 §3.3: a plan in its window posts again at once, not on the next tick. Its failure skips neither the log nor
+    // the roll-over sweep.
+    try { postPlans(); } catch (err) { log.error('mission reset: plan posting failed', { error: err && err.message }); }
     log.info('mission reset: Board and per-mission state cleared', { missionSession: session.seq, sessionReason: session.reason, ...summary });
     archive(efsp.archiver.onMissionSessionChange(session));
   });

@@ -266,7 +266,7 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js), the soak's included: it drives these same ticks by name.
   const tickers = buildTickers({
     wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    airportWeather, airspaceCalendar, archive, collections, missionState, clockPolled: () => sim.polling(),
+    airportWeather, airspaceCalendar, archive, postPlans, missionState, clockPolled: () => sim.polling(),
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, correlationReconciler: monitors.correlationReconciler,

@@ -15,11 +15,11 @@ const COVERAGE_TICK_MS = 250;
 /**
  * @param {object} d everything a tick reads or drives: wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext,
  *   missionClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors (monitors.js),
- *   airportWeather, airspaceCalendar, archive (archive.js), collections (sot-collections.js: `flightPlanAnswer()`), `missionState` (`{ lastMissionData }`, kept by the gRPC handlers),
+ *   airportWeather, airspaceCalendar, archive (archive.js), `postPlans` (app.js: one run of the plan poster, delivered), `missionState` (`{ lastMissionData }`, kept by the gRPC handlers),
  *   `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, airspaceCalendar, archive, collections, missionState, clockPolled = () => false }) {
+function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, airspaceCalendar, archive, postPlans, missionState, clockPolled = () => false }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   const { obligationMonitor, correlationReconciler, efspInstrumentation, conformanceMonitor, surveillanceHints, conflictAlertMonitor, airspaceEntryAlertMonitor, tofiRegimeMonitor, carrierTick, parMonitor, broadcastEfspAlerts } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
@@ -77,11 +77,8 @@ function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveil
       efsp.nlaStatusMonitor.tick();
     } },
     // DES-V26 §3: plans post as they come due (45 min lead by default) and purge, on the follower's kept answer; an answer
-    // posts at once (app.js). Its board-deltas go through the one delivery path.
-    { name: 'plan-post', periodMs: 30000, tick: () => {
-      const { messages } = efsp.reconcilePlans(collections.flightPlanAnswer());
-      if (messages.length) wsHub.deliverEfsp(messages);
-    } },
+    // posts at once (app.js), whose board-deltas go through the one delivery path.
+    { name: 'plan-post', periodMs: 30000, tick: () => postPlans() },
     { name: 'correlation', periodMs: CORRELATION_TICK_MS, tick: () => correlationReconciler.tick() },
     // docs/adr/0122 (H142): a not-released handoff the receiver has checked in moves control once the aircraft is inside the
     // receiver's airspace. Its board-deltas go through the one delivery path, whose post-change hook re-runs the obligations.

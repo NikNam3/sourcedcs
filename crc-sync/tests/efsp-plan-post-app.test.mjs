@@ -122,13 +122,17 @@ test('a restart on the same state posts no second Strip', async (t) => {
   const first = boot(t, { env, answer: ok([plan()]) });
   first.sot.cue();
   await settle();
-  assert.equal(live(first.app).length, 1);
-  first.app.stop();
+  const [posted] = live(first.app);
+  assert.ok(posted, 'posted before the restart');
   const again = boot(t, { env, answer: ok([plan()]) });
+  const planIdOf = (app, strip) => app.efsp.flightDataStore.getFlightData(strip.flightDataId).planRef.planId;
+  assert.deepEqual(live(again.app).map((s) => s.stripId), [posted.stripId], 'the Strip came back from the snapshot');
   again.sot.cue();
   await settle();
   again.ticker['plan-post']();
-  assert.equal(live(again.app).length, 1, 'the persisted Strip is the plan\'s, nothing posted twice');
+  const after = live(again.app);
+  assert.deepEqual(after.map((s) => s.stripId), [posted.stripId], 'the persisted Strip is the plan\'s, nothing posted twice');
+  assert.equal(planIdOf(again.app, after[0]), 'p-1');
 });
 
 test('a mission reset: a plan in its window posts again at once', async (t) => {
