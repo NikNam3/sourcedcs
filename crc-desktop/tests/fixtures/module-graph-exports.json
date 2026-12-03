@@ -683,7 +683,8 @@
    "handoffPressLabel",
    "nlaPickOp",
    "nlaPress",
-   "transferChoiceTargets"
+   "transferChoiceTargets",
+   "transferPressLabel"
   ],
   "panels/efsp/bay/open-bays.js": [
    "_isPseudoBayId",
@@ -1071,7 +1072,6 @@
    "DEPARTURE_STATE_OWNERS",
    "DOUBLE_TAP_MS",
    "FINAL_STATE_OWNERS",
-   "FINAL_TRANSFER_LABELS",
    "HANDOFF_DIRECTION",
    "HOLDER_WORKS_EVERY_STATE",
    "LAUNCH_STATE_OWNERS",
@@ -1083,6 +1083,7 @@
    "TOFI_ELIGIBLE_STATES",
    "TOFI_EXIT_DUE_MISSION_STATES",
    "TOFI_OP_KINDS",
+   "TRANSFER_PRESS_VERBS",
    "VFR_STATE_OWNERS",
    "canActOnState",
    "isEfspBoardStale",

@@ -42,3 +42,14 @@ export function handoffPressLabel(status) {
   if (!to.length) return null;
   return to.length === 1 ? `Hand Off to ${to[0].positionId}` : 'Hand Off…';
 }
+
+/**
+ * The label of an in-Facility transfer press, `<verb> to <id>` (DES-ROLES §4.7, slice 6): the server's `transferTo`, or,
+ * when the press is inhibited, its `transferTargets` (whom it would go to) when that names one Position. Several (the
+ * picker's `transferChoices`), none, or no status: `<verb>…`, never a guessed Position.
+ */
+export function transferPressLabel(status, verb) {
+  if (status && typeof status.transferTo === 'string' && status.transferTo) return `${verb} to ${status.transferTo}`;
+  const would = status && status.inhibited && Array.isArray(status.transferTargets) ? status.transferTargets : [];
+  return would.length === 1 ? `${verb} to ${would[0]}` : `${verb}…`;
+}

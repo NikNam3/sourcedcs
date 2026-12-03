@@ -30,7 +30,7 @@ export const PATTERN_CONVERSIONS = {
   JoinPattern: { from: 'DEPARTURE', fromStates: ['DEPARTED'], label: 'Closed traffic',
     title: 'the aircraft stays in closed traffic: this Strip becomes an arrival in the Pattern Bay (same Strip, same code)' },
   LeavePattern: { from: 'ARRIVAL', fromStates: ['TRAFFIC_PATTERN', 'FINAL'], label: 'Leave pattern',
-    title: 'the aircraft departs the pattern: this Strip becomes a departure, then Hand Off to AP or Drop as usual' },
+    title: 'the aircraft departs the pattern: this Strip becomes a departure, then hand it off or drop it' },
 };
 
 // crc-sync docs/adr/0146: on a VFR strip the pattern is a place: the same two ops move it into the Pattern Bay or the
