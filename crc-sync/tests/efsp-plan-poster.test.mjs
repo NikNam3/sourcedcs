@@ -12,6 +12,7 @@ import { steppedWallClock, crew, act } from './helpers/efsp-scenario.mjs';
 
 const require = createRequire(import.meta.url);
 const logCapture = require('../src/log.js');
+const { planValuesOf, PLAN_PATHS } = require('../src/efsp/plan-post/plan-fields.js');
 
 const paths = withPaths('efsp-plan-poster-', FACILITIES);
 const dir = paths.file('facilities');
@@ -49,9 +50,12 @@ function plan(over = {}) {
 }
 const ok = (plans, extra = {}) => ({ state: 'OK', value: plans, asOf: iso(at(19, 0)), ...extra });
 
-function setup() {
-  const own = fs.mkdtempSync(path.join(paths.dir, 'run-'));
-  const env = { ...paths.env, CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: path.join(own, 'board.json'), CRCSYNC_EFSP_MUTATION_LOG_PATH: path.join(own, 'mutations.jsonl') };
+/** A fresh EFSP; `env` from an earlier setup restarts that one from its snapshot. */
+function setup(env = null) {
+  if (!env) {
+    const own = fs.mkdtempSync(path.join(paths.dir, 'run-'));
+    env = { ...paths.env, CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: path.join(own, 'board.json'), CRCSYNC_EFSP_MUTATION_LOG_PATH: path.join(own, 'mutations.jsonl') };
+  }
   const wallClock = steppedWallClock(at(19, 0));
   const clock = { t: at(6, 0), source: 'MISSION', now() { return this.t; } };
   const efsp = createEfsp({ env, wallClock, clock });
@@ -264,4 +268,42 @@ test('reconcilePlans persists the Board', () => {
   const [strip] = live(efsp, 'INCIRLIK');
   assert.ok(saved.boards.INCIRLIK.strips.some((s) => s.stripId === strip.stripId));
   assert.match(JSON.stringify(saved.flightData), /"planRef":\{"planId":"p-1"/);
+});
+
+test('after a mission reset and a restart the plan still posts again (the unlink is persisted)', () => {
+  const { efsp, env } = setup();
+  efsp.reconcilePlans(ok([plan()]));
+  const [first] = live(efsp, 'INCIRLIK');
+  efsp.resetForMission({ seq: 2, reason: 'test' });
+  assert.equal(fdOf(efsp, first).planRef.stripId, null, 'the dropped Strip is unlinked from its plan');
+  const restarted = setup(env).efsp;
+  assert.equal(restarted.boardStoreFor('INCIRLIK').getStrip(first.stripId).state, 'DROPPED', 'the old drop came back');
+  restarted.reconcilePlans(ok([plan()]));
+  const [again] = live(restarted, 'INCIRLIK');
+  assert.ok(again, 'posted again after the restart');
+  assert.notEqual(again.stripId, first.stripId);
+});
+
+test('a plan amended to another Facility\'s field: cancelled PLAN_REROUTED here, posted there, in one run', () => {
+  const { efsp } = setup();
+  efsp.reconcilePlans(ok([plan()]));
+  const [first] = live(efsp, 'INCIRLIK');
+  const { messages } = efsp.reconcilePlans(ok([plan({ depAerodrome: 'LTXA', amendedAt: iso(at(18, 50)) })]));
+  assert.equal(efsp.boardStoreFor('INCIRLIK').getStrip(first.stripId).state, 'DROPPED');
+  const [rerouted] = entries(efsp, 'PLAN_REROUTED');
+  assert.equal(rerouted.stripId, first.stripId);
+  assert.equal(fdOf(efsp, first).planRef.rerouted, true);
+  const [there] = live(efsp, 'TESTFIELD');
+  assert.ok(there, 'posted at TESTFIELD');
+  assert.equal(there.state, 'PENDING_CLEARANCE');
+  assert.equal(fdOf(efsp, there).planRef.planId, 'p-1');
+  assert.deepEqual(messages.map((m) => m.facilityId).sort(), ['INCIRLIK', 'TESTFIELD']);
+  efsp.reconcilePlans(ok([plan({ depAerodrome: 'LTXA', amendedAt: iso(at(18, 50)) })]));
+  assert.equal(live(efsp, 'TESTFIELD').length, 1, 'posted once');
+});
+
+test('planValuesOf of a full plan names only PLAN_PATHS, and all of them', () => {
+  const keys = Object.keys(planValuesOf(plan()));
+  for (const k of keys) assert.ok(PLAN_PATHS.includes(k), k);
+  assert.deepEqual([...keys].sort(), [...PLAN_PATHS].sort());
 });

@@ -59,14 +59,11 @@ const { REGISTRY, RESTORE_ORDER, checkPersistedShape } = require('./stores');
 const { SERVICE_ROWS } = require('./authority/airspace');
 const { stampStrip, touchedStrips, boardDelta, airspaceDelta } = require('./wire/frames');
 const { resetForMission } = require('./mission-reset');
-const { createPlanPoster } = require('./plan-post/plan-poster');
-const { createPlanRouting } = require('./plan-post/plan-routing');
-const { planTimesOf } = require('./facility-schema-plans');
+const { createEfspPlanPoster } = require('./plan-post/plan-wiring');
 const { createServiceFrequencies } = require('./service-frequencies');
 const { loadHulls } = require('./carrier/hull-config');
 const { checkHullBinding } = require('./carrier/hull-binding');
 const log = require('../log').logger('efsp');
-const planLog = require('../log').logger('efsp:plan-post');
 
 /**
  * @param {object} [deps]
@@ -272,22 +269,8 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     replayCache: new ReplayCache(),
   };
 
-  // DES-V26 §3: filed plans post, amend and retire their own Strips (plan-post/). Routed per call, so a replaced facility
-  // config applies at once.
-  const planPoster = createPlanPoster({
-    boardStoreFor: ctx.boardStoreFor, facilityIds: () => [...facilities.keys()], flightDataStore, clock, wallClock,
-    routing: createPlanRouting({
-      getFacilityIds: () => facilityConfig.getFacilityIds(), getFacilityConfig: (id) => facilityConfig.getFacilityConfig(id),
-      positionsWithRole: (f, role) => facilityConfig.positionsWithRole(f, role), hasRole: (f, role) => facilityConfig.hasRole(f, role),
-    }),
-    bays: { getBaysFor: (positionId, facilityId) => facilityConfig.getBaysFor(positionId, facilityId) },
-    purgeMinOf: (facilityId) => planTimesOf(facilityConfig.getFacilityConfig(facilityId) || {}).purgeMin,
-    deltaFor: (facilityId, flightDataList) => {
-      const boardStore = ctx.boardStoreFor(facilityId);
-      return boardDelta(ctx, boardStore, facilityId, touchedStrips(ctx, boardStore, facilityId, boardStore.drainTouched(), null), flightDataList);
-    },
-    log: planLog,
-  });
+  // DES-V26 §3: filed plans post, amend and retire their own Strips (plan-post/).
+  const planPoster = createEfspPlanPoster(ctx, () => [...facilities.keys()]);
 
   return {
     flightDataStore, mutationLog, clock, wallClock, undoHistory, facilityConfig, stereoRoutes,

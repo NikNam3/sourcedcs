@@ -12,11 +12,30 @@ const { isWakeCategory } = require('../aircraft-data');
 /** The provenance a controller's own entry has (flight-data-store.js setField): that path is theirs, not the plan's. */
 const CONTROLLER_ENTERED = 'CONTROLLER_ENTERED';
 
-/** Every flight data path a plan may seed (planValuesOf's keys): a posted Strip's `fields` are read at these. */
-const PLAN_PATHS = Object.freeze([
-  'identity.callsign', 'identity.flightSize', 'identity.aircraftType', 'identity.wakeCategory',
-  'filed.route', 'filed.requestedAltitude', 'filed.departureAirport', 'filed.destinationAirport', 'filed.remarks',
+// The one list: each flight data path a plan seeds and the toPostedSeed key it comes from. Its order is the write order
+// of an amend (the type before the wake, so the plan's wake wins over the one the type derives).
+const SEED_KEY_OF_PATH = Object.freeze([
+  ['identity.callsign', 'callsign'],
+  ['identity.flightSize', 'flightSize'],
+  ['identity.aircraftType', 'aircraftType'],
+  ['identity.wakeCategory', 'wakeCategory'],
+  ['filed.route', 'route'],
+  ['filed.requestedAltitude', 'requestedAltitude'],
+  ['filed.departureAirport', 'departureAirport'],
+  ['filed.destinationAirport', 'destinationAirport'],
+  ['filed.remarks', 'remarks'],
 ]);
+
+/** Every flight data path a plan may seed: a posted Strip's `fields` are read at these. */
+const PLAN_PATHS = Object.freeze(SEED_KEY_OF_PATH.map(([path]) => path));
+
+/** A seed value as the path holds it, or undefined when the plan gives none it can use. */
+function usable(path, value) {
+  if (path !== 'identity.wakeCategory') return value;
+  // A wake that is not an ICAO category: createFlightData replaces it by the type's, so it is no value of the plan's.
+  const wake = String(value || '').trim().toUpperCase();
+  return isWakeCategory(wake) ? wake : undefined;
+}
 
 /**
  * The plan's value per path; a path the plan gives no usable value for (no formation size, a wake that is not an
@@ -26,18 +45,11 @@ const PLAN_PATHS = Object.freeze([
 function planValuesOf(plan) {
   // The departure time is not a path here (planRef.realDepUtc and the reshift), so the seed's is not asked for.
   const seed = toPostedSeed(plan, null);
-  const values = {
-    'identity.callsign': seed.callsign,
-    'identity.aircraftType': seed.aircraftType,
-    'filed.route': seed.route,
-    'filed.requestedAltitude': seed.requestedAltitude,
-    'filed.departureAirport': seed.departureAirport,
-    'filed.destinationAirport': seed.destinationAirport,
-    'filed.remarks': seed.remarks,
-  };
-  if (seed.flightSize !== undefined) values['identity.flightSize'] = seed.flightSize;
-  const wake = String(seed.wakeCategory || '').trim().toUpperCase();
-  if (isWakeCategory(wake)) values['identity.wakeCategory'] = wake;
+  const values = {};
+  for (const [path, key] of SEED_KEY_OF_PATH) {
+    const value = usable(path, seed[key]);
+    if (value !== undefined) values[path] = value;
+  }
   return values;
 }
 

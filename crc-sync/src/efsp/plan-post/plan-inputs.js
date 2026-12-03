@@ -2,16 +2,15 @@
 
 // What plan-decide.js reads off the Boards (DES-V26 §3.3): every posted Strip (its flight data's planRef names it), any
 // state, DROPPED included, at every Facility, and the callsigns of the live hand-made DEPARTURE Strips per Facility.
-// Strips of an earlier mission session are left out: `excluded` holds the ids of the Strips that were DROPPED at the
-// last mission reset (plan-poster.js onMissionReset), so a plan in its window posts again after the reset. No Strip
-// carries a session marker; the archiver's roll-over sweep usually removes those Strips anyway, and the set covers the
-// ones it keeps (an uncounted drop) for the life of the process. Reads only.
+// Strips of an earlier mission session are no posted entries: at the mission reset `unlinkDropped` clears the
+// `planRef.stripId` of every DROPPED posted Strip (persisted with the flight data), so a plan in its window posts again
+// after the reset and after a restart. gatherPlanInputs only reads.
 
 const { PLAN_PATHS } = require('./plan-fields');
 const { toRealMs } = require('./plan-time');
 const { normaliseCallsign } = require('./plan-decide');
 
-const SYSTEM = 'system';
+const { SYSTEM_ACTOR: SYSTEM } = require('../plan-ref');
 const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
 
 /** When a controller last changed the Strip, in wall ms, or null (a system write or none). */
@@ -41,22 +40,19 @@ function entryOf(strip, fd, facilityId, purgeMin, wallNow, missionNow) {
  * @param {(facilityId: string) => object|null} d.boardStoreFor
  * @param {{getFlightData: (id: string) => object|null}} d.flightDataStore
  * @param {(facilityId: string) => number} d.purgeMinOf the Facility's planPurgeMin
- * @param {Set<string>} d.excluded stripIds of an earlier mission session; ids no longer on any Board are removed from it
  * @param {number} d.wallNow
  * @param {number} d.missionNow
  * @returns {{posted: object[], handMade: Map<string, Set<string>>, facilityOf: Map<string, string>}}
  */
-function gatherPlanInputs({ facilityIds, boardStoreFor, flightDataStore, purgeMinOf, excluded, wallNow, missionNow }) {
+function gatherPlanInputs({ facilityIds, boardStoreFor, flightDataStore, purgeMinOf, wallNow, missionNow }) {
   const posted = [];
   const handMade = new Map();
   const facilityOf = new Map();
-  const seen = new Set();
   for (const facilityId of facilityIds) {
     const board = boardStoreFor(facilityId);
     if (!board) continue;
     let purgeMin = null;
     for (const strip of board.getAll()) {
-      if (excluded.has(strip.stripId)) { seen.add(strip.stripId); continue; }
       const fd = flightDataStore.getFlightData(strip.flightDataId);
       if (!fd) continue;
       if (fd.planRef && fd.planRef.stripId === strip.stripId) {
@@ -72,19 +68,28 @@ function gatherPlanInputs({ facilityIds, boardStoreFor, flightDataStore, purgeMi
       handMade.get(facilityId).add(callsign);
     }
   }
-  for (const id of [...excluded]) if (!seen.has(id)) excluded.delete(id);
   return { posted, handMade, facilityOf };
 }
 
-/** The ids of every DROPPED Strip on the Boards now (the mission reset's, and the earlier session's drops). */
-function droppedStripIds(facilityIds, boardStoreFor) {
-  const ids = [];
+/**
+ * The mission reset (DES-V26 §3.3): every DROPPED Strip still linked to its plan (the reset's drops and the earlier
+ * session's that are not archived yet) is unlinked, `planRef.stripId` null, so its plan posts again.
+ * @returns {number} Strips unlinked
+ */
+function unlinkDropped(facilityIds, boardStoreFor, flightDataStore) {
+  let unlinked = 0;
   for (const facilityId of facilityIds) {
     const board = boardStoreFor(facilityId);
     if (!board) continue;
-    for (const strip of board.getAll()) if (strip.state === 'DROPPED') ids.push(strip.stripId);
+    for (const strip of board.getAll()) {
+      if (strip.state !== 'DROPPED') continue;
+      const fd = flightDataStore.getFlightData(strip.flightDataId);
+      if (!fd || !fd.planRef || fd.planRef.stripId !== strip.stripId) continue;
+      const r = flightDataStore.setPlanRef(fd.flightDataId, { stripId: null });
+      if (r.ok && r.changed) unlinked += 1;
+    }
   }
-  return ids;
+  return unlinked;
 }
 
-module.exports = { gatherPlanInputs, droppedStripIds };
+module.exports = { gatherPlanInputs, unlinkDropped };

@@ -11,7 +11,7 @@
 
 const { deepClone } = require('./strip-util');
 const { WRITABLE_PATHS } = require('../flight-data-store');
-const { PLAN_NOTES, PLAN_OWNED_STATES } = require('../plan-ref');
+const { PLAN_NOTES, PLAN_OWNED_STATES, SYSTEM_ACTOR } = require('../plan-ref');
 const { DEPARTURE_STATES } = require('../authority/strip-types/departure');
 
 // The states a DEPARTURE is still on the ground in (before DEPARTED): a plan reshifts only these.
@@ -19,7 +19,7 @@ const GROUND_STATES = Object.freeze(DEPARTURE_STATES.slice(0, DEPARTURE_STATES.i
 const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
 const clone = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 
-const SYSTEM = 'system';
+const SYSTEM = SYSTEM_ACTOR;
 const RETIRE_REASONS = Object.freeze(['PLAN_CANCELLED', 'PLAN_PURGED', 'PLAN_REROUTED']);
 // A re-route's drop is marked on the planRef: that Strip no longer counts as the plan's posted one (plan-ref.js).
 const REROUTED = 'PLAN_REROUTED';

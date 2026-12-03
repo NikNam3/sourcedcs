@@ -7,11 +7,9 @@
 // the purge read the wall clock, the Board's times the mission clock (plan-time.js converts). Every write is the system
 // path's, audited there. The caller persists and delivers `messages`, one efsp-board-delta per Facility touched.
 
-const { decidePlanActions } = require('./plan-decide');
-const { gatherPlanInputs, droppedStripIds } = require('./plan-inputs');
+const { decidePlanActions, isFreshAnswer } = require('./plan-decide');
+const { gatherPlanInputs, unlinkDropped } = require('./plan-inputs');
 const { createPlanApplier } = require('./plan-apply');
-
-const fresh = (answer) => !!answer && answer.state === 'OK' && !answer.old && Array.isArray(answer.value);
 
 /**
  * @param {object} d
@@ -25,20 +23,19 @@ const fresh = (answer) => !!answer && answer.state === 'OK' && !answer.old && Ar
  * @param {(facilityId: string) => number} d.purgeMinOf the Facility's planPurgeMin (facility-schema-plans.js planTimesOf)
  * @param {(facilityId: string, flightDataList: object[]) => object} d.deltaFor the board-delta for a Facility's touched Strips
  * @param {{warn: Function}} d.log
- * @returns {{reconcile: (answer: object|null) => {messages: object[]}, onMissionReset: () => void}}
+ * @returns {{reconcile: (answer: object|null) => {messages: object[]}, onMissionReset: () => number}}
  */
 function createPlanPoster({ boardStoreFor, facilityIds, flightDataStore, routing, clock, wallClock, bays, purgeMinOf, deltaFor, log }) {
   const applier = createPlanApplier({ boardStoreFor, bays, log });
-  const excluded = new Set(); // Strips of an earlier mission session (plan-inputs.js)
 
   function reconcile(answer) {
     const wallNow = wallClock.now();
     const missionNow = clock.now();
     const ids = facilityIds();
-    const { posted, handMade, facilityOf } = gatherPlanInputs({ facilityIds: ids, boardStoreFor, flightDataStore, purgeMinOf, excluded, wallNow, missionNow });
+    const { posted, handMade, facilityOf } = gatherPlanInputs({ facilityIds: ids, boardStoreFor, flightDataStore, purgeMinOf, wallNow, missionNow });
     const actions = decidePlanActions({ answer, posted, handMade, routeField: routing.routeField, wallNow, missionNow, clockSource: clock.source });
     const plansById = new Map();
-    if (fresh(answer)) {
+    if (isFreshAnswer(answer)) {
       for (const p of answer.value) if (p && typeof p === 'object') plansById.set(p.id, p);
       applier.forget(new Set(plansById.keys()));
     }
@@ -61,9 +58,9 @@ function createPlanPoster({ boardStoreFor, facilityIds, flightDataStore, routing
     return { messages };
   }
 
-  /** After a mission reset: its drops, and every earlier drop still on a Board, no longer count as posted. */
+  /** After a mission reset: its drops, and every earlier drop still on a Board, are unlinked from their plans (persisted). */
   function onMissionReset() {
-    for (const id of droppedStripIds(facilityIds(), boardStoreFor)) excluded.add(id);
+    return unlinkDropped(facilityIds(), boardStoreFor, flightDataStore);
   }
 
   return { reconcile, onMissionReset };

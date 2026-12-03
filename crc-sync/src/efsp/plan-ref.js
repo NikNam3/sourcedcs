@@ -11,6 +11,9 @@
 
 const PLAN_NOTES = Object.freeze(['CHANGED', 'CANCELLED']);
 
+/** The actor of every plan write (board/plan-system.js) and how the poster tells a system write from a controller's. */
+const SYSTEM_ACTOR = 'system';
+
 /** The states a posted Strip may still be amended or removed in by its plan (DES-V26 §3.3). */
 const PLAN_OWNED_STATES = Object.freeze(['PROPOSED', 'PENDING_CLEARANCE']);
 
@@ -52,4 +55,4 @@ function withoutPlanKeys(seed) {
   return rest;
 }
 
-module.exports = { PLAN_NOTES, PLAN_OWNED_STATES, PLAN_SEEDED_PATHS, planRefOf, pinsPlan, withoutPlanKeys };
+module.exports = { SYSTEM_ACTOR, PLAN_NOTES, PLAN_OWNED_STATES, PLAN_SEEDED_PATHS, planRefOf, pinsPlan, withoutPlanKeys };

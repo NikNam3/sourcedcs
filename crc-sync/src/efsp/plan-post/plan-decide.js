@@ -45,7 +45,8 @@ const setOf = (map, key) => {
   return map.get(key);
 };
 
-const fresh = (answer) => !!answer && answer.state === 'OK' && !answer.old && Array.isArray(answer.value);
+/** Whether an answer is fresh: OK, not old, with a value. Only a fresh answer posts, amends or cancels. */
+const isFreshAnswer = (answer) => !!answer && answer.state === 'OK' && !answer.old && Array.isArray(answer.value);
 
 /**
  * The amend or note for a posted Strip whose plan is in the answer, or none.
@@ -178,7 +179,7 @@ function postFor(plan, { postedIds, livePosted, handMade, routeField, wallNow, m
  * @returns {object[]} actions: post, amend, note, cancel, purge, reshift (`kind`)
  */
 function decidePlanActions({ answer, posted, handMade, routeField, wallNow, missionNow, clockSource }) {
-  const isFresh = fresh(answer);
+  const isFresh = isFreshAnswer(answer);
   const plans = isFresh ? answer.value.filter((p) => p && typeof p === 'object') : [];
   const byId = new Map(plans.map((p) => [p.id, p]));
   const entries = (posted || []).filter((e) => e && e.planRef);
@@ -204,8 +205,9 @@ function decidePlanActions({ answer, posted, handMade, routeField, wallNow, miss
 
 /**
  * What the posted Strips take, before any decision. `postedIds`: per plan, its posted Strips in any state at any
- * Facility, DROPPED included, except a re-route's drop (`planRef.rerouted`): a purged, cancelled or reset plan never
- * posts again, and A to B and back to A posts at A again. `livePosted`: per Facility, the callsigns of its live posted
+ * Facility, DROPPED included, except a re-route's drop (`planRef.rerouted`): a purged or cancelled plan never posts
+ * again, and A to B and back to A posts at A again. A reset plan does post again: at the mission reset the poster
+ * unlinks its dropped Strips (`planRef.stripId` null, plan-post/plan-inputs.js), so they are no posted entries. `livePosted`: per Facility, the callsigns of its live posted
  * Strips (the plan's and the Strip's own).
  */
 function indexPosted(entries) {
@@ -224,4 +226,4 @@ function indexPosted(entries) {
   return { postedIds, livePosted };
 }
 
-module.exports = { decidePlanActions, normaliseCallsign, EDIT_GRACE_MS };
+module.exports = { decidePlanActions, normaliseCallsign, isFreshAnswer, EDIT_GRACE_MS };

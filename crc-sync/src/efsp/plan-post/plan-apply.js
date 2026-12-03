@@ -4,7 +4,7 @@
 // §3.2-3.3. Never throws for a refusal:
 //   - post: OPS posts PROPOSED, CD PENDING_CLEARANCE, in the receiving Position's Bay whose `impliesState` is that state,
 //     on its first Rack (never a fallback Bay). No such Bay, or a refused post (no Bays at the Facility, the code pool
-//     empty), is logged once per plan and tried again next run.
+//     empty), is logged once per plan and reason and tried again next run.
 //   - amend: a value setField refused is remembered per (plan, path, value) and not written again until the plan's
 //     value changes; a new type carries the plan's wake in the same amend (writing the type alone re-derives the wake).
 //   - cancel: PLAN_CANCELLED, or the action's reason (PLAN_REROUTED); purge: PLAN_PURGED; note; reshift.
@@ -26,13 +26,15 @@ const WAKE = 'identity.wakeCategory';
  * @param {{warn: Function}} d.log
  */
 function createPlanApplier({ boardStoreFor, bays, log }) {
-  const warned = new Set();      // planIds whose post was skipped and logged
+  const warned = new Map();      // planId -> Set<reason> its post was skipped and logged for
   const refused = new Map();     // planId -> Map<path, JSON value> setField refused
 
-  function warnOnce(planId, message, ctx) {
-    if (warned.has(planId)) return;
-    warned.add(planId);
-    log.warn(message, { planId, ...ctx });
+  function warnOnce(planId, reason, message, ctx) {
+    if (!warned.has(planId)) warned.set(planId, new Set());
+    const reasons = warned.get(planId);
+    if (reasons.has(reason)) return;
+    reasons.add(reason);
+    log.warn(message, { planId, reason, ...ctx });
   }
 
   function post({ plan, route, realDepMs, missionDepMs }) {
@@ -40,18 +42,21 @@ function createPlanApplier({ boardStoreFor, bays, log }) {
     const state = STATE_OF_ROLE[role];
     const bay = state ? (bays.getBaysFor(positionId, facilityId) || []).find((b) => !isFiledPlans(b) && b.impliesState === state) : null;
     if (!bay || !Array.isArray(bay.rackIds) || !bay.rackIds.length) {
-      warnOnce(plan.id, 'filed plan not posted: the receiving Position has no Bay for the state', { facilityId, positionId, state: state || null });
+      warnOnce(plan.id, 'NO_BAY', 'filed plan not posted: the receiving Position has no Bay for the state', { facilityId, positionId, state: state || null });
       return null;
     }
     const board = boardStoreFor(facilityId);
-    if (!board) return null;
+    if (!board) {
+      warnOnce(plan.id, 'NO_BOARD', 'filed plan not posted: the receiving Facility has no Board', { facilityId, positionId });
+      return null;
+    }
     const r = board.postPlan({
       positionId, bayId: bay.bayId, rackId: bay.rackIds[0], initialState: state,
       seed: toPostedSeed(plan, missionDepMs),
       planRef: { planId: plan.id, aircraftId: plan.aircraftId ?? null, realDepUtc: realDepMs },
     });
     if (!r.ok) {
-      warnOnce(plan.id, 'filed plan not posted: the Board refused it', { facilityId, positionId, reason: r.reason, detail: r.detail });
+      warnOnce(plan.id, r.reason || 'REFUSED', 'filed plan not posted: the Board refused it', { facilityId, positionId, detail: r.detail });
       return null;
     }
     warned.delete(plan.id);
@@ -111,7 +116,7 @@ function createPlanApplier({ boardStoreFor, bays, log }) {
 
   /** Drops what is remembered for plans no longer filed (a fresh answer's ids). */
   function forget(filedIds) {
-    for (const id of [...warned]) if (!filedIds.has(id)) warned.delete(id);
+    for (const id of [...warned.keys()]) if (!filedIds.has(id)) warned.delete(id);
     for (const id of [...refused.keys()]) if (!filedIds.has(id)) refused.delete(id);
   }
 
