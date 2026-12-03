@@ -10,6 +10,7 @@
 // DD Form 175 is not in the SOT and has no lookup.
 
 const { designatorFor } = require('./aircraft-data');
+const { realDepartureMs, toMissionHhmm } = require('./plan-post/plan-time');
 
 const UNAVAILABLE = 'flight plans unavailable';
 const NOT_FILED = 'no active flight plan for this callsign';
@@ -66,6 +67,17 @@ function toPostedSeed(plan, missionDepMs) {
   };
 }
 
+/**
+ * The seed the CreateStrip lookup answers (GET /api/flight-plan-lookup): the filed seed with the departure HHMM moved
+ * from the plan's real-world time to the mission clock's (plan-post/plan-time.js converts), since createFlightData dates
+ * `flightPlanDepartureTimeHhmm` on the mission clock. A plan with no datable time seeds no departure.
+ */
+function toLookupSeed(plan, wallNow, missionNow) {
+  const seed = toFlightDataFiledSeed(plan);
+  if (!plan || typeof plan !== 'object') return seed;
+  return { ...seed, flightPlanDepartureTimeHhmm: toMissionHhmm(realDepartureMs(plan), wallNow, missionNow) };
+}
+
 // A record as the readers see it: `submittedBy` is the filer's name only.
 function withoutSub(plan) {
   const by = plan.submittedBy;
@@ -99,4 +111,4 @@ function createFlightPlanSource(follower) {
   return { lookup };
 }
 
-module.exports = { createFlightPlanSource, toFlightDataFiledSeed, toPostedSeed };
+module.exports = { createFlightPlanSource, toFlightDataFiledSeed, toPostedSeed, toLookupSeed };

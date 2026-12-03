@@ -384,6 +384,10 @@ function fpl1801Submit() {
     return;
   }
 
+  /* A departure already past never posts (form1801-past.js): warned, filed only once confirmed. */
+  if (!fpl1801ConfirmPastDeparture(result.data, errEl)) return;
+  errEl.style.display = 'none';
+
   /* A new filing, or an amend of the plan loaded by AMEND (form1801-amend.js). */
   var target = fpl1801SubmitTarget();
   btn.disabled    = true;

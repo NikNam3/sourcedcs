@@ -163,6 +163,17 @@ function postFor(plan, { postedIds, livePosted, handMade, routeField, wallNow, m
 }
 
 /**
+ * Whether a plan that would post (I/Y/Z, never posted, routed to a Facility's own field) is already past its purge time:
+ * it never posts, and the poster says so once (DES-V26 §3.2; the web form warns before such a plan is filed).
+ */
+function hasPassed(plan, { postedIds, routeField, wallNow }) {
+  if (plan.id == null || !POSTED_RULES.includes(plan.flightRules) || postedIds.has(plan.id)) return false;
+  const route = routeField(plan.depAerodrome);
+  const realDepMs = route && !route.pickup ? realDepartureMs(plan) : null;
+  return realDepMs !== null && wallNow >= realDepMs + route.purgeMin * MIN;
+}
+
+/**
  * @param {object} d
  * @param {{state: string, value?: object[], old?: boolean}|null} d.answer the `flight-plans.dd1801` answer
  * @param {Array<{stripId: string, state: string, flightDataId: string, facilityId: string, purgeMin: number,
@@ -176,7 +187,7 @@ function postFor(plan, { postedIds, livePosted, handMade, routeField, wallNow, m
  * @param {number} d.wallNow
  * @param {number} d.missionNow
  * @param {string} d.clockSource the mission clock's source; 'WALL' reshifts nothing
- * @returns {object[]} actions: post, amend, note, cancel, purge, reshift (`kind`)
+ * @returns {object[]} actions: post, amend, note, cancel, purge, reshift, skip (`kind`; a skip is a plan past its time)
  */
 function decidePlanActions({ answer, posted, handMade, routeField, wallNow, missionNow, clockSource }) {
   const isFresh = isFreshAnswer(answer);
@@ -197,8 +208,10 @@ function decidePlanActions({ answer, posted, handMade, routeField, wallNow, miss
     actions.push(...decidePosted(entry, plan, clocks));
   }
   for (const plan of plans) {
-    const post = handled.has(plan.id) ? null : postFor(plan, index);
+    if (handled.has(plan.id)) continue;
+    const post = postFor(plan, index);
     if (post) actions.push(post);
+    else if (hasPassed(plan, index)) actions.push({ kind: 'skip', planId: plan.id, reason: 'PASSED' });
   }
   return actions;
 }

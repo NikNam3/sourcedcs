@@ -122,6 +122,18 @@ test('no Bay implies the state: logged once and skipped, never the fallback Bay'
   assert.equal(logs.filter((r) => r.ctx.planId === 'p-1').length, 1, JSON.stringify(logs.map((r) => r.line)));
 });
 
+test('a plan whose time has passed never posts, and says so once: "plan <id> skipped: its time has passed"', () => {
+  const { efsp } = setup();
+  const past = plan({ depTime: '1650', submittedAt: iso(at(16, 0)) });
+  const logs = captured(() => {
+    efsp.reconcilePlans(ok([past]));
+    efsp.reconcilePlans(ok([past]));
+  });
+  assert.equal(live(efsp, 'INCIRLIK').length, 0);
+  const skipped = logs.filter((r) => /plan p-1 skipped: its time has passed/.test(r.line));
+  assert.equal(skipped.length, 1, JSON.stringify(logs.map((r) => r.line)));
+});
+
 test('a Strip a controller dropped never posts again', () => {
   const { efsp } = setup();
   efsp.reconcilePlans(ok([plan()]));

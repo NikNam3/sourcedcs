@@ -30,11 +30,11 @@ function fakeSot(answer) {
   };
 }
 
-async function boot(t, answer) {
+async function boot(t, answer, clocks = {}) {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   const sot = fakeSot(answer);
   const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
-  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: { ...paths.env } });
+  const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: { ...paths.env }, ...clocks });
   app.start();
   t.after(() => app.stop());
   sot.cue('flight-plans.dd1801');
@@ -59,6 +59,15 @@ test('GET /api/flight-plan-lookup/:cs answers the seed of the filed plan, unmark
   });
   const missing = await get('/api/flight-plan-lookup/GHOST1');
   assert.deepEqual([missing.status, missing.body], [404, { found: false, reason: 'no active flight plan for this callsign' }]);
+});
+
+test('the lookup\'s departure HHMM is on the mission clock: the plan\'s real 13:00Z at mission 06:00Z / wall 12:00Z is 0700', async (t) => {
+  const clock = { t: Date.UTC(2026, 10, 30, 6, 0), source: 'MISSION', now() { return this.t; } };
+  const wallClock = { now: () => Date.UTC(2026, 10, 30, 12, 0) };
+  const get = await boot(t, { state: 'OK', value: [PLAN], asOf: AS_OF }, { clock, wallClock });
+  const r = await get('/api/flight-plan-lookup/VIPER1');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.seed.flightPlanDepartureTimeHhmm, '0700');
 });
 
 test('an old answer: the lookup carries old and asOf', async (t) => {

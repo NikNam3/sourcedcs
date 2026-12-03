@@ -8,6 +8,7 @@
 //   - amend: a value setField refused is remembered per (plan, path, value) and not written again until the plan's
 //     value changes; a new type carries the plan's wake in the same amend (writing the type alone re-derives the wake).
 //   - cancel: PLAN_CANCELLED, or the action's reason (PLAN_REROUTED); purge: PLAN_PURGED; note; reshift.
+//   - skip: a plan past its time that never posted, logged once per plan ("plan <id> skipped: its time has passed").
 // Remembers, in memory only, the plans it warned about and the values refused; `forget` drops plans no longer filed.
 
 const { ROLES } = require('../authority/roles');
@@ -97,6 +98,10 @@ function createPlanApplier({ boardStoreFor, bays, log }) {
    */
   function apply(action, { facilityOf, plansById, entries }) {
     if (action.kind === 'post') return post(action);
+    if (action.kind === 'skip') {
+      warnOnce(action.planId, action.reason, `plan ${action.planId} skipped: its time has passed`, {});
+      return null;
+    }
     const facilityId = facilityOf.get(action.stripId);
     const board = facilityId ? boardStoreFor(facilityId) : null;
     if (!board) return null;

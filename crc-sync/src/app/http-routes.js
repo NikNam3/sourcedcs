@@ -17,7 +17,7 @@ const auth = require('../auth');
 const { createAtisTransmitHandler } = require('../atis-transmit');
 const { dirs } = require('../state-paths');
 const { haversineM } = require('../geo');
-const { toFlightDataFiledSeed } = require('../efsp/flight-plan-lookup');
+const { toLookupSeed } = require('../efsp/flight-plan-lookup');
 const authLog = require('../log').logger('auth');
 const fplLog = require('../log').logger('efsp:flight-plan-lookup');
 const stereoLog = require('../log').logger('efsp:stereo-routes');
@@ -153,6 +153,8 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {import('express').Express} app
  * @param {object} deps
  * @param {{lookup: Function, list: Function}} deps.flightPlans the DD1801 reader (app/sot-collections.js)
+ * @param {{now: () => number}} deps.missionClock the mission clock; the lookup seed's departure HHMM is on it
+ * @param {{now: () => number}} deps.wallClock the wall clock (the plan's time is real-world)
  * @param {object} deps.atisStore
  * @param {object} deps.atisFrequencies atis-frequencies.js: the frequencies the ATIS loop transmits on
  * @param {object} deps.grpcClient
@@ -163,7 +165,7 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {object} deps.efspInstrumentation `metricsHttp`, `trafficCountHttp`
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  */
-function mountApiRoutes(app, { flightPlans, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation, terrainStore, serverResources = null }) {
+function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation, terrainStore, serverResources = null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
   // ATIS on the airport's one or two frequency records (docs/adr/0158 §5, docs/wip/DES-SSOT-P05-FREQ.md §5.4); ownership per
   // frequency, see src/atis-store.js and src/atis-transmit.js.
@@ -176,14 +178,15 @@ function mountApiRoutes(app, { flightPlans, atisStore, atisFrequencies, grpcClie
   });
 
   // EFSP CreateStrip pre-fill: the DD1801 plans the SOT holds, read from the collection follower's
-  // kept answer (efsp/flight-plan-lookup.js, app/sot-collections.js), so nothing here waits on the network. An old answer
+  // kept answer (efsp/flight-plan-lookup.js, app/sot-collections.js), so nothing here waits on the network. The seed's
+  // departure HHMM is the plan's real-world time on the mission clock (toLookupSeed, DES-V26 §3.2). An old answer
   // (the SOT unreachable) is still served, marked `old` with its `asOf`. Still wrapped, so a bug there answers 503
   // instead of throwing out of the handler.
   app.get('/api/flight-plan-lookup/:callsign', auth.requireAuth, (req, res) => {
     try {
       const result = flightPlans.lookup(req.params.callsign);
       if (!result.found) return res.status(404).json({ found: false, reason: result.reason });
-      res.json({ found: true, seed: toFlightDataFiledSeed(result.plan), ...ageOf(result) });
+      res.json({ found: true, seed: toLookupSeed(result.plan, wallClock.now(), missionClock.now()), ...ageOf(result) });
     } catch (err) {
       fplLog.error('unexpected error, responding 503 instead of crashing', { err });
       res.status(503).json({ found: false, reason: 'lookup failed unexpectedly' });

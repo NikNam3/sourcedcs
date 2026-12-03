@@ -26,6 +26,8 @@ function plan(over = {}) {
 }
 
 const ok = (plans) => ({ state: 'OK', value: plans, asOf: iso(WALL) });
+// Filed at 15:30Z: a 16:00Z or 17:00Z plan is today's (the next occurrence, plan-time.js), not tomorrow's.
+const FILED_EARLY = iso(at(15, 30));
 
 // A posted entry whose flight data matches plan() exactly.
 function posted(over = {}) {
@@ -75,8 +77,20 @@ test('window: P 18:00Z, filed late, posts at once', () => {
   assert.deepEqual(kinds(decide({ answer: ok([plan({ depTime: '1800' })]) })), ['post']);
 });
 
-test('window: P 16:59Z is past its purge time and never posts', () => {
+test('window: P 16:59Z is past its purge time and never posts: a skip, for the poster to log once', () => {
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1659', submittedAt: FILED_EARLY })]) }), [{ kind: 'skip', planId: 7, reason: 'PASSED' }]);
+});
+
+test('window: no DOF, filed at 18:30Z for 16:59Z is tomorrow\'s, the next occurrence: not due, no skip', () => {
   assert.deepEqual(decide({ answer: ok([plan({ depTime: '1659' })]) }), []);
+});
+
+test('window: a plan past its time that already posted, or is V, or routes to no field, is no skip', () => {
+  const past = plan({ depTime: '1659', submittedAt: FILED_EARLY });
+  const purged = posted({ state: 'DROPPED', planRef: { realDepUtc: at(16, 59) } });
+  assert.deepEqual(decide({ answer: ok([past]), posted: [purged] }), []);
+  assert.deepEqual(decide({ answer: ok([{ ...past, flightRules: 'V' }]) }), []);
+  assert.deepEqual(decide({ answer: ok([{ ...past, depAerodrome: 'XXXX' }]) }), []);
 });
 
 test('no time to date the plan by: no post', () => {
@@ -203,36 +217,36 @@ test('answer NONE or old: no post, amend, note or cancel; purge and reshift stil
 
 test('purge: a ground-state Strip 2 h past its P-time is purged', () => {
   const entry = posted({ planRef: { realDepUtc: at(17, 0) }, missionDepUtc: at(4, 0) });
-  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1700' })]), posted: [entry] }), [{ kind: 'purge', stripId: 'S1' }]);
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1700', submittedAt: FILED_EARLY })]), posted: [entry] }), [{ kind: 'purge', stripId: 'S1' }]);
   const early = posted({ planRef: { realDepUtc: at(17, 1) }, missionDepUtc: at(4, 1) });
-  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1701' })]), posted: [early] }), []);
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1701', submittedAt: FILED_EARLY })]), posted: [early] }), []);
 });
 
 test('purge: the EDCT, where later, keys the purge', () => {
   const entry = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0), edctUtc: at(5, 30) });
-  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [entry] }), []);
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]), posted: [entry] }), []);
   const late = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0), edctUtc: at(4, 0) });
-  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [late] }), [{ kind: 'purge', stripId: 'S1' }]);
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]), posted: [late] }), [{ kind: 'purge', stripId: 'S1' }]);
 });
 
 test('purge: only in a ground state', () => {
   for (const state of ['CLEARED', 'TAXI', 'DEPARTED', 'DROPPED']) {
     const entry = posted({ state, planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0) });
-    assert.ok(!kinds(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [entry] })).includes('purge'), state);
+    assert.ok(!kinds(decide({ answer: ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]), posted: [entry] })).includes('purge'), state);
   }
 });
 
 test('purge: deferred while a controller edited within 5 min', () => {
   const recent = posted({ planRef: { realDepUtc: at(16, 0), pinned: true }, missionDepUtc: at(3, 0), lastControllerEditWall: WALL - 4 * MIN });
-  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [recent] }), []);
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]), posted: [recent] }), []);
   const older = posted({ planRef: { realDepUtc: at(16, 0), pinned: true }, missionDepUtc: at(3, 0), lastControllerEditWall: WALL - 5 * MIN });
-  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [older] }), [{ kind: 'purge', stripId: 'S1' }]);
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]), posted: [older] }), [{ kind: 'purge', stripId: 'S1' }]);
 });
 
 test('purge: a pinned plan keys on the Strip\'s shown P-time, not planRef', () => {
   // planRef says 16:00Z, but the controller moved the P-time to 07:00Z mission (20:00Z real): not due.
   const entry = posted({ planRef: { realDepUtc: at(16, 0), pinned: true }, missionDepUtc: at(7, 0) });
-  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [entry] }), []);
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]), posted: [entry] }), []);
 });
 
 test('purge: a cancelled plan is cancelled, not also purged', () => {
