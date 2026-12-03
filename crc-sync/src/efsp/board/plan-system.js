@@ -11,7 +11,7 @@
 
 const { deepClone } = require('./strip-util');
 const { WRITABLE_PATHS } = require('../flight-data-store');
-const { PLAN_NOTES, PLAN_OWNED_STATES, SYSTEM_ACTOR } = require('../plan-ref');
+const { PLAN_NOTES, PLAN_OWNED_STATES, SYSTEM_ACTOR, planVersionKeys, sameVersion } = require('../plan-ref');
 const { DEPARTURE_STATES } = require('../authority/strip-types/departure');
 
 // The states a DEPARTURE is still on the ground in (before DEPARTED): a plan reshifts only these.
@@ -115,13 +115,24 @@ class PlanSystem {
     return { ok: true, touched: [strip], flightData: [fd], ...(refused.length ? { refused } : {}) };
   }
 
-  /** The Strip's plan note: 'CHANGED', 'CANCELLED' or null (DES-V26 §3.3's needs-attention once the Strip is cleared). */
-  setPlanNote(stripId, note) {
+  /**
+   * The Strip's plan note: 'CHANGED', 'CANCELLED' or null (DES-V26 §3.3's needs-attention once the Strip is cleared), and
+   * `version`, the plan version it is raised for (`planRef.noted`, plan-post/plan-version.js), which a controller's
+   * Block edit acknowledges. The same note for a newer version moves only the version (the Strip's rev stays).
+   */
+  setPlanNote(stripId, note, version = null) {
     if (note !== null && !PLAN_NOTES.includes(note)) return refusal('VALIDATION_ERROR', `no plan note ${String(note)}`);
     const p = this._posted(stripId);
     if (p.refused) return p.refused;
     const { strip, fd } = p;
-    if ((strip.planNote ?? null) === note) return nothing();
+    const noted = note !== null && version ? planVersionKeys(version) : null;
+    const versionMoves = noted !== null && !sameVersion(fd.planRef.noted, noted);
+    if (versionMoves) this._fds.setPlanRef(fd.flightDataId, { noted });
+    if ((strip.planNote ?? null) === note) {
+      if (!versionMoves) return nothing();
+      this._touch(strip.stripId, { unobserved: true });
+      return { ok: true, touched: [strip], flightData: [fd] };
+    }
     const before = deepClone(strip);
     strip.planNote = note;
     this._state.bump(strip, SYSTEM);

@@ -10,13 +10,17 @@ const { pinsPlan } = require('../../plan-ref');
 
 /**
  * DES-V26 §3.3: a controller changed a posted Strip's P-time or filed data. The plan no longer reshifts it or overwrites
- * its fields (`planRef.pinned`, with the wall time of the edit), and its note is answered (cleared). A hand-made Strip has
- * no planRef: nothing to do.
+ * its fields (`planRef.pinned`, with the wall time of the edit), and its note is answered (cleared): the edit
+ * acknowledges the plan as it stands, the version the note was raised for (`planRef.acked` from `planRef.noted`), so the
+ * note comes back only for a plan that differs from it (plan-post/plan-decide.js). A hand-made Strip has no planRef:
+ * nothing to do.
  */
 function _pinPlan(ctx, strip, by) {
   const fd = ctx.flightDataStore.getFlightData(strip.flightDataId);
   if (!fd || !fd.planRef) return;
-  ctx.flightDataStore.setPlanRef(strip.flightDataId, { pinned: true, lastEditWall: ctx.wallClock.now() }, { by });
+  const patch = { pinned: true, lastEditWall: ctx.wallClock.now() };
+  if (strip.planNote) Object.assign(patch, { acked: fd.planRef.noted, noted: null });
+  ctx.flightDataStore.setPlanRef(strip.flightDataId, patch, { by });
   if (strip.planNote) strip.planNote = null;
 }
 

@@ -151,6 +151,45 @@ test('a controller moves Block 6 three hours later: the purge waits for the show
   assert.equal(entries(efsp, 'PLAN_PURGED').length, 1);
 });
 
+test('PLAN CHANGED is cleared by a Block edit and stays clear; a further amend raises it again', () => {
+  const { efsp } = setup();
+  efsp.reconcilePlans(ok([plan()]));
+  const [strip] = live(efsp, 'INCIRLIK');
+  const c = crew(efsp, { OPS: 'INCIRLIK' });
+  const board = efsp.boardStoreFor('INCIRLIK');
+  const edit = (value) => {
+    const ack = act(efsp, c.OPS, 'OPS', board.getStrip(strip.stripId), { kind: 'SetBlock', blockId: '9', value });
+    assert.equal(ack.ok, true, JSON.stringify(ack));
+  };
+  edit('DCT HAND'); // pinned: the plan no longer writes the Strip
+  const amended = plan({ route: 'DCT KAYSE DCT', depTime: '1940', amendedAt: iso(at(18, 50)) });
+  efsp.reconcilePlans(ok([amended]));
+  assert.equal(board.getStrip(strip.stripId).planNote, 'CHANGED');
+  edit('DCT HAND2'); // the controller's acknowledgement
+  assert.equal(board.getStrip(strip.stripId).planNote, null);
+  for (let i = 0; i < 3; i++) efsp.reconcilePlans(ok([amended]));
+  assert.equal(board.getStrip(strip.stripId).planNote, null, 'stays clear');
+  efsp.reconcilePlans(ok([plan({ route: 'DCT ADANA DCT', depTime: '1940', amendedAt: iso(at(18, 55)) })]));
+  assert.equal(board.getStrip(strip.stripId).planNote, 'CHANGED', 'a further amend');
+});
+
+test('PLAN CANCELLED is cleared by a Block edit and stays clear', () => {
+  const { efsp } = setup();
+  efsp.reconcilePlans(ok([plan()]));
+  const [strip] = live(efsp, 'INCIRLIK');
+  const board = efsp.boardStoreFor('INCIRLIK');
+  // A cleared Strip is the controller's: put it there directly (the clearance path is not under test).
+  board.getStrip(strip.stripId).state = 'CLEARED';
+  efsp.reconcilePlans(ok([]));
+  assert.equal(board.getStrip(strip.stripId).planNote, 'CANCELLED');
+  const c = crew(efsp, { OPS: 'INCIRLIK' });
+  const ack = act(efsp, c.OPS, 'OPS', board.getStrip(strip.stripId), { kind: 'SetBlock', blockId: '9', value: 'DCT HAND' });
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.equal(board.getStrip(strip.stripId).planNote, null);
+  for (let i = 0; i < 3; i++) efsp.reconcilePlans(ok([]));
+  assert.equal(board.getStrip(strip.stripId).planNote, null, 'stays clear');
+});
+
 test('a Strip a controller dropped never posts again', () => {
   const { efsp } = setup();
   efsp.reconcilePlans(ok([plan()]));

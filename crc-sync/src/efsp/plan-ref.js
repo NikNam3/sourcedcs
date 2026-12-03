@@ -1,11 +1,15 @@
 'use strict';
 
 // A posted flight plan's link on its flight data and its note on the Strip (DES-V26 §3.3, V26-PLAN-1 Task 4).
-//   flightData.planRef = { planId, aircraftId, realDepUtc, stripId, pinned, lastEditWall, rerouted }
+//   flightData.planRef = { planId, aircraftId, realDepUtc, stripId, pinned, lastEditWall, rerouted, noted, acked }
 //     pinned        a controller changed P-time or filed data: the plan no longer reshifts or overwrites a field
 //     lastEditWall  wall ms of that controller's last such edit (a purge waits while a controller works the Strip)
 //     rerouted      the Strip was dropped because its plan moved to another Facility (retireForPlan PLAN_REROUTED): it
 //                   no longer counts as the plan's posted Strip (plan-post/plan-decide.js)
+//     noted         the plan version the open note was raised for, or null
+//     acked         the plan version a controller acknowledged with a Block edit that cleared the note
+//                   (board/ops/set-block.js), or null: the note is raised again only for a plan that differs from it
+//   A plan version is { realDepUtc, aircraftId, amendedAt, gone } (plan-post/plan-version.js); `gone` for a plan cancelled.
 //   strip.planNote = 'CHANGED' | 'CANCELLED' | null: the filed plan changed or went after the Strip was cleared.
 // A leaf: it requires nothing. flight-data-store.js, board/plan-system.js and board/ops/set-block.js read it.
 
@@ -22,6 +26,22 @@ const PLAN_SEEDED_PATHS = Object.freeze([
   'identity.callsign', 'identity.flightSize', 'identity.aircraftType', 'identity.wakeCategory',
 ]);
 
+/** The keys of a plan version (planRef.noted, planRef.acked). */
+const PLAN_VERSION_KEYS = Object.freeze(['realDepUtc', 'aircraftId', 'amendedAt', 'gone']);
+/** The version of a plan that is gone (cancelled). */
+const GONE_VERSION = Object.freeze({ realDepUtc: null, aircraftId: null, amendedAt: null, gone: true });
+
+/** A plan version with exactly its keys, or null. */
+function planVersionKeys(v) {
+  if (!v || typeof v !== 'object') return null;
+  return { realDepUtc: v.realDepUtc ?? null, aircraftId: v.aircraftId ?? null, amendedAt: v.amendedAt ?? null, gone: v.gone === true };
+}
+
+/** Whether two plan versions are the same plan as filed; null is no version and never the same. */
+function sameVersion(a, b) {
+  return !!a && !!b && PLAN_VERSION_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
+}
+
 /** A planRef with exactly its keys; unknown keys are dropped. */
 function planRefOf(r) {
   return {
@@ -32,6 +52,8 @@ function planRefOf(r) {
     pinned: r.pinned === true,
     lastEditWall: r.lastEditWall ?? null,
     rerouted: r.rerouted === true,
+    noted: planVersionKeys(r.noted),
+    acked: planVersionKeys(r.acked),
   };
 }
 
@@ -55,4 +77,7 @@ function withoutPlanKeys(seed) {
   return rest;
 }
 
-module.exports = { SYSTEM_ACTOR, PLAN_NOTES, PLAN_OWNED_STATES, PLAN_SEEDED_PATHS, planRefOf, pinsPlan, withoutPlanKeys };
+module.exports = {
+  SYSTEM_ACTOR, PLAN_NOTES, PLAN_OWNED_STATES, PLAN_SEEDED_PATHS, PLAN_VERSION_KEYS, GONE_VERSION,
+  planRefOf, planVersionKeys, sameVersion, pinsPlan, withoutPlanKeys,
+};

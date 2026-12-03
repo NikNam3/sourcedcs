@@ -29,6 +29,7 @@ const { CarrierStore } = require('./carrier-store');
 const { ReleaseStore } = require('./release/release-store');
 const { ROLES } = require('./authority/roles');
 const { loadRecoveryTuning } = require('./carrier/recovery-tuning');
+const { PLAN_VERSION_KEYS } = require('./plan-ref');
 const log = require('../log').logger('efsp:stores');
 const { anyOf, arrayOf, mapOf, checkShape } = require('../persisted-shape');
 const { isVfrFlight } = require('./vfr');
@@ -363,12 +364,16 @@ const MTR_FIELDS = ['designator', 'entryFix', 'entryTimeUtc', 'exitEstimateUtc',
 const PROVENANCE_SHAPE = anyOf('ato', 'tofi',
   ...Object.entries(FLIGHT_DATA_SECTIONS).flatMap(([section, keys]) => [section, ...Object.keys(keys).map(k => `${section}.${k}`)]),
   ...MTR_FIELDS.map(k => `military.mtr.${k}`));
+const PLAN_VERSION_SHAPE = anyOf(...PLAN_VERSION_KEYS);
 const FLIGHT_DATA_SHAPE = {
   ...anyOf('flightDataId', 'rev', 'createdAt', 'updatedAt', 'updatedBy', 'ato', 'trackRef', 'clearanceUpdatedAt', 'voided'),
   ...FLIGHT_DATA_SECTIONS,
   provenance: PROVENANCE_SHAPE,
   // DES-V26 §3.3: the plan a posted Strip came from (plan-ref.js)
-  planRef: anyOf('planId', 'aircraftId', 'realDepUtc', 'stripId', 'pinned', 'lastEditWall', 'rerouted'),
+  planRef: {
+    ...anyOf('planId', 'aircraftId', 'realDepUtc', 'stripId', 'pinned', 'lastEditWall', 'rerouted'),
+    noted: PLAN_VERSION_SHAPE, acked: PLAN_VERSION_SHAPE,
+  },
 };
 const PAD_SHAPE = anyOf('name', 'accessRoute', 'occupied', 'occupantFlightDataId');
 const ENTRY_SHAPES = {

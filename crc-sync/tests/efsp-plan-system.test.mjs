@@ -75,7 +75,7 @@ test('postPlan creates a DEPARTURE with the callsign, a code, planRef.stripId an
   assert.equal(fd.identity.flightSize, 2);
   assert.match(fd.identity.beaconAssigned, /^[0-7]{4}$/);
   assert.equal(fd.timeInputs.flightPlanDepartureUtc, MISSION_DEP);
-  assert.deepEqual(fd.planRef, { ...PLAN_REF, stripId: strip.stripId, pinned: false, lastEditWall: null, rerouted: false });
+  assert.deepEqual(fd.planRef, { ...PLAN_REF, stripId: strip.stripId, pinned: false, lastEditWall: null, rerouted: false, noted: null, acked: null });
   const [entry] = systemEntries(efsp, 'PLAN_POSTED', strip.stripId);
   assert.ok(entry, 'a PLAN_POSTED entry');
   assert.equal(entry.actorId, 'system');
@@ -169,6 +169,31 @@ test('a controller SetBlock on route sets planRef.pinned (with lastEditWall) and
   const shifted = board.reshiftPlan(strip.stripId, MISSION_DEP + 600_000);
   assert.deepEqual(shifted.touched, []);
   assert.equal(efsp.flightDataStore.getFlightData(strip.flightDataId).timeInputs.flightPlanDepartureUtc, MISSION_DEP);
+});
+
+test('setPlanNote keeps the plan version it was raised for (planRef.noted); the controller\'s Block edit acknowledges it (planRef.acked)', () => {
+  const { efsp, board } = setup();
+  const [strip] = post(board).touched;
+  const v1 = { realDepUtc: PLAN_REF.realDepUtc, aircraftId: 'VIPER11', amendedAt: '2026-12-03T11:00:00.000Z', gone: false };
+  const v2 = { ...v1, amendedAt: '2026-12-03T11:05:00.000Z' };
+  board.setPlanNote(strip.stripId, 'CHANGED', v1);
+  const fdOf = () => efsp.flightDataStore.getFlightData(strip.flightDataId);
+  assert.deepEqual(fdOf().planRef.noted, v1);
+  // The same note for a newer version: the version moves, the Strip's note and rev stay, no second PlanNote entry.
+  const rev = board.getStrip(strip.stripId).rev;
+  const again = board.setPlanNote(strip.stripId, 'CHANGED', v2);
+  assert.equal(again.ok, true);
+  assert.deepEqual(again.flightData.map((f) => f.flightDataId), [strip.flightDataId]);
+  assert.deepEqual(fdOf().planRef.noted, v2);
+  assert.equal(board.getStrip(strip.stripId).rev, rev);
+  assert.equal(efsp.mutationLog.readAll().filter((e) => e.op === 'PlanNote' && e.stripId === strip.stripId).length, 1);
+  assert.deepEqual(board.setPlanNote(strip.stripId, 'CHANGED', v2).touched, []);
+  const ops = as(efsp, 'OPS');
+  const ack = ops(board.getStrip(strip.stripId), { kind: 'SetBlock', blockId: '9', value: 'DCT OTHER' });
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.equal(board.getStrip(strip.stripId).planNote, null);
+  assert.deepEqual(fdOf().planRef.acked, v2);
+  assert.equal(fdOf().planRef.noted, null);
 });
 
 test('a SetBlock that is not filed data (an annotation) does not pin', () => {
@@ -270,6 +295,13 @@ test('snapshots with and without planRef/planNote pass checkPersistedShape', () 
   const rerouted = body();
   assert.ok(rerouted.flightData.flightDataList.some(f => f.planRef && f.planRef.rerouted === true));
   assert.doesNotThrow(() => checkPersistedShape(rerouted, 'x'));
+  const v = { realDepUtc: 1, aircraftId: 'VIPER11', amendedAt: null, gone: false };
+  efsp.flightDataStore.setPlanRef(strip.flightDataId, { noted: v, acked: { ...v, gone: true } });
+  const versioned = body();
+  assert.ok(versioned.flightData.flightDataList.some(f => f.planRef && f.planRef.acked && f.planRef.acked.gone === true));
+  assert.doesNotThrow(() => checkPersistedShape(versioned, 'x'));
+  versioned.flightData.flightDataList.find(f => f.planRef && f.planRef.acked).planRef.acked.junk = 1;
+  assert.throws(() => checkPersistedShape(versioned, 'x'), /planRef\.acked\.junk/);
   withKeys.flightData.flightDataList.find(f => f.planRef && f.planRef.stripId === strip.stripId).planRef.junk = 1;
   assert.throws(() => checkPersistedShape(withKeys, 'x'), /planRef\.junk/);
 });

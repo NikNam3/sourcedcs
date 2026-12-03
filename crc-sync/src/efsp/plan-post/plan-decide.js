@@ -7,7 +7,7 @@
 // Per posted Strip (a planRef whose stripId is the Strip's, any state, DROPPED included):
 //   - only on a fresh answer (OK, not old): the plan amended -> `amend` while PROPOSED/PENDING_CLEARANCE and not pinned,
 //     else a CHANGED `note` until DEPARTED; the plan gone -> `cancel` while PROPOSED/PENDING_CLEARANCE, else a CANCELLED
-//     `note` until DEPARTED.
+//     `note` until DEPARTED. A note is never raised for the plan version a controller acknowledged (planRef.acked).
 //   - on any answer (purge and reshift need no SOT): `purge` a PROPOSED/PENDING_CLEARANCE Strip `purgeMin` past
 //     max(P-time, EDCT) in wall time, unless a controller edited it in the last 5 min (on the WALL clock only a purge
 //     keyed on planRef.realDepUtc alone, no mission time in it); `reshift` an unpinned Strip
@@ -24,7 +24,8 @@
 
 const { realDepartureMs, toMissionMs, toRealMs, RESHIFT_MS } = require('./plan-time');
 const { planChanges } = require('./plan-fields');
-const { PLAN_OWNED_STATES } = require('../plan-ref');
+const { PLAN_OWNED_STATES, GONE_VERSION, sameVersion } = require('../plan-ref');
+const { planVersionOf } = require('./plan-version');
 const { DEPARTURE_STATES } = require('../authority/strip-types/departure');
 
 const MIN = 60000;
@@ -64,15 +65,28 @@ function amendOrNote(entry, plan, realDepMs) {
     const ref = { planId: planRef.planId, aircraftId: plan.aircraftId ?? null, realDepUtc: realDepMs ?? planRef.realDepUtc };
     return [{ kind: 'amend', stripId, changes, planRef: ref }];
   }
-  return (entry.planNote ?? null) === 'CHANGED' ? [] : [{ kind: 'note', stripId, note: 'CHANGED' }];
+  return changedNote(entry, plan);
 }
+
+/**
+ * A CHANGED or CANCELLED note for the plan as it stands (`plan` null: gone), or none: none when a controller
+ * acknowledged this very version (planRef.acked), or the open note was raised for it (planRef.noted; an open note with
+ * no version is left alone). The applier stores the version with the note (plan-apply.js).
+ */
+function noteFor(entry, note, version) {
+  const { planRef } = entry;
+  if (sameVersion(planRef.acked, version)) return [];
+  if ((entry.planNote ?? null) === note && (!planRef.noted || sameVersion(planRef.noted, version))) return [];
+  return [{ kind: 'note', stripId: entry.stripId, note }];
+}
+const changedNote = (entry, plan) => noteFor(entry, 'CHANGED', planVersionOf(plan));
 
 /** The plan is gone from a fresh answer. */
 function cancelOrNote(entry) {
   const { stripId, state } = entry;
   if (PLAN_OWNED_STATES.includes(state)) return [{ kind: 'cancel', stripId }];
-  if (!BEFORE_DEPARTURE.includes(state) || (entry.planNote ?? null) === 'CANCELLED') return [];
-  return [{ kind: 'note', stripId, note: 'CANCELLED' }];
+  if (!BEFORE_DEPARTURE.includes(state)) return [];
+  return noteFor(entry, 'CANCELLED', GONE_VERSION);
 }
 
 /**
@@ -126,8 +140,7 @@ function decidePosted(entry, plan, { wallNow, missionNow, clockSource, routeFiel
     // that would be refused there keeps this Strip, with the CHANGED note, so the plan never ends up with no Strip.
     const post = tryPost(plan, entry.stripId);
     if (post) return [{ kind: 'cancel', stripId: entry.stripId, reason: REROUTED }, post];
-    const note = (entry.planNote ?? null) === 'CHANGED' ? [] : [{ kind: 'note', stripId: entry.stripId, note: 'CHANGED' }];
-    return [...note, ...timeActions(entry, planRef.realDepUtc, clocks)];
+    return [...changedNote(entry, plan), ...timeActions(entry, planRef.realDepUtc, clocks)];
   }
   const actions = plan ? amendOrNote(entry, plan, realDepartureMs(plan)) : [];
   // An amend carries the plan's new P-time: the purge and the reshift read it at once.

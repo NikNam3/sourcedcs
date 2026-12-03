@@ -541,9 +541,9 @@ class BoardStore {
   postPlan(args) { return this._plans.postPlan(args); }
   /** The plan was amended: only `changes` ({ [writablePath]: value }) are written, and the new `planRef` kept. */
   amendPlan(stripId, changes, planRef) { return this._plans.amendPlan(stripId, changes, planRef); }
-  /** The Strip's plan note: 'CHANGED', 'CANCELLED' or null. */
-  setPlanNote(stripId, note) { return this._plans.setPlanNote(stripId, note); }
-  /** The plan was cancelled (`PLAN_CANCELLED`) or its Strip purged (`PLAN_PURGED`): the Strip is DROPPED. */
+  /** The Strip's plan note: 'CHANGED', 'CANCELLED' or null, with the plan version it is raised for (planRef.noted). */
+  setPlanNote(stripId, note, version = null) { return this._plans.setPlanNote(stripId, note, version); }
+  /** The plan was cancelled (`PLAN_CANCELLED`), its Strip purged (`PLAN_PURGED`) or the plan moved to another Facility (`PLAN_REROUTED`): the Strip is DROPPED. */
   retireForPlan(stripId, reason) { return this._plans.retireForPlan(stripId, reason); }
   /** The plan's departure moved in mission time (derived, `PLAN_RESHIFT`). */
   reshiftPlan(stripId, missionMs) { return this._plans.reshiftPlan(stripId, missionMs); }

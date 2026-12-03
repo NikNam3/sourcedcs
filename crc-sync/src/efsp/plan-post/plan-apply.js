@@ -7,13 +7,15 @@
 //     empty), is logged once per plan and reason and tried again next run.
 //   - amend: a value setField refused is remembered per (plan, path, value) and not written again until the plan's
 //     value changes; a new type carries the plan's wake in the same amend (writing the type alone re-derives the wake).
-//   - cancel: PLAN_CANCELLED, or the action's reason (PLAN_REROUTED); purge: PLAN_PURGED; note; reshift.
+//   - cancel: PLAN_CANCELLED, or the action's reason (PLAN_REROUTED); purge: PLAN_PURGED; reshift.
+//   - note: with the plan version it is raised for (plan-version.js), which a controller's Block edit acknowledges.
 //   - skip: a plan past its time that never posted, logged once per plan ("plan <id> skipped: its time has passed").
 // Remembers, in memory only, the plans it warned about and the values refused; `forget` drops plans no longer filed.
 
 const { ROLES } = require('../authority/roles');
 const { toPostedSeed } = require('../flight-plan-lookup');
 const { planValuesOf, CONTROLLER_ENTERED } = require('./plan-fields');
+const { planVersionOf } = require('./plan-version');
 
 const STATE_OF_ROLE = Object.freeze({ [ROLES.OPS]: 'PROPOSED', [ROLES.CD]: 'PENDING_CLEARANCE' });
 const TYPE = 'identity.aircraftType';
@@ -91,6 +93,13 @@ function createPlanApplier({ boardStoreFor, bays, log }) {
     return r;
   }
 
+  /** The plan version a note is raised for (plan-version.js): the plan as filed now, or gone. */
+  function noteVersion(action, plansById, entries) {
+    const entry = entries.get(action.stripId);
+    const plan = action.note === 'CANCELLED' || !entry ? null : plansById.get(entry.planRef.planId);
+    return planVersionOf(plan || null);
+  }
+
   /**
    * @param {object} action a plan-decide.js action
    * @param {{facilityOf: Map<string,string>, plansById: Map<*, object>, entries: Map<string, object>}} at
@@ -108,7 +117,7 @@ function createPlanApplier({ boardStoreFor, bays, log }) {
     let r;
     switch (action.kind) {
       case 'amend': r = amend(board, action, plansById.get(action.planRef.planId), entries.get(action.stripId)); break;
-      case 'note': r = board.setPlanNote(action.stripId, action.note); break;
+      case 'note': r = board.setPlanNote(action.stripId, action.note, noteVersion(action, plansById, entries)); break;
       case 'cancel': r = board.retireForPlan(action.stripId, action.reason || 'PLAN_CANCELLED'); break;
       case 'purge': r = board.retireForPlan(action.stripId, 'PLAN_PURGED'); break;
       case 'reshift': r = board.reshiftPlan(action.stripId, action.missionDepMs); break;

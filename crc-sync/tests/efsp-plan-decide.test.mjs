@@ -159,6 +159,40 @@ test('amend: a note already shown is not sent again', () => {
   assert.deepEqual(decide({ answer: ok([plan({ route: 'X' })]), posted: [posted({ state: 'CLEARED', planNote: 'CHANGED' })] }), []);
 });
 
+// Ruling I2: a controller's Block edit acknowledges the plan as it stands (planRef.acked, board/ops/set-block.js).
+const versionOf = (p) => ({ realDepUtc: at(19, 30), aircraftId: p.aircraftId, amendedAt: p.amendedAt ?? null, gone: false });
+const GONE = { realDepUtc: null, aircraftId: null, amendedAt: null, gone: true };
+
+test('acknowledged: the plan as it was acknowledged raises no CHANGED note, pinned or cleared', () => {
+  const p = plan({ route: 'X', amendedAt: iso(at(18, 50)) });
+  for (const over of [{ planRef: { pinned: true, acked: versionOf(p) } }, { state: 'CLEARED', planRef: { pinned: true, acked: versionOf(p) } }]) {
+    assert.deepEqual(decide({ answer: ok([p]), posted: [posted(over)] }), [], JSON.stringify(over));
+  }
+});
+
+test('acknowledged: a further amend raises CHANGED again', () => {
+  const acked = versionOf(plan({ route: 'X', amendedAt: iso(at(18, 50)) }));
+  const later = plan({ route: 'Y', amendedAt: iso(at(18, 55)) });
+  const actions = decide({ answer: ok([later]), posted: [posted({ state: 'CLEARED', planRef: { pinned: true, acked } })] });
+  assert.deepEqual(actions, [{ kind: 'note', stripId: 'S1', note: 'CHANGED' }]);
+});
+
+test('acknowledged: an open CHANGED note whose plan moved on since it was raised is raised again (its version is the new one)', () => {
+  const noted = versionOf(plan({ route: 'X', amendedAt: iso(at(18, 50)) }));
+  const later = plan({ route: 'Y', amendedAt: iso(at(18, 55)) });
+  const entry = posted({ state: 'CLEARED', planNote: 'CHANGED', planRef: { noted } });
+  assert.deepEqual(decide({ answer: ok([later]), posted: [entry] }), [{ kind: 'note', stripId: 'S1', note: 'CHANGED' }]);
+  const same = posted({ state: 'CLEARED', planNote: 'CHANGED', planRef: { noted: versionOf(later) } });
+  assert.deepEqual(decide({ answer: ok([later]), posted: [same] }), []);
+});
+
+test('acknowledged: a cancellation acknowledged raises no CANCELLED note', () => {
+  assert.deepEqual(decide({ answer: ok([]), posted: [posted({ state: 'CLEARED', planRef: { pinned: true, acked: GONE } })] }), []);
+  const ackedChange = versionOf(plan({ route: 'X', amendedAt: iso(at(18, 50)) }));
+  assert.deepEqual(decide({ answer: ok([]), posted: [posted({ state: 'CLEARED', planRef: { pinned: true, acked: ackedChange } })] }),
+    [{ kind: 'note', stripId: 'S1', note: 'CANCELLED' }]);
+});
+
 test('amend: DEPARTED or later, nothing', () => {
   for (const state of ['DEPARTED', 'HANDED_OFF', 'DROPPED']) {
     assert.deepEqual(decide({ answer: ok([plan({ route: 'X' })]), posted: [posted({ state })] }), [], state);
@@ -388,7 +422,7 @@ test('re-route whose post would be refused keeps the Strip with a CHANGED note',
   const cases = [
     { handMade: new Map([['AKROTIRI', new Set(['VENOM11'])]]) },                       // the callsign is taken there
     { posted: [posted(), akr({ state: 'DROPPED' })] },                                 // dropped there, not by a re-route
-    { answer: ok([plan({ depAerodrome: 'LCRA', depTime: '1600' })]) },                 // past its purge time there
+    { answer: ok([plan({ depAerodrome: 'LCRA', depTime: '1600', submittedAt: FILED_EARLY })]) }, // past its purge time there
   ];
   for (const c of cases) {
     const actions = decide({ answer: ok([p]), posted: [posted()], routeField: twoFields, ...c });
