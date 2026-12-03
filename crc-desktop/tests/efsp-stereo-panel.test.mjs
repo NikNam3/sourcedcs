@@ -41,7 +41,7 @@ const { makeElement } = domStub;
  * `stereoRoutes` is what the (injected) client fetch resolves to, so the
  * empty-table case — which is the SHIPPED case — is just `[]`.
  */
-async function mountPanel({ signedOn = ['OPS'], stereoRoutes = ROUTES, lookupSpy = null, liveStrips = [], bays = shippedBays({ racks: false }) } = {}) {
+async function mountPanel({ signedOn = ['OPS'], stereoRoutes = ROUTES, lookupSpy = null, liveStrips = [], bays = shippedBays() } = {}) {
   const sent = [];
   const els = {};
   for (const id of ['efsp-panel', 'efsp-position-tabs', 'efsp-bay-tabs', 'efsp-bay-content',

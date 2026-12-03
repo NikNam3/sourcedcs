@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import crcLog from '../src/log.js';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // §11.4 traffic count (docs/adr/0065) — the pure rules first, then the live
 // counter on a real createEfsp({ currentTheater: () => 'Test' }). Every path is overridden BEFORE any src/efsp
@@ -19,9 +20,9 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_METRICS_PATH: 'metrics.json',
   CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: 'instrumentation.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   { airspaceId: 'MOA-TC', name: 'Count MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 134.25 },
-] }));
+] } }));
 
 const tc = await import('../src/efsp/traffic-count.js');
 const nla = await import('../src/efsp/nla.js');

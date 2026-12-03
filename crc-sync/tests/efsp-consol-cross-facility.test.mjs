@@ -7,6 +7,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { writeFacility } from './helpers/fixture-facilities.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-consol-cross-facility-'));
 for (const [k, v] of Object.entries({
@@ -15,16 +16,16 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 writeFacility(process.env.CRCSYNC_EFSP_FACILITY_DIR, {
   facility: 'TESTAPP', displayOrder: 6, positions: ['TA_LC', 'TA_AP'],
-  positionClasses: { TA_LC: 'MILITARY_ATC', TA_AP: 'MILITARY_ATC' }, positionRoles: { TA_LC: 'LC', TA_AP: 'AP' }, positionLetters: {},
+  positionClasses: { TA_LC: 'MILITARY_ATC', TA_AP: 'MILITARY_ATC' }, positionRoles: { TA_LC: 'LC', TA_AP: 'AP' }, positionLetters: { TA_LC: 'T', TA_AP: 'A' },
   consolidation: { TA_AP: ['CTR'] }, handBack: {}, arrivalFrom: { TA_AP: ['CTR'] },
   positionRadars: { TA_LC: [], TA_AP: [] }, hiddenBlocks: {},
   bays: {
     TA_LC: [{ bayId: 'ta_lc-bay', rackIds: ['main'] }],
-    TA_AP: [{ bayId: 'ta_ap-inbound', rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: 'ta_ap-coordination', rackIds: ['main'] }],
+    TA_AP: [{ bayId: 'ta_ap-inbound', rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: 'ta_ap-coordination', rackIds: ['main'], view: 'coordination' }],
   },
   dataOnly: false, aitAuthorized: false,
 });

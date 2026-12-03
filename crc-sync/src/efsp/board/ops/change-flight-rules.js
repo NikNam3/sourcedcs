@@ -3,6 +3,7 @@
 const { stripScope, callsignOf } = require('../../undo/scopes');
 const { newFlags } = require('../strip-util');
 const authority = require('../../authority');
+const { isComponentView } = require('../../bay-kinds');
 
 // ChangeFlightRules (docs/adr/0146): a flight changes between VFR and IFR on the same strip, in place (same stripId,
 // same flight data, so the code, the track binding and the audit history stay), on the precedent of ConvertToArrival
@@ -90,7 +91,7 @@ function _toVfr(ctx, strip, by) {
   const fromStripType = strip.stripType;
   const bay = ctx.rules.bayDescriptor(strip.bayId);
   let target = null;
-  if (!bay || bay.view) {
+  if (!bay || isComponentView(bay)) {
     target = ctx.placement.vfrBayFor(strip.ownerPositionId);
     if (!target) return { ok: false, reason: 'VALIDATION_ERROR', detail: `${strip.ownerPositionId} has no Bay to keep a VFR strip in`, strip };
   }

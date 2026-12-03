@@ -5,9 +5,10 @@ import fs from 'node:fs';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
 import { crew, freshStrip, steppedWallClock, lapseNlaGuard, act } from './helpers/efsp-scenario.mjs';
 import { releaseAct, mustReleaseAct, departureTo, allOnRequest, frameOf } from './helpers/release-scenario.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const paths = withPaths('efsp-release-ops-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES });
-fs.writeFileSync(paths.file('airspaces.json'), '{}');
+fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 paths.apply();
 const { createEfsp } = await import('../src/efsp/index.js');
 

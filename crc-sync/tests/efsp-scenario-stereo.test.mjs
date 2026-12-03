@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // Stereo-route sorties (§9.10, docs/adr/0050) — a squadron jet filed by
 // short name, walked from the phone call to the handoff. The standing-release
@@ -17,7 +18,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
   CRCSYNC_EFSP_STEREO_ROUTES_PATH: 'stereo-routes.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 // This fixture doubles as the worked example of the config shape, the same
 // way efsp-airspaces.json's own fixture does — the shipped table is empty

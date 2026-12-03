@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
 import { shippedNlaCtx, nlaCtxFrom } from './helpers/nla-ctx.mjs';
 import { crew, act, mustAct, steppedWallClock, lapseNlaGuard, DEPARTURE_FLIGHT_DATA } from './helpers/efsp-scenario.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const require = createRequire(import.meta.url);
 const nla = require('../src/efsp/nla.js');
@@ -27,12 +28,14 @@ const FLIGHT_DATA = {
   assigned: { departureRelease: 'RELEASED', releaseTimeUtc: null, voidTimeUtc: null, voidDeadlineUtc: null },
 };
 
+const LETTERS = { OPS: 'O', CD: 'D', GC: 'G', LC: 'T', AP: 'A', PAR: 'P', CTR: 'C', TAC_C2: 'M', AIC: 'M', GCI: 'M', JTAC: 'M', CV_MARSHAL: 'V', CV_PRIFLY: 'P', CV_APP: 'A', CV_DEP: 'D' };
+
 /** A fixture Facility only in the facility directory; `bays` per Position, `receivers` when given. */
 function fixture(facility, displayOrder, roles, bays, receivers) {
   const ids = Object.keys(roles);
   const classes = Object.fromEntries(ids.map(id => [id, roles[id] === 'OPS' ? 'BASOPS' : 'MILITARY_ATC']));
   const config = {
-    facility, displayOrder, positions: ids, positionClasses: classes, positionRoles: roles, positionLetters: {},
+    facility, displayOrder, positions: ids, positionClasses: classes, positionRoles: roles, positionLetters: Object.fromEntries(ids.map(id => [id, LETTERS[roles[id]] || 'X'])),
     consolidation: {}, handBack: {}, positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, bays[id] || [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
     dataOnly: false, aitAuthorized: false,
@@ -59,7 +62,7 @@ fs.mkdirSync(paths.file('facilities'), { recursive: true });
 for (const config of [TESTFIELD, TWOGC]) {
   fs.writeFileSync(path.join(paths.file('facilities'), `efsp-facility-${config.facility.toLowerCase()}.json`), JSON.stringify(config));
 }
-fs.writeFileSync(paths.file('airspaces.json'), '{}');
+fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 const facilityConfig = createFacilityConfig({ env: paths.env });
 const everyoneStaffed = { isStaffed: () => true, consolidatedAt: () => null };
 
@@ -96,7 +99,7 @@ test('shipped Incirlik: OPS hands a PROPOSED departure to CD when CD is present,
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'OPS', { isStaffed: (p) => p === 'CD' })),
     { toState: 'PENDING_CLEARANCE', transferTo: 'CD' });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'OPS', { isStaffed: () => false, consolidatedAt: () => null })),
-    { inhibited: 'no receiving Position present' });
+    { inhibited: 'no receiving Position present', transferTargets: ['CD'] });
 });
 
 test('a departure whose owner already has the role stays with it, no receiver asked; one at CD goes to the GC', () => {
@@ -134,7 +137,30 @@ test('TWOGC: CLEARED offers the pick, only of the GCs present', () => {
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', { isStaffed: (p) => p === 'T2_GC2', consolidatedAt: () => null })),
     { toState: 'READY', transferTo: null, transferChoices: ['T2_GC2'] });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', { isStaffed: () => false, consolidatedAt: () => null })),
-    { inhibited: 'no receiving Position present' });
+    { inhibited: 'no receiving Position present', transferTargets: PICK }, 'both GCs unstaffed: the press names both');
+});
+
+test('an inhibited NLA names its would-be receivers: DEPARTED with AP unstaffed names AP (DES-ROLES §4.7)', () => {
+  const unstaffed = { isStaffed: () => false, consolidatedAt: () => null };
+  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'DEPARTED' }, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'LC', unstaffed)),
+    { inhibited: 'no receiving Position present', transferTargets: ['AP'] });
+  // A Facility with no Position of the role names nobody (TESTFIELD's DEPARTED is the cross-Facility step, handoffTo).
+  const noGc = nla.computeNla({ stripType: 'DEPARTURE', state: 'CLEARED' }, FLIGHT_DATA, NOW,
+    { ...unstaffed, facilityId: 'X', ownerPositionId: 'X_CD', ownerRole: ROLES.CD, receiverFor: () => null });
+  assert.deepEqual(noGc, { inhibited: 'no receiving Position present', transferTargets: [] });
+});
+
+test('the inhibited status on a Board carries transferTargets', async () => {
+  const { createEfsp } = require('../src/efsp/index.js');
+  const wallClock = steppedWallClock();
+  const efsp = createEfsp({ env: paths.env, facilityConfig, wallClock });
+  const c = crew(efsp, { T2_OPS: 'TWOGC', T2_CD: 'TWOGC' });
+  let s = mustAct(efsp, c.T2_OPS, 'T2_OPS', null, { kind: 'CreateStrip', bayId: 't2-ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: { ...DEPARTURE_FLIGHT_DATA, callsign: 'PICK2' } });
+  s = mustAct(efsp, c.T2_OPS, 'T2_OPS', s, { kind: 'InvokeNla' });
+  await lapseNlaGuard(wallClock);
+  s = mustAct(efsp, c.T2_CD, 'T2_CD', s, { kind: 'InvokeNla' });
+  assert.equal(s.state, 'CLEARED');
+  assert.deepEqual(efsp.boardStoreFor('TWOGC').nlaStatusFor(s), { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: PICK });
 });
 
 test('TWOGC through a Board: InvokeNla needs the pick, refuses one outside the list, and hands to the one named', async () => {

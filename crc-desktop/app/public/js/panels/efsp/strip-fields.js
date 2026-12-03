@@ -103,9 +103,11 @@ export const COMPACT_BLOCKS_BY_ROLE = {
   DEPARTURE: {
     [ROLES.OPS]: ['1', '3', '5', '6', '7', '8', '8B', '9', '9F', '3D', '3E', '3G', '14E'],
     // CD reads the clearance in CRAFT order (FAA AIM 4-4-3: clearance limit, route, altitude, frequency, transponder):
-    // DEST, STEREO, ALT, BEACON on one row, the departure, type, void time and alert under it, the route last. The rows
-    // are FACE_ROW_STARTS_BY_ROLE's (human 2026-12-02).
-    [ROLES.CD]:  ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9'],
+    // DEST, STEREO, ALT, BEACON on one row, the departure, type, void time, the filed cruise altitude (CRUS ALT, 7) and
+    // alert under it, the route last. The rows are FACE_ROW_STARTS_BY_ROLE's (human 2026-12-02). CRUS ALT is not a CRAFT
+    // item (CRAFT's A is the assigned altitude, 21) but Mark Cleared needs it filed, so it sits with the non-CRAFT items
+    // (human 2026-12-03), before the fields shown only when set, so it never moves.
+    [ROLES.CD]:  ['1', '8B', '9F', '21', '5', '8', '3', '14D', '7', '14E', '14A', '9'],
     [ROLES.GC]: ['1', '3', '5', '8', '8A', '10', '14A', '14D', '17', '14E', '9A-TAXI'],
     [ROLES.LC]: ['1', '3', '5', '8A', '10', '21', '14A', '14D', '18', '3G', '14E'],
     [ROLES.AP]: ['1', '3', '5', '7', '8A', '9', '20', '21', '9A-SPEED', '5A', 'SREG'],
@@ -185,7 +187,7 @@ export function faceLayoutFor(stripType, positionId, flightData, strip = null) {
 // the field that starts each row; the row then begins in the first column whatever the width. A start that is not on
 // the face (hidden while unset) passes to the next field of its row, so a row never joins the one above.
 export const FACE_ROW_STARTS_BY_ROLE = {
-  DEPARTURE: { [ROLES.CD]: [['1'], ['8B', '9F', '21', '5'], ['8', '3', '14D', '14E', '14A']] },
+  DEPARTURE: { [ROLES.CD]: [['1'], ['8B', '9F', '21', '5'], ['8', '3', '14D', '7', '14E', '14A']] },
 };
 
 /** The fields of `fields` (the face's grid, in order) that start a row: the first one on the face of each named row. */

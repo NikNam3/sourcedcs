@@ -160,7 +160,8 @@
         "bayId": "cv-marshal-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "CV_PRIFLY": [

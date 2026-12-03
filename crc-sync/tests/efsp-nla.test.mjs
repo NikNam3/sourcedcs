@@ -73,7 +73,7 @@ test('PROPOSED is inhibited until a beacon code is assigned (guide §3.5)', () =
 test('PROPOSED with a beacon assigned but CD neither staffed nor consolidated at another Position is inhibited — no receiving Position present', () => {
   const ctx = { isStaffed: () => false, consolidatedAt: () => null };
   const result = computeNla(makeStrip('PROPOSED'), makeFlightData(), Date.now(), ctx);
-  assert.deepEqual(result, { inhibited: 'no receiving Position present' });
+  assert.deepEqual(result, { inhibited: 'no receiving Position present', transferTargets: ['CD'] });
 });
 
 test('PROPOSED with a beacon assigned advances to PENDING_CLEARANCE, transferring to CD, once CD is staffed', () => {
@@ -141,7 +141,7 @@ test('CLEARED -> READY checks no release: a hold blocks the takeoff, never the p
 test('CLEARED with departureRelease RELEASED but GC neither staffed nor consolidated at another Position is inhibited', () => {
   const ctx = { isStaffed: () => false, consolidatedAt: () => null };
   const result = computeNla(makeStrip('CLEARED'), makeFlightData(), Date.now(), ctx);
-  assert.deepEqual(result, { inhibited: 'no receiving Position present' });
+  assert.deepEqual(result, { inhibited: 'no receiving Position present', transferTargets: ['GC'] });
 });
 
 test('CLEARED with departureRelease RELEASED advances to READY, transferring to GC, once GC is staffed', () => {
@@ -203,7 +203,7 @@ test('READY -> TAXI, state-only (still GC\'s own — no boundary crossed)', () =
 
 test('TAXI is inhibited when LC is neither staffed nor consolidated at another Position', () => {
   const ctx = { isStaffed: () => false, consolidatedAt: () => null };
-  assert.deepEqual(computeNla(makeStrip('TAXI'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present' });
+  assert.deepEqual(computeNla(makeStrip('TAXI'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present', transferTargets: ['LC'] });
 });
 
 test('TAXI transitions to RUNWAY_QUEUE, transferring to LC, once LC is staffed', () => {
@@ -221,7 +221,7 @@ test('RUNWAY_QUEUE -> LUAW -> DEPARTED, state-only, unconditionally in Phase 2 (
 
 test('DEPARTED is inhibited when AP is neither staffed nor consolidated at another Position — no receiving Position present', () => {
   const ctx = { isStaffed: () => false, consolidatedAt: () => null };
-  assert.deepEqual(computeNla(makeStrip('DEPARTED'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present' });
+  assert.deepEqual(computeNla(makeStrip('DEPARTED'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present', transferTargets: ['AP'] });
 });
 
 test('DEPARTED transitions to HANDED_OFF, transferring to AP, once AP is staffed', () => {
@@ -265,7 +265,7 @@ test('every declared ARRIVAL State has exactly one NLA or a rendered inhibit rea
 
 test('INBOUND is inhibited when LC is neither staffed nor consolidated at another Position', () => {
   const ctx = { isStaffed: () => false, consolidatedAt: () => null };
-  assert.deepEqual(computeNla(makeArrivalStrip('INBOUND'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present' });
+  assert.deepEqual(computeNla(makeArrivalStrip('INBOUND'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present', transferTargets: ['LC'] });
 });
 
 test('INBOUND transitions to HANDED_TO_TOWER, transferring to LC, once LC is staffed', () => {
@@ -310,7 +310,7 @@ test('HANDED_TO_TOWER -> FINAL -> LANDED, unconditionally (no WP6/WP7A machinery
 
 test('LANDED is inhibited when GC is neither staffed nor consolidated at another Position', () => {
   const ctx = { isStaffed: () => false, consolidatedAt: () => null };
-  assert.deepEqual(computeNla(makeArrivalStrip('LANDED'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present' });
+  assert.deepEqual(computeNla(makeArrivalStrip('LANDED'), makeFlightData(), Date.now(), ctx), { inhibited: 'no receiving Position present', transferTargets: ['GC'] });
 });
 
 test('LANDED transitions to TAXI_IN, transferring to GC, once GC is staffed', () => {

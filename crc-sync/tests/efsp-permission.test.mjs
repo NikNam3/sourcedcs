@@ -12,7 +12,7 @@ const authority = await import('../src/efsp/authority/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 // The predicates answer for Positions, the tables are keyed by role (docs/wip/DES-ROLES.md §4.2).
 const {
-  canMutate, canCorrelate, canDeclareMarsa, canCreateStripType, canActOnState, tofiCounterparts, opsOf,
+  canMutate, canMutateAction, canCorrelate, canDeclareMarsa, canCreateStripType, canActOnState, tofiCounterparts, opsOf,
   handBackTargetsFor, tofiAnswerersFor, readScopeFor, canActOnRunwayStatus,
 } = (await import('./helpers/permission.mjs')).classPermission(facilityConfig);
 /** { positionId: ops } for every shipped Position whose role a family registers: the table the predicates answer from. */
@@ -51,9 +51,11 @@ test('every INCIRLIK/CENTER Position may perform every non-CreateStrip, non-coor
   }
 });
 
-test('ControlRelease (docs/adr/0101) goes where a HANDOFF goes: AP and CTR, never OPS/CD/GC/LC', () => {
+test('ControlRelease (docs/adr/0101) goes where a HANDOFF goes: AP and CTR, LC only to REQUEST (a receiver), never OPS/CD/GC', () => {
   for (const id of ['AP', 'CTR']) assert.equal(canMutate(id, 'ControlRelease'), true, id);
-  for (const id of ['OPS', 'CD', 'GC', 'LC']) assert.equal(canMutate(id, 'ControlRelease'), false, id);
+  for (const id of ['OPS', 'CD', 'GC']) assert.equal(canMutate(id, 'ControlRelease'), false, id);
+  // the human's ruling of 2026-12-03: the tower receives the Center's arrival at a field without approach control
+  assert.deepEqual(['REQUEST', 'GRANT', 'REFUSE'].filter(a => canMutateAction('LC', 'ControlRelease', a)), ['REQUEST']);
 });
 
 test('only AP and CTR may use ConvertToArrival — CD/GC/LC/OPS get none, same restriction as the 5 coordination primitives, for the same underlying reason (docs/adr/0023)', () => {
@@ -64,14 +66,18 @@ test('only AP and CTR may use ConvertToArrival — CD/GC/LC/OPS get none, same r
 // ── WP4A: the 5 coordination primitives (guide §4.6) — the SECOND genuine
 // per-Position permission asymmetry, after OPS/AP's CreateStrip role split.
 
-test('only AP and CTR may use any of the 5 cross-Facility coordination primitives — CD/GC/LC/OPS get none, since none of them ever touches a Facility boundary', () => {
+test('only AP and CTR may use all 5 cross-Facility coordination primitives — CD/GC/OPS get none; LC only receives a HANDOFF', () => {
   for (const op of COORDINATION_OP_KINDS) {
     assert.equal(canMutate('AP', op), true, op);
     assert.equal(canMutate('CTR', op), true, op);
-    for (const id of ['OPS', 'CD', 'GC', 'LC']) {
+    for (const id of ['OPS', 'CD', 'GC']) {
       assert.equal(canMutate(id, op), false, `${id} / ${op}`);
     }
+    // the human's ruling of 2026-12-03: Center hands its arrival to the tower at a field without approach control
+    assert.equal(canMutate('LC', op), op === 'HANDOFF', `LC / ${op}`);
   }
+  assert.deepEqual(['PROPOSE', 'ACCEPT', 'REJECT', 'STAND_BY', 'CANCEL', 'CHECKED_IN'].filter(a => canMutateAction('LC', 'HANDOFF', a)),
+    ['ACCEPT', 'REJECT', 'CHECKED_IN'], 'a receiver\'s actions: LC proposes and cancels none');
 });
 
 test('CTR may CreateStrip (ARRIVAL only) and use every non-CreateStrip op kind, same shape as AP', () => {
@@ -81,9 +87,9 @@ test('CTR may CreateStrip (ARRIVAL only) and use every non-CreateStrip op kind, 
   }
 });
 
-test('D21 regression: a controller holding both LC and CTR is refused HANDOFF while acting as LC, even though the same controller also holds CTR', () => {
-  assert.equal(canMutate('LC', 'HANDOFF'), false);
-  assert.equal(canMutate('CTR', 'HANDOFF'), true);
+test('D21 regression: a controller holding both LC and CTR is refused a HANDOFF PROPOSE while acting as LC, even though the same controller also holds CTR', () => {
+  assert.equal(canMutateAction('LC', 'HANDOFF', 'PROPOSE'), false);
+  assert.equal(canMutateAction('CTR', 'HANDOFF', 'PROPOSE'), true);
 });
 
 // ── WP4A second slice: TOFI (guide §4.6.3) and D12's MRU-refusal audit ───

@@ -57,7 +57,7 @@ export function carrierCheckIn({ side, squawk = '', track = null }) {
   const origin = createStripOriginsFor(marshals[0]).find(o => o.stripType === 'CV_RECOVERY');
   if (!origin) return { ok: false, msg: `${marshals[0]} has no stack Bay to check a flight into` };
   sendEfspCreateStrip(marshals[0], {
-    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: 'CV_RECOVERY',
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: 'CV_RECOVERY',
     flightData: { ...seed.flightData, ...(squawk ? { beaconCode: squawk } : {}) },
     ...(track ? { trackId: String(track.id) } : {}),
   }, view.facilityId, {

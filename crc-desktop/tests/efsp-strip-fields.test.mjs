@@ -306,14 +306,15 @@ const fd = (over = {}) => ({
   assigned: { departureRelease: 'RELEASED', ...(over.assigned || {}) },
 });
 
-test('CD reads its clearance in CRAFT order, in fixed rows, with no runway, ATIS or filed altitude', () => {
+test('CD reads its clearance in CRAFT order, in fixed rows, with no runway or ATIS; CRUS ALT sits with the non-CRAFT items', () => {
   const all = fd({ filed: { stereoRouteName: 'BLUE1' } });
   const held = { stripType: 'DEPARTURE', release: { state: 'RELEASE_REQUIRED', source: 'ON_REQ' } };
-  assert.deepEqual(compactBlocksFor('DEPARTURE', 'CD', all, held), ['1', '8B', '9F', '21', '5', '8', '3', '14D', '14E', '14A', '9']);
+  assert.deepEqual(compactBlocksFor('DEPARTURE', 'CD', all, held), ['1', '8B', '9F', '21', '5', '8', '3', '14D', '7', '14E', '14A', '9']);
   const face = faceLayoutFor('DEPARTURE', 'CD', all, held);
   assert.deepEqual(face.rows, ['9']);
   assert.deepEqual(face.rowStarts, ['8B', '8']);
-  for (const id of ['8A', '10', '7']) assert.equal(compactBlocksFor('DEPARTURE', 'CD', all).includes(id), false, id);
+  for (const id of ['8A', '10']) assert.equal(compactBlocksFor('DEPARTURE', 'CD', all).includes(id), false, id);
+  assert.ok(compactBlocksFor('DEPARTURE', 'CD', all).includes('7'), 'CRUS ALT on the face (human 2026-12-03)');
 });
 
 test('a row start that is hidden passes to the next field of its row', () => {

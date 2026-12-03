@@ -2,7 +2,7 @@
 
 import { ROLES } from './roles.js';
 import { roleOf } from './facility-topology.js';
-import { handoffPressLabel } from './bay/nla-press.js';
+import { handoffPressLabel, transferPressLabel } from './bay/nla-press.js';
 
 // Client-side NLA button labels + the 400ms double-tap guard and 30s Undo-
 // availability window (guide §3.5 rules 3 and 5). crc-sync's own
@@ -15,8 +15,9 @@ import { handoffPressLabel } from './bay/nla-press.js';
 
 // [SOURCE-DEFINED] — mirrors crc-sync's STATES_BY_STRIP_TYPE (authority/index.js) and
 // the strip-type `computeNla` functions (authority/strip-types/*.js) exactly,
-// role-keyed since Phase 2 adds ARRIVAL. DEPARTED's label is the in-Facility TransferStrip to AP (docs/adr/0007); a
-// field with no AP labels its cross-Facility press from `strip.nla.handoffTo` (nlaButtonLabel).
+// role-keyed since Phase 2 adds ARRIVAL. DEPARTED's press is the in-Facility TransferStrip (docs/adr/0007), labelled with the
+// Position it resolves to (TRANSFER_PRESS_VERBS); a field with no AP labels its cross-Facility press from
+// `strip.nla.handoffTo` (nlaButtonLabel). The table's entry is the label with no receiver named.
 export const NLA_LABELS = {
   DEPARTURE: {
     PROPOSED:          'Send to Clearance',
@@ -27,7 +28,7 @@ export const NLA_LABELS = {
     TAXI:              'To Runway Queue',
     RUNWAY_QUEUE:      'Line Up and Wait',
     LUAW:              'Cleared for Takeoff',
-    DEPARTED:          'Hand Off to AP',
+    DEPARTED:          'Hand Off…',
     HANDED_OFF:        'Drop',
   },
   // [SOURCE-DEFINED] ARRIVAL lifecycle labels (docs/adr/0008).
@@ -77,10 +78,10 @@ export const NLA_LABELS = {
     SIGNAL_CHARLIE: 'TRAPPED',
   },
   // ON_FINAL: PAR's NLA is Landed, the Strip going to GC (crc-sync docs/adr/0117). BOLTER_WAVEOFF: a missed approach goes
-  // back to AP (decisions H137 LT-PQ1 a), a transfer the server's `strip.nla.transferTo` names (FINAL_TRANSFER_LABELS).
+  // back to AP (decisions H137 LT-PQ1 a), a transfer labelled with the Position it resolves to (TRANSFER_PRESS_VERBS).
   FINAL: {
     ON_FINAL:       'Landed',
-    BOLTER_WAVEOFF: 'Back on final',
+    BOLTER_WAVEOFF: 'Back…',
   },
   // crc-sync docs/adr/0146: a VFR strip has no next lifecycle step (its computeNla is null, so no NLA button): it is left
   // by "Radar service terminated", the menu's action. The label names that verb for completeness.
@@ -114,9 +115,11 @@ export const CARRIER_HANDOFFS = {
 // puts it back into closed traffic (JO 7110.65 ¶3-10-11 "closed traffic").
 export const ARRIVAL_PATTERN_NLA_LABELS = { 'HANDED_TO_TOWER>TRAFFIC_PATTERN': 'In pattern', 'FINAL>TRAFFIC_PATTERN': 'Closed traffic' };
 
-// A FINAL NLA that is a transfer at an airfield, by state (crc-sync authority/strip-types/final.js): the missed approach
-// back to AP. ON_FINAL's transfer (Landed, to GC) is the state table's own label.
-export const FINAL_TRANSFER_LABELS = { BOLTER_WAVEOFF: 'Back to AP' };
+// The NLA presses labelled with the Position they hand the Strip to (DES-ROLES §4.7, slice 6), by strip type and state:
+// `<verb> to <id>` from the server's `strip.nla` (bay/nla-press.js transferPressLabel), `<verb>…` when it names none or
+// several. DEPARTED hands the departure to AP's role; FINAL's missed approach goes back to it (crc-sync final.js).
+// ON_FINAL's transfer (Landed, to GC) keeps the state table's own label.
+export const TRANSFER_PRESS_VERBS = { DEPARTURE: { DEPARTED: 'Hand Off' }, FINAL: { BOLTER_WAVEOFF: 'Back' } };
 
 /** The label on a Strip's NLA button: the handoff's own name when the server says the NLA is one, else the strip type's state table. */
 export function nlaButtonLabel(strip) {
@@ -126,9 +129,8 @@ export function nlaButtonLabel(strip) {
   if (t && CARRIER_HANDOFFS[t]) return CARRIER_HANDOFFS[t].label;
   // A carrier Strip whose next step is the drop (a Case I launch on deck, a launch at KILO) reads DROP (docs/adr/0156).
   if (strip && CARRIER_STATE_LABELS[strip.stripType] && strip.nla && strip.nla.toState === 'DROPPED') return 'DROP';
-  if (strip && strip.stripType === 'FINAL' && strip.nla && strip.nla.transferTo && FINAL_TRANSFER_LABELS[strip.state]) {
-    return FINAL_TRANSFER_LABELS[strip.state];
-  }
+  const verb = strip && (TRANSFER_PRESS_VERBS[strip.stripType] || {})[strip.state];
+  if (verb) return transferPressLabel(strip.nla, verb);
   if (strip && strip.stripType === 'ARRIVAL' && strip.nla && strip.nla.toState) {
     const pattern = ARRIVAL_PATTERN_NLA_LABELS[`${strip.state}>${strip.nla.toState}`];
     if (pattern) return pattern;

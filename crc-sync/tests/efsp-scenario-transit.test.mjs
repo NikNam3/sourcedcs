@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0128 (H151): transit through active SUA, walked through the real EFSP wiring (wire family, rights over the
 // real Facility config, the store's live-Strip view, the facade's sweep and the mission reset).
@@ -15,10 +16,10 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
 
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   { airspaceId: 'MOA-TAC', name: 'Tac MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'TACTICAL', workingFrequencyMhz: 134.25 },
   { airspaceId: 'MOA-ATC', name: 'Atc MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 135.25 },
-] }));
+] } }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { crew, airspaceAct, mustAirspaceAct, airborneDeparture, mustAct, DEPARTURE_FLIGHT_DATA } = await import('./helpers/efsp-scenario.mjs');

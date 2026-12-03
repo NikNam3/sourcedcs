@@ -11,6 +11,7 @@ import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers
 import { carrierFacility, tacticalFacility, secondHull, writeCarriers, writeFacility } from './helpers/fixture-facilities.mjs';
 import { crew, act, mustAct, carrierAct, mustCarrierAct } from './helpers/efsp-scenario.mjs';
 import { giveFrequencies } from './helpers/frequency-answer.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const require = createRequire(import.meta.url);
 const { createEfsp } = require('../src/efsp/index.js');
@@ -31,7 +32,7 @@ const CREW = {
 
 function world() {
   const paths = withPaths('efsp-two-carriers-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES, CRCSYNC_EFSP_CARRIERS_PATH: 'carriers/efsp-carriers.json' });
-  fs.writeFileSync(paths.file('airspaces.json'), '{}');
+  fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
   writeFacility(paths.file('facilities'), carrierFacility('C2', 'CARRIER2', 6, 'CVN-73'));
   writeFacility(paths.file('facilities'), tacticalFacility('T2', 'TACTICAL2', 7));
   writeCarriers(paths.file('carriers'), [secondHull('CVN-73', 'WASHINGTON', 'CARRIER2')]);

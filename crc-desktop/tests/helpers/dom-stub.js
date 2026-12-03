@@ -36,6 +36,21 @@ function makeElement(tag) {
     },
     append(...nodes) { for (const n of nodes) this.appendChild(n); },
     replaceChildren(...nodes) { this.children = []; for (const n of nodes) this.appendChild(n); },
+    // Enough for bay-view.js's Rack reconciliation (a header, then the Strips in order), so a panel test can render
+    // shipped Bays with their Racks: a create names the Bay's own Rack (rack-pick.js).
+    get firstElementChild() { return this.children[0] || null; },
+    get nextSibling() {
+      const sibs = this.parentNode ? this.parentNode.children : [];
+      const i = sibs.indexOf(this);
+      return i >= 0 ? sibs[i + 1] || null : null;
+    },
+    insertBefore(c, ref) {
+      if (c.parentNode) c.parentNode.children = c.parentNode.children.filter(x => x !== c);
+      const i = ref ? this.children.indexOf(ref) : -1;
+      if (i < 0) this.children.push(c); else this.children.splice(i, 0, c);
+      c.parentNode = this;
+      return c;
+    },
     removeChild(c) { this.children = this.children.filter(x => x !== c); return c; },
     remove() { if (this.parentNode) this.parentNode.removeChild(this); },
     replaceWith(next) {

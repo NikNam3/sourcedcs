@@ -2,6 +2,7 @@
 
 import { ROLES } from './roles.js';
 import { roleOf } from './facility-topology.js';
+import { pickRack } from './rack-pick.js';
 
 // The single frequency approach on the client (crc-sync docs/adr/0117, superseding the SFA parts of 0075 and 0093).
 // Pure: it keeps no state and reads only a Position's role (facility-topology.js), so node:test imports it directly.
@@ -36,7 +37,7 @@ export function sfaFrequencyText(mhz) { return Number.isFinite(mhz) ? mhz.toFixe
 
 /** The SFA Bay of a Facility (`view: 'sfa-freqs'`, carrying `sfaPool`), or null. */
 export function sfaBayOf(bays, facilityId) {
-  return (bays || []).find(b => b.view === 'sfa-freqs' && Array.isArray(b.sfaPool) && (!facilityId || !b.facilityId || b.facilityId === facilityId)) || null;
+  return (bays || []).find(b => b.view === 'sfa-freqs' && Array.isArray(b.sfaPool) && b.facilityId === facilityId) || null;
 }
 
 /** The pool entry whose frequency is this flight's working frequency, or null: "an aircraft on an SFA frequency". */
@@ -89,11 +90,13 @@ export function finalHandoffOffered(strip, flightData, signedOnIds, bay) {
 /**
  * The transfer the button sends: into the receiver's Bay that implies ON_FINAL, or null when this Facility has none. The
  * receiver is the Position with FINAL_RECEIVER_ROLE whose Bay it is; several such Bays are a choice this button does not
- * make (no silent pick), so it is not offered then.
+ * make (no silent pick), so it is not offered then, nor when that Bay has several Racks.
  */
 export function finalHandoffOp(bays, facilityId) {
-  const candidates = (bays || []).filter(b => roleOf(b.positionId) === FINAL_RECEIVER_ROLE && b.impliesState === 'ON_FINAL' && (!facilityId || !b.facilityId || b.facilityId === facilityId));
+  const candidates = (bays || []).filter(b => roleOf(b.positionId) === FINAL_RECEIVER_ROLE && b.impliesState === 'ON_FINAL' && b.facilityId === facilityId);
   if (candidates.length !== 1) return null;
   const bay = candidates[0];
-  return { kind: 'TransferStrip', toPositionId: bay.positionId, bayId: bay.bayId, rackId: (bay.rackIds && bay.rackIds[0]) || 'main' };
+  const rack = pickRack(bay); // a final Bay of several Racks is a choice this button does not make either
+  if (!rack.rackId) return null;
+  return { kind: 'TransferStrip', toPositionId: bay.positionId, bayId: bay.bayId, rackId: rack.rackId };
 }

@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // CARRIER-ATO (docs/adr/0109, decisions H109): carrier flights have ATO lines. The ATO import records a
 // carrier-based mission on its line; a carrier LAUNCH binds to that line by callsign; the hull is a home
@@ -20,7 +21,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_TRAFFIC_COUNT_PATH: 'traffic-count.jsonl',
   CRCSYNC_EFSP_METRICS_PATH: 'metrics.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

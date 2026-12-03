@@ -8,6 +8,7 @@ import { isCarrierFacility } from './carrier-state.js';
 import { onEfspChanged } from './efsp-change-bus.js';
 import { FINAL_HANDOFF_LABEL, FINAL_RECEIVER_ROLE, finalHandoffOffered, finalHandoffOp, sfaBayOf, sfaRows, sfaUnavailableLine } from './sfa-state.js';
 import { roleOf } from './facility-topology.js';
+import { isCoordinationBay, isFiledPlansBay } from './bay-kinds.js';
 import { getFrequencyState } from './frequency-state.js';
 import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 
@@ -40,9 +41,10 @@ export function bayDescriptorFor(bayId, bays = getEfspBays()) {
 // ── final ───────────────────────────────────────────────────────────────────
 
 /** True when a Bay mounts a component. An airfield's PAR final does not (H138 U10, the ordinary Strips are its interface), and
- *  the carrier has no final Bay since crc-sync docs/adr/0156 (its approach is on the Marshal panel and the Strips). */
+ *  the carrier has no final Bay since crc-sync docs/adr/0156 (its approach is on the Marshal panel and the Strips). The
+ *  filed-plan Bay (its cards, bay/ops-cards.js) and a coordination Bay (its Strips) mount none either (bay-kinds.js). */
 export function bayHasComponentView(bay) {
-  return !!(bay && bay.view && bay.view !== 'final');
+  return !!(bay && bay.view && bay.view !== 'final' && !isFiledPlansBay(bay) && !isCoordinationBay(bay));
 }
 
 /** True for a FINAL Strip on an airfield's final: the final controller's calls (crc-sync docs/adr/0117) apply to it. */

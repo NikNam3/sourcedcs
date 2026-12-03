@@ -43,7 +43,8 @@ function writeFixtures(stateDir) {
   // startup error, so the otherwise-empty config dir carries the shipped copies.
   for (const f of TUNING_FILES) fs.copyFileSync(path.join(__dirname, '../../config', f), path.join(stateDir, 'config-empty', f));
   fs.mkdirSync(path.join(stateDir, 'terrain'), { recursive: true });
-  fs.writeFileSync(path.join(stateDir, 'airspaces.json'), JSON.stringify({ [SOAK_THEATER]: AIRSPACES }, null, 2));
+  // The jurisdiction fallback is required (DES-ROLES §4.3): the shipped Facilities' Center, as the shipped file names it.
+  fs.writeFileSync(path.join(stateDir, 'airspaces.json'), JSON.stringify({ fallbackFacility: 'CENTER', [SOAK_THEATER]: AIRSPACES }, null, 2));
   fs.writeFileSync(path.join(stateDir, 'stereo-routes.json'), '[]');
   // No aircraft-type labels: the soak has no client that shows them, and createApp needs the file to start. (The soak's
   // theater table is host-core.js's reference answers.)

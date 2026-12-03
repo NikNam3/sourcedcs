@@ -78,7 +78,8 @@
         "bayId": "ctr-ap-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ]
   },

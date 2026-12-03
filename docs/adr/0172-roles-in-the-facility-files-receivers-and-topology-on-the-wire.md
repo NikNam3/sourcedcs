@@ -94,7 +94,7 @@ its file; a name is a Position some Facility has, not a range Position, not twic
   AP's (CTR, CV_MARSHAL): the client shows the picker.
 - **A field with no approach.** In a Facility with no AP, LC's DEPARTED press hands the departure straight to its
   `departureHandoff` Position in another Facility: HANDED_OFF plus a HANDOFF PROPOSE in one Mutation, as the owner
-  (`nla-handoff.js`; LC still holds no HANDOFF grant). Only targets present in their own Facility count (staffed, or
+  (`nla-handoff.js`; LC's HANDOFF grant is a receiver's, with no PROPOSE: amended below). Only targets present in their own Facility count (staffed, or
   consolidated at a staffed Position). With none present the press is inhibited, not refused on press. Several are
   `transferChoices`. The status names the targets (`handoffTo: [{ facilityId, positionId }]`), which the client labels
   "Hand Off to <id>", or "Hand Off…" with the picker for several. It runs the PROPOSE's own offer checks
@@ -133,8 +133,14 @@ its file; a name is a Position some Facility has, not a range Position, not twic
 
 Code that asks "is this the carrier / tactical / center Facility" asks a property: the roles it holds
 (`hasRole(facility, ROLES.CV_MARSHAL)`) or a facility-file key. The airspace jurisdiction fallback names its Facility in
-the airspace config. Carrier state, hull binding, the carrier wire family and the ATO import work per Facility, for
-any number of carrier and tactical Facilities (DES-ROLES §4.3a).
+the airspace config: `efsp-airspaces.json`'s top-level `fallbackFacility` (required, an id or `null`), owned by that
+Facility's `CTR`-role Positions; the snapshot carries it. Carrier state, hull binding, the carrier wire family and the
+ATO import work per Facility, for any number of carrier and tactical Facilities (DES-ROLES §4.3a).
+
+A Bay's job is its `view` (`filed-plans`, `coordination`, `final`, `sfa-freqs`), never its id; Bay ids are unique across
+files and never end `-search` or `-with`. The derived Facility (RANGES) is `derived: true` on its `facilityTopology`
+entry. An inhibited NLA status carries `transferTargets`, the Positions it would go to, so the client names the
+receiver on the button (slice 6).
 
 ### 6. `set-positions` names its Facility (0132 §4; slice 3)
 
@@ -156,3 +162,15 @@ Position store always did. `efsp-resync` naming no Facility is answered with the
   facility-directory copy on 2026-12-02).
 - The freeze golden that hashes each facility file changed once in slice 1 (the two keys); the Facility order, and so
   every snapshot golden, did not.
+
+## Amendment (2026-12-03): the tower receives the Center's arrival
+
+The human's ruling (`docs/wip/ROLES-S6-S7-QUESTIONS.md`, proof lane item 2): at a field with a tower and no approach
+control, the Center provides approach control and hands the ARRIVAL to the tower (FAA JO 7110.65 / JO 7210.3; the
+transfer point is in the letter of agreement, which `arrivalFrom` stands for). LC now holds a HANDOFF narrowed to the
+receiver's actions (ACCEPT, REJECT, CHECKED_IN) and ControlRelease REQUEST (`authority/positions/civil-atc.js`
+COORDINATION_ACTIONS, the carrier Marshal's pattern); it still PROPOSEs and CANCELs none, and its DEPARTED press still
+runs its PROPOSE past the grant. The replica is minted at HANDED_TO_TOWER, LC's own state (`replicaOnReceipt`), and
+control settles at the tower's jurisdiction area as for any not-released handoff. `topology-grants.js` stays, and also
+refuses a topology target whose role does not work the state its replica lands in. No shipped file names a tower in
+`arrivalFrom`; no wire change (WIRE_PROTOCOL stays 10).

@@ -2,6 +2,7 @@
 import { ROLES } from '../roles.js';
 import { roleOf } from '../facility-topology.js';
 import { getEfspBays } from '../efsp-state.js';
+import { pickRack } from '../rack-pick.js';
 
 // Who may originate which Strip, and in which of their own Bays (the + New Strip bar, the dot-commands, the carrier
 // check-in and the VFR menu read it). Split out of create-strip.js: the table and its readers, no DOM.
@@ -82,9 +83,10 @@ function _originBay(positionId, want, bays) {
 }
 
 /**
- * The origins of one Position, by its role: each table row of the role whose Bay the Position has, with `actingPositionId`
- * and `bayId` set to the Position's own. The label names the Position when its id is not the role's name (two AP
- * Positions read apart). [] for an unknown Position; a row whose Bay the Position lacks is not offered.
+ * The origins of one Position, by its role: each table row of the role whose Bay the Position has, with `actingPositionId`,
+ * `bayId` and `rackId` set to the Position's own. The label names the Position when its id is not the role's name (two AP
+ * Positions read apart). [] for an unknown Position; a row whose Bay the Position lacks is not offered, nor one whose
+ * Bay has several Racks: a create has no Rack to drop on, and the first of several is never picked (rack-pick.js).
  * @param {object[]} [bays] the snapshot's Bay descriptors (default: the Board's)
  */
 export function createStripOriginsFor(positionId, bays = getEfspBays()) {
@@ -93,8 +95,9 @@ export function createStripOriginsFor(positionId, bays = getEfspBays()) {
   const out = [];
   for (const { bay: want, ...o } of CREATE_STRIP_ORIGINS.filter(r => r.role === role)) {
     const bay = _originBay(positionId, want, bays);
-    if (!bay) continue;
-    out.push({ ...o, actingPositionId: positionId, bayId: bay.bayId,
+    const rack = bay ? pickRack(bay) : null;
+    if (!rack || !rack.rackId) continue;
+    out.push({ ...o, actingPositionId: positionId, bayId: bay.bayId, rackId: rack.rackId,
       label: positionId === role ? o.label : `${positionId} · ${o.label.split(' · ')[1] || o.label}` });
   }
   return out;

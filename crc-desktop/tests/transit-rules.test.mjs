@@ -197,3 +197,21 @@ test('the card row: AP marks the transit complete; CTR acknowledges the grey tra
   press(ack);
   assert.deepEqual(m.sent.pop(), ['CTR', 'MOA-1', null, { kind: 'AcknowledgeTransit', flightDataId: 'fd1' }]);
 });
+
+// DES-ROLES §8b (ROLES-PLAN-S6 C4b): the decider or holder an action goes as is the only one held, never the first.
+test('two deciders held (the card\'s server list): no approve, decline or request; complete is not offered as either', () => {
+  const both = ['TAC_C2', 'TAC_C2B'];
+  const row = (transit) => ({ flightDataId: 'fd1', transit, strips: [{ facilityId: 'INCIRLIK', stripId: 's1', positionId: 'AP' }] });
+  const moa = airspace('MOA-TAC', { usingFacilityId: 'TACTICAL' });
+  const offer = rules.transitRowOffer(row(null), moa, ['AP', ...both], both);
+  assert.equal(offer.approveAs, null);
+  assert.equal(offer.requestAs, null, 'a held decider does not request');
+  assert.equal(rules.transitRowOffer(row(T('REQUESTED')), moa, ['AP', ...both], both).declineAs, null);
+  assert.equal(rules.transitRowOffer(row(T('APPROVED')), moa, ['AP', ...both], both).completeAs, null);
+  assert.equal(rules.transitRowOffer(row(T('APPROVED')), moa, ['AP', 'TAC_C2'], both).completeAs, 'TAC_C2', 'one held: it');
+});
+
+test('two held Strips of the flight: no holder is picked', () => {
+  const row = { flightDataId: 'fd1', transit: null, strips: [{ positionId: 'AP' }, { positionId: 'CTR' }] };
+  assert.equal(rules.transitRowOffer(row, airspace('W-1', { type: 'WARNING' }), ['AP', 'CTR'], ['LC']).requestAs, null);
+});

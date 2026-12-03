@@ -1,10 +1,15 @@
 'use strict';
 
 // Which side of a coordination exchange a Strip is (DESK-SPLIT: pure reads of the Strip record, split out of
-// popovers/coordination.js so the dispatch helpers can use them without importing a popover).
+// popovers/coordination.js so the dispatch helpers can use them without importing a popover). A coordination Bay is the
+// one whose descriptor says `view: 'coordination'` (bay-kinds.js, DES-ROLES slice 6), not an id suffix.
+import { isCoordinationBayId } from '../bay-kinds.js';
+import { getEfspBays } from '../efsp-state.js';
+
+const _inCoordinationBay = (strip) => isCoordinationBayId(strip.bayId, getEfspBays());
 /**
  * A cross-Facility coordination replica lands in the receiving Position's
- * Coordination Bay (bayId ends '-coordination') with coordination.state
+ * Coordination Bay (its view 'coordination') with coordination.state
  * PROPOSED — that combination is what actually distinguishes "this Strip
  * IS the pending proposal awaiting my response" from the SENDER's own
  * Strip, which also carries coordination.state:'INITIATED' but stays in
@@ -12,7 +17,7 @@
  * makes no sense, so this check is load-bearing, not decorative.
  */
 export function _isPendingCoordinationReplica(strip) {
-  return !!(strip.coordination && strip.coordination.state === 'INITIATED' && strip.bayId.endsWith('-coordination'));
+  return !!(strip.coordination && strip.coordination.state === 'INITIATED' && _inCoordinationBay(strip));
 }
 
 /**
@@ -28,7 +33,7 @@ export function _coordinationIsReplica(strip) {
   const co = strip.coordination;
   if (!co) return false;
   if (co.mintedForCoordination) return true;
-  return strip.bayId.endsWith('-coordination');
+  return _inCoordinationBay(strip);
 }
 
 /**

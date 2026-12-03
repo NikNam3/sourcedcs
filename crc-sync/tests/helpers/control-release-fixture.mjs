@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './airspace-file.mjs';
 
 // The two-Board fixture the HANDOFF control tests share (docs/adr/0101, 0122): a C-130 ARRIVAL handed CENTER -> INCIRLIK,
 // CTR transferring, AP receiving. A test file imports this BEFORE ../src/efsp/index.js: the env paths are its prologue.
@@ -18,7 +19,7 @@ export function prologue(prefix, { jurisdiction = false } = {}) {
     CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
   })) process.env[k] = path.join(tmpDir, v);
   // keyed by theater (docs/adr/0098)
-  fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, jurisdiction ? fs.readFileSync(SHIPPED_AIRSPACES) : '{}');
+  fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, jurisdiction ? fs.readFileSync(SHIPPED_AIRSPACES) : airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
   process.env.CRCSYNC_CONTROL_INVARIANT = 'throw'; // a violation of the control invariant throws under test (ADR 0101)
   return tmpDir;
 }

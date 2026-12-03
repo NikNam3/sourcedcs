@@ -52,6 +52,8 @@ export function makeRegistry({ defs = [MOA, RANGE], theater = THEATER, occupants
     authority: { rowOf, classOf: (p) => CLASSES[p] || null },
     mutationLog,
     transitFlight: (id) => state.flights[id] || null,
+    // The shipped fallback (efsp-airspaces.json fallbackFacility): CENTER, owned by its CTR.
+    fallbackFacilityId: 'CENTER', fallbackOwners: () => ['CTR'],
   });
   if (defs.length) {
     const r = store.apply({ op: { kind: 'ImportAirspaces', theater: THEATER, source: 'STANDING', definitions: defs } },

@@ -1,6 +1,7 @@
 'use strict';
 import { _availableCreateStripOrigins, _createStripOrigin, _missionBindCandidates, _pendingDuplicateCallsign, _sendCreateStrip, _setCreateStripMsg, _setPendingDuplicateCallsign, _stereoEligibleOrigin, _stereoRoutes } from './create-strip.js';
-import { _dotCommandInputEl, _dotCommandPreviewEl } from './state.js';
+import { _clickedPositionTab, _dotCommandInputEl, _dotCommandPreviewEl } from './state.js';
+import { pickActing } from '../acting-pick.js';
 import { requestUndo } from './undo-slot.js';
 import { _runEfspSearch } from './tabs.js';
 import { getActingPositions, sendEfspCorrelationMutation, sendEfspMarsaMutation, sendEfspMutation } from '../efsp-ws.js';
@@ -47,7 +48,7 @@ function _fragMissionLine(callsign) {
   }
 
   _sendCreateStrip(origin.actingPositionId, {
-    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: 'MISSION',
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: 'MISSION',
     flightDataId: candidate.flightDataId, initialState: origin.initialState || undefined,
   });
   _setCreateStripMsg(`Fragging a mission line for ${wanted}…`, false);
@@ -108,9 +109,10 @@ export function _dispatchDotCommand(parsed) {
   const stripId = getSelectedEfspStripId();
   const strip = stripId ? getEfspStrip(stripId) : null;
   if (!strip) return;
-  const positions = getActingPositions();
-  const actingPositionId = positions.includes(strip.ownerPositionId) ? strip.ownerPositionId : positions[0];
-  if (!actingPositionId) return;
+  // The owner when held, else the clicked tab or the only held Position at the Strip's Facility, else refused (acting-pick.js).
+  const pick = pickActing({ held: getActingPositions(strip.facilityId), prefer: strip.ownerPositionId, clicked: _clickedPositionTab });
+  if (!pick.positionId) return _showDotCommandError(pick.refused);
+  const actingPositionId = pick.positionId;
 
   if (parsed.verb === 'drop') {
     sendEfspMutation(actingPositionId, strip, { kind: 'DropStrip', reason: parsed.args.join(' ') || 'manual' });
@@ -332,7 +334,7 @@ function _fileStereoByName(rawName, rawCallsign) {
   _setPendingDuplicateCallsign(null);
 
   _sendCreateStrip(origin.actingPositionId, {
-    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: origin.stripType,
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: origin.stripType,
     flightData: { callsign, aircraftType: '', wakeCategory: '', stereoRouteName: known.name },
     initialState: origin.initialState || undefined,
   });

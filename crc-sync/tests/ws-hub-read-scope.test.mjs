@@ -5,6 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fakeWs } from './helpers/ws.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // B6 at the hub (docs/adr/0080): every path that carries EFSP state to a
 // session goes through the read scope. L8's J4 reaches only the resync; these
@@ -18,7 +19,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const WsHub = (await import('../src/ws-hub.js')).default;
 const TrackStore = (await import('../src/tracks.js')).default;

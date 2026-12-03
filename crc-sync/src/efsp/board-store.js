@@ -39,6 +39,7 @@ const { BoardState } = require('./board/board-state');
 const { assertRules } = require('./required-rules');
 const { BoardAudit } = require('./board/audit');
 const { Placement } = require('./board/placement');
+const ruleRack = require('./board/rule-rack');
 const { Coordination } = require('./board/coordination');
 const { Tofi } = require('./board/tofi');
 const { HandoffControl } = require('./board/handoff-control');
@@ -153,7 +154,7 @@ class BoardStore {
     // are read late, because restore replaces them.
     this._stripOps = new StripOps({
       rules, state: this._state, audit: this._audit, placement: this._placement, clock, wallClock, nlaGuard, flightDataStore,
-      coordination: this._coordination, control: this._control, tofi: this._tofi, ops: OPS,
+      coordination: this._coordination, control: this._control, tofi: this._tofi, ops: OPS, ruleRack,
       touch,
       activeCmid: () => this._activeCmid,
       nlaHistory: () => this._nlaHistory,

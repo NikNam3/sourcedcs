@@ -4,11 +4,12 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // GET /api/refdata/v1/aircraft-types.json: crc-sync's config/aircraft-types.json labels for crc-desktop (the path keeps its name), behind the same auth as
 // /api/client-config, with an ETag. Same temp-dir setup as client-config.test.mjs.
 const paths = withPaths('refdata-route-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 

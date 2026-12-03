@@ -74,7 +74,7 @@ test('Bay descriptor flags: the PAR and SFA Bays carry `view`; only PAR\'s final
   assert.equal(fc.getBay('ap-sfa', 'INCIRLIK').replacesRacks, undefined, 'the SFA racks ARE the frequencies');
   assert.equal(fc.getBay('rsu-pattern', 'INCIRLIK'), null, 'no RSU (docs/adr/0126)');
   assert.equal(fc.getBay('cv-prifly-charlie', 'CARRIER').view, undefined, 'no leg board on PriFly (live test U19, docs/adr/0137, 0157)');
-  assert.equal(fc.getAllBays('CARRIER').some(b => b.view), false, 'docs/adr/0156: no carrier Bay has a view of its own');
+  assert.deepEqual(fc.getAllBays('CARRIER').filter(b => b.view).map(b => b.view), ['coordination'], 'docs/adr/0156: no carrier Bay has a component of its own; the Marshal\'s Coordination Bay is a view (DES-ROLES slice 6)');
   const flagged = fc.getFacilityIds().flatMap(f => fc.getAllBays(f)).filter(b => b.capacity !== undefined).map(b => b.bayId);
   assert.deepEqual(flagged, ['par-final']);
 });

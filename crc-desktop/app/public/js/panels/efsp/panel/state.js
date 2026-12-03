@@ -9,6 +9,10 @@ export let _activeBayId = null;
 // ESM-1: scramble.js assigns both; an imported binding is read-only.
 export function _setActivePositionTab(v) { _activePositionTab = v; }
 export function _setActiveBayId(v) { _activeBayId = v; }
+// The Position tab the controller clicked (DES-ROLES §8b): set on a click only, never by the auto-select of the first tab
+// (tabs.js), so acting-pick.js can tell a choice from a default.
+export let _clickedPositionTab = null;
+export function _setClickedPositionTab(v) { _clickedPositionTab = v; }
 
 // Cached once in initEfspPanel() — see the module comment above for why
 // this can't be a fresh document.getElementById() per render.

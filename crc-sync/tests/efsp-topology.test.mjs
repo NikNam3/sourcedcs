@@ -66,6 +66,8 @@ test('wireTopology: every Facility in display order, RANGES last, departureHando
   assert.deepEqual(wire[3].receivers, { CV_MARSHAL: { CV_APP: { alternate: ['CV_APP1', 'CV_APP2'] } } });
   const ranges = wire[4];
   assert.equal(ranges.displayOrder, null);
+  // The derived Facility is marked (DES-ROLES §4.3): a property, not an id the client compares.
+  assert.deepEqual(wire.map(f => f.derived), [false, false, false, false, true]);
   for (const key of ['departureHandoff', 'arrivalFrom', 'tofiPartners', 'consolidation', 'receivers']) assert.deepEqual(ranges[key], {}, key);
 });
 
@@ -113,6 +115,7 @@ test('tofiPartners pairing two roles TOFI_COUNTERPARTS does not pair stops start
     positions: [...base.positions, 'TF_CTR'],
     positionClasses: { ...base.positionClasses, TF_CTR: 'CIVIL_ATC' },
     positionRoles: { ...base.positionRoles, TF_CTR: 'CTR' },
+    positionLetters: { ...base.positionLetters, TF_CTR: 'C' },
     positionRadars: { ...base.positionRadars, TF_CTR: [] },
     bays: { ...base.bays, TF_CTR: [{ bayId: 'tf_ctr-bay', rackIds: ['r1'] }] },
     tofiPartners: { TF_CTR: ['AIC'] },

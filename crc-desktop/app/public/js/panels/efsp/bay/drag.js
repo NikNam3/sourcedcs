@@ -3,7 +3,8 @@ import {
   cachedTopToViewportY, computeInsertionIndex, hasExceededDragThreshold, isTabDropTravel, isUnchangedPlacement, scrollCompensatedY
 } from '../strip-drag.js';
 import { _isPseudoBayId } from './open-bays.js';
-import { _defaultBayFor, _defaultRackFor, _moveStrip, _transferStrip } from './dispatch.js';
+import { _moveStrip, _tabDropRackFor, _transferStrip } from './dispatch.js';
+import { _showMutationError } from '../panel/refusal.js';
 import { markEfspChanged } from '../efsp-change-bus.js';
 
 
@@ -331,12 +332,20 @@ function _finishDrag(commit) {
   if (commit && hasMoved && dropTargetEl) {
     const toPositionId = dropTargetEl.dataset.efspDropPosition;
     const explicitBayId = dropTargetEl.dataset.efspDropBay || null;
+    // A Bay tab names its Bay and no Rack unless the Bay has only one: crc-sync places a Strip in a Bay of several
+    // Racks by its rule (board/rule-rack.js) or refuses, and the refusal shows in the banner (rack-pick.js tabDropRack).
+    // A Position tab names neither: crc-sync puts the Strip in the receiver's Bay for its state, then the Rack.
     if (toPositionId === strip.ownerPositionId && explicitBayId) {
       // Dropped on one of your OWN Bay tabs — same-owner relocation, no handoff.
-      _moveStrip(strip, explicitBayId, _defaultRackFor(explicitBayId), null, null);
+      const rack = _tabDropRackFor(explicitBayId);
+      if (rack.rackId || rack.byRule) _moveStrip(strip, explicitBayId, rack.rackId, null, null);
+      else _showMutationError('', rack.refused, { stripId: strip.stripId });
+    } else if (toPositionId && toPositionId !== strip.ownerPositionId && explicitBayId) {
+      const rack = _tabDropRackFor(explicitBayId);
+      if (rack.rackId || rack.byRule) _transferStrip(strip, toPositionId, explicitBayId, rack.rackId);
+      else _showMutationError('', rack.refused, { stripId: strip.stripId });
     } else if (toPositionId && toPositionId !== strip.ownerPositionId) {
-      const targetBay = explicitBayId ? { bayId: explicitBayId, rackIds: [_defaultRackFor(explicitBayId)] } : _defaultBayFor(toPositionId);
-      if (targetBay) _transferStrip(strip, toPositionId, targetBay.bayId, targetBay.rackIds[0]);
+      _transferStrip(strip, toPositionId, undefined, undefined);
     }
   } else if (commit && hasMoved && !_isPseudoBayId(rackEl.dataset.bayId)) {
     // Use the last known pointer Y directly, captured on every pointermove

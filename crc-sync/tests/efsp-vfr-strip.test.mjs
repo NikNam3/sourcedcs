@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // The minimal VFR strip (docs/adr/0146, H174, H175): a controller tags a track at any Position (StartFlightFollowing:
 // flight data, a VFR strip TRACKED in the Position's VFR Bay, the binding, no code unless asked), hands it off the STARS
@@ -17,9 +18,9 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   { airspaceId: 'R-FF', name: 'Restricted FF', type: 'RESTRICTED', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 133.0 },
-] }));
+] } }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

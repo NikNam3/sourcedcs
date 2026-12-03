@@ -1,0 +1,465 @@
+{
+  "facility": "KONYA",
+  "displayOrder": 100,
+  "positions": [
+    "KONYA_OPS",
+    "KONYA_CD",
+    "KONYA_GC1",
+    "KONYA_GC2",
+    "KONYA_LC",
+    "KONYA_AP",
+    "KONYA_PAR"
+  ],
+  "positionClasses": {
+    "KONYA_OPS": "BASOPS",
+    "KONYA_CD": "MILITARY_ATC",
+    "KONYA_LC": "MILITARY_ATC",
+    "KONYA_AP": "MILITARY_ATC",
+    "KONYA_PAR": "MILITARY_ATC",
+    "KONYA_GC2": "MILITARY_ATC",
+    "KONYA_GC1": "MILITARY_ATC"
+  },
+  "positionRoles": {
+    "KONYA_OPS": "OPS",
+    "KONYA_CD": "CD",
+    "KONYA_LC": "LC",
+    "KONYA_AP": "AP",
+    "KONYA_PAR": "PAR",
+    "KONYA_GC2": "GC",
+    "KONYA_GC1": "GC"
+  },
+  "positionLetters": {
+    "KONYA_OPS": "O",
+    "KONYA_CD": "D",
+    "KONYA_LC": "T",
+    "KONYA_AP": "A",
+    "KONYA_PAR": "P",
+    "KONYA_GC1": "G",
+    "KONYA_GC2": "H"
+  },
+  "airportSurfacePositions": [
+    "KONYA_GC1",
+    "KONYA_GC2",
+    "KONYA_LC"
+  ],
+  "consolidation": {
+    "KONYA_CD": [
+      "KONYA_GC1",
+      "KONYA_GC2",
+      "KONYA_LC",
+      "KONYA_AP"
+    ],
+    "KONYA_LC": [
+      "KONYA_AP"
+    ],
+    "KONYA_PAR": [
+      "KONYA_AP"
+    ],
+    "KONYA_GC1": [
+      "KONYA_GC2",
+      "KONYA_LC",
+      "KONYA_AP"
+    ],
+    "KONYA_GC2": [
+      "KONYA_GC1",
+      "KONYA_LC",
+      "KONYA_AP"
+    ],
+    "KONYA_AP": [
+      "CTR"
+    ]
+  },
+  "handBack": {},
+  "frequencyOwners": [
+    "LTAN"
+  ],
+  "positionServices": {
+    "KONYA_LC": [
+      "LTAN/TWR"
+    ],
+    "KONYA_AP": [
+      "LTAN/RAPCON"
+    ],
+    "KONYA_PAR": [
+      "LTAN/PAR"
+    ],
+    "KONYA_CD": [
+      "LTAN/CD"
+    ],
+    "KONYA_OPS": [
+      "LTAN/OPS"
+    ],
+    "KONYA_GC2": [
+      "LTAN/GND"
+    ],
+    "KONYA_GC1": [
+      "LTAN/GND"
+    ]
+  },
+  "positionRadars": {
+    "KONYA_OPS": [],
+    "KONYA_CD": [],
+    "KONYA_LC": [
+      {
+        "kind": "airport",
+        "airport": "LTAN"
+      }
+    ],
+    "KONYA_AP": [
+      {
+        "kind": "approach",
+        "airport": "LTAN"
+      },
+      {
+        "kind": "airport",
+        "airport": "LTAN"
+      }
+    ],
+    "KONYA_PAR": [
+      {
+        "kind": "approach",
+        "airport": "LTAN"
+      }
+    ],
+    "KONYA_GC1": [],
+    "KONYA_GC2": []
+  },
+  "modeCIntruder": {
+    "baseAltitudeFt": 500,
+    "reference": "AGL",
+    "inhibitedPositions": []
+  },
+  "hiddenBlocks": {},
+  "bays": {
+    "KONYA_OPS": [
+      {
+        "bayId": "konya-ops-proposed",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "PROPOSED"
+      },
+      {
+        "bayId": "konya-ops-filed",
+        "rackIds": [
+          "main"
+        ],
+        "view": "filed-plans"
+      },
+      {
+        "bayId": "konya-ops-runway-status",
+        "rackIds": [
+          "main"
+        ]
+      },
+      {
+        "bayId": "konya-ops-coordination",
+        "rackIds": [
+          "main"
+        ],
+        "view": "coordination"
+      }
+    ],
+    "KONYA_CD": [
+      {
+        "bayId": "konya-cd-pending-clearance",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "PENDING_CLEARANCE"
+      },
+      {
+        "bayId": "konya-cd-cleared",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "CLEARED",
+        "vfr": true
+      },
+      {
+        "bayId": "konya-cd-coordination",
+        "rackIds": [
+          "main"
+        ],
+        "view": "coordination"
+      }
+    ],
+    "KONYA_LC": [
+      {
+        "bayId": "konya-lc-runway-queue",
+        "rackIds": [
+          "rwy-05",
+          "rwy-23"
+        ],
+        "impliesState": "RUNWAY_QUEUE",
+        "vfr": true
+      },
+      {
+        "bayId": "konya-lc-airborne",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "DEPARTED"
+      },
+      {
+        "bayId": "konya-lc-arrivals",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "HANDED_TO_TOWER"
+      },
+      {
+        "bayId": "konya-lc-pattern",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "TRAFFIC_PATTERN"
+      },
+      {
+        "bayId": "konya-lc-final",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "FINAL"
+      },
+      {
+        "bayId": "konya-lc-landed",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "LANDED"
+      },
+      {
+        "bayId": "konya-lc-coordination",
+        "rackIds": [
+          "main"
+        ],
+        "view": "coordination"
+      }
+    ],
+    "KONYA_AP": [
+      {
+        "bayId": "konya-ap-inbound",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "INBOUND"
+      },
+      {
+        "bayId": "konya-ap-sfa",
+        "rackIds": [
+          "freq-1",
+          "freq-2",
+          "freq-3",
+          "freq-4",
+          "freq-5"
+        ],
+        "impliesState": "INBOUND",
+        "view": "sfa-freqs"
+      },
+      {
+        "bayId": "konya-ap-departures",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "HANDED_OFF"
+      },
+      {
+        "bayId": "konya-ap-overflight",
+        "rackIds": [
+          "main"
+        ],
+        "holdsStripType": "OVERFLIGHT",
+        "vfr": true
+      },
+      {
+        "bayId": "konya-ap-coordination",
+        "rackIds": [
+          "main"
+        ],
+        "view": "coordination"
+      }
+    ],
+    "KONYA_PAR": [
+      {
+        "bayId": "konya-par-final",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "ON_FINAL",
+        "view": "final",
+        "replacesRacks": true,
+        "capacity": 1
+      },
+      {
+        "bayId": "konya-par-missed",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "BOLTER_WAVEOFF"
+      }
+    ],
+    "KONYA_GC1": [
+      {
+        "bayId": "konya-gc1-pushback",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "READY"
+      },
+      {
+        "bayId": "konya-gc1-taxi-out",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "TAXI",
+        "vfr": true
+      },
+      {
+        "bayId": "konya-gc1-taxi-in",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "TAXI_IN"
+      },
+      {
+        "bayId": "konya-gc1-coordination",
+        "rackIds": [
+          "main"
+        ],
+        "view": "coordination"
+      }
+    ],
+    "KONYA_GC2": [
+      {
+        "bayId": "konya-gc2-pushback",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "READY"
+      },
+      {
+        "bayId": "konya-gc2-taxi-out",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "TAXI",
+        "vfr": true
+      },
+      {
+        "bayId": "konya-gc2-taxi-in",
+        "rackIds": [
+          "main"
+        ],
+        "impliesState": "TAXI_IN"
+      },
+      {
+        "bayId": "konya-gc2-coordination",
+        "rackIds": [
+          "main"
+        ],
+        "view": "coordination"
+      }
+    ]
+  },
+  "singleFrequencyApproach": {
+    "jurisdiction": "KONYA_AP",
+    "pool": {
+      "servicePrefix": "LTAN/SFA-",
+      "uses": {
+        "1": "INITIAL_CONTACT",
+        "2": "ROTATION",
+        "3": "ROTATION",
+        "4": "ROTATION",
+        "5": "SPARE"
+      }
+    }
+  },
+  "dataOnly": false,
+  "aitAuthorized": false,
+  "runwayStatus": {
+    "airportIcao": "LTAN",
+    "runways": [
+      {
+        "runwayId": "05/23",
+        "ends": [
+          "05",
+          "23"
+        ],
+        "endHeadingsTrue": {
+          "23": 232.7,
+          "05": 52.7
+        },
+        "rackIds": {
+          "23": "rwy-23",
+          "05": "rwy-05"
+        },
+        "arrestingGear": []
+      }
+    ],
+    "runwayChangeAcknowledgers": [
+      "KONYA_OPS",
+      "KONYA_AP"
+    ],
+    "inspectionAuthorityPositionId": "KONYA_OPS",
+    "pads": {
+      "hotCargo": {
+        "name": "Hot cargo pad"
+      },
+      "alert": {
+        "name": "Alert pad",
+        "accessRoute": "ALERT ACCESS TAXIWAY"
+      }
+    }
+  },
+  "parApproaches": {
+    "23": {
+      "label": "PAR RWY 23",
+      "thresholdLat": 37.01027,
+      "thresholdLon": 35.43963,
+      "courseTrueDeg": 232.7,
+      "tdzeFt": null,
+      "tchFt": 50,
+      "decisionHeightFt": 200,
+      "glideslopeDeg": null
+    },
+    "05": {
+      "label": "PAR RWY 05",
+      "thresholdLat": 36.99382,
+      "thresholdLon": 35.41255,
+      "courseTrueDeg": 52.7,
+      "tdzeFt": null,
+      "tchFt": 50,
+      "decisionHeightFt": 200,
+      "glideslopeDeg": null
+    }
+  },
+  "departureHandoff": {
+    "KONYA_AP": "CTR"
+  },
+  "arrivalFrom": {
+    "KONYA_AP": [
+      "CTR"
+    ]
+  },
+  "receivers": {
+    "KONYA_CD": {
+      "GC": [
+        "KONYA_GC1",
+        "KONYA_GC2"
+      ]
+    },
+    "KONYA_LC": {
+      "GC": [
+        "KONYA_GC1",
+        "KONYA_GC2"
+      ]
+    },
+    "KONYA_PAR": {
+      "GC": [
+        "KONYA_GC1",
+        "KONYA_GC2"
+      ]
+    }
+  }
+}

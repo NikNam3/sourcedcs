@@ -4,6 +4,7 @@ import { getEfspBays, getEfspCorrelationForStrip, getEfspMarsa, getEfspNonOwnerB
 import { getActingPositions, sendEfspCorrelationMutation, sendEfspMarsaMutation, sendEfspMutation } from '../efsp-ws.js';
 import { _isRejectedCoordinationReplica } from './coordination-rules.js';
 import { withWantedFlags, writeFlag } from '../flag-writer.js';
+import { pickRack, tabDropRack } from '../rack-pick.js';
 
 // What a Strip's controls send (DESK-SPLIT, split out of bay-view.js): the acting-Position rule, the board-wide double-tap
 // guard and the one-Mutation dispatch helpers (MARSA, correlation, NLA, move, transfer, hand-back, the paper gestures).
@@ -81,8 +82,9 @@ export function besideOwnerActingPosition(strip, op, held, nonOwnerBlockWrites) 
   if (!strip || !op || op.kind !== 'SetBlock' || strip.state === 'DROPPED') return null;
   for (const r of nonOwnerBlockWrites || []) {
     if (r.blockId !== op.blockId || r.stripType !== strip.stripType) continue;
-    const p = (r.positions || []).find(id => held.includes(id));
-    if (p) return p;
+    const mine = (r.positions || []).filter(id => held.includes(id)); // the only held Position the rule names, never the first
+    if (mine.length === 1) return mine[0];
+    if (mine.length > 1) return null;
   }
   return null;
 }
@@ -125,13 +127,15 @@ export function _transferStrip(strip, toPositionId, bayId, rackId) {
 /**
  * The Bay a hand-back lands in: the receiving Position's Bay implying the
  * Strip's state, else its first Bay implying none — the client mirror of
- * crc-sync's board/placement.js `bayForNewOwner` (the server rule is authoritative).
+ * crc-sync's board/placement.js `bayForNewOwner` (the server rule is authoritative). Null too when that Bay has several
+ * Racks: the hand-back has no Rack to drop on, and the first of several is never picked (rack-pick.js).
  * @returns {{bayId:string, rackId:string}|null}
  */
 export function _handBackBayFor(strip, toPositionId) {
-  const bays = getEfspBays().filter(b => b.positionId === toPositionId && (!b.facilityId || b.facilityId === strip.facilityId));
+  const bays = getEfspBays().filter(b => b.positionId === toPositionId && b.facilityId === strip.facilityId);
   const bay = bays.find(b => b.impliesState === strip.state) || bays.find(b => !b.impliesState) || null;
-  return bay ? { bayId: bay.bayId, rackId: (bay.rackIds && bay.rackIds[0]) || 'main' } : null;
+  const rack = bay ? pickRack(bay) : null;
+  return rack && rack.rackId ? { bayId: bay.bayId, rackId: rack.rackId } : null;
 }
 
 export function _dispatchHandBack(strip, toPositionId) {
@@ -172,12 +176,12 @@ export function _dispatchGesture(strip, gestureFn, ...extraArgs) {
   return actingPositionId; // truthy only when dispatched — what the gesture metric counts (docs/adr/0072)
 }
 
-/** The first configured Bay for a Position — used as the transfer landing spot when the drop target is a Position tab rather than a specific Bay tab. crc-sync's facility-config.js Bay ordering intentionally puts each Position's "entry" Bay first (e.g. CD's Pending Clearance, GC's Pushback). */
-export function _defaultBayFor(positionId) {
-  return getEfspBays().find(b => b.positionId === positionId) || null;
-}
-
-export function _defaultRackFor(bayId) {
-  const bay = getEfspBays().find(b => b.bayId === bayId);
-  return bay ? bay.rackIds[0] : 'main';
+/**
+ * The Rack a drop on a Bay tab lands in: the Bay's only Rack; of several, `byRule` and the op names none, for crc-sync's
+ * rule (rack-pick.js tabDropRack); an unknown Bay or one with no Rack, a refusal. The drop on a Rack names its Rack.
+ * @returns {{rackId:string}|{byRule:true}|{refused:string, choices:string[]}}
+ */
+export function _tabDropRackFor(bayOrId) {
+  const bay = typeof bayOrId === 'string' ? getEfspBays().find(b => b.bayId === bayOrId) || { bayId: bayOrId, rackIds: [] } : bayOrId;
+  return tabDropRack(bay);
 }

@@ -5,6 +5,7 @@
 // validateConfig is the shape check every caller already used; validateFacilityConfig adds the
 // required keys and the cross-references a complete file must satisfy.
 
+const { BAY_VIEWS, validateBayViews, validateBayIds } = require('./facility-schema-bays');
 const blockMap = require('./block-map');
 const runwayStatus = require('./runway-status'); // pure, requires nothing back (docs/adr/0061)
 const { validateAlertPadConfig } = require('./alert-scramble'); // pure (docs/adr/0070)
@@ -43,6 +44,13 @@ function validateConfig(candidate) {
     }
     if (typeof letter !== 'string' || !/^[A-Z0-9]$/.test(letter)) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `positionLetters.${positionId} must be one character A-Z or 0-9` };
+    }
+  }
+  // Every Position's scope letter is the file's (human 2026-12-03): the scope makes none up. Repeats are the file's
+  // business (the tactical side shares `M`); nothing checks them.
+  for (const positionId of candidate.positions || []) {
+    if (!Object.prototype.hasOwnProperty.call(candidate.positionLetters || {}, positionId)) {
+      return { ok: false, reason: 'VALIDATION_ERROR', detail: `positionLetters has no letter for Position ${positionId}` };
     }
   }
   if (candidate.airportSurfacePositions !== undefined) {
@@ -113,7 +121,7 @@ function validateConfig(candidate) {
 
 // The Bay descriptor flags (docs/adr/0093). Only these keys beyond bayId/rackIds/
 // impliesState exist, so a typo in a config can never silently mount nothing.
-const BAY_VIEWS = Object.freeze(['final', 'sfa-freqs']); // 'pattern' (PriFly's leg board) removed: live test U19, docs/adr/0137
+// The views and their per-Position rules are facility-schema-bays.js's.
 // `holdsStripType` is L28's (docs/adr/0087): a Bay that files its strip type's Strips whatever their state.
 // `vfr` is docs/adr/0146's: the Bay a VFR strip lands in when this Position tags a track or accepts a VFR handoff (one per
 // Position at most; a Position without one works no VFR strips).
@@ -121,11 +129,10 @@ const BAY_DESCRIPTOR_KEYS = Object.freeze(['bayId', 'rackIds', 'impliesState', '
 
 /** A human problem string for a malformed Bay descriptor flag (`view`, `capacity`), or null. */
 function validateBayDescriptors(candidate) {
+  const viewProblem = validateBayViews(candidate) || validateBayIds(candidate);
+  if (viewProblem) return viewProblem;
   for (const [positionId, bays] of Object.entries(candidate.bays || {})) {
     for (const bay of bays) {
-      if (bay.view !== undefined && !BAY_VIEWS.includes(bay.view)) {
-        return `bays.${positionId}.${bay.bayId}: unknown view ${JSON.stringify(bay.view)} (one of ${BAY_VIEWS.join(', ')})`;
-      }
       if (bay.capacity !== undefined && !(Number.isInteger(bay.capacity) && bay.capacity >= 1)) {
         return `bays.${positionId}.${bay.bayId}: capacity must be a whole number of at least 1`;
       }
@@ -287,7 +294,8 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    through topology.js. Shipped: INCIRLIK AP departs to and receives arrivals from CTR, the CARRIER's Marshal from CTR
 //    and AP, CENTER's CTR and TACTICAL's TAC_C2/GCI partner each other. [SOURCE-DEFINED].
 //  positionLetters: the one character an ATC scope draws on a contact this Position owns (docs/adr/0088, the
-//    STARS "position symbol"). [SOURCE-DEFINED] (docs/adr/0088): the letters are ours; one A-Z or 0-9 each.
+//    STARS "position symbol"). [SOURCE-DEFINED] (docs/adr/0088): the letters are ours; one A-Z or 0-9 each, and every
+//    Position has one (the scope makes none up). Unique within a Facility by convention, not checked.
 //    The whole tactical side shares `M`, shown on a flight under tactical control after TOFI (H48).
 //  airportSurfacePositions (optional): the Positions whose controller sees the airport surface (taxiways, aprons,
 //    runway designators, names) on the scope, held as Primary or Observer, on any background (docs/parallel/decisions.md

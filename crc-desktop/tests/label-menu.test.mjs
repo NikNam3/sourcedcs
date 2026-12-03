@@ -185,7 +185,7 @@ test('the TRACK item is today\'s click: it closes the menu and opens the track p
 
 test('an untagged contact: TRACK with an ACID typed starts the track (the tag) and opens no track panel; empty, the track panel', async () => {
   const { ws, state, menu, sent } = await load();
-  state.applyEfspSnapshot({ facilities: ['FAC_A'], positions: [], flightDataList: [], strips: [], bays: [{ bayId: 'v', positionId: 'APP_X', vfr: true }] });
+  state.applyEfspSnapshot({ facilities: ['FAC_A'], positions: [], flightDataList: [], strips: [], bays: [{ bayId: 'v', facilityId: 'FAC_A', positionId: 'APP_X', vfr: true }] });
   ws.noteEfspPositionsAck({ facilityId: 'FAC_A', signedOn: ['APP_X'] });
   let opened = 0;
   const open = () => menu.openLabelMenu('t9', 0, 0, { onTrackInfo: () => { opened++; } });
@@ -219,7 +219,7 @@ test('an untagged contact: TRACK with an ACID typed starts the track (the tag) a
 test('an untagged contact: AT lists every Position worked with a VFR Bay; the strip goes to the one picked, which stays picked', async () => {
   const { ws, state, menu, sent } = await load();
   state.applyEfspSnapshot({ facilities: ['FAC_A'], positions: [], flightDataList: [], strips: [], bays: [
-    { bayId: 'v1', positionId: 'CD_X', vfr: true }, { bayId: 'v2', positionId: 'APP_X', vfr: true }, { bayId: 'n', positionId: 'OPS_X' },
+    { bayId: 'v1', facilityId: 'FAC_A', positionId: 'CD_X', vfr: true }, { bayId: 'v2', facilityId: 'FAC_A', positionId: 'APP_X', vfr: true }, { bayId: 'n', facilityId: 'FAC_A', positionId: 'OPS_X' },
   ] });
   ws.noteEfspPositionsAck({ facilityId: 'FAC_A', signedOn: ['CD_X', 'OPS_X', 'APP_X'] });
   const at = () => descendants(menuEl()).filter(c => c.className === 'label-menu-at-pos');

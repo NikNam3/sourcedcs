@@ -6,12 +6,13 @@ import os from 'node:os';
 import path from 'node:path';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // createApp (src/app.js) with fakes: what server.js, the soak host and these tests share.
 // Every path points into a temp dir BEFORE anything under src/ is required.
 const paths = withPaths('app-boot-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 

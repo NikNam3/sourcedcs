@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { slot } from './helpers/wire-slots.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* Runway status (guide §9.7, docs/adr/0061) — the pure module, the store driven
  * directly, and the wire. The two §13 acceptance lines are walked end to end in
@@ -17,7 +18,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const runwayStatus = await import('../src/efsp/runway-status.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

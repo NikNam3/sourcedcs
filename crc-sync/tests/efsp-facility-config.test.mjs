@@ -345,10 +345,19 @@ test('position letters: T/A/C for the ATC scopes, M for every tactical Position 
 
 test('a position letter must be one character, on a known Position', () => {
   const base = JSON.parse(JSON.stringify(getShippedConfig('INCIRLIK')));
-  assert.equal(validateConfig({ ...base, positionLetters: { AP: 'AP' } }).ok, false);
-  assert.equal(validateConfig({ ...base, positionLetters: { AP: 'a' } }).ok, false);
-  assert.equal(validateConfig({ ...base, positionLetters: { XXX: 'X' } }).ok, false);
-  assert.equal(validateConfig({ ...base, positionLetters: { AP: 'R' } }).ok, true);
+  const letters = (over) => ({ ...base, positionLetters: { ...base.positionLetters, ...over } });
+  assert.equal(validateConfig(letters({ AP: 'AP' })).ok, false);
+  assert.equal(validateConfig(letters({ AP: 'a' })).ok, false);
+  assert.equal(validateConfig(letters({ XXX: 'X' })).ok, false);
+  assert.equal(validateConfig(letters({ AP: 'R' })).ok, true);
+});
+
+test('every Position needs a letter: one without is refused, a repeated letter is not', () => {
+  const base = JSON.parse(JSON.stringify(getShippedConfig('INCIRLIK')));
+  const { AP: _ap, ...withoutAp } = base.positionLetters;
+  assert.deepEqual(validateConfig({ ...base, positionLetters: withoutAp }),
+    { ok: false, reason: 'VALIDATION_ERROR', detail: 'positionLetters has no letter for Position AP' });
+  assert.equal(validateConfig({ ...base, positionLetters: { ...base.positionLetters, AP: 'T' } }).ok, true);
 });
 
 // ── Airport surface Positions (H162) ──────────────────────────────────────
@@ -397,7 +406,7 @@ test('load, branch 2: a state/ copy replaces the shipped file', () => {
   const d = scratchConfigDir();
   fs.mkdirSync(d.state);
   const center = JSON.parse(fs.readFileSync(path.join(d.config, FILES[1]), 'utf8'));
-  center.positions = ['CTR', 'CTR2']; center.positionClasses.CTR2 = 'CIVIL_ATC'; center.positionRoles.CTR2 = 'CTR';
+  center.positions = ['CTR', 'CTR2']; center.positionClasses.CTR2 = 'CIVIL_ATC'; center.positionRoles.CTR2 = 'CTR'; center.positionLetters.CTR2 = 'C';
   fs.writeFileSync(path.join(d.state, FILES[1]), JSON.stringify(center));
   const r = inChild(d, posOf('CENTER'));
   assert.equal(r.status, 0, r.stderr);
@@ -408,10 +417,10 @@ test('load, branch 3: CRCSYNC_EFSP_FACILITY_DIR names the facility directory, an
   const d = scratchConfigDir();
   fs.mkdirSync(d.state);
   const center = JSON.parse(fs.readFileSync(path.join(d.config, FILES[1]), 'utf8'));
-  fs.writeFileSync(path.join(d.state, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_STATE'], positionClasses: { ...center.positionClasses, FROM_STATE: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_STATE: 'CTR' } }));
+  fs.writeFileSync(path.join(d.state, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_STATE'], positionClasses: { ...center.positionClasses, FROM_STATE: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_STATE: 'CTR' }, positionLetters: { ...center.positionLetters, FROM_STATE: 'C' } }));
   const facilities = path.join(d.dir, 'facilities');
   fs.mkdirSync(facilities);
-  fs.writeFileSync(path.join(facilities, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_DIR'], positionClasses: { ...center.positionClasses, FROM_DIR: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_DIR: 'CTR' } }));
+  fs.writeFileSync(path.join(facilities, FILES[1]), JSON.stringify({ ...center, positions: ['CTR', 'FROM_DIR'], positionClasses: { ...center.positionClasses, FROM_DIR: 'CIVIL_ATC' }, positionRoles: { ...center.positionRoles, FROM_DIR: 'CTR' }, positionLetters: { ...center.positionLetters, FROM_DIR: 'C' } }));
   const r = inChild(d, posOf('CENTER'), { CRCSYNC_EFSP_FACILITY_DIR: facilities });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), '["CTR","FROM_DIR"]');

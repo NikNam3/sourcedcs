@@ -48,7 +48,7 @@ const send = (page, callsign, positionId, op) => page.evaluate(([c, p, o]) => {
 
 /** An arrival with AP, filed on SFA frequency `rack` when given (the Rack assigns the flight that frequency). */
 async function arrival(page, callsign, rack) {
-  await page.evaluate((c) => crc.ws.sendEfspCreateStrip('AP', { kind: 'CreateStrip', bayId: 'ap-inbound', rackId: 'main', stripType: 'ARRIVAL', flightData: { callsign: c, aircraftType: 'F-16C', originAirport: 'LTAG' } }), callsign);
+  await page.evaluate((c) => crc.ws.sendEfspCreateStrip('AP', { kind: 'CreateStrip', bayId: 'ap-inbound', rackId: 'main', stripType: 'ARRIVAL', flightData: { callsign: c, aircraftType: 'F-16C', originAirport: 'LTAG' } }, 'INCIRLIK'), callsign);
   await waitStrip(page, callsign, s => s.ownerPositionId === 'AP', `${callsign} created at AP`);
   if (!rack) return;
   await send(page, callsign, 'AP', { kind: 'MoveStrip', bayId: 'ap-sfa', rackId: rack });

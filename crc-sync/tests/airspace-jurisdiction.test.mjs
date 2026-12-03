@@ -31,6 +31,8 @@ const lookup = {
   facilityOfPosition: (p) => Object.keys(FACILITIES).find(f => FACILITIES[f].includes(p)) || null,
   hasHull: (id) => id === 'CVN-72',
 };
+// The shipped fallback (efsp-airspaces.json fallbackFacility): CENTER, owned by its CTR.
+const FALLBACK = { fallbackFacilityId: 'CENTER', fallbackOwners: () => ['CTR'] };
 // The rows are keyed by role (DES-ROLES §4.2): the shipped files' roles, the same as the ids for these Positions.
 const { roleOf: shippedRoleOf } = require('../src/efsp/facility-config.js').createFacilityConfig();
 const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { role: shippedRoleOf(id), familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
@@ -39,7 +41,7 @@ const { canEditCarrierState } = classPermission();
 
 function registry({ defs = SYRIA, ship = { lat: 36.3, lon: 34.6, found: true } } = {}) {
   const state = { ship };
-  const store = new AirspaceStore({
+  const store = new AirspaceStore({ ...FALLBACK,
     currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState: canEditCarrierState },
     hullPosition: (hullId) => (hullId === 'CVN-72' ? state.ship : null),
   });
@@ -177,7 +179,7 @@ test('isInsideJurisdictionOf: the receiving Position\'s area, CTR the fallback, 
 });
 
 test('with no mission loaded every point is CENTER\'s', () => {
-  const store = new AirspaceStore({ currentTheater: () => null, facilityLookup: lookup, authority: { rowOf } });
+  const store = new AirspaceStore({ ...FALLBACK, currentTheater: () => null, facilityLookup: lookup, authority: { rowOf } });
   assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }).facilityId, 'CENTER');
 });
 
@@ -328,6 +330,6 @@ test('a restored snapshot whose static areas overlap stops start-up, naming them
   const snap = store.snapshot();
   const rap = snap.byTheater.Syria.find(r => r.airspaceId === 'LTAG-RAPCON');
   rap.definition.excludes = [];
-  const fresh = new AirspaceStore({ currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf } });
+  const fresh = new AirspaceStore({ ...FALLBACK, currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf } });
   assert.throws(() => fresh.restore(snap), /LTAG-CZ and LTAG-RAPCON share airspace/);
 });

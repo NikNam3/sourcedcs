@@ -299,3 +299,11 @@ test('the PAR settings tab registers its settings with the H116 / H141 defaults'
   assert.ok(tab);
   assert.deepEqual(tab.fields.map(f => [f.key, f.default]), [['parAutoscale', true], ['parTolElHigh', 1], ['parTolElLow', 0.5], ['parTolAz', 1]]);
 });
+
+test('with nobody on the final, the header\'s final is finalChoice\'s: no first final picked (DES-ROLES §8b, slice 6 C6)', () => {
+  const src = fs.readFileSync(path.join(JS, 'panels/efsp/par-panel.js'), 'utf8').replace(/\/\/.*$/gm, '');
+  assert.ok(/finalChoice\(parFinalApproaches\(\), _selectedFinal\)/.test(src));
+  assert.ok(!/finals\[0\]/.test(src), 'no finals[0]');
+  assert.ok(/'pick a final'/.test(src));
+  assert.ok(!/_selectedFinal = finalKey\(ctx\)/.test(src), 'what is shown is not stored as a pick');
+});

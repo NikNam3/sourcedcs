@@ -77,6 +77,8 @@ test('after each NLA the Strip sits in the Bay for its new state', async ({ page
 
   await goBay(page, 'CD', 'cd-pending-clearance');
   const strip = stripByCallsign(page, 'VPR102');
+  // CD's face reads the clearance (ALT is the assigned altitude, Block 21); the filed cruise altitude Mark Cleared
+  // needs is Block 7, CRUS ALT, on the face with the non-CRAFT items (human 2026-12-03).
   for (const [label, value] of [['CRUS ALT', 'FL250'], ['DEP', 'LTAG'], ['DEST', 'LTAG'], ['RTE', 'DCT']]) {
     await fillChip(page, strip, label, value);
   }

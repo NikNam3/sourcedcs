@@ -27,7 +27,7 @@ import { INDICATOR_ORDER } from '../app/public/js/panels/efsp/strip-alerts.js';
 import { HAND_BACK_TO, TOFI_ANSWERED_BY } from '../app/public/js/panels/efsp/bay/authority-mirror.js';
 import * as domStub from './helpers/dom-stub.js';
 import * as serverConfig from "./helpers/server-config.mjs";
-import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { shippedCoordinationBays, shippedTopology } from './helpers/topology-fixture.mjs';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 
 // The field lists and the mirrors read a Position's role from the snapshot's topology (DES-ROLES §4.2).
@@ -58,6 +58,9 @@ async function loadSandbox() {
   (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const namespaces = [];
   for (const m of SANDBOX_MODULES) namespaces.push(await g.import(m));
+  // The snapshot's coordination Bays make a Strip's Bay visible to the metrics client, whose flush timer would then hold
+  // the process open: the measurements are efsp-metrics-hooks.test.mjs's, so here they go nowhere.
+  (await g.import('panels/efsp/efsp-metrics-client.js'))._setEfspMetricsClientForTest({ noteSearch() {}, noteBayVisible() {}, noteStripSelected() {}, noteGesture() {}, flush() { return 0; } });
   const bayView = namespaces[0];
   const find = (name) => namespaces.find(ns => name in ns);
   return new Proxy({}, {
@@ -457,7 +460,7 @@ async function renderStrip({ strip, flightData, signedOn, airspaces = [], correl
   ({ strip, flightData } = _clearanceFromAnnotations(strip, flightData));
   sandbox.applyEfspSnapshot({
     strips: [strip, ...otherStrips], flightDataList: [flightData, ...otherStrips.map(s => ({ ...FDR, flightDataId: s.flightDataId, identity: { ...FDR.identity, callsign: s._callsign || s.flightDataId } }))],
-    positions: [], bays: [], airspaces, correlations, marsa,
+    positions: [], bays: shippedCoordinationBays(), airspaces, correlations, marsa, // the coordination Bays by their view (slice 6)
   });
   _portalRoot = sandbox.document.body;
   const el = sandbox._buildStripEl(strip);
@@ -859,10 +862,10 @@ test('an NLA the server will refuse says so before it is pressed, and cannot be 
   // A button the server will refuse looked exactly like one it will accept.
   const strip = stripAt({
     state: 'DEPARTED', ownerPositionId: 'LC',
-    nla: { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' },
+    nla: { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: ['AP'] },
   });
   const { el, sent } = await renderStrip({ strip, flightData: FDR, signedOn: ['LC'] });
-  const btn = findByText(el, 'Hand Off to AP');
+  const btn = findByText(el, 'Hand Off to AP'); // the would-be receiver the server names (transferTargets, DES-ROLES §4.7)
   assert.equal(btn.disabled, true);
   assert.equal(btn.dataset.nlaReason, 'NLA_INHIBITED', 'the machine code stays greppable against crc-sync');
   const why = descendants(el).find(c => (c.className || '').includes('efsp-nla-inhibit-reason'));
@@ -2140,7 +2143,7 @@ test('a second advancing press inside the double-tap window is discarded, whiche
   //
   // Hence board-wide. Both Strips are rendered from ONE sandbox so they share
   // the module state a real page shares.
-  const tapped = stripAt({ stripId: 's1', state: 'DEPARTED', ownerPositionId: 'LC' });
+  const tapped = stripAt({ stripId: 's1', state: 'DEPARTED', ownerPositionId: 'LC', nla: { toState: 'HANDED_OFF', transferTo: 'AP' } });
   const neighbour = stripAt({ stripId: 's2', flightDataId: 'f2', state: 'RUNWAY_QUEUE', ownerPositionId: 'LC' });
   const r = await renderStrip({ strip: tapped, flightData: FDR, signedOn: ['LC'], otherStrips: [neighbour] });
 

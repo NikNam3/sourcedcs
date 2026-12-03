@@ -5,6 +5,7 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { slot } from './helpers/wire-slots.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // DES-ROLES §4.4 (docs/wip/ROLES-PLAN-S3.md Task 2): a message's Facility is its acting Position's. A different named
 // one is FACILITY_MISMATCH; efsp-set-positions carries no acting Position, so it names its Facility; efsp-resync with
@@ -17,7 +18,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { facilityOfMessage } = await import('../src/efsp/wire/message-facility.js');

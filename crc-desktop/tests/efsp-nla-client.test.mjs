@@ -33,8 +33,8 @@ test('nlaLabelFor returns null for an unknown state rather than throwing', () =>
   assert.equal(nlaLabelFor('NOT_A_STATE'), null);
 });
 
-test('DEPARTED uses the real Hand-Off-to-AP wording (docs/adr/0007), not ADR 0005\'s old "(local)" stub', () => {
-  assert.equal(NLA_LABELS.DEPARTURE.DEPARTED, 'Hand Off to AP');
+test('DEPARTED\'s table label names no receiver: the press names the one the server resolves (DES-ROLES §4.7)', () => {
+  assert.equal(NLA_LABELS.DEPARTURE.DEPARTED, 'Hand Off…');
 });
 
 // ── ARRIVAL lifecycle (Phase 2, docs/adr/0008) ──────────────────────────
@@ -220,7 +220,10 @@ test('FINAL BOLTER_WAVEOFF: an airfield\'s missed approach goes back to AP (H137
   assert.deepEqual(airfield, { toState: 'INBOUND', transferTo: 'AP' });
   assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'BOLTER_WAVEOFF', nla: airfield }), 'Back to AP');
   assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'ON_FINAL', nla: { toState: 'TAXI_IN', transferTo: 'GC' } }), 'Landed');
-  for (const state of Object.keys(c.FINAL_TRANSFER_LABELS)) {
+  assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'BOLTER_WAVEOFF', nla: { inhibited: 'x', transferTargets: ['AP'] } }), 'Back to AP');
+  assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'BOLTER_WAVEOFF', nla: { inhibited: 'x', transferTargets: [] } }), 'Back…');
+  assert.equal(c.nlaButtonLabel({ stripType: 'FINAL', state: 'BOLTER_WAVEOFF' }), 'Back…', 'no nla: no receiver guessed');
+  for (const state of Object.keys(c.TRANSFER_PRESS_VERBS.FINAL)) {
     assert.ok(computeFinalNla({ state }, null, 0, parCtx).transferTo, `${state} is a transfer at an airfield`);
   }
 });

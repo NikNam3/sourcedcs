@@ -49,6 +49,7 @@ class StripOps {
     this.coordination = deps.coordination;
     this.control = deps.control;
     this.tofi = deps.tofi;
+    this.ruleRack = deps.ruleRack; // board/rule-rack.js: a Bay or Rack placed by rule (tab drops), wired by board-store.js
     this._audit = deps.audit;
     // docs/adr/0100: every op module declares `undo` ('none' or a scope); a module without it is a start-up error.
     for (const entry of deps.ops) {
@@ -602,7 +603,8 @@ class StripOps {
     const also = alsoStatus(result, strip);
     // A cross-Facility press with nobody present keeps its targets, so the disabled button names them (nla-common.js).
     // docs/adr/0174: a release refusal carries its own code (RELEASE_REQUIRED, RELEASE_VOID).
-    if (result.inhibited) return { inhibited: result.inhibited, reason: result.reason || 'NLA_INHIBITED', ...(result.handoffTo ? { handoffTo: result.handoffTo } : {}), ...(also ? { also } : {}) };
+    // DES-ROLES §4.7: a transfer within the Facility keeps whom it would go to, for the same reason (`transferTargets`).
+    if (result.inhibited) return { inhibited: result.inhibited, reason: result.reason || 'NLA_INHIBITED', ...(result.handoffTo ? { handoffTo: result.handoffTo } : {}), ...(Array.isArray(result.transferTargets) ? { transferTargets: [...result.transferTargets] } : {}), ...(also ? { also } : {}) };
 
     const inert = this.rejectedReplicaRefusal(strip, result.toState);
     if (inert) return { inhibited: inert.detail, reason: inert.reason };

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
 import { carrierFacility, secondHull, writeCarriers, writeFacility, testfield } from './helpers/fixture-facilities.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const require = createRequire(import.meta.url);
 const { createEfsp } = require('../src/efsp/index.js');
@@ -18,7 +19,7 @@ const CARRIERS = { CRCSYNC_EFSP_CARRIERS_PATH: 'carriers/efsp-carriers.json' };
 /** Builds the EFSP over the shipped files plus `facilities`, with the shipped hulls plus `hulls` (or `hulls` alone with `replace`). */
 function build({ facilities = [], hulls = [], replace = false } = {}) {
   const paths = withPaths('efsp-hull-binding-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES, ...CARRIERS });
-  fs.writeFileSync(paths.file('airspaces.json'), '{}');
+  fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
   for (const f of facilities) writeFacility(paths.file('facilities'), f);
   writeCarriers(paths.file('carriers'), hulls, { replace });
   return () => createEfsp({ env: paths.env, facilityConfig: createFacilityConfig({ env: paths.env }) });

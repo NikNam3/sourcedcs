@@ -151,7 +151,7 @@ test('the NLA tables (docs/adr/0156, 0157): the NLA and the buttons beside it, t
   for (const ship of ['II', 'III']) {
     assert.deepEqual(L('ON_DECK', { ship }), { toState: 'CV_AIRBORNE', transferTo: 'CV_DEP', carrierHandoff: 'LAUNCH_TO_DEPARTURE', also: [{ toState: 'DROPPED' }] }, ship);
   }
-  assert.deepEqual(L('ON_DECK', { ship: 'III', staffed: false }), { inhibited: 'no receiving Position present', also: [{ toState: 'DROPPED' }] });
+  assert.deepEqual(L('ON_DECK', { ship: 'III', staffed: false }), { inhibited: 'no receiving Position present', transferTargets: ['CV_DEP'], also: [{ toState: 'DROPPED' }] });
   assert.deepEqual(L('CV_AIRBORNE'), { toState: 'KILO' });
   assert.deepEqual(L('KILO'), { toState: 'DROPPED', also: [{ carrierHandoff: 'DEPARTURE_TO_MARSHAL', toState: 'STACK' }] });
   // The flight's Case wins over the ship's.
@@ -166,13 +166,13 @@ test('the NLA tables (docs/adr/0156, 0157): the NLA and the buttons beside it, t
   // TRAPPED / BOLTER (ADR 0157): Case II/III from BULLSEYE and the pattern, the trap to PriFly, inhibited without one
   for (const s of ['BULLSEYE', 'CV_PATTERN']) {
     assert.deepEqual(R(s), { toState: 'ON_DECK', transferTo: 'CV_PRIFLY', carrierHandoff: 'TRAPPED', also: [{ carrierHandoff: 'BOLTER', toState: 'CV_PATTERN' }] }, s);
-    assert.deepEqual(R(s, { staffed: false }), { inhibited: 'no receiving Position present', also: [{ carrierHandoff: 'BOLTER', toState: 'CV_PATTERN' }] }, s);
+    assert.deepEqual(R(s, { staffed: false }), { inhibited: 'no receiving Position present', transferTargets: ['CV_PRIFLY'], also: [{ carrierHandoff: 'BOLTER', toState: 'CV_PATTERN' }] }, s);
   }
   // Case I: Signal Charlie is PriFly's, the trap stays with PriFly
   assert.deepEqual(R('SIGNAL_CHARLIE', { flight: 'I', ship: 'I' }), { toState: 'ON_DECK', carrierHandoff: 'CASE_I_TRAPPED', also: [{ carrierHandoff: 'CASE_I_BOLTER', toState: 'SIGNAL_CHARLIE' }] });
   // FINAL is PAR's only now: the carrier Facility gets the airfield's table, whose GC it has none of (docs/adr/0172 §3:
   // the receiver is the Strip's own Facility's, never another's), so the hand-off has no receiver there.
-  assert.deepEqual(nla.computeNla(strip('FINAL', 'ON_FINAL'), null, NOW, shippedNlaCtx('CARRIER', null)), { inhibited: 'no receiving Position present' });
+  assert.deepEqual(nla.computeNla(strip('FINAL', 'ON_FINAL'), null, NOW, shippedNlaCtx('CARRIER', null)), { inhibited: 'no receiving Position present', transferTargets: [] });
   assert.deepEqual(nla.computeNla(strip('FINAL', 'ON_FINAL'), null, NOW, shippedNlaCtx('INCIRLIK', 'PAR')), { toState: 'TAXI_IN', transferTo: 'GC', alsoLegal: ['BOLTER_WAVEOFF'] });
 });
 

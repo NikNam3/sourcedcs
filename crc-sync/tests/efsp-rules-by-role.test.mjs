@@ -148,9 +148,10 @@ test('no predicate is left on the module: they all need the roles', () => {
   assert.throws(() => permissionModule.createPermission({ classOf: () => null }), /directory/);
 });
 
-test('DES-ROLES §4.6: LC may act on (drop) a DEPARTURE at HANDED_OFF, and still has no HANDOFF grant', () => {
+test('DES-ROLES §4.6: LC may act on (drop) a DEPARTURE at HANDED_OFF, and still proposes no HANDOFF (it only receives one, ruling 2026-12-03)', () => {
   assert.equal(permission.canActOnState('LC', 'DEPARTURE', 'HANDED_OFF'), true);
   assert.equal(permission.canActOnState('TF_LC', 'DEPARTURE', 'HANDED_OFF'), true);
-  assert.equal(permission.canMutate('LC', 'HANDOFF'), false);
+  assert.equal(permission.canMutateAction('LC', 'HANDOFF', 'PROPOSE'), false);
+  assert.equal(permission.canMutateAction('LC', 'HANDOFF', 'ACCEPT'), true);
   assert.deepEqual(authority.STATE_OWNERS_BY_STRIP_TYPE.DEPARTURE.HANDED_OFF, ['AP', 'CTR', 'LC']);
 });

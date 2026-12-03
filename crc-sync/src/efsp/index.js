@@ -30,6 +30,8 @@ const { isCarrierStrip } = require('./carrier/strip-types');
 const { NLA_GUARD_MS } = require('./board/ops/invoke-nla');
 const airspaceSchema = require('./airspace-schema');
 const { deriveRangePositionIds } = require('./airspace-store');
+const { loadFallbackFacility } = require('./airspace/fallback-facility');
+const { DERIVED_FACILITY_IDS } = require('./facility-ranges');
 const { CodeAllocator } = require('./code-allocator');
 const { BoardStore } = require('./board-store');
 const { MutationLog } = require('./mutation-log');
@@ -114,6 +116,8 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   const saved = _readSnapshot(paths);
   const standing = airspaceSchema.loadStandingList({ paths: standingPaths });
   facilityConfig.setRangePositionIds(deriveRangePositionIds(saved && saved.airspaces, standing));
+  // The jurisdiction fallback Facility, named by the airspace config (DES-ROLES §4.3): checked now the RANGES are known.
+  const fallbackFacilityId = loadFallbackFacility({ paths: standingPaths, facilityConfig, derivedIds: DERIVED_FACILITY_IDS });
   assertAuthorityCoverage(facilityConfig);
   // Every hull names its carrier Facility, one to one (DES-ROLES §4.3a): a start-up error otherwise (strict, ADR 0095).
   const bindingProblem = checkHullBinding(hulls, facilityConfig);
@@ -127,7 +131,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   // attached once the stores it reads exist; the flight data store reports its writes to it from its constructor.
   const undoHistory = new UndoHistory({ wallClock });
   const onFlightDataWrite = (id, paths) => undoHistory.observe({ kind: 'flightData', id, paths });
-  const buildDeps = { onFlightDataWrite, clock, transitionAltFt, currentTheater, codeAllocator, mutationLog, facilities, stores, facilityConfig, stereoRoutes, permissionRules, hulls };
+  const buildDeps = { onFlightDataWrite, clock, transitionAltFt, currentTheater, codeAllocator, mutationLog, facilities, stores, facilityConfig, stereoRoutes, permissionRules, hulls, fallbackFacilityId };
   for (const entry of REGISTRY) stores[entry.key] = entry.build(buildDeps);
   const { flightData: flightDataStore, airspaces: airspaceStore, correlations: correlationStore, marsa: marsaStore,
     runwayStatuses: runwayStatusStore, carriers: carrierStore, releases: releaseStore } = stores;

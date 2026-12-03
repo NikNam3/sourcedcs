@@ -201,3 +201,11 @@ test('definitionFromDraft keeps what the form cannot touch', () => {
   const { definition } = definitionFromDraft(base, draftFromDefinition(base));
   assert.deepEqual(definition, { ...base, usingFacilityId: null });
 });
+
+// DES-ROLES §8b (ROLES-PLAN-S6 C4b): a new airspace's CTRL FACILITY/POSITION start chosen only when there is one choice.
+import * as caps from '../app/public/js/panels/efsp/airspace-capabilities.js';
+test('a new airspace preselects its controlling Position only when there is one choice', () => {
+  assert.deepEqual(caps.preselectedController(['AP']), { facilityId: 'INCIRLIK', positionId: 'AP' });
+  assert.equal(caps.preselectedController(['AP', 'CTR']), null, 'two: nothing preselected');
+  assert.equal(caps.preselectedController(['OPS']), null, 'none');
+});

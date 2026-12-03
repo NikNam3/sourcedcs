@@ -354,10 +354,10 @@ export function validateAirspaceDefinition(def, { derived = 'refuse' } = {}) {
 
 /**
  * The hard reference check (the store's `checkReferences`): the controlling Facility exists and names the controlling
- * Position; a using Facility exists and is neither the controlling Facility nor RANGES; a using Position is not already
- * a Position of a shipped Facility.
+ * Position; a using Facility exists and is neither the controlling Facility nor a derived one (RANGES); a using Position
+ * is not already a Position of a Facility other than a derived one.
  * @param {object} def a validated definition
- * @param {{hasFacility:(id:string)=>boolean, positionsOf:(facilityId:string)=>string[], facilityOfPosition:(positionId:string)=>string|null}} lookup
+ * @param {{hasFacility:(id:string)=>boolean, isDerivedFacility:(id:string)=>boolean, positionsOf:(facilityId:string)=>string[], facilityOfPosition:(positionId:string)=>string|null}} lookup
  * @returns {{ok:false, reason:string, detail:string}|null}
  */
 export function checkAirspaceReferences(def, lookup) {
@@ -369,11 +369,11 @@ export function checkAirspaceReferences(def, lookup) {
   if (def.usingFacilityId) {
     if (!lookup.hasFacility(def.usingFacilityId)) return fail(`${id}: usingFacilityId ${def.usingFacilityId} is not a configured Facility`);
     if (def.usingFacilityId === def.controllingFacilityId) return fail(`${id}: the using Facility cannot be the controlling Facility`);
-    if (def.usingFacilityId === 'RANGES') return fail(`${id}: the using Facility cannot be RANGES (name a usingPositionId instead)`);
+    if (lookup.isDerivedFacility(def.usingFacilityId)) return fail(`${id}: the using Facility cannot be ${def.usingFacilityId} (name a usingPositionId instead)`);
   }
   if (def.usingPositionId) {
     const home = lookup.facilityOfPosition(def.usingPositionId);
-    if (home && home !== 'RANGES') return fail(`${id}: ${def.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own`);
+    if (home && !lookup.isDerivedFacility(home)) return fail(`${id}: ${def.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own`);
   }
   if (def.kind === 'JURISDICTION') {
     const own = lookup.positionsOf(def.controllingFacilityId);

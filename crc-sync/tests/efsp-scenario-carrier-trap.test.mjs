@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // The end of a carrier approach on the wire (docs/adr/0157): TRAPPED and BOLTER after FLY BULLS and from the pattern (Case
 // II/III), Signal Charlie and its TRAPPED / BOLTER (Case I), the trapped jet on deck as PriFly's launch (DROP, or launched
@@ -15,7 +16,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { freshEfsp, act, mustAct, mustCarrierAct, advance, recoveryCheckIn } = await import('./helpers/efsp-scenario.mjs');

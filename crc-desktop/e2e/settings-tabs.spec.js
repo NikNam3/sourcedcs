@@ -12,7 +12,7 @@ test('every Settings tab opens; a registered tab appears, edits and persists', a
   const panel = page.locator('#settings-panel');
   await expect(panel).toBeVisible();
 
-  for (const pane of ['general', 'colors', 'radar', 'srs', 'tools']) {
+  for (const pane of ['general', 'colors', 'radar', 'tools']) {
     await panel.locator(`.stab[data-pane="${pane}"]`).click();
     await expect(panel.locator(`#stab-${pane}`)).toBeVisible();
     await expect(panel.locator('.stab-pane:visible')).toHaveCount(1);

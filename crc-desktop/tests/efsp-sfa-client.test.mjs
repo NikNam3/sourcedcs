@@ -35,6 +35,8 @@ test('the server\'s SFA Bay is AP\'s and carries the pool: five frequencies, thr
   assert.deepEqual(bay.sfaPool.map(p => p.use), ['INITIAL_CONTACT', 'ROTATION', 'ROTATION', 'ROTATION', 'SPARE']);
   assert.equal(S.sfaBayOf(bays(), 'CARRIER'), null);
   assert.equal(S.sfaBayOf([], 'INCIRLIK'), null);
+  assert.equal(S.sfaBayOf(bays(), undefined), null, 'no Facility named: no SFA Bay (slice 6 C4c)');
+  assert.equal(S.sfaBayOf([{ ...bay, facilityId: undefined }], 'INCIRLIK'), null, 'a Bay without its Facility matches none');
 });
 
 test('who has a rotating frequency follows the flight: PAR while it holds the Strip of a flight on it, else AP; the others do not rotate', () => {

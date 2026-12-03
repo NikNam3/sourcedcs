@@ -26,9 +26,10 @@ const { SyncedStore } = require('./synced-store');
 const schema = require('./airspace-schema');
 const containment = require('./airspace/containment');
 const jurisdiction = require('./airspace/jurisdiction');
+const fallbackFacility = require('./airspace/fallback-facility');
 const log = require('../log').logger('efsp:airspace-store');
 const airspaceAuthority = require('./authority/airspace');
-const { RANGES_FACILITY_ID } = require('./facility-config'); // the derived Facility's id
+const { DERIVED_FACILITY_IDS } = require('./facility-ranges'); // the Facilities with no file (RANGES)
 
 const AIRSPACE_STATES = ['SCHEDULED', 'ACTIVE', 'RELEASED', 'RETURNED'];
 
@@ -91,11 +92,11 @@ function checkReferences(def, lookup) {
   if (def.usingFacilityId) {
     if (!lookup.hasFacility(def.usingFacilityId)) return verr(`${id}: usingFacilityId ${def.usingFacilityId} is not a configured Facility`);
     if (def.usingFacilityId === def.controllingFacilityId) return verr(`${id}: the using Facility cannot be the controlling Facility`);
-    if (def.usingFacilityId === RANGES_FACILITY_ID) return verr(`${id}: the using Facility cannot be RANGES (name a usingPositionId instead)`);
+    if (DERIVED_FACILITY_IDS.has(def.usingFacilityId)) return verr(`${id}: the using Facility cannot be ${def.usingFacilityId} (name a usingPositionId instead)`);
   }
   if (def.usingPositionId) {
     const home = lookup.facilityOfPosition(def.usingPositionId);
-    if (home && home !== RANGES_FACILITY_ID) return verr(`${id}: ${def.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own`);
+    if (home && !DERIVED_FACILITY_IDS.has(home)) return verr(`${id}: ${def.usingPositionId} is already a Position of ${home}; a range-control Position needs an id of its own`);
   }
   if (def.kind === 'JURISDICTION') {
     // ADR 0125: the owners are Positions of the owning Facility; a carrier circle names a configured hull.
@@ -145,10 +146,17 @@ class AirspaceStore extends SyncedStore {
    * @param {(flightDataId:string)=>({callsign:string|null, ifr:boolean, holders:{facilityId:string, positionId:string}[]}|null)} [deps.transitFlight]
    *   docs/adr/0128: what a transit op needs to know of the flight: its callsign, whether it is IFR (it has a clearance,
    *   vfr.js), and the owners of its live Strips (empty: no live Strip). Null when the flight data does not exist.
+   * @param {string|null} deps.fallbackFacilityId  the airspace config's `fallbackFacility` (airspace/fallback-facility.js):
+   *   whose airspace is outside every area; null for nobody's. Required: there is no default Facility.
+   * @param {()=>string[]} [deps.fallbackOwners]  that Facility's owning Positions (fallback-facility.js fallbackOwners)
    */
   constructor({ clock = WALL_CLOCK, currentTheater = () => null, occupantsFor = () => [], routeOccupancyFor = () => 0,
-    facilityLookup = null, authority = null, mutationLog = null, hullPosition = () => null, transitFlight = () => null } = {}) {
+    facilityLookup = null, authority = null, mutationLog = null, hullPosition = () => null, transitFlight = () => null,
+    fallbackFacilityId, fallbackOwners = () => [] } = {}) {
     super({ clock, mutationLog });
+    if (fallbackFacilityId === undefined) throw new Error('AirspaceStore: fallbackFacilityId is required (a Facility id, or null for nobody\'s)');
+    this._fallbackFacilityId = fallbackFacilityId;
+    this._fallbackOwners = fallbackOwners;
     this._currentTheater = currentTheater;
     this._occupantsFor = occupantsFor;
     this._routeOccupancyFor = routeOccupancyFor;
@@ -170,6 +178,9 @@ class AirspaceStore extends SyncedStore {
   // ── reading ────────────────────────────────────────────────────────────
 
   currentTheater() { return this._currentTheater() || null; }
+
+  /** The airspace config's jurisdiction fallback Facility (fallback-facility.js), or null for nobody's. */
+  get fallbackFacilityId() { return this._fallbackFacilityId; }
 
   _theaterMap(theater, create = false) {
     let m = this._byTheater.get(theater);
@@ -304,8 +315,8 @@ class AirspaceStore extends SyncedStore {
 
   /**
    * Whose airspace is `{lat, lon, altFt}` in (altFt in feet MSL), in the current theater? The area a carrier circle on a
-   * found hull holds wins; else the static area holding it; else the fallback, CENTER (unclassified, VFR advisories, H173 VQ-B; `fallback: true`,
-   * `airspaceId: null`). Null when nobody owns it: a Class G area, or a point that cannot be judged (lat, lon or altFt not
+   * found hull holds wins; else the static area holding it; else the configured fallback Facility's owners (unclassified,
+   * VFR advisories, H173 VQ-B; `fallback: true`, `airspaceId: null`). Null when nobody owns it: no fallback, a Class G area, or a point that cannot be judged (lat, lon or altFt not
    * a number: never a guess). Boundaries count as inside. Pure and synchronous: U-RELEASE's control settle tick calls it.
    * `airspaceClass` is null for unclassified airspace (docs/adr/0143); `vfrService` is the area's own or its class's
    * (airspace-schema.js `vfrServiceOf`), null only in Class A.
@@ -316,9 +327,9 @@ class AirspaceStore extends SyncedStore {
     if (![lat, lon, altFt].every(v => typeof v === 'number' && Number.isFinite(v))) return null;
     const area = jurisdiction.areaAt(this.jurisdictionAreas(), { lat, lon, altFt }, { hullPosition: this._hullPosition });
     if (!area) {
-      const facilityId = jurisdiction.FALLBACK_FACILITY_ID;
-      if (!this._lookup.hasFacility(facilityId)) return null;
-      return { airspaceId: null, name: facilityId, facilityId, positionIds: [...(this._lookup.positionsOf(facilityId) || [])], airspaceClass: jurisdiction.FALLBACK_AIRSPACE_CLASS, vfrService: jurisdiction.FALLBACK_VFR_SERVICE, fallback: true };
+      const facilityId = this._fallbackFacilityId;
+      if (facilityId === null || !this._lookup.hasFacility(facilityId)) return null;
+      return { airspaceId: null, name: facilityId, facilityId, positionIds: [...this._fallbackOwners()], airspaceClass: fallbackFacility.FALLBACK_AIRSPACE_CLASS, vfrService: fallbackFacility.FALLBACK_VFR_SERVICE, fallback: true };
     }
     if (area.airspaceClass === 'G') return null;
     return { airspaceId: area.airspaceId, name: area.name, facilityId: area.controllingFacilityId, positionIds: [...area.ownerPositionIds], airspaceClass: area.airspaceClass ?? null, vfrService: schema.vfrServiceOf(area), fallback: false };
@@ -326,7 +337,7 @@ class AirspaceStore extends SyncedStore {
 
   /**
    * Is `track` (`{lat, lon, altFt}`, feet MSL) inside `positionId`'s airspace: does `jurisdictionAt` name that Position
-   * among the owners (CTR: the fallback)? False when nobody's (Class G) or the point cannot be judged.
+   * among the owners (outside every area: the fallback's)? False when nobody's (Class G) or the point cannot be judged.
    */
   isInsideJurisdictionOf(positionId, track) {
     if (!positionId) return false;

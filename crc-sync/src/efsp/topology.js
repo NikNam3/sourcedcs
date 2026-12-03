@@ -71,6 +71,8 @@ function createTopology(configs, directory, { derivedFacilityIds = [] } = {}) {
     return [...configs].map(([facilityId, config]) => ({
       facilityId,
       displayOrder: derived.has(facilityId) ? null : config.displayOrder,
+      // A Facility with no file (RANGES, its Positions derived from the airspaces): the client reads this, never the id.
+      derived: derived.has(facilityId),
       // `receives`: the strip types the Position can take as a HANDOFF receipt (receipt-bay.js, handoffTargets' rule).
       positions: config.positions.map(positionId => ({
         positionId, role: directory.roleOf(positionId),

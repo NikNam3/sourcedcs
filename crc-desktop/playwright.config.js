@@ -15,6 +15,11 @@
  * `win.loadURL('http://localhost:' + wsPort)` — the window is a Chrome tab
  * pointed at app/server.js. So this drives exactly the same page the app does,
  * with no Electron-specific machinery.
+ *
+ * The harness's variables: E2E_LANE (0-19, the ports, state directory and test-results/), E2E_STEREO_ROUTES (a stereo
+ * table, or `none`), E2E_FACILITY_FIXTURES (a directory of extra facility files, e.g. e2e/fixtures/facilities for
+ * two-towers.spec.js), E2E_REUSE_SERVERS (run-order.js). crc-sync's state is the run's own directory, never the
+ * checkout's crc-sync/state/ (e2e/helpers/harness-env.js).
  */
 
 const path = require('path');
@@ -52,7 +57,11 @@ const syncEnv = harness.syncEnv(STATE_DIR, CRC_SYNC_PORT);
 // The two-route stereo table (crc-sync's docs/adr/0073) l16-picker-and-times.spec.js picks from. The harness installs it itself so
 // a plain `npx playwright test` needs no environment; E2E_STEREO_ROUTES=<file> substitutes another table, and
 // E2E_STEREO_ROUTES=none starts with an empty one (P5, T11).
+// E2E_FACILITY_FIXTURES=<dir> (relative to crc-desktop) adds that directory's facility files to the shipped ones, at the
+// first boot and after every reset (e2e/fixtures/facilities: KONYA, for two-towers.spec.js); unset, the run has the
+// shipped Facilities only.
 if (OWNS_STATE_DIR) harness.seedState(STATE_DIR, { stereo: process.env.E2E_STEREO_ROUTES || undefined });
+const FIXTURE_ENV = process.env.E2E_FACILITY_FIXTURES ? { E2E_FACILITY_FIXTURES: process.env.E2E_FACILITY_FIXTURES } : {};
 
 module.exports = {
   testDir: './e2e',
@@ -94,7 +103,7 @@ module.exports = {
       reuseExistingServer: REUSE,
       // The SOT's start and its reference import (about 20 s) come before crc-sync's own start.
       timeout: 120000,
-      env: { ...syncEnv, E2E_STATE_DIR: STATE_DIR },
+      env: { ...syncEnv, E2E_STATE_DIR: STATE_DIR, ...FIXTURE_ENV },
     },
     {
       // app/server.js is what main.js requires; these are the env vars it sets

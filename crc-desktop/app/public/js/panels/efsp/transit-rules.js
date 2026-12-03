@@ -8,6 +8,12 @@ import { isVfrStrip } from './vfr.js';
 
 const OPEN = new Set(['REQUESTED', 'APPROVED']);
 
+/** The one Position of `candidates` this controller holds (`held`), or null for none or several (DES-ROLES §8b: no first pick). */
+function _onlyHeld(held, candidates) {
+  const mine = [...new Set((held || []).filter(p => (candidates || []).includes(p)))];
+  return mine.length === 1 ? mine[0] : null;
+}
+
 /** The transit of this flight on this airspace record, or null. */
 export function transitOn(airspace, flightDataId) {
   return ((airspace && airspace.transits) || []).find(t => t.flightDataId === flightDataId) || null;
@@ -70,7 +76,8 @@ export function requestTransitChoices(strip, flightData, airspaces, held) {
     const t = transitOn(airspace, strip.flightDataId);
     if (t && OPEN.has(t.state)) continue;
     const deciders = transitDeciders(airspace.definition || {});
-    const deciderPositionId = deciders.includes(strip.ownerPositionId) ? null : (held.find(p => deciders.includes(p)) || null);
+    // A held decider self-approves only when it is the only one held (DES-ROLES §8b); else the request waits for a decider.
+    const deciderPositionId = deciders.includes(strip.ownerPositionId) ? null : _onlyHeld(held, deciders);
     out.push({ airspace, positionId: strip.ownerPositionId, deciderPositionId });
   }
   return out;
@@ -106,7 +113,7 @@ export function completableTransits(strip, airspaces, held) {
     .filter(({ transit }) => transit.state === 'APPROVED')
     .map(({ airspace }) => {
       const deciders = transitDeciders(airspace.definition || {});
-      return { airspace, positionId: (held || []).find(p => deciders.includes(p)) || strip.ownerPositionId };
+      return { airspace, positionId: _onlyHeld(held, deciders) || strip.ownerPositionId }; // several deciders held: as the owner
     });
 }
 
@@ -128,16 +135,19 @@ export function transitRowOffer(row, airspace, held, deciders, vfr = false) {
     : t.state === 'COMPLETED' ? 'transit complete' : `transit declined${t.reason ? `: ${t.reason}` : ''}`) : null;
   if (airspace.state !== 'ACTIVE') return { ...none, text };
   const decide = deciders && deciders.length ? deciders : transitDeciders(airspace.definition || {});
-  const decider = (held || []).find(p => decide.includes(p)) || null;
-  const holder = (row.strips || []).map(s => s.positionId).find(p => (held || []).includes(p)) || null;
+  // The only held decider and the only held holder (DES-ROLES §8b): two of either offer that side nothing, never the first.
+  const decidersHeld = (held || []).filter(p => decide.includes(p));
+  const decider = decidersHeld.length === 1 ? decidersHeld[0] : null;
+  const holder = _onlyHeld((row.strips || []).map(s => s.positionId), held || []);
+  const deciding = decidersHeld.length > 0; // a held decider, even one of several, means this controller does not request
   const state = t ? t.state : null;
   return {
     text,
     approveAs: decider && !vfr && (!t || (state !== 'APPROVED' && state !== 'COMPLETED')) ? decider : null,
     declineAs: decider && t && OPEN.has(state) ? decider : null,
-    requestAs: !decider && holder && !vfr && (!t || state === 'DECLINED' || state === 'COMPLETED') ? holder : null,
-    cancelAs: !decider && holder && t && state === 'REQUESTED' ? holder : null,
+    requestAs: !deciding && holder && !vfr && (!t || state === 'DECLINED' || state === 'COMPLETED') ? holder : null,
+    cancelAs: !deciding && holder && t && state === 'REQUESTED' ? holder : null,
     acknowledgeAs: state === 'DECLINED' ? holder : state === 'COMPLETED' ? decider : null,
-    completeAs: state === 'APPROVED' ? (decider || holder) : null,
+    completeAs: state === 'APPROVED' ? (deciding ? decider : holder) : null,
   };
 }

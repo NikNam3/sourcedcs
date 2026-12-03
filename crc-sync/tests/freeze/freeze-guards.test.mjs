@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { HERE, checkGolden } from './freeze-lib.mjs';
+import { airspaceFile } from '../helpers/airspace-file.mjs';
 
 // Two guards a refactor of board-store.js / index.js must not trip silently:
 //  1. wiring completeness: every `this._rules.<name>` board-store reads is supplied for EVERY Facility;
@@ -24,7 +25,7 @@ Object.assign(process.env, {
   CRCSYNC_EFSP_MUTATION_LOG_PATH: path.join(tmp, 'mutations.jsonl'),
   CRCSYNC_EFSP_AIRSPACES_PATH: path.join(tmp, 'airspaces.json'),
 });
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../../src/efsp/index.js');
 const facilityConfig = (await import('../../src/efsp/facility-config.js')).createFacilityConfig();

@@ -34,7 +34,7 @@ function testfield(order = 5) {
   return {
     facility: 'TESTFIELD', displayOrder: order, positions: ids,
     positionClasses: { TF_OPS: 'BASOPS', TF_CD: 'MILITARY_ATC', TF_GC: 'MILITARY_ATC', TF_LC: 'MILITARY_ATC' },
-    positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {},
+    positionRoles: roles, positionLetters: { TF_OPS: 'O', TF_CD: 'D', TF_GC: 'G', TF_LC: 'T' }, consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
     dataOnly: false, aitAuthorized: false,
@@ -77,7 +77,7 @@ test('two files with one displayOrder stop start-up naming both files', () => {
 test('a facility-directory copy replaces the shipped file whole', () => {
   const s = scratch();
   const center = read(s.config, 'efsp-facility-center.json');
-  center.positions = ['CTR', 'CTR2']; center.positionClasses.CTR2 = 'CIVIL_ATC'; center.positionRoles.CTR2 = 'CTR';
+  center.positions = ['CTR', 'CTR2']; center.positionClasses.CTR2 = 'CIVIL_ATC'; center.positionRoles.CTR2 = 'CTR'; center.positionLetters.CTR2 = 'C';
   write(s.facilities, 'efsp-facility-center.json', center);
   assert.deepEqual(createFacilityConfig({ env: s.env }).getPositionSet('CENTER'), ['CTR', 'CTR2']);
 });
@@ -112,12 +112,32 @@ test('a file whose facility id breaks the id rule stops start-up naming the file
 test('one Position id in two files stops start-up naming the Position and both files', () => {
   const s = scratch();
   const tf = testfield(5);
-  tf.positions = [...tf.positions, 'GC']; tf.positionClasses.GC = 'MILITARY_ATC'; tf.positionRoles.GC = 'GC';
+  tf.positions = [...tf.positions, 'GC']; tf.positionClasses.GC = 'MILITARY_ATC'; tf.positionRoles.GC = 'GC'; tf.positionLetters.GC = 'G';
   tf.positionRadars.GC = []; tf.bays.GC = [{ bayId: 'tf-gc2', rackIds: ['r1'] }];
   write(s.facilities, 'efsp-facility-testfield.json', tf);
   assert.throws(() => createFacilityConfig({ env: s.env }), (e) =>
     /Position GC is in both/.test(e.message) && e.message.includes('efsp-facility-testfield.json') && e.message.includes('efsp-facility-incirlik.json'));
 });
+
+test('one Bay id in two Facilities stops start-up naming the Bay and both files (DES-ROLES §4.3)', () => {
+  const s = scratch();
+  const tf = testfield(5);
+  tf.bays.TF_OPS = [{ bayId: 'ops-filed', rackIds: ['r1'] }];
+  write(s.facilities, 'efsp-facility-testfield.json', tf);
+  assert.throws(() => createFacilityConfig({ env: s.env }), (e) =>
+    /Bay ops-filed is in both/.test(e.message) && e.message.includes('efsp-facility-testfield.json') && e.message.includes('efsp-facility-incirlik.json'));
+});
+
+for (const suffix of ['-search', '-with']) {
+  test(`a file Bay id ending ${suffix} stops start-up: the client's pseudo-Bays end so`, () => {
+    const s = scratch();
+    const tf = testfield(5);
+    tf.bays.TF_OPS = [{ bayId: `tf_ops${suffix}`, rackIds: ['r1'] }];
+    write(s.facilities, 'efsp-facility-testfield.json', tf);
+    assert.throws(() => createFacilityConfig({ env: s.env }), (e) =>
+      e.message.includes(`tf_ops${suffix}`) && e.message.includes(suffix) && e.message.includes('efsp-facility-testfield.json'));
+  });
+}
 
 test('stray files that are not efsp-facility-<name>.json are ignored', () => {
   const s = scratch();
@@ -177,7 +197,7 @@ test('setFacilityConfig refuses a change that would clash with another file (Pos
   const s = scratch();
   const fc = createFacilityConfig({ env: s.env });
   const c = fc.getFacilityConfig('INCIRLIK');
-  c.positions.push('CTR'); c.positionClasses.CTR = 'MILITARY_ATC'; c.positionRoles.CTR = 'AP';
+  c.positions.push('CTR'); c.positionClasses.CTR = 'MILITARY_ATC'; c.positionRoles.CTR = 'AP'; c.positionLetters.CTR = 'A';
   c.positionRadars.CTR = []; c.bays.CTR = [{ bayId: 'x-ctr', rackIds: ['r1'] }];
   const dupPosition = fc.setFacilityConfig(c, 'INCIRLIK');
   assert.equal(dupPosition.ok, false);

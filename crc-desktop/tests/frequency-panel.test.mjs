@@ -161,3 +161,37 @@ test('OLD greys the values', async () => {
   assert.ok(byClass(list, 'freq-row').every(r => hasClass(r, 'freq-row-old')));
   assert.equal(rowOf(list, 'LTAG/GND') && byClass(rowOf(list, 'LTAG/GND'), 'freq-value')[0].textContent, '275.800', 'the values stay');
 });
+
+// DES-ROLES §8b (ROLES-PLAN-S6 C4a): an edit goes as a Position held at the row's Facility, never "the first held".
+const typeInto = (list, key, text) => {
+  byClass(rowOf(list, key), 'freq-value')[0]._listeners.click[0]();
+  const input = byClass(rowOf(list, key), 'freq-input')[0];
+  input.value = text;
+  input._listeners.input[0]();
+  input._listeners.keydown[0]({ key: 'Enter', preventDefault() {} });
+};
+const incirlikHead = (list) => byClass(list, 'freq-facility').find(f => f.dataset.facilityId === 'INCIRLIK');
+
+test('one Position held at the Facility: no "as" select, the edit goes as it', async () => {
+  const { list, sent } = await mount();
+  assert.deepEqual(byClass(list, 'freq-as'), []);
+  typeInto(list, 'LTAG/GND', '276.1');
+  assert.equal(sent.find(x => x.type === 'efsp-frequency-mutation').actingPositionId, 'GC');
+});
+
+test('two held at the Facility and no tab clicked: a grey "as" select with nothing chosen; an edit is refused in its row until one is picked', async () => {
+  const { list, sent } = await mount({ signedOn: { INCIRLIK: ['GC', 'LC'] } });
+  const [sel] = byClass(incirlikHead(list), 'freq-as');
+  assert.ok(sel, 'the "as" select is shown');
+  assert.equal(sel.value, '', 'nothing preselected');
+  typeInto(list, 'LTAG/GND', '276.1');
+  assert.equal(sent.filter(x => x.type === 'efsp-frequency-mutation').length, 0, 'nothing sent');
+  assert.match(texts(rowOf(list, 'LTAG/GND'), 'freq-error')[0], /GC and LC/);
+  const [sel2] = byClass(incirlikHead(list), 'freq-as');
+  sel2.value = 'LC';
+  sel2._listeners.change[0]();
+  const input = byClass(rowOf(list, 'LTAG/GND'), 'freq-input')[0]; // the typed value is kept, with the refusal
+  assert.equal(input.value, '276.1');
+  input._listeners.keydown[0]({ key: 'Enter', preventDefault() {} });
+  assert.equal(sent.find(x => x.type === 'efsp-frequency-mutation').actingPositionId, 'LC');
+});

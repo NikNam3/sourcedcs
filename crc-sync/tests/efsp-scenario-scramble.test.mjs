@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* Alert and scramble sorties (guide §9.6, docs/adr/0070).
  *
@@ -25,7 +26,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
   CRCSYNC_EFSP_TRAFFIC_COUNT_PATH: 'traffic-count.jsonl',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

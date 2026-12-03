@@ -61,6 +61,7 @@ const MODULES = {
   altWheel: '/js/scope-gestures/alt-wheel.js', // crc.altWheel.altWheelState (docs/adr/0164)
   releaseStore: '/js/panels/efsp/release/release-store-client.js', // crc.releaseStore.getReleaseRequests (crc-sync docs/adr/0174)
   releaseSend: '/js/panels/efsp/release/release-send.js', // crc.releaseSend.sendEfspReleaseMutation (a spec sets a switch)
+  topology: '/js/panels/efsp/facility-topology.js', // crc.topology.allFacilityIds (two-towers.spec.js: the fixture Facility is there)
 };
 
 /** Runs after page.goto('/'). Resolves once every module is imported and `window.crc` exists. */

@@ -129,7 +129,11 @@ get the current order, so goldens only change where the snapshot gains keys.
 
 ### 4.6 The one behaviour change
 LC joins DEPARTURE `HANDED_OFF`'s owners so the tower can drop its copy after a cross-Facility `departureHandoff`
-(needed for a field whose departures go straight to CTR). LC still gets no HANDOFF grant. As the old lane did.
+(needed for a field whose departures go straight to CTR). LC still gets no HANDOFF PROPOSE. As the old lane did.
+Amended 2026-12-03 (the human's ruling, ROLES-S6-S7-QUESTIONS proof lane item 2): LC RECEIVES a HANDOFF (ACCEPT,
+REJECT, CHECKED_IN, ControlRelease REQUEST; `civil-atc.js` COORDINATION_ACTIONS), so a field without approach control
+takes the Center's arrival when its file names CTR in the tower's `arrivalFrom` (the letter of agreement). The replica
+lands at HANDED_TO_TOWER (`replicaOnReceipt`).
 
 ### 4.7 Client
 Mirrors keyed by role; labels add the Facility only when one controller holds a role in two Facilities
@@ -203,6 +207,53 @@ line naming its own hull or none. The client reads a Strip's own carrier (`carri
 protocol stays 10 (record contents re-recorded with `--bump`). Proof: `tests/efsp-two-carriers.test.mjs` (CARRIER2 on
 CVN-73 and TACTICAL2, by files only) and `crc-desktop/tests/carrier-per-facility-client.test.mjs`. The id scan's pending
 list holds only slice 6's `RANGES` and `CENTER` sites. RUNBOOK: "Adding a carrier, or a second tactical Facility".
+
+**Slice 6 is done** (branches `roles-s6-server` and `roles-s6-client`, 2026-12-03, plan `docs/wip/ROLES-PLAN-S6.md`). Its
+calls: the jurisdiction fallback is one top-level `fallbackFacility` in `efsp-airspaces.json` (`"CENTER"` shipped, `null`
+allowed, required; not per theater), owned by that Facility's `CTR`-role Positions (`authority/fallback-owners.js`, a
+role list: no class predicate gives `[CTR]`); the snapshot carries it at its top level, and the jurisdiction section
+names it ("nobody's" for null). A Bay's job is its `view`: `filed-plans` (Incirlik `ops-filed`) and `coordination`
+(every `*-coordination` Bay), at most one of each per Position; no placement fallback or receipt settles a Strip in a
+`filed-plans` Bay, and CreateStrip, a VFR move, ChangeFlightRules and StartFlightFollowing keep today's answers there
+(`bay-kinds.js` `isComponentView`, both sides). Bay ids are unique across files and none ends `-search` or `-with`; a
+placement naming a Rack its Bay lacks is refused. The topology entries carry `derived` (RANGES), which the client reads
+instead of the id. An inhibited NLA status names `transferTargets`, so the grey button reads "Hand Off to AP"; with
+several or none it reads "Hand Off…". No client code picks a Position silently: dot commands, undo and frequency edits
+go through `acting-pick.js` (the clicked tab, else the only held Position, else a refusal; undo of an action naming no
+Position is refused), airspace create/use/transit offer nothing with two candidates, PAR with several finals says "pick
+a final", and the filed-plan card acts as its own Bay's Position. Scope letters may repeat across Facilities, the
+filed-plan queue is unfiltered and runway status and frequencies show every Facility (known limits, Q1, Q5, Q6). The id
+scan's pending list is empty, pinned so, and it knows every shipped Bay id. Wire protocol stays 10. The client's
+stand-ins `withDerived` and `coordination-bays.mjs` are gone (tests read the server's own topology and `getAllBays`).
+RUNBOOK: "Ids in a new file", "The jurisdiction fallback", "Racks".
+
+**Slice 7's proof is done; its release is not** (branch `roles-s7`, 2026-12-03, plan `docs/wip/ROLES-PLAN-S7.md`; the
+gates, prod's `state/` check and the push, R1-R4, are the supervisor's and still open). Each §7 bullet has its test:
+
+| §7 bullet | covered by |
+|---|---|
+| TESTFIELD by a file only | `efsp-departure-handoff.test.mjs`, `efsp-nla-receivers.test.mjs` |
+| two Positions of one role, `receivers`, the picker | `efsp-receivers.test.mjs`, `efsp-nla-receivers.test.mjs`; client `efsp-transfer-choices`, `target-picker`; in the UI `two-towers.spec.js` (KONYA_CD's CLEARED asks which GC, nothing preselected) |
+| N ≥ 10 generated files | `efsp-fifty-facilities.test.mjs` (50 files, seeded `displayOrder` and names, a departure on the first, middle and last) |
+| properties over generated holdings (H156) | `efsp-holdings-property.test.mjs` (fast-check; Board scope, NLA status, topology only, holding, every role pair, each case counted > 0; mutation-checked) |
+| two carrier and two tactical Facilities | `efsp-two-carriers.test.mjs`, `efsp-two-carriers-delivery.test.mjs` (delivery through `WsHub#deliverEfsp`, ADR 0080's read scope) |
+| HANDOFF outside the topology refused | `efsp-handoff-topology.test.mjs`; the topology never offers a target the rules refuse: `efsp-topology-grants.test.mjs` |
+| the ADR 0132 holding walk, a server test per row | `efsp-holding-walk.test.mjs` |
+| the two-tower rows as a Playwright spec | `crc-desktop/e2e/two-towers.spec.js` (KONYA_LC + LC, + AP, + CTR), run with `E2E_FACILITY_FIXTURES=e2e/fixtures/facilities` |
+| the scans | `no-position-ids.test.mjs` over all of `crc-sync/src` and `crc-desktop/app/public/js` (pending list empty, Bay ids, a reasoned list of scheme words), `no-default-facility.test.mjs` |
+| walk at depth 4 | R1 (the supervisor's) |
+
+Its calls: ADR 0162's auto-accept wins over ADR 0132's "LC + CTR needs both presses" (pinned; ADR 0132's table is
+stale there). The tower as a HANDOFF receiver (the proof lane's todo) is fixed by the supervisor's default (a):
+start-up refuses a file whose `departureHandoff` or `arrivalFrom` would offer a Strip to a Position that can hold the
+replica but takes no HANDOFF (`topology-grants.js`); `tofiPartners` and `consolidation` offer no HANDOFF and are not
+checked; whether LC takes arrivals straight from CTR at a field without approach control (option b) is the human's:
+ruled yes on 2026-12-03 and built (§4.6's amendment). `topology-grants.js` stays, and also refuses a target whose role
+does not work the state the replica lands in (a tower holding an OVERFLIGHT at INBOUND).
+Board deltas still reach every ALL-scope session (ADR 0080); only an OWNED session is filtered. The Playwright harness
+owns its whole state directory (`CRCSYNC_STATE_DIR`, the facility directory inside it); `E2E_FACILITY_FIXTURES` adds
+facility files at the first boot and after every reset. The property runs are `CRCSYNC_PROPERTY_RUNS` (default 50, 200
+at release), replayed with `CRCSYNC_PROPERTY_SEED` and `CRCSYNC_PROPERTY_PATH` from a failure's message.
 
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,

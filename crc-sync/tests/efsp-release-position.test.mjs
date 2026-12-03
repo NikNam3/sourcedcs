@@ -5,16 +5,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
 import { hold } from './helpers/efsp-scenario.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const paths = withPaths('efsp-release-position-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES });
 fs.mkdirSync(paths.file('facilities'), { recursive: true });
-fs.writeFileSync(paths.file('airspaces.json'), '{}');
+fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
+const LETTERS = { OPS: 'O', CD: 'D', GC: 'G', LC: 'T', AP: 'A', PAR: 'P', CTR: 'C', TAC_C2: 'M', AIC: 'M', GCI: 'M', JTAC: 'M', CV_MARSHAL: 'V', CV_PRIFLY: 'P', CV_APP: 'A', CV_DEP: 'D' };
 const base = (facility, displayOrder, roles, bays) => {
   const ids = Object.keys(roles);
   return {
     facility, displayOrder, positions: ids, positionClasses: Object.fromEntries(ids.map(id => [id, 'MILITARY_ATC'])),
-    positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {}, positionRadars: Object.fromEntries(ids.map(id => [id, []])),
+    positionRoles: roles, positionLetters: Object.fromEntries(ids.map(id => [id, LETTERS[roles[id]] || 'X'])), consolidation: {}, handBack: {}, positionRadars: Object.fromEntries(ids.map(id => [id, []])),
     hiddenBlocks: {}, bays, dataOnly: false, aitAuthorized: false,
   };
 };
@@ -23,7 +25,7 @@ const TOWERX = { ...base('TOWERX', 7, { TX_LC: 'LC' }, { TX_LC: [{ bayId: 'tx-lc
   departureHandoff: { TX_LC: ['CTR', 'C2_CTR'] } };
 const CENTER2 = base('CENTER2', 8, { C2_CTR: 'CTR' }, { C2_CTR: [
   { bayId: 'c2-enroute', rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: 'c2-departures', rackIds: ['main'], impliesState: 'HANDED_OFF' },
-  { bayId: 'c2-coordination', rackIds: ['main'] }] });
+  { bayId: 'c2-coordination', rackIds: ['main'], view: 'coordination' }] });
 for (const config of [TOWERX, CENTER2]) fs.writeFileSync(path.join(paths.file('facilities'), `efsp-facility-${config.facility.toLowerCase()}.json`), JSON.stringify(config));
 paths.apply();
 

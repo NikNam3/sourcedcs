@@ -15,12 +15,13 @@ import { ROLES } from '../roles.js';
 //
 // A target answers only the primitives its grant holds (docs/adr/0101: the carrier's Marshal takes a HANDOFF and
 // nothing else; the server refuses the rest, board/coordination.js). PRIMITIVES_TAKEN names the roles that take fewer than
-// all five, by role (absent: all five); efsp-coordination-client.test.mjs holds it to the server's grants.
+// all five, by role (absent: all five); efsp-coordination-client.test.mjs holds it to the server's grants. The tower takes
+// a HANDOFF only: the Center's arrival at a field without approach control (the human's ruling of 2026-12-03).
 //
 // TOFI (guide §4.6.3) is a different sub-protocol (crc-sync's board/tofi.js): its targets are the owner's
 // `tofiPartners` (CTR has two, TAC_C2 and GCI one each). A Position the topology does not name coordinates nothing.
 
-export const PRIMITIVES_TAKEN = { [ROLES.CV_MARSHAL]: ['HANDOFF'] };
+export const PRIMITIVES_TAKEN = { [ROLES.CV_MARSHAL]: ['HANDOFF'], [ROLES.LC]: ['HANDOFF'] };
 
 /** Does a Position answer this coordination primitive (PRIMITIVES_TAKEN, by its role)? */
 export function takesPrimitive(positionId, primitive) {
@@ -30,7 +31,7 @@ export function takesPrimitive(positionId, primitive) {
 
 // The sender's side: a role proposes only the primitives the server grants it (canMutate, then the PROPOSE action,
 // docs/adr/0101), absent: none. A topology entry is not a grant: a field with no AP names its LC in departureHandoff for
-// the NLA's own handoff (crc-sync nla-handoff.js), and LC proposes nothing. efsp-coordination-client.test.mjs holds it.
+// the NLA's own handoff (crc-sync nla-handoff.js), and LC proposes nothing (its HANDOFF is a receiver's). efsp-coordination-client.test.mjs holds it.
 export const PRIMITIVES_PROPOSED = { [ROLES.AP]: COORDINATION_OP_KINDS, [ROLES.CTR]: COORDINATION_OP_KINDS };
 
 /** May a Position propose this coordination primitive (PRIMITIVES_PROPOSED, by its role)? */

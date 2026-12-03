@@ -765,6 +765,8 @@ function _fullSnapshotMessage(ctx) {
     // How the Facilities hand to each other, and every Position's role (docs/adr/0172 §4): read off the facility files
     // at each snapshot, RANGES last with displayOrder null. Config, so snapshot only.
     facilityTopology: facilityConfig.topology.wireTopology(),
+    // Whose airspace is outside every jurisdiction area (efsp-airspaces.json, DES-ROLES §4.3): an id, or null for nobody's.
+    fallbackFacility: ctx.airspaceStore ? ctx.airspaceStore.fallbackFacilityId : null,
     boardSeqByFacility,
     boardEpochByFacility,
     // Every other store's seq and lifetime, by snapshot key (docs/adr/0106).

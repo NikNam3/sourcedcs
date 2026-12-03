@@ -119,7 +119,8 @@
         "bayId": "tac-c2-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "AIC": [
@@ -140,7 +141,8 @@
         "bayId": "aic-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "GCI": [
@@ -161,7 +163,8 @@
         "bayId": "gci-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "JTAC": [

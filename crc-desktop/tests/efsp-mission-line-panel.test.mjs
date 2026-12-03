@@ -84,7 +84,7 @@ async function mountPanel({ signedOn = ['TAC_C2'], strips = [], flightDataList =
   ws.setEfspSender('sendEfspCreateStrip', (actingPositionId, op, facilityId) => { sent.push({ actingPositionId, op, facilityId }); return 'mid'; });
   ws.setEfspSender('sendEfspMutation', () => 'mid');
 
-  state.applyEfspSnapshot({ strips, flightDataList, positions: [], bays: shippedBays({ racks: false }), // the create-strip origins read their Bays (create-strip-origins.js)
+  state.applyEfspSnapshot({ strips, flightDataList, positions: [], bays: shippedBays(), // the create-strip origins read their Bays (create-strip-origins.js)
     airspaces: [], correlations: [], marsa: [] });
   sandbox.initEfspPanel();
   return { els, sent, sandbox };

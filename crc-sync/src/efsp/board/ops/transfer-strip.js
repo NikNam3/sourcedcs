@@ -9,18 +9,20 @@ function _applyTransferStrip(ctx, strip, op, by) {
   if (strip.stripType === 'VFR') {
     return { ok: false, reason: 'VALIDATION_ERROR', detail: 'hand a VFR strip off (the receiver accepts it)', strip };
   }
-  const bayCheck = ctx.placement.requireKnownBay(op.bayId, strip);
-  if (bayCheck) return bayCheck;
-  // H2 / H40 (docs/adr/0080): a working Position with a hand-back row may
-  // transfer a line only to the Positions the capability table names. The
-  // acting Position is the owner (`StripOps#dispatch` verified it).
-  const handBack = ctx.rules.handBackTargetsFor(strip.ownerPositionId);
-  if (handBack && !handBack.includes(op.toPositionId)) {
-    return {
-      ok: false, reason: 'PERMISSION_DENIED', strip,
-      detail: `${strip.ownerPositionId} may only hand a line back to ${handBack.join(' or ')}`,
-    };
+  // A drop on a Position tab names no Bay, a drop on a Bay tab no Rack: the rule places it (board/rule-rack.js). A Bay
+  // refusal comes after the hand-back check, a Rack refusal after the receiver's Bay and state checks below, so a
+  // Strip that may not go there at all is told that first.
+  const placed = ctx.ruleRack.placeByRule(ctx, strip, op);
+  op = placed.op;
+  if (op.bayId === undefined || op.bayId === null) {
+    return _handBackRefusal(ctx, strip, op) || placed.refusal || { ok: false, reason: 'VALIDATION_ERROR', detail: 'name the receiving Position', strip };
   }
+  const known = ctx.placement.requireKnownBay(op.bayId, strip);
+  if (known) return known;
+  const bayCheck = placed.refusal ? null : ctx.placement.requireKnownBay(op.bayId, strip, op.rackId);
+  if (bayCheck) return bayCheck;
+  const handBackRefusal = _handBackRefusal(ctx, strip, op);
+  if (handBackRefusal) return handBackRefusal;
   // B4: the Bay is one of the RECEIVING Position's, or the Strip's owner and
   // its Bay disagree and it drops off both Positions' panels.
   const own = ctx.rules.baysFor(op.toPositionId);
@@ -53,6 +55,7 @@ function _applyTransferStrip(ctx, strip, op, by) {
   if (!check.ok) return { ok: false, reason: check.reason, detail: check.detail, strip };
   const full = ctx.placement.bayFullRefusal(op.bayId, strip);
   if (full) return { ok: false, reason: full.reason, detail: full.detail, strip };
+  if (placed.refusal) return placed.refusal;
 
   let destPositionId = op.toPositionId;
   let routedTo = null;      // TACTICAL only: the hand-back target an unstaffed Position's line is routed to (docs/adr/0110 decision 7)
@@ -126,6 +129,19 @@ function _applyTransferStrip(ctx, strip, op, by) {
   return {
     ok: true, strip, routedTo, selfCoordinated, warnings, flightData: sfaFlightData ? sfaFlightData.flightData : undefined,
     conversion: conversion ? conversion.kind : undefined,
+  };
+}
+
+/**
+ * H2 / H40 (docs/adr/0080): a working Position with a hand-back row may transfer a line only to the Positions the
+ * capability table names. The acting Position is the owner (`StripOps#dispatch` verified it). A refusal or null.
+ */
+function _handBackRefusal(ctx, strip, op) {
+  const handBack = ctx.rules.handBackTargetsFor(strip.ownerPositionId);
+  if (!handBack || handBack.includes(op.toPositionId)) return null;
+  return {
+    ok: false, reason: 'PERMISSION_DENIED', strip,
+    detail: `${strip.ownerPositionId} may only hand a line back to ${handBack.join(' or ')}`,
   };
 }
 

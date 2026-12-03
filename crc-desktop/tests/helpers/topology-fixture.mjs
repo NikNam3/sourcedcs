@@ -24,6 +24,12 @@ export function shippedFacilityConfig() {
   return _config;
 }
 
+/** The shipped Coordination Bays as the snapshot's descriptors (the server's own `getAllBays`, `view: 'coordination'`). */
+export function shippedCoordinationBays() {
+  const config = shippedFacilityConfig();
+  return config.getFacilityIds().flatMap(f => config.getAllBays(f)).filter(b => b.view === 'coordination');
+}
+
 export function shippedTopology({ ranges = [] } = {}) {
   const config = shippedFacilityConfig();
   config.setRangePositionIds(ranges);

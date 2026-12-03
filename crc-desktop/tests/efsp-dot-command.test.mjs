@@ -96,3 +96,92 @@ test('a spaced route name splits into two arguments — which is why the name mu
 test('the verb lowercases, so .STEREO works from a caps-lock console', () => {
   assert.deepEqual(parseDotCommand('.STEREO PACK1 VIPER11'), { verb: 'stereo', args: ['PACK1', 'VIPER11'] });
 });
+
+// ── Whom a dot command acts as (DES-ROLES §8b, ROLES-PLAN-S6 C4a) ───────────────────────────────────────────────────
+// The Strip's owner when held; else the Position tab the controller CLICKED (the panel's auto-selected first tab is not a
+// click), held at the Strip's Facility; else the only one held there; else refused, nothing sent.
+import './helpers/client-env.mjs';
+import domStub from './helpers/dom-stub.js';
+import { freshGraph } from './helpers/fresh-graph.mjs';
+import { panelFacade } from './helpers/panel-facade.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
+
+for (const name of ['setTimeout', 'setInterval']) {
+  const real = globalThis[name];
+  globalThis[name] = (fn, ms, ...args) => { const t = real(fn, ms, ...args); if (t && typeof t.unref === 'function') t.unref(); return t; };
+}
+const PANEL_IDS = [
+  'efsp-panel', 'efsp-position-tabs', 'efsp-bay-tabs', 'efsp-bay-content',
+  'efsp-new-strip-callsign', 'efsp-create-strip-btn', 'efsp-create-strip-msg',
+  'efsp-create-strip-type', 'efsp-create-strip-stereo', 'efsp-create-strip-bind',
+  'efsp-dot-command-input', 'efsp-dot-command-preview',
+  'efsp-mutation-error', 'efsp-mutation-warning', 'efsp-connection-banner',
+];
+const BAYS = [
+  { bayId: 'cd-pending', positionId: 'CD', facilityId: 'INCIRLIK', rackIds: ['main'] },
+  { bayId: 'gc-taxi-out', positionId: 'GC', facilityId: 'INCIRLIK', rackIds: ['main'] },
+  { bayId: 'lc-queue', positionId: 'LC', facilityId: 'INCIRLIK', rackIds: ['main'] },
+];
+const stripOf = (stripId, ownerPositionId, bayId) => ({
+  stripId, cid: '001', flightDataId: `fd-${stripId}`, rev: 1, stripType: 'DEPARTURE', state: 'PENDING_CLEARANCE',
+  ownerPositionId, facilityId: 'INCIRLIK', bayId, rackId: 'main', orderKey: 'V',
+  annotations: {}, flags: { offset: false, flipped: false, removeIndicator: false, highlight: null, attention: null },
+  correlation: { state: 'UNCORRELATED' }, coordination: null, tofiCoordination: null, airspaceEntry: null,
+});
+
+async function mountHeld(held) {
+  const els = {};
+  for (const id of PANEL_IDS) els[id] = domStub.makeElement(id.endsWith('-btn') ? 'button' : /type|stereo|bind/.test(id) ? 'select' : 'input');
+  const d = globalThis.document;
+  d.getElementById = (id) => els[id] || null;
+  d.createElement = domStub.makeElement;
+  d.body = domStub.makeElement('body');
+  const g = freshGraph();
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology());
+  const state = await g.import('panels/efsp/efsp-state.js');
+  const ws = await g.import('panels/efsp/efsp-ws.js');
+  const bay = await g.import('panels/efsp/bay-view.js');
+  const selection = await g.import('panels/efsp/bay/selection.js');
+  const panel = await panelFacade(g);
+  const sent = [];
+  ws.setEfspSender('_sendEfsp', () => {});
+  ws.sendEfspSetPositions('INCIRLIK', held);
+  ws.setEfspSender('sendEfspMutation', (actingPositionId, s, op) => { sent.push({ actingPositionId, stripId: s.stripId, kind: op.kind }); return 'mid'; });
+  bay._setRenderBayForTest(() => {});
+  bay._setRenderAllOpenEfspBaysForTest(() => {});
+  state.applyEfspSnapshot({
+    strips: [stripOf('cd1', 'CD', 'cd-pending'), stripOf('lc1', 'LC', 'lc-queue')],
+    flightDataList: [], positions: [], bays: BAYS, airspaces: [], correlations: [], marsa: [],
+  });
+  panel.initEfspPanel();
+  await new Promise(r => setImmediate(r));
+  const drop = (stripId) => { selection._setSelectedStripIdForTest(stripId); panel._dispatchDotCommand({ verb: 'drop', args: [] }); };
+  const posTab = (id) => els['efsp-position-tabs'].children.find(c => c.dataset && c.dataset.positionId === id);
+  return { els, sent, drop, posTab };
+}
+
+test('a dot command on a held Strip acts as its owner', async () => {
+  const m = await mountHeld(['GC', 'LC']);
+  m.drop('lc1');
+  assert.deepEqual(m.sent, [{ actingPositionId: 'LC', stripId: 'lc1', kind: 'DropStrip' }]);
+});
+
+test('two held, a Strip neither owns, no tab clicked: refused (the auto-selected first tab does not count)', async () => {
+  const m = await mountHeld(['GC', 'LC']);
+  m.drop('cd1');
+  assert.deepEqual(m.sent, []);
+  assert.match(m.els['efsp-dot-command-preview'].textContent, /GC and LC/);
+});
+
+test('two held, the controller clicked a Position tab: the command acts as it', async () => {
+  const m = await mountHeld(['GC', 'LC']);
+  for (const fn of m.posTab('LC')._listeners.click) fn({});
+  m.drop('cd1');
+  assert.deepEqual(m.sent, [{ actingPositionId: 'LC', stripId: 'cd1', kind: 'DropStrip' }]);
+});
+
+test('one held: the command acts as it', async () => {
+  const m = await mountHeld(['GC']);
+  m.drop('cd1');
+  assert.deepEqual(m.sent, [{ actingPositionId: 'GC', stripId: 'cd1', kind: 'DropStrip' }]);
+});

@@ -27,7 +27,7 @@ function secondCarrier() {
     positionClasses: Object.fromEntries(ids.map(id => [id, 'MILITARY_ATC'])),
     positionRoles: roles,
     receivers: { CV2_MARSHAL: { CV_APP: { alternate: ['CV2_APP1', 'CV2_APP2'] } } },
-    positionLetters: {}, consolidation: {}, handBack: {},
+    positionLetters: { CV2_MARSHAL: 'V', CV2_PRIFLY: 'P', CV2_APP1: '1', CV2_APP2: '2', CV2_DEP: 'D' }, consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
     dataOnly: false, aitAuthorized: false,

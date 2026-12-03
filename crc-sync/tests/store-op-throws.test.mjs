@@ -4,6 +4,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { prologue } from './helpers/control-release-fixture.mjs';
 import crcLog from '../src/log.js';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // B3 for the six stores besides the Board (docs/wip/STORE-THROWS.md; board-op-throws.test.mjs is the Board's). An op that
 // throws AFTER it wrote answers INTERNAL_ERROR (not VALIDATION_ERROR), is audited as a partial line, is persisted, and
@@ -11,9 +12,9 @@ import crcLog from '../src/log.js';
 // store's sync-seq `advance` (called when a record is written) run and then throw.
 
 prologue('store-op-throws-');
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   { airspaceId: 'MOA-THR', name: 'Throw MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 134.25 },
-] }));
+] } }));
 const { createEfsp } = await import('../src/efsp/index.js');
 const helpers = await import('./helpers/efsp-scenario.mjs');
 

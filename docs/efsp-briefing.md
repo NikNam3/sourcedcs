@@ -1844,6 +1844,22 @@ Facility (`ato/ato-origin.js`). The client reads a Strip's own carrier (`carrier
 
 **Known limit, not fixed (H192):** a controller holding two TAC_C2 Positions at once is offered no ATO import (the dialog never picks one of them silently). The squadron never staffs it that way, so there is no Position picker in the import dialog; add one if that changes.
 
+## 3Q. Facility kinds, no silent pick (DES-ROLES slice 6)
+
+No Facility, Position or Bay id is written in `crc-sync/src/efsp/**` or `panels/efsp/**`
+(`tests/no-position-ids.test.mjs`, pending list empty). The jurisdiction fallback is `efsp-airspaces.json`'s
+`fallbackFacility` (`airspace/fallback-facility.js`, `authority/fallback-owners.js`); a Bay's job is its `view`
+(`facility-schema-bays.js`, `bay-kinds.js` both sides); RANGES is `derived` on the topology; an inhibited NLA carries
+`transferTargets`. The client's acting pick is `panels/efsp/acting-pick.js`. Traps:
+1. **A test or tool that writes an airspace list** must name `fallbackFacility` (`tests/helpers/airspace-file.mjs`,
+   both keys required) or start-up refuses it.
+2. **A new Bay with a job** names its `view`; a Bay id ending `-coordination` is a convention only, nothing reads it.
+3. **Never pick the first held Position**: two candidates are a choice or a refusal (`acting-pick.js`,
+   `bay/target-picker.js`, `par-finals.js`).
+
+Known limits (`docs/wip/ROLES-S6-S7-QUESTIONS.md` Q1, Q2, Q5, Q6): scope letters may repeat across Facilities; one
+fallback for every theater; the filed-plan queue is unfiltered; runway status and frequencies show every Facility.
+
 ## 4. What's left, and the known bugs
 
 **Not built, in the guide's order.** WP7A: Incirlik's single frequency approach and PAR are built (§3J, reworked by `0117`, §3L, §3M), with the PAR panel (§3K) and its approach values (`0130`); there is **no RSU** (H149, `0126`: the tower works the pattern); the carrier Positions (L17), their panels (§3K) and the v2 prototype fixes (`0137`) have never met a real DCS ship. **Role-based Positions** (`0132`, U-ROLE-POSITIONS) are held until after v2 (S-ARCH-85): the rule tables still name literal Position ids and `DEFAULT_FACILITY_ID` is still the default of many getters; H160 lists what its resumption must fix for N airfields. WP8's §10.3 suggestion chip
@@ -2054,7 +2070,11 @@ path; `SyncedStore` for a new sequenced store; config factories and `createApp({
   splicing a file.
 - **Check the pixels in Playwright.** The reachability tests prove the wiring, not the pixels.
   `crc-desktop/e2e/` drives the real panel against a real crc-sync; `E2E_LANE=N` (0–9) moves the
-  ports, the temp state and `test-results/`, so parallel agents never share one. L2's MTR pilot walk
+  ports, the temp state and `test-results/`, so parallel agents never share one. The harness owns its whole state
+  directory (`CRCSYNC_STATE_DIR`, the facility directory in it); `E2E_FACILITY_FIXTURES=e2e/fixtures/facilities` adds
+  KONYA for `two-towers.spec.js`, which is skipped without it and fails with it if KONYA is missing. crc-sync's
+  property tests take `CRCSYNC_PROPERTY_RUNS`, and replay one case with `CRCSYNC_PROPERTY_SEED`/`CRCSYNC_PROPERTY_PATH`
+  (`tests/efsp-holdings-property.test.mjs`). L2's MTR pilot walk
   (`docs/wip/L2/`) is the model: a spec per walk, screenshots, verbatim notes.
 - **Every time a controller reads comes from the injected mission clock** (H11, `0079`): in-game
   Zulu, dated by the mission. `Date.now()` is only for storage lifetimes (log rotation) and

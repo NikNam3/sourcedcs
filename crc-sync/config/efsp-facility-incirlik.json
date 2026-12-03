@@ -102,7 +102,8 @@
         "bayId": "ops-filed",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "filed-plans"
       },
       {
         "bayId": "ops-runway-status",
@@ -114,7 +115,8 @@
         "bayId": "ops-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "CD": [
@@ -137,7 +139,8 @@
         "bayId": "cd-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "GC": [
@@ -167,7 +170,8 @@
         "bayId": "gc-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "LC": [
@@ -219,7 +223,8 @@
         "bayId": "lc-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "AP": [
@@ -261,7 +266,8 @@
         "bayId": "ap-coordination",
         "rackIds": [
           "main"
-        ]
+        ],
+        "view": "coordination"
       }
     ],
     "PAR": [

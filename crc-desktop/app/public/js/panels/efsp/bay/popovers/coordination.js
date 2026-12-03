@@ -1,7 +1,8 @@
 'use strict';
 import { forceCaps } from '../../../../force-caps.js';
 import { COORDINATION_ELIGIBLE_STATES } from '../../efsp-nla.js';
-import { getEfspFlightData, getEfspStrip, isAitAuthorizedFor } from '../../efsp-state.js';
+import { getEfspBays, getEfspFlightData, getEfspStrip, isAitAuthorizedFor } from '../../efsp-state.js';
+import { isCoordinationBayId } from '../../bay-kinds.js';
 import { sendEfspMutation } from '../../efsp-ws.js';
 import { coordinationTargetsFor, hasCoordinationTargets } from '../authority-mirror.js';
 import { _resolveActingPositionId, _swallowRepeatAdvance } from '../dispatch.js';
@@ -39,7 +40,7 @@ import { buildTargetPicker } from '../target-picker-view.js';
 export function _canProposeCoordination(strip) {
   if (!hasCoordinationTargets(strip)) return false;
   if (COORDINATION_ELIGIBLE_STATES[strip.stripType] !== strip.state) return false;
-  if (strip.bayId.endsWith('-coordination')) return false;
+  if (isCoordinationBayId(strip.bayId, getEfspBays())) return false;
   if (!strip.coordination) return true;
   return strip.coordination.state === 'REJECTED'; // ACTIVE/PROPOSED are open links; REJECTED can be retried
 }

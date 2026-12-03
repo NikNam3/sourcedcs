@@ -107,6 +107,9 @@ test('the walks of the briefing: TAC_C2 edits nothing, a signed-off session noth
   assert.equal(caps.authorityFor(['RNG1'], 'delete', range), null);
   assert.equal(caps.usingPositionFor(['TAC_C2'], app), 'TAC_C2');
   assert.equal(caps.usingPositionFor(['AP'], app), null);
+  const ranged = { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP' };
+  assert.equal(caps.usingPositionFor(['AP'], ranged), 'AP', 'no using agency: the controlling Position');
+  assert.equal(caps.controllingPositionFor(['LC', 'AP'], ranged), 'AP');
 });
 
 test('who may create, and what they may name as controlling', () => {
@@ -131,9 +134,10 @@ test('T27: OPS + CTR combined creates a CENTER MOA as CTR, whatever order the Po
   assert.equal(airspace.definitionAuthority({ positionId: 'OPS' }, 'create', GAZIPASA, deps), null);
 });
 
-test('T27: the controlling Position first, else the first creator (the server decides); OPS creates nothing (ADR 0119)', () => {
+test('T27: the controlling Position first, else the only creator (the server decides); OPS creates nothing (ADR 0119)', () => {
   assert.equal(caps.createActingPositionFor(['OPS', 'AP'], INC_RANGE), 'AP', 'the controlling Position when held');
-  assert.equal(caps.createActingPositionFor(['LC', 'OPS'], INC_RANGE), 'LC', 'else the first creator; the server refuses and names AP');
+  assert.equal(caps.createActingPositionFor(['LC', 'OPS'], INC_RANGE), 'LC', 'else the only creator; the server refuses and names AP');
+  assert.equal(caps.createActingPositionFor(['LC', 'GC'], INC_RANGE), null, 'two creators, neither named: none (DES-ROLES §8b)');
   assert.equal(caps.createActingPositionFor(['OPS'], GAZIPASA), null, 'OPS alone may create nothing');
   assert.equal(caps.createActingPositionFor(['TAC_C2'], GAZIPASA), null, 'no creator at all');
 });

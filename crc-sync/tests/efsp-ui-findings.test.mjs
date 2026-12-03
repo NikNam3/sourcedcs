@@ -6,6 +6,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { slot } from './helpers/wire-slots.mjs';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // The server half of the EFSP UI catalogue (docs/ui-findings/) — the findings
 // whose cause turned out to be in crc-sync rather than in the panel:
@@ -23,7 +24,7 @@ import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers
 
 const paths = withPaths('efsp-ui-findings-test-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({}));
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 
@@ -177,7 +178,7 @@ test('F-408: giving up the receiving Position re-sends every Strip with its new 
   const out = efsp.handleMessage(c.CD.session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: [] });
   const sent = slot(out, 'primary').strips.updated.find(s => s.stripId === strip.stripId);
   assert.ok(sent, 'the untouched Strip is in the broadcast');
-  assert.deepEqual(sent.nla, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' });
+  assert.deepEqual(sent.nla, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: ['CD'] });
 
   // Advisory only — the press is still refused server-side, with the same words.
   const refused = act(efsp, c.OPS, 'OPS', strip, { kind: 'InvokeNla' });
@@ -524,7 +525,7 @@ function linedUpAtLc(efsp, c, callsign) {
   let strip = createDeparture(efsp, c, callsign);
   strip = mustAct(efsp, c.OPS, 'OPS', strip, { kind: 'SetState', toState: 'RUNWAY_QUEUE' });
   strip = mustAct(efsp, c.OPS, 'OPS', strip, {
-    kind: 'TransferStrip', toPositionId: 'LC', bayId: 'lc-runway-queue', rackId: 'main',
+    kind: 'TransferStrip', toPositionId: 'LC', bayId: 'lc-runway-queue', rackId: 'rwy-05',
   });
   return mustAct(efsp, c.LC, 'LC', strip, { kind: 'SetState', toState: 'LUAW' });
 }

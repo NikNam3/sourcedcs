@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* An SFA Rack with no frequency takes no Strip (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md §5.2): the Rack IS the
  * flight's frequency (sfa.js), so with no SOT record for its service, or no answer at all, CreateStrip, MoveStrip,
@@ -16,7 +17,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { freshEfsp, act, mustAct } = await import('./helpers/efsp-scenario.mjs');

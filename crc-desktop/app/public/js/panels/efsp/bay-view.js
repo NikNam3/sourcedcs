@@ -7,6 +7,7 @@ import { _isPseudoBayId, _openBayContainers } from './bay/open-bays.js';
 import { _buildStripEl } from './bay/strip-element.js';
 import { _expandedStripId } from './bay/strip-expanded.js';
 import { _refreshOpsFiledIfStale, _renderOpsFiledCards } from './bay/ops-cards.js';
+import { isFiledPlansBay } from './bay-kinds.js';
 import { _efspDrag } from './bay/drag.js';
 import { _stripHasOpenPopover } from './bay/popover-portal.js';
 import { _buildBlockCell } from './bay/block-edit.js';
@@ -62,8 +63,9 @@ function _onRackHeaderClick(bayId, rackId) {
 
 export function renderBay(container, bayId) {
   if (!container) return;
-  if (bayId === 'ops-filed') {
-    _renderOpsFiledCards(container);
+  const filed = getEfspBays().find(b => b.bayId === bayId);
+  if (isFiledPlansBay(filed)) { // the filed-plan queue (its view, DES-ROLES §4.3): cards, not Strips
+    _renderOpsFiledCards(container, filed);
     _refreshOpsFiledIfStale(container);
     return;
   }

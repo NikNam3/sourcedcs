@@ -6,6 +6,7 @@ import path from 'node:path';
 import { canonical, summarize, summarizeFinalState, hashOf, checkGolden, checkGoldenSet } from './freeze-lib.mjs';
 import { resetDeterminism } from './freeze-determinism.mjs';
 import { legacyShape } from '../helpers/wire-slots.mjs';
+import { airspaceFile } from '../helpers/airspace-file.mjs';
 
 // The systematic table: ONE mutation per (Strip role x Strip state x owner variant x acting Position x op kind),
 // permitted and refused alike, driven through createEfsp({ currentTheater: () => 'Test' }).handleMessage (the real wire path) with an injected
@@ -22,9 +23,9 @@ Object.assign(process.env, {
   CRCSYNC_EFSP_MUTATION_LOG_PATH: path.join(tmp, 'mutations.jsonl'),
   CRCSYNC_EFSP_AIRSPACES_PATH: path.join(tmp, 'airspaces.json'),
 });
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   { airspaceId: 'MOA-EAST', name: 'East MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 134.25 },
-] }));
+] } }));
 
 const { createEfsp } = await import('../../src/efsp/index.js');
 const facilityConfig = (await import('../../src/efsp/facility-config.js')).createFacilityConfig();

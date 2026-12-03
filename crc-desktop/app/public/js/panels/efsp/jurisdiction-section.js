@@ -19,6 +19,7 @@ import { getEfspAirspace } from './efsp-state.js';
 import { sendEfspAirspaceMutation } from './efsp-ws.js';
 import { markEfspChanged } from './efsp-change-bus.js';
 import { isHullAnchored } from './jurisdiction-geometry.js';
+import { fallbackClause, getJurisdictionFallback } from './jurisdiction-fallback.js';
 
 // ── the model ───────────────────────────────────────────────────────────────────────────────────
 
@@ -268,6 +269,12 @@ function _openForm(record, authority, transitionAltFt) {
   return { el, close };
 }
 
+/** The section's grey explanation; whose the outside is comes from the snapshot's `fallbackFacility` (jurisdiction-fallback.js). */
+export function jurisdictionWhy(fallback = getJurisdictionFallback()) {
+  const whose = fallbackClause(fallback);
+  return `Whose airspace an aircraft is in, and what VFR gets there. Outside every area ${whose ? `${whose}, ` : 'it is '}unclassified, VFR advisories; a carrier area wins wherever it is.`;
+}
+
 /**
  * The section, or null when the theater has no jurisdiction area. Rebuilt on every panel render; an open form is the same
  * element across renders (so a field being typed in keeps its text).
@@ -282,7 +289,7 @@ export function buildJurisdictionSection(airspaces, signedOn, { transitionAltFt 
   const section = _el('div', 'jurisdiction-section');
   section.dataset.testid = 'jurisdiction-section';
   section.appendChild(_el('div', 'airspace-group', `JURISDICTION · ${areas.length}`));
-  section.appendChild(_el('div', 'airspace-field-why', 'Whose airspace an aircraft is in, and what VFR gets there. Outside every area it is CENTER\'s, unclassified, VFR advisories; a carrier area wins wherever it is.'));
+  section.appendChild(_el('div', 'airspace-field-why', jurisdictionWhy()));
   for (const rec of areas) {
     const d = rec.definition;
     const card = _el('div', 'airspace-card jurisdiction-card');

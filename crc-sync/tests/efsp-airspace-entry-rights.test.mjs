@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0119 (H134 LT-RQ13 a, H136 VQ5 a): who approves and clears a flight's entry into an airspace. The Position
 // working the Strip relays the using agency's permission (JO 7110.65BB para 9-3-1 NOTE); the using agency itself grants
@@ -16,14 +17,14 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
 
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   // CENTER controls it, Incirlik uses it: OPS is its using agency.
   { airspaceId: 'MOA-INC', name: 'Incirlik MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'INCIRLIK', workingFrequencyMhz: 134.25 },
   // No using agency: the controlling Position acts for both sides.
   { airspaceId: 'MOA-CTR', name: 'Center MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 135.5 },
   // docs/adr/0125: whose airspace it is, never a block a flight is cleared into.
   { airspaceId: 'J-INC', name: 'Incirlik jurisdiction', kind: 'JURISDICTION', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', ownerPositionIds: ['AP'], airspaceClass: 'C', altUpperFt: 28000, geometry: { source: 'CIRCLE', centre: { lat: 37, lon: 35.4 }, radiusNm: 50 } },
-] }));
+] } }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { crew, act, mustAct, airborneDeparture, DEPARTURE_FLIGHT_DATA } = await import('./helpers/efsp-scenario.mjs');

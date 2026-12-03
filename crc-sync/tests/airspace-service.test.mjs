@@ -9,12 +9,13 @@ import crcLog from '../src/log.js';
 import { until } from './helpers/wait.mjs';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
 import { fakeSot } from './helpers/fake-sot.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // /api/airspace-registry/* through createApp (docs/adr/0098 §9): auth, validation, the three routes, an idempotent
 // replay, and a connected panel session receiving the delta and the calendar. Same temp-dir setup as app-boot.test.mjs.
 const paths = withPaths('airspace-service-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 const auth = await import('../src/auth.js');
