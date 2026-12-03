@@ -73,3 +73,13 @@ image's own `config/` and avoids copying callsigns here.
 5. **No-AP fields in P2 carry no arrivals** (the plan seeds LANDED and INBOUND per field): an INBOUND belongs to AP or
    CTR, and CTR cannot hand one to an LC (question 2). AP fields carry both.
    a. (default) as is until question 2 is settled.
+
+### Supervisor on the proof lane's question 2 (the tower as HANDOFF receiver)
+
+Re-run by the supervisor: 36 pass, 1 todo (the defect). The topology offers a target that the rules then refuse, which
+is the one thing §4.2a must not do. Options:
+a. (supervisor's default, to build on `roles-s7` unless you say otherwise) start-up refuses a facility file whose
+   `arrivalFrom`/`departureHandoff`/`tofiPartners` names a Position whose role has no HANDOFF ACCEPT for a strip type that
+   handoff carries: the topology can then never offer an impossible target. No shipped behaviour changes.
+b. LC gets HANDOFF ACCEPT on ARRIVAL, so a tower-only field takes arrivals straight from Center (FAA practice at fields
+   without approach control; a rule change, yours to rule, with the FAA paragraph). (a) stays useful beside it.
