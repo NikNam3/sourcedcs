@@ -175,3 +175,20 @@ test('the filed-plan Bay\'s tab takes no drop and shows no count; a Strip in it 
   assert.ok(posTab, 'TF_OPS has a Position tab');
   assert.equal(countOf(posTab), '1', 'the one Strip outside the queue; the Strip in the queue Bay is not counted');
 });
+
+// ROLES-PLAN-S6 C8: a coordination Bay is its view: a replica waits in one whatever the Bay's id.
+test('the coordination rules read the Bay\'s view, not an id suffix', async () => {
+  const g = freshGraph();
+  const state = await g.import('panels/efsp/efsp-state.js');
+  const rules = await g.import('panels/efsp/bay/coordination-rules.js');
+  const kinds = await g.import('panels/efsp/bay-kinds.js');
+  state.applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], airspaces: [], bays: [
+    { bayId: 'tf_handoffs', positionId: 'TF_LC', facilityId: 'TESTFIELD', rackIds: ['main'], view: 'coordination' },
+    { bayId: 'lc-coordination', positionId: 'LC', facilityId: 'INCIRLIK', rackIds: ['main'] },
+  ] });
+  const replica = (bayId) => ({ stripId: 's', bayId, coordination: { state: 'INITIATED' } });
+  assert.equal(rules._isPendingCoordinationReplica(replica('tf_handoffs')), true);
+  assert.equal(rules._isPendingCoordinationReplica(replica('lc-coordination')), false, 'the suffix alone is no coordination Bay');
+  assert.equal(rules._coordinationIsReplica(replica('tf_handoffs')), true);
+  assert.equal(kinds.isCoordinationBayId('nope', state.getEfspBays()), false);
+});

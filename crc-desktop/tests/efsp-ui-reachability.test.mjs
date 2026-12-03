@@ -21,6 +21,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { freshGraph } from './helpers/fresh-graph.mjs';
+import { shippedCoordinationBays } from './helpers/coordination-bays.mjs';
 import { BLOCK_MAPS, isBlockEditable, enumSelectOptionsFor, isBooleanToggleBlock } from '../app/public/js/panels/efsp/strip-template.js';
 import { COMPACT_BLOCKS_BY_ROLE, compactBlocksFor as _compactBlocksFor } from '../app/public/js/panels/efsp/strip-fields.js';
 import { INDICATOR_ORDER } from '../app/public/js/panels/efsp/strip-alerts.js';
@@ -58,6 +59,9 @@ async function loadSandbox() {
   (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology()); // the snapshot's directory
   const namespaces = [];
   for (const m of SANDBOX_MODULES) namespaces.push(await g.import(m));
+  // The snapshot's coordination Bays make a Strip's Bay visible to the metrics client, whose flush timer would then hold
+  // the process open: the measurements are efsp-metrics-hooks.test.mjs's, so here they go nowhere.
+  (await g.import('panels/efsp/efsp-metrics-client.js'))._setEfspMetricsClientForTest({ noteSearch() {}, noteBayVisible() {}, noteStripSelected() {}, noteGesture() {}, flush() { return 0; } });
   const bayView = namespaces[0];
   const find = (name) => namespaces.find(ns => name in ns);
   return new Proxy({}, {
@@ -457,7 +461,7 @@ async function renderStrip({ strip, flightData, signedOn, airspaces = [], correl
   ({ strip, flightData } = _clearanceFromAnnotations(strip, flightData));
   sandbox.applyEfspSnapshot({
     strips: [strip, ...otherStrips], flightDataList: [flightData, ...otherStrips.map(s => ({ ...FDR, flightDataId: s.flightDataId, identity: { ...FDR.identity, callsign: s._callsign || s.flightDataId } }))],
-    positions: [], bays: [], airspaces, correlations, marsa,
+    positions: [], bays: shippedCoordinationBays(), airspaces, correlations, marsa, // the coordination Bays by their view (slice 6)
   });
   _portalRoot = sandbox.document.body;
   const el = sandbox._buildStripEl(strip);

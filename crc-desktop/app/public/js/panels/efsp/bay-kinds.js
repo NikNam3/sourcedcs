@@ -18,3 +18,8 @@ export function isCoordinationBay(bay) {
 export function filedPlansBayIds(bays) {
   return new Set((bays || []).filter(isFiledPlansBay).map(b => b.bayId));
 }
+
+/** Is the Bay `bayId` (one of `bays`, the snapshot's descriptors) a coordination Bay? False for an id `bays` does not name. */
+export function isCoordinationBayId(bayId, bays) {
+  return isCoordinationBay((bays || []).find(b => b.bayId === bayId));
+}

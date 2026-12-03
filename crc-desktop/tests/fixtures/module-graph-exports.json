@@ -612,6 +612,7 @@
   "panels/efsp/bay-kinds.js": [
    "filedPlansBayIds",
    "isCoordinationBay",
+   "isCoordinationBayId",
    "isFiledPlansBay"
   ],
   "panels/efsp/bay-view.js": [
