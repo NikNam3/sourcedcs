@@ -37,7 +37,7 @@ const COUNTS = Object.fromEntries([
   'nlaWithChoices', 'nlaHandoff', 'nlaRefusedPick', 'acceptedInTopology', 'proposedInTopology', 'notInTopology',
   'handoffToSameController', 'roleAtTwoFacilities', 'observer', 'observerActs', 'twoCarriersHeld', 'twoTacC2Held',
   'noApDeparture', 'foreignFacility', 'hatAccept', 'hatAcrossFacilities', 'setPositions', 'carrierOp', 'carrierMismatch',
-  'runwayOp', 'notHolding', 'transfer', 'pairsSame', 'pairsOther',
+  'runwayOp', 'notHolding', 'transfer', 'pairsSame', 'pairsOther', 'towerAccept',
 ].map(k => [k, 0]));
 const count = (k) => { COUNTS[k] += 1; };
 
@@ -135,9 +135,13 @@ function checkStatuses(ctx, f) {
 
 // ── one op ──
 
-/** A HANDOFF link of `acting`'s Strip runs along the topology: sender → receiver, whichever end `acting` is. */
+/**
+ * A HANDOFF link of `acting`'s Strip runs along the topology: sender → receiver, whichever end `acting` is. The direction
+ * is the sender's strip type's: a receiver's replica may be another strip type (the Marshal's recovery, docs/adr/0101).
+ */
 function linkInTopology(w, stripType, acting, c) {
-  const direction = authority.handoffDirectionOf(stripType);
+  const peer = c.mintedForCoordination ? w.efsp.boardStoreFor(c.peerFacilityId).getStrip(c.peerStripId) : null;
+  const direction = authority.handoffDirectionOf(peer ? peer.stripType : stripType);
   const [from, to] = c.mintedForCoordination ? [c.peerPositionId, acting] : [acting, c.peerPositionId];
   return w.efsp.facilityConfig.topology.handoffTargetsFor(from, direction).some(t => t.positionId === to);
 }
@@ -226,7 +230,8 @@ function runOp(ctx, op) {
       let target;
       let inTopology = op.flag && takers.length > 0;
       if (inTopology) {
-        target = pick(takers, op.b);
+        // `op.to` (the exhaustive pass's scenarios) names the topology target
+        target = (op.to && takers.find(t => t.positionId === op.to)) || pick(takers, op.b);
       } else {
         const outside = w.model.positions.filter(p => facOf(w, p) !== f && !topo.some(t => t.positionId === p));
         const mine = outside.filter(p => primaryOf(w, p) === me);
@@ -263,6 +268,7 @@ function runOp(ctx, op) {
       const sender = r.coordination.peerPositionId;
       const ack = run(ctx, sessionOf(primaryOf(w, acting)), { version: 1, type: 'efsp-mutation', clientMutationId: cmid(), actingPositionId: acting, stripId: r.stripId, baseRev: r.rev, op: { kind: 'HANDOFF', action: 'ACCEPT' } });
       assert.equal(ack.ok, true, where(ctx, 'the receiver accepts a proposed HANDOFF'));
+      if (roleOf(w, acting) === 'LC') count('towerAccept'); // Center's arrival at a field without AP (ruling 2026-12-03)
       const topo = topology.handoffTargetsFor(sender, authority.handoffDirectionOf(r.stripType));
       assert.ok(topo.some(t => t.positionId === acting), where(ctx, `${acting} is in ${sender}'s topology`));
       count('acceptedInTopology');
@@ -281,9 +287,11 @@ function runOp(ctx, op) {
       const bays = w.efsp.facilityConfig.getBaysFor(to, f).filter(b => !isCoordinationBay(b.bayId) && (!b.impliesState || b.impliesState === s.state));
       if (!bays.length) return;
       const bay = pick(bays, op.c);
+      // a Strip in a HANDOFF moves its record on the peer's Strip too (the separation ref follows the new holder, handoff-control.js)
+      const peerFacility = s.coordination && s.coordination.primitive === 'HANDOFF' ? s.coordination.peerFacilityId : null;
       run(ctx, session, { version: 1, type: 'efsp-mutation', clientMutationId: cmid(), actingPositionId: acting, stripId: s.stripId, baseRev: s.rev, op: { kind: 'TransferStrip', toPositionId: to, bayId: bay.bayId, rackId: bay.rackIds[0] } });
       count('transfer');
-      checkScope(ctx, before, f);
+      checkScope(ctx, before, f, peerFacility);
       checkStatuses(ctx, f);
       return;
     }
@@ -534,6 +542,8 @@ test('exhaustive: every role pair × {same Facility, other Facility} the world c
   scenario([{ id: 'lc', primary: ['F3_LC'] }, { id: 'ctr', primary: ['CTR'] }], [['lc', { kind: 'nla', acting: 'F3_LC' }], ['ctr', { kind: 'accept' }]]);
   // a field AP's HANDED_OFF departure to CTR (the topology's), CTR's own controller accepts
   scenario([{ id: 'ap', primary: ['F2_AP'] }, { id: 'ctr', primary: ['CTR'] }], [['ap', { kind: 'propose', acting: 'F2_AP', flag: true }], ['ctr', { kind: 'accept' }]]);
+  // a field without AP: CTR hands its arrival to the tower, which accepts (the human's ruling of 2026-12-03)
+  scenario([{ id: 'ctr', primary: ['CTR'] }, { id: 'lc', primary: ['F3_LC'] }], [['ctr', { kind: 'propose', acting: 'CTR', flag: true, to: 'F3_LC' }], ['lc', { kind: 'accept' }]]);
   // the pick of two GC, and a transfer inside the Facility
   scenario([{ id: 'cd', primary: ['F1_CD', 'F1_GC1', 'F1_GC2'] }], [['cd', { kind: 'nla', acting: 'F1_CD' }], ['cd', { kind: 'transfer', acting: 'F1_GC1' }], ['cd', { kind: 'transfer', acting: 'F1_GC2' }],
     ['cd', { kind: 'setPositions', a: facilityIds(v).indexOf('FLD1'), b: 0b11 }]]);
@@ -549,17 +559,22 @@ test('exhaustive: every role pair × {same Facility, other Facility} the world c
 });
 
 // The defect this generator found (ROLES-S6-S7-QUESTIONS, proof lane's question 2): CTR's ARRIVAL topology offered a
-// tower whose file names CTR in `arrivalFrom` and which has a Bay for the replica, but the PROPOSE refused it (LC's grant
-// takes no HANDOFF). The supervisor's default (a): such a file is refused (src/efsp/topology-grants.js), so the topology
-// never offers a target the rules refuse. The generator builds no `arrivalFrom` for a no-AP field (question 5).
-test('a tower the topology would offer CTR\'s arrival to, but whose grant takes no HANDOFF, is refused', () => {
+// tower whose file names CTR in `arrivalFrom`, but the PROPOSE refused it (LC's grant took no HANDOFF). The human ruled
+// on 2026-12-03 that the tower takes it (FAA: Center provides approach control at a field without one): every generated
+// field without AP now names CTR in its tower's arrivalFrom, and the properties above hold for it. Here, the one walk.
+test('a field without AP: CTR\'s ARRIVAL is offered to its tower, the PROPOSE is taken, the tower ACCEPTs at HANDED_TO_TOWER', () => {
   const w = buildWorld({ fields: [{ ap: false, twoGc: false, handoff: true, consolCtr: false }], carriers: 1, tacticals: 1 });
-  const cfg = w.fields[0];
-  cfg.arrivalFrom = { F1_LC: ['CTR'] };
-  cfg.bays.F1_LC.push({ bayId: 'f1-lc-inbound', rackIds: ['main'], impliesState: 'INBOUND' });
-  const answer = w.efsp.facilityConfig.setFacilityConfig(cfg, 'FLD1');
-  assert.equal(answer.ok, false);
-  assert.match(answer.detail, /arrivalFrom\.F1_LC names CTR, but F1_LC \(LC\) takes no HANDOFF/);
-  assert.ok(!handoffTargetsOf(w.efsp.facilityConfig)('CTR', 'ARRIVAL').some(t => t.positionId === 'F1_LC'), 'the topology still offers no F1_LC');
-  assert.ok(!w.efsp.snapshotFor().facilityTopology.find(f => f.facilityId === 'FLD1').positions.find(p => p.positionId === 'F1_LC').receives.includes('ARRIVAL'));
+  assert.ok(handoffTargetsOf(w.efsp.facilityConfig)('CTR', 'ARRIVAL').some(t => t.positionId === 'F1_LC'), 'offered');
+  assert.ok(w.efsp.snapshotFor().facilityTopology.find(f => f.facilityId === 'FLD1').positions.find(p => p.positionId === 'F1_LC').receives.includes('ARRIVAL'));
+  const s = w.efsp.boardStoreFor('CENTER').getAll().find(x => x.stripType === 'ARRIVAL' && x.ownerPositionId === 'CTR' && x.state === 'INBOUND');
+  assert.ok(s, 'CTR holds the field\'s arrival');
+  setPositions(w, sessionOf('ctr'), 'CENTER', ['CTR']);
+  setPositions(w, sessionOf('lc'), 'FLD1', ['F1_LC']);
+  const proposed = mutate(w, sessionOf('ctr'), 'CTR', s, { kind: 'HANDOFF', action: 'PROPOSE', toFacilityId: 'FLD1', toPositionId: 'F1_LC' }).ack;
+  assert.equal(proposed.ok, true, JSON.stringify(proposed));
+  const r = w.efsp.boardStoreFor('FLD1').getStrip(proposed.strip.coordination.peerStripId);
+  assert.equal(r.state, 'HANDED_TO_TOWER');
+  const accepted = mutate(w, sessionOf('lc'), 'F1_LC', r, { kind: 'HANDOFF', action: 'ACCEPT' }).ack;
+  assert.equal(accepted.ok, true, JSON.stringify(accepted));
+  assert.equal(accepted.strip.bayId, 'f1-lc-arrivals');
 });

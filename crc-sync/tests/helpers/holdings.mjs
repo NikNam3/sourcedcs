@@ -5,7 +5,8 @@
 // hands to CTR), `consolidation` naming CTR or not; plus 1-3 extra carriers (a hull each, alternate approach lanes) and
 // 1-2 extra tactical Facilities. `buildWorld(spec)` writes it, starts one createEfsp and seeds every field's Strips by
 // NLA: a departure at CLEARED and one at DEPARTED; an AP field also one HANDED_OFF at AP and its own arrivals, one at
-// INBOUND and one at LANDED. A field without AP has no arrival: its tower takes no HANDOFF from CTR (the todo there).
+// INBOUND and one at LANDED. A field without AP names CTR in its tower's `arrivalFrom` (the human's ruling of 2026-12-03:
+// Center provides approach control there and hands the arrival to the tower), and CTR holds one ARRIVAL at INBOUND for it.
 //
 // A HOLDING is 1-4 controllers, each Primary at 1-4 Positions of any Facilities, plus Observers (a second sign-on at a
 // held Position, efsp-ws.js). Its picks are natural numbers resolved against the world, so fast-check shrinks them.
@@ -51,7 +52,9 @@ export const opArb = (fc) => fc.record({ kind: fc.constantFrom(...OP_KINDS, 'pro
 
 // ── the world's files ──
 
-const bay = (prefix, id, impliesState) => ({ bayId: `${prefix.toLowerCase()}-${id}`, rackIds: ['main'], ...(impliesState ? { impliesState } : {}) });
+// a `*-coordination` Bay is the Position's Coordination Bay (bay-kinds.js: `view: 'coordination'`), where a replica is minted
+const bay = (prefix, id, impliesState) => ({ bayId: `${prefix.toLowerCase()}-${id}`, rackIds: ['main'], ...(impliesState ? { impliesState } : {}),
+  ...(/-coordination$/.test(id) ? { view: 'coordination' } : {}) });
 const SHIPPED_INCIRLIK = JSON.parse(fs.readFileSync(new URL('../../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
 
 /** Field `k` (1-based) of the spec: Facility FLD<k>, Positions F<k>_OPS, _CD, _GC or _GC1/_GC2, _LC, [_AP]; displayOrder 10 + k. */
@@ -99,8 +102,8 @@ export function fieldFacility(k, { ap, twoGc, handoff, consolCtr }) {
     consolidation,
     ...(twoGc ? { receivers: { [id('CD')]: { GC: gcs }, [id('LC')]: { GC: gcs } } } : {}),
     ...(ap ? { departureHandoff: { [id('AP')]: 'CTR' } } : handoff ? { departureHandoff: { [id('LC')]: 'CTR' } } : {}),
-    // An AP takes CTR's arrivals. A tower does not (no LC grant takes a HANDOFF, see the todo in efsp-holdings-property)
-    ...(ap ? { arrivalFrom: { [id('AP')]: ['CTR'] } } : {}),
+    // An AP takes CTR's arrivals; at a field without AP the tower does (LC receives a HANDOFF, civil-atc.js)
+    arrivalFrom: { [id(ap ? 'AP' : 'LC')]: ['CTR'] },
     runwayStatus: rwy,
   };
 }
@@ -216,6 +219,8 @@ function seed(w) {
       pressTo(w, create(`${lower}-ops-proposed`, 'DEPARTURE', `${p}_OPS`, `${p}HOF`), 'HANDED_OFF', i);
       create(`${lower}-ap-inbound`, 'ARRIVAL', `${p}_AP`, `${p}INB`);
       pressTo(w, create(`${lower}-ap-inbound`, 'ARRIVAL', `${p}_AP`, `${p}LND`), 'LANDED', i);
+    } else {
+      create('ctr-enroute', 'ARRIVAL', 'CTR', `${p}CTA`); // Center's arrival for the tower (the propose op hands it on)
     }
   });
   for (const f of w.fields) setPositions(w, ses, f.facility, []);
