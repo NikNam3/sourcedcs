@@ -3,7 +3,9 @@
 // Bay's only Rack; on an SFA frequency Bay the Rack of the flight's frequency; in a runway queue the end its flight data
 // names, else the active end. When no rule decides, the op is refused VALIDATION_ERROR and nothing changes: never the
 // first of several. A Rack the op does name is still checked (efsp-placement-rack.test.mjs), and CreateStrip still
-// names one.
+// names one. A drop on a Position tab names no Bay either (ruling 2026-12-03): a TransferStrip with no `bayId` goes to
+// the receiver's Bay for the state the Strip arrives in (its NLA step to that Position, a strip-type conversion, else
+// its state now), then the Rack by the rule; no such Bay, refused.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -102,7 +104,7 @@ test('during a runway change the Strip takes the end that is still active; after
   assert.deepEqual(where(efsp, after), ['LC', 'lc-runway-queue', 'rwy-23', 'RUNWAY_QUEUE']);
 });
 
-test('an arrival dropped on LC\'s Position tab (its first Bay, the runway queue) is refused for its state, not its Rack', () => {
+test('an arrival dropped on LC\'s runway-queue Bay tab is refused for its state, not its Rack', () => {
   const { efsp, c } = freshEfsp(createEfsp, STAFFED);
   for (const active of [false, true]) {
     if (active) activeRunway(efsp, '23');
@@ -198,4 +200,72 @@ test('rackByRule: a Bay of several Racks with no rule refuses and names them; a 
   assert.equal(got.rackId, undefined);
   assert.match(got.refused, /b has Racks x, y/);
   assert.deepEqual(rackByRule({ ...ctx, rules: { bayDescriptor: () => ({ bayId: 'b', rackIds: ['only'] }) } }, {}, 'b'), { rackId: 'only' });
+});
+
+const toTab = (toPositionId) => ({ kind: 'TransferStrip', toPositionId });
+
+test('Position tab: a taxiing departure dropped on LC\'s tab goes to the runway queue, on the active runway\'s Rack', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  activeRunway(efsp, '23');
+  const s = taxiing(efsp, c, null);
+  const ack = act(efsp, c.GC, 'GC', get(efsp, s), toTab('LC'));
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.deepEqual(where(efsp, s), ['LC', 'lc-runway-queue', 'rwy-23', 'RUNWAY_QUEUE']);
+});
+
+test('Position tab: with no runway to decide the Rack, the drop on LC\'s tab is refused and nothing moves', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  const s = taxiing(efsp, c, null);
+  refused(act(efsp, c.GC, 'GC', get(efsp, s), toTab('LC')), /no runway/);
+  assert.deepEqual(where(efsp, s), ['GC', 'gc-taxi-out', 'main', 'TAXI']);
+});
+
+test('Position tab: an arrival handed to tower dropped on LC\'s tab goes to lc-arrivals', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  let s = mustAct(efsp, c.AP, 'AP', null, {
+    kind: 'CreateStrip', bayId: 'ap-inbound', rackId: 'main', stripType: 'ARRIVAL',
+    flightData: { callsign: `ARR${++n}`, aircraftType: 'F16', wakeCategory: 'M', originAirport: 'LTAG' },
+  });
+  s = jumpTo(efsp, c.AP, 'AP', s, 'HANDED_TO_TOWER');
+  const ack = act(efsp, c.AP, 'AP', s, toTab('LC'));
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.deepEqual(where(efsp, s), ['LC', 'lc-arrivals', 'main', 'HANDED_TO_TOWER']);
+});
+
+test('Position tab: a Strip whose state no Bay of that Position implies is refused with the reason', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  let s = mustAct(efsp, c.OPS, 'OPS', null, {
+    kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE',
+    flightData: { ...DEPARTURE_FLIGHT_DATA, callsign: `RDY${++n}` },
+  });
+  s = jumpTo(efsp, c.OPS, 'OPS', s, 'READY');
+  s = mustAct(efsp, c.OPS, 'OPS', s, { kind: 'TransferStrip', toPositionId: 'GC', bayId: 'gc-pushback', rackId: 'main' });
+  // READY's next step is GC's own (taxi), not LC's, and LC has no Bay for READY.
+  refused(act(efsp, c.GC, 'GC', get(efsp, s), toTab('LC')), /LC has no Bay for RDY\d+ \(DEPARTURE READY\)/);
+  assert.deepEqual(where(efsp, s), ['GC', 'gc-pushback', 'main', 'READY']);
+});
+
+test('Position tab: a missed approach dropped on AP\'s tab goes back to the SFA Rack of its frequency', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  const s = onSfa(efsp, c, 'freq-3');
+  mustAct(efsp, c.AP, 'AP', get(efsp, s), { kind: 'TransferStrip', toPositionId: 'PAR', bayId: 'par-final', rackId: 'main' });
+  const ack = act(efsp, c.PAR, 'PAR', get(efsp, s), toTab('AP'));
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.deepEqual(where(efsp, s).slice(0, 3), ['AP', 'ap-sfa', 'freq-3']);
+});
+
+test('Position tab: the drop is undone back where the Strip was', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  activeRunway(efsp, '05');
+  const s = taxiing(efsp, c, null);
+  const ack = act(efsp, c.GC, 'GC', get(efsp, s), toTab('LC'));
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  assert.equal(act(efsp, c.GC, 'GC', null, { kind: 'Undo', actionId: ack.undoable.actionId }).ok, true);
+  assert.deepEqual(where(efsp, s), ['GC', 'gc-taxi-out', 'main', 'TAXI']);
+});
+
+test('a MoveStrip still names its Bay', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFFED);
+  const s = taxiing(efsp, c, null);
+  refused(act(efsp, c.GC, 'GC', get(efsp, s), { kind: 'MoveStrip' }), /no such Bay/);
 });
