@@ -211,6 +211,18 @@ test('a hand-made Strip with the callsign stops the post', () => {
   assert.equal(live(efsp, 'INCIRLIK').length, 1);
 });
 
+test('a hand-made Strip with the callsign, made after the filing and dropped, still consumes the plan', () => {
+  const { efsp } = setup();
+  const c = crew(efsp, { OPS: 'INCIRLIK' });
+  const ack = act(efsp, c.OPS, 'OPS', null, { kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: { callsign: 'VIPER11' } });
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  const [hand] = live(efsp, 'INCIRLIK');
+  const drop = act(efsp, c.OPS, 'OPS', hand, { kind: 'SetState', toState: 'DROPPED' });
+  assert.equal(drop.ok, true, JSON.stringify(drop));
+  efsp.reconcilePlans(ok([plan()]));
+  assert.equal(live(efsp, 'INCIRLIK').length, 0, 'no PROPOSED Strip for a flight that already left');
+});
+
 test('an old answer without the plan cancels nothing; the next OK answer without it cancels', () => {
   const { efsp, wallClock } = setup();
   efsp.reconcilePlans(ok([plan()]));

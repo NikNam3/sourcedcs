@@ -32,8 +32,8 @@ function createPlanPoster({ boardStoreFor, facilityIds, flightDataStore, routing
     const wallNow = wallClock.now();
     const missionNow = clock.now();
     const ids = facilityIds();
-    const { posted, handMade, facilityOf } = gatherPlanInputs({ facilityIds: ids, boardStoreFor, flightDataStore, purgeMinOf, wallNow, missionNow });
-    const actions = decidePlanActions({ answer, posted, handMade, routeField: routing.routeField, wallNow, missionNow, clockSource: clock.source });
+    const { posted, handMade, handMadeDropped, facilityOf } = gatherPlanInputs({ facilityIds: ids, boardStoreFor, flightDataStore, purgeMinOf, wallNow, missionNow });
+    const actions = decidePlanActions({ answer, posted, handMade, handMadeDropped, routeField: routing.routeField, wallNow, missionNow, clockSource: clock.source });
     const plansById = new Map();
     if (isFreshAnswer(answer)) {
       for (const p of answer.value) if (p && typeof p === 'object') plansById.set(p.id, p);

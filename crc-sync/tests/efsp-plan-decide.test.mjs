@@ -54,6 +54,24 @@ function decide(over = {}) {
 }
 const kinds = (actions) => actions.map((a) => a.kind);
 
+// Ruling I6: a hand-made DEPARTURE with the plan's callsign made after the plan was filed (or amended) consumes it at
+// that Facility, even once DROPPED. `handMadeDropped`: per Facility, callsign -> the latest such Strip's creation, wall ms.
+test('a dropped hand-made Strip made after the filing consumes the plan: no post, no skip', () => {
+  const dropped = new Map([['INCIRLIK', new Map([['VENOM11', at(18, 40)]])]]);
+  assert.deepEqual(decide({ handMadeDropped: dropped }), []);
+  const past = plan({ depTime: '1659', submittedAt: FILED_EARLY });
+  assert.deepEqual(decide({ answer: ok([past]), handMadeDropped: dropped }), []);
+});
+
+test('a dropped hand-made Strip made before the filing or amend, or at another Facility, consumes nothing', () => {
+  const before = new Map([['INCIRLIK', new Map([['VENOM11', at(18, 20)]])]]);
+  assert.deepEqual(kinds(decide({ handMadeDropped: before })), ['post']);
+  const beforeAmend = new Map([['INCIRLIK', new Map([['VENOM11', at(18, 40)]])]]);
+  assert.deepEqual(kinds(decide({ answer: ok([plan({ amendedAt: iso(at(18, 45)) })]), handMadeDropped: beforeAmend })), ['post']);
+  const elsewhere = new Map([['AKROTIRI', new Map([['VENOM11', at(18, 40)]])]]);
+  assert.deepEqual(kinds(decide({ handMadeDropped: elsewhere })), ['post']);
+});
+
 test('flight rules: V never posts', () => {
   assert.deepEqual(decide({ answer: ok([plan({ flightRules: 'V' })]) }), []);
 });

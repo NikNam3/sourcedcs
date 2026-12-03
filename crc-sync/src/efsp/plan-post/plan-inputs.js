@@ -1,18 +1,24 @@
 'use strict';
 
 // What plan-decide.js reads off the Boards (DES-V26 §3.3): every posted Strip (its flight data's planRef names it), any
-// state, DROPPED included, at every Facility, and the callsigns of the live hand-made DEPARTURE Strips per Facility.
+// state, DROPPED included, at every Facility, the callsigns of the live hand-made DEPARTURE Strips per Facility, and
+// when the DROPPED hand-made ones were made.
 // Strips of an earlier mission session are no posted entries: at the mission reset `unlinkDropped` clears the
 // `planRef.stripId` of every DROPPED posted Strip (persisted with the flight data), so a plan in its window posts again
 // after the reset and after a restart. gatherPlanInputs only reads.
 
 const { PLAN_PATHS } = require('./plan-fields');
 const { toRealMs } = require('./plan-time');
-const { normaliseCallsign } = require('./plan-decide');
+const { normaliseCallsign } = require('./plan-post-rule');
 const { resolveTimeChain } = require('../time-chains');
 
 const { SYSTEM_ACTOR: SYSTEM } = require('../plan-ref');
 const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+
+const mapOf = (map, key) => {
+  if (!map.has(key)) map.set(key, new Map());
+  return map.get(key);
+};
 
 /** When a controller last changed the Strip, in wall ms, or null (a system write or none). */
 function controllerEditWall(strip, wallNow, missionNow) {
@@ -45,11 +51,14 @@ function entryOf(strip, fd, facilityId, purgeMin, wallNow, missionNow) {
  * @param {(facilityId: string) => number} d.purgeMinOf the Facility's planPurgeMin
  * @param {number} d.wallNow
  * @param {number} d.missionNow
- * @returns {{posted: object[], handMade: Map<string, Set<string>>, facilityOf: Map<string, string>}}
+ * @returns {{posted: object[], handMade: Map<string, Set<string>>, handMadeDropped: Map<string, Map<string, number>>,
+ *   facilityOf: Map<string, string>}} `handMadeDropped`: per Facility, callsign -> the latest DROPPED hand-made
+ *   DEPARTURE's creation in wall ms
  */
 function gatherPlanInputs({ facilityIds, boardStoreFor, flightDataStore, purgeMinOf, wallNow, missionNow }) {
   const posted = [];
   const handMade = new Map();
+  const handMadeDropped = new Map();
   const facilityOf = new Map();
   for (const facilityId of facilityIds) {
     const board = boardStoreFor(facilityId);
@@ -64,14 +73,24 @@ function gatherPlanInputs({ facilityIds, boardStoreFor, flightDataStore, purgeMi
         facilityOf.set(strip.stripId, facilityId);
         continue;
       }
-      if (strip.state === 'DROPPED' || strip.stripType !== 'DEPARTURE') continue;
+      if (strip.stripType !== 'DEPARTURE') continue;
       const callsign = normaliseCallsign(fd.identity && fd.identity.callsign);
       if (!callsign) continue;
+      if (strip.state === 'DROPPED') {
+        // A posted Strip unlinked at a mission reset is not hand-made. An earlier session's drop is filed by the
+        // roll-over sweep (archiver.js), so a DROPPED Strip still on a Board is this session's.
+        if (fd.planRef) continue;
+        const createdWall = toRealMs(strip.createdAt, wallNow, missionNow);
+        if (!Number.isFinite(createdWall)) continue;
+        const made = mapOf(handMadeDropped, facilityId);
+        if (!(made.get(callsign) >= createdWall)) made.set(callsign, createdWall);
+        continue;
+      }
       if (!handMade.has(facilityId)) handMade.set(facilityId, new Set());
       handMade.get(facilityId).add(callsign);
     }
   }
-  return { posted, handMade, facilityOf };
+  return { posted, handMade, handMadeDropped, facilityOf };
 }
 
 /**

@@ -20,9 +20,12 @@
 // Per plan, only on a fresh answer: `post` an I/Y/Z plan never posted (no planRef with its id at any Facility, in any
 // state, DROPPED included, but a re-route's dropped Strip), routed to a Facility's own field (not a pickup, which is §4),
 // from `leadMin` before its real P-time until `purgeMin` after it, unless a live Strip at that Facility has its callsign
-// (a hand-made one, another plan's under the plan's or its own callsign, or one posted earlier in this decision).
+// (a hand-made one, another plan's under the plan's or its own callsign, or one posted earlier in this decision), or a
+// hand-made DEPARTURE with its callsign made there after the plan was filed was dropped (the flight was worked by hand).
+// A plan that would post but is already past its purge time is a `skip`, which the poster logs once.
 
 const { realDepartureMs, toMissionMs, toRealMs, RESHIFT_MS } = require('./plan-time');
+const { postFor, hasPassed, normaliseCallsign, setOf } = require('./plan-post-rule');
 const { planChanges } = require('./plan-fields');
 const { PLAN_OWNED_STATES, GONE_VERSION, sameVersion } = require('../plan-ref');
 const { planVersionOf } = require('./plan-version');
@@ -31,21 +34,10 @@ const { DEPARTURE_STATES } = require('../authority/strip-types/departure');
 const MIN = 60000;
 /** A purge waits this long after a controller's last edit of the Strip. */
 const EDIT_GRACE_MS = 5 * MIN;
-const POSTED_RULES = Object.freeze(['I', 'Y', 'Z']);
 const BEFORE_DEPARTURE = Object.freeze(DEPARTURE_STATES.slice(0, DEPARTURE_STATES.indexOf('DEPARTED')));
 const WALL = 'WALL';
 /** The retire reason of a re-route's cancel: board/plan-system.js stamps `planRef.rerouted`, so it is not "posted". */
 const REROUTED = 'PLAN_REROUTED';
-
-/** A callsign as the one-Strip-per-callsign rule compares it: upper case, no spaces. */
-function normaliseCallsign(callsign) {
-  return String(callsign == null ? '' : callsign).replace(/\s+/g, '').toUpperCase();
-}
-
-const setOf = (map, key) => {
-  if (!map.has(key)) map.set(key, new Set());
-  return map.get(key);
-};
 
 /** Whether an answer is fresh: OK, not old, with a value. Only a fresh answer posts, amends or cancels. */
 const isFreshAnswer = (answer) => !!answer && answer.state === 'OK' && !answer.old && Array.isArray(answer.value);
@@ -164,40 +156,6 @@ function timeActions(entry, realDep, { wallNow, missionNow, clockSource }) {
 }
 
 /**
- * A `post` for a plan, or null. `postedIds`: Map<planId, Set<stripId>> of the plans' posted Strips (any state and
- * Facility, a re-route's drop left out); `leaving`: the stripId a re-route is judging the post without.
- * `livePosted`: Map<facilityId, Set<callsign>> of live posted Strips, to which a post adds its own callsign.
- */
-function postFor(plan, { postedIds, livePosted, handMade, routeField, wallNow, missionNow }, leaving = null) {
-  if (plan.id == null || !POSTED_RULES.includes(plan.flightRules)) return null;
-  const strips = postedIds.get(plan.id);
-  if (strips && [...strips].some((id) => id !== leaving)) return null;
-  const route = routeField(plan.depAerodrome);
-  if (!route || route.pickup) return null;
-  const realDepMs = realDepartureMs(plan);
-  if (realDepMs === null) return null;
-  if (wallNow < realDepMs - route.leadMin * MIN || wallNow >= realDepMs + route.purgeMin * MIN) return null;
-  const callsign = normaliseCallsign(plan.aircraftId);
-  if (!callsign) return null;
-  for (const taken of [handMade && handMade.get(route.facilityId), livePosted.get(route.facilityId)]) {
-    if (taken && taken.has(callsign)) return null;
-  }
-  setOf(livePosted, route.facilityId).add(callsign); // a second plan with this callsign waits
-  return { kind: 'post', plan, route, realDepMs, missionDepMs: toMissionMs(realDepMs, wallNow, missionNow) };
-}
-
-/**
- * Whether a plan that would post (I/Y/Z, never posted, routed to a Facility's own field) is already past its purge time:
- * it never posts, and the poster says so once (DES-V26 §3.2; the web form warns before such a plan is filed).
- */
-function hasPassed(plan, { postedIds, routeField, wallNow }) {
-  if (plan.id == null || !POSTED_RULES.includes(plan.flightRules) || postedIds.has(plan.id)) return false;
-  const route = routeField(plan.depAerodrome);
-  const realDepMs = route && !route.pickup ? realDepartureMs(plan) : null;
-  return realDepMs !== null && wallNow >= realDepMs + route.purgeMin * MIN;
-}
-
-/**
  * @param {object} d
  * @param {{state: string, value?: object[], old?: boolean}|null} d.answer the `flight-plans.dd1801` answer
  * @param {Array<{stripId: string, state: string, flightDataId: string, facilityId: string, purgeMin: number,
@@ -208,18 +166,20 @@ function hasPassed(plan, { postedIds, routeField, wallNow }) {
  *   P-time on the Strip (timeInputs, what a reshift moves), `shownDepUtc` Block 6's (time-chains.js); `fields` are its flight data's
  *   values at the plan's paths (plan-fields.js), `purgeMin` its Facility's; a stamped takeoff reshifts nothing
  * @param {Map<string, Set<string>>} d.handMade normalised callsigns of live DEPARTURE Strips without a planRef, per Facility
+ * @param {Map<string, Map<string, number>>} [d.handMadeDropped] per Facility, normalised callsign -> the wall ms the latest
+ *   DROPPED hand-made DEPARTURE Strip with it was made (a Strip made after the plan was filed consumes it, ruling I6)
  * @param {(field: string) => object|null} d.routeField plan-routing.js's
  * @param {number} d.wallNow
  * @param {number} d.missionNow
  * @param {string} d.clockSource the mission clock's source; 'WALL' reshifts nothing
  * @returns {object[]} actions: post, amend, note, cancel, purge, reshift, skip (`kind`; a skip is a plan past its time)
  */
-function decidePlanActions({ answer, posted, handMade, routeField, wallNow, missionNow, clockSource }) {
+function decidePlanActions({ answer, posted, handMade, handMadeDropped = new Map(), routeField, wallNow, missionNow, clockSource }) {
   const isFresh = isFreshAnswer(answer);
   const plans = isFresh ? answer.value.filter((p) => p && typeof p === 'object') : [];
   const byId = new Map(plans.map((p) => [p.id, p]));
   const entries = (posted || []).filter((e) => e && e.planRef);
-  const index = { ...indexPosted(entries), handMade, routeField, wallNow, missionNow };
+  const index = { ...indexPosted(entries), handMade, handMadeDropped, routeField, wallNow, missionNow };
   const handled = new Set();
   const tryPost = (plan, stripId) => {
     const post = postFor(plan, index, stripId);
