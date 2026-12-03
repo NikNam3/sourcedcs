@@ -26,5 +26,8 @@
     "express-rate-limit": "^7.2.0",
     "sot-client": "file:../sot-client",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
   }
 }
