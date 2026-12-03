@@ -14,6 +14,7 @@ import { renderCarrierBanner } from '../carrier-panel.js';
 import { getEfspPosition } from '../efsp-state.js';
 import { isCombinedAtLocal, formatFrequencies } from '../combination-rules.js';
 import { releaseWaitingMark } from '../release/release-tab-mark.js';
+import { filedPlansBayIds, isFiledPlansBay } from '../bay-kinds.js';
 
 // Search Bay (guide §4.3 rule 2, defect D2 — "the longest ground-control
 // dwells occurred searching the Pending bay"). A client-local pseudo-Bay,
@@ -186,7 +187,7 @@ function _renderBayTabs() {
   _bayTabsEl.innerHTML = '';
   for (const bay of bays) {
     const isSearchBay = bay.bayId.endsWith('-search');
-    const isOpsFiledBay = bay.bayId === 'ops-filed';
+    const isOpsFiledBay = isFiledPlansBay(bay);
     const isWithBay = !!bay.withOthers;
     const tab = document.createElement('button');
     const unseen = !isSearchBay ? unseenEfspArrivalsInBay(bay.bayId) : 0;
@@ -271,7 +272,8 @@ function _stripCountForBay(bayId) {
 }
 
 function _stripCountForPosition(positionId) {
-  return _liveStrips().filter(s => s.ownerPositionId === positionId && !String(s.bayId).endsWith('-search') && s.bayId !== 'ops-filed').length;
+  const filed = filedPlansBayIds(getEfspBays());
+  return _liveStrips().filter(s => s.ownerPositionId === positionId && !String(s.bayId).endsWith('-search') && !filed.has(s.bayId)).length;
 }
 
 /** crc-sync docs/adr/0105: a Position's frequencies where the Position is named, and a combined one says so. Runs after every _fillTabLabel of a Position tab, which rebuilds the label. */

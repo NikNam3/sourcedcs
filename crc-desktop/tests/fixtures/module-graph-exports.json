@@ -605,6 +605,11 @@
    "isArHighlighted",
    "refreshArHighlight"
   ],
+  "panels/efsp/bay-kinds.js": [
+   "filedPlansBayIds",
+   "isCoordinationBay",
+   "isFiledPlansBay"
+  ],
   "panels/efsp/bay-view.js": [
    "_isProtectedStripEl",
    "_setRenderAllOpenEfspBaysForTest",
