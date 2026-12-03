@@ -29,6 +29,8 @@ const ALLOWED = {
   'crc-sync/src/efsp/authority/strip-types/arrival.js': 'the ARRIVAL Role family: its own states, owners and NLA',
   'crc-sync/src/efsp/authority/strip-types/overflight.js': 'the OVERFLIGHT Role family: its own states, owners, NLA and replica/sender states',
   'crc-sync/src/efsp/authority/positions/carrier.js': 'replicaOnReceipt is keyed by Role (ARRIVAL at INBOUND is minted a MARSHAL Strip at IN_STACK at the Marshal, ADR 0101)',
+  'crc-sync/src/efsp/authority/positions/civil-atc.js': 'replicaOnReceipt is keyed by Role and strip type (an ARRIVAL at INBOUND reaches the tower as HANDED_TO_TOWER, ruling 2026-12-03)',
+  'crc-sync/src/efsp/topology-grants.js': 'comments only (a tower holding an OVERFLIGHT at INBOUND, strip type named); the code reads replicaOnReceipt and the state owners per strip type',
   'crc-sync/src/efsp/authority/positions/incirlik-military.js': 'ownsStates is keyed by Role ({ ARRIVAL: [\'INBOUND\'] })',
   'crc-sync/src/efsp/board/ops/invoke-nla.js': 'comments only (moved from board-store.js); the transitions come from the Role family tables',
   'crc-sync/src/efsp/board/strip-ops.js': 'comments only (moved from board-store.js)',

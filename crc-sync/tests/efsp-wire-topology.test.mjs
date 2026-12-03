@@ -19,7 +19,7 @@ const ALL_THREE = ['DEPARTURE', 'ARRIVAL', 'OVERFLIGHT'];
 const CV_RING = (self, others) => [self, others];
 const SHIPPED = [
   { facilityId: 'INCIRLIK', displayOrder: 1, derived: false,
-    positions: [P('OPS'), P('CD'), P('GC'), P('LC'), P('AP', 'AP', ALL_THREE), P('PAR')],
+    positions: [P('OPS'), P('CD'), P('GC'), P('LC', 'LC', ['ARRIVAL']), P('AP', 'AP', ALL_THREE), P('PAR')], // LC: its arrivals Bay holds CTR's ARRIVAL (ruling 2026-12-03); no arrivalFrom offers it here
     departureHandoff: { AP: ['CTR'] }, arrivalFrom: { AP: ['CTR'] }, tofiPartners: {},
     consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {}, approachButtons: {} },
   { facilityId: 'CENTER', displayOrder: 2, derived: false, positions: [P('CTR', 'CTR', ALL_THREE)],

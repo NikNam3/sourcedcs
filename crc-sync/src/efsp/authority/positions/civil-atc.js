@@ -13,7 +13,10 @@ const PERMISSIONS = {
   // docs/adr/0146: every Position that works traffic holds the VFR strip's actions (VFR_OP_KINDS); OPS works none.
   [ROLES.CD]:  new Set([...NON_CREATE_OPS, 'CreateStrip', ...FORMATION_OP_KINDS, ...VFR_OP_KINDS]), // H164 FT-Q2 a: CD originates a DEPARTURE
   [ROLES.GC]: new Set([...NON_CREATE_OPS, ...FORMATION_OP_KINDS, ...VFR_OP_KINDS]),
-  [ROLES.LC]: new Set([...NON_CREATE_OPS, ...FORMATION_OP_KINDS, ...PATTERN_OP_KINDS, ...VFR_OP_KINDS]), // docs/adr/0126: the tower works the pattern
+  // docs/adr/0126: the tower works the pattern. The human's ruling of 2026-12-03 (ROLES-S6-S7-QUESTIONS, proof lane item 2):
+  // at a field with no approach control the Center hands its arrival to the tower (JO 7110.65 / 7210.3, `arrivalFrom` is
+  // the letter of agreement), so LC RECEIVES a HANDOFF; COORDINATION_ACTIONS below narrows it to the receiver's actions.
+  [ROLES.LC]: new Set([...NON_CREATE_OPS, 'HANDOFF', 'ControlRelease', ...FORMATION_OP_KINDS, ...PATTERN_OP_KINDS, ...VFR_OP_KINDS]),
   // AP deliberately excludes TOFI even though it otherwise gets the full
   // OP_KINDS set — guide §4.1's own Position table lists TOFI only for CTR
   // among the ATC Positions built so far; AP is not on TOFI's ATC side.
@@ -109,6 +112,26 @@ const NON_OWNER_BLOCK_WRITES = [
   { blockId: '3G', stripType: 'DEPARTURE', positions: [ROLES.OPS] },
 ];
 
+/**
+ * The actions of a coordination op kind a role may use where its grant is narrower than the kind (docs/adr/0101; the
+ * carrier Marshal's row is the pattern). LC answers a HANDOFF, marks it checked in and asks for a ControlRelease; it
+ * PROPOSEs and CANCELs none: its DEPARTED press's HANDOFF is the topology's, run past the grant (nla-handoff.js).
+ */
+const COORDINATION_ACTIONS = {
+  [ROLES.LC]: {
+    HANDOFF: ['ACCEPT', 'REJECT', 'CHECKED_IN'],
+    ControlRelease: ['REQUEST'],
+  },
+};
+
+/**
+ * What a replica is minted as at a role whose state differs from the sender's (docs/adr/0101 DR-3): the Center's ARRIVAL
+ * at INBOUND reaches the tower as HANDED_TO_TOWER, the state LC owns (ARRIVAL_STATE_OWNERS); INBOUND is AP's and CTR's.
+ */
+const REPLICA_ON_RECEIPT = {
+  [ROLES.LC]: { ARRIVAL: { INBOUND: { stripType: 'ARRIVAL', state: 'HANDED_TO_TOWER' } } },
+};
+
 const family = {
   family: 'civil-atc',
   roles: [ROLES.OPS, ROLES.CD, ROLES.GC, ROLES.LC, ROLES.AP, ROLES.CTR],
@@ -124,6 +147,8 @@ const family = {
     ...Object.fromEntries([ROLES.CD, ROLES.GC, ROLES.LC, ROLES.AP, ROLES.CTR].map(role => [role, { create: 'OWN', edit: 'OWN', delete: 'OWN', use: false }])),
   },
   nonOwnerBlockWrites: NON_OWNER_BLOCK_WRITES,
+  coordinationActions: COORDINATION_ACTIONS,
+  replicaOnReceipt: REPLICA_ON_RECEIPT,
   // TOFI's ATC side (guide §4.1): CTR only, not AP. Its counterparts are the MRU roles, in another Facility.
   tofiCounterparts: {
     [ROLES.CTR]: [ROLES.TAC_C2, ROLES.GCI],
