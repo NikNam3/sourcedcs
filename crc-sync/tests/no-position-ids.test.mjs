@@ -1,7 +1,8 @@
 // DES-ROLES §2, §4.2 (docs/wip/ROLES-PLAN-S2.md Task 7): a rule in crc-sync/src/efsp names a role (ROLES.X, [ROLES.X]),
 // never a Position id. Position ids belong in the facility files and in tests.
 //
-// Every .js under src/efsp/** and crc-desktop/app/public/js/panels/efsp/** (keyed 'panels/efsp/<rel>') is scanned with its comments stripped. A hit is:
+// Every .js under crc-sync/src/** (keyed 'src/<rel>') and crc-desktop/app/public/js/** (keyed 'public/js/<rel>') is
+// scanned with its comments stripped (all of both since slice 7 P4; slices 2-6 scanned src/efsp and panels/efsp). A hit is:
 //   - a quoted Position id of any shipped facility file, or a quoted role name ('X', "X", `X`);
 //   - an unquoted object key `X:` with X as above (outside strings);
 //   - a quoted Facility id of a shipped file, or 'RANGES';
@@ -18,15 +19,25 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { ROLE_NAMES } = require('../src/efsp/authority/roles.js');
 
-const SRC = path.join(import.meta.dirname, '../src/efsp');
-// The client's EFSP panels (DES-ROLES §6 slice 4): its files are keyed 'panels/efsp/<rel>', which no server path is.
-const CLIENT = path.join(import.meta.dirname, '../../crc-desktop/app/public/js/panels/efsp');
-const CLIENT_PREFIX = 'panels/efsp/';
+// All of crc-sync/src (keyed 'src/<rel>') and the client's renderer js (keyed 'public/js/<rel>'), DES-ROLES §7 (slice 7 P4).
+const SRC = path.join(import.meta.dirname, '../src');
+const SRC_PREFIX = 'src/';
+const CLIENT = path.join(import.meta.dirname, '../../crc-desktop/app/public/js');
+const CLIENT_PREFIX = 'public/js/';
 const CONFIG = path.join(import.meta.dirname, '../config');
 const MARKER = 'not a Position id';
+// Words of another scheme that are spelled like a Facility id or a role (file -> the words, and why). A hit of one of
+// these words in its file is not a hit; any other word there still is. Each word must still occur in its file.
+const SCHEME_WORDS = {
+  'src/radars.js': [['TACTICAL'], 'a radar kind\'s draw scheme (ATC or TACTICAL, ADR 0088), not the TACTICAL Facility'],
+  'src/surveillance/presentation.js': [['TACTICAL'], 'the contact\'s draw scheme (ADR 0088), not the TACTICAL Facility'],
+  'public/js/geojson.js': [['TACTICAL'], 'the contact\'s draw scheme on the map feature (ADR 0088)'],
+  'public/js/dock-handle.js': [['CARRIER', 'PAR'], 'the dock panel titles (the CARRIER and PAR panels), not a Facility or a Position'],
+  'public/js/panels/radar-panel.js': [['CARRIER'], 'a radar type\'s label in the radar list (a carrier\'s radar), not the CARRIER Facility'],
+};
 const ALLOW = {
-  'authority/roles.js': 'the role vocabulary: the one place a role is written as a string',
-  'panels/efsp/roles.js': 'the client mirror of the role vocabulary',
+  'src/efsp/authority/roles.js': 'the role vocabulary: the one place a role is written as a string',
+  'public/js/panels/efsp/roles.js': 'the client mirror of the role vocabulary',
 };
 // file (relative to src/efsp, or 'panels/efsp/<rel>' for the client) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {
@@ -133,18 +144,19 @@ function hitsIn(src) {
 }
 
 /** The scanned file -> its key in ALLOW and PENDING. */
-const absOf = (rel) => rel.startsWith(CLIENT_PREFIX) ? path.join(CLIENT, rel.slice(CLIENT_PREFIX.length)) : path.join(SRC, rel);
+const absOf = (rel) => rel.startsWith(CLIENT_PREFIX) ? path.join(CLIENT, rel.slice(CLIENT_PREFIX.length)) : path.join(SRC, rel.slice(SRC_PREFIX.length));
 
 function scan() {
   const byFile = {};
   const files = [
-    ...walk(SRC).map(f => [f, path.relative(SRC, f)]),
+    ...walk(SRC).map(f => [f, SRC_PREFIX + path.relative(SRC, f)]),
     ...walk(CLIENT).map(f => [f, CLIENT_PREFIX + path.relative(CLIENT, f)]),
   ];
   for (const [f, relRaw] of files) {
     const rel = relRaw.split(path.sep).join('/');
     if (ALLOW[rel]) continue;
-    const hits = hitsIn(fs.readFileSync(f, 'utf8'));
+    const words = SCHEME_WORDS[rel] ? SCHEME_WORDS[rel][0] : [];
+    const hits = hitsIn(fs.readFileSync(f, 'utf8')).filter(h => !words.some(w => new RegExp(`^\\d+: (['"\`])${w}\\1$`).test(h))); // quoted only: a key X: is still a hit
     if (hits.length) byFile[rel] = hits;
   }
   return byFile;
@@ -176,7 +188,7 @@ test('the comment stripper keeps code and strings, and drops only comments', () 
   assert.deepEqual(hitsIn(src), ["1: 'GC'", '2: AP:', "3: 'CD'", "4: 'OPS'", '5: "CTR"', "9: 'TAC_C2'"]);
 });
 
-test('no Position id or role string in crc-sync/src/efsp or the client\'s panels/efsp outside the allow-list and the pending list (DES-ROLES §2)', () => {
+test('no Position id or role string in crc-sync/src or the client\'s public/js outside the allow-list and the pending list (DES-ROLES §2, §7)', () => {
   const byFile = scan();
   const unexpected = Object.entries(byFile).filter(([f]) => !PENDING[f]).flatMap(([f, hits]) => hits.map(h => `${f}:${h}`));
   assert.deepEqual(unexpected, [], 'name a role (ROLES.X, [ROLES.X]) and look the acting Position\'s role up instead');
@@ -188,5 +200,18 @@ test('no Position id or role string in crc-sync/src/efsp or the client\'s panels
 });
 
 test('the allow-list and the pending list name files that exist', () => {
-  for (const rel of [...Object.keys(ALLOW), ...Object.keys(PENDING)]) assert.ok(fs.existsSync(absOf(rel)), rel);
+  for (const rel of [...Object.keys(ALLOW), ...Object.keys(PENDING), ...Object.keys(SCHEME_WORDS)]) assert.ok(fs.existsSync(absOf(rel)), rel);
+});
+
+test('every scheme word still occurs, quoted, in its file (the allow-list only shrinks)', () => {
+  for (const [rel, [words, reason]] of Object.entries(SCHEME_WORDS)) {
+    assert.ok(reason, `${rel}: say why`);
+    const { code } = strip(fs.readFileSync(absOf(rel), 'utf8'));
+    for (const w of words) assert.ok(new RegExp(`(['"\`])${w}\\1`).test(code), `${rel} no longer has '${w}': take it off SCHEME_WORDS`);
+  }
+});
+
+test('the scan covers all of crc-sync/src and the client\'s public/js', () => {
+  assert.ok(walk(SRC).some(f => f.endsWith(path.join('src', 'radars.js'))), 'outside src/efsp');
+  assert.ok(walk(CLIENT).some(f => f.endsWith(path.join('js', 'dock-handle.js'))), 'outside panels/efsp');
 });
