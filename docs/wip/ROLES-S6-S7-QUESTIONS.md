@@ -133,3 +133,26 @@ a. (supervisor's default, to build on `roles-s7` unless you say otherwise) start
    handoff carries: the topology can then never offer an impossible target. No shipped behaviour changes.
 b. LC gets HANDOFF ACCEPT on ARRIVAL, so a tower-only field takes arrivals straight from Center (FAA practice at fields
    without approach control; a rule change, yours to rule, with the FAA paragraph). (a) stays useful beside it.
+
+## From lane roles-s7
+
+1. **What the topology-grants check covers** (task 2, the supervisor's default (a)). Only `departureHandoff` and
+   `arrivalFrom`: they are the keys `handoffTargetsFor` reads. `tofiPartners` offers a TOFI, not a HANDOFF, and is
+   already checked against `TOFI_COUNTERPARTS`; `consolidation` hands a hat. An entry is refused only when the target
+   could hold the replica of a strip type that direction carries (`canReceive`, what `handoffTargets` actually offers)
+   and its grant has no HANDOFF ACCEPT; an entry naming a tower with no Bay for the replica starts, since nothing is
+   ever offered there. a. (default, done) as described. b. refuse any such entry, offered or not.
+2. **The client's `coordination-bays.mjs` went, but its job stayed** (task 1): one reachability test needs the shipped
+   Coordination Bays as snapshot descriptors. They now come from the server's own `getAllBays` (`shippedCoordinationBays`
+   in `tests/helpers/topology-fixture.mjs`), not a file read with a suffix rule. a. (default, done). b. keep the file.
+3. **The KONYA fixture is a written-out file** (`crc-desktop/e2e/fixtures/facilities/efsp-facility-konya.json`), made
+   once from `airfieldFacility('KONYA', 'KONYA', 100, 'LTAN')` with GC split into KONYA_GC1/KONYA_GC2 (letters G and H),
+   `receivers` for KONYA_CD, KONYA_LC and KONYA_PAR to GC, KONYA_AP's consolidation `['CTR']`, and Incirlik's `_comment`
+   keys stripped. It does not follow later changes to the shipped Incirlik; `crc-sync/tests/e2e-facility-fixtures.test.mjs`
+   fails when it no longer starts. a. (default) a file, as the plan says. b. generate it at harness start.
+4. **The worktree had no `sot/node_modules`**, so the harness SOT could not start; I linked it to main's (untracked,
+   ignored), like the other links. Nothing committed. Say if it should be removed.
+5. **`CLAUDE.md` edited twice**: the airspace list's `fallbackFacility` (slice 6) and the id scan's widened roots plus
+   the topology-grants refusal (slice 7). a. (default, done). b. leave CLAUDE.md to the supervisor.
+6. **The scan's scheme words**: `'ATC'` is no Position, role or Facility id, so it is not a hit and not listed; the
+   list is the five files the widened scan actually hit, each word pinned to still occur there.

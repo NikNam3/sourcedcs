@@ -15,6 +15,11 @@
  * `win.loadURL('http://localhost:' + wsPort)` — the window is a Chrome tab
  * pointed at app/server.js. So this drives exactly the same page the app does,
  * with no Electron-specific machinery.
+ *
+ * The harness's variables: E2E_LANE (0-19, the ports, state directory and test-results/), E2E_STEREO_ROUTES (a stereo
+ * table, or `none`), E2E_FACILITY_FIXTURES (a directory of extra facility files, e.g. e2e/fixtures/facilities for
+ * two-towers.spec.js), E2E_REUSE_SERVERS (run-order.js). crc-sync's state is the run's own directory, never the
+ * checkout's crc-sync/state/ (e2e/helpers/harness-env.js).
  */
 
 const path = require('path');

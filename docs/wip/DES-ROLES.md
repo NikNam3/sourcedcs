@@ -223,6 +223,32 @@ scan's pending list is empty, pinned so, and it knows every shipped Bay id. Wire
 stand-ins `withDerived` and `coordination-bays.mjs` are gone (tests read the server's own topology and `getAllBays`).
 RUNBOOK: "Ids in a new file", "The jurisdiction fallback", "Racks".
 
+**Slice 7's proof is done; its release is not** (branch `roles-s7`, 2026-12-03, plan `docs/wip/ROLES-PLAN-S7.md`; the
+gates, prod's `state/` check and the push, R1-R4, are the supervisor's and still open). Each §7 bullet has its test:
+
+| §7 bullet | covered by |
+|---|---|
+| TESTFIELD by a file only | `efsp-departure-handoff.test.mjs`, `efsp-nla-receivers.test.mjs` |
+| two Positions of one role, `receivers`, the picker | `efsp-receivers.test.mjs`, `efsp-nla-receivers.test.mjs`; client `efsp-transfer-choices`, `target-picker`; in the UI `two-towers.spec.js` (KONYA_CD's CLEARED asks which GC, nothing preselected) |
+| N ≥ 10 generated files | `efsp-fifty-facilities.test.mjs` (50 files, seeded `displayOrder` and names, a departure on the first, middle and last) |
+| properties over generated holdings (H156) | `efsp-holdings-property.test.mjs` (fast-check; Board scope, NLA status, topology only, holding, every role pair, each case counted > 0; mutation-checked) |
+| two carrier and two tactical Facilities | `efsp-two-carriers.test.mjs`, `efsp-two-carriers-delivery.test.mjs` (delivery through `WsHub#deliverEfsp`, ADR 0080's read scope) |
+| HANDOFF outside the topology refused | `efsp-handoff-topology.test.mjs`; the topology never offers a target the rules refuse: `efsp-topology-grants.test.mjs` |
+| the ADR 0132 holding walk, a server test per row | `efsp-holding-walk.test.mjs` |
+| the two-tower rows as a Playwright spec | `crc-desktop/e2e/two-towers.spec.js` (KONYA_LC + LC, + AP, + CTR), run with `E2E_FACILITY_FIXTURES=e2e/fixtures/facilities` |
+| the scans | `no-position-ids.test.mjs` over all of `crc-sync/src` and `crc-desktop/app/public/js` (pending list empty, Bay ids, a reasoned list of scheme words), `no-default-facility.test.mjs` |
+| walk at depth 4 | R1 (the supervisor's) |
+
+Its calls: ADR 0162's auto-accept wins over ADR 0132's "LC + CTR needs both presses" (pinned; ADR 0132's table is
+stale there). The tower as a HANDOFF receiver (the proof lane's todo) is fixed by the supervisor's default (a):
+start-up refuses a file whose `departureHandoff` or `arrivalFrom` would offer a Strip to a Position that can hold the
+replica but takes no HANDOFF (`topology-grants.js`); `tofiPartners` and `consolidation` offer no HANDOFF and are not
+checked; whether LC takes arrivals straight from CTR at a field without approach control (option b) is the human's.
+Board deltas still reach every ALL-scope session (ADR 0080); only an OWNED session is filtered. The Playwright harness
+owns its whole state directory (`CRCSYNC_STATE_DIR`, the facility directory inside it); `E2E_FACILITY_FIXTURES` adds
+facility files at the first boot and after every reset. The property runs are `CRCSYNC_PROPERTY_RUNS` (default 50, 200
+at release), replayed with `CRCSYNC_PROPERTY_SEED` and `CRCSYNC_PROPERTY_PATH` from a failure's message.
+
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,
    start-up checks. ADR 0172. No rule changes. Plan: `docs/wip/ROLES-PLAN-S1.md`.

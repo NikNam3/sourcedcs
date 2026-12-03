@@ -2070,7 +2070,11 @@ path; `SyncedStore` for a new sequenced store; config factories and `createApp({
   splicing a file.
 - **Check the pixels in Playwright.** The reachability tests prove the wiring, not the pixels.
   `crc-desktop/e2e/` drives the real panel against a real crc-sync; `E2E_LANE=N` (0–9) moves the
-  ports, the temp state and `test-results/`, so parallel agents never share one. L2's MTR pilot walk
+  ports, the temp state and `test-results/`, so parallel agents never share one. The harness owns its whole state
+  directory (`CRCSYNC_STATE_DIR`, the facility directory in it); `E2E_FACILITY_FIXTURES=e2e/fixtures/facilities` adds
+  KONYA for `two-towers.spec.js`, which is skipped without it and fails with it if KONYA is missing. crc-sync's
+  property tests take `CRCSYNC_PROPERTY_RUNS`, and replay one case with `CRCSYNC_PROPERTY_SEED`/`CRCSYNC_PROPERTY_PATH`
+  (`tests/efsp-holdings-property.test.mjs`). L2's MTR pilot walk
   (`docs/wip/L2/`) is the model: a spec per walk, screenshots, verbatim notes.
 - **Every time a controller reads comes from the injected mission clock** (H11, `0079`): in-game
   Zulu, dated by the mission. `Date.now()` is only for storage lifetimes (log rotation) and
