@@ -153,13 +153,17 @@ test('two ATO lines with one callsign are ambiguous: no bind (ambiguity is an an
   ];
   const ctx = {
     flightDataStore: { getFlightData: (id) => flights.get(id) },
-    rules: { peerBoard: () => ({ getAll: () => strips }), liveStripsForFlightData: () => 1 },
+    rules: { facilityIds: () => ['T'], peerBoard: () => ({ getAll: () => strips }), liveStripsForFlightData: () => 1 },
   };
   assert.equal(atoFlightForLaunch(ctx, { callsign: 'VIPER11' }), null);
   strips.pop();
   assert.equal(atoFlightForLaunch(ctx, { callsign: 'viper11' }).flightDataId, 'a', 'one line: bound, case-insensitive');
   assert.equal(atoFlightForLaunch(ctx, {}), null);
   assert.equal(atoFlightForLaunch({ ...ctx, rules: {} }, { callsign: 'VIPER11' }), null, 'a Board without the rules binds nothing');
+  // a line naming a hull waits for that carrier's launch (DES-ROLES §4.3a); a line naming none launches from any
+  flights.get('a').ato.carrier = { hullId: 'CVN-73' };
+  assert.equal(atoFlightForLaunch({ ...ctx, rules: { ...ctx.rules, carrierHullId: () => 'CVN-72' } }, { callsign: 'VIPER11' }), null, 'another carrier\'s line');
+  assert.equal(atoFlightForLaunch({ ...ctx, rules: { ...ctx.rules, carrierHullId: () => 'CVN-73' } }, { callsign: 'VIPER11' }).flightDataId, 'a');
 });
 
 test('the ATO arrives after the launch exists: the line binds to the launched flight by callsign (L14\'s BIND)', () => {

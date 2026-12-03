@@ -121,6 +121,8 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
       const other = facilities.get(otherFacilityId);
       return other ? other.boardStore : null;
     },
+    // Every Facility's id, for a rule that reads every Board (a launch meeting its ATO line, carrier/ato-bind.js).
+    facilityIds: () => facilityConfig.getFacilityIds(),
     // How many live (non-DROPPED) Strips still reference this flight data, across
     // EVERY Facility, excluding one Strip by id. Deliberately global rather
     // than this Facility's own Board: the FlightDataStore and its CodeAllocator
