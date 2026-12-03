@@ -9,6 +9,7 @@
 const { PLAN_PATHS } = require('./plan-fields');
 const { toRealMs } = require('./plan-time');
 const { normaliseCallsign } = require('./plan-decide');
+const { resolveTimeChain } = require('../time-chains');
 
 const { SYSTEM_ACTOR: SYSTEM } = require('../plan-ref');
 const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
@@ -25,6 +26,8 @@ function entryOf(strip, fd, facilityId, purgeMin, wallNow, missionNow) {
     stripId: strip.stripId, state: strip.state, flightDataId: fd.flightDataId, facilityId, purgeMin,
     planRef: fd.planRef,
     missionDepUtc: timeInputs.flightPlanDepartureUtc ?? null,
+    // The P-time the Strip shows (Block 6's chain: a controller's entry over the plan's), which a pinned plan purges by.
+    shownDepUtc: resolveTimeChain('departure', fd).valueUtc,
     edctUtc: (fd.assigned && fd.assigned.edctTimeUtc) ?? null,
     lastControllerEditWall: controllerEditWall(strip, wallNow, missionNow),
     planNote: strip.planNote ?? null,

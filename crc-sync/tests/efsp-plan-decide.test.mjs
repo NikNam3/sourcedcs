@@ -42,6 +42,7 @@ function posted(over = {}) {
       'filed.destinationAirport': 'LTAG', 'filed.remarks': '', ...fields,
     },
     ...rest,
+    shownDepUtc: rest.shownDepUtc ?? rest.missionDepUtc ?? at(6, 30),
   };
 }
 

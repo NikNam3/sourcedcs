@@ -128,8 +128,8 @@ function decidePosted(entry, plan, { wallNow, missionNow, clockSource, routeFiel
 /** Purge and reshift: they need no SOT answer. `realDep`: the plan's P-time in wall ms (planRef's, or an amend's). */
 function timeActions(entry, realDep, { wallNow, missionNow, clockSource }) {
   const { stripId, planRef } = entry;
-  // A pinned plan's P-time is the Strip's as shown (the controller may have moved it), not the plan's.
-  const shownReal = Number.isFinite(entry.missionDepUtc) ? toRealMs(entry.missionDepUtc, wallNow, missionNow) : null;
+  // A pinned plan's P-time is the Strip's as shown (Block 6: the controller may have moved it), not the plan's.
+  const shownReal = Number.isFinite(entry.shownDepUtc) ? toRealMs(entry.shownDepUtc, wallNow, missionNow) : null;
   const purgeFrom = !planRef.pinned && Number.isFinite(realDep) ? realDep : shownReal;
   if (purgeDue(entry, purgeFrom, wallNow, missionNow)) return [{ kind: 'purge', stripId }];
   if (clockSource === WALL || planRef.pinned || entry.takeoffStampedUtc != null) return [];
@@ -177,10 +177,11 @@ function hasPassed(plan, { postedIds, routeField, wallNow }) {
  * @param {object} d
  * @param {{state: string, value?: object[], old?: boolean}|null} d.answer the `flight-plans.dd1801` answer
  * @param {Array<{stripId: string, state: string, flightDataId: string, facilityId: string, purgeMin: number,
- *   planRef: object, missionDepUtc: number|null, edctUtc: number|null, lastControllerEditWall: number|null,
+ *   planRef: object, missionDepUtc: number|null, shownDepUtc: number|null, edctUtc: number|null, lastControllerEditWall: number|null,
  *   planNote: string|null, fields: Object<string, *>, provenance: Object<string, string>,
  *   takeoffStampedUtc?: number|null}>} d.posted
- *   every DEPARTURE Strip carrying its own planRef on the receiving Boards, any state; `fields` are its flight data's
+ *   every DEPARTURE Strip carrying its own planRef on the receiving Boards, any state; `missionDepUtc` is the plan's
+ *   P-time on the Strip (timeInputs, what a reshift moves), `shownDepUtc` Block 6's (time-chains.js); `fields` are its flight data's
  *   values at the plan's paths (plan-fields.js), `purgeMin` its Facility's; a stamped takeoff reshifts nothing
  * @param {Map<string, Set<string>>} d.handMade normalised callsigns of live DEPARTURE Strips without a planRef, per Facility
  * @param {(field: string) => object|null} d.routeField plan-routing.js's

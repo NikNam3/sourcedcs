@@ -134,6 +134,23 @@ test('a plan whose time has passed never posts, and says so once: "plan <id> ski
   assert.equal(skipped.length, 1, JSON.stringify(logs.map((r) => r.line)));
 });
 
+test('a controller moves Block 6 three hours later: the purge waits for the shown P-time, not the plan\'s', () => {
+  const { efsp, wallClock, clock } = setup();
+  const step = (ms) => { wallClock.step(ms); clock.t += ms; };
+  efsp.reconcilePlans(ok([plan()]));
+  const [strip] = live(efsp, 'INCIRLIK');
+  const c = crew(efsp, { OPS: 'INCIRLIK' });
+  const ack = act(efsp, c.OPS, 'OPS', strip, { kind: 'SetBlock', blockId: '6', value: '0930' }); // 22:30Z real
+  assert.equal(ack.ok, true, JSON.stringify(ack));
+  step(160 * MIN); // 21:40Z: past the plan's P + 2 h, before the shown P-time's
+  efsp.reconcilePlans(ok([plan()]));
+  assert.equal(efsp.boardStoreFor('INCIRLIK').getStrip(strip.stripId).state, 'PROPOSED');
+  step(171 * MIN); // 00:31Z: the shown P-time 22:30Z + 2 h has passed
+  efsp.reconcilePlans(ok([plan()]));
+  assert.equal(efsp.boardStoreFor('INCIRLIK').getStrip(strip.stripId).state, 'DROPPED');
+  assert.equal(entries(efsp, 'PLAN_PURGED').length, 1);
+});
+
 test('a Strip a controller dropped never posts again', () => {
   const { efsp } = setup();
   efsp.reconcilePlans(ok([plan()]));
