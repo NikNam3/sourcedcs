@@ -87,6 +87,9 @@ const at = (w, id) => (op, strip, o) => { const [f, p] = POS_OF[id]; return w.mu
 /** A DEPARTURE at OPS in PROPOSED; returns its live compact strip. */
 function newDeparture(w, callsign) {
   const r = w.mut('ops', 'INCIRLIK', 'OPS', null, { kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: FDR(callsign) });
+  // the minted code, drawn at random (V26-PLAN-1 Task 2): a trace that squawks it reads it here
+  const fd = r.ack && r.ack.flightData;
+  if (fd && fd.identity) (w.codes ||= {})[callsign] = fd.identity.beaconAssigned;
   return r.ack && r.ack.strip ? w.strip('INCIRLIK', r.ack.strip.stripId) : null;
 }
 function setState(w, id, strip, toState) {
@@ -513,7 +516,7 @@ function crashReplay() {
 function monitors() {
   const w = crewWorld(61);
   let f = airborne(w, 'MON1');
-  w.tracks({ upsert: [{ id: 'K1', callsign: 'MON1', lat: 37.0, lon: 35.4, alt: 8000, course: 90, groundSpeed: 300, verticalSpeed: 0, squawk: '0001' },
+  w.tracks({ upsert: [{ id: 'K1', callsign: 'MON1', lat: 37.0, lon: 35.4, alt: 8000, course: 90, groundSpeed: 300, verticalSpeed: 0, squawk: w.codes.MON1 },
     { id: 'K2', callsign: 'UNKNOWN', lat: 37.2, lon: 35.6, alt: 8000, course: 270, groundSpeed: 300, verticalSpeed: 0, squawk: '7000' }] });
   w.tick(['reconcile']);
   w.advance(1000);
