@@ -12,6 +12,7 @@ const { validateParApproaches } = require('../surveillance/par'); // pure (docs/
 const { checkRolesAndOrder } = require('./facility-schema-roles'); // pure (docs/adr/0132 §2)
 const { checkReceivers } = require('./facility-schema-receivers'); // pure (docs/adr/0172 §3)
 const { checkTopologyShape } = require('./facility-schema-topology'); // pure (docs/adr/0172 §4)
+const { checkApproachButtons } = require('./facility-schema-carrier'); // pure (DES-ROLES §4.3a)
 
 /**
  * Validates a candidate facility config (guide §8.3): every required Block
@@ -450,6 +451,8 @@ function validateFacilityConfig(candidate, expectedFacilityId) {
   if (receiverProblem) return fail(receiverProblem);
   const topologyProblem = checkTopologyShape(candidate); // the names are checked across the files (checkTopology)
   if (topologyProblem) return fail(topologyProblem);
+  const buttonsProblem = checkApproachButtons(candidate);
+  if (buttonsProblem) return fail(buttonsProblem);
   for (const [from, list] of Object.entries(candidate.consolidation)) {
     if (!positions.has(from)) return fail(`consolidation names unknown Position ${from}`);
     if (!Array.isArray(list)) {

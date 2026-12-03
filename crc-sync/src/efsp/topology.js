@@ -66,7 +66,7 @@ function createTopology(configs, directory, { derivedFacilityIds = [] } = {}) {
 
   const _lists = (map) => Object.fromEntries(Object.entries(map || {}).map(([k, v]) => [k, [...asList(v)]]));
 
-  /** The snapshot's `facilityTopology`: every Facility in display order, RANGES last with displayOrder null; each Position's role and `receives`. */
+  /** The snapshot's `facilityTopology`: every Facility in display order, RANGES last with displayOrder null; each Position's role and `receives`; a carrier's `approachButtons`. */
   function wireTopology() {
     return [...configs].map(([facilityId, config]) => ({
       facilityId,
@@ -81,6 +81,8 @@ function createTopology(configs, directory, { derivedFacilityIds = [] } = {}) {
       tofiPartners: _lists(config.tofiPartners),
       consolidation: _lists(config.consolidation),
       receivers: JSON.parse(JSON.stringify(config.receivers || {})),
+      // The radio button each carrier approach lane is worked on (facility-schema-carrier.js); {} for any other Facility.
+      approachButtons: { ...(config.approachButtons || {}) },
     }));
   }
 

@@ -39,6 +39,10 @@
     "CV_APP2": "2",
     "CV_DEP": "D"
   },
+  "approachButtons": {
+    "CV_APP1": 15,
+    "CV_APP2": 17
+  },
   "consolidation": {
     "CV_APP1": [
       "CV_MARSHAL",
