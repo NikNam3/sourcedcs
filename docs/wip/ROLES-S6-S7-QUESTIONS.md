@@ -125,6 +125,9 @@ image's own `config/` and avoids copying callsigns here.
       also asks the receiver's grant so LC is never offered).
    b. a known limit: arrivals at a no-AP field are out of slice 7; drop the todo, keep the generated fields without
       `arrivalFrom` (as now).
+   **Ruled 2026-12-03 (the human): (c) yes, LC takes the Center's ARRIVAL HANDOFF (the supervisor's option b below);
+   built on `roles-s7`** (`civil-atc.js` LC HANDOFF narrowed to ACCEPT/REJECT/CHECKED_IN + ControlRelease REQUEST, replica
+   at HANDED_TO_TOWER; `tests/efsp-tower-arrival-handoff.test.mjs`; generated no-AP fields name CTR in LC's `arrivalFrom`).
 3. **P3b "CARRIER2's board deltas reach no session holding only CARRIER Positions"**. Carrier Positions read ALL, and
    ADR 0080/H58 send an ALL session every Board's deltas (the client shows each Facility's own); only an OWNED
    session (JTAC) is filtered. Directed frames already go only to the session signed on to the Position, and the

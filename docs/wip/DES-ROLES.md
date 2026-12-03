@@ -129,7 +129,11 @@ get the current order, so goldens only change where the snapshot gains keys.
 
 ### 4.6 The one behaviour change
 LC joins DEPARTURE `HANDED_OFF`'s owners so the tower can drop its copy after a cross-Facility `departureHandoff`
-(needed for a field whose departures go straight to CTR). LC still gets no HANDOFF grant. As the old lane did.
+(needed for a field whose departures go straight to CTR). LC still gets no HANDOFF PROPOSE. As the old lane did.
+Amended 2026-12-03 (the human's ruling, ROLES-S6-S7-QUESTIONS proof lane item 2): LC RECEIVES a HANDOFF (ACCEPT,
+REJECT, CHECKED_IN, ControlRelease REQUEST; `civil-atc.js` COORDINATION_ACTIONS), so a field without approach control
+takes the Center's arrival when its file names CTR in the tower's `arrivalFrom` (the letter of agreement). The replica
+lands at HANDED_TO_TOWER (`replicaOnReceipt`).
 
 ### 4.7 Client
 Mirrors keyed by role; labels add the Facility only when one controller holds a role in two Facilities
@@ -243,7 +247,9 @@ Its calls: ADR 0162's auto-accept wins over ADR 0132's "LC + CTR needs both pres
 stale there). The tower as a HANDOFF receiver (the proof lane's todo) is fixed by the supervisor's default (a):
 start-up refuses a file whose `departureHandoff` or `arrivalFrom` would offer a Strip to a Position that can hold the
 replica but takes no HANDOFF (`topology-grants.js`); `tofiPartners` and `consolidation` offer no HANDOFF and are not
-checked; whether LC takes arrivals straight from CTR at a field without approach control (option b) is the human's.
+checked; whether LC takes arrivals straight from CTR at a field without approach control (option b) is the human's:
+ruled yes on 2026-12-03 and built (§4.6's amendment). `topology-grants.js` stays, and also refuses a target whose role
+does not work the state the replica lands in (a tower holding an OVERFLIGHT at INBOUND).
 Board deltas still reach every ALL-scope session (ADR 0080); only an OWNED session is filtered. The Playwright harness
 owns its whole state directory (`CRCSYNC_STATE_DIR`, the facility directory inside it); `E2E_FACILITY_FIXTURES` adds
 facility files at the first boot and after every reset. The property runs are `CRCSYNC_PROPERTY_RUNS` (default 50, 200
