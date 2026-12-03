@@ -21,11 +21,11 @@ const SHIPPED = [
   { facilityId: 'INCIRLIK', displayOrder: 1,
     positions: [P('OPS'), P('CD'), P('GC'), P('LC'), P('AP', 'AP', ALL_THREE), P('PAR')],
     departureHandoff: { AP: ['CTR'] }, arrivalFrom: { AP: ['CTR'] }, tofiPartners: {},
-    consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {} },
+    consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {}, approachButtons: {} },
   { facilityId: 'CENTER', displayOrder: 2, positions: [P('CTR', 'CTR', ALL_THREE)],
-    departureHandoff: {}, arrivalFrom: { CTR: ['AP'] }, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {} },
+    departureHandoff: {}, arrivalFrom: { CTR: ['AP'] }, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {}, approachButtons: {} },
   { facilityId: 'TACTICAL', displayOrder: 3, positions: [P('TAC_C2'), P('AIC'), P('GCI'), P('JTAC')],
-    departureHandoff: {}, arrivalFrom: {}, tofiPartners: { TAC_C2: ['CTR'], GCI: ['CTR'] }, consolidation: {}, receivers: {} },
+    departureHandoff: {}, arrivalFrom: {}, tofiPartners: { TAC_C2: ['CTR'], GCI: ['CTR'] }, consolidation: {}, receivers: {}, approachButtons: {} },
   { facilityId: 'CARRIER', displayOrder: 4,
     positions: [P('CV_MARSHAL', 'CV_MARSHAL', ['ARRIVAL']), P('CV_PRIFLY'), P('CV_APP1', 'CV_APP'), P('CV_APP2', 'CV_APP'), P('CV_DEP')],
     departureHandoff: {}, arrivalFrom: { CV_MARSHAL: ['CTR', 'AP'] }, tofiPartners: {},
@@ -36,7 +36,7 @@ const SHIPPED = [
       CV_RING('CV_MARSHAL', ['CV_APP1', 'CV_APP2', 'CV_DEP', 'CV_PRIFLY']),
       CV_RING('CV_DEP', ['CV_MARSHAL', 'CV_APP1', 'CV_APP2', 'CV_PRIFLY']),
     ]),
-    receivers: { CV_MARSHAL: { CV_APP: { alternate: ['CV_APP1', 'CV_APP2'] } } } },
+    receivers: { CV_MARSHAL: { CV_APP: { alternate: ['CV_APP1', 'CV_APP2'] } } }, approachButtons: { CV_APP1: 15, CV_APP2: 17 } },
 ];
 
 test('the snapshot carries the shipped facilityTopology, RANGES last with displayOrder null', () => {
@@ -49,7 +49,7 @@ test('the snapshot carries the shipped facilityTopology, RANGES last with displa
   assert.equal(ranges.facilityId, 'RANGES');
   assert.equal(ranges.displayOrder, null);
   for (const p of ranges.positions) assert.equal(p.role, 'RANGE', p.positionId);
-  for (const key of ['departureHandoff', 'arrivalFrom', 'tofiPartners', 'consolidation', 'receivers']) assert.deepEqual(ranges[key], {}, key);
+  for (const key of ['departureHandoff', 'arrivalFrom', 'tofiPartners', 'consolidation', 'receivers', 'approachButtons']) assert.deepEqual(ranges[key], {}, key);
 });
 
 test('every positions entry of the snapshot carries the role facilityConfig.roleOf gives', () => {

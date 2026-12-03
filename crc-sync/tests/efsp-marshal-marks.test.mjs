@@ -18,7 +18,7 @@ function rig() {
   const t = { v: T0 };
   const clock = { now: () => t.v, source: 'TEST' };
   const audit = [];
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock, mutationLog: { record: (x) => audit.push(x) } });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), permission: classPermission(), clock, mutationLog: { record: (x) => audit.push(x) } });
   let n = 0;
   const op = (o, pos = 'CV_MARSHAL') => store.apply({ clientMutationId: `m${n++}`, op: o }, pos, `u-${pos}`);
   const set = (field, value, pos = 'CV_PRIFLY') => op({ kind: 'SetCarrierState', field, value }, pos);

@@ -44,6 +44,9 @@ function handoffTargetsOf(facilityConfig) {
 
 function buildFacilityRules({ facilityId, facilityConfig, permissionRules, positionStore, facilities, stores, regimeLocator, airfields, release = null }) {
   const { airspaceStore, marsaStore, runwayStatusStore, carrierStore, correlationStore = null } = stores;
+  // This Facility's carrier hull, or null: a carrier Facility is one a hull is bound to (DES-ROLES §4.3a). Every carrier
+  // rule below answers for that one hull; a Facility with none has no Case, no stack and no lane.
+  const hullId = carrierStore ? carrierStore.hullOfFacility(facilityId) : null;
   // docs/adr/0111 §3: a field we run is one a Facility config names, or a carrier hull.
   const divertDestinationFor = createDivertDestinations({
     airportIcaos: () => facilityConfig.getFacilityIds().map(id => (facilityConfig.getFacilityConfig(id).runwayStatus || {}).airportIcao).filter(Boolean),
@@ -118,6 +121,8 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
       const other = facilities.get(otherFacilityId);
       return other ? other.boardStore : null;
     },
+    // Every Facility's id, for a rule that reads every Board (a launch meeting its ATO line, carrier/ato-bind.js).
+    facilityIds: () => facilityConfig.getFacilityIds(),
     // How many live (non-DROPPED) Strips still reference this flight data, across
     // EVERY Facility, excluding one Strip by id. Deliberately global rather
     // than this Facility's own Board: the FlightDataStore and its CodeAllocator
@@ -178,16 +183,21 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     fieldAirport:              () => { const rs = facilityConfig.getFacilityConfig(facilityId).runwayStatus; return (rs && rs.airportIcao) || null; },
     // docs/adr/0074 — the carrier hooks the Board reads (board/strip-ops.js). The NLA out of
     // IN_STACK depends on the Case and on the staffed lane the stack feeds.
-    carrierCase:             () => carrierStore.caseValue(),
-    carrierLaneFor:          (strip) => carrierStore.laneFor(strip.flightDataId),
-    carrierInStack:          (strip) => carrierStore.inStack(strip.flightDataId),
-    carrierCaseOf:           (strip) => carrierStore.caseOf(strip.flightDataId), // docs/adr/0156
+    carrierHullId:           () => hullId,
+    // "Afloat" (DES-ROLES §4.3a): a carrier Facility, whose FINAL has the carrier's own terminal steps (par-final.js).
+    isAfloat:                () => hullId !== null,
+    carrierCase:             () => (hullId ? carrierStore.caseValue(hullId) : null),
+    carrierLaneFor:          (strip) => (hullId ? carrierStore.laneFor(strip.flightDataId, hullId) : null),
+    carrierInStack:          (strip) => (hullId ? carrierStore.inStack(strip.flightDataId, hullId) : false),
+    carrierCaseOf:           (strip) => (hullId ? carrierStore.caseOf(strip.flightDataId, hullId) : null), // docs/adr/0156
     canRecordCarrierHandoff: (actingPositionId, kind) => permissionRules.canRecordCarrierHandoff(actingPositionId, kind),
     // The rows name roles (docs/wip/DES-ROLES.md §4.2): the sender and the receiver are checked by their role.
     validateCarrierHandoff: (kind, args) => carrierModel.validateCarrierHandoff(kind, { ...args, roleOf: facilityConfig.roleOf, facilityOf: facilityConfig.facilityOf }),
     carrierHandoffs:        carrierModel.CARRIER_HANDOFFS,
-    carrierApplyEffect:      (effect, flightDataId, meta) => carrierStore.applyEffect(effect, flightDataId, meta),
-    carrierAppendFlight:     (flightDataId, meta) => carrierStore.appendFlight(flightDataId, meta),
+    carrierApplyEffect:      (effect, flightDataId, meta) => (hullId ? carrierStore.applyEffect(effect, flightDataId, { ...meta, hullId })
+      : { ok: false, reason: 'VALIDATION_ERROR', detail: `${facilityId} is not a carrier Facility` }),
+    carrierAppendFlight:     (flightDataId, meta) => (hullId ? carrierStore.appendFlight(flightDataId, { ...meta, hullId })
+      : { ok: false, reason: 'VALIDATION_ERROR', detail: `${facilityId} is not a carrier Facility` }),
     carrierRetireFlight:     (flightDataId, by) => carrierStore.onFlightDataRetired(flightDataId, by),
     // docs/adr/0093 — Bay descriptor flags (`capacity`, `view`); docs/adr/0117 — the single frequency approach and the
     // PAR final. All plain reads of the one Facility config or the capability table, so they are the same functions for
@@ -197,7 +207,7 @@ function buildFacilityRules({ facilityId, facilityConfig, permissionRules, posit
     // docs/adr/0171: a pool Rack with no record (or no answer at all) takes no Strip (move-strip.js, transfer-strip.js).
     sfaRackWithoutFrequency: (bayId, rackId) => sfaModel.rackWithoutFrequency(facilityConfig.getBay(bayId, facilityId), facilityConfig.getSingleFrequencyApproach(facilityId), rackId),
     sfaRackFor:              (bayId, mhz) => sfaModel.rackForFrequency(facilityConfig.getBay(bayId, facilityId), facilityConfig.getSingleFrequencyApproach(facilityId), mhz),
-    conversionFor:           (strip, targetBayId) => parFinal.conversionFor(strip, facilityConfig.bayImpliesState(targetBayId, facilityId), facilityId),
+    conversionFor:           (strip, targetBayId) => parFinal.conversionFor(strip, facilityConfig.bayImpliesState(targetBayId, facilityId), { afloat: hullId !== null }),
     canHandOffToFinal:       (actingPositionId) => permissionRules.canHandOffToFinal(actingPositionId),
     canRecordFinalCall:      (actingPositionId) => permissionRules.canRecordFinalCall(actingPositionId),
     // H136 (docs/wip/LT-VFR.md) — flight following binds the contact in the same Mutation, and its end ends the binding.

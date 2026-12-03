@@ -20,7 +20,7 @@ const CASES = [
   ['alerting', "require('./src/alerting-config').loadAlertingConfig()", 'alerting.json'],
   ['session', "require('./src/session-config').loadSessionConfig()", 'sign-on-grace.json'],
   ['surveillance hints', "require('./src/efsp/surveillance-hints-config').getHintsConfig()", 'efsp-surveillance-hints.json'],
-  ['carrier hulls', "require('./src/efsp/carrier/hull-config').getHulls()", 'efsp-carriers.json'],
+  ['carrier hulls', "require('./src/efsp/carrier/hull-config').loadHulls()", 'efsp-carriers.json'],
   ['carrier recovery', "require('./src/efsp/carrier/recovery-tuning').loadRecoveryTuning()", 'efsp-carrier-recovery.json'],
   ['PAR', "require('./src/surveillance/par-tuning').loadParTuning()", 'par.json'],
   ['sensor specs', "require('./src/radars').loadSensorSpecs()", 'sensor-specs.json'],
@@ -40,7 +40,7 @@ test('the shipped files load: the defaults are the JSON values', () => {
   const r = load(`
     const a = require('./src/alerting-config').loadAlertingConfig();
     const s = require('./src/radars').loadSensorSpecs();
-    const h = require('./src/efsp/carrier/hull-config').getDefaultHull();
+    const h = require('./src/efsp/carrier/hull-config').loadHulls()[0];
     console.log(JSON.stringify([a.conflictAlert.lateralNm, s.shipRadarDefault, s.defaultCaps.awacs, h.hullId]));
   `, path.join(ROOT, 'config'));
   assert.equal(r.status, 0, r.stderr);

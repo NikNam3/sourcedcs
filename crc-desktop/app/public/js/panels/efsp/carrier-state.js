@@ -5,12 +5,18 @@
 // the Marshal stack with its DERIVED angels / DME / push time, the ship banner. Plain module-level state like efsp-state.js, an ES
 // module whose exports node:test imports directly.
 //
+// Any number of carriers (crc-sync DES-ROLES §4.3a): one hull view per carrier Facility, each naming its `facilityId`. A
+// carrier Strip reads its own carrier (carrierOfStrip); a panel reads the carrier it is for (carrier-focus.js). With
+// several carriers a read that names none is about none: never the first.
+//
 // The server sends the whole hull view on every change (`efsp-carrier-delta`)
 // and computes everything derived: crc-desktop cannot import crc-sync, so one
 // implementation of the arithmetic on the server beats a client copy under a
 // parity test. This file therefore holds NO arithmetic (no angels + 15, no
 // final bearing, no magnetic conversion): it formats what arrives. The server's
 // `display` objects say which reference a bearing is in (M, T or G).
+
+import { facilityOfPosition } from './facility-topology.js';
 
 const efspCarriers = new Map(); // hullId -> hull view
 
@@ -23,34 +29,53 @@ export function applyEfspCarrierDelta(msg) {
   for (const v of (msg && msg.carriers && msg.carriers.updated) || []) if (v && v.hullId) efspCarriers.set(v.hullId, v);
 }
 
-/** The hull view, or null before the snapshot. v1 has one hull (decisions H29). */
+/**
+ * A hull view by id, or null. Naming none, the only carrier when there is exactly one (unique by configuration); with
+ * several, null: the caller names the carrier (carrierOfStrip, carrier-focus.js), never the first.
+ */
 export function getEfspCarrier(hullId) {
   if (hullId) return efspCarriers.get(hullId) || null;
-  const first = efspCarriers.values().next();
-  return first.done ? null : first.value;
+  return efspCarriers.size === 1 ? efspCarriers.values().next().value : null;
+}
+
+/** Every hull view, in the server's order. */
+export function carrierViews() { return [...efspCarriers.values()]; }
+
+/** The hull view of a carrier Facility, or null (not a carrier Facility, or before the snapshot). */
+export function carrierForFacility(facilityId) {
+  if (!facilityId) return null;
+  for (const v of efspCarriers.values()) if (v.facilityId === facilityId) return v;
+  return null;
+}
+
+/** Is this a carrier Facility (one a hull is bound to; "afloat", crc-sync DES-ROLES §4.3a)? */
+export function isCarrierFacility(facilityId) { return !!carrierForFacility(facilityId); }
+
+/** The carrier a Strip is on: its Facility's (the Strip's `facilityId`, else its owner's), or null. */
+export function carrierOfStrip(strip) {
+  if (!strip) return null;
+  return carrierForFacility(strip.facilityId || facilityOfPosition(strip.ownerPositionId));
 }
 
 export function _resetEfspCarrierStateForTest() { efspCarriers.clear(); }
 
-/** 'I' | 'II' | 'III', or null before the first snapshot. */
-export function carrierCaseValue() {
-  const c = getEfspCarrier();
-  return c && c.recoveryCase ? c.recoveryCase.value : null;
+/** A carrier's Case, 'I' | 'II' | 'III', or null (no such carrier, or before the first snapshot). */
+export function carrierCaseValue(view = getEfspCarrier()) {
+  return view && view.recoveryCase ? view.recoveryCase.value : null;
 }
 
-/** The derived stack, in stack order. */
-export function carrierDerivedStack(stackId = 'MAIN') {
-  const c = getEfspCarrier();
-  return (c && c.derived && c.derived[stackId]) || [];
+/** A carrier's derived stack, in stack order. */
+export function carrierDerivedStack(stackId = 'MAIN', view = getEfspCarrier()) {
+  return (view && view.derived && view.derived[stackId]) || [];
 }
 
 /** The stacks a recovery can be in (crc-sync docs/adr/0156): Case II/III, then the overhead Case I stack. */
 export const CARRIER_STACK_IDS = Object.freeze(['MAIN', 'CASE_I']);
 
-/** The derived entry for a flight, in whichever stack it is, or null when it is in none. */
-export function carrierDerivedFor(flightDataId) {
+/** The derived entry for a flight on a carrier, in whichever stack it is, or null when it is in none. */
+export function carrierDerivedFor(flightDataId, view = getEfspCarrier()) {
   for (const id of CARRIER_STACK_IDS) {
-    const e = carrierDerivedStack(id).find(x => x.flightDataId === flightDataId);
+    const e = carrierDerivedStack(id, view).find(x => x.flightDataId === flightDataId);
     if (e) return e;
   }
   return null;
@@ -62,11 +87,12 @@ export function carrierDerivedFor(flightDataId) {
  */
 export function carrierFlightCase(strip) {
   if (!strip) return null;
+  const view = carrierOfStrip(strip); // the Strip's own carrier
   if (strip.stripType === 'CV_RECOVERY') {
-    const d = carrierDerivedFor(strip.flightDataId);
-    return (d && d.caseValue) || carrierCaseValue();
+    const d = carrierDerivedFor(strip.flightDataId, view);
+    return (d && d.caseValue) || carrierCaseValue(view);
   }
-  if (strip.stripType === 'CV_LAUNCH') return strip.state === 'ON_DECK' ? carrierCaseValue() : 'III';
+  if (strip.stripType === 'CV_LAUNCH') return strip.state === 'ON_DECK' ? carrierCaseValue(view) : 'III';
   return null;
 }
 
@@ -89,12 +115,11 @@ export function carrierBearingText(display) {
 /**
  * The value a `carrier-derived` Block shows for this flight (docs/adr/0064 B3),
  * and the placeholder when the model has none (Case I has no DME, no push time
- * and no radial; an unsequenced Case I flight has no altitude yet).
+ * and no radial; an unsequenced Case I flight has no altitude yet). `c` is the Strip's carrier (carrierOfStrip).
  * @returns {string}
  */
-export function carrierDerivedText(field, flightDataId, ship) {
-  const c = getEfspCarrier();
-  const d = carrierDerivedFor(flightDataId);
+export function carrierDerivedText(field, flightDataId, c = getEfspCarrier()) {
+  const d = carrierDerivedFor(flightDataId, c);
   const caseValue = d && d.caseValue ? d.caseValue : (c && c.recoveryCase ? c.recoveryCase.value : null);
   switch (field) {
     case 'case': return caseValue || '';

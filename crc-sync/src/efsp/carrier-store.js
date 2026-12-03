@@ -10,8 +10,9 @@
 //
 //   { hullId, rev, recoveryCase, overrides, stacks: { [stackId]: MarshalStack }, transitions[] }
 //
-// v1 has one hull and one `MAIN` stack (decisions H29), so a second stack or
-// hull is additive. Entries are keyed by flightDataId, never by Strip or track id.
+// Any number of hulls, each bound to its carrier Facility (`facility` in efsp-carriers.json, DES-ROLES §4.3a), so
+// "one state per carrier Facility" is one record per hull; the view names its `facilityId`. Each hull has the Case II/III
+// `MAIN` and the Case I stack (docs/adr/0156). Entries are keyed by flightDataId, never by Strip or track id.
 //
 // WHAT IS STORED AND WHAT IS NOT. The stored record holds only authoritative
 // values: the Case, the stack index of each flight, and the OVERRIDES a
@@ -39,6 +40,7 @@ const carrier = require('./carrier');
 const { resolveZuluHhmm } = require('./zulu-time');
 const { WALL_CLOCK } = require('../mission-clock');
 const { SyncedStore } = require('./synced-store');
+const { hullBinding } = require('./carrier/hull-binding');
 const log = require('../log').logger('efsp:carrier-store');
 
 const TRANSITIONS_CAP = 200; // engineering bound: the newest transitions kept per record; no meaning attached
@@ -51,9 +53,9 @@ class CarrierStore extends SyncedStore {
    * @param {object} deps
    * @param {object[]} deps.hulls hull configs (carrier/hull-config.js)
    * @param {(flightDataId:string)=>boolean} [deps.flightDataExists]
-   * @param {(positionId:string)=>boolean} [deps.isStaffed] CARRIER Position staffing, for lane feeding
-   * @param {()=>string[]} [deps.lanes] the approach lanes in feed order, read at each use (the carrier file's
-   *   `receivers.<marshal>.CV_APP.alternate`, facility-directory feedOrder; docs/adr/0172 §3). None: no flight is told a lane.
+   * @param {(positionId:string)=>boolean} [deps.isStaffed] a carrier Position's staffing, for lane feeding
+   * @param {(hullId:string)=>string[]} [deps.lanes] a hull's approach lanes in feed order, read at each use (its carrier
+   *   Facility's `receivers.<marshal>.CV_APP.alternate`, facility-directory feedOrder; docs/adr/0172 §3). None: no flight is told a lane.
    * @param {{now:()=>number}} [deps.clock] the mission clock
    * @param {object} [deps.tuning] carrier/recovery-tuning.js (the shipped file when absent)
    * @param {{canSequenceMarshalStack:Function, canEditCarrierState:Function}} deps.permission permission.js's createPermission()
@@ -67,12 +69,13 @@ class CarrierStore extends SyncedStore {
     this._tuning = tuning || carrier.loadRecoveryTuning();
     this._flightDataExists = flightDataExists || (() => true);
     this._isStaffed = isStaffed || (() => false);
-    this._lanes = () => {
-      const list = typeof lanes === 'function' ? lanes() : null;
+    this._lanes = (hullId) => {
+      const list = typeof lanes === 'function' ? lanes(hullId) : null;
       return Array.isArray(list) ? list : [];
     };
     if (!hulls || !hulls.length) throw new Error('CarrierStore needs at least one hull (config/efsp-carriers.json)');
     this._hulls = hulls.map(deepClone);
+    this._binding = hullBinding(this._hulls); // hull <-> carrier Facility, one to one (DES-ROLES §4.3a, checked by createEfsp)
     this._records = new Map();
     for (const h of this._hulls) this._records.set(h.hullId, this._fresh(h.hullId));
     this._shipStates = new Map(); // hullId -> banner (derived, never persisted)
@@ -89,23 +92,42 @@ class CarrierStore extends SyncedStore {
     };
   }
 
-  get defaultHullId() { return this._hulls[0].hullId; }
+  /**
+   * The hull a call is about: the one it names, or, when it names none, the only hull when there is exactly one (unique
+   * by configuration, as receiverFor's one receiver). With several hulls a call that names none is about no hull (null):
+   * never the first (DES-ROLES §4.3a). Every server path that knows its Facility names its hull.
+   */
+  _hullIdOf(hullId) {
+    if (hullId) return hullId;
+    return this._hulls.length === 1 ? this._hulls[0].hullId : null;
+  }
   hullIds() { return this._hulls.map(h => h.hullId); }
-  hull(hullId = this.defaultHullId) { const h = this._hulls.find(x => x.hullId === hullId); return h ? deepClone(h) : null; }
+  /** The hull whose Marshal stacks hold this flight, or null (a flight is in one recovery at most). */
+  hullOfFlight(flightDataId) {
+    for (const r of this._records.values()) if (Object.values(r.stacks).some(st => st.entries.some(e => e.flightDataId === flightDataId))) return r.hullId;
+    return null;
+  }
+  /** The hull bound to a carrier Facility, or null (not a carrier Facility). */
+  hullOfFacility(facilityId) { return this._binding.hullOfFacility(facilityId); }
+  /** The carrier Facility a hull is bound to, or null (a hull configured without one: a unit test's store). */
+  facilityOfHull(hullId) { return this._binding.facilityOfHull(hullId); }
+  /** Every configured hull (copies): the list the pure hull helpers take (hull-config.js). */
+  hulls() { return this._hulls.map(deepClone); }
+  hull(hullId) { const id = this._hullIdOf(hullId); const h = this._hulls.find(x => x.hullId === id); return h ? deepClone(h) : null; }
 
   // ── reads ───────────────────────────────────────────────────────────────
 
-  getRecord(hullId = this.defaultHullId) { return deepClone(this._records.get(hullId)) || null; }
+  getRecord(hullId) { return deepClone(this._records.get(this._hullIdOf(hullId))) || null; }
 
   /** 'I' | 'II' | 'III' for a hull (default III, ADR 0064). */
-  caseValue(hullId = this.defaultHullId) {
-    const r = this._records.get(hullId);
+  caseValue(hullId) {
+    const r = this._records.get(this._hullIdOf(hullId));
     return r ? r.recoveryCase.value : null;
   }
 
   /** Is this flight in a hull's stack (any entry, pushed or holding)? */
-  inStack(flightDataId, hullId = this.defaultHullId) {
-    const r = this._records.get(hullId);
+  inStack(flightDataId, hullId) {
+    const r = this._records.get(this._hullIdOf(hullId));
     return !!r && Object.values(r.stacks).some(s => s.entries.some(e => e.flightDataId === flightDataId));
   }
 
@@ -131,8 +153,8 @@ class CarrierStore extends SyncedStore {
   }
 
   /** The resolved state of a hull (copies), for the callers that read one value: `state.brc.value`, `state.rampTime.source`, ... */
-  state(hullId = this.defaultHullId) {
-    const r = this._records.get(hullId);
+  state(hullId) {
+    const r = this._records.get(this._hullIdOf(hullId));
     return r ? deepClone(this._resolve(r).state) : null;
   }
 
@@ -141,13 +163,13 @@ class CarrierStore extends SyncedStore {
    * (carrier/handoffs.js: alternating by push ordinal over the configured lanes, the next staffed one when the
    * preferred one is unstaffed, none when no lane is).
    */
-  laneFor(flightDataId, hullId = this.defaultHullId) {
-    const r = this._records.get(hullId);
+  laneFor(flightDataId, hullId) {
+    const r = this._records.get(this._hullIdOf(hullId));
     if (!r) return null;
     const { inputs } = this._resolve(r);
     // Only the Case II/III stack feeds the lanes. The lane the flight was told at check-in, the other one when it is unstaffed.
     const entry = r.stacks[carrier.DEFAULT_STACK_ID].entries.find(e => e.flightDataId === flightDataId);
-    const lanes = this._lanes();
+    const lanes = this._lanes(r.hullId);
     if (entry && entry.lane) {
       return this._isStaffed(entry.lane) ? entry.lane : carrier.nextStaffedLane(entry.lane, { lanes, isStaffed: this._isStaffed });
     }
@@ -160,8 +182,8 @@ class CarrierStore extends SyncedStore {
    * The Case a flight in the recovery flies (docs/adr/0156): 'I' in the overhead stack, the Case II/III stack's otherwise;
    * null when it is in no stack (a launch).
    */
-  caseOf(flightDataId, hullId = this.defaultHullId) {
-    const r = this._records.get(hullId);
+  caseOf(flightDataId, hullId) {
+    const r = this._records.get(this._hullIdOf(hullId));
     if (!r) return null;
     for (const [stackId, stack] of Object.entries(r.stacks)) {
       if (stack.entries.some(e => e.flightDataId === flightDataId)) return carrier.caseOfStack(stackId, r.recoveryCase.value);
@@ -174,7 +196,8 @@ class CarrierStore extends SyncedStore {
    * so crc-desktop never reimplements the arithmetic (ADR 0064 B6: one
    * implementation beats a client copy under a parity test).
    */
-  view(hullId = this.defaultHullId) {
+  view(named) {
+    const hullId = this._hullIdOf(named);
     const r = this._records.get(hullId);
     if (!r) return null;
     const shipState = this._shipStates.get(hullId) || null;
@@ -208,7 +231,7 @@ class CarrierStore extends SyncedStore {
       }
     }
     const lanes = {};
-    const feed = this._lanes();
+    const feed = this._lanes(hullId);
     for (const [stackId, stack] of Object.entries(r.stacks)) {
       lanes[stackId] = stackId === carrier.DEFAULT_STACK_ID ? carrier.assignLanes(carrier.deriveStack(stack, this._inputsFor(stackId, inputs)), { lanes: feed, isStaffed: this._isStaffed }) : [];
     }
@@ -231,6 +254,8 @@ class CarrierStore extends SyncedStore {
       derived, slots, lanes, consistency,
       advisory: this._advisory(hullId),
       hull: this.hull(hullId),
+      // The carrier Facility this hull is (DES-ROLES §4.3a): the client's carrier panels and Strips read their carrier by it.
+      facilityId: this.facilityOfHull(hullId),
     };
   }
 
@@ -262,7 +287,7 @@ class CarrierStore extends SyncedStore {
     this._sync.advance();
     return true;
   }
-  getShipState(hullId = this.defaultHullId) { return deepClone(this._shipStates.get(hullId) || null); }
+  getShipState(hullId) { return deepClone(this._shipStates.get(this._hullIdOf(hullId)) || null); }
 
   /** The wind DCS reports at the ship ({ windFromDeg (true), windKt }, whole numbers), or null. True when it moved. Not audited, not persisted. */
   setShipWind(hullId, wind) {
@@ -280,7 +305,7 @@ class CarrierStore extends SyncedStore {
     this._writeAudit(mutation, {
       // Its own id field: a carrier op targets a ship's recovery, which no
       // single stripId/flightDataId/marsaId names (marsa-store.js's reasoning).
-      subject: { carrierHullId: mutation.hullId || this.defaultHullId },
+      subject: { carrierHullId: this._hullIdOf(mutation.hullId) },
       actingPositionId, by, result, before,
       after: () => (result.record ? deepClone(result.record) : undefined),
       // A state change names the field it set or cleared (the typed value is in `after`, the old one in `before`).
@@ -307,10 +332,10 @@ class CarrierStore extends SyncedStore {
    */
   apply(mutation, actingPositionId, by) {
     const op = mutation.op || {};
-    const hullId = mutation.hullId || this.defaultHullId;
-    const record = this._records.get(hullId);
+    const hullId = this._hullIdOf(mutation.hullId);
+    const record = hullId ? this._records.get(hullId) : null;
     if (!record) {
-      const miss = { ok: false, reason: 'NOT_FOUND', detail: `unknown hull ${hullId}` };
+      const miss = { ok: false, reason: 'NOT_FOUND', detail: hullId ? `unknown hull ${hullId}` : `name the hull: this server has ${this.hullIds().join(', ')}` };
       this._audit(mutation, actingPositionId, by, null, miss);
       return miss;
     }
@@ -339,7 +364,7 @@ class CarrierStore extends SyncedStore {
       return this._stackOp(record, op, by, false);
     }
     // SetAngels, SetDme and anything else: say why (WP7A bullet 2, D16).
-    const r = carrier.applyStackOp(this._stackOf(record, op.stackId), op, this._stackOpts());
+    const r = carrier.applyStackOp(this._stackOf(record, op.stackId), op, this._stackOpts(record.hullId));
     return r.ok ? { ok: false, reason: 'VALIDATION_ERROR', detail: `unknown carrier op '${op.kind}'` } : r;
   }
 
@@ -416,7 +441,7 @@ class CarrierStore extends SyncedStore {
     if ((op.kind === 'InsertAt' || op.kind === 'Append') && !this._flightDataExists(op.flightDataId)) {
       return { ok: false, reason: 'NOT_FOUND', detail: `unknown flight data ${op.flightDataId}` };
     }
-    const opts = this._stackOpts();
+    const opts = this._stackOpts(record.hullId);
     const derivedBefore = this._derivedAll(record);
     if (op.kind === 'PassClearance') {
       // What the flight's clearance reads now; the op must name the same values (it was passed as read).
@@ -465,7 +490,8 @@ class CarrierStore extends SyncedStore {
    * leaves a vacancy (decisions H28).
    * @returns {{ok:boolean, reason?:string, detail?:string, changed?:Array}}
    */
-  applyEffect(effect, flightDataId, { hullId = this.defaultHullId, by = null, actingPositionId = null, clientMutationId = null } = {}) {
+  applyEffect(effect, flightDataId, { hullId: named, by = null, actingPositionId = null, clientMutationId = null } = {}) {
+    const hullId = this._hullIdOf(named);
     const record = this._records.get(hullId);
     if (!record) return { ok: false, reason: 'NOT_FOUND', detail: `unknown hull ${hullId}` };
     if (effect === 'APPEND') return this.appendFlight(flightDataId, { hullId, by, actingPositionId, clientMutationId });
@@ -494,14 +520,14 @@ class CarrierStore extends SyncedStore {
     const entry = stack.entries.find(e => e.flightDataId === flightDataId);
     if (!entry) return;
     const ordinal = stack.entries.length - 1; // the flights already there
-    const lanes = this._lanes();
+    const lanes = this._lanes(record.hullId);
     if (!lanes.length) return;
     const lane = carrier.laneFor(ordinal, { lanes, isStaffed: this._isStaffed }) || lanes[ordinal % lanes.length];
     stack.entries = stack.entries.map(e => (e.flightDataId === flightDataId ? { ...e, lane } : e));
   }
 
-  /** The marshal-stack options every stack op validates with: the shipped bounds and the configured lanes. */
-  _stackOpts() { return { ...carrier.STACK_DEFAULTS, lanes: this._lanes() }; }
+  /** The marshal-stack options every stack op on a hull validates with: the shipped bounds and that hull's lanes. */
+  _stackOpts(hullId) { return { ...carrier.STACK_DEFAULTS, lanes: this._lanes(hullId) }; }
 
   /** The stack a flight is in, or null. */
   _stackIdOf(record, flightDataId) {
@@ -521,9 +547,9 @@ class CarrierStore extends SyncedStore {
     if (!from.entries.some(e => e.flightDataId === flightDataId)) return { ok: false, reason: 'NOT_FOUND', detail: `${flightDataId} is not in the Case I stack` };
     const before = deepClone(record);
     const derivedBefore = this._derivedAll(record);
-    const out = carrier.remove(from, { flightDataId, closeUp: false }, this._stackOpts());
+    const out = carrier.remove(from, { flightDataId, closeUp: false }, this._stackOpts(record.hullId));
     const main = record.stacks[carrier.DEFAULT_STACK_ID];
-    const into = out.ok ? carrier.append(main, { flightDataId, unpassed: ['angels', 'eat'] }, this._stackOpts()) : out;
+    const into = out.ok ? carrier.append(main, { flightDataId, unpassed: ['angels', 'eat'] }, this._stackOpts(record.hullId)) : out;
     if (!into.ok) {
       this._audit({ clientMutationId, op: { kind: 'Stack:Recase' }, hullId }, actingPositionId, by, before, into);
       return into;
@@ -606,7 +632,8 @@ class CarrierStore extends SyncedStore {
   }
 
   /** A flight joins the stack at the next free slot (a recovery check-in). */
-  appendFlight(flightDataId, { hullId = this.defaultHullId, by = null, actingPositionId = null, clientMutationId = null } = {}) {
+  appendFlight(flightDataId, { hullId: named, by = null, actingPositionId = null, clientMutationId = null } = {}) {
+    const hullId = this._hullIdOf(named);
     const record = this._records.get(hullId);
     if (!record) return { ok: false, reason: 'NOT_FOUND', detail: `unknown hull ${hullId}` };
     if (this.inStack(flightDataId, hullId)) return { ok: true, changed: [], already: true };
@@ -636,7 +663,7 @@ class CarrierStore extends SyncedStore {
     for (const record of this._records.values()) {
       for (const [stackId, stack] of Object.entries(record.stacks)) {
         if (!stack.entries.some(e => e.flightDataId === flightDataId)) continue;
-        const r = carrier.remove(stack, { flightDataId, closeUp: false }, this._stackOpts());
+        const r = carrier.remove(stack, { flightDataId, closeUp: false }, this._stackOpts(record.hullId));
         if (r.ok) { record.stacks[stackId] = r.stack; this._touch(record, by, 'RetireFlight', flightDataId); changed = true; }
       }
     }
@@ -688,7 +715,7 @@ class CarrierStore extends SyncedStore {
       const fresh = this._fresh(saved.hullId);
       const stacks = {};
       for (const [stackId, raw] of Object.entries(saved.stacks && typeof saved.stacks === 'object' ? saved.stacks : {})) {
-        stacks[stackId] = carrier.normalizeStack(raw, { stackId, hullId: saved.hullId, lanes: this._lanes() }).stack;
+        stacks[stackId] = carrier.normalizeStack(raw, { stackId, hullId: saved.hullId, lanes: this._lanes(saved.hullId) }).stack;
       }
       for (const stackId of carrier.STACK_IDS) if (!stacks[stackId]) stacks[stackId] = fresh.stacks[stackId];
       this._records.set(saved.hullId, {

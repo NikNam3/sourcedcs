@@ -177,7 +177,7 @@ test('an ARRIVAL INBOUND held at CENTER is the cross-Facility HANDOFF (no LC the
 function finalCallWith(receiverFor, op) {
   const runs = [];
   const ctx = {
-    rules: { facilityId: 'TWOGC', receiverFor },
+    rules: { facilityId: 'TWOGC', receiverFor, isAfloat: () => false },
     nlaPrecheck: () => null,
     placement: { transferTargetFor: (positionId, toState) => ({ bay: { bayId: `${positionId}-${toState}`, impliesState: toState }, rackId: 'main' }) },
     run: (kind, strip, args) => { runs.push({ kind, ...args }); return { ok: true, strip }; },

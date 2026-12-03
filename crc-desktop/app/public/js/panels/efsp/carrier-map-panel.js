@@ -4,7 +4,9 @@ import { getAllTracks, getLatestTrack, history } from '../../picture.js';
 import { getTextSizePx } from '../../scope-constants.js';
 import { registerSettingsTab, getSetting, setSetting } from '../../settings-registry.js';
 import { isAir, sideAltText } from '../../track-label.js';
-import { carrierBannerParts, carrierBearingText, carrierStateOf, getEfspCarrier } from './carrier-state.js';
+import { carrierBannerParts, carrierBearingText, carrierStateOf } from './carrier-state.js';
+import { focusedCarrier } from './carrier-focus.js';
+import { drawCarrierPickerBefore } from './carrier-picker.js';
 import { correlatedTrackIdForStrip, getAllEfspStrips, getEfspFlightData, getEfspStrip, stripIdsForTrackId } from './efsp-state.js';
 import { onEfspChanged } from './efsp-change-bus.js';
 import { buildBoard } from './marshal-board-model.js';
@@ -153,7 +155,7 @@ let _menuTimer = null;
 let _cursorAt = null;    // the last pointer position, panel pixels
 
 function _shipNow() {
-  const v = getEfspCarrier();
+  const v = focusedCarrier();
   const s = v && v.shipState;
   return s && Number.isFinite(s.lat) && Number.isFinite(s.lon) ? s : null;
 }
@@ -424,14 +426,18 @@ function _draw(svg, m, w, h) {
   svg.append(tracks, labels);
 }
 
-/** Draws the panel from the hull view, the Strips and the contacts. Called on every carrier, Board or scope change. */
+/**
+ * Draws the panel from the focused carrier's hull view (carrier-focus.js), the Strips and the contacts. Called on every
+ * carrier, Board or scope change.
+ */
 export function renderCarrierMap() {
   if (!_bodyEl) return;
-  const view = getEfspCarrier();
+  const view = focusedCarrier();
   const st = carrierStateOf(view);
   const ship = view && view.shipState;
   const found = !!(st && ship && ship.found && Number.isFinite(ship.lat) && Number.isFinite(ship.lon));
-  _emptyEl.hidden = found;
+  const picking = drawCarrierPickerBefore(_emptyEl); // several carriers: which one (carrier-picker.js)
+  _emptyEl.hidden = found || (picking && !view);
   _bodyEl.hidden = !found;
   if (!found) {
     _emptyEl.textContent = view ? (carrierBannerParts(view).problem || 'hull not found') : 'No carrier.';
@@ -476,6 +482,7 @@ export function initCarrierMapPanel() {
 }
 
 onEfspChanged(['snapshot', 'board', 'bays', 'positions', 'ack'], () => renderCarrierMap());
+onEfspChanged('carrierFocus', () => { _sig = ''; renderCarrierMap(); });
 // contacts move every sweep: at most four redraws a second
 let _scopeAt = -Infinity;
 onEfspChanged('scope', () => {

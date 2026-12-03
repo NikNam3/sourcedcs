@@ -53,6 +53,7 @@ function buildRadarPicture({ env, hubLink, trackStore, efsp, facilityConfig, own
     positionStoreFor: efsp.positionStoreFor,
     radars: currentRadars,
     ownCoalition,
+    hulls: () => (efsp.carrierStore ? efsp.carrierStore.hulls() : []),
   });
 
   const picture = {

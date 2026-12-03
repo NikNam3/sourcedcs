@@ -2887,7 +2887,7 @@ async function carrierRender(strip, { signedOn, caseValue = 'II' }) {
   const r = await renderStrip({ strip, flightData: { ...FDR, military: { ...FDR.military, carrier: { eeatUtc: null, approachType: null, approachButton: null } } }, signedOn });
   const { CarrierStore } = require('../../crc-sync/src/efsp/carrier-store.js');
   const hullConfig = require('../../crc-sync/src/efsp/carrier/hull-config.js');
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock: { now: () => Date.UTC(2026, 5, 1, 9, 0), source: 'T' }, permission: _serverPermission });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), clock: { now: () => Date.UTC(2026, 5, 1, 9, 0), source: 'T' }, permission: _serverPermission });
   if (caseValue !== 'III') store.apply({ clientMutationId: 'c', op: { kind: 'SetCarrierState', field: 'case', value: caseValue } }, 'CV_PRIFLY', 'p');
   store.apply({ clientMutationId: 'a', op: { kind: 'Append', flightDataId: 'f1' } }, 'CV_MARSHAL', 'm');
   r.sandbox.applyEfspCarrierSnapshot({ carriers: [JSON.parse(JSON.stringify(store.view()))] });

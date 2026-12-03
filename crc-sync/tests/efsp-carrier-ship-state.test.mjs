@@ -7,10 +7,10 @@ import {
   computeFinalBearing, inHgFromPa, buildShipState, staleFrom, shipStateChanged,
   displayBearing,
 } from '../src/efsp/carrier/ship-state.js';
-import { getDefaultHull } from '../src/efsp/carrier/hull-config.js';
+import { loadHulls } from '../src/efsp/carrier/hull-config.js';
 
 // The squadron's one hull is data: config/efsp-carriers.json (DATA-2), no code constant.
-const DEFAULT_HULL = Object.freeze(getDefaultHull());
+const DEFAULT_HULL = Object.freeze(loadHulls()[0]);
 
 // Carrier model, pure (WP7A, guide §9.12, docs/adr/0064): angles and ship state.
 

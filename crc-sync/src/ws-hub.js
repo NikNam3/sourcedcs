@@ -10,6 +10,7 @@ const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
 const { conflictSuppressAck } = require('./efsp/wire/frames');
+const { ROLES } = require('./efsp/authority/roles');
 const log = require('./log').logger('ws-hub');
 
 // The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1:
@@ -31,10 +32,14 @@ const NO_PICTURE = {
   radars: () => [],
 };
 
-/** Does this session hold a Position of the Facility (docs/adr/0156: a carrier flight's name reaches TACTICAL only)? */
-function _holdsFacility(session, facilityId) {
+/**
+ * Does this session hold a Position of a tactical Facility (docs/adr/0156: a carrier flight's name reaches the tactical
+ * controllers only)? A tactical Facility is one with a TAC_C2 Position (DES-ROLES §4.3: a property, any number of them).
+ */
+function _holdsTactical(session, facilityConfig) {
   const held = session && session.coverage && session.coverage.signedOnPositions;
-  return Array.isArray(held) && held.some(p => p && p.facilityId === facilityId);
+  if (!Array.isArray(held) || !facilityConfig || typeof facilityConfig.hasRole !== 'function') return false;
+  return held.some(p => p && p.facilityId && facilityConfig.hasRole(p.facilityId, ROLES.TAC_C2));
 }
 
 class WsHub {
@@ -493,7 +498,7 @@ class WsHub {
       who: d.who, mode4: d.mode4, iffOverride: d.iffOverride, transponder: d.transponder,
       env: this._surv.env(), missionData: this._missionData,
       atcSession: !!(session && session.coverage && session.coverage.conflictAlert),
-      tacticalSession: _holdsFacility(session, 'TACTICAL'),
+      tacticalSession: _holdsTactical(session, this._efsp && this._efsp.facilityConfig),
     });
   }
 
@@ -538,7 +543,7 @@ class WsHub {
     // `conflictAlert` is whether an ATC Position is held, which decides the draw scheme
     // of every contact (docs/adr/0088) — a change of it re-sends the picture too.
     const key = (c) => [...c.radars.map(r => r.id)].sort().join(',') + (c.datalink ? '+DL' : '') + (c.conflictAlert ? '+ATC' : '')
-      + (_holdsFacility({ coverage: c }, 'TACTICAL') ? '+TAC' : '');
+      + (_holdsTactical({ coverage: c }, this._efsp && this._efsp.facilityConfig) ? '+TAC' : '');
     const before = key(session.coverage);
     const after = key(next);
     this._setCoverage(session, next);

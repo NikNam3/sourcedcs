@@ -23,6 +23,7 @@ fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}'); // no code defa
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 const { PositionStore } = await import('../src/efsp/position-store.js');
 const { PositionCoverage, selectorMatches, resolveSelectors } = await import('../src/efsp/position-coverage.js');
+const HULLS = (await import('../src/efsp/carrier/hull-config.js')).loadHulls();
 const { DEFAULT_OWN_COALITION: USER_COALITION } = await import('../src/surveillance/iff.js');
 
 const ENEMY_COALITION = USER_COALITION === 3 ? 2 : 3;
@@ -317,7 +318,7 @@ test('a hull selector finds the carrier the panel finds: unit name first, else t
     { id: `cvapp:${id}`, type: 'carrier', carrierRadar: 'approach', unitName, shipType, coalition },
   ];
   const sel = [{ kind: 'carrier', coalition: 'own', hull: 'CVN-72' }];
-  const ids = (radars, selectors = sel) => [...resolveSelectors(selectors, radars, { ownCoalition: USER_COALITION })].sort();
+  const ids = (radars, selectors = sel) => [...resolveSelectors(selectors, radars, { ownCoalition: USER_COALITION, hulls: HULLS })].sort();
 
   assert.deepEqual(ids(cv(5, 'CVN-72 Harry S. Truman', 'CVN_72')), ['carrier:5', 'cvapp:5'], 'not named UNION: matched by type');
   assert.deepEqual(ids(cv(5, 'UNION', 'CVN_72')), ['carrier:5', 'cvapp:5']);

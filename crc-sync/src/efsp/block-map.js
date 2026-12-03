@@ -630,8 +630,7 @@ function requiredBlocksFor(stripType) {
  * _applySetBlock: { kind:'flightData', path } for a flight data field, { kind:
  * 'annotation' } for a Strip annotation cell, or null for anything not
  * writable through the generic SetBlock path (system/flag
- * Blocks, an unknown Block ID / stripType, or a PAR-final-only Block on the
- * carrier's FINAL, `facilityId` 'CARRIER').
+ * Blocks, an unknown Block ID / stripType). `facilityId` is not read.
  */
 function resolveBlockTarget(stripType, blockId, facilityId) {
   const map = BLOCK_MAPS[stripType];

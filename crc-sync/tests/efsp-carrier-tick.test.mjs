@@ -12,12 +12,12 @@ const hullConfig = await import('../src/efsp/carrier/hull-config.js');
 const clock = (t) => ({ now: () => t.v, source: 'TEST' });
 
 test('the shipped hull is CVN-72 UNION, one hull', () => {
-  const hulls = hullConfig.getHulls();
+  const hulls = hullConfig.loadHulls();
   assert.equal(hulls.length, 1);
   assert.deepEqual(hulls[0].match, { unitName: 'UNION', type: 'CVN_72', coalition: 'own' });
   const ship = (id, unitName, shipType) => ({ id: `carrier:${id}`, type: 'carrier', carrierRadar: 'search', unitName, shipType, coalition: 3 });
-  assert.equal(hullConfig.radarIsHull('CVN-72', ship(1, 'UNION', 'CVN_72'), null, { ownCoalition: 3 }), true);
-  assert.equal(hullConfig.radarIsHull('CVN-72', ship(2, 'TARAWA', 'LHA_Tarawa'), null, { ownCoalition: 3 }), false);
+  assert.equal(hullConfig.radarIsHull(hulls, 'CVN-72', ship(1, 'UNION', 'CVN_72'), null, { ownCoalition: 3 }), true);
+  assert.equal(hullConfig.radarIsHull(hulls, 'CVN-72', ship(2, 'TARAWA', 'LHA_Tarawa'), null, { ownCoalition: 3 }), false);
 });
 
 test('the sun: noon over Syria in June is day, local midnight is night, and an unknown position is unknown', () => {
@@ -31,7 +31,7 @@ test('the sun: noon over Syria in June is day, local midnight is night, and an u
 
 function rig(track) {
   const t = { v: Date.UTC(2026, 5, 1, 9, 0) };
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock: clock(t) });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), permission: classPermission(), clock: clock(t) });
   const sent = [];
   const tracks = { list: track ? [track] : [] };
   const tick = new CarrierTick({

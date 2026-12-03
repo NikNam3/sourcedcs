@@ -1,6 +1,6 @@
 'use strict';
-import { getActingPositions, sendEfspCarrierMutation } from './efsp-ws.js';
-import { getEfspCarrier } from './carrier-state.js';
+import { sendEfspCarrierMutation } from './efsp-ws.js';
+import { actingAtCarrier, focusedCarrier } from './carrier-focus.js';
 import { roleOf } from './facility-topology.js';
 import { ROLES } from './roles.js';
 
@@ -39,17 +39,20 @@ export function carrierActingFor(capability, signedOnIds) {
   return null;
 }
 
-/** This controller's signed-on Positions at the CARRIER Facility. */
-export function signedOnCarrierIds() {
-  return getActingPositions('CARRIER').filter(id => _capsOf(id));
+/** This controller's acting CV Positions at a carrier (the panels' focus by default, carrier-focus.js). */
+export function signedOnCarrierIds(view = focusedCarrier()) {
+  return actingAtCarrier(view).filter(id => _capsOf(id));
 }
 
-/** Sends one carrier op as the signed-on Position that has the capability. False (nothing sent) when none does. */
-export function sendCarrier(capability, op) {
-  const acting = carrierActingFor(capability, signedOnCarrierIds());
+/**
+ * Sends one carrier op to a carrier (the panels' focus by default) as the acting Position there that has the capability.
+ * False (nothing sent) when there is no such carrier or no such Position.
+ */
+export function sendCarrier(capability, op, view = focusedCarrier()) {
+  if (!view) return false;
+  const acting = carrierActingFor(capability, signedOnCarrierIds(view));
   if (!acting) return false;
-  const view = getEfspCarrier();
-  sendEfspCarrierMutation(acting, view ? view.hullId : undefined, undefined, op);
+  sendEfspCarrierMutation(acting, view.hullId, undefined, op);
   return true;
 }
 

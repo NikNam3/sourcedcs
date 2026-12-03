@@ -25,7 +25,7 @@ const { makeElement, descendants } = domStub;
 const clock = { now: () => Date.UTC(2026, 5, 1, 9, 0), source: 'TEST' };
 
 function storeWith(ops = [], { ship = true } = {}) {
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock, permission: serverConfig.permission });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), clock, permission: serverConfig.permission });
   if (ship) store.setShipState('CVN-72', { hullId: 'CVN-72', found: true, stale: false, headingRef: 'TRUE', headingDeg: 346, brcDeg: 346, finalBearingDeg: 337, speedKt: 15, magneticVariationDeg: 5, altimeterInHg: 29.92, altimeterSource: 'THEATER_WEATHER', atUtc: clock.now(), lat: 35, lon: 36 });
   for (const [field, value] of ops) store.apply({ clientMutationId: Math.random().toString(), op: { kind: 'SetCarrierState', field, value } }, 'CV_PRIFLY', 'p');
   return store;

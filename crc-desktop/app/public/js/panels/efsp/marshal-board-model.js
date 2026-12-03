@@ -43,8 +43,9 @@ export function clockText(ms) {
  * The rows of the board, in landing order (next to land at the top), split by the flight's Case.
  *
  * @param {object} a
- * @param {object} a.view          the hull view (carrier-state.js `getEfspCarrier()`)
- * @param {object[]} a.strips      every Strip the client holds (the live CV_RECOVERY ones are picked out here)
+ * @param {object} a.view          the hull view of the carrier shown (carrier-focus.js `focusedCarrier()`)
+ * @param {object[]} a.strips      every Strip the client holds (the live CV_RECOVERY ones of that carrier's Facility are
+ *   picked out here: a Strip's `facilityId`; DES-ROLES §4.3a, another carrier's Strips are never on this board)
  * @param {(id:string)=>object|null} a.flightDataOf
  * @param {(strip:object)=>{bearingDeg:number, rangeNm:number}|null} [a.posOf]  true bearing and range from the ship to the
  *   flight's contact, or null (an unbound Case I flight has none)
@@ -57,8 +58,10 @@ export function buildBoard({ view, strips, flightDataOf, posOf, now }) {
     for (const e of list || []) entries.set(e.flightDataId, { ...e, stackId });
   }
   const rows = [];
+  const facilityId = view && view.facilityId;
   for (const s of strips || []) {
     if (!s || s.state === 'DROPPED' || s.stripType !== 'CV_RECOVERY' || !s.flightDataId) continue;
+    if (facilityId && s.facilityId && s.facilityId !== facilityId) continue;
     const kind = KIND_OF_STATE[s.state];
     if (!kind) continue;
     const entry = entries.get(s.flightDataId) || null;
@@ -203,23 +206,21 @@ export function dropSlot(rows, draggedId, targetId) {
 
 // ── the header: the last flight in the stack (the human's layout, 2026-11-09) ─────────────
 
-/** The approach button each lane is worked on: APP 1 on 15, APP 2 on 17 ([SOURCE-DEFINED], the squadron's). */
-export const APPROACH_BUTTON = Object.freeze({ CV_APP1: 15, CV_APP2: 17 });
-const LANES = Object.freeze(['CV_APP1', 'CV_APP2']);
 /** What the header reads with nobody in the stack: the first fix, angels 6, EAT minute 00 (Case I: angels 2). */
 export const HEADER_DEFAULTS = Object.freeze({ dme: 21, angels: 6, eatText: '00', caseIAngels: 2 });
 
 /**
  * The figures the header reads: those of the LAST flight in the stack (the one just checked in, whose clearance the Marshal
  * reads out): its holding DME, angels, EAT minute and the approach lane it was told. With nobody in the stack, the defaults
- * (21, 6, 00) and the lane the first check-in will be told (APP 1, the other when that one is unstaffed). Case I: the last
+ * (21, 6, 00) and the lane the first check-in will be told (the first staffed lane in feed order). Case I: the last
  * flight's angels, else 2.
  *
  * @param {object} view                      the hull view
  * @param {(positionId:string)=>boolean} [isStaffed]
+ * @param {string[]} [lanes]                 the carrier's approach lanes in feed order (carrier-lanes.js)
  * @returns {{angels:number|null, dme:number|null, eatText:string, lane:string|null}}
  */
-export function headerFigures(view, isStaffed = () => true) {
+export function headerFigures(view, isStaffed = () => true, lanes = []) {
   const caseValue = view && view.recoveryCase ? view.recoveryCase.value : null;
   const derived = (view && view.derived) || {};
   const lastOf = (list) => (list || []).reduce((m, e) => (Number.isInteger(e.stackIndex) && (!m || e.stackIndex > m.stackIndex) ? e : m), null);
@@ -233,17 +234,19 @@ export function headerFigures(view, isStaffed = () => true) {
     const stored = ((view.stacks && view.stacks.MAIN && view.stacks.MAIN.entries) || []).find((e) => e.flightDataId === last.flightDataId);
     return { angels: last.angels, dme: last.marshalDme, eatText: eatMinuteText(last.pushTimeUtc), lane: (stored && stored.lane) || null };
   }
-  const lane = isStaffed(LANES[0]) ? LANES[0] : isStaffed(LANES[1]) ? LANES[1] : null;
+  // the server feeds the first staffed lane in feed order (carrier-store.js laneFor): a rule, not a pick among equals
+  const lane = lanes.find(id => isStaffed(id)) || null;
   return { angels: HEADER_DEFAULTS.angels, dme: HEADER_DEFAULTS.dme, eatText: HEADER_DEFAULTS.eatText, lane };
 }
 
 /**
  * The header line, as key/value parts in order, every one separated by a single space when drawn:
  * `CVN-72 CASE III CV-1 BRC 082M FB 073M ALTIMETER 30.06 MARSHAL 270 21NM ANG 6 EAT 04 APPR 15`. Case I has no marshal
- * fix, EAT or approach: `… ALTIMETER 30.06 ANG 2`. An unknown value is a dash.
+ * fix, EAT or approach: `… ALTIMETER 30.06 ANG 2`. An unknown value is a dash. `buttons` is the carrier's
+ * `{ <lane>: button }` (its facility file's approachButtons).
  * @returns {{k:string, v:string, id:string}[]}
  */
-export function headerParts({ hullId, caseValue, lanesText, brcText, fbText, altimeterInHg, radialText, next }) {
+export function headerParts({ hullId, caseValue, lanesText, brcText, fbText, altimeterInHg, radialText, next, buttons = {} }) {
   const dash = (v) => (v == null || v === '' ? '—' : String(v));
   const parts = [
     { k: '', v: dash(hullId), id: 'hull' },
@@ -260,7 +263,7 @@ export function headerParts({ hullId, caseValue, lanesText, brcText, fbText, alt
   parts.push({ k: 'ANG', v: dash(next && next.angels), id: 'next-angels' });
   if (caseValue !== 'I') {
     parts.push({ k: 'EAT', v: dash(next && next.eatText), id: 'next-eat' });
-    parts.push({ k: 'APPR', v: dash(next && next.lane ? APPROACH_BUTTON[next.lane] : null), id: 'next-appr' });
+    parts.push({ k: 'APPR', v: dash(next && next.lane ? buttons[next.lane] : null), id: 'next-appr' });
   }
   return parts;
 }

@@ -231,8 +231,8 @@ test('carrier Strips: the ADR 0156 Blocks, side number first, no callsign on the
 
 test('a Case I carrier flight: no squawk, no EAT, no heading, speed or altitude on its face', async () => {
   const cs = await import('../app/public/js/panels/efsp/carrier-state.js');
-  cs.applyEfspCarrierSnapshot({ carriers: [{ hullId: 'CVN-72', recoveryCase: { value: 'III' }, derived: { MAIN: [], CASE_I: [{ flightDataId: 'f1', caseValue: 'I' }] } }] });
-  const strip = { stripType: 'CV_RECOVERY', state: 'STACK', flightDataId: 'f1', ownerPositionId: 'CV_MARSHAL' };
+  cs.applyEfspCarrierSnapshot({ carriers: [{ hullId: 'CVN-72', facilityId: 'CARRIER', recoveryCase: { value: 'III' }, derived: { MAIN: [], CASE_I: [{ flightDataId: 'f1', caseValue: 'I' }] } }] });
+  const strip = { stripType: 'CV_RECOVERY', state: 'STACK', flightDataId: 'f1', ownerPositionId: 'CV_MARSHAL', facilityId: 'CARRIER' };
   assert.deepEqual(compactBlocksFor('CV_RECOVERY', 'CV_MARSHAL', null, strip), ['C18', 'C2', 'C12', 'C7']);
   const iii = { ...strip, flightDataId: 'f2' };
   assert.equal(compactBlocksFor('CV_RECOVERY', 'CV_MARSHAL', null, iii).includes('9A-VECTOR'), true, 'not in the Case I stack: the ship\'s Case (III)');

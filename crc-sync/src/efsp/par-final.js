@@ -61,15 +61,14 @@ const FINAL_CALLS = Object.freeze({
   MISSED_APPROACH: Object.freeze({ label: 'Missed approach', conversion: 'MISSED_APPROACH' }),
 });
 
-// The Facility whose FINAL is the carrier's: its own terminal steps (Ball, Waveoff, ADR 0064, 0074), none of these.
-const CARRIER_FACILITY = 'CARRIER';
-
 /**
  * The conversion a strip transfer makes, or null: the Strip's type and state match a conversion's, the receiving Bay
- * implies the converted state, and the Facility is an airfield (the carrier's FINAL has its own handoffs).
+ * implies the converted state, and the Facility is an airfield. Afloat (a carrier Facility, the one a hull is bound to,
+ * DES-ROLES §4.3a) the FINAL has its own terminal steps (Ball, Waveoff, ADR 0064, 0074), none of these.
+ * @param {{afloat:boolean}} where
  */
-function conversionFor(strip, targetImpliedState, facilityId) {
-  if (!strip || facilityId === CARRIER_FACILITY || !targetImpliedState) return null;
+function conversionFor(strip, targetImpliedState, { afloat } = {}) {
+  if (!strip || afloat !== false || !targetImpliedState) return null;
   for (const [kind, c] of Object.entries(CONVERSIONS)) {
     const fromState = c.states ? c.states.includes(strip.state) : strip.state === c.state;
     if (strip.stripType === c.stripType && fromState && targetImpliedState === c.toState) return { kind, ...c };
@@ -77,4 +76,4 @@ function conversionFor(strip, targetImpliedState, facilityId) {
   return null;
 }
 
-module.exports = { CONVERSIONS, FINAL_CALLS, CARRIER_FACILITY, conversionFor };
+module.exports = { CONVERSIONS, FINAL_CALLS, conversionFor };

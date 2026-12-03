@@ -2,8 +2,8 @@
 
 // USMTF ATO → the Board (EFSPImplementationGuide.md §9.8, §9.9 part 2, WP7;
 // docs/adr/0071). L3's parser (ato-ingest.js, docs/adr/0063) turns text into
-// mission lines; this module decides what each line becomes on TACTICAL's
-// Board — a new flight, a Strip bound to a flight already filed, an update of
+// mission lines; this module decides what each line becomes on the importing
+// TAC_C2 Position's Board (ato-origin.js) — a new flight, a Strip bound to a flight already filed, an update of
 // a flight an earlier ATO tasked, or nothing — and builds the tasking that
 // flight-data-store.js's applyAtoTasking() writes onto the flight. It parses nothing
 // itself and it never trusts a client's parse: the server re-reads the text on
@@ -29,9 +29,7 @@ const { MAX_INPUT_BYTES } = require('./usmtf-tokenize');
 const { hullForLocation, hullCode } = require('../carrier/hull-config');
 const { isValidCodeFormat, isReserved, isSynthetic, syntheticBlock } = require('../code-allocator');
 
-// [SOURCE-DEFINED] — where an ATO lands. Guide §9.8: "TAC_C2 works mission
-// lines". Tanker lines land here too; `tac-c2-tanker` stays inert (Q-L14-7).
-const ATO_IMPORT_ORIGIN = Object.freeze({ facilityId: 'TACTICAL', positionId: 'TAC_C2', bayId: 'tac-c2-tasked', rackId: 'main' });
+// Where an ATO lands is the importing TAC_C2 Position's Facility (ato-origin.js, DES-ROLES §4.3a).
 
 // [SOURCE-DEFINED] — L3's own input cap, reused so the two never disagree.
 const MAX_ATO_TEXT_BYTES = MAX_INPUT_BYTES;
@@ -150,14 +148,15 @@ function _stripsByFlightData(liveStrips) {
   return by;
 }
 
-function _hasLiveMissionOnTactical(strips) {
-  return (strips || []).some((s) => s.stripType === 'MISSION' && s.facilityId === ATO_IMPORT_ORIGIN.facilityId && s.state !== 'DROPPED');
+/** A live MISSION Strip among a flight's Strips, on any Board (one mission line per flight, whichever tactical Facility has it). */
+function _hasLiveMission(strips) {
+  return (strips || []).some((s) => s.stripType === 'MISSION' && s.state !== 'DROPPED');
 }
 
 /**
  * The flights a line could bind to. Looks at every live non-MISSION Strip on
  * every Board (flight data is shared, docs/adr/0013) and their flight data; a flight that
- * already has a live MISSION Strip on TACTICAL is excluded (one mission line
+ * already has a live MISSION Strip (on any Board) is excluded (one mission line
  * per flight — board/ops/create-strip.js would refuse it anyway).
  *
  * @param {object} line an analysed line ({ callsign, modeThree })
@@ -169,7 +168,7 @@ function bindCandidatesFor(line, flightDataList, liveStrips) {
   const byFlightData = _stripsByFlightData(liveStrips);
   const eligible = (flightDataList || []).filter((f) => {
     const strips = byFlightData.get(f.flightDataId) || [];
-    return strips.some((s) => s.stripType !== 'MISSION') && !_hasLiveMissionOnTactical(strips);
+    return strips.some((s) => s.stripType !== 'MISSION') && !_hasLiveMission(strips);
   });
   const describe = (f, key) => ({
     flightDataId: f.flightDataId, key, callsign: f.identity.callsign, beaconAssigned: f.identity.beaconAssigned,
@@ -184,9 +183,9 @@ function bindCandidatesFor(line, flightDataList, liveStrips) {
   return eligible.filter((f) => f.identity.callsign === line.callsign).map((f) => describe(f, 'CALLSIGN'));
 }
 
-/** The flight an earlier ATO tasked on this line and that still has a live MISSION Strip on TACTICAL — a re-import's UPDATE target. */
+/** The flight an earlier ATO tasked on this line and that still has a live MISSION Strip — a re-import's UPDATE target. */
 function _existingFlightDataFor(l3line, flightDataList, byFlightData) {
-  const hits = (flightDataList || []).filter((f) => f.ato && (f.ato.lineId === l3line.lineId) && _hasLiveMissionOnTactical(byFlightData.get(f.flightDataId)));
+  const hits = (flightDataList || []).filter((f) => f.ato && (f.ato.lineId === l3line.lineId) && _hasLiveMission(byFlightData.get(f.flightDataId)));
   if (hits.length === 0) return null;
   return hits.reduce((a, b) => ((b.updatedAt || 0) > (a.updatedAt || 0) ? b : a));
 }
@@ -295,7 +294,7 @@ const SEED_PATH_OF_VALUES = new Set(Object.values(SEED_PATH_OF));
  * Parses the text and says what an import would do. Never throws, no side effects.
  *
  * @param {{text:string, flightDataList:object[], liveStrips:object[], nowUtc:number, hulls?:object[]}} args
- *   hulls — the configured carrier hulls (carrier/hull-config.js); the default reads the shipped config
+ *   hulls — the configured carrier hulls (the carrier store's `hulls()`); none: no line is carrier-based
  *   liveStrips — every live Strip on every Board, each carrying its facilityId;
  *   nowUtc — the mission clock (H11), used for L3's fallback reference and the date shift (H68)
  * @returns {{ preview:object, lines:Map<string,object>, doc:object, shiftMs:number }}
@@ -378,7 +377,7 @@ function analyseAto({ text, flightDataList, liveStrips, nowUtc, hulls }) {
   const notInThisAto = [];
   for (const f of flightDataById.values()) {
     if (!f.ato || inThisAto.has(f.ato.lineId)) continue;
-    if (!_hasLiveMissionOnTactical(byFlightData.get(f.flightDataId))) continue;
+    if (!_hasLiveMission(byFlightData.get(f.flightDataId))) continue;
     notInThisAto.push({ flightDataId: f.flightDataId, lineId: f.ato.lineId, missionNumber: f.mission && f.mission.missionNumber, callsign: f.identity.callsign });
   }
 
@@ -496,7 +495,7 @@ function arLinksByLine(analysis, flightDataIdByLineId, flightDataList) {
  *
  * @returns {{ results:object[], strips:object[], flightDataIds:string[], applied:boolean }}
  */
-function executeImport({ analysis, plan, boardStore, flightDataStore, clientMutationId, actingPositionId, by, atoRef }) {
+function executeImport({ analysis, plan, boardStore, flightDataStore, clientMutationId, actingPositionId, by, atoRef, origin }) {
   const results = [];
   const strips = [];
   const flightDataIdByLineId = new Map();
@@ -511,7 +510,7 @@ function executeImport({ analysis, plan, boardStore, flightDataStore, clientMuta
       results.push({ lineId: step.lineId, ok: true, action: 'UPDATE', flightDataId: step.flightDataId });
       continue;
     }
-    const op = { kind: 'CreateStrip', bayId: ATO_IMPORT_ORIGIN.bayId, rackId: ATO_IMPORT_ORIGIN.rackId, stripType: 'MISSION' };
+    const op = { kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: 'MISSION' };
     if (step.action === 'BIND') op.flightDataId = step.flightDataId;
     else op.flightData = seedFor(step.line.l3, step.callsign);
     const r = boardStore.applyMutation({ clientMutationId: `${clientMutationId}#${step.lineId}`, op }, actingPositionId, by);
@@ -547,7 +546,7 @@ function executeImport({ analysis, plan, boardStore, flightDataStore, clientMuta
 }
 
 module.exports = {
-  ATO_IMPORT_ORIGIN, MAX_ATO_TEXT_BYTES,
+  MAX_ATO_TEXT_BYTES,
   analyseAto, previewAto, planImport, bindCandidatesFor, executeImport,
   atoDateShift, redateAtoTime, redateDeep, sha1,
 };

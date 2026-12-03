@@ -37,7 +37,8 @@ import { parTerminalOp, parTerminalRecorded, parTerminals } from './par-model.js
 import { showParFlight } from './par-panel.js';
 import { patternConversionBlockedBy, patternConversionsFor } from './pattern-rules.js';
 import { carrierMenuItems } from './carrier-menu-rules.js';
-import { carrierCaseValue, carrierFlightCase } from './carrier-state.js';
+import { carrierCaseValue, carrierFlightCase, carrierOfStrip } from './carrier-state.js';
+import { carrierLanes } from './carrier-lanes.js';
 import { openCarrierCallsignPopover } from './bay/popovers/carrier-callsign.js';
 
 // The Strip's tools column and the ⋯ menu (DESK-SPLIT, split out of strip-view.js): everything a controller starts from a Strip.
@@ -327,7 +328,10 @@ function _stripMenuItems(strip) {
   }
 
   // Carrier (crc-sync docs/adr/0156): Set callsign, Back to stack, the other lane, Abort to the Case II/III stack.
-  for (const c of carrierMenuItems(strip, { acting: getActingPositions('CARRIER'), shipCase: carrierCaseValue(), flightCase: carrierFlightCase(strip) })) {
+  // The Strip's own carrier and its lanes (DES-ROLES §4.3a); acting: this controller's Positions at that carrier.
+  const carrier = carrierOfStrip(strip);
+  const carrierActing = carrier ? getActingPositions(carrier.facilityId) : [];
+  for (const c of carrierMenuItems(strip, { acting: carrierActing, shipCase: carrierCaseValue(carrier), flightCase: carrierFlightCase(strip), lanes: carrier ? carrierLanes(carrier.facilityId) : [] })) {
     items.push({ group: 'Carrier', key: c.key, label: c.label, cls: 'efsp-carrier-menu-btn', enabled: c.enabled, reason: c.reason || '',
       run: (anchor) => (c.form === 'callsign' ? openCarrierCallsignPopover(strip, anchor, c.as) : sendEfspMutation(c.as, strip, c.op)) });
   }

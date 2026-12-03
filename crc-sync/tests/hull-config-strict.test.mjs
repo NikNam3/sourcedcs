@@ -12,7 +12,7 @@ const CONFIG = path.join(ROOT, 'config');
 const SHIPPED = JSON.parse(fs.readFileSync(path.join(CONFIG, 'efsp-carriers.json'), 'utf8'));
 
 function load(env) {
-  return spawnSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./src/efsp/carrier/hull-config').getHulls().map(h => h.hullId)))"], {
+  return spawnSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./src/efsp/carrier/hull-config').loadHulls().map(h => h.hullId)))"], {
     cwd: ROOT, encoding: 'utf8', env: { ...process.env, CRCSYNC_CONFIG_DIR: CONFIG, ...env },
   });
 }

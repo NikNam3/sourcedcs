@@ -93,7 +93,7 @@ test('a carrier store on the shipped config feeds CV_APP1/CV_APP2 exactly as bef
   assert.deepEqual(lanes(), ['CV_APP1', 'CV_APP2']);
   const staffed = new Set(['CV_MARSHAL', 'CV_APP1', 'CV_APP2']);
   const store = new CarrierStore({
-    hulls: hullConfig.getHulls(), permission: classPermission(config), clock: { now: () => 0 },
+    hulls: hullConfig.loadHulls(), permission: classPermission(config), clock: { now: () => 0 },
     isStaffed: (p) => staffed.has(p), lanes,
   });
   store.apply({ clientMutationId: 'c', op: { kind: 'SetCarrierState', field: 'recoveryCase', value: 'III' } }, 'CV_PRIFLY', 'p');
@@ -116,7 +116,7 @@ test('a carrier store on the shipped config feeds CV_APP1/CV_APP2 exactly as bef
 });
 
 test('a carrier store with no lanes configured tells no lane', () => {
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), permission: classPermission(), clock: { now: () => 0 }, isStaffed: () => true });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), permission: classPermission(), clock: { now: () => 0 }, isStaffed: () => true });
   store.apply({ clientMutationId: 'c', op: { kind: 'SetCarrierState', field: 'recoveryCase', value: 'III' } }, 'CV_PRIFLY', 'p');
   assert.equal(store.appendFlight('f0').ok, true);
   assert.equal(store.getRecord().stacks.MAIN.entries[0].lane, undefined);

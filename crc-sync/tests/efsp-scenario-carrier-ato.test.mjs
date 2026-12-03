@@ -26,7 +26,8 @@ const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
 const { TrafficCount, classifyLocality } = await import('../src/efsp/traffic-count.js');
 const { atoFlightForLaunch } = await import('../src/efsp/carrier/ato-bind.js');
-const { hullForLocation, hullCode } = await import('../src/efsp/carrier/hull-config.js');
+const { hullForLocation, hullCode, loadHulls } = await import('../src/efsp/carrier/hull-config.js');
+const HULLS = loadHulls();
 const { crew, mustAct, act, advance } = await import('./helpers/efsp-scenario.mjs');
 
 const IRON = fs.readFileSync(new URL('./fixtures/ato/iron-flag-26-3.txt', import.meta.url), 'utf8');
@@ -76,10 +77,10 @@ const live = (efsp, facilityId) => efsp.boardStoreFor(facilityId).getAll().filte
 
 test('hullForLocation: a hull is named by unit name, id, label or type, alone or in a phrase; an airfield never matches', () => {
   for (const t of ['UNION', 'union', 'CVN-72', 'CVN72', 'CVN_72', 'USS UNION', 'UNION (CVN-72)']) {
-    assert.equal(hullForLocation(t).hullId, 'CVN-72', t);
+    assert.equal(hullForLocation(t, HULLS).hullId, 'CVN-72', t);
   }
-  for (const t of ['OMAM', 'LTAG', '', null, undefined, 'UNIONVILLE']) assert.equal(hullForLocation(t), null, String(t));
-  assert.equal(hullCode(hullForLocation('UNION')), 'UNION');
+  for (const t of ['OMAM', 'LTAG', '', null, undefined, 'UNIONVILLE']) assert.equal(hullForLocation(t, HULLS), null, String(t));
+  assert.equal(hullCode(hullForLocation('UNION', HULLS)), 'UNION');
 });
 
 test('the import gives a carrier mission its MISSION line exactly as a land one, and records the hull on the line', () => {
@@ -152,13 +153,17 @@ test('two ATO lines with one callsign are ambiguous: no bind (ambiguity is an an
   ];
   const ctx = {
     flightDataStore: { getFlightData: (id) => flights.get(id) },
-    rules: { peerBoard: () => ({ getAll: () => strips }), liveStripsForFlightData: () => 1 },
+    rules: { facilityIds: () => ['T'], peerBoard: () => ({ getAll: () => strips }), liveStripsForFlightData: () => 1 },
   };
   assert.equal(atoFlightForLaunch(ctx, { callsign: 'VIPER11' }), null);
   strips.pop();
   assert.equal(atoFlightForLaunch(ctx, { callsign: 'viper11' }).flightDataId, 'a', 'one line: bound, case-insensitive');
   assert.equal(atoFlightForLaunch(ctx, {}), null);
   assert.equal(atoFlightForLaunch({ ...ctx, rules: {} }, { callsign: 'VIPER11' }), null, 'a Board without the rules binds nothing');
+  // a line naming a hull waits for that carrier's launch (DES-ROLES §4.3a); a line naming none launches from any
+  flights.get('a').ato.carrier = { hullId: 'CVN-73' };
+  assert.equal(atoFlightForLaunch({ ...ctx, rules: { ...ctx.rules, carrierHullId: () => 'CVN-72' } }, { callsign: 'VIPER11' }), null, 'another carrier\'s line');
+  assert.equal(atoFlightForLaunch({ ...ctx, rules: { ...ctx.rules, carrierHullId: () => 'CVN-73' } }, { callsign: 'VIPER11' }).flightDataId, 'a');
 });
 
 test('the ATO arrives after the launch exists: the line binds to the launched flight by callsign (L14\'s BIND)', () => {

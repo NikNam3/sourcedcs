@@ -6,7 +6,7 @@
 //
 //   key       the key in the persisted body (and in ctx.stores)
 //   build     (deps) -> instance | null. deps = { clock, transitionAltFt, onFlightDataWrite, currentTheater, codeAllocator, mutationLog,
-//             facilities, stores }. `facilities` (facilityId -> { boardStore, positionStore, rules }) is
+//             facilities, stores, facilityConfig, stereoRoutes, permissionRules, hulls (the carrier hulls, hull-config.js) }. `facilities` (facilityId -> { boardStore, positionStore, rules }) is
 //             filled after the stores are built, so a closure may read it lazily, never at build time.
 //             `stores` fills in registry order as each entry is built.
 //   snapshot  (store, all) -> json. A null store is the entry's own concern. The ARRAY ORDER is the persisted body's JSON key order.
@@ -27,7 +27,6 @@ const { RunwayStatusStore } = require('./runway-status-store');
 const { CarrierStore } = require('./carrier-store');
 const { ReleaseStore } = require('./release/release-store');
 const { ROLES } = require('./authority/roles');
-const carrierHulls = require('./carrier/hull-config');
 const { loadRecoveryTuning } = require('./carrier/recovery-tuning');
 const log = require('../log').logger('efsp:stores');
 const { anyOf, arrayOf, mapOf, checkShape } = require('../persisted-shape');
@@ -104,7 +103,7 @@ const REGISTRY = [
     // The airspace REGISTRY (docs/adr/0098): definitions per theater and their state, one store for every Facility,
     // like flightDataStore. An airspace is a theater entity that NAMES its controlling Facility rather than being
     // replicated into each one, so there is no D13 replication question: the record has one home.
-    build: ({ clock, currentTheater, facilities, stores, facilityConfig, mutationLog, permissionRules }) => {
+    build: ({ clock, currentTheater, facilities, stores, facilityConfig, mutationLog, permissionRules, hulls }) => {
       // The Strips working an AREA: non-DROPPED Strips whose `airspaceEntry` names it, on any Facility's Board.
       const occupantsFor = (airspaceId) => {
         const out = [];
@@ -139,7 +138,7 @@ const REGISTRY = [
           positionsOf: (id) => (facilityConfig.getFacilityIds().includes(id) ? facilityConfig.getPositionSet(id) : []),
           facilityOfPosition: (positionId) => facilityConfig.getFacilityIds().find(f => facilityConfig.getPositionSet(f).includes(positionId)) || null,
           // A carrier circle names a configured hull (docs/adr/0125).
-          hasHull: (hullId) => carrierHulls.getHulls().some(h => h.hullId === hullId),
+          hasHull: (hullId) => hulls.some(h => h.hullId === hullId),
         },
         // The rows are keyed by role (DES-ROLES §4.2): permission.js's createPermission reads the Position's.
         authority: { rowOf: (positionId) => permissionRules.airspaceRowFor(positionId), classOf: facilityConfig.getPositionClass, editsCarrierState: (positionId) => permissionRules.canEditCarrierState(positionId) },
@@ -252,23 +251,26 @@ const REGISTRY = [
     // The store's sync declaration (docs/adr/0106): `key` is its snapshot key, which is also the key of its heartbeat entry
     // and of its resync slice; `gapFromDeltas` says a delta moves seq by exactly one change, so a client may ask at once on a jump.
     sync: { key: 'carriers', seqKey: 'carrierSeq', epochKey: 'carrierEpoch', deltaType: 'efsp-carrier-delta', gapFromDeltas: false },
-    // docs/adr/0074 (ADR 0064 B6), 0113 — the carrier's Case, Marshal
-    // stack and the overrides over the ship's state, one record per hull. Shared across Facilities
-    // like flightDataStore (there is exactly one CARRIER Facility; nothing is replicated).
-    // Lane feeding reads CARRIER staffing lazily through `facilities`, and the lanes (the CV_APP role's feed order,
-    // the carrier file's `receivers` alternate, docs/adr/0172 §3) lazily through the facility config.
-    build: ({ clock, facilities, facilityConfig, stores, mutationLog, permissionRules }) => new CarrierStore({
+    // docs/adr/0074 (ADR 0064 B6), 0113 — each carrier's Case, Marshal stack and the overrides over the ship's state, one
+    // record per hull, each hull bound to its carrier Facility (DES-ROLES §4.3a). Shared across Facilities like
+    // flightDataStore (a carrier Strip lives on its carrier's Board; the record is the ship's, not a Board's).
+    // Lane feeding reads a lane's staffing lazily through `facilities` (the lane's own Facility), and a hull's lanes (the
+    // CV_APP role's feed order in its Facility's `receivers` alternate, docs/adr/0172 §3) lazily through the facility config.
+    build: ({ clock, facilities, facilityConfig, stores, mutationLog, permissionRules, hulls }) => new CarrierStore({
       mutationLog,
       permission: permissionRules,
-      hulls: carrierHulls.getHulls(),
+      hulls,
       tuning: loadRecoveryTuning(process.env.CRCSYNC_EFSP_CARRIER_RECOVERY_PATH),
       clock,
       flightDataExists: (flightDataId) => !!stores.flightData.getFlightData(flightDataId),
       isStaffed: (positionId) => {
-        const f = facilities.get('CARRIER');
+        const f = facilities.get(facilityConfig.facilityOf(positionId));
         return !!f && f.positionStore.isStaffed(positionId);
       },
-      lanes: () => facilityConfig.feedOrder('CARRIER', ROLES.CV_APP) || [],
+      lanes: (hullId) => {
+        const facilityId = stores.carriers ? stores.carriers.facilityOfHull(hullId) : null;
+        return (facilityId && facilityConfig.feedOrder(facilityId, ROLES.CV_APP)) || [];
+      },
     }),
     snapshot: (s) => s.snapshot(),
     // The carrier's Case and stack come back INTACT, MARSA's reasoning: they are

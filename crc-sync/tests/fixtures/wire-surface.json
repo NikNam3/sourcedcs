@@ -263,6 +263,7 @@
         "advisory",
         "consistency",
         "derived",
+        "facilityId",
         "hull",
         "hullId",
         "lanes",

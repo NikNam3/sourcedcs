@@ -29,27 +29,11 @@ const ALLOW = {
 };
 // file (relative to src/efsp, or 'panels/efsp/<rel>' for the client) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {
-  'ato/ato-board.js': [2, 5],            // the ATO import origin: 'TACTICAL', 'TAC_C2'
-  'carrier/ato-bind.js': [1, 5],         // 'TACTICAL'
-  'par-final.js': [1, 5],                // CARRIER_FACILITY = 'CARRIER'
-  'stores.js': [2, 5],                   // facilities.get('CARRIER'), feedOrder('CARRIER', ...)
-  'wire/families/carrier.js': [1, 5],    // facilityOf: () => 'CARRIER'
   'airspace/jurisdiction.js': [1, 6],    // FALLBACK_FACILITY_ID = 'CENTER'
-  // The client (slice 4 extended the scan): the carrier panels assume one carrier Facility and its two lanes (slice 5,
-  // DES-ROLES §4.3a); the derived Facility's id goes with the Facility kinds (slice 6, §4.3).
+  // The client (slice 4 extended the scan; slice 5 cleared the carrier panels, DES-ROLES §4.3a): the derived Facility's
+  // id goes with the Facility kinds (slice 6, §4.3).
   'panels/efsp/airspace-draft.js': [1, 6],          // home !== 'RANGES'
   'panels/efsp/airspace-validate.js': [2, 6],       // usingFacilityId === 'RANGES', home !== 'RANGES'
-  'panels/efsp/bay-views.js': [1, 5],               // a FINAL Strip afloat: facilityId !== 'CARRIER'
-  'panels/efsp/carrier-checkin.js': [2, 5],         // getActingPositions('CARRIER')
-  'panels/efsp/carrier-final-distance.js': [1, 5],  // facilityOfPosition(...) === 'CARRIER'
-  'panels/efsp/carrier-menu-rules.js': [3, 5],      // the lanes 'CV_APP1', 'CV_APP2'
-  'panels/efsp/carrier-panel.js': [2, 5],           // getActingPositions('CARRIER')
-  'panels/efsp/carrier-send.js': [1, 5],            // getActingPositions('CARRIER')
-  'panels/efsp/label-menu.js': [1, 5],              // getActingPositions('CARRIER')
-  'panels/efsp/marshal-board-model.js': [4, 5],     // APPROACH_BUTTON keyed by lane id
-  'panels/efsp/marshal-panel.js': [4, 5],           // the lanes, getActingPositions('CARRIER')
-  'panels/efsp/marshal-picture.js': [2, 5],         // LANE_LETTER keyed by lane id
-  'panels/efsp/strip-menu.js': [1, 5],              // getActingPositions('CARRIER')
 };
 
 const files = fs.readdirSync(CONFIG).filter(f => /^efsp-facility-.*\.json$/.test(f))

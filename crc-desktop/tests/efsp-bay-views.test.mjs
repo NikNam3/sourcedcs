@@ -16,6 +16,7 @@ import { applyEfspSnapshot } from '../app/public/js/panels/efsp/efsp-state.js';
 import { setEfspSender, sendEfspSetPositions } from '../app/public/js/panels/efsp/efsp-ws.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { shippedTopology } from './helpers/topology-fixture.mjs';
+import { applyEfspCarrierSnapshot } from '../app/public/js/panels/efsp/carrier-state.js';
 
 // The SFA rules read a Position's role from the snapshot's topology (DES-ROLES §4.2).
 setFacilityTopology(shippedTopology());
@@ -128,9 +129,12 @@ test('the airfield final controller\'s next call rides beside the NLA: Begin des
   setHeld({ INCIRLIK: ['LC'] });
   assert.deepEqual(V.parCallButtons(strip), [], 'not the holder: no button');
   setHeld({ CARRIER: ['CV_APP1'] });
+  // afloat is a Facility a hull is bound to (the hull view names it; DES-ROLES §4.3a)
+  applyEfspCarrierSnapshot({ carriers: [{ hullId: 'CVN-72', facilityId: 'CARRIER' }] });
   const cv = { ...strip, stripId: 'c1', facilityId: 'CARRIER', ownerPositionId: 'CV_APP1' };
   assert.equal(V.isParFinalStrip(cv), false, 'a carrier Strip is not an airfield final');
   assert.deepEqual(V.parCallButtons(cv), []);
+  applyEfspCarrierSnapshot({ carriers: [] });
   assert.equal(V.isParFinalStrip({ ...strip, state: 'BOLTER_WAVEOFF' }), false);
 });
 

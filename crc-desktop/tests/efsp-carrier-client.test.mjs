@@ -27,7 +27,7 @@ const clock = { now: () => Date.UTC(2026, 5, 1, 9, 0), source: 'TEST' };
 
 /** A real hull view from the real store, so the client is tested against exactly what the server sends. */
 function viewWith(ops = []) {
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock, permission });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), clock, permission });
   store.setShipState('CVN-72', { hullId: 'CVN-72', found: true, stale: false, headingRef: 'TRUE', brcDeg: 12, finalBearingDeg: 3, speedKt: 15, magneticVariationDeg: 5, altimeterInHg: 29.92, altimeterSource: 'SET', atUtc: Date.UTC(2026, 5, 1, 9, 5), lat: 35, lon: 36 });
   store.apply({ clientMutationId: 'a', op: { kind: 'SetCarrierState', field: 'case', value: 'II' } }, 'CV_PRIFLY', 'p');
   for (const f of ['f1', 'f2']) store.apply({ clientMutationId: f, op: { kind: 'Append', flightDataId: f } }, 'CV_MARSHAL', 'm');
@@ -63,7 +63,7 @@ test('the derived fields are formatted from what the server sent, never computed
 });
 
 test('Case I has no DME, no push time and no radial: placeholders, and an unassigned altitude says so', () => {
-  const store = new CarrierStore({ hulls: hullConfig.getHulls(), clock, permission });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), clock, permission });
   store.apply({ clientMutationId: 'a', op: { kind: 'SetCarrierState', field: 'case', value: 'I' } }, 'CV_PRIFLY', 'p');
   store.apply({ clientMutationId: 'b', op: { kind: 'Append', flightDataId: 'f1' } }, 'CV_MARSHAL', 'm');
   state._resetEfspCarrierStateForTest();

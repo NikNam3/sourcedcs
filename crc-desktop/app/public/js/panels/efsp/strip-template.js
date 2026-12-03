@@ -1,7 +1,7 @@
 'use strict';
 import { getEfspFlightData } from './efsp-state.js';
 import { resolveTimeChain, timeChainForBlock } from './time-chains.js';
-import { carrierDerivedText, getEfspCarrier } from './carrier-state.js';
+import { carrierDerivedText, carrierOfStrip } from './carrier-state.js';
 import { mtrLostCommsAdvisory } from './mtr-advisory.js';
 import { carrierFinalDistanceText } from './carrier-final-distance.js';
 import { formatZuluHhmm } from '../../format.js';
@@ -636,8 +636,8 @@ export function resolveBlockValue(blockId, flightData, strip) {
     else if (t.field === 'approachTurnNm') text = flightData && flightData.military && flightData.military.carrier && flightData.military.carrier.approachTurnNm != null ? String(flightData.military.carrier.approachTurnNm) : '';
     else if (t.field === 'sideNumber') text = flightData && flightData.military && flightData.military.carrier ? (flightData.military.carrier.sideNumber || '') : '';
     else {
-      const c = getEfspCarrier();
-      text = carrierDerivedText(t.field, strip ? strip.flightDataId : null, c ? c.shipState : null);
+      // the Strip's own carrier (DES-ROLES §4.3a), never the panels' focus
+      text = strip ? carrierDerivedText(t.field, strip.flightDataId, carrierOfStrip(strip)) : '';
     }
     return { value: text === '' ? null : text, provenance: 'SYSTEM_DERIVED' };
   }

@@ -45,7 +45,7 @@ test('the airfield DIST Block is the PAR\'s range to the threshold, blank withou
 
 test('the carrier DIST Block is the range from the ship to the contact, for every carrier Position, PAR sample or not (H125)', () => {
   clearParSamples();
-  applyEfspCarrierSnapshot({ carriers: [{ hullId: 'CVN-72', shipState: { found: true, lat: 35, lon: 33.5 } }] });
+  applyEfspCarrierSnapshot({ carriers: [{ hullId: 'CVN-72', facilityId: 'CARRIER', shipState: { found: true, lat: 35, lon: 33.5 } }] });
   applyEfspCorrelationDelta({ correlations: { updated: [{ flightDataId: 'fc', trackId: '77' }] } });
   latestFromServer.set('77', { id: '77', lat: 35 - 3 / 60, lon: 33.5 });
   for (const owner of ['CV_APP1', 'CV_PRIFLY', 'CV_MARSHAL']) {
@@ -56,7 +56,7 @@ test('the carrier DIST Block is the range from the ship to the contact, for ever
   applyParSamples({ type: 'par-sample', at: 3, samples: [sample('cv1', 9.9)] });
   assert.equal(carrierFinalDistanceText({ stripId: 'cv1', flightDataId: 'fc', ownerPositionId: 'CV_APP1' }), '3.0 NM');
   // The ship moved (the server republishes after 0.05 NM): the figure follows it.
-  applyEfspCarrierSnapshot({ carriers: [{ hullId: 'CVN-72', shipState: { found: true, lat: 35 - 1 / 60, lon: 33.5 } }] });
+  applyEfspCarrierSnapshot({ carriers: [{ hullId: 'CVN-72', facilityId: 'CARRIER', shipState: { found: true, lat: 35 - 1 / 60, lon: 33.5 } }] });
   assert.equal(carrierFinalDistanceText({ stripId: 'cv1', flightDataId: 'fc', ownerPositionId: 'CV_APP1' }), '2.0 NM');
   // No contact: blank.
   latestFromServer.delete('77');

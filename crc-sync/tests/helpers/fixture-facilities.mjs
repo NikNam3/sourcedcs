@@ -66,3 +66,67 @@ export function centerFacility(facilityId, positionId, displayOrder) {
     dataOnly: false, aitAuthorized: false,
   };
 }
+
+// ── a second carrier and a second tactical Facility, copied from the shipped files under new ids (DES-ROLES §7) ──
+
+const SHIPPED = new URL('../../config/', import.meta.url);
+const shipped = (name) => JSON.parse(fs.readFileSync(new URL(name, SHIPPED), 'utf8'));
+
+/** Every Position id key and value of `v` renamed by `rename` (ids only: role names and other strings pass through). */
+function _renameIds(v, ids, rename) {
+  if (Array.isArray(v)) return v.map(x => _renameIds(x, ids, rename));
+  if (typeof v === 'string') return ids.has(v) ? rename(v) : v;
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [ids.has(k) ? rename(k) : k, _renameIds(x, ids, rename)]));
+  }
+  return v;
+}
+
+/** A shipped facility file under `facilityId`, its Positions `<prefix>_<id>`, its Bays `<prefix>-<bayId>`; no topology to other Facilities. */
+function _copyOf(fileName, prefix, facilityId, displayOrder) {
+  const src = shipped(fileName);
+  const ids = new Set(src.positions);
+  const rename = (id) => `${prefix}_${id}`;
+  const out = _renameIds(src, ids, rename);
+  out.facility = facilityId;
+  out.displayOrder = displayOrder;
+  // a role's name is often its Position's id (CV_MARSHAL): the roles are the source's, keyed by the new ids
+  out.positionRoles = Object.fromEntries(Object.entries(src.positionRoles).map(([id, role]) => [rename(id), role]));
+  for (const bays of Object.values(out.bays)) for (const bay of bays) bay.bayId = `${prefix.toLowerCase()}-${bay.bayId}`;
+  delete out.arrivalFrom; delete out.departureHandoff; delete out.tofiPartners;
+  return out;
+}
+
+/**
+ * The shipped carrier Facility as `facilityId` (`<prefix>_CV_MARSHAL`, `<prefix>_CV_APP1`, ...), on hull `hullId`: its
+ * radars and frequency owner name that hull. `arrivalFrom` is `{ <prefix>_CV_MARSHAL: ['CTR'] }`.
+ */
+export function carrierFacility(prefix, facilityId, displayOrder, hullId) {
+  const out = _copyOf('efsp-facility-carrier.json', prefix, facilityId, displayOrder);
+  const swapHull = (s) => s.replace(/^CVN-72(?=\/|$)/, hullId);
+  out.frequencyOwners = [hullId];
+  for (const [k, list] of Object.entries(out.positionServices)) if (Array.isArray(list)) out.positionServices[k] = list.map(swapHull);
+  for (const list of Object.values(out.positionRadars)) for (const r of list) if (r.hull) r.hull = hullId;
+  out.arrivalFrom = { [`${prefix}_CV_MARSHAL`]: ['CTR'] };
+  return out;
+}
+
+/** The shipped tactical Facility as `facilityId` (`<prefix>_TAC_C2`, `<prefix>_AIC`, ...). */
+export function tacticalFacility(prefix, facilityId, displayOrder) {
+  return _copyOf('efsp-facility-tactical.json', prefix, facilityId, displayOrder);
+}
+
+/** A second hull like the shipped one: `hullId` on DCS unit `unitName`, bound to `facility`. */
+export function secondHull(hullId, unitName, facility) {
+  const [base] = shipped('efsp-carriers.json').hulls;
+  return { ...base, hullId, label: hullId, facility, match: { unitName, type: base.match.type, coalition: 'own' } };
+}
+
+/** Writes efsp-carriers.json in `dir`: the shipped hulls plus `extra`; returns the path (CRCSYNC_EFSP_CARRIERS_PATH). */
+export function writeCarriers(dir, extra = [], { replace = false } = {}) {
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'efsp-carriers.json');
+  const hulls = replace ? extra : [...shipped('efsp-carriers.json').hulls, ...extra];
+  fs.writeFileSync(file, JSON.stringify({ hulls }));
+  return file;
+}

@@ -101,8 +101,9 @@ test('a drag: dropped on another holding row it takes that row\'s slot; anything
 
 test('the Case II/III picture: aircraft by range, labelled with their lane; the fixes from the server', () => {
   const b = build([entry('a', 4, 'PUSHED'), entry('c', 2), entry('d', 3)], [strip('a', 'FINAL_APPROACH', 'CV_APP2'), strip('c', 'STACK'), strip('d', 'STACK')]);
-  const model = pic.pictureModel(b.sequenced, { firstFix: 21, radialText: '157M' });
+  const model = pic.pictureModel(b.sequenced, { firstFix: 21, radialText: '157M', laneLetters: { CV_APP1: 'A', CV_APP2: 'B' } });
   assert.deepEqual(model.aircraft.map((x) => x.label), ['201 B']);
+  assert.deepEqual(pic.pictureModel(b.sequenced, { firstFix: 21, radialText: '157M' }).aircraft.map((x) => x.label), ['201'], 'no lanes given: no letter');
   assert.deepEqual(model.fixes.map((f) => f.dme), [23, 24]);
   assert.ok(pic.yOfDme(12, 21) < pic.yOfDme(21, 21));
 });
@@ -134,18 +135,23 @@ test('typed in the panel: fuel, EAT, angels, DME (crc-sync docs/adr/0156); empty
 test('the header reads the last flight in the stack: CVN-72 CASE III CV-1 BRC 082M FB 073M ALTIMETER 30.06 MARSHAL 270 23NM ANG 8 EAT 39 APPR 15', () => {
   const v = (main) => ({ recoveryCase: { value: 'III' }, derived: { MAIN: main, CASE_I: [] },
     stacks: { MAIN: { entries: main.map(e => ({ flightDataId: e.flightDataId, stackIndex: e.stackIndex, lane: e.lane })) } } });
-  const line = (next) => m.headerParts({ hullId: 'CVN-72', caseValue: 'III', lanesText: 'CV-1', brcText: '082M', fbText: '073M', altimeterInHg: 30.06, radialText: '270M', next })
+  // the carrier's lanes and buttons come from its facility file (carrier-lanes.js); the shipped ones
+  const LANES = ['CV_APP1', 'CV_APP2'];
+  const buttons = { CV_APP1: 15, CV_APP2: 17 };
+  const fig = (view, staffed) => m.headerFigures(view, staffed, LANES);
+  const line = (next) => m.headerParts({ hullId: 'CVN-72', caseValue: 'III', lanesText: 'CV-1', brcText: '082M', fbText: '073M', altimeterInHg: 30.06, radialText: '270M', next, buttons })
     .map(p => (p.k ? `${p.k} ${p.v}` : p.v)).join(' ');
   // nobody in the stack: the defaults, and the lane the first check-in is told
-  assert.equal(line(m.headerFigures(v([]))), 'CVN-72 CASE III CV-1 BRC 082M FB 073M ALTIMETER 30.06 MARSHAL 270 21NM ANG 6 EAT 00 APPR 15');
-  assert.equal(m.headerFigures(v([]), (p) => p === 'CV_APP2').lane, 'CV_APP2');
+  assert.equal(line(fig(v([]))), 'CVN-72 CASE III CV-1 BRC 082M FB 073M ALTIMETER 30.06 MARSHAL 270 21NM ANG 6 EAT 00 APPR 15');
+  assert.equal(fig(v([]), (p) => p === 'CV_APP2').lane, 'CV_APP2');
+  assert.equal(m.headerFigures(v([])).lane, null, 'a carrier with no lanes tells none');
   // the last one in the stack (highest slot), whatever order the list is in
   const main = [
     { flightDataId: 'b', stackIndex: 2, angels: 8, marshalDme: 23, pushTimeUtc: Date.UTC(2026, 5, 1, 21, 39), lane: 'CV_APP1' },
     { flightDataId: 'a', stackIndex: 0, angels: 6, marshalDme: 21, pushTimeUtc: Date.UTC(2026, 5, 1, 21, 37), lane: 'CV_APP1' },
   ];
-  assert.equal(line(m.headerFigures(v(main))), 'CVN-72 CASE III CV-1 BRC 082M FB 073M ALTIMETER 30.06 MARSHAL 270 23NM ANG 8 EAT 39 APPR 15');
-  assert.equal(line(m.headerFigures(v([{ ...main[0], lane: 'CV_APP2' }]))).endsWith('APPR 17'), true);
+  assert.equal(line(fig(v(main))), 'CVN-72 CASE III CV-1 BRC 082M FB 073M ALTIMETER 30.06 MARSHAL 270 23NM ANG 8 EAT 39 APPR 15');
+  assert.equal(line(fig(v([{ ...main[0], lane: 'CV_APP2' }]))).endsWith('APPR 17'), true);
   // no ramp time yet: the last flight has no EAT
   assert.equal(m.headerFigures(v([{ ...main[0], pushTimeUtc: null }])).eatText, '');
 });
@@ -169,4 +175,11 @@ test('the check-in EAT: ((range - 20) + 2π·20·Δradial/360) / 5 + 5 minutes f
   assert.equal(m.checkInEatUtc({ rangeNm: 12, radialDeg: 270, marshalRadialDeg: 270, nowMs: now }), now + 5 * MIN);
   // never at or before the latest EAT in the stack
   assert.equal(m.checkInEatUtc({ rangeNm: 12, radialDeg: 270, marshalRadialDeg: 270, nowMs: now, latestEatUtc: now + 9 * MIN }), now + 10 * MIN);
+});
+
+test('two carriers (DES-ROLES §4.3a): a board shows its own carrier\'s Strips, never the other\'s', () => {
+  const v = { ...view([entry('c', 0), entry('d', 1)]), facilityId: 'CARRIER' };
+  const strips = [{ ...strip('c', 'STACK'), facilityId: 'CARRIER' }, { ...strip('d', 'STACK', 'C2_CV_MARSHAL'), facilityId: 'CARRIER2' }];
+  const b = m.buildBoard({ view: v, strips, flightDataOf: (id) => fds[id], now: T });
+  assert.deepEqual(b.rows.map(r => r.flightDataId), ['c']);
 });

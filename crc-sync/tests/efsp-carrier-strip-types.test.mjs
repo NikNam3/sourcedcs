@@ -177,7 +177,9 @@ test('the NLA tables (docs/adr/0156, 0157): the NLA and the buttons beside it, t
 });
 
 test('a ship radar selector can name the radar and the hull', async () => {
-  const { selectorMatches } = await import('../src/efsp/position-coverage.js');
+  const { selectorMatches: match } = await import('../src/efsp/position-coverage.js');
+  const { loadHulls } = await import('../src/efsp/carrier/hull-config.js');
+  const selectorMatches = (selector, radar) => match(selector, radar, { hulls: loadHulls() }); // the configured hulls a selector names
   // the hull is our coalition's ship (CRCSYNC_COALITION, default BLUE = 3), as the carrier panel matches it
   const search = { id: 'carrier:1', type: 'carrier', carrierRadar: 'search', unitName: 'UNION', shipType: 'CVN_72', coalition: 3 };
   const app = { ...search, id: 'cvapp:1', carrierRadar: 'approach' };

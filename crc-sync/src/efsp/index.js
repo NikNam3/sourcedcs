@@ -58,6 +58,8 @@ const { SERVICE_ROWS } = require('./authority/airspace');
 const { stampStrip, touchedStrips, boardDelta, airspaceDelta } = require('./wire/frames');
 const { resetForMission } = require('./mission-reset');
 const { createServiceFrequencies } = require('./service-frequencies');
+const { loadHulls } = require('./carrier/hull-config');
+const { checkHullBinding } = require('./carrier/hull-binding');
 const log = require('../log').logger('efsp');
 
 /**
@@ -86,6 +88,8 @@ const log = require('../log').logger('efsp');
  * @param {{namesToIcao:Function}} [deps.airfields] the airfield index (src/airfields.js) a typed divert destination is
  *   named through; the composition root passes its one index (on the SOT's airfields answer), a caller that omits it gets
  *   one with no answer: no name has an ICAO code.
+ * @param {object[]} [deps.hulls] the carrier hulls (carrier/hull-config.js loadHulls), each naming its carrier Facility; read
+ *   from `env` when omitted, and checked against the facility files here (carrier/hull-binding.js)
  * @param {{read:string, write:string}} [deps.paths] where the Board snapshot is read from and written to.
  *   Resolved when createEfsp is called, not when this file is required.
  *   Overridable so tests exercise the restore/persist path against a temp
@@ -97,6 +101,7 @@ const log = require('../log').logger('efsp');
  */
 function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({ env }), stereoRoutes = createStereoRoutes({ env }), clock = WALL_CLOCK, wallClock = WALL_CLOCK, nlaGuardMs = NLA_GUARD_MS, transitionAltFt, currentTheater = () => null, locateTrack = null, onNlaDelta = null, onFrequencyFrames = null, airborneEvidence = null, isAbsent = () => false, archiveRetentionMs = undefined, releaseRevertGraceMs = 0,
   airfields = createAirfieldIndex(),
+  hulls = loadHulls(env),
   paths = statePaths('efsp-board.json', env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH, env),
   standingPaths = statePaths('efsp-airspaces.json', env.CRCSYNC_EFSP_AIRSPACES_PATH, env) } = {}) {
   // The Facilities' config and the stereo routes are read when they are built: the composition root builds them and
@@ -110,6 +115,9 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   const standing = airspaceSchema.loadStandingList({ paths: standingPaths });
   facilityConfig.setRangePositionIds(deriveRangePositionIds(saved && saved.airspaces, standing));
   assertAuthorityCoverage(facilityConfig);
+  // Every hull names its carrier Facility, one to one (DES-ROLES §4.3a): a start-up error otherwise (strict, ADR 0095).
+  const bindingProblem = checkHullBinding(hulls, facilityConfig);
+  if (bindingProblem) throw new Error(`[efsp-carriers] ${bindingProblem}`);
   const nlaGuard = { ms: nlaGuardMs }; // one cell for every Board: the e2e hook changes it at run time (setNlaGuardMs)
   const codeAllocator = new CodeAllocator();
   const mutationLog = new MutationLog(undefined, { clock, env });
@@ -119,7 +127,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   // attached once the stores it reads exist; the flight data store reports its writes to it from its constructor.
   const undoHistory = new UndoHistory({ wallClock });
   const onFlightDataWrite = (id, paths) => undoHistory.observe({ kind: 'flightData', id, paths });
-  const buildDeps = { onFlightDataWrite, clock, transitionAltFt, currentTheater, codeAllocator, mutationLog, facilities, stores, facilityConfig, stereoRoutes, permissionRules };
+  const buildDeps = { onFlightDataWrite, clock, transitionAltFt, currentTheater, codeAllocator, mutationLog, facilities, stores, facilityConfig, stereoRoutes, permissionRules, hulls };
   for (const entry of REGISTRY) stores[entry.key] = entry.build(buildDeps);
   const { flightData: flightDataStore, airspaces: airspaceStore, correlations: correlationStore, marsa: marsaStore,
     runwayStatuses: runwayStatusStore, carriers: carrierStore, releases: releaseStore } = stores;
@@ -474,9 +482,11 @@ function _reconcileRestored(facilities, flightDataStore, correlationStore, marsa
   if (carrierStore) {
     const live = new Set();
     for (const { boardStore } of facilities.values()) for (const s of boardStore.getAll()) if (s.state !== 'DROPPED' && isCarrierStrip(s)) live.add(s.flightDataId);
-    const record = carrierStore.getRecord();
-    for (const stack of Object.values((record && record.stacks) || {})) {
-      for (const e of stack.entries) if (!live.has(e.flightDataId)) carrierStore.onFlightDataRetired(e.flightDataId, 'system');
+    for (const hullId of carrierStore.hullIds()) { // every carrier's stacks (DES-ROLES §4.3a)
+      const record = carrierStore.getRecord(hullId);
+      for (const stack of Object.values((record && record.stacks) || {})) {
+        for (const e of stack.entries) if (!live.has(e.flightDataId)) carrierStore.onFlightDataRetired(e.flightDataId, 'system');
+      }
     }
   }
   for (const [facilityId, { boardStore }] of facilities.entries()) {

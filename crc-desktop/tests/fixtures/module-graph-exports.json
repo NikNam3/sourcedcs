@@ -828,6 +828,16 @@
    "shipBearingRangeTo",
    "shipDistanceNm"
   ],
+  "panels/efsp/carrier-focus.js": [
+   "_resetCarrierFocusForTest",
+   "actingAtCarrier",
+   "carrierChoices",
+   "focusedCarrier",
+   "setCarrierFocus"
+  ],
+  "panels/efsp/carrier-lanes.js": [
+   "carrierLanes"
+  ],
   "panels/efsp/carrier-management-panel.js": [
    "initCarrierManagementPanel",
    "renderCarrierManagement"
@@ -881,6 +891,10 @@
    "carrierSignatureFor",
    "renderCarrierBanner"
   ],
+  "panels/efsp/carrier-picker.js": [
+   "carrierPickerEl",
+   "drawCarrierPickerBefore"
+  ],
   "panels/efsp/carrier-send.js": [
    "CARRIER_CAPABILITIES",
    "carrierActingFor",
@@ -900,10 +914,14 @@
    "carrierDerivedStack",
    "carrierDerivedText",
    "carrierFlightCase",
+   "carrierForFacility",
    "carrierHhmm",
+   "carrierOfStrip",
    "carrierSourceText",
    "carrierStateOf",
-   "getEfspCarrier"
+   "carrierViews",
+   "getEfspCarrier",
+   "isCarrierFacility"
   ],
   "panels/efsp/combination-rules.js": [
    "LOCAL_ROLE",
@@ -1191,9 +1209,11 @@
   ],
   "panels/efsp/facility-topology.js": [
    "allFacilityIds",
+   "approachButtonsOf",
    "consolidationOf",
    "facilityIds",
    "facilityOfPosition",
+   "feedOrder",
    "handoffTargetsFor",
    "hasTopology",
    "positionsOf",
@@ -1351,7 +1371,6 @@
    "marsaParticipantStripIds"
   ],
   "panels/efsp/marshal-board-model.js": [
-   "APPROACH_BUTTON",
    "HEADER_DEFAULTS",
    "KIND_OF_STATE",
    "KIND_RANK",

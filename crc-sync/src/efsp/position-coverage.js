@@ -69,7 +69,7 @@ function selectorMatches(selector, radar, opts = {}) {
   // Approach Position sees the CVN's approach radar and not every ship's.
   if (selector.kind === 'carrier') {
     if (selector.radar && radar.carrierRadar !== selector.radar) return false;
-    if (selector.hull && !radarIsHull(selector.hull, radar, opts.radars, { ownCoalition })) return false;
+    if (selector.hull && !radarIsHull(opts.hulls, selector.hull, radar, opts.radars, { ownCoalition })) return false;
   }
 
   return true;
@@ -101,9 +101,12 @@ class PositionCoverage {
    * @param {()=>Array} deps.radars — the live radar list. A function rather
    *   than an array because the list changes every time an AWACS takes off,
    *   and this object outlives any one of them.
+   * @param {()=>object[]} [deps.hulls] the configured carrier hulls (the carrier store's `hulls()`), which a `hull` selector
+   *   names; none: a hull selector matches nothing
    */
-  constructor({ facilityConfig, positionStoreFor, radars, ownCoalition = DEFAULT_OWN_COALITION }) {
+  constructor({ facilityConfig, positionStoreFor, radars, ownCoalition = DEFAULT_OWN_COALITION, hulls = () => [] }) {
     this._ownCoalition = ownCoalition;
+    this._hulls = hulls;
     this._facilityConfig = facilityConfig;
     this._positionStoreFor = positionStoreFor;
     this._radars = radars;
@@ -141,7 +144,7 @@ class PositionCoverage {
     const radars = this._radars() || [];
     const byId = new Map(radars.map(r => [r.id, r]));
     const signedOn = this.signedOnPositions(controllerId);
-    const opts = { ownCoalition: this._ownCoalition };
+    const opts = { ownCoalition: this._ownCoalition, hulls: this._hulls() };
 
     const grantedBy = new Map(); // radarId -> [positionId]
     const radarBearingPositions = [];
@@ -185,7 +188,7 @@ class PositionCoverage {
    */
   activeRadars() {
     const radars = this._radars() || [];
-    const opts = { ownCoalition: this._ownCoalition };
+    const opts = { ownCoalition: this._ownCoalition, hulls: this._hulls() };
     const wanted = new Set();
 
     for (const facilityId of this._facilityConfig.getFacilityIds()) {

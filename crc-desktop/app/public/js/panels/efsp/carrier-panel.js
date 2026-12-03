@@ -6,14 +6,16 @@ import { CARRIER_HANDOFFS } from './efsp-nla.js';
 import { roleOf } from './facility-topology.js';
 import { nlaAlsoActions } from './nla-also.js';
 import { isCarrierStrip } from './strip-fields.js';
-import { carrierBannerParts, carrierDerivedFor, carrierStateOf, getEfspCarrier } from './carrier-state.js';
+import { carrierBannerParts, carrierDerivedFor, carrierOfStrip, carrierStateOf, carrierViews } from './carrier-state.js';
+import { focusedCarrier } from './carrier-focus.js';
+import { carrierPickerEl } from './carrier-picker.js';
 import { getActingPositions, sendEfspMutation, settleEfspAck } from './efsp-ws.js';
 import { signedOnCarrierIds } from './carrier-send.js';
 import { renderCarrierManagement } from './carrier-management-panel.js';
 import { registerEfspMessage, registerEfspStoreRedraw } from './efsp-message-registry.js';
 import { applyEfspCarrierDelta } from './carrier-state.js';
 import { _showMutationError } from './panel/refusal.js';
-import { markEfspChanged } from './efsp-change-bus.js';
+import { markEfspChanged, onEfspChanged } from './efsp-change-bus.js';
 
 // The carrier's surfaces on the Strip panel (crc-sync's docs/adr/0074, ADR 0064
 // B7; guide §4.1, §9.12): the ship banner, the Case (read-only) and the handoff buttons
@@ -38,18 +40,24 @@ const _signedOnCarrierIds = signedOnCarrierIds;
 
 // ── The ship banner and the Case ──────────────────────────────────────────
 
-/** Draws the banner into #efsp-carrier-banner when this controller is signed on at a carrier Position; hides it otherwise. */
+/**
+ * Draws the banner into #efsp-carrier-banner for the carrier the panels are for (carrier-focus.js) when this controller
+ * acts at a carrier Position; hides it otherwise. Acting at two carriers and none picked: only the picker.
+ */
 export function renderCarrierBanner() {
   const root = typeof document !== 'undefined' ? document.getElementById('efsp-carrier-banner') : null;
   if (!root) return;
-  const signedOn = _signedOnCarrierIds();
-  const view = getEfspCarrier();
-  if (signedOn.length === 0 || !view) { root.hidden = true; root.innerHTML = ''; return; }
+  const actingAnywhere = carrierViews().some(v => _signedOnCarrierIds(v).length > 0);
+  const view = focusedCarrier();
+  if (!actingAnywhere) { root.hidden = true; root.innerHTML = ''; return; }
   root.hidden = false;
   // An open input must not be torn out from under the controller (Enter commits,
   // Esc reverts, no commit on blur: the Strip panel's own rule).
-  if (root.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  if (root.contains(document.activeElement) && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
   root.innerHTML = '';
+  const picker = carrierPickerEl();
+  if (picker) root.appendChild(picker);
+  if (!view || _signedOnCarrierIds(view).length === 0) { if (!picker) root.hidden = true; return; }
 
   const banner = carrierBannerParts(view);
   const line = _cel('div', 'carrier-banner-line');
@@ -109,7 +117,8 @@ const ALSO_TITLES = {
  * one is drawn disabled with its reason.
  */
 export function carrierExtraNlaButtons(strip) {
-  if (!strip || !getActingPositions('CARRIER').includes(strip.ownerPositionId)) return [];
+  const carrier = carrierOfStrip(strip);
+  if (!carrier || !getActingPositions(carrier.facilityId).includes(strip.ownerPositionId)) return [];
   const out = [];
   for (const a of nlaAlsoActions(strip)) {
     const t = a.handoff ? CARRIER_HANDOFFS[a.handoff] : null;
@@ -139,9 +148,9 @@ export function carrierExtraNlaButtons(strip) {
 /** A signature of everything derived that a carrier Strip draws, for the keyed reconciler (bay-view.js's _stripRenderSignature). */
 export function carrierSignatureFor(strip) {
   if (!isCarrierStrip(strip)) return '';
-  const view = getEfspCarrier();
+  const view = carrierOfStrip(strip);
   if (!view) return '';
-  const d = carrierDerivedFor(strip.flightDataId);
+  const d = carrierDerivedFor(strip.flightDataId, view);
   const s = view.shipState || {};
   const fb = carrierStateOf(view) ? carrierStateOf(view).finalBearing.value : null;
   return [view.recoveryCase && view.recoveryCase.value, d ? `${d.caseValue}/${d.stackIndex}/${d.angels}/${d.marshalDme}/${d.pushTimeUtc}/${d.status}/${(d.marshalRadialDisplay || {}).value}/${(d.expectedFinalBearingDisplay || {}).value}` : '',
@@ -159,16 +168,22 @@ const CARRIER_FINAL_LINE_NM = 15;
  * `cvapp:` lesson, crc-sync docs/adr/0042). Drawn only for a controller holding a
  * carrier Position, and only from a TRUE bearing on a ship that is being tracked:
  * a grid or stale bearing would put the line in the wrong place, and a line in
- * the wrong place on a scope is worse than none.
+ * the wrong place on a scope is worse than none. One line per carrier this controller
+ * acts at (DES-ROLES §4.3a: any number of carriers).
  */
 export function buildCarrierFinalLine() {
-  const empty = { type: 'FeatureCollection', features: [] };
-  if (!getActingPositions('CARRIER').length) return empty;
-  const view = getEfspCarrier();
+  const features = [];
+  for (const view of carrierViews()) {
+    if (view.facilityId && getActingPositions(view.facilityId).length) features.push(..._finalLineOf(view));
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+function _finalLineOf(view) {
   const s = view && view.shipState;
   const fb = carrierStateOf(view) ? carrierStateOf(view).finalBearing : null;
   if (!s || !s.found || s.stale || !fb || fb.ref !== 'TRUE' || !Number.isFinite(fb.value)
-      || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) return empty;
+      || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) return [];
   const out = (fb.value + 180) % 360;
   const [endLat, endLon] = projectPos(s.lat, s.lon, out, CARRIER_FINAL_LINE_NM * NM_M);
   const features = [{
@@ -182,7 +197,7 @@ export function buildCarrierFinalLine() {
     const [bLat, bLon] = projectPos(tLat, tLon, (out + 270) % 360, 600);
     features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[aLon, aLat], [bLon, bLat]] }, properties: { kind: 'carrier-final-tick', color: '#9ad1ff' } });
   }
-  return { type: 'FeatureCollection', features };
+  return features;
 }
 
 // The carrier family's wire handlers (CMSG; moved out of app.js's ws.onmessage).
@@ -199,6 +214,7 @@ registerEfspMessage('efsp-carrier-delta', (msg) => {
   _redrawCarriers();
 });
 registerEfspStoreRedraw('carriers', _redrawCarriers);
+onEfspChanged(['carrierFocus', 'positions'], _redrawCarriers);
 
 registerEfspMessage('efsp-carrier-ack', (msg) => {
   settleEfspAck(msg);
