@@ -9,7 +9,8 @@
 //     else a CHANGED `note` until DEPARTED; the plan gone -> `cancel` while PROPOSED/PENDING_CLEARANCE, else a CANCELLED
 //     `note` until DEPARTED.
 //   - on any answer (purge and reshift need no SOT): `purge` a PROPOSED/PENDING_CLEARANCE Strip `purgeMin` past
-//     max(P-time, EDCT) in wall time, unless a controller edited it in the last 5 min; `reshift` an unpinned Strip
+//     max(P-time, EDCT) in wall time, unless a controller edited it in the last 5 min (on the WALL clock only a purge
+//     keyed on planRef.realDepUtc alone, no mission time in it); `reshift` an unpinned Strip
 //     before DEPARTED and takeoff whose mission-time P-time is off by RESHIFT_MS or more (never on the WALL clock).
 //   - a fresh answer whose plan now departs from a field another Facility receives (an amended depAerodrome), while
 //     PROPOSED/PENDING_CLEARANCE and not pinned -> `cancel` here (reason PLAN_REROUTED) and `post` there, as a pair,
@@ -74,9 +75,19 @@ function cancelOrNote(entry) {
   return [{ kind: 'note', stripId, note: 'CANCELLED' }];
 }
 
+/**
+ * Whether a purge can be judged on the WALL clock (the mission clock lost DCS: its offset to the Strip's mission times
+ * is unknown): only one keyed on `planRef.realDepUtc` alone, real UTC, with no EDCT and no controller edit of the Strip
+ * (both mission times). A pinned plan's shown P-time is a mission time too.
+ */
+function wallPurgeable(entry) {
+  return !entry.planRef.pinned && !Number.isFinite(entry.edctUtc) && !Number.isFinite(entry.lastControllerEditWall);
+}
+
 /** Whether a ground-state Strip is past its purge time. `realDepMs`: the P-time in wall ms, or null. */
-function purgeDue(entry, realDepMs, wallNow, missionNow) {
+function purgeDue(entry, realDepMs, wallNow, missionNow, clockSource) {
   if (!PLAN_OWNED_STATES.includes(entry.state) || !Number.isFinite(entry.purgeMin)) return false;
+  if (clockSource === WALL && !wallPurgeable(entry)) return false;
   const edited = entry.lastControllerEditWall ?? entry.planRef.lastEditWall;
   if (Number.isFinite(edited) && wallNow - edited < EDIT_GRACE_MS) return false;
   const times = [realDepMs];
@@ -131,7 +142,7 @@ function timeActions(entry, realDep, { wallNow, missionNow, clockSource }) {
   // A pinned plan's P-time is the Strip's as shown (Block 6: the controller may have moved it), not the plan's.
   const shownReal = Number.isFinite(entry.shownDepUtc) ? toRealMs(entry.shownDepUtc, wallNow, missionNow) : null;
   const purgeFrom = !planRef.pinned && Number.isFinite(realDep) ? realDep : shownReal;
-  if (purgeDue(entry, purgeFrom, wallNow, missionNow)) return [{ kind: 'purge', stripId }];
+  if (purgeDue(entry, purgeFrom, wallNow, missionNow, clockSource)) return [{ kind: 'purge', stripId }];
   if (clockSource === WALL || planRef.pinned || entry.takeoffStampedUtc != null) return [];
   if (!BEFORE_DEPARTURE.includes(entry.state) || !Number.isFinite(realDep)) return [];
   const missionDepMs = toMissionMs(realDep, wallNow, missionNow);

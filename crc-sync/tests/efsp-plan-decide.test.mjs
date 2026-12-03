@@ -250,6 +250,25 @@ test('purge: a pinned plan keys on the Strip\'s shown P-time, not planRef', () =
   assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]), posted: [entry] }), []);
 });
 
+test('purge on the WALL clock: only by planRef.realDepUtc (real UTC), never by a mission time', () => {
+  // The mission clock lost DCS: mission now is wall now, so a mission time on the Strip cannot be converted.
+  const wall = { clockSource: 'WALL', missionNow: WALL };
+  const answer = ok([plan({ depTime: '1600', submittedAt: FILED_EARLY })]);
+  const unpinned = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0) });
+  assert.deepEqual(decide({ ...wall, answer, posted: [unpinned] }), [{ kind: 'purge', stripId: 'S1' }], 'real UTC still purges');
+  // Pinned: the shown P-time (mission 07:00Z, 20:00Z real) read as real 07:00Z would purge at once.
+  const pinned = posted({ planRef: { realDepUtc: at(16, 0), pinned: true }, missionDepUtc: at(3, 0), shownDepUtc: at(7, 0) });
+  assert.deepEqual(decide({ ...wall, answer, posted: [pinned] }), [], 'pinned');
+  const edct = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0), edctUtc: at(5, 30) });
+  assert.deepEqual(decide({ ...wall, answer, posted: [edct] }), [], 'EDCT');
+  // The Strip's last controller edit is a mission time: its grace cannot be judged, so no purge.
+  const edited = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0), lastControllerEditWall: WALL - 60 * MIN });
+  assert.deepEqual(decide({ ...wall, answer, posted: [edited] }), [], 'edit grace');
+  // planRef.lastEditWall is wall time: it still defers.
+  const recent = posted({ planRef: { realDepUtc: at(16, 0), lastEditWall: WALL - MIN }, missionDepUtc: at(3, 0) });
+  assert.deepEqual(decide({ ...wall, answer, posted: [recent] }), [], 'wall edit grace');
+});
+
 test('purge: a cancelled plan is cancelled, not also purged', () => {
   const entry = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0) });
   assert.deepEqual(decide({ answer: ok([]), posted: [entry] }), [{ kind: 'cancel', stripId: 'S1' }]);
