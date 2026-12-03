@@ -97,7 +97,7 @@ test('shipped Incirlik: OPS hands a PROPOSED departure to CD when CD is present,
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'OPS', { isStaffed: (p) => p === 'CD' })),
     { toState: 'PENDING_CLEARANCE', transferTo: 'CD' });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'OPS', { isStaffed: () => false, consolidatedAt: () => null })),
-    { inhibited: 'no receiving Position present' });
+    { inhibited: 'no receiving Position present', transferTargets: ['CD'] });
 });
 
 test('a departure whose owner already has the role stays with it, no receiver asked; one at CD goes to the GC', () => {
@@ -135,7 +135,30 @@ test('TWOGC: CLEARED offers the pick, only of the GCs present', () => {
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', { isStaffed: (p) => p === 'T2_GC2', consolidatedAt: () => null })),
     { toState: 'READY', transferTo: null, transferChoices: ['T2_GC2'] });
   assert.deepEqual(nla.computeNla(strip, FLIGHT_DATA, NOW, nlaCtxFrom(facilityConfig, 'TWOGC', 'T2_CD', { isStaffed: () => false, consolidatedAt: () => null })),
-    { inhibited: 'no receiving Position present' });
+    { inhibited: 'no receiving Position present', transferTargets: PICK }, 'both GCs unstaffed: the press names both');
+});
+
+test('an inhibited NLA names its would-be receivers: DEPARTED with AP unstaffed names AP (DES-ROLES §4.7)', () => {
+  const unstaffed = { isStaffed: () => false, consolidatedAt: () => null };
+  assert.deepEqual(nla.computeNla({ stripType: 'DEPARTURE', state: 'DEPARTED' }, FLIGHT_DATA, NOW, shippedNlaCtx('INCIRLIK', 'LC', unstaffed)),
+    { inhibited: 'no receiving Position present', transferTargets: ['AP'] });
+  // A Facility with no Position of the role names nobody (TESTFIELD's DEPARTED is the cross-Facility step, handoffTo).
+  const noGc = nla.computeNla({ stripType: 'DEPARTURE', state: 'CLEARED' }, FLIGHT_DATA, NOW,
+    { ...unstaffed, facilityId: 'X', ownerPositionId: 'X_CD', ownerRole: ROLES.CD, receiverFor: () => null });
+  assert.deepEqual(noGc, { inhibited: 'no receiving Position present', transferTargets: [] });
+});
+
+test('the inhibited status on a Board carries transferTargets', async () => {
+  const { createEfsp } = require('../src/efsp/index.js');
+  const wallClock = steppedWallClock();
+  const efsp = createEfsp({ env: paths.env, facilityConfig, wallClock });
+  const c = crew(efsp, { T2_OPS: 'TWOGC', T2_CD: 'TWOGC' });
+  let s = mustAct(efsp, c.T2_OPS, 'T2_OPS', null, { kind: 'CreateStrip', bayId: 't2-ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: { ...DEPARTURE_FLIGHT_DATA, callsign: 'PICK2' } });
+  s = mustAct(efsp, c.T2_OPS, 'T2_OPS', s, { kind: 'InvokeNla' });
+  await lapseNlaGuard(wallClock);
+  s = mustAct(efsp, c.T2_CD, 'T2_CD', s, { kind: 'InvokeNla' });
+  assert.equal(s.state, 'CLEARED');
+  assert.deepEqual(efsp.boardStoreFor('TWOGC').nlaStatusFor(s), { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: PICK });
 });
 
 test('TWOGC through a Board: InvokeNla needs the pick, refuses one outside the list, and hands to the one named', async () => {

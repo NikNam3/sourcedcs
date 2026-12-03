@@ -178,7 +178,7 @@ test('F-408: giving up the receiving Position re-sends every Strip with its new 
   const out = efsp.handleMessage(c.CD.session, { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: [] });
   const sent = slot(out, 'primary').strips.updated.find(s => s.stripId === strip.stripId);
   assert.ok(sent, 'the untouched Strip is in the broadcast');
-  assert.deepEqual(sent.nla, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' });
+  assert.deepEqual(sent.nla, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: ['CD'] });
 
   // Advisory only — the press is still refused server-side, with the same words.
   const refused = act(efsp, c.OPS, 'OPS', strip, { kind: 'InvokeNla' });

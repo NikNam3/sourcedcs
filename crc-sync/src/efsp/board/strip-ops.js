@@ -602,7 +602,8 @@ class StripOps {
     const also = alsoStatus(result, strip);
     // A cross-Facility press with nobody present keeps its targets, so the disabled button names them (nla-common.js).
     // docs/adr/0174: a release refusal carries its own code (RELEASE_REQUIRED, RELEASE_VOID).
-    if (result.inhibited) return { inhibited: result.inhibited, reason: result.reason || 'NLA_INHIBITED', ...(result.handoffTo ? { handoffTo: result.handoffTo } : {}), ...(also ? { also } : {}) };
+    // DES-ROLES §4.7: a transfer within the Facility keeps whom it would go to, for the same reason (`transferTargets`).
+    if (result.inhibited) return { inhibited: result.inhibited, reason: result.reason || 'NLA_INHIBITED', ...(result.handoffTo ? { handoffTo: result.handoffTo } : {}), ...(Array.isArray(result.transferTargets) ? { transferTargets: [...result.transferTargets] } : {}), ...(also ? { also } : {}) };
 
     const inert = this.rejectedReplicaRefusal(strip, result.toState);
     if (inert) return { inhibited: inert.detail, reason: inert.reason };

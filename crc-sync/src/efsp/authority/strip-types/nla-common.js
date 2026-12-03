@@ -45,13 +45,26 @@ function _receiver(ctx, role, { gated = true } = {}) {
 }
 
 /**
+ * Whom a transfer to `role` would go to were they present (DES-ROLES §4.7), so an inhibited press is labelled with it:
+ * the owner when it has the role, the one Position of the role, or the `receivers` list, staffing ignored; `[]` when the
+ * Facility has none, or for the carrier's alternate lanes (fed by the stack only).
+ * @returns {string[]}
+ */
+function _wouldGoTo(ctx, role) {
+  if (ctx.ownerRole === role && ctx.ownerPositionId) return [ctx.ownerPositionId];
+  const resolved = ctx.receiverFor(role);
+  if (!resolved || resolved.alternate) return [];
+  return resolved.choices ? [...resolved.choices] : [resolved.positionId];
+}
+
+/**
  * An NLA transfer to `role`: `{ toState, transferTo: <id>, ...extra }` for one receiver, `{ toState, transferTo: null,
  * transferChoices: [ids], ...extra }` for the controller's pick (board/ops/invoke-nla.js takes it from `op.toPositionId`),
- * `{ inhibited, ...inhibitExtra }` when none is present. Never a first pick.
+ * `{ inhibited, transferTargets: [ids], ...inhibitExtra }` when none is present (`_wouldGoTo`). Never a first pick.
  */
 function _handTo(ctx, role, { toState, ...extra }, { gated = true, inhibitExtra = {} } = {}) {
   const r = _receiver(ctx, role, { gated });
-  if (r.inhibited) return { inhibited: r.inhibited, ...inhibitExtra };
+  if (r.inhibited) return { inhibited: r.inhibited, transferTargets: _wouldGoTo(ctx, role), ...inhibitExtra };
   if (r.choices) return { toState, transferTo: null, transferChoices: r.choices, ...extra };
   return { toState, transferTo: r.positionId, ...extra };
 }
