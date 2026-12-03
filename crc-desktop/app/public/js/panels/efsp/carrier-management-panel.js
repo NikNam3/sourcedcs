@@ -1,5 +1,7 @@
 'use strict';
-import { carrierBannerParts, carrierBearingText, carrierHhmm, carrierSourceText, carrierStateOf, getEfspCarrier } from './carrier-state.js';
+import { carrierBannerParts, carrierBearingText, carrierHhmm, carrierSourceText, carrierStateOf } from './carrier-state.js';
+import { focusedCarrier } from './carrier-focus.js';
+import { drawCarrierPickerBefore } from './carrier-picker.js';
 import { carrierActingFor, sendCarrierState, signedOnCarrierIds } from './carrier-send.js';
 
 // The carrier management panel (crc-sync docs/adr/0113; decisions H119; mockup docs/mockups/carrier-map-panel.html, the right-hand
@@ -174,16 +176,17 @@ function _build() {
   }
 }
 
-/** Draws the panel from the hull view. Cheap; called on every carrier frame. */
+/** Draws the panel from the focused carrier's hull view (carrier-focus.js). Cheap; called on every carrier frame. */
 export function renderCarrierManagement() {
   if (!_bodyEl) return; // not initialised yet
-  const view = getEfspCarrier();
+  const view = focusedCarrier();
   const st = carrierStateOf(view);
-  if (_emptyEl) _emptyEl.hidden = !!st;
+  const picking = drawCarrierPickerBefore(_emptyEl || _bodyEl); // several carriers: which one (carrier-picker.js)
+  if (_emptyEl) _emptyEl.hidden = !!st || picking;
   _bodyEl.hidden = !st;
   if (!st) return;
   if (_rows.size === 0) _build();
-  const canEdit = !!carrierActingFor('editsCarrierState', signedOnCarrierIds());
+  const canEdit = !!carrierActingFor('editsCarrierState', signedOnCarrierIds(view));
   _bodyEl.dataset.carrierEditable = canEdit ? '1' : '0';
 
   const banner = carrierBannerParts(view);

@@ -4,6 +4,7 @@ import {
 } from './efsp-state.js';
 import { parTerminalOp, parTerminalRecorded, parTerminals } from './par-model.js';
 import { carrierFinalDistanceText } from './carrier-final-distance.js';
+import { isCarrierFacility } from './carrier-state.js';
 import { onEfspChanged } from './efsp-change-bus.js';
 import { FINAL_HANDOFF_LABEL, FINAL_RECEIVER_ROLE, finalHandoffOffered, finalHandoffOp, sfaBayOf, sfaRows, sfaUnavailableLine } from './sfa-state.js';
 import { roleOf } from './facility-topology.js';
@@ -46,7 +47,7 @@ export function bayHasComponentView(bay) {
 
 /** True for a FINAL Strip on an airfield's final: the final controller's calls (crc-sync docs/adr/0117) apply to it. */
 export function isParFinalStrip(strip) {
-  return !!(strip && strip.stripType === 'FINAL' && strip.state === 'ON_FINAL' && strip.facilityId && strip.facilityId !== 'CARRIER');
+  return !!(strip && strip.stripType === 'FINAL' && strip.state === 'ON_FINAL' && strip.facilityId && !isCarrierFacility(strip.facilityId));
 }
 
 /**

@@ -10,6 +10,7 @@ import { getOpenEfspBayIds } from './bay/open-bays.js';
 import { labelAssignOps, labelAssignmentFor } from './label-assign-rules.js';
 import { carrierCheckIn } from './carrier-checkin.js';
 import { carrierCaseValue } from './carrier-state.js';
+import { actingAtCarrier, focusedCarrier } from './carrier-focus.js';
 import { getLatestTrack } from '../../picture.js';
 import {
   acceptVfrHandoff, assignCode, canAssignCode, canCancelFlightFollowing, canRecallVfrHandoff, cancelFlightFollowing, canTagTrack, canTerminateRadarService, recallVfrHandoff,
@@ -80,8 +81,9 @@ export function openLabelMenu(trackId, clientX, clientY, { onTrackInfo, carrier 
   const conflicts = offer ? labelSuppressibleConflicts(trackId) : [];
   const acceptStrip = carrier ? null : labelVfrAcceptFor(trackId);
   const tag = !carrier && !offer && !acceptStrip && canTagTrack(trackId);
-  // crc-sync docs/adr/0156: on the CARRIER MAP an uncorrelated contact is checked in by the Marshal, by side number.
-  const checkIn = carrier && !offer && stripIdsForTrackId(trackId).length === 0 && getActingPositions('CARRIER').some(p => roleOf(p) === ROLES.CV_MARSHAL);
+  // crc-sync docs/adr/0156: on the CARRIER MAP an uncorrelated contact is checked in by the Marshal, by side number, at the
+  // carrier the map is for (carrier-focus.js).
+  const checkIn = carrier && !offer && stripIdsForTrackId(trackId).length === 0 && actingAtCarrier().some(p => roleOf(p) === ROLES.CV_MARSHAL);
   if (!offer && !acceptStrip && !tag && !checkIn) return false;
   const { strip = null, actingPositionId = null, cells = [] } = offer || {};
   const flightData = strip ? getEfspFlightData(strip.flightDataId) : null;
@@ -213,7 +215,7 @@ export function openLabelMenu(trackId, clientX, clientY, { onTrackInfo, carrier 
   let sideInput = null;
   if (checkIn) {
     const contact = getLatestTrack(trackId);
-    const caseValue = carrierCaseValue();
+    const caseValue = carrierCaseValue(focusedCarrier());
     const code = contact && contact.ssr ? contact.ssr.code : '';
     const row = document.createElement('label');
     row.className = 'label-menu-row';
@@ -264,7 +266,7 @@ export function openLabelMenu(trackId, clientX, clientY, { onTrackInfo, carrier 
   const commit = () => {
     if (checkIn) {
       const contact = getLatestTrack(trackId);
-      const code = carrierCaseValue() !== 'I' && contact && contact.ssr ? contact.ssr.code || '' : '';
+      const code = carrierCaseValue(focusedCarrier()) !== 'I' && contact && contact.ssr ? contact.ssr.code || '' : '';
       const r = carrierCheckIn({ side: sideInput.value, squawk: code, track: contact || { id: trackId } });
       if (!r.ok) { sideInput.classList.add('label-menu-input-bad'); sideInput.title = r.msg; sideInput.focus(); return; }
       closeLabelMenu();

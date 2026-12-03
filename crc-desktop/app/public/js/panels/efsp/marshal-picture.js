@@ -1,8 +1,6 @@
 'use strict';
 import { fuelText } from './marshal-board-model.js';
 
-const LANE_LETTER = Object.freeze({ CV_APP1: 'A', CV_APP2: 'B' });
-
 // The Case III picture beside the recovery board (mockup docs/mockups/marshal-stack-panel.html, revision 7; crc-sync docs/adr/0114).
 // After the CV NATOPS / Hornet pocket-checklist profile: the ship at the top, one line along the final bearing (the reciprocal of the
 // marshal radial, corrected onto the final bearing by 12 nm), 0 to 12 nm to scale with a mark every two miles, compressed beyond
@@ -26,10 +24,12 @@ export function yOfDme(d, firstFix, g = PICTURE) {
 /**
  * What to draw, from the board's rows.
  * @param {object[]} rows  marshal-board-model.js buildBoard().rows
- * @param {{firstFix:number, radialText:string}} ctx
+ * @param {{firstFix:number, radialText:string, laneLetters?:Object<string,string>}} ctx  laneLetters: each approach lane's
+ *   letter on the picture (carrier-lanes.js: A, B, ... in feed order)
  */
 export function pictureModel(rows, ctx) {
   const firstFix = Number.isFinite(ctx.firstFix) ? ctx.firstFix : 21;
+  const letters = ctx.laneLetters || {};
   const holding = rows.filter((r) => r.kind === 'hold');
   const topFix = Math.max(firstFix + 1, ...holding.map((r) => (Number.isFinite(r.marshalDme) ? r.marshalDme : 0)));
   const aircraft = [];
@@ -38,7 +38,7 @@ export function pictureModel(rows, ctx) {
     // Without a radar contact an aircraft cannot be placed by DME: it is not drawn rather than drawn in the wrong place.
     if (!Number.isFinite(r.dme)) continue;
     aircraft.push({
-      flightDataId: r.flightDataId, kind: r.kind, dme: r.dme, label: `${r.side || r.callsign}${LANE_LETTER[r.ownerPositionId] ? ` ${LANE_LETTER[r.ownerPositionId]}` : ''}`,
+      flightDataId: r.flightDataId, kind: r.kind, dme: r.dme, label: `${r.side || r.callsign}${letters[r.ownerPositionId] ? ` ${letters[r.ownerPositionId]}` : ''}`,
       fuel: fuelText(r.fuelLb), onRacetrack: false, turnNm: PICTURE.DEFAULT_TURN_NM,
     });
   }

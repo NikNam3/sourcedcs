@@ -2,13 +2,16 @@
 import { forceCaps } from '../../force-caps.js';
 import { missionNow } from '../../mission-clock.js';
 import { registerSettingsTab, getSetting } from '../../settings-registry.js';
-import { carrierBearingText, carrierHhmm, carrierStateOf, getEfspCarrier } from './carrier-state.js';
+import { carrierBearingText, carrierHhmm, carrierStateOf } from './carrier-state.js';
+import { focusedCarrier } from './carrier-focus.js';
+import { drawCarrierPickerBefore } from './carrier-picker.js';
+import { carrierLanes } from './carrier-lanes.js';
 import { carrierActingFor, sendCarrier, signedOnCarrierIds } from './carrier-send.js';
 import { shipBearingRangeOf } from './carrier-final-distance.js';
 import { getAllEfspStrips, getEfspFlightData, getEfspPosition, getEfspPositionLetter, getEfspStrip } from './efsp-state.js';
 import { getActingPositions, sendEfspMutation } from './efsp-ws.js';
 import { ROLES } from './roles.js';
-import { roleOf } from './facility-topology.js';
+import { facilityOfPosition, roleOf } from './facility-topology.js';
 import { carrierCreateSeed } from './panel/carrier-create.js';
 import { carrierCheckIn } from './carrier-checkin.js';
 import { onEfspChanged } from './efsp-change-bus.js';
@@ -57,13 +60,17 @@ function _el(tag, className, text) {
 /** This controller's setting: show the server's "changed, not yet passed" marks (the marks themselves are shared, ADR 0115). */
 function _marksShown() { return getSetting('marshalMarkChanged') !== false; }
 
-function _canSequence() { return !!carrierActingFor('sequencesStack', signedOnCarrierIds()); }
+function _canSequence(view) { return !!carrierActingFor('sequencesStack', signedOnCarrierIds(view)); }
 
-/** The staffed approach lanes, named as the ATC-scope letters name them ("CV-1"). */
-function _approachText() {
-  const lanes = ['CV_APP1', 'CV_APP2'].filter((id) => { const p = getEfspPosition(id); return !!(p && p.primary); });
-  return lanes.map((id) => `CV-${getEfspPositionLetter(id) || id.slice(-1)}`).join(' ');
+const _staffed = (id) => { const p = getEfspPosition(id); return !!(p && p.primary); };
+
+/** The carrier's staffed approach lanes (its facility file's, carrier-lanes.js), named as the ATC-scope letters name them ("CV-1"). */
+function _approachText(view) {
+  return carrierLanes(view.facilityId).filter(l => _staffed(l.positionId)).map(l => `CV-${getEfspPositionLetter(l.positionId) || l.positionId}`).join(' ');
 }
+
+/** Does this controller act at the Position holding the Strip? */
+const _holds = (strip) => !!strip && getActingPositions(facilityOfPosition(strip.ownerPositionId)).includes(strip.ownerPositionId);
 
 function _sendStackOp(op) { return sendCarrier('sequencesStack', op); }
 
@@ -73,7 +80,7 @@ function _sendStackOp(op) { return sendCarrier('sequencesStack', op); }
  */
 export function _advance(row, btn, op = null) {
   const strip = row.stripId ? getEfspStrip(row.stripId) : null;
-  if (!strip || !getActingPositions('CARRIER').includes(strip.ownerPositionId)) return;
+  if (!_holds(strip)) return;
   const send = (o) => sendEfspMutation(strip.ownerPositionId, strip, o);
   if (op) send(op);
   else pressNlaButton(strip, btn, { send });
@@ -219,7 +226,7 @@ function _actionOf(r) {
   const strip = r.stripId ? getEfspStrip(r.stripId) : null;
   const label = strip ? nlaButtonLabel(strip) : null;
   const inhibited = strip && strip.nla && strip.nla.inhibited;
-  const mine = !!strip && getActingPositions('CARRIER').includes(strip.ownerPositionId);
+  const mine = _holds(strip);
   const notMine = `${strip ? strip.ownerPositionId : '—'} has it`;
   const also = nlaAlsoActions(strip).map((x) => ({ key: x.key, label: x.label, op: x.op, live: mine && !x.inhibited, title: x.inhibited || (mine ? '' : notMine) }));
   return { label, live: mine && !inhibited, title: inhibited || (mine ? '' : notMine), also, alsoSig: nlaAlsoSignature(strip) };
@@ -374,7 +381,7 @@ function _editable(span, part, value, placeholder, bad, send) {
 
 function _ownsStrip(row) {
   const strip = row.stripId ? getEfspStrip(row.stripId) : null;
-  return !!strip && signedOnCarrierIds().includes(strip.ownerPositionId);
+  return _holds(strip);
 }
 
 /** One of the Strip's Blocks typed in the panel, sent as the Strip's owner when this controller holds it. */
@@ -492,30 +499,35 @@ function _syncTable(section, list, vacancies, shown, ctx) {
   });
 }
 
-/** Draws the panel from the hull view and the Strips. Cheap; called on every carrier or Board change and once a second. */
+/**
+ * Draws the panel from the focused carrier's hull view (carrier-focus.js) and its Strips. Cheap; called on every carrier
+ * or Board change and once a second.
+ */
 export function renderMarshal() {
   if (!_bodyEl) return;
-  const view = getEfspCarrier();
+  const view = focusedCarrier();
   const st = carrierStateOf(view);
-  _emptyEl.hidden = !!st;
+  const picking = drawCarrierPickerBefore(_emptyEl); // several carriers: which one (carrier-picker.js)
+  _emptyEl.hidden = !!st || picking;
   _bodyEl.hidden = !st;
   if (!st) return;
   if (!_els) _build();
 
   const caseValue = view.recoveryCase ? view.recoveryCase.value : null;
-  const canSequence = _canSequence();
+  const canSequence = _canSequence(view);
+  const lanes = carrierLanes(view.facilityId);
   const board = _collect(view);
   _lastBoard = board;
   const shown = { enabled: _marksShown() };
 
   // header (cheap text, set every time)
   const parts = headerParts({
-    hullId: view.hullId, caseValue, lanesText: _approachText(),
+    hullId: view.hullId, caseValue, lanesText: _approachText(view), buttons: Object.fromEntries(lanes.map(l => [l.positionId, l.button])),
     brcText: st.brc.value != null ? carrierBearingText(st.brc.display) : '',
     fbText: st.finalBearing.value != null ? carrierBearingText(st.finalBearing.display) : '',
     altimeterInHg: st.weather && st.weather.altimeter ? st.weather.altimeter.value : null,
     radialText: st.radial.value != null ? carrierBearingText(st.radial.display) : '',
-    next: headerFigures(view, (p) => { const x = getEfspPosition(p); return !!(x && x.primary); }),
+    next: headerFigures(view, _staffed, lanes.map(l => l.positionId)),
   });
   const sig = JSON.stringify(parts);
   if (_els.line.dataset.sig !== sig) {
@@ -553,6 +565,7 @@ export function renderMarshal() {
     const model = pictureModel(board.sequenced, {
       firstFix: first == null ? 21 : first,
       radialText: st.radial.value != null ? carrierBearingText(st.radial.display) : '',
+      laneLetters: Object.fromEntries(lanes.map(l => [l.positionId, l.letter])),
     });
     const psig = JSON.stringify(model);
     if (psig !== S.sequenced.sig) { S.sequenced.sig = psig; renderMarshalPicture(S.sequenced.svg, model); }
@@ -578,7 +591,7 @@ export function initMarshalPanel() {
   return { onShow: () => renderMarshal() };
 }
 
-onEfspChanged(['snapshot', 'board', 'bays', 'positions', 'ack'], () => renderMarshal());
+onEfspChanged(['snapshot', 'board', 'bays', 'positions', 'ack', 'carrierFocus'], () => renderMarshal());
 // the scope redraws as tracks move (a flight's DME changes the order and the picture): at most four times a second
 let _scopeAt = 0;
 onEfspChanged('scope', () => {

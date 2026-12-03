@@ -5,7 +5,7 @@
 // null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
 //
 // An entry is `{ facilityId, displayOrder, positions: [{ positionId, role, receives }], departureHandoff, arrivalFrom,
-// tofiPartners, consolidation, receivers }`. `receives` is the strip types the Position can take as a HANDOFF receipt
+// tofiPartners, consolidation, receivers, approachButtons }`. `receives` is the strip types the Position can take as a HANDOFF receipt
 // (crc-sync's receipt-bay module); a Position sent without it is a wire error and receives nothing (no fallback). `displayOrder: null` marks a derived Facility (RANGES), which is listed
 // last and is not one of facilityIds().
 
@@ -42,6 +42,7 @@ function _entry(raw) {
     tofiPartners: _map(raw.tofiPartners),
     consolidation: _map(raw.consolidation),
     receivers: _map(raw.receivers),
+    approachButtons: _map(raw.approachButtons),
   };
 }
 
@@ -150,4 +151,26 @@ export function consolidationOf(positionId) {
   const e = _entryOf(facilityOfPosition(positionId));
   const v = e ? e.consolidation[positionId] : undefined;
   return Array.isArray(v) ? v.filter(id => typeof id === 'string') : [];
+}
+
+/**
+ * The order a role is fed in a Facility: the `alternate` list its `receivers` give that role (crc-sync's
+ * facility-directory feedOrder: the carrier's approach lanes, DES-ROLES §4.3a), or null when none does. Several different
+ * lists are a wire error (the server refuses such a file at start-up): null, never the first.
+ */
+export function feedOrder(facilityId, role) {
+  const e = _entryOf(facilityId);
+  if (!e) return null;
+  const lists = new Set();
+  for (const byRole of Object.values(e.receivers)) {
+    const entry = byRole && byRole[role];
+    if (entry && Array.isArray(entry.alternate)) lists.add(JSON.stringify(entry.alternate.filter(id => typeof id === 'string')));
+  }
+  return lists.size === 1 ? JSON.parse([...lists][0]) : null;
+}
+
+/** A carrier Facility's approach buttons, `{ <lane Position>: number }` ({} for any other Facility). */
+export function approachButtonsOf(facilityId) {
+  const e = _entryOf(facilityId);
+  return e ? { ...e.approachButtons } : {};
 }
