@@ -90,7 +90,7 @@ test('LC + CTR, Incirlik with AP unstaffed: LC\'s DEPARTED press is inhibited, A
   holder(w, 'ground', at('INCIRLIK', null, GROUND));
   holder(w, 'x', { LC: 'INCIRLIK', CTR: 'CENTER' });
   const s = await walkToDeparted(w, 'INCIRLIK', null, 'INCW1');
-  assert.deepEqual(w.efsp.boardStoreFor('INCIRLIK').nlaStatusFor(s), { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' });
+  assert.deepEqual(w.efsp.boardStoreFor('INCIRLIK').nlaStatusFor(s), { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: ['AP'] });
   assert.equal(w.efsp.positionStoreFor('INCIRLIK').consolidatedAt('AP'), null, 'nobody covers AP');
   await lapseNlaGuard(w.wallClock);
   const press = act(w.efsp, w.c.LC, 'LC', s, { kind: 'InvokeNla' });
@@ -185,7 +185,7 @@ test('KONYA_LC + Incirlik AP: a Konya departure is never offered to Incirlik\'s 
   holder(w, 'x', { KONYA_LC: 'KONYA', AP: 'INCIRLIK' });
   const s = await walkToDeparted(w, 'KONYA', 'KONYA', 'KON3');
   const status = w.efsp.boardStoreFor('KONYA').nlaStatusFor(s);
-  assert.deepEqual(status, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' }, 'KONYA_AP is not present, and AP is no stand-in');
+  assert.deepEqual(status, { inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: ['KONYA_AP'] }, 'KONYA_AP is not present, and AP is no stand-in');
   // with KONYA_AP held too, the departure goes there, and from there not to Incirlik's AP
   holder(w, 'x', { KONYA_LC: 'KONYA', KONYA_AP: 'KONYA' });
   await lapseNlaGuard(w.wallClock);
