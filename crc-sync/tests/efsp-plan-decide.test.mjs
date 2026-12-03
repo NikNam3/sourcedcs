@@ -279,16 +279,17 @@ test('re-route: an unpinned PROPOSED Strip whose field moved to another Facility
   const p = plan({ depAerodrome: 'LCRA' });
   const actions = decide({ answer: ok([p]), posted: [posted()], routeField: twoFields });
   assert.deepEqual(actions, [
-    { kind: 'cancel', stripId: 'S1' },
+    { kind: 'cancel', stripId: 'S1', reason: 'PLAN_REROUTED' },
     { kind: 'post', plan: p, route: AKR_ROUTE, realDepMs: at(19, 30), missionDepMs: at(6, 30) },
   ]);
 });
 
-test('re-route: after the cancel, the dropped Strip at the old Facility does not stop the post at the new one', () => {
+test('re-route: after the cancel, the rerouted drop at the old Facility does not stop the post at the new one', () => {
   const p = plan({ depAerodrome: 'LCRA' });
-  assert.deepEqual(kinds(decide({ answer: ok([p]), posted: [posted({ state: 'DROPPED' })], routeField: twoFields })), ['post']);
+  const gone = posted({ state: 'DROPPED', planRef: { rerouted: true } });
+  assert.deepEqual(kinds(decide({ answer: ok([p]), posted: [gone], routeField: twoFields })), ['post']);
   const there = posted({ stripId: 'S2', facilityId: 'AKROTIRI', state: 'DROPPED', planRef: { stripId: 'S2' } });
-  assert.deepEqual(decide({ answer: ok([p]), posted: [posted({ state: 'DROPPED' }), there], routeField: twoFields }), []);
+  assert.deepEqual(decide({ answer: ok([p]), posted: [gone, there], routeField: twoFields }), []);
 });
 
 test('re-route: pinned, or CLEARED or later, keeps the Strip with a CHANGED note', () => {
@@ -315,22 +316,36 @@ const akr = (over = {}) => posted({ stripId: 'S2', facilityId: 'AKROTIRI', ...ov
 
 test('re-route round trip A to B to A: the Strip at B goes and the plan posts at A again', () => {
   const p = plan(); // back to LTAG
-  const actions = decide({ answer: ok([p]), posted: [posted({ state: 'DROPPED', droppedBy: 'system' }), akr()], routeField: twoFields });
+  const actions = decide({ answer: ok([p]), posted: [posted({ state: 'DROPPED', planRef: { rerouted: true } }), akr()], routeField: twoFields });
   assert.deepEqual(actions, [
-    { kind: 'cancel', stripId: 'S2' },
+    { kind: 'cancel', stripId: 'S2', reason: 'PLAN_REROUTED' },
     { kind: 'post', plan: p, route: OPS_ROUTE, realDepMs: at(19, 30), missionDepMs: at(6, 30) },
   ]);
 });
 
 test('re-route round trip, then a controller drops the Strip at A: no re-post', () => {
-  const s1 = posted({ state: 'DROPPED', droppedBy: 'system', createdAt: iso(at(5, 0)) });
-  const s2 = akr({ state: 'DROPPED', droppedBy: 'system', createdAt: iso(at(5, 10)) });
-  const s3 = posted({ stripId: 'S3', state: 'DROPPED', droppedBy: 'INC_OPS', createdAt: iso(at(5, 20)), planRef: { stripId: 'S3' } });
+  const s1 = posted({ state: 'DROPPED', planRef: { rerouted: true } });
+  const s2 = akr({ state: 'DROPPED', planRef: { rerouted: true } });
+  const s3 = posted({ stripId: 'S3', state: 'DROPPED', planRef: { stripId: 'S3' } });
   assert.deepEqual(decide({ answer: ok([plan()]), posted: [s1, s2, s3], routeField: twoFields }), []);
 });
 
+// A purge (retireForPlan PLAN_PURGED) and a mission reset (BoardStore#resetForMission) both leave a DROPPED Strip whose
+// planRef is not rerouted: posted, so the plan never posts again, at any Facility.
+test('purged at A, then amended to B: no post', () => {
+  const purged = posted({ state: 'DROPPED', planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0) });
+  assert.deepEqual(decide({ answer: ok([plan({ depAerodrome: 'LCRA' })]), posted: [purged], routeField: twoFields }), []);
+});
+
+test('dropped by a mission reset, then amended (to B, or in place): no post', () => {
+  const reset = posted({ state: 'DROPPED' });
+  for (const p of [plan({ depAerodrome: 'LCRA' }), plan({ route: 'NEW' })]) {
+    assert.deepEqual(decide({ answer: ok([p]), posted: [reset], routeField: twoFields }), [], p.depAerodrome);
+  }
+});
+
 test('a controller\'s drop at A holds: the plan moving back from B keeps its Strip at B with the note', () => {
-  const actions = decide({ answer: ok([plan()]), posted: [posted({ state: 'DROPPED', droppedBy: 'INC_OPS' }), akr()], routeField: twoFields });
+  const actions = decide({ answer: ok([plan()]), posted: [posted({ state: 'DROPPED' }), akr()], routeField: twoFields });
   assert.deepEqual(actions, [{ kind: 'note', stripId: 'S2', note: 'CHANGED' }]);
 });
 
@@ -338,7 +353,7 @@ test('re-route whose post would be refused keeps the Strip with a CHANGED note',
   const p = plan({ depAerodrome: 'LCRA' });
   const cases = [
     { handMade: new Map([['AKROTIRI', new Set(['VENOM11'])]]) },                       // the callsign is taken there
-    { posted: [posted(), akr({ state: 'DROPPED', droppedBy: 'AKR_OPS' })] },           // a controller dropped it there
+    { posted: [posted(), akr({ state: 'DROPPED' })] },                                 // dropped there, not by a re-route
     { answer: ok([plan({ depAerodrome: 'LCRA', depTime: '1600' })]) },                 // past its purge time there
   ];
   for (const c of cases) {

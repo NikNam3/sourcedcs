@@ -12,11 +12,12 @@
 //     max(P-time, EDCT) in wall time, unless a controller edited it in the last 5 min; `reshift` an unpinned Strip
 //     before DEPARTED and takeoff whose mission-time P-time is off by RESHIFT_MS or more (never on the WALL clock).
 //   - a fresh answer whose plan now departs from a field another Facility receives (an amended depAerodrome), while
-//     PROPOSED/PENDING_CLEARANCE and not pinned -> `cancel` here and `post` there, as a pair, only when that post would
-//     be accepted with this Strip gone; else the Strip stays with a CHANGED note. A re-route to a pickup field (or to
-//     no receiver) moves nothing until pickups exist (§4): the Strip stays and is amended.
-// Per plan, only on a fresh answer: `post` an I/Y/Z plan never posted at its Facility (no planRef with its id there,
-// any state) and with no live Strip that stays anywhere, routed to a Facility's own field (not a pickup, which is §4),
+//     PROPOSED/PENDING_CLEARANCE and not pinned -> `cancel` here (reason PLAN_REROUTED) and `post` there, as a pair,
+//     only when that post would be accepted with this Strip gone; else the Strip stays with a CHANGED note. A re-route
+//     to a pickup field (or to no receiver) moves nothing until pickups exist (§4): the Strip stays and is amended.
+//     A plan-gone `cancel` carries no reason (the poster's PLAN_CANCELLED).
+// Per plan, only on a fresh answer: `post` an I/Y/Z plan never posted (no planRef with its id at any Facility, in any
+// state, DROPPED included, but a re-route's dropped Strip), routed to a Facility's own field (not a pickup, which is §4),
 // from `leadMin` before its real P-time until `purgeMin` after it, unless a live Strip at that Facility has its callsign
 // (a hand-made one, another plan's under the plan's or its own callsign, or one posted earlier in this decision).
 
@@ -31,8 +32,8 @@ const EDIT_GRACE_MS = 5 * MIN;
 const POSTED_RULES = Object.freeze(['I', 'Y', 'Z']);
 const BEFORE_DEPARTURE = Object.freeze(DEPARTURE_STATES.slice(0, DEPARTURE_STATES.indexOf('DEPARTED')));
 const WALL = 'WALL';
-/** Who a plan's own drops (cancel, purge, re-route) are by (board/plan-system.js). */
-const SYSTEM = 'system';
+/** The retire reason of a re-route's cancel: board/plan-system.js stamps `planRef.rerouted`, so it is not "posted". */
+const REROUTED = 'PLAN_REROUTED';
 
 /** A callsign as the one-Strip-per-callsign rule compares it: upper case, no spaces. */
 function normaliseCallsign(callsign) {
@@ -97,7 +98,7 @@ function reroutes(entry, plan, routeField) {
 
 /**
  * The actions for one posted Strip. `plan`: its plan in a fresh answer, null when gone, undefined when unknown.
- * `tryPost(plan)`: the post the plan would get with this Strip gone (or null), for a re-route.
+ * `tryPost(plan, stripId)`: the post the plan would get with this Strip gone (or null), for a re-route.
  */
 function decidePosted(entry, plan, { wallNow, missionNow, clockSource, routeField, tryPost }) {
   if (entry.state === 'DROPPED') return [];
@@ -111,8 +112,8 @@ function decidePosted(entry, plan, { wallNow, missionNow, clockSource, routeFiel
   if (plan && reroutes(entry, plan, routeField)) {
     // A re-route is a pair: the Strip goes only when the plan posts at its new Facility in the same decision. A post
     // that would be refused there keeps this Strip, with the CHANGED note, so the plan never ends up with no Strip.
-    const post = tryPost(plan);
-    if (post) return [{ kind: 'cancel', stripId: entry.stripId }, post];
+    const post = tryPost(plan, entry.stripId);
+    if (post) return [{ kind: 'cancel', stripId: entry.stripId, reason: REROUTED }, post];
     const note = (entry.planNote ?? null) === 'CHANGED' ? [] : [{ kind: 'note', stripId: entry.stripId, note: 'CHANGED' }];
     return [...note, ...timeActions(entry, planRef.realDepUtc, clocks)];
   }
@@ -138,16 +139,16 @@ function timeActions(entry, realDep, { wallNow, missionNow, clockSource }) {
 }
 
 /**
- * A `post` for a plan, or null. `postedIds`: Map<facilityId, Set<planId>> of the plans posted there (any state);
- * `livePlanIds`: plans with a live Strip (anywhere: a pinned or cleared Strip keeps its plan), not counted when
- * `leaving` (a re-route judged as if its Strip were gone);
+ * A `post` for a plan, or null. `postedIds`: Map<planId, Set<stripId>> of the plans' posted Strips (any state and
+ * Facility, a re-route's drop left out); `leaving`: the stripId a re-route is judging the post without.
  * `livePosted`: Map<facilityId, Set<callsign>> of live posted Strips, to which a post adds its own callsign.
  */
-function postFor(plan, { postedIds, livePlanIds, livePosted, handMade, routeField, wallNow, missionNow }, leaving = false) {
-  if (plan.id == null || (!leaving && livePlanIds.has(plan.id)) || !POSTED_RULES.includes(plan.flightRules)) return null;
+function postFor(plan, { postedIds, livePosted, handMade, routeField, wallNow, missionNow }, leaving = null) {
+  if (plan.id == null || !POSTED_RULES.includes(plan.flightRules)) return null;
+  const strips = postedIds.get(plan.id);
+  if (strips && [...strips].some((id) => id !== leaving)) return null;
   const route = routeField(plan.depAerodrome);
   if (!route || route.pickup) return null;
-  if (setOf(postedIds, route.facilityId).has(plan.id)) return null;
   const realDepMs = realDepartureMs(plan);
   if (realDepMs === null) return null;
   if (wallNow < realDepMs - route.leadMin * MIN || wallNow >= realDepMs + route.purgeMin * MIN) return null;
@@ -166,11 +167,9 @@ function postFor(plan, { postedIds, livePlanIds, livePosted, handMade, routeFiel
  * @param {Array<{stripId: string, state: string, flightDataId: string, facilityId: string, purgeMin: number,
  *   planRef: object, missionDepUtc: number|null, edctUtc: number|null, lastControllerEditWall: number|null,
  *   planNote: string|null, fields: Object<string, *>, provenance: Object<string, string>,
- *   takeoffStampedUtc?: number|null, createdAt?: string|number, droppedBy?: string|null}>} d.posted
+ *   takeoffStampedUtc?: number|null}>} d.posted
  *   every DEPARTURE Strip carrying its own planRef on the receiving Boards, any state; `fields` are its flight data's
- *   values at the plan's paths (plan-fields.js), `purgeMin` its Facility's; a stamped takeoff reshifts nothing;
- *   `createdAt` (the Strip's) orders a plan's Strips at different Facilities, `droppedBy` (a DROPPED Strip's
- *   `updatedBy`) tells the system's drop from a controller's (indexPosted)
+ *   values at the plan's paths (plan-fields.js), `purgeMin` its Facility's; a stamped takeoff reshifts nothing
  * @param {Map<string, Set<string>>} d.handMade normalised callsigns of live DEPARTURE Strips without a planRef, per Facility
  * @param {(field: string) => object|null} d.routeField plan-routing.js's
  * @param {number} d.wallNow
@@ -185,8 +184,8 @@ function decidePlanActions({ answer, posted, handMade, routeField, wallNow, miss
   const entries = (posted || []).filter((e) => e && e.planRef);
   const index = { ...indexPosted(entries), handMade, routeField, wallNow, missionNow };
   const handled = new Set();
-  const tryPost = (plan) => {
-    const post = postFor(plan, index, true);
+  const tryPost = (plan, stripId) => {
+    const post = postFor(plan, index, stripId);
     if (post) handled.add(plan.id);
     return post;
   };
@@ -203,32 +202,18 @@ function decidePlanActions({ answer, posted, handMade, routeField, wallNow, miss
   return actions;
 }
 
-/** A Strip's creation time as ms, or null. */
-function createdMs(entry) {
-  const t = typeof entry.createdAt === 'string' ? Date.parse(entry.createdAt) : entry.createdAt;
-  return Number.isFinite(t) ? t : null;
-}
-
 /**
- * What the posted Strips take, before any decision. `postedIds`: per Facility, the plans posted there, any state,
- * except a DROPPED Strip a re-route superseded: dropped by the system (`droppedBy`, not a controller) and the plan has a
- * live Strip at another Facility, or one created there later. So A to B and back to A posts at A again, while a
- * controller's drop always holds. `livePlanIds`: plans with a
- * live Strip. `livePosted`: per Facility, the callsigns of its live posted Strips (the plan's and the Strip's own).
+ * What the posted Strips take, before any decision. `postedIds`: per plan, its posted Strips in any state at any
+ * Facility, DROPPED included, except a re-route's drop (`planRef.rerouted`): a purged, cancelled or reset plan never
+ * posts again, and A to B and back to A posts at A again. `livePosted`: per Facility, the callsigns of its live posted
+ * Strips (the plan's and the Strip's own).
  */
 function indexPosted(entries) {
   const postedIds = new Map();
-  const livePlanIds = new Set();
   const livePosted = new Map();
-  const superseded = (e) => e.droppedBy === SYSTEM && entries.some((o) => o !== e && o.planRef.planId === e.planRef.planId && o.facilityId !== e.facilityId
-    && (o.state !== 'DROPPED' || (createdMs(o) !== null && createdMs(e) !== null && createdMs(o) > createdMs(e))));
   for (const entry of entries) {
-    if (entry.state === 'DROPPED') {
-      if (!superseded(entry)) setOf(postedIds, entry.facilityId).add(entry.planRef.planId);
-      continue;
-    }
-    setOf(postedIds, entry.facilityId).add(entry.planRef.planId);
-    livePlanIds.add(entry.planRef.planId);
+    if (!entry.planRef.rerouted) setOf(postedIds, entry.planRef.planId).add(entry.stripId);
+    if (entry.state === 'DROPPED') continue;
     // The plan's callsign and the Strip's own (a controller may have renamed a pinned one) are both taken here.
     const live = setOf(livePosted, entry.facilityId);
     for (const c of [entry.planRef.aircraftId, entry.fields && entry.fields['identity.callsign']]) {
@@ -236,7 +221,7 @@ function indexPosted(entries) {
       if (callsign) live.add(callsign);
     }
   }
-  return { postedIds, livePlanIds, livePosted };
+  return { postedIds, livePosted };
 }
 
 module.exports = { decidePlanActions, normaliseCallsign, EDIT_GRACE_MS };

@@ -20,7 +20,9 @@ const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? und
 const clone = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 
 const SYSTEM = 'system';
-const RETIRE_REASONS = Object.freeze(['PLAN_CANCELLED', 'PLAN_PURGED']);
+const RETIRE_REASONS = Object.freeze(['PLAN_CANCELLED', 'PLAN_PURGED', 'PLAN_REROUTED']);
+// A re-route's drop is marked on the planRef: that Strip no longer counts as the plan's posted one (plan-ref.js).
+const REROUTED = 'PLAN_REROUTED';
 const NOTE_REASON = { CHANGED: 'PLAN_AMENDED', CANCELLED: 'PLAN_CANCELLED' };
 
 const refusal = (reason, detail) => ({ ok: false, reason, detail, touched: [], flightData: [] });
@@ -127,7 +129,10 @@ class PlanSystem {
     return { ok: true, touched: [strip], flightData: [fd] };
   }
 
-  /** The plan was cancelled or its Strip purged: DROPPED through `retire`, like the mission reset. PROPOSED or PENDING_CLEARANCE only. */
+  /**
+   * The plan was cancelled, its Strip purged, or the plan moved to another Facility (PLAN_REROUTED, which stamps
+   * `planRef.rerouted`): DROPPED through `retire`, like the mission reset. PROPOSED or PENDING_CLEARANCE only.
+   */
   retireForPlan(stripId, reason) {
     if (!RETIRE_REASONS.includes(reason)) return refusal('VALIDATION_ERROR', `a plan retires its Strip for ${RETIRE_REASONS.join(' or ')}, not ${String(reason)}`);
     const p = this._posted(stripId, PLAN_OWNED_STATES);
@@ -136,6 +141,7 @@ class PlanSystem {
     const before = deepClone(strip);
     const r = this._stripOpsOf().retire(strip, SYSTEM, { force: true });
     if (!r.ok) return refusal(r.reason, r.detail);
+    if (reason === REROUTED) this._fds.setPlanRef(fd.flightDataId, { rerouted: true });
     this._audit.recordSystem('PlanRetire', strip, { before, after: deepClone(strip), reason, planId: fd.planRef.planId });
     // retire's whole answer: the peer Strip a link ended (another Facility's Board, `peerFacilityId`), the flight data
     // MARSA wrote back, and its warnings.

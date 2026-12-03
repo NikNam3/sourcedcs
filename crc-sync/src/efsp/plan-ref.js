@@ -1,9 +1,11 @@
 'use strict';
 
 // A posted flight plan's link on its flight data and its note on the Strip (DES-V26 §3.3, V26-PLAN-1 Task 4).
-//   flightData.planRef = { planId, aircraftId, realDepUtc, stripId, pinned, lastEditWall }
+//   flightData.planRef = { planId, aircraftId, realDepUtc, stripId, pinned, lastEditWall, rerouted }
 //     pinned        a controller changed P-time or filed data: the plan no longer reshifts or overwrites a field
 //     lastEditWall  wall ms of that controller's last such edit (a purge waits while a controller works the Strip)
+//     rerouted      the Strip was dropped because its plan moved to another Facility (retireForPlan PLAN_REROUTED): it
+//                   no longer counts as the plan's posted Strip (plan-post/plan-decide.js)
 //   strip.planNote = 'CHANGED' | 'CANCELLED' | null: the filed plan changed or went after the Strip was cleared.
 // A leaf: it requires nothing. flight-data-store.js, board/plan-system.js and board/ops/set-block.js read it.
 
@@ -26,6 +28,7 @@ function planRefOf(r) {
     stripId: r.stripId ?? null,
     pinned: r.pinned === true,
     lastEditWall: r.lastEditWall ?? null,
+    rerouted: r.rerouted === true,
   };
 }
 

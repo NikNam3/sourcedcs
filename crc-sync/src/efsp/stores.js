@@ -368,7 +368,7 @@ const FLIGHT_DATA_SHAPE = {
   ...FLIGHT_DATA_SECTIONS,
   provenance: PROVENANCE_SHAPE,
   // DES-V26 §3.3: the plan a posted Strip came from (plan-ref.js)
-  planRef: anyOf('planId', 'aircraftId', 'realDepUtc', 'stripId', 'pinned', 'lastEditWall'),
+  planRef: anyOf('planId', 'aircraftId', 'realDepUtc', 'stripId', 'pinned', 'lastEditWall', 'rerouted'),
 };
 const PAD_SHAPE = anyOf('name', 'accessRoute', 'occupied', 'occupantFlightDataId');
 const ENTRY_SHAPES = {

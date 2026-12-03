@@ -75,7 +75,7 @@ test('postPlan creates a DEPARTURE with the callsign, a code, planRef.stripId an
   assert.equal(fd.identity.flightSize, 2);
   assert.match(fd.identity.beaconAssigned, /^[0-7]{4}$/);
   assert.equal(fd.timeInputs.flightPlanDepartureUtc, MISSION_DEP);
-  assert.deepEqual(fd.planRef, { ...PLAN_REF, stripId: strip.stripId, pinned: false, lastEditWall: null });
+  assert.deepEqual(fd.planRef, { ...PLAN_REF, stripId: strip.stripId, pinned: false, lastEditWall: null, rerouted: false });
   const [entry] = systemEntries(efsp, 'PLAN_POSTED', strip.stripId);
   assert.ok(entry, 'a PLAN_POSTED entry');
   assert.equal(entry.actorId, 'system');
@@ -221,6 +221,29 @@ test('retireForPlan DROPs the Strip with before/after and releases the code', ()
   assert.equal(efsp.flightDataStore.codeAllocator.holderOf(code), null);
 });
 
+test('retireForPlan PLAN_REROUTED drops the Strip, stamps planRef.rerouted and is audited PLAN_REROUTED', () => {
+  const { efsp, board } = setup();
+  const [strip] = post(board).touched;
+  const out = board.retireForPlan(strip.stripId, 'PLAN_REROUTED');
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(out.touched[0].state, 'DROPPED');
+  assert.equal(out.flightData[0].planRef.rerouted, true);
+  assert.equal(efsp.flightDataStore.getFlightData(strip.flightDataId).planRef.rerouted, true);
+  const [entry] = systemEntries(efsp, 'PLAN_REROUTED', strip.stripId);
+  assert.equal(entry.actorId, 'system');
+  assert.equal(entry.after.state, 'DROPPED');
+  assert.equal(systemEntries(efsp, 'PLAN_CANCELLED', strip.stripId).length, 0, 'a re-route is not a cancellation');
+});
+
+test('retireForPlan PLAN_CANCELLED and PLAN_PURGED leave planRef.rerouted false', () => {
+  for (const reason of ['PLAN_CANCELLED', 'PLAN_PURGED']) {
+    const { efsp, board } = setup();
+    const [strip] = post(board).touched;
+    assert.equal(board.retireForPlan(strip.stripId, reason).ok, true);
+    assert.equal(efsp.flightDataStore.getFlightData(strip.flightDataId).planRef.rerouted, false, reason);
+  }
+});
+
 test('retireForPlan refuses an unknown reason, a hand-made Strip and a Strip past PENDING_CLEARANCE', () => {
   const { efsp, board } = setup();
   const [strip] = post(board).touched;
@@ -243,6 +266,10 @@ test('snapshots with and without planRef/planNote pass checkPersistedShape', () 
   assert.ok(withKeys.boards[FAC].strips.some(s => s.planNote === 'CHANGED'));
   assert.ok(withKeys.flightData.flightDataList.some(f => f.planRef && f.planRef.stripId === strip.stripId));
   assert.doesNotThrow(() => checkPersistedShape(withKeys, 'x'));
+  board.retireForPlan(strip.stripId, 'PLAN_REROUTED');
+  const rerouted = body();
+  assert.ok(rerouted.flightData.flightDataList.some(f => f.planRef && f.planRef.rerouted === true));
+  assert.doesNotThrow(() => checkPersistedShape(rerouted, 'x'));
   withKeys.flightData.flightDataList.find(f => f.planRef && f.planRef.stripId === strip.stripId).planRef.junk = 1;
   assert.throws(() => checkPersistedShape(withKeys, 'x'), /planRef\.junk/);
 });
