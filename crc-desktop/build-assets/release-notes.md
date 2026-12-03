@@ -4,6 +4,13 @@
 - **RELEASE on the Strip** shows only when it says something (RELL, RELL 1432, REL 1440, HOLD +10, EDCT, CFR), amber when void or taken back; it is no longer on AP's and CTR's Strips
 - **One controller working the whole tower and departure sees nothing new:** no switch, no request, CTO as before
 - **PUSHBACK is READY,** and the HELD state is gone from departures
+- **Pick the receiver:** where a handoff or a transfer can go to more than one Position, you pick the Facility, then the Position, in the same popover as before. The hand-on buttons name the Position they go to
+- **Any number of carriers and tactical Facilities:** the carrier panels and the carrier picker work for every carrier on the server
+- **Filed flight plans:** the filed-plan queue works for any field whose Facility has one, and each card acts as its own Bay's Position
+- **CD's face:** CRUS ALT sits on the bottom row with the other non-CRAFT items
+- **A tower without approach control** takes the Center's arrival handoff directly
+- **Drop on a tab:** a Strip dropped on a Bay tab or a Position tab goes to the Bay and Rack the rules pick for it, the same for every controller
+- **No silent picks:** dot commands, undo, frequency edits and airspace actions ask which Position when you hold more than one; PAR asks you to pick a final when there are several
 - This release changes the wire protocol: update CRC, an older version shows "Update required"
 
 ### Changed in 2.4.0
