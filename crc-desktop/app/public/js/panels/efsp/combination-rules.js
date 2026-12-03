@@ -51,9 +51,9 @@ export function formatFrequencies(frequencies) {
   return (frequencies || []).map(formatFrequency).join(' · ');
 }
 
-/** True when a DEPARTURE of the Facility is in RUNWAY_QUEUE or LUAW (the EFSP's "LUAW in use"). */
+/** True when a DEPARTURE of the Facility is in RUNWAY_QUEUE or LUAW (the EFSP's "LUAW in use"). Every Strip carries its Facility. */
 export function luawInUse(strips, facilityId) {
-  return (strips || []).some(s => s.stripType === 'DEPARTURE' && LUAW_STATES.includes(s.state) && (!facilityId || !s.facilityId || s.facilityId === facilityId));
+  return (strips || []).some(s => s.stripType === 'DEPARTURE' && LUAW_STATES.includes(s.state) && s.facilityId === facilityId);
 }
 
 /**
@@ -115,7 +115,6 @@ export function hatRows(positions, selfId, strips, acting, { hidden = new Map(),
     const list = live(strips, q).map(callsignOf).filter(Boolean);
     return list.length ? ` (${list.slice(0, 6).join(', ')}${list.length > 6 ? ', …' : ''})` : '';
   };
-  const luaw = luawInUse(strips);
   for (const p of positions || []) {
     if (!p.primary || p.primary.controllerId !== selfId) continue;
     for (const o of p.hatOffers || []) {
@@ -127,7 +126,7 @@ export function hatRows(positions, selfId, strips, acting, { hidden = new Map(),
       const holdsLc = (acting || []).some(_isLocal);
       const nonLocal = _isLocal(o.positionId) ? (acting || []).filter(_isNonLocal)
         : holdsLc && _isNonLocal(o.positionId) ? [o.positionId] : [];
-      const severe = o.onRunway > 0 || (nonLocal.length > 0 && luaw);
+      const severe = o.onRunway > 0 || (nonLocal.length > 0 && luawInUse(strips, o.facilityId)); // the offered Position's runway
       let text = `${o.positionId} is unstaffed with ${plural(o.count, 'Strip')}${o.onRunway ? ` (${o.onRunway} on the runway)` : ''}${names(o.positionId)}. Take ${o.positionId} as well?`;
       if (o.observersFirst) text += ` It has Observers, who are offered Primary first.`;
       rows.push({ kind: 'take', facilityId: o.facilityId, positionId: o.positionId, count: o.count, onRunway: o.onRunway, severe, text, label: `Take ${o.positionId}` });

@@ -162,3 +162,10 @@ test('across Facilities (ADR 0162): INITIATE names the other Facility; the recei
     sendEfspSetPositions('CENTER', []);
   }
 });
+
+test('a VFR Bay is the Position\'s at its own Facility only: a Bay without its Facility is none (slice 6 C4c)', () => {
+  const bay = { bayId: 'x-vfr', positionId: 'GC', vfr: true, rackIds: ['main'] };
+  assert.equal(vfrBayOf('GC', [bay]), null);
+  assert.equal(vfrBayOf('GC', [{ ...bay, facilityId: 'INCIRLIK' }]).bayId, 'x-vfr');
+  assert.equal(vfrBayOf('GC', [{ ...bay, facilityId: 'TESTFIELD' }]), null);
+});

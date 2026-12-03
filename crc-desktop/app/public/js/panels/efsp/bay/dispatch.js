@@ -81,8 +81,9 @@ export function besideOwnerActingPosition(strip, op, held, nonOwnerBlockWrites) 
   if (!strip || !op || op.kind !== 'SetBlock' || strip.state === 'DROPPED') return null;
   for (const r of nonOwnerBlockWrites || []) {
     if (r.blockId !== op.blockId || r.stripType !== strip.stripType) continue;
-    const p = (r.positions || []).find(id => held.includes(id));
-    if (p) return p;
+    const mine = (r.positions || []).filter(id => held.includes(id)); // the only held Position the rule names, never the first
+    if (mine.length === 1) return mine[0];
+    if (mine.length > 1) return null;
   }
   return null;
 }
@@ -129,7 +130,7 @@ export function _transferStrip(strip, toPositionId, bayId, rackId) {
  * @returns {{bayId:string, rackId:string}|null}
  */
 export function _handBackBayFor(strip, toPositionId) {
-  const bays = getEfspBays().filter(b => b.positionId === toPositionId && (!b.facilityId || b.facilityId === strip.facilityId));
+  const bays = getEfspBays().filter(b => b.positionId === toPositionId && b.facilityId === strip.facilityId);
   const bay = bays.find(b => b.impliesState === strip.state) || bays.find(b => !b.impliesState) || null;
   return bay ? { bayId: bay.bayId, rackId: (bay.rackIds && bay.rackIds[0]) || 'main' } : null;
 }

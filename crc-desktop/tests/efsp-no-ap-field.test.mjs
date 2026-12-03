@@ -50,3 +50,16 @@ test('TF_LC has a departureHandoff but no coordination grant: no Coordinate… a
   for (const k of ['HANDOFF', 'POINT_OUT', 'TRAFFIC', 'OPERATIONAL_REQUEST', 'AIT']) assert.deepEqual(coordinationTargetsFor(handedOff, k), [], k);
   assert.equal(hasCoordinationTargets({ ...handedOff, ownerPositionId: 'AP' }), true, 'AP keeps its Coordinate…');
 });
+
+// DES-ROLES §4.7 (slice 6 C3): the in-Facility DEPARTED press names the Position it resolves to; inhibited, the server's
+// `transferTargets` (whom it would go to) names it; several, none, or no `nla` read "Hand Off…", never a guessed AP.
+test('the in-Facility press names its receiver: transferTo, else one transferTarget, else "Hand Off…"', () => {
+  const lc = (nla) => ({ ...departed(nla), ownerPositionId: 'LC' });
+  assert.equal(nlaButtonLabel(lc({ toState: 'HANDED_OFF', transferTo: 'AP2' })), 'Hand Off to AP2');
+  assert.equal(nlaButtonLabel(lc({ inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: ['AP'] })), 'Hand Off to AP');
+  assert.equal(nlaButtonLabel(lc({ inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: ['GC_N', 'GC_S'] })), 'Hand Off…');
+  assert.equal(nlaButtonLabel(lc({ inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED', transferTargets: [] })), 'Hand Off…');
+  assert.equal(nlaButtonLabel(lc({ inhibited: 'no receiving Position present', reason: 'NLA_INHIBITED' })), 'Hand Off…');
+  assert.equal(nlaButtonLabel(lc({ toState: 'HANDED_OFF', transferTo: null, transferChoices: ['AP', 'AP2'] })), 'Hand Off…');
+  assert.equal(nlaButtonLabel(lc(undefined)), 'Hand Off…');
+});

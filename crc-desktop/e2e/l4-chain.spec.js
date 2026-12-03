@@ -120,4 +120,6 @@ test('an NLA the server will refuse says so before it is pressed', async ({ page
   const pre = { enabled: await btn.isEnabled(), title: await btn.getAttribute('title'), strip: await stripByCallsign(page, 'L4X1').innerText() };
   expect(pre.enabled && !pre.title && !/no receiving Position/i.test(pre.strip),
     `Hand Off to AP looks pressable: enabled=${pre.enabled} title=${pre.title}`).toBe(false);
+  // The grey press still names whom it would go to (the server's transferTargets, DES-ROLES §4.7).
+  await expect(btn).toHaveText('Hand Off to AP');
 });

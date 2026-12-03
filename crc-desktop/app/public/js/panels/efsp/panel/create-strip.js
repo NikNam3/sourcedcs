@@ -512,22 +512,21 @@ async function _submitCreateStrip() {
 }
 
 /**
- * Called from bay-view.js's ops-filed card "Create Strip" button — the
+ * Called from a filed-plan Bay's card "Create Strip" button (bay/ops-cards.js) — the
  * plan's data is already in hand (it came from the same list fetch that
  * rendered the card), so this skips lookupFlightPlanClient's network round
  * trip entirely and goes straight to CreateStrip. DEPARTURE/OPS only, same
  * scope restriction _submitCreateStrip's own lookup has — see
  * docs/efsp-usage-guide.md §4 for why ARRIVAL/CTR is out of scope for this
- * seed shape.
+ * seed shape. It acts as the card's Bay's Position (DES-ROLES slice 6), so two
+ * OPS held each create from their own queue; a Position not held creates nothing.
  * @param {{callsign:string, seed:object}} plan
+ * @param {string|null} positionId the filed-plan Bay's Position
  */
-export function createStripFromFiledPlan(plan) {
+export function createStripFromFiledPlan(plan, positionId) {
   if (!plan || !plan.callsign) return;
-  // The OPS-role Position this controller holds; several are a choice this shortcut does not make (no silent pick).
-  const ops = getActingPositions().filter(p => roleOf(p) === ROLES.OPS);
-  if (ops.length !== 1) {
-    _setCreateStripMsg(ops.length === 0 ? 'OPS only — select OPS in Panels to create Strips'
-      : `you hold ${ops.join(' and ')}: create the Strip from the toolbar as one of them`, true);
+  if (!positionId || !getActingPositions().includes(positionId) || roleOf(positionId) !== ROLES.OPS) {
+    _setCreateStripMsg(positionId ? `${positionId} is not held as OPS — select it in Panels to create Strips` : 'OPS only — select OPS in Panels to create Strips', true);
     return;
   }
   const flightData = {
@@ -536,14 +535,14 @@ export function createStripFromFiledPlan(plan) {
     ...(plan.seed || {}),
   };
   // OPS's departure origin, with its own PROPOSED Bay; none when the snapshot names no such Bay (never a shipped Bay id).
-  const origin = createStripOriginsFor(ops[0]).find(o => (o.stripType || 'DEPARTURE') === 'DEPARTURE' && !o.initialState);
+  const origin = createStripOriginsFor(positionId).find(o => (o.stripType || 'DEPARTURE') === 'DEPARTURE' && !o.initialState);
   if (!origin) {
-    _setCreateStripMsg(`${ops[0]} has no Bay to create a departure in`, true);
+    _setCreateStripMsg(`${positionId} has no Bay to create a departure in`, true);
     return;
   }
-  _sendCreateStrip(ops[0], {
+  _sendCreateStrip(positionId, {
     kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', flightData,
-  }, facilityOfPosition(ops[0]));
+  }, facilityOfPosition(positionId));
   _setCreateStripMsg('Creating ' + plan.callsign + ' (flight plan found)…', false);
 }
 

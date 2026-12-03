@@ -36,7 +36,7 @@ export function sfaFrequencyText(mhz) { return Number.isFinite(mhz) ? mhz.toFixe
 
 /** The SFA Bay of a Facility (`view: 'sfa-freqs'`, carrying `sfaPool`), or null. */
 export function sfaBayOf(bays, facilityId) {
-  return (bays || []).find(b => b.view === 'sfa-freqs' && Array.isArray(b.sfaPool) && (!facilityId || !b.facilityId || b.facilityId === facilityId)) || null;
+  return (bays || []).find(b => b.view === 'sfa-freqs' && Array.isArray(b.sfaPool) && b.facilityId === facilityId) || null;
 }
 
 /** The pool entry whose frequency is this flight's working frequency, or null: "an aircraft on an SFA frequency". */
@@ -92,7 +92,7 @@ export function finalHandoffOffered(strip, flightData, signedOnIds, bay) {
  * make (no silent pick), so it is not offered then.
  */
 export function finalHandoffOp(bays, facilityId) {
-  const candidates = (bays || []).filter(b => roleOf(b.positionId) === FINAL_RECEIVER_ROLE && b.impliesState === 'ON_FINAL' && (!facilityId || !b.facilityId || b.facilityId === facilityId));
+  const candidates = (bays || []).filter(b => roleOf(b.positionId) === FINAL_RECEIVER_ROLE && b.impliesState === 'ON_FINAL' && b.facilityId === facilityId);
   if (candidates.length !== 1) return null;
   const bay = candidates[0];
   return { kind: 'TransferStrip', toPositionId: bay.positionId, bayId: bay.bayId, rackId: (bay.rackIds && bay.rackIds[0]) || 'main' };

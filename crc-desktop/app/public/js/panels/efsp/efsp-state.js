@@ -3,6 +3,7 @@ import { applyEfspCarrierSnapshot } from './carrier-state.js';
 import { adoptCursor, boardCursorName, clearCursors, epochMoved, getCursor, replaceCursor, resyncPositionOf, storeCursorName, storeFrameGap } from './sync-cursor.js';
 import { efspStrips, getAllEfspStrips } from './board-data.js';
 import { _replaceAirspaces, _resetAirspaceState } from './airspace-state.js';
+import { setJurisdictionFallback } from './jurisdiction-fallback.js';
 import { _replaceCorrelations, _resetCorrelationState } from './correlation-state.js';
 import { _replaceMarsa, _resetMarsaState } from './marsa-state.js';
 import { _replaceRunwayStatuses, _resetRunwayStatusState } from './runway-status-state.js';
@@ -89,6 +90,7 @@ export function applyEfspSnapshot(msg) {
   if (msg.self) efspSelf = msg.self;
   // A snapshot after a reconnect can carry edits made while this window was away: log them against what it last held.
   _replaceAirspaces(msg.airspaces);
+  setJurisdictionFallback(msg.fallbackFacility); // whose the outside of every jurisdiction area is (crc-sync efsp-airspaces.json)
   _replaceCorrelations(msg.correlations);
   _replaceMarsa(msg.marsa);
   _replaceRunwayStatuses(msg.runwayStatuses);
@@ -386,6 +388,7 @@ export function _resetEfspStateForTest() {
   _resetCorrelationState();
   _resetMarsaState();
   _resetAirspaceState();
+  setJurisdictionFallback(undefined);
   _resetRunwayStatusState();
   _resetReleaseStoreForTest();
   replaceFrequencyRows([]);

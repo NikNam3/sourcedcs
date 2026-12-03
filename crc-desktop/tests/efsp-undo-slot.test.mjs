@@ -167,3 +167,13 @@ test('the Undo button element survives the 250 ms countdown ticks, so a click sp
   assert.equal((btn._listeners.click || []).length, 1, 'one click handler, not one per render');
   globalThis.document.getElementById = () => null;
 });
+
+test('an action that names no Position is not undone: no held Position is guessed (DES-ROLES §8b)', async () => {
+  const { slot, ws, sent } = await load();
+  ws.sendEfspSetPositions('INCIRLIK', ['GC', 'LC']);
+  sent.length = 0;
+  slot.noteUndoAck(ack(), { stripId: 's1', facilityId: 'INCIRLIK' });
+  assert.equal(slot.requestUndo(), false);
+  assert.equal(sent.length, 0);
+  assert.match(slot.getUndoOutcome().text, /names no Position/);
+});

@@ -39,7 +39,8 @@ let _opsFiledFetching = false;
 let _opsFiledUsedPlanIds = new Set(); // this-session-only, cleared on reload — see the card's "already created" note below
 const OPS_FILED_REFRESH_MS = 10000;
 
-export function _renderOpsFiledCards(container) {
+/** `bay` is the filed-plan Bay shown (its Position creates the Strip); a card with no Bay creates nothing. */
+export function _renderOpsFiledCards(container, bay = null) {
   container.innerHTML = '';
   if (_opsFiledFetching && _opsFiledFetchedAt === 0) {
     const loading = document.createElement('div');
@@ -103,8 +104,8 @@ export function _renderOpsFiledCards(container) {
     btn.textContent = used ? 'Create Again' : 'Create Strip';
     btn.addEventListener('click', () => {
       _opsFiledUsedPlanIds.add(plan.id);
-      createStripFromFiledPlan(plan);
-      _renderOpsFiledCards(container);
+      createStripFromFiledPlan(plan, bay ? bay.positionId : null);
+      _renderOpsFiledCards(container, bay);
     });
     card.appendChild(btn);
 

@@ -49,8 +49,9 @@ export function _usingAgencyEntryChoices(strip) {
   if (held.includes(strip.ownerPositionId)) return [];
   const out = [];
   for (const a of getAllEfspAirspaces()) {
-    const positionId = held.find(p => isUsing(a.definition || {}, p));
-    if (positionId) out.push({ airspace: a, positionId });
+    // The only held Position acting for its using side; two held (two `use` Positions) offer none, never the first.
+    const using = held.filter(p => isUsing(a.definition || {}, p));
+    if (using.length === 1) out.push({ airspace: a, positionId: using[0] });
   }
   return out;
 }

@@ -132,3 +132,17 @@ test('a Position sent without receives warns once, per Position, across snapshot
   assert.match(warned[1], /NR_B/);
   assert.equal(topo.receivesStripType('NR_A', 'ARRIVAL'), false);
 });
+
+test('a derived Facility is the one the wire marks `derived` (DES-ROLES §4.3, slice 6), not a known id', () => {
+  const entry = (facilityId, displayOrder, derived, positionId, role) => ({
+    facilityId, displayOrder, derived, positions: [{ positionId, role, receives: [] }],
+    departureHandoff: {}, arrivalFrom: {}, tofiPartners: {}, consolidation: {}, receivers: {},
+  });
+  topo.setFacilityTopology([entry('FIELD', 1, false, 'F_TWR', 'LC'), entry('PLAYGROUND', null, true, 'PG1', 'RANGE')]);
+  assert.equal(topo.isDerivedFacility('PLAYGROUND'), true);
+  assert.equal(topo.isDerivedFacility('FIELD'), false);
+  assert.equal(topo.isDerivedFacility('RANGES'), false, 'an id the directory does not name is not derived');
+  assert.equal(topo.isDerivedFacility(null), false);
+  topo.setFacilityTopology([{ ...entry('OLD', null, undefined, 'O1', 'RANGE') }]);
+  assert.equal(topo.isDerivedFacility('OLD'), false, 'only `derived: true` marks one (no guess from displayOrder)');
+});

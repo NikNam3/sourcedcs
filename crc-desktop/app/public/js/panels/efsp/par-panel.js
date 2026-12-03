@@ -6,6 +6,7 @@ import { getActingPositions, sendEfspMutation, sendEfspRunwayStatusMutation } fr
 import { runwayStatusOwns } from './runway-status-rules.js';
 import { onEfspChanged } from './efsp-change-bus.js';
 import { parFinalApproaches, parSampleTimes, parSamples, parSampleFor } from './par-samples.js';
+import { finalChoice, finalKey, finalPickName } from './par-finals.js';
 import {
   DEFAULT_VIEW, PAR_DEFAULTS, PAR_VALUE_CELLS, autoscaleView, azAxisLabel, clampTo, createTrailFilter, glidepathWarningText, gpHeightFt,
   headerModel, headingsModel, niceStep, noPlotState, pickFlight, rangeAtDaNm, readoutModel, parseParValue, parTerminalOp, parTerminalRecorded,
@@ -389,8 +390,6 @@ function _renderPicks(items, shown, onPick) {
   }
 }
 
-const _finalKey = (f) => `${f.facilityId}:${f.approach.id}`;
-
 /**
  * What the header is about: { facilityId, approach, sample } for the flight the scopes show, else, with nobody on the final,
  * the approach the next aircraft flies (`sample` null), else null.
@@ -398,8 +397,7 @@ const _finalKey = (f) => `${f.facilityId}:${f.approach.id}`;
 function _context() {
   const sample = _shown ? parSampleFor(_shown) : null;
   if (sample) return { facilityId: sample.facilityId, approach: sample.approach || null, sample };
-  const finals = parFinalApproaches();
-  const f = finals.find(x => _finalKey(x) === _selectedFinal) || finals[0];
+  const f = finalChoice(parFinalApproaches(), _selectedFinal); // several and none picked: null, never the first (par-finals.js)
   return f ? { facilityId: f.facilityId, approach: f.approach, sample: null } : null;
 }
 
@@ -522,6 +520,15 @@ function _commitEdit(text) {
   _cancelEdit();
 }
 
+/** Several finals and none picked: the grey "pick a final", no values, nothing to set (DES-ROLES §8b). */
+function _renderNoFinalPicked() {
+  _editing = null;
+  _els.title.textContent = 'pick a final';
+  for (const span of Object.values(_els.values)) { span.textContent = '—'; span.title = ''; span.dataset.editable = span.dataset.set = ''; }
+  _els.da.textContent = '—'; _els.facK.hidden = _els.fac.hidden = true;
+  _els.flags.textContent = _els.msg.textContent = _els.msg.dataset.valueError = '';
+}
+
 /** Draws the panel from the PAR samples this session holds. Called on every `par` frame, Board change, setting, zoom and tick. */
 export function renderParPanel() {
   if (!_bodyEl) return;
@@ -631,12 +638,12 @@ function _renderEmptyFinal() {
   _emptyEl.hidden = false;
   const finals = parFinalApproaches();
   const ctx = _context();
-  if (!ctx) { _bodyEl.hidden = true; _editing = null; return; }
+  if (!ctx && finals.length < 2) { _bodyEl.hidden = true; _editing = null; return; }
   if (!_els) _build();
   _bodyEl.hidden = false;
   _showFlightRows(false);
-  _selectedFinal = _finalKey(ctx);
-  _renderPicks(finals.map(f => ({ key: _finalKey(f), name: headerModel(f.approach).title })), _selectedFinal, (key) => { _selectedFinal = key; });
+  _renderPicks(finals.map(f => ({ key: finalKey(f), name: finalPickName(f, finals) })), ctx ? finalKey(ctx) : null, (key) => { _selectedFinal = key; });
+  if (!ctx) { _renderNoFinalPicked(); return; }
   const hd = headerModel(ctx.approach, Number.isFinite(ctx.approach.gpaDeg) ? ctx.approach.gpaDeg : PAR_DEFAULTS.gpaDeg);
   _els.title.textContent = hd.title;
   _renderValues(ctx);

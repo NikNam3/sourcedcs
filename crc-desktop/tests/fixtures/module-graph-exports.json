@@ -343,6 +343,9 @@
   "panels/efsp/acting-as-model.js": [
    "actingAsModel"
   ],
+  "panels/efsp/acting-pick.js": [
+   "pickActing"
+  ],
   "panels/efsp/airspace-calendar.js": [
    "_resetAirspaceCalendarForTest",
    "applyAirspaceCalendar",
@@ -368,9 +371,11 @@
    "facilityIds",
    "facilityOfPosition",
    "isControlling",
+   "isDerivedFacility",
    "isTransitAirspace",
    "isUsing",
    "positionsOf",
+   "preselectedController",
    "transitDeciders",
    "usingPositionFor"
   ],
@@ -604,6 +609,12 @@
    "isArHighlighted",
    "refreshArHighlight"
   ],
+  "panels/efsp/bay-kinds.js": [
+   "filedPlansBayIds",
+   "isCoordinationBay",
+   "isCoordinationBayId",
+   "isFiledPlansBay"
+  ],
   "panels/efsp/bay-view.js": [
    "_isProtectedStripEl",
    "_setRenderAllOpenEfspBaysForTest",
@@ -677,7 +688,8 @@
    "handoffPressLabel",
    "nlaPickOp",
    "nlaPress",
-   "transferChoiceTargets"
+   "transferChoiceTargets",
+   "transferPressLabel"
   ],
   "panels/efsp/bay/open-bays.js": [
    "_isPseudoBayId",
@@ -1065,7 +1077,6 @@
    "DEPARTURE_STATE_OWNERS",
    "DOUBLE_TAP_MS",
    "FINAL_STATE_OWNERS",
-   "FINAL_TRANSFER_LABELS",
    "HANDOFF_DIRECTION",
    "HOLDER_WORKS_EVERY_STATE",
    "LAUNCH_STATE_OWNERS",
@@ -1077,6 +1088,7 @@
    "TOFI_ELIGIBLE_STATES",
    "TOFI_EXIT_DUE_MISSION_STATES",
    "TOFI_OP_KINDS",
+   "TRANSFER_PRESS_VERBS",
    "VFR_STATE_OWNERS",
    "canActOnState",
    "isEfspBoardStale",
@@ -1216,6 +1228,7 @@
    "feedOrder",
    "handoffTargetsFor",
    "hasTopology",
+   "isDerivedFacility",
    "positionsOf",
    "positionsWithRole",
    "receivesStripType",
@@ -1276,6 +1289,11 @@
    "SFA_TARGET",
    "frequencyAddLine"
   ],
+  "panels/efsp/frequency-as.js": [
+   "freqActing",
+   "freqAsSelect",
+   "freqHeld"
+  ],
   "panels/efsp/frequency-panel.js": [
    "initFrequencyPanel",
    "renderFrequencyPanel"
@@ -1319,6 +1337,11 @@
    "nextHighlightColour",
    "parseHexColour"
   ],
+  "panels/efsp/jurisdiction-fallback.js": [
+   "fallbackClause",
+   "getJurisdictionFallback",
+   "setJurisdictionFallback"
+  ],
   "panels/efsp/jurisdiction-geometry.js": [
    "RING_POINTS",
    "centreOf",
@@ -1331,6 +1354,7 @@
    "draftOf",
    "geometryText",
    "jurisdictionAreas",
+   "jurisdictionWhy",
    "limitsLine",
    "openJurisdictionForms",
    "patchFrom",
@@ -1496,6 +1520,7 @@
    "_bayContentEl",
    "_bayTabsEl",
    "_cachePanelElements",
+   "_clickedPositionTab",
    "_combinationEl",
    "_connectionBannerEl",
    "_controlAttestEl",
@@ -1516,6 +1541,7 @@
    "_setActiveBayId",
    "_setActivePositionTab",
    "_setBayContentElForTest",
+   "_setClickedPositionTab",
    "_setSearchQuery",
    "_undoSlotEl",
    "_undoVoidedEl",
@@ -1549,6 +1575,11 @@
    "undoSlotText",
    "undoVoidedMessageText",
    "wireUndoKeys"
+  ],
+  "panels/efsp/par-finals.js": [
+   "finalChoice",
+   "finalKey",
+   "finalPickName"
   ],
   "panels/efsp/par-model.js": [
    "AUTOSCALE_FLOOR_NM",

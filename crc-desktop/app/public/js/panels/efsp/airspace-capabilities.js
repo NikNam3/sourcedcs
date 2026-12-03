@@ -13,9 +13,9 @@
 //   use                 true        may schedule, request activation and release for an airspace whose usingFacilityId is the
 //                                   Position's Facility (the `airspaceUse` capability, DA-7: TAC_C2; OPS, crc-sync docs/adr/0119) or whose usingPositionId is it
 
-import { allFacilityIds, facilityIds as topologyFacilityIds, facilityOfPosition, positionsOf, roleOf } from './facility-topology.js';
+import { allFacilityIds, facilityIds as topologyFacilityIds, facilityOfPosition, isDerivedFacility, positionsOf, roleOf } from './facility-topology.js';
 import { ROLES } from './roles.js';
-export { allFacilityIds, facilityOfPosition, positionsOf };
+export { allFacilityIds, facilityOfPosition, isDerivedFacility, positionsOf };
 
 const ATC_OWN = { create: 'OWN', edit: 'OWN', delete: 'OWN', use: false };
 /**
@@ -107,12 +107,17 @@ export function isUsing(def, positionId) {
   return isControlling(def, positionId);
 }
 
-/** The signed-on Position that acts for the using side of `def`, or null. */
+/**
+ * The signed-on Position that acts for the using side of `def`, or null: the only held one that does (DES-ROLES §8b). Two
+ * held (two `use` Positions of the using Facility) are null, never the first: the using side's actions are not offered
+ * until one is released (the shipped files give a using Facility one `use` Position).
+ */
 export function usingPositionFor(signedOnPositionIds, def) {
-  return (signedOnPositionIds || []).find(p => isUsing(def, p)) || null;
+  const using = (signedOnPositionIds || []).filter(p => isUsing(def, p));
+  return using.length === 1 ? using[0] : null;
 }
 
-/** The signed-on Position that is the controlling Position of `def`, or null. */
+/** The signed-on Position that is the controlling Position of `def`, or null. A Position id is globally unique, so at most one held Position matches: the find picks nothing. */
 export function controllingPositionFor(signedOnPositionIds, def) {
   return (signedOnPositionIds || []).find(p => isControlling(def, p)) || null;
 }
@@ -132,15 +137,21 @@ export function createPositionsFor(signedOnPositionIds) {
 
 /**
  * The Position a create of `def` is sent as (T27): the draft's controlling Position when held, else a held Position the rows
- * let create it (OPS of the controlling Facility today), else the first Position that may create at all (the server
- * decides, and its refusal names who may).
+ * let create it, else the only Position that may create at all (the server decides, and its refusal names who may).
+ * Several creators and none named by the draft: null (the editor shows `?` until CTRL POSITION is picked; DES-ROLES §8b).
  * @returns {string|null}
  */
 export function createActingPositionFor(signedOnPositionIds, def) {
   const a = authorityFor(signedOnPositionIds, 'create', def || {});
   if (a) return a.positionId;
-  const first = createPositionsFor(signedOnPositionIds)[0];
-  return first ? first.positionId : null;
+  const creators = createPositionsFor(signedOnPositionIds);
+  return creators.length === 1 ? creators[0].positionId : null;
+}
+
+/** The controlling Facility/Position a new airspace's draft starts with: the only choice, else none (nothing preselected among several). */
+export function preselectedController(signedOnPositionIds) {
+  const choices = controllingChoicesFor(signedOnPositionIds);
+  return choices.length === 1 ? choices[0] : null;
 }
 
 /** The controlling Facility/Position pairs this session may name when creating: OWN = itself, FACILITY = any Position of its Facility. */

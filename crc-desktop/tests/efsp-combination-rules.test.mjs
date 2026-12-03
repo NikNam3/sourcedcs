@@ -45,10 +45,21 @@ test('the line is only the frequencies to monitor; stronger, and saying why, whi
 });
 
 test('LUAW is in use while a DEPARTURE is in RUNWAY_QUEUE or LUAW at the Facility', () => {
-  assert.equal(luawInUse([{ stripType: 'DEPARTURE', state: 'TAXI' }]), false);
-  assert.equal(luawInUse([{ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE' }]), true);
-  assert.equal(luawInUse([{ stripType: 'ARRIVAL', state: 'LUAW' }]), false);
+  const at = (o) => ({ facilityId: 'INCIRLIK', ...o });
+  assert.equal(luawInUse([at({ stripType: 'DEPARTURE', state: 'TAXI' })], 'INCIRLIK'), false);
+  assert.equal(luawInUse([at({ stripType: 'DEPARTURE', state: 'RUNWAY_QUEUE' })], 'INCIRLIK'), true);
+  assert.equal(luawInUse([at({ stripType: 'ARRIVAL', state: 'LUAW' })], 'INCIRLIK'), false);
   assert.equal(luawInUse([{ stripType: 'DEPARTURE', state: 'LUAW', facilityId: 'CENTER' }], 'INCIRLIK'), false);
+  assert.equal(luawInUse([at({ stripType: 'DEPARTURE', state: 'LUAW' })]), false, 'no Facility named: none (every Strip carries one)');
+});
+
+test('a hat offer is severe for LUAW in use at the offered Position\'s Facility, not another one\'s (slice 6 C4c)', () => {
+  const offer = [{ positionId: 'LC', facilityId: 'INCIRLIK', count: 1, onRunway: 0, observersFirst: false }];
+  const lcGone = { positionId: 'LC', facilityId: 'INCIRLIK', primary: null, observers: [], hatOffers: [] };
+  const gc = { positionId: 'GC', facilityId: 'INCIRLIK', primary: { controllerId: 'me' }, observers: [], hatOffers: offer };
+  const luawAt = (facilityId) => [{ stripId: 'x', ownerPositionId: 'TF_LC', stripType: 'DEPARTURE', state: 'LUAW', facilityId }];
+  assert.equal(hatRows([gc, lcGone], 'me', luawAt('INCIRLIK'), ['GC'])[0].severe, true);
+  assert.equal(hatRows([gc, lcGone], 'me', luawAt('TESTFIELD'), ['GC'])[0].severe, false);
 });
 
 test('the combination key names its Positions, so taking AP as well is a new combination', () => {

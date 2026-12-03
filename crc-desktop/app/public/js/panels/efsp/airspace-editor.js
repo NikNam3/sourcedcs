@@ -40,8 +40,8 @@ export function openAirspaceEditor(o) {
   let { editable, reasons } = editableFields({ record: o.record, creating, authority: o.authority, kind: base.kind });
   const state = { draft: draftFromDefinition(creating ? null : base, o.transitionAltFt), pending: null, phase: 'form', conflict: null, choices: {}, serverMessage: null, geo: null };
   if (creating) {
-    const choices = caps.controllingChoicesFor(o.signedOn);
-    if (choices.length) { state.draft.controllingFacilityId = choices[0].facilityId; state.draft.controllingPositionId = choices[0].positionId; }
+    const only = caps.preselectedController(o.signedOn); // the only choice, else the controller picks (DES-ROLES §8b)
+    if (only) { state.draft.controllingFacilityId = only.facilityId; state.draft.controllingPositionId = only.positionId; }
     state.draft.type = AREA_TYPES[0];
   }
 

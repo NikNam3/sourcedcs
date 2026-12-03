@@ -187,6 +187,7 @@ test('the reference check agrees', () => {
     hasHull: (id) => id === 'CVN-72',
     positionsOf: (id) => ({ INCIRLIK: ['OPS', 'AP'], CENTER: ['CTR'], TACTICAL: ['TAC_C2'], RANGES: ['RNG1'] }[id] || []),
     facilityOfPosition: (p) => ({ OPS: 'INCIRLIK', AP: 'INCIRLIK', CTR: 'CENTER', TAC_C2: 'TACTICAL', RNG1: 'RANGES' }[p] || null),
+    isDerivedFacility: (id) => id === 'RANGES',
   };
   const defs = [
     area(), area({ controllingFacilityId: 'NOWHERE' }), area({ controllingPositionId: 'CTR' }),
@@ -197,4 +198,18 @@ test('the reference check agrees', () => {
     jur({ controllingPositionId: 'AP', ownerPositionIds: ['AP'], geometry: { ...hullCircle, centre: { hullId: 'CVN-99' } } }),
   ];
   for (const d of defs) assert.deepEqual(client.checkAirspaceReferences(d, lookup), checkReferences(d, lookup), JSON.stringify(d));
+});
+
+test('the client\'s reference check reads the derived Facility from the lookup, not an id (DES-ROLES §4.3)', () => {
+  const lookup = {
+    hasFacility: (id) => ['FIELD', 'PLAYGROUND'].includes(id),
+    isDerivedFacility: (id) => id === 'PLAYGROUND',
+    positionsOf: (id) => ({ FIELD: ['F_TWR'], PLAYGROUND: ['PG1'] }[id] || []),
+    facilityOfPosition: (p) => ({ F_TWR: 'FIELD', PG1: 'PLAYGROUND' }[p] || null),
+  };
+  const base = { airspaceId: 'X1', kind: 'AREA', controllingFacilityId: 'FIELD', controllingPositionId: 'F_TWR' };
+  assert.equal(client.checkAirspaceReferences({ ...base, usingFacilityId: 'PLAYGROUND' }, lookup).detail,
+    'X1: the using Facility cannot be PLAYGROUND (name a usingPositionId instead)');
+  assert.equal(client.checkAirspaceReferences({ ...base, usingPositionId: 'PG1' }, lookup), null);
+  assert.match(client.checkAirspaceReferences({ ...base, usingPositionId: 'F_TWR' }, lookup).detail, /already a Position of FIELD/);
 });

@@ -1,6 +1,6 @@
 'use strict';
 import { _undoSlotEl, _undoVoidedEl } from './state.js';
-import { sendEfspUndo, getActingPositions } from '../efsp-ws.js';
+import { sendEfspUndo } from '../efsp-ws.js';
 import { getEfspBoardEpoch } from '../efsp-state.js';
 
 // docs/adr/0100 §10 (UNDO-C): the one undo slot per session, the outcome line after an Undo, and the panel
@@ -150,9 +150,13 @@ export function requestUndo() {
     _kick();
     return false;
   }
-  const positions = getActingPositions();
-  const actingPositionId = positions.includes(slot.actingPositionId) ? slot.actingPositionId : (slot.actingPositionId || positions[0]);
-  _pendingUndoId = sendEfspUndo(actingPositionId, slot, { onAck: _onUndoAck });
+  // The action's own Position undoes it; an action that names none is not undone (no held Position is guessed).
+  if (!slot.actingPositionId) {
+    _outcome = { text: 'Not undone: the action names no Position', refused: true, until: _clock() + UNDO_OUTCOME_MS };
+    _kick();
+    return false;
+  }
+  _pendingUndoId = sendEfspUndo(slot.actingPositionId, slot, { onAck: _onUndoAck });
   return true;
 }
 
