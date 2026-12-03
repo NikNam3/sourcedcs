@@ -18,15 +18,15 @@ const P = (positionId, role = positionId, receives = []) => ({ positionId, role,
 const ALL_THREE = ['DEPARTURE', 'ARRIVAL', 'OVERFLIGHT'];
 const CV_RING = (self, others) => [self, others];
 const SHIPPED = [
-  { facilityId: 'INCIRLIK', displayOrder: 1,
+  { facilityId: 'INCIRLIK', displayOrder: 1, derived: false,
     positions: [P('OPS'), P('CD'), P('GC'), P('LC'), P('AP', 'AP', ALL_THREE), P('PAR')],
     departureHandoff: { AP: ['CTR'] }, arrivalFrom: { AP: ['CTR'] }, tofiPartners: {},
     consolidation: { CD: ['GC', 'LC', 'AP'], GC: ['LC', 'AP'], LC: ['AP'], PAR: ['AP'] }, receivers: {}, approachButtons: {} },
-  { facilityId: 'CENTER', displayOrder: 2, positions: [P('CTR', 'CTR', ALL_THREE)],
+  { facilityId: 'CENTER', displayOrder: 2, derived: false, positions: [P('CTR', 'CTR', ALL_THREE)],
     departureHandoff: {}, arrivalFrom: { CTR: ['AP'] }, tofiPartners: { CTR: ['TAC_C2', 'GCI'] }, consolidation: {}, receivers: {}, approachButtons: {} },
-  { facilityId: 'TACTICAL', displayOrder: 3, positions: [P('TAC_C2'), P('AIC'), P('GCI'), P('JTAC')],
+  { facilityId: 'TACTICAL', displayOrder: 3, derived: false, positions: [P('TAC_C2'), P('AIC'), P('GCI'), P('JTAC')],
     departureHandoff: {}, arrivalFrom: {}, tofiPartners: { TAC_C2: ['CTR'], GCI: ['CTR'] }, consolidation: {}, receivers: {}, approachButtons: {} },
-  { facilityId: 'CARRIER', displayOrder: 4,
+  { facilityId: 'CARRIER', displayOrder: 4, derived: false,
     positions: [P('CV_MARSHAL', 'CV_MARSHAL', ['ARRIVAL']), P('CV_PRIFLY'), P('CV_APP1', 'CV_APP'), P('CV_APP2', 'CV_APP'), P('CV_DEP')],
     departureHandoff: {}, arrivalFrom: { CV_MARSHAL: ['CTR', 'AP'] }, tofiPartners: {},
     consolidation: Object.fromEntries([
@@ -48,6 +48,7 @@ test('the snapshot carries the shipped facilityTopology, RANGES last with displa
   assert.equal(topology.length, 5);
   assert.equal(ranges.facilityId, 'RANGES');
   assert.equal(ranges.displayOrder, null);
+  assert.equal(ranges.derived, true);
   for (const p of ranges.positions) assert.equal(p.role, 'RANGE', p.positionId);
   for (const key of ['departureHandoff', 'arrivalFrom', 'tofiPartners', 'consolidation', 'receivers', 'approachButtons']) assert.deepEqual(ranges[key], {}, key);
 });
