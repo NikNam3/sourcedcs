@@ -31,7 +31,6 @@ const ALLOW = {
 const PENDING = {
   'ato/ato-board.js': [2, 5],            // the ATO import origin: 'TACTICAL', 'TAC_C2'
   'carrier/ato-bind.js': [1, 5],         // 'TACTICAL'
-  'wire/families/carrier.js': [1, 5],    // facilityOf: () => 'CARRIER'
   'airspace/jurisdiction.js': [1, 6],    // FALLBACK_FACILITY_ID = 'CENTER'
   // The client (slice 4 extended the scan): the carrier panels assume one carrier Facility and its two lanes (slice 5,
   // DES-ROLES §4.3a); the derived Facility's id goes with the Facility kinds (slice 6, §4.3).
