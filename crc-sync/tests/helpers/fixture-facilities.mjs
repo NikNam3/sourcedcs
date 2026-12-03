@@ -213,6 +213,18 @@ export function carrierFacility(prefix, facilityId, displayOrder, hullId) {
   return out;
 }
 
+/**
+ * The shipped Incirlik as another airfield `facilityId` (`<prefix>_OPS` ... `<prefix>_PAR`, Bays `<prefix>-<bayId>`) at
+ * `icao`: its frequency owner, services, radars, runway inventory and SFA pool name `icao` instead of LTAG. Its AP hands
+ * departures to CTR and takes CTR's arrivals, as Incirlik's does; nothing else names another Facility.
+ */
+export function airfieldFacility(prefix, facilityId, displayOrder, icao) {
+  const out = JSON.parse(JSON.stringify(_copyOf('efsp-facility-incirlik.json', prefix, facilityId, displayOrder)).replace(/\bLTAG(?=\/|")/g, icao));
+  out.departureHandoff = { [`${prefix}_AP`]: 'CTR' };
+  out.arrivalFrom = { [`${prefix}_AP`]: ['CTR'] };
+  return out;
+}
+
 /** The shipped tactical Facility as `facilityId` (`<prefix>_TAC_C2`, `<prefix>_AIC`, ...). */
 export function tacticalFacility(prefix, facilityId, displayOrder) {
   return _copyOf('efsp-facility-tactical.json', prefix, facilityId, displayOrder);
