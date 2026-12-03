@@ -219,11 +219,34 @@ OPS no longer browses a queue of filed plans: the `ops-filed` Bay, its cards and
 removed in v2.6.0 (`docs/wip/DES-V26.md` §3). crc-sync posts each IFR (`I`) or part-IFR (`Y`, `Z`) DD1801 plan as a
 Strip itself, `planPostLeadMin` (default 45) minutes before its proposed time, read in real-world Zulu against the wall
 clock, at the Facility whose facility file names the departure field in `planFields` (one file names `"*"`, the
-catch-all): to OPS as `PROPOSED` in `ops-proposed` where the Facility has an OPS, else to CD as `PENDING_CLEARANCE`, and
-a field that is not the Facility's own tower field to its AP or CTR as a pickup. A live Strip with the plan's callsign
-stops the post; an amended plan updates a Strip still `PROPOSED` or `PENDING_CLEARANCE`, a cancelled one removes it, and
-one still not cleared `planPurgeMin` (default 120) minutes after its proposed time is purged. A VFR (`V`) plan never
-posts and stays lookup data for the callsign box above. Code: `crc-sync/src/efsp/plan-post/`.
+catch-all): to OPS as `PROPOSED` in `ops-proposed` where the Facility has an OPS, else to CD as `PENDING_CLEARANCE`.
+**Only a Facility's own tower field posts for now.** A field that is not the Facility's own tower field (every field
+the `"*"` file catches, `ZZZZ` included: the shipped Center has no tower) is a pickup, and pickups post nothing until
+they are built (plan 1b); with the shipped files only the tower fields' plans become Strips.
+
+A live Strip with the plan's callsign stops the post, and so does a hand-made DEPARTURE Strip with that callsign made
+at the Facility after the plan was filed (or last amended), even once it is DROPPED: the flight was worked by hand. A
+plan with no DOF is dated at the next occurrence of its time from 30 minutes before it was filed; a plan whose time has
+already passed never posts (crc-sync logs *plan <id> skipped: its time has passed*, and the website warns the pilot
+before filing one). An amended plan updates a Strip still `PROPOSED` or `PENDING_CLEARANCE`, a cancelled one removes
+it, and one still not cleared `planPurgeMin` (default 120) minutes after its proposed time (or EDCT) is purged, but not
+within 5 minutes of your last edit of it. If you moved its P-time (Block 6), the purge waits for the time you typed.
+While the mission clock is on `WALL`, a Strip whose purge would read a mission time (a P-time you typed, an EDCT, your
+last edit) is not purged until DCS is back. A VFR (`V`) plan never posts and stays lookup data for the callsign box
+above. Code: `crc-sync/src/efsp/plan-post/`.
+
+**Reading a posted Strip.** Its P-time (Block 6) is mission time; its detail (Block 6's hover, the expanded view)
+also shows the filed real-world time, **`FILED 1930Z REAL`**. Its beacon code is drawn at random when it posts.
+Clearing Block 5 on an IFR Strip is **NEW CODE**, a fresh random code (refused on a VFR Strip, whose code comes and
+goes with flight following). Typing a code another flight holds is refused with **`CODE_IN_USE`**, except the shared
+codes (every non-discrete `xx00` code and 1200, 1202, 1255, 1277, 4000).
+
+**PLAN CHANGED and PLAN CANCELLED.** Once you edit a posted Strip's filed data or P-time (Block 1, 3, 3A, 3B, a filed
+field, Block 6) it is pinned: its plan no longer overwrites or re-times it. From then on, and on any Strip past
+`PENDING_CLEARANCE` until `DEPARTED`, an amended plan shows an amber **PLAN CHANGED** mark and a cancelled one **PLAN
+CANCELLED**; the Strip itself is not changed. PLAN CHANGED also shows when the plan moves to another Facility's field
+and the move cannot be made (the Strip stays here). A Block edit of the filed data or P-time acknowledges the mark: it
+clears and stays clear for the plan as it stood, and comes back only if the pilot amends the plan again.
 
 A facility file in `state/` that still has the `ops-filed` Bay (`"view": "filed-plans"`) stops start-up with
 *view "filed-plans" is removed*: delete that Bay from the copy (or the copy, to take the shipped file).

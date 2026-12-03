@@ -382,6 +382,19 @@ test('a plan amended to another Facility\'s field: cancelled PLAN_REROUTED here,
   assert.equal(live(efsp, 'TESTFIELD').length, 1, 'posted once');
 });
 
+test('a re-route whose cancel is refused does not post at the new Facility: the plan never has two Strips', () => {
+  const { efsp } = setup();
+  efsp.reconcilePlans(ok([plan()]));
+  const [first] = live(efsp, 'INCIRLIK');
+  const board = efsp.boardStoreFor('INCIRLIK');
+  const retire = board.retireForPlan.bind(board);
+  board.retireForPlan = () => ({ ok: false, reason: 'VALIDATION_ERROR', detail: 'refused for the test', touched: [], flightData: [] });
+  captured(() => efsp.reconcilePlans(ok([plan({ depAerodrome: 'LTXA', amendedAt: iso(at(18, 50)) })])));
+  assert.equal(board.getStrip(first.stripId).state, 'PROPOSED');
+  assert.equal(live(efsp, 'TESTFIELD').length, 0, 'no post at TESTFIELD');
+  board.retireForPlan = retire;
+});
+
 test('planValuesOf of a full plan names only PLAN_PATHS, and all of them', () => {
   const keys = Object.keys(planValuesOf(plan()));
   for (const k of keys) assert.ok(PLAN_PATHS.includes(k), k);

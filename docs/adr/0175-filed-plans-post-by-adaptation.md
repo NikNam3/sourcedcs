@@ -33,7 +33,7 @@ nor AIM 5-1-6 gives a printing lead: that is adaptation.
    mission now minus wall now, recomputed when that offset moves by a minute or more. Only `plan-post/plan-time.js`
    converts. A changed `depTime` re-arms the window and the purge (AIM 5-1-13).
 3. **One Strip per plan.** A live Strip with the plan's callsign stops the post (a CD-made Strip wins). The link is
-   `flightData.planRef {planId, aircraftId, realDepUtc, stripId, pinned, lastEditWall, rerouted}`, accepted only on
+   `flightData.planRef {planId, aircraftId, realDepUtc, stripId, pinned, lastEditWall, rerouted, noted, acked}`, accepted only on
    the system path: a client CreateStrip carrying it is stripped of it. Posting is a system actor in the audit
    (`actorId: 'system'`, reasons `PLAN_POSTED`, `PLAN_AMENDED`, `PLAN_CANCELLED`, `PLAN_PURGED`, `PLAN_RESHIFT`,
    `PLAN_REROUTED`).
@@ -42,7 +42,7 @@ nor AIM 5-1-6 gives a printing lead: that is adaptation.
    PENDING_CLEARANCE Strip, pinned or not. An amendment to a pinned Strip in those states, and any change after them
    (until DEPARTED), overwrites nothing: `strip.planNote` is `CHANGED` or `CANCELLED` and the client shows an amber PLAN CHANGED / PLAN
    CANCELLED mark (tone attn, never red, no control on the face; `panels/efsp/plan-note.js`). A controller's Block
-   edit clears the note. A posted Strip's detail (Block 6's hover, the expanded view) shows the filed real time,
+   edit clears the note and acknowledges that version of the plan (I2 below). A posted Strip's detail (Block 6's hover, the expanded view) shows the filed real time,
    `FILED 1930Z REAL`, beside the mission P-time.
 5. **Pinned.** A controller's edit of Block 1, 3, 3A, 3B, a filed field or the P-time pins the Strip: its plan no
    longer reshifts or overwrites it.
@@ -67,6 +67,18 @@ nor AIM 5-1-6 gives a printing lead: that is adaptation.
    on the new Board.
 10. **No ATO binding.** A posted Strip is not matched to an ATO line; the tactical side is redone in v4.
 
+Rulings of the final review (2026-12-03):
+
+- **I2, acknowledgement.** The Block edit that clears a PLAN CHANGED / CANCELLED note acknowledges the plan as it
+  stands (`planRef.acked`, from the version the note was raised for, `planRef.noted`: `{realDepUtc, aircraftId,
+  amendedAt, gone}`); the note comes back only for a plan that differs from it (`plan-post/plan-version.js`).
+- **I3, the WALL clock.** On a `WALL` mission clock no purge reads a mission time (a pinned plan's shown P-time, an
+  EDCT, a controller's edit of the Strip); a purge keyed on `planRef.realDepUtc` alone, real UTC, still runs.
+- **I5a, dating.** A plan without DOF is dated at the next occurrence of its `depTime` at or after its filing (or
+  amend) time less 30 min; a plan whose time has passed is logged once and never posts, and the website warns first.
+- **I6, hand-made drops.** A hand-made DEPARTURE with the plan's callsign, made at a Facility in the current session
+  after the plan's filing (or amend), consumes the plan there even once DROPPED: no post.
+
 ## Consequences
 
 - Facility files gain `planFields`, `planPostLeadMin` and `planPurgeMin`; `state/` copies are strict (ADR 0095). A
@@ -75,7 +87,7 @@ nor AIM 5-1-6 gives a printing lead: that is adaptation.
 - Pickups are routed but not posted until DES-V26 §4 (plan 1b): a plan from any field that is not a Facility's own
   tower field, `ZZZZ` and the `"*"` catch-all included, makes no Strip yet.
 - Code: `crc-sync/src/efsp/plan-post/` (`plan-time.js`, `plan-routing.js`, `plan-fields.js`, `plan-inputs.js`,
-  `plan-decide.js`, `plan-apply.js`, `plan-poster.js`, `plan-wiring.js`), `board/plan-system.js`,
+  `plan-decide.js`, `plan-post-rule.js`, `plan-version.js`, `plan-apply.js`, `plan-poster.js`, `plan-wiring.js`), `board/plan-system.js`,
   `plan-ref.js`, `code-allocator.js`, `us-special-codes.js`, `board/ops/new-code.js`; client `panels/efsp/plan-note.js`.
 - A tower-field plan filed after its window opened posts at the next tick. Plans already on the Board from the card queue era
   are not linked and are never purged.

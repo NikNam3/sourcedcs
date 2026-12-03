@@ -11,6 +11,9 @@ const { decidePlanActions, isFreshAnswer } = require('./plan-decide');
 const { gatherPlanInputs, unlinkDropped } = require('./plan-inputs');
 const { createPlanApplier } = require('./plan-apply');
 
+/** A re-route's cancel (plan-decide.js): when the Board refuses it, the pair's post is not applied either. */
+const REROUTED = 'PLAN_REROUTED';
+
 /**
  * @param {object} d
  * @param {(facilityId: string) => object|null} d.boardStoreFor
@@ -42,8 +45,14 @@ function createPlanPoster({ boardStoreFor, facilityIds, flightDataStore, routing
     const entries = new Map(posted.map((e) => [e.stripId, e]));
     const touched = new Map(); // facilityId -> Map<flightDataId, flightData>
     const mark = (facilityId) => { if (!touched.has(facilityId)) touched.set(facilityId, new Map()); return touched.get(facilityId); };
+    const rerouteRefused = new Set(); // plans whose re-route cancel was refused: their paired post is skipped
     for (const action of actions) {
+      if (action.kind === 'post' && rerouteRefused.has(action.plan.id)) continue;
       const done = applier.apply(action, { facilityOf, plansById, entries });
+      if (action.kind === 'cancel' && action.reason === REROUTED && !(done && done.result.ok)) {
+        const entry = entries.get(action.stripId);
+        if (entry) rerouteRefused.add(entry.planRef.planId);
+      }
       if (!done || !done.result.ok) continue;
       const { facilityId, result } = done;
       if (!result.touched.length && !result.flightData.length) continue;
