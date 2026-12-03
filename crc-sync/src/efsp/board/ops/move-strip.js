@@ -3,7 +3,7 @@
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 
 function _applyMoveStrip(ctx, strip, op, by) {
-  const bayCheck = ctx.placement.requireKnownBay(op.bayId, strip);
+  const bayCheck = ctx.placement.requireKnownBay(op.bayId, strip, op.rackId);
   if (bayCheck) return bayCheck;
   const check = ctx.placement.validateBayImpliedTransition(strip, op.bayId, op.rackId);
   if (!check.ok) return { ok: false, reason: check.reason, detail: check.detail, strip };

@@ -9,7 +9,7 @@ function _applyTransferStrip(ctx, strip, op, by) {
   if (strip.stripType === 'VFR') {
     return { ok: false, reason: 'VALIDATION_ERROR', detail: 'hand a VFR strip off (the receiver accepts it)', strip };
   }
-  const bayCheck = ctx.placement.requireKnownBay(op.bayId, strip);
+  const bayCheck = ctx.placement.requireKnownBay(op.bayId, strip, op.rackId);
   if (bayCheck) return bayCheck;
   // H2 / H40 (docs/adr/0080): a working Position with a hand-back row may
   // transfer a line only to the Positions the capability table names. The

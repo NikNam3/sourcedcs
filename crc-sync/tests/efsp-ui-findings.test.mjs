@@ -525,7 +525,7 @@ function linedUpAtLc(efsp, c, callsign) {
   let strip = createDeparture(efsp, c, callsign);
   strip = mustAct(efsp, c.OPS, 'OPS', strip, { kind: 'SetState', toState: 'RUNWAY_QUEUE' });
   strip = mustAct(efsp, c.OPS, 'OPS', strip, {
-    kind: 'TransferStrip', toPositionId: 'LC', bayId: 'lc-runway-queue', rackId: 'main',
+    kind: 'TransferStrip', toPositionId: 'LC', bayId: 'lc-runway-queue', rackId: 'rwy-05',
   });
   return mustAct(efsp, c.LC, 'LC', strip, { kind: 'SetState', toState: 'LUAW' });
 }

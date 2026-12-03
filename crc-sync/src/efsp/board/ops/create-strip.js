@@ -12,7 +12,7 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
   // A Strip in a Bay this Facility does not have is invisible on every
   // Board — every read path goes through a Bay — while still holding a
   // beacon code. Cheaper to refuse than to hunt for later.
-  const bayCheck = ctx.placement.requireKnownBay(op.bayId);
+  const bayCheck = ctx.placement.requireKnownBay(op.bayId, undefined, op.rackId);
   if (bayCheck) return bayCheck;
   // docs/adr/0171: nor on an SFA Rack that has no frequency (a new Strip is on no Rack yet).
   const noFrequency = ctx.placement.sfaRackRefusal(op.bayId, op.rackId, null);
