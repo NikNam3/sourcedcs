@@ -1858,7 +1858,8 @@ No Facility, Position or Bay id is written in `crc-sync/src/efsp/**` or `panels/
    `bay/target-picker.js`, `par-finals.js`).
 
 Known limits (`docs/wip/ROLES-S6-S7-QUESTIONS.md` Q1, Q2, Q5, Q6): scope letters may repeat across Facilities; one
-fallback for every theater; the filed-plan queue is unfiltered; runway status and frequencies show every Facility.
+fallback for every theater; runway status and frequencies show every Facility. The filed-plan queue is gone: plans
+post themselves by adaptation (`docs/wip/DES-V26.md` §3, `docs/adr/0175`).
 
 ## 4. What's left, and the known bugs
 

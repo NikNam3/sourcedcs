@@ -597,6 +597,34 @@ The `state/` facility copies above are still checked and fixed by hand. Every ru
 controllers until departure sets ON REQ, and a field goes back to AUTO by itself when its last release Position leaves
 (H189 (3c)).
 
+## Filed plans post by adaptation (crc-sync ADR 0175, v2.6.0): before the deploy
+
+The OPS card queue is gone: the `filed-plans` Bay view and the `ops-filed` Bay no longer exist, and every field a
+Facility receives plans for (its `planFields`, else its own tower field) needs exactly one file naming `"*"` (shipped:
+the Center). Strict `state/` (ADR 0095) has no migration, so before the release read the running server's `state/`
+(read only):
+
+```bash
+cd /opt/sourcedcs/infra
+docker compose exec -T crc-sync ls /app/state                                  # any efsp-facility-*.json copies?
+docker compose exec -T crc-sync sh -c 'grep -l "filed-plans\|ops-filed" /app/state/efsp-facility-*.json 2>/dev/null'
+docker compose exec -T crc-sync sh -c 'grep -H "planFields" /app/state/efsp-facility-*.json 2>/dev/null'
+docker compose exec -T crc-sync sh -c 'grep -c "\"bayId\":\"ops-filed\"" /app/state/efsp-board.json'
+```
+
+Start-up stops, naming the file, on each of these:
+- **a facility copy in `state/` with a `view: "filed-plans"` Bay or the `ops-filed` Bay** (for example a
+  `state/efsp-facility-incirlik.json` copied before this release): delete the copy (the shipped file applies) or
+  remove the Bay;
+- **a facility copy that breaks the `"*"` coverage:** a field named by two files, two files naming `"*"`, or no `"*"`
+  at all (a `state/efsp-facility-center.json` copy without `"planFields": ["*"]` replaces the shipped one and loses
+  the catch-all): delete the copy, or give it the shipped `planFields`;
+- **a Strip in the `ops-filed` Bay in `efsp-board.json`** (the last command prints more than `0`): stop crc-sync and
+  delete `state/efsp-board.json` as in "Departure releases" above (steps 1 to 3), then tag.
+
+Nothing else is needed: plans already filed on the website post at the next tick once their window is open (45 min
+before the proposed time, real-world UTC), and a plan more than 2 h past its time is never posted.
+
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 
 - **SRS server: `RETRANSMISSION_NODE_LIMIT` must be ≥ 1** (set to 1 on 2026-11-10), or linked-frequency relay is
