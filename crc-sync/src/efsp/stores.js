@@ -317,7 +317,8 @@ const REGISTRY = [
 const STRIP_HANDOFF = anyOf('at', 'by', 'from', 'fromStripType', 'kind', 'label', 'to', 'toStripType', 'trigger', 'frequencyRackId');
 const STRIP_SHAPE = {
   ...anyOf('stripId', 'cid', 'flightDataId', 'rev', 'stripType', 'state', 'ownerPositionId', 'bayId', 'rackId', 'orderKey',
-    'annotations', 'flags', 'createdAt', 'updatedAt', 'updatedBy', 'consolidatedFrom', 'diverts', 'endReason', 'joinedInto', 'splitFrom'),
+    'annotations', 'flags', 'createdAt', 'updatedAt', 'updatedBy', 'consolidatedFrom', 'diverts', 'endReason', 'joinedInto', 'splitFrom',
+    'planNote'), // DES-V26 §3.3 (plan-ref.js)
   coordination: anyOf('primitive', 'state', 'note', 'peerFacilityId', 'peerPositionId', 'peerStripId', 'mintedForCoordination',
     'dataOwnerPositionRef', 'separationResponsibilityRef', 'radarIdTransferred', 'lastForwardedEtaUtc',
     'comms', 'control', 'released', 'releaseRequest', 'repair',
@@ -366,6 +367,8 @@ const FLIGHT_DATA_SHAPE = {
   ...anyOf('flightDataId', 'rev', 'createdAt', 'updatedAt', 'updatedBy', 'ato', 'trackRef', 'clearanceUpdatedAt', 'voided'),
   ...FLIGHT_DATA_SECTIONS,
   provenance: PROVENANCE_SHAPE,
+  // DES-V26 §3.3: the plan a posted Strip came from (plan-ref.js)
+  planRef: anyOf('planId', 'aircraftId', 'realDepUtc', 'stripId', 'pinned', 'lastEditWall'),
 };
 const PAD_SHAPE = anyOf('name', 'accessRoute', 'occupied', 'occupantFlightDataId');
 const ENTRY_SHAPES = {

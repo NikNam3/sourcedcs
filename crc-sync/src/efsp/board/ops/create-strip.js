@@ -7,8 +7,15 @@ const { atoFlightForLaunch } = require('../../carrier/ato-bind');
 const { isCarrierStrip } = require('../../carrier/strip-types');
 const { prepareCarrierSeed } = require('../../carrier/create-seed');
 const authority = require('../../authority');
+const { withoutPlanKeys } = require('../../plan-ref');
 
-function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } = {}) {
+/**
+ * `system` (DES-V26 §3.3, BoardStore#postPlan only): `{ planRef }`. A plan posting is not a controller: the permission
+ * checks are skipped, `planRef` and the seed's mission-time `flightPlanDepartureUtc` are kept, the Strip gets `planNote`.
+ * Without it, a client seed's `planRef` and `flightPlanDepartureUtc` are stripped.
+ */
+function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false, system = null } = {}) {
+  if (!system && op.flightData) op = { ...op, flightData: withoutPlanKeys(op.flightData) };
   // A Strip in a Bay this Facility does not have is invisible on every
   // Board — every read path goes through a Bay — while still holding a
   // beacon code. Cheaper to refuse than to hunt for later.
@@ -31,7 +38,7 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
   const family = authority.stripTypeFamily(stripType);
   if (family && family.anyBay) {
     if (!fromTrack) return { ok: false, reason: 'VALIDATION_ERROR', detail: `a ${stripType} strip is started from its track` };
-  } else if (!ctx.rules.canCreateStripType(actingPositionId, stripType)) {
+  } else if (!system && !ctx.rules.canCreateStripType(actingPositionId, stripType)) {
     return { ok: false, reason: 'PERMISSION_DENIED' };
   }
   // A Bay that implies a state (guide §3.5 rule 4) starts the Strip in it when the strip type has that state. A client's
@@ -49,7 +56,7 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
   }
   // docs/adr/0155: a strip type whose Strips are made by the owner of their first state (MARSHAL: PriFly the launch, the
   // Marshal the recovery).
-  if (family && family.creatorOwnsInitialState) {
+  if (!system && family && family.creatorOwnsInitialState) {
     const startState = op.initialState || impliedState || ctx.initialStateFor(stripType);
     if (!authority.stateOwners(stripType, startState).includes(ctx.rules.roleOf(actingPositionId))) { // owners are roles (DES-ROLES §4.2)
       return { ok: false, reason: 'PERMISSION_DENIED', detail: `${actingPositionId} does not create a ${stripType} Strip in ${startState}` };
@@ -121,7 +128,7 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
     // flight took in the meantime, and is a no-op for a flight still holding it).
     if (ctx.flightDataStore.reacquireFlightData) ctx.flightDataStore.reacquireFlightData(op.flightDataId);
   } else {
-    created = ctx.flightDataStore.createFlightData(op.flightData, { by, callsignOptional: carrierStrip });
+    created = ctx.flightDataStore.createFlightData(op.flightData, { by, callsignOptional: carrierStrip, ...(system ? { system: true, planRef: system.planRef } : {}) });
   }
   if (!created.ok) return { ok: false, reason: created.reason, detail: created.detail };
   for (const [field, value] of carrierFields) ctx.flightDataStore.setCarrier(created.flightData.flightDataId, field, value, { by });
@@ -179,6 +186,7 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
     airspaceEntry: null, // the RANGE slice — set by board/ops/approve-airspace-entry.js's _applyApproveAirspaceEntry while this flight is working an airspace
     previousLeg: null,   // set by ConvertToArrival — the departure leg's archived annotations
     createdAt: now, updatedAt: now, updatedBy: by || null,
+    ...(system ? { planNote: null } : {}), // DES-V26 §3.3: only a posted Strip carries the plan's note
   };
   ctx.state.insert(strip);
   // docs/adr/0074: a recovery check-in (a CV_RECOVERY Strip at STACK) joins the
@@ -208,5 +216,5 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
 module.exports = {
   kind: 'CreateStrip',
   undo: 'none', // docs/adr/0100 §1: creating a Strip is not undone (drop it)
-  apply: (ctx, strip, op, meta) => _applyCreateStrip(ctx, op, meta.actingPositionId, meta.by, { fromTrack: meta.fromTrack === true }),
+  apply: (ctx, strip, op, meta) => _applyCreateStrip(ctx, op, meta.actingPositionId, meta.by, { fromTrack: meta.fromTrack === true, system: meta.system || null }),
 };

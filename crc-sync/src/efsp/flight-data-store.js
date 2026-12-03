@@ -35,6 +35,7 @@ const {
 
 const { voidAppendedEntries } = require('./undo/append-only');
 const { normalizeAircraftType, normalizeWakeCategory, parseAircraftData, wakeCategoryForType, isWakeCategory } = require('./aircraft-data');
+const { planRefOf } = require('./plan-ref');
 
 const VOID_DEADLINE_MINUTES = 30; // §3.8 — derived, not stored input
 const EDCT_WINDOW_MINUTES = 5;              // §4.6.2 — EDCT ± 5 min
@@ -535,7 +536,7 @@ class FlightDataStore {
    *
    * Returns { ok:true, flightData } or { ok:false, reason }.
    */
-  createFlightData(seed, { by, callsignOptional = false } = {}) {
+  createFlightData(seed, { by, callsignOptional = false, system = false, planRef = null } = {}) {
     const callsign = String(seed?.callsign || '').toUpperCase();
     // docs/adr/0156: a carrier Strip is made by its side number; the callsign comes later, if ever.
     if (!(callsignOptional && callsign === '') && !CALLSIGN_RE.test(callsign)) {
@@ -573,7 +574,11 @@ class FlightDataStore {
     // docs/adr/0073: the filed DD-1801's departure time, one source of §10.5's
     // P-time chain. Best-effort like the lookup that supplies it: a value that
     // is not a time is dropped, never a refusal.
-    const flightPlanDepartureUtc = resolveZuluHhmm(seed.flightPlanDepartureTimeHhmm, this._clock.now());
+    // DES-V26 §3.3: a posted plan's Strip comes with the departure already in mission time; only the system path
+    // (`system`, BoardStore#postPlan) may give it, a client seed's is never read.
+    const flightPlanDepartureUtc = system && Number.isFinite(seed.flightPlanDepartureUtc)
+      ? seed.flightPlanDepartureUtc
+      : resolveZuluHhmm(seed.flightPlanDepartureTimeHhmm, this._clock.now());
 
     let stereoSeed = {};
     let stereoName = '';
@@ -758,8 +763,47 @@ class FlightDataStore {
       updatedBy: by || null,
     };
 
+    // DES-V26 §3.3: the plan a posted Strip came from, set only on the system path.
+    if (system && planRef) flightData.planRef = planRefOf(planRef);
+
     this._flightDataList.set(flightDataId, flightData);
     return { ok: true, flightData };
+  }
+
+  /**
+   * Merges `patch` into a posted flight's `planRef` (DES-V26 §3.3; never creates one: a hand-made flight has none). Not
+   * a write the undo history sees: the plan link is bookkeeping, the fields it guards are written by setField.
+   * @returns {{ok:true, flightData, changed:boolean}|{ok:false, reason:'NOT_FOUND'|'VALIDATION_ERROR', detail?:string}}
+   */
+  setPlanRef(flightDataId, patch, { by = 'system' } = {}) {
+    const flightData = this._flightDataList.get(flightDataId);
+    if (!flightData) return { ok: false, reason: 'NOT_FOUND' };
+    if (!flightData.planRef) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'this flight was not posted from a plan' };
+    const next = planRefOf({ ...flightData.planRef, ...patch });
+    if (JSON.stringify(next) === JSON.stringify(flightData.planRef)) return { ok: true, flightData, changed: false };
+    flightData.planRef = next;
+    flightData.rev += 1;
+    flightData.updatedAt = this._clock.now();
+    flightData.updatedBy = by || null;
+    return { ok: true, flightData, changed: true };
+  }
+
+  /**
+   * The plan's departure moved (DES-V26 §3.3, BoardStore#reshiftPlan): `timeInputs.flightPlanDepartureUtc`, in mission
+   * ms. A derived write: the undo history does not see it.
+   * @returns {{ok:true, flightData, changed:boolean}|{ok:false, reason:'NOT_FOUND'|'VALIDATION_ERROR', detail?:string}}
+   */
+  setPlanDeparture(flightDataId, missionMs, { by = 'system' } = {}) {
+    const flightData = this._flightDataList.get(flightDataId);
+    if (!flightData) return { ok: false, reason: 'NOT_FOUND' };
+    if (!Number.isFinite(missionMs)) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'a plan departure is mission ms' };
+    if (!flightData.timeInputs) flightData.timeInputs = { flightPlanDepartureUtc: null, takeoffStampedUtc: null };
+    if (flightData.timeInputs.flightPlanDepartureUtc === missionMs) return { ok: true, flightData, changed: false };
+    flightData.timeInputs.flightPlanDepartureUtc = missionMs;
+    flightData.rev += 1;
+    flightData.updatedAt = this._clock.now();
+    flightData.updatedBy = by || null;
+    return { ok: true, flightData, changed: true };
   }
 
   /**
@@ -781,7 +825,7 @@ class FlightDataStore {
       : `the vul window end ${formatZuluHhmm(end)}Z must be after its start ${formatZuluHhmm(start)}Z`;
   }
 
-  setField(flightDataId, path, value, { by } = {}) {
+  setField(flightDataId, path, value, { by, provenance = 'CONTROLLER_ENTERED' } = {}) {
     const flightData = this._flightDataList.get(flightDataId);
     if (!flightData) return { ok: false, reason: 'NOT_FOUND' };
     if (path === 'identity.beaconAssigned') {
@@ -928,7 +972,7 @@ class FlightDataStore {
       flightData.assigned.callForReleaseWindowEndUtc   = active ? flightData.assigned.callForReleaseTimeUtc + CALL_FOR_RELEASE_AFTER_MINUTES * 60 * 1000 : null;
     }
 
-    flightData.provenance[path] = 'CONTROLLER_ENTERED';
+    flightData.provenance[path] = provenance; // a plan amendment (BoardStore#amendPlan) is COMPUTER_GENERATED, not a controller's entry
     flightData.rev += 1;
     flightData.updatedAt = this._clock.now();
     flightData.updatedBy = by || null;

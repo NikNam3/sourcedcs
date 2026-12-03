@@ -51,6 +51,21 @@ function toFlightDataFiledSeed(plan) {
   };
 }
 
+/**
+ * The seed a posted plan's Strip is made from (DES-V26 §3.3): the filed seed, the callsign and formation size, and the
+ * departure already in mission time (`missionDepMs`, plan-post/plan-time.js's toMissionMs). Only the Board's system path
+ * (BoardStore#postPlan) honours `flightPlanDepartureUtc`; a client CreateStrip is stripped of it.
+ */
+function toPostedSeed(plan, missionDepMs) {
+  const size = Number(plan && plan.numAircraft);
+  return {
+    ...toFlightDataFiledSeed(plan),
+    callsign: (plan && plan.aircraftId) || '',
+    flightSize: Number.isInteger(size) && size > 0 ? size : undefined,
+    flightPlanDepartureUtc: missionDepMs,
+  };
+}
+
 // A record as the readers see it: `submittedBy` is the filer's name only.
 function withoutSub(plan) {
   const by = plan.submittedBy;
@@ -99,4 +114,4 @@ function createFlightPlanSource(follower) {
   return { lookup, list };
 }
 
-module.exports = { createFlightPlanSource, toFlightDataFiledSeed };
+module.exports = { createFlightPlanSource, toFlightDataFiledSeed, toPostedSeed };

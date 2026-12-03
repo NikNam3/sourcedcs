@@ -6,6 +6,19 @@ const { fromCode, warn } = require('../../warnings');
 const { isCarrierStrip, flightCaseOf } = require('../../carrier/strip-types');
 const { CARRIER_RADAR_SERVICE_BLOCKS } = require('../../block-map');
 const { atoFlightForLaunch } = require('../../carrier/ato-bind');
+const { pinsPlan } = require('../../plan-ref');
+
+/**
+ * DES-V26 §3.3: a controller changed a posted Strip's P-time or filed data. The plan no longer reshifts it or overwrites
+ * its fields (`planRef.pinned`, with the wall time of the edit), and its note is answered (cleared). A hand-made Strip has
+ * no planRef: nothing to do.
+ */
+function _pinPlan(ctx, strip, by) {
+  const fd = ctx.flightDataStore.getFlightData(strip.flightDataId);
+  if (!fd || !fd.planRef) return;
+  ctx.flightDataStore.setPlanRef(strip.flightDataId, { pinned: true, lastEditWall: ctx.wallClock.now() }, { by });
+  if (strip.planNote) strip.planNote = null;
+}
 
 /**
  * The setTofi patch for a TOFI Block write (docs/adr/0102 for SREG). Before the flight has entered, a non-ATC value
@@ -51,6 +64,7 @@ function _applySetBlock(ctx, strip, op, by, actingPositionId, clientMutationId) 
   if (!control.ok) return { ok: false, reason: control.reason, detail: control.detail, strip, ...(control.attestation ? { attestation: control.attestation } : {}) };
   const result = _applySetBlockWrite(ctx, strip, op, by, actingPositionId, clientMutationId, target);
   if (result.ok && control.audit) result.controlAudit = { ...control.audit };
+  if (result.ok && pinsPlan(target)) _pinPlan(ctx, strip, by);
   return result;
 }
 

@@ -46,6 +46,7 @@ const { HandoffControl } = require('./board/handoff-control');
 const { StripOps } = require('./board/strip-ops');
 const { BoardPersistence } = require('./board/persistence');
 const { VfrTransfer } = require('./board/vfr-transfer');
+const { PlanSystem } = require('./board/plan-system');
 const { heldByController } = require('./self-held');
 const OPS = require('./board/ops');
 const { initialStateFor, replicaOnReceipt, senderStateOnAccept } = require('./authority');
@@ -169,6 +170,11 @@ class BoardStore {
       retire: (strip, by) => this._stripOps.retire(strip, by),
     });
     this._stripOps.vfrTransfer = this._vfrTransfer;
+    // A filed flight plan's own Strip (DES-V26 §3.3): the system methods below (board/plan-system.js).
+    this._plans = new PlanSystem({
+      state: this._state, audit: this._audit, flightDataStore, touch,
+      stripOps: () => this._stripOps,
+    });
   }
 
   /** A Board built alone (tests, tools): its own history over this Board and its peers. Flight data writes reach a history only through the store's `onWrite`. */
@@ -527,6 +533,20 @@ class BoardStore {
     }
     return { facilityId: this._rules.facilityId || null, dropped, flightDataIds: [...flightDataIds] };
   }
+
+  // ── Plan system methods (board/plan-system.js, DES-V26 §3.3) ─────────────────────────────────────────────────
+  // A server actor, never a controller: no permission, no replay cache, no undo. Each returns { ok, touched, flightData }.
+
+  /** A filed plan posts its DEPARTURE Strip: `{ positionId, bayId, rackId, initialState, seed, planRef }`. */
+  postPlan(args) { return this._plans.postPlan(args); }
+  /** The plan was amended: only `changes` ({ [writablePath]: value }) are written, and the new `planRef` kept. */
+  amendPlan(stripId, changes, planRef) { return this._plans.amendPlan(stripId, changes, planRef); }
+  /** The Strip's plan note: 'CHANGED', 'CANCELLED' or null. */
+  setPlanNote(stripId, note) { return this._plans.setPlanNote(stripId, note); }
+  /** The plan was cancelled (`PLAN_CANCELLED`) or its Strip purged (`PLAN_PURGED`): the Strip is DROPPED. */
+  retireForPlan(stripId, reason) { return this._plans.retireForPlan(stripId, reason); }
+  /** The plan's departure moved in mission time (derived, `PLAN_RESHIFT`). */
+  reshiftPlan(stripId, missionMs) { return this._plans.reshiftPlan(stripId, missionMs); }
 
   /** When this DROPPED Strip dropped, in wall ms (board/persistence.js). Null for a live Strip. */
   droppedWallAtOf(stripId) { return this._persistence.droppedWallAtOf(stripId); }
