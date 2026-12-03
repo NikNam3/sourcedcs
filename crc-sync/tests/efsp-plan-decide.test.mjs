@@ -309,3 +309,45 @@ test('re-route: a pickup field (§4, not built) or no receiver moves nothing: th
 test('reshift: a stamped takeoff reshifts nothing', () => {
   assert.deepEqual(decide({ posted: [posted({ missionDepUtc: at(6, 20), state: 'LUAW', takeoffStampedUtc: at(6, 19) })] }), []);
 });
+
+// Review fix round 2: a re-route is a pair (cancel + post), and only when the post would be accepted.
+const akr = (over = {}) => posted({ stripId: 'S2', facilityId: 'AKROTIRI', ...over, planRef: { stripId: 'S2', ...over.planRef } });
+
+test('re-route round trip A to B to A: the Strip at B goes and the plan posts at A again', () => {
+  const p = plan(); // back to LTAG
+  const actions = decide({ answer: ok([p]), posted: [posted({ state: 'DROPPED', droppedBy: 'system' }), akr()], routeField: twoFields });
+  assert.deepEqual(actions, [
+    { kind: 'cancel', stripId: 'S2' },
+    { kind: 'post', plan: p, route: OPS_ROUTE, realDepMs: at(19, 30), missionDepMs: at(6, 30) },
+  ]);
+});
+
+test('re-route round trip, then a controller drops the Strip at A: no re-post', () => {
+  const s1 = posted({ state: 'DROPPED', droppedBy: 'system', createdAt: iso(at(5, 0)) });
+  const s2 = akr({ state: 'DROPPED', droppedBy: 'system', createdAt: iso(at(5, 10)) });
+  const s3 = posted({ stripId: 'S3', state: 'DROPPED', droppedBy: 'INC_OPS', createdAt: iso(at(5, 20)), planRef: { stripId: 'S3' } });
+  assert.deepEqual(decide({ answer: ok([plan()]), posted: [s1, s2, s3], routeField: twoFields }), []);
+});
+
+test('a controller\'s drop at A holds: the plan moving back from B keeps its Strip at B with the note', () => {
+  const actions = decide({ answer: ok([plan()]), posted: [posted({ state: 'DROPPED', droppedBy: 'INC_OPS' }), akr()], routeField: twoFields });
+  assert.deepEqual(actions, [{ kind: 'note', stripId: 'S2', note: 'CHANGED' }]);
+});
+
+test('re-route whose post would be refused keeps the Strip with a CHANGED note', () => {
+  const p = plan({ depAerodrome: 'LCRA' });
+  const cases = [
+    { handMade: new Map([['AKROTIRI', new Set(['VENOM11'])]]) },                       // the callsign is taken there
+    { posted: [posted(), akr({ state: 'DROPPED', droppedBy: 'AKR_OPS' })] },           // a controller dropped it there
+    { answer: ok([plan({ depAerodrome: 'LCRA', depTime: '1600' })]) },                 // past its purge time there
+  ];
+  for (const c of cases) {
+    const actions = decide({ answer: ok([p]), posted: [posted()], routeField: twoFields, ...c });
+    assert.deepEqual(actions.filter((a) => a.kind !== 'purge'), [{ kind: 'note', stripId: 'S1', note: 'CHANGED' }], JSON.stringify(Object.keys(c)));
+  }
+});
+
+test('re-route: the pair posts once, not again in the plan loop', () => {
+  const actions = decide({ answer: ok([plan({ depAerodrome: 'LCRA' })]), posted: [posted()], routeField: twoFields });
+  assert.equal(actions.filter((a) => a.kind === 'post').length, 1);
+});
