@@ -138,7 +138,7 @@ test('a restored background tab shows its panel when selected', async ({ page })
   const left = { type: 'leaf', data: { views: ['track', 'efsp', 'metrics', 'radars'], activeView: 'track', id: '2' }, size: 500 };
   const map = { type: 'leaf', data: { views: ['map', 'settings'], activeView: 'map', id: '1' }, size: 900 };
   const seed = layout(left, map);
-  seed.panels = { map: PANELS.map, track: PANELS.track, radars: PANELS.radars, radio: PANELS.radio,
+  seed.panels = { map: PANELS.map, track: PANELS.track, radars: PANELS.radars, radio2: PANELS.radio2,
     efsp: { id: 'efsp', contentComponent: 'efsp', title: 'STRIPS' },
     metrics: { id: 'metrics', contentComponent: 'metrics', title: 'METRICS' },
     settings: { id: 'settings', contentComponent: 'settings', title: 'SETTINGS' } };
