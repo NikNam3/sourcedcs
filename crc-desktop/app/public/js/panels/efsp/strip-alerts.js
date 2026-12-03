@@ -4,6 +4,7 @@ import { ordnanceAlertsFor } from './ordnance-advisory.js';
 import { scrambleAlertsFor } from './scramble.js';
 import { atoAlertsFor } from './ato-strip.js';
 import { runwayStatusAlertsFor } from './runway-status-rules.js';
+import { planNoteAlertsFor } from './plan-note.js';
 import { settings } from '../../settings.js';
 import { limitWords } from '../../altitude-limit.js';
 
@@ -91,6 +92,7 @@ export function _stripAlerts(strip) {
   out.push(...runwayStatusAlertsFor(strip));
   out.push(...ordnanceAlertsFor(strip));
   out.push(...scrambleAlertsFor(strip));
+  out.push(...planNoteAlertsFor(strip)); // DES-V26 §3.3: the filed plan changed or went after clearance (docs/adr/0175)
   return out;
 }
 
@@ -104,3 +106,6 @@ INDICATOR_ORDER.splice(INDICATOR_ORDER.indexOf('marsa') + 1, 0, 'ar');
 // raises the Strip's attention styling or a reason line, and neither moves it.
 INDICATOR_ORDER.splice(INDICATOR_ORDER.indexOf('trk') + 1, 0, 'hint', 'stale');
 ALERT_SLOT_KEYS.add('ato');
+// DES-V26 §3.3 (docs/adr/0175): the plan mark, amber, after the wave-2 advisories.
+INDICATOR_ORDER.splice(INDICATOR_ORDER.indexOf('ato'), 0, 'planNote');
+ALERT_SLOT_KEYS.add('planNote');

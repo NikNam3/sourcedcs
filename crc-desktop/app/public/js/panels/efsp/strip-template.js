@@ -5,6 +5,7 @@ import { carrierDerivedText, carrierOfStrip } from './carrier-state.js';
 import { mtrLostCommsAdvisory } from './mtr-advisory.js';
 import { carrierFinalDistanceText } from './carrier-final-distance.js';
 import { formatZuluHhmm } from '../../format.js';
+import { filedRealTimeText } from './plan-note.js';
 import { cachedStereoRoutesClient } from './efsp-stereo-routes.js';
 import { isVfrStrip } from './vfr.js';
 
@@ -1072,6 +1073,9 @@ export function timeChainTitleFor(blockId, flightData, strip) {
   } else {
     lines.push('no time from any source');
   }
+  // DES-V26 §3.2: a posted Strip's P-time is mission time; the plan's filed real-world time sits beside it.
+  const filedReal = chain === 'departure' ? filedRealTimeText(flightData) : null;
+  if (filedReal) lines.push(filedReal);
   // What a controller clearing their entry would get back — only meaningful
   // when a controller's entry is what is shown.
   if (r.source === 'CONTROLLER') {

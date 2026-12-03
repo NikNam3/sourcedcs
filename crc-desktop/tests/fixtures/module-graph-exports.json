@@ -1634,6 +1634,10 @@
    "patternConversionsFor",
    "stateDisplayLabel"
   ],
+  "panels/efsp/plan-note.js": [
+   "filedRealTimeText",
+   "planNoteAlertsFor"
+  ],
   "panels/efsp/rack-pick.js": [
    "pickRack",
    "tabDropRack"

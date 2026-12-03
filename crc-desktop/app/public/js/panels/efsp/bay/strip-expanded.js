@@ -7,6 +7,7 @@ import { compactBlocksFor } from '../strip-fields.js';
 import { mtrLostCommsAdvisory } from '../mtr-advisory.js';
 import { mtrRouteNote } from '../mtr-route-note.js';
 import { appendAtoExpandedRows } from '../ato-strip.js';
+import { filedRealTimeText } from '../plan-note.js';
 import { _resolveActingPositionId, _swallowRepeatAdvance } from './dispatch.js';
 import { _buildBlockCell } from './block-edit.js';
 import { markEfspChanged } from '../efsp-change-bus.js';
@@ -261,7 +262,8 @@ export function _appendExpandedView(el, strip) {
   // (docs/adr/0058).
   const advisory = mtrLostCommsAdvisory(getEfspFlightData(strip.flightDataId));
   const routeNote = mtrRouteNote(getEfspFlightData(strip.flightDataId), getAllEfspAirspaces()); // 2P-B: the registry's ROUTE for this designator
-  if (blocks.length === 0 && !advisory && !routeNote) return;
+  const filedReal = filedRealTimeText(getEfspFlightData(strip.flightDataId)); // DES-V26 §3.2: the filed real-world P-time
+  if (blocks.length === 0 && !advisory && !routeNote && !filedReal) return;
 
   const panel = document.createElement('div');
   panel.className = 'efsp-strip-expanded';
@@ -269,6 +271,14 @@ export function _appendExpandedView(el, strip) {
     const note = document.createElement('div');
     note.className = 'efsp-expanded-note efsp-mtr-lostcomms';
     note.textContent = advisory;
+    panel.appendChild(note);
+  }
+
+  if (filedReal) {
+    const note = document.createElement('div');
+    note.className = 'efsp-expanded-note efsp-plan-filed-real';
+    note.textContent = filedReal;
+    note.title = 'The filed proposed departure time, real-world UTC. Block 6 shows it in mission time.';
     panel.appendChild(note);
   }
 
