@@ -87,6 +87,8 @@ two reviews and an FAA walk before it is built.
 - **Amended plan:** updates the Strip's filed data while it is PROPOSED or PENDING_CLEARANCE (the FAA reprints an
   amended strip). Once CLEARED or later, the change goes through the controller: the Strip shows that the filed plan
   changed (amber, needs-attention) and nothing is overwritten **(my call)**.
+- **Pinned:** a controller's edit of Block 1 (callsign), 3, 3A or 3B (aircraft data, type, wake), any filed field or
+  the P-time pins the Strip: its plan no longer reshifts it or overwrites a field (`planRef.pinned`, `plan-ref.js`).
 - **Cancelled plan** (deleted in the SOT): removes the Strip while it is PROPOSED or PENDING_CLEARANCE; later, the
   same needs-attention note.
 - **Purge:** a posted Strip still PROPOSED or PENDING_CLEARANCE **2 h after its proposed time**, or after its EDCT

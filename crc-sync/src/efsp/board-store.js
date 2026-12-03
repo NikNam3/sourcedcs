@@ -172,7 +172,7 @@ class BoardStore {
     this._stripOps.vfrTransfer = this._vfrTransfer;
     // A filed flight plan's own Strip (DES-V26 §3.3): the system methods below (board/plan-system.js).
     this._plans = new PlanSystem({
-      state: this._state, audit: this._audit, flightDataStore, touch,
+      rules, state: this._state, audit: this._audit, flightDataStore, touch,
       stripOps: () => this._stripOps,
     });
   }

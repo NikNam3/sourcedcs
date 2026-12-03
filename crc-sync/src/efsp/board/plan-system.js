@@ -12,6 +12,12 @@
 const { deepClone } = require('./strip-util');
 const { WRITABLE_PATHS } = require('../flight-data-store');
 const { PLAN_NOTES, PLAN_OWNED_STATES } = require('../plan-ref');
+const { DEPARTURE_STATES } = require('../authority/strip-types/departure');
+
+// The states a DEPARTURE is still on the ground in (before DEPARTED): a plan reshifts only these.
+const GROUND_STATES = Object.freeze(DEPARTURE_STATES.slice(0, DEPARTURE_STATES.indexOf('DEPARTED')));
+const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+const clone = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 
 const SYSTEM = 'system';
 const RETIRE_REASONS = Object.freeze(['PLAN_CANCELLED', 'PLAN_PURGED']);
@@ -23,13 +29,15 @@ const nothing = () => ({ ok: true, touched: [], flightData: [] });
 class PlanSystem {
   /**
    * @param {object} deps
+   * @param {object} deps.rules the Board's rules (baysFor: a Position of this Facility has Bays here)
    * @param {object} deps.state BoardState
    * @param {object} deps.audit BoardAudit
    * @param {object} deps.flightDataStore
    * @param {(stripId:string, opts?:{unobserved?:boolean}) => void} deps.touch the kernel's recordTouch
    * @param {() => object} deps.stripOps StripOps, read late (run, retire)
    */
-  constructor({ state, audit, flightDataStore, touch, stripOps }) {
+  constructor({ rules, state, audit, flightDataStore, touch, stripOps }) {
+    this._rules = rules;
     this._state = state;
     this._audit = audit;
     this._fds = flightDataStore;
@@ -50,6 +58,10 @@ class PlanSystem {
   /** A new DEPARTURE from a plan: CreateStrip's checks but permission, its code minted, `planRef.stripId` set. */
   postPlan({ positionId, bayId, rackId, initialState, seed, planRef }) {
     if (!planRef || typeof planRef !== 'object') return refusal('VALIDATION_ERROR', 'a posted Strip needs its planRef');
+    // A Position of this Board's Facility has its Bays here (facility-bays.js, scoped to the Facility); another's has none.
+    if (typeof positionId !== 'string' || !this._rules.baysFor(positionId).length) {
+      return refusal('VALIDATION_ERROR', `${String(positionId)} is not a Position of ${this._rules.facilityId}`);
+    }
     const op = { kind: 'CreateStrip', stripType: 'DEPARTURE', bayId, rackId, initialState, flightData: seed };
     const r = this._stripOpsOf().run('CreateStrip', null, op, { actingPositionId: positionId, by: SYSTEM, system: { planRef } });
     if (!r.ok) return refusal(r.reason, r.detail);
@@ -71,13 +83,19 @@ class PlanSystem {
     const bad = entries.map(([path]) => path).filter(path => !WRITABLE_PATHS.has(path));
     if (bad.length) return refusal('VALIDATION_ERROR', `not writable by a plan: ${bad.join(', ')}`);
     const { strip, fd } = p;
-    const before = deepClone(strip);
     const written = [];
     const refused = [];
+    // The entry's before/after are the flight data's values at the written paths (the Strip itself does not change).
+    const before = {};
+    const after = {};
     if (!fd.planRef.pinned) {
       for (const [path, value] of entries) {
+        const was = clone(getPath(fd, path));
         const w = this._fds.setField(fd.flightDataId, path, value, { by: SYSTEM, provenance: 'COMPUTER_GENERATED' });
-        if (w.ok) written.push(path); else refused.push({ path, reason: w.reason, detail: w.detail });
+        if (!w.ok) { refused.push({ path, reason: w.reason, detail: w.detail }); continue; }
+        written.push(path);
+        before[path] = was;
+        after[path] = clone(getPath(fd, path));
       }
     }
     // The plan's own keys only: the link (stripId) and the controller's pin (pinned, lastEditWall) are the Board's.
@@ -88,7 +106,7 @@ class PlanSystem {
     this._touch(strip.stripId, { unobserved: true });
     if (written.length) {
       this._audit.recordSystem('PlanAmend', strip, {
-        before, after: deepClone(strip), reason: 'PLAN_AMENDED', planId: fd.planRef.planId, paths: written,
+        before, after, reason: 'PLAN_AMENDED', planId: fd.planRef.planId, paths: written,
         ...(refused.length ? { refused } : {}),
       });
     }
@@ -119,12 +137,23 @@ class PlanSystem {
     const r = this._stripOpsOf().retire(strip, SYSTEM, { force: true });
     if (!r.ok) return refusal(r.reason, r.detail);
     this._audit.recordSystem('PlanRetire', strip, { before, after: deepClone(strip), reason, planId: fd.planRef.planId });
-    return { ok: true, touched: [strip], flightData: [this._fds.getFlightData(strip.flightDataId) || fd] };
+    // retire's whole answer: the peer Strip a link ended (another Facility's Board, `peerFacilityId`), the flight data
+    // MARSA wrote back, and its warnings.
+    const flightData = [this._fds.getFlightData(strip.flightDataId) || fd];
+    for (const f of r.flightDataList || []) if (f && !flightData.some(x => x.flightDataId === f.flightDataId)) flightData.push(f);
+    return {
+      ok: true, touched: r.peerStrip ? [strip, r.peerStrip] : [strip], flightData,
+      ...(r.peerFacilityId ? { peerFacilityId: r.peerFacilityId } : {}),
+      ...(r.marsaChanged ? { marsaChanged: r.marsaChanged } : {}),
+      ...(r.carrierChanged ? { carrierChanged: r.carrierChanged } : {}),
+      ...(r.warnings ? { warnings: r.warnings } : {}),
+    };
   }
 
   /**
    * The plan's departure in mission time moved (the mission/wall offset changed): derived, so no undo history and the
-   * Strip's rev stays. A pinned plan, or an unchanged time, writes nothing.
+   * Strip's rev stays. A pinned plan, an aircraft that took off (takeoff stamped, or DEPARTED or later), or an unchanged
+   * time writes nothing.
    */
   reshiftPlan(stripId, missionMs) {
     if (!Number.isFinite(missionMs)) return refusal('VALIDATION_ERROR', 'a reshift is to mission ms');
@@ -132,6 +161,7 @@ class PlanSystem {
     if (p.refused) return p.refused;
     const { strip, fd } = p;
     if (fd.planRef.pinned) return nothing();
+    if ((fd.timeInputs && fd.timeInputs.takeoffStampedUtc != null) || !GROUND_STATES.includes(strip.state)) return nothing();
     const from = fd.timeInputs ? fd.timeInputs.flightPlanDepartureUtc ?? null : null;
     const w = this._fds.setPlanDeparture(fd.flightDataId, missionMs);
     if (!w.ok) return refusal(w.reason, w.detail);

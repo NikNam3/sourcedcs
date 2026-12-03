@@ -14,6 +14,7 @@ withPaths('efsp-plan-system-test-', {}, { stateDir: true }).apply();
 const { createEfsp } = await import('../src/efsp/index.js');
 const { checkPersistedShape } = await import('../src/efsp/stores.js');
 const { toPostedSeed } = await import('../src/efsp/flight-plan-lookup.js');
+const { createFacilityConfig } = await import('../src/efsp/facility-config.js');
 
 const FAC = 'INCIRLIK';
 const WALL = { t: 1_800_000_000_000, now() { return this.t; } };
@@ -135,7 +136,8 @@ test('amendPlan writes only the given paths, audited PLAN_AMENDED, and stores th
   const [entry] = systemEntries(efsp, 'PLAN_AMENDED', strip.stripId);
   assert.equal(entry.actorId, 'system');
   assert.equal(entry.actingPositionId, null);
-  assert.ok(entry.before && entry.after);
+  assert.deepEqual(entry.before, { 'filed.route': 'DCT' }, 'the flight data values written, not Strip clones');
+  assert.deepEqual(entry.after, { 'filed.route': 'DCT KAYSE DCT' });
   assert.deepEqual(entry.paths, ['filed.route']);
 });
 
@@ -243,4 +245,57 @@ test('snapshots with and without planRef/planNote pass checkPersistedShape', () 
   assert.doesNotThrow(() => checkPersistedShape(withKeys, 'x'));
   withKeys.flightData.flightDataList.find(f => f.planRef && f.planRef.stripId === strip.stripId).planRef.junk = 1;
   assert.throws(() => checkPersistedShape(withKeys, 'x'), /planRef\.junk/);
+});
+
+test('postPlan refuses a Position that is not of this Board\'s Facility, minting nothing', () => {
+  const { efsp, board } = setup();
+  const before = efsp.flightDataStore.getAll().length;
+  const config = createFacilityConfig({ env: process.env });
+  const otherFacility = config.getFacilityIds().find(f => f !== FAC && config.getPositionSet(f).length);
+  const otherPosition = config.getPositionSet(otherFacility)[0];
+  assert.ok(otherPosition, 'another Facility has a Position');
+  for (const positionId of ['NOBODY', null, otherPosition]) {
+    const out = post(board, { positionId });
+    assert.equal(out.ok, false, String(positionId));
+    assert.equal(out.reason, 'VALIDATION_ERROR');
+  }
+  assert.equal(efsp.flightDataStore.getAll().length, before);
+});
+
+test('reshiftPlan does nothing once the aircraft took off: takeoff stamped, or DEPARTED or later', () => {
+  const { efsp, board } = setup();
+  const [a] = post(board).touched;
+  efsp.flightDataStore.setTakeoffStamp(a.flightDataId, MISSION_DEP + 60_000);
+  assert.deepEqual(board.reshiftPlan(a.stripId, MISSION_DEP + 600_000).touched, []);
+  assert.equal(efsp.flightDataStore.getFlightData(a.flightDataId).timeInputs.flightPlanDepartureUtc, MISSION_DEP);
+  const [b] = post(board, { seed: { ...toPostedSeed(PLAN, MISSION_DEP), callsign: 'VIPER21' }, planRef: { ...PLAN_REF, planId: 'p-2' } }).touched;
+  for (const state of ['DEPARTED', 'HANDED_OFF']) {
+    board.getStrip(b.stripId).state = state;
+    assert.deepEqual(board.reshiftPlan(b.stripId, MISSION_DEP + 600_000).touched, [], state);
+  }
+  board.getStrip(b.stripId).state = 'LUAW';
+  assert.equal(board.reshiftPlan(b.stripId, MISSION_DEP + 600_000).touched.length, 1, 'LUAW is still on the ground');
+  assert.equal(systemEntries(efsp, 'PLAN_RESHIFT', a.stripId).length, 0);
+});
+
+test('setPlanNote(null) clears the note', () => {
+  const { board } = setup();
+  const [strip] = post(board).touched;
+  board.setPlanNote(strip.stripId, 'CHANGED');
+  const out = board.setPlanNote(strip.stripId, null);
+  assert.equal(out.ok, true);
+  assert.equal(out.touched.length, 1);
+  assert.equal(board.getStrip(strip.stripId).planNote, null);
+});
+
+test('reshiftPlan and setPlanNote refuse a hand-made Strip', () => {
+  const { efsp, board } = setup();
+  const hand = as(efsp, 'OPS')(null, { kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: { callsign: 'VIPER14' } });
+  assert.equal(hand.ok, true);
+  for (const out of [board.reshiftPlan(hand.strip.stripId, MISSION_DEP), board.setPlanNote(hand.strip.stripId, 'CHANGED')]) {
+    assert.equal(out.ok, false);
+    assert.equal(out.reason, 'VALIDATION_ERROR');
+    assert.deepEqual(out.touched, []);
+  }
+  assert.equal('planNote' in board.getStrip(hand.strip.stripId), false);
 });
