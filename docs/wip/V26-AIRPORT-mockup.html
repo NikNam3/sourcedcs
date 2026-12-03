@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>v2.6.0 piece 4: the airport panel (mockup v1)</title>
+<link rel="stylesheet" href="../../crc-desktop/app/public/css/efsp-panel.css">
+<style>
+body { margin: 0; background: #11151a; color: #d8e0e6; font: 14px/1.5 system-ui, sans-serif; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 60px; display: grid; grid-template-columns: 300px 460px 1fr; gap: 18px; align-items: start; }
+h1 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.note { color: #8c9aa6; font-size: 13px; }
+.note p { margin: 0 0 10px; }
+.controls fieldset { border: 1px solid #2e3740; background: #161b20; margin: 0 0 10px; padding: 8px 10px; }
+.controls legend { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8c9aa6; padding: 0 4px; }
+.controls label { display: block; font-size: 13px; cursor: pointer; }
+
+/* ===== the panel itself: everything inside .dock is product ===== */
+.dock { border: 1px solid #2e3740; background: #0e1114; font-family: 'Courier New', monospace; font-size: 12px; color: #d8e0e6; }
+.dock-tab { padding: 4px 10px; background: #20272e; border-bottom: 1px solid #2e3740; letter-spacing: .05em; }
+.pbody { padding: 8px; }
+.hdr { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.hdr .id { font-weight: 700; font-size: 14px; letter-spacing: .05em; }
+.hdr .sub { color: #8c9aa6; }
+.hdr .z { margin-left: auto; color: #56616c; }
+.sec { border: 1px solid #2e3740; background: #1c2228; margin-bottom: 6px; border-left: 3px solid #2e3740; }
+.sec.attn { border-left-color: #e0a83c; } .sec.bad { border-left-color: #ff8a4c; }
+.sh { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; cursor: pointer; }
+.sh .t { color: #8c9aa6; font-size: 11px; letter-spacing: .08em; width: 6.5em; flex: none; }
+.sh .v { color: #d8e0e6; flex: 1; min-width: 0; }
+.sh .v b { font-size: 14px; }
+.sh .x { color: #56616c; font-size: 11px; }
+.sd { padding: 2px 8px 6px calc(6.5em + 16px); color: #8c9aa6; font-size: 11px; }
+.sd div { padding: 1px 0; }
+.at { color: #ffe0a8; } .bd { color: #ffd2bd; }
+.pre { white-space: pre-wrap; color: #d8e0e6; font-size: 11px; line-height: 1.45; padding: 6px 8px 8px; border-top: 1px solid #2e3740; }
+.btn { background: #1c2228; border: 1px solid #4a5560; color: #d8e0e6; font: inherit; font-size: 11px; padding: 1px 8px; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { border: 1px solid #4a5560; padding: 0 6px; font-size: 11px; color: #8c9aa6; cursor: pointer; }
+.chip.out { border-color: #ff8a4c; color: #ffd2bd; }
+.notam { display: flex; gap: 8px; } .notam .n { color: #56616c; }
+input.ntxt { width: 100%; background: #232a32; border: 1px solid #2e3740; color: #d8e0e6; font: inherit; font-size: 11px; padding: 2px 4px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note">
+    <h1>Airport panel</h1>
+    <p>Mockup v1 for v2.6.0 piece 4, for INCIRLIK as LC. Only the box in the middle is the panel; everything around it is notes.
+    Numbers are examples.</p>
+    <div class="controls">
+      <fieldset><legend>Situation</legend>
+        <label><input type="checkbox" id="xw"> strong crosswind (wind 330 at 22 G30)</label>
+        <label><input type="checkbox" id="fog"> fog: visibility 800 m, ceiling 200 ft</label>
+        <label><input type="checkbox" id="rwc"> runway change 05 → 23 in progress</label>
+        <label><input type="checkbox" id="nav"> ILS 05 out of service</label>
+        <label><input type="checkbox" id="due"> new ATIS due (weather changed)</label>
+        <label><input type="checkbox" id="nowx"> no weather (DCS not answering)</label>
+      </fieldset>
+    </div>
+    <p>Click a section's line to open it. Closed, each section is one line; open, it has the detail and, at your own field, the
+    controls.</p>
+  </div>
+
+  <div class="dock">
+    <div class="dock-tab">AIRPORT</div>
+    <div class="pbody" id="panel"></div>
+  </div>
+
+  <div class="note">
+    <p><b>Field:</b> the field of the Facility you hold, no picker. Holding two (or a Center with satellite fields) gives a
+    tab per field.</p>
+    <p><b>Runway:</b> the runway status panel's one line, plus head/crosswind on the active end. Open: both ends' components,
+    the runway card and LC's buttons, the same component the runway panel uses.</p>
+    <p><b>Weather:</b> from the mission weather (the briefing's numbers), read at the field: wind at the field, gusts from
+    turbulence, visibility from fog/dust and a low cloud base, clouds from the preset table, temperature at field
+    elevation, altimeter. No dew point: DCS has no humidity.</p>
+    <p><b>ATIS:</b> made and transmitted by crc-sync. A new letter on the 30-minute observation, a runway change, or a
+    significant change. The controller reads it here; nothing to build or press. NAVAID outages, NOTAMs and bird watch
+    go into it.</p>
+    <p><b>NAVAIDs / NOTAMs / bird watch:</b> set by the field's controllers, read by everyone, spoken on the ATIS.</p>
+    <p>Grey when normal. Amber: waiting on someone or degraded. Orange: can't be used.</p>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+const open = new Set(['atis']);
+const navOut = new Set();
+const notams = ['TWY C CLOSED BTN A AND D'];
+let bwc = 'LOW';
+
+function sec(id, title, value, extra, cls, detail) {
+  const s = el('div', `sec ${cls || ''}`);
+  const h = el('div', 'sh');
+  h.append(el('span', 't', title));
+  const v = el('span', 'v'); v.innerHTML = value; h.append(v);
+  if (extra) h.append(el('span', 'x', extra));
+  h.onclick = () => { open.has(id) ? open.delete(id) : open.add(id); draw(); };
+  s.append(h);
+  if (open.has(id) && detail) s.append(detail());
+  return s;
+}
+
+function draw() {
+  const xw = $('#xw').checked, fog = $('#fog').checked, rwc = $('#rwc').checked, due = $('#due').checked, nowx = $('#nowx').checked;
+  if ($('#nav').checked) navOut.add('ILS 05'); else navOut.delete('ILS 05');
+  const P = $('#panel'); P.replaceChildren();
+
+  const hdr = el('div', 'hdr');
+  hdr.append(el('span', 'id', 'LTAG'), el('span', 'sub', 'INCIRLIK · 238 ft'), el('span', 'z', '1412Z'));
+  P.append(hdr);
+
+  // RUNWAY
+  const wind = xw ? { d: 330, k: 22, g: 30 } : { d: 40, k: 8, g: null };
+  const comp = (rwyHdg) => {
+    const a = (wind.d - rwyHdg) * Math.PI / 180;
+    const h = Math.round(wind.k * Math.cos(a)), x = Math.round(wind.k * Math.sin(a));
+    return { h, x };
+  };
+  const c05 = comp(50), c23 = comp(230);
+  const act = rwc ? '05 → 23' : '05';
+  const cur = c05;
+  const xtxt = `${Math.abs(cur.x)} kt X-WIND ${cur.x >= 0 ? 'R' : 'L'} · ${cur.h >= 0 ? `${cur.h} HEAD` : `${-cur.h} TAIL`}`;
+  const rcls = rwc ? 'attn' : (Math.abs(cur.x) > 15 || cur.h < -5) ? 'attn' : '';
+  P.append(sec('rwy', 'RUNWAY', `<b>▶${act}</b> ${rwc ? '<span class="at">CHANGE IN PROGRESS · waiting CTR</span>' : 'OPEN'}`,
+    nowx ? 'wind unknown' : xtxt, rcls, () => {
+      const d = el('div', 'sd');
+      d.append(el('div', null, `05: ${Math.abs(c05.x)} kt cross ${c05.x >= 0 ? 'R' : 'L'}, ${c05.h >= 0 ? c05.h + ' head' : -c05.h + ' tail'}`));
+      d.append(el('div', null, `23: ${Math.abs(c23.x)} kt cross ${c23.x >= 0 ? 'R' : 'L'}, ${c23.h >= 0 ? c23.h + ' head' : -c23.h + ' tail'}`));
+      d.append(el('div', null, 'BAK-12 05 end · BAK-12 23 end · in service'));
+      const b = el('div', 'chips');
+      for (const t of ['Close', 'Suspend for works', 'Inspected', 'Runway change']) b.append(el('button', 'btn', t));
+      d.append(b);
+      return d;
+    }));
+
+  // WEATHER
+  if (nowx) {
+    P.append(sec('wx', 'WEATHER', '<span class="at">NOT AVAILABLE</span>', 'DCS not answering since 1402Z', 'attn'));
+  } else {
+    const w = `${String(wind.d).padStart(3, '0')}/${wind.k}${wind.g ? 'G' + wind.g : ''}`;
+    const vis = fog ? '<span class="bd">VIS 800 m</span>' : 'VIS 10+';
+    const cld = fog ? '<span class="bd">OVC 002</span>' : 'FEW 035';
+    P.append(sec('wx', 'WEATHER', `<b>${w}</b> ${vis} ${cld}`, 'A3002 · 18°C', fog ? 'bad' : '', () => {
+      const d = el('div', 'sd');
+      d.append(el('div', null, `wind ${w} kt at the field${wind.g ? ' · gusts from mission turbulence' : ''}`));
+      d.append(el('div', null, fog ? 'visibility 800 m: fog 300 m thick · ceiling 200 ft overcast' : 'visibility 10 km or more · few at 3,500 ft (preset "Scattered 1")'));
+      d.append(el('div', null, 'temperature 18°C at field elevation · dew point not in DCS'));
+      d.append(el('div', null, 'altimeter 30.02 inHg · QNH 1016 hPa · QFE 1007 hPa'));
+      d.append(el('div', null, 'from the mission weather, read 1400Z'));
+      return d;
+    }));
+  }
+
+  // ATIS
+  const letter = due ? 'CHARLIE' : 'BRAVO';
+  const atisText = nowx ? null :
+`INCIRLIK INFORMATION ${letter}. ${due ? '1412' : '1355'} ZULU.
+WIND ${String(wind.d).padStart(3, '0')} AT ${wind.k}${wind.g ? ' GUSTS ' + wind.g : ''}. VISIBILITY ${fog ? '1/2' : '10'}. ${fog ? 'FOG. CEILING 200 OVERCAST' : 'FEW 3,500'}.
+TEMPERATURE 18. ALTIMETER 30.02.
+${navOut.has('ILS 05') ? 'TACAN' : 'ILS'} RUNWAY ${rwc ? '23' : '05'} APPROACH IN USE. LANDING AND DEPARTING RUNWAY ${rwc ? '23' : '05'}.
+${navOut.has('ILS 05') ? 'ILS RUNWAY 05 OUT OF SERVICE. ' : ''}${notams.map(n => n + '. ').join('')}BIRD WATCH CONDITION ${bwc}.
+ADVISE ON INITIAL CONTACT YOU HAVE INFORMATION ${letter}.`;
+  P.append(sec('atis', 'ATIS', nowx ? '<span class="at">OFF AIR</span> · no weather' : `<b>${letter}</b> ${due ? '1412Z · <span class="at">new, on air from 1413Z</span>' : '1355Z · on air'}`,
+    nowx ? '' : '270.100 / 122.100', nowx ? 'attn' : '', () => {
+      if (!atisText) return el('div', 'sd', 'crc-sync stops the ATIS rather than read old weather.');
+      return el('div', 'pre', atisText);
+    }));
+
+  // NAVAIDS
+  const navs = ['TACAN 21X', 'ILS 05', 'ILS 23', 'PAR'];
+  P.append(sec('nav', 'NAVAIDS', navOut.size ? `<span class="bd">${[...navOut].join(', ')} OUT</span>` : 'all in service', '', navOut.size ? 'bad' : '', () => {
+    const d = el('div', 'sd');
+    const ch = el('div', 'chips');
+    for (const n of navs) {
+      const c = el('span', `chip ${navOut.has(n) ? 'out' : ''}`, navOut.has(n) ? `${n} OUT` : n);
+      c.title = 'click to mark out of service / back in service';
+      c.onclick = (e) => { e.stopPropagation(); navOut.has(n) ? navOut.delete(n) : navOut.add(n); if (n === 'ILS 05') $('#nav').checked = navOut.has(n); draw(); };
+      ch.append(c);
+    }
+    d.append(ch);
+    return d;
+  }));
+
+  // FIELD (NOTAMs, bird watch)
+  P.append(sec('fld', 'FIELD', `BWC ${bwc} · ${notams.length} NOTAM${notams.length === 1 ? '' : 's'}`, '', bwc === 'SEVERE' ? 'bad' : bwc === 'MODERATE' ? 'attn' : '', () => {
+    const d = el('div', 'sd');
+    const b = el('div', 'chips');
+    for (const v of ['LOW', 'MODERATE', 'SEVERE']) {
+      const c = el('span', `chip ${v === bwc ? '' : ''}`, `BWC ${v}`);
+      if (v === bwc) c.style.color = '#d8e0e6';
+      c.onclick = (e) => { e.stopPropagation(); bwc = v; draw(); };
+      b.append(c);
+    }
+    d.append(b);
+    notams.forEach((n, i) => { const r = el('div', 'notam'); r.append(el('span', 'n', `${i + 1}`), el('span', null, n)); d.append(r); });
+    const inp = el('input', 'ntxt'); inp.placeholder = 'add a field NOTAM, Enter';
+    inp.onclick = (e) => e.stopPropagation();
+    inp.onkeydown = (e) => { if (e.key === 'Enter' && inp.value.trim()) { notams.push(inp.value.trim().toUpperCase()); draw(); } };
+    d.append(inp);
+    return d;
+  }));
+}
+document.querySelectorAll('input[type=checkbox]').forEach(i => i.addEventListener('change', draw));
+draw();
+</script>
+</body>
+</html>
