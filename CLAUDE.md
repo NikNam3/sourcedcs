@@ -221,9 +221,11 @@ Each has its own `.github/workflows/<name>-docker.yml`: on push to `main`/`dev` 
 cd <PATH>            # repo checkout root on the server
 git pull --ff-only    # picks up infra/docker-compose.yml, .env key names, etc.
 cd infra
+docker compose build mediawiki mediawiki-jobs   # the wiki's image is built here, never published; a failed build warns
 docker compose pull main-website atobrief perf crc-sync sot   # only our own published images —
 docker compose up -d                                      #   NOT mariadb/casdoor/certbot/nginx (see below)
 ```
+A push to `main`/`dev` that changes `infra/mediawiki/**` also starts `deploy.yml` (no image workflow builds the wiki).
 On `main`, a "Wire protocol gate" step runs first (`.github/scripts/protocol-gate.sh`, tested by `infra/tests/protocol-gate.test.js`). It resolves the crc-sync image to a digest, reads the `org.sourcedcs.wire-protocol` label `crc-sync-docker.yml` stamped on it, compares that with the newest published crc-desktop release, and **fails closed**; the SSH step then exports `CRC_SYNC_IMAGE=<that digest>` so compose pulls exactly the image that was checked (unset, compose uses `crc-sync:${TAG:-latest}`). A hold leaves only crc-sync alone. Recreate crc-sync by re-running the Deploy workflow, never by a bare `docker compose up -d` (`infra/RUNBOOK.md`).
 
 **The server is NixOS** (`infra/nixos/`, DES-NIXOS; until its plan's task 8 moves production off the Fedora droplet, this describes the new server): users, SSH, firewall, Docker, swap, the weekly image prune and the backups are declared there, never set by hand on the server. `.github/workflows/infra-nixos.yml` builds it and runs its VM checks on every change to `infra/nixos/**`, `flake.nix` or `flake.lock`, and on `main` switches the server (`nixos-rebuild switch --target-host`, built on the runner) once its host key `infra/nixos/hosts/sdcs-prod/ssh_host_ed25519_key.pub` is committed. It shares `deploy.yml`'s concurrency group. A change to `infra/nixos/modules/docker.nix` restarts Docker and every container. No WireGuard value and no address of the maintainer's home network goes into the repo (it is public): they are files on the server (`/var/lib/sourcedcs-backup/`), like `infra/.env`.

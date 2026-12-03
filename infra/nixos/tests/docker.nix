@@ -45,6 +45,12 @@ pkgs.testers.runNixOSTest {
         machine.succeed("docker image inspect ${image.imageName}:${image.imageTag}")
         machine.succeed("docker ps --filter name=keep --format '{{.Names}}' | grep -qx keep")
 
+    with subtest("deploy builds an image with docker compose, as the deploy builds the wiki"):
+        # deploy.yml runs `docker compose build mediawiki mediawiki-jobs` as deploy (the wiki is built on the
+        # server). Offline here: the base is the image loaded above.
+        machine.succeed("su deploy -c 'mkdir -p /tmp/wiki && cd /tmp/wiki && printf \"FROM ${image.imageName}:${image.imageTag}\\nRUN echo built > /built\\n\" > Dockerfile && printf \"services:\\n  wiki:\\n    build: .\\n    image: built-wiki\\n\" > compose.yml && docker compose build wiki'")
+        assert machine.succeed("docker run --rm built-wiki bash -c 'read -r x < /built; echo $x'").strip() == "built"
+
     with subtest("container logs are capped"):
         logcfg = machine.succeed("docker inspect keep --format '{{json .HostConfig.LogConfig}}'").replace(" ", "")
         assert '"Type":"json-file"' in logcfg, logcfg
