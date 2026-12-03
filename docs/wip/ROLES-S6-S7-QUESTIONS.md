@@ -41,3 +41,23 @@ image's own `config/` and avoids copying callsigns here.
 - Property tests use **fast-check** as a crc-sync devDependency (shrinking, replay by seed and path), per
   "green-field: take the step".
 - A proof defect parked as `{ todo }` **blocks the push**: R1 checks none is left; any that remain come to you first.
+
+## From lane roles-s6-client
+
+1. **Where the snapshot carries `fallbackFacility`** (C5). The airspace slice of the snapshot is a bare array, so the
+   client reads a top-level `msg.fallbackFacility` of the full snapshot (`efsp-state.js` → `jurisdiction-fallback.js`).
+   a. (default) a top-level snapshot key; b. inside an airspace-family object. If S1c chose (b), the one read in
+   `applyEfspSnapshot` moves. Absent, the section names nobody's owner ("Outside every area it is unclassified, …"),
+   never CENTER.
+2. **Two held `use` Positions, deciders or holders of one flight** (C4b): `usingPositionFor`, the using-agency entry
+   choices and `transitRowOffer` now offer that side nothing when two are held (never the first), instead of a picker.
+   a. (default) nothing offered (shipped files give one each; "two TAC_C2 at once" is the known limit);
+   b. a picker per action (a later slice).
+3. **Undo whose action names no Position** (C4a): refused with "Not undone: the action names no Position" rather than
+   sent as a held Position. a. (default) refuse; b. the acting pick.
+4. **`authorityFor`'s order** (edit/delete as several held Positions with ALL, e.g. CV_PRIFLY and CV_MARSHAL on a hull
+   circle) still takes the first in held order; the plan did not list it. a. (default) left; b. the acting pick.
+5. **The filed-plan card with no Bay Position held** (C2): the card refuses ("not held as OPS") instead of falling back
+   to the one held OPS. a. (default) refuse; b. fall back.
+6. **C9 not done in the lane**: emptying PENDING and adding the Bay ids to the scan fails on this branch until S5
+   (jurisdiction.js) and S2/S7 (server Bay ids) merge; docs need the merged state. Left for the supervisor after the merge.
