@@ -155,11 +155,15 @@ export function departureBays(prefix) {
   };
 }
 
-/** A Center-like Facility of one Position of role CTR (`positionId`), with a departures and a coordination Bay. */
-export function centerFacility(facilityId, positionId, displayOrder) {
+/**
+ * A Center-like Facility of one Position of role CTR (`positionId`), with a departures and a coordination Bay.
+ * `catchAll` gives it `planFields: ["*"]` (DES-V26 §3.1): for a fixture set that receives plans without the shipped
+ * CENTER; beside the shipped CENTER (which names "*") a second "*" stops start-up.
+ */
+export function centerFacility(facilityId, positionId, displayOrder, { catchAll = false } = {}) {
   const lower = positionId.toLowerCase();
   return {
-    facility: facilityId, displayOrder, positions: [positionId],
+    facility: facilityId, displayOrder, ...(catchAll ? { planFields: ['*'] } : {}), positions: [positionId],
     positionClasses: { [positionId]: 'CIVIL_ATC' }, positionRoles: { [positionId]: 'CTR' }, positionLetters: { [positionId]: 'C' },
     consolidation: {}, handBack: {}, positionRadars: { [positionId]: [] }, hiddenBlocks: {},
     bays: { [positionId]: [

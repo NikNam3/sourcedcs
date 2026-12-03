@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { dirs } = require('../state-paths');
+const { checkPlanFieldsAcross } = require('./facility-schema-plans');
 
 const FACILITY_FILE = /^efsp-facility-[a-z0-9-]+\.json$/;
 
@@ -69,7 +70,8 @@ function checkNoOldFacilityEnv(env = process.env) {
 }
 
 /**
- * What no single file can judge: one Facility id, Position id and displayOrder per file (docs/adr/0132 §1).
+ * What no single file can judge: one Facility id, Position id and displayOrder per file (docs/adr/0132 §1), and one
+ * file per plan field, with one "*" catch-all (DES-V26 §3.1).
  * @param {Array<{file: string, config: object}>} loaded  each discovered file's path and its valid config
  * @param {string[]} derivedIds  Facility ids no file may claim (RANGES)
  * @returns {string|null} null when fine, else the reason, naming both files
@@ -97,7 +99,7 @@ function checkAcrossFiles(loaded, derivedIds) {
       }
     }
   }
-  return null;
+  return checkPlanFieldsAcross(loaded);
 }
 
 module.exports = { FACILITY_FILE, facilityDir, discoverFacilityFiles, nearMissFacilityFiles, checkNoOldFacilityEnv, checkAcrossFiles };

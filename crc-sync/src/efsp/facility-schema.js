@@ -14,6 +14,7 @@ const { checkRolesAndOrder } = require('./facility-schema-roles'); // pure (docs
 const { checkReceivers } = require('./facility-schema-receivers'); // pure (docs/adr/0172 §3)
 const { checkTopologyShape } = require('./facility-schema-topology'); // pure (docs/adr/0172 §4)
 const { checkApproachButtons } = require('./facility-schema-carrier'); // pure (DES-ROLES §4.3a)
+const { validatePlanKeys } = require('./facility-schema-plans'); // pure (DES-V26 §3.1-3.2)
 
 /**
  * Validates a candidate facility config (guide §8.3): every required Block
@@ -116,6 +117,8 @@ function validateConfig(candidate) {
     const problem = validateParApproaches(candidate.parApproaches, ends);
     if (problem) return { ok: false, reason: 'VALIDATION_ERROR', detail: problem };
   }
+  const planProblem = validatePlanKeys(candidate);
+  if (planProblem) return { ok: false, reason: 'VALIDATION_ERROR', detail: planProblem };
   return { ok: true };
 }
 
@@ -400,6 +403,8 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // Keys every facility file must carry (a shipped file is complete: nothing is merged in from the code).
 // `singleFrequencyApproach`, `runwayStatus`, `frequencyOwners`, `positionServices` and `parApproaches` are optional: a Facility without those Bays has none.
 // `modeCIntruder` is optional too: without it the terminal default applies (MCI_DEFAULT, docs/adr/0118).
+// `planFields`, `planPostLeadMin` and `planPurgeMin` are optional: absent, the own tower field (with an LC), 45 and 120
+// minutes; exactly one file names "*" whenever any file receives a field (facility-schema-plans.js, DES-V26 §3.1-3.2).
 // `receivers` is optional: a Facility with one Position of every role a rule transfers to needs none (docs/adr/0172 §3).
 // A Facility id: upper-case ASCII letters, digits and underscores, starting with a letter (INCIRLIK, CENTER, CARRIER2).
 // It names a Board on the wire and in state/, so an empty or free-text id is a start-up error, not a Facility.

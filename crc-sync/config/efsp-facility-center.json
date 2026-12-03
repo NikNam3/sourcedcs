@@ -1,6 +1,9 @@
 {
   "facility": "CENTER",
   "displayOrder": 2,
+  "planFields": [
+    "*"
+  ],
   "positions": [
     "CTR"
   ],

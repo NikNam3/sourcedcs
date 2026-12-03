@@ -221,3 +221,14 @@ test('a near-miss file name is not loaded, and start-up warns naming it', () => 
   assert.equal(nearMissFacilityFiles(s.env).length, 2, '.bak is a stray, not a near miss');
   assert.equal(createFacilityConfig({ env: s.env }).getFacilityIds().includes('TESTFIELD'), false);
 });
+
+test('planFields across the files (DES-V26 §3.1): a second "*" stops start-up, and setFacilityConfig refuses one', () => {
+  const s = scratch();
+  const fc = createFacilityConfig({ env: s.env });
+  const r = fc.setFacilityConfig({ ...fc.getFacilityConfig('TACTICAL'), planFields: ['*'] }, 'TACTICAL');
+  assert.equal(r.ok, false);
+  assert.match(r.detail, /planFields "\*" is in both/);
+  assert.equal(fc.setFacilityConfig({ ...fc.getFacilityConfig('CENTER'), planFields: [] }, 'CENTER').ok, false, 'LTAG with no "*"');
+  write(s.facilities, 'efsp-facility-testfield.json', { ...testfield(), planFields: ['*'] });
+  assert.throws(() => createFacilityConfig({ env: s.env }), /planFields "\*" is in both/);
+});
