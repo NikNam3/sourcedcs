@@ -6,9 +6,9 @@
 - **PUSHBACK is READY,** and the HELD state is gone from departures
 - **Pick the receiver:** where a handoff or a transfer can go to more than one Position, you pick the Facility, then the Position, in the same popover as before. The hand-on buttons name the Position they go to
 - **Any number of carriers and tactical Facilities:** the carrier panels and the carrier picker work for every carrier on the server
-- **Filed flight plans post themselves:** an IFR plan filed on the website becomes a Strip 45 minutes before its proposed time (real-world UTC), at OPS where the field has one, else at Clearance Delivery; a field no Facility receives goes to the Center. The card queue is gone
+- **Filed flight plans post themselves:** an IFR plan filed on the website becomes a Strip 45 minutes before its proposed time (real-world UTC) when it departs from a Facility's own tower field: at OPS where the field has one, else at Clearance Delivery. Plans from other fields come later, with pickups. The card queue is gone
 - **PLAN CHANGED / PLAN CANCELLED:** once a Strip is cleared, a changed or cancelled plan only marks it (amber) and nothing is overwritten. Before that, an amended plan updates the Strip and a cancelled one removes it. Pilots amend their plan on the website
-- **Beacon codes are random,** drawn from the assignable set. A code you type is refused when another flight holds it; clear Block 5 for a NEW CODE
+- **Beacon codes are random,** drawn from the assignable set. A code you type is refused when another flight holds it; on an IFR Strip, clear Block 5 for a NEW CODE
 - **CD's face:** CRUS ALT sits on the bottom row with the other non-CRAFT items
 - **A tower without approach control** takes the Center's arrival handoff directly
 - **Drop on a tab:** a Strip dropped on a Bay tab or a Position tab goes to the Bay and Rack the rules pick for it, the same for every controller

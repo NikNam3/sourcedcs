@@ -622,8 +622,10 @@ Start-up stops, naming the file, on each of these:
 - **a Strip in the `ops-filed` Bay in `efsp-board.json`** (the last command prints more than `0`): stop crc-sync and
   delete `state/efsp-board.json` as in "Departure releases" above (steps 1 to 3), then tag.
 
-Nothing else is needed: plans already filed on the website post at the next tick once their window is open (45 min
-before the proposed time, real-world UTC), and a plan more than 2 h past its time is never posted.
+Nothing else is needed: plans already filed on the website for a Facility's own tower field post at the next tick
+once their window is open (45 min before the proposed time, real-world UTC), and a plan more than 2 h past its time is
+never posted. Plans from any other field (the Center's `"*"` included) are routed but post nothing until pickups
+(DES-V26 §4) are built.
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 
