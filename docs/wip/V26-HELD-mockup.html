@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>v2.6.0 piece 3: runway status and frequencies, by what the controller asks (mockup v2)</title>
+<link rel="stylesheet" href="../../crc-desktop/app/public/css/efsp-panel.css">
+<link rel="stylesheet" href="../../crc-desktop/app/public/css/runway-status-panel.css">
+<link rel="stylesheet" href="../../crc-desktop/app/public/css/frequency-panel.css">
+<style>
+body { margin: 0; background: #11151a; color: #d8e0e6; font: 14px/1.5 system-ui, sans-serif; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 60px; }
+h1 { font-size: 19px; font-weight: 600; margin: 0 0 4px; }
+.lede { color: #8c9aa6; max-width: 110ch; margin: 0 0 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 22px; padding: 10px 12px; border: 1px solid #2e3740; background: #161b20; margin-bottom: 14px; }
+.controls fieldset { border: 0; margin: 0; padding: 0; }
+.controls legend { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8c9aa6; padding: 0; margin-bottom: 4px; }
+.controls label { display: block; font-size: 13px; cursor: pointer; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.dock { border: 1px solid #2e3740; background: #0e1114; font-family: 'Courier New', monospace; font-size: 12px; }
+.dock-tab { padding: 4px 10px; color: #d8e0e6; background: #20272e; border-bottom: 1px solid #2e3740; letter-spacing: .05em; }
+.body { padding: 8px; height: 360px; overflow-y: auto; }
+.q { color: #6fb3ff; font-style: italic; font-size: 13px; margin: 0 0 6px; font-family: system-ui, sans-serif; }
+.annot { color: #8c9aa6; font-size: 12px; margin: 8px 2px 0; max-width: 70ch; }
+
+/* one line per field */
+.fld { display: grid; grid-template-columns: 4.5em 1fr auto; gap: 10px; align-items: baseline; padding: 4px 8px;
+  border-left: 3px solid transparent; cursor: pointer; }
+.fld:hover { background: #161b20; }
+.fld .icao { color: #8c9aa6; }
+.fld .rwy { color: #d8e0e6; font-weight: 600; }
+.fld .st { color: #56616c; font-size: 11px; letter-spacing: .05em; }
+.fld.bad { border-left-color: #ff8a4c; } .fld.bad .st { color: #ffd2bd; }
+.fld.attn { border-left-color: #e0a83c; } .fld.attn .st { color: #ffe0a8; }
+.detail { margin: 0 0 6px 11px; }
+.fold { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: #56616c; font: inherit;
+  font-size: 11px; padding: 6px 8px 2px; cursor: pointer; }
+.fold:hover { color: #8c9aa6; }
+
+/* frequencies: who you send pilots to */
+.say { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: baseline; padding: 3px 8px; }
+.say .who { color: #8c9aa6; }
+.say .name { color: #8c9aa6; font-size: 11px; }
+.say .mhz { color: #d8e0e6; font-size: 14px; font-variant-numeric: tabular-nums; }
+.say.miss .mhz { color: #ffe0a8; font-size: 12px; }
+.say.old .mhz { color: #56616c; }
+.own { padding: 6px 8px 2px; margin-top: 6px; border-top: 1px solid #2e3740; color: #56616c; font-size: 11px; }
+.own b { color: #8c9aa6; font-weight: normal; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Two panels, two questions</h1>
+<p class="lede">Mockup v2 for v2.6.0 piece 3, on crc-desktop's real stylesheets. v1 drew every runway card, gear line, pad and
+button for every field. Here each panel answers the one question a controller opens it for, and everything else is a click
+away. KONYA, RAMAT DAVID and AKROTIRI are made up.</p>
+
+<div class="controls">
+  <fieldset><legend>You hold</legend>
+    <label><input type="radio" name="held" value="LC" checked> INCIRLIK LC</label>
+    <label><input type="radio" name="held" value="GC"> INCIRLIK GC</label>
+    <label><input type="radio" name="held" value="CTR"> CENTER CTR</label>
+  </fieldset>
+  <fieldset><legend>Something wrong</legend>
+    <label><input type="checkbox" id="konya"> KONYA 05/23 under works</label>
+    <label><input type="checkbox" id="change"> INCIRLIK runway change 05 → 23</label>
+    <label><input type="checkbox" id="gear"> INCIRLIK BAK-12 (23 end) down</label>
+    <label><input type="checkbox" id="nov"> no value for LTAA/CTR</label>
+    <label><input type="checkbox" id="old"> SOT unreachable</label>
+  </fieldset>
+</div>
+
+<div class="grid">
+  <div>
+    <div class="dock"><div class="dock-tab">RUNWAY STATUS</div><div class="body" id="runway-status-panel">
+      <p class="q">"Which runway, and can I use it?"</p><div id="rws"></div></div></div>
+    <p class="annot">One line per field: active end and whether it can be used. Your own field always; another only when it
+    can't be used normally. Click a line for the runway cards, gear, pads and (at your field) the buttons, exactly as today.</p>
+  </div>
+  <div>
+    <div class="dock"><div class="dock-tab">FREQUENCIES</div><div class="body" id="frequency-panel">
+      <p class="q">"Contact who, on what?"</p><div id="frq"></div></div></div>
+    <p class="annot">What a controller reads off this panel is the next frequency to give a pilot, so it leads with the
+    Positions you hand to (Position and frequency only), from the strip flow and the facility file's topology. Your own frequencies are one grey line
+    (click to edit). Every other station is behind the fold, for the odd lookup.</p>
+  </div>
+</div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const open = { rws: new Set(), rwsFold: false, frqFold: false };
+const held = () => document.querySelector('input[name=held]:checked').value;
+const facOf = (p) => (p === 'CTR' ? 'CENTER' : 'INCIRLIK');
+
+function fields() {
+  const k = $('#konya').checked, ch = $('#change').checked, g = $('#gear').checked;
+  return [
+    { fac: 'INCIRLIK', icao: 'LTAG', rwy: ch ? '05 → 23' : '▶05', cls: ch || g ? 'attn' : '',
+      st: ch ? 'CHANGE IN PROGRESS · waiting CTR' : g ? 'OPEN · BAK-12 23 END DOWN' : 'OPEN',
+      runway: { id: '05/23', ends: ['05', '23'], active: '05', status: 'OPEN',
+        gear: ['BAK-12 · 05 end · APPROACH END · 1,500 ft · IN SERVICE', `BAK-12 · 23 end · APPROACH END · 1,500 ft · ${g ? 'DOWN' : 'IN SERVICE'}`] } },
+    { fac: 'KONYA', icao: 'LTAN', rwy: '▶23', cls: k ? 'bad' : '', st: k ? 'WORKS until 1500Z' : 'OPEN',
+      runway: { id: '05/23', ends: ['05', '23'], active: '23', status: k ? 'SUSPENDED_WORKS' : 'OPEN',
+        line: k ? 'SUSPENDED WORKS by LC 1300Z — resurfacing, expect 1500Z' : null, gear: [] } },
+    { fac: 'RAMAT DAVID', icao: 'LLRD', rwy: '▶33', cls: '', st: 'OPEN', runway: { id: '15/33', ends: ['15', '33'], active: '33', status: 'OPEN', gear: [] } },
+    { fac: 'AKROTIRI', icao: 'LCRA', rwy: '▶28', cls: '', st: 'OPEN', runway: { id: '10/28', ends: ['10', '28'], active: '28', status: 'OPEN', gear: [] } },
+  ];
+}
+
+function card(f, mine) {
+  const r = f.runway;
+  const c = el('div', `runway-status-runway runway-status-status-${r.status.toLowerCase().replace(/_/g, '-')} detail`);
+  const h = el('div', 'runway-status-runway-header');
+  h.append(el('span', 'runway-status-runway-id', r.id));
+  const ends = el('span', 'runway-status-ends');
+  for (const e of r.ends) ends.append(el('span', e === r.active ? 'runway-status-end runway-status-end-active' : 'runway-status-end', e === r.active ? `▶ ${e} ACTIVE` : e));
+  h.append(ends, el('span', 'runway-status-badge', { OPEN: 'OPEN', SUSPENDED_WORKS: 'WORKS' }[r.status]));
+  c.append(h);
+  if (r.line) c.append(el('div', 'runway-status-line runway-status-suspension', r.line));
+  if (!r.gear.length) c.append(el('div', 'runway-status-line runway-status-gear-none', 'No arresting gear configured (SOURCE practice).'));
+  for (const g of r.gear) c.append(el('div', `runway-status-line ${/DOWN/.test(g) ? 'runway-status-gear-down' : ''}`, g));
+  if (mine) {
+    const a = el('div', 'runway-status-actions');
+    for (const b of ['Close', 'Suspend for works', 'Inspected', 'Runway change']) a.append(el('button', 'runway-status-action-btn', b));
+    c.append(a);
+  }
+  return c;
+}
+
+function drawRws() {
+  const box = $('#rws'); box.replaceChildren();
+  const mine = facOf(held());
+  const shown = [], folded = [];
+  for (const f of fields()) (f.fac === mine || f.cls ? shown : folded).push(f);
+  const line = (f) => {
+    const row = el('div', `fld ${f.cls}`);
+    row.append(el('span', 'icao', f.icao), el('span', 'rwy', `${f.fac}  ${f.rwy}`), el('span', 'st', f.st));
+    row.onclick = () => { open.rws.has(f.fac) ? open.rws.delete(f.fac) : open.rws.add(f.fac); drawRws(); };
+    box.append(row);
+    if (open.rws.has(f.fac)) box.append(card(f, f.fac === mine));
+  };
+  shown.forEach(line);
+  if (open.rwsFold) folded.forEach(line);
+  if (folded.length) {
+    const b = el('button', 'fold', open.rwsFold ? '▾ hide' : `▸ ${folded.length} more fields, all open`);
+    b.onclick = () => { open.rwsFold = !open.rwsFold; drawRws(); };
+    box.append(b);
+  }
+}
+
+// whom each Position sends pilots to (from the strip flow + topology)
+const HANDS = {
+  LC: [['GC', 'INCIRLIK Ground', 'LTAG/GND', '275.800', 'after landing'], ['AP', 'INCIRLIK Departure', 'LTAG/APP', '340.775', 'after takeoff, go-around']],
+  GC: [['LC', 'INCIRLIK Tower', 'LTAG/TWR', '360.100 / 122.100', 'at the hold short'], ['CD', 'INCIRLIK Delivery', 'LTAG/DEL', '251.150', 'no clearance yet']],
+  CTR: [['AP', 'INCIRLIK Approach', 'LTAG/APP', '340.775', 'arrivals'], ['CTR', 'ANKARA Control', 'LTAA/CTR-N', '327.000', 'next sector']],
+};
+const OWN = { LC: 'TWR 360.100 / 122.100 · ATIS 270.100', GC: 'GND 275.800 · ATIS 270.100', CTR: 'LTAA/CTR ' };
+
+function drawFrq() {
+  const box = $('#frq'); box.replaceChildren();
+  const p = held(), nov = $('#nov').checked, old = $('#old').checked;
+  if (old) box.append(el('div', 'freq-unavailable', 'SOT UNREACHABLE · values as of 1412Z'));
+  for (const [pos, name, key, mhz, when] of HANDS[p]) {
+    const row = el('div', `say${old ? ' old' : ''}`);
+    row.title = key;
+    row.append(el('span', 'who', `${pos} ${name.split(' ').pop()}`), el('span', 'mhz', mhz));
+    box.append(row);
+  }
+  const own = el('div', 'own');
+  if (p === 'CTR' && nov) { own.append(el('b', null, 'YOURS  ')); own.append(el('span', 'freq-error', 'LTAA/CTR has no value: set it')); }
+  else { own.append(el('b', null, 'YOURS  '), document.createTextNode(p === 'CTR' ? 'CTR 251.000' : OWN[p])); }
+  box.append(own);
+  if (nov && p !== 'CTR') {
+    const row = el('div', 'say miss'); row.append(el('span', 'who', 'CTR Center'), el('span', 'mhz', 'NO VALUE'));
+    box.append(row);
+  }
+  const b = el('button', 'fold', open.frqFold ? '▾ hide' : '▸ every other station (14)');
+  b.onclick = () => { open.frqFold = !open.frqFold; drawFrq(); };
+  box.append(b);
+  if (open.frqFold) box.append(el('div', 'own', 'the full list, grouped by Facility as today'));
+}
+
+const draw = () => { drawRws(); drawFrq(); };
+document.querySelectorAll('input').forEach(i => i.addEventListener('change', draw));
+draw();
+</script>
+</body>
+</html>
