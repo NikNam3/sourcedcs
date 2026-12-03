@@ -1,7 +1,8 @@
 'use strict';
 
 // The SOT collections crc-sync reads (docs/wip/DES-SSOT-P04.md §5.3), each through a collection follower
-// (sim/collection-follower.js): the DD1801 flight plans, through the reader built on them, and the airspace bookings, whose
+// (sim/collection-follower.js): the DD1801 flight plans, through the reader built on them and into the plan poster on every
+// answer (DES-V26 §3, app.js), and the airspace bookings, whose
 // last answer the calendar reads (efsp/airspace-calendar.js). The station frequencies (docs/adr/0171) are the EFSP's own
 // follower, started and stopped here with the same client. The readers exist from createApp on, so the routes can hold
 // them; the followers start with the SOT client (app/sim-wiring.js start()). Before that, and without a SOT, every
@@ -19,17 +20,18 @@ const said = (known) => JSON.stringify(known ? [known.state, known.value, known.
 
 /**
  * @param {object} [d]
+ * @param {(known: object) => void} [d.onFlightPlans] runs after every flight-plans.dd1801 answer (the plan poster, DES-V26 §3)
  * @param {() => void} [d.onBookings] runs after every bookings.airspace answer
  * @param {() => void} [d.onReference] runs after a theaters or airfields answer that says something new
  * @param {object} [d.references] a reader of src/reference-reader.js's shape to use instead of one built on start (the soak's)
  * @param {() => Array<{start: (sot: object|null) => void, stop: () => void}>} [d.followers] other followers started and
  *   stopped with these, with the same client: the EFSP's frequencies (efsp/service-frequencies.js). Read at start().
- * @returns {{flightPlans: {lookup: Function, list: Function}, bookings: () => object|null,
+ * @returns {{flightPlans: {lookup: Function, list: Function}, flightPlanAnswer: () => object|null, bookings: () => object|null,
  *   references: {theaters: () => object|null, airfields: () => object|null, refresh: () => Promise<void>},
  *   start: (sot: object|null) => void, stop: () => void}}
- *   `bookings()` is the last bookings.airspace answer (a sot-client Known), or null
+ *   `flightPlanAnswer()` and `bookings()` are the last flight-plans.dd1801 and bookings.airspace answers (a sot-client Known), or null
  */
-function createSotCollections({ onBookings = () => {}, onReference = () => {}, references: injected = null, followers = () => [] } = {}) {
+function createSotCollections({ onFlightPlans = () => {}, onBookings = () => {}, onReference = () => {}, references: injected = null, followers = () => [] } = {}) {
   let flightPlans = null;
   let bookings = null;
   let reader = injected;
@@ -51,7 +53,7 @@ function createSotCollections({ onBookings = () => {}, onReference = () => {}, r
     stop();
     if (!injected) reader = createReferenceReader({ sot, onAnswer });
     references.refresh();
-    flightPlans = followCollection({ sot, domain: 'flight-plans', item: 'dd1801' });
+    flightPlans = followCollection({ sot, domain: 'flight-plans', item: 'dd1801', onAnswer: (known) => onFlightPlans(known) });
     bookings = followCollection({ sot, domain: 'bookings', item: 'airspace', onAnswer: () => onBookings() });
     for (const follower of followers()) follower.start(sot);
   }
@@ -66,6 +68,7 @@ function createSotCollections({ onBookings = () => {}, onReference = () => {}, r
 
   return {
     flightPlans: createFlightPlanSource(flightPlanAnswer),
+    flightPlanAnswer: flightPlanAnswer.last,
     bookings: () => (bookings ? bookings.last() : null),
     references,
     start,

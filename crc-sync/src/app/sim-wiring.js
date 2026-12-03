@@ -154,12 +154,14 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
  * @param {object} d.efsp the facade: `archiver`, `resetForMission`
  * @param {(sweep: object) => void} d.archive app/archive.js
  * @param {(frames: object[]) => void} d.deliver WsHub#deliverEfsp
+ * @param {() => void} [d.postPlans] one run of the plan poster (app.js), right after the reset's own frames (DES-V26 §3.3)
  */
-function wireSessionRolls({ missionSession, efsp, archive, deliver }) {
+function wireSessionRolls({ missionSession, efsp, archive, deliver, postPlans = () => {} }) {
   missionSession.onNewSession((session) => archive(efsp.archiver.onMissionSessionChange(session)));
   missionSession.onMissionReset((session) => {
     const { frames, summary } = efsp.resetForMission(session);
     if (frames.length) deliver(frames);
+    postPlans(); // DES-V26 §3.3: a plan in its window posts again at once, not on the next tick
     log.info('mission reset: Board and per-mission state cleared', { missionSession: session.seq, sessionReason: session.reason, ...summary });
     archive(efsp.archiver.onMissionSessionChange(session));
   });

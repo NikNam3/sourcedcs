@@ -76,6 +76,7 @@ function nlaGuardFromEnv(env) {
  * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: one on the SOT's airfields answer)
  * @param {object} [deps.references] the theaters and airfields reader, src/reference-reader.js's shape (default: one on the SOT)
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
+ * @param {{now:()=>number}} [deps.wallClock] the wall clock (default WALL_CLOCK, real time); tests only
  * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
  *   (app/sim-wiring.js). An injected clock (the soak's) is not polled
  * @param {object|null} [deps.sot] the SOT client; default createSot(env) (src/sot.js) when start() runs, null without CRCSYNC_SOT_URL or SOT_KEY_CRC_SYNC
@@ -119,7 +120,7 @@ function createApp(deps = {}) {
   const atisStore   = new AtisStore();
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture, a bookings answer re-sends the calendar (both built below; called only once start() runs).
-  const collections = createSotCollections({ onBookings: () => airspaceCalendar.notify(), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies] });
+  const collections = createSotCollections({ onFlightPlans: () => postPlans(), onBookings: () => airspaceCalendar.notify(), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -132,6 +133,8 @@ function createApp(deps = {}) {
   // The mission clock (docs/adr/0079): in-game Zulu from the SOT's sim.time (sim/sim-time-poll.js, run by start()). Every EFSP
   // time a controller reads — gates, deadlines, Strip clocks, Mutation timestamps — comes from here, never from Date.now().
   const missionClock = deps.clock || new MissionClock();
+  // Wall time (docs/adr/0096): real time unless a test injects one; the plan poster's window and purge read it (DES-V26 §3.2).
+  const wallClock = deps.wallClock || WALL_CLOCK;
   // The map the mission is on (docs/adr/0085): transition altitude, and what "magnetic" means at a position on the mission date.
   // The one place a typed magnetic value becomes true, and the source of the `theater` message.
   const theaterContext = new TheaterContext({ theaters: theaterTableOf(collections.references.theaters), answer: collections.references.theaters, clock: missionClock });
@@ -155,7 +158,7 @@ function createApp(deps = {}) {
   };
   const sessionConfig = loadSessionConfig();
   const efsp = createEfsp({
-    env, facilityConfig: efspFacilityConfig, stereoRoutes, clock: missionClock, wallClock: WALL_CLOCK, nlaGuardMs: nlaGuardFromEnv(env),
+    env, facilityConfig: efspFacilityConfig, stereoRoutes, clock: missionClock, wallClock, nlaGuardMs: nlaGuardFromEnv(env),
     transitionAltFt: () => theaterContext.transitionAltFt(), currentTheater: () => theaterContext.theatre || null, locateTrack,
     paths: boardPaths,
     airfields,
@@ -197,7 +200,13 @@ function createApp(deps = {}) {
   // ── Archiving finished flights (H36, docs/adr/0082) ───────────────────────
   const archive = createArchiveSweep({ efsp, deliver: (frames) => hubLink.get().deliverEfsp(frames) });
   // A new session archives; the mission reset (H108, docs/adr/0108) clears the Board (app/sim-wiring.js).
-  wireSessionRolls({ missionSession, efsp, archive, deliver: (frames) => hubLink.get().deliverEfsp(frames) });
+  // The plan poster (DES-V26 §3) on the flight plans' kept answer: on every answer, after a mission reset, and on the
+  // `plan-post` ticker (app/tickers.js).
+  const postPlans = () => {
+    const { messages } = efsp.reconcilePlans(collections.flightPlanAnswer());
+    if (messages.length) hubLink.get().deliverEfsp(messages);
+  };
+  wireSessionRolls({ missionSession, efsp, archive, deliver: (frames) => hubLink.get().deliverEfsp(frames), postPlans });
 
   // ── The linked-frequency relay (docs/adr/0160): crc-sync's own SRS client(s), connected only while a network exists ──
   const relayService = createRelayService({
@@ -209,7 +218,7 @@ function createApp(deps = {}) {
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
-    wallClock: WALL_CLOCK, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
+    wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
     // After any EFSP delivery: the release requests that open or close by themselves (docs/adr/0174), then the obligations
     // re-evaluated at once rather than on the next 15 s sweep (docs/adr/0067). The hub does not re-enter this hook.
     onEfspChange: () => {
@@ -256,8 +265,8 @@ function createApp(deps = {}) {
   // ── Tickers (app/tickers.js) and the feed's event handlers (app/feed-handlers.js) ─────────────────────
   // Every ticker is timed (server-resources.js), the soak's included: it drives these same ticks by name.
   const tickers = buildTickers({
-    wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock: WALL_CLOCK, picture: radarPicture, monitors,
-    airportWeather, airspaceCalendar, archive, missionState, clockPolled: () => sim.polling(),
+    wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
+    airportWeather, airspaceCalendar, archive, collections, missionState, clockPolled: () => sim.polling(),
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, correlationReconciler: monitors.correlationReconciler,

@@ -378,6 +378,7 @@ function createHost(env, { stateDir }) {
         }
         if (what.has('obligationsNla')) {
           ticker['obligations-nla']();
+          ticker['plan-post'](); // DES-V26 §3: no SOT, so purges and reshifts only; it posts nothing
           reply.obligations = obligationMonitor.getAll().length;
           // H36 archiving (docs/adr/0082), as server.js runs it, guarded by
           // the traffic count. Its wall clock is the virtual Date.now.
