@@ -157,6 +157,7 @@
           <div class="fp-field" style="flex:1;min-width:120px">
             <label class="fp-label" for="fpl13b">DEPARTURE TIME (Z) <span class="fp-req">*</span></label>
             <input class="fp-input" id="fpl13b" type="text" maxlength="4" placeholder="1632" autocomplete="off">
+            <div class="fp-hint" style="margin-top:4px">Real-world UTC. Your plan goes to the controllers 45 minutes before this time.</div>
           </div>
         </div>
       </div>
@@ -263,6 +264,7 @@
       <div class="fp-msg fp-success" id="fpl1801Success" style="display:none"></div>
       <div class="fp-actions-row">
         <button class="btn btn-ghost" onclick="fpl1801Print()">PRINT PREVIEW</button>
+        <button class="btn btn-ghost" id="fpl1801AmendCancelBtn" style="display:none" onclick="fpl1801CancelAmend()">CANCEL AMEND</button>
         <button class="btn btn-primary" id="fpl1801SubmitBtn" onclick="fpl1801Submit()">SUBMIT FLIGHT PLAN</button>
       </div>
     </div>
@@ -307,6 +309,7 @@
 <script src="/js/config.js"></script>
 <script src="/js/auth.js"></script>
 <script src="/js/form1801.js"></script>
+<script src="/js/form1801-amend.js"></script>
 
 </body>
 </html>

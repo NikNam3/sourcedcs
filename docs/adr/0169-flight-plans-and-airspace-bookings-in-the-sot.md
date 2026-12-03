@@ -184,3 +184,18 @@ moved it past the released 8 (`crc-desktop-v2.3.2`), and a number ahead of the r
 - **The deploy needs a client release** (protocol 9, the same one phase 3 needs). Until it ships, the deploy gate
   holds the old crc-sync, whose plan and booking pulls then find nothing (the routes are gone). It fails closed.
 - The next ADR in the SSOT series (phase 5) is 0170.
+
+## Amendment (2026-12-03): amend a plan in one change
+
+`docs/wip/DES-V26.md` §3. A pilot who changed a filed plan had to delete it and file again, and a reader following
+the topic saw the delete as a cancellation. `flight-plans.dd1801` takes a third change:
+
+- `amend {id, plan}`: the plan gets the `file` field rules and replaces the stored fields in one transaction. The
+  record keeps its `id`, `submittedBy`, `submittedAt` and `status`, and gets `amendedAt` (wall time). An unknown id
+  is 404; an `aircraftId` another plan holds is 409 (its own callsign is no conflict, and the old one is free again).
+  The event is `{op: 'amend', id}` with the same id; the result is `{id}`.
+- sourcedcs-web: `PUT /api/fpl1801/:id` reads the plan, checks owner, controller or admin (DELETE's rule), then
+  sends `amend` with the plan's own filer, and answers the re-read plan. An `OLD` read is 503. The page's AMEND
+  button on each of the pilot's own plans loads it into the form, whose SUBMIT then amends.
+
+Refiling no longer needs delete + file; §1's `delete` stays for a cancelled flight.

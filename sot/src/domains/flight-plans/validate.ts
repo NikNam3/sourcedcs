@@ -1,10 +1,12 @@
 // The dd1801 item's body checks (DES-SSOT-P04 §5.1). A filed plan gets the field rules sourcedcs-web's
 // routes/fpl1801.js POST had, verbatim: the same lengths, upper-casing, defaults and required fields. The SOT sets
-// id, submittedAt and status in apply, so a body's values for them are ignored.
+// id, submittedAt and status in apply, so a body's values for them are ignored. An amend (DES-V26 §3) carries a
+// plan checked the same way and the id it replaces; apply keeps the stored filer and filing time.
 
 export type FiledPlan = Record<string, unknown> & { aircraftId: string; submittedBy: { sub: string; name: string } };
 
-export type FlightPlanChange = { op: 'file'; plan: FiledPlan } | { op: 'delete'; id: number };
+export type FlightPlanChange =
+  { op: 'file'; plan: FiledPlan } | { op: 'amend'; id: number; plan: FiledPlan } | { op: 'delete'; id: number };
 
 type Checked = { ok: true; value: FlightPlanChange } | { ok: false; detail: string };
 
@@ -80,19 +82,25 @@ function checkPlan(b: Record<string, unknown>): { ok: true; plan: FiledPlan } | 
   return { ok: true, plan };
 }
 
+function checkId(id: unknown): id is number {
+  return typeof id === 'number' && Number.isInteger(id) && id >= 1;
+}
+
 export function validateFlightPlanChange(body: unknown): Checked {
   if (!isObject(body)) return { ok: false, detail: 'body must be an object' };
-  if (body.op === 'file') {
+  if (body.op === 'file' || body.op === 'amend') {
+    const { id } = body;
+    if (body.op === 'amend' && !checkId(id)) return { ok: false, detail: 'id must be a positive integer' };
     if (!isObject(body.plan)) return { ok: false, detail: 'plan must be an object' };
     const checked = checkPlan(body.plan);
-    return checked.ok ? { ok: true, value: { op: 'file', plan: checked.plan } } : checked;
+    if (!checked.ok) return checked;
+    if (body.op === 'file') return { ok: true, value: { op: 'file', plan: checked.plan } };
+    return { ok: true, value: { op: 'amend', id: id as number, plan: checked.plan } };
   }
   if (body.op === 'delete') {
     const { id } = body;
-    if (typeof id !== 'number' || !Number.isInteger(id) || id < 1) {
-      return { ok: false, detail: 'id must be a positive integer' };
-    }
+    if (!checkId(id)) return { ok: false, detail: 'id must be a positive integer' };
     return { ok: true, value: { op: 'delete', id } };
   }
-  return { ok: false, detail: "op must be 'file' or 'delete'" };
+  return { ok: false, detail: "op must be 'file', 'amend' or 'delete'" };
 }

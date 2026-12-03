@@ -26,6 +26,31 @@ export async function insertPlan(
   return { inserted: false, existingId: Number(found.id) };
 }
 
+// Replaces plan id's fields with the record's, keeping the stored submittedBy, submittedAt and status. When it
+// does not, existingId is null for no such plan, else the id of the other plan that holds the record's callsign. A
+// plan filed with that callsign between the check and the update fails on the unique index (the database error).
+export async function updatePlan(
+  tx: Db,
+  id: number,
+  record: PlanRecord,
+): Promise<{ updated: true } | { updated: false; existingId: number | null }> {
+  const found = await tx.query('select id from sot_flight_plans.plans where id = $1 for update', [id]);
+  if (found.rows.length === 0) return { updated: false, existingId: null };
+  const held = await tx.query<{ id: unknown }>(
+    'select id from sot_flight_plans.plans where aircraft_id = $1 and id <> $2',
+    [record.aircraftId, id],
+  );
+  const other = held.rows[0];
+  if (other !== undefined) return { updated: false, existingId: Number(other.id) };
+  await tx.query(
+    'update sot_flight_plans.plans set aircraft_id = $2, record = $3::jsonb || jsonb_build_object(' +
+      "'submittedBy', record->'submittedBy', 'submittedAt', record->'submittedAt', 'status', record->'status') " +
+      'where id = $1',
+    [id, record.aircraftId, JSON.stringify(record)],
+  );
+  return { updated: true };
+}
+
 // Deletes the given ids and answers the ones that were there, in id order.
 export async function deletePlans(tx: Db, ids: readonly number[]): Promise<number[]> {
   const { rows } = await tx.query<{ id: unknown }>(

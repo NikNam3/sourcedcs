@@ -384,31 +384,34 @@ function fpl1801Submit() {
     return;
   }
 
+  /* A new filing, or an amend of the plan loaded by AMEND (form1801-amend.js). */
+  var target = fpl1801SubmitTarget();
   btn.disabled    = true;
-  btn.textContent = 'SUBMITTING...';
+  btn.textContent = target.busy;
 
-  fetch('/api/fpl1801', {
-    method:  'POST',
+  fetch(target.url, {
+    method:  target.method,
     headers: authHeaders(currentToken, { 'Content-Type': 'application/json' }),
     body: JSON.stringify(result.data),
   })
   .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, body: j }; }); })
   .then(function(res) {
     btn.disabled    = false;
-    btn.textContent = 'SUBMIT FLIGHT PLAN';
+    fpl1801ShowAmendMode();
     if (!res.ok) {
       errEl.textContent   = res.body.error || 'Submission failed.';
       errEl.style.display = '';
       return;
     }
-    okEl.textContent   = 'Flight plan FPL-' + res.body.id + ' submitted successfully.';
+    okEl.textContent   = 'Flight plan FPL-' + res.body.id + ' ' + target.done + ' successfully.';
+    fpl1801CancelAmend();
     okEl.style.display = '';
     fpl1801LoadPlans();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   })
   .catch(function() {
     btn.disabled    = false;
-    btn.textContent = 'SUBMIT FLIGHT PLAN';
+    fpl1801ShowAmendMode();
     errEl.textContent   = 'Network error — please try again.';
     errEl.style.display = '';
   });
@@ -484,7 +487,10 @@ function fpl1801RenderPlans() {
         '<div class="fp-plan-callsign">' + esc(p.aircraftId || '&mdash;') + '</div>' +
         '<div class="fp-plan-route">' + route + (speed ? ' &middot; ' + esc(speed) : '') + '</div>' +
       '</div>' +
-      '<span class="fp-plan-status fp-plan-status--' + esc(status) + '">' + esc(status.toUpperCase()) + '</span>' +
+      '<div style="display:flex;gap:8px;align-items:center">' +
+        fpl1801AmendButtonHTML(p) +
+        '<span class="fp-plan-status fp-plan-status--' + esc(status) + '">' + esc(status.toUpperCase()) + '</span>' +
+      '</div>' +
     '</div>';
   }).join('');
 }
@@ -543,6 +549,7 @@ function fpl1801DeletePlan(id) {
   .then(function(res) {
     if (!res.ok) { alert(res.body.error || 'Delete failed.'); return; }
     fpl1801AllPlans = fpl1801AllPlans.filter(function(p) { return p.id !== id; });
+    if (fpl1801AmendingId === id) fpl1801CancelAmend();
     fpl1801CloseDetail();
     fpl1801RenderPlans();
   })
