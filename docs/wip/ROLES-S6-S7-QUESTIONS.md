@@ -1,5 +1,22 @@
 # Roles slices 6 and 7: questions held for the human (2026-12-03)
 
+## Status when the human returns (2026-12-03, supervisor)
+
+- **Slices 6 and 7 are built on `roles-s7`** (= `roles-s6` [server + client] + `roles-s7-proof` + the finishing lane +
+  the e2e fixes), 36+ commits on top of local `main`. **Nothing is merged into main, nothing pushed.** Branches:
+  `roles-s6-server`, `roles-s6-client`, `roles-s6`, `roles-s7-proof`, `roles-s7`, each in a worktree `../sourcedcs-<branch>`.
+- **R1 gates on `roles-s7`, all green:** crc-sync 3442/0, crc-desktop 2082/0, freeze 59/59 (re-recorded once in slice 6,
+  snapshot keys only), walk depth 4, soak:selfcheck, property tests at 200 runs, no `todo:` in the proof files,
+  `wire:record` no change (protocol 10, v2.4.0 shipped 9), sharded Playwright 313/316 (3 skipped = two-towers without
+  its fixtures), two-towers with `E2E_FACILITY_FIXTURES` 3/3.
+- **19 e2e tests failed on local `main` too** (stale since slices 1-5 and DES-RELEASE-2/the RADIO removal, never run);
+  fixed on `roles-s7` as spec changes only, no app regression found.
+- **R2 (prod `state/`, read only):** no facility, carrier or airspace copy, no `efsp-frequencies.json`, no
+  `CRCSYNC_EFSP_FACILITY_CONFIG_PATH*` (count 0). `efsp-board.json` is there (the release deletes it, RUNBOOK).
+  `origin/main` has not moved; local `main` is 146 ahead.
+- **Waiting on you:** the questions below (defaults taken everywhere); the merge `roles-s7` -> `main`; R3 (option a or b,
+  question 3); R4 (push, Board backup/deletion, the `crc-desktop-v2.5.0` tag, question 4), each step with your go.
+
 The human is away; each question carries the default the lanes go on with. Nothing is merged into main or pushed
 until the human reports back.
 
