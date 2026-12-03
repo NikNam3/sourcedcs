@@ -6,6 +6,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { slot } from './helpers/wire-slots.mjs';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // The server half of the EFSP UI catalogue (docs/ui-findings/) — the findings
 // whose cause turned out to be in crc-sync rather than in the panel:
@@ -23,7 +24,7 @@ import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers
 
 const paths = withPaths('efsp-ui-findings-test-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({}));
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 

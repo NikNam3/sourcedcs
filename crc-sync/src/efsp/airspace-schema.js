@@ -393,6 +393,7 @@ function loadStandingList({ paths = statePaths('efsp-airspaces.json', process.en
   const out = {};
   for (const [theater, list] of Object.entries(onDisk)) {
     if (theater === '_comment') continue; // the file's note to the human (ADR 0125), not a theater
+    if (theater === 'fallbackFacility') continue; // the jurisdiction fallback (airspace/fallback-facility.js), not a theater
     if (!Array.isArray(list)) throw new Error(`[efsp-airspace-schema] ${paths.read}: theater ${theater} must hold an array of airspace definitions`);
     const seen = new Set();
     out[theater] = list.map((def) => {

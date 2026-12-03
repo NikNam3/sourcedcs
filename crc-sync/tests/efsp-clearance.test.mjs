@@ -5,12 +5,13 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0058 — the flight's assigned altitude and heading, on the flight data.
 
 const paths = withPaths('efsp-clearance-test-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({}));
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { FlightDataStore, parseAltitudeFt, parseHeadingDeg } = await import('../src/efsp/flight-data-store.js');

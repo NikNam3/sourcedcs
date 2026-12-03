@@ -8,12 +8,13 @@ import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
 import { fakeSot } from './helpers/fake-sot.mjs';
 import { until } from './helpers/wait.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* docs/adr/0133's hard rule: a running crc-sync never asks DCS (or the web) for terrain. The cache is built only by the
  * human-run command in tools/terrain/; the server reads the file at mission load and serves it to clients. */
 
 const paths = withPaths('terrain-no-dcs-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 const cacheDir = paths.env.CRCSYNC_TERRAIN_CACHE_DIR;
 
 const { createApp } = await import('../src/app.js');

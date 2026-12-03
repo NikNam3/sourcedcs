@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* ADR 0111: Divert. The destination decides the strip type; same Strip, same flight data; an audited amendment; refused for
  * departures and while an exchange is open; undone within 10 s. Walked the way pilots disturb it: diverted back, diverted
@@ -19,7 +20,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_METRICS_PATH: 'metrics.json',
   CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: 'instrumentation.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { crew, hold, freshEfsp, act, mustAct, advance, DEPARTURE_FLIGHT_DATA, airborneDeparture, handedToCenter } = await import('./helpers/efsp-scenario.mjs');

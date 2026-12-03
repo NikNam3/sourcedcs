@@ -7,6 +7,7 @@ import WsHub from '../src/ws-hub.js';
 import TrackStore from '../src/tracks.js';
 import CollaborativeStore from '../src/collab-store.js';
 import { fakeWs } from './helpers/ws.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0112: the PAR sample goes to the sessions signed on to the Position that owns the Strip on final, and nobody
 // else; a session that loses it gets one empty frame. Then the whole path on a real EFSP: an arrival AP hands to
@@ -19,7 +20,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { ParMonitor } = await import('../src/surveillance/par-monitor.js');

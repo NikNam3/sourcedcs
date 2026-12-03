@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // SetEat (docs/adr/0137, live test U22): the Marshal assigns one holding flight an EAT by hand (CV NATOPS 6.4.2 item 6, 6.4.4:
 // marshal control ASSIGNS the EAT; 6.4.5: one minute apart "unless weather or operating circumstances dictate otherwise"). The
@@ -16,7 +17,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { freshEfsp, mustAct, carrierAct, mustCarrierAct } = await import('./helpers/efsp-scenario.mjs');

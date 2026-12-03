@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { slot } from './helpers/wire-slots.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // The carrier flow on the wire (docs/adr/0156): a launch from the deck to the Marshal, a recovery from the stack to the
 // drop in each Case, Back to stack, Abort to the Case II/III stack, the Case as broadcast state, and the whole thing
@@ -16,7 +17,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { hold, freshEfsp, act, mustAct, carrierAct, mustCarrierAct, advance, recoveryCheckIn, launchOnDeck } = await import('./helpers/efsp-scenario.mjs');

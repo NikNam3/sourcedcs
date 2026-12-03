@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // ADR 0100's scenarios (U1–U23), driven through createEfsp() + handleMessage (the real composition root and wire
 // path), with an injected wall clock for the 10 s window (no sleeps, except the NLA's 400 ms double-tap guard).
@@ -15,7 +16,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { controlInvariantRefusal } = (await import('../src/efsp/board/ops/undo.js')).default;

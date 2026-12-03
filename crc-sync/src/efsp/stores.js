@@ -21,6 +21,7 @@
 
 const { FlightDataStore } = require('./flight-data-store');
 const { AirspaceStore } = require('./airspace-store');
+const { fallbackOwners } = require('./airspace/fallback-facility');
 const { CorrelationStore } = require('./correlation-store');
 const { MarsaStore } = require('./marsa-store');
 const { RunwayStatusStore } = require('./runway-status-store');
@@ -103,7 +104,7 @@ const REGISTRY = [
     // The airspace REGISTRY (docs/adr/0098): definitions per theater and their state, one store for every Facility,
     // like flightDataStore. An airspace is a theater entity that NAMES its controlling Facility rather than being
     // replicated into each one, so there is no D13 replication question: the record has one home.
-    build: ({ clock, currentTheater, facilities, stores, facilityConfig, mutationLog, permissionRules, hulls }) => {
+    build: ({ clock, currentTheater, facilities, stores, facilityConfig, mutationLog, permissionRules, hulls, fallbackFacilityId }) => {
       // The Strips working an AREA: non-DROPPED Strips whose `airspaceEntry` names it, on any Facility's Board.
       const occupantsFor = (airspaceId) => {
         const out = [];
@@ -133,6 +134,8 @@ const REGISTRY = [
       };
       return new AirspaceStore({
         clock, mutationLog, currentTheater, occupantsFor, routeOccupancyFor,
+        // The jurisdiction fallback (airspace/fallback-facility.js), checked at start-up; its owners read lazily.
+        fallbackFacilityId, fallbackOwners: () => fallbackOwners(fallbackFacilityId, facilityConfig),
         facilityLookup: {
           hasFacility: (id) => facilityConfig.getFacilityIds().includes(id),
           positionsOf: (id) => (facilityConfig.getFacilityIds().includes(id) ? facilityConfig.getPositionSet(id) : []),

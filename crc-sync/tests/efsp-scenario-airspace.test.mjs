@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // Airspace sorties — the MOA and range work a squadron actually does.
 // Its own file, and its own snapshot path, because airspace state is durable
@@ -20,7 +21,7 @@ for (const [k, v] of Object.entries({
 // One airspace per scenario that needs a clean starting state, plus the two
 // shapes that matter: a block with no control of its own (owned by the Center
 // that owns the airspace it sits in) and a range with its own tower.
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   { airspaceId: 'MOA-EAST', name: 'East MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 134.25 },
   // A restricted area with published vertical limits — the altitude-block case.
   { airspaceId: 'D-12', name: 'Danger 12', type: 'RESTRICTED', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 135.5, altLowerFt: 5000, altUpperFt: 28000 },
@@ -32,7 +33,7 @@ fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test:
   { airspaceId: 'RANGE-DENY', name: 'Deny Range', type: 'RESTRICTED', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', usingPositionId: 'DENY_RANGE', controlFrequencyMhz: 284.0 },
   // docs/adr/0144: a prohibited area, always in force.
   { airspaceId: 'P-NORTH', name: 'North Prohibited', type: 'PROHIBITED', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 138.0 },
-] }));
+] } }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

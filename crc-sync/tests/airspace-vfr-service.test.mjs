@@ -21,12 +21,14 @@ const lookup = {
   facilityOfPosition: (p) => Object.keys(FACILITIES).find(f => FACILITIES[f].includes(p)) || null,
   hasHull: (id) => id === 'CVN-72',
 };
+// The shipped fallback (efsp-airspaces.json fallbackFacility): CENTER, owned by its CTR.
+const FALLBACK = { fallbackFacilityId: 'CENTER', fallbackOwners: () => ['CTR'] };
 // The rows are keyed by role (DES-ROLES §4.2): the shipped files' roles, the same as the ids for these Positions.
 const { roleOf: shippedRoleOf } = require('../src/efsp/facility-config.js').createFacilityConfig();
 const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { role: shippedRoleOf(id), familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
 
 function registry(defs = SYRIA) {
-  const store = new AirspaceStore({
+  const store = new AirspaceStore({ ...FALLBACK,
     currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf },
     hullPosition: () => ({ lat: 36.3, lon: 34.6, found: true }),
   });

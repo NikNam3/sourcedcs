@@ -7,6 +7,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { writeFacility } from './helpers/fixture-facilities.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-consol-cross-facility-'));
 for (const [k, v] of Object.entries({
@@ -15,7 +16,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 writeFacility(process.env.CRCSYNC_EFSP_FACILITY_DIR, {
   facility: 'TESTAPP', displayOrder: 6, positions: ['TA_LC', 'TA_AP'],

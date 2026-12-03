@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* §10.5's P-time chain through the real board (docs/adr/0073).
  *
@@ -22,7 +23,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
   CRCSYNC_EFSP_STEREO_ROUTES_PATH: 'stereo.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 fs.writeFileSync(process.env.CRCSYNC_EFSP_STEREO_ROUTES_PATH, '[]');
 
 const { createEfsp } = await import('../src/efsp/index.js');

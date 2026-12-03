@@ -6,6 +6,7 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { slot } from './helpers/wire-slots.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0081 (L27): the non-Board paths are idempotent by clientMutationId
 // (L6's F13), and every efsp-board-delta names its Board lifetime (F2).
@@ -19,9 +20,9 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   { airspaceId: 'MOA-RPLY', name: 'Replay MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 134.25 },
-] }));
+] } }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { ReplayCache } = await import('../src/efsp/sync/replay-cache.js');

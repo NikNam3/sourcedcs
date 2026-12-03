@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
 import { hold } from './helpers/efsp-scenario.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const paths = withPaths('efsp-release-position-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES });
 fs.mkdirSync(paths.file('facilities'), { recursive: true });
-fs.writeFileSync(paths.file('airspaces.json'), '{}');
+fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const base = (facility, displayOrder, roles, bays) => {
   const ids = Object.keys(roles);

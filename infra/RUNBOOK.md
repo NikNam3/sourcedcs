@@ -495,6 +495,11 @@ their Positions, roles and topology from the snapshot.
   to it are yours to carry over. A name no loaded file has stops start-up, with the file and the reason in the log.
 - **Racks.** The Racks of a Bay a controller creates a Strip in must be named `main` for now: the client sends
   `rackId: 'main'` (deferred).
+- **The jurisdiction fallback.** `efsp-airspaces.json` names, at its top level, the Facility whose airspace is everything
+  no jurisdiction area covers: `"fallbackFacility": "CENTER"` (shipped). Its Positions of role `CTR` own it; `null` makes
+  it nobody's (control then waits at the boundary). The key is required: a missing or malformed value, a Facility no file
+  has, `RANGES`, or a Facility with no `CTR` Position stops start-up, with the file and the key in the log. A
+  `state/efsp-airspaces.json` copy replaces the shipped list whole, so it needs the key too (prod has no copy).
 - **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together. A directory copy
   replaces only the shipped file of the same name.
   - A Facility whose file is only in the facility directory: delete the file and run `docker compose restart
@@ -628,7 +633,8 @@ Ship crc-desktop and the crc-sync image together, as always. Strict state again 
      says Class C. After the deploy `AP` opens it in the AIRSPACE panel, **Edit…**, CLASS *none (unclassified)*, VFR
      SERVICE *IFR separated*; or reset the Board. `LTAG-CZ` needs nothing (it stays Class D).
    - **`CVN-72-CCA` stays "Class E"** the same way (ADR 0145 lane, H173 VQ-B: unclassified, ADVISORY). A carrier Position
-     edits it: CLASS *none (unclassified)*, VFR SERVICE *advisory*; or reset the Board. CENTER's fallback is code: nothing to do.
+     edits it: CLASS *none (unclassified)*, VFR SERVICE *advisory*; or reset the Board. CENTER's fallback is code: nothing to do
+     (since roles slice 6 it is `fallbackFacility` in `efsp-airspaces.json`).
    - **Correlation `confidence`** (ADR 0142 removed it) is still accepted on restore and dropped, so the deployed Board
      survives. That allowance goes at the next Board reset (v3 backlog); nothing to do now.
 2. **`efsp-facility-incirlik.json`**, if one exists: a copy naming `RSU` or the `rsu-pattern` Bay stops start-up (there is

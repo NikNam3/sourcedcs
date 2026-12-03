@@ -11,6 +11,7 @@ import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers
 import { testfield, generatedFacilities, departureBays, centerFacility, writeFacility } from './helpers/fixture-facilities.mjs';
 import { crew, act, mustAct, steppedWallClock, lapseNlaGuard, DEPARTURE_FLIGHT_DATA } from './helpers/efsp-scenario.mjs';
 import { giveFrequencies } from './helpers/frequency-answer.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const require = createRequire(import.meta.url);
 const { createEfsp } = require('../src/efsp/index.js');
@@ -22,7 +23,7 @@ const tf = (overrides) => testfield({ bays: departureBays('TF'), ...overrides })
 /** A fresh EFSP over the shipped files plus `fixtures`, everyone in `staffed` (Position -> Facility) signed on. */
 function world(fixtures, staffed) {
   const paths = withPaths('efsp-departure-handoff-', { ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES });
-  fs.writeFileSync(paths.file('airspaces.json'), '{}');
+  fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
   for (const f of fixtures) writeFacility(paths.file('facilities'), f);
   const wallClock = steppedWallClock();
   const efsp = createEfsp({ env: paths.env, facilityConfig: createFacilityConfig({ env: paths.env }), wallClock });

@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
 import { shippedNlaCtx, nlaCtxFrom } from './helpers/nla-ctx.mjs';
 import { crew, act, mustAct, steppedWallClock, lapseNlaGuard, DEPARTURE_FLIGHT_DATA } from './helpers/efsp-scenario.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const require = createRequire(import.meta.url);
 const nla = require('../src/efsp/nla.js');
@@ -59,7 +60,7 @@ fs.mkdirSync(paths.file('facilities'), { recursive: true });
 for (const config of [TESTFIELD, TWOGC]) {
   fs.writeFileSync(path.join(paths.file('facilities'), `efsp-facility-${config.facility.toLowerCase()}.json`), JSON.stringify(config));
 }
-fs.writeFileSync(paths.file('airspaces.json'), '{}');
+fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 const facilityConfig = createFacilityConfig({ env: paths.env });
 const everyoneStaffed = { isStaffed: () => true, consolidatedAt: () => null };
 

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import WsHub from '../src/ws-hub.js';
 import TrackStore from '../src/tracks.js';
 import CollaborativeStore from '../src/collab-store.js';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const require = createRequire(import.meta.url);
 const families = require('../src/efsp/wire/families');
@@ -49,7 +50,7 @@ test('each of the seven mutation families\' gate refusal is logged once, with it
     CRCSYNC_EFSP_TRAFFIC_COUNT_PATH: 'traffic-count.jsonl', CRCSYNC_EFSP_METRICS_PATH: 'metrics.json',
     CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: 'instrumentation.json',
   })) process.env[k] = path.join(tmpDir, v);
-  fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+  fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
   const { createEfsp } = await import('../src/efsp/index.js');
   const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
   const { createEfspInstrumentation } = await import('../src/efsp/metrics.js');

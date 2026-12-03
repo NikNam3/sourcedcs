@@ -6,11 +6,12 @@ import os from 'node:os';
 import path from 'node:path';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // GET /api/client-config (MAPKEY): the MapTiler key the client draws with. Same temp-dir setup as app-boot.test.mjs.
 const paths = withPaths('client-config-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined, CRCSYNC_MAPTILER_KEY: undefined, CRCSYNC_MAPTILER_CLIENT_KEY: undefined } }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 

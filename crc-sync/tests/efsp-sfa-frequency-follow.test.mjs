@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* An SFA frequency Rack IS the flight's frequency (docs/adr/0117, sfa.js): a Strip on `ap-sfa`'s freq-2 is a flight on
  * 233.1. Anything else that rewrites the working frequency — an airspace approval (the briefing's small-items row,
@@ -16,12 +17,12 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   // A range AP controls, on its own frequency (not in the SFA pool).
   { airspaceId: 'RANGE-SOUTH', name: 'South A/G Range', type: 'RESTRICTED', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', usingPositionId: 'SOUTH_RANGE', controlFrequencyMhz: 283.5 },
   // One whose working frequency happens to be an SFA pool frequency (freq-4, 235.1).
   { airspaceId: 'MOA-POOL', name: 'Pool MOA', type: 'MOA', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', workingFrequencyMhz: 235.1 },
-] }));
+] } }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { freshEfsp, mustAct } = await import('./helpers/efsp-scenario.mjs');

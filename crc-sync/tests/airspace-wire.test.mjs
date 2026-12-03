@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // The registry through createEfsp(): the wire family, the service path, persistence, start-up (ADR 0098 §4, §9, §10).
 
@@ -34,7 +35,7 @@ let theater = THEATER;
 const start = () => createEfsp({ currentTheater: () => theater, facilityConfig });
 const reset = ({ standing = {}, keepBoard = false } = {}) => {
   theater = THEATER;
-  fs.writeFileSync(STANDING, JSON.stringify(standing));
+  fs.writeFileSync(STANDING, airspaceFile({ fallbackFacility: 'CENTER', theaters: standing }));
   if (!keepBoard) fs.rmSync(BOARD, { force: true });
   if (!keepBoard) fs.rmSync(LOGFILE, { force: true });
 };
@@ -209,7 +210,7 @@ test('the standing list seeds once per id: a seeded id deleted stays gone across
   svc(efsp, { airspaceId: 'MOA-1', baseDefRev: 1, op: { kind: 'DeleteAirspace' } });
   efsp = start();
   assert.equal(efsp.airspaceStore.getAirspace('MOA-1'), null, 'not resurrected');
-  fs.writeFileSync(STANDING, JSON.stringify({ [THEATER]: [MOA, { ...MOA, airspaceId: 'MOA-2', name: 'Second' }] }));
+  fs.writeFileSync(STANDING, airspaceFile({ fallbackFacility: 'CENTER', theaters: { [THEATER]: [MOA, { ...MOA, airspaceId: 'MOA-2', name: 'Second' }] } }));
   efsp = start();
   assert.deepEqual(efsp.airspaceStore.getAll().map(a => a.airspaceId), ['MOA-2'], 'a later addition lands');
 });
@@ -217,7 +218,8 @@ test('the standing list seeds once per id: a seeded id deleted stays gone across
 test('a standing-list definition that does not validate stops start-up, naming the theater and the id', () => {
   reset({ standing: { Syria: [{ ...MOA, controllingPositionId: 'NOBODY' }] } });
   assert.throws(start, /theater Syria.*MOA-1: NOBODY is not a Position of CENTER/);
-  reset({ standing: [] });
+  reset();
+  fs.writeFileSync(STANDING, '[]'); // the pre-0098 array shape, written raw
   assert.throws(start, /object keyed by theater/);
 });
 

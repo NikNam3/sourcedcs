@@ -29,7 +29,6 @@ const ALLOW = {
 };
 // file (relative to src/efsp, or 'panels/efsp/<rel>' for the client) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {
-  'airspace/jurisdiction.js': [1, 6],    // FALLBACK_FACILITY_ID = 'CENTER'
   // The client (slice 4 extended the scan; slice 5 cleared the carrier panels, DES-ROLES §4.3a): the derived Facility's
   // id goes with the Facility kinds (slice 6, §4.3).
   'panels/efsp/airspace-draft.js': [1, 6],          // home !== 'RANGES'

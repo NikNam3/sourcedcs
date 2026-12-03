@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { slot } from './helpers/wire-slots.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* docs/adr/0130 (decisions H153): the PAR controller sets an approach's TDZE, TCH, decision height and glidepath angle at run
  * time. The values ride the runway-status record (one per runway end, server-held, so every PAR scope and the monitor agree):
@@ -17,7 +18,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const par = (await import('../src/surveillance/par.js')).default;
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // The mission reset (docs/adr/0108, decisions.md H108): the SOT's sim.mission says when a mission rolled and whether the Board
 // is cleared (`reset`); crc-sync follows it (mission-session.js `apply`). createApp with a fake gRPC client, so the real wiring
@@ -29,7 +30,7 @@ function wipeState() {
     if (k === 'CRCSYNC_CONFIG_DIR' || k === 'CRCSYNC_TERRAIN_CACHE_DIR' || k.startsWith('CRCSYNC_EFSP_FACILITY')) continue;
     fs.rmSync(path.join(tmpDir, v), { force: true });
   }
-  fs.writeFileSync(path.join(tmpDir, APP_PATHS.CRCSYNC_EFSP_AIRSPACES_PATH.split('/').pop()), '{}');
+  fs.writeFileSync(path.join(tmpDir, APP_PATHS.CRCSYNC_EFSP_AIRSPACES_PATH.split('/').pop()), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 }
 
 /** An app on a fake gRPC client, started, with every frame it delivers captured. */

@@ -5,6 +5,7 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // End-to-end sortie walks — creation through DROPPED, across Facility
 // boundaries, for the two flights the system is actually meant to run:
@@ -31,7 +32,7 @@ const tmpDir = paths.dir;
 // an air-to-ground range with its own control tower and frequency. Written
 // before the imports below, because facility-config derives the RANGES
 // Facility's Position set from this at require time.
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test: [
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: { Test: [
   {
     airspaceId: 'MOA-EAST', name: 'East MOA', type: 'MOA',
     controllingFacilityId: 'CENTER', controllingPositionId: 'CTR',
@@ -55,7 +56,7 @@ fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, JSON.stringify({ Test:
     controllingFacilityId: 'CENTER', controllingPositionId: 'CTR',
     workingFrequencyMhz: 139.5,
   },
-] }));
+] } }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();

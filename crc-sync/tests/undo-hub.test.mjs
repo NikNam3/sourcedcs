@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fakeWs } from './helpers/ws.mjs';
+import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0100 §6 at the hub (S-UNDO0): an Undo's `efsp-undo-voided` goes, after the round trip's broadcasts, to
 // the sessions signed on to the voided Position and to nobody else, and respects the read scope (docs/adr/0080).
@@ -15,7 +16,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, '{}');
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const WsHub = (await import('../src/ws-hub.js')).default;
 const TrackStore = (await import('../src/tracks.js')).default;
