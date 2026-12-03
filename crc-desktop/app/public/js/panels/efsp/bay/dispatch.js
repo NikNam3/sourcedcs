@@ -1,6 +1,6 @@
 'use strict';
 import { isWithinDoubleTapWindow } from '../efsp-nla.js';
-import { getEfspBays, getEfspCorrelationForStrip, getEfspMarsa, getEfspNonOwnerBlockWrites, getEfspRunwayStatus, getEfspStrip } from '../efsp-state.js';
+import { getEfspBays, getEfspCorrelationForStrip, getEfspMarsa, getEfspNonOwnerBlockWrites, getEfspStrip } from '../efsp-state.js';
 import { getActingPositions, sendEfspCorrelationMutation, sendEfspMarsaMutation, sendEfspMutation } from '../efsp-ws.js';
 import { _isRejectedCoordinationReplica } from './coordination-rules.js';
 import { withWantedFlags, writeFlag } from '../flag-writer.js';
@@ -176,20 +176,12 @@ export function _dispatchGesture(strip, gestureFn, ...extraArgs) {
   return actingPositionId; // truthy only when dispatched — what the gesture metric counts (docs/adr/0072)
 }
 
-/** The first configured Bay for a Position — used as the transfer landing spot when the drop target is a Position tab rather than a specific Bay tab. crc-sync's facility-config.js Bay ordering intentionally puts each Position's "entry" Bay first (e.g. CD's Pending Clearance, GC's Pushback). */
-export function _defaultBayFor(positionId) {
-  return getEfspBays().find(b => b.positionId === positionId) || null;
-}
-
 /**
- * The Rack a drop on a Bay or Position tab lands in: the Bay's only Rack; `byRule` on a Bay the server places by rule (a
- * runway queue, the SFA frequencies), and the op names none; else a refusal naming the Racks (rack-pick.js tabDropRack).
- * The drop on a Rack itself names its Rack.
+ * The Rack a drop on a Bay tab lands in: the Bay's only Rack; of several, `byRule` and the op names none, for crc-sync's
+ * rule (rack-pick.js tabDropRack); an unknown Bay or one with no Rack, a refusal. The drop on a Rack names its Rack.
  * @returns {{rackId:string}|{byRule:true}|{refused:string, choices:string[]}}
  */
 export function _tabDropRackFor(bayOrId) {
   const bay = typeof bayOrId === 'string' ? getEfspBays().find(b => b.bayId === bayOrId) || { bayId: bayOrId, rackIds: [] } : bayOrId;
-  const record = bay && bay.facilityId ? getEfspRunwayStatus(bay.facilityId) : null;
-  const runwayRackIds = new Set(((record && record.runways) || []).flatMap(r => Object.values(r.rackIds || {})));
-  return tabDropRack(bay, runwayRackIds);
+  return tabDropRack(bay);
 }

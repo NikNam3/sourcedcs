@@ -662,7 +662,6 @@
   ],
   "panels/efsp/bay/dispatch.js": [
    "STRIP_CONTROL_SELECTOR",
-   "_defaultBayFor",
    "_dispatchCorrelation",
    "_dispatchGesture",
    "_dispatchHandBack",

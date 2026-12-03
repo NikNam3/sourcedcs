@@ -20,6 +20,7 @@ const { applyEfspSnapshot } = await import('../app/public/js/panels/efsp/efsp-st
 const { _tabDropRackFor, _handBackBayFor } = await import('../app/public/js/panels/efsp/bay/dispatch.js');
 
 const RUNWAY_QUEUE = { bayId: 'q', rackIds: ['rwy-05', 'rwy-23'] };
+const EFSP = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/public/js/panels/efsp');
 
 test('pickRack: the Rack the UI names when the Bay has it, else the only Rack, else a refusal naming the Racks', () => {
   assert.deepEqual(pickRack({ bayId: 'b', rackIds: ['main'] }), { rackId: 'main' });
@@ -61,36 +62,34 @@ test('Hand off to PAR: the final Bay\'s only Rack; a final Bay of several Racks 
   assert.equal(finalHandoffOp(split, 'INCIRLIK'), null);
 });
 
-const RUNWAYS = { facilityId: 'INCIRLIK', activeRunway: '23', runways: [{ runwayId: '05/23', ends: ['05', '23'], rackIds: { '05': 'rwy-05', '23': 'rwy-23' } }] };
-
-test('a drop on a tab lands in the Bay\'s only Rack; into a runway queue or the SFA frequencies the server places it', () => {
-  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays: shippedBays(), runwayStatuses: [RUNWAYS] });
+test('a drop on a Bay tab lands in the Bay\'s only Rack; of several, the server places it', () => {
+  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays: shippedBays() });
   assert.deepEqual(_tabDropRackFor('ops-proposed'), { rackId: 'main' });
   assert.deepEqual(_tabDropRackFor(shippedBays().find(b => b.bayId === 'gc-taxi-out')), { rackId: 'main' });
-  // Human ruling 2026-12-03, option b: no Rack named, the server's rule (crc-sync board/rule-rack.js) places it or refuses.
+  // Human ruling 2026-12-03, option b: no Rack named; crc-sync's rule (board/rule-rack.js) places it or refuses, and the
+  // client keeps no copy of the rule, so any Bay of several Racks is the server's to place.
   assert.deepEqual(_tabDropRackFor('lc-runway-queue'), { byRule: true });
   assert.deepEqual(_tabDropRackFor('ap-sfa'), { byRule: true });
-  assert.equal(_tabDropRackFor('no-such-bay').rackId, undefined, 'an unknown Bay names no Rack');
-  assert.equal(_tabDropRackFor('no-such-bay').byRule, undefined, 'and is not the server\'s to place');
-});
-
-test('a tab drop into a Bay of several Racks with no rule is still refused here, naming the Racks', () => {
   const bays = shippedBays().map(b => (b.bayId === 'ops-proposed' ? { ...b, rackIds: ['a', 'b'] } : b));
-  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays, runwayStatuses: [RUNWAYS] });
-  const got = _tabDropRackFor('ops-proposed');
-  assert.equal(got.byRule, undefined);
-  assert.deepEqual(got.choices, ['a', 'b']);
-  // A runway queue whose Facility has no runway status on the client has no rule to name either.
-  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays: shippedBays(), runwayStatuses: [] });
-  assert.deepEqual(_tabDropRackFor('lc-runway-queue').choices, ['rwy-05', 'rwy-23']);
+  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays });
+  assert.deepEqual(_tabDropRackFor('ops-proposed'), { byRule: true });
+  const unknown = _tabDropRackFor('no-such-bay');
+  assert.equal(unknown.rackId, undefined, 'an unknown Bay names no Rack');
+  assert.equal(unknown.byRule, undefined, 'and is not the server\'s to place');
+  assert.match(unknown.refused, /no Rack/);
 });
 
-test('tabDropRack: the only Rack, the server\'s rule on an SFA Bay or a Bay of runway Racks, else pickRack\'s refusal', () => {
-  assert.deepEqual(tabDropRack({ bayId: 'b', rackIds: ['main'] }, new Set()), { rackId: 'main' });
-  assert.deepEqual(tabDropRack({ bayId: 's', rackIds: ['f1', 'f2'], view: 'sfa-freqs' }, new Set()), { byRule: true });
-  assert.deepEqual(tabDropRack(RUNWAY_QUEUE, new Set(['rwy-05', 'rwy-23'])), { byRule: true });
-  assert.match(tabDropRack(RUNWAY_QUEUE, new Set()).refused, /q has Racks rwy-05, rwy-23/);
-  assert.match(tabDropRack(null, new Set()).refused, /no Rack/);
+test('tabDropRack: the only Rack, else the server\'s rule for several, else pickRack\'s refusal', () => {
+  assert.deepEqual(tabDropRack({ bayId: 'b', rackIds: ['main'] }), { rackId: 'main' });
+  assert.deepEqual(tabDropRack(RUNWAY_QUEUE), { byRule: true });
+  assert.deepEqual(tabDropRack({ bayId: 's', rackIds: ['f1', 'f2'], view: 'sfa-freqs' }), { byRule: true });
+  assert.match(tabDropRack({ bayId: 'b', rackIds: [] }).refused, /b has no Rack/);
+  assert.match(tabDropRack(null).refused, /no Rack/);
+});
+
+test('the client reads no runway status or Bay view to name a tab drop\'s Rack (the rule is the server\'s)', () => {
+  const src = fs.readFileSync(path.join(EFSP, 'rack-pick.js'), 'utf8') + fs.readFileSync(path.join(EFSP, 'bay/dispatch.js'), 'utf8');
+  assert.doesNotMatch(src, /sfa-freqs|getEfspRunwayStatus|rackEnds/);
 });
 
 test('a hand-back names the receiving Bay\'s only Rack, and offers none into a Bay of several', () => {
@@ -103,7 +102,6 @@ test('a hand-back names the receiving Bay\'s only Rack, and offers none into a B
 });
 
 // Code lines only: a comment may still say what a shipped Bay's Rack is called.
-const EFSP = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/public/js/panels/efsp');
 const jsUnder = (dir) => fs.readdirSync(dir, { withFileTypes: true })
   .flatMap(e => (e.isDirectory() ? jsUnder(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []));
 
