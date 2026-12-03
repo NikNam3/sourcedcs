@@ -156,3 +156,14 @@ b. LC gets HANDOFF ACCEPT on ARRIVAL, so a tower-only field takes arrivals strai
    the topology-grants refusal (slice 7). a. (default, done). b. leave CLAUDE.md to the supervisor.
 6. **The scan's scheme words**: `'ATC'` is no Position, role or Facility id, so it is not a hit and not listed; the
    list is the five files the widened scan actually hit, each word pinned to still occur there.
+
+## From the e2e fix lane
+
+1. **"ALT not filed" names a Block CD's face no longer shows.** Since aa4de7ab (CRAFT rows, human 2026-12-02) CD's
+   DEPARTURE face carries ALT = Block 21, the assigned altitude, and not Block 7 (CRUS ALT, the filed cruise altitude).
+   Mark Cleared still needs Block 7, and its refusal reads `flight plan incomplete — ALT, DEP, DEST, RTE not filed`
+   (`CLEARANCE_BLOCK_LABELS` in `crc-sync/src/efsp/authority/strip-types/departure.js` labels `requestedAltitude` "ALT").
+   A CD controller who fills the ALT on the face does not clear the refusal; the cruise altitude is only in the ▼ view.
+   Found by `l1-nla-clearance-chain.spec.js` (now fills Block 7 from the expanded view). a. (default, nothing changed)
+   leave it: a filed plan carries its altitude. b. the refusal names it CRUS ALT. c. CD's face shows CRUS ALT while it is
+   empty (a WHEN_SET-style "when missing" rule).
