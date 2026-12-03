@@ -126,7 +126,7 @@ the Facility they are for and offer the others the controller holds. The positio
 
 | One controller holds | What must hold |
 |---|---|
-| Incirlik `LC` + `CTR` | As today. A departure LC hands to CTR still needs both presses (the conversation collapses, the state changes are real). The MRU/non-ATC refusal (ADR 0025) is evaluated for the acting Position. |
+| Incirlik `LC` + `CTR` | The DEPARTED press's HANDOFF to CTR is accepted in the same Mutation (ADR 0162: the sender holds the receiver; amended 2026-12-03, see below); CHECKED_IN is still owed, the pilot does change frequency. The MRU/non-ATC refusal (ADR 0025) is evaluated for the acting Position. |
 | `LC` + `AP` (one Facility) | As today: consolidation and hat offers inside Incirlik. |
 | `KONYA_LC` + Incirlik `LC` | Two towers. Every rule takes its Facility from the acting Position or the Strip; a Konya Strip is never acted on as Incirlik `LC`. Runway status, PAR and frequencies show which field. |
 | `KONYA_LC` + `CTR` | Konya departures go to `departureHandoff`; with `KONYA_AP` unstaffed, its hat is offered to `CTR` by `consolidation` (cross-Facility), Konya's Strips stay Konya's. |
@@ -144,3 +144,11 @@ the Facility they are for and offer the others the controller holds. The positio
   defect against this ADR.
 - Until U-ROLE-POSITIONS lands, the rule for every lane is already §3 and §4: no new literal Position id in a rule, no new
   use of `DEFAULT_FACILITY_ID`, no "holds any LC" check.
+
+## Amendment (2026-12-03, the human)
+
+The holding walk's `LC` + `CTR` row said a departure LC hands to CTR "still needs both presses". ADR 0162 (later) accepts
+a HANDOFF in the same Mutation when the sender also holds the receiver, which is what the code does and
+`crc-sync/tests/efsp-holding-walk.test.mjs` pins. The human ruled ADR 0162 wins (ROLES-S6-S7-QUESTIONS, proof lane
+question 1): one controller working both is a combined position with nobody to coordinate with; the check-in stays,
+because the pilot changes frequency. The row now says so.

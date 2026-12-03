@@ -17,6 +17,36 @@
 - **Waiting on you:** the questions below (defaults taken everywhere); the merge `roles-s7` -> `main`; R3 (option a or b,
   question 3); R4 (push, Board backup/deletion, the `crc-desktop-v2.5.0` tag, question 4), each step with your go.
 
+## The human's rulings (2026-12-03, back)
+
+Every question below not listed here keeps its default (done). Built on `roles-s7` unless it says v2.6.0 or later.
+
+- **Scope letters (1):** every Position has a letter in its facility file (start-up refuses a missing one); unique
+  within a Facility by convention, not checked, not across Facilities. The scope no longer makes one up. Built.
+- **Fallback (2):** stays one `fallbackFacility` (`"CENTER"`) for now. The **openAIP round** after roles gives each
+  Center its own stacked areas, one Center Facility per FIR on the map, limits in feet or FL, everything taken from
+  openAIP as it comes and then edited by hand (a re-import keeps hand edits); outside every area is then nobody's
+  (Class G) and `fallbackFacility` goes.
+- **R3 (3):** (b) a throwaway container of the branch's image on the server, built there from a git bundle; with the
+  human's go at the time.
+- **Release number (4):** `crc-desktop-v2.5.0`.
+- **Filed-plan queue (5):** v2.5.0 ships it unchanged (one field). **v2.6.0** replaces it: a filed plan posts itself
+  as a proposed DEPARTURE Strip 45 min before its proposed time (at once when filed later), in the Bay of the Facility
+  the files name for the departure field; at military fields to OPS (which hands through, changes or makes new ones);
+  no OPS: CD; uncontrolled field: approach or Center as a pickup clearance.
+- **Dark cockpit at N Facilities (6):** v2.6.0, (b): the held Facilities, others only when not normal, a grey count.
+- **v2.6.0 also:** the airport panel rework (scope to come).
+- **Tower as HANDOFF receiver (proof lane 2):** LC accepts CTR's ARRIVAL where its `arrivalFrom` names CTR (FAA: the
+  Center gives approach control at a field without one, transfer per LOA). Built. **v2.6.0:** on an IFR go-around the
+  tower hands the arrival back to its `arrivalFrom` sender (Center or AP); the climb-out names the frequency.
+- **ADR 0132 vs 0162 (proof lane 1):** (a) ADR 0162 wins; ADR 0132's row amended.
+- **Carrier Board deltas (proof lane 3):** (a) as ADR 0080.
+- **Two held TAC_C2 (s6-client 2):** (a) a known limit, nothing offered.
+- **Filed-plan card with no OPS held (s6-client 5):** (a) refuse, until v2.6.0 replaces the card.
+- **Rack check (s6-server 6):** (a) keep refusing; the client's hard-coded Rack `main` goes in this release.
+- **Mark Cleared's "ALT not filed" (e2e fix lane 1):** CRUS ALT (Block 7) on CD's face with the non-CRAFT items. Built.
+- **Found while building:** the offer ignored a missing Coordination Bay (§4.2a); fixed in this release.
+
 The human is away; each question carries the default the lanes go on with. Nothing is merged into main or pushed
 until the human reports back.
 
