@@ -24,7 +24,7 @@ const TOWERX = { ...base('TOWERX', 7, { TX_LC: 'LC' }, { TX_LC: [{ bayId: 'tx-lc
   departureHandoff: { TX_LC: ['CTR', 'C2_CTR'] } };
 const CENTER2 = base('CENTER2', 8, { C2_CTR: 'CTR' }, { C2_CTR: [
   { bayId: 'c2-enroute', rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: 'c2-departures', rackIds: ['main'], impliesState: 'HANDED_OFF' },
-  { bayId: 'c2-coordination', rackIds: ['main'] }] });
+  { bayId: 'c2-coordination', rackIds: ['main'], view: 'coordination' }] });
 for (const config of [TOWERX, CENTER2]) fs.writeFileSync(path.join(paths.file('facilities'), `efsp-facility-${config.facility.toLowerCase()}.json`), JSON.stringify(config));
 paths.apply();
 

@@ -25,7 +25,7 @@ writeFacility(process.env.CRCSYNC_EFSP_FACILITY_DIR, {
   positionRadars: { TA_LC: [], TA_AP: [] }, hiddenBlocks: {},
   bays: {
     TA_LC: [{ bayId: 'ta_lc-bay', rackIds: ['main'] }],
-    TA_AP: [{ bayId: 'ta_ap-inbound', rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: 'ta_ap-coordination', rackIds: ['main'] }],
+    TA_AP: [{ bayId: 'ta_ap-inbound', rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: 'ta_ap-coordination', rackIds: ['main'], view: 'coordination' }],
   },
   dataOnly: false, aitAuthorized: false,
 });

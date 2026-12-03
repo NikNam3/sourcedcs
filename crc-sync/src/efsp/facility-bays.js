@@ -4,11 +4,11 @@
 // Bay implies — the Bay-implies-State mapping, the strip type a Bay is reserved for, a Position's Coordination Bay.
 // `bayImpliesState` (guide §3.5 rule 4 / §2 "Bay membership expresses operational state") only covers Bays whose name
 // cleanly maps to one strip state — Filed, Arrivals and every Coordination Bay imply none. A Position's
-// `-coordination` Bay is where the cross-Facility coordination primitives (authority/op-kinds.js's
+// Coordination Bay (`view: 'coordination'`, by convention `<x>-coordination`) is where the cross-Facility coordination primitives (authority/op-kinds.js's
 // COORDINATION_OP_KINDS) land a proposed Strip replica (docs/adr/0015).
 
 const { deepClone, configOf } = require('./facility-lookup');
-const { isFiledPlans } = require('./bay-kinds');
+const { isFiledPlans, isCoordination } = require('./bay-kinds');
 
 /**
  * @param {() => Map<string, object>} configs  the live configs, keyed by facilityId
@@ -81,13 +81,13 @@ function createBayGetters(configs, getSingleFrequencyApproach) {
 
   /**
    * The Bay a proposed cross-Facility coordination replica lands in for a Position (WP4A, docs/adr/0015) — the Bay
-   * whose id ends '-coordination', used by HANDOFF/POINT_OUT/TRAFFIC/OPERATIONAL_REQUEST/AIT's PROPOSE action. Returns
+   * whose view is 'coordination' (bay-kinds.js; at most one per Position, facility-schema-bays.js), used by HANDOFF/POINT_OUT/TRAFFIC/OPERATIONAL_REQUEST/AIT's PROPOSE action. Returns
    * null if the Position has no Coordination Bay configured (board/coordination.js treats that as "this Position
    * cannot receive a coordination proposal at all").
    */
   function coordinationBayFor(positionId, facilityId) {
     const bays = getBaysFor(positionId, facilityId);
-    return bays.find(b => b.bayId.endsWith('-coordination')) || null;
+    return bays.find(isCoordination) || null;
   }
 
   return { getBaysFor, getAllBays, bayExists, getBay, bayImpliesState, bayForImpliedState, bayHoldsStripType, coordinationBayFor };

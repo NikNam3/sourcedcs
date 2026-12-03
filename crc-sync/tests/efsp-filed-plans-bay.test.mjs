@@ -88,3 +88,36 @@ test('ChangeFlightRules to VFR keeps a Strip in the filed-plan Bay, and moves on
   assert.equal(changeFlightRules.apply(ctx, strip(FILED.bayId), { to: 'VFR' }, { by: 'c1' }).strip.bayId, FILED.bayId);
   assert.equal(changeFlightRules.apply(ctx, strip('fin'), { to: 'VFR' }, { by: 'c1' }).strip.bayId, 'vfr-bay');
 });
+
+// ── the coordination Bay is a view too (DES-ROLES slice 6, S7) ─────────────────────────────────────────
+
+test('coordination: every shipped -coordination Bay has the view, and coordinationBayFor finds the Bay by it', () => {
+  const shipped = createFacilityConfig();
+  for (const facilityId of shipped.getFacilityIds()) {
+    for (const b of shipped.getAllBays(facilityId)) {
+      if (b.bayId.endsWith('-coordination')) assert.equal(b.view, 'coordination', b.bayId);
+      if (b.view === 'coordination') assert.equal(shipped.coordinationBayFor(b.positionId, facilityId).bayId, b.bayId);
+    }
+  }
+  assert.equal(kinds.isCoordination({ view: 'coordination' }), true);
+  assert.equal(kinds.isCoordination({ bayId: 'x-coordination' }), false, 'the id suffix is a convention, not the rule');
+  assert.equal(kinds.isComponentView({ view: 'coordination' }), false);
+});
+
+test('coordination: a Bay named -coordination without the view is no Coordination Bay; one with the view under any id is', () => {
+  const p = withPaths('efsp-coordination-view-', FACILITIES);
+  writeFacility(p.file('facilities'), testfield({ bays: {
+    TF_OPS: [{ bayId: 'tf_ops-coordination', rackIds: ['main'] }],
+    TF_CD: [{ bayId: 'tf_cd-handoffs', rackIds: ['main'], view: 'coordination' }],
+    TF_GC: [{ bayId: 'tf_gc-bay', rackIds: ['r1'] }], TF_LC: [{ bayId: 'tf_lc-bay', rackIds: ['r1'] }],
+  } }));
+  const fc = createFacilityConfig({ env: p.env });
+  assert.equal(fc.coordinationBayFor('TF_OPS', 'TESTFIELD'), null);
+  assert.equal(fc.coordinationBayFor('TF_CD', 'TESTFIELD').bayId, 'tf_cd-handoffs');
+});
+
+test('coordination: two Coordination Bays at one Position stop start-up (no first pick)', () => {
+  const two = testfield({ bays: { TF_OPS: [{ bayId: 'a', rackIds: ['main'], view: 'coordination' }, { bayId: 'b', rackIds: ['main'], view: 'coordination' }],
+    TF_CD: [{ bayId: 'tf_cd-bay', rackIds: ['r1'] }], TF_GC: [{ bayId: 'tf_gc-bay', rackIds: ['r1'] }], TF_LC: [{ bayId: 'tf_lc-bay', rackIds: ['r1'] }] } });
+  assert.match(validateConfig(two).detail, /TF_OPS: at most one Bay has view 'coordination', found 2/);
+});

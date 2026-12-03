@@ -61,7 +61,7 @@ export function centerFacility(facilityId, positionId, displayOrder) {
     consolidation: {}, handBack: {}, positionRadars: { [positionId]: [] }, hiddenBlocks: {},
     bays: { [positionId]: [
       { bayId: `${lower}-departures`, rackIds: ['main'], impliesState: 'HANDED_OFF' },
-      { bayId: `${lower}-coordination`, rackIds: ['main'] },
+      { bayId: `${lower}-coordination`, rackIds: ['main'], view: 'coordination' },
     ] },
     dataOnly: false, aitAuthorized: false,
   };
