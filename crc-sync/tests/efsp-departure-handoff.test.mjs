@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { withPaths, FACILITIES, BOARD, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
-import { testfield, generatedFacilities, departureBays, centerFacility, writeFacility } from './helpers/fixture-facilities.mjs';
-import { crew, act, mustAct, steppedWallClock, lapseNlaGuard, DEPARTURE_FLIGHT_DATA } from './helpers/efsp-scenario.mjs';
+import { testfield, generatedFacilities, departureBays, centerFacility, writeFacility, walkToDeparted, handOffAndDrop } from './helpers/fixture-facilities.mjs';
+import { crew, act, mustAct, steppedWallClock, lapseNlaGuard } from './helpers/efsp-scenario.mjs';
 import { giveFrequencies } from './helpers/frequency-answer.mjs';
 import { airspaceFile } from './helpers/airspace-file.mjs';
 
@@ -32,61 +32,7 @@ function world(fixtures, staffed) {
 }
 const staffedAt = (facilityId, ids) => Object.fromEntries(ids.map(id => [id, facilityId]));
 
-/** OPS creates a departure; every press is an NLA press by the Strip's owner, until it is DEPARTED at `<prefix>_LC`. */
-async function walkToDeparted(w, facilityId, prefix, callsign) {
-  const id = (role) => (prefix ? `${prefix}_${role}` : role);
-  let s = mustAct(w.efsp, w.c[id('OPS')], id('OPS'), null, {
-    kind: 'CreateStrip', bayId: prefix ? `${prefix.toLowerCase()}-ops-proposed` : 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE',
-    flightData: { ...DEPARTURE_FLIGHT_DATA, callsign },
-  });
-  const owners = [s.ownerPositionId];
-  for (let i = 0; i < 12 && s.state !== 'DEPARTED'; i++) {
-    await lapseNlaGuard(w.wallClock);
-    const ack = act(w.efsp, w.c[s.ownerPositionId], s.ownerPositionId, s, { kind: 'InvokeNla' });
-    assert.equal(ack.ok, true, `InvokeNla from ${s.state}: ${JSON.stringify(ack)}`);
-    w.lastAck = ack; // the DEPARTED press's, once the walk ends
-    s = ack.strip;
-    if (owners[owners.length - 1] !== s.ownerPositionId) owners.push(s.ownerPositionId);
-  }
-  assert.equal(s.state, 'DEPARTED', `${callsign} reached DEPARTED`);
-  assert.deepEqual(owners, ['OPS', 'CD', 'GC', 'LC'].map(id), `${callsign}: OPS → CD → GC → LC`);
-  assert.equal(s.facilityId || facilityId, facilityId);
-  return s;
-}
-
 const stripAt = (w, facilityId, stripId) => w.efsp.boardStoreFor(facilityId).getStrip(stripId);
-
-/** LC's DEPARTED press hands to `ctrFacility`/`ctr`: a proposed replica there, ACCEPT, CHECKED_IN, then LC drops its copy. */
-async function handOffAndDrop(w, facilityId, lc, strip, { ctrFacility = 'CENTER', ctr = 'CTR', toPositionId } = {}) {
-  await lapseNlaGuard(w.wallClock);
-  const ack = act(w.efsp, w.c[lc], lc, strip, { kind: 'InvokeNla', ...(toPositionId ? { toPositionId } : {}) });
-  assert.equal(ack.ok, true, JSON.stringify(ack));
-  assert.equal(ack.undoable, undefined, 'a cross-Facility HANDOFF is not undone (CANCEL is its way back)');
-  const handed = ack.strip;
-  assert.equal(handed.state, 'HANDED_OFF');
-  assert.equal(handed.ownerPositionId, lc, 'the tower keeps its copy');
-  assert.equal(handed.coordination.primitive, 'HANDOFF');
-  assert.equal(handed.coordination.state, 'INITIATED');
-  assert.equal(handed.coordination.peerFacilityId, ctrFacility);
-  assert.equal(handed.coordination.peerPositionId, ctr);
-  const replica = stripAt(w, ctrFacility, handed.coordination.peerStripId);
-  assert.ok(replica, `a replica on ${ctrFacility}'s Board`);
-  assert.equal(replica.ownerPositionId, ctr);
-  assert.equal(replica.state, 'HANDED_OFF');
-  assert.equal(replica.coordination.state, 'INITIATED');
-  assert.equal(replica.flightDataId, strip.flightDataId, 'one flight data');
-
-  const accepted = mustAct(w.efsp, w.c[ctr], ctr, replica, { kind: 'HANDOFF', action: 'ACCEPT' });
-  assert.equal(accepted.coordination.state, 'ACTIVE');
-  const checkedIn = mustAct(w.efsp, w.c[ctr], ctr, accepted, { kind: 'HANDOFF', action: 'CHECKED_IN' });
-  assert.equal(checkedIn.coordination.control.holder, 'RECEIVING', `control at ${ctr}`);
-  assert.equal(stripAt(w, facilityId, strip.stripId).coordination.state, 'ACTIVE', 'the tower\'s copy mirrors the ACCEPT');
-
-  await lapseNlaGuard(w.wallClock);
-  const dropped = mustAct(w.efsp, w.c[lc], lc, stripAt(w, facilityId, strip.stripId), { kind: 'InvokeNla' });
-  assert.equal(dropped.state, 'DROPPED', 'the tower drops its copy (§4.6)');
-  assert.notEqual(stripAt(w, ctrFacility, replica.stripId).state, 'DROPPED', `${ctr}'s Strip lives on`);
-}
 
 test('TESTFIELD → CENTER: OPS, CD, GC, LC by NLA; LC\'s DEPARTED press proposes the HANDOFF to CTR; ACCEPT; LC drops its copy', async () => {
   const w = world([tf({ departureHandoff: { TF_LC: 'CTR' } })], { ...staffedAt('TESTFIELD', TF), CTR: 'CENTER' });
