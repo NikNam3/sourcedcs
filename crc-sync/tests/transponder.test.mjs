@@ -75,9 +75,9 @@ test('ships and ground vehicles have no transponder', () => {
 test('the allocator never hands out, and refuses from anyone but a controller, a code from the synthetic block', () => {
   const alloc = new CodeAllocator();
   for (let i = 0; i < 0o7000; i++) {
-    const r = alloc.allocate(`f${i}`);
-    if (r.error) break;
-    assert.equal(isSynthetic(r.code), false, `allocated ${r.code}`);
+    const code = alloc.allocate(`f${i}`);
+    if (code === null) break;
+    assert.equal(isSynthetic(code), false, `allocated ${code}`);
   }
   const refused = new CodeAllocator().validateAssignment('6123', 'f1');
   assert.equal(refused.ok, false);

@@ -36,8 +36,7 @@ test('isMonitorSet matches the unconditional monitor codes, not 4000 (context-de
 
 test('allocate() returns a valid, non-reserved, non-monitor discrete code', () => {
   const alloc = new CodeAllocator();
-  const { code, pool } = alloc.allocate('flight-data-1');
-  assert.equal(pool, 'DISCRETE');
+  const code = alloc.allocate('flight-data-1');
   assert.equal(isValidCodeFormat(code), true);
   assert.equal(isReserved(code), false);
   assert.notEqual(code, '4000'); // excluded from auto-mint, see module comment
@@ -48,7 +47,7 @@ test('allocate() returns a valid, non-reserved, non-monitor discrete code', () =
 test('allocate() never hands out a reserved code', () => {
   const alloc = new CodeAllocator();
   for (let i = 0; i < 500; i++) {
-    const { code } = alloc.allocate(`flight-data-${i}`);
+    const code = alloc.allocate(`flight-data-${i}`);
     assert.equal(isReserved(code), false, code);
   }
 });
@@ -57,7 +56,7 @@ test('allocate() never hands out 4000 automatically, but two consecutive allocat
   const alloc = new CodeAllocator();
   const seen = new Set();
   for (let i = 0; i < 200; i++) {
-    const { code } = alloc.allocate(`flight-data-${i}`);
+    const code = alloc.allocate(`flight-data-${i}`);
     assert.notEqual(code, '4000');
     assert.equal(seen.has(code), false, `duplicate auto-allocated code ${code}`);
     seen.add(code);
@@ -66,7 +65,7 @@ test('allocate() never hands out 4000 automatically, but two consecutive allocat
 
 test('release() frees a code so it can be auto-allocated again', () => {
   const alloc = new CodeAllocator();
-  const { code } = alloc.allocate('flight-data-1');
+  const code = alloc.allocate('flight-data-1');
   alloc.release(code);
   assert.equal(alloc.isAllocated(code), false);
   assert.equal(alloc.holderOf(code), null);
@@ -149,51 +148,5 @@ test('restore() with no prior data (empty/undefined) yields a clean allocator', 
   assert.equal(alloc.snapshot().length, 0);
 });
 
-// ── docs/adr/0081 (L27): the rotating cursor (L6's F6) ───────────────────
-
-const { isSynthetic } = await import('../src/efsp/code-allocator.js');
-const { FlightDataStore } = await import('../src/efsp/flight-data-store.js');
-
-test('a released code is not re-issued by the next allocate', () => {
-  const a = new CodeAllocator();
-  const first = a.allocate('f1').code;
-  a.release(first);
-  const second = a.allocate('f2').code;
-  assert.notEqual(second, first, 'the landed flight\'s code stays out of circulation');
-  assert.equal(second, '0002');
-});
-
-test('the cursor wraps and still skips reserved, 4000 and the synthetic block', () => {
-  const a = new CodeAllocator();
-  a.restoreCursor(0o7773); // last handed out 7773
-  const got = [];
-  for (let i = 0; i < 6; i++) got.push(a.allocate(`f${i}`).code);
-  // 7774, 7775, 7776 (7777 reserved), then wrap: 0000 reserved, 0001, 0002, 0003.
-  assert.deepEqual(got, ['7774', '7775', '7776', '0001', '0002', '0003']);
-  a.restoreCursor(0o3776);
-  assert.deepEqual([a.allocate('x').code, a.allocate('y').code], ['3777', '4001'], '4000 is never auto-allocated');
-  a.restoreCursor(0o5776);
-  assert.deepEqual([a.allocate('p').code, a.allocate('q').code], ['5777', '7000'], 'the synthetic 6000-6777 block is skipped');
-  const all = new CodeAllocator();
-  let n = 0;
-  while (!all.allocate(`z${n}`).error) n++;
-  for (const code of all._allocated.keys()) {
-    assert.ok(!RESERVED_CODES.has(code) && code !== '4000' && !isSynthetic(code), code);
-  }
-});
-
-test('the cursor survives snapshot/restore', () => {
-  const flightDataList = new FlightDataStore();
-  const a = flightDataList.codeAllocator;
-  a.allocate('f1'); a.allocate('f2');
-  const released = a.allocate('f3').code;
-  a.release(released);
-  const snap = JSON.parse(JSON.stringify(flightDataList.snapshot()));
-  const restored = new FlightDataStore();
-  restored.restore(snap);
-  assert.equal(restored.codeAllocator.cursor, a.cursor);
-  assert.notEqual(restored.codeAllocator.allocate('f4').code, released);
-  const noCursor = new FlightDataStore();
-  noCursor.restore({ flightDataList: [], codes: [] });
-  assert.equal(noCursor.codeAllocator.cursor, 0, 'a snapshot without a cursor starts at 0000');
-});
+// docs/adr/0081's rotating cursor is gone: the random draw and its recently released list are
+// tests/efsp-code-allocator-random.test.mjs (V26-PLAN-1 Task 2).

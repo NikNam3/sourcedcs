@@ -11,12 +11,12 @@
 //   - 7777 is never offered as an assignment (rule 5) — a controller can
 //     only ever *observe* it, never mint or override to it; it's in
 //     RESERVED_CODES so both allocate() and validateAssignment() refuse it
-//   - 4000 MUST be a first-class assignable (rule 6) but is excluded from
-//     the plain sequential auto-mint scan, so ordinary departures don't
-//     silently consume it — it stays available for a deliberate override
-//     (the guide's "SHOULD offer 4000 for MTR/AR/ALTRV strips" suggestion
-//     is WP6-military-Block-adjacent and out of Phase 1's DEPARTURE-only
-//     scope; this just keeps the code itself assignable, not auto-handed-out)
+//   - 4000 MUST be a first-class assignable (rule 6) but is never auto-minted,
+//     so ordinary departures don't silently consume it — it stays available
+//     for a deliberate override
+//   - auto-minting draws at random from the US-assignable discrete codes only
+//     (isAutoAssignable): never a US special code (us-special-codes.js, which
+//     covers 4000 and every reserved code), never the synthetic block
 //   - the "monitor set" (1200,1202,1203,1255,1277, and 4000 in restricted/
 //     warning/VR context) is recognisable on sight (isMonitorSet), not an
 //     allocation concern — display-layer doctrine, exposed here for reuse
@@ -28,9 +28,14 @@
 // aircraft's code off the scope and typing it into the Strip is how an AI flight
 // correlates. The guide has no such block.
 
+const { WALL_CLOCK } = require('../mission-clock');
+const { isUsSpecialCode } = require('./us-special-codes');
+
 const RESERVED_CODES = new Set(['0000', '7500', '7600', '7700', '7400', '7777']);
 const MONITOR_SET     = new Set(['1200', '1202', '1203', '1255', '1277']);
-const AUTO_ALLOCATE_EXCLUDED = new Set([...RESERVED_CODES, '4000']);
+// A released code waits this long before it is drawn again while any other code is free (V26-PLAN-1 Task 2): the
+// aircraft that had it may still squawk it on the ramp or in the pattern.
+const RECENT_RELEASE_MS = 60 * 60 * 1000;
 
 // Mode 3/A codes are 4 octal digits (0-7 each).
 function isValidCodeFormat(code) {
@@ -70,52 +75,67 @@ function isSynthetic(code) {
   return n >= SYNTHETIC_BLOCK_START && n < SYNTHETIC_BLOCK_START + SYNTHETIC_BLOCK_SIZE;
 }
 
+/** A code the allocator may mint: a valid discrete code, no US special code, not in the synthetic block. */
+function isAutoAssignable(code) {
+  return isValidCodeFormat(code) && !isUsSpecialCode(code) && !isSynthetic(code);
+}
+
+// Every auto-assignable code, in order; built on first use (the synthetic block is data, read lazily).
+let _assignable = null;
+function assignableCodes() {
+  if (!_assignable) _assignable = Array.from({ length: 0o10000 }, (_, n) => n.toString(8).padStart(4, '0')).filter(isAutoAssignable);
+  return _assignable;
+}
+
 class CodeAllocator {
-  constructor() {
+  /** @param {{clock?:{now:()=>number}}} [deps] the wall clock that times a release (createEfsp injects its wallClock) */
+  constructor({ clock = WALL_CLOCK } = {}) {
+    this._clock = clock;
     this._allocated = new Map(); // code -> flightDataId — one pool shared by every Facility (docs/adr/0013)
-    // The last code allocate() handed out, as a number (docs/adr/0081). The
-    // next scan starts after it, so a released code is not handed out again
-    // until the whole discrete pool has cycled. 0 = nothing handed out yet.
-    this._cursor = 0;
+    // [{code, at}] oldest first: codes released in the last RECENT_RELEASE_MS (wall ms), persisted beside the
+    // allocated codes (flight-data-store.js snapshot). It replaced ADR 0081's rotating cursor.
+    this._recent = [];
   }
 
-  /** The rotating cursor, persisted beside the allocated codes (flight-data-store.js snapshot). */
-  get cursor() { return this._cursor; }
-  restoreCursor(cursor) {
-    this._cursor = Number.isInteger(cursor) && cursor >= 0 && cursor <= 0o7777 ? cursor : 0;
+  get recentlyReleased() { return this._recent.map((e) => ({ ...e })); }
+  restoreRecentlyReleased(list) {
+    this._recent = (Array.isArray(list) ? list : [])
+      .filter((e) => e && isValidCodeFormat(e.code) && Number.isFinite(e.at))
+      .map((e) => ({ code: e.code, at: e.at }))
+      .sort((x, y) => x.at - y.at);
+  }
+
+  _prune(now) {
+    this._recent = this._recent.filter((e) => now - e.at < RECENT_RELEASE_MS);
   }
 
   /**
-   * Mints the next available discrete code for a newly created flight data.
-   *
-   * A ROTATING scan (docs/adr/0081, L6's F6): from the code after the last one
-   * handed out, wrapping past 7777 back to 0001, skipping reserved/excluded,
-   * synthetic and already-allocated codes. It used to take the LOWEST free
-   * code, so a flight that landed released its code and the very next
-   * CreateStrip got it back while the old aircraft was still squawking it on
-   * the ramp or in the pattern — and correlation bound the new flight plan to
-   * the old aircraft (46 misbindings in a four-hour soak). Now a released code
-   * comes back only after every other free discrete code has been used:
-   * thousands of flights at this squadron's scale. No clock, no tuning file.
-   * The guide's fuller pool/search-order model (named pools, exclusion lists
-   * per facility) is WP6+-adjacent and not needed here.
+   * Mints a discrete code for a flight data: a uniform draw (`random`, [0, 1)) over the free auto-assignable codes
+   * not released in the last 60 min; when only recently released ones are free, the one released longest ago; with
+   * none free, null. Replaces ADR 0081's rotating cursor (see the note at the end of that ADR): a released code
+   * still stays out of circulation while the aircraft may be squawking it, and no two flights get it at once.
+   * @returns {string|null} the code, now held by `flightDataId`
    */
-  allocate(flightDataId) {
-    const POOL = 0o7777;
-    for (let i = 1; i <= POOL; i++) {
-      const n = ((this._cursor + i - 1) % POOL) + 1; // 1..7777, starting after the cursor
-      const code = n.toString(8).padStart(4, '0');
-      if (AUTO_ALLOCATE_EXCLUDED.has(code) || isSynthetic(code)) continue;
-      if (this._allocated.has(code)) continue;
-      this._allocated.set(code, flightDataId);
-      this._cursor = n;
-      return { code, pool: 'DISCRETE' };
-    }
-    return { error: 'POOL_EXHAUSTED' };
+  allocate(flightDataId, { random = Math.random, now = this._clock.now() } = {}) {
+    this._prune(now);
+    const recent = new Set(this._recent.map((e) => e.code));
+    const fresh = assignableCodes().filter((c) => !this._allocated.has(c) && !recent.has(c));
+    let code = null;
+    if (fresh.length) code = fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))];
+    else code = (this._recent.find((e) => !this._allocated.has(e.code) && isAutoAssignable(e.code)) || {}).code || null;
+    if (code === null) return null;
+    this._allocated.set(code, flightDataId);
+    this._recent = this._recent.filter((e) => e.code !== code);
+    return code;
   }
 
-  release(code) {
-    if (code) this._allocated.delete(code);
+  /** Frees a code; it is drawn again only after 60 min, unless no other code is free. `now` is wall ms. */
+  release(code, now = this._clock.now()) {
+    if (!code || !this._allocated.has(code)) return;
+    this._allocated.delete(code);
+    this._recent = this._recent.filter((e) => e.code !== code);
+    this._recent.push({ code, at: now });
+    this._prune(now);
   }
 
   /**
@@ -157,6 +177,6 @@ class CodeAllocator {
 }
 
 module.exports = {
-  CodeAllocator, isReserved, isMonitorSet, isValidCodeFormat, isSynthetic,
-  RESERVED_CODES, syntheticBlock,
+  CodeAllocator, isReserved, isMonitorSet, isValidCodeFormat, isSynthetic, isAutoAssignable,
+  RESERVED_CODES, RECENT_RELEASE_MS, syntheticBlock,
 };

@@ -605,8 +605,8 @@ class FlightDataStore {
 
     // docs/adr/0146 (H175 VR-Q4): a VFR tagged on its track gets no code unless the controller asks for one (`noCode`):
     // a primary target needs none, and the binding follows the track (docs/adr/0142).
-    const minted = seed.noCode ? { code: null } : this._codeAllocator.allocate(flightDataId);
-    if (minted.error) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'beacon code pool exhausted' };
+    const minted = seed.noCode ? null : this._codeAllocator.allocate(flightDataId);
+    if (!seed.noCode && minted === null) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'beacon code pool exhausted' };
 
     const provenance = {
       'identity.beaconAssigned': 'COMPUTER_GENERATED',
@@ -639,7 +639,7 @@ class FlightDataStore {
         equipmentCodes,
         equipmentSuffix: deriveEquipmentSuffix(equipmentCodes),
         degradation: 'NONE',
-        beaconAssigned: minted.code,
+        beaconAssigned: minted,
         // What the aircraft is actually squawking, from the correlated contact
         // (docs/adr/0045). Null means "assigned but nothing received", which
         // §3.10.2 rule 1 makes one of three renderable states rather than an
@@ -1011,14 +1011,14 @@ class FlightDataStore {
     if (!flightData) return { ok: false, reason: 'NOT_FOUND' };
     if (flightData.identity.beaconAssigned) return { ok: false, reason: 'VALIDATION_ERROR', detail: `it already has code ${flightData.identity.beaconAssigned}` };
     const minted = this._codeAllocator.allocate(flightDataId);
-    if (minted.error) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'no discrete beacon code is free' };
-    flightData.identity.beaconAssigned = minted.code;
+    if (minted === null) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'no discrete beacon code is free' };
+    flightData.identity.beaconAssigned = minted;
     flightData.provenance['identity.beaconAssigned'] = 'COMPUTER_GENERATED';
     flightData.rev += 1;
     flightData.updatedAt = this._clock.now();
     flightData.updatedBy = by || null;
     this._wrote(flightDataId, ['identity.beaconAssigned']);
-    return { ok: true, flightData, code: minted.code };
+    return { ok: true, flightData, code: minted };
   }
 
   /**
@@ -1669,7 +1669,7 @@ class FlightDataStore {
     }
     const flightDataId = crypto.randomUUID();
     const minted = this._codeAllocator.allocate(flightDataId); // the last check, the first write
-    if (minted.error) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'beacon code pool exhausted' };
+    if (minted === null) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'beacon code pool exhausted' };
 
     const now = this._clock.now();
     const copy = (o) => JSON.parse(JSON.stringify(o));
@@ -1680,7 +1680,7 @@ class FlightDataStore {
       flightSize: size,
       degradation: 'NONE',
       trackDegradationFlag: 'NONE',
-      beaconAssigned: minted.code,
+      beaconAssigned: minted,
       beaconObserved: null,
       modeOne: null, modeTwo: null,
       tailNumber: null,
@@ -1715,7 +1715,7 @@ class FlightDataStore {
       const w = this.setClearance(flightDataId, field, { value: assignment.value }, { by });
       if (!w.ok) { // pre-validated above; never expected. Leave nothing behind.
         this._flightDataList.delete(flightDataId);
-        this._codeAllocator.release(minted.code);
+        this._codeAllocator.release(minted);
         return w;
       }
     }
@@ -1772,7 +1772,7 @@ class FlightDataStore {
   // docs/adr/0174: departureRelease holds only departure's answer. A snapshot written before it (EDCT, CALL_FOR_RELEASE,
   // CLEARANCE_VOID_TIME there) stops start-up with the flight named: no migration, state/ is strict (docs/adr/0095).
   snapshot() {
-    return { flightDataList: this.getAll(), codes: this._codeAllocator.snapshot(), codeCursor: this._codeAllocator.cursor };
+    return { flightDataList: this.getAll(), codes: this._codeAllocator.snapshot(), recentlyReleased: this._codeAllocator.recentlyReleased };
   }
   restore(data) {
     this._flightDataList = new Map((data?.flightDataList || []).map((f) => {
@@ -1788,7 +1788,9 @@ class FlightDataStore {
       return [f.flightDataId, f];
     }));
     this._codeAllocator.restore(data?.codes);
-    this._codeAllocator.restoreCursor(data?.codeCursor); // docs/adr/0081: the rotating cursor survives a restart
+    // The codes released in the last hour survive a restart. An older snapshot's `codeCursor` (docs/adr/0081's rotating
+    // cursor) is accepted and ignored; the next save drops it.
+    this._codeAllocator.restoreRecentlyReleased(data?.recentlyReleased);
   }
 }
 

@@ -622,15 +622,18 @@ test('a refused stereo filing burns no beacon code — the check runs before all
   // The "a denied CreateStrip has no side effects" property. Get this
   // ordering wrong and every typo leaks a code out of a finite pool.
   const store = new FlightDataStore();
-  const before = store.createFlightData({ callsign: 'FIRST' }, { by: 'OPS' });
+  const alloc = store.codeAllocator;
+  let draws = 0;
+  const real = alloc.allocate.bind(alloc);
+  alloc.allocate = (...args) => { draws += 1; return real(...args); };
+  store.createFlightData({ callsign: 'FIRST' }, { by: 'OPS' });
   assert.equal(store.createFlightData({ callsign: 'NOPE', stereoRouteName: 'PACK99' }, { by: 'OPS' }).ok, false);
   assert.equal(store.createFlightData({ callsign: 'NOPE2', stereoRouteName: 'PACK9' }, { by: 'OPS' }).ok, false);
-  const after = store.createFlightData({ callsign: 'SECOND' }, { by: 'OPS' });
-  // Two refusals in between cost exactly nothing: the next code is the one
-  // that would have followed anyway.
-  assert.equal(
-    Number.parseInt(after.flightData.identity.beaconAssigned, 8) - Number.parseInt(before.flightData.identity.beaconAssigned, 8),
-    1);
+  store.createFlightData({ callsign: 'SECOND' }, { by: 'OPS' });
+  // Two refusals in between cost exactly nothing: two draws, two codes held, none released.
+  assert.equal(draws, 2);
+  assert.equal(alloc.snapshot().length, 2);
+  assert.deepEqual(alloc.recentlyReleased, []);
 });
 
 test('an explicitly supplied field beats the stereo\'s — the table is a template, not an override', () => {

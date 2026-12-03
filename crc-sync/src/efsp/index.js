@@ -123,7 +123,7 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
   const bindingProblem = checkHullBinding(hulls, facilityConfig);
   if (bindingProblem) throw new Error(`[efsp-carriers] ${bindingProblem}`);
   const nlaGuard = { ms: nlaGuardMs }; // one cell for every Board: the e2e hook changes it at run time (setNlaGuardMs)
-  const codeAllocator = new CodeAllocator();
+  const codeAllocator = new CodeAllocator({ clock: wallClock }); // a release is timed in wall ms (V26-PLAN-1 Task 2)
   const mutationLog = new MutationLog(undefined, { clock, env });
   const facilities = new Map(); // facilityId -> { boardStore, positionStore, rules }
   const stores = {};            // registry key -> instance (src/efsp/stores.js)

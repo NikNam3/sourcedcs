@@ -118,7 +118,7 @@ test('AssignCode gives the flight a discrete code once; with no code free, refus
   let strip = send(efsp, c.AP, 'AP', TAG('710', 'N710')).ack.strip;
   const alloc = efsp.flightDataStore.codeAllocator;
   const real = alloc.allocate.bind(alloc);
-  alloc.allocate = () => ({ error: 'POOL_EXHAUSTED' });
+  alloc.allocate = () => null;
   try {
     const r = act(efsp, c.AP, 'AP', strip, { kind: 'AssignCode' });
     assert.equal(r.ok, false);

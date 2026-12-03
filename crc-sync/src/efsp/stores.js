@@ -377,7 +377,8 @@ const ENTRY_SHAPES = {
       'peerFacilityId', 'peerStripId', 'appliedWallAt'))),
     droppedWallAt: true,
   }),
-  flightData: { flightDataList: arrayOf(FLIGHT_DATA_SHAPE), codes: true, codeCursor: true },
+  // codeCursor: docs/adr/0081's rotating cursor, accepted from an older snapshot and ignored (V26-PLAN-1 Task 2)
+  flightData: { flightDataList: arrayOf(FLIGHT_DATA_SHAPE), codes: true, codeCursor: true, recentlyReleased: arrayOf(anyOf('code', 'at')) },
   airspaces: {
     byTheater: mapOf(arrayOf({
       ...anyOf('airspaceId', 'theater', 'definition', 'defRev', 'definitionHistory', 'lastDenial', 'pendingRequest',
