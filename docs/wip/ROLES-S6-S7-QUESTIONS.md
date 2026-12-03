@@ -41,3 +41,33 @@ image's own `config/` and avoids copying callsigns here.
 - Property tests use **fast-check** as a crc-sync devDependency (shrinking, replay by seed and path), per
   "green-field: take the step".
 - A proof defect parked as `{ todo }` **blocks the push**: R1 checks none is left; any that remain come to you first.
+
+## From lane roles-s6-server
+
+1. **The scan's `airspace/jurisdiction.js` PENDING line went in S1, not S5.** S1b removes the last hit, and the scan
+   fails on a clean pending file, so keeping every commit green meant dropping it in the S1 commit.
+   a. (default, done) drop it in S1; S5's commit says so. b. keep it to S5 and accept one red commit.
+2. **Fallback owners: a role list, not a class predicate.** No class predicate gives `[CTR]` (CIVIL_ATC also holds the
+   field's AP), so `authority/fallback-owners.js` has `FALLBACK_OWNER_ROLES = [ROLES.CTR]`. `jurisdictionAt` outside
+   every area now names only the fallback's CTR-role Positions (it named every CENTER Position: the same for the shipped
+   file). a. (default, done) role list. b. a new class predicate.
+3. **Where the snapshot carries the fallback.** The snapshot's `airspaces` is an array, so `fallbackFacility` is a
+   top-level key of `efsp-snapshot` (beside `facilityTopology`), read from the airspace store. C5 reads
+   `snapshot.fallbackFacility`. `wire:record -- --bump` reports the surface unchanged (the snapshot's fixed keys are not
+   scanned), so S8 had nothing to commit. a. (default, done) top level. b. inside an airspace object (a shape change).
+4. **StartFlightFollowing also tests `isComponentView`** (not in the plan's list): giving `ops-filed` a view would
+   otherwise refuse tagging a track into it ("a VFR strip does not go in"). Kept today's answer. a. (default, done).
+5. **`transferTargets` edge cases** (S4): the owner holding the role gives `[owner]`; the carrier's `alternate` lanes give
+   `[]` (stack-fed, not an NLA receiver). The NLA status monitor's change key does not include it (it moves only with a
+   config change, i.e. a restart). a. (default, done). b. name the alternate lanes too.
+6. **S6, the Rack check, and the client's Rack `'main'`** (known limit): a client CreateStrip/MoveStrip/TransferStrip
+   naming a Rack its Bay lacks is now refused. Every shipped create origin has Rack `main`, so nothing shipped changes,
+   but a client create into `lc-runway-queue` or `ap-sfa` with `'main'` is refused (it used to file an invisible Strip).
+   A Board whose rules describe no Bay (unit-test stubs) is not checked. a. (default, done). b. refuse only a non-empty
+   unknown Rack (let an absent one through).
+7. **S7 stop condition, read as met.** Besides `facility-bays.js`, `bay-kinds.js`, the facility files and tests, S7
+   touched `facility-schema-bays.js` (the view list gains `coordination`, and at most one per Position, so
+   `coordinationBayFor` never first-picks) and four test fixtures/one config test. Judged part of "the files" (the view
+   vocabulary S2 made). a. (default) keep S7 in slice 6. b. move it to slice 7.
+8. **S and C must merge together.** Until C2/C8 land, the client's `bayHasComponentView` (`view && view !== 'final'`)
+   and `create-strip-origins.js` (`!b.view`) treat `ops-filed` and every Coordination Bay as view Bays.
