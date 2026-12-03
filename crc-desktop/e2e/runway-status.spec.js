@@ -322,7 +322,10 @@ test('Phase 3 walk: OPS asks for runway works, LC suspends, the Strips hold, FIN
   await press(ops, 'CompleteInspection', { positionId: 'OPS' });
   expect((await runway(ops)).status).toBe('OPEN');
   await expect(chip(stripByCallsign(lc, DEP_Q))).toHaveCount(0);
-  await expect(nlaBtn(stripByCallsign(lc, DEP_Q))).toBeEnabled();
+  // Reopened, the queued departure offers LUAW and CTO side by side (crc-sync docs/adr/0174): both go again.
+  const reopened = nlaBtn(stripByCallsign(lc, DEP_Q));
+  await expect(reopened).toHaveCount(2);
+  for (let i = 0; i < 2; i++) await expect(reopened.nth(i)).toBeEnabled();
   await front(lc, 'runwayStatus');
   await expect(lc.locator('#runway-status-panel .runway-status-inspection')).toHaveText(/^INSPECTED by OPS \(goose\) \d{4}Z$/);
   await shot(lc, '06-reopened');
