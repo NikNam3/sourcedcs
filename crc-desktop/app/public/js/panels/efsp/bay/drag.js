@@ -332,16 +332,18 @@ function _finishDrag(commit) {
   if (commit && hasMoved && dropTargetEl) {
     const toPositionId = dropTargetEl.dataset.efspDropPosition;
     const explicitBayId = dropTargetEl.dataset.efspDropBay || null;
-    // A tab names a Bay, never a Rack: the Bay's only Rack, else the drop is refused here and says why (rack-pick.js).
+    // A tab names a Bay, never a Rack: the Bay's only Rack; on a Bay the server places by rule (a runway queue, the SFA
+    // frequencies) no Rack, and a refusal comes back in the banner; else the drop is refused here and says why
+    // (rack-pick.js tabDropRack).
     if (toPositionId === strip.ownerPositionId && explicitBayId) {
       // Dropped on one of your OWN Bay tabs — same-owner relocation, no handoff.
       const rack = _tabDropRackFor(explicitBayId);
-      if (rack.rackId) _moveStrip(strip, explicitBayId, rack.rackId, null, null);
+      if (rack.rackId || rack.byRule) _moveStrip(strip, explicitBayId, rack.rackId, null, null);
       else _showMutationError('', rack.refused, { stripId: strip.stripId });
     } else if (toPositionId && toPositionId !== strip.ownerPositionId) {
       const targetBay = explicitBayId || _defaultBayFor(toPositionId);
       const rack = targetBay ? _tabDropRackFor(targetBay) : null;
-      if (rack && rack.rackId) _transferStrip(strip, toPositionId, explicitBayId || targetBay.bayId, rack.rackId);
+      if (rack && (rack.rackId || rack.byRule)) _transferStrip(strip, toPositionId, explicitBayId || targetBay.bayId, rack.rackId);
       else if (rack) _showMutationError('', rack.refused, { stripId: strip.stripId });
     }
   } else if (commit && hasMoved && !_isPseudoBayId(rackEl.dataset.bayId)) {

@@ -1,10 +1,10 @@
 'use strict';
 import { isWithinDoubleTapWindow } from '../efsp-nla.js';
-import { getEfspBays, getEfspCorrelationForStrip, getEfspMarsa, getEfspNonOwnerBlockWrites, getEfspStrip } from '../efsp-state.js';
+import { getEfspBays, getEfspCorrelationForStrip, getEfspMarsa, getEfspNonOwnerBlockWrites, getEfspRunwayStatus, getEfspStrip } from '../efsp-state.js';
 import { getActingPositions, sendEfspCorrelationMutation, sendEfspMarsaMutation, sendEfspMutation } from '../efsp-ws.js';
 import { _isRejectedCoordinationReplica } from './coordination-rules.js';
 import { withWantedFlags, writeFlag } from '../flag-writer.js';
-import { pickRack } from '../rack-pick.js';
+import { pickRack, tabDropRack } from '../rack-pick.js';
 
 // What a Strip's controls send (DESK-SPLIT, split out of bay-view.js): the acting-Position rule, the board-wide double-tap
 // guard and the one-Mutation dispatch helpers (MARSA, correlation, NLA, move, transfer, hand-back, the paper gestures).
@@ -182,11 +182,14 @@ export function _defaultBayFor(positionId) {
 }
 
 /**
- * The Rack a drop on a Bay or Position tab lands in: the Bay's only Rack, else a refusal naming the Racks (a tab is no
- * Rack, and the first of several is never picked; rack-pick.js). The drop on a Rack itself names its Rack.
- * @returns {{rackId:string}|{refused:string, choices:string[]}}
+ * The Rack a drop on a Bay or Position tab lands in: the Bay's only Rack; `byRule` on a Bay the server places by rule (a
+ * runway queue, the SFA frequencies), and the op names none; else a refusal naming the Racks (rack-pick.js tabDropRack).
+ * The drop on a Rack itself names its Rack.
+ * @returns {{rackId:string}|{byRule:true}|{refused:string, choices:string[]}}
  */
 export function _tabDropRackFor(bayOrId) {
   const bay = typeof bayOrId === 'string' ? getEfspBays().find(b => b.bayId === bayOrId) || { bayId: bayOrId, rackIds: [] } : bayOrId;
-  return pickRack(bay);
+  const record = bay && bay.facilityId ? getEfspRunwayStatus(bay.facilityId) : null;
+  const runwayRackIds = new Set(((record && record.runways) || []).flatMap(r => Object.values(r.rackIds || {})));
+  return tabDropRack(bay, runwayRackIds);
 }
