@@ -75,38 +75,3 @@ export function filedPlanAsOfNote(asOf) {
   const when = asOfZulu(asOf);
   return when === 'time unknown' ? 'filed plan, time unknown' : `filed plan ${when}`;
 }
-
-export const FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS = 4000;
-
-const LIST_UNAVAILABLE = Object.freeze({ plans: [], old: false, asOf: null, unavailable: true });
-
-/**
- * Fetches the ops-filed queue: every currently-filed DD1801 plan crc-sync holds from the SOT (GET /api/flight-plan-list,
- * crc-sync/src/efsp/flight-plan-lookup.js's list()). Same never-throws contract as lookupFlightPlanClient() above.
- * `unavailable` (any failure: no answer at crc-sync, non-2xx, malformed body, network, timeout) keeps "no answer" apart
- * from an empty queue; `old` and `asOf` mark an answer crc-sync kept while the SOT was unreachable.
- * @param {{fetchImpl?:typeof fetch, timeoutMs?:number, authHeaders?:()=>object}} [opts] — injectable for tests
- * @returns {Promise<{plans: Array<{id, callsign, submittedByName, submittedAt, seed}>, old: boolean, asOf: string|null,
- *   unavailable: boolean}>} never throws
- */
-export async function listFiledFlightPlansClient(opts = {}) {
-  const fetchImpl = opts.fetchImpl || fetch;
-  const timeoutMs = opts.timeoutMs ?? FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS;
-  const authHeaders = opts.authHeaders || _syncAuthHeaders;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetchImpl('/api/flight-plan-list', { headers: authHeaders(), signal: controller.signal });
-    if (!res.ok) return { ...LIST_UNAVAILABLE };
-    const data = await res.json();
-    if (!data || data.ok !== true || !Array.isArray(data.plans)) return { ...LIST_UNAVAILABLE };
-    const old = data.old === true;
-    return { plans: data.plans, old, asOf: old ? (data.asOf ?? null) : null, unavailable: false };
-  } catch (err) {
-    console.warn('[efsp] flight-plan list unavailable:', err.message);
-    return { ...LIST_UNAVAILABLE };
-  } finally {
-    clearTimeout(timer);
-  }
-}

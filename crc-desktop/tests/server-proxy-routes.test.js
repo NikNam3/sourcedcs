@@ -35,8 +35,7 @@ const CASES = [
   ['GET', '/api/apt-weather?icao=OJAI', '/api/apt-weather?icao=OJAI'],
   ['GET', '/api/magnetic/to-true?mag=90&lat=1&lon=2', '/api/magnetic/to-true?mag=90&lat=1&lon=2'],
   ['GET', '/api/flight-plan-lookup/ABC12', '/api/flight-plan-lookup/ABC12'],
-  ['GET', '/api/flight-plan-list', '/api/flight-plan-list'],
-  ['GET', '/api/flight-plan-list?a=1', null],
+  ['GET', '/api/flight-plan-list', null], // the OPS card queue is gone (crc-sync DES-V26 §3)
   ['GET', '/api/stereo-routes', '/api/stereo-routes'],
   ['GET', '/api/efsp/metrics', '/api/efsp/metrics'],
   ['GET', '/api/efsp/metrics?window=5', '/api/efsp/metrics?window=5'],

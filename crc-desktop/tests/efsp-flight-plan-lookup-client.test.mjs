@@ -8,7 +8,7 @@ import './helpers/client-env.mjs';
 
 import {
   lookupFlightPlanClient, FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS,
-  listFiledFlightPlansClient, FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS, filedPlanAsOfNote, asOfZulu,
+  filedPlanAsOfNote, asOfZulu,
 } from '../app/public/js/panels/efsp/efsp-flight-plan-lookup.js';
 
 function fakeFetch(status, body) {
@@ -97,63 +97,6 @@ test('the callsign is URL-encoded into the request path', async () => {
 
 test('FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS is a sane positive number', () => {
   assert.ok(FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS > 0);
-});
-
-// ── listFiledFlightPlansClient — the ops-filed queue ─────────────────────
-
-const UNAVAILABLE_LIST = { plans: [], old: false, asOf: null, unavailable: true };
-
-test('a successful fetch returns the plans, not old, not unavailable', async () => {
-  const plans = [{ id: 1, callsign: 'VIPER1', submittedByName: 'Alice', submittedAt: 't', seed: { route: 'DCT' } }];
-  const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(200, { ok: true, plans }), authHeaders: () => ({}) });
-  assert.deepEqual(result, { plans, old: false, asOf: null, unavailable: false });
-});
-
-test('an old answer keeps its plans and carries old and asOf', async () => {
-  const plans = [{ id: 1, callsign: 'VIPER1', seed: {} }];
-  const body = { ok: true, plans, old: true, asOf: '2026-11-30T12:34:00.000Z' };
-  const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(200, body), authHeaders: () => ({}) });
-  assert.deepEqual(result, { plans, old: true, asOf: '2026-11-30T12:34:00.000Z', unavailable: false });
-});
-
-test('a non-2xx response (crc-sync has no answer) is unavailable, never a throw', async () => {
-  const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(503, { ok: false, reason: 'flight plans unavailable' }), authHeaders: () => ({}) });
-  assert.deepEqual(result, UNAVAILABLE_LIST);
-});
-
-test('a malformed body (ok:false, missing plans, or a non-array plans) is unavailable', async () => {
-  for (const body of [{ ok: false }, { ok: true }, { ok: true, plans: 'not an array' }, {}]) {
-    const result = await listFiledFlightPlansClient({ fetchImpl: fakeFetch(200, body), authHeaders: () => ({}) });
-    assert.deepEqual(result, UNAVAILABLE_LIST, JSON.stringify(body));
-  }
-});
-
-test('a network error never throws: unavailable instead', async () => {
-  const throwingFetch = async () => { throw new Error('network error'); };
-  await assert.doesNotReject(async () => {
-    const result = await listFiledFlightPlansClient({ fetchImpl: throwingFetch, authHeaders: () => ({}) });
-    assert.deepEqual(result, UNAVAILABLE_LIST);
-  });
-});
-
-test('a timeout is unavailable, never hangs the caller', async () => {
-  const hangingFetch = (url, { signal }) => new Promise((_resolve, reject) => {
-    signal.addEventListener('abort', () => reject(new Error('aborted')));
-  });
-  const result = await listFiledFlightPlansClient({ fetchImpl: hangingFetch, timeoutMs: 20, authHeaders: () => ({}) });
-  assert.deepEqual(result, UNAVAILABLE_LIST);
-});
-
-test('the auth headers callback is applied and the request hits /api/flight-plan-list', async () => {
-  let seenUrl = null, seenHeaders = null;
-  const spyFetch = async (url, opts) => { seenUrl = url; seenHeaders = opts.headers; return { ok: true, json: async () => ({ ok: true, plans: [] }) }; };
-  await listFiledFlightPlansClient({ fetchImpl: spyFetch, authHeaders: () => ({ Authorization: 'Bearer t' }) });
-  assert.equal(seenUrl, '/api/flight-plan-list');
-  assert.deepEqual(seenHeaders, { Authorization: 'Bearer t' });
-});
-
-test('FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS is a sane positive number', () => {
-  assert.ok(FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS > 0);
 });
 
 // ── DES-SSOT-P04 §5.3: a plan from an old SOT answer says how old it is ──

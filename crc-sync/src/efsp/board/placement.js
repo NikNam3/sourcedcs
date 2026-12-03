@@ -13,7 +13,7 @@ const { alsoHandoffInto } = require('../nla-also');
 const { keyBetween, rebalance, needsRebalance } = require('../order-key');
 const { runwayRackFor } = require('../runway-status');
 const authority = require('../authority');
-const { isFiledPlans, isComponentView } = require('../bay-kinds');
+const { isComponentView } = require('../bay-kinds');
 
 /** docs/adr/0146: a strip type that sits in any Bay of its owner (VFR), whose Bays imply nothing for it. */
 function sitsAnywhere(strip) {
@@ -396,8 +396,7 @@ class Placement {
       const bay = this.vfrBayFor(positionId);
       return bay ? { bayId: bay.bayId, rackId: this.placementRack(strip, bay) } : null;
     }
-    // Never the filed-plan Bay (bay-kinds.js): it shows cards, so a Strip filed there is seen by nobody.
-    const bays = this._rules.baysFor(positionId).filter(b => !isFiledPlans(b));
+    const bays = this._rules.baysFor(positionId);
     const stripTypeBay = strip ? bays.find(b => b.holdsStripType === strip.stripType) : null;
     if (stripTypeBay) return { bayId: stripTypeBay.bayId, rackId: this.placementRack(strip, stripTypeBay) };
     // Never another strip type's Bay (`holdsStripType`, docs/adr/0087): a strip-type Bay implies no state, so the

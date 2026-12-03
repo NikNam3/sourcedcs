@@ -62,42 +62,6 @@ test('lookup: no callsign is not a lookup', () => {
   for (const bad of ['', null, undefined, 42]) assert.equal(source.lookup(bad).found, false);
 });
 
-// ── list: the ops-filed queue ──────────────────────────────────────────────
-
-test('list maps each plan to a {id, callsign, submittedByName, submittedAt, seed} card, with no sub anywhere', () => {
-  const result = createFlightPlanSource(fakeFollower(OK([makePlan({ aircraftType: '' , wtc: '' })]))).list();
-  assert.deepEqual(result, {
-    ok: true,
-    plans: [{
-      id: 'plan-1', callsign: 'VIPER1', submittedByName: 'Alice', submittedAt: '2026-01-01T00:00:00.000Z',
-      seed: {
-        route: 'DCT', requestedAltitude: '250', departureAirport: 'LTAG', destinationAirport: 'LTAC', remarks: 'DOF/260101',
-        aircraftType: '', wakeCategory: '', flightPlanDepartureTimeHhmm: '',
-      },
-    }],
-  });
-  assert.equal(JSON.stringify(result).includes('user-sub-1'), false);
-});
-
-test('list: an old answer is marked old with its asOf', () => {
-  const result = createFlightPlanSource(fakeFollower(OK([makePlan()], { old: true }))).list();
-  assert.equal(result.ok, true);
-  assert.equal(result.old, true);
-  assert.equal(result.asOf, AS_OF);
-});
-
-test('list: no OK answer is {ok:false, reason:"flight plans unavailable"}', () => {
-  assert.deepEqual(createFlightPlanSource(fakeFollower(null)).list(), { ok: false, reason: 'flight plans unavailable' });
-  assert.deepEqual(createFlightPlanSource(fakeFollower({ state: 'NONE', reason: 'X' })).list(), { ok: false, reason: 'flight plans unavailable' });
-});
-
-test('list drops a plan with no aircraftId, and a plan with no submittedBy maps to a null name', () => {
-  const result = createFlightPlanSource(fakeFollower(OK([makePlan({ aircraftId: '' }), makePlan({ id: 2, aircraftId: 'EAGLE1', submittedBy: null })]))).list();
-  assert.equal(result.plans.length, 1);
-  assert.equal(result.plans[0].callsign, 'EAGLE1');
-  assert.equal(result.plans[0].submittedByName, null);
-});
-
 // ── toFlightDataFiledSeed — the DD1801 -> flight data `filed` field mapping ─────────────────
 
 test('toFlightDataFiledSeed maps exactly the fields EFSP models, dropping everything DD1801-specific with no equivalent', () => {

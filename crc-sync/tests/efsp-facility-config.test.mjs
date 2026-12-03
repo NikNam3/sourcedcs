@@ -79,10 +79,32 @@ test('bayImpliesState resolves the known state-implying Bays from the guide\'s B
 });
 
 test('bayImpliesState returns null for Bays with no implied state, and for unknown Bay ids', () => {
-  for (const id of ['ops-filed', 'ops-coordination', 'cd-coordination', 'gc-coordination', 'lc-coordination', 'ap-coordination']) {
+  for (const id of ['ops-coordination', 'cd-coordination', 'gc-coordination', 'lc-coordination', 'ap-coordination']) {
     assert.equal(bayImpliesState(id, 'INCIRLIK'), null, id);
   }
   assert.equal(bayImpliesState('not-a-real-bay', 'INCIRLIK'), null);
+});
+
+// DES-V26 §3: filed plans post themselves as Strips, so the OPS card queue (view 'filed-plans', Bay ops-filed) is gone.
+test('a Bay with the removed view "filed-plans" is refused, naming the view as removed', () => {
+  const config = getShippedConfig('INCIRLIK');
+  config.bays.OPS = [...config.bays.OPS, { bayId: 'ops-filed', rackIds: ['main'], view: 'filed-plans' }];
+  const result = validateConfig(config);
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /bays\.OPS\.ops-filed: view "filed-plans" is removed/);
+});
+
+test('a facility-directory copy that still has the filed-plan Bay stops start-up naming the file and the removed view', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-filed-plans-removed-'));
+  const config = getShippedConfig('INCIRLIK');
+  config.bays.OPS = [...config.bays.OPS, { bayId: 'ops-filed', rackIds: ['main'], view: 'filed-plans' }];
+  fs.writeFileSync(path.join(dir, 'efsp-facility-incirlik.json'), JSON.stringify(config));
+  assert.throws(() => createFacilityConfig({ env: { ...process.env, CRCSYNC_EFSP_FACILITY_DIR: dir } }),
+    (e) => e.message.includes('efsp-facility-incirlik.json') && /view "filed-plans" is removed/.test(e.message));
+});
+
+test('the shipped Incirlik OPS has no filed-plan Bay', () => {
+  assert.equal(getBaysFor('OPS', 'INCIRLIK').some(b => b.bayId === 'ops-filed' || b.view === 'filed-plans'), false);
 });
 
 test('LC\'s runway-queue Bay has one Rack per configured runway (guide §4.2)', () => {
@@ -252,7 +274,7 @@ test('getAllBays stamps every Bay with its facilityId, and does not mix the two 
   assert.ok(incirlikBays.every(b => b.facilityId === 'INCIRLIK'));
   assert.ok(centerBays.every(b => b.facilityId === 'CENTER'));
   assert.equal(incirlikBays.some(b => b.bayId === 'ctr-enroute'), false);
-  assert.equal(centerBays.some(b => b.bayId === 'ops-filed'), false);
+  assert.equal(centerBays.some(b => b.bayId === 'ops-proposed'), false);
 });
 
 test('the shipped CENTER config is a valid config on its own', () => {

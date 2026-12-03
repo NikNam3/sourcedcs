@@ -610,10 +610,8 @@
    "refreshArHighlight"
   ],
   "panels/efsp/bay-kinds.js": [
-   "filedPlansBayIds",
    "isCoordinationBay",
-   "isCoordinationBayId",
-   "isFiledPlansBay"
+   "isCoordinationBayId"
   ],
   "panels/efsp/bay-view.js": [
    "_isProtectedStripEl",
@@ -696,10 +694,6 @@
    "_stripElById",
    "getOpenEfspBayIds",
    "setOpenEfspBays"
-  ],
-  "panels/efsp/bay/ops-cards.js": [
-   "_refreshOpsFiledIfStale",
-   "_renderOpsFiledCards"
   ],
   "panels/efsp/bay/popover-portal.js": [
    "_mountPopover",
@@ -1029,11 +1023,9 @@
    "onEfspChanged"
   ],
   "panels/efsp/efsp-flight-plan-lookup.js": [
-   "FLIGHT_PLAN_LIST_CLIENT_TIMEOUT_MS",
    "FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS",
    "asOfZulu",
    "filedPlanAsOfNote",
-   "listFiledFlightPlansClient",
    "lookupFlightPlanClient"
   ],
   "panels/efsp/efsp-gestures.js": [
@@ -1487,7 +1479,6 @@
    "_stereoRoutes",
    "_wireCreateStrip",
    "convertStripToArrival",
-   "createStripFromFiledPlan",
    "createStripOriginsFor",
    "ifrStripTypesAt",
    "reloadEfspStereoRoutes"

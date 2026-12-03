@@ -44,7 +44,8 @@ async function boot(t, answer) {
   const jwt = 'x.' + Buffer.from(JSON.stringify({ name: 'ctrl' })).toString('base64url') + '.y';
   return async (p) => {
     const res = await fetch(`http://127.0.0.1:${srv.address().port}${p}`, { headers: { Authorization: 'Bearer ' + jwt } });
-    return { status: res.status, body: await res.json() };
+    const text = await res.text();
+    return { status: res.status, body: text.startsWith('{') ? JSON.parse(text) : text };
   };
 }
 
@@ -60,19 +61,19 @@ test('GET /api/flight-plan-lookup/:cs answers the seed of the filed plan, unmark
   assert.deepEqual([missing.status, missing.body], [404, { found: false, reason: 'no active flight plan for this callsign' }]);
 });
 
-test('an old answer: both routes carry old and asOf; the list has no sub', async (t) => {
+test('an old answer: the lookup carries old and asOf', async (t) => {
   const get = await boot(t, { state: 'OK', value: [PLAN], asOf: AS_OF, old: true });
   const lookup = await get('/api/flight-plan-lookup/VIPER1');
   assert.equal(lookup.status, 200);
   assert.deepEqual([lookup.body.found, lookup.body.old, lookup.body.asOf], [true, true, AS_OF]);
-  const list = await get('/api/flight-plan-list');
-  assert.equal(list.status, 200);
-  assert.deepEqual([list.body.ok, list.body.old, list.body.asOf, list.body.plans.map((p) => p.callsign)], [true, true, AS_OF, ['VIPER1']]);
-  assert.equal(JSON.stringify(list.body).includes('user-sub-1'), false);
 });
 
-test('no OK answer: the lookup is 404 and the list 503, both "flight plans unavailable"', async (t) => {
+test('no OK answer: the lookup is 404 "flight plans unavailable"', async (t) => {
   const get = await boot(t, { state: 'NONE', reason: 'NOT_CONFIGURED' });
   assert.deepEqual(await get('/api/flight-plan-lookup/VIPER1'), { status: 404, body: { found: false, reason: 'flight plans unavailable' } });
-  assert.deepEqual(await get('/api/flight-plan-list'), { status: 503, body: { ok: false, reason: 'flight plans unavailable' } });
+});
+
+test('the filed-plan list route is gone (DES-V26 §3)', async (t) => {
+  const get = await boot(t, { state: 'OK', value: [PLAN], asOf: AS_OF });
+  assert.equal((await get('/api/flight-plan-list')).status, 404);
 });

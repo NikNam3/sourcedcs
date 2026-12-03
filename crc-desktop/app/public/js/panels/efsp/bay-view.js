@@ -6,8 +6,6 @@ import { computeRackReconciliation } from './strip-drag.js';
 import { _isPseudoBayId, _openBayContainers } from './bay/open-bays.js';
 import { _buildStripEl } from './bay/strip-element.js';
 import { _expandedStripId } from './bay/strip-expanded.js';
-import { _refreshOpsFiledIfStale, _renderOpsFiledCards } from './bay/ops-cards.js';
-import { isFiledPlansBay } from './bay-kinds.js';
 import { _efspDrag } from './bay/drag.js';
 import { _stripHasOpenPopover } from './bay/popover-portal.js';
 import { _buildBlockCell } from './bay/block-edit.js';
@@ -63,12 +61,6 @@ function _onRackHeaderClick(bayId, rackId) {
 
 export function renderBay(container, bayId) {
   if (!container) return;
-  const filed = getEfspBays().find(b => b.bayId === bayId);
-  if (isFiledPlansBay(filed)) { // the filed-plan queue (its view, DES-ROLES §4.3): cards, not Strips
-    _renderOpsFiledCards(container, filed);
-    _refreshOpsFiledIfStale(container);
-    return;
-  }
   // The search pseudo-Bay (guide §4.3) is client-local — efsp-panel.js
   // synthesizes it, it's never in getEfspBays()'s server-driven list, so
   // it needs its own lookup instead of falling through to "unknown bayId,
@@ -84,15 +76,15 @@ export function renderBay(container, bayId) {
   const focusedStripId = activeStripEl && container.contains(activeStripEl) ? activeStripEl.dataset.stripId : null;
 
   // Keyed by rackId ALONE would be wrong: multiple Bays share the literal
-  // Rack id "main" (e.g. OPS's ops-filed AND ops-proposed both use
+  // Rack id "main" (e.g. OPS's ops-proposed AND ops-runway-status both use
   // rackIds:['main']). A leftover Rack element from whichever Bay was
   // rendered into this container before still passes "rackId is in
   // bay.rackIds" and would get silently REUSED for the new Bay — with its
   // dataset.bayId never updated, since only _buildRackShell sets it, only
-  // on creation. That's a real bug that shipped: switching from ops-filed
-  // to ops-proposed reused ops-filed's stale "main" Rack element, so every
+  // on creation. That's a real bug that shipped: switching from one OPS Bay
+  // to another reused the first's stale "main" Rack element, so every
   // drag inside the (correctly strip-populated, but wrongly bay-tagged)
-  // Rack silently targeted ops-filed regardless of drag direction. Keying
+  // Rack silently targeted the first Bay regardless of drag direction. Keying
   // — and clearing — by the (bayId, rackId) PAIR is what actually fixes it.
   const existingRackEls = new Map();
   for (const el of [...container.children]) {

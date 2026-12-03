@@ -99,13 +99,6 @@
         "impliesState": "PROPOSED"
       },
       {
-        "bayId": "ops-filed",
-        "rackIds": [
-          "main"
-        ],
-        "view": "filed-plans"
-      },
-      {
         "bayId": "ops-runway-status",
         "rackIds": [
           "main"

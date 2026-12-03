@@ -140,13 +140,6 @@
         "impliesState": "PROPOSED"
       },
       {
-        "bayId": "konya-ops-filed",
-        "rackIds": [
-          "main"
-        ],
-        "view": "filed-plans"
-      },
-      {
         "bayId": "konya-ops-runway-status",
         "rackIds": [
           "main"

@@ -14,7 +14,6 @@ import { renderCarrierBanner } from '../carrier-panel.js';
 import { getEfspPosition } from '../efsp-state.js';
 import { isCombinedAtLocal, formatFrequencies } from '../combination-rules.js';
 import { releaseWaitingMark } from '../release/release-tab-mark.js';
-import { filedPlansBayIds, isFiledPlansBay } from '../bay-kinds.js';
 
 // Search Bay (guide §4.3 rule 2, defect D2 — "the longest ground-control
 // dwells occurred searching the Pending bay"). A client-local pseudo-Bay,
@@ -188,7 +187,6 @@ function _renderBayTabs() {
   _bayTabsEl.innerHTML = '';
   for (const bay of bays) {
     const isSearchBay = bay.bayId.endsWith('-search');
-    const isOpsFiledBay = isFiledPlansBay(bay);
     const isWithBay = !!bay.withOthers;
     const tab = document.createElement('button');
     const unseen = !isSearchBay ? unseenEfspArrivalsInBay(bay.bayId) : 0;
@@ -196,19 +194,14 @@ function _renderBayTabs() {
       + (unseen ? ' efsp-tab-has-arrival' : '');
     tab.dataset.bayId = bay.bayId;
     _fillTabLabel(tab, isSearchBay ? `🔍 ${_searchQuery}` : isWithBay ? 'with AIC/JTAC' : bay.bayId,
-      isSearchBay || isOpsFiledBay ? null : isWithBay ? efspLinesWithOthers(bay.positionId).length : _stripCountForBay(bay.bayId), unseen, 'pill');
+      isSearchBay ? null : isWithBay ? efspLinesWithOthers(bay.positionId).length : _stripCountForBay(bay.bayId), unseen, 'pill');
     if (isWithBay) tab.title = 'Lines you have handed to AIC or JTAC. You answer CTR\'s TOFI exit for them here.';
     releaseWaitingMark(tab, bay); // crc-sync docs/adr/0174: release requests waiting for this Bay's Position
     // A Bay-tab drop target picks the EXACT Bay (rather than the
     // Position's default one) — see bay-view.js's _finishDrag. Search is a
     // client-local pseudo-Bay (guide §4.3), so it deliberately does NOT
     // get a drop-target dataset — it's not a real destination server-side.
-    // ops-filed is a real server Bay but its CONTENT is now a client-local
-    // filed-plan queue, not a Rack of Strips (bay-view.js's renderBay
-    // special-case) — a Strip dropped here would render nowhere, so this
-    // tab must never accept drops either (facility-config.js's OPS bay
-    // order was also fixed so it's never anyone's *default* Bay either).
-    if (!isSearchBay && !isOpsFiledBay && !isWithBay) {
+    if (!isSearchBay && !isWithBay) {
       tab.dataset.efspDropPosition = bay.positionId;
       tab.dataset.efspDropBay = bay.bayId;
     }
@@ -273,8 +266,7 @@ function _stripCountForBay(bayId) {
 }
 
 function _stripCountForPosition(positionId) {
-  const filed = filedPlansBayIds(getEfspBays());
-  return _liveStrips().filter(s => s.ownerPositionId === positionId && !String(s.bayId).endsWith('-search') && !filed.has(s.bayId)).length;
+  return _liveStrips().filter(s => s.ownerPositionId === positionId && !String(s.bayId).endsWith('-search')).length;
 }
 
 /** crc-sync docs/adr/0105: a Position's frequencies where the Position is named, and a combined one says so. Runs after every _fillTabLabel of a Position tab, which rebuilds the label. */

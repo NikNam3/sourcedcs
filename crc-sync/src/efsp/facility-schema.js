@@ -344,8 +344,7 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    (docs/adr/0013, 0025, 0074): CENTER's and the carrier's Bay sets (the guide grounds only INCIRLIK's §4.2
 //    table), TACTICAL's, which follows the guide's Bay names for TAC_C2/AIC/GCI verbatim plus a read-only
 //    viewing Bay for JTAC. The first Bay of a Position is the "no match" fallback of placement (board/placement.js's
-//    bayForNewOwner, bayForImpliedState): that is why `ops-proposed` is OPS's first, since `ops-filed` is the
-//    client-local filed-plan queue and a Strip landing there would be invisible. `-coordination` Bays are
+//    bayForNewOwner, bayForImpliedState). `-coordination` Bays are
 //    present for every Position that can receive a proposed replica (docs/adr/0015), and exist
 //    on the carrier only as the "first Bay implying no state" fallback ("the carrier does not talk to the
 //    centre", guide §9.13). One Rack per runway end in `lc-runway-queue` (guide §4.2); one Rack per SFA

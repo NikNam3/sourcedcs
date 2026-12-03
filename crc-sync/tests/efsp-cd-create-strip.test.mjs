@@ -79,5 +79,12 @@ test('a client initialState the strip type does not have, or the Bay contradicts
   // The Bay's own state, sent explicitly, is still fine; so is a state the type has in a Bay that implies none.
   assert.equal(cd(null, { kind: 'CreateStrip', bayId: 'cd-pending-clearance', rackId: 'main', stripType: 'DEPARTURE', initialState: 'PENDING_CLEARANCE', flightData: { callsign: 'VPR3', ...FILED } }).ok, true);
   const ops = as(efsp, 'OPS');
-  assert.equal(ops(null, { kind: 'CreateStrip', bayId: 'ops-filed', rackId: 'main', stripType: 'DEPARTURE', initialState: 'PROPOSED', flightData: { callsign: 'VPR2', ...FILED } }).ok, true);
+  assert.equal(ops(null, { kind: 'CreateStrip', bayId: 'ops-runway-status', rackId: 'main', stripType: 'DEPARTURE', initialState: 'PROPOSED', flightData: { callsign: 'VPR2', ...FILED } }).ok, true);
+});
+
+test('the OPS filed-plan Bay is gone (DES-V26 §3): a Strip sent into it is refused as any Bay that does not exist', () => {
+  const ops = as(createEfsp(), 'OPS');
+  const create = ops(null, { kind: 'CreateStrip', bayId: 'ops-filed', rackId: 'main', stripType: 'DEPARTURE', flightData: { callsign: 'VPR5', ...FILED } });
+  assert.equal(create.ok, false);
+  assert.match(create.detail, /no such Bay here: ops-filed/);
 });

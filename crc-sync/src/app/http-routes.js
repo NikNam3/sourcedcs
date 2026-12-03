@@ -175,7 +175,7 @@ function mountApiRoutes(app, { flightPlans, atisStore, atisFrequencies, grpcClie
       .catch(err => res.status(503).json({ error: err.message }));
   });
 
-  // EFSP CreateStrip pre-fill and the ops-filed queue: the DD1801 plans the SOT holds, read from the collection follower's
+  // EFSP CreateStrip pre-fill: the DD1801 plans the SOT holds, read from the collection follower's
   // kept answer (efsp/flight-plan-lookup.js, app/sot-collections.js), so nothing here waits on the network. An old answer
   // (the SOT unreachable) is still served, marked `old` with its `asOf`. Still wrapped, so a bug there answers 503
   // instead of throwing out of the handler.
@@ -190,24 +190,13 @@ function mountApiRoutes(app, { flightPlans, atisStore, atisFrequencies, grpcClie
     }
   });
 
-  app.get('/api/flight-plan-list', auth.requireAuth, (req, res) => {
-    try {
-      const result = flightPlans.list();
-      if (!result.ok) return res.status(503).json({ ok: false, reason: result.reason });
-      res.json({ ok: true, plans: result.plans, ...ageOf(result) });
-    } catch (err) {
-      fplLog.error('unexpected error listing plans, responding 503 instead of crashing', { err });
-      res.status(503).json({ ok: false, reason: 'list failed unexpectedly' });
-    }
-  });
-
   // §9.10's canned-route table (docs/adr/0050), for EFSP's file-by-short-name
   // picker. Active routes only: a retired route must not be offered, and the
   // client has no business rendering one it would then be refused for filing.
   // Read-only — there is no editor this slice, and an editor cannot just POST
   // here, because guide §8.4 requires configuration changes to be versioned
-  // and attributed. Same never-throws-out-of-the-handler discipline as the two
-  // flight-plan routes above; the table is already in memory.
+  // and attributed. Same never-throws-out-of-the-handler discipline as the
+  // flight-plan route above; the table is already in memory.
   app.get('/api/stereo-routes', auth.requireAuth, (_req, res) => {
     try {
       res.json({ ok: true, routes: stereoRoutes.getActiveStereoRoutes() });

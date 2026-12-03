@@ -19,7 +19,6 @@ const PROXY_ROUTES = [
   { match: prefix('/api/magnetic/to-true'),                       path: null },
   // EFSP CreateStrip pre-fill (crc-sync/src/efsp/flight-plan-lookup.js).
   { match: prefix('/api/flight-plan-lookup/'),                    path: null },
-  { match: exact('/api/flight-plan-list'),                        path: null },
   // The stereo route table (crc-sync/src/efsp/stereo-routes.js).
   { match: exact('/api/stereo-routes'),                           path: null },
   // WP8's metrics and traffic count (crc-sync docs/adr/0065), for curl and scripts.

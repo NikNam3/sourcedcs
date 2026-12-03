@@ -122,10 +122,10 @@ test('one Position id in two files stops start-up naming the Position and both f
 test('one Bay id in two Facilities stops start-up naming the Bay and both files (DES-ROLES §4.3)', () => {
   const s = scratch();
   const tf = testfield(5);
-  tf.bays.TF_OPS = [{ bayId: 'ops-filed', rackIds: ['r1'] }];
+  tf.bays.TF_OPS = [{ bayId: 'ops-proposed', rackIds: ['r1'] }];
   write(s.facilities, 'efsp-facility-testfield.json', tf);
   assert.throws(() => createFacilityConfig({ env: s.env }), (e) =>
-    /Bay ops-filed is in both/.test(e.message) && e.message.includes('efsp-facility-testfield.json') && e.message.includes('efsp-facility-incirlik.json'));
+    /Bay ops-proposed is in both/.test(e.message) && e.message.includes('efsp-facility-testfield.json') && e.message.includes('efsp-facility-incirlik.json'));
 });
 
 for (const suffix of ['-search', '-with']) {

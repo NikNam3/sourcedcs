@@ -151,7 +151,7 @@ function opMatrix() {
   ops({ kind: 'SetBlock', blockId: '7', value: '260' }, dep);   dep = live('INCIRLIK', dep);
   ops({ kind: 'MoveStrip', bayId: 'ops-proposed', rackId: 'main' }, dep); dep = live('INCIRLIK', dep);
   ops({ kind: 'MoveStrip', bayId: 'nope', rackId: 'main' }, dep);
-  ops({ kind: 'MoveStrip', bayId: 'ops-filed', rackId: 'main' }, dep); dep = live('INCIRLIK', dep);
+  ops({ kind: 'MoveStrip', bayId: 'ops-runway-status', rackId: 'main' }, dep); dep = live('INCIRLIK', dep);
   ops({ kind: 'MoveStrip', bayId: 'ops-proposed', rackId: 'main' }, dep); dep = live('INCIRLIK', dep);
 
   // InvokeNla: success, the 400 ms double tap (swallowed), after the latch, inhibited, Undo inside and outside its window.

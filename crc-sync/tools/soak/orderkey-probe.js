@@ -33,19 +33,19 @@ async function main() {
   await call('send', { clientId: 'ops', msg: { type: 'efsp-set-positions', facilityId: 'INCIRLIK', signedOn: ['OPS'] } });
   const ids = [];
   for (let i = 0; i < 3; i++) {
-    const ack = await send({ version: 1, type: 'efsp-mutation', facilityId: 'INCIRLIK', actingPositionId: 'OPS', op: { kind: 'CreateStrip', bayId: 'ops-filed', rackId: 'main', stripType: 'DEPARTURE', flightData: { callsign: `OKP${i}`, aircraftType: 'F16', wakeCategory: 'M', departureAirport: 'LTAG', destinationAirport: 'LTAG', route: 'DCT', requestedAltitude: '250' } } });
+    const ack = await send({ version: 1, type: 'efsp-mutation', facilityId: 'INCIRLIK', actingPositionId: 'OPS', op: { kind: 'CreateStrip', bayId: 'ops-runway-status', rackId: 'main', stripType: 'DEPARTURE', flightData: { callsign: `OKP${i}`, aircraftType: 'F16', wakeCategory: 'M', departureAirport: 'LTAG', destinationAirport: 'LTAG', route: 'DCT', requestedAltitude: '250' } } });
     ids.push(ack.strip.stripId);
   }
   const rows = [];
   const refusals = {};
   for (let p = 1; p <= pairs; p++) {
     for (const mover of [ids[1], ids[2]]) {
-      const rack = (await call('rack', { facilityId: 'INCIRLIK', bayId: 'ops-filed', rackId: 'main' })).rack;
+      const rack = (await call('rack', { facilityId: 'INCIRLIK', bayId: 'ops-runway-status', rackId: 'main' })).rack;
       const anchor = rack.find(x => x.stripId !== mover);
       const rest = rack.filter(x => x.stripId !== mover);
       const next = rest[rest.indexOf(anchor) + 1];
       const self = rack.find(x => x.stripId === mover);
-      const ack = await send({ version: 1, type: 'efsp-mutation', facilityId: 'INCIRLIK', actingPositionId: 'OPS', stripId: mover, baseRev: self.rev, op: { kind: 'MoveStrip', bayId: 'ops-filed', rackId: 'main', afterStripId: anchor.stripId, beforeStripId: next ? next.stripId : null } });
+      const ack = await send({ version: 1, type: 'efsp-mutation', facilityId: 'INCIRLIK', actingPositionId: 'OPS', stripId: mover, baseRev: self.rev, op: { kind: 'MoveStrip', bayId: 'ops-runway-status', rackId: 'main', afterStripId: anchor.stripId, beforeStripId: next ? next.stripId : null } });
       if (!ack.ok) refusals[ack.reason] = (refusals[ack.reason] || 0) + 1;
     }
     if ([10, 25, 50, 100, 150, 200, 300, 400].includes(p) || p === pairs) {

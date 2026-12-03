@@ -4,7 +4,7 @@ import { _createStripBindEl, _createStripBtnEl, _createStripInputEl, _createStri
 import { carrierCreateSeed, isCarrierOrigin } from './carrier-create.js';
 import { _resolveActingPositionId } from '../bay/dispatch.js';
 import { getActingPositions, sendEfspCreateStrip, sendEfspMutation } from '../efsp-ws.js';
-import { facilityOfPosition, roleOf } from '../facility-topology.js';
+import { facilityOfPosition } from '../facility-topology.js';
 import { ROLES } from '../roles.js';
 import { createStripOriginsFor } from './create-strip-origins.js';
 import { getAllEfspStrips, getEfspFlightData, liveStripsForCallsign } from '../efsp-state.js';
@@ -51,8 +51,7 @@ export let _pendingDuplicateCallsign = null;
 
 // §9.10's canned-route table (docs/adr/0050). Static squadron configuration:
 // it only changes when somebody edits a file and restarts crc-sync, so this
-// is not polled the way `ops-filed`'s queue is (that queue is other people's
-// live filings, which is a different kind of thing).
+// is not polled.
 //
 // But it IS refetched on every snapshot, not just at panel init, and that
 // distinction cost a bug: the table changing implies a crc-sync restart,
@@ -509,41 +508,6 @@ async function _submitCreateStrip() {
           : plansUnavailable ? 'Creating (flight plans unavailable)…'
           : 'Creating…',
     false);
-}
-
-/**
- * Called from a filed-plan Bay's card "Create Strip" button (bay/ops-cards.js) — the
- * plan's data is already in hand (it came from the same list fetch that
- * rendered the card), so this skips lookupFlightPlanClient's network round
- * trip entirely and goes straight to CreateStrip. DEPARTURE/OPS only, same
- * scope restriction _submitCreateStrip's own lookup has — see
- * docs/efsp-usage-guide.md §4 for why ARRIVAL/CTR is out of scope for this
- * seed shape. It acts as the card's Bay's Position (DES-ROLES slice 6), so two
- * OPS held each create from their own queue; a Position not held creates nothing.
- * @param {{callsign:string, seed:object}} plan
- * @param {string|null} positionId the filed-plan Bay's Position
- */
-export function createStripFromFiledPlan(plan, positionId) {
-  if (!plan || !plan.callsign) return;
-  if (!positionId || !getActingPositions().includes(positionId) || roleOf(positionId) !== ROLES.OPS) {
-    _setCreateStripMsg(positionId ? `${positionId} is not held as OPS — select it in Panels to create Strips` : 'OPS only — select OPS in Panels to create Strips', true);
-    return;
-  }
-  const flightData = {
-    callsign: plan.callsign, aircraftType: '', wakeCategory: '',
-    departureAirport: '', destinationAirport: '', route: '', requestedAltitude: '',
-    ...(plan.seed || {}),
-  };
-  // OPS's departure origin, with its own PROPOSED Bay; none when the snapshot names no such Bay (never a shipped Bay id).
-  const origin = createStripOriginsFor(positionId).find(o => (o.stripType || 'DEPARTURE') === 'DEPARTURE' && !o.initialState);
-  if (!origin) {
-    _setCreateStripMsg(`${positionId} has no Bay to create a departure in`, true);
-    return;
-  }
-  _sendCreateStrip(positionId, {
-    kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, flightData,
-  }, facilityOfPosition(positionId));
-  _setCreateStripMsg('Creating ' + plan.callsign + ' (flight plan found)…', false);
 }
 
 export function _wireCreateStrip() {

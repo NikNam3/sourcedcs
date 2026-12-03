@@ -11,7 +11,6 @@
 // Remembers, in memory only, the plans it warned about and the values refused; `forget` drops plans no longer filed.
 
 const { ROLES } = require('../authority/roles');
-const { isFiledPlans } = require('../bay-kinds');
 const { toPostedSeed } = require('../flight-plan-lookup');
 const { planValuesOf, CONTROLLER_ENTERED } = require('./plan-fields');
 
@@ -40,7 +39,7 @@ function createPlanApplier({ boardStoreFor, bays, log }) {
   function post({ plan, route, realDepMs, missionDepMs }) {
     const { facilityId, positionId, role } = route;
     const state = STATE_OF_ROLE[role];
-    const bay = state ? (bays.getBaysFor(positionId, facilityId) || []).find((b) => !isFiledPlans(b) && b.impliesState === state) : null;
+    const bay = state ? (bays.getBaysFor(positionId, facilityId) || []).find((b) => b.impliesState === state) : null;
     if (!bay || !Array.isArray(bay.rackIds) || !bay.rackIds.length) {
       warnOnce(plan.id, 'NO_BAY', 'filed plan not posted: the receiving Position has no Bay for the state', { facilityId, positionId, state: state || null });
       return null;

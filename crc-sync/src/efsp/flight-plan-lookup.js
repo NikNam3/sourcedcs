@@ -1,10 +1,10 @@
 'use strict';
 
 // The pilot-submitted DD Form 1801 (ICAO IFR) flight plans, as the SOT holds them (`flight-plans.dd1801`, docs/wip/
-// DES-SSOT-P04.md §5.3). Two readers: CreateStrip's pre-fill by callsign (guide §10.1 "Auto-population — do it
-// aggressively", §10.5: pre-population always degrades to full manual entry, never blocks Strip creation) and OPS's
-// ops-filed queue. Both read the collection follower's kept answer (sim/collection-follower.js), never the network, so
-// neither can hang or throw. No OK answer is "flight plans unavailable"; an answer the SOT client kept while the SOT is
+// DES-SSOT-P04.md §5.3). Read by CreateStrip's pre-fill by callsign (guide §10.1 "Auto-population — do it
+// aggressively", §10.5: pre-population always degrades to full manual entry, never blocks Strip creation); the plan
+// poster (plan-post/) maps a plan with toPostedSeed. The lookup reads the collection follower's kept answer
+// (sim/collection-follower.js), never the network, so it can neither hang nor throw. No OK answer is "flight plans unavailable"; an answer the SOT client kept while the SOT is
 // unreachable is still used, marked `old` with its `asOf`. The filer's Casdoor `sub` never leaves this module.
 //
 // DD Form 175 is not in the SOT and has no lookup.
@@ -82,9 +82,8 @@ function plansOf(follower) {
 
 /**
  * @param {{last: () => object|null}|null} follower the `flight-plans.dd1801` follower (sim/collection-follower.js)
- * @returns {{lookup: (callsign: string) => object, list: () => object}}
- *   `lookup` gives `{found: true, plan, old?, asOf?}` or `{found: false, reason}`; `list` gives
- *   `{ok: true, plans: Array<{id, callsign, submittedByName, submittedAt, seed}>, old?, asOf?}` or `{ok: false, reason}`
+ * @returns {{lookup: (callsign: string) => object}}
+ *   `lookup` gives `{found: true, plan, old?, asOf?}` or `{found: false, reason}`
  */
 function createFlightPlanSource(follower) {
   function lookup(callsign) {
@@ -97,21 +96,7 @@ function createFlightPlanSource(follower) {
     return { found: true, plan: withoutSub(plan), ...held.marks };
   }
 
-  // A card for each plan; a plan with no aircraftId cannot seed a CreateStrip, so it is not offered.
-  function list() {
-    const held = plansOf(follower);
-    if (!held) return { ok: false, reason: UNAVAILABLE };
-    const plans = held.plans.map((plan) => ({
-      id: plan.id != null ? plan.id : null,
-      callsign: plan.aircraftId || '',
-      submittedByName: (plan.submittedBy && plan.submittedBy.name) || null,
-      submittedAt: plan.submittedAt || null,
-      seed: toFlightDataFiledSeed(plan),
-    })).filter((p) => p.callsign);
-    return { ok: true, plans, ...held.marks };
-  }
-
-  return { lookup, list };
+  return { lookup };
 }
 
 module.exports = { createFlightPlanSource, toFlightDataFiledSeed, toPostedSeed };

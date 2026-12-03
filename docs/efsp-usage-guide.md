@@ -11,7 +11,7 @@ Built and tested (`npm test` in `crc-sync` and `crc-desktop`, both green per lan
 - **WP4A second slice**: the `TACTICAL` Facility (`TAC_C2`/`AIC`/`GCI`/`JTAC`), a `MISSION` strip type, and TOFI — the ATC⇄MRU exchange for handing a flight into tactical control and getting it back (`docs/adr/0025`/`0026`).
 - **The `RANGE` Position**: MOAs and ranges as real entities with a booked schedule, an activation approval round trip, and flights approved onto a working or range-control frequency — see §8A.
 - **Flight-plan pre-fill**: `OPS`'s CreateStrip form looks up a pilot-submitted DD1801 (ICAO IFR) flight plan from sourcedcs-web by callsign and pre-fills the departure fields — see §4.
-- **`ops-filed` queue**: `OPS`'s `ops-filed` Bay now shows every currently-filed DD1801 plan as a card, each with a one-click "Create Strip" — see §4. ⚠️ **Requires a deployment step to actually work** — see the callout at the end of §4.
+- **Filed plans post themselves** (v2.6.0, `docs/wip/DES-V26.md` §3): an IFR or part-IFR DD1801 plan becomes a Strip 45 min before its proposed time (real-world Zulu), at the Facility whose `planFields` names its departure field — OPS's `ops-proposed` where the field has an OPS, else CD's pending-clearance Bay. The old `ops-filed` card queue is gone — see §4.
 - **Radar coverage follows the Positions you are signed on to** — the radar selector is gone. See §8B.
 - **WP5: correlation** — every Strip says which contact on the scope it is; **Show on map** in the Strip's `⋯` menu rings its contact, and clicking a contact selects its Strip. A contact squawking a Strip's assigned code is that flight, whatever flew as it before. See §8C.
 - **Flight following** — start radar service on a contact with no Strip in one action (Strip, code and track together), and end it with "Radar service terminated". See §8C2.
@@ -116,8 +116,7 @@ Every Position's Bay set is fixed by the facility files (`facility-config.js` lo
 
 | Bay | Implies state | Intended usage |
 |---|---|---|
-| `ops-filed` | — | **The filed-plan queue** (§4) — shows every currently-filed DD1801 plan as a card with a one-click "Create Strip," fetched from sourcedcs-web (throttled, refetched at most every 10s while this Bay is open). This is a client-local view, not real Board state — no actual Strip lives here until you press Create on a card, and (unlike every other Bay) it's **no longer a valid drag target**: dropping a Strip here would render nowhere, so both the Bay tab and OPS's Position-tab default were changed to route elsewhere (`ops-proposed`) instead. |
-| `ops-proposed` | `PROPOSED` | **Where a newly created Strip lives.** This is the real starting point of the departure lifecycle — every `CreateStrip` from the OPS callsign box lands here (auto-filled from a matching DD1801 when one exists — §4). Get a beacon assigned, then press "Send to Clearance". |
+| `ops-proposed` | `PROPOSED` | **Where a newly created Strip lives.** This is the real starting point of the departure lifecycle — a filed plan posts here by itself (§4), and every `CreateStrip` from the OPS callsign box lands here (auto-filled from a matching DD1801 when one exists — §4). Get a beacon assigned, then press "Send to Clearance". |
 | `ops-runway-status` | — | **Inert, and it will stay so.** The runway board (§8G) is getting its own dock panel, not this Bay. Nothing lands here. |
 | `ops-coordination` | — | Present for structural symmetry with every other Position's Coordination Bay — **inert this slice**, since no coordination primitive targets `OPS` (only `AP`/`CTR` can send/receive `HANDOFF` etc.). Nothing ever lands here right now. |
 
@@ -214,14 +213,20 @@ When `OPS` creates a Strip, the client looks up a pilot-submitted **DD1801 (ICAO
 
 **Where this lives in code** (for anyone extending it): `crc-sync/src/app/sot-collections.js` (follows `flight-plans.dd1801`) → `crc-sync/src/efsp/flight-plan-lookup.js` (lookup + field mapping, `GET /api/flight-plan-lookup/:callsign`) → `crc-desktop/app/server.js` (local reverse-proxy, same pattern as `/api/apt-weather`) → `crc-desktop/app/public/js/panels/efsp/efsp-flight-plan-lookup.js` (renderer-side call) → `panel/create-strip.js`'s `_submitCreateStrip()`. Every layer is designed to never throw — the SOT being down can never crash or hang `crc-sync` (it reads its kept answer), and never blocks Strip creation client-side either.
 
-### The `ops-filed` queue — browsing filed plans without knowing a callsign
+### Filed plans post themselves (the `ops-filed` queue is gone)
 
-The by-callsign lookup above only helps if `OPS` already knows the callsign. `ops-filed` (§3) is the complementary view: open that Bay and it shows **every** currently-filed DD1801 plan as a card (callsign, departure/destination/route summary, who filed it), each with a **Create Strip** button that seeds `CreateStrip` directly from that plan's data — no callsign typing, no lookup round trip, since the data's already in hand. The list refreshes automatically (throttled to once per 10 seconds while the Bay stays open). Pressing Create again on the same card after using it once still works (labeled "Create Again") — the queue itself is just a *view* of the SOT's filed plans, so using one doesn't remove it or mark it consumed anywhere; a small "Strip already created this session" note is the only guard, and it resets on reload.
+OPS no longer browses a queue of filed plans: the `ops-filed` Bay, its cards and `GET /api/flight-plan-list` were
+removed in v2.6.0 (`docs/wip/DES-V26.md` §3). crc-sync posts each IFR (`I`) or part-IFR (`Y`, `Z`) DD1801 plan as a
+Strip itself, `planPostLeadMin` (default 45) minutes before its proposed time, read in real-world Zulu against the wall
+clock, at the Facility whose facility file names the departure field in `planFields` (one file names `"*"`, the
+catch-all): to OPS as `PROPOSED` in `ops-proposed` where the Facility has an OPS, else to CD as `PENDING_CLEARANCE`, and
+a field that is not the Facility's own tower field to its AP or CTR as a pickup. A live Strip with the plan's callsign
+stops the post; an amended plan updates a Strip still `PROPOSED` or `PENDING_CLEARANCE`, a cancelled one removes it, and
+one still not cleared `planPurgeMin` (default 120) minutes after its proposed time is purged. A VFR (`V`) plan never
+posts and stays lookup data for the callsign box above. Code: `crc-sync/src/efsp/plan-post/`.
 
-Both views read the same plans crc-sync holds from the SOT, so the queue needs no access rule of its own: crc-sync's `GET /api/flight-plan-list` is behind the controller's login like every other route.
-
-- Path: `crc-sync/src/efsp/flight-plan-lookup.js`'s `list()` → `GET /api/flight-plan-list` (crc-sync) → `app/server.js` proxy (crc-desktop) → `efsp-flight-plan-lookup.js`'s `listFiledFlightPlansClient()` → `bay/ops-cards.js`'s `ops-filed` rendering.
-- An old answer (the SOT unreachable, crc-sync keeping its last answer) shows a grey *"as of hh:mmZ"* line above the cards. No answer at all shows *"FLIGHT PLANS UNAVAILABLE"*, not an empty queue; *"No filed flight plans waiting."* means the SOT answered and nothing is filed.
+A facility file in `state/` that still has the `ops-filed` Bay (`"view": "filed-plans"`) stops start-up with
+*view "filed-plans" is removed*: delete that Bay from the copy (or the copy, to take the shipped file).
 
 ## 4A. Stereo routes — filing by short name
 

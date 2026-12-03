@@ -166,7 +166,7 @@ test('the scan reads its names from the shipped files and the role vocabulary', 
   for (const id of ['LC', 'CV_APP1', 'CV_APP2', 'TAC_C2', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
   assert.ok(NAMES.includes('CV_APP') && NAMES.includes('RANGE'));
   for (const f of ['INCIRLIK', 'CARRIER', 'CENTER', 'TACTICAL', 'RANGES']) assert.ok(FACILITY_IDS.includes(f), f);
-  for (const b of ['ops-filed', 'lc-coordination', 'ap-sfa']) assert.ok(BAY_IDS.includes(b), b);
+  for (const b of ['ops-proposed', 'lc-coordination', 'ap-sfa']) assert.ok(BAY_IDS.includes(b), b);
 });
 
 test('the pending list is empty and stays so (DES-ROLES slice 6)', () => {

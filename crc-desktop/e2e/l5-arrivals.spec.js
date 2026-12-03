@@ -152,7 +152,7 @@ test('creating a Strip yourself into the Bay you are looking at is not announced
 
 test('creating a Strip yourself into a Bay you are not looking at is announced (you did not see where it went)', async ({ page }) => {
   await openPanel(page, { signedOn: ['OPS'], controller: 'solo-ctl-3' });
-  await goBay(page, 'OPS', 'ops-filed');
+  await goBay(page, 'OPS', 'ops-runway-status');
   // Not seedStrip: it waits for the Strip on screen, and this one lands in a Bay out of view.
   await page.evaluate((fd) => crc.ws.sendEfspCreateStrip('OPS', {
     kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE',
