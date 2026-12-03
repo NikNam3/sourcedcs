@@ -30,14 +30,15 @@ function fpl1801AmendButtonHTML(plan) {
     'onclick="event.stopPropagation();fpl1801AmendPlan(' + plan.id + ')">AMEND</button>';
 }
 
-/* Loads the plan into the form and turns SUBMIT into AMEND FPL-<id>. */
+/* Loads the plan into the form and turns SUBMIT into AMEND FPL-<id>. A field the
+   stored plan does not hold is emptied, so nothing of the form's last content stays. */
 function fpl1801AmendPlan(id) {
   var plan = fpl1801AllPlans.find(function(p) { return p.id === id; });
   if (!plan) return;
   Object.keys(FPL1801_AMEND_FIELDS).forEach(function(fieldId) {
     var el = document.getElementById(fieldId);
     var value = plan[FPL1801_AMEND_FIELDS[fieldId]];
-    if (el && value !== undefined && value !== null) el.value = String(value);
+    if (el) el.value = value === undefined || value === null ? '' : String(value);
   });
   fpl1801AmendingId = id;
   fpl1801UpdateSpeedHint();
@@ -48,7 +49,28 @@ function fpl1801AmendPlan(id) {
   if (form) form.scrollIntoView({ behavior: 'smooth' });
 }
 
+/* CANCEL AMEND: the fields AMEND loaded go back to the page's fresh form (its
+   defaults, today's DOF), and SUBMIT files a new plan again. */
 function fpl1801CancelAmend() {
+  Object.keys(FPL1801_AMEND_FIELDS).forEach(function(fieldId) {
+    var el = document.getElementById(fieldId);
+    if (!el) return;
+    if (el.tagName === 'SELECT') {
+      var preset = Array.prototype.find.call(el.options, function(o) { return o.defaultSelected; });
+      el.value = preset ? preset.value : (el.options[0] ? el.options[0].value : '');
+    } else {
+      el.value = el.defaultValue;
+    }
+  });
+  fpl1801AutofillDof();
+  fpl1801UpdateSpeedHint();
+  fpl1801UpdateLevelHint();
+  fpl1801UpdatePreview();
+  fpl1801EndAmend();
+}
+
+/* Back to filing, the form left as it is (after an amend went through). */
+function fpl1801EndAmend() {
   fpl1801AmendingId = null;
   fpl1801ShowAmendMode();
 }

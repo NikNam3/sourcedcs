@@ -27,8 +27,8 @@ export async function insertPlan(
 }
 
 // Replaces plan id's fields with the record's, keeping the stored submittedBy, submittedAt and status. When it
-// does not, existingId is null for no such plan, else the id of the other plan that holds the record's callsign. A
-// plan filed with that callsign between the check and the update fails on the unique index (the database error).
+// does not, existingId is null for no such plan, else the id of the other plan that holds the record's callsign. No
+// other change to the item runs between the check and the update: recordChange holds the topic row FOR UPDATE.
 export async function updatePlan(
   tx: Db,
   id: number,

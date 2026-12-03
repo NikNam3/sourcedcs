@@ -404,7 +404,7 @@ function fpl1801Submit() {
       return;
     }
     okEl.textContent   = 'Flight plan FPL-' + res.body.id + ' ' + target.done + ' successfully.';
-    fpl1801CancelAmend();
+    fpl1801EndAmend();
     okEl.style.display = '';
     fpl1801LoadPlans();
     window.scrollTo({ top: 0, behavior: 'smooth' });
