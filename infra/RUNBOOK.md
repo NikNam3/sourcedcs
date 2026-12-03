@@ -507,6 +507,43 @@ their Positions, roles and topology from the snapshot.
   three keys: it starts, but loses the shipped topology (for INCIRLIK, AP's departures and arrivals with CTR). Add the
   keys to it or delete it.
 
+## Adding a carrier, or a second tactical Facility (DES-ROLES §4.3a)
+
+Any number of carriers work beside each other, each its own Facility with its own Marshal stack, Case, approach lanes
+and ship. No client release is needed. A carrier is two files on the `crc-sync-state` volume, then `docker compose
+restart crc-sync`:
+
+1. **The facility file**, `state/efsp-facility-<name>.json`: a copy of the shipped `config/efsp-facility-carrier.json`
+   with a new `facility` id (`CARRIER2`), new Position ids (`C2_CV_MARSHAL`, `C2_CV_APP1`, ...; ids are unique across
+   every Facility) and new Bay ids, the same `positionRoles` values, a `displayOrder` of 100 or more. Inside it:
+   - `receivers` names its own approach lanes in the order the stack feeds them (`{ "C2_CV_MARSHAL": { "CV_APP":
+     { "alternate": ["C2_CV_APP1", "C2_CV_APP2"] } } }`); one lane or three is fine.
+   - `approachButtons` gives each lane its radio button on the Marshal header (`{ "C2_CV_APP1": 15 }`, 1-99; a lane
+     without one shows a dash). A key that is not one of the file's CV_APP Positions stops start-up.
+   - `positionRadars` names the new hull on its carrier radars (`"hull": "CVN-73"`), and `frequencyOwners` /
+     `positionServices` name it as the frequency owner (`CVN-73/MRSHL`, ...).
+   - `arrivalFrom` for its Marshal (`{ "C2_CV_MARSHAL": ["CTR"] }`) so CTR can hand it arrivals.
+2. **The hull**, in `state/efsp-carriers.json`: a copy of the shipped file with the new hull added beside CVN-72,
+   `{ "hullId": "CVN-73", "label": "CVN-73", "facility": "CARRIER2", "match": { "unitName": "<DCS unit name>",
+   "type": "CVN_73", "coalition": "own" }, "angledDeckDeg": 9 }`. The copy replaces the shipped file whole, so it
+   keeps CVN-72's entry. Every hull names its Facility (`facility`, required); a Facility with carrier Positions and no
+   hull, a hull naming a Facility no file has, or two hulls on one Facility stop start-up with the reason in the log.
+
+Then, as with any new frequency owner, send its station frequencies to the SOT (`frequencies.all`, keyed
+`CVN-73/<service>`, "Shared data in the SOT"), and add its carrier control area to `state/efsp-airspaces.json` if it
+should have one (a copy of `CVN-72-CCA` with `centre.hullId` the new hull and `controllingFacilityId` the new
+Facility; that copy also replaces the shipped list whole).
+
+What a controller sees: each carrier Strip reads its own ship. A controller signed on at one carrier sees that one in
+the MARSHAL, CARRIER and carrier map panels; signed on at two (or at none), the panels show a grey "pick a carrier" list
+and nothing else until one is picked. A carrier op from one carrier's Position naming another carrier's hull is refused
+`FACILITY_MISMATCH`.
+
+**A second tactical Facility** is one facility file: a copy of `config/efsp-facility-tactical.json` with new ids. Its
+TAC_C2 imports an ATO into its own Facility's Bay that implies TASKED (it needs exactly one, with one Rack). A
+controller holding two TAC_C2 Positions is offered no ATO import until they hold one (no silent pick). A launch binds to
+an ATO line naming its own carrier, or naming none.
+
 ## Departure releases (crc-sync ADR 0174): before the deploy
 
 The new crc-sync refuses a `state/` it would misread (strict `state/`, ADR 0095). Before the release, read the

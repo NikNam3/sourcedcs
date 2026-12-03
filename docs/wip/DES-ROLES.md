@@ -186,6 +186,24 @@ receiver present the press is inhibited. `consolidation` may name another Facili
 its `facilityId`, and the client signs on with it; an offer without one is refused locally. Wire protocol 10. The id scan covers the
 client's `panels/efsp/**`; the carrier panels (slice 5) and `RANGES` (slice 6) stay on its pending list.
 
+**Slice 5 is done** (branch `roles-s5`, 2026-12-03, plan `docs/wip/ROLES-PLAN-S5.md`). Its calls: the carrier records
+stay keyed by hull, and each hull names its carrier Facility (`efsp-carriers.json` `facility`, required; one hull per
+carrier Facility, checked at start-up in `carrier/hull-binding.js`), so a hull id and a carrier Facility id are one to one
+and the persisted records and goldens keep `hullId`. A carrier Facility is one a hull names; "afloat" is that property
+(`rules.isAfloat`, `par-final.js`'s `{ afloat }`). A call that names no hull is answered only when there is exactly one
+(unique by configuration, as `receiverFor`); with two it is NOT_FOUND "name the hull". The hull view carries its
+`facilityId`. The carrier wire family acts for the acting Position's own hull; a named hull of another carrier is
+`FACILITY_MISMATCH`, a Position of a Facility with no hull stays `NOT_HOLDING_POSITION`. A hull's lanes are its Facility's
+`receivers` feed order; their radio buttons are facility-file data (`approachButtons`, carried on the `facilityTopology`
+entry). An ATO import lands at the acting TAC_C2's own Facility, in its one Bay implying TASKED (`ato/ato-origin.js`;
+another role is PERMISSION_DENIED, so an ATO from OPS no longer answers NOT_HOLDING_POSITION); a launch binds only to a
+line naming its own hull or none. The client reads a Strip's own carrier (`carrierOfStrip`); the carrier panels read
+`carrier-focus.js` (the carrier the controller acts at, else a grey pick, never the first) and its lanes from
+`carrier-lanes.js`. A controller holding two TAC_C2 is offered no import (the existing rule, no silent pick). Wire
+protocol stays 10 (record contents re-recorded with `--bump`). Proof: `tests/efsp-two-carriers.test.mjs` (CARRIER2 on
+CVN-73 and TACTICAL2, by files only) and `crc-desktop/tests/carrier-per-facility-client.test.mjs`. The id scan's pending
+list holds only slice 6's `RANGES` and `CENTER` sites. RUNBOOK: "Adding a carrier, or a second tactical Facility".
+
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,
    start-up checks. ADR 0172. No rule changes. Plan: `docs/wip/ROLES-PLAN-S1.md`.

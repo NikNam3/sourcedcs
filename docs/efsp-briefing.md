@@ -134,7 +134,7 @@ crc-sync/src/efsp/carrier-store.js        CarrierStore: SetCarrierState, the sta
 crc-sync/config/efsp-carrier-recovery.json  carrier tuning: firstFixDme 21, pushSpacingSec 60, fixToRampSec 360 (ours), tanker defaults (0113)
 crc-sync/src/surveillance/par.js, par-monitor.js  the PAR sample, airfield final Bays only, `par-sample` frame outside deliverEfsp (0112, 0116); PAR_VALUE_LIMITS, measured against the values in force (0130)
 crc-sync/src/efsp/carrier-tick.js         the ship-state tick from the hull's track (L17)
-crc-sync/config/efsp-carriers.json        the hulls (`hullId`, `label`, `match` {`unitName`, `type`, `coalition`}, `angledDeckDeg`; an unknown key refuses start-up, H127)
+crc-sync/config/efsp-carriers.json        the hulls (`hullId`, `label`, `facility` (its carrier Facility, DES-ROLES §4.3a), `match` {`unitName`, `type`, `coalition`}, `angledDeckDeg`; an unknown key refuses start-up, H127)
 crc-sync/src/efsp/airborne.js, surveillance-hints.js  "detected airborne" phase and the suggestion/staleness monitor (L19, 0076)
 crc-sync/config/efsp-surveillance-hints.json  its four thresholds, read once (P5)
 crc-sync/src/efsp/block-map.js            the Block Maps, the interlock tags, MILITARY_BLOCK_NAMESPACE
@@ -1824,6 +1824,23 @@ disagree. The release store is the sixth synced store (`releases`); its family i
    `cd-held` or `PUSHBACK` stops start-up rather than mounting nothing.
 4. The crc-desktop contract test lists the release frames as not yet handled until the client lane lands
    (`ws-message-contract.test.mjs`): remove those entries with it.
+
+## 3P. Any number of carriers and tactical Facilities (DES-ROLES slice 5)
+
+Each hull in `efsp-carriers.json` names its carrier Facility (`facility`, required, one to one,
+`carrier/hull-binding.js`); the CarrierStore stays keyed by hull and its view carries `facilityId`. "Afloat" is a
+Facility a hull names (`rules.isAfloat`, `rules.carrierHullId`). The ATO import lands at the acting TAC_C2's own
+Facility (`ato/ato-origin.js`). The client reads a Strip's own carrier (`carrierOfStrip`) and the panels' carrier from
+`carrier-focus.js`; lanes, letters and buttons come from `carrier-lanes.js` over the topology (`receivers`,
+`approachButtons`). How to add one: RUNBOOK, "Adding a carrier". Traps:
+1. **A call naming no hull is the only hull or nothing.** With one hull everything behaves as before; with two, a
+   `CarrierStore` read without a hullId is null and an apply is NOT_FOUND "name the hull". Server code always resolves
+   the hull from the Facility (`carrierStore.hullOfFacility`), client code from the Strip or the focus; never add a
+   "default hull" back.
+2. **`radarIsHull` and the PositionCoverage selectors take the hull list** (`opts.hulls`): a test building
+   PositionCoverage by hand passes `hulls: () => loadHulls()` or its carrier radars cover nothing.
+3. **A test's hull view needs `facilityId`** on the client: `isCarrierFacility`, the DIST Block and the Marshal board
+   all look the carrier up by it.
 
 ## 4. What's left, and the known bugs
 
