@@ -11,6 +11,7 @@ import path from 'node:path';
 import { act, mustAct, lapseNlaGuard, DEPARTURE_FLIGHT_DATA } from './efsp-scenario.mjs';
 
 const GROUND_ROLES = { OPS: 'OPS', CD: 'CD', GC: 'GC', LC: 'LC' };
+const GROUND_LETTERS = { OPS: 'O', CD: 'D', GC: 'G', LC: 'T' };
 const GROUND_CLASSES = { OPS: 'BASOPS', CD: 'MILITARY_ATC', GC: 'MILITARY_ATC', LC: 'MILITARY_ATC' };
 
 /** A complete facility file with OPS, CD, GC and LC as `<prefix>_OPS`, ... */
@@ -20,7 +21,7 @@ export function groundFacility(prefix, facilityId, displayOrder) {
   return {
     facility: facilityId, displayOrder, positions: ids,
     positionClasses: Object.fromEntries(ids.map(id => [id, GROUND_CLASSES[roles[id]]])),
-    positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {},
+    positionRoles: roles, positionLetters: Object.fromEntries(ids.map(id => [id, GROUND_LETTERS[roles[id]]])), consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
     dataOnly: false, aitAuthorized: false,
@@ -159,7 +160,7 @@ export function centerFacility(facilityId, positionId, displayOrder) {
   const lower = positionId.toLowerCase();
   return {
     facility: facilityId, displayOrder, positions: [positionId],
-    positionClasses: { [positionId]: 'CIVIL_ATC' }, positionRoles: { [positionId]: 'CTR' }, positionLetters: {},
+    positionClasses: { [positionId]: 'CIVIL_ATC' }, positionRoles: { [positionId]: 'CTR' }, positionLetters: { [positionId]: 'C' },
     consolidation: {}, handBack: {}, positionRadars: { [positionId]: [] }, hiddenBlocks: {},
     bays: { [positionId]: [
       { bayId: `${lower}-departures`, rackIds: ['main'], impliesState: 'HANDED_OFF' },

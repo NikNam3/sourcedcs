@@ -52,7 +52,7 @@ test('a range Position is RANGE in RANGES once the airspace names it', () => {
 test('a setFacilityConfig change is answered at once', () => {
   const fc = make();
   const c = fc.getFacilityConfig('CENTER');
-  c.positions.push('CTR2'); c.positionClasses.CTR2 = 'CIVIL_ATC'; c.positionRoles.CTR2 = 'CTR';
+  c.positions.push('CTR2'); c.positionClasses.CTR2 = 'CIVIL_ATC'; c.positionRoles.CTR2 = 'CTR'; c.positionLetters.CTR2 = 'C';
   c.positionRadars.CTR2 = []; c.bays.CTR2 = [{ bayId: 'ctr2-bay', rackIds: ['r1'] }];
   assert.equal(fc.setFacilityConfig(c, 'CENTER'), true);
   assert.deepEqual(fc.positionsWithRole('CENTER', ROLES.CTR), ['CTR', 'CTR2']);

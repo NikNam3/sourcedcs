@@ -28,12 +28,14 @@ const FLIGHT_DATA = {
   assigned: { departureRelease: 'RELEASED', releaseTimeUtc: null, voidTimeUtc: null, voidDeadlineUtc: null },
 };
 
+const LETTERS = { OPS: 'O', CD: 'D', GC: 'G', LC: 'T', AP: 'A', PAR: 'P', CTR: 'C', TAC_C2: 'M', AIC: 'M', GCI: 'M', JTAC: 'M', CV_MARSHAL: 'V', CV_PRIFLY: 'P', CV_APP: 'A', CV_DEP: 'D' };
+
 /** A fixture Facility only in the facility directory; `bays` per Position, `receivers` when given. */
 function fixture(facility, displayOrder, roles, bays, receivers) {
   const ids = Object.keys(roles);
   const classes = Object.fromEntries(ids.map(id => [id, roles[id] === 'OPS' ? 'BASOPS' : 'MILITARY_ATC']));
   const config = {
-    facility, displayOrder, positions: ids, positionClasses: classes, positionRoles: roles, positionLetters: {},
+    facility, displayOrder, positions: ids, positionClasses: classes, positionRoles: roles, positionLetters: Object.fromEntries(ids.map(id => [id, LETTERS[roles[id]] || 'X'])),
     consolidation: {}, handBack: {}, positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, bays[id] || [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
     dataOnly: false, aitAuthorized: false,

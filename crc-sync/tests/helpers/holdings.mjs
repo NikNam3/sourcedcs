@@ -93,6 +93,7 @@ export function fieldFacility(k, { ap, twoGc, handoff, consolCtr }) {
     positions,
     positionClasses: Object.fromEntries(positions.map(p => [p, roleOf(p) === 'OPS' ? 'BASOPS' : 'MILITARY_ATC'])),
     positionRoles: Object.fromEntries(positions.map(p => [p, roleOf(p)])),
+    positionLetters: Object.fromEntries(positions.map(p => [p, { OPS: 'O', CD: 'D', GC: 'G', LC: 'T', AP: 'A' }[roleOf(p)]])),
     positionRadars: Object.fromEntries(positions.map(p => [p, []])),
     bays,
     consolidation,

@@ -28,6 +28,7 @@ function airfieldWithAp(prefix, facilityId, displayOrder, arrivalFrom) {
     positions: [...f.positions, ap],
     positionClasses: { ...f.positionClasses, [ap]: 'MILITARY_ATC' },
     positionRoles: { ...f.positionRoles, [ap]: 'AP' },
+    positionLetters: { ...f.positionLetters, [ap]: 'A' },
     positionRadars: { ...f.positionRadars, [ap]: [] },
     bays: { ...f.bays, [ap]: [{ bayId: `${lower}-inbound`, rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: `${lower}-coordination`, rackIds: ['main'], view: 'coordination' }] },
     ...(arrivalFrom ? { arrivalFrom } : {}),

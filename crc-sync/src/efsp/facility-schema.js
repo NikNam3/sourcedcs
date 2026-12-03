@@ -46,6 +46,13 @@ function validateConfig(candidate) {
       return { ok: false, reason: 'VALIDATION_ERROR', detail: `positionLetters.${positionId} must be one character A-Z or 0-9` };
     }
   }
+  // Every Position's scope letter is the file's (human 2026-12-03): the scope makes none up. Repeats are the file's
+  // business (the tactical side shares `M`); nothing checks them.
+  for (const positionId of candidate.positions || []) {
+    if (!Object.prototype.hasOwnProperty.call(candidate.positionLetters || {}, positionId)) {
+      return { ok: false, reason: 'VALIDATION_ERROR', detail: `positionLetters has no letter for Position ${positionId}` };
+    }
+  }
   if (candidate.airportSurfacePositions !== undefined) {
     const list = candidate.airportSurfacePositions;
     if (!Array.isArray(list) || list.some(p => typeof p !== 'string' || !p) || new Set(list).size !== list.length) {
@@ -287,7 +294,8 @@ const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 //    through topology.js. Shipped: INCIRLIK AP departs to and receives arrivals from CTR, the CARRIER's Marshal from CTR
 //    and AP, CENTER's CTR and TACTICAL's TAC_C2/GCI partner each other. [SOURCE-DEFINED].
 //  positionLetters: the one character an ATC scope draws on a contact this Position owns (docs/adr/0088, the
-//    STARS "position symbol"). [SOURCE-DEFINED] (docs/adr/0088): the letters are ours; one A-Z or 0-9 each.
+//    STARS "position symbol"). [SOURCE-DEFINED] (docs/adr/0088): the letters are ours; one A-Z or 0-9 each, and every
+//    Position has one (the scope makes none up). Unique within a Facility by convention, not checked.
 //    The whole tactical side shares `M`, shown on a flight under tactical control after TOFI (H48).
 //  airportSurfacePositions (optional): the Positions whose controller sees the airport surface (taxiways, aprons,
 //    runway designators, names) on the scope, held as Primary or Observer, on any background (docs/parallel/decisions.md

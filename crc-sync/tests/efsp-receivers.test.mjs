@@ -27,7 +27,7 @@ function twogc(receivers) {
   const config = {
     facility: 'TWOGC', displayOrder: 6, positions: ids,
     positionClasses: { T2_OPS: 'BASOPS', T2_CD: 'MILITARY_ATC', T2_GC1: 'MILITARY_ATC', T2_GC2: 'MILITARY_ATC', T2_LC: 'MILITARY_ATC' },
-    positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {},
+    positionRoles: roles, positionLetters: { T2_OPS: 'O', T2_CD: 'D', T2_GC1: 'G', T2_GC2: 'G', T2_LC: 'T' }, consolidation: {}, handBack: {},
     positionRadars: Object.fromEntries(ids.map(id => [id, []])), hiddenBlocks: {},
     bays: Object.fromEntries(ids.map(id => [id, [{ bayId: `${id.toLowerCase()}-bay`, rackIds: ['r1'] }]])),
     dataOnly: false, aitAuthorized: false,
@@ -130,6 +130,7 @@ test('two Marshals feeding the lanes in different orders stop start-up', () => {
   two.positions.push('CV_MARSHAL2');
   two.positionClasses.CV_MARSHAL2 = 'MILITARY_ATC';
   two.positionRoles.CV_MARSHAL2 = 'CV_MARSHAL';
+  two.positionLetters.CV_MARSHAL2 = 'V';
   two.positionRadars.CV_MARSHAL2 = [];
   two.receivers.CV_MARSHAL2 = { CV_APP: { alternate: ['CV_APP2', 'CV_APP1'] } };
   // the lanes now send to two Marshals too (RETURN_TO_STACK), and PriFly (LAUNCH_TO_MARSHAL), and CV_DEP

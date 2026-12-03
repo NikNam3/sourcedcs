@@ -20,7 +20,7 @@ fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbac
 
 writeFacility(process.env.CRCSYNC_EFSP_FACILITY_DIR, {
   facility: 'TESTAPP', displayOrder: 6, positions: ['TA_LC', 'TA_AP'],
-  positionClasses: { TA_LC: 'MILITARY_ATC', TA_AP: 'MILITARY_ATC' }, positionRoles: { TA_LC: 'LC', TA_AP: 'AP' }, positionLetters: {},
+  positionClasses: { TA_LC: 'MILITARY_ATC', TA_AP: 'MILITARY_ATC' }, positionRoles: { TA_LC: 'LC', TA_AP: 'AP' }, positionLetters: { TA_LC: 'T', TA_AP: 'A' },
   consolidation: { TA_AP: ['CTR'] }, handBack: {}, arrivalFrom: { TA_AP: ['CTR'] },
   positionRadars: { TA_LC: [], TA_AP: [] }, hiddenBlocks: {},
   bays: {

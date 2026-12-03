@@ -174,13 +174,13 @@ export function atcRelation(t, strips, acting, letterOf) {
   if (owner) {
     rel.owner = owner.ownerPositionId;
     rel.mine = acting.has(owner.ownerPositionId);
-    rel.ownerLetter = letterOf(owner.ownerPositionId) || owner.ownerPositionId.charAt(0);
+    rel.ownerLetter = letterOf(owner.ownerPositionId) || null; // the facility file's letter, never one made up
   }
   if (_tofiControlled(live)) {
     const mission = live.find(s => s.stripType === 'MISSION');
     rel.tofi = true;
     rel.owner = mission ? mission.ownerPositionId : rel.owner;
-    rel.ownerLetter = (mission && letterOf(mission.ownerPositionId)) || 'M';
+    rel.ownerLetter = (mission && letterOf(mission.ownerPositionId)) || null;
     rel.mine = !!(mission && acting.has(mission.ownerPositionId));
   }
   return rel;

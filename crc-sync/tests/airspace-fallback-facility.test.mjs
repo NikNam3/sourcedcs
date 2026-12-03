@@ -19,7 +19,7 @@ const { DERIVED_FACILITY_IDS } = require('../src/efsp/facility-ranges.js');
 const paths = withPaths('airspace-fallback-', FACILITIES);
 // A Center-like Facility with two en-route sectors.
 const sectors = { ...centerFacility('SECTORS', 'CTR_N', 7), positions: ['CTR_N', 'CTR_S'],
-  positionClasses: { CTR_N: 'CIVIL_ATC', CTR_S: 'CIVIL_ATC' }, positionRoles: { CTR_N: 'CTR', CTR_S: 'CTR' },
+  positionClasses: { CTR_N: 'CIVIL_ATC', CTR_S: 'CIVIL_ATC' }, positionRoles: { CTR_N: 'CTR', CTR_S: 'CTR' }, positionLetters: { CTR_N: 'N', CTR_S: 'S' },
   positionRadars: { CTR_N: [], CTR_S: [] },
   bays: { CTR_N: [{ bayId: 'ctr_n-enroute', rackIds: ['main'] }], CTR_S: [{ bayId: 'ctr_s-enroute', rackIds: ['main'] }] } };
 writeFacility(paths.file('facilities'), testfield());

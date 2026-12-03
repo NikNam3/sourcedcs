@@ -115,6 +115,7 @@ test('tofiPartners pairing two roles TOFI_COUNTERPARTS does not pair stops start
     positions: [...base.positions, 'TF_CTR'],
     positionClasses: { ...base.positionClasses, TF_CTR: 'CIVIL_ATC' },
     positionRoles: { ...base.positionRoles, TF_CTR: 'CTR' },
+    positionLetters: { ...base.positionLetters, TF_CTR: 'C' },
     positionRadars: { ...base.positionRadars, TF_CTR: [] },
     bays: { ...base.bays, TF_CTR: [{ bayId: 'tf_ctr-bay', rackIds: ['r1'] }] },
     tofiPartners: { TF_CTR: ['AIC'] },

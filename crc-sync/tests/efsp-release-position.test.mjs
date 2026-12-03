@@ -11,11 +11,12 @@ const paths = withPaths('efsp-release-position-', { ...FACILITIES, ...BOARD, ...
 fs.mkdirSync(paths.file('facilities'), { recursive: true });
 fs.writeFileSync(paths.file('airspaces.json'), airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
+const LETTERS = { OPS: 'O', CD: 'D', GC: 'G', LC: 'T', AP: 'A', PAR: 'P', CTR: 'C', TAC_C2: 'M', AIC: 'M', GCI: 'M', JTAC: 'M', CV_MARSHAL: 'V', CV_PRIFLY: 'P', CV_APP: 'A', CV_DEP: 'D' };
 const base = (facility, displayOrder, roles, bays) => {
   const ids = Object.keys(roles);
   return {
     facility, displayOrder, positions: ids, positionClasses: Object.fromEntries(ids.map(id => [id, 'MILITARY_ATC'])),
-    positionRoles: roles, positionLetters: {}, consolidation: {}, handBack: {}, positionRadars: Object.fromEntries(ids.map(id => [id, []])),
+    positionRoles: roles, positionLetters: Object.fromEntries(ids.map(id => [id, LETTERS[roles[id]] || 'X'])), consolidation: {}, handBack: {}, positionRadars: Object.fromEntries(ids.map(id => [id, []])),
     hiddenBlocks: {}, bays, dataOnly: false, aitAuthorized: false,
   };
 };
