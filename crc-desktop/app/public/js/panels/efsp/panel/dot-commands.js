@@ -48,7 +48,7 @@ function _fragMissionLine(callsign) {
   }
 
   _sendCreateStrip(origin.actingPositionId, {
-    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: 'MISSION',
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: 'MISSION',
     flightDataId: candidate.flightDataId, initialState: origin.initialState || undefined,
   });
   _setCreateStripMsg(`Fragging a mission line for ${wanted}…`, false);
@@ -334,7 +334,7 @@ function _fileStereoByName(rawName, rawCallsign) {
   _setPendingDuplicateCallsign(null);
 
   _sendCreateStrip(origin.actingPositionId, {
-    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: origin.stripType,
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: origin.stripType,
     flightData: { callsign, aircraftType: '', wakeCategory: '', stereoRouteName: known.name },
     initialState: origin.initialState || undefined,
   });

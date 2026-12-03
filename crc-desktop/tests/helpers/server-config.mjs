@@ -29,12 +29,8 @@ export const airspaceRowOf = (positionId) => permission.airspaceRowFor(positionI
 
 /** Every shipped Position id, in Facility then file order. */
 export const shippedPositionIds = () => facilityInstance.getFacilityIds().flatMap(f => facilityInstance.getPositionSet(f));
-/**
- * Every shipped Bay descriptor, as the snapshot's `bays` carries them (facility-config.js getAllBays). `racks: false`
- * empties each Bay's Racks, for a panel test whose DOM stub draws no Rack but whose code reads a Bay (create-strip origins).
- */
-export const shippedBays = ({ racks = true } = {}) => facilityInstance.getFacilityIds().flatMap(f => facilityInstance.getAllBays(f))
-  .map(b => (racks ? b : { ...b, rackIds: [] }));
+/** Every shipped Bay descriptor, Racks included, as the snapshot's `bays` carries them (facility-config.js getAllBays). */
+export const shippedBays = () => facilityInstance.getFacilityIds().flatMap(f => facilityInstance.getAllBays(f));
 /** The roles (sorted, each once) of the shipped Positions for which the server answers `pred` true. */
 export const shippedRolesWhere = (pred) => [...new Set(shippedPositionIds().filter(pred).map(id => facilityInstance.roleOf(id)))].sort();
 /** { positionId: Set<opKind> }: what the server answers for every shipped Position whose role a family registers (opsOf). */

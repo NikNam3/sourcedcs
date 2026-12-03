@@ -357,7 +357,7 @@ function _refreshCarrierFields(origin) {
 function _submitCarrierCreate(origin) {
   const seed = carrierCreateSeed({ side: _createStripInputEl.value });
   if (!seed.ok) { _setCreateStripMsg(seed.msg, true); return; }
-  _sendCreateStrip(origin.actingPositionId, { kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: origin.stripType, flightData: seed.flightData });
+  _sendCreateStrip(origin.actingPositionId, { kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: origin.stripType, flightData: seed.flightData });
   _createStripInputEl.value = '';
   _setCreateStripMsg(`Creating ${seed.flightData.sideNumber}…`, false);
 }
@@ -494,8 +494,8 @@ async function _submitCreateStrip() {
   // field). The server refuses both keys together, so sending a blank one
   // "just in case" would refuse the whole op.
   const createOp = bindFlightDataId
-    ? { kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: origin.stripType, flightDataId: bindFlightDataId, initialState: origin.initialState || undefined }
-    : { kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', stripType: origin.stripType, flightData, initialState: origin.initialState || undefined };
+    ? { kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: origin.stripType, flightDataId: bindFlightDataId, initialState: origin.initialState || undefined }
+    : { kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, stripType: origin.stripType, flightData, initialState: origin.initialState || undefined };
   _sendCreateStrip(origin.actingPositionId, createOp);
   _createStripInputEl.value = '';
   if (_createStripStereoEl) _createStripStereoEl.value = '';
@@ -541,7 +541,7 @@ export function createStripFromFiledPlan(plan, positionId) {
     return;
   }
   _sendCreateStrip(positionId, {
-    kind: 'CreateStrip', bayId: origin.bayId, rackId: 'main', flightData,
+    kind: 'CreateStrip', bayId: origin.bayId, rackId: origin.rackId, flightData,
   }, facilityOfPosition(positionId));
   _setCreateStripMsg('Creating ' + plan.callsign + ' (flight plan found)…', false);
 }

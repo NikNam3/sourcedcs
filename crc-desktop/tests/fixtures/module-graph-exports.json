@@ -663,7 +663,6 @@
   "panels/efsp/bay/dispatch.js": [
    "STRIP_CONTROL_SELECTOR",
    "_defaultBayFor",
-   "_defaultRackFor",
    "_dispatchCorrelation",
    "_dispatchGesture",
    "_dispatchHandBack",
@@ -673,6 +672,7 @@
    "_moveStrip",
    "_resolveActingPositionId",
    "_swallowRepeatAdvance",
+   "_tabDropRackFor",
    "_transferStrip",
    "besideOwnerActingPosition"
   ],
@@ -1643,6 +1643,9 @@
    "patternConversionBlockedBy",
    "patternConversionsFor",
    "stateDisplayLabel"
+  ],
+  "panels/efsp/rack-pick.js": [
+   "pickRack"
   ],
   "panels/efsp/release/release-card.js": [
    "buildReleaseCard",

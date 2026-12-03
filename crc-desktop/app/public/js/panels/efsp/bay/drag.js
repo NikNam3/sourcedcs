@@ -3,7 +3,8 @@ import {
   cachedTopToViewportY, computeInsertionIndex, hasExceededDragThreshold, isTabDropTravel, isUnchangedPlacement, scrollCompensatedY
 } from '../strip-drag.js';
 import { _isPseudoBayId } from './open-bays.js';
-import { _defaultBayFor, _defaultRackFor, _moveStrip, _transferStrip } from './dispatch.js';
+import { _defaultBayFor, _moveStrip, _tabDropRackFor, _transferStrip } from './dispatch.js';
+import { _showMutationError } from '../panel/refusal.js';
 import { markEfspChanged } from '../efsp-change-bus.js';
 
 
@@ -331,12 +332,17 @@ function _finishDrag(commit) {
   if (commit && hasMoved && dropTargetEl) {
     const toPositionId = dropTargetEl.dataset.efspDropPosition;
     const explicitBayId = dropTargetEl.dataset.efspDropBay || null;
+    // A tab names a Bay, never a Rack: the Bay's only Rack, else the drop is refused here and says why (rack-pick.js).
     if (toPositionId === strip.ownerPositionId && explicitBayId) {
       // Dropped on one of your OWN Bay tabs — same-owner relocation, no handoff.
-      _moveStrip(strip, explicitBayId, _defaultRackFor(explicitBayId), null, null);
+      const rack = _tabDropRackFor(explicitBayId);
+      if (rack.rackId) _moveStrip(strip, explicitBayId, rack.rackId, null, null);
+      else _showMutationError('', rack.refused, { stripId: strip.stripId });
     } else if (toPositionId && toPositionId !== strip.ownerPositionId) {
-      const targetBay = explicitBayId ? { bayId: explicitBayId, rackIds: [_defaultRackFor(explicitBayId)] } : _defaultBayFor(toPositionId);
-      if (targetBay) _transferStrip(strip, toPositionId, targetBay.bayId, targetBay.rackIds[0]);
+      const targetBay = explicitBayId || _defaultBayFor(toPositionId);
+      const rack = targetBay ? _tabDropRackFor(targetBay) : null;
+      if (rack && rack.rackId) _transferStrip(strip, toPositionId, explicitBayId || targetBay.bayId, rack.rackId);
+      else if (rack) _showMutationError('', rack.refused, { stripId: strip.stripId });
     }
   } else if (commit && hasMoved && !_isPseudoBayId(rackEl.dataset.bayId)) {
     // Use the last known pointer Y directly, captured on every pointermove
