@@ -1575,6 +1575,11 @@
    "undoVoidedMessageText",
    "wireUndoKeys"
   ],
+  "panels/efsp/par-finals.js": [
+   "finalChoice",
+   "finalKey",
+   "finalPickName"
+  ],
   "panels/efsp/par-model.js": [
    "AUTOSCALE_FLOOR_NM",
    "DEFAULT_VIEW",
