@@ -204,6 +204,25 @@ protocol stays 10 (record contents re-recorded with `--bump`). Proof: `tests/efs
 CVN-73 and TACTICAL2, by files only) and `crc-desktop/tests/carrier-per-facility-client.test.mjs`. The id scan's pending
 list holds only slice 6's `RANGES` and `CENTER` sites. RUNBOOK: "Adding a carrier, or a second tactical Facility".
 
+**Slice 6 is done** (branches `roles-s6-server` and `roles-s6-client`, 2026-12-03, plan `docs/wip/ROLES-PLAN-S6.md`). Its
+calls: the jurisdiction fallback is one top-level `fallbackFacility` in `efsp-airspaces.json` (`"CENTER"` shipped, `null`
+allowed, required; not per theater), owned by that Facility's `CTR`-role Positions (`authority/fallback-owners.js`, a
+role list: no class predicate gives `[CTR]`); the snapshot carries it at its top level, and the jurisdiction section
+names it ("nobody's" for null). A Bay's job is its `view`: `filed-plans` (Incirlik `ops-filed`) and `coordination`
+(every `*-coordination` Bay), at most one of each per Position; no placement fallback or receipt settles a Strip in a
+`filed-plans` Bay, and CreateStrip, a VFR move, ChangeFlightRules and StartFlightFollowing keep today's answers there
+(`bay-kinds.js` `isComponentView`, both sides). Bay ids are unique across files and none ends `-search` or `-with`; a
+placement naming a Rack its Bay lacks is refused. The topology entries carry `derived` (RANGES), which the client reads
+instead of the id. An inhibited NLA status names `transferTargets`, so the grey button reads "Hand Off to AP"; with
+several or none it reads "Hand Off…". No client code picks a Position silently: dot commands, undo and frequency edits
+go through `acting-pick.js` (the clicked tab, else the only held Position, else a refusal; undo of an action naming no
+Position is refused), airspace create/use/transit offer nothing with two candidates, PAR with several finals says "pick
+a final", and the filed-plan card acts as its own Bay's Position. Scope letters may repeat across Facilities, the
+filed-plan queue is unfiltered and runway status and frequencies show every Facility (known limits, Q1, Q5, Q6). The id
+scan's pending list is empty, pinned so, and it knows every shipped Bay id. Wire protocol stays 10. The client's
+stand-ins `withDerived` and `coordination-bays.mjs` are gone (tests read the server's own topology and `getAllBays`).
+RUNBOOK: "Ids in a new file", "The jurisdiction fallback", "Racks".
+
 1. **Config and vocabulary.** Discovery, `CRCSYNC_EFSP_FACILITY_DIR`, `positionRoles`, `displayOrder`, `roles.js`
    (server; the client mirror moves to slice 4, where it is first imported), `roleOf`/`facilityOf`/`positionsWithRole`,
    start-up checks. ADR 0172. No rule changes. Plan: `docs/wip/ROLES-PLAN-S1.md`.

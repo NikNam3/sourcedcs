@@ -4,10 +4,11 @@
 // Every .js under src/efsp/** and crc-desktop/app/public/js/panels/efsp/** (keyed 'panels/efsp/<rel>') is scanned with its comments stripped. A hit is:
 //   - a quoted Position id of any shipped facility file, or a quoted role name ('X', "X", `X`);
 //   - an unquoted object key `X:` with X as above (outside strings);
-//   - a quoted Facility id of a shipped file, or 'RANGES'.
+//   - a quoted Facility id of a shipped file, or 'RANGES';
+//   - a quoted Bay id of a shipped file (a Bay's job is its `view`, never its id: DES-ROLES §4.3, slice 6).
 // A line carrying the marker "not a Position id" (in a comment) is skipped: a string that only looks like one says so.
-// ALLOW is the role vocabulary itself. PENDING holds the sites later slices remove (file -> count): a count may only
-// fall, and a file that is clean must leave the list, so the list only shrinks.
+// ALLOW is the role vocabulary itself. PENDING held the sites later slices removed; it is empty since slice 6 and must
+// stay so (a test pins it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,9 +36,10 @@ const files = fs.readdirSync(CONFIG).filter(f => /^efsp-facility-.*\.json$/.test
   .map(f => JSON.parse(fs.readFileSync(path.join(CONFIG, f), 'utf8')));
 const POSITION_IDS = [...new Set(files.flatMap(f => f.positions))];
 const FACILITY_IDS = [...new Set([...files.map(f => f.facility), 'RANGES'])];
+const BAY_IDS = [...new Set(files.flatMap(f => Object.values(f.bays || {}).flat().map(b => b.bayId)))];
 const NAMES = [...new Set([...POSITION_IDS, ...ROLE_NAMES])];
 const alt = (xs) => xs.map(x => x.replace(/[$]/g, '\\$&')).join('|');
-const QUOTED = new RegExp(`(['"\`])(${alt([...NAMES, ...FACILITY_IDS])})\\1`, 'g');
+const QUOTED = new RegExp(`(['"\`])(${alt([...NAMES, ...FACILITY_IDS, ...BAY_IDS])})\\1`, 'g');
 const KEY = new RegExp(`(?<![\\w$.])(${alt(NAMES)})\\s*:(?!:)`, 'g');
 
 const REGEX_AFTER = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^']);
@@ -152,6 +154,11 @@ test('the scan reads its names from the shipped files and the role vocabulary', 
   for (const id of ['LC', 'CV_APP1', 'CV_APP2', 'TAC_C2', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
   assert.ok(NAMES.includes('CV_APP') && NAMES.includes('RANGE'));
   for (const f of ['INCIRLIK', 'CARRIER', 'CENTER', 'TACTICAL', 'RANGES']) assert.ok(FACILITY_IDS.includes(f), f);
+  for (const b of ['ops-filed', 'lc-coordination', 'ap-sfa']) assert.ok(BAY_IDS.includes(b), b);
+});
+
+test('the pending list is empty and stays so (DES-ROLES slice 6)', () => {
+  assert.deepEqual(PENDING, {});
 });
 
 test('the comment stripper keeps code and strings, and drops only comments', () => {

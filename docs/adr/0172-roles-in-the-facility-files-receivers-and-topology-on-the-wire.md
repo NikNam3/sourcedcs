@@ -133,8 +133,14 @@ its file; a name is a Position some Facility has, not a range Position, not twic
 
 Code that asks "is this the carrier / tactical / center Facility" asks a property: the roles it holds
 (`hasRole(facility, ROLES.CV_MARSHAL)`) or a facility-file key. The airspace jurisdiction fallback names its Facility in
-the airspace config. Carrier state, hull binding, the carrier wire family and the ATO import work per Facility, for
-any number of carrier and tactical Facilities (DES-ROLES §4.3a).
+the airspace config: `efsp-airspaces.json`'s top-level `fallbackFacility` (required, an id or `null`), owned by that
+Facility's `CTR`-role Positions; the snapshot carries it. Carrier state, hull binding, the carrier wire family and the
+ATO import work per Facility, for any number of carrier and tactical Facilities (DES-ROLES §4.3a).
+
+A Bay's job is its `view` (`filed-plans`, `coordination`, `final`, `sfa-freqs`), never its id; Bay ids are unique across
+files and never end `-search` or `-with`. The derived Facility (RANGES) is `derived: true` on its `facilityTopology`
+entry. An inhibited NLA status carries `transferTargets`, the Positions it would go to, so the client names the
+receiver on the button (slice 6).
 
 ### 6. `set-positions` names its Facility (0132 §4; slice 3)
 
