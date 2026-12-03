@@ -1,7 +1,7 @@
 'use strict';
 
 const { stripScope, callsignOf } = require('../../undo/scopes');
-const { FINAL_CALLS, CONVERSIONS, CARRIER_FACILITY } = require('../../par-final');
+const { FINAL_CALLS, CONVERSIONS } = require('../../par-final');
 const { ROLES } = require('../../authority/roles');
 const { pickReceiver } = require('../../receiver-pick');
 
@@ -37,7 +37,7 @@ const { activeClearanceEntry } = require('../../flight-data-store');
 function _applyFinalCall(ctx, strip, op, by) {
   const call = Object.prototype.hasOwnProperty.call(FINAL_CALLS, op.call) ? FINAL_CALLS[op.call] : null;
   if (!call) return { ok: false, reason: 'VALIDATION_ERROR', detail: `unknown final call ${JSON.stringify(op.call)} (one of ${Object.keys(FINAL_CALLS).join(', ')})`, strip };
-  if (ctx.rules.facilityId === CARRIER_FACILITY) {
+  if (ctx.rules.isAfloat()) {
     return { ok: false, reason: 'VALIDATION_ERROR', detail: 'the carrier final records Ball and Waveoff, not these calls', strip };
   }
   if (strip.stripType !== 'FINAL' || strip.state !== 'ON_FINAL') {

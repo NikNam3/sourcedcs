@@ -251,11 +251,11 @@ const REGISTRY = [
     // The store's sync declaration (docs/adr/0106): `key` is its snapshot key, which is also the key of its heartbeat entry
     // and of its resync slice; `gapFromDeltas` says a delta moves seq by exactly one change, so a client may ask at once on a jump.
     sync: { key: 'carriers', seqKey: 'carrierSeq', epochKey: 'carrierEpoch', deltaType: 'efsp-carrier-delta', gapFromDeltas: false },
-    // docs/adr/0074 (ADR 0064 B6), 0113 — the carrier's Case, Marshal
-    // stack and the overrides over the ship's state, one record per hull. Shared across Facilities
-    // like flightDataStore (there is exactly one CARRIER Facility; nothing is replicated).
-    // Lane feeding reads CARRIER staffing lazily through `facilities`, and the lanes (the CV_APP role's feed order,
-    // the carrier file's `receivers` alternate, docs/adr/0172 §3) lazily through the facility config.
+    // docs/adr/0074 (ADR 0064 B6), 0113 — each carrier's Case, Marshal stack and the overrides over the ship's state, one
+    // record per hull, each hull bound to its carrier Facility (DES-ROLES §4.3a). Shared across Facilities like
+    // flightDataStore (a carrier Strip lives on its carrier's Board; the record is the ship's, not a Board's).
+    // Lane feeding reads a lane's staffing lazily through `facilities` (the lane's own Facility), and a hull's lanes (the
+    // CV_APP role's feed order in its Facility's `receivers` alternate, docs/adr/0172 §3) lazily through the facility config.
     build: ({ clock, facilities, facilityConfig, stores, mutationLog, permissionRules, hulls }) => new CarrierStore({
       mutationLog,
       permission: permissionRules,
@@ -264,10 +264,13 @@ const REGISTRY = [
       clock,
       flightDataExists: (flightDataId) => !!stores.flightData.getFlightData(flightDataId),
       isStaffed: (positionId) => {
-        const f = facilities.get('CARRIER');
+        const f = facilities.get(facilityConfig.facilityOf(positionId));
         return !!f && f.positionStore.isStaffed(positionId);
       },
-      lanes: () => facilityConfig.feedOrder('CARRIER', ROLES.CV_APP) || [],
+      lanes: (hullId) => {
+        const facilityId = stores.carriers ? stores.carriers.facilityOfHull(hullId) : null;
+        return (facilityId && facilityConfig.feedOrder(facilityId, ROLES.CV_APP)) || [];
+      },
     }),
     snapshot: (s) => s.snapshot(),
     // The carrier's Case and stack come back INTACT, MARSA's reasoning: they are

@@ -31,8 +31,6 @@ const ALLOW = {
 const PENDING = {
   'ato/ato-board.js': [2, 5],            // the ATO import origin: 'TACTICAL', 'TAC_C2'
   'carrier/ato-bind.js': [1, 5],         // 'TACTICAL'
-  'par-final.js': [1, 5],                // CARRIER_FACILITY = 'CARRIER'
-  'stores.js': [2, 5],                   // facilities.get('CARRIER'), feedOrder('CARRIER', ...)
   'wire/families/carrier.js': [1, 5],    // facilityOf: () => 'CARRIER'
   'airspace/jurisdiction.js': [1, 6],    // FALLBACK_FACILITY_ID = 'CENTER'
   // The client (slice 4 extended the scan): the carrier panels assume one carrier Facility and its two lanes (slice 5,

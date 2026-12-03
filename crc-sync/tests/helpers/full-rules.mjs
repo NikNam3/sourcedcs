@@ -46,6 +46,7 @@ export const DEFAULT_RULES = {
   endTrackBinding: () => null,
   carrierApplyEffect: () => ({ ok: true }),
   carrierCase: () => null,
+  isAfloat: () => false,
   carrierInStack: () => true,
   carrierCaseOf: () => null,
   carrierLaneFor: () => null,

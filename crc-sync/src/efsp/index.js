@@ -482,9 +482,11 @@ function _reconcileRestored(facilities, flightDataStore, correlationStore, marsa
   if (carrierStore) {
     const live = new Set();
     for (const { boardStore } of facilities.values()) for (const s of boardStore.getAll()) if (s.state !== 'DROPPED' && isCarrierStrip(s)) live.add(s.flightDataId);
-    const record = carrierStore.getRecord();
-    for (const stack of Object.values((record && record.stacks) || {})) {
-      for (const e of stack.entries) if (!live.has(e.flightDataId)) carrierStore.onFlightDataRetired(e.flightDataId, 'system');
+    for (const hullId of carrierStore.hullIds()) { // every carrier's stacks (DES-ROLES §4.3a)
+      const record = carrierStore.getRecord(hullId);
+      for (const stack of Object.values((record && record.stacks) || {})) {
+        for (const e of stack.entries) if (!live.has(e.flightDataId)) carrierStore.onFlightDataRetired(e.flightDataId, 'system');
+      }
     }
   }
   for (const [facilityId, { boardStore }] of facilities.entries()) {

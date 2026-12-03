@@ -60,7 +60,7 @@ function loadHulls(env = process.env) {
     const v = validateHullConfig(h);
     if (!v.ok) throw new Error(`[efsp-carriers] ${file}: ${v.detail}`);
     if (typeof h.facility !== 'string' || !h.facility) {
-      throw new Error(`[efsp-carriers] ${file}: ${h.hullId} names no "facility": every hull names the carrier Facility it is (docs/wip/DES-ROLES.md §4.3a), e.g. "facility": "CARRIER"`);
+      throw new Error(`[efsp-carriers] ${file}: ${h.hullId} names no "facility": every hull names the carrier Facility it is (docs/wip/DES-ROLES.md §4.3a): its facility file's "facility" key`);
     }
     if (hulls.some(x => x.hullId === h.hullId)) throw new Error(`[efsp-carriers] ${file}: hull ${h.hullId} is listed twice`);
     hulls.push(JSON.parse(JSON.stringify(h)));

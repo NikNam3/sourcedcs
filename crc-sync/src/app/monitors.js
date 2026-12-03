@@ -88,7 +88,7 @@ function buildMonitors({ env, efsp, facilityConfig, missionClock, missionSession
     boardStoreFor: efsp.boardStoreFor,
     facilityConfig,
     // docs/adr/0156: a Case I carrier flight is correlated only by hand.
-    noAutoCorrelation: (flightDataId) => efsp.carrierStore.caseOf(flightDataId) === 'I',
+    noAutoCorrelation: (flightDataId) => { const h = efsp.carrierStore.hullOfFlight(flightDataId); return !!h && efsp.carrierStore.caseOf(flightDataId, h) === 'I'; },
     onDelta: (payload) => deliver(correlationDelta(efsp.correlationStore, payload.correlations || [], payload.stats)),
   });
 
