@@ -10,14 +10,17 @@
 //   - topology.js's `wireTopology` says per Position which strip types it `receives`, so the client mirrors it.
 // The replica is minted as authority's `replicaOnReceipt` says, the function receiveCoordinationProposal mints with.
 
+const { isFiledPlans } = require('./bay-kinds');
 const { replicaOnReceipt, handoffDirectionOf, stripTypeNames, COORDINATION_ELIGIBLE_STATES } = require('./authority');
 
 /**
  * The Bay that files a Strip of `stripType` at `state`: the Bay that holds its strip type whatever the state
- * (`holdsStripType`, docs/adr/0087), else a Bay that implies the state. Null when the Position has neither.
+ * (`holdsStripType`, docs/adr/0087), else a Bay that implies the state; never the filed-plan Bay (bay-kinds.js). Null
+ * when the Position has neither.
  * @param {{bayId:string, impliesState?:string, holdsStripType?:string}[]} bays  the Position's Bays
  */
 function holdingBay(bays, stripType, state) {
+  bays = bays.filter(b => !isFiledPlans(b)); // the filed-plan Bay shows cards: a replica settled there is seen by nobody
   return bays.find(b => b.holdsStripType === stripType) || bays.find(b => b.impliesState === state) || null;
 }
 

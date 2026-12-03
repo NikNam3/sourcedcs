@@ -5,6 +5,7 @@
 // validateConfig is the shape check every caller already used; validateFacilityConfig adds the
 // required keys and the cross-references a complete file must satisfy.
 
+const { BAY_VIEWS, validateBayViews } = require('./facility-schema-bays');
 const blockMap = require('./block-map');
 const runwayStatus = require('./runway-status'); // pure, requires nothing back (docs/adr/0061)
 const { validateAlertPadConfig } = require('./alert-scramble'); // pure (docs/adr/0070)
@@ -113,7 +114,7 @@ function validateConfig(candidate) {
 
 // The Bay descriptor flags (docs/adr/0093). Only these keys beyond bayId/rackIds/
 // impliesState exist, so a typo in a config can never silently mount nothing.
-const BAY_VIEWS = Object.freeze(['final', 'sfa-freqs']); // 'pattern' (PriFly's leg board) removed: live test U19, docs/adr/0137
+// The views and their per-Position rules are facility-schema-bays.js's.
 // `holdsStripType` is L28's (docs/adr/0087): a Bay that files its strip type's Strips whatever their state.
 // `vfr` is docs/adr/0146's: the Bay a VFR strip lands in when this Position tags a track or accepts a VFR handoff (one per
 // Position at most; a Position without one works no VFR strips).
@@ -121,11 +122,10 @@ const BAY_DESCRIPTOR_KEYS = Object.freeze(['bayId', 'rackIds', 'impliesState', '
 
 /** A human problem string for a malformed Bay descriptor flag (`view`, `capacity`), or null. */
 function validateBayDescriptors(candidate) {
+  const viewProblem = validateBayViews(candidate);
+  if (viewProblem) return viewProblem;
   for (const [positionId, bays] of Object.entries(candidate.bays || {})) {
     for (const bay of bays) {
-      if (bay.view !== undefined && !BAY_VIEWS.includes(bay.view)) {
-        return `bays.${positionId}.${bay.bayId}: unknown view ${JSON.stringify(bay.view)} (one of ${BAY_VIEWS.join(', ')})`;
-      }
       if (bay.capacity !== undefined && !(Number.isInteger(bay.capacity) && bay.capacity >= 1)) {
         return `bays.${positionId}.${bay.bayId}: capacity must be a whole number of at least 1`;
       }

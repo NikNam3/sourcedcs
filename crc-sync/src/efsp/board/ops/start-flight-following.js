@@ -16,6 +16,7 @@
 
 const { parseAircraftData } = require('../../aircraft-data');
 const { callsignOf } = require('../../undo/scopes');
+const { isComponentView } = require('../../bay-kinds');
 
 const STRIP_TYPE = 'VFR';
 const STATE = 'TRACKED';
@@ -27,7 +28,7 @@ function _bayFor(ctx, op, actingPositionId) {
   if (op.bayId != null && op.bayId !== '') {
     const bay = (ctx.rules.baysFor(actingPositionId) || []).find(b => b.bayId === op.bayId);
     if (!bay) return { refusal: _refuse('VALIDATION_ERROR', `${op.bayId} is not a Bay of ${actingPositionId}`) };
-    if (bay.view) return { refusal: _refuse('VALIDATION_ERROR', `a VFR strip does not go in ${op.bayId}`) };
+    if (isComponentView(bay)) return { refusal: _refuse('VALIDATION_ERROR', `a VFR strip does not go in ${op.bayId}`) };
     return { bay };
   }
   const bay = ctx.placement.vfrBayFor(actingPositionId);
