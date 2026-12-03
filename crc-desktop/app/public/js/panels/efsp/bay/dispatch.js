@@ -4,7 +4,7 @@ import { getEfspBays, getEfspCorrelationForStrip, getEfspMarsa, getEfspNonOwnerB
 import { getActingPositions, sendEfspCorrelationMutation, sendEfspMarsaMutation, sendEfspMutation } from '../efsp-ws.js';
 import { _isRejectedCoordinationReplica } from './coordination-rules.js';
 import { withWantedFlags, writeFlag } from '../flag-writer.js';
-import { pickRack } from '../rack-pick.js';
+import { pickRack, tabDropRack } from '../rack-pick.js';
 
 // What a Strip's controls send (DESK-SPLIT, split out of bay-view.js): the acting-Position rule, the board-wide double-tap
 // guard and the one-Mutation dispatch helpers (MARSA, correlation, NLA, move, transfer, hand-back, the paper gestures).
@@ -176,17 +176,12 @@ export function _dispatchGesture(strip, gestureFn, ...extraArgs) {
   return actingPositionId; // truthy only when dispatched — what the gesture metric counts (docs/adr/0072)
 }
 
-/** The first configured Bay for a Position — used as the transfer landing spot when the drop target is a Position tab rather than a specific Bay tab. crc-sync's facility-config.js Bay ordering intentionally puts each Position's "entry" Bay first (e.g. CD's Pending Clearance, GC's Pushback). */
-export function _defaultBayFor(positionId) {
-  return getEfspBays().find(b => b.positionId === positionId) || null;
-}
-
 /**
- * The Rack a drop on a Bay or Position tab lands in: the Bay's only Rack, else a refusal naming the Racks (a tab is no
- * Rack, and the first of several is never picked; rack-pick.js). The drop on a Rack itself names its Rack.
- * @returns {{rackId:string}|{refused:string, choices:string[]}}
+ * The Rack a drop on a Bay tab lands in: the Bay's only Rack; of several, `byRule` and the op names none, for crc-sync's
+ * rule (rack-pick.js tabDropRack); an unknown Bay or one with no Rack, a refusal. The drop on a Rack names its Rack.
+ * @returns {{rackId:string}|{byRule:true}|{refused:string, choices:string[]}}
  */
 export function _tabDropRackFor(bayOrId) {
   const bay = typeof bayOrId === 'string' ? getEfspBays().find(b => b.bayId === bayOrId) || { bayId: bayOrId, rackIds: [] } : bayOrId;
-  return pickRack(bay);
+  return tabDropRack(bay);
 }

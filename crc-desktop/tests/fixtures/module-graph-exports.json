@@ -662,7 +662,6 @@
   ],
   "panels/efsp/bay/dispatch.js": [
    "STRIP_CONTROL_SELECTOR",
-   "_defaultBayFor",
    "_dispatchCorrelation",
    "_dispatchGesture",
    "_dispatchHandBack",
@@ -1645,7 +1644,8 @@
    "stateDisplayLabel"
   ],
   "panels/efsp/rack-pick.js": [
-   "pickRack"
+   "pickRack",
+   "tabDropRack"
   ],
   "panels/efsp/release/release-card.js": [
    "buildReleaseCard",

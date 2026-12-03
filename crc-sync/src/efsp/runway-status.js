@@ -274,15 +274,23 @@ function runwayAdvisoryFor(strip, view) {
  */
 function runwayRackFor(strip, flightData, view, bay) {
   if (!bay) return null;
-  const first = (bay.rackIds || [])[0] || null;
-  if (!view || !strip) return first;
+  return runwayRackDecided(strip, flightData, view, bay) || (bay.rackIds || [])[0] || null;
+}
+
+/**
+ * runwayRackFor's rule without its fallback: the Rack of `bay` for the end the flight data names, else for the active
+ * end; null when neither is one of the Bay's Racks (no runway status, nothing filed, no active runway). A MoveStrip or
+ * TransferStrip that names no Rack is placed by this and refused on null (board/rule-rack.js), never the first Rack.
+ */
+function runwayRackDecided(strip, flightData, view, bay) {
+  if (!bay || !view || !strip) return null;
   const rackIdsByEnd = {};
   for (const [rackId, end] of Object.entries(view.rackEnds || {})) rackIdsByEnd[end] = rackId;
   const inBay = (rackId) => rackId && (bay.rackIds || []).includes(rackId);
   const filed = _resolveText(view, _flightDataRunwayText(strip, flightData));
   if (filed && filed.end && inBay(rackIdsByEnd[filed.end])) return rackIdsByEnd[filed.end];
   if (view.activeRunway && inBay(rackIdsByEnd[view.activeRunway])) return rackIdsByEnd[view.activeRunway];
-  return first;
+  return null;
 }
 
 // ── the active runway from the mission wind (decisions.md H22) ─────────────
@@ -457,7 +465,7 @@ module.exports = {
   isRunwayChangeInProgress, isRunwayChangeOpen,
   REQUEST_ACTIONS,
   RUNWAY_GATED_STATES, normalizeRunwayEnd, buildStatusView, resolveRunwayForStrip, runwayStatusReason, runwayInhibitFor,
-  runwayAdvisoryFor, runwayRackFor, activeEndIntoWind,
+  runwayAdvisoryFor, runwayRackFor, runwayRackDecided, activeEndIntoWind,
   validateRunwayStatusInventory, runwayInventoryWarnings,
   hungOrdnanceAdvisoryFor,
 };
