@@ -27,3 +27,9 @@ test('anything else on a Strip this controller does not hold: null, never the fi
   assert.equal(besideOwnerActingPosition({ ...gcDeparture, stripType: 'ARRIVAL' }, setBlock('14E'), ['OPS'], RULES), null, 'other strip type');
   assert.equal(besideOwnerActingPosition(gcDeparture, setBlock('14E'), ['OPS'], []), null, 'no snapshot yet');
 });
+
+test('two held Positions the rule names: null, never the first (DES-ROLES §8b)', () => {
+  const rules = [{ blockId: '14E', stripType: 'DEPARTURE', positions: ['OPS', 'CD'] }];
+  assert.equal(besideOwnerActingPosition(gcDeparture, setBlock('14E'), ['CD', 'OPS'], rules), null);
+  assert.equal(besideOwnerActingPosition(gcDeparture, setBlock('14E'), ['CD', 'LC'], rules), 'CD');
+});
