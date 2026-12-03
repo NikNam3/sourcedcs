@@ -139,9 +139,18 @@ test('the primitives each coordination target takes (PRIMITIVES_TAKEN) are the o
   }
 });
 
+// The human's ruling (2026-12-03): at a field without approach control the Center hands its arrival to the tower, so LC
+// is a HANDOFF target wherever a file names CTR in its arrivalFrom (none shipped). It takes the HANDOFF and nothing else.
+test('the tower (LC) takes a HANDOFF and no other primitive, as the server grants it', () => {
+  const client = COORDINATION_OP_KINDS.filter(k => mirror.takesPrimitive('LC', k));
+  const granted = server.COORDINATION_OP_KINDS.filter(k => server.canMutateAction('LC', k, 'ACCEPT'));
+  assert.deepEqual(client, ['HANDOFF']);
+  assert.deepEqual(client, granted);
+});
+
 // Final review (slice 4): a Position may propose a primitive only if the server grants it (canMutate, then the PROPOSE
 // action, docs/adr/0101). The topology alone is not enough: a field with no AP names its LC in departureHandoff for the
-// NLA's own handoff, and LC holds no coordination grant. PRIMITIVES_PROPOSED is keyed by role; every shipped Position's
+// NLA's own handoff, and LC's HANDOFF is a receiver's (no PROPOSE, civil-atc.js COORDINATION_ACTIONS). PRIMITIVES_PROPOSED is keyed by role; every shipped Position's
 // answer equals the server's.
 test('the primitives each Position may propose (PRIMITIVES_PROPOSED, by role) are the ones the server grants it', () => {
   for (const id of serverConfig.shippedPositionIds()) {
