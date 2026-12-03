@@ -1,0 +1,260 @@
+// The plan poster's pure decision (DES-V26 §3.2-3.3, V26-PLAN-1 Task 5): from the SOT's flight-plans answer and the
+// Board's posted Strips, which posts, amends, notes, cancels, purges and reshifts to make. Wall 19:00Z, mission 06:00Z.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { decidePlanActions, normaliseCallsign } = require('../src/efsp/plan-post/plan-decide.js');
+const { ROLES } = require('../src/efsp/authority/roles.js');
+
+const at = (h, m, d = 3) => Date.UTC(2026, 11, d, h, m);
+const iso = (ms) => new Date(ms).toISOString();
+const MIN = 60000;
+const WALL = at(19, 0);
+const MISSION = at(6, 0);
+
+const OPS_ROUTE = { facilityId: 'INCIRLIK', role: ROLES.OPS, pickup: false, positionId: 'INC_OPS', leadMin: 45, purgeMin: 120 };
+const routeField = (field) => (field === 'LTAG' ? OPS_ROUTE : null);
+
+function plan(over = {}) {
+  return {
+    id: 7, aircraftId: 'VENOM11', flightRules: 'I', depAerodrome: 'LTAG', destAerodrome: 'LTAG', route: 'DCT',
+    levelValue: 'F250', otherInfo: '', aircraftType: 'F16', wtc: 'M', numAircraft: 2, depTime: '1930',
+    submittedAt: iso(at(18, 30)), ...over,
+  };
+}
+
+const ok = (plans) => ({ state: 'OK', value: plans, asOf: iso(WALL) });
+
+// A posted entry whose flight data matches plan() exactly.
+function posted(over = {}) {
+  const { planRef, fields, ...rest } = over;
+  return {
+    stripId: 'S1', state: 'PROPOSED', flightDataId: 'F1', facilityId: 'INCIRLIK', purgeMin: 120,
+    missionDepUtc: at(6, 30), edctUtc: null, lastControllerEditWall: null, planNote: null, provenance: {},
+    planRef: { planId: 7, aircraftId: 'VENOM11', realDepUtc: at(19, 30), stripId: 'S1', pinned: false, lastEditWall: null, ...planRef },
+    fields: {
+      'identity.callsign': 'VENOM11', 'identity.flightSize': 2, 'identity.aircraftType': 'F16', 'identity.wakeCategory': 'M',
+      'filed.route': 'DCT', 'filed.requestedAltitude': 'F250', 'filed.departureAirport': 'LTAG',
+      'filed.destinationAirport': 'LTAG', 'filed.remarks': '', ...fields,
+    },
+    ...rest,
+  };
+}
+
+function decide(over = {}) {
+  return decidePlanActions({
+    answer: ok([plan()]), posted: [], handMade: new Map(), routeField, wallNow: WALL, missionNow: MISSION,
+    clockSource: 'MISSION', ...over,
+  });
+}
+const kinds = (actions) => actions.map((a) => a.kind);
+
+test('flight rules: V never posts', () => {
+  assert.deepEqual(decide({ answer: ok([plan({ flightRules: 'V' })]) }), []);
+});
+
+test('flight rules: I, Y and Z post', () => {
+  for (const flightRules of ['I', 'Y', 'Z']) {
+    assert.deepEqual(kinds(decide({ answer: ok([plan({ flightRules })]) })), ['post'], flightRules);
+  }
+});
+
+test('window: P 19:46Z is not yet due', () => {
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1946' })]) }), []);
+});
+
+test('window: P 19:45Z posts, the P-time in mission time 06:45Z', () => {
+  const p = plan({ depTime: '1945' });
+  const [a] = decide({ answer: ok([p]) });
+  assert.deepEqual(a, { kind: 'post', plan: p, route: OPS_ROUTE, realDepMs: at(19, 45), missionDepMs: at(6, 45) });
+});
+
+test('window: P 18:00Z, filed late, posts at once', () => {
+  assert.deepEqual(kinds(decide({ answer: ok([plan({ depTime: '1800' })]) })), ['post']);
+});
+
+test('window: P 16:59Z is past its purge time and never posts', () => {
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1659' })]) }), []);
+});
+
+test('no time to date the plan by: no post', () => {
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: 'xx' })]) }), []);
+});
+
+test('hand-made VENOM11 at INCIRLIK stops the post', () => {
+  assert.deepEqual(decide({ handMade: new Map([['INCIRLIK', new Set(['VENOM11'])]]) }), []);
+});
+
+test('callsigns normalise: "venom 11" is VENOM11', () => {
+  assert.equal(normaliseCallsign(' venom 11 '), 'VENOM11');
+  assert.deepEqual(decide({ answer: ok([plan({ aircraftId: 'VENOM 11' })]), handMade: new Map([['INCIRLIK', new Set(['VENOM11'])]]) }), []);
+});
+
+test('a hand-made VENOM11 at CENTER does not stop an INCIRLIK post', () => {
+  assert.deepEqual(kinds(decide({ handMade: new Map([['CENTER', new Set(['VENOM11'])]]) })), ['post']);
+});
+
+test('a live Strip of another plan with the same callsign stops the post', () => {
+  const other = posted({ stripId: 'S9', state: 'CLEARED', planRef: { planId: 3 } });
+  assert.deepEqual(kinds(decide({ posted: [other] }).filter((a) => a.kind === 'post')), []);
+});
+
+test('posted already, any state including DROPPED: no second post', () => {
+  for (const state of ['PROPOSED', 'CLEARED', 'DEPARTED', 'HANDED_OFF', 'DROPPED']) {
+    assert.ok(!kinds(decide({ posted: [posted({ state })] })).includes('post'), state);
+  }
+});
+
+test('nothing changed: no action for a posted Strip', () => {
+  assert.deepEqual(decide({ posted: [posted()] }), []);
+});
+
+test('amend: a PROPOSED Strip gets only the changed field', () => {
+  const actions = decide({ answer: ok([plan({ route: 'ADANA DCT' })]), posted: [posted()] });
+  assert.deepEqual(actions, [{
+    kind: 'amend', stripId: 'S1', changes: { 'filed.route': 'ADANA DCT' },
+    planRef: { planId: 7, aircraftId: 'VENOM11', realDepUtc: at(19, 30) },
+  }]);
+});
+
+test('amend: PENDING_CLEARANCE is the plan\'s too', () => {
+  assert.deepEqual(kinds(decide({ answer: ok([plan({ route: 'X' })]), posted: [posted({ state: 'PENDING_CLEARANCE' })] })), ['amend']);
+});
+
+test('amend: pinned and the route changed is a CHANGED note, no amend', () => {
+  const actions = decide({ answer: ok([plan({ route: 'ADANA DCT' })]), posted: [posted({ planRef: { pinned: true } })] });
+  assert.deepEqual(actions, [{ kind: 'note', stripId: 'S1', note: 'CHANGED' }]);
+});
+
+test('amend: a field the controller entered is theirs, not a change of the plan', () => {
+  const entry = posted({ planRef: { pinned: true }, fields: { 'filed.route': 'HAND' }, provenance: { 'filed.route': 'CONTROLLER_ENTERED' } });
+  assert.deepEqual(decide({ posted: [entry] }), []);
+});
+
+test('amend: CLEARED, READY and TAXI get a CHANGED note', () => {
+  for (const state of ['CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']) {
+    const actions = decide({ answer: ok([plan({ route: 'X' })]), posted: [posted({ state })] });
+    assert.deepEqual(actions, [{ kind: 'note', stripId: 'S1', note: 'CHANGED' }], state);
+  }
+});
+
+test('amend: a note already shown is not sent again', () => {
+  assert.deepEqual(decide({ answer: ok([plan({ route: 'X' })]), posted: [posted({ state: 'CLEARED', planNote: 'CHANGED' })] }), []);
+});
+
+test('amend: DEPARTED or later, nothing', () => {
+  for (const state of ['DEPARTED', 'HANDED_OFF', 'DROPPED']) {
+    assert.deepEqual(decide({ answer: ok([plan({ route: 'X' })]), posted: [posted({ state })] }), [], state);
+  }
+});
+
+test('amend: depTime 2 h later carries the new realDepUtc and reshifts the P-time', () => {
+  const p = plan({ depTime: '2130', amendedAt: iso(at(18, 55)) });
+  const actions = decide({ answer: ok([p]), posted: [posted()] });
+  assert.deepEqual(actions, [
+    { kind: 'amend', stripId: 'S1', changes: {}, planRef: { planId: 7, aircraftId: 'VENOM11', realDepUtc: at(21, 30) } },
+    { kind: 'reshift', stripId: 'S1', missionDepMs: at(8, 30) },
+  ]);
+});
+
+test('amend: the new realDepUtc re-arms the purge (no purge at the old time + 2 h)', () => {
+  const p = plan({ depTime: '2130', amendedAt: iso(at(19, 0)) });
+  const entry = posted({ planRef: { realDepUtc: at(16, 30) }, missionDepUtc: at(3, 30) });
+  assert.ok(!kinds(decide({ answer: ok([p]), posted: [entry] })).includes('purge'));
+});
+
+test('plan gone: PROPOSED and PENDING_CLEARANCE are cancelled', () => {
+  for (const state of ['PROPOSED', 'PENDING_CLEARANCE']) {
+    assert.deepEqual(decide({ answer: ok([]), posted: [posted({ state })] }), [{ kind: 'cancel', stripId: 'S1' }], state);
+  }
+});
+
+test('plan gone: CLEARED to LUAW get a CANCELLED note', () => {
+  for (const state of ['CLEARED', 'READY', 'TAXI', 'RUNWAY_QUEUE', 'LUAW']) {
+    assert.deepEqual(decide({ answer: ok([]), posted: [posted({ state })] }), [{ kind: 'note', stripId: 'S1', note: 'CANCELLED' }], state);
+  }
+});
+
+test('plan gone: DEPARTED or later, nothing', () => {
+  for (const state of ['DEPARTED', 'HANDED_OFF', 'DROPPED']) {
+    assert.deepEqual(decide({ answer: ok([]), posted: [posted({ state })] }), [], state);
+  }
+});
+
+test('answer NONE or old: no post, amend, note or cancel; purge and reshift still decided', () => {
+  const due = posted({ stripId: 'S2', planRef: { planId: 8, aircraftId: 'X2', stripId: 'S2', realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0) });
+  const moved = posted({ stripId: 'S3', planRef: { planId: 9, aircraftId: 'X3', stripId: 'S3' }, missionDepUtc: at(6, 20) });
+  const cleared = posted({ stripId: 'S4', state: 'CLEARED', planRef: { planId: 10, aircraftId: 'X4', stripId: 'S4' } });
+  const answers = [
+    { state: 'NONE', reason: 'SOT_UNAVAILABLE' },
+    { state: 'OK', value: [plan({ id: 99, aircraftId: 'NEW1' })], old: true, asOf: iso(WALL) },
+    null,
+  ];
+  for (const answer of answers) {
+    const actions = decide({ answer, posted: [due, moved, cleared] });
+    assert.deepEqual(actions, [
+      { kind: 'purge', stripId: 'S2' },
+      { kind: 'reshift', stripId: 'S3', missionDepMs: at(6, 30) },
+    ], JSON.stringify(answer));
+  }
+});
+
+test('purge: a ground-state Strip 2 h past its P-time is purged', () => {
+  const entry = posted({ planRef: { realDepUtc: at(17, 0) }, missionDepUtc: at(4, 0) });
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1700' })]), posted: [entry] }), [{ kind: 'purge', stripId: 'S1' }]);
+  const early = posted({ planRef: { realDepUtc: at(17, 1) }, missionDepUtc: at(4, 1) });
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1701' })]), posted: [early] }), []);
+});
+
+test('purge: the EDCT, where later, keys the purge', () => {
+  const entry = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0), edctUtc: at(5, 30) });
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [entry] }), []);
+  const late = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0), edctUtc: at(4, 0) });
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [late] }), [{ kind: 'purge', stripId: 'S1' }]);
+});
+
+test('purge: only in a ground state', () => {
+  for (const state of ['CLEARED', 'TAXI', 'DEPARTED', 'DROPPED']) {
+    const entry = posted({ state, planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0) });
+    assert.ok(!kinds(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [entry] })).includes('purge'), state);
+  }
+});
+
+test('purge: deferred while a controller edited within 5 min', () => {
+  const recent = posted({ planRef: { realDepUtc: at(16, 0), pinned: true }, missionDepUtc: at(3, 0), lastControllerEditWall: WALL - 4 * MIN });
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [recent] }), []);
+  const older = posted({ planRef: { realDepUtc: at(16, 0), pinned: true }, missionDepUtc: at(3, 0), lastControllerEditWall: WALL - 5 * MIN });
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [older] }), [{ kind: 'purge', stripId: 'S1' }]);
+});
+
+test('purge: a pinned plan keys on the Strip\'s shown P-time, not planRef', () => {
+  // planRef says 16:00Z, but the controller moved the P-time to 07:00Z mission (20:00Z real): not due.
+  const entry = posted({ planRef: { realDepUtc: at(16, 0), pinned: true }, missionDepUtc: at(7, 0) });
+  assert.deepEqual(decide({ answer: ok([plan({ depTime: '1600' })]), posted: [entry] }), []);
+});
+
+test('purge: a cancelled plan is cancelled, not also purged', () => {
+  const entry = posted({ planRef: { realDepUtc: at(16, 0) }, missionDepUtc: at(3, 0) });
+  assert.deepEqual(decide({ answer: ok([]), posted: [entry] }), [{ kind: 'cancel', stripId: 'S1' }]);
+});
+
+test('reshift: the offset moved by a minute or more', () => {
+  const entry = posted({ missionDepUtc: at(6, 29) });
+  assert.deepEqual(decide({ posted: [entry] }), [{ kind: 'reshift', stripId: 'S1', missionDepMs: at(6, 30) }]);
+  assert.deepEqual(decide({ posted: [posted({ missionDepUtc: at(6, 30) - 59999 })] }), []);
+});
+
+test('reshift: before departure only, never pinned, never on the WALL clock', () => {
+  const moved = { missionDepUtc: at(6, 20) };
+  assert.deepEqual(kinds(decide({ posted: [posted({ ...moved, state: 'LUAW' })] })), ['reshift']);
+  for (const state of ['DEPARTED', 'HANDED_OFF', 'DROPPED']) assert.deepEqual(decide({ posted: [posted({ ...moved, state })] }), [], state);
+  assert.deepEqual(decide({ posted: [posted({ ...moved, planRef: { pinned: true } })] }), []);
+  assert.deepEqual(decide({ posted: [posted(moved)], clockSource: 'WALL' }), []);
+});
+
+test('routing: a pickup field or no receiver, no post', () => {
+  assert.deepEqual(decide({ routeField: () => ({ ...OPS_ROUTE, pickup: true }) }), []);
+  assert.deepEqual(decide({ routeField: () => null }), []);
+});
