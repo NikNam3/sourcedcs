@@ -2,6 +2,7 @@
 
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 const { warn } = require('../../warnings');
+const { placeByRule } = require('../rule-rack');
 
 function _applyTransferStrip(ctx, strip, op, by) {
   // docs/adr/0146 (H175 VR-Q2): a VFR strip moves only by the STARS handoff, which the receiver accepts (VfrHandoff), so
@@ -9,7 +10,13 @@ function _applyTransferStrip(ctx, strip, op, by) {
   if (strip.stripType === 'VFR') {
     return { ok: false, reason: 'VALIDATION_ERROR', detail: 'hand a VFR strip off (the receiver accepts it)', strip };
   }
-  const bayCheck = ctx.placement.requireKnownBay(op.bayId, strip, op.rackId);
+  // A drop on a Position or Bay tab names no Rack: the rule places it (board/rule-rack.js), refused after the
+  // receiver's Bay and state checks below, so a Strip that may not go there at all is told that first.
+  const known = ctx.placement.requireKnownBay(op.bayId, strip);
+  if (known) return known;
+  const placed = placeByRule(ctx, strip, op);
+  op = placed.op;
+  const bayCheck = placed.refusal ? null : ctx.placement.requireKnownBay(op.bayId, strip, op.rackId);
   if (bayCheck) return bayCheck;
   // H2 / H40 (docs/adr/0080): a working Position with a hand-back row may
   // transfer a line only to the Positions the capability table names. The
@@ -53,6 +60,7 @@ function _applyTransferStrip(ctx, strip, op, by) {
   if (!check.ok) return { ok: false, reason: check.reason, detail: check.detail, strip };
   const full = ctx.placement.bayFullRefusal(op.bayId, strip);
   if (full) return { ok: false, reason: full.reason, detail: full.detail, strip };
+  if (placed.refusal) return placed.refusal;
 
   let destPositionId = op.toPositionId;
   let routedTo = null;      // TACTICAL only: the hand-back target an unstaffed Position's line is routed to (docs/adr/0110 decision 7)
