@@ -5,7 +5,7 @@
 // validateConfig is the shape check every caller already used; validateFacilityConfig adds the
 // required keys and the cross-references a complete file must satisfy.
 
-const { BAY_VIEWS, validateBayViews } = require('./facility-schema-bays');
+const { BAY_VIEWS, validateBayViews, validateBayIds } = require('./facility-schema-bays');
 const blockMap = require('./block-map');
 const runwayStatus = require('./runway-status'); // pure, requires nothing back (docs/adr/0061)
 const { validateAlertPadConfig } = require('./alert-scramble'); // pure (docs/adr/0070)
@@ -122,7 +122,7 @@ const BAY_DESCRIPTOR_KEYS = Object.freeze(['bayId', 'rackIds', 'impliesState', '
 
 /** A human problem string for a malformed Bay descriptor flag (`view`, `capacity`), or null. */
 function validateBayDescriptors(candidate) {
-  const viewProblem = validateBayViews(candidate);
+  const viewProblem = validateBayViews(candidate) || validateBayIds(candidate);
   if (viewProblem) return viewProblem;
   for (const [positionId, bays] of Object.entries(candidate.bays || {})) {
     for (const bay of bays) {

@@ -1,7 +1,7 @@
 'use strict';
 
-// The Bay view rules of a facility file (docs/adr/0093, DES-ROLES §4.3): which views exist and how many of each a
-// Position may have. facility-schema.js calls `validateBayViews` among its Bay descriptor checks.
+// The Bay rules of a facility file (docs/adr/0093, DES-ROLES §4.3): which views exist, how many of each a Position may
+// have, and the Bay id suffixes the client keeps for itself. facility-schema.js calls these among its Bay descriptor checks.
 
 const { FILED_PLANS_VIEW, COMPONENT_VIEWS } = require('./bay-kinds');
 
@@ -26,4 +26,19 @@ function validateBayViews(candidate) {
   return null;
 }
 
-module.exports = { BAY_VIEWS, validateBayViews };
+// The client's own pseudo-Bays end so (crc-desktop panels/efsp/efsp-state.js: the search Bay, the "WITH" Bay): a file
+// Bay with such an id would be taken for one.
+const RESERVED_BAY_SUFFIXES = Object.freeze(['-search', '-with']);
+
+/** A problem string for a Bay id ending in a client pseudo-Bay's suffix, else null. */
+function validateBayIds(candidate) {
+  for (const [positionId, bays] of Object.entries(candidate.bays || {})) {
+    for (const bay of bays) {
+      const suffix = typeof bay.bayId === 'string' ? RESERVED_BAY_SUFFIXES.find(x => bay.bayId.endsWith(x)) : null;
+      if (suffix) return `bays.${positionId}.${bay.bayId}: a Bay id may not end ${suffix} (the client's pseudo-Bays do)`;
+    }
+  }
+  return null;
+}
+
+module.exports = { BAY_VIEWS, RESERVED_BAY_SUFFIXES, validateBayViews, validateBayIds };

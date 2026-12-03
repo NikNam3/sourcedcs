@@ -78,6 +78,7 @@ function checkAcrossFiles(loaded, derivedIds) {
   const facilityAt = new Map();
   const positionAt = new Map();
   const orderAt = new Map();
+  const bayAt = new Map();
   for (const { file, config } of loaded) {
     if (derivedIds.includes(config.facility)) return `${file}: Facility ${config.facility} is derived, never a file`;
     if (facilityAt.has(config.facility)) return `Facility ${config.facility} is in both ${facilityAt.get(config.facility)} and ${file}: a Facility id is one file's`;
@@ -87,6 +88,13 @@ function checkAcrossFiles(loaded, derivedIds) {
     for (const positionId of config.positions) {
       if (positionAt.has(positionId)) return `Position ${positionId} is in both ${positionAt.get(positionId)} and ${file}: Position ids are unique across Facilities (docs/adr/0132 §1)`;
       positionAt.set(positionId, file);
+    }
+    // A Bay id names one Bay everywhere (DES-ROLES §4.3): the client keys its Bays by id across every Facility it holds.
+    for (const bays of Object.values(config.bays || {})) {
+      for (const { bayId } of bays) {
+        if (bayAt.has(bayId) && bayAt.get(bayId) !== file) return `Bay ${bayId} is in both ${bayAt.get(bayId)} and ${file}: Bay ids are unique across Facilities (prefix a new file's Bays)`;
+        bayAt.set(bayId, file);
+      }
     }
   }
   return null;

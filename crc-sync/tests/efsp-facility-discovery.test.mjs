@@ -119,6 +119,26 @@ test('one Position id in two files stops start-up naming the Position and both f
     /Position GC is in both/.test(e.message) && e.message.includes('efsp-facility-testfield.json') && e.message.includes('efsp-facility-incirlik.json'));
 });
 
+test('one Bay id in two Facilities stops start-up naming the Bay and both files (DES-ROLES §4.3)', () => {
+  const s = scratch();
+  const tf = testfield(5);
+  tf.bays.TF_OPS = [{ bayId: 'ops-filed', rackIds: ['r1'] }];
+  write(s.facilities, 'efsp-facility-testfield.json', tf);
+  assert.throws(() => createFacilityConfig({ env: s.env }), (e) =>
+    /Bay ops-filed is in both/.test(e.message) && e.message.includes('efsp-facility-testfield.json') && e.message.includes('efsp-facility-incirlik.json'));
+});
+
+for (const suffix of ['-search', '-with']) {
+  test(`a file Bay id ending ${suffix} stops start-up: the client's pseudo-Bays end so`, () => {
+    const s = scratch();
+    const tf = testfield(5);
+    tf.bays.TF_OPS = [{ bayId: `tf_ops${suffix}`, rackIds: ['r1'] }];
+    write(s.facilities, 'efsp-facility-testfield.json', tf);
+    assert.throws(() => createFacilityConfig({ env: s.env }), (e) =>
+      e.message.includes(`tf_ops${suffix}`) && e.message.includes(suffix) && e.message.includes('efsp-facility-testfield.json'));
+  });
+}
+
 test('stray files that are not efsp-facility-<name>.json are ignored', () => {
   const s = scratch();
   write(s.facilities, 'efsp-facility-incirlik.json.bak', '{ not json');
