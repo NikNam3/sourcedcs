@@ -15,6 +15,10 @@ const { createFacilityConfig } = require('../../../crc-sync/src/efsp/facility-co
 
 let _config = null;
 
+// Until the server lane's S3 (ROLES-PLAN-S6) merges, wireTopology() sends no `derived`: mark the Facility with no
+// display order (RANGES), as S3 will. A no-op once the server sends it; the supervisor deletes it after the merge.
+export const withDerived = (list) => list.map(e => ('derived' in e ? e : { ...e, derived: e.displayOrder === null }));
+
 /** The server's facility config over the shipped files only (built once; RANGES set per call). */
 export function shippedFacilityConfig() {
   if (!_config) {
@@ -27,7 +31,7 @@ export function shippedFacilityConfig() {
 export function shippedTopology({ ranges = [] } = {}) {
   const config = shippedFacilityConfig();
   config.setRangePositionIds(ranges);
-  return config.topology.wireTopology();
+  return withDerived(config.topology.wireTopology());
 }
 
 /**
@@ -44,5 +48,5 @@ export function facilityConfigWith(fixtures) {
 export function topologyWithFacilities(fixtures, { ranges = [] } = {}) {
   const config = facilityConfigWith(fixtures);
   config.setRangePositionIds(ranges);
-  return config.topology.wireTopology();
+  return withDerived(config.topology.wireTopology());
 }

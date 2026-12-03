@@ -4,10 +4,11 @@
 // the wire sends it. There is no seed and no static table: before the first snapshot every question answers empty or
 // null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
 //
-// An entry is `{ facilityId, displayOrder, positions: [{ positionId, role, receives }], departureHandoff, arrivalFrom,
+// An entry is `{ facilityId, displayOrder, derived, positions: [{ positionId, role, receives }], departureHandoff, arrivalFrom,
 // tofiPartners, consolidation, receivers, approachButtons }`. `receives` is the strip types the Position can take as a HANDOFF receipt
-// (crc-sync's receipt-bay module); a Position sent without it is a wire error and receives nothing (no fallback). `displayOrder: null` marks a derived Facility (RANGES), which is listed
-// last and is not one of facilityIds().
+// (crc-sync's receipt-bay module); a Position sent without it is a wire error and receives nothing (no fallback). `displayOrder: null` lists a Facility
+// last and leaves it out of facilityIds(); `derived: true` marks a derived Facility (RANGES: built from the airspace
+// list, never a file), read by isDerivedFacility() (DES-ROLES §4.3, slice 6).
 
 let _entries = [];
 let _home = new Map(); // positionId -> { facilityId, role, receives }
@@ -32,6 +33,7 @@ function _entry(raw) {
   return {
     facilityId: raw.facilityId,
     displayOrder: Number.isFinite(raw.displayOrder) ? raw.displayOrder : null,
+    derived: raw.derived === true,
     positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string')
       .map(p => ({
         positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null,
@@ -73,6 +75,12 @@ export function facilityIds() { return _entries.filter(e => e.displayOrder !== n
 export function allFacilityIds() { return _entries.map(e => e.facilityId); }
 
 const _entryOf = (facilityId) => _entries.find(e => e.facilityId === facilityId) || null;
+
+/** Is this a derived Facility (the wire's `derived: true`)? False for one the directory does not name. */
+export function isDerivedFacility(facilityId) {
+  const e = facilityId ? _entryOf(facilityId) : null;
+  return !!(e && e.derived);
+}
 
 /** The Position ids of a Facility, in its order ([] for a Facility the directory does not name). */
 export function positionsOf(facilityId) {

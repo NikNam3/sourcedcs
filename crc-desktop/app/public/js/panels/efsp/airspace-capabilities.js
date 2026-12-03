@@ -13,9 +13,9 @@
 //   use                 true        may schedule, request activation and release for an airspace whose usingFacilityId is the
 //                                   Position's Facility (the `airspaceUse` capability, DA-7: TAC_C2; OPS, crc-sync docs/adr/0119) or whose usingPositionId is it
 
-import { allFacilityIds, facilityIds as topologyFacilityIds, facilityOfPosition, positionsOf, roleOf } from './facility-topology.js';
+import { allFacilityIds, facilityIds as topologyFacilityIds, facilityOfPosition, isDerivedFacility, positionsOf, roleOf } from './facility-topology.js';
 import { ROLES } from './roles.js';
-export { allFacilityIds, facilityOfPosition, positionsOf };
+export { allFacilityIds, facilityOfPosition, isDerivedFacility, positionsOf };
 
 const ATC_OWN = { create: 'OWN', edit: 'OWN', delete: 'OWN', use: false };
 /**
