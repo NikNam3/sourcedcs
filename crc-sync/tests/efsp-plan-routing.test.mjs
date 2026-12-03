@@ -23,7 +23,12 @@ test('validatePlanKeys: ICAO codes, ship names and "*" are fields; lead and purg
   assert.equal(validatePlanKeys({}), null);
   assert.equal(validatePlanKeys({ planFields: ['LTAG', 'CVN-72', '*'], planPostLeadMin: 1, planPurgeMin: 1440 }), null);
   assert.equal(validatePlanKeys({ planFields: [] }), null);
-  for (const planFields of ['LTAG', [''], [7], ['X'.repeat(33)], ['LTAG', 'LTAG'], [null]]) {
+  assert.equal(validatePlanKeys({ planFields: ['X'.repeat(32), 'USS TARAWA', 'CV_2'] }), null);
+  assert.match(String(validatePlanKeys({ planFields: ['LTAG', 'ltah'] })), /planFields "ltah" is not a field/);
+  assert.match(String(validatePlanKeys({ planFields: ['CVN-72', 'Cvn-72'] })), /planFields "Cvn-72"/);
+  assert.equal(validatePlanKeys({ planFields: ['LTAG', '*', 'LTAG'] }), 'planFields names "LTAG" twice');
+  assert.equal(validatePlanKeys({ planFields: ['*', '*'] }), 'planFields names "*" twice');
+  for (const planFields of ['LTAG', [''], [7], ['X'.repeat(33)], ['LTAG', 'LTAG'], [null], [' LTAG'], ['**']]) {
     const problem = validatePlanKeys({ planFields });
     assert.match(String(problem), /planFields/, JSON.stringify(planFields));
   }

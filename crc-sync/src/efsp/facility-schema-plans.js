@@ -3,7 +3,7 @@
 // The facility file's plan keys (DES-V26 §3.1-3.2): which departure fields a Facility receives filed plans for, and
 // when they post and purge.
 //
-//   "planFields": ["LTAH", "CVN-72", "*"]   optional; ICAO codes, ship names (up to 32 characters) or "*"
+//   "planFields": ["LTAH", "CVN-72", "*"]   optional; ICAO codes, ship names (upper case, up to 32 characters) or "*"
 //   "planPostLeadMin": 45                     optional, 1-1440: a plan posts this long before its proposed time
 //   "planPurgeMin": 120                       optional, 1-1440: a plan this long past its proposed time is purged
 //
@@ -22,6 +22,8 @@ const CATCH_ALL = '*';
 const PLAN_POST_LEAD_MIN = 45;
 const PLAN_PURGE_MIN = 120;
 const FIELD_MAX = 32;
+// Upper case, as the SOT stores depAerodrome: a lower-case entry would never match a plan.
+const FIELD = /^[A-Z0-9][A-Z0-9 _-]{0,31}$/;
 
 const _own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -30,12 +32,14 @@ function validatePlanKeys(candidate) {
   if (candidate.planFields !== undefined) {
     const list = candidate.planFields;
     if (!Array.isArray(list)) return 'planFields must be a list of ICAO codes, ship names or "*"';
+    const seen = new Set();
     for (const field of list) {
-      if (typeof field !== 'string' || !field || field.length > FIELD_MAX) {
-        return `planFields ${JSON.stringify(field)} is not a field: an ICAO code, a ship name of at most ${FIELD_MAX} characters, or "*"`;
+      if (field !== CATCH_ALL && !(typeof field === 'string' && FIELD.test(field))) {
+        return `planFields ${JSON.stringify(field)} is not a field: an ICAO code or a ship name in upper case, at most ${FIELD_MAX} characters, or "*"`;
       }
+      if (seen.has(field)) return `planFields names ${JSON.stringify(field)} twice`;
+      seen.add(field);
     }
-    if (new Set(list).size !== list.length) return 'planFields names a field twice';
   }
   for (const key of ['planPostLeadMin', 'planPurgeMin']) {
     const v = candidate[key];
