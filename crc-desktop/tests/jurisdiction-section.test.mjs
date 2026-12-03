@@ -91,3 +91,25 @@ test('the form: unclassified needs a VFR service; taking the class away sends bo
   assert.ok(patchFrom(cz, { ...draftOf(cz), airspaceClass: 'A', vfrService: 'ADVISORY' }).errors.vfrService);
   assert.deepEqual(patchFrom(cz, draftOf(cz)).patch, {}, 'Class D with no own service: nothing to send');
 });
+
+// DES-ROLES §4.3 (ROLES-PLAN-S6 C5): whose the outside is comes from the snapshot's `fallbackFacility`, not a shipped id.
+import { jurisdictionWhy } from '../app/public/js/panels/efsp/jurisdiction-section.js';
+import { applyEfspSnapshot } from '../app/public/js/panels/efsp/efsp-state.js';
+import { getJurisdictionFallback } from '../app/public/js/panels/efsp/jurisdiction-fallback.js';
+
+test('the section names the fallback Facility, "nobody\'s" for null, and no owner when the snapshot names none', () => {
+  assert.match(jurisdictionWhy('CENTER'), /Outside every area it is CENTER's, unclassified, VFR advisories/);
+  assert.match(jurisdictionWhy('KONYA_CTR'), /it is KONYA_CTR's,/);
+  assert.match(jurisdictionWhy(null), /Outside every area it is nobody's, unclassified/);
+  assert.match(jurisdictionWhy(undefined), /Outside every area it is unclassified, VFR advisories/);
+});
+
+test('the snapshot\'s fallbackFacility is what the section reads', () => {
+  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays: [], airspaces: [], fallbackFacility: 'CENTER' });
+  assert.equal(getJurisdictionFallback(), 'CENTER');
+  assert.match(jurisdictionWhy(), /it is CENTER's/);
+  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays: [], airspaces: [], fallbackFacility: null });
+  assert.equal(getJurisdictionFallback(), null);
+  applyEfspSnapshot({ strips: [], flightDataList: [], positions: [], bays: [], airspaces: [] });
+  assert.equal(getJurisdictionFallback(), undefined, 'not named: not known, never guessed');
+});

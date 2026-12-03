@@ -1336,6 +1336,11 @@
    "nextHighlightColour",
    "parseHexColour"
   ],
+  "panels/efsp/jurisdiction-fallback.js": [
+   "fallbackClause",
+   "getJurisdictionFallback",
+   "setJurisdictionFallback"
+  ],
   "panels/efsp/jurisdiction-geometry.js": [
    "RING_POINTS",
    "centreOf",
@@ -1348,6 +1353,7 @@
    "draftOf",
    "geometryText",
    "jurisdictionAreas",
+   "jurisdictionWhy",
    "limitsLine",
    "openJurisdictionForms",
    "patchFrom",
