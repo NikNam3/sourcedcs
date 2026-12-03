@@ -97,7 +97,7 @@ async function cleanUp(page, facility) {
 
 /** A flight AP filed on an SFA frequency and handed to PAR at Incirlik, on final (the real Board); returns its Strip id. */
 async function onParFinal(page, callsign, rack = 'freq-2') {
-  await page.evaluate((c) => crc.ws.sendEfspCreateStrip('AP', { kind: 'CreateStrip', bayId: 'ap-inbound', rackId: 'main', stripType: 'ARRIVAL', flightData: { callsign: c, aircraftType: 'F-16C', originAirport: 'LTAG' } }), callsign);
+  await page.evaluate((c) => crc.ws.sendEfspCreateStrip('AP', { kind: 'CreateStrip', bayId: 'ap-inbound', rackId: 'main', stripType: 'ARRIVAL', flightData: { callsign: c, aircraftType: 'F-16C', originAirport: 'LTAG' } }, 'INCIRLIK'), callsign);
   await waitStrip(page, callsign, s => s.ownerPositionId === 'AP', 'created at AP');
   await page.evaluate(([c, r]) => {
     const s = crc.state.getAllEfspStrips().find(x => x.state !== 'DROPPED' && (crc.state.getEfspFlightData(x.flightDataId) || { identity: {} }).identity.callsign === c);
@@ -400,7 +400,7 @@ test('05 walks: a second aircraft joins (the picks), the landing runway changes 
   const b = `PB${unique()}`;
   const ida = await onParFinal(page, a);
   // PAR holds one aircraft at Incirlik (par-final capacity 1): the second flight's Strip is with AP; its sample is the spec's
-  await page.evaluate((c) => crc.ws.sendEfspCreateStrip('AP', { kind: 'CreateStrip', bayId: 'ap-inbound', rackId: 'main', stripType: 'ARRIVAL', flightData: { callsign: c, aircraftType: 'F-15E' } }), b);
+  await page.evaluate((c) => crc.ws.sendEfspCreateStrip('AP', { kind: 'CreateStrip', bayId: 'ap-inbound', rackId: 'main', stripType: 'ARRIVAL', flightData: { callsign: c, aircraftType: 'F-15E' } }, 'INCIRLIK'), b);
   await waitStrip(page, b, s => s.ownerPositionId === 'AP', 'B at AP');
   const idb = (await stripOf(page, b)).stripId;
   await inject(page, [sample(ida, { r: 3 })]);
