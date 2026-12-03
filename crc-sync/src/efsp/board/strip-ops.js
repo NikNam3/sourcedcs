@@ -49,6 +49,7 @@ class StripOps {
     this.coordination = deps.coordination;
     this.control = deps.control;
     this.tofi = deps.tofi;
+    this.ruleRack = deps.ruleRack; // board/rule-rack.js: a Bay or Rack placed by rule (tab drops), wired by board-store.js
     this._audit = deps.audit;
     // docs/adr/0100: every op module declares `undo` ('none' or a scope); a module without it is a start-up error.
     for (const entry of deps.ops) {

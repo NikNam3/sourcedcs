@@ -1,13 +1,12 @@
 'use strict';
 
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
-const { placeByRule } = require('../rule-rack');
 
 function _applyMoveStrip(ctx, strip, op, by) {
   // A drop on a Bay tab names no Rack: the rule places it (board/rule-rack.js), refused after the state check below.
   const known = ctx.placement.requireKnownBay(op.bayId, strip);
   if (known) return known;
-  const placed = placeByRule(ctx, strip, op);
+  const placed = ctx.ruleRack.placeByRule(ctx, strip, op);
   op = placed.op;
   const bayCheck = placed.refusal ? null : ctx.placement.requireKnownBay(op.bayId, strip, op.rackId);
   if (bayCheck) return bayCheck;

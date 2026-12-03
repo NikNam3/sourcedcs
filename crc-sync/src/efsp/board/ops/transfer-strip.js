@@ -2,7 +2,6 @@
 
 const { stripScope, retireScope, union, callsignOf } = require('../../undo/scopes');
 const { warn } = require('../../warnings');
-const { placeByRule } = require('../rule-rack');
 
 function _applyTransferStrip(ctx, strip, op, by) {
   // docs/adr/0146 (H175 VR-Q2): a VFR strip moves only by the STARS handoff, which the receiver accepts (VfrHandoff), so
@@ -13,7 +12,7 @@ function _applyTransferStrip(ctx, strip, op, by) {
   // A drop on a Position tab names no Bay, a drop on a Bay tab no Rack: the rule places it (board/rule-rack.js). A Bay
   // refusal comes after the hand-back check, a Rack refusal after the receiver's Bay and state checks below, so a
   // Strip that may not go there at all is told that first.
-  const placed = placeByRule(ctx, strip, op);
+  const placed = ctx.ruleRack.placeByRule(ctx, strip, op);
   op = placed.op;
   if (op.bayId === undefined || op.bayId === null) {
     return _handBackRefusal(ctx, strip, op) || placed.refusal || { ok: false, reason: 'VALIDATION_ERROR', detail: 'name the receiving Position', strip };
