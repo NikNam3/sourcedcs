@@ -106,3 +106,21 @@ test('setFacilityConfig refuses the same change and keeps the old file', () => {
   assert.match(answer.detail, /arrivalFrom\.TF_LC names CTR, but TF_LC \(LC\) does not work OVERFLIGHT at INBOUND/);
   assert.equal(config.getFacilityConfig('TESTFIELD').arrivalFrom, undefined);
 });
+
+// A TOFI is minted in the partner's Coordination Bay too (board/tofi.js refuses without one).
+const shippedTactical = () => JSON.parse(JSON.stringify(require('../config/efsp-facility-tactical.json')));
+
+test('tofiPartners naming a second Center with no Coordination Bay stops start-up', () => {
+  const center2 = centerFacility('CENTER2', 'CTR2', 6);
+  center2.bays.CTR2 = center2.bays.CTR2.filter(b => b.view !== 'coordination');
+  const tactical = shippedTactical();
+  tactical.tofiPartners.TAC_C2 = ['CTR', 'CTR2'];
+  assert.throws(() => loadWith(tactical, center2),
+    (e) => /tofiPartners\.TAC_C2 names CTR2/.test(e.message) && /CTR2 \(CTR\) has no Coordination Bay/.test(e.message));
+});
+
+test('the same TOFI partner with its Coordination Bay starts', () => {
+  const tactical = shippedTactical();
+  tactical.tofiPartners.TAC_C2 = ['CTR', 'CTR2'];
+  assert.ok(loadWith(tactical, centerFacility('CENTER2', 'CTR2', 6)).getFacilityIds().includes('CENTER2'));
+});

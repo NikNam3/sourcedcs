@@ -15,7 +15,8 @@
 // The keys handoffTargetsFor reads, and the strip types each carries (the strip type's handoffDirection):
 //   departureHandoff[A] names T   (in A's file)   DEPARTURE and BOTH
 //   arrivalFrom[T] names A        (in T's file)   ARRIVAL and BOTH
-// `tofiPartners` offers no HANDOFF (facility-schema-topology.js checks its pairs against TOFI_COUNTERPARTS) and
+// `tofiPartners` offers no HANDOFF (facility-schema-topology.js checks its pairs against TOFI_COUNTERPARTS); here only its
+// partners' Coordination Bay is checked, since a TOFI lands there. And
 // `consolidation` hands a hat, not a Strip; neither is checked here.
 
 const authority = require('./authority');
@@ -81,6 +82,17 @@ function checkTopologyGrants(configs, directory, { fileOf = (id) => id } = {}) {
               `topology never offers it (DES-ROLES §4.2a): give ${target} a Coordination Bay, or ${fix}`;
           }
         }
+      }
+    }
+    // A TOFI lands in the partner's Coordination Bay too (board/tofi.js refuses without one): never name a partner
+    // that has none.
+    const tofi = _isObject(config.tofiPartners) ? config.tofiPartners : {};
+    for (const [own, entry] of Object.entries(tofi)) {
+      for (const partner of asList(entry)) {
+        if (hasCoordinationBay(baysOf(partner))) continue;
+        return `${fileOf(facilityId)}: tofiPartners.${own} names ${partner}, but ${partner} (${directory.roleOf(partner)}) has ` +
+          `no Coordination Bay (a Bay with view 'coordination'), so a TOFI to it is refused (DES-ROLES §4.2a): give ${partner} ` +
+          `a Coordination Bay, or remove it from the entry`;
       }
     }
   }
