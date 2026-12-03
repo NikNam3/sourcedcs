@@ -1,11 +1,12 @@
 'use strict';
 
 // A filed plan's values at the flight data paths it seeds (DES-V26 §3.3), and how they differ from a posted Strip's.
-// The mapping is flight-plan-lookup.js's toPostedSeed (one mapping, never a second); this names the paths. The plan's
-// departure time is not a path here: it is planRef.realDepUtc and the reshift (plan-time.js).
+// The mapping is flight-plan-lookup.js's toPostedSeed (one mapping, never a second); this only names each seed key's
+// flight data path. The plan's departure time is not a path here: it is planRef.realDepUtc and the reshift
+// (plan-time.js).
 // Pure: no store, no clock.
 
-const { toFlightDataFiledSeed } = require('../flight-plan-lookup');
+const { toPostedSeed } = require('../flight-plan-lookup');
 const { isWakeCategory } = require('../aircraft-data');
 
 /** The provenance a controller's own entry has (flight-data-store.js setField): that path is theirs, not the plan's. */
@@ -17,9 +18,10 @@ const CONTROLLER_ENTERED = 'CONTROLLER_ENTERED';
  * @returns {Object<string, *>}
  */
 function planValuesOf(plan) {
-  const seed = toFlightDataFiledSeed(plan);
+  // The departure time is not a path here (planRef.realDepUtc and the reshift), so the seed's is not asked for.
+  const seed = toPostedSeed(plan, null);
   const values = {
-    'identity.callsign': (plan && plan.aircraftId) || '',
+    'identity.callsign': seed.callsign,
     'identity.aircraftType': seed.aircraftType,
     'filed.route': seed.route,
     'filed.requestedAltitude': seed.requestedAltitude,
@@ -27,8 +29,7 @@ function planValuesOf(plan) {
     'filed.destinationAirport': seed.destinationAirport,
     'filed.remarks': seed.remarks,
   };
-  const size = Number(plan && plan.numAircraft);
-  if (Number.isInteger(size) && size > 0) values['identity.flightSize'] = size;
+  if (seed.flightSize !== undefined) values['identity.flightSize'] = seed.flightSize;
   const wake = String(seed.wakeCategory || '').trim().toUpperCase();
   if (isWakeCategory(wake)) values['identity.wakeCategory'] = wake;
   return values;

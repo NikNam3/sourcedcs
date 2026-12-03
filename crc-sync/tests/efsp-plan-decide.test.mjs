@@ -258,3 +258,54 @@ test('routing: a pickup field or no receiver, no post', () => {
   assert.deepEqual(decide({ routeField: () => ({ ...OPS_ROUTE, pickup: true }) }), []);
   assert.deepEqual(decide({ routeField: () => null }), []);
 });
+
+// Review fix round 1 (I1-I3, M1).
+const AKR_ROUTE = { facilityId: 'AKROTIRI', role: ROLES.OPS, pickup: false, positionId: 'AKR_OPS', leadMin: 45, purgeMin: 120 };
+const PICKUP_ROUTE = { facilityId: 'CENTER', role: ROLES.CTR, pickup: true, positionId: 'CTR', leadMin: 45, purgeMin: 120 };
+const twoFields = (field) => ({ LTAG: OPS_ROUTE, LCRA: AKR_ROUTE, LTXX: PICKUP_ROUTE }[field] || null);
+
+test('two plans with one callsign to one Facility: only the first posts', () => {
+  const actions = decide({ answer: ok([plan({ id: 7 }), plan({ id: 8, aircraftId: 'VENOM 11' })]) });
+  assert.deepEqual(actions.map((a) => [a.kind, a.plan.id]), [['post', 7]]);
+});
+
+test('a renamed posted Strip keeps its new callsign taken', () => {
+  const renamed = posted({ planRef: { pinned: true }, fields: { 'identity.callsign': 'VIPER21' }, provenance: { 'identity.callsign': 'CONTROLLER_ENTERED' } });
+  const actions = decide({ answer: ok([plan(), plan({ id: 8, aircraftId: 'VIPER21' })]), posted: [renamed] });
+  assert.ok(!kinds(actions).includes('post'));
+});
+
+test('re-route: an unpinned PROPOSED Strip whose field moved to another Facility is cancelled and posts there', () => {
+  const p = plan({ depAerodrome: 'LCRA' });
+  const actions = decide({ answer: ok([p]), posted: [posted()], routeField: twoFields });
+  assert.deepEqual(actions, [
+    { kind: 'cancel', stripId: 'S1' },
+    { kind: 'post', plan: p, route: AKR_ROUTE, realDepMs: at(19, 30), missionDepMs: at(6, 30) },
+  ]);
+});
+
+test('re-route: after the cancel, the dropped Strip at the old Facility does not stop the post at the new one', () => {
+  const p = plan({ depAerodrome: 'LCRA' });
+  assert.deepEqual(kinds(decide({ answer: ok([p]), posted: [posted({ state: 'DROPPED' })], routeField: twoFields })), ['post']);
+  const there = posted({ stripId: 'S2', facilityId: 'AKROTIRI', state: 'DROPPED', planRef: { stripId: 'S2' } });
+  assert.deepEqual(decide({ answer: ok([p]), posted: [posted({ state: 'DROPPED' }), there], routeField: twoFields }), []);
+});
+
+test('re-route: pinned, or CLEARED or later, keeps the Strip with a CHANGED note', () => {
+  const p = plan({ depAerodrome: 'LCRA' });
+  for (const entry of [posted({ planRef: { pinned: true } }), posted({ state: 'CLEARED' })]) {
+    assert.deepEqual(decide({ answer: ok([p]), posted: [entry], routeField: twoFields }), [{ kind: 'note', stripId: 'S1', note: 'CHANGED' }]);
+  }
+});
+
+test('re-route: a pickup field (§4, not built) or no receiver moves nothing: the Strip is amended in place', () => {
+  for (const depAerodrome of ['LTXX', 'ZZZZ']) {
+    const actions = decide({ answer: ok([plan({ depAerodrome })]), posted: [posted()], routeField: twoFields });
+    assert.deepEqual(kinds(actions), ['amend'], depAerodrome);
+    assert.deepEqual(actions[0].changes, { 'filed.departureAirport': depAerodrome });
+  }
+});
+
+test('reshift: a stamped takeoff reshifts nothing', () => {
+  assert.deepEqual(decide({ posted: [posted({ missionDepUtc: at(6, 20), state: 'LUAW', takeoffStampedUtc: at(6, 19) })] }), []);
+});
