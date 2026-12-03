@@ -41,3 +41,35 @@ image's own `config/` and avoids copying callsigns here.
 - Property tests use **fast-check** as a crc-sync devDependency (shrinking, replay by seed and path), per
   "green-field: take the step".
 - A proof defect parked as `{ todo }` **blocks the push**: R1 checks none is left; any that remain come to you first.
+
+## From lane roles-s7-proof
+
+1. **ADR 0132 row "LC + CTR: still needs both presses" vs ADR 0162's auto-accept** (P3 row 1). Today, one controller
+   Primary at TF_LC and CTR gets the DEPARTED press's HANDOFF accepted in the same Mutation (ADR 0162: the sender holds
+   the receiver), so CTR's ACCEPT is not owed; CHECKED_IN still is.
+   a. (default, pinned in `efsp-holding-walk.test.mjs`) ADR 0162 wins: the row's text is stale; amend ADR 0132's table.
+   b. ADR 0132 wins: no auto-accept across Facilities; a src change and the pin flips.
+2. **A tower as a HANDOFF receiver** (P2's todo in `efsp-holdings-property.test.mjs`). A no-AP field whose file names
+   CTR in `arrivalFrom` for its LC, with a Bay for the replica, is offered to CTR (`handoffTargets`, the snapshot's
+   `receives` ARRIVAL), but the PROPOSE refuses "LC does not take a HANDOFF" (the LC grant has no HANDOFF ACCEPT).
+   Offer and PROPOSE disagree, and a field without AP can take no arrival from CTR (FAA: Center hands to the tower
+   at a field with no approach control).
+   a. (default) a defect, parked as the todo: the supervisor decides the fix (LC takes a HANDOFF, or `handoffTargets`
+      also asks the receiver's grant so LC is never offered).
+   b. a known limit: arrivals at a no-AP field are out of slice 7; drop the todo, keep the generated fields without
+      `arrivalFrom` (as now).
+3. **P3b "CARRIER2's board deltas reach no session holding only CARRIER Positions"**. Carrier Positions read ALL, and
+   ADR 0080/H58 send an ALL session every Board's deltas (the client shows each Facility's own); only an OWNED
+   session (JTAC) is filtered. Directed frames already go only to the session signed on to the Position, and the
+   carrier delta carries every hull, each with its `facilityId`.
+   a. (default, pinned in `efsp-two-carriers-delivery.test.mjs`) as ADR 0080 says: the plan's line is read as "never
+      under the wrong Facility", which holds.
+   b. scope Board deltas to the held Facilities: a src and wire change (and a client one), not slice 7's.
+4. **P2's seed walk runs on the Board directly** (`boardStore.applyMutation`, as handleMessage calls it), not over
+   handleMessage: over fifty fields the wire's per-message persist and hat-offer compare made one world cost ~12 s.
+   The properties themselves run over handleMessage.
+   a. (default) keep it.
+   b. seed over handleMessage and lower the runs.
+5. **No-AP fields in P2 carry no arrivals** (the plan seeds LANDED and INBOUND per field): an INBOUND belongs to AP or
+   CTR, and CTR cannot hand one to an LC (question 2). AP fields carry both.
+   a. (default) as is until question 2 is settled.
