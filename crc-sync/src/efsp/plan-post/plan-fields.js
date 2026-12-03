@@ -12,6 +12,12 @@ const { isWakeCategory } = require('../aircraft-data');
 /** The provenance a controller's own entry has (flight-data-store.js setField): that path is theirs, not the plan's. */
 const CONTROLLER_ENTERED = 'CONTROLLER_ENTERED';
 
+/** Every flight data path a plan may seed (planValuesOf's keys): a posted Strip's `fields` are read at these. */
+const PLAN_PATHS = Object.freeze([
+  'identity.callsign', 'identity.flightSize', 'identity.aircraftType', 'identity.wakeCategory',
+  'filed.route', 'filed.requestedAltitude', 'filed.departureAirport', 'filed.destinationAirport', 'filed.remarks',
+]);
+
 /**
  * The plan's value per path; a path the plan gives no usable value for (no formation size, a wake that is not an
  * ICAO category, which createFlightData replaces by the type's) is left out, so it never reads as a change.
@@ -52,4 +58,4 @@ function planChanges(plan, fields, provenance = {}) {
   return changes;
 }
 
-module.exports = { planValuesOf, planChanges };
+module.exports = { PLAN_PATHS, CONTROLLER_ENTERED, planValuesOf, planChanges };

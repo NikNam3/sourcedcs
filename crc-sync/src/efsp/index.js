@@ -59,10 +59,14 @@ const { REGISTRY, RESTORE_ORDER, checkPersistedShape } = require('./stores');
 const { SERVICE_ROWS } = require('./authority/airspace');
 const { stampStrip, touchedStrips, boardDelta, airspaceDelta } = require('./wire/frames');
 const { resetForMission } = require('./mission-reset');
+const { createPlanPoster } = require('./plan-post/plan-poster');
+const { createPlanRouting } = require('./plan-post/plan-routing');
+const { planTimesOf } = require('./facility-schema-plans');
 const { createServiceFrequencies } = require('./service-frequencies');
 const { loadHulls } = require('./carrier/hull-config');
 const { checkHullBinding } = require('./carrier/hull-binding');
 const log = require('../log').logger('efsp');
+const planLog = require('../log').logger('efsp:plan-post');
 
 /**
  * @param {object} [deps]
@@ -268,6 +272,23 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     replayCache: new ReplayCache(),
   };
 
+  // DES-V26 §3: filed plans post, amend and retire their own Strips (plan-post/). Routed per call, so a replaced facility
+  // config applies at once.
+  const planPoster = createPlanPoster({
+    boardStoreFor: ctx.boardStoreFor, facilityIds: () => [...facilities.keys()], flightDataStore, clock, wallClock,
+    routing: createPlanRouting({
+      getFacilityIds: () => facilityConfig.getFacilityIds(), getFacilityConfig: (id) => facilityConfig.getFacilityConfig(id),
+      positionsWithRole: (f, role) => facilityConfig.positionsWithRole(f, role), hasRole: (f, role) => facilityConfig.hasRole(f, role),
+    }),
+    bays: { getBaysFor: (positionId, facilityId) => facilityConfig.getBaysFor(positionId, facilityId) },
+    purgeMinOf: (facilityId) => planTimesOf(facilityConfig.getFacilityConfig(facilityId) || {}).purgeMin,
+    deltaFor: (facilityId, flightDataList) => {
+      const boardStore = ctx.boardStoreFor(facilityId);
+      return boardDelta(ctx, boardStore, facilityId, touchedStrips(ctx, boardStore, facilityId, boardStore.drainTouched(), null), flightDataList);
+    },
+    log: planLog,
+  });
+
   return {
     flightDataStore, mutationLog, clock, wallClock, undoHistory, facilityConfig, stereoRoutes,
     /** Tests only (src/test-reset.js): the NLA double-tap guard's length, ms, for every Board. */
@@ -436,11 +457,22 @@ function createEfsp({ env = process.env, facilityConfig = createFacilityConfig({
     archiver,
 
     /**
+     * DES-V26 §3: one run of the plan poster over the `flight-plans.dd1801` answer (`OK` with `value`, maybe `old`;
+     * `NONE`; or null). Persisted when anything changed. @returns {{messages: object[]}} one board-delta per Facility touched
+     */
+    reconcilePlans: (answer) => {
+      const r = planPoster.reconcile(answer);
+      if (r.messages.length) _persist({ wallClock, facilities, stores, persistState, paths });
+      return r;
+    },
+
+    /**
      * The mission reset (docs/adr/0108): a real mission roll-over ends every live Strip and resets the per-mission stores. Persisted
      * here; the caller delivers `frames` and runs the archiver's roll-over sweep. @returns {{frames: object[], summary: object}}
      */
     resetForMission: (session = null) => {
       const r = resetForMission(ctx, facilityIds, session);
+      planPoster.onMissionReset(); // the old session's drops no longer count as posted (DES-V26 §3.3)
       _persist({ wallClock, facilities, stores, persistState, paths });
       return r;
     },
