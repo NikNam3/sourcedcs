@@ -29,4 +29,15 @@ function isUsSpecialCode(code) {
   return US_SPECIAL_RANGES.some((r) => n >= r.first && n <= r.last);
 }
 
-module.exports = { US_SPECIAL_RANGES, isUsSpecialCode };
+// The codes many aircraft squawk at once and no flight holds as its own (V26-PLAN-1 Task 2b, controller ruling
+// 2026-12-03): every non-discrete xx00 code (1200 VFR and 4000 military among them), 1202 gliders, 1255 firefighting,
+// 1277 search and rescue. A controller may type one that another flight holds; every other code, a US special one
+// included (1203-1272, 4401-4477, 5061, 5062, ...), is refused when held, like any discrete code.
+const SHARED_CODES = Object.freeze(['1200', '1202', '1255', '1277', '4000']);
+
+/** A valid octal code string that is non-discrete (xx00) or one of SHARED_CODES. */
+function isSharedCode(code) {
+  return parseInt(code, 8) % 0o100 === 0 || SHARED_CODES.includes(code);
+}
+
+module.exports = { US_SPECIAL_RANGES, SHARED_CODES, isUsSpecialCode, isSharedCode };

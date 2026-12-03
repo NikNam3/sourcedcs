@@ -128,7 +128,10 @@ function _applyCreateStrip(ctx, op, actingPositionId, by, { fromTrack = false } 
   let codeWarning = null;
   if (carrierCode) {
     const r = ctx.flightDataStore.setBeaconAssigned(created.flightData.flightDataId, carrierCode, { by });
-    if (!r.ok) codeWarning = warn('CODE_NOT_SET', `squawk ${carrierCode} not set (${r.detail || r.reason}): the flight keeps ${created.flightData.identity.beaconAssigned}`);
+    if (!r.ok) {
+      const why = r.reason === 'CODE_IN_USE' ? `${r.detail} has it` : (r.detail || r.reason); // V26-PLAN-1 Task 2b: name the holder
+      codeWarning = warn('CODE_NOT_SET', `squawk ${carrierCode} not set (${why}): the flight keeps ${created.flightData.identity.beaconAssigned}`);
+    }
   }
   if (carrierFields.length || carrierCode) created = { ...created, flightData: ctx.flightDataStore.getFlightData(created.flightData.flightDataId) };
 

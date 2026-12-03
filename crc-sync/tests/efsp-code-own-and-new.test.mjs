@@ -18,10 +18,11 @@ for (const [k, v] of Object.entries({
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { CodeAllocator, isAutoAssignable } = await import('../src/efsp/code-allocator.js');
+const { isSharedCode } = await import('../src/efsp/us-special-codes.js');
 const { REFUSAL_CODES } = await import('../src/efsp/refusal-codes.js');
 const { freshEfsp, mustAct, act, DEPARTURE_FLIGHT_DATA } = await import('./helpers/efsp-scenario.mjs');
 
-const STAFF = { OPS: 'INCIRLIK', JTAC: 'TACTICAL' };
+const STAFF = { OPS: 'INCIRLIK', CD: 'INCIRLIK', AP: 'INCIRLIK', JTAC: 'TACTICAL' };
 const create = (efsp, c, callsign) => mustAct(efsp, c.OPS, 'OPS', null, {
   kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE', flightData: { ...DEPARTURE_FLIGHT_DATA, callsign },
 });
@@ -138,4 +139,42 @@ test('NewCode on a dropped Strip is refused', () => {
   const ack = act(efsp, c.OPS, 'OPS', strip, { kind: 'NewCode' });
   assert.equal(ack.ok, false);
   assert.equal(ack.reason, 'VALIDATION_ERROR');
+});
+
+test('the shared codes: every non-discrete xx00 code, 1200, 1202, 1255, 1277, 4000, and no other special code', () => {
+  for (const code of ['0100', '1200', '1202', '1255', '1277', '2000', '4000', '7300']) assert.equal(isSharedCode(code), true, code);
+  for (const code of ['1203', '1234', '1272', '4401', '4477', '5061', '5062', '2345']) assert.equal(isSharedCode(code), false, code);
+  // 7400 is xx00 by rule, but reserved: refused by value before anybody asks who holds it.
+  assert.equal(new CodeAllocator().validateAssignment('7400', 'fd-1', { controllerEntered: true }).reason, 'VALIDATION_ERROR');
+});
+
+test('a held special code that is not shared (1234, 4401, 5061) is refused like a discrete one', () => {
+  const alloc = new CodeAllocator();
+  for (const code of ['1234', '4401', '5061']) {
+    alloc.reassign('fd-1', code, null);
+    assert.deepEqual(alloc.validateAssignment(code, 'fd-2', { controllerEntered: true, callsignOf: () => 'COLT1' }),
+      { ok: false, reason: 'CODE_IN_USE', detail: 'COLT1' }, code);
+  }
+  alloc.reassign('fd-1', '1202', null);
+  assert.deepEqual(alloc.validateAssignment('1202', 'fd-2', { controllerEntered: true }), { ok: true, warning: 'DUPLICATE_IGNORED_WARNING' });
+});
+
+test('NewCode by a Position that holds the SetBlock grant but not the Strip is refused', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFF);
+  const strip = create(efsp, c, 'VIPER1');
+  const old = codeOf(efsp, strip);
+  const ack = act(efsp, c.CD, 'CD', fresh(efsp, strip), { kind: 'NewCode' });
+  assert.equal(ack.ok, false);
+  assert.equal(ack.reason, 'NOT_OWNER');
+  assert.equal(codeOf(efsp, strip), old);
+});
+
+test('NewCode on a VFR Strip is refused: a VFR code comes from StartFlightFollowing (or CODE), never NewCode', () => {
+  const { efsp, c } = freshEfsp(createEfsp, STAFF, { currentTheater: () => 'Test' });
+  const tagged = mustAct(efsp, c.AP, 'AP', null, { kind: 'StartFlightFollowing', trackId: '601', flightData: { callsign: 'N601', aircraftData: 'C172' }, code: true });
+  const old = codeOf(efsp, tagged);
+  const ack = act(efsp, c.AP, 'AP', tagged, { kind: 'NewCode' });
+  assert.equal(ack.ok, false);
+  assert.equal(ack.reason, 'VALIDATION_ERROR');
+  assert.equal(codeOf(efsp, tagged), old);
 });

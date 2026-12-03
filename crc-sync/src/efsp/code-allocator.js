@@ -31,7 +31,7 @@
 // correlates. The guide has no such block.
 
 const { WALL_CLOCK } = require('../mission-clock');
-const { isUsSpecialCode } = require('./us-special-codes');
+const { isUsSpecialCode, isSharedCode } = require('./us-special-codes');
 
 const RESERVED_CODES = new Set(['0000', '7500', '7600', '7700', '7400', '7777']);
 const MONITOR_SET     = new Set(['1200', '1202', '1203', '1255', '1277']);
@@ -149,9 +149,9 @@ class CodeAllocator {
    *   - already allocated to a *different* flight data:
    *       - typed by a controller (`controllerEntered`) → CODE_IN_USE, the
    *         detail naming the flight that holds it (`callsignOf`; V26-PLAN-1
-   *         Task 2b, human 2026-12-03), unless it is a US special code
-   *         (us-special-codes.js: 1200, 4000, ...), which many aircraft squawk
-   *         at once and nobody holds as a discrete code
+   *         Task 2b, human 2026-12-03), unless it is a shared code
+   *         (us-special-codes.js isSharedCode: xx00, 1200, 1202, 1255, 1277,
+   *         4000), which many aircraft squawk at once and nobody holds
    *       - any other source (the ATO's Mode 3) → accepted, but flagged as
    *         DUPLICATE_IGNORED_WARNING (defect D23: the system paths that share a
    *         code on purpose, ADR 0023 and 0099, keep sharing)
@@ -162,7 +162,7 @@ class CodeAllocator {
     if (isSynthetic(code) && !controllerEntered) return { ok: false, reason: 'VALIDATION_ERROR', detail: `reserved for AI aircraft (crc-sync's synthetic block ${syntheticBlock().SYNTHETIC_BLOCK_LABEL})` };
     const holder = this._allocated.get(code);
     if (holder && holder !== flightDataId) {
-      if (controllerEntered && !isUsSpecialCode(code)) return { ok: false, reason: 'CODE_IN_USE', detail: callsignOf(holder) };
+      if (controllerEntered && !isSharedCode(code)) return { ok: false, reason: 'CODE_IN_USE', detail: callsignOf(holder) };
       return { ok: true, warning: 'DUPLICATE_IGNORED_WARNING' };
     }
     return { ok: true };

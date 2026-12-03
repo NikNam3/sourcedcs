@@ -217,9 +217,12 @@ holding flight's callsign as the detail, and the Strip keeps its code. This repl
 for a controller-typed code only (Block 5, a carrier Strip's typed squawk). The system paths that share a code on
 purpose keep sharing with the warning: ADR 0023's pop-up return leg, ADR 0099's formation split and join, the ATO's
 Mode 3 and an Undo's re-claim. By hand only `RESERVED_CODES` are refused by value (a controller may still type 1200 or
-4000), and a US special code (`us-special-codes.js`: 1200, 4000, ...) is never refused for being held, since many
-aircraft squawk it at once; the Task 2 exclusions govern the random draw only. A controller may also ask for a new
-random code, the Board op `NewCode` (`board/ops/new-code.js`, same permission as editing the beacon block): the new code
+4000), and a shared code (`us-special-codes.js` `isSharedCode`: every non-discrete `xx00` code, 1200, 1202, 1255,
+1277, 4000) is never refused for being held, since many aircraft squawk it at once; every other code, a US special one
+included (1203-1272, 4401-4477, 5061, 5062), is refused when held like any discrete code. The Task 2 exclusions govern
+the random draw only. A controller may also ask for a new
+random code, the Board op `NewCode` (`board/ops/new-code.js`, same permission as editing the beacon block, refused on
+a VFR Strip, whose code comes from StartFlightFollowing or CODE): the new code
 is drawn while the old one is still held, so it differs, and then the old one is released (it waits 60 min). There is
 no button or menu entry for it: clearing Block 5 and pressing Enter sends `NewCode` on an IFR Strip and, as before,
 `CancelFlightFollowing` on a VFR Strip (ADR 0146); the empty input's grey placeholder reads `NEW CODE` or `VFR`.

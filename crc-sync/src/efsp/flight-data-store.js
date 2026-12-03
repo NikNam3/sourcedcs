@@ -980,7 +980,7 @@ class FlightDataStore {
    * Returns { ok:false, reason:'VALIDATION_ERROR' } for reserved/malformed
    * codes, { ok:false, reason:'CODE_IN_USE', detail:<callsign> } for a code
    * another flight holds (V26-PLAN-1 Task 2b), or { ok:true, flightData, warning? }
-   * — warning is set (never blocking) for a shared US special code (1200, 4000).
+   * — warning is set (never blocking) for a shared code (us-special-codes.js isSharedCode).
    * Every caller is a controller's entry (Block 5, a carrier Strip's squawk).
    */
   setBeaconAssigned(flightDataId, code, { by } = {}) {
@@ -994,12 +994,7 @@ class FlightDataStore {
 
     const previous = flightData.identity.beaconAssigned;
     this._codeAllocator.reassign(flightDataId, code, previous);
-    flightData.identity.beaconAssigned = code;
-    flightData.provenance['identity.beaconAssigned'] = 'CONTROLLER_ENTERED';
-    flightData.rev += 1;
-    flightData.updatedAt = this._clock.now();
-    flightData.updatedBy = by || null;
-    this._wrote(flightDataId, ['identity.beaconAssigned']);
+    this._stampBeacon(flightData, code, 'CONTROLLER_ENTERED', by);
     return { ok: true, flightData, warning: check.warning };
   }
 
@@ -1015,12 +1010,7 @@ class FlightDataStore {
     if (flightData.identity.beaconAssigned) return { ok: false, reason: 'VALIDATION_ERROR', detail: `it already has code ${flightData.identity.beaconAssigned}` };
     const minted = this._codeAllocator.allocate(flightDataId);
     if (minted === null) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'no discrete beacon code is free' };
-    flightData.identity.beaconAssigned = minted;
-    flightData.provenance['identity.beaconAssigned'] = 'COMPUTER_GENERATED';
-    flightData.rev += 1;
-    flightData.updatedAt = this._clock.now();
-    flightData.updatedBy = by || null;
-    this._wrote(flightDataId, ['identity.beaconAssigned']);
+    this._stampBeacon(flightData, minted, 'COMPUTER_GENERATED', by);
     return { ok: true, flightData, code: minted };
   }
 
@@ -1037,13 +1027,18 @@ class FlightDataStore {
     const minted = this._codeAllocator.allocate(flightDataId);
     if (minted === null) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'no discrete beacon code is free' };
     if (previous && this._codeAllocator.holderOf(previous) === flightDataId) this._codeAllocator.release(previous);
-    flightData.identity.beaconAssigned = minted;
-    flightData.provenance['identity.beaconAssigned'] = 'COMPUTER_GENERATED';
+    this._stampBeacon(flightData, minted, 'COMPUTER_GENERATED', by);
+    return { ok: true, flightData, code: minted, releasedCode: previous };
+  }
+
+  /** Writes Block 5's code back onto the flight data: the code, its provenance, the rev, the write stamp, the change hook. */
+  _stampBeacon(flightData, code, provenance, by) {
+    flightData.identity.beaconAssigned = code;
+    flightData.provenance['identity.beaconAssigned'] = provenance;
     flightData.rev += 1;
     flightData.updatedAt = this._clock.now();
     flightData.updatedBy = by || null;
-    this._wrote(flightDataId, ['identity.beaconAssigned']);
-    return { ok: true, flightData, code: minted, releasedCode: previous };
+    this._wrote(flightData.flightDataId, ['identity.beaconAssigned']);
   }
 
   /**
@@ -1057,12 +1052,7 @@ class FlightDataStore {
     const code = flightData.identity.beaconAssigned;
     if (!code) return { ok: false, reason: 'VALIDATION_ERROR', detail: 'it has no code' };
     if (this._codeAllocator.holderOf(code) === flightDataId) this._codeAllocator.release(code);
-    flightData.identity.beaconAssigned = null;
-    flightData.provenance['identity.beaconAssigned'] = 'CONTROLLER_ENTERED';
-    flightData.rev += 1;
-    flightData.updatedAt = this._clock.now();
-    flightData.updatedBy = by || null;
-    this._wrote(flightDataId, ['identity.beaconAssigned']);
+    this._stampBeacon(flightData, null, 'CONTROLLER_ENTERED', by);
     return { ok: true, flightData, code };
   }
 
