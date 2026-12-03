@@ -34,18 +34,6 @@ async function fillChip(page, strip, label, value) {
   await expect(chip).toContainText(value);
 }
 
-/** Fills one Block from the expanded (▼) view: a Block CD's face does not carry (CRUS ALT, human 2026-12-02 CRAFT rows). */
-async function fillExpanded(page, strip, blockId, value) {
-  await strip.locator('.efsp-expand-btn').click();
-  const row = strip.locator(`.efsp-strip-expanded [data-expanded-block="${blockId}"]`);
-  await row.locator('.efsp-block').first().click({ timeout: 5000 });
-  const input = strip.locator('.efsp-block-input');
-  await input.fill(value);
-  await input.press('Enter');
-  await expect(row).toContainText(value);
-  await strip.locator('.efsp-expand-btn').click();
-}
-
 // F-101
 test('a double-tap on NLA moves only the Strip that was tapped', async ({ page }) => {
   await openPanel(page, { signedOn: ['OPS', 'CD'] });
@@ -90,9 +78,8 @@ test('after each NLA the Strip sits in the Bay for its new state', async ({ page
   await goBay(page, 'CD', 'cd-pending-clearance');
   const strip = stripByCallsign(page, 'VPR102');
   // CD's face reads the clearance (ALT is the assigned altitude, Block 21); the filed cruise altitude Mark Cleared
-  // needs is Block 7, in the expanded view.
-  await fillExpanded(page, strip, '7', 'FL250');
-  for (const [label, value] of [['DEP', 'LTAG'], ['DEST', 'LTAG'], ['RTE', 'DCT']]) {
+  // needs is Block 7, CRUS ALT, on the face with the non-CRAFT items (human 2026-12-03).
+  for (const [label, value] of [['CRUS ALT', 'FL250'], ['DEP', 'LTAG'], ['DEST', 'LTAG'], ['RTE', 'DCT']]) {
     await fillChip(page, strip, label, value);
   }
   await strip.getByRole('button', { name: 'Mark Cleared' }).click();

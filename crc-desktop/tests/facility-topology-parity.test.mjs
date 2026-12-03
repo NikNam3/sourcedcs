@@ -103,7 +103,7 @@ test('arrivalFrom keys out of order: both sides list a Facility\'s arrival targe
     ...groundFacility('XX', 'TWOAP', 7), positions: ['XA_AP', 'XB_AP'],
     positionClasses: { XA_AP: 'MILITARY_ATC', XB_AP: 'MILITARY_ATC' }, positionRoles: { XA_AP: 'AP', XB_AP: 'AP' }, positionLetters: { XA_AP: 'A', XB_AP: 'A' },
     positionRadars: { XA_AP: [], XB_AP: [] },
-    bays: { XA_AP: [{ bayId: 'xa-inbound', rackIds: ['main'], impliesState: 'INBOUND' }], XB_AP: [{ bayId: 'xb-inbound', rackIds: ['main'], impliesState: 'INBOUND' }] },
+    bays: Object.fromEntries(['XA_AP', 'XB_AP'].map(id => [id, [{ bayId: `${id.toLowerCase()}-inbound`, rackIds: ['main'], impliesState: 'INBOUND' }, { bayId: `${id.toLowerCase()}-coordination`, rackIds: ['main'], view: 'coordination' }]])),
     arrivalFrom: { XB_AP: ['CTR'], XA_AP: ['CTR'] },
   };
   const config = facilityConfigWith([twoAp]);
