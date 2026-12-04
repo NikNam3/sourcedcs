@@ -200,15 +200,5 @@ moved, commit goldens separately.
 - [ ] **Step 3: Implement; write the docs.** Step 4: Run → PASS.
 - [ ] **Step 5: Commit** client and docs separately.
 
-### Task 7 (separable, cut if the human says later): a DEP role for land Facilities
-
-**Files:** `authority/roles.js` (`ROLES.DEP`), `authority/positions/civil-atc.js` (DEP: AP's departure grants),
-`authority/strip-types/departure.js` (DEPARTED's onward receiver: DEP when the Facility has one, else AP),
-`plan-routing.js` (pickups: DEP is not a pickup receiver; AP, else CTR, unchanged), `topology.js`/schema
-(`departureHandoff` may name DEP), crc-desktop `panels/efsp/roles.js` mirror.
-- [ ] **Step 1: Failing tests.** An Incirlik copy with a DEP Position: LC's DEPARTED → HANDED_OFF offered to DEP, not
-  AP; DEP hands to CTR by `departureHandoff`; without DEP, unchanged. **Steps 2-5** as above; commit
-  `feat(efsp): an optional DEP role at land Facilities`.
-
 **Final review** (whole branch since piece 1's head `d4313c9c`), then the supervisor runs the full suites, freeze,
 `soak:selfcheck` and Playwright (2 shards) once before the release.
