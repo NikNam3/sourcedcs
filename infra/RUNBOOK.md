@@ -713,7 +713,8 @@ Every message is one line per finding; the sender is the webhook's name (`sdcs-p
 - `🔴 <unit> failed: <why>` with the failed run's own log lines, for `sourcedcs-backup`, `sourcedcs-docker-prune`,
   `sourcedcs-health` and `docker.service`.
 - healthchecks.io: the backup pings `HEALTHCHECK_URL` (a line in `/var/lib/sourcedcs-backup/env`) after each good run;
-  give the check a period of 1 day and a grace of 2 hours.
+  give the check the cron schedule `0 22 * * *`, time zone `Europe/Berlin`, grace 2 hours (the timer runs at 22:00
+  Berlin time, inside the backup server's 20:10-01:00 window, DES-NIXOS §7).
 
 **RIPE Atlas.** `ATLAS_API_KEY=<key> node infra/uptime/atlas-create.js --af 4` makes the ping measurement (10 probes,
 every 5 min, about 8,600 credits a day) and prints its id; add the id to `targets.json` `"atlas"` and commit. Make

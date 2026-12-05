@@ -1,6 +1,8 @@
-# The nightly backup to the human's backup server (DES-NIXOS §7). At 04:00 UTC (after sot-backup's 03:00 dump) the
-# service brings up the WireGuard tunnel, runs backup/sourcedcs-backup.sh, and takes the tunnel down again, so the
-# server is a member of the human's network only while a backup runs.
+# The nightly backup to the human's backup server (DES-NIXOS §7). At 22:00 Berlin time (the backup server is on only
+# from 20:10 to 01:00 German time, from 15:00 on Sundays; the zone follows summer time) the service brings up the
+# WireGuard tunnel, runs backup/sourcedcs-backup.sh, and takes the tunnel down again, so the server is a member of
+# the human's network only while a backup runs. A run missed while the server was off (Persistent) starts at boot and
+# fails if that is outside the window, which the failed-unit alert reports.
 #
 # Nothing about the human's network is in this repo, which is public: the tunnel is the wg-quick file
 # /var/lib/sourcedcs-backup/wg-backup.conf (private key, tunnel address, the server's key, endpoint and AllowedIPs)
@@ -51,7 +53,7 @@ in
     systemd.timers.sourcedcs-backup = {
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnCalendar = "*-*-* 04:00:00 UTC";
+        OnCalendar = "*-*-* 22:00:00 Europe/Berlin";
         Persistent = true;
       };
     };

@@ -3,8 +3,8 @@
 # WireGuard tunnel to the human's backup server is up. One job: collect what the server cannot lose into a fresh
 # staging directory, hand it to restic as one snapshot, remove the staging directory.
 #
-# Collected: every MariaDB database (wiki, casdoor), the newest SOT dump (written at 03:00 by sot-backup), and a tar of
-# each volume below. Any step that fails stops the backup with one line naming it, and nothing is sent.
+# Collected: every MariaDB database (wiki, casdoor), a fresh dump of the SOT database, and a tar of each volume below,
+# all from the same few minutes. Any step that fails stops the backup with one line naming it, and nothing is sent.
 # Removing old snapshots is not this script's job: the repository is append-only, retention is the human's backrest plan.
 # MariaDB is dumped as the read-only user `backup` (SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES; made once by the
 # human, infra/RUNBOOK.md), not root: its password is BACKUP_DB_PASSWORD in the env file, never the stack's .env. It
@@ -14,13 +14,11 @@
 #   SOURCEDCS_BACKUP_ENV      env file (RESTIC_REPOSITORY, RESTIC_PASSWORD, BACKUP_DB_PASSWORD, optional
 #                             HEALTHCHECK_URL), root-only, written by the human
 #   SOURCEDCS_BACKUP_STAGING  where the staging directories are made
-#   SOURCEDCS_SOT_DUMPS       sot-backup's dump directory
 set -euo pipefail
 umask 077
 
 ENV_FILE="${SOURCEDCS_BACKUP_ENV:-/var/lib/sourcedcs-backup/env}"
 STAGING_ROOT="${SOURCEDCS_BACKUP_STAGING:-/var/lib/sourcedcs-backup/staging}"
-SOT_DUMPS="${SOURCEDCS_SOT_DUMPS:-/opt/sourcedcs/backups/sot}"
 VOLUMES=(
   infra_sourcedcs-web-data
   infra_crc-sync-state
@@ -56,11 +54,10 @@ docker exec -e MYSQL_PWD mariadb mariadb-dump -ubackup --all-databases --single-
   > "$staging/mariadb.sql" || fail "the mariadb dump failed"
 unset MYSQL_PWD
 
-newest="$(ls -1 "$SOT_DUMPS"/sot-????-??-??.dump 2>/dev/null | sort | tail -n 1)" || true
-[ -n "$newest" ] || fail "no SOT dump in $SOT_DUMPS"
-# sot-backup dumps at 03:00 and keeps old dumps when a new one fails: an old one is not tonight's backup.
-[ -n "$(find "$newest" -mmin -1560)" ] || fail "the newest SOT dump $newest is older than 26 hours"
-cp "$newest" "$staging/"
+# Its own SOT dump, not sot-backup's 03:00 one: the backup server is on only in the evening (DES-NIXOS §7), and a
+# morning dump would leave the day's SOT changes out of the off-site copy. pg_dump runs inside sot-postgres over its
+# unix socket (local trust), so no password is needed. Restore it with infra/scripts/sot-restore.sh.
+docker exec sot-postgres pg_dump -U sot -d sot -Fc > "$staging/sot.dump" || fail "the SOT dump failed"
 
 for v in "${VOLUMES[@]}"; do
   dir="$(docker volume inspect -f '{{.Mountpoint}}' "$v")" || fail "no volume $v"

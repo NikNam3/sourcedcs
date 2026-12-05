@@ -23,6 +23,11 @@
     PATH: `nix run nixpkgs#restic --`, with the env sourced); `systemctl start sourcedcs-backup`; restore
     `infra_crc-sync-state.tar` into a scratch dir and compare its file list (plan task 8 step 9).
   - Until then the 04:00 UTC run fails and says so in Discord.
+  - **Done 2026-12-05:** tunnel, REST login (`RESTIC_REST_USERNAME`/`RESTIC_REST_PASSWORD`, the URL without it),
+    `RESTIC_CACERT` (the REST server's own certificate, a file on the server), `restic init` with the human's own key,
+    first snapshot, restore check of `infra_crc-sync-state.tar` (same file list). The backup server is on only from
+    20:10 to 01:00 German time, so the timer moved to 22:00 Europe/Berlin and the run takes its own SOT dump (branch
+    `backup-evening`). Left: `HEALTHCHECK_URL` (RUNBOOK "Being told when something breaks"), step 10.
 - Then: issue #154, destroy the droplet (snapshot optional) on or after 2026-12-12; mark DES-NIXOS done; delete the
   `nixos-prod` worktree. Multi-line pastes break in the human's terminal: give one-line commands.
 

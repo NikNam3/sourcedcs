@@ -140,12 +140,16 @@ Today the only backups are the SOT dumps in `/opt/sourcedcs/backups/sot`, on the
 DigitalOcean's weekly droplet snapshots. netcup's plans include snapshots but no scheduled backup, so the new
 server needs its own.
 
-`backups.nix` runs a nightly systemd timer:
+`backups.nix` runs a nightly systemd timer, at 22:00 Europe/Berlin: the backup server is on only from 20:10 to 01:00
+German time, from 15:00 on Sundays (its disk scrub runs then, which may slow a run). Changed 2026-12-05 from 04:00 UTC,
+when it is off.
 1. `mariadb-dump` of the wiki and casdoor databases, through `docker exec`, as the read-only MariaDB user `backup`
    (password `BACKUP_DB_PASSWORD` in the backup's own env file, never in the store or `.env`). Changed 2026-12-03
    (human, option b): prod's `.env` `MYSQL_ROOT_PASSWORD` is not the database's root password any more (MariaDB reads
    it only on its first start), and the backup needs no root.
-2. The newest SOT dump (already written by `sot-backup`).
+2. A fresh SOT dump (`pg_dump` in `sot-postgres`, local trust, no password), not `sot-backup`'s 03:00 one: the backup
+   server is on only in the evening (below), and a morning dump would leave the day's changes out. Changed 2026-12-05
+   (human, option A).
 3. A tar of `infra_sourcedcs-web-data`, `infra_crc-sync-state`, `infra_mediawiki-images`, `infra_casdoor-conf` and
    `infra_certbot-certs`.
 4. `restic` sends the lot to the human's own backup server **(human)**: the restic REST server that the

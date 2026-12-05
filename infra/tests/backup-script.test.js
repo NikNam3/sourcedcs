@@ -20,12 +20,15 @@ const VOLUMES = [
 ];
 const DB_PASSWORD = 'pw-that-must-not-leak';
 
-// docker: `exec` prints a dump (or fails with STUB_EXEC_FAIL); `volume inspect` names a directory under VOLROOT.
+// docker: `exec` prints a dump (or fails with STUB_EXEC_FAIL, or for sot-postgres only with STUB_SOT_FAIL);
+// `volume inspect` names a directory under VOLROOT.
 // restic: logs its arguments and the files in the directory it was given, which the script removes afterwards.
 const DOCKER_STUB = `#!/usr/bin/env bash
 echo "docker $*" >> "$STUB_LOG"
 case "$1" in
-  exec) [ -n "$STUB_EXEC_FAIL" ] && exit 1; echo "-- dump"; exit 0 ;;
+  exec) [ -n "$STUB_EXEC_FAIL" ] && exit 1
+        [ -n "$STUB_SOT_FAIL" ] && [[ " $* " == *" sot-postgres "* ]] && exit 1
+        echo "-- dump"; exit 0 ;;
   volume) echo "$VOLROOT/\${@: -1}"; exit 0 ;;
 esac
 exit 1
@@ -42,7 +45,7 @@ echo "repo=$RESTIC_REPOSITORY" >> "$STUB_LOG"
 ls "\${@: -1}" > "$STUB_STAGED"
 `;
 
-function setup({ envFile = true, dumps = ['sot-2026-12-02.dump', 'sot-2026-12-03.dump'], healthcheck = '', dbPassword = true } = {}) {
+function setup({ envFile = true, healthcheck = '', dbPassword = true } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdcs-backup-'));
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin);
@@ -54,9 +57,6 @@ function setup({ envFile = true, dumps = ['sot-2026-12-02.dump', 'sot-2026-12-03
     fs.mkdirSync(path.join(volroot, v), { recursive: true });
     fs.writeFileSync(path.join(volroot, v, 'data'), v);
   }
-  const sot = path.join(dir, 'sot');
-  fs.mkdirSync(sot);
-  for (const d of dumps) fs.writeFileSync(path.join(sot, d), d);
   const env = path.join(dir, 'restic.env');
   if (envFile) {
     fs.writeFileSync(env, 'RESTIC_REPOSITORY=rest:https://backup.invalid/sdcs-prod\nRESTIC_PASSWORD=x\n' +
@@ -66,7 +66,7 @@ function setup({ envFile = true, dumps = ['sot-2026-12-02.dump', 'sot-2026-12-03
   const dotenv = path.join(dir, 'dot.env');
   fs.writeFileSync(dotenv, 'OTHER=1\nMYSQL_ROOT_PASSWORD=root-pass-never-used\nWIKI_DB_PASSWORD=y\n');
   const staging = path.join(dir, 'staging');
-  return { dir, bin, volroot, sot, env, dotenv, staging, log: path.join(dir, 'log'), staged: path.join(dir, 'staged') };
+  return { dir, bin, volroot, env, dotenv, staging, log: path.join(dir, 'log'), staged: path.join(dir, 'staged') };
 }
 
 function run(t, extra = {}) {
@@ -79,7 +79,6 @@ function run(t, extra = {}) {
       VOLROOT: t.volroot,
       SOURCEDCS_BACKUP_ENV: t.env,
       SOURCEDCS_BACKUP_STAGING: t.staging,
-      SOURCEDCS_SOT_DUMPS: t.sot,
       SOURCEDCS_DOTENV: t.dotenv,
       ...extra,
     },
@@ -106,12 +105,22 @@ test('a failed database dump stops the backup', () => {
   fs.rmSync(t.dir, { recursive: true });
 });
 
-test('no SOT dump stops the backup', () => {
-  const t = setup({ dumps: [] });
-  const r = run(t);
+test('a failed SOT dump stops the backup', () => {
+  const t = setup();
+  const r = run(t, { STUB_SOT_FAIL: '1' });
   assert.notStrictEqual(r.status, 0);
-  assert.ok(r.stderr.includes(t.sot), r.stderr);
+  assert.match(r.stderr, /the SOT dump failed/);
   assert.ok(!r.log.includes('restic'), 'restic ran');
+  fs.rmSync(t.dir, { recursive: true });
+});
+
+test('the SOT dump is taken in the run, inside sot-postgres, with no password', () => {
+  // The backup server is on only in the evening: sot-backup's 03:00 dump would leave the day's changes out.
+  const t = setup();
+  const r = run(t);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.log, /^docker exec sot-postgres pg_dump -U sot -d sot -Fc$/m);
+  assert.doesNotMatch(fs.readFileSync(SCRIPT, 'utf8'), /SOT_DB_PASSWORD|PGPASSWORD|backups\/sot/);
   fs.rmSync(t.dir, { recursive: true });
 });
 
@@ -124,7 +133,7 @@ test('a good run sends one snapshot with everything', () => {
   assert.match(calls[0], /^restic backup --host sdcs-prod --tag nightly /);
   assert.ok(r.log.includes('repo=rest:https://backup.invalid/sdcs-prod'), 'restic did not get the env file');
   const staged = fs.readFileSync(t.staged, 'utf8').trim().split('\n').sort();
-  assert.deepStrictEqual(staged, ['mariadb.sql', 'sot-2026-12-03.dump', ...VOLUMES.map((v) => `${v}.tar`)].sort());
+  assert.deepStrictEqual(staged, ['mariadb.sql', 'sot.dump', ...VOLUMES.map((v) => `${v}.tar`)].sort());
   assert.deepStrictEqual(fs.readdirSync(t.staging), [], 'the staging directory was left behind');
   fs.rmSync(t.dir, { recursive: true });
 });
@@ -161,18 +170,6 @@ test('a file that changes while tarred does not fail the night, a tar error does
   const r = run(t, { STUB_TAR_EXIT: '2' });
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /could not tar volume infra_sourcedcs-web-data/);
-  fs.rmSync(t.dir, { recursive: true });
-});
-
-test('an old SOT dump stops the backup', () => {
-  // sot-backup keeps old dumps while new ones fail; sending a weeks-old one as tonight's must not look fine.
-  const t = setup();
-  const old = new Date(Date.now() - 3 * 24 * 3600 * 1000);
-  for (const f of fs.readdirSync(t.sot)) fs.utimesSync(path.join(t.sot, f), old, old);
-  const r = run(t);
-  assert.notStrictEqual(r.status, 0);
-  assert.match(r.stderr, /newest SOT dump .*sot-2026-12-03\.dump is older than 26 hours/);
-  assert.ok(!r.log.includes('restic backup'), 'it sent a backup anyway');
   fs.rmSync(t.dir, { recursive: true });
 });
 
