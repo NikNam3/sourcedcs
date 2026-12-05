@@ -1,4 +1,35 @@
-# DES-NIXOS handoff: start here once the netcup server is up
+# DES-NIXOS handoff: start here
+
+## State on 2026-12-05 (after the move), read this first
+
+- **Production runs on the netcup server** (Nuremberg, `62.83.172.137`, IPv6 `2a03:4000:24:12b5::1`, A records only;
+  AAAA waits on an inbound IPv6 test, issue #155). `ssh sdcs-prod` = that server as `deploy` (root SSH refused);
+  `ssh sdcs-droplet` = the old droplet, stack stopped, powered off. **Claude only reads on the server; the human runs
+  every changing command** after Claude explains it.
+- Tasks 7 and 8 steps 1-8 are done (ledger `.superpowers/sdd/DES-NIXOS-plan/progress.md` in the worktree
+  `.claude/worktrees/nixos-prod`). GitHub `production` secrets point at the server; every deploy and NixOS switch now
+  waits for the human's approval (RUNBOOK "Approving a deploy").
+- **Open: step 9, the backup.** The human's father runs the backup REST server and WireGuard at home.
+  - Done: `/var/lib/sourcedcs-backup/wg-backup.conf` holds `[Interface]` + `PrivateKey` (made on the server; the public
+    key went to the father). `/var/lib/sourcedcs-backup/env` (600) holds `BACKUP_DB_PASSWORD` (the existing MariaDB
+    `backup` user, which came with the data).
+  - Waiting on the father: his WG public key and endpoint, the server's tunnel `/32`, the REST server's tunnel address
+    and port, a REST user `sdcs-prod` (private-repos, append-only) and its password. A **separate** restic repo from
+    the human's laptop (agreed).
+  - Then (human runs, one line each): finish `wg-backup.conf` with `sudo vim` (`Address`, `[Peer]` `PublicKey`,
+    `Endpoint`, `AllowedIPs` = only the REST server's `/32`, no `DNS =`); test with `systemctl start
+    wg-quick-wg-backup`, `wg show`, a curl to the REST server, `systemctl stop`; add `RESTIC_REPOSITORY`,
+    `RESTIC_PASSWORD` (new, password manager), optional `HEALTHCHECK_URL` to `env`; `restic init` (restic is not on
+    PATH: `nix run nixpkgs#restic --`, with the env sourced); `systemctl start sourcedcs-backup`; restore
+    `infra_crc-sync-state.tar` into a scratch dir and compare its file list (plan task 8 step 9).
+  - Until then the 04:00 UTC run fails and says so in Discord.
+- Then: issue #154, destroy the droplet (snapshot optional) on or after 2026-12-12; mark DES-NIXOS done; delete the
+  `nixos-prod` worktree. Multi-line pastes break in the human's terminal: give one-line commands.
+
+The rest of this note is the pre-install handoff of 2026-12-03, kept for its rules and details.
+
+---
+
 
 Written 2026-12-03 at the end of the session that built and rehearsed the move. Spec `docs/wip/DES-NIXOS.md`,
 plan `docs/wip/DES-NIXOS-plan.md` (tasks 7 and 8 are what is left), ledger
