@@ -13,7 +13,10 @@ crc-sync/         crc-desktop's multiplayer sync backend — Node.js / Express +
 crc-desktop/      DCS GCI/datalink desktop client — Electron
 lxsrs_v2/         Python SRS client, kept only as the reference crc-desktop's SRS test fixtures are generated from — Python 3
 tools/miztoyaml/  .miz → YAML converter — Python 3
-infra/            Docker Compose production stack (Nginx, MariaDB, Casdoor, MediaWiki)
+sot/              Single source of truth for shared run-time data — TypeScript / Express + Postgres
+sot-client/       The package the apps talk to the SOT with
+perf/             F-16 performance calculator (TOLD) — TypeScript, static
+infra/            Docker Compose production stack (Nginx, MariaDB, Casdoor, MediaWiki) and the NixOS host (infra/nixos/)
 docs/             Reference documentation
 ```
 
@@ -145,32 +148,119 @@ python3 -m pytest tools/tests/ -v
 
 ## Infrastructure
 
-The production stack is in `infra/` and runs with Docker Compose.
+The production stack is in `infra/` and runs with Docker Compose, on a server whose operating system is declared
+with NixOS in `infra/nixos/`. Two layers, each with one job:
+
+- **NixOS owns the host**: users and SSH, the firewall, Docker, swap, the nightly backup, the health checks and the
+  Discord alerts. It is rebuilt from the repo, never edited by hand on the server.
+- **Docker Compose owns the site**: `infra/docker-compose.yml`, the secrets in `infra/.env`, run from a git checkout
+  in `/opt/sourcedcs`. A deploy is `git pull`, `docker compose pull`, `docker compose up -d`.
 
 **Services**
 
 | Service | Description |
 |---------|-------------|
-| nginx | Reverse proxy + SSL termination (Let's Encrypt via Certbot) |
-| main-website | `sourcedcs-web` container |
-| atobrief | `atobrief` container |
-| crc-sync | `crc-sync` container |
+| nginx | Reverse proxy and TLS (Let's Encrypt certificates from `certbot`) |
+| certbot | Renews the certificates every 12 h |
+| main-website | `sourcedcs-web` |
+| atobrief | `atobrief` |
+| perf | `perf`, the F-16 performance calculator (static) |
+| crc-sync | `crc-sync`, the backend crc-desktop connects to |
+| sot, sot-postgres, sot-backup | The single source of truth, its database and its nightly dump |
 | casdoor | SSO identity provider (OAuth 2.0 / JWT) |
-| mediawiki | Squadron wiki |
-| mariadb | Shared database (MediaWiki + Casdoor) |
+| mediawiki, mediawiki-jobs | Squadron wiki and its job runner (the one locally built image) |
+| mariadb | Database for MediaWiki and Casdoor |
 
-**Deploy**
+`main-website`, `atobrief`, `perf`, `crc-sync` and `sot` are built and pushed to `ghcr.io` by their own GitHub
+Actions workflows on push to `main`/`dev`; `deploy.yml` then SSHes in as `deploy` and redeploys. A change under
+`infra/nixos/` is applied by `infra-nixos.yml` (`nixos-rebuild switch`, built on GitHub's runner, never on the
+server). Read `CLAUDE.md`'s "How the docker-image services deploy" before changing either pipeline: there are
+non-obvious gotchas in it that have caused real outages. Day-to-day operation is in [`infra/RUNBOOK.md`](infra/RUNBOOK.md).
+
+### Running your own copy on NixOS
+
+This is how production was built (December 2026, a netcup VPS), so it is the tested way to stand the stack up.
+You need:
+
+- **A server**: an x86_64 KVM VPS with 2 vCPU, 4 GB RAM and 40 GB of disk or more (the full stack uses about 1 GB
+  of RAM and 11 GB of disk). Install any Linux on it you can reach as `root` with an SSH key: it is replaced.
+- **Nix with flakes** on your own x86_64 Linux machine (the system is built there and copied over).
+- **Six DNS names** pointing at the server: the site, wiki, auth (Casdoor), atobrief, crc-sync and perf
+  (`DOMAIN`, `WIKI_DOMAIN`, `AUTH_DOMAIN`, `ATOBRIEF_DOMAIN`, `CRCSYNC_DOMAIN`, `PERF_DOMAIN` in `.env`).
+- **The application secrets** listed in [`.env.example`](.env.example): a Discord bot, Casdoor
+  ([`sourcedcs-web/CASDOOR_SETUP.md`](sourcedcs-web/CASDOOR_SETUP.md)), database passwords, the SOT keys.
+
+**1. Make the host yours** (in a fork; everything is under `infra/nixos/`):
+
+| File | What to change |
+|------|----------------|
+| `keys/*.pub` | Delete ours, add yours. Every key here may log in as `deploy` with sudo; nobody logs in as root. Keep a separate key for CI if GitHub should deploy. |
+| `hosts/sdcs-prod/network.nix` | IPv4 comes by DHCP. The static IPv6 address is netcup's way; put in yours, or, if your provider announces IPv6 by router advertisements, set `IPv6AcceptRA = true` and drop `address` and `routes`. |
+| `hosts/sdcs-prod/disk.nix` | The disk device (`/dev/vda` on virtio; check with `lsblk` on the server). It is wiped. |
+| `hosts/sdcs-prod/ssh_host_ed25519_key.pub` | Delete it: it is our server's. You add your own after the install (step 4). |
+
+Leave the name `sdcs-prod`: it is the flake output the commands and workflows use. The nightly backup
+(`modules/backups.nix`) goes over WireGuard to a restic server of your own; until you write its two files (step 4)
+it fails every night at 04:00 UTC and says so.
+
+**2. Build it** on your machine:
 
 ```bash
-cp .env.example infra/.env
-# Edit infra/.env — set domains, passwords, Casdoor credentials, Discord tokens
-cd infra
-docker compose up -d
+nix build .#nixosConfigurations.sdcs-prod.config.system.build.toplevel
+nix flake check        # optional: the VM tests in infra/nixos/tests (needs KVM)
 ```
 
-See `.env.example` for a full list of environment variables.
+**3. Install** with [nixos-anywhere](https://github.com/nix-community/nixos-anywhere). It boots a NixOS installer
+in the server's memory, **wipes the disk**, installs and reboots. Keep it on one line:
 
-`main-website`, `atobrief`, and `crc-sync` are built and pushed by their own GitHub Actions workflow on push to `main`/`dev`; a fourth workflow then SSHes in, `git pull`s, and redeploys automatically. See `CLAUDE.md`'s "How the docker-image services deploy" section before changing anything in this pipeline — there are two non-obvious gotchas in it that have caused real outages.
+```bash
+SSH_ASKPASS= DISPLAY= nix run github:nix-community/nixos-anywhere -- --flake .#sdcs-prod --target-host root@<server-ip> -i <your-key> --ssh-option BatchMode=yes
+```
+
+**4. Check it and finish the host:**
+
+```bash
+ssh-keygen -R <server-ip>                      # the installer's host key is gone
+ssh deploy@<server-ip> 'sudo -n true && echo SUDO-OK; systemctl --failed; swapon --show; systemctl list-timers "sourcedcs-*"'
+ssh -o BatchMode=yes root@<server-ip> true     # must say: Permission denied
+```
+
+- A root password for the provider's web console (the way in if SSH breaks): `ssh -t deploy@<server-ip> sudo passwd root`.
+- The host key: compare `ssh-keygen -lF <server-ip>` with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` in
+  that console, then save it as `infra/nixos/hosts/sdcs-prod/ssh_host_ed25519_key.pub` (`ssh-keygen -F` gives the line).
+- Discord alerts (optional): `ssh -t deploy@<server-ip> 'sudo install -m 600 /dev/stdin /var/lib/sourcedcs-notify/webhook'`,
+  paste the webhook URL, Enter, Ctrl-D; `sudo sourcedcs-notify "test"` posts one message.
+- The backup (optional): `/var/lib/sourcedcs-backup/wg-backup.conf` (a wg-quick file) and
+  `/var/lib/sourcedcs-backup/env` (`RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `BACKUP_DB_PASSWORD`, optional
+  `HEALTHCHECK_URL`), both root-only. See `modules/backups.nix` and RUNBOOK "The MariaDB backup user".
+
+**5. Start the stack** (as `deploy` on the server):
+
+```bash
+cd /opt/sourcedcs                              # NixOS made it; git clone refuses a non-empty folder
+git init -q && git remote add origin <your-fork-url> && git fetch -q origin main && git checkout -q -B main --track origin/main
+cp .env.example infra/.env && chmod 600 infra/.env && vim infra/.env
+cd infra && docker compose pull && docker compose build mediawiki mediawiki-jobs
+```
+
+nginx refuses to start while a certificate it names is missing, so the first certificates come from certbot on
+its own, one per domain, before the first `up`. Then renewals are moved to nginx's webroot:
+
+```bash
+for d in <your six domains>; do docker compose run --rm -p 80:80 --entrypoint certbot certbot certonly --standalone -d "$d" -m <your-email> --agree-tos -n; done
+docker compose up -d
+for d in <your six domains>; do docker compose exec certbot certbot reconfigure --cert-name "$d" --webroot -w /var/www/certbot -n; done
+```
+
+(Production moved its existing certificates across, so this bootstrap is the one step above not yet run end to end
+here.) An empty stack then needs its first-run setup: Casdoor's applications, the SOT's reference data (RUNBOOK
+"sot: first deploy" and "Shared data in the SOT"), MediaWiki's database (production's came from the old server).
+To move an existing installation instead, copy the Docker volumes across with the old stack stopped; RUNBOOK and
+[`docs/wip/DES-NIXOS.md`](docs/wip/DES-NIXOS.md) §9 describe how production did it.
+
+**6. Deploy from GitHub** (optional): in the repository's `production` environment set `HOST` (the server),
+`USERNAME=deploy`, `PATH=/opt/sourcedcs` and `SSH_KEY` (the private half of a key in `infra/nixos/keys/`). With the
+host key file committed, `infra-nixos.yml` applies every change under `infra/nixos/` by itself.
 
 ---
 
@@ -180,7 +270,9 @@ See `.env.example` for a full list of environment variables.
 |----------|-------------|
 | [`docs/atobrief/yaml-format.md`](docs/atobrief/yaml-format.md) | ATO brief YAML package schema reference |
 | [`docs/atobrief/weather-txt.md`](docs/atobrief/weather-txt.md) | `weather.txt` supplemental METAR/TAF format |
-| [`crc-desktop/README.md`](crc-desktop/README.md) | crc-desktop dev setup, packaging gotchas, Python SRS bridge, autoupdate |
+| [`crc-desktop/README.md`](crc-desktop/README.md) | crc-desktop dev setup, packaging gotchas, the radio, autoupdate |
+| [`infra/RUNBOOK.md`](infra/RUNBOOK.md) | Operating the production stack: deploys, the SOT, alerts, backups, incidents |
+| [`docs/wip/DES-NIXOS.md`](docs/wip/DES-NIXOS.md) | Why and how the server is NixOS (the design behind `infra/nixos/`) |
 | [`crc-sync/README.md`](crc-sync/README.md) | crc-sync architecture and deploy |
 | [`sourcedcs-web/CASDOOR_SETUP.md`](sourcedcs-web/CASDOOR_SETUP.md) | Casdoor SSO configuration guide |
 | [`CLAUDE.md`](CLAUDE.md) | Full commands/architecture reference, including the crc-desktop release pipeline and docker-image deploy chain |
