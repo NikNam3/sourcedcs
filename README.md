@@ -11,8 +11,8 @@ sourcedcs-web/    Squadron website — Node.js / Express (also hosts crc-desktop
 atobrief/         Tactical briefing app — Node.js / Express + Socket.IO
 crc-sync/         crc-desktop's multiplayer sync backend — Node.js / Express + WebSocket
 crc-desktop/      DCS GCI/datalink desktop client — Electron
-lxsrs_v2/         Python SRS client, kept only as the reference crc-desktop's SRS test fixtures are generated from — Python 3
 tools/miztoyaml/  .miz → YAML converter — Python 3
+tools/missile_simulation/  Browser-based air-to-air missile flyout simulator
 sot/              Single source of truth for shared run-time data — TypeScript / Express + Postgres
 sot-client/       The package the apps talk to the SOT with
 perf/             F-16 performance calculator (TOLD) — TypeScript, static

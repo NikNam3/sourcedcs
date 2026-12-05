@@ -1,3 +1,7 @@
+> **Superseded, archived 2026-12-05.** This was the EFSP's original specification. The ADRs in `docs/adr/` and
+> `docs/glossary.md` (which maps its words to today's FAA-based ones) are what holds now; where they differ, they
+> win. It is kept only because code, ADRs and notes cite its paragraphs (`EFSPImplementationGuide.md §9.9`, …).
+
 # Electronic Flight Strip Panel (EFSP) — Implementation Guide
 
 **System:** SOURCE Combined Radar Controller (CRC) — MapLibre GL front end, Node.js / gRPC / WebSocket back end
