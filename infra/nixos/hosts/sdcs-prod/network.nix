@@ -2,7 +2,7 @@
 # server's public addresses, set at the install (plan task 7); until then a documentation address stands in.
 let
   ipv6 = {
-    address = "2001:db8::2"; # replaced in task 7
+    address = "2a03:4000:24:12b5::1"; # netcup Nuremberg, the /64 2a03:4000:24:12b5::/64
     prefixLength = 64;
     gateway = "fe80::1";
   };
