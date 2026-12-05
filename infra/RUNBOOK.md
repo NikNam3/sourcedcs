@@ -180,6 +180,24 @@ the server, next to the database.
   never in the deploy's pull. A new version is a commit changing both `image:` lines, then
   `docker compose pull sot-backup sot-postgres`.
 
+## Approving a deploy (since 2026-12-05)
+
+Every deploy to the server waits for the human: the `production` environment has a required reviewer, so a
+`deploy.yml` run on `main` and an `infra-nixos.yml` switch sit at "Waiting" after their build. Merging to `main` is
+safe at any time; production moves only when someone approves.
+
+- **Approve:** the run's page on GitHub, "Review deployments", tick `production`, "Approve and deploy". Or from a
+  shell: `gh api -X POST repos/NikNam3/sourcedcs/actions/runs/<run id>/pending_deployments -F 'environment_ids[]=14493090484' -f state=approved -f comment=ok`
+  (`gh run list --workflow deploy.yml` lists the waiting ones).
+- **Several waiting:** approve the newest Deploy and reject the older ones. A Deploy pulls the newest published
+  images whichever commit started it, so the newest run carries every merge before it. Deploy and the NixOS switch
+  share one concurrency group: GitHub keeps one waiting run per group and cancels an older pending one, so after a
+  burst check that the run you want is still there, and start Deploy by hand (`gh workflow run deploy.yml --ref main`)
+  if not.
+- **Nothing to deploy for days** is fine; production just stays where it is. A NixOS switch that restarts Docker
+  (`docker.nix`, a nixpkgs update) is approved when nobody is flying.
+- **Removing the gate:** Settings → Environments → `production` → Required reviewers.
+
 ## Wire protocol and the deploy gate (crc-sync ADR 0103)
 
 crc-sync and crc-desktop each compile in a wire protocol number (`crc-sync/src/wire-protocol.js`, `crc-desktop/app/public/js/wire-protocol.js`).
