@@ -138,9 +138,14 @@ describe('B4-5 short range', () => {
     }
   });
 
-  test('DI 275 is OutOfChart on drag_index, [0, 250], for every output, and reads no id', () => {
+  test('DI 275 leaves the best altitude read (it has no drag index key); fuel and descent are OutOfChart on drag_index, [0, 250]', () => {
     const { outputs, trace } = run1({ ...SAMPLE, dragIndex: 275 });
-    for (const read of Object.values(outputs)) assertOutOfChart(read, 'B4-5.sh1', 'drag_index', [0, 250]);
-    assert.deepEqual(trace, []);
+    assert.equal(valueOf(outputs.bestAltitudeFt), 30900);
+    assertOutOfChart(outputs.fuelLb, 'B4-5.sh1', 'drag_index', [0, 250]);
+    assertOutOfChart(outputs.descentRangeNm, 'B4-5.sh1', 'drag_index', [0, 250]);
+    assert.deepEqual(
+      trace.map((t) => t.id),
+      ['b4-5.sh1.altitude'],
+    );
   });
 });

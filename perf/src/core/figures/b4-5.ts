@@ -10,7 +10,7 @@ import type { Ctx } from '../ctx.ts';
 import { panel } from '../data/panel.ts';
 import type { FigureFile } from '../data/types.ts';
 import { gridRead } from '../read/grid.ts';
-import { ok, outOfChart } from '../result.ts';
+import { ok } from '../result.ts';
 import type { Read } from '../result.ts';
 
 const LB_PER_CHART_UNIT = 1000;
@@ -30,21 +30,11 @@ export interface ShortRangeOutputs {
 /**
  * Reads `<prefix>.altitude` (ft), `<prefix>.fuel` (lb) and `<prefix>.descent` (nm), in that order, each its grid at
  * the inputs (multilinear), marked after its read. Every input outside its printed keys is OutOfChart on that key
- * (`gross_weight` in 1000 lb [20, 40], `total_range` nm [50, 250]). A drag index outside the printed columns
- * ([0, 250]) is OutOfChart on `drag_index` for all three outputs, the best altitude included, and no id is read: the
- * table prints the altitude only for the drag indexes it covers.
+ * (`gross_weight` in 1000 lb [20, 40], `total_range` nm [50, 250], `drag_index` [0, 250]). The best altitude has no
+ * drag index key, so a drag index outside the printed columns leaves it read and makes only the fuel and the descent
+ * range OutOfChart on `drag_index` (supervisor ruling on Task 4's concern 2).
  */
 export function shortRange(ctx: Ctx, fig: FigureFile, prefix: string, i: ShortRangeInputs): ShortRangeOutputs {
-  const fuel = panel(fig, 'fuel', 'grid');
-  const di = fuel.keys.find((key) => key.name === 'drag_index');
-  if (di === undefined) throw new Error(`${fig.id} grid fuel has no drag_index key`);
-  const first = di.values[0];
-  const last = di.values[di.values.length - 1] ?? first;
-  if (!(i.dragIndex >= first && i.dragIndex <= last)) {
-    const read = outOfChart(fig.id, 'drag_index', i.dragIndex, [first, last]);
-    return { bestAltitudeFt: read, fuelLb: read, descentRangeNm: read };
-  }
-
   const gw = i.grossWeightLb / LB_PER_CHART_UNIT;
   const read = (grid: string, id: string, step: number): Read<number> => {
     const g = panel(fig, grid, 'grid');
