@@ -7,13 +7,15 @@
 //                 receiver's instruction implies the check-in). Control NONE: NOBODY_HOLDS_CONTROL. Else NOT_WRITER
 //                 naming the holder.
 //   approval      the holder's change of path, altitude, speed or clearance (the four facts of Q19) needs the approval
-//                 of every Position that accepted the flight or approved its point-out and has not taken it yet:
-//                 control's receiving Position during TRANSFER_AGREED (5-4-5 b) and the receiver of every APPROVED
-//                 point-out of the flight (5-4-7 a 2). `input.attest` ("coordinated with", DES §5.2 control) names the
+//                 of every Position the flight is being handed or pointed out to and that has not taken it yet:
+//                 the receiver of the holder's open (OPEN/STANDING_BY) control offer, "while the handoff is being
+//                 initiated" (5-4-5 b, ruling M14), control's receiving Position during TRANSFER_AGREED ("after
+//                 acceptance", 5-4-5 b) and the receiver of every APPROVED point-out of the flight (5-4-7 a 2). `input.attest` ("coordinated with", DES §5.2 control) names the
 //                 one approval given; any other still needed → RECEIVER_APPROVAL_NEEDED naming it (several: all, as
 //                 candidates). An outside receiver (H213) accepted nothing in CRC, so it asks no approval.
 
 const { refuse } = require('./refusal.js');
+const { isOpen } = require('./requests.js');
 
 /** The facts whose changes need the receiver's approval (5-4-5 b: "flight path, altitude, speed"; Q19 adds clearance). */
 const APPROVAL_FACTS = Object.freeze(['vertical', 'lateral', 'speed', 'clearance']);
@@ -37,10 +39,13 @@ function impliesCheckIn(trigger, route) {
   return trigger === 'CHECK_IN' && !(route && route.frequency === 'stays');
 }
 
-/** The Positions whose approval the holder's change of `flight` needs (5-4-5 b, 5-4-7 a 2), the hat excluded. */
+/** The Positions whose approval the holder's change of `flight` needs (5-4-5 b, M14, 5-4-7 a 2), the hat excluded. */
 function approvers(flight, hat, world) {
   const out = [];
   const c = flight.facts.control;
+  for (const r of Object.values(world.requests)) {
+    if (r.subjectId === flight.id && r.fact === 'control' && r.from === c.values.holder && isOpen(r)) out.push(r.to);
+  }
   if (c.state === 'TRANSFER_AGREED' && c.values.receiving && c.values.receiving.position) out.push(c.values.receiving.position);
   for (const r of Object.values(world.relations)) {
     if (r.kind !== 'pointOut' || r.state !== 'APPROVED') continue;
