@@ -1,0 +1,170 @@
+// The clearance fact and its release (STATE-MODEL-PLAN-S1 Task 5; docs/wip/DES-STATE-MODEL.md §5.2 clearance, H202;
+// questions.md Q11, Q12 c, Q13). Every row quotes its paragraph; inputs are deep-frozen by factTable.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { factTable } from './helpers/flight-kit.mjs';
+import { fixtureLookups } from './helpers/flight-lookups.mjs';
+import { grammarTable } from './helpers/flight-grammar-table.mjs';
+
+const require = createRequire(import.meta.url);
+const clearance = require('../src/flight/facts/clearance.js');
+const grammar = require('../src/flight/grammar/clearance.js');
+const { hhmmToMs } = require('../src/flight/grammar/time.js');
+const { emptyWorld } = require('../src/flight/engine/world.js');
+const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
+
+const NONE = clearance.initial().values;
+const v = (over) => ({ ...NONE, ...over });
+const CLEARED = v({ asFiled: true });
+const RELEASED = v({ asFiled: true, release: 'REL', voidAt: 1000 });
+
+// Lookups: departureField null (fixture) is treated as untowered (Q13); TOWERED departs LTAG, towered.
+const TOWERED = { subjectId: 'F1', lookups: fixtureLookups({ departureField: () => 'LTAG' }) };
+const UNTOWERED = { subjectId: 'F1', lookups: fixtureLookups({ departureField: () => 'LTAG', towered: () => false }) };
+/** A world holding F1 with a surface fact in `state`; a ctx at `now`. */
+const onSurface = (state, now, track = null) => {
+  const world = emptyWorld();
+  world.flights.F1 = { kind: 'flight', id: 'F1', facts: { surface: { state, values: {}, version: 0 } } };
+  return { subjectId: 'F1', now, world, lookups: fixtureLookups({ track: () => track }) };
+};
+
+test('clearance: initial NONE with every value empty', () => {
+  assert.deepEqual(clearance.initial(), { state: 'NONE', values: {
+    asFiled: false, route: null, limit: null, destination: null, depFreq: null, code: null, expectAlt: null,
+    release: null, releaseAt: null, voidAt: null, expectedDelay: null, restrictions: null, runwayEnd: null } });
+});
+
+test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered field (4-3-4)', (t) => {
+  factTable(t, clearance, [
+    ['4-2-1, 4-3-2', ['NONE', NONE], 'clear', { asFiled: true }, ['CLEARED', { asFiled: true, release: null }], TOWERED],
+    ['4-2-1, 4-3-2, 3-9-3 a 1', ['NONE', NONE], 'clear',
+      { route: ['TARSU', 'UA1', 'KEMER'], limit: 'LTAC', depFreq: '363.1', code: '4621', expectAlt: 240 },
+      ['CLEARED', { asFiled: false, route: ['TARSU', 'UA1', 'KEMER'], limit: 'LTAC', depFreq: '363.1', code: '4621', expectAlt: 240 }],
+      TOWERED],
+    ['4-2-1 (an amended clearance replaces the old one)', ['CLEARED', v({ route: ['TARSU'], code: '4621' })], 'clear',
+      { asFiled: true }, ['CLEARED', { asFiled: true, route: null, code: null }], TOWERED],
+    ['4-2-1 (no route and not as filed is no clearance)', ['NONE', NONE], 'clear', { limit: 'LTAC' }, 'BAD_ARGS', TOWERED],
+    ['4-2-1', ['NONE', NONE], 'clear', { asFiled: true, route: ['TARSU'] }, 'BAD_ARGS', TOWERED],
+    ['4-2-1', ['NONE', NONE], 'clear', { route: ['NOWHERE'] }, 'UNKNOWN_FIX', TOWERED],
+    ['TBL 2-3-11 F', ['NONE', NONE], 'clear', { asFiled: true, limit: 'NOWHERE' }, 'UNKNOWN_FIX', TOWERED],
+    ['3-9-3 a 1 (a beacon code is four octal digits)', ['NONE', NONE], 'clear', { asFiled: true, code: '4681' }, 'BAD_ARGS', TOWERED],
+    ['questions.md Q4 b', ['NONE', NONE], 'clear', { asFiled: true, squawk: '4621' }, 'BAD_ARGS', TOWERED],
+    ['4-2-1', ['RELEASED', RELEASED], 'clear', { asFiled: true }, 'BAD_TRANSITION', TOWERED],
+    ['H202 (at a towered field the release is the release owner\'s)', ['NONE', NONE], 'clear',
+      { asFiled: true, release: 'REL' }, 'BAD_ARGS', TOWERED],
+    ['4-3-4 (untowered: the release is never silent)', ['NONE', NONE], 'clear', { asFiled: true }, 'RELEASE_NOT_STATED', UNTOWERED],
+    ['4-3-4; questions.md Q13 (no departure field: treated as untowered)', ['NONE', NONE], 'clear', { asFiled: true },
+      'RELEASE_NOT_STATED'],
+    ['4-3-4 (a void time alone is no release)', ['NONE', NONE], 'clear', { asFiled: true, voidAt: 9000 }, 'RELEASE_NOT_STATED',
+      UNTOWERED],
+    ['4-3-4 a; questions.md Q11', ['NONE', NONE], 'clear', { asFiled: true, release: 'REL', voidAt: 9000 },
+      ['RELEASED', { release: 'REL', releaseAt: null, voidAt: 9000 }], UNTOWERED],
+    ['4-3-4 c; questions.md Q11', ['NONE', NONE], 'clear', { asFiled: true, releaseAt: 5000, voidAt: 9000 },
+      ['RELEASED', { release: 'REL', releaseAt: 5000, voidAt: 9000 }], UNTOWERED],
+    ['4-3-4 b; questions.md Q11', ['NONE', NONE], 'clear', { asFiled: true, release: 'HFR' },
+      ['HOLD_FOR_RELEASE', { release: 'HFR' }], UNTOWERED],
+    ['4-3-4 b, c (held is not a release time)', ['NONE', NONE], 'clear', { asFiled: true, release: 'HFR', releaseAt: 5000 },
+      'BAD_ARGS', UNTOWERED],
+    ['4-3-4 f (the void time is after the release time)', ['NONE', NONE], 'clear',
+      { asFiled: true, releaseAt: 9000, voidAt: 5000 }, 'BAD_ARGS', UNTOWERED],
+    ['4-3-4', ['NONE', NONE], 'clear', { asFiled: true, release: 'GO' }, 'BAD_ARGS', UNTOWERED],
+  ]);
+});
+
+test('clearance: limit, the release, the hold and the void time', (t) => {
+  const HFR = v({ asFiled: true, runwayEnd: 'LTAG/05' });
+  factTable(t, clearance, [
+    ['TBL 2-3-11 A, F; DES §5.2 lateral (divert)', ['CLEARED', CLEARED], 'limit', { limit: 'LTAC', destination: 'LTAC' },
+      ['CLEARED', { limit: 'LTAC', destination: 'LTAC' }]],
+    ['TBL 2-3-11 F', ['RELEASED', RELEASED], 'limit', { limit: 'KEMER' }, ['RELEASED', { limit: 'KEMER', destination: null }]],
+    ['TBL 2-3-11 F; questions.md Q11 (any state but NONE)', ['HOLD_FOR_RELEASE', HFR], 'limit', { limit: 'KEMER' },
+      ['HOLD_FOR_RELEASE', { limit: 'KEMER' }]],
+    ['TBL 2-3-11 F', ['CLEARED', CLEARED], 'limit', { limit: 'NOWHERE' }, 'UNKNOWN_FIX'],
+    ['TBL 2-3-11 A', ['CLEARED', CLEARED], 'limit', { limit: 'LTAC', destination: 'somewhere' }, 'BAD_ARGS'],
+    ['TBL 2-3-11 A, F', ['NONE', NONE], 'limit', { limit: 'KEMER' }, 'BAD_TRANSITION'],
+    ['4-3-4 b, H202', ['CLEARED', CLEARED], 'holdForRelease', { runwayEnd: 'LTAG/05' },
+      ['HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/05', release: null }]],
+    ['4-3-4 b, H202', ['CLEARED', CLEARED], 'holdForRelease', { runwayEnd: 'XXXX/01' }, 'BAD_ARGS'],
+    ['4-3-4 b, H202', ['RELEASED', RELEASED], 'holdForRelease', { runwayEnd: 'LTAG/05' }, 'BAD_TRANSITION'],
+    ['4-3-4 a', ['CLEARED', CLEARED], 'released', {}, ['RELEASED', { release: 'REL', releaseAt: null, voidAt: null }]],
+    ['4-3-4 a, c, f', ['HOLD_FOR_RELEASE', v({ ...HFR, expectedDelay: 10 })], 'released',
+      { at: 5000, voidAt: 9000, restrictions: 'FLY RWY HDG' },
+      ['RELEASED', { releaseAt: 5000, voidAt: 9000, restrictions: 'FLY RWY HDG', expectedDelay: null, runwayEnd: 'LTAG/05' }]],
+    ['4-3-4 f note; questions.md Q11 (a new release lifts VOID PASSED)', ['VOID_PASSED', RELEASED], 'released', { voidAt: 20000 },
+      ['RELEASED', { voidAt: 20000 }]],
+    ['4-3-4 f', ['CLEARED', CLEARED], 'released', { at: 9000, voidAt: 5000 }, 'BAD_ARGS'],
+    ['4-3-4 a', ['RELEASED', RELEASED], 'released', {}, 'BAD_TRANSITION'],
+    ['4-3-4 a', ['NONE', NONE], 'released', {}, 'BAD_TRANSITION'],
+    ['4-3-4 b 2', ['HOLD_FOR_RELEASE', HFR], 'holdRelease', { expectedDelay: 10 }, ['HOLD_FOR_RELEASE', { expectedDelay: 10 }]],
+    ['4-3-4 b 2', ['HOLD_FOR_RELEASE', HFR], 'holdRelease', { expectedDelay: -1 }, 'BAD_ARGS'],
+    ['4-3-4 b 2; H202 (the tower never holds a release on itself: no hold from CLEARED)', ['CLEARED', CLEARED], 'holdRelease',
+      { expectedDelay: 10 }, 'BAD_TRANSITION'],
+    ['4-3-4 f note', ['RELEASED', RELEASED], 'voidPassed', {}, ['VOID_PASSED', { voidAt: 1000 }], onSurface('HOLDING_SHORT', 1000)],
+    ['4-3-4 f note; questions.md Q4 c (no surface, no track: nothing proves airborne)', ['RELEASED', RELEASED], 'voidPassed', {},
+      ['VOID_PASSED'], { now: 2000 }],
+    ['4-3-4 f note (not yet)', ['RELEASED', RELEASED], 'voidPassed', {}, 'BAD_TRANSITION', onSurface('HOLDING_SHORT', 999)],
+    ['4-3-4 f note (no void time)', ['RELEASED', v({ release: 'REL' })], 'voidPassed', {}, 'BAD_TRANSITION', onSurface('PARKED', 5000)],
+    ['4-3-4 f note (airborne: void times are for departing)', ['RELEASED', RELEASED], 'voidPassed', {}, 'BAD_TRANSITION',
+      onSurface('AIRBORNE', 2000)],
+    ['4-3-4 f note; questions.md Q11 (the track says airborne)', ['RELEASED', RELEASED], 'voidPassed', {}, 'BAD_TRANSITION',
+      onSurface('CLEARED_FOR_TAKEOFF', 2000, { airborne: true })],
+    ['4-3-4 f note', ['CLEARED', CLEARED], 'voidPassed', {}, 'BAD_TRANSITION', onSurface('PARKED', 2000)],
+  ]);
+});
+
+test('clearance: writers (DES §5.6, H202) and no kind for the tower to hold its own release', () => {
+  assert.deepEqual(clearance.writers.clear, { by: 'clearanceIssuer' });
+  assert.deepEqual(clearance.writers.limit, { by: 'controlHolder' });
+  assert.deepEqual(clearance.writers.holdForRelease, { by: 'world' });
+  assert.deepEqual(clearance.writers.released, [{ by: 'releaseOwner' }, { by: 'world' }]);
+  assert.deepEqual(clearance.writers.holdRelease, { by: 'releaseOwner' });
+  assert.deepEqual(clearance.writers.voidPassed, { by: 'world' });
+  for (const [kind, rule] of Object.entries(clearance.writers)) {
+    for (const r of [rule].flat()) assert.ok(r.by !== 'runwayOwner', `${kind}: the tower writes no release (H202)`);
+  }
+  assert.match(clearance.persist.check({ state: 'CLEARED', values: { ...NONE, release: 'GO' } }), /release/);
+  assert.equal(clearance.persist.check({ state: 'RELEASED', values: RELEASED }), null);
+});
+
+test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
+  const now = hhmmToMs('1200', 20_000 * 86_400_000);
+  const at = (hhmm) => hhmmToMs(hhmm, now);
+  grammarTable(t, grammar, [
+    ['TBL 2-3-11 (cleared as filed)', 'CAF', { kind: 'clear', args: { asFiled: true } }],
+    ['TBL 2-3-11; 4-3-4 a', 'CAF REL V1210', { kind: 'clear', args: { asFiled: true, release: 'REL', voidAt: at('1210') } }],
+    ['TBL 2-3-11; 4-3-4 c', 'CAF REL@1205 V1215',
+      { kind: 'clear', args: { asFiled: true, release: 'REL', releaseAt: at('1205'), voidAt: at('1215') } }],
+    ['TBL 2-3-11; 4-3-4 b', 'caf hfr', { kind: 'clear', args: { asFiled: true, release: 'HFR' } }],
+    ['local', 'CLR TARSU UA1 KEMER', { kind: 'clear', args: { route: ['TARSU', 'UA1', 'KEMER'] } }],
+    ['local; 4-3-4 a', 'CLR TARSU REL V1210', { kind: 'clear', args: { route: ['TARSU'], release: 'REL', voidAt: at('1210') } }],
+    ['local', 'CLR', 'BAD_ARGS'],
+    ['local', 'CLR REL', 'BAD_ARGS'],
+    ['TBL 2-3-11', 'CAF TARSU', 'BAD_ARGS'],
+    ['TBL 2-3-11', 'CAF V1210 REL', 'BAD_ARGS'],
+    ['TBL 2-3-11; ADR 0079', 'CAF REL V2460', 'BAD_ARGS'],
+    ['TBL 2-3-11 A', 'A LTAC', { kind: 'limit', args: { limit: 'LTAC', destination: 'LTAC' } }],
+    ['TBL 2-3-11 F', 'F KEMER', { kind: 'limit', args: { limit: 'KEMER' } }],
+    ['TBL 2-3-11 F', 'F NOWHERE', 'UNKNOWN_FIX'],
+    ['TBL 2-3-11 A', 'A KEMER', 'BAD_ARGS'],
+    ['TBL 2-3-11 A', 'A', 'BAD_ARGS'],
+    ['TBL 2-3-11 A', 'A LTAC LTAF', 'BAD_ARGS'],
+    ['4-3-4 a; questions.md Q12 c', 'REL', { kind: 'released', args: {} }],
+    ['4-3-4 a, f; questions.md Q12 c', 'REL V1210', { kind: 'released', args: { voidAt: at('1210') } }],
+    ['4-3-4 c, f; questions.md Q12 c', 'REL@1205 V1215', { kind: 'released', args: { at: at('1205'), voidAt: at('1215') } }],
+    ['4-3-4 c', 'REL@1205', { kind: 'released', args: { at: at('1205') } }],
+    ['4-3-4 c', 'REL@1260', 'BAD_ARGS'],
+    ['4-3-4 a', 'REL HFR', 'BAD_ARGS'],
+    ['local (void time; 4-3-4 f)', 'V1210', { kind: 'released', args: { voidAt: at('1210') } }],
+    ['local', 'V1210 REL', 'BAD_ARGS'],
+    ['local (release held, expect delay; 4-3-4 b 2)', 'HOLD 10', { kind: 'holdRelease', args: { expectedDelay: 10 } }],
+    ['local', 'HOLD', 'BAD_ARGS'],
+    ['local', 'HOLD TEN', 'BAD_ARGS'],
+    ['local', 'HOLD 10 MIN', 'BAD_ARGS'],
+  ], { now });
+  assert.equal(grammar.fact, 'clearance');
+});
+
+test('clearance is a registered flight fact', () => {
+  assert.equal(FLIGHT_FACTS.clearance, clearance);
+});
