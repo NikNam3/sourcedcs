@@ -284,3 +284,71 @@ Research-file citations confirmed: 7110.65 2-1-11, 2-1-15, 3-8-1, 3-8-2, 3-10-11
 - AIM 4-1-18 ("negative TRSA service") and 4-3-3 (departure from the pattern) were not re-read.
 - A release revoked after it was given ("release cancelled") is common practice; I found no 7110.65 phraseology for it
   (3-9-11 covers only takeoff clearance).
+
+## Read 2026-12-06 (the FAA-doubt round and stage-1 planning; rulings H209–H213)
+
+Source: faa.gov `atpubs/atc_html` pages, fetched with plain `curl` 2026-12-06 (7110.65 chapters 2-3, 3-9, 3-10, 4-2,
+9-2, 9-3). Quotes are verbatim.
+
+**5-9-5 (separation of radar arrivals; H209).** "The radar controller performing the approach control function is
+responsible for separation of radar arrivals unless visual separation is provided by the tower, or a letter of
+agreement/facility directive authorizes otherwise." → DES §5.2 separation: approach keeps it after the tower holds
+control, until the tower applies visual separation or the route says `separation: "receiver"`.
+
+**2-1-15 a 2 (control at check-in; H209).** Control moves "at the time a radar handoff and frequency change to the
+receiving controller have been completed" where a directive or letter authorises it. Who confirms the frequency change
+is not said: our check-in confirmation is a local reading (DES §5.8).
+
+**3-9-4 LINE UP AND WAIT (H210).** Rules for a facility *without* a safety logic system (ours):
+- "Do not clear an aircraft for a full-stop, touch-and-go, stop-and-go, low approach, or option on the same runway with
+  an aircraft holding in position or taxiing to LUAW until the aircraft in position has exited the runway or starts
+  takeoff roll." Phraseology "RUNWAY (number), CONTINUE, TRAFFIC HOLDING IN POSITION".
+- "Do not authorize an aircraft to LUAW if an aircraft has been cleared for a full-stop, touch-and-go, stop-and-go, low
+  approach, or option on the same runway."
+- "When an aircraft is authorized to LUAW, inform it of the closest traffic within 6 flying miles requesting a
+  full-stop, touch-and-go, stop-and-go, low approach, or option to the same runway." (left to the controller)
+- "Do not authorize an aircraft to line up and wait when the departure point is not visible from the tower, unless the
+  aircraft's position can be verified by ASDE or the runway is used for departures only."
+- Intersection LUAW between sunset and sunrise only with Service Area approval, in a facility directive, on a
+  departure-only runway, one aircraft at a time; never when the intersection is not visible from the tower.
+- "Do not authorize aircraft to simultaneously line up and wait on the same runway, between sunrise and sunset, unless
+  the local assist/local monitor position is staffed."
+- "USN. Do not authorize aircraft to line up and wait simultaneously on intersecting runways." (USN only: not built)
+- "USAF/USN. When issuing additional instructions or information to an aircraft holding in position, include
+  instructions to continue holding or taxi off the runway, unless it is cleared for takeoff."
+- NOTE: "An aircraft should not be in LUAW status for more than 90 seconds without additional instructions."
+
+**3-10-5 LANDING CLEARANCE**, the LUAW lines: facilities "without a safety logic system … must not clear an aircraft
+for a full-stop, touch-and-go, stop-and-go, low approach, or option on the same runway with an aircraft holding in
+position or taxiing to LUAW until the aircraft in position has exited the runway or starts takeoff roll"; "Inform the
+closest aircraft that is requesting a full-stop, touch-and-go, stop-and-go, low approach, or option when there is
+traffic authorized to LUAW on the same runway"; "Anticipating separation must not be applied when conducting LUAW
+operations, except as authorized in subparagraph 3-10-5e2."
+
+**3-10-10 ALTITUDE RESTRICTED LOW APPROACH.** "A low approach with an altitude restriction of no less than 500 feet
+above the airport may be authorized except over an aircraft holding in position or a departing aircraft."
+
+**Wake turbulence (3-9-6, 3-9-7; H209).** Intervals are the tower controller's; no automation duty. Not modelled
+beyond the wake category on the record. (Paragraph text not re-read this round.)
+
+**9-3-1 APPLICATION (IN AREA, DES §5.10).** The 9-3 procedures do not apply when "the pilot informs you that permission
+has been obtained from the using agency", "the using agency informs you they have given permission", "the
+restricted/warning area, MOA, ATCAA, or stationary ALTRV has been released to the controlling agency", or the aircraft
+is on an approved ALTRV (not for an ATCAA). **There is no "operate within (area)" clearance paragraph** in 7110.65
+chapter 9: the IN AREA lateral state and its containment conformance are our rule. 9-3-4: with an LOA and the using
+agency's permission to transit, "comply with the instruction/clearances issued by the Using Agency".
+
+**TBL 2-3-11 Clearance Abbreviations** (the basis of the typed codes, plan Tasks 2–7): A cleared to airport · B center
+clearance delivered · C ATC clears (relayed) · CAF cleared as filed · D cleared to depart from the fix · F cleared to
+the fix · H cleared to hold and instructions issued · L cleared to land · N clearance not delivered · O cleared to the
+outer marker · PD climb/descend at pilot's discretion · Q fly specified sectors of a NAVAID · T cleared through · V
+cleared over the fix · X cleared to cross · Z tower jurisdiction.
+
+**TBL 2-3-12 Miscellaneous Abbreviations:** BC back course · CT contact approach · FA final approach · FMS · GPS · I
+initial approach · ILS · MA missed approach · NDB · OTP VFR conditions-on-top · PA precision approach · PT procedure
+turn · RA resolution advisory · RH runway heading · RNAV · RP report immediately upon passing · RX report crossing · SA
+surveillance approach · SI straight-in approach · TA TACAN approach · TL turn left · TR turn right · VA visual approach
+· VR VOR approach. FIG 2-3-7/2-3-8 (control information symbols) are images, still not read.
+
+**Agencies no CRC screen staffs (H213).** Not an FAA question: control ends at the route's trigger, released outside
+CRC; a pickup takes the flight back. The carrier/tactical fit check that raised it: `fit-carrier-tactical.md`.
