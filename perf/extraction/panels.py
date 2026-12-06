@@ -7,6 +7,8 @@ import math
 import re
 
 import geom
+import grid
+import guides
 
 DEFAULT_WIDTH = (0.5, 1.0)
 
@@ -241,6 +243,10 @@ def curve_family(page, spec, panel_spec, axes):
     direction = order['output']
     assert direction in ('rises', 'falls'), f"order.output must be rises or falls, not {direction!r}"
     check_at = order['check_at']
+    skip = order.get('skip', [])    # ruling Q4: pairs of consecutive values not checked
+    for pr in skip:
+        assert isinstance(pr, list) and len(pr) == 2 and pr[0] in values and pr[1] in values \
+            and values.index(pr[1]) == values.index(pr[0]) + 1, f"order.skip {pr!r} is not two consecutive param values"
     ax_in = spec['axes'][inp]
     if unscaled(ax_in):
         # No ticks on an unscaled axis: its drawn extent is the panel frame along its page direction.
@@ -257,7 +263,7 @@ def curve_family(page, spec, panel_spec, axes):
     for t in check_at:
         vals = [geom.interp1(c, t) for c in curves]
         pairs = [(a, b) for va, vb, a, b in zip(values, values[1:], vals, vals[1:])
-                 if group_of[va] != group_of[vb]]
+                 if group_of[va] != group_of[vb] and [va, vb] not in skip]
         ok = all(a < b for a, b in pairs) if direction == 'rises' else all(a > b for a, b in pairs)
         assert ok, f"order broken at {inp}={t}: {[round(x, 3) for x in vals]} should {direction[:-1]} with {param['name']}"
     return {
@@ -340,7 +346,7 @@ def scale_pair(page, spec, panel_spec, axes):
 
 # The reader's edge tolerance (src/core/read/interp.ts, ruling R1): a fraction of the drawn span.
 EDGE_TOLERANCE = 0.002
-GUIDE_DIRECTIONS = ('rises', 'falls', 'any')
+GUIDE_DIRECTIONS = ('rises', 'falls', 'any', 'free')   # free: ruling Q3, guides.py
 GUIDE_MIN_SPAN_PT = 5.0
 JOIN_MAX_GAP_PT = 9.0   # filter.max_gap_pt's default: the widest gap along the input a line is joined across
 JOIN_ONLY_KEYS = ('max_gap_pt', 'min_chain_pt', 'max_chain_pt')   # curve_family filter keys that need join
@@ -488,7 +494,8 @@ def guideline_panel(page, spec, panel_spec, axes):
     for f, d in sorted(fams.items()):
         assert d in GUIDE_DIRECTIONS, f"family {f}: direction {d!r} is not one of {GUIDE_DIRECTIONS}"
     dirs = list(fams.values())
-    assert 'any' not in dirs or len(dirs) == 1, "a family with direction any must be the only family"
+    for only in ('any', 'free'):
+        assert only not in dirs or len(dirs) == 1, f"a family with direction {only} must be the only family"
     assert len(set(dirs)) == len(dirs), f"two families share a direction: {fams}"
     assert isinstance(count, dict) and set(count) == set(fams), \
         f"count keys {sorted(count) if isinstance(count, dict) else count} must be the families {sorted(fams)}"
@@ -513,9 +520,10 @@ def guideline_panel(page, spec, panel_spec, axes):
         rise = pts[-1][1] - pts[0][1]
         assert rise != 0, f"{what} is flat in {out}"
         d = 'rises' if rise > 0 else 'falls'
-        fam = by_dir.get('any', by_dir.get(d))
+        fam = by_dir.get('any', by_dir.get('free', by_dir.get(d)))
         assert fam is not None, f"{what} {d[:-1]}s with {inp}, which matches no family {fams}"
-        check_monotonic(pts, d, inp, f"{what} (family {fam})", mono_tol(axes, out))
+        if fams[fam] != 'free':
+            check_monotonic(pts, d, inp, f"{what} (family {fam})", mono_tol(axes, out))
         at_base = geom.interp1(pts, min(max(base, a), b))
         found[fam].append((at_base, pts))
     families = {}
@@ -525,6 +533,8 @@ def guideline_panel(page, spec, panel_spec, axes):
         ls = sorted(found[f], key=lambda e: e[0])
         for (b0, _), (b1, _) in zip(ls, ls[1:]):
             assert b1 > b0, f"family {f}: two lines meet the baseline at {out}={b0:.4f}"
+        if fams[f] == 'free':
+            guides.check_free_order(spec, axes, panel_spec, f, ls)
         families[f] = [round_points(p) for _, p in ls]
     return {
         'id': panel_spec['id'], 'type': 'guideline_panel',
@@ -793,6 +803,8 @@ TYPES = {
     'guideline_panel': guideline_panel,
     'table': table,
     'limit_line': limit_line,
+    'grid_table': grid.grid_table,          # these two return a list of grid panels
+    'declared_grid': grid.declared_grid,
 }
 
 # Spec keys per panel type: (required, optional). A new type registers its keys here too.
@@ -814,12 +826,15 @@ KEYS = {
     # beyond: above | below, in output terms; max_dash_pt: the longest segment kept as a dash
     'limit_line': ({'id', 'type', 'clip', 'frame', 'input', 'output', 'label', 'beyond', 'max_dash_pt'},
                    {'filter'}),
+    # grid.py: the printed number tables (ruling Q6) and the grids written in the spec (Q5)
+    'grid_table': grid.TABLE_KEYS,
+    'declared_grid': grid.DECLARED_KEYS,
 }
 
 # Keys of the mapping-valued panel keys, wherever they appear: (required, optional).
 NESTED = {
     'param': ({'name', 'unit', 'values'}, {'shared'}),   # shared: value groups one curve stands for (P5)
-    'order': ({'output', 'check_at'}, set()),
+    'order': ({'output', 'check_at'}, {'skip'}),
     'frame': ({'x', 'y'}, set()),
 }
 

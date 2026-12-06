@@ -73,12 +73,12 @@ def _polyline(draw, pts, col):
         draw.line(pts, fill=col, width=2)
 
 
-DIRECTION_COLOUR = {'rises': RED, 'falls': BLUE, 'any': GREEN}
+DIRECTION_COLOUR = {'rises': RED, 'falls': BLUE, 'any': GREEN, 'free': GREEN}
 
 
 def overlay_png(page, spec, axes, panels):
     """The whole page with every extracted line drawn over it: curves and limit lines in red,
-    guide lines by their family's declared direction (rises red, falls blue, any green), a scale
+    guide lines by their family's declared direction (rises red, falls blue, any and free green), a scale
     pair's measured range as a green bar along its scale line, and every fitted tick position as a
     short red mark across its label band (an unscaled axis has none)."""
     pm = page.get_pixmap(matrix=pymupdf.Matrix(PX_PER_PT, PX_PER_PT), alpha=False)
@@ -123,7 +123,7 @@ def overlay_png(page, spec, axes, panels):
             else:
                 x = (clip[0] + clip[2]) / 2 * PX_PER_PT
                 draw.line([(x, lo), (x, hi)], fill=GREEN, width=3)
-        # table panels have no lines.
+        # table and grid panels have no lines.
     buf = io.BytesIO()
     im.save(buf, format='PNG')
     return buf.getvalue()
