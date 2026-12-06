@@ -23,6 +23,8 @@ const open = (from, to, args) => ({ open: { subjectId: 'f1', fact: 'control', tr
 const LSO = Object.freeze({ from: 'LC', outside: 'LSO', flow: 'outbound', controlAt: 'AIRBORNE' });
 const withLso = { routes: (from) => [...INCIRLIK_ROUTES, LSO].filter(r => r.from === from).map(r => structuredClone(r)) };
 const sentTo = (position, mode = 'CONTACT') => ['SENT', { position, mode }];
+/** A military jet just airborne, below 2,500 AGL (4-7-4, 3-9-3 b 2). */
+const LOW_JET = { track: () => ({ airborne: true, aglFt: 800, turning: false }) };
 
 test('row 13: FC to a Position along a route is only the offer (H205, H214)', (t) => effectsTable(t, [
   ['H214: "FC X along a route to Position X is only the offer"; H205', '13', 'FC GC from LC',
@@ -122,6 +124,30 @@ test('row 26: the grant of an FC offer sends the frequency in the same item (H21
     { fact: 'control', kind: 'agree', source: 'grant', args: { receiving: { position: 'GC' }, route: route('LC', 'GC'), trigger: null,
       released: true, frequency: { mode: 'MONITOR', at: { atFix: 'TARSU' } } } },
     [eff('frequency', 'send', { position: 'GC', mode: 'MONITOR', at: { atFix: 'TARSU' } })]],
+  ['M15; 4-7-4 (no frequency change below 2,500 AGL): the accept is the receiver\'s act, the frequency waits', '26',
+    'restricted: agree only', { f1: { frequency: ['ON_FREQUENCY', { position: 'LC', mode: 'CONTACT' }],
+      control: ['TRANSFER_AGREED', { holder: 'LC', receiving: { position: 'AP' }, route: route('LC', 'AP'), trigger: 'AIRBORNE' }] } },
+    { fact: 'control', kind: 'agree', source: 'grant', args: { receiving: { position: 'AP' }, route: route('LC', 'AP'), trigger: 'AIRBORNE',
+      released: true, frequency: { mode: 'CONTACT', at: null } } },
+    [], LOW_JET],
+  ['M15; 10-1-7 (in a turn)', '26', 'restricted in a turn', { f1: {
+    control: ['TRANSFER_AGREED', { holder: 'LC', receiving: { position: 'AP' }, route: route('LC', 'AP'), trigger: 'AIRBORNE' }] } },
+    { fact: 'control', kind: 'agree', source: 'grant', args: { receiving: { position: 'AP' }, route: route('LC', 'AP'), trigger: 'AIRBORNE',
+      released: true, frequency: { mode: 'CONTACT', at: null } } },
+    [], { track: () => ({ airborne: true, aglFt: 9000, turning: true }) }],
+  ['H214; 4-7-4 (high and level: no restriction)', '26', 'not restricted', { f1: {
+    control: ['TRANSFER_AGREED', { holder: 'LC', receiving: { position: 'AP' }, route: route('LC', 'AP'), trigger: 'AIRBORNE' }] } },
+    { fact: 'control', kind: 'agree', source: 'grant', args: { receiving: { position: 'AP' }, route: route('LC', 'AP'), trigger: 'AIRBORNE',
+      released: true, frequency: { mode: 'CONTACT', at: null } } },
+    [eff('frequency', 'send', { position: 'AP', mode: 'CONTACT' })], { track: () => ({ airborne: true, aglFt: 9000, turning: false }) }],
+]));
+
+test('M15: after a restricted accept the holder\'s later FC is the plain send, no new request (Q19)', (t) => effectsTable(t, [
+  ['M15; Q19 ("FC/MON to the agreed receiver needs no approval and opens no new request"); 2-1-17', '13', 'FC AP once able',
+    { f1: { frequency: sentTo('AP'),
+      control: ['TRANSFER_AGREED', { holder: 'LC', receiving: { position: 'AP' }, route: route('LC', 'AP'), trigger: 'AIRBORNE' }] } },
+    { fact: 'frequency', kind: 'send', args: { position: 'AP', mode: 'CONTACT' }, hat: 'LC', from: ['ON_FREQUENCY', { position: 'LC' }] },
+    [], { track: () => ({ airborne: true, aglFt: 9000, turning: false }) }],
 ]));
 
 test('rows 16 and 26 together: identified, then the frequency, one item', () => {

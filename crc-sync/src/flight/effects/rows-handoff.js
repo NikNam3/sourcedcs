@@ -8,7 +8,7 @@
 //   14  `HO X` (control offer) opens the same request, without a frequency
 //   15  along a route to an outside agency nobody is asked: control agrees at once (H213)
 //   16  the receiver counts the target identified at the accept (5-4-5, Q20)
-//   26  the accept of an FC offer sends the frequency in the same item (H214)
+//   26  the accept of an FC offer sends the frequency in the same item (H214), unless the change is restricted now (M15)
 //   17  an instruction by the Position the flight was sent to confirms the call (H205, Q19)
 //   21  handed off, the flight's approved point-outs end (M2; local)
 // The handoff request: `{ fact: 'control', transition: { kind: 'agree', args: { receiving: { position }, route, trigger,
@@ -19,6 +19,7 @@ const { factOf, factChange, controllerHat, input, relationInput, relationsWhere,
 const { pickRoute, knownReceiver } = require('../route-pick.js');
 const { refuse } = require('../refusal.js');
 const { isOpen, compareIds } = require('../requests.js');
+const { FLIGHT_FACTS } = require('../facts/index.js');
 
 /** The route from the control holder to `to`: `{ holder, route }`, `{ refusal }` (CHOOSE …), or null (none: H212). */
 function routeTo(c, world, ctx, to, when) {
@@ -62,6 +63,14 @@ function releaseOutside(c, world, ctx, outside, when, extra) {
   const args = { receiving: { outside }, route: found.route, trigger: extra.trigger ?? found.route.controlAt ?? null };
   if (extra.released !== undefined) args.released = extra.released;
   return [input(c.subjectId, 'control', 'agree', args)];
+}
+
+/** The frequency fact's own check refuses this send as FREQ_CHANGE_RESTRICTED now (the track decides, frequency.js). */
+function restrictedNow(c, world, ctx, args) {
+  const freq = factOf(world, c.subjectId, 'frequency');
+  if (!freq) return false;
+  const here = { ...ctx, world, subjectId: c.subjectId, hat: null, source: 'effect' };
+  return FLIGHT_FACTS.frequency.transitions.send(freq, args, here).refusal === 'FREQ_CHANGE_RESTRICTED';
 }
 
 /** The receiving Position of a control `agree`, or null (an outside agency). */
@@ -108,10 +117,16 @@ module.exports = [
       .map(r => relationInput(c.subjectId, 'pointOut', r.id, 'end', { reason: 'handedOff' }));
   }),
 
-  row('26', 'H214', (c) => {
+  // Ruling M15: the accept is the receiver's act; a restriction on the transferring controller's frequency change
+  // (4-7-4, 3-9-3 b 2, 10-1-7) does not block it. While the send would be FREQ_CHANGE_RESTRICTED the accept agrees
+  // control only and the frequency stays; the holder says "contact" later with FC <receiver> (row 13 skips: control
+  // is TRANSFER_AGREED, Q19).
+  row('26', 'H214; M15 (4-7-4, 3-9-3 b 2, 10-1-7)', (c, world, ctx) => {
     const position = agreedTo(c);
     const f = c.args.frequency;
     if (!position || !f) return [];
-    return [input(c.subjectId, 'frequency', 'send', { position, mode: f.mode, ...(f.at ? { at: f.at } : {}) })];
+    const args = { position, mode: f.mode, ...(f.at ? { at: f.at } : {}) };
+    if (restrictedNow(c, world, ctx, args)) return [];
+    return [input(c.subjectId, 'frequency', 'send', args)];
   }),
 ];
