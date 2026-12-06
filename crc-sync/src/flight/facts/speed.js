@@ -6,11 +6,15 @@
 // `clear` is the effects' kind (approach clearance, climb/descend via: 5-7-1 "cancel any previously assigned speeds"
 // unless restated), written by the world only. `assign` is refused inside 5 NM of the runway end of the subject's cleared
 // approach (5-7-1 d), measured by the track; without a cleared approach or a track there is nothing to measure and no
-// refusal (questions.md Q4 c).
+// refusal (questions.md Q4 c). Known gap (mid review finding 5, for stage 2): 5-7-1 bars a speed "inside the final
+// approach fix on final or a point 5 miles from the runway, whichever is closer to the runway", so a FAF inside 5 NM
+// needs the track's FAF distance; and it also bars speeds in a holding pattern and at or above FL390 without pilot
+// consent, which have no refusal code yet.
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { subjectFact, subjectTrack } = require('../read-subject.js');
+const { keysProblem } = require('./values-check.js');
 
 const ctl = { by: 'controlHolder' };
 const MODS = ['+', '-', null];
@@ -55,9 +59,9 @@ function toNone(fact, args) {
 }
 
 function check({ state, values: v }) {
-  const keys = Object.keys(v);
-  if (state === 'NONE') return keys.length === 0 ? null : 'NONE has no values';
-  if (keys.length !== 3 || !['kt', 'mach', 'mod'].every(k => keys.includes(k))) return 'values keys are kt mach mod';
+  if (state === 'NONE') return keysProblem(v, []);
+  const missing = keysProblem(v, ['kt', 'mach', 'mod']);
+  if (missing) return missing;
   if ((v.kt === null) === (v.mach === null)) return 'one of kt or mach';
   if (v.kt !== null && !isKt(v.kt)) return 'kt';
   if (v.mach !== null && !isMach(v.mach)) return 'mach';

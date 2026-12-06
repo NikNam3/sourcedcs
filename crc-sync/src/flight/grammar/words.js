@@ -10,6 +10,16 @@ function noMoreThan(words, n) {
   return words.length > n ? refuse('BAD_ARGS', { detail: `unexpected ${words[n]}` }) : null;
 }
 
+/** BAD_ARGS naming `what` when there is no word at index `n`, or null. */
+function missingWord(words, n, what) {
+  return words.length <= n ? refuse('BAD_ARGS', { detail: `missing ${what}` }) : null;
+}
+
+/** An altitude word, three digits in hundreds of feet (`120`), as a number; anything else null. */
+function altWord(word) {
+  return typeof word === 'string' && /^\d{3}$/.test(word) ? Number(word) : null;
+}
+
 /** A grammar module from `{ fact, tokens: { regexSource: parse } }`: parse dispatches on the first word. */
 function grammarOf(fact, table) {
   const entries = Object.entries(table).map(([src, fn]) => [new RegExp(src), fn]);
@@ -28,4 +38,4 @@ function grammarOf(fact, table) {
 /** A parse for a one-word token: `{ kind, args }`, nothing after the word. */
 const single = (kind, args = {}) => (words) => noMoreThan(words, 1) ?? { kind, args: { ...args } };
 
-module.exports = { noMoreThan, grammarOf, single };
+module.exports = { noMoreThan, missingWord, altWord, grammarOf, single };

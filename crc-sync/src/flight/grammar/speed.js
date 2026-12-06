@@ -5,22 +5,17 @@
 //   M82[+|-]    assign Mach .82 (local)
 //   RNS         resume normal speed (local; 5-7-4)
 
-const { refuse } = require('../refusal.js');
-const { extraWord, tokenKey } = require('./parse-words.js');
+const { noMoreThan, grammarOf, single } = require('./words.js');
 
-const TOKENS = { kt: '^S\\d{3}[+-]?$', mach: '^M\\d{2}[+-]?$', resume: '^RNS$' };
-
-function parse(words) {
-  const key = tokenKey(TOKENS, words[0]);
-  if (key === null) return refuse('UNKNOWN_TOKEN', { detail: words[0] });
-  const extra = extraWord(words, 1);
-  if (extra) return extra;
-  if (key === 'resume') return { kind: 'resume', args: {} };
+/** `S250+` / `M82-`: the number and the modifier. */
+const assign = (unit) => (words) => {
   const m = /^[SM](\d+)([+-]?)$/.exec(words[0]);
-  const mod = m[2] || null;
-  return key === 'kt'
-    ? { kind: 'assign', args: { kt: Number(m[1]), mod } }
-    : { kind: 'assign', args: { mach: Number(m[1]) / 100, mod } };
-}
+  const value = unit === 'kt' ? Number(m[1]) : Number(m[1]) / 100;
+  return noMoreThan(words, 1) ?? { kind: 'assign', args: { [unit]: value, mod: m[2] || null } };
+};
 
-module.exports = { fact: 'speed', tokens: Object.values(TOKENS), parse };
+module.exports = grammarOf('speed', {
+  '^S\\d{3}[+-]?$': assign('kt'),
+  '^M\\d{2}[+-]?$': assign('mach'),
+  '^RNS$': single('resume'),
+});

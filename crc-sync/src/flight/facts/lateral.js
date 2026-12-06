@@ -20,6 +20,7 @@ const { refuse } = require('../refusal.js');
 const { subjectFact } = require('../read-subject.js');
 const { trimTo, routeRefusal } = require('./lateral-route.js');
 const { holdOf, approachOf, storedProblem } = require('./lateral-args.js');
+const { keysProblem, sameValues } = require('./values-check.js');
 
 const STATES = ['ROUTE', 'DIRECT', 'VECTORED', 'HOLDING', 'IN_AREA', 'APPROACH_CLEARED', 'MISSED_APPROACH', 'CLIMB_OUT'];
 const KEYS = ['route', 'instruction', 'sid', 'heading', 'fix', 'hold', 'area', 'approach'];
@@ -78,8 +79,14 @@ function runwayHeading(fact, args, ctx) {
   const refusal = checkArgs(args, { optional: ['alt'] });
   if (refusal) return refusal;
   if (args.alt !== undefined && !isAlt(args.alt)) return bad('alt');
-  return needsAltitude(fact, args, ctx)
-    || next(fact, 'VECTORED', { heading: 'RH', instruction: { kind: 'runwayHeading', alt: args.alt ?? null } });
+  const refused = needsAltitude(fact, args, ctx);
+  if (refused) return refused;
+  const made = next(fact, 'VECTORED', { heading: 'RH', instruction: { kind: 'runwayHeading', alt: args.alt ?? null } });
+  // Q4 a: a bare RH while already on runway heading changes nothing, so it is not a new instruction
+  if (Object.keys(args).length === 0 && fact.state === 'VECTORED' && sameValues(made.values, fact.values)) {
+    return refuse('BAD_TRANSITION', { detail: 'already on runway heading' });
+  }
+  return made;
 }
 
 function resume(fact, args) {
@@ -126,8 +133,8 @@ function cancelSid(fact, args) {
 
 /** The stored shape (DES §5.9): every key, and each state-bound value present in its state only. */
 function check({ state, values: v }) {
-  const keys = Object.keys(v);
-  if (keys.length !== KEYS.length || !KEYS.every(k => keys.includes(k))) return `values keys are ${KEYS.join(' ')}`;
+  const keys = keysProblem(v, KEYS);
+  if (keys) return keys;
   if (!Array.isArray(v.route) || !v.route.every(n => typeof n === 'string' && n)) return 'route';
   if (v.sid !== null && (typeof v.sid !== 'string' || !v.sid)) return 'sid';
   if (v.instruction !== null && (typeof v.instruction !== 'object' || typeof v.instruction.kind !== 'string')) return 'instruction';
@@ -158,7 +165,7 @@ module.exports = defineFact({
   cites: {
     route: '4-2-1, 4-4-1',
     direct: '4-4-6 (DES §5.2 lateral)',
-    heading: '5-6-1, 5-6-2 (direction of turn and heading; not 4-2-7, which is ALTRV); 4-3-2 c 1 (a) (assign an altitude off a SID)',
+    heading: '5-6-1, 5-6-2; 4-3-2 c 1 (a)',
     runwayHeading: 'TBL 2-3-12 RH; 4-3-2 c 1 (a)',
     resume: 'P/CG RESUME OWN NAVIGATION',
     hold: '4-6-1, 4-6-4, TBL 2-3-11 H',

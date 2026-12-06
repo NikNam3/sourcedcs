@@ -6,7 +6,9 @@
 //   runwayEnd   the runway end it holds short of, lines up on, is cleared from or to, or was told to continue to;
 //               cleared when it taxis, parks or gets airborne (an airborne flight occupies no runway, so a go-around
 //               ends the CLEARED_TO_LAND that would block LUAW for good: questions.md Q15)
-//   before      CLEARED_FOR_TAKEOFF only: the state cancelTakeoff returns to (HOLDING_SHORT or LUAW)
+//   before      CLEARED_FOR_TAKEOFF only: the state cancelTakeoff returns to (HOLDING_SHORT or LUAW); the taxi route
+//               and hold-short list are not kept through the takeoff clearance, so a HOLDING_SHORT restored by
+//               cancelTakeoff has none (nothing reads them there; mid review finding 3)
 // The from-states are the controller's (the brief's table, plus Q15's airborne from CLEARED_TO_LAND and taxi from
 // LUAW). A world event follows the world (Q14): `airborne`, `holdShort` and `park` from any ground state and `landed`
 // from AIRBORNE too; the "departed without clearance" alert is stage 4's. `field` is the Position-resolving argument
@@ -70,6 +72,9 @@ function luaw(fact, { runwayEnd, intersection = null }) {
 }
 
 function takeoff(fact, { runwayEnd }) {
+  // From LUAW the aircraft is on one runway end: a takeoff clearance names that one (3-9-4, 3-9-10; mid review 2).
+  // From HOLDING_SHORT another end of the pavement can be right, so it is not checked.
+  if (fact.state === 'LUAW' && runwayEnd !== fact.values.runwayEnd) return bad(`lined up on ${fact.values.runwayEnd}`);
   const keep = fact.state === 'LUAW' && fact.values.runwayEnd === runwayEnd ? fact.values.intersection : null;
   return { state: 'CLEARED_FOR_TAKEOFF', values: base({ runwayEnd, intersection: keep, before: fact.state }) };
 }

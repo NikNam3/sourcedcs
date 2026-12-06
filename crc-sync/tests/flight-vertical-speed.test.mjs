@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { factTable } from './helpers/flight-kit.mjs';
 import { fixtureLookups } from './helpers/flight-lookups.mjs';
-import { parseTable, withFlight } from './helpers/flight-parse-table.mjs';
+import { grammarTable, withFlight } from './helpers/flight-grammar-table.mjs';
 
 const require = createRequire(import.meta.url);
 const vertical = require('../src/flight/facts/vertical.js');
@@ -69,11 +69,16 @@ test('vertical transitions', (t) => factTable(t, vertical, [
   ['5-7-1 (speed restated with the via clearance; Q4 b)', ['ASSIGNED', V()], 'climbVia', { alt: 230, speedRestated: true },
     ['CLIMB_VIA', { alt: 230 }]],
   ['5-7-1 (speedRestated is a boolean)', ['ASSIGNED', V()], 'climbVia', { speedRestated: 'yes' }, 'BAD_ARGS'],
+  ['4-3-2, 4-5-7 h (a bare CVIA on CLIMB_VIA changes nothing; Q4 a)', ['CLIMB_VIA', V()], 'climbVia', {}, 'BAD_TRANSITION'],
+  ['4-3-2, 4-5-7 h (a bare CVIA still clears crossings: a new instruction)', ['CLIMB_VIA', V({ crossings: [TARSU_AT] })], 'climbVia', {},
+    ['CLIMB_VIA', { crossings: [] }]],
+  ['4-3-2, 4-5-7 h (a bare DVIA on DESCEND_VIA changes nothing; Q4 a)', ['DESCEND_VIA', V()], 'descendVia', {}, 'BAD_TRANSITION'],
   ['4-5-7 h (descend via STAR)', ['CRUISE', V({ alt: 350 })], 'descendVia', { alt: 110 }, ['DESCEND_VIA', { alt: 110 }]],
   ['4-5-7 h (descend via STAR, bottom altitude out of range)', ['CRUISE', V()], 'descendVia', { alt: -1 }, 'BAD_ARGS'],
   // otp
   ['7-3-1, AIM 5-5-13', ['ASSIGNED', V({ alt: 90, crossings: [TARSU_AT] })], 'otp', {}, ['VFR_ON_TOP', { alt: null, crossings: [] }], IFR],
   ['7-3-1, AIM 5-5-13 (at or above)', ['ASSIGNED', V({ alt: 90 })], 'otp', { alt: 85 }, ['VFR_ON_TOP', { alt: 85 }], IFR_BELOW_A],
+  ['7-3-1 (a bare OTP on VFR_ON_TOP changes nothing; Q4 a)', ['VFR_ON_TOP', V()], 'otp', {}, 'BAD_TRANSITION', IFR],
   ['7-3-1 (only an IFR flight)', ['ASSIGNED', V()], 'otp', {}, 'OTP_NOT_IFR', VFR],
   ['7-3-1 (rules unknown: not shown IFR)', ['ASSIGNED', V()], 'otp', {}, 'OTP_NOT_IFR'],
   ['7-1-1 (never in Class A)', ['ASSIGNED', V()], 'otp', {}, 'OTP_CLASS_A', IFR_CLASS_A],
@@ -142,45 +147,45 @@ test('speed transitions', (t) => factTable(t, speed, [
 
 const NOW = 20_000 * 86_400_000 + 12 * 3_600_000;   // a UTC day at 12:00
 
-test('vertical grammar', (t) => parseTable(t, verticalGrammar, [
-  ['120', { kind: 'maintain', args: { alt: 120 } }],
-  ['050', { kind: 'maintain', args: { alt: 50 } }],
-  ['120 TARSU', 'BAD_ARGS'],
-  ['B120150', { kind: 'block', args: { lo: 120, hi: 150 } }],
-  ['CRZ090', { kind: 'cruise', args: { alt: 90 } }],
-  ['CVIA', { kind: 'climbVia', args: {} }],
-  ['CVIA230', { kind: 'climbVia', args: { alt: 230 } }],
-  ['DVIA', { kind: 'descendVia', args: {} }],
-  ['DVIA110', { kind: 'descendVia', args: { alt: 110 } }],
-  ['OTP', { kind: 'otp', args: {} }],
-  ['OTP085', { kind: 'otp', args: { alt: 85 } }],
-  ['VFRC100', { kind: 'vfrClimb', args: { alt: 100 } }],
-  ['PD050', { kind: 'pd', args: { alt: 50 } }],
-  ['CR TARSU 120A', { kind: 'restrict', args: { fix: 'TARSU', alt: 120, mode: 'AT_OR_ABOVE' } }],
-  ['cr  tarsu 120b', { kind: 'restrict', args: { fix: 'TARSU', alt: 120, mode: 'AT_OR_BELOW' } }],
-  ['CR KEMER 080', { kind: 'restrict', args: { fix: 'KEMER', alt: 80, mode: 'AT' } }],
-  ['CR TARSU', 'BAD_ARGS'],
-  ['CR', 'BAD_ARGS'],
-  ['CR TARSU 12', 'BAD_ARGS'],
-  ['CR TARSU 120C', 'BAD_ARGS'],
-  ['CR TARSU 120 X', 'BAD_ARGS'],
-  ['EXP350', { kind: 'expect', args: { alt: 350 } }],
-  ['EXP350 10M', { kind: 'expect', args: { alt: 350, at: { afterDepartureMin: 10 } } }],
-  ['EXP350 @TARSU', { kind: 'expect', args: { alt: 350, at: { atFix: 'TARSU' } } }],
-  ['EXP350 @1230', { kind: 'expect', args: { alt: 350, at: { atTime: hhmmToMs('1230', NOW) } } }, { now: NOW }],
-  ['EXP350 @120', 'BAD_ARGS'],
-  ['EXP350 @NOWHERE', 'UNKNOWN_FIX'],
-  ['EXP350 0M', 'BAD_ARGS'],
-  ['EXP350 10M X', 'BAD_ARGS'],
+test('vertical grammar', (t) => grammarTable(t, verticalGrammar, [
+  ['4-3-2 e', '120', { kind: 'maintain', args: { alt: 120 } }],
+  ['4-3-2 e', '050', { kind: 'maintain', args: { alt: 50 } }],
+  ['4-3-2 e', '120 TARSU', 'BAD_ARGS'],
+  ['P/CG BLOCK ALTITUDE', 'B120150', { kind: 'block', args: { lo: 120, hi: 150 } }],
+  ['P/CG CRUISE', 'CRZ090', { kind: 'cruise', args: { alt: 90 } }],
+  ['4-3-2, 4-5-7 h', 'CVIA', { kind: 'climbVia', args: {} }],
+  ['4-3-2, 4-5-7 h', 'CVIA230', { kind: 'climbVia', args: { alt: 230 } }],
+  ['4-3-2, 4-5-7 h', 'DVIA', { kind: 'descendVia', args: {} }],
+  ['4-3-2, 4-5-7 h', 'DVIA110', { kind: 'descendVia', args: { alt: 110 } }],
+  ['TBL 2-3-12 OTP', 'OTP', { kind: 'otp', args: {} }],
+  ['TBL 2-3-12 OTP', 'OTP085', { kind: 'otp', args: { alt: 85 } }],
+  ['local', 'VFRC100', { kind: 'vfrClimb', args: { alt: 100 } }],
+  ['TBL 2-3-11 PD', 'PD050', { kind: 'pd', args: { alt: 50 } }],
+  ['local', 'CR TARSU 120A', { kind: 'restrict', args: { fix: 'TARSU', alt: 120, mode: 'AT_OR_ABOVE' } }],
+  ['local', 'cr  tarsu 120b', { kind: 'restrict', args: { fix: 'TARSU', alt: 120, mode: 'AT_OR_BELOW' } }],
+  ['local', 'CR KEMER 080', { kind: 'restrict', args: { fix: 'KEMER', alt: 80, mode: 'AT' } }],
+  ['local', 'CR TARSU', 'BAD_ARGS'],
+  ['local', 'CR', 'BAD_ARGS'],
+  ['local', 'CR TARSU 12', 'BAD_ARGS'],
+  ['local', 'CR TARSU 120C', 'BAD_ARGS'],
+  ['local', 'CR TARSU 120 X', 'BAD_ARGS'],
+  ['local', 'EXP350', { kind: 'expect', args: { alt: 350 } }],
+  ['local', 'EXP350 10M', { kind: 'expect', args: { alt: 350, at: { afterDepartureMin: 10 } } }],
+  ['local', 'EXP350 @TARSU', { kind: 'expect', args: { alt: 350, at: { atFix: 'TARSU' } } }],
+  ['local', 'EXP350 @1230', { kind: 'expect', args: { alt: 350, at: { atTime: hhmmToMs('1230', NOW) } } }, { now: NOW }],
+  ['local', 'EXP350 @120', 'BAD_ARGS'],
+  ['local', 'EXP350 @NOWHERE', 'UNKNOWN_FIX'],
+  ['local', 'EXP350 0M', 'BAD_ARGS'],
+  ['local', 'EXP350 10M X', 'BAD_ARGS'],
 ]));
 
-test('speed grammar', (t) => parseTable(t, speedGrammar, [
-  ['S250', { kind: 'assign', args: { kt: 250, mod: null } }],
-  ['S250+', { kind: 'assign', args: { kt: 250, mod: '+' } }],
-  ['s210-', { kind: 'assign', args: { kt: 210, mod: '-' } }],
-  ['M82', { kind: 'assign', args: { mach: 0.82, mod: null } }],
-  ['M78-', { kind: 'assign', args: { mach: 0.78, mod: '-' } }],
-  ['RNS', { kind: 'resume', args: {} }],
-  ['S250 TARSU', 'BAD_ARGS'],
-  ['RNS NOW', 'BAD_ARGS'],
+test('speed grammar', (t) => grammarTable(t, speedGrammar, [
+  ['5-7-2', 'S250', { kind: 'assign', args: { kt: 250, mod: null } }],
+  ['5-7-2', 'S250+', { kind: 'assign', args: { kt: 250, mod: '+' } }],
+  ['5-7-2', 's210-', { kind: 'assign', args: { kt: 210, mod: '-' } }],
+  ['local', 'M82', { kind: 'assign', args: { mach: 0.82, mod: null } }],
+  ['local', 'M78-', { kind: 'assign', args: { mach: 0.78, mod: '-' } }],
+  ['local', 'RNS', { kind: 'resume', args: {} }],
+  ['5-7-2', 'S250 TARSU', 'BAD_ARGS'],
+  ['local', 'RNS NOW', 'BAD_ARGS'],
 ]));

@@ -8,7 +8,7 @@
 // fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`. Two keys of `over` are
 // data, not members: `fixes` adds fixes isFix knows; `roles` replaces the Position -> role map (and with it isPosition,
 // roleOf, staffed, fieldsOf and positionsWithRole), e.g. `{ ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST }`.
-// fixtureCtx(over) is `{ now: 0, nextId, lookups: fixtureLookups(), world: emptyWorld(), hat: null,
+// fixtureCtx(over) is `{ now: 0, nextId, lookups: fixtureLookups(), world: emptyWorld(), subjectId: null, hat: null,
 // source: 'controller', ...over }`; nextId counts one counter across prefixes: 'x1', 'x2', then nextId('r') -> 'r3'.
 import { createRequire } from 'node:module';
 
@@ -69,9 +69,10 @@ export function fixtureLookups(over = {}) {
   };
 }
 
-/** The Ctx of a test: time 0, a fresh id counter, the Incirlik lookups, an empty world, no hat, source controller. */
+/** The Ctx of a test: time 0, a fresh id counter, the Incirlik lookups, an empty world, no subject, no hat, source
+ * controller. */
 export function fixtureCtx(over = {}) {
   let n = 0;
-  return { now: 0, nextId: (prefix) => `${prefix}${++n}`, lookups: fixtureLookups(), world: emptyWorld(), hat: null,
-    source: 'controller', ...over };
+  return { now: 0, nextId: (prefix) => `${prefix}${++n}`, lookups: fixtureLookups(), world: emptyWorld(), subjectId: null,
+    hat: null, source: 'controller', ...over };
 }

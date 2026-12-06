@@ -16,38 +16,23 @@
 // The runway of an approach is the hat's field (runway-token.js hatField): the field the flight sits on says nothing
 // about where it lands. A fix is checked by the transition; EFC is `hhmm` mission time (time.js).
 
-const { refuse } = require('../refusal.js');
+const { refuse, isRefusal } = require('../refusal.js');
 const { hhmmToMs } = require('./time.js');
-const { extraWord, missingWord, altWord, tokenKey } = require('./parse-words.js');
+const { noMoreThan, missingWord, altWord, grammarOf, single } = require('./words.js');
 const { hatField, runwayEnd } = require('./runway-token.js');
 const { DIRECTIONS, APPROACH_TYPES } = require('../facts/lateral-args.js');
-
-const TOKENS = {
-  direct: '^DCT$',
-  route: '^RTE$',
-  turn: '^(TL|TR)\\d{3}$',
-  heading: '^FH\\d{3}$',
-  runwayHeading: '^RH$',
-  resume: '^RON$',
-  hold: '^H$',
-  inArea: '^IN$',
-  approach: `^(${APPROACH_TYPES.join('|')})$`,
-  cancelApproach: '^CXA$',
-  missed: '^MA$',
-  climbOut: '^CO$',
-};
 
 /** An optional altitude word at `i`, then nothing: `{ alt }`, `{}` or BAD_ARGS. */
 function optionalAlt(words, i) {
   if (words[i] === undefined) return {};
   const alt = altWord(words[i]);
   if (alt === null) return refuse('BAD_ARGS', { detail: `not an altitude: ${words[i]}` });
-  return extraWord(words, i + 1) || { alt };
+  return noMoreThan(words, i + 1) ?? { alt };
 }
 
 function headingOf(words, turn) {
   const rest = optionalAlt(words, 1);
-  return rest.refusal ? rest : { kind: 'heading', args: { heading: Number(words[0].slice(2)), turn, ...rest } };
+  return isRefusal(rest) ? rest : { kind: 'heading', args: { heading: Number(words[0].slice(2)), turn, ...rest } };
 }
 
 function route(words) {
@@ -85,7 +70,7 @@ function inArea(words, ctx) {
   if (missing) return missing;
   const place = Object.hasOwn(ctx.world.places, words[1]) ? ctx.world.places[words[1]] : null;
   if (!place || place.placeKind !== 'airspace') return refuse('UNKNOWN_SUBJECT', { detail: words[1] });
-  return extraWord(words, 2) || { kind: 'inArea', args: { area: place.id } };
+  return noMoreThan(words, 2) ?? { kind: 'inArea', args: { area: place.id } };
 }
 
 const APPROACH_FLAGS = { SI: 'straightIn', C: 'circling', SS: 'sidestep' };
@@ -102,21 +87,22 @@ function approach(words, ctx) {
   return { kind: 'approach', args };
 }
 
-function parse(words, ctx) {
-  const key = tokenKey(TOKENS, words[0]);
-  switch (key) {
-    case 'direct': return missingWord(words, 1, 'fix') || extraWord(words, 2) || { kind: 'direct', args: { fix: words[1] } };
-    case 'route': return route(words);
-    case 'turn': return headingOf(words, words[0][1]);
-    case 'heading': return headingOf(words, null);
-    case 'runwayHeading': { const rest = optionalAlt(words, 1); return rest.refusal ? rest : { kind: 'runwayHeading', args: rest }; }
-    case 'hold': return hold(words, ctx);
-    case 'inArea': return inArea(words, ctx);
-    case 'approach': return approach(words, ctx);
-    case 'climbOut': return missingWord(words, 1, 'climb-out instructions') || { kind: 'climbOut', args: { text: words.slice(1).join(' ') } };
-    case 'resume': case 'cancelApproach': case 'missed': return extraWord(words, 1) || { kind: key, args: {} };
-    default: return refuse('UNKNOWN_TOKEN', { detail: words[0] });
-  }
+function runwayHeading(words) {
+  const rest = optionalAlt(words, 1);
+  return isRefusal(rest) ? rest : { kind: 'runwayHeading', args: rest };
 }
 
-module.exports = { fact: 'lateral', tokens: Object.values(TOKENS), parse };
+module.exports = grammarOf('lateral', {
+  '^DCT$': (words) => missingWord(words, 1, 'fix') ?? noMoreThan(words, 2) ?? { kind: 'direct', args: { fix: words[1] } },
+  '^RTE$': route,
+  '^(TL|TR)\\d{3}$': (words) => headingOf(words, words[0][1]),
+  '^FH\\d{3}$': (words) => headingOf(words, null),
+  '^RH$': runwayHeading,
+  '^RON$': single('resume'),
+  '^H$': hold,
+  '^IN$': inArea,
+  [`^(${APPROACH_TYPES.join('|')})$`]: approach,
+  '^CXA$': single('cancelApproach'),
+  '^MA$': single('missed'),
+  '^CO$': (words) => missingWord(words, 1, 'climb-out instructions') ?? { kind: 'climbOut', args: { text: words.slice(1).join(' ') } },
+});

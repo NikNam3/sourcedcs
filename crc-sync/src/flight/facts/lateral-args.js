@@ -5,6 +5,7 @@
 
 const { checkArgs } = require('../fact-kit.js');
 const { refuse, isRefusal } = require('../refusal.js');
+const { keysProblem } = require('./values-check.js');
 
 /** TBL 2-3-12's approach abbreviations (the Task 3 brief's list). */
 const APPROACH_TYPES = Object.freeze(['ILS', 'PA', 'SA', 'VA', 'CT', 'TA', 'RNAV', 'GPS', 'NDB', 'VR', 'BC', 'FMS']);
@@ -61,8 +62,8 @@ const STORED_KEYS = {
 /** Why a stored hold or approach is not one (persist check: every key, then the same rules as a new one), or null. */
 function storedProblem(kind, value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return `${kind} is not an object`;
-  const keys = Object.keys(value);
-  if (keys.length !== STORED_KEYS[kind].length || !STORED_KEYS[kind].every(k => keys.includes(k))) return `${kind} keys`;
+  const keys = keysProblem(value, STORED_KEYS[kind]);
+  if (keys) return `${kind}: ${keys}`;
   const got = kind === 'hold'
     ? holdOf(Object.fromEntries(Object.entries(value).filter(([k, v]) => v !== null && !(k === 'noDelay' && v === false))), { isFix: () => true })
     : approachOf(Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null && v !== false)), { fieldOf: () => '' });
