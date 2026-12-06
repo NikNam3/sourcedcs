@@ -8,8 +8,9 @@ step asserts a check; the first failed assert stops the run with "<id> panel <pa
 (or "<id> axis <axis>: ..." / "<id> spec: ...") and nothing is written.
 
 Outputs: perf/data/<dataset>/<id>.json, pages/<id>.png and manifest.json; extraction/out/
-overlay-<id>.png; and, for a figure with table panels, extraction/out/<figure>-tables.txt, every
-table of this run as aligned text for the human comparison with the pages."""
+overlay-<id>.png (none for an image-only spec, `axes: {}` and `panels: []`); and, for a figure with
+table or grid panels, extraction/out/<figure>-tables.txt, every table and grid of this run as
+aligned text for the human comparison with the pages."""
 import os
 import sys
 
@@ -21,6 +22,7 @@ import pymupdf  # noqa: E402
 import yaml  # noqa: E402
 
 import geom  # noqa: E402
+import layouts  # noqa: E402
 import output  # noqa: E402
 import panels  # noqa: E402
 
@@ -32,7 +34,7 @@ REQUIRED = {'id', 'figure', 'sheet', 'dataset', 'title', 'engine', 'page_index',
             'must_contain', 'image_clip', 'axes', 'panels'}
 OPTIONAL = {'corrections', 'sample_problems'}
 AXIS_REQUIRED = {'unit', 'page', 'label_band', 'range', 'ticks', 'title', 'edge'}
-AXIS_OPTIONAL = {'snap'}
+AXIS_OPTIONAL = {'snap', 'tick_lines'}   # tick_lines: ruling Q15, geom.fit_axis
 # An unscaled axis (the line carried from one panel into the next) has no labels to fit: values
 # are page points. It takes only these keys, unit pt and unscaled true.
 AXIS_UNSCALED = {'unit', 'page', 'unscaled'}
@@ -71,6 +73,10 @@ def load_spec(fid):
             keys(f'{fid} axis {name}', panels.check_keys, ax, AXIS_REQUIRED, AXIS_OPTIONAL)
     for n, p in enumerate(spec['panels']):
         pid = p.get('id', f'#{n}') if isinstance(p, dict) else f'#{n}'
+        try:
+            spec['panels'][n] = p = layouts.resolve(p)
+        except AssertionError as e:
+            fail(f'{fid} panel {pid}: {e}')
         keys(f'{fid} panel {pid}', panels.check_panel_keys, p)
     for n, s in enumerate(spec.get('sample_problems', [])):
         keys(f'{fid} spec', panels.check_keys, s, SAMPLE_KEYS, set(), f'sample_problems[{n}].')
@@ -149,15 +155,20 @@ def extract_figure(doc, spec):
     out_panels = []
     for p in spec['panels']:
         try:
-            out_panels.append(panels.extract_panel(page, spec, p, axes))
+            res = panels.extract_panel(page, spec, p, axes)
         except AssertionError as e:
             fail(f"{fid} panel {p['id']}: {e}")
+        out_panels += res if isinstance(res, list) else [res]   # a grid_table writes several grids
+    written = [p['id'] for p in out_panels]
+    if len(set(written)) != len(written):
+        fail(f'{fid} spec: duplicate written panel ids {sorted(i for i in set(written) if written.count(i) > 1)}')
+    image_only = not spec['axes'] and not spec['panels']
     return {
         'spec': spec,
         'axes': axes,
         'json': output.dumps(output.figure_json(spec, out_panels)),
         'png': output.page_png(page, spec['image_clip']),
-        'overlay': output.overlay_png(page, spec, axes, out_panels),
+        'overlay': None if image_only else output.overlay_png(page, spec, axes, out_panels),
         'panels': out_panels,
     }
 
@@ -166,7 +177,7 @@ def summary(res):
     spec = res['spec']
     parts = [f"{n} unscaled" if panels.unscaled(spec['axes'][n]) else f"{n} resid {res['axes'][n]['resid']:.3f}"
              for n in sorted(res['axes'])]
-    print(f"{spec['id']}: axes " + (', '.join(parts) or 'none'))
+    print(f"{spec['id']}: axes " + (', '.join(parts) or 'none') + ('' if res['panels'] else ', no panels (image only)'))
     for p in res['panels']:
         if p['type'] == 'curve_family':
             info = f"{len(p['curves'])} curves, {sum(len(c['points']) for c in p['curves'])} points"
@@ -178,6 +189,9 @@ def summary(res):
             info = ', '.join(f"{f} {len(ls)} lines" for f, ls in sorted(p['families'].items()))
         elif p['type'] == 'table':
             info = f"{len(p['rows'])} rows x {len(p['columns'])} columns"
+        elif p['type'] == 'grid':
+            shape = ' x '.join(f"{k['name']} {len(k['values'])}" for k in p['keys']) or 'no keys'
+            info = f"{shape}, {len(p['cells'])} cells, {sum(c is None for c in p['cells'])} null"
         elif p['type'] == 'limit_line':
             pts = p['points']
             info = (f"{p['label']!r}, beyond {p['beyond']}, {len(pts)} points, "
@@ -207,14 +221,41 @@ def table_text(res, p):
     return '\n'.join(out) + '\n'
 
 
+def grid_text(res, p):
+    """One grid as aligned text: a row per combination of all keys but the last, a column per
+    value of the last key (a grid with no keys is its one value)."""
+    spec = res['spec']
+    sheet = '' if spec['sheet'] is None else f" sheet {spec['sheet']}"
+    keys = p['keys']
+    inner = keys[-1]['values'] if keys else [None]
+    outer = keys[:-1]
+    head = [', '.join(k['name'] for k in outer) or '-'] + \
+        [cell_text(v) if keys else p['value']['name'] for v in inner]
+    combos = [[]]
+    for k in outer:
+        combos = [c + [v] for c in combos for v in k['values']]
+    body = [[', '.join(str(v) for v in c) or '-'] + [cell_text(x) for x in p['cells'][i * len(inner):(i + 1) * len(inner)]]
+            for i, c in enumerate(combos)]
+    widths = [max(len(x) for x in col) for col in zip(head, *body)]
+    fmt = lambda cells: '  '.join(c.ljust(w) for c, w in zip(cells, widths)).rstrip()  # noqa: E731
+    keys_text = ' x '.join(f"{k['name']} ({k['unit']})" if k['unit'] else k['name'] for k in keys) or 'no keys'
+    value = p['value']['name'] + (f" ({p['value']['unit']})" if p['value']['unit'] else '')
+    out = [f"## {spec['figure']}{sheet}, page index {spec['page_index']} (printed {spec['printed_page']}): "
+           f"{spec['id']} grid {p['id']}, {value} over {keys_text}", '', fmt(head), fmt(['-' * w for w in widths])]
+    out += [fmt(r) for r in body]
+    return '\n'.join(out) + '\n'
+
+
 def tables_text(results):
-    """Every table of the run, per figure: {figure: text}."""
+    """Every table and grid of the run, per figure: {figure: text}."""
     by_fig = {}
     for res in results:
         for p in res['panels']:
             if p['type'] == 'table':
                 by_fig.setdefault(res['spec']['figure'], []).append(table_text(res, p))
-    head = (f"# Figure {{}} tables, one section per table, from extraction/extract.py. Null cells print as '-'.\n"
+            elif p['type'] == 'grid':
+                by_fig.setdefault(res['spec']['figure'], []).append(grid_text(res, p))
+    head = (f"# Figure {{}} tables, one section per table or grid, from extraction/extract.py. Null cells print as '-'.\n"
             "# Compare each section with the page index named in its heading.\n\n")
     return {f: head.format(f) + '\n'.join(ts) for f, ts in by_fig.items()}
 
@@ -243,7 +284,8 @@ def main(argv):
         ddir = os.path.join(DATA, spec['dataset'])
         output.write_bytes(os.path.join(ddir, f"{spec['id']}.json"), res['json'])
         output.write_bytes(os.path.join(ddir, 'pages', f"{spec['id']}.png"), res['png'])
-        output.write_bytes(os.path.join(OUT, f"overlay-{spec['id']}.png"), res['overlay'])
+        if res['overlay'] is not None:
+            output.write_bytes(os.path.join(OUT, f"overlay-{spec['id']}.png"), res['overlay'])
         datasets.add(spec['dataset'])
         summary(res)
     for fig, text in sorted(tables_text(results).items()):
