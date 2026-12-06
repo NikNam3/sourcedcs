@@ -999,26 +999,177 @@ into the plan's ledger section.
 
 ## Step 2: Performance
 
-Step 2 adds stand-alone calculations from Parts 3 to 6, each answering one planning question with the aircraft from section I.
+Step 2 adds stand-alone calculations from Parts 3 to 6, each answering one planning question with the aircraft from
+section I (gross weight, drag index). Part 5 (Endurance) has no figure of its own: it points to the subsonic cruise
+tables (B4-3), whose maximum endurance rows answer it.
 
-| Calculation | Figures | Answers |
-| --- | --- | --- |
-| Ground operation fuel | Part 3 text (25 lb/min) | Fuel to taxi |
-| Climbout fuel, time, distance | B3-1 (MIL), B3-2 (MAX AB) | Brake release to climb speed |
-| Cruise ceilings, optimum cruise altitude | B3-3 | Optimum altitude, MIL cruise and service ceiling |
-| Climb fuel, time, distance | B3-4 (MIL), B3-5 (MAX AB) | Climb between two altitudes |
-| Optimum cruise | B4-1 | Optimum Mach and altitude |
-| Subsonic cruise | B4-3 (11 altitude tables, bank angle sheet) | Fuel flow and specific range at an altitude and Mach |
-| Diversion decision | B4-4 (divert, loiter) | Divert or hold |
-| Best cruise altitude, short range | B4-5 | Altitude for short legs |
-| Descent | B6-1 (max range idle), B6-2 (penetration), B6-3 (inoperative engine) | Fuel, time, distance in descent |
+**Status: design (6 Dec 2026)**, cut into four plans like step 1 (decided by the human on 6 Dec 2026, against one
+plan per Part or cruise first). Branch `perf-step2` in the perf worktree.
 
-Notes:
+### 2.1 Chart inventory
 
-- The subsonic cruise data is printed as tables, not nomograms: table extraction (0.3: declared columns, counts asserted, printed back for one comparison by a person) is the main data work.
-- **New component:** a compact "question → answer" block (inputs on top, result table below, figure link), in the same table style as the TOLD page.
-- **Navigation:** with section IV added the content no longer fits one page; a tech-order style table of contents appears, and TOLD stays its own page.
-- **Conservative values:** fuel used and distance worse = higher, ceilings worse = lower. Optimum altitude and Mach are shown exact only (no meaningful worse direction).
+Page indexes are 0-based, as in the specs. "Chart" means a drawn nomogram read with the step 1 building blocks;
+"table" means printed numbers, all of them in the PDF's text layer (no curve tracing).
+
+| Figure | Page index | Kind | Content | Check |
+| --- | --- | --- | --- | --- |
+| Ground operation | 309 (text) | constant | 25 lb/min average (idle about 20) | — |
+| B3-1 | 310 | chart | MIL climbout fuel, time, distance: temperature → field altitude → GW (three panels) → DI guidelines to the baseline | Sample 358 lb, 2.1 min, 8.9 nm |
+| B3-2 sh. 1 | 311 | chart | MAX AB climbout, accelerating to MIL climb speed | Hand-read checkpoints (no sample) |
+| B3-2 sh. 2 | 312 | chart | MAX AB climbout, accelerating to MAX AB climb speed | Hand-read checkpoints (no sample) |
+| B3-3 | 313 | chart | Optimum cruise altitude and MIL cruise ceiling (300 fpm) over GW, DI lines; optimum Mach per DI table; note "service ceiling (100 fpm): +650 ft" | Sample 34,900 / 36,200 / 36,850 ft |
+| B3-4 sh. 1 | 314 | chart | MIL climb fuel: initial GW → altitude lines (solid to cruise altitude, dashed to cruise ceiling) → DI → air temperature deviation baseline; climb schedule table (DI → KIAS/Mach) | Sample 1,019 lb, then 1,074 lb after the revision |
+| B3-4 sh. 2 | 315 | chart | MIL climb time and distance, same entry | Sample 72 nm, 9.2 min |
+| B3-5 sh. 1, 2 | 316, 317 | chart | MAX AB climb, as B3-4 (500 fpm ceiling lines) | Hand-read checkpoints (no sample) |
+| B4-1 | 322 | chart | Optimum cruise: optimum altitude and specific range over GW, DI lines, optimum Mach printed along the lines | Sample 0.199 nm/lb, 39,100 ft, M 0.90 |
+| B4-2 | 323 | formula | Fuel flow conversion: KTAS from Mach and temperature, fuel flow = KTAS / specific range | Sample 516 KTAS, 2,590 lb/h |
+| B4-3 sh. 1 | 324 | formula | Effect of bank angle: effective GW = GW / cos(bank) | Sample 23,100 lb |
+| B4-3 tables | 325–374 | table | Subsonic cruise, 91 tables: 11 altitudes (SL, 4, 8, 12, 16, 20, 25, 30, 35, 40, 45 thousand ft) × DI 0–400 by 50 (40,000 ft: 0–250; 45,000 ft: 0–150), two tables per page. Each: KTAS 180–660 by 30 × GW 20–42 thousand lb by 2 → fuel flow, with blank cells where the aircraft cannot fly that point (the filled GW range differs per table: at sea level DI 0 stops at 34, DI 50 at 40; above 35,000 ft only a few columns are filled); rows MIL, Vmin, Vmax (KTAS and fuel flow), maximum endurance and maximum range (KTAS and fuel flow); temperature factors at +20 and −20 °C per row | Samples 1,785 → 1,850 lb/h and 925 lb; 416 → 425 KTAS, 1,990 → 2,036 lb/h, 213 nm, 1,018 lb |
+| B4-4 sh. 1, 2 | 375, 376 | table | Diversion decision, divert: fuel on board 200–2,000 lb × initial altitude SL, 5, 10, 20, 30, 40 thousand ft → range staying, range via optimum altitude (with that altitude and Mach), descent start distance and fuel; DI 55 fixed; wind and destination elevation notes | Sample 68 nm, 93 nm |
+| B4-4 sh. 3, 4 | 377, 378 | table | Diversion decision, loiter: same grid → loiter time staying and via optimum altitude | Sample 15.0 min, 16 min |
+| B4-5 sh. 1 | 379 | table | Best cruise altitude for a short range, penetration descent: start climb GW 20–40 thousand lb by 4 × total range 50–250 nm by 50 → best altitude; × DI 0–250 by 50 → fuel and descent range | Sample 30,900 ft, 1,499 lb, 17.4 nm |
+| B4-5 sh. 2 | 380 | table | Same, maximum range descent | Hand-read checkpoints |
+| B6-1 sh. 1, 2 | 383, 384 | chart | Maximum range descent, idle: altitude → DI → baseline; GW block → DI → guidelines → range (sh. 1), fuel and time (sh. 2); descent speed table by DI | Sample 46 nm, 164 lb, 10.0 min |
+| B6-2 | 385 | chart | Penetration descent: altitude → DI → GW guidelines → fuel, range, time (three blocks) | Sample 57 lb, 18 nm, 3.0 min |
+| B6-3 | 386 | chart | Descent with an inoperative engine: KIAS → GW/altitude curves → time and distance to sea level; "1 % less per 10 DI"; minimum EPU operating time line | Sample 8.0 min, 40.9 nm |
+
+Not in step 2: Part 8 (combat, step 4), and the airspeed limitations of Section V that B4-3 points to (a note on the
+Limitations page).
+
+Notes from the inventory:
+
+- **Curve labels are not in the text layer** on most of these charts (B4-1's Mach numbers, B6-3's altitude labels),
+  so the specs declare label positions by hand as step 1 did (`labels`, read off renders).
+- **Every "difference" procedure** (climb from a higher initial altitude, descent to a final altitude above sea level)
+  reads the chart twice and subtracts; the chains need the id prefix of 1.7 for the second read.
+- **The climb sample revises once:** optimum altitude at the initial GW, climb fuel, optimum altitude again at the
+  end-of-climb GW, climb fuel again. The chain does exactly that one revision.
+
+### 2.2 Plans
+
+Four plans, in order, each with its own implementation plan and reviews, as in step 1. This section designs step 2 as
+a whole and plan 1 in detail (2.6); plans 2 and 3 each get their own design section with the human's rulings before
+they are built, as 1.7 and 1.8 did.
+
+1. **Data and figure functions** (2.6): every spec in 2.1, the grid reader, the figure functions, samples and
+   hand-read checkpoints.
+2. **Core:** one chain per question in 2.3, the inputs (temperature deviation, effective GW, wind and elevation
+   corrections), the conservative outputs; no DOM.
+3. **UI and state:** the mockup first (10.3), then the performance page with its table of contents and the
+   "question → answer" blocks (a new component: inputs on top, result table below, figure link, in the TOLD page's
+   table style; TOLD stays its own page), the figure view for the new figures (a table figure highlights the cells read), the
+   Limitations page extended, URL hash and storage, the smoke spec extended.
+4. **Deployment:** no infra change expected (the image already serves `web/` and `data/`); app version 0.2.0, the data
+   version raised, the smoke spec against production.
+
+### 2.3 Calculations
+
+Each block answers one question. GW and DI come from section I unless the block says otherwise.
+
+| Block | Inputs | Outputs | Figures |
+| --- | --- | --- | --- |
+| Ground operation | minutes | fuel | text |
+| Climbout | MIL or MAX AB (and for MAX AB: to MIL or to MAX AB climb speed), field temperature, field pressure altitude | fuel, time, distance | B3-1, B3-2 |
+| Ceilings | — | optimum cruise altitude, MIL cruise ceiling, service ceiling | B3-3 |
+| Climb | MIL or MAX AB, initial altitude, and a final altitude, "optimum altitude" or "ceiling", temperature deviation | fuel, time, distance, climb schedule KIAS/Mach | B3-4, B3-5, B3-3 |
+| Optimum cruise | — | optimum altitude, optimum Mach, specific range, KTAS, fuel flow | B4-1, B4-2 |
+| Subsonic cruise | altitude, outside air temperature, bank angle, and either a KTAS or a schedule (Vmin, Vmax, maximum endurance, maximum range); optionally a distance or a time | KTAS, fuel flow; for a distance or time: time or distance, and fuel | B4-3 |
+| Diversion | fuel on board, current altitude, wind component, destination elevation | range staying and via optimum altitude (with altitude and Mach), descent start distance; loiter time staying and via optimum altitude | B4-4 |
+| Short range | start climb GW, total range, descent type | best cruise altitude, fuel, descent range | B4-5 |
+| Descent | max range or penetration, initial and final altitude | range, fuel, time, descent speed | B6-1, B6-2 |
+| Engine out | KIAS, initial and final altitude | time, distance | B6-3 |
+
+"Worse" for the new outputs, extending the table in 5.2:
+
+| Output | Worse means |
+| --- | --- |
+| Fuel (climbout, climb, cruise, descent, short range), fuel flow | higher |
+| Time and distance used (climbout, climb) | higher |
+| Range, time available (cruise distance for a fuel, diversion range, loiter time, descent range and time, engine-out time and distance), specific range | lower |
+| Ceilings | lower |
+| Optimum altitude, optimum Mach, best cruise altitude, schedule speeds (KTAS of Vmin, Vmax, maximum endurance, maximum range; climb and descent speeds) | exact only: a speed or altitude to fly has no worse direction |
+
+New steps: altitude 100 ft (as pressure altitude), temperature deviation 1 °C, Mach 0.01, KTAS and KIAS 1 kt, fuel
+10 lb, fuel flow 10 lb/h, specific range 0.001 nm/lb, time 0.1 min, distance 0.1 nm, bank angle 1°.
+
+### 2.4 Rules for the new figure kinds
+
+- **Tables are read by linear interpolation between the printed neighbours, in every dimension** (ADR 0176, decided
+  by the human on 6 Dec 2026; it amends 5.1's "no interpolation unless the manual says so", which was written for
+  B1-1's store tables and still holds for them). The cruise,
+  diversion and short-range tables are printed on a grid of numbers a pilot interpolates between; read only at printed
+  keys they would answer almost no real input. A new reader `read/grid.ts` does multilinear interpolation over any
+  number of numeric keys. **One exception:** where a neighbour table's printed gross weights end before the input
+  (at sea level DI 0 ends at 34,000 lb, DI 50 at 40,000 lb), that table is extrapolated linearly from its last two
+  printed cells along gross weight, by at most one printed step (2,000 lb), and the result says so for the figure view
+  and the Limitations page. Everything else outside the printed cells (beyond that step, a blank on any other key such
+  as a KTAS below Vmin or beyond MIL thrust, outside the printed key range) is `OutOfChart`. `tableCell` stays for B1-1.
+- **Temperature in B4-3** follows the page's text: the factor at +20 or −20 °C is applied in proportion to the
+  deviation ("ratio the difference"), on the KTAS rows to fuel flow, on the schedule rows to KTAS and fuel flow. The
+  deviation is the outside air temperature minus the standard day temperature at the altitude (the formula of the
+  standard atmosphere, B1-5's table as its test).
+- **B4-2 and B4-3 sheet 1 are computed, not extracted** (the human did not object, 6 Dec 2026): both charts draw an
+  identity (KTAS = Mach × speed of sound at the temperature; fuel flow = KTAS / specific range; effective GW =
+  GW / cos(bank)). Their sample problems are the tests. They are figure functions like the others (`b4-2.ts`,
+  `b4-3-bank.ts`), so the figure view still opens the page.
+- **B4-4 is for DI 55 only:** the block computes for any loadout and always shows the page's conditions (DI 55,
+  standard day, no reserve) as its grey condition line. The wind and destination elevation notes are applied as
+  printed (4.0 % range gain per 10 kt tailwind, 2.5 % loss per 10 kt headwind, 2.0 nm less descent distance per
+  1,000 ft of destination elevation), wind in proportion.
+- **Climb lines (B3-4, B3-5):** a typed final altitude and "optimum altitude" read the solid drag index lines; "ceiling"
+  reads the dashed ceiling lines, as the page says ("To obtain data for climb to cruise ceiling, use the dashed cruise
+  ceiling drag index lines"). A typed altitude above where the solid lines end is out of chart.
+- **Open for plan 2's design:** which gross weight each block starts from (section I has a takeoff and a landing GW;
+  typed per block, or carried from the earlier blocks), and whether the performance page shares the TOLD page's
+  section I or has its own.
+- **B6-3's drag index note** is applied as printed: time and distance 1 % less per 10 DI.
+
+### 2.5 Definition of done
+
+- [ ] Every figure in 2.1 extracted (or computed, B4-2 and B4-3 sheet 1) and passing the extractor's asserts and
+      `data:check`.
+- [ ] Every sample problem in Parts 3, 4 and 6 passes within 2 % (errata applied); the hand-read checkpoints within
+      their tolerance.
+- [ ] Core tests green, 90 % line coverage on `src/core/`.
+- [ ] Mockup approved and the design check of 10.3 passed; the page matches it in light and dark.
+- [ ] Smoke spec extended (one calculation per Part) and green.
+- [ ] Limitations page extended; deployed; data and app version visible; `perf/README.md` current.
+
+### 2.6 Plan 1: data and figure functions
+
+**Scope.** One spec per data file, as in step 1:
+
+- Charts (13 specs): `B3-1`, `B3-2.sh1`, `B3-2.sh2`, `B3-3`, `B3-4.sh1`, `B3-4.sh2`, `B3-5.sh1`, `B3-5.sh2`, `B4-1`,
+  `B6-1.sh1`, `B6-1.sh2`, `B6-2`, `B6-3`.
+- Tables (15 specs): `B4-3.<altitude>` (11, each the 4 or 5 pages of one altitude), `B4-4.sh1` to `.sh4`, `B4-5.sh1`,
+  `B4-5.sh2`.
+- Table-like parts of chart pages (B3-3's optimum Mach, the climb and descent schedules) are `table` panels of their
+  chart's spec.
+
+**Extractor and schema.**
+
+1. **A `grid` panel type** for numeric tables: its keys (quantity, unit and the printed values, in order) and its
+   cells (number or null), plus named extra rows (Vmin, maximum range, …) keyed the same way. The extractor parses
+   thousands separators and the blank markers, asserts the key values against the spec, the cell count per row, and
+   per table a physics direction where one holds (fuel flow rises with GW at a fixed KTAS). Plan 1 decides whether a
+   grid is a new type or a `table` with numeric keys.
+2. **One layout, many pages.** The 50 B4-3 pages share two table layouts (top and bottom table). A spec names its pages
+   and the DI of each table; the column and row geometry is declared once and the extractor asserts each page's
+   printed rules against it, so a page that differs fails loudly instead of being read wrong.
+3. **Curve families with two line styles** (B3-4 and B3-5: solid altitude lines to cruise altitude, dashed lines to
+   the cruise ceiling) and **labels along lines** (B4-1's Mach numbers): plan 1 reads the pages and decides the form,
+   as plan 1 of step 1 did with its evidence file.
+4. A full re-extraction leaves every step 1 data file byte-identical.
+
+**Validation.** Samples within 2 %; hand-read checkpoints for B3-2 (both sheets), B3-5 (both sheets) and B4-5 sheet 2,
+read by a reviewer agent from 300 dpi renders before their lane runs, in `extraction/checkpoints/` as in 1.6; the grid
+reader's edges (on a key, between keys, beside a blank, outside) as building-block tests; every figure's
+`OutOfChart` below and above each input.
+
+**Process.** As in 1.6: lanes in their own worktrees off `perf-step2`, at most 4 agents including a questioner, all
+on Opus; the supervisor runs the gates and merges; the manifest is never edited by hand. Proposed tasks: 1 grid type,
+shared layouts and the grid reader; 2 checkpoints; 3 B4-3; 4 B4-4 and B4-5; 5 B3-1, B3-2, B3-3; 6 B3-4, B3-5; 7 B4-1,
+B4-2, B4-3 sheet 1, B6-1, B6-2, B6-3; 8 close-out (full re-extraction, gates, 2.1 status, README, handoff).
 
 ## Step 3: Flight plan, fuel and airfields
 
