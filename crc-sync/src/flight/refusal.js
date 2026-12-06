@@ -1,0 +1,48 @@
+'use strict';
+
+// The refusals of the flight machines (docs/wip/DES-STATE-MODEL.md §5-§7; STATE-MODEL-PLAN-S1 Task 1). A transition,
+// a writer rule, an effect or the engine answers a refusal instead of a new fact; nothing is applied. The list is
+// closed: a new code is added here and in tests/flight-kit.test.mjs together, nowhere else.
+
+const CODES = [
+  // the engine (DES §5.1 versions, §5.9 life)
+  'STALE_FACT', 'UNKNOWN_SUBJECT', 'SUBJECT_ENDED', 'UNKNOWN_FACT', 'UNKNOWN_KIND', 'BAD_TRANSITION', 'BAD_ARGS',
+  // authority and handoffs (DES §5.2 control, §5.6, H205)
+  'NOT_WRITER', 'NOBODY_HOLDS_CONTROL', 'OFFERED_ACCEPT_FIRST', 'RECEIVER_APPROVAL_NEEDED',
+  // the grammar (DES §5.7, §7)
+  'UNKNOWN_TOKEN', 'AMBIGUOUS_TOKEN', 'UNKNOWN_POSITION', 'UNKNOWN_FIX',
+  // routes and choices: never a first match (DES §2 anti-goals)
+  'CHOOSE', 'NO_ROUTE',
+  // requests (DES §5.4)
+  'REQUEST_CLOSED', 'NOT_ADDRESSEE', 'NOT_PROPOSER',
+  // the runway (3-9-4, 3-10-5, 3-10-10)
+  'LUAW_CONFLICT', 'LANDING_CONFLICT', 'LOW_APPROACH_OVER_LUAW', 'SECOND_LUAW', 'LUAW_NIGHT_INTERSECTION', 'LUAW_NOT_VISIBLE',
+  // instructions (5-7-1 d, 4-7-4, 7-3-1, 7-5-1, 4-6-1 c, 4-3-4 a)
+  'SPEED_INSIDE_5NM', 'FREQ_CHANGE_RESTRICTED', 'OTP_NOT_IFR', 'OTP_CLASS_A', 'SVFR_OUTSIDE_SURFACE_AREA', 'HOLD_NEEDS_EFC',
+  'RELEASE_NOT_STATED',
+  // undo and the effect depth guard (DES §5.3, §7)
+  'NOT_UNDOABLE', 'UNDO_SUPERSEDED', 'EFFECT_LOOP',
+];
+
+/** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */
+const REFUSALS = Object.freeze(Object.fromEntries(CODES.map(c => [c, c])));
+
+/**
+ * A refusal: `{ refusal: code, ...extra }` (extra: `detail`, `by`, `candidates`, ...).
+ * @param {string} code one of REFUSALS
+ * @param {object} [extra]
+ * @returns {{ refusal: string }}
+ * @throws on a code not in REFUSALS, or an `extra` that names its own `refusal` (a programming error, never an answer)
+ */
+function refuse(code, extra) {
+  if (!Object.hasOwn(REFUSALS, code)) throw new Error(`refuse: unknown refusal code ${code}`);
+  if (extra && Object.hasOwn(extra, 'refusal')) throw new Error(`refuse ${code}: extra may not carry its own refusal`);
+  return { refusal: code, ...extra };
+}
+
+/** @returns {boolean} true when `x` is a refusal with a known code. */
+function isRefusal(x) {
+  return x !== null && typeof x === 'object' && typeof x.refusal === 'string' && Object.hasOwn(REFUSALS, x.refusal);
+}
+
+module.exports = { REFUSALS, refuse, isRefusal };
