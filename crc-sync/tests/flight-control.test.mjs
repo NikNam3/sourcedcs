@@ -117,10 +117,17 @@ test('route pick (DES §6.4, H205, H212, H213; questions.md Q18)', () => {
     ['H212', { from: 'LC', to: 'PAR' }, { refusal: 'NO_ROUTE' }],
     ['DES §6.4 when', { from: 'LC', to: 'AP', when: 'SFA' }, { refusal: 'NO_ROUTE' }],
     ['H213', { from: 'LC', to: 'LSO', lookups: withLso }, { route: LSO_ROUTE }],
-    ['DES §2 anti-goals', { from: 'LC', to: 'AP', lookups: twoPlain },
-      { refusal: 'CHOOSE', candidates: ['AP at AIRBORNE', 'AP at CHECK_IN'] }],
-    ['DES §6.4 (a lone route with a when is still the route)', { from: 'X', to: 'Y', lookups: fixtureLookups({ routes: () => [
-      { from: 'X', to: 'Y', flow: 'inbound', when: 'SFA' }] }) }, { route: { from: 'X', to: 'Y', flow: 'inbound', when: 'SFA' } }],
+    ['DES §2 anti-goals; mid review B9 (the receiver word: start-up must refuse such a file)',
+      { from: 'LC', to: 'AP', lookups: twoPlain }, { refusal: 'CHOOSE', candidates: ['AP'] }],
+    ['DES §6.4 when; ruling M7 (no plain route: choose the when, never pick it)', { from: 'X', to: 'Y',
+      lookups: fixtureLookups({ routes: () => [{ from: 'X', to: 'Y', flow: 'inbound', when: 'SFA' }] }) },
+      { refusal: 'CHOOSE', candidates: ['SFA'] }],
+    ['DES §6.4 when; ruling M7 (the typed words)', { from: 'X', to: 'Y', lookups: fixtureLookups({ routes: () => [
+      { from: 'X', to: 'Y', flow: 'inbound', when: 'SFA' }, { from: 'X', to: 'Y', flow: 'inbound', when: 'GO_AROUND' }] }) },
+      { refusal: 'CHOOSE', candidates: ['SFA', 'GA'] }],
+    ['DES §6.4 when; AIM 5-4-21, Q15 (a missed approach goes back like a go-around; mid review B7)',
+      { from: 'LC', to: 'AP', flight: { facts: { lateral: { state: 'MISSED_APPROACH', values: {}, version: 0 } } } },
+      { route: route('LC', 'AP', 'GO_AROUND') }],
   ];
   for (const [cite, { lookups, ...args }, want] of rows) {
     const got = pickRoute({ ...args, flight: args.flight ?? null }, ctx(lookups));

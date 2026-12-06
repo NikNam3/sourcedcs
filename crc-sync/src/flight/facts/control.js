@@ -16,6 +16,7 @@ const { refuse } = require('../refusal.js');
 const { keysProblem, textOrNull, numberOrNull, firstProblem } = require('./values-check.js');
 const { triggerProblem } = require('../control-triggers.js');
 const { pickRoute, knownReceiver } = require('../route-pick.js');
+const { subjectFlight, subjectTrack } = require('../read-subject.js');
 
 const STATES = ['NONE', 'HELD', 'TRANSFER_AGREED'];
 const KEYS = ['holder', 'receiving', 'route', 'trigger', 'restrictions', 'released', 'altAtAgree', 'movedVia', 'outside'];
@@ -48,7 +49,7 @@ function offer(fact, args, ctx) {
   const from = fact.values.holder;
   if (args.to === from) return refuse('BAD_ARGS', { detail: `${args.to} already holds control` });
   if (!knownReceiver(ctx.lookups, from, args.to)) return refuse('UNKNOWN_POSITION', { detail: String(args.to) });
-  const picked = pickRoute({ from, to: args.to, when: args.when, flight: ctx.world.flights[ctx.subjectId] ?? null }, ctx);
+  const picked = pickRoute({ from, to: args.to, when: args.when, flight: subjectFlight(ctx) }, ctx);
   return picked.refusal ? picked : { state: 'HELD', values: fact.values };
 }
 
@@ -65,7 +66,7 @@ function agree(fact, args, ctx) {
     ?? (args.route !== null && !isPlain(args.route) ? refuse('BAD_ARGS', { detail: 'route is not a route' }) : null)
     ?? (args.altFt !== undefined && !Number.isFinite(args.altFt) ? refuse('BAD_ARGS', { detail: 'altFt is not a number' }) : null);
   if (bad) return bad;
-  const trackAlt = ctx.lookups.track(ctx.subjectId)?.altFt;
+  const trackAlt = subjectTrack(ctx)?.altFt;
   return { state: 'TRANSFER_AGREED', values: { ...fact.values, receiving: { ...args.receiving }, route: args.route,
     trigger: args.trigger, restrictions: args.restrictions ?? null, released: args.released ?? false,
     altAtAgree: args.altFt ?? (Number.isFinite(trackAlt) ? trackAlt : null) } };

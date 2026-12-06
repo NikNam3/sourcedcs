@@ -16,13 +16,14 @@ const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { keysProblem, oneOfOrNull, textOrNull, numberOrNull, firstProblem } = require('./values-check.js');
 const A = require('./clearance-args.js');
+const { subjectFact, subjectTrack } = require('../read-subject.js');
 
 const STATES = ['NONE', 'CLEARED', 'HOLD_FOR_RELEASE', 'RELEASED', 'VOID_PASSED'];
 const KEYS = ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt',
   'voidAt', 'expectedDelay', 'restrictions', 'runwayEnd'];
 const EMPTY = Object.freeze(Object.fromEntries(KEYS.map(k => [k, k === 'asFiled' ? false : null])));
 const RELEASES = ['REL', 'HFR'];
-/** Surface states on the ground (Task 6's names); any other surface state is in the air. */
+/** Surface states on the ground: a copy of surface.js's GROUND, which that module does not export (mid review B10). */
 const GROUND = ['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED'];
 
 const notFrom = (fact, states, kind) => (states.includes(fact.state) ? null : refuse('BAD_TRANSITION', { detail: `${kind} from ${fact.state}` }));
@@ -33,14 +34,21 @@ function towered(ctx) {
   return field !== null && field !== undefined && ctx.lookups.towered(field) === true;
 }
 
-/** The release stated in `clear`, checked against the field (4-3-4, H202). */
+/**
+ * The release stated in `clear`, checked against the field (4-3-4, H202). At a towered field nothing of the release
+ * is typed into the clearance, not even a void time (4-3-4 f: void times are for fields without an operating tower;
+ * the release owner's `released` would overwrite it, mid review B5).
+ */
 function releaseProblem(args, ctx) {
-  const { release, releaseAt } = args;
+  const { release, releaseAt, voidAt } = args;
   if (release !== undefined && !RELEASES.includes(release)) return refuse('BAD_ARGS', { detail: `release ${release} is not REL or HFR` });
   if (release === 'HFR' && releaseAt !== undefined) return refuse('BAD_ARGS', { detail: 'hold for release with a release time' });
-  const stated = release !== undefined || releaseAt !== undefined;
-  if (towered(ctx)) return stated ? refuse('BAD_ARGS', { detail: 'at a towered field the release is the release owner\'s (H202)' }) : null;
-  return stated ? null : refuse('RELEASE_NOT_STATED', { detail: 'a field without an operating tower: REL, HFR or a release time (4-3-4)' });
+  if (towered(ctx)) {
+    return release !== undefined || releaseAt !== undefined || voidAt !== undefined
+      ? refuse('BAD_ARGS', { detail: 'at a towered field the release and its times are the release owner\'s (H202, 4-3-4 f)' }) : null;
+  }
+  return release !== undefined || releaseAt !== undefined ? null
+    : refuse('RELEASE_NOT_STATED', { detail: 'a field without an operating tower: REL, HFR or a release time (4-3-4)' });
 }
 
 function clear(fact, args, ctx) {
@@ -97,9 +105,9 @@ function holdRelease(fact, args) {
 
 /** The flight is shown in the air: its surface fact off the ground, or its track airborne (unknown proves nothing). */
 function airborne(ctx) {
-  const surface = ctx.world.flights[ctx.subjectId]?.facts?.surface;
+  const surface = subjectFact(ctx, 'surface');
   if (surface && !GROUND.includes(surface.state)) return true;
-  return ctx.lookups.track(ctx.subjectId)?.airborne === true;
+  return subjectTrack(ctx)?.airborne === true;
 }
 
 function voidPassed(fact, args, ctx) {

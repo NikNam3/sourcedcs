@@ -66,6 +66,7 @@ test('rules: the grammar', (t) => {
     ['7-5-1', 'svfr', { kind: 'svfr', args: {} }],
     ['local (IFR cancel; AIM 5-1-15)', 'CXL', { kind: 'vfr', args: { reason: 'cancel' } }],
     ['local (reported initial; 3-10-12 d)', 'INIT', { kind: 'vfr', args: { reason: 'initial' } }],
+    ['local (climb to VFR authorised, 7-5-6)', 'VFR', { kind: 'vfr', args: { reason: 'leftSurfaceArea' } }],
     ['local', 'IFR NOW', 'BAD_ARGS'],
   ]);
   assert.equal(rulesGrammar.fact, 'rules');
