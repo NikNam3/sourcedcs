@@ -14,6 +14,9 @@ const FLIGHT_FACTS = registry('flight', [
   require('./vfr-service.js'),
   require('./emergency.js'),
   require('./clearance.js'),
+  require('./radar-id.js'),
+  require('./frequency.js'),
+  require('./control.js'),
 ]);
 
 const PLACE_FACTS = registry('place', [
