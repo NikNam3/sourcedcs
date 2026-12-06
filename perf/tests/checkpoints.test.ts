@@ -90,6 +90,15 @@ describe('loadCheckpoints', () => {
     );
   });
 
+  test('a boolean input is a flag; a string input throws naming the key', () => {
+    const flagged = loadCheckpoints(dirWith('flag', GOOD.replace('slope_pct: 0}', 'slope_pct: 0, to_ceiling: true}')));
+    assert.equal(flagged.get('X1-3')?.[0]?.inputs.to_ceiling, true);
+    assert.throws(
+      () => loadCheckpoints(dirWith('string-input', GOOD.replace('8000', 'long'))),
+      /X1-3\.yaml.*runway_ft/,
+    );
+  });
+
   test('a source other than hand throws naming the file', () => {
     assert.throws(
       () => loadCheckpoints(dirWith('source', GOOD.replace('source: hand', 'source: extractor'))),

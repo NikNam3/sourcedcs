@@ -14,8 +14,8 @@ import { parse } from 'yaml';
 import { exactKeys, isFiniteNumber, isRecord } from './specs.ts';
 
 interface CheckpointBase {
-  /** Sample-runner input keys (`takeoff_factor`, `gross_weight_lb`, …). */
-  inputs: Record<string, number>;
+  /** Sample-runner input keys (`takeoff_factor`, `gross_weight_lb`, …): numbers, and flags (`to_ceiling`) as booleans. */
+  inputs: Record<string, number | boolean>;
   /** Sample-runner output keys (`refusal_rcr23_kias`, …). */
   expected: Record<string, number>;
   source: 'hand';
@@ -52,6 +52,17 @@ function numbers(value: unknown, where: string): Record<string, number> {
   return out;
 }
 
+function inputsOf(value: unknown, where: string): Record<string, number | boolean> {
+  if (!isRecord(value) || Object.keys(value).length === 0) throw new Error(`${where} is not a non-empty mapping`);
+  const out: Record<string, number | boolean> = {};
+  for (const [key, v] of Object.entries(value)) {
+    if (!isFiniteNumber(v) && typeof v !== 'boolean')
+      throw new Error(`${where}.${key} is not a finite number or a boolean`);
+    out[key] = v;
+  }
+  return out;
+}
+
 function checkpointOf(value: unknown, where: string): Checkpoint {
   if (!isRecord(value)) throw new Error(`${where}: not a mapping`);
   const tolerances = TOLERANCE_KEYS.filter((key) => key in value);
@@ -72,7 +83,7 @@ function checkpointOf(value: unknown, where: string): Checkpoint {
     throw new Error(`${where}: date is not YYYY-MM-DD`);
   }
   const base: CheckpointBase = {
-    inputs: numbers(value.inputs, `${where}: inputs`),
+    inputs: inputsOf(value.inputs, `${where}: inputs`),
     expected: numbers(value.expected, `${where}: expected`),
     source,
     read_by: readBy,
