@@ -2,7 +2,8 @@
  * Reads the hand-read checkpoints (`extraction/checkpoints/<spec id>.yaml`): for a chart with no sample problem,
  * values a person read off the printed page, each with the tolerance of that reading. The file name is the spec id;
  * each file is a non-empty list of checkpoints in the format below, and any other key, a missing key or a
- * non-finite number throws naming the file.
+ * non-finite number throws naming the file. A checkpoint carries exactly one tolerance: `tolerance_kias` (step 1's
+ * files, in kt) or `tolerance` (absolute, in the unit of the expected key).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,23 +13,34 @@ import { parse } from 'yaml';
 
 import { exactKeys, isFiniteNumber, isRecord } from './specs.ts';
 
-export interface Checkpoint {
+interface CheckpointBase {
   /** Sample-runner input keys (`takeoff_factor`, `gross_weight_lb`, …). */
   inputs: Record<string, number>;
   /** Sample-runner output keys (`refusal_rcr23_kias`, …). */
   expected: Record<string, number>;
-  /** How far the computed value may lie from `expected`, in kt. */
-  tolerance_kias: number;
   source: 'hand';
   read_by: string;
   /** YYYY-MM-DD. */
   date: string;
 }
 
+export type Checkpoint = CheckpointBase &
+  (
+    | {
+        /** How far the computed value may lie from `expected`, in kt (step 1's files). */
+        tolerance_kias: number;
+      }
+    | {
+        /** How far the computed value may lie from `expected`, in the expected key's own unit. */
+        tolerance: number;
+      }
+  );
+
 /** `perf/extraction/checkpoints/`, from this file rather than the working directory (R14). */
 export const CHECKPOINTS_DIR = fileURLToPath(new URL('../../extraction/checkpoints/', import.meta.url));
 
-const KEYS = ['inputs', 'expected', 'tolerance_kias', 'source', 'read_by', 'date'] as const;
+const KEYS = ['inputs', 'expected', 'source', 'read_by', 'date'] as const;
+const TOLERANCE_KEYS = ['tolerance_kias', 'tolerance'] as const;
 
 function numbers(value: unknown, where: string): Record<string, number> {
   if (!isRecord(value) || Object.keys(value).length === 0) throw new Error(`${where} is not a non-empty mapping`);
@@ -42,10 +54,16 @@ function numbers(value: unknown, where: string): Record<string, number> {
 
 function checkpointOf(value: unknown, where: string): Checkpoint {
   if (!isRecord(value)) throw new Error(`${where}: not a mapping`);
-  exactKeys(value, KEYS, where);
-  const { tolerance_kias: tolerance, source, read_by: readBy, date } = value;
+  const tolerances = TOLERANCE_KEYS.filter((key) => key in value);
+  const [toleranceKey] = tolerances;
+  if (toleranceKey === undefined || tolerances.length > 1) {
+    throw new Error(`${where}: needs exactly one of tolerance_kias and tolerance`);
+  }
+  exactKeys(value, [...KEYS, toleranceKey], where);
+  const { source, read_by: readBy, date } = value;
+  const tolerance = value[toleranceKey];
   if (!isFiniteNumber(tolerance) || tolerance <= 0) {
-    throw new Error(`${where}: tolerance_kias is not a positive finite number`);
+    throw new Error(`${where}: ${toleranceKey} is not a positive finite number`);
   }
   if (source !== 'hand') throw new Error(`${where}: source is not hand`);
   if (typeof readBy !== 'string' || readBy.trim() === '')
@@ -53,14 +71,25 @@ function checkpointOf(value: unknown, where: string): Checkpoint {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new Error(`${where}: date is not YYYY-MM-DD`);
   }
-  return {
+  const base: CheckpointBase = {
     inputs: numbers(value.inputs, `${where}: inputs`),
     expected: numbers(value.expected, `${where}: expected`),
-    tolerance_kias: tolerance,
     source,
     read_by: readBy,
     date,
   };
+  return toleranceKey === 'tolerance_kias' ? { ...base, tolerance_kias: tolerance } : { ...base, tolerance };
+}
+
+/**
+ * Whether `value` lies within the checkpoint's tolerance of its expected `key` (float noise on a decimal bound
+ * allowed, as in `sampleWithin`); a key it does not expect throws.
+ */
+export function checkpointWithin(checkpoint: Checkpoint, key: string, value: number): boolean {
+  if (!Object.hasOwn(checkpoint.expected, key)) throw new Error(`the checkpoint expects no ${key}`);
+  const expected = checkpoint.expected[key] ?? NaN;
+  const tolerance = 'tolerance' in checkpoint ? checkpoint.tolerance : checkpoint.tolerance_kias;
+  return Math.abs(value - expected) <= tolerance + 1e-9 * Math.max(1, Math.abs(expected));
 }
 
 /**

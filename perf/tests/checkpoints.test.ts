@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { loadCheckpoints } from './helpers/checkpoints.ts';
+import { checkpointWithin, loadCheckpoints } from './helpers/checkpoints.ts';
 import { DATASET_DIR } from './helpers/data.ts';
 import { SAMPLE_RUNNERS } from './helpers/sample-runners.ts';
 
@@ -106,6 +106,43 @@ describe('loadCheckpoints', () => {
     assert.throws(() => loadCheckpoints(dirWith('empty', '[]\n')), /X1-3\.yaml.*list/);
   });
 
+  test('a checkpoint with both tolerance and tolerance_kias, or neither, throws naming the file', () => {
+    assert.throws(
+      () => loadCheckpoints(dirWith('both', GOOD.replace('tolerance_kias: 2', 'tolerance_kias: 2\n  tolerance: 2'))),
+      /X1-3\.yaml.*tolerance/,
+    );
+    assert.throws(
+      () => loadCheckpoints(dirWith('neither', GOOD.replace(/ {2}tolerance_kias.*\n/, ''))),
+      /X1-3\.yaml.*tolerance/,
+    );
+  });
+
+  test('a tolerance that is not a positive finite number throws naming the file', () => {
+    assert.throws(
+      () => loadCheckpoints(dirWith('tolerance-zero', GOOD.replace('tolerance_kias: 2', 'tolerance: 0'))),
+      /X1-3\.yaml.*tolerance/,
+    );
+  });
+
+  test("a checkpoint with tolerance is read and checked against it, in the key's own unit", () => {
+    const [checkpoint] =
+      loadCheckpoints(dirWith('tolerance', GOOD.replace('tolerance_kias: 2', 'tolerance: 0.5'))).get('X1-3') ?? [];
+    assert.ok(checkpoint !== undefined && 'tolerance' in checkpoint);
+    assert.equal(checkpoint.tolerance, 0.5);
+    assert.equal('tolerance_kias' in checkpoint, false);
+    assert.equal(checkpointWithin(checkpoint, 'refusal_rcr23_kias', 131.5), true);
+    assert.equal(checkpointWithin(checkpoint, 'refusal_rcr23_kias', 130.5), true);
+    assert.equal(checkpointWithin(checkpoint, 'refusal_rcr23_kias', 131.6), false);
+  });
+
+  test('a checkpoint with tolerance_kias is checked against it', () => {
+    const [checkpoint] = loadCheckpoints(fixture('checkpoints')).get('X1-2') ?? [];
+    assert.ok(checkpoint !== undefined);
+    assert.equal(checkpointWithin(checkpoint, 'refusal_rcr23_kias', 133), true);
+    assert.equal(checkpointWithin(checkpoint, 'refusal_rcr23_kias', 133.1), false);
+    assert.throws(() => checkpointWithin(checkpoint, 'refusal_kias', 131), /refusal_kias/);
+  });
+
   test('a missing directory gives no checkpoints', () => {
     assert.equal(loadCheckpoints(join(scratch, 'no-such-dir')).size, 0);
   });
@@ -127,9 +164,11 @@ describe('hand-read checkpoints', () => {
           assert.ok(read !== undefined, `${id} runner has no output ${key}`);
           assert.ok(read.ok, `${id} ${key}: ${read.ok ? '' : JSON.stringify(read.error)}`);
           t.diagnostic(`${key}: ${read.value.toFixed(2)} vs ${String(expected)} (read by ${checkpoint.read_by})`);
+          const bound =
+            'tolerance' in checkpoint ? String(checkpoint.tolerance) : `${String(checkpoint.tolerance_kias)} kt`;
           assert.ok(
-            Math.abs(read.value - expected) <= checkpoint.tolerance_kias,
-            `${id} ${key}: ${String(read.value)} is more than ${String(checkpoint.tolerance_kias)} kt from ${String(expected)}`,
+            checkpointWithin(checkpoint, key, read.value),
+            `${id} ${key}: ${String(read.value)} is more than ${bound} from ${String(expected)}`,
           );
         }
       });
