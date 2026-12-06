@@ -11,6 +11,7 @@ export const ROLES = Object.freeze({
   CD: 'CD',
   GC: 'GC',
   LC: 'LC',
+  LOCAL_ASSIST: 'LOCAL_ASSIST',
   AP: 'AP',
   PAR: 'PAR',
   CTR: 'CTR',

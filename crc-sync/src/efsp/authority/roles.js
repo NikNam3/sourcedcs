@@ -16,6 +16,8 @@ const ROLES = Object.freeze({
   CD: 'CD',
   GC: 'GC',
   LC: 'LC',
+  // 7210.3 local assist / local monitor: a second LUAW on one runway by day only while it is staffed (7110.65 3-9-4).
+  LOCAL_ASSIST: 'LOCAL_ASSIST',
   AP: 'AP',
   PAR: 'PAR',
   CTR: 'CTR',
