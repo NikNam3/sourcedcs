@@ -68,7 +68,7 @@ panels:
     input: temperature_deviation
     output: fuel
     baseline: 0
-    families: {inc: rises, dec: falls}   # AIR TEMP INC dashed, DEC solid; input |deviation|
+    families: {inc: {direction: rises, stroke: dashed, max_dash_pt: 16}, dec: {direction: falls, stroke: solid, zero_edge: true}}
     count: {inc: 10, dec: 9}
   - id: schedule.airspeed
     type: declared_grid
