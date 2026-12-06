@@ -50,6 +50,14 @@ export const STEPS = Object.freeze({
   takeoffFactor: 0.01,
   speedKt: 1,
   distanceFt: 10,
+  altitudeFt: 100,
+  machNumber: 0.01,
+  fuelLb: 10,
+  fuelFlowLbPerHr: 10,
+  specificRangeNmPerLb: 0.001,
+  timeMin: 0.1,
+  distanceNm: 0.1,
+  bankDeg: 1,
 } as const);
 
 export interface ChainRun<K extends string, S> {

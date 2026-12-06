@@ -18,7 +18,7 @@ function edgeOf(fig: FigureFile, name: string): { edge: Edge; at: number } | nul
   if (edge === undefined) return null;
   const values: number[] = [];
   for (const p of fig.panels) {
-    if (p.type === 'table' || p.type === 'scale_pair' || !Object.hasOwn(p.axes, name)) continue;
+    if (p.type === 'table' || p.type === 'grid' || p.type === 'scale_pair' || !Object.hasOwn(p.axes, name)) continue;
     const frame = Object.hasOwn(frames.panels, p.id) ? frames.panels[p.id] : undefined;
     if (frame === undefined) continue;
     values.push(

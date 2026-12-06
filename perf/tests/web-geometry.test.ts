@@ -178,4 +178,11 @@ describe('markRuns on the other figures', () => {
   test('a mark of another figure throws', () => {
     assert.throws(() => markRuns(fig('B2-3'), marksOf(SAMPLE, 'mil', 'B2-1')));
   });
+
+  test('a grid mark draws nothing until the figure view lays it out (plan 3)', () => {
+    const b23 = fig('B2-3');
+    const marks = marksOf(SAMPLE, 'mil', 'B2-3');
+    const grid = { kind: 'grid', figure: 'B2-3', panel: 'none', at: {}, extrapolated: false } as const;
+    assert.deepEqual(markRuns(b23, [...marks, grid]), markRuns(b23, marks));
+  });
 });

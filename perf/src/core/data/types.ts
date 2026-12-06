@@ -7,7 +7,7 @@
  * The chart data the extractor writes and the TOLD core reads: one FigureFile per figure sheet and one Manifest per dataset. data:check validates each file against FigureFile or Manifest; types:gen turns the definitions into src/core/data/types.ts.
  */
 export type ChartData = FigureFile | Manifest;
-export type Panel = CurveFamily | SingleCurve | GuidelinePanel | ScalePair | Table | LimitLine;
+export type Panel = CurveFamily | SingleCurve | GuidelinePanel | ScalePair | Table | LimitLine | Grid;
 /**
  * [input, output], both in chart units.
  *
@@ -188,6 +188,36 @@ export interface LimitLine {
   axes: {
     [k: string]: Transform;
   };
+}
+/**
+ * A printed number table read by multilinear interpolation (ADR 0176): one value, of the quantity `value`, per combination of the keys' printed values.
+ */
+export interface Grid {
+  id: string;
+  type: 'grid';
+  /**
+   * Outer to inner; [] for a single printed value.
+   */
+  keys: GridKey[];
+  value: Quantity;
+  /**
+   * Row-major over keys (the last key varies fastest); null where the table prints no value. data:check asserts the length: the product of the key lengths, 1 for keys [].
+   */
+  cells: (number | null)[];
+}
+/**
+ * One key of a grid: a quantity and its printed values. data:check asserts the values strictly ascending.
+ */
+export interface GridKey {
+  name: string;
+  /**
+   * "" when dimensionless.
+   */
+  unit: string;
+  /**
+   * @minItems 1
+   */
+  values: [number, ...number[]];
 }
 /**
  * perf/data/<dataset>/manifest.json.

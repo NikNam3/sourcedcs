@@ -108,7 +108,8 @@
         { "$ref": "#/definitions/GuidelinePanel" },
         { "$ref": "#/definitions/ScalePair" },
         { "$ref": "#/definitions/Table" },
-        { "$ref": "#/definitions/LimitLine" }
+        { "$ref": "#/definitions/LimitLine" },
+        { "$ref": "#/definitions/Grid" }
       ]
     },
     "CurveFamily": {
@@ -260,6 +261,40 @@
         }
       },
       "required": ["id", "type", "label", "input", "output", "beyond", "points", "axes"],
+      "additionalProperties": false
+    },
+    "GridKey": {
+      "title": "GridKey",
+      "description": "One key of a grid: a quantity and its printed values. data:check asserts the values strictly ascending.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "unit": { "type": "string", "description": "\"\" when dimensionless." },
+        "values": { "type": "array", "items": { "type": "number" }, "minItems": 1 }
+      },
+      "required": ["name", "unit", "values"],
+      "additionalProperties": false
+    },
+    "Grid": {
+      "title": "Grid",
+      "description": "A printed number table read by multilinear interpolation (ADR 0176): one value, of the quantity `value`, per combination of the keys' printed values.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "grid" },
+        "keys": {
+          "description": "Outer to inner; [] for a single printed value.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/GridKey" }
+        },
+        "value": { "$ref": "#/definitions/Quantity" },
+        "cells": {
+          "description": "Row-major over keys (the last key varies fastest); null where the table prints no value. data:check asserts the length: the product of the key lengths, 1 for keys [].",
+          "type": "array",
+          "items": { "type": ["number", "null"] }
+        }
+      },
+      "required": ["id", "type", "keys", "value", "cells"],
       "additionalProperties": false
     },
     "Manifest": {
