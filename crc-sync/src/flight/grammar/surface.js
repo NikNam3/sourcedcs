@@ -12,23 +12,10 @@
 // that field as `field` (questions.md Q13), so the writer rules can find the movement area's or runway's owner.
 
 const { refuse, isRefusal } = require('../refusal.js');
-const { extraWord, missingWord, tokenKey } = require('./parse-words.js');
+const { noMoreThan, missingWord, grammarOf } = require('./words.js');
 const { entryField, runwayEnd } = require('./runway-token.js');
 
 const LANDING = { L: 'FULL_STOP', TG: 'TOUCH_AND_GO', SG: 'STOP_AND_GO', LA: 'LOW_APPROACH', OPT: 'OPTION' };
-const TOKENS = {
-  taxi: '^TX$',
-  holdShort: '^HS$',
-  luaw: '^LUAW$',
-  takeoff: '^CTO$',
-  cancelTakeoff: '^CXT$',
-  airborne: '^AB$',
-  land: '^(L|TG|SG|LA|OPT)$',
-  continue: '^CONT$',
-  landed: '^LND$',
-  park: '^PRK$',
-};
-const RUNWAY_KINDS = ['holdShort', 'takeoff', 'continue'];
 
 const endOf = (word, ctx) => runwayEnd(word, ctx, entryField);
 
@@ -59,7 +46,7 @@ function luaw(words, ctx) {
     if (!/^@.+$/.test(words[2])) return refuse('BAD_ARGS', { detail: `not an intersection: ${words[2]}` });
     args.intersection = words[2].slice(1);
   }
-  return extraWord(words, 3) || { kind: 'luaw', args };
+  return noMoreThan(words, 3) ?? { kind: 'luaw', args };
 }
 
 function land(words, ctx) {
@@ -70,25 +57,34 @@ function land(words, ctx) {
     if (words[2] !== 'R') return refuse('BAD_ARGS', { detail: `unexpected ${words[2]}` });
     args.restrictedLowApproach = true;
   }
-  return extraWord(words, 3) || { kind: 'land', args };
+  return noMoreThan(words, 3) ?? { kind: 'land', args };
 }
 
-function parse(words, ctx) {
-  const key = tokenKey(TOKENS, words[0]);
-  if (key === null) return refuse('UNKNOWN_TOKEN', { detail: words[0] });
-  if (key === 'taxi') return taxi(words, ctx);
-  if (key === 'luaw') return luaw(words, ctx);
-  if (key === 'land') return land(words, ctx);
-  if (RUNWAY_KINDS.includes(key)) {
-    const missing = missingWord(words, 1, 'runway') || extraWord(words, 2);
-    if (missing) return missing;
-    const end = endOf(words[1], ctx);
-    return isRefusal(end) ? end : { kind: key, args: { runwayEnd: end } };
-  }
-  const extra = extraWord(words, 1);
-  if (extra) return extra;
+/** A kind with one runway token and nothing after it. */
+const withRunway = (kind) => (words, ctx) => {
+  const bad = missingWord(words, 1, 'runway') ?? noMoreThan(words, 2);
+  if (bad) return bad;
+  const end = endOf(words[1], ctx);
+  return isRefusal(end) ? end : { kind, args: { runwayEnd: end } };
+};
+
+/** A one-word kind; it gets the entry's field (questions.md Q13). */
+const withField = (kind) => (words, ctx) => {
+  const bad = noMoreThan(words, 1);
+  if (bad) return bad;
   const field = entryField(ctx);
-  return isRefusal(field) ? field : { kind: key, args: { field } };
-}
+  return isRefusal(field) ? field : { kind, args: { field } };
+};
 
-module.exports = { fact: 'surface', tokens: Object.values(TOKENS), parse };
+module.exports = grammarOf('surface', {
+  '^TX$': taxi,
+  '^HS$': withRunway('holdShort'),
+  '^LUAW$': luaw,
+  '^CTO$': withRunway('takeoff'),
+  '^CXT$': withField('cancelTakeoff'),
+  '^AB$': withField('airborne'),
+  '^(L|TG|SG|LA|OPT)$': land,
+  '^CONT$': withRunway('continue'),
+  '^LND$': withField('landed'),
+  '^PRK$': withField('park'),
+});

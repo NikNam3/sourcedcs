@@ -11,10 +11,13 @@
 // previously issued altitude restrictions, 4-3-2 e note, 4-5-7 note) and keeps `expectAlt` (Q7); speed is another fact
 // and untouched (4-5-7 note: speed restrictions stay). `otp` and `vfrClimb` need the subject's rules fact IFR (a flight
 // whose rules are not shown IFR is refused) and a track proving Class A refuses them (7-1-1; no track, no refusal: Q4 c).
+// A kind given no args that would change nothing (CVIA on a CLIMB_VIA with no top and no crossings) is BAD_TRANSITION
+// (Q4 a: an argument-free re-entry is not a new instruction).
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { subjectFact, subjectTrack } = require('../read-subject.js');
+const { keysProblem, sameValues } = require('./values-check.js');
 
 const STATES = ['ASSIGNED', 'BLOCK', 'CRUISE', 'CLIMB_VIA', 'DESCEND_VIA', 'VFR_ON_TOP', 'VFR_CLIMB_DESCENT', 'PILOT_DISCRETION'];
 const MODES = ['AT', 'AT_OR_ABOVE', 'AT_OR_BELOW'];
@@ -55,7 +58,12 @@ function altitudeKind(state, { required = [], optional = [], from = null, check 
     if (from && !from.includes(fact.state)) return refuse('BAD_TRANSITION', { detail: `${fact.state} -> ${state}` });
     const refusal = check ? check(args, ctx) : null;
     if (refusal) return refusal;
-    return assign(fact, state, args);
+    const next = assign(fact, state, args);
+    // Q4 a: an entry with no args that changes nothing (CVIA on CLIMB_VIA, OTP on VFR_ON_TOP) is not a new instruction
+    if (Object.keys(args).length === 0 && next.state === fact.state && sameValues(next.values, fact.values)) {
+      return refuse('BAD_TRANSITION', { detail: `already ${state}` });
+    }
+    return next;
   };
 }
 
@@ -97,8 +105,8 @@ function expect(fact, args, ctx) {
 
 /** The stored shape (DES §5.9): every key, each of its type, a block only in BLOCK. */
 function check({ state, values: v }) {
-  const keys = Object.keys(v);
-  if (keys.length !== KEYS.length || !KEYS.every(k => keys.includes(k))) return `values keys are ${KEYS.join(' ')}`;
+  const keys = keysProblem(v, KEYS);
+  if (keys) return keys;
   if (v.alt !== null && !isAlt(v.alt)) return 'alt';
   if (state === 'BLOCK') {
     if (v.alt !== null || !isAlt(v.lo) || !isAlt(v.hi) || v.lo >= v.hi) return 'BLOCK has lo < hi and no alt';
@@ -133,8 +141,8 @@ module.exports = defineFact({
     maintain: '4-3-2 e (a bare maintain cancels SID/STAR restrictions; 4-5-7 note)',
     block: 'P/CG BLOCK ALTITUDE',
     cruise: 'P/CG CRUISE',
-    climbVia: '4-3-2',
-    descendVia: '4-5-7 h',
+    climbVia: '4-3-2, 4-5-7 h',
+    descendVia: '4-3-2, 4-5-7 h',
     otp: '7-3-1, AIM 5-5-13; 7-1-1 (not in Class A)',
     vfrClimb: '7-1-2 a; 7-1-1 (not in Class A)',
     pd: '4-5-7 b-e, TBL 2-3-11 PD',

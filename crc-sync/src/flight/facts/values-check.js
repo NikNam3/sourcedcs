@@ -25,7 +25,17 @@ function numberOrNull(name, x) {
   return x === null || Number.isFinite(x) ? null : `${name} is not a number or null`;
 }
 
+/** True when two values are the same data (plain objects, arrays, scalars), key order aside. */
+function sameValues(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  return ka.length === kb.length && ka.every(k => Object.hasOwn(b, k) && sameValues(a[k], b[k]));
+}
+
 /** The first problem of a list of checks, or null. */
 const firstProblem = (...problems) => problems.find(p => p) ?? null;
 
-module.exports = { keysProblem, oneOfOrNull, textOrNull, numberOrNull, firstProblem };
+module.exports = { keysProblem, oneOfOrNull, textOrNull, numberOrNull, sameValues, firstProblem };

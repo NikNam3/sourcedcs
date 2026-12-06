@@ -7,12 +7,14 @@
 //   seq      the landing sequence number (3-8-1), any state but NONE; cleared by a go-around (it re-sequences),
 //            closed traffic and a departure
 //   reports  requested reports, "RP INITIAL", "RX TARSU" (TBL 2-3-12 RP, RX), kept until the flight leaves
-// Rulings: questions.md Q15 (goAround from NONE: an IFR arrival with no pattern goes around too), Q13 (`field` is the
+// Rulings: Ruling M8 (enter from NONE: an arrival is told "enter left downwind" before it is in any pattern, and no
+// entry makes INBOUND), questions.md Q15 (goAround from NONE: an IFR arrival with no pattern goes around too), Q13 (`field` is the
 // argument the grammar adds so the writer rule finds the runway owner), Q4 (an argument-free kind into its own state
 // is BAD_TRANSITION).
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
+const { keysProblem } = require('./values-check.js');
 
 const STATES = ['NONE', 'INBOUND', 'IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC', 'DEPARTING'];
 const LEGS = Object.freeze(['UPWIND', 'CROSSWIND', 'DOWNWIND', 'BASE', 'FINAL', 'INITIAL', 'BREAK', 'HIGHKEY', 'LOWKEY']);
@@ -55,8 +57,8 @@ function report(fact, { report: what }) {
 }
 
 function check({ state, values: v }) {
-  const keys = Object.keys(v);
-  if (keys.length !== 3 || !['leg', 'seq', 'reports'].every(k => keys.includes(k))) return 'values keys are leg seq reports';
+  const keys = keysProblem(v, ['leg', 'seq', 'reports']);
+  if (keys) return keys;
   if (state === 'IN_PATTERN' ? !LEGS.includes(v.leg) : v.leg !== null) return `leg in ${state}`;
   if (v.seq !== null && (state === 'NONE' || !Number.isInteger(v.seq) || v.seq < 1)) return 'seq';
   if (!Array.isArray(v.reports) || !v.reports.every(r => typeof r === 'string' && r)) return 'reports';
@@ -70,7 +72,7 @@ module.exports = defineFact({
   initial: () => ({ state: 'NONE', values: empty() }),
   transitions: {
     inbound: kind([], ['NONE'], to('INBOUND')),
-    enter: kind(['leg'], ['INBOUND', 'CLOSED_TRAFFIC'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
+    enter: kind(['leg'], ['NONE', 'INBOUND', 'CLOSED_TRAFFIC'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
     leg: kind(['leg'], ['IN_PATTERN'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
     sequence: kind(['seq'], NOT_NONE, sequence),
     goAround: kind([], STATES.filter(s => s !== 'GO_AROUND'), to('GO_AROUND')),
