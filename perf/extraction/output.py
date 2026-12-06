@@ -109,7 +109,8 @@ def overlay_png(page, spec, axes, panels):
             inp, out = panel['input']['name'], panel['output']['name']
             declared = specs[panel['id']]['families']
             for fam in sorted(panel['families']):
-                col = DIRECTION_COLOUR[declared[fam]]
+                d = declared[fam]
+                col = DIRECTION_COLOUR[d['direction'] if isinstance(d, dict) else d]   # styled: guides.py
                 for ln in panel['families'][fam]:
                     _polyline(draw, [_xy(panel, inp, out, a, b) for a, b in ln], col)
         elif kind == 'scale_pair':
