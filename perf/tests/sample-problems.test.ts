@@ -86,6 +86,7 @@ test('the specs with sample problems are pinned', () => {
       'B2-6.sh1',
       'B3-1',
       'B3-3',
+      'B4-3.sh37',
       'B4-4.sh1',
       'B4-4.sh3',
       'B4-5.sh1',

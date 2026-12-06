@@ -13,6 +13,7 @@ import { refusalAbDry, refusalAbSnowIcy, refusalAbWet } from '../../src/core/fig
 import { climboutMil } from '../../src/core/figures/b3-1.ts';
 import { climboutMaxAbToAb, climboutMaxAbToMil } from '../../src/core/figures/b3-2.ts';
 import { cruiseCeilings } from '../../src/core/figures/b3-3.ts';
+import { cruiseAtSpeed, cruiseIndex, cruiseSchedule, type CruiseIndex } from '../../src/core/figures/b4-3.ts';
 import { divert, loiter } from '../../src/core/figures/b4-4.ts';
 import { shortRange } from '../../src/core/figures/b4-5.ts';
 import { landingSpeed } from '../../src/core/figures/b7-1.ts';
@@ -85,6 +86,48 @@ function inputsOf<N extends string, F extends string>(
     out[key] = value;
   }
   return out as Record<N, number> & Record<F, boolean>;
+}
+
+const CRUISE_INPUTS = ['altitude_ft', 'drag_index', 'gross_weight_lb', 'temp_dev_c'] as const;
+const CRUISE_SCHEDULES = ['vmin', 'vmax', 'max_endurance', 'max_range'] as const;
+let cruiseTables: CruiseIndex | undefined;
+
+/**
+ * A B4-3 cruise sheet's samples (Figure B4-3 sheets 2 to 51 read as one index): with `true_airspeed_kt` the fuel flow
+ * at that KTAS, `fuel_flow_lb_per_hr`; without it every schedule's `<s>_ktas` and `<s>_fuel_flow_lb_per_hr`.
+ */
+function cruiseRunner(spec: string, inputs: Inputs): Record<string, Read<number>> {
+  cruiseTables ??= cruiseIndex(loadFigureSet(Array.from({ length: 50 }, (_, n) => `B4-3.sh${String(n + 2)}`)));
+  const idx = cruiseTables;
+  if (Object.hasOwn(inputs, 'true_airspeed_kt')) {
+    const i = inputsOf(spec, inputs, [...CRUISE_INPUTS, 'true_airspeed_kt']);
+    const { outputs } = exactOf((ctx) => ({
+      fuelFlow: cruiseAtSpeed(ctx, idx, {
+        altitudeFt: i.altitude_ft,
+        dragIndex: i.drag_index,
+        grossWeightLb: i.gross_weight_lb,
+        tempDeviationC: i.temp_dev_c,
+        trueAirspeedKt: i.true_airspeed_kt,
+      }).fuelFlowLbPerHr,
+    }));
+    return { fuel_flow_lb_per_hr: outputs.fuelFlow };
+  }
+  const i = inputsOf(spec, inputs, CRUISE_INPUTS);
+  const out: Record<string, Read<number>> = {};
+  for (const s of CRUISE_SCHEDULES) {
+    const { outputs } = exactOf((ctx) => {
+      const r = cruiseSchedule(ctx, idx, s, {
+        altitudeFt: i.altitude_ft,
+        dragIndex: i.drag_index,
+        grossWeightLb: i.gross_weight_lb,
+        tempDeviationC: i.temp_dev_c,
+      });
+      return { ktas: r.trueAirspeedKt, fuelFlow: r.fuelFlowLbPerHr };
+    });
+    out[`${s}_ktas`] = outputs.ktas;
+    out[`${s}_fuel_flow_lb_per_hr`] = outputs.fuelFlow;
+  }
+  return out;
 }
 
 export const SAMPLE_RUNNERS: Readonly<Record<string, Runner>> = Object.freeze({
@@ -278,4 +321,5 @@ export const SAMPLE_RUNNERS: Readonly<Record<string, Runner>> = Object.freeze({
       service_ceiling_ft: outputs.serviceCeilingFt,
     };
   },
+  'B4-3.sh37': (inputs: Inputs) => cruiseRunner('B4-3.sh37', inputs),
 });
