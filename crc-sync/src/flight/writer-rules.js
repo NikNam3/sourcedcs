@@ -1,0 +1,180 @@
+'use strict';
+
+// One evaluator per WriterRule.by (docs/wip/DES-STATE-MODEL.md §5.6; H202, H205, H212, H213; STATE-MODEL-PLAN-S1
+// Task 12; questions.md Q13, Q19, Q22, Q25; rulings R5, M4, M6). authority.js asks the rules a fact or relation
+// declares for the kind; each evaluator answers null (the hat may) or a refusal naming who may. A list of rules is
+// any of (oneOf). Nothing here guesses: a lookup that answers null names nobody (ADR 0172 §6).
+//
+// The question `q` = { hat, input, args, subject, relation, creating, world, lookups }:
+//   subject    the record the input names (a flight, or a place for a place fact; a relation input's strip flight)
+//   relation   a relation input's relation, existing or as its creating kind makes it (M4), else null
+//   creating   true when `relation` is made by this very entry
+//
+//   controlHolder       the control of the subject flight, or of a relation's first flight party (writer-control.js)
+//   movementAreaOwner,  the owner of the writer field (Q13): fieldOf(args.runwayEnd), else args.field, else
+//   runwayOwner         fieldOf(surface.runwayEnd); for a place its own field (a runway: its first end's, Q22)
+//   clearanceIssuer     the plan's posting target or the control holder (DES §5.6: either)
+//   releaseOwner        a place: releaseOwner(place.id) (Q22). A flight from a towered departure field: the release owner
+//                       of args.runwayEnd, else of the end its clearance awaits, else of the end it holds short of
+//                       (H202); from a field without an operating tower, or none known, the clearance issuer (M6,
+//                       4-3-4 a, b: the IFR controller who issued the hold gives the release)
+//   usingAgency         a place's values.usingAgency; a relation's area party's place (M4)
+//   frequencyAddressee  the Position the flight was sent to (frequency.values.position)
+//   role                roleOf(hat) === rule.role
+//   anyPosition         every Position
+//   world               never a controller
+//   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
+//                       Position parties of a relation this entry creates do not count: they are the hat itself or a
+//                       Position the entry names (visualSep's applier, M13), and an entry is not its own authority.
+
+const { APPROVAL_FACTS, notWriter, controlRule } = require('./writer-control.js');
+
+const isFlight = (x) => Boolean(x) && x.kind === 'flight';
+const isPlace = (x) => Boolean(x) && x.kind === 'place';
+const known = (x) => x !== null && x !== undefined;
+
+/** null when `owner` is the hat, else NOT_WRITER naming the owner (or nobody, with `detail`). */
+const ownerIs = (owner, q, detail) => (known(owner) && owner === q.hat ? null : notWriter([owner], detail));
+
+/** The flight whose control decides: a relation's first flight party (relation-kit.js), else the subject flight. */
+function controlFlight(q) {
+  if (q.relation) {
+    const p = q.relation.parties.find(x => x.flightId !== undefined);
+    return p && Object.hasOwn(q.world.flights, p.flightId) ? q.world.flights[p.flightId] : null;
+  }
+  return isFlight(q.subject) ? q.subject : null;
+}
+
+/** A change of path, altitude, speed or clearance on the subject flight (Q19). */
+const needsApproval = (q) => !q.relation && isFlight(q.subject) && APPROVAL_FACTS.includes(q.input.fact);
+
+/** The field of a place (Q22), or null. */
+function placeField(place, lookups) {
+  if (place.placeKind === 'field') return place.id;
+  if (place.placeKind === 'runwayEnd') return lookups.fieldOf(place.id);
+  const ends = place.values && place.values.ends;
+  if (place.placeKind === 'runway' && Array.isArray(ends) && ends.length > 0) return lookups.fieldOf(ends[0]);
+  return null;
+}
+
+/** The field whose owner writes (Q13), or null. */
+function writerField(q) {
+  if (isPlace(q.subject)) return placeField(q.subject, q.lookups);
+  if (q.args.runwayEnd !== undefined) return q.lookups.fieldOf(q.args.runwayEnd);
+  if (q.args.field !== undefined) return q.args.field;
+  const surface = isFlight(q.subject) ? q.subject.facts.surface : undefined;
+  const end = surface ? surface.values.runwayEnd : null;
+  return known(end) ? q.lookups.fieldOf(end) : null;
+}
+
+/** A refusal over the field's owner, answered by `lookup` (movementAreaOwner or runwayOwner). */
+const fieldOwner = (lookup) => (rule, q) => {
+  const field = writerField(q);
+  if (!known(field)) return notWriter([], 'no field: the runway end or the field typed decides who may');
+  return ownerIs(q.lookups[lookup](field), q, `${field}: no ${lookup}`);
+};
+
+/** Refusals the hat lifts itself (an attestation), so they say more than "somebody else may". */
+const SELF_FIXABLE = Object.freeze(['RECEIVER_APPROVAL_NEEDED']);
+/**
+ * One refusal for the refusals of several rules, none of which let the hat write: one the hat can lift itself first;
+ * else NOT_WRITER naming every Position the refusals name; else the first that is not a bare NOT_WRITER
+ * (NOBODY_HOLDS_CONTROL); else the first.
+ */
+function oneOf(refusals) {
+  const own = refusals.find(r => SELF_FIXABLE.includes(r.refusal));
+  if (own) return own;
+  const named = refusals.flatMap(r => (r.refusal === 'NOT_WRITER' ? (r.by !== undefined ? [r.by] : r.candidates ?? []) : []));
+  if (named.length > 0) return notWriter(named);
+  return refusals.find(r => r.refusal !== 'NOT_WRITER') ?? refusals[0];
+}
+
+function clearanceIssuer(rule, q) {
+  const flight = controlFlight(q);
+  const target = flight ? q.lookups.planTarget(flight.id) : null;
+  if (known(target) && target === q.hat) return null;
+  const ctl = controlRule(flight, q, needsApproval(q));
+  if (ctl === null) return null;
+  return oneOf([notWriter([target], 'no posting target'), ctl]);
+}
+
+function releaseOwner(rule, q) {
+  if (isPlace(q.subject)) return ownerIs(q.lookups.releaseOwner(q.subject.id), q, `${q.subject.id}: no release owner`);
+  const flight = controlFlight(q);
+  if (!flight) return notWriter([], 'no flight');
+  const field = q.lookups.departureField(flight.id);
+  if (!known(field) || q.lookups.towered(field) !== true) return clearanceIssuer(rule, q);
+  const { clearance, surface } = flight.facts;
+  const end = [q.args.runwayEnd, clearance && clearance.values.runwayEnd, surface && surface.values.runwayEnd].find(known);
+  if (!known(end)) return notWriter([], 'no runway end: its release owner decides');
+  return ownerIs(q.lookups.releaseOwner(end), q, `${end}: no release owner`);
+}
+
+function usingAgency(rule, q) {
+  let area = isPlace(q.subject) && !q.relation ? q.subject : null;
+  if (q.relation) {
+    const p = q.relation.parties.find(x => x.role === 'area' && x.placeId !== undefined);
+    area = p && Object.hasOwn(q.world.places, p.placeId) ? q.world.places[p.placeId] : null;
+  }
+  if (!area) return notWriter([], 'no area');
+  return ownerIs(area.values.usingAgency, q, `${area.id} names no using agency`);
+}
+
+function frequencyAddressee(rule, q) {
+  const flight = controlFlight(q);
+  const frequency = flight ? flight.facts.frequency : undefined;
+  return ownerIs(frequency ? frequency.values.position : null, q, 'the flight was sent to no Position');
+}
+
+function party(rule, q) {
+  if (!q.relation) return notWriter([], 'not a relation');
+  const positions = q.creating ? [] : q.relation.parties.filter(p => p.positionId !== undefined).map(p => p.positionId);
+  if (positions.includes(q.hat)) return null;
+  const refusals = [notWriter(positions)];
+  for (const p of q.relation.parties) {
+    const flight = p.flightId !== undefined && Object.hasOwn(q.world.flights, p.flightId) ? q.world.flights[p.flightId] : null;
+    if (!flight || flight.life.state !== 'ACTIVE') continue;
+    const r = controlRule(flight, q, false);
+    if (r === null) return null;
+    refusals.push(r);
+  }
+  return oneOf(refusals);
+}
+
+const EVALUATORS = Object.freeze({
+  controlHolder: (rule, q) => controlRule(controlFlight(q), q, needsApproval(q)),
+  movementAreaOwner: fieldOwner('movementAreaOwner'),
+  runwayOwner: fieldOwner('runwayOwner'),
+  clearanceIssuer,
+  releaseOwner,
+  usingAgency,
+  frequencyAddressee,
+  role: (rule, q) => (q.lookups.roleOf(q.hat) === rule.role ? null : notWriter(q.lookups.positionsWithRole(rule.role), 'nobody has the role')),
+  anyPosition: () => null,
+  world: () => notWriter([], 'the world writes this, not a controller'),
+  party,
+});
+
+/**
+ * One rule.
+ * @returns {null|object} null (may) or a refusal
+ * @throws on a rule this file has no evaluator for (defineFact/defineRelation refuse those at load: a programming error)
+ */
+function evaluateRule(rule, q) {
+  if (!rule || !Object.hasOwn(EVALUATORS, rule.by)) throw new Error(`writer-rules: unknown writer rule ${JSON.stringify(rule)}`);
+  return EVALUATORS[rule.by](rule, q);
+}
+
+/** A rule or a list of rules (any of): null when one lets the hat write, else one refusal (oneOf). */
+function evaluateAll(rules, q) {
+  const list = Array.isArray(rules) ? rules : [rules];
+  const refusals = [];
+  for (const rule of list) {
+    const r = evaluateRule(rule, q);
+    if (r === null) return null;
+    refusals.push(r);
+  }
+  return oneOf(refusals);
+}
+
+module.exports = { evaluateRule, evaluateAll };

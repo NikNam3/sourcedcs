@@ -1,0 +1,78 @@
+'use strict';
+
+// The control side of the writer rules (docs/wip/DES-STATE-MODEL.md §5.2 control, §5.6; H205, H213; STATE-MODEL-PLAN-S1
+// Task 12; questions.md Q19). writer-rules.js calls these; they answer null (may) or a refusal.
+//   controlRule   the hat holds control of the flight (HELD or TRANSFER_AGREED); or, during TRANSFER_AGREED, it is the
+//                 receiving Position, the trigger is CHECK_IN and the route's frequency is not `stays` (H205: the
+//                 receiver's instruction implies the check-in). Control NONE: NOBODY_HOLDS_CONTROL. Else NOT_WRITER
+//                 naming the holder.
+//   approval      the holder's change of path, altitude, speed or clearance (the four facts of Q19) needs the approval
+//                 of every Position that accepted the flight or approved its point-out and has not taken it yet:
+//                 control's receiving Position during TRANSFER_AGREED (5-4-5 b) and the receiver of every APPROVED
+//                 point-out of the flight (5-4-7 a 2). `input.attest` ("coordinated with", DES §5.2 control) names the
+//                 one approval given; any other still needed → RECEIVER_APPROVAL_NEEDED naming it (several: all, as
+//                 candidates). An outside receiver (H213) accepted nothing in CRC, so it asks no approval.
+
+const { refuse } = require('./refusal.js');
+
+/** The facts whose changes need the receiver's approval (5-4-5 b: "flight path, altitude, speed"; Q19 adds clearance). */
+const APPROVAL_FACTS = Object.freeze(['vertical', 'lateral', 'speed', 'clearance']);
+
+const unique = (xs) => [...new Set(xs.filter(x => typeof x === 'string' && x.length > 0))];
+
+/**
+ * NOT_WRITER naming who may: one Position as `by`, several as `candidates`, none bare (with `detail`).
+ * @param {Array<string|null|undefined>} who
+ * @param {string} [detail] said when nobody is named
+ */
+function notWriter(who, detail) {
+  const names = unique(who);
+  if (names.length === 1) return refuse('NOT_WRITER', { by: names[0] });
+  if (names.length > 1) return refuse('NOT_WRITER', { candidates: names });
+  return refuse('NOT_WRITER', detail ? { detail } : {});
+}
+
+/** The receiver's instruction stands for the check-in on this trigger and route (H205; not where it `stays`, 4-7-3). */
+function impliesCheckIn(trigger, route) {
+  return trigger === 'CHECK_IN' && !(route && route.frequency === 'stays');
+}
+
+/** The Positions whose approval the holder's change of `flight` needs (5-4-5 b, 5-4-7 a 2), the hat excluded. */
+function approvers(flight, hat, world) {
+  const out = [];
+  const c = flight.facts.control;
+  if (c.state === 'TRANSFER_AGREED' && c.values.receiving && c.values.receiving.position) out.push(c.values.receiving.position);
+  for (const r of Object.values(world.relations)) {
+    if (r.kind !== 'pointOut' || r.state !== 'APPROVED') continue;
+    if (!r.parties.some(p => p.role === 'flight' && p.flightId === flight.id)) continue;
+    const receiver = r.parties.find(p => p.role === 'receiver');
+    if (receiver && receiver.positionId) out.push(receiver.positionId);
+  }
+  return unique(out).filter(p => p !== hat);
+}
+
+/** null when every approval the holder's change needs is attested, else RECEIVER_APPROVAL_NEEDED. */
+function approval(flight, q) {
+  const missing = approvers(flight, q.hat, q.world).filter(p => p !== q.input.attest);
+  if (missing.length === 0) return null;
+  return refuse('RECEIVER_APPROVAL_NEEDED', missing.length === 1 ? { by: missing[0] } : { candidates: missing });
+}
+
+/**
+ * May the hat give the flight an instruction as its controller (see the head of this file)?
+ * @param {object|null} flight the flight whose control decides
+ * @param {object} q the question (writer-rules.js)
+ * @param {boolean} needsApproval the entry changes path, altitude, speed or clearance (Q19)
+ * @returns {null|object} null or a refusal
+ */
+function controlRule(flight, q, needsApproval) {
+  if (!flight || !flight.facts || !flight.facts.control) return notWriter([], 'no flight whose control decides');
+  const c = flight.facts.control;
+  if (c.state === 'NONE') return refuse('NOBODY_HOLDS_CONTROL', { detail: flight.id });
+  const { holder, receiving, route, trigger } = c.values;
+  if (holder === q.hat) return needsApproval ? approval(flight, q) : null;
+  if (c.state === 'TRANSFER_AGREED' && receiving && receiving.position === q.hat && impliesCheckIn(trigger, route)) return null;
+  return notWriter([holder]);
+}
+
+module.exports = { APPROVAL_FACTS, notWriter, controlRule };
