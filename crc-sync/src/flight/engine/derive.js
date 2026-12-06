@@ -1,0 +1,129 @@
+'use strict';
+
+// Step 6 of the engine: what one applied change causes, applied in the same item (docs/wip/DES-STATE-MODEL.md §5.3,
+// §5.4, §11; STATE-MODEL-PLAN-S1 Task 14; task-13-report.md "What Task 14 must do"; questions.md Q28). For each Derived
+// of effectsOf(change, world, ctx):
+//   { refuse }          alone: the whole entry is refused with it, as is
+//   { replace: { open } } alone: the change is not applied (the draft goes back to before it) and the request opens
+//                        instead (H214)
+//   { input }           run from step 5 (no authority, no version check, no runway check), then its own effects, one
+//                        level deeper; deeper than MAX_DEPTH is EFFECT_LOOP. Its refusal refuses the whole entry with
+//                        `detail: 'effect <row>: <code> (…)'` (Q28)
+//   { life }            the record's life changes (no effects); undo reopens it
+//   { create }          one record per member (split-record.js), each a `record` change
+//   { open }            after the inputs of the same list: the request opens, based on its fact's (or relation's)
+//                        version now
+// A relation this change made asks whoever its module's requestFor names (relation-kit.js), from the acting Position
+// (the system when no controller made it). Self-coordination (DES §11, H196): a request from one hat of the entering
+// session to another of its hats is granted when it opens, in the same item; nobody is asked.
+
+const { recordOf, put, freshId } = require('./world.js');
+const { target, runStep, ctxFor, versionOf } = require('./step.js');
+const { openRequest: newRequest, answerRequest } = require('../requests.js');
+const { splitRecord } = require('../effects/split-record.js');
+const { RELATIONS } = require('../relations/index.js');
+const { refuse, isRefusal } = require('../refusal.js');
+
+/** Effects may run four deep (DES §5.3 depth guard): the entry's change is depth 0. */
+const MAX_DEPTH = 4;
+const SELF = 'self-coordination (DES §11)';
+
+/** A derived input's refusal as the entry's: same code and keys, the row named in front of the detail (Q28). */
+function asEntryRefusal(row, refusal) {
+  const { refusal: code, detail, ...rest } = refusal;
+  return refuse(code, { ...rest, detail: `effect ${row}: ${code}${detail ? ` (${detail})` : ''}` });
+}
+
+/**
+ * Run a derived input (row `d.row`) and everything it causes.
+ * @returns {object} the draft | Refusal
+ */
+function stepDerived(draft, d, env, depth) {
+  if (depth > MAX_DEPTH) return refuse('EFFECT_LOOP', { detail: `effect ${d.row}: more than ${MAX_DEPTH} effects deep` });
+  const subject = recordOf(draft.world, d.input.subjectId);
+  if (!subject) return asEntryRefusal(d.row, refuse('UNKNOWN_SUBJECT', { detail: String(d.input.subjectId) }));
+  const tgt = target(draft.world, d.input, subject);
+  if (isRefusal(tgt)) return asEntryRefusal(d.row, tgt);
+  const done = runStep(draft, d.input, tgt, env.ctx);
+  if (isRefusal(done)) return asEntryRefusal(d.row, done);
+  return follow(draft, done, env, depth);
+}
+
+/** The session that entered this item proposes from and to two of its own hats (DES §11). */
+function selfCoordinated(req, top) {
+  const hats = top.source === 'controller' && Array.isArray(top.sessionHats) ? top.sessionHats : [];
+  return hats.includes(req.from) && hats.includes(req.to);
+}
+
+/**
+ * Open a request (`spec` = { subjectId, fact | relation, transition, from, to }), granted at once when self-coordinated.
+ * @returns {object} the draft | Refusal (the self-granted transition refused)
+ */
+function openRequest(draft, spec, env, depth) {
+  const basedOnVersion = versionOf(draft.world, spec);
+  if (basedOnVersion === null) throw new Error(`openRequest: nothing to base a request on ${JSON.stringify(spec)}`);
+  const req = newRequest({ id: freshId(env.ctx, 'r', draft.world.requests), ...spec, basedOnVersion });
+  const ref = { type: 'request', id: req.id };
+  const opened = put(draft, ref, req);
+  if (!selfCoordinated(req, env.top)) return opened;
+  const answered = answerRequest(req, { hat: req.to, answer: 'grant' });
+  if (isRefusal(answered)) throw new Error(`self-coordination: ${JSON.stringify(answered)}`);
+  return stepDerived(put(opened, ref, answered.request), { row: SELF, input: answered.apply }, env, depth + 1);
+}
+
+/** The request a relation the change made asks for (requestFor), as an open spec, or null. */
+function askedBy(change, world, ctx) {
+  if (change.relation === undefined || change.from !== null) return null;
+  const mod = RELATIONS[change.relation];
+  const ask = mod.requestFor ? mod.requestFor(change.to, ctx) : null;
+  if (!ask) return null;
+  const from = change.input.source === 'controller' ? change.input.hat : 'system';
+  return { subjectId: change.subjectId, relation: { kind: mod.kind, id: change.to.id }, transition: ask.transition, from, to: ask.to };
+}
+
+/** A record's life, ENDED (a `life` Derived). */
+function endLife(draft, { subjectId, state, reason, lead }) {
+  const life = lead === undefined ? { state, reason } : { state, reason, lead };
+  return put(draft, { type: 'life', subjectId }, life);
+}
+
+/** The records a split makes (a `create` Derived). */
+function createRecords(draft, { from, members }, ctx) {
+  let d = draft;
+  for (const member of members) {
+    const record = splitRecord(member, d.world.flights[from], freshId(ctx, 'f', d.world.flights));
+    d = put(d, { type: 'record', subjectId: record.id }, record);
+  }
+  return d;
+}
+
+/**
+ * Step 6 for one applied change.
+ * @param {object} before the draft before the change (a `replace` goes back to it)
+ * @param {{ draft, change }} done runStep's answer
+ * @returns {object} the draft | Refusal
+ */
+function follow(before, { draft, change }, env, depth) {
+  const here = ctxFor(env.ctx, draft.world, change.input);
+  const derived = env.effectsOf(change, draft.world, here);
+  const [first] = derived;
+  if (first && first.refuse) return first.refuse;
+  if (first && first.replace) return openRequest(before, first.replace.open, env, depth);
+  let d = draft;
+  for (const x of derived) {
+    if (x.input) d = stepDerived(d, x, env, depth + 1);
+    else if (x.life) d = endLife(d, x.life);
+    else if (x.create) d = createRecords(d, x.create, env.ctx);
+    else if (!x.open) throw new Error(`effect ${x.row}: unknown Derived ${JSON.stringify(x)}`);
+    if (isRefusal(d)) return d;
+  }
+  const opens = derived.filter(x => x.open).map(x => x.open);
+  const asked = askedBy(change, draft.world, here);
+  for (const spec of asked ? [asked, ...opens] : opens) {
+    d = openRequest(d, spec, env, depth);
+    if (isRefusal(d)) return d;
+  }
+  return d;
+}
+
+module.exports = { MAX_DEPTH, stepDerived, openRequest, follow };
