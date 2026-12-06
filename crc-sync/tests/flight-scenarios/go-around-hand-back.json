@@ -1,6 +1,6 @@
 {
   "name": "go-around-hand-back",
-  "note": "An IFR arrival goes around: the go-around leaves the landing clearance (P/CG GO AROUND, 3-8-1; questions.md Q15), and the tower's FC AP picks the route the go-around implies, LC->AP when GO_AROUND (route-pick.js, Q18), control at check-in. The tower says 'contact departure' once the jet climbs through 2,500 AGL (4-7-4).",
+  "note": "An IFR arrival goes around: the go-around leaves the landing clearance (P/CG GO AROUND, 3-8-1; questions.md Q15) and, on the ILS, is the missed approach (ruling M19); then the tower's FC AP picks the route the go-around implies, LC->AP when GO_AROUND (route-pick.js, Q18), control at check-in. The tower says 'contact departure' once the jet climbs through 2,500 AGL (4-7-4).",
   "cites": ["3-10-5", "P/CG GO AROUND", "H205", "H214", "4-7-4", "2-1-15"],
   "facility": "incirlik-example",
   "now": "13:00:00",
@@ -20,7 +20,7 @@
       "as": ["LC"], "on": "F1", "enter": "GA",
       "expect": { "F1.pattern": "GO_AROUND", "F1.surface": ["AIRBORNE", { "runwayEnd": null }] } },
 
-    { "cite": "P/CG GO AROUND", "pending": "P/CG GO AROUND: 'A pilot on an IFR flight plan making an instrument approach should execute the published missed approach procedure or proceed as instructed by ATC'. The code leaves lateral APPROACH_CLEARED after GA on an IFR flight on an ILS; no effect row takes it to MISSED_APPROACH (the controller would have to type MA as well). Needs a ruling: an effect row (pattern goAround, rules IFR, an instrument approach cleared -> lateral missed; not after a visual or contact approach) or the controller's MA",
+    { "cite": "P/CG GO AROUND", "note": "an IFR flight on an instrument approach flies the published missed approach (ruling M19), in the go-around's own item",
       "expect": { "F1.lateral": ["MISSED_APPROACH", { "approach": { "type": "ILS", "runwayEnd": "LTAG/05" } }] } },
 
     { "cite": "H205", "note": "climbing through 2,600 AGL the tower hands it back: FC AP takes the GO_AROUND route the go-around implies",

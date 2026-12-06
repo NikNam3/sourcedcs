@@ -225,6 +225,23 @@ test('rows 23, 24: a go-around or missed approach leaves the landing clearance (
     { fact: 'lateral', kind: 'missed', hat: 'AP' }, []],
 ]));
 
+test('row 27: a go-around on an instrument approach is the missed approach (P/CG GO AROUND; ruling M19)', (t) => effectsTable(t, [
+  ['P/CG GO AROUND: "A pilot on an IFR flight plan making an instrument approach should execute the published missed approach procedure"',
+    '27', 'go-around on an ILS', { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: ILS05 }] } },
+    { fact: 'pattern', kind: 'goAround', hat: 'LC' }, [eff('lateral', 'missed')]],
+  ['P/CG GO AROUND (a world go-around too)', '27', 'world go-around on a TACAN approach',
+    { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'TA' } }] } },
+    { fact: 'pattern', kind: 'goAround', source: 'world' }, [eff('lateral', 'missed')]],
+  ['P/CG GO AROUND: "an aircraft conducting visual approach should overfly the runway while climbing to traffic pattern altitude"',
+    '27', 'visual approach', { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'VA' } }] } },
+    { fact: 'pattern', kind: 'goAround', hat: 'LC' }, []],
+  ['P/CG CONTACT APPROACH (it deviates from the instrument procedure by visual reference: no published missed approach to fly)',
+    '27', 'contact approach', { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'CT' } }] } },
+    { fact: 'pattern', kind: 'goAround', hat: 'LC' }, []],
+  ['P/CG GO AROUND (guard, Q28: missed only from APPROACH_CLEARED)', '27', 'no approach cleared',
+    { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'] } }, { fact: 'pattern', kind: 'goAround', hat: 'LC' }, []],
+]));
+
 test('row 21: a flight handed off ends its approved point-outs (M2; local, DES §11b)', (t) => {
   const po = (id, state, flightId = 'f1', reason = null) => relation(id, 'pointOut', state,
     [flightParty(flightId), { role: 'transferring', positionId: 'AP' }, { role: 'receiver', positionId: 'PAR' }],
@@ -266,5 +283,5 @@ test('every row has an id, a cite and a derive; ids are unique and row 9 is gone
     assert.equal(typeof r.derive, 'function', r.id);
   }
   for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
-    '21', '22', '23', '24', '25', '26']) assert.ok(ids.includes(n), `row ${n}`);
+    '21', '22', '23', '24', '25', '26', '27']) assert.ok(ids.includes(n), `row ${n}`);
 });

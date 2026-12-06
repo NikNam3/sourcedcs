@@ -1,11 +1,16 @@
 'use strict';
 
 // Effect rows on the airfield: after the touchdown, and leaving a landing clearance by a go-around or a missed approach
-// (docs/wip/DES-STATE-MODEL.md §5.2 surface, plan, pattern, §5.3; STATE-MODEL-PLAN-S1 Task 13; questions.md Q15).
+// (docs/wip/DES-STATE-MODEL.md §5.2 surface, plan, pattern, §5.3; STATE-MODEL-PLAN-S1 Task 13; questions.md Q15), and
+// the go-around on an instrument approach that is its missed approach (ruling M19).
 
-const { stateOf, factChange, input, row } = require('./kit.js');
+const { factOf, stateOf, factChange, input, row } = require('./kit.js');
 
 const AGAIN = ['TOUCH_AND_GO', 'STOP_AND_GO', 'OPTION'];
+// Approaches with no published missed approach to fly: the visual approach (P/CG GO AROUND: it overflies the runway and
+// climbs to pattern altitude) and the contact approach (P/CG CONTACT APPROACH: it leaves the procedure by visual
+// reference). Every other approach type of lateral-args.js is an instrument approach.
+const NO_MISSED = ['VA', 'CT'];
 
 /** surface `airborne` when the flight is still CLEARED_TO_LAND (Q15: otherwise every later LUAW is a conflict). */
 const offTheRunway = (c, world) => (stateOf(world, c.subjectId, 'surface') === 'CLEARED_TO_LAND'
@@ -31,4 +36,15 @@ module.exports = [
 
   // AIM 5-4-21, P/CG MISSED APPROACH: so does a missed approach (an IFR arrival has no pattern, Q15).
   row('24', 'AIM 5-4-21, P/CG MISSED APPROACH', (c, world) => (factChange(c, 'lateral', ['missed']) ? offTheRunway(c, world) : [])),
+
+  // P/CG GO AROUND (ruling M19): "A pilot on an IFR flight plan making an instrument approach should execute the
+  // published missed approach procedure or proceed as instructed by ATC"; ATC's instructions are the next entry. The
+  // controller's or the world's go-around alike; only from APPROACH_CLEARED (Q28).
+  row('27', 'P/CG GO AROUND; M19', (c, world) => {
+    if (!factChange(c, 'pattern', ['goAround'])) return [];
+    const lateral = factOf(world, c.subjectId, 'lateral');
+    const type = lateral?.values?.approach?.type;
+    return lateral && lateral.state === 'APPROACH_CLEARED' && typeof type === 'string' && !NO_MISSED.includes(type)
+      ? [input(c.subjectId, 'lateral', 'missed')] : [];
+  }),
 ];
