@@ -4,17 +4,31 @@
 // Task 1). A fact module is
 //   { name, states, initial(args?) -> Next, transitions: { kind: (fact, args, ctx) -> Next | Refusal },
 //     writers: { kind: WriterRule | WriterRule[] }, cites: { kind: string },
-//     persist: { version >= 1, check(next) -> string | null, migrate?: { fromVersion: (stored) -> stored } } }
+//     persist: { version >= 1, check(next) -> string | null, migrate?: { fromVersion: (stored) -> stored } },
+//     initialNeeds?: string[] }
 // and defineFact refuses, at load time, a kind without a writer or a cite, a writer or cite naming no kind, an unknown
 // writer rule, a state or kind spelled against the convention (states UPPER_SNAKE, kinds camelCase), an initial that
 // answers a state it does not have, and a persist block that cannot be read back. Every error names the fact and kind.
 //
 // `stored`, the argument and answer of a migrate step, is `{ state, values }`: the fact's own version counter is not
 // the migration's business (record-io.js keeps it).
+//
+// The initial rule (questions.md Q1, DES §5.9): `initial` either answers with no argument, or names the arguments it
+// cannot do without in `initialNeeds` (rules `['rules']`, surface `['airborne']`). An argument with a defined meaning
+// when absent is not needed (control: no holder is NONE, H213), so write `({ holder } = {}) =>`. newFlight throws when
+// a needed argument is missing; readRecord answers `{ error: '<fact>: missing on disk, its initial needs <arg>' }`
+// for a fact missing on disk that needs one. A fact added after the switch-over must have an argument-free initial,
+// or every stored flight stops start-up. defineFact refuses an `initial` that declares parameters without
+// `initialNeeds`, and checks an argument-free one's answer at once.
+//
+// checkArgs: the one strict-args check of every transition (questions.md Q4): a required key missing or any key not
+// listed is BAD_ARGS. Types and ranges stay the transition's own check.
 
 /** The writer rules of the shared shapes (DES §5.6, H212); a relation adds its own (`party`, relation-kit.js). */
 const WRITER_BYS = Object.freeze(['controlHolder', 'movementAreaOwner', 'runwayOwner', 'clearanceIssuer', 'releaseOwner',
   'usingAgency', 'frequencyAddressee', 'role', 'anyPosition', 'world']);
+
+const { refuse } = require('./refusal.js');
 
 const STATE_RE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 const KIND_RE = /^[a-z][a-zA-Z0-9]*$/;
@@ -99,12 +113,20 @@ function defineFact(spec) {
     const cite = spec.cites[kind];
     if (typeof cite !== 'string' || !cite.trim()) throw new Error(`defineFact ${name}: kind ${kind} has no cite`);
   }
-  // An initial that takes no arguments is checked now; one that needs them (rules, surface, control) when called.
-  if (spec.initial.length === 0) {
+  if (spec.initialNeeds !== undefined) {
+    const n = spec.initialNeeds;
+    if (!Array.isArray(n) || n.length === 0 || !n.every(a => typeof a === 'string' && a)) {
+      throw new Error(`defineFact ${name}: initialNeeds must be a non-empty list of argument names`);
+    }
+  } else if (spec.initial.length > 0) {
+    throw new Error(`defineFact ${name}: initial takes arguments: name the needed ones in initialNeeds, or give them a meaning when absent`);
+  }
+  // An initial that needs no argument is checked now; one that needs them (rules, surface) when called.
+  if (spec.initialNeeds === undefined) {
     const reason = checkNext(spec, spec.initial());
     if (reason) throw new Error(`defineFact ${name}: initial() answers ${reason}`);
   }
-  for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, spec.persist, spec.persist.migrate]) {
+  for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, spec.persist, spec.persist.migrate, spec.initialNeeds]) {
     if (part) Object.freeze(part);
   }
   DEFINED.add(spec);
@@ -117,6 +139,9 @@ function defineFact(spec) {
  * @throws naming the fact when the answer is not one of its states
  */
 function initialOf(mod, args) {
+  for (const need of mod.initialNeeds || []) {
+    if (args === null || typeof args !== 'object' || args[need] === undefined) throw new Error(`${mod.name}: initial needs ${need}`);
+  }
   const next = mod.initial(args);
   const reason = checkNext(mod, next);
   if (reason) throw new Error(`${mod.name}: initial(${JSON.stringify(args) ?? ''}) answers ${reason}`);
@@ -140,4 +165,19 @@ function registry(what, mods) {
   return Object.freeze(out);
 }
 
-module.exports = { WRITER_BYS, defineFact, checkWriter, checkNext, initialOf, registry };
+/**
+ * Strict arguments of a transition (questions.md Q4).
+ * @param {*} args
+ * @param {{ required?: string[], optional?: string[] }} spec
+ * @returns {null | { refusal: 'BAD_ARGS', detail: string }} `missing <key>` (absent or undefined), `unknown <key>`
+ */
+function checkArgs(args, { required = [], optional = [] } = {}) {
+  if (!isPlain(args)) return refuse('BAD_ARGS', { detail: 'args is not an object' });
+  for (const k of required) if (args[k] === undefined) return refuse('BAD_ARGS', { detail: `missing ${k}` });
+  for (const k of Object.keys(args)) {
+    if (!required.includes(k) && !optional.includes(k)) return refuse('BAD_ARGS', { detail: `unknown ${k}` });
+  }
+  return null;
+}
+
+module.exports = { WRITER_BYS, defineFact, checkWriter, checkNext, initialOf, registry, checkArgs };

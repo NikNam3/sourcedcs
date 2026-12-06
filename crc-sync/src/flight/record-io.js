@@ -72,9 +72,10 @@ function readFlightFields(json) {
 
 function readPlaceFields(json) {
   if (!shape.PLACE_KINDS.includes(json.placeKind)) fail(`unknown placeKind ${json.placeKind}`);
+  const problem = shape.placeValuesProblem(json.placeKind, json.values);
+  if (problem) fail(problem);
   if (json.binding !== null && !isPlain(json.binding)) fail('binding is not an object or null');
   if (json.position !== null && !isPlain(json.position)) fail('position is not an object or null');
-  if (!isPlain(json.values)) fail('values is not an object');
 }
 
 function read(json, registry) {
@@ -101,7 +102,12 @@ function read(json, registry) {
     if (isFlight) {
       for (const [name, mod] of Object.entries(mods)) {
         if (Object.hasOwn(facts, name)) continue;
-        try { facts[name] = { ...initialOf(mod), version: 0 }; } catch { fail(`${name}: missing, and its initial needs arguments`); }
+        if (mod.initialNeeds) fail(`${name}: missing on disk, its initial needs ${mod.initialNeeds.join(', ')}`);
+        try {
+          facts[name] = { ...initialOf(mod), version: 0 };
+        } catch (e) {
+          fail(`${name}: missing on disk, its initial failed: ${e.message}`);
+        }
       }
     }
     return copy({ ...json, facts });

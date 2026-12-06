@@ -3,7 +3,8 @@
 // The records the facts live on (docs/wip/DES-STATE-MODEL.md §5.1, §5.9, §5.10; STATE-MODEL-PLAN-S1 Task 1):
 //   Flight = { kind: 'flight', id, callsign, aircraft: { type, wake, equipment, military }, beacon, bindings,
 //              planRef, life: { state: 'ACTIVE'|'ENDED', reason?, lead? }, facts: { [name]: Fact } }
-//   Place  = { kind: 'place', id, placeKind, binding, position, values, facts: { [name]: Fact } }
+//   Place  = { kind: 'place', id, placeKind: 'field'|'runway'|'runwayEnd'|'ship'|'airspace', binding, position,
+//              values (a runway: `ends`), facts: { [name]: Fact } }
 //   Fact   = { state, values, version }, version 0 when made.
 // A flight carries every registered flight fact; a place carries the place facts it was made with. A flight's id is
 // its own: every link to the world (radar track, DCS unit, SRS voice unit, DCS group) is an optional binding (§5.9).
@@ -12,7 +13,7 @@
 // The last argument of every function replaces the fact registries `{ flight, place }` (the tests' throwaway facts).
 
 const { initialOf } = require('./fact-kit.js');
-const { REGISTRY, PLACE_KINDS } = require('./record-shape.js');
+const { REGISTRY, PLACE_KINDS, placeValuesProblem } = require('./record-shape.js');
 const { writeRecord, readRecord } = require('./record-io.js');
 
 const fresh = (next) => ({ state: next.state, values: next.values, version: 0 });
@@ -28,7 +29,11 @@ function initialFacts(what, mods, names, init) {
   const facts = {};
   for (const n of names) {
     if (!Object.hasOwn(mods, n)) throw new Error(`${what}: unknown fact ${n}`);
-    facts[n] = fresh(initialOf(mods[n], init[n]));
+    try {
+      facts[n] = fresh(initialOf(mods[n], init[n]));
+    } catch (e) {
+      throw new Error(`${what}: ${e.message}`);
+    }
   }
   return facts;
 }
@@ -68,6 +73,8 @@ function newPlace(spec, registry = REGISTRY) {
   const { id, placeKind, binding = null, position = null, values = {}, facts = [], init = {} } = spec;
   needId('newPlace', id);
   if (!PLACE_KINDS.includes(placeKind)) throw new Error(`newPlace ${id}: unknown placeKind ${placeKind}`);
+  const problem = placeValuesProblem(placeKind, values);
+  if (problem) throw new Error(`newPlace ${id}: ${problem}`);
   return { kind: 'place', id, placeKind, binding, position, values,
     facts: initialFacts(`newPlace ${id}`, registry.place, facts, init) };
 }

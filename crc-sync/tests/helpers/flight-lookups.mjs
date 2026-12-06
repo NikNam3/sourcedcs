@@ -2,11 +2,14 @@
 // example of docs/wip/DES-STATE-MODEL.md §6.4. Positions OPS CD GC LC AP PAR, each its own role, all staffed, all
 // working the one field LTAG (towered; movement area GC, runways LC; runway ends LTAG/05 and LTAG/23, release owner AP
 // on both, switch AUTO); the transfer routes exactly as §6.4 lists them; daylight DAY; no track (null), no flight
-// inside an airspace, no plan posting target. Anything unknown answers null, false or [], never a guess.
+// inside an airspace, no plan posting target, no departure field. Anything unknown answers null, false or [], never a
+// guess. The answers are questions.md Q3's (binding); runwayEnds, positionsWithRole and departureField are Q3/Q13/Q27's.
 //
-// fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`.
-// fixtureCtx(over) is `{ now: 0, nextId, lookups: fixtureLookups(), world: emptyWorld(), ...over }`; nextId counts
-// one counter across prefixes: nextId('x') -> 'x1', nextId('x') -> 'x2', nextId('r') -> 'r3'.
+// fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`. Two keys of `over` are
+// data, not members: `fixes` adds fixes isFix knows; `roles` replaces the Position -> role map (and with it isPosition,
+// roleOf, staffed, fieldsOf and positionsWithRole), e.g. `{ ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST }`.
+// fixtureCtx(over) is `{ now: 0, nextId, lookups: fixtureLookups(), world: emptyWorld(), hat: null,
+// source: 'controller', ...over }`; nextId counts one counter across prefixes: 'x1', 'x2', then nextId('r') -> 'r3'.
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -14,6 +17,10 @@ const { ROLES } = require('../../src/efsp/authority/roles.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
 
 export const INCIRLIK_POSITIONS = Object.freeze(['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
+/** Position -> role; at Incirlik each Position's role is spelled like its id (roles.js). */
+export const INCIRLIK_ROLES = Object.freeze({
+  OPS: ROLES.OPS, CD: ROLES.CD, GC: ROLES.GC, LC: ROLES.LC, AP: ROLES.AP, PAR: ROLES.PAR,
+});
 export const INCIRLIK_FIELD = 'LTAG';
 export const INCIRLIK_RUNWAY_ENDS = Object.freeze(['LTAG/05', 'LTAG/23']);
 export const INCIRLIK_FIXES = Object.freeze(['TARSU', 'KEMER', 'MANAZ']);
@@ -30,19 +37,23 @@ export const INCIRLIK_ROUTES = Object.freeze([
   { from: 'LC', to: 'AP', flow: 'inbound', when: 'GO_AROUND', controlAt: 'CHECK_IN' },
 ].map(r => Object.freeze(r)));
 
-const isPos = (id) => INCIRLIK_POSITIONS.includes(id);
 const isEnd = (end) => INCIRLIK_RUNWAY_ENDS.includes(end);
 const isField = (id) => id === INCIRLIK_FIELD;
 
 /** The Lookups of the Incirlik example, `over` replacing any member. */
 export function fixtureLookups(over = {}) {
+  const { fixes = [], roles = INCIRLIK_ROLES, ...members } = over;
+  const isPos = (id) => typeof id === 'string' && Object.hasOwn(roles, id);
   return {
     isPosition: (id) => isPos(id),
-    roleOf: (id) => (isPos(id) ? ROLES[id] : null),
+    roleOf: (id) => (isPos(id) ? roles[id] : null),
+    positionsWithRole: (role) => Object.keys(roles).filter(p => roles[p] === role),
     staffed: (id) => isPos(id),
     routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
-    isFix: (name) => INCIRLIK_FIXES.includes(name),
+    isFix: (name) => INCIRLIK_FIXES.includes(name) || fixes.includes(name),
     fieldOf: (end) => (isEnd(end) ? INCIRLIK_FIELD : null),
+    runwayEnds: (end) => (isEnd(end) ? [...INCIRLIK_RUNWAY_ENDS] : []),
+    departureField: () => null,
     towered: (field) => isField(field),
     fieldsOf: (id) => (isPos(id) ? [INCIRLIK_FIELD] : []),
     runwayOwner: (field) => (isField(field) ? 'LC' : null),
@@ -54,12 +65,13 @@ export function fixtureLookups(over = {}) {
     daylight: () => 'DAY',
     track: () => null,
     inAirspace: () => false,
-    ...over,
+    ...members,
   };
 }
 
-/** The Ctx of a test: time 0, a fresh id counter, the Incirlik lookups, an empty world; `over` replaces any member. */
+/** The Ctx of a test: time 0, a fresh id counter, the Incirlik lookups, an empty world, no hat, source controller. */
 export function fixtureCtx(over = {}) {
   let n = 0;
-  return { now: 0, nextId: (prefix) => `${prefix}${++n}`, lookups: fixtureLookups(), world: emptyWorld(), ...over };
+  return { now: 0, nextId: (prefix) => `${prefix}${++n}`, lookups: fixtureLookups(), world: emptyWorld(), hat: null,
+    source: 'controller', ...over };
 }

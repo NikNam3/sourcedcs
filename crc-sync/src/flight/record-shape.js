@@ -12,9 +12,21 @@ const AIRCRAFT_KEYS = Object.freeze(['type', 'wake', 'equipment', 'military']);
 const BINDING_KEYS = Object.freeze(['track', 'unit', 'voiceUnit', 'group']);
 const LIFE_KEYS = Object.freeze(['state', 'reason', 'lead']);
 const LIFE_STATES = Object.freeze(['ACTIVE', 'ENDED']);
-const PLACE_KINDS = Object.freeze(['field', 'runwayEnd', 'ship', 'airspace']);
+// `runway` is one physical runway, `values.ends` its runway ends (questions.md Q22: status belongs to the pavement).
+const PLACE_KINDS = Object.freeze(['field', 'runway', 'runwayEnd', 'ship', 'airspace']);
 /** A fact on disk: `v` its module's persist.version when written, then the Fact. */
 const STORED_FACT_KEYS = Object.freeze(['v', 'state', 'values', 'version']);
 
-module.exports = { REGISTRY, FLIGHT_KEYS, PLACE_KEYS, AIRCRAFT_KEYS, BINDING_KEYS, LIFE_KEYS, LIFE_STATES, PLACE_KINDS,
+/** Why a place's `values` do not fit its kind, or null (a runway names its ends). */
+function placeValuesProblem(placeKind, values) {
+  if (values === null || typeof values !== 'object' || Array.isArray(values)) return 'values is not an object';
+  if (placeKind !== 'runway') return null;
+  const { ends } = values;
+  if (!Array.isArray(ends) || ends.length === 0 || !ends.every(e => typeof e === 'string' && e)) {
+    return 'a runway needs values.ends, a non-empty list of runway ends';
+  }
+  return null;
+}
+
+module.exports = { placeValuesProblem, REGISTRY, FLIGHT_KEYS, PLACE_KEYS, AIRCRAFT_KEYS, BINDING_KEYS, LIFE_KEYS, LIFE_STATES, PLACE_KINDS,
   STORED_FACT_KEYS };

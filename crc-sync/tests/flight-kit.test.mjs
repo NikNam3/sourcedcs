@@ -8,7 +8,8 @@ import { fixtureLookups, fixtureCtx, INCIRLIK_ROUTES } from './helpers/flight-lo
 
 const require = createRequire(import.meta.url);
 const { refuse, isRefusal, REFUSALS } = require('../src/flight/refusal.js');
-const { defineFact, registry } = require('../src/flight/fact-kit.js');
+const { defineFact, registry, checkArgs } = require('../src/flight/fact-kit.js');
+const { ROLES } = require('../src/efsp/authority/roles.js');
 const { newFlight, newPlace, writeRecord, readRecord } = require('../src/flight/record.js');
 const { FLIGHT_FACTS, PLACE_FACTS } = require('../src/flight/facts/index.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
@@ -44,7 +45,7 @@ const demo = defineFact({
   },
 });
 const rulesFake = defineFact({
-  name: 'rules', states: ['VFR', 'IFR'], initial: ({ rules }) => ({ state: rules, values: {} }),
+  name: 'rules', states: ['VFR', 'IFR'], initial: ({ rules }) => ({ state: rules, values: {} }), initialNeeds: ['rules'],
   transitions: { ifr: () => ({ state: 'IFR', values: {} }) }, writers: { ifr: { by: 'world' } }, cites: { ifr: '4-2-8' },
   persist: { version: 1, check: () => null },
 });
@@ -53,7 +54,22 @@ const lamp = defineFact({
   transitions: { on: () => ({ state: 'ON', values: {} }) }, writers: { on: { by: 'runwayOwner' } }, cites: { on: 'local' },
   persist: { version: 1, check: () => null },
 });
+// like surface: its initial needs `airborne`
+const wheels = defineFact({
+  name: 'wheels', states: ['DOWN', 'UP'], initialNeeds: ['airborne'],
+  initial: ({ airborne }) => ({ state: airborne ? 'UP' : 'DOWN', values: {} }),
+  transitions: { up: () => ({ state: 'UP', values: {} }) }, writers: { up: { by: 'world' } }, cites: { up: 'local' },
+  persist: { version: 1, check: () => null },
+});
+// like control: no holder means NONE, so its initial needs nothing
+const holder = defineFact({
+  name: 'holder', states: ['NONE', 'HELD'],
+  initial: ({ holder: h } = {}) => (h ? { state: 'HELD', values: { holder: h } } : { state: 'NONE', values: { holder: null } }),
+  transitions: { take: () => ({ state: 'HELD', values: {} }) }, writers: { take: { by: 'anyPosition' } }, cites: { take: 'H213' },
+  persist: { version: 1, check: () => null },
+});
 const REG = { flight: { demo, rules: rulesFake }, place: { lamp } };
+const REG2 = { flight: { demo, rules: rulesFake, wheels, holder }, place: { lamp } };
 const viper = (over = {}) => newFlight({ id: 'F1', callsign: 'VIPER11', aircraft: { type: 'F16', wake: 'L', military: true },
   beacon: null, rules: 'IFR', planRef: null, ...over }, REG);
 
@@ -98,8 +114,11 @@ test('defineFact checks names, initial and persist', () => {
   assert.throws(() => defineFact({ ...base(), states: ['Lower'] }), /x.*Lower/);
   assert.throws(() => defineFact({ ...base(), transitions: { Go: () => null }, writers: { Go: { by: 'world' } }, cites: { Go: 'l' } }), /x.*Go/);
   assert.throws(() => defineFact({ ...base(), name: '' }), /name/);
-  // an initial that needs its arguments is checked when it is called (newFlight, readRecord), not at definition
-  assert.doesNotThrow(() => defineFact({ ...base(), initial: ({ s }) => ({ state: s, values: {} }) }));
+  // an initial that needs its arguments names them in initialNeeds and is checked when called, not at definition
+  assert.doesNotThrow(() => defineFact({ ...base(), initial: ({ s }) => ({ state: s, values: {} }), initialNeeds: ['s'] }));
+  assert.throws(() => defineFact({ ...base(), initial: ({ s }) => ({ state: s, values: {} }) }), /x.*initialNeeds/);
+  assert.throws(() => defineFact({ ...base(), initialNeeds: [] }), /x.*initialNeeds/);
+  assert.throws(() => defineFact({ ...base(), initialNeeds: 'airborne' }), /x.*initialNeeds/);
   const spec = defineFact(base());
   assert.ok(Object.isFrozen(spec) && Object.isFrozen(spec.transitions) && Object.isFrozen(spec.writers));
 });
@@ -176,7 +195,7 @@ test('readRecord: every other wrong shape is an error naming it, never a throw',
     [(j) => { j.facts.demo.values = { b: 'x' }; }, /demo: b is not a number/],
     [(j) => { j.facts.demo.version = -1; }, /demo.*version/],
     [(j) => { j.facts.demo.v = 0; }, /demo.*v/],
-    [(j) => { delete j.facts.rules; }, /rules/],   // rules has no initial without arguments
+    [(j) => { delete j.facts.rules; }, /rules: missing on disk, its initial needs rules/],
   ];
   for (const [edit, want] of cases) {
     const j = ok();
@@ -298,4 +317,80 @@ test('fixtureLookups(over) replaces any member; fixtureCtx counts ids', () => {
   assert.equal(ctx.nextId('r'), 'r3');
   assert.equal(fixtureCtx().nextId('x'), 'x1');
   assert.equal(fixtureCtx({ now: 60_000 }).now, 60_000);
+});
+
+test('Q1: newFlight hands init[fact] to each initial; a needed argument missing throws naming the fact', () => {
+  const make = (init) => newFlight({ id: 'F2', callsign: 'COLT21', rules: 'VFR', init }, REG2);
+  const f = make({ wheels: { airborne: true }, holder: { holder: 'CD' } });
+  assert.deepEqual(f.facts.wheels, { state: 'UP', values: {}, version: 0 });
+  assert.deepEqual(f.facts.holder, { state: 'HELD', values: { holder: 'CD' }, version: 0 });
+  assert.deepEqual(make({ wheels: { airborne: false } }).facts.holder, { state: 'NONE', values: { holder: null }, version: 0 });
+  assert.throws(() => make({}), /wheels.*airborne/);
+  assert.throws(() => make({ wheels: {} }), /wheels.*airborne/);
+});
+
+test('Q1: readRecord, a missing fact whose initial needs arguments is an error; one that needs none starts initial', () => {
+  const json = writeRecord(newFlight({ id: 'F2', callsign: 'COLT21', rules: 'VFR', init: { wheels: { airborne: false } } }, REG2), REG2);
+  const noWheels = structuredClone(json);
+  delete noWheels.facts.wheels;
+  assert.deepEqual(readRecord(noWheels, REG2), { error: 'record F2: wheels: missing on disk, its initial needs airborne' });
+  const noHolder = structuredClone(json);
+  delete noHolder.facts.holder;
+  assert.deepEqual(readRecord(noHolder, REG2).facts.holder, { state: 'NONE', values: { holder: null }, version: 0 });
+});
+
+test('Q4: checkArgs, strict: a required key missing or an unknown key is BAD_ARGS with a detail', () => {
+  const spec = { required: ['alt'], optional: ['at'] };
+  assert.equal(checkArgs({ alt: 120 }, spec), null);
+  assert.equal(checkArgs({ alt: 120, at: 'TARSU' }, spec), null);
+  assert.deepEqual(checkArgs({}, spec), { refusal: 'BAD_ARGS', detail: 'missing alt' });
+  assert.deepEqual(checkArgs({ alt: undefined }, spec), { refusal: 'BAD_ARGS', detail: 'missing alt' });
+  assert.deepEqual(checkArgs({ alt: 120, foo: 1 }, spec), { refusal: 'BAD_ARGS', detail: 'unknown foo' });
+  assert.deepEqual(checkArgs(null, spec), { refusal: 'BAD_ARGS', detail: 'args is not an object' });
+  assert.deepEqual(checkArgs([], spec), { refusal: 'BAD_ARGS', detail: 'args is not an object' });
+  assert.equal(checkArgs({}, {}), null);
+  assert.equal(checkArgs({}, { optional: ['x'] }), null);
+  assert.deepEqual(checkArgs({ x: 1 }, { required: [] }), { refusal: 'BAD_ARGS', detail: 'unknown x' });
+});
+
+test('Q22: a runway place (one pavement, values.ends)', () => {
+  const p = newPlace({ id: 'LTAG/05-23', placeKind: 'runway', binding: null, position: null, values: { ends: ['LTAG/05', 'LTAG/23'] }, facts: ['lamp'] }, REG);
+  assert.equal(p.placeKind, 'runway');
+  assert.deepEqual(readRecord(writeRecord(p, REG), REG), p);
+  assert.throws(() => newPlace({ id: 'R', placeKind: 'runway', values: {}, facts: [] }, REG), /R.*ends/);
+  assert.throws(() => newPlace({ id: 'R', placeKind: 'runway', values: { ends: [] }, facts: [] }, REG), /R.*ends/);
+  const bad = writeRecord(p, REG);
+  bad.values = { ends: 'LTAG/05' };
+  assert.match(readRecord(bad, REG).error, /ends/);
+});
+
+test('Q2: fixtureCtx carries hat null and source controller, both overridable', () => {
+  const ctx = fixtureCtx();
+  assert.equal(ctx.hat, null);
+  assert.equal(ctx.source, 'controller');
+  const w = fixtureCtx({ hat: 'LC', source: 'world' });
+  assert.equal(w.hat, 'LC');
+  assert.equal(w.source, 'world');
+});
+
+test('Q3: the added lookups: runwayEnds, positionsWithRole, departureField; isFix takes over.fixes', () => {
+  const l = fixtureLookups();
+  assert.deepEqual(l.runwayEnds('LTAG/05'), ['LTAG/05', 'LTAG/23']);
+  assert.deepEqual(l.runwayEnds('LTAG/23'), ['LTAG/05', 'LTAG/23']);
+  assert.deepEqual(l.runwayEnds('LTAG/17'), []);
+  assert.deepEqual(l.positionsWithRole(ROLES.LC), ['LC']);
+  assert.deepEqual(l.positionsWithRole(ROLES.CTR), []);
+  assert.deepEqual(l.positionsWithRole('NOT_A_ROLE'), []);
+  assert.equal(l.roleOf('PAR'), ROLES.PAR);
+  assert.equal(l.departureField('F1'), null);
+  const more = fixtureLookups({ fixes: ['ADANA'] });
+  assert.equal(more.isFix('ADANA'), true);
+  assert.equal(more.isFix('TARSU'), true);
+  assert.equal(more.isFix('NOWHERE'), false);
+  assert.equal('fixes' in more, false);
+  // a role map in `over` changes roleOf and positionsWithRole together
+  const assist = fixtureLookups({ roles: { ...Object.fromEntries(['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR'].map(p => [p, ROLES[p]])), LA: ROLES.LC } });
+  assert.equal(assist.isPosition('LA'), true);
+  assert.equal(assist.staffed('LA'), true);
+  assert.deepEqual(assist.positionsWithRole(ROLES.LC), ['LC', 'LA']);
 });
