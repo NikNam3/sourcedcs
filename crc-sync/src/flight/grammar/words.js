@@ -1,0 +1,31 @@
+'use strict';
+
+// Small helpers the grammar modules share (STATE-MODEL-PLAN-S1 Tasks 4-7): a parse answers `{ kind, args }` or a
+// refusal; a word the grammar does not expect is BAD_ARGS naming it, never ignored.
+
+const { refuse } = require('../refusal.js');
+
+/** BAD_ARGS for the first word past `n`, or null when there is none. */
+function noMoreThan(words, n) {
+  return words.length > n ? refuse('BAD_ARGS', { detail: `unexpected ${words[n]}` }) : null;
+}
+
+/** A grammar module from `{ fact, tokens: { regexSource: parse } }`: parse dispatches on the first word. */
+function grammarOf(fact, table) {
+  const entries = Object.entries(table).map(([src, fn]) => [new RegExp(src), fn]);
+  return Object.freeze({
+    fact,
+    tokens: Object.freeze(Object.keys(table)),
+    parse(words, ctx) {
+      const up = words.map(w => String(w).toUpperCase());
+      const hit = entries.find(([re]) => re.test(up[0]));
+      if (!hit) return refuse('UNKNOWN_TOKEN', { detail: up[0] });
+      return hit[1](up, ctx);
+    },
+  });
+}
+
+/** A parse for a one-word token: `{ kind, args }`, nothing after the word. */
+const single = (kind, args = {}) => (words) => noMoreThan(words, 1) ?? { kind, args: { ...args } };
+
+module.exports = { noMoreThan, grammarOf, single };

@@ -9,6 +9,10 @@
 const { registry } = require('../fact-kit.js');
 
 const FLIGHT_FACTS = registry('flight', [
+  require('./rules.js'),
+  require('./plan.js'),
+  require('./vfr-service.js'),
+  require('./emergency.js'),
 ]);
 
 const PLACE_FACTS = registry('place', [
