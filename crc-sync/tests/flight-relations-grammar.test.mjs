@@ -61,8 +61,10 @@ const ROWS = [
   ['3-8-1; 7-4-3 b 2; local; Q13', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3', field: 'LTAG' } }],
   ['3-8-1; Q13', 'FLW HAWK31', { refusal: 'CHOOSE', candidates: ['LTAG', 'LTAN'] },
     { lookups: fixtureLookups({ fieldsOf: () => ['LTAG', 'LTAN'] }) }],
-  ['3-8-1; Q13', 'FLW HAWK31', 'NOT_WRITER', { lookups: fixtureLookups({ fieldsOf: () => [] }) }],
-  ['3-8-1; Q13', 'FLW HAWK31', 'NOT_WRITER', { hat: null }],
+  // no field: none sent, the writer rules decide (ruling M10; a Center holding control may issue it)
+  ['3-8-1; 7-4-3 b 2; M10', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3' } },
+    { lookups: fixtureLookups({ fieldsOf: () => [] }) }],
+  ['3-8-1; M10', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3' } }, { hat: null }],
   ['3-8-1; local', 'FLW', 'BAD_ARGS'],
   ['3-8-1; local', 'FLW HAWK31 COBRA21', 'BAD_ARGS'],
   ['9-3-1; H208; local', 'PART R-7201', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT' } }],
