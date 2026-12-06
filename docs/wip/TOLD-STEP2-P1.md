@@ -41,6 +41,227 @@
 
 Task 0 fills this section before wave B. Each ruling: the page evidence (in `docs/wip/TOLD-STEP2-P1-EVIDENCE.md`), the decision, and which task it binds. Rulings override task text.
 
+The evidence file has the coordinates. Its four supervisor questions (S1 to S4) have defaults, and these rulings
+already apply them.
+
+**Q1 Pages (Tasks 2-8, 9).**
+- Chart and table indexes are as in TOLD.md 2.1.
+- The text pages are one lower than written: Part 3 is 308-309 (ground operation fuel on 308), Part 4 is 318-321 and
+  Part 6 is 381-382. Task 2 step 3 reads 308-309, and Task 9 corrects 2.1 (S3).
+- Index 386 (B6-3) is 672 x 846 pt: its `image_clip` and frames come from that page, not from a 612 x 792 template.
+
+**Q2 Quantity names and units (Tasks 3-8).** Data stays in chart units, and each quantity name has one unit across all
+figures:
+
+| Name | Unit | Used by |
+| --- | --- | --- |
+| `gross_weight` | 1000 lb | all |
+| `altitude` | 1000 ft | B3-4, B3-5, B6-1, B6-2, B6-3 (SL is 0) |
+| `pressure_altitude` | ft | B3-1, B3-2 temp param 0, 2000, …, 8000 |
+| `temperature` | °C | |
+| `temperature_deviation` | °C | |
+| `drag_index` | "" | |
+| `fuel` | lb | B3-4 and B3-5 sh1, B6-2, B4-4 descent fuel, B4-5 |
+| `fuel_hundreds` | 100 lb | B3-1, B3-2, B6-1 sh2 (printed "100 POUNDS"); the figure multiplies by 100 |
+| `time` | min | |
+| `range` | nm | every chart distance in nm, B4-4's range cells |
+| `descent_range` | nm | B4-4 and B4-5 descent columns |
+| `total_range` | nm | B4-5 key |
+| `optimum_altitude` | 1000 ft | B3-3, B4-1, B4-4 "K" cells |
+| `cruise_ceiling` | 1000 ft | |
+| `best_altitude` | ft | B4-5 |
+| `specific_range` | nm/lb | |
+| `mach` | "" | |
+| `airspeed` | KIAS | B6-3 input, climb schedules, descent speed |
+| `true_airspeed` | kt | |
+| `fuel_flow` | lb/h | |
+| `factor` | "" | |
+| `fuel_on_board` | lb | B4-4 key |
+
+- `distance` stays step 1's 1000 ft and is not used for nm.
+- `bank_angle` (deg) exists only in `b4-3-bank.ts`.
+
+**Q3 Guide lines that are not monotone (Task 1b; Task 5).** B3-1 and B3-2's DI guide lines run against their net
+direction by up to 20.8 pt, but never cross.
+- Task 1b adds the guideline direction `free`. It must be the only family. It skips `check_monotonic`, and it asserts
+  instead that the lines keep their baseline order at 50 inputs evenly spaced across the panel, at least 1 pt apart.
+- This is one of three allowed exceptions to "panels.py only gains the registration lines" (with Q4 and the
+  `GUIDE_DIRECTIONS` constant). It is at most about 25 lines; the rest goes in `grid.py` or a new `extraction/guides.py`.
+- Task 5 uses `families: {di: free}` on all nine DI panels. `count` is the number of lines that reach the baseline
+  (evidence: 6/5/5, 6/6/6, 7/5/7), checked on the overlay.
+
+**Q4 Curve order with one known inversion (Task 1b; Tasks 5, 7).** On B3-3's and B4-1's optimum altitude panels the
+DI 100 curve lies below 150 and 200.
+- `order` gains an optional `skip: [[100, 150]]`: pairs of consecutive param values that are not checked, each pair
+  required to be consecutive in `values`.
+- Task 5 uses it on B3-3's upper panel and Task 7 on B4-1's upper panel. Every other order check stays.
+
+**Q5 Declared grids (Task 1b; Tasks 4-8).** Task 1b adds a spec panel `declared_grid` (in `grid.py`): `id`, `keys`,
+`value`, `cells` written in the spec, and either `text:` (strings that must each appear in `page_text`, whitespace
+collapsed) or `source:` (a comment naming the drawn labels it copies, with the render it was read from). Uses:
+- B3-3's Mach table (text).
+- B3-4 and B3-5's climb schedule, as two grids keyed `drag_index` [0, 50, 100, 150, 200, 300, 400] (`airspeed`,
+  `mach`; text "470/0.90" and so on).
+- B6-1's descent speed keyed [0, 50, 100, 200, 300, 400] (text).
+- B4-1's Mach keyed `drag_index` [0, 50, …, 400] by 50, one value per DI line: .90 .90 .85 .82 .82 .77 .73 .70 .67
+  (`source:`, drawn).
+- B4-4's arrow Mach and footnote values (0-key grids, text such as "0.44M" and "* START DESCENT AT 9 NM. 41 LB FUEL
+  USED IN DESCENT.").
+- B4-4's SL footnote values 0 and 0 (`source:`: "SL blocks print no footnote: no descent").
+
+**Q6 `grid_table` details (Task 1b; Tasks 3, 4).**
+- **Blank markers:** a cell that is empty after `page_text`'s mapping, `---` or `----` is `null`. Any other
+  non-number fails, naming the cell. B4-4's em dashes are already empty (`\t`).
+- **Suffixes:** an optional per-grid `suffix:` is stripped before parsing ("K" for B4-4's altitude, "M" where needed).
+- **Key scale:** an optional per-key `scale:` divides the printed key label (B4-5's "20,000" becomes `gross_weight`
+  20).
+- **Row keys:** a grid may take row keys from more than one printed column (B4-5: GW printed once per block of five
+  range rows, then the range).
+- **Factor columns:** columns map to key values by name, so B4-3's printed order (+20, then -20) is written ascending.
+- **`rises_along`:** takes `tolerance:` in value units (B4-3 `fuel_flow`: 30 lb/h; the largest printed fall is
+  25 lb/h).
+- **Rules:** `l` pieces (B4-3) or filled `re` rectangles (B4-4, B4-5) both count.
+
+**Q7 B4-3 layouts and keys (Tasks 1b, 3).**
+- Layouts: `B4-3.yaml` holds `top` and `bottom` (the row bands of the evidence), and the columns are shared. Each grid
+  declares its GW key from its own page header: variant A [20…42 by 2], B [20…38 by 2, 42, 46], C [22…40 by 2, 44, 48].
+  This replaces the contract table's single "20-42 by 2".
+- DI 400 pages and the five single-table cases have only `top`.
+- 45,000 ft is sheets 50-51 (DI 0-150), 40,000 ft sheets 47-49 (DI 0-250).
+- Row to id:
+  - First MIL row: `vmin.fuel_flow` (and `vmin.fuel_flow_factor`).
+  - VMIN: `vmin.true_airspeed` and its factor.
+  - Second MIL row: `vmax.fuel_flow`.
+  - VMAX: `vmax.true_airspeed`.
+  - The MAX ENDURANCE and MAX RANGE pairs: `max_endurance.*` and `max_range.*`.
+- A row with no number has `null` factors.
+- The sea-level id is `alt0`.
+
+**Q8 B4-3 extrapolation only at weight-limited ends (Task 3; S1's default).**
+- `cruiseIndex` marks a table weight-limited when its last filled GW column equals the last filled column of the
+  sea-level table with the same DI and is not its header's last column. Today that is DI 0 up to 40,000 ft and DI 50
+  up to 35,000 ft, and each such end is followed by a 2,000 lb column.
+- Only those reads get `extrapolateKey: 'gross_weight'`. Every other GW past a table's last filled column is
+  `OutOfChart` on `gross_weight`, `drawnRange` [first, last filled].
+- An exact DI 0 input is extrapolated the same way.
+- A test pins one ceiling-limited case: 35,000 ft DI 200 at 33,000 lb is `OutOfChart`.
+
+**Q9 B4-3 blank naming (Task 3).**
+- A GW whose bracketing columns are blank in the whole table (leading columns, such as sea level DI 350 below 26) is
+  `OutOfChart` on `gross_weight`, `drawnRange` [first filled, last filled]. The figure function checks this before
+  `gridRead`.
+- A blank inside a filled column (below Vmin, past MIL thrust) stays the reader's `true_airspeed` (Review Focus 2).
+- A schedule blank (`---` Vmin) is `OutOfChart` on `gross_weight` from the reader.
+
+**Q10 B4-3 temperature (Task 3).** The factor grids keep keys [-20, 20]. `b4-3.ts` uses `1 + (f(±20) - 1)·|dev|/20`
+with the column of the deviation's sign. A deviation of 0 gives 1 without reading. Beyond ±20 is `OutOfChart` on
+`temperature_deviation`. The factor is never interpolated across 0.
+
+**Q11 B4-4 (Tasks 1b, 4).**
+- **Blocks:** per sheet, three blocks of 7 rows. One `grid_table` per block, with a layout `B4-4.yaml` per sheet pair
+  (1/3 and 2/4 share columns; block y from the evidence).
+- **Grids per block:**
+  - `at<ft>.range` (sheets 1-2) or `at<ft>.time` (sheets 3-4)
+  - `at<ft>.optimum_altitude` (`suffix: K`) and `at<ft>.optimum_mach` (`cell_pair: '/'`)
+  - `at<ft>.optimum_range` or `at<ft>.optimum_time`
+  - `at<ft>.descent_range` and `at<ft>.descent_fuel`
+  - all keyed `fuel_on_board` [200, 400, 600, 800, 1000, 1500, 2000]
+- **0-key `declared_grid`s:** `at<ft>.remain_mach`, `at<ft>.remain_descent_range` and `at<ft>.remain_descent_fuel`
+  (Q5; SL 0/0).
+- **Blank rows** (200 lb loiter and divert 40k, 400 lb loiter 30k/40k) are `null`, so 200 lb there is `OutOfChart` on
+  `fuel_on_board`, `drawnRange` [first filled, 2000].
+- **No `rises_along`** (the optimum altitude is not monotone).
+- **Bracketing the altitude blocks:** a block whose row is blank is `OutOfChart` on `fuel_on_board`.
+
+**Q12 B4-5 (Tasks 1b, 4).**
+- One `grid_table` per sheet with a filled-rectangle layout (evidence).
+- Row keys `gross_weight` (`scale: 1000`) × `total_range`.
+- `best_altitude` ft keyed by those.
+- `fuel` and `descent_range` from `cell_pair: '/'` keyed by those × `drag_index` [0…250 by 50].
+- Sheet 2's `must_contain` includes "0/215, 50/220, 100/230".
+
+**Q13 B3-1 and B3-2 (Task 5).**
+- **Per sheet seven panels:**
+  - `temp`: `curve_family`, input `temperature` on y, param `pressure_altitude`, output `carry`.
+  - Three GW `curve_family` panels: input `carry`, param `gross_weight` 16…48 by 4, output `fuel_hundreds`, `time`,
+    `range` (top to bottom).
+  - Three `guideline_panel`s (Q3, baseline DI 0).
+- **Labels** are drawn, so anchors are page points read on the renders.
+- **B3-1's GW panels** need `join: true, max_gap_pt: 12` (the 36 line's label gap).
+- **B3-2 sh2's temp panel** needs `join: true`.
+- **B3-1's heavy GW curves** (36-48) end inside the panel: a carried position past them is `OutOfChart` on
+  `temperature` (Task 5's "names a pilot input").
+
+**Q14 B3-3 (Task 5).**
+- **Upper panel:** `optimum_altitude` with `param.shared` [0, 50] and `order: {output: falls, check_at: <a GW inside
+  every curve, such as 32>, skip: [[100, 150]]}`.
+- **Lower panel:** `cruise_ceiling` with DI [0, 100, 200, 300, 400], falling.
+- **Mach:** Q5's declared grid.
+- **DI 150 on the ceiling** interpolates 100-200, as the sample expects (36.24).
+
+**Q15 B3-4 and B3-5 (Tasks 1b, 6).**
+- **Top panel, two `curve_family` panels on the same frame:**
+  - `altitude`: solid, `join: true, min_chain_pt: 30`, params as drawn: 314 and 316 5…50 by 5; 315 10…50 by 5; 317
+    10, 20, 25, 30, 35, 40, 45, 50.
+  - `ceiling`: dashed, `join: true, max_chain_pt: 14, min_span_pt: 30`, plus `max_gap_pt: 12` on 315, param
+    `drag_index` 0, 50, 100, 150, 200, 300, 400.
+- **SL is the top frame's left edge, not a line.** For altitudes below the lowest drawn line, `climb.ts` interpolates
+  the carry linearly between the lower panel's common origin (every DI curve's first input; output 0) and the lowest
+  line. That is how the "68 lb to 2,500 ft" sample is read on sh1.
+- **Lower panel:** `curve_family` with `join: true`.
+- **Temperature panel:**
+  - `families: {inc: rises, dec: falls}`. A positive deviation reads `inc`, a negative one `dec`, and 0 skips the
+    panel.
+  - The input is |deviation|.
+  - The clip excludes the 2000 lb line that misses the baseline by 0.04 °C. Its comment says fuel above the 1800 lb
+    line at the baseline is out of chart on a non-zero deviation.
+- **Deviation axes:** Task 1b adds an optional axis key `tick_lines: {value: page coordinate}` (`geom.fit_axis`;
+  each coordinate must be a grid line within 0.05 pt, and each value's label must still be found in the band within
+  4 pt). B3-4 and B3-5 use it for `temperature_deviation`, because the "±" glyph defeats snapping.
+- **Review Focus 5:** a typed altitude whose bracketing solid line does not reach the GW is `OutOfChart` on
+  `altitude`, `drawnRange` [0, the highest altitude whose line reaches that GW]. It is never the reader's
+  `gross_weight`.
+- **On B3-5,** `toCeiling` reads the combat ceiling lines (S4).
+
+**Q16 B4-1 (Task 7).**
+- **Upper panel:** `optimum_altitude`, with 0-50 shared and Q4's skip.
+- **Lower panel:** `specific_range`, 9 curves, falling with DI (the lane checks this at one GW).
+- **Mach:** Q5's declared grid keyed `drag_index` [0…400 by 50]. `optimumMach` reads it at the input DI, interpolated.
+  It does not depend on GW.
+
+**Q17 B4-2 and B4-3 sheet 1 (Task 7).**
+- **Both are image-only.**
+- **`fuelFlowConversion`:** `mach` within [0.3, 1.0] and `temperature` within [-80, 60] °C, else `OutOfChart` on that
+  input. The specific range is not bounded (a positive number).
+- **`effectiveGrossWeight`:** bank within [0, 60]° (the drawn range), else `OutOfChart` on `bank_angle`, `drawnRange`
+  [0, 60]. GW is not bounded.
+
+**Q18 B6-1 (Task 8).**
+- **Per sheet:**
+  - The left `curve_family`: input `altitude`, param `drag_index` [0, 50, 100, 200, 300, 400], `join: true`, text
+    label anchors. Its output is `range` on sh1 and, on sh2, `fuel_hundreds` (upper) and `time` (lower).
+  - The GW block `curve_family`: input `gross_weight`, output `carry`, with `order.check_at` on one side of GW 28
+    only, such as 40.
+  - A `guideline_panel` with input `carry` and `baseline` the BASELINE x (413.01 on sh1, 414.99 on sh2), falling.
+- **The sample's F = 164 lb** stands. `extraction/manual-errata.yaml` records the "165 - 33" line.
+
+**Q19 B6-2 (Task 8).**
+- **Per row:**
+  - The left `curve_family` (`join: true`, text anchors). Its curves start at about 500-2,000 ft, so lower altitudes
+    are the reader's `OutOfChart` on `altitude`.
+  - A `guideline_panel`: input `gross_weight`, baseline 28, `families: {gw: rises}`, `filter.min_span_pt: 20` (drops
+    the stub).
+- **Rows:** fuel (`fuel` lb), distance (`range`), time.
+
+**Q20 B6-3 (Task 8).**
+- **Per output, two `curve_family` panels on the same frame:** `gw20` solid (`join, min_chain_pt: 30, min_span_pt:
+  100, min_points: 3`; `min_points` drops the 10-minute EPU line) and `gw26` dashed (`join, max_chain_pt: 14,
+  min_span_pt: 100`). Each has input `airspeed`, param `altitude` [5, 10, 20, 30, 40, 50], drawn anchors.
+- **GW** interpolates linearly between the two in [20, 26]. Outside that range it is `OutOfChart` on `gross_weight`,
+  `drawnRange` [20, 26].
+- **Altitude** outside [5,000, 50,000] ft is the reader's `OutOfChart` on `altitude`.
+- **The DI note** is a correction after the rounding point.
+
 ## Interface contract (read by every task)
 
 **Schema (Task 1).** A new panel in `Panel`'s `oneOf`:
