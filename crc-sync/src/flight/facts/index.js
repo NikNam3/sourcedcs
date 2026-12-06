@@ -12,6 +12,8 @@ const FLIGHT_FACTS = registry('flight', [
   require('./vertical.js'),
   require('./speed.js'),
   require('./lateral.js'),
+  require('./surface.js'),
+  require('./pattern.js'),
 ]);
 
 const PLACE_FACTS = registry('place', [
