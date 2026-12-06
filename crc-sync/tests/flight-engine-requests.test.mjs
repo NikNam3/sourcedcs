@@ -85,18 +85,35 @@ test('M2: an airspace participation whose request is withdrawn ends NOT_AUTHORIS
 });
 
 test('step 8: an open request whose fact moved this item turns VOID (DES §5.4)', () => {
+  const { ctx, world, rel } = releaseRequired();
+  // the clearance is amended while its release is requested: the request was based on the old clearance
+  const lim = step(world, entry(world, 'LC', 'f1', 'clearance', 'limit', { limit: 'TARSU' }), ctx);
+  assert.equal(lim.world.requests[rel.id].state, 'VOID');
+  assert.ok(refsOf(lim.item).includes(`request ${rel.id}`));
+  refused(lim.world, answer('AP', rel.id), ctx, 'REQUEST_CLOSED');
+});
+
+test('M17: one control offer at a time: FC LC then FC PAR, or HO PAR, withdraws the offer to LC (5-4-5, H205)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] } });
   const fc = step(w0, entry(w0, 'AP', 'f1', 'frequency', 'send', { position: 'LC', mode: 'CONTACT' }), ctx);
   const first = onlyOpen(fc.world);
-  // HO PAR is a new control entry (control's version moves): the offer to LC was based on the old one
-  const ho = step(fc.world, entry(fc.world, 'AP', 'f1', 'control', 'offer', { to: 'PAR' }), ctx);
-  assert.equal(ho.world.requests[first.id].state, 'VOID');
-  const second = onlyOpen(ho.world);
-  assert.equal(second.to, 'PAR');
-  assert.equal(second.basedOnVersion, ho.world.flights.f1.facts.control.version);
-  assert.ok(refsOf(ho.item).includes(`request ${first.id}`));
-  refused(ho.world, answer('LC', first.id), ctx, 'REQUEST_CLOSED');
+  for (const second of [
+    entry(fc.world, 'AP', 'f1', 'frequency', 'send', { position: 'PAR', mode: 'CONTACT' }),
+    entry(fc.world, 'AP', 'f1', 'control', 'offer', { to: 'PAR' }),
+  ]) {
+    const got = step(fc.world, second, ctx);
+    assert.equal(got.world.requests[first.id].state, 'WITHDRAWN');
+    const open = onlyOpen(got.world);
+    assert.equal(open.to, 'PAR');
+    assert.equal(open.basedOnVersion, got.world.flights.f1.facts.control.version);
+    assert.ok(refsOf(got.item).includes(`request ${first.id}`), 'the withdrawal is in the same item');
+    refused(got.world, answer('LC', first.id), ctx, 'REQUEST_CLOSED');
+  }
+  // a release request on the same flight is not a control offer and stays
+  const { ctx: c2, world: w2, rel } = releaseRequired();
+  const ho = step(w2, entry(w2, 'LC', 'f1', 'frequency', 'send', { position: 'AP', mode: 'CONTACT' }), c2);
+  assert.equal(ho.world.requests[rel.id].state, 'OPEN');
 });
 
 test('step 8: an open request on a flight whose record ended this item turns VOID (DES §5.1 life, §11)', () => {

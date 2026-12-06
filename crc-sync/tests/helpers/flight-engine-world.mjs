@@ -121,3 +121,14 @@ export function factIs(world, id, fact, state, subset = {}) {
   assert.equal(f.state, state, `${id}.${fact}: ${JSON.stringify(f)}`);
   for (const [k, v] of Object.entries(subset)) assert.deepStrictEqual(f.values[k], v, `${id}.${fact}.${k}: ${JSON.stringify(f.values)}`);
 }
+
+/**
+ * The world without version numbers (fact and relation versions, request basedOnVersion): what undo must bring back,
+ * since versions only grow (ruling M16).
+ */
+export function contentOf(world) {
+  const flight = (f) => ({ ...f, facts: Object.fromEntries(Object.entries(f.facts).map(([k, { state, values }]) => [k, { state, values }])) });
+  const strip = (table, fn) => Object.fromEntries(Object.entries(table).map(([k, v]) => [k, fn(v)]));
+  return { flights: strip(world.flights, flight), places: strip(world.places, flight),
+    relations: strip(world.relations, ({ version, ...r }) => r), requests: strip(world.requests, ({ basedOnVersion, ...r }) => r) };
+}

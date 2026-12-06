@@ -16,10 +16,13 @@
 // A relation this change made asks whoever its module's requestFor names (relation-kit.js), from the acting Position
 // (the system when no controller made it). Self-coordination (DES §11, H196): a request from one hat of the entering
 // session to another of its hats is granted when it opens, in the same item; nobody is asked.
+// One control offer at a time (ruling M17; 5-4-5, H205): opening a request on a flight's control withdraws every other
+// open or standing-by control request on that flight in the same item, so `FC X` then `FC Y` (or `HO Y`) leaves the
+// one offer, to Y.
 
 const { recordOf, put, freshId } = require('./world.js');
 const { target, runStep, ctxFor, versionOf } = require('./step.js');
-const { openRequest: newRequest, answerRequest } = require('../requests.js');
+const { openRequest: newRequest, answerRequest, isOpen, compareIds } = require('../requests.js');
 const { splitRecord } = require('../effects/split-record.js');
 const { RELATIONS } = require('../relations/index.js');
 const { refuse, isRefusal } = require('../refusal.js');
@@ -27,6 +30,8 @@ const { refuse, isRefusal } = require('../refusal.js');
 /** Effects may run four deep (DES §5.3 depth guard): the entry's change is depth 0. */
 const MAX_DEPTH = 4;
 const SELF = 'self-coordination (DES §11)';
+/** The fact whose open requests are handoff offers (authority.js, effects/rows-handoff.js). */
+const OFFERED_FACT = 'control';
 
 /** A derived input's refusal as the entry's: same code and keys, the row named in front of the detail (Q28). */
 function asEntryRefusal(row, refusal) {
@@ -64,11 +69,26 @@ function openRequest(draft, spec, env, depth) {
   if (basedOnVersion === null) throw new Error(`openRequest: nothing to base a request on ${JSON.stringify(spec)}`);
   const req = newRequest({ id: freshId(env.ctx, 'r', draft.world.requests), ...spec, basedOnVersion });
   const ref = { type: 'request', id: req.id };
-  const opened = put(draft, ref, req);
+  const opened = put(withdrawOffers(draft, req), ref, req);
   if (!selfCoordinated(req, env.top)) return opened;
   const answered = answerRequest(req, { hat: req.to, answer: 'grant' });
   if (isRefusal(answered)) throw new Error(`self-coordination: ${JSON.stringify(answered)}`);
   return stepDerived(put(opened, ref, answered.request), { row: SELF, input: answered.apply }, env, depth + 1);
+}
+
+/** M17: a new control request withdraws the flight's other open control requests (each by its own proposer). */
+function withdrawOffers(draft, req) {
+  if (req.fact !== OFFERED_FACT) return draft;
+  const others = Object.values(draft.world.requests)
+    .filter(r => r.subjectId === req.subjectId && r.fact === OFFERED_FACT && isOpen(r))
+    .sort((a, b) => compareIds(a.id, b.id));
+  let d = draft;
+  for (const r of others) {
+    const answered = answerRequest(r, { hat: r.from, answer: 'withdraw' });
+    if (isRefusal(answered)) throw new Error(`withdraw ${r.id}: ${JSON.stringify(answered)}`);
+    d = put(d, { type: 'request', id: r.id }, answered.request);
+  }
+  return d;
 }
 
 /** The request a relation the change made asks for (requestFor), as an open spec, or null. */
