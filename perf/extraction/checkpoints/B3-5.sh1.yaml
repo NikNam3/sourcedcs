@@ -1,0 +1,24 @@
+# Figure B3-5 sheet 1 (MAX AB climb, fuel consumed), read by hand off the 300 dpi render of page index 316.
+# Path: initial GW -> altitude line (or, with to_ceiling, the dashed combat ceiling line of the drag index) ->
+# down to the drag index line -> across to the air temperature baseline -> along the AIR TEMP INC (dashed) or
+# DEC (solid) guide lines to the deviation -> fuel. A to_ceiling case carries the ceiling altitude read off the
+# dashed line between the solid altitude lines; the runner ignores it.
+# tolerance = one minor grid division of the fuel axis: 100 lb.
+- inputs: {gross_weight_lb: 40000, altitude_ft: 30000, drag_index: 100, temp_dev_c: 20}
+  expected: {fuel_lb: 1120}
+  tolerance: 100
+  source: hand
+  read_by: step 2 plan 1 task 2 reviewer
+  date: 2026-12-06
+- inputs: {gross_weight_lb: 24000, altitude_ft: 35000, drag_index: 300, temp_dev_c: -10}
+  expected: {fuel_lb: 910}
+  tolerance: 100
+  source: hand
+  read_by: step 2 plan 1 task 2 reviewer
+  date: 2026-12-06
+- inputs: {gross_weight_lb: 32000, altitude_ft: 46300, drag_index: 200, temp_dev_c: 10, to_ceiling: true}
+  expected: {fuel_lb: 1790}
+  tolerance: 100
+  source: hand
+  read_by: step 2 plan 1 task 2 reviewer
+  date: 2026-12-06
