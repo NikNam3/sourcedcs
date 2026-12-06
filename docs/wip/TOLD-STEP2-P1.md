@@ -135,7 +135,7 @@ A "difference" (climb from a higher altitude, descent to a level above sea level
   - on a key: `(210, 22)` → the cell; between: `(225, 23)` → the bilinear mean of the four cells;
   - `(170, 22)` → `OutOfChart` `true_airspeed`, `drawnRange [180, 240]`; `(210, 28)` → `gross_weight`, `[20, 26]`;
   - `(180, 23)` → `OutOfChart` on `true_airspeed`, `drawnRange null` (blank inside the row; Review Focus 2), also with `extrapolateKey: 'gross_weight'`;
-  - `(210, 25)` without the option → `OutOfChart`; with `extrapolateKey: 'gross_weight'` → `2·c(24) − c(22)` at half a step, `extrapolated: true` (Review Focus 1); `(210, 26)` → at a full step, still `true`; `(210, 26.5)` → `OutOfChart` `gross_weight`;
+  - `(210, 25)` without the option → `OutOfChart`; with `extrapolateKey: 'gross_weight'` → `c(24) + 0.5·(c(24) − c(22))` (half a step), `extrapolated: true` (Review Focus 1); `(210, 26)` → `2·c(24) − c(22)` (a full step), still `true`; `(210, 26.5)` → `OutOfChart` `gross_weight`;
   - a 0-key grid reads its one cell for `{}`; an `at` missing a key throws;
   - `between` at the midpoint averages and ORs `extrapolated`; an `OutOfChart` on either side passes through;
   - `data-check.test.ts`: `data-ok-grid` passes; a copy with one cell too many, and one with a descending key, fail naming the file;
