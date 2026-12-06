@@ -9,7 +9,8 @@
 //   FORM <CALLSIGN…> [NS <FIX>]       formation joined, NS = nonstandard with its breakup fix (2-1-13, 9-2-21)
 //   SPLIT <CALLSIGN…>                 those members leave the formation this flight leads (2-1-13)
 //   VS <CALLSIGN> T|P                 visual separation applied by the tower or the pilot (7-2-1; local word)
-//   FLW <CALLSIGN>                    follow that traffic (3-8-1; local word)
+//   FLW <CALLSIGN>                    follow that traffic (3-8-1; local word); `field` is the hat's one field
+//                                     (questions.md Q13: two -> CHOOSE, none -> NOT_WRITER)
 //   PART <AREA> [T] [PR|UA|JU]        airspace participation (T = transit); PR pilot reported, UA using agency (by
 //                                     phone), JU joint use: the permission already given (9-3-1; local words)
 // A callsign is matched over ACTIVE flights, exact and upper case (SPLIT: over the formation's members); none is
@@ -17,6 +18,7 @@
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { compareIds } = require('../requests.js');
+const { hatField } = require('./runway-token.js');
 
 const up = (w) => String(w).toUpperCase();
 const PERMISSION = Object.freeze({ PR: 'PILOT_REPORTED', UA: 'USING_AGENCY', JU: 'JOINT_USE' });
@@ -120,7 +122,9 @@ function visualSep(rest, ctx) {
 function follow(rest, ctx) {
   if (rest.length !== 1) return badArgs('FLW <CALLSIGN>');
   const traffic = flightCalled(rest[0], ctx.world);
-  return isRefusal(traffic) ? traffic : entry('follow', 'issue', { traffic });
+  if (isRefusal(traffic)) return traffic;
+  const field = hatField(ctx);
+  return isRefusal(field) ? field : entry('follow', 'issue', { traffic, field });
 }
 
 function participation(rest, ctx) {
@@ -153,6 +157,8 @@ function parse(words, ctx) {
 }
 
 module.exports = {
+  // no `fact`: this module parses relation entries; the relation kinds it can answer (for Task 15's router)
+  relations: Object.freeze(['pointOut', 'marsa', 'formation', 'visualSep', 'follow', 'airspaceParticipation']),
   tokens: Object.keys(BY_TOKEN).map(t => `^${t}$`),
   parse,
   flightCalled,

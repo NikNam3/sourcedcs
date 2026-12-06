@@ -118,6 +118,16 @@ test('formation: one record (the lead\'s), members stored, nonstandard needs a b
   // a lead already leading a formation does not start a second one
   [FORM, null, 'join', { members: ['f3'], type: 'STANDARD' }, 'BAD_TRANSITION',
     { world: { ...relationWorld(), relations: { x5: { id: 'x5', kind: 'formation', version: 0, ...joined([['f2', 'COBRA21']]) } } } }],
+  // one aircraft to ATC: f3 leading (or flying in) another formation is not joined into f1's (mid review finding 12)
+  ['2-1-13', null, 'join', { members: ['f3'], type: 'STANDARD' }, 'BAD_TRANSITION',
+    { world: { ...relationWorld(), relations: { x6: { id: 'x6', kind: 'formation', version: 0,
+      ...joined([['f5', 'TWIN51']], { parties: [f('lead', 'f3'), f('member', 'f5', 1)] }) } } } }],
+  ['2-1-13', null, 'join', { members: ['f5'], type: 'STANDARD' }, 'BAD_TRANSITION',
+    { world: { ...relationWorld(), relations: { x6: { id: 'x6', kind: 'formation', version: 0,
+      ...joined([['f5', 'TWIN51']], { parties: [f('lead', 'f3'), f('member', 'f5', 1)] }) } } } }],
+  ['2-1-13', null, 'join', { members: ['f2'], type: 'STANDARD' }, ['JOINED'],
+    { world: { ...relationWorld(), relations: { x6: { id: 'x6', kind: 'formation', version: 1,
+      ...joined([['f5', 'TWIN51']], { state: 'SPLIT', parties: [f('lead', 'f3'), f('member', 'f5', 1)] }) } } } }],
   ['2-1-13; H207', joined([['f2', 'COBRA21'], ['f3', 'HAWK31']]), 'split', { members: ['f3'] },
     ['JOINED', { members: [ident('f2', 'COBRA21', { bindings: { track: 't2' } })] }, [f('lead', 'f1'), f('member', 'f2', 1)]]],
   ['2-1-13; H207', joined([['f2', 'COBRA21'], ['f3', 'HAWK31']]), 'split', { members: ['f3', 'f2'] }, ['SPLIT']],
@@ -138,9 +148,14 @@ test('visual separation and follow', (t) => {
   ]);
   relationTable(t, follow, [
     ['3-8-1; 7-4-3 b 2', null, 'issue', { traffic: 'f3' }, ['ISSUED', {}, [f('follower', 'f1'), f('traffic', 'f3')]]],
+    // an airborne arrival names its field for the runway owner (questions.md Q13; mid review finding 5)
+    ['3-8-1; Q13', null, 'issue', { traffic: 'f3', field: 'LTAG' }, ['ISSUED', {}, [f('follower', 'f1'), f('traffic', 'f3')]]],
+    ['3-8-1; Q13', null, 'issue', { traffic: 'f3', field: '' }, 'BAD_ARGS'],
+    ['3-8-1; Q13', null, 'issue', { traffic: 'f3', runwayEnd: 'LTAG/05' }, 'BAD_ARGS'],
     ['3-8-1', null, 'issue', { traffic: 'f9' }, 'UNKNOWN_SUBJECT'],
     ['3-8-1', null, 'issue', {}, 'BAD_ARGS'],
     ['3-8-1; local', { state: 'ISSUED', parties: [f('follower', 'f1'), f('traffic', 'f3')] }, 'end', {}, ['ENDED']],
+    ['3-8-1; local; Q13', { state: 'ISSUED', parties: [f('follower', 'f1'), f('traffic', 'f3')] }, 'end', { field: 'LTAG' }, ['ENDED']],
     ['3-8-1; local', { state: 'ENDED', parties: [f('follower', 'f1'), f('traffic', 'f3')] }, 'end', {}, 'BAD_TRANSITION'],
   ]);
 });
@@ -158,9 +173,10 @@ test('airspace participation: asked of the using agency, or recorded by the cont
   // 9-3-1 a/b: the pilot or the using agency tells the controller; the holder records it at once
   ['9-3-1 a; H208', null, 'request', { area: 'R-7201', as: 'PARTICIPANT', by: 'PILOT_REPORTED' }, ['AUTHORISED', { by: 'PILOT_REPORTED' }]],
   ['9-3-1 b; H208', null, 'request', { area: 'R-7201', as: 'PARTICIPANT', by: 'USING_AGENCY' }, ['AUTHORISED', { by: 'USING_AGENCY' }]],
-  // 14 CFR 73.15 (b), 73.17: the controlling agency, under a joint-use letter or when the area is released to it
-  ['14 CFR 73.17; H208', null, 'request', { area: 'R-7201', as: 'TRANSIT', by: 'JOINT_USE' }, ['AUTHORISED', { by: 'JOINT_USE' }], { hat: 'AP' }],
-  ['14 CFR 73.15 (b); 9-3-1 c', null, 'request', { area: 'W-1', as: 'TRANSIT', by: 'JOINT_USE' }, ['AUTHORISED'],
+  // the controlling agency only once the area is released (returned) to it; joint use alone is not enough (ruling M5)
+  ['7400.2 23-1-5 a; 14 CFR 73.15 (b); M5', null, 'request', { area: 'R-7201', as: 'TRANSIT', by: 'JOINT_USE' },
+    { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
+  ['14 CFR 73.15 (b); 9-3-1 c; M5', null, 'request', { area: 'W-1', as: 'TRANSIT', by: 'JOINT_USE' }, ['AUTHORISED', { by: 'JOINT_USE' }],
     { hat: 'AP', world: relationWorld({ released: 'AP' }) }],
   ['14 CFR 73.15 (b); 73.17', null, 'request', { area: 'W-1', as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
   ['14 CFR 73.17', null, 'request', { area: 'R-7201', as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'AP' }, { hat: 'LC' }],
@@ -168,6 +184,9 @@ test('airspace participation: asked of the using agency, or recorded by the cont
   ['9-3-1 b; 14 CFR 73.15 (c)(2)', requested(), 'authorise', { as: 'PARTICIPANT', by: 'USING_AGENCY' }, ['AUTHORISED', { as: 'PARTICIPANT', by: 'USING_AGENCY' }], { hat: 'OPS' }],
   ['9-3-1 a', requested(), 'authorise', { as: 'TRANSIT', by: 'PILOT_REPORTED' }, ['AUTHORISED', { as: 'TRANSIT', by: 'PILOT_REPORTED' }], { hat: 'LC' }],
   ['14 CFR 73.17', requested('W-1'), 'authorise', { as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
+  ['7400.2 23-1-5 a; M5', requested(), 'authorise', { as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
+  ['9-3-1 c; M5', requested('W-1'), 'authorise', { as: 'TRANSIT', by: 'JOINT_USE' }, ['AUTHORISED', { by: 'JOINT_USE' }],
+    { hat: 'AP', world: relationWorld({ released: 'AP' }) }],
   [P, requested(), 'authorise', { as: 'TRANSIT' }, 'BAD_ARGS', { hat: 'OPS' }],
   // a new authorisation replaces the old one (a kind with args, questions.md Q4 a)
   [P, authorised(), 'authorise', { as: 'TRANSIT', by: 'USING_AGENCY' }, ['AUTHORISED', { as: 'TRANSIT' }], { hat: 'OPS' }],
@@ -199,7 +218,9 @@ test('writers and cites (the table of Task 10, Q23, Q25)', () => {
   assert.deepEqual(marsa.writers, { record: party, terminate: [ctl, party] });
   assert.deepEqual(formation.writers, { join: party, split: party });
   assert.deepEqual(visualSep.writers, { apply: party, end: party });
-  assert.deepEqual(follow.writers, { issue: { by: 'runwayOwner' }, end: { by: 'runwayOwner' } });
+  // the tower (3-8-1) or the approach controller holding the flight (7-4-3 b 2): mid review finding 5
+  const seq = [{ by: 'runwayOwner' }, ctl];
+  assert.deepEqual(follow.writers, { issue: seq, end: seq });
   assert.deepEqual(airspaceParticipation.writers, { request: ctl, authorise: [{ by: 'usingAgency' }, ctl], end: [ctl, { by: 'world' }] });
   assert.deepEqual(Object.keys(RELATIONS).sort(), ['airspaceParticipation', 'follow', 'formation', 'marsa', 'pointOut', 'visualSep']);
   for (const mod of Object.values(RELATIONS)) {
