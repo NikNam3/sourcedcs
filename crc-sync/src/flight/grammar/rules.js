@@ -1,7 +1,7 @@
 'use strict';
 
-// The rules fact's typed tokens (STATE-MODEL-PLAN-S1 Task 4): IFR (4-2-8), SVFR (7-5-1), CXL (IFR cancel, local) and
-// INIT (reported initial, local).
+// The rules fact's typed tokens (STATE-MODEL-PLAN-S1 Task 4): IFR (4-2-8), SVFR (7-5-1), CXL (IFR cancel, local),
+// INIT (reported initial, local) and VFR (SVFR ends: climb to VFR authorised or the surface area left, 7-5-6; local).
 
 const { grammarOf, single } = require('./words.js');
 
@@ -10,4 +10,5 @@ module.exports = grammarOf('rules', {
   '^SVFR$': single('svfr'),
   '^CXL$': single('vfr', { reason: 'cancel' }),
   '^INIT$': single('vfr', { reason: 'initial' }),
+  '^VFR$': single('vfr', { reason: 'leftSurfaceArea' }),
 });

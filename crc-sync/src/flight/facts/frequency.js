@@ -15,6 +15,7 @@ const { refuse } = require('../refusal.js');
 const { keysProblem, textOrNull, oneOfOrNull, firstProblem } = require('./values-check.js');
 const { triggerProblem } = require('../control-triggers.js');
 const { WHENS } = require('../route-pick.js');
+const { subjectFlight, subjectTrack } = require('../read-subject.js');
 
 const STATES = ['NONE', 'SENT', 'ON_FREQUENCY', 'LOST'];
 const MODES = ['CONTACT', 'MONITOR', 'STAYS'];
@@ -30,8 +31,8 @@ function atProblem(at) {
 
 /** The track proves a military flight may not change frequency now. */
 function restricted(ctx) {
-  if (ctx.world.flights[ctx.subjectId]?.aircraft?.military !== true) return false;
-  const tr = ctx.lookups.track(ctx.subjectId);
+  if (subjectFlight(ctx)?.aircraft?.military !== true) return false;
+  const tr = subjectTrack(ctx);
   if (!tr || tr.airborne !== true) return false;
   return (Number.isFinite(tr.aglFt) && tr.aglFt < LOW_AGL_FT) || tr.turning === true || tr.highAltApproach === true
     || tr.belowMissedAlt === true;

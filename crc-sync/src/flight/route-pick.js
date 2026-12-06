@@ -1,31 +1,35 @@
 'use strict';
 
 // Which transfer route an offer or a frequency change takes (docs/wip/DES-STATE-MODEL.md §6.4; H205, H212, H213;
-// STATE-MODEL-PLAN-S1 Task 7; questions.md Q18). Used by control's `offer` and by the effects (Task 13 rows 13-15).
+// STATE-MODEL-PLAN-S1 Task 7; questions.md Q18, supervisor ruling M7). Used by control's `offer` and by the effects
+// (Task 13 rows 13-15).
 //   candidates   the routes from `from` to the Position or outside agency `to`
 //   args.when    given: only those with that `when`
-//   implied      else, when the flight's facts imply a `when` (IMPLIED below) and a candidate has it: those
-//   plain        else the candidates without a `when`; if none has no `when`, all of them
-// 0 → NO_ROUTE (a frequency change is then frequency only, H212); 1 → the route; more → CHOOSE with the candidates
-// (never a first match, DES §2). `when` words are code (DES §6.4): new ones are added here.
+//   implied      else, when the flight's facts imply a `when` (WHEN below) and a candidate has it: those
+//   plain        else the candidates without a `when`; when there is none but some carry a `when`, CHOOSE among
+//                those (M7): a conditional route is never taken without its condition, and never falls to
+//                frequency-only
+// 0 → NO_ROUTE (a frequency change is then frequency only, H212); 1 → the route; more → CHOOSE (never a first match,
+// DES §2). CHOOSE's candidates are words the controller can type after FC / HO: a route's `when` word, else the
+// receiver's own word. Two routes no typed word tells apart cannot be chosen; the facility file must not hold them
+// (stage 2 start-up check, mid review B9). `when` values are code (DES §6.4): a new one is added here.
 
 const { refuse } = require('./refusal.js');
 
-/** when -> does the flight's state imply it. */
-const IMPLIED = Object.freeze({
-  GO_AROUND: (flight) => flight?.facts?.pattern?.state === 'GO_AROUND',
-  SFA: () => false,
+/** when -> its typed word and whether the flight's facts imply it. */
+const WHEN = Object.freeze({
+  // A go-around (pattern) or a missed approach (lateral; an IFR arrival has no pattern, Q15) goes back to approach.
+  GO_AROUND: { word: 'GA', implied: (f) => f?.facts?.pattern?.state === 'GO_AROUND' || f?.facts?.lateral?.state === 'MISSED_APPROACH' },
+  SFA: { word: 'SFA', implied: () => false },
 });
-const WHENS = Object.freeze(Object.keys(IMPLIED));
+const WHENS = Object.freeze(Object.keys(WHEN));
+/** typed word -> when (grammar/handoff-words.js). */
+const WHEN_WORDS = Object.freeze(Object.fromEntries(WHENS.map(w => [WHEN[w].word, w])));
 
-const triggerText = (t) => (t === null || t === undefined ? null
-  : typeof t === 'string' ? t : Object.entries(t).map(([k, v]) => `${k} ${v}`).join(' '));
-
-/** A route as the controller picks it: `AP when SFA at onFinalNm 3`. */
-function describeRoute(r) {
-  const at = triggerText(r.controlAt);
-  return `${r.to ?? r.outside}${r.when ? ` when ${r.when}` : ''}${at ? ` at ${at}` : ''}`;
-}
+const hasWhen = (r) => r.when !== undefined && r.when !== null;
+/** What the controller types to pick `r`. */
+const wordOf = (r) => (hasWhen(r) ? WHEN[r.when]?.word ?? r.when : r.to ?? r.outside);
+const choose = (sel) => refuse('CHOOSE', { candidates: [...new Set(sel.map(wordOf))] });
 
 /** The routes from `from` to the Position or outside agency `to`. */
 function routesTo(lookups, from, to) {
@@ -43,15 +47,15 @@ function pickRoute({ from, to, when, flight = null }, ctx) {
   let sel;
   if (when !== undefined) sel = all.filter(r => r.when === when);
   else {
-    const implied = WHENS.find(w => IMPLIED[w](flight) && all.some(r => r.when === w));
+    const implied = WHENS.find(w => WHEN[w].implied(flight) && all.some(r => r.when === w));
     if (implied) sel = all.filter(r => r.when === implied);
     else {
-      const plain = all.filter(r => r.when === undefined || r.when === null);
-      sel = plain.length ? plain : all;
+      sel = all.filter(r => !hasWhen(r));
+      if (sel.length === 0 && all.length > 0) return choose(all);
     }
   }
   if (sel.length === 0) return refuse('NO_ROUTE', { detail: `no route from ${from} to ${to}${when ? ` when ${when}` : ''}` });
-  if (sel.length > 1) return refuse('CHOOSE', { candidates: sel.map(describeRoute) });
+  if (sel.length > 1) return choose(sel);
   return { route: sel[0] };
 }
 
@@ -62,4 +66,4 @@ function knownReceiver(lookups, from, to) {
   return null;
 }
 
-module.exports = { WHENS, pickRoute, knownReceiver, describeRoute };
+module.exports = { WHENS, WHEN_WORDS, pickRoute, knownReceiver };

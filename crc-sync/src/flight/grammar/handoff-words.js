@@ -7,9 +7,8 @@
 
 const { refuse } = require('../refusal.js');
 const { atWord } = require('./time.js');
-const { knownReceiver } = require('../route-pick.js');
+const { knownReceiver, WHEN_WORDS } = require('../route-pick.js');
 
-const WHEN_WORDS = Object.freeze({ SFA: 'SFA', GA: 'GO_AROUND' });
 const ADVISORY = 'ADVISORY';
 
 /**

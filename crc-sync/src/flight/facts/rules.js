@@ -8,6 +8,7 @@
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { keysProblem } = require('./values-check.js');
+const { subjectTrack } = require('../read-subject.js');
 
 const STATES = ['VFR', 'SVFR', 'IFR'];
 /** vfr's reason -> the state it ends. */
@@ -18,7 +19,7 @@ const to = (state) => ({ state, values: {} });
 
 /** The track proves the flight is outside a surface area or at/above 10,000 MSL (no track proves nothing, Q4 c). */
 function outsideSvfrArea(ctx) {
-  const track = ctx.lookups.track(ctx.subjectId);
+  const track = subjectTrack(ctx);
   if (!track) return false;
   return track.inSurfaceArea === false || (Number.isFinite(track.altFt) && track.altFt >= SVFR_CEILING_FT);
 }
