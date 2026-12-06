@@ -74,7 +74,10 @@ echo "sourcedcs-backup: sent $(ls -1 "$staging" | wc -l) files"
 # healthchecks.io tells Discord when a day passes without this ping (a timer that never ran, a server that is down).
 # The URL is in the env file, reaches curl through a config descriptor, and is never printed. A failed ping is a
 # warning: the backup itself is done.
-if [ -n "${HEALTHCHECK_URL:-}" ]; then
-  curl -fsS -m 10 --retry 3 -o /dev/null --config <(printf 'url = "%s"\n' "$HEALTHCHECK_URL") 2>/dev/null \
-    || echo "sourcedcs-backup: warning: could not ping healthchecks.io" >&2
+if [ -z "${HEALTHCHECK_URL:-}" ]; then
+  :
+elif ! command -v curl >/dev/null; then
+  echo "sourcedcs-backup: warning: no curl on PATH, healthchecks.io not pinged" >&2
+elif ! curl -fsS -m 10 --retry 3 -o /dev/null --config <(printf 'url = "%s"\n' "$HEALTHCHECK_URL") 2>/dev/null; then
+  echo "sourcedcs-backup: warning: could not ping healthchecks.io" >&2
 fi

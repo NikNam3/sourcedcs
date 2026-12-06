@@ -228,3 +228,19 @@ test('no BACKUP_DB_PASSWORD in the env file fails and names it', () => {
   assert.ok(!r.log.includes('restic backup'), 'it sent a backup anyway');
   fs.rmSync(t.dir, { recursive: true });
 });
+
+test('the unit gives the script every command it runs', () => {
+  // The tests above put stubs in front of this machine's PATH, so they cannot see the unit's own PATH (backups.nix
+  // `path`). On 2026-12-05 curl was missing there: the backup worked, the healthchecks.io ping never went out.
+  const unit = fs.readFileSync(path.resolve(__dirname, '../nixos/modules/backups.nix'), 'utf8');
+  const listed = unit.match(/path = with pkgs; \[([^\]]*)\]/);
+  assert.ok(listed, 'backups.nix has no `path = with pkgs; [ ... ]`');
+  const pkgs = listed[1].trim().split(/\s+/);
+  const script = fs.readFileSync(SCRIPT, 'utf8');
+  // Each command the script runs outside coreutils, and the package that has it.
+  for (const [cmd, pkg] of Object.entries({ docker: 'docker', restic: 'restic', tar: 'gnutar', curl: 'curl' })) {
+    assert.match(script, new RegExp(`(^|[!;&|(])\\s*${cmd} `, 'm'), `the script no longer runs ${cmd}: update this list`);
+    assert.ok(pkgs.includes(pkg), `the script runs ${cmd}, but backups.nix's path has no ${pkg}`);
+  }
+  assert.ok(pkgs.includes('coreutils'), "backups.nix's path has no coreutils");
+});

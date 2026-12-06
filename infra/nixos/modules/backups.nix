@@ -32,7 +32,7 @@ in
       description = "Nightly backup to the backup server";
       onFailure = [ "sourcedcs-notify@%n.service" ];
       after = [ "docker.service" ];
-      path = with pkgs; [ bash coreutils findutils gnugrep gnutar docker restic ];
+      path = with pkgs; [ bash coreutils findutils gnugrep gnutar docker restic curl ];
       # A system service has no $HOME, so restic gets its cache here.
       environment.RESTIC_CACHE_DIR = "/var/cache/sourcedcs-backup";
       serviceConfig = {
