@@ -24,6 +24,11 @@ extrapolates (5.1, ADR 0148).
    that table's value is extrapolated linearly from its last two printed cells along gross weight, by at most one
    printed step (2,000 lb in B4-3). Only along gross weight, only at the end of a table's printed range, never across
    a blank inside it.
+   Only a **weight-limited** end is extrapolated: one where the table stops because that loadout cannot weigh more
+   (in B4-3: DI 0 up to 40,000 ft and DI 50 up to 35,000 ft, each end followed by a 2,000 lb column). A table that
+   stops early because the aircraft cannot cruise at that altitude and weight (a **ceiling-limited** end, every heavier
+   DI above about 25,000 ft) is not extrapolated: past it lies flight the aircraft cannot make (supervisor ruling on
+   the questioner's S1, 6 Dec 2026, step 2 plan 1 ruling Q8).
 3. **Everything else outside the printed cells is `OutOfChart`**: beyond one step, a blank on any other key (a KTAS
    below Vmin or beyond MIL thrust, an altitude the table does not fill), or outside the printed key range.
 4. Both the exact and the conservative pass use the same rule; the conservative pass rounds the inputs as for any
