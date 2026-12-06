@@ -138,8 +138,13 @@ test('formation: one record (the lead\'s), members stored, nonstandard needs a b
 
 test('visual separation and follow', (t) => {
   relationTable(t, visualSep, [
-    ['7-2-1 a', null, 'apply', { traffic: 'f2', by: 'tower' }, ['APPLIED', { by: 'tower' }, [f('flight', 'f1'), f('traffic', 'f2')]]],
-    ['7-2-1 b', null, 'apply', { traffic: 'f2', by: 'pilot' }, ['APPLIED', { by: 'pilot' }]],
+    // the tower separates (7-2-1 a 1): the acting Position is named, so separation.js names it responsible (M13)
+    ['7-2-1 a 1', null, 'apply', { traffic: 'f2', by: 'tower' },
+      ['APPLIED', { by: 'tower' }, [f('flight', 'f1'), f('traffic', 'f2'), pos('applier', 'LC')]]],
+    ['7-2-1 a 1', null, 'apply', { traffic: 'f2', by: 'tower' }, 'NOT_WRITER', { hat: null }],
+    ['7-2-1 b', null, 'apply', { traffic: 'f2', by: 'pilot' }, ['APPLIED', { by: 'pilot' }, [f('flight', 'f1'), f('traffic', 'f2')]]],
+    ['7-2-1 a 1', { state: 'APPLIED', values: { by: 'tower' }, parties: [f('flight', 'f1'), f('traffic', 'f2'), pos('applier', 'LC')] },
+      'end', {}, ['ENDED', { by: 'tower' }, [f('flight', 'f1'), f('traffic', 'f2'), pos('applier', 'LC')]]],
     ['7-2-1', null, 'apply', { traffic: 'f2' }, 'BAD_ARGS'],
     ['7-2-1', null, 'apply', { traffic: 'f2', by: 'radar' }, 'BAD_ARGS'],
     ['7-2-1', null, 'apply', { traffic: 'f1', by: 'pilot' }, 'BAD_ARGS'],
