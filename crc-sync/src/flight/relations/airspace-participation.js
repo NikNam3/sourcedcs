@@ -10,9 +10,10 @@
 //   ENDED       `end { reason }`: LEFT, RECALLED (after authorisation), COLD (any time), NOT_AUTHORISED (the request
 //               closed without a grant); local, H208
 // Who may authorise (questions.md Q25): the using agency, with any `by`; the control holder relaying PILOT_REPORTED or
-// USING_AGENCY (by phone); JOINT_USE only by the controlling agency, and only under a joint-use letter (the place's
-// `jointUse`) or with the area released to it (suaStatus `releasedTo`; 14 CFR 73.15 (b), 73.17, 9-3-1 c). Otherwise
-// NOT_WRITER naming who may. With no hat (a grant already checked by the request, or the world) nothing is asked here.
+// USING_AGENCY (by phone); JOINT_USE only by the controlling agency, and only with the area released to it (suaStatus
+// `releasedTo`; ruling M5 over Q25's "or": 7400.2 23-1-5 a "controlled by the using agency except when the area has
+// been returned to the controlling agency", 14 CFR 73.15 (b), 73.17, 9-3-1 c). The `jointUse` flag alone is not
+// enough: it says the area may be returned, not that it was. Otherwise NOT_WRITER naming who may. With no hat (a grant already checked by the request, or the world) nothing is asked here.
 
 const { defineRelation } = require('../relation-kit.js');
 const { checkArgs } = require('../fact-kit.js');
@@ -32,14 +33,14 @@ function areaOf(world, placeId) {
 /** null when `hat` may record permission `by` for `area`, else the refusal. */
 function authority(area, hat, by) {
   if (!BY.includes(by)) return refuse('BAD_ARGS', { detail: `unknown permission ${by}` });
-  const { usingAgency, controllingAgency, jointUse } = area.values;
+  const { usingAgency, controllingAgency } = area.values;
   if (!hat || hat === usingAgency) return null;
   if (by !== 'JOINT_USE') return null;
   if (hat !== controllingAgency) return refuse('NOT_WRITER', controllingAgency ? { by: controllingAgency } : {});
   const sua = area.facts.suaStatus;
   const released = sua !== undefined && sua.values.releasedTo === controllingAgency;
-  if (jointUse === true || released) return null;
-  return refuse('NOT_WRITER', usingAgency ? { by: usingAgency } : { detail: 'no joint use, not released' });
+  if (released) return null;
+  return refuse('NOT_WRITER', usingAgency ? { by: usingAgency } : { detail: 'not released to the controlling agency' });
 }
 
 function request(args, ctx) {

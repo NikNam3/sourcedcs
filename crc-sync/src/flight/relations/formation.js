@@ -20,9 +20,10 @@ const identity = (fl) => ({ flightId: fl.id, callsign: fl.callsign, aircraft: { 
   bindings: { ...fl.bindings } });
 const partiesOf = (leadId, members) => [flight('lead', leadId), ...members.map((m, i) => flight('member', m.flightId, i + 1))];
 
-function leads(world, flightId) {
+/** The JOINED formation `flightId` is in (as lead, or as a member when `role` is undefined), or undefined. */
+function joinedIn(world, flightId, role) {
   return Object.values(world.relations).find(r => r.kind === 'formation' && r.state === 'JOINED'
-    && r.parties.some(p => p.role === 'lead' && p.flightId === flightId));
+    && r.parties.some(p => p.flightId === flightId && (role === undefined || p.role === role)));
 }
 
 function join(args, ctx) {
@@ -33,8 +34,13 @@ function join(args, ctx) {
   if (type === 'NONSTANDARD' && breakupFix === undefined) return refuse('BAD_ARGS', { detail: 'a nonstandard formation needs its breakup fix' });
   if (type === 'STANDARD' && breakupFix !== undefined) return refuse('BAD_ARGS', { detail: 'a breakup fix is for a nonstandard formation' });
   if (breakupFix !== undefined && !ctx.lookups.isFix(breakupFix)) return refuse('UNKNOWN_FIX', { detail: String(breakupFix) });
-  const already = leads(ctx.world, ctx.subjectId);
+  const already = joinedIn(ctx.world, ctx.subjectId, 'lead');
   if (already) return refuse('BAD_TRANSITION', { detail: `already leads formation ${already.id}` });
+  // one aircraft to ATC (2-1-13): a member already flying in a formation is not joined into a second one
+  for (const id of args.members) {
+    const other = joinedIn(ctx.world, id);
+    if (other) return refuse('BAD_TRANSITION', { detail: `${id} is in formation ${other.id}` });
+  }
   const members = args.members.map(id => identity(ctx.world.flights[id]));
   return { state: 'JOINED', values: { type, breakupFix: breakupFix ?? null, members }, parties: partiesOf(ctx.subjectId, members) };
 }

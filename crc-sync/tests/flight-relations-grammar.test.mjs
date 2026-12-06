@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { deepFreeze } from './helpers/flight-kit.mjs';
 import { relationCtx, relationWorld } from './helpers/flight-relation-world.mjs';
+import { fixtureLookups } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const grammar = require('../src/flight/grammar/relations.js');
@@ -57,7 +58,13 @@ const ROWS = [
   ['7-2-1 b; local', 'VS COBRA21 P', { relation: 'visualSep', kind: 'apply', args: { traffic: 'f2', by: 'pilot' } }],
   ['7-2-1; local', 'VS COBRA21', 'BAD_ARGS'],
   ['7-2-1; local', 'VS COBRA21 X', 'BAD_ARGS'],
-  ['3-8-1; 7-4-3 b 2; local', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3' } }],
+  ['3-8-1; 7-4-3 b 2; local; Q13', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3', field: 'LTAG' } }],
+  ['3-8-1; Q13', 'FLW HAWK31', { refusal: 'CHOOSE', candidates: ['LTAG', 'LTAN'] },
+    { lookups: fixtureLookups({ fieldsOf: () => ['LTAG', 'LTAN'] }) }],
+  // no field: none sent, the writer rules decide (ruling M10; a Center holding control may issue it)
+  ['3-8-1; 7-4-3 b 2; M10', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3' } },
+    { lookups: fixtureLookups({ fieldsOf: () => [] }) }],
+  ['3-8-1; M10', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3' } }, { hat: null }],
   ['3-8-1; local', 'FLW', 'BAD_ARGS'],
   ['3-8-1; local', 'FLW HAWK31 COBRA21', 'BAD_ARGS'],
   ['9-3-1; H208; local', 'PART R-7201', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT' } }],
@@ -95,4 +102,7 @@ test('the relation grammar: each token, each refusal', (t) => {
 
 test('tokens are anchored and distinct', () => {
   assert.deepEqual(grammar.tokens, ['^PO$', '^MARSA$', '^MT$', '^FORM$', '^SPLIT$', '^VS$', '^FLW$', '^PART$']);
+  // a relation grammar has no `fact`; it names the relation kinds it answers (mid review finding 13)
+  assert.equal(Object.hasOwn(grammar, 'fact'), false);
+  assert.deepEqual([...grammar.relations].sort(), Object.keys(require('../src/flight/relations/index.js').RELATIONS).sort());
 });

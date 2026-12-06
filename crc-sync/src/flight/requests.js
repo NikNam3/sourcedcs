@@ -12,7 +12,8 @@
 // STAND BY, "not an approval or denial" (the request stays open). The proposer may withdraw. A request turns VOID when
 // the fact or relation it was based on moved on (voidIfMoved), with one exception: a stand-by carrying an expected
 // delay (the release owner's `HOLD n`, Q12 b) holds the release itself, and the engine re-bases the request on the
-// version that made (rebase), so the owner keeps the button. An unable changes only the request (H214).
+// version that made (rebase), so the owner keeps the button. An unable changes only the request (H214). A grant may add
+// args (REL V1210, Q12 a) but never change one the proposal set (BAD_ARGS), since its Input skips authority.
 
 const { refuse } = require('./refusal.js');
 const { checkArgs } = require('./fact-kit.js');
@@ -49,15 +50,15 @@ function openRequest(spec) {
   if (relation !== undefined && !(isPlain(relation) && isText(relation.kind) && isText(relation.id))) {
     throw new Error(`${where}: relation must be { kind, id }`);
   }
-  if (!isPlain(transition) || !isText(transition.kind) || !isPlain(transition.args)) {
-    throw new Error(`${where}: transition must be { kind, args }`);
+  if (!isPlain(transition) || !isText(transition.kind) || (transition.args !== undefined && !isPlain(transition.args))) {
+    throw new Error(`${where}: transition must be { kind, args? }`);
   }
   if (!isText(from)) throw new Error(`${where}: from must be a Position, 'pilot' or 'system'`);
   if (!isText(to)) throw new Error(`${where}: to must be one Position`);
   if (restrictions !== null && !isText(restrictions)) throw new Error(`${where}: restrictions must be text or null`);
   if (!Number.isInteger(basedOnVersion) || basedOnVersion < 0) throw new Error(`${where}: basedOnVersion must be an integer >= 0`);
   const target = fact !== undefined ? { fact } : { relation: { kind: relation.kind, id: relation.id } };
-  return { id, subjectId, ...target, transition: { kind: transition.kind, args: { ...transition.args } }, from, to,
+  return { id, subjectId, ...target, transition: { kind: transition.kind, args: { ...(transition.args ?? {}) } }, from, to,
     restrictions, state: 'OPEN', basedOnVersion };
 }
 
@@ -68,18 +69,29 @@ function grantInput(req, kind, args) {
 }
 
 const closeAs = (req, state, extra = {}) => ({ ...req, ...extra, state });
+
+/** BAD_ARGS when an answer's arg changes one the proposal set (a grant adds, it never rewrites the proposal). */
+function rewrites(req, args) {
+  const key = Object.keys(args).find(k => Object.hasOwn(req.transition.args, k)
+    && JSON.stringify(args[k]) !== JSON.stringify(req.transition.args[k]));
+  return key === undefined ? null : refuse('BAD_ARGS', { detail: `${key} was proposed; a grant does not change it` });
+}
 const answered = (request, apply = null, rebaseIt = false) => ({ request, apply, rebase: rebaseIt });
 
 function grant(req, args) {
   if (Object.hasOwn(args, 'restrictions')) {
     return refuse('BAD_ARGS', { detail: 'restrictions are their own answer: grantWithRestrictions' });
   }
+  const bad = rewrites(req, args);
+  if (bad) return bad;
   return answered(closeAs(req, 'GRANTED'), grantInput(req, req.transition.kind, { ...req.transition.args, ...args }));
 }
 
 function grantWithRestrictions(req, args) {
   const r = args.restrictions;
   if (typeof r !== 'string' || !r.trim()) return refuse('BAD_ARGS', { detail: 'restrictions must be stated' });
+  const bad = rewrites(req, args);
+  if (bad) return bad;
   const request = closeAs(req, 'GRANTED_WITH_RESTRICTIONS', { restrictions: r });
   return answered(request, grantInput(req, req.transition.kind, { ...req.transition.args, ...args }));
 }

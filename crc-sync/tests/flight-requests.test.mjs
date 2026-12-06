@@ -57,7 +57,16 @@ const ROWS = [
   ['2-1-18; H214', handoff(), { hat: 'LC', answer: 'unable' }, { state: 'REFUSED', apply: null }],
   ['2-1-18; H214', handoff({ state: 'STANDING_BY' }), { hat: 'LC', answer: 'unable' }, { state: 'REFUSED', apply: null }],
   ['2-1-18', handoff(), { hat: 'LC', answer: 'unable', args: { why: 'x' } }, 'BAD_ARGS'],
+  // a grant adds args, it never rewrites the proposal's (the grant Input skips authority; mid review finding 9)
+  ['2-1-18; DES §5.4', handoff(), { hat: 'LC', answer: 'grant', args: { to: 'AP' } }, 'BAD_ARGS'],
+  ['2-1-18; DES §5.4', handoff(), { hat: 'LC', answer: 'grant', args: { to: 'LC' } },
+    { state: 'GRANTED', apply: grantOf('control', 'agree', { to: 'LC' }) }],
+  ['2-1-18; 5-4-6 b', handoff(), { hat: 'LC', answer: 'grantWithRestrictions', args: { restrictions: 'X', to: 'AP' } }, 'BAD_ARGS'],
+  // after HOLD n the release is granted from STANDING_BY (Q12 a, b)
+  ['2-1-18; 4-3-4 b-d', releaseReq({ state: 'STANDING_BY' }), { hat: 'AP', answer: 'grant', args: { voidAt: 5 } },
+    { state: 'GRANTED', apply: { source: 'grant', subjectId: 'f2', fact: 'clearance', kind: 'released', args: { voidAt: 5 } } }],
   ['DES §5.4', handoff(), { hat: 'GC', answer: 'withdraw' }, { state: 'WITHDRAWN', apply: null }],
+  ['DES §5.4', handoff({ state: 'STANDING_BY' }), { hat: 'GC', answer: 'withdraw' }, { state: 'WITHDRAWN', apply: null }],
   ['DES §5.4', handoff(), { hat: 'LC', answer: 'withdraw' }, 'NOT_PROPOSER'],
   ['DES §5.4', handoff(), { hat: 'AP', answer: 'grant' }, 'NOT_ADDRESSEE'],
   ['DES §5.4', handoff(), { hat: 'GC', answer: 'grant' }, 'NOT_ADDRESSEE'],
@@ -135,7 +144,8 @@ test('openRequest: OPEN, exactly one of fact or relation, programming errors thr
   assert.throws(() => handoff({ fact: undefined }), /exactly one/);
   assert.throws(() => handoff({ to: '' }), /to/);
   assert.throws(() => handoff({ basedOnVersion: -1 }), /basedOnVersion/);
-  assert.throws(() => handoff({ transition: { kind: 'agree' } }), /transition/);
+  assert.deepEqual(handoff({ transition: { kind: 'released' } }).transition, { kind: 'released', args: {} }, 'args default {}');
+  assert.throws(() => handoff({ transition: { kind: 'agree', args: 5 } }), /transition/);
   assert.throws(() => handoff({ from: 7 }), /from/);
   assert.throws(() => handoff({ answer: 'grant' }), /unknown key answer/);
 });

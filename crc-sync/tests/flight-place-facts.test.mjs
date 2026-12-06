@@ -90,6 +90,7 @@ test('suaStatus: cold / pend / hot, release and recall by the using agency', (t)
   ['14 CFR 73.15 (b); H208', ['HOT', { releasedTo: null }], 'release', { to: 'GC' }, 'BAD_ARGS', on(AREA)],
   ['14 CFR 73.15 (b); H208', ['HOT', { releasedTo: null }], 'release', {}, 'BAD_ARGS', on(AREA)],
   ['14 CFR 73.15 (b); H208', ['COLD', { releasedTo: null }], 'release', { to: 'AP' }, 'BAD_TRANSITION', on(AREA)],
+  ['14 CFR 73.15 (b); H208', ['PEND', { releasedTo: null }], 'release', { to: 'AP' }, 'BAD_TRANSITION', on(AREA)],
   ['14 CFR 73.15 (b); 7400.2 21-2-5 note; H208', ['HOT', { releasedTo: null }], 'release', { to: 'AP' }, 'BAD_ARGS', on(BARE)],
   ['14 CFR 73.15 (b); H208', ['HOT', { releasedTo: null }], 'release', { to: 'AP' }, 'UNKNOWN_SUBJECT', on('R-NONE')],
   ['7400.2 23-1-5 b; H208', ['HOT', { releasedTo: 'AP' }], 'recall', {}, ['HOT', { releasedTo: null }], on(AREA)],

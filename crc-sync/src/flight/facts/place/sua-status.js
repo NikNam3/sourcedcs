@@ -9,7 +9,11 @@
 //   may then authorise flight within it (14 CFR 73.15 (b), 7110.65 9-3-1 c); `to` must be that controlling agency, and
 //   an area with none (a prohibited area, 7400.2 21-2-5 note) cannot be released.
 //   recall: the using agency takes it back (7400.2 23-1-5 b). deactivate: back to COLD, released to nobody.
-// The joint-use letter (14 CFR 73.17) is the place's `jointUse` flag, read by airspace participation (Task 10).
+// HOT with `releasedTo` set means the area is returned to its controlling agency (9-3-1 c): the 9-3 procedures do not
+// apply there, so a nonparticipant-separation alert (stage 4) must not fire on it. Only then may the controlling agency
+// authorise participation (ruling M5; airspace participation, Task 10).
+// A PROHIBITED area has no controlling agency and is always active (sua.md P1, ADR 0144): this machine starts every
+// area COLD, so the stage-2 store makes a prohibited area HOT when it creates the place (the world may activate).
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
