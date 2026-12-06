@@ -1,0 +1,64 @@
+# Figure B3-3, Cruise Ceilings and Optimum Cruise Altitude. Coordinates are PDF points, read from the page
+# drawings and 1.6x renders (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B3-3 (313)"; rulings Q2, Q4, Q5 and Q14 of
+# docs/wip/TOLD-STEP2-P1.md).
+# Two panels over one gross weight scale: the optimum cruise altitude (upper) and the MIL cruise ceiling at 300 FPM
+# (lower), each a family of drag index curves. The optimum cruise Mach is the small printed table in the upper
+# panel. Curve labels are drawn, not text: each anchor is the point on its curve nearest its printed label (labels
+# located from their glyph strokes and checked on the render), in values order.
+id: B3-3
+figure: B3-3
+sheet: null
+dataset: f16c-f110-129
+title: Cruise Ceilings and Optimum Cruise Altitude
+engine: F110-GE-129
+page_index: 313                 # 0-based
+printed_page: B3-6
+must_contain: ["Cruise Ceilings and Optimum Cruise Altitude", "F110-GE-129", "Figure B3-3.", "STANDARD DAY",
+               "OPTIMUM CRUISE MACH NUMBER", "CRUISE CEILING (300 FPM)",
+               "FOR MIL SERVICE CEILING", "(100 FPM) INCREASE", "ALTITUDE 650 FEET."]
+image_clip: [84, 145, 534, 712]
+axes:
+  # the lower panel's tick labels: its title "GW 1000 POUNDS" lies below both frames
+  gross_weight:     {unit: 1000 lb, page: x, label_band: [688, 700], range: [110, 530], ticks: [20, 24, 28, 32, 36, 40, 44, 48], title: GW 1000 POUNDS, edge: bottom}
+  optimum_altitude: {unit: 1000 ft, page: y, label_band: [100, 116], range: [160, 402], ticks: [20, 30, 40, 50, 60], title: OPTIMUM CRUISE ALTITUDE 1000 FEET, edge: left}
+  cruise_ceiling:   {unit: 1000 ft, page: y, label_band: [100, 116], range: [448, 690], ticks: [20, 30, 40, 50, 60], title: MIL CRUISE CEILING 1000 FEET, edge: left}
+panels:
+  # Drawn GW ranges: 0-50 (one curve, "0-50") 20-36, 100 20-40, 150 22-44, 200 24-44, 300 28-46, 400 30-46.
+  # The DI 100 curve lies below 150 and 200 everywhere (34.13 against 34.91 and 34.48 at GW 33; the sample, DI 150
+  # at 34,900 ft, confirms the labels): the pair (100, 150) is not order-checked (ruling Q4). 100, 150 and 200 run
+  # about 2 to 2.5 pt apart, so the anchors lie on their curves and the label tolerance is 1 pt.
+  - id: optimum
+    type: curve_family
+    clip: [120.54, 167.82, 518.62, 395.76]
+    frame: {x: [121.04, 518.12], y: [168.32, 395.26]}    # frame lines dropped
+    input: gross_weight
+    output: optimum_altitude
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400], shared: [[0, 50]]}
+    labels: [[333.47, 313.10], [394.17, 336.35], [448.88, 343.42], [450.34, 346.29], [477.20, 371.00], [477.61, 385.62]]
+    label_tol_pt: 1.0
+    order: {output: falls, check_at: [32], skip: [[100, 150]]}   # GW 32 lies inside every curve
+    monotonic: falls
+  # Drawn GW ranges: DI 0 20-32, 100 20-40, 200 24-44, 300 28-46, 400 30-46; no 50 or 150 curve (150 interpolates
+  # between 100 and 200, ruling Q14).
+  - id: ceiling
+    type: curve_family
+    clip: [120.54, 455.37, 518.62, 683.25]
+    frame: {x: [121.04, 518.12], y: [455.87, 682.75]}
+    input: gross_weight
+    output: cruise_ceiling
+    param: {name: drag_index, unit: "", values: [0, 100, 200, 300, 400]}
+    labels: [[280.80, 553.79], [393.54, 600.92], [448.70, 633.42], [477.19, 658.44], [476.97, 672.74]]
+    order: {output: falls, check_at: [30, 32]}
+    monotonic: falls
+  # The OPTIMUM CRUISE table: MACH by DRAG INDEX (ruling Q5). The text layer reads the table in two runs.
+  - id: mach
+    type: declared_grid
+    keys: [{name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}]
+    value: {name: mach, unit: ""}
+    cells: [0.90, 0.90, 0.85, 0.82, 0.82, 0.73, 0.67]
+    text: ["MACH 0.90 0.90 0.85 0.82 0 50 100 150", "0.82 0.73 0.67 200 300 400 DRAG INDEX OPTIMUM CRUISE"]
+corrections: ["MIL service ceiling (100 FPM): cruise ceiling + 650 ft",
+              "+20 C or -20 C off standard temperature: effects negligible (both panels)"]
+sample_problems:
+  - inputs: {gross_weight_lb: 33000, drag_index: 150}
+    expected: {optimum_altitude_ft: 34900, cruise_ceiling_ft: 36200, service_ceiling_ft: 36850}

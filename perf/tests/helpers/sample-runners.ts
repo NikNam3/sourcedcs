@@ -10,11 +10,17 @@ import { takeoffDistance } from '../../src/core/figures/b2-3.ts';
 import { accelCheckSpeed } from '../../src/core/figures/b2-4.ts';
 import { refusalNonAbDry, refusalNonAbSnowIcy, refusalNonAbWet } from '../../src/core/figures/b2-5.ts';
 import { refusalAbDry, refusalAbSnowIcy, refusalAbWet } from '../../src/core/figures/b2-6.ts';
+import { climboutMil } from '../../src/core/figures/b3-1.ts';
+import { climboutMaxAbToAb, climboutMaxAbToMil } from '../../src/core/figures/b3-2.ts';
+import { cruiseCeilings } from '../../src/core/figures/b3-3.ts';
 import { divert, loiter } from '../../src/core/figures/b4-4.ts';
 import { shortRange } from '../../src/core/figures/b4-5.ts';
 import { landingSpeed } from '../../src/core/figures/b7-1.ts';
 import { groundRollCorrected, groundRollUncorrected } from '../../src/core/figures/b7-2.ts';
+import type { ClimboutInputs, ClimboutOutputs } from '../../src/core/figures/climbout.ts';
 import type { RefusalInputs } from '../../src/core/figures/refusal-speed.ts';
+import type { Ctx } from '../../src/core/ctx.ts';
+import type { FigureFile } from '../../src/core/data/types.ts';
 import type { Read } from '../../src/core/result.ts';
 
 import { loadFigure, loadFigureSet } from './data.ts';
@@ -34,6 +40,25 @@ function refusalInputs(spec: string, inputs: Inputs): RefusalInputs {
     runwayFt: i.runway_ft,
     headwindKt: i.headwind_kt,
     slopePct: i.slope_pct,
+  };
+}
+
+const CLIMBOUT_INPUTS = ['temp_c', 'altitude_ft', 'gross_weight_lb', 'drag_index'] as const;
+
+/** A climbout chart's runner (B3-1, B3-2 sheets 1 and 2). */
+function climboutRunner(spec: string, fn: (ctx: Ctx, fig: FigureFile, i: ClimboutInputs) => ClimboutOutputs): Runner {
+  return (inputs: Inputs) => {
+    const i = inputsOf(spec, inputs, CLIMBOUT_INPUTS);
+    const fig = loadFigure(spec);
+    const { outputs } = exactOf((ctx) =>
+      fn(ctx, fig, {
+        tempC: i.temp_c,
+        altitudeFt: i.altitude_ft,
+        grossWeightLb: i.gross_weight_lb,
+        dragIndex: i.drag_index,
+      }),
+    );
+    return { fuel_lb: outputs.fuelLb, time_min: outputs.timeMin, distance_nm: outputs.distanceNm };
   };
 }
 
@@ -236,6 +261,21 @@ export const SAMPLE_RUNNERS: Readonly<Record<string, Runner>> = Object.freeze({
       best_altitude_ft: outputs.bestAltitudeFt,
       fuel_lb: outputs.fuelLb,
       descent_range_nm: outputs.descentRangeNm,
+    };
+  },
+  'B3-1': climboutRunner('B3-1', climboutMil),
+  'B3-2.sh1': climboutRunner('B3-2.sh1', climboutMaxAbToMil),
+  'B3-2.sh2': climboutRunner('B3-2.sh2', climboutMaxAbToAb),
+  'B3-3': (inputs: Inputs) => {
+    const i = inputsOf('B3-3', inputs, ['gross_weight_lb', 'drag_index']);
+    const fig = loadFigure('B3-3');
+    const { outputs } = exactOf((ctx) =>
+      cruiseCeilings(ctx, fig, { grossWeightLb: i.gross_weight_lb, dragIndex: i.drag_index }),
+    );
+    return {
+      optimum_altitude_ft: outputs.optimumAltitudeFt,
+      cruise_ceiling_ft: outputs.cruiseCeilingFt,
+      service_ceiling_ft: outputs.serviceCeilingFt,
     };
   },
 });

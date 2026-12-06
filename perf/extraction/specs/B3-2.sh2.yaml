@@ -1,0 +1,105 @@
+# Figure B3-2 sheet 2, MAX AB Climbout Fuel, Time, and Distance, accelerating at MAX AB to MAX AB climb airspeed.
+# Coordinates are PDF points, read from the page drawings and 1.6x renders (docs/wip/TOLD-STEP2-P1-EVIDENCE.md
+# "B3-1 (310), B3-2 sh1 (311), B3-2 sh2 (312)"; rulings Q2, Q3 and Q13 of docs/wip/TOLD-STEP2-P1.md).
+# The same chart as B3-1: temperature -> pressure altitude lines -> a line carried down with no printed scale
+# (`carry`, page x) -> the GW curves of each output panel -> across to the drag index panel's baseline -> along
+# the drag index guide lines -> the output on the right-hand scale. No sample problem: the hand-read checkpoints
+# are extraction/checkpoints/B3-2.sh2.yaml.
+# Curve labels are drawn, not text: each anchor is the point on its curve nearest its printed label, or the tip of
+# the label's leader (labels located from their glyph strokes and checked on the renders), in values order.
+id: B3-2.sh2
+figure: B3-2
+sheet: 2
+dataset: f16c-f110-129
+title: MAX AB Climbout Fuel, Time, and Distance
+engine: F110-GE-129
+page_index: 312                 # 0-based
+printed_page: B3-5
+must_contain: ["MAX AB Climbout Fuel, Time, and Distance", "F110-GE-129", "Figure B3-2. (Sheet 2)",
+               "ACCELERATE AT MAX AB TO MAX", "NOTE: GW = GW AT BRAKE RELEASE."]
+image_clip: [50, 122, 560, 712]
+axes:
+  temperature:    {unit: "°C", page: y, label_band: [315, 335], range: [125, 210], ticks: [-20, 0, 20, 40, 60], title: TEMPERATURE, edge: right}
+  fuel_hundreds:  {unit: 100 lb, page: y, label_band: [510, 526], range: [210, 402], ticks: [0, 5, 10, 15, 20, 25], title: FUEL CONSUMED 100 POUNDS, edge: right}
+  time:           {unit: min, page: y, label_band: [510, 526], range: [408, 530], ticks: [0, 1, 2, 3], title: TIME MINUTES, edge: right}
+  range:          {unit: nm, page: y, label_band: [510, 526], range: [535, 690], ticks: [0, 5, 10, 15, 20], title: DISTANCE NM, edge: right}
+  drag_index:     {unit: "", page: x, label_band: [689, 698], range: [355, 512], ticks: [0, 100, 200, 300, 400], title: DRAG INDEX, edge: bottom}
+  carry:          {unit: pt, page: x, unscaled: true}   # the line carried down from the altitude lines to the GW curves
+panels:
+  # 4000, 6000 and 8000 are labelled on leaders that break their lines (gaps of 1.9 and 8.6 pt along y): join
+  # (ruling Q13). Their anchors are the leaders' arrow tips.
+  - id: temp
+    type: curve_family
+    clip: [56.9, 130.8, 310.0, 203.86]
+    frame: {x: [57.43, 309.54], y: [131.30, 203.36]}    # frame lines dropped
+    input: temperature
+    output: carry
+    param: {name: pressure_altitude, unit: ft, values: [0, 2000, 4000, 6000, 8000]}
+    labels: [[79.15, 192.57], [90.51, 194.61], [144.96, 167.53], [134.36, 177.05], [128.52, 188.67]]
+    order: {output: rises, check_at: [-10, 20, 50]}   # higher is further right at every temperature
+    monotonic: rises
+    filter: {join: true}
+  # GW panels: every curve starts at the carried line's left end (x 70.02, SL at -20 C) and runs to its right end
+  # (x 296.96, 8000 ft at 60 C), but for the time panel's 48, which leaves the top frame at x 292.71.
+  - id: fuel_gw
+    type: curve_family
+    clip: [56.9, 216.41, 310.0, 397.52]
+    frame: {x: [57.43, 309.54], y: [216.91, 397.02]}
+    input: carry
+    output: fuel_hundreds
+    param: {name: gross_weight, unit: 1000 lb, values: [16, 20, 24, 28, 32, 36, 40, 44, 48]}
+    # labels above-left of each curve's right end
+    labels: [[284.73, 356.17], [285.33, 345.16], [285.95, 333.70], [285.83, 321.62], [286.51, 308.78], [285.66, 295.41], [283.45, 281.64], [278.78, 267.96], [267.97, 256.16]]
+    order: {output: rises, check_at: [100, 180, 260]}
+    monotonic: rises
+  - id: time_gw
+    type: curve_family
+    clip: [56.9, 414.49, 310.0, 523.55]
+    frame: {x: [57.43, 309.54], y: [414.99, 523.05]}
+    input: carry
+    output: time
+    param: {name: gross_weight, unit: 1000 lb, values: [16, 20, 24, 28, 32, 36, 40, 44, 48]}
+    # 16, 20 and 24 are printed right of the frame's curve ends, on short leaders: their anchors are the curve ends
+    labels: [[296.96, 492.32], [296.96, 484.04], [296.96, 475.54], [293.17, 467.65], [292.52, 458.57], [290.57, 449.55], [287.97, 440.48], [281.79, 432.75], [270.85, 427.62]]
+    order: {output: rises, check_at: [100, 180, 260]}
+    monotonic: rises
+  - id: distance_gw
+    type: curve_family
+    clip: [56.9, 540.58, 310.0, 685.69]
+    frame: {x: [57.43, 309.54], y: [541.08, 685.19]}
+    input: carry
+    output: range
+    param: {name: gross_weight, unit: 1000 lb, values: [16, 20, 24, 28, 32, 36, 40, 44, 48]}
+    labels: [[285.94, 649.60], [285.97, 639.92], [286.51, 629.73], [286.93, 618.97], [287.10, 607.62], [287.26, 595.56], [286.90, 583.06], [284.74, 570.86], [277.17, 562.21]]
+    order: {output: rises, check_at: [100, 180, 260]}
+    monotonic: rises
+  # Drag index guide lines from the baseline (DI 0, the left frame): they run against their net direction by
+  # about 5 pt but never cross, family `free` (ruling Q3). Counts are the lines that reach the baseline; the fuel
+  # and distance panels' top lines leave the top frame.
+  - id: fuel_di
+    type: guideline_panel
+    clip: [363.07, 216.41, 508.18, 397.52]
+    frame: {x: [363.57, 507.68], y: [216.91, 397.02]}
+    input: drag_index
+    output: fuel_hundreds
+    baseline: 0
+    families: {di: free}
+    count: {di: 7}
+  - id: time_di
+    type: guideline_panel
+    clip: [363.07, 414.49, 508.18, 523.55]
+    frame: {x: [363.57, 507.68], y: [414.99, 523.05]}
+    input: drag_index
+    output: time
+    baseline: 0
+    families: {di: free}
+    count: {di: 5}
+  - id: distance_di
+    type: guideline_panel
+    clip: [363.07, 540.58, 508.18, 685.69]
+    frame: {x: [363.57, 507.68], y: [541.08, 685.19]}
+    input: drag_index
+    output: range
+    baseline: 0
+    families: {di: free}
+    count: {di: 7}
