@@ -4,7 +4,9 @@
 // Q12 a/b, Q26; carry.md M2).
 //   matchingRequest  Q12 a: a controller's entry whose subject, fact (or relation) and kind are those of an open
 //                    request addressed to the hat IS that request's grant, its args merged (REL V1210 grants the
-//                    release request instead of moving the fact and voiding it). Two such requests: CHOOSE.
+//                    release request instead of moving the fact and voiding it); Q12 b: an entry of the fact's
+//                    stand-by-with-delay kind (HOLD n on a release) IS its stand-by (requests.js answerFor). Two
+//                    such requests: CHOOSE.
 //   answerStep       the request's subject must be there and ACTIVE (step 2); answerRequest (requests.js); a grant's
 //                    Input runs from step 5 with source 'grant', and its effects; a stand-by with an expected delay
 //                    (HOLD n) re-bases its request on the version it made, before step 8 (Q12 b); a relation whose
@@ -14,7 +16,7 @@ const { put } = require('./world.js');
 const { target, runStep, versionOf, subjectOf } = require('./step.js');
 const { follow } = require('./derive.js');
 const { endUngranted } = require('./ungranted.js');
-const { answerRequest, rebase, isOpen, compareIds } = require('../requests.js');
+const { answerRequest, answerFor, rebase, isOpen, compareIds } = require('../requests.js');
 const { refuse, isRefusal } = require('../refusal.js');
 
 /** The request `input` (a controller's fact or relation entry) would answer: null, the request, or CHOOSE. */
@@ -23,7 +25,7 @@ function matchingRequest(world, input) {
     ? Boolean(r.relation) && r.relation.kind === input.relation && r.relation.id === input.relationId
     : r.fact === input.fact);
   const found = Object.values(world.requests)
-    .filter(r => isOpen(r) && r.to === input.hat && r.subjectId === input.subjectId && r.transition.kind === input.kind && same(r))
+    .filter(r => isOpen(r) && r.to === input.hat && r.subjectId === input.subjectId && answerFor(r, input.kind) !== null && same(r))
     .sort((a, b) => compareIds(a.id, b.id));
   if (found.length > 1) return refuse('CHOOSE', { detail: 'answer one request', candidates: found.map(r => r.id) });
   return found[0] ?? null;

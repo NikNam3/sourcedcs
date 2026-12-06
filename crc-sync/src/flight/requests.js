@@ -136,6 +136,17 @@ function answerRequest(req, { hat, answer, args = {} }) {
   return BY_ANSWER[answer](req, args);
 }
 
+/**
+ * The answer a controller's typed entry of `kind` on `req`'s fact gives (questions.md Q12 a, b): the request's own kind
+ * is its grant, the stand-by-with-delay kind of its fact (`HOLD n` on a release) its stand-by; anything else none.
+ * @returns {'grant'|'standBy'|null}
+ */
+function answerFor(req, kind) {
+  if (kind === req.transition.kind) return 'grant';
+  if (req.fact !== undefined && STAND_BY_WITH_DELAY[req.fact] === kind) return 'standBy';
+  return null;
+}
+
 /** @returns {object} the request VOID when it is open and its fact or relation is no longer at `basedOnVersion`, else itself */
 function voidIfMoved(req, currentVersion) {
   return isOpen(req) && currentVersion !== req.basedOnVersion ? closeAs(req, 'VOID') : req;
@@ -180,4 +191,4 @@ function oldestFor(world, subjectId, hat) {
   return mine[0] ?? null;
 }
 
-module.exports = { STATES, OPEN_STATES, ANSWERS, isOpen, openRequest, answerRequest, voidIfMoved, rebase, compareIds, oldestFor };
+module.exports = { STATES, OPEN_STATES, ANSWERS, isOpen, openRequest, answerRequest, answerFor, voidIfMoved, rebase, compareIds, oldestFor };

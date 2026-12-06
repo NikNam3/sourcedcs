@@ -48,6 +48,18 @@ test('Q12 b: HOLD n stands by, holds the release and keeps the request open (re-
   assert.equal(gr.world.requests[rel.id].state, 'GRANTED');
 });
 
+test('Q12 b typed: the release owner\'s HOLD n is the stand-by of the release request, not a plain entry that voids it (4-3-4 b 2; walk departure-release-required)', () => {
+  const { ctx, world, rel } = releaseRequired();
+  const typed = step(world, entry(world, 'AP', 'f1', 'clearance', 'holdRelease', { expectedDelay: 5 }), ctx);
+  factIs(typed.world, 'f1', 'clearance', 'HOLD_FOR_RELEASE', { expectedDelay: 5 });
+  const after = typed.world.requests[rel.id];
+  assert.deepStrictEqual([after.state, after.basedOnVersion], ['STANDING_BY', typed.world.flights.f1.facts.clearance.version]);
+  assert.deepStrictEqual(typed.item.cause, { subjectId: 'f1', answer: 'standBy', request: rel.id, fact: 'clearance', kind: 'released' });
+  // the request kept its button: the owner's later grant releases
+  const gr = step(typed.world, answer('AP', rel.id), ctx);
+  factIs(gr.world, 'f1', 'clearance', 'RELEASED');
+});
+
 test('M2: a point-out the receiver refuses ends in the same item; granted, it is approved (5-4-7, DES §5.4)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }] } });

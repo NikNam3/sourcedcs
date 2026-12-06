@@ -9,7 +9,8 @@
 //   2  the subject: missing UNKNOWN_SUBJECT, ENDED SUBJECT_ENDED, any source; only the input's own subject (M1)
 //   3  the fact or relation module and the kind (step.js target): UNKNOWN_FACT, UNKNOWN_KIND
 //   4  a controller's entry: STALE_FACT unless based on the version it changes (a relation it creates has none); an
-//      entry matching an open request to the hat is that request's grant (Q12 a, before may: Q26); may (authority.js);
+//      entry matching an open request to the hat is that request's grant, or its stand-by for HOLD n (Q12 a, b; before
+//      may: Q26); may (authority.js);
 //      checkRunway (effects/runway-checks.js)
 //   5  the transition (step.js runStep), version + 1
 //   6  its effects (derive.js), the depth guard, the opened requests, self-coordination
@@ -29,6 +30,7 @@ const { subjectOf, target, runStep, ctxFor } = require('./step.js');
 const { follow } = require('./derive.js');
 const { matchingRequest, answerStep } = require('./answer.js');
 const { settle } = require('./settle.js');
+const { answerFor } = require('../requests.js');
 
 /** STALE_FACT unless the entry was based on the version it changes (DES §5.1); creating a relation is based on none. */
 function staleness(input, tgt) {
@@ -62,8 +64,8 @@ function viaEntry(world, input, env) {
     const match = matchingRequest(world, input);
     if (isRefusal(match)) return match;
     if (match) {
-      return viaAnswer(world, { source: 'controller', hat: input.hat, sessionHats: input.sessionHats, answer: 'grant',
-        requestId: match.id, args: input.args ?? {} }, env);
+      return viaAnswer(world, { source: 'controller', hat: input.hat, sessionHats: input.sessionHats,
+        answer: answerFor(match, input.kind), requestId: match.id, args: input.args ?? {} }, env);
     }
     const no = may(input, subject, world, env.ctx) ?? checkRunway(input, world, ctxFor(env.ctx, world, input));
     if (no) return no;
