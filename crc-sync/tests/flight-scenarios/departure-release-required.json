@@ -35,6 +35,8 @@
       "expect": { "F1.control": ["HELD", { "holder": "LC" }], "F1.clearance": "HOLD_FOR_RELEASE" } },
     { "cite": "3-9-4", "note": "lining up to wait for the release is the tower's to do",
       "as": ["LC"], "on": "F1", "enter": "LUAW 05", "expect": { "F1.surface": "LUAW", "F1.clearance": "HOLD_FOR_RELEASE" } },
+    { "cite": "4-3-4 b", "note": "held for release: the clearance is not valid yet, no takeoff (ruling M18)",
+      "as": ["LC"], "on": "F1", "enter": "CTO 05", "refuse": "NOT_RELEASED", "expect": { "F1.surface": "LUAW" } },
 
     { "cite": "4-3-4 f", "note": "AP releases with a void time 12:10 (43 800 000 ms on the scenario day): the typed REL is the request's grant (Q12 a)",
       "at": "12:06:00", "as": ["AP"], "on": "F1", "enter": "REL V1210",
@@ -50,8 +52,8 @@
       "expect": { "F1.clearance": ["VOID_PASSED", { "asFiled": true, "voidAt": 43800000 }], "F1.surface": "LUAW",
                   "F1.control": ["HELD", { "holder": "LC" }] } },
 
-    { "cite": "4-3-4 f note", "pending": "the code clears an IFR departure for takeoff whose release is void (or held): surface takeoff never reads the clearance. P/CG HOLD FOR RELEASE: the clearance 'is not valid until a release time or additional instructions have been received'; 4-3-4 f: void if not off by the void time. Needs a ruling: refuse (code?) or alert (DES 6.3 lists only 'void passed on the ground')",
-      "as": ["LC"], "on": "F1", "enter": "CTO 05", "refuse": "NOT_RELEASED" },
+    { "cite": "4-3-4 f note", "note": "no takeoff on a void release (ruling M18; P/CG HOLD FOR RELEASE, 4-3-4 f)",
+      "as": ["LC"], "on": "F1", "enter": "CTO 05", "refuse": "NOT_RELEASED", "expect": { "F1.surface": "LUAW" } },
 
     { "cite": "4-3-4 f note", "note": "a new release lifts it",
       "at": "12:12:00", "as": ["AP"], "on": "F1", "enter": "REL V1220",

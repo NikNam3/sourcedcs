@@ -14,7 +14,11 @@
 //                                    takeoff (3-10-10)
 //               LANDING_CONFLICT     another flight in LUAW on the runway (3-10-5, 3-9-4; a flight cleared to LUAW is
 //                                    in LUAW at once, so "taxiing to LUAW" is covered)
-//   takeoff E   LOW_APPROACH_OVER_LUAW  under a flight cleared for an altitude-restricted low approach (3-10-10 "or a
+//   takeoff E   NOT_RELEASED         the flight's own clearance is HOLD_FOR_RELEASE or VOID_PASSED: the IFR departure
+//                                    clearance "is not valid until a release time or additional instructions have
+//                                    been received" (P/CG HOLD FOR RELEASE), and void if not off by the void time
+//                                    (4-3-4 f); ruling M18. NONE (VFR), CLEARED and RELEASED pass
+//               LOW_APPROACH_OVER_LUAW  under a flight cleared for an altitude-restricted low approach (3-10-10 "or a
 //                                    departing aircraft")
 // Daylight is lookups.daylight(field, ctx.now); anything but DAY (night, or unknown) is night: the refusal is the side
 // that never guesses (ADR 0172 §6). An end the lookups do not know passes here; the transition refuses it.
@@ -68,7 +72,13 @@ function checkLand(args, ends, world, ctx) {
   return inPosition.length > 0 ? refuse('LANDING_CONFLICT', { detail: `in position: ${names(inPosition)} (3-10-5)` }) : null;
 }
 
+const UNRELEASED = ['HOLD_FOR_RELEASE', 'VOID_PASSED'];
+
 function checkTakeoff(ends, world, ctx) {
+  const own = Object.hasOwn(world.flights, ctx.subjectId) ? world.flights[ctx.subjectId].facts.clearance : undefined;
+  if (own && UNRELEASED.includes(own.state)) {
+    return refuse('NOT_RELEASED', { detail: `clearance ${own.state} (P/CG HOLD FOR RELEASE, 4-3-4 f)` });
+  }
   const over = onRunway(world, ctx.subjectId, ends, ['CLEARED_TO_LAND'], restricted);
   return over.length > 0 ? refuse('LOW_APPROACH_OVER_LUAW', { detail: `${names(over)} (3-10-10)` }) : null;
 }

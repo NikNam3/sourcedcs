@@ -86,6 +86,22 @@ test('LOW_APPROACH_OVER_LUAW: no altitude-restricted low approach over a holding
     { f2: toLand('LTAG/05') }, takeoff('LTAG/05'), null],
 ]));
 
+test('NOT_RELEASED: no takeoff clearance while the release is held or void (P/CG HOLD FOR RELEASE, 4-3-4 f; ruling M18)', (t) => checkTable(t, [
+  ['P/CG HOLD FOR RELEASE: the IFR departure clearance "is not valid until a release time or additional instructions have been received"',
+    'held for release', { f1: { ...inLuaw('LTAG/05'), clearance: ['HOLD_FOR_RELEASE', { asFiled: true, runwayEnd: 'LTAG/05' }] } },
+    takeoff('LTAG/05'), 'NOT_RELEASED'],
+  ['4-3-4 f: "clearance void if not off by (time)"', 'void time passed',
+    { f1: { ...inLuaw('LTAG/05'), clearance: ['VOID_PASSED', { asFiled: true, release: 'REL', voidAt: 6000 }] } },
+    takeoff('LTAG/05'), 'NOT_RELEASED'],
+  ['4-3-4 a, c (released)', 'released', { f1: { ...inLuaw('LTAG/05'), clearance: ['RELEASED', { asFiled: true, release: 'REL' }] } },
+    takeoff('LTAG/05'), null],
+  ['4-3-4 (AUTO switch: CLEARED implies RELEASED, H202)', 'cleared', { f1: { ...inLuaw('LTAG/05'), clearance: ['CLEARED', { asFiled: true }] } },
+    takeoff('LTAG/05'), null],
+  ['M18 (no IFR clearance: VFR, nothing to release)', 'no clearance', { f1: inLuaw('LTAG/05') }, takeoff('LTAG/05'), null],
+  ['M18 (only the takeoff: lining up to wait for the release is allowed)', 'LUAW while held',
+    { f1: { ...f1Holding, clearance: ['HOLD_FOR_RELEASE', { asFiled: true, runwayEnd: 'LTAG/05' }] } }, luaw('LTAG/05'), null],
+]));
+
 test('SECOND_LUAW: two in position only by day with local assist staffed (3-9-4)', (t) => checkTable(t, [
   ['3-9-4: "Do not authorize aircraft to simultaneously line up and wait on the same runway, between sunrise and sunset, unless the local assist/local monitor position is staffed"',
     'day, no local assist', { f2: inLuaw('LTAG/23') }, luaw('LTAG/05'), 'SECOND_LUAW'],
