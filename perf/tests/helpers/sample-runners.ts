@@ -10,12 +10,14 @@ import { takeoffDistance } from '../../src/core/figures/b2-3.ts';
 import { accelCheckSpeed } from '../../src/core/figures/b2-4.ts';
 import { refusalNonAbDry, refusalNonAbSnowIcy, refusalNonAbWet } from '../../src/core/figures/b2-5.ts';
 import { refusalAbDry, refusalAbSnowIcy, refusalAbWet } from '../../src/core/figures/b2-6.ts';
+import { divert, loiter } from '../../src/core/figures/b4-4.ts';
+import { shortRange } from '../../src/core/figures/b4-5.ts';
 import { landingSpeed } from '../../src/core/figures/b7-1.ts';
 import { groundRollCorrected, groundRollUncorrected } from '../../src/core/figures/b7-2.ts';
 import type { RefusalInputs } from '../../src/core/figures/refusal-speed.ts';
 import type { Read } from '../../src/core/result.ts';
 
-import { loadFigure } from './data.ts';
+import { loadFigure, loadFigureSet } from './data.ts';
 import type { SampleProblem } from './specs.ts';
 
 type Inputs = SampleProblem['inputs'];
@@ -187,5 +189,53 @@ export const SAMPLE_RUNNERS: Readonly<Record<string, Runner>> = Object.freeze({
     const fig = loadFigure('B2-6.sh3');
     const { outputs } = exactOf((ctx) => refusalAbSnowIcy(ctx, fig, i));
     return { refusal_rcr8_kias: outputs.rcr8Kias, refusal_rcr4_kias: outputs.rcr4Kias };
+  },
+  'B4-4.sh1': (inputs: Inputs) => {
+    const i = inputsOf('B4-4.sh1', inputs, ['fuel_lb', 'altitude_ft']);
+    const figs = loadFigureSet(['B4-4.sh1', 'B4-4.sh2']);
+    const { outputs } = exactOf((ctx) => divert(ctx, figs, { fuelLb: i.fuel_lb, altitudeFt: i.altitude_ft }));
+    return {
+      remain_range_nm: outputs.remainRangeNm,
+      remain_mach: outputs.remainMach,
+      remain_descent_nm: outputs.remainDescentNm,
+      remain_descent_fuel_lb: outputs.remainDescentFuelLb,
+      optimum_range_nm: outputs.optimumRangeNm,
+      optimum_altitude_ft: outputs.optimumAltitudeFt,
+      optimum_mach: outputs.optimumMach,
+      optimum_descent_nm: outputs.optimumDescentNm,
+      optimum_descent_fuel_lb: outputs.optimumDescentFuelLb,
+    };
+  },
+  'B4-4.sh3': (inputs: Inputs) => {
+    const i = inputsOf('B4-4.sh3', inputs, ['fuel_lb', 'altitude_ft']);
+    const figs = loadFigureSet(['B4-4.sh3', 'B4-4.sh4']);
+    const { outputs } = exactOf((ctx) => loiter(ctx, figs, { fuelLb: i.fuel_lb, altitudeFt: i.altitude_ft }));
+    return {
+      remain_time_min: outputs.remainTimeMin,
+      remain_mach: outputs.remainMach,
+      remain_descent_nm: outputs.remainDescentNm,
+      remain_descent_fuel_lb: outputs.remainDescentFuelLb,
+      optimum_time_min: outputs.optimumTimeMin,
+      optimum_altitude_ft: outputs.optimumAltitudeFt,
+      optimum_mach: outputs.optimumMach,
+      optimum_descent_nm: outputs.optimumDescentNm,
+      optimum_descent_fuel_lb: outputs.optimumDescentFuelLb,
+    };
+  },
+  'B4-5.sh1': (inputs: Inputs) => {
+    const i = inputsOf('B4-5.sh1', inputs, ['gross_weight_lb', 'range_nm', 'drag_index']);
+    const fig = loadFigure('B4-5.sh1');
+    const { outputs } = exactOf((ctx) =>
+      shortRange(ctx, fig, 'b4-5.sh1', {
+        grossWeightLb: i.gross_weight_lb,
+        rangeNm: i.range_nm,
+        dragIndex: i.drag_index,
+      }),
+    );
+    return {
+      best_altitude_ft: outputs.bestAltitudeFt,
+      fuel_lb: outputs.fuelLb,
+      descent_range_nm: outputs.descentRangeNm,
+    };
   },
 });

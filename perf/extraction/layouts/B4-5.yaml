@@ -1,0 +1,21 @@
+# Figure B4-5, Best Cruise Altitude for Short Range Mission (sheets 1 and 2): one table per sheet, the same on both
+# (ruling Q12 of docs/wip/TOLD-STEP2-P1.md). Coordinates are PDF points, from the page's filled-rectangle rules
+# (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B4-5"): start-climb GW, total mission range, best cruise altitude, then one
+# column per drag index 0 to 250; the header band holds the DI column headers, the row band the six GW blocks of
+# five ranges.
+table:
+  rules: filled
+  row_band: [268.8, 624.2]
+  header_band: [245.0, 265.0]
+  columns:
+    - {name: gw, x: [53.8, 125.6]}
+    - {name: range, x: [125.6, 187.4]}
+    - {name: alt, x: [187.4, 252.2]}
+    - {name: di0, x: [252.2, 303.2]}
+    - {name: di50, x: [303.2, 354.3]}
+    - {name: di100, x: [354.3, 405.4]}
+    - {name: di150, x: [405.4, 456.4]}
+    - {name: di200, x: [456.4, 507.5]}
+    - {name: di250, x: [507.5, 558.5]}
+  rows:
+    - {name: body, count: 30}
