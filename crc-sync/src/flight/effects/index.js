@@ -1,0 +1,57 @@
+'use strict';
+
+// effectsOf: the one place FAA rules that cross facts live (docs/wip/DES-STATE-MODEL.md §5.3; STATE-MODEL-PLAN-S1
+// Task 13). Pure: it answers what a change causes, and the engine (Task 14) applies it in the same history item.
+//
+//   change   { subjectId, fact | relation, kind, args, from, to, input }: one change the engine just applied. A fact
+//            change's from/to are the Fact before and after; a relation change's the Relation (from null: created).
+//            `input` is the Input that made it (its source and hat). `world` is the world after the change.
+//   Derived  each carries `row` (the table row's id) and `cite`, and exactly one of:
+//     { input }            an Input, source 'effect', on a fact or an existing relation
+//     { open }             a Request to open: { subjectId, fact, transition: { kind, args }, from, to }
+//     { life }             { subjectId, state: 'ENDED', reason, lead? }: end a record
+//     { create }           { from: leadId, members: [identity] }: one new record per member (split-record.js)
+//     { replace: { open } } the change itself is not applied; the request opens instead (H214)
+//     { refuse }           the whole entry is refused with this Refusal (CHOOSE with its candidates, …)
+//   A `refuse` is answered alone; else a `replace` is answered alone (the change it replaces never happened, so nothing
+//   else derived from it stands). What the engine does with each: task-13-report.md, "What Task 14 must do".
+//
+// Each row emits only when its target transition is legal from the current state (questions.md Q28); a derived input
+// that still refuses is a bug the engine reports as `effect <row>: <code>`. Rows are listed in the brief's numbering;
+// row 9 is gone (M11), 21-26 are the rows added by M2, Q15, Q28 and H214.
+
+const ROWS = Object.freeze([
+  ...require('./rows-path.js'),
+  ...require('./rows-service.js'),
+  ...require('./rows-surface.js'),
+  ...require('./rows-clearance.js'),
+  ...require('./rows-handoff.js'),
+  ...require('./rows-relations.js'),
+].sort((a, b) => Number(a.id) - Number(b.id)));
+
+/**
+ * effectsOf over another table (the tests' throwaway rows).
+ * @param {readonly { id, cite, derive }[]} rows
+ * @returns {(change, world, ctx) => object[]}
+ */
+function effectsWith(rows) {
+  return (change, world, ctx) => {
+    const out = [];
+    for (const r of rows) for (const d of r.derive(change, world, ctx)) out.push({ row: r.id, cite: r.cite, ...d });
+    const refusal = out.find(d => d.refuse);
+    if (refusal) return [refusal];
+    const replace = out.find(d => d.replace);
+    return replace ? [replace] : out;
+  };
+}
+
+/**
+ * What one applied change causes.
+ * @param {object} change see the head of this file
+ * @param {object} world the world after the change
+ * @param {object} ctx Ctx (lookups, now)
+ * @returns {object[]} Derived, in row order
+ */
+const effectsOf = effectsWith(ROWS);
+
+module.exports = { ROWS, effectsOf, effectsWith };

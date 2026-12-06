@@ -6,8 +6,9 @@
 //   offer    HELD, no change: names the receiver and checks there is exactly one route to it (route-pick.js); the
 //            engine opens the handoff request (5-4-5, H205), or for an outside agency agrees at once (H213)
 //   agree    HELD → TRANSFER_AGREED: the accept (a grant) or an outside route; the trigger is then re-checked on every
-//            change (control-triggers.js)
-//   move     TRANSFER_AGREED → HELD by the receiving Position, or NONE released to an outside agency (its name kept)
+//            change (control-triggers.js); an `FC X` offer's accept carries its `frequency { mode, at }` (H214, effect
+//            row 26 sends it in the same item)
+//   move    TRANSFER_AGREED → HELD by the receiving Position, or NONE released to an outside agency (its name kept)
 // Values: holder, receiving ({ position } | { outside }), route, trigger, restrictions, released, altAtAgree, movedVia,
 // outside.
 
@@ -60,9 +61,22 @@ function receivingProblem(r, lookups) {
   return refuse('BAD_ARGS', { detail: 'receiving is { position } or { outside }' });
 }
 
+/**
+ * The frequency an `FC X` / `MON X` offer carries to its accept (H214): `{ mode, at }`, sent by the effect row 26 in
+ * the accept's item. Not stored here: the frequency fact holds it once sent.
+ */
+function frequencyProblem(f, receiving) {
+  if (f === undefined) return null;
+  const shape = isPlain(f) && Object.keys(f).sort().join() === 'at,mode' && typeof f.mode === 'string' && f.mode
+    && (f.at === null || isPlain(f.at));
+  if (!shape) return refuse('BAD_ARGS', { detail: 'frequency is { mode, at }' });
+  return receiving && receiving.position ? null : refuse('BAD_ARGS', { detail: 'a frequency goes with a Position receiving' });
+}
+
 function agree(fact, args, ctx) {
-  const bad = checkArgs(args, { required: ['receiving', 'route', 'trigger'], optional: ['restrictions', 'altFt', 'released'] })
+  const bad = checkArgs(args, { required: ['receiving', 'route', 'trigger'], optional: ['restrictions', 'altFt', 'released', 'frequency'] })
     ?? notFrom(fact, 'HELD', 'agree') ?? receivingProblem(args.receiving, ctx.lookups) ?? optionsProblem(args)
+    ?? frequencyProblem(args.frequency, args.receiving)
     ?? (args.route !== null && !isPlain(args.route) ? refuse('BAD_ARGS', { detail: 'route is not a route' }) : null)
     ?? (args.altFt !== undefined && !Number.isFinite(args.altFt) ? refuse('BAD_ARGS', { detail: 'altFt is not a number' }) : null);
   if (bad) return bad;
