@@ -1,0 +1,45 @@
+{
+  "name": "strict-handover",
+  "note": "Every route is a handoff (H205): a strip offered to you takes no entry until you accept; and every entry names the version it was typed against, so a stale client is refused (DES §5.1).",
+  "cites": ["H214", "H205", "DES §5.1", "2-1-15", "3-7-2"],
+  "facility": "incirlik-example",
+  "now": "09:00:00",
+  "fixture": { "departureField": { "F1": "LTAG" } },
+  "flights": [
+    { "id": "F1", "callsign": "VIPER71", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "CD", "surface": "PARKED", "facts": { "clearance": ["CLEARED", { "asFiled": true }] } }
+  ],
+  "steps": [
+    { "cite": "H214", "as": ["CD"], "on": "F1", "enter": "FC GC", "expect": { "F1.request": ["OPEN", { "from": "CD", "to": "GC" }] } },
+
+    { "cite": "H214", "note": "GC is unable: only the request changes, the frequency was never sent",
+      "as": ["GC"], "on": "F1", "enter": "UN",
+      "expect": { "F1.request": "REFUSED", "F1.frequency": "NONE", "F1.control": ["HELD", { "holder": "CD" }] } },
+
+    { "cite": "H214", "note": "CD offers again", "at": "09:01:00", "as": ["CD"], "on": "F1", "enter": "FC GC",
+      "expect": { "F1.request": ["OPEN", { "from": "CD", "to": "GC" }] } },
+
+    { "cite": "H205", "note": "offered by CD: accept first", "as": ["GC"], "on": "F1", "enter": "TX A HS 05",
+      "refuse": ["OFFERED_ACCEPT_FIRST", { "by": "CD" }], "expect": { "F1.surface": "PARKED" } },
+
+    { "cite": "H205", "note": "whatever the entry", "as": ["GC"], "on": "F1", "enter": "FC LC",
+      "refuse": ["OFFERED_ACCEPT_FIRST", { "by": "CD" }] },
+
+    { "cite": "H205", "as": ["GC"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["HELD", { "holder": "GC" }], "F1.frequency": ["SENT", { "position": "GC" }] } },
+
+    { "cite": "2-1-15", "note": "CD handed it off: it is GC's now", "as": ["CD"], "on": "F1", "enter": "FC LC",
+      "refuse": ["NOT_WRITER", { "by": "GC" }] },
+
+    { "cite": "DES §5.1", "note": "GC's client still shows the frequency before the accept (version 0); the accept made it version 1",
+      "as": ["GC"], "on": "F1", "enter": "FC LC", "basedOnVersion": 0,
+      "refuse": "STALE_FACT", "expect": { "F1.frequency": ["SENT", { "position": "GC" }], "F1.control": ["HELD", { "holder": "GC" }] } },
+
+    { "cite": "3-7-2", "note": "against the current version the entry applies (and is the check-in)",
+      "as": ["GC"], "on": "F1", "enter": "TX A HS 05",
+      "expect": { "F1.surface": "TAXIING", "F1.frequency": ["ON_FREQUENCY", { "position": "GC" }] } },
+
+    { "cite": "DES §5.1", "note": "a stale taxi: the surface is at version 1 now", "as": ["GC"], "on": "F1", "enter": "TX B HS 05",
+      "basedOnVersion": 0, "refuse": "STALE_FACT", "expect": { "F1.surface": ["TAXIING", { "taxiRoute": ["A"] }] } }
+  ]
+}

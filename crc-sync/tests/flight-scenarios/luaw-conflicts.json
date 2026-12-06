@@ -1,0 +1,59 @@
+{
+  "name": "luaw-conflicts",
+  "note": "One runway, LTAG/05-23, a tower without a safety logic system (3-9-4, 3-10-5): no LUAW while a flight is cleared to land on the same pavement, no landing clearance while one is in position (CONTINUE instead), no altitude-restricted low approach over it (3-10-10), and a second LUAW only by day with local assist staffed (here it is not), never at night. Night is from 18:00Z.",
+  "cites": ["3-10-5", "3-9-4", "3-10-10", "3-9-10", "DES §5.2 surface"],
+  "facility": "incirlik-example",
+  "now": "17:56:00",
+  "fixture": { "roles": { "LA": "LOCAL_ASSIST" }, "staffed": { "LA": false }, "daylight": { "night": ["18:00", "06:00"] } },
+  "flights": [
+    { "id": "F1", "callsign": "VIPER51", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "surface": "AIRBORNE" },
+    { "id": "F2", "callsign": "COBRA61", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "facts": { "surface": ["HOLDING_SHORT", { "runwayEnd": "LTAG/05" }],
+        "clearance": ["RELEASED", { "asFiled": true, "release": "REL" }] } },
+    { "id": "F3", "callsign": "VIPER52", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "surface": "AIRBORNE" },
+    { "id": "F4", "callsign": "COBRA62", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "facts": { "surface": ["HOLDING_SHORT", { "runwayEnd": "LTAG/05" }],
+        "clearance": ["RELEASED", { "asFiled": true, "release": "REL" }] } }
+  ],
+  "steps": [
+    { "cite": "3-10-5", "as": ["LC"], "on": "F1", "enter": "L 05", "expect": { "F1.surface": "CLEARED_TO_LAND" } },
+
+    { "cite": "3-9-4", "note": "'Do not authorize an aircraft to LUAW if an aircraft has been cleared for a full-stop … on the same runway'",
+      "as": ["LC"], "on": "F2", "enter": "LUAW 05", "refuse": "LUAW_CONFLICT", "expect": { "F2.surface": "HOLDING_SHORT" } },
+
+    { "cite": "3-9-4", "note": "the same pavement from the other end", "as": ["LC"], "on": "F2", "enter": "LUAW 23", "refuse": "LUAW_CONFLICT" },
+
+    { "cite": "DES §5.2 surface", "note": "VIPER51 touches down; a landed flight is no landing clearance", "at": "17:57:00",
+      "event": { "on": "F1", "fact": "surface", "kind": "landed" }, "expect": { "F1.surface": "LANDED" } },
+
+    { "cite": "3-9-4", "as": ["LC"], "on": "F2", "enter": "LUAW 05", "expect": { "F2.surface": ["LUAW", { "runwayEnd": "LTAG/05" }] } },
+
+    { "cite": "3-10-5", "note": "'must not clear an aircraft for a full-stop … with an aircraft holding in position'",
+      "as": ["LC"], "on": "F3", "enter": "L 05", "refuse": "LANDING_CONFLICT", "expect": { "F3.surface": "AIRBORNE" } },
+
+    { "cite": "3-9-4", "note": "'RUNWAY (number), CONTINUE, TRAFFIC HOLDING IN POSITION' passes",
+      "as": ["LC"], "on": "F3", "enter": "CONT 05", "expect": { "F3.surface": ["AIRBORNE", { "runwayEnd": "LTAG/05", "continue": true }] } },
+
+    { "cite": "3-10-10", "note": "an altitude-restricted low approach 'except over an aircraft holding in position'",
+      "as": ["LC"], "on": "F3", "enter": "LA 05 R", "refuse": "LOW_APPROACH_OVER_LUAW" },
+
+    { "cite": "3-9-4", "note": "by day a second LUAW only with local assist staffed: LA is not",
+      "as": ["LC"], "on": "F4", "enter": "LUAW 05", "refuse": "SECOND_LUAW", "expect": { "F4.surface": "HOLDING_SHORT" } },
+
+    { "cite": "3-9-4", "note": "at night never, local assist or not", "at": "18:00:00",
+      "as": ["LC"], "on": "F4", "enter": "LUAW 05", "refuse": "SECOND_LUAW" },
+
+    { "cite": "3-9-10", "at": "18:00:30", "as": ["LC"], "on": "F2", "enter": "CTO 05", "expect": { "F2.surface": "CLEARED_FOR_TAKEOFF" } },
+
+    { "cite": "DES §5.2 surface", "at": "18:01:00", "event": { "on": "F2", "fact": "surface", "kind": "airborne" },
+      "expect": { "F2.surface": "AIRBORNE" } },
+
+    { "cite": "3-10-5", "note": "the runway is free of traffic in position: the landing clearance goes",
+      "as": ["LC"], "on": "F3", "enter": "L 05", "expect": { "F3.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05" }] } },
+
+    { "cite": "3-9-4", "note": "and now nobody may line up on it",
+      "as": ["LC"], "on": "F4", "enter": "LUAW 05", "refuse": "LUAW_CONFLICT" }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "outside-lso",
+  "note": "An agency no CRC screen staffs (H213): the facility names a route from AP to the LSO, control at 0.75 NM final. HO LSO agrees at once (nobody in CRC accepts), control is released outside CRC at the trigger and separation names the agency; AP picks the flight up again (a wave-off).",
+  "cites": ["4-8-1", "H213", "H199", "P/CG TRANSFER OF CONTROL"],
+  "facility": "incirlik-example",
+  "now": "16:00:00",
+  "fixture": { "extraRoutes": [ { "from": "AP", "outside": "LSO", "flow": "inbound", "controlAt": { "onFinalNm": 0.75 } } ] },
+  "flights": [
+    { "id": "F1", "callsign": "HORNET11", "aircraft": { "type": "FA18C", "wake": "M", "military": true },
+      "rules": "IFR", "control": "AP", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "frequency": ["ON_FREQUENCY", { "position": "AP", "mode": "CONTACT" }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 2000, "aglFt": 1800, "turning": false, "finalNm": { "LTAG/05": 6 } } },
+  "steps": [
+    { "cite": "4-8-1", "as": ["AP"], "on": "F1", "enter": "PA 05", "expect": { "F1.lateral": "APPROACH_CLEARED" } },
+
+    { "cite": "H213", "note": "no request: the outside agency is not asked; control agreed at once to it",
+      "as": ["AP"], "on": "F1", "enter": "HO LSO",
+      "expect": { "F1.control": ["TRANSFER_AGREED", { "holder": "AP", "receiving": { "outside": "LSO" }, "trigger": { "onFinalNm": 0.75 } }],
+                  "F1.request": null } },
+
+    { "cite": "H199", "at": "16:02:00", "track": { "F1": { "finalNm": { "LTAG/05": 1 }, "altFt": 500, "aglFt": 300 } },
+      "expect": { "F1.control": "TRANSFER_AGREED", "F1.separation": ["ATC", { "responsible": "AP", "outside": null }] } },
+
+    { "cite": "H213", "note": "0.7 NM: control leaves CRC; nobody here holds it, the separation names the agency",
+      "at": "16:02:20", "track": { "F1": { "finalNm": { "LTAG/05": 0.7 }, "altFt": 400, "aglFt": 200 } },
+      "expect": { "F1.control": ["NONE", { "holder": null, "outside": "LSO", "movedVia": { "outside": "LSO" } }],
+                  "F1.separation": ["ATC", { "responsible": null, "outside": "LSO" }] } },
+
+    { "cite": "P/CG TRANSFER OF CONTROL", "note": "nobody in CRC may instruct it now",
+      "as": ["AP"], "on": "F1", "enter": "FH050", "refuse": "NOBODY_HOLDS_CONTROL" },
+
+    { "cite": "H213", "note": "a wave-off: AP picks it up",
+      "at": "16:03:00", "track": { "F1": { "finalNm": { "LTAG/05": null }, "altFt": 1500, "aglFt": 1300 } },
+      "as": ["AP"], "on": "F1", "enter": "PU",
+      "expect": { "F1.control": ["HELD", { "holder": "AP", "outside": null }], "F1.separation": ["ATC", { "responsible": "AP", "outside": null }] } }
+  ]
+}

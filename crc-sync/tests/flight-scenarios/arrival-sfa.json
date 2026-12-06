@@ -1,0 +1,49 @@
+{
+  "name": "arrival-sfa",
+  "note": "A single-frequency approach (4-7-3): the military jet stays on approach's frequency all the way, so AP offers with HO LC SFA (no FC: nothing changes for the pilot) and control moves from the track at 3 NM final, the SFA route's controlAt (H199), with no check-in.",
+  "cites": ["4-8-1", "4-7-3", "5-4-5", "H199", "3-10-5", "5-4-5 b", "5-9-5"],
+  "facility": "incirlik-example",
+  "now": "15:00:00",
+  "flights": [
+    { "id": "F1", "callsign": "VIPER41", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "AP", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "frequency": ["ON_FREQUENCY", { "position": "AP", "mode": "CONTACT" }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 5000, "aglFt": 4800, "turning": false, "finalNm": { "LTAG/05": 15 } } },
+  "steps": [
+    { "cite": "4-8-1", "as": ["AP"], "on": "F1", "enter": "TA 05",
+      "expect": { "F1.lateral": ["APPROACH_CLEARED", { "approach": { "type": "TA", "runwayEnd": "LTAG/05" } }] } },
+
+    { "cite": "4-7-3", "note": "the SFA route by its word: control at 3 NM final, frequency stays",
+      "at": "15:01:00", "as": ["AP"], "on": "F1", "enter": "HO LC SFA",
+      "expect": { "F1.request": ["OPEN", { "from": "AP", "to": "LC", "transition": { "kind": "agree", "args": {
+                    "receiving": { "position": "LC" }, "trigger": { "onFinalNm": 3 },
+                    "route": { "when": "SFA", "frequency": "stays" } } } }],
+                  "F1.frequency": ["ON_FREQUENCY", { "position": "AP" }] } },
+
+    { "cite": "5-4-5", "note": "LC accepts; the frequency does not change (4-7-3), control waits for the trigger",
+      "as": ["LC"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["TRANSFER_AGREED", { "holder": "AP", "receiving": { "position": "LC" }, "trigger": { "onFinalNm": 3 } }],
+                  "F1.frequency": ["ON_FREQUENCY", { "position": "AP" }] } },
+
+    { "cite": "5-4-5 b", "note": "after the accept the receiver gives no instruction before the trigger; the holder's changes need its approval",
+      "as": ["LC"], "on": "F1", "enter": "120", "refuse": ["NOT_WRITER", { "by": "AP" }] },
+
+    { "cite": "5-4-5 b", "as": ["AP"], "on": "F1", "enter": "030", "refuse": ["RECEIVER_APPROVAL_NEEDED", { "by": "LC" }] },
+
+    { "cite": "3-10-5", "note": "the landing clearance is the runway owner's, on approach's frequency (4-7-3)",
+      "at": "15:03:00", "as": ["LC"], "on": "F1", "enter": "L 05",
+      "expect": { "F1.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05" }], "F1.control": "TRANSFER_AGREED" } },
+
+    { "cite": "H199", "note": "5 NM final: not yet",
+      "at": "15:04:00", "track": { "F1": { "finalNm": { "LTAG/05": 5 }, "altFt": 1800, "aglFt": 1600 } },
+      "expect": { "F1.control": "TRANSFER_AGREED" } },
+
+    { "cite": "H199", "note": "3 NM final: control moves from the track alone, no entry, no check-in; still on approach's frequency",
+      "at": "15:05:00", "track": { "F1": { "finalNm": { "LTAG/05": 3 }, "altFt": 1100, "aglFt": 900 } },
+      "expect": { "F1.control": ["HELD", { "holder": "LC", "movedVia": { "when": "SFA" } }],
+                  "F1.frequency": ["ON_FREQUENCY", { "position": "AP" }] } },
+
+    { "cite": "5-9-5", "expect": { "F1.separation": ["ATC", { "responsible": "AP" }] } }
+  ]
+}
