@@ -1,0 +1,83 @@
+# Figure B4-3 sheet 7, Subsonic Cruise at 4,000 ft: drag index 0 (top table) and 50 (bottom table).
+# GW header variant A: 20-42 by 2 (ruling Q7). Layout, rows and columns: extraction/layouts/B4-3.yaml; row to id:
+# the first MIL row is vmin.fuel_flow, VMIN vmin.true_airspeed, the second MIL row vmax.fuel_flow, VMAX
+# vmax.true_airspeed, the MAX ENDURANCE and MAX RANGE pairs max_endurance.* and max_range.* (Q7). Blank, ---
+# and ---- cells are null (Q6); a row with no number has null factors.
+# Physics guards (mid-plan review M6): the fuel flow rises with GW (tolerance 30 lb/h); along GW the Vmin,
+# maximum endurance and maximum range rows rise and the Vmax rows fall. The steps printed against that
+# over all 91 tables: maximum range KTAS 3 kt, Vmax KTAS 1 kt, Vmax MIL fuel flow 3 lb/h, so tolerances
+# 4, 2 and 4 (a step must be under the tolerance); maximum endurance KTAS repeats a value (tolerance 1:
+# no fall); the others none (strictly).
+id: B4-3.sh7
+figure: B4-3
+sheet: 7
+dataset: f16c-f110-129
+title: Subsonic Cruise — 4000 Feet
+engine: F110-GE-129
+page_index: 330                 # 0-based
+printed_page: B4-13
+# The title em dash is three spaces in the page text.
+must_contain: ["Figure B4-3. (Sheet 7)", "Subsonic Cruise   4000 Feet", "DRAG INDEX = 0", "DRAG INDEX = 50"]
+image_clip: [40, 50, 572, 730]
+axes: {}
+panels:
+  - id: di0
+    type: grid_table
+    layout: B4-3.top
+    text: DRAG INDEX = 0
+    grids:
+      - id: alt4000.di0.fuel_flow
+        value: &ff {name: fuel_flow, unit: lb/h}
+        rows: ktas
+        keys:
+          - &ktas {name: true_airspeed, unit: kt, from: label, values: [180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480, 510, 540, 570, 600, 630, 660]}
+          - &gw {name: gross_weight, unit: 1000 lb, columns: [gw1, gw2, gw3, gw4, gw5, gw6, gw7, gw8, gw9, gw10, gw11, gw12], values: [20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42]}
+        rises_along: gross_weight
+        tolerance: 30   # lb/h: the largest printed fall along GW is 25 (sea level DI 300, 540 KTAS), ruling Q6
+      - {id: alt4000.di0.fuel_flow_factor, value: &factor {name: factor, unit: ''}, rows: ktas, keys: [*ktas, &dev {name: temperature_deviation, unit: °C, columns: [minus20, plus20], values: [-20, 20]}]}
+      - {id: alt4000.di0.vmin.fuel_flow, value: *ff, rows: vmin_mil, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di0.vmin.fuel_flow_factor, value: *factor, rows: vmin_mil, keys: [*dev]}
+      - {id: alt4000.di0.vmin.true_airspeed, value: &kt {name: true_airspeed, unit: kt}, rows: vmin, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di0.vmin.true_airspeed_factor, value: *factor, rows: vmin, keys: [*dev]}
+      - {id: alt4000.di0.vmax.fuel_flow, value: *ff, rows: vmax_mil, keys: [*gw], falls_along: gross_weight, tolerance: 4}
+      - {id: alt4000.di0.vmax.fuel_flow_factor, value: *factor, rows: vmax_mil, keys: [*dev]}
+      - {id: alt4000.di0.vmax.true_airspeed, value: *kt, rows: vmax, keys: [*gw], falls_along: gross_weight, tolerance: 2}
+      - {id: alt4000.di0.vmax.true_airspeed_factor, value: *factor, rows: vmax, keys: [*dev]}
+      - {id: alt4000.di0.max_endurance.fuel_flow, value: *ff, rows: max_endurance_fuel_flow, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di0.max_endurance.fuel_flow_factor, value: *factor, rows: max_endurance_fuel_flow, keys: [*dev]}
+      - {id: alt4000.di0.max_endurance.true_airspeed, value: *kt, rows: max_endurance_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 1}
+      - {id: alt4000.di0.max_endurance.true_airspeed_factor, value: *factor, rows: max_endurance_ktas, keys: [*dev]}
+      - {id: alt4000.di0.max_range.fuel_flow, value: *ff, rows: max_range_fuel_flow, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di0.max_range.fuel_flow_factor, value: *factor, rows: max_range_fuel_flow, keys: [*dev]}
+      - {id: alt4000.di0.max_range.true_airspeed, value: *kt, rows: max_range_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 4}
+      - {id: alt4000.di0.max_range.true_airspeed_factor, value: *factor, rows: max_range_ktas, keys: [*dev]}
+  - id: di50
+    type: grid_table
+    layout: B4-3.bottom
+    text: DRAG INDEX = 50
+    grids:
+      - id: alt4000.di50.fuel_flow
+        value: *ff
+        rows: ktas
+        keys:
+          - *ktas
+          - *gw
+        rises_along: gross_weight
+        tolerance: 30
+      - {id: alt4000.di50.fuel_flow_factor, value: *factor, rows: ktas, keys: [*ktas, *dev]}
+      - {id: alt4000.di50.vmin.fuel_flow, value: *ff, rows: vmin_mil, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di50.vmin.fuel_flow_factor, value: *factor, rows: vmin_mil, keys: [*dev]}
+      - {id: alt4000.di50.vmin.true_airspeed, value: *kt, rows: vmin, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di50.vmin.true_airspeed_factor, value: *factor, rows: vmin, keys: [*dev]}
+      - {id: alt4000.di50.vmax.fuel_flow, value: *ff, rows: vmax_mil, keys: [*gw], falls_along: gross_weight, tolerance: 4}
+      - {id: alt4000.di50.vmax.fuel_flow_factor, value: *factor, rows: vmax_mil, keys: [*dev]}
+      - {id: alt4000.di50.vmax.true_airspeed, value: *kt, rows: vmax, keys: [*gw], falls_along: gross_weight, tolerance: 2}
+      - {id: alt4000.di50.vmax.true_airspeed_factor, value: *factor, rows: vmax, keys: [*dev]}
+      - {id: alt4000.di50.max_endurance.fuel_flow, value: *ff, rows: max_endurance_fuel_flow, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di50.max_endurance.fuel_flow_factor, value: *factor, rows: max_endurance_fuel_flow, keys: [*dev]}
+      - {id: alt4000.di50.max_endurance.true_airspeed, value: *kt, rows: max_endurance_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 1}
+      - {id: alt4000.di50.max_endurance.true_airspeed_factor, value: *factor, rows: max_endurance_ktas, keys: [*dev]}
+      - {id: alt4000.di50.max_range.fuel_flow, value: *ff, rows: max_range_fuel_flow, keys: [*gw], rises_along: gross_weight}
+      - {id: alt4000.di50.max_range.fuel_flow_factor, value: *factor, rows: max_range_fuel_flow, keys: [*dev]}
+      - {id: alt4000.di50.max_range.true_airspeed, value: *kt, rows: max_range_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 4}
+      - {id: alt4000.di50.max_range.true_airspeed_factor, value: *factor, rows: max_range_ktas, keys: [*dev]}

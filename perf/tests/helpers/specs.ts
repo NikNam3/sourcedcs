@@ -11,6 +11,30 @@ import { parse } from 'yaml';
 export interface SampleProblem {
   inputs: Record<string, number | boolean>;
   expected: Record<string, number>;
+  /**
+   * An absolute bound per expected key, in that key's unit, in place of the 2 %: only for a value near zero that 2 %
+   * cannot hold (one minor grid division of the output axis, named in a spec comment).
+   */
+  tolerance_abs?: Record<string, number>;
+}
+
+/** How far a computed value may lie from the manual's, relative to it, when the key has no `tolerance_abs`. */
+export const SAMPLE_TOLERANCE = 0.02;
+
+/** Float noise on a decimal bound: 0.3 is more than 0.1 from 0.4 in binary. */
+const SLACK = 1e-9;
+
+/**
+ * Whether `value` is close enough to the expected value of `key`: within the key's `tolerance_abs` when the problem
+ * gives one, else within 2 % of the expected value. The one place that decides; a key the problem does not expect
+ * throws.
+ */
+export function sampleWithin(problem: SampleProblem, key: string, value: number): boolean {
+  if (!Object.hasOwn(problem.expected, key)) throw new Error(`the sample problem expects no ${key}`);
+  const expected = problem.expected[key] ?? NaN;
+  const absolute = problem.tolerance_abs !== undefined && Object.hasOwn(problem.tolerance_abs, key);
+  const bound = absolute ? (problem.tolerance_abs?.[key] ?? NaN) : SAMPLE_TOLERANCE * Math.abs(expected);
+  return Math.abs(value - expected) <= bound + SLACK * Math.max(1, Math.abs(expected));
 }
 
 export interface ChartSpec {
@@ -43,9 +67,21 @@ export function isSheet(value: unknown): value is number | null {
   return value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 1);
 }
 
+/** A sample's `tolerance_abs`: a mapping from keys it expects to positive finite bounds. */
+function toleranceAbs(value: unknown, expected: Record<string, number>, where: string): Record<string, number> {
+  if (!isRecord(value)) throw new Error(`${where}: tolerance_abs is not a mapping`);
+  const out: Record<string, number> = {};
+  for (const [key, v] of Object.entries(value)) {
+    if (!Object.hasOwn(expected, key)) throw new Error(`${where}: tolerance_abs.${key} names no expected value`);
+    if (!isFiniteNumber(v) || v <= 0) throw new Error(`${where}: tolerance_abs.${key} is not a positive finite number`);
+    out[key] = v;
+  }
+  return out;
+}
+
 function sampleProblem(value: unknown, where: string): SampleProblem {
   if (!isRecord(value)) throw new Error(`${where}: not a mapping`);
-  const { inputs, expected } = value;
+  const { inputs, expected, tolerance_abs: bounds } = value;
   if (!isRecord(inputs)) throw new Error(`${where}: inputs is not a mapping`);
   if (!isRecord(expected)) throw new Error(`${where}: expected is not a mapping`);
   const outInputs: Record<string, number | boolean> = {};
@@ -60,7 +96,9 @@ function sampleProblem(value: unknown, where: string): SampleProblem {
     if (!isFiniteNumber(v)) throw new Error(`${where}: expected.${key} is not a finite number`);
     outExpected[key] = v;
   }
-  return { inputs: outInputs, expected: outExpected };
+  const problem: SampleProblem = { inputs: outInputs, expected: outExpected };
+  if (bounds !== undefined) problem.tolerance_abs = toleranceAbs(bounds, outExpected, where);
+  return problem;
 }
 
 function chartSpec(value: unknown, file: string): ChartSpec {

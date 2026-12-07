@@ -1,0 +1,106 @@
+# Figure B3-5 sheet 2, MAX AB Climb - Distance and Time. Coordinates are PDF points, read from the page drawings and
+# renders (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B3-4 sh1 (314), sh2 (315), B3-5 sh1 (316), sh2 (317)"; ruling
+# Q15 of docs/wip/TOLD-STEP2-P1.md).
+# As sheet 1, with two lower panels: the line carried down from the top panel (`carry`, page x) crosses the
+# distance and the time drag index curves, each with its own temperature guide lines.
+# SL is the top frame's left edge, not a drawn line: every drag index curve starts there at 0.
+id: B3-5.sh2
+figure: B3-5
+sheet: 2
+dataset: f16c-f110-129
+title: MAX AB Climb - Distance and Time
+engine: F110-GE-129
+page_index: 317                 # 0-based
+printed_page: B3-10
+must_contain: ["MAX AB Climb", "Distance and Time", "F110-GE-129", "Figure B3-5. (Sheet 2)", "STANDARD DAY",
+               "COMBAT CEILING", "(500 FPM CLIMB", "POTENTIAL)", "CLIMB SCHEDULE", "AIR TEMP BASELINE"]
+image_clip: [75, 130, 530, 705]
+axes:
+  gross_weight: {unit: 1000 lb, page: y, label_band: [158, 170], range: [135, 348], ticks: [20, 24, 28, 32, 36, 40, 44, 48], title: INITIAL GW, edge: left}
+  carry:        {unit: pt, page: x, unscaled: true}   # the line dropped from the top panel to the drag index curves
+  range:        {unit: nm, page: y, label_band: [104, 116], range: [358, 539], ticks: [0, 10, 20, 30, 40, 50, 60], title: DISTANCE NM, edge: left}
+  time:         {unit: min, page: y, label_band: [104, 116], range: [551, 676], ticks: [0, 2, 4, 6, 8], title: TIME MINUTES, edge: left}
+  # The "±" glyph sits left of "20" and "10" and shifts their centres off the grid lines (ruling Q15): the tick
+  # lines are declared, each a grid line.
+  temperature_deviation: {unit: "°C", page: x, label_band: [675, 685], range: [110, 185], ticks: [0, 10, 20], tick_lines: {0: 175.8, 10: 147.46, 20: 119.11}, title: AIR TEMP DEVIATION, edge: bottom}
+panels:
+  - id: altitude
+    type: curve_family
+    clip: [175.4, 141.8, 516.6, 341.2]
+    frame: {x: [175.8, 516.19], y: [142.24, 340.78]}  # frame lines dropped; SL is the left edge
+    input: gross_weight
+    output: carry
+    param: {name: altitude, unit: 1000 ft, values: [10, 20, 25, 30, 35, 40, 45, 50]}   # no 5 and no 15 on this sheet
+    # labels: the point on each curve nearest its drawn label, read off a 3x render, in values order
+    labels: [[192.33, 153.63], [207.67, 163.31], [218.11, 165.94], [232.2, 167.86], [247.89, 180.6], [263.78, 211.39], [271.93, 257.11], [313.31, 280.61]]
+    order: {output: rises, check_at: [24, 28]}     # the 10 and 20 lines meet at GW 20; the 50 line ends at 32
+    monotonic: rises
+    filter: {join: true, min_chain_pt: 30}         # solid: keeps the chains at least 30 pt long
+  - id: ceiling
+    type: curve_family
+    clip: [175.4, 141.8, 516.6, 341.2]
+    frame: {x: [175.8, 516.19], y: [142.24, 340.78]}
+    input: gross_weight
+    output: carry
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}
+    # labels: the point on each curve nearest its drawn label, read off a 3x render, in values order
+    labels: [[381.34, 230.48], [351.08, 226.75], [337.19, 226.89], [316.96, 224.21], [310.57, 205.86], [297.28, 205.43], [284.4, 203.61]]
+    order: {output: falls, check_at: [24, 32, 40]}  # a higher drag index has a lower combat ceiling: further left
+    # no monotonic: the lines are near vertical and lean either way
+    filter: {join: true, max_chain_pt: 16, min_span_pt: 30}   # dashed; some dashes near the top are 14.1 pt long
+  - id: distance.di
+    type: curve_family
+    clip: [175.5, 363.1, 516.6, 534.1]
+    frame: {x: [175.8, 516.19], y: [363.52, 533.65]}
+    input: carry
+    output: range
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}
+    # labels: the point on each curve nearest its drawn label, read off a 3x render, in values order
+    labels: [[390.58, 426.26], [368.5, 411.42], [362.55, 406.08], [346.45, 406.61], [321.99, 416.42], [305.92, 407.46], [288.16, 409.51]]
+    order: {output: rises, check_at: [200, 280]}
+    monotonic: rises
+    filter: {join: true}        # every curve starts at the one origin on the frame's left edge
+  - id: distance.temp
+    type: guideline_panel
+    clip: [118.8, 363.1, 176.2, 534.1]
+    frame: {x: [119.11, 175.8], y: [363.52, 533.65]}
+    input: temperature_deviation
+    output: range
+    baseline: 0
+    # the 60 nm DEC line reaches the frame's top edge 0.08 °C before the baseline: dropped, so distance above the 50 nm
+    # line at the baseline is out of chart on a cold day
+    families: {inc: {direction: rises, stroke: dashed, max_dash_pt: 16}, dec: {direction: falls, stroke: solid, zero_edge: true, drop_through: [[175.0, 363.6]]}}
+    count: {inc: 6, dec: 5}
+  - id: time.di
+    type: curve_family
+    clip: [175.5, 555.9, 516.6, 670.2]
+    frame: {x: [175.8, 516.19], y: [556.33, 669.83]}
+    input: carry
+    output: time
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}
+    # labels: the point on each curve nearest its drawn label, read off a 3x render, in values order
+    labels: [[394.57, 604.63], [359.74, 601.27], [339.05, 603.5], [322.3, 606.25], [307.12, 608.35], [295.52, 601.41], [277.53, 601.32]]
+    order: {output: rises, check_at: [200, 280]}
+    monotonic: rises
+    filter: {join: true}
+  - id: time.temp
+    type: guideline_panel
+    clip: [118.8, 555.9, 176.2, 670.2]
+    frame: {x: [119.11, 175.8], y: [556.33, 669.83]}
+    input: temperature_deviation
+    output: time
+    baseline: 0
+    families: {inc: {direction: rises, stroke: dashed, max_dash_pt: 16}, dec: {direction: rises, stroke: solid, zero_edge: true}}
+    count: {inc: 4, dec: 3}
+  - id: schedule.airspeed
+    type: declared_grid
+    keys: [{name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}]
+    value: {name: airspeed, unit: KIAS}
+    cells: [590, 580, 580, 565, 550, 515, 480]
+    text: ["590/0.95", "580/0.92", "580/0.90", "565/0.90", "550/0.90", "515/0.88", "480/0.85"]
+  - id: schedule.mach
+    type: declared_grid
+    keys: [{name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}]
+    value: {name: mach, unit: ""}
+    cells: [0.95, 0.92, 0.90, 0.90, 0.90, 0.88, 0.85]
+    text: ["590/0.95", "580/0.92", "580/0.90", "565/0.90", "550/0.90", "515/0.88", "480/0.85"]

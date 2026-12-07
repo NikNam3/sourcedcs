@@ -1,4 +1,5 @@
-"""Page geometry: line segments, chaining, grid lines, tick-label axis fits, title words.
+"""Page geometry: page text and words, line segments, chaining, axis transforms, title words.
+The tick-label axis fit is in axis_fit.py.
 
 Generalised from the planning prototype (removed in b3fb1202; `git show b3fb1202^:perf/prototype/extraction/vec.py`
 and `extract.py`).
@@ -7,7 +8,6 @@ import re
 
 import pymupdf
 
-_GRID_CACHE = {}
 _TEXT_CACHE = {}
 
 # The manual encodes hyphens as \x06, spaces as \x05 and en-spaces as \x03 (questioner ruling R4).
@@ -81,7 +81,8 @@ def segments(page, clip=None, width=(0.5, 1.0)):
 
 def panel_segments(page, clip, frame, width=(0.5, 1.0)):
     """Segments inside a panel's clip, with the panel's frame lines dropped:
-    horizontal segments on a frame y and vertical segments on a frame x."""
+    horizontal segments on a frame y and vertical segments on a frame x. A segment drawn twice
+    stays twice here: `chains` decides which lines it belongs to."""
     fys = frame.get('y', [])
     fxs = frame.get('x', [])
     out = []
@@ -96,9 +97,24 @@ def panel_segments(page, clip, frame, width=(0.5, 1.0)):
     return out
 
 
+def seg_key(s):
+    """A segment's identity in either direction: two segments with the same ends are one drawn twice."""
+    a, b = s
+    return (a, b) if a <= b else (b, a)
+
+
 def chains(segs, tol=0.15):
-    """Greedy chaining of segments into polylines by endpoint proximity."""
+    """Greedy chaining of segments into polylines by endpoint proximity.
+
+    A segment drawn twice with the same ends is chained once, then its copy goes to `shared_copies`:
+    B3-5 sheet 1 draws its 2400 lb AIR TEMP DEC line twice (one line), B6-2 draws the stretch from the
+    origin once for each of its DI 0 and 50 curves (two lines that share it)."""
     segs = [s for s in segs if s[0] != s[1]]
+    unique, copies, seen = [], [], set()
+    for s in segs:
+        (copies if seg_key(s) in seen else unique).append(s)
+        seen.add(seg_key(s))
+    segs = unique
     used = [False] * len(segs)
     out = []
 
@@ -143,76 +159,29 @@ def chains(segs, tol=0.15):
                 else:
                     pts.insert(0, found[1])
         out.append(pts)
-    return out
+    return shared_copies(out, copies, near)
 
 
-def numbers(page):
-    """Every word on the page that is a number: (value, centre x, centre y)."""
-    out = []
-    for w in page_words(page):
-        t = w[4].replace('–', '-').replace('−', '-')
-        if re.fullmatch(r'-?\d+(\.\d+)?', t):
-            out.append((float(t), (w[0] + w[2]) / 2, (w[1] + w[3]) / 2))
-    return out
-
-
-def gridlines(page):
-    """Positions of straight horizontal and vertical lines (any width), for label snapping."""
-    key = (id(page.parent), page.number)
-    if key in _GRID_CACHE:
-        return _GRID_CACHE[key]
-    hs, vs = [], []
-    for drawing in page.get_drawings():
-        for it in drawing['items']:
-            if it[0] != 'l':
-                continue
-            a, b = it[1], it[2]
-            if abs(a.y - b.y) < 0.05 and abs(a.x - b.x) > 3:
-                hs.append(a.y)
-            if abs(a.x - b.x) < 0.05 and abs(a.y - b.y) > 3:
-                vs.append(a.x)
-    res = (sorted(set(round(h, 2) for h in hs)), sorted(set(round(v, 2) for v in vs)))
-    _GRID_CACHE[key] = res
-    return res
-
-
-def fit_axis(page, axis_spec):
-    """Calibrate one axis from its tick labels: pagePt = a * value + b.
-
-    axis_spec: page ('x' | 'y'), label_band (the other coordinate's band the labels sit in),
-    range (limits on the axis coordinate), ticks (the label values that must be found),
-    snap (default true: snap each label to the nearest grid line within 2.5 pt).
-    Returns {'a', 'b', 'resid'}."""
-    which = axis_spec['page']
-    assert which in ('x', 'y'), f"page must be x or y, not {which!r}"
-    band = axis_spec['label_band']
-    rng = axis_spec['range']
-    expect = axis_spec['ticks']
-    snap = axis_spec.get('snap', True)
-    hs, vs = gridlines(page)
-    lines = vs if which == 'x' else hs
-    pts = []
-    for v, cx, cy in numbers(page):
-        c_other, c_pos = (cy, cx) if which == 'x' else (cx, cy)
-        if band[0] <= c_other <= band[1] and rng[0] <= c_pos <= rng[1]:
-            if snap:
-                near = [g for g in lines if abs(g - c_pos) < 2.5]
-                if near:
-                    c_pos = min(near, key=lambda g: abs(g - c_pos))
-            pts.append((v, c_pos))
-    vals = sorted(p[0] for p in pts)
-    assert vals == sorted(float(t) for t in expect), \
-        f"labels found {vals}, expected {sorted(expect)} (band {band}, range {rng})"
-    n = len(pts)
-    sv = sum(p[0] for p in pts)
-    sp = sum(p[1] for p in pts)
-    svv = sum(p[0] ** 2 for p in pts)
-    svp = sum(p[0] * p[1] for p in pts)
-    a = (n * svp - sv * sp) / (n * svv - sv * sv)
-    b = (sp - a * sv) / n
-    resid = max(abs(a * v + b - p) for v, p in pts)
-    assert resid < 0.6, f"tick residual {resid:.2f} pt (label misassigned?)"
-    return {'a': a, 'b': b, 'resid': resid}
+def shared_copies(lines, copies, near):
+    """Gives each copy of a segment drawn twice to the one line that ends at one of the copy's ends
+    and runs on from it without turning back, the copy not already its end segment: a line the
+    shared stretch starts (B6-2's DI 50 curve, which the chaining started at the stretch's far end).
+    A copy no such line takes, or several do, is a line drawn twice and stays dropped."""
+    for a, b in copies:
+        hits = []
+        for n, ln in enumerate(lines):
+            for end, nxt in ((0, 1), (-1, -2)):
+                for p, q in ((a, b), (b, a)):
+                    on = (p[0] - q[0]) * (ln[nxt][0] - p[0]) + (p[1] - q[1]) * (ln[nxt][1] - p[1])
+                    if near(ln[end], p) and not near(ln[nxt], q) and on > 0:
+                        hits.append((n, end, q))
+        if len(hits) == 1:
+            n, end, q = hits[0]
+            if end == 0:
+                lines[n].insert(0, q)
+            else:
+                lines[n].append(q)
+    return lines
 
 
 def to_val(ax, pos):

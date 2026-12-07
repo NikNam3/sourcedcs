@@ -334,6 +334,117 @@ describe('checkDataset: unscaled axes and limit lines', () => {
   });
 });
 
+describe('checkDataset: grids', () => {
+  const gridDataset = (name: string, edit: (grid: Record<string, unknown>) => void): string =>
+    editedCopy({ fixture: 'data-ok-grid', file: 'X1-5.json' }, name, (figure) => {
+      const grid = (figure['panels'] as Record<string, unknown>[]).find((p) => p['id'] === 'fuel_flow');
+      assert.ok(grid !== undefined);
+      edit(grid);
+    });
+  const keysOf = (grid: Record<string, unknown>): { name: string; values: number[] }[] =>
+    grid['keys'] as { name: string; values: number[] }[];
+
+  test('a dataset with a 2-key grid and a 0-key grid is clean', () => {
+    assert.deepEqual(checkDataset(fixture('data-ok-grid')), []);
+  });
+
+  test('an edited copy of data-ok-grid with nothing changed is still clean', () => {
+    assert.deepEqual(
+      checkDataset(
+        gridDataset('grid-unchanged', () => {
+          /* no change */
+        }),
+      ),
+      [],
+    );
+  });
+
+  test('one cell too many is a problem naming the file and the panel', () => {
+    const problems = checkDataset(
+      gridDataset('grid-long', (grid) => {
+        (grid['cells'] as unknown[]).push(1900);
+      }),
+    );
+    assert.equal(problems.length, 1, problems.join('\n'));
+    assert.match(problems[0] ?? '', /X1-5\.json: panel "fuel_flow" has 13 cells for 3 x 4 keys/);
+  });
+
+  test('a 0-key grid with two cells is a problem', () => {
+    const problems = checkDataset(
+      editedCopy({ fixture: 'data-ok-grid', file: 'X1-5.json' }, 'grid-single-long', (figure) => {
+        const grid = (figure['panels'] as Record<string, unknown>[]).find((p) => p['id'] === 'descent_fuel');
+        assert.ok(grid !== undefined);
+        grid['cells'] = [650, 700];
+      }),
+    );
+    assert.equal(problems.length, 1, problems.join('\n'));
+    assert.match(problems[0] ?? '', /X1-5\.json: panel "descent_fuel" has 2 cells for 1/);
+  });
+
+  test('a descending key is a problem naming the file, the panel and the key', () => {
+    const problems = checkDataset(
+      gridDataset('grid-descending', (grid) => {
+        const key = keysOf(grid)[1];
+        assert.ok(key !== undefined);
+        key.values = [20, 24, 22, 26];
+      }),
+    );
+    assert.equal(problems.length, 1, problems.join('\n'));
+    assert.match(problems[0] ?? '', /X1-5\.json: panel "fuel_flow" key "gross_weight" is not strictly ascending/);
+  });
+
+  test('a repeated key value is not strictly ascending', () => {
+    const problems = checkDataset(
+      gridDataset('grid-repeated', (grid) => {
+        const key = keysOf(grid)[0];
+        assert.ok(key !== undefined);
+        key.values = [180, 210, 210];
+      }),
+    );
+    assert.equal(problems.length, 1, problems.join('\n'));
+    assert.match(problems[0] ?? '', /key "true_airspeed" is not strictly ascending/);
+  });
+
+  test('a key named twice is a problem', () => {
+    const problems = checkDataset(
+      gridDataset('grid-duplicate-key', (grid) => {
+        const key = keysOf(grid)[1];
+        assert.ok(key !== undefined);
+        key.name = 'true_airspeed';
+      }),
+    );
+    assert.ok(
+      problems.some((p) => /panel "fuel_flow" has key "true_airspeed" more than once/.test(p)),
+      problems.join('\n'),
+    );
+  });
+
+  test('a key with no values is a schema problem', () => {
+    const problems = checkDataset(
+      gridDataset('grid-empty-key', (grid) => {
+        const key = keysOf(grid)[0];
+        assert.ok(key !== undefined);
+        key.values = [];
+      }),
+    );
+    assert.ok(problems.length > 0);
+    assert.ok(
+      problems.every((p) => /X1-5\.json/.test(p)),
+      problems.join('\n'),
+    );
+  });
+
+  test('a string cell is a schema problem', () => {
+    const problems = checkDataset(
+      gridDataset('grid-string-cell', (grid) => {
+        (grid['cells'] as unknown[])[0] = 'n/a';
+      }),
+    );
+    assert.ok(problems.length > 0);
+    assert.match(problems[0] ?? '', /X1-5\.json: \/panels\/0\/cells\/0/);
+  });
+});
+
 describe('checkDataset: the PDF pin and empty or malformed panels', () => {
   const noChange = (): void => undefined;
   const only = (name: string, edit: (figure: Record<string, unknown>) => void, pattern: RegExp): void => {

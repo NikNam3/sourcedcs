@@ -3,7 +3,8 @@
  * the panel's own chart units (the numbers its `axes` transforms take), exactly the numbers passed to and returned
  * from its `read/` block. `figure` is the figure file id (`B2-5.sh1`), `panel` the panel id. A panel that returned
  * OutOfChart is not marked, nor a guideline panel skipped for a zero target, nor a limit line or a table read: they
- * are not a chart path. The figure page lays out each kind; geometry is not the core's job.
+ * are not a chart path. A grid read is marked (the cell the path read, for the figure view) with the `at` passed to
+ * `gridRead` and whether it extrapolated. The figure page lays out each kind; geometry is not the core's job.
  */
 import type { GuidelinePanel } from '../data/types.ts';
 
@@ -28,6 +29,11 @@ export type PathMark =
       readonly entry: number;
       readonly target: number;
       readonly exit: number;
+    })
+  | (MarkBase & {
+      readonly kind: 'grid';
+      readonly at: Readonly<Record<string, number>>;
+      readonly extrapolated: boolean;
     });
 
 /** The mark of a guideline panel read that moved `entry` to `exit` along `family`, from the baseline to `target`. */
