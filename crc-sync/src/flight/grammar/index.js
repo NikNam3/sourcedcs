@@ -7,8 +7,9 @@
 // match). A fact grammar's answer becomes `{ fact, kind, args }`; the relations module answers `{ relation,
 // relationId?, kind, args }` and the answers module `{ answer, requestId }`, both passed on as they come.
 // A trailing `CW <POS>…` ("coordinated with", DES §5.2 control) is split off before routing (STATE-MODEL-PLAN-S2 S9;
-// questions.md Q6): each word must be a Position (UNKNOWN_POSITION), at least one; the answer then carries `attest`,
-// the list, for the writer rules' approval check. The client holds no rule: the grammar is the one entry path (DES §7).
+// questions.md Q6) only when every word after the last `CW` is a known Position, at least one (supervisor ruling): the
+// answer then carries `attest`, the list, for the writer rules' approval check. Otherwise the text goes to the module
+// untouched: a free-text remark holding "CW" stays text, and a kind without text refuses the extra words (BAD_ARGS). The client holds no rule: the grammar is the one entry path (DES §7).
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { FLIGHT_FACTS, PLACE_FACTS } = require('../facts/index.js');
@@ -35,16 +36,13 @@ const MODULES = [
 const CW = 'CW';
 
 /**
- * The typed words without a trailing `CW` group, and the Positions it names.
- * @returns {{ words: string[], attest: string[]|null }|{ refusal }} attest null when nothing was attested
+ * The typed words without a trailing `CW` group of known Positions, and the Positions it names.
+ * @returns {{ words: string[], attest: string[]|null }} attest null when nothing was attested (the words as typed)
  */
 function splitAttest(words, ctx) {
   const at = words.lastIndexOf(CW);
-  if (at < 1) return { words, attest: null };
-  const attest = words.slice(at + 1);
-  if (attest.length === 0) return refuse('BAD_ARGS', { detail: 'CW names the Positions coordinated with' });
-  const unknown = attest.find(p => !ctx.lookups.isPosition(p));
-  if (unknown !== undefined) return refuse('UNKNOWN_POSITION', { detail: unknown });
+  const attest = at < 1 ? [] : words.slice(at + 1);
+  if (attest.length === 0 || !attest.every(p => ctx.lookups.isPosition(p))) return { words, attest: null };
   return { words: words.slice(0, at), attest: [...new Set(attest)] };
 }
 
@@ -91,9 +89,7 @@ function routerOf(modules, factNames = []) {
    * @returns {{ fact, kind, args } | { relation, relationId?, kind, args } | { answer, requestId } | object} or a refusal
    */
   function parseEntry(text, ctx) {
-    const split = splitAttest(wordsOf(text), ctx);
-    if (isRefusal(split)) return split;
-    const { words, attest } = split;
+    const { words, attest } = splitAttest(wordsOf(text), ctx);
     if (words.length === 0) return refuse('BAD_ARGS', { detail: 'nothing typed' });
     const claims = claimsOf(words[0]);
     if (claims.length === 0) return refuse('UNKNOWN_TOKEN', { detail: words[0] });

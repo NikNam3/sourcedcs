@@ -167,8 +167,14 @@ test('S9: attest lists every approval the entry needs (5-4-5 b, 5-4-7 a 2; Q6)',
   const both = ok(w0, ['LC'], 'f1', '120 cw ap par', ctx);
   factIs(both.world, 'f1', 'vertical', 'ASSIGNED', { alt: 120 });
   ok(w0, ['LC'], 'f1', '120 CW AP PAR GC', ctx);   // a statement of coordination that was not needed does no harm
-  no(w0, ['LC'], 'f1', '120 CW AP XX', ctx, 'UNKNOWN_POSITION', { detail: 'XX' });
+  // only a trailing group of known Positions is an attestation (supervisor ruling); else the kind sees every word
+  no(w0, ['LC'], 'f1', '120 CW AP XX', ctx, 'BAD_ARGS');
   no(w0, ['LC'], 'f1', '120 CW', ctx, 'BAD_ARGS');
+  const fl250 = ok(w0, ['LC'], 'f1', '250 CW AP PAR', ctx);
+  factIs(fl250.world, 'f1', 'vertical', 'ASSIGNED', { alt: 250 });
+  assert.deepStrictEqual(typed(w0, ['LC'], 'f1', '250 CW AP PAR', ctx).attest, ['AP', 'PAR']);
+  assert.deepStrictEqual(parseEntry('CO RWY HDG CW TO 090', { ...ctx, world: w0, subjectId: 'f1', hat: 'LC' }),
+    { fact: 'lateral', kind: 'climbOut', args: { text: 'RWY HDG CW TO 090' } }, 'a remark holding CW stays text');
   const parsed = parseEntry('S250 CW AP', { ...ctx, world: w0, subjectId: 'f1', hat: 'LC' });
   assert.deepStrictEqual(parsed, { fact: 'speed', kind: 'assign', args: { kt: 250, mod: null }, attest: ['AP'] });
   const bare = apply(w0, { source: 'controller', hat: 'LC', sessionHats: ['LC'], subjectId: 'f1', fact: 'vertical', kind: 'maintain',
