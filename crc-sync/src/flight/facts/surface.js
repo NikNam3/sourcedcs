@@ -2,13 +2,16 @@
 
 // surface: where a flight is on (or over) the airfield (docs/wip/DES-STATE-MODEL.md §5.2 surface; STATE-MODEL-PLAN-S1
 // Task 6). values (surface-values.js): { runwayEnd, intersection, taxiRoute, holdShort, landingType, continue,
-// restrictedLowApproach, before }.
+// restrictedLowApproach, before, afterLanding, departedFrom }.
 //   runwayEnd   the runway end it holds short of, lines up on, is cleared from or to, or was told to continue to;
 //               cleared when it taxis, parks or gets airborne (an airborne flight occupies no runway, so a go-around
 //               ends the CLEARED_TO_LAND that would block LUAW for good: questions.md Q15)
 //   before      CLEARED_FOR_TAKEOFF only: the state cancelTakeoff returns to (HOLDING_SHORT or LUAW); the taxi route
 //               and hold-short list are not kept through the takeoff clearance, so a HOLDING_SHORT restored by
 //               cancelTakeoff has none (nothing reads them there; mid review finding 3)
+//   departedFrom the field of the end `airborne` left (a takeoff, a touch-and-go, the world's departure off an end),
+//               kept through a go-around (it never touched down), `land` and `continue`, cleared by `landed`
+//               (STATE-MODEL-PLAN-S2 Task 5, questions.md Q26: the departure field after takeoff)
 // The from-states are the controller's (the brief's table, plus Q15's airborne from CLEARED_TO_LAND and taxi from
 // LUAW). A world event follows the world (Q14): `airborne`, `holdShort` and `park` from any ground state and `landed`
 // from AIRBORNE too; the "departed without clearance" alert is stage 4's. `field` is the Position-resolving argument
@@ -91,14 +94,16 @@ function airborne(fact, args, ctx) {
   if (ctx.source !== 'world' && fact.state === 'LANDED' && v.landingType === 'FULL_STOP') {
     return refuse('BAD_TRANSITION', { detail: 'landed for a full stop' });
   }
-  return { state: 'AIRBORNE', values: base() };
+  const departedFrom = fact.state === 'CLEARED_TO_LAND' ? v.departedFrom
+    : (typeof v.runwayEnd === 'string' ? ctx.lookups.fieldOf(v.runwayEnd) ?? null : null);
+  return { state: 'AIRBORNE', values: base({ departedFrom }) };
 }
 
 function land(fact, { runwayEnd, landingType, restrictedLowApproach = false }) {
   if (!LANDING_TYPES.includes(landingType)) return bad(`landing type ${landingType}`);
   if (typeof restrictedLowApproach !== 'boolean') return bad('restrictedLowApproach is a boolean');
   if (restrictedLowApproach && landingType !== 'LOW_APPROACH') return bad('an altitude restriction only on a low approach (3-10-10)');
-  return { state: 'CLEARED_TO_LAND', values: base({ runwayEnd, landingType, restrictedLowApproach }) };
+  return { state: 'CLEARED_TO_LAND', values: base({ runwayEnd, landingType, restrictedLowApproach, departedFrom: fact.values.departedFrom }) };
 }
 
 function landed(fact) {
@@ -118,7 +123,7 @@ const transitions = {
   airborne: kind(FIELD_ONLY, ['CLEARED_FOR_TAKEOFF', 'LANDED', 'CLEARED_TO_LAND'], [...GROUND, 'CLEARED_TO_LAND'], airborne),
   land: kind({ required: ['runwayEnd', 'landingType'], optional: ['restrictedLowApproach'] }, ['AIRBORNE', 'CLEARED_TO_LAND'], null, land),
   continue: kind({ required: ['runwayEnd'] }, ['AIRBORNE'], null,
-    (fact, { runwayEnd }) => ({ state: 'AIRBORNE', values: base({ runwayEnd, continue: true }) })),
+    (fact, { runwayEnd }) => ({ state: 'AIRBORNE', values: base({ runwayEnd, continue: true, departedFrom: fact.values.departedFrom }) })),
   landed: kind(FIELD_ONLY, ['CLEARED_TO_LAND'], ['CLEARED_TO_LAND', 'AIRBORNE'], landed),
   park: kind(FIELD_ONLY, ['LANDED', 'TAXIING'], GROUND.filter(s => s !== 'PARKED'), () => ({ state: 'PARKED', values: base() })),
 };
