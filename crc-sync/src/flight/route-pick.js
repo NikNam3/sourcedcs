@@ -31,9 +31,9 @@ const hasWhen = (r) => r.when !== undefined && r.when !== null;
 const wordOf = (r) => (hasWhen(r) ? WHEN[r.when]?.word ?? r.when : r.to ?? r.outside);
 const choose = (sel) => refuse('CHOOSE', { candidates: [...new Set(sel.map(wordOf))] });
 
-/** The routes from `from` to the Position or outside agency `to`. */
-function routesTo(lookups, from, to) {
-  return lookups.routes(from).filter(r => r.to === to || r.outside === to);
+/** The routes from `from` to the Position or outside agency `to`; a flight adds the routes between Facilities (S2). */
+function routesTo(lookups, from, to, flightId) {
+  return lookups.routes(from, flightId).filter(r => r.to === to || r.outside === to);
 }
 
 /**
@@ -43,7 +43,7 @@ function routesTo(lookups, from, to) {
  */
 function pickRoute({ from, to, when, flight = null }, ctx) {
   if (when !== undefined && !WHENS.includes(when)) return refuse('BAD_ARGS', { detail: `unknown when ${when}` });
-  const all = routesTo(ctx.lookups, from, to);
+  const all = routesTo(ctx.lookups, from, to, flight?.id);
   let sel;
   if (when !== undefined) sel = all.filter(r => r.when === when);
   else {

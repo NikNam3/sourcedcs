@@ -1,0 +1,135 @@
+// Receivers between Facilities (STATE-MODEL-PLAN-S2 Task 7, S2; docs/wip/DES-STATE-MODEL.md §6.4 "the owner of the
+// next airspace"; 2-1-15 c; questions.md Q30, Q31). The flight is projected along its course in 1 NM steps up to
+// 60 NM; the owners of the first area outside the sender's Facility's own areas that hold a step point, each with an
+// `inbound` half, are the candidates. The halves come from the facility fixtures (Task 3) or, where a row needs other
+// values, from stubs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fixtureLookups } from './helpers/flight-lookups.mjs';
+
+const require = createRequire(import.meta.url);
+const { crossFacilityRoutes, PROJECT_NM } = require('../src/flight/receivers.js');
+const { pickRoute } = require('../src/flight/route-pick.js');
+const { createDirectory } = require('../src/facility/directory.js');
+
+const FIXTURES = path.join(import.meta.dirname, 'fixtures/facility-s2');
+const directory = createDirectory(fs.readdirSync(FIXTURES).filter(f => f.endsWith('.json'))
+  .map(f => ({ config: JSON.parse(fs.readFileSync(path.join(FIXTURES, f), 'utf8')) })));
+const halves = { outboundOf: directory.outboundOf, inboundOf: directory.inboundOf };
+
+// Incirlik's threshold area; one degree of longitude at 37° N is 60 · cos 37° ≈ 47.92 NM.
+const LAT = 37.0;
+const LON = 35.42;
+const NM_PER_LON_DEG = 60 * Math.cos(LAT * Math.PI / 180);
+const lonAt = (nm) => LON + nm / NM_PER_LON_DEG;
+/** An eastbound track at FL200 from Incirlik. */
+const EAST = Object.freeze({ lat: LAT, lon: LON, altFt: 20000, courseDeg: 90 });
+
+/** An area from `fromNm` to `toNm` east of the start, ±0.5° of latitude, every altitude. */
+const box = (fromNm, toNm, facilityId, ownerPositionIds) => ({ lo: lonAt(fromNm), hi: lonAt(toNm), facilityId, ownerPositionIds });
+/** The `areas` reader over boxes: every box holding the point, in list order. */
+const areasOf = (...boxes) => ({
+  areaAt: ({ lat, lon }) => boxes.filter(b => Math.abs(lat - LAT) <= 0.5 && lon >= b.lo && lon <= b.hi)
+    .map(({ facilityId, ownerPositionIds }) => ({ facilityId, ownerPositionIds: [...ownerPositionIds] })),
+});
+const RAPCON = box(-20, 18, 'INCIRLIK', ['AP', 'PAR']);
+const CENTER = box(18, 200, 'CENTER', ['CTR']);
+
+const routesFrom = (over = {}) => crossFacilityRoutes({ from: 'AP', fromFacility: 'INCIRLIK', track: EAST,
+  areas: areasOf(RAPCON, CENTER), ...halves, ...over });
+
+test('projects into the Center (S2; 2-1-15 c)', () => {
+  assert.equal(PROJECT_NM, 60);
+  assert.deepEqual(routesFrom(), [
+    { from: 'AP', to: 'CTR', flow: 'outbound', frequency: 'contact', released: true, controlAt: 'CHECK_IN' },
+  ]);
+});
+
+test('the sender\'s half gives frequency and released, the receiver\'s half controlAt (2-1-15 c; S2)', () => {
+  const routes = routesFrom({
+    outboundOf: (p) => (p === 'AP' ? { released: false, frequency: 'monitor' } : null),
+    inboundOf: (p) => (p === 'CTR' ? { controlAt: { atFix: 'TARSU' } } : null),
+  });
+  assert.deepEqual(routes, [
+    { from: 'AP', to: 'CTR', flow: 'outbound', frequency: 'monitor', released: false, controlAt: { atFix: 'TARSU' } },
+  ]);
+  routes[0].controlAt.atFix = 'X';
+  assert.deepEqual(routesFrom()[0].controlAt, 'CHECK_IN');
+});
+
+test('no track, no receiver (S2)', () => {
+  assert.deepEqual(routesFrom({ track: null }), []);
+  assert.deepEqual(routesFrom({ track: undefined }), []);
+  assert.deepEqual(routesFrom({ track: { ...EAST, courseDeg: null } }), []);
+  assert.deepEqual(routesFrom({ track: { ...EAST, lat: null } }), []);
+  assert.deepEqual(routesFrom({ track: { ...EAST, lon: Number.NaN } }), []);
+});
+
+test('no area along the course, no receiver (S2: Class G or nothing is nobody)', () => {
+  assert.deepEqual(routesFrom({ areas: areasOf(RAPCON) }), []);
+  assert.deepEqual(routesFrom({ areas: areasOf() }), []);
+  assert.deepEqual(routesFrom({ track: { ...EAST, courseDeg: 270 }, areas: areasOf(RAPCON, CENTER) }), []);
+});
+
+test('two owners → two routes; the controller names one, never a first match (S2; DES §2)', () => {
+  const inbound = { CTR: { controlAt: 'CHECK_IN' }, CTR_HI: { controlAt: 'IN_AIRSPACE' } };
+  const over = { inboundOf: (p) => inbound[p] ?? null, areas: areasOf(RAPCON, box(18, 200, 'CENTER', ['CTR', 'CTR_HI'])) };
+  const routes = routesFrom(over);
+  assert.deepEqual(routes.map(r => [r.to, r.controlAt]), [['CTR', 'CHECK_IN'], ['CTR_HI', 'IN_AIRSPACE']]);
+  const lookups = fixtureLookups({ routes: (from, flightId) => (from === 'AP' && flightId === 'f1' ? routesFrom(over) : []) });
+  const flight = { id: 'f1', facts: {} };
+  assert.equal(pickRoute({ from: 'AP', to: 'CTR', flight }, { lookups }).route.to, 'CTR');
+  assert.equal(pickRoute({ from: 'AP', to: 'CTR_HI', flight }, { lookups }).route.to, 'CTR_HI');
+  // Two areas of other Facilities at the same step point: the owners of both (no first match).
+  const both = routesFrom({ inboundOf: (p) => inbound[p] ?? null,
+    areas: areasOf(RAPCON, box(18, 200, 'CENTER', ['CTR']), box(18, 200, 'CENTER_HI', ['CTR_HI'])) });
+  assert.deepEqual(both.map(r => r.to), ['CTR', 'CTR_HI']);
+});
+
+test('only owners with an inbound half are candidates; none → no receiver (Q30)', () => {
+  const further = box(40, 200, 'CENTER', ['CTR']);
+  const konya = box(18, 40, 'KONYA', ['KONYA_PAR', 'KONYA_AP']);
+  assert.deepEqual(routesFrom({ areas: areasOf(RAPCON, konya, further) }).map(r => r.to), ['KONYA_AP']);
+  const noHalf = box(18, 39, 'KONYA', ['KONYA_PAR', 'KONYA_LC']);
+  assert.deepEqual(routesFrom({ areas: areasOf(RAPCON, noHalf, further) }), [], 'the next airspace is Konya\'s; nobody further on');
+});
+
+test('a sender without an outbound half has no receiver between Facilities (Q30)', () => {
+  assert.deepEqual(routesFrom({ from: 'LC' }), []);
+  assert.deepEqual(routesFrom({ from: 'NOBODY' }), []);
+});
+
+test('own areas are skipped (S2; Q30: any area of the sender\'s Facility)', () => {
+  const ownAhead = box(5, 10, 'INCIRLIK', ['LC', 'GC']);
+  assert.deepEqual(routesFrom({ areas: areasOf(RAPCON, ownAhead, CENTER) }).map(r => r.to), ['CTR']);
+  // The step point at the track itself counts: a flight already inside the Center's area.
+  assert.deepEqual(routesFrom({ track: { ...EAST, lon: lonAt(30) } }).map(r => r.to), ['CTR']);
+});
+
+test('beyond 60 NM nothing (S2, local)', () => {
+  assert.deepEqual(routesFrom({ areas: areasOf(box(59.5, 200, 'CENTER', ['CTR'])) }).map(r => r.to), ['CTR']);
+  assert.deepEqual(routesFrom({ areas: areasOf(box(61, 200, 'CENTER', ['CTR'])) }), []);
+});
+
+test('the projection follows the course: northbound finds the area to the north (S2)', () => {
+  const north = { areaAt: ({ lat }) => (lat >= LAT + 20 / 60 ? [{ facilityId: 'CENTER', ownerPositionIds: ['CTR'] }] : []) };
+  assert.deepEqual(routesFrom({ track: { ...EAST, courseDeg: 0 }, areas: north }).map(r => r.to), ['CTR']);
+  assert.deepEqual(routesFrom({ track: { ...EAST, courseDeg: 180 }, areas: north }), []);
+});
+
+test('the areas reader is asked at the track\'s altitude (S2)', () => {
+  const asked = new Set();
+  routesFrom({ areas: { areaAt: (p) => { asked.add(p.altFt); return []; } } });
+  assert.deepEqual([...asked], [20000]);
+});
+
+test('route-pick asks the routes of the flight it picks for (Task 7)', () => {
+  const asked = [];
+  const lookups = fixtureLookups({ routes: (from, flightId) => { asked.push([from, flightId]); return []; } });
+  pickRoute({ from: 'AP', to: 'CTR', flight: { id: 'f7', facts: {} } }, { lookups });
+  pickRoute({ from: 'AP', to: 'CTR' }, { lookups });
+  assert.deepEqual(asked, [['AP', 'f7'], ['AP', undefined]]);
+});
