@@ -146,9 +146,11 @@ def styled_families(spec, panel_spec):
         assert isinstance(drops, list) and all(isinstance(q, list) and len(q) == 2 for q in drops), \
             f"family {f}: drop_through must be a list of page points [x, y]"
         out[f] = (d['direction'], d['stroke'], d.get('zero_edge', False), drops)
-    assert dash is not None, "a styled panel needs max_dash_pt on its dashed family"
+    # A panel of solid families only (B6-1 and B6-2, styled for zero_edge) takes no max_dash_pt: every run is solid.
+    solid_only = all(v[1] == 'solid' for v in out.values())
+    assert dash is not None or solid_only, "a styled panel needs max_dash_pt on its dashed family"
     assert len({v[1] for v in out.values()}) == len(out), f"two families share a stroke: {sorted(out)}"
-    return out, dash
+    return out, (0 if dash is None else dash)
 
 
 def styled_guideline_panel(page, spec, panel_spec, axes):

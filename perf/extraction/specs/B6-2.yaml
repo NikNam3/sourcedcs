@@ -1,0 +1,105 @@
+# Figure B6-2, Penetration Descent. Coordinates are PDF points, read from the page drawings and renders
+# (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B6-2 (385)"; rulings Q2 and Q19 of docs/wip/TOLD-STEP2-P1.md).
+# Three rows, top to bottom fuel consumed (lb), distance (nm) and time (min). In each the pilot enters the left panel
+# with the initial altitude, goes up to the drag index curve, right to the BASELINE (GW 28) of the right panel and
+# along its guide lines to the initial gross weight.
+id: B6-2
+figure: B6-2
+sheet: null
+dataset: f16c-f110-129
+title: Penetration Descent
+engine: F110-GE-129
+page_index: 385                 # 0-based
+printed_page: B6-5
+must_contain: ["Penetration Descent", "IDLE", "F110-GE-129", "Figure B6-2.", "SPEEDBRAKES", "OPEN",
+               "DESCENT SPEED = CRUISE MACH", "TO 300 KIAS, THEN 300 KIAS", "STANDARD DAY", "BASELINE"]
+image_clip: [50, 160, 565, 665]
+axes:
+  altitude:     {unit: 1000 ft, page: x, label_band: [634, 643], range: [50, 346], ticks: [0, 10, 20, 30, 40, 50], title: INITIAL ALTITUDE 1000 FEET, edge: bottom}
+  gross_weight: {unit: 1000 lb, page: x, label_band: [634, 643], range: [350, 530], ticks: [20, 24, 28, 32, 36, 40, 44], title: INITIAL GW 1000 POUNDS, edge: bottom}
+  fuel:         {unit: lb, page: y, label_band: [530, 546], range: [168, 290], ticks: [0, 40, 80, 120, 160], title: FUEL CONSUMED POUNDS, edge: right}
+  range:        {unit: nm, page: y, label_band: [530, 546], range: [296, 474], ticks: [0, 10, 20, 30, 40, 50, 60], title: DISTANCE NM, edge: right}
+  time:         {unit: min, page: y, label_band: [530, 546], range: [480, 632], ticks: [0, 2, 4, 6, 8, 10], title: TIME MINUTES, edge: right}
+panels:
+  # Left panels: the curves start at the origin, DI 50 at 0.5 (1000 ft) (ruling Q19: lower altitudes are out of
+  # chart). Labels are text with leaders ("DRAG INDEX 0 50 100 200 300 400"); each anchor is its leader's tip. The
+  # curves run under 2 pt apart there, so the label tolerance is 1 pt. DI 400 crosses 200 and 300 above 45,000 ft:
+  # the order is checked up to 30,000 ft.
+  - id: fuel.di
+    type: curve_family
+    clip: [56.0, 171.6, 340.7, 286.0]
+    frame: {x: [56.52, 340.16], y: [172.06, 285.56]}   # frame lines dropped
+    input: altitude
+    output: fuel
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 200, 300, 400]}
+    labels: [[212.09, 239.02], [202.90, 243.44], [193.21, 248.03], [183.57, 253.47], [175.92, 257.73], [166.73, 261.70]]
+    label_tol_pt: 1.0
+    order: {output: falls, check_at: [10, 20, 30]}
+    monotonic: rises
+    filter: {join: true}
+  # The guide lines rise with GW from the BASELINE at GW 28. The circled C knocks an 11 pt gap into the sixth line
+  # from the bottom: its left stub (15 pt) is dropped by min_span_pt 20 (ruling Q19), so that line is drawn from
+  # GW 24.4. The frame's bottom edge (0) is the line below the lowest (zero_edge).
+  - id: fuel.gw
+    type: guideline_panel
+    clip: [354.8, 171.6, 525.9, 286.0]
+    frame: {x: [355.24, 525.43], y: [172.06, 285.56]}
+    input: gross_weight
+    output: fuel
+    baseline: 28
+    families: {gw: {direction: rises, stroke: solid, zero_edge: true}}
+    count: {gw: 10}
+    filter: {min_span_pt: 20}
+  - id: range.di
+    type: curve_family
+    clip: [56.0, 299.8, 340.7, 471.0]
+    frame: {x: [56.52, 340.16], y: [300.30, 470.49]}
+    input: altitude
+    output: range
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 200, 300, 400]}
+    labels: [[207.95, 414.88], [199.39, 420.49], [190.38, 426.39], [181.36, 433.36], [174.27, 438.63], [165.26, 443.39]]
+    label_tol_pt: 1.0
+    order: {output: falls, check_at: [10, 20, 30]}
+    monotonic: rises
+    filter: {join: true}
+  - id: range.gw
+    type: guideline_panel
+    clip: [354.8, 299.8, 525.9, 471.0]
+    frame: {x: [355.24, 525.43], y: [300.30, 470.49]}
+    input: gross_weight
+    output: range
+    baseline: 28
+    families: {gw: {direction: rises, stroke: solid, zero_edge: true}}
+    count: {gw: 10}
+    filter: {min_span_pt: 20}
+  - id: time.di
+    type: curve_family
+    clip: [56.0, 484.8, 340.7, 627.6]
+    frame: {x: [56.52, 340.16], y: [485.29, 627.08]}
+    input: altitude
+    output: time
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 200, 300, 400]}
+    labels: [[211.29, 578.66], [202.34, 583.48], [192.53, 588.13], [182.66, 593.80], [175.18, 598.28], [165.83, 602.25]]
+    label_tol_pt: 1.0
+    order: {output: falls, check_at: [10, 20, 30]}
+    monotonic: rises
+    filter: {join: true}
+  - id: time.gw
+    type: guideline_panel
+    clip: [354.8, 484.8, 525.9, 627.6]
+    frame: {x: [355.24, 525.43], y: [485.29, 627.08]}
+    input: gross_weight
+    output: time
+    baseline: 28
+    families: {gw: {direction: rises, stroke: solid, zero_edge: true}}
+    count: {gw: 10}
+    filter: {min_span_pt: 20}
+# Part 6's example (text page 382): 30,000 ft, DI 100, 24,000 lb gives 57 lb, 18 nm and 3.0 min. Stopped at 5,000 ft:
+# 9 lb, 3 nm and 0.5 min to sea level. Range and time are near zero: checked within one minor grid division of their
+# axes, 2 nm and 0.5 min.
+sample_problems:
+  - inputs: {altitude_ft: 30000, drag_index: 100, gross_weight_lb: 24000}
+    expected: {fuel_lb: 57, range_nm: 18, time_min: 3.0}
+  - inputs: {altitude_ft: 5000, drag_index: 100, gross_weight_lb: 24000}
+    expected: {fuel_lb: 9, range_nm: 3, time_min: 0.5}
+    tolerance_abs: {range_nm: 2, time_min: 0.5}
