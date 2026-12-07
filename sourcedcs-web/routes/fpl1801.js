@@ -128,7 +128,8 @@ router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, async (req, res
   if (!seesAll(req) && !isOwner(req, plan)) return res.status(403).json({ error: 'Access denied' });
 
   const sent = await getSot().send(DOMAIN, ITEM, { op: 'delete', id }, actorOf(req));
-  if (!sent.ok) return refuse(res, sent, [404]);
+  /* 409: the SOT keeps an active plan (ATC closes or cancels it, AIM 5-1-15). */
+  if (!sent.ok) return refuse(res, sent, [404, 409]);
   log.debug('[fpl1801] Plan ' + id + ' deleted by ' + (req.user.name || req.user.sub));
   res.json({ ok: true });
 });
