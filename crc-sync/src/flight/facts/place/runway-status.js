@@ -36,6 +36,7 @@ function set(fact, args) {
 
 module.exports = defineFact({
   name: 'runwayStatus',
+  placeKinds: ['runway'],
   states: STATES,
   initial: () => ({ state: 'OPEN', values: {} }),
   transitions: { set },

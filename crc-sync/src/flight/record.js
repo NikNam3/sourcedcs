@@ -13,7 +13,7 @@
 // The last argument of every function replaces the fact registries `{ flight, place }` (the tests' throwaway facts).
 
 const { initialOf } = require('./fact-kit.js');
-const { REGISTRY, PLACE_KINDS, placeValuesProblem } = require('./record-shape.js');
+const { REGISTRY, PLACE_KINDS, placeValuesProblem, placeFactProblem } = require('./record-shape.js');
 const { writeRecord, readRecord } = require('./record-io.js');
 
 const fresh = (next) => ({ state: next.state, values: next.values, version: 0 });
@@ -73,7 +73,8 @@ function newPlace(spec, registry = REGISTRY) {
   const { id, placeKind, binding = null, position = null, values = {}, facts = [], init = {} } = spec;
   needId('newPlace', id);
   if (!PLACE_KINDS.includes(placeKind)) throw new Error(`newPlace ${id}: unknown placeKind ${placeKind}`);
-  const problem = placeValuesProblem(placeKind, values);
+  const problem = placeValuesProblem(placeKind, values)
+    ?? facts.map(n => (Object.hasOwn(registry.place, n) ? placeFactProblem(placeKind, n, registry.place[n]) : null)).find(Boolean);
   if (problem) throw new Error(`newPlace ${id}: ${problem}`);
   return { kind: 'place', id, placeKind, binding, position, values,
     facts: initialFacts(`newPlace ${id}`, registry.place, facts, init) };

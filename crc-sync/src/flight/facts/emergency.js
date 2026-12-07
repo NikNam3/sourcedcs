@@ -1,8 +1,8 @@
 'use strict';
 
 // Emergencies (docs/wip/DES-STATE-MODEL.md §5.2 emergency; STATE-MODEL-PLAN-S1 Task 4). Declared by the pilot or
-// facility personnel (10-2-5 a, 10-1-1 c), or by an emergency transponder code (7700, 7500: 10-2-5, 5-2-4), or at once
-// when radar and comms are lost together (10-3-1 b). Minimum fuel is not an emergency but travels with the flight
+// facility personnel (10-2-5 a, 10-1-1 c), or by an emergency transponder code (10-2-5 e; 7700: 5-2-3; 7500: 5-2-5,
+// 10-2-6), or at once when radar and comms are lost together (10-2-5 b, 10-3-1 b). Minimum fuel is not an emergency but travels with the flight
 // (2-1-8, 2-3-4). 7600 is lost communications (5-2-4): the frequency fact's `lost { cause: '7600' }`, never this
 // fact's, so `squawk 7600` is refused here (mid review B6: no empty change). Values: `cause` (a code, 'lostContact' or
 // null) and `declaredBy`.
@@ -71,7 +71,7 @@ module.exports = defineFact({
     minimumFuel: '2-1-8, 2-3-4',
     declare: '10-2-5 a, 10-1-1 c',
     squawk: '10-2-5 e; 7700: 5-2-3; 7500: 5-2-5, 10-2-6',
-    lostContact: '10-3-1 b',
+    lostContact: '10-2-5 b, 10-3-1 b',
     end: '10-1-1',
   },
   persist: {

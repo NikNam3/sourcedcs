@@ -14,11 +14,9 @@
 // from AIRBORNE too; the "departed without clearance" alert is stage 4's. `field` is the Position-resolving argument
 // the grammar adds to a kind without a runway token (Q13); the transition only checks it is a name.
 
-const { defineFact, checkArgs } = require('../fact-kit.js');
+const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
-const { LANDING_TYPES, base, check } = require('./surface-values.js');
-
-const GROUND = ['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED'];
+const { LANDING_TYPES, GROUND, base, check } = require('./surface-values.js');
 const mao = { by: 'movementAreaOwner' };
 const ro = { by: 'runwayOwner' };
 const world = { by: 'world' };
@@ -36,7 +34,7 @@ function kind(spec, from, worldFrom, make) {
   return (fact, args, ctx) => {
     const refusal = checkArgs(args, spec);
     if (refusal) return refusal;
-    if (args.runwayEnd !== undefined && (typeof args.runwayEnd !== 'string' || ctx.lookups.fieldOf(args.runwayEnd) === null)) {
+    if (args.runwayEnd !== undefined && !knownEnd(ctx.lookups, args.runwayEnd)) {
       return bad(`unknown runway end ${args.runwayEnd}`);
     }
     if (args.field !== undefined && (typeof args.field !== 'string' || !args.field)) return bad('field is a field id');
@@ -59,7 +57,7 @@ function taxiKind() {
   const inner = kind({ required: ['route', 'holdShort'], optional: ['field'] }, ['PARKED', 'LANDED', 'TAXIING', 'HOLDING_SHORT', 'LUAW'], null, taxi);
   return (fact, args, ctx) => {
     if (args && Array.isArray(args.holdShort)) {
-      const unknown = args.holdShort.find(e => typeof e !== 'string' || ctx.lookups.fieldOf(e) === null);
+      const unknown = args.holdShort.find(e => !knownEnd(ctx.lookups, e));
       if (unknown !== undefined) return bad(`unknown runway end ${unknown}`);
     }
     return inner(fact, args, ctx);

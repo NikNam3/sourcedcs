@@ -15,6 +15,9 @@ const shape = require('./record-shape.js');
 
 const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isNullableString = (x) => x === null || typeof x === 'string';
+const isText = (x) => typeof x === 'string' && x.length > 0;
+/** A binding names a track, unit, voice unit or group by its id: a name or a number (DCS unit ids are numbers). */
+const isBindingId = (x) => isText(x) || Number.isFinite(x);
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
 class ReadError extends Error {}
@@ -62,12 +65,15 @@ function readFact(name, mod, stored) {
 function readFlightFields(json) {
   keysOf('aircraft', json.aircraft, shape.AIRCRAFT_KEYS);
   if (typeof json.aircraft.military !== 'boolean') fail('aircraft: military is not a boolean');
+  for (const k of ['type', 'wake', 'equipment']) if (!isNullableString(json.aircraft[k])) fail(`aircraft: ${k} is not a string or null`);
   if (typeof json.callsign !== 'string' || !json.callsign) fail('callsign is not a non-empty string');
   if (!isNullableString(json.beacon)) fail('beacon is not a string or null');
   if (!isNullableString(json.planRef)) fail('planRef is not a string or null');
   keysOf('bindings', json.bindings, shape.BINDING_KEYS, []);
+  for (const [k, id] of Object.entries(json.bindings)) if (!isBindingId(id)) fail(`bindings: ${k} is not an id`);
   keysOf('life', json.life, shape.LIFE_KEYS, ['state']);
   if (!shape.LIFE_STATES.includes(json.life.state)) fail(`life: unknown state ${json.life.state}`);
+  for (const k of ['reason', 'lead']) if (Object.hasOwn(json.life, k) && !isText(json.life[k])) fail(`life: ${k} is not a non-empty string`);
 }
 
 function readPlaceFields(json) {
@@ -92,6 +98,10 @@ function read(json, registry) {
     const facts = {};
     for (const [name, stored] of Object.entries(json.facts)) {
       if (!Object.hasOwn(mods, name)) fail(`unknown fact ${name}`);
+      if (!isFlight) {
+        const wrong = shape.placeFactProblem(json.placeKind, name, mods[name]);
+        if (wrong) fail(wrong);
+      }
       try {
         facts[name] = readFact(name, mods[name], stored);
       } catch (e) {

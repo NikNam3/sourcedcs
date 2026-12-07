@@ -124,10 +124,9 @@ function follow(rest, ctx) {
   if (rest.length !== 1) return badArgs('FLW <CALLSIGN>');
   const traffic = flightCalled(rest[0], ctx.world);
   if (isRefusal(traffic)) return traffic;
-  const fields = ctx.hat ? ctx.lookups.fieldsOf(ctx.hat) : [];
-  if (fields.length === 0) return entry('follow', 'issue', { traffic });
   const field = hatField(ctx);
-  return isRefusal(field) ? field : entry('follow', 'issue', { traffic, field });
+  if (isRefusal(field)) return field;
+  return field === null ? entry('follow', 'issue', { traffic }) : entry('follow', 'issue', { traffic, field });
 }
 
 function participation(rest, ctx) {

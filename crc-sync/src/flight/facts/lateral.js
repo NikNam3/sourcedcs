@@ -97,7 +97,10 @@ function resume(fact, args) {
 
 function hold(fact, args, ctx) {
   const value = holdOf(args, ctx.lookups);
-  return value.refusal ? value : next(fact, 'HOLDING', { hold: value, instruction: { kind: 'hold', ...args } });
+  if (value.refusal) return value;
+  // An EFC is when the flight is expected to leave the fix: a time still to come (4-6-1 c; final review 1 #8).
+  if (value.efc !== null && Number.isFinite(ctx.now) && value.efc <= ctx.now) return bad('the EFC has passed (4-6-1 c)');
+  return next(fact, 'HOLDING', { hold: value, instruction: { kind: 'hold', ...args } });
 }
 
 function inArea(fact, args) {

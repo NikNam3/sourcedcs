@@ -7,15 +7,19 @@
 //    lets it (H202).
 //  - At a field without an operating tower (or none known: Q13, the conservative reading) the release is never silent
 //    (4-3-4): `clear` carries REL, HFR or a release time; REL or a release time is RELEASED, HFR is HOLD_FOR_RELEASE.
+//  - An airborne flight (a pop-up or airborne pickup, 4-2-8) is not a departure: 4-3-4 binds "Departures from an
+//    airport without an operating control tower", so its clearance states no release and is CLEARED; a typed release
+//    or its times are BAD_ARGS (final review 1 #1).
 //  - VOID_PASSED (4-3-4 f note) only on the ground and only once the void time is past; the clearance stays, and a new
 //    release lifts it.
 // Values: asFiled, route, limit (null = the destination), destination, depFreq, code, expectAlt, release ('REL'|'HFR'),
 // releaseAt (earliest), voidAt (latest), expectedDelay (minutes), restrictions, runwayEnd (whose release is awaited).
 
-const { defineFact, checkArgs } = require('../fact-kit.js');
+const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { keysProblem, oneOfOrNull, textOrNull, numberOrNull, firstProblem } = require('./values-check.js');
 const A = require('./clearance-args.js');
+const { GROUND } = require('./surface-values.js');
 const { subjectFact, subjectTrack } = require('../read-subject.js');
 
 const STATES = ['NONE', 'CLEARED', 'HOLD_FOR_RELEASE', 'RELEASED', 'VOID_PASSED'];
@@ -23,8 +27,6 @@ const KEYS = ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'ex
   'voidAt', 'expectedDelay', 'restrictions', 'runwayEnd'];
 const EMPTY = Object.freeze(Object.fromEntries(KEYS.map(k => [k, k === 'asFiled' ? false : null])));
 const RELEASES = ['REL', 'HFR'];
-/** Surface states on the ground: a copy of surface.js's GROUND, which that module does not export (mid review B10). */
-const GROUND = ['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED'];
 
 const notFrom = (fact, states, kind) => (states.includes(fact.state) ? null : refuse('BAD_TRANSITION', { detail: `${kind} from ${fact.state}` }));
 
@@ -34,17 +36,27 @@ function towered(ctx) {
   return field !== null && field !== undefined && ctx.lookups.towered(field) === true;
 }
 
+/** The flight is shown in the air: its surface fact off the ground, or its track airborne (unknown proves nothing). */
+function airborne(ctx) {
+  const surface = subjectFact(ctx, 'surface');
+  if (surface && !GROUND.includes(surface.state)) return true;
+  return subjectTrack(ctx)?.airborne === true;
+}
+
 /**
- * The release stated in `clear`, checked against the field (4-3-4, H202). At a towered field nothing of the release
- * is typed into the clearance, not even a void time (4-3-4 f: void times are for fields without an operating tower;
- * the release owner's `released` would overwrite it, mid review B5).
+ * The release stated in `clear`, checked against the flight and the field (4-3-4, H202). Airborne, none is stated (a
+ * release is for a departure). At a towered field nothing of the release is typed into the clearance, not even a void
+ * time (4-3-4 f: void times are for fields without an operating tower; the release owner's `released` would overwrite
+ * it, mid review B5).
  */
 function releaseProblem(args, ctx) {
   const { release, releaseAt, voidAt } = args;
   if (release !== undefined && !RELEASES.includes(release)) return refuse('BAD_ARGS', { detail: `release ${release} is not REL or HFR` });
   if (release === 'HFR' && releaseAt !== undefined) return refuse('BAD_ARGS', { detail: 'hold for release with a release time' });
+  const stated = release !== undefined || releaseAt !== undefined || voidAt !== undefined;
+  if (airborne(ctx)) return stated ? refuse('BAD_ARGS', { detail: 'airborne: a release is for a departure (4-3-4)' }) : null;
   if (towered(ctx)) {
-    return release !== undefined || releaseAt !== undefined || voidAt !== undefined
+    return stated
       ? refuse('BAD_ARGS', { detail: 'at a towered field the release and its times are the release owner\'s (H202, 4-3-4 f)' }) : null;
   }
   return release !== undefined || releaseAt !== undefined ? null
@@ -60,7 +72,7 @@ function clear(fact, args, ctx) {
   if (asFiled === (args.route !== undefined)) return refuse('BAD_ARGS', { detail: 'a clearance is as filed or names a route, one of them' });
   const problem = (args.route !== undefined ? A.routeProblem(args.route, ctx.lookups) : null)
     ?? (args.limit !== undefined ? A.limitProblem(args.limit, ctx.lookups) : null)
-    ?? A.detailProblem(args) ?? A.timesProblem(args.releaseAt, args.voidAt) ?? releaseProblem(args, ctx);
+    ?? A.detailProblem(args) ?? A.timesProblem(args.releaseAt, args.voidAt, ctx.now) ?? releaseProblem(args, ctx);
   if (problem) return problem;
   const rel = args.release === 'HFR' ? 'HFR' : (args.release === 'REL' || args.releaseAt !== undefined ? 'REL' : null);
   const state = rel === 'HFR' ? 'HOLD_FOR_RELEASE' : (rel === 'REL' ? 'RELEASED' : 'CLEARED');
@@ -81,14 +93,14 @@ function limit(fact, args, ctx) {
 function holdForRelease(fact, args, ctx) {
   const bad = checkArgs(args, { required: ['runwayEnd'] }) ?? notFrom(fact, ['CLEARED'], 'holdForRelease');
   if (bad) return bad;
-  if (!ctx.lookups.fieldOf(args.runwayEnd)) return refuse('BAD_ARGS', { detail: `unknown runway end ${args.runwayEnd}` });
+  if (!knownEnd(ctx.lookups, args.runwayEnd)) return refuse('BAD_ARGS', { detail: `unknown runway end ${args.runwayEnd}` });
   return { state: 'HOLD_FOR_RELEASE', values: { ...fact.values, runwayEnd: args.runwayEnd, expectedDelay: null } };
 }
 
-function released(fact, args) {
+function released(fact, args, ctx) {
   const bad = checkArgs(args, { optional: ['at', 'voidAt', 'restrictions'] })
     ?? notFrom(fact, ['CLEARED', 'HOLD_FOR_RELEASE', 'VOID_PASSED'], 'released')
-    ?? A.timesProblem(args.at, args.voidAt)
+    ?? A.timesProblem(args.at, args.voidAt, ctx.now)
     ?? (args.restrictions !== undefined && (typeof args.restrictions !== 'string' || !args.restrictions)
       ? refuse('BAD_ARGS', { detail: 'restrictions is not text' }) : null);
   if (bad) return bad;
@@ -103,13 +115,6 @@ function holdRelease(fact, args) {
   return { state: 'HOLD_FOR_RELEASE', values: { ...fact.values, expectedDelay: args.expectedDelay } };
 }
 
-/** The flight is shown in the air: its surface fact off the ground, or its track airborne (unknown proves nothing). */
-function airborne(ctx) {
-  const surface = subjectFact(ctx, 'surface');
-  if (surface && !GROUND.includes(surface.state)) return true;
-  return subjectTrack(ctx)?.airborne === true;
-}
-
 function voidPassed(fact, args, ctx) {
   const bad = checkArgs(args, {}) ?? notFrom(fact, ['RELEASED'], 'voidPassed');
   if (bad) return bad;
@@ -119,13 +124,21 @@ function voidPassed(fact, args, ctx) {
   return { state: 'VOID_PASSED', values: fact.values };
 }
 
-function valuesProblem(v) {
+/** The release each state carries (DES §5.9: a stored state with values that contradict it stops start-up). */
+function releaseOfState(state, v) {
+  if (['NONE', 'CLEARED'].includes(state)) return v.release === null ? null : `release in ${state}`;
+  if (state === 'HOLD_FOR_RELEASE') return v.release === 'HFR' || v.runwayEnd !== null ? null : 'HOLD_FOR_RELEASE names no HFR and no runway end';
+  if (state === 'RELEASED') return v.release === 'REL' ? null : 'RELEASED without REL';
+  return v.release === 'REL' && v.voidAt !== null ? null : 'VOID_PASSED without a release and its void time';
+}
+
+function valuesProblem(state, v) {
   return firstProblem(keysProblem(v, KEYS),
     typeof v.asFiled === 'boolean' ? null : 'asFiled is not a boolean',
     v.route === null || (Array.isArray(v.route) && v.route.every(w => typeof w === 'string')) ? null : 'route is not a list of words',
     ...['limit', 'destination', 'depFreq', 'code', 'restrictions', 'runwayEnd'].map(k => textOrNull(k, v[k])),
     ...['expectAlt', 'releaseAt', 'voidAt', 'expectedDelay'].map(k => numberOrNull(k, v[k])),
-    oneOfOrNull('release', v.release, RELEASES));
+    oneOfOrNull('release', v.release, RELEASES)) ?? releaseOfState(state, v);
 }
 
 module.exports = defineFact({
@@ -149,5 +162,5 @@ module.exports = defineFact({
     holdRelease: '4-3-4 b 2',
     voidPassed: '4-3-4 f note',
   },
-  persist: { version: 1, check: ({ values }) => valuesProblem(values) },
+  persist: { version: 1, check: ({ state, values }) => valuesProblem(state, values) },
 });

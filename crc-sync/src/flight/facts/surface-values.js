@@ -11,6 +11,9 @@ const { keysProblem } = require('./values-check.js');
 /** The landing types (3-8-1, 3-10-5; TBL 2-3-11 L, and the local TG SG LA OPT). */
 const LANDING_TYPES = Object.freeze(['FULL_STOP', 'TOUCH_AND_GO', 'STOP_AND_GO', 'LOW_APPROACH', 'OPTION']);
 
+/** The surface states on the ground (the clearance's release and void time read it too: one list, mid review B10). */
+const GROUND = Object.freeze(['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED']);
+
 const KEYS = ['runwayEnd', 'intersection', 'taxiRoute', 'holdShort', 'landingType', 'continue', 'restrictedLowApproach', 'before'];
 const ON_RUNWAY = ['HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'CLEARED_TO_LAND'];
 const TAXI = ['TAXIING', 'HOLDING_SHORT'];
@@ -43,4 +46,4 @@ function check({ state, values: v }) {
   return null;
 }
 
-module.exports = { LANDING_TYPES, base, check };
+module.exports = { LANDING_TYPES, GROUND, base, check };

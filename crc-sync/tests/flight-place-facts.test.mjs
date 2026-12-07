@@ -116,6 +116,12 @@ test('the three are registered place facts and live on their places', () => {
   assert.deepEqual(end.facts.releaseSwitch, { state: 'AUTO', values: {}, version: 0 });
   const back = readRecord(JSON.parse(JSON.stringify(writeRecord(suaWorld().places[AREA]))));
   assert.deepEqual(back.facts.suaStatus, { state: 'COLD', values: { releasedTo: null }, version: 0 });
+  // each place fact lives on its own kind of place, made or read (DES §5.10; final review 1 #7)
+  assert.throws(() => newPlace({ id: 'LTAG/05-23', placeKind: 'runway', values: { ends: ['LTAG/05'] }, facts: ['suaStatus'] }), /suaStatus.*runway/);
+  assert.throws(() => newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['runwayStatus'] }), /runwayStatus.*runwayEnd/);
+  const wrong = JSON.parse(JSON.stringify(writeRecord(end)));
+  wrong.facts.suaStatus = { v: 1, state: 'COLD', values: { releasedTo: null }, version: 0 };
+  assert.match(readRecord(wrong).error, /suaStatus.*runwayEnd/);
 });
 
 test('persist checks refuse a stored shape the machine cannot make', () => {

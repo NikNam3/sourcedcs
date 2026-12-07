@@ -27,6 +27,7 @@ function revert(fact, args) {
 
 module.exports = defineFact({
   name: 'releaseSwitch',
+  placeKinds: ['runwayEnd'],
   states: STATES,
   initial: () => ({ state: 'AUTO', values: {} }),
   transitions: { set, revert },

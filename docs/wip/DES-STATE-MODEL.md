@@ -99,7 +99,7 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 **rules** — VFR · SVFR · IFR
 - VFR → IFR: IFR clearance on the ground or airborne pickup (4-2-8) C. Pop-up below the MIA asks "able to maintain
   own terrain and obstruction clearance" first (4-2-8 c) — a prompt on the entry, not a state.
-- VFR → SVFR on request, inside a surface area below 10,000 MSL (7-5-1) C; SVFR → VFR on leaving or climb to VFR (7-5-6) C/E.
+- VFR → SVFR on request, inside a surface area below 10,000 MSL (7-5-1) C; SVFR → VFR on a climb to VFR (7-5-6) C or on leaving the surface area (14 CFR 91.157) E.
 - IFR → VFR: pilot cancels (AIM 5-1-15) C; **reaching the overhead's initial point** (3-10-12 d, AIM 5-4-27) E;
   at a field without an operating tower the cancel comes before the overhead or after landing (3-10-12 note).
 - SVFR gets no radar separation, only nonradar or visual (7-5-3 a): an input to `separation`.
@@ -208,7 +208,7 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 - LOST: a 7600 squawk (5-2-4; it enters as this fact's world event, H222), or no contact 5 min after entering the area
   (2-1-17 c) E/C; lost radar and comms together is an emergency at once (10-3-1 b) → fan-out to emergency.
 - Military jets: no frequency or code change below 2,500 AGL, in turns, after a high-altitude approach starts, on a
-  missed approach below the missed-approach altitude (4-7-4, 3-9-3 b 2, 10-1-7): refusals on `FC`, not states. When
+  missed approach below the missed-approach altitude (4-7-4, 3-9-3 b 2; in an emergency 10-1-7): refusals on `FC`, not states. When
   the change is restricted at the moment of the accept, the accept moves control only and the holder's later `FC`
   sends the frequency (H225).
 

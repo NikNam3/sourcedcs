@@ -7,10 +7,11 @@
 //   REL [V<hhmm>] / REL@hhmm [V<hhmm>]         the release owner's release, earliest time, void time (4-3-4 a, c, f)
 //   V<hhmm>                                    a release with a void time (local)
 //   HOLD <minutes>                             release held, expected delay (local; 4-3-4 b 2)
-// Times are hhmm resolved against ctx.now (grammar/time.js).
+// Times are hhmm resolved against ctx.now (grammar/time.js); a void time typed with a release time is the first such
+// instant after it (hhmmAfter). The transition refuses a void time already past (4-3-4 f).
 
 const { refuse } = require('../refusal.js');
-const { hhmmToMs } = require('./time.js');
+const { hhmmToMs, hhmmAfter } = require('./time.js');
 const { grammarOf, noMoreThan } = require('./words.js');
 const { isIcao } = require('../facts/clearance-args.js');
 
@@ -22,6 +23,13 @@ function timeOf(hhmm, ctx) {
   return ms === null ? refuse('BAD_ARGS', { detail: `not a time: ${hhmm}` }) : ms;
 }
 
+/** The void time `hhmm`: after the release time when there is one, else nearest now. */
+function voidOf(hhmm, releaseAt, ctx) {
+  if (releaseAt === undefined) return timeOf(hhmm, ctx);
+  const ms = hhmmAfter(hhmm, releaseAt);
+  return ms === null ? refuse('BAD_ARGS', { detail: `not a time: ${hhmm}` }) : ms;
+}
+
 /**
  * Take the trailing `[release] [void]` words off `words` (after the first `from`).
  * @returns {{ rest: string[], args: object } | { refusal }}
@@ -30,12 +38,7 @@ function releaseTail(words, from, ctx) {
   const rest = words.slice(from);
   const args = {};
   const v = rest.length ? VOID_WORD.exec(rest[rest.length - 1]) : null;
-  if (v) {
-    const t = timeOf(v[1], ctx);
-    if (typeof t !== 'number') return t;
-    args.voidAt = t;
-    rest.pop();
-  }
+  if (v) rest.pop();
   const r = rest.length ? RELEASE_WORD.exec(rest[rest.length - 1]) : null;
   if (r && !(r[1] === 'HFR' && r[2])) {
     if (r[2]) {
@@ -45,6 +48,11 @@ function releaseTail(words, from, ctx) {
       args.releaseAt = t;
     } else args.release = r[1];
     rest.pop();
+  }
+  if (v) {
+    const t = voidOf(v[1], args.releaseAt, ctx);
+    if (typeof t !== 'number') return t;
+    args.voidAt = t;
   }
   return { rest, args };
 }
@@ -86,7 +94,7 @@ function rel(words, ctx) {
   if (words[1]) {
     const v = VOID_WORD.exec(words[1]);
     if (!v) return refuse('BAD_ARGS', { detail: `unexpected ${words[1]}` });
-    const t = timeOf(v[1], ctx);
+    const t = voidOf(v[1], args.at, ctx);
     if (typeof t !== 'number') return t;
     args.voidAt = t;
   }

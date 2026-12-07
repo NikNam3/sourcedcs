@@ -91,7 +91,7 @@ const UNIQUENESS = {
   lateral: { '^DCT$': ['DCT'], '^RTE$': ['RTE'], '^(TL|TR)\\d{3}$': ['TL090', 'TR270'], '^FH\\d{3}$': ['FH360'],
     '^RH$': ['RH'], '^RON$': ['RON'], '^H$': ['H'], '^IN$': ['IN'], [`^(${APPROACH_TYPES.join('|')})$`]: [...APPROACH_TYPES],
     '^CXA$': ['CXA'], '^MA$': ['MA'], '^CO$': ['CO'] },
-  pattern: { '^PAT$': ['PAT'], '^#\\d$': ['#1', '#9'], '^GA$': ['GA'], '^CL$': ['CL'], '^(RP|RX)$': ['RP', 'RX'] },
+  pattern: { '^PAT$': ['PAT'], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^(RP|RX)$': ['RP', 'RX'] },
   radarId: { '^RC$': ['RC'], '^RTERM$': ['RTERM'] },
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^MT$': ['MT'], '^FORM$': ['FORM'], '^SPLIT$': ['SPLIT'], '^VS$': ['VS'],
     '^FLW$': ['FLW'], '^PART$': ['PART'] },

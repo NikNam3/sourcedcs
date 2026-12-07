@@ -2,8 +2,8 @@
 
 // The flight rules (docs/wip/DES-STATE-MODEL.md §5.2 rules; STATE-MODEL-PLAN-S1 Task 4): VFR, SVFR or IFR. No default:
 // a flight is made with its rules (initialNeeds). SVFR only inside a surface area below 10,000 MSL (7-5-1); IFR ends by
-// the pilot's cancel (AIM 5-1-15) or at the overhead's initial point (3-10-12 d); SVFR ends on leaving the surface
-// area or climbing to VFR (7-5-6).
+// the pilot's cancel (AIM 5-1-15) or at the overhead's initial point (3-10-12 d); SVFR ends on a climb to VFR (7-5-6,
+// the typed VFR) or on leaving the surface area, where SVFR alone exists (14 CFR 91.157, the world).
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
@@ -12,7 +12,7 @@ const { subjectTrack } = require('../read-subject.js');
 
 const STATES = ['VFR', 'SVFR', 'IFR'];
 /** vfr's reason -> the state it ends. */
-const VFR_FROM = Object.freeze({ cancel: 'IFR', initial: 'IFR', leftSurfaceArea: 'SVFR' });
+const VFR_FROM = Object.freeze({ cancel: 'IFR', initial: 'IFR', climbToVfr: 'SVFR', leftSurfaceArea: 'SVFR' });
 const SVFR_CEILING_FT = 10000;
 
 const to = (state) => ({ state, values: {} });
@@ -58,7 +58,7 @@ module.exports = defineFact({
   cites: {
     ifr: '4-2-8',
     svfr: '7-5-1',
-    vfr: 'cancel: AIM 5-1-15; initial: 3-10-12 d, AIM 5-4-27; leftSurfaceArea: 7-5-6',
+    vfr: 'cancel: AIM 5-1-15; initial: 3-10-12 d, AIM 5-4-27; climbToVfr: 7-5-6; leftSurfaceArea: 14 CFR 91.157',
   },
   persist: { version: 1, check: (next) => keysProblem(next.values, []) },
 });

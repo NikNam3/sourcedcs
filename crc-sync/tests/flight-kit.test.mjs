@@ -154,6 +154,12 @@ test('readRecord: every other wrong shape is an error naming it, never a throw',
     [(j) => { j.facts.demo.version = -1; }, /demo.*version/],
     [(j) => { j.facts.demo.v = 0; }, /demo.*v/],
     [(j) => { delete j.facts.rules; }, /rules: missing on disk, its initial needs rules/],
+    // DES §5.9 (final review 1 #7): every field typed
+    [(j) => { j.life = { state: 'ENDED', reason: 42 }; }, /life: reason/],
+    [(j) => { j.life = { state: 'ENDED', reason: 'JOINED', lead: '' }; }, /life: lead/],
+    [(j) => { j.aircraft.type = { x: 1 }; }, /aircraft: type/],
+    [(j) => { j.aircraft.wake = 3; }, /aircraft: wake/],
+    [(j) => { j.bindings.track = { id: 1 }; }, /bindings: track/],
   ];
   for (const [edit, want] of cases) {
     const j = ok();

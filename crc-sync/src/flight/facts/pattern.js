@@ -8,7 +8,8 @@
 //            closed traffic and a departure
 //   reports  requested reports, "RP INITIAL", "RX TARSU" (TBL 2-3-12 RP, RX), kept until the flight leaves
 // Rulings: Ruling M8 (enter from NONE: an arrival is told "enter left downwind" before it is in any pattern, and no
-// entry makes INBOUND), questions.md Q15 (goAround from NONE: an IFR arrival with no pattern goes around too), Q13 (`field` is the
+// entry makes INBOUND); enter also from GO_AROUND and DEPARTING (3-8-1 "GO AROUND (additional instructions as
+// necessary)", commonly a pattern entry, and a departure told to re-enter; final review 1 #9), questions.md Q15 (goAround from NONE: an IFR arrival with no pattern goes around too), Q13 (`field` is the
 // argument the grammar adds so the writer rule finds the runway owner), Q4 (an argument-free kind into its own state
 // is BAD_TRANSITION).
 
@@ -72,7 +73,7 @@ module.exports = defineFact({
   initial: () => ({ state: 'NONE', values: empty() }),
   transitions: {
     inbound: kind([], ['NONE'], to('INBOUND')),
-    enter: kind(['leg'], ['NONE', 'INBOUND', 'CLOSED_TRAFFIC'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
+    enter: kind(['leg'], ['NONE', 'INBOUND', 'CLOSED_TRAFFIC', 'GO_AROUND', 'DEPARTING'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
     leg: kind(['leg'], ['IN_PATTERN'], (fact, { leg }) => ({ state: 'IN_PATTERN', values: { ...fact.values, leg } })),
     sequence: kind(['seq'], NOT_NONE, sequence),
     goAround: kind([], STATES.filter(s => s !== 'GO_AROUND'), to('GO_AROUND')),
@@ -86,7 +87,7 @@ module.exports = defineFact({
   },
   cites: {
     inbound: 'DES §5.2 pattern',
-    enter: 'AIM 4-3-3',
+    enter: 'AIM 4-3-3; after a go-around 3-8-1',
     leg: 'AIM 4-3-3',
     sequence: '3-8-1',
     goAround: 'P/CG GO AROUND, 3-8-1 (GO AROUND phraseology)',

@@ -41,10 +41,12 @@ test('rules: the transition table', (t) => {
     ['7-5-1', ['SVFR', {}], 'svfr', {}, 'BAD_TRANSITION'],
     ['AIM 5-1-15', ['IFR', {}], 'vfr', { reason: 'cancel' }, ['VFR']],
     ['3-10-12 d, AIM 5-4-27', ['IFR', {}], 'vfr', { reason: 'initial' }, ['VFR']],
-    ['7-5-6', ['SVFR', {}], 'vfr', { reason: 'leftSurfaceArea' }, ['VFR']],
+    ['7-5-6', ['SVFR', {}], 'vfr', { reason: 'climbToVfr' }, ['VFR']],
+    ['14 CFR 91.157 (SVFR exists only in the surface area)', ['SVFR', {}], 'vfr', { reason: 'leftSurfaceArea' }, ['VFR']],
     ['7-5-6 (an SVFR flight has no IFR plan to cancel)', ['SVFR', {}], 'vfr', { reason: 'cancel' }, 'BAD_TRANSITION'],
     ['3-10-12 d (the overhead ends IFR, not SVFR)', ['SVFR', {}], 'vfr', { reason: 'initial' }, 'BAD_TRANSITION'],
-    ['7-5-6 (an IFR flight does not leave SVFR)', ['IFR', {}], 'vfr', { reason: 'leftSurfaceArea' }, 'BAD_TRANSITION'],
+    ['7-5-6 (an IFR flight does not leave SVFR)', ['IFR', {}], 'vfr', { reason: 'climbToVfr' }, 'BAD_TRANSITION'],
+    ['14 CFR 91.157', ['IFR', {}], 'vfr', { reason: 'leftSurfaceArea' }, 'BAD_TRANSITION'],
     ['AIM 5-1-15', ['VFR', {}], 'vfr', { reason: 'cancel' }, 'BAD_TRANSITION'],
     ['AIM 5-1-15; questions.md Q4 b', ['IFR', {}], 'vfr', {}, 'BAD_ARGS'],
     ['AIM 5-1-15; questions.md Q4 b', ['IFR', {}], 'vfr', { reason: 'bored' }, 'BAD_ARGS'],
@@ -66,7 +68,7 @@ test('rules: the grammar', (t) => {
     ['7-5-1', 'svfr', { kind: 'svfr', args: {} }],
     ['local (IFR cancel; AIM 5-1-15)', 'CXL', { kind: 'vfr', args: { reason: 'cancel' } }],
     ['local (reported initial; 3-10-12 d)', 'INIT', { kind: 'vfr', args: { reason: 'initial' } }],
-    ['local (climb to VFR authorised, 7-5-6)', 'VFR', { kind: 'vfr', args: { reason: 'leftSurfaceArea' } }],
+    ['7-5-6 (climb to VFR authorised)', 'VFR', { kind: 'vfr', args: { reason: 'climbToVfr' } }],
     ['local', 'IFR NOW', 'BAD_ARGS'],
   ]);
   assert.equal(rulesGrammar.fact, 'rules');
@@ -105,6 +107,11 @@ test('plan: writers (DES §5.6) and its values check (DES §5.9)', () => {
   assert.match(plan.persist.check({ state: 'FILED', values: { planRef: 1, arrivalAt: null } }), /planRef/);
   assert.match(plan.persist.check({ state: 'FILED', values: { planRef: 'P1' } }), /arrivalAt/);
   assert.equal(plan.persist.check({ state: 'FILED', values: { planRef: 'P1', arrivalAt: null } }), null);
+  // DES §5.9 (final review 1 #6): what each state carries.
+  assert.match(plan.persist.check({ state: 'FILED', values: { planRef: null, arrivalAt: null } }), /FILED without a planRef/);
+  assert.match(plan.persist.check({ state: 'AWAITING_CANCEL', values: { planRef: 'P1', arrivalAt: null } }), /arrival/);
+  assert.match(plan.persist.check({ state: 'NONE', values: { planRef: 'P1', arrivalAt: null } }), /NONE with a plan/);
+  assert.equal(plan.persist.check({ state: 'ACTIVE', values: { planRef: null, arrivalAt: null } }), null);
 });
 
 test('rules and plan are registered flight facts', () => {

@@ -8,12 +8,13 @@
 //                              R = altitude-restricted low approach (3-10-10; the transition refuses it on any type but LA)
 //   LND   landed (local)        PRK  parked (local)
 // A runway token is a runway end (`05`) made `<field>/<end>` with the field of the flight's surface.runwayEnd, else the
-// hat's one field (runway-token.js entryField; two -> CHOOSE, none -> NOT_WRITER). A kind with no runway token gets
-// that field as `field` (questions.md Q13), so the writer rules can find the movement area's or runway's owner.
+// hat's one field (runway-token.js entryField; two -> CHOOSE, none -> BAD_ARGS for a bare token). A kind with no
+// runway token gets that field as `field` (questions.md Q13), so the writer rules can find the movement area's or
+// runway's owner; with no field it goes without, and the writer rules refuse (ruling M10).
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { noMoreThan, missingWord, grammarOf } = require('./words.js');
-const { entryField, runwayEnd } = require('./runway-token.js');
+const { entryField, runwayEnd, withFieldArg } = require('./runway-token.js');
 
 const LANDING = { L: 'FULL_STOP', TG: 'TOUCH_AND_GO', SG: 'STOP_AND_GO', LA: 'LOW_APPROACH', OPT: 'OPTION' };
 
@@ -35,7 +36,7 @@ function taxi(words, ctx) {
       holdShort.push(end);
     }
   }
-  return { kind: 'taxi', args: { route: [...route], holdShort, field } };
+  return withFieldArg({ kind: 'taxi', args: { route: [...route], holdShort } }, field);
 }
 
 function luaw(words, ctx) {
@@ -72,8 +73,7 @@ const withRunway = (kind) => (words, ctx) => {
 const withField = (kind) => (words, ctx) => {
   const bad = noMoreThan(words, 1);
   if (bad) return bad;
-  const field = entryField(ctx);
-  return isRefusal(field) ? field : { kind, args: { field } };
+  return withFieldArg({ kind, args: {} }, entryField(ctx));
 };
 
 module.exports = grammarOf('surface', {

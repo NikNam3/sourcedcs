@@ -102,6 +102,13 @@ test('control: agree and move (5-4-5, H205, 2-1-15 a 2, H213; questions.md Q17)'
   assert.deepEqual(control.writers.agree, { by: 'world' });
   assert.deepEqual(control.writers.move, { by: 'world' });
   assert.match(control.persist.check({ state: 'HELD', values: { ...HELD_LC, trigger: 'SOON' } }), /trigger/);
+  // DES §5.9 (final review 1 #6): a stored state that contradicts its values stops start-up.
+  assert.match(control.persist.check({ state: 'HELD', values: C0 }), /without a holder/);
+  assert.match(control.persist.check({ state: 'NONE', values: HELD_LC }), /NONE with a holder/);
+  assert.match(control.persist.check({ state: 'TRANSFER_AGREED', values: HELD_LC }), /receiving/);
+  assert.match(control.persist.check({ state: 'TRANSFER_AGREED', values: { ...HELD_LC, receiving: { position: 'AP', outside: 'LSO' } } }), /receiving/);
+  assert.match(control.persist.check({ state: 'HELD', values: { ...HELD_LC, receiving: { position: 'AP' } } }), /HELD with a receiver/);
+  assert.equal(control.persist.check({ state: 'TRANSFER_AGREED', values: { ...HELD_LC, receiving: { outside: 'LSO' } } }), null);
 });
 
 test('route pick (DES §6.4, H205, H212, H213; questions.md Q18)', () => {
@@ -143,13 +150,13 @@ test('control: the grammar (DES §5.2 control; questions.md Q5, Q18)', (t) => {
     ['DES §5.2 control (HO CTR NR)', 'ho ap nr', { kind: 'offer', args: { to: 'AP', released: false } }],
     ['H199; questions.md Q18', 'HO AP @120 NR GA',
       { kind: 'offer', args: { to: 'AP', trigger: { atAltFt: 12000 }, released: false, when: 'GO_AROUND' } }],
-    ['questions.md Q18', 'HO LC SFA', { kind: 'offer', args: { to: 'LC', when: 'SFA' } }, { hat: 'AP' }],
+    ['5-4-5; questions.md Q18', 'HO LC SFA', { kind: 'offer', args: { to: 'LC', when: 'SFA' } }, { hat: 'AP' }],
     ['H213; questions.md Q18', 'HO LSO', { kind: 'offer', args: { to: 'LSO' } }, { lookups: withLso }],
-    ['questions.md Q18', 'HO LSO', 'UNKNOWN_POSITION'],
+    ['5-4-5; questions.md Q18', 'HO LSO', 'UNKNOWN_POSITION'],
     ['5-4-5', 'HO', 'BAD_ARGS'],
     ['5-4-5', 'HO AP NR NR', 'BAD_ARGS'],
     ['5-4-5', 'HO AP FOO', 'BAD_ARGS'],
-    ['questions.md Q5', 'HO AP @NOWHERE', 'UNKNOWN_FIX'],
+    ['2-1-15 a 1; questions.md Q5', 'HO AP @NOWHERE', 'UNKNOWN_FIX'],
     ['local (pickup; H213)', 'PU', { kind: 'take', args: {} }],
     ['local', 'PU AP', 'BAD_ARGS'],
   ]);
@@ -194,15 +201,15 @@ test('triggerMet: one met and one unmet row per trigger (2-1-15, H199; questions
     ['H199 (within 300 ft)', agreed({ atAltFt: 10000 }, { altAtAgree: 3000 }), at({ altFt: 9750 }), true],
     ['2-1-15 a 1 (altitude, descending)', agreed({ atAltFt: 10000 }, { altAtAgree: 15000 }), at({ altFt: 9000 }), true],
     ['2-1-15 a 1', agreed({ atAltFt: 10000 }, { altAtAgree: 15000 }), at({ altFt: 12000 }), false],
-    ['questions.md Q17 (no altitude at agreement: only within 300 ft)', agreed({ atAltFt: 10000 }), at({ altFt: 10250 }), true],
-    ['questions.md Q17', agreed({ atAltFt: 10000 }), at({ altFt: 11000 }), false],
+    ['2-1-15 a 1; H199; questions.md Q17 (no altitude at agreement: only within 300 ft)', agreed({ atAltFt: 10000 }), at({ altFt: 10250 }), true],
+    ['2-1-15 a 1; H199; questions.md Q17', agreed({ atAltFt: 10000 }), at({ altFt: 11000 }), false],
     ['2-1-15 a 1 (time)', agreed({ atTime: 5000 }), { now: 5000 }, true],
     ['2-1-15 a 1', agreed({ atTime: 5000 }), { now: 4999 }, false],
     ['H199 (onFinalNm, the cleared approach\'s end)', agreed({ onFinalNm: 3 }, { facts: approach }), final(2.5), true],
     ['H199', agreed({ onFinalNm: 3 }, { facts: approach }), final(4), false],
-    ['questions.md Q17 (no approach: the surface\'s end)', agreed({ onFinalNm: 3 }, { facts: {
+    ['H199; questions.md Q17 (no approach: the surface\'s end)', agreed({ onFinalNm: 3 }, { facts: {
       lateral: ['ROUTE', { approach: null }], surface: ['CLEARED_TO_LAND', { runwayEnd: 'LTAG/05' }] } }), final(3), true],
-    ['questions.md Q17 (no runway end: never)', agreed({ onFinalNm: 3 }), final(1), false],
+    ['H199; ADR 0172 §6; questions.md Q17 (no runway end: never)', agreed({ onFinalNm: 3 }), final(1), false],
   ];
   const failures = [];
   rows.forEach(([cite, flight, over, want], i) => {

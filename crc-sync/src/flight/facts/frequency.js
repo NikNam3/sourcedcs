@@ -6,8 +6,8 @@
 // receiver confirms the call; MONITOR → ON_FREQUENCY at once (2-1-17 e); STAYS (single-frequency approach, 4-7-3) →
 // ON_FREQUENCY, nothing changes for the pilot. LOST on 7600 or no contact (2-1-17 c, 5-2-4).
 // Military single-pilot jets: no frequency change airborne below 2,500 AGL, in a turn, after a high-altitude approach
-// starts, or on a missed approach below the missed-approach altitude (4-7-4, 3-9-3 b 2, 10-1-7); on the ground never
-// (3-9-3: departure frequency before takeoff). Only what the track proves refuses (questions.md Q4 c).
+// starts, or on a missed approach below the missed-approach altitude (4-7-4, 3-9-3 b 2; in an emergency also 10-1-7,
+// stage 2); on the ground never (3-9-3: departure frequency before takeoff). Only what the track proves refuses (questions.md Q4 c).
 // Values: position | outside (exactly one once sent), mode, at (2-1-17 b 3: contact at a time, fix or altitude).
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
@@ -69,6 +69,19 @@ function lost(fact, args) {
   return { state: 'LOST', values: fact.values };
 }
 
+/**
+ * What each state carries (DES §5.9; final review 1 #6): never both a Position and an outside frequency; a mode exactly
+ * when one is named; SENT is a CONTACT to one of them. ON_FREQUENCY and LOST may name none (lost from NONE, regained).
+ */
+function stateProblem(state, v) {
+  const named = [v.position, v.outside].filter(x => x !== null).length;
+  if (named > 1) return 'a Position and an outside frequency';
+  if ((named === 1) !== (v.mode !== null)) return 'a mode without a receiver, or a receiver without a mode';
+  if (state === 'NONE') return named === 0 ? null : 'NONE names a receiver';
+  if (state === 'SENT') return named === 1 && v.mode === 'CONTACT' ? null : 'SENT is a CONTACT to a Position or an outside frequency';
+  return null;
+}
+
 module.exports = defineFact({
   name: 'frequency',
   states: STATES,
@@ -81,14 +94,15 @@ module.exports = defineFact({
     regained: { by: 'controlHolder' },
   },
   cites: {
-    send: '2-1-17, 2-1-17 e; military: 4-7-4, 3-9-3 b 2, 10-1-7',
+    send: '2-1-17, 2-1-17 e; military: 4-7-4, 3-9-3 b 2',
     confirm: '2-1-15 a 2; local (DES §5.8)',
     lost: '2-1-17 c, 5-2-4',
     regained: '10-4-4',
   },
   persist: {
     version: 1,
-    check: ({ values: v }) => firstProblem(keysProblem(v, ['position', 'outside', 'mode', 'at']), textOrNull('position', v.position),
-      textOrNull('outside', v.outside), oneOfOrNull('mode', v.mode, MODES), v.at === null ? null : triggerProblem(v.at)),
+    check: ({ state, values: v }) => firstProblem(keysProblem(v, ['position', 'outside', 'mode', 'at']), textOrNull('position', v.position),
+      textOrNull('outside', v.outside), oneOfOrNull('mode', v.mode, MODES), v.at === null ? null : triggerProblem(v.at))
+      ?? stateProblem(state, v),
   },
 });

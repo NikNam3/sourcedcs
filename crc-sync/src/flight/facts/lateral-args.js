@@ -3,7 +3,7 @@
 // The argument checks of the lateral fact's bigger kinds, hold and approach (STATE-MODEL-PLAN-S1 Task 3; 7110.65
 // 4-6-1, 4-6-4, 4-8-1, 4-8-6, 4-8-7, TBL 2-3-12). Each answers the stored value or a refusal, never both.
 
-const { checkArgs } = require('../fact-kit.js');
+const { checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse, isRefusal } = require('../refusal.js');
 const { keysProblem } = require('./values-check.js');
 
@@ -47,7 +47,7 @@ function approachOf(args, lookups) {
   if (bad) return bad;
   const { type, runwayEnd, straightIn, circling, sidestep, maintainUntilEstablished = null, speedRestated } = args;
   if (!APPROACH_TYPES.includes(type)) return refuse('BAD_ARGS', { detail: `approach type ${type}` });
-  if (typeof runwayEnd !== 'string' || lookups.fieldOf(runwayEnd) === null) return refuse('BAD_ARGS', { detail: `unknown runway end ${runwayEnd}` });
+  if (!knownEnd(lookups, runwayEnd)) return refuse('BAD_ARGS', { detail: `unknown runway end ${runwayEnd}` });
   if (![straightIn, circling, sidestep, speedRestated].every(optBool)) return refuse('BAD_ARGS', { detail: 'a flag is not a boolean' });
   if ([straightIn, circling, sidestep].filter(Boolean).length > 1) return refuse('BAD_ARGS', { detail: 'straight-in, circling or side-step: one' });
   if (maintainUntilEstablished !== null && !isAlt(maintainUntilEstablished)) return refuse('BAD_ARGS', { detail: 'maintainUntilEstablished' });
@@ -66,7 +66,7 @@ function storedProblem(kind, value) {
   if (keys) return `${kind}: ${keys}`;
   const got = kind === 'hold'
     ? holdOf(Object.fromEntries(Object.entries(value).filter(([k, v]) => v !== null && !(k === 'noDelay' && v === false))), { isFix: () => true })
-    : approachOf(Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null && v !== false)), { fieldOf: () => '' });
+    : approachOf(Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null && v !== false)), { fieldOf: () => 'stored' });
   return isRefusal(got) ? `${kind}: ${got.detail || got.refusal}` : null;
 }
 

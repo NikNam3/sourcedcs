@@ -17,6 +17,11 @@ const PLACE_KINDS = Object.freeze(['field', 'runway', 'runwayEnd', 'ship', 'airs
 /** A fact on disk: `v` its module's persist.version when written, then the Fact. */
 const STORED_FACT_KEYS = Object.freeze(['v', 'state', 'values', 'version']);
 
+/** Why place fact `mod` may not sit on a place of `placeKind` (its module's placeKinds), or null. */
+function placeFactProblem(placeKind, name, mod) {
+  return !mod.placeKinds || mod.placeKinds.includes(placeKind) ? null : `place fact ${name} is not for a ${placeKind} (${mod.placeKinds.join(', ')})`;
+}
+
 /** Why a place's `values` do not fit its kind, or null (a runway names its ends). */
 function placeValuesProblem(placeKind, values) {
   if (values === null || typeof values !== 'object' || Array.isArray(values)) return 'values is not an object';
@@ -28,5 +33,5 @@ function placeValuesProblem(placeKind, values) {
   return null;
 }
 
-module.exports = { placeValuesProblem, REGISTRY, FLIGHT_KEYS, PLACE_KEYS, AIRCRAFT_KEYS, BINDING_KEYS, LIFE_KEYS, LIFE_STATES, PLACE_KINDS,
+module.exports = { placeValuesProblem, placeFactProblem, REGISTRY, FLIGHT_KEYS, PLACE_KEYS, AIRCRAFT_KEYS, BINDING_KEYS, LIFE_KEYS, LIFE_STATES, PLACE_KINDS,
   STORED_FACT_KEYS };

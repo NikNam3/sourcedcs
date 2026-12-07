@@ -4,6 +4,8 @@
 // mission time, in-game Zulu epoch milliseconds (ctx.now); no clock is read.
 //   hhmmToMs('0010', now)    the instant with that UTC hour and minute nearest `now`, in [now - 12 h, now + 12 h):
 //                            an EFC 0010 typed at 2350 is tomorrow, a 2350 typed at 0010 is yesterday
+//   hhmmAfter('0010', t)     the first instant with that hour and minute at or after `t`, in [t, t + 24 h): a void
+//                            time belongs to its release time (REL@2350 V0010 voids 20 minutes later; final review 1 #8)
 //   atWord('@120', l, now)   { atAltFt: 12000 }   three digits: an altitude in hundreds of feet
 //   atWord('@0010', l, now)  { atTime: ms }       four digits: a time, as hhmmToMs
 //   atWord('@TARSU', l, now) { atFix: 'TARSU' }   anything else: a fix the lookups know, else UNKNOWN_FIX
@@ -34,6 +36,13 @@ function hhmmToMs(hhmm, now) {
 }
 
 /**
+ * @param {string} hhmm four digits, 0000-2359
+ * @param {number} t mission epoch ms (a release time)
+ * @returns {number|null} the first such instant at or after `t`, or null
+ */
+const hhmmAfter = (hhmm, t) => (Number.isFinite(t) ? hhmmToMs(hhmm, t + HALF_DAY) : null);
+
+/**
  * @param {string} word the typed word, `@` first
  * @param {{ isFix(name: string): boolean }} lookups
  * @param {number} now mission epoch ms, for a time
@@ -52,4 +61,4 @@ function atWord(word, lookups, now) {
   return lookups.isFix(rest) ? { atFix: rest } : refuse('UNKNOWN_FIX', { detail: rest });
 }
 
-module.exports = { hhmmToMs, atWord };
+module.exports = { hhmmToMs, hhmmAfter, atWord };

@@ -49,7 +49,7 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
     ['4-2-1', ['NONE', NONE], 'clear', { route: ['NOWHERE'] }, 'UNKNOWN_FIX', TOWERED],
     ['TBL 2-3-11 F', ['NONE', NONE], 'clear', { asFiled: true, limit: 'NOWHERE' }, 'UNKNOWN_FIX', TOWERED],
     ['3-9-3 a 1 (a beacon code is four octal digits)', ['NONE', NONE], 'clear', { asFiled: true, code: '4681' }, 'BAD_ARGS', TOWERED],
-    ['questions.md Q4 b', ['NONE', NONE], 'clear', { asFiled: true, squawk: '4621' }, 'BAD_ARGS', TOWERED],
+    ['local; questions.md Q4 b', ['NONE', NONE], 'clear', { asFiled: true, squawk: '4621' }, 'BAD_ARGS', TOWERED],
     ['4-2-1', ['RELEASED', RELEASED], 'clear', { asFiled: true }, 'BAD_TRANSITION', TOWERED],
     ['4-3-4 f; H202 (a void time too: the release owner\'s release would overwrite it)', ['NONE', NONE], 'clear',
       { asFiled: true, voidAt: 9000 }, 'BAD_ARGS', TOWERED],
@@ -72,6 +72,18 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
     ['4-3-4 f (the void time is after the release time)', ['NONE', NONE], 'clear',
       { asFiled: true, releaseAt: 9000, voidAt: 5000 }, 'BAD_ARGS', UNTOWERED],
     ['4-3-4', ['NONE', NONE], 'clear', { asFiled: true, release: 'GO' }, 'BAD_ARGS', UNTOWERED],
+    // 4-3-4 binds "Departures from an airport without an operating control tower": an airborne pickup (4-2-8) is none
+    // (final review 1 #1).
+    ['4-2-8; 4-3-4 (airborne pickup: no release)', ['NONE', NONE], 'clear', { asFiled: true }, ['CLEARED', { release: null }],
+      onSurface('AIRBORNE', 0)],
+    ['4-2-8; 4-3-4 (the track says airborne)', ['NONE', NONE], 'clear', { asFiled: true }, ['CLEARED'],
+      onSurface('PARKED', 0, { airborne: true })],
+    ['4-3-4 (a release is for a departure)', ['NONE', NONE], 'clear', { asFiled: true, release: 'REL' }, 'BAD_ARGS',
+      onSurface('AIRBORNE', 0)],
+    ['4-3-4 c (a release time is for a departure)', ['NONE', NONE], 'clear', { asFiled: true, releaseAt: 5000 }, 'BAD_ARGS',
+      onSurface('AIRBORNE', 0)],
+    ['4-3-4 f (the void time has passed)', ['NONE', NONE], 'clear', { asFiled: true, release: 'REL', voidAt: 9000 }, 'BAD_ARGS',
+      { ...UNTOWERED, now: 9000 }],
   ]);
 });
 
@@ -97,6 +109,8 @@ test('clearance: limit, the release, the hold and the void time', (t) => {
     ['4-3-4 f note; questions.md Q11 (a new release lifts VOID PASSED)', ['VOID_PASSED', RELEASED], 'released', { voidAt: 20000 },
       ['RELEASED', { voidAt: 20000 }]],
     ['4-3-4 f', ['CLEARED', CLEARED], 'released', { at: 9000, voidAt: 5000 }, 'BAD_ARGS'],
+    ['4-3-4 f (a void time still to come)', ['CLEARED', CLEARED], 'released', { voidAt: 5000 }, 'BAD_ARGS', { now: 5000 }],
+    ['4-3-4 f', ['CLEARED', CLEARED], 'released', { voidAt: 5001 }, ['RELEASED', { voidAt: 5001 }], { now: 5000 }],
     ['4-3-4 a', ['RELEASED', RELEASED], 'released', {}, 'BAD_TRANSITION'],
     ['4-3-4 a', ['NONE', NONE], 'released', {}, 'BAD_TRANSITION'],
     ['4-3-4 b 2', ['HOLD_FOR_RELEASE', HFR], 'holdRelease', { expectedDelay: 10 }, ['HOLD_FOR_RELEASE', { expectedDelay: 10 }]],
@@ -128,6 +142,12 @@ test('clearance: writers (DES §5.6, H202) and no kind for the tower to hold its
   }
   assert.match(clearance.persist.check({ state: 'CLEARED', values: { ...NONE, release: 'GO' } }), /release/);
   assert.equal(clearance.persist.check({ state: 'RELEASED', values: RELEASED }), null);
+  // DES §5.9 (final review 1 #6): the release each state carries.
+  assert.match(clearance.persist.check({ state: 'RELEASED', values: CLEARED }), /RELEASED without REL/);
+  assert.match(clearance.persist.check({ state: 'CLEARED', values: RELEASED }), /release in CLEARED/);
+  assert.match(clearance.persist.check({ state: 'HOLD_FOR_RELEASE', values: CLEARED }), /HOLD_FOR_RELEASE/);
+  assert.match(clearance.persist.check({ state: 'VOID_PASSED', values: v({ asFiled: true, release: 'REL' }) }), /VOID_PASSED/);
+  assert.equal(clearance.persist.check({ state: 'HOLD_FOR_RELEASE', values: v({ asFiled: true, release: 'HFR' }) }), null);
 });
 
 test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
@@ -138,6 +158,8 @@ test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
     ['TBL 2-3-11; 4-3-4 a', 'CAF REL V1210', { kind: 'clear', args: { asFiled: true, release: 'REL', voidAt: at('1210') } }],
     ['TBL 2-3-11; 4-3-4 c', 'CAF REL@1205 V1215',
       { kind: 'clear', args: { asFiled: true, release: 'REL', releaseAt: at('1205'), voidAt: at('1215') } }],
+    ['4-3-4 c, f (the void time belongs to its release time)', 'CAF REL@2350 V0010',
+      { kind: 'clear', args: { asFiled: true, release: 'REL', releaseAt: at('2350'), voidAt: at('2350') + 20 * 60_000 } }],
     ['TBL 2-3-11; 4-3-4 b', 'caf hfr', { kind: 'clear', args: { asFiled: true, release: 'HFR' } }],
     ['local', 'CLR TARSU UA1 KEMER', { kind: 'clear', args: { route: ['TARSU', 'UA1', 'KEMER'] } }],
     ['local; 4-3-4 a', 'CLR TARSU REL V1210', { kind: 'clear', args: { route: ['TARSU'], release: 'REL', voidAt: at('1210') } }],
@@ -156,6 +178,8 @@ test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
     ['4-3-4 a, f; questions.md Q12 c', 'REL V1210', { kind: 'released', args: { voidAt: at('1210') } }],
     ['4-3-4 c, f; questions.md Q12 c', 'REL@1205 V1215', { kind: 'released', args: { at: at('1205'), voidAt: at('1215') } }],
     ['4-3-4 c', 'REL@1205', { kind: 'released', args: { at: at('1205') } }],
+    ['4-3-4 c, f (the void time belongs to its release time)', 'REL@2350 V0010',
+      { kind: 'released', args: { at: at('2350'), voidAt: at('2350') + 20 * 60_000 } }],
     ['4-3-4 c', 'REL@1260', 'BAD_ARGS'],
     ['4-3-4 a', 'REL HFR', 'BAD_ARGS'],
     ['local (void time; 4-3-4 f)', 'V1210', { kind: 'released', args: { voidAt: at('1210') } }],

@@ -5,7 +5,9 @@
 //   { name, states, initial(args?) -> Next, transitions: { kind: (fact, args, ctx) -> Next | Refusal },
 //     writers: { kind: WriterRule | WriterRule[] }, cites: { kind: string },
 //     persist: { version >= 1, check(next) -> string | null, migrate?: { fromVersion: (stored) -> stored } },
-//     initialNeeds?: string[] }
+//     initialNeeds?: string[], placeKinds?: string[] }
+// `placeKinds` (a place fact only) names the place kinds that may carry it; record-shape.js checks it on newPlace and
+// readRecord (final review 1 #7). Without it any place kind may.
 // and defineFact refuses, at load time, a kind without a writer or a cite, a writer or cite naming no kind, an unknown
 // writer rule, a state or kind spelled against the convention (states UPPER_SNAKE, kinds camelCase), an initial that
 // answers a state it does not have, and a persist block that cannot be read back. Every error names the fact and kind.
@@ -23,6 +25,9 @@
 //
 // checkArgs: the one strict-args check of every transition (questions.md Q4): a required key missing or any key not
 // listed is BAD_ARGS. Types and ranges stay the transition's own check.
+//
+// knownEnd: the one test of "a runway end the lookups know" (final review 1 #10): fieldOf answers a field id, a
+// non-empty string; null, undefined or anything else is unknown.
 
 /** The writer rules of the shared shapes (DES §5.6, H212); a relation adds its own (`party`, relation-kit.js). */
 const WRITER_BYS = Object.freeze(['controlHolder', 'movementAreaOwner', 'runwayOwner', 'clearanceIssuer', 'releaseOwner',
@@ -121,12 +126,17 @@ function defineFact(spec) {
   } else if (spec.initial.length > 0) {
     throw new Error(`defineFact ${name}: initial takes arguments: name the needed ones in initialNeeds, or give them a meaning when absent`);
   }
+  if (spec.placeKinds !== undefined && !(Array.isArray(spec.placeKinds) && spec.placeKinds.length > 0
+    && spec.placeKinds.every(k => typeof k === 'string' && k))) {
+    throw new Error(`defineFact ${name}: placeKinds must be a non-empty list of place kinds`);
+  }
   // An initial that needs no argument is checked now; one that needs them (rules, surface) when called.
   if (spec.initialNeeds === undefined) {
     const reason = checkNext(spec, spec.initial());
     if (reason) throw new Error(`defineFact ${name}: initial() answers ${reason}`);
   }
-  for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, spec.persist, spec.persist.migrate, spec.initialNeeds]) {
+  for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, spec.persist, spec.persist.migrate, spec.initialNeeds,
+    spec.placeKinds]) {
     if (part) Object.freeze(part);
   }
   DEFINED.add(spec);
@@ -180,4 +190,11 @@ function checkArgs(args, { required = [], optional = [] } = {}) {
   return null;
 }
 
-module.exports = { WRITER_BYS, defineFact, checkWriter, checkNext, initialOf, registry, checkArgs };
+/** `end` is a runway end the lookups know (fieldOf answers a field id). */
+function knownEnd(lookups, end) {
+  if (typeof end !== 'string' || !end) return false;
+  const field = lookups.fieldOf(end);
+  return typeof field === 'string' && field.length > 0;
+}
+
+module.exports = { WRITER_BYS, defineFact, checkWriter, checkNext, initialOf, registry, checkArgs, knownEnd };

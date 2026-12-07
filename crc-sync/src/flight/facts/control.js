@@ -94,11 +94,24 @@ function move(fact, args) {
   return { state: 'NONE', values: { ...EMPTY, movedVia: route, outside: receiving.outside } };
 }
 
-function valuesProblem(v) {
+/** The receiving side as stored: `{ position }` or `{ outside }`, a non-empty name. */
+const receivingShape = (r) => isPlain(r) && Object.keys(r).length === 1
+  && ['position', 'outside'].some(k => typeof r[k] === 'string' && r[k] !== '');
+
+/** What each state carries (DES §5.9; final review 1 #6): HELD and TRANSFER_AGREED a holder, only the latter a receiver. */
+function stateProblem(state, v) {
+  if (state === 'NONE') return v.holder === null && v.receiving === null ? null : 'NONE with a holder or a receiver';
+  if (v.holder === null) return `${state} without a holder`;
+  if (state === 'HELD') return v.receiving === null ? null : 'HELD with a receiver';
+  return receivingShape(v.receiving) ? null : 'TRANSFER_AGREED: receiving is not { position } or { outside }';
+}
+
+function valuesProblem(state, v) {
   return firstProblem(keysProblem(v, KEYS), textOrNull('holder', v.holder), textOrNull('restrictions', v.restrictions),
     textOrNull('outside', v.outside), numberOrNull('altAtAgree', v.altAtAgree), triggerProblem(v.trigger),
     typeof v.released === 'boolean' ? null : 'released is not a boolean',
-    ...['receiving', 'route', 'movedVia'].map(k => (v[k] === null || isPlain(v[k]) ? null : `${k} is not an object or null`)));
+    ...['receiving', 'route', 'movedVia'].map(k => (v[k] === null || isPlain(v[k]) ? null : `${k} is not an object or null`)))
+    ?? stateProblem(state, v);
 }
 
 module.exports = defineFact({
@@ -118,5 +131,5 @@ module.exports = defineFact({
     agree: '5-4-5, H205; outside: H213',
     move: '2-1-15 a 2, H213',
   },
-  persist: { version: 1, check: ({ values }) => valuesProblem(values) },
+  persist: { version: 1, check: ({ state, values }) => valuesProblem(state, values) },
 });

@@ -35,6 +35,17 @@ const planRefOf = (args) => (typeof args.planRef === 'string' && args.planRef
 const arrivalOf = (args) => (Number.isFinite(args.arrivalAt)
   ? { arrivalAt: args.arrivalAt } : refuse('BAD_ARGS', { detail: 'arrivalAt is not a time' }));
 
+/**
+ * What each state carries (DES §5.9; final review 1 #6): FILED and PURGED a plan from the SOT (ACTIVE may have none: an
+ * IFR clearance with no filed plan, effect row 11), AWAITING_CANCEL its arrival time, NONE nothing.
+ */
+function stateProblem(state, v) {
+  if (state === 'NONE') return v.planRef === null && v.arrivalAt === null ? null : 'NONE with a plan';
+  if (['FILED', 'PURGED'].includes(state) && v.planRef === null) return `${state} without a planRef`;
+  if (state === 'AWAITING_CANCEL' && v.arrivalAt === null) return 'AWAITING_CANCEL without an arrival time';
+  return null;
+}
+
 module.exports = defineFact({
   name: 'plan',
   states: STATES,
@@ -65,7 +76,7 @@ module.exports = defineFact({
   },
   persist: {
     version: 1,
-    check: ({ values: v }) => firstProblem(keysProblem(v, ['planRef', 'arrivalAt']), textOrNull('planRef', v.planRef),
-      numberOrNull('arrivalAt', v.arrivalAt)),
+    check: ({ state, values: v }) => firstProblem(keysProblem(v, ['planRef', 'arrivalAt']), textOrNull('planRef', v.planRef),
+      numberOrNull('arrivalAt', v.arrivalAt)) ?? stateProblem(state, v),
   },
 });

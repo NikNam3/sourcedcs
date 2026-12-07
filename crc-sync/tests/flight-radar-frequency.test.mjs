@@ -87,7 +87,7 @@ test('frequency: send (2-1-17) and the military restrictions (4-7-4, 3-9-3 b 2, 
     ['2-1-17', ['NONE', F0], 'send', { position: 'GC' }, 'BAD_ARGS'],
     ['2-1-17 b 3', ['NONE', F0], 'send', { position: 'GC', mode: 'CONTACT', at: { atFix: 'TARSU', atTime: 1 } }, 'BAD_ARGS'],
     ['2-1-17 b 3', ['NONE', F0], 'send', { position: 'GC', mode: 'CONTACT', at: 'TARSU' }, 'BAD_ARGS'],
-    ['questions.md Q18', ['NONE', F0], 'send', { position: 'GC', mode: 'CONTACT', when: 'LATER' }, 'BAD_ARGS'],
+    ['2-1-17; questions.md Q18', ['NONE', F0], 'send', { position: 'GC', mode: 'CONTACT', when: 'LATER' }, 'BAD_ARGS'],
     ['4-7-4, 3-9-3 b 2 (below 2,500 above the surface)', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' },
       'FREQ_CHANGE_RESTRICTED', flying(true, LOW)],
     ['4-7-4 (in a turn)', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' }, 'FREQ_CHANGE_RESTRICTED',
@@ -126,6 +126,13 @@ test('frequency: confirm, lost, regained', (t) => {
   assert.deepEqual(frequency.writers.lost, [{ by: 'controlHolder' }, { by: 'world' }]);
   assert.deepEqual(frequency.writers.regained, { by: 'controlHolder' });
   assert.match(frequency.persist.check({ state: 'SENT', values: { ...SENT_GC, mode: 'SHOUT' } }), /mode/);
+  // DES §5.9 (final review 1 #6): SENT is a CONTACT to exactly one receiver; a mode goes with a receiver.
+  assert.match(frequency.persist.check({ state: 'SENT', values: F0 }), /mode|SENT/);
+  assert.match(frequency.persist.check({ state: 'SENT', values: { ...SENT_GC, outside: 'ADVISORY' } }), /Position and an outside/);
+  assert.match(frequency.persist.check({ state: 'SENT', values: { ...SENT_GC, mode: 'MONITOR' } }), /SENT is a CONTACT/);
+  assert.match(frequency.persist.check({ state: 'NONE', values: SENT_GC }), /NONE/);
+  assert.match(frequency.persist.check({ state: 'ON_FREQUENCY', values: { ...F0, mode: 'MONITOR' } }), /mode without a receiver/);
+  assert.equal(frequency.persist.check({ state: 'LOST', values: F0 }), null);
 });
 
 test('frequency: the grammar (questions.md Q5, Q18)', (t) => {
@@ -138,13 +145,13 @@ test('frequency: the grammar (questions.md Q5, Q18)', (t) => {
     ['2-1-17 b 3', 'FC AP @TARSU', { kind: 'send', args: { position: 'AP', mode: 'CONTACT', at: { atFix: 'TARSU' } } }],
     ['2-1-17 b 3', 'FC AP @120', { kind: 'send', args: { position: 'AP', mode: 'CONTACT', at: { atAltFt: 12000 } } }],
     ['2-1-17 b 3', 'FC AP @1210', { kind: 'send', args: { position: 'AP', mode: 'CONTACT', at: { atTime: hhmmToMs('1210', now) } } }],
-    ['questions.md Q18 (GA → when GO_AROUND)', 'FC AP GA', { kind: 'send', args: { position: 'AP', mode: 'CONTACT', when: 'GO_AROUND' } }],
-    ['questions.md Q18', 'FC LC SFA', { kind: 'send', args: { position: 'LC', mode: 'CONTACT', when: 'SFA' } }, { hat: 'AP' }],
+    ['2-1-17; questions.md Q18 (GA → when GO_AROUND)', 'FC AP GA', { kind: 'send', args: { position: 'AP', mode: 'CONTACT', when: 'GO_AROUND' } }],
+    ['2-1-17; questions.md Q18', 'FC LC SFA', { kind: 'send', args: { position: 'LC', mode: 'CONTACT', when: 'SFA' } }, { hat: 'AP' }],
     ['5-1-9 b; H212 (advisory frequency)', 'FC ADV', { kind: 'send', args: { outside: 'ADVISORY', mode: 'CONTACT' } }],
     ['H213; questions.md Q18 (an outside agency a route names)', 'FC LSO', { kind: 'send', args: { outside: 'LSO', mode: 'CONTACT' } },
       { lookups: lso }],
-    ['questions.md Q18', 'FC LSO', 'UNKNOWN_POSITION'],
-    ['questions.md Q18', 'FC XYZ', 'UNKNOWN_POSITION'],
+    ['2-1-17; questions.md Q18', 'FC LSO', 'UNKNOWN_POSITION'],
+    ['2-1-17; questions.md Q18', 'FC XYZ', 'UNKNOWN_POSITION'],
     ['2-1-17', 'FC', 'BAD_ARGS'],
     ['2-1-17 b 3; questions.md Q5', 'FC AP @NOWHERE', 'UNKNOWN_FIX'],
     ['2-1-17 b 3', 'FC AP @TARSU @KEMER', 'BAD_ARGS'],

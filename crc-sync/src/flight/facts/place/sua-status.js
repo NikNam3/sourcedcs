@@ -58,6 +58,7 @@ const SCHEDULE = [{ by: 'usingAgency' }, { by: 'world' }];
 
 module.exports = defineFact({
   name: 'suaStatus',
+  placeKinds: ['airspace'],
   states: STATES,
   initial: () => to('COLD'),
   transitions: {
