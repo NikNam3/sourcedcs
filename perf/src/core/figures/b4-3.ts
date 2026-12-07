@@ -143,17 +143,40 @@ function figureOf(corners: readonly Corner[]): string {
 }
 
 /**
- * The standard-day speed envelope at the read GW (mid-plan review I1, TOLD 2.4): the Vmin row (its blanks, printed
- * for a Vmin below 180 KTAS, read as 180: `vminFloor`) and `vmax.true_airspeed` of the same corners at the same GW,
- * extrapolated as the fuel flow read is, and not marked (the path is the fuel flow row). A side the reader still
- * refuses sets no bound. Every printed fuel flow cell lies inside its column's envelope, and the envelope interpolates
- * as the cells do, so inside the printed columns this refuses nothing the blanks do not; it is what keeps an
- * extrapolated read (which has no blanks) inside the speeds the jet can hold.
+ * A speed row of `table` at the deviation (final review m1): each printed cell times its row's factor,
+ * `1 + (f - 1) * |dev| / 20` (ruling Q10). A Vmin blank the floor filled (`vminFloor`, a Vmin below the first KTAS
+ * row) stays the floor: it is the table's first row, not a printed speed. A null factor leaves the printed cells
+ * blank, so that side sets no bound.
+ */
+function correctedRow(table: CruiseTable, row: 'vmin' | 'vmax', devC: number): Grid {
+  const g = row === 'vmin' ? table.vminFloor : table.grids.get('vmax.true_airspeed');
+  const printed = table.grids.get(`${row}.true_airspeed`);
+  const factors = table.grids.get(`${row}.true_airspeed_factor`);
+  if (g === undefined || printed === undefined || factors === undefined)
+    throw new Error(`${table.figure} has no ${row}.true_airspeed or its factor`);
+  if (devC === 0) return g;
+  const f = gridRead(factors, table.figure, { temperature_deviation: devC > 0 ? FACTOR_DEV_C : -FACTOR_DEV_C });
+  const k = f.ok ? 1 + ((f.value.value - 1) * Math.abs(devC)) / FACTOR_DEV_C : null;
+  const cells = g.cells.map((cell, n) => {
+    if (cell === null || printed.cells[n] === null) return cell;
+    return k === null ? null : cell * k;
+  });
+  return { ...g, cells };
+}
+
+/**
+ * The speed envelope at the read GW and deviation (mid-plan review I1, final review m1, TOLD 2.4): the Vmin row (its
+ * blanks, printed for a Vmin below 180 KTAS, read as 180) and the Vmax row of the same corners at the same GW, each
+ * corrected by its own printed factor (`correctedRow`), extrapolated as the fuel flow read is, and not marked (the path
+ * is the fuel flow row). A side the reader still refuses sets no bound. On a standard day every printed fuel flow cell
+ * lies inside its column's envelope, and the envelope interpolates as the cells do, so inside the printed columns this
+ * refuses nothing the blanks do not; it is what keeps an extrapolated read (which has no blanks), and a read on a
+ * non-standard day, inside the speeds the jet can hold that day.
  */
 function envelopeRefusal(corners: readonly Corner[], i: CruiseInputs & { readonly trueAirspeedKt: number }) {
   const at = { gross_weight: i.grossWeightLb / LB_PER_CHART_UNIT };
-  const vmin = readCorners(null, corners, i, (t) => t.vminFloor, at);
-  const vmax = readCorners(null, corners, i, 'vmax.true_airspeed', at);
+  const vmin = readCorners(null, corners, i, (t) => correctedRow(t, 'vmin', i.tempDeviationC), at);
+  const vmax = readCorners(null, corners, i, (t) => correctedRow(t, 'vmax', i.tempDeviationC), at);
   const lo = vmin.ok ? vmin.value.value : undefined;
   const hi = vmax.ok ? vmax.value.value : undefined;
   const ktas = i.trueAirspeedKt;
@@ -165,8 +188,8 @@ function envelopeRefusal(corners: readonly Corner[], i: CruiseInputs & { readonl
 /**
  * Fuel flow at a KTAS: reads `fuel_flow` at (KTAS, GW), rounding point `b4-3.fuel_flow` (lb/h, standard day), then
  * applies the KTAS row's temperature factor (`fuel_flow_factor`, a correction, not a rounding point). A KTAS outside
- * the standard-day Vmin-Vmax envelope at the GW is OutOfChart on `true_airspeed` with the envelope as its range, read
- * first and extrapolated or not (`envelopeRefusal`); a blank cell (below Vmin or beyond MIL thrust inside the printed
+ * the Vmin-Vmax envelope at the GW, corrected to the deviation, is OutOfChart on `true_airspeed` with the envelope as
+ * its range, read first and extrapolated or not (`envelopeRefusal`); a blank cell (below Vmin or beyond MIL thrust inside the printed
  * columns) is the reader's OutOfChart on `true_airspeed` (Review Focus 2).
  */
 export function cruiseAtSpeed(
