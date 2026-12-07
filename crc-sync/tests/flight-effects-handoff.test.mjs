@@ -198,6 +198,10 @@ test('row 18: an authorised IFR participant is cleared in the area (9-3-1, DES ย
     ['9-3-1 (guard, Q28)', '18', 'already in the area', { f1: { lateral: ['IN_AREA', { area: 'R-7201' }] }, relations: [part('AUTHORISED')] },
       { relation: 'airspaceParticipation', relationId: 'x1', kind: 'authorise', args: { as: 'PARTICIPANT', by: 'USING_AGENCY' },
         from: requested, source: 'grant' }, []],
+    ['9-3-4 (a transit complies with the using agency and keeps its route); DES ยง5.10 ("needed now for IFR participants")', '18',
+      'authorised as a transit', { relations: [part('AUTHORISED', 'TRANSIT')] },
+      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'authorise', args: { as: 'TRANSIT', by: 'USING_AGENCY' },
+        from: part('REQUESTED', 'TRANSIT'), source: 'grant' }, []],
     ['9-3-1', '18', 'requested only', { relations: [requested] },
       { relation: 'airspaceParticipation', relationId: 'x1', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT' }, from: null, hat: 'AP' }, []],
   ]);

@@ -5,15 +5,16 @@
 // communications do not. Three parties: the flight, the transferring Position (the hat that proposed) and the receiver.
 //   PROPOSED   `propose { to }` by the control holder; asks the receiver (requestFor), DES §5.4
 //   APPROVED   `approve { restrictions? }`, the receiver only (5-4-7 b; restrictions 5-4-7 b 3, kept until it ends)
-//   ENDED      `end { reason }`, the world: leftArea / handedOff after approval (local: 7110.65 gives no end, DES §11b),
-//              notApproved when the request closed without a grant (refused, withdrawn or void)
+//   ENDED      `end { reason }`, the world: leftArea after approval, handedOff when control moves, proposed or approved
+//              (local: 7110.65 gives no end, DES §11b), notApproved when the request closed without a grant (refused,
+//              withdrawn or void)
 
 const { defineRelation } = require('../relation-kit.js');
 const { checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { flight, position, partyWith } = require('./parties.js');
 
-const ENDS = Object.freeze({ leftArea: 'APPROVED', handedOff: 'APPROVED', notApproved: 'PROPOSED' });
+const ENDS = Object.freeze({ leftArea: ['APPROVED'], handedOff: ['PROPOSED', 'APPROVED'], notApproved: ['PROPOSED'] });
 
 function propose(args, ctx) {
   const bad = checkArgs(args, { required: ['to'] });
@@ -40,7 +41,7 @@ function end(relation, args) {
   const bad = checkArgs(args, { required: ['reason'] });
   if (bad) return bad;
   if (!Object.hasOwn(ENDS, args.reason)) return refuse('BAD_ARGS', { detail: `unknown reason ${args.reason}` });
-  if (relation.state !== ENDS[args.reason]) return refuse('BAD_TRANSITION', { detail: `${args.reason} from ${relation.state}` });
+  if (!ENDS[args.reason].includes(relation.state)) return refuse('BAD_TRANSITION', { detail: `${args.reason} from ${relation.state}` });
   return { state: 'ENDED', values: { ...relation.values, reason: args.reason } };
 }
 

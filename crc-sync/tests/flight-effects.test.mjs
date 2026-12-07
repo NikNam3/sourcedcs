@@ -206,6 +206,18 @@ test('row 12: a departure in the runway queue gets its release by the switch (4-
   ['H202; ADR 0172 §6 (no switch known: no default)', '12', 'no switch',
     { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }], clearance: ['CLEARED'] } },
     { fact: 'surface', kind: 'holdShort', args: { runwayEnd: 'LTAG/05' }, hat: 'GC' }, [], { releaseSwitch: () => null }],
+  ['3-9-4 ("delivers or amends an ATC clearance to an aircraft ... holding short"); 4-3-4 b; H202', '12', 'cleared while holding short, REQUIRED',
+    { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }], clearance: ['CLEARED', { asFiled: true }], plan: ['ACTIVE'] } },
+    { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'LC', from: ['NONE'] },
+    [eff('clearance', 'holdForRelease', { runwayEnd: 'LTAG/05' }),
+      { open: { subjectId: 'f1', fact: 'clearance', transition: { kind: 'released', args: {} }, from: 'system', to: 'AP' } }],
+    { releaseSwitch: () => 'REQUIRED' }],
+  ['3-9-4 ("... or is holding in position"); 4-3-4 a; H202', '12', 'cleared in LUAW, AUTO',
+    { f1: { surface: ['LUAW', { runwayEnd: 'LTAG/05' }], clearance: ['CLEARED', { asFiled: true }], plan: ['ACTIVE'] } },
+    { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'LC', from: ['NONE'] }, [eff('clearance', 'released')]],
+  ['4-3-4 (a clearance at the gate: the queue opens it later)', '12', 'cleared while parked',
+    { f1: { clearance: ['CLEARED', { asFiled: true }], plan: ['ACTIVE'] } },
+    { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'CD', from: ['NONE'] }, []],
   ['4-3-4', '12', 'taxi is not the queue', { f1: { surface: ['TAXIING', { taxiRoute: ['A'] }], clearance: ['CLEARED'] } },
     { fact: 'surface', kind: 'taxi', args: { route: ['A'], holdShort: [] }, hat: 'GC' }, []],
 ]));
@@ -242,16 +254,16 @@ test('row 27: a go-around on an instrument approach is the missed approach (P/CG
     { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'] } }, { fact: 'pattern', kind: 'goAround', hat: 'LC' }, []],
 ]));
 
-test('row 21: a flight handed off ends its approved point-outs (M2; local, DES §11b)', (t) => {
+test('row 21: a flight handed off ends its point-outs, proposed or approved (M2; local, DES §11b; 5-4-7 a)', (t) => {
   const po = (id, state, flightId = 'f1', reason = null) => relation(id, 'pointOut', state,
     [flightParty(flightId), { role: 'transferring', positionId: 'AP' }, { role: 'receiver', positionId: 'PAR' }],
     { restrictions: null, reason });
   effectsTable(t, [
-    ['local (DES §11b: the point-out ends when the flight is handed off)', '21', 'control moved',
+    ['local (DES §11b: the point-out ends when the flight is handed off); 5-4-7 a (a proposed one too: its proposer holds nothing)', '21', 'control moved',
       { f1: { control: ['HELD', { holder: 'LC' }] },
         relations: [po('x1', 'APPROVED'), po('x2', 'PROPOSED'), po('x3', 'APPROVED', 'f2'), po('x4', 'ENDED', 'f1', 'leftArea')] },
       { fact: 'control', kind: 'move', source: 'world', from: ['TRANSFER_AGREED', { holder: 'AP' }] },
-      [effRel('pointOut', 'x1', 'end', { reason: 'handedOff' })]],
+      [effRel('pointOut', 'x1', 'end', { reason: 'handedOff' }), effRel('pointOut', 'x2', 'end', { reason: 'handedOff' })]],
     ['local (DES §11b)', '21', 'an agree is not the hand-off', { f1: { control: ['TRANSFER_AGREED', { holder: 'AP',
       receiving: { position: 'LC' }, trigger: 'CHECK_IN' }] }, relations: [po('x1', 'APPROVED')] },
     { fact: 'control', kind: 'agree', source: 'grant', args: { receiving: { position: 'LC' }, route: null, trigger: 'CHECK_IN' } }, []],

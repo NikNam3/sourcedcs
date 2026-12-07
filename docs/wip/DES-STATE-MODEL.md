@@ -119,7 +119,9 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   (3-9-3 a 1), expected altitude (4-3-2 e 3), release time (earliest), void time (latest).
 - The release (H202, 4-3-4): at a towered field the switch is **per runway end**, owned by the **receiver of
   departures** (`release` on that transfer route, §6.4). AUTO: CLEARED implies RELEASED. REQUIRED: when LC holds the
-  flight in the runway queue (surface = HOLDING SHORT or LUAW for that end), a release request opens to the owner (R);
+  flight in the runway queue (surface = HOLDING SHORT or LUAW for that end, or cleared while already there: 3-9-4,
+  "delivers or amends an ATC clearance to an aircraft ... holding short ... or holding in position"), a release
+  request opens to the owner (R);
   answers REL (4-3-4 a), REL AT time (4-3-4 c), void time (4-3-4 f; part of a release, not an alternative), HOLD with
   expected delay (4-3-4 b 2), with optional heading/altitude restrictions (4-3-4 lead text). **The tower never holds
   a release on itself**: it delays by not clearing for takeoff.
@@ -127,7 +129,10 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   HFR or a release time, normally with a void time and "advise intentions no later than 30 min after" (4-3-4 f). The
   release owner there is the clearance issuer (the plan's target, else the control holder; 4-3-4 a, b; H219).
 - VOID PASSED (E, clock) while still on the ground: the clearance and plan stay (4-3-4 f note); a new release lifts it.
-- No takeoff clearance while HOLD FOR RELEASE or VOID PASSED (`NOT_RELEASED`; P/CG HOLD FOR RELEASE, 4-3-4 b, f; H228).
+- No takeoff clearance while HOLD FOR RELEASE or VOID PASSED (`NOT_RELEASED`; P/CG HOLD FOR RELEASE, 4-3-4 b, f; H228),
+  nor while RELEASED before its release time (4-3-4 c, "the earliest time an aircraft may depart") or at or after its
+  void time before the clock's VOID PASSED arrives (4-3-4 f), nor CLEARED at an end whose switch is REQUIRED (never
+  released, H202). An airborne IFR pickup (4-2-8) is no departure: its clearance states no release.
 - Today's per-field switch revert rules stay as behaviour: back to AUTO when no release owner is staffed (H189), not
   inside the start-up grace (H190).
 
@@ -171,10 +176,12 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   over flights in `effects` (§5.3):
   - no LUAW with an aircraft cleared for a full stop, touch-and-go, stop-and-go, low approach or option on that
     runway; no such clearance with an aircraft holding in position or taxiing to LUAW until it exits or starts the
-    takeoff roll (the arrival gets "continue, traffic holding in position": the surface value `continue`);
+    takeoff roll (the arrival gets "continue, traffic holding in position": the surface value `continue`). A flight
+    cleared for takeoff from LUAW is still in position until the roll is known (stage 1 has no track: it blocks;
+    3-10-6, no anticipating separation with LUAW);
   - no altitude-restricted low approach over an aircraft holding in position or departing (3-10-10);
   - a second LUAW on the same runway only by day and only with a local assist / local monitor Position staffed
-    (a role); at night one at a time;
+    (a role); at night one at a time (H210's reading: 3-9-4 bars it only "between sunrise and sunset");
   - LUAW at an intersection between sunset and sunrise only where the facility file allows it for that runway
     (facility directive, departure-only runway); never at a point the file marks not visible from the tower;
   - a grey cue on the surface field after 90 s in LUAW without further instructions (3-9-4 NOTE);
@@ -285,7 +292,7 @@ never in the parser or the client:
 | radar and comms lost together | emergency DISTRESS, ALNOT alert (10-3-1 b) |
 | 7700 / 7500 | emergency DISTRESS (10-2-5 e; 5-2-3; 5-2-5, 10-2-6). 7600 is not an effect: it enters as frequency LOST (5-2-4, H222) |
 | go-around on an instrument approach | lateral MISSED APPROACH (P/CG GO AROUND, H229) |
-| control moves | APPROVED point-outs end (handed off; local, H216) |
+| control moves | PROPOSED and APPROVED point-outs end (handed off; local, H216; 5-4-7 a) |
 | area goes COLD | its participations end (H216) |
 | void time passes on the ground | clearance VOID PASSED |
 | LUAW / landing clearance on one runway | refuse the conflicting one (3-9-4 c 1, 3-10-5 c) |
@@ -324,7 +331,7 @@ with several receivers, a formation's members and the tactical-control relation 
 
 | Relation | States | Source |
 |---|---|---|
-| point-out | PROPOSED (a request) → APPROVED (with restrictions, by the receiver only, 5-4-7 b) → ENDED when the flight leaves the receiver's area or is handed off (an unanswered PROPOSED one is withdrawn) | P/CG RADAR POINT OUT, 5-4-7; end condition is a local rule *(7110.65 gives none)* |
+| point-out | PROPOSED (a request) → APPROVED (with restrictions, by the receiver only, 5-4-7 b) → ENDED when the flight leaves the receiver's area or is handed off (also an unanswered PROPOSED one) | P/CG RADAR POINT OUT, 5-4-7; end condition is a local rule *(7110.65 gives none)* |
 | MARSA | RECORDED → TERMINATED ("MARSA terminated", ATC's only step, or the participants end it); no void on an instruction (H206: today's interlock is ours, removed) | 2-1-11 (ATC neither invokes nor denies), 9-2-13 |
 | formation | JOINED (lead, standard/nonstandard, members) → SPLIT; never detected from the radar picture, a nonstandard one is declared (H207) | 2-1-13, 5-5-8, 9-2-21 (nonstandard: clearance limit = breakup fix) |
 | visual separation | APPLIED (by tower or pilot) → ENDED | 7-2-1 (not where wake separation is required) |
@@ -420,7 +427,8 @@ Marked so nobody cites them as FAA. Each fills a gap the FAA leaves to a facilit
   place, not only an ICAO code.
 - **IN AREA.** `lateral` gains IN AREA (area id; the block on `vertical`), entered when the airspace-participation
   relation authorises the flight (9-3-1) and left by a new route or clearance; conformance checks containment, not
-  track (our conformance rule; 7110.65 has no "operate within" paragraph). Needed now for IFR participants (H208).
+  track (our conformance rule; 7110.65 has no "operate within" paragraph). Needed now for IFR participants (H208); a
+  transit keeps its route through the area (9-3-4).
 - **Agencies no CRC screen staffs** (LSO, JTAC, an outside facility): control goes NONE, released outside CRC (§5.2
   control, H213); no external Positions, no exception to H205.
 

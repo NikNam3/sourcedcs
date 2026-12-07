@@ -3,7 +3,9 @@
 // Effect rows of the relations (docs/wip/DES-STATE-MODEL.md §5.5, §5.10, §11; STATE-MODEL-PLAN-S1 Task 13; H207, H208;
 // questions.md Q24; carry.md M2, M3). A relation change is `{ subjectId, relation: kind, kind, args, from: Relation |
 // null (created), to: Relation, input }`.
-//   18  an IFR participant authorised in an area is cleared IN AREA (M3: the step into AUTHORISED, the direct record too)
+//   18  an IFR participant authorised in an area is cleared IN AREA (M3: the step into AUTHORISED, the direct record too);
+//       a TRANSIT keeps its route through the area (9-3-4: it complies with the using agency's instructions; DES §5.10
+//       "needed now for IFR participants"; final review 2 #11)
 //   19  a join ends the members' own records, reason JOINED, linked to the lead (DES §11)
 //   20  a split makes the leaving members' records again (`create`; split-record.js builds them, Q24)
 //   22  an area going cold ends its open participations (M2)
@@ -14,6 +16,7 @@ const { stateOf, factOf, factChange, relationChange, input, relationInput, party
 module.exports = [
   row('18', '9-3-1; DES §5.10; M3', (c, world) => {
     if (!relationChange(c, 'airspaceParticipation') || c.to.state !== 'AUTHORISED' || c.from?.state === 'AUTHORISED') return [];
+    if (c.to.values.as !== 'PARTICIPANT') return [];
     const id = firstFlight(c.to);
     const area = partyWith(c.to, 'area')?.placeId;
     if (!id || !area || stateOf(world, id, 'rules') !== 'IFR') return [];

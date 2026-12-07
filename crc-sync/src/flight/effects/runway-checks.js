@@ -9,15 +9,25 @@
 //               LUAW_NOT_VISIBLE     its intersection is one luawRules(E).notVisible names (3-9-4), any time
 //               LUAW_NIGHT_INTERSECTION  an intersection at night not in luawRules(E).nightIntersections (3-9-4)
 //               SECOND_LUAW          another flight in LUAW on the runway: by day only with a Position of role
-//                                    LOCAL_ASSIST of this field staffed, at night never (3-9-4; 7210.3 local assist)
+//                                    LOCAL_ASSIST of this field staffed (3-9-4; 7210.3 local assist); at night never
+//                                    (H210: 3-9-4 bars it only "between sunrise and sunset" and allows one at a time
+//                                    for a night intersection LUAW; the full-length night ban is our reading)
 //   land E      LOW_APPROACH_OVER_LUAW  an altitude-restricted low approach over a flight in LUAW or cleared for
 //                                    takeoff (3-10-10)
-//               LANDING_CONFLICT     another flight in LUAW on the runway (3-10-5, 3-9-4; a flight cleared to LUAW is
-//                                    in LUAW at once, so "taxiing to LUAW" is covered)
+//               LANDING_CONFLICT     another flight in LUAW on the runway, or cleared for takeoff from LUAW and not yet
+//                                    known to roll (3-10-5, 3-9-4: "until the aircraft in position has exited the
+//                                    runway or starts takeoff roll"; a takeoff clearance is not the roll, and with no
+//                                    track the roll is unknown; 3-10-6: no anticipating separation with LUAW; final
+//                                    review 2 #5). A flight cleared to LUAW is in LUAW at once, so "taxiing to LUAW" is
+//                                    covered
 //   takeoff E   NOT_RELEASED         the flight's own clearance is HOLD_FOR_RELEASE or VOID_PASSED: the IFR departure
 //                                    clearance "is not valid until a release time or additional instructions have
 //                                    been received" (P/CG HOLD FOR RELEASE), and void if not off by the void time
-//                                    (4-3-4 f); ruling M18. NONE (VFR), CLEARED and RELEASED pass
+//                                    (4-3-4 f); ruling M18. RELEASED with its release time still ahead (4-3-4 c: "the
+//                                    earliest time an aircraft may depart") or its void time reached before the world's
+//                                    voidPassed arrived (4-3-4 f). CLEARED at a towered field whose end's switch is
+//                                    REQUIRED: the release was never given (H202, 4-3-4 b; final review 2 #3, #4).
+//                                    NONE (VFR), CLEARED elsewhere and RELEASED in its window pass
 //               LOW_APPROACH_OVER_LUAW  under a flight cleared for an altitude-restricted low approach (3-10-10 "or a
 //                                    departing aircraft")
 // Daylight is lookups.daylight(field, ctx.now); anything but DAY (night, or unknown) is night: the refusal is the side
@@ -68,17 +78,30 @@ function checkLand(args, ends, world, ctx) {
     const under = onRunway(world, ctx.subjectId, ends, ['LUAW', 'CLEARED_FOR_TAKEOFF']);
     if (under.length > 0) return refuse('LOW_APPROACH_OVER_LUAW', { detail: `${names(under)} (3-10-10)` });
   }
-  const inPosition = onRunway(world, ctx.subjectId, ends, ['LUAW']);
+  const inPosition = [...onRunway(world, ctx.subjectId, ends, ['LUAW']),
+    ...onRunway(world, ctx.subjectId, ends, ['CLEARED_FOR_TAKEOFF'], v => v.before === 'LUAW')];
   return inPosition.length > 0 ? refuse('LANDING_CONFLICT', { detail: `in position: ${names(inPosition)} (3-10-5)` }) : null;
 }
 
 const UNRELEASED = ['HOLD_FOR_RELEASE', 'VOID_PASSED'];
 
-function checkTakeoff(ends, world, ctx) {
-  const own = Object.hasOwn(world.flights, ctx.subjectId) ? world.flights[ctx.subjectId].facts.clearance : undefined;
-  if (own && UNRELEASED.includes(own.state)) {
-    return refuse('NOT_RELEASED', { detail: `clearance ${own.state} (P/CG HOLD FOR RELEASE, 4-3-4 f)` });
+/** Why the flight's own clearance does not let it depart from `end` now, or null. */
+function releaseProblem(own, end, field, ctx) {
+  if (!own) return null;
+  if (UNRELEASED.includes(own.state)) return `clearance ${own.state} (P/CG HOLD FOR RELEASE, 4-3-4 f)`;
+  const v = own.values;
+  if (own.state === 'RELEASED' && v.releaseAt !== null && ctx.now < v.releaseAt) return 'before the release time (4-3-4 c)';
+  if (own.state === 'RELEASED' && v.voidAt !== null && ctx.now >= v.voidAt) return 'the void time has passed (4-3-4 f)';
+  if (own.state === 'CLEARED' && ctx.lookups.towered(field) === true && ctx.lookups.releaseSwitch(end) === 'REQUIRED') {
+    return `cleared, never released: ${end} needs a release (H202, 4-3-4 b)`;
   }
+  return null;
+}
+
+function checkTakeoff(end, field, ends, world, ctx) {
+  const own = Object.hasOwn(world.flights, ctx.subjectId) ? world.flights[ctx.subjectId].facts.clearance : undefined;
+  const unreleased = releaseProblem(own, end, field, ctx);
+  if (unreleased) return refuse('NOT_RELEASED', { detail: unreleased });
   const over = onRunway(world, ctx.subjectId, ends, ['CLEARED_TO_LAND'], restricted);
   return over.length > 0 ? refuse('LOW_APPROACH_OVER_LUAW', { detail: `${names(over)} (3-10-10)` }) : null;
 }
@@ -99,7 +122,7 @@ function checkRunway(input, world, ctx) {
   const here = { ...ctx, subjectId: input.subjectId };
   if (input.kind === 'luaw') return checkLuaw(args, ends, field, world, here);
   if (input.kind === 'land') return checkLand(args, ends, world, here);
-  return checkTakeoff(ends, world, here);
+  return checkTakeoff(end, field, ends, world, here);
 }
 
 module.exports = { checkRunway };

@@ -1,7 +1,7 @@
 {
   "name": "luaw-conflicts",
-  "note": "One runway, LTAG/05-23, a tower without a safety logic system (3-9-4, 3-10-5): no LUAW while a flight is cleared to land on the same pavement, no landing clearance while one is in position (CONTINUE instead), no altitude-restricted low approach over it (3-10-10), and a second LUAW only by day with local assist staffed (here it is not), never at night. Night is from 18:00Z.",
-  "cites": ["3-10-5", "3-9-4", "3-10-10", "3-9-10", "DES §5.2 surface"],
+  "note": "One runway, LTAG/05-23, a tower without a safety logic system (3-9-4, 3-10-5): no LUAW while a flight is cleared to land on the same pavement, no landing clearance while one is in position (CONTINUE instead), no altitude-restricted low approach over it (3-10-10), and a second LUAW only by day with local assist staffed (here it is not), never at night (H210's reading: 3-9-4 bars it between sunrise and sunset). Night is from 18:00Z.",
+  "cites": ["3-10-5", "3-9-4", "3-10-10", "3-9-10", "DES §5.2 surface", "H210"],
   "facility": "incirlik-example",
   "now": "17:56:00",
   "fixture": { "roles": { "LA": "LOCAL_ASSIST" }, "staffed": { "LA": false }, "daylight": { "night": ["18:00", "06:00"] } },
@@ -42,10 +42,13 @@
     { "cite": "3-9-4", "note": "by day a second LUAW only with local assist staffed: LA is not",
       "as": ["LC"], "on": "F4", "enter": "LUAW 05", "refuse": "SECOND_LUAW", "expect": { "F4.surface": "HOLDING_SHORT" } },
 
-    { "cite": "3-9-4", "note": "at night never, local assist or not", "at": "18:00:00",
+    { "cite": "H210", "note": "at night never, local assist or not (3-9-4 bars it 'between sunrise and sunset'; the night ban is H210's reading)", "at": "18:00:00",
       "as": ["LC"], "on": "F4", "enter": "LUAW 05", "refuse": "SECOND_LUAW" },
 
     { "cite": "3-9-10", "at": "18:00:30", "as": ["LC"], "on": "F2", "enter": "CTO 05", "expect": { "F2.surface": "CLEARED_FOR_TAKEOFF" } },
+
+    { "cite": "3-10-5", "note": "3-10-5, 3-9-4 'until the aircraft in position ... starts takeoff roll': cleared is not rolling, and no track shows the roll",
+      "as": ["LC"], "on": "F3", "enter": "L 05", "refuse": "LANDING_CONFLICT" },
 
     { "cite": "DES §5.2 surface", "at": "18:01:00", "event": { "on": "F2", "fact": "surface", "kind": "airborne" },
       "expect": { "F2.surface": "AIRBORNE" } },

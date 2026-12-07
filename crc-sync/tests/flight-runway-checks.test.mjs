@@ -23,7 +23,9 @@ const takeoff = (runwayEnd) => surface('takeoff', { runwayEnd });
 const toLand = (runwayEnd, landingType = 'FULL_STOP', restrictedLowApproach = false) =>
   ({ surface: ['CLEARED_TO_LAND', { runwayEnd, landingType, restrictedLowApproach }] });
 const inLuaw = (runwayEnd, intersection = null) => ({ surface: ['LUAW', { runwayEnd, intersection }] });
+/** Cleared for takeoff: from LUAW (still in position until the roll, which no track shows) or from holding short. */
 const rolling = (runwayEnd) => ({ surface: ['CLEARED_FOR_TAKEOFF', { runwayEnd, before: 'LUAW' }] });
+const clearedFromHoldShort = (runwayEnd) => ({ surface: ['CLEARED_FOR_TAKEOFF', { runwayEnd, before: 'HOLDING_SHORT' }] });
 const f1Holding = { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] };
 const withAssist = { roles: { ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST } };
 const NIGHT = { daylight: () => 'NIGHT' };
@@ -70,7 +72,12 @@ test('LANDING_CONFLICT: no landing clearance with an aircraft holding in positio
     'LUAW, other end', { f2: inLuaw('LTAG/23') }, land('LTAG/05', 'FULL_STOP'), 'LANDING_CONFLICT'],
   ['3-10-5', 'LUAW, option', { f2: inLuaw('LTAG/05') }, land('LTAG/05', 'OPTION'), 'LANDING_CONFLICT'],
   ['3-10-5', 'LUAW, unrestricted low approach', { f2: inLuaw('LTAG/05') }, land('LTAG/05', 'LOW_APPROACH'), 'LANDING_CONFLICT'],
-  ['3-10-5 ("until ... starts takeoff roll")', 'cleared for takeoff', { f2: rolling('LTAG/05') }, land('LTAG/05', 'FULL_STOP'), null],
+  ['3-10-5, 3-9-4 ("until the aircraft in position has exited the runway or starts takeoff roll"; a takeoff clearance is not the roll)',
+    'cleared for takeoff from LUAW, no roll known', { f2: rolling('LTAG/05') }, land('LTAG/05', 'FULL_STOP'), 'LANDING_CONFLICT'],
+  ['3-10-6 ("Anticipating separation must not be applied when conducting LUAW operations")', 'same, the other end',
+    { f2: rolling('LTAG/23') }, land('LTAG/05', 'TOUCH_AND_GO'), 'LANDING_CONFLICT'],
+  ['3-10-6 (anticipating separation, no LUAW: the controller\'s)', 'cleared for takeoff from holding short',
+    { f2: clearedFromHoldShort('LTAG/05') }, land('LTAG/05', 'FULL_STOP'), null],
   ['3-10-5', 'holding short', { f2: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] } }, land('LTAG/05', 'FULL_STOP'), null],
 ]));
 
@@ -79,7 +86,7 @@ test('LOW_APPROACH_OVER_LUAW: no altitude-restricted low approach over a holding
     { f2: inLuaw('LTAG/05') }, land('LTAG/05', 'LOW_APPROACH', true), 'LOW_APPROACH_OVER_LUAW'],
   ['3-10-10', 'over a departure', { f2: rolling('LTAG/23') }, land('LTAG/05', 'LOW_APPROACH', true), 'LOW_APPROACH_OVER_LUAW'],
   ['3-10-10 (no restriction: the controller\'s separation, 3-9-6)', 'unrestricted over a departure',
-    { f2: rolling('LTAG/05') }, land('LTAG/05', 'LOW_APPROACH'), null],
+    { f2: clearedFromHoldShort('LTAG/05') }, land('LTAG/05', 'LOW_APPROACH'), null],
   ['3-10-10 ("or a departing aircraft": the takeoff side)', 'takeoff under a restricted low approach',
     { f1: inLuaw('LTAG/05'), f2: toLand('LTAG/05', 'LOW_APPROACH', true) }, takeoff('LTAG/05'), 'LOW_APPROACH_OVER_LUAW'],
   ['3-9-6 (anticipated separation stays the controller\'s)', 'takeoff with an arrival cleared to land',
@@ -98,6 +105,20 @@ test('NOT_RELEASED: no takeoff clearance while the release is held or void (P/CG
   ['4-3-4 (AUTO switch: CLEARED implies RELEASED, H202)', 'cleared', { f1: { ...inLuaw('LTAG/05'), clearance: ['CLEARED', { asFiled: true }] } },
     takeoff('LTAG/05'), null],
   ['M18 (no IFR clearance: VFR, nothing to release)', 'no clearance', { f1: inLuaw('LTAG/05') }, takeoff('LTAG/05'), null],
+  ['4-3-4 c: "Release times must be issued ... to specify the earliest time an aircraft may depart"', 'before the release time',
+    { f1: { ...inLuaw('LTAG/05'), clearance: ['RELEASED', { asFiled: true, release: 'REL', releaseAt: 8000 }] } }, takeoff('LTAG/05'), 'NOT_RELEASED'],
+  ['4-3-4 c', 'at the release time', { f1: { ...inLuaw('LTAG/05'), clearance: ['RELEASED', { asFiled: true, release: 'REL', releaseAt: 7000 }] } },
+    takeoff('LTAG/05'), null],
+  ['4-3-4 f note ("withdraws the pilot\'s authority to depart IFR"; the world\'s voidPassed not yet in)', 'void time reached',
+    { f1: { ...inLuaw('LTAG/05'), clearance: ['RELEASED', { asFiled: true, release: 'REL', voidAt: 7000 }] } }, takeoff('LTAG/05'), 'NOT_RELEASED'],
+  ['4-3-4 f', 'inside the window', { f1: { ...inLuaw('LTAG/05'), clearance: ['RELEASED', { asFiled: true, release: 'REL', releaseAt: 6000, voidAt: 9000 }] } },
+    takeoff('LTAG/05'), null],
+  ['4-3-4 b; H202 (REQUIRED: a release is needed, and CLEARED was never released)', 'cleared at a REQUIRED end',
+    { f1: { ...inLuaw('LTAG/05'), clearance: ['CLEARED', { asFiled: true }] } }, takeoff('LTAG/05'), 'NOT_RELEASED',
+    { releaseSwitch: () => 'REQUIRED' }],
+  ['4-3-4 (untowered: the clearance states its own release, 4-3-4 lead text)', 'cleared at an untowered field',
+    { f1: { ...inLuaw('LTAG/05'), clearance: ['CLEARED', { asFiled: true }] } }, takeoff('LTAG/05'), null,
+    { releaseSwitch: () => 'REQUIRED', towered: () => false }],
   ['M18 (only the takeoff: lining up to wait for the release is allowed)', 'LUAW while held',
     { f1: { ...f1Holding, clearance: ['HOLD_FOR_RELEASE', { asFiled: true, runwayEnd: 'LTAG/05' }] } }, luaw('LTAG/05'), null],
 ]));
@@ -110,7 +131,7 @@ test('SECOND_LUAW: two in position only by day with local assist staffed (3-9-4)
     { ...withAssist, staffed: (p) => p !== 'LA' }],
   ['3-9-4 (a local assist of this field)', 'day, local assist of another field', { f2: inLuaw('LTAG/05') }, luaw('LTAG/05'), 'SECOND_LUAW',
     { ...withAssist, fieldsOf: (p) => (p === 'LA' ? ['LTXX'] : ['LTAG']) }],
-  ['3-9-4 (one at a time at night)', 'night, local assist staffed', { f2: inLuaw('LTAG/23') }, luaw('LTAG/05'), 'SECOND_LUAW',
+  ['3-9-4; H210 (at night: 3-9-4 bars it "between sunrise and sunset"; the full-length night ban is H210\'s reading)', 'night, local assist staffed', { f2: inLuaw('LTAG/23') }, luaw('LTAG/05'), 'SECOND_LUAW',
     { ...withAssist, ...NIGHT }],
   ['3-9-4; ADR 0172 §6 (daylight unknown is not day)', 'daylight unknown', { f2: inLuaw('LTAG/23') }, luaw('LTAG/05'), 'SECOND_LUAW',
     { ...withAssist, daylight: () => null }],

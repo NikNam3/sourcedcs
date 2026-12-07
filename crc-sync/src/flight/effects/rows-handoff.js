@@ -111,9 +111,11 @@ module.exports = [
       ? [input(c.subjectId, 'frequency', 'confirm')] : [];
   }),
 
-  row('21', 'local (DES §11b: the point-out ends when the flight is handed off); M2', (c, world) => {
+  // A PROPOSED one ends too: its transferring Position no longer holds the flight, so nobody would approve it for the
+  // new holder (5-4-7 a: the transferring controller's duty; final review 2 #14). Its open request is voided by step 8.
+  row('21', 'local (DES §11b: the point-out ends when the flight is handed off); M2; 5-4-7 a', (c, world) => {
     if (!factChange(c, 'control', ['move'])) return [];
-    return relationsWhere(world, 'pointOut', ['APPROVED'], r => r.parties.some(p => p.role === 'flight' && p.flightId === c.subjectId))
+    return relationsWhere(world, 'pointOut', ['PROPOSED', 'APPROVED'], r => r.parties.some(p => p.role === 'flight' && p.flightId === c.subjectId))
       .map(r => relationInput(c.subjectId, 'pointOut', r.id, 'end', { reason: 'handedOff' }));
   }),
 
