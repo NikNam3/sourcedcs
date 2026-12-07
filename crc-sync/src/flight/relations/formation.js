@@ -8,11 +8,13 @@
 //   JOINED  `join { members, type: STANDARD|NONSTANDARD, breakupFix? }`; `split { members }` with some members stays
 //           JOINED without them (new version)
 //   SPLIT   `split { members }` naming every member
+//   ENDED   `end`, the world: the lead's record ended (questions.md Q10). No records are made; the members' records stay
+//           ENDED JOINED, since they were the one flight (2-1-13)
 
 const { defineRelation } = require('../relation-kit.js');
 const { checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
-const { flight, otherFlights } = require('./parties.js');
+const { flight, otherFlights, plainStep } = require('./parties.js');
 
 const TYPES = Object.freeze(['STANDARD', 'NONSTANDARD']);
 
@@ -74,13 +76,15 @@ function check(next) {
 
 module.exports = defineRelation({
   kind: 'formation',
-  states: ['JOINED', 'SPLIT'],
+  states: ['JOINED', 'SPLIT', 'ENDED'],
   creates: 'join',
   initial: join,
-  transitions: { split },
+  transitions: { split, end: plainStep('end', ['JOINED'], 'ENDED') },
   // join: the hat instructs every flight joined, since the join ends the members' records (H205; 2-1-13: one aircraft to
   // one controller). split: any party's controller (the leavers get records again, nothing is taken from anyone).
-  writers: { join: { by: 'party', every: true }, split: { by: 'party' } },
-  cites: { join: '2-1-13; 5-5-8; 9-2-21; H207', split: '2-1-13; 9-2-21 e; H207' },
+  writers: { join: { by: 'party', every: true }, split: { by: 'party' }, end: { by: 'world' } },
+  cites: { join: '2-1-13; 5-5-8; 9-2-21; H207', split: '2-1-13; 9-2-21 e; H207', end: '2-1-13; questions.md Q10 (the lead ended)' },
+  // only the lead's record can end while JOINED: the members' records ended when they joined (row 19)
+  onFlightEnded: (relation) => (relation.state === 'JOINED' ? { kind: 'end', args: {} } : null),
   persist: { version: 1, check },
 });

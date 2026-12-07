@@ -7,14 +7,15 @@
 //   APPROVED   `approve { restrictions? }`, the receiver only (5-4-7 b; restrictions 5-4-7 b 3, kept until it ends)
 //   ENDED      `end { reason }`, the world: leftArea after approval, handedOff when control moves, proposed or approved
 //              (local: 7110.65 gives no end, DES §11b), notApproved when the request closed without a grant (refused,
-//              withdrawn or void)
+//              withdrawn or void), flightEnded when the flight's record ended (questions.md Q10)
 
 const { defineRelation } = require('../relation-kit.js');
 const { checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { flight, position, partyWith } = require('./parties.js');
 
-const ENDS = Object.freeze({ leftArea: ['APPROVED'], handedOff: ['PROPOSED', 'APPROVED'], notApproved: ['PROPOSED'] });
+const ENDS = Object.freeze({ leftArea: ['APPROVED'], handedOff: ['PROPOSED', 'APPROVED'], notApproved: ['PROPOSED'],
+  flightEnded: ['PROPOSED', 'APPROVED'] });
 
 function propose(args, ctx) {
   const bad = checkArgs(args, { required: ['to'] });
@@ -69,6 +70,7 @@ module.exports = defineRelation({
     end: 'local (DES §11b: 7110.65 gives no end condition)',
   },
   persist: { version: 1, check },
+  onFlightEnded: (relation) => (ENDS.flightEnded.includes(relation.state) ? { kind: 'end', args: { reason: 'flightEnded' } } : null),
   requestFor: (relation) => (relation.state === 'PROPOSED'
     ? { to: partyWith(relation, 'receiver').positionId, transition: { kind: 'approve', args: {} } }
     : null),

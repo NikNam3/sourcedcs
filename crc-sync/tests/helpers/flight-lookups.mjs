@@ -2,7 +2,7 @@
 // example of docs/wip/DES-STATE-MODEL.md §6.4. Positions OPS CD GC LC AP PAR, each its own role, all staffed, all
 // working the one field LTAG (towered; movement area GC, runways LC; runway ends LTAG/05 and LTAG/23, release owner AP
 // on both, switch AUTO); the transfer routes exactly as §6.4 lists them; daylight DAY; no track (null), no flight
-// inside an airspace, no plan posting target, no departure field. Anything unknown answers null, false or [], never a
+// inside an airspace, no plan posting target, no departure field; OPS and CD may make a flight (mayCreate). Anything unknown answers null, false or [], never a
 // guess. The answers are questions.md Q3's (binding); runwayEnds, positionsWithRole and departureField are Q3/Q13/Q27's.
 //
 // fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`. Two keys of `over` are
@@ -65,6 +65,7 @@ export function fixtureLookups(over = {}) {
     daylight: () => 'DAY',
     track: () => null,
     inAirspace: () => false,
+    mayCreate: (id) => id === 'OPS' || id === 'CD',        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     ...members,
   };
 }

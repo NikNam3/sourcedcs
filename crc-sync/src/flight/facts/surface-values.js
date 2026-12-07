@@ -3,7 +3,10 @@
 // The values of the surface fact and their stored shape (docs/wip/DES-STATE-MODEL.md §5.2 surface, §5.9;
 // STATE-MODEL-PLAN-S1 Task 6):
 //   { runwayEnd: string|null, intersection: string|null, taxiRoute: string[]|null, holdShort: string[],
-//     landingType: LANDING_TYPES|null, continue: boolean, restrictedLowApproach: boolean, before: string|null }
+//     landingType: LANDING_TYPES|null, continue: boolean, restrictedLowApproach: boolean, before: string|null,
+//     afterLanding: boolean }
+// afterLanding: TAXIING or HOLDING_SHORT on the way in from a landing (a taxi from LANDED, kept through hold shorts and
+// further taxis; STATE-MODEL-PLAN-S2 Task 2, questions.md Q42: parking after a landing ends the record).
 // Each value is set only in the states that carry it (check below); every transition builds its values from base().
 
 const { keysProblem } = require('./values-check.js');
@@ -14,14 +17,15 @@ const LANDING_TYPES = Object.freeze(['FULL_STOP', 'TOUCH_AND_GO', 'STOP_AND_GO',
 /** The surface states on the ground (the clearance's release and void time read it too: one list, mid review B10). */
 const GROUND = Object.freeze(['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED']);
 
-const KEYS = ['runwayEnd', 'intersection', 'taxiRoute', 'holdShort', 'landingType', 'continue', 'restrictedLowApproach', 'before'];
+const KEYS = ['runwayEnd', 'intersection', 'taxiRoute', 'holdShort', 'landingType', 'continue', 'restrictedLowApproach', 'before',
+  'afterLanding'];
 const ON_RUNWAY = ['HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'CLEARED_TO_LAND'];
 const TAXI = ['TAXIING', 'HOLDING_SHORT'];
 
 /** Every value at its empty meaning, `over` replacing some. */
 function base(over = {}) {
   return { runwayEnd: null, intersection: null, taxiRoute: null, holdShort: [], landingType: null, continue: false,
-    restrictedLowApproach: false, before: null, ...over };
+    restrictedLowApproach: false, before: null, afterLanding: false, ...over };
 }
 
 const isName = (x) => typeof x === 'string' && x.length > 0;
@@ -43,6 +47,7 @@ function check({ state, values: v }) {
   if (typeof v.continue !== 'boolean' || (v.continue && state !== 'AIRBORNE')) return 'continue';
   if (typeof v.restrictedLowApproach !== 'boolean' || (v.restrictedLowApproach && v.landingType !== 'LOW_APPROACH')) return 'restrictedLowApproach';
   if (state === 'CLEARED_FOR_TAKEOFF' ? !['HOLDING_SHORT', 'LUAW'].includes(v.before) : v.before !== null) return 'before';
+  if (typeof v.afterLanding !== 'boolean' || (v.afterLanding && !TAXI.includes(state))) return 'afterLanding';
   return null;
 }
 

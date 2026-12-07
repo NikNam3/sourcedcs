@@ -24,6 +24,8 @@ const CODES = [
   'RELEASE_NOT_STATED',
   // undo and the effect depth guard (DES §5.3, §7)
   'NOT_UNDOABLE', 'UNDO_SUPERSEDED', 'EFFECT_LOOP',
+  // making a flight (DES §5.1, S1 `create`; local: one ACTIVE record per callsign)
+  'NO_CREATE_GRANT', 'CALLSIGN_IN_USE',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */
