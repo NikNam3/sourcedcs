@@ -1,12 +1,18 @@
 // The dd1801 item's body checks (DES-SSOT-P04 §5.1). A filed plan gets the field rules sourcedcs-web's
 // routes/fpl1801.js POST had, verbatim: the same lengths, upper-casing, defaults and required fields. The SOT sets
 // id, submittedAt and status in apply, so a body's values for them are ignored. An amend (DES-V26 §3) carries a
-// plan checked the same way and the id it replaces; apply keeps the stored filer and filing time.
+// plan checked the same way and the id it replaces; apply keeps the stored filer and filing time. A status op
+// (crc-sync's, status.ts) carries the id and one of the statuses crc-sync sends.
+
+import { isSentStatus, PLAN_OPS, SENT_STATUSES, type SentStatus } from './status.ts';
 
 export type FiledPlan = Record<string, unknown> & { aircraftId: string; submittedBy: { sub: string; name: string } };
 
 export type FlightPlanChange =
-  { op: 'file'; plan: FiledPlan } | { op: 'amend'; id: number; plan: FiledPlan } | { op: 'delete'; id: number };
+  | { op: 'file'; plan: FiledPlan }
+  | { op: 'amend'; id: number; plan: FiledPlan }
+  | { op: 'delete'; id: number }
+  | { op: 'status'; id: number; status: SentStatus };
 
 type Checked = { ok: true; value: FlightPlanChange } | { ok: false; detail: string };
 
@@ -22,6 +28,13 @@ function str(value: unknown, maxLen: number): string {
 
 const upper = (value: unknown, maxLen: number): string => str(value, maxLen).toUpperCase();
 const orDefault = (value: string, fallback: string): string => (value === '' ? fallback : value);
+
+// 'a', 'b' or 'c'
+const quotedList = (words: readonly string[]): string =>
+  words
+    .map((word) => `'${word}'`)
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' or $1');
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -102,5 +115,11 @@ export function validateFlightPlanChange(body: unknown): Checked {
     if (!checkId(id)) return { ok: false, detail: 'id must be a positive integer' };
     return { ok: true, value: { op: 'delete', id } };
   }
-  return { ok: false, detail: "op must be 'file', 'amend' or 'delete'" };
+  if (body.op === 'status') {
+    const { id, status } = body;
+    if (!checkId(id)) return { ok: false, detail: 'id must be a positive integer' };
+    if (!isSentStatus(status)) return { ok: false, detail: `status must be ${quotedList(SENT_STATUSES)}` };
+    return { ok: true, value: { op: 'status', id, status } };
+  }
+  return { ok: false, detail: `op must be ${quotedList(PLAN_OPS)}` };
 }

@@ -1,22 +1,38 @@
-// The flight-plans domain (DES-SSOT-P04 §5.1): item dd1801, every active DD1801 plan, one per callsign. Only
-// sourcedcs-web sends it. A send files, amends (DES-V26 §3: same id, filer and filing time kept, amendedAt set) or
-// deletes one plan; the event carries { op, id }, never the record.
+// The flight-plans domain (DES-SSOT-P04 §5.1): item dd1801, every DD1801 plan, one open plan per callsign. Two
+// senders, per operation (DES-STATE-MODEL §5.9): sourcedcs-web files, amends (DES-V26 §3: same id, filer and filing
+// time kept, amendedAt set) or deletes one plan; crc-sync sends one plan's status (status.ts: status and statusAt
+// set, amendedAt never). The event carries { op, id }, never the record.
 
 import { ok } from '../../answer.ts';
 import { DomainRefusal } from '../../domain-refusal.ts';
 import type { Domain, ItemDef } from '../registry.ts';
-import { deletePlans, insertPlan, listPlans, updatePlan } from './store.ts';
+import { canFollow, PLAN_OPS } from './status.ts';
+import { deletePlans, insertPlan, listPlans, lockPlanStatus, updatePlan, writePlanStatus } from './store.ts';
 import { validateFlightPlanChange, type FlightPlanChange } from './validate.ts';
 
 export const FLIGHT_PLANS_DOMAIN = 'flight-plans';
 export const DD1801_ITEM = 'dd1801';
 
+const WEB = 'sourcedcs-web';
+const CRC_SYNC = 'crc-sync';
+
 export function createFlightPlansDomain({ now }: { now: () => Date }): Domain {
   const dd1801: ItemDef = {
-    senders: new Set(['sourcedcs-web']),
+    senders: new Set([WEB, CRC_SYNC]),
+    ops: PLAN_OPS,
+    opSenders: { file: new Set([WEB]), amend: new Set([WEB]), delete: new Set([WEB]), status: new Set([CRC_SYNC]) },
     validate: validateFlightPlanChange,
     async apply(tx, value) {
       const change = value as FlightPlanChange;
+      if (change.op === 'status') {
+        const current = await lockPlanStatus(tx, change.id);
+        if (current === null) throw new DomainRefusal(404, 'Flight plan not found');
+        if (!canFollow(change.status, current)) {
+          throw new DomainRefusal(409, `status ${change.status} cannot follow ${current}`);
+        }
+        await writePlanStatus(tx, change.id, change.status, now().toISOString());
+        return { payload: { op: 'status', id: change.id } };
+      }
       if (change.op === 'delete') {
         const deleted = await deletePlans(tx, [change.id]);
         if (deleted.length === 0) throw new DomainRefusal(404, 'Flight plan not found');

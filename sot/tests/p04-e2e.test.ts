@@ -91,7 +91,7 @@ test('a filed plan is streamed as { op, id }, read back, and a duplicate is refu
       const duplicate = await web.send('flight-plans', 'dd1801', { op: 'file', plan: PLAN });
       assert.ok(!duplicate.ok);
       assert.equal(duplicate.status, 409);
-      // crc-sync may read but not send.
+      // crc-sync sends only the plan status: a delete is refused.
       const refused = await crc.send('flight-plans', 'dd1801', { op: 'delete', id: 1 });
       assert.equal(refused.ok ? 0 : refused.status, 403);
     } finally {

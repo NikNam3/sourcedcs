@@ -1,8 +1,8 @@
-// The change pipeline: one change an app sends to one item. The sender check and the validation come first and
-// write nothing; then one transaction takes the topic's next seq, applies the change, records its event and
-// audit row, and trims the topic's events to the last EVENTS_KEPT. A domain may refuse inside that transaction by
-// throwing a DomainRefusal: it rolls back and the sender gets its 404 or 409, unlogged. A database error propagates
-// to the caller.
+// The change pipeline: one change an app sends to one item. The sender check, the validation and, for an item with
+// per-operation senders, the op's sender check (op-senders.ts) come first and write nothing; then one transaction
+// takes the topic's next seq, applies the change, records its event and audit row, and trims the topic's events to
+// the last EVENTS_KEPT. A domain may refuse inside that transaction by throwing a DomainRefusal: it rolls back and
+// the sender gets its 404 or 409, unlogged. A database error propagates to the caller.
 // Only after the commit is the change published to the stream hub; a failing publish is logged and the send still
 // succeeds (it is committed, and a stream that missed it sees the gap on its next change or reconnect).
 
@@ -10,6 +10,7 @@ import type { Actor } from './auth/actor.ts';
 import { canSend } from './auth/senders.ts';
 import type { Db } from './db/db.ts';
 import { DomainRefusal } from './domain-refusal.ts';
+import { opRefusal } from './domains/op-senders.ts';
 import { topicOf, type ApplyOutcome, type ItemDef } from './domains/registry.ts';
 import { describeError } from './error-log.ts';
 import type { Hub } from './stream/hub.ts';
@@ -38,6 +39,8 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
   const checked = args.def.validate(args.body);
   if (!checked.ok) return { status: 400, error: 'invalid body', detail: checked.detail };
   const { value } = checked;
+  const refused = opRefusal(args.def, topic, args.app, value);
+  if (refused !== null) return { status: 403, error: refused };
 
   try {
     const recorded = await recordChange(db, {

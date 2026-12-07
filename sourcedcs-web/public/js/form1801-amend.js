@@ -24,8 +24,10 @@ function fpl1801IsOwnPlan(plan) {
   return Boolean(user && plan.submittedBy && plan.submittedBy.sub === user.sub);
 }
 
+/* AMEND only on the pilot's own plan while it is still `submitted`: once crc-sync
+   has activated, closed, cancelled or purged it, the plan is no longer the pilot's to change. */
 function fpl1801AmendButtonHTML(plan) {
-  if (!fpl1801IsOwnPlan(plan)) return '';
+  if (!fpl1801IsOwnPlan(plan) || plan.status !== 'submitted') return '';
   return '<button class="btn btn-ghost" style="font-size:9px;padding:4px 10px" ' +
     'onclick="event.stopPropagation();fpl1801AmendPlan(' + plan.id + ')">AMEND</button>';
 }

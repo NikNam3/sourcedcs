@@ -63,10 +63,10 @@ function refusal(def: ItemDef, p: Record<string, unknown>): string {
   return checked.detail;
 }
 
-test('the domain is flight-plans, item dd1801, sent by sourcedcs-web only', () => {
+test('the domain is flight-plans, item dd1801, sent by sourcedcs-web and crc-sync', () => {
   const domain = createFlightPlansDomain({ now: () => NOW });
   assert.equal(domain.name, 'flight-plans');
-  assert.deepEqual([...(domain.items.dd1801?.senders ?? [])], ['sourcedcs-web']);
+  assert.deepEqual([...(domain.items.dd1801?.senders ?? [])], ['sourcedcs-web', 'crc-sync']);
 });
 
 test('file then read', () =>
