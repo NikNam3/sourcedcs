@@ -92,8 +92,10 @@ function answerStep(s, step, ctx) {
     .filter(r => isOpen(r) && r.to === hat && (step.on === undefined || r.subjectId === step.on))
     .sort((a, b) => compareIds(a.id, b.id));
   if (open.length === 0) return refuse('REQUEST_CLOSED', { detail: `no open request to ${hat}` });
+  // "last" names the one open request; with two, a walk could pass on the wrong one (final review 3 #8)
+  if (open.length > 1) fail(`answer: ${open.length} open requests to ${hat} (${open.map(r => r.id).join(', ')}); name the flight with "on"`);
   return apply(s.world, { source: 'controller', hat, sessionHats: [...step.as], answer: step.answer,
-    requestId: open[open.length - 1].id, args: structuredClone(step.args ?? {}) }, ctx);
+    requestId: open[0].id, args: structuredClone(step.args ?? {}) }, ctx);
 }
 
 function eventStep(s, step, ctx) {

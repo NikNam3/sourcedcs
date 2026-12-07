@@ -102,6 +102,26 @@ test('self-coordination: a request to another hat of the session is granted when
   assert.equal(fc.item.hat, 'GC');
 });
 
+test('self-coordination through the system: one session holding the tower and the release owner asks nobody (DES §11; ADR 0174 SELF)', () => {
+  const ctx = engineCtx({ releaseSwitch: () => 'REQUIRED' });
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'LC' }], surface: ['TAXIING', { taxiRoute: ['A'] }],
+    clearance: ['CLEARED', { asFiled: true }], plan: ['ACTIVE'] } });
+  // LC and AP in one session: row 12's release request (from the system, to AP) is granted in the HS item
+  const hs = step(w0, entry(w0, ['LC', 'AP'], 'f1', 'surface', 'holdShort', { runwayEnd: 'LTAG/05' }), ctx);
+  factIs(hs.world, 'f1', 'clearance', 'RELEASED', { release: 'REL' });
+  const [req] = Object.values(hs.world.requests);
+  assert.deepStrictEqual([req.from, req.to, req.state], ['system', 'AP', 'GRANTED']);
+  assert.equal(hs.item.hat, 'LC');
+  // LC alone: the request stays open to AP
+  const alone = step(w0, entry(w0, 'LC', 'f1', 'surface', 'holdShort', { runwayEnd: 'LTAG/05' }), ctx);
+  factIs(alone.world, 'f1', 'clearance', 'HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/05' });
+  assert.equal(onlyOpen(alone.world).to, 'AP');
+  // a world event's request: no session entered it, so AP is asked
+  const ev = step(w0, event('f1', 'surface', 'holdShort', { runwayEnd: 'LTAG/05' }), ctx);
+  factIs(ev.world, 'f1', 'clearance', 'HOLD_FOR_RELEASE');
+  assert.equal(onlyOpen(ev.world).from, 'system');
+});
+
 test('stale after an effect (Review Focus 1, DES §5.1): LC typed against surface v3, the go-around made it v4', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'LC' }],

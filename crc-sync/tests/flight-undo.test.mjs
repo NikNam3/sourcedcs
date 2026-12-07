@@ -130,3 +130,42 @@ test('undo of an answer reopens the request and restores what the grant changed 
   assert.equal(req.basedOnVersion, 3);
   factIs(step(un.world, answer('LC', req.id), ctx).world, 'f1', 'control', 'HELD', { holder: 'LC' });
 });
+
+// Final review 3 #1: a later change the item's refs do not see supersedes the undo too (DES §5.1 life, §5.4; H95).
+test('a later offer on a record the split made: undo of the split is UNDO_SUPERSEDED (DES §5.4)', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] }, f2: { control: ['HELD', { holder: 'AP' }] } });
+  const join = step(w0, relEntry(w0, 'AP', 'f1', 'formation', 'join', { members: ['f2'], type: 'STANDARD' }), ctx);
+  const [formation] = Object.values(join.world.relations);
+  const split = step(join.world, relEntry(join.world, 'AP', 'f1', 'formation', 'split', { members: ['f2'] }, formation.id), ctx);
+  const made = split.item.changes.find(c => c.ref.type === 'record' && c.from === null).ref.subjectId;
+  const fc = step(split.world, entry(split.world, 'AP', made, 'frequency', 'send', { position: 'LC', mode: 'CONTACT' }), ctx);
+  assert.equal(onlyOpen(fc.world).subjectId, made);
+  const got = undoRefused(fc.world, split.item, 'AP', ctx, 'UNDO_SUPERSEDED');
+  assert.match(got.detail, /request .* names what the undo removes/);
+});
+
+test('a later offer opened on a picked-up control: undo of the pickup is UNDO_SUPERSEDED (DES §5.4, M16)', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: { surface: ['AIRBORNE'] } });
+  const pu = step(w0, entry(w0, 'AP', 'f1', 'control', 'take'), ctx);
+  factIs(pu.world, 'f1', 'control', 'HELD', { holder: 'AP' });
+  const fc = step(pu.world, entry(pu.world, 'AP', 'f1', 'frequency', 'send', { position: 'LC', mode: 'CONTACT' }), ctx);
+  assert.equal(onlyOpen(fc.world).basedOnVersion, pu.world.flights.f1.facts.control.version);
+  const got = undoRefused(fc.world, pu.item, 'AP', ctx, 'UNDO_SUPERSEDED');
+  assert.match(got.detail, /open on what the item left/);
+  // withdrawn, the offer no longer stands on it: the pickup undoes
+  const wd = step(fc.world, answer('AP', onlyOpen(fc.world).id, 'withdraw'), ctx);
+  factIs(undoStep(wd.world, pu.item, 'AP', ctx).world, 'f1', 'control', 'NONE');
+});
+
+test('a heading on a flight that joined since: undo is UNDO_SUPERSEDED, nothing written on the ended record (DES §5.1 life, H215)', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] },
+    f2: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] } });
+  const fh = step(w0, entry(w0, 'AP', 'f2', 'lateral', 'heading', { heading: 90 }), ctx);
+  const join = step(fh.world, relEntry(fh.world, 'AP', 'f1', 'formation', 'join', { members: ['f2'], type: 'STANDARD' }), ctx);
+  assert.equal(join.world.flights.f2.life.state, 'ENDED');
+  const got = undoRefused(join.world, fh.item, 'AP', ctx, 'UNDO_SUPERSEDED');
+  assert.match(got.detail, /flight f2 ended since/);
+});

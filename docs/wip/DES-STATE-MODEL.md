@@ -544,7 +544,7 @@ H142, H144, kept by H212). The openAIP round keeps both rules.
 - History is the list of entries (who, hat, fact, from → to, cause); struck-through values on the strip come from it;
   the audit log is the same list.
 - **Undo** = the inverse of the controller's own last entry on that flight, **with all its effects** (one history
-  item, §5.3), refused when a later entry of anyone touched any fact it changed (fact versions) or when the transition has no inverse (an event). Versions never go backwards: an undo writes the old content with a new version (H226). Replaces ADR 0100's
+  item, §5.3), refused when a later entry of anyone touched any fact it changed (fact versions) or when the transition has no inverse (an event). A later change the item's facts do not show supersedes it too: a request or relation that names a record or relation the undo would remove, an open request based on a fact the undo would write, or a record that ended since. The undo's result then runs steps 7 and 8 (§5.3, §5.4). Picking the "last" entry is the store's job (stage 2); the engine's undo checks only supersession. Versions never go backwards: an undo writes the old content with a new version (H226). Replaces ADR 0100's
   per-action undo; keeps its rule that undo never voids another controller's later change (H95).
 - Popups: Esc and an outside click **cancel**, commit closes; nothing commits on blur.
 
@@ -629,7 +629,10 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
   side effect); anyone controlling one of them may split.
   Undoing a join reopens the ended records.
 - **Self-coordination:** a request whose target is another hat of the proposer's own session is granted at once and
-  written to history as such (ADR 0174's "no extra click", H196). Nobody is asked.
+  written to history as such (ADR 0174's "no extra click", H196). Nobody is asked. That holds too for a request the
+  system opens for a controller's entry to a hat of that controller's session: a session holding the tower and the
+  release owner gets the release in the item that reaches the runway queue (ADR 0174 §4 (1), SELF). A world event's
+  request is asked as usual.
 
 ## 11b. Left to the builder
 

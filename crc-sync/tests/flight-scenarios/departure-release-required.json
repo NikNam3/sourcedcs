@@ -1,15 +1,18 @@
 {
   "name": "departure-release-required",
-  "note": "Runway end LTAG/05's switch is REQUIRED: the flight in the runway queue holds for release and the release owner (AP) is asked (4-3-4 b, H202). AP holds it with an expected delay, then releases it with a void time (4-3-4 a, c, f); the void time passes on the ground (4-3-4 f note: the clearance stays) and a new release lifts it.",
-  "cites": ["TBL 2-3-11", "H214", "H205", "3-7-2", "4-3-4 b", "H202", "4-3-4 b 2", "3-9-4", "4-3-4 f", "4-3-4 f note"],
+  "note": "Runway end LTAG/05's switch is REQUIRED: the flight in the runway queue holds for release and the release owner (AP) is asked (4-3-4 b, H202). AP holds it with an expected delay, then releases it with a void time (4-3-4 a, c, f); the void time passes on the ground (4-3-4 f note: the clearance stays) and a new release lifts it. A session that holds the tower and the release owner (LC and AP) asks nobody: the release is granted in the item that reaches the queue (ADR 0174, SELF; DES §11 self-coordination).",
+  "cites": ["DES §11", "TBL 2-3-11", "H214", "H205", "3-7-2", "4-3-4 b", "H202", "4-3-4 b 2", "3-9-4", "4-3-4 f", "4-3-4 f note"],
   "facility": "incirlik-example",
   "now": "12:00:00",
-  "fixture": { "departureField": { "F1": "LTAG" }, "releaseSwitch": { "LTAG/05": "REQUIRED" } },
+  "fixture": { "departureField": { "F1": "LTAG", "F2": "LTAG" }, "releaseSwitch": { "LTAG/05": "REQUIRED" } },
   "flights": [
     { "id": "F1", "callsign": "VIPER21", "aircraft": { "type": "F16", "wake": "L", "military": true },
-      "rules": "IFR", "control": "CD", "surface": "PARKED" }
+      "rules": "IFR", "control": "CD", "surface": "PARKED" },
+    { "id": "F2", "callsign": "VIPER31", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "surface": "PARKED",
+      "facts": { "surface": ["TAXIING", { "taxiRoute": ["A"] }], "clearance": ["CLEARED", { "asFiled": true }], "plan": ["ACTIVE"] } }
   ],
-  "track": { "F1": { "airborne": false, "altFt": 200, "aglFt": 0 } },
+  "track": { "F1": { "airborne": false, "altFt": 200, "aglFt": 0 }, "F2": { "airborne": false, "altFt": 200, "aglFt": 0 } },
   "steps": [
     { "cite": "TBL 2-3-11", "as": ["CD"], "on": "F1", "enter": "CAF", "expect": { "F1.clearance": "CLEARED" } },
     { "cite": "H214", "as": ["CD"], "on": "F1", "enter": "FC GC" },
@@ -57,6 +60,11 @@
 
     { "cite": "4-3-4 f note", "note": "a new release lifts it",
       "at": "12:12:00", "as": ["AP"], "on": "F1", "enter": "REL V1220",
-      "expect": { "F1.clearance": ["RELEASED", { "asFiled": true, "voidAt": 44400000 }] } }
+      "expect": { "F1.clearance": ["RELEASED", { "asFiled": true, "voidAt": 44400000 }] } },
+
+    { "cite": "DES §11", "note": "LC and AP in one session: reaching the queue holds for release and the system's request to AP is granted at once, one item; nobody is asked",
+      "at": "12:13:00", "as": ["LC", "AP"], "on": "F2", "enter": "HS 05",
+      "expect": { "F2.surface": ["HOLDING_SHORT", { "runwayEnd": "LTAG/05" }], "F2.clearance": ["RELEASED", { "release": "REL" }],
+                  "F2.request.clearance": ["GRANTED", { "from": "system", "to": "AP" }] } }
   ]
 }

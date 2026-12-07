@@ -6,7 +6,11 @@
 //                    hat's
 //   UNDO_SUPERSEDED  anything the item changed is no longer as the item left it (a later entry of anyone, H95): every
 //                    change's current value must equal its `to`, the whole snapshot (a fact's version included), and
-//                    nothing is restored, not even the untouched part
+//                    nothing is restored, not even the untouched part. A later change the item's refs do not see
+//                    supersedes it too (final review 3 #1; DES §5.1 life, §5.4): a request or relation outside the item
+//                    that names a record or relation the undo would remove; an open request outside the item based on
+//                    a fact or relation the undo would write (it was opened on what the item left); a fact of a record
+//                    that ended since (only the item's own ending is undone)
 // Otherwise every change's `from` comes back: a fact or life as it was (a JOINED member reopens), a relation, request
 // or record the item made is removed. The new item's cause is `{ undo: item.id }`; its changes go from the item's `to`
 // to what undo wrote.
@@ -14,11 +18,15 @@
 // version + 1, so a version number always names one content and an entry based on the undone version is STALE_FACT.
 // An open request the undo brings back is re-based on the new version of the fact or relation it restored, since that
 // version holds the content the request was based on.
+// Then steps 7 and 8 run on what undo wrote (settle.js, as recheck does): a trigger the restored facts meet moves
+// control, in the same new item.
 
-const { refuse } = require('../refusal.js');
+const { refuse, isRefusal } = require('../refusal.js');
 const { sameValues } = require('../facts/values-check.js');
-const { readRef, writeRef, keyOf } = require('./world.js');
+const { readRef, writeRef, keyOf, changesOf } = require('./world.js');
 const { versionOf } = require('./step.js');
+const { settle } = require('./settle.js');
+const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase } = require('../requests.js');
 
 const VERSIONED = ['fact', 'relation'];
@@ -31,19 +39,47 @@ const basisOf = (req) => (req.relation ? keyOf({ type: 'relation', id: req.relat
 
 const name = (ref) => [ref.type, ref.subjectId ?? ref.id, ref.fact].filter(Boolean).join(' ');
 
+/** The flights a relation names as parties. */
+const flightsOf = (rel) => rel.parties.filter(p => typeof p.flightId === 'string').map(p => p.flightId);
+
+/** A later change outside the item that the undo would contradict (see the head), as a detail, or null. */
+function laterChange(world, item) {
+  const inItem = new Set(item.changes.map(c => keyOf(c.ref)));
+  const removed = item.changes.filter(c => c.from === null);
+  const goneFlights = new Set(removed.filter(c => c.ref.type === 'record').map(c => c.ref.subjectId));
+  const goneRelations = new Set(removed.filter(c => c.ref.type === 'relation').map(c => c.ref.id));
+  const written = new Set(item.changes.filter(c => c.from !== null && VERSIONED.includes(c.ref.type)).map(c => keyOf(c.ref)));
+  for (const req of Object.values(world.requests)) {
+    if (inItem.has(keyOf({ type: 'request', id: req.id }))) continue;
+    if (goneFlights.has(req.subjectId) || (req.relation && goneRelations.has(req.relation.id))) return `request ${req.id} names what the undo removes`;
+    if (isOpen(req) && written.has(basisOf(req))) return `request ${req.id} is open on what the item left`;
+  }
+  for (const rel of Object.values(world.relations)) {
+    if (inItem.has(keyOf({ type: 'relation', id: rel.id }))) continue;
+    if (flightsOf(rel).some(id => goneFlights.has(id))) return `relation ${rel.id} names a record the undo removes`;
+  }
+  const endedHere = new Set(item.changes.filter(c => c.ref.type === 'life').map(c => c.ref.subjectId));
+  const ended = item.changes.find(c => c.ref.type === 'fact' && !endedHere.has(c.ref.subjectId)
+    && Object.hasOwn(world.flights, c.ref.subjectId) && world.flights[c.ref.subjectId].life.state === 'ENDED');
+  return ended ? `flight ${ended.ref.subjectId} ended since` : null;
+}
+
 /**
  * @param {object} world
  * @param {object} item a history item apply() answered
  * @param {string} hat the Position asking
- * @param {{ now: number, nextId: (prefix: string) => string }} ctx
+ * @param {object} ctx the engine's ctx (lookups for the triggers, now, nextId)
+ * @param {{ effectsOf?: Function }} deps replaces `effectsOf` (the tests' throwaway rows), as in apply
  * @returns {{ world, item } | { refusal }}
  */
-function undo(world, item, hat, ctx) {
+function undo(world, item, hat, ctx, deps = {}) {
   if (!item || item.source !== 'controller' || typeof hat !== 'string' || item.hat !== hat) {
     return refuse('NOT_UNDOABLE', { detail: item && item.source !== 'controller' ? `a ${item.source} item` : `not ${hat}'s` });
   }
   const moved = item.changes.find(c => !sameValues(readRef(world, c.ref), c.to));
   if (moved) return refuse('UNDO_SUPERSEDED', { detail: `${name(moved.ref)} changed since ${item.id}` });
+  const later = laterChange(world, item);
+  if (later) return refuse('UNDO_SUPERSEDED', { detail: `${later} (since ${item.id})` });
   const written = item.changes.map(c => ({ ...c, value: restored(c) }));
   let next = world;
   for (const c of [...written].reverse()) next = writeRef(next, c.ref, c.value);
@@ -53,8 +89,12 @@ function undo(world, item, hat, ctx) {
     c.value = rebase(c.value, versionOf(next, c.value));
     next = writeRef(next, c.ref, c.value);
   }
-  const changes = written.map(({ ref, to, value }) => ({ ref, from: to, to: value }));
-  return { world: next, item: { id: ctx.nextId('h'), at: ctx.now, source: 'controller', hat, cause: { undo: item.id }, changes } };
+  const draft = { world: next, changes: written.map(({ ref, to, value }) => ({ key: keyOf(ref), ref, from: to, to: value })) };
+  const env = { ctx, top: { source: 'controller', hat }, effectsOf: deps.effectsOf ?? shippedEffects };
+  const settled = settle(draft, env, []);
+  if (isRefusal(settled)) return settled;
+  return { world: settled.world,
+    item: { id: ctx.nextId('h'), at: ctx.now, source: 'controller', hat, cause: { undo: item.id }, changes: changesOf(settled) } };
 }
 
 module.exports = { undo };

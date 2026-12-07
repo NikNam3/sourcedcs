@@ -7,8 +7,9 @@ rulings H193–H214 and the supervisor's rulings of the build H215–H229 (`docs
 rework").
 **Supersedes** (DES §10): ADR 0100 (undo per action) by DES §7; ADR 0101 and ADR 0122 (control) by the `control`
 fact and H199, their invariants kept; ADR 0146 (the VFR strip type) by `rules` + `vfrService`, the H174/H175 face and
-handoff rules kept; ADR 0172 §4 (topology) by DES §6.4; the parts of ADR 0174 (the release) that are not kept: its
-answer set, the per-end switch, the moment the request opens and H189/H190 stay; the state list of every strip-type
+handoff rules kept; ADR 0172 §4 (topology) by DES §6.4; ADR 0174 (the release) except its answer set, the per-end
+switch, the moment the request opens, its SELF release (a session holding the tower and the release owner asks
+nobody, DES §11 self-coordination) and H189/H190, which stay; the state list of every strip-type
 ADR (for example 0008, 0023, 0087); ARCH-D7 (hand copies under parity tests) by H197. ADR 0110 (hat offers) stays as
 behaviour. Each takes effect at stage 5, when the old model is cut.
 
@@ -38,7 +39,7 @@ whose frequency it is on, who holds control.
    route is only the offer, and the frequency changes at X's accept (H214).
 5. **Relations** (point-out, MARSA, formation, visual separation, follow, airspace participation) are small machines
    with N parties and a clean end (H203, H212). A relation whose request closes without a grant ends (H216).
-6. **Authority is one pure function**, `may(hat, subject, entry)` (DES §5.6). It holds no list of its own: each fact
+6. **Authority is one pure function**, `may(input, subject, world, ctx)` (DES §5.6). It holds no list of its own: each fact
    and relation declares its writer rule. A grammar never refuses on authority (H221).
 7. **The server decides, the client displays** (H197). The grammar is data the field descriptions carry (DES §5.7):
    built in stage 1 as tokens, sent to the client in stage 2.
