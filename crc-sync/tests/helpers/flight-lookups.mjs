@@ -2,12 +2,17 @@
 // example of docs/wip/DES-STATE-MODEL.md §6.4. Positions OPS CD GC LC AP PAR, each its own role, all staffed, all
 // working the one field LTAG (towered; movement area GC, runways LC; runway ends LTAG/05 and LTAG/23, release owner AP
 // on both, switch AUTO); the transfer routes exactly as §6.4 lists them; daylight DAY; no track (null), no flight
-// inside an airspace, no plan posting target, no departure field; OPS and CD may make a flight (mayCreate). Anything unknown answers null, false or [], never a
-// guess. The answers are questions.md Q3's (binding); runwayEnds, positionsWithRole and departureField are Q3/Q13/Q27's.
+// inside an airspace, no plan posting target; OPS and CD may make a flight (mayCreate); every Position is of the Facility
+// INCIRLIK (facilityOf, STATE-MODEL-PLAN-S2 Task 5). departureField(flightId) is null unless `over.world` is given: then
+// the surface's reading of the flight in that world (facts/surface-field.js surfaceDepartureField, questions.md Q26: the
+// on-ground end's field, then `departedFrom`; the fixture has no filed plans). Anything unknown answers null, false or
+// [], never a guess. The answers are questions.md Q3's (binding); runwayEnds, positionsWithRole and departureField are
+// Q3/Q13/Q27's.
 //
-// fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`. Two keys of `over` are
+// fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`. Three keys of `over` are
 // data, not members: `fixes` adds fixes isFix knows; `roles` replaces the Position -> role map (and with it isPosition,
-// roleOf, staffed, fieldsOf and positionsWithRole), e.g. `{ ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST }`.
+// roleOf, staffed, fieldsOf, facilityOf and positionsWithRole), e.g. `{ ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST }`;
+// `world` (a world, or a function answering one) is what departureField reads.
 // twoFieldLookups(over) is that facility with a second towered field LTAN (STATE-MODEL-PLAN-S2 P1, S11): runway ends
 // LTAN/05 and LTAN/23, its own tower Position PAR_TWR (role LC) working LTAN only and owning its runways and movement
 // area, release owner AP, switch AUTO; every Incirlik Position keeps LTAG. `over` as fixtureLookups' (`roles` adds to
@@ -22,6 +27,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { ROLES } = require('../../src/efsp/authority/roles.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
+const { surfaceDepartureField } = require('../../src/flight/facts/surface-field.js');
 
 export const INCIRLIK_POSITIONS = Object.freeze(['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
 /** Position -> role; at Incirlik each Position's role is spelled like its id (roles.js). */
@@ -29,6 +35,7 @@ export const INCIRLIK_ROLES = Object.freeze({
   OPS: ROLES.OPS, CD: ROLES.CD, GC: ROLES.GC, LC: ROLES.LC, AP: ROLES.AP, PAR: ROLES.PAR,
 });
 export const INCIRLIK_FIELD = 'LTAG';
+export const INCIRLIK_FACILITY = 'INCIRLIK';
 export const INCIRLIK_RUNWAY_ENDS = Object.freeze(['LTAG/05', 'LTAG/23']);
 export const INCIRLIK_FIXES = Object.freeze(['TARSU', 'KEMER', 'MANAZ']);
 
@@ -49,9 +56,13 @@ const isField = (id) => id === INCIRLIK_FIELD;
 
 /** The Lookups of the Incirlik example, `over` replacing any member. */
 export function fixtureLookups(over = {}) {
-  const { fixes = [], roles = INCIRLIK_ROLES, ...members } = over;
+  const { fixes = [], roles = INCIRLIK_ROLES, world = null, ...members } = over;
   const isPos = (id) => typeof id === 'string' && Object.hasOwn(roles, id);
-  return {
+  const flightIn = (id) => {
+    const w = typeof world === 'function' ? world() : world;
+    return w && typeof id === 'string' && Object.hasOwn(w.flights, id) ? w.flights[id] : null;
+  };
+  const self = {
     isPosition: (id) => isPos(id),
     roleOf: (id) => (isPos(id) ? roles[id] : null),
     positionsWithRole: (role) => Object.keys(roles).filter(p => roles[p] === role),
@@ -60,7 +71,7 @@ export function fixtureLookups(over = {}) {
     isFix: (name) => INCIRLIK_FIXES.includes(name) || fixes.includes(name),
     fieldOf: (end) => (isEnd(end) ? INCIRLIK_FIELD : null),
     runwayEnds: (end) => (isEnd(end) ? [...INCIRLIK_RUNWAY_ENDS] : []),
-    departureField: () => null,
+    departureField: (id) => (flightIn(id) ? surfaceDepartureField(flightIn(id).facts.surface, self) : null),
     towered: (field) => (isField(field) ? true : null),     // null: a field it does not know (handoff, Lookups)
     fieldsOf: (id) => (isPos(id) ? [INCIRLIK_FIELD] : []),
     runwayOwner: (field) => (isField(field) ? 'LC' : null),
@@ -73,8 +84,10 @@ export function fixtureLookups(over = {}) {
     track: () => null,
     inAirspace: () => false,
     mayCreate: (id) => id === 'OPS' || id === 'CD',        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
+    facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),
     ...members,
   };
+  return self;
 }
 
 export const LTAN_FIELD = 'LTAN';
@@ -99,7 +112,7 @@ export function twoFieldLookups(over = {}) {
     releaseOwner: (end) => (ltanEnd(end) || isEnd(end) ? 'AP' : null),
     releaseSwitch: (end) => (ltanEnd(end) || isEnd(end) ? 'AUTO' : null),
   };
-  const members = Object.fromEntries(Object.entries(rest).filter(([k]) => k !== 'fixes'));
+  const members = Object.fromEntries(Object.entries(rest).filter(([k]) => k !== 'fixes' && k !== 'world'));
   return { ...base, ...two, ...members };
 }
 

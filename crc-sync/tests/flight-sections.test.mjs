@@ -1,0 +1,97 @@
+// The section of a flight at a Position (STATE-MODEL-PLAN-S2 Task 5; docs/wip/DES-STATE-MODEL.md §6.1, H198;
+// questions.md Q25, Q26, Q28). Sections are the Incirlik fixture file's (OPS, CD outbound; GC outbound, inbound; LC
+// outbound grouped by runway end, inbound; AP inbound, outbound, transit; PAR inbound). Rows: [name (cite), world setup,
+// Position, the Section or null]. departureField reads the row's world (the fixture lookups' `world`, Q26).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { engineWorld, engineCtx } from './helpers/flight-engine-world.mjs';
+import { deepFreeze } from './helpers/flight-kit.mjs';
+import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
+
+const require = createRequire(import.meta.url);
+const { sectionOf } = require('../src/flight/sections.js');
+const { base } = require('../src/flight/facts/surface-values.js');
+
+const FILE = JSON.parse(readFileSync(new URL('./fixtures/facility-s2/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
+const SECTIONS = FILE.sections;
+const S = (over = {}) => base(over);
+const R_LC_AP = { from: 'LC', to: 'AP', flow: 'outbound', controlAt: 'AIRBORNE', frequency: 'contact', release: true };
+const R_AP_LC = { from: 'AP', to: 'LC', flow: 'inbound', controlAt: 'CHECK_IN', frequency: 'contact' };
+const sec = (section, sortKey, group = null, dimmed = false) => ({ section, group, sortKey, dimmed });
+const cleared = (values) => ['CLEARED', { route: ['KEMER'], ...values }];
+const offerTo = (to, route) => ({ id: 'r1', subjectId: 'f1', fact: 'control', state: 'OPEN', from: route.from, to, restrictions: null,
+  basedOnVersion: 0, transition: { kind: 'agree', args: { receiving: { position: to }, route, trigger: route.controlAt } } });
+const CTR_ROLES = { roles: { ...INCIRLIK_ROLES, CTR: 'CTR' }, facilityOf: (p) => (p === 'CTR' ? 'CENTER' : (p in INCIRLIK_ROLES ? 'INCIRLIK' : null)) };
+
+const ROWS = [
+  // outbound
+  ['3-7-2: a departure holding short at GC', { f1: { surface: ['HOLDING_SHORT', S({ runwayEnd: 'LTAG/23', holdShort: ['LTAG/23'] })],
+    control: ['HELD', { holder: 'GC' }] } }, 'GC', sec('outbound', '02:000000001')],
+  ['3-9-4: LC outbound, grouped by its runway end', { f1: { surface: ['LUAW', S({ runwayEnd: 'LTAG/23' })], control: ['HELD', { holder: 'LC' }] } },
+    'LC', sec('outbound', '03:000000001', 'LTAG/23')],
+  ['Ruling (lane B): a flight made by hand at CD, no field read, is outbound where it stands', { f1: { control: ['HELD', { holder: 'CD' }] } },
+    'CD', sec('outbound', '00:000000001')],
+  ['Q26: a departure without a plan stays outbound after takeoff (departedFrom)', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })],
+    control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('outbound', '05:000000001')],
+  ['Q26: handed to AP inside the Facility: still outbound at AP', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })],
+    control: ['HELD', { holder: 'AP', movedVia: R_LC_AP }] } }, 'AP', sec('outbound', '05:000000001')],
+  ['DES §6.1, Q25: the old holder while the transfer is agreed, dimmed', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })],
+    control: ['TRANSFER_AGREED', { holder: 'LC', receiving: { position: 'AP' }, route: R_LC_AP, trigger: 'AIRBORNE' }] } },
+  'LC', sec('outbound', '05:000000001', null, true)],
+  // inbound
+  ['4-8-1: an arrival offered to LC, cleared to LTAG', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ limit: 'LTAG', destination: 'LTAG' }),
+    control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'LC' }, route: R_AP_LC, trigger: 'CHECK_IN' }] } },
+  'LC', sec('inbound', '01:000000001')],
+  ['3-10-5: cleared to land at LC comes first', { f1: { surface: ['CLEARED_TO_LAND', S({ runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' })],
+    control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('inbound', '00:000000001')],
+  ['3-10-5: landed at LTAG is inbound, not a departure off its runway end', { f1: { surface: ['LANDED', S({ runwayEnd: 'LTAG/05',
+    landingType: 'FULL_STOP' })], control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('inbound', '02:000000001')],
+  ['AIM 4-3-18: taxiing in after landing at GC', { f1: { surface: ['TAXIING', S({ taxiRoute: ['C'], afterLanding: true })],
+    clearance: cleared({ destination: 'LTAG' }), control: ['HELD', { holder: 'GC' }] } }, 'GC', sec('inbound', '03:000000001')],
+  ['DES §6.1: a VFR arrival offered to LC, no field read: the route\'s flow', { f1: { surface: ['AIRBORNE', S()], control: ['HELD', { holder: 'AP' }] },
+    requests: [offerTo('LC', R_AP_LC)] }, 'LC', sec('inbound', '01:000000001')],
+  ['4-8-1: on an approach to LTAG/05 at PAR', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], lateral: ['APPROACH_CLEARED',
+    { approach: { type: 'PAR', runwayEnd: 'LTAG/05', straightIn: true } }], control: ['HELD', { holder: 'PAR' }] } }, 'PAR', sec('inbound', '01:000000001')],
+  // transit
+  ['DES §6.1: an overflight at AP', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ limit: 'KEMER', destination: 'LTAF' }),
+    control: ['HELD', { holder: 'AP' }] } }, 'AP', sec('transit', '00:000000001')],
+  // not shown
+  ['DES §6.1: OPS lists no inbound', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }), control: ['HELD', { holder: 'AP' }] } },
+    'OPS', null],
+  ['DES §6.1: LC lists no transit', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ limit: 'KEMER', destination: 'LTAF' }),
+    control: ['HELD', { holder: 'AP' }] } }, 'LC', null],
+  ['DES §5.1 life: an ENDED flight', { f1: { control: ['HELD', { holder: 'CD' }] }, ended: ['f1'] }, 'CD', null],
+];
+
+test('sections at a Position (DES §6.1)', () => {
+  for (const [name, setup, position, want] of ROWS) {
+    const w = deepFreeze(engineWorld(setup));
+    const ctx = engineCtx({ world: w });
+    assert.deepStrictEqual(sectionOf(w, 'f1', position, ctx, SECTIONS[position]), want, name);
+  }
+});
+
+test('handed off out of the Facility: no longer outbound (DES §6.1); a place, an unknown id and no list answer null', () => {
+  const w = deepFreeze(engineWorld({ f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], control: ['HELD', { holder: 'CTR' }] } }));
+  const ctx = engineCtx({ ...CTR_ROLES, world: w });
+  assert.deepStrictEqual(sectionOf(w, 'f1', 'AP', ctx, SECTIONS.AP), sec('transit', '00:000000001'));
+  assert.equal(sectionOf(w, 'f9', 'AP', ctx, SECTIONS.AP), null);
+  assert.equal(sectionOf(w, 'R-7201', 'AP', ctx, SECTIONS.AP), null);
+  assert.equal(sectionOf(w, 'f1', 'AP', ctx, []), null);
+});
+
+test('sortKey: phase rank, then the id number zero-padded (Q28): f2 before f10', () => {
+  const w0 = engineWorld({ f2: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], control: ['HELD', { holder: 'LC' }] } });
+  const w = deepFreeze({ ...w0, flights: { ...w0.flights, f10: { ...w0.flights.f2, id: 'f10' } } });
+  const ctx = engineCtx({ world: w });
+  const keys = ['f10', 'f2'].map(id => sectionOf(w, id, 'LC', ctx, SECTIONS.LC).sortKey);
+  assert.deepStrictEqual(keys, ['05:000000010', '05:000000002']);
+  assert.deepStrictEqual([...keys].sort(), ['05:000000002', '05:000000010']);
+  // a state the outbound order does not name ranks after the named ones (Ruling (lane B))
+  // (an arrival for LTAG lined up at another field: LUAW, rank 6 + its index 3 in the surface states)
+  const away = deepFreeze(engineWorld({ f1: { surface: ['LUAW', S({ runwayEnd: 'LTAN/05' })], clearance: cleared({ destination: 'LTAG' }),
+    control: ['HELD', { holder: 'AP' }] } }));
+  assert.deepStrictEqual(sectionOf(away, 'f1', 'AP', engineCtx({ world: away }), SECTIONS.AP), sec('inbound', '09:000000001'));
+});

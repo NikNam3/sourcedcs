@@ -32,4 +32,16 @@ function otherFieldProblem(surface, args, lookups) {
   return other === undefined ? null : `on the ground at ${own}, not ${other} (S11)`;
 }
 
-module.exports = { otherFieldProblem };
+/**
+ * @param {{ state, values }|null|undefined} surface the flight's surface fact
+ * @param {object} lookups
+ * @returns {string|null} the field the surface says the flight departs or departed from (see the head)
+ */
+function surfaceDepartureField(surface, lookups) {
+  if (!surface) return null;
+  const v = surface.values;
+  if (GROUND.includes(surface.state)) return typeof v.runwayEnd === 'string' ? lookups.fieldOf(v.runwayEnd) ?? null : null;
+  return typeof v.departedFrom === 'string' && v.departedFrom ? v.departedFrom : null;
+}
+
+module.exports = { otherFieldProblem, surfaceDepartureField };

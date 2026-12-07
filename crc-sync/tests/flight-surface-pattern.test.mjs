@@ -17,7 +17,7 @@ const patternGrammar = require('../src/flight/grammar/pattern.js');
 const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
 
 const S = (over = {}) => ({ runwayEnd: null, intersection: null, taxiRoute: null, holdShort: [], landingType: null,
-  continue: false, restrictedLowApproach: false, before: null, afterLanding: false, ...over });
+  continue: false, restrictedLowApproach: false, before: null, afterLanding: false, departedFrom: null, ...over });
 const E05 = 'LTAG/05';
 const E23 = 'LTAG/23';
 const WORLD = { source: 'world' };
@@ -102,22 +102,28 @@ test('surface transitions', (t) => factTable(t, surface, [
   ['3-9-11 (back to holding short)', ['CLEARED_FOR_TAKEOFF', S({ runwayEnd: E05, before: 'HOLDING_SHORT' })], 'cancelTakeoff', { field: 'LTAG' },
     ['HOLDING_SHORT', S({ runwayEnd: E05 })]],
   ['3-9-11 (no takeoff clearance to cancel)', ['LUAW', S({ runwayEnd: E05 })], 'cancelTakeoff', {}, 'BAD_TRANSITION'],
-  // airborne
-  ['DES §5.2 surface', ['CLEARED_FOR_TAKEOFF', S({ runwayEnd: E05, before: 'LUAW' })], 'airborne', {}, ['AIRBORNE', S()]],
-  ['3-8-2 (touch-and-go: the arrival is a departure again)', ['LANDED', S({ runwayEnd: E05, landingType: 'TOUCH_AND_GO' })], 'airborne', {},
-    ['AIRBORNE', S()]],
+  // airborne (departedFrom: the field of the end it left, questions.md Q26)
+  ['DES §5.2 surface; Q26', ['CLEARED_FOR_TAKEOFF', S({ runwayEnd: E05, before: 'LUAW' })], 'airborne', {}, ['AIRBORNE', S({ departedFrom: 'LTAG' })]],
+  ['3-8-2 (touch-and-go: the arrival is a departure again); Q26', ['LANDED', S({ runwayEnd: E05, landingType: 'TOUCH_AND_GO' })], 'airborne', {},
+    ['AIRBORNE', S({ departedFrom: 'LTAG' })]],
   ['3-8-2 (a full stop does not take off again)', ['LANDED', S({ runwayEnd: E05, landingType: 'FULL_STOP' })], 'airborne', {}, 'BAD_TRANSITION'],
   ['P/CG GO AROUND (go-around off a landing clearance; Q15)', ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'FULL_STOP' })], 'airborne', {},
     ['AIRBORNE', S()]],
+  ['P/CG GO AROUND; Q26 (it never touched down: departedFrom kept)', ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'FULL_STOP',
+    departedFrom: 'LTAG' })], 'airborne', {}, ['AIRBORNE', S({ departedFrom: 'LTAG' })]],
   ['DES §5.2 surface (a controller keeps the sequence: not from taxiing; Q14)', ['TAXIING', S({ taxiRoute: ['A'] })], 'airborne', {}, 'BAD_TRANSITION'],
   ['DES §5.2 surface ("AIRBORNE E (track)": the world from any ground state; Q14)', ['TAXIING', S({ taxiRoute: ['A'] })], 'airborne', {},
     ['AIRBORNE', S()], WORLD],
   ['DES §5.2 surface (the world: a full stop that took off; Q14)', ['LANDED', S({ runwayEnd: E05, landingType: 'FULL_STOP' })], 'airborne', {},
-    ['AIRBORNE', S()], WORLD],
+    ['AIRBORNE', S({ departedFrom: 'LTAG' })], WORLD],
+  ['DES §5.2 surface; Q26 (the world, off a hold short)', ['HOLDING_SHORT', S({ runwayEnd: E23 })], 'airborne', {},
+    ['AIRBORNE', S({ departedFrom: 'LTAG' })], WORLD],
   ['DES §5.2 surface (already airborne)', ['AIRBORNE', S()], 'airborne', {}, 'BAD_TRANSITION', WORLD],
   // land
   ['3-10-5, 3-8-1, TBL 2-3-11 L', ['AIRBORNE', S()], 'land', { runwayEnd: E05, landingType: 'FULL_STOP' },
     ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'FULL_STOP' })]],
+  ['3-10-5; Q26 (departedFrom kept)', ['AIRBORNE', S({ departedFrom: 'LTAG' })], 'land', { runwayEnd: E05, landingType: 'TOUCH_AND_GO' },
+    ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'TOUCH_AND_GO', departedFrom: 'LTAG' })]],
   ['3-10-5 (after "continue": the clearance clears it)', ['AIRBORNE', S({ runwayEnd: E05, continue: true })], 'land', { runwayEnd: E05, landingType: 'OPTION' },
     ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'OPTION', continue: false })]],
   ['3-10-10 (altitude-restricted low approach)', ['AIRBORNE', S()], 'land', { runwayEnd: E23, landingType: 'LOW_APPROACH', restrictedLowApproach: true },
@@ -130,10 +136,12 @@ test('surface transitions', (t) => factTable(t, surface, [
   // continue
   ['3-10-5, 3-9-4 (no safety logic: landing clearance withheld)', ['AIRBORNE', S()], 'continue', { runwayEnd: E05 },
     ['AIRBORNE', S({ runwayEnd: E05, continue: true })]],
+  ['3-10-5; Q26 (departedFrom kept)', ['AIRBORNE', S({ departedFrom: 'LTAG' })], 'continue', { runwayEnd: E05 },
+    ['AIRBORNE', S({ runwayEnd: E05, continue: true, departedFrom: 'LTAG' })]],
   ['3-10-5 (not once cleared to land)', ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'FULL_STOP' })], 'continue', { runwayEnd: E05 }, 'BAD_TRANSITION'],
   // landed
-  ['3-10-5, 3-8-2', ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'TOUCH_AND_GO' })], 'landed', {},
-    ['LANDED', S({ runwayEnd: E05, landingType: 'TOUCH_AND_GO' })]],
+  ['3-10-5, 3-8-2; Q26 (landed clears departedFrom)', ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'TOUCH_AND_GO',
+    departedFrom: 'LTAG' })], 'landed', {}, ['LANDED', S({ runwayEnd: E05, landingType: 'TOUCH_AND_GO' })]],
   ['3-10-5 (a controller keeps the sequence: not without a landing clearance; Q14)', ['AIRBORNE', S()], 'landed', {}, 'BAD_TRANSITION'],
   ['DES §5.2 surface ("LANDED E/C": the world lands without a clearance; Q14)', ['AIRBORNE', S({ runwayEnd: E05, continue: true })], 'landed', {},
     ['LANDED', S({ runwayEnd: E05 })], WORLD],
@@ -252,3 +260,29 @@ test('pattern grammar', (t) => grammarTable(t, patternGrammar, [
   ['P/CG GO AROUND, 3-8-1; H221 (M10)', 'GA', { kind: 'goAround', args: {} }, { hat: 'XYZ' }],
   ['3-8-1 (a sequence of ten and more)', '#12', { kind: 'sequence', args: { seq: 12, field: 'LTAG' } }],
 ], { hat: 'LC' }));
+
+test('departedFrom is stored only airborne or cleared to land, as a field name (Q26; DES §5.9)', () => {
+  const check = surface.persist.check;
+  assert.equal(check({ state: 'AIRBORNE', values: S({ departedFrom: 'LTAG' }) }), null);
+  assert.equal(check({ state: 'CLEARED_TO_LAND', values: S({ runwayEnd: E05, landingType: 'FULL_STOP', departedFrom: 'LTAG' }) }), null);
+  assert.equal(check({ state: 'AIRBORNE', values: S() }), null);
+  assert.match(check({ state: 'LANDED', values: S({ runwayEnd: E05, landingType: 'FULL_STOP', departedFrom: 'LTAG' }) }), /departedFrom/);
+  assert.match(check({ state: 'TAXIING', values: S({ departedFrom: 'LTAG' }) }), /departedFrom/);
+  assert.match(check({ state: 'AIRBORNE', values: S({ departedFrom: '' }) }), /departedFrom/);
+  const { departedFrom, ...old } = S();
+  assert.ok(check({ state: 'AIRBORNE', values: old }), 'a value missing is refused (strict read)');
+});
+
+test('departureField\'s surface half (Q26): the on-ground end\'s field, then departedFrom; the fixture reads its world', () => {
+  const { surfaceDepartureField } = require('../src/flight/facts/surface-field.js');
+  const l = fixtureLookups();
+  assert.equal(surfaceDepartureField({ state: 'HOLDING_SHORT', values: S({ runwayEnd: E23 }) }, l), 'LTAG');
+  assert.equal(surfaceDepartureField({ state: 'PARKED', values: S() }, l), null);
+  assert.equal(surfaceDepartureField({ state: 'AIRBORNE', values: S({ departedFrom: 'LTAG' }) }, l), 'LTAG');
+  assert.equal(surfaceDepartureField({ state: 'AIRBORNE', values: S({ runwayEnd: E05, continue: true }) }, l), null);
+  assert.equal(surfaceDepartureField(null, l), null);
+  const world = { flights: { F1: { facts: { surface: { state: 'AIRBORNE', values: S({ departedFrom: 'LTAG' }), version: 1 } } } } };
+  assert.equal(fixtureLookups({ world }).departureField('F1'), 'LTAG');
+  assert.equal(fixtureLookups({ world: () => world }).departureField('F2'), null);
+  assert.equal(l.departureField('F1'), null);
+});

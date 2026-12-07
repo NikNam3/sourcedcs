@@ -199,6 +199,23 @@ test('end by another Position while held is NOT_WRITER by the holder; with contr
   refused(engineWorld({ ended: ['f1'] }), end('AP', 'f1'), ctx, 'SUBJECT_ENDED');
 });
 
+test('with control NONE a Position the flight is visible to may end it; anyone else NOT_WRITER (DES §5.1 "dropped by hand"; Q11 a)', () => {
+  const ctx = engineCtx();
+  // nobody holds control; LC is a party through the frequency (2-1-17), AP through an open request to it (DES §5.4)
+  const w0 = engineWorld({ f1: { frequency: ['ON_FREQUENCY', { position: 'LC', mode: 'CONTACT' }] } });
+  const got = step(w0, end('LC', 'f1'), ctx);
+  assert.deepStrictEqual(got.world.flights.f1.life, { state: 'ENDED', reason: 'DROPPED' });
+  assert.equal(refused(w0, end('OPS', 'f1'), ctx, 'NOT_WRITER').by, 'LC');
+  const asked = engineWorld({ f1: { frequency: ['ON_FREQUENCY', { position: 'LC', mode: 'CONTACT' }] },
+    requests: [{ id: 'r9', subjectId: 'f1', fact: 'clearance', transition: { kind: 'released', args: {} }, from: 'system', to: 'AP',
+      restrictions: null, state: 'OPEN', basedOnVersion: 0 }] });
+  assert.deepStrictEqual(refused(asked, end('OPS', 'f1'), ctx, 'NOT_WRITER').candidates, ['AP', 'LC']);
+  const byAp = step(asked, end('AP', 'f1'), ctx);
+  assert.equal(byAp.world.requests.r9.state, 'WITHDRAWN');
+  // a flight nobody is a party of
+  refused(w0, end('LC', 'f2'), ctx, 'NOBODY_HOLDS_CONTROL');
+});
+
 test('the world ends a record with its reasons; PURGED moves the plan FILED -> PURGED in the same item (Q15; AIM 5-1-13)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { plan: ['FILED', { planRef: 'dd1801/7' }] } });

@@ -8,9 +8,10 @@
 //               Facility is a party any more", Task 10); effect PARKED (row 29: landed and parked, Q42 b). JOINED stays
 //               row 19's. Any other: BAD_ARGS.
 //   who         a controller's end: the hat is one the session holds (UNKNOWN_POSITION) and holds control of the flight
-//               (HELD, or TRANSFER_AGREED before the move: Q11, the agreement is not the receiver's yet); control NONE
-//               is NOBODY_HOLDS_CONTROL. Stage 2 ships end-by-holder only: an end by a Position the flight is visible
-//               to while control is NONE (DES §5.1) waits for Task 5's visibility (Q11 a).
+//               (HELD, or TRANSFER_AGREED before the move: Q11, the agreement is not the receiver's yet). With control
+//               NONE any Position the flight is visible to may end it (DES §5.1 "dropped by hand"; Q11 a, Task 5:
+//               visibility.js seesFlight); anyone else is NOT_WRITER naming the parties, and a flight with no party at
+//               all is NOBODY_HOLDS_CONTROL.
 //   PURGED      only a FILED plan purges (AIM 5-1-13: a plan never activated); the plan fact moves FILED -> PURGED in
 //               the same item (Q15), so the outbox sees the change. Otherwise BAD_TRANSITION.
 // endDerived(world, subjectId, reason) is the end as effect rows (effects/index.js Derived), in this order: every open
@@ -28,6 +29,7 @@ const { firstFlight, relationInput, input } = require('../effects/kit.js');
 const { subjectOf } = require('./step.js');
 const { draftOf } = require('./world.js');
 const { runDerived } = require('./derive.js');
+const { partiesOf, seesFlight } = require('../visibility.js');
 
 const REASONS = Object.freeze({
   controller: Object.freeze(['DROPPED']),
@@ -65,13 +67,15 @@ function endDerived(world, subjectId, reason) {
 }
 
 /** Who may end it (see the head), or null. */
-function enderProblem(input, flight, ctx) {
+function enderProblem(world, input, flight, ctx) {
   if (input.source !== 'controller') return null;
   const hat = hatProblem(input, ctx.lookups);
   if (hat) return hat;
   const c = flight.facts.control;
-  if (c.state === 'NONE') return refuse('NOBODY_HOLDS_CONTROL', { detail: flight.id });
-  return c.values.holder === input.hat ? null : notWriter([c.values.holder]);
+  if (c.state !== 'NONE') return c.values.holder === input.hat ? null : notWriter([c.values.holder]);
+  if (seesFlight(world, flight.id, input.hat, ctx)) return null;
+  const parties = partiesOf(world, flight.id, ctx);
+  return parties.length ? notWriter(parties) : refuse('NOBODY_HOLDS_CONTROL', { detail: flight.id });
 }
 
 /**
@@ -90,7 +94,7 @@ function viaEnd(world, input, env) {
   if (subject.kind !== 'flight') return refuse('UNKNOWN_SUBJECT', { detail: `${subjectId} is not a flight` });
   const allowed = Object.hasOwn(REASONS, input.source) && input.source !== 'effect' ? REASONS[input.source] : [];
   if (!allowed.includes(reason)) return refuse('BAD_ARGS', { detail: `a ${input.source} does not end a record ${reason}` });
-  const no = enderProblem(input, subject, env.ctx);
+  const no = enderProblem(world, input, subject, env.ctx);
   if (no) return no;
   if (reason === 'PURGED' && subject.facts.plan.state !== 'FILED') {
     return refuse('BAD_TRANSITION', { detail: `PURGED with the plan ${subject.facts.plan.state} (AIM 5-1-13: never activated)` });
