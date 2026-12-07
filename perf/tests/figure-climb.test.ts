@@ -153,17 +153,18 @@ describe('climb to the ceiling against a typed altitude (Review Focus 5)', () =>
   test('a typed altitude whose upper line does not reach the GW is OutOfChart on altitude, never gross_weight', () => {
     // B3-4 sheet 1 at 26,000 lb: the 45 line reaches it (it ends at about 28,500 lb), the 50 line ends at about
     // 22,500 lb. At 40,000 lb the 35 line is the highest that reaches it (the 40 line ends at about 36,200 lb).
-    const error = outOf(milFuel(at({ grossWeightLb: 26000, altitudeFt: 47000 })), 'B3-4.sh1', 'altitude');
+    // DI 0, whose cruise ceiling lies above those lines; a lower ceiling ends the range first (figure-climb-edges).
+    const error = outOf(milFuel(at({ grossWeightLb: 26000, altitudeFt: 47000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
     assert.equal(error.value, 47);
     assert.deepEqual(error.drawnRange, [0, 45]);
-    const heavy = outOf(milFuel(at({ grossWeightLb: 40000, altitudeFt: 37000 })), 'B3-4.sh1', 'altitude');
+    const heavy = outOf(milFuel(at({ grossWeightLb: 40000, altitudeFt: 37000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
     assert.deepEqual(heavy.drawnRange, [0, 35]);
   });
 
   test('an altitude above every line is OutOfChart on altitude, up to the highest line at that GW', () => {
-    const light = outOf(milFuel(at({ grossWeightLb: 21000, altitudeFt: 55000 })), 'B3-4.sh1', 'altitude');
+    const light = outOf(milFuel(at({ grossWeightLb: 21000, altitudeFt: 55000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
     assert.deepEqual(light.drawnRange, [0, 50]);
-    const below = outOf(milFuel(at({ altitudeFt: -1000 })), 'B3-4.sh1', 'altitude');
+    const below = outOf(milFuel(at({ altitudeFt: -1000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
     assert.deepEqual(below.drawnRange, [0, 40]);
   });
 

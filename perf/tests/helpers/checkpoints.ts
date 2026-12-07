@@ -3,7 +3,8 @@
  * values a person read off the printed page, each with the tolerance of that reading. The file name is the spec id;
  * each file is a non-empty list of checkpoints in the format below, and any other key, a missing key or a
  * non-finite number throws naming the file. A checkpoint carries exactly one tolerance: `tolerance_kias` (step 1's
- * files, in kt) or `tolerance` (absolute, in the unit of the expected key).
+ * files, in kt) or `tolerance` (absolute, in the unit of the expected key; 0 for a cell of a printed table, read
+ * exactly).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -73,8 +74,9 @@ function checkpointOf(value: unknown, where: string): Checkpoint {
   exactKeys(value, [...KEYS, toleranceKey], where);
   const { source, read_by: readBy, date } = value;
   const tolerance = value[toleranceKey];
-  if (!isFiniteNumber(tolerance) || tolerance <= 0) {
-    throw new Error(`${where}: ${toleranceKey} is not a positive finite number`);
+  const positive = toleranceKey === 'tolerance_kias';
+  if (!isFiniteNumber(tolerance) || tolerance < 0 || (positive && tolerance === 0)) {
+    throw new Error(`${where}: ${toleranceKey} is not a ${positive ? 'positive finite number' : 'finite number >= 0'}`);
   }
   if (source !== 'hand') throw new Error(`${where}: source is not hand`);
   if (typeof readBy !== 'string' || readBy.trim() === '')

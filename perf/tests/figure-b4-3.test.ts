@@ -176,15 +176,23 @@ describe('Review Focus 1: GW past a weight-limited end, between two DI tables', 
 
 describe('Review Focus 2 and ruling Q9: blanks', () => {
   test('a KTAS below Vmin at a heavy GW is OutOfChart on true_airspeed, never extrapolated (8,000 ft DI 50)', () => {
+    // The Vmin-Vmax envelope (review I1) refuses it first, naming the envelope at that GW.
     const i = { altitudeFt: 8000, dragIndex: 50, tempDeviationC: 0, trueAirspeedKt: 180 };
     for (const grossWeightLb of [39000, 40000, 41000]) {
-      assertOutOfChart(atSpeed({ ...i, grossWeightLb }).fuelFlow, 'true_airspeed', null);
+      const r = atSpeed({ ...i, grossWeightLb }).fuelFlow;
+      assertOutOfChart(r, 'true_airspeed');
+      assert.ok(!r.ok && r.error.drawnRange !== null && r.error.drawnRange[0] > 180, JSON.stringify(r));
     }
     valueOf(atSpeed({ ...i, grossWeightLb: 38000 }).fuelFlow);
   });
 
-  test('a KTAS outside 180-660 is OutOfChart on true_airspeed', () => {
-    assertOutOfChart(atSpeed({ ...SAMPLE, trueAirspeedKt: 170 }).fuelFlow, 'true_airspeed', [180, 660]);
+  test('a KTAS below 180 is OutOfChart on true_airspeed, the Vmin-Vmax envelope its range (a blank Vmin is 180)', () => {
+    const vmin = cell('alt30000.di0.vmin.true_airspeed', { gross_weight: 20 });
+    const vmax = cell('alt30000.di0.vmax.true_airspeed', { gross_weight: 20 });
+    assertOutOfChart(atSpeed({ ...SAMPLE, trueAirspeedKt: 170 }).fuelFlow, 'true_airspeed', [vmin, vmax]);
+    const seaLevel = { altitudeFt: 0, dragIndex: 0, grossWeightLb: 20000, tempDeviationC: 0, trueAirspeedKt: 170 };
+    const slVmax = cell('alt0.di0.vmax.true_airspeed', { gross_weight: 20 });
+    assertOutOfChart(atSpeed(seaLevel).fuelFlow, 'true_airspeed', [180, slVmax]);
   });
 
   test('a GW in leading blank columns is OutOfChart on gross_weight, [first, last filled] (sea level DI 350)', () => {

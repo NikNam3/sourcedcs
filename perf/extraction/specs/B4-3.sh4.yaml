@@ -3,6 +3,11 @@
 # the first MIL row is vmin.fuel_flow, VMIN vmin.true_airspeed, the second MIL row vmax.fuel_flow, VMAX
 # vmax.true_airspeed, the MAX ENDURANCE and MAX RANGE pairs max_endurance.* and max_range.* (Q7). Blank, ---
 # and ---- cells are null (Q6); a row with no number has null factors.
+# Physics guards (mid-plan review M6): the fuel flow rises with GW (tolerance 30 lb/h); along GW the Vmin,
+# maximum endurance and maximum range rows rise and the Vmax rows fall. The steps printed against that
+# over all 91 tables: maximum range KTAS 3 kt, Vmax KTAS 1 kt, Vmax MIL fuel flow 3 lb/h, so tolerances
+# 4, 2 and 4 (a step must be under the tolerance); maximum endurance KTAS repeats a value (tolerance 1:
+# no fall); the others none (strictly).
 id: B4-3.sh4
 figure: B4-3
 sheet: 4
@@ -30,21 +35,21 @@ panels:
         rises_along: gross_weight
         tolerance: 30   # lb/h: the largest printed fall along GW is 25 (sea level DI 300, 540 KTAS), ruling Q6
       - {id: alt0.di200.fuel_flow_factor, value: &factor {name: factor, unit: ''}, rows: ktas, keys: [*ktas, &dev {name: temperature_deviation, unit: °C, columns: [minus20, plus20], values: [-20, 20]}]}
-      - {id: alt0.di200.vmin.fuel_flow, value: *ff, rows: vmin_mil, keys: [*gw]}
+      - {id: alt0.di200.vmin.fuel_flow, value: *ff, rows: vmin_mil, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di200.vmin.fuel_flow_factor, value: *factor, rows: vmin_mil, keys: [*dev]}
-      - {id: alt0.di200.vmin.true_airspeed, value: &kt {name: true_airspeed, unit: kt}, rows: vmin, keys: [*gw]}
+      - {id: alt0.di200.vmin.true_airspeed, value: &kt {name: true_airspeed, unit: kt}, rows: vmin, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di200.vmin.true_airspeed_factor, value: *factor, rows: vmin, keys: [*dev]}
-      - {id: alt0.di200.vmax.fuel_flow, value: *ff, rows: vmax_mil, keys: [*gw]}
+      - {id: alt0.di200.vmax.fuel_flow, value: *ff, rows: vmax_mil, keys: [*gw], falls_along: gross_weight, tolerance: 4}
       - {id: alt0.di200.vmax.fuel_flow_factor, value: *factor, rows: vmax_mil, keys: [*dev]}
-      - {id: alt0.di200.vmax.true_airspeed, value: *kt, rows: vmax, keys: [*gw]}
+      - {id: alt0.di200.vmax.true_airspeed, value: *kt, rows: vmax, keys: [*gw], falls_along: gross_weight, tolerance: 2}
       - {id: alt0.di200.vmax.true_airspeed_factor, value: *factor, rows: vmax, keys: [*dev]}
-      - {id: alt0.di200.max_endurance.fuel_flow, value: *ff, rows: max_endurance_fuel_flow, keys: [*gw]}
+      - {id: alt0.di200.max_endurance.fuel_flow, value: *ff, rows: max_endurance_fuel_flow, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di200.max_endurance.fuel_flow_factor, value: *factor, rows: max_endurance_fuel_flow, keys: [*dev]}
-      - {id: alt0.di200.max_endurance.true_airspeed, value: *kt, rows: max_endurance_ktas, keys: [*gw]}
+      - {id: alt0.di200.max_endurance.true_airspeed, value: *kt, rows: max_endurance_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 1}
       - {id: alt0.di200.max_endurance.true_airspeed_factor, value: *factor, rows: max_endurance_ktas, keys: [*dev]}
-      - {id: alt0.di200.max_range.fuel_flow, value: *ff, rows: max_range_fuel_flow, keys: [*gw]}
+      - {id: alt0.di200.max_range.fuel_flow, value: *ff, rows: max_range_fuel_flow, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di200.max_range.fuel_flow_factor, value: *factor, rows: max_range_fuel_flow, keys: [*dev]}
-      - {id: alt0.di200.max_range.true_airspeed, value: *kt, rows: max_range_ktas, keys: [*gw]}
+      - {id: alt0.di200.max_range.true_airspeed, value: *kt, rows: max_range_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 4}
       - {id: alt0.di200.max_range.true_airspeed_factor, value: *factor, rows: max_range_ktas, keys: [*dev]}
   - id: di250
     type: grid_table
@@ -60,19 +65,19 @@ panels:
         rises_along: gross_weight
         tolerance: 30
       - {id: alt0.di250.fuel_flow_factor, value: *factor, rows: ktas, keys: [*ktas, *dev]}
-      - {id: alt0.di250.vmin.fuel_flow, value: *ff, rows: vmin_mil, keys: [*gw]}
+      - {id: alt0.di250.vmin.fuel_flow, value: *ff, rows: vmin_mil, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di250.vmin.fuel_flow_factor, value: *factor, rows: vmin_mil, keys: [*dev]}
-      - {id: alt0.di250.vmin.true_airspeed, value: *kt, rows: vmin, keys: [*gw]}
+      - {id: alt0.di250.vmin.true_airspeed, value: *kt, rows: vmin, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di250.vmin.true_airspeed_factor, value: *factor, rows: vmin, keys: [*dev]}
-      - {id: alt0.di250.vmax.fuel_flow, value: *ff, rows: vmax_mil, keys: [*gw]}
+      - {id: alt0.di250.vmax.fuel_flow, value: *ff, rows: vmax_mil, keys: [*gw], falls_along: gross_weight, tolerance: 4}
       - {id: alt0.di250.vmax.fuel_flow_factor, value: *factor, rows: vmax_mil, keys: [*dev]}
-      - {id: alt0.di250.vmax.true_airspeed, value: *kt, rows: vmax, keys: [*gw]}
+      - {id: alt0.di250.vmax.true_airspeed, value: *kt, rows: vmax, keys: [*gw], falls_along: gross_weight, tolerance: 2}
       - {id: alt0.di250.vmax.true_airspeed_factor, value: *factor, rows: vmax, keys: [*dev]}
-      - {id: alt0.di250.max_endurance.fuel_flow, value: *ff, rows: max_endurance_fuel_flow, keys: [*gw]}
+      - {id: alt0.di250.max_endurance.fuel_flow, value: *ff, rows: max_endurance_fuel_flow, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di250.max_endurance.fuel_flow_factor, value: *factor, rows: max_endurance_fuel_flow, keys: [*dev]}
-      - {id: alt0.di250.max_endurance.true_airspeed, value: *kt, rows: max_endurance_ktas, keys: [*gw]}
+      - {id: alt0.di250.max_endurance.true_airspeed, value: *kt, rows: max_endurance_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 1}
       - {id: alt0.di250.max_endurance.true_airspeed_factor, value: *factor, rows: max_endurance_ktas, keys: [*dev]}
-      - {id: alt0.di250.max_range.fuel_flow, value: *ff, rows: max_range_fuel_flow, keys: [*gw]}
+      - {id: alt0.di250.max_range.fuel_flow, value: *ff, rows: max_range_fuel_flow, keys: [*gw], rises_along: gross_weight}
       - {id: alt0.di250.max_range.fuel_flow_factor, value: *factor, rows: max_range_fuel_flow, keys: [*dev]}
-      - {id: alt0.di250.max_range.true_airspeed, value: *kt, rows: max_range_ktas, keys: [*gw]}
+      - {id: alt0.di250.max_range.true_airspeed, value: *kt, rows: max_range_ktas, keys: [*gw], rises_along: gross_weight, tolerance: 4}
       - {id: alt0.di250.max_range.true_airspeed_factor, value: *factor, rows: max_range_ktas, keys: [*dev]}

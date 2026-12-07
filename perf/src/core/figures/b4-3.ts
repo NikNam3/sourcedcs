@@ -7,15 +7,16 @@
  */
 import { STEPS } from '../ctx.ts';
 import type { Ctx } from '../ctx.ts';
-import { figure, type FigureSet } from '../data/figure-set.ts';
 import type { Grid } from '../data/types.ts';
 import { between, bracket, gridRead, type GridValue } from '../read/grid.ts';
 import { ok, outOfChart, type Read } from '../result.ts';
 
+import type { CruiseIndex, CruiseTable } from './b4-3-index.ts';
+
+export { cruiseIndex, type CruiseIndex, type CruiseTable } from './b4-3-index.ts';
+
 /** The figure the index-level refusals (altitude, drag index) name; a table's own reads name its sheet. */
 const FIGURE = 'B4-3';
-const SHEETS = Array.from({ length: 50 }, (_, n) => `B4-3.sh${String(n + 2)}`);
-const PANEL_ID = /^alt(\d+)\.di(\d+)\.(.+)$/;
 /** Ruling Q10: the factors are printed at these deviations; beyond them is OutOfChart. */
 const FACTOR_DEV_C = 20;
 const FT_PER_CHART_UNIT = 1000;
@@ -28,108 +29,6 @@ export interface CruiseInputs {
   readonly dragIndex: number;
   readonly grossWeightLb: number;
   readonly tempDeviationC: number;
-}
-
-/** One printed table: its grids by name (`fuel_flow`, `max_range.true_airspeed`, ...) and its gross weight span. */
-export interface CruiseTable {
-  readonly figure: string;
-  readonly grids: ReadonlyMap<string, Grid>;
-  /** The first and last gross weight (1000 lb) at which the fuel flow grid has any filled cell. */
-  readonly filledGw: readonly [number, number];
-  /**
-   * Ruling Q8: the table stops at the same gross weight as the sea level table of its drag index, before its header's
-   * last column (DI 0 up to 40,000 ft, DI 50 up to 35,000 ft). Only these reads extrapolate one printed column on.
-   */
-  readonly weightLimited: boolean;
-  /** The highest gross weight a read may take: the next printed column when weight-limited, else the last filled. */
-  readonly topGw: number;
-}
-
-export interface CruiseIndex {
-  /** By altitude in ft, ascending; at each, the tables by drag index, ascending. */
-  readonly levels: ReadonlyMap<number, { readonly tables: ReadonlyMap<number, CruiseTable> }>;
-}
-
-function gwKey(g: Grid): Grid['keys'][number] {
-  const key = g.keys.find((k) => k.name === 'gross_weight');
-  if (key === undefined) throw new Error(`grid "${g.id}" has no gross_weight key`);
-  return key;
-}
-
-/** The gross weights at which `g` has a filled cell, ascending. */
-function filledWeights(g: Grid): number[] {
-  const k = g.keys.findIndex((key) => key.name === 'gross_weight');
-  const values = gwKey(g).values;
-  const stride = g.keys.slice(k + 1).reduce((n, key) => n * key.values.length, 1);
-  return values.filter((_, index) =>
-    g.cells.some((cell, i) => cell !== null && Math.floor(i / stride) % values.length === index),
-  );
-}
-
-function sortedMap<V>(entries: Iterable<[number, V]>): Map<number, V> {
-  return new Map([...entries].sort((a, b) => a[0] - b[0]));
-}
-
-/**
- * The cruise tables of figures B4-3.sh2 to sh51, from their panel ids `alt<ft>.di<n>.<name>`. A missing sheet, an
- * altitude x drag index on two sheets, a table without a fuel flow grid or with no filled cell are data defects and
- * throw.
- */
-export function cruiseIndex(set: FigureSet): CruiseIndex {
-  const raw = new Map<number, Map<number, { figure: string; grids: Map<string, Grid> }>>();
-  for (const id of SHEETS) {
-    const fig = figure(set, id);
-    const mine = new Set<string>();
-    for (const p of fig.panels) {
-      const m = PANEL_ID.exec(p.id);
-      if (m === null || p.type !== 'grid') throw new Error(`${id} panel "${p.id}" is not a B4-3 cruise grid`);
-      const altitudeFt = Number(m[1]);
-      const dragIndex = Number(m[2]);
-      const table = `alt${String(altitudeFt)}.di${String(dragIndex)}`;
-      const level = raw.get(altitudeFt) ?? new Map<number, { figure: string; grids: Map<string, Grid> }>();
-      raw.set(altitudeFt, level);
-      const found = level.get(dragIndex);
-      if (found !== undefined && !mine.has(table)) throw new Error(`${table} is on ${found.figure} and ${id}`);
-      mine.add(table);
-      const entry = found ?? { figure: id, grids: new Map<string, Grid>() };
-      level.set(dragIndex, entry);
-      entry.grids.set(m[3] ?? '', p);
-    }
-  }
-  const lastFilled = (grids: ReadonlyMap<string, Grid>, where: string): { filled: number[]; g: Grid } => {
-    const g = grids.get('fuel_flow');
-    if (g === undefined) throw new Error(`${where} has no fuel_flow grid`);
-    const filled = filledWeights(g);
-    if (filled.length === 0) throw new Error(`${where} fuel_flow has no filled cell`);
-    return { filled, g };
-  };
-  const seaLevel = raw.get(0);
-  const levels = sortedMap(
-    [...raw].map(([altitudeFt, level]) => [
-      altitudeFt,
-      {
-        tables: sortedMap(
-          [...level].map(([dragIndex, { figure: fig, grids }]): [number, CruiseTable] => {
-            const where = `${fig} alt${String(altitudeFt)}.di${String(dragIndex)}`;
-            const { filled, g } = lastFilled(grids, where);
-            const sl = seaLevel?.get(dragIndex);
-            if (sl === undefined) throw new Error(`${where}: no sea level table for drag index ${String(dragIndex)}`);
-            const slLast = lastFilled(sl.grids, `${sl.figure} alt0.di${String(dragIndex)}`).filled.at(-1);
-            const values = gwKey(g).values;
-            const first = filled[0] ?? NaN;
-            const last = filled.at(-1) ?? NaN;
-            const next = values[values.indexOf(last) + 1];
-            const weightLimited = last === slLast && next !== undefined;
-            return [
-              dragIndex,
-              { figure: fig, grids, filledGw: [first, last], weightLimited, topGw: weightLimited ? next : last },
-            ];
-          }),
-        ),
-      },
-    ]),
-  );
-  return { levels };
 }
 
 /** The tables a read interpolates between, with their altitude (1000 ft) and drag index. */
@@ -179,26 +78,26 @@ function cornersOf(idx: CruiseIndex, i: CruiseInputs): Read<Corner[]> {
 
 /**
  * Reads grid `name` of every corner table at `at` (gross weight extrapolated only in a weight-limited table, and only
- * when `at` names it), marks each read after it, and interpolates: drag index at each altitude, then altitude. The
- * first OutOfChart stops the reads and is the result.
+ * when `at` names it), marks each read after it (none with `ctx` null), and interpolates: drag index at each
+ * altitude, then altitude. The first OutOfChart stops the reads and is the result.
  */
 function readCorners(
-  ctx: Ctx,
+  ctx: Ctx | null,
   corners: readonly Corner[],
   i: CruiseInputs,
-  name: string,
+  name: string | ((table: CruiseTable) => Grid),
   at: Readonly<Record<string, number>>,
 ): Read<GridValue> {
   const reads: { corner: Corner; read: Read<GridValue> }[] = [];
   for (const corner of corners) {
     const { table } = corner;
-    const g = table.grids.get(name);
+    const g = typeof name === 'string' ? table.grids.get(name) : name(table);
     if (g === undefined)
-      throw new Error(`${table.figure} has no grid ${name} for drag index ${String(corner.dragIndex)}`);
+      throw new Error(`${table.figure} has no grid ${String(name)} for drag index ${String(corner.dragIndex)}`);
     const opts = table.weightLimited && 'gross_weight' in at ? { extrapolateKey: 'gross_weight' } : {};
     const read = gridRead(g, table.figure, at, opts);
     if (!read.ok) return read;
-    ctx.mark({ kind: 'grid', figure: table.figure, panel: g.id, at, extrapolated: read.value.extrapolated });
+    ctx?.mark({ kind: 'grid', figure: table.figure, panel: g.id, at, extrapolated: read.value.extrapolated });
     reads.push({ corner, read });
   }
   const levels: { at: number; read: Read<GridValue> }[] = [];
@@ -236,10 +135,39 @@ function temperatureFactor(
   return ok(1 + ((f.value.value - 1) * Math.abs(i.tempDeviationC)) / FACTOR_DEV_C);
 }
 
+/** The sheet every corner table is on, else the figure (an interpolation between sheets). */
+function figureOf(corners: readonly Corner[]): string {
+  const sheets = new Set(corners.map((c) => c.table.figure));
+  const [only] = sheets;
+  return sheets.size === 1 && only !== undefined ? only : FIGURE;
+}
+
+/**
+ * The standard-day speed envelope at the read GW (mid-plan review I1, TOLD 2.4): the Vmin row (its blanks, printed
+ * for a Vmin below 180 KTAS, read as 180: `vminFloor`) and `vmax.true_airspeed` of the same corners at the same GW,
+ * extrapolated as the fuel flow read is, and not marked (the path is the fuel flow row). A side the reader still
+ * refuses sets no bound. Every printed fuel flow cell lies inside its column's envelope, and the envelope interpolates
+ * as the cells do, so inside the printed columns this refuses nothing the blanks do not; it is what keeps an
+ * extrapolated read (which has no blanks) inside the speeds the jet can hold.
+ */
+function envelopeRefusal(corners: readonly Corner[], i: CruiseInputs & { readonly trueAirspeedKt: number }) {
+  const at = { gross_weight: i.grossWeightLb / LB_PER_CHART_UNIT };
+  const vmin = readCorners(null, corners, i, (t) => t.vminFloor, at);
+  const vmax = readCorners(null, corners, i, 'vmax.true_airspeed', at);
+  const lo = vmin.ok ? vmin.value.value : undefined;
+  const hi = vmax.ok ? vmax.value.value : undefined;
+  const ktas = i.trueAirspeedKt;
+  if (!((lo !== undefined && ktas < lo) || (hi !== undefined && ktas > hi))) return undefined;
+  const keys = corners[0]?.table.grids.get('fuel_flow')?.keys.find((k) => k.name === 'true_airspeed')?.values ?? [];
+  return outOfChart(figureOf(corners), 'true_airspeed', ktas, [lo ?? keys[0] ?? NaN, hi ?? keys.at(-1) ?? NaN]);
+}
+
 /**
  * Fuel flow at a KTAS: reads `fuel_flow` at (KTAS, GW), rounding point `b4-3.fuel_flow` (lb/h, standard day), then
- * applies the KTAS row's temperature factor (`fuel_flow_factor`, a correction, not a rounding point). A KTAS below
- * Vmin or beyond MIL thrust is the reader's OutOfChart on `true_airspeed` (Review Focus 2).
+ * applies the KTAS row's temperature factor (`fuel_flow_factor`, a correction, not a rounding point). A KTAS outside
+ * the standard-day Vmin-Vmax envelope at the GW is OutOfChart on `true_airspeed` with the envelope as its range, read
+ * first and extrapolated or not (`envelopeRefusal`); a blank cell (below Vmin or beyond MIL thrust inside the printed
+ * columns) is the reader's OutOfChart on `true_airspeed` (Review Focus 2).
  */
 export function cruiseAtSpeed(
   ctx: Ctx,
@@ -248,6 +176,8 @@ export function cruiseAtSpeed(
 ): { fuelFlowLbPerHr: Read<number>; extrapolated: boolean } {
   const corners = cornersOf(idx, i);
   if (!corners.ok) return { fuelFlowLbPerHr: corners, extrapolated: false };
+  const outside = envelopeRefusal(corners.value, i);
+  if (outside !== undefined) return { fuelFlowLbPerHr: outside, extrapolated: false };
   const gw = i.grossWeightLb / LB_PER_CHART_UNIT;
   const std = readCorners(ctx, corners.value, i, 'fuel_flow', { true_airspeed: i.trueAirspeedKt, gross_weight: gw });
   if (!std.ok) return { fuelFlowLbPerHr: std, extrapolated: false };

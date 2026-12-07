@@ -1,0 +1,29 @@
+# Figure B4-5 sheet 2 (Best Cruise Altitude for Short Range Mission, Maximum Range Descent), read by hand off the
+# 300 dpi render of page index 380 (printed page B4-63), never off the extracted data (TOLD 2.6 "Validation"). The
+# sheet is a printed table, so each checkpoint is one printed cell at its own row and column: the best cruise
+# altitude (ft) of a GW and total range row, or one half of a drag index column's "fuel (lb)/descent range (nm)"
+# cell. A printed cell is read exactly: tolerance 0.
+- inputs: {gross_weight_lb: 20000, range_nm: 200, drag_index: 0}
+  expected: {best_altitude_ft: 42000}
+  tolerance: 0
+  source: hand
+  read_by: step 2 plan 1 mid-review fix lane
+  date: 2026-12-07
+- inputs: {gross_weight_lb: 32000, range_nm: 150, drag_index: 100}
+  expected: {fuel_lb: 1309}
+  tolerance: 0
+  source: hand
+  read_by: step 2 plan 1 mid-review fix lane
+  date: 2026-12-07
+- inputs: {gross_weight_lb: 40000, range_nm: 250, drag_index: 250}
+  expected: {fuel_lb: 3052}
+  tolerance: 0
+  source: hand
+  read_by: step 2 plan 1 mid-review fix lane
+  date: 2026-12-07
+- inputs: {gross_weight_lb: 36000, range_nm: 200, drag_index: 50}
+  expected: {descent_range_nm: 49.5}
+  tolerance: 0
+  source: hand
+  read_by: step 2 plan 1 mid-review fix lane
+  date: 2026-12-07
