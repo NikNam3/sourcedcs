@@ -92,9 +92,10 @@ function origin(lower: CurveFamily, figure: string): number {
  * one frame edge (output 0, ruling R-T6-2), but each is extracted on its own, so near SL the curve's value can lie a
  * hair outside the family's lines (B3-4 sheet 2's distance curves start at 0.1989 nm, its lowest INC line at
  * 0.1991 nm). An entry within the edge tolerance (EDGE_TOLERANCE of the family's baseline outputs) beyond the
- * outermost line enters on it; further out it stays, and the reader refuses it.
+ * outermost line enters on it; further out it stays, and the reader refuses it. The descent charts (B6-1, B6-2) enter
+ * their guide lines the same way.
  */
-function entryOf(temp: GuidelinePanel, family: string, value: number): number {
+export function entryOf(temp: GuidelinePanel, family: string, value: number): number {
   const lines = temp.families[family] ?? [];
   const atBaseline = lines.flatMap((line) => {
     const first = line[0]?.[0];
