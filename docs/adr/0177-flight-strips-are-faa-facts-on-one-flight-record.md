@@ -1,4 +1,4 @@
-# 0176: Flight strips are FAA facts on one flight record
+# 0177: Flight strips are FAA facts on one flight record
 
 **Status.** Accepted (2026-12-07; stage 1 built on `sm-s1`; the old model runs until stage 5). [FAA-DERIVED]:
 JO 7110.65BB, AIM, P/CG, JO 7210.3, 14 CFR 73, JO 7400.2, read on faa.gov 2026-12-05/06; the rules that are ours are

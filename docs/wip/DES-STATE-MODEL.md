@@ -1,6 +1,6 @@
 # DES-STATE-MODEL: flight strips as FAA facts (ATC)
 
-Status: **approved by the human 2026-12-06; stage 1 built (sm-s1)** 2026-12-07, ADR 0176. Rulings **H193–H213**,
+Status: **approved by the human 2026-12-06; stage 1 built (sm-s1)** 2026-12-07, ADR 0177. Rulings **H193–H213**,
 and the build's **H214–H229** folded in below (`docs/parallel/decisions.md`). ATC only; carrier and tactical get their
 own machines later and reuse the mechanisms of §5.3–§5.8. Cites corrected during the build are listed in §13.
 
@@ -550,7 +550,7 @@ H142, H144, kept by H212). The openAIP round keeps both rules.
 
 ## 8. Module layout
 
-Stage 1 as built is listed in ADR 0176 ("Module layout"): `effects/` and `engine/` are folders, `scenario/` is
+Stage 1 as built is listed in ADR 0177 ("Module layout"): `effects/` and `engine/` are folders, `scenario/` is
 new, and `options.js`, `sections.js`, `receivers.js`, `alerts/`, `store/` and `wire/` come in stages 2–4.
 
 **crc-sync** (new `src/flight/`, replacing most of `src/efsp/`):
@@ -645,7 +645,7 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
 ## 12. Stages (proposal)
 
 1. **Machines**: `facts/`, `effects`, `requests`, `relations`, `authority`, `grammar`, pure, with FAA-cited tests.
-   **Built** on `sm-s1` (ADR 0176); next: `STATE-MODEL-S2-HANDOFF.md`.
+   **Built** on `sm-s1` (ADR 0177); next: `STATE-MODEL-S2-HANDOFF.md`.
 2. **Store and wire**: flight/relation/request stores, history, versions, options, the new frames; facility file format
    and the rewritten shipped files.
 3. **Client**: generic strip, command line, sections, request chip.

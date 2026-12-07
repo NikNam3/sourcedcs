@@ -8,21 +8,21 @@ needs besides the files it names.
 - **Built** on branch `sm-s1` (worktree `/home/nklx/dev/personal/sourcedcs-sm1`, from `v26-p1` d1404dd0). Nothing
   pushed, nothing merged. `v26-p1` still holds piece 1 (plans post by adaptation, ADR 0175), not merged either.
 - **What it is:** pure machines under `crc-sync/src/flight/`, wired to nothing. The layout, one line per file, is in
-  ADR 0176 ("Module layout"). 13 flight facts, 3 place facts, `separation` computed, 6 relations, requests, `may`,
+  ADR 0177 ("Module layout"). 13 flight facts, 3 place facts, `separation` computed, 6 relations, requests, `may`,
   the effects table (26 rows), the engine (`apply`, `undo`), the grammar router and the scenario runner.
 - **Tests:** `cd crc-sync && nice -n 19 node --import ./tests/helpers/isolate-state.mjs --test tests/flight-*.test.mjs
-  tests/no-position-ids.test.mjs tests/no-require-time-config.test.mjs tests/no-own-sim-time.test.mjs`: 228 pass
+  tests/no-position-ids.test.mjs tests/no-require-time-config.test.mjs tests/no-own-sim-time.test.mjs`: 232 pass
   (2026-12-07). Ten FAA walks in `tests/flight-scenarios/*.json`, none pending. No file in `src/flight/` is over 300
-  lines (the largest, `requests.js`, has 194).
-- **Docs:** ADR 0176 (accepted; the old model runs until stage 5). `DES-STATE-MODEL.md` has the status "stage 1
+  lines (the largest, `fact-kit.js`, has 204).
+- **Docs:** ADR 0177 (accepted; the old model runs until stage 5). `DES-STATE-MODEL.md` has the status "stage 1
   built", the build's rulings folded in and the corrected cites (§13). `docs/parallel/decisions.md` has **H214** (the
   human's) and **H215–H229** (the supervisor's rulings of the build, each with its FAA cite).
 - **Ledger** (not in git, `.superpowers/` is excluded): `sourcedcs-sm1/.superpowers/sdd/STATE-MODEL-PLAN-S1/`:
   `progress.md` (rulings M1–M19 and why), `questions.md` (Q1–Q31, all ruled), `carry.md`, `task-*-report.md`.
-- **Still owed for stage 1:** the end review (the human's rule: one review mid-way, one at the end). It gets the fix
-  commits of the mid review (9de7abc1, 0fdbfac8, 10c79950, dbac83ba) and the deferred list below.
-- **ADR number clash:** branch `perf-step2` also has a `docs/adr/0176-…` (perf tables). Whichever merges second
-  renumbers.
+- **End review done** (2026-12-07, three reviewers): its fixes are on `sm-s1`; what it left for stage 2 is in the
+  list below, marked "final review".
+- **ADR numbers:** ours is **0177** (0175 is v26-p1's filed plans, 0176 is `perf-step2`'s perf tables). The pickups
+  ADR that `V26-PLAN-1B.md` plans as 0176 takes **0178**.
 
 ## What stage 2 needs (DES §12 stage 2)
 
@@ -50,16 +50,16 @@ answers null (or false, or `[]`) for what it does not know; a machine never gues
 | `isFix(name)` | a fix the reference data knows | reference data |
 | `fieldOf(end)`, `runwayEnds(end)` | the field of a runway end; the ends of its runway | facility file fields, runway places |
 | `fieldsOf(position)` | the fields a Position works | facility file |
-| `towered(field)` | true / false, **null for a field it does not know** (effects row 7 relies on it) | facility file (`towered`) |
+| `towered(fieldId)` | `boolean \| null`: true / false, **null for a field it does not know** (effects rows 7 and 12 and the NOT_RELEASED check rely on it) | facility file (`towered`) |
 | `departureField(flight)` | where the flight departs | plan, surface |
 | `runwayOwner(field)`, `movementAreaOwner(field)` | who writes runway and taxi entries | facility file `surface` |
 | `releaseOwner(end)` | the receiver of departures on that end's route | facility file `release` |
 | `releaseSwitch(end)` | AUTO / REQUIRED | the `releaseSwitch` place fact |
 | `planTarget(flight)` | the Position the plan routes to | plan posting (ADR 0175) |
-| `luawRules(field)` | night intersections allowed, points not visible | facility file |
+| `luawRules(runwayEnd)` | `{ nightIntersections, notVisible }` for that end, or null | facility file |
 | `daylight(field, now)` | DAY / NIGHT | `sun.js` with the field's position and the mission date |
 | `track(flightId)` | the correlated track (position, altitude, final distance, turn) | the radar picture |
-| `inAirspace(flightId, area)` | containment | the airspace registry |
+| `inAirspace(flightId, positionId)` | the flight is in the receiving Position's airspace (the IN_AIRSPACE trigger) | the airspace registry |
 
 ## Deferred and noted for stage 2 (from the ledger)
 
@@ -68,7 +68,6 @@ answers null (or false, or `[]`) for what it does not know; a machine never gues
   holding pattern and at or above FL390 without pilot consent: no refusal code yet (`facts/speed.js` head).
 - **Aircraft category**: `FREQ_CHANGE_RESTRICTED` keys on `aircraft.military` only; 4-7-4 is for single-piloted
   turbojets and 3-9-3 b 2 excludes transport and cargo types. Narrow it when `aircraft` gains a category.
-- **GROUND list twice**: `facts/clearance.js` copies `facts/surface.js`'s GROUND (export it from surface).
 - **A world `landed` with no landing clearance** has no landing type or runway end, so effects rows 4 and 6 (radar
   service, plan close; 5-1-9 b) do not fire. Give the event the end, and treat it as a full stop once the track stops
   on the runway.
@@ -89,8 +88,30 @@ answers null (or false, or `[]`) for what it does not know; a machine never gues
 - **Scenario fixtures** must not name records like `nextId`'s output (`f3`).
 - **For the human to check** (supervisor rulings with a cost): H218 (joint use needs the area released to the
   controlling agency; the mid review asked for the human here) and H229's contact-approach exemption.
-- A stale header cite: `facts/emergency.js`'s head comment reads "7700, 7500: 10-2-5, 5-2-4"; its cites table is right
-  (`10-2-5 e; 7700: 5-2-3; 7500: 5-2-5, 10-2-6`).
+- **Picking the entry to undo** (final review 3 #5): DES §7 says the controller's own *last* entry on the flight;
+  `engine/undo.js` undoes any item it is given and checks only supersession. The store picks the last one.
+- **CHOOSE must be answerable** (final review 1 #5): with a hat working two fields and a flight with no
+  `surface.runwayEnd`, `TX …`, `PRK`, `PAT …`, `GA` answer CHOOSE with the fields, and no word takes a field. Add a
+  leading field word (`TX @LTAG A B`) or a CHOOSE answer path on the wire. The same holds for `FLW` and the pattern
+  on a flight with no runway end: an arrival-field lookup would settle most of them.
+- **`attest` is one Position** (final review 2 #7, 5-4-5 b, 5-4-7 a 2): when an agreed receiver and an APPROVED
+  point-out must both approve, no single entry carries both, so the holder cannot change path or altitude. Make
+  `attest` a list, or record approvals per request or relation.
+- **IN_AIRSPACE to an outside agency** (final review 2 #10, H213): never met (no `receiving.position`), so control
+  would be held for good. The facility check refuses `outside` routes with IN_AIRSPACE, or the trigger is defined
+  over the agency's area.
+- **Relation ends without a typed word** (final review 2 #12, DES §5.5): no grammar ends visualSep, follow or a
+  participation (LEFT / RECALLED); an applied visual separation names its responsible Position for good. Add the
+  words, or world ends when a flight lands or leaves.
+- **A split copies the lead's `plan`** (final review 2 #15, Q10, H211): two ACTIVE records carry one plan. Decide
+  whether a leaving element gets the plan or NONE before the SOT write-back exists.
+- **A full-length departure point not visible from the tower** (final review 2 #16, 3-9-4): `luawRules` marks only
+  intersections; add a per-end `departurePointVisible: false` to the facility format.
+- **A missing place fact** (final review 1 #7): a place's facts are checked to fit its kind, but which places carry
+  which facts (a runway end with no `releaseSwitch`) is the facility file's decision; its start-up check refuses a
+  missing one.
+- **Cites in test rows** (final review 1 #12, optional): the table helpers check a cite is non-empty, not that it
+  names a paragraph, an H-ruling or `local`.
 
 ## Later stages (DES §12)
 

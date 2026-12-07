@@ -587,7 +587,7 @@ made it (`human` or `supervisor`), and the lanes affected.
 
 ## State-model rework (2026-12-04/06)
 
-Recorded 2026-12-05 from the session (the rulings lived only in the ledger, the handoff and memory). Old-code ADRs do not bind the rework (H194); the design doc lists what it supersedes. H214–H229 were added 2026-12-07 at the end of stage 1 (ADR 0176): H214 is the human's, H215 on are the supervisor's rulings of the build (M1–M19 in the stage-1 ledger), each with its FAA cite; rulings that only fixed code to match the spec are left out.
+Recorded 2026-12-05 from the session (the rulings lived only in the ledger, the handoff and memory). Old-code ADRs do not bind the rework (H194); the design doc lists what it supersedes. H214–H229 were added 2026-12-07 at the end of stage 1 (ADR 0177): H214 is the human's, H215 on are the supervisor's rulings of the build (M1–M19 in the stage-1 ledger), each with its FAA cite; rulings that only fixed code to match the spec are left out.
 
 | Id | Decision | By | Ref |
 |---|---|---|---|

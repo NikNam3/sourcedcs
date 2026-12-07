@@ -757,17 +757,17 @@ Walks (one file each, every step's cite in `cites`):
 
 ### Task 17: Close the stage — guards, the ADR, the plan's bookkeeping
 
-**Files:** Create `docs/adr/0176-flight-strips-are-faa-facts-on-one-flight-record.md`; Modify
+**Files:** Create `docs/adr/0177-flight-strips-are-faa-facts-on-one-flight-record.md`; Modify
 `docs/wip/DES-STATE-MODEL.md` (status line: "stage 1 built"); Modify `docs/parallel/decisions.md` only if a builder
 question was ruled during the stage.
 
 - [ ] Step 1: Run the whole stage: `cd crc-sync && nice -n 19 node --import ./tests/helpers/isolate-state.mjs --test
   tests/flight-*.test.mjs tests/no-position-ids.test.mjs tests/no-require-time-config.test.mjs
   tests/no-own-sim-time.test.mjs`. Expected: all pass. Then `wc -l src/flight/**/*.js`: no file over 300 lines.
-- [ ] Step 2: Write ADR 0176 (the repo's ADR format, see 0175): decision = DES §5 in a page; **Supersedes** = DES §10's
+- [ ] Step 2: Write ADR 0177 (the repo's ADR format, see 0175): decision = DES §5 in a page; **Supersedes** = DES §10's
   list (0100, 0101/0122 with invariants kept, 0146, 0172 §4, 0174 kept parts, every strip-type ADR's state list,
   ARCH-D7); consequences = stages 2–6. Status "accepted (stage 1 built; the old model runs until stage 5)".
-- [ ] Step 3: Commit `docs(adr): 0176, flight strips are FAA facts on one flight record`.
+- [ ] Step 3: Commit `docs(adr): 0177, flight strips are FAA facts on one flight record`.
 
 ---
 
@@ -782,7 +782,7 @@ question was ruled during the stage.
 
 ## Corrections during the build (2026-12-07)
 
-Stage 1 is built on `sm-s1` (ADR 0176). The builders read the cites on faa.gov (plain `curl`, 2026-12-06); the code
+Stage 1 is built on `sm-s1` (ADR 0177). The builders read the cites on faa.gov (plain `curl`, 2026-12-06); the code
 carries the right ones, and the tables above are left as written. Where a row above differs, the code is right:
 - Task 3 `heading`: **5-6-1, 5-6-2**, not 4-2-7 (ALTRV CLEARANCE).
 - Task 6 `goAround`: **P/CG GO AROUND, 3-8-1**, not AIM 4-3-23 (option approach).
