@@ -53,6 +53,8 @@ const ROWS = [
     withRelations({ x5: form })],
   ['2-1-13; Q24', 'SPLIT VIPER11', { refusal: 'UNKNOWN_SUBJECT', detail: 'VIPER11' }, withRelations({ x5: form })],
   ['2-1-13; Q24', 'SPLIT COBRA21', 'UNKNOWN_SUBJECT'],
+  ['2-1-13; Q24; DES §2 (no first match: two members of one callsign)', 'SPLIT COBRA21', { refusal: 'CHOOSE', candidates: ['f2', 'f3'] },
+    withRelations({ x5: { ...form, values: { ...form.values, members: form.values.members.map(m => ({ ...m, callsign: 'COBRA21' })) } } })],
   ['2-1-13', 'SPLIT', 'BAD_ARGS', withRelations({ x5: form })],
   ['7-2-1 a; local', 'VS COBRA21 T', { relation: 'visualSep', kind: 'apply', args: { traffic: 'f2', by: 'tower' } }],
   ['7-2-1 b; local', 'VS COBRA21 P', { relation: 'visualSep', kind: 'apply', args: { traffic: 'f2', by: 'pilot' } }],
@@ -78,6 +80,8 @@ const ROWS = [
   ['9-3-1; local', 'PART R-7201 PR UA', 'BAD_ARGS'],
   ['9-3-1; local', 'PART R-7201 T T', 'BAD_ARGS'],
   ['9-3-1; local', 'PART R-0000', { refusal: 'UNKNOWN_SUBJECT', detail: 'R-0000' }],
+  ['9-3-1; DES §2 (no first match: two areas whose ids differ only in case)', 'PART R-7201', { refusal: 'CHOOSE', candidates: ['R-7201', 'r-7201'] },
+    { world: (() => { const w = relationWorld(); return { ...w, places: { ...w.places, 'r-7201': { ...w.places['R-7201'], id: 'r-7201' } } }; })() }],
   ['9-3-1; local', 'PART', 'BAD_ARGS'],
 ];
 

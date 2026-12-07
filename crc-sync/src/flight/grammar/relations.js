@@ -27,10 +27,7 @@ const PERMISSION = Object.freeze({ PR: 'PILOT_REPORTED', UA: 'USING_AGENCY', JU:
 /** The ACTIVE flight called `word`: its id, or UNKNOWN_SUBJECT / CHOOSE. */
 function flightCalled(word, world) {
   const cs = up(word);
-  const ids = Object.values(world.flights).filter(f => f.life.state === 'ACTIVE' && up(f.callsign) === cs).map(f => f.id);
-  if (ids.length === 0) return refuse('UNKNOWN_SUBJECT', { detail: cs });
-  if (ids.length > 1) return refuse('CHOOSE', { candidates: ids.sort(compareIds) });
-  return ids[0];
+  return oneOf(Object.values(world.flights).filter(f => f.life.state === 'ACTIVE' && up(f.callsign) === cs).map(f => f.id), cs);
 }
 
 /** Every word a flight id, or the first refusal. */
@@ -44,11 +41,17 @@ function flightsCalled(words, world) {
   return ids;
 }
 
-/** The airspace place with id `word` (case-insensitive), or UNKNOWN_SUBJECT. */
+/** The one of `ids`, or CHOOSE among several, or UNKNOWN_SUBJECT for none (DES §2: no first match; final review 2 #13). */
+function oneOf(ids, word) {
+  if (ids.length === 0) return refuse('UNKNOWN_SUBJECT', { detail: word });
+  if (ids.length > 1) return refuse('CHOOSE', { candidates: [...ids].sort(compareIds) });
+  return ids[0];
+}
+
+/** The airspace place with id `word` (case-insensitive), or UNKNOWN_SUBJECT, or CHOOSE. */
 function areaCalled(word, world) {
   const name = up(word);
-  const hit = Object.values(world.places).find(p => p.placeKind === 'airspace' && up(p.id) === name);
-  return hit ? hit.id : refuse('UNKNOWN_SUBJECT', { detail: name });
+  return oneOf(Object.values(world.places).filter(p => p.placeKind === 'airspace' && up(p.id) === name).map(p => p.id), name);
 }
 
 /** The relations of `kind` in `states` where the strip's flight is a party, in id order. */
@@ -106,9 +109,9 @@ function formationSplit(rest, ctx) {
   if (rest.length === 0) return badArgs('SPLIT <CALLSIGN…>');
   const members = [];
   for (const w of rest) {
-    const m = form.values.members.find(x => up(x.callsign) === w);
-    if (!m) return refuse('UNKNOWN_SUBJECT', { detail: w });
-    members.push(m.flightId);
+    const m = oneOf(form.values.members.filter(x => up(x.callsign) === w).map(x => x.flightId), w);
+    if (isRefusal(m)) return m;
+    members.push(m);
   }
   return entry('formation', 'split', { members }, form.id);
 }
