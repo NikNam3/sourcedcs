@@ -1,0 +1,85 @@
+{
+  "facility": "INCIRLIK",
+  "displayOrder": 1,
+  "positions": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
+  "positionRoles": { "OPS": "OPS", "CD": "CD", "GC": "GC", "LC": "LC", "AP": "AP", "PAR": "PAR" },
+  "sections": {
+    "OPS": ["outbound"],
+    "CD": ["outbound"],
+    "GC": ["outbound", "inbound"],
+    "LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound"],
+    "AP": ["inbound", "outbound", "transit"],
+    "PAR": ["inbound"]
+  },
+  "create": ["OPS", "CD"],
+  "fields": {
+    "LTAG": {
+      "towered": true,
+      "positions": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
+      "surface": { "movementArea": "GC", "runways": "LC" },
+      "runways": [
+        {
+          "id": "05/23",
+          "ends": {
+            "05": {
+              "threshold": { "lat": 36.99382, "lon": 35.41255 },
+              "headingTrue": 52.7,
+              "fafNm": null,
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            },
+            "23": {
+              "threshold": { "lat": 37.01027, "lon": 35.43963 },
+              "headingTrue": 232.7,
+              "fafNm": null,
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "transfers": [
+    { "from": "OPS", "to": "CD", "flow": "outbound" },
+    { "from": "CD", "to": "GC", "flow": "outbound" },
+    { "from": "GC", "to": "LC", "flow": "outbound" },
+    { "from": "LC", "to": "AP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact", "release": true },
+    { "from": "AP", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "AP", "to": "LC", "flow": "inbound", "when": "SFA", "controlAt": { "onFinalNm": 3 }, "frequency": "stays" },
+    { "from": "AP", "to": "PAR", "flow": "inbound", "controlAt": "CHECK_IN" },
+    { "from": "LC", "to": "GC", "flow": "inbound" },
+    { "from": "LC", "to": "AP", "flow": "inbound", "when": "GO_AROUND", "controlAt": "CHECK_IN" }
+  ],
+  "outbound": { "AP": { "released": true, "frequency": "contact" } },
+  "inbound": { "AP": { "controlAt": "CHECK_IN" } },
+  "consolidation": { "CD": ["GC", "LC", "AP"], "GC": ["LC", "AP"], "LC": ["AP"], "PAR": ["AP"] },
+  "positionClasses": {
+    "OPS": "BASOPS", "CD": "MILITARY_ATC", "GC": "MILITARY_ATC", "LC": "MILITARY_ATC", "AP": "MILITARY_ATC",
+    "PAR": "MILITARY_ATC"
+  },
+  "positionLetters": { "OPS": "O", "CD": "D", "GC": "G", "LC": "T", "AP": "A", "PAR": "P" },
+  "positionRadars": {
+    "OPS": [],
+    "CD": [],
+    "GC": [],
+    "LC": [{ "kind": "airport", "airport": "LTAG" }],
+    "AP": [{ "kind": "approach", "airport": "LTAG" }, { "kind": "airport", "airport": "LTAG" }],
+    "PAR": [{ "kind": "approach", "airport": "LTAG" }]
+  },
+  "airportSurfacePositions": ["GC", "LC"],
+  "frequencyOwners": ["LTAG"],
+  "positionServices": {
+    "GC": ["LTAG/GND"],
+    "LC": ["LTAG/TWR"],
+    "AP": ["LTAG/RAPCON"],
+    "PAR": ["LTAG/PAR"],
+    "CD": ["LTAG/CD"],
+    "OPS": ["LTAG/OPS"]
+  },
+  "singleFrequencyApproach": {
+    "pool": {
+      "servicePrefix": "LTAG/SFA-",
+      "uses": { "1": "INITIAL_CONTACT", "2": "ROTATION", "3": "ROTATION", "4": "ROTATION", "5": "SPARE" }
+    }
+  },
+  "modeCIntruder": { "baseAltitudeFt": 500, "reference": "AGL", "inhibitedPositions": [] }
+}

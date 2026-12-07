@@ -1,0 +1,98 @@
+'use strict';
+
+// What no single facility file can judge (STATE-MODEL-PLAN-S2 Task 3; copied and extended from
+// src/efsp/facility-files.js checkAcrossFiles and facility-schema-plans.js checkPlanFieldsAcross). Pure: load.js calls
+// it on every valid file. In order:
+//  - one Facility id, displayOrder and Position id per file (docs/adr/0132 §1)
+//  - a field named by one file (a field's surface owners are one Facility's)
+//  - a frequency owner in one file (docs/adr/0171)
+//  - an outside agency never spelled like a Position of any file (route-pick's knownReceiver asks isPosition first)
+//  - ADR 0175 §1 / DES-V26 §3.1: a plan field received by one file, one "*" catch-all whenever any file receives a field
+//  - Q21: every towered field a file receives plans for has one posting target, the one OPS working it, else the one CD,
+//    so posting never chooses at run time
+
+const { ROLES } = require('../efsp/authority/roles.js');
+const { CATCH_ALL, planFieldsOf } = require('./schema-kept.js');
+
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const refuse = (files, reason) => ({ files, reason });
+
+/** Each value `keysOf(config)` gives is one file's: the first clash, or null. */
+function unique(loaded, keysOf, label) {
+  const at = new Map();
+  for (const { file, config } of loaded) {
+    for (const key of keysOf(config)) {
+      if (at.has(key) && at.get(key) !== file) return refuse([at.get(key), file], `${label(key)} is in both ${at.get(key)} and ${file}`);
+      at.set(key, file);
+    }
+  }
+  return null;
+}
+
+function outsideNames(loaded) {
+  const positionAt = new Map(loaded.flatMap(({ file, config }) => config.positions.map(p => [p, file])));
+  for (const { file, config } of loaded) {
+    for (const [i, r] of config.transfers.entries()) {
+      if (own(r, 'outside') && positionAt.has(r.outside)) {
+        return refuse([file, positionAt.get(r.outside)], `${file} transfers[${i}].outside: ${r.outside} is a Position of ${positionAt.get(r.outside)}, so FC/HO ${r.outside} names the Position`);
+      }
+    }
+  }
+  return null;
+}
+
+function planFieldsAcross(loaded) {
+  const clash = unique(loaded, planFieldsOf, (f) => `planFields ${f === CATCH_ALL ? '"*"' : f}`);
+  if (clash) return clash;
+  const receiver = loaded.find(({ config }) => planFieldsOf(config).some(f => f !== CATCH_ALL));
+  const hasCatchAll = loaded.some(({ config }) => planFieldsOf(config).includes(CATCH_ALL));
+  if (receiver && !hasCatchAll) {
+    const field = planFieldsOf(receiver.config).find(f => f !== CATCH_ALL);
+    return refuse([receiver.file], `planFields ${field} is received by ${receiver.file}, but no facility file names "*": every field no file names needs a catch-all, or a plan could vanish (DES-V26 §3.1)`);
+  }
+  return null;
+}
+
+function postingTargets(loaded) {
+  for (const { file, config } of loaded) {
+    const received = planFieldsOf(config);
+    for (const [id, field] of Object.entries(config.fields)) {
+      if (field.towered !== true || !received.includes(id)) continue;
+      const withRole = (role) => field.positions.filter(p => config.positionRoles[p] === role);
+      const ops = withRole(ROLES.OPS);
+      const cd = withRole(ROLES.CD);
+      if (ops.length === 1 || (ops.length === 0 && cd.length === 1)) continue;
+      const has = ops.length ? `${ops.length} ${ROLES.OPS} (${ops.join(', ')})` : `0 ${ROLES.OPS} and ${cd.length} ${ROLES.CD}${cd.length ? ` (${cd.join(', ')})` : ''}`;
+      return refuse([file], `${file} fields.${id}: plans post to the one ${ROLES.OPS} working it, else the one ${ROLES.CD}; it has ${has} (Q21)`);
+    }
+  }
+  return null;
+}
+
+/**
+ * @param {Array<{file: string, config: object}>} loaded  every discovered file's path and its valid config
+ * @returns {{files: string[], reason: string}|null} null when the set is fine, else the files and the reason
+ */
+function checkAcross(loaded) {
+  return unique(loaded, (c) => [c.facility], (id) => `Facility ${id}`)
+    || unique(loaded, (c) => [c.displayOrder], (n) => `displayOrder ${n}`)
+    || unique(loaded, (c) => c.positions, (p) => `Position ${p}`)
+    || unique(loaded, (c) => Object.keys(c.fields), (f) => `field ${f}`)
+    || frequencyOwners(loaded)
+    || outsideNames(loaded)
+    || planFieldsAcross(loaded)
+    || postingTargets(loaded);
+}
+
+function frequencyOwners(loaded) {
+  const at = new Map();
+  for (const { file, config } of loaded) {
+    for (const owner of config.frequencyOwners || []) {
+      if (at.has(owner)) return refuse([at.get(owner), file], `${owner} is in the frequencyOwners of both ${at.get(owner)} and ${file}: an owner is in one Facility at most`);
+      at.set(owner, file);
+    }
+  }
+  return null;
+}
+
+module.exports = { checkAcross };

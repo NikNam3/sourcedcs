@@ -1,0 +1,112 @@
+'use strict';
+
+// The facility directory (STATE-MODEL-PLAN-S2 Task 3): every question the flight machines (through Task 8's lookups)
+// and the runtime ask the facility files, answered from the loaded, valid files only. Pure. Unknown -> null, [] or
+// false, never a guess, and never a first match: a question with several answers answers a list.
+//
+// A runway end is `<field>/<end>` (LTAG/05), as the machines name it. Answers are copies: a caller cannot change a file.
+// Members:
+//  facilityIds() in displayOrder · facilityOf(pos) · isPosition(pos) · roleOf(pos) · positionsWithRole(role, facilityId?)
+//  (every Facility when none is given, in displayOrder then file order) · positionsOf(facilityId) · sectionsOf(pos) (the
+//  file's list) · consolidationOf(pos) · transfersFrom(pos) · outboundOf(pos) / inboundOf(pos) (the halves, S2) ·
+//  fieldIds() · fieldOf(end) · runwayEnds(end) (every end of the same pavement, Q27) · fieldsOf(pos) (Q16) · towered(field)
+//  (null: not a field) · runwayOwner(field) / movementAreaOwner(field) (null when untowered, Q17) · releaseOwner(end) (the
+//  `to` of the one release route from the field's runway owner, Q19) · luawRules(end) · endGeometry(end) ·
+//  mayCreate(pos) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped as today's modules read them)
+
+const { OPTIONAL_KEPT, REQUIRED_KEPT, planFieldsOf: filePlanFields } = require('./schema-kept.js');
+
+const KEPT_KEYS = Object.freeze(['facility', 'displayOrder', 'positions', 'positionRoles', 'consolidation',
+  ...Object.keys(REQUIRED_KEPT), ...OPTIONAL_KEPT]);
+const copy = (v) => (v === undefined ? undefined : structuredClone(v));
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/** Every end of a checked file, `<field>/<end>` -> { fieldId, pavement: [every end of its runway], end }. */
+function endsOf(config) {
+  const out = new Map();
+  for (const [fieldId, field] of Object.entries(config.fields)) {
+    for (const runway of field.runways) {
+      const names = Object.keys(runway.ends).sort().map(e => `${fieldId}/${e}`);
+      for (const e of Object.keys(runway.ends)) out.set(`${fieldId}/${e}`, { fieldId, pavement: names, end: runway.ends[e] });
+    }
+  }
+  return out;
+}
+
+/**
+ * @param {Array<{config: object}>} files  the valid facility files (load.js's Facility objects, or `{ config }`)
+ */
+function createDirectory(files) {
+  const configs = [...files].map(f => f.config).sort((a, b) => a.displayOrder - b.displayOrder);
+  const byId = new Map(configs.map(c => [c.facility, c]));
+  const facilityAt = new Map();
+  const fieldAt = new Map(); // field id -> { config, field }
+  const endAt = new Map();
+  for (const c of configs) {
+    for (const p of c.positions) facilityAt.set(p, c);
+    for (const [id, field] of Object.entries(c.fields)) fieldAt.set(id, { config: c, field });
+    for (const [end, entry] of endsOf(c)) endAt.set(end, entry);
+  }
+
+  const configOf = (pos) => facilityAt.get(pos) ?? null;
+  const isPosition = (pos) => typeof pos === 'string' && facilityAt.has(pos);
+  const roleOf = (pos) => (isPosition(pos) ? configOf(pos).positionRoles[pos] : null);
+  const fieldEntry = (id) => fieldAt.get(id) ?? null;
+  const towered = (id) => (fieldAt.has(id) ? fieldEntry(id).field.towered : null);
+  const surfaceOwner = (id, key) => (towered(id) === true ? fieldEntry(id).field.surface[key] : null);
+
+  function positionsWithRole(role, facilityId) {
+    const from = facilityId === undefined ? configs : [byId.get(facilityId)].filter(Boolean);
+    return from.flatMap(c => c.positions.filter(p => c.positionRoles[p] === role));
+  }
+
+  function releaseOwner(end) {
+    const entry = endAt.get(end);
+    const owner = entry ? surfaceOwner(entry.fieldId, 'runways') : null;
+    if (owner === null) return null;
+    const route = fieldEntry(entry.fieldId).config.transfers.find(r => r.from === owner && r.release === true);
+    return route ? route.to : null;
+  }
+
+  function endGeometry(end) {
+    const entry = endAt.get(end);
+    if (!entry) return null;
+    const { threshold, headingTrue, fafNm } = entry.end;
+    return { threshold: { lat: threshold.lat, lon: threshold.lon }, headingTrue, fafNm };
+  }
+
+  function kept(facilityId) {
+    const c = byId.get(facilityId);
+    if (!c) return null;
+    return Object.fromEntries(KEPT_KEYS.filter(k => own(c, k)).map(k => [k, copy(c[k])]));
+  }
+
+  return {
+    facilityIds: () => configs.map(c => c.facility),
+    facilityOf: (pos) => (isPosition(pos) ? configOf(pos).facility : null),
+    isPosition,
+    roleOf,
+    positionsWithRole,
+    positionsOf: (facilityId) => (byId.has(facilityId) ? [...byId.get(facilityId).positions] : []),
+    sectionsOf: (pos) => (isPosition(pos) ? copy(configOf(pos).sections[pos]) : []),
+    consolidationOf: (pos) => (isPosition(pos) ? [...(configOf(pos).consolidation[pos] ?? [])] : []),
+    transfersFrom: (pos) => (isPosition(pos) ? configOf(pos).transfers.filter(r => r.from === pos).map(copy) : []),
+    outboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).outbound[pos]) ?? null : null),
+    inboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).inbound[pos]) ?? null : null),
+    fieldIds: () => [...fieldAt.keys()],
+    fieldOf: (end) => endAt.get(end)?.fieldId ?? null,
+    runwayEnds: (end) => [...(endAt.get(end)?.pavement ?? [])],
+    fieldsOf: (pos) => (isPosition(pos) ? Object.entries(configOf(pos).fields).filter(([, f]) => f.positions.includes(pos)).map(([id]) => id) : []),
+    towered,
+    runwayOwner: (field) => surfaceOwner(field, 'runways'),
+    movementAreaOwner: (field) => surfaceOwner(field, 'movementArea'),
+    releaseOwner,
+    luawRules: (end) => copy(endAt.get(end)?.end.luaw) ?? null,
+    endGeometry,
+    mayCreate: (pos) => isPosition(pos) && configOf(pos).create.includes(pos),
+    planFieldsOf: (facilityId) => (byId.has(facilityId) ? filePlanFields(byId.get(facilityId)) : []),
+    kept,
+  };
+}
+
+module.exports = { createDirectory };
