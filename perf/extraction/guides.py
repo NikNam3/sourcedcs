@@ -108,17 +108,13 @@ def drawn_runs(page, clip, width):
 
 def stroke_segments(page, panel_spec, frame, width, stroke, max_dash):
     """panel_segments for one stroke: the segments of the runs of that stroke, frame lines dropped,
-    a segment drawn twice kept once."""
+    a segment drawn twice kept twice (`geom.chains` decides which lines it belongs to)."""
     fys, fxs = frame.get('y', []), frame.get('x', [])
-    out, seen = [], set()
+    out = []
     for segs, length in drawn_runs(page, geom.rect(panel_spec['clip']), width):
         if (length <= max_dash) != (stroke == 'dashed'):
             continue
         for a, b in segs:
-            key = (a, b) if a <= b else (b, a)
-            if key in seen:
-                continue
-            seen.add(key)
             if abs(a[1] - b[1]) < 0.05 and any(abs(a[1] - fy) < 0.4 for fy in fys):
                 continue
             if abs(a[0] - b[0]) < 0.05 and any(abs(a[0] - fx) < 0.4 for fx in fxs):

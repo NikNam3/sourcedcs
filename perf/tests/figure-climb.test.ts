@@ -2,7 +2,8 @@
  * The climb charts on the extracted data: B3-4 (MIL) and B3-5 (MAX AB) sheet 1 through `climbFuel`, the climb
  * schedules through `climbSchedule`, and `climbTimeDistance` on a sheet 2 built from sheet 1's panels (the sheet 2
  * data is not extracted yet). Trace ids, SL below the lowest altitude line (ruling Q15), the climb to the ceiling
- * against a typed altitude and an altitude above the drawn lines (Review Focus 5), the temperature deviation limits.
+ * against a typed altitude and an altitude above the drawn lines (Review Focus 5, in figure-climb-ceiling.test.ts),
+ * the temperature deviation limits.
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -118,64 +119,6 @@ describe('SL is the top frame left edge (ruling Q15)', () => {
   test('the carry meets the lowest line at its altitude', () => {
     const just = valueOf(milFuel(at({ altitudeFt: 4999.999 })));
     assert.ok(Math.abs(just - valueOf(milFuel(at({ altitudeFt: 5000 })))) < 0.01);
-  });
-});
-
-describe('climb to the ceiling against a typed altitude (Review Focus 5)', () => {
-  test('toCeiling reads the dashed line of the drag index and ignores altitudeFt', () => {
-    const a = valueOf(milFuel(at({ toCeiling: true, altitudeFt: 10000 })));
-    const b = valueOf(milFuel(at({ toCeiling: true, altitudeFt: 47000 })));
-    assert.equal(a, b);
-    assert.notEqual(a, valueOf(milFuel(at({ altitudeFt: 35000 }))));
-  });
-
-  test('the DI 150 cruise ceiling at 33,000 lb lies above 35,000 ft', () => {
-    assert.ok(valueOf(milFuel(at({ toCeiling: true }))) > valueOf(milFuel(at({ altitudeFt: 35000 }))));
-  });
-
-  test('toCeiling marks the ceiling panel with the drag index', () => {
-    const marks: PathMark[] = [];
-    runExact(
-      plain((ctx) => milClimbFuel(ctx, b34, at({ toCeiling: true }))),
-      (m) => marks.push(m),
-    );
-    const [top] = marks;
-    assert.ok(top?.kind === 'curve_family');
-    assert.equal(top.panel, 'ceiling');
-    assert.equal(top.param, 150);
-  });
-
-  test('B3-5 toCeiling reads the combat ceiling lines', () => {
-    const ceiling = valueOf(ab(at({ toCeiling: true, grossWeightLb: 32000, dragIndex: 200 })).outputs.fuelLb);
-    assert.ok(ceiling > valueOf(ab(at({ grossWeightLb: 32000, dragIndex: 200, altitudeFt: 40000 })).outputs.fuelLb));
-  });
-
-  test('a typed altitude whose upper line does not reach the GW is OutOfChart on altitude, never gross_weight', () => {
-    // B3-4 sheet 1 at 26,000 lb: the 45 line reaches it (it ends at about 28,500 lb), the 50 line ends at about
-    // 22,500 lb. At 40,000 lb the 35 line is the highest that reaches it (the 40 line ends at about 36,200 lb).
-    // DI 0, whose cruise ceiling lies above those lines; a lower ceiling ends the range first (figure-climb-edges).
-    const error = outOf(milFuel(at({ grossWeightLb: 26000, altitudeFt: 47000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
-    assert.equal(error.value, 47);
-    assert.deepEqual(error.drawnRange, [0, 45]);
-    const heavy = outOf(milFuel(at({ grossWeightLb: 40000, altitudeFt: 37000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
-    assert.deepEqual(heavy.drawnRange, [0, 35]);
-  });
-
-  test('an altitude above every line is OutOfChart on altitude, up to the highest line at that GW', () => {
-    const light = outOf(milFuel(at({ grossWeightLb: 21000, altitudeFt: 55000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
-    assert.deepEqual(light.drawnRange, [0, 50]);
-    const below = outOf(milFuel(at({ altitudeFt: -1000, dragIndex: 0 })), 'B3-4.sh1', 'altitude');
-    assert.deepEqual(below.drawnRange, [0, 40]);
-  });
-
-  test('a gross weight off the chart is OutOfChart on gross_weight', () => {
-    outOf(milFuel(at({ grossWeightLb: 50000 })), 'B3-4.sh1', 'gross_weight');
-    outOf(milFuel(at({ grossWeightLb: 50000, toCeiling: true })), 'B3-4.sh1', 'gross_weight');
-  });
-
-  test('a drag index off the chart is OutOfChart on drag_index', () => {
-    outOf(milFuel(at({ dragIndex: 450 })), 'B3-4.sh1', 'drag_index');
-    outOf(milFuel(at({ dragIndex: 450, toCeiling: true })), 'B3-4.sh1', 'drag_index');
   });
 });
 

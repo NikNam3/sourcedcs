@@ -168,6 +168,22 @@ describe('B4-2 fuel flow conversion', () => {
     }
   });
 
+  test('a KTAS beyond the drawn 700 kt axis is OutOfChart on mach, up to the Mach that reaches 700 kt (final review m4)', () => {
+    // Mach 0.99 at +55 C is 699 KTAS, on the axis.
+    within(
+      valueOf(conversion({ mach: 0.99, tempC: 55, specificRangeNmPerLb: 0.1 }).outputs.trueAirspeedKt),
+      699,
+      0.002,
+    );
+    // Mach 1.0 at +60 C would be 711 KTAS: the +60 C line leaves the axis at Mach 700 / (38.967854 x sqrt(333.15)).
+    const top = 700 / (38.967854 * Math.sqrt(60 + 273.15));
+    for (const read of Object.values(conversion({ mach: 1.0, tempC: 60, specificRangeNmPerLb: 0.1 }).outputs)) {
+      const range = outOfChart(read, 'B4-2', 'mach');
+      assert.ok(range !== null && range[0] === 0.3 && Math.abs(range[1] - top) < 1e-12, JSON.stringify(range));
+      assert.ok(Math.abs(range[1] - 0.984) < 0.001);
+    }
+  });
+
   test('the specific range is not bounded, but a specific range of 0 or less is OutOfChart on specific_range', () => {
     valueOf(conversion({ mach: 0.8, tempC: 0, specificRangeNmPerLb: 0.5 }).outputs.fuelFlowLbPerHr);
     for (const specificRangeNmPerLb of [0, -0.1]) {

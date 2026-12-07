@@ -21,10 +21,10 @@ axes:
   range:        {unit: nm, page: y, label_band: [530, 546], range: [296, 474], ticks: [0, 10, 20, 30, 40, 50, 60], title: DISTANCE NM, edge: right}
   time:         {unit: min, page: y, label_band: [530, 546], range: [480, 632], ticks: [0, 2, 4, 6, 8, 10], title: TIME MINUTES, edge: right}
 panels:
-  # Left panels: the curves start at the origin, DI 50 at 0.5 (1000 ft) (ruling Q19: lower altitudes are out of
-  # chart). Labels are text with leaders ("DRAG INDEX 0 50 100 200 300 400"); each anchor is its leader's tip. The
-  # curves run under 2 pt apart there, so the label tolerance is 1 pt. DI 400 crosses 200 and 300 above 45,000 ft:
-  # the order is checked up to 30,000 ft.
+  # Left panels: every curve starts at the origin; DI 0 and 50 leave it along one shared segment, which the
+  # chaining gives to both (geom.chains, final review m3). Labels are text with leaders ("DRAG INDEX 0 50 100 200
+  # 300 400"); each anchor is its leader's tip. The curves run under 2 pt apart there, so the label tolerance is
+  # 1 pt. DI 400 crosses 200 and 300 above 45,000 ft: the order is checked up to 30,000 ft.
   - id: fuel.di
     type: curve_family
     clip: [56.0, 171.6, 340.7, 286.0]

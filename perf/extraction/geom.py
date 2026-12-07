@@ -82,16 +82,11 @@ def segments(page, clip=None, width=(0.5, 1.0)):
 def panel_segments(page, clip, frame, width=(0.5, 1.0)):
     """Segments inside a panel's clip, with the panel's frame lines dropped:
     horizontal segments on a frame y and vertical segments on a frame x. A segment drawn twice
-    with the same ends (B3-5 sheet 1 draws its 2400 lb AIR TEMP DEC line twice) is kept once."""
+    stays twice here: `chains` decides which lines it belongs to."""
     fys = frame.get('y', [])
     fxs = frame.get('x', [])
     out = []
-    seen = set()
     for a, b in segments(page, rect(clip), width):
-        key = (a, b) if a <= b else (b, a)
-        if key in seen:
-            continue
-        seen.add(key)
         horiz = abs(a[1] - b[1]) < 0.05
         vert = abs(a[0] - b[0]) < 0.05
         if horiz and any(abs(a[1] - fy) < 0.4 for fy in fys):
@@ -102,9 +97,24 @@ def panel_segments(page, clip, frame, width=(0.5, 1.0)):
     return out
 
 
+def seg_key(s):
+    """A segment's identity in either direction: two segments with the same ends are one drawn twice."""
+    a, b = s
+    return (a, b) if a <= b else (b, a)
+
+
 def chains(segs, tol=0.15):
-    """Greedy chaining of segments into polylines by endpoint proximity."""
+    """Greedy chaining of segments into polylines by endpoint proximity.
+
+    A segment drawn twice with the same ends is chained once, then its copy goes to `shared_copies`:
+    B3-5 sheet 1 draws its 2400 lb AIR TEMP DEC line twice (one line), B6-2 draws the stretch from the
+    origin once for each of its DI 0 and 50 curves (two lines that share it)."""
     segs = [s for s in segs if s[0] != s[1]]
+    unique, copies, seen = [], [], set()
+    for s in segs:
+        (copies if seg_key(s) in seen else unique).append(s)
+        seen.add(seg_key(s))
+    segs = unique
     used = [False] * len(segs)
     out = []
 
@@ -149,7 +159,29 @@ def chains(segs, tol=0.15):
                 else:
                     pts.insert(0, found[1])
         out.append(pts)
-    return out
+    return shared_copies(out, copies, near)
+
+
+def shared_copies(lines, copies, near):
+    """Gives each copy of a segment drawn twice to the one line that ends at one of the copy's ends
+    and runs on from it without turning back, the copy not already its end segment: a line the
+    shared stretch starts (B6-2's DI 50 curve, which the chaining started at the stretch's far end).
+    A copy no such line takes, or several do, is a line drawn twice and stays dropped."""
+    for a, b in copies:
+        hits = []
+        for n, ln in enumerate(lines):
+            for end, nxt in ((0, 1), (-1, -2)):
+                for p, q in ((a, b), (b, a)):
+                    on = (p[0] - q[0]) * (ln[nxt][0] - p[0]) + (p[1] - q[1]) * (ln[nxt][1] - p[1])
+                    if near(ln[end], p) and not near(ln[nxt], q) and on > 0:
+                        hits.append((n, end, q))
+        if len(hits) == 1:
+            n, end, q = hits[0]
+            if end == 0:
+                lines[n].insert(0, q)
+            else:
+                lines[n].append(q)
+    return lines
 
 
 def to_val(ax, pos):

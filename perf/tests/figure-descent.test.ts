@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { runExact } from '../src/core/ctx.ts';
+import { panel } from '../src/core/data/panel.ts';
 import {
   maxRangeDescentFuelTime,
   maxRangeDescentRange,
@@ -212,10 +213,20 @@ describe('B6-2 penetration descent', () => {
     assert.ok(valueOf(light.timeMin) < valueOf(heavy.timeMin));
   });
 
-  test("the DI 50 curve starts at about 500 ft: lower is the reader's OutOfChart on altitude", () => {
-    const { outputs } = penetration({ ...B62, dragIndex: 50, altitudeFt: 200 });
-    const error = outOf(outputs.fuelLb, 'B6-2', 'altitude');
-    assert.ok(error.drawnRange !== null && error.drawnRange[0] > 0.3, JSON.stringify(error.drawnRange));
+  test('every drag index curve of every row starts at sea level, as the page draws them (final review m3)', () => {
+    for (const row of ['fuel', 'range', 'time']) {
+      for (const { param, points } of panel(b62, `${row}.di`, 'curve_family').curves) {
+        const [x, y] = points[0] ?? [NaN, NaN];
+        assert.ok(x < 0.01 && y < 0.05, `${row} DI ${String(param)} starts at ${String(x)}, ${String(y)}`);
+      }
+    }
+  });
+
+  test("300 ft reads every row at DI 50 and DI 25, below the curves' 490 ft points", () => {
+    for (const dragIndex of [25, 50]) {
+      const { outputs } = penetration({ ...B62, dragIndex, altitudeFt: 300 });
+      for (const r of [outputs.fuelLb, outputs.rangeNm, outputs.timeMin]) assert.ok(valueOf(r) >= 0);
+    }
   });
 
   for (const [change, input] of DESCENT_LIMITS) {

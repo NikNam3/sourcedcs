@@ -18,6 +18,8 @@ import { clampWithin, edgeTolerance, interp } from '../read/interp.ts';
 import { ok, outOfChart } from '../result.ts';
 import type { Read } from '../result.ts';
 
+import { ceilingAltitude, ceilingLines } from './climb-ceiling.ts';
+
 export interface ClimbInputs {
   grossWeightLb: number;
   /** The altitude climbed to; ignored when `toCeiling`. */
@@ -46,40 +48,9 @@ interface Top {
   readonly param: number;
 }
 
-/** Bisection steps for the ceiling altitude: the bracket (at most 50,000 ft) shrinks below 1e-9 ft. */
-const CEILING_BISECTIONS = 60;
-
 /**
- * The altitude (1000 ft) where the drag index's dashed ceiling line crosses the solid altitude lines at the GW
- * (supervisor ruling on review I2): the ceiling panel's carry at (GW, DI), found on the altitude lines by bisection
- * between the lowest line and `highest` (the highest line that reaches the GW). Undefined when the ceiling lies above
- * every such line, or where the ceiling line is not drawn at the GW (B3-5 sheet 1's DI 0 and 50 lines leave the
- * frame's top edge, above the altitude lines, before the heaviest weights). A ceiling below the lowest line ends the
- * climb at that line. A drag index outside the ceiling lines is the reader's OutOfChart on `drag_index`.
- */
-function ceilingAltitude(fig: FigureFile, lines: CurveFamily, gw: number, dragIndex: number, highest: number) {
-  const ceiling = panel(fig, 'ceiling', 'curve_family');
-  const at = curveFamily(ceiling, fig.id, gw, dragIndex);
-  if (!at.ok) return at.error.input === ceiling.input.name ? ok(undefined) : at;
-  const carryAt = (altitude: number): number => {
-    const c = curveFamily(lines, fig.id, gw, altitude);
-    if (!c.ok) throw new Error(`${fig.id}: altitude ${String(altitude)} has no carry at ${String(gw)}`);
-    return c.value;
-  };
-  let lo = lines.curves[0]?.param ?? NaN;
-  let hi = highest;
-  if (!(at.value < carryAt(hi))) return ok(undefined);
-  if (!(at.value > carryAt(lo))) return ok(lo);
-  for (let n = 0; n < CEILING_BISECTIONS; n++) {
-    const mid = (lo + hi) / 2;
-    if (carryAt(mid) < at.value) lo = mid;
-    else hi = mid;
-  }
-  return ok((lo + hi) / 2);
-}
-
-/**
- * The top panel read. With `toCeiling` the dashed `ceiling` lines at the drag index, and `altitudeFt` is not read.
+ * The top panel read. With `toCeiling` the dashed `ceiling` lines at the drag index, each end within one dash gap of
+ * the frame taken on to it (`ceilingLines`, final review m2), and `altitudeFt` is not read.
  * Otherwise the solid `altitude` lines; below the lowest drawn line the carry lies between SL (the drag index curves'
  * origin) and that line, linear in altitude (ruling Q15). A typed altitude above the drag index's ceiling at the GW
  * (`ceilingAltitude`; B3-4 the cruise ceiling, B3-5 the combat ceiling) or above every line that reaches the GW is
@@ -89,7 +60,7 @@ function ceilingAltitude(fig: FigureFile, lines: CurveFamily, gw: number, dragIn
 function readTop(fig: FigureFile, i: ClimbInputs): Read<Top> {
   const gw = i.grossWeightLb / LB_PER_CHART_UNIT;
   if (i.toCeiling) {
-    const ceiling = panel(fig, 'ceiling', 'curve_family');
+    const ceiling = ceilingLines(fig).family;
     const carry = curveFamily(ceiling, fig.id, gw, i.dragIndex);
     if (!carry.ok) return carry;
     return ok({ read: { kind: 'line', carry: carry.value }, panel: ceiling.id, param: i.dragIndex });

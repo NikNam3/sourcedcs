@@ -1145,11 +1145,14 @@ New steps: altitude 100 ft (as pressure altitude), temperature deviation 1 °C, 
   Plan 1 narrowed the exception (ruling Q8 on S1, ADR 0176 amended): only a **weight-limited** end is extrapolated
   (B4-3 DI 0 up to 40,000 ft, DI 50 up to 35,000 ft); a table that stops because the aircraft cannot cruise at that
   altitude and weight is `OutOfChart` on `gross_weight` past its last filled column.
-- **The B4-3 speed envelope** (mid review I1): a KTAS outside Vmin–Vmax at the input's altitude, DI and GW is
-  `OutOfChart` on `true_airspeed`, range [Vmin, Vmax], before any fuel flow is read, whether the read is extrapolated
-  or not. Vmin and Vmax are read the same way as the fuel flow (interpolated, and extrapolated where it is). A blank
-  Vmin cell is a Vmin below the table's first row and reads as 180 KTAS. No printed cell lies outside its own
-  column's envelope (a test checks all 9,741).
+- **The B4-3 speed envelope** (mid review I1): a KTAS outside Vmin–Vmax at the input's altitude, DI, GW and
+  temperature deviation is `OutOfChart` on `true_airspeed`, range [Vmin, Vmax], before any fuel flow is read, whether
+  the read is extrapolated or not. Vmin and Vmax are read the same way as the fuel flow (interpolated, and
+  extrapolated where it is), and on a non-standard day each is corrected by its own printed factor, as the schedules
+  are (final review m1, the supervisor's ruling): at −20 °C sea level DI 0 30,000 lb, Vmax is 644 × 0.967 = 623 KTAS.
+  A blank Vmin cell is a Vmin below the table's first row and reads as 180 KTAS, on any day (it stands for the first
+  row, not a printed speed). On a standard day no printed cell lies outside its own column's envelope (a test checks
+  all 9,741).
 - **Temperature in B4-3** follows the page's text: the factor at +20 or −20 °C is applied in proportion to the
   deviation ("ratio the difference"), on the KTAS rows to fuel flow, on the schedule rows to KTAS and fuel flow. The
   deviation is the outside air temperature minus the standard day temperature at the altitude (the formula of the
@@ -1158,7 +1161,9 @@ New steps: altitude 100 ft (as pressure altitude), temperature deviation 1 °C, 
 - **B4-2 and B4-3 sheet 1 are computed, not extracted** (the human did not object, 6 Dec 2026): both charts draw an
   identity (KTAS = Mach × speed of sound at the temperature; fuel flow = KTAS / specific range; effective GW =
   GW / cos(bank)). Their sample problems are the tests. They are figure functions like the others (`b4-2.ts`,
-  `b4-3-bank.ts`), so the figure view still opens the page.
+  `b4-3-bank.ts`), so the figure view still opens the page. B4-2 answers only what it draws: a Mach and temperature
+  whose KTAS lies beyond the 700 kt axis (Mach 1.0 at +60 °C; the +60 °C line leaves the axis at Mach 0.984) is
+  `OutOfChart` on `mach`, its range up to the Mach that reaches 700 kt at that temperature (final review m4).
 - **B4-4 is for DI 55 only:** the block computes for any loadout and always shows the page's conditions (DI 55,
   standard day, no reserve) as its grey condition line. The wind and destination elevation notes are applied as
   printed (4.0 % range gain per 10 kt tailwind, 2.5 % loss per 10 kt headwind, 2.0 nm less descent distance per
@@ -1167,8 +1172,12 @@ New steps: altitude 100 ft (as pressure altitude), temperature deviation 1 °C, 
   reads the dashed ceiling lines, as the page says ("To obtain data for climb to cruise ceiling, use the dashed cruise
   ceiling drag index lines"). A typed altitude above where the solid lines end is out of chart. A typed altitude above
   the drag index's ceiling line is out of chart too, `OutOfChart` on `altitude` with the range [0, ceiling] (ruling I2:
-  B3-4's cruise ceiling, B3-5's combat ceiling). A ceiling line that leaves the frame before the GW (B3-5 sh. 1, DI 0
-  and 50 at heavy weights) sets no limit, since off the frame top the ceiling lies above every altitude line.
+  B3-4's cruise ceiling, B3-5's combat ceiling). A dashed ceiling line whose end lies within one dash gap (4.5 pt)
+  of the top panel's drawn frame reaches the frame: it goes on to it along its last direction (final review m2;
+  B3-5 sh. 1's DI 100 to 400 lines end up to 2.8 pt short of the 20,000 and 48,000 lb frame lines). A ceiling line
+  that leaves the frame over its carry edge before the GW (B3-5 sh. 1, DI 0 and 50 at heavy weights) sets no limit,
+  since there the ceiling lies above every altitude line. A ceiling line that ends further inside the frame is not
+  read past its end: `OutOfChart` on `gross_weight` (no drawn line does today).
 - **Climb and descent guide lines** are entered at the baseline value the left panels give. An entry below the lowest
   line, within the edge tolerance, moves up onto it (the safe way for fuel, time and distance); an entry above the top
   line is out of chart (mid review M2). B3-4 and B3-5's temperature panels and B6-1 and B6-2's guide panels add the
@@ -1255,8 +1264,9 @@ B4-2, B4-3 sheet 1, B6-1, B6-2, B6-3; 8 close-out (full re-extraction, gates, 2.
   of the baseline). Styled families are checked for crossings like `free` ones.
 - **Other new keys:** guide-line direction `free` (B3-1 and B3-2's DI lines, ruling Q3), `order.skip` (B3-3 and B4-1's
   DI 100 below 150, Q4), axis `tick_lines` (B3-4 and B3-5's ±20 °C ticks, Q15). `perf/README.md` lists every key.
-- **Refusals the text did not name** (2.4): a B4-3 KTAS outside the Vmin–Vmax envelope, extrapolated or not (I1); a
-  climb to a typed altitude above the drag index's ceiling (I2); a guide-line entry above the top line (M2).
+- **Refusals the text did not name** (2.4): a B4-3 KTAS outside the Vmin–Vmax envelope, extrapolated or not (I1),
+  corrected to the temperature deviation (final review m1); a climb to a typed altitude above the drag index's ceiling
+  (I2); a guide-line entry above the top line (M2); a B4-2 KTAS beyond the drawn 700 kt axis (final review m4).
 - **Checkpoints: 16** in `extraction/checkpoints/`: B3-2 sh. 1 and 2 and B3-5 sh. 1 and 2 (3 each), B4-5 sh. 2 (4).
   Each has one expected key and one `tolerance`, absolute in that key's unit: one minor grid division of the chart
   (fuel 100 lb, time 0.2–0.5 min, distance 1–2 nm). B4-5 sh. 2's are printed cells read exactly, `tolerance: 0`.
@@ -1264,13 +1274,17 @@ B4-2, B4-3 sheet 1, B6-1, B6-2, B6-3; 8 close-out (full re-extraction, gates, 2.
   the value is finer than the chart can be read (B3-4 sh. 1 and 2, B6-1 sh. 2, B6-2, B6-3). A test checks that each
   such bound refuses a read of 0.
 - **Figure functions** in `src/core/figures/`: `climbout.ts` (shared by `b3-1.ts`, `b3-2.ts`), `b3-3.ts`, `climb.ts`
-  (shared by `b3-4.ts`, `b3-5.ts`), `b4-1.ts`, `b4-2.ts`, `b4-3-bank.ts`, `b4-3-index.ts` (the table index over all
+  (shared by `b3-4.ts`, `b3-5.ts`, with `climb-ceiling.ts`, the dashed ceiling lines), `b4-1.ts`, `b4-2.ts`, `b4-3-bank.ts`, `b4-3-index.ts` (the table index over all
   B4-3 sheets) and `b4-3.ts`, `b4-4.ts`, `b4-5.ts`, `b6-1.ts`, `b6-2.ts`, `b6-3.ts`. The grid reader is
   `src/core/read/grid.ts`.
 - **Tasks** ran as 0 (questioner), 1, 1b (grid tables, layouts, image-only specs), 2 to 8 and 9 (close-out), with a
   fix lane after the mid review. The close-out split `extraction/geom.py` (tick-label fit to `axis_fit.py`) and
   `extract.py` (summary and tables text to `report.py`). Its no-id run left `perf/data` byte-identical (data version
   14). 911 tests pass, line coverage on `src/core/` 99.86 %.
+- **Final review fixes** (m1 to m7): the corrected B4-3 envelope, the ceiling lines that reach the frame, B4-2's
+  700 kt axis, and B6-2's DI 50 fuel and time curves, which now start at the origin as drawn: the extractor's
+  de-duplication gave a segment two curves share to one of them, and `geom.chains` now gives it to both (a line drawn
+  twice is still kept once). Data version 15, only B6-2 changed. 920 tests pass.
 
 ## Step 3: Flight plan, fuel and airfields
 

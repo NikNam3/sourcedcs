@@ -64,10 +64,6 @@ describe('the Vmin-Vmax envelope of an extrapolated read (review I1)', () => {
     assert.equal(extrapolated, true);
   });
 
-  test('the envelope is the standard-day one: 480 KTAS at +10 °C is refused too', () => {
-    refused(atSpeed({ ...HEAVY, tempDeviationC: 10 }, 480).ff, 480);
-  });
-
   test('every extrapolated read that comes out lies inside its envelope (all 19 weight-limited tables)', () => {
     const outside: string[] = [];
     let extrapolatedReads = 0;
@@ -91,6 +87,38 @@ describe('the Vmin-Vmax envelope of an extrapolated read (review I1)', () => {
     }
     assert.ok(extrapolatedReads > 100, String(extrapolatedReads));
     assert.deepEqual(outside, []);
+  });
+});
+
+describe('the envelope at a temperature deviation is the corrected one (final review m1)', () => {
+  test('sea level DI 0 30,000 lb at -20 °C: Vmax is 644 x 0.967, so 630 KTAS is refused, 620 reads', () => {
+    const i: CruiseInputs = { altitudeFt: 0, dragIndex: 0, grossWeightLb: 30000, tempDeviationC: -20 };
+    const range = refused(atSpeed(i, 630).ff, 630);
+    // The Vmin row is blank (below 180 KTAS) in the whole table: the floor is the first KTAS row, not corrected.
+    assert.ok(Math.abs(range[0] - 180) < 1e-9 && Math.abs(range[1] - 644 * 0.967) < 1e-9, JSON.stringify(range));
+    assert.ok(atSpeed(i, 620).ff.ok);
+  });
+
+  test('4,000 ft DI 400 30,000 lb at +20 °C: Vmax is 523 x 0.951, so 510 KTAS is refused', () => {
+    const i: CruiseInputs = { altitudeFt: 4000, dragIndex: 400, grossWeightLb: 30000, tempDeviationC: 20 };
+    const range = refused(atSpeed(i, 510).ff, 510);
+    assert.ok(Math.abs(range[1] - 523 * 0.951) < 1e-9, JSON.stringify(range));
+  });
+
+  test('20,000 ft DI 0 30,000 lb: Vmin 203 is 203 x 1.039 at +20 °C, so 210 KTAS is refused there, read at +10', () => {
+    const i: CruiseInputs = { altitudeFt: 20000, dragIndex: 0, grossWeightLb: 30000, tempDeviationC: 20 };
+    const range = refused(atSpeed(i, 210).ff, 210);
+    assert.ok(Math.abs(range[0] - 203 * 1.039) < 1e-9, JSON.stringify(range));
+    // At +10 °C the factor is 1 + 0.039 / 2: Vmin 206.96.
+    assert.ok(atSpeed({ ...i, tempDeviationC: 10 }, 210).ff.ok);
+    const half = refused(atSpeed({ ...i, tempDeviationC: 10 }, 205).ff, 205);
+    assert.ok(Math.abs(half[0] - 203 * (1 + 0.039 / 2)) < 1e-9, JSON.stringify(half));
+  });
+
+  test('an extrapolated read at +10 °C: 40,000 ft DI 0 36,000 lb refuses 500 KTAS (Vmin 493 x 1.022)', () => {
+    const range = refused(atSpeed({ ...HEAVY, tempDeviationC: 10 }, 500).ff, 500);
+    const vmin = scheduleKt(HEAVY, 'vmin');
+    assert.ok(Math.abs(range[0] - vmin * (1 + 0.044 / 2)) < 0.5, JSON.stringify(range));
   });
 });
 
