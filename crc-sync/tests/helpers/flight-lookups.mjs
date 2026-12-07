@@ -8,6 +8,12 @@
 // fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`. Two keys of `over` are
 // data, not members: `fixes` adds fixes isFix knows; `roles` replaces the Position -> role map (and with it isPosition,
 // roleOf, staffed, fieldsOf and positionsWithRole), e.g. `{ ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST }`.
+// twoFieldLookups(over) is that facility with a second towered field LTAN (STATE-MODEL-PLAN-S2 P1, S11): runway ends
+// LTAN/05 and LTAN/23, its own tower Position PAR_TWR (role LC) working LTAN only and owning its runways and movement
+// area, release owner AP, switch AUTO; every Incirlik Position keeps LTAG. `over` as fixtureLookups' (`roles` adds to
+// the two-field roles).
+// The track shape the machines read (shared shapes): `{ airborne, altFt, aglFt, turning, finalNm(end), fafNm(end), … }`;
+// fafNm is the FAF's distance from the threshold of `end` (null: unknown, STATE-MODEL-PLAN-S2 S10, questions.md Q7).
 // fixtureCtx(over) is `{ now: 0, nextId, lookups: fixtureLookups(), world: emptyWorld(), subjectId: null, hat: null,
 // source: 'controller', ...over }`; nextId counts one counter across prefixes: 'x1', 'x2', then nextId('r') -> 'r3'.
 import { createRequire } from 'node:module';
@@ -61,12 +67,38 @@ export function fixtureLookups(over = {}) {
     releaseOwner: (end) => (isEnd(end) ? 'AP' : null),
     planTarget: () => null,
     releaseSwitch: (end) => (isEnd(end) ? 'AUTO' : null),
-    luawRules: () => ({ nightIntersections: [], notVisible: [] }),
+    luawRules: () => ({ nightIntersections: [], notVisible: [], departurePointVisible: true }),
     daylight: () => 'DAY',
     track: () => null,
     inAirspace: () => false,
     ...members,
   };
+}
+
+export const LTAN_FIELD = 'LTAN';
+export const LTAN_RUNWAY_ENDS = Object.freeze(['LTAN/05', 'LTAN/23']);
+export const TWO_FIELD_ROLES = Object.freeze({ ...INCIRLIK_ROLES, PAR_TWR: ROLES.LC });
+
+/** Incirlik plus LTAN with its own tower PAR_TWR (see the head of this file), `over` replacing any member. */
+export function twoFieldLookups(over = {}) {
+  const { roles = {}, ...rest } = over;
+  const all = { ...TWO_FIELD_ROLES, ...roles };
+  const base = fixtureLookups({ roles: all, ...rest });
+  const ltanEnd = (end) => LTAN_RUNWAY_ENDS.includes(end);
+  const isPos = (id) => typeof id === 'string' && Object.hasOwn(all, id);
+  const byField = (ltag, ltan) => (field) => (field === LTAN_FIELD ? ltan : (isField(field) ? ltag : null));
+  const two = {
+    fieldOf: (end) => (ltanEnd(end) ? LTAN_FIELD : (isEnd(end) ? INCIRLIK_FIELD : null)),
+    runwayEnds: (end) => (ltanEnd(end) ? [...LTAN_RUNWAY_ENDS] : (isEnd(end) ? [...INCIRLIK_RUNWAY_ENDS] : [])),
+    towered: byField(true, true),
+    fieldsOf: (id) => (id === 'PAR_TWR' ? [LTAN_FIELD] : (isPos(id) ? [INCIRLIK_FIELD] : [])),
+    runwayOwner: byField('LC', 'PAR_TWR'),
+    movementAreaOwner: byField('GC', 'PAR_TWR'),
+    releaseOwner: (end) => (ltanEnd(end) || isEnd(end) ? 'AP' : null),
+    releaseSwitch: (end) => (ltanEnd(end) || isEnd(end) ? 'AUTO' : null),
+  };
+  const members = Object.fromEntries(Object.entries(rest).filter(([k]) => k !== 'fixes'));
+  return { ...base, ...two, ...members };
 }
 
 /** The Ctx of a test: time 0, a fresh id counter, the Incirlik lookups, an empty world, no subject, no hat, source

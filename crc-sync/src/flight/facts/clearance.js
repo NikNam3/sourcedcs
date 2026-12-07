@@ -13,7 +13,11 @@
 //  - VOID_PASSED (4-3-4 f note) only on the ground and only once the void time is past; the clearance stays, and a new
 //    release lifts it.
 // Values: asFiled, route, limit (null = the destination), destination, depFreq, code, expectAlt, release ('REL'|'HFR'),
-// releaseAt (earliest), voidAt (latest), expectedDelay (minutes), restrictions, runwayEnd (whose release is awaited).
+// releaseAt (earliest), voidAt (latest), expectedDelay (minutes), restrictions, runwayEnd (whose release is awaited),
+// standing (true only in RELEASED: the release is the runway end's standing one, AUTO, effect row 12; set by an effect
+// or the world, never typed; questions.md Q2). A standing release is taken back when the end's switch goes REQUIRED
+// (holdForRelease from RELEASED, effect row 30: "every departure off this end waits for the release owner's release",
+// 4-3-4 b, H202); an owner's own release is never taken back.
 
 const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
@@ -24,8 +28,9 @@ const { subjectFact, subjectTrack } = require('../read-subject.js');
 
 const STATES = ['NONE', 'CLEARED', 'HOLD_FOR_RELEASE', 'RELEASED', 'VOID_PASSED'];
 const KEYS = ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt',
-  'voidAt', 'expectedDelay', 'restrictions', 'runwayEnd'];
-const EMPTY = Object.freeze(Object.fromEntries(KEYS.map(k => [k, k === 'asFiled' ? false : null])));
+  'voidAt', 'expectedDelay', 'restrictions', 'runwayEnd', 'standing'];
+const BOOLEANS = ['asFiled', 'standing'];
+const EMPTY = Object.freeze(Object.fromEntries(KEYS.map(k => [k, BOOLEANS.includes(k) ? false : null])));
 const RELEASES = ['REL', 'HFR'];
 
 const notFrom = (fact, states, kind) => (states.includes(fact.state) ? null : refuse('BAD_TRANSITION', { detail: `${kind} from ${fact.state}` }));
@@ -90,22 +95,34 @@ function limit(fact, args, ctx) {
   return { state: fact.state, values: { ...fact.values, limit: args.limit, destination: args.destination ?? fact.values.destination } };
 }
 
+/** CLEARED, or RELEASED by the standing release only (Q2): an owner's release is never taken back. */
 function holdForRelease(fact, args, ctx) {
-  const bad = checkArgs(args, { required: ['runwayEnd'] }) ?? notFrom(fact, ['CLEARED'], 'holdForRelease');
+  const bad = checkArgs(args, { required: ['runwayEnd'] }) ?? notFrom(fact, ['CLEARED', 'RELEASED'], 'holdForRelease')
+    ?? (fact.state === 'RELEASED' && fact.values.standing !== true
+      ? refuse('BAD_TRANSITION', { detail: 'released by its release owner, not by the standing release' }) : null);
   if (bad) return bad;
   if (!knownEnd(ctx.lookups, args.runwayEnd)) return refuse('BAD_ARGS', { detail: `unknown runway end ${args.runwayEnd}` });
-  return { state: 'HOLD_FOR_RELEASE', values: { ...fact.values, runwayEnd: args.runwayEnd, expectedDelay: null } };
+  return { state: 'HOLD_FOR_RELEASE', values: { ...fact.values, release: null, releaseAt: null, voidAt: null, restrictions: null,
+    runwayEnd: args.runwayEnd, expectedDelay: null, standing: false } };
+}
+
+/** `standing` is an effect's or the world's (row 12's AUTO); a controller's release is never the standing one (Q2). */
+function standingProblem(args, ctx) {
+  if (args.standing === undefined) return null;
+  if (typeof args.standing !== 'boolean') return refuse('BAD_ARGS', { detail: 'standing is a boolean' });
+  return ['effect', 'world'].includes(ctx.source) ? null : refuse('BAD_ARGS', { detail: 'the standing release is the switch\'s, not typed' });
 }
 
 function released(fact, args, ctx) {
-  const bad = checkArgs(args, { optional: ['at', 'voidAt', 'restrictions'] })
+  const bad = checkArgs(args, { optional: ['at', 'voidAt', 'restrictions', 'standing'] })
+    ?? standingProblem(args, ctx)
     ?? notFrom(fact, ['CLEARED', 'HOLD_FOR_RELEASE', 'VOID_PASSED'], 'released')
     ?? A.timesProblem(args.at, args.voidAt, ctx.now)
     ?? (args.restrictions !== undefined && (typeof args.restrictions !== 'string' || !args.restrictions)
       ? refuse('BAD_ARGS', { detail: 'restrictions is not text' }) : null);
   if (bad) return bad;
   return { state: 'RELEASED', values: { ...fact.values, release: 'REL', releaseAt: args.at ?? null, voidAt: args.voidAt ?? null,
-    restrictions: args.restrictions ?? null, expectedDelay: null } };
+    restrictions: args.restrictions ?? null, expectedDelay: null, standing: args.standing === true } };
 }
 
 function holdRelease(fact, args) {
@@ -121,7 +138,7 @@ function voidPassed(fact, args, ctx) {
   const { voidAt } = fact.values;
   if (voidAt === null || ctx.now < voidAt) return refuse('BAD_TRANSITION', { detail: 'the void time has not passed' });
   if (airborne(ctx)) return refuse('BAD_TRANSITION', { detail: 'airborne: a void time binds only on the ground' });
-  return { state: 'VOID_PASSED', values: fact.values };
+  return { state: 'VOID_PASSED', values: { ...fact.values, standing: false } };
 }
 
 /** The release each state carries (DES §5.9: a stored state with values that contradict it stops start-up). */
@@ -135,6 +152,8 @@ function releaseOfState(state, v) {
 function valuesProblem(state, v) {
   return firstProblem(keysProblem(v, KEYS),
     typeof v.asFiled === 'boolean' ? null : 'asFiled is not a boolean',
+    typeof v.standing === 'boolean' ? null : 'standing is not a boolean',
+    v.standing === true && state !== 'RELEASED' ? `standing release in ${state}` : null,
     v.route === null || (Array.isArray(v.route) && v.route.every(w => typeof w === 'string')) ? null : 'route is not a list of words',
     ...['limit', 'destination', 'depFreq', 'code', 'restrictions', 'runwayEnd'].map(k => textOrNull(k, v[k])),
     ...['expectAlt', 'releaseAt', 'voidAt', 'expectedDelay'].map(k => numberOrNull(k, v[k])),
@@ -157,7 +176,7 @@ module.exports = defineFact({
   cites: {
     clear: '4-2-1, 4-3-2, 3-9-3 a 1; the release at a field without an operating tower: 4-3-4',
     limit: 'TBL 2-3-11 A, F; DES §5.2 lateral (divert)',
-    holdForRelease: '4-3-4 b, H202',
+    holdForRelease: '4-3-4 b, H202; questions.md Q2 (a standing release taken back)',
     released: '4-3-4 a, c, f',
     holdRelease: '4-3-4 b 2',
     voidPassed: '4-3-4 f note',

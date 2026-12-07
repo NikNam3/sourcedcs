@@ -5,19 +5,22 @@
 //   #<n>           sequence number (3-8-1)
 //   GA             go around                      CL   closed traffic (local)
 //   RP|RX <what…>  request a report (TBL 2-3-12 RP "report immediately upon passing", RX "report crossing")
-// Every kind gets `field` (questions.md Q13): the field of the flight's surface.runwayEnd, else the hat's one field
-// (runway-token.js entryField); none, it goes without (ruling M10). The leg is checked by the transition.
+// Every kind gets `field` (questions.md Q13): a typed field word `@<field>` after the token (`PAT @LTAN DOWNWIND`,
+// runway-token.js fieldWord; STATE-MODEL-PLAN-S2 questions.md Q5), else the field of the flight's surface.runwayEnd,
+// else the hat's one field (entryField); none, it goes without (ruling M10). The leg is checked by the transition.
 //   #<n> takes one or two digits (a sequence of ten and more, final review 1 #9).
 
 const { isRefusal } = require('../refusal.js');
 const { noMoreThan, missingWord, grammarOf } = require('./words.js');
-const { entryField, withFieldArg } = require('./runway-token.js');
+const { entryField, fieldWord, withFieldArg } = require('./runway-token.js');
 const { subjectFact } = require('../read-subject.js');
 
-/** Every pattern entry carries the entry's field (questions.md Q13). */
-const withField = (parse) => (words, ctx) => {
-  const entry = parse(words, ctx);
-  return isRefusal(entry) ? entry : withFieldArg(entry, entryField(ctx));
+/** Every pattern entry carries the typed field, else the entry's (questions.md Q13; S2 Q5). */
+const withField = (parse) => (all, ctx) => {
+  const fw = fieldWord(all, ctx);
+  if (isRefusal(fw)) return fw;
+  const entry = parse(fw.words, ctx);
+  return isRefusal(entry) ? entry : withFieldArg(entry, fw.field ?? entryField(ctx));
 };
 
 function pat(words, ctx) {

@@ -18,7 +18,8 @@
 //
 // Each row emits only when its target transition is legal from the current state (questions.md Q28); a derived input
 // that still refuses is a bug the engine reports as `effect <row>: <code>`. Rows are listed in the brief's numbering;
-// row 9 is gone (M11), 21-26 are the rows added by M2, Q15, Q28 and H214.
+// row 9 is gone (M11), 21-27 are the rows added by M2, Q15, Q28, H214 and M19; 30-32 stage 2's (STATE-MODEL-PLAN-S2
+// S12; questions.md Q3, Q8).
 
 const ROWS = Object.freeze([
   ...require('./rows-path.js'),

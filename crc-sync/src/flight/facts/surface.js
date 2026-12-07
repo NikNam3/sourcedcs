@@ -13,10 +13,14 @@
 // LUAW). A world event follows the world (Q14): `airborne`, `holdShort` and `park` from any ground state and `landed`
 // from AIRBORNE too; the "departed without clearance" alert is stage 4's. `field` is the Position-resolving argument
 // the grammar adds to a kind without a runway token (Q13); the transition only checks it is a name.
+// A flight on the ground at a known field takes no entry naming another field (surface-field.js; STATE-MODEL-PLAN-S2
+// S11, questions.md Q4 rule 2): BAD_ARGS, from any source but the world (the world follows the world, Q14). land and
+// continue may name another field's runway (a divert, S11).
 
 const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { LANDING_TYPES, GROUND, base, check } = require('./surface-values.js');
+const { otherFieldProblem } = require('./surface-field.js');
 const mao = { by: 'movementAreaOwner' };
 const ro = { by: 'runwayOwner' };
 const world = { by: 'world' };
@@ -38,6 +42,8 @@ function kind(spec, from, worldFrom, make) {
       return bad(`unknown runway end ${args.runwayEnd}`);
     }
     if (args.field !== undefined && (typeof args.field !== 'string' || !args.field)) return bad('field is a field id');
+    const other = ctx.source === 'world' ? null : otherFieldProblem(fact, args, ctx.lookups);
+    if (other) return bad(other);
     const allowed = ctx.source === 'world' && worldFrom ? worldFrom : from;
     if (!allowed.includes(fact.state)) return refuse('BAD_TRANSITION', { detail: `from ${fact.state}` });
     return make(fact, args, ctx);
@@ -69,13 +75,10 @@ function luaw(fact, { runwayEnd, intersection = null }) {
   return { state: 'LUAW', values: base({ runwayEnd, intersection }) };
 }
 
-function takeoff(fact, { runwayEnd }, ctx) {
+function takeoff(fact, { runwayEnd }) {
   // From LUAW the aircraft is on one runway end: a takeoff clearance names that one (3-9-4, 3-9-10; mid review 2).
-  // From HOLDING_SHORT another end of the field can be right, but not another field (final review 2 #6).
+  // From HOLDING_SHORT another end of the field can be right; another field is refused by kind() (S11).
   if (fact.state === 'LUAW' && runwayEnd !== fact.values.runwayEnd) return bad(`lined up on ${fact.values.runwayEnd}`);
-  if (fact.state === 'HOLDING_SHORT' && ctx.lookups.fieldOf(runwayEnd) !== ctx.lookups.fieldOf(fact.values.runwayEnd)) {
-    return bad(`holding short at ${ctx.lookups.fieldOf(fact.values.runwayEnd)}, not ${ctx.lookups.fieldOf(runwayEnd)}`);
-  }
   const keep = fact.state === 'LUAW' && fact.values.runwayEnd === runwayEnd ? fact.values.intersection : null;
   return { state: 'CLEARED_FOR_TAKEOFF', values: base({ runwayEnd, intersection: keep, before: fact.state }) };
 }

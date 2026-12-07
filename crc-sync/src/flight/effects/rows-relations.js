@@ -9,6 +9,8 @@
 //   19  a join ends the members' own records, reason JOINED, linked to the lead (DES §11)
 //   20  a split makes the leaving members' records again (`create`; split-record.js builds them, Q24)
 //   22  an area going cold ends its open participations (M2)
+//   32  a follow instruction ends when the follower or its traffic lands (3-8-1: the sequence is complete; local, follow.js;
+//       STATE-MODEL-PLAN-S2 Task 1, questions.md Q8)
 
 const { stateOf, factOf, factChange, relationChange, input, relationInput, partyWith, firstFlight, relationsWhere, flightOf,
   row } = require('./kit.js');
@@ -44,5 +46,11 @@ module.exports = [
     if (!factChange(c, 'suaStatus', ['deactivate'])) return [];
     return relationsWhere(world, 'airspaceParticipation', ['REQUESTED', 'AUTHORISED'], r => partyWith(r, 'area')?.placeId === c.subjectId)
       .map(r => relationInput(firstFlight(r), 'airspaceParticipation', r.id, 'end', { reason: 'COLD' }));
+  }),
+
+  row('32', '3-8-1; local (follow.js: it ends when the flight lands)', (c, world) => {
+    if (!factChange(c, 'surface', ['landed'])) return [];
+    return relationsWhere(world, 'follow', ['ISSUED'], r => r.parties.some(p => p.flightId === c.subjectId))
+      .map(r => relationInput(firstFlight(r), 'follow', r.id, 'end', {}));
   }),
 ];

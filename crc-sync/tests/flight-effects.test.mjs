@@ -182,9 +182,9 @@ test('rows 10 and 11 together: one clearance, VFR flight with a filed plan', () 
 });
 
 test('row 12: a departure in the runway queue gets its release by the switch (4-3-4 a, b; H202; local)', (t) => effectsTable(t, [
-  ['4-3-4 a; H202 (switch AUTO: CLEARED implies RELEASED)', '12', 'hold short, AUTO',
+  ['4-3-4 a; H202 (switch AUTO: CLEARED implies RELEASED, the standing release: S2 Q2)', '12', 'hold short, AUTO',
     { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }], clearance: ['CLEARED'] } },
-    { fact: 'surface', kind: 'holdShort', args: { runwayEnd: 'LTAG/05' }, hat: 'GC' }, [eff('clearance', 'released')]],
+    { fact: 'surface', kind: 'holdShort', args: { runwayEnd: 'LTAG/05' }, hat: 'GC' }, [eff('clearance', 'released', { standing: true })]],
   ['4-3-4 b; H202; local (DES §5.8: the request opens in the queue)', '12', 'line up, REQUIRED',
     { f1: { surface: ['LUAW', { runwayEnd: 'LTAG/05' }], clearance: ['CLEARED'] } },
     { fact: 'surface', kind: 'luaw', args: { runwayEnd: 'LTAG/05' }, hat: 'LC' },
@@ -214,7 +214,7 @@ test('row 12: a departure in the runway queue gets its release by the switch (4-
     { releaseSwitch: () => 'REQUIRED' }],
   ['3-9-4 ("... or is holding in position"); 4-3-4 a; H202', '12', 'cleared in LUAW, AUTO',
     { f1: { surface: ['LUAW', { runwayEnd: 'LTAG/05' }], clearance: ['CLEARED', { asFiled: true }], plan: ['ACTIVE'] } },
-    { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'LC', from: ['NONE'] }, [eff('clearance', 'released')]],
+    { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'LC', from: ['NONE'] }, [eff('clearance', 'released', { standing: true })]],
   ['4-3-4 (a clearance at the gate: the queue opens it later)', '12', 'cleared while parked',
     { f1: { clearance: ['CLEARED', { asFiled: true }], plan: ['ACTIVE'] } },
     { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'CD', from: ['NONE'] }, []],

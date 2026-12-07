@@ -6,6 +6,9 @@
 // anchored `tokens` claim it: none is UNKNOWN_TOKEN, several is AMBIGUOUS_TOKEN with the candidates (never the first
 // match). A fact grammar's answer becomes `{ fact, kind, args }`; the relations module answers `{ relation,
 // relationId?, kind, args }` and the answers module `{ answer, requestId }`, both passed on as they come.
+// A trailing `CW <POS>…` ("coordinated with", DES §5.2 control) is split off before routing (STATE-MODEL-PLAN-S2 S9;
+// questions.md Q6): each word must be a Position (UNKNOWN_POSITION), at least one; the answer then carries `attest`,
+// the list, for the writer rules' approval check. The client holds no rule: the grammar is the one entry path (DES §7).
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { FLIGHT_FACTS, PLACE_FACTS } = require('../facts/index.js');
@@ -25,7 +28,25 @@ const MODULES = [
   require('./vfr-service.js'),
   require('./relations.js'),
   require('./answers.js'),
+  require('./release-switch.js'),
+  require('./runway-status.js'),
 ];
+
+const CW = 'CW';
+
+/**
+ * The typed words without a trailing `CW` group, and the Positions it names.
+ * @returns {{ words: string[], attest: string[]|null }|{ refusal }} attest null when nothing was attested
+ */
+function splitAttest(words, ctx) {
+  const at = words.lastIndexOf(CW);
+  if (at < 1) return { words, attest: null };
+  const attest = words.slice(at + 1);
+  if (attest.length === 0) return refuse('BAD_ARGS', { detail: 'CW names the Positions coordinated with' });
+  const unknown = attest.find(p => !ctx.lookups.isPosition(p));
+  if (unknown !== undefined) return refuse('UNKNOWN_POSITION', { detail: unknown });
+  return { words: words.slice(0, at), attest: [...new Set(attest)] };
+}
 
 /** A module's routing name: its fact, else its own name, else `relations` for the relations module. */
 function nameOf(mod) {
@@ -70,15 +91,18 @@ function routerOf(modules, factNames = []) {
    * @returns {{ fact, kind, args } | { relation, relationId?, kind, args } | { answer, requestId } | object} or a refusal
    */
   function parseEntry(text, ctx) {
-    const words = wordsOf(text);
+    const split = splitAttest(wordsOf(text), ctx);
+    if (isRefusal(split)) return split;
+    const { words, attest } = split;
     if (words.length === 0) return refuse('BAD_ARGS', { detail: 'nothing typed' });
     const claims = claimsOf(words[0]);
     if (claims.length === 0) return refuse('UNKNOWN_TOKEN', { detail: words[0] });
     if (claims.length > 1) return refuse('AMBIGUOUS_TOKEN', { detail: words[0], candidates: claims });
     const g = grammars.find(x => x.name === claims[0]);
     const out = g.parse(words, ctx);
-    if (isRefusal(out) || g.fact === undefined) return out;
-    return { fact: g.fact, ...out };
+    if (isRefusal(out)) return out;
+    const entry = g.fact === undefined ? out : { fact: g.fact, ...out };
+    return attest === null ? entry : { ...entry, attest };
   }
 
   /** The token sources that route typed text to `fact` (DES §5.7); a known fact with no module has none. */

@@ -94,7 +94,9 @@ const UNIQUENESS = {
   pattern: { '^PAT$': ['PAT'], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^(RP|RX)$': ['RP', 'RX'] },
   radarId: { '^RC$': ['RC'], '^RTERM$': ['RTERM'] },
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^MT$': ['MT'], '^FORM$': ['FORM'], '^SPLIT$': ['SPLIT'], '^VS$': ['VS'],
-    '^FLW$': ['FLW'], '^PART$': ['PART'] },
+    '^FLW$': ['FLW'], '^PART$': ['PART'], '^XVS$': ['XVS'], '^XFLW$': ['XFLW'], '^XPART$': ['XPART'] },
+  releaseSwitch: { '^RQD$': ['RQD'], '^AUTO$': ['AUTO'] },
+  runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
   rules: { '^IFR$': ['IFR'], '^SVFR$': ['SVFR'], '^CXL$': ['CXL'], '^INIT$': ['INIT'], '^VFR$': ['VFR'] },
   speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^RNS$': ['RNS'] },
   surface: { '^TX$': ['TX'], '^HS$': ['HS'], '^LUAW$': ['LUAW'], '^CTO$': ['CTO'], '^CXT$': ['CXT'], '^AB$': ['AB'],
@@ -128,5 +130,5 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
   assert.deepStrictEqual(names, ['answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'pattern', 'radarId',
-    'relations', 'rules', 'speed', 'surface', 'vertical', 'vfrService']);
+    'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'speed', 'surface', 'vertical', 'vfrService']);
 });

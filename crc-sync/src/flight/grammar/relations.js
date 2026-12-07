@@ -9,20 +9,28 @@
 //   FORM <CALLSIGN…> [NS <FIX>]       formation joined, NS = nonstandard with its breakup fix (2-1-13, 9-2-21)
 //   SPLIT <CALLSIGN…>                 those members leave the formation this flight leads (2-1-13)
 //   VS <CALLSIGN> T|P                 visual separation applied by the tower or the pilot (7-2-1; local word)
-//   FLW <CALLSIGN>                    follow that traffic (3-8-1; local word); `field` is the hat's one field
-//                                     (questions.md Q13: two -> CHOOSE); a hat with no field sends none, and the
-//                                     writer rules decide (ruling M10: a grammar never refuses on authority)
+//   FLW [@<FIELD>] <CALLSIGN>         follow that traffic (3-8-1; local word); `field` is the typed field word, else
+//                                     the hat's one field (questions.md Q13: two -> CHOOSE; S2 Q5: `@LTAN` picks);
+//                                     a hat with no field sends none, and the writer rules decide (ruling M10: a
+//                                     grammar never refuses on authority)
 //   PART <AREA> [T] [PR|UA|JU]        airspace participation (T = transit); PR pilot reported, UA using agency (by
 //                                     phone), JU joint use: the permission already given (9-3-1; local words)
+// The end words (STATE-MODEL-PLAN-S2 questions.md Q8; DES §5.5, §11b: short, local): each is X and the creating word,
+// on the strip's own relations of that kind that are still open:
+//   XVS [<CALLSIGN>]                  visual separation ended (7-2-1); the traffic's callsign picks among several
+//   XFLW [@<FIELD>]                   follow ended (3-8-1), the strip's flight the follower; the field as FLW's
+//   XPART <AREA> LEFT|RCL             participation ended: left the area, or recalled (9-3-1; H208); the reason is typed
+//   MT                                stays MARSA's (above)
 // A callsign is matched over ACTIVE flights, exact and upper case (SPLIT: over the formation's members); none is
 // UNKNOWN_SUBJECT naming it, several is CHOOSE with their ids. An area is an airspace place's id. Never a first match.
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { compareIds } = require('../requests.js');
-const { hatField } = require('./runway-token.js');
+const { hatField, fieldWord } = require('./runway-token.js');
 
 const up = (w) => String(w).toUpperCase();
 const PERMISSION = Object.freeze({ PR: 'PILOT_REPORTED', UA: 'USING_AGENCY', JU: 'JOINT_USE' });
+const PART_ENDS = Object.freeze({ LEFT: 'LEFT', RCL: 'RECALLED' });
 
 /** The ACTIVE flight called `word`: its id, or UNKNOWN_SUBJECT / CHOOSE. */
 function flightCalled(word, world) {
@@ -77,17 +85,23 @@ function marsaRecord(rest, ctx) {
   return isRefusal(flights) ? flights : entry('marsa', 'record', { flights });
 }
 
+/** The one of the strip's open relations `open`, the other flight `word` (when typed) a party: its id, or a refusal. */
+function oneWith(open, word, ctx, none) {
+  let list = open;
+  if (word !== undefined) {
+    const other = flightCalled(word, ctx.world);
+    if (isRefusal(other)) return other;
+    list = list.filter(r => r.parties.some(p => p.flightId === other));
+  }
+  if (list.length === 0) return refuse('UNKNOWN_SUBJECT', { detail: none });
+  if (list.length > 1) return refuse('CHOOSE', { candidates: list.map(r => r.id) });
+  return list[0].id;
+}
+
 function marsaTerminate(rest, ctx) {
   if (rest.length > 1) return badArgs('MT [<CALLSIGN>]');
-  let open = mine(ctx, 'marsa', ['RECORDED']);
-  if (rest.length === 1) {
-    const other = flightCalled(rest[0], ctx.world);
-    if (isRefusal(other)) return other;
-    open = open.filter(r => r.parties.some(p => p.flightId === other));
-  }
-  if (open.length === 0) return refuse('UNKNOWN_SUBJECT', { detail: 'no MARSA recorded' });
-  if (open.length > 1) return refuse('CHOOSE', { candidates: open.map(r => r.id) });
-  return entry('marsa', 'terminate', {}, open[0].id);
+  const id = oneWith(mine(ctx, 'marsa', ['RECORDED']), rest[0], ctx, 'no MARSA recorded');
+  return isRefusal(id) ? id : entry('marsa', 'terminate', {}, id);
 }
 
 function formationJoin(rest, ctx) {
@@ -123,13 +137,46 @@ function visualSep(rest, ctx) {
   return isRefusal(traffic) ? traffic : entry('visualSep', 'apply', { traffic, by });
 }
 
-function follow(rest, ctx) {
-  if (rest.length !== 1) return badArgs('FLW <CALLSIGN>');
-  const traffic = flightCalled(rest[0], ctx.world);
-  if (isRefusal(traffic)) return traffic;
-  const field = hatField(ctx);
-  if (isRefusal(field)) return field;
-  return field === null ? entry('follow', 'issue', { traffic }) : entry('follow', 'issue', { traffic, field });
+/** The words after the token without a typed field word, and the field: typed, else the hat's (or a refusal). */
+function followField(rest, ctx) {
+  const fw = fieldWord(['', ...rest], ctx);
+  if (isRefusal(fw)) return fw;
+  const field = fw.field ?? hatField(ctx);
+  return isRefusal(field) ? field : { rest: fw.words.slice(1), field };
+}
+
+const withField = (args, field) => (field === null ? args : { ...args, field });
+
+function follow(words, ctx) {
+  const got = followField(words, ctx);
+  if (isRefusal(got)) return got;
+  if (got.rest.length !== 1) return badArgs('FLW [@<FIELD>] <CALLSIGN>');
+  const traffic = flightCalled(got.rest[0], ctx.world);
+  return isRefusal(traffic) ? traffic : entry('follow', 'issue', withField({ traffic }, got.field));
+}
+
+function visualSepEnd(rest, ctx) {
+  if (rest.length > 1) return badArgs('XVS [<CALLSIGN>]');
+  const id = oneWith(mine(ctx, 'visualSep', ['APPLIED']), rest[0], ctx, 'no visual separation applied');
+  return isRefusal(id) ? id : entry('visualSep', 'end', {}, id);
+}
+
+function followEnd(words, ctx) {
+  const got = followField(words, ctx);
+  if (isRefusal(got)) return got;
+  if (got.rest.length !== 0) return badArgs('XFLW [@<FIELD>]');
+  const id = oneWith(mine(ctx, 'follow', ['ISSUED'], 'follower'), undefined, ctx, 'follows nothing');
+  return isRefusal(id) ? id : entry('follow', 'end', withField({}, got.field), id);
+}
+
+function participationEnd(rest, ctx) {
+  if (rest.length !== 2 || !Object.hasOwn(PART_ENDS, rest[1])) return badArgs('XPART <AREA> LEFT|RCL');
+  const area = areaCalled(rest[0], ctx.world);
+  if (isRefusal(area)) return area;
+  const open = mine(ctx, 'airspaceParticipation', ['REQUESTED', 'AUTHORISED'])
+    .filter(r => r.parties.some(p => p.role === 'area' && p.placeId === area));
+  const id = oneWith(open, undefined, ctx, `no participation in ${area}`);
+  return isRefusal(id) ? id : entry('airspaceParticipation', 'end', { reason: PART_ENDS[rest[1]] }, id);
 }
 
 function participation(rest, ctx) {
@@ -147,7 +194,8 @@ function participation(rest, ctx) {
 }
 
 const BY_TOKEN = Object.freeze({ PO: pointOut, MARSA: marsaRecord, MT: marsaTerminate, FORM: formationJoin,
-  SPLIT: formationSplit, VS: visualSep, FLW: follow, PART: participation });
+  SPLIT: formationSplit, VS: visualSep, FLW: follow, PART: participation, XVS: visualSepEnd, XFLW: followEnd,
+  XPART: participationEnd });
 
 /**
  * @param {string[]} words words[0] matched one of `tokens`

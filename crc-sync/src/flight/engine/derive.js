@@ -17,8 +17,11 @@
 // (the system when no controller made it). Self-coordination (DES §11, H196): a request from one hat of the entering
 // session to another of its hats is granted when it opens, in the same item; nobody is asked. So is a request the
 // system opens for a controller's entry to a hat of that controller's session (row 12's release request when one
-// session holds the tower and the release owner: ADR 0174's "no extra click", its SELF release; H230).
-// A world event's request is asked as usual: no session entered it.
+// session holds the tower and the release owner: ADR 0174's "no extra click", its SELF release; H230), but only on the
+// entry's own subject, the flight the controller typed on (H230 refined, STATE-MODEL-PLAN-S2 questions.md Q1: H230 is
+// the tower and owner session's own flight reaching the runway queue). A request the system opens on another subject,
+// such as the release requests a switch to REQUIRED opens for the flights in the queue (effect row 30), is asked.
+// An answer's subject is its request's. A world event's request is asked as usual: no session entered it.
 // One control offer at a time (ruling M17; 5-4-5, H205): opening a request on a flight's control withdraws every other
 // open or standing-by control request on that flight in the same item, so `FC X` then `FC Y` (or `HO Y`) leaves the
 // one offer, to Y.
@@ -57,10 +60,22 @@ function stepDerived(draft, d, env, depth) {
   return follow(draft, done, env, depth);
 }
 
-/** The controller session that entered this item asks one of its own hats, from another or through the system (DES §11). */
-function selfCoordinated(req, top) {
+/** The subject the entering controller worked on: its entry's, or its answered request's. */
+function topSubject(top, world) {
+  if (top.subjectId !== undefined) return top.subjectId;
+  const answered = typeof top.requestId === 'string' && Object.hasOwn(world.requests, top.requestId) ? world.requests[top.requestId] : null;
+  return answered ? answered.subjectId : null;
+}
+
+/**
+ * The controller session that entered this item asks one of its own hats, from another, or through the system on the
+ * entry's own subject (DES §11; H230 as Q1 refines it).
+ */
+function selfCoordinated(req, top, world) {
   const hats = top.source === 'controller' && Array.isArray(top.sessionHats) ? top.sessionHats : [];
-  return hats.includes(req.to) && (hats.includes(req.from) || req.from === 'system');
+  if (!hats.includes(req.to)) return false;
+  if (hats.includes(req.from)) return true;
+  return req.from === 'system' && req.subjectId === topSubject(top, world);
 }
 
 /**
@@ -73,7 +88,7 @@ function openRequest(draft, spec, env, depth) {
   const req = newRequest({ id: freshId(env.ctx, 'r', draft.world.requests), ...spec, basedOnVersion });
   const ref = { type: 'request', id: req.id };
   const opened = put(withdrawOffers(draft, req), ref, req);
-  if (!selfCoordinated(req, env.top)) return opened;
+  if (!selfCoordinated(req, env.top, draft.world)) return opened;
   const answered = answerRequest(req, { hat: req.to, answer: 'grant' });
   if (isRefusal(answered)) throw new Error(`self-coordination: ${JSON.stringify(answered)}`);
   return stepDerived(put(opened, ref, answered.request), { row: SELF, input: answered.apply }, env, depth + 1);
