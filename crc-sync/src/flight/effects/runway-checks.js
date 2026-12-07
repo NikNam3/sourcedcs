@@ -6,7 +6,14 @@
 // "The same runway" is the pavement: every end lookups.runwayEnds(E) names (questions.md Q27). Only ACTIVE flights
 // other than the subject count.
 //   luaw E      LUAW_CONFLICT        another flight cleared to land (any landing type) on the runway (3-9-4)
-//               LUAW_NOT_VISIBLE     its intersection is one luawRules(E).notVisible names (3-9-4), any time
+//               LUAW_NOT_VISIBLE     its intersection is one luawRules(E).notVisible names (3-9-4), any time; or, with
+//                                    no intersection, the full-length departure point is not visible from the tower
+//                                    (luawRules(E).departurePointVisible not true): "Do not authorize an aircraft to
+//                                    line up and wait when the departure point is not visible from the tower, unless the
+//                                    aircraft's position can be verified by ASDE or the runway is used for departures
+//                                    only" (3-9-4). Those exceptions are the facility's: its file sets the flag true
+//                                    where one applies (STATE-MODEL-PLAN-S2 S1). An end with rules that do not say is
+//                                    refused (the side that never guesses)
 //               LUAW_NIGHT_INTERSECTION  an intersection at night not in luawRules(E).nightIntersections (3-9-4)
 //               SECOND_LUAW          another flight in LUAW on the runway: by day only with a Position of role
 //                                    LOCAL_ASSIST of this field staffed (3-9-4; 7210.3 local assist); at night never
@@ -59,8 +66,11 @@ function checkLuaw(args, ends, field, world, ctx) {
   if (landing.length > 0) return refuse('LUAW_CONFLICT', { detail: `cleared to land: ${names(landing)} (3-9-4)` });
   const day = lookups.daylight(field, ctx.now) === 'DAY';
   const intersection = args.intersection ?? null;
+  const rules = lookups.luawRules(args.runwayEnd);
+  if (intersection === null && rules && rules.departurePointVisible !== true) {
+    return refuse('LUAW_NOT_VISIBLE', { detail: `${args.runwayEnd}: the departure point is not visible from the tower (3-9-4)` });
+  }
   if (intersection !== null) {
-    const rules = lookups.luawRules(args.runwayEnd);
     if (rules && rules.notVisible.includes(intersection)) return refuse('LUAW_NOT_VISIBLE', { detail: `${intersection} (3-9-4)` });
     if (!day && !(rules && rules.nightIntersections.includes(intersection))) {
       return refuse('LUAW_NIGHT_INTERSECTION', { detail: `${intersection} at night (3-9-4)` });

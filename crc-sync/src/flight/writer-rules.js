@@ -11,10 +11,14 @@
 //   creating   true when `relation` is made by this very entry
 //
 //   controlHolder       the control of the subject flight, or of a relation's first flight party (writer-control.js)
-//   movementAreaOwner,  the owner of the writer field (Q13): the field of the flight's own surface.runwayEnd when it
-//   runwayOwner         names one (the runway it is on belongs to its owner, H212; a typed end or field of another
-//                       field does not move it: final review 2 #6); else fieldOf(args.runwayEnd), else args.field. For a
-//                       place its own field (a runway: its first end's, Q22)
+//   movementAreaOwner,  the owner of the writer field (Q13; STATE-MODEL-PLAN-S2 S11, questions.md Q4): the field of the
+//   runwayOwner         runway end the entry names (args.runwayEnd: the runway named decides, for every runway kind);
+//                       else the field of the flight's own surface.runwayEnd (the runway it is on belongs to its owner,
+//                       H212); else args.field. A surface entry on a flight on the ground at a known field that names
+//                       another field is BAD_ARGS (facts/surface-field.js, Q4 rule 2), before anyone's authority. This
+//                       supersedes final review 2 #6 ("a typed end of another field does not move it"): an arrival may
+//                       be cleared to another field's runway by that field's tower (S11). For a place its own field (a
+//                       runway: its first end's, Q22)
 //   clearanceIssuer     the plan's posting target or the control holder (DES §5.6: either). The approval of 5-4-5 b binds
 //                       the transferring controller, the holder (Q19 "by the holder"): the posting target, transferring
 //                       nothing, needs none (final review 2 #8)
@@ -35,6 +39,8 @@
 //                       records: H205, ownership never moves as a side effect; final review 2 #2, #9).
 
 const { APPROVAL_FACTS, notWriter, controlRule } = require('./writer-control.js');
+const { otherFieldProblem } = require('./facts/surface-field.js');
+const { refuse } = require('./refusal.js');
 
 const isFlight = (x) => Boolean(x) && x.kind === 'flight';
 const isPlace = (x) => Boolean(x) && x.kind === 'place';
@@ -64,19 +70,22 @@ function placeField(place, lookups) {
   return null;
 }
 
-/** The field whose owner writes (Q13), or null. */
+/** The field whose owner writes (Q13, S11), null, or BAD_ARGS for a ground entry naming another field (Q4 rule 2). */
 function writerField(q) {
   if (isPlace(q.subject)) return placeField(q.subject, q.lookups);
   const surface = isFlight(q.subject) ? q.subject.facts.surface : undefined;
+  const other = q.input.fact === 'surface' && !q.relation ? otherFieldProblem(surface, q.args, q.lookups) : null;
+  if (other) return refuse('BAD_ARGS', { detail: other });
+  if (q.args.runwayEnd !== undefined) return q.lookups.fieldOf(q.args.runwayEnd);
   const end = surface ? surface.values.runwayEnd : null;
   if (known(end)) return q.lookups.fieldOf(end);
-  if (q.args.runwayEnd !== undefined) return q.lookups.fieldOf(q.args.runwayEnd);
   return q.args.field !== undefined ? q.args.field : null;
 }
 
 /** A refusal over the field's owner, answered by `lookup` (movementAreaOwner or runwayOwner). */
 const fieldOwner = (lookup) => (rule, q) => {
   const field = writerField(q);
+  if (field !== null && typeof field === 'object') return field;
   if (!known(field)) return notWriter([], 'no field: the runway end or the field typed decides who may');
   return ownerIs(q.lookups[lookup](field), q, `${field}: no ${lookup}`);
 };

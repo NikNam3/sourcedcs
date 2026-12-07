@@ -2,9 +2,30 @@
 
 // Effect rows on the clearance: the rules and plan an IFR clearance makes, and the release in the runway queue
 // (docs/wip/DES-STATE-MODEL.md §5.2 rules, plan, clearance, §5.8, §6.2; STATE-MODEL-PLAN-S1 Task 13; H202; questions.md
-// Q12).
+// Q12). Rows 30 and 31 follow the runway end's release switch (STATE-MODEL-PLAN-S2 S12; questions.md Q2, Q3): the
+// change is the place fact's, its subject the runway end.
 
 const { stateOf, factOf, factChange, input, row } = require('./kit.js');
+const { compareIds } = require('../requests.js');
+
+const QUEUE = ['HOLDING_SHORT', 'LUAW'];
+
+/** The ACTIVE flights whose `pick(flight)` holds, in id order (R4: the order of derived inputs is the id order). */
+function flightsWhere(world, pick) {
+  return Object.values(world.flights).filter(fl => fl.life && fl.life.state === 'ACTIVE' && pick(fl))
+    .sort((a, b) => compareIds(a.id, b.id));
+}
+
+/** The switch went from `from` to `to` in this change (a `set` to the state it had, or anything else, is not). */
+const switched = (c, from, to) => factChange(c, 'releaseSwitch', ['set', 'revert']) && c.from.state === from && c.to.state === to;
+
+/** The hold and the release owner's request for `flightId` at `end` (row 12's REQUIRED branch; Q12 e: no owner, no ask). */
+function holdAndAsk(flightId, end, ctx) {
+  const owner = ctx.lookups.releaseOwner(end);
+  const hold = input(flightId, 'clearance', 'holdForRelease', { runwayEnd: end });
+  if (typeof owner !== 'string' || !owner) return [hold];
+  return [hold, { open: { subjectId: flightId, fact: 'clearance', transition: { kind: 'released', args: {} }, from: 'system', to: owner } }];
+}
 
 /** The runway end the flight waits at in the runway queue after change `c`, or null. */
 function queueEnd(c, world) {
@@ -37,11 +58,35 @@ module.exports = [
     const field = end ? ctx.lookups.fieldOf(end) : null;
     if (field === null || ctx.lookups.towered(field) !== true) return [];
     const sw = ctx.lookups.releaseSwitch(end);
-    if (sw === 'AUTO') return [input(c.subjectId, 'clearance', 'released')];
-    if (sw !== 'REQUIRED') return [];
-    const owner = ctx.lookups.releaseOwner(end);
-    const hold = input(c.subjectId, 'clearance', 'holdForRelease', { runwayEnd: end });
-    if (typeof owner !== 'string' || !owner) return [hold];
-    return [hold, { open: { subjectId: c.subjectId, fact: 'clearance', transition: { kind: 'released', args: {} }, from: 'system', to: owner } }];
+    if (sw === 'AUTO') return [input(c.subjectId, 'clearance', 'released', { standing: true })];
+    return sw === 'REQUIRED' ? holdAndAsk(c.subjectId, end, ctx) : [];
+  }),
+
+  // S12 (handoff finding 2); questions.md Q2: the switch going REQUIRED reaches the flights already in that end's runway
+  // queue, not yet cleared for takeoff. A CLEARED one, or one RELEASED by the standing release, is held and the release
+  // owner asked (release-switch.js: "every departure off this end waits for the release owner's release"; 4-3-4 b; H202).
+  // An owner's own release stands. The request is the system's on another subject than the place typed on, so it is
+  // asked, never self-granted (Q1).
+  row('30', '4-3-4 b; H202; S12; questions.md Q2', (c, world, ctx) => {
+    if (!switched(c, 'AUTO', 'REQUIRED')) return [];
+    const end = c.subjectId;
+    const field = ctx.lookups.fieldOf(end);
+    if (field === null || field === undefined || ctx.lookups.towered(field) !== true) return [];
+    return flightsWhere(world, fl => {
+      const s = fl.facts.surface;
+      const k = fl.facts.clearance;
+      return QUEUE.includes(s.state) && s.values.runwayEnd === end
+        && (k.state === 'CLEARED' || (k.state === 'RELEASED' && k.values.standing === true));
+    }).flatMap(fl => holdAndAsk(fl.id, end, ctx));
+  }),
+
+  // H189; 4-3-4 a; questions.md Q3: the switch back at AUTO (by its owner, or the world's revert when the field's last
+  // release Position leaves) releases every flight held at that end by the switch, standing. A hold the clearance stated
+  // (HFR at a field without an operating tower) names no runway end and stays. The open release requests void by
+  // version (requests.js voidIfMoved).
+  row('31', 'H189; 4-3-4 a; questions.md Q3', (c, world) => {
+    if (!switched(c, 'REQUIRED', 'AUTO')) return [];
+    return flightsWhere(world, fl => fl.facts.clearance.state === 'HOLD_FOR_RELEASE' && fl.facts.clearance.values.runwayEnd === c.subjectId)
+      .map(fl => input(fl.id, 'clearance', 'released', { standing: true }));
   }),
 ];

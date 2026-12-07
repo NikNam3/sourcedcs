@@ -87,7 +87,7 @@ test('fixtureLookups: the Incirlik example of DES §6.4', () => {
   assert.equal(l.releaseOwner('LTAG/17'), null);
   assert.equal(l.releaseSwitch('LTAG/05'), 'AUTO');
   assert.equal(l.releaseSwitch('LTAG/17'), null);
-  assert.deepEqual(l.luawRules('LTAG/05'), { nightIntersections: [], notVisible: [] });
+  assert.deepEqual(l.luawRules('LTAG/05'), { nightIntersections: [], notVisible: [], departurePointVisible: true });
   assert.equal(l.daylight('LTAG', 0), 'DAY');
   assert.equal(l.track('F1'), null);
   assert.equal(l.inAirspace('F1', 'AP'), false);

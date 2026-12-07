@@ -180,7 +180,7 @@ test('lateral grammar', (t) => grammarTable(t, lateralGrammar, [
   ['TBL 2-3-12', 'RNAV 23 SS', { kind: 'approach', args: { type: 'RNAV', runwayEnd: 'LTAG/23', sidestep: true } }],
   ['TBL 2-3-12', 'ILS LTAG/23', { kind: 'approach', args: { type: 'ILS', runwayEnd: 'LTAG/23' } }],
   ['TBL 2-3-12; H221 (M10: a bare runway with no field is a parse refusal)', 'ILS 05', 'BAD_ARGS', { hat: null }],
-  ['TBL 2-3-12', 'ILS 05', { refusal: 'CHOOSE', candidates: ['LTAG', 'LTAN'] }, { lookups: fixtureLookups({ fieldsOf: () => ['LTAG', 'LTAN'] }) }],
+  ['TBL 2-3-12', 'ILS 05', { refusal: 'CHOOSE', candidates: ['LTAG/05', 'LTAN/05'] }, { lookups: fixtureLookups({ fieldsOf: () => ['LTAG', 'LTAN'] }) }],
   ['TBL 2-3-12', 'ILS', 'BAD_ARGS'],
   ['TBL 2-3-12', 'ILS X5', 'BAD_ARGS'],
   ['TBL 2-3-12', 'ILS 05 SI SI', 'BAD_ARGS'],

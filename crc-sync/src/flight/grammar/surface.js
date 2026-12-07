@@ -1,28 +1,39 @@
 'use strict';
 
 // The surface grammar (STATE-MODEL-PLAN-S1 Task 6; docs/wip/DES-STATE-MODEL.md §5.7).
-//   TX <taxiway…> [HS <rwy>…]   taxi (local)                 HS <rwy>        hold short
+//   TX [@<field>] <taxiway…> [HS <rwy>…]   taxi (local)      HS <rwy>        hold short
 //   LUAW <rwy> [@<intersection>] line up and wait (3-9-4)     CTO <rwy>       cleared for takeoff (local)
 //   CXT   cancel takeoff (local)    AB   airborne (local)      CONT <rwy>      continue (local)
+//   (CXT, AB, LND and PRK take an optional field word too: `PRK @LTAN`)
 //   L|TG|SG|LA|OPT <rwy> [R]   land: full stop (TBL 2-3-11 L), touch-and-go, stop-and-go, low approach, option (local);
 //                              R = altitude-restricted low approach (3-10-10; the transition refuses it on any type but LA)
 //   LND   landed (local)        PRK  parked (local)
 // A runway token is a runway end (`05`) made `<field>/<end>` with the field of the flight's surface.runwayEnd, else the
 // hat's one field (runway-token.js entryField; two -> CHOOSE, none -> BAD_ARGS for a bare token). A kind with no
 // runway token gets that field as `field` (questions.md Q13), so the writer rules can find the movement area's or
-// runway's owner; with no field it goes without, and the writer rules refuse (ruling M10).
+// runway's owner; with no field it goes without, and the writer rules refuse (ruling M10). A typed field word
+// `@<field>` after the token picks the field (runway-token.js fieldWord; STATE-MODEL-PLAN-S2 questions.md Q5).
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { noMoreThan, missingWord, grammarOf } = require('./words.js');
-const { entryField, runwayEnd, withFieldArg } = require('./runway-token.js');
+const { entryField, fieldWord, runwayEnd, withFieldArg } = require('./runway-token.js');
 
 const LANDING = { L: 'FULL_STOP', TG: 'TOUCH_AND_GO', SG: 'STOP_AND_GO', LA: 'LOW_APPROACH', OPT: 'OPTION' };
 
 const endOf = (word, ctx) => runwayEnd(word, ctx, entryField);
 
-function taxi(words, ctx) {
-  const field = entryField(ctx);
-  if (isRefusal(field)) return field;
+/** A kind's words without its field word, and its field: the typed one, else the entry's (or a refusal). */
+function fieldOfKind(all, ctx) {
+  const fw = fieldWord(all, ctx);
+  if (isRefusal(fw)) return fw;
+  const field = fw.field ?? entryField(ctx);
+  return isRefusal(field) ? field : { words: fw.words, field };
+}
+
+function taxi(all, ctx) {
+  const kindField = fieldOfKind(all, ctx);
+  if (isRefusal(kindField)) return kindField;
+  const { words, field } = kindField;
   const hs = words.indexOf('HS');
   const route = words.slice(1, hs < 0 ? undefined : hs);
   if (route.length === 0) return refuse('BAD_ARGS', { detail: 'missing taxi route' });
@@ -31,7 +42,7 @@ function taxi(words, ctx) {
     const ends = words.slice(hs + 1).filter(w => w !== 'HS');
     if (ends.length === 0) return refuse('BAD_ARGS', { detail: 'missing runway after HS' });
     for (const w of ends) {
-      const end = endOf(w, ctx);
+      const end = runwayEnd(w, ctx, () => field);   // the taxi's own field: typed, else the entry's
       if (isRefusal(end)) return end;
       holdShort.push(end);
     }
@@ -69,11 +80,13 @@ const withRunway = (kind) => (words, ctx) => {
   return isRefusal(end) ? end : { kind, args: { runwayEnd: end } };
 };
 
-/** A one-word kind; it gets the entry's field (questions.md Q13). */
-const withField = (kind) => (words, ctx) => {
-  const bad = noMoreThan(words, 1);
+/** A one-word kind; it gets the typed field, else the entry's (questions.md Q13; S2 Q5). */
+const withField = (kind) => (all, ctx) => {
+  const fw = fieldWord(all, ctx);
+  if (isRefusal(fw)) return fw;
+  const bad = noMoreThan(fw.words, 1);
   if (bad) return bad;
-  return withFieldArg({ kind, args: {} }, entryField(ctx));
+  return withFieldArg({ kind, args: {} }, fw.field ?? entryField(ctx));
 };
 
 module.exports = grammarOf('surface', {

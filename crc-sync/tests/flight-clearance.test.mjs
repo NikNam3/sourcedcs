@@ -32,7 +32,8 @@ const onSurface = (state, now, track = null) => {
 test('clearance: initial NONE with every value empty', () => {
   assert.deepEqual(clearance.initial(), { state: 'NONE', values: {
     asFiled: false, route: null, limit: null, destination: null, depFreq: null, code: null, expectAlt: null,
-    release: null, releaseAt: null, voidAt: null, expectedDelay: null, restrictions: null, runwayEnd: null } });
+    release: null, releaseAt: null, voidAt: null, expectedDelay: null, restrictions: null, runwayEnd: null,
+    standing: false } });
 });
 
 test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered field (4-3-4)', (t) => {

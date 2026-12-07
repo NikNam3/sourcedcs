@@ -3,9 +3,15 @@
 // Runway tokens and the field of an entry (STATE-MODEL-PLAN-S1 Tasks 3 and 6; questions.md Q13; ADR 0172 §6: no
 // default field). A runway token is a runway end name (`05`, `23L`) or a whole id (`LTAG/05`); the grammar makes it
 // `<field>/<end>`. Which field:
-//   hatField     the hat's single field (`fieldsOf(hat)`): two or more -> CHOOSE with the fields, none -> null
+//   hatField     the hat's single field (`fieldsOf(hat)`): two or more -> CHOOSE, none -> null
 //   entryField   the field of the subject's `surface.runwayEnd` when it has one (the field it is on or cleared for),
 //                else hatField (Task 6's rule; the surface and pattern grammars)
+//   fieldWord    a typed field word `@<field>` as words[1] (STATE-MODEL-PLAN-S2 questions.md Q5), on every kind that
+//                takes `field` from entryField or hatField: it must be one of the hat's fields (else BAD_ARGS "not
+//                your field") and must not contradict the field the flight is on (its surface runwayEnd's, Q4 rule 3:
+//                BAD_ARGS); it wins over the hat's field. LUAW's `@<intersection>` is words[2], never words[1].
+// A CHOOSE is answerable by typing (Q5): a field kind's candidates are field words (`@LTAG`, `@LTAN`), a bare runway
+// token's the whole ids (`LTAG/05`, `LTAN/05`; ruling (lane A): a kind with a runway token takes no `@field`).
 // A grammar never refuses on authority (ruling M10, H221; final review 1 #4): with no field a kind that only carries
 // `field` leaves it out and the writer rules decide; a bare runway token with no field to make it whole is BAD_ARGS
 // (type the whole id, `LTAG/05`). The runway end itself is checked by the transition (an unknown end is BAD_ARGS).
@@ -15,13 +21,44 @@ const { subjectFact } = require('../read-subject.js');
 
 const END_RE = /^\d{2}[LRC]?$/;
 const FULL_RE = /^[A-Z0-9]+\/\d{2}[LRC]?$/;
+const FIELD_WORD_RE = /^@[A-Z0-9]+$/;
 
-/** @returns {string|null|{ refusal }} the hat's one field, null when it works none, CHOOSE when several */
-function hatField(ctx) {
-  const fields = ctx.hat ? ctx.lookups.fieldsOf(ctx.hat) : [];
+const asFieldWord = (field) => `@${field}`;
+const hatFields = (ctx) => (ctx.hat ? ctx.lookups.fieldsOf(ctx.hat) : []);
+
+/**
+ * @param {object} ctx
+ * @param {(field: string) => string} [spell] how a CHOOSE candidate is typed (a field word by default)
+ * @returns {string|null|{ refusal }} the hat's one field, null when it works none, CHOOSE when several
+ */
+function hatField(ctx, spell = asFieldWord) {
+  const fields = hatFields(ctx);
   if (fields.length === 1) return fields[0];
-  if (fields.length > 1) return refuse('CHOOSE', { detail: 'field', candidates: [...fields] });
+  if (fields.length > 1) return refuse('CHOOSE', { detail: 'field', candidates: fields.map(spell) });
   return null;
+}
+
+/** The field of the subject's surface runway end, or null. */
+function ownField(ctx) {
+  const surface = subjectFact(ctx, 'surface');
+  const end = surface && surface.values ? surface.values.runwayEnd : null;
+  return (typeof end === 'string' ? ctx.lookups.fieldOf(end) : null) || null;
+}
+
+/**
+ * The typed field word of a kind (see the head of this file).
+ * @param {string[]} words the kind's words, words[0] its token
+ * @returns {{ words: string[], field: string|null }|{ refusal }} the words without the field word and the typed field
+ *          (null: none typed), or BAD_ARGS
+ */
+function fieldWord(words, ctx) {
+  const w = words[1];
+  if (typeof w !== 'string' || !FIELD_WORD_RE.test(w)) return { words, field: null };
+  const field = w.slice(1);
+  if (!hatFields(ctx).includes(field)) return refuse('BAD_ARGS', { detail: `${w}: not your field` });
+  const own = ownField(ctx);
+  if (own !== null && own !== field) return refuse('BAD_ARGS', { detail: `${w}: the flight is at ${own} (S11)` });
+  return { words: [words[0], ...words.slice(2)], field };
 }
 
 /**
@@ -34,11 +71,8 @@ function withFieldArg(entry, field) {
 }
 
 /** @returns {string|null|{ refusal }} the field of the subject's surface runway end, else the hat's one field */
-function entryField(ctx) {
-  const surface = subjectFact(ctx, 'surface');
-  const end = surface && surface.values ? surface.values.runwayEnd : null;
-  const field = typeof end === 'string' ? ctx.lookups.fieldOf(end) : null;
-  return field || hatField(ctx);
+function entryField(ctx, spell = asFieldWord) {
+  return ownField(ctx) || hatField(ctx, spell);
 }
 
 /**
@@ -51,10 +85,10 @@ function runwayEnd(word, ctx, fieldRule) {
   if (word === undefined) return refuse('BAD_ARGS', { detail: 'missing runway' });
   if (FULL_RE.test(word)) return word;
   if (!END_RE.test(word)) return refuse('BAD_ARGS', { detail: `not a runway: ${word}` });
-  const field = fieldRule(ctx);
+  const field = fieldRule(ctx, (f) => `${f}/${word}`);
   if (isRefusal(field)) return field;
   return field === null ? refuse('BAD_ARGS', { detail: `runway ${word} needs a field: ${ctx.hat ?? 'no hat'} works none (type <field>/${word})` })
     : `${field}/${word}`;
 }
 
-module.exports = { hatField, entryField, runwayEnd, withFieldArg };
+module.exports = { hatField, entryField, fieldWord, runwayEnd, withFieldArg };

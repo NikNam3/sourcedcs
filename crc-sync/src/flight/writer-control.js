@@ -12,9 +12,12 @@
 //                 of every Position the flight is being handed or pointed out to and that has not taken it yet:
 //                 the receiver of the holder's open (OPEN/STANDING_BY) control offer, "while the handoff is being
 //                 initiated" (5-4-5 b, ruling M14), control's receiving Position during TRANSFER_AGREED ("after
-//                 acceptance", 5-4-5 b) and the receiver of every APPROVED point-out of the flight (5-4-7 a 2). `input.attest` ("coordinated with", DES §5.2 control) names the
-//                 one approval given; any other still needed → RECEIVER_APPROVAL_NEEDED naming it (several: all, as
-//                 candidates). An outside receiver (H213) accepted nothing in CRC, so it asks no approval.
+//                 acceptance", 5-4-5 b) and the receiver of every APPROVED point-out of the flight (5-4-7 a 2).
+//                 `input.attest` ("coordinated with", DES §5.2 control; the grammar's trailing `CW <POS>…`) lists the
+//                 approvals given (STATE-MODEL-PLAN-S2 S9; questions.md Q6): every one still needed and not listed →
+//                 RECEIVER_APPROVAL_NEEDED naming it (several: all, as candidates). A listed Position whose approval is
+//                 not needed does no harm. An attest that is not a list of Position names is BAD_ARGS. An outside
+//                 receiver (H213) accepted nothing in CRC, so it asks no approval.
 
 const { refuse } = require('./refusal.js');
 const { isOpen } = require('./requests.js');
@@ -64,9 +67,17 @@ function approvers(flight, hat, world) {
   return unique(out).filter(p => p !== hat);
 }
 
-/** null when every approval the holder's change needs is attested, else RECEIVER_APPROVAL_NEEDED. */
+/** The Positions the entry states it coordinated with (S9), [] for none, or null when `attest` is not a list of names. */
+function attested(input) {
+  if (input.attest === undefined) return [];
+  return Array.isArray(input.attest) && input.attest.every(p => typeof p === 'string' && p) ? input.attest : null;
+}
+
+/** null when every approval the holder's change needs is attested, else RECEIVER_APPROVAL_NEEDED (or BAD_ARGS). */
 function approval(flight, q) {
-  const missing = approvers(flight, q.hat, q.world).filter(p => p !== q.input.attest);
+  const given = attested(q.input);
+  if (given === null) return refuse('BAD_ARGS', { detail: 'attest is a list of Positions' });
+  const missing = approvers(flight, q.hat, q.world).filter(p => !given.includes(p));
   if (missing.length === 0) return null;
   return refuse('RECEIVER_APPROVAL_NEEDED', missing.length === 1 ? { by: missing[0] } : { candidates: missing });
 }
