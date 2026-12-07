@@ -101,6 +101,59 @@ describe('a typed altitude above the drag index ceiling is OutOfChart on altitud
   });
 });
 
+describe('a dashed ceiling line that ends a dash gap short of the frame reaches it (final review m2)', () => {
+  test('B3-5 sheet 1, 47,900 lb, DI 400: 60,000 ft is refused up to the combat ceiling (about 37,300 ft), not 40,000', () => {
+    // The DI 400 line's last dash ends at 47,831 lb, 1.1 pt short of the 48,000 lb frame line.
+    const [low, ceiling] = refused(abFuel(climb(47900, 400, 60000)), 'B3-5.sh1', 'altitude', 60);
+    assert.equal(low, 0);
+    assert.ok(ceiling > 37 && ceiling < 37.6, String(ceiling));
+    const [, sheet2] = refused(abTd(climb(47900, 400, 60000)).timeMin, 'B3-5.sh2', 'altitude', 60);
+    assert.ok(Math.abs(ceiling - sheet2) < 0.55, `${String(ceiling)} vs sheet 2 ${String(sheet2)}`);
+  });
+
+  test('B3-5 to the ceiling at 47,800 to 48,000 lb, DI 100 to 400: the ceiling line reads, sheet 1 stops at the fuel curves', () => {
+    for (const grossWeightLb of [47800, 47900, 48000]) {
+      for (const dragIndex of [100, 150, 200, 300, 400]) {
+        const i = climb(grossWeightLb, dragIndex, 0, { toCeiling: true });
+        // Sheet 1's fuel curves end before the ceiling line's carry (plan 2's M1): no range. It was the ceiling line's
+        // drawn range, [20.08, 47.77] and the like, before the line reached the frame.
+        const fuel = abFuel(i);
+        assert.ok(!fuel.ok && fuel.error.input === 'gross_weight', JSON.stringify(fuel));
+        assert.equal(fuel.error.drawnRange, null);
+        // Sheet 2's distance reads; its time curves end first at DI 100 and 200, as sheet 1's fuel curves do.
+        valueOf(abTd(i).distanceNm);
+      }
+    }
+  });
+
+  test('B3-5 sheet 1 climbs to the ceiling at 20,000 lb, DI 200: its first dash starts 2.8 pt from the frame line', () => {
+    valueOf(abFuel(climb(20000, 200, 0, { toCeiling: true })));
+  });
+
+  test('a ceiling line that ends further inside the frame is not read past its end: OutOfChart on gross_weight', () => {
+    // B3-5 sheet 1 with its DI 400 line cut at 45,000 lb, 21 pt below the frame.
+    const cut = {
+      ...b35,
+      panels: b35.panels.map((p) =>
+        p.id === 'ceiling' && p.type === 'curve_family'
+          ? {
+              ...p,
+              curves: p.curves.map((c) =>
+                c.param === 400 ? { ...c, points: c.points.filter(([gw]) => gw <= 45) } : c,
+              ),
+            }
+          : p,
+      ),
+    };
+    const fuel = (i: ClimbInputs) => exactOf((ctx) => maxAbClimbFuel(ctx, cut, i)).outputs.fuelLb;
+    for (const i of [climb(46000, 400, 30000), climb(46000, 400, 0, { toCeiling: true })]) {
+      const [, end] = refused(fuel(i), 'B3-5.sh1', 'gross_weight', 46);
+      assert.ok(end <= 45, String(end));
+    }
+    valueOf(fuel(climb(44000, 400, 30000)));
+  });
+});
+
 describe('the guide lines take an entry only the safe way (review M2)', () => {
   test('a fuel a hair above the 1800 lb line at the baseline is OutOfChart on fuel, not entered on the line', () => {
     // B3-4 sheet 1, 46,800 lb, DI 300, to the ceiling: 1801.9 lb at the baseline, the top INC line meets it at
