@@ -19,6 +19,8 @@ const FIXTURES = path.join(import.meta.dirname, 'fixtures/facility-s2');
 const directory = createDirectory(fs.readdirSync(FIXTURES).filter(f => f.endsWith('.json'))
   .map(f => ({ config: JSON.parse(fs.readFileSync(path.join(FIXTURES, f), 'utf8')) })));
 const halves = { outboundOf: directory.outboundOf, inboundOf: directory.inboundOf };
+/** A Facility's fields from the fixture directory (the receiver Facility's, for `flow`). */
+const fieldsOfFacility = (facilityId) => directory.fieldIds().filter(f => directory.fieldsOf(directory.positionsOf(facilityId)[0] ?? '').includes(f));
 
 // Incirlik's threshold area; one degree of longitude at 37° N is 60 · cos 37° ≈ 47.92 NM.
 const LAT = 37.0;
@@ -39,7 +41,7 @@ const RAPCON = box(-20, 18, 'INCIRLIK', ['AP', 'PAR']);
 const CENTER = box(18, 200, 'CENTER', ['CTR']);
 
 const routesFrom = (over = {}) => crossFacilityRoutes({ from: 'AP', fromFacility: 'INCIRLIK', track: EAST,
-  areas: areasOf(RAPCON, CENTER), ...halves, ...over });
+  areas: areasOf(RAPCON, CENTER), ...halves, destinationField: null, fieldsOfFacility, ...over });
 
 test('projects into the Center (S2; 2-1-15 c)', () => {
   assert.equal(PROJECT_NM, 60);
@@ -132,4 +134,16 @@ test('route-pick asks the routes of the flight it picks for (Task 7)', () => {
   pickRoute({ from: 'AP', to: 'CTR', flight: { id: 'f7', facts: {} } }, { lookups });
   pickRoute({ from: 'AP', to: 'CTR' }, { lookups });
   assert.deepEqual(asked, [['AP', 'f7'], ['AP', undefined]]);
+});
+
+test('flow: inbound when the destination is one of the receiving Facility\'s fields, else outbound (DES §6.4)', () => {
+  // The Center hands a flight westbound toward Incirlik's RAPCON to AP.
+  const west = { lat: LAT, lon: lonAt(40), altFt: 15000, courseDeg: 270 };
+  const center = { from: 'CTR', fromFacility: 'CENTER', track: west, areas: areasOf(RAPCON, CENTER) };
+  assert.deepEqual(fieldsOfFacility('INCIRLIK'), ['LTAG']);
+  assert.deepEqual(routesFrom({ ...center, destinationField: 'LTAG' }),
+    [{ from: 'CTR', to: 'AP', flow: 'inbound', frequency: 'contact', released: true, controlAt: 'CHECK_IN' }],
+    'Center → AP for an LTAG arrival');
+  assert.deepEqual(routesFrom({ ...center, destinationField: 'LTAN' }).map(r => r.flow), ['outbound'], 'an overflight to Konya');
+  assert.deepEqual(routesFrom({ ...center, destinationField: null }).map(r => r.flow), ['outbound'], 'destination unknown');
 });

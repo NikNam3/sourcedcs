@@ -11,10 +11,11 @@
 // `controlAt`; none → no receiver, and nobody further on is asked). The sender needs an `outbound` half, else no
 // route. No track, no course, or no area within 60 NM: no route ("no receiver", S2).
 //
-// Each route: `{ from, to, flow: 'outbound', frequency, released, controlAt }` — `frequency` and `released` from the
-// sender's `outbound` half, `controlAt` from the receiver's `inbound` half (2-1-15 c; S2). `flow` is `outbound`: the
-// projection finds the next airspace along the route, DES §6.4's outbound case; the inbound case ("around the
-// destination") is not part of S2.
+// Each route: `{ from, to, flow, frequency, released, controlAt }` — `frequency` and `released` from the sender's
+// `outbound` half, `controlAt` from the receiver's `inbound` half (2-1-15 c; S2). `flow` is `inbound` when the flight's
+// `destinationField` (clearance limit, else plan destination; null when unknown) is one of the receiving Facility's
+// fields (`fieldsOfFacility`), else `outbound` (DES §6.4: "along the route (outbound) or around the destination
+// (inbound)"; supervisor ruling on the Task 7 report, concern 2).
 
 /** How far ahead the flight is projected, and the step (S2, `local`). */
 const PROJECT_NM = 60;
@@ -35,12 +36,15 @@ function along({ lat, lon }, courseDeg, nm) {
   return { lat: phi2 / RAD, lon: ((lon + lambda / RAD + 540) % 360) - 180 };
 }
 
-/** The owners of the first foreign area along the course (in the reader's order, each once), or [] when none. */
+/** The owners of the first foreign area along the course, `{ to, facilityId }` (reader's order, each once), or []. */
 function nextOwners(track, fromFacility, areas) {
   for (let nm = 0; nm <= PROJECT_NM; nm += STEP_NM) {
     const point = { ...along(track, track.courseDeg, nm), altFt: track.altFt };
     const foreign = (areas.areaAt(point) ?? []).filter(a => a.facilityId !== fromFacility);
-    if (foreign.length) return [...new Set(foreign.flatMap(a => a.ownerPositionIds))];
+    if (!foreign.length) continue;
+    const seen = new Map();
+    for (const a of foreign) for (const to of a.ownerPositionIds) if (!seen.has(to)) seen.set(to, a.facilityId);
+    return [...seen].map(([to, facilityId]) => ({ to, facilityId }));
   }
   return [];
 }
@@ -49,15 +53,17 @@ function nextOwners(track, fromFacility, areas) {
  * The routes from `from` to the owners of the next airspace of another Facility (S2).
  * @param {{ from: string, fromFacility: string, track: { lat, lon, altFt, courseDeg }|null,
  *   areas: { areaAt(point: { lat, lon, altFt }): Array<{ facilityId: string, ownerPositionIds: string[] }> },
- *   outboundOf(pos): { released: boolean, frequency: string }|null, inboundOf(pos): { controlAt }|null }} q
- * @returns {Array<{ from, to, flow: 'outbound', frequency, released, controlAt }>}
+ *   outboundOf(pos): { released: boolean, frequency: string }|null, inboundOf(pos): { controlAt }|null,
+ *   destinationField: string|null, fieldsOfFacility(facilityId): string[] }} q
+ * @returns {Array<{ from, to, flow: 'outbound'|'inbound', frequency, released, controlAt }>}
  */
-function crossFacilityRoutes({ from, fromFacility, track, areas, outboundOf, inboundOf }) {
+function crossFacilityRoutes({ from, fromFacility, track, areas, outboundOf, inboundOf, destinationField = null, fieldsOfFacility }) {
   const out = outboundOf(from);
   if (!out || !track || ![track.lat, track.lon, track.courseDeg].every(finite)) return [];
-  return nextOwners(track, fromFacility, areas).flatMap((to) => {
+  const flowTo = (facilityId) => (destinationField !== null && fieldsOfFacility(facilityId).includes(destinationField) ? 'inbound' : 'outbound');
+  return nextOwners(track, fromFacility, areas).flatMap(({ to, facilityId }) => {
     const inbound = inboundOf(to);
-    return inbound ? [{ from, to, flow: 'outbound', frequency: out.frequency, released: out.released,
+    return inbound ? [{ from, to, flow: flowTo(facilityId), frequency: out.frequency, released: out.released,
       controlAt: structuredClone(inbound.controlAt) }] : [];
   });
 }
