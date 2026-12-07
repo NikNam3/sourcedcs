@@ -64,4 +64,4 @@ function debouncedPhase(mem, instant, now, cfg) {
   return { phase: instant, since: mem.since };
 }
 
-module.exports = { PHASES, instantPhase, debouncedPhase, };
+module.exports = { PHASES, instantPhase, debouncedPhase, footprintElevationM };

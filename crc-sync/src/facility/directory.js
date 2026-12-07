@@ -9,7 +9,8 @@
 //  facilityIds() in displayOrder · facilityOf(pos) · isPosition(pos) · roleOf(pos) · positionsWithRole(role, facilityId?)
 //  (every Facility when none is given, in displayOrder then file order) · positionsOf(facilityId) · sectionsOf(pos) (the
 //  file's list) · consolidationOf(pos) · transfersFrom(pos) · outboundOf(pos) / inboundOf(pos) (the halves, S2) ·
-//  fieldIds() · fieldOf(end) · runwayEnds(end) (every end of the same pavement, Q27) · fieldsOf(pos) (Q16) · towered(field)
+//  fieldIds() · fieldsOfFacility(facilityId) (Task 7's `flow`) · endsOfField(field) (every end, runways in file order,
+//  each runway's ends sorted; Task 8's daylight and onRunway) · fieldOf(end) · runwayEnds(end) (every end of the same pavement, Q27) · fieldsOf(pos) (Q16) · towered(field)
 //  (null: not a field) · runwayOwner(field) / movementAreaOwner(field) (null when untowered, Q17) · releaseOwner(end) (the
 //  `to` of the one release route from the field's runway owner, Q19) · luawRules(end) · endGeometry(end) ·
 //  mayCreate(pos) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped as today's modules read them)
@@ -94,6 +95,9 @@ function createDirectory(files) {
     outboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).outbound[pos]) ?? null : null),
     inboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).inbound[pos]) ?? null : null),
     fieldIds: () => [...fieldAt.keys()],
+    fieldsOfFacility: (facilityId) => (byId.has(facilityId) ? Object.keys(byId.get(facilityId).fields) : []),
+    endsOfField: (field) => (fieldAt.has(field)
+      ? fieldEntry(field).field.runways.flatMap(r => Object.keys(r.ends).sort().map(e => `${field}/${e}`)) : []),
     fieldOf: (end) => endAt.get(end)?.fieldId ?? null,
     runwayEnds: (end) => [...(endAt.get(end)?.pavement ?? [])],
     fieldsOf: (pos) => (isPosition(pos) ? Object.entries(configOf(pos).fields).filter(([, f]) => f.positions.includes(pos)).map(([id]) => id) : []),

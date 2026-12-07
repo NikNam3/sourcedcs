@@ -85,6 +85,7 @@ export function fixtureLookups(over = {}) {
     inAirspace: () => false,
     mayCreate: (id) => id === 'OPS' || id === 'CD',        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),
+    codeHeldBy: () => null,                                // no flight holds a code (STATE-MODEL-PLAN-S2 Task 8, Q35)
     ...members,
   };
   return self;

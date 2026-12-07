@@ -131,6 +131,22 @@ test('clearance: limit, the release, the hold and the void time', (t) => {
   ]);
 });
 
+test('clearance: a code another ACTIVE flight holds is CODE_IN_USE (ADR 0175 §7; questions.md Q35)', (t) => {
+  // codeHeldBy answers the holder of a bound code; a shared code is nobody's (the real lookup, Task 8).
+  const held = { 4621: 'F2', 5123: 'F1' };
+  const CODES = { subjectId: 'F1', lookups: fixtureLookups({ departureField: () => 'LTAG', codeHeldBy: (c) => held[c] ?? null }) };
+  factTable(t, clearance, [
+    ['3-9-3 a 1; ADR 0175 §7 (held by another flight)', ['NONE', NONE], 'clear', { asFiled: true, code: '4621' }, 'CODE_IN_USE', CODES],
+    ['3-9-3 a 1; ADR 0175 §7 (its own code)', ['NONE', NONE], 'clear', { asFiled: true, code: '5123' },
+      ['CLEARED', { code: '5123' }], CODES],
+    ['3-9-3 a 1; ADR 0175 §7 (nobody holds it)', ['NONE', NONE], 'clear', { asFiled: true, code: '6123' },
+      ['CLEARED', { code: '6123' }], CODES],
+    ['4-2-1; ADR 0175 §7 (a re-clearance to a held code)', ['CLEARED', v({ asFiled: true, code: '5123' })], 'clear',
+      { asFiled: true, code: '4621' }, 'CODE_IN_USE', CODES],
+    ['3-9-3 a 1 (no code: nothing to check)', ['NONE', NONE], 'clear', { asFiled: true }, ['CLEARED', { code: null }], CODES],
+  ]);
+});
+
 test('clearance: writers (DES §5.6, H202) and no kind for the tower to hold its own release', () => {
   assert.deepEqual(clearance.writers.clear, { by: 'clearanceIssuer' });
   assert.deepEqual(clearance.writers.limit, { by: 'controlHolder' });

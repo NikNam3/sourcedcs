@@ -68,6 +68,16 @@ function releaseProblem(args, ctx) {
     : refuse('RELEASE_NOT_STATED', { detail: 'a field without an operating tower: REL, HFR or a release time (4-3-4)' });
 }
 
+/**
+ * The typed code is held by another ACTIVE flight (ADR 0175 §7, CODE_IN_USE; questions.md Q35). `codeHeldBy` answers
+ * the holder of a bound code and null for a shared code, which no flight holds (us-special-codes.js SHARED_CODES).
+ */
+function codeProblem(code, ctx) {
+  if (code === undefined) return null;
+  const holder = ctx.lookups.codeHeldBy(code);
+  return holder === null || holder === ctx.subjectId ? null : refuse('CODE_IN_USE', { detail: `${code} is held by ${holder}` });
+}
+
 function clear(fact, args, ctx) {
   const bad = checkArgs(args, { optional: ['asFiled', 'route', 'limit', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt', 'voidAt'] })
     ?? notFrom(fact, ['NONE', 'CLEARED'], 'clear');
@@ -77,7 +87,7 @@ function clear(fact, args, ctx) {
   if (asFiled === (args.route !== undefined)) return refuse('BAD_ARGS', { detail: 'a clearance is as filed or names a route, one of them' });
   const problem = (args.route !== undefined ? A.routeProblem(args.route, ctx.lookups) : null)
     ?? (args.limit !== undefined ? A.limitProblem(args.limit, ctx.lookups) : null)
-    ?? A.detailProblem(args) ?? A.timesProblem(args.releaseAt, args.voidAt, ctx.now) ?? releaseProblem(args, ctx);
+    ?? A.detailProblem(args) ?? codeProblem(args.code, ctx) ?? A.timesProblem(args.releaseAt, args.voidAt, ctx.now) ?? releaseProblem(args, ctx);
   if (problem) return problem;
   const rel = args.release === 'HFR' ? 'HFR' : (args.release === 'REL' || args.releaseAt !== undefined ? 'REL' : null);
   const state = rel === 'HFR' ? 'HOLD_FOR_RELEASE' : (rel === 'REL' ? 'RELEASED' : 'CLEARED');
@@ -174,7 +184,7 @@ module.exports = defineFact({
     voidPassed: { by: 'world' },
   },
   cites: {
-    clear: '4-2-1, 4-3-2, 3-9-3 a 1; the release at a field without an operating tower: 4-3-4',
+    clear: '4-2-1, 4-3-2, 3-9-3 a 1; the release at a field without an operating tower: 4-3-4; a held code: ADR 0175 §7',
     limit: 'TBL 2-3-11 A, F; DES §5.2 lateral (divert)',
     holdForRelease: '4-3-4 b, H202; questions.md Q2 (a standing release taken back)',
     released: '4-3-4 a, c, f',
