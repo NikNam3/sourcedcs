@@ -1,0 +1,75 @@
+# Figure B6-1 sheet 1, Maximum Range Descent - IDLE, range. Coordinates are PDF points, read from the page drawings
+# and renders (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B6-1 sh1 (383), sh2 (384)"; rulings Q2, Q5 and Q18 of
+# docs/wip/TOLD-STEP2-P1.md).
+# The pilot enters the lower left panel with the initial altitude, goes up to the drag index curve and right to the
+# BASELINE (a range). He enters the GW block with the gross weight, goes right to the drag index line and drops a line
+# with no printed scale (`carry`, page x) into the guide line panel, where he follows the guide lines from the noted
+# baseline point to the carried line: the range. Every GW block line passes the baseline at GW 28 (x 413.0 to 413.7).
+id: B6-1.sh1
+figure: B6-1
+sheet: 1
+dataset: f16c-f110-129
+title: Maximum Range Descent - IDLE, Range
+engine: F110-GE-129
+page_index: 383                 # 0-based
+printed_page: B6-3
+must_contain: ["Maximum Range Descent", "IDLE", "F110-GE-129", "Figure B6-1. (Sheet 1)", "SPEEDBRAKES", "CLOSED",
+               "STANDARD DAY", "DESCENT SPEED", "BASELINE"]
+image_clip: [50, 180, 565, 685]
+axes:
+  altitude:     {unit: 1000 ft, page: x, label_band: [657, 666], range: [50, 350], ticks: [0, 10, 20, 30, 40, 50], title: ALTITUDE 1000 FEET, edge: bottom}
+  range:        {unit: nm, page: y, label_band: [530, 546], range: [420, 656], ticks: [0, 20, 40, 60, 80, 100, 120, 140, 160], title: RANGE NM, edge: right}
+  gross_weight: {unit: 1000 lb, page: y, label_band: [338, 352], range: [195, 372], ticks: [20, 24, 28, 32, 36, 40, 44], title: GW 1000 POUNDS, edge: left}
+  carry:        {unit: pt, page: x, unscaled: true}   # the line dropped from the GW block into the guide lines
+panels:
+  # Every curve starts at the one origin (58.45, 652.03): join keeps them apart. Labels: DI 0, 50 and 100 are the tips
+  # of their leader arrows; 200, 300 and 400 sit just above their curves, so each anchor is the curve's point under
+  # the label's centre (read off a 4x and an 8x render).
+  - id: range.di
+    type: curve_family
+    clip: [58.0, 424.7, 342.5, 652.5]
+    frame: {x: [58.45, 342.08], y: [425.14, 652.03]}   # frame lines dropped
+    input: altitude
+    output: range
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 200, 300, 400]}
+    labels: [[319.86, 523.84], [314.82, 533.20], [308.41, 543.57], [317.3, 553.80], [323.0, 566.35], [324.7, 576.80]]
+    order: {output: falls, check_at: [20, 30, 45]}   # a higher drag index descends a shorter range
+    monotonic: rises
+    filter: {join: true}
+  # Six DI lines from GW 20 to 44, all through the baseline at GW 28, so their order flips there: checked above it
+  # only (ruling Q18). DI 300 and 400 bend near GW 32, so no monotonic check. Labels: each line's top end, under its
+  # printed label above the frame ("DRAG INDEX 400 300 200 100 50 0").
+  - id: gw
+    type: curve_family
+    clip: [355.9, 197.8, 526.9, 368.8]
+    frame: {x: [356.32, 526.51], y: [198.20, 368.39]}
+    input: gross_weight
+    output: carry
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 200, 300, 400]}
+    labels: [[526.68, 198.20], [511.37, 198.20], [485.07, 198.20], [473.10, 198.20], [461.99, 198.20], [450.20, 198.20]]
+    order: {output: falls, check_at: [36, 40]}
+    filter: {join: true}
+  # Ten guide lines, falling to the right; the frame's bottom edge (range 0) is the line below the lowest (zero_edge).
+  # The BASELINE is the vertical line at x 413.01.
+  - id: range.gw
+    type: guideline_panel
+    clip: [355.9, 424.7, 526.9, 652.5]
+    frame: {x: [356.26, 526.51], y: [425.14, 652.03]}
+    input: carry
+    output: range
+    baseline: 413.01
+    families: {all: {direction: falls, stroke: solid, zero_edge: true}}
+    count: {all: 10}
+  - id: speed
+    type: declared_grid
+    keys: [{name: drag_index, unit: "", values: [0, 50, 100, 200, 300, 400]}]
+    value: {name: airspeed, unit: KIAS}
+    cells: [215, 220, 230, 230, 230, 230]
+    text: ["DESCENT SPEED", "DRAG INDEX KIAS", "0 50 100 200 300 400 215 220 230 230 230 230"]
+# Part 6's example (text page 381): 30,000 ft, DI 50, 30,000 lb gives 46 nm at 220 KIAS. Stopped at 5,000 ft the
+# range to sea level is 7 nm.
+sample_problems:
+  - inputs: {altitude_ft: 30000, drag_index: 50, gross_weight_lb: 30000}
+    expected: {range_nm: 46, descent_kias: 220}
+  - inputs: {altitude_ft: 5000, drag_index: 50, gross_weight_lb: 30000}
+    expected: {range_nm: 7}

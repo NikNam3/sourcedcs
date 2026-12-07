@@ -131,8 +131,9 @@ function origin(lower: CurveFamily, figure: string): number {
  * 0.1991 nm). An entry within the edge tolerance (EDGE_TOLERANCE of the family's baseline outputs) below the lowest
  * line enters on it: up, the safe way (more fuel, time and distance). Above the top line the entry stays, and the
  * reader refuses it (review M2: entering on the top line would read low).
+ * The descent charts (B6-1, B6-2) enter their guide lines the same way.
  */
-function entryOf(temp: GuidelinePanel, family: string, value: number): number {
+export function entryOf(temp: GuidelinePanel, family: string, value: number): number {
   const lines = temp.families[family] ?? [];
   const atBaseline = lines.flatMap((line) => {
     const first = line[0]?.[0];

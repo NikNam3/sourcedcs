@@ -1,0 +1,78 @@
+# Figure B6-3, Descent With Inoperative Engine. Coordinates are PDF points, read from the page drawings and renders
+# (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B6-3 (386, 672 x 846 pt)"; rulings Q1, Q2 and Q20 of docs/wip/TOLD-STEP2-P1.md).
+# Index 386 is 672 x 846 pt (a striped border): every coordinate here is that page's.
+# The pilot enters with the descent airspeed, goes up to the initial altitude line of the gross weight (solid
+# 20,000 lb, dashed 26,000 lb) and left to the time (upper panel) and the distance (lower panel) to sea level. Each
+# panel is two curve families on one frame, by stroke. Configuration DI 0, windmilling or locked rotor, no wind.
+id: B6-3
+figure: B6-3
+sheet: null
+dataset: f16c-f110-129
+title: Descent With Inoperative Engine
+engine: F110-GE-129
+page_index: 386                 # 0-based
+printed_page: B6-6
+must_contain: ["Descent With Inoperative", "Engine", "F110-GE-129", "Figure B6-3.", "DRAG INDEX = 0", "STANDARD DAY",
+               "WINDMILLING ENGINE OR LOCKED ROTOR", "NO WIND",
+               "REDUCE TIME AND DISTANCE 1% FOR EACH 10-UNIT INCREASE IN DRAG INDEX."]
+image_clip: [95, 195, 590, 735]
+axes:
+  airspeed: {unit: KIAS, page: x, label_band: [713, 723], range: [140, 570], ticks: [160, 180, 200, 220, 240, 260, 280, 300], title: AIRSPEED KIAS, edge: bottom}
+  time:     {unit: min, page: y, label_band: [120, 133], range: [200, 464], ticks: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18], title: TIME TO DESCEND TO SEA LEVEL MINUTES, edge: left}
+  range:    {unit: nm, page: y, label_band: [120, 133], range: [477, 712], ticks: [0, 10, 20, 30, 40, 50, 60, 70, 80], title: DISTANCE TO DESCEND TO SEA LEVEL NM, edge: left}
+panels:
+  # Solid (GW 20,000 lb): chains of at least 30 pt; min_points 3 drops the 2-point MINIMUM EPU OPERATING TIME line at
+  # 10 min (y 317.79). Labels are drawn ("50,000" ... "5000") just above each solid curve; each anchor is the solid
+  # curve's point under its label's centre, read off a 4x render.
+  - id: time.gw20
+    type: curve_family
+    clip: [136.9, 203.9, 563.3, 460.0]
+    frame: {x: [137.37, 562.85], y: [204.35, 459.58]}   # frame lines dropped
+    input: airspeed
+    output: time
+    param: {name: altitude, unit: 1000 ft, values: [5, 10, 20, 30, 40, 50]}
+    labels: [[260.5, 429.56], [263.75, 401.71], [318.0, 359.28], [270.0, 308.06], [277.0, 270.99], [280.0, 239.17]]
+    order: {output: rises, check_at: [160, 220, 290]}
+    filter: {join: true, min_chain_pt: 30, min_span_pt: 100, min_points: 3}
+  # Dashed (GW 26,000 lb): dashes under 14 pt. The altitude labels name each solid and dashed pair; under every label
+  # the pair's dashed curve lies just below its solid one, so each anchor is the dashed curve's point at the label's x.
+  - id: time.gw26
+    type: curve_family
+    clip: [136.9, 203.9, 563.3, 460.0]
+    frame: {x: [137.37, 562.85], y: [204.35, 459.58]}
+    input: airspeed
+    output: time
+    param: {name: altitude, unit: 1000 ft, values: [5, 10, 20, 30, 40, 50]}
+    labels: [[260.5, 432.45], [263.75, 407.06], [318.0, 361.33], [270.0, 321.07], [277.0, 285.62], [280.0, 255.76]]
+    order: {output: rises, check_at: [160, 220, 290]}
+    filter: {join: true, max_chain_pt: 14, min_span_pt: 100}
+  - id: range.gw20
+    type: curve_family
+    clip: [136.9, 480.7, 563.3, 708.5]
+    frame: {x: [137.37, 562.85], y: [481.18, 708.07]}
+    input: airspeed
+    output: range
+    param: {name: altitude, unit: 1000 ft, values: [5, 10, 20, 30, 40, 50]}
+    labels: [[289.5, 687.83], [296.25, 667.38], [300.5, 625.93], [307.0, 583.47], [308.75, 539.14], [312.5, 492.57]]
+    order: {output: rises, check_at: [160, 220, 290]}
+    filter: {join: true, min_chain_pt: 30, min_span_pt: 100, min_points: 3}
+  - id: range.gw26
+    type: curve_family
+    clip: [136.9, 480.7, 563.3, 708.5]
+    frame: {x: [137.37, 562.85], y: [481.18, 708.07]}
+    input: airspeed
+    output: range
+    param: {name: altitude, unit: 1000 ft, values: [5, 10, 20, 30, 40, 50]}
+    labels: [[289.5, 689.10], [296.25, 669.46], [300.5, 629.60], [307.0, 587.59], [308.75, 544.68], [312.5, 499.32]]
+    order: {output: rises, check_at: [160, 220, 290]}
+    filter: {join: true, max_chain_pt: 14, min_span_pt: 100}
+corrections: ["Drag index: reduce time and distance 1 % for each 10-unit increase in drag index"]
+# Part 6's example (text page 382): 250 KIAS, 20,000 lb, 30,000 ft gives 8.0 min and 40.9 nm to sea level. Stopped
+# at 5,000 ft: 1.5 min and 6.6 nm to sea level. The time is near zero: checked within one minor grid division of the
+# time axis, 0.5 min.
+sample_problems:
+  - inputs: {kias: 250, altitude_ft: 30000, gross_weight_lb: 20000, drag_index: 0}
+    expected: {time_min: 8.0, distance_nm: 40.9}
+  - inputs: {kias: 250, altitude_ft: 5000, gross_weight_lb: 20000, drag_index: 0}
+    expected: {time_min: 1.5, distance_nm: 6.6}
+    tolerance_abs: {time_min: 0.5}
