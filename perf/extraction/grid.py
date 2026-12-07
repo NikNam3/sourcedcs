@@ -16,6 +16,7 @@ import math
 import re
 
 import geom
+import grid_ids
 import layouts
 import panels
 
@@ -26,7 +27,8 @@ THOUSANDS_RE = re.compile(r'[+-]?\d{1,3}(,\d{3})+')
 TABLE_KEYS = ({'id', 'type', 'row_band', 'columns', 'rows', 'grids', 'rules'},
               {'header_band', 'label_column', 'text', 'text_clip', 'drop_words'})
 DECLARED_KEYS = ({'id', 'type', 'keys', 'value', 'cells'}, {'text', 'source'})
-GRID_KEYS = ({'id', 'value', 'keys', 'rows'}, {'column', 'cell_pair', 'part', 'suffix', 'rises_along', 'tolerance'})
+GRID_KEYS = ({'id', 'value', 'keys', 'rows'},
+             {'column', 'cell_pair', 'part', 'suffix', 'rises_along', 'falls_along', 'tolerance'})
 KEY_KEYS = ({'name', 'unit', 'values'}, {'from', 'columns', 'scale'})
 VALUE_KEYS = ({'name', 'unit'}, set())
 
@@ -188,12 +190,16 @@ def _check_row_keys(gid, rname, row_keys, lines):
         assert not missing, f"grid {gid}: {k['name']} is printed on none of the rows of block(s) {missing} in {rname}"
 
 
-def _rises(gid, gs, keys, cells):
+def _monotone(gid, gs, keys, cells):
+    """rises_along / falls_along: along that key the filled cells rise (fall), each step allowed to go
+    against it by less than `tolerance` (value units; 0: strictly)."""
     names = [k['name'] for k in keys]
-    along = gs['rises_along']
-    assert along in names, f"grid {gid}: rises_along {along!r} is not one of its keys {names}"
+    way = 'rises' if 'rises_along' in gs else 'falls'
+    along = gs[f'{way}_along']
+    assert along in names, f"grid {gid}: {way}_along {along!r} is not one of its keys {names}"
     tol = gs.get('tolerance', 0)
     assert _num(tol) and tol >= 0, f"grid {gid}: tolerance must be a number >= 0"
+    sign = 1 if way == 'rises' else -1
     i = names.index(along)
     n, stride = len(keys[i]['values']), math.prod(len(k['values']) for k in keys[i + 1:])
     for f in range(len(cells)):
@@ -206,8 +212,9 @@ def _rises(gid, gs, keys, cells):
             rest //= len(k['values'])
         at = ', '.join(a for a, k in zip(at, keys) if k['name'] != along)
         for (ka, a), (kb, b) in zip(seq, seq[1:]):
-            assert b > a - tol, f"grid {gid}: {a} at {along}={ka}, then {b} at {along}={kb} ({at or 'its one run'}): " \
-                                f"does not rise along {along}" + (f" within {tol}" if tol else '')
+            assert sign * (b - a) > -tol, f"grid {gid}: {a} at {along}={ka}, then {b} at {along}={kb} " \
+                                          f"({at or 'its one run'}): does not {way[:-1]} along {along}" + \
+                                          (f" within {tol}" if tol else '')
 
 
 def _grid(gs, rows, names, header):
@@ -227,7 +234,9 @@ def _grid(gs, rows, names, header):
             assert c in names, f"grid {gid}: key {k['name']}: {c!r} is not a column"
     assert ('cell_pair' in gs) == ('part' in gs), f"grid {gid}: cell_pair and part go together"
     assert gs.get('part', 1) in (1, 2), f"grid {gid}: part must be 1 or 2"
-    assert 'tolerance' not in gs or 'rises_along' in gs, f"grid {gid}: tolerance applies only with rises_along"
+    assert not ('rises_along' in gs and 'falls_along' in gs), f"grid {gid}: rises_along or falls_along, not both"
+    assert 'tolerance' not in gs or 'rises_along' in gs or 'falls_along' in gs, \
+        f"grid {gid}: tolerance applies only with rises_along or falls_along"
     rname = gs['rows']
     assert rname in rows, f"grid {gid}: rows {rname!r} is not a declared row (rows: {sorted(rows)})"
     lines = rows[rname]
@@ -250,8 +259,8 @@ def _grid(gs, rows, names, header):
         cols = [gs['column']]
     cells = [_cell(gs, cs[c], f"grid {gid}: row {rname}[{r}] at y {y:.1f}, column {c}")
              for r, (y, cs) in enumerate(lines) for c in cols]
-    if 'rises_along' in gs:
-        _rises(gid, gs, keys, cells)
+    if 'rises_along' in gs or 'falls_along' in gs:
+        _monotone(gid, gs, keys, cells)
     return grid_panel(gid, keys, gs['value'], cells)
 
 
@@ -276,6 +285,8 @@ def grid_table(page, spec, ps, axes):
     drop = ps.get('drop_words', [])     # words printed over the table (B4-5's sample path letters)
     assert isinstance(drop, list) and all(isinstance(d, str) for d in drop), "drop_words must be a list of strings"
     for d in drop:
+        # a dropped word becomes a blank cell, null with no error: only words that are not numbers may go
+        assert number(d) is None, f"drop_words {d!r} is a number: a printed number is never dropped"
         assert any(w['text'] == d for w in words), f"drop_words {d!r} matches no word in the row band"
     rows = _rows(ps, panels._lines([w for w in words if w['text'] not in drop]), names)
     grids = ps['grids']
@@ -283,6 +294,7 @@ def grid_table(page, spec, ps, axes):
     out = [_grid(gs, rows, names, header) for gs in grids]
     ids = [g['id'] for g in out]
     assert len(set(ids)) == len(ids), f"duplicate grid ids {ids}"
+    grid_ids.check(page, spec, ps, out)
     unread = sorted(set(rows) - {gs['rows'] for gs in grids})
     assert not unread, f"rows {unread} are read by no grid"
     return out

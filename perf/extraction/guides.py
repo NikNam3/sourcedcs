@@ -20,8 +20,9 @@ def input_span(spec, axes, panel_spec):
     return ends[0], ends[1]
 
 
-def check_free_order(spec, axes, panel_spec, family, lines):
-    """lines: [(output at the baseline, chart points)], sorted by the baseline output."""
+def check_free_order(spec, axes, panel_spec, family, lines, kind='free'):
+    """lines: [(output at the baseline, chart points)], sorted by the baseline output. Also run on every
+    styled family (`kind` styled): a dash chained onto the neighbouring line would cross it."""
     out = panel_spec['output']
     min_gap = FREE_MIN_GAP_PT / abs(axes[out]['a'])
     lo, hi = input_span(spec, axes, panel_spec)
@@ -30,7 +31,7 @@ def check_free_order(spec, axes, panel_spec, family, lines):
         here = [(n, geom.interp1(pts, t)) for n, (_, pts) in enumerate(lines) if pts[0][0] <= t <= pts[-1][0]]
         for (na, a), (nb, b) in zip(here, here[1:]):
             assert b - a >= min_gap, \
-                f"family {family} (free): lines {na} and {nb} (baseline order) are {(b - a) * abs(axes[out]['a']):.2f} pt " \
+                f"family {family} ({kind}): lines {na} and {nb} (baseline order) are {(b - a) * abs(axes[out]['a']):.2f} pt " \
                 f"apart at {panel_spec['input']}={t:.4f} (they must keep their baseline order, " \
                 f"at least {FREE_MIN_GAP_PT:g} pt apart)"
 
@@ -153,7 +154,8 @@ def styled_families(spec, panel_spec):
 
 def styled_guideline_panel(page, spec, panel_spec, axes):
     """guideline_panel for styled families: each family's lines come from its own stroke, must reach the
-    baseline, run its direction, number its `count` and meet the baseline at distinct outputs."""
+    baseline, run its direction, number its `count`, meet the baseline at distinct outputs and keep that
+    order across the panel (check_free_order, the zero edge included)."""
     import panels  # noqa: PLC0415 (panels imports this module)
     inp, out = panel_spec['input'], panel_spec['output']
     base, count = panel_spec['baseline'], panel_spec['count']
@@ -206,6 +208,7 @@ def styled_guideline_panel(page, spec, panel_spec, axes):
         kept.sort(key=lambda e: e[0])
         for (b0, _), (b1, _) in zip(kept, kept[1:]):
             assert b1 > b0, f"family {f}: two lines meet the baseline at {out}={b0:.4f}"
+        check_free_order(spec, axes, panel_spec, f, kept, kind='styled')
         families[f] = [panels.round_points(p) for _, p in kept]
     return {
         'id': panel_spec['id'], 'type': 'guideline_panel',

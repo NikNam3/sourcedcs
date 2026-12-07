@@ -5,6 +5,8 @@
 # block's footnote ("* START DESCENT AT 9 NM. 41 LB ...", the descent from the present altitude) are 0-key
 # declared grids (Q5); a sea level block prints no footnote and needs no descent, so 0 and 0.
 # Blank rows (em dashes, read empty) are null.
+# Physics guard (mid-plan review M6): the time and optimum time rise with fuel on board (rises_along);
+# the optimum altitude, Mach and descent columns are not monotone (Q11), so they carry none.
 id: B4-4.sh3
 figure: B4-4
 sheet: 3
@@ -23,13 +25,14 @@ panels:
     text: IF YOU ARE AT SEA LEVEL
     grids:
       - {id: at0.time, value: {name: time, unit: min}, rows: fob, column: remain,
-         keys: &fob [{name: fuel_on_board, unit: lb, values: [200, 400, 600, 800, 1000, 1500, 2000], from: fuel}]}
+         keys: &fob [{name: fuel_on_board, unit: lb, values: [200, 400, 600, 800, 1000, 1500, 2000], from: fuel}],
+         rises_along: fuel_on_board}
       - {id: at0.optimum_altitude, value: {name: optimum_altitude, unit: 1000 ft}, rows: fob, column: alt,
          cell_pair: /, part: 1, suffix: K, keys: *fob}
       - {id: at0.optimum_mach, value: {name: mach, unit: ""}, rows: fob, column: alt, cell_pair: /, part: 2,
          keys: *fob}
       - {id: at0.optimum_time, value: {name: time, unit: min}, rows: fob, column: optimum,
-         keys: *fob}
+         keys: *fob, rises_along: fuel_on_board}
       - {id: at0.descent_range, value: {name: descent_range, unit: nm}, rows: fob, column: descent,
          keys: *fob}
       - {id: at0.descent_fuel, value: {name: fuel, unit: lb}, rows: fob, column: descent_fuel,
@@ -46,13 +49,13 @@ panels:
     text: IF YOU ARE AT 5000 FEET
     grids:
       - {id: at5000.time, value: {name: time, unit: min}, rows: fob, column: remain,
-         keys: *fob}
+         keys: *fob, rises_along: fuel_on_board}
       - {id: at5000.optimum_altitude, value: {name: optimum_altitude, unit: 1000 ft}, rows: fob, column: alt,
          cell_pair: /, part: 1, suffix: K, keys: *fob}
       - {id: at5000.optimum_mach, value: {name: mach, unit: ""}, rows: fob, column: alt, cell_pair: /, part: 2,
          keys: *fob}
       - {id: at5000.optimum_time, value: {name: time, unit: min}, rows: fob, column: optimum,
-         keys: *fob}
+         keys: *fob, rises_along: fuel_on_board}
       - {id: at5000.descent_range, value: {name: descent_range, unit: nm}, rows: fob, column: descent,
          keys: *fob}
       - {id: at5000.descent_fuel, value: {name: fuel, unit: lb}, rows: fob, column: descent_fuel,
@@ -69,13 +72,13 @@ panels:
     text: IF YOU ARE AT 10,000 FEET
     grids:
       - {id: at10000.time, value: {name: time, unit: min}, rows: fob, column: remain,
-         keys: *fob}
+         keys: *fob, rises_along: fuel_on_board}
       - {id: at10000.optimum_altitude, value: {name: optimum_altitude, unit: 1000 ft}, rows: fob, column: alt,
          cell_pair: /, part: 1, suffix: K, keys: *fob}
       - {id: at10000.optimum_mach, value: {name: mach, unit: ""}, rows: fob, column: alt, cell_pair: /, part: 2,
          keys: *fob}
       - {id: at10000.optimum_time, value: {name: time, unit: min}, rows: fob, column: optimum,
-         keys: *fob}
+         keys: *fob, rises_along: fuel_on_board}
       - {id: at10000.descent_range, value: {name: descent_range, unit: nm}, rows: fob, column: descent,
          keys: *fob}
       - {id: at10000.descent_fuel, value: {name: fuel, unit: lb}, rows: fob, column: descent_fuel,
