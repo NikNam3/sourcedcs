@@ -1,0 +1,134 @@
+{
+  "facility": "KONYA",
+  "displayOrder": 100,
+  "positions": ["KONYA_OPS", "KONYA_CD", "KONYA_GC1", "KONYA_GC2", "KONYA_LC", "KONYA_LC2", "KONYA_AP", "KONYA_PAR"],
+  "positionRoles": {
+    "KONYA_OPS": "OPS", "KONYA_CD": "CD", "KONYA_GC1": "GC", "KONYA_GC2": "GC", "KONYA_LC": "LC", "KONYA_LC2": "LC",
+    "KONYA_AP": "AP", "KONYA_PAR": "PAR"
+  },
+  "sections": {
+    "KONYA_OPS": ["outbound"],
+    "KONYA_CD": ["outbound"],
+    "KONYA_GC1": ["outbound", "inbound"],
+    "KONYA_GC2": ["outbound", "inbound"],
+    "KONYA_LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound"],
+    "KONYA_LC2": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound"],
+    "KONYA_AP": ["inbound", "outbound", "transit"],
+    "KONYA_PAR": ["inbound"]
+  },
+  "create": ["KONYA_OPS", "KONYA_CD"],
+  "fields": {
+    "LTAN": {
+      "towered": true,
+      "positions": ["KONYA_OPS", "KONYA_CD", "KONYA_GC1", "KONYA_LC", "KONYA_AP", "KONYA_PAR"],
+      "surface": { "movementArea": "KONYA_GC1", "runways": "KONYA_LC" },
+      "runways": [
+        {
+          "id": "05/23",
+          "ends": {
+            "05": {
+              "threshold": { "lat": 36.99382, "lon": 35.41255 },
+              "headingTrue": 52.7,
+              "fafNm": null,
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            },
+            "23": {
+              "threshold": { "lat": 37.01027, "lon": 35.43963 },
+              "headingTrue": 232.7,
+              "fafNm": null,
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            }
+          }
+        }
+      ]
+    },
+    "LTAZ": {
+      "towered": true,
+      "positions": ["KONYA_OPS", "KONYA_CD", "KONYA_GC2", "KONYA_LC2", "KONYA_AP"],
+      "surface": { "movementArea": "KONYA_GC2", "runways": "KONYA_LC2" },
+      "runways": [
+        {
+          "id": "02/20",
+          "ends": {
+            "02": {
+              "threshold": { "lat": 37.10000, "lon": 35.30000 },
+              "headingTrue": 20.0,
+              "fafNm": 5.2,
+              "luaw": { "nightIntersections": ["B"], "notVisible": ["C"], "departurePointVisible": false }
+            },
+            "20": {
+              "threshold": { "lat": 37.12500, "lon": 35.31200 },
+              "headingTrue": 200.0,
+              "fafNm": null,
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "transfers": [
+    { "from": "KONYA_OPS", "to": "KONYA_CD", "flow": "outbound" },
+    { "from": "KONYA_CD", "to": "KONYA_GC1", "flow": "outbound" },
+    { "from": "KONYA_CD", "to": "KONYA_GC2", "flow": "outbound" },
+    { "from": "KONYA_GC1", "to": "KONYA_LC", "flow": "outbound" },
+    { "from": "KONYA_GC2", "to": "KONYA_LC2", "flow": "outbound" },
+    { "from": "KONYA_LC", "to": "KONYA_AP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact", "release": true },
+    { "from": "KONYA_LC2", "to": "KONYA_AP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact", "release": true },
+    { "from": "KONYA_AP", "to": "KONYA_LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "KONYA_AP", "to": "KONYA_LC", "flow": "inbound", "when": "SFA", "controlAt": { "onFinalNm": 3 }, "frequency": "stays" },
+    { "from": "KONYA_AP", "to": "KONYA_LC2", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "KONYA_AP", "to": "KONYA_PAR", "flow": "inbound", "controlAt": "CHECK_IN" },
+    { "from": "KONYA_LC", "to": "KONYA_GC1", "flow": "inbound" },
+    { "from": "KONYA_LC2", "to": "KONYA_GC2", "flow": "inbound" },
+    { "from": "KONYA_LC", "to": "KONYA_AP", "flow": "inbound", "when": "GO_AROUND", "controlAt": "CHECK_IN" },
+    { "from": "KONYA_LC2", "to": "KONYA_AP", "flow": "inbound", "when": "GO_AROUND", "controlAt": "CHECK_IN" }
+  ],
+  "outbound": { "KONYA_AP": { "released": true, "frequency": "contact" } },
+  "inbound": { "KONYA_AP": { "controlAt": "CHECK_IN" } },
+  "consolidation": {
+    "KONYA_CD": ["KONYA_GC1", "KONYA_GC2", "KONYA_LC", "KONYA_AP"],
+    "KONYA_GC1": ["KONYA_LC", "KONYA_AP"],
+    "KONYA_GC2": ["KONYA_LC2", "KONYA_AP"],
+    "KONYA_LC": ["KONYA_AP"],
+    "KONYA_LC2": ["KONYA_AP"],
+    "KONYA_PAR": ["KONYA_AP"]
+  },
+  "positionClasses": {
+    "KONYA_OPS": "BASOPS", "KONYA_CD": "MILITARY_ATC", "KONYA_GC1": "MILITARY_ATC", "KONYA_GC2": "MILITARY_ATC",
+    "KONYA_LC": "MILITARY_ATC", "KONYA_LC2": "MILITARY_ATC", "KONYA_AP": "MILITARY_ATC", "KONYA_PAR": "MILITARY_ATC"
+  },
+  "positionLetters": {
+    "KONYA_OPS": "O", "KONYA_CD": "D", "KONYA_GC1": "G", "KONYA_GC2": "H", "KONYA_LC": "T", "KONYA_LC2": "U",
+    "KONYA_AP": "A", "KONYA_PAR": "P"
+  },
+  "positionRadars": {
+    "KONYA_OPS": [],
+    "KONYA_CD": [],
+    "KONYA_GC1": [],
+    "KONYA_GC2": [],
+    "KONYA_LC": [{ "kind": "airport", "airport": "LTAN" }],
+    "KONYA_LC2": [{ "kind": "airport", "airport": "LTAZ" }],
+    "KONYA_AP": [{ "kind": "approach", "airport": "LTAN" }, { "kind": "airport", "airport": "LTAN" }],
+    "KONYA_PAR": [{ "kind": "approach", "airport": "LTAN" }]
+  },
+  "airportSurfacePositions": ["KONYA_GC1", "KONYA_LC", "KONYA_GC2", "KONYA_LC2"],
+  "frequencyOwners": ["LTAN", "LTAZ"],
+  "positionServices": {
+    "KONYA_OPS": ["LTAN/OPS"],
+    "KONYA_CD": ["LTAN/CD"],
+    "KONYA_GC1": ["LTAN/GND"],
+    "KONYA_GC2": ["LTAZ/GND"],
+    "KONYA_LC": ["LTAN/TWR"],
+    "KONYA_LC2": ["LTAZ/TWR"],
+    "KONYA_AP": ["LTAN/RAPCON"],
+    "KONYA_PAR": ["LTAN/PAR"]
+  },
+  "singleFrequencyApproach": {
+    "pool": {
+      "servicePrefix": "LTAN/SFA-",
+      "uses": { "1": "INITIAL_CONTACT", "2": "ROTATION", "3": "ROTATION", "4": "ROTATION", "5": "SPARE" }
+    }
+  },
+  "modeCIntruder": { "baseAltitudeFt": 500, "reference": "AGL", "inhibitedPositions": [] }
+}

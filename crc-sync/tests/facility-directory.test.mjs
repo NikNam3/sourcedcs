@@ -1,0 +1,160 @@
+// The facility directory (STATE-MODEL-PLAN-S2 Task 3): every question the machines and the runtime ask the facility
+// files, answered from the loaded files only. Unknown -> null, [] or false, never a guess.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { createDirectory } = require('../src/facility/directory.js');
+const { ROLES } = require('../src/efsp/authority/roles.js');
+
+const FIXTURES = path.join(import.meta.dirname, 'fixtures/facility-s2');
+const read = (name) => JSON.parse(fs.readFileSync(path.join(FIXTURES, `efsp-facility-${name}.json`), 'utf8'));
+const facility = (name) => { const config = read(name); return { id: config.facility, config }; };
+const INCIRLIK = createDirectory([facility('incirlik')]);
+const ALL = createDirectory([facility('konya'), facility('center'), facility('incirlik')]);
+
+test('Positions, roles and Facilities', () => {
+  const d = INCIRLIK;
+  assert.deepEqual(d.facilityIds(), ['INCIRLIK']);
+  assert.equal(d.facilityOf('LC'), 'INCIRLIK');
+  assert.equal(d.facilityOf('CTR'), null);
+  assert.equal(d.isPosition('PAR'), true);
+  assert.equal(d.isPosition('CTR'), false);
+  assert.equal(d.isPosition(undefined), false);
+  assert.equal(d.roleOf('AP'), ROLES.AP);
+  assert.equal(d.roleOf('X'), null);
+  assert.deepEqual(d.positionsWithRole(ROLES.GC), ['GC']);
+  assert.deepEqual(d.positionsWithRole(ROLES.GC, 'INCIRLIK'), ['GC']);
+  assert.deepEqual(d.positionsWithRole(ROLES.GC, 'CENTER'), []);
+  assert.deepEqual(d.positionsWithRole(ROLES.CTR), []);
+  assert.deepEqual(d.positionsOf('INCIRLIK'), ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
+  assert.deepEqual(d.positionsOf('X'), []);
+});
+
+test('sections, create and consolidation', () => {
+  const d = INCIRLIK;
+  assert.deepEqual(d.sectionsOf('LC'), [{ outbound: { groupBy: 'runwayEnd' } }, 'inbound']);
+  assert.deepEqual(d.sectionsOf('X'), []);
+  assert.equal(d.mayCreate('OPS'), true);
+  assert.equal(d.mayCreate('CD'), true);
+  assert.equal(d.mayCreate('GC'), false);
+  assert.equal(d.mayCreate('X'), false);
+  assert.deepEqual(d.consolidationOf('CD'), ['GC', 'LC', 'AP']);
+  assert.deepEqual(d.consolidationOf('AP'), []);
+  assert.deepEqual(d.consolidationOf('X'), []);
+});
+
+test('transfers and the halves between Facilities', () => {
+  const d = INCIRLIK;
+  assert.deepEqual(d.transfersFrom('OPS'), [{ from: 'OPS', to: 'CD', flow: 'outbound' }]);
+  assert.deepEqual(d.transfersFrom('AP').map(r => [r.to, r.when ?? null]), [['LC', null], ['LC', 'SFA'], ['PAR', null]]);
+  assert.deepEqual(d.transfersFrom('X'), []);
+  const r = d.transfersFrom('OPS');
+  r[0].to = 'mutated';
+  assert.equal(d.transfersFrom('OPS')[0].to, 'CD', 'an answer is a copy');
+  assert.deepEqual(d.outboundOf('AP'), { released: true, frequency: 'contact' });
+  assert.equal(d.outboundOf('LC'), null);
+  assert.deepEqual(d.inboundOf('AP'), { controlAt: 'CHECK_IN' });
+  assert.equal(d.inboundOf('X'), null);
+});
+
+test('fields, runway ends and their owners', () => {
+  const d = INCIRLIK;
+  assert.deepEqual(d.fieldIds(), ['LTAG']);
+  assert.equal(d.fieldOf('LTAG/05'), 'LTAG');
+  assert.equal(d.fieldOf('LTAG/06'), null);
+  assert.equal(d.fieldOf('05'), null);
+  assert.deepEqual(d.runwayEnds('LTAG/23'), ['LTAG/05', 'LTAG/23']);
+  assert.deepEqual(d.runwayEnds('LTAG/06'), []);
+  assert.deepEqual(d.fieldsOf('PAR'), ['LTAG']);
+  assert.deepEqual(d.fieldsOf('X'), []);
+  assert.equal(d.towered('LTAG'), true);
+  assert.equal(d.towered('LTAN'), null);
+  assert.equal(d.runwayOwner('LTAG'), 'LC');
+  assert.equal(d.runwayOwner('X'), null);
+  assert.equal(d.movementAreaOwner('LTAG'), 'GC');
+  assert.equal(d.movementAreaOwner('X'), null);
+  assert.equal(d.releaseOwner('LTAG/05'), 'AP');
+  assert.equal(d.releaseOwner('LTAG/23'), 'AP');
+  assert.equal(d.releaseOwner('LTAG/06'), null);
+  assert.deepEqual(d.luawRules('LTAG/05'), { nightIntersections: [], notVisible: [], departurePointVisible: true });
+  assert.equal(d.luawRules('X/05'), null);
+  assert.deepEqual(d.endGeometry('LTAG/23'), { threshold: { lat: 37.01027, lon: 35.43963 }, headingTrue: 232.7, fafNm: null });
+  assert.equal(d.endGeometry('LTAG/06'), null);
+});
+
+test('an untowered field has no owners, no release owner and no LUAW rules (Q17)', () => {
+  const config = read('incirlik');
+  config.fields.LTAG.towered = false;
+  delete config.fields.LTAG.surface;
+  for (const end of Object.values(config.fields.LTAG.runways[0].ends)) delete end.luaw;
+  const d = createDirectory([{ id: 'INCIRLIK', config }]);
+  assert.equal(d.towered('LTAG'), false);
+  assert.equal(d.runwayOwner('LTAG'), null);
+  assert.equal(d.movementAreaOwner('LTAG'), null);
+  assert.equal(d.releaseOwner('LTAG/05'), null);
+  assert.equal(d.luawRules('LTAG/05'), null);
+  assert.deepEqual(d.endGeometry('LTAG/05').headingTrue, 52.7);
+  assert.deepEqual(d.planFieldsOf('INCIRLIK'), [], 'an untowered field receives no plans by default');
+});
+
+test('plan fields: the file\'s list, else every towered field (Q21)', () => {
+  assert.deepEqual(ALL.planFieldsOf('INCIRLIK'), ['LTAG']);
+  assert.deepEqual(ALL.planFieldsOf('KONYA'), ['LTAN', 'LTAZ']);
+  assert.deepEqual(ALL.planFieldsOf('CENTER'), ['*']);
+  assert.deepEqual(ALL.planFieldsOf('X'), []);
+});
+
+test('kept keys answer as today\'s modules read them', () => {
+  const kept = INCIRLIK.kept('INCIRLIK');
+  assert.equal(kept.facility, 'INCIRLIK');
+  assert.equal(kept.displayOrder, 1);
+  assert.deepEqual(kept.positions, ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
+  assert.deepEqual(kept.positionRoles.LC, ROLES.LC);
+  assert.equal(kept.positionClasses.OPS, 'BASOPS');
+  assert.equal(kept.positionLetters.LC, 'T');
+  assert.deepEqual(kept.positionRadars.PAR, [{ kind: 'approach', airport: 'LTAG' }]);
+  assert.deepEqual(kept.airportSurfacePositions, ['GC', 'LC']);
+  assert.deepEqual(kept.consolidation.PAR, ['AP']);
+  assert.deepEqual(kept.frequencyOwners, ['LTAG']);
+  assert.deepEqual(kept.positionServices.LC, ['LTAG/TWR']);
+  assert.equal(kept.singleFrequencyApproach.pool.servicePrefix, 'LTAG/SFA-');
+  assert.equal(kept.modeCIntruder.reference, 'AGL');
+  assert.equal(kept.planFields, undefined, 'an absent optional key stays absent');
+  assert.equal(kept.fields, undefined, 'only the kept keys');
+  assert.equal(kept.transfers, undefined, 'only the kept keys');
+  assert.equal(INCIRLIK.kept('X'), null);
+  assert.deepEqual(ALL.kept('CENTER').planFields, ['*']);
+});
+
+test('across files: Facilities in displayOrder, roles across them', () => {
+  assert.deepEqual(ALL.facilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
+  assert.deepEqual(ALL.positionsWithRole(ROLES.LC), ['LC', 'KONYA_LC', 'KONYA_LC2']);
+  assert.deepEqual(ALL.positionsWithRole(ROLES.LC, 'KONYA'), ['KONYA_LC', 'KONYA_LC2']);
+  assert.deepEqual(ALL.positionsWithRole(ROLES.CTR), ['CTR']);
+  assert.equal(ALL.facilityOf('KONYA_LC2'), 'KONYA');
+  assert.deepEqual(ALL.fieldIds(), ['LTAG', 'LTAN', 'LTAZ']);
+});
+
+test('Konya: two fields, two towers (the satellite case)', () => {
+  const d = ALL;
+  assert.deepEqual(d.fieldsOf('KONYA_LC'), ['LTAN']);
+  assert.deepEqual(d.fieldsOf('KONYA_LC2'), ['LTAZ']);
+  assert.deepEqual(d.fieldsOf('KONYA_GC1'), ['LTAN']);
+  assert.deepEqual(d.fieldsOf('KONYA_GC2'), ['LTAZ']);
+  assert.deepEqual(d.fieldsOf('KONYA_PAR'), ['LTAN']);
+  assert.deepEqual(d.fieldsOf('KONYA_OPS'), ['LTAN', 'LTAZ']);
+  assert.deepEqual(d.fieldsOf('CTR'), []);
+  assert.equal(d.runwayOwner('LTAN'), 'KONYA_LC');
+  assert.equal(d.runwayOwner('LTAZ'), 'KONYA_LC2');
+  assert.equal(d.movementAreaOwner('LTAZ'), 'KONYA_GC2');
+  assert.equal(d.fieldOf('LTAZ/02'), 'LTAZ');
+  assert.deepEqual(d.runwayEnds('LTAZ/02'), ['LTAZ/02', 'LTAZ/20']);
+  assert.equal(d.releaseOwner('LTAZ/20'), 'KONYA_AP');
+  assert.deepEqual(d.luawRules('LTAZ/02'), { nightIntersections: ['B'], notVisible: ['C'], departurePointVisible: false });
+  assert.equal(d.endGeometry('LTAZ/02').fafNm, 5.2);
+  assert.equal(d.endGeometry('LTAG/02'), null, 'an end of another field is not this field\'s');
+});
