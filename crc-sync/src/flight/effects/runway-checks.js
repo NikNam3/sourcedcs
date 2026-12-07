@@ -26,7 +26,7 @@
 //                                    (4-3-4 f); ruling M18. RELEASED with its release time still ahead (4-3-4 c: "the
 //                                    earliest time an aircraft may depart") or its void time reached before the world's
 //                                    voidPassed arrived (4-3-4 f). CLEARED at a towered field whose end's switch is
-//                                    REQUIRED: the release was never given (H202, 4-3-4 b; final review 2 #3, #4).
+//                                    REQUIRED: the release was never given (H202, 4-3-4 b; H231).
 //                                    NONE (VFR), CLEARED elsewhere and RELEASED in its window pass
 //               LOW_APPROACH_OVER_LUAW  under a flight cleared for an altitude-restricted low approach (3-10-10 "or a
 //                                    departing aircraft")

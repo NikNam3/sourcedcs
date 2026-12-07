@@ -1,7 +1,7 @@
 # DES-STATE-MODEL: flight strips as FAA facts (ATC)
 
 Status: **approved by the human 2026-12-06; stage 1 built (sm-s1)** 2026-12-07, ADR 0177. Rulings **H193–H213**,
-and the build's **H214–H229** folded in below (`docs/parallel/decisions.md`). ATC only; carrier and tactical get their
+and the build's **H214–H231** folded in below (`docs/parallel/decisions.md`). ATC only; carrier and tactical get their
 own machines later and reuse the mechanisms of §5.3–§5.8. Cites corrected during the build are listed in §13.
 
 Inputs: `STATE-MODEL-HANDOFF.md` (why), `STATE-MODEL-SURVEY.md` (today's `state`, file:line),
@@ -132,7 +132,7 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 - No takeoff clearance while HOLD FOR RELEASE or VOID PASSED (`NOT_RELEASED`; P/CG HOLD FOR RELEASE, 4-3-4 b, f; H228),
   nor while RELEASED before its release time (4-3-4 c, "the earliest time an aircraft may depart") or at or after its
   void time before the clock's VOID PASSED arrives (4-3-4 f), nor CLEARED at an end whose switch is REQUIRED (never
-  released, H202). An airborne IFR pickup (4-2-8) is no departure: its clearance states no release.
+  released, H202; H231). An airborne IFR pickup (4-2-8) is no departure: its clearance states no release.
 - Today's per-field switch revert rules stay as behaviour: back to AUTO when no release owner is staffed (H189), not
   inside the start-up grace (H190).
 
@@ -631,7 +631,7 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
 - **Self-coordination:** a request whose target is another hat of the proposer's own session is granted at once and
   written to history as such (ADR 0174's "no extra click", H196). Nobody is asked. That holds too for a request the
   system opens for a controller's entry to a hat of that controller's session: a session holding the tower and the
-  release owner gets the release in the item that reaches the runway queue (ADR 0174 §4 (1), SELF). A world event's
+  release owner gets the release in the item that reaches the runway queue (ADR 0174 §4 (1), SELF; H230). A world event's
   request is asked as usual.
 
 ## 11b. Left to the builder

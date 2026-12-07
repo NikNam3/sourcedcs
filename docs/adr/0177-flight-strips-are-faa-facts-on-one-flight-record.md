@@ -3,12 +3,12 @@
 **Status.** Accepted (2026-12-07; stage 1 built on `sm-s1`; the old model runs until stage 5). [FAA-DERIVED]:
 JO 7110.65BB, AIM, P/CG, JO 7210.3, 14 CFR 73, JO 7400.2, read on faa.gov 2026-12-05/06; the rules that are ours are
 marked `local` (DES §5.8). Design `docs/wip/DES-STATE-MODEL.md`, plan `docs/wip/STATE-MODEL-PLAN-S1.md`, the human's
-rulings H193–H214 and the supervisor's rulings of the build H215–H229 (`docs/parallel/decisions.md`, "State-model
+rulings H193–H214 and the supervisor's rulings of the build H215–H229, and of its final review H230–H231 (`docs/parallel/decisions.md`, "State-model
 rework").
 **Supersedes** (DES §10): ADR 0100 (undo per action) by DES §7; ADR 0101 and ADR 0122 (control) by the `control`
 fact and H199, their invariants kept; ADR 0146 (the VFR strip type) by `rules` + `vfrService`, the H174/H175 face and
 handoff rules kept; ADR 0172 §4 (topology) by DES §6.4; ADR 0174 (the release) except its answer set, the per-end
-switch, the moment the request opens, its SELF release (a session holding the tower and the release owner asks
+switch, the moment the request opens, its SELF release (H230: a session holding the tower and the release owner asks
 nobody, DES §11 self-coordination) and H189/H190, which stay; the state list of every strip-type
 ADR (for example 0008, 0023, 0087); ARCH-D7 (hand copies under parity tests) by H197. ADR 0110 (hat offers) stays as
 behaviour. Each takes effect at stage 5, when the old model is cut.

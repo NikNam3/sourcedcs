@@ -17,7 +17,7 @@
 // (the system when no controller made it). Self-coordination (DES §11, H196): a request from one hat of the entering
 // session to another of its hats is granted when it opens, in the same item; nobody is asked. So is a request the
 // system opens for a controller's entry to a hat of that controller's session (row 12's release request when one
-// session holds the tower and the release owner: ADR 0174's "no extra click", its SELF release; final review 3 #2).
+// session holds the tower and the release owner: ADR 0174's "no extra click", its SELF release; H230).
 // A world event's request is asked as usual: no session entered it.
 // One control offer at a time (ruling M17; 5-4-5, H205): opening a request on a flight's control withdraws every other
 // open or standing-by control request on that flight in the same item, so `FC X` then `FC Y` (or `HO Y`) leaves the

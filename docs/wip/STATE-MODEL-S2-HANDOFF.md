@@ -16,7 +16,7 @@ needs besides the files it names.
   lines (the largest, `fact-kit.js`, has 204).
 - **Docs:** ADR 0177 (accepted; the old model runs until stage 5). `DES-STATE-MODEL.md` has the status "stage 1
   built", the build's rulings folded in and the corrected cites (§13). `docs/parallel/decisions.md` has **H214** (the
-  human's) and **H215–H229** (the supervisor's rulings of the build, each with its FAA cite).
+  human's) and **H215–H231** (the supervisor's rulings of the build and of its final review, each with its FAA cite).
 - **Ledger** (not in git, `.superpowers/` is excluded): `sourcedcs-sm1/.superpowers/sdd/STATE-MODEL-PLAN-S1/`:
   `progress.md` (rulings M1–M19 and why), `questions.md` (Q1–Q31, all ruled), `carry.md`, `task-*-report.md`.
 - **End review done** (2026-12-07, three reviewers): its fixes are on `sm-s1`; what it left for stage 2 is in the
