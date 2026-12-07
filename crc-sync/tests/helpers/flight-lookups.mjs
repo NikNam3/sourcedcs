@@ -14,6 +14,7 @@
 // the two-field roles).
 // The track shape the machines read (shared shapes): `{ airborne, altFt, aglFt, turning, finalNm(end), fafNm(end), … }`;
 // fafNm is the FAF's distance from the threshold of `end` (null: unknown, STATE-MODEL-PLAN-S2 S10, questions.md Q7).
+// routes(from, flightId) ignores the flight: the fixture has no route between Facilities (STATE-MODEL-PLAN-S2 Task 7).
 // fixtureCtx(over) is `{ now: 0, nextId, lookups: fixtureLookups(), world: emptyWorld(), subjectId: null, hat: null,
 // source: 'controller', ...over }`; nextId counts one counter across prefixes: 'x1', 'x2', then nextId('r') -> 'r3'.
 import { createRequire } from 'node:module';
@@ -55,7 +56,7 @@ export function fixtureLookups(over = {}) {
     roleOf: (id) => (isPos(id) ? roles[id] : null),
     positionsWithRole: (role) => Object.keys(roles).filter(p => roles[p] === role),
     staffed: (id) => isPos(id),
-    routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
+    routes: (from, _flightId) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
     isFix: (name) => INCIRLIK_FIXES.includes(name) || fixes.includes(name),
     fieldOf: (end) => (isEnd(end) ? INCIRLIK_FIELD : null),
     runwayEnds: (end) => (isEnd(end) ? [...INCIRLIK_RUNWAY_ENDS] : []),

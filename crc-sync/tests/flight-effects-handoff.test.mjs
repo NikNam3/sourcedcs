@@ -23,6 +23,9 @@ const open = (from, to, args) => ({ open: { subjectId: 'f1', fact: 'control', tr
 const LSO = Object.freeze({ from: 'LC', outside: 'LSO', flow: 'outbound', controlAt: 'AIRBORNE' });
 const withLso = { routes: (from) => [...INCIRLIK_ROUTES, LSO].filter(r => r.from === from).map(r => structuredClone(r)) };
 const sentTo = (position, mode = 'CONTACT') => ['SENT', { position, mode }];
+/** A route between Facilities (receivers.js, S2): the Center's `outbound` half says not released (Q31). */
+const CTR_TO_AP = Object.freeze({ from: 'CTR', to: 'AP', flow: 'outbound', frequency: 'contact', released: false, controlAt: 'CHECK_IN' });
+const fromCenter = { routes: (from, flightId) => (from === 'CTR' && flightId === 'f1' ? [structuredClone(CTR_TO_AP)] : []) };
 /** A military jet just airborne, below 2,500 AGL (4-7-4, 3-9-3 b 2). */
 const LOW_JET = { track: () => ({ airborne: true, aglFt: 800, turning: false }) };
 
@@ -85,6 +88,16 @@ test('row 14: HO opens the same handoff request (5-4-5, H205)', (t) => effectsTa
     { f1: { control: HELD('LC'), pattern: ['GO_AROUND'] } },
     { fact: 'control', kind: 'offer', args: { to: 'AP' }, hat: 'LC' },
     [open('LC', 'AP', { receiving: { position: 'AP' }, route: route('LC', 'AP', 'GO_AROUND'), trigger: 'CHECK_IN', released: true })]],
+  ['2-1-15 c; S2; Q31 (the route between Facilities carries the sender\'s `outbound` half)', '14', 'Center half says not released',
+    { f1: { control: HELD('CTR') } },
+    { fact: 'control', kind: 'offer', args: { to: 'AP' }, hat: 'CTR' },
+    [open('CTR', 'AP', { receiving: { position: 'AP' }, route: CTR_TO_AP, trigger: 'CHECK_IN', released: false })],
+    fromCenter],
+  ['2-1-15 c; Q31 (an entry\'s own word wins over the route\'s half)', '14', 'HO AP @TARSU over the Center half',
+    { f1: { control: HELD('CTR') } },
+    { fact: 'control', kind: 'offer', args: { to: 'AP', trigger: { atFix: 'TARSU' } }, hat: 'CTR' },
+    [open('CTR', 'AP', { receiving: { position: 'AP' }, route: CTR_TO_AP, trigger: { atFix: 'TARSU' }, released: false })],
+    fromCenter],
 ]));
 
 test('row 15: along a route to an outside agency control is released at once (H213)', (t) => effectsTable(t, [

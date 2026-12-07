@@ -13,7 +13,8 @@
 //   21  handed off, the flight's approved point-outs end (M2; local)
 // The handoff request: `{ fact: 'control', transition: { kind: 'agree', args: { receiving: { position }, route, trigger,
 // released, frequency? } }, from: holder, to }` (authority.js and writer-control.js read open `control` requests from
-// the holder as handoff offers). One offer per receiver: a second one is refused.
+// the holder as handoff offers). One offer per receiver: a second one is refused. `released` is the entry's (NR), else
+// the route's (a route between Facilities carries the sender's `outbound` half, S2, questions.md Q31), else released.
 
 const { factOf, factChange, controllerHat, input, relationInput, relationsWhere, flightOf, row } = require('./kit.js');
 const { pickRoute, knownReceiver } = require('../route-pick.js');
@@ -50,7 +51,7 @@ function handoff(c, world, ctx, to, when, extra) {
   const already = offeredTo(world, c.subjectId, to);
   if (already) return [{ refuse: refuse('BAD_TRANSITION', { detail: `the handoff to ${to} is already offered (${already.id})` }) }];
   const { holder, route } = found;
-  const args = { receiving: { position: to }, route, trigger: extra.trigger ?? route.controlAt ?? null, released: extra.released ?? true };
+  const args = { receiving: { position: to }, route, trigger: extra.trigger ?? route.controlAt ?? null, released: extra.released ?? route.released ?? true };
   if (extra.frequency) args.frequency = extra.frequency;
   return [{ open: { subjectId: c.subjectId, fact: 'control', transition: { kind: 'agree', args }, from: holder, to } }];
 }
