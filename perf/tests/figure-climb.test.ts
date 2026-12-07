@@ -9,11 +9,9 @@ import { describe, test } from 'node:test';
 
 import { runExact } from '../src/core/ctx.ts';
 import { panel } from '../src/core/data/panel.ts';
-import type { FigureFile, Panel } from '../src/core/data/types.ts';
-import { climbTimeDistance } from '../src/core/figures/climb.ts';
 import type { ClimbInputs } from '../src/core/figures/climb.ts';
-import { milClimbFuel, milClimbSchedule } from '../src/core/figures/b3-4.ts';
-import { maxAbClimbFuel, maxAbClimbSchedule } from '../src/core/figures/b3-5.ts';
+import { milClimbFuel, milClimbSchedule, milClimbTimeDistance } from '../src/core/figures/b3-4.ts';
+import { maxAbClimbFuel, maxAbClimbSchedule, maxAbClimbTimeDistance } from '../src/core/figures/b3-5.ts';
 import type { PathMark } from '../src/core/path/mark.ts';
 import type { Read } from '../src/core/result.ts';
 
@@ -247,41 +245,84 @@ describe('climb schedule', () => {
   });
 });
 
-/**
- * A sheet 2 built from sheet 1: its fuel panels copied as the distance and the time panels (the sheet 2 data is not
- * extracted yet), so the wiring is checked, not the values.
- */
-function sheet2Of(fig: FigureFile): FigureFile {
-  const di = panel(fig, 'fuel.di', 'curve_family');
-  const temp = panel(fig, 'fuel.temp', 'guideline_panel');
-  const as = (out: string, name: string): Panel[] => [
-    { ...di, id: `${out}.di`, output: { name, unit: '' } },
-    { ...temp, id: `${out}.temp`, output: { name, unit: '' } },
-  ];
-  const kept = fig.panels.filter((p) => !p.id.startsWith('fuel.'));
-  return { ...fig, id: 'X3-4.sh2', panels: [...kept, ...as('distance', 'range'), ...as('time', 'time')] };
-}
+const b34b = loadFigure('B3-4.sh2');
+const b35b = loadFigure('B3-5.sh2');
+const milTd = (i: ClimbInputs) => exactOf((ctx) => milClimbTimeDistance(ctx, b34b, i));
+const abTd = (i: ClimbInputs) => exactOf((ctx) => maxAbClimbTimeDistance(ctx, b35b, i));
 
-describe('climb time and distance (sheet 2 wiring)', () => {
-  const sh2 = sheet2Of(b34);
-  const run = (i: ClimbInputs) => exactOf((ctx) => climbTimeDistance(ctx, sh2, 'x3-4.sh2', i));
-
+describe('climb time and distance (sheet 2)', () => {
   test('reads time then distance, each its drag index curves then its guide lines', () => {
     assert.deepEqual(
-      run(SAMPLE).trace.map((t) => t.id),
-      ['x3-4.sh2.time.di', 'x3-4.sh2.time.temp', 'x3-4.sh2.distance.di', 'x3-4.sh2.distance.temp'],
+      milTd(SAMPLE).trace.map((t) => t.id),
+      ['b3-4.sh2.time.di', 'b3-4.sh2.time.temp', 'b3-4.sh2.distance.di', 'b3-4.sh2.distance.temp'],
+    );
+    assert.deepEqual(
+      abTd(SAMPLE).trace.map((t) => t.id),
+      ['b3-5.sh2.time.di', 'b3-5.sh2.time.temp', 'b3-5.sh2.distance.di', 'b3-5.sh2.distance.temp'],
     );
   });
 
-  test('both outputs read the one top panel read', () => {
-    const { outputs } = run(SAMPLE);
-    assert.equal(valueOf(outputs.timeMin), valueOf(outputs.distanceNm));
-    assert.equal(valueOf(outputs.timeMin), valueOf(milFuel(SAMPLE)));
+  test('the manual example: 75 nm and 9.6 min to 35,550 ft, within 2 %', () => {
+    const { outputs } = milTd(at({ altitudeFt: 35550 }));
+    assert.ok(Math.abs(valueOf(outputs.distanceNm) / 75 - 1) < 0.02);
+    assert.ok(Math.abs(valueOf(outputs.timeMin) / 9.6 - 1) < 0.02);
   });
 
   test('the top panel out of chart stops both outputs', () => {
-    const { outputs } = run(at({ grossWeightLb: 50000 }));
-    outOf(outputs.timeMin, 'X3-4.sh2', 'gross_weight');
-    outOf(outputs.distanceNm, 'X3-4.sh2', 'gross_weight');
+    const { outputs } = milTd(at({ grossWeightLb: 50000 }));
+    outOf(outputs.timeMin, 'B3-4.sh2', 'gross_weight');
+    outOf(outputs.distanceNm, 'B3-4.sh2', 'gross_weight');
+  });
+
+  test('B3-4 sheet 2: both temperature families rise, read each from its own stroke', () => {
+    const warm = milTd(at({ tempDeviationC: 20 })).outputs;
+    const cold = milTd(at({ tempDeviationC: -20 })).outputs;
+    const standard = milTd(at({ tempDeviationC: 0 })).outputs;
+    assert.ok(valueOf(warm.timeMin) > valueOf(standard.timeMin));
+    assert.ok(valueOf(cold.timeMin) > valueOf(standard.timeMin));
+    assert.notEqual(valueOf(warm.timeMin), valueOf(cold.timeMin));
+  });
+});
+
+describe('the temperature panels zero edge (ruling R-T6-2)', () => {
+  test('a -10 °C climb whose fuel at the baseline is under the lowest DEC line (200 lb) reads', () => {
+    const shallow = at({ altitudeFt: 2500, tempDeviationC: -10 });
+    assert.ok(valueOf(milFuel({ ...shallow, tempDeviationC: 0 })) < 200);
+    const cold = valueOf(milFuel(shallow));
+    assert.ok(cold > 0 && cold < valueOf(milFuel({ ...shallow, tempDeviationC: 0 })));
+    valueOf(ab(shallow).outputs.fuelLb);
+    valueOf(milTd(shallow).outputs.timeMin);
+    valueOf(milTd(shallow).outputs.distanceNm);
+    valueOf(abTd(shallow).outputs.timeMin);
+    valueOf(abTd(shallow).outputs.distanceNm);
+  });
+
+  test('a +10 °C climb to 2,500 ft reads on all four sheets', () => {
+    const low = at({ altitudeFt: 2500 });
+    valueOf(milFuel(low));
+    valueOf(ab(low).outputs.fuelLb);
+    for (const o of [milTd(low).outputs, abTd(low).outputs]) {
+      valueOf(o.timeMin);
+      valueOf(o.distanceNm);
+    }
+  });
+
+  test('to SL at ±10 °C every sheet reads: an entry a hair outside the lines at the baseline enters on them', () => {
+    for (const dev of [-10, 10]) {
+      const sl = at({ altitudeFt: 0, tempDeviationC: dev });
+      valueOf(milFuel(sl));
+      valueOf(ab(sl).outputs.fuelLb);
+      for (const o of [milTd(sl).outputs, abTd(sl).outputs]) {
+        valueOf(o.timeMin);
+        valueOf(o.distanceNm);
+      }
+    }
+  });
+
+  test('B3-5 sheet 2: the 60 nm DEC line, which stops short of the baseline, is dropped: the highest is 50 nm', () => {
+    const p = panel(b35b, 'distance.temp', 'guideline_panel');
+    const dec = p.families['dec'] ?? [];
+    assert.equal(dec.length, 6);
+    assert.ok(Math.abs((dec[dec.length - 1]?.[0]?.[1] ?? 0) - 50) < 0.1);
   });
 });

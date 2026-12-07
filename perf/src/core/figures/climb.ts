@@ -9,11 +9,12 @@
 import { STEPS } from '../ctx.ts';
 import type { Ctx } from '../ctx.ts';
 import { panel } from '../data/panel.ts';
-import type { CurveFamily, FigureFile } from '../data/types.ts';
+import type { CurveFamily, FigureFile, GuidelinePanel } from '../data/types.ts';
 import { guidelineMark } from '../path/mark.ts';
 import { curveFamily } from '../read/curve-family.ts';
 import { gridRead } from '../read/grid.ts';
 import { guidelinePanel } from '../read/guideline-panel.ts';
+import { clampWithin, edgeTolerance, interp } from '../read/interp.ts';
 import { ok, outOfChart } from '../result.ts';
 import type { Read } from '../result.ts';
 
@@ -87,10 +88,32 @@ function origin(lower: CurveFamily, figure: string): number {
 }
 
 /**
+ * Where the drag index curve's output enters the guide lines at the baseline. The curves and the guide lines start at
+ * one frame edge (output 0, ruling R-T6-2), but each is extracted on its own, so near SL the curve's value can lie a
+ * hair outside the family's lines (B3-4 sheet 2's distance curves start at 0.1989 nm, its lowest INC line at
+ * 0.1991 nm). An entry within the edge tolerance (EDGE_TOLERANCE of the family's baseline outputs) beyond the
+ * outermost line enters on it; further out it stays, and the reader refuses it.
+ */
+function entryOf(temp: GuidelinePanel, family: string, value: number): number {
+  const lines = temp.families[family] ?? [];
+  const atBaseline = lines.flatMap((line) => {
+    const first = line[0]?.[0];
+    const last = line[line.length - 1]?.[0];
+    if (first === undefined || last === undefined) return [];
+    const v = interp(line, Math.min(Math.max(temp.baseline, first), last));
+    return v === undefined ? [] : [v];
+  });
+  if (atBaseline.length === 0) return value;
+  const range: [number, number] = [Math.min(...atBaseline), Math.max(...atBaseline)];
+  return clampWithin(range, value, edgeTolerance(range)) ?? value;
+}
+
+/**
  * One output: the drag index curves `<out>.di`, then the temperature guide lines `<out>.temp`, each read through
  * `ctx.read` at `<ids>.di` and `<ids>.temp` in the output's step. A deviation of 0 skips the guide lines but still reads
  * `<ids>.temp`. A carried position the drag index curve does not draw is OutOfChart on the pilot input that put it
- * there: `altitude` (or `gross_weight` with `toCeiling`), with no drawn range. A deviation beyond the guide lines is
+ * there: `altitude` (or `gross_weight` with `toCeiling`), with no drawn range. The guide lines take the curve's value
+ * as entered by `entryOf`. A deviation beyond the guide lines is
  * OutOfChart on `temperature_deviation`, signed as typed; an entry outside the guide lines at the baseline is the
  * reader's OutOfChart on the output (sheet 1: fuel above the 1800 lb line on B3-4).
  */
@@ -129,13 +152,14 @@ function readOutput(
   if (dev !== 0) {
     const temp = panel(fig, `${out}.temp`, 'guideline_panel');
     const family = dev > 0 ? 'inc' : 'dec';
-    const moved = guidelinePanel(temp, fig.id, family, value, Math.abs(dev));
+    const entry = entryOf(temp, family, value);
+    const moved = guidelinePanel(temp, fig.id, family, entry, Math.abs(dev));
     if (!moved.ok) {
       if (moved.error.input !== temp.input.name) return moved;
       const range = moved.error.drawnRange;
       return outOfChart(fig.id, temp.input.name, dev, range === null || dev > 0 ? range : [-range[1], -range[0]]);
     }
-    ctx.mark(guidelineMark(fig.id, temp, family, value, Math.abs(dev), moved.value));
+    ctx.mark(guidelineMark(fig.id, temp, family, entry, Math.abs(dev), moved.value));
     value = moved.value;
   }
   return ok(ctx.read(`${ids}.temp`, value, step));
