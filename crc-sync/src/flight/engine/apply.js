@@ -18,6 +18,9 @@
 //   9  the item: { id: ctx.nextId('h'), at: ctx.now, source, hat, cause, changes }, every change whole before/after
 // The cause names the subject and the entry: `{ subjectId, fact | relation, kind }`, or for an answer
 // `{ subjectId, answer, request, fact | relation, kind }` (the request's transition).
+// A `create` input (create.js) makes a record and an `end` input (end.js) ends one (STATE-MODEL-PLAN-S2 Task 2): each
+// replaces steps 1-6 with its own and goes on from step 7; causes `{ subjectId, kind: 'create' }` and
+// `{ subjectId, kind: 'end', reason }` (questions.md Q12).
 // recheck(world, subjectIds, ctx) is steps 7-9 alone, for a track or clock change with no entry (Q29).
 // The last argument `deps` replaces `effectsOf` (the tests' throwaway rows).
 
@@ -31,6 +34,8 @@ const { follow } = require('./derive.js');
 const { matchingRequest, answerStep } = require('./answer.js');
 const { settle } = require('./settle.js');
 const { answerFor } = require('../requests.js');
+const { viaCreate } = require('./create.js');
+const { viaEnd } = require('./end.js');
 
 /** STALE_FACT unless the entry was based on the version it changes (DES §5.1); creating a relation is based on none. */
 function staleness(input, tgt) {
@@ -81,17 +86,25 @@ function viaEntry(world, input, env) {
 
 const envOf = (ctx, top, deps) => ({ ctx, top, effectsOf: deps.effectsOf ?? shippedEffects });
 
+/** Steps 1-6 by the kind of input. */
+function route(world, input, env) {
+  if (input.answer !== undefined) return viaAnswer(world, input, env);
+  if (input.create !== undefined) return viaCreate(world, input, env);
+  if (input.end !== undefined) return viaEnd(world, input, env);
+  return viaEntry(world, input, env);
+}
+
 /**
  * Apply one input (see the head of this file).
  * @param {object} world
- * @param {object} input an Input (shared shapes)
+ * @param {object} input an Input, a CreateInput or an EndInput (shared shapes)
  * @param {{ now: number, nextId: (prefix: string) => string, lookups: object }} ctx
  * @param {{ effectsOf?: Function }} [deps]
  * @returns {{ world, item } | { refusal }}
  */
 function apply(world, input, ctx, deps = {}) {
   const env = envOf(ctx, input, deps);
-  const out = input.answer !== undefined ? viaAnswer(world, input, env) : viaEntry(world, input, env);
+  const out = route(world, input, env);
   if (isRefusal(out)) return out;
   const settled = settle(out.draft, env, [out.subjectId]);
   if (isRefusal(settled)) return settled;

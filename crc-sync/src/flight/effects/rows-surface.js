@@ -2,15 +2,20 @@
 
 // Effect rows on the airfield: after the touchdown, and leaving a landing clearance by a go-around or a missed approach
 // (docs/wip/DES-STATE-MODEL.md §5.2 surface, plan, pattern, §5.3; STATE-MODEL-PLAN-S1 Task 13; questions.md Q15), and
-// the go-around on an instrument approach that is its missed approach (ruling M19).
+// the go-around on an instrument approach that is its missed approach (ruling M19), and the end of the record when the
+// flight parks after a landing (STATE-MODEL-PLAN-S2 Task 2, questions.md Q42 b).
 
 const { factOf, stateOf, factChange, input, row } = require('./kit.js');
+const { endDerived } = require('../engine/end.js');
 
 const AGAIN = ['TOUCH_AND_GO', 'STOP_AND_GO', 'OPTION'];
 // Approaches with no published missed approach to fly: the visual approach (P/CG GO AROUND: it overflies the runway and
 // climbs to pattern altitude) and the contact approach (P/CG CONTACT APPROACH: it leaves the procedure by visual
 // reference). Every other approach type of lateral-args.js is an instrument approach.
 const NO_MISSED = ['VA', 'CT'];
+
+/** The surface a `park` left was the flight's way in: LANDED, or taxiing (holding short) since it landed (Q42). */
+const afterLanding = (from) => from.state === 'LANDED' || from.values.afterLanding === true;
 
 /** surface `airborne` when the flight is still CLEARED_TO_LAND (Q15: otherwise every later LUAW is a conflict). */
 const offTheRunway = (c, world) => (stateOf(world, c.subjectId, 'surface') === 'CLEARED_TO_LAND'
@@ -47,4 +52,10 @@ module.exports = [
     return lateral && lateral.state === 'APPROACH_CLEARED' && typeof type === 'string' && !NO_MISSED.includes(type)
       ? [input(c.subjectId, 'lateral', 'missed')] : [];
   }),
+
+  // local (DES §5.1 life: "landed and parked"; Q42 b, ruled by the supervisor): parking after a landing ends the record,
+  // reason PARKED, the controller's PRK and the world's park alike; undo (S7) covers a slip. A departure taxiing back to
+  // the ramp keeps its record. 7110.65 does not say when a strip is removed (2-3-1: strip handling is local).
+  row('29', 'local (DES §5.1 life); Q42', (c, world) => (factChange(c, 'surface', ['park']) && afterLanding(c.from)
+    ? endDerived(world, c.subjectId, 'PARKED') : [])),
 ];

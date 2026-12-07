@@ -25,6 +25,7 @@ const { evaluateAll } = require('./writer-rules.js');
 /** The fact whose open requests are handoff offers (DES §5.4, H205). */
 const OFFERED_FACT = 'control';
 
+/** UNKNOWN_POSITION unless the hat is one the session holds and a Position (step 1; create.js and end.js ask it too). */
 function hatProblem({ hat, sessionHats }, lookups) {
   const held = typeof hat === 'string' && hat.length > 0 && Array.isArray(sessionHats) && sessionHats.includes(hat);
   return held && lookups.isPosition(hat) ? null : refuse('UNKNOWN_POSITION', { detail: String(hat) });
@@ -87,4 +88,4 @@ function may(input, subject, world, ctx) {
     creating: target.creating, world, lookups: ctx.lookups });
 }
 
-module.exports = { may };
+module.exports = { may, hatProblem };

@@ -10,7 +10,11 @@
 //                    supersedes it too (final review 3 #1; DES §5.1 life, §5.4): a request or relation outside the item
 //                    that names a record or relation the undo would remove; an open request outside the item based on
 //                    a fact or relation the undo would write (it was opened on what the item left); a fact of a record
-//                    that ended since (only the item's own ending is undone)
+//                    that ended since (only the item's own ending is undone); a record the undo reopens whose
+//                    callsign another ACTIVE flight holds now (STATE-MODEL-PLAN-S2 Task 2, questions.md Q14: one live
+//                    record per callsign, create.js)
+// A record is compared without its `bindings`: the store writes them outside history (S5, Q14), so a binding made since
+// supersedes nothing, and undoing a create removes the record with its binding.
 // Otherwise every change's `from` comes back: a fact or life as it was (a JOINED member reopens), a relation, request
 // or record the item made is removed. The new item's cause is `{ undo: item.id }`; its changes go from the item's `to`
 // to what undo wrote.
@@ -28,6 +32,7 @@ const { versionOf } = require('./step.js');
 const { settle } = require('./settle.js');
 const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase } = require('../requests.js');
+const { callsignHolder } = require('./create.js');
 
 const VERSIONED = ['fact', 'relation'];
 
@@ -38,6 +43,24 @@ const restored = (c) => (c.from !== null && VERSIONED.includes(c.ref.type) ? { .
 const basisOf = (req) => (req.relation ? keyOf({ type: 'relation', id: req.relation.id }) : keyOf({ type: 'fact', subjectId: req.subjectId, fact: req.fact }));
 
 const name = (ref) => [ref.type, ref.subjectId ?? ref.id, ref.fact].filter(Boolean).join(' ');
+
+/** What undo compares of a change's value: a record without its bindings (S5, Q14), anything else whole. */
+const comparable = (ref, value) => {
+  if (ref.type !== 'record' || value === null || value === undefined) return value;
+  const { bindings, ...rest } = value;
+  return rest;
+};
+
+/** A record the item ended that the undo would reopen beside another ACTIVE flight with its callsign (Q14), as a detail. */
+function callsignTaken(world, item) {
+  for (const c of item.changes) {
+    if (c.ref.type !== 'life' || c.from?.state !== 'ACTIVE' || c.to?.state !== 'ENDED') continue;
+    const fl = world.flights[c.ref.subjectId];
+    const other = fl ? callsignHolder(world, fl.callsign, fl.id) : null;
+    if (other) return `${other} holds ${fl.callsign} now`;
+  }
+  return null;
+}
 
 /** The flights a relation names as parties. */
 const flightsOf = (rel) => rel.parties.filter(p => typeof p.flightId === 'string').map(p => p.flightId);
@@ -76,9 +99,9 @@ function undo(world, item, hat, ctx, deps = {}) {
   if (!item || item.source !== 'controller' || typeof hat !== 'string' || item.hat !== hat) {
     return refuse('NOT_UNDOABLE', { detail: item && item.source !== 'controller' ? `a ${item.source} item` : `not ${hat}'s` });
   }
-  const moved = item.changes.find(c => !sameValues(readRef(world, c.ref), c.to));
+  const moved = item.changes.find(c => !sameValues(comparable(c.ref, readRef(world, c.ref)), comparable(c.ref, c.to)));
   if (moved) return refuse('UNDO_SUPERSEDED', { detail: `${name(moved.ref)} changed since ${item.id}` });
-  const later = laterChange(world, item);
+  const later = laterChange(world, item) ?? callsignTaken(world, item);
   if (later) return refuse('UNDO_SUPERSEDED', { detail: `${later} (since ${item.id})` });
   const written = item.changes.map(c => ({ ...c, value: restored(c) }));
   let next = world;

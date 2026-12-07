@@ -46,10 +46,13 @@ function kind(spec, from, worldFrom, make) {
 
 const FIELD_ONLY = { optional: ['field'] };
 
+/** On the way in from a landing (surface-values.js afterLanding): from LANDED, or still on the way in. */
+const inFromLanding = (fact) => fact.state === 'LANDED' || fact.values.afterLanding === true;
+
 function taxi(fact, { route, holdShort }) {
   if (!Array.isArray(route) || route.length === 0 || !route.every(w => typeof w === 'string' && w)) return bad('route is a list of taxiways');
   if (!Array.isArray(holdShort) || !holdShort.every(e => typeof e === 'string' && e)) return bad('holdShort is a list of runway ends');
-  return { state: 'TAXIING', values: base({ taxiRoute: [...route], holdShort: [...holdShort] }) };
+  return { state: 'TAXIING', values: base({ taxiRoute: [...route], holdShort: [...holdShort], afterLanding: inFromLanding(fact) }) };
 }
 
 /** The runway ends of `taxi`'s hold-short list must be known; the generic check covers only `runwayEnd`. */
@@ -103,7 +106,8 @@ function landed(fact) {
 const transitions = {
   taxi: taxiKind(),
   holdShort: kind({ required: ['runwayEnd'] }, ['TAXIING'], GROUND,
-    (fact, { runwayEnd }) => ({ state: 'HOLDING_SHORT', values: base({ runwayEnd, taxiRoute: fact.values.taxiRoute, holdShort: fact.values.holdShort }) })),
+    (fact, { runwayEnd }) => ({ state: 'HOLDING_SHORT', values: base({ runwayEnd, taxiRoute: fact.values.taxiRoute, holdShort: fact.values.holdShort,
+      afterLanding: inFromLanding(fact) }) })),
   luaw: kind({ required: ['runwayEnd'], optional: ['intersection'] }, ['HOLDING_SHORT', 'TAXIING'], null, luaw),
   takeoff: kind({ required: ['runwayEnd'] }, ['HOLDING_SHORT', 'LUAW'], null, takeoff),
   cancelTakeoff: kind(FIELD_ONLY, ['CLEARED_FOR_TAKEOFF'], null,

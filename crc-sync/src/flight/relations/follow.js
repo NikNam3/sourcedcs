@@ -6,7 +6,7 @@
 // Q13: the grammar adds the hat's one field) for the runwayOwner rule to read. It ends when the flight lands or is
 // re-sequenced (local: 7110.65 names no end).
 //   ISSUED  `issue { traffic, field? }`
-//   ENDED   `end { field? }`
+//   ENDED   `end { field? }`; also when the follower's or the traffic's record ends (questions.md Q10)
 
 const { defineRelation } = require('../relation-kit.js');
 const { checkArgs } = require('../fact-kit.js');
@@ -42,4 +42,5 @@ module.exports = defineRelation({
   writers: { issue: WRITERS, end: WRITERS },
   cites: { issue: '3-8-1; 7-4-3 b 2', end: '3-8-1; local (landed or re-sequenced)' },
   persist: { version: 1, check: (next) => (Object.keys(next.values).length ? 'follow carries no values' : null) },
+  onFlightEnded: (relation) => (relation.state === 'ISSUED' ? { kind: 'end', args: {} } : null),
 });

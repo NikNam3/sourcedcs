@@ -1,0 +1,104 @@
+'use strict';
+
+// Ending a flight record (docs/wip/DES-STATE-MODEL.md §5.1 life; STATE-MODEL-PLAN-S2 Task 2; questions.md Q10, Q11,
+// Q12, Q15, Q42). EndInput = { source: 'controller' | 'world', hat?, sessionHats?, end: { subjectId, reason } }.
+//   reasons     by source (Ruling (lane B): each reason has one author, so a reason says who ended the record):
+//               controller DROPPED (DES §5.1 "dropped by hand"); world PLAN_GONE (the SOT plan is gone), REROUTED (ADR
+//               0175 §9: the drop after which the plan may post again), PURGED (AIM 5-1-13), NO_PARTY (DES §5.1 "no
+//               Facility is a party any more", Task 10); effect PARKED (row 29: landed and parked, Q42 b). JOINED stays
+//               row 19's. Any other: BAD_ARGS.
+//   who         a controller's end: the hat is one the session holds (UNKNOWN_POSITION) and holds control of the flight
+//               (HELD, or TRANSFER_AGREED before the move: Q11, the agreement is not the receiver's yet); control NONE
+//               is NOBODY_HOLDS_CONTROL. Stage 2 ships end-by-holder only: an end by a Position the flight is visible
+//               to while control is NONE (DES §5.1) waits for Task 5's visibility (Q11 a).
+//   PURGED      only a FILED plan purges (AIM 5-1-13: a plan never activated); the plan fact moves FILED -> PURGED in
+//               the same item (Q15), so the outbox sees the change. Otherwise BAD_TRANSITION.
+// endDerived(world, subjectId, reason) is the end as effect rows (effects/index.js Derived), in this order: every open
+// request on the flight withdrawn by its proposer (WITHDRAWN: the flight is gone, nobody answers), the plan's purge
+// (PURGED only), every relation the flight is a party of ended by its module's onFlightEnded step (Q10), then the life
+// ENDED with the reason. The engine applies them through derive.js, so a relation's own effects follow. Cause
+// `{ subjectId, kind: 'end', reason }` (Q12).
+
+const { RELATIONS } = require('../relations/index.js');
+const { isOpen, compareIds } = require('../requests.js');
+const { refuse, isRefusal } = require('../refusal.js');
+const { hatProblem } = require('../authority.js');
+const { notWriter } = require('../writer-control.js');
+const { firstFlight, relationInput, input } = require('../effects/kit.js');
+const { subjectOf } = require('./step.js');
+const { draftOf } = require('./world.js');
+const { runDerived } = require('./derive.js');
+
+const REASONS = Object.freeze({
+  controller: Object.freeze(['DROPPED']),
+  world: Object.freeze(['PLAN_GONE', 'REROUTED', 'PURGED', 'NO_PARTY']),
+  effect: Object.freeze(['PARKED']),
+});
+const ROW = 'end (DES §5.1 life)';
+
+for (const [kind, mod] of Object.entries(RELATIONS)) {
+  if (typeof mod.onFlightEnded !== 'function') throw new Error(`engine/end.js: relation ${kind} has no onFlightEnded (Q10)`);
+}
+
+const byId = (a, b) => compareIds(a.id, b.id);
+
+/** The relations `flightId` is a flight party of, in id order. */
+const relationsOf = (world, flightId) => Object.values(world.relations)
+  .filter(r => r.parties.some(p => p.flightId === flightId)).sort(byId);
+
+/**
+ * The end of `subjectId`'s record as Derived (see the head), without row or cite (the caller's row names them).
+ * @throws when a relation's onFlightEnded answers no `{ kind, args }` (a programming error)
+ */
+function endDerived(world, subjectId, reason) {
+  const out = Object.values(world.requests).filter(r => r.subjectId === subjectId && isOpen(r)).sort(byId)
+    .map(r => ({ withdraw: r.id }));
+  if (reason === 'PURGED') out.push(input(subjectId, 'plan', 'purge'));
+  for (const rel of relationsOf(world, subjectId)) {
+    const step = RELATIONS[rel.kind].onFlightEnded(rel, subjectId);
+    if (step === null) continue;
+    if (!step || typeof step.kind !== 'string') throw new Error(`${rel.kind}.onFlightEnded: ${JSON.stringify(step)}`);
+    out.push(relationInput(firstFlight(rel), rel.kind, rel.id, step.kind, { ...(step.args ?? {}) }));
+  }
+  out.push({ life: { subjectId, state: 'ENDED', reason } });
+  return out;
+}
+
+/** Who may end it (see the head), or null. */
+function enderProblem(input, flight, ctx) {
+  if (input.source !== 'controller') return null;
+  const hat = hatProblem(input, ctx.lookups);
+  if (hat) return hat;
+  const c = flight.facts.control;
+  if (c.state === 'NONE') return refuse('NOBODY_HOLDS_CONTROL', { detail: flight.id });
+  return c.values.holder === input.hat ? null : notWriter([c.values.holder]);
+}
+
+/**
+ * The end input's draft (see the head of this file).
+ * @param {object} world
+ * @param {object} input an EndInput
+ * @param {{ ctx, top, effectsOf }} env the engine's env (apply.js)
+ * @returns {{ draft, subjectId, cause } | Refusal}
+ */
+function viaEnd(world, input, env) {
+  const spec = input.end;
+  if (spec === null || typeof spec !== 'object') return refuse('BAD_ARGS', { detail: 'end is { subjectId, reason }' });
+  const { subjectId, reason } = spec;
+  const subject = subjectOf(world, subjectId);
+  if (isRefusal(subject)) return subject;
+  if (subject.kind !== 'flight') return refuse('UNKNOWN_SUBJECT', { detail: `${subjectId} is not a flight` });
+  const allowed = Object.hasOwn(REASONS, input.source) && input.source !== 'effect' ? REASONS[input.source] : [];
+  if (!allowed.includes(reason)) return refuse('BAD_ARGS', { detail: `a ${input.source} does not end a record ${reason}` });
+  const no = enderProblem(input, subject, env.ctx);
+  if (no) return no;
+  if (reason === 'PURGED' && subject.facts.plan.state !== 'FILED') {
+    return refuse('BAD_TRANSITION', { detail: `PURGED with the plan ${subject.facts.plan.state} (AIM 5-1-13: never activated)` });
+  }
+  const derived = endDerived(world, subjectId, reason).map(d => ({ row: ROW, ...d }));
+  const draft = runDerived(draftOf(world), derived, env, 0);
+  if (isRefusal(draft)) return draft;
+  return { draft, subjectId, cause: { subjectId, kind: 'end', reason } };
+}
+
+module.exports = { REASONS, endDerived, viaEnd };
