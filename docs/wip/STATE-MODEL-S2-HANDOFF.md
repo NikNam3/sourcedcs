@@ -61,6 +61,25 @@ answers null (or false, or `[]`) for what it does not know; a machine never gues
 | `track(flightId)` | the correlated track (position, altitude, final distance, turn) | the radar picture |
 | `inAirspace(flightId, positionId)` | the flight is in the receiving Position's airspace (the IN_AIRSPACE trigger) | the airspace registry |
 
+## First in stage 2: two findings parked at the end of stage 1
+
+The final re-review (2026-12-07) left these open; stage 1 has no fix wave left, and the fixture has one field, so
+neither bites yet. Fix them before facility files with two fields exist.
+
+1. **Important — writer field for runway kinds** (`src/flight/writer-rules.js:70-73`, `facts/surface.js` `luaw`,
+   `land`, `continue`). The flight's current runway decides the writing tower ahead of the typed one, and only
+   `takeoff` refuses another field's runway. With two fields, LC (LTAG) can line up or land a flight on LTAN's runway and
+   PAR (LTAN) is refused. Ruling (supervisor): the field of the runway the entry names decides the writer for every
+   runway kind; `luaw` and `takeoff` on another field's runway than the one the flight is on are BAD_ARGS; `land` and
+   `continue` may name another field's runway (a divert is cleared by that field's tower).
+2. **Minor — the release backstop opens no request.** A CLEARED flight at a REQUIRED end is refused `NOT_RELEASED` at
+   `CTO` (H231), but when it reached the queue before the switch was known no release request was opened, so the release
+   owner must type `REL` unprompted. Stage 2's store opens the request when the switch becomes known (or the refusal
+   names the release owner).
+
+Build record of stage 1: `docs/wip/state-model-s1/` (the answered builder questions and the supervisor's ledger with
+rulings M1–M19, F1–F4).
+
 ## Deferred and noted for stage 2 (from the ledger)
 
 - **FAF for speed** (5-7-1: "inside the final approach fix on final or a point 5 miles from the runway, whichever is
