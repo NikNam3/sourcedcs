@@ -78,7 +78,7 @@ test('fixtureLookups: the Incirlik example of DES §6.4', () => {
   assert.equal(l.fieldOf('LTAG/23'), 'LTAG');
   assert.equal(l.fieldOf('LTAG/17'), null);
   assert.equal(l.towered('LTAG'), true);
-  assert.equal(l.towered('LTAF'), false);
+  assert.equal(l.towered('LTAF'), null, 'a field it does not know is null, not untowered (handoff, Lookups)');
   assert.equal(l.movementAreaOwner('LTAG'), 'GC');
   assert.equal(l.runwayOwner('LTAG'), 'LC');
   assert.equal(l.runwayOwner('LTAF'), null);
