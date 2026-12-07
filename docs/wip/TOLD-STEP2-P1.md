@@ -232,7 +232,8 @@ with the column of the deviation's sign. A deviation of 0 gives 1 without readin
 **Q17 B4-2 and B4-3 sheet 1 (Task 7).**
 - **Both are image-only.**
 - **`fuelFlowConversion`:** `mach` within [0.3, 1.0] and `temperature` within [-80, 60] °C, else `OutOfChart` on that
-  input. The specific range is not bounded (a positive number).
+  input. A KTAS beyond the drawn 700 kt axis is `OutOfChart` on `mach`, range up to the Mach that reaches 700 kt at
+  the temperature (final review m4). The specific range is not bounded (a positive number).
 - **`effectiveGrossWeight`:** bank within [0, 60]° (the drawn range), else `OutOfChart` on `bank_angle`, `drawnRange`
   [0, 60]. GW is not bounded.
 
@@ -247,8 +248,9 @@ with the column of the deviation's sign. A deviation of 0 gives 1 without readin
 
 **Q19 B6-2 (Task 8).**
 - **Per row:**
-  - The left `curve_family` (`join: true`, text anchors). Its curves start at about 500-2,000 ft, so lower altitudes
-    are the reader's `OutOfChart` on `altitude`.
+  - The left `curve_family` (`join: true`, text anchors). Its curves start at the origin (final review m3: the
+    "about 500-2,000 ft" first written here was the page labels; DI 50's fuel and time curves had lost their shared
+    first segment to the extractor's de-duplication), so every altitude from sea level reads.
   - A `guideline_panel`: input `gross_weight`, baseline 28, `families: {gw: rises}`, `filter.min_span_pt: 20` (drops
     the stub).
 - **Rows:** fuel (`fuel` lb), distance (`range`), time.

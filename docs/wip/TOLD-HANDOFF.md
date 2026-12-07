@@ -15,9 +15,9 @@ Work in the worktree `/home/nklx/dev/personal/sourcedcs-perf`. Never switch the 
   - 71 new specs (91 in all): 13 charts, 56 tables (B4-3 one spec per sheet, `B4-3.sh2` to `.sh51`; B4-4 sheets 1 to
     4; B4-5 sheets 1 and 2) and 2 image-only specs (B4-2, B4-3 sheet 1, computed).
   - 1,764 grids (33,254 cells), every printed cell compared with the page by a reviewer, no difference. Data version
-    14, 182 files in the manifest.
+    15 (the final review's B6-2 fix), 182 files in the manifest.
   - 16 new hand-read checkpoints (31 in all). Every sample problem's chart reads pass.
-  - 911 tests pass, line coverage on `src/core/` 99.86 %. All gates green (`test`, `typecheck`, `lint`,
+  - 920 tests pass, line coverage on `src/core/` 99.92 %. All gates green (`test`, `typecheck`, `lint`,
     `format:check`, `types:check`, `data:check`, `build`).
   - The figures are in no page yet. 2.6 "As built" records what differs from the design text, 2.4 the rules the plan
     added (the B4-3 speed envelope, the climb-above-ceiling refusal, the guide-line entry rule).
