@@ -6,7 +6,7 @@
 // Tower-applied, the acting Position is a party (`applier`, ruling M13: 7-2-1 a 1, the tower separates), so
 // separation.js names it responsible; pilot-applied names no Position (the pilot separates, 7-2-1 b).
 //   APPLIED  `apply { traffic, by: tower|pilot }`
-//   ENDED    `end`
+//   ENDED    `end`; also when either flight's record ends (questions.md Q10)
 
 const { defineRelation } = require('../relation-kit.js');
 const { checkArgs } = require('../fact-kit.js');
@@ -35,6 +35,7 @@ module.exports = defineRelation({
   transitions: { end: plainStep('end', ['APPLIED'], 'ENDED') },
   writers: { apply: { by: 'party' }, end: { by: 'party' } },
   cites: { apply: '7-2-1', end: '7-2-1' },
+  onFlightEnded: (relation) => (relation.state === 'APPLIED' ? { kind: 'end', args: {} } : null),
   persist: {
     version: 1,
     check: (next) => (Object.keys(next.values).join() === 'by' && BY.includes(next.values.by) ? null : 'visualSep values are { by }'),

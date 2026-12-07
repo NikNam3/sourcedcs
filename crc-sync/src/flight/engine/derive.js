@@ -11,6 +11,8 @@
 //                        `detail: 'effect <row>: <code> (…)'` (Q28)
 //   { life }            the record's life changes (no effects); undo reopens it
 //   { create }          one record per member (split-record.js), each a `record` change
+//   { withdraw }        the open request with this id is withdrawn by its proposer (an ended record's, engine/end.js);
+//                        a request closed by then is left alone
 //   { open }            after the inputs of the same list: the request opens, based on its fact's (or relation's)
 //                        version now
 // A relation this change made asks whoever its module's requestFor names (relation-kit.js), from the acting Position
@@ -135,6 +137,37 @@ function createRecords(draft, { from, members }, ctx) {
   return d;
 }
 
+/** The open request `id` withdrawn by its proposer (a `withdraw` Derived). */
+function withdraw(draft, id) {
+  const req = Object.hasOwn(draft.world.requests, id) ? draft.world.requests[id] : null;
+  if (!req || !isOpen(req)) return draft;
+  const answered = answerRequest(req, { hat: req.from, answer: 'withdraw' });
+  if (isRefusal(answered)) throw new Error(`withdraw ${id}: ${JSON.stringify(answered)}`);
+  return put(draft, { type: 'request', id }, answered.request);
+}
+
+/**
+ * Apply a list of Derived (no `refuse` or `replace` in it): inputs, lives, records and withdrawals in order, then the
+ * requests `asked` and the list's opens.
+ * @returns {object} the draft | Refusal
+ */
+function runDerived(draft, derived, env, depth, asked = []) {
+  let d = draft;
+  for (const x of derived) {
+    if (x.input) d = stepDerived(d, x, env, depth + 1);
+    else if (x.life) d = endLife(d, x.life);
+    else if (x.create) d = createRecords(d, x.create, env.ctx);
+    else if (x.withdraw) d = withdraw(d, x.withdraw);
+    else if (!x.open) throw new Error(`effect ${x.row}: unknown Derived ${JSON.stringify(x)}`);
+    if (isRefusal(d)) return d;
+  }
+  for (const spec of [...asked, ...derived.filter(x => x.open).map(x => x.open)]) {
+    d = openRequest(d, spec, env, depth);
+    if (isRefusal(d)) return d;
+  }
+  return d;
+}
+
 /**
  * Step 6 for one applied change.
  * @param {object} before the draft before the change (a `replace` goes back to it)
@@ -147,21 +180,8 @@ function follow(before, { draft, change }, env, depth) {
   const [first] = derived;
   if (first && first.refuse) return first.refuse;
   if (first && first.replace) return openRequest(before, first.replace.open, env, depth);
-  let d = draft;
-  for (const x of derived) {
-    if (x.input) d = stepDerived(d, x, env, depth + 1);
-    else if (x.life) d = endLife(d, x.life);
-    else if (x.create) d = createRecords(d, x.create, env.ctx);
-    else if (!x.open) throw new Error(`effect ${x.row}: unknown Derived ${JSON.stringify(x)}`);
-    if (isRefusal(d)) return d;
-  }
-  const opens = derived.filter(x => x.open).map(x => x.open);
   const asked = askedBy(change, draft.world, here);
-  for (const spec of asked ? [asked, ...opens] : opens) {
-    d = openRequest(d, spec, env, depth);
-    if (isRefusal(d)) return d;
-  }
-  return d;
+  return runDerived(draft, derived, env, depth, asked ? [asked] : []);
 }
 
-module.exports = { stepDerived, follow };
+module.exports = { stepDerived, follow, runDerived };

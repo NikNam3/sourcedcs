@@ -11,6 +11,7 @@
 //     { open }             a Request to open: { subjectId, fact, transition: { kind, args }, from, to }
 //     { life }             { subjectId, state: 'ENDED', reason, lead? }: end a record
 //     { create }           { from: leadId, members: [identity] }: one new record per member (split-record.js)
+//     { withdraw }         a request id: the open request is withdrawn by its proposer (engine/end.js endDerived)
 //     { replace: { open } } the change itself is not applied; the request opens instead (H214)
 //     { refuse }           the whole entry is refused with this Refusal (CHOOSE with its candidates, …)
 //   A `refuse` is answered alone; else a `replace` is answered alone (the change it replaces never happened, so nothing

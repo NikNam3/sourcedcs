@@ -17,7 +17,7 @@ const patternGrammar = require('../src/flight/grammar/pattern.js');
 const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
 
 const S = (over = {}) => ({ runwayEnd: null, intersection: null, taxiRoute: null, holdShort: [], landingType: null,
-  continue: false, restrictedLowApproach: false, before: null, ...over });
+  continue: false, restrictedLowApproach: false, before: null, afterLanding: false, ...over });
 const E05 = 'LTAG/05';
 const E23 = 'LTAG/23';
 const WORLD = { source: 'world' };
@@ -50,7 +50,10 @@ test('surface transitions', (t) => factTable(t, surface, [
   ['AIM 4-3-18, 3-7-2', ['PARKED', S()], 'taxi', { route: ['A', 'B'], holdShort: [E05], field: 'LTAG' },
     ['TAXIING', S({ taxiRoute: ['A', 'B'], holdShort: [E05] })]],
   ['AIM 4-3-18, 3-7-2 (after landing, to parking)', ['LANDED', S({ runwayEnd: E05, landingType: 'FULL_STOP' })], 'taxi',
-    { route: ['C'], holdShort: [] }, ['TAXIING', S({ taxiRoute: ['C'] })]],
+    { route: ['C'], holdShort: [] }, ['TAXIING', S({ taxiRoute: ['C'], afterLanding: true })]],
+  // on the way in from a landing until it parks (STATE-MODEL-PLAN-S2 Task 2, Q42: parking then ends the record)
+  ['AIM 4-3-18; Q42 (still on the way in)', ['HOLDING_SHORT', S({ runwayEnd: E05, taxiRoute: ['C'], holdShort: [E05], afterLanding: true })],
+    'taxi', { route: ['D'], holdShort: [] }, ['TAXIING', S({ taxiRoute: ['D'], afterLanding: true })]],
   ['3-7-2 (a new taxi instruction while taxiing; Q4 a)', ['TAXIING', S({ taxiRoute: ['A'] })], 'taxi', { route: ['B'], holdShort: [] },
     ['TAXIING', { taxiRoute: ['B'] }]],
   ['3-7-2 (from holding short)', ['HOLDING_SHORT', S({ runwayEnd: E05, taxiRoute: ['A'], holdShort: [E05] })], 'taxi',
@@ -70,6 +73,10 @@ test('surface transitions', (t) => factTable(t, surface, [
   ['DES §5.2 surface (the world: from any ground state; Q14)', ['PARKED', S()], 'holdShort', { runwayEnd: E05 },
     ['HOLDING_SHORT', { runwayEnd: E05 }], WORLD],
   ['3-7-2 (a runway end the lookups do not know)', ['TAXIING', S({ taxiRoute: ['A'] })], 'holdShort', { runwayEnd: 'LTAG/14' }, 'BAD_ARGS'],
+  ['3-7-2; Q42 (crossing on the way in)', ['TAXIING', S({ taxiRoute: ['C'], holdShort: [E05], afterLanding: true })], 'holdShort',
+    { runwayEnd: E05 }, ['HOLDING_SHORT', S({ runwayEnd: E05, taxiRoute: ['C'], holdShort: [E05], afterLanding: true })]],
+  ['DES §5.2 surface; Q42 (the world: vacated and holding short after landing)', ['LANDED', S({ runwayEnd: E23, landingType: 'FULL_STOP' })],
+    'holdShort', { runwayEnd: E05 }, ['HOLDING_SHORT', S({ runwayEnd: E05, afterLanding: true })], WORLD],
   // luaw
   ['3-9-4', ['HOLDING_SHORT', S({ runwayEnd: E05, taxiRoute: ['A'] })], 'luaw', { runwayEnd: E05 },
     ['LUAW', S({ runwayEnd: E05 })]],

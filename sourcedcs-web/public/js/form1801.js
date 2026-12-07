@@ -515,7 +515,8 @@ function fpl1801ShowDetailOverlay(plan) {
 
   var user      = getUser();
   var isOwner   = user && plan.submittedBy && plan.submittedBy.sub === user.sub;
-  var canDelete = isAdminRole(currentToken) || fpl1801UserIsController || isOwner;
+  /* The SOT keeps an active plan (ATC closes or cancels it, AIM 5-1-15), so no DELETE while active. */
+  var canDelete = (isAdminRole(currentToken) || fpl1801UserIsController || isOwner) && plan.status !== 'active';
   overlay.innerHTML =
     '<div class="fp-detail-box">' +
       '<div class="fp-detail-header">' +

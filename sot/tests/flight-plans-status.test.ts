@@ -132,14 +132,39 @@ test('amend of an active plan is 409, and of a closed one', () =>
     assert.equal('amendedAt' in stored, false);
   }));
 
-test('delete is allowed in any status', () =>
+test('delete of an active plan is 409', () =>
   withDb(async (db, def) => {
     await send(db, def, WEB, { op: 'file', plan: plan() });
     await send(db, def, CRC, status(1, 'active'));
-    assert.equal((await send(db, def, WEB, { op: 'delete', id: 1 })).status, 200);
-    await send(db, def, WEB, { op: 'file', plan: plan({ aircraftId: 'COLT21' }) });
-    await send(db, def, CRC, status(2, 'purged'));
-    assert.equal((await send(db, def, WEB, { op: 'delete', id: 2 })).status, 200);
+    assert.deepEqual(await send(db, def, WEB, { op: 'delete', id: 1 }), { status: 409, error: 'plan is active' });
+    assert.equal((await onlyPlan(def, db)).status, 'active');
+  }));
+
+test('delete passes for a submitted, closed, cancelled or purged plan', () =>
+  withDb(async (db, def) => {
+    for (const [i, path] of [[], ['active', 'closed'], ['active', 'cancelled'], ['purged']].entries()) {
+      const filed = await send(db, def, WEB, { op: 'file', plan: plan({ aircraftId: `VIPER${String(i)}` }) });
+      const id = filed.status === 200 ? (filed.result as { id: number }).id : 0;
+      for (const s of path) assert.equal((await send(db, def, CRC, status(id, s))).status, 200);
+      assert.equal(
+        (await send(db, def, WEB, { op: 'delete', id })).status,
+        200,
+        path.length === 0 ? 'submitted' : path.join(' > '),
+      );
+    }
+    const answer = await def.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(answer.value, []);
+  }));
+
+test('a repeated status is 409', () =>
+  withDb(async (db, def) => {
+    await send(db, def, WEB, { op: 'file', plan: plan() });
+    assert.equal((await send(db, def, CRC, status(1, 'active'))).status, 200);
+    assert.deepEqual(await send(db, def, CRC, status(1, 'active')), {
+      status: 409,
+      error: 'status active cannot follow active',
+    });
   }));
 
 test('a plan never sent a status has no statusAt after an amend', () =>

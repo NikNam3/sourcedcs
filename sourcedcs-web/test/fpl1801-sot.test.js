@@ -156,6 +156,19 @@ test('DELETE: the owner sends op delete; the SOT\'s 404 passes through', async (
   } finally { stop(); }
 });
 
+test('DELETE: the SOT\'s 409 for an active plan passes through', async () => {
+  const { call, stop, fake } = await boot();
+  try {
+    fake.handle({
+      get: okList([plan(5, 'u-member', 'VIPER11')]),
+      send: () => ({ ok: false, status: 409, error: 'plan is active' }),
+    });
+    const r = await call('DELETE', '/fpl1801/5', tokens.member);
+    assert.equal(r.status, 409);
+    assert.equal(r.body.error, 'plan is active');
+  } finally { stop(); }
+});
+
 test('the service routes crc-sync used are gone', async () => {
   const { call, stop, fake } = await boot();
   try {

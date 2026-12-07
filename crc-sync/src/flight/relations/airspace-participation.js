@@ -8,7 +8,7 @@
 //   AUTHORISED  `request { area, as, by }` (the permission already happened: 9-3-1 a "the pilot informs you", b "the
 //               using agency informs you") or `authorise { as, by }`
 //   ENDED       `end { reason }`: LEFT, RECALLED (after authorisation), COLD (any time), NOT_AUTHORISED (the request
-//               closed without a grant); local, H208
+//               closed without a grant), FLIGHT_ENDED (the flight's record ended, questions.md Q10); local, H208
 // Who may authorise (questions.md Q25): the using agency, with any `by`; the control holder relaying PILOT_REPORTED or
 // USING_AGENCY (by phone); JOINT_USE only by the controlling agency, and only with the area released to it (suaStatus
 // `releasedTo`; ruling M5 over Q25's "or": 7400.2 23-1-5 a "controlled by the using agency except when the area has
@@ -23,7 +23,7 @@ const { flight, place, partyWith } = require('./parties.js');
 const AS = Object.freeze(['PARTICIPANT', 'TRANSIT']);
 const BY = Object.freeze(['PILOT_REPORTED', 'USING_AGENCY', 'JOINT_USE']);
 const ENDS = Object.freeze({ LEFT: ['AUTHORISED'], RECALLED: ['AUTHORISED'], COLD: ['REQUESTED', 'AUTHORISED'],
-  NOT_AUTHORISED: ['REQUESTED'] });
+  NOT_AUTHORISED: ['REQUESTED'], FLIGHT_ENDED: ['REQUESTED', 'AUTHORISED'] });
 
 function areaOf(world, placeId) {
   const p = typeof placeId === 'string' ? world.places[placeId] : undefined;
@@ -110,4 +110,5 @@ module.exports = defineRelation({
   },
   persist: { version: 1, check },
   requestFor,
+  onFlightEnded: (relation) => (ENDS.FLIGHT_ENDED.includes(relation.state) ? { kind: 'end', args: { reason: 'FLIGHT_ENDED' } } : null),
 });

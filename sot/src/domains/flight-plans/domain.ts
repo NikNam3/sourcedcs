@@ -2,8 +2,9 @@
 // senders, per operation (DES-STATE-MODEL §5.9): sourcedcs-web files, amends (DES-V26 §3: same id, filer and filing
 // time kept, amendedAt set) or deletes one plan; crc-sync sends one plan's status (status.ts: status and statusAt
 // set, amendedAt never). Only a submitted plan is amended: once ATC holds it, activated or ended, the website no
-// longer changes it (ATC amends an active plan by clearance, not by a refile; supervisor ruling). A delete is allowed
-// in any status. The event carries { op, id }, never the record.
+// longer changes it (ATC amends an active plan by clearance, not by a refile; supervisor ruling). A delete is
+// refused while the plan is active (AIM 5-1-15: an active IFR plan is closed or cancelled through ATC, not removed;
+// Q24) and allowed in every other status. The event carries { op, id }, never the record.
 
 import { ok } from '../../answer.ts';
 import { DomainRefusal } from '../../domain-refusal.ts';
@@ -36,6 +37,9 @@ export function createFlightPlansDomain({ now }: { now: () => Date }): Domain {
         return { payload: { op: 'status', id: change.id } };
       }
       if (change.op === 'delete') {
+        const current = await lockPlanStatus(tx, change.id);
+        if (current === null) throw new DomainRefusal(404, 'Flight plan not found');
+        if (current === 'active') throw new DomainRefusal(409, 'plan is active');
         const deleted = await deletePlans(tx, [change.id]);
         if (deleted.length === 0) throw new DomainRefusal(404, 'Flight plan not found');
         return { payload: { op: 'delete', id: change.id } };

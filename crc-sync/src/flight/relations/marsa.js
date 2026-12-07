@@ -5,7 +5,7 @@
 // "MARSA terminated" (9-2-13, the control holder) or the participants end it. No interlock voids it on an instruction
 // (H206: today's rule had no FAA basis). Parties: the strip's flight and the others, all `participant`, in order.
 //   RECORDED    `record { flights }`
-//   TERMINATED  `terminate`
+//   TERMINATED  `terminate`; also when a participant's record ends (questions.md Q10)
 
 const { defineRelation } = require('../relation-kit.js');
 const { checkArgs } = require('../fact-kit.js');
@@ -26,6 +26,7 @@ module.exports = defineRelation({
   transitions: { terminate: plainStep('terminate', ['RECORDED'], 'TERMINATED') },
   writers: { record: { by: 'party' }, terminate: [{ by: 'controlHolder' }, { by: 'party' }] },
   cites: { record: '2-1-11; 9-2-13; H206', terminate: '9-2-13; 2-1-11; H206' },
+  onFlightEnded: (relation) => (relation.state === 'RECORDED' ? { kind: 'terminate', args: {} } : null),
   persist: {
     version: 1,
     check: (next) => {

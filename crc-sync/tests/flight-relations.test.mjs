@@ -50,6 +50,13 @@ test('point-out: three parties (flight, transferring and receiving Positions), a
   ['local (DES §11b)', { state: 'PROPOSED', values: { restrictions: null, reason: null },
     parties: [f('flight', 'f1'), pos('transferring', 'LC'), pos('receiver', 'AP')] },
   'end', { reason: 'notApproved' }, ['ENDED', { reason: 'notApproved' }]],
+  // the flight's record ended (STATE-MODEL-PLAN-S2 Task 2, questions.md Q10)
+  ['local (DES §11b); Q10', { state: 'PROPOSED', values: { restrictions: null, reason: null },
+    parties: [f('flight', 'f1'), pos('transferring', 'LC'), pos('receiver', 'AP')] },
+  'end', { reason: 'flightEnded' }, ['ENDED', { reason: 'flightEnded' }]],
+  ['local (DES §11b); Q10', { state: 'APPROVED', values: { restrictions: null, reason: null },
+    parties: [f('flight', 'f1'), pos('transferring', 'LC'), pos('receiver', 'AP')] },
+  'end', { reason: 'flightEnded' }, ['ENDED', { reason: 'flightEnded' }]],
   ['local (DES §11b); 5-4-7 a (handed off before the receiver answered)', { state: 'PROPOSED', values: { restrictions: null, reason: null },
     parties: [f('flight', 'f1'), pos('transferring', 'LC'), pos('receiver', 'AP')] },
   'end', { reason: 'handedOff' }, ['ENDED', { reason: 'handedOff' }]],
@@ -137,6 +144,10 @@ test('formation: one record (the lead\'s), members stored, nonstandard needs a b
   ['2-1-13; H207', joined([['f2', 'COBRA21']]), 'split', { members: ['f9'] }, 'BAD_ARGS'],
   ['2-1-13; H207', joined([['f2', 'COBRA21']]), 'split', { members: [] }, 'BAD_ARGS'],
   ['2-1-13; H207', joined([['f2', 'COBRA21']], { state: 'SPLIT' }), 'split', { members: ['f2'] }, 'BAD_TRANSITION'],
+  // the lead's record ended (Q10): the formation ends, nothing is split off (2-1-13: it was one flight)
+  ['2-1-13; Q10', joined([['f2', 'COBRA21']]), 'end', {}, ['ENDED'], { hat: null, source: 'world' }],
+  ['2-1-13; Q10', joined([['f2', 'COBRA21']], { state: 'SPLIT' }), 'end', {}, 'BAD_TRANSITION', { hat: null, source: 'world' }],
+  ['2-1-13; Q10', joined([['f2', 'COBRA21']], { state: 'ENDED' }), 'split', { members: ['f2'] }, 'BAD_TRANSITION'],
 ]));
 
 test('visual separation and follow', (t) => {
@@ -203,6 +214,8 @@ test('airspace participation: asked of the using agency, or recorded by the cont
   ['9-3-1; H208; local (ends)', authorised(), 'end', { reason: 'COLD' }, ['ENDED', { reason: 'COLD' }]],
   ['9-3-1; H208; local (ends)', requested(), 'end', { reason: 'COLD' }, ['ENDED', { reason: 'COLD' }]],
   ['9-3-1; H208; local (ends)', requested(), 'end', { reason: 'NOT_AUTHORISED' }, ['ENDED', { reason: 'NOT_AUTHORISED' }]],
+  ['9-3-1; H208; Q10', requested(), 'end', { reason: 'FLIGHT_ENDED' }, ['ENDED', { reason: 'FLIGHT_ENDED' }]],
+  ['9-3-1; H208; Q10', authorised(), 'end', { reason: 'FLIGHT_ENDED' }, ['ENDED', { reason: 'FLIGHT_ENDED' }]],
   ['9-3-1; H208; local (ends)', requested(), 'end', { reason: 'LEFT' }, 'BAD_TRANSITION'],
   ['9-3-1; H208; local (ends)', authorised(), 'end', { reason: 'GONE' }, 'BAD_ARGS'],
   ['9-3-1; H208; local (ends)', { ...authorised(), state: 'ENDED' }, 'end', { reason: 'LEFT' }, 'BAD_TRANSITION'],
@@ -224,7 +237,7 @@ test('writers and cites (the table of Task 10, Q23, Q25)', () => {
   const party = { by: 'party' };
   assert.deepEqual(pointOut.writers, { propose: ctl, approve: { by: 'party', partyRole: 'receiver' }, end: { by: 'world' } });
   assert.deepEqual(marsa.writers, { record: party, terminate: [ctl, party] });
-  assert.deepEqual(formation.writers, { join: { by: 'party', every: true }, split: party });
+  assert.deepEqual(formation.writers, { join: { by: 'party', every: true }, split: party, end: { by: 'world' } });
   assert.deepEqual(visualSep.writers, { apply: party, end: party });
   // the tower (3-8-1) or the approach controller holding the flight (7-4-3 b 2): mid review finding 5
   const seq = [{ by: 'runwayOwner' }, ctl];
@@ -254,6 +267,7 @@ test('defineRelation refuses a module it cannot run, at load time', () => {
   assert.throws(() => defineRelation(spec({ states: ['on'] })), /UPPER_SNAKE/);
   assert.throws(() => defineRelation(spec({ kind: 'Demo' })), /camelCase/);
   assert.throws(() => defineRelation(spec({ requestFor: 'x' })), /requestFor/);
+  assert.throws(() => defineRelation(spec({ onFlightEnded: 'x' })), /onFlightEnded/);
   assert.throws(() => relationRegistry([spec()]), /defineRelation/);
   const d = defineRelation(spec());
   assert.throws(() => relationRegistry([d, d]), /twice/);

@@ -6,14 +6,18 @@
 //     transitions: { kind: (relation, args, ctx) -> { state, values, parties? } | Refusal },
 //     writers: { kind: WriterRule | WriterRule[] }, cites: { kind: string },
 //     persist: { version >= 1, check({ state, values, parties }) -> string | null },
-//     requestFor?(relation, ctx) -> null | { to, transition: { kind, args } } }
+//     requestFor?(relation, ctx) -> null | { to, transition: { kind, args } },
+//     onFlightEnded?(relation, flightId) -> null | { kind, args } }
 // `creates` names the kind that makes the relation (point-out `propose`, MARSA `record`, …; an input with no
 // relationId); `initial` is that kind's transition, and it names the parties. writers and cites cover `creates` and
 // every transition, both ways. A relation's writer rules are a fact's plus `party` (any Position party is the hat, or
 // the hat holds control of a flight party; ruling R5); `controlHolder` means the control holder of the first flight
 // party, so every module lists the strip's flight first. For a creating kind the rules are evaluated over the parties
 // `initial` answers. `requestFor` says whom a fresh relation asks (point-out PROPOSED, participation REQUESTED): the
-// engine (Task 14) opens that request with `relation: { kind, id }`; null opens none.
+// engine (Task 14) opens that request with `relation: { kind, id }`; null opens none. `onFlightEnded` says how the
+// relation ends when the record of one of its flight parties ends (STATE-MODEL-PLAN-S2 Task 2, questions.md Q10): the
+// step engine/end.js derives in the same item, or null when it has ended already. engine/end.js requires it of every
+// registered module.
 //
 //   Relation = { id, kind, state, parties: [{ role, flightId | positionId | placeId, order? }], values, version }
 // A pair is a list of two (H212); a formation, a tanker with several receivers and a package have the same shape.
@@ -94,6 +98,9 @@ function defineRelation(spec) {
     throw new Error(`defineRelation ${kind}: persist must be { version >= 1, check }`);
   }
   if (spec.requestFor !== undefined && typeof spec.requestFor !== 'function') throw new Error(`defineRelation ${kind}: requestFor is not a function`);
+  if (spec.onFlightEnded !== undefined && typeof spec.onFlightEnded !== 'function') {
+    throw new Error(`defineRelation ${kind}: onFlightEnded is not a function`);
+  }
   for (const part of [spec.states, spec.transitions, spec.writers, spec.cites, persist]) Object.freeze(part);
   DEFINED.add(spec);
   return Object.freeze(spec);
