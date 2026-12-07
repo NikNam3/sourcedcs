@@ -26,8 +26,8 @@ const FAMILY = 'gw';
  * One row, `out`: the drag index curves `<out>.di`, read at `b6-2.<out>.di`, then the guide lines `<out>.gw`, read at
  * `b6-2.<out>.gw`, both in the row's step. GW 28 is the baseline: the guide lines leave the value as read.
  *
- * Out of chart, from the readers: an altitude the curve does not draw is `altitude` (1000 ft; the curves start at
- * 0.5 to 2,000 ft, so lower altitudes are out of chart), a drag index outside 0 to 400 `drag_index`, a gross weight
+ * Out of chart, from the readers: an altitude the curve does not draw is `altitude` (1000 ft; every curve runs from
+ * sea level to 50,000 ft), a drag index outside 0 to 400 `drag_index`, a gross weight
  * the guide lines do not draw `gross_weight` (1000 lb). The value enters the guide lines as `entryOf` (climb.ts)
  * enters it; one further outside them at the baseline is OutOfChart on `altitude`, the pilot input that put it there,
  * with no drawn range. Marks the curves and the guide lines, each after its read.
