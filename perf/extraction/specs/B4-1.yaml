@@ -21,7 +21,7 @@ axes:
   # the lower panel's tick labels: its title "GW 1000 POUNDS" lies below both frames
   gross_weight:      {unit: 1000 lb, page: x, label_band: [675, 687], range: [100, 515], ticks: [20, 24, 28, 32, 36, 40, 44, 48], title: GW 1000 POUNDS, edge: bottom}
   optimum_altitude:  {unit: 1000 ft, page: y, label_band: [90, 104], range: [130, 315], ticks: [20, 30, 40, 50], title: CRUISE ALTITUDE 1000 FEET, edge: left}
-  # the tick labels print a leading dot (".04"), read as numbers by geom.numbers
+  # the tick labels print a leading dot (".04"), read as numbers by axis_fit.numbers
   specific_range:    {unit: nm/lb, page: y, label_band: [90, 104], range: [325, 680], ticks: [0.04, 0.08, 0.12, 0.16, 0.20, 0.24, 0.28], title: SPECIFIC RANGE NM PER POUND OF FUEL, edge: left}
 panels:
   # Drawn GW ranges: 0-50 (one curve, "0-50") 20-36, 100 20-40, 150 22-44, 200 24-44, 250 26-46, 300 28-46,
