@@ -95,11 +95,11 @@ panels:
     count: {gw: 10}
     filter: {min_span_pt: 20}
 # Part 6's example (text page 382): 30,000 ft, DI 100, 24,000 lb gives 57 lb, 18 nm and 3.0 min. Stopped at 5,000 ft:
-# 9 lb, 3 nm and 0.5 min to sea level. Range and time are near zero: checked within one minor grid division of their
-# axes, 2 nm and 0.5 min.
+# 9 lb, 3 nm and 0.5 min to sea level. Range and time are near zero: range within one minor grid division (2 nm),
+# time within half of one (0.25 min), since a whole division (0.5 min) would let a read of 0 pass (review M4).
 sample_problems:
   - inputs: {altitude_ft: 30000, drag_index: 100, gross_weight_lb: 24000}
     expected: {fuel_lb: 57, range_nm: 18, time_min: 3.0}
   - inputs: {altitude_ft: 5000, drag_index: 100, gross_weight_lb: 24000}
     expected: {fuel_lb: 9, range_nm: 3, time_min: 0.5}
-    tolerance_abs: {range_nm: 2, time_min: 0.5}
+    tolerance_abs: {range_nm: 2, time_min: 0.25}
