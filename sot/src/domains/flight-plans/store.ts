@@ -30,9 +30,9 @@ export async function insertPlan(
   return { inserted: false, existingId: Number(found.id) };
 }
 
-// Replaces plan id's fields with the record's, keeping the stored submittedBy, submittedAt, status and statusAt (when
-// it has one). When it does not, existingId is null for no such plan, else the id of the other open plan that holds
-// the record's callsign. No other change to the item runs between the check and the update: recordChange holds the
+// Replaces plan id's fields with the record's, keeping the stored submittedBy, submittedAt and status (the domain
+// amends only a submitted plan, so there is no statusAt to keep). When it does not, existingId is null for no such
+// plan, else the id of the other open plan that holds the record's callsign. No other change to the item runs between the check and the update: recordChange holds the
 // topic row FOR UPDATE.
 export async function updatePlan(
   tx: Db,
@@ -50,7 +50,7 @@ export async function updatePlan(
   await tx.query(
     'update sot_flight_plans.plans set aircraft_id = $2, record = $3::jsonb || jsonb_build_object(' +
       "'submittedBy', record->'submittedBy', 'submittedAt', record->'submittedAt', 'status', record->'status') " +
-      "|| jsonb_strip_nulls(jsonb_build_object('statusAt', record->'statusAt')) where id = $1",
+      'where id = $1',
     [id, record.aircraftId, JSON.stringify(record)],
   );
   return { updated: true };

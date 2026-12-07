@@ -101,7 +101,7 @@ test('crc-sync may not file, amend or delete', () =>
     }
   }));
 
-test('status keeps amendedAt, and an amend keeps status and statusAt', () =>
+test('status keeps amendedAt', () =>
   withDb(async (db, def, clock) => {
     await send(db, def, WEB, { op: 'file', plan: plan() });
     clock.now = AMENDED_AT;
@@ -109,14 +109,37 @@ test('status keeps amendedAt, and an amend keeps status and statusAt', () =>
     clock.now = ACTIVE_AT;
     assert.equal((await send(db, def, CRC, status(1, 'active'))).status, 200);
     const active = await onlyPlan(def, db);
+    assert.equal(active.route, 'DCT');
     assert.equal(active.amendedAt, AMENDED_AT.toISOString());
     assert.equal(active.statusAt, ACTIVE_AT.toISOString());
-    clock.now = new Date('2026-11-30T12:40:00.000Z');
-    await send(db, def, WEB, { op: 'amend', id: 1, plan: plan({ route: 'UL620' }) });
-    const amended = await onlyPlan(def, db);
-    assert.equal(amended.route, 'UL620');
-    assert.equal(amended.status, 'active');
-    assert.equal(amended.statusAt, ACTIVE_AT.toISOString());
+  }));
+
+test('amend of an active plan is 409, and of a closed one', () =>
+  withDb(async (db, def) => {
+    await send(db, def, WEB, { op: 'file', plan: plan() });
+    await send(db, def, CRC, status(1, 'active'));
+    assert.deepEqual(await send(db, def, WEB, { op: 'amend', id: 1, plan: plan({ route: 'UL620' }) }), {
+      status: 409,
+      error: 'plan is active',
+    });
+    await send(db, def, CRC, status(1, 'closed'));
+    assert.deepEqual(await send(db, def, WEB, { op: 'amend', id: 1, plan: plan({ route: 'UL620' }) }), {
+      status: 409,
+      error: 'plan is closed',
+    });
+    const stored = await onlyPlan(def, db);
+    assert.equal(stored.route, '');
+    assert.equal('amendedAt' in stored, false);
+  }));
+
+test('delete is allowed in any status', () =>
+  withDb(async (db, def) => {
+    await send(db, def, WEB, { op: 'file', plan: plan() });
+    await send(db, def, CRC, status(1, 'active'));
+    assert.equal((await send(db, def, WEB, { op: 'delete', id: 1 })).status, 200);
+    await send(db, def, WEB, { op: 'file', plan: plan({ aircraftId: 'COLT21' }) });
+    await send(db, def, CRC, status(2, 'purged'));
+    assert.equal((await send(db, def, WEB, { op: 'delete', id: 2 })).status, 200);
   }));
 
 test('a plan never sent a status has no statusAt after an amend', () =>
