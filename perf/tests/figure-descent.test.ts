@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { runExact } from '../src/core/ctx.ts';
+import { panel } from '../src/core/data/panel.ts';
 import {
   maxRangeDescentFuelTime,
   maxRangeDescentRange,
@@ -213,15 +214,10 @@ describe('B6-2 penetration descent', () => {
   });
 
   test('every drag index curve of every row starts at sea level, as the page draws them (final review m3)', () => {
-    for (const row of ['fuel', 'range', 'time'] as const) {
-      const p = b62.panels.find((q) => q.id === `${row}.di`);
-      assert.ok(p !== undefined && p.type === 'curve_family');
-      for (const c of p.curves) {
-        const [first] = c.points;
-        assert.ok(
-          first !== undefined && first[0] < 0.01 && first[1] < 0.05,
-          `${row} DI ${String(c.param)}: ${JSON.stringify(first)}`,
-        );
+    for (const row of ['fuel', 'range', 'time']) {
+      for (const { param, points } of panel(b62, `${row}.di`, 'curve_family').curves) {
+        const [x, y] = points[0] ?? [NaN, NaN];
+        assert.ok(x < 0.01 && y < 0.05, `${row} DI ${String(param)} starts at ${String(x)}, ${String(y)}`);
       }
     }
   });
