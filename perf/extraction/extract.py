@@ -40,6 +40,7 @@ AXIS_OPTIONAL = {'snap', 'tick_lines'}   # tick_lines: ruling Q15, geom.fit_axis
 AXIS_UNSCALED = {'unit', 'page', 'unscaled'}
 UNSCALED_FIT = {'a': 1.0, 'b': 0.0, 'resid': 0.0}
 SAMPLE_KEYS = {'inputs', 'expected'}
+SAMPLE_OPTIONAL = {'tolerance_abs'}    # tests/helpers/specs.ts checks its keys and bounds
 EDGES = ('left', 'right', 'top', 'bottom')
 
 
@@ -79,7 +80,7 @@ def load_spec(fid):
             fail(f'{fid} panel {pid}: {e}')
         keys(f'{fid} panel {pid}', panels.check_panel_keys, p)
     for n, s in enumerate(spec.get('sample_problems', [])):
-        keys(f'{fid} spec', panels.check_keys, s, SAMPLE_KEYS, set(), f'sample_problems[{n}].')
+        keys(f'{fid} spec', panels.check_keys, s, SAMPLE_KEYS, SAMPLE_OPTIONAL, f'sample_problems[{n}].')
     return spec
 
 

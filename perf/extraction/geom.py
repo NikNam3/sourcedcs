@@ -81,11 +81,17 @@ def segments(page, clip=None, width=(0.5, 1.0)):
 
 def panel_segments(page, clip, frame, width=(0.5, 1.0)):
     """Segments inside a panel's clip, with the panel's frame lines dropped:
-    horizontal segments on a frame y and vertical segments on a frame x."""
+    horizontal segments on a frame y and vertical segments on a frame x. A segment drawn twice
+    with the same ends (B3-5 sheet 1 draws its 2400 lb AIR TEMP DEC line twice) is kept once."""
     fys = frame.get('y', [])
     fxs = frame.get('x', [])
     out = []
+    seen = set()
     for a, b in segments(page, rect(clip), width):
+        key = (a, b) if a <= b else (b, a)
+        if key in seen:
+            continue
+        seen.add(key)
         horiz = abs(a[1] - b[1]) < 0.05
         vert = abs(a[0] - b[0]) < 0.05
         if horiz and any(abs(a[1] - fy) < 0.4 for fy in fys):

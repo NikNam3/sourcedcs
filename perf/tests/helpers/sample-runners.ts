@@ -8,6 +8,9 @@ import { takeoffFactor } from '../../src/core/figures/b2-1.ts';
 import { takeoffSpeed } from '../../src/core/figures/b2-2.ts';
 import { takeoffDistance } from '../../src/core/figures/b2-3.ts';
 import { accelCheckSpeed } from '../../src/core/figures/b2-4.ts';
+import { milClimbFuel, milClimbSchedule, milClimbTimeDistance } from '../../src/core/figures/b3-4.ts';
+import { maxAbClimbFuel, maxAbClimbSchedule, maxAbClimbTimeDistance } from '../../src/core/figures/b3-5.ts';
+import type { ClimbInputs } from '../../src/core/figures/climb.ts';
 import { refusalNonAbDry, refusalNonAbSnowIcy, refusalNonAbWet } from '../../src/core/figures/b2-5.ts';
 import { refusalAbDry, refusalAbSnowIcy, refusalAbWet } from '../../src/core/figures/b2-6.ts';
 import { climboutMil } from '../../src/core/figures/b3-1.ts';
@@ -60,6 +63,20 @@ function climboutRunner(spec: string, fn: (ctx: Ctx, fig: FigureFile, i: Climbou
       }),
     );
     return { fuel_lb: outputs.fuelLb, time_min: outputs.timeMin, distance_nm: outputs.distanceNm };
+  };
+}
+
+const CLIMB_INPUTS = ['gross_weight_lb', 'altitude_ft', 'drag_index', 'temp_dev_c'] as const;
+
+/** The climb charts' inputs (B3-4, B3-5); `to_ceiling` is an optional flag. */
+function climbInputs(spec: string, inputs: Inputs): ClimbInputs {
+  const i = inputsOf(spec, inputs, CLIMB_INPUTS, ['to_ceiling']);
+  return {
+    grossWeightLb: i.gross_weight_lb,
+    altitudeFt: i.altitude_ft,
+    dragIndex: i.drag_index,
+    tempDeviationC: i.temp_dev_c,
+    toCeiling: i.to_ceiling,
   };
 }
 
@@ -322,4 +339,30 @@ export const SAMPLE_RUNNERS: Readonly<Record<string, Runner>> = Object.freeze({
     };
   },
   'B4-3.sh37': (inputs: Inputs) => cruiseRunner('B4-3.sh37', inputs),
+  'B3-4.sh1': (inputs: Inputs) => {
+    const i = climbInputs('B3-4.sh1', inputs);
+    const fig = loadFigure('B3-4.sh1');
+    const fuel = exactOf((ctx) => milClimbFuel(ctx, fig, i)).outputs;
+    const schedule = exactOf((ctx) => milClimbSchedule(ctx, fig, i)).outputs;
+    return { fuel_lb: fuel.fuelLb, climb_kias: schedule.kias, climb_mach: schedule.mach };
+  },
+  'B3-4.sh2': (inputs: Inputs) => {
+    const i = climbInputs('B3-4.sh2', inputs);
+    const fig = loadFigure('B3-4.sh2');
+    const { outputs } = exactOf((ctx) => milClimbTimeDistance(ctx, fig, i));
+    return { time_min: outputs.timeMin, distance_nm: outputs.distanceNm };
+  },
+  'B3-5.sh1': (inputs: Inputs) => {
+    const i = climbInputs('B3-5.sh1', inputs);
+    const fig = loadFigure('B3-5.sh1');
+    const fuel = exactOf((ctx) => maxAbClimbFuel(ctx, fig, i)).outputs;
+    const schedule = exactOf((ctx) => maxAbClimbSchedule(ctx, fig, i)).outputs;
+    return { fuel_lb: fuel.fuelLb, climb_kias: schedule.kias, climb_mach: schedule.mach };
+  },
+  'B3-5.sh2': (inputs: Inputs) => {
+    const i = climbInputs('B3-5.sh2', inputs);
+    const fig = loadFigure('B3-5.sh2');
+    const { outputs } = exactOf((ctx) => maxAbClimbTimeDistance(ctx, fig, i));
+    return { time_min: outputs.timeMin, distance_nm: outputs.distanceNm };
+  },
 });

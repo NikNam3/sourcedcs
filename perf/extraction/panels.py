@@ -487,6 +487,8 @@ def guideline_panel(page, spec, panel_spec, axes):
     use every line), run one way in output, and match a declared family by its direction (rises:
     output rises with the param, falls: it falls; any: either, only as the sole family). Each
     family must hold exactly its `count` lines, at distinct baseline outputs."""
+    if guides.is_styled(panel_spec['families']):   # families by stroke (Task 6 ruling R-T6-1), guides.py
+        return guides.styled_guideline_panel(page, spec, panel_spec, axes)
     inp, out = panel_spec['input'], panel_spec['output']
     base = panel_spec['baseline']
     fams, count = panel_spec['families'], panel_spec['count']
