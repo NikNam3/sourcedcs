@@ -1,7 +1,8 @@
 # DES-STATE-MODEL: flight strips as FAA facts (ATC)
 
-Status: **approved by the human 2026-12-06**. Rulings **H193–H213** (`docs/parallel/decisions.md`). ATC only;
-carrier and tactical get their own machines later and reuse the mechanisms of §5.3–§5.8.
+Status: **approved by the human 2026-12-06; stage 1 built (sm-s1)** 2026-12-07, ADR 0176. Rulings **H193–H213**,
+and the build's **H214–H229** folded in below (`docs/parallel/decisions.md`). ATC only; carrier and tactical get their
+own machines later and reuse the mechanisms of §5.3–§5.8. Cites corrected during the build are listed in §13.
 
 Inputs: `STATE-MODEL-HANDOFF.md` (why), `STATE-MODEL-SURVEY.md` (today's `state`, file:line),
 `STATE-MODEL-RESEARCH.md` (FAA facts; its citation errors are fixed here, see `state-model-audit/faa.md` C9), the four
@@ -119,12 +120,14 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 - The release (H202, 4-3-4): at a towered field the switch is **per runway end**, owned by the **receiver of
   departures** (`release` on that transfer route, §6.4). AUTO: CLEARED implies RELEASED. REQUIRED: when LC holds the
   flight in the runway queue (surface = HOLDING SHORT or LUAW for that end), a release request opens to the owner (R);
-  answers REL, REL AT time, void time (part of a release, not an alternative), HOLD with expected delay, with optional
-  heading/altitude restrictions (4-3-4 c, d, b). **The tower never holds a release on itself**: it delays by not
-  clearing for takeoff.
-- At a field **without an operating tower** the release is never silent (4-3-4 a): the clearance carries REL, HFR or
-  a release time, normally with a void time and "advise intentions no later than 30 min after" (4-3-4 f).
+  answers REL (4-3-4 a), REL AT time (4-3-4 c), void time (4-3-4 f; part of a release, not an alternative), HOLD with
+  expected delay (4-3-4 b 2), with optional heading/altitude restrictions (4-3-4 lead text). **The tower never holds
+  a release on itself**: it delays by not clearing for takeoff.
+- At a field **without an operating tower** the release is never silent (4-3-4 lead text): the clearance carries REL,
+  HFR or a release time, normally with a void time and "advise intentions no later than 30 min after" (4-3-4 f). The
+  release owner there is the clearance issuer (the plan's target, else the control holder; 4-3-4 a, b; H219).
 - VOID PASSED (E, clock) while still on the ground: the clearance and plan stay (4-3-4 f note); a new release lifts it.
+- No takeoff clearance while HOLD FOR RELEASE or VOID PASSED (`NOT_RELEASED`; P/CG HOLD FOR RELEASE, 4-3-4 b, f; H228).
 - Today's per-field switch revert rules stay as behaviour: back to AUTO when no release owner is staffed (H189), not
   inside the start-up grace (H190).
 
@@ -137,7 +140,7 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 **lateral** — ROUTE · DIRECT · VECTORED · HOLDING · IN AREA · APPROACH CLEARED · MISSED APPROACH · CLIMB OUT
 - The **ROUTE block** (H195): the cleared route plus the current instruction. DCT to a fix on the route trims the
   route to start there (4-4-6); a fix off the route is DIRECT with the route kept behind it; a heading is VECTORED
-  (4-2-7 heading only); "resume own navigation" returns to ROUTE.
+  (5-6-1, 5-6-2); "resume own navigation" returns to ROUTE.
 - A vector off a SID cancels the SID (4-3-2 c 1 a) → fan-out to vertical.
 - HOLDING: fix, direction, leg, turns (4-6-4), **EFC** (4-6-1 c), "expect further clearance via"; onward clearance
   at least 5 min before the limit (4-6-2 a) → alert.
@@ -145,8 +148,9 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   circling/side-step (4-8-6, 4-8-7); **cancel approach clearance** returns to VECTORED. Visual approach has no missed
   approach segment (7-4-1); contact approach only on request (7-4-7 a); a VFR practice approach is not authorised the
   missed approach unless approved (4-8-11 e).
-- MISSED APPROACH (E or C) → VECTORED/HOLDING/new limit (AIM 5-4-21). CLIMB OUT: climb-out instructions before final
-  descent (4-8-12).
+- MISSED APPROACH (E or C) → VECTORED/HOLDING/new limit (AIM 5-4-21). A go-around on an instrument approach is its
+  missed approach (P/CG GO AROUND; not on a visual or contact approach; H229) → fan-out. CLIMB OUT: climb-out
+  instructions before final descent (4-8-12).
 - Divert / return to field (today's ConvertToArrival, divert): a **new clearance limit** and destination (C5); no
   strip-type change.
 
@@ -183,7 +187,7 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 **pattern** (only while a tower serves the flight) — INBOUND · IN PATTERN · GO AROUND · CLOSED TRAFFIC · DEPARTING
 - Values: leg, sequence number, "follow" (relation §5.5), requested reports ("report initial / high key / low key",
   RP in TBL 2-3-12): an expectation with an optional reminder.
-- GO AROUND (C or E) re-sequences; the go-around hand-back to approach is an ordinary transfer route (§6.4, `when:
+- GO AROUND (C or E; P/CG GO AROUND, 3-8-1) re-sequences; the go-around hand-back to approach is an ordinary transfer route (§6.4, `when:
   GO_AROUND`), offer and accept like every other (H205).
 
 **radarId** — NONE · IDENTIFIED · CONTACT LOST · TERMINATED
@@ -195,13 +199,18 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 - Values: Position, mode **contact / monitor / stays** (H199), "contact at (time/fix/alt)" (2-1-17 b 3).
 - An instruction by the receiver implies the pilot is on its frequency (H205), except on routes whose frequency
   `stays`; the explicit confirm stays available.
-- `FC <Position>` → SENT and, when a transfer route leads there, the handoff offer in the same entry; the receiver confirms the call (one key, offered when SRS hears the aircraft transmit on the
-  receiver's frequency; voice packets carry the DCS unit id, `crc-sync/src/radio/srs/voice-packet.js`). `MON` →
-  ON FREQUENCY at once (2-1-17 e). `stays` for single-frequency approaches (4-7-3).
-- LOST: 7600, or no contact 5 min after entering the area (2-1-17 c) E/C; lost radar and comms together is an
-  emergency at once (10-3-1 b) → fan-out to emergency.
+- `FC <Position>` along a transfer route is **only the offer** (H214): the entry opens the handoff request, carrying
+  the frequency mode and `at`; the frequency stays until the receiver accepts, and the accept applies control
+  `agree` and frequency SENT (MONITOR: ON FREQUENCY) as one item. The receiver then confirms the call (one key, offered
+  when SRS hears the aircraft transmit on the receiver's frequency; voice packets carry the DCS unit id,
+  `crc-sync/src/radio/srs/voice-packet.js`). `FC` with no route (frequency only, H212) or to an outside agency → SENT at
+  once. `MON` → ON FREQUENCY (2-1-17 e). `stays` for single-frequency approaches (4-7-3).
+- LOST: a 7600 squawk (5-2-4; it enters as this fact's world event, H222), or no contact 5 min after entering the area
+  (2-1-17 c) E/C; lost radar and comms together is an emergency at once (10-3-1 b) → fan-out to emergency.
 - Military jets: no frequency or code change below 2,500 AGL, in turns, after a high-altitude approach starts, on a
-  missed approach below the missed-approach altitude (4-7-4, 3-9-3 b 2, 10-1-7): refusals on `FC`, not states.
+  missed approach below the missed-approach altitude (4-7-4, 3-9-3 b 2, 10-1-7): refusals on `FC`, not states. When
+  the change is restricted at the moment of the accept, the accept moves control only and the holder's later `FC`
+  sends the frequency (H225).
 
 **control** — NONE · HELD · TRANSFER AGREED · (moved)
 - Values: holder Position, receiving Position, trigger, restrictions agreed (M9), "released" (all-or-nothing:
@@ -210,9 +219,10 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   re-checked on every change including the accept, so a late accept still moves control (H205). Triggers (H199, 2-1-15): CHECK_IN, IN_AIRSPACE, AIRBORNE, `atFix`/`atAltFt`/`atTime`,
   `onFinalNm`, release granted. A handoff entry overrides for one flight (`HO AP @TARSU`, `HO CTR NR`). Combined
   Positions move at once.
-- Between acceptance and the move, changes to path, altitude, speed or data need the receiver's approval
-  (5-4-5 b, 5-4-7 a 2): the holder's entry is refused with the receiver named, unless it carries the "coordinated
-  with" attestation (today's control-axis attestation, kept).
+- From the offer to the move, changes to path, altitude, speed or data need the receiver's approval: 5-4-5 b, "while
+  the handoff is being initiated or after acceptance" (H224), and 5-4-7 a 2. The holder's entry is refused with the
+  receiver named, unless it carries the "coordinated with" attestation (today's control-axis attestation, kept).
+- One control offer at a time: a new offer withdraws the flight's other open control requests (5-4-5, H205; H227).
 - Control says only **who holds control**. Who separates is the `separation` fact's (H212).
 - **NONE** (H213): no CRC Position holds the flight. A VFR flight nobody works, and a flight **released outside
   CRC**: a route whose receiver is `outside: "<agency>"` (the LSO at paddles contact, a JTAC, a neighbouring facility
@@ -238,7 +248,7 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   Feeds CA/MCI exemptions.
 - Responsibility moves with control (P/CG TRANSFER OF CONTROL), **except for radar arrivals to a tower** (5-9-5, H209):
   the Position performing the approach control function keeps separation of radar arrivals after the tower holds
-  control, until the tower applies visual separation (7-2-1) or the route says `separation: "receiver"` (the
+  control, until the tower applies visual separation (7-2-1 a 1; the applying Position is recorded, H223) or the route says `separation: "receiver"` (the
   letter-of-agreement case).
 - In airspace released to an MRU, the using agency separates (USING AGENCY, 7610.14 8-1-10 c); DUE REGARD when the
   tactical-control relation says so. Both arrive with the tactical machine; the fact's shape holds them now.
@@ -247,9 +257,10 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
   relation (§5.5) that only lifts the 9-3-2 boundary rule.
 
 **emergency** — NORMAL · MINIMUM FUEL · URGENCY · DISTRESS
-- Declared by the pilot, **facility personnel** or a 7700 squawk (10-2-5 a) C/E; treat as one without the words
-  (10-1-1 c). Minimum fuel is not an emergency but travels with the flight (2-1-8) and is the one 9A item a
-  Facility may not omit (2-3-4). Lost comms (7600) and hijack (7500) arrive as E from the transponder.
+- Declared by the pilot or **facility personnel** (10-2-5 a) C, or by an emergency code displayed (10-2-5 e) E;
+  treat as one without the words (10-1-1 c). Minimum fuel is not an emergency but travels with the flight (2-1-8) and
+  is the one 9A item a Facility may not omit (2-3-4). Emergency (7700, 5-2-3) and hijack (7500, 5-2-5, 10-2-6) arrive
+  as E from the transponder; lost comms (7600, 5-2-4) arrives as the frequency fact's LOST, not here (H222).
 - Keep an emergency on its frequency (10-2-2): advice on `FC`, not a block.
 
 **Military values** (not states; carried on the record, shown when set): hook (+ GEAR alert), ordnance (+ HUNG),
@@ -270,7 +281,10 @@ never in the parser or the client:
 | touchdown / stop / threshold | arrival becomes a departure (3-8-2); pattern DEPARTING after a T&G |
 | airborne | clearance → (IFR active), surface AIRBORNE, control trigger AIRBORNE fires |
 | radar and comms lost together | emergency DISTRESS, ALNOT alert (10-3-1 b) |
-| 7600 / 7700 / 7500 | frequency LOST / emergency / emergency (5-2-4, 10-2-5) |
+| 7700 / 7500 | emergency DISTRESS (10-2-5 e; 5-2-3; 5-2-5, 10-2-6). 7600 is not an effect: it enters as frequency LOST (5-2-4, H222) |
+| go-around on an instrument approach | lateral MISSED APPROACH (P/CG GO AROUND, H229) |
+| control moves | APPROVED point-outs end (handed off; local, H216) |
+| area goes COLD | its participations end (H216) |
 | void time passes on the ground | clearance VOID PASSED |
 | LUAW / landing clearance on one runway | refuse the conflicting one (3-9-4 c 1, 3-10-5 c) |
 
@@ -289,7 +303,10 @@ Request { id, flightId, fact, transition, from (Position | pilot | system), to (
 ```
 
 - `to` is always one Position, resolved when the request opens (transfer route, release owner, runway owner); several
-  candidates → the proposer picks; never the first match.
+  candidates → the proposer picks (CHOOSE, also when only routes with a `when` lead there, H220); never the first
+  match.
+- A handoff offer made by `FC`/`MON` carries the frequency change; the grant applies both (H214). One control offer at
+  a time (H227).
 - Answers (2-1-18): grant, grant with restrictions (kept on the control fact or the relation until it ends, 5-4-5 i,
   5-4-6 b, 5-4-7 b 3), **stand by** (not an answer, the request stays), unable. The proposer may withdraw (today's
   Cancel proposal / VFR Recall). A request turns VOID when its fact moved on (version).
@@ -298,7 +315,8 @@ Request { id, flightId, fact, transition, from (Position | pilot | system), to (
 
 ### 5.5 Relations
 
-Each relation is a small machine in its own store, with a clean end. Its parties are a **list**, each with a role
+Each relation is a small machine in its own store, with a clean end. A relation whose request closes without a grant
+(refused, withdrawn, void) ends in the same item (H216). Its parties are a **list**, each with a role
 (lead, member, receiver, ATC, MRU, …) and an optional order (H212): a pair is a list of two, and a package, a tanker
 with several receivers, a formation's members and the tactical-control relation have the same shape.
 
@@ -325,9 +343,14 @@ the runway's owner, a relation's party, a role), and `may` evaluates it (H212). 
 - **Instructions to the pilot** (vertical, lateral, speed, frequency `FC`/`MON`, approach, pattern): the control holder,
   or anyone with the "coordinated with" attestation; during TRANSFER AGREED, the receiver's approval (§5.2 control).
   Later the MRU party of an EFFECTIVE tactical-control relation, for the facts that relation names.
-- `FC <Position>` with no transfer route to that Position moves the frequency only; control stays (H212).
+- `FC <Position>` with no transfer route to that Position moves the frequency only; control stays (H212). Along a
+  route it is the offer (H214).
+- A grammar never refuses on authority: it parses, and the writer rules decide (H221). A creating relation kind is
+  judged over the parties it would create; a `party` rule counts only ACTIVE flights (H217). An entry on an ENDED
+  record is refused; a relation's other ENDED parties (joined formation members) are not (H215).
 - **Surface**: the Position the Facility file names for the movement area (taxi) or the runway (runway entries).
-- **Clearance**: the Position the plan routes to (posting) or the control holder; the release: the route's owner.
+- **Clearance**: the Position the plan routes to (posting) or the control holder; the release: the route's owner, and
+  at a field without an operating tower the clearance issuer (4-3-4 a, b; H219).
 - **Requests**: the request's `to` answers; the proposer withdraws.
 - **Relations**: any party; MARSA terminated: the control holder.
 - **Own marks** (section order, colour, remarks): the Facility's Positions.
@@ -458,8 +481,8 @@ italic) · HUNG ordnance, GEAR.
 }
 ```
 
-- **Every route is a handoff** (H205): the sender's frequency entry makes the offer (`FC GC` = offer + "contact
-  ground"), the receiver accepts deliberately (Space or the button). An entry on a strip offered to you is refused
+- **Every route is a handoff** (H205): the sender's frequency entry makes the offer (`FC GC` = offer; "contact
+  ground" is said at GC's accept, H214), the receiver accepts deliberately (Space or the button). An entry on a strip offered to you is refused
   ("offered by CD: accept first"). No plain pass; H150 is superseded. Routes without `controlAt` move control at the
   accept.
 - `controlAt`: `CHECK_IN` · `IN_AIRSPACE` · `AIRBORNE` · `{ atFix }` · `{ atAltFt }` · `{ atTime }` · `{ onFinalNm }`.
@@ -483,7 +506,8 @@ italic) · HUNG ordnance, GEAR.
 - Each area: type (prohibited, restricted, MOA, warning, alert, CFA, NSA, ATCAA), **using agency** (a Position) and
   **controlling agency** (a Position), joint-use and boundary-exempt flags; status **cold / pend / hot**.
 - The using agency activates, releases and recalls; the controlling agency authorises only when the area is released
-  to it or a joint-use letter delegates it (14 CFR 73.15, 73.17). The SOT booking (`bookings.airspace`) is the one
+  to it (14 CFR 73.15, 73.17). A joint-use area counts only once it is released to the controlling agency; the
+  joint-use flag alone authorises nothing (JO 7400.2 23-1-5 a; H218). The SOT booking (`bookings.airspace`) is the one
   schedule; ATC's ScheduleAirspace window goes.
 - Participation and transits are relations (§5.5) answered by the using agency; with nobody staffing it, the strip's
   control holder records the permission as "pilot reported" or "using agency by phone". A cold area needs nothing.
@@ -510,11 +534,14 @@ H142, H144, kept by H212). The openAIP round keeps both rules.
 - History is the list of entries (who, hat, fact, from → to, cause); struck-through values on the strip come from it;
   the audit log is the same list.
 - **Undo** = the inverse of the controller's own last entry on that flight, **with all its effects** (one history
-  item, §5.3), refused when a later entry of anyone touched any fact it changed (fact versions) or when the transition has no inverse (an event). Replaces ADR 0100's
+  item, §5.3), refused when a later entry of anyone touched any fact it changed (fact versions) or when the transition has no inverse (an event). Versions never go backwards: an undo writes the old content with a new version (H226). Replaces ADR 0100's
   per-action undo; keeps its rule that undo never voids another controller's later change (H95).
 - Popups: Esc and an outside click **cancel**, commit closes; nothing commits on blur.
 
 ## 8. Module layout
+
+Stage 1 as built is listed in ADR 0176 ("Module layout"): `effects/` and `engine/` are folders, `scenario/` is
+new, and `options.js`, `sections.js`, `receivers.js`, `alerts/`, `store/` and `wire/` come in stages 2–4.
 
 **crc-sync** (new `src/flight/`, replacing most of `src/efsp/`):
 
@@ -603,6 +630,7 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
 ## 12. Stages (proposal)
 
 1. **Machines**: `facts/`, `effects`, `requests`, `relations`, `authority`, `grammar`, pure, with FAA-cited tests.
+   **Built** on `sm-s1` (ADR 0176); next: `STATE-MODEL-S2-HANDOFF.md`.
 2. **Store and wire**: flight/relation/request stores, history, versions, options, the new frames; facility file format
    and the rewritten shipped files.
 3. **Client**: generic strip, command line, sections, request chip.
@@ -612,3 +640,19 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
 6. **Piece 1b** (pickups) on the new model; then v2.6.0.
 
 Each stage gets one review mid-way and one at the end (memory `feedback_small_jobs_two_reviews`).
+
+## 13. Cites corrected during the stage-1 build
+
+Read on faa.gov with plain `curl`, 2026-12-06 (task reports in the stage-1 ledger):
+- Headings: **5-6-1, 5-6-2** (vectoring). 4-2-7 is ALTRV CLEARANCE.
+- Go-around: **P/CG GO AROUND** and **3-8-1** (GO AROUND phraseology). AIM 4-3-23 is the option approach.
+- Radar service terminated: **7110.65 5-1-9** a, b. Section 5-1 ends at 5-1-9; there is no 5-1-13 (AIM 5-1-13, the
+  plan purge, is right).
+- Radar contact: **5-3-7** a 1, a 2; contact lost 5-3-7 b. 5-3-1 is only "Application".
+- Emergency codes: 7700 **5-2-3**, 7500 **5-2-5** and **10-2-6**, 7600 **5-2-4**. An emergency code displayed is
+  **10-2-5 e**; 10-2-5 a is who declares (a 1 pilot, a 2 facility personnel), 10-2-5 b lost radar and comms.
+- 4-3-4 lettering: lead text (untowered departures get a release, a hold for release or a release time; departure
+  restrictions), **a** departure release, **b** hold for release (b 2 delay information), **c** release times,
+  **d** EDCT, **e** call for release, **f** clearance void times (f note: the void does not cancel the clearance or plan).
+- VFR climb/descent: **7-1-2 a**, not in Class A (7-1-1). Frequency regained: **10-4-4**. Radar regained by
+  re-correlation: `local`.

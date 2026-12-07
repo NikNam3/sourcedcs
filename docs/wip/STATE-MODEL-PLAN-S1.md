@@ -779,3 +779,20 @@ question was ruled during the stage.
   Not here by design: §5.7 descriptions, §6.1 sections, §6.3 alerts, §6.4 file format, §6.5 areas (stages 2–4).
 - Three cites are marked for the builder to confirm in the text (`vfrClimb`, `radarId identify` 5-3-1 vs DES's 5-3-7,
   `frequency regained`): confirm in 7110.65 before coding the row; if the text has none, the row's cite is `local`.
+
+## Corrections during the build (2026-12-07)
+
+Stage 1 is built on `sm-s1` (ADR 0176). The builders read the cites on faa.gov (plain `curl`, 2026-12-06); the code
+carries the right ones, and the tables above are left as written. Where a row above differs, the code is right:
+- Task 3 `heading`: **5-6-1, 5-6-2**, not 4-2-7 (ALTRV CLEARANCE).
+- Task 6 `goAround`: **P/CG GO AROUND, 3-8-1**, not AIM 4-3-23 (option approach).
+- Tasks 4 and 7 `terminate`: **5-1-9 a, b**; 7110.65 has no 5-1-13.
+- Task 7 `identify`: **5-3-7 a 1, a 2** (DES was right; 5-3-1 is "Application"). `regained` on frequency: **10-4-4**;
+  on radarId: `local`.
+- Task 2 `vfrClimb`: **7-1-2 a**, not in Class A (7-1-1).
+- Task 4 `squawk`: **10-2-5 e**; 7700 5-2-3; 7500 5-2-5, 10-2-6. A 7600 squawk is BAD_ARGS there and enters as frequency
+  `lost { cause: '7600' }` (5-2-4, H222), so Task 13's row 9 is dropped and walk 9 sends the frequency event.
+- Task 5 4-3-4 lettering: lead text (untowered release), a departure release, b hold for release, c release times,
+  d EDCT, e call for release, f void times. So `released` is **4-3-4 a, c, f**, `holdRelease` **4-3-4 b 2**, and the
+  untowered `RELEASE_NOT_STATED` is the lead text.
+- The build's rulings that change the design are H214–H229 (`docs/parallel/decisions.md`); DES-STATE-MODEL has them.

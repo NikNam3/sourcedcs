@@ -60,12 +60,12 @@ piece 3 by ruling; the state is still needed for 1b's pickups the other way roun
 (re-establish by any means, 7600, ident/turns), 5-2-4 (radio failure code), AIM 6-4-1 / 91.185 (route: assigned,
 vectored, expected, filed; altitude: highest of assigned, minimum, expected). 2-1-17 c: restore comms within a
 "reasonable time" = 5 min after entering the area. **Simultaneous unexpected loss of radar and comms = emergency,
-ALNOT immediately** (10-3-1 b; 10-2-5 a 2). 5-10-4: radar-approach lost-comms instructions (USAF facilities need not
+ALNOT immediately** (10-3-1 b; 10-2-5 b). 5-10-4: radar-approach lost-comms instructions (USAF facilities need not
 give them to military aircraft, 5-10-4 note).
 
 **M8. Emergency fact: who may set it, and minimum fuel.** 10-2-5 a: an emergency is declared by the pilot, **facility
-personnel**, operators, or **a system-generated transmission** (7700); also by loss of radar + comms, forced landing,
-ELT. 10-1-1 c: treat it as one without the words. The research file has only pilot transitions. **Minimum fuel** is not
+personnel**, operators, or **a system-generated transmission**; also by loss of radar + comms (b), a forced landing
+(c), and an emergency transponder code displayed or reported (e: 7700, 5-2-3; 7500, 5-2-5 and 10-2-6). 10-1-1 c: treat it as one without the words. The research file has only pilot transitions. **Minimum fuel** is not
 an emergency but must be told to every facility control passes to (2-1-8; AIM 5-5-15) and is the one block-9A item a
 facility may not omit (2-3-4 TBL 2-3-3, block 9A). In a shared system it rides the strip, but the design must hold it
 (state NORMAL / MINIMUM FUEL / URGENCY / DISTRESS). 10-2-2: keep an emergency aircraft on its frequency; 10-1-7:
@@ -180,15 +180,15 @@ time; the transferring side then keeps control inside the receiver's area, which
 entry) and 2-1-15 c intend to avoid. Standing ruling (H142); suggest: check-in or an equivalent event (monitor
 instruction issued, SFA leg, airborne for a pre-takeoff departure change) satisfies the gate.
 
-**C3. Automatic release at a field without an operating tower.** 4-3-4 a: "Departures from an airport without an
+**C3. Automatic release at a field without an operating tower.** 4-3-4 (lead text): "Departures from an airport without an
 operating control tower **must** be issued either a departure release, a hold for release, or a release time" (also
 AIM 5-2-7). The design's default "automatic: CAF = cleared and released" is fine at a towered field (the release is
 tower-departure coordination, the pilot hears nothing) but at an untowered pickup the clearance must carry the release
 words, normally with a void time and "advise intentions no later than 30 min after" (4-3-4 f). The switch must not
 make the release silent there.
 
-**C4. The release answer set is wider than "REL or a void time".** 4-3-4: departure release (c), **release time** =
-earliest departure (d; P/CG RELEASE TIME), **void time** = latest, attached to a release, and its expiry "does not
+**C4. The release answer set is wider than "REL or a void time".** 4-3-4: departure release (a), **release time** =
+earliest departure (c; P/CG RELEASE TIME), **void time** = latest, attached to a release, and its expiry "does not
 cancel the departure clearance or IFR flight plan" (f note); **departure restrictions** (heading/altitude) (4-3-4
 intro); HFR with "expect (time) departure delay" (b; departure delay info is required with HFR). ADR 0174 already
 answers RELEASED / REL AT / HOLD + expect N, with optional heading, altitude, void; keep that set. Also: a void time is
@@ -224,6 +224,14 @@ directive; note it in the ADR as a deliberate simplification of a 2.
 - "VFR practice approach stays VFR (AIM 4-3-22)" is right, but the separation and missed-approach rules are in
   7110.65 4-8-11 d/e (M14).
 
+Corrected during the stage-1 build (faa.gov, plain `curl`, 2026-12-06; DES-STATE-MODEL §13):
+- "heading (4-2-7)": 4-2-7 is ALTRV CLEARANCE; headings are **5-6-1, 5-6-2**. This file had listed it as confirmed.
+- Go-around: **P/CG GO AROUND, 3-8-1**; AIM 4-3-23 is the option approach.
+- Radar service terminated: **5-1-9** a, b (7110.65 has no 5-1-13). Radar contact: **5-3-7** a, not 5-3-1.
+- 10-2-5 lettering: a who declares, b lost radar and comms (was "a 2" here), e an emergency code displayed (7700).
+- 4-3-4 lettering: lead text (untowered departures; departure restrictions), a departure release, b hold for
+  release, c release times, d EDCT, e call for release, f void times. C3, C4 and G2 had a and c shifted.
+
 ## GOAL RISK
 
 **G1. Many FAA rules cross two facts at once.** Vector off a SID ends climb via (4-3-2 c 1 a); a bare "maintain"
@@ -234,7 +242,7 @@ departure (3-8-2, 4-8-12); a direct-to after climb via must restate it (4-5-7). 
 machine", these need one declared place where an entry or event fans out to several machines; otherwise the rules end
 up in the command parser or the client (goal 4). Suggest the design name that composition layer now.
 
-**G2. Field-type rules must come from adaptation, not code.** Tower operating or not (4-3-4 a, 4-8-8, 4-2-10, 7-4-3
+**G2. Field-type rules must come from adaptation, not code.** Tower operating or not (4-3-4 lead text, 4-8-8, 4-2-10, 7-4-3
 c, 3-10-12 note), USAF vs FAA procedures (2-1-12: the facility's parent service applies to all traffic at the base;
 e.g. LAHSO "USA/USAF/USN NOT APPLICABLE" 3-10-5 b, wheels-down USA/USN 2-1-25, gate hold n/a 3-9-2), SFA by LOA
 (4-7-3), SFO by LOA (3-10-13), LUAW directive (7210.3 10-3-8). These are per-field/per-facility switches, never a
@@ -271,7 +279,7 @@ P/CG: CLEARED AS FILED (excludes altitude and DP), CLEARANCE VOID IF NOT OFF BY,
 DEPARTURE CONTROL ("a function of an approach control facility": supports the no-DEP-role ruling), DESCEND VIA,
 EXPECT FURTHER CLEARANCE (TIME/VIA), HANDOFF, HOLD FOR RELEASE, MARSA, MINIMUM FUEL, OPTION APPROACH, RADAR CONTACT,
 RADAR CONTACT LOST, RADAR POINT OUT, RADAR SERVICE TERMINATED, RELEASE TIME, TRANSFER OF CONTROL.
-Research-file citations confirmed: 7110.65 2-1-11, 2-1-15, 3-8-1, 3-8-2, 3-10-11, 4-2-7 (heading), 4-2-8, 4-3-4,
+Research-file citations confirmed: 7110.65 2-1-11, 2-1-15, 3-8-1, 3-8-2, 3-10-11, 4-2-8, 4-3-4,
 4-8-9, 4-8-12, 5-1-9, 5-3-7, 5-4-5, 7-1-2, 7-3-1, 7-5-1, 7-5-6, 7-6-11, 7-8-4, 7-9-2 (heading), 10-1-1; AIM 3-2-4/3-2-5,
 4-1-15, 4-3-2, 4-3-22, 5-1-9, 5-1-13, 5-1-15, 5-2-6, 5-2-7, 5-4-21, 5-5-13 (headings). Wrong ones in C9.
 
