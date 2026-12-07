@@ -153,11 +153,12 @@ def chains(segs, tol=0.15):
 
 
 def numbers(page):
-    """Every word on the page that is a number: (value, centre x, centre y)."""
+    """Every word on the page that is a number: (value, centre x, centre y). A leading dot is a
+    number too (B4-1's specific range ticks ".04" to ".28", the only such words on pages 300-389)."""
     out = []
     for w in page_words(page):
         t = w[4].replace('–', '-').replace('−', '-')
-        if re.fullmatch(r'-?\d+(\.\d+)?', t):
+        if re.fullmatch(r'-?(\d+(\.\d+)?|\.\d+)', t):
             out.append((float(t), (w[0] + w[2]) / 2, (w[1] + w[3]) / 2))
     return out
 

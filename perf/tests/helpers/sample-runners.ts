@@ -16,6 +16,7 @@ import { refusalAbDry, refusalAbSnowIcy, refusalAbWet } from '../../src/core/fig
 import { climboutMil } from '../../src/core/figures/b3-1.ts';
 import { climboutMaxAbToAb, climboutMaxAbToMil } from '../../src/core/figures/b3-2.ts';
 import { cruiseCeilings } from '../../src/core/figures/b3-3.ts';
+import { optimumCruise } from '../../src/core/figures/b4-1.ts';
 import { cruiseAtSpeed, cruiseIndex, cruiseSchedule, type CruiseIndex } from '../../src/core/figures/b4-3.ts';
 import { divert, loiter } from '../../src/core/figures/b4-4.ts';
 import { shortRange } from '../../src/core/figures/b4-5.ts';
@@ -364,5 +365,17 @@ export const SAMPLE_RUNNERS: Readonly<Record<string, Runner>> = Object.freeze({
     const fig = loadFigure('B3-5.sh2');
     const { outputs } = exactOf((ctx) => maxAbClimbTimeDistance(ctx, fig, i));
     return { time_min: outputs.timeMin, distance_nm: outputs.distanceNm };
+  },
+  'B4-1': (inputs: Inputs) => {
+    const i = inputsOf('B4-1', inputs, ['gross_weight_lb', 'drag_index']);
+    const fig = loadFigure('B4-1');
+    const { outputs } = exactOf((ctx) =>
+      optimumCruise(ctx, fig, { grossWeightLb: i.gross_weight_lb, dragIndex: i.drag_index }),
+    );
+    return {
+      optimum_altitude_ft: outputs.optimumAltitudeFt,
+      specific_range_nm_per_lb: outputs.specificRangeNmPerLb,
+      optimum_mach: outputs.optimumMach,
+    };
   },
 });

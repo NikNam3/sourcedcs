@@ -1,0 +1,68 @@
+# Figure B4-1, Optimum Cruise. Coordinates are PDF points, read from the page drawings and 1.6x renders
+# (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B4-1 (322)"; rulings Q2, Q4, Q5 and Q16 of docs/wip/TOLD-STEP2-P1.md).
+# Two panels over one gross weight scale: the optimum cruise altitude (upper) and the specific range at it
+# (lower), each a family of drag index curves. The optimum cruise Mach is drawn as one label at each lower curve's
+# right end, constant along the line: the `mach` declared grid. Curve labels are drawn, not text: each anchor is the
+# point on its curve nearest its printed label (labels located from their glyph strokes, checked on the render), in
+# values order.
+id: B4-1
+figure: B4-1
+sheet: null
+dataset: f16c-f110-129
+title: Optimum Cruise
+engine: F110-GE-129
+page_index: 322                 # 0-based
+printed_page: B4-5
+must_contain: ["Optimum Cruise", "Figure B4-1.", "ENGINE F110-GE-129", "STANDARD DAY",
+               "(SEE FUEL FLOW CONVERSION)", "FOR ALL DRAG INDEXES, +20 C OR", "-20 C OFF STANDARD TEMPERATURE",
+               "EFFECTS ARE NEGLIGIBLE."]
+image_clip: [62, 128, 540, 702]
+axes:
+  # the lower panel's tick labels: its title "GW 1000 POUNDS" lies below both frames
+  gross_weight:      {unit: 1000 lb, page: x, label_band: [675, 687], range: [100, 515], ticks: [20, 24, 28, 32, 36, 40, 44, 48], title: GW 1000 POUNDS, edge: bottom}
+  optimum_altitude:  {unit: 1000 ft, page: y, label_band: [90, 104], range: [130, 315], ticks: [20, 30, 40, 50], title: CRUISE ALTITUDE 1000 FEET, edge: left}
+  # the tick labels print a leading dot (".04"), read as numbers by geom.numbers
+  specific_range:    {unit: nm/lb, page: y, label_band: [90, 104], range: [325, 680], ticks: [0.04, 0.08, 0.12, 0.16, 0.20, 0.24, 0.28], title: SPECIFIC RANGE NM PER POUND OF FUEL, edge: left}
+panels:
+  # Drawn GW ranges: 0-50 (one curve, "0-50") 20-36, 100 20-40, 150 22-44, 200 24-44, 250 26-46, 300 28-46,
+  # 350 28-46, 400 30-46; the same curves as B3-3's upper panel. The DI 100 curve starts above 150 and lies below
+  # 150 and 200 at GW 32: the pair (100, 150) is not order-checked (ruling Q4). 150 and 200 end about 2.6 pt apart
+  # at GW 44, so the anchors lie on their curves and the label tolerance is 1 pt.
+  - id: altitude
+    type: curve_family
+    clip: [106.99, 136.98, 533.47, 308.17]
+    frame: {x: [107.49, 532.97], y: [137.48, 307.67]}    # frame lines dropped
+    input: gross_weight
+    output: optimum_altitude
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 250, 300, 350, 400], shared: [[0, 50]]}
+    labels: [[306.75, 222.30], [121.34, 173.88], [441.07, 257.00], [447.87, 261.07], [469.15, 275.76], [476.22, 286.02], [476.22, 293.90], [476.22, 300.59]]
+    label_tol_pt: 1.0
+    order: {output: falls, check_at: [32], skip: [[100, 150]]}   # GW 32 lies inside every curve
+    monotonic: falls
+  # Drawn GW ranges: 0 20-32, 50 20-36, 100 20-40, 150 22-44, 200 24-44, 250 26-46, 300 28-46, 350 28-46,
+  # 400 30-46 (one curve per drag index). The specific range falls with drag index at GW 30 and 32, the GWs every
+  # curve covers.
+  - id: specific_range
+    type: curve_family
+    clip: [106.99, 332.06, 533.47, 673.39]
+    frame: {x: [107.49, 532.97], y: [332.56, 672.89]}
+    input: gross_weight
+    output: specific_range
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 250, 300, 350, 400]}
+    labels: [[132.76, 382.83], [142.57, 432.94], [164.78, 480.84], [178.83, 509.11], [189.55, 532.42], [200.83, 552.44], [232.90, 577.07], [234.83, 587.25], [266.12, 604.72]]
+    order: {output: falls, check_at: [30, 32]}
+    monotonic: falls
+  # The OPTIMUM CRUISE MACH NUMBER: one drawn label per lower curve (ruling Q16), by DRAG INDEX.
+  - id: mach
+    type: declared_grid
+    keys: [{name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 250, 300, 350, 400]}]
+    value: {name: mach, unit: ""}
+    cells: [0.90, 0.90, 0.85, 0.82, 0.82, 0.77, 0.73, 0.70, 0.67]
+    source: >-
+      The drawn Mach labels at the right end of each specific range curve, DI 0 to 400 (0.90 0.90 0.85 0.82 0.82
+      0.77 0.73 0.70 0.67), read on a 1.6x render of page index 322; they agree with B3-3's printed table at its
+      seven drag indexes.
+corrections: ["+20 C or -20 C off standard temperature: effects negligible (all drag indexes, both panels)"]
+sample_problems:
+  - inputs: {gross_weight_lb: 28000, drag_index: 0}
+    expected: {optimum_altitude_ft: 39100, specific_range_nm_per_lb: 0.199, optimum_mach: 0.90}
