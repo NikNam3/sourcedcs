@@ -123,3 +123,16 @@ describe('sample problems within 2 % of the manual (or their tolerance_abs)', ()
     });
   }
 });
+
+describe('a tolerance_abs bound proves the sample', () => {
+  // Mid-plan review M4: a bound as wide as the expected value lets a read of 0 (or a wrong sign) pass.
+  for (const spec of specs) {
+    applyErrata(spec, errata).forEach((problem, index) => {
+      for (const key of Object.keys(problem.tolerance_abs ?? {})) {
+        test(`${spec.id} sample ${String(index)} ${key}: a read of 0 is outside its bound`, () => {
+          assert.equal(sampleWithin(problem, key, 0), false);
+        });
+      }
+    });
+  }
+});

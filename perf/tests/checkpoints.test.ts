@@ -126,11 +126,23 @@ describe('loadCheckpoints', () => {
     );
   });
 
-  test('a tolerance that is not a positive finite number throws naming the file', () => {
+  test('a tolerance below 0 (or a tolerance_kias of 0) throws naming the file', () => {
     assert.throws(
-      () => loadCheckpoints(dirWith('tolerance-zero', GOOD.replace('tolerance_kias: 2', 'tolerance: 0'))),
+      () => loadCheckpoints(dirWith('tolerance-negative', GOOD.replace('tolerance_kias: 2', 'tolerance: -1'))),
       /X1-3\.yaml.*tolerance/,
     );
+    assert.throws(
+      () => loadCheckpoints(dirWith('kias-zero', GOOD.replace('tolerance_kias: 2', 'tolerance_kias: 0'))),
+      /X1-3\.yaml.*tolerance_kias/,
+    );
+  });
+
+  test('tolerance 0 is a printed table cell, read exactly', () => {
+    const [checkpoint] =
+      loadCheckpoints(dirWith('tolerance-zero', GOOD.replace('tolerance_kias: 2', 'tolerance: 0'))).get('X1-3') ?? [];
+    assert.ok(checkpoint !== undefined && 'tolerance' in checkpoint);
+    assert.equal(checkpointWithin(checkpoint, 'refusal_rcr23_kias', 131), true);
+    assert.equal(checkpointWithin(checkpoint, 'refusal_rcr23_kias', 131.01), false);
   });
 
   test("a checkpoint with tolerance is read and checked against it, in the key's own unit", () => {

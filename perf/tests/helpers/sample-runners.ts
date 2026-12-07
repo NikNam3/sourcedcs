@@ -365,4 +365,20 @@ export const SAMPLE_RUNNERS: Readonly<Record<string, Runner>> = Object.freeze({
     const { outputs } = exactOf((ctx) => maxAbClimbTimeDistance(ctx, fig, i));
     return { time_min: outputs.timeMin, distance_nm: outputs.distanceNm };
   },
+  'B4-5.sh2': (inputs: Inputs) => {
+    const i = inputsOf('B4-5.sh2', inputs, ['gross_weight_lb', 'range_nm', 'drag_index']);
+    const fig = loadFigure('B4-5.sh2');
+    const { outputs } = exactOf((ctx) =>
+      shortRange(ctx, fig, 'b4-5.sh2', {
+        grossWeightLb: i.gross_weight_lb,
+        rangeNm: i.range_nm,
+        dragIndex: i.drag_index,
+      }),
+    );
+    return {
+      best_altitude_ft: outputs.bestAltitudeFt,
+      fuel_lb: outputs.fuelLb,
+      descent_range_nm: outputs.descentRangeNm,
+    };
+  },
 });
