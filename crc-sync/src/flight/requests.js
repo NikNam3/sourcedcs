@@ -191,4 +191,4 @@ function oldestFor(world, subjectId, hat) {
   return mine[0] ?? null;
 }
 
-module.exports = { STATES, OPEN_STATES, ANSWERS, isOpen, openRequest, answerRequest, answerFor, voidIfMoved, rebase, compareIds, oldestFor };
+module.exports = { KEYS, STATES, OPEN_STATES, ANSWERS, isOpen, openRequest, answerRequest, answerFor, voidIfMoved, rebase, compareIds, oldestFor };

@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 const MODULES = [
   'state-paths', 'efsp/mutation-log', 'efsp/metrics', 'efsp/traffic-count', 'efsp/stereo-routes', 'apt-config',
   'radars', 'terrain', 'surveillance/iff', 'efsp/facility-config', 'efsp/index', 'theaters', 'tuning-file', 'efsp/instrumentation-config',
-  'efsp/surveillance-hints-config', 'theater-context', 'surveillance/index', 'ws-hub', 'facility/files', 'facility/load',
+  'efsp/surveillance-hints-config', 'theater-context', 'surveillance/index', 'ws-hub', 'facility/files', 'facility/load', 'flight-runtime/store/flight-store',
 ];
 
 test('requiring the config-reading modules reads no file and no environment', () => {

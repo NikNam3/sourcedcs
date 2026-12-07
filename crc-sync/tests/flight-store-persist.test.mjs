@@ -1,0 +1,130 @@
+// flight-world.json (STATE-MODEL-PLAN-S2 Task 9; Review Focus 1; ADR 0095 strict start-up): a restart reads back the
+// same world; a file it cannot read stops start-up naming the file and the reason, and nothing is written over it; the
+// write is atomic; the places follow the facility files.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { storeKit, directoryOf, create, entry, ok } from './helpers/flight-store-kit.mjs';
+
+const require = createRequire(import.meta.url);
+const { FlightFileError } = require('../src/flight-runtime/store/persist.js');
+const { openRequest } = require('../src/flight/requests.js');
+
+/** A store with one flight carrying a binding, a view mark, an open handoff request, an outbox entry and a plan link. */
+function busyStore(kit) {
+  const store = kit.make();
+  const f = ok(store, create('CD', 'VIPER11', { beacon: '4123' })).cause.subjectId;
+  ok(store, entry(store, 'CD', f, 'vertical', 'maintain', { alt: 100 }));
+  ok(store, entry(store, 'CD', f, 'control', 'offer', { to: 'GC' }));
+  ok(store, entry(store, 'AP', 'LTAG/23', 'releaseSwitch', 'set', { mode: 'REQUIRED' }));
+  store.bind(f, { track: 't7' });
+  store.view('INCIRLIK', f, { order: 2, colour: 'amber' });
+  store.outbox.add({ planId: '17', op: 'status', status: 'active' });
+  store.planLinks.set('17', { flightId: f, noted: null, acked: null, rerouted: false, consumed: false });
+  return { store, f };
+}
+
+test('round trip: write, a new store, the same world (DES §5.9)', () => {
+  const kit = storeKit();
+  const { store, f } = busyStore(kit);
+  assert.equal(Object.keys(store.world().requests).length, 1);
+  const again = kit.make();
+  assert.deepStrictEqual(again.world(), store.world());
+  assert.deepStrictEqual(again.items(), store.items());
+  assert.deepStrictEqual(again.views(), store.views());
+  assert.deepStrictEqual(again.outbox.list(), store.outbox.list());
+  assert.deepStrictEqual(again.planLinks.list(), store.planLinks.list());
+  assert.equal(again.missionId, store.missionId);
+  // the counter goes on where it was: the next id is new
+  const next = ok(again, create('CD', 'VIPER12'));
+  assert.equal(Object.hasOwn(store.world().flights, next.cause.subjectId), false);
+  assert.ok(!store.items().some(i => i.id === next.id));
+  // the undo pick reads the kept items after the restart
+  assert.equal(again.undo('CD', ['CD'], f).ok, true);
+});
+
+/** Each case edits a good file; the store must refuse it naming flight-world.json, and leave the file as it was. */
+const CASES = [
+  ['a newer fact v', (j) => { j.records[0].facts.vertical.v = 99; }, /vertical: stored version 99 is newer/],
+  ['an unknown request key', (j) => { j.requests[0].urgent = true; }, /requests\[0\] r\d+: unknown key urgent/],
+  ['an unknown relation kind', (j, f) => {
+    j.relations.push({ v: 1, id: 'rel1', kind: 'telepathy', state: 'ON', parties: [{ role: 'x', flightId: f }], values: {}, version: 0 });
+  }, /relations\[0\] rel1: unknown relation kind "telepathy"/],
+  ['a newer file v', (j) => { j.v = 2; }, /version 2 is newer than this crc-sync's 1/],
+  ['an unknown top key', (j) => { j.board = {}; }, /unknown key board/],
+  ['an item ref of an unknown type', (j) => { j.items[0].changes[0].ref.type = 'strip'; }, /items\[0\] h\d+: change 0: unknown ref type "strip"/],
+  ['an id at or above ids.next', (j) => { j.ids.next = 2; }, /at or above ids.next 2/],
+  ['a request on a subject the file lacks', (j) => { j.requests[0].subjectId = 'f900'; }, /subject f900 is not a record/],
+  ['a view mark of an unknown Facility', (j, f) => { j.views.NOWHERE = { [f]: { order: 1 } }; }, /views name the Facility NOWHERE/],
+  ['a bad plan link', (j) => { j.planLinks['17'].consumed = 'yes'; }, /planLinks.17: rerouted and consumed are booleans/],
+];
+
+test('strict read names the file (Review Focus 1; ADR 0095)', () => {
+  const kit = storeKit();
+  const { f } = busyStore(kit);
+  const good = fs.readFileSync(kit.files.world, 'utf8');
+  const refuses = (why, text, reason) => {
+    fs.writeFileSync(kit.files.world, text);
+    assert.throws(() => kit.make(), (e) => {
+      assert.ok(e instanceof FlightFileError, `${why}: ${e}`);
+      assert.equal(e.file, kit.files.world, why);
+      assert.match(e.message, /flight-world\.json/, why);
+      assert.match(e.reason, reason, `${why}: ${e.reason}`);
+      return true;
+    }, why);
+    assert.equal(fs.readFileSync(kit.files.world, 'utf8'), text, `${why}: the file is untouched`);
+    assert.deepStrictEqual(fs.readdirSync(kit.dir).filter(n => n.endsWith('.tmp')), [], why);
+  };
+  for (const [why, edit, reason] of CASES) {
+    const json = JSON.parse(good);
+    edit(json, f);
+    refuses(why, JSON.stringify(json), reason);
+  }
+  refuses('bad JSON', `${good.slice(0, 40)}`, /not JSON/);
+  // a request written by openRequest itself loads: the shape check is not over-strict
+  const json = JSON.parse(good);
+  json.requests.push(openRequest({ id: 'r1', subjectId: f, fact: 'surface', transition: { kind: 'taxi', args: {} }, from: 'GC',
+    to: 'LC', basedOnVersion: 0 }));
+  fs.writeFileSync(kit.files.world, JSON.stringify(json));
+  assert.equal(Object.keys(kit.make().world().requests).length, 2);
+});
+
+test('atomic write leaves no tmp (ADR 0041)', () => {
+  const kit = storeKit();
+  const { store, f } = busyStore(kit);
+  assert.deepStrictEqual(fs.readdirSync(kit.dir).filter(n => n.endsWith('.tmp')), []);
+  // a write that fails (the path is now a directory): logged with the file, the tmp removed, the store goes on
+  fs.rmSync(kit.files.world);
+  fs.mkdirSync(kit.files.world);
+  fs.writeFileSync(path.join(kit.files.world, 'keep'), 'x');
+  assert.equal(store.bind(f, { track: 't8' }), true);
+  assert.deepStrictEqual(fs.readdirSync(kit.dir).filter(n => n.endsWith('.tmp')), []);
+  const err = kit.logs.find(l => l[0] === 'error');
+  assert.equal(err[1], 'flight world not persisted');
+  assert.equal(err[2].file, kit.files.world);
+  assert.deepStrictEqual(store.world().flights[f].bindings, { track: 't8' });
+});
+
+test('place not in any facility file stops start-up; a new directory place is made initial (DES §5.10)', () => {
+  const kit = storeKit({ directory: directoryOf(['incirlik', 'center', 'konya']) });
+  const store = kit.make();
+  ok(store, entry(store, 'AP', 'LTAG/05', 'releaseSwitch', 'set', { mode: 'REQUIRED' }));
+  assert.ok(store.world().places['LTAN/05']);
+  const text = fs.readFileSync(kit.files.world, 'utf8');
+  assert.throws(() => kit.make({ directory: directoryOf(['incirlik', 'center']) }),
+    (e) => e instanceof FlightFileError && e.file === kit.files.world && /place LTAN is not in any facility file/.test(e.reason));
+  assert.equal(fs.readFileSync(kit.files.world, 'utf8'), text);
+  // a place the file lacks (a field added to a facility file) starts at its initial; the others keep their facts
+  const json = JSON.parse(text);
+  json.records = json.records.filter(r => r.id !== 'LTAZ/02');
+  fs.writeFileSync(kit.files.world, JSON.stringify(json));
+  const again = kit.make();
+  assert.deepStrictEqual(again.world().places['LTAZ/02'].facts.releaseSwitch, { state: 'AUTO', values: {}, version: 0 });
+  assert.equal(again.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
+  // a place whose kind differs from the files' stops start-up
+  json.records.find(r => r.id === 'LTAN').placeKind = 'ship';
+  fs.writeFileSync(kit.files.world, JSON.stringify(json));
+  assert.throws(() => kit.make(), (e) => e instanceof FlightFileError && /place LTAN is a ship/.test(e.reason));
+});

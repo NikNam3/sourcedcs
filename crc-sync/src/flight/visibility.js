@@ -47,15 +47,43 @@ function liveRelationsOf(world, flightId) {
     && Object.hasOwn(RELATIONS, r.kind) && RELATIONS[r.kind].onFlightEnded(r, flightId) !== null);
 }
 
-/** Every Position a fact of `fl` names as a party (radarId, control, frequency). */
-function factParties(fl) {
+/** Every Position a fact of `fl` names as a party, with the fact's reason (radarId, control, receiving, frequency). */
+function factLinks(fl) {
   const { radarId, control, frequency } = fl.facts;
   const out = [];
-  if (radarId && ['IDENTIFIED', 'CONTACT_LOST'].includes(radarId.state)) out.push(radarId.values.identifiedBy);
-  if (control && control.state !== 'NONE') out.push(control.values.holder);
-  if (control && control.state === 'TRANSFER_AGREED') out.push(control.values.receiving?.position);
-  if (frequency && frequency.state !== 'NONE') out.push(frequency.values.position);
+  if (radarId && ['IDENTIFIED', 'CONTACT_LOST'].includes(radarId.state)) out.push([radarId.values.identifiedBy, 'radarId']);
+  if (control && control.state !== 'NONE') out.push([control.values.holder, 'control']);
+  if (control && control.state === 'TRANSFER_AGREED') out.push([control.values.receiving?.position, 'receiving']);
+  if (frequency && frequency.state !== 'NONE') out.push([frequency.values.position, 'frequency']);
   return out;
+}
+
+/**
+ * Why each Position is a party of an ACTIVE flight: `{ positionId, reason }`, one per link, sorted. A reason names the
+ * link: `radarId`, `control`, `receiving`, `frequency`, `request <id>`, `relation <id>`, `plan`. The store compares
+ * them before and after an item (questions.md Q27: a dismissal is cleared by a party reason the Position did not have
+ * before, such as a new request).
+ * @returns {{ positionId: string, reason: string }[]}
+ */
+function partyLinks(world, flightId, ctx) {
+  const fl = activeFlight(world, flightId);
+  if (!fl) return [];
+  const { lookups } = ctx;
+  const named = [
+    ...factLinks(fl),
+    ...openRequestsOn(world, flightId).flatMap(r => [[r.to, `request ${r.id}`], [r.from, `request ${r.id}`]]),
+    ...liveRelationsOf(world, flightId).flatMap(r => r.parties.map(p => [p.positionId, `relation ${r.id}`])),
+    [lookups.planTarget(flightId), 'plan'],
+  ];
+  const seen = new Set();
+  const out = [];
+  for (const [positionId, reason] of named) {
+    const key = `${positionId} ${reason}`;
+    if (!isText(positionId) || !lookups.isPosition(positionId) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ positionId, reason });
+  }
+  return out.sort((a, b) => (a.positionId === b.positionId ? (a.reason < b.reason ? -1 : 1) : (a.positionId < b.positionId ? -1 : 1)));
 }
 
 /**
@@ -66,16 +94,7 @@ function factParties(fl) {
  * @returns {string[]}
  */
 function partiesOf(world, flightId, ctx) {
-  const fl = activeFlight(world, flightId);
-  if (!fl) return [];
-  const { lookups } = ctx;
-  const named = [
-    ...factParties(fl),
-    ...openRequestsOn(world, flightId).flatMap(r => [r.to, r.from]),
-    ...liveRelationsOf(world, flightId).flatMap(r => r.parties.map(p => p.positionId)),
-    lookups.planTarget(flightId),
-  ];
-  return [...new Set(named.filter(p => isText(p) && lookups.isPosition(p)))].sort();
+  return [...new Set(partyLinks(world, flightId, ctx).map(l => l.positionId))].sort();
 }
 
 /** @returns {boolean} the Position is a party of the ACTIVE flight */
@@ -104,4 +123,4 @@ function dimmedAt(world, flightId, positionId, ctx) {
   return !openRequestsOn(world, flightId).some(r => r.to === positionId);
 }
 
-module.exports = { partiesOf, seesFlight, visibleTo, facilitiesSeeing, dimmedAt };
+module.exports = { partyLinks, partiesOf, seesFlight, visibleTo, facilitiesSeeing, dimmedAt };
