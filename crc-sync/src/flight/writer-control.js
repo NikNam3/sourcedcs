@@ -3,9 +3,11 @@
 // The control side of the writer rules (docs/wip/DES-STATE-MODEL.md §5.2 control, §5.6; H205, H213; STATE-MODEL-PLAN-S1
 // Task 12; questions.md Q19). writer-rules.js calls these; they answer null (may) or a refusal.
 //   controlRule   the hat holds control of the flight (HELD or TRANSFER_AGREED); or, during TRANSFER_AGREED, it is the
-//                 receiving Position, the trigger is CHECK_IN and the route's frequency is not `stays` (H205: the
-//                 receiver's instruction implies the check-in). Control NONE: NOBODY_HOLDS_CONTROL. Else NOT_WRITER
-//                 naming the holder.
+//                 receiving Position, the trigger is CHECK_IN, the route's frequency is not `stays` and the flight was
+//                 sent to the receiver's frequency (frequency SENT or ON_FREQUENCY to it): H205, the receiver's
+//                 instruction implies the check-in, which a pilot never told to call cannot make (2-1-15 a 2: "radar
+//                 handoff and frequency change ... completed"; final review 2 #1). Control NONE: NOBODY_HOLDS_CONTROL.
+//                 Else NOT_WRITER naming the holder.
 //   approval      the holder's change of path, altitude, speed or clearance (the four facts of Q19) needs the approval
 //                 of every Position the flight is being handed or pointed out to and that has not taken it yet:
 //                 the receiver of the holder's open (OPEN/STANDING_BY) control offer, "while the handoff is being
@@ -32,6 +34,12 @@ function notWriter(who, detail) {
   if (names.length === 1) return refuse('NOT_WRITER', { by: names[0] });
   if (names.length > 1) return refuse('NOT_WRITER', { candidates: names });
   return refuse('NOT_WRITER', detail ? { detail } : {});
+}
+
+/** The flight was told to call `position` (or is on its frequency): the frequency fact names it. */
+function sentTo(flight, position) {
+  const f = flight.facts.frequency;
+  return Boolean(f) && ['SENT', 'ON_FREQUENCY'].includes(f.state) && f.values.position === position;
 }
 
 /** The receiver's instruction stands for the check-in on this trigger and route (H205; not where it `stays`, 4-7-3). */
@@ -76,7 +84,8 @@ function controlRule(flight, q, needsApproval) {
   if (c.state === 'NONE') return refuse('NOBODY_HOLDS_CONTROL', { detail: flight.id });
   const { holder, receiving, route, trigger } = c.values;
   if (holder === q.hat) return needsApproval ? approval(flight, q) : null;
-  if (c.state === 'TRANSFER_AGREED' && receiving && receiving.position === q.hat && impliesCheckIn(trigger, route)) return null;
+  if (c.state === 'TRANSFER_AGREED' && receiving && receiving.position === q.hat && impliesCheckIn(trigger, route)
+    && sentTo(flight, q.hat)) return null;
   return notWriter([holder]);
 }
 

@@ -11,9 +11,13 @@
 //   creating   true when `relation` is made by this very entry
 //
 //   controlHolder       the control of the subject flight, or of a relation's first flight party (writer-control.js)
-//   movementAreaOwner,  the owner of the writer field (Q13): fieldOf(args.runwayEnd), else args.field, else
-//   runwayOwner         fieldOf(surface.runwayEnd); for a place its own field (a runway: its first end's, Q22)
-//   clearanceIssuer     the plan's posting target or the control holder (DES §5.6: either)
+//   movementAreaOwner,  the owner of the writer field (Q13): the field of the flight's own surface.runwayEnd when it
+//   runwayOwner         names one (the runway it is on belongs to its owner, H212; a typed end or field of another
+//                       field does not move it: final review 2 #6); else fieldOf(args.runwayEnd), else args.field. For a
+//                       place its own field (a runway: its first end's, Q22)
+//   clearanceIssuer     the plan's posting target or the control holder (DES §5.6: either). The approval of 5-4-5 b binds
+//                       the transferring controller, the holder (Q19 "by the holder"): the posting target, transferring
+//                       nothing, needs none (final review 2 #8)
 //   releaseOwner        a place: releaseOwner(place.id) (Q22). A flight from a towered departure field: the release owner
 //                       of args.runwayEnd, else of the end its clearance awaits, else of the end it holds short of
 //                       (H202); from a field without an operating tower, or none known, the clearance issuer (M6,
@@ -26,6 +30,9 @@
 //   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
 //                       Position parties of a relation this entry creates do not count: they are the hat itself or a
 //                       Position the entry names (visualSep's applier, M13), and an entry is not its own authority.
+//                       `partyRole` narrows it to the Position parties of that role (a point-out's receiver approves,
+//                       5-4-7 b); `every` asks the hat to instruct every ACTIVE flight party (a join ends the members'
+//                       records: H205, ownership never moves as a side effect; final review 2 #2, #9).
 
 const { APPROVAL_FACTS, notWriter, controlRule } = require('./writer-control.js');
 
@@ -60,11 +67,11 @@ function placeField(place, lookups) {
 /** The field whose owner writes (Q13), or null. */
 function writerField(q) {
   if (isPlace(q.subject)) return placeField(q.subject, q.lookups);
-  if (q.args.runwayEnd !== undefined) return q.lookups.fieldOf(q.args.runwayEnd);
-  if (q.args.field !== undefined) return q.args.field;
   const surface = isFlight(q.subject) ? q.subject.facts.surface : undefined;
   const end = surface ? surface.values.runwayEnd : null;
-  return known(end) ? q.lookups.fieldOf(end) : null;
+  if (known(end)) return q.lookups.fieldOf(end);
+  if (q.args.runwayEnd !== undefined) return q.lookups.fieldOf(q.args.runwayEnd);
+  return q.args.field !== undefined ? q.args.field : null;
 }
 
 /** A refusal over the field's owner, answered by `lookup` (movementAreaOwner or runwayOwner). */
@@ -126,19 +133,27 @@ function frequencyAddressee(rule, q) {
   return ownerIs(frequency ? frequency.values.position : null, q, 'the flight was sent to no Position');
 }
 
+/** The relation's ACTIVE flight parties' records. */
+function activeFlights(q) {
+  return q.relation.parties
+    .map(p => (p.flightId !== undefined && Object.hasOwn(q.world.flights, p.flightId) ? q.world.flights[p.flightId] : null))
+    .filter(fl => fl && fl.life.state === 'ACTIVE');
+}
+
 function party(rule, q) {
   if (!q.relation) return notWriter([], 'not a relation');
-  const positions = q.creating ? [] : q.relation.parties.filter(p => p.positionId !== undefined).map(p => p.positionId);
+  const own = q.creating ? [] : q.relation.parties.filter(p => p.positionId !== undefined);
+  const positions = own.filter(p => rule.partyRole === undefined || p.role === rule.partyRole).map(p => p.positionId);
   if (positions.includes(q.hat)) return null;
-  const refusals = [notWriter(positions)];
-  for (const p of q.relation.parties) {
-    const flight = p.flightId !== undefined && Object.hasOwn(q.world.flights, p.flightId) ? q.world.flights[p.flightId] : null;
-    if (!flight || flight.life.state !== 'ACTIVE') continue;
-    const r = controlRule(flight, q, false);
-    if (r === null) return null;
-    refusals.push(r);
+  if (rule.partyRole !== undefined) return notWriter(positions, `no ${rule.partyRole} party`);
+  const flights = activeFlights(q);
+  const answers = flights.map(fl => controlRule(fl, q, false));
+  if (rule.every) {
+    const others = answers.filter(r => r !== null);
+    return others.length === 0 && flights.length > 0 ? null : oneOf(others.length ? others : [notWriter([], 'no ACTIVE flight')]);
   }
-  return oneOf(refusals);
+  if (answers.includes(null)) return null;
+  return oneOf([notWriter(positions), ...answers]);
 }
 
 const EVALUATORS = Object.freeze({

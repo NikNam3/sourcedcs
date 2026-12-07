@@ -61,7 +61,7 @@ module.exports = defineRelation({
   creates: 'propose',
   initial: propose,
   transitions: { approve, end },
-  writers: { propose: { by: 'controlHolder' }, approve: { by: 'party' }, end: { by: 'world' } },
+  writers: { propose: { by: 'controlHolder' }, approve: { by: 'party', partyRole: 'receiver' }, end: { by: 'world' } },
   cites: {
     propose: 'P/CG RADAR POINT OUT; 5-4-7 a 1',
     approve: 'P/CG RADAR POINT OUT; 5-4-7 b; 5-4-7 b 3',

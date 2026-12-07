@@ -69,10 +69,13 @@ function luaw(fact, { runwayEnd, intersection = null }) {
   return { state: 'LUAW', values: base({ runwayEnd, intersection }) };
 }
 
-function takeoff(fact, { runwayEnd }) {
+function takeoff(fact, { runwayEnd }, ctx) {
   // From LUAW the aircraft is on one runway end: a takeoff clearance names that one (3-9-4, 3-9-10; mid review 2).
-  // From HOLDING_SHORT another end of the pavement can be right, so it is not checked.
+  // From HOLDING_SHORT another end of the field can be right, but not another field (final review 2 #6).
   if (fact.state === 'LUAW' && runwayEnd !== fact.values.runwayEnd) return bad(`lined up on ${fact.values.runwayEnd}`);
+  if (fact.state === 'HOLDING_SHORT' && ctx.lookups.fieldOf(runwayEnd) !== ctx.lookups.fieldOf(fact.values.runwayEnd)) {
+    return bad(`holding short at ${ctx.lookups.fieldOf(fact.values.runwayEnd)}, not ${ctx.lookups.fieldOf(runwayEnd)}`);
+  }
   const keep = fact.state === 'LUAW' && fact.values.runwayEnd === runwayEnd ? fact.values.intersection : null;
   return { state: 'CLEARED_FOR_TAKEOFF', values: base({ runwayEnd, intersection: keep, before: fact.state }) };
 }

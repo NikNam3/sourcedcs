@@ -55,6 +55,10 @@ function checkWriter(where, writer, bys = WRITER_BYS) {
   for (const r of rules) {
     if (!isPlain(r) || !bys.includes(r.by)) throw new Error(`${where}: unknown writer rule ${JSON.stringify(r)}`);
     if (r.by === 'role' && (typeof r.role !== 'string' || !r.role)) throw new Error(`${where}: writer rule role names no role`);
+    if (r.by === 'party' && r.partyRole !== undefined && (typeof r.partyRole !== 'string' || !r.partyRole)) {
+      throw new Error(`${where}: writer rule party names no partyRole`);
+    }
+    if (r.by === 'party' && r.every !== undefined && typeof r.every !== 'boolean') throw new Error(`${where}: writer rule party: every is not a boolean`);
   }
 }
 

@@ -21,6 +21,10 @@ const TO_LC = agreed('AP', { position: 'LC' }, AP_LC);
 const OFFER_CD_GC = request('r1', 'CD', 'GC');
 const TOWERED = { departureField: () => 'LTAG' };
 const S56 = 'DES §5.6';
+const SENT = (position) => ['SENT', { position, mode: 'CONTACT' }];
+/** Two fields: LTAG (runways LC) and LTAN (runway end LTAN/09, runways PAR), for a writer field that is not the hat's. */
+const TWO_FIELDS = { fieldOf: (e) => ({ 'LTAG/05': 'LTAG', 'LTAG/23': 'LTAG', 'LTAN/09': 'LTAN' }[e] ?? null),
+  runwayOwner: (f) => ({ LTAG: 'LC', LTAN: 'PAR' }[f] ?? null) };
 
 test('step 1: the hat is one of the session\'s and a Position', (t) => authorityTable(t, [
   [S56, 'world input: not judged', {}, { ...fact('AP', 'control', 'agree'), source: 'world' }, null],
@@ -82,9 +86,16 @@ test('controlHolder: the holder; the receiver at a check-in it implies; approval
   ['Q19', 'nor does terminating radar service', { f1: { control: TO_LC } }, fact('AP', 'vfrService', 'remainOutside'), null],
   ['H213; 5-4-5 b', 'an outside receiver accepted nothing: no approval', { f1: { control: agreed('AP', { outside: 'LSO' }, null, { atFix: 'TARSU' }) } },
     fact('AP', 'vertical', 'maintain', { alt: 12000 }), null],
-  ['H205', 'LC types 090 (heading) on a CHECK_IN route', { f1: { control: TO_LC } }, fact('LC', 'lateral', 'heading', { heading: 90 }), null],
-  ['H205', 'PAR on a CHECK_IN route without a frequency word', { f1: { control: agreed('AP', { position: 'PAR' }, AP_PAR) } },
+  ['H205', 'LC types 090 (heading) on a CHECK_IN route, the flight sent to LC', { f1: { control: TO_LC, frequency: SENT('LC') } },
+    fact('LC', 'lateral', 'heading', { heading: 90 }), null],
+  ['H205', 'PAR on a CHECK_IN route without a frequency word', { f1: { control: agreed('AP', { position: 'PAR' }, AP_PAR), frequency: SENT('PAR') } },
     fact('PAR', 'vertical', 'maintain', { alt: 3000 }), null],
+  ['2-1-15 a 2; H205 (HO alone: never told to call LC, so no check-in to imply)', 'LC on a CHECK_IN route, the flight not sent to it',
+    { f1: { control: TO_LC } }, fact('LC', 'lateral', 'heading', { heading: 90 }), { refusal: 'NOT_WRITER', by: 'AP' }],
+  ['2-1-15 a 2; H205', 'sent to another Position', { f1: { control: TO_LC, frequency: SENT('PAR') } },
+    fact('LC', 'lateral', 'heading', { heading: 90 }), { refusal: 'NOT_WRITER', by: 'AP' }],
+  ['2-1-17 e; H205 (monitor: on LC\'s frequency at once)', 'LC after MON LC', { f1: { control: TO_LC,
+    frequency: ['ON_FREQUENCY', { position: 'LC', mode: 'MONITOR' }] } }, fact('LC', 'lateral', 'heading', { heading: 90 }), null],
   ['H205; 4-7-3', 'the frequency stays: the receiver\'s word implies nothing', { f1: { control: agreed('AP', { position: 'LC' }, STAYS_AT_CHECK_IN) } },
     fact('LC', 'lateral', 'heading', { heading: 90 }), { refusal: 'NOT_WRITER', by: 'AP' }],
   ['H205; 2-1-15', 'the trigger is not the check-in (SFA, on final)', { f1: { control: agreed('AP', { position: 'LC' }, AP_LC_SFA) } },
@@ -147,8 +158,13 @@ test('movementAreaOwner, runwayOwner: the owner of the field named or held (Q13)
   [S56, 'GC does not own the runway', { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] } },
     fact('GC', 'surface', 'takeoff'), { refusal: 'NOT_WRITER', by: 'LC' }],
   ['Q13', 'the runway end typed wins', { f1: { surface: ['AIRBORNE'] } }, fact('LC', 'surface', 'land', { runwayEnd: 'LTAG/23' }), null],
-  ['Q13; ADR 0172 §6', 'an unknown runway end: no field, no fallback', { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] } },
+  ['Q13; ADR 0172 §6', 'an unknown runway end: no field, no fallback', { f1: { surface: ['AIRBORNE'] } },
     fact('LC', 'surface', 'land', { runwayEnd: 'XXXX/09' }), 'NOT_WRITER'],
+  ['H212; DES §5.6 (the runway the flight holds short of belongs to its owner)', 'another field\'s tower types its own end',
+    { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAN/09' }] } }, fact('LC', 'surface', 'takeoff', { runwayEnd: 'LTAG/05' }),
+    { refusal: 'NOT_WRITER', by: 'PAR' }, TWO_FIELDS],
+  ['H212; DES §5.6', 'the owner of the field held', { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAN/09' }] } },
+    fact('PAR', 'surface', 'takeoff', { runwayEnd: 'LTAN/09' }), null, TWO_FIELDS],
   ['ADR 0172 §6', 'a field nobody owns', { f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] } },
     fact('LC', 'surface', 'takeoff'), { refusal: 'NOT_WRITER', by: undefined }, { runwayOwner: () => null }],
   [S56, 'hold short: the movement area or the runway owner', {}, fact('LC', 'surface', 'holdShort', { runwayEnd: 'LTAG/05' }), null],

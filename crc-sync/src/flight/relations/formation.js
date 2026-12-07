@@ -78,7 +78,9 @@ module.exports = defineRelation({
   creates: 'join',
   initial: join,
   transitions: { split },
-  writers: { join: { by: 'party' }, split: { by: 'party' } },
+  // join: the hat instructs every flight joined, since the join ends the members' records (H205; 2-1-13: one aircraft to
+  // one controller). split: any party's controller (the leavers get records again, nothing is taken from anyone).
+  writers: { join: { by: 'party', every: true }, split: { by: 'party' } },
   cites: { join: '2-1-13; 5-5-8; 9-2-21; H207', split: '2-1-13; 9-2-21 e; H207' },
   persist: { version: 1, check },
 });

@@ -219,9 +219,9 @@ test('participation asks the using agency, and nobody when the area names none',
 test('writers and cites (the table of Task 10, Q23, Q25)', () => {
   const ctl = { by: 'controlHolder' };
   const party = { by: 'party' };
-  assert.deepEqual(pointOut.writers, { propose: ctl, approve: party, end: { by: 'world' } });
+  assert.deepEqual(pointOut.writers, { propose: ctl, approve: { by: 'party', partyRole: 'receiver' }, end: { by: 'world' } });
   assert.deepEqual(marsa.writers, { record: party, terminate: [ctl, party] });
-  assert.deepEqual(formation.writers, { join: party, split: party });
+  assert.deepEqual(formation.writers, { join: { by: 'party', every: true }, split: party });
   assert.deepEqual(visualSep.writers, { apply: party, end: party });
   // the tower (3-8-1) or the approach controller holding the flight (7-4-3 b 2): mid review finding 5
   const seq = [{ by: 'runwayOwner' }, ctl];

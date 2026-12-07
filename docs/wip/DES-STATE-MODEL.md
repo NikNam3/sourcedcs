@@ -198,7 +198,9 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 **frequency** — NONE · SENT · ON FREQUENCY · LOST
 - Values: Position, mode **contact / monitor / stays** (H199), "contact at (time/fix/alt)" (2-1-17 b 3).
 - An instruction by the receiver implies the pilot is on its frequency (H205), except on routes whose frequency
-  `stays`; the explicit confirm stays available.
+  `stays`, and only once the flight was sent to that receiver (frequency SENT or ON FREQUENCY to it): after a bare
+  `HO X`, or an accept whose frequency change was restricted (H225), nobody told the pilot to call X, so X's word
+  implies nothing and X may not write yet (2-1-15 a 2). The explicit confirm stays available.
 - `FC <Position>` along a transfer route is **only the offer** (H214): the entry opens the handoff request, carrying
   the frequency mode and `at`; the frequency stays until the receiver accepts, and the accept applies control
   `agree` and frequency SENT (MONITOR: ON FREQUENCY) as one item. The receiver then confirms the call (one key, offered
@@ -322,7 +324,7 @@ with several receivers, a formation's members and the tactical-control relation 
 
 | Relation | States | Source |
 |---|---|---|
-| point-out | PROPOSED (a request) → APPROVED (with restrictions) → ENDED when the flight leaves the receiver's area or is handed off | P/CG RADAR POINT OUT, 5-4-7; end condition is a local rule *(7110.65 gives none)* |
+| point-out | PROPOSED (a request) → APPROVED (with restrictions, by the receiver only, 5-4-7 b) → ENDED when the flight leaves the receiver's area or is handed off (an unanswered PROPOSED one is withdrawn) | P/CG RADAR POINT OUT, 5-4-7; end condition is a local rule *(7110.65 gives none)* |
 | MARSA | RECORDED → TERMINATED ("MARSA terminated", ATC's only step, or the participants end it); no void on an instruction (H206: today's interlock is ours, removed) | 2-1-11 (ATC neither invokes nor denies), 9-2-13 |
 | formation | JOINED (lead, standard/nonstandard, members) → SPLIT; never detected from the radar picture, a nonstandard one is declared (H207) | 2-1-13, 5-5-8, 9-2-21 (nonstandard: clearance limit = breakup fix) |
 | visual separation | APPLIED (by tower or pilot) → ENDED | 7-2-1 (not where wake separation is required) |
@@ -615,6 +617,8 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
 - **Formation storage:** a formation is one aircraft to ATC (2-1-13), so it is one flight record (the lead's) with the
   members as a value; the formation relation is the membership and its type. Joining ends the members' own records
   with reason JOINED, linked to the lead; a split creates the leaving element's record from the formation's facts.
+  A join is written only by a Position that controls every flight joined (H205: no flight leaves its controller as a
+  side effect); anyone controlling one of them may split.
   Undoing a join reopens the ended records.
 - **Self-coordination:** a request whose target is another hat of the proposer's own session is granted at once and
   written to history as such (ADR 0174's "no extra click", H196). Nobody is asked.
