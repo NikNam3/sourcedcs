@@ -50,12 +50,15 @@ const viewOf = (directory, airspaces) => createTrackView({ directory, missionDat
 const INDEX = { navPoints: new Map([['TARSU', { lat: 37.1, lon: 35.6 }]]), airports: new Map([['LTAG', THR05]]),
   routeFixes: new Map([['KEMER', { lat: 37.3, lon: 35.9 }]]) };
 
-/** Lookups bound to `world`, `over` replacing any dep. */
+/** Lookups bound to `world`, `over` replacing any dep; `over.fed` the tracks Task 10's feed has passed to the view. */
 function lookupsOf(world = emptyWorld(), over = {}) {
-  const airspaces = over.airspaces ?? airspacesOf();
-  const directory = over.directory ?? INCIRLIK;
+  const { fed = [], ...rest } = over;
+  const airspaces = rest.airspaces ?? airspacesOf();
+  const directory = rest.directory ?? INCIRLIK;
+  const trackView = rest.trackView ?? viewOf(directory, airspaces);
+  for (const t of fed) trackView.trackOf(t);
   const deps = { directory, positionStores: STORES, trackStore: trackStoreOf(), airspaces, pointIndex: () => INDEX,
-    trackView: viewOf(directory, airspaces), planTargetOf: () => null, filedPlanOf: () => null, ...over };
+    planTargetOf: () => null, filedPlanOf: () => null, ...rest, trackView };
   return createLookups(deps)(world);
 }
 
@@ -195,21 +198,32 @@ test('track(flightId) reads the bound track (S5) through the track view; unbound
   assert.equal(L.track('u'), null, 'unbound');
   assert.equal(L.track('gone'), null, 'the track left the picture');
   assert.equal(L.track('f9'), null);
-  const fresh = lookupsOf(world, { trackStore: trackStoreOf(t7) });
-  assert.equal(fresh.track('b').courseDeg, 90, 'a track the view has not seen yet is viewed once');
+  // R2 M11: a lookup is a read; a track the feed has not passed to the view yet is not known, and no sample is taken
+  let samples = 0;
+  const unfed = viewOf(INCIRLIK, airspaces);
+  const counting = { viewOf: unfed.viewOf, trackOf: (t) => { samples += 1; return unfed.trackOf(t); } };
+  const fresh = lookupsOf(world, { trackStore: trackStoreOf(t7), trackView: counting });
+  assert.equal(fresh.track('b'), null, 'not yet seen by the feed');
+  assert.equal(samples, 0, 'the lookup recorded no sample');
+  assert.equal(unfed.viewOf('7') ?? null, null);
 });
 
-test('inAirspace is isInsideJurisdictionOf(pos, point) at the bound track (the IN_AIRSPACE trigger)', () => {
+test('inAirspace: the Position owns the area at the bound track\'s point, never by the fallback (IN_AIRSPACE; Q30, R2 M8)', () => {
   const t7 = { id: 7, category: 1, lat: 37, lon: 35.5, alt: 3048, course: 90, groundSpeed: 100 };
   const asked = [];
-  const airspaces = airspacesOf({ inside: (pos, p) => { asked.push([pos, p]); return pos === 'AP'; } });
+  const rapcon = { airspaceId: 'R', name: 'R', facilityId: 'INCIRLIK', positionIds: ['AP'], airspaceClass: null, fallback: false };
+  const airspaces = airspacesOf({ at: (p) => { asked.push(p); return rapcon; } });
   const world = worldWith(['b', { track: 7 }], ['u']);
-  const L = lookupsOf(world, { trackStore: trackStoreOf(t7), airspaces });
+  const L = lookupsOf(world, { trackStore: trackStoreOf(t7), airspaces, fed: [t7] });
   assert.equal(L.inAirspace('b', 'AP'), true);
   assert.equal(L.inAirspace('b', 'LC'), false);
-  assert.deepEqual(asked[0], ['AP', { lat: 37, lon: 35.5, altFt: 10000 }]);
+  assert.deepEqual(asked[0], { lat: 37, lon: 35.5, altFt: 10000 });
   assert.equal(L.inAirspace('u', 'AP'), false, 'no track proves nothing');
   assert.equal(L.inAirspace('f9', 'AP'), false);
+  // outside every area the store answers the fallback Facility's owners: that is no area (Q30)
+  const fallback = airspacesOf({ at: () => ({ ...rapcon, airspaceId: null, fallback: true }), inside: () => true });
+  assert.equal(lookupsOf(world, { trackStore: trackStoreOf(t7), airspaces: fallback, fed: [t7] }).inAirspace('b', 'AP'), false);
+  assert.equal(lookupsOf(world, { trackStore: trackStoreOf(t7), airspaces: airspacesOf(), fed: [t7] }).inAirspace('b', 'AP'), false, 'Class G');
 });
 
 test('isFix: the mission\'s nav points and the ROUTE fixes of the point index; not an airport', () => {
@@ -232,12 +246,12 @@ test('routes(from, flightId): the file\'s transfers, plus the cross-Facility one
   const rapcon = { airspaceId: 'R', name: 'R', facilityId: 'INCIRLIK', positionIds: ['AP', 'PAR'], airspaceClass: null, fallback: false };
   const at = ({ lon }) => (lon >= eastOf ? centre : rapcon);
   const world = worldWith(['b', { track: 7, clearance: ['CLEARED', { limit: 'TARSU', destination: 'LTAN' }] }], ['u']);
-  const L = lookupsOf(world, { directory: ALL, trackStore: trackStoreOf(t7), airspaces: airspacesOf({ at }) });
+  const L = lookupsOf(world, { directory: ALL, trackStore: trackStoreOf(t7), airspaces: airspacesOf({ at }), fed: [t7] });
   const ap = L.routes('AP', 'b');
   assert.deepEqual(ap.slice(0, 3).map(r => r.to), ['LC', 'LC', 'PAR'], 'the file\'s routes first');
   assert.deepEqual(ap.at(-1), { from: 'AP', to: 'CTR', flow: 'outbound', frequency: 'contact', released: true, controlAt: 'CHECK_IN' });
   assert.deepEqual(L.routes('AP', 'u'), INCIRLIK.transfersFrom('AP'), 'no track: no receiver between Facilities');
-  const fallbackOnly = lookupsOf(world, { directory: ALL, trackStore: trackStoreOf(t7),
+  const fallbackOnly = lookupsOf(world, { directory: ALL, trackStore: trackStoreOf(t7), fed: [t7],
     airspaces: airspacesOf({ at: () => ({ ...centre, airspaceId: null, fallback: true }) }) });
   assert.deepEqual(fallbackOnly.routes('AP', 'b'), INCIRLIK.transfersFrom('AP'), 'a fallback answer is no area (Q30)');
 });
@@ -248,7 +262,8 @@ test('routes: flow inbound when the destination (the clearance limit if a field,
   const rapcon = { airspaceId: 'R', name: 'R', facilityId: 'INCIRLIK', positionIds: ['AP', 'PAR'], airspaceClass: null, fallback: false };
   const centre = { airspaceId: 'C', name: 'C', facilityId: 'CENTER', positionIds: ['CTR'], airspaceClass: null, fallback: false };
   const airspaces = airspacesOf({ at: ({ lon }) => (lon <= 35.8 ? rapcon : centre) });
-  const flows = (clearance) => lookupsOf(worldWith(['b', { track: 7, clearance }]), { directory: ALL, trackStore: trackStoreOf(t7), airspaces })
+  const flows = (clearance) => lookupsOf(worldWith(['b', { track: 7, clearance }]), { directory: ALL, trackStore: trackStoreOf(t7), airspaces,
+    fed: [t7] })
     .routes('CTR', 'b').map(r => [r.to, r.flow]);
   assert.deepEqual(flows(['CLEARED', { limit: 'LTAG', destination: 'LTAN' }]), [['AP', 'inbound']], 'the limit is a field');
   assert.deepEqual(flows(['CLEARED', { limit: 'TARSU', destination: 'LTAG' }]), [['AP', 'inbound']], 'a fix limit: the destination');

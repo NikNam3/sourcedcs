@@ -18,8 +18,10 @@
 //   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
 //   releaseSwitch(end)      the world's place fact `places[end].facts.releaseSwitch.state`
 //   daylight(field, now)    sun.js at the field's first runway threshold, mission time
-//   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update
-//   inAirspace(id, pos)     isInsideJurisdictionOf(pos, the track's point) (the IN_AIRSPACE trigger)
+//   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
+//                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
+//   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
+//                           reader as `routes`: the fallback Facility's answer is no area (Q30, R2 M8)
 //   codeHeldBy(code)        the ACTIVE flight whose bound code (`clearance.values.code ?? beacon`) it is; a shared code
 //                           is nobody's (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35)
 
@@ -63,9 +65,8 @@ function createLookups(deps) {
     function track(id) {
       const trackId = flight(id)?.bindings?.track;
       if (trackId === undefined || trackId === null) return null;
-      const live = trackStore.get(trackId);
-      if (!live) return null;
-      return trackView.viewOf(trackId) ?? trackView.trackOf(live);
+      // a lookup is a read: the view Task 10's feed built at the last update, none before it (R2 M11; Q32 b)
+      return trackStore.get(trackId) ? trackView.viewOf(trackId) ?? null : null;
     }
 
     function departureField(id) {
@@ -99,7 +100,7 @@ function createLookups(deps) {
 
     function inAirspace(id, pos) {
       const t = track(id);
-      return !!t && airspaces.isInsideJurisdictionOf(pos, { lat: t.lat, lon: t.lon, altFt: t.altFt });
+      return !!t && areas.areaAt({ lat: t.lat, lon: t.lon, altFt: t.altFt }).some(a => a.ownerPositionIds.includes(pos));
     }
 
     function codeHeldBy(code) {
