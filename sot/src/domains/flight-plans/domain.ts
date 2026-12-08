@@ -4,13 +4,23 @@
 // set, amendedAt never). Only a submitted plan is amended: once ATC holds it, activated or ended, the website no
 // longer changes it (ATC amends an active plan by clearance, not by a refile; supervisor ruling). A delete is
 // refused while the plan is active (AIM 5-1-15: an active IFR plan is closed or cancelled through ATC, not removed;
-// Q24) and allowed in every other status. The event carries { op, id }, never the record.
+// Q24) and allowed in every other status. The event carries { op, id }, never the record. A file or amend whose
+// callsign an open plan holds is 409 naming that plan and its status (callsignHeld); only a submitted one is the
+// pilot's to delete, an active one ATC closes or cancels (AIM 5-1-15).
 
 import { ok } from '../../answer.ts';
 import { DomainRefusal } from '../../domain-refusal.ts';
 import type { Domain, ItemDef } from '../registry.ts';
 import { canFollow, PLAN_OPS } from './status.ts';
-import { deletePlans, insertPlan, listPlans, lockPlanStatus, updatePlan, writePlanStatus } from './store.ts';
+import {
+  deletePlans,
+  insertPlan,
+  listPlans,
+  lockPlanStatus,
+  updatePlan,
+  writePlanStatus,
+  type OpenPlan,
+} from './store.ts';
 import { validateFlightPlanChange, type FlightPlanChange } from './validate.ts';
 
 export const FLIGHT_PLANS_DOMAIN = 'flight-plans';
@@ -18,6 +28,15 @@ export const DD1801_ITEM = 'dd1801';
 
 const WEB = 'sourcedcs-web';
 const CRC_SYNC = 'crc-sync';
+
+// The 409 for a callsign the open plan `held` holds (see the head).
+function callsignHeld(callsign: string, held: OpenPlan): DomainRefusal {
+  const next = held.status === 'submitted' ? 'Delete it first.' : 'ATC closes or cancels it (AIM 5-1-15).';
+  return new DomainRefusal(
+    409,
+    `An open flight plan (${held.status}) already exists for callsign ${callsign} (FPL-${String(held.id)}). ${next}`,
+  );
+}
 
 export function createFlightPlansDomain({ now }: { now: () => Date }): Domain {
   const dd1801: ItemDef = {
@@ -50,24 +69,14 @@ export function createFlightPlansDomain({ now }: { now: () => Date }): Domain {
         if (current !== 'submitted') throw new DomainRefusal(409, `plan is ${current}`);
         const amended = await updatePlan(tx, change.id, { ...change.plan, amendedAt: now().toISOString() });
         if (!amended.updated) {
-          if (amended.existingId === null) throw new DomainRefusal(404, 'Flight plan not found');
-          throw new DomainRefusal(
-            409,
-            `An active flight plan already exists for callsign ${change.plan.aircraftId} ` +
-              `(FPL-${String(amended.existingId)}).`,
-          );
+          if (amended.existing === null) throw new DomainRefusal(404, 'Flight plan not found');
+          throw callsignHeld(change.plan.aircraftId, amended.existing);
         }
         return { payload: { op: 'amend', id: change.id }, result: { id: change.id } };
       }
       const record = { ...change.plan, submittedAt: now().toISOString(), status: 'submitted' };
       const filed = await insertPlan(tx, record);
-      if (!filed.inserted) {
-        throw new DomainRefusal(
-          409,
-          `An active flight plan already exists for callsign ${record.aircraftId} (FPL-${String(filed.existingId)}). ` +
-            'Delete it before filing a new one.',
-        );
-      }
+      if (!filed.inserted) throw callsignHeld(record.aircraftId, filed.existing);
       return { payload: { op: 'file', id: filed.id }, result: { id: filed.id } };
     },
     async read(db) {

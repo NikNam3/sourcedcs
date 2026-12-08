@@ -99,7 +99,7 @@ test('amend to a callsign another plan holds is 409 and changes nothing', () =>
     await send(db, def, { op: 'file', plan: plan({ aircraftId: 'COLT21' }) });
     assert.deepEqual(await send(db, def, { op: 'amend', id: 2, plan: plan({ aircraftId: 'Viper11' }) }), {
       status: 409,
-      error: 'An active flight plan already exists for callsign VIPER11 (FPL-1).',
+      error: 'An open flight plan (submitted) already exists for callsign VIPER11 (FPL-1). Delete it first.',
     });
     assert.deepEqual(
       (await plans(def, db)).map((p) => [p.id, p.aircraftId]),
