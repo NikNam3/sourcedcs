@@ -18,6 +18,10 @@
 // or the world, never typed; questions.md Q2). A standing release is taken back when the end's switch goes REQUIRED
 // (holdForRelease from RELEASED, effect row 30: "every departure off this end waits for the release owner's release",
 // 4-3-4 b, H202); an owner's own release is never taken back.
+// A standing release is the switch of one runway end, so it names that end: RELEASED carries `runwayEnd` exactly while
+// `standing` (mid review R1 I1; 4-3-4 b, H202). The flight in the queue at another end takes it back (row 12: held at a
+// REQUIRED end, standing again at an AUTO one, `released` from a standing RELEASED); runway-checks.js refuses a takeoff
+// off a REQUIRED end on a standing release made for another.
 
 const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
@@ -123,16 +127,29 @@ function standingProblem(args, ctx) {
   return ['effect', 'world'].includes(ctx.source) ? null : refuse('BAD_ARGS', { detail: 'the standing release is the switch\'s, not typed' });
 }
 
+/** A standing release names its runway end, and only a standing one does (R1 I1; H202). */
+function standingEndProblem(args, ctx) {
+  if (args.standing !== true) return args.runwayEnd === undefined ? null : refuse('BAD_ARGS', { detail: 'only the standing release names a runway end' });
+  if (args.runwayEnd === undefined) return refuse('BAD_ARGS', { detail: 'the standing release names its runway end (H202)' });
+  return knownEnd(ctx.lookups, args.runwayEnd) ? null : refuse('BAD_ARGS', { detail: `unknown runway end ${args.runwayEnd}` });
+}
+
+/** From RELEASED only to move a standing release to another end's standing one (row 12, R1 I1). */
+const releasedFrom = (fact, args) => (fact.state === 'RELEASED' && fact.values.standing === true && args.standing === true
+  ? null : notFrom(fact, ['CLEARED', 'HOLD_FOR_RELEASE', 'VOID_PASSED'], 'released'));
+
 function released(fact, args, ctx) {
-  const bad = checkArgs(args, { optional: ['at', 'voidAt', 'restrictions', 'standing'] })
+  const bad = checkArgs(args, { optional: ['at', 'voidAt', 'restrictions', 'standing', 'runwayEnd'] })
     ?? standingProblem(args, ctx)
-    ?? notFrom(fact, ['CLEARED', 'HOLD_FOR_RELEASE', 'VOID_PASSED'], 'released')
+    ?? standingEndProblem(args, ctx)
+    ?? releasedFrom(fact, args)
     ?? A.timesProblem(args.at, args.voidAt, ctx.now)
     ?? (args.restrictions !== undefined && (typeof args.restrictions !== 'string' || !args.restrictions)
       ? refuse('BAD_ARGS', { detail: 'restrictions is not text' }) : null);
   if (bad) return bad;
+  const standing = args.standing === true;
   return { state: 'RELEASED', values: { ...fact.values, release: 'REL', releaseAt: args.at ?? null, voidAt: args.voidAt ?? null,
-    restrictions: args.restrictions ?? null, expectedDelay: null, standing: args.standing === true } };
+    restrictions: args.restrictions ?? null, expectedDelay: null, standing, runwayEnd: standing ? args.runwayEnd : null } };
 }
 
 function holdRelease(fact, args) {
@@ -148,14 +165,15 @@ function voidPassed(fact, args, ctx) {
   const { voidAt } = fact.values;
   if (voidAt === null || ctx.now < voidAt) return refuse('BAD_TRANSITION', { detail: 'the void time has not passed' });
   if (airborne(ctx)) return refuse('BAD_TRANSITION', { detail: 'airborne: a void time binds only on the ground' });
-  return { state: 'VOID_PASSED', values: { ...fact.values, standing: false } };
+  return { state: 'VOID_PASSED', values: { ...fact.values, standing: false, runwayEnd: null } };
 }
 
 /** The release each state carries (DES §5.9: a stored state with values that contradict it stops start-up). */
 function releaseOfState(state, v) {
   if (['NONE', 'CLEARED'].includes(state)) return v.release === null ? null : `release in ${state}`;
   if (state === 'HOLD_FOR_RELEASE') return v.release === 'HFR' || v.runwayEnd !== null ? null : 'HOLD_FOR_RELEASE names no HFR and no runway end';
-  if (state === 'RELEASED') return v.release === 'REL' ? null : 'RELEASED without REL';
+  if (state === 'RELEASED' && v.release !== 'REL') return 'RELEASED without REL';
+  if (state === 'RELEASED') return v.standing === (v.runwayEnd !== null) ? null : 'RELEASED names a runway end exactly while standing (R1 I1)';
   return v.release === 'REL' && v.voidAt !== null ? null : 'VOID_PASSED without a release and its void time';
 }
 
@@ -187,7 +205,7 @@ module.exports = defineFact({
     clear: '4-2-1, 4-3-2, 3-9-3 a 1; the release at a field without an operating tower: 4-3-4; a held code: ADR 0175 §7',
     limit: 'TBL 2-3-11 A, F; DES §5.2 lateral (divert)',
     holdForRelease: '4-3-4 b, H202; questions.md Q2 (a standing release taken back)',
-    released: '4-3-4 a, c, f',
+    released: '4-3-4 a, c, f; the standing release names its end: 4-3-4 b, H202 (R1 I1)',
     holdRelease: '4-3-4 b 2',
     voidPassed: '4-3-4 f note',
   },

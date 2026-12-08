@@ -94,7 +94,7 @@ test('S12: switch to REQUIRED takes the standing release back and asks the owner
   const ctx = engineCtx();
   const w0 = withSwitch(engineWorld({
     f1: { surface: HS23, clearance: ['CLEARED'] },
-    f2: { surface: HS23, clearance: ['RELEASED', { release: 'REL', standing: true }] },
+    f2: { surface: HS23, clearance: ['RELEASED', { release: 'REL', standing: true, runwayEnd: 'LTAG/23' }] },
     f3: { surface: ['LUAW', { runwayEnd: 'LTAG/23' }], clearance: ['RELEASED', { release: 'REL' }] },
   }), 'LTAG/23');
   // AP's own session holds the release owner; the requests are on other subjects than the place it typed on (Q1)
@@ -129,12 +129,41 @@ test('Q2: the standing release is marked; an owner\'s REL is not (4-3-4 a; H202)
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }], clearance: ['CLEARED'] } });
   const hs = ok(w0, ['GC'], 'f1', 'HS 23', ctx);
-  factIs(hs.world, 'f1', 'clearance', 'RELEASED', { standing: true, release: 'REL' });
+  factIs(hs.world, 'f1', 'clearance', 'RELEASED', { standing: true, release: 'REL', runwayEnd: 'LTAG/23' });
   const t = { lookups: engineCtx().lookups, now: 0, world: withFlight({}).world, subjectId: 'F1', source: 'controller' };
   const cleared = { state: 'CLEARED', values: clearance.initial().values };
   assert.equal(clearance.transitions.released(cleared, { standing: true }, t).refusal, 'BAD_ARGS', 'a controller states no standing release');
   assert.equal(clearance.transitions.released(cleared, {}, t).values.standing, false);
   assert.equal(clearance.persist.check({ state: 'CLEARED', values: { ...cleared.values, standing: true } }), 'standing release in CLEARED');
+});
+
+test('R1 I1: a runway change after a standing release waits on the new end\'s switch (4-3-4 b; H202)', () => {
+  // LTAG/05 AUTO, LTAG/23 REQUIRED (one switch per end, DES §6.2); f1 CLEARED, taxiing to 05, held by LC
+  const switches = { 'LTAG/05': 'AUTO', 'LTAG/23': 'REQUIRED' };
+  const ctx = engineCtx({ releaseSwitch: (end) => switches[end] ?? null });
+  const w0 = withSwitch(withSwitch(engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/05'] }],
+    clearance: ['CLEARED', { route: ['KEMER'] }], control: ['HELD', { holder: 'LC' }] } }), 'LTAG/05'), 'LTAG/23', 'REQUIRED');
+  const hs05 = ok(w0, ['LC'], 'f1', 'HS 05', ctx);
+  factIs(hs05.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/05' });
+  // the probe: CTO off REQUIRED 23 on 05's standing release (the backstop in runway-checks.js)
+  no(hs05.world, ['LC'], 'f1', 'CTO 23', ctx, 'NOT_RELEASED');
+  ok(hs05.world, ['LC'], 'f1', 'CTO 05', ctx);
+  // lining up on 23 (or, after a re-taxi, holding short of it) takes the standing release back and asks 23's owner
+  const retaxi = ok(hs05.world, ['GC', 'LC'], 'f1', 'TX B HS 23', ctx);
+  factIs(retaxi.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/05' });
+  for (const [from, text] of [[hs05.world, 'LUAW 23'], [retaxi.world, 'HS 23'], [retaxi.world, 'LUAW 23']]) {
+    const moved = ok(from, ['LC'], 'f1', text, ctx);
+    factIs(moved.world, 'f1', 'clearance', 'HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/23', standing: false });
+    assert.deepStrictEqual(openTo(moved.world, 'AP').map(r => [r.subjectId, r.fact, r.from]), [['f1', 'clearance', 'system']], text);
+    no(moved.world, ['LC'], 'f1', 'CTO 23', ctx, 'NOT_RELEASED');
+  }
+  // at an AUTO end the standing release follows the flight: standing again, for that end
+  const autoCtx = engineCtx({ releaseSwitch: () => 'AUTO' });
+  const both = withSwitch(w0, 'LTAG/23', 'AUTO');
+  const hs = ok(both, ['LC'], 'f1', 'HS 05', autoCtx);
+  const lu = ok(hs.world, ['LC'], 'f1', 'LUAW 23', autoCtx);
+  factIs(lu.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/23' });
+  ok(lu.world, ['LC'], 'f1', 'CTO 23', autoCtx);
 });
 
 // A flight cleared for the ILS 05 at LTAG, `nm` miles from its threshold, the FAF `faf` miles out (null: unknown).
