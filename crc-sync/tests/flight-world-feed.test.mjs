@@ -261,6 +261,38 @@ test('no party for 60 s ends the flight, 59 s does not (DES §5.1; Q15 NO_PARTY;
   assert.deepStrictEqual(k.fl('VIPER12').life, { state: 'ENDED', reason: 'NO_PARTY' });
 });
 
+test('R3a I2: a MARSA pair released outside ends NO_PARTY; its relation ends with it (DES §5.1, §5.4; narrows H259)', () => {
+  const k = feedKit({ outside: true });
+  for (const cs of ['VIPER11', 'VIPER12', 'SOLO1']) ok(k.store, create('CD', cs));
+  const [a, b, s] = ['VIPER11', 'VIPER12', 'SOLO1'].map(n => k.fl(n).id);
+  ok(k.store, { source: 'controller', hat: 'CD', sessionHats: ['CD'], subjectId: a, relation: 'marsa', kind: 'record', args: { flights: [b] } });
+  const [rel] = Object.values(k.store.world().relations);
+  for (const id of [a, b, s]) ok(k.store, entry(k.store, 'CD', id, 'control', 'offer', { to: 'LSO' }));
+  assert.equal(k.fl('VIPER11').facts.control.state, 'NONE');
+  k.feed.tick();
+  k.later(NO_PARTY_MS);
+  k.feed.tick();
+  // only an open request or control held keeps a flight worked: a relation with no Position party is nobody's work
+  for (const cs of ['VIPER11', 'VIPER12', 'SOLO1']) assert.deepStrictEqual(k.fl(cs).life, { state: 'ENDED', reason: 'NO_PARTY' }, cs);
+  assert.notEqual(k.store.world().relations[rel.id].state, rel.state, 'the MARSA ended through onFlightEnded');
+  assert.equal(k.store.apply(create('CD', 'VIPER11')).ok, true, 'the callsign is free again');
+  assert.equal(k.warned(/world event refused/).length, 0);
+});
+
+test('R3a I2: an open request or control held keeps a flight worked, a relation alone does not (DES §5.1, §5.4)', () => {
+  const k = feedKit({ outside: true });
+  for (const cs of ['VIPER11', 'VIPER12']) ok(k.store, create('CD', cs));
+  const [a, b] = ['VIPER11', 'VIPER12'].map(n => k.fl(n).id);
+  // VIPER11 stays CD's (control held); VIPER12, released outside, is in a MARSA with it
+  ok(k.store, { source: 'controller', hat: 'CD', sessionHats: ['CD'], subjectId: a, relation: 'marsa', kind: 'record', args: { flights: [b] } });
+  ok(k.store, entry(k.store, 'CD', b, 'control', 'offer', { to: 'LSO' }));
+  k.feed.tick();
+  k.later(NO_PARTY_MS);
+  k.feed.tick();
+  assert.equal(k.fl('VIPER11').life.state, 'ACTIVE', 'control held');
+  assert.deepStrictEqual(k.fl('VIPER12').life, { state: 'ENDED', reason: 'NO_PARTY' }, 'the MARSA with a worked flight is no work');
+});
+
 test('a trigger moves control on tick (AIRBORNE route: the accept came first, the track gets airborne; Q29)', () => {
   const k = feedKit();
   ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));
