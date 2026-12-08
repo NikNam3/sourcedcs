@@ -3,23 +3,23 @@
 // working the one field LTAG (towered; movement area GC, runways LC; runway ends LTAG/05 and LTAG/23, release owner AP
 // on both, switch AUTO); the transfer routes exactly as §6.4 lists them; daylight DAY; no track (null), no flight
 // inside an airspace, no plan posting target; OPS and CD may make a flight (mayCreate); every Position is of the Facility
-// INCIRLIK (facilityOf, STATE-MODEL-PLAN-S2 Task 5). departureField(flightId) is null unless `over.world` is given: then
-// the surface's reading of the flight in that world (facts/surface-field.js surfaceDepartureField, questions.md Q26: the
-// on-ground end's field, then `departedFrom`; the fixture has no filed plans). Anything unknown answers null, false or
-// [], never a guess. The answers are questions.md Q3's (binding); runwayEnds, positionsWithRole and departureField are
-// Q3/Q13/Q27's.
+// INCIRLIK (facilityOf, STATE-MODEL-PLAN-S2 Task 5); no filed plan (filedPlan null); isSharedCode the real
+// us-special-codes.js one. Anything unknown answers null, false or []. The answers are questions.md Q3's (binding);
+// runwayEnds and positionsWithRole are Q3/Q13/Q27's. A read of the world (the departure and destination field, the
+// release switch, who holds a code) is not a lookup (mid review R2 M6): src/flight/world-reads.js reads the test's
+// world, so a test sets the world (a runway end place, a flight's surface, a filed plan through `filedPlan`); the old
+// members `departureField`, `destinationField`, `releaseSwitch`, `codeHeldBy` and the `world` key throw if given.
 //
 // fixtureLookups(over) replaces any member: `fixtureLookups({ daylight: () => 'NIGHT' })`. Three keys of `over` are
 // data, not members: `fixes` adds fixes isFix knows; `roles` replaces the Position -> role map (and with it isPosition,
-// roleOf, staffed, fieldsOf, facilityOf and positionsWithRole), e.g. `{ ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST }`;
-// `world` (a world, or a function answering one) is what departureField reads.
+// roleOf, staffed, fieldsOf, facilityOf and positionsWithRole), e.g. `{ ...INCIRLIK_ROLES, LA: ROLES.LOCAL_ASSIST }`.
 // twoFieldLookups(over) is that facility with a second towered field LTAN (STATE-MODEL-PLAN-S2 P1, S11): runway ends
 // LTAN/05 and LTAN/23, its own tower Position PAR_TWR (role LC) working LTAN only and owning its runways and movement
-// area, release owner AP, switch AUTO; every Incirlik Position keeps LTAG. `over` as fixtureLookups' (`roles` adds to
+// area, release owner AP; every Incirlik Position keeps LTAG. `over` as fixtureLookups' (`roles` adds to
 // the two-field roles).
 // The track shape the machines read (shared shapes): `{ airborne, altFt, aglFt, turning, finalNm(end), fafNm(end), … }`;
 // fafNm is the FAF's distance from the threshold of `end` (null: unknown, STATE-MODEL-PLAN-S2 S10, questions.md Q7).
-// routes(from, flightId) ignores the flight: the fixture has no route between Facilities (STATE-MODEL-PLAN-S2 Task 7).
+// routes(from, flightId, destinationField) ignores the flight: the fixture has no route between Facilities (Task 7).
 // fixtureCtx(over) is `{ now: 0, nextId, lookups: fixtureLookups(), world: emptyWorld(), subjectId: null, hat: null,
 // source: 'controller', ...over }`; nextId counts one counter across prefixes: 'x1', 'x2', then nextId('r') -> 'r3'.
 import { createRequire } from 'node:module';
@@ -27,7 +27,10 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { ROLES } = require('../../src/efsp/authority/roles.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
-const { surfaceDepartureField } = require('../../src/flight/facts/surface-field.js');
+const { isSharedCode } = require('../../src/efsp/us-special-codes.js');
+
+/** Members that read the world, gone from the Lookups (R2 M6): a test that still names one is wrong. */
+const WORLD_READS = ['departureField', 'destinationField', 'releaseSwitch', 'codeHeldBy', 'world'];
 
 export const INCIRLIK_POSITIONS = Object.freeze(['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
 /** Position -> role; at Incirlik each Position's role is spelled like its id (roles.js). */
@@ -56,39 +59,35 @@ const isField = (id) => id === INCIRLIK_FIELD;
 
 /** The Lookups of the Incirlik example, `over` replacing any member. */
 export function fixtureLookups(over = {}) {
-  const { fixes = [], roles = INCIRLIK_ROLES, world = null, ...members } = over;
+  const stale = WORLD_READS.filter(k => Object.hasOwn(over, k));
+  if (stale.length) throw new Error(`fixtureLookups: ${stale.join(', ')} read the world (world-reads.js), not a lookup`);
+  const { fixes = [], roles = INCIRLIK_ROLES, ...members } = over;
   const isPos = (id) => typeof id === 'string' && Object.hasOwn(roles, id);
-  const flightIn = (id) => {
-    const w = typeof world === 'function' ? world() : world;
-    return w && typeof id === 'string' && Object.hasOwn(w.flights, id) ? w.flights[id] : null;
-  };
-  const self = {
+  return {
     isPosition: (id) => isPos(id),
     roleOf: (id) => (isPos(id) ? roles[id] : null),
     positionsWithRole: (role) => Object.keys(roles).filter(p => roles[p] === role),
     staffed: (id) => isPos(id),
-    routes: (from, _flightId) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
+    routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
     isFix: (name) => INCIRLIK_FIXES.includes(name) || fixes.includes(name),
     fieldOf: (end) => (isEnd(end) ? INCIRLIK_FIELD : null),
     runwayEnds: (end) => (isEnd(end) ? [...INCIRLIK_RUNWAY_ENDS] : []),
-    departureField: (id) => (flightIn(id) ? surfaceDepartureField(flightIn(id).facts.surface, self) : null),
     towered: (field) => (isField(field) ? true : null),     // null: a field it does not know (handoff, Lookups)
     fieldsOf: (id) => (isPos(id) ? [INCIRLIK_FIELD] : []),
     runwayOwner: (field) => (isField(field) ? 'LC' : null),
     movementAreaOwner: (field) => (isField(field) ? 'GC' : null),
     releaseOwner: (end) => (isEnd(end) ? 'AP' : null),
     planTarget: () => null,
-    releaseSwitch: (end) => (isEnd(end) ? 'AUTO' : null),
+    filedPlan: () => null,                                 // no filed plan (the late-bound plan reader)
     luawRules: () => ({ nightIntersections: [], notVisible: [], departurePointVisible: true }),
     daylight: () => 'DAY',
     track: () => null,
     inAirspace: () => false,
     mayCreate: (id) => id === 'OPS' || id === 'CD',        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),
-    codeHeldBy: () => null,                                // no flight holds a code (STATE-MODEL-PLAN-S2 Task 8, Q35)
+    isSharedCode,                                          // us-special-codes.js (world-reads.js codeHeldBy, Q35)
     ...members,
   };
-  return self;
 }
 
 export const LTAN_FIELD = 'LTAN';
@@ -98,6 +97,8 @@ export const TWO_FIELD_ROLES = Object.freeze({ ...INCIRLIK_ROLES, PAR_TWR: ROLES
 /** Incirlik plus LTAN with its own tower PAR_TWR (see the head of this file), `over` replacing any member. */
 export function twoFieldLookups(over = {}) {
   const { roles = {}, ...rest } = over;
+  const stale = WORLD_READS.filter(k => Object.hasOwn(rest, k));
+  if (stale.length) throw new Error(`twoFieldLookups: ${stale.join(', ')} read the world (world-reads.js), not a lookup`);
   const all = { ...TWO_FIELD_ROLES, ...roles };
   const base = fixtureLookups({ roles: all, ...rest });
   const ltanEnd = (end) => LTAN_RUNWAY_ENDS.includes(end);
@@ -111,9 +112,8 @@ export function twoFieldLookups(over = {}) {
     runwayOwner: byField('LC', 'PAR_TWR'),
     movementAreaOwner: byField('GC', 'PAR_TWR'),
     releaseOwner: (end) => (ltanEnd(end) || isEnd(end) ? 'AP' : null),
-    releaseSwitch: (end) => (ltanEnd(end) || isEnd(end) ? 'AUTO' : null),
   };
-  const members = Object.fromEntries(Object.entries(rest).filter(([k]) => k !== 'fixes' && k !== 'world'));
+  const members = Object.fromEntries(Object.entries(rest).filter(([k]) => k !== 'fixes'));
   return { ...base, ...two, ...members };
 }
 

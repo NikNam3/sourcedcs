@@ -91,7 +91,7 @@ test('S11: the named runway decides the writer for every runway kind (Q4 rules 1
 });
 
 test('S11 binds a taxiing or parked flight too: its field is the end\'s, the hold-short list\'s, the plan\'s (R1 I2; 3-9-4)', () => {
-  const ctx = twoFieldCtx({ departureField: (id) => (id === 'f2' ? 'LTAG' : null) });
+  const ctx = twoFieldCtx({ filedPlan: (id) => (id === 'f2' ? { departure: 'LTAG', destination: null } : null) });
   const taxiing = ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }];
   const w0 = engineWorld({ f1: { surface: taxiing, control: ['HELD', { holder: 'LC' }] },
     f2: { surface: ['PARKED'], control: ['HELD', { holder: 'GC' }] } });
@@ -109,7 +109,7 @@ test('S11 binds a taxiing or parked flight too: its field is the end\'s, the hol
 });
 
 test('M7c: the world\'s airborne off no runway end keeps the field the flight was at (R1 I2; Q26)', () => {
-  const ctx = engineCtx({ departureField: (id) => (id === 'f2' ? 'LTAG' : null) });
+  const ctx = engineCtx({ filedPlan: (id) => (id === 'f2' ? { departure: 'LTAG', destination: null } : null) });
   const w0 = engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }] }, f2: { surface: ['PARKED'] },
     f3: { surface: ['TAXIING', { taxiRoute: ['A'], afterLanding: true }] } });
   factIs(step(w0, event('f1', 'surface', 'airborne'), ctx).world, 'f1', 'surface', 'AIRBORNE', { departedFrom: 'LTAG' });
@@ -167,10 +167,9 @@ test('Q2: the standing release is marked; an owner\'s REL is not (4-3-4 a; H202)
 
 test('R1 I1: a runway change after a standing release waits on the new end\'s switch (4-3-4 b; H202)', () => {
   // LTAG/05 AUTO, LTAG/23 REQUIRED (one switch per end, DES §6.2); f1 CLEARED, taxiing to 05, held by LC
-  const switches = { 'LTAG/05': 'AUTO', 'LTAG/23': 'REQUIRED' };
-  const ctx = engineCtx({ releaseSwitch: (end) => switches[end] ?? null });
-  const w0 = withSwitch(withSwitch(engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/05'] }],
-    clearance: ['CLEARED', { route: ['KEMER'] }], control: ['HELD', { holder: 'LC' }] } }), 'LTAG/05'), 'LTAG/23', 'REQUIRED');
+  const ctx = engineCtx();
+  const w0 = engineWorld({ switches: { 'LTAG/23': 'REQUIRED' }, f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/05'] }],
+    clearance: ['CLEARED', { route: ['KEMER'] }], control: ['HELD', { holder: 'LC' }] } });
   const hs05 = ok(w0, ['LC'], 'f1', 'HS 05', ctx);
   factIs(hs05.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/05' });
   // the probe: CTO off REQUIRED 23 on 05's standing release (the backstop in runway-checks.js)
@@ -186,12 +185,11 @@ test('R1 I1: a runway change after a standing release waits on the new end\'s sw
     no(moved.world, ['LC'], 'f1', 'CTO 23', ctx, 'NOT_RELEASED');
   }
   // at an AUTO end the standing release follows the flight: standing again, for that end
-  const autoCtx = engineCtx({ releaseSwitch: () => 'AUTO' });
   const both = withSwitch(w0, 'LTAG/23', 'AUTO');
-  const hs = ok(both, ['LC'], 'f1', 'HS 05', autoCtx);
-  const lu = ok(hs.world, ['LC'], 'f1', 'LUAW 23', autoCtx);
+  const hs = ok(both, ['LC'], 'f1', 'HS 05', ctx);
+  const lu = ok(hs.world, ['LC'], 'f1', 'LUAW 23', ctx);
   factIs(lu.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/23' });
-  ok(lu.world, ['LC'], 'f1', 'CTO 23', autoCtx);
+  ok(lu.world, ['LC'], 'f1', 'CTO 23', ctx);
 });
 
 // A flight cleared for the ILS 05 at LTAG, `nm` miles from its threshold, the FAF `faf` miles out (null: unknown).

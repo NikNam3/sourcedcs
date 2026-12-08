@@ -15,6 +15,7 @@
 // (stage 2 start-up check, mid review B9). `when` values are code (DES §6.4): a new one is added here.
 
 const { refuse } = require('./refusal.js');
+const { destinationFieldOf } = require('./world-reads.js');
 
 /** when -> its typed word and whether the flight's facts imply it. */
 const WHEN = Object.freeze({
@@ -31,19 +32,23 @@ const hasWhen = (r) => r.when !== undefined && r.when !== null;
 const wordOf = (r) => (hasWhen(r) ? WHEN[r.when]?.word ?? r.when : r.to ?? r.outside);
 const choose = (sel) => refuse('CHOOSE', { candidates: [...new Set(sel.map(wordOf))] });
 
-/** The routes from `from` to the Position or outside agency `to`; a flight adds the routes between Facilities (S2). */
-function routesTo(lookups, from, to, flightId) {
-  return lookups.routes(from, flightId).filter(r => r.to === to || r.outside === to);
+/**
+ * The routes from `from` to the Position or outside agency `to`; a flight adds the routes between Facilities (S2), whose
+ * flow its destination field in `world` decides (world-reads.js destinationFieldOf; mid review R2 M6).
+ */
+function routesTo(lookups, from, to, flight, world) {
+  const destination = flight && world ? destinationFieldOf(world, flight.id, lookups) : null;
+  return lookups.routes(from, flight?.id, destination).filter(r => r.to === to || r.outside === to);
 }
 
 /**
- * @param {{ from: string, to: string, when?: string, flight?: object|null }} q
+ * @param {{ from: string, to: string, when?: string, flight?: object|null, world?: object }} q `world` holds `flight`
  * @param {{ lookups: object }} ctx
  * @returns {{ route: object } | { refusal: 'NO_ROUTE'|'CHOOSE'|'BAD_ARGS' }}
  */
-function pickRoute({ from, to, when, flight = null }, ctx) {
+function pickRoute({ from, to, when, flight = null, world = null }, ctx) {
   if (when !== undefined && !WHENS.includes(when)) return refuse('BAD_ARGS', { detail: `unknown when ${when}` });
-  const all = routesTo(ctx.lookups, from, to, flight?.id);
+  const all = routesTo(ctx.lookups, from, to, flight, world);
   let sel;
   if (when !== undefined) sel = all.filter(r => r.when === when);
   else {

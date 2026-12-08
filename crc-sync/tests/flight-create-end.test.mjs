@@ -102,7 +102,8 @@ test('callsign in use by another ACTIVE flight is CALLSIGN_IN_USE, case-blind; a
 });
 
 test('a create with a beacon another flight holds is CODE_IN_USE, a world posting too; a free or shared one is taken (ADR 0175 §7; Q35)', () => {
-  const ctx = engineCtx({ codeHeldBy: (code) => (code === '4001' ? 'f1' : null) });
+  // f1's beacon is 4001 (engineWorld); world-reads.js codeHeldBy reads the world the create is made in (R2 M6)
+  const ctx = engineCtx();
   const w0 = engineWorld();
   const got = refused(w0, create('CD', { ...VIPER, beacon: '4001' }), ctx, 'CODE_IN_USE');
   assert.equal(got.detail, '4001 is held by f1');

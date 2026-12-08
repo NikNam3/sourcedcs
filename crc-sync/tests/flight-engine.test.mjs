@@ -103,8 +103,8 @@ test('self-coordination: a request to another hat of the session is granted when
 });
 
 test('self-coordination through the system: one session holding the tower and the release owner asks nobody (DES §11; ADR 0174 SELF)', () => {
-  const ctx = engineCtx({ releaseSwitch: () => 'REQUIRED' });
-  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'LC' }], surface: ['TAXIING', { taxiRoute: ['A'] }],
+  const ctx = engineCtx();
+  const w0 = engineWorld({ switches: { 'LTAG/05': 'REQUIRED' }, f1: { control: ['HELD', { holder: 'LC' }], surface: ['TAXIING', { taxiRoute: ['A'] }],
     clearance: ['CLEARED', { asFiled: true }], plan: ['ACTIVE'] } });
   // LC and AP in one session: row 12's release request (from the system, to AP) is granted in the HS item
   const hs = step(w0, entry(w0, ['LC', 'AP'], 'f1', 'surface', 'holdShort', { runwayEnd: 'LTAG/05' }), ctx);

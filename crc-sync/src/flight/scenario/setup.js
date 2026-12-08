@@ -14,7 +14,7 @@
 //            and passed as functions); a key the scenario does not give stays absent (unknown, never a guess).
 // A malformed scenario is a file error and throws.
 
-const { newFlight } = require('../record.js');
+const { newFlight, newPlace } = require('../record.js');
 const { emptyWorld } = require('../engine/world.js');
 const { FLIGHT_FACTS } = require('../facts/index.js');
 const { checkNext } = require('../fact-kit.js');
@@ -54,10 +54,24 @@ function flightOf(spec) {
   return { ...fl, facts };
 }
 
-/** The world of the scenario's flights. */
-function worldOf(flights) {
+const SWITCHES = ['AUTO', 'REQUIRED'];
+
+/** The runway-end places of `ends` ({ [end]: switch }), each with its release switch (run.js head). */
+function runwayEndsOf(world, ends) {
+  if (!isPlain(ends)) fail('runwayEnds is { [runwayEnd]: "AUTO" | "REQUIRED" }');
+  for (const [end, sw] of Object.entries(ends)) {
+    if (!SWITCHES.includes(sw)) fail(`runwayEnds ${end}: ${JSON.stringify(sw)} is not AUTO or REQUIRED`);
+    const place = newPlace({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch'] });
+    place.facts.releaseSwitch.state = sw;
+    world.places[end] = place;
+  }
+}
+
+/** The world of the scenario's flights and runway ends. */
+function worldOf(flights, ends = {}) {
   if (!Array.isArray(flights) || flights.length === 0) fail('flights is a non-empty list');
   const world = emptyWorld();
+  runwayEndsOf(world, ends);
   for (const spec of flights) {
     if (Object.hasOwn(world.flights, spec.id)) fail(`flight ${spec.id} twice`);
     world.flights[spec.id] = flightOf(spec);

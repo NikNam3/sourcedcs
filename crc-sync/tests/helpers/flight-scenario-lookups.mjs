@@ -1,9 +1,10 @@
 // The Lookups of a scenario file (STATE-MODEL-PLAN-S1 Task 16; questions.md Q30): `facility` names a fixture, and the
 // scenario's `fixture` object holds data overrides of it (JSON cannot hold functions). Facilities:
 //   incirlik-example   tests/helpers/flight-lookups.mjs fixtureLookups (DES §6.4)
+// The release switch is the world's, not the fixture's: the scenario's `runwayEnds` (scenario/run.js; R2 M6).
 // Overrides (an unknown key throws):
-//   releaseSwitch   { [runwayEnd]: 'AUTO'|'REQUIRED' }     towered        { [fieldId]: boolean }
-//   departureField  { [flightId]: fieldId }                planTarget     { [flightId]: positionId }
+//   filedDeparture  { [flightId]: fieldId } (the filed plan's departure aerodrome, the late-bound plan reader)
+//   towered         { [fieldId]: boolean }                 planTarget     { [flightId]: positionId }
 //   staffed         { [positionId]: boolean }              inAirspace     { [flightId]: [positionId] }
 //   roles           { [positionId]: '<ROLES key>' }        added to the facility's Positions (ROLES.<key>)
 //   extraRoutes     [Route]                                added to the facility's transfers (H213 outside agencies)
@@ -16,8 +17,7 @@ const require = createRequire(import.meta.url);
 const { ROLES } = require('../../src/efsp/authority/roles.js');
 const { DAY } = require('../../src/flight/scenario/clock.js');
 
-const KEYS = ['releaseSwitch', 'towered', 'departureField', 'planTarget', 'staffed', 'inAirspace', 'roles', 'extraRoutes',
-  'fixes', 'daylight'];
+const KEYS = ['filedDeparture', 'towered', 'planTarget', 'staffed', 'inAirspace', 'roles', 'extraRoutes', 'fixes', 'daylight'];
 
 /** A member that answers the map's value for its key, else the base member's answer. */
 const mapped = (map, base) => (key, ...rest) => (Object.hasOwn(map, key) ? map[key] : base(key, ...rest));
@@ -49,8 +49,11 @@ function incirlik(fixture) {
   }
   const base = fixtureLookups({ roles, fixes: fixture.fixes ?? [] });
   const over = {};
-  for (const key of ['releaseSwitch', 'towered', 'departureField', 'planTarget', 'staffed']) {
+  for (const key of ['towered', 'planTarget', 'staffed']) {
     if (fixture[key] !== undefined) over[key] = mapped(fixture[key], base[key]);
+  }
+  if (fixture.filedDeparture) {
+    over.filedPlan = (id) => (Object.hasOwn(fixture.filedDeparture, id) ? { departure: fixture.filedDeparture[id], destination: null } : null);
   }
   if (fixture.inAirspace) over.inAirspace = (flightId, positionId) => (fixture.inAirspace[flightId] ?? []).includes(positionId);
   if (fixture.extraRoutes) {

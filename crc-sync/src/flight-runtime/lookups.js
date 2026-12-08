@@ -2,32 +2,32 @@
 
 // The real Lookups (STATE-MODEL-PLAN-S2 Task 8; the S2 handoff's table; questions.md Q16, Q26, Q30, Q32, Q35): every
 // question the flight machines ask, answered from the facility directory, the position stores, the radar picture
-// through the track view, the airspace registry, the point index and the world the lookups are bound to.
-// `createLookups(deps)` answers `(world) => Lookups`. Every lookup of an unknown id answers null, [] or false.
+// through the track view, the airspace registry and the point index. They answer only for what is outside the world
+// (mid review R2 M6): a read of the world the machines hold is src/flight/world-reads.js, over the world the caller
+// passes. `createLookups(deps)` answers `(world) => Lookups`; the bound world is read only for a flight's track binding
+// (`bindings.track`, which only the world's bind items change) and handed to the late-bound plan readers. Every lookup
+// of an unknown id answers null, [] or false.
 //
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
 //   movementAreaOwner releaseOwner luawRules   the directory (facility files)
 //   staffed(pos)            staffing.js
 //   isFix(name)             a mission nav point or a ROUTE fix of the point index (route-geometry.js); not an airport
-//   routes(from, flightId)  the file's transfers, then with a flight and its track the cross-Facility routes by the next
-//                           airspace (receivers.js, S2); the areas reader drops `jurisdictionAt`'s fallback (Q30)
-//   departureField(id)      the surface's field (surface-field.js: the end on the ground, else departedFrom, Q26), else
-//                           the filed plan's departure aerodrome when it is a directory field
-//   destinationField(id)    the clearance's limit, else its destination, the first that is a directory field; else the
-//                           filed plan's destination when it is one (receivers.js `flow`, Task 7)
+//   routes(from, flightId, destinationField)  the file's transfers, then with a flight and its track the cross-Facility
+//                           routes by the next airspace (receivers.js, S2), their flow by `destinationField` (the
+//                           caller's world-reads.js destinationFieldOf; null: unknown); the areas reader drops
+//                           `jurisdictionAt`'s fallback (Q30)
 //   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
-//   releaseSwitch(end)      the world's place fact `places[end].facts.releaseSwitch.state`
+//   filedPlan(id)           filedPlanOf (late-bound): the filed plan's `{ departure, destination }`, null without one
 //   daylight(field, now)    sun.js at the field's first runway threshold, mission time
 //   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
 //                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes`: the fallback Facility's answer is no area (Q30, R2 M8)
-//   codeHeldBy(code)        the ACTIVE flight whose bound code (`clearance.values.code ?? beacon`) it is; a shared code
-//                           is nobody's (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35)
+//   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
+//                           read by world-reads.js codeHeldBy
 
 const { daylight: sunDaylight } = require('../flight/sun.js');
 const { crossFacilityRoutes } = require('../flight/receivers.js');
-const { surfaceDepartureField } = require('../flight/facts/surface-field.js');
 const { isSharedCode } = require('../efsp/us-special-codes.js');
 const { createStaffing } = require('./staffing.js');
 const { fixAt } = require('./track-geometry.js');
@@ -56,11 +56,9 @@ function createLookups(deps) {
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const staffing = createStaffing({ directory: D, positionStores });
   const areas = areasOf(airspaces);
-  const isField = (f) => typeof f === 'string' && D.towered(f) !== null;
 
   return (world) => {
     const flight = (id) => own(world.flights, id);
-    const filed = (id) => filedPlanOf(id, world) ?? null;
 
     function track(id) {
       const trackId = flight(id)?.bindings?.track;
@@ -69,26 +67,12 @@ function createLookups(deps) {
       return trackStore.get(trackId) ? trackView.viewOf(trackId) ?? null : null;
     }
 
-    function departureField(id) {
-      const f = flight(id);
-      if (!f) return null;
-      const dep = filed(id)?.departure;
-      return surfaceDepartureField(f.facts.surface, D) ?? (isField(dep) ? dep : null);
-    }
-
-    function destinationField(id) {
-      const f = flight(id);
-      if (!f) return null;
-      const v = f.facts.clearance?.values ?? {};
-      return [v.limit, v.destination, filed(id)?.destination].find(isField) ?? null;
-    }
-
-    function routes(from, flightId) {
+    function routes(from, flightId, destinationField = null) {
       const mine = D.transfersFrom(from);
       const t = flightId === undefined || flightId === null ? null : track(flightId);
       if (!t) return mine;
       return [...mine, ...crossFacilityRoutes({ from, fromFacility: D.facilityOf(from), track: t, areas,
-        outboundOf: D.outboundOf, inboundOf: D.inboundOf, destinationField: destinationField(flightId),
+        outboundOf: D.outboundOf, inboundOf: D.inboundOf, destinationField,
         fieldsOfFacility: D.fieldsOfFacility })];
     }
 
@@ -101,13 +85,6 @@ function createLookups(deps) {
     function inAirspace(id, pos) {
       const t = track(id);
       return !!t && areas.areaAt({ lat: t.lat, lon: t.lon, altFt: t.altFt }).some(a => a.ownerPositionIds.includes(pos));
-    }
-
-    function codeHeldBy(code) {
-      if (typeof code !== 'string' || !code || isSharedCode(code)) return null;
-      const holder = Object.values(world.flights).find(f => f.life.state === 'ACTIVE'
-        && (f.facts.clearance?.values?.code ?? f.beacon) === code);
-      return holder ? holder.id : null;
     }
 
     return {
@@ -127,14 +104,12 @@ function createLookups(deps) {
       movementAreaOwner: D.movementAreaOwner,
       releaseOwner: D.releaseOwner,
       luawRules: D.luawRules,
-      departureField,
-      destinationField,
       planTarget: (id) => (flight(id) ? planTargetOf(id, world) ?? null : null),
-      releaseSwitch: (end) => own(world.places, end)?.facts?.releaseSwitch?.state ?? null,
+      filedPlan: (id) => filedPlanOf(id, world) ?? null,
       daylight,
       track,
       inAirspace,
-      codeHeldBy,
+      isSharedCode,
     };
   };
 }

@@ -1,6 +1,6 @@
 // The flight store's test kit (STATE-MODEL-PLAN-S2 Task 9): a temp state directory, the Incirlik (and Center) facility
-// directory from tests/fixtures/facility-s2, the fixture Lookups over the store's world (releaseSwitch reads the
-// world's place fact; staffed reads a set the test changes), a mission clock and a wall clock the test moves, a log that
+// directory from tests/fixtures/facility-s2, the fixture Lookups (staffed reads a set the test changes; the release
+// switch is the world's place fact, world-reads.js), a mission clock and a wall clock the test moves, a log that
 // records, and a real CodeAllocator. `roles` replaces the fixture's Position -> role map (fixtureLookups' `roles`).
 // `make()` builds a store over the same files, so a second call is a restart.
 import fs from 'node:fs';
@@ -30,8 +30,7 @@ export function storeKit({ directory = directoryOf(), now = 1000, wall = 1_000_0
   const logs = [];
   const log = { warn: (m, d) => logs.push(['warn', m, d]), error: (m, d) => logs.push(['error', m, d]), info: () => {} };
   const codeAllocator = new CodeAllocator({ clock: { now: () => t.wall } });
-  const lookupsFor = (world) => fixtureLookups({ world, ...(roles ? { roles } : {}), staffed: (p) => staffed.has(p),
-    releaseSwitch: (end) => world.places[end]?.facts.releaseSwitch?.state ?? null });
+  const lookupsFor = () => fixtureLookups({ ...(roles ? { roles } : {}), staffed: (p) => staffed.has(p) });
   const kit = {
     dir, env, t, staffed, logs, codeAllocator, directory,
     files: { world: path.join(dir, 'flight-world.json'), history: path.join(dir, 'flight-history.jsonl'), archive: path.join(dir, 'flight-archive') },

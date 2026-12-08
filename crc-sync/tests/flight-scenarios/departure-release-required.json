@@ -4,7 +4,8 @@
   "cites": ["DES §11", "TBL 2-3-11", "H214", "H205", "3-7-2", "4-3-4 b", "H202", "4-3-4 b 2", "3-9-4", "4-3-4 f", "4-3-4 f note"],
   "facility": "incirlik-example",
   "now": "12:00:00",
-  "fixture": { "departureField": { "F1": "LTAG", "F2": "LTAG" }, "releaseSwitch": { "LTAG/05": "REQUIRED" } },
+  "fixture": { "filedDeparture": { "F1": "LTAG", "F2": "LTAG" } },
+  "runwayEnds": { "LTAG/05": "REQUIRED", "LTAG/23": "AUTO" },
   "flights": [
     { "id": "F1", "callsign": "VIPER21", "aircraft": { "type": "F16", "wake": "L", "military": true },
       "rules": "IFR", "control": "CD", "surface": "PARKED" },

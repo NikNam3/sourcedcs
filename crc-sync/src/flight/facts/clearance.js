@@ -29,6 +29,7 @@ const { keysProblem, oneOfOrNull, textOrNull, numberOrNull, firstProblem } = req
 const A = require('./clearance-args.js');
 const { GROUND } = require('./surface-values.js');
 const { subjectFact, subjectTrack } = require('../read-subject.js');
+const { codeHeldBy, departureFieldOf } = require('../world-reads.js');
 
 const STATES = ['NONE', 'CLEARED', 'HOLD_FOR_RELEASE', 'RELEASED', 'VOID_PASSED'];
 const KEYS = ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt',
@@ -39,9 +40,9 @@ const RELEASES = ['REL', 'HFR'];
 
 const notFrom = (fact, states, kind) => (states.includes(fact.state) ? null : refuse('BAD_TRANSITION', { detail: `${kind} from ${fact.state}` }));
 
-/** The departure field is towered (Q13: null means untowered). */
+/** The departure field (world-reads.js, over the world the transition sees) is towered (Q13: null means untowered). */
 function towered(ctx) {
-  const field = ctx.lookups.departureField(ctx.subjectId);
+  const field = departureFieldOf(ctx.world, ctx.subjectId, ctx.lookups);
   return field !== null && field !== undefined && ctx.lookups.towered(field) === true;
 }
 
@@ -73,12 +74,13 @@ function releaseProblem(args, ctx) {
 }
 
 /**
- * The typed code is held by another ACTIVE flight (ADR 0175 §7, CODE_IN_USE; questions.md Q35). `codeHeldBy` answers
- * the holder of a bound code and null for a shared code, which no flight holds (us-special-codes.js SHARED_CODES).
+ * The typed code is held by another ACTIVE flight (ADR 0175 §7, CODE_IN_USE; questions.md Q35). world-reads.js
+ * `codeHeldBy` answers the holder of a bound code and null for a shared code, which no flight holds
+ * (`lookups.isSharedCode`, us-special-codes.js SHARED_CODES).
  */
 function codeProblem(code, ctx) {
   if (code === undefined) return null;
-  const holder = ctx.lookups.codeHeldBy(code);
+  const holder = codeHeldBy(ctx.world, code, ctx.lookups);
   return holder === null || holder === ctx.subjectId ? null : refuse('CODE_IN_USE', { detail: `${code} is held by ${holder}` });
 }
 

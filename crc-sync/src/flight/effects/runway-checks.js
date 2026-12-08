@@ -44,6 +44,7 @@
 
 const { refuse } = require('../refusal.js');
 const { ROLES } = require('../../efsp/authority/roles.js');
+const { releaseSwitchOf } = require('../world-reads.js');
 
 const KINDS = ['luaw', 'land', 'takeoff'];
 
@@ -98,13 +99,13 @@ function checkLand(args, ends, world, ctx) {
 const UNRELEASED = ['HOLD_FOR_RELEASE', 'VOID_PASSED'];
 
 /** Why the flight's own clearance does not let it depart from `end` now, or null. */
-function releaseProblem(own, end, field, ctx) {
+function releaseProblem(own, end, field, world, ctx) {
   if (!own) return null;
   if (UNRELEASED.includes(own.state)) return `clearance ${own.state} (P/CG HOLD FOR RELEASE, 4-3-4 f)`;
   const v = own.values;
   if (own.state === 'RELEASED' && v.releaseAt !== null && ctx.now < v.releaseAt) return 'before the release time (4-3-4 c)';
   if (own.state === 'RELEASED' && v.voidAt !== null && ctx.now >= v.voidAt) return 'the void time has passed (4-3-4 f)';
-  const required = ctx.lookups.towered(field) === true && ctx.lookups.releaseSwitch(end) === 'REQUIRED';
+  const required = ctx.lookups.towered(field) === true && releaseSwitchOf(world, end) === 'REQUIRED';
   if (own.state === 'CLEARED' && required) return `cleared, never released: ${end} needs a release (H202, 4-3-4 b)`;
   if (own.state === 'RELEASED' && v.standing === true && v.runwayEnd !== end && required) {
     return `the standing release is ${v.runwayEnd}'s: ${end} needs a release (H202, 4-3-4 b)`;
@@ -114,7 +115,7 @@ function releaseProblem(own, end, field, ctx) {
 
 function checkTakeoff(end, field, ends, world, ctx) {
   const own = Object.hasOwn(world.flights, ctx.subjectId) ? world.flights[ctx.subjectId].facts.clearance : undefined;
-  const unreleased = releaseProblem(own, end, field, ctx);
+  const unreleased = releaseProblem(own, end, field, world, ctx);
   if (unreleased) return refuse('NOT_RELEASED', { detail: unreleased });
   const over = onRunway(world, ctx.subjectId, ends, ['CLEARED_TO_LAND'], restricted);
   return over.length > 0 ? refuse('LOW_APPROACH_OVER_LUAW', { detail: `${names(over)} (3-10-10)` }) : null;

@@ -34,6 +34,7 @@ const { settle } = require('./settle.js');
 const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase, compareIds } = require('../requests.js');
 const { callsignHolder } = require('./callsigns.js');
+const { codeHeldBy } = require('../world-reads.js');
 
 const VERSIONED = ['fact', 'relation'];
 
@@ -70,7 +71,7 @@ const codeSubjects = (item) => [...new Set(item.changes.filter(c => (c.ref.type 
 
 /**
  * An ACTIVE flight in `next` (the world as the undo wrote it) bound to a code (`clearance.values.code ?? beacon`,
- * questions.md Q35) that another flight holds now (`ctx.lookups.codeHeldBy` over `world`), as a detail, or null
+ * questions.md Q35) that another flight holds now (world-reads.js `codeHeldBy` over `world`), as a detail, or null
  * (ADR 0175 §7: two flights never bind one code; the code twin of Q14; mid review R2 I2).
  */
 function codeTaken(world, next, item, ctx) {
@@ -78,7 +79,7 @@ function codeTaken(world, next, item, ctx) {
     const fl = next.flights[id];
     if (!fl || fl.life.state !== 'ACTIVE') continue;
     const code = fl.facts.clearance?.values?.code ?? fl.beacon;
-    const holder = code ? ctx.lookups.codeHeldBy(code) : null;
+    const holder = code ? codeHeldBy(world, code, ctx.lookups) : null;
     if (holder !== null && holder !== id) return `${world.flights[holder]?.callsign ?? holder} holds ${code} now`;
   }
   return null;

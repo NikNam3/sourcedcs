@@ -5,9 +5,12 @@
 // questions.md Q29, Q30). Pure: the engine is driven with one ctx `{ now, nextId, lookups }`, the clock moves only by
 // the steps' `at`, and the track is the scenario's own table (setup.js).
 //
-// Scenario  { name, cites: [...], facility, date?, now, fixture?, flights: [...], track?, steps: [...], note? }
+// Scenario  { name, cites: [...], facility, date?, now, fixture?, runwayEnds?, flights: [...], track?, steps: [...],
+//           note? }
 //           `facility` and `fixture` are the caller's: it builds `lookups` from them (the tests: fixtureLookups and the
-//           data overrides of Q30). `now` and every `at` are Zulu times of day on `date` (clock.js).
+//           data overrides of Q30). `runwayEnds` { [end]: 'AUTO'|'REQUIRED' } are the world's runway-end places with
+//           their release switch (the store makes one per end, store/places.js; world-reads.js reads it, R2 M6). `now`
+//           and every `at` are Zulu times of day on `date` (clock.js).
 // Step      `cite` (required; one of the scenario's cites), `note?`, `label?`, `pending?: reason`, then in this order:
 //   at                 the clock moves to it (never back)
 //   track              { [flightId]: {...} | null } merged into the fake track
@@ -35,7 +38,7 @@ const { dayStart, instant } = require('./clock.js');
 const { worldOf, mergeTrack, lookupsWith } = require('./setup.js');
 const { matchExpect, matchRefusal } = require('./expect.js');
 
-const TOP_KEYS = ['name', 'cites', 'facility', 'date', 'now', 'fixture', 'flights', 'track', 'steps', 'note'];
+const TOP_KEYS = ['name', 'cites', 'facility', 'date', 'now', 'fixture', 'runwayEnds', 'flights', 'track', 'steps', 'note'];
 const STEP_KEYS = ['cite', 'note', 'label', 'pending', 'at', 'track', 'as', 'on', 'enter', 'basedOnVersion', 'answer',
   'request', 'args', 'event', 'undo', 'refuse', 'expect'];
 const ACTIONS = ['enter', 'answer', 'event', 'undo'];
@@ -133,7 +136,7 @@ function runScenario(scenario, lookups) {
   if (!Array.isArray(scenario.cites) || scenario.cites.length === 0) fail('cites is a non-empty list');
   if (!Array.isArray(scenario.steps)) fail('steps is a list');
   const start = dayStart(scenario.date);
-  const world0 = worldOf(scenario.flights);
+  const world0 = worldOf(scenario.flights, scenario.runwayEnds);
   let n = FIRST_ID;
   const s = { world: world0, tracks: {}, now: instant(scenario.now, start), items: [], labels: {} };
   s.tracks = mergeTrack(s.tracks, scenario.track ?? {}, s.world);
