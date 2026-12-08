@@ -510,32 +510,47 @@ Start-up stops, naming the file, on each of these:
 - **a `state/alerting.json` layer** is still read; its `conformance`, `airspaceEntry`, `tofiRegime` and `handoff`
   sections stay in the shipped file, unread until stage 4.
 
-The switch-over: the running crc-sync writes `efsp-board.json` on every change, so stop it first.
+The switch-over: the running crc-sync writes `efsp-board.json` on every change, so it is stopped and split only
+once the release's Deploy run is waiting for approval ("Approving a deploy"). **crc-sync is down from step 3 until you
+approve that run** and its deploy recreates crc-sync: a few minutes if you approve right after the split. Do it when
+nobody is controlling.
 
-1. Right before the tag, stop crc-sync and split the Board's non-flight parts (the airspace registry and its edits,
-   the beacon code cursor, each ON_REQ runway end as a REQUIRED release switch) into `efsp-stores.json` and a fresh
-   `flight-world.json`. Flights, Strips, requests and old release requests are not carried (H201's fresh start):
+`split-board` loads the facility files the new crc-sync would load, `state/` copies included: an old-format
+`state/efsp-facility-*.json` makes it refuse ("old facility format") before anything is split, so correct or delete
+the facility copies (list above) first.
+
+1. Merge to `main`. Its `crc-sync-docker.yml` build starts a Deploy run that waits for approval: do not approve it
+   (the gate would hold crc-sync anyway, protocol 11 against the published 10). The old crc-sync keeps running.
+2. Tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate"). Wait until the release run is green
+   (both installers published, `verify-published`) and the `crc-sync-docker.yml` run it dispatches has built: its
+   Deploy run is now "Waiting" (it replaces the one from step 1, same concurrency group). That build is from the same
+   `main` commit, so its image is the same `sha-<7>`.
+3. Stop crc-sync and split the Board's non-flight parts (the airspace registry and its edits, the beacon code cursor,
+   each ON_REQ runway end as a REQUIRED release switch) into `efsp-stores.json` and a fresh `flight-world.json`.
+   Flights, Strips, requests and old release requests are not carried (H201's fresh start):
    ```bash
    cd /opt/sourcedcs/infra
    docker compose stop crc-sync
    VOL="$(docker volume ls -q | grep crc-sync-state)"
-   NEW=ghcr.io/niknam3/sourcedcs/crc-sync:sha-<short commit of the release>   # the image main's merge built
+   NEW=ghcr.io/niknam3/sourcedcs/crc-sync:sha-<short commit of the tagged release>   # the image the Deploy run will start
    docker pull "$NEW"
    docker run --rm -v "$VOL":/app/state "$NEW" node tools/split-board.js /app/state
    ```
    It must be the new image (its `tools/split-board.js` and its shipped facility files). It refuses when either target
-   exists, when `efsp-board.json` is missing, or when an old release mode names a place the facility files do not have;
-   nothing is half written, and the old file is never touched.
-2. Keep the old Board for reference, then delete it:
+   exists, when `efsp-board.json` is missing, or when an old release mode names a place the facility files do not have
+   ("release mode at <id>, which is no runway end of the facility files": remove that key from `releases.modes` in
+   `efsp-board.json` and run it again); nothing is half written, and the old file is never touched.
+4. Keep the old Board for reference, then delete it:
    ```bash
    docker run --rm -v "$VOL":/s alpine sh -c 'cp /s/efsp-board.json /s/efsp-board.json.pre-0177 && rm /s/efsp-board.json'
    ```
    (`efsp-board.json.pre-0177` is not read by anything.)
-3. Tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate"). The deploy starts the new crc-sync on
-   the split files. Never `docker compose up -d` by hand. If the gate holds crc-sync, it stays stopped: the old image
-   cannot read the split files, so restore `efsp-board.json.pre-0177` as `efsp-board.json` and delete the two new
-   files before `docker compose start crc-sync`.
-- **Check after the release:** the AIRSPACE panel shows the areas as before, SYRIA-CENTER among them;
+5. Approve the waiting Deploy run ("Approving a deploy"). Its deploy starts the new crc-sync on the split files. Never
+   `docker compose up -d` by hand. If the gate holds crc-sync, it stays stopped: the old image cannot read the split
+   files, so restore `efsp-board.json.pre-0177` as `efsp-board.json` and delete the two new files before
+   `docker compose start crc-sync`.
+- **Check after the release:** the AIRSPACE panel's JURISDICTION section shows LTAG-CZ, LTAG-RAPCON and
+  SYRIA-CENTER, and nothing owned by CARRIER or TACTICAL (Facilities H204 removed); the other areas are as before;
   `state/flight-world.json` exists and its `places` hold `REQUIRED` for each end that was ON REQ; the log shows no
   start-up refusal. crc-desktop shows no flight strips until the stage-3 client.
 
