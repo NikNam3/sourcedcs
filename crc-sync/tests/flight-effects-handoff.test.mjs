@@ -235,6 +235,16 @@ test('row 19: a join ends the members\' own records, linked to the lead (DES §1
   ['DES §11 (guard, Q28)', '19', 'a member already ended', { ended: ['f3'], relations: [formation('JOINED', ['f2', 'f3'])] },
     { relation: 'formation', relationId: 'x1', kind: 'join', args: { members: ['f2', 'f3'], type: 'STANDARD' }, from: null, hat: 'AP' },
     [{ life: { subjectId: 'f2', state: 'ENDED', reason: 'JOINED', lead: 'f1' } }]],
+  ['2-1-13 a (one flight on the lead\'s plan); local (DES §5.1: the member\'s record ends, ATC no longer holds its plan)', '19',
+    'members with open plans', { f2: { plan: ['ACTIVE', { planRef: 'dd1801/2' }] }, f3: { plan: ['AWAITING_CANCEL', { planRef: 'dd1801/3', arrivalAt: 900 }] },
+      relations: [formation('JOINED', ['f2', 'f3'])] },
+    { relation: 'formation', relationId: 'x1', kind: 'join', args: { members: ['f2', 'f3'], type: 'STANDARD' }, from: null, hat: 'AP' },
+    [eff('plan', 'close', {}, 'f2'), { life: { subjectId: 'f2', state: 'ENDED', reason: 'JOINED', lead: 'f1' } },
+      eff('plan', 'close', {}, 'f3'), { life: { subjectId: 'f3', state: 'ENDED', reason: 'JOINED', lead: 'f1' } }]],
+  ['local (a FILED plan is the pilot\'s to delete on the web, AIM 5-1-15)', '19', 'a member with a FILED plan',
+    { f2: { plan: ['FILED', { planRef: 'dd1801/2' }] }, relations: [formation('JOINED', ['f2'])] },
+    { relation: 'formation', relationId: 'x1', kind: 'join', args: { members: ['f2'], type: 'STANDARD' }, from: null, hat: 'AP' },
+    [{ life: { subjectId: 'f2', state: 'ENDED', reason: 'JOINED', lead: 'f1' } }]],
 ]));
 
 test('row 20: a split makes the leaving elements\' records again (DES §11, Q24)', (t) => effectsTable(t, [

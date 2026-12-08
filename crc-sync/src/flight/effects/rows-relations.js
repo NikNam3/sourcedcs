@@ -6,7 +6,9 @@
 //   18  an IFR participant authorised in an area is cleared IN AREA (M3: the step into AUTHORISED, the direct record too);
 //       a TRANSIT keeps its route through the area (9-3-4: it complies with the using agency's instructions; DES §5.10
 //       "needed now for IFR participants"; final review 2 #11)
-//   19  a join ends the members' own records, reason JOINED, linked to the lead (DES §11)
+//   19  a join ends the members' own records, reason JOINED, linked to the lead (DES §11), and closes a member's ACTIVE
+//       or AWAITING_CANCEL plan first, in the same item (2-1-13 a: the formation is one flight on the lead's plan; local,
+//       DES §5.1, as engine/end.js closes it; a FILED plan stays the pilot's to delete)
 //   20  a split makes the leaving members' records again (`create`; split-record.js builds them, Q24)
 //   22  an area going cold ends its open participations (M2)
 //   32  a follow instruction ends when the follower or its traffic lands (3-8-1: the sequence is complete; local, follow.js;
@@ -14,6 +16,10 @@
 
 const { stateOf, factOf, factChange, relationChange, input, relationInput, partyWith, firstFlight, relationsWhere, flightOf,
   row } = require('./kit.js');
+
+/** A member's plan ATC holds, which the join closes (row 19). */
+const OPEN_PLAN = Object.freeze(['ACTIVE', 'AWAITING_CANCEL']);
+const CLOSE_CITE = '2-1-13 a (the formation is one flight on the lead\'s plan); local (DES §5.1: the member\'s record ends)';
 
 module.exports = [
   row('18', '9-3-1; DES §5.10; M3', (c, world) => {
@@ -32,7 +38,8 @@ module.exports = [
     const lead = partyWith(c.to, 'lead')?.flightId;
     return c.to.values.members.map(m => m.flightId)
       .filter(id => flightOf(world, id)?.life?.state === 'ACTIVE')
-      .map(id => ({ life: { subjectId: id, state: 'ENDED', reason: 'JOINED', lead } }));
+      .flatMap(id => [...(OPEN_PLAN.includes(stateOf(world, id, 'plan')) ? [{ cite: CLOSE_CITE, ...input(id, 'plan', 'close') }] : []),
+        { life: { subjectId: id, state: 'ENDED', reason: 'JOINED', lead } }]);
   }),
 
   row('20', 'DES §11; Q24', (c) => {

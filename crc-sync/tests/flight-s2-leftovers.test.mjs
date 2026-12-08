@@ -273,6 +273,16 @@ test('S8: the element leaves with its own code, and its callsign stays live whil
   no(dup, ['AP'], 'f1', 'SPLIT CSF2', ctx, 'CALLSIGN_IN_USE', { heldBy: 'f3' });
 });
 
+test('a join closes a member\'s ACTIVE plan in the same item; the lead\'s stays (2-1-13 a; local, DES §5.1)', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], plan: ['ACTIVE', { planRef: 'dd1801/1' }] },
+    f2: { control: ['HELD', { holder: 'AP' }], plan: ['ACTIVE', { planRef: 'dd1801/2' }] } });
+  const join = ok(w0, ['AP'], 'f1', 'FORM CSF2', ctx);
+  factIs(join.world, 'f2', 'plan', 'CLOSED', { planRef: 'dd1801/2' });
+  factIs(join.world, 'f1', 'plan', 'ACTIVE', { planRef: 'dd1801/1' });
+  assert.equal(join.world.flights.f2.life.reason, 'JOINED');
+});
+
 test('CHOOSE is answerable: a leading @field picks the field (Q5; Q4 rule 3)', () => {
   const both = (id) => (id === 'PAR_TWR' ? ['LTAG', 'LTAN'] : ['LTAG']);
   const ctx = twoFieldCtx({ fieldsOf: both });
