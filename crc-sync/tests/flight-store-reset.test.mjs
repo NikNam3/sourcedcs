@@ -24,7 +24,7 @@ test('mission reset (S6; Review Focus 5)', () => {
   ok(store, entry(store, 'AP', 'LTAG/05', 'releaseSwitch', 'set', { mode: 'REQUIRED' }));
   store.bind(f, { track: 't7' });
   store.view('CENTER', g, { dismissed: true });
-  store.outbox.add({ planId: '17', op: 'status', status: 'active' });
+  store.outbox.add({ planId: '17', status: 'active', at: 1_000_000 });
   store.planLinks.set('17', { flightId: f, noted: null, acked: null, rerouted: false, consumed: false });
   store.planLinks.set('18', { flightId: g, noted: null, acked: null, rerouted: false, consumed: false });
   const old = store.world();

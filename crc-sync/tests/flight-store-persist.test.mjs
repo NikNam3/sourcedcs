@@ -22,7 +22,7 @@ function busyStore(kit) {
   ok(store, entry(store, 'AP', 'LTAG/23', 'releaseSwitch', 'set', { mode: 'REQUIRED' }));
   store.bind(f, { track: 't7' });
   store.view('INCIRLIK', f, { order: 2, colour: 'amber' });
-  store.outbox.add({ planId: '17', op: 'status', status: 'active' });
+  store.outbox.add({ planId: '17', status: 'active', at: 1_000_000 });
   store.planLinks.set('17', { flightId: f, noted: null, acked: null, rerouted: false, consumed: false });
   return { store, f };
 }
@@ -59,6 +59,9 @@ const CASES = [
   ['an id at or above ids.next', (j) => { j.ids.next = 2; }, /at or above ids.next 2/],
   ['a request on a subject the file lacks', (j) => { j.requests[0].subjectId = 'f900'; }, /subject f900 is not a record/],
   ['a view mark of an unknown Facility', (j, f) => { j.views.NOWHERE = { [f]: { order: 1 } }; }, /views name the Facility NOWHERE/],
+  ['an outbox entry with a stray key (Task 11)', (j) => { j.outbox[0].op = 'status'; }, /outbox\[0\] o\d+: unknown key op/],
+  ['an outbox entry of an unknown status', (j) => { j.outbox[0].status = 'ACTIVE'; }, /outbox\[0\] o\d+: status "ACTIVE" is not one of active closed cancelled purged/],
+  ['an outbox entry without a plan id', (j) => { j.outbox[0].planId = 17; }, /outbox\[0\] o\d+: planId is a SOT plan id/],
   ['a bad plan link', (j) => { j.planLinks['17'].consumed = 'yes'; }, /planLinks.17: rerouted and consumed are booleans/],
   ['items out of order', (j) => { j.items.reverse(); }, /items\[1\] h\d+: not after h\d+ \(items are oldest first\)/],
   ['a cause of no shape', (j) => { j.items[0].cause = { subjectId: j.items[0].cause.subjectId, kind: 'maintain' }; },
