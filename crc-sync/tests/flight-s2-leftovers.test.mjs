@@ -90,6 +90,34 @@ test('S11: the named runway decides the writer for every runway kind (Q4 rules 1
   ok(w0, ['PAR_TWR'], 'f2', 'CONT LTAN/23', ctx);
 });
 
+test('S11 binds a taxiing or parked flight too: its field is the end\'s, the hold-short list\'s, the plan\'s (R1 I2; 3-9-4)', () => {
+  const ctx = twoFieldCtx({ departureField: (id) => (id === 'f2' ? 'LTAG' : null) });
+  const taxiing = ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }];
+  const w0 = engineWorld({ f1: { surface: taxiing, control: ['HELD', { holder: 'LC' }] },
+    f2: { surface: ['PARKED'], control: ['HELD', { holder: 'GC' }] } });
+  // the probe: LTAN's tower lines up (or clears off) its own runway a flight taxiing at LTAG
+  no(w0, ['PAR_TWR'], 'f1', 'LUAW LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['PAR_TWR'], 'f1', 'CTO LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['LC'], 'f1', 'LUAW LTAN/05', ctx, 'BAD_ARGS');
+  // a bare token is the field the flight is at, not the hat's: LTAG/05, which is LC's runway
+  no(w0, ['PAR_TWR'], 'f1', 'LUAW 05', ctx, 'NOT_WRITER', { by: 'LC' });
+  factIs(ok(w0, ['LC'], 'f1', 'LUAW 05', ctx).world, 'f1', 'surface', 'LUAW', { runwayEnd: 'LTAG/05' });
+  // a parked flight is at its departure field (Q26): LTAN's tower does not taxi it to LTAN's runway
+  no(w0, ['PAR_TWR'], 'f2', 'TX @LTAN A HS LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['GC'], 'f2', 'TX A HS LTAN/05', ctx, 'BAD_ARGS');
+  factIs(ok(w0, ['GC'], 'f2', 'TX A HS 23', ctx).world, 'f2', 'surface', 'TAXIING', { holdShort: ['LTAG/23'] });
+});
+
+test('M7c: the world\'s airborne off no runway end keeps the field the flight was at (R1 I2; Q26)', () => {
+  const ctx = engineCtx({ departureField: (id) => (id === 'f2' ? 'LTAG' : null) });
+  const w0 = engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }] }, f2: { surface: ['PARKED'] },
+    f3: { surface: ['TAXIING', { taxiRoute: ['A'], afterLanding: true }] } });
+  factIs(step(w0, event('f1', 'surface', 'airborne'), ctx).world, 'f1', 'surface', 'AIRBORNE', { departedFrom: 'LTAG' });
+  factIs(step(w0, event('f2', 'surface', 'airborne'), ctx).world, 'f2', 'surface', 'AIRBORNE', { departedFrom: 'LTAG' });
+  // in from a landing, with no end and no hold-short list: the field is not known (never the plan's departure field)
+  factIs(step(w0, event('f3', 'surface', 'airborne'), ctx).world, 'f3', 'surface', 'AIRBORNE', { departedFrom: null });
+});
+
 test('S12: switch to REQUIRED takes the standing release back and asks the owner (4-3-4 b; H202; Q1, Q2)', () => {
   const ctx = engineCtx();
   const w0 = withSwitch(engineWorld({

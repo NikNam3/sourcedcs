@@ -286,3 +286,18 @@ test('departureField\'s surface half (Q26): the on-ground end\'s field, then dep
   assert.equal(fixtureLookups({ world: () => world }).departureField('F2'), null);
   assert.equal(l.departureField('F1'), null);
 });
+
+test('groundFieldOf (R1 I2, M7c): the end\'s field, else the one field of the hold-short list, else departureField', () => {
+  const { groundFieldOf } = require('../src/flight/facts/surface-field.js');
+  const at = (state, values) => ({ flights: { F1: { facts: { surface: { state, values: S(values), version: 1 } } } } });
+  const l = fixtureLookups({ departureField: () => 'LTAG' });
+  const none = fixtureLookups({ departureField: () => null });
+  assert.equal(groundFieldOf(at('HOLDING_SHORT', { runwayEnd: E23 }), 'F1', none), 'LTAG');
+  assert.equal(groundFieldOf(at('TAXIING', { taxiRoute: ['A'], holdShort: [E05, E23] }), 'F1', none), 'LTAG');
+  assert.equal(groundFieldOf(at('TAXIING', { taxiRoute: ['A'], holdShort: [] }), 'F1', l), 'LTAG', 'the plan\'s field');
+  assert.equal(groundFieldOf(at('PARKED', {}), 'F1', l), 'LTAG');
+  assert.equal(groundFieldOf(at('PARKED', {}), 'F1', none), null);
+  assert.equal(groundFieldOf(at('TAXIING', { taxiRoute: ['A'], afterLanding: true }), 'F1', l), null, 'in from a landing: not the departure field');
+  assert.equal(groundFieldOf(at('AIRBORNE', { departedFrom: 'LTAG' }), 'F1', l), null, 'not on the ground');
+  assert.equal(groundFieldOf(at('PARKED', {}), 'F2', l), null, 'no such flight');
+});
