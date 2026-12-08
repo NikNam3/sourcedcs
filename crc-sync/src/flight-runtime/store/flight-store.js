@@ -14,11 +14,13 @@
 //                     answers the marks `{ [facilityId]: { [flightId]: marks } }` (read only)
 //   staffingChanged() the H189 revert under the H190 grace (release-revert.js); the sign-on path (Task 14) and the
 //                     1 Hz tick (Task 10) call it, so it is idempotent and cheap
-//   resetForMission(missionId)  S6: archive.js, then a world of initial places, items/views cleared, the plan links
+//   resetForMission(missionId)  S6: the world persisted, the session closed (archive.js: its archive, its history
+//                     file moved beside it, mid-review R2 M10), then a world of initial places, items/views cleared, the plan links
 //                     cleared but those an unsent outbox entry names (Q39), `missionId` set, persisted, one sync epoch
 //   outbox, planLinks the plan loop's tables (tables.js; P6, Q39)
 // Files (state-paths.js, env overrides): CRCSYNC_FLIGHT_WORLD_PATH (state/flight-world.json), CRCSYNC_FLIGHT_HISTORY_PATH
-// (state/flight-history.jsonl), CRCSYNC_FLIGHT_ARCHIVE_DIR (state/flight-archive/). A world file it cannot read stops
+// (state/flight-history.jsonl, the current session only), CRCSYNC_FLIGHT_ARCHIVE_DIR (state/flight-archive/: each ended
+// session's archive and history file). A world file it cannot read stops
 // start-up (persist.js FlightFileError). A failed write is logged with its file and the store goes on (memory is the
 // truth until the next write succeeds). The id counter starts at the larger of the world file's `ids.next` and one
 // above the highest id the history file names (S4; mid-review R2 I1: the world write may not have landed).
@@ -41,7 +43,7 @@ const { marksProblem, dismissProblem, withMarks, undismissNewParties, pruneViews
 const { pickUndo } = require('./undo-pick.js');
 const { subjectsOf, retain } = require('./retention.js');
 const { graceOver, revertInputs, anyRequired } = require('./release-revert.js');
-const { archiveMission } = require('./archive.js');
+const { closeSession } = require('./archive.js');
 const { reconcileCodes } = require('./codes.js');
 const { createOutbox, createPlanLinks } = require('./tables.js');
 
@@ -102,12 +104,14 @@ function createFlightStore(deps) {
   function persist() {
     const body = bodyOf({ missionId: s.missionId, next: ids.peek(), world: s.world, items: s.items, views: s.views,
       outbox: outbox.stored(), planLinks: planLinks.stored() });
-    if (body === lastBody) return;
+    if (body === lastBody) return true;
     try {
       writeWorldFile(paths.world, body, wallClock.now());
       lastBody = body;
+      return true;
     } catch (e) {
       log.error('flight world not persisted', { file: paths.world, err: e.message });
+      return false;
     }
   }
 
@@ -230,14 +234,8 @@ function createFlightStore(deps) {
 
   function resetForMission(missionId) {
     if (missionId !== null && !(typeof missionId === 'string' && missionId)) throw new Error('resetForMission: a mission id is text or null');
-    const { items, unreadable } = history.itemsOf(s.missionId);
-    if (unreadable) log.warn('flight history lines not read for the archive', { file: paths.history, unreadable });
-    let archive = null;
-    try {
-      archive = archiveMission({ dir: paths.archiveDir, missionId: s.missionId, world: s.world, items });
-    } catch (e) {
-      log.error('flight archive not written', { dir: paths.archiveDir, missionId: s.missionId, err: e.message });
-    }
+    const saved = persist();   // the ended session's ids on disk before its history leaves (archive.js)
+    const archive = closeSession({ dir: paths.archiveDir, missionId: s.missionId, world: s.world, history, rotate: saved, log });
     const pending = new Set(outbox.stored().map(e => e.planId).filter(id => typeof id === 'string'));
     planLinks.keepOnly(planId => pending.has(planId));
     s.world = { ...emptyWorld(), places: initialPlaces(directory) };
