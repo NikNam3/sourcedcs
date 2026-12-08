@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { deepFreeze } from './helpers/flight-kit.mjs';
 import { relationTable, relationCtx, relationWorld } from './helpers/flight-relation-world.mjs';
+import { engineWorld, engineCtx, relEntry, step } from './helpers/flight-engine-world.mjs';
 
 const require = createRequire(import.meta.url);
 const { defineRelation, newRelation, createRelation, stepRelation, relationRegistry, RELATION_WRITER_BYS } =
@@ -103,7 +104,27 @@ test('MARSA: recorded and terminated, never granted or refused (H206)', (t) => r
   ['9-2-13; H206', { state: 'RECORDED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2)] }, 'terminate', {}, ['TERMINATED']],
   ['9-2-13; H206', { state: 'TERMINATED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2)] }, 'terminate', {}, 'BAD_TRANSITION'],
   ['9-2-13; H206', { state: 'RECORDED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2)] }, 'terminate', { why: 1 }, 'BAD_ARGS'],
+  // R1 M6: a participant whose record ends leaves; the others' MARSA stands (2-1-11: ATC does not end it for them)
+  ['2-1-11; R1 M6', { state: 'RECORDED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2), f('participant', 'f3', 3)] },
+    'leave', { flightId: 'f1' }, ['RECORDED', {}, [f('participant', 'f2', 1), f('participant', 'f3', 2)]]],
+  ['2-1-11; R1 M6', { state: 'RECORDED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2), f('participant', 'f3', 3)] },
+    'leave', { flightId: 'f2' }, ['RECORDED', {}, [f('participant', 'f1', 1), f('participant', 'f3', 2)]]],
+  ['2-1-11; R1 M6 (two left: terminate, not leave)', { state: 'RECORDED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2)] },
+    'leave', { flightId: 'f2' }, 'BAD_TRANSITION'],
+  ['2-1-11; R1 M6', { state: 'RECORDED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2), f('participant', 'f3', 3)] },
+    'leave', { flightId: 'f9' }, 'BAD_ARGS'],
+  ['2-1-11; R1 M6', { state: 'RECORDED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2), f('participant', 'f3', 3)] },
+    'leave', {}, 'BAD_ARGS'],
+  ['2-1-11; R1 M6', { state: 'TERMINATED', parties: [f('participant', 'f1', 1), f('participant', 'f2', 2), f('participant', 'f3', 3)] },
+    'leave', { flightId: 'f1' }, 'BAD_TRANSITION'],
 ]));
+
+test('MARSA when a participant\'s record ends: three or more leave, two terminate (R1 M6; 2-1-11; Q10)', () => {
+  const rel = (state, ids) => ({ id: 'x1', kind: 'marsa', state, version: 0, values: {}, parties: ids.map((id, i) => f('participant', id, i + 1)) });
+  assert.deepStrictEqual(marsa.onFlightEnded(rel('RECORDED', ['f1', 'f2', 'f3']), 'f3'), { kind: 'leave', args: { flightId: 'f3' } });
+  assert.deepStrictEqual(marsa.onFlightEnded(rel('RECORDED', ['f1', 'f2']), 'f2'), { kind: 'terminate', args: {} });
+  assert.equal(marsa.onFlightEnded(rel('TERMINATED', ['f1', 'f2', 'f3']), 'f1'), null);
+});
 
 const FORM = '2-1-13; 9-2-21; H207';
 const ident = (id, callsign, extra = {}) => ({ flightId: id, callsign, aircraft: { type: 'F16', wake: 'L', equipment: null,
@@ -236,7 +257,7 @@ test('writers and cites (the table of Task 10, Q23, Q25)', () => {
   const ctl = { by: 'controlHolder' };
   const party = { by: 'party' };
   assert.deepEqual(pointOut.writers, { propose: ctl, approve: { by: 'party', partyRole: 'receiver' }, end: { by: 'world' } });
-  assert.deepEqual(marsa.writers, { record: party, terminate: [ctl, party] });
+  assert.deepEqual(marsa.writers, { record: party, terminate: [ctl, party], leave: { by: 'world' } });
   assert.deepEqual(formation.writers, { join: { by: 'party', every: true }, split: party, end: { by: 'world' } });
   assert.deepEqual(visualSep.writers, { apply: party, end: party });
   // the tower (3-8-1) or the approach controller holding the flight (7-4-3 b 2): mid review finding 5
@@ -294,4 +315,21 @@ test('stepRelation: unknown kinds, and the creating kind is not a step', () => {
   assert.equal(stepRelation(marsa, rel, 'record', { flights: ['f3'] }, ctx).refusal, 'UNKNOWN_KIND');
   assert.equal(stepRelation(marsa, rel, 'nope', {}, ctx).refusal, 'UNKNOWN_KIND');
   assert.equal(createRelation(marsa, 'x2', 'terminate', {}, ctx).refusal, 'UNKNOWN_KIND');
+});
+
+test('engine: a MARSA of three stands without the participant whose record ended; of two it terminates (R1 M6; 2-1-11)', () => {
+  const ctx = engineCtx();
+  const held = ['HELD', { holder: 'AP' }];
+  let w = engineWorld({ f1: { control: held, surface: ['AIRBORNE'] }, f2: { control: held, surface: ['AIRBORNE'] },
+    f3: { control: held, surface: ['AIRBORNE'] } });
+  w = step(w, relEntry(w, 'AP', 'f1', 'marsa', 'record', { flights: ['f2', 'f3'] }), ctx).world;
+  const [id] = Object.keys(w.relations);
+  const ended = (world, subjectId) => step(world, { source: 'controller', hat: 'AP', sessionHats: ['AP'],
+    end: { subjectId, reason: 'DROPPED' } }, ctx).world;
+  const w1 = ended(w, 'f1');
+  assert.equal(w1.relations[id].state, 'RECORDED');
+  assert.deepStrictEqual(w1.relations[id].parties, [f('participant', 'f2', 1), f('participant', 'f3', 2)]);
+  assert.equal(w1.relations[id].version, w.relations[id].version + 1);
+  const w2 = ended(w1, 'f3');
+  assert.equal(w2.relations[id].state, 'TERMINATED');
 });
