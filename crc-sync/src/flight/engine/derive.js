@@ -34,6 +34,7 @@ const { target, runStep, ctxFor, versionOf } = require('./step.js');
 const { openRequest: newRequest, answerRequest, isOpen, compareIds } = require('../requests.js');
 const { splitRecord } = require('../effects/split-record.js');
 const { callsignOf, callsignHolder } = require('./callsigns.js');
+const { codeHeldBy } = require('../world-reads.js');
 const { RELATIONS } = require('../relations/index.js');
 const { refuse, isRefusal } = require('../refusal.js');
 
@@ -131,14 +132,16 @@ function endLife(draft, { subjectId, state, reason, lead }) {
 
 /**
  * The records a split makes (a `create` Derived). A member whose callsign another live flight holds is CALLSIGN_IN_USE
- * and the split is refused (local: one live record per callsign, engine/callsigns.js; mid review R1 I4).
+ * and the split is refused (local: one live record per callsign, engine/callsigns.js; mid review R1 I4). A member whose
+ * beacon another ACTIVE flight holds now leaves with no code (split-record.js; end review R3a M5).
  */
 function createRecords(draft, { from, members }, ctx) {
   let d = draft;
   for (const member of members) {
     const heldBy = callsignHolder(d.world, member.callsign);
     if (heldBy) return refuse('CALLSIGN_IN_USE', { heldBy, detail: callsignOf(member.callsign) });
-    const record = splitRecord(member, d.world.flights[from], freshId(ctx, 'f', d.world.flights));
+    const beaconTaken = codeHeldBy(d.world, member.beacon, ctx.lookups) !== null; // R3a M5 (split-record.js)
+    const record = splitRecord(member, d.world.flights[from], freshId(ctx, 'f', d.world.flights), beaconTaken);
     d = put(d, { type: 'record', subjectId: record.id }, record);
   }
   return d;

@@ -260,7 +260,7 @@ test('row 20: a split makes the leaving elements\' records again (DES §11, Q24)
 test('splitRecord: the stored identity, the lead\'s facts at version 0, control held by the lead\'s holder (Q24)', () => {
   const world = deepFreeze(effectsWorld({ f1: { control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'LC' }, trigger: 'CHECK_IN' }],
     vertical: ['ASSIGNED', { alt: 120 }] } }));
-  const rec = splitRecord(identity('f2'), world.flights.f1, 'f9');
+  const rec = splitRecord(identity('f2'), world.flights.f1, 'f9', false);
   assert.equal(rec.id, 'f9');
   assert.equal(rec.callsign, 'CSF2');
   assert.equal(rec.beacon, '4002');
@@ -275,7 +275,7 @@ test('splitRecord: the stored identity, the lead\'s facts at version 0, control 
     assert.equal(fact.version, 0, name);
     assert.equal(checkNext(FLIGHT_FACTS[name], fact), null, name);
   }
-  const none = splitRecord(identity('f2'), effectsWorld().flights.f1, 'f8');
+  const none = splitRecord(identity('f2'), effectsWorld().flights.f1, 'f8', false);
   assert.equal(none.facts.control.state, 'NONE');
 });
 

@@ -271,6 +271,22 @@ test('S8: the element leaves with its own code, and its callsign stays live whil
   no(dup, ['AP'], 'f1', 'SPLIT CSF2', ctx, 'CALLSIGN_IN_USE', { heldBy: 'f3' });
 });
 
+test('R3a M5: a split element whose beacon another ACTIVE flight holds now starts with no code (2-1-13 b; ADR 0175 §7)', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'], clearance: ['CLEARED', { route: ['KEMER'], code: '4321' }] },
+    f2: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] } });
+  const join = ok(w0, ['AP'], 'f1', 'FORM CSF2', ctx);
+  // the join released CSF2's beacon 4002; on a long joined leg the allocator gave it to CSF3 (store/codes.js)
+  const taken = structuredClone(join.world);
+  taken.flights.f3.facts.clearance = { state: 'CLEARED', values: { ...taken.flights.f3.facts.clearance.values, code: '4002' }, version: 1 };
+  const split = ok(taken, ['AP'], 'f1', 'SPLIT CSF2', ctx);
+  const [made] = Object.values(split.world.flights).filter(f => f.life.state === 'ACTIVE' && f.callsign === 'CSF2');
+  assert.deepStrictEqual([made.beacon, made.facts.clearance.values.code], [null, null], 'the controller assigns one (2-1-13 b)');
+  // a beacon nobody holds is kept (the S8 row above), and a shared code is nobody's (world-reads.js codeHeldBy)
+  const kept = ok(taken, ['AP'], 'f1', 'SPLIT CSF2', engineCtx({ isSharedCode: (c) => c === '4002' }));
+  assert.equal(Object.values(kept.world.flights).find(f => f.life.state === 'ACTIVE' && f.callsign === 'CSF2').beacon, '4002');
+});
+
 test('a join closes a member\'s ACTIVE plan in the same item; the lead\'s stays (2-1-13 a; local, DES §5.1)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], plan: ['ACTIVE', { planRef: 'dd1801/1' }] },
