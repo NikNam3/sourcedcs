@@ -11,8 +11,9 @@
 //                    that names a record or relation the undo would remove; an open request outside the item based on
 //                    a fact or relation the undo would write (it was opened on what the item left); a fact of a record
 //                    that ended since (only the item's own ending is undone); a record the undo reopens whose
-//                    callsign another ACTIVE flight holds now (STATE-MODEL-PLAN-S2 Task 2, questions.md Q14: one live
-//                    record per callsign, create.js)
+//                    callsign another live flight holds now (STATE-MODEL-PLAN-S2 Task 2, questions.md Q14: one live
+//                    record per callsign, callsigns.js); a flight the undo reopens or re-clears whose bound code another
+//                    flight holds now, "<callsign> holds <code> now" (ADR 0175 §7, Q35; mid review R2 I2)
 // A record is compared without its `bindings`: the store writes them outside history (S5, Q14), so a binding made since
 // supersedes nothing, and undoing a create removes the record with its binding.
 // Otherwise every change's `from` comes back: a fact or life as it was (a JOINED member reopens), a relation, request
@@ -31,7 +32,7 @@ const { readRef, writeRef, keyOf, changesOf } = require('./world.js');
 const { versionOf } = require('./step.js');
 const { settle } = require('./settle.js');
 const { effectsOf: shippedEffects } = require('../effects/index.js');
-const { isOpen, rebase } = require('../requests.js');
+const { isOpen, rebase, compareIds } = require('../requests.js');
 const { callsignHolder } = require('./callsigns.js');
 
 const VERSIONED = ['fact', 'relation'];
@@ -58,6 +59,27 @@ function callsignTaken(world, item) {
     const fl = world.flights[c.ref.subjectId];
     const other = fl ? callsignHolder(world, fl.callsign, fl.id) : null;
     if (other) return `${other} holds ${fl.callsign} now`;
+  }
+  return null;
+}
+
+/** The flights whose bound code the undo may change: a record it reopens or restores, a clearance it restores. */
+const codeSubjects = (item) => [...new Set(item.changes.filter(c => (c.ref.type === 'life' && c.from?.state === 'ACTIVE')
+  || (c.ref.type === 'record' && c.from !== null) || (c.ref.type === 'fact' && c.ref.fact === 'clearance'))
+  .map(c => c.ref.subjectId))].sort(compareIds);
+
+/**
+ * An ACTIVE flight in `next` (the world as the undo wrote it) bound to a code (`clearance.values.code ?? beacon`,
+ * questions.md Q35) that another flight holds now (`ctx.lookups.codeHeldBy` over `world`), as a detail, or null
+ * (ADR 0175 §7: two flights never bind one code; the code twin of Q14; mid review R2 I2).
+ */
+function codeTaken(world, next, item, ctx) {
+  for (const id of codeSubjects(item)) {
+    const fl = next.flights[id];
+    if (!fl || fl.life.state !== 'ACTIVE') continue;
+    const code = fl.facts.clearance?.values?.code ?? fl.beacon;
+    const holder = code ? ctx.lookups.codeHeldBy(code) : null;
+    if (holder !== null && holder !== id) return `${world.flights[holder]?.callsign ?? holder} holds ${code} now`;
   }
   return null;
 }
@@ -106,6 +128,8 @@ function undo(world, item, hat, ctx, deps = {}) {
   const written = item.changes.map(c => ({ ...c, value: restored(c) }));
   let next = world;
   for (const c of [...written].reverse()) next = writeRef(next, c.ref, c.value);
+  const code = codeTaken(world, next, item, ctx);
+  if (code) return refuse('UNDO_SUPERSEDED', { detail: `${code} (since ${item.id})` });
   const bumped = new Set(written.filter(c => c.value !== null && VERSIONED.includes(c.ref.type)).map(c => keyOf(c.ref)));
   for (const c of written) {
     if (c.ref.type !== 'request' || c.value === null || !isOpen(c.value) || !bumped.has(basisOf(c.value))) continue;

@@ -169,3 +169,25 @@ test('a heading on a flight that joined since: undo is UNDO_SUPERSEDED, nothing 
   const got = undoRefused(join.world, fh.item, 'AP', ctx, 'UNDO_SUPERSEDED');
   assert.match(got.detail, /flight f2 ended since/);
 });
+
+test('undo that would bind a code another ACTIVE flight holds now is UNDO_SUPERSEDED: of an end, of a re-clear (ADR 0175 §7; Q35)', () => {
+  const cleared = (code) => ['CLEARED', { asFiled: true, code, release: 'REL' }];
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'CD' }], clearance: cleared('4567') } });
+  // the probe-store path: f1 dropped (4567 is free), f2 cleared with 4567 since, CD undoes the drop
+  const dropped = step(w0, { source: 'controller', hat: 'CD', sessionHats: ['CD'], end: { subjectId: 'f1', reason: 'DROPPED' } }, engineCtx());
+  const taken = structuredClone(dropped.world);
+  taken.flights.f2.facts.clearance = { state: 'CLEARED', values: { ...taken.flights.f2.facts.clearance.values, code: '4567' }, version: 1 };
+  const f2Holds = engineCtx({ codeHeldBy: (code) => ({ 4567: 'f2', 4002: null })[code] ?? null });
+  const got = undoRefused(taken, dropped.item, 'CD', f2Holds, 'UNDO_SUPERSEDED');
+  assert.match(got.detail, /^CSF2 holds 4567 now/);
+  assert.deepStrictEqual(undoStep(dropped.world, dropped.item, 'CD', engineCtx()).world.flights.f1.life, { state: 'ACTIVE' });
+  // a re-clear from 4567 to 5123, then 4567 given to f2: the undo would hand f1 4567 back
+  const ctx = engineCtx();
+  const again = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '5123', release: 'REL' }), ctx);
+  const back = undoRefused(again.world, again.item, 'CD', f2Holds, 'UNDO_SUPERSEDED');
+  assert.match(back.detail, /^CSF2 holds 4567 now/);
+  // the flight's own code is not another's: a re-clear that kept the code undoes
+  const ownCtx = engineCtx({ codeHeldBy: (code) => (code === '4567' ? 'f1' : null) });
+  const kept = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'HFR' }), ownCtx);
+  factIs(undoStep(kept.world, kept.item, 'CD', ownCtx).world, 'f1', 'clearance', 'CLEARED', { code: '4567', release: 'REL' });
+});
