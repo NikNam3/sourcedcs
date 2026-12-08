@@ -19,8 +19,10 @@ const SECTIONS = FILE.sections;
 const S = (over = {}) => base(over);
 const R_LC_AP = { from: 'LC', to: 'AP', flow: 'outbound', controlAt: 'AIRBORNE', frequency: 'contact', release: true };
 const R_AP_LC = { from: 'AP', to: 'LC', flow: 'inbound', controlAt: 'CHECK_IN', frequency: 'contact' };
+const R_GC_LC = { from: 'GC', to: 'LC', flow: 'outbound' };
 const sec = (section, sortKey, group = null, dimmed = false) => ({ section, group, sortKey, dimmed });
 const cleared = (values) => ['CLEARED', { route: ['KEMER'], ...values }];
+const SORTIE = ['CLEARED', { route: ['KEMER'], limit: 'LTAG', destination: 'LTAG' }];
 const offerTo = (to, route) => ({ id: 'r1', subjectId: 'f1', fact: 'control', state: 'OPEN', from: route.from, to, restrictions: null,
   basedOnVersion: 0, transition: { kind: 'agree', args: { receiving: { position: to }, route, trigger: route.controlAt } } });
 const CTR_ROLES = { roles: { ...INCIRLIK_ROLES, CTR: 'CTR' }, facilityOf: (p) => (p === 'CTR' ? 'CENTER' : (p in INCIRLIK_ROLES ? 'INCIRLIK' : null)) };
@@ -40,6 +42,27 @@ const ROWS = [
   ['DES §6.1, Q25: the old holder while the transfer is agreed, dimmed', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })],
     control: ['TRANSFER_AGREED', { holder: 'LC', receiving: { position: 'AP' }, route: R_LC_AP, trigger: 'AIRBORNE' }] } },
   'LC', sec('outbound', '05:000000001', null, true)],
+  ['M5: LC groups a taxiing departure by the one end of its hold-short list', { f1: { surface: ['TAXIING', S({ taxiRoute: ['A'],
+    holdShort: ['LTAG/23'] })], control: ['TRANSFER_AGREED', { holder: 'GC', receiving: { position: 'LC' }, route: R_GC_LC, trigger: 'CHECK_IN' }] } },
+  'LC', sec('outbound', '01:000000001', 'LTAG/23')],
+  ['M5: two hold-short ends name no one end: the null group', { f1: { surface: ['TAXIING', S({ taxiRoute: ['A'],
+    holdShort: ['LTAG/05', 'LTAG/23'] })], control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('outbound', '01:000000001')],
+  // a sortie out of and back to LTAG (R1 I3; DES §6.1 "computed from its facts and the transfer routes (flow)")
+  ['I3: a sortie back to LTAG held by LC after takeoff, no route yet: outbound (heldWithin)', { f1: { surface: ['AIRBORNE',
+    S({ departedFrom: 'LTAG' })], clearance: SORTIE, control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('outbound', '05:000000001')],
+  ['I3: a sortie back to LTAG moved to AP on the outbound route: outbound', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })],
+    clearance: SORTIE, control: ['HELD', { holder: 'AP', movedVia: R_LC_AP }] } }, 'AP', sec('outbound', '05:000000001')],
+  ['I3: a sortie back to LTAG offered to LC on the inbound route: inbound at LC', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })],
+    clearance: SORTIE, control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'LC' }, route: R_AP_LC, trigger: 'CHECK_IN' }] } },
+  'LC', sec('inbound', '01:000000001')],
+  ['I3, Ruling (lane B): the holder reads the route it hands the sortie on: inbound at AP, dimmed', { f1: { surface: ['AIRBORNE',
+    S({ departedFrom: 'LTAG' })], clearance: SORTIE, control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'LC' }, route: R_AP_LC,
+    trigger: 'CHECK_IN' }] } }, 'AP', sec('inbound', '01:000000001', null, true)],
+  ['I3: the holder offering the sortie on the inbound route (open request): inbound at AP', { f1: { surface: ['AIRBORNE',
+    S({ departedFrom: 'LTAG' })], clearance: SORTIE, control: ['HELD', { holder: 'AP', movedVia: R_LC_AP }] },
+  requests: [offerTo('LC', R_AP_LC)] }, 'AP', sec('inbound', '01:000000001')],
+  ['I3: the sortie moved to LC on the inbound route: inbound at LC', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })],
+    clearance: SORTIE, control: ['HELD', { holder: 'LC', movedVia: R_AP_LC }] } }, 'LC', sec('inbound', '01:000000001')],
   // inbound
   ['4-8-1: an arrival offered to LC, cleared to LTAG', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ limit: 'LTAG', destination: 'LTAG' }),
     control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'LC' }, route: R_AP_LC, trigger: 'CHECK_IN' }] } },

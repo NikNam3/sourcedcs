@@ -15,10 +15,16 @@
 //      before 2 because a landed flight's on-ground end names the field it landed at, which `departureField` reads.
 //   2. not arriving, `lookups.departureField(id)` is the Position's and the flight is not airborne-and-handed-off from
 //      the Facility (on the ground, or control is held by a Position of the Position's Facility): outbound (the brief).
+//      A sortie back to the field it left (airborne, its arrival field its departure field: out-and-back, a return, a
+//      VFR pattern) is placed by the route flow of 4 first; with no flow, by this step as before (mid review R1 I3; DES
+//      §6.1 "computed from its facts and the transfer routes (flow)").
 //   3. the arrival field is the Position's: inbound (the brief: "the clearance limit or plan destination").
 //   4. the flow of the transfer route that brings control to this Position (`receiving` while TRANSFER_AGREED, an
-//      open `control agree` request to it, or `movedVia` when it holds control): that flow (DES §6.1 "computed from its
-//      facts and the transfer routes (flow)"; the file's `flow` is "the section the route serves", schema-transfers.js).
+//      open `control agree` request to it), else of the route it hands the flight on as the holder (TRANSFER_AGREED's
+//      route, its own open `control agree` request), else `movedVia` when it holds control: that flow (DES §6.1
+//      "computed from its facts and the transfer routes (flow)"; the file's `flow` is "the section the route serves",
+//      schema-transfers.js). Ruling (lane B): a route serves one section at both of its ends, so the holder that offers
+//      a sortie on the inbound route shows it inbound too (R1 I3: the holder's view followed `departedFrom` before).
 //   5. on the ground at a field no reading names, at a Position that works a field: inbound when arriving, else
 //      outbound. Ruling (lane B): a flight made by hand (no runway end, no plan) is still a departure from where it
 //      stands, and a section names no field, so nothing is guessed (DES §2: no default field).
@@ -29,7 +35,8 @@
 // record holds it, handoff "the destination is filled from the plan").
 //
 // A section the Position does not list is null (not shown). `{ <section>: { groupBy: 'runwayEnd' } }` groups by
-// `surface.values.runwayEnd` (null group without one). sortKey (Q28, `local`) is `<2-digit phase rank>:<9-digit id
+// `surface.values.runwayEnd`, else the one end of the `holdShort` list (a taxiing departure, R1 M5), else the null
+// group. sortKey (Q28, `local`) is `<2-digit phase rank>:<9-digit id
 // number>`: outbound PARKED < TAXIING < HOLDING_SHORT < LUAW < CLEARED_FOR_TAKEOFF < AIRBORNE; inbound CLEARED_TO_LAND
 // < AIRBORNE < LANDED < TAXIING < HOLDING_SHORT < PARKED; transit by id alone (rank 00). Ruling (lane B): a state a
 // section's order does not name ranks after the named ones, in the surface fact's state order. The controller's manual
@@ -88,15 +95,27 @@ function heldWithin(fl, positionId, lookups) {
   return isText(mine) && lookups.facilityOf(c.values.holder) === mine;
 }
 
-/** The flow of the route that brings control to `positionId` (see the head, 4), or null. */
+/** The open `control agree` request on `fl` whose `end` ('to' or 'from') is `positionId`, or undefined. */
+const openOffer = (world, fl, end, positionId) => Object.values(world.requests).find(r => r.subjectId === fl.id && isOpen(r)
+  && r.fact === 'control' && r[end] === positionId && r.transition.kind === 'agree');
+
+/** The flow of the route that brings control to `positionId`, or that it hands the flight on (see the head, 4), or null. */
 function routeFlow(world, fl, positionId) {
   const c = fl.facts.control;
-  const offered = Object.values(world.requests).find(r => r.subjectId === fl.id && isOpen(r) && r.fact === 'control'
-    && r.to === positionId && r.transition.kind === 'agree');
-  const route = (c.state === 'TRANSFER_AGREED' && c.values.receiving?.position === positionId ? c.values.route : null)
-    ?? offered?.transition.args?.route
-    ?? (c.state !== 'NONE' && c.values.holder === positionId ? c.values.movedVia : null);
+  const agreed = c.state === 'TRANSFER_AGREED' ? c.values.route : null;
+  const holds = c.state !== 'NONE' && c.values.holder === positionId;
+  const route = (c.state === 'TRANSFER_AGREED' && c.values.receiving?.position === positionId ? agreed : null)
+    ?? openOffer(world, fl, 'to', positionId)?.transition.args?.route
+    ?? (holds ? agreed ?? openOffer(world, fl, 'from', positionId)?.transition.args?.route ?? c.values.movedVia : null);
   return route && SECTIONS.includes(route.flow) ? route.flow : null;
+}
+
+/** The runway end a flight is grouped under (see the head): its runwayEnd, else its one hold-short end, else null. */
+function groupEndOf(fl) {
+  const { runwayEnd, holdShort } = fl.facts.surface.values;
+  if (isText(runwayEnd)) return runwayEnd;
+  const ends = [...new Set((Array.isArray(holdShort) ? holdShort : []).filter(isText))];
+  return ends.length === 1 ? ends[0] : null;
 }
 
 /** The section name of `fl` at `positionId` (see the head, 1-6). */
@@ -107,9 +126,10 @@ function placement(world, fl, positionId, lookups) {
   const arrival = arrivalField(fl, lookups);
   if (comingIn && isMine(arrival)) return 'inbound';
   const departure = comingIn ? null : lookups.departureField(fl.id);
+  const flow = routeFlow(world, fl, positionId);
+  if (flow && !onGround(fl) && isText(departure) && departure === arrival) return flow;
   if (isMine(departure) && (onGround(fl) || heldWithin(fl, positionId, lookups))) return 'outbound';
   if (isMine(arrival)) return 'inbound';
-  const flow = routeFlow(world, fl, positionId);
   if (flow) return flow;
   const unread = comingIn ? !isText(arrival) : !isText(departure);
   if (onGround(fl) && fields.length > 0 && unread) return comingIn ? 'inbound' : 'outbound';
@@ -153,7 +173,7 @@ function sectionOf(world, flightId, positionId, ctx, sections) {
   const section = placement(world, fl, positionId, ctx.lookups);
   const entry = entriesOf(sections).find(e => e.name === section);
   if (!entry) return null;
-  const group = entry.groupBy === 'runwayEnd' ? fl.facts.surface.values.runwayEnd ?? null : null;
+  const group = entry.groupBy === 'runwayEnd' ? groupEndOf(fl) : null;
   return { section, group, sortKey: sortKeyOf(section, fl), dimmed: dimmedAt(world, flightId, positionId, ctx) };
 }
 
