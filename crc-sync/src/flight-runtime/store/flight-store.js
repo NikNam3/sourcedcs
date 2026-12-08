@@ -4,9 +4,10 @@
 // Q27, Q33-Q35, Q39): the one holder of the flight world and the one path every source's input takes to the engine.
 //   apply(input)      controller, world and pilot inputs alike: ctx `{ now: clock.now() (mission time, ADR 0079),
 //                     nextId (ids.js, never given back), lookups: lookupsFor(world), world }`. An ok result replaces the
-//                     world, keeps the item (retention.js), appends it to flight-history.jsonl, reconciles the beacon
-//                     codes (codes.js), persists flight-world.json (persist.js; skipped when unchanged), advances the
-//                     sync log and calls onChange once. A refusal changes nothing but the id counter.
+//                     world, keeps the item (retention.js), reconciles the beacon codes (codes.js), persists
+//                     flight-world.json (persist.js; skipped when unchanged), then appends the item to
+//                     flight-history.jsonl (a kill between the two loses an audit line, never an id: mid-review R2 I1),
+//                     advances the sync log and calls onChange once. A refusal changes nothing but the id counter.
 //   undo(hat, sessionHats, subjectId)  the item undo-pick.js picks (S7), NOT_UNDOABLE when none is left
 //   recheck(subjectIds?)              the engine's steps 7-9 (every ACTIVE flight by default), item or null
 //   bind / view       bindings (S5) and Facility view marks (views.js), written without an item, persisted; views()
@@ -19,7 +20,8 @@
 // Files (state-paths.js, env overrides): CRCSYNC_FLIGHT_WORLD_PATH (state/flight-world.json), CRCSYNC_FLIGHT_HISTORY_PATH
 // (state/flight-history.jsonl), CRCSYNC_FLIGHT_ARCHIVE_DIR (state/flight-archive/). A world file it cannot read stops
 // start-up (persist.js FlightFileError). A failed write is logged with its file and the store goes on (memory is the
-// truth until the next write succeeds).
+// truth until the next write succeeds). The id counter starts at the larger of the world file's `ids.next` and one
+// above the highest id the history file names (S4; mid-review R2 I1: the world write may not have landed).
 
 const path = require('path');
 const { apply: engineApply, recheck: engineRecheck } = require('../../flight/engine/apply.js');
@@ -31,7 +33,7 @@ const { partyLinks } = require('../../flight/visibility.js');
 const { BINDING_KEYS } = require('../../flight/record-shape.js');
 const { SyncLog } = require('../../efsp/sync/sync-log.js');
 const { dirs, writePath } = require('../../state-paths.js');
-const { readWorldFile, bodyOf, writeWorldFile } = require('./persist.js');
+const { FlightFileError, readWorldFile, bodyOf, writeWorldFile } = require('./persist.js');
 const { createHistoryLog } = require('./history-log.js');
 const { createIds } = require('./ids.js');
 const { initialPlaces } = require('./places.js');
@@ -60,6 +62,11 @@ function checkDeps(deps) {
   if (typeof deps.log.warn !== 'function' || typeof deps.log.error !== 'function') throw new Error('createFlightStore: log needs warn and error');
 }
 
+/** The highest counter number flight-history.jsonl names (S4; mid-review R2 I1), FlightFileError when unreadable. */
+function highestLogged(history, file) {
+  try { return history.highestId(); } catch (e) { throw new FlightFileError(file, `unreadable: ${e.message}`); }
+}
+
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 const activeIds = (world) => Object.values(world.flights).filter(f => f.life.state === 'ACTIVE').map(f => f.id);
 const isBindingId = (x) => (typeof x === 'string' && x.length > 0) || Number.isFinite(x);
@@ -79,7 +86,7 @@ function createFlightStore(deps) {
   const history = createHistoryLog(paths.history);
   const startedWall = wallClock.now();
   const sync = new SyncLog({ epoch: true });
-  const ids = createIds(stored ? stored.next : 1);
+  const ids = createIds(Math.max(stored ? stored.next : 1, 1 + highestLogged(history, paths.history)));
   const listeners = new Set();
   const resetListeners = new Set();
   const s = {
@@ -131,13 +138,13 @@ function createFlightStore(deps) {
     const { views, cleared } = undismiss(before, out.item);
     s.views = pruneViews(views, s.world);
     s.items = retain([...s.items, out.item], s.world);
+    reconcile();
+    persist();
     try {
       history.append(out.item, s.missionId, wallClock.now());
     } catch (e) {
       log.error('flight history not appended', { file: paths.history, item: out.item.id, err: e.message });
     }
-    reconcile();
-    persist();
     sync.advance();
     emit({ items: [out.item], bindings: [], views: cleared });
     return out.item;
