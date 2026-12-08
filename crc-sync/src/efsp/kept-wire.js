@@ -13,6 +13,7 @@ const families = require('./wire/families');
 const { VERSION, frequencyDelta } = require('./wire/kept-frames');
 const { STORE_SYNC } = require('./stores');
 const { allPositions, setPositions, positionsFrames } = require('./positions-wire');
+const { wireTopology } = require('./facility-topology');
 
 /** The sync-declared stores that exist in this ctx: `{ ...declaration, store }`. */
 function syncedStores(ctx) {
@@ -47,6 +48,8 @@ function snapshotMessage(ctx, session = null) {
   return {
     version: VERSION, type: 'efsp-snapshot',
     facilities: facilityIds,
+    // The client's Facility directory (facility-topology.js): Positions, roles, display order, consolidation.
+    facilityTopology: wireTopology(facility, ctx.directory),
     // Whose airspace is outside every jurisdiction area (efsp-airspaces.json): an id, or null for nobody's.
     fallbackFacility: ctx.airspaceStore.fallbackFacilityId,
     storeSeqs, storeEpochs,

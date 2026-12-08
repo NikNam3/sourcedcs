@@ -6,7 +6,8 @@
 //   codeAllocator      the beacon codes (Q35); the flight store reconciles it from the world, this file persists it
 //   positionStoreFor   one PositionStore per Facility (position-stores.js): sign-on, Primary, Observer
 //   serviceFrequencies the SOT's frequencies.all, followed (docs/adr/0171)
-// persisted together in state/efsp-stores.json (stores.js), and their wire (kept-wire.js). Every flight is the flight
+// persisted together in state/efsp-stores.json (stores.js), and their wire (kept-wire.js; the snapshot's facilityTopology,
+// facility-topology.js). Every flight is the flight
 // runtime's (src/flight-runtime/index.js): the Board, its monitors and its stores are gone (docs/wip/state-model-s2/cut-list.md).
 
 const airspaceSchema = require('./airspace-schema');
@@ -87,7 +88,7 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
   if (airspaceStore.seed(standing) > 0) persist(); // once per id (ADR 0098 §10); a bad definition stops start-up
 
   ctx = {
-    facility, facilityConfig: facility, airspaceStore, serviceFrequencies, stores, clock, mutationLog,
+    directory, facility, facilityConfig: facility, airspaceStore, serviceFrequencies, stores, clock, mutationLog,
     positionStoreFor, onStaffingChanged,
     replayCache: new ReplayCache(), // idempotency for the airspace and frequency paths (docs/adr/0081), memory only
   };

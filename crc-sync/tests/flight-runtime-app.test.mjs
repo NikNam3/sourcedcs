@@ -1,5 +1,5 @@
 // createApp runs the state model (STATE-MODEL-PLAN-S2 Task 14): the new facility files, the old Board's file refused
-// (Review Focus 1), an old-format facility copy refused, a flight-entry over a real /feed WebSocket, the flight-recheck
+// (Review Focus 1), the snapshot's facilityTopology, an old-format facility copy refused, a flight-entry over a real /feed WebSocket, the flight-recheck
 // ticker, the mission reset, and no CUT or REBUILT module of docs/wip/state-model-s2/cut-list.md in createApp's require closure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,6 +51,27 @@ test('createApp starts on the new facility files', (t) => {
   app.efsp.persist();
   assert.ok(fs.existsSync(path.join(p.dir, 'efsp-stores.json')));
   assert.ok(!fs.existsSync(path.join(p.dir, 'efsp-board.json')));
+});
+
+test('the efsp-snapshot carries facilityTopology built from the new directory', (t) => {
+  quiet(t);
+  const p = appPaths();
+  t.after(() => p.restore());
+  const app = createApp({ ...fakes(), sot: null, env: p.env });
+  const { directory } = app.flight;
+  const topo = app.efsp.snapshotFor().facilityTopology;
+  assert.deepStrictEqual(topo.map(e => [e.facilityId, e.derived]), [['INCIRLIK', false], ['CENTER', false], ['RANGES', true]]);
+  assert.equal(topo[2].displayOrder, null, 'a derived Facility is listed last with no display order');
+  assert.ok(topo[0].displayOrder < topo[1].displayOrder);
+  for (const e of topo.filter(x => !x.derived)) {
+    assert.deepStrictEqual(e.positions.map(x => x.positionId), directory.positionsOf(e.facilityId));
+    for (const x of e.positions) {
+      assert.equal(x.role, directory.roleOf(x.positionId));
+      assert.deepStrictEqual(x.receives, [], 'no Strip HANDOFF in the state model');
+      assert.deepStrictEqual(e.consolidation[x.positionId] ?? [], directory.consolidationOf(x.positionId));
+    }
+  }
+  assert.ok(Object.keys(topo[0].consolidation).length > 0, 'the shipped Incirlik file consolidates');
 });
 
 test('old board refused', (t) => {
