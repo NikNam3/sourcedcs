@@ -1,7 +1,7 @@
 'use strict';
 
 // A hand-made flight adopts the callsign's filed plan (H193; questions.md Q13, Q38; STATE-MODEL-PLAN-S2 Task 11).
-//   adoptInput(input, q)  for a controller's create: any `planRef` the client sent is dropped (Q13: set only by the
+//   adoptCreate({ hat, create }, q)  a controller's create spec, answered as the spec to apply: any `planRef` the client sent is dropped (Q13: set only by the
 //                    server, as ADR 0175 §3 strips a client's), then the create carries `dd1801/<id>` of the one plan
 //                    that: has the callsign and an open status (filed-cache.js byCallsign, mid review R2 M3), `flightRules`
 //                    I, Y or Z (H193: Z adopts though it never posts), departs from a field the hat's Facility receives
@@ -37,16 +37,16 @@ function plansAt(callsign, facilityId, q, inWindow) {
 }
 
 /**
- * @param {object} input any input a session sends; only a controller's create is changed
+ * @param {{ hat: string, create: object }} made the making hat and the controller's create spec
  * @param {{ cache, routing, links: { get }, wallNow: number }} q
- * @returns {object} the input to apply
+ * @returns {object} the create spec to apply (Task 12 puts it in the CreateInput)
  */
-function adoptInput(input, q) {
-  if (!isPlain(input) || input.source !== 'controller' || !isPlain(input.create)) return input;
-  const { planRef: _client, ...create } = input.create;
-  const facilityId = q.routing.facilityOf(input.hat);
+function adoptCreate({ hat, create: spec }, q) {
+  if (!isPlain(spec)) return spec;
+  const { planRef: _client, ...create } = spec;
+  const facilityId = q.routing.facilityOf(hat);
   const plans = facilityId === null ? [] : plansAt(create.callsign, facilityId, q, true);
-  return { ...input, create: plans.length === 1 ? { ...create, planRef: planRefFor(planIdOfPlan(plans[0])) } : create };
+  return plans.length === 1 ? { ...create, planRef: planRefFor(planIdOfPlan(plans[0])) } : create;
 }
 
 /**
@@ -63,4 +63,4 @@ function consumption(record, hat, q) {
   return plans.length === 1 ? planIdOfPlan(plans[0]) : null;
 }
 
-module.exports = { adoptInput, consumption };
+module.exports = { adoptCreate, consumption };

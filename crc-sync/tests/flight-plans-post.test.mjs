@@ -17,6 +17,8 @@ const only = (store, callsign) => {
   return list[0];
 };
 const live = (store) => Object.values(store.world().flights).filter(f => f.life.state === 'ACTIVE');
+/** What Task 12 does: the controller's create, its spec through `adopt`. */
+const adoptVia = (link, input) => ({ ...input, create: link.adopt({ hat: input.hat, create: input.create }) });
 const grant = (hat, requestId) => ({ source: 'controller', hat, sessionHats: [hat], answer: 'grant', requestId, args: {} });
 
 test('posts a tower-field IFR plan as a HELD flight with planRef (ADR 0175 §1-3, §7; S3, S4; Q20, Q21)', () => {
@@ -34,7 +36,8 @@ test('posts a tower-field IFR plan as a HELD flight with planRef (ADR 0175 §1-3
   assert.deepStrictEqual(store.planLinks.get('17'), { flightId: f.id, noted: null, acked: null, rerouted: false, consumed: false });
   assert.equal(link.planTargetOf(f.id), 'OPS');
   assert.deepStrictEqual(link.filedPlanOf(f.id), { departure: 'LTAG', destination: 'LTAG' });
-  const { filed, planNote } = link.filedOf(f.id);
+  const filed = link.filedOf(f.id);
+  const planNote = link.planNoteOf(f.id);
   assert.deepStrictEqual({ ...filed, eobtMission: undefined }, { route: 'TARSU KEMER', altitude: 'F250', departure: 'LTAG',
     destination: 'LTAG', eobtReal: Date.UTC(2026, 11, 8, 12, 30), eobtMission: undefined });
   assert.equal(filed.eobtMission, filed.eobtReal + (kit.t.now - kit.t.wall), 'ADR 0079: the same instant on the mission clock');
@@ -105,7 +108,7 @@ test('amend before any entry changes only filed (ADR 0175 §4)', () => {
   link.onPlans(answer(plan({ route: 'MANAZ', depTime: '1245', amendedAt: '2026-12-08T11:50:00.000Z' })));
   assert.equal(store.items(f.id).length, items, 'no item');
   assert.equal(only(store, 'VIPER11').id, f.id);
-  assert.deepStrictEqual([link.filedOf(f.id).filed.route, link.filedOf(f.id).filed.eobtReal, link.filedOf(f.id).planNote],
+  assert.deepStrictEqual([link.filedOf(f.id).route, link.filedOf(f.id).eobtReal, link.planNoteOf(f.id)],
     ['MANAZ', Date.UTC(2026, 11, 8, 12, 45), null]);
 });
 
@@ -116,14 +119,14 @@ test('amend after an entry raises CHANGED until a controller entry acknowledges 
   ok(store, entry(store, 'OPS', f, 'vertical', 'maintain', { alt: 50 }));
   const amended = plan({ route: 'MANAZ', amendedAt: '2026-12-08T11:50:00.000Z' });
   link.onPlans(answer(amended));
-  assert.equal(link.filedOf(f).planNote, 'CHANGED');
-  assert.equal(link.filedOf(f).filed.route, 'MANAZ', 'H193: later amends shown');
+  assert.equal(link.planNoteOf(f), 'CHANGED');
+  assert.equal(link.filedOf(f).route, 'MANAZ', 'H193: later amends shown');
   ok(store, entry(store, 'OPS', f, 'vertical', 'maintain', { alt: 60 }));
-  assert.equal(link.filedOf(f).planNote, null, 'acknowledged');
+  assert.equal(link.planNoteOf(f), null, 'acknowledged');
   link.onPlans(answer(amended));
-  assert.equal(link.filedOf(f).planNote, null, 'the acknowledged version raises nothing');
+  assert.equal(link.planNoteOf(f), null, 'the acknowledged version raises nothing');
   link.onPlans(answer(plan({ route: 'KEMER', amendedAt: '2026-12-08T11:55:00.000Z' })));
-  assert.equal(link.filedOf(f).planNote, 'CHANGED', 'another version does');
+  assert.equal(link.planNoteOf(f), 'CHANGED', 'another version does');
   assert.equal(store.world().flights[f].facts.plan.state, 'FILED');
 });
 
@@ -138,8 +141,8 @@ test('gone untouched ends PLAN_GONE; gone while FILED ends it touched too (H193)
   assert.deepStrictEqual([w[a].life, w[a].facts.plan.state], [{ state: 'ENDED', reason: 'PLAN_GONE' }, 'FILED']);
   assert.deepStrictEqual(w[b].life, { state: 'ENDED', reason: 'PLAN_GONE' }, 'ADR 0175 §4: pinned or not');
   assert.equal(w[c].life.state, 'ACTIVE');
-  assert.equal(link.filedOf(c).planNote, 'CANCELLED');
-  assert.equal(link.filedOf(c).filed.route, 'TARSU KEMER', 'the last filed data is kept');
+  assert.equal(link.planNoteOf(c), 'CANCELLED');
+  assert.equal(link.filedOf(c).route, 'TARSU KEMER', 'the last filed data is kept');
   link.tick();
   assert.equal(live(store).length, 1);
 });
@@ -148,7 +151,7 @@ test('purge after planPurgeMin, not within 5 min of a controller item, never a h
   const { store, link, t } = planKit();
   link.onPlans(answer(plan(), plan({ id: 18, aircraftId: 'VIPER12' })));
   const a = only(store, 'VIPER11').id;
-  const adopted = link.adopt(create('CD', 'VIPER12'));
+  const adopted = adoptVia(link, create('CD', 'VIPER12'));
   assert.equal(adopted.create.planRef, undefined, 'plan 18 is posted: no flight adopts it');
   const due = Date.UTC(2026, 11, 8, 12, 30) + 120 * MIN;
   t.wall = due - 1;
@@ -169,7 +172,7 @@ test('purge after planPurgeMin, not within 5 min of a controller item, never a h
   // an adopted flight is never purged
   const b = planKit();
   b.link.onPlans(answer(plan({ id: 40, aircraftId: 'COLT2', flightRules: 'Z' })));
-  const colt = ok(b.store, b.link.adopt(create('CD', 'COLT2'))).cause.subjectId;
+  const colt = ok(b.store, adoptVia(b.link, create('CD', 'COLT2'))).cause.subjectId;
   b.t.wall = due + 60 * MIN;
   b.t.now += 60 * MIN;
   b.link.tick();
@@ -180,7 +183,7 @@ test('adopt on create: the hat\'s Facility, the window, I/Y/Z; a client planRef 
   const { store, link } = planKit();
   link.onPlans(answer(plan({ id: 50, aircraftId: 'ZULU1', flightRules: 'Z' }), plan({ id: 51, aircraftId: 'LATER1', depTime: '1500' }),
     plan({ id: 52, aircraftId: 'VFR2', flightRules: 'V' })));
-  const input = link.adopt(create('CD', 'zulu1', { planRef: 'dd1801/99' }));
+  const input = adoptVia(link, create('CD', 'zulu1', { planRef: 'dd1801/99' }));
   assert.equal(input.create.planRef, 'dd1801/50');
   const item = ok(store, input);
   const f = store.world().flights[item.cause.subjectId];
@@ -189,10 +192,10 @@ test('adopt on create: the hat\'s Facility, the window, I/Y/Z; a client planRef 
     rerouted: false, consumed: true });
   assert.equal(store.planLinks.get('50').acked.aircraftId, 'ZULU1', 'the version the controller worked');
   assert.equal(link.planTargetOf(f.id), 'OPS', 'the plan routes to OPS');
-  assert.equal(link.adopt(create('CD', 'LATER1')).create.planRef, undefined, 'outside the window');
-  assert.equal(link.adopt(create('CD', 'VFR2')).create.planRef, undefined, 'V is lookup data only');
-  assert.equal(link.adopt(create('KONYA_OPS', 'LATER1')).create.planRef, undefined, 'another Facility');
-  assert.equal(Object.hasOwn(link.adopt(create('CD', 'NOPLAN', { planRef: 'dd1801/7' })).create, 'planRef'), false);
+  assert.equal(adoptVia(link, create('CD', 'LATER1')).create.planRef, undefined, 'outside the window');
+  assert.equal(adoptVia(link, create('CD', 'VFR2')).create.planRef, undefined, 'V is lookup data only');
+  assert.equal(adoptVia(link, create('KONYA_OPS', 'LATER1')).create.planRef, undefined, 'another Facility');
+  assert.equal(Object.hasOwn(adoptVia(link, create('CD', 'NOPLAN', { planRef: 'dd1801/7' })).create, 'planRef'), false);
 });
 
 test('re-route is end plus post; a rename is too (ADR 0175 §8, §9; Q15)', () => {
@@ -215,7 +218,7 @@ test('re-route is end plus post; a rename is too (ADR 0175 §8, §9; Q15)', () =
   ok(store, entry(store, 'KONYA_OPS', f, 'vertical', 'maintain', { alt: 50 }));
   link.onPlans(answer(plan({ depAerodrome: 'LTAG', aircraftId: 'VIPER21', amendedAt: '2026-12-08T11:58:00.000Z' })));
   assert.deepStrictEqual(live(store).map(x => x.id), [f]);
-  assert.equal(link.filedOf(f).planNote, 'CHANGED');
+  assert.equal(link.planNoteOf(f), 'CHANGED');
 });
 
 test('a mission reset posts a plan in its window again, unless its status is still to be sent (ADR 0175 §9; S6, Q39)', () => {

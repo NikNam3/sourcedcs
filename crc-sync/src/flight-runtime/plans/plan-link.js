@@ -6,14 +6,15 @@
 //                     is followed on every linked live flight (linked.js: gone, amend, re-route), then `tick()`
 //   tick()            post every cached plan postFor accepts (post.js; only while the last answer is fresh), purge the
 //                     posted flights past their time (purge.js; any answer), and send the outbox (status-outbox.js)
-//   adopt(input)      a controller's create, with the planRef the server gives it (adopt.js; Q13). The wire calls it
-//                     before `store.apply`
+//   adopt({ hat, create })  a controller's create spec, answered with the planRef the server gives it (adopt.js; Q13).
+//                     The wire calls it before `store.apply`
 //   planTargetOf(flightId, world?)  the Position the flight's plan routes to while the plan is FILED (Lookups.planTarget,
 //                     Task 8: the clearance issuer and a party, DES §5.1, §5.7), else null
 //   filedPlanOf(flightId, world?)   `{ departure, destination }` of the flight's plan (Lookups.filedPlan, fix lane A)
-//   filedOf(flightId) `{ filed, planNote }` for the record view (Task 12): `filed` `{ route, altitude, departure,
-//                     destination, eobtReal, eobtMission }` (the real P-time and the same instant on the mission clock,
-//                     plan-time.js, ADR 0079), or null; `planNote` 'CHANGED' | 'CANCELLED' | null (notes.js, Q39)
+//   filedOf(flightId) the record view's `filed` block (Task 12): `{ route, altitude, departure, destination, eobtReal,
+//                     eobtMission }` (the real P-time and the same instant on the mission clock, plan-time.js, ADR 0079),
+//                     or null
+//   planNoteOf(flightId)  'CHANGED' | 'CANCELLED' | null (notes.js, Q39: derived, never stored)
 // The store's onChange drives the rest: an item moving a planRef'd plan fact to ACTIVE, CLOSED, CANCELLED or PURGED is
 // queued for the SOT; a record made with a planRef is linked (`consumed` when a controller made it: adopted, H193);
 // a hand-made flight that adopted nothing consumes its plan (I6); a REROUTED end marks the link `rerouted` (ADR 0175 §9);
@@ -23,7 +24,7 @@
 const { createFiledCache } = require('./filed-cache.js');
 const { createStatusOutbox, statusMovesOf } = require('./status-outbox.js');
 const { postDecision, post } = require('./post.js');
-const { adoptInput, consumption } = require('./adopt.js');
+const { adoptCreate, consumption } = require('./adopt.js');
 const { purgeDue } = require('./purge.js');
 const { linkedAction } = require('./linked.js');
 const { GONE, versionOf, sameVersion, noteOf, noteOnAnswer, noteOnEntry } = require('./notes.js');
@@ -196,21 +197,23 @@ function createPlanLink(deps) {
   }
 
   function filedOf(flightId) {
-    const flight = flightOf(flightId);
     const plan = planOf(flightId);
-    const l = linkOf(flight);
-    const real = plan ? realDepartureMs(plan) : null;
-    const altitude = plan && plan.levelValue ? `${plan.levelUnit ?? ''}${plan.levelValue}` : null;
-    const filed = plan ? { route: plan.route || null, altitude, departure: plan.depAerodrome || null,
-      destination: plan.destAerodrome || null, eobtReal: real,
-      eobtMission: real === null ? null : toMissionMs(real, wallClock.now(), clock.now()) } : null;
-    return { filed, planNote: l ? noteOf(l.link) : null };
+    if (!plan) return null;
+    const real = realDepartureMs(plan);
+    return { route: plan.route || null, altitude: plan.levelValue ? `${plan.levelUnit ?? ''}${plan.levelValue}` : null,
+      departure: plan.depAerodrome || null, destination: plan.destAerodrome || null, eobtReal: real,
+      eobtMission: real === null ? null : toMissionMs(real, wallClock.now(), clock.now()) };
   }
 
-  const adopt = (input) => adoptInput(input, { cache, routing, links, wallNow: wallClock.now() });
+  function planNoteOf(flightId) {
+    const l = linkOf(flightOf(flightId));
+    return l ? noteOf(l.link) : null;
+  }
+
+  const adopt = (made) => adoptCreate(made, { cache, routing, links, wallNow: wallClock.now() });
 
   outbox.kick();   // entries a restart kept (Review Focus 4)
-  return { onPlans, tick, adopt, planTargetOf, filedPlanOf, filedOf };
+  return { onPlans, tick, adopt, planTargetOf, filedPlanOf, filedOf, planNoteOf };
 }
 
 module.exports = { createPlanLink };
