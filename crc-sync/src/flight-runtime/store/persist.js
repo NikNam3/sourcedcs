@@ -12,7 +12,8 @@
 // (Task 11).
 // Strict read: bad JSON, an unknown or missing key, a newer `v` anywhere, a record readRecord refuses, a relation of an
 // unknown kind, a request key requests.js does not know, an item ref of an unknown type, a place the facility files no
-// longer name, an id at or above `ids.next`: each throws FlightFileError(file, reason) and nothing is written (the
+// longer name, an id at or above `ids.next` (a plan link's flight id included), items out of id order, an item cause
+// of none of the five shapes (mid-review R2 M7): each throws FlightFileError(file, reason) and nothing is written (the
 // store is never built). A missing file is a fresh world (answered null).
 
 const fs = require('fs');
@@ -81,10 +82,16 @@ function readWorldParts(json, directory) {
   return requests ?? world;
 }
 
+/** Items oldest first: ascending ids (R2 M7; undo-pick.js and retention.js read them in that order). */
+function orderProblem(items) {
+  const i = items.findIndex((it, k) => k > 0 && numberOf(it.id) <= numberOf(items[k - 1].id));
+  return i < 0 ? null : `items[${i}] ${items[i].id}: not after ${items[i - 1].id} (items are oldest first)`;
+}
+
 /** Every counter id the file holds is below `next` (S4: an id is never given out twice). */
-function idsProblem(next, world, items, outbox, undoFloors) {
+function idsProblem(next, world, items, outbox, undoFloors, planLinks) {
   const ids = [...Object.keys(world.flights), ...Object.keys(world.relations), ...Object.keys(world.requests),
-    ...items.map(i => i.id), ...outbox.map(o => o.id)];
+    ...items.map(i => i.id), ...outbox.map(o => o.id), ...Object.values(planLinks).map(l => l.flightId).filter(id => id !== null)];
   const high = ids.find(id => numberOf(id) >= next);
   if (high) return `${high} is at or above ids.next ${next}`;
   const floor = Object.entries(undoFloors).find(([, n]) => n >= next);
@@ -102,7 +109,7 @@ function readTop(json, directory) {
   if (idKeys || !Number.isInteger(json.ids.next) || json.ids.next < 1) return `ids: ${idKeys ?? 'next must be an integer >= 1'}`;
   const world = readWorldParts(json, directory);
   if (typeof world === 'string') return world;
-  const items = eachOf('items', json.items, S.itemProblem);
+  const items = eachOf('items', json.items, S.itemProblem) ?? orderProblem(json.items);
   if (items) return items;
   const views = S.viewsProblem(json.views, directory.facilityIds(), world);
   if (views) return views;
@@ -115,7 +122,7 @@ function readTop(json, directory) {
     const p = S.planLinkProblem(link);
     if (p) return `planLinks.${planId}: ${p}`;
   }
-  const ids = idsProblem(json.ids.next, world, json.items, json.outbox, json.undoFloors);
+  const ids = idsProblem(json.ids.next, world, json.items, json.outbox, json.undoFloors, json.planLinks);
   if (ids) return ids;
   return { missionId: json.missionId, next: json.ids.next, world, items: json.items, views: json.views,
     undoFloors: json.undoFloors, outbox: json.outbox, planLinks: json.planLinks };

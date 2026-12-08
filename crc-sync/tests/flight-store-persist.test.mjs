@@ -60,6 +60,14 @@ const CASES = [
   ['a request on a subject the file lacks', (j) => { j.requests[0].subjectId = 'f900'; }, /subject f900 is not a record/],
   ['a view mark of an unknown Facility', (j, f) => { j.views.NOWHERE = { [f]: { order: 1 } }; }, /views name the Facility NOWHERE/],
   ['a bad plan link', (j) => { j.planLinks['17'].consumed = 'yes'; }, /planLinks.17: rerouted and consumed are booleans/],
+  ['items out of order', (j) => { j.items.reverse(); }, /items\[1\] h\d+: not after h\d+ \(items are oldest first\)/],
+  ['a cause of no shape', (j) => { j.items[0].cause = { subjectId: j.items[0].cause.subjectId, kind: 'maintain' }; },
+    /items\[0\] h\d+: cause: an input's cause names its fact or relation/],
+  ['a cause with a stray key', (j) => { j.items[1].cause.extra = 1; }, /items\[1\] h\d+: cause: unknown key extra/],
+  ['an undo of a later item', (j) => { j.items[0].cause = { undo: j.items[1].id }; }, /cause: undo h\d+ is not older than the item/],
+  ['a trigger cause with a key', (j) => { j.items[0].cause = { kind: 'trigger', why: 'x' }; }, /cause: unknown key why/],
+  ['an end without a reason', (j) => { j.items[0].cause = { subjectId: 'f1', kind: 'end' }; }, /cause: missing key reason/],
+  ['a plan link at or above ids.next', (j) => { j.planLinks['17'].flightId = `f${j.ids.next}`; }, /f\d+ is at or above ids.next/],
   ['an undo floor on a subject the file lacks', (j) => { j.undoFloors.f900 = 1; }, /undoFloors names f900/],
   ['an undo floor at or above ids.next', (j, f) => { j.undoFloors[f] = j.ids.next; }, /undoFloors.f\d+ \d+ is at or above ids.next/],
 ];
@@ -92,6 +100,11 @@ test('strict read names the file (Review Focus 1; ADR 0095)', () => {
     to: 'LC', basedOnVersion: 0 }));
   fs.writeFileSync(kit.files.world, JSON.stringify(json));
   assert.equal(Object.keys(kit.make().world().requests).length, 2);
+  // the answer's and the trigger's causes load too (the five shapes, R2 M7)
+  json.items[1].cause = { subjectId: f, answer: 'accept', request: 'r1', fact: 'control', kind: 'offer' };
+  json.items[2].cause = { kind: 'trigger' };
+  fs.writeFileSync(kit.files.world, JSON.stringify(json));
+  assert.equal(kit.make().items().length, json.items.length);
 });
 
 test('atomic write leaves no tmp (ADR 0041)', () => {
