@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const schema = require('../src/efsp/airspace-schema.js');
 const { AirspaceStore } = require('../src/efsp/airspace-store.js');
+import { SYRIA as SYRIA_THEATER, pointsInsideEdges } from './helpers/dcs-tm.mjs';
 
 const SHIPPED = path.join(import.meta.dirname, '..', 'config', 'efsp-airspaces.json');
 const SYRIA = schema.loadStandingList({ paths: { read: SHIPPED } }).Syria;
@@ -75,4 +76,19 @@ test('the Center area owns a point east of RAPCON', () => {
   assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }).airspaceId, 'LTAG-CZ');
   assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 10000 }).airspaceId, 'LTAG-RAPCON');
   assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 28001 }).airspaceId, 'SYRIA-CENTER');
+});
+
+test('every point 2 km inside the DCS Syria map is in an area (end review R3b I2: the map edge is a curve in lat/lon)', () => {
+  const store = registry();
+  const points = pointsInsideEdges(SYRIA_THEATER, 2000, 10000);
+  assert.ok(points.length > 300 && ['N', 'E', 'S', 'W'].every(e => points.some(p => p.edge === e)), 'every edge is sampled');
+  for (const altFt of [500, 10000, 40000]) {
+    const nobodys = points.filter(p => store.jurisdictionAt({ lat: p.lat, lon: p.lon, altFt }) === null);
+    assert.deepEqual(nobodys, [], `in no area at ${altFt} ft`);
+  }
+  // the probe's points: 2 km inside the north edge, and north-east of RAPCON, are the Center's
+  assert.equal(store.jurisdictionAt({ lat: 37.539, lon: 31.978, altFt: 10000 }).airspaceId, 'SYRIA-CENTER');
+  assert.equal(store.jurisdictionAt({ lat: 37.734, lon: 37.152, altFt: 10000 }).airspaceId, 'SYRIA-CENTER');
+  const center = SYRIA.find(d => d.airspaceId === 'SYRIA-CENTER').geometry.points;
+  assert.ok(center.length <= require('../src/efsp/airspace/containment.js').MAX_POLYGON_VERTICES, 'under the vertex cap');
 });
