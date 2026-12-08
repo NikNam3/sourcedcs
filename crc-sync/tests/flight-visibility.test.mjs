@@ -12,6 +12,7 @@ import { deepFreeze } from './helpers/flight-kit.mjs';
 const require = createRequire(import.meta.url);
 const { partiesOf, seesFlight, visibleTo, facilitiesSeeing, dimmedAt } = require('../src/flight/visibility.js');
 const { openRequest } = require('../src/flight/requests.js');
+const { base } = require('../src/flight/facts/surface-values.js');
 
 const ROUTE_LC_AP = { from: 'LC', to: 'AP', flow: 'outbound', controlAt: 'AIRBORNE', frequency: 'contact', release: true };
 const request = (over = {}) => openRequest({ id: 'r1', subjectId: 'f1', fact: 'clearance', transition: { kind: 'released', args: {} },
@@ -95,4 +96,25 @@ test('dimmed (DES §6.1, Q25): the holder while control is TRANSFER_AGREED; gone
       { role: 'receiver', positionId: 'LC' }] }] }));
   assert.equal(seesFlight(pointed, 'f1', 'LC', ctx), true);
   assert.equal(dimmedAt(pointed, 'f1', 'LC', ctx), false);
+});
+
+test('dimmed (R1 M1, DES §6.1): not while the flight is on the ground at a field whose runway the holder owns', () => {
+  const ctx = engineCtx();
+  const S = (over) => base(over);
+  // LC hands a departure holding short to AP (controlAt AIRBORNE): LC still lines it up and clears it (3-9-4, 3-9-6)
+  const holding = deepFreeze(engineWorld({ f1: { surface: ['HOLDING_SHORT', S({ runwayEnd: 'LTAG/23', holdShort: ['LTAG/23'] })],
+    control: agreed({ position: 'AP' }) } }));
+  assert.equal(dimmedAt(holding, 'f1', 'LC', ctx), false, 'LC owns the runway it holds short of');
+  // a taxiing departure with no runway end yet: its hold-short end names the field
+  const taxiing = deepFreeze(engineWorld({ f1: { surface: ['TAXIING', S({ taxiRoute: ['A'], holdShort: ['LTAG/23'] })],
+    control: agreed({ position: 'AP' }) } }));
+  assert.equal(dimmedAt(taxiing, 'f1', 'LC', ctx), false);
+  // GC hands a taxiing flight to LC: GC owns the movement area, not the runway, and is dimmed (Q25)
+  const toLc = deepFreeze(engineWorld({ f1: { surface: ['TAXIING', S({ taxiRoute: ['A'], holdShort: ['LTAG/23'] })],
+    control: ['TRANSFER_AGREED', { holder: 'GC', receiving: { position: 'LC' }, route: { from: 'GC', to: 'LC', flow: 'outbound' },
+      trigger: 'CHECK_IN' }] } }));
+  assert.equal(dimmedAt(toLc, 'f1', 'GC', ctx), true);
+  // airborne, the flight has left the tower: dimmed until control moves (Q25)
+  const airborne = deepFreeze(engineWorld({ f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], control: agreed({ position: 'AP' }) } }));
+  assert.equal(dimmedAt(airborne, 'f1', 'LC', ctx), true);
 });

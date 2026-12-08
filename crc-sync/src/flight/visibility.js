@@ -26,10 +26,14 @@
 //
 // dimmedAt (DES §6.1 "a flight that left a Position stays, dimmed, until control has moved, then leaves"; Q25): the
 // holder while control is TRANSFER_AGREED to someone else, unless an open request on the flight is addressed to it (a
-// flight still waiting for its answer is still its work: Ruling (lane B), 2-1-18). Once control moves, the old holder
-// is a party only through its other links, shown undimmed, or not at all.
+// flight still waiting for its answer is still its work: Ruling (lane B), 2-1-18), or the flight is on the ground at a
+// field whose runway the holder owns (`lookups.runwayOwner`): a departure handed off at AIRBORNE has not left the
+// tower, which still lines it up and clears it for takeoff (mid review R1 M1; 3-9-4, 3-9-6). The fields a ground
+// flight is at are its runway end's, its hold-short ends' and `lookups.departureField`. Once control moves, the old
+// holder is a party only through its other links, shown undimmed, or not at all.
 
 const { RELATIONS } = require('./relations/index.js');
+const { GROUND } = require('./facts/surface-values.js');
 const { isOpen, compareIds } = require('./requests.js');
 
 const isText = (x) => typeof x === 'string' && x.length > 0;
@@ -113,6 +117,15 @@ function facilitiesSeeing(world, flightId, ctx) {
   return [...new Set(ids)].sort();
 }
 
+/** The fields an ACTIVE flight on the ground is at or bound to (see the head); none airborne. */
+function groundFields(fl, lookups) {
+  const surface = fl.facts.surface;
+  if (!surface || !GROUND.includes(surface.state)) return [];
+  const { runwayEnd, holdShort } = surface.values;
+  const ends = [runwayEnd, ...(Array.isArray(holdShort) ? holdShort : [])].filter(isText);
+  return [...new Set([...ends.map(e => lookups.fieldOf(e)), lookups.departureField(fl.id)].filter(isText))];
+}
+
 /** @returns {boolean} the Position is shown the flight dimmed (see the head) */
 function dimmedAt(world, flightId, positionId, ctx) {
   const fl = activeFlight(world, flightId);
@@ -120,6 +133,7 @@ function dimmedAt(world, flightId, positionId, ctx) {
   if (!control || control.state !== 'TRANSFER_AGREED' || control.values.holder !== positionId) return false;
   if (control.values.receiving?.position === positionId) return false;
   if (!seesFlight(world, flightId, positionId, ctx)) return false;
+  if (groundFields(fl, ctx.lookups).some(f => ctx.lookups.runwayOwner(f) === positionId)) return false;
   return !openRequestsOn(world, flightId).some(r => r.to === positionId);
 }
 
