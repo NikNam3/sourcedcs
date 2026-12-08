@@ -13,7 +13,11 @@
 //                    that ended since (only the item's own ending is undone); a record the undo reopens whose
 //                    callsign another live flight holds now (STATE-MODEL-PLAN-S2 Task 2, questions.md Q14: one live
 //                    record per callsign, callsigns.js); a flight the undo reopens or re-clears whose bound code another
-//                    flight holds now, "<callsign> holds <code> now" (ADR 0175 §7, Q35; mid review R2 I2)
+//                    flight holds now, "<callsign> holds <code> now" (ADR 0175 §7, Q35; mid review R2 I2); an item
+//                    that moved a plan with a planRef to a status the outbox sends the SOT (ACTIVE, CLOSED, CANCELLED,
+//                    PURGED; plans/status-outbox.js), "plan <planRef> is <status> at the SOT": the SOT takes no way
+//                    back (its status order, ADR 0169 amendment), so the record would leave the SOT's plan for good;
+//                    the controller amends instead (local, DES §7; end review R3a I1 (a))
 // A record is compared without its `bindings`: the store writes them outside history (S5, Q14), so a binding made since
 // supersedes nothing, and undoing a create removes the record with its binding.
 // Otherwise every change's `from` comes back: a fact or life as it was (a JOINED member reopens), a relation, request
@@ -37,6 +41,8 @@ const { callsignHolder } = require('./callsigns.js');
 const { codeHeldBy } = require('../world-reads.js');
 
 const VERSIONED = ['fact', 'relation'];
+/** The plan states the outbox sends the SOT (plans/status-outbox.js; DES §5.2 plan, §5.9). */
+const SENT_PLAN = Object.freeze(['ACTIVE', 'CLOSED', 'CANCELLED', 'PURGED']);
 
 /** What undo writes for change `c` (M16: a fact or relation at a new version). */
 const restored = (c) => (c.from !== null && VERSIONED.includes(c.ref.type) ? { ...c.from, version: c.to.version + 1 } : c.from);
@@ -85,6 +91,24 @@ function codeTaken(world, next, item, ctx) {
   return null;
 }
 
+/** The plan fact before and after a change, or null when the change cannot move one (a plan fact, a record whole). */
+function planPair(c) {
+  if (c.ref.type === 'fact' && c.ref.fact === 'plan') return [c.from, c.to];
+  if (c.ref.type === 'record') return [c.from?.facts?.plan ?? null, c.to?.facts?.plan ?? null];
+  return null;
+}
+
+/** A plan the item moved to a status the SOT was sent (see the head), as a detail, or null. */
+function planSent(item) {
+  for (const c of item.changes) {
+    const [from, to] = planPair(c) ?? [];
+    if (!to || !SENT_PLAN.includes(to.state) || from?.state === to.state) continue;
+    const ref = to.values?.planRef;
+    if (typeof ref === 'string' && ref) return `plan ${ref} is ${to.state.toLowerCase()} at the SOT`;
+  }
+  return null;
+}
+
 /** The flights a relation names as parties. */
 const flightsOf = (rel) => rel.parties.filter(p => typeof p.flightId === 'string').map(p => p.flightId);
 
@@ -124,6 +148,8 @@ function undo(world, item, hat, ctx, deps = {}) {
   }
   const moved = item.changes.find(c => !sameValues(comparable(c.ref, readRef(world, c.ref)), comparable(c.ref, c.to)));
   if (moved) return refuse('UNDO_SUPERSEDED', { detail: `${name(moved.ref)} changed since ${item.id}` });
+  const sent = planSent(item);
+  if (sent) return refuse('UNDO_SUPERSEDED', { detail: sent });
   const later = laterChange(world, item) ?? callsignTaken(world, item);
   if (later) return refuse('UNDO_SUPERSEDED', { detail: `${later} (since ${item.id})` });
   const written = item.changes.map(c => ({ ...c, value: restored(c) }));
