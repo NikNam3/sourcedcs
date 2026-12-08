@@ -157,6 +157,20 @@ test('every fact has a shape; choices are its states; deterministic (DES §5.7)'
   assert.deepStrictEqual(Object.keys(a), [...Object.keys(FLIGHT_FACTS), 'requests']);
 });
 
+test('a fact no typed word routes to is not writable, for any hat (R1 M3; DES §5.7: the client draws what it can type)', () => {
+  const world = authorityWorld({ f1: { control: held('AP') } });
+  for (const hat of ['OPS', 'CD', 'AP', 'LC']) {
+    const o = opts(world, 'f1', hat);
+    for (const [name, d] of Object.entries(o)) {
+      if (name === 'requests' || d.tokens.length > 0) continue;
+      assert.equal(d.writable, false, `${hat} ${name}`);
+      assert.equal(d.shape, 'none', `${hat} ${name}`);
+    }
+    assert.deepStrictEqual({ writable: o.plan.writable, reason: o.plan.reason, tokens: o.plan.tokens },
+      { writable: false, reason: 'no typed word writes it', tokens: [] }, hat);
+  }
+});
+
 test('diff names only what changed (H197; DES §5.7)', () => {
   const w0 = authorityWorld({ f1: { control: held('AP') } });
   const w1 = typed(w0, 'AP', 'f1', '120');                                  // one entry apart: vertical maintain

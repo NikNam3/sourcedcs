@@ -12,7 +12,9 @@
 //        fafNm is the FAF's distance from that threshold (directory geometry; null: unknown, the 5 NM point alone).
 //        SPEED_INSIDE_5NM, its detail naming the point that bound it (STATE-MODEL-PLAN-S2 S10; questions.md Q7). Without
 //        a cleared approach or a track there is nothing to measure and no refusal (stage 1 questions.md Q4 c).
-// c 1 (at or above FL390 without the pilot's consent) is still deferred: no consent is entered yet.
+// Still deferred: c 1 (at or above FL390 without the pilot's consent): no consent is entered yet; c 2 ("executing a
+// published high altitude instrument approach procedure"): no high-altitude approach data yet (the track view's
+// `highAltApproach` answers null until a source fills it; mid review R1 M7a).
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
