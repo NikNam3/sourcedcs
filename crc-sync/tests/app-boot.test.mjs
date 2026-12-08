@@ -8,7 +8,7 @@ import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
 import { airspaceFile } from './helpers/airspace-file.mjs';
 
-// createApp (src/app.js) with fakes: what server.js, the soak host and these tests share.
+// createApp (src/app.js) with fakes: what server.js and these tests share.
 // Every path points into a temp dir BEFORE anything under src/ is required.
 const paths = withPaths('app-boot-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 const tmpDir = paths.dir;
@@ -16,11 +16,11 @@ fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackF
 
 const { createApp } = await import('../src/app.js');
 
-// Today's timers, by name and period (server.js before AP had these as 11 bare setIntervals).
+// Today's timers, by name and period: the kept ones, the flight runtime's two (src/flight-runtime/index.js) and CA
+// (STATE-MODEL-PLAN-S2 Task 14: the Board's tickers are gone).
 const EXPECTED = [
   ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000], ['airport-weather', 60000], ['airspace-calendar', 60000],
-  ['efsp-metrics', 60000], ['efsp-archiver', 60000], ['stale-reaper', 5000], ['obligations-nla', 15000], ['plan-post', 30000],
-  ['correlation', 1000], ['handoff-control', 1000], ['airspace-transits', 5000], ['carrier', 1000], ['par', 500], ['tofi-regime', 1000], ['conformance-conflict-alert', 1000],
+  ['stale-reaper', 5000], ['flight-recheck', 1000], ['flight-plans', 1000], ['conflict-alert', 1000],
 ];
 
 function fakes() {
@@ -34,9 +34,8 @@ const timeouts = () => process.getActiveResourcesInfo().filter((r) => r === 'Tim
 
 test('createApp: ticker names and periods are the ones server.js had', async (t) => {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
-  const { correlation } = await import('../src/efsp/correlation-reconciler.js').then((m) => ({ correlation: m.CORRELATION_TICK_MS }));
   const app = createApp({ ...fakes(), env: { ...paths.env } });
-  assert.deepEqual(app.tickers.map((x) => [x.name, x.periodMs]), EXPECTED.map(([n, p]) => [n, n === 'correlation' ? correlation : p]));
+  assert.deepEqual(app.tickers.map((x) => [x.name, x.periodMs]), EXPECTED);
 });
 
 test('createApp: every ticker runs once, start() installs and stop() clears timers and handlers', async (t) => {

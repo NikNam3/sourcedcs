@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classPermission } from './helpers/permission.mjs';
 
 /* The ship-state tick, the sun, and the hull config (docs/adr/0074). */
 
@@ -10,6 +9,9 @@ const { isNight, solarElevationDeg } = await import('../src/efsp/carrier/sun.js'
 const hullConfig = await import('../src/efsp/carrier/hull-config.js');
 
 const clock = (t) => ({ now: () => t.v, source: 'TEST' });
+// The old Board permission rules' carrier answers (gone with the Board; the carrier runtime is off, H204): PriFly and the
+// Marshal edit the ship's state, the Marshal sequences the stack.
+const PERMISSION = { canSequenceMarshalStack: (p) => p === 'CV_MARSHAL', canEditCarrierState: (p) => ['CV_PRIFLY', 'CV_MARSHAL'].includes(p) };
 
 test('the shipped hull is CVN-72 UNION, one hull', () => {
   const hulls = hullConfig.loadHulls();
@@ -31,7 +33,7 @@ test('the sun: noon over Syria in June is day, local midnight is night, and an u
 
 function rig(track) {
   const t = { v: Date.UTC(2026, 5, 1, 9, 0) };
-  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), permission: classPermission(), clock: clock(t) });
+  const store = new CarrierStore({ hulls: hullConfig.loadHulls(), permission: PERMISSION, clock: clock(t) });
   const sent = [];
   const tracks = { list: track ? [track] : [] };
   const tick = new CarrierTick({

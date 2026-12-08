@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 // through); nobody else is shown or suppresses it. One session's suppress applies at every Position it is Primary at
 // where the alert is shown. Ids here are test data only (ADR 0132).
 const { ConflictAlertMonitor } = await import('../src/conflict-alert.js');
-const { trackControlPositions } = await import('../src/efsp/track-control.js');
 const { loadAlertingConfig } = await import('../src/alerting-config.js');
 const { default: WsHub } = await import('../src/ws-hub.js');
 const { default: TrackStore } = await import('../src/tracks.js');
@@ -27,31 +26,8 @@ function track(id, over) {
   return { id, callsign: `T${id}`, category: 1, lat: 37, lon: 35, alt: 3000, course: 0, groundSpeed: 400 * KT, verticalSpeed: 0, firstSeenAt: NOW - 60000, ...over };
 }
 
-const strip = (over) => ({ stripId: 's', flightDataId: 'f', state: 'TRACKED', ownerPositionId: 'P_A', coordination: null, vfrHandoff: null, ...over });
-
-// ── track control ──────────────────────────────────────────────────────────────────────────────────────────────────
-
-test('track control: the Strip holder; both ends of a handoff until it is accepted, the receiver after', () => {
-  const ids = (entries) => trackControlPositions(entries).map(p => `${p.facilityId}/${p.positionId}`);
-  assert.deepEqual(ids([{ facilityId: F, strip: strip() }]), ['F1/P_A'], 'the holder');
-  assert.deepEqual(ids([{ facilityId: F, strip: strip({ state: 'DROPPED' }) }]), [], 'a dropped Strip holds nothing');
-  assert.deepEqual(ids([{ facilityId: F, strip: strip({ stripType: 'VFR', vfrHandoff: { toPositionId: 'P_B' } }) }]), ['F1/P_A', 'F1/P_B'],
-    'an open VFR handoff: the holder and the Position it names');
-
-  const handoff = (state) => [
-    { facilityId: F, strip: strip({ coordination: { primitive: 'HANDOFF', state } }) },
-    { facilityId: 'F2', strip: strip({ ownerPositionId: 'P_X', coordination: { primitive: 'HANDOFF', state, mintedForCoordination: true } }) },
-  ];
-  assert.deepEqual(ids(handoff('INITIATED')), ['F1/P_A', 'F2/P_X'], 'in progress: both ends');
-  assert.deepEqual(ids(handoff('ACTIVE')), ['F2/P_X'], 'accepted: the receiver');
-  assert.deepEqual(ids(handoff('REJECTED')), ['F1/P_A'], 'rejected: the transferring Position');
-
-  const pointOut = [
-    { facilityId: F, strip: strip({ coordination: { primitive: 'POINT_OUT', state: 'ACTIVE' } }) },
-    { facilityId: 'F2', strip: strip({ ownerPositionId: 'P_X', coordination: { primitive: 'POINT_OUT', state: 'ACTIVE', mintedForCoordination: true } }) },
-  ];
-  assert.deepEqual(ids(pointOut), ['F1/P_A'], 'a point-out never gives the receiver the track');
-});
+// Track control itself (who holds an aircraft) is the flight runtime's adapter (src/flight-runtime/adapters/track-control.js,
+// tests/flight-runtime-adapters.test.mjs); here the monitor gets it injected.
 
 // ── the monitor ────────────────────────────────────────────────────────────────────────────────────────────────────
 

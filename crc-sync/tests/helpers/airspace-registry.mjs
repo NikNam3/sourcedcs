@@ -3,7 +3,8 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { AirspaceStore } = require('../../src/efsp/airspace-store.js');
-const authority = require('../../src/efsp/authority');
+const { rowFor, ROLE_ROWS } = require('../../src/efsp/authority/airspace.js');
+const { ROLES } = require('../../src/efsp/authority/roles.js');
 
 export const FACILITIES = {
   INCIRLIK: ['OPS', 'CD', 'GC', 'LC', 'AP', 'SFA', 'PAR'],
@@ -19,11 +20,15 @@ export const lookup = {
   facilityOfPosition: (p) => Object.keys(FACILITIES).find(f => FACILITIES[f].includes(p)) || null,
 };
 
-// The rows are keyed by role (DES-ROLES §4.2): the shipped files' roles, the same as the ids for these Positions.
-const { roleOf: shippedRoleOf } = require('../../src/efsp/facility-config.js').createFacilityConfig();
-const rowOf = (id) => authority.airspaceAuthority.rowFor(id, {
-  role: shippedRoleOf(id),
-  familyRows: authority.AIRSPACE_ROWS,
+// The rows are keyed by role (DES-ROLES §4.2): these Positions' roles equal their ids (Incirlik's, the Center's).
+const roleOf = (id) => (Object.values(ROLES).includes(id) ? id : null);
+// The fake TACTICAL Facility's TAC_C2 keeps the using-agency row the tactical file gave it (DA-7, ADR 0098 §11): no
+// shipped Facility has an MRU now (H204), but the registry's MRU rules (transit deciders, using agency) are still the
+// store's, and these tests drive them through it.
+const TEST_ROWS = { ...ROLE_ROWS, [ROLES.TAC_C2]: { create: null, edit: null, delete: null, use: true } };
+const rowOf = (id) => rowFor(id, {
+  role: roleOf(id),
+  familyRows: TEST_ROWS,
   classOf: (p) => ((p || '').startsWith('RANGE_') ? 'USING_AGENCY' : null),
 });
 

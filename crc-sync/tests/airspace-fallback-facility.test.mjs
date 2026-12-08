@@ -6,25 +6,29 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { withPaths, FACILITIES } from './helpers/with-paths.mjs';
-import { writeFacility, testfield, centerFacility } from './helpers/fixture-facilities.mjs';
+import { withPaths } from './helpers/with-paths.mjs';
 import { airspaceFile } from './helpers/airspace-file.mjs';
 const require = createRequire(import.meta.url);
 const fallback = require('../src/efsp/airspace/fallback-facility.js');
 const schema = require('../src/efsp/airspace-schema.js');
 const { AirspaceStore } = require('../src/efsp/airspace-store.js');
-const { createFacilityConfig } = require('../src/efsp/facility-config.js');
+const { ROLES } = require('../src/efsp/authority/roles.js');
 const { DERIVED_FACILITY_IDS } = require('../src/efsp/facility-ranges.js');
 
-const paths = withPaths('airspace-fallback-', FACILITIES);
-// A Center-like Facility with two en-route sectors.
-const sectors = { ...centerFacility('SECTORS', 'CTR_N', 7), positions: ['CTR_N', 'CTR_S'],
-  positionClasses: { CTR_N: 'CIVIL_ATC', CTR_S: 'CIVIL_ATC' }, positionRoles: { CTR_N: 'CTR', CTR_S: 'CTR' }, positionLetters: { CTR_N: 'N', CTR_S: 'S' },
-  positionRadars: { CTR_N: [], CTR_S: [] },
-  bays: { CTR_N: [{ bayId: 'ctr_n-enroute', rackIds: ['main'] }], CTR_S: [{ bayId: 'ctr_s-enroute', rackIds: ['main'] }] } };
-writeFacility(paths.file('facilities'), testfield());
-writeFacility(paths.file('facilities'), sectors);
-const facilityConfig = createFacilityConfig({ env: paths.env });
+const paths = withPaths('airspace-fallback-');
+// The kept facility getters' two reads (efsp/kept-facility.js): a tower-only TESTFIELD, a Center-like SECTORS with two
+// en-route sectors, the shipped CENTER, and the derived RANGES. Ids here are test data only (ADR 0132).
+const ROLES_BY_FACILITY = {
+  TESTFIELD: { TF_LC: ROLES.LC, TF_GC: ROLES.GC },
+  SECTORS: { CTR_N: ROLES.CTR, CTR_S: ROLES.CTR },
+  CENTER: { CTR: ROLES.CTR },
+  RANGES: {},
+};
+const facilityConfig = {
+  getFacilityIds: () => Object.keys(ROLES_BY_FACILITY),
+  getPositionSet: (f) => Object.keys(ROLES_BY_FACILITY[f] || {}),
+  positionsWithRole: (f, role) => Object.entries(ROLES_BY_FACILITY[f] || {}).filter(([, r]) => r === role).map(([p]) => p),
+};
 const DERIVED = [...DERIVED_FACILITY_IDS];
 
 const fileWith = (name, text) => { const f = paths.file(name); fs.writeFileSync(f, text); return f; };

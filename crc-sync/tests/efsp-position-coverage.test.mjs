@@ -21,7 +21,11 @@ const tmpDir = paths.dir;
 // back to the defaults — the pattern every other EFSP test file uses.
 fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} })); // no code default for the empty table (DATA-2)
 
-const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
+const { loadFacilities } = await import('../src/facility/load.js');
+const { createKeptFacility } = await import('../src/efsp/kept-facility.js');
+const { checkKept } = await import('../src/facility/schema-kept.js');
+// The kept facility getters over the shipped files (STATE-MODEL-PLAN-S2 Task 14, P3).
+const facilityConfig = createKeptFacility({ directory: loadFacilities({ env: process.env }).directory });
 const { PositionStore } = await import('../src/efsp/position-store.js');
 const { PositionCoverage, selectorMatches, resolveSelectors } = await import('../src/efsp/position-coverage.js');
 const HULLS = (await import('../src/efsp/carrier/hull-config.js')).loadHulls();
@@ -42,6 +46,7 @@ const RADARS = [
 
 /** A PositionCoverage over fresh PositionStores, plus the stores to drive them. */
 function build(radars = RADARS) {
+  const radarsNow = typeof radars === 'function' ? radars : () => radars;
   const stores = new Map();
   for (const facilityId of facilityConfig.getFacilityIds()) {
     stores.set(facilityId, new PositionStore(
@@ -52,7 +57,7 @@ function build(radars = RADARS) {
   const coverage = new PositionCoverage({
     facilityConfig,
     positionStoreFor: (facilityId) => stores.get(facilityId) || null,
-    radars: () => radars,
+    radars: radarsNow,
   });
   return { coverage, stores };
 }
@@ -140,20 +145,6 @@ test('CTR gets every airfield approach radar in the theater — an en-route pict
   assert.deepEqual(coverage.forController('c1').radars.map(r => r.id).sort(), ['app:Adana', 'app:Incirlik']);
 });
 
-test('an MRU works the own-coalition airborne picture, and never the enemy one', () => {
-  const { coverage, stores } = build();
-  hold(stores, 'TACTICAL', 'c1', ['GCI']);
-  const ids = coverage.forController('c1').radars.map(r => r.id).sort();
-  assert.deepEqual(ids, ['crc:11', 'crc:12']);
-  assert.ok(!ids.includes('crc:13'), 'the enemy AWACS is not ours to look through');
-});
-
-test('JTAC is read-only and gets no scope', () => {
-  const { coverage, stores } = build();
-  hold(stores, 'TACTICAL', 'c1', ['JTAC']);
-  assert.equal(coverage.forController('c1').radars.length, 0);
-});
-
 // ── combination, across Facilities ─────────────────────────────────────────
 
 test('holding Positions at two Facilities unions their coverage, and records both grantors', () => {
@@ -211,102 +202,74 @@ test('activeRadars is only what somebody is looking through, so an unattended ai
   );
 });
 
-test('the radar list is read live, so an AWACS taking off appears without rebuilding anything', () => {
-  let radars = RADARS.filter(r => r.id !== 'crc:11');
-  const stores = new Map();
-  for (const facilityId of facilityConfig.getFacilityIds()) {
-    stores.set(facilityId, new PositionStore(
-      facilityConfig.getPositionSet(facilityId), facilityConfig.getConsolidation(facilityId),
-    ));
-  }
-  const coverage = new PositionCoverage({
-    facilityConfig,
-    positionStoreFor: (id) => stores.get(id) || null,
-    radars: () => radars,
-  });
-  hold(stores, 'TACTICAL', 'c1', ['TAC_C2']);
-  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id), ['crc:12']);
+test('the radar list is read live, so an approach radar that comes up appears without rebuilding anything', () => {
+  let radars = RADARS.filter(r => r.id !== 'app:Incirlik');
+  const { coverage, stores } = build(() => radars);
+  hold(stores, 'INCIRLIK', 'c1', ['AP']);
+  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id), ['apt:Incirlik']);
   radars = RADARS;
-  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id).sort(), ['crc:11', 'crc:12']);
+  assert.deepEqual(coverage.forController('c1').radars.map(r => r.id).sort(), ['app:Incirlik', 'apt:Incirlik']);
 });
 
-test('the tactical Positions are on the datalink; the ATC Positions are not (docs/adr/0059)', () => {
+test('the ATC Positions are not on the datalink (docs/adr/0059; the tactical Facility that was went with H204)', () => {
   const { coverage, stores } = build();
-  hold(stores, 'TACTICAL', 'c1', ['GCI']);
   hold(stores, 'INCIRLIK', 'c2', ['AP']);
-  assert.equal(coverage.forController('c1').datalink, true);
   assert.equal(coverage.forController('c2').datalink, false);
   assert.equal(coverage.forController('nobody').datalink, false);
 });
 
 // ── config validation ──────────────────────────────────────────────────────
 
-test('the shipped configs all validate, and every Position with a scope exists', () => {
-  for (const facilityId of facilityConfig.getFacilityIds()) {
-    const config = facilityConfig.getFacilityConfig(facilityId);
-    const check = facilityConfig.validateConfig(config);
-    assert.equal(check.ok, true, `${facilityId}: ${check.detail}`);
-  }
+// The selectors are checked when the facility files load (src/facility/schema-kept.js checkKept).
+const SHIPPED_INCIRLIK = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
+const checkRadars = (positionRadars) => checkKept({ ...SHIPPED_INCIRLIK, positionRadars }, { surfaceOwners: SHIPPED_INCIRLIK.airportSurfacePositions ?? [] });
+
+test('the shipped Incirlik file passes the kept-key check', () => {
+  assert.equal(checkRadars(SHIPPED_INCIRLIK.positionRadars), null);
 });
 
 test('positionRadars naming an unknown Position is refused', () => {
-  const candidate = {
-    ...facilityConfig.getFacilityConfig('INCIRLIK'),
-    positionRadars: { NOPE: [{ kind: 'airport', airport: 'LTAG' }] },
-  };
-  const check = facilityConfig.validateConfig(candidate);
-  assert.equal(check.ok, false);
-  assert.match(check.detail, /unknown Position NOPE/);
+  assert.match(checkRadars({ ...SHIPPED_INCIRLIK.positionRadars, NOPE: [{ kind: 'airport', airport: 'LTAG' }] }), /unknown Position NOPE/);
 });
 
 test('a malformed selector is refused, because it can never resolve in any theater', () => {
-  const base = facilityConfig.getFacilityConfig('INCIRLIK');
   const cases = [
     [{ kind: 'sideways' }, /unknown radar kind/],
     [{ kind: 'airport', airport: 42 }, /must be an ICAO/],
     [{ kind: 'approach', coalition: 'blue' }, /coalition must be/],
-    [{ kind: 'fighter', airport: 'LTAG' }, /airborne/],
-    [{ kind: 'datalink', airport: 'LTAG' }, /network/],
+    [{ kind: 'fighter', airport: 'LTAG' }, /fighter cannot match an airport selector/],
+    [{ kind: 'datalink', airport: 'LTAG' }, /datalink cannot match an airport selector/],
     ['app:Incirlik', /must be an object/],
   ];
   for (const [selector, pattern] of cases) {
-    const check = facilityConfig.validateConfig({ ...base, positionRadars: { AP: [selector] } });
-    assert.equal(check.ok, false, `${JSON.stringify(selector)} should have been refused`);
-    assert.match(check.detail, pattern);
+    const problem = checkRadars({ ...SHIPPED_INCIRLIK.positionRadars, AP: [selector] });
+    assert.ok(problem, `${JSON.stringify(selector)} should have been refused`);
+    assert.match(problem, pattern);
   }
 });
 
-test('positionRadars that is not an array is refused', () => {
-  const base = facilityConfig.getFacilityConfig('INCIRLIK');
-  const check = facilityConfig.validateConfig({ ...base, positionRadars: { AP: 'app:Incirlik' } });
-  assert.equal(check.ok, false);
-  assert.match(check.detail, /must be an array/);
+test('positionRadars that is not a list is refused', () => {
+  assert.match(checkRadars({ ...SHIPPED_INCIRLIK.positionRadars, AP: 'app:Incirlik' }), /must be a list of selectors/);
 });
 
 test('an unresolvable-but-well-formed selector is accepted — the same config has to work across theaters', () => {
-  const base = facilityConfig.getFacilityConfig('INCIRLIK');
-  const check = facilityConfig.validateConfig({
-    ...base, positionRadars: { AP: [{ kind: 'approach', airport: 'EGLL' }] },
-  });
-  assert.equal(check.ok, true);
+  assert.equal(checkRadars({ ...SHIPPED_INCIRLIK.positionRadars, AP: [{ kind: 'approach', airport: 'EGLL' }] }), null);
 });
 
 test('radarBearingPositionIds names the Positions that have a scope at all', () => {
   const ids = facilityConfig.radarBearingPositionIds();
-  for (const positionId of ['LC', 'AP', 'CTR', 'TAC_C2', 'AIC', 'GCI']) {
+  for (const positionId of ['LC', 'AP', 'CTR']) {
     assert.ok(ids.includes(positionId), `${positionId} should be a radar Position`);
   }
-  for (const positionId of ['OPS', 'CD', 'GC', 'JTAC']) {
+  for (const positionId of ['OPS', 'CD', 'GC']) {
     assert.ok(!ids.includes(positionId), `${positionId} should not be a radar Position`);
   }
 });
 
 test('conflict alerting is for the ATC Positions only (docs/adr/0059)', () => {
   const { coverage, stores } = build();
-  hold(stores, 'TACTICAL', 'c1', ['GCI']);
   hold(stores, 'INCIRLIK', 'c2', ['LC']);
   hold(stores, 'CENTER', 'c3', ['CTR']);
-  assert.equal(coverage.forController('c1').conflictAlert, false);
   assert.equal(coverage.forController('c2').conflictAlert, true);
   assert.equal(coverage.forController('c3').conflictAlert, true);
 });

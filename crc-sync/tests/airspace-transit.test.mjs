@@ -9,7 +9,13 @@ import { makeRegistry, stateOp, MOA } from './helpers/airspace-registry.mjs';
 // ordinary assignments on each side's Strips.
 
 const require = createRequire(import.meta.url);
-const { checkPersistedShape } = require('../src/efsp/stores.js');
+const { SHAPE } = require('../src/efsp/stores.js');
+const { checkShape } = require('../src/persisted-shape.js');
+// The state/efsp-stores.json shape check (stores.js readStoresFile's), on the airspaces part.
+const checkPersistedShape = (data) => checkShape(data, SHAPE, {
+  arrayWhereObject: (at) => new Error(`holds an array at "${at}"`),
+  unknownKey: (at) => new Error(`unknown key "${at}"`),
+});
 
 const WINDOW = { fromUtc: Date.UTC(2026, 0, 1, 12, 0), toUtc: Date.UTC(2026, 0, 1, 14, 0) };
 const MRU_MOA = { airspaceId: 'MOA-T', name: 'Tactical MOA', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'TACTICAL' };

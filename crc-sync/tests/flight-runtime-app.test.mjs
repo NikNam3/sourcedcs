@@ -153,7 +153,7 @@ test('the ticker list has flight-recheck', (t) => {
   const app = createApp({ ...fakes(), sot: null, env: p.env });
   const names = app.tickers.map(x => [x.name, x.periodMs]);
   assert.ok(names.some(([n, ms]) => n === 'flight-recheck' && ms === 1000), JSON.stringify(names));
-  for (const gone of ['obligations-nla', 'plan-post', 'correlation', 'handoff-control', 'carrier', 'par', 'tofi-regime', 'efsp-metrics', 'efsp-archiver']) {
+  for (const gone of ['plan-post', 'correlation', 'handoff-control', 'carrier', 'par', 'tofi-regime', 'efsp-metrics', 'efsp-archiver']) {
     assert.ok(!names.some(([n]) => n === gone), `${gone} is no longer a ticker`);
   }
 });

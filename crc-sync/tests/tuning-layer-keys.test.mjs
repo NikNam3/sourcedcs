@@ -33,13 +33,19 @@ test('a partial layer of known keys still overrides key by key', () => {
   assert.equal(c.conflictAlert.verticalFt, JSON.parse(fs.readFileSync(path.join(CONFIG, 'alerting.json'), 'utf8')).conflictAlert.verticalFt);
 });
 
+// Sections whose readers went with the old model (STATE-MODEL-PLAN-S2 Task 15): conformance and the airspace-entry alert
+// come back on facts in stage 4 (1A), the TOFI regime is tactical (H204), `handoff` was the Strip HANDOFF's. They stay
+// loadable: a section dropped from the shipped file makes any state/alerting.json that overrides it stop start-up (strict
+// layers, tuning-file.js), which wants prod's state checked first.
+const UNREAD_SECTIONS = new Set(['conformance', 'airspaceEntry', 'tofiRegime', 'handoff']);
+
 test('the shipped config/alerting.json holds only keys the code knows: its sections are what loadAlertingConfig returns, and every threshold is read in src/', () => {
   const shipped = JSON.parse(fs.readFileSync(path.join(CONFIG, 'alerting.json'), 'utf8'));
   assert.deepEqual(Object.keys(shipped).filter(k => !k.startsWith('_')).sort(), Object.keys(loadAlertingConfig()).sort());
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
   const code = walk(SRC).map(f => fs.readFileSync(f, 'utf8')).join('\n');
   for (const [section, keys] of Object.entries(shipped)) {
-    if (section.startsWith('_')) continue;
+    if (section.startsWith('_') || UNREAD_SECTIONS.has(section)) continue;
     for (const k of Object.keys(keys)) assert.match(code, new RegExp(`\\b${k}\\b`), `config/alerting.json ${section}.${k} is read nowhere in src/`);
   }
 });

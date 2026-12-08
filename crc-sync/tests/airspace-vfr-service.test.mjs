@@ -8,7 +8,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const schema = require('../src/efsp/airspace-schema.js');
 const { AirspaceStore } = require('../src/efsp/airspace-store.js');
-const authority = require('../src/efsp/authority');
+const { rowFor } = require('../src/efsp/authority/airspace.js');
+const { ROLES } = require('../src/efsp/authority/roles.js');
 
 const SHIPPED = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'config', 'efsp-airspaces.json');
 const SYRIA = schema.loadStandingList({ paths: { read: SHIPPED } }).Syria;
@@ -23,9 +24,9 @@ const lookup = {
 };
 // The shipped fallback (efsp-airspaces.json fallbackFacility): CENTER, owned by its CTR.
 const FALLBACK = { fallbackFacilityId: 'CENTER', fallbackOwners: () => ['CTR'] };
-// The rows are keyed by role (DES-ROLES §4.2): the shipped files' roles, the same as the ids for these Positions.
-const { roleOf: shippedRoleOf } = require('../src/efsp/facility-config.js').createFacilityConfig();
-const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { role: shippedRoleOf(id), familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
+// The rows are keyed by role (DES-ROLES §4.2): these Positions' roles equal their ids.
+const roleOf = (id) => (Object.values(ROLES).includes(id) ? id : null);
+const rowOf = (id) => rowFor(id, { role: roleOf(id), classOf: () => null });
 
 function registry(defs = SYRIA) {
   const store = new AirspaceStore({ ...FALLBACK,
@@ -48,7 +49,7 @@ const jur = (extra = {}) => ({
 });
 
 test('the shipped areas: the control zone is Class D (H166 addendum), the RAPCON unclassified with IFR separated from VFR', () => {
-  const cz = byId('LTAG-CZ'); const rapcon = byId('LTAG-RAPCON'); const cca = byId('CVN-72-CCA');
+  const cz = byId('LTAG-CZ'); const rapcon = byId('LTAG-RAPCON');
   assert.equal(cz.airspaceClass, 'D');
   assert.equal(cz.vfrService, null, 'the class gives the service');
   assert.equal(schema.vfrServiceOf(cz), 'ADVISORY', 'Class D: traffic advisories, no IFR/VFR separation in the air');
@@ -56,9 +57,7 @@ test('the shipped areas: the control zone is Class D (H166 addendum), the RAPCON
   assert.equal(rapcon.airspaceClass, null, 'an MTMA is not classified (H166)');
   assert.equal(rapcon.vfrService, 'IFR_SEPARATED', 'H166 option 2');
   assert.doesNotMatch(rapcon.sourceText, /class C/i);
-  assert.equal(cca.airspaceClass, null, 'the carrier control area is unclassified (H173 VQ-B)');
-  assert.equal(cca.vfrService, 'ADVISORY');
-  assert.doesNotMatch(cca.sourceText, /class [A-G]\b/i);
+  assert.equal(byId('CVN-72-CCA'), undefined, 'the carrier control area went with the carrier Facility (H204)');
 });
 
 test('the class gives the VFR service unless the area names one (FAA: B all separated, C IFR separated, D/E advisory)', () => {

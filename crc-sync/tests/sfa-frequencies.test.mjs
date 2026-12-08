@@ -11,12 +11,14 @@ import { frequencyAnswer, SHIPPED } from './helpers/frequency-answer.mjs';
 
 const require = createRequire(import.meta.url);
 const { sfaProblem, nextSfaKey, isSfaKey, watchHandChanges } = require('../src/efsp/sfa-frequencies.js');
-const { createFacilityConfig } = require('../src/efsp/facility-config.js');
+const { loadFacilities } = require('../src/facility/load.js');
+const { createKeptFacility } = require('../src/efsp/kept-facility.js');
 const { createServiceFrequencies } = require('../src/efsp/service-frequencies.js');
 const log = require('../src/log.js');
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfa-frequencies-'));
-const facilityConfig = () => createFacilityConfig({ env: { CRCSYNC_STATE_DIR: stateDir } });
+// The kept facility getters over the shipped files (STATE-MODEL-PLAN-S2 Task 14, P3).
+const facilityConfig = () => createKeptFacility({ directory: loadFacilities({ env: { CRCSYNC_STATE_DIR: stateDir } }).directory });
 
 const PREFIX = 'LTAG/SFA-';
 const USES = { 1: 'INITIAL_CONTACT', 2: 'ROTATION', 3: 'ROTATION', 4: 'ROTATION', 5: 'SPARE' };

@@ -10,20 +10,17 @@ import { airspaceFile } from './helpers/airspace-file.mjs';
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'airspace-wire-'));
 for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
-  CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: 'board.json',
+  CRCSYNC_EFSP_STORES_PATH: 'stores.json',
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
-  CRCSYNC_EFSP_TRAFFIC_COUNT_PATH: 'traffic-count.jsonl',
-  CRCSYNC_EFSP_METRICS_PATH: 'metrics.json',
   CRCSYNC_STATE_DIR: 'state',
 })) process.env[k] = path.join(tmpDir, v);
-const BOARD = process.env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH;
+const STORES = process.env.CRCSYNC_EFSP_STORES_PATH; // state/efsp-stores.json (STATE-MODEL-PLAN-S2 Task 14)
 const STANDING = process.env.CRCSYNC_EFSP_AIRSPACES_PATH;
 const LOGFILE = process.env.CRCSYNC_EFSP_MUTATION_LOG_PATH;
 
 const { createEfsp } = await import('../src/efsp/index.js');
-const facilityConfig = (await import('../src/efsp/facility-config.js')).createFacilityConfig();
-const { createEfspInstrumentation } = await import('../src/efsp/metrics.js');
+const { loadFacilities } = await import('../src/facility/load.js');
 const { crew } = await import('./helpers/efsp-scenario.mjs');
 
 const THEATER = 'Test';
@@ -32,11 +29,11 @@ const RANGE = { airspaceId: 'RANGE-1', name: 'Test Range', type: 'RESTRICTED', c
 const ADMIN = { service: 'SQUADRON_ADMIN', sub: 'sub-1', name: 'Web Admin' };
 
 let theater = THEATER;
-const start = () => createEfsp({ currentTheater: () => theater, facilityConfig });
+const start = () => createEfsp({ directory: loadFacilities({ env: process.env }).directory, env: process.env, currentTheater: () => theater });
 const reset = ({ standing = {}, keepBoard = false, fallbackFacility = 'CENTER' } = {}) => {
   theater = THEATER;
   fs.writeFileSync(STANDING, airspaceFile({ fallbackFacility, theaters: standing }));
-  if (!keepBoard) fs.rmSync(BOARD, { force: true });
+  if (!keepBoard) fs.rmSync(STORES, { force: true });
   if (!keepBoard) fs.rmSync(LOGFILE, { force: true });
 };
 const svc = (efsp, msg, principal = ADMIN) => efsp.applyAsService(principal, { clientMutationId: `m-${Math.random()}`, theater: THEATER, ...msg });
@@ -181,10 +178,9 @@ test('a session signed on to nothing: reads everything, acts on nothing (NOT_HOL
   assert.equal(forged.reason, 'NOT_HOLDING_POSITION');
 });
 
-test('the definition ops are audited (every outcome once) and none counts as traffic', () => {
+test('the definition ops are audited (every outcome once)', () => {
   reset({ standing: { [THEATER]: [MOA] } });
   const efsp = start();
-  const instr = createEfspInstrumentation({ efsp, facilityConfig, correlationStats: () => ({ rate: null, eligible: 0 }), obligationStats: () => ({}) });
   const c = crew(efsp, { CTR: 'CENTER', AP: 'INCIRLIK' });
   const before = efsp.mutationLog.readAll().length;
   efsp.handleMessage(c.CTR.session, panelMsg({ actingPositionId: 'CTR', airspaceId: 'MOA-5', op: { kind: 'CreateAirspace', definition: { ...MOA, airspaceId: 'MOA-5', name: 'Five' } } }));
@@ -193,7 +189,6 @@ test('the definition ops are audited (every outcome once) and none counts as tra
   const lines = efsp.mutationLog.readAll().slice(before);
   assert.deepEqual(lines.map(l => [l.op, l.ok]), [['CreateAirspace', true], ['EditAirspace', false], ['DeleteAirspace', true]]);
   assert.ok(lines.every(l => l.facilityId === 'CENTER' && l.via === 'PANEL' && l.theater === THEATER));
-  assert.equal(instr.trafficCount.entries().length, 0);
 });
 
 // ── persistence and start-up ─────────────────────────────────────────────
@@ -210,7 +205,7 @@ test('create then restart, edit then restart, delete then restart, through the r
   svc(efsp, { airspaceId: 'MOA-1', baseDefRev: 2, op: { kind: 'DeleteAirspace' } });
   efsp = start();
   assert.equal(efsp.airspaceStore.getAirspace('MOA-1'), null);
-  const body = JSON.parse(fs.readFileSync(BOARD, 'utf8'));
+  const body = JSON.parse(fs.readFileSync(STORES, 'utf8'));
   assert.deepEqual(Object.keys(body.airspaces), ['byTheater', 'seeded']);
 });
 
@@ -237,19 +232,18 @@ test('a standing-list definition that does not validate stops start-up, naming t
 test('RANGES Positions are derived at load from every theater\'s saved definitions and the unseeded standing list', () => {
   reset({ standing: { Syria: [RANGE] } });
   let efsp = start();
-  assert.deepEqual(facilityConfig.getPositionSet('RANGES'), ['RANGE_ONE'], 'from the standing list');
+  assert.deepEqual(efsp.facility.getPositionSet('RANGES'), ['RANGE_ONE'], 'from the standing list');
   assert.ok(efsp.positionStoreFor('RANGES'));
   // the saved definitions of a theater that is NOT the current one still count
   reset({ standing: {} });
   efsp = start();
   svc(efsp, { theater: 'Other', op: { kind: 'CreateAirspace', definition: { ...RANGE, usingPositionId: 'RANGE_OTHER' } } });
   efsp = start();
-  assert.deepEqual(facilityConfig.getPositionSet('RANGES'), ['RANGE_OTHER']);
+  assert.deepEqual(efsp.facility.getPositionSet('RANGES'), ['RANGE_OTHER']);
   // an edit of usingPositionId takes effect at the restart, not before
   svc(efsp, { theater: 'Other', airspaceId: 'RANGE-1', baseDefRev: 1, op: { kind: 'EditAirspace', patch: { usingPositionId: 'RANGE_NEXT' } } });
-  assert.deepEqual(facilityConfig.getPositionSet('RANGES'), ['RANGE_OTHER']);
-  start();
-  assert.deepEqual(facilityConfig.getPositionSet('RANGES'), ['RANGE_NEXT']);
+  assert.deepEqual(efsp.facility.getPositionSet('RANGES'), ['RANGE_OTHER']);
+  assert.deepEqual(start().facility.getPositionSet('RANGES'), ['RANGE_NEXT']);
 });
 
 test('the pre-0098 array snapshot, and an unknown key under airspaces, are loud start-up errors that leave the file untouched', () => {
@@ -257,20 +251,20 @@ test('the pre-0098 array snapshot, and an unknown key under airspaces, are loud 
   start(); // writes nothing yet; make a real file
   const efsp = start();
   svc(efsp, { op: { kind: 'CreateAirspace', definition: MOA } });
-  const good = JSON.parse(fs.readFileSync(BOARD, 'utf8'));
+  const good = JSON.parse(fs.readFileSync(STORES, 'utf8'));
   const refuse = (mutate, re) => {
     const body = JSON.parse(JSON.stringify(good));
     mutate(body);
-    fs.writeFileSync(BOARD, JSON.stringify(body));
-    const bytes = fs.readFileSync(BOARD);
+    fs.writeFileSync(STORES, JSON.stringify(body));
+    const bytes = fs.readFileSync(STORES);
     assert.throws(start, re);
-    assert.ok(bytes.equals(fs.readFileSync(BOARD)), 'the file is byte-identical after the refused start');
+    assert.ok(bytes.equals(fs.readFileSync(STORES)), 'the file is byte-identical after the refused start');
   };
-  refuse((b) => { b.airspaces = [{ airspaceId: 'MOA-1', rev: 4, state: 'ACTIVE', transitions: [] }]; }, /snapshot .*board\.json.* holds an array at "airspaces".*delete state\/efsp-board\.json/);
+  refuse((b) => { b.airspaces = [{ airspaceId: 'MOA-1', rev: 4, state: 'ACTIVE', transitions: [] }]; }, /stores\.json: holds an array at "airspaces", which this build keeps as an object/);
   refuse((b) => { b.airspaces.fresh = true; }, /unknown key "airspaces\.fresh"/);
   refuse((b) => { b.airspaces.byTheater.Test[0].definitionRev = 3; }, /unknown key "airspaces\.byTheater\.Test\[\]\.definitionRev"/);
   refuse((b) => { b.airspaces.byTheater.Test[0].definition.type = 'GONE'; }, /airspace MOA-1 \(theater Test\).*type/);
-  fs.writeFileSync(BOARD, JSON.stringify(good));
+  fs.writeFileSync(STORES, JSON.stringify(good));
   assert.ok(start());
 });
 
@@ -280,13 +274,13 @@ test('the snapshot is read ONCE at start-up, and the early read applies the same
   svc(efsp, { op: { kind: 'CreateAirspace', definition: MOA } });
   const reads = [];
   const real = fs.readFileSync;
-  fs.readFileSync = function (p, ...rest) { if (String(p) === BOARD) reads.push(p); return real.call(this, p, ...rest); };
+  fs.readFileSync = function (p, ...rest) { if (String(p) === STORES) reads.push(p); return real.call(this, p, ...rest); };
   try { start(); } finally { fs.readFileSync = real; }
   assert.equal(reads.length, 1);
   // an unknown top-level key stops the start at the early read, before any Facility is built
-  const body = JSON.parse(fs.readFileSync(BOARD, 'utf8'));
+  const body = JSON.parse(fs.readFileSync(STORES, 'utf8'));
   body.fdrs = [];
-  fs.writeFileSync(BOARD, JSON.stringify(body));
+  fs.writeFileSync(STORES, JSON.stringify(body));
   assert.throws(start, /unknown key "fdrs"/);
 });
 
@@ -294,9 +288,9 @@ test('the log-tail reconcile voids an airspace line that never reached the snaps
   reset();
   let efsp = start();
   svc(efsp, { op: { kind: 'CreateAirspace', definition: MOA } });
-  const persisted = fs.readFileSync(BOARD, 'utf8');
+  const persisted = fs.readFileSync(STORES, 'utf8');
   svc(efsp, { airspaceId: 'MOA-1', baseDefRev: 1, op: { kind: 'EditAirspace', patch: { name: 'Lost edit' } } });
-  fs.writeFileSync(BOARD, persisted); // the crash: the edit's persist never happened
+  fs.writeFileSync(STORES, persisted); // the crash: the edit's persist never happened
   efsp = start();
   assert.equal(efsp.airspaceStore.getAirspace('MOA-1').definition.name, 'Test MOA');
   const markers = efsp.mutationLog.readAll().filter(e => e.op === 'NotPersisted' && e.airspaceId === 'MOA-1');

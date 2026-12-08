@@ -97,13 +97,3 @@ test('validateParApproaches: every key checked, ends must exist, null TDZE and n
   assert.match(par.validateParApproaches({ '05': { ...ok, thresholdLat: undefined } }, ['05']), /thresholdLat/);
   assert.match(par.validateParApproaches([], ['05']), /object keyed by runway end/);
 });
-
-test('the shipped Incirlik facility config validates with its parApproaches, and a broken one is refused', async () => {
-  const { validateFacilityConfig } = await import('../src/efsp/facility-schema.js');
-  const fs = await import('fs');
-  const cfg = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(cfg.parApproaches).filter(k => !k.startsWith('_')).sort(), ['05', '23']);
-  assert.equal(validateFacilityConfig(cfg, 'INCIRLIK').ok, true);
-  const bad = { ...cfg, parApproaches: { ...cfg.parApproaches, '05': { ...cfg.parApproaches['05'], tchFt: -1 } } };
-  assert.match(validateFacilityConfig(bad, 'INCIRLIK').detail, /parApproaches\.05\.tchFt/);
-});

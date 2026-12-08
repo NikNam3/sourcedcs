@@ -7,15 +7,23 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { classPermission } from './helpers/permission.mjs';
 const require = createRequire(import.meta.url);
 const schema = require('../src/efsp/airspace-schema.js');
 const j = require('../src/efsp/airspace/jurisdiction.js');
 const { AirspaceStore } = require('../src/efsp/airspace-store.js');
-const authority = require('../src/efsp/authority');
+const { rowFor } = require('../src/efsp/authority/airspace.js');
+const { ROLES } = require('../src/efsp/authority/roles.js');
 
 const SHIPPED = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'config', 'efsp-airspaces.json');
-const SYRIA = schema.loadStandingList({ paths: { read: SHIPPED } }).Syria;
+const SHIPPED_SYRIA = schema.loadStandingList({ paths: { read: SHIPPED } }).Syria;
+// The carrier's area as the shipped file had it before the carrier Facility went (H204, H142): the jurisdiction
+// module still places a hull circle, so the tests keep one of their own.
+const CCA_DEF = {
+  airspaceId: 'CVN-72-CCA', name: 'CVN-72 CCA (carrier control area)', kind: 'JURISDICTION', controllingFacilityId: 'CARRIER',
+  controllingPositionId: 'CV_PRIFLY', ownerPositionIds: ['CV_MARSHAL', 'CV_PRIFLY', 'CV_APP1', 'CV_APP2', 'CV_DEP'], vfrService: 'ADVISORY',
+  altLowerFt: null, altUpperFt: null, geometry: { source: 'CIRCLE', centre: { hullId: 'CVN-72' }, radiusNm: 50 },
+};
+const SYRIA = [...SHIPPED_SYRIA, CCA_DEF];
 const byId = (id) => SYRIA.find(d => d.airspaceId === id);
 const CZ = byId('LTAG-CZ'); const RAPCON = byId('LTAG-RAPCON'); const CCA = byId('CVN-72-CCA');
 
@@ -33,16 +41,17 @@ const lookup = {
 };
 // The shipped fallback (efsp-airspaces.json fallbackFacility): CENTER, owned by its CTR.
 const FALLBACK = { fallbackFacilityId: 'CENTER', fallbackOwners: () => ['CTR'] };
-// The rows are keyed by role (DES-ROLES §4.2): the shipped files' roles, the same as the ids for these Positions.
-const { roleOf: shippedRoleOf } = require('../src/efsp/facility-config.js').createFacilityConfig();
-const rowOf = (id) => authority.airspaceAuthority.rowFor(id, { role: shippedRoleOf(id), familyRows: authority.AIRSPACE_ROWS, classOf: () => null });
-// The Positions that edit the carrier's state also edit its circle (permission.js canEditCarrierState).
-const { canEditCarrierState } = classPermission();
+// The rows are keyed by role (DES-ROLES §4.2): these Positions' roles equal their ids.
+const roleOf = (id) => (Object.values(ROLES).includes(id) ? id : null);
+const rowOf = (id) => rowFor(id, { role: roleOf(id), classOf: () => null });
+// The Positions that edit the carrier's state also edit its circle (the old Board rule canEditCarrierState: the
+// Marshal and PriFly roles).
+const editsCarrierState = (id) => [ROLES.CV_MARSHAL, ROLES.CV_PRIFLY].includes(roleOf(id));
 
 function registry({ defs = SYRIA, ship = { lat: 36.3, lon: 34.6, found: true } } = {}) {
   const state = { ship };
   const store = new AirspaceStore({ ...FALLBACK,
-    currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState: canEditCarrierState },
+    currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState },
     hullPosition: (hullId) => (hullId === 'CVN-72' ? state.ship : null),
   });
   const r = store.apply({ op: { kind: 'ImportAirspaces', theater: 'Syria', source: 'STANDING', definitions: defs } },
@@ -63,8 +72,8 @@ const FIELD = { lat: 37.0019, lon: 35.4258 };
 
 // ── the shipped areas ───────────────────────────────────────────────────────────────────────────
 
-test('the shipped Syria areas load: the control zone, RAPCON excluding it, and the carrier circle on CVN-72', () => {
-  assert.deepEqual(SYRIA.map(d => d.airspaceId).sort(), ['CVN-72-CCA', 'LTAG-CZ', 'LTAG-RAPCON']);
+test('the shipped Syria areas load: the control zone, RAPCON excluding it; the test carrier circle on CVN-72', () => {
+  assert.deepEqual(SHIPPED_SYRIA.map(d => d.airspaceId).sort(), ['LTAG-CZ', 'LTAG-RAPCON']);
   assert.equal(CZ.name, 'LTAG CTR (control zone)', 'never a bare "CTR" (H145)');
   assert.deepEqual(CZ.ownerPositionIds, ['LC', 'GC']);
   assert.equal(CZ.altUpperFt, 3000);
@@ -179,7 +188,7 @@ test('isInsideJurisdictionOf: the receiving Position\'s area, CTR the fallback, 
 });
 
 test('with no mission loaded every point is CENTER\'s', () => {
-  const store = new AirspaceStore({ ...FALLBACK, currentTheater: () => null, facilityLookup: lookup, authority: { rowOf } });
+  const store = new AirspaceStore({ ...FALLBACK, currentTheater: () => null, facilityLookup: lookup, authority: { rowOf, editsCarrierState } });
   assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }).facilityId, 'CENTER');
 });
 
@@ -229,7 +238,7 @@ test('schema: an AREA carrying a jurisdiction field is refused, and its normalis
 test('loadStandingList refuses two overlapping static areas and an exclude naming nothing, naming both', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jur-'));
   const write = (defs) => { const p = path.join(dir, 'a.json'); fs.writeFileSync(p, JSON.stringify({ Syria: defs })); return { read: p }; };
-  const raw = JSON.parse(fs.readFileSync(SHIPPED, 'utf8')).Syria;
+  const raw = [...JSON.parse(fs.readFileSync(SHIPPED, 'utf8')).Syria, CCA_DEF];
   const noExclude = raw.map(d => (d.airspaceId === 'LTAG-RAPCON' ? { ...d, excludes: [] } : d));
   assert.throws(() => schema.loadStandingList({ paths: write(noExclude) }), /LTAG-CZ and LTAG-RAPCON share airspace/);
   const dangling = raw.map(d => (d.airspaceId === 'LTAG-RAPCON' ? { ...d, excludes: ['NOPE'] } : d));
@@ -330,6 +339,6 @@ test('a restored snapshot whose static areas overlap stops start-up, naming them
   const snap = store.snapshot();
   const rap = snap.byTheater.Syria.find(r => r.airspaceId === 'LTAG-RAPCON');
   rap.definition.excludes = [];
-  const fresh = new AirspaceStore({ ...FALLBACK, currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf } });
+  const fresh = new AirspaceStore({ ...FALLBACK, currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState } });
   assert.throws(() => fresh.restore(snap), /LTAG-CZ and LTAG-RAPCON share airspace/);
 });

@@ -1,8 +1,8 @@
 // One place for the "temp state dir + CRCSYNC_*_PATH env" prologue that ~25 test files used to hand-write (SERVER-TIDY).
 //
-//   const paths = withPaths('efsp-foo-test-', { ...FACILITIES, ...BOARD });
+//   const paths = withPaths('efsp-foo-test-', { ...FACILITIES, ...STORES });
 //   paths.env             // a COPY of process.env plus the CRCSYNC_* paths: hand it to createApp({ env }), createEfsp({ env }),
-//                         // createFacilityConfig({ env }), ... (config is read at construction from the env it is given)
+//                         // loadFacilities({ env }), ... (config is read at construction from the env it is given)
 //   paths.apply()         // only for a module that still reads process.env: sets the same keys on process.env, and
 //                         // puts them back (and removes the dir) at process exit; paths.restore() does it earlier
 //   paths.dir / paths.file('x.json')
@@ -16,16 +16,15 @@ import path from 'node:path';
 export const FACILITIES = {
   CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
 };
-export const BOARD = { CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: 'board.json' };
+// The kept stores' file (state/efsp-stores.json, STATE-MODEL-PLAN-S2 Task 14).
+export const STORES = { CRCSYNC_EFSP_STORES_PATH: 'stores.json' };
 export const MUTATION_LOG = { CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl' };
 export const AIRSPACES = { CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json' };
 // Everything createApp() reads a path for: with `shippedConfig` the shipped config/*.json is copied to <dir>/config-empty
 // (the Facilities' data and the tuning files have no code defaults), so a test can edit its copy without touching the checkout.
 export const APP_PATHS = {
   CRCSYNC_CONFIG_DIR: 'config-empty',
-  ...FACILITIES, ...BOARD, ...MUTATION_LOG, ...AIRSPACES,
-  CRCSYNC_EFSP_TRAFFIC_COUNT_PATH: 'traffic-count.jsonl',
-  CRCSYNC_EFSP_METRICS_PATH: 'metrics.json',
+  ...FACILITIES, ...STORES, ...MUTATION_LOG, ...AIRSPACES,
   CRCSYNC_TERRAIN_CACHE_DIR: 'terrain',
   CRCSYNC_MISSION_SESSION_PATH: 'session.json',
 };

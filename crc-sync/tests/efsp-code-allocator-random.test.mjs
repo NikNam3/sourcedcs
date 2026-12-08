@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { CodeAllocator, isAutoAssignable, isSynthetic, isValidCodeFormat } = await import('../src/efsp/code-allocator.js');
-const { FlightDataStore } = await import('../src/efsp/flight-data-store.js');
+const { REGISTRY, SHAPE } = await import('../src/efsp/stores.js');
+const { checkShape } = await import('../src/persisted-shape.js');
+const CODES = REGISTRY.find((e) => e.key === 'codes'); // state/efsp-stores.json's codes part (STATE-MODEL-PLAN-S2 Task 14)
 
 // mulberry32: a seeded uniform [0, 1)
 function seeded(seed) {
@@ -110,30 +112,24 @@ test('release defaults its time to the injected wall clock', () => {
   assert.deepEqual(a.recentlyReleased, [{ code, at: T0 + 5 }]);
 });
 
-test('the snapshot carries recentlyReleased; an old snapshot with codeCursor loads and drops it on save', () => {
-  const store = new FlightDataStore(new CodeAllocator({ clock: clock() }));
-  const a = store.codeAllocator;
+test('the stores file carries recentlyReleased beside the held codes, and restores both', () => {
+  const a = new CodeAllocator({ clock: clock() });
   const code = a.allocate('f1', { random: seeded(11) });
+  const held = a.allocate('f2', { random: seeded(12) });
   a.release(code, T0);
-  const snap = JSON.parse(JSON.stringify(store.snapshot()));
-  assert.deepEqual(snap.recentlyReleased, [{ code, at: T0 }]);
-  assert.equal('codeCursor' in snap, false);
-  const restored = new FlightDataStore(new CodeAllocator({ clock: clock() }));
-  restored.restore(snap);
-  assert.deepEqual(restored.codeAllocator.recentlyReleased, [{ code, at: T0 }]);
-
-  const old = new FlightDataStore(new CodeAllocator({ clock: clock() }));
-  old.restore({ flightDataList: [], codes: [['1234', 'f9']], codeCursor: 17 });
-  assert.equal(old.codeAllocator.holderOf('1234'), 'f9');
-  const saved = old.snapshot();
-  assert.equal('codeCursor' in saved, false);
-  assert.deepEqual(saved.recentlyReleased, []);
+  const snap = JSON.parse(JSON.stringify(CODES.snapshot(a)));
+  assert.deepEqual(snap, { allocated: [[held, 'f2']], recentlyReleased: [{ code, at: T0 }] });
+  const restored = new CodeAllocator({ clock: clock() });
+  CODES.restore(restored, snap);
+  assert.deepEqual(restored.recentlyReleased, [{ code, at: T0 }]);
+  assert.equal(restored.holderOf(held), 'f2');
 });
 
-test('the persisted shape accepts both the new key and an old codeCursor', async () => {
-  const { checkPersistedShape } = await import('../src/efsp/stores.js');
-  const body = (flightData) => ({ persistedWallAt: 0, boards: {}, flightData });
-  assert.doesNotThrow(() => checkPersistedShape(body({ flightDataList: [], codes: [], recentlyReleased: [{ code: '1234', at: T0 }] }), 'x'));
-  assert.doesNotThrow(() => checkPersistedShape(body({ flightDataList: [], codes: [], codeCursor: 3 }), 'x'));
-  assert.throws(() => checkPersistedShape(body({ flightDataList: [], codes: [], recentlyReleased: [{ code: '1234', at: T0, junk: 1 }] }), 'x'));
+test('the persisted shape: a released code is { code, at } and nothing else', () => {
+  const check = (codes) => checkShape({ codes }, SHAPE, {
+    arrayWhereObject: (at) => new Error(`array at ${at}`), unknownKey: (at) => new Error(`unknown key "${at}"`),
+  });
+  assert.doesNotThrow(() => check({ allocated: [], recentlyReleased: [{ code: '1234', at: T0 }] }));
+  assert.throws(() => check({ allocated: [], recentlyReleased: [{ code: '1234', at: T0, junk: 1 }] }), /unknown key/);
+  assert.throws(() => check({ allocated: [], recentlyReleased: [], codeCursor: 3 }), /unknown key "codes.codeCursor"/);
 });

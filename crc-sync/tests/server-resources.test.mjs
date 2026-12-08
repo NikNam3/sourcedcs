@@ -8,7 +8,7 @@ import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
 import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0141 (H164 FT-Q6): what crc-sync itself costs. The sampler on fake clocks, its thresholds, the tuning file,
-// and the two places it is read: GET /api/server/resources and the `serverResources` block of the efsp-metrics answer.
+// and where it is read: GET /api/server/resources (the efsp-metrics answer went with the metrics, 1A).
 const paths = withPaths('server-resources-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
@@ -167,14 +167,4 @@ test('GET /api/server/resources: behind auth; the snapshot, with every createApp
   for (const x of body.tickers) assert.equal(x.periodMs, app.tickers.find(k => k.name === x.name).periodMs);
   assert.equal(body.sessions, 0);
   assert.ok(body.memory.rssMb > 0);
-});
-
-test('the efsp-metrics answer carries the same snapshot as `serverResources`', async (t) => {
-  { const cap = crcLog.capture(); t.after(() => cap.stop()); }
-  const app = createApp({ ...fakes(), env: { ...paths.env } });
-  app.serverResources.sample();
-  const ack = app.efsp.handleMessage({ controllerId: 'c1' }, { version: 1, type: 'efsp-metrics-request', requestId: 'q' }).ack;
-  assert.equal(ack.ok, true);
-  assert.deepEqual(Object.keys(ack.serverResources), SHAPE);
-  assert.equal(ack.serverResources.samples, 1);
 });

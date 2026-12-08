@@ -10,7 +10,6 @@ import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const g = JSON.parse(fs.readFileSync(path.join(here, 'fixtures/zulu-time-golden.json'), 'utf8'));
 const { parseZuluHhmm, resolveZuluHhmm, resolveZuluHhmmAfter, formatZuluHhmm } = await import('../src/efsp/zulu-time.js');
-const { normalizeMtrValue } = await import('../src/efsp/flight-data-store.js');
 
 // The fixture is JSON, which has no undefined / NaN / Infinity.
 const un = (v) => (v && typeof v === 'object' && 'undef' in v ? undefined : v && typeof v === 'object' && 'num' in v ? Number(v.num) : v);
@@ -26,9 +25,6 @@ test('resolveZuluHhmmAfter answers as captured', () => {
 });
 test('formatZuluHhmm answers as captured', () => {
   for (const c of g.format) assert.equal(formatZuluHhmm(un(c.ms)), c.out, JSON.stringify(c));
-});
-test('a typed MTR time (the flight-data-store typed-time wrapper) answers as captured', () => {
-  for (const c of g.mtr) assert.deepEqual(normalizeMtrValue(c.path, c.value, c.now), c.out, JSON.stringify(c));
 });
 
 test('resolveTypedTime: numbers pass, empty clears, text is dated, junk is refused', async () => {
