@@ -16,8 +16,12 @@
 // `luaw` is 7110.65 3-9-4's local rules for the end: whether the departure point is visible from the tower (3-9-4 e),
 // the intersections LUAW may use between sunset and sunrise by facility directive (3-9-4 f), and those the tower cannot
 // see (3-9-4 g: never LUAW there); an untowered field has no tower to issue
-// LUAW, so its ends carry none (lane ruling, after Q17). `fields` may be `{}` (Q22). A field a file names, no other
+// LUAW, so its ends carry none (lane ruling, after Q17). A runway's two ends face each other (local; mid-review R2 M2):
+// headings within END_PAIR.headingDeg of reciprocal and thresholds at least END_PAIR.apartM apart, or onRunway and
+// finalNm (track-geometry.js) and the pavement (places.js) answer for the wrong end. `fields` may be `{}` (Q22). A field a file names, no other
 // file names (checks.js). Every Position works at least one field when the file has any (Q16).
+
+const { haversineM } = require('../geo.js');
 
 const FIELD_ID = /^[A-Z0-9][A-Z0-9_-]{0,31}$/;
 const END_ID = /^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/;
@@ -26,6 +30,8 @@ const SURFACE_KEYS = Object.freeze(['movementArea', 'runways']);
 const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'luaw']);
 const LUAW_LISTS = Object.freeze(['nightIntersections', 'notVisible']);
 const LUAW_KEYS = Object.freeze([...LUAW_LISTS, 'departurePointVisible']);
+
+const END_PAIR = Object.freeze({ headingDeg: 10, apartM: 300 });
 
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -79,6 +85,19 @@ function checkEnd(at, end, towered) {
   return checkLuaw(`${at}.luaw`, end.luaw);
 }
 
+/** A two-end runway whose ends do not face each other (see the head), or null. */
+function checkEndPair(rat, runway, ends) {
+  if (ends.length !== 2) return null;
+  const [a, b] = ends.map(e => runway.ends[e]);
+  const off = Math.abs((((a.headingTrue - b.headingTrue) % 360) + 360) % 360 - 180);
+  if (off > END_PAIR.headingDeg) {
+    return `${rat}: runway ${runway.id}'s ends are ${off.toFixed(1)}° off reciprocal (headingTrue ${a.headingTrue} and ${b.headingTrue}; at most ${END_PAIR.headingDeg}°)`;
+  }
+  const apart = haversineM(a.threshold.lat, a.threshold.lon, b.threshold.lat, b.threshold.lon);
+  if (apart < END_PAIR.apartM) return `${rat}: runway ${runway.id}'s thresholds are ${Math.round(apart)} m apart (at least ${END_PAIR.apartM} m)`;
+  return null;
+}
+
 function checkRunways(at, field) {
   if (!Array.isArray(field.runways) || !field.runways.length) return `${at}.runways: must be a non-empty list of runways`;
   const seen = new Set();
@@ -99,6 +118,8 @@ function checkRunways(at, field) {
       const problem = checkEnd(`${rat}.ends.${e}`, runway.ends[e], field.towered);
       if (problem) return problem;
     }
+    const pair = checkEndPair(rat, runway, ends);
+    if (pair) return pair;
   }
   return null;
 }
@@ -134,4 +155,4 @@ function runwayOwnersOf(c) {
   return Object.values(c.fields).filter(f => f.towered).map(f => f.surface.runways);
 }
 
-module.exports = { FIELD_ID, END_ID, checkFields, surfaceOwnersOf, runwayOwnersOf };
+module.exports = { FIELD_ID, END_ID, END_PAIR, checkFields, surfaceOwnersOf, runwayOwnersOf };

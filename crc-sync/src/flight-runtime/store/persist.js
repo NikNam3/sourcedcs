@@ -3,13 +3,17 @@
 // flight-world.json, the flight world on disk (STATE-MODEL-PLAN-S2 Task 9; DES §5.9; ADR 0095 strict start-up; Review
 // Focus 1):
 //   { v: 1, persistedWallAt, missionId, ids: { next }, records: [], relations: [], requests: [], items: [],
-//     views: { [facilityId]: { [flightId]: marks } }, outbox: [], planLinks: { [planId]: link } }
+//     views: { [facilityId]: { [flightId]: marks } }, undoFloors: { [subjectId]: n }, outbox: [],
+//     planLinks: { [planId]: link } }
 // records: every flight and place through record-io.js writeRecord (each fact with its module's persist `v`), flights
 // in id order, then places in id order; relations carry their module's `v`. items are only the kept ones (retention.js,
-// questions.md Q34); the audit is flight-history.jsonl. outbox (P6) and planLinks (Q39) are the plan loop's (Task 11).
+// questions.md Q34); the audit is flight-history.jsonl. undoFloors are retention.js's (mid-review R2 M5): per subject the
+// counter number of the newest item that left its undo window. outbox (P6) and planLinks (Q39) are the plan loop's
+// (Task 11).
 // Strict read: bad JSON, an unknown or missing key, a newer `v` anywhere, a record readRecord refuses, a relation of an
 // unknown kind, a request key requests.js does not know, an item ref of an unknown type, a place the facility files no
-// longer name, an id at or above `ids.next`: each throws FlightFileError(file, reason) and nothing is written (the
+// longer name, an id at or above `ids.next` (a plan link's flight id included), items out of id order, an item cause
+// of none of the five shapes (mid-review R2 M7): each throws FlightFileError(file, reason) and nothing is written (the
 // store is never built). A missing file is a fresh world (answered null).
 
 const fs = require('fs');
@@ -24,7 +28,7 @@ const S = require('./persist-shapes.js');
 
 const VERSION = 1;
 const TOP_KEYS = Object.freeze(['v', 'persistedWallAt', 'missionId', 'ids', 'records', 'relations', 'requests', 'items', 'views',
-  'outbox', 'planLinks']);
+  'undoFloors', 'outbox', 'planLinks']);
 
 class FlightFileError extends Error {
   /** @param {string} file @param {string} reason */
@@ -78,12 +82,20 @@ function readWorldParts(json, directory) {
   return requests ?? world;
 }
 
+/** Items oldest first: ascending ids (R2 M7; undo-pick.js and retention.js read them in that order). */
+function orderProblem(items) {
+  const i = items.findIndex((it, k) => k > 0 && numberOf(it.id) <= numberOf(items[k - 1].id));
+  return i < 0 ? null : `items[${i}] ${items[i].id}: not after ${items[i - 1].id} (items are oldest first)`;
+}
+
 /** Every counter id the file holds is below `next` (S4: an id is never given out twice). */
-function idsProblem(next, world, items, outbox) {
+function idsProblem(next, world, items, outbox, undoFloors, planLinks) {
   const ids = [...Object.keys(world.flights), ...Object.keys(world.relations), ...Object.keys(world.requests),
-    ...items.map(i => i.id), ...outbox.map(o => o.id)];
+    ...items.map(i => i.id), ...outbox.map(o => o.id), ...Object.values(planLinks).map(l => l.flightId).filter(id => id !== null)];
   const high = ids.find(id => numberOf(id) >= next);
-  return high ? `${high} is at or above ids.next ${next}` : null;
+  if (high) return `${high} is at or above ids.next ${next}`;
+  const floor = Object.entries(undoFloors).find(([, n]) => n >= next);
+  return floor ? `undoFloors.${floor[0]} ${floor[1]} is at or above ids.next ${next}` : null;
 }
 
 function readTop(json, directory) {
@@ -97,10 +109,12 @@ function readTop(json, directory) {
   if (idKeys || !Number.isInteger(json.ids.next) || json.ids.next < 1) return `ids: ${idKeys ?? 'next must be an integer >= 1'}`;
   const world = readWorldParts(json, directory);
   if (typeof world === 'string') return world;
-  const items = eachOf('items', json.items, S.itemProblem);
+  const items = eachOf('items', json.items, S.itemProblem) ?? orderProblem(json.items);
   if (items) return items;
   const views = S.viewsProblem(json.views, directory.facilityIds(), world);
   if (views) return views;
+  const floors = S.undoFloorsProblem(json.undoFloors, world);
+  if (floors) return floors;
   const outbox = eachOf('outbox', json.outbox, S.outboxEntryProblem);
   if (outbox) return outbox;
   if (json.planLinks === null || typeof json.planLinks !== 'object' || Array.isArray(json.planLinks)) return 'planLinks is not an object';
@@ -108,16 +122,16 @@ function readTop(json, directory) {
     const p = S.planLinkProblem(link);
     if (p) return `planLinks.${planId}: ${p}`;
   }
-  const ids = idsProblem(json.ids.next, world, json.items, json.outbox);
+  const ids = idsProblem(json.ids.next, world, json.items, json.outbox, json.undoFloors, json.planLinks);
   if (ids) return ids;
-  return { missionId: json.missionId, next: json.ids.next, world, items: json.items, views: json.views, outbox: json.outbox,
-    planLinks: json.planLinks };
+  return { missionId: json.missionId, next: json.ids.next, world, items: json.items, views: json.views,
+    undoFloors: json.undoFloors, outbox: json.outbox, planLinks: json.planLinks };
 }
 
 /**
  * @param {string} file
  * @param {object} directory the facility directory (places, Facility ids)
- * @returns {null | { missionId, next, world, items, views, outbox, planLinks }} null when there is no file
+ * @returns {null | { missionId, next, world, items, views, undoFloors, outbox, planLinks }} null when there is no file
  * @throws {FlightFileError} naming the file and the reason
  */
 function readWorldFile(file, directory) {
@@ -137,14 +151,15 @@ const byId = (a, b) => compareIds(a.id, b.id);
 const byText = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** The file's content but `v` and `persistedWallAt`, as JSON text (what "unchanged" compares). */
-function bodyOf({ missionId, next, world, items, views, outbox, planLinks }) {
+function bodyOf({ missionId, next, world, items, views, undoFloors, outbox, planLinks }) {
   const relation = (r) => ({ v: RELATIONS[r.kind].persist.version, ...r });
   return JSON.stringify({
     missionId, ids: { next },
     records: [...Object.values(world.flights).sort(byId), ...Object.values(world.places).sort(byText)].map(r => writeRecord(r)),
     relations: Object.values(world.relations).sort(byId).map(relation),
     requests: Object.values(world.requests).sort(byId),
-    items, views, outbox, planLinks,
+    items, views, undoFloors: Object.fromEntries(Object.entries(undoFloors).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+    outbox, planLinks,
   });
 }
 

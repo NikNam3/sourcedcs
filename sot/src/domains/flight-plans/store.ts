@@ -6,14 +6,16 @@ import type { Db } from '../../db/db.ts';
 
 export type PlanRecord = Record<string, unknown> & { aircraftId: string };
 export type StoredPlan = PlanRecord & { id: number };
+// The open plan that holds a callsign: its id and its status (submitted or active).
+export type OpenPlan = { id: number; status: string };
 
 const OPEN = "record->>'status' in ('submitted', 'active')";
 
-// Inserts the plan, or answers the id of the open plan already filed for its callsign.
+// Inserts the plan, or answers the open plan already filed for its callsign.
 export async function insertPlan(
   tx: Db,
   record: PlanRecord,
-): Promise<{ inserted: true; id: number } | { inserted: false; existingId: number }> {
+): Promise<{ inserted: true; id: number } | { inserted: false; existing: OpenPlan }> {
   const { rows } = await tx.query<{ id: unknown }>(
     'insert into sot_flight_plans.plans (aircraft_id, record) values ($1, $2::jsonb) ' +
       `on conflict (aircraft_id) where ${OPEN} do nothing returning id`,
@@ -21,32 +23,32 @@ export async function insertPlan(
   );
   const row = rows[0];
   if (row !== undefined) return { inserted: true, id: Number(row.id) };
-  const existing = await tx.query<{ id: unknown }>(
-    `select id from sot_flight_plans.plans where aircraft_id = $1 and ${OPEN}`,
+  const existing = await tx.query<{ id: unknown; status: string }>(
+    `select id, record->>'status' as status from sot_flight_plans.plans where aircraft_id = $1 and ${OPEN}`,
     [record.aircraftId],
   );
   const found = existing.rows[0];
   if (found === undefined) throw new Error(`plan for ${record.aircraftId} conflicted but has no row`);
-  return { inserted: false, existingId: Number(found.id) };
+  return { inserted: false, existing: { id: Number(found.id), status: found.status } };
 }
 
 // Replaces plan id's fields with the record's, keeping the stored submittedBy, submittedAt and status (the domain
-// amends only a submitted plan, so there is no statusAt to keep). When it does not, existingId is null for no such
-// plan, else the id of the other open plan that holds the record's callsign. No other change to the item runs between the check and the update: recordChange holds the
+// amends only a submitted plan, so there is no statusAt to keep). When it does not, existing is null for no such
+// plan, else the other open plan that holds the record's callsign. No other change to the item runs between the check and the update: recordChange holds the
 // topic row FOR UPDATE.
 export async function updatePlan(
   tx: Db,
   id: number,
   record: PlanRecord,
-): Promise<{ updated: true } | { updated: false; existingId: number | null }> {
+): Promise<{ updated: true } | { updated: false; existing: OpenPlan | null }> {
   const found = await tx.query('select id from sot_flight_plans.plans where id = $1 for update', [id]);
-  if (found.rows.length === 0) return { updated: false, existingId: null };
-  const held = await tx.query<{ id: unknown }>(
-    `select id from sot_flight_plans.plans where aircraft_id = $1 and id <> $2 and ${OPEN}`,
+  if (found.rows.length === 0) return { updated: false, existing: null };
+  const held = await tx.query<{ id: unknown; status: string }>(
+    `select id, record->>'status' as status from sot_flight_plans.plans where aircraft_id = $1 and id <> $2 and ${OPEN}`,
     [record.aircraftId, id],
   );
   const other = held.rows[0];
-  if (other !== undefined) return { updated: false, existingId: Number(other.id) };
+  if (other !== undefined) return { updated: false, existing: { id: Number(other.id), status: other.status } };
   await tx.query(
     'update sot_flight_plans.plans set aircraft_id = $2, record = $3::jsonb || jsonb_build_object(' +
       "'submittedBy', record->'submittedBy', 'submittedAt', record->'submittedAt', 'status', record->'status') " +

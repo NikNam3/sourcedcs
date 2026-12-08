@@ -99,6 +99,12 @@ const ROWS = [
   ['an end key unknown', (j) => { END05(j).elevationFt = 200; }, /^fields.LTAG.runways\[0\].ends.05: unknown key elevationFt/],
   ['a threshold off the globe', (j) => { END05(j).threshold.lat = 91; }, /^fields.LTAG.runways\[0\].ends.05.threshold: must be \{ lat, lon \} in degrees/],
   ['a heading out of range', (j) => { END05(j).headingTrue = 360; }, /^fields.LTAG.runways\[0\].ends.05.headingTrue: must be degrees true/],
+  ['two ends with one heading (R2 M2)', (j) => { LTAG(j).runways[0].ends['23'].headingTrue = END05(j).headingTrue; },
+    /^fields.LTAG.runways\[0\]: runway 05\/23's ends are 180.0° off reciprocal/],
+  ['two ends 11° off reciprocal (R2 M2)', (j) => { LTAG(j).runways[0].ends['23'].headingTrue = (END05(j).headingTrue + 191) % 360; },
+    /^fields.LTAG.runways\[0\]: runway 05\/23's ends are 11.0° off reciprocal \(.*at most 10°\)/],
+  ['two ends on one threshold (R2 M2)', (j) => { LTAG(j).runways[0].ends['23'].threshold = { ...END05(j).threshold }; },
+    /^fields.LTAG.runways\[0\]: runway 05\/23's thresholds are 0 m apart \(at least 300 m\)/],
   ['fafNm missing', (j) => { delete END05(j).fafNm; }, /^fields.LTAG.runways\[0\].ends.05.fafNm: missing/],
   ['fafNm not a distance', (j) => { END05(j).fafNm = -1; }, /^fields.LTAG.runways\[0\].ends.05.fafNm: must be a distance in NM or null/],
   ['luaw missing on a towered field', (j) => { delete END05(j).luaw; }, /^fields.LTAG.runways\[0\].ends.05.luaw: required on a towered field/],
@@ -166,4 +172,10 @@ test('the old-format message is the one the plan names', () => {
 
 test('not an object', () => {
   assert.match(String(validateFacility([])), /must be an object/);
+});
+
+test('a runway\'s ends up to 10° off reciprocal validate (R2 M2: the bound is inclusive)', () => {
+  const j = structuredClone(INCIRLIK);
+  LTAG(j).runways[0].ends['23'].headingTrue = (END05(j).headingTrue + 190) % 360;
+  assert.equal(validateFacility(j), null);
 });

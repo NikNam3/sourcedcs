@@ -43,7 +43,11 @@ test('mission reset (S6; Review Focus 5)', () => {
   assert.deepStrictEqual(archive.records.map(r => r.id), [f, g]);
   assert.deepStrictEqual(archive.records[0].bindings, { track: 't7' });
   assert.deepStrictEqual(archive.requests, Object.values(old.requests));
-  assert.deepStrictEqual(archive.items.map(i => i.id), oldLines.filter(l => l.missionId === 'M1').map(l => l.id));
+  assert.deepStrictEqual(archive.items.map(i => i.id), oldLines.map(l => l.id));
+  // the session's history file moved beside its archive (mid-review R2 M10); the new session starts an empty one
+  const movedLines = fs.readFileSync(path.join(kit.files.archive, 'flight-history-M1.jsonl'), 'utf8').split('\n').filter(Boolean);
+  assert.deepStrictEqual(movedLines.map(l => JSON.parse(l)), oldLines);
+  assert.equal(fs.readFileSync(kit.files.history, 'utf8'), '');
   assert.deepStrictEqual(resets, [{ missionId: 'M1', archive: null }, { missionId: 'M2', archive: archiveFile }]);
 
   // the world is empty but its places, every place fact initial; items and views gone; a new epoch
@@ -62,18 +66,19 @@ test('mission reset (S6; Review Focus 5)', () => {
 
   const file = kit.worldFile();
   assert.equal(file.missionId, 'M2');
+  assert.deepStrictEqual(kit.make().world(), store.world(), 'the restart reads the reset world back');
   assert.deepStrictEqual([file.items, file.views, file.relations, file.requests], [[], {}, [], []]);
 
-  // the next id is above every archived one (S4); the history log keeps the old lines
-  const next = ok(store, create('CD', 'VIPER11'));
+  // the next id is above every archived one (S4), also after a restart over the empty history
   const archived = [...archive.records, ...archive.requests, ...archive.items].map(x => numberOf(x.id));
+  const next = ok(kit.make(), create('CD', 'VIPER11'));
   assert.ok(numberOf(next.id) > Math.max(...archived));
   assert.ok(numberOf(next.cause.subjectId) > Math.max(...archived));
-  assert.deepStrictEqual(kit.historyLines().slice(0, oldLines.length), oldLines);
-  assert.equal(kit.historyLines().at(-1).missionId, 'M2');
+  assert.deepStrictEqual(kit.historyLines().map(l => [l.id, l.missionId]), [[next.id, 'M2']]);
+  ok(store, create('CD', 'VIPER12'));
+  assert.equal(kit.historyLines().length, 2);
 
-  // the restart reads the reset world back
-  assert.deepStrictEqual(kit.make().world(), store.world());
+
 });
 
 test('a mission id archived twice gets a second file, never over the first (S6)', () => {
@@ -84,7 +89,46 @@ test('a mission id archived twice gets a second file, never over the first (S6)'
   store.resetForMission('M1');
   ok(store, create('CD', 'VIPER12'));
   store.resetForMission('M2');
-  assert.deepStrictEqual(fs.readdirSync(kit.files.archive).sort(), ['M1-2.json', 'M1.json']);
+  assert.deepStrictEqual(fs.readdirSync(kit.files.archive).sort(), ['M1-2.json', 'M1.json', 'flight-history-M1-2.jsonl',
+    'flight-history-M1.jsonl']);
   const second = JSON.parse(fs.readFileSync(path.join(kit.files.archive, 'M1-2.json'), 'utf8'));
   assert.deepStrictEqual(second.records.map(r => r.callsign), ['VIPER12']);
+});
+
+const archiveOf = (kit, name) => JSON.parse(fs.readFileSync(path.join(kit.files.archive, name), 'utf8'));
+const subjectsOfItems = (a) => [...new Set(a.items.map(i => i.cause.subjectId))];
+
+test('two sessions with no mission id keep their items apart (S6; mid-review R2 M1, M10)', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  const a = ok(store, create('CD', 'VIPER11')).cause.subjectId;     // session null, the first
+  store.resetForMission('A');
+  const b = ok(store, create('CD', 'VIPER12')).cause.subjectId;     // session A
+  store.resetForMission(null);
+  const c = ok(store, create('CD', 'VIPER13')).cause.subjectId;     // session null, the second
+  store.resetForMission('B');
+  assert.deepStrictEqual(fs.readdirSync(kit.files.archive).sort(), ['A.json', 'flight-history-A.jsonl',
+    'flight-history-no-mission-2.jsonl', 'flight-history-no-mission.jsonl', 'no-mission-2.json', 'no-mission.json']);
+  for (const [name, callsign, id] of [['no-mission.json', 'VIPER11', a], ['A.json', 'VIPER12', b], ['no-mission-2.json', 'VIPER13', c]]) {
+    const arc = archiveOf(kit, name);
+    assert.deepStrictEqual(arc.records.map(r => r.callsign), [callsign], name);
+    assert.deepStrictEqual(subjectsOfItems(arc), [id], `${name}: its items are its own records'`);
+  }
+  assert.equal(fs.readFileSync(kit.files.history, 'utf8'), '');
+});
+
+test('a reset whose world write fails keeps the history in place (S4 over S6; mid-review R2 M10)', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  ok(store, create('CD', 'VIPER11'));
+  fs.rmSync(kit.files.world);
+  fs.mkdirSync(kit.files.world);                                    // every world write now fails
+  const lost = ok(store, create('CD', 'VIPER12'));                  // memory only: the file lacks its ids
+  store.resetForMission('A');
+  assert.deepStrictEqual(fs.readdirSync(kit.files.archive), ['no-mission.json'], 'archived, but the history not moved');
+  assert.ok(kit.logs.some(l => l[1] === 'flight history not rotated: the world file does not cover its ids'));
+  assert.ok(kit.historyLines().some(l => l.id === lost.id));
+  fs.rmSync(kit.files.world, { recursive: true });                  // a restart over no world file
+  const next = ok(kit.make(), create('CD', 'VIPER13'));
+  assert.ok(numberOf(next.id) > numberOf(lost.id), 'the counter starts above the kept history');
 });

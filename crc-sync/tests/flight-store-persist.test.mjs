@@ -11,6 +11,7 @@ import { storeKit, directoryOf, create, entry, ok } from './helpers/flight-store
 const require = createRequire(import.meta.url);
 const { FlightFileError } = require('../src/flight-runtime/store/persist.js');
 const { openRequest } = require('../src/flight/requests.js');
+const { numberOf } = require('../src/flight-runtime/store/ids.js');
 
 /** A store with one flight carrying a binding, a view mark, an open handoff request, an outbox entry and a plan link. */
 function busyStore(kit) {
@@ -59,6 +60,16 @@ const CASES = [
   ['a request on a subject the file lacks', (j) => { j.requests[0].subjectId = 'f900'; }, /subject f900 is not a record/],
   ['a view mark of an unknown Facility', (j, f) => { j.views.NOWHERE = { [f]: { order: 1 } }; }, /views name the Facility NOWHERE/],
   ['a bad plan link', (j) => { j.planLinks['17'].consumed = 'yes'; }, /planLinks.17: rerouted and consumed are booleans/],
+  ['items out of order', (j) => { j.items.reverse(); }, /items\[1\] h\d+: not after h\d+ \(items are oldest first\)/],
+  ['a cause of no shape', (j) => { j.items[0].cause = { subjectId: j.items[0].cause.subjectId, kind: 'maintain' }; },
+    /items\[0\] h\d+: cause: an input's cause names its fact or relation/],
+  ['a cause with a stray key', (j) => { j.items[1].cause.extra = 1; }, /items\[1\] h\d+: cause: unknown key extra/],
+  ['an undo of a later item', (j) => { j.items[0].cause = { undo: j.items[1].id }; }, /cause: undo h\d+ is not older than the item/],
+  ['a trigger cause with a key', (j) => { j.items[0].cause = { kind: 'trigger', why: 'x' }; }, /cause: unknown key why/],
+  ['an end without a reason', (j) => { j.items[0].cause = { subjectId: 'f1', kind: 'end' }; }, /cause: missing key reason/],
+  ['a plan link at or above ids.next', (j) => { j.planLinks['17'].flightId = `f${j.ids.next}`; }, /f\d+ is at or above ids.next/],
+  ['an undo floor on a subject the file lacks', (j) => { j.undoFloors.f900 = 1; }, /undoFloors names f900/],
+  ['an undo floor at or above ids.next', (j, f) => { j.undoFloors[f] = j.ids.next; }, /undoFloors.f\d+ \d+ is at or above ids.next/],
 ];
 
 test('strict read names the file (Review Focus 1; ADR 0095)', () => {
@@ -89,6 +100,11 @@ test('strict read names the file (Review Focus 1; ADR 0095)', () => {
     to: 'LC', basedOnVersion: 0 }));
   fs.writeFileSync(kit.files.world, JSON.stringify(json));
   assert.equal(Object.keys(kit.make().world().requests).length, 2);
+  // the answer's and the trigger's causes load too (the five shapes, R2 M7)
+  json.items[1].cause = { subjectId: f, answer: 'accept', request: 'r1', fact: 'control', kind: 'offer' };
+  json.items[2].cause = { kind: 'trigger' };
+  fs.writeFileSync(kit.files.world, JSON.stringify(json));
+  assert.equal(kit.make().items().length, json.items.length);
 });
 
 test('atomic write leaves no tmp (ADR 0041)', () => {
@@ -127,4 +143,43 @@ test('place not in any facility file stops start-up; a new directory place is ma
   json.records.find(r => r.id === 'LTAN').placeKind = 'ship';
   fs.writeFileSync(kit.files.world, JSON.stringify(json));
   assert.throws(() => kit.make(), (e) => e instanceof FlightFileError && /place LTAN is a ship/.test(e.reason));
+});
+
+test('an older world file over a newer history: no id comes back (S4; mid-review R2 I1)', () => {
+  const kit = storeKit();
+  let store = kit.make();
+  ok(store, create('CD', 'VIPER11'));
+  const before = fs.readFileSync(kit.files.world, 'utf8');
+  const second = ok(store, create('CD', 'VIPER12'));
+  fs.writeFileSync(kit.files.world, before);          // the world write of the second item never landed
+  store = kit.make();
+  const third = ok(store, create('CD', 'VIPER13'));
+  assert.notEqual(third.id, second.id, 'item id reused');
+  assert.notEqual(third.cause.subjectId, second.cause.subjectId, 'flight id reused');
+  const ids = kit.historyLines().map(l => l.id);
+  assert.equal(new Set(ids).size, ids.length, `history ids ${ids}`);
+  // a torn last line (a crash inside the append) is skipped, and the next line starts on its own
+  fs.appendFileSync(kit.files.history, '{"id":"h9999","at":');
+  store = kit.make();
+  const fourth = ok(store, create('CD', 'VIPER14'));
+  assert.ok(numberOf(fourth.id) > numberOf(third.id));
+  const lines = fs.readFileSync(kit.files.history, 'utf8').split('\n').filter(Boolean);
+  assert.equal(lines.at(-2), '{"id":"h9999","at":', 'the torn line stays as it was');
+  assert.equal(JSON.parse(lines.at(-1)).id, fourth.id);
+});
+
+test('the world is persisted before the history line (S4; mid-review R2 I1)', (t) => {
+  const kit = storeKit();
+  const store = kit.make();
+  // at the moment of the append the world file already holds the item: a kill between the two loses an audit line,
+  // never an id
+  const seen = [];
+  const append = fs.appendFileSync;
+  t.after(() => { fs.appendFileSync = append; });
+  fs.appendFileSync = (file, text) => {
+    if (file === kit.files.history) seen.push([JSON.parse(text).id, kit.worldFile().items.map(i => i.id)]);
+    return append(file, text);
+  };
+  const item = ok(store, create('CD', 'VIPER11'));
+  assert.deepStrictEqual(seen, [[item.id, [item.id]]]);
 });

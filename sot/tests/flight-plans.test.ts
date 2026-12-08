@@ -110,7 +110,7 @@ test('a duplicate callsign is 409', () =>
     await send(db, def, { op: 'file', plan: plan() });
     assert.deepEqual(await send(db, def, { op: 'file', plan: plan({ aircraftId: ' Viper11 ' }) }), {
       status: 409,
-      error: 'An active flight plan already exists for callsign VIPER11 (FPL-1). Delete it before filing a new one.',
+      error: 'An open flight plan (submitted) already exists for callsign VIPER11 (FPL-1). Delete it first.',
     });
     assert.equal(await seqOf(db), 1);
   }));

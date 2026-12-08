@@ -251,18 +251,20 @@ test('a closed plan frees its callsign', () =>
     assert.equal((await send(db, def, WEB, { op: 'amend', id: 2, plan: plan({ aircraftId: 'COLT21' }) })).status, 200);
   }));
 
-test('an active plan still blocks its callsign', () =>
+test('an active plan still blocks its callsign, and the 409 says ATC ends it (AIM 5-1-15; Q24)', () =>
   withDb(async (db, def) => {
     await send(db, def, WEB, { op: 'file', plan: plan() });
     await send(db, def, CRC, status(1, 'active'));
     assert.deepEqual(await send(db, def, WEB, { op: 'file', plan: plan() }), {
       status: 409,
-      error: 'An active flight plan already exists for callsign VIPER11 (FPL-1). Delete it before filing a new one.',
+      error:
+        'An open flight plan (active) already exists for callsign VIPER11 (FPL-1). ATC closes or cancels it (AIM 5-1-15).',
     });
     const colt = await send(db, def, WEB, { op: 'file', plan: plan({ aircraftId: 'COLT21' }) });
     const coltId = colt.status === 200 ? (colt.result as { id: number }).id : 0;
     assert.deepEqual(await send(db, def, WEB, { op: 'amend', id: coltId, plan: plan() }), {
       status: 409,
-      error: 'An active flight plan already exists for callsign VIPER11 (FPL-1).',
+      error:
+        'An open flight plan (active) already exists for callsign VIPER11 (FPL-1). ATC closes or cancels it (AIM 5-1-15).',
     });
   }));

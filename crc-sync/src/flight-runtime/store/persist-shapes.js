@@ -10,9 +10,12 @@
 //   request    requests.js's Request: its KEYS plus `state` (one of STATES), exactly what openRequest builds from it, on
 //              a subject (and relation) the file holds
 //   item       `{ id, at, source, hat, cause, changes }` (apply.js step 9): `h<n>`, mission ms, a source, the hat of a
-//              controller's item (else null), a cause object, changes `{ ref, from, to }` whose ref is one of
-//              world.js's five types with exactly its keys, from/to an object or null
+//              controller's item (else null), a cause of one of the five shapes (causeProblem; mid-review R2 M7),
+//              changes `{ ref, from, to }` whose ref is one of world.js's five types with exactly its keys, from/to an
+//              object or null. persist.js checks the items are in ascending id order (pickUndo and retention read
+//              them oldest first).
 //   views      views.js's marks, on a Facility of the directory and a flight the file holds
+//   undoFloors `{ [subjectId]: n }` (retention.js): a flight or place the file holds, n an integer >= 1
 //   outbox     `{ id: 'o<n>', ...entry }`; the entry's own shape is Task 11's (P6)
 //   planLinks  `{ [planId]: { flightId, noted, acked, rerouted, consumed } }` (questions.md Q39): flightId a flight id
 //              or null, noted/acked an object or null (ADR 0175 I2's version, Task 11's), rerouted/consumed booleans
@@ -103,6 +106,41 @@ function changeProblem(c, i) {
   return null;
 }
 
+const isId = (re, x) => typeof x === 'string' && re.test(x);
+
+/**
+ * Why `cause` is none of the engine's five shapes (apply.js, create.js, end.js, undo.js), or null:
+ *   input    `{ subjectId, fact | relation, kind }`, an answer's with `answer` and `request` too
+ *   create   `{ subjectId, kind: 'create' }`
+ *   end      `{ subjectId, kind: 'end', reason }`
+ *   undo     `{ undo }`: an item older than this one
+ *   trigger  `{ kind: 'trigger' }` (recheck)
+ */
+function causeProblem(cause, itemId) {
+  if (!isPlain(cause)) return 'not an object';
+  if (Object.hasOwn(cause, 'undo')) {
+    const keys = keysProblem(cause, ['undo']);
+    if (keys) return keys;
+    if (!isId(ID.item, cause.undo)) return `undo ${JSON.stringify(cause.undo)} is not h<n>`;
+    return Number(cause.undo.slice(1)) < Number(itemId.slice(1)) ? null : `undo ${cause.undo} is not older than the item`;
+  }
+  if (!Object.hasOwn(cause, 'subjectId')) return keysProblem(cause, ['kind']) ?? (cause.kind === 'trigger' ? null : 'a cause without a subject is a trigger');
+  if (!isText(cause.subjectId) || !isText(cause.kind)) return 'subjectId and kind are non-empty strings';
+  const on = ['fact', 'relation'].filter(k => Object.hasOwn(cause, k));
+  if (on.length === 0) {
+    if (cause.kind === 'create') return keysProblem(cause, ['subjectId', 'kind']);
+    if (cause.kind === 'end') return keysProblem(cause, ['subjectId', 'kind', 'reason']) ?? (isText(cause.reason) ? null : 'reason is a non-empty string');
+    return `an input's cause names its fact or relation (kind ${cause.kind})`;
+  }
+  if (on.length === 2) return 'a cause names a fact or a relation, not both';
+  const answer = Object.hasOwn(cause, 'answer') || Object.hasOwn(cause, 'request') ? ['answer', 'request'] : [];
+  const keys = keysProblem(cause, ['subjectId', on[0], 'kind', ...answer]);
+  if (keys) return keys;
+  if (!isText(cause[on[0]])) return `${on[0]} is a non-empty string`;
+  if (answer.length && (!isText(cause.answer) || !isId(ID.request, cause.request))) return 'an answer names its answer and request r<n>';
+  return null;
+}
+
 function itemProblem(stored) {
   const keys = keysProblem(stored, ITEM_KEYS);
   if (keys) return keys;
@@ -110,7 +148,8 @@ function itemProblem(stored) {
   if (!Number.isFinite(stored.at)) return 'at is not a time';
   if (!ITEM_SOURCES.includes(stored.source)) return `unknown source ${JSON.stringify(stored.source)}`;
   if (stored.source === 'controller' ? !isText(stored.hat) : stored.hat !== null) return 'hat is the controller\'s Position, else null';
-  if (!isPlain(stored.cause)) return 'cause is not an object';
+  const cause = causeProblem(stored.cause, stored.id);
+  if (cause) return `cause: ${cause}`;
   if (!Array.isArray(stored.changes)) return 'changes is not a list';
   for (const [i, c] of stored.changes.entries()) {
     const p = changeProblem(c, i);
@@ -134,6 +173,16 @@ function viewsProblem(views, facilityIds, world) {
   return null;
 }
 
+/** @param {{ flights, places }} world the records already read */
+function undoFloorsProblem(floors, world) {
+  if (!isPlain(floors)) return 'undoFloors is not an object';
+  for (const [id, n] of Object.entries(floors)) {
+    if (!Object.hasOwn(world.flights, id) && !Object.hasOwn(world.places, id)) return `undoFloors names ${id}, which the file does not hold`;
+    if (!Number.isInteger(n) || n < 1) return `undoFloors.${id} must be an integer >= 1`;
+  }
+  return null;
+}
+
 function outboxEntryProblem(entry) {
   if (!isPlain(entry)) return 'not an object';
   return ID.outbox.test(entry.id) ? null : `id ${JSON.stringify(entry.id)} is not o<n>`;
@@ -150,5 +199,5 @@ function planLinkProblem(link) {
   return null;
 }
 
-module.exports = { ID, keysProblem, relationProblem, requestProblem, itemProblem, viewsProblem, outboxEntryProblem, planLinkProblem,
-  LINK_KEYS };
+module.exports = { ID, keysProblem, relationProblem, requestProblem, itemProblem, viewsProblem, undoFloorsProblem,
+  outboxEntryProblem, planLinkProblem, LINK_KEYS };
