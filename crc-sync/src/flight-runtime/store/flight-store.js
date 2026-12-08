@@ -16,7 +16,9 @@
 //                     answers the marks `{ [facilityId]: { [flightId]: marks } }` (read only)
 //   staffingChanged() the H189 revert under the H190 grace (release-revert.js); the sign-on path (Task 14) and the
 //                     1 Hz tick (Task 10) call it, so it is idempotent and cheap
-//   resetForMission(missionId)  S6: the world persisted, the session closed (archive.js: its archive, its history
+//   resetForMission(missionId)  S6: every ACTIVE flight ended MISSION_RESET, one world item each in id order, so its
+//                     open plan closes and the outbox (kept across the reset) sends it (end review R3a C1); the world
+//                     persisted, the session closed (archive.js: its archive, its history
 //                     file moved beside it, mid-review R2 M10), then a world of initial places, items, floors and
 //                     views cleared, the plan links cleared but those an unsent outbox entry names (Q39), `missionId`
 //                     set, persisted, one sync epoch
@@ -28,17 +30,17 @@
 // truth until the next write succeeds). The id counter starts at the larger of the world file's `ids.next` and one
 // above the highest id the history file names (S4; mid-review R2 I1: the world write may not have landed).
 
-const path = require('path');
 const { apply: engineApply, recheck: engineRecheck } = require('../../flight/engine/apply.js');
 const { undo: engineUndo } = require('../../flight/engine/undo.js');
 const { emptyWorld } = require('../../flight/engine/world.js');
 const { hatProblem } = require('../../flight/authority.js');
 const { refuse, isRefusal } = require('../../flight/refusal.js');
+const { compareIds } = require('../../flight/requests.js');
 const { partyLinks } = require('../../flight/visibility.js');
 const { BINDING_KEYS, bindingsProblem } = require('../../flight/record-shape.js');
 const { SyncLog } = require('../../efsp/sync/sync-log.js');
-const { dirs, writePath } = require('../../state-paths.js');
-const { FlightFileError, readWorldFile, bodyOf, writeWorldFile } = require('./persist.js');
+const { readWorldFile, bodyOf, writeWorldFile } = require('./persist.js');
+const { pathsOf, checkDeps, highestLogged } = require('./store-setup.js');
 const { createHistoryLog } = require('./history-log.js');
 const { createIds } = require('./ids.js');
 const { initialPlaces } = require('./places.js');
@@ -50,28 +52,6 @@ const { closeSession } = require('./archive.js');
 const { reconcileCodes } = require('./codes.js');
 const { createOutbox, createPlanLinks } = require('./tables.js');
 const { statusMovesOf } = require('./status-moves.js');
-
-const DEPS = ['env', 'clock', 'wallClock', 'directory', 'lookupsFor', 'log', 'codeAllocator'];
-
-/** The store's three paths from `env` (read when the store is made, never at require time). */
-function pathsOf(env) {
-  return {
-    world: writePath('flight-world.json', env.CRCSYNC_FLIGHT_WORLD_PATH, env),
-    history: writePath('flight-history.jsonl', env.CRCSYNC_FLIGHT_HISTORY_PATH, env),
-    archiveDir: env.CRCSYNC_FLIGHT_ARCHIVE_DIR || path.join(dirs(env).stateDir, 'flight-archive'),
-  };
-}
-
-function checkDeps(deps) {
-  for (const k of DEPS) if (deps[k] === undefined || deps[k] === null) throw new Error(`createFlightStore: ${k} is required`);
-  if (!Number.isFinite(deps.signOnGraceMs) || deps.signOnGraceMs < 0) throw new Error('createFlightStore: signOnGraceMs is a number of ms >= 0');
-  if (typeof deps.log.warn !== 'function' || typeof deps.log.error !== 'function') throw new Error('createFlightStore: log needs warn and error');
-}
-
-/** The highest counter number flight-history.jsonl names (S4; mid-review R2 I1), FlightFileError when unreadable. */
-function highestLogged(history, file) {
-  try { return history.highestId(); } catch (e) { throw new FlightFileError(file, `unreadable: ${e.message}`); }
-}
 
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 const activeIds = (world) => Object.values(world.flights).filter(f => f.life.state === 'ACTIVE').map(f => f.id);
@@ -247,8 +227,18 @@ function createFlightStore(deps) {
     return done;
   }
 
+  /** R3a C1: every ACTIVE flight ends MISSION_RESET (engine/end.js: its open plan closes, the outbox queues it). */
+  function endSession() {
+    for (const subjectId of activeIds(s.world).sort(compareIds)) {
+      if (s.world.flights[subjectId].life.state !== 'ACTIVE') continue;   // an earlier end's relation step ended it
+      const out = apply({ source: 'world', end: { subjectId, reason: 'MISSION_RESET' } });
+      if (!out.ok) log.warn('mission reset: flight not ended', { flightId: subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
+    }
+  }
+
   function resetForMission(missionId) {
     if (missionId !== null && !(typeof missionId === 'string' && missionId)) throw new Error('resetForMission: a mission id is text or null');
+    endSession();
     const saved = persist();   // the ended session's ids on disk before its history leaves (archive.js)
     const archive = closeSession({ dir: paths.archiveDir, missionId: s.missionId, world: s.world, history, rotate: saved, log });
     const pending = new Set(outbox.stored().map(e => e.planId).filter(id => typeof id === 'string'));

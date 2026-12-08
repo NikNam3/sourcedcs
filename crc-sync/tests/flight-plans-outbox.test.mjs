@@ -123,3 +123,38 @@ test('SOT down never blocks an entry: the send hangs, apply returns at once (DES
   assert.equal(sends.length, 1, 'one send in flight');
   assert.equal(store.world().flights[b].facts.plan.state, 'ACTIVE');
 });
+
+test('a mission reset closes the session\'s open plans: VIPER11 airborne and ACTIVE ends MISSION_RESET, the outbox keeps closed (end review R3a C1; S6; Q39)', async () => {
+  const k = posted({ sendAnswer: () => ({ ok: false, status: 0, error: 'unreachable' }) });
+  const { store, a, b } = k;
+  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  ok(store, { source: 'world', subjectId: a, fact: 'surface', kind: 'airborne', args: {} });
+  assert.equal(store.world().flights[a].facts.surface.state, 'AIRBORNE');
+  store.resetForMission('M2');
+  assert.deepStrictEqual(store.world().flights, {});
+  assert.deepStrictEqual(store.outbox.list().map(e => [e.planId, e.status]), [['17', 'active'], ['17', 'closed']],
+    'the closed is queued before the world goes, and kept across the reset; VIPER12\'s FILED plan sends nothing');
+  assert.deepStrictEqual(k.kit.worldFile().outbox.map(e => e.status), ['active', 'closed']);
+  assert.deepStrictEqual(store.planLinks.list().map(l => l.planId), ['17'], 'its link stays while an entry names it');
+  const archive = JSON.parse(fs.readFileSync(`${k.kit.files.archive}/no-mission.json`, 'utf8'));
+  const rec = (id) => archive.records.find(r => r.id === id);
+  assert.deepStrictEqual([rec(a).life, rec(a).facts.plan.state], [{ state: 'ENDED', reason: 'MISSION_RESET' }, 'CLOSED']);
+  assert.deepStrictEqual([rec(b).life, rec(b).facts.plan.state], [{ state: 'ENDED', reason: 'MISSION_RESET' }, 'FILED']);
+});
+
+test('after the reset the SOT gets active then closed, so the callsign can file again (end review R3a C1)', async () => {
+  const FOLLOWS = { active: 'submitted', closed: 'active' };
+  const status = { 17: 'submitted' };
+  const { store, a, sends } = posted({ sendAnswer: (body) => {
+    if (FOLLOWS[body.status] !== status[body.id]) return { ok: false, status: 409, error: 'order' };
+    status[body.id] = body.status;
+    return { ok: true, seq: 1 };
+  } });
+  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  await flush();
+  store.resetForMission('M2');
+  await flush();
+  assert.deepStrictEqual(sends.map(s => [s.body.id, s.body.status]), [[17, 'active'], [17, 'closed']]);
+  assert.equal(status[17], 'closed');
+  assert.deepStrictEqual(store.outbox.list(), []);
+});
