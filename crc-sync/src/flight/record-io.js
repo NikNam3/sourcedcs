@@ -17,7 +17,6 @@ const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isNullableString = (x) => x === null || typeof x === 'string';
 const isText = (x) => typeof x === 'string' && x.length > 0;
 /** A binding names a track, unit, voice unit or group by its id: a name or a number (DCS unit ids are numbers). */
-const isBindingId = (x) => isText(x) || Number.isFinite(x);
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
 class ReadError extends Error {}
@@ -70,7 +69,8 @@ function readFlightFields(json) {
   if (!isNullableString(json.beacon)) fail('beacon is not a string or null');
   if (!isNullableString(json.planRef)) fail('planRef is not a string or null');
   keysOf('bindings', json.bindings, shape.BINDING_KEYS, []);
-  for (const [k, id] of Object.entries(json.bindings)) if (!isBindingId(id)) fail(`bindings: ${k} is not an id`);
+  const bindingsBad = shape.bindingsProblem(json.bindings);
+  if (bindingsBad) fail(`bindings: ${bindingsBad}`);
   keysOf('life', json.life, shape.LIFE_KEYS, ['state']);
   if (!shape.LIFE_STATES.includes(json.life.state)) fail(`life: unknown state ${json.life.state}`);
   for (const k of ['reason', 'lead']) if (Object.hasOwn(json.life, k) && !isText(json.life[k])) fail(`life: ${k} is not a non-empty string`);

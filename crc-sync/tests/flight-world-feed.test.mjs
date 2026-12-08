@@ -9,7 +9,7 @@ import { fixtureLookups, INCIRLIK_ROUTES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const { createWorldFeed, flightRecheckTicker } = require('../src/flight-runtime/world-feed/ticker.js');
-const { GONE_MS } = require('../src/flight-runtime/world-feed/bindings.js');
+const { STALE_MS } = require('../src/flight-runtime/world-feed/bindings.js');
 const { NO_PARTY_MS } = require('../src/flight-runtime/world-feed/clock-events.js');
 
 const LSO = Object.freeze({ from: 'CD', outside: 'LSO', flow: 'outbound' });
@@ -108,19 +108,19 @@ test('hand binding survives a code change (S5; Q37: one flight per track)', () =
   assert.deepStrictEqual(k.feed.bindByHand(c, 'T9'), { refusal: 'BAD_ARGS', detail: 'bound to VIPER11' });
   assert.equal(k.feed.bindByHand(c, 'T5'), true);
   assert.equal(k.fl('VIPER12').bindings.track, undefined);
+  assert.deepStrictEqual(k.fl('VIPER13').bindings, { track: 'T5', byHand: true }, 'the record says it is by hand (S5)');
   k.feed.tick();
   assert.equal(k.fl('VIPER12').bindings.track, undefined, 'the code does not take back a hand-bound track');
   assert.equal(k.fl('VIPER13').bindings.track, 'T5');
   assert.equal(k.feed.bindByHand(b, 'T77').refusal, 'BAD_ARGS');
-  // the track leaves: kept for GONE_MS, then unbound; the code may bind the flight again
+  // the track store drops the track (its own 12 s silence): unbound at once, byHand with it; the code binds the flight
+  // again in the next pass
+  k.later(STALE_MS);
   k.gone('T9');
   k.feed.tick();
-  k.later(GONE_MS - 1);
+  assert.deepStrictEqual(k.fl('VIPER11').bindings, {});
   k.feed.tick();
-  assert.equal(k.fl('VIPER11').bindings.track, 'T9');
-  k.later(1);
-  k.feed.tick();
-  assert.equal(k.fl('VIPER11').bindings.track, 'T1');
+  assert.deepStrictEqual(k.fl('VIPER11').bindings, { track: 'T1' });
   assert.equal(k.feed.handBound(a), false);
 });
 
@@ -196,12 +196,19 @@ test('contact lost and regained (5-3-7 b; local re-correlation)', () => {
   k.put('T1', { code: '4321', airborne: true });
   k.feed.tick();
   ok(k.store, entry(k.store, 'AP', id, 'radarId', 'identify'));
+  // the track store drops T1: lost in the same pass, while the flight is still bound, then unbound (one timer: the
+  // store's 12 s)
+  k.later(STALE_MS);
   k.gone('T1');
+  const order = [];
+  const { apply, bind } = k.store;
+  k.store.apply = (input) => { order.push(`apply ${input.fact}.${input.kind}`); return apply(input); };
+  k.store.bind = (fid, b) => { order.push(`bind ${JSON.stringify(b)}`); return bind(fid, b); };
   k.feed.tick();
-  assert.equal(k.fl('VIPER11').facts.radarId.state, 'IDENTIFIED', 'within the stale window');
-  k.later(GONE_MS);
-  k.feed.tick();
+  Object.assign(k.store, { apply, bind });
+  assert.deepStrictEqual(order.slice(0, 2), ['apply radarId.lost', 'bind {"track":null,"byHand":null}']);
   assert.deepStrictEqual(facts(k.fl('VIPER11'), 'radarId'), ['CONTACT_LOST', { identifiedBy: 'AP' }]);
+  assert.equal(k.fl('VIPER11').bindings.track, undefined);
   k.feed.tick();
   k.put('T2', { code: '4321', airborne: true });
   k.feed.tick();
@@ -304,7 +311,7 @@ test('a refused world event is logged once and not retried in a loop; the 1 Hz t
   assert.equal(flightRecheckTicker(k.feed).periodMs, 1000);
 });
 
-test('a restart keeps the bindings while the track store refills, and classes them by the code (S5; Q37)', () => {
+test('a restart keeps the bindings while the track store refills; a hand binding stays one (S5; Q37)', () => {
   const k = feedKit();
   ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));
   ok(k.store, create('CD', 'VIPER12', { beacon: '5555' }));
@@ -323,14 +330,34 @@ test('a restart keeps the bindings while the track store refills, and classes th
     views.set(t.id, v); return v; }, viewOf: (id) => views.get(id) ?? null, forget: (id) => views.delete(id) };
   const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor: () => fixtureLookups(), clock: { now: () => k.kit.t.now },
     wallClock: { now: () => k.kit.t.wall }, log: { warn: () => {} } });
+  assert.deepStrictEqual(store.world().flights[b].bindings, { track: 'T9', byHand: true }, 'byHand read back from the file');
   feed.tick();
-  k.later(GONE_MS - 1);
+  k.later(STALE_MS - 1);
   feed.tick();
-  tracks.set('T1', { id: 'T1', category: 1, code: '4321' });
+  tracks.set('T1', { id: 'T1', category: 1, code: '1200' });
   tracks.set('T9', { id: 'T9', category: 1, code: '0100' });
+  tracks.set('T4', { id: 'T4', category: 1, code: '5555' });
   feed.tick();
   const w = store.world().flights;
-  assert.deepStrictEqual([w[a].bindings.track, w[b].bindings.track], ['T1', 'T9']);
+  assert.deepStrictEqual([w[a].bindings.track, w[b].bindings.track], ['T1', 'T9'], 'kept through the refill window');
   assert.equal(w[a].facts.radarId.state, 'IDENTIFIED');
-  assert.deepStrictEqual([feed.handBound(a), feed.handBound(b)], [false, true], 'T1 squawks its flight\'s code, T9 does not');
+  assert.deepStrictEqual([feed.handBound(a), feed.handBound(b)], [false, true]);
+  // a binding whose track never came back is gone once the store had its window
+  ok(store, create('CD', 'VIPER13'));
+  const c = flightNamed(store, 'VIPER13').id;
+  store.bind(c, { track: 'T7' });
+  k.later(1);
+  feed.tick();
+  assert.deepStrictEqual(store.world().flights[c].bindings, {});
+});
+
+test('bindings.byHand on the record: only true, only beside a track (S5; record-shape.js)', () => {
+  const k = feedKit();
+  ok(k.store, create('CD', 'VIPER11'));
+  const id = k.fl('VIPER11').id;
+  assert.equal(k.store.bind(id, { byHand: true }), false, 'no track: nothing is by hand');
+  assert.throws(() => k.store.bind(id, { track: 'T1', byHand: 'yes' }), /byHand is only true/);
+  assert.equal(k.store.bind(id, { track: 'T1', byHand: true }), true);
+  assert.equal(k.store.bind(id, { track: null }), true);
+  assert.deepStrictEqual(k.fl('VIPER11').bindings, {}, 'a hand binding goes with its track');
 });

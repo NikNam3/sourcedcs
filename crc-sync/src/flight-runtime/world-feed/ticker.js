@@ -4,7 +4,8 @@
 // Q35-Q37): what the world tells the flight store, once a second.
 //   onTracks()  the picture: every track in the track store passes the track view once (`trackView.trackOf`, the one
 //               sample a pass: the turn window and every lookup of the pass read it; a track that left is forgotten),
-//               then the bindings (bindings.js), then each ACTIVE flight's contact and track events (track-events.js)
+//               then the bindings (bindings.js; a flight whose track the store dropped gets `radarId lost`, then is
+//               unbound), then each ACTIVE flight's contact and track events (track-events.js)
 //   tick()      onTracks(), then the clock (clock-events.js): the void times, `store.recheck()` over every ACTIVE flight
 //               (triggers and voids, Q29), `store.staffingChanged()` (the H189 revert once the H190 grace is over,
 //               Q33), then the NO_PARTY ends
@@ -66,7 +67,10 @@ function createWorldFeed(deps) {
     const tracks = trackStore.getAll();
     const views = sample(tracks);
     const before = wasBound ?? boundNow();
-    bindings.reconcile(tracks, views);
+    for (const id of bindings.reconcile(tracks, views)) {     // the track store dropped their tracks: lost, then unbound
+      sendFor(id, (f) => contactInputs(f, true, false));
+      bindings.drop(id);
+    }
     const bound = boundNow();
     for (const fl of activeFlights(store.world())) {
       sendFor(fl.id, (f) => contactInputs(f, before.has(f.id), bound.has(f.id)));

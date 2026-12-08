@@ -34,7 +34,7 @@ const { emptyWorld } = require('../../flight/engine/world.js');
 const { hatProblem } = require('../../flight/authority.js');
 const { refuse, isRefusal } = require('../../flight/refusal.js');
 const { partyLinks } = require('../../flight/visibility.js');
-const { BINDING_KEYS } = require('../../flight/record-shape.js');
+const { BINDING_KEYS, bindingsProblem } = require('../../flight/record-shape.js');
 const { SyncLog } = require('../../efsp/sync/sync-log.js');
 const { dirs, writePath } = require('../../state-paths.js');
 const { FlightFileError, readWorldFile, bodyOf, writeWorldFile } = require('./persist.js');
@@ -73,7 +73,6 @@ function highestLogged(history, file) {
 
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 const activeIds = (world) => Object.values(world.flights).filter(f => f.life.state === 'ACTIVE').map(f => f.id);
-const isBindingId = (x) => (typeof x === 'string' && x.length > 0) || Number.isFinite(x);
 
 /**
  * @param {{ env, clock: { now() }, wallClock: { now() }, directory, lookupsFor: (world) => Lookups, log: { warn, error },
@@ -199,10 +198,12 @@ function createFlightStore(deps) {
     for (const [k, v] of Object.entries(bindings)) {
       if (!BINDING_KEYS.includes(k)) throw new Error(`bind ${flightId}: unknown binding ${k}`);
       if (v === null) { delete next[k]; continue; }
-      if (!isBindingId(v)) throw new Error(`bind ${flightId}: ${k} is an id or null`);
       if (fl.life.state !== 'ACTIVE') return false;          // an ended flight is only unbound
       next[k] = v;
     }
+    if (!Object.hasOwn(next, 'track')) delete next.byHand;  // a hand binding goes with its track
+    const bad = bindingsProblem(next);                       // record-shape.js: ids, and byHand only beside a track
+    if (bad) throw new Error(`bind ${flightId}: ${bad}`);
     if (JSON.stringify(next) === JSON.stringify(fl.bindings)) return false;
     s.world = { ...s.world, flights: { ...s.world.flights, [flightId]: { ...fl, bindings: next } } };
     sideChange({ bindings: [flightId] });
