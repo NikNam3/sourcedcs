@@ -3,8 +3,8 @@
 // The field a flight on the ground is at, and the one field rule of a surface entry (STATE-MODEL-PLAN-S2 S11;
 // questions.md Q4 rule 2; handoff finding 1; mid review R1 I2, M7c).
 // groundFieldOf: the field of its surface runway end; else the one field of its hold-short list (TAXIING, and a
-// HOLDING_SHORT reached by the world); else `lookups.departureField(id)` (a PARKED flight, or one taxiing with no list:
-// its plan's departure aerodrome, Q26). A flight taxiing in from a landing with neither is at a field nobody knows: the
+// HOLDING_SHORT reached by the world); else its filed plan's departure aerodrome when that is a directory field (a
+// PARKED flight, or one taxiing with no list; Q26, world-reads.js departureFieldOf). A flight taxiing in from a landing with neither is at a field nobody knows: the
 // departure field is not it, so the answer is null (never a guess, ADR 0172 §6). Not on the ground: null.
 // otherFieldProblem: a flight on the ground at a known field takes no entry naming another field: a runway end (luaw,
 // takeoff, holdShort), an end of taxi's hold-short list, or the field the entry carries (`field`, the grammar's or a
@@ -34,14 +34,22 @@ function surfaceGroundField(surface, lookups) {
   return listed.length === 1 ? listed[0] : null;
 }
 
+/**
+ * The filed plan's departure aerodrome when it is a directory field (`lookups.towered` knows it), else null: the plan
+ * half of the departure field (questions.md Q26; world-reads.js departureFieldOf).
+ */
+function filedDepartureField(flightId, lookups) {
+  const dep = lookups.filedPlan(flightId)?.departure;
+  const towered = known(dep) ? lookups.towered(dep) : null;
+  return towered === null || towered === undefined ? null : dep;
+}
+
 /** groundFieldOf over the flight's surface fact (see the head). */
 function groundField(surface, flightId, lookups) {
   if (!surface || !GROUND.includes(surface.state)) return null;
   const own = surfaceGroundField(surface, lookups);
   if (own !== null) return own;
-  if (surface.values.afterLanding === true) return null;
-  const dep = lookups.departureField(flightId);
-  return known(dep) ? dep : null;
+  return surface.values.afterLanding === true ? null : filedDepartureField(flightId, lookups);
 }
 
 /**
@@ -90,4 +98,4 @@ function surfaceDepartureField(surface, lookups) {
   return known(v.departedFrom) ? v.departedFrom : null;
 }
 
-module.exports = { groundFieldOf, groundField, otherFieldProblem, surfaceDepartureField };
+module.exports = { groundFieldOf, groundField, otherFieldProblem, surfaceDepartureField, filedDepartureField };

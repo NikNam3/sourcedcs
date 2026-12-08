@@ -64,7 +64,7 @@ test('the runner fails a walk on a wrong expectation, a missing refusal and an u
 
 test('an answer step carries args (questions.md Q12 d): the release owner grants with a void time', () => {
   const s = { name: 'answer-args', cites: ['4-3-4 f'], facility: 'incirlik-example', now: '12:00:00',
-    fixture: { departureField: { F1: 'LTAG' }, releaseSwitch: { 'LTAG/05': 'REQUIRED' } },
+    fixture: { filedDeparture: { F1: 'LTAG' } }, runwayEnds: { 'LTAG/05': 'REQUIRED' },
     flights: [{ id: 'F1', callsign: 'VIPER11', rules: 'IFR', control: 'GC',
       facts: { clearance: ['CLEARED', { asFiled: true }], surface: ['TAXIING', { taxiRoute: ['A'], holdShort: [] }] } }],
     steps: [

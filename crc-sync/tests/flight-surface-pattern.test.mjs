@@ -273,7 +273,7 @@ test('departedFrom is stored only airborne or cleared to land, as a field name (
   assert.ok(check({ state: 'AIRBORNE', values: old }), 'a value missing is refused (strict read)');
 });
 
-test('departureField\'s surface half (Q26): the on-ground end\'s field, then departedFrom; the fixture reads its world', () => {
+test('the departure field\'s surface half (Q26): on the ground the end\'s or hold-short list\'s field, then departedFrom', () => {
   const { surfaceDepartureField } = require('../src/flight/facts/surface-field.js');
   const l = fixtureLookups();
   assert.equal(surfaceDepartureField({ state: 'HOLDING_SHORT', values: S({ runwayEnd: E23 }) }, l), 'LTAG');
@@ -281,17 +281,14 @@ test('departureField\'s surface half (Q26): the on-ground end\'s field, then dep
   assert.equal(surfaceDepartureField({ state: 'AIRBORNE', values: S({ departedFrom: 'LTAG' }) }, l), 'LTAG');
   assert.equal(surfaceDepartureField({ state: 'AIRBORNE', values: S({ runwayEnd: E05, continue: true }) }, l), null);
   assert.equal(surfaceDepartureField(null, l), null);
-  const world = { flights: { F1: { facts: { surface: { state: 'AIRBORNE', values: S({ departedFrom: 'LTAG' }), version: 1 } } } } };
-  assert.equal(fixtureLookups({ world }).departureField('F1'), 'LTAG');
-  assert.equal(fixtureLookups({ world: () => world }).departureField('F2'), null);
-  assert.equal(l.departureField('F1'), null);
+  assert.equal(surfaceDepartureField({ state: 'TAXIING', values: S({ taxiRoute: ['A'], holdShort: [E05] }) }, l), 'LTAG', 'R1 I2');
 });
 
-test('groundFieldOf (R1 I2, M7c): the end\'s field, else the one field of the hold-short list, else departureField', () => {
+test('groundFieldOf (R1 I2, M7c): the end\'s field, else the one field of the hold-short list, else the filed departure', () => {
   const { groundFieldOf } = require('../src/flight/facts/surface-field.js');
   const at = (state, values) => ({ flights: { F1: { facts: { surface: { state, values: S(values), version: 1 } } } } });
-  const l = fixtureLookups({ departureField: () => 'LTAG' });
-  const none = fixtureLookups({ departureField: () => null });
+  const l = fixtureLookups({ filedPlan: () => ({ departure: 'LTAG', destination: null }) });
+  const none = fixtureLookups();
   assert.equal(groundFieldOf(at('HOLDING_SHORT', { runwayEnd: E23 }), 'F1', none), 'LTAG');
   assert.equal(groundFieldOf(at('TAXIING', { taxiRoute: ['A'], holdShort: [E05, E23] }), 'F1', none), 'LTAG');
   assert.equal(groundFieldOf(at('TAXIING', { taxiRoute: ['A'], holdShort: [] }), 'F1', l), 'LTAG', 'the plan\'s field');

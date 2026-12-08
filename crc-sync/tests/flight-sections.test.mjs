@@ -1,7 +1,7 @@
 // The section of a flight at a Position (STATE-MODEL-PLAN-S2 Task 5; docs/wip/DES-STATE-MODEL.md §6.1, H198;
 // questions.md Q25, Q26, Q28). Sections are the Incirlik fixture file's (OPS, CD outbound; GC outbound, inbound; LC
 // outbound grouped by runway end, inbound; AP inbound, outbound, transit; PAR inbound). Rows: [name (cite), world setup,
-// Position, the Section or null]. departureField reads the row's world (the fixture lookups' `world`, Q26).
+// Position, the Section or null]. The departure field is world-reads.js's over the row's world (Q26; R2 M6).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -91,14 +91,14 @@ const ROWS = [
 test('sections at a Position (DES §6.1)', () => {
   for (const [name, setup, position, want] of ROWS) {
     const w = deepFreeze(engineWorld(setup));
-    const ctx = engineCtx({ world: w });
+    const ctx = engineCtx();
     assert.deepStrictEqual(sectionOf(w, 'f1', position, ctx, SECTIONS[position]), want, name);
   }
 });
 
 test('handed off out of the Facility: no longer outbound (DES §6.1); a place, an unknown id and no list answer null', () => {
   const w = deepFreeze(engineWorld({ f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], control: ['HELD', { holder: 'CTR' }] } }));
-  const ctx = engineCtx({ ...CTR_ROLES, world: w });
+  const ctx = engineCtx({ ...CTR_ROLES });
   assert.deepStrictEqual(sectionOf(w, 'f1', 'AP', ctx, SECTIONS.AP), sec('transit', '00:000000001'));
   assert.equal(sectionOf(w, 'f9', 'AP', ctx, SECTIONS.AP), null);
   assert.equal(sectionOf(w, 'R-7201', 'AP', ctx, SECTIONS.AP), null);
@@ -108,7 +108,7 @@ test('handed off out of the Facility: no longer outbound (DES §6.1); a place, a
 test('sortKey: phase rank, then the id number zero-padded (Q28): f2 before f10', () => {
   const w0 = engineWorld({ f2: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], control: ['HELD', { holder: 'LC' }] } });
   const w = deepFreeze({ ...w0, flights: { ...w0.flights, f10: { ...w0.flights.f2, id: 'f10' } } });
-  const ctx = engineCtx({ world: w });
+  const ctx = engineCtx();
   const keys = ['f10', 'f2'].map(id => sectionOf(w, id, 'LC', ctx, SECTIONS.LC).sortKey);
   assert.deepStrictEqual(keys, ['05:000000010', '05:000000002']);
   assert.deepStrictEqual([...keys].sort(), ['05:000000002', '05:000000010']);
@@ -116,5 +116,5 @@ test('sortKey: phase rank, then the id number zero-padded (Q28): f2 before f10',
   // (an arrival for LTAG lined up at another field: LUAW, rank 6 + its index 3 in the surface states)
   const away = deepFreeze(engineWorld({ f1: { surface: ['LUAW', S({ runwayEnd: 'LTAN/05' })], clearance: cleared({ destination: 'LTAG' }),
     control: ['HELD', { holder: 'AP' }] } }));
-  assert.deepStrictEqual(sectionOf(away, 'f1', 'AP', engineCtx({ world: away }), SECTIONS.AP), sec('inbound', '09:000000001'));
+  assert.deepStrictEqual(sectionOf(away, 'f1', 'AP', engineCtx(), SECTIONS.AP), sec('inbound', '09:000000001'));
 });

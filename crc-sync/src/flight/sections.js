@@ -12,8 +12,8 @@
 // In this order (the first that answers):
 //   1. arriving and its arrival field is the Position's: inbound. Arriving: cleared to land, landed, told to continue,
 //      on the way in from a landing (surface `afterLanding`), or on an approach (lateral `approach`, 4-8-1). Checked
-//      before 2 because a landed flight's on-ground end names the field it landed at, which `departureField` reads.
-//   2. not arriving, `lookups.departureField(id)` is the Position's and the flight is not airborne-and-handed-off from
+//      before 2 because a landed flight's on-ground end names the field it landed at, which `departureFieldOf` reads.
+//   2. not arriving, world-reads.js `departureFieldOf` is the Position's and the flight is not airborne-and-handed-off from
 //      the Facility (on the ground, or control is held by a Position of the Position's Facility): outbound (the brief).
 //      A sortie back to the field it left (airborne, its arrival field its departure field: out-and-back, a return, a
 //      VFR pattern) is placed by the route flow of 4 first; with no flow, by this step as before (mid review R1 I3; DES
@@ -46,6 +46,7 @@ const surface = require('./facts/surface.js');
 const { GROUND } = require('./facts/surface-values.js');
 const { isOpen } = require('./requests.js');
 const { dimmedAt } = require('./visibility.js');
+const { departureFieldOf } = require('./world-reads.js');
 
 const SECTIONS = Object.freeze(['outbound', 'inbound', 'transit']);
 const ORDERS = Object.freeze({
@@ -125,7 +126,7 @@ function placement(world, fl, positionId, lookups) {
   const comingIn = arriving(fl);
   const arrival = arrivalField(fl, lookups);
   if (comingIn && isMine(arrival)) return 'inbound';
-  const departure = comingIn ? null : lookups.departureField(fl.id);
+  const departure = comingIn ? null : departureFieldOf(world, fl.id, lookups);
   const flow = routeFlow(world, fl, positionId);
   if (flow && !onGround(fl) && isText(departure) && departure === arrival) return flow;
   if (isMine(departure) && (onGround(fl) || heldWithin(fl, positionId, lookups))) return 'outbound';

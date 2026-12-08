@@ -50,7 +50,7 @@ function offer(fact, args, ctx) {
   const from = fact.values.holder;
   if (args.to === from) return refuse('BAD_ARGS', { detail: `${args.to} already holds control` });
   if (!knownReceiver(ctx.lookups, from, args.to)) return refuse('UNKNOWN_POSITION', { detail: String(args.to) });
-  const picked = pickRoute({ from, to: args.to, when: args.when, flight: subjectFlight(ctx) }, ctx);
+  const picked = pickRoute({ from, to: args.to, when: args.when, flight: subjectFlight(ctx), world: ctx.world }, ctx);
   return picked.refusal ? picked : { state: 'HELD', values: fact.values };
 }
 

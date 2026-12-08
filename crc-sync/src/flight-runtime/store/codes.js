@@ -6,7 +6,7 @@
 // assigned), is held by that flight; any other held code is released (an ENDED flight's, a code changed since, an
 // undone create's). A shared code (us-special-codes.js isSharedCode: xx00, 1200, 1202, 1255, 1277, 4000) is held by
 // nobody, since many aircraft squawk it at once. Two ACTIVE flights binding one code cannot arise (`clear` refuses
-// CODE_IN_USE, Lookups.codeHeldBy); should a file hold it anyway, the lower id keeps it and the store logs the other.
+// CODE_IN_USE, world-reads.js codeHeldBy); should a file hold it anyway, the lower id keeps it and the store logs the other.
 // The allocator's own persistence is Task 14's (efsp-stores.json).
 
 const { isValidCodeFormat } = require('../../efsp/code-allocator.js');

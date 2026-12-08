@@ -2,9 +2,10 @@
 // §5.3). Flights f1 (the strip's), f2 and f3 (callsigns CSF1..CSF3) carry every flight fact at its initial (IFR,
 // control NONE, surface PARKED) unless the setup names a fact: `{ f1: { control: ['HELD', { holder: 'LC' }] } }` sets
 // that fact's state and merges the values over its initial values. The place R-7201 is a restricted area (using agency
-// OPS, controlling agency AP) with suaStatus; R-2 another one.
+// OPS, controlling agency AP) with suaStatus; R-2 another one. The runway ends LTAG/05 and LTAG/23 carry their release
+// switch, AUTO unless `switches` names it (flight-engine-world.mjs withRunwayEnds).
 //   setup   { f1?, f2?, f3?: { [fact]: [state, values?] }, ended?: [flightId], requests?: [Request],
-//             relations?: [Relation] }
+//             relations?: [Relation], switches?: { [end]: 'AUTO'|'REQUIRED' } }
 // The world is the one AFTER the change (effectsOf reads it so); a change's `to` is the world's fact (or relation),
 // `from` is given or, for a fact, the same fact one version back.
 //
@@ -18,6 +19,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { deepFreeze } from './flight-kit.mjs';
 import { fixtureCtx, fixtureLookups } from './flight-lookups.mjs';
+import { withRunwayEnds } from './flight-engine-world.mjs';
 
 const require = createRequire(import.meta.url);
 const { newFlight, newPlace } = require('../../src/flight/record.js');
@@ -47,6 +49,7 @@ export function effectsWorld(setup = {}) {
   const area = { type: 'RESTRICTED', usingAgency: 'OPS', controllingAgency: 'AP', jointUse: false, boundaryExempt: false };
   w.places['R-7201'] = newPlace({ id: 'R-7201', placeKind: 'airspace', values: area, facts: ['suaStatus'] });
   w.places['R-2'] = newPlace({ id: 'R-2', placeKind: 'airspace', values: area, facts: ['suaStatus'] });
+  withRunwayEnds(w, setup.switches);
   for (const r of setup.requests ?? []) w.requests[r.id] = r;
   for (const r of setup.relations ?? []) w.relations[r.id] = r;
   return w;

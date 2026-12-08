@@ -175,19 +175,22 @@ test('undo that would bind a code another ACTIVE flight holds now is UNDO_SUPERS
   const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'CD' }], clearance: cleared('4567') } });
   // the probe-store path: f1 dropped (4567 is free), f2 cleared with 4567 since, CD undoes the drop
   const dropped = step(w0, { source: 'controller', hat: 'CD', sessionHats: ['CD'], end: { subjectId: 'f1', reason: 'DROPPED' } }, engineCtx());
-  const taken = structuredClone(dropped.world);
-  taken.flights.f2.facts.clearance = { state: 'CLEARED', values: { ...taken.flights.f2.facts.clearance.values, code: '4567' }, version: 1 };
-  const f2Holds = engineCtx({ codeHeldBy: (code) => ({ 4567: 'f2', 4002: null })[code] ?? null });
-  const got = undoRefused(taken, dropped.item, 'CD', f2Holds, 'UNDO_SUPERSEDED');
+  /** `w` with f2 cleared to 4567 since (world-reads.js codeHeldBy reads the world the undo is made in, R2 M6). */
+  const f2Takes4567 = (w) => {
+    const t = structuredClone(w);
+    t.flights.f2.facts.clearance = { state: 'CLEARED', values: { ...t.flights.f2.facts.clearance.values, code: '4567' }, version: 1 };
+    return t;
+  };
+  const got = undoRefused(f2Takes4567(dropped.world), dropped.item, 'CD', engineCtx(), 'UNDO_SUPERSEDED');
   assert.match(got.detail, /^CSF2 holds 4567 now/);
   assert.deepStrictEqual(undoStep(dropped.world, dropped.item, 'CD', engineCtx()).world.flights.f1.life, { state: 'ACTIVE' });
   // a re-clear from 4567 to 5123, then 4567 given to f2: the undo would hand f1 4567 back
   const ctx = engineCtx();
   const again = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '5123', release: 'REL' }), ctx);
-  const back = undoRefused(again.world, again.item, 'CD', f2Holds, 'UNDO_SUPERSEDED');
+  const back = undoRefused(f2Takes4567(again.world), again.item, 'CD', ctx, 'UNDO_SUPERSEDED');
   assert.match(back.detail, /^CSF2 holds 4567 now/);
   // the flight's own code is not another's: a re-clear that kept the code undoes
-  const ownCtx = engineCtx({ codeHeldBy: (code) => (code === '4567' ? 'f1' : null) });
+  const ownCtx = engineCtx();
   const kept = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'HFR' }), ownCtx);
   factIs(undoStep(kept.world, kept.item, 'CD', ownCtx).world, 'f1', 'clearance', 'CLEARED', { code: '4567', release: 'REL' });
 });

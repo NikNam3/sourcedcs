@@ -9,7 +9,7 @@
 // further taxis; STATE-MODEL-PLAN-S2 Task 2, questions.md Q42: parking after a landing ends the record).
 // departedFrom: AIRBORNE or CLEARED_TO_LAND, the field of the runway end the flight left (STATE-MODEL-PLAN-S2 Task 5,
 // questions.md Q26): set by `airborne` off a runway (a takeoff, a touch-and-go), kept through a go-around, `land` and
-// `continue`, cleared by `landed`; null when it left no known end. `departureField` reads it once the flight is airborne.
+// `continue`, cleared by `landed`; null when it left no known end. world-reads.js `departureFieldOf` reads it once the flight is airborne.
 // Each value is set only in the states that carry it (check below); every transition builds its values from base().
 
 const { keysProblem } = require('./values-check.js');

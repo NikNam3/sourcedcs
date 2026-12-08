@@ -10,8 +10,8 @@ const CLEARED = ['CLEARED', { asFiled: true }];
 
 /** f1 cleared, taxiing, LC holding it, at a runway end whose release switch is REQUIRED (owner AP). */
 function releaseRequired() {
-  const ctx = engineCtx({ releaseSwitch: () => 'REQUIRED' });
-  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'LC' }], clearance: CLEARED,
+  const ctx = engineCtx();
+  const w0 = engineWorld({ switches: { 'LTAG/05': 'REQUIRED' }, f1: { control: ['HELD', { holder: 'LC' }], clearance: CLEARED,
     surface: ['TAXIING', { taxiRoute: ['A'], holdShort: [] }] } });
   // 4-3-4 b, effect row 12: holding short holds the release and asks AP, from the system
   const hs = step(w0, entry(w0, 'LC', 'f1', 'surface', 'holdShort', { runwayEnd: 'LTAG/05' }), ctx);

@@ -85,8 +85,13 @@ test('fixtureLookups: the Incirlik example of DES §6.4', () => {
   assert.equal(l.releaseOwner('LTAG/05'), 'AP');
   assert.equal(l.releaseOwner('LTAG/23'), 'AP');
   assert.equal(l.releaseOwner('LTAG/17'), null);
-  assert.equal(l.releaseSwitch('LTAG/05'), 'AUTO');
-  assert.equal(l.releaseSwitch('LTAG/17'), null);
+  // R2 M6: the world's reads are not lookups (world-reads.js); the fixture refuses the old members
+  assert.equal('releaseSwitch' in l, false);
+  assert.throws(() => fixtureLookups({ releaseSwitch: () => 'AUTO' }), /read the world/);
+  assert.throws(() => fixtureLookups({ departureField: () => 'LTAG' }), /read the world/);
+  assert.equal(l.filedPlan('F1'), null);
+  assert.equal(l.isSharedCode('1200'), true);
+  assert.equal(l.isSharedCode('4621'), false);
   assert.deepEqual(l.luawRules('LTAG/05'), { nightIntersections: [], notVisible: [], departurePointVisible: true });
   assert.equal(l.daylight('LTAG', 0), 'DAY');
   assert.equal(l.track('F1'), null);
@@ -126,7 +131,7 @@ test('Q2: fixtureCtx carries no subject, hat null and source controller, all ove
   assert.equal(w.source, 'world');
 });
 
-test('Q3: the added lookups: runwayEnds, positionsWithRole, departureField; isFix takes over.fixes', () => {
+test('Q3: the added lookups: runwayEnds, positionsWithRole; isFix takes over.fixes', () => {
   const l = fixtureLookups();
   assert.deepEqual(l.runwayEnds('LTAG/05'), ['LTAG/05', 'LTAG/23']);
   assert.deepEqual(l.runwayEnds('LTAG/23'), ['LTAG/05', 'LTAG/23']);
@@ -135,7 +140,6 @@ test('Q3: the added lookups: runwayEnds, positionsWithRole, departureField; isFi
   assert.deepEqual(l.positionsWithRole(ROLES.CTR), []);
   assert.deepEqual(l.positionsWithRole('NOT_A_ROLE'), []);
   assert.equal(l.roleOf('PAR'), ROLES.PAR);
-  assert.equal(l.departureField('F1'), null);
   const more = fixtureLookups({ fixes: ['ADANA'] });
   assert.equal(more.isFix('ADANA'), true);
   assert.equal(more.isFix('TARSU'), true);

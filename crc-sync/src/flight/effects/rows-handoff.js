@@ -27,7 +27,7 @@ function routeTo(c, world, ctx, to, when) {
   const control = factOf(world, c.subjectId, 'control');
   if (!control || control.state !== 'HELD') return null; // Q19: once agreed, FC to the receiver is the comms transfer
   const holder = control.values.holder;
-  const picked = pickRoute({ from: holder, to, when, flight: flightOf(world, c.subjectId) }, ctx);
+  const picked = pickRoute({ from: holder, to, when, flight: flightOf(world, c.subjectId), world }, ctx);
   if (picked.refusal === 'NO_ROUTE') return null;
   return picked.refusal ? picked : { holder, route: picked.route };
 }

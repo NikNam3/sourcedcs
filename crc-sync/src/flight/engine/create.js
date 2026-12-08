@@ -25,6 +25,7 @@ const { hatProblem } = require('../authority.js');
 const { draftOf, put, freshId } = require('./world.js');
 const { stepDerived } = require('./derive.js');
 const { callsignOf, callsignHolder } = require('./callsigns.js');
+const { codeHeldBy } = require('../world-reads.js');
 
 const RULES = Object.freeze(['IFR', 'VFR', 'SVFR']);
 const ARGS = Object.freeze({
@@ -70,11 +71,12 @@ function specProblem(spec, source, lookups) {
 
 /**
  * A beacon another ACTIVE flight binds is CODE_IN_USE (ADR 0175 §7; questions.md Q35: two flights never bind one code;
- * mid review R1 M4), as `clear` refuses it (facts/clearance.js). `codeHeldBy` answers null for a shared code.
+ * mid review R1 M4), as `clear` refuses it (facts/clearance.js). world-reads.js `codeHeldBy` over the world the create
+ * is made in answers null for a shared code.
  */
-function codeProblem(beacon, ctx) {
+function codeProblem(beacon, world, ctx) {
   if (beacon === undefined || beacon === null) return null;
-  const holder = ctx.lookups.codeHeldBy(beacon);
+  const holder = codeHeldBy(world, beacon, ctx.lookups);
   return holder === null ? null : refuse('CODE_IN_USE', { detail: `${beacon} is held by ${holder}` });
 }
 
@@ -101,7 +103,7 @@ function viaCreate(world, input, env) {
   const callsign = callsignOf(spec.callsign);
   const holderOfCallsign = callsignHolder(world, callsign);
   if (holderOfCallsign) return refuse('CALLSIGN_IN_USE', { heldBy: holderOfCallsign, detail: callsign });
-  const code = codeProblem(spec.beacon, env.ctx);
+  const code = codeProblem(spec.beacon, world, env.ctx);
   if (code) return code;
   const id = freshId(env.ctx, 'f', world.flights);
   const holder = input.source === 'world' ? spec.holder : input.hat;

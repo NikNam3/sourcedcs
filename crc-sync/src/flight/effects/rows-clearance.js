@@ -7,6 +7,7 @@
 
 const { stateOf, factOf, factChange, input, row } = require('./kit.js');
 const { compareIds } = require('../requests.js');
+const { releaseSwitchOf } = require('../world-reads.js');
 
 const QUEUE = ['HOLDING_SHORT', 'LUAW'];
 
@@ -68,7 +69,7 @@ module.exports = [
     if (end === null || !awaitsSwitch(factOf(world, c.subjectId, 'clearance'), end)) return [];
     const field = end ? ctx.lookups.fieldOf(end) : null;
     if (field === null || ctx.lookups.towered(field) !== true) return [];
-    const sw = ctx.lookups.releaseSwitch(end);
+    const sw = releaseSwitchOf(world, end);
     if (sw === 'AUTO') return [standingAt(c.subjectId, end)];
     return sw === 'REQUIRED' ? holdAndAsk(c.subjectId, end, ctx) : [];
   }),

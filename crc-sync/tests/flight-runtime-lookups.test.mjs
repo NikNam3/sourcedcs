@@ -16,7 +16,7 @@ const { createDirectory } = require('../src/facility/directory.js');
 const { PositionStore } = require('../src/efsp/position-store.js');
 const { ROLES } = require('../src/efsp/authority/roles.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
-const { newFlight, newPlace } = require('../src/flight/record.js');
+const { newFlight } = require('../src/flight/record.js');
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures/facility-s2');
 const read = (name) => ({ config: JSON.parse(fs.readFileSync(path.join(FIXTURES, `efsp-facility-${name}.json`), 'utf8')) });
@@ -139,16 +139,6 @@ test('hatsOf across Facilities, sorted', () => {
   assert.equal(staffing.staffed('KONYA_LC'), false);
 });
 
-test('releaseSwitch reads the world\'s place fact; no such place is null', () => {
-  const world = emptyWorld();
-  world.places['LTAG/05'] = newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['releaseSwitch'] });
-  assert.equal(lookupsOf(world).releaseSwitch('LTAG/05'), 'AUTO');
-  world.places['LTAG/05'] = { ...world.places['LTAG/05'], facts: { releaseSwitch: { state: 'REQUIRED', values: {}, version: 1 } } };
-  assert.equal(lookupsOf(world).releaseSwitch('LTAG/05'), 'REQUIRED');
-  assert.equal(lookupsOf(world).releaseSwitch('LTAG/23'), null);
-  assert.equal(lookupsOf(world).releaseSwitch(undefined), null);
-});
-
 test('planTarget from the late-bound planTargetOf (P4); null before Task 14 binds it', () => {
   const world = worldWith(['f1']);
   assert.equal(lookupsOf(world).planTarget('f1'), null);
@@ -159,22 +149,14 @@ test('planTarget from the late-bound planTargetOf (P4); null before Task 14 bind
   assert.deepEqual(seen[0], ['f1', world]);
 });
 
-test('departureField: the surface end\'s field on the ground, then departedFrom, then the plan\'s directory field (Q26)', () => {
-  const world = worldWith(
-    ['g', { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/23' }] }],
-    ['a', { surface: ['AIRBORNE', { departedFrom: 'LTAG' }] }],
-    ['p', { surface: ['PARKED', {}] }],
-    ['q', { surface: ['PARKED', {}] }],
-    ['n', { surface: ['PARKED', {}] }],
-  );
-  const filed = { p: { departure: 'LTAG', destination: 'LTAC' }, q: { departure: 'LFPG', destination: 'LTAG' } };
+test('filedPlan from the late-bound filedPlanOf; the world\'s reads are world-reads.js, not lookups (R2 M6)', () => {
+  const world = worldWith(['p']);
+  const filed = { p: { departure: 'LTAG', destination: 'LTAC' } };
   const L = lookupsOf(world, { filedPlanOf: (id) => filed[id] ?? null });
-  assert.equal(L.departureField('g'), 'LTAG');
-  assert.equal(L.departureField('a'), 'LTAG');
-  assert.equal(L.departureField('p'), 'LTAG', 'the filed departure aerodrome, a directory field');
-  assert.equal(L.departureField('q'), null, 'a filed aerodrome that is no directory field');
-  assert.equal(L.departureField('n'), null, 'no plan, no end');
-  assert.equal(L.departureField('f9'), null, 'unknown flight');
+  assert.deepEqual(L.filedPlan('p'), { departure: 'LTAG', destination: 'LTAC' });
+  assert.equal(L.filedPlan('f9'), null);
+  assert.equal(lookupsOf(world).filedPlan('p'), null, 'nothing bound yet (P4)');
+  for (const gone of ['departureField', 'destinationField', 'releaseSwitch', 'codeHeldBy']) assert.equal(gone in L, false, gone);
 });
 
 test('daylight at the field\'s first runway threshold, in mission time (sun.js)', () => {
@@ -256,44 +238,24 @@ test('routes(from, flightId): the file\'s transfers, plus the cross-Facility one
   assert.deepEqual(fallbackOnly.routes('AP', 'b'), INCIRLIK.transfersFrom('AP'), 'a fallback answer is no area (Q30)');
 });
 
-test('routes: flow inbound when the destination (the clearance limit if a field, else its destination) is the receiver\'s', () => {
+test('routes: flow inbound when the destination the caller read (world-reads.js destinationFieldOf) is the receiver\'s', () => {
   // A westbound Center flight into the Incirlik RAPCON, bound for LTAG.
   const t7 = { id: 7, category: 1, coalition: 2, lat: 37, lon: 36, alt: 10000 * 0.3048, course: 270, groundSpeed: 250 * KT };
   const rapcon = { airspaceId: 'R', name: 'R', facilityId: 'INCIRLIK', positionIds: ['AP', 'PAR'], airspaceClass: null, fallback: false };
   const centre = { airspaceId: 'C', name: 'C', facilityId: 'CENTER', positionIds: ['CTR'], airspaceClass: null, fallback: false };
   const airspaces = airspacesOf({ at: ({ lon }) => (lon <= 35.8 ? rapcon : centre) });
-  const flows = (clearance) => lookupsOf(worldWith(['b', { track: 7, clearance }]), { directory: ALL, trackStore: trackStoreOf(t7), airspaces,
-    fed: [t7] })
-    .routes('CTR', 'b').map(r => [r.to, r.flow]);
-  assert.deepEqual(flows(['CLEARED', { limit: 'LTAG', destination: 'LTAN' }]), [['AP', 'inbound']], 'the limit is a field');
-  assert.deepEqual(flows(['CLEARED', { limit: 'TARSU', destination: 'LTAG' }]), [['AP', 'inbound']], 'a fix limit: the destination');
-  assert.deepEqual(flows(['CLEARED', { limit: null, destination: 'LTAN' }]), [['AP', 'outbound']]);
-  assert.deepEqual(flows(['NONE', {}]), [['AP', 'outbound']], 'unknown destination');
+  const L = lookupsOf(worldWith(['b', { track: 7 }]), { directory: ALL, trackStore: trackStoreOf(t7), airspaces, fed: [t7] });
+  const flows = (destination) => L.routes('CTR', 'b', destination).map(r => [r.to, r.flow]);
+  assert.deepEqual(flows('LTAG'), [['AP', 'inbound']], 'bound for the receiver\'s field');
+  assert.deepEqual(flows('LTAN'), [['AP', 'outbound']]);
+  assert.deepEqual(flows(null), [['AP', 'outbound']], 'unknown destination');
+  assert.deepEqual(L.routes('CTR', 'b').map(r => r.flow), ['outbound'], 'no destination given');
 });
 
-test('codeHeldBy: the ACTIVE flight whose bound code (clearance code, else beacon) it is; shared codes are nobody\'s (Q35)', () => {
-  const world = worldWith(
-    ['f1', { clearance: ['CLEARED', { asFiled: true, code: '4621' }] }],
-    ['f2', { beacon: '5123' }],
-    ['f3', { beacon: '6001', life: { state: 'ENDED', reason: 'DROPPED' } }],
-    ['f4', { beacon: '1111', clearance: ['CLEARED', { asFiled: true, code: '2222' }] }],
-    ['f5', { beacon: '1200' }],
-    ['f6', { clearance: ['CLEARED', { asFiled: true, code: '4000' }] }],
-    ['f7', { beacon: '4500' }],
-    ['f8', { beacon: '4401' }],
-  );
-  const L = lookupsOf(world);
-  assert.equal(L.codeHeldBy('4621'), 'f1');
-  assert.equal(L.codeHeldBy('5123'), 'f2');
-  assert.equal(L.codeHeldBy('6001'), null, 'an ENDED flight holds no code');
-  assert.equal(L.codeHeldBy('2222'), 'f4', 'the clearance\'s code binds');
-  assert.equal(L.codeHeldBy('1111'), null, 'the beacon it replaced is free');
-  assert.equal(L.codeHeldBy('1200'), null, 'shared (us-special-codes.js)');
-  assert.equal(L.codeHeldBy('4000'), null, 'shared');
-  assert.equal(L.codeHeldBy('4500'), null, 'non-discrete xx00');
-  assert.equal(L.codeHeldBy('4401'), 'f8', 'a special code that is not shared is held like any');
-  assert.equal(L.codeHeldBy('7777'), null);
-  assert.equal(L.codeHeldBy(undefined), null);
+test('isSharedCode: us-special-codes.js SHARED_CODES (world-reads.js codeHeldBy reads it; Q35)', () => {
+  const L = lookupsOf();
+  for (const shared of ['1200', '4000', '4500']) assert.equal(L.isSharedCode(shared), true, shared);
+  for (const own of ['4621', '4401']) assert.equal(L.isSharedCode(own), false, own);
 });
 
 test('deps are required (a programming error, not a default)', () => {

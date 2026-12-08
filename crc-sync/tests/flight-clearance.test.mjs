@@ -13,6 +13,7 @@ const grammar = require('../src/flight/grammar/clearance.js');
 const { hhmmToMs } = require('../src/flight/grammar/time.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
+const { newFlight } = require('../src/flight/record.js');
 
 const NONE = clearance.initial().values;
 const v = (over) => ({ ...NONE, ...over });
@@ -21,9 +22,17 @@ const RELEASED = v({ asFiled: true, release: 'REL', voidAt: 1000 });
 const STANDING05 = v({ asFiled: true, release: 'REL', standing: true, runwayEnd: 'LTAG/05' });
 const EFFECT = { source: 'effect' };
 
-// Lookups: departureField null (fixture) is treated as untowered (Q13); TOWERED departs LTAG, towered.
-const TOWERED = { subjectId: 'F1', lookups: fixtureLookups({ departureField: () => 'LTAG' }) };
-const UNTOWERED = { subjectId: 'F1', lookups: fixtureLookups({ departureField: () => 'LTAG', towered: () => false }) };
+// No departure field (the fixture's empty world) is treated as untowered (Q13). TOWERED: F1 parked, its filed plan
+// departs LTAG, towered (world-reads.js departureFieldOf over ctx.world; R2 M6). UNTOWERED: the same, LTAG untowered.
+/** A world of parked flights `[id, beacon]`. */
+function parked(...flights) {
+  const world = emptyWorld();
+  for (const [id, beacon = null] of flights) world.flights[id] = newFlight({ id, callsign: `C${id}`, rules: 'IFR', beacon, init: { surface: { airborne: false } } });
+  return world;
+}
+const FROM_LTAG = { filedPlan: () => ({ departure: 'LTAG', destination: null }) };
+const TOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookups(FROM_LTAG) };
+const UNTOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookups({ ...FROM_LTAG, towered: () => false }) };
 /** A world holding F1 with a surface fact in `state`; a ctx at `now`. */
 const onSurface = (state, now, track = null) => {
   const world = emptyWorld();
@@ -146,9 +155,8 @@ test('clearance: limit, the release, the hold and the void time', (t) => {
 });
 
 test('clearance: a code another ACTIVE flight holds is CODE_IN_USE (ADR 0175 §7; questions.md Q35)', (t) => {
-  // codeHeldBy answers the holder of a bound code; a shared code is nobody's (the real lookup, Task 8).
-  const held = { 4621: 'F2', 5123: 'F1' };
-  const CODES = { subjectId: 'F1', lookups: fixtureLookups({ departureField: () => 'LTAG', codeHeldBy: (c) => held[c] ?? null }) };
+  // world-reads.js codeHeldBy answers the holder of a bound code over ctx.world: F2 binds 4621, F1 itself 5123.
+  const CODES = { subjectId: 'F1', world: parked(['F1', '5123'], ['F2', '4621']), lookups: fixtureLookups(FROM_LTAG) };
   factTable(t, clearance, [
     ['3-9-3 a 1; ADR 0175 §7 (held by another flight)', ['NONE', NONE], 'clear', { asFiled: true, code: '4621' }, 'CODE_IN_USE', CODES],
     ['3-9-3 a 1; ADR 0175 §7 (its own code)', ['NONE', NONE], 'clear', { asFiled: true, code: '5123' },

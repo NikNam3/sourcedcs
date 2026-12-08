@@ -19,7 +19,8 @@ const AP_PAR = route(r => r.from === 'AP' && r.to === 'PAR');                   
 const STAYS_AT_CHECK_IN = { ...AP_LC, frequency: 'stays' };
 const TO_LC = agreed('AP', { position: 'LC' }, AP_LC);
 const OFFER_CD_GC = request('r1', 'CD', 'GC');
-const TOWERED = { departureField: () => 'LTAG' };
+// f1's filed plan departs LTAG (world-reads.js departureFieldOf: a parked flight's field is its plan's, Q26; R2 M6)
+const TOWERED = { filedPlan: () => ({ departure: 'LTAG', destination: null }) };
 const S56 = 'DES §5.6';
 const SENT = (position) => ['SENT', { position, mode: 'CONTACT' }];
 /** Two fields: LTAG (runways LC) and LTAN (runway end LTAN/09, runways PAR), for a writer field that is not the hat's. */

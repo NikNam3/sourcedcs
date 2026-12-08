@@ -40,6 +40,7 @@
 
 const { APPROVAL_FACTS, notWriter, controlRule } = require('./writer-control.js');
 const { otherFieldProblem } = require('./facts/surface-field.js');
+const { departureFieldOf } = require('./world-reads.js');
 const { refuse } = require('./refusal.js');
 
 const isFlight = (x) => Boolean(x) && x.kind === 'flight';
@@ -119,7 +120,7 @@ function releaseOwner(rule, q) {
   if (isPlace(q.subject)) return ownerIs(q.lookups.releaseOwner(q.subject.id), q, `${q.subject.id}: no release owner`);
   const flight = controlFlight(q);
   if (!flight) return notWriter([], 'no flight');
-  const field = q.lookups.departureField(flight.id);
+  const field = departureFieldOf(q.world, flight.id, q.lookups);
   if (!known(field) || q.lookups.towered(field) !== true) return clearanceIssuer(rule, q);
   const { clearance, surface } = flight.facts;
   const end = [q.args.runwayEnd, clearance && clearance.values.runwayEnd, surface && surface.values.runwayEnd].find(known);

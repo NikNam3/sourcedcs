@@ -4,7 +4,7 @@
 // standing release) or REQUIRED (every departure off this end waits for the release owner's release, 7110.65 4-3-4).
 // The release owner sets it (H202: the receiver of departures, `release` on that route); the world turns it back to
 // AUTO when the field's last release Position leaves (H189). The start-up grace before that revert (H190) is the
-// store's (stage 2), not this machine's. Lookups.releaseSwitch(end) reads this fact in stage 2.
+// store's (stage 2), not this machine's. world-reads.js releaseSwitchOf(world, end) reads this fact.
 
 const { defineFact, checkArgs } = require('../../fact-kit.js');
 const { refuse } = require('../../refusal.js');
