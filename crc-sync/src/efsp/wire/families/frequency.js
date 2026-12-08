@@ -18,7 +18,7 @@ const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 const OP_KINDS = Object.freeze(['SetFrequency', 'AddFrequency', 'RemoveFrequency']);
 const OLD_FORM = Object.freeze(['positionId', 'label', 'rackId']);
 
-// crc-sync's own refusals are marked `unaudited`: the metrics tap writes them to the Mutation log (docs/adr/0083).
+// crc-sync's own refusals are marked `unaudited`: wire/refusal-audit.js writes them to the Mutation log (docs/adr/0083).
 // The SOT's refusals are the SOT's: crc-sync acks them and logs nothing.
 const refuse = (reason, detail) => ({ ok: false, reason, detail, unaudited: true });
 

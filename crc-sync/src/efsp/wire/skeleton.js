@@ -76,7 +76,7 @@ function run(family, ctx, session, msg, persist) {
   if (family.handle) return family.handle(ctx, session, msg, persist);
 
   const prefix = () => ({ version: VERSION, type: family.ackType, clientMutationId: msg.clientMutationId, ...family.subject(msg), ...(family.head ? family.head(ctx, msg) : {}) });
-  // A refusal made here, before the store, is marked `unaudited` so the metrics tap writes it (docs/adr/0083).
+  // A refusal made here, before the store, is marked `unaudited` so wire/refusal-audit.js writes it (docs/adr/0083).
   const refuse = (reason, detail) => ({
     ack: { ...prefix(), ok: false, reason, detail, ...(family.refusalTail ? family.refusalTail(ctx, msg) : {}) },
     broadcasts: orderSlots(null),
@@ -115,8 +115,8 @@ function run(family, ctx, session, msg, persist) {
  * and `later` settles with them, `{ ack, broadcasts, unaudited? }` (never rejects). The steps after apply are the sync
  * path's: remember, persist, after, ack, broadcasts. A replay of a clientMutationId still out waits for the same
  * outcome and broadcasts nothing; once settled the replay cache answers it at once, like any family's. A result the
- * family marks `unaudited` (a refusal it made before its store) is passed on, so the metrics tap writes it
- * (docs/adr/0083). ws-hub.js sends the settled ack and delivers the broadcasts; the tap records the settled result.
+ * family marks `unaudited` (a refusal it made before its store) is passed on, so wire/refusal-audit.js writes it
+ * (docs/adr/0083). ws-hub.js sends the settled ack and delivers the broadcasts; refusal-audit.js records the settled result.
  */
 function runAsync(family, ctx, session, msg, persist, prefix) {
   const kind = family.replayKind;
@@ -133,7 +133,7 @@ function runAsync(family, ctx, session, msg, persist, prefix) {
   let record = null;
   let settleRecord = () => {};
   if (cache) cache.setPending(kind, msg.clientMutationId, new Promise((resolve) => { settleRecord = resolve; }));
-  // crc-sync's own refusal (nothing took the change): `unaudited`, so the metrics tap writes it (docs/adr/0083).
+  // crc-sync's own refusal (nothing took the change): `unaudited`, so wire/refusal-audit.js writes it (docs/adr/0083).
   const failed = (err, detail) => {
     log.error('asynchronous op failed', { type: family.type, error: err && err.message });
     return { ok: false, reason: 'INTERNAL_ERROR', detail, unaudited: true };

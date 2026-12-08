@@ -14,6 +14,7 @@ const { VERSION, frequencyDelta } = require('./wire/kept-frames');
 const { STORE_SYNC } = require('./stores');
 const { allPositions, setPositions, positionsFrames } = require('./positions-wire');
 const { wireTopology } = require('./facility-topology');
+const { audited } = require('./wire/refusal-audit');
 
 /** The sync-declared stores that exist in this ctx: `{ ...declaration, store }`. */
 function syncedStores(ctx) {
@@ -72,7 +73,7 @@ function resync(ctx, msg) {
 
 function handleMessage(ctx, session, msg, persist) {
   const family = families.byType[msg.type];
-  if (family) return skeleton.run(family, ctx, session, msg, persist);
+  if (family) return audited(ctx, session, msg, skeleton.run(family, ctx, session, msg, persist));
   if (msg.type === 'efsp-set-positions') return setPositions(ctx, session, msg);
   if (msg.type === 'efsp-resync') return resync(ctx, msg);
   return null;

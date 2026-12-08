@@ -10,7 +10,7 @@ const log = require('../log').logger('efsp:frequency-send');
  * The outcome of the SOT's answer to a send (sot-client's `send`): 200 ok; 400 VALIDATION_ERROR with the SOT's detail;
  * 404 NOT_FOUND; 409 VALIDATION_ERROR (an `expect` precondition); anything else, or no answer, SOT_UNAVAILABLE. That
  * last one is crc-sync's own refusal (the SOT never took the change, so its audit has nothing): it is marked
- * `unaudited`, so the metrics tap writes it to the Mutation log (§5.3, docs/adr/0083).
+ * `unaudited`, so wire/refusal-audit.js writes it to the Mutation log (§5.3, docs/adr/0083).
  */
 function outcomeOf(answer) {
   if (answer && answer.ok === true) return { ok: true };

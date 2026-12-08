@@ -93,7 +93,7 @@ function createAtisFrequencies({ serviceFrequencies, onChange = () => {} }) {
 
   /**
    * One aptAtisFrequencySet: resolves with `{ ok, reason?, detail? }`, the ack's fields (the outcome's `unaudited` is
-   * the metrics tap's, which this path does not go through).
+   * the kept wire's refusal audit, wire/refusal-audit.js, which this path does not go through).
    */
   async function set(msg, actor) {
     const planned = plan(msg || {});
