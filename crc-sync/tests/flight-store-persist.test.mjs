@@ -60,6 +60,8 @@ const CASES = [
   ['a request on a subject the file lacks', (j) => { j.requests[0].subjectId = 'f900'; }, /subject f900 is not a record/],
   ['a view mark of an unknown Facility', (j, f) => { j.views.NOWHERE = { [f]: { order: 1 } }; }, /views name the Facility NOWHERE/],
   ['a bad plan link', (j) => { j.planLinks['17'].consumed = 'yes'; }, /planLinks.17: rerouted and consumed are booleans/],
+  ['an undo floor on a subject the file lacks', (j) => { j.undoFloors.f900 = 1; }, /undoFloors names f900/],
+  ['an undo floor at or above ids.next', (j, f) => { j.undoFloors[f] = j.ids.next; }, /undoFloors.f\d+ \d+ is at or above ids.next/],
 ];
 
 test('strict read names the file (Review Focus 1; ADR 0095)', () => {

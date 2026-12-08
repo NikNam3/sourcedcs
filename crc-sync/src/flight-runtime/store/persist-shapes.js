@@ -13,6 +13,7 @@
 //              controller's item (else null), a cause object, changes `{ ref, from, to }` whose ref is one of
 //              world.js's five types with exactly its keys, from/to an object or null
 //   views      views.js's marks, on a Facility of the directory and a flight the file holds
+//   undoFloors `{ [subjectId]: n }` (retention.js): a flight or place the file holds, n an integer >= 1
 //   outbox     `{ id: 'o<n>', ...entry }`; the entry's own shape is Task 11's (P6)
 //   planLinks  `{ [planId]: { flightId, noted, acked, rerouted, consumed } }` (questions.md Q39): flightId a flight id
 //              or null, noted/acked an object or null (ADR 0175 I2's version, Task 11's), rerouted/consumed booleans
@@ -134,6 +135,16 @@ function viewsProblem(views, facilityIds, world) {
   return null;
 }
 
+/** @param {{ flights, places }} world the records already read */
+function undoFloorsProblem(floors, world) {
+  if (!isPlain(floors)) return 'undoFloors is not an object';
+  for (const [id, n] of Object.entries(floors)) {
+    if (!Object.hasOwn(world.flights, id) && !Object.hasOwn(world.places, id)) return `undoFloors names ${id}, which the file does not hold`;
+    if (!Number.isInteger(n) || n < 1) return `undoFloors.${id} must be an integer >= 1`;
+  }
+  return null;
+}
+
 function outboxEntryProblem(entry) {
   if (!isPlain(entry)) return 'not an object';
   return ID.outbox.test(entry.id) ? null : `id ${JSON.stringify(entry.id)} is not o<n>`;
@@ -150,5 +161,5 @@ function planLinkProblem(link) {
   return null;
 }
 
-module.exports = { ID, keysProblem, relationProblem, requestProblem, itemProblem, viewsProblem, outboxEntryProblem, planLinkProblem,
-  LINK_KEYS };
+module.exports = { ID, keysProblem, relationProblem, requestProblem, itemProblem, viewsProblem, undoFloorsProblem,
+  outboxEntryProblem, planLinkProblem, LINK_KEYS };

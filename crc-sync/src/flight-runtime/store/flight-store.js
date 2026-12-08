@@ -8,15 +8,17 @@
 //                     flight-world.json (persist.js; skipped when unchanged), then appends the item to
 //                     flight-history.jsonl (a kill between the two loses an audit line, never an id: mid-review R2 I1),
 //                     advances the sync log and calls onChange once. A refusal changes nothing but the id counter.
-//   undo(hat, sessionHats, subjectId)  the item undo-pick.js picks (S7), NOT_UNDOABLE when none is left
+//   undo(hat, sessionHats, subjectId)  the item undo-pick.js picks (S7) among those that count toward the subject's
+//                     undo (retention.js undoCounts, mid-review R2 M5), NOT_UNDOABLE when none is left
 //   recheck(subjectIds?)              the engine's steps 7-9 (every ACTIVE flight by default), item or null
 //   bind / view       bindings (S5) and Facility view marks (views.js), written without an item, persisted; views()
 //                     answers the marks `{ [facilityId]: { [flightId]: marks } }` (read only)
 //   staffingChanged() the H189 revert under the H190 grace (release-revert.js); the sign-on path (Task 14) and the
 //                     1 Hz tick (Task 10) call it, so it is idempotent and cheap
 //   resetForMission(missionId)  S6: the world persisted, the session closed (archive.js: its archive, its history
-//                     file moved beside it, mid-review R2 M10), then a world of initial places, items/views cleared, the plan links
-//                     cleared but those an unsent outbox entry names (Q39), `missionId` set, persisted, one sync epoch
+//                     file moved beside it, mid-review R2 M10), then a world of initial places, items, floors and
+//                     views cleared, the plan links cleared but those an unsent outbox entry names (Q39), `missionId`
+//                     set, persisted, one sync epoch
 //   outbox, planLinks the plan loop's tables (tables.js; P6, Q39)
 // Files (state-paths.js, env overrides): CRCSYNC_FLIGHT_WORLD_PATH (state/flight-world.json), CRCSYNC_FLIGHT_HISTORY_PATH
 // (state/flight-history.jsonl, the current session only), CRCSYNC_FLIGHT_ARCHIVE_DIR (state/flight-archive/: each ended
@@ -41,7 +43,7 @@ const { createIds } = require('./ids.js');
 const { initialPlaces } = require('./places.js');
 const { marksProblem, dismissProblem, withMarks, undismissNewParties, pruneViews } = require('./views.js');
 const { pickUndo } = require('./undo-pick.js');
-const { subjectsOf, retain } = require('./retention.js');
+const { subjectsOf, retain, undoCounts } = require('./retention.js');
 const { graceOver, revertInputs, anyRequired } = require('./release-revert.js');
 const { closeSession } = require('./archive.js');
 const { reconcileCodes } = require('./codes.js');
@@ -95,6 +97,7 @@ function createFlightStore(deps) {
     missionId: stored ? stored.missionId : null,
     world: stored ? stored.world : { ...emptyWorld(), places: initialPlaces(directory) },
     items: stored ? stored.items : [],
+    floors: stored ? stored.undoFloors : {},
     views: stored ? stored.views : {},
   };
   let lastBody = null;
@@ -103,7 +106,7 @@ function createFlightStore(deps) {
 
   function persist() {
     const body = bodyOf({ missionId: s.missionId, next: ids.peek(), world: s.world, items: s.items, views: s.views,
-      outbox: outbox.stored(), planLinks: planLinks.stored() });
+      undoFloors: s.floors, outbox: outbox.stored(), planLinks: planLinks.stored() });
     if (body === lastBody) return true;
     try {
       writeWorldFile(paths.world, body, wallClock.now());
@@ -141,7 +144,7 @@ function createFlightStore(deps) {
     s.world = out.world;
     const { views, cleared } = undismiss(before, out.item);
     s.views = pruneViews(views, s.world);
-    s.items = retain([...s.items, out.item], s.world);
+    ({ items: s.items, floors: s.floors } = retain([...s.items, out.item], s.world, s.floors));
     reconcile();
     persist();
     try {
@@ -164,7 +167,7 @@ function createFlightStore(deps) {
     const ctx = ctxOf(s.world);
     const bad = hatProblem({ hat, sessionHats }, ctx.lookups);
     if (bad) return { ok: false, refusal: bad };
-    const item = pickUndo(s.items, hat, subjectId);
+    const item = pickUndo(s.items, hat, subjectId, undoCounts(s.items, s.world, s.floors, subjectId));
     if (!item) return { ok: false, refusal: refuse('NOT_UNDOABLE', { detail: `nothing of ${hat} on ${subjectId} is left to undo` }) };
     return answer(engineUndo(s.world, item, hat, ctx));
   }
@@ -240,6 +243,7 @@ function createFlightStore(deps) {
     planLinks.keepOnly(planId => pending.has(planId));
     s.world = { ...emptyWorld(), places: initialPlaces(directory) };
     s.items = [];
+    s.floors = {};
     s.views = {};
     s.missionId = missionId;
     reconcile();

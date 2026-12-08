@@ -33,7 +33,7 @@ test('apply persists and appends history (DES §7; S4; questions.md Q34)', () =>
   assert.deepStrictEqual(file.items.map(i => i.id), [item.id]);
   assert.ok(file.ids.next > numberOf(item.id) && file.ids.next > numberOf(fl.id));
   assert.deepStrictEqual(Object.keys(file).sort(), ['ids', 'items', 'missionId', 'outbox', 'persistedWallAt', 'planLinks',
-    'records', 'relations', 'requests', 'v', 'views']);
+    'records', 'relations', 'requests', 'undoFloors', 'v', 'views']);
 
   const lines = kit.historyLines();
   assert.deepStrictEqual(lines, [{ ...item, missionId: null, wallAt: kit.t.wall }]);
@@ -222,4 +222,60 @@ test('the world file keeps the last 50 items per ACTIVE subject, an ended flight
   // the end stays undoable (S7; Q42 "undo covers a slip")
   assert.equal(store.undo('CD', ['CD'], g).ok, true);
   assert.equal(store.world().flights[g].life.state, 'ACTIVE');
+});
+
+const follow = (a, b) => ({ source: 'controller', hat: 'CD', sessionHats: ['CD'], subjectId: a, relation: 'follow', kind: 'issue',
+  args: { traffic: b } });
+const drop = (f) => ({ source: 'controller', hat: 'CD', sessionHats: ['CD'], end: { subjectId: f, reason: 'DROPPED' } });
+
+test('an item kept only through another subject does not surface to the undo pick (S7; mid-review R2 M5)', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  const a = ok(store, create('CD', 'VIPER11')).cause.subjectId;
+  const b = ok(store, create('CD', 'VIPER12')).cause.subjectId;
+  const x = ok(store, follow(a, b));                                   // touches a and b
+  const y = ok(store, entry(store, 'CD', a, 'vertical', 'maintain', { alt: 100 }));   // touches a only
+  for (let i = 0; i < 26; i++) {                                       // 52 newer items on a, none of them undoable
+    ok(store, entry(store, 'CD', a, 'vertical', 'maintain', { alt: 200 + i }));
+    assert.equal(store.undo('CD', ['CD'], a).ok, true);
+  }
+  assert.ok(!store.items().some(i => i.id === y.id), 'y left a\'s window and the file');
+  assert.ok(store.items().some(i => i.id === x.id), 'x stays through b');
+  const u = store.undo('CD', ['CD'], a);
+  assert.equal(u.ok, false);
+  assert.equal(u.refusal.refusal, 'NOT_UNDOABLE');
+  // the floor is persisted: a restart answers the same
+  assert.equal(kit.make().undo('CD', ['CD'], a).refusal?.refusal, 'NOT_UNDOABLE');
+});
+
+test('an undone end does not take back what the end dropped from the window (S7; Q42; mid-review R2 M5)', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  const a = ok(store, create('CD', 'VIPER11')).cause.subjectId;
+  const b = ok(store, create('CD', 'VIPER12')).cause.subjectId;
+  ok(store, follow(a, b));                                             // kept through b
+  ok(store, entry(store, 'CD', a, 'vertical', 'maintain', { alt: 100 }));   // a's only: dropped at the end
+  const end = ok(store, drop(a));
+  assert.deepStrictEqual(store.items(a).filter(i => i.cause.subjectId === a && i.source === 'controller').map(i => i.id).at(-1), end.id);
+  const back = store.undo('CD', ['CD'], a);
+  assert.equal(back.ok, true, 'the end itself is undoable');
+  assert.equal(store.world().flights[a].life.state, 'ACTIVE');
+  const again = store.undo('CD', ['CD'], a);
+  assert.equal(again.refusal?.refusal, 'NOT_UNDOABLE', 'never the follow, older than the dropped maintain');
+});
+
+test('an ended flight keeps its ending item when a later item touches it (Q42; mid-review R2 M5)', () => {
+  const { retain, undoCounts } = require('../src/flight-runtime/store/retention.js');
+  const life = (id, state) => ({ ref: { type: 'life', subjectId: id }, from: { state: 'ACTIVE' }, to: { state } });
+  const item = (n, cause, changes) => ({ id: `h${n}`, at: n, source: 'controller', hat: 'CD', cause, changes });
+  const endItem = item(3, { subjectId: 'f1', kind: 'end', reason: 'DROPPED' }, [life('f1', 'ENDED')]);
+  // a later item of another flight's that names f1 among a relation's parties
+  const later = item(4, { subjectId: 'f2', relation: 'marsa', kind: 'end' }, [{ ref: { type: 'relation', id: 'rel5' },
+    from: { parties: [{ role: 'a', flightId: 'f1' }, { role: 'b', flightId: 'f2' }] }, to: null }]);
+  const world = { places: {}, flights: { f1: { id: 'f1', life: { state: 'ENDED' } }, f2: { id: 'f2', life: { state: 'ACTIVE' } } } };
+  const { items, floors } = retain([endItem, later], world, {});
+  assert.deepStrictEqual(items.map(i => i.id), ['h3', 'h4']);
+  assert.deepStrictEqual(floors, { f1: 4 });
+  const counts = undoCounts(items, world, floors, 'f1');
+  assert.deepStrictEqual([counts(endItem), counts(later)], [true, false]);
 });
