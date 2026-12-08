@@ -44,7 +44,7 @@ const { initialPlaces } = require('./places.js');
 const { marksProblem, dismissProblem, withMarks, undismissNewParties, pruneViews } = require('./views.js');
 const { pickUndo } = require('./undo-pick.js');
 const { subjectsOf, retain, undoCounts } = require('./retention.js');
-const { graceOver, revertInputs, anyRequired } = require('./release-revert.js');
+const { graceOver, revertInputs, requiredEnds, createRevertWarnings } = require('./release-revert.js');
 const { closeSession } = require('./archive.js');
 const { reconcileCodes } = require('./codes.js');
 const { createOutbox, createPlanLinks } = require('./tables.js');
@@ -89,6 +89,7 @@ function createFlightStore(deps) {
   const stored = readWorldFile(paths.world, directory);
   const history = createHistoryLog(paths.history);
   const startedWall = wallClock.now();
+  const revertWarnings = createRevertWarnings();
   const sync = new SyncLog({ epoch: true });
   const ids = createIds(Math.max(stored ? stored.next : 1, 1 + highestLogged(history, paths.history)));
   const listeners = new Set();
@@ -225,12 +226,19 @@ function createFlightStore(deps) {
   }
 
   function staffingChanged() {
-    if (!graceOver(wallClock.now(), startedWall, signOnGraceMs) || !anyRequired(s.world)) return [];
+    if (!graceOver(wallClock.now(), startedWall, signOnGraceMs)) return [];
+    const required = requiredEnds(s.world);
+    revertWarnings.keepOnly(required);
+    if (required.length === 0) return [];
     const done = [];
     for (const input of revertInputs(s.world, lookupsOf(s.world))) {
       const out = apply(input);
-      if (out.ok) done.push(out.item);
-      else log.warn('release revert refused', { end: input.subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
+      if (out.ok) {
+        done.push(out.item);
+        revertWarnings.passed(input.subjectId);
+      } else if (revertWarnings.first(input.subjectId, out.refusal.refusal)) {
+        log.warn('release revert refused', { end: input.subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
+      }
     }
     return done;
   }
