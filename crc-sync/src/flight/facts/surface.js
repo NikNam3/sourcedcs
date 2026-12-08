@@ -15,7 +15,8 @@
 //               (STATE-MODEL-PLAN-S2 Task 5, questions.md Q26: the departure field after takeoff)
 // The from-states are the controller's (the brief's table, plus Q15's airborne from CLEARED_TO_LAND and taxi from
 // LUAW). A world event follows the world (Q14): `airborne`, `holdShort` and `park` from any ground state and `landed`
-// from AIRBORNE too; the "departed without clearance" alert is stage 4's. `field` is the Position-resolving argument
+// from AIRBORNE too; the "departed without clearance" alert is stage 4's. Only the world's `landed` names `runwayEnd`
+// and `landingType` (the track stopped there, Q36); a controller's LND takes them from the landing clearance. `field` is the Position-resolving argument
 // the grammar adds to a kind without a runway token (Q13); the transition only checks it is a name.
 // A flight on the ground at a known field takes no entry naming another field (surface-field.js; STATE-MODEL-PLAN-S2
 // S11, questions.md Q4 rule 2): BAD_ARGS, from any source but the world (the world follows the world, Q14). land and
@@ -109,9 +110,20 @@ function land(fact, { runwayEnd, landingType, restrictedLowApproach = false }) {
   return { state: 'CLEARED_TO_LAND', values: base({ runwayEnd, landingType, restrictedLowApproach, departedFrom: fact.values.departedFrom }) };
 }
 
-function landed(fact) {
+/**
+ * Down on the runway. A controller's LND keeps what the landing clearance named; the world's event names the end the
+ * track stopped on and the landing type it saw (questions.md Q36: an arrival with no landing clearance, or one that
+ * stopped on another end than cleared, still lands, so 5-1-9 b's rows fire), and they replace the fact's.
+ */
+function landed(fact, { runwayEnd, landingType }, ctx) {
   const v = fact.values;
-  return { state: 'LANDED', values: base({ runwayEnd: v.runwayEnd, landingType: v.landingType, restrictedLowApproach: v.restrictedLowApproach }) };
+  const named = runwayEnd !== undefined || landingType !== undefined;
+  if (named && ctx.source !== 'world') return bad('the landing clearance names the runway and the landing type (3-10-5)');
+  if (landingType !== undefined && !LANDING_TYPES.includes(landingType)) return bad(`landing type ${landingType}`);
+  if (!named) return { state: 'LANDED', values: base({ runwayEnd: v.runwayEnd, landingType: v.landingType, restrictedLowApproach: v.restrictedLowApproach }) };
+  const type = landingType ?? v.landingType;
+  return { state: 'LANDED', values: base({ runwayEnd: runwayEnd ?? v.runwayEnd, landingType: type,
+    restrictedLowApproach: type === v.landingType && v.restrictedLowApproach }) };
 }
 
 const transitions = {
@@ -127,7 +139,7 @@ const transitions = {
   land: kind({ required: ['runwayEnd', 'landingType'], optional: ['restrictedLowApproach'] }, ['AIRBORNE', 'CLEARED_TO_LAND'], null, land),
   continue: kind({ required: ['runwayEnd'] }, ['AIRBORNE'], null,
     (fact, { runwayEnd }) => ({ state: 'AIRBORNE', values: base({ runwayEnd, continue: true, departedFrom: fact.values.departedFrom }) })),
-  landed: kind(FIELD_ONLY, ['CLEARED_TO_LAND'], ['CLEARED_TO_LAND', 'AIRBORNE'], landed),
+  landed: kind({ optional: ['field', 'runwayEnd', 'landingType'] }, ['CLEARED_TO_LAND'], ['CLEARED_TO_LAND', 'AIRBORNE'], landed),
   park: kind(FIELD_ONLY, ['LANDED', 'TAXIING'], GROUND.filter(s => s !== 'PARKED'), () => ({ state: 'PARKED', values: base() })),
 };
 
@@ -153,7 +165,7 @@ module.exports = defineFact({
     airborne: 'DES §5.2 surface; 3-8-2 (touch-and-go); P/CG GO AROUND, 3-8-1 (go-around)',
     land: '3-10-5, 3-8-1, TBL 2-3-11 L; 3-10-10 (altitude-restricted low approach)',
     continue: '3-10-5, 3-9-4 (no safety logic)',
-    landed: '3-10-5, 3-8-2',
+    landed: '3-10-5, 3-8-2; the world names the end and the type: 3-10-5, 5-1-9 b (questions.md Q36)',
     park: 'DES §5.1 life',
   },
   persist: { version: 1, check },
