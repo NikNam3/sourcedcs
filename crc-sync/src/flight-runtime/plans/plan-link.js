@@ -15,14 +15,14 @@
 //                     eobtMission }` (the real P-time and the same instant on the mission clock, plan-time.js, ADR 0079),
 //                     or null
 //   planNoteOf(flightId)  'CHANGED' | 'CANCELLED' | null (notes.js, Q39: derived, never stored)
-// The store's onChange drives the rest: an item moving a planRef'd plan fact to ACTIVE, CLOSED, CANCELLED or PURGED is
-// queued for the SOT; a record made with a planRef is linked (`consumed` when a controller made it: adopted, H193);
+// The store's onChange drives the rest: the statuses the store queued with the item (an item moving a planRef'd plan
+// fact to ACTIVE, CLOSED, CANCELLED or PURGED, store/status-moves.js) are sent to the SOT; a record made with a planRef is linked (`consumed` when a controller made it: adopted, H193);
 // a hand-made flight that adopted nothing consumes its plan (I6); a REROUTED end marks the link `rerouted` (ADR 0175 §9);
 // an undone create unlinks; a controller item on a linked flight acknowledges its note (I2). Every write goes through
 // `store.apply` as a world input or through `store.planLinks`; nothing here waits for the SOT.
 
 const { createFiledCache } = require('./filed-cache.js');
-const { createStatusOutbox, statusMovesOf } = require('./status-outbox.js');
+const { createStatusOutbox } = require('./status-outbox.js');
 const { postDecision, post } = require('./post.js');
 const { adoptCreate, consumption } = require('./adopt.js');
 const { purgeDue } = require('./purge.js');
@@ -92,7 +92,6 @@ function createPlanLink(deps) {
   }
 
   function onItem(item) {
-    for (const entry of statusMovesOf(item, wallClock.now())) outbox.enqueue(entry);
     for (const change of item.changes) {
       if (change.ref.type === 'record') onRecord(change, item);
       else if (change.ref.type === 'life') onRerouted(change);
@@ -104,7 +103,10 @@ function createPlanLink(deps) {
     }
   }
 
-  store.onChange(({ items }) => { for (const item of items) onItem(item); });
+  store.onChange(({ items }) => {
+    for (const item of items) onItem(item);
+    if (items.length) outbox.kick();   // the store queued the item's statuses in its write (store/status-moves.js)
+  });
 
   // --- the SOT's answers -------------------------------------------------------------------------------------------
 

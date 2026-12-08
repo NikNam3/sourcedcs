@@ -1,6 +1,7 @@
 // The plan status outbox to the SOT (STATE-MODEL-PLAN-S2 Task 4, Task 11, P6; Review Focus 4; DES §5.2 plan, §5.9).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { planKit, plan, answer, flush, flightsNamed } from './helpers/plan-link-kit.mjs';
 import { entry, ok } from './helpers/flight-store-kit.mjs';
 
@@ -24,6 +25,24 @@ test('activate sends active (DES §5.2 plan; Task 4)', async () => {
   await flush();
   assert.deepStrictEqual(SENDS(sends), [['flight-plans', 'dd1801', { op: 'status', id: 17, status: 'active' }]]);
   assert.deepStrictEqual(store.outbox.list(), []);
+});
+
+test('the status is queued in the item\'s own world write, never a second one (end review R3a M2)', () => {
+  const { store, a, kit } = posted();
+  const writes = [];
+  const real = fs.writeFileSync;
+  fs.writeFileSync = (file, text, ...rest) => {
+    if (file === `${kit.files.world}.tmp`) writes.push(JSON.parse(text));
+    return real.call(fs, file, text, ...rest);
+  };
+  try {
+    ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  } finally {
+    fs.writeFileSync = real;
+  }
+  const first = writes[0];
+  assert.equal(first.records.find(r => r.id === a).facts.plan.state, 'ACTIVE');
+  assert.deepStrictEqual(first.outbox.map(e => [e.planId, e.status]), [['17', 'active']], 'the first write holds both');
 });
 
 test('close sends closed: an ending record closes its ACTIVE plan in the same item (mid review R1 I5)', async () => {

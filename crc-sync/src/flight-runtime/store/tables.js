@@ -3,7 +3,8 @@
 // The plan loop's two tables, kept in flight-world.json beside the world (STATE-MODEL-PLAN-S2 P6, questions.md Q39;
 // Task 11 fills them):
 //   outbox     the SOT status sends not yet made: `list()`, `add(entry) -> id` (an `o<n>` id from the one counter, S4),
-//              `remove(id) -> boolean`. An entry is the sender's object; it carries no `id` of its own.
+//              `remove(id) -> boolean`. An entry is the sender's object; it carries no `id` of its own. `addUnsaved`
+//              adds without `changed()`: the store's commit writes it with the item that raised it (end review R3a M2).
 //   planLinks  per SOT plan `{ flightId, noted, acked, rerouted, consumed }` (persist-shapes.js planLinkProblem):
 //              `get(planId) -> link|null`, `list() -> [{ planId, ...link }]`, `set(planId, link)`, `remove(planId) ->
 //              boolean`.
@@ -17,15 +18,20 @@ const copy = (x) => structuredClone(x);
 /** @param {object[]} initial stored entries @param {{ nextId: (prefix) => string, changed: () => void }} deps */
 function createOutbox(initial, { nextId, changed }) {
   let entries = initial.map(copy);
+  function addUnsaved(entry) {
+    if (!isPlain(entry) || Object.hasOwn(entry, 'id')) throw new Error('outbox.add: an entry is an object without an id');
+    const id = nextId('o');
+    entries = [...entries, { id, ...copy(entry) }];
+    return id;
+  }
   return {
     list: () => entries.map(copy),
     add(entry) {
-      if (!isPlain(entry) || Object.hasOwn(entry, 'id')) throw new Error('outbox.add: an entry is an object without an id');
-      const id = nextId('o');
-      entries = [...entries, { id, ...copy(entry) }];
+      const id = addUnsaved(entry);
       changed();
       return id;
     },
+    addUnsaved,
     remove(id) {
       const kept = entries.filter(e => e.id !== id);
       if (kept.length === entries.length) return false;

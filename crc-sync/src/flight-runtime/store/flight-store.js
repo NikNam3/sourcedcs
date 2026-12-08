@@ -4,8 +4,9 @@
 // Q27, Q33-Q35, Q39): the one holder of the flight world and the one path every source's input takes to the engine.
 //   apply(input)      controller, world and pilot inputs alike: ctx `{ now: clock.now() (mission time, ADR 0079),
 //                     nextId (ids.js, never given back), lookups: lookupsFor(world), world }`. An ok result replaces the
-//                     world, keeps the item (retention.js), reconciles the beacon codes (codes.js), persists
-//                     flight-world.json (persist.js; skipped when unchanged), then appends the item to
+//                     world, keeps the item (retention.js), queues the plan statuses it raises in the outbox
+//                     (status-moves.js), reconciles the beacon codes (codes.js), persists flight-world.json in one write
+//                     (persist.js; skipped when unchanged; end review R3a M2), then appends the item to
 //                     flight-history.jsonl (a kill between the two loses an audit line, never an id: mid-review R2 I1),
 //                     advances the sync log and calls onChange once. A refusal changes nothing but the id counter.
 //   undo(hat, sessionHats, subjectId)  the item undo-pick.js picks (S7) among those that count toward the subject's
@@ -48,6 +49,7 @@ const { graceOver, revertInputs, requiredEnds, createRevertWarnings } = require(
 const { closeSession } = require('./archive.js');
 const { reconcileCodes } = require('./codes.js');
 const { createOutbox, createPlanLinks } = require('./tables.js');
+const { statusMovesOf } = require('./status-moves.js');
 
 const DEPS = ['env', 'clock', 'wallClock', 'directory', 'lookupsFor', 'log', 'codeAllocator'];
 
@@ -145,6 +147,7 @@ function createFlightStore(deps) {
     const { views, cleared } = undismiss(before, out.item);
     s.views = pruneViews(views, s.world);
     ({ items: s.items, floors: s.floors } = retain([...s.items, out.item], s.world, s.floors));
+    for (const e of statusMovesOf(out.item, wallClock.now())) outbox.addUnsaved(e);   // R3a M2: in the item's write
     reconcile();
     persist();
     try {
