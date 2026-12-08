@@ -6,7 +6,7 @@
 // whose shape does not fit declares `handle()` instead and says so in its own file. A family whose store answers later
 // (the SOT, docs/wip/DES-SSOT-P05-FREQ.md §5.3) declares `applyAsync()` instead of `apply()`: see runAsync below.
 
-const { VERSION } = require('./frames');
+const { VERSION } = require('./kept-frames');
 const families = require('./families');
 
 const { SLOT_ORDER, orderSlots } = require('./slots');

@@ -6,7 +6,7 @@
 // takes its `facilityId` as a required trailing argument and throws on a missing or unknown one: there is no default
 // Facility (docs/adr/0172, DES-ROLES §4.4).
 
-const { MCI_DEFAULT } = require('./facility-schema');
+const { MCI_DEFAULT } = require('../facility/schema-kept');
 const { deepClone, configOf } = require('./facility-lookup');
 
 /** @param {() => Map<string, object>} configs  the live configs, keyed by facilityId */

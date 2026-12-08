@@ -93,11 +93,11 @@ test('an old-format state copy stops start-up, naming the file', () => {
   } finally { fs.rmSync(s.root, { recursive: true, force: true }); }
 });
 
-test('today\'s shipped file is an old-format file', () => {
-  const shipped = fs.readFileSync(path.join(import.meta.dirname, '../config/efsp-facility-incirlik.json'), 'utf8');
-  const s = setup({ 'config/efsp-facility-center.json': read('center'), 'state/efsp-facility-incirlik.json': shipped });
+test('the shipped files are the new format (Task 14 replaced them) and load', () => {
+  const shipped = (n) => fs.readFileSync(path.join(import.meta.dirname, `../config/efsp-facility-${n}.json`), 'utf8');
+  const s = setup({ 'config/efsp-facility-center.json': shipped('center'), 'state/efsp-facility-incirlik.json': shipped('incirlik') });
   try {
-    throwsFileError(() => loadFacilities({ env: s.env }), /old facility format \(ADR 0177\)/);
+    assert.deepEqual(loadFacilities({ env: s.env }).directory.facilityIds(), ['INCIRLIK', 'CENTER']);
   } finally { fs.rmSync(s.root, { recursive: true, force: true }); }
 });
 

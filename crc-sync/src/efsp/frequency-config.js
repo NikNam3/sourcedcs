@@ -14,7 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { dirs } = require('../state-paths');
-const { SFA_USES } = require('./facility-schema');
+const { SFA_USES } = require('../facility/schema-kept');
 
 const OWNER = /^[A-Z0-9-]{2,12}$/;
 const KEY = /^([A-Z0-9-]{2,12})\/([A-Z0-9-]{1,12})$/;

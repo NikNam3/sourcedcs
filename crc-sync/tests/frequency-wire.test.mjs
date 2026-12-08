@@ -13,14 +13,25 @@ import { airspaceFile } from './helpers/airspace-file.mjs';
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'frequency-wire-'));
 for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
-  CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: 'board.json',
+  CRCSYNC_EFSP_STORES_PATH: 'stores.json',
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
   CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
 fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
-const { freshEfsp } = await import('./helpers/efsp-scenario.mjs');
+const { loadFacilities } = await import('../src/facility/load.js');
+const { crew } = await import('./helpers/efsp-scenario.mjs');
+const { giveFrequencies } = await import('./helpers/frequency-answer.mjs');
+
+/** The kept stores on the shipped facility files (STATE-MODEL-PLAN-S2 Task 14), one controller per Position. */
+function freshEfsp(_create, staffed, opts = {}) {
+  fs.rmSync(process.env.CRCSYNC_EFSP_STORES_PATH, { force: true });
+  const { directory } = loadFacilities({ env: process.env });
+  const efsp = createEfsp({ directory, env: process.env, ...opts });
+  giveFrequencies(efsp);
+  return { efsp, c: crew(efsp, staffed) };
+}
 
 const STAFFED = { GC: 'INCIRLIK', AP: 'INCIRLIK', CTR: 'CENTER' };
 

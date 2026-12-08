@@ -55,7 +55,7 @@ report (its keep list), Task 13's report (the switch points), Task 16 (what it d
 | `efsp/combination.js` | CUT | combined-position warnings and hat offers read Strips (hats are `staffing.hatsOf`, Task 8) |
 | `efsp/conformance.js` | CUT (stage 4) | 1A: conformance |
 | `efsp/coordination.js` | CUT | the old coordination primitives (relations replace them, stage 1) |
-| `efsp/correlation-match.js` | REBUILT (Task 10) | track binding by code (`world-feed/bindings.js`) |
+| `efsp/correlation-match.js` | KEEP | the track indices `world-feed/bindings.js` binds by code with (Task 10) |
 | `efsp/correlation-reconciler.js` | REBUILT (Task 10) | the world feed's 1 Hz pass |
 | `efsp/correlation-store.js` | REBUILT (Task 10) | bindings are record fields (S5) |
 | `efsp/divert-destination.js` | CUT | a Board op's destination rule |
@@ -192,7 +192,7 @@ report (its keep list), Task 13's report (the switch points), Task 16 (what it d
 | `board/board-state.js` | REBUILT (Task 9) | the store's world and sync log |
 | `board/coordination.js` | CUT | |
 | `board/handoff-control.js` | REBUILT (stage 1) | control fact and its rows |
-| `board/ops/*.js` (every file: approve-airspace-entry, assign-code, cancel-flight-following, carrier-handoff, change-flight-rules, clear-airspace-entry, control-release, convert-to-arrival, coordination, create-strip, divert, drop-strip, final-call, index, invoke-nla, join-formation, move-strip, new-code, pattern, set-block, set-flag, set-state, split-formation, start-flight-following, terminate-radar-service, tofi, transfer-strip, undo, vfr-handoff) | REBUILT (stage 1, Task 2) | facts, relations and entries replace the ops |
+| `board/ops/*.js` | REBUILT (stage 1, Task 2) | every file (approve-airspace-entry, assign-code, cancel-flight-following, carrier-handoff, change-flight-rules, clear-airspace-entry, control-release, convert-to-arrival, coordination, create-strip, divert, drop-strip, final-call, index, invoke-nla, join-formation, move-strip, new-code, pattern, set-block, set-flag, set-state, split-formation, start-flight-following, terminate-radar-service, tofi, transfer-strip, undo, vfr-handoff): facts, relations and entries replace the ops |
 | `board/persistence.js` | REBUILT (Task 9) | `store/persist.js` |
 | `board/placement.js` | CUT | Racks |
 | `board/plan-system.js` | REBUILT (Task 11) | the plan link |

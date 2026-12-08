@@ -13,7 +13,7 @@ const { buildNetworks, indexNetworks, allChannels } = require('./link-networks')
 const { decideRelay } = require('./relay-decision');
 const { createRelayPool } = require('./relay-pool');
 const { createRelaySrsClient, srsCoalitionOf } = require('./relay-srs-client');
-const { relayStatusFrame } = require('../efsp/wire/frames');
+const { relayStatusFrame } = require('../efsp/wire/kept-frames');
 
 /**
  * @param {object} o

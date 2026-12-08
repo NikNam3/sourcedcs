@@ -5,7 +5,7 @@
 // mission session (sim/mission-follower.js), and the collections' followers (app/sot-collections.js). One SOT client for
 // all, built on start() from the injected env (src/sot.js).
 // An injected clock (the soak's) is not polled, and an injected session (the soak's) is not followed: the soak names its
-// own time and mission. wireMissionPicture is what a ready picture does, wireSessionRolls what a roll does.
+// own time and mission. wireMissionPicture is what a ready picture does; what a mission reset does is app/archive.js's.
 
 const { createSot } = require('../sot');
 const { startSimTimePoll } = require('../sim/sim-time-poll');
@@ -92,25 +92,20 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
 /**
  * The mission picture (sim/mission-picture.js) and what it does when ready: everything that belongs to the theater. A load
  * with no theater known goes to the hub as it is (theatre and ICAO null). The load's own half (clearing tracks, coverage and correlations) stays on the gRPC mission load (app/feed-handlers.js).
- * Every session roll and every mission reset re-reads the wind for the runways too: the session may roll after the picture,
- * when the SOT answers, and a reset may come later in the same session.
  * @param {object} d
  * @param {object|null} d.airfields src/airfields.js's index
- * @param {{onNewSession: Function, onMissionReset: Function}} d.missionSession
  * @param {object} d.wsHub setMissionData, broadcastGameTime, broadcastTheater
  * @param {{setMission: Function}} d.theaterContext
  * @param {object} d.facilityConfig
  * @param {() => object[]} d.currentRadars
- * @param {() => object[]} [d.hulls] the configured carrier hulls, which a `hull` radar selector names
  * @param {{loadTheater: Function}} d.terrainStore
  * @param {{reset: Function, refresh: Function}} d.airportWeather
- * @param {(picture: object) => void} d.deriveActiveRunwaysFromWind app/active-runway.js
  * @param {() => void} [d.onTheater] after the theater is set: what else shows per theater (the booking calendar)
  * @param {{refresh: () => Promise<void>}} [d.references] app/sot-collections.js's: every mission load reads the SOT's theaters
  *   and airfields again (docs/wip/DES-SSOT-P05.md §5.4); a new answer comes back through noteReference
  * @returns {{noteLoad: Function, noteTheater: Function, noteReference: Function, last: () => object|null}}
  */
-function wireMissionPicture({ references = { refresh: async () => {} }, airfields, missionSession, wsHub, theaterContext, facilityConfig, currentRadars, hulls = () => [], terrainStore, airportWeather, deriveActiveRunwaysFromWind, onTheater = () => {} }) {
+function wireMissionPicture({ references = { refresh: async () => {} }, airfields, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, onTheater = () => {} }) {
   const picture = createMissionPicture({
     airfields,
     // crc-sync's own data reaches the clients with no SOT theater yet (DES-SSOT rule 3); nothing theater-dependent runs.
@@ -124,49 +119,16 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
       // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
       // selector naming an airfield the map lacks is legitimate config.
-      reportUnresolvedSelectors(facilityConfig, currentRadars(), { hulls: hulls() });
+      reportUnresolvedSelectors(facilityConfig, currentRadars(), { hulls: [] }); // no carrier Facility (H204)
       // The theater's terrain cache (docs/adr/0133): a local file the build command wrote, read here and nowhere else.
       // No file means one log line and no masking; nothing asks DCS or the web for terrain.
       terrainStore.loadTheater(mission.theatre);
       airportWeather.reset();
       airportWeather.refresh(mission);
-      deriveActiveRunwaysFromWind(mission); // L1 runway status: active runway from wind (H22)
+      // The wind-derived active runway (H22) was the runway-status store's: gone until stage 4 (1A).
     },
   });
-  const rederive = () => {
-    const last = picture.last();
-    if (last) deriveActiveRunwaysFromWind(last);
-  };
-  missionSession.onNewSession(rederive);
-  // A reset can come in a session whose wind was already read (PENDING, then YES); the store forgot it, so read it again.
-  // The wind answer is asynchronous, so it lands after the reset whichever listener runs first.
-  missionSession.onMissionReset(rederive);
   return { ...picture, noteLoad: (missionData) => { picture.noteLoad(missionData); references.refresh(); } };
 }
 
-/**
- * What a session roll does (H36, docs/adr/0082): a new session archives the finished flights. H108 (docs/adr/0108): a real
- * mission roll-over clears the Board and the per-mission stores. The SOT decides when (onMissionReset: never for a reconnect or a
- * restart onto the same mission); the reset's own deltas go out through the normal path, and the roll-over sweep then files what
- * the reset dropped, with its flight data.
- * @param {object} d
- * @param {object} d.missionSession onNewSession, onMissionReset
- * @param {object} d.efsp the facade: `archiver`, `resetForMission`
- * @param {(sweep: object) => void} d.archive app/archive.js
- * @param {(frames: object[]) => void} d.deliver WsHub#deliverEfsp
- * @param {() => void} [d.postPlans] one run of the plan poster (app.js), right after the reset's own frames (DES-V26 §3.3)
- */
-function wireSessionRolls({ missionSession, efsp, archive, deliver, postPlans = () => {} }) {
-  missionSession.onNewSession((session) => archive(efsp.archiver.onMissionSessionChange(session)));
-  missionSession.onMissionReset((session) => {
-    const { frames, summary } = efsp.resetForMission(session);
-    if (frames.length) deliver(frames);
-    // DES-V26 §3.3: a plan in its window posts again at once, not on the next tick. Its failure skips neither the log nor
-    // the roll-over sweep.
-    try { postPlans(); } catch (err) { log.error('mission reset: plan posting failed', { error: err && err.message }); }
-    log.info('mission reset: Board and per-mission state cleared', { missionSession: session.seq, sessionReason: session.reason, ...summary });
-    archive(efsp.archiver.onMissionSessionChange(session));
-  });
-}
-
-module.exports = { createSimWiring, wireMissionPicture, wireSessionRolls };
+module.exports = { createSimWiring, wireMissionPicture };

@@ -1,9 +1,10 @@
 'use strict';
 
 // Every timer the service runs, by name. start() (app.js) installs them, stop() clears them; the soak drives them by name
-// instead of by clock.
+// instead of by clock. The Board's tickers (the NLA and obligations sweep, plan posting, correlation, handoff control, the
+// transit sweep, the carrier, PAR, the TOFI regime, conformance, metrics and the archiver) are gone with the Board
+// (STATE-MODEL-PLAN-S2 Task 14, docs/wip/state-model-s2/cut-list.md): the flight runtime's two take their place.
 
-const { CORRELATION_TICK_MS } = require('../efsp/correlation-reconciler');
 const log = require('../log').logger('app');
 
 // One sweep for the whole server, over only the radars somebody is actually looking through — an unattended airfield's radar
@@ -13,15 +14,17 @@ const log = require('../log').logger('app');
 const COVERAGE_TICK_MS = 250;
 
 /**
- * @param {object} d everything a tick reads or drives: wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext,
- *   missionClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors (monitors.js),
- *   airportWeather, airspaceCalendar, archive (archive.js), `postPlans` (app.js: one run of the plan poster, delivered), `missionState` (`{ lastMissionData }`, kept by the gRPC handlers),
- *   `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock)
+ * @param {object} d everything a tick reads or drives: wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext,
+ *   missionClock, wallClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors
+ *   (monitors.js: the conflict alert and broadcastEfspAlerts), airportWeather, airspaceCalendar, `flightTickers` (the flight
+ *   runtime's flight-recheck and flight-plans, src/flight-runtime/index.js), `missionState` (`{ lastMissionData }`, kept by
+ *   the gRPC handlers), `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, airspaceCalendar, archive, postPlans, missionState, clockPolled = () => false }) {
+function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, airspaceCalendar, flightTickers, missionState, clockPolled = () => false }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
-  const { obligationMonitor, correlationReconciler, efspInstrumentation, conformanceMonitor, surveillanceHints, conflictAlertMonitor, airspaceEntryAlertMonitor, tofiRegimeMonitor, carrierTick, parMonitor, broadcastEfspAlerts } = monitors;
+  if (!Array.isArray(flightTickers)) throw new Error('buildTickers needs the flight runtime\'s tickers');
+  const { conflictAlertMonitor, broadcastEfspAlerts } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
 
   // The radar list itself changes under everyone — an AWACS takes off or lands, a ship spawns — and until this existed nothing
@@ -54,8 +57,6 @@ function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveil
     } },
     { name: 'airport-weather', periodMs: 60000, tick: () => airportWeather.refresh(missionState.lastMissionData) },
     { name: 'airspace-calendar', periodMs: 60000, tick: () => airspaceCalendar.notify() }, // the answers send it; this drops ended bookings
-    { name: 'efsp-metrics', periodMs: 60000, tick: () => efspInstrumentation.tick() },
-    { name: 'efsp-archiver', periodMs: 60 * 1000, tick: () => archive(efsp.archiver.sweep()) },
     // ── Stale reaper — mirrors crc-desktop's original 12s track eviction, now
     // also evicts orphaned CollaborativeStore entries in the same tick. Also
     // re-broadcasts AtisStore's active list so a client that crashed without
@@ -69,52 +70,12 @@ function buildTickers({ wsHub, efsp, trackStore, collabStore, atisStore, surveil
       if (n > 0 || evicted > 0) log.info('expired stale tracks and evicted overlay entries', { tracks: n, overlayEntries: evicted });
       wsHub.setAtisActive(atisStore.getActive());
     } },
-    { name: 'obligations-nla', periodMs: 15000, tick: () => {
-      // docs/adr/0174: a release request opens or closes on the sweep too (a sign-on, a time window passing).
-      const { messages } = efsp.reconcileReleases();
-      if (messages.length) wsHub.deliverEfsp(messages);
-      if (obligationMonitor.tick()) broadcastEfspAlerts();
-      efsp.nlaStatusMonitor.tick();
-    } },
-    // DES-V26 §3: plans post as they come due (45 min lead by default) and purge, on the follower's kept answer; an answer
-    // posts at once (app.js), whose board-deltas go through the one delivery path.
-    { name: 'plan-post', periodMs: 30000, tick: () => postPlans() },
-    { name: 'correlation', periodMs: CORRELATION_TICK_MS, tick: () => correlationReconciler.tick() },
-    // docs/adr/0122 (H142): a not-released handoff the receiver has checked in moves control once the aircraft is inside the
-    // receiver's airspace. Its board-deltas go through the one delivery path, whose post-change hook re-runs the obligations.
-    { name: 'handoff-control', periodMs: 1000, tick: () => {
-      const { messages } = efsp.settleHandoffControl();
-      if (messages.length) wsHub.deliverEfsp(messages);
-    } },
-    // docs/adr/0128: a transit ends when its flight's last live Strip goes (a decline stays until acknowledged, ADR 0136).
-    { name: 'airspace-transits', periodMs: 5000, tick: () => {
-      const { messages } = efsp.sweepTransits();
-      if (messages.length) wsHub.deliverEfsp(messages);
-    } },
-    { name: 'carrier', periodMs: 1000, tick: () => carrierTick.tick() },
-    // docs/adr/0112: the PAR sample, to the Position working each final only (config/par.json sampleMs, under 1 s, H115),
-    // with the approach each final's next aircraft flies, so its values can be set on an empty final (H161 V2-Q1 a).
-    { name: 'par', periodMs: parMonitor.sampleMs, tick: () => wsHub.sendParSamples(parMonitor.tick(), parMonitor.finalApproaches()) },
-    // Conformance and the hints stamp mission time (the `since` they report is shown to
-    // controllers); their pure durations (the heading grace, the airborne hold, staleness)
-    // run on the injected wall clock (docs/adr/0096). CA stays on the wall clock: it only
-    // compares track ages, which tracks.js stamps in wall time, and shows no time
-    // of day at all.
-    // docs/adr/0102: a pending regime becomes effective on the 2nd consecutive inside tick; the outside grace is wall time.
-    { name: 'tofi-regime', periodMs: 1000, tick: () => { if (tofiRegimeMonitor.tick()) broadcastEfspAlerts(); } },
-    { name: 'conformance-conflict-alert', periodMs: 1000, tick: () => {
-      const conformanceChanged = conformanceMonitor.tick();
-      const hintsChanged = surveillanceHints ? surveillanceHints.tick() : false;
-      const conflictAlertChanged = conflictAlertMonitor.tick(wallClock.now());
-      // docs/adr/0119: after CA, whose formation members it reads.
-      const airspaceEntryChanged = airspaceEntryAlertMonitor.tick();
-      // H161 V2-Q2 a: UNACTIVATED_AIRSPACE_ENTRY reads the monitor's inside fact, so a change re-runs the obligations at once
-      // rather than on the 15 s sweep.
-      const obligationsChanged = airspaceEntryChanged ? obligationMonitor.tick() : false;
-      if (conformanceChanged || conflictAlertChanged || hintsChanged || airspaceEntryChanged || obligationsChanged) {
-        broadcastEfspAlerts();
-      }
-    } },
+    // The flight world's 1 Hz recheck (track bindings, track and clock events, the H189 revert) with the wire's 1 Hz check,
+    // and the plan link (posting, purging, the SOT status outbox): src/flight-runtime/index.js.
+    ...flightTickers,
+    // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
+    // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
+    { name: 'conflict-alert', periodMs: 1000, tick: () => { if (conflictAlertMonitor.tick(wallClock.now())) broadcastEfspAlerts(); } },
   ];
 }
 

@@ -15,7 +15,7 @@
 // session may send groups: a group can hold guards and manual radios, which no Position gates.
 
 const { isChannelKey } = require('./link-networks');
-const { linkGroupsAck } = require('../efsp/wire/frames');
+const { linkGroupsAck } = require('../efsp/wire/kept-frames');
 
 const LINK_GROUPS = 'radio-link-groups';
 /** Per session: a controller's panel has a handful of groups; an SRS client has 11 radios. */

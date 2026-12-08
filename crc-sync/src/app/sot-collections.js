@@ -1,8 +1,8 @@
 'use strict';
 
 // The SOT collections crc-sync reads (docs/wip/DES-SSOT-P04.md §5.3), each through a collection follower
-// (sim/collection-follower.js): the DD1801 flight plans, through the reader built on them and into the plan poster on every
-// answer (DES-V26 §3, app.js), and the airspace bookings, whose
+// (sim/collection-follower.js): the DD1801 flight plans, through the reader built on them and into the flight runtime's plan
+// link on every answer (`planLink.onPlans`, app.js; ADR 0175, STATE-MODEL-PLAN-S2 Task 11), and the airspace bookings, whose
 // last answer the calendar reads (efsp/airspace-calendar.js). The station frequencies (docs/adr/0171) are the EFSP's own
 // follower, started and stopped here with the same client. The readers exist from createApp on, so the routes can hold
 // them; the followers start with the SOT client (app/sim-wiring.js start()). Before that, and without a SOT, every
@@ -20,7 +20,7 @@ const said = (known) => JSON.stringify(known ? [known.state, known.value, known.
 
 /**
  * @param {object} [d]
- * @param {(known: object) => void} [d.onFlightPlans] runs after every flight-plans.dd1801 answer (the plan poster, DES-V26 §3)
+ * @param {(known: object) => void} [d.onFlightPlans] runs after every flight-plans.dd1801 answer (the plan link's onPlans)
  * @param {() => void} [d.onBookings] runs after every bookings.airspace answer
  * @param {() => void} [d.onReference] runs after a theaters or airfields answer that says something new
  * @param {object} [d.references] a reader of src/reference-reader.js's shape to use instead of one built on start (the soak's)

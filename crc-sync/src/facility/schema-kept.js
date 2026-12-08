@@ -96,6 +96,9 @@ const NUMBER = /^[1-9][0-9]*$/;
 const SFA_USES = Object.freeze(['ROTATION', 'INITIAL_CONTACT', 'SPARE']);
 const SFA_MIN_POOL = 5; // JO 7610.14A 7-1-5 b: "at least five discrete ultra-high frequency (UHF) frequencies"
 const SFA_ROTATION_COUNT = 3; // 7-1-5 c: "the rotation of three frequencies between himself and the GCA controller"
+// UHF, [SOURCE-DEFINED]: guide §4.7 says "UHF", the squadron's pool lives in 225.000 to 399.975 (sfa-frequencies.js).
+const SFA_MIN_MHZ = 225;
+const SFA_MAX_MHZ = 399.975;
 
 function checkFrequencies(c) {
   const owners = c.frequencyOwners ?? [];
@@ -144,6 +147,8 @@ function checkSfa(sfa, owners) {
 // 5,000 ft MSL, 1,500 AGL where the ground is higher; 12-6-12 d: inhibited per position).
 const MCI_KEYS = Object.freeze(['baseAltitudeFt', 'reference', 'highTerrainAglFt', 'inhibitedPositions']);
 const MCI_REFERENCES = Object.freeze(['AGL', 'MSL']);
+/** The terminal setting (STARS, JO 7210.3 12-6-12 b) for a Facility whose file has no `modeCIntruder` (docs/adr/0118). */
+const MCI_DEFAULT = Object.freeze({ baseAltitudeFt: 500, reference: 'AGL', highTerrainAglFt: null, inhibitedPositions: Object.freeze([]) });
 
 function checkModeCIntruder(mci, positions) {
   if (mci === undefined) return null;
@@ -205,4 +210,4 @@ function checkKept(c, { surfaceOwners }) {
     || checkModeCIntruder(c.modeCIntruder, c.positions) || checkPlanKeys(c);
 }
 
-module.exports = { REQUIRED_KEPT: REQUIRED, OPTIONAL_KEPT: OPTIONAL, CATCH_ALL, checkKept, planFieldsOf };
+module.exports = { REQUIRED_KEPT: REQUIRED, OPTIONAL_KEPT: OPTIONAL, CATCH_ALL, checkKept, planFieldsOf, SFA_USES, SFA_MIN_MHZ, SFA_MAX_MHZ, MCI_DEFAULT };

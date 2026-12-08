@@ -1,6 +1,6 @@
 'use strict';
 
-const { VERSION } = require('../frames');
+const { VERSION } = require('../kept-frames');
 
 /**
  * Airspace ops: the six state ops (schedule/request/approve/deny/release/return), DelayActivation for a ROUTE, and the

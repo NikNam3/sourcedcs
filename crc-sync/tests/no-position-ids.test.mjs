@@ -163,10 +163,12 @@ function scan() {
 }
 
 test('the scan reads its names from the shipped files and the role vocabulary', () => {
-  for (const id of ['LC', 'CV_APP1', 'CV_APP2', 'TAC_C2', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
+  // STATE-MODEL-PLAN-S2 Task 14: the shipped files are ADR 0177's (no carrier or tactical Facility, H204; no Bays: a
+  // Position's `sections` name view kinds, not ids). The role vocabulary still holds every role name.
+  for (const id of ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
   assert.ok(NAMES.includes('CV_APP') && NAMES.includes('RANGE'));
-  for (const f of ['INCIRLIK', 'CARRIER', 'CENTER', 'TACTICAL', 'RANGES']) assert.ok(FACILITY_IDS.includes(f), f);
-  for (const b of ['ops-proposed', 'lc-coordination', 'ap-sfa']) assert.ok(BAY_IDS.includes(b), b);
+  for (const f of ['INCIRLIK', 'CENTER', 'RANGES']) assert.ok(FACILITY_IDS.includes(f), f);
+  assert.deepEqual(BAY_IDS, []);
 });
 
 test('the pending list is empty and stays so (DES-ROLES slice 6)', () => {

@@ -4,7 +4,8 @@
 //   mountAuthRoutes  the Casdoor code exchange (cross-origin from crc-desktop's renderer), the WebSocket connect ticket,
 //                    GET /js/config.js, GET /api/client-config and GET /api/refdata/v1/aircraft-types.json
 //   mountApiRoutes   the on-demand RPC proxy endpoints crc-desktop's local server calls (ATIS, SRS clients, flight plans, stereo
-//                    routes, magnetic conversion, airport weather, EFSP metrics and traffic count, the terrain grid)
+//                    routes, magnetic conversion, airport weather, the terrain grid; the EFSP metrics and traffic count are gone
+//                    until stage 4, 1A)
 // Each takes what it reads as a plain dependency; nothing here builds a store.
 
 const crypto = require('crypto');
@@ -162,10 +163,9 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {object} deps.stereoRoutes
  * @param {object} deps.theaterContext
  * @param {{get:(airportName:string)=>object|undefined}} deps.airportWeather
- * @param {object} deps.efspInstrumentation `metricsHttp`, `trafficCountHttp`
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  */
-function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, efspInstrumentation, terrainStore, serverResources = null }) {
+function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore, serverResources = null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
   // ATIS on the airport's one or two frequency records (docs/adr/0158 §5, docs/wip/DES-SSOT-P05-FREQ.md §5.4); ownership per
   // frequency, see src/atis-store.js and src/atis-transmit.js.
@@ -239,15 +239,6 @@ function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, 
     // `windFrom` is not sent, so no client can show it without saying which.
     const { windFrom, ...rest } = w;
     res.json({ airport: airport.name, ...rest, ...theaterContext.windFrom(windFrom, airport.lat, airport.lon) });
-  });
-
-  app.get('/api/efsp/metrics', auth.requireAuth, (req, res) => {
-    const { status, body } = efspInstrumentation.metricsHttp(req.query || {});
-    res.status(status).json(body);
-  });
-  app.get('/api/efsp/traffic-count', auth.requireAuth, (req, res) => {
-    const { status, body } = efspInstrumentation.trafficCountHttp(req.query || {});
-    res.status(status).json(body);
   });
 
   // docs/adr/0141: the process's own CPU, memory, event-loop delay and ticker cost, the rolling window.

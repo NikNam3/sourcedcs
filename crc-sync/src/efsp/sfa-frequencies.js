@@ -10,7 +10,7 @@
 // An admin hand change (sot/tools/send.ts) skips them (accepted cost): watchHandChanges logs one warning naming the Rack
 // and the flights, and refuses nothing, because the SOT has already changed. Pure: no SOT call, no store.
 
-const { SFA_MIN_MHZ, SFA_MAX_MHZ } = require('./facility-schema');
+const { SFA_MIN_MHZ, SFA_MAX_MHZ } = require('../facility/schema-kept');
 const { SFA_USE } = require('./sfa');
 const frequencyConfig = require('./frequency-config');
 

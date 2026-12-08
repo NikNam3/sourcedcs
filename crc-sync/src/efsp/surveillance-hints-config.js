@@ -69,4 +69,4 @@ function getHintsConfig() {
   return HINTS_CONFIG;
 }
 
-module.exports = { defaultHintsConfig, getHintsConfig, loadHintsConfig, normalizeHintsConfig };
+module.exports = { CONFIG_NAME, defaultHintsConfig, getHintsConfig, loadHintsConfig, normalizeHintsConfig };

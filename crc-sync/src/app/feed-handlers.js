@@ -13,7 +13,7 @@ const { wireCollabSession } = require('../collab-wiring');
  * @param {{noteLoad: Function}} d.missionPicture sim/mission-picture.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, correlationReconciler, coverageEngine, collabStore, missionState, missionPicture }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionState, missionPicture }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
   const unsubscribe = []; // the mission session's listeners, removed by detach() too
@@ -37,14 +37,13 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
       coverageEngine.reset();
       // And so did every track id. This is defect D1 in its most brutal form —
       // nothing about any airframe changed and every contact was re-minted — so
-      // every Strip's correlation is dropped with a warning naming why, and the
-      // next tick re-binds each one on its beacon code. §6.6 rule 3 permits
-      // exactly two outcomes on an identity change; this does both, in order,
-      // rather than leaving a stale binding pointing at a contact that is gone.
-      correlationReconciler.resetPicture('MISSION_RELOAD');
-      // Do NOT add efsp.boardStore.clear()/efsp.flightDataStore.clear() here — EFSP
-      // Strips are durably persisted and a bare mission-load (every gRPC connect) MUST NOT clear them (docs/adr/0002). The Board is
-      // cleared only by the mission reset, which mission-session.js decides and app.js wires (docs/adr/0108).
+      // the flight runtime's next 1 Hz pass finds every bound track gone from the
+      // track store, says `radarId lost` and unbinds, then binds each flight again
+      // on its beacon code (world-feed/bindings.js, S5): no stale binding points
+      // at a contact that is gone.
+      // Do NOT clear the flight store here: flights are durably persisted and a bare mission-load (every gRPC connect)
+      // MUST NOT end them (docs/adr/0002). They end only at the mission reset, which mission-session.js decides and
+      // app/archive.js wires (S6, docs/adr/0108).
       // The theater-dependent half waits for the SOT's theater (sim/mission-picture.js).
       missionPicture.noteLoad(missionData);
     });

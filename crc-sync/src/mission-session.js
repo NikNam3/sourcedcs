@@ -95,6 +95,9 @@ class MissionSession {
   /** `fn(session, previous)` when the SOT says the mission's reset is due (ADR 0108). After onNewSession's listeners. */
   onMissionReset(fn) { return add(this._resetListeners, fn); }
 
+  /** The SOT's id of the mission this session is in (sim.mission's `id`), null before the SOT named one. */
+  missionId() { return this._state.sotMissionId; }
+
   /** `fn(session)` after every fresh OK answer, rolled or not. */
   onSettled(fn) { return add(this._settledListeners, fn); }
 

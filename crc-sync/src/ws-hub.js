@@ -9,8 +9,7 @@ const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
-const { conflictSuppressAck } = require('./efsp/wire/frames');
-const { ROLES } = require('./efsp/authority/roles');
+const { conflictSuppressAck } = require('./efsp/wire/kept-frames');
 const log = require('./log').logger('ws-hub');
 
 // The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1:
@@ -32,22 +31,14 @@ const NO_PICTURE = {
   radars: () => [],
 };
 
-/**
- * Does this session hold a Position of a tactical Facility (docs/adr/0156: a carrier flight's name reaches the tactical
- * controllers only)? A tactical Facility is one with a TAC_C2 Position (DES-ROLES §4.3: a property, any number of them).
- */
-function _holdsTactical(session, facilityConfig) {
-  const held = session && session.coverage && session.coverage.signedOnPositions;
-  if (!Array.isArray(held) || !facilityConfig || typeof facilityConfig.hasRole !== 'function') return false;
-  return held.some(p => p && p.facilityId && facilityConfig.hasRole(p.facilityId, ROLES.TAC_C2));
-}
-
 class WsHub {
   /**
    * @param {object} deps
    * @param {object} deps.trackStore
    * @param {object} deps.collabStore
-   * @param {object} [deps.efsp]         EFSP facade, src/efsp/index.js
+   * @param {object} [deps.efsp]         the kept EFSP stores, src/efsp/index.js (sign-on, airspaces, frequencies)
+   * @param {object} [deps.flightWire]   the flight wire, src/flight-runtime/wire/index.js (STATE-MODEL-PLAN-S2 Task 12, 14): every
+   *   `flight-*` message, its ack and the per-session deltas
    * @param {object} [deps.picture]      the radar picture (docs/adr/0042):
    *   { coverageFor(controllerId), illuminated(), radars() }. Without one,
    *   nobody sees anything — there is no "send everything" mode any more.
@@ -72,7 +63,7 @@ class WsHub {
    * @param {object} [deps.atisFrequencies] atis-frequencies.js: the airports' ATIS frequency records the apt-config message
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
    */
-  constructor({ trackStore, collabStore, efsp = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
+  constructor({ trackStore, collabStore, efsp = null, flightWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
     this._conflictAlert = conflictAlert;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
     this._aptConfig = aptConfig; // per-airport ATIS config, built by the composition root
@@ -86,6 +77,7 @@ class WsHub {
     this._trackStore  = trackStore;
     this._collabStore = collabStore;
     this._efsp        = efsp;
+    this._flightWire  = flightWire;
     this._picture     = picture || NO_PICTURE;
     this._surv        = surveillance || createSurveillance({ collab: collabStore });
     this._wss         = null;
@@ -252,11 +244,14 @@ class WsHub {
     return this._efspFilter(session, msg) || msg;
   }
 
-  /** What `session` is sent for an EFSP message: the same object, a filtered copy, or null (docs/adr/0080). */
+  /**
+   * What `session` is sent for an EFSP message: the same object, the session's own frame, or null. A flight store change is
+   * turned into the session's flight-delta (or flight-snapshot) by the flight wire (Q41); every other frame goes as it came.
+   * No session (a socket not yet or no longer one): nothing.
+   */
   _efspFilter(session, msg) {
-    return session && this._efsp && typeof this._efsp.filterForSession === 'function'
-      ? this._efsp.filterForSession(session, msg)
-      : msg;
+    if (!session) return null;
+    return this._flightWire ? this._flightWire.filterForSession(session, msg) : msg;
   }
 
   /**
@@ -275,28 +270,19 @@ class WsHub {
       let payload = encoded.get(out);
       if (payload === undefined) { payload = JSON.stringify(out); encoded.set(out, payload); }
       client.send(payload);
-      // A filtered board delta may carry a Strip that has only now become this
-      // session's: its correlation and MARSA records come with it.
-      if (out !== msg && msg.type === 'efsp-board-delta' && this._efsp && typeof this._efsp.supplementFor === 'function') {
-        for (const extra of this._efsp.supplementFor(this._sessions.get(client), out)) client.send(JSON.stringify(extra));
-      }
     }
   }
 
   /**
-   * THE way an EFSP frame leaves the hub (ARCH-S #3). Every producer hands over FINISHED frames, built in wire/frames.js
-   * or by its family; the hub builds none. Each frame goes through the read scope (`_broadcastEfsp`, docs/adr/0080), and
-   * when anything was sent the post-change hook runs, so the obligation re-check follows a controller's op, a monitor's
-   * delta, the carrier tick, the archiver and the HTTP airspace path alike. A round trip's `directed` frames go between
-   * the broadcasts and the hook.
-   * @param {{broadcasts?: object[], directed?: object[]}} out
+   * THE way an EFSP frame leaves the hub (ARCH-S #3). Every producer hands over FINISHED frames (the kept wire's,
+   * efsp/wire/kept-frames.js, or the flight wire's change frames); the hub builds none. Each frame goes through
+   * `_broadcastEfsp` (the flight wire's per-session view), and when anything was sent the post-change hook runs.
+   * @param {{broadcasts?: object[]}} out
    */
-  _deliver({ broadcasts, directed } = {}) {
+  _deliver({ broadcasts } = {}) {
     const frames = broadcasts || [];
     for (const frame of frames) this._broadcastEfsp(frame);
-    // docs/adr/0100 §6: an Undo's panel message, after its Board event, to the sessions signed on to the voided Position.
-    this._sendDirected(directed);
-    // After the broadcasts, so a client sees the Strip change before the alert change. Guarded: a monitor bug must
+    // After the broadcasts, so a client sees the flight change before the alert change. Guarded: a monitor bug must
     // never cost the sender's round trip. Not re-entered: the hook may itself send frames.
     if (this._onEfspChange && frames.length > 0 && !this._inEfspChange) {
       this._inEfspChange = true;
@@ -317,43 +303,8 @@ class WsHub {
     }).catch((err) => { log.error('EFSP round trip failed', { err }); });
   }
 
-  /** Server-originated EFSP frames (a monitor, the carrier tick, the archiver, the HTTP airspace path): one frame or a list. */
+  /** Server-originated EFSP frames (the flight wire's sink, the frequencies answer, the HTTP airspace path): one or a list. */
   deliverEfsp(frames) { this._deliver({ broadcasts: [].concat(frames || []).filter(Boolean) }); }
-
-  /**
-   * The PAR sample (docs/adr/0112): one frame per session per PAR tick, carrying only the samples of the finals worked by a
-   * Position this session is signed on to (Primary or Observer), never anyone else's, and the approach each of those finals'
-   * next aircraft flies (`approaches`, ParMonitor#finalApproaches), so the PAR controller can set its values with nobody on
-   * the final (decisions H156 PV-Q1 a, H161 V2-Q1 a). A session that had either and now has neither is sent one empty frame,
-   * so its panel clears; a session that never had any is sent nothing. Not an EFSP frame: it is a sensor's output, like the
-   * track `delta`, with no sequence, no resync and nothing to audit, so it does not go through `deliverEfsp` (whose
-   * post-change hook would re-run the obligation check twice a second for nothing).
-   * @param {object[]} samples ParMonitor#tick()'s entries
-   * @param {object[]} [approaches] ParMonitor#finalApproaches()'s entries
-   */
-  sendParSamples(samples, approaches = []) {
-    if (!this._efsp) return;
-    const list = samples || [];
-    const finals = approaches || [];
-    const facilities = [...new Set([...list, ...finals].map(s => s.facilityId))];
-    for (const [ws, session] of this._controllerSessions()) {
-      if (ws.readyState !== WebSocket.OPEN) continue;
-      const held = new Set();
-      for (const facilityId of facilities) {
-        const store = this._efsp.positionStoreFor(facilityId);
-        for (const positionId of store ? store.signedOnBy(session.controllerId) : []) held.add(`${facilityId}:${positionId}`);
-      }
-      const isMine = (s) => held.has(`${s.facilityId}:${s.positionId}`);
-      const mine = list.filter(isMine);
-      const mineFinals = finals.filter(isMine);
-      const any = mine.length > 0 || mineFinals.length > 0;
-      if (!any && !session.parSampled) continue;
-      session.parSampled = any;
-      ws.send(JSON.stringify(this._parSampleMsg(mine, mineFinals)));
-    }
-  }
-
-  _parSampleMsg(samples, approaches = []) { return { version: VERSION, type: 'par-sample', at: this._clock.now(), samples, approaches }; }
 
   /** The booking calendar (docs/adr/0098 §9): information, the same for everyone; the last one is also sent on connect. */
   broadcastAirspaceCalendar(msg) { this._calendarMsg = msg; this._broadcast(msg); }
@@ -498,7 +449,7 @@ class WsHub {
       who: d.who, mode4: d.mode4, iffOverride: d.iffOverride, transponder: d.transponder,
       env: this._surv.env(), missionData: this._missionData,
       atcSession: !!(session && session.coverage && session.coverage.conflictAlert),
-      tacticalSession: _holdsTactical(session, this._efsp && this._efsp.facilityConfig),
+      tacticalSession: false, // no tactical Facility (H204)
     });
   }
 
@@ -542,8 +493,7 @@ class WsHub {
     const next = this._picture.coverageFor(session.controllerId);
     // `conflictAlert` is whether an ATC Position is held, which decides the draw scheme
     // of every contact (docs/adr/0088) — a change of it re-sends the picture too.
-    const key = (c) => [...c.radars.map(r => r.id)].sort().join(',') + (c.datalink ? '+DL' : '') + (c.conflictAlert ? '+ATC' : '')
-      + (_holdsTactical({ coverage: c }, this._efsp && this._efsp.facilityConfig) ? '+TAC' : '');
+    const key = (c) => [...c.radars.map(r => r.id)].sort().join(',') + (c.datalink ? '+DL' : '') + (c.conflictAlert ? '+ATC' : '');
     const before = key(session.coverage);
     const after = key(next);
     this._setCoverage(session, next);
@@ -632,6 +582,8 @@ class WsHub {
     this._refreshLabels();
     ws.send(JSON.stringify(this._pictureSnapshot(session)));
     if (this._efsp) ws.send(JSON.stringify(this._efsp.snapshotFor(session)));
+    // The flight world as this session's hats see it (Task 12): its base for every flight-delta after.
+    if (this._flightWire) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
     if (this._calendarMsg) ws.send(JSON.stringify(this._calendarMsg));
     // The current conformance, conflict and obligation alerts (docs/adr/0058,
     // 0067) — always, even when empty — so a client
@@ -669,23 +621,14 @@ class WsHub {
   }
 
   /**
-   * A closed session's sign-off, with the effects of an explicit one: the repaired Boards, the Positions and the GC offer
-   * are sent the way _onMessage sends a round trip, and the other sessions' coverage follows.
+   * A closed session's sign-off, with the effects of an explicit one: the Positions are sent the way _onMessage sends a
+   * round trip, and the other sessions' coverage follows (their flight views on the flight wire's next 1 Hz check).
    */
   _signOff(session) {
     if (!this._efsp) return;
     const result = this._efsp.onDisconnect(session) || {};
     this._deliver(result);
     this._refreshOthersIfStaffingChanged();
-  }
-
-  _sendDirected(directed) {
-    for (const d of directed || []) {
-      for (const [client, s] of this._controllerSessions()) {
-        const frame = this._efsp.directedFor ? this._efsp.directedFor(s, d) : null;
-        if (frame && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(frame));
-      }
-    }
   }
 
   /** Another controller's sign-off or sign-on can promote this session's Observer to Primary: tell it. */
@@ -697,20 +640,25 @@ class WsHub {
     }
   }
 
+  /** The efsp-heartbeat, the same for every session. */
+  _heartbeat() {
+    return { version: VERSION, type: 'efsp-heartbeat', ...(this._efsp ? { stores: this._efsp.heartbeatStores() } : {}),
+      ...(this._flightWire ? this._flightWire.heartbeat() : {}) };
+  }
+
   /** One hub tick: describe every contact once, then serve each session. */
   _tickAll() {
     if (this._surv.datalink) this._surv.datalink.tick();
     this._refreshLabels();
-    const boards = this._efsp ? this._efsp.heartbeatBoardsAll() : null;
-    const stores = this._efsp ? this._efsp.heartbeatStores() : null;
-    for (const [ws, session] of this._controllerSessions()) this._tick(ws, session, true, boards, stores);
+    const beat = this._heartbeat();
+    for (const [ws, session] of this._controllerSessions()) this._tick(ws, session, true, beat);
   }
 
   /**
    * One session's tick. `labelsFresh` is false when called on its own (tests),
    * so the contacts are re-described first.
    */
-  _tick(ws, session, labelsFresh = false, boardsAll = null, storesAll = null) {
+  _tick(ws, session, labelsFresh = false, beat = null) {
     if (ws.readyState !== WebSocket.OPEN) return;
     if (!labelsFresh) this._refreshLabels();
 
@@ -719,12 +667,9 @@ class WsHub {
     // client needs a genuine periodic signal to detect staleness; "no message
     // arrived" on an idle Board would otherwise be indistinguishable from a
     // dead connection.
-    if (this._efsp) {
-      // Names every Board this session is sent (docs/adr/0104): seq and epoch per Facility.
-      // `stores` names every other store's seq and epoch by snapshot key (docs/adr/0106). `type` stays the second key.
-      const all = boardsAll || this._efsp.heartbeatBoardsAll();
-      ws.send(JSON.stringify({ version: VERSION, type: 'efsp-heartbeat', boards: this._efsp.heartbeatBoardsFor(session, all), stores: storesAll || this._efsp.heartbeatStores() }));
-    }
+    // `stores` names every kept store's seq and epoch by snapshot key (docs/adr/0106); `flightSeq` and `flightEpoch` are the
+    // flight store's (Task 12: a client behind by two beats sends flight-resync). `type` stays the second key.
+    if (this._efsp || this._flightWire) ws.send(JSON.stringify(beat || this._heartbeat()));
 
     const lastSent = session.lastSent || (session.lastSent = new Map());
     const labelRevs = session.labelRevs || (session.labelRevs = new Map());
@@ -786,42 +731,30 @@ class WsHub {
     }
     if (session.radioOnly) return; // the link groups are all a radio-only session may say (decisions S-RO-1 RO1)
 
-    // EFSP messages (efsp-mutation/efsp-resync/efsp-set-positions) — ack
-    // goes to the sender only, broadcast (when present) goes to everyone
-    // immediately, not on the 500ms track-delta tick (see efsp-ws.js's
-    // module comment / docs/adr/0004-immediate-board-broadcast.md).
+    // The flight wire (Task 12; questions.md Q41): the ack to the sender, then the round trip's change frames through the
+    // one delivery path, which turns each into every session's own delta.
+    if (this._flightWire && this._flightWire.handles(msg.type)) {
+      const { ack, frames } = this._flightWire.handle(session, msg);
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(ack));
+      this._deliver({ broadcasts: frames });
+      return;
+    }
+
+    // The kept EFSP messages (sign-on, airspaces, frequencies, the stores' resync): the ack to the sender, the broadcasts
+    // to everyone at once (docs/adr/0004), not on the 500 ms track tick.
     if (this._efsp) {
-      // What this session may see of the flights before and after: declaring a
-      // different held set can change it (docs/adr/0080).
-      const scopeBefore = msg.type === 'efsp-set-positions' && this._efsp.readScopeKey ? this._efsp.readScopeKey(session) : null;
       const result = this._efsp.handleMessage(session, msg);
       if (result) {
         if (result.ack) ws.send(JSON.stringify(result.ack));
-        // One round trip's frames, in the order efsp-ws.js's skeleton fixed (wire/skeleton.js SLOT_ORDER): the
-        // primary delta, the PEER Facility's, the MARSA relation's, the carrier's. Each is a delta a
-        // different store owns and no Board sequence can carry (docs/adr/0022 peer replica, 0051 MARSA void,
-        // 0074 carrier), sent immediately on the same round trip, never left for the next op.
-        // Not every handler goes through the skeleton: the metrics report/request and the resync answers
-        // return `{ ack }` alone, which means nothing to broadcast.
         this._deliver(result);
         if (result.later) this._settleEfsp(ws, result.later);
-        // Declaring a different signed-on set is what changes a controller's
-        // coverage (docs/adr/0042) — signing on to AP gives you the RAPCON's
-        // scopes, signing off takes them away again. Done here rather than
-        // inside efsp-ws.js because coverage is a property of the connection,
-        // not of the Board, and efsp-ws.js has no session concept beyond the
-        // controllerId it is handed.
+        // Declaring a different signed-on set is what changes a controller's coverage (docs/adr/0042) and its hats: the
+        // coverage is the connection's, so it is re-resolved here, and the sender gets its flight world as its hats see it
+        // now (the others' follow on the wire's next 1 Hz check, Review Focus 3).
         if (msg.type === 'efsp-set-positions') {
           this._refreshCoverage(ws, session);
           this._refreshOthersIfStaffingChanged(session);
-          // Giving up TAC_C2 while keeping JTAC narrows what this session may
-          // see, and taking it back widens it: the Board it already holds is
-          // wrong either way, so it gets a fresh snapshot of what it may see
-          // now (and the alerts scoped the same way).
-          if (scopeBefore !== null && this._efsp.readScopeKey(session) !== scopeBefore && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify(this._efsp.snapshotFor(session)));
-            ws.send(JSON.stringify(this._efspAlertsMsg(session)));
-          }
+          if (this._flightWire && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
         }
         return;
       }

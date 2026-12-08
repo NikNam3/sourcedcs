@@ -1,0 +1,93 @@
+'use strict';
+
+// The flight runtime, composed (STATE-MODEL-PLAN-S2 Task 14): the one flight store around stage 1's machines and every
+// impure part that feeds it, built once by createApp.
+//   trackView   the radar track as the machines read it (track-view.js, Task 8)
+//   lookups     every question the machines ask of the world outside it (lookups.js, Task 8)
+//   store       the flight world, its history and its file (store/flight-store.js, Task 9)
+//   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
+//   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11)
+//   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
+//   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
+//   tickers     flight-recheck (the feed, then the wire's 1 Hz check) and flight-plans (the plan link)
+// The late parts are bound here and nowhere else: the plan link's readers into the lookups (P4), the store's code
+// allocator restored by the kept stores first (Q35; efsp/index.js), the wire's world feed (Q37).
+
+const { createTrackView } = require('./track-view.js');
+const { createLookups } = require('./lookups.js');
+const { createStaffing } = require('./staffing.js');
+const { createFlightStore } = require('./store/flight-store.js');
+const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
+const { createPlanRouting } = require('./plans/routing.js');
+const { createPlanLink } = require('./plans/plan-link.js');
+const { createFlightWire } = require('./wire/index.js');
+const { identityFeed } = require('./adapters/identity.js');
+const { trackControlOf, flightControlOf, conflictAlertExemptions, alertsAsTracked } = require('./adapters/track-control.js');
+const { buildPointIndex } = require('../efsp/airspace/route-geometry');
+const { loadHintsConfig, CONFIG_NAME } = require('../efsp/surveillance-hints-config');
+const { readPath } = require('../state-paths');
+
+/** The point index (route-geometry.js) of the loaded mission and the registry's ROUTE fixes, rebuilt when either moves. */
+function pointIndexOf(missionData, airspaces) {
+  let key = null;
+  let index = null;
+  return () => {
+    const md = missionData();
+    if (!md) return null;
+    if (!key || key.md !== md || key.seq !== airspaces.currentSeq) {
+      key = { md, seq: airspaces.currentSeq };
+      index = buildPointIndex(md, airspaces.getAll());
+    }
+    return index;
+  };
+}
+
+/**
+ * @param {object} d
+ * @param {NodeJS.ProcessEnv} d.env
+ * @param {object} d.directory the facility directory (src/facility/load.js)
+ * @param {object} d.kept the kept EFSP stores (src/efsp/index.js): positionStores, airspaceStore, codeAllocator
+ * @param {object} d.trackStore src/tracks.js
+ * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
+ * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
+ * @param {() => object|null} d.missionData the loaded mission (the hub's)
+ * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
+ * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
+ * @param {{ send }|null} d.sot the SOT client (src/sot.js); null sends no plan status
+ * @param {{ warn, error, info }} d.log
+ */
+function createFlightRuntime(d) {
+  const { env, directory, kept, trackStore, clock, wallClock, log } = d;
+  const airspaces = kept.airspaceStore;
+  const codes = kept.codeAllocator;
+  const pointIndex = pointIndexOf(d.missionData, airspaces);
+  const phaseConfig = loadHintsConfig(readPath(CONFIG_NAME, env.CRCSYNC_EFSP_SURVEILLANCE_HINTS_PATH, env)).airborne;
+  const trackView = createTrackView({ directory, missionData: d.missionData, pointIndex, airspaces, phaseConfig,
+    transponders: d.transponders, convergenceAt: d.convergenceAt, now: () => clock.now() });
+
+  let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
+  const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces,
+    planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
+    filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null) });
+  const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
+  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, clock, wallClock, log });
+  planLink = createPlanLink({ store, routing: createPlanRouting(directory), sot: d.sot, codes, clock, wallClock, log });
+  const staffing = createStaffing({ directory, positionStores: kept.positionStores });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed });
+
+  const identity = identityFeed(store);
+  const adapters = {
+    identity,
+    trackControlOf: trackControlOf(store),
+    flightControlOf: flightControlOf(store),
+    alertsAsTracked: alertsAsTracked(store),
+    ...conflictAlertExemptions(),
+  };
+  const tickers = [
+    { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
+    { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
+  ];
+  return { directory, trackView, lookupsFor, store, feed, planLink, staffing, wire, adapters, tickers };
+}
+
+module.exports = { createFlightRuntime };

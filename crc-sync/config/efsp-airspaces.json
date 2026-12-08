@@ -37,23 +37,6 @@
       },
       "excludes": ["LTAG-CZ"],
       "sourceText": "AIP Türkiye ENR 2.1.3 (AIRAC AMDT 08/26), Adana MTMA: Centered on 365956N-0352559E, Radius 50 NM, FL280 / 2000FT AMSL, Incirlik Approach. Floor lowered to SFC by the squadron (H143); the LTAG CTR's volume is cut out (H144). Not classified (an MTMA, H166); VFR service per H166 option 2: IFR separated from VFR, VFR from VFR by traffic advisories."
-    },
-    {
-      "airspaceId": "CVN-72-CCA",
-      "name": "CVN-72 CCA (carrier control area)",
-      "kind": "JURISDICTION",
-      "controllingFacilityId": "CARRIER",
-      "controllingPositionId": "CV_PRIFLY",
-      "ownerPositionIds": ["CV_MARSHAL", "CV_PRIFLY", "CV_APP1", "CV_APP2", "CV_DEP"],
-      "vfrService": "ADVISORY",
-      "altLowerFt": null,
-      "altUpperFt": null,
-      "geometry": {
-        "source": "CIRCLE",
-        "centre": { "hullId": "CVN-72" },
-        "radiusNm": 50
-      },
-      "sourceText": "The carrier's area (H142): a 50 nm circle on the live hull, surface to unlimited, owned by the CARRIER Positions; it wins over every other area. Not classified (H173 VQ-B): VFR gets traffic advisories."
     }
   ]
 }

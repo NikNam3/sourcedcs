@@ -10,9 +10,10 @@
 //
 // plus what a controller is told about a contact (docs/adr/0059): what its transponder sends (SRS for players, a synthetic
 // code for own/neutral AI), who it is (its flight, a tag, or its track number), and the datalink feed. Moved out of createApp.
+// Who a contact is reads the flight records (STATE-MODEL-PLAN-S2 Task 14, Task 13's identity adapter) through `flightLink`:
+// the flight runtime is built after this, since its track view needs the transponder model built here.
 
 const { buildRadars, loadSensorSpecs } = require('../radars');
-const { isCarrierStrip } = require('../efsp/carrier/strip-types');
 const { TerrainStore } = require('../terrain');
 const { CoverageEngine } = require('../coverage');
 const { PositionCoverage } = require('../efsp/position-coverage');
@@ -25,15 +26,16 @@ const { createSurveillance } = require('../surveillance');
  * @param {{get: () => {getMissionData: () => object|null}}} deps.hubLink the hub is built after this (it takes the picture), so the loaded
  *   mission is read through the link at call time
  * @param {object} deps.trackStore
- * @param {object} deps.efsp the facade: `positionStoreFor`, `correlationStore`, `flightDataStore`
- * @param {object} deps.facilityConfig
+ * @param {object} deps.efsp the kept stores: `positionStoreFor`
+ * @param {object} deps.facilityConfig the kept facility view (efsp/kept-facility.js)
+ * @param {{get: () => object}} deps.flightLink the flight runtime (late-binding.js), read when a contact is identified
  * @param {number} deps.ownCoalition
  * @param {object} deps.collabStore
  * @param {object} deps.srsClient
  * @param {object} deps.grpcClient
  * @param {object} deps.theaterContext
  */
-function buildRadarPicture({ env, hubLink, trackStore, efsp, facilityConfig, ownCoalition, collabStore, srsClient, grpcClient, theaterContext }) {
+function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilityConfig, ownCoalition, collabStore, srsClient, grpcClient, theaterContext }) {
   const sensorSpecs  = loadSensorSpecs(undefined, env);
   const terrainStore = new TerrainStore({ env });
   const coverageEngine = new CoverageEngine({ terrain: terrainStore });
@@ -53,7 +55,7 @@ function buildRadarPicture({ env, hubLink, trackStore, efsp, facilityConfig, own
     positionStoreFor: efsp.positionStoreFor,
     radars: currentRadars,
     ownCoalition,
-    hulls: () => (efsp.carrierStore ? efsp.carrierStore.hulls() : []),
+    hulls: () => [], // no carrier Facility (H204)
   });
 
   const picture = {
@@ -84,17 +86,18 @@ function buildRadarPicture({ env, hubLink, trackStore, efsp, facilityConfig, own
     srs: srsClient,
     sensorSpecs,
     ownCoalition,
-    correlationStore: efsp.correlationStore,
-    flightDataStore: efsp.flightDataStore,
-    // docs/adr/0156: the flights a live carrier Strip holds (presentation.js shows their name only at TACTICAL).
-    carrierFlightIds: () => {
-      const ids = new Set();
-      for (const facilityId of facilityConfig.getFacilityIds()) {
-        const board = efsp.boardStoreFor(facilityId);
-        if (board) for (const s of board.getAll()) if (s.state !== 'DROPPED' && isCarrierStrip(s)) ids.add(s.flightDataId);
-      }
-      return ids;
+    // identity.js reads a track index and a flight's callsign and type, in the old stores' shape (Task 13's shim): a bound
+    // ACTIVE flight's track is CORRELATED, its record answers the identity. No carrier flight (H204).
+    correlationStore: {
+      trackIndex: () => new Map([...flightLink.get().adapters.identity.trackedFlights()].map(([t, f]) => [t, { flightDataId: f, state: 'CORRELATED' }])),
     },
+    flightDataStore: {
+      getFlightData: (id) => {
+        const fl = Object.hasOwn(flightLink.get().store.world().flights, id) ? flightLink.get().store.world().flights[id] : null;
+        return fl ? { identity: { callsign: fl.callsign, aircraftType: fl.aircraft?.type ?? null } } : null;
+      },
+    },
+    carrierFlightIds: () => new Set(),
     env: () => ({ weather: grpcClient.getWeather(), transitionAltFt: theaterContext.transitionAltFt() }),
   });
 

@@ -19,6 +19,19 @@
 // airspaces are not flights). Approve/confirm/deny/return stay with the controlling Position alone, as before.
 // Static (P5): read at load, never written.
 
+const { ROLES } = require('./roles');
+
+// The role rows (ADR 0098 §11, amended by docs/adr/0119, H134 LT-RQ13 a), moved here from the Position families
+// (STATE-MODEL-PLAN-S2 Task 14: the families went with the Board). Only the controlling Position defines an airspace
+// (create, edit, delete; AIRSP-2): JO 7400.2R ¶21-1-10 names the controlling agency, and definition is the FAA's approval,
+// not the using agency's. OPS is a USING agency (¶21-1-11; 14 CFR 73.15 (c)): it schedules, requests activation, releases
+// and approves entry for an airspace whose using Facility is its own (`use`), and defines none. TAC_C2's `airspaceUse`
+// (DA-7) is gone with the tactical Facility (H204).
+const ROLE_ROWS = Object.freeze({
+  [ROLES.OPS]: { create: null, edit: null, delete: null, use: true },
+  ...Object.fromEntries([ROLES.CD, ROLES.GC, ROLES.LC, ROLES.AP, ROLES.CTR].map(role => [role, { create: 'OWN', edit: 'OWN', delete: 'OWN', use: false }])),
+});
+
 const SERVICE_ROWS = {
   // The web service principal (ADR 0098 §9): create, edit and delete any airspace in any theater, and import. Still
   // subject to R3-23, the delete guard, defRev and validation, which are not authority.
@@ -37,7 +50,7 @@ const CLASS_ROWS = {
  * @param {string|null} positionId
  * @param {{role:string|null, familyRows:object, classOf:(positionId:string)=>string|null}} deps  `role` the Position's
  */
-function rowFor(positionId, { role, familyRows, classOf }) {
+function rowFor(positionId, { role, familyRows = ROLE_ROWS, classOf }) {
   if (!positionId) return { create: null, edit: null, delete: null, use: false }; // a session signed on to nothing
   const own = (typeof role === 'string' && Object.prototype.hasOwnProperty.call(familyRows, role) && familyRows[role]) || {};
   const cls = CLASS_ROWS[classOf(positionId)] || {};
@@ -165,6 +178,6 @@ function isTransitDecider(def, positionId, deps) {
 }
 
 module.exports = {
-  SERVICE_ROWS, CLASS_ROWS, rowFor, definitionAuthority, positionsThatMay, refusalReason, mayImport, isControlling, isUsing,
+  ROLE_ROWS, SERVICE_ROWS, CLASS_ROWS, rowFor, definitionAuthority, positionsThatMay, refusalReason, mayImport, isControlling, isUsing,
   TRANSIT_TYPES, MRU_CLASS, transitDeciders, isTransitDecider,
 };

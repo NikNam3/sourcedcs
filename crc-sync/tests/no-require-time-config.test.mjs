@@ -12,6 +12,8 @@ const MODULES = [
   'state-paths', 'efsp/mutation-log', 'efsp/metrics', 'efsp/traffic-count', 'efsp/stereo-routes', 'apt-config',
   'radars', 'terrain', 'surveillance/iff', 'efsp/facility-config', 'efsp/index', 'theaters', 'tuning-file', 'efsp/instrumentation-config',
   'efsp/surveillance-hints-config', 'theater-context', 'surveillance/index', 'ws-hub', 'facility/files', 'facility/load', 'flight-runtime/store/flight-store',
+  'flight-runtime/index', 'flight-runtime/old-state-guard', 'efsp/stores', 'efsp/kept-facility', 'efsp/position-stores', 'app/monitors',
+  'app/tickers', 'app/archive', 'app',
 ];
 
 test('requiring the config-reading modules reads no file and no environment', () => {
