@@ -27,13 +27,22 @@ function holdAndAsk(flightId, end, ctx) {
   return [hold, { open: { subjectId: flightId, fact: 'clearance', transition: { kind: 'released', args: {} }, from: 'system', to: owner } }];
 }
 
-/** The runway end the flight waits at in the runway queue after change `c`, or null. */
+/** The runway end the flight waits at in the runway queue after change `c`, or null (back in it by a cancelled takeoff too). */
 function queueEnd(c, world) {
-  if (factChange(c, 'surface', ['holdShort', 'luaw'])) return c.to.values.runwayEnd ?? null;
+  if (factChange(c, 'surface', ['holdShort', 'luaw', 'cancelTakeoff'])) return c.to.values.runwayEnd ?? null;
   if (!factChange(c, 'clearance', ['clear'])) return null;
   const surface = factOf(world, c.subjectId, 'surface');
   return surface && ['HOLDING_SHORT', 'LUAW'].includes(surface.state) ? surface.values.runwayEnd : null;
 }
+
+/** The clearance waits on `end`'s switch: CLEARED, or a standing release made for another end (R1 I1). */
+function awaitsSwitch(clearance, end) {
+  if (!clearance) return false;
+  return clearance.state === 'CLEARED' || (clearance.state === 'RELEASED' && clearance.values.standing === true && clearance.values.runwayEnd !== end);
+}
+
+/** The standing release of `end` (AUTO): the switch, so it names the end (R1 I1; 4-3-4 a; H202). */
+const standingAt = (flightId, end) => input(flightId, 'clearance', 'released', { standing: true, runwayEnd: end });
 
 module.exports = [
   // 4-2-8: an IFR clearance makes a VFR (or SVFR) flight IFR.
@@ -51,14 +60,16 @@ module.exports = [
   // holds the release and asks the end's release owner, from the system. No owner: hold, nobody to ask (Q12 e). No
   // switch known: nothing (ADR 0172 §6). The queue is reached by holding short or lining up, or the clearance comes
   // while the flight is already there (3-9-4: "delivers or amends an ATC clearance to an aircraft ... holding short
-  // ... or holding in position"; final review 2 #4).
-  row('12', '4-3-4 a, b; H202; local (DES §5.8); 3-9-4', (c, world, ctx) => {
+  // ... or holding in position"; final review 2 #4). A standing release is the switch of the end it was made for: in the
+  // queue at another end the flight waits on that end's switch again (mid review R1 I1: held and asked at a REQUIRED
+  // end, standing again at an AUTO one; 4-3-4 b, H202).
+  row('12', '4-3-4 a, b; H202; local (DES §5.8); 3-9-4; R1 I1', (c, world, ctx) => {
     const end = queueEnd(c, world);
-    if (end === null || stateOf(world, c.subjectId, 'clearance') !== 'CLEARED') return [];
+    if (end === null || !awaitsSwitch(factOf(world, c.subjectId, 'clearance'), end)) return [];
     const field = end ? ctx.lookups.fieldOf(end) : null;
     if (field === null || ctx.lookups.towered(field) !== true) return [];
     const sw = ctx.lookups.releaseSwitch(end);
-    if (sw === 'AUTO') return [input(c.subjectId, 'clearance', 'released', { standing: true })];
+    if (sw === 'AUTO') return [standingAt(c.subjectId, end)];
     return sw === 'REQUIRED' ? holdAndAsk(c.subjectId, end, ctx) : [];
   }),
 
@@ -87,6 +98,6 @@ module.exports = [
   row('31', 'H189; 4-3-4 a; questions.md Q3', (c, world) => {
     if (!switched(c, 'REQUIRED', 'AUTO')) return [];
     return flightsWhere(world, fl => fl.facts.clearance.state === 'HOLD_FOR_RELEASE' && fl.facts.clearance.values.runwayEnd === c.subjectId)
-      .map(fl => input(fl.id, 'clearance', 'released', { standing: true }));
+      .map(fl => standingAt(fl.id, c.subjectId));
   }),
 ];

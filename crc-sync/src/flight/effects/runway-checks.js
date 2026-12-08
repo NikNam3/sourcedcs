@@ -33,7 +33,9 @@
 //                                    (4-3-4 f); ruling M18. RELEASED with its release time still ahead (4-3-4 c: "the
 //                                    earliest time an aircraft may depart") or its void time reached before the world's
 //                                    voidPassed arrived (4-3-4 f). CLEARED at a towered field whose end's switch is
-//                                    REQUIRED: the release was never given (H202, 4-3-4 b; H231).
+//                                    REQUIRED: the release was never given (H202, 4-3-4 b; H231). RELEASED by the
+//                                    standing release of another end, at a REQUIRED end: that end's switch never
+//                                    released it (mid review R1 I1; row 12 takes it back first, this is the backstop).
 //                                    NONE (VFR), CLEARED elsewhere and RELEASED in its window pass
 //               LOW_APPROACH_OVER_LUAW  under a flight cleared for an altitude-restricted low approach (3-10-10 "or a
 //                                    departing aircraft")
@@ -102,8 +104,10 @@ function releaseProblem(own, end, field, ctx) {
   const v = own.values;
   if (own.state === 'RELEASED' && v.releaseAt !== null && ctx.now < v.releaseAt) return 'before the release time (4-3-4 c)';
   if (own.state === 'RELEASED' && v.voidAt !== null && ctx.now >= v.voidAt) return 'the void time has passed (4-3-4 f)';
-  if (own.state === 'CLEARED' && ctx.lookups.towered(field) === true && ctx.lookups.releaseSwitch(end) === 'REQUIRED') {
-    return `cleared, never released: ${end} needs a release (H202, 4-3-4 b)`;
+  const required = ctx.lookups.towered(field) === true && ctx.lookups.releaseSwitch(end) === 'REQUIRED';
+  if (own.state === 'CLEARED' && required) return `cleared, never released: ${end} needs a release (H202, 4-3-4 b)`;
+  if (own.state === 'RELEASED' && v.standing === true && v.runwayEnd !== end && required) {
+    return `the standing release is ${v.runwayEnd}'s: ${end} needs a release (H202, 4-3-4 b)`;
   }
   return null;
 }

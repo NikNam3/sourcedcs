@@ -90,11 +90,39 @@ test('S11: the named runway decides the writer for every runway kind (Q4 rules 1
   ok(w0, ['PAR_TWR'], 'f2', 'CONT LTAN/23', ctx);
 });
 
+test('S11 binds a taxiing or parked flight too: its field is the end\'s, the hold-short list\'s, the plan\'s (R1 I2; 3-9-4)', () => {
+  const ctx = twoFieldCtx({ departureField: (id) => (id === 'f2' ? 'LTAG' : null) });
+  const taxiing = ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }];
+  const w0 = engineWorld({ f1: { surface: taxiing, control: ['HELD', { holder: 'LC' }] },
+    f2: { surface: ['PARKED'], control: ['HELD', { holder: 'GC' }] } });
+  // the probe: LTAN's tower lines up (or clears off) its own runway a flight taxiing at LTAG
+  no(w0, ['PAR_TWR'], 'f1', 'LUAW LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['PAR_TWR'], 'f1', 'CTO LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['LC'], 'f1', 'LUAW LTAN/05', ctx, 'BAD_ARGS');
+  // a bare token is the field the flight is at, not the hat's: LTAG/05, which is LC's runway
+  no(w0, ['PAR_TWR'], 'f1', 'LUAW 05', ctx, 'NOT_WRITER', { by: 'LC' });
+  factIs(ok(w0, ['LC'], 'f1', 'LUAW 05', ctx).world, 'f1', 'surface', 'LUAW', { runwayEnd: 'LTAG/05' });
+  // a parked flight is at its departure field (Q26): LTAN's tower does not taxi it to LTAN's runway
+  no(w0, ['PAR_TWR'], 'f2', 'TX @LTAN A HS LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['GC'], 'f2', 'TX A HS LTAN/05', ctx, 'BAD_ARGS');
+  factIs(ok(w0, ['GC'], 'f2', 'TX A HS 23', ctx).world, 'f2', 'surface', 'TAXIING', { holdShort: ['LTAG/23'] });
+});
+
+test('M7c: the world\'s airborne off no runway end keeps the field the flight was at (R1 I2; Q26)', () => {
+  const ctx = engineCtx({ departureField: (id) => (id === 'f2' ? 'LTAG' : null) });
+  const w0 = engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }] }, f2: { surface: ['PARKED'] },
+    f3: { surface: ['TAXIING', { taxiRoute: ['A'], afterLanding: true }] } });
+  factIs(step(w0, event('f1', 'surface', 'airborne'), ctx).world, 'f1', 'surface', 'AIRBORNE', { departedFrom: 'LTAG' });
+  factIs(step(w0, event('f2', 'surface', 'airborne'), ctx).world, 'f2', 'surface', 'AIRBORNE', { departedFrom: 'LTAG' });
+  // in from a landing, with no end and no hold-short list: the field is not known (never the plan's departure field)
+  factIs(step(w0, event('f3', 'surface', 'airborne'), ctx).world, 'f3', 'surface', 'AIRBORNE', { departedFrom: null });
+});
+
 test('S12: switch to REQUIRED takes the standing release back and asks the owner (4-3-4 b; H202; Q1, Q2)', () => {
   const ctx = engineCtx();
   const w0 = withSwitch(engineWorld({
     f1: { surface: HS23, clearance: ['CLEARED'] },
-    f2: { surface: HS23, clearance: ['RELEASED', { release: 'REL', standing: true }] },
+    f2: { surface: HS23, clearance: ['RELEASED', { release: 'REL', standing: true, runwayEnd: 'LTAG/23' }] },
     f3: { surface: ['LUAW', { runwayEnd: 'LTAG/23' }], clearance: ['RELEASED', { release: 'REL' }] },
   }), 'LTAG/23');
   // AP's own session holds the release owner; the requests are on other subjects than the place it typed on (Q1)
@@ -129,12 +157,41 @@ test('Q2: the standing release is marked; an owner\'s REL is not (4-3-4 a; H202)
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/23'] }], clearance: ['CLEARED'] } });
   const hs = ok(w0, ['GC'], 'f1', 'HS 23', ctx);
-  factIs(hs.world, 'f1', 'clearance', 'RELEASED', { standing: true, release: 'REL' });
+  factIs(hs.world, 'f1', 'clearance', 'RELEASED', { standing: true, release: 'REL', runwayEnd: 'LTAG/23' });
   const t = { lookups: engineCtx().lookups, now: 0, world: withFlight({}).world, subjectId: 'F1', source: 'controller' };
   const cleared = { state: 'CLEARED', values: clearance.initial().values };
   assert.equal(clearance.transitions.released(cleared, { standing: true }, t).refusal, 'BAD_ARGS', 'a controller states no standing release');
   assert.equal(clearance.transitions.released(cleared, {}, t).values.standing, false);
   assert.equal(clearance.persist.check({ state: 'CLEARED', values: { ...cleared.values, standing: true } }), 'standing release in CLEARED');
+});
+
+test('R1 I1: a runway change after a standing release waits on the new end\'s switch (4-3-4 b; H202)', () => {
+  // LTAG/05 AUTO, LTAG/23 REQUIRED (one switch per end, DES §6.2); f1 CLEARED, taxiing to 05, held by LC
+  const switches = { 'LTAG/05': 'AUTO', 'LTAG/23': 'REQUIRED' };
+  const ctx = engineCtx({ releaseSwitch: (end) => switches[end] ?? null });
+  const w0 = withSwitch(withSwitch(engineWorld({ f1: { surface: ['TAXIING', { taxiRoute: ['A'], holdShort: ['LTAG/05'] }],
+    clearance: ['CLEARED', { route: ['KEMER'] }], control: ['HELD', { holder: 'LC' }] } }), 'LTAG/05'), 'LTAG/23', 'REQUIRED');
+  const hs05 = ok(w0, ['LC'], 'f1', 'HS 05', ctx);
+  factIs(hs05.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/05' });
+  // the probe: CTO off REQUIRED 23 on 05's standing release (the backstop in runway-checks.js)
+  no(hs05.world, ['LC'], 'f1', 'CTO 23', ctx, 'NOT_RELEASED');
+  ok(hs05.world, ['LC'], 'f1', 'CTO 05', ctx);
+  // lining up on 23 (or, after a re-taxi, holding short of it) takes the standing release back and asks 23's owner
+  const retaxi = ok(hs05.world, ['GC', 'LC'], 'f1', 'TX B HS 23', ctx);
+  factIs(retaxi.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/05' });
+  for (const [from, text] of [[hs05.world, 'LUAW 23'], [retaxi.world, 'HS 23'], [retaxi.world, 'LUAW 23']]) {
+    const moved = ok(from, ['LC'], 'f1', text, ctx);
+    factIs(moved.world, 'f1', 'clearance', 'HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/23', standing: false });
+    assert.deepStrictEqual(openTo(moved.world, 'AP').map(r => [r.subjectId, r.fact, r.from]), [['f1', 'clearance', 'system']], text);
+    no(moved.world, ['LC'], 'f1', 'CTO 23', ctx, 'NOT_RELEASED');
+  }
+  // at an AUTO end the standing release follows the flight: standing again, for that end
+  const autoCtx = engineCtx({ releaseSwitch: () => 'AUTO' });
+  const both = withSwitch(w0, 'LTAG/23', 'AUTO');
+  const hs = ok(both, ['LC'], 'f1', 'HS 05', autoCtx);
+  const lu = ok(hs.world, ['LC'], 'f1', 'LUAW 23', autoCtx);
+  factIs(lu.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/23' });
+  ok(lu.world, ['LC'], 'f1', 'CTO 23', autoCtx);
 });
 
 // A flight cleared for the ILS 05 at LTAG, `nm` miles from its threshold, the FAF `faf` miles out (null: unknown).

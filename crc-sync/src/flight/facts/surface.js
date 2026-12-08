@@ -9,7 +9,8 @@
 //   before      CLEARED_FOR_TAKEOFF only: the state cancelTakeoff returns to (HOLDING_SHORT or LUAW); the taxi route
 //               and hold-short list are not kept through the takeoff clearance, so a HOLDING_SHORT restored by
 //               cancelTakeoff has none (nothing reads them there; mid review finding 3)
-//   departedFrom the field of the end `airborne` left (a takeoff, a touch-and-go, the world's departure off an end),
+//   departedFrom the field of the end `airborne` left (a takeoff, a touch-and-go, the world's departure off an end; off
+//               no end, the field the flight was at, surface-field.js groundField: R1 M7c),
 //               kept through a go-around (it never touched down), `land` and `continue`, cleared by `landed`
 //               (STATE-MODEL-PLAN-S2 Task 5, questions.md Q26: the departure field after takeoff)
 // The from-states are the controller's (the brief's table, plus Q15's airborne from CLEARED_TO_LAND and taxi from
@@ -23,7 +24,7 @@
 const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { LANDING_TYPES, GROUND, base, check } = require('./surface-values.js');
-const { otherFieldProblem } = require('./surface-field.js');
+const { groundField, otherFieldProblem } = require('./surface-field.js');
 const mao = { by: 'movementAreaOwner' };
 const ro = { by: 'runwayOwner' };
 const world = { by: 'world' };
@@ -45,7 +46,7 @@ function kind(spec, from, worldFrom, make) {
       return bad(`unknown runway end ${args.runwayEnd}`);
     }
     if (args.field !== undefined && (typeof args.field !== 'string' || !args.field)) return bad('field is a field id');
-    const other = ctx.source === 'world' ? null : otherFieldProblem(fact, args, ctx.lookups);
+    const other = ctx.source === 'world' ? null : otherFieldProblem(fact, ctx.subjectId, args, ctx.lookups);
     if (other) return bad(other);
     const allowed = ctx.source === 'world' && worldFrom ? worldFrom : from;
     if (!allowed.includes(fact.state)) return refuse('BAD_TRANSITION', { detail: `from ${fact.state}` });
@@ -94,8 +95,10 @@ function airborne(fact, args, ctx) {
   if (ctx.source !== 'world' && fact.state === 'LANDED' && v.landingType === 'FULL_STOP') {
     return refuse('BAD_TRANSITION', { detail: 'landed for a full stop' });
   }
+  // off the ground: the field it was at (its end's, else surface-field.js groundField; the world's departure from a
+  // taxiway or the ramp, mid review R1 M7c); a go-around keeps the one it had
   const departedFrom = fact.state === 'CLEARED_TO_LAND' ? v.departedFrom
-    : (typeof v.runwayEnd === 'string' ? ctx.lookups.fieldOf(v.runwayEnd) ?? null : null);
+    : (typeof v.runwayEnd === 'string' ? ctx.lookups.fieldOf(v.runwayEnd) ?? null : groundField(fact, ctx.subjectId, ctx.lookups));
   return { state: 'AIRBORNE', values: base({ departedFrom }) };
 }
 

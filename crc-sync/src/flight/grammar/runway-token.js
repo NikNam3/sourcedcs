@@ -4,11 +4,12 @@
 // default field). A runway token is a runway end name (`05`, `23L`) or a whole id (`LTAG/05`); the grammar makes it
 // `<field>/<end>`. Which field:
 //   hatField     the hat's single field (`fieldsOf(hat)`): two or more -> CHOOSE, none -> null
-//   entryField   the field of the subject's `surface.runwayEnd` when it has one (the field it is on or cleared for),
-//                else hatField (Task 6's rule; the surface and pattern grammars)
+//   entryField   the field the subject is at on the ground (surface-field.js groundFieldOf: its end's, its
+//                hold-short list's, its departure field; mid review R1 I2), else the field of its `surface.runwayEnd`
+//                (the one it is cleared for), else hatField (Task 6's rule; the surface and pattern grammars)
 //   fieldWord    a typed field word `@<field>` as words[1] (STATE-MODEL-PLAN-S2 questions.md Q5), on every kind that
 //                takes `field` from entryField or hatField: it must be one of the hat's fields (else BAD_ARGS "not
-//                your field") and must not contradict the field the flight is on (its surface runwayEnd's, Q4 rule 3:
+//                your field") and must not contradict the field the flight is on (as entryField reads it, Q4 rule 3:
 //                BAD_ARGS); it wins over the hat's field. LUAW's `@<intersection>` is words[2], never words[1].
 // A CHOOSE is answerable by typing (Q5): a field kind's candidates are field words (`@LTAG`, `@LTAN`), a bare runway
 // token's the whole ids (`LTAG/05`, `LTAN/05`; ruling (lane A): a kind with a runway token takes no `@field`).
@@ -18,6 +19,7 @@
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { subjectFact } = require('../read-subject.js');
+const { groundFieldOf } = require('../facts/surface-field.js');
 
 const END_RE = /^\d{2}[LRC]?$/;
 const FULL_RE = /^[A-Z0-9]+\/\d{2}[LRC]?$/;
@@ -38,8 +40,10 @@ function hatField(ctx, spell = asFieldWord) {
   return null;
 }
 
-/** The field of the subject's surface runway end, or null. */
+/** The field the subject is at on the ground (surface-field.js groundFieldOf), else its surface runway end's, or null. */
 function ownField(ctx) {
+  const ground = groundFieldOf(ctx.world, ctx.subjectId, ctx.lookups);
+  if (ground !== null) return ground;
   const surface = subjectFact(ctx, 'surface');
   const end = surface && surface.values ? surface.values.runwayEnd : null;
   return (typeof end === 'string' ? ctx.lookups.fieldOf(end) : null) || null;

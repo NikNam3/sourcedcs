@@ -18,6 +18,8 @@ const NONE = clearance.initial().values;
 const v = (over) => ({ ...NONE, ...over });
 const CLEARED = v({ asFiled: true });
 const RELEASED = v({ asFiled: true, release: 'REL', voidAt: 1000 });
+const STANDING05 = v({ asFiled: true, release: 'REL', standing: true, runwayEnd: 'LTAG/05' });
+const EFFECT = { source: 'effect' };
 
 // Lookups: departureField null (fixture) is treated as untowered (Q13); TOWERED departs LTAG, towered.
 const TOWERED = { subjectId: 'F1', lookups: fixtureLookups({ departureField: () => 'LTAG' }) };
@@ -106,7 +108,7 @@ test('clearance: limit, the release, the hold and the void time', (t) => {
     ['4-3-4 a', ['CLEARED', CLEARED], 'released', {}, ['RELEASED', { release: 'REL', releaseAt: null, voidAt: null }]],
     ['4-3-4 a, c, f', ['HOLD_FOR_RELEASE', v({ ...HFR, expectedDelay: 10 })], 'released',
       { at: 5000, voidAt: 9000, restrictions: 'FLY RWY HDG' },
-      ['RELEASED', { releaseAt: 5000, voidAt: 9000, restrictions: 'FLY RWY HDG', expectedDelay: null, runwayEnd: 'LTAG/05' }]],
+      ['RELEASED', { releaseAt: 5000, voidAt: 9000, restrictions: 'FLY RWY HDG', expectedDelay: null, runwayEnd: null }]],
     ['4-3-4 f note; questions.md Q11 (a new release lifts VOID PASSED)', ['VOID_PASSED', RELEASED], 'released', { voidAt: 20000 },
       ['RELEASED', { voidAt: 20000 }]],
     ['4-3-4 f', ['CLEARED', CLEARED], 'released', { at: 9000, voidAt: 5000 }, 'BAD_ARGS'],
@@ -114,6 +116,18 @@ test('clearance: limit, the release, the hold and the void time', (t) => {
     ['4-3-4 f', ['CLEARED', CLEARED], 'released', { voidAt: 5001 }, ['RELEASED', { voidAt: 5001 }], { now: 5000 }],
     ['4-3-4 a', ['RELEASED', RELEASED], 'released', {}, 'BAD_TRANSITION'],
     ['4-3-4 a', ['NONE', NONE], 'released', {}, 'BAD_TRANSITION'],
+    // R1 I1 (4-3-4 b, H202): the standing release is one end's switch, so it names the end; only it does
+    ['4-3-4 a; H202; R1 I1', ['CLEARED', CLEARED], 'released', { standing: true, runwayEnd: 'LTAG/05' },
+      ['RELEASED', { standing: true, runwayEnd: 'LTAG/05' }], EFFECT],
+    ['H202; R1 I1 (a standing release names its end)', ['CLEARED', CLEARED], 'released', { standing: true }, 'BAD_ARGS', EFFECT],
+    ['H202; R1 I1', ['CLEARED', CLEARED], 'released', { standing: true, runwayEnd: 'XXXX/01' }, 'BAD_ARGS', EFFECT],
+    ['H202; R1 I1 (only the standing release names an end)', ['HOLD_FOR_RELEASE', HFR], 'released', { runwayEnd: 'LTAG/05' }, 'BAD_ARGS', EFFECT],
+    ['4-3-4 a; H202; R1 I1 (the standing release moves to the AUTO end the flight now waits at)',
+      ['RELEASED', STANDING05], 'released', { standing: true, runwayEnd: 'LTAG/23' }, ['RELEASED', { standing: true, runwayEnd: 'LTAG/23' }], EFFECT],
+    ['4-3-4 a (an owner\'s release is not moved)', ['RELEASED', RELEASED], 'released', { standing: true, runwayEnd: 'LTAG/23' },
+      'BAD_TRANSITION', EFFECT],
+    ['4-3-4 b, H202; R1 I1 (taken back at a REQUIRED end)', ['RELEASED', STANDING05], 'holdForRelease', { runwayEnd: 'LTAG/23' },
+      ['HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/23', standing: false, release: null }]],
     ['4-3-4 b 2', ['HOLD_FOR_RELEASE', HFR], 'holdRelease', { expectedDelay: 10 }, ['HOLD_FOR_RELEASE', { expectedDelay: 10 }]],
     ['4-3-4 b 2', ['HOLD_FOR_RELEASE', HFR], 'holdRelease', { expectedDelay: -1 }, 'BAD_ARGS'],
     ['4-3-4 b 2; H202 (the tower never holds a release on itself: no hold from CLEARED)', ['CLEARED', CLEARED], 'holdRelease',
@@ -165,6 +179,10 @@ test('clearance: writers (DES §5.6, H202) and no kind for the tower to hold its
   assert.match(clearance.persist.check({ state: 'HOLD_FOR_RELEASE', values: CLEARED }), /HOLD_FOR_RELEASE/);
   assert.match(clearance.persist.check({ state: 'VOID_PASSED', values: v({ asFiled: true, release: 'REL' }) }), /VOID_PASSED/);
   assert.equal(clearance.persist.check({ state: 'HOLD_FOR_RELEASE', values: v({ asFiled: true, release: 'HFR' }) }), null);
+  // R1 I1: RELEASED names a runway end exactly while its release is the standing one
+  assert.equal(clearance.persist.check({ state: 'RELEASED', values: STANDING05 }), null);
+  assert.match(clearance.persist.check({ state: 'RELEASED', values: { ...STANDING05, runwayEnd: null } }), /exactly while standing/);
+  assert.match(clearance.persist.check({ state: 'RELEASED', values: { ...RELEASED, runwayEnd: 'LTAG/05' } }), /exactly while standing/);
 });
 
 test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {

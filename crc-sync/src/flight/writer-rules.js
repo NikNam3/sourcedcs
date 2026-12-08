@@ -73,8 +73,9 @@ function placeField(place, lookups) {
 /** The field whose owner writes (Q13, S11), null, or BAD_ARGS for a ground entry naming another field (Q4 rule 2). */
 function writerField(q) {
   if (isPlace(q.subject)) return placeField(q.subject, q.lookups);
-  const surface = isFlight(q.subject) ? q.subject.facts.surface : undefined;
-  const other = q.input.fact === 'surface' && !q.relation ? otherFieldProblem(surface, q.args, q.lookups) : null;
+  const flight = isFlight(q.subject) ? q.subject : null;
+  const surface = flight ? flight.facts.surface : undefined;
+  const other = q.input.fact === 'surface' && !q.relation && flight ? otherFieldProblem(surface, flight.id, q.args, q.lookups) : null;
   if (other) return refuse('BAD_ARGS', { detail: other });
   if (q.args.runwayEnd !== undefined) return q.lookups.fieldOf(q.args.runwayEnd);
   const end = surface ? surface.values.runwayEnd : null;
