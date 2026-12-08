@@ -15,6 +15,10 @@ const { isRefusal } = require('../src/flight/refusal.js');
 const withRelations = (relations) => ({ world: { ...relationWorld(), relations } });
 const marsaWith = (id, other, state = 'RECORDED') => ({ id, kind: 'marsa', state, version: 0, values: {},
   parties: [{ role: 'participant', flightId: 'f1', order: 1 }, { role: 'participant', flightId: other, order: 2 }] });
+const pair = (kind, id, state, roles, other) => ({ id, kind, state, version: 0, values: kind === 'visualSep' ? { by: 'pilot' } : {},
+  parties: [{ role: roles[0], flightId: 'f1' }, { role: roles[1], flightId: other }] });
+const vs = (id, other) => pair('visualSep', id, 'APPLIED', ['flight', 'traffic'], other);
+const flw = (id, other) => pair('follow', id, 'ISSUED', ['follower', 'traffic'], other);
 const form = { id: 'x5', kind: 'formation', state: 'JOINED', version: 0,
   values: { type: 'STANDARD', breakupFix: null, members: [
     { flightId: 'f2', callsign: 'COBRA21', aircraft: {}, beacon: null, bindings: {} },
@@ -35,7 +39,7 @@ const ROWS = [
   ['2-1-11; Q24', 'MARSA TWIN51', { refusal: 'CHOOSE', candidates: ['f5', 'f6'] }],
   ['2-1-11', 'MARSA', 'BAD_ARGS'],
   ['9-2-13; local', 'MT', { relation: 'marsa', relationId: 'x3', kind: 'terminate', args: {} }, withRelations({ x3: marsaWith('x3', 'f2') })],
-  ['9-2-13; local', 'MT', { refusal: 'CHOOSE', candidates: ['x3', 'x4'] },
+  ['9-2-13; local; R1 M2 (a CHOOSE answerable by typing: the other flight\'s callsign)', 'MT', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] },
     withRelations({ x4: marsaWith('x4', 'f3'), x3: marsaWith('x3', 'f2') })],
   ['9-2-13; local', 'MT HAWK31', { relation: 'marsa', relationId: 'x4', kind: 'terminate', args: {} },
     withRelations({ x3: marsaWith('x3', 'f2'), x4: marsaWith('x4', 'f3') })],
@@ -69,6 +73,18 @@ const ROWS = [
   ['3-8-1; M10', 'FLW HAWK31', { relation: 'follow', kind: 'issue', args: { traffic: 'f3' } }, { hat: null }],
   ['3-8-1; local', 'FLW', 'BAD_ARGS'],
   ['3-8-1; local', 'FLW HAWK31 COBRA21', 'BAD_ARGS'],
+  // the end words (S2 Q8); a CHOOSE names the other flight's callsign, which the word takes (R1 M2)
+  ['7-2-1; local; R1 M2', 'XVS', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] }, withRelations({ x3: vs('x3', 'f2'), x4: vs('x4', 'f3') })],
+  ['7-2-1; local', 'XVS HAWK31', { relation: 'visualSep', relationId: 'x4', kind: 'end', args: {} },
+    withRelations({ x3: vs('x3', 'f2'), x4: vs('x4', 'f3') })],
+  ['3-8-1; local; R1 M2', 'XFLW', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] }, withRelations({ x3: flw('x3', 'f2'), x4: flw('x4', 'f3') })],
+  ['3-8-1; local; R1 M2 (XFLW [@<FIELD>] [<TRAFFIC>])', 'XFLW HAWK31', { relation: 'follow', relationId: 'x4', kind: 'end', args: { field: 'LTAG' } },
+    withRelations({ x3: flw('x3', 'f2'), x4: flw('x4', 'f3') })],
+  ['3-8-1; local; R1 M2', 'XFLW @LTAG cobra21', { relation: 'follow', relationId: 'x3', kind: 'end', args: { field: 'LTAG' } },
+    withRelations({ x3: flw('x3', 'f2'), x4: flw('x4', 'f3') })],
+  ['3-8-1; local', 'XFLW', { relation: 'follow', relationId: 'x3', kind: 'end', args: { field: 'LTAG' } }, withRelations({ x3: flw('x3', 'f2') })],
+  ['3-8-1; local', 'XFLW COBRA21', { refusal: 'UNKNOWN_SUBJECT', detail: 'follows nothing' }, withRelations({ x4: flw('x4', 'f3') })],
+  ['3-8-1; local', 'XFLW COBRA21 HAWK31', 'BAD_ARGS', withRelations({ x3: flw('x3', 'f2') })],
   ['9-3-1; H208; local', 'PART R-7201', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT' } }],
   ['9-3-4; H208; local', 'PART r-7201 T', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'TRANSIT' } }],
   ['9-3-1 a; H208; local', 'PART R-7201 T PR',

@@ -18,11 +18,15 @@
 // The end words (STATE-MODEL-PLAN-S2 questions.md Q8; DES §5.5, §11b: short, local): each is X and the creating word,
 // on the strip's own relations of that kind that are still open:
 //   XVS [<CALLSIGN>]                  visual separation ended (7-2-1); the traffic's callsign picks among several
-//   XFLW [@<FIELD>]                   follow ended (3-8-1), the strip's flight the follower; the field as FLW's
+//   XFLW [@<FIELD>] [<TRAFFIC>]       follow ended (3-8-1), the strip's flight the follower; the field as FLW's; the
+//                                     traffic's callsign picks among several (mid review R1 M2)
 //   XPART <AREA> LEFT|RCL             participation ended: left the area, or recalled (9-3-1; H208); the reason is typed
 //   MT                                stays MARSA's (above)
 // A callsign is matched over ACTIVE flights, exact and upper case (SPLIT: over the formation's members); none is
 // UNKNOWN_SUBJECT naming it, several is CHOOSE with their ids. An area is an airspace place's id. Never a first match.
+// Several open relations an end word could mean (MT, XVS, XFLW) are CHOOSE with the other flights' callsigns, sorted:
+// the word the end token takes, so the CHOOSE is answered by typing (S2 Q5; mid review R1 M2). A relation with no
+// other flight (XPART: the area picked it already) keeps its id.
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { compareIds } = require('../requests.js');
@@ -94,8 +98,15 @@ function oneWith(open, word, ctx, none) {
     list = list.filter(r => r.parties.some(p => p.flightId === other));
   }
   if (list.length === 0) return refuse('UNKNOWN_SUBJECT', { detail: none });
-  if (list.length > 1) return refuse('CHOOSE', { candidates: list.map(r => r.id) });
+  if (list.length > 1) return refuse('CHOOSE', { candidates: pickWords(list, ctx) });
   return list[0].id;
+}
+
+/** The words that pick one of `list` (see the head): the other flights' callsigns, else the relation ids. */
+function pickWords(list, ctx) {
+  const callsigns = list.flatMap(r => r.parties.filter(p => p.flightId !== undefined && p.flightId !== ctx.subjectId)
+    .map(p => ctx.world.flights[p.flightId]?.callsign).filter(c => typeof c === 'string' && c.length > 0));
+  return callsigns.length > 0 ? [...new Set(callsigns)].sort() : list.map(r => r.id);
 }
 
 function marsaTerminate(rest, ctx) {
@@ -164,8 +175,8 @@ function visualSepEnd(rest, ctx) {
 function followEnd(words, ctx) {
   const got = followField(words, ctx);
   if (isRefusal(got)) return got;
-  if (got.rest.length !== 0) return badArgs('XFLW [@<FIELD>]');
-  const id = oneWith(mine(ctx, 'follow', ['ISSUED'], 'follower'), undefined, ctx, 'follows nothing');
+  if (got.rest.length > 1) return badArgs('XFLW [@<FIELD>] [<TRAFFIC>]');
+  const id = oneWith(mine(ctx, 'follow', ['ISSUED'], 'follower'), got.rest[0], ctx, 'follows nothing');
   return isRefusal(id) ? id : entry('follow', 'end', withField({}, got.field), id);
 }
 
