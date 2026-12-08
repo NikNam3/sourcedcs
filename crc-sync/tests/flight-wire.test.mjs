@@ -251,3 +251,65 @@ test('a change frame sent without its filter carries nothing; other frames pass 
   assert.equal(w.wire.handles('flight-entry'), true);
   assert.equal(w.wire.handles('efsp-mutation'), false);
 });
+
+test('a resent clientMutationId applies nothing and answers the first ack (ADR 0081; replay.js)', () => {
+  const { w, cd, f } = offered();
+  const msg = { type: 'flight-entry', version: 1, clientMutationId: 'dup1', ...w.entry('CD', f, '120 CW GC', 'vertical') };
+  const first = w.wire.handle(cd, msg);
+  assert.equal(first.ack.ok, true);
+  assert.equal(first.frames.length, 1);
+  const seq = w.store.seq;
+  const reconnected = { controllerId: 'alice' };            // a new socket, the same controller
+  const again = w.wire.handle(reconnected, { ...msg });
+  assert.deepStrictEqual(again.ack, first.ack);
+  assert.deepStrictEqual(again.frames, []);
+  assert.equal(w.store.seq, seq);
+
+  // a refusal is answered again as it was, and applies nothing either
+  const stale = { ...msg, clientMutationId: 'dup2' };
+  const r1 = w.wire.handle(cd, stale);
+  assert.equal(r1.ack.refusal.code, 'STALE_FACT');
+  assert.deepStrictEqual(w.wire.handle(cd, stale).ack, r1.ack);
+  // another controller's clientMutationId is its own
+  w.setHats('bob', ['GC']);
+  const other = w.wire.handle({ controllerId: 'bob' }, { ...msg, hat: 'GC', basedOnVersion: 1 });
+  assert.notDeepStrictEqual(other.ack, first.ack);
+  // a hat refusal is not remembered: once the hat is held, the same message applies
+  const undo = { type: 'flight-undo', version: 1, clientMutationId: 'u1', hat: 'GC', subjectId: f };
+  assert.equal(w.wire.handle(cd, undo).ack.refusal.code, 'UNKNOWN_POSITION');
+  const u = { ...undo, hat: 'CD' };
+  const undone = w.wire.handle(cd, u);
+  assert.equal(undone.ack.ok, true);
+  const afterUndo = w.store.seq;
+  assert.deepStrictEqual(w.wire.handle(cd, u).ack, undone.ack, 'one undo, not two');
+  assert.equal(w.store.seq, afterUndo);
+  // past the retry window (10 min, wall time) the id is new again
+  w.kit.t.wall += 10 * 60 * 1000 + 1;
+  const late = w.wire.handle(cd, u);
+  assert.notDeepStrictEqual(late.ack, undone.ack);
+});
+
+test('an item carries only what the session is shown (DES §6.1 read scope; item-scope.js)', () => {
+  const { w, cd, gc, f } = offered();
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER12', ...IFR });
+  const f2 = w.flightNamed('VIPER12').id;
+  // an item wholly on a flight GC is not shown: GC's delta only moves flightSeq
+  const r = w.ok(cd, 'flight-entry', w.entry('CD', f2, '120', 'vertical'));
+  const d = only(r.out, gc);
+  assert.deepStrictEqual([d.items, d.records, d.options], [[], { updated: [], removed: [] }, {}]);
+  assert.equal(d.flightSeq, w.store.seq);
+  assert.ok(w.wire.snapshotFor(gc).items.every(i => i.changes.every(c => c.ref.subjectId === undefined || c.ref.subjectId === f)));
+
+  // one item over two flights, GC shown one: the other's change and the cause go
+  const { scopedItem } = require('../src/flight-runtime/wire/item-scope.js');
+  const item = { id: 'h99', at: 0, source: 'controller', hat: 'CD', cause: { subjectId: f2, fact: 'vertical', kind: 'maintain' },
+    changes: [{ ref: { type: 'fact', subjectId: f2, fact: 'vertical' }, from: null, to: null },
+      { ref: { type: 'fact', subjectId: f, fact: 'vertical' }, from: null, to: null },
+      { ref: { type: 'request', id: 'r50' }, from: null, to: { subjectId: f2, to: 'CD', from: 'system' } },
+      { ref: { type: 'relation', id: 'rel51' }, from: null, to: { parties: [{ role: 'a', flightId: f2 }, { role: 'b', positionId: 'GC' }] } }] };
+  const seen = scopedItem(item, { subjects: new Set([f]), hats: ['GC'] });
+  assert.deepStrictEqual(seen.changes.map(c => c.ref.type + ':' + (c.ref.subjectId ?? c.ref.id)), [`fact:${f}`, 'relation:rel51']);
+  assert.equal(seen.cause, null);
+  assert.equal(scopedItem(item, { subjects: new Set(), hats: ['AP'] }), null, 'nothing left: not sent');
+  assert.equal(scopedItem(item, { subjects: new Set([f, f2]), hats: ['CD'] }), item, 'all shown: the item as it is');
+});

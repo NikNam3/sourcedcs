@@ -14,7 +14,8 @@
 //   sections  per shown flight, per hat that sees it: sectionOf (Task 5) over the hat's file list; a flight a hat's
 //             list does not place has no entry there (the record is still sent: the hat is a party)
 //   options   per shown subject, per hat: optionsFor (Task 6) with the session's real hats
-//   items     the last ITEMS_PER_SUBJECT items of each shown subject (store.items), each once, oldest first
+//   items     the last ITEMS_PER_SUBJECT items of each shown subject (store.items), each once, oldest first, each
+//             keeping only the changes the session is shown (item-scope.js)
 // Every list is in id order (requests.js compareIds), so two equal worlds give equal views.
 
 const { partiesOf } = require('../../flight/visibility.js');
@@ -22,7 +23,7 @@ const { sectionOf } = require('../../flight/sections.js');
 const { optionsFor } = require('../../flight/options.js');
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { isOpen, compareIds } = require('../../flight/requests.js');
-const { subjectsOf } = require('../store/retention.js');
+const { scopedItem } = require('./item-scope.js');
 
 const ITEMS_PER_SUBJECT = 50;
 
@@ -103,23 +104,27 @@ function sessionView(q) {
   return { hats: [...hats], records, places, relations, requests, views, sections, options, subjects };
 }
 
-/** The last ITEMS_PER_SUBJECT items of each of `subjectIds`, each once, oldest first. */
-function recentItems(subjectIds, itemsOf) {
+/** The last ITEMS_PER_SUBJECT items of each subject `view` shows, each once, oldest first, scoped (item-scope.js). */
+function recentItems(view, itemsOf) {
   const out = new Map();
-  for (const id of subjectIds) for (const it of itemsOf(id).slice(-ITEMS_PER_SUBJECT)) out.set(it.id, it);
-  return [...out.values()].sort(byId);
+  for (const id of view.subjects) for (const it of itemsOf(id).slice(-ITEMS_PER_SUBJECT)) out.set(it.id, it);
+  return scope([...out.values()], view);
 }
 
 /**
- * The items a delta carries: the change's own items that touch a subject the session is shown, and the recent items of
- * every subject it is shown now and was not before.
+ * The items a delta carries, scoped to `next` (item-scope.js): the change's own items with a change the session is
+ * shown, and the recent items of every subject it is shown now and was not before.
  */
 function deltaItems(changeItems, prev, next, itemsOf) {
-  const out = new Map();
-  for (const it of changeItems) if ([...subjectsOf(it)].some(id => next.subjects.has(id))) out.set(it.id, it);
+  const out = new Map(changeItems.map(it => [it.id, it]));
   const fresh = [...next.subjects].filter(id => !prev.subjects.has(id));
-  for (const it of recentItems(fresh, itemsOf)) out.set(it.id, it);
-  return [...out.values()].sort(byId);
+  for (const id of fresh) for (const it of itemsOf(id).slice(-ITEMS_PER_SUBJECT)) out.set(it.id, it);
+  return scope([...out.values()], next);
+}
+
+/** The items as the view's session may see them, oldest first, those with nothing left dropped. */
+function scope(items, view) {
+  return items.map(it => scopedItem(it, view)).filter(Boolean).sort(byId);
 }
 
 module.exports = { ITEMS_PER_SUBJECT, sessionView, recentItems, deltaItems };

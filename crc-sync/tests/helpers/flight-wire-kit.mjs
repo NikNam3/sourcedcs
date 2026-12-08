@@ -38,7 +38,7 @@ export function wireKit({ over = {}, filed = {}, notes = {} } = {}) {
   let n = 0;
   const outside = [];
   const wire = createFlightWire({ store, staffing, directory: kit.directory, planLink, codes: kit.codeAllocator, lookupsFor,
-    clock: { now: () => kit.t.now }, feed });
+    clock: { now: () => kit.t.now }, wallClock: { now: () => kit.t.wall }, feed });
   wire.onFrames((f) => outside.push(f));
   const sessions = [];
 

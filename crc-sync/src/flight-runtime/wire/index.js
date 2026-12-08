@@ -7,7 +7,9 @@
 //                              message was handled; the hub delivers them after the ack, through WsHub#deliverEfsp
 //                              (Q41: the ack before the delta, and every session gets the one delta; nothing else
 //                              sends them). Only the session's own hats (staffing.hatsOf) may be named: any other is
-//                              UNKNOWN_POSITION
+//                              UNKNOWN_POSITION. A clientMutationId this controller already sent (replay.js: keyed
+//                              by controller and clientMutationId, 10 min, 5000) applies nothing and answers the first
+//                              ack; a shape or hat refusal is not remembered (the old skeleton's gate came first too)
 //   snapshotFor(session)       the session's flight-snapshot; it becomes the session's base for the next delta
 //   filterForSession(s, frame) the per-session frame for a change frame (frames.js): the session's flight-delta against
 //                              its base; a flight-snapshot when it has no base yet, its hats changed (a sign-on or a
@@ -31,10 +33,11 @@ const { HANDLERS } = require('./handle.js');
 const { ackFrame, snapshotFrame, deltaFrame, changeFrame, changeOf } = require('./frames.js');
 const { sessionView, recentItems, deltaItems } = require('./session-view.js');
 const { snapshotBody, deltaBody, isEmptyBody } = require('./view-diff.js');
+const { createReplayCache } = require('./replay.js');
 
-const DEPS = ['store', 'staffing', 'directory', 'planLink', 'codes', 'lookupsFor', 'clock', 'feed'];
+const DEPS = ['store', 'staffing', 'directory', 'planLink', 'codes', 'lookupsFor', 'clock', 'wallClock', 'feed'];
 const NEEDS = { staffing: ['hatsOf'], planLink: ['filedOf', 'planNoteOf', 'adopt'], codes: ['allocate', 'release'],
-  clock: ['now'], feed: ['bindByHand'] };
+  clock: ['now'], wallClock: ['now'], feed: ['bindByHand'] };
 
 function checkDeps(deps) {
   const missing = DEPS.filter(k => deps[k] === undefined || deps[k] === null);
@@ -50,7 +53,8 @@ const isText = (x) => typeof x === 'string' && x.length > 0;
 
 /**
  * @param {{ store, staffing: { hatsOf }, directory, planLink: { filedOf, planNoteOf, adopt }, codes: CodeAllocator,
- *   lookupsFor: (world) => Lookups, clock: { now() }, feed: { bindByHand } }} deps `clock` is mission time (ADR 0079);
+ *   lookupsFor: (world) => Lookups, clock: { now() }, wallClock: { now() }, feed: { bindByHand } }} deps `clock` is
+ *   mission time (ADR 0079), `wallClock` the replay cache's retry window (replay.js);
  *   `planLink.adopt({ hat, create }) -> create` gives a controller's create its planRef (Task 11); `feed.bindByHand
  *   (flightId, trackId) -> true | Refusal` is the world feed's hand binding (Task 10, questions.md Q37)
  */
@@ -59,6 +63,7 @@ function createFlightWire(deps) {
   const { store, staffing, directory, planLink, lookupsFor, clock } = deps;
   const env = { store, directory, planLink, codes: deps.codes, lookupsFor, clock, feed: deps.feed };
   const bases = new WeakMap();
+  const replays = createReplayCache({ wallClock: deps.wallClock });
   const sinks = new Set();
   let captured = null;
 
@@ -81,7 +86,7 @@ function createFlightWire(deps) {
     const s = sync();
     const view = viewFor(hatsOfSession(session));
     bases.set(session, { epoch: s.epoch, seq: s.seq, view });
-    return snapshotFrame(s, snapshotBody(view, recentItems(view.subjects, store.items)));
+    return snapshotFrame(s, snapshotBody(view, recentItems(view, store.items)));
   }
 
   function filterForSession(session, frame) {
@@ -109,6 +114,8 @@ function createFlightWire(deps) {
     if (!hats.includes(m.hat)) {
       return { ack: ackFrame(cmid, { ok: false, refusal: refuse('UNKNOWN_POSITION', { detail: `${m.hat} is not a hat of this session` }) }), frames: [] };
     }
+    const replayed = replays.get(session.controllerId, cmid);
+    if (replayed) return { ack: ackFrame(cmid, replayed), frames: [] };   // applied once already (ADR 0081)
     captured = [];
     let outcome;
     try {
@@ -121,6 +128,7 @@ function createFlightWire(deps) {
     }
     const frames = captured;
     captured = null;
+    replays.set(session.controllerId, cmid, outcome);
     return { ack: ackFrame(cmid, outcome), frames };
   }
 
