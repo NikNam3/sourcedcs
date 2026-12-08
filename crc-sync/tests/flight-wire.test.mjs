@@ -1,0 +1,253 @@
+// The flight wire: one handler per message, the ack, and the one delta per store change (STATE-MODEL-PLAN-S2 Task 12;
+// docs/wip/DES-STATE-MODEL.md §5.1, §5.4, §5.7, §7, §8; Review Focus 2; questions.md Q6, Q9, Q13, Q27, Q35, Q37, Q41).
+// A real flight store over the fixture lookups, two or more hub-like sessions; every round trip's frames go through
+// filterForSession for every session, as WsHub#deliverEfsp does.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { wireKit } from './helpers/flight-wire-kit.mjs';
+import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
+
+const require = createRequire(import.meta.url);
+const { ROLES } = require('../src/efsp/authority/roles.js');
+
+const IFR = { rules: 'IFR', airborne: false };
+
+/** CD's session and GC's; VIPER11 made by CD (HELD by CD, S3) and offered to GC, so both see it. */
+function offered(opts) {
+  const w = wireKit(opts);
+  const cd = w.session('alice', ['CD']);
+  const gc = w.session('bob', ['GC']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  const f = w.flightNamed('VIPER11').id;
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC', 'control'));
+  return { w, cd, gc, f };
+}
+
+const only = (out, s) => {
+  const got = out.get(s);
+  assert.equal(got.length, 1, `one frame, got ${JSON.stringify(got)}`);
+  return got[0];
+};
+
+test('entry applies and both sessions get one delta (DES §5.7, §8; Q41)', () => {
+  const w = wireKit();
+  const cd = w.session('alice', ['CD']);
+  const gc = w.session('bob', ['GC']);
+  assert.equal(cd.snapshot.type, 'flight-snapshot');
+
+  const made = w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  const f = w.flightNamed('VIPER11').id;
+  assert.equal(made.frames.length, 1);
+  const cdMade = only(made.out, cd);
+  assert.equal(cdMade.type, 'flight-delta');
+  assert.deepStrictEqual(cdMade.records.updated.map(r => r.id), [f]);
+  assert.equal(cdMade.items[0].id, made.ack.itemId);
+  // GC is no party yet: its delta is empty but keeps its sequence with the heartbeat's
+  const gcMade = only(made.out, gc);
+  assert.deepStrictEqual(gcMade.records, { updated: [], removed: [] });
+  assert.equal(gcMade.flightSeq, w.wire.heartbeat().flightSeq);
+
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC', 'control'));
+  const r = w.ok(cd, 'flight-entry', w.entry('CD', f, '120 CW GC', 'vertical'));
+  assert.deepStrictEqual(Object.keys(r.ack).sort(), ['clientMutationId', 'itemId', 'ok', 'type', 'version']);
+  assert.equal(r.ack.type, 'flight-ack');
+  assert.equal(r.frames.length, 1, 'handle answers the ack; the delta is the store change\'s one frame');
+  for (const s of [cd, gc]) {
+    const d = only(r.out, s);
+    assert.deepStrictEqual(d.records.updated.map(x => [x.id, x.facts.vertical.state, x.facts.vertical.version]), [[f, 'ASSIGNED', 1]]);
+    assert.deepStrictEqual(d.items.map(i => i.id), [r.ack.itemId]);
+    assert.equal(d.flightSeq, w.store.seq);
+    assert.equal(d.flightEpoch, w.store.epoch);
+    assert.equal(d.options[f][s === cd ? 'CD' : 'GC'].vertical.version, 1);
+  }
+  assert.deepStrictEqual(w.outside, [], 'nothing went past the round trip');
+});
+
+test('second writer is stale, both get the delta (Review Focus 2; DES §5.1 versions)', () => {
+  const { w, cd, gc, f } = offered();
+  const first = w.entry('CD', f, '120 CW GC', 'vertical');
+  const second = w.entry('GC', f, '150', 'vertical');          // based on the same version, before the first landed
+  const a = w.ok(cd, 'flight-entry', first);
+  const b = w.send(gc, 'flight-entry', second);
+  assert.equal(b.ack.ok, false);
+  assert.equal(b.ack.refusal.code, 'STALE_FACT');
+  assert.match(b.ack.refusal.detail, /version 1, the entry was based on 0/);
+  assert.deepStrictEqual(b.frames, [], 'a refusal changes nothing and sends nothing');
+  for (const s of [cd, gc]) assert.equal(only(a.out, s).records.updated[0].facts.vertical.values.alt, 120);
+  assert.equal(w.store.world().flights[f].facts.vertical.values.alt, 120);
+});
+
+test('fact mismatch is BAD_ARGS, and the message is checked (DES §5.7; Q41)', () => {
+  const { w, cd, f } = offered();
+  const seq = w.store.seq;
+  const refused = (body, type = 'flight-entry') => {
+    const r = w.send(cd, type, body);
+    assert.equal(r.ack.ok, false, JSON.stringify(body));
+    assert.deepStrictEqual(r.frames, []);
+    return r.ack.refusal;
+  };
+  const v = w.store.world().flights[f].facts.vertical.version;
+  assert.deepStrictEqual(refused({ hat: 'CD', subjectId: f, text: '120', fact: 'speed', basedOnVersion: v }),
+    { code: 'BAD_ARGS', detail: 'routes to vertical' });
+  assert.deepStrictEqual(refused({ hat: 'CD', subjectId: f, text: '120' }), { code: 'BAD_ARGS', detail: 'basedOnVersion is required' });
+  assert.equal(refused({ hat: 'CD', subjectId: f, text: '120', basedOnVersion: v, kind: 'maintain' }).detail,
+    'flight-entry: unknown key kind', 'no client names a kind');
+  assert.equal(refused({ hat: 'CD', subjectId: f, text: '120', basedOnVersion: -1 }).detail, 'flight-entry: basedOnVersion is an integer >= 0');
+  assert.equal(refused({ hat: 'CD', subjectId: 'f999', text: '120', basedOnVersion: 0 }).code, 'UNKNOWN_SUBJECT');
+  assert.equal(refused({ hat: 'CD', subjectId: f, text: 'ZZZZ', basedOnVersion: v }).code, 'UNKNOWN_TOKEN');
+  const old = w.wire.handle(cd, { type: 'flight-entry', version: 2, clientMutationId: 'x', hat: 'CD', subjectId: f, text: '120' });
+  assert.deepStrictEqual(old.ack.refusal, { code: 'BAD_ARGS', detail: 'flight-entry: version is 1' });
+  assert.equal(old.ack.clientMutationId, 'x');
+  assert.equal(w.store.seq, seq);
+});
+
+test('unknown hat (UNKNOWN_POSITION: only the session\'s own hats)', () => {
+  const { w, cd, f } = offered();
+  const seq = w.store.seq;
+  const r = w.send(cd, 'flight-entry', w.entry('GC', f, '120', 'vertical'));
+  assert.equal(r.ack.refusal.code, 'UNKNOWN_POSITION');
+  assert.deepStrictEqual(r.frames, []);
+  const nobody = w.wire.handle({}, { type: 'flight-undo', version: 1, clientMutationId: 'y', hat: 'CD', subjectId: f });
+  assert.equal(nobody.ack.refusal.code, 'UNKNOWN_POSITION', 'a session with no controller holds no hat');
+  assert.equal(w.store.seq, seq);
+});
+
+test('answer grants the release (4-3-4 b; H202; DES §5.4; Q9: RQD typed on the runway end)', () => {
+  const w = wireKit();
+  const ap = w.session('carol', ['AP']);
+  const cd = w.session('alice', ['CD']);
+  const gc = w.session('bob', ['GC']);
+  w.ok(ap, 'flight-entry', w.entry('AP', 'LTAG/05', 'RQD', 'releaseSwitch'));
+  assert.equal(w.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
+
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER21', ...IFR });
+  const f = w.flightNamed('VIPER21').id;
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'CAF', 'clearance'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'FC GC', 'frequency'));
+  const [handoff] = w.openTo('GC');
+  w.ok(gc, 'flight-answer', { hat: 'GC', requestId: handoff.id, answer: 'grant' });
+  w.ok(gc, 'flight-entry', w.entry('GC', f, 'TX A HS 05', 'surface'));
+  const queued = w.ok(gc, 'flight-entry', w.entry('GC', f, 'HS 05', 'surface'));
+  const [release] = w.openTo('AP');
+  assert.deepStrictEqual([release.fact, release.from, release.transition.kind], ['clearance', 'system', 'released']);
+  // AP's session is now shown the flight, with the request as a cue on its options (DES §5.7 "requests ride as none")
+  const apSees = only(queued.out, ap);
+  assert.deepStrictEqual(apSees.records.updated.map(r => r.id), [f]);
+  assert.deepStrictEqual(apSees.options[f].AP.requests, [{ requestId: release.id, fact: 'clearance', kind: 'released', from: 'system', shape: 'none' }]);
+  assert.deepStrictEqual(apSees.requests.updated.map(r => r.id), [release.id]);
+
+  // GC may not release (H202), and a grant needs the addressee
+  assert.equal(w.send(gc, 'flight-answer', { hat: 'GC', requestId: release.id, answer: 'grant' }).ack.refusal.code, 'NOT_ADDRESSEE');
+  const granted = w.ok(ap, 'flight-answer', { hat: 'AP', requestId: release.id, answer: 'grant' });
+  assert.equal(w.store.world().flights[f].facts.clearance.state, 'RELEASED');
+  const d = only(granted.out, ap);
+  // the answered request was AP's only link: the flight leaves AP's session (DES §11 "AP sees a departure at its release
+  // request"; it sees it again when LC hands it off)
+  assert.deepStrictEqual(d.requests.removed, [release.id]);
+  assert.deepStrictEqual(d.records.removed, [f]);
+  assert.equal(d.options[f], null);
+  assert.deepStrictEqual(only(granted.out, gc).records.updated.map(r => [r.id, r.facts.clearance.state]), [[f, 'RELEASED']]);
+});
+
+test('undo (DES §7; S7)', () => {
+  const { w, cd, f } = offered();
+  w.ok(cd, 'flight-entry', w.entry('CD', f, '120 CW GC', 'vertical'));
+  const r = w.ok(cd, 'flight-undo', { hat: 'CD', subjectId: f });
+  const v = w.store.world().flights[f].facts.vertical;
+  assert.deepStrictEqual([v.state, v.values.alt, v.version], ['ASSIGNED', null, 2], 'the old content, a new version (H226)');
+  assert.equal(only(r.out, cd).records.updated[0].facts.vertical.values.alt, null);
+  assert.equal(w.send(cd, 'flight-undo', { hat: 'CD', subjectId: 'f999' }).ack.refusal.code, 'NOT_UNDOABLE');
+});
+
+test('create and end (Q13, Q35, DES §5.1; ADR 0175 §7)', () => {
+  const w = wireKit();
+  const cd = w.session('alice', ['CD']);
+  // IFR: a code from the allocator; VFR: none (ADR 0175 §7). A client's planRef is stripped (Q13; ADR 0175 §3)
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR, planRef: 'dd1801/9', aircraft: { type: 'F16', wake: 'L', military: true } });
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'N123', rules: 'VFR', airborne: true });
+  const ifr = w.flightNamed('VIPER11');
+  const vfr = w.flightNamed('N123');
+  assert.match(ifr.beacon, /^[0-7]{4}$/);
+  assert.equal(w.kit.codeAllocator.holderOf(ifr.beacon), ifr.id);
+  assert.equal(vfr.beacon, null);
+  assert.equal(ifr.planRef, null);
+  assert.equal(vfr.facts.surface.state, 'AIRBORNE');
+  assert.deepStrictEqual(w.adopted.map(a => [a.hat, a.create.callsign, Object.hasOwn(a.create, 'planRef')]), [['CD', 'VIPER11', false], ['CD', 'N123', false]]);
+
+  // a refused create gives its code back, and its refusal is not spread over the ack (mid review: heldBy)
+  const held = w.kit.codeAllocator.snapshot();
+  const dup = w.send(cd, 'flight-create', { hat: 'CD', callsign: 'viper11', ...IFR });
+  assert.deepStrictEqual(dup.ack.refusal, { code: 'CALLSIGN_IN_USE', heldBy: ifr.id, detail: 'VIPER11' });
+  assert.equal(Object.hasOwn(dup.ack, 'subjectId'), false);
+  assert.deepStrictEqual(w.kit.codeAllocator.snapshot(), held);
+  assert.equal(w.send(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER12', rules: 'IFR' }).ack.refusal.detail,
+    'flight-create: airborne is required');
+  assert.equal(w.send(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER12', ...IFR, beacon: '1234' }).ack.refusal.detail,
+    'flight-create: unknown key beacon');
+
+  const ended = w.ok(cd, 'flight-end', { hat: 'CD', subjectId: ifr.id });
+  assert.deepStrictEqual(w.store.world().flights[ifr.id].life, { state: 'ENDED', reason: 'DROPPED' });
+  const d = only(ended.out, cd);
+  assert.deepStrictEqual(d.records.removed, [ifr.id]);
+  assert.equal(d.options[ifr.id], null);
+  assert.equal(d.sections[ifr.id], null);
+});
+
+test('bind (S5; Q37; local: the holder, else any party)', () => {
+  const { w, cd, gc, f } = offered();
+  assert.deepStrictEqual(w.send(gc, 'flight-bind', { hat: 'GC', subjectId: f, trackId: 't7' }).ack.refusal, { code: 'NOT_WRITER', by: 'CD' });
+  assert.deepStrictEqual(w.feed.calls, [], 'a refused writer never reaches the feed');
+  const r = w.ok(cd, 'flight-bind', { hat: 'CD', subjectId: f, trackId: 't7' });
+  assert.deepStrictEqual(w.feed.calls, [[f, 't7']], 'the world feed binds by hand (Task 10 owns Q37)');
+  assert.equal(r.ack.itemId, undefined, 'a binding writes no item (S5)');
+  assert.equal(only(r.out, gc).records.updated[0].bindings.track, 't7');
+
+  // the feed's refusal is the ack's (Q37: a track another flight holds by hand)
+  w.feed.answer = { refusal: 'BAD_ARGS', detail: 'bound to VIPER12' };
+  const no = w.send(cd, 'flight-bind', { hat: 'CD', subjectId: f, trackId: 't9' });
+  assert.deepStrictEqual(no.ack.refusal, { code: 'BAD_ARGS', detail: 'bound to VIPER12' });
+  assert.deepStrictEqual(no.frames, []);
+  w.feed.answer = null;
+  w.ok(cd, 'flight-bind', { hat: 'CD', subjectId: f, trackId: null });
+  assert.deepStrictEqual(w.feed.calls.at(-1), [f, null], 'null unbinds');
+  assert.equal(w.send(cd, 'flight-bind', { hat: 'CD', subjectId: f }).ack.refusal.detail, 'flight-bind: trackId is required');
+  assert.equal(w.send(cd, 'flight-bind', { hat: 'CD', subjectId: 'f999', trackId: 't1' }).ack.refusal.code, 'UNKNOWN_SUBJECT');
+});
+
+test('view marks are per Facility (DES §5.1 View; Q27)', () => {
+  const w = wireKit({ over: { roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR }, planTarget: () => 'CTR' } });
+  const cd = w.session('alice', ['CD']);
+  const ctr = w.session('dave', ['CTR']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  const f = w.flightNamed('VIPER11').id;
+  assert.ok(w.store.world().flights[f], 'CTR is a party through the plan');
+
+  const a = w.ok(cd, 'flight-view', { hat: 'CD', subjectId: f, colour: 'amber', order: 1 });
+  assert.deepStrictEqual(only(a.out, cd).views, { INCIRLIK: { [f]: { colour: 'amber', order: 1 } } });
+  assert.deepStrictEqual(only(a.out, ctr).views, {});
+  const b = w.ok(ctr, 'flight-view', { hat: 'CTR', subjectId: f, remarks: 'VIA TARSU' });
+  assert.deepStrictEqual(only(b.out, ctr).views, { CENTER: { [f]: { remarks: 'VIA TARSU' } } });
+  assert.deepStrictEqual(only(b.out, cd).views, {});
+  assert.deepStrictEqual(w.store.views(), { INCIRLIK: { [f]: { colour: 'amber', order: 1 } }, CENTER: { [f]: { remarks: 'VIA TARSU' } } });
+
+  // the holder's Facility does not dismiss (Q27); another Facility's dismissal takes the flight off its sessions only
+  assert.deepStrictEqual(w.send(cd, 'flight-view', { hat: 'CD', subjectId: f, dismissed: true }).ack.refusal,
+    { code: 'BAD_ARGS', detail: 'you hold control: end it' });
+  const gone = w.ok(ctr, 'flight-view', { hat: 'CTR', subjectId: f, dismissed: true });
+  assert.deepStrictEqual(only(gone.out, ctr).records.removed, [f]);
+  assert.deepStrictEqual(only(gone.out, cd).records, { updated: [], removed: [] });
+  assert.equal(w.send(cd, 'flight-view', { hat: 'CD', subjectId: f }).ack.refusal.detail,
+    'flight-view: names one of order, colour, remarks, dismissed');
+});
+
+test('a change frame sent without its filter carries nothing; other frames pass (DES §8)', () => {
+  const { w, cd, f } = offered();
+  const r = w.send(cd, 'flight-entry', w.entry('CD', f, '120 CW GC', 'vertical'));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r.frames[0])),
+    { version: 1, type: 'flight-delta', flightSeq: w.store.seq, flightEpoch: w.store.epoch });
+  const other = { version: 1, type: 'efsp-heartbeat' };
+  assert.equal(w.wire.filterForSession(cd, other), other);
+  assert.equal(w.wire.handles('flight-entry'), true);
+  assert.equal(w.wire.handles('efsp-mutation'), false);
+});

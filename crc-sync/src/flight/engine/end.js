@@ -80,7 +80,10 @@ function endDerived(world, subjectId, reason) {
   return out;
 }
 
-/** Who may end it (see the head), or null. */
+/**
+ * Who may end it (see the head), or null: the control holder, else any party of a flight nobody holds (Q11). The flight
+ * wire's `flight-bind` asks the same (`local`: who may drop a strip may bind it).
+ */
 function enderProblem(world, input, flight, ctx) {
   if (input.source !== 'controller') return null;
   const hat = hatProblem(input, ctx.lookups);
@@ -119,4 +122,4 @@ function viaEnd(world, input, env) {
   return { draft, subjectId, cause: { subjectId, kind: 'end', reason } };
 }
 
-module.exports = { REASONS, endDerived, viaEnd };
+module.exports = { REASONS, endDerived, viaEnd, enderProblem };
