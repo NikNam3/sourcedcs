@@ -14,9 +14,13 @@
 //               all is NOBODY_HOLDS_CONTROL.
 //   PURGED      only a FILED plan purges (AIM 5-1-13: a plan never activated); the plan fact moves FILED -> PURGED in
 //               the same item (Q15), so the outbox sees the change. Otherwise BAD_TRANSITION.
+//   the plan    every other end but PLAN_GONE and REROUTED closes an ACTIVE or AWAITING_CANCEL plan in the same item
+//               (`close`; local, DES §5.1: the record ends and ATC no longer holds the plan, which AIM 5-1-15 has
+//               closed or cancelled through ATC; mid review R1 I5), so the outbox sends it and the SOT plan is not
+//               left `active`. A FILED plan stays FILED: the pilot may still delete it on the web.
 // endDerived(world, subjectId, reason) is the end as effect rows (effects/index.js Derived), in this order: every open
 // request on the flight withdrawn by its proposer (WITHDRAWN: the flight is gone, nobody answers), the plan's purge
-// (PURGED only), every relation the flight is a party of ended by its module's onFlightEnded step (Q10), then the life
+// (PURGED) or close (an open plan, see "the plan"), every relation the flight is a party of ended by its module's onFlightEnded step (Q10), then the life
 // ENDED with the reason. The engine applies them through derive.js, so a relation's own effects follow. Cause
 // `{ subjectId, kind: 'end', reason }` (Q12).
 
@@ -37,6 +41,11 @@ const REASONS = Object.freeze({
   effect: Object.freeze(['PARKED']),
 });
 const ROW = 'end (DES §5.1 life)';
+/** The plan ATC holds, which an end closes (mid review R1 I5). */
+const OPEN_PLAN = Object.freeze(['ACTIVE', 'AWAITING_CANCEL']);
+/** The ends after which the SOT plan is not ATC's to close: it is gone, or it may post again (ADR 0175 §9). */
+const KEEPS_PLAN = Object.freeze(['PLAN_GONE', 'REROUTED', 'PURGED']);
+const CLOSE_CITE = 'local (DES §5.1: the record ends, ATC no longer holds the plan; AIM 5-1-15)';
 
 for (const [kind, mod] of Object.entries(RELATIONS)) {
   if (typeof mod.onFlightEnded !== 'function') throw new Error(`engine/end.js: relation ${kind} has no onFlightEnded (Q10)`);
@@ -48,6 +57,10 @@ const byId = (a, b) => compareIds(a.id, b.id);
 const relationsOf = (world, flightId) => Object.values(world.relations)
   .filter(r => r.parties.some(p => p.flightId === flightId)).sort(byId);
 
+/** The record's plan is open with ATC and `reason` closes it (see the head). */
+const closesPlan = (world, subjectId, reason) => !KEEPS_PLAN.includes(reason)
+  && OPEN_PLAN.includes(world.flights[subjectId]?.facts.plan.state);
+
 /**
  * The end of `subjectId`'s record as Derived (see the head), without row or cite (the caller's row names them).
  * @throws when a relation's onFlightEnded answers no `{ kind, args }` (a programming error)
@@ -56,6 +69,7 @@ function endDerived(world, subjectId, reason) {
   const out = Object.values(world.requests).filter(r => r.subjectId === subjectId && isOpen(r)).sort(byId)
     .map(r => ({ withdraw: r.id }));
   if (reason === 'PURGED') out.push(input(subjectId, 'plan', 'purge'));
+  else if (closesPlan(world, subjectId, reason)) out.push({ cite: CLOSE_CITE, ...input(subjectId, 'plan', 'close') });
   for (const rel of relationsOf(world, subjectId)) {
     const step = RELATIONS[rel.kind].onFlightEnded(rel, subjectId);
     if (step === null) continue;

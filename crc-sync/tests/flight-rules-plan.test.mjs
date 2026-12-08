@@ -92,6 +92,8 @@ test('plan: initial NONE, the transition table', (t) => {
     ['4-8-8, 4-2-10', ['FILED', { planRef: 'P42', arrivalAt: null }], 'awaitCancel', { arrivalAt: 5000 }, 'BAD_TRANSITION'],
     ['DES §5.2 plan (landing at a towered field)', ['ACTIVE', { planRef: 'P42', arrivalAt: null }], 'close', {},
       ['CLOSED', { planRef: 'P42' }]],
+    ['local (DES §5.1, AIM 5-1-15: the record ends)', ['AWAITING_CANCEL', { planRef: 'P42', arrivalAt: 5000 }], 'close', {},
+      ['CLOSED', { planRef: 'P42', arrivalAt: 5000 }]],
     ['DES §5.2 plan', ['FILED', { planRef: 'P42', arrivalAt: null }], 'close', {}, 'BAD_TRANSITION'],
     ['AIM 5-1-15', ['ACTIVE', { planRef: 'P42', arrivalAt: null }], 'cancel', {}, ['CANCELLED', { planRef: 'P42' }]],
     ['AIM 5-1-15', ['AWAITING_CANCEL', { planRef: 'P42', arrivalAt: 5000 }], 'cancel', {}, ['CANCELLED', { arrivalAt: 5000 }]],

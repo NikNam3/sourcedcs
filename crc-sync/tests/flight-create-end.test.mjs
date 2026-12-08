@@ -243,6 +243,32 @@ test('the world ends a record with its reasons; PURGED moves the plan FILED -> P
   for (const reason of ['DROPPED', 'JOINED', 'PARKED', 'GONE']) refused(w0, worldEnd('f1', reason), ctx, 'BAD_ARGS');
 });
 
+test('an end closes an ACTIVE or AWAITING_CANCEL plan in the same item, but not for PLAN_GONE, REROUTED, PURGED; FILED stays (local, DES §5.1; AIM 5-1-15)', () => {
+  const ctx = engineCtx();
+  const open = [['ACTIVE', { planRef: 'dd1801/7' }], ['AWAITING_CANCEL', { planRef: 'dd1801/7', arrivalAt: 900 }]];
+  for (const plan of open) {
+    const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'CD' }], plan } });
+    const ends = [['DROPPED', end('CD', 'f1')], ['NO_PARTY', worldEnd('f1', 'NO_PARTY')]];
+    for (const [reason, input] of ends) {
+      const got = step(w0, input, ctx);
+      factIs(got.world, 'f1', 'plan', 'CLOSED', plan[1]);
+      assert.deepStrictEqual([refsOf(got.item).sort(), got.world.flights.f1.life], [['fact f1 plan', 'life f1'], { state: 'ENDED', reason }]);
+      if (input.source === 'controller') factIs(undoStep(got.world, got.item, 'CD', ctx).world, 'f1', 'plan', plan[0], plan[1]);
+    }
+    for (const reason of ['PLAN_GONE', 'REROUTED']) factIs(step(w0, worldEnd('f1', reason), ctx).world, 'f1', 'plan', plan[0], plan[1]);
+    // row 29: parked after a landing no row closed the plan on (an untowered field, a landing without a runway end)
+    const landedThere = engineWorld({ f1: { control: ['HELD', { holder: 'GC' }], plan,
+      surface: ['LANDED', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }] } });
+    const parked = step(landedThere, entry(landedThere, 'GC', 'f1', 'surface', 'park'), ctx);
+    factIs(parked.world, 'f1', 'plan', 'CLOSED', plan[1]);
+    assert.equal(parked.world.flights.f1.life.reason, 'PARKED');
+  }
+  const filed = engineWorld({ f1: { control: ['HELD', { holder: 'CD' }], plan: ['FILED', { planRef: 'dd1801/7' }] } });
+  const dropped = step(filed, end('CD', 'f1'), ctx);
+  factIs(dropped.world, 'f1', 'plan', 'FILED', { planRef: 'dd1801/7' });
+  assert.deepStrictEqual(refsOf(dropped.item), ['life f1']);
+});
+
 test('undo create removes the record, whatever binding the store wrote since (DES §7; S5; Q14)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld();

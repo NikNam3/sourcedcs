@@ -3,7 +3,8 @@
 // The flight plan's status (docs/wip/DES-STATE-MODEL.md §5.2 plan; STATE-MODEL-PLAN-S1 Task 4). FILED from the SOT
 // (posting, or adoption, H193), ACTIVE on the first IFR clearance, CLOSED on landing at a towered field, AWAITING_CANCEL
 // after communications release to a field without an operating tower (4-8-8, 4-2-10), CANCELLED when the cancel comes
-// (AIM 5-1-15), PURGED when never activated (AIM 5-1-13). `values.planRef` is the one true link to the SOT plan
+// (AIM 5-1-15), PURGED when never activated (AIM 5-1-13). An ending record closes an ACTIVE or AWAITING_CANCEL plan
+// (engine/end.js; local, DES §5.1; mid review R1 I5). `values.planRef` is the one true link to the SOT plan
 // (questions.md Q10); Flight.planRef is only what newFlight was given.
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
@@ -54,7 +55,7 @@ module.exports = defineFact({
     file: move(['NONE'], 'FILED', { required: ['planRef'] }, planRefOf),
     activate: move(['NONE', 'FILED'], 'ACTIVE'),
     awaitCancel: move(['ACTIVE'], 'AWAITING_CANCEL', { required: ['arrivalAt'] }, arrivalOf),
-    close: move(['ACTIVE'], 'CLOSED'),
+    close: move(['ACTIVE', 'AWAITING_CANCEL'], 'CLOSED'),
     cancel: move(['ACTIVE', 'AWAITING_CANCEL'], 'CANCELLED'),
     purge: move(['FILED'], 'PURGED'),
   },
@@ -70,7 +71,7 @@ module.exports = defineFact({
     file: 'H193 (posting)',
     activate: 'DES §5.2 plan (first IFR clearance)',
     awaitCancel: '4-8-8, 4-2-10',
-    close: 'DES §5.2 plan (landing at a towered field)',
+    close: 'DES §5.2 plan (landing at a towered field); from ACTIVE or AWAITING_CANCEL when the record ends: local (DES §5.1, AIM 5-1-15)',
     cancel: 'AIM 5-1-15',
     purge: 'AIM 5-1-13',
   },
