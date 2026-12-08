@@ -19,11 +19,11 @@ Marks:
 | `js/*.js` outside the lists below (map, scope, geojson, LOS, terrain, sync, settings, dock, ...) | KEEP (trimmed) | the map and the scope; their reads of Strips, correlations, track remarks, the track highlight, the carrier and the label menu go |
 | `js/radio/**` | KEEP | the SRS client (ADRs 0158-0161) |
 | `js/panels/{topbar,settings-panel,radar-panel,los-panel,airport-selector,track-panel,tools-panel,aprt-panel,aprt-airport,aprt-atis-freqs}.js` | KEEP (trimmed) | the coverage/sign-on panel (Acting As), Track Info, ATIS; the radar panel's Strip warnings and the APRT panel's runway-status read go |
-| `panels/efsp/airspace-*.js`, `jurisdiction-geometry.js`, `jurisdiction-section.js` | KEEP (trimmed) | the AIRSPACE panel; the Strip and the airspace-traffic readers go (the `efsp-alerts` slice is gone, Task 16), and the TAC_C2 row and the carrier-state editors of `airspace-capabilities.js` follow the server (H204) |
+| `panels/efsp/airspace-*.js`, `jurisdiction-geometry.js`, `jurisdiction-section.js` | KEEP (trimmed) | the AIRSPACE panel; the Strip and the airspace-traffic readers go (the `efsp-alerts` slice is gone, Task 16), and the TAC_C2 row, the transit decider (`TRANSIT_TYPES`, `MRU_ROLES`, `transitDeciders`) and the carrier-state editors of `airspace-capabilities.js` follow the server (H204) |
 | `panels/efsp/frequency-{add-line,as,panel,state}.js` | KEEP (trimmed) | the FREQUENCIES panel; an SFA pool is read from its SFA rows, no longer from the SFA Bay |
 | `panels/efsp/{facility-topology,roles,acting-as-model,acting-pick,signed-on-state}.js` | KEEP (trimmed) | sign-on: the snapshot's Facility directory and the Positions; the Strip HANDOFF, TOFI, feed and approach-button reads go |
 | `panels/efsp/combination-rules.js` | KEEP (trimmed) | only the radar panel's Position text (frequencies, "held by"); the LC/GC combination line went with the panel |
-| `panels/efsp/{efsp-state,efsp-ws,efsp-messages,efsp-message-registry,efsp-change-bus,sync-cursor}.js` | KEEP (trimmed) | the EFSP socket's kept families: snapshot, positions, airspace, frequency, heartbeat, resync of the `airspaces` store, conflict suppress; the Board, its cursors, the pending-Mutation replay and every Strip sender go |
+| `panels/efsp/{efsp-state,efsp-ws,efsp-messages,efsp-message-registry,efsp-change-bus,sync-cursor}.js` | KEEP (trimmed) | the EFSP socket's kept families: snapshot, positions, airspace, frequency, heartbeat, resync of the `airspaces` store, conflict suppress; the Board, its cursors, the pending-Mutation replay and every Strip sender go. The Positions now arrive in their own `efsp-positions` frame (one Facility whole), so `efsp-messages.js` gains that handler in place of the Board delta's positions |
 | `panels/efsp/{alerts-state,conflict-suppress}.js` | KEEP (trimmed) | the conflict alert (CA/MCI) is the one monitor left; `efsp-alerts` carries only `conflictAlert` (Task 16) |
 | `panels/efsp/panel/refusal.js` | KEEP (trimmed) | the refusal sentence and the one banner the airspace and frequency panels fall back to; the Strip attribution, the attestation and the Strip-only codes go |
 
@@ -43,8 +43,9 @@ Marks:
 | `panels/efsp/runway-status-*.js`, `js/panels/aprt-runway.js` | CUT (stage 4) | the runway-status store is gone (1A); the APRT centreline falls back to the magnetic conversion |
 | `panels/efsp/par-*.js`, `sfa-state.js`, `scramble.js`, `time-chains.js`, `strip-alerts.js` | CUT (stage 4) | PAR, SFA, alert scramble, time chains, conformance (1A) |
 | `panels/efsp/efsp-metrics-client.js`, `js/panels/metrics-panel.js` | CUT (stage 4) | metrics and traffic counts (1A); `efsp-metrics-request` is no longer accepted. crc-sync's own cost stays at `GET /api/server/resources` |
+| `js/force-caps.js` | CUT (stage 3) | the Strip field's capital-letter input; nothing kept reads it |
 | `panels/efsp/jurisdiction-fallback.js` | CUT | the snapshot carries no `fallbackFacility` (Task 16): outside every area is nobody's |
-| `css/{efsp-pattern-final,runway-status-panel,carrier-management-panel,marshal-panel,carrier-map-panel,par-panel,metrics-panel}.css`, the Strip rules of `css/efsp-panel.css` | CUT | the cut panels' styles |
+| `css/{efsp-pattern-final,runway-status-panel,carrier-management-panel,marshal-panel,carrier-map-panel,par-panel,metrics-panel}.css`, the Strip rules of `css/efsp-panel.css`, the label-menu rules of `overlays.css`, the FPL/FF rules of `track-panel.css`, the entry/transit/flight-list rules of `airspace-panel.css` | CUT | the cut panels' styles |
 | the dock panels `efsp`, `runwayStatus`, `carrier`, `marshal`, `carrierMap`, `par`, `metrics` (`dock.js`, `dock-handle.js`, `index.html`) | CUT | a saved layout that still names one fails `fromJSON` and the default layout is built (dock.js's existing fallback) |
 
 ## Tests
@@ -57,7 +58,7 @@ Marks:
   the airspace rows and the frequency rows from the new crc-sync modules (`facility/load.js`, `efsp/kept-facility.js`,
   `efsp/facility-topology.js`, `authority/airspace.js`); `airspace-capabilities-parity`, `airspace-editor`,
   `airspace-panel-views`, `facility-topology-store`, `frequency-panel`, `frequency-state` follow the shipped Facilities
-  (INCIRLIK, CENTER, RANGES: no TACTICAL, no CARRIER). `ws-message-contract` reads crc-sync's recorded wire surface;
+  (INCIRLIK, CENTER, RANGES: no TACTICAL, no CARRIER). `ws-message-contract` reads crc-sync's wire surface live (`tools/wire-surface.js` `computeSurface`);
   the flight frames and messages are listed as stage 3's. `efsp-refusal-banner` becomes the refusal-sentence test over
   the kept codes (the flight codes are worded by the stage-3 client).
 - **Playwright (`e2e/`):** every spec that seeds, reads or drives a Strip, a Bay, a handoff, NLA, the carrier, the ATO
