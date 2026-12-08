@@ -25,7 +25,7 @@ reads from it. The three routes above go, and so does `FLIGHT_PLAN_SERVICE_TOKEN
 **Goals**
 1. **One home.** DD1801 plans and airspace bookings live only in the SOT. sourcedcs-web keeps no copy on disk.
 2. **The SOT owns the rules.** The rules that keep the data consistent run inside the SOT:
-   - one active plan per callsign;
+   - one active plan per callsign (since 2026-12-08: one *open* plan, ADR 0169 amendment);
    - no two airspace bookings in the same airspace with overlapping times less than 999 ft apart;
    - a plan expires 2 days after its DOF.
 3. **No app-to-app calls for these data.** The three routes go, and so do crc-sync's two pull clients

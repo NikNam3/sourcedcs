@@ -1,17 +1,23 @@
 # 0177: Flight strips are FAA facts on one flight record
 
-**Status.** Accepted (2026-12-07; stage 1 built on `sm-s1`; the old model runs until stage 5). [FAA-DERIVED]:
-JO 7110.65BB, AIM, P/CG, JO 7210.3, 14 CFR 73, JO 7400.2, read on faa.gov 2026-12-05/06; the rules that are ours are
-marked `local` (DES §5.8). Design `docs/wip/DES-STATE-MODEL.md`, plan `docs/wip/STATE-MODEL-PLAN-S1.md`, the human's
-rulings H193–H214 and the supervisor's rulings of the build H215–H229, and of its final review H230–H231 (`docs/parallel/decisions.md`, "State-model
-rework").
+**Status.** Accepted (2026-12-07; stage 1 built on `sm-s1`; **stage 2 built on `sm-s2` 2026-12-08: crc-sync runs
+the new model and the old one is cut**, server and client, H232). [FAA-DERIVED]: JO 7110.65BB, AIM, P/CG, JO 7210.3,
+14 CFR 71/73, JO 7400.2, read on faa.gov 2026-12-05/07; the rules that are ours are marked `local` (DES §5.8). Design
+`docs/wip/DES-STATE-MODEL.md`, plans `docs/wip/STATE-MODEL-PLAN-S1.md` and `STATE-MODEL-PLAN-S2.md`, the human's rulings
+H193–H214 and H232–H237, the supervisor's rulings of stage 1 H215–H231 and of stage 2 H238–H270
+(`docs/parallel/decisions.md`, "State-model rework" and "State-model rework, stage 2"). Stage 3 starts from
+`docs/wip/STATE-MODEL-S3-HANDOFF.md`.
 **Supersedes** (DES §10): ADR 0100 (undo per action) by DES §7; ADR 0101 and ADR 0122 (control) by the `control`
 fact and H199, their invariants kept; ADR 0146 (the VFR strip type) by `rules` + `vfrService`, the H174/H175 face and
-handoff rules kept; ADR 0172 §4 (topology) by DES §6.4; ADR 0174 (the release) except its answer set, the per-end
-switch, the moment the request opens, its SELF release (H230: a session holding the tower and the release owner asks
-nobody, DES §11 self-coordination) and H189/H190, which stay; the state list of every strip-type
-ADR (for example 0008, 0023, 0087); ARCH-D7 (hand copies under parity tests) by H197. ADR 0110 (hat offers) stays as
-behaviour. Each takes effect at stage 5, when the old model is cut.
+handoff rules kept; ADR 0172 §4 (topology) by DES §6.4 and H238/H239, and ADR 0172 §5 and the fallback part of ADR 0125
+(everything outside the areas is the fallback Facility's) by H266 (outside every jurisdiction area is Class G); ADR 0174
+(the release) except its answer set, the per-end
+switch, the moment the request opens, its SELF release (H230, H250: a session holding the tower and the release owner
+asks nobody, DES §11 self-coordination) and H189/H190, which stay; ADR 0175 (plan posting) keeps its behaviour, now on
+flight records (H263: its Strip-held `planRef` object becomes the plan link table); the state list of every strip-type
+ADR (for example 0008, 0023, 0087); ARCH-D7 (hand copies under parity tests) by H197. ADR 0110 stays for its consolidation lists (an unstaffed
+Position's hat is the first staffed Position's on its list, `staffing.hatsOf`); its `hatOffers` frame was cut with the old
+combination module. Each took effect at stage 2, when the old model was cut (H232).
 
 ## Context
 
@@ -141,15 +147,108 @@ crc-sync/src/flight/
 
 Tests: `crc-sync/tests/flight-*.test.mjs` (228 tests) and `tests/flight-scenarios/*.json` (ten FAA walks).
 
+## Stage 2 as built (`sm-s2`, 2026-12-08)
+
+Stage 2 put a store, persistence, the real lookups, the field descriptions, the new facility files and a new `/feed`
+wire family around stage 1's machines, made crc-sync the second sender of the SOT's plan status (ADR 0169, amendment
+2026-12-08), and removed the old EFSP model from crc-sync (about 137,000 lines, the soak and freeze harnesses
+included, H236) and the old strip UI from crc-desktop (about 56,000 lines, H235). What the human cut by 1A (H234)
+comes back on facts in stage 4. `src/flight/**` stays pure (`tests/flight-purity.test.mjs`); I/O lives only in
+`src/flight-runtime/**`, `src/facility/files.js` and `src/facility/load.js`.
+
+### Added to `src/flight/` (pure)
+
+```
+engine/create.js · end.js · callsigns.js   make and end a record (Q10–Q15, Q42); who holds a callsign
+visibility.js            partiesOf, seesFlight per Position, facilitiesSeeing (DES §5.1, §6.1, H258)
+sections.js              sectionOf: outbound · inbound · transit, group, sortKey, dimmed (H198, H258)
+options.js · options-shape.js · options-reason.js · options-diff.js   field descriptions per subject and hat, their diffs (DES §5.7)
+receivers.js             receivers between Facilities along the track course (S2, H239)
+world-reads.js           codeHeldBy, releaseSwitchOf, departureFieldOf, destinationFieldOf over the draft world (H261)
+facts/surface-field.js   groundFieldOf and the one field rule of a surface entry (S11, H248)
+grammar/release-switch.js · runway-status.js   RQD/AUTO, OPEN/CLSD/WORKS/INSP on a place id (H253)
+```
+
+### `src/facility/` (the facility files, H238)
+
+```
+files.js        where the files are: every efsp-facility-<name>.json in config/ and CRCSYNC_EFSP_FACILITY_DIR (default state/)
+load.js         read them at start-up: an unreadable, invalid or old-format file stops it, naming the file
+schema.js       one file: the keys and their checks; an old-format key is "old facility format (ADR 0177): rewrite the file"
+schema-fields.js · schema-transfers.js · schema-kept.js   fields and runway ends; transfers and the outbound/inbound halves; the kept keys
+checks.js       across files: unique ids, fields, frequency owners, the "*" plan catch-all, one posting target per field
+directory.js    every question asked of the files (roleOf, facilityOf, fieldsOf, transfersFrom, outboundOf, inboundOf, kept, …)
+```
+
+A file: `facility`, `displayOrder`, `positions`, `positionRoles`, `sections`, `create`, `fields`, `transfers`,
+`outbound`, `inbound`, `consolidation`, `positionClasses`, `positionLetters`, `positionRadars`; optional
+`airportSurfacePositions`, `frequencyOwners`, `positionServices`, `singleFrequencyApproach`, `modeCIntruder`,
+`planFields`, `planPostLeadMin`, `planPurgeMin`. Shipped: `config/efsp-facility-incirlik.json` (LTAG) and
+`…-center.json`; Konya (two fields, LTAZ coordinates invented, H267) is a test and e2e fixture only. The carrier and
+tactical files are deleted (H204).
+
+### `src/flight-runtime/` (impure)
+
+```
+index.js                 createFlightRuntime: directory, store, lookups, world feed, plan link, wire, adapters, tickers
+old-state-guard.js       state/efsp-board.json present → start-up stops ("run tools/split-board.js, then delete it")
+lookups.js · track-view.js · track-geometry.js · nav.js · staffing.js   the real Lookups, the Track the machines read, hats
+store/flight-store.js    the one holder of the world: apply, undo, recheck, bind, view, resetForMission, onChange, outbox, planLinks
+store/persist.js · persist-shapes.js · atomic-write.js   flight-world.json, strict read, atomic write
+store/history-log.js · archive.js · retention.js · undo-pick.js · ids.js   the audit, the session archive, kept items, S7, the one counter
+store/places.js · views.js · tables.js · codes.js · release-revert.js   places from the directory, view marks, plan tables, code reconcile, H189/H190
+world-feed/ticker.js · bindings.js · track-events.js · clock-events.js · world-send.js   the 1 Hz world feed (flight-recheck)
+plans/plan-link.js · post.js · adopt.js · linked.js · notes.js · purge.js · routing.js · filed-cache.js · plan-ref.js · status-outbox.js
+                         filed DD1801 plans onto records (ADR 0175) and the plan status back to the SOT (H263)
+wire/index.js · messages.js · handle.js · frames.js · session-view.js · view-diff.js · item-scope.js · replay.js
+                         the flight wire family (below)
+adapters/identity.js · track-control.js   surveillance identity and the conflict alert over the records (H265)
+```
+
+Kept under `src/efsp/` (P3): the airspace registry, the code allocator, the position stores and sign-on
+(`position-stores.js`, `positions-wire.js`, the `efsp-positions` frame), the station frequencies, the booking
+calendar, the conflict-alert suppress, `kept-facility.js` (the old getters over the new files), `kept-wire.js`
+(airspace and frequency families, resync, snapshot with `facilityTopology` from the new directory), `wire/kept-frames.js`,
+`wire/refusal-audit.js` and `refusal-codes.js` (`KEPT_CODES` plus every code of `src/flight/refusal.js`). The cut list is
+`docs/wip/state-model-s2/cut-list.md`, the client's `docs/wip/state-model-s2/client-cut.md`.
+
+### The wire family (`version: 1`, protocol 11)
+
+- **Client → server:** `flight-entry { clientMutationId, hat, subjectId, text, fact?, basedOnVersion? }` (the grammar
+  parses `text`; a trailing `CW <POS>…` attests; `subjectId` may be a place), `flight-answer { …, requestId, answer,
+  args? }`, `flight-undo { …, subjectId }`, `flight-create { …, callsign, rules, airborne, aircraft? }`, `flight-end { …,
+  subjectId }`, `flight-bind { …, subjectId, trackId|null }`, `flight-view { …, subjectId, order?, colour?, remarks?,
+  dismissed? }`, `flight-resync {}`. Every message but resync names a `hat` the session holds, else UNKNOWN_POSITION.
+- **Server → client:** `flight-ack { clientMutationId, ok, refusal?: { code, detail?, by?, candidates?, heldBy? },
+  itemId? }`, sent before the change's delta; `flight-snapshot { flightSeq, flightEpoch, missionId, hats, records,
+  relations, requests, places, views, sections, options, items }`; `flight-delta { flightSeq, flightEpoch, records,
+  relations, requests, places, views, sections, options, items }` (records/relations/requests/places as `{ updated,
+  removed }`, the rest as changed maps, `options` as `diffOptions`). The heartbeat carries `flightSeq` and `flightEpoch`.
+  One delivery path (`WsHub#deliverEfsp`); a session sees only its hats' party flights, their places, relations,
+  requests and items (H264).
+
+### State files (`state/`, strict, ADR 0095)
+
+| File | Holds |
+|---|---|
+| `flight-world.json` | records, relations, requests, places, views, the last 50 items per ACTIVE subject, `undoFloors`, the id counter, the status outbox and the plan links (`CRCSYNC_FLIGHT_WORLD_PATH`) |
+| `flight-history.jsonl` | the current session's audit, one item per line (`CRCSYNC_FLIGHT_HISTORY_PATH`) |
+| `flight-archive/` | per ended session `<name>.json` and `flight-history-<name>.jsonl` (`CRCSYNC_FLIGHT_ARCHIVE_DIR`) |
+| `efsp-stores.json` | the airspace registry and the beacon code allocator (`CRCSYNC_EFSP_STORES_PATH`) |
+| `efsp-board.json` | the old Board: its presence stops start-up; `tools/split-board.js <state dir>` writes `efsp-stores.json` and a fresh `flight-world.json` (ON_REQ ends as REQUIRED) from it, never deletes it |
+
+Tests: `crc-sync/tests/flight-*.test.mjs`, `facility-*.test.mjs`, `split-board.test.mjs`; the whole crc-sync suite had
+1686 tests and crc-desktop's 863 at `e5271c7c`. Freeze, soak and Playwright are rebuilt in stage 5 (H236).
+
 ## Consequences
 
-- Stage 2: the flight, relation and request stores (apply, persist, history), the real lookups behind the `Lookups`
-  interface, the field descriptions and option diffs, the new frames, the facility file format of DES §6.4 and the
-  rewritten shipped files, and crc-sync as the second sender of the plan status (H211).
-- Stage 3: the client renders field descriptions: a generic strip, the command line, sections, the request chip.
-- Stage 4: alerts and add-ons move onto facts (conformance, CA/MCI, airspace conflict, posting, release, PAR, SFA,
-  stereo routes, time chains).
-- Stage 5: the old model is cut; the wire protocol bumps once; the new crc-sync starts with an empty flight store, and
-  old `state/efsp-board.json` stops start-up (H201). The ADRs above are superseded from then.
-- Stage 6: piece 1b (pickups) on the new model, then v2.6.0.
-- Carrier and tactical are off from the switch-over and come back as their own machines on the record (H204).
+- Stage 1 (`sm-s1`) built the machines; stage 2 (`sm-s2`) the store, the lookups, the descriptions, the files, the
+  wire, the plan status, and the cut (above). The new crc-sync starts with an empty flight store (H201).
+- Stage 3: the client renders field descriptions: a generic strip, the command line, sections, the request chip
+  (`docs/wip/STATE-MODEL-S3-HANDOFF.md`).
+- Stage 4: alerts and add-ons on facts (conformance, the airspace-entry alert, CA/MCI exemptions, SFA, PAR, metrics,
+  traffic counts, alert scramble, time chains, the runway-status extras, stereo routes, SUA places).
+- Stage 5: release readiness: the soak and the freeze goldens rebuilt on the new wire (the freeze from the scenario
+  format), Playwright, every suite; the prod `state/` checks of the handoff.
+- Stage 6: piece 1b (pickups) on the new model, then v2.6.0 (one client release for protocol 11).
+- Carrier and tactical are off since the switch-over and come back as their own machines on the record (H204).

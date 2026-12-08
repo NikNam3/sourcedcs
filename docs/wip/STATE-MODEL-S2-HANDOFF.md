@@ -1,5 +1,7 @@
 # Handoff: state model, stage 2 (start here in the next session)
 
+> **Superseded (2026-12-08) by `STATE-MODEL-S3-HANDOFF.md`**: stage 2 is built; start there.
+
 Written 2026-12-07 at the end of stage 1. The human relaunches to save cache; this file is all the next session
 needs besides the files it names.
 

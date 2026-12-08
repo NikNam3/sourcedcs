@@ -465,167 +465,138 @@ frequency from the first step until the release: the old crc-sync writes its sta
   the APRT panel, which checks the VHF band; the FREQUENCIES panel only shows them. A hand put on `ATIS-VHF` skips that
   check (the ATIS loop then skips an out-of-band value with a warning).
 
-## Adding or removing a Facility, such as an airfield (crc-sync ADR 0172)
+## State-model switch-over (crc-sync ADR 0177): before the release
 
-A Facility is one `efsp-facility-<name>.json` file. No client release is needed: crc-desktop reads the Facilities,
-their Positions, roles and topology from the snapshot.
-
-- **Adding.** Put the file in the facility directory (`CRCSYNC_EFSP_FACILITY_DIR`, default `state/`, the
-  `crc-sync-state` volume) and run `docker compose restart crc-sync` (it keeps the container, so it is not the
-  recreate the Deploy workflow owns). Its id is the file's `facility` key: upper-case letters, digits and
-  underscores, a letter first (`KONYA`, `CARRIER2`); an empty or other id stops start-up, with the file and the
-  reason in the log (`FACILITY_ID`, `crc-sync/src/efsp/facility-schema.js`). Every Position needs a
-  `positionRoles` entry. A Facility that exists only on the server uses a `displayOrder` of 100 or more, so a later
-  shipped file cannot take its number (two files with one `displayOrder` stop start-up).
-- **The topology keys**, Position ids of another Facility, each keyed by one of the file's own Positions:
-  - `departureHandoff`: where a departure goes when it leaves (`{ "AP": "CTR" }`). A field with no AP names its LC
-    (`{ "XX_LC": "CTR" }`): LC's DEPARTED press then hands the departure straight to CTR, and is inhibited while CTR is
-    not staffed or covered. With a degraded track the press is inhibited too (the HANDOFF needs a note, which the press
-    has none of): hand the departure verbally and drop the Strip (a known limit).
-  - `arrivalFrom`: who may hand this Position an arrival (`{ "AP": ["CTR"] }`). Without it, CTR cannot hand the field
-    an arrival (`NOT_IN_TOPOLOGY`). A handoff goes to whose airspace the aircraft enters next, either way (FAA 7110.65
-    ¶5-4-5): CENTER's own `arrivalFrom.CTR` lists the APs that hand arrivals back to CTR (shipped `["AP"]`).
-  - `tofiPartners`: TOFI counterparts, of a role TOFI pairs with.
-  - `consolidation` (existing) may now name another Facility's Position: it is offered the hat.
-  The other Facility's file needs no change for a departure, or for an arrival from CTR. A Position that receives an
-  arrival names its senders in its own `arrivalFrom`, though: a new AP handing arrivals to CV_MARSHAL needs CARRIER's
-  `arrivalFrom` to name it, and every new approach Position that hands arrivals back to CTR is added to CENTER's
-  `arrivalFrom.CTR` list. CARRIER and CENTER are shipped files, so that means a shipped change, or a `state/` copy, and
-  a copy replaces the shipped file whole: it no longer follows the shipped file's updates, and each release's changes
-  to it are yours to carry over. A name no loaded file has stops start-up, with the file and the reason in the log.
-  So does an entry that would offer a Strip to a Position that takes no HANDOFF (a tower: LC, GC, CD) while it has a
-  Bay the Strip would settle in, such as `arrivalFrom` naming CTR for a field's LC (`src/efsp/topology-grants.js`).
-- **Ids in a new file.** Prefix its Position ids, its Bay ids and pick its scope letters for it (`KY_LC`, `ky-lc-queue`):
-  a Position id or a Bay id in two files stops start-up naming both files, and a Bay id may not end `-search` or `-with`
-  (the client's own pseudo-Bays end so). Scope letters may repeat across Facilities (a known limit), so pick ones the
-  other Facilities do not use.
-- **Racks.** The Racks of a Bay a controller creates a Strip in must be named `main` for now: the client sends
-  `rackId: 'main'` (deferred).
-- **The jurisdiction fallback.** `efsp-airspaces.json` names, at its top level, the Facility whose airspace is everything
-  no jurisdiction area covers: `"fallbackFacility": "CENTER"` (shipped). Its Positions of role `CTR` own it; `null` makes
-  it nobody's (control then waits at the boundary). The key is required: a missing or malformed value, a Facility no file
-  has, `RANGES`, or a Facility with no `CTR` Position stops start-up, with the file and the key in the log. A
-  `state/efsp-airspaces.json` copy replaces the shipped list whole, so it needs the key too (prod has no copy).
-- **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together. A directory copy
-  replaces only the shipped file of the same name.
-  - A Facility whose file is only in the facility directory: delete the file and run `docker compose restart
-    crc-sync`. The Facility is gone.
-  - Deleting a directory copy of a shipped file does not remove that Facility: the shipped file comes back.
-  - A shipped Facility (TACTICAL, for example) goes only with a release that removes its file from `config/`. The
-    names in other files that point at it go in the same release or earlier, since a name with no Position stops
-    start-up. For TACTICAL that is CENTER's `tofiPartners` (TAC_C2 and GCI).
-- A facility-directory copy of a shipped file replaces it whole (ADR 0048). A copy made before slice 4 has none of the
-  three keys: it starts, but loses the shipped topology (for INCIRLIK, AP's departures and arrivals with CTR). Add the
-  keys to it or delete it.
-
-## Adding a carrier, or a second tactical Facility (DES-ROLES §4.3a)
-
-Any number of carriers work beside each other, each its own Facility with its own Marshal stack, Case, approach lanes
-and ship. No client release is needed. A carrier is two files on the `crc-sync-state` volume, then `docker compose
-restart crc-sync`:
-
-1. **The facility file**, `state/efsp-facility-<name>.json`: a copy of the shipped `config/efsp-facility-carrier.json`
-   with a new `facility` id (`CARRIER2`), new Position ids (`C2_CV_MARSHAL`, `C2_CV_APP1`, ...; ids are unique across
-   every Facility) and new Bay ids, the same `positionRoles` values, a `displayOrder` of 100 or more. Inside it:
-   - `receivers` names its own approach lanes in the order the stack feeds them (`{ "C2_CV_MARSHAL": { "CV_APP":
-     { "alternate": ["C2_CV_APP1", "C2_CV_APP2"] } } }`); one lane or three is fine.
-   - `approachButtons` gives each lane its radio button on the Marshal header (`{ "C2_CV_APP1": 15 }`, 1-99; a lane
-     without one shows a dash). A key that is not one of the file's CV_APP Positions stops start-up.
-   - `positionRadars` names the new hull on its carrier radars (`"hull": "CVN-73"`), and `frequencyOwners` /
-     `positionServices` name it as the frequency owner (`CVN-73/MRSHL`, ...).
-   - `arrivalFrom` for its Marshal (`{ "C2_CV_MARSHAL": ["CTR"] }`) so CTR can hand it arrivals.
-2. **The hull**, in `state/efsp-carriers.json`: a copy of the shipped file with the new hull added beside CVN-72,
-   `{ "hullId": "CVN-73", "label": "CVN-73", "facility": "CARRIER2", "match": { "unitName": "<DCS unit name>",
-   "type": "CVN_73", "coalition": "own" }, "angledDeckDeg": 9 }`. The copy replaces the shipped file whole, so it
-   keeps CVN-72's entry. Every hull names its Facility (`facility`, required); a Facility with carrier Positions and no
-   hull, a hull naming a Facility no file has, or two hulls on one Facility stop start-up with the reason in the log.
-
-Then, as with any new frequency owner, send its station frequencies to the SOT (`frequencies.all`, keyed
-`CVN-73/<service>`, "Shared data in the SOT"), and add its carrier control area to `state/efsp-airspaces.json` if it
-should have one (a copy of `CVN-72-CCA` with `centre.hullId` the new hull and `controllingFacilityId` the new
-Facility; that copy also replaces the shipped list whole).
-
-What a controller sees: each carrier Strip reads its own ship. A controller signed on at one carrier sees that one in
-the MARSHAL, CARRIER and carrier map panels; signed on at two (or at none), the panels show a grey "pick a carrier" list
-and nothing else until one is picked. A carrier op from one carrier's Position naming another carrier's hull is refused
-`FACILITY_MISMATCH`.
-
-**A second tactical Facility** is one facility file: a copy of `config/efsp-facility-tactical.json` with new ids. Its
-TAC_C2 imports an ATO into its own Facility's Bay that implies TASKED (it needs exactly one, with one Rack). A
-controller holding two TAC_C2 Positions is offered no ATO import until they hold one (no silent pick). A launch binds to
-an ATO line naming its own carrier, or naming none.
-
-## Departure releases (crc-sync ADR 0174): before the deploy
-
-The new crc-sync refuses a `state/` it would misread (strict `state/`, ADR 0095). Before the release, read the
-running server's `state/` (read only):
+The state-model crc-sync (ADR 0177, v2.6.0, protocol 11) runs a new flight store and refuses the old model's files.
+Strict `state/` (ADR 0095) has no migration, so read the running server's `state/` first (read only):
 
 ```bash
 cd /opt/sourcedcs/infra
-docker compose exec -T crc-sync ls /app/state                       # any efsp-facility-*.json copies?
-docker compose exec -T crc-sync node -e '
-  const b = require("/app/state/efsp-board.json"); const c = {};
-  const walk = (o) => { if (Array.isArray(o)) return o.forEach(walk); if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) {
-    if ((k === "state" || k === "departureRelease") && typeof v === "string") c[k + "=" + v] = (c[k + "=" + v] || 0) + 1; walk(v); } };
-  walk(b); console.log(c)'
+docker compose exec -T crc-sync ls /app/state                                   # efsp-board.json? facility copies? an airspace copy?
+docker compose exec -T crc-sync sh -c 'grep -l "fallbackFacility" /app/state/efsp-airspaces.json 2>/dev/null'
+docker compose exec -T crc-sync sh -c 'grep -c "SYRIA-CENTER" /app/state/efsp-airspaces.json 2>/dev/null'
 ```
 
-Start-up stops on each of these, naming it (the Board's two go with the deleted file, below):
-- a Strip in `HELD` or `PUSHBACK` (`state=HELD`, `state=PUSHBACK`): READY replaces PUSHBACK, HELD is gone;
-- a flight with `departureRelease=CLEARANCE_VOID_TIME` (the void time is now part of a release);
-- a facility copy in `state/` with `standingReleases`, or a Bay implying `HELD` or `PUSHBACK` (`cd-held`,
-  `gc-pushback`): delete the copy, or remove the key and the `cd-held` Bay and set `gc-pushback` to `READY`.
+Start-up stops, naming the file, on each of these:
+- **`state/efsp-board.json`** (the old Board): "run tools/split-board.js, then delete it". The steps below.
+- **an old-format facility copy** (`state/efsp-facility-*.json` with `bays`, `departureHandoff`, `arrivalFrom`,
+  `handBack`, `runwayStatus`, `receivers`, `standingReleases`, … : "old facility format (ADR 0177): rewrite the file"):
+  delete it (the shipped file applies) or rewrite it ("Adding or removing a Facility" below). The carrier and tactical
+  files are gone (H204): a copy of either stops start-up too.
+- **a `state/efsp-airspaces.json` copy with `fallbackFacility`**: delete the key and draw the Center's airspace as a
+  JURISDICTION area (copy SYRIA-CENTER from the shipped `config/efsp-airspaces.json`), or delete the copy (prod had
+  none). A copy without SYRIA-CENTER starts, but everything outside the Incirlik areas is then Class G, nobody's.
+- **a hand-made JURISDICTION area in the registry that overlaps SYRIA-CENTER** (the Center area is imported on the first
+  boot): the import refuses on the overlap; delete or redraw that area before the release.
+- **a `state/alerting.json` layer** is still read; its `conformance`, `airspaceEntry`, `tofiRegime` and `handoff`
+  sections stay in the shipped file, unread until stage 4.
 
-**The deploy clears the Board (decision H189 (1b)): delete `state/efsp-board.json` before the new crc-sync starts.**
-Prod's Board is not repaired (VIPER11's `CLEARANCE_VOID_TIME` with no void time included). The running crc-sync
-writes the file on every change, so stop it first; the release's deploy then starts the new one on an empty Board:
+The switch-over: the running crc-sync writes `efsp-board.json` on every change, so stop it first.
 
-1. Right before the tag, stop crc-sync and delete the file from the `crc-sync-state` volume:
+1. Right before the tag, stop crc-sync and split the Board's non-flight parts (the airspace registry and its edits,
+   the beacon code cursor, each ON_REQ runway end as a REQUIRED release switch) into `efsp-stores.json` and a fresh
+   `flight-world.json`. Flights, Strips, requests and old release requests are not carried (H201's fresh start):
    ```bash
    cd /opt/sourcedcs/infra
    docker compose stop crc-sync
    VOL="$(docker volume ls -q | grep crc-sync-state)"
-   docker run --rm -v "$VOL":/s alpine rm -f /s/efsp-board.json
+   NEW=ghcr.io/niknam3/sourcedcs/crc-sync:sha-<short commit of the release>   # the image main's merge built
+   docker pull "$NEW"
+   docker run --rm -v "$VOL":/app/state "$NEW" node tools/split-board.js /app/state
    ```
-   crc-sync is down from here until the deploy (a few minutes: tell the controllers).
-2. Tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate"). Its deploy recreates crc-sync from the
-   new image, which starts on the empty Board. Never `docker compose up -d` by hand.
-3. If the release fails and the gate holds crc-sync, it stays stopped: `docker compose start crc-sync` brings the old
-   one back on an empty Board, and it writes the file again, so repeat step 1 before the next try.
+   It must be the new image (its `tools/split-board.js` and its shipped facility files). It refuses when either target
+   exists, when `efsp-board.json` is missing, or when an old release mode names a place the facility files do not have;
+   nothing is half written, and the old file is never touched.
+2. Keep the old Board for reference, then delete it:
+   ```bash
+   docker run --rm -v "$VOL":/s alpine sh -c 'cp /s/efsp-board.json /s/efsp-board.json.pre-0177 && rm /s/efsp-board.json'
+   ```
+   (`efsp-board.json.pre-0177` is not read by anything.)
+3. Tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate"). The deploy starts the new crc-sync on
+   the split files. Never `docker compose up -d` by hand. If the gate holds crc-sync, it stays stopped: the old image
+   cannot read the split files, so restore `efsp-board.json.pre-0177` as `efsp-board.json` and delete the two new
+   files before `docker compose start crc-sync`.
+- **Check after the release:** the AIRSPACE panel shows the areas as before, SYRIA-CENTER among them;
+  `state/flight-world.json` exists and its `places` hold `REQUIRED` for each end that was ON REQ; the log shows no
+  start-up refusal. crc-desktop shows no flight strips until the stage-3 client.
 
-The `state/` facility copies above are still checked and fixed by hand. Every runway starts AUTO: nothing changes for
-controllers until departure sets ON REQ, and a field goes back to AUTO by itself when its last release Position leaves
-(H189 (3c)).
+## Adding or removing a Facility, such as an airfield (crc-sync ADR 0172, format ADR 0177)
 
-## Filed plans post by adaptation (crc-sync ADR 0175, v2.6.0): before the deploy
+A Facility is one `efsp-facility-<name>.json` file in the state-model format (`crc-sync/src/facility/schema*.js`;
+DES-STATE-MODEL §6.4). No client release is needed: crc-desktop reads the Facilities, their Positions and roles from
+the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` for an airfield,
+`…-center.json` for a Center).
 
-The OPS card queue is gone: the `filed-plans` Bay view and the `ops-filed` Bay no longer exist, and every field a
-Facility receives plans for (its `planFields`, else its own tower field) needs exactly one file naming `"*"` (shipped:
-the Center). Strict `state/` (ADR 0095) has no migration, so before the release read the running server's `state/`
-(read only):
+- **Adding.** Put the file in the facility directory (`CRCSYNC_EFSP_FACILITY_DIR`, default `state/`, the
+  `crc-sync-state` volume) and run `docker compose restart crc-sync` (it keeps the container, so it is not the
+  recreate the Deploy workflow owns). A file that is not valid stops start-up, with the file and `<key>: <reason>` in
+  the log.
+- **The keys** (all required unless marked optional):
+  - `facility`: the id, upper-case letters, digits and underscores, a letter first (`KONYA`); never `RANGES`.
+    `displayOrder`: a positive integer, unique; a server-only file uses 100 or more.
+  - `positions` (ids unique across every file: prefix them, `KY_LC`), `positionRoles` (every Position, roles of
+    `authority/roles.js`), `sections` (every Position: `outbound`, `inbound`, `transit`, or `{ "outbound": { "groupBy":
+    "runwayEnd" } }`), `create` (who may make a flight by hand; may be `[]`).
+  - `fields` (`{}` for a Center): per ICAO `towered`, `positions` (the Positions working it: every surface owner, and
+    every Position of the file works at least one field), `surface: { movementArea, runways }` (towered only: GC's and
+    LC's halves), `runways: [{ id: "05/23", ends: { "05": End, "23": End } }]`, End = `threshold { lat, lon }`,
+    `headingTrue`, `fafNm` (the FAF's distance from the threshold, or null), `luaw { nightIntersections, notVisible,
+    departurePointVisible }` (towered only; 3-9-4 e-g). The two ends of a runway must face each other (headings within
+    10° of reciprocal, thresholds at least 300 m apart). A field is named by one file only.
+  - `transfers`: the routes inside the Facility, `{ from, to | outside, flow, controlAt?, frequency?, release?, when?,
+    separation? }` (every route is an offer the receiver accepts, H205). At most one `release: true` route per runway
+    owner (its `to` owns the release of that field's ends). A field that takes posted plans needs an `OPS → CD` route
+    when it has OPS.
+  - `outbound` / `inbound`: the halves a route **between** Facilities is made of: `{ "<pos>": { released, frequency } }`
+    for a sender, `{ "<pos>": { controlAt } }` for a receiver. No file names another Facility: the receiver is the owner
+    (with an `inbound` half) of the next jurisdiction area along the track (`efsp-airspaces.json` owns the areas).
+  - `consolidation`: who is offered an unstaffed Position's hat, in order, **this file's Positions only**.
+  - `positionClasses`, `positionLetters`, `positionRadars`; optional `airportSurfacePositions` (must equal the union of
+    the fields' surface owners), `frequencyOwners`, `positionServices`, `singleFrequencyApproach`, `modeCIntruder`,
+    `planFields` (absent: every towered field), `planPostLeadMin`, `planPurgeMin`.
+- **Across files** start-up refuses: one id, `displayOrder` or Position id in two files; one field or frequency owner
+  in two files; an `outside` agency spelled like a Position; a plan field received by two files, or no `"*"` catch-all
+  (shipped: the Center) when any file receives a field; a towered plan field with no posting target or two (the one OPS
+  working it, else the one CD).
+- **Its airspace.** A Position that should receive handoffs from another Facility needs a JURISDICTION area it owns in
+  `efsp-airspaces.json` and an `inbound` half. A `state/efsp-airspaces.json` copy replaces the shipped list whole, so it
+  must carry the Incirlik areas and SYRIA-CENTER too; areas never overlap (ADR 0125).
+- **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together; a directory copy
+  replaces only the shipped file of the same name.
+  - A Facility whose file is only in the facility directory: delete the file and run `docker compose restart
+    crc-sync`. If it had fields, start-up then stops ("place <id> is not in any facility file"): the places of
+    `state/flight-world.json` keep its fields, runways and ends. There is no tool to drop a place yet: with crc-sync
+    stopped, remove those places from the file's `places` by hand, then start it (named in the stage-3 handoff).
+  - Deleting a directory copy of a shipped file does not remove that Facility: the shipped file comes back.
+  - A shipped Facility goes only with a release that removes its file from `config/`.
 
-```bash
-cd /opt/sourcedcs/infra
-docker compose exec -T crc-sync ls /app/state                                  # any efsp-facility-*.json copies?
-docker compose exec -T crc-sync sh -c 'grep -l "filed-plans\|ops-filed" /app/state/efsp-facility-*.json 2>/dev/null'
-docker compose exec -T crc-sync sh -c 'grep -H "planFields" /app/state/efsp-facility-*.json 2>/dev/null'
-docker compose exec -T crc-sync sh -c 'grep -c "\"bayId\":\"ops-filed\"" /app/state/efsp-board.json'
-```
+## Carriers and tactical Facilities (off, H204)
 
-Start-up stops, naming the file, on each of these:
-- **a facility copy in `state/` with a `view: "filed-plans"` Bay or the `ops-filed` Bay** (for example a
-  `state/efsp-facility-incirlik.json` copied before this release): delete the copy (the shipped file applies) or
-  remove the Bay;
-- **a facility copy that breaks the `"*"` coverage:** a field named by two files, two files naming `"*"`, or no `"*"`
-  at all (a `state/efsp-facility-center.json` copy without `"planFields": ["*"]` replaces the shipped one and loses
-  the catch-all): delete the copy, or give it the shipped `planFields`;
-- **a Strip in the `ops-filed` Bay in `efsp-board.json`** (the last command prints more than `0`): stop crc-sync and
-  delete `state/efsp-board.json` as in "Departure releases" above (steps 1 to 3), then tag.
+Carrier and tactical are off since the state-model switch-over (ADR 0177, H204): their facility files, the carrier
+store and tick, the hull circle and the ATO import are gone, and come back as their own machines on the flight record
+(carrier first). `efsp-carriers.json` is no longer read. Until then there is nothing to add.
 
-Nothing else is needed: plans already filed on the website for a Facility's own tower field post at the next tick
-once their window is open (45 min before the proposed time, real-world UTC), and a plan more than 2 h past its time is
-never posted. Plans from any other field (the Center's `"*"` included) are routed but post nothing until pickups
-(DES-V26 §4) are built.
+## Departure releases (crc-sync ADR 0174, on the state model)
+
+The release switch is a place fact of each runway end (`releaseSwitch`: AUTO or REQUIRED), kept in
+`state/flight-world.json`, typed `RQD` / `AUTO` on the end by its release owner (the `to` of the field's
+`release: true` route, H202). At the switch-over `tools/split-board.js` carries every ON_REQ end as REQUIRED ("State-model
+switch-over" above); nothing else is needed. An end goes back to AUTO by itself when its release owner is unstaffed
+past the 15 s sign-on grace (H189, H190). The old checks of this section (Strips in HELD or PUSHBACK,
+`CLEARANCE_VOID_TIME`, `standingReleases` in a facility copy) went with the Board: a facility copy with
+`standingReleases` is an old-format file and stops start-up.
+
+## Filed plans post by adaptation (crc-sync ADR 0175, on the state model)
+
+Filed DD1801 plans post as flight records (`src/flight-runtime/plans/`, H263): an I or Y plan (never Z, never V) for a
+Facility's own towered field becomes, inside its window (45 min before the proposed time, real-world UTC, until
+`planPurgeMin` past it), a flight HELD by the field's OPS, else its CD, with a minted beacon code. The plan's status
+goes back to the SOT (`active`, `closed`, `cancelled`, `purged`) from the outbox in `state/flight-world.json` (ADR 0169,
+amendment 2026-12-08). Every field a Facility receives plans for (its `planFields`, else every towered field) needs
+exactly one file naming `"*"` (shipped: the Center), checked at start-up. Plans from any other field are routed but
+post nothing until pickups (DES-V26 §4) are built. The OPS card queue (`filed-plans` view, `ops-filed` Bay) went with
+the old format: a copy that still has a Bay is an old-format file and stops start-up. After a restart nothing posts or
+purges until the SOT answers.
 
 ## crc-desktop 2.2.0 — the built-in radio (ADRs 0157–0159): before the deploy
 

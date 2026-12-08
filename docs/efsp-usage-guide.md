@@ -1,5 +1,9 @@
 # EFSP usage guide
 
+> **Old model (2026-12-08).** The Board, Strips, Bays, NLA and the FLIGHT STRIPS panel this file describes were cut in
+> state-model stage 2 (ADR 0177, H232): crc-sync runs flight records, and the new client is stage 3
+> (`docs/wip/STATE-MODEL-S3-HANDOFF.md`). Read it as history; the airspace, frequency and sign-on parts still hold.
+
 A working reference for the Electronic Flight Strip Panel — what's built, how to drive it, and what every field on a Strip/flight data is for. Kept current as the panel grows; see `docs/adr/` for the reasoning behind any of this, and `EFSPImplementationGuide.md` for the spec it implements.
 
 ## 1. Status right now

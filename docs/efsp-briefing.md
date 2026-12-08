@@ -1,5 +1,9 @@
 # EFSP — relief briefing for whoever picks up EFSP work next
 
+> **Old model (2026-12-08).** The Board, Strips, Bays, NLA and the FLIGHT STRIPS panel this file describes were cut in
+> state-model stage 2 (ADR 0177, H232): crc-sync runs flight records, and the new client is stage 3
+> (`docs/wip/STATE-MODEL-S3-HANDOFF.md`). Read it as history; the airspace, frequency and sign-on parts still hold.
+
 Entry point for the next agent or session. Read this, then the part of `EFSPImplementationGuide.md`
 your work names, then write a plan before writing code. This is a handoff, not a build order.
 

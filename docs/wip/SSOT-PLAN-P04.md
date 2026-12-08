@@ -139,7 +139,7 @@ P04 design fully before any task.
     and `id`.
   - `{op: 'delete', id}`: `id` is a positive integer.
 - **`apply`:**
-  - `file`: a duplicate `aircraftId` throws `DomainRefusal(409, 'An active flight plan already exists for callsign <cs> (FPL-<id>). Delete it before filing a new one.')`.
+  - `file`: a duplicate `aircraftId` throws `DomainRefusal(409, 'An active flight plan already exists for callsign <cs> (FPL-<id>). Delete it before filing a new one.')`. (Since 2026-12-08 the text is "An open flight plan (<status>) already exists ...", one *open* plan per callsign: ADR 0169, amendment 2026-12-08.)
     Otherwise it returns `{payload: {op, id}, result: {id}}`.
   - `delete`: an unknown id throws 404 `'Flight plan not found'`.
 - **`read`:** `OK` with every record ordered by id, `asOf` now.

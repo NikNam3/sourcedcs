@@ -1,8 +1,10 @@
 # DES-STATE-MODEL: flight strips as FAA facts (ATC)
 
-Status: **approved by the human 2026-12-06; stage 1 built (sm-s1)** 2026-12-07, ADR 0177. Rulings **H193–H213**,
-and the build's **H214–H231** folded in below (`docs/parallel/decisions.md`). ATC only; carrier and tactical get their
-own machines later and reuse the mechanisms of §5.3–§5.8. Cites corrected during the build are listed in §13.
+Status: **approved by the human 2026-12-06; stage 1 built (sm-s1)** 2026-12-07; **stage 2 built (sm-s2)** 2026-12-08:
+crc-sync runs the model and the old one is cut, server and client (ADR 0177 "Stage 2 as built"). Rulings
+**H193–H213**, stage 1's **H214–H231** and stage 2's **H232–H270** folded in below (`docs/parallel/decisions.md`).
+ATC only; carrier and tactical get their own machines later and reuse the mechanisms of §5.3–§5.8. Cites corrected
+during the builds are listed in §13. Stage 3 starts from `STATE-MODEL-S3-HANDOFF.md`.
 
 Inputs: `STATE-MODEL-HANDOFF.md` (why), `STATE-MODEL-SURVEY.md` (today's `state`, file:line),
 `STATE-MODEL-RESEARCH.md` (FAA facts; its citation errors are fixed here, see `state-model-audit/faa.md` C9), the four
@@ -161,8 +163,9 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 
 **speed** — NONE · ASSIGNED
 - Value: speed or Mach, "or greater/less" (5-7). Cancelled by an approach clearance or climb/descend via unless
-  restated (5-7-1) → fan-out; "resume normal speed" / "delete speed restrictions" (5-7-4). Not inside 5 NM of the
-  threshold / FAF rules (5-7-1 d) → refusal.
+  restated (5-7-1 e) → fan-out; "resume normal speed" / "delete speed restrictions" (5-7-4). Not inside the FAF or
+  5 NM from the threshold, whichever is closer (5-7-1 c 4), and not in a holding pattern (5-7-1 c 3) → refusal (H247);
+  at or above FL390 without the pilot's consent (c 1) and on a high-altitude approach (c 2) deferred.
 
 **surface** — PARKED · TAXIING · HOLDING SHORT · LINE UP AND WAIT · CLEARED FOR TAKEOFF · AIRBORNE · CLEARED TO LAND · LANDED
 - Values: runway end, intersection (3-9-4 h/i, 3-1-4 b), taxi route and hold-short points (3-7-2), landing type
@@ -284,7 +287,7 @@ never in the parser or the client:
 |---|---|
 | bare "maintain" altitude | vertical CLIMB/DESCEND VIA → ASSIGNED (4-3-2 e) |
 | heading off a SID | lateral → VECTORED, SID cancelled (4-3-2 c 1 a) |
-| approach clearance; climb/descend via | speed → NONE unless restated (5-7-1) |
+| approach clearance; climb/descend via | speed → NONE unless restated (5-7-1 e) |
 | reaches the overhead's initial | rules IFR → VFR, plan CLOSED/CANCELLED (3-10-12 d) |
 | landing; change to advisory frequency | radarId TERMINATED, vfrService NONE (5-1-9 b) |
 | touchdown / stop / threshold | arrival becomes a departure (3-8-2); pattern DEPARTING after a T&G |
@@ -510,6 +513,11 @@ italic) · HUNG ordnance, GEAR.
   fields; satellite fields become possible).
 - Start-up refuses a route naming an unknown Position, trigger, fix or `when`, a Position without a section, and a
   field without a runway owner.
+- **As built (stage 2, H238):** the `airspace` key is dropped (area owners live only in `efsp-airspaces.json`); the
+  `surface` owners move into each field under `fields` (towered only), with `positions` (who works the field), its
+  runways and their ends (threshold, true heading, `fafNm`, LUAW rules); `create` names who may make a flight; a fix is
+  checked for shape only at start-up (H267). The schema is `crc-sync/src/facility/schema*.js`; the shipped files are
+  Incirlik and the Center; RUNBOOK "Adding or removing a Facility".
 
 ### 6.4b Special use airspace (H208, `state-model-audit/sua.md`)
 
@@ -531,7 +539,8 @@ italic) · HUNG ordnance, GEAR.
 
 Receivers between Facilities need an area for every Position that receives from another Facility. The openAIP round
 (Center areas per FIR, FL limits, outside = Class G) delivers them; until then the shipped files carry hand-drawn
-areas for Incirlik AP and the Center. A handoff with no receiver says so on the strip.
+areas for Incirlik AP and the Center (SYRIA-CENTER, H266). Outside every area is Class G, nobody's: the fallback
+Facility is gone. A handoff with no receiver says so on the strip.
 
 An area may be **anchored to a place** (§5.10) and move with it: the carrier's area follows the live hull and is
 nowhere while the hull is not found. A moving area wins over static ones; static areas never overlap (ADR 0125,
@@ -550,8 +559,10 @@ H142, H144, kept by H212). The openAIP round keeps both rules.
 
 ## 8. Module layout
 
-Stage 1 as built is listed in ADR 0177 ("Module layout"): `effects/` and `engine/` are folders, `scenario/` is
-new, and `options.js`, `sections.js`, `receivers.js`, `alerts/`, `store/` and `wire/` come in stages 2–4.
+Stages 1 and 2 as built are listed in ADR 0177 ("Module layout", "Stage 2 as built"): `effects/` and `engine/` are
+folders, `scenario/` is new, `options*.js`, `sections.js`, `visibility.js`, `receivers.js` and `world-reads.js` are
+in `src/flight/`, and the store, the lookups, the world feed, the plan link and the wire are the impure
+`src/flight-runtime/` (not `src/flight/store/` and `wire/` as sketched below). `alerts/` comes in stage 4.
 
 **crc-sync** (new `src/flight/`, replacing most of `src/efsp/`):
 
@@ -641,24 +652,32 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
 - Which world events the server can see today (SRS check-in, datalink pilot requests, "initial") and which are typed.
 - How option diffs are keyed on the wire.
 - The order of stages (§12).
+- Words added in stage 2 (H246, H248, H253; `local`): `CW <POS>…` (the coordination attestation, trailing),
+  `@<ICAO>` (the field on a field kind), `XVS`, `XFLW`, `XPART <AREA> LEFT|RCL` (relation ends), `RQD`, `AUTO` (release
+  switch), `OPEN`, `CLSD`, `WORKS`, `INSP` (runway status).
 
-## 12. Stages (proposal)
+## 12. Stages
 
+Renumbered by the human's rulings for stage 2 (H232, H236: no coexistence, so the cut moved into stage 2).
 1. **Machines**: `facts/`, `effects`, `requests`, `relations`, `authority`, `grammar`, pure, with FAA-cited tests.
-   **Built** on `sm-s1` (ADR 0177); next: `STATE-MODEL-S2-HANDOFF.md`.
-2. **Store and wire**: flight/relation/request stores, history, versions, options, the new frames; facility file format
-   and the rewritten shipped files.
-3. **Client**: generic strip, command line, sections, request chip.
-4. **Alerts and add-ons** moved onto facts (conformance, CA/MCI, airspace entry, posting, release, PAR, SFA, stereo
-   routes, time chains).
-5. **Cut** the old model; full suites, freeze goldens re-recorded, soak, Playwright.
+   **Built** on `sm-s1` (ADR 0177).
+2. **Model and cut**: the flight store, history, versions, options, the real lookups, the world feed, plan posting
+   and the SOT plan status, the new wire family, the facility file format and the rewritten shipped files; the old
+   model removed from crc-sync and crc-desktop, the soak and freeze harnesses with it. **Built** on `sm-s2`
+   (ADR 0177); next: `STATE-MODEL-S3-HANDOFF.md`.
+3. **Client**: generic strip, command line, sections, request chip, on the flight wire.
+4. **Alerts and add-ons** moved onto facts (conformance, CA/MCI exemptions, airspace entry, SFA, PAR, metrics, traffic
+   counts, alert scramble, time chains, the runway-status extras, stereo routes, SUA places), what the human's 1A
+   (H234) cut.
+5. **Release readiness**: the soak and the freeze goldens rebuilt on the new wire (the freeze from the scenario
+   format), Playwright, full suites, the prod `state/` checks.
 6. **Piece 1b** (pickups) on the new model; then v2.6.0.
 
 Each stage gets one review mid-way and one at the end (memory `feedback_small_jobs_two_reviews`).
 
-## 13. Cites corrected during the stage-1 build
+## 13. Cites corrected during the builds
 
-Read on faa.gov with plain `curl`, 2026-12-06 (task reports in the stage-1 ledger):
+Stage 1 (read on faa.gov with plain `curl`, 2026-12-06; task reports in the stage-1 ledger):
 - Headings: **5-6-1, 5-6-2** (vectoring). 4-2-7 is ALTRV CLEARANCE.
 - Go-around: **P/CG GO AROUND** and **3-8-1** (GO AROUND phraseology). AIM 4-3-23 is the option approach.
 - Radar service terminated: **7110.65 5-1-9** a, b. Section 5-1 ends at 5-1-9; there is no 5-1-13 (AIM 5-1-13, the
@@ -671,3 +690,11 @@ Read on faa.gov with plain `curl`, 2026-12-06 (task reports in the stage-1 ledge
   **d** EDCT, **e** call for release, **f** clearance void times (f note: the void does not cancel the clearance or plan).
 - VFR climb/descent: **7-1-2 a**, not in Class A (7-1-1). Frequency regained: **10-4-4**. Radar regained by
   re-correlation: `local`.
+
+Stage 2 (read on faa.gov with plain `curl`, 2026-12-07):
+- Speed adjustments: the "do not assign" list is **5-7-1 c** (c 1 at or above FL390, c 2 a high-altitude approach,
+  **c 3** holding, **c 4** inside the FAF or 5 NM from the threshold, whichever is closer); approach clearances cancel
+  speeds, **5-7-1 e** (5-7-1 d is "restate speeds at the approach clearance"). Stage 1 cited "5-7-1 d" for the 5 NM rule.
+- LUAW: the departure point not visible **3-9-4 e**, night intersection LUAW by facility directive **3-9-4 f**, an
+  intersection not visible **3-9-4 g**.
+- Class A: 18,000 ft MSL to and including FL600, **14 CFR 71.33 (a)** (eCFR).

@@ -97,6 +97,9 @@ Code that asks "is this the carrier/tactical/center Facility" asks a property in
 holds (`hasRole(facilityId, ROLES.CV_MARSHAL)`), or a facility-file key where no role answers it. The airspace
 jurisdiction fallback (`CENTER`) becomes a key in the airspace config naming the fallback Facility. Builder decides per
 site which of the two; no Facility id literal survives in `src/efsp/**` or `panels/efsp/**`.
+*Superseded in part (2026-12-08, ADR 0177 stage 2, H266): the fallback Facility is gone. Outside every jurisdiction
+area is nobody's (Class G); `fallbackFacility` in `efsp-airspaces.json` stops start-up, and the Center's airspace is
+the drawn area SYRIA-CENTER.*
 
 ### 4.3a N carrier and N tactical Facilities (the human's ruling 2026-11-29, 2a)
 The code under the literals assumes one instance; it becomes per Facility:

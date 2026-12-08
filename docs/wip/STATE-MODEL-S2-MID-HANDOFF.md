@@ -1,5 +1,7 @@
 # State model stage 2: handoff at the mid-way review (2026-12-07)
 
+> **Superseded (2026-12-08) by `STATE-MODEL-S3-HANDOFF.md`**: stage 2 is built; start there.
+
 Start here when the human says to continue. Plan: `docs/wip/STATE-MODEL-PLAN-S2.md`. Worktree
 `/home/nklx/dev/personal/sourcedcs-sm2`, branch `sm-s2` at `0d2653f8` (nothing pushed, nothing merged to main). Lane
 worktrees `../sourcedcs-sm2-{a,b,c,d}` (branches `sm-s2-{a..d}`), all merged into sm-s2 and idle; fast-forward a lane
