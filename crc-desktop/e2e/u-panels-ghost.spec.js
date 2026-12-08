@@ -109,7 +109,7 @@ for (const [name, seed] of CASES) {
   });
 }
 
-// Every legacy panel, not just PANELS: a removed panel saved beside the Strip panel, Settings and Airport.
+// Every legacy panel, not just PANELS: removed panels (calls, and the FLIGHT STRIPS panel, Task 17) saved beside Settings and Airport.
 test('no legacy panel paints outside the dock after a failed layout restore', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   const left = { type: 'leaf', data: { views: ['track', 'efsp', 'airport', 'radars', 'calls'], activeView: 'efsp', id: '2' }, size: 500 };
@@ -135,12 +135,12 @@ test('no legacy panel paints outside the dock after a failed layout restore', as
 // one must show it, not an empty tab.
 test('a restored background tab shows its panel when selected', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
-  const left = { type: 'leaf', data: { views: ['track', 'efsp', 'metrics', 'radars'], activeView: 'track', id: '2' }, size: 500 };
+  const left = { type: 'leaf', data: { views: ['track', 'airspace', 'frequencies', 'radars'], activeView: 'track', id: '2' }, size: 500 };
   const map = { type: 'leaf', data: { views: ['map', 'settings'], activeView: 'map', id: '1' }, size: 900 };
   const seed = layout(left, map);
   seed.panels = { map: PANELS.map, track: PANELS.track, radars: PANELS.radars, radio2: PANELS.radio2,
-    efsp: { id: 'efsp', contentComponent: 'efsp', title: 'STRIPS' },
-    metrics: { id: 'metrics', contentComponent: 'metrics', title: 'METRICS' },
+    airspace: { id: 'airspace', contentComponent: 'airspace', title: 'AIRSPACE' },
+    frequencies: { id: 'frequencies', contentComponent: 'frequencies', title: 'FREQUENCIES' },
     settings: { id: 'settings', contentComponent: 'settings', title: 'SETTINGS' } };
   await page.addInitScript(([s, token]) => {
     localStorage.setItem('crc-desktop-sync-token', token);
@@ -149,7 +149,7 @@ test('a restored background tab shows its panel when selected', async ({ page })
   await page.goto('/');
   await installAppModules(page);
   await page.waitForFunction(() => crc.dock.dock !== null);
-  for (const [id, domId] of [['efsp', 'efsp-panel'], ['metrics', 'metrics-panel'], ['radars', 'radars-panel'], ['settings', 'settings-panel']]) {
+  for (const [id, domId] of [['airspace', 'airspace-panel'], ['frequencies', 'frequency-panel'], ['radars', 'radars-panel'], ['settings', 'settings-panel']]) {
     expect(await page.evaluate((p) => !!crc.dock.dock.api.getPanel(p), id), `${id} restored`).toBe(true);
     await page.evaluate((p) => crc.dock.dock.api.getPanel(p).api.setActive(), id);
     await expect(page.locator(`#${domId}`), `${id} shows when its tab is selected`).toBeVisible();

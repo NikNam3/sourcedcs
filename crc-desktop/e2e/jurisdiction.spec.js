@@ -1,7 +1,7 @@
 'use strict';
 
 /* The airspaces panel's JURISDICTION section (crc-sync docs/adr/0125) against the REAL crc-sync: the shipped Syria areas
- * (the LTAG control zone, the Incirlik RAPCON, the CVN-72 carrier area) are listed; AP edits RAPCON's ceiling and the server
+ * (the LTAG control zone, the Incirlik RAPCON, the Center area SYRIA-CENTER) are listed; AP edits RAPCON's ceiling and the server
  * acks it; a Position without the right has no Edit and is refused by the server when it sends one anyway. The overlap
  * refusal: the shipped areas cannot be made to overlap from the panel (RAPCON excludes the control zone, the carrier may
  * overlap anything, and no Position creates a jurisdiction area), so that test injects crc-sync's refusal into the form's own
@@ -37,7 +37,7 @@ const area = (page, id) => page.locator(`.jurisdiction-card[data-jurisdiction-id
 const lastAck = (page) => page.evaluate(() => window.__acks[window.__acks.length - 1] || null);
 const record = (page, id) => page.evaluate((i) => crc.state.getEfspAirspace(i), id);
 
-test('the panel lists the tower, RAPCON and carrier areas in their own section, not as airspace cards', async ({ page }) => {
+test('the panel lists the tower, RAPCON and Center areas in their own section, not as airspace cards', async ({ page }) => {
   const errors = await open(page, { signedOn: ['AP'] });
   const section = page.locator('[data-testid="jurisdiction-section"]');
   await expect(section).toBeVisible();
@@ -48,7 +48,7 @@ test('the panel lists the tower, RAPCON and carrier areas in their own section, 
   await expect(area(page, 'LTAG-CZ')).toContainText('SFC–3000');
   await expect(area(page, 'LTAG-RAPCON')).toContainText('AP, PAR');
   await expect(area(page, 'LTAG-RAPCON')).toContainText('Excludes LTAG-CZ');
-  await expect(area(page, 'CVN-72-CCA')).toContainText('on the hull CVN-72 (follows the ship)');
+  await expect(area(page, 'SYRIA-CENTER')).toBeVisible();
   await expect(page.locator('.airspace-card[data-airspace-id="LTAG-RAPCON"]'), 'not an ordinary card').toHaveCount(0);
   expect(errors.filter(e => !/MapTiler|403|tile|glyph|Failed to load resource/i.test(e))).toEqual([]);
 });
@@ -73,11 +73,11 @@ test('AP edits RAPCON\'s ceiling: crc-sync acks it and the registry holds the ne
 
 test('a Position without the right has no Edit, and crc-sync refuses the edit when sent anyway', async ({ page }) => {
   await open(page, { signedOn: ['LC'] });
-  // LC edits its own control zone, not RAPCON (AP's) nor the carrier area.
+  // LC edits its own control zone, not RAPCON (AP's) nor the Center area (CTR's).
   await expect(area(page, 'LTAG-CZ').locator('.jurisdiction-edit-btn')).toBeEnabled();
   await expect(area(page, 'LTAG-RAPCON').locator('.jurisdiction-edit-btn')).toBeDisabled();
   await expect(area(page, 'LTAG-RAPCON')).toContainText('Edited by AP');
-  await expect(area(page, 'CVN-72-CCA').locator('.jurisdiction-edit-btn')).toBeDisabled();
+  await expect(area(page, 'SYRIA-CENTER').locator('.jurisdiction-edit-btn')).toBeDisabled();
   const r = await record(page, 'LTAG-RAPCON');
   await page.evaluate(([rev, defRev]) => crc.ws.sendEfspAirspaceMutation('LC', 'LTAG-RAPCON', rev, { kind: 'EditAirspace', patch: { altUpperFt: 20000 } }, { baseDefRev: defRev }), [r.rev, r.defRev]);
   await expect.poll(() => lastAck(page).then(a => a && a.ok === false && a.reason)).toBe('PERMISSION_DENIED');
@@ -110,8 +110,7 @@ test('the map draws a jurisdiction area as a thin grey outline once its kind is 
   await page.evaluate(() => crc.airspaceLayer.refreshAirspaceLayers());
   expect(await ids()).toEqual([]);
   await page.evaluate(() => { const m = crc.airspaceLayer.currentMenu(); m.kinds.JURISDICTION = true; crc.airspaceLayer.applyMenu(m); });
-  // The carrier circle is not drawn: the fake DCS has no ship, so the hull is not found.
-  await expect.poll(async () => (await ids()).sort()).toEqual(['LTAG-CZ', 'LTAG-RAPCON']);
+  await expect.poll(async () => (await ids()).sort()).toEqual(['LTAG-CZ', 'LTAG-RAPCON', 'SYRIA-CENTER']);
   const props = await page.evaluate(() => crc.airspaceLayer.lastAirspaceFeatures().outlines.features.find(f => f.properties.id === 'LTAG-CZ').properties);
   expect(props).toMatchObject({ thin: true, dashed: false });
 });

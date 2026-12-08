@@ -91,15 +91,8 @@ function syncEnv(stateDir, port) {
     // re-asked for every failed tile on each coverage tick, against the real account's quota.
     CRCSYNC_MAPTILER_KEY: '',
     CRCSYNC_MAPTILER_CLIENT_KEY: '',
-    // WP8's durable files (crc-sync docs/adr/0065). Without these a run writes metrics into the worktree's crc-sync/state/ and
-    // reads old buckets back on the next run (L15, T11). The instrumentation config is read-only, so it points at a copy of
-    // the shipped default, never at a stale state/ override.
-    CRCSYNC_EFSP_METRICS_PATH: stateFile('efsp-metrics.json'),
-    CRCSYNC_EFSP_TRAFFIC_COUNT_PATH: stateFile('efsp-traffic-count.jsonl'),
+    // The instrumentation config is read-only, so it points at a copy of the shipped default, never at a stale state/ override.
     CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: stateFile('efsp-instrumentation.json'),
-    // The NLA double-tap guard off (crc-sync docs/adr/0096): a spec that presses twice must not depend on how fast crc-sync
-    // received the first. e2e/nla-guard.spec.js turns a guard back on for itself through the test hook.
-    CRCSYNC_NLA_GUARD_MS: '0',
     // No DCS, no SRS. Both clients retry forever and neither blocks the EFSP subsystem, so a closed port keeps the run hermetic
     // and fails fast instead of hanging on a real host. crc-sync reads CRCSYNC_* first and the unprefixed names second
     // (grpc-client.js / srs-client.js), and dotenv never overrides a key already set, so both are set here: a CRCSYNC_* key
@@ -152,7 +145,7 @@ function seedAirspaces(stateDir) {
 
 /**
  * Fills a state directory the way the first boot needs it. `stereo` is a file, or 'none' for an empty table
- * (E2E_STEREO_ROUTES in playwright.config.js; the default is the two-route fixture l16-picker-and-times.spec.js picks from).
+ * (E2E_STEREO_ROUTES in playwright.config.js; the default is the two-route fixture).
  * `facilities`: the facility files to start with, default facilityFixtures() (E2E_FACILITY_FIXTURES).
  */
 function seedState(stateDir, { stereo = STEREO_FIXTURE, facilities } = {}) {

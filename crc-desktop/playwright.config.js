@@ -54,11 +54,11 @@ if (OWNS_STATE_DIR) process.env.E2E_STATE_DIR_OWNER = String(process.pid);
 const STATE_DIR = process.env.E2E_STATE_DIR;
 
 const syncEnv = harness.syncEnv(STATE_DIR, CRC_SYNC_PORT);
-// The two-route stereo table (crc-sync's docs/adr/0073) l16-picker-and-times.spec.js picks from. The harness installs it itself so
+// The two-route stereo table (crc-sync's docs/adr/0073). The harness installs it itself so
 // a plain `npx playwright test` needs no environment; E2E_STEREO_ROUTES=<file> substitutes another table, and
 // E2E_STEREO_ROUTES=none starts with an empty one (P5, T11).
 // E2E_FACILITY_FIXTURES=<dir> (relative to crc-desktop) adds that directory's facility files to the shipped ones, at the
-// first boot and after every reset (e2e/fixtures/facilities: KONYA, for two-towers.spec.js); unset, the run has the
+// first boot and after every reset (e2e/fixtures/facilities: KONYA); unset, the run has the
 // shipped Facilities only.
 if (OWNS_STATE_DIR) harness.seedState(STATE_DIR, { stereo: process.env.E2E_STEREO_ROUTES || undefined });
 const FIXTURE_ENV = process.env.E2E_FACILITY_FIXTURES ? { E2E_FACILITY_FIXTURES: process.env.E2E_FACILITY_FIXTURES } : {};

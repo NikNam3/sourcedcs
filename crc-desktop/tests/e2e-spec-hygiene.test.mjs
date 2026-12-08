@@ -14,7 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const E2E = path.join(__dirname, '..', 'e2e');
 const specs = fs.readdirSync(E2E).filter((f) => f.endsWith('.spec.js'));
 
-test('there are specs to check', () => assert.ok(specs.length > 20));
+test('there are specs to check', () => assert.ok(specs.length >= 10)); // 14 since Task 17 deleted the EFSP strip specs (ruling 2A)
 
 for (const f of specs) {
   test(`${f} requires ./helpers/test and not @playwright/test`, () => {
@@ -59,9 +59,8 @@ test('no spec reaches a <select> by the bare tag', () => {
   assert.deepEqual(bad, [], 'name the select by getByTestId(...) or a class selector');
 });
 
-// ARCH-W 5.3 item 3: a sleep is a guess about load. Wait on a signal (helpers/app.js: settle, frames, serverTicks,
-// lapseNlaGuard, or an expect.poll on the store). The one left is a server wall-clock grace with no signal to poll.
-const SLEEPS_ALLOWED = { 'signon-reconnect.spec.js': 1 };
+// ARCH-W 5.3 item 3: a sleep is a guess about load. Wait on a signal (an expect.poll on the store, a waitForFunction).
+const SLEEPS_ALLOWED = {};
 test('waitForTimeout is not used outside the documented exceptions', () => {
   const found = {};
   for (const f of [...specs, 'helpers/app.js', 'helpers/test.js']) {

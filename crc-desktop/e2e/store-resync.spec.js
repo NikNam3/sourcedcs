@@ -10,7 +10,7 @@ const { openPanel } = require('./helpers/app');
 
 test.describe.configure({ timeout: 60000 });
 
-const KEYS = ['airspaces', 'correlations', 'marsa', 'runwayStatuses', 'carriers'];
+const KEYS = ['airspaces']; // the one synced store left (crc-sync stores.js STORE_SYNC)
 
 test('every store heals from one slice when its lifetime changes, without a reconnect or a snapshot', async ({ page }) => {
   const sent = [];
