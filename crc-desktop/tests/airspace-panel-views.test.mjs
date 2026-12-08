@@ -64,16 +64,15 @@ test('Delete: the blockers and what clears each (mockup scene 6)', () => {
   assert.deepEqual(deleteBlockers(rec('RETURNED', {}, { kind: 'ROUTE' }), flights, { zulu }), [], 'a route is never blocked by flights');
 });
 
-test('the menu reasons: Owned by APP for TAC_C2 and for another Facility, sign-on for nothing, the first blocker for Delete', () => {
-  const app = rec('RETURNED', {}, { usingPositionId: null, usingFacilityId: 'TACTICAL' });
-  assert.equal(editReason(app, ['TAC_C2']), 'Owned by AP');
+test('the menu reasons: Owned by AP for the using agency and for another Facility, sign-on for nothing, the first blocker for Delete', () => {
+  const app = rec('RETURNED', {}, { usingPositionId: null, usingFacilityId: 'CENTER' });
   assert.equal(editReason(app, ['CTR']), 'Owned by AP');
   assert.equal(editReason(app, []), 'Sign on to a Position to edit');
   assert.equal(editReason(app, ['AP']), null);
   assert.equal(editReason(app, ['OPS']), 'Owned by AP', 'OPS defines nothing (crc-sync docs/adr/0119)');
   assert.equal(deleteReason(app, ['AP'], []), null);
   assert.equal(deleteReason(rec('ACTIVE'), ['AP'], []), 'State is ACTIVE');
-  assert.equal(deleteReason(app, ['TAC_C2'], []), 'Owned by AP');
+  assert.equal(deleteReason(app, ['CTR'], []), 'Owned by AP');
   assert.equal(editReason(rec(), ['RNG1']), null, 'a range edits its control frequency');
   assert.equal(deleteReason(rec(), ['RNG1'], []), 'Owned by AP');
 });
@@ -83,28 +82,28 @@ const kinds = (a, signedOn) => airspaceActionsFor(a, signedOn).map(x => `${x.kin
 test('ROUTE: Confirm instead of Approve (no request needed), Delay instead of Deny', () => {
   const route = (state, extra = {}) => rec(state, extra, { kind: 'ROUTE', type: 'IR', usingPositionId: null, controllingFacilityId: 'CENTER', controllingPositionId: 'CTR' });
   assert.deepEqual(kinds(route('SCHEDULED'), ['CTR']), ['ApproveActivation:Confirm', 'ReturnAirspace:Cancel']);
-  const pending = route('SCHEDULED', { pendingRequest: { requestedPositionId: 'TAC_C2' } });
+  const pending = route('SCHEDULED', { pendingRequest: { requestedPositionId: 'OPS' } });
   assert.deepEqual(kinds(pending, ['CTR']), ['ApproveActivation:Confirm', 'DelayActivation:Delay', 'ReturnAirspace:Cancel']);
   assert.equal(kinds(pending, ['CTR']).some(k => k.startsWith('DenyActivation')), false);
 });
 
-test('a using Facility: TAC_C2 schedules, requests and releases; the controlling Position approves only on a request', () => {
-  const d = { usingPositionId: null, usingFacilityId: 'TACTICAL' };
-  assert.deepEqual(kinds(rec('RETURNED', {}, d), ['TAC_C2']), ['ScheduleAirspace:Schedule']);
-  assert.deepEqual(kinds(rec('SCHEDULED', {}, d), ['TAC_C2']), ['RequestActivation:Request activation']);
-  assert.deepEqual(kinds(rec('ACTIVE', {}, d), ['TAC_C2']), ['ReleaseAirspace:Release']);
-  assert.deepEqual(kinds(rec('SCHEDULED', {}, d), ['AP']), ['ReturnAirspace:Cancel'], 'no request yet: nothing to approve');
-  assert.deepEqual(kinds(rec('SCHEDULED', { pendingRequest: { requestedPositionId: 'TAC_C2' } }, d), ['AP']).sort(), ['ApproveActivation:Approve activation', 'DenyActivation:Deny', 'ReturnAirspace:Cancel']);
-  assert.deepEqual(kinds(rec('RETURNED', {}, d), ['GCI']), [], 'only a Position with the use capability acts for the using Facility');
+test('a using Facility: OPS schedules, requests and releases; the controlling Position approves only on a request (crc-sync docs/adr/0119)', () => {
+  const d = { usingPositionId: null, usingFacilityId: 'INCIRLIK', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR' };
+  assert.deepEqual(kinds(rec('RETURNED', {}, d), ['OPS']), ['ScheduleAirspace:Schedule']);
+  assert.deepEqual(kinds(rec('SCHEDULED', {}, d), ['OPS']), ['RequestActivation:Request activation']);
+  assert.deepEqual(kinds(rec('ACTIVE', {}, d), ['OPS']), ['ReleaseAirspace:Release']);
+  assert.deepEqual(kinds(rec('SCHEDULED', {}, d), ['CTR']), ['ReturnAirspace:Cancel'], 'no request yet: nothing to approve');
+  assert.deepEqual(kinds(rec('SCHEDULED', { pendingRequest: { requestedPositionId: 'OPS' } }, d), ['CTR']).sort(), ['ApproveActivation:Approve activation', 'DenyActivation:Deny', 'ReturnAirspace:Cancel']);
+  assert.deepEqual(kinds(rec('RETURNED', {}, d), ['GC']), [], 'only a Position with the use capability acts for the using Facility');
 });
 
 test('Mine shows what a signed-on Position controls or acts for; signed on to nothing shows everything', () => {
   const a = { ...rec('RETURNED', {}, { airspaceId: 'A', usingPositionId: null }), airspaceId: 'A' };
   const b = { ...rec(), airspaceId: 'B', definition: def({ airspaceId: 'B', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingPositionId: null }) };
-  const c = { ...rec(), airspaceId: 'C', definition: def({ airspaceId: 'C', usingPositionId: null, usingFacilityId: 'TACTICAL' }) };
+  const c = { ...rec(), airspaceId: 'C', definition: def({ airspaceId: 'C', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingPositionId: null, usingFacilityId: 'INCIRLIK' }) };
   const all = [a, b, c];
-  assert.deepEqual(visibleAirspaces(all, ['AP'], 'mine').map(x => x.airspaceId), ['A', 'C']);
-  assert.deepEqual(visibleAirspaces(all, ['TAC_C2'], 'mine').map(x => x.airspaceId), ['C']);
+  assert.deepEqual(visibleAirspaces(all, ['AP'], 'mine').map(x => x.airspaceId), ['A']);
+  assert.deepEqual(visibleAirspaces(all, ['OPS'], 'mine').map(x => x.airspaceId), ['C']);
   assert.deepEqual(visibleAirspaces(all, ['AP'], 'all').length, 3);
   assert.deepEqual(visibleAirspaces(all, [], 'mine').length, 3);
 });

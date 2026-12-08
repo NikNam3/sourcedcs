@@ -139,10 +139,10 @@ test('name uniqueness is case-insensitive among the others; ID is checked on cre
 });
 
 test('one using agency at most, never the controlling Facility, and a using Position needs an id of its own', () => {
-  assert.equal(check({ usingFacilityId: 'TACTICAL', usingPositionId: 'RNG1' }).fieldErrors.usingFacilityId, 'Name at most one using agency.');
+  assert.equal(check({ usingFacilityId: 'CENTER', usingPositionId: 'RNG1' }).fieldErrors.usingFacilityId, 'Name at most one using agency.');
   assert.match(check({ usingFacilityId: 'INCIRLIK', usingPositionId: '' }).fieldErrors.usingFacilityId, /controlling Facility/);
   assert.match(check({ usingPositionId: 'CTR' }).fieldErrors.usingPositionId, /already a Position of CENTER/);
-  assert.equal(check({ usingFacilityId: 'TACTICAL', usingPositionId: '' }).valid, true);
+  assert.equal(check({ usingFacilityId: 'CENTER', usingPositionId: '' }).valid, true);
 });
 
 test('a locked field that is unchanged is never reported, and unparsable text is', () => {

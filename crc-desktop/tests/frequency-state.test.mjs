@@ -12,7 +12,7 @@ import { serverFrequencyRows } from './helpers/server-config.mjs';
 
 const require = createRequire(import.meta.url);
 const airspaceSchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/airspace-schema.js'));
-const facilitySchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/facility-schema.js'));
+const facilitySchema = require(path.join(import.meta.dirname, '../../crc-sync/src/facility/schema-kept.js'));
 
 const SERVER = serverFrequencyRows({ 'LTAG/SFA-9': 238.1, 'UGTB/ATIS': 270.1, 'LTAA/CTR': 300.1, 'LTAG/ATIS-VHF': 121.1, 'LTAG/CLR': 251.65 });
 const ROWS = SERVER.rows;
@@ -116,34 +116,18 @@ test('state: the snapshot\'s, then each delta\'s; a delta for OTHER (facilityId 
   assert.equal(fs.getFrequencyState(), 'NONE');
 });
 
-test('a delta moves the Positions\' frequencies and keeps the SFA Bay in step: an added SPARE is a Rack, a removed one goes', () => {
+test('a delta moves the Positions\' frequencies; no answer leaves none', () => {
   state._resetEfspStateForTest();
   const shipped = serverFrequencyRows();
   state.applyEfspSnapshot({
     facilities: ['INCIRLIK'],
     positions: [{ positionId: 'GC', facilityId: 'INCIRLIK', frequencies: [{ label: 'GND', mhz: 275.8 }] }],
-    bays: [shipped.bays.find(b => b.view === 'sfa-freqs')],
     frequencies: shipped.rows, frequencyState: 'OK', frequencyOwnersByFacility: shipped.owners,
   });
-  assert.deepEqual(state.getEfspBays()[0].rackIds, ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'freq-5']);
-  const added = serverFrequencyRows({ 'LTAG/SFA-9': 238.1, 'LTAG/GND': 275.925 });
+  const added = serverFrequencyRows({ 'LTAG/GND': 275.925 });
   state.applyEfspFrequencyDelta({ type: 'efsp-frequency-delta', facilityId: 'INCIRLIK', state: 'OK', frequencies: added.rows.filter(r => r.facilityId === 'INCIRLIK') });
   assert.deepEqual(state.getEfspPosition('GC').frequencies, [{ label: 'GND', mhz: 275.925 }]);
-  const bay = state.getEfspBays()[0];
-  assert.deepEqual(bay.rackIds, ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'freq-5', 'freq-9']);
-  assert.deepEqual(bay.sfaPool.find(p => p.rackId === 'freq-9'), { rackId: 'freq-9', mhz: 238.1, use: 'SPARE', key: 'LTAG/SFA-9' });
-  // The server's descriptor for the same answer says the same.
-  const server = added.bays.find(b => b.view === 'sfa-freqs');
-  assert.deepEqual(bay.rackIds, server.rackIds);
-  assert.deepEqual(bay.sfaPool, server.sfaPool);
-  // freq-9 removed, and freq-5 (a file Rack, SPARE) too: freq-9 goes, freq-5 stays with no frequency.
-  const removed = serverFrequencyRows().rows.filter(r => r.facilityId === 'INCIRLIK' && r.key !== 'LTAG/SFA-5');
-  state.applyEfspFrequencyDelta({ type: 'efsp-frequency-delta', facilityId: 'INCIRLIK', state: 'OK', frequencies: removed });
-  assert.deepEqual(state.getEfspBays()[0].rackIds, ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'freq-5']);
-  assert.equal(state.getEfspBays()[0].sfaPool.find(p => p.rackId === 'freq-5').mhz, null);
-  // No answer: every Rack stays, with no frequency; no Position has one.
   state.applyEfspFrequencyDelta({ type: 'efsp-frequency-delta', facilityId: 'INCIRLIK', state: 'NONE', frequencies: [] });
-  assert.deepEqual(state.getEfspBays()[0].sfaPool.map(p => p.mhz), [null, null, null, null, null]);
   assert.deepEqual(state.getEfspPosition('GC').frequencies, []);
   state._resetEfspStateForTest();
   assert.deepEqual(fs.getFrequencyRows(), []);

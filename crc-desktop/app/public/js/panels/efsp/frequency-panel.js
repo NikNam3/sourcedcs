@@ -1,7 +1,7 @@
 'use strict';
 import { registerEfspMessage } from './efsp-message-registry.js';
 import { markEfspChanged, onEfspChanged } from './efsp-change-bus.js';
-import { applyEfspFrequencyDelta, getEfspBays } from './efsp-state.js';
+import { applyEfspFrequencyDelta } from './efsp-state.js';
 import { sendEfspFrequencyMutation, settleEfspAck } from './efsp-ws.js';
 import { _showMutationError, refusalSentence } from './panel/refusal.js';
 import { SFA_TARGET, frequencyAddLine } from './frequency-add-line.js';
@@ -49,9 +49,9 @@ function _freqEl(tag, className, text) {
   return node;
 }
 
-/** Whether the Facility has an SFA pool: its SFA Bay (crc-sync docs/adr/0117). */
+/** Whether the Facility has an SFA pool (crc-sync docs/adr/0117): it has SFA rows (the snapshot carries no Bays any more). */
 function _freqHasSfa(facilityId) {
-  return getEfspBays().some(b => b.view === 'sfa-freqs' && b.facilityId === facilityId);
+  return getFrequencyRows(facilityId).some(r => r.kind === 'SFA');
 }
 
 function _freqSend(row, op) {

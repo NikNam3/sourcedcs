@@ -1,5 +1,5 @@
 /* The client's mirror of the airspace authority rows (docs/adr/0098 §11) agrees with crc-sync's, read from
-   crc-sync/src/efsp/authority/ and the shipped Facility configs (ARCH-D7). */
+   crc-sync/src/efsp/authority/airspace.js and the shipped facility files (ARCH-D7, ADR 0177). */
 
 import './helpers/client-env.mjs';
 import test from 'node:test';
@@ -14,8 +14,6 @@ import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 const SYNC = path.join(import.meta.dirname, '../../crc-sync');
-const authority = require('../../crc-sync/src/efsp/authority');
-const facilityConfig = serverConfig.facilityConfig;
 const airspace = require('../../crc-sync/src/efsp/authority/airspace.js');
 
 const shipped = fs.readdirSync(path.join(SYNC, 'config')).filter(f => /^efsp-facility-.*\.json$/.test(f))
@@ -38,36 +36,29 @@ test('every Position of every shipped Facility has the row the server gives it',
 });
 
 test('a RANGES Position (role RANGE) gets the USING_AGENCY class row, as on the server', () => {
-  const server = airspace.rowFor('RNG1', { familyRows: authority.AIRSPACE_ROWS, classOf: () => 'USING_AGENCY' });
+  const server = airspace.rowFor('RNG1', { classOf: () => 'USING_AGENCY' });
   assert.deepEqual(caps.airspaceRowOf('RNG1'), server);
   assert.equal(caps.facilityOfPosition('RNG1'), 'RANGES');
 });
 
 test('the family rows and the class row tables are the server\'s', () => {
-  assert.deepEqual(caps.AIRSPACE_ROWS, authority.AIRSPACE_ROWS);
+  assert.deepEqual(caps.AIRSPACE_ROWS, airspace.ROLE_ROWS);
   assert.deepEqual(caps.CLASS_ROWS, airspace.CLASS_ROWS);
 });
 
-test('the carrier-state editor roles are the server\'s editsCarrierState roles', () => {
-  const { CARRIER_CAPABILITIES } = require('../../crc-sync/src/efsp/authority/positions/carrier.js');
-  assert.deepEqual([...caps.CARRIER_STATE_EDITOR_ROLES].sort(), Object.keys(CARRIER_CAPABILITIES).filter(p => CARRIER_CAPABILITIES[p].editsCarrierState).sort());
-});
-
 test('a session signed on to nothing has no row', () => {
-  assert.deepEqual(caps.airspaceRowOf(null), airspace.rowFor(null, { familyRows: authority.AIRSPACE_ROWS, classOf: () => null }));
+  assert.deepEqual(caps.airspaceRowOf(null), airspace.rowFor(null, { classOf: () => null }));
 });
 
 const POSITIONS = [...shipped.flatMap(c => c.positions), 'RNG1'];
 const DEFS = [
   { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP' },
   { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', usingPositionId: 'RNG1' },
-  { controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'TACTICAL' },
-  { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'LC', usingFacilityId: 'TACTICAL' },
+  { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'LC', usingFacilityId: 'CENTER' },
   { controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'INCIRLIK' }, // OPS the using agency (ADR 0119)
   // crc-sync ADR 0125: jurisdiction areas, a fixed one and a carrier circle
   { kind: 'JURISDICTION', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', geometry: { source: 'CIRCLE', centre: { lat: 37, lon: 35 }, radiusNm: 50 } },
   { kind: 'JURISDICTION', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'LC', geometry: { source: 'POLYGON', points: [] } },
-  { kind: 'JURISDICTION', controllingFacilityId: 'CARRIER', controllingPositionId: 'CV_PRIFLY', geometry: { source: 'CIRCLE', centre: { hullId: 'CVN-72' }, radiusNm: 50 } },
 ];
 
 test('definitionAuthority agrees with the server for every Position, action and definition', () => {
@@ -76,8 +67,8 @@ test('definitionAuthority agrees with the server for every Position, action and 
   for (const def of DEFS) {
     for (const p of POSITIONS) {
       for (const action of ['create', 'edit', 'delete']) {
-        const row = p === 'RNG1' ? airspace.rowFor('RNG1', { familyRows: authority.AIRSPACE_ROWS, classOf: () => 'USING_AGENCY' }) : rowOf(p);
-        const server = airspace.definitionAuthority({ positionId: p }, action, def, { rowOf: () => row, facilityOf, editsCarrierState: serverConfig.permission.canEditCarrierState });
+        const row = p === 'RNG1' ? airspace.rowFor('RNG1', { classOf: () => 'USING_AGENCY' }) : rowOf(p);
+        const server = airspace.definitionAuthority({ positionId: p }, action, def, { rowOf: () => row, facilityOf });
         assert.equal(caps.definitionAuthority(p, action, def), server, `${p} ${action} ${JSON.stringify(def)}`);
       }
     }
@@ -86,7 +77,7 @@ test('definitionAuthority agrees with the server for every Position, action and 
 
 test('isUsing and isControlling agree with the server', () => {
   const facilityOf = caps.facilityOfPosition;
-  const rowOf = (p) => (p === 'RNG1' ? airspace.rowFor('RNG1', { familyRows: authority.AIRSPACE_ROWS, classOf: () => 'USING_AGENCY' }) : serverConfig.airspaceRowOf(p));
+  const rowOf = (p) => (p === 'RNG1' ? airspace.rowFor('RNG1', { classOf: () => 'USING_AGENCY' }) : serverConfig.airspaceRowOf(p));
   for (const def of DEFS) {
     for (const p of POSITIONS) {
       assert.equal(caps.isUsing(def, p), airspace.isUsing(def, p, { rowOf, facilityOf }), `${p} ${JSON.stringify(def)}`);
@@ -95,9 +86,9 @@ test('isUsing and isControlling agree with the server', () => {
   }
 });
 
-test('the walks of the briefing: TAC_C2 edits nothing, a signed-off session nothing, OPS nothing (crc-sync ADR 0119), a range its control frequency', () => {
-  const app = { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', usingFacilityId: 'TACTICAL' };
-  assert.equal(caps.authorityFor(['TAC_C2'], 'edit', app), null);
+test('the walks of the briefing: the using agency edits nothing, a signed-off session nothing, OPS nothing (crc-sync ADR 0119), a range its control frequency', () => {
+  const app = { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', usingFacilityId: 'CENTER' };
+  assert.equal(caps.authorityFor(['CTR'], 'edit', app), null);
   assert.equal(caps.authorityFor([], 'edit', app), null);
   assert.deepEqual(caps.authorityFor(['AP'], 'edit', app), { positionId: 'AP', scope: 'ALL' });
   assert.equal(caps.authorityFor(['OPS'], 'edit', app), null);
@@ -105,7 +96,6 @@ test('the walks of the briefing: TAC_C2 edits nothing, a signed-off session noth
   const range = { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP', usingPositionId: 'RNG1' };
   assert.deepEqual(caps.authorityFor(['RNG1'], 'edit', range), { positionId: 'RNG1', scope: 'FREQUENCY' });
   assert.equal(caps.authorityFor(['RNG1'], 'delete', range), null);
-  assert.equal(caps.usingPositionFor(['TAC_C2'], app), 'TAC_C2');
   assert.equal(caps.usingPositionFor(['AP'], app), null);
   const ranged = { controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP' };
   assert.equal(caps.usingPositionFor(['AP'], ranged), 'AP', 'no using agency: the controlling Position');
@@ -113,7 +103,7 @@ test('the walks of the briefing: TAC_C2 edits nothing, a signed-off session noth
 });
 
 test('who may create, and what they may name as controlling', () => {
-  assert.deepEqual(caps.createPositionsFor(['TAC_C2', 'RNG1', 'GCI']), []);
+  assert.deepEqual(caps.createPositionsFor(['RNG1', 'OPS']), []);
   assert.deepEqual(caps.controllingChoicesFor(['AP']), [{ facilityId: 'INCIRLIK', positionId: 'AP' }]);
   assert.deepEqual(caps.createPositionsFor(['OPS']), [], 'OPS is a using agency and defines nothing (crc-sync ADR 0119)');
   assert.deepEqual(caps.controllingChoicesFor(['OPS']), []);
@@ -139,7 +129,7 @@ test('T27: the controlling Position first, else the only creator (the server dec
   assert.equal(caps.createActingPositionFor(['LC', 'OPS'], INC_RANGE), 'LC', 'else the only creator; the server refuses and names AP');
   assert.equal(caps.createActingPositionFor(['LC', 'GC'], INC_RANGE), null, 'two creators, neither named: none (DES-ROLES §8b)');
   assert.equal(caps.createActingPositionFor(['OPS'], GAZIPASA), null, 'OPS alone may create nothing');
-  assert.equal(caps.createActingPositionFor(['TAC_C2'], GAZIPASA), null, 'no creator at all');
+  assert.equal(caps.createActingPositionFor(['RNG1'], GAZIPASA), null, 'no creator at all');
 });
 
 test('T27: edit and delete act as the controlling Position when held', () => {
@@ -159,10 +149,8 @@ test('crc-sync ADR 0119: OPS acts for the using side of a CENTER MOA Incirlik us
 
 // ── crc-sync docs/adr/0128: the transit decider (H151 MT-Q1 a) ──
 
-test('the transit types and the MRU roles are the server\'s', () => {
+test('the transit types are the server\'s', () => {
   assert.deepEqual(caps.TRANSIT_TYPES, airspace.TRANSIT_TYPES);
-  const mru = shipped.flatMap(c => Object.entries(c.positionClasses || {}).filter(([, cls]) => cls === airspace.MRU_CLASS).map(([p]) => (c.positionRoles || {})[p] || p));
-  assert.deepEqual([...caps.MRU_ROLES].sort(), [...new Set(mru)].sort());
 });
 
 test('transitDeciders agrees with the server for every definition', () => {
@@ -171,6 +159,5 @@ test('transitDeciders agrees with the server for every definition', () => {
   for (const def of DEFS.filter(d => d.kind !== 'JURISDICTION')) {
     assert.deepEqual(caps.transitDeciders(def), airspace.transitDeciders(def, deps), JSON.stringify(def));
   }
-  assert.deepEqual(caps.transitDeciders({ controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'TACTICAL' }), ['TAC_C2']);
   assert.deepEqual(caps.transitDeciders({ controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'INCIRLIK' }), ['CTR'], 'OPS reads only');
 });

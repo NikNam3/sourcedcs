@@ -56,48 +56,29 @@ test('a Facility signed on before the topology is kept, and the radio inputs lis
 test('the shipped topology: Facilities in display order, roles, positions', () => {
   topo.setFacilityTopology(shippedTopology());
   assert.equal(topo.hasTopology(), true);
-  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER']);
-  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'RANGES']);
-  assert.equal(topo.roleOf('CV_APP2'), 'CV_APP');
+  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER']);
+  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'RANGES']);
   assert.equal(topo.roleOf('AP'), 'AP');
   assert.equal(topo.facilityOfPosition('AP'), 'INCIRLIK');
   assert.equal(topo.facilityOfPosition('RNG1'), null, 'no RANGES guess for an unknown id');
-  assert.deepEqual(topo.positionsWithRole('CARRIER', 'CV_APP'), ['CV_APP1', 'CV_APP2']);
+  assert.deepEqual(topo.positionsWithRole('INCIRLIK', 'AP'), ['AP']);
   assert.deepEqual(topo.positionsOf('CENTER'), ['CTR']);
 });
 
-test('handoff targets follow the server rule', () => {
-  topo.setFacilityTopology(shippedTopology());
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL'),
-    [{ facilityId: 'INCIRLIK', positionId: 'AP' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
-  assert.deepEqual(topo.handoffTargetsFor('AP', 'ARRIVAL'),
-    [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
-  assert.deepEqual(topo.handoffTargetsFor('AP', 'DEPARTURE'), [{ facilityId: 'CENTER', positionId: 'CTR' }]);
-  assert.deepEqual(topo.handoffTargetsFor('AP', 'BOTH'),
-    [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'BOTH'), topo.handoffTargetsFor('CTR', 'ARRIVAL'));
-  assert.deepEqual(topo.handoffTargetsFor('LC', 'ARRIVAL'), []);
-  assert.deepEqual(topo.handoffTargetsFor('AP', null), []);
-  assert.deepEqual(topo.tofiPartnersOf('CTR'),
-    [{ facilityId: 'TACTICAL', positionId: 'TAC_C2' }, { facilityId: 'TACTICAL', positionId: 'GCI' }]);
-});
-
-test('an added Facility (KONYA, display order 5) shows after CARRIER, RANGES still last, no code change', () => {
+test('an added Facility (KONYA, display order 5) shows after CENTER, RANGES still last, no code change', () => {
   const list = shippedTopology({ ranges: ['RNG1'] });
   list.splice(list.length - 1, 0, {
-    facilityId: 'KONYA', displayOrder: 5, positions: [{ positionId: 'KNY_TWR', role: 'LC' }],
-    departureHandoff: {}, arrivalFrom: { KNY_TWR: ['CTR'] }, tofiPartners: {}, consolidation: {}, receivers: {},
+    facilityId: 'KONYA', displayOrder: 5, positions: [{ positionId: 'KNY_TWR', role: 'LC', receives: [] }], consolidation: {},
   });
   topo.setFacilityTopology(list);
-  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'KONYA']);
-  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'KONYA', 'RANGES']);
+  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
+  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'KONYA', 'RANGES']);
   assert.equal(topo.roleOf('KNY_TWR'), 'LC');
   assert.equal(topo.roleOf('RNG1'), 'RANGE');
   assert.deepEqual(topo.positionsWithRole('KONYA', 'LC'), ['KNY_TWR']);
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL').map(t => t.positionId), ['AP', 'CV_MARSHAL', 'KNY_TWR']);
   const model = actingAsModel();
   assert.equal(model.state, 'ready');
-  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'KONYA', 'RANGES']);
+  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], ['INCIRLIK', 'CENTER', 'KONYA', 'RANGES']);
 });
 
 test('the acting-as list leaves out a Facility with no Position (RANGES with no range)', () => {

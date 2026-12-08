@@ -1,7 +1,7 @@
 'use strict';
 
-// A HAND COPY of crc-sync's airspace authority rows (docs/adr/0098 §11; src/efsp/authority/airspace.js and the `airspace`
-// column of src/efsp/authority/positions/*.js). The editor's Facility and Position pickers read the snapshot's Facility
+// A HAND COPY of crc-sync's airspace authority rows (docs/adr/0098 §11; src/efsp/authority/airspace.js ROLE_ROWS
+// and CLASS_ROWS). The editor's Facility and Position pickers read the snapshot's Facility
 // directory (facility-topology.js), empty before the first snapshot. tests/airspace-capabilities-parity.test.mjs reads
 // the server's tables and compares (ARCH-D7). Proactive only: it exists so a controller is never offered an Edit that
 // will be refused, and so the panel can say WHY an action is greyed out (ADR 0056). The server decides.
@@ -11,7 +11,7 @@
 //                       'FACILITY'  any airspace whose controllingFacilityId is the Position's own Facility (no row uses it since crc-sync docs/adr/0119)
 //                       'FREQUENCY' the airspace's usingPositionId is this Position: its control frequency only
 //   use                 true        may schedule, request activation and release for an airspace whose usingFacilityId is the
-//                                   Position's Facility (the `airspaceUse` capability, DA-7: TAC_C2; OPS, crc-sync docs/adr/0119) or whose usingPositionId is it
+//                                   Position's Facility (OPS, crc-sync docs/adr/0119) or whose usingPositionId is it
 
 import { allFacilityIds, facilityIds as topologyFacilityIds, facilityOfPosition, isDerivedFacility, positionsOf, roleOf } from './facility-topology.js';
 import { ROLES } from './roles.js';
@@ -25,7 +25,6 @@ const ATC_OWN = { create: 'OWN', edit: 'OWN', delete: 'OWN', use: false };
 export const AIRSPACE_ROWS = {
   [ROLES.OPS]: { create: null, edit: null, delete: null, use: true }, // crc-sync docs/adr/0119: the using agency, defines nothing
   [ROLES.CD]: { ...ATC_OWN }, [ROLES.GC]: { ...ATC_OWN }, [ROLES.LC]: { ...ATC_OWN }, [ROLES.AP]: { ...ATC_OWN }, [ROLES.CTR]: { ...ATC_OWN },
-  [ROLES.TAC_C2]: { create: null, edit: null, delete: null, use: true },
 };
 
 /** A RANGES Position (role RANGE, class USING_AGENCY): its control frequency, and use. */
@@ -52,18 +51,14 @@ function _scopeAllows(scope, def, positionId) {
   return false;
 }
 
-/** The roles that edit the carrier's state (crc-sync authority/positions/carrier.js `editsCarrierState`, H119). */
-export const CARRIER_STATE_EDITOR_ROLES = [ROLES.CV_MARSHAL, ROLES.CV_PRIFLY];
-
 /**
  * A JURISDICTION area (crc-sync docs/adr/0125, authority/airspace.js `_jurisdictionAuthority`): no Position creates or
- * deletes one; its controlling Position edits it, and a carrier circle also CV_PRIFLY and CV_MARSHAL.
+ * deletes one; its controlling Position edits it. The carrier-state editors no longer edit a carrier circle: the carrier
+ * is off (H204; crc-sync binds `editsCarrierState` to nobody).
  */
 function _jurisdictionAuthority(positionId, action, def) {
   if (action !== 'edit' || !positionId) return null;
-  if (def.controllingPositionId === positionId) return 'ALL';
-  const onHull = !!(def.geometry && def.geometry.centre && typeof def.geometry.centre.hullId === 'string');
-  return onHull && CARRIER_STATE_EDITOR_ROLES.includes(roleOf(positionId)) && facilityOfPosition(positionId) === def.controllingFacilityId ? 'ALL' : null;
+  return def.controllingPositionId === positionId ? 'ALL' : null;
 }
 
 /**

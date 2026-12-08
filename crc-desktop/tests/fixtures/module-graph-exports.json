@@ -356,7 +356,6 @@
   ],
   "panels/efsp/airspace-capabilities.js": [
    "AIRSPACE_ROWS",
-   "CARRIER_STATE_EDITOR_ROLES",
    "CLASS_ROWS",
    "MRU_ROLES",
    "TRANSIT_TYPES",
