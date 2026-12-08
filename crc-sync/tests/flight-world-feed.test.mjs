@@ -343,6 +343,32 @@ test('a refused world event is logged once and not retried in a loop; the 1 Hz t
   assert.equal(flightRecheckTicker(k.feed).periodMs, 1000);
 });
 
+test('R3a M6: a refused NO_PARTY end is asked again once one of the flight\'s facts changes (world-send.js)', () => {
+  const k = feedKit({ outside: true });
+  ok(k.store, create('CD', 'VIPER11', { beacon: '4321', airborne: true }));
+  const id = k.fl('VIPER11').id;
+  k.put('T1', { code: '4321', airborne: true });
+  ok(k.store, entry(k.store, 'CD', id, 'control', 'offer', { to: 'LSO' }));
+  k.feed.tick();
+  const realApply = k.store.apply;
+  let ends = 0;
+  let refuseEnds = true;
+  k.store.apply = (input) => {
+    if (!input.end) return realApply(input);
+    ends += 1;
+    return refuseEnds ? { ok: false, refusal: { refusal: 'BAD_TRANSITION', detail: 'test' } } : realApply(input);
+  };
+  k.later(NO_PARTY_MS);
+  for (let i = 0; i < 5; i += 1) { k.feed.tick(); k.later(1000); }
+  assert.deepStrictEqual([ends, k.warned(/world event refused/).length], [1, 1], 'not retried in a loop while nothing changed');
+  refuseEnds = false;
+  k.put('T1', { code: '7700' });             // a fact of the flight changes (emergency, 10-2-5 e): the end is asked again
+  k.feed.tick();
+  k.store.apply = realApply;
+  assert.equal(ends, 2);
+  assert.deepStrictEqual(k.fl('VIPER11').life, { state: 'ENDED', reason: 'NO_PARTY' });
+});
+
 test('a restart keeps the bindings while the track store refills; a hand binding stays one (S5; Q37)', () => {
   const k = feedKit();
   ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));

@@ -3,11 +3,15 @@
 // The world feed's one way into the store (STATE-MODEL-PLAN-S2 Task 10): `store.apply` for each world input. A refused
 // world event is logged once per flight and kind and not sent again while the flight's fact is at the version it was
 // refused at (never retried in a loop); a change to that fact, or a pass in which the event is no longer asked for,
-// lets it try again.
+// lets it try again. An end is judged against every fact of the flight: a change to any of them asks it again (end
+// review R3a M6; Task 10).
+
+/** Every fact version of the flight, as one text: an end is asked again once any of them moves. */
+const factVersions = (fl) => (fl ? Object.keys(fl.facts).sort().map(n => `${n}:${fl.facts[n].version}`).join(' ') : null);
 
 /** The key of an input (its flight and kind) and the version it is judged against. */
 function keyOf(world, input) {
-  if (input.end) return { key: `${input.end.subjectId} end ${input.end.reason}`, version: null };
+  if (input.end) return { key: `${input.end.subjectId} end ${input.end.reason}`, version: factVersions(world.flights[input.end.subjectId]) };
   const fact = world.flights[input.subjectId]?.facts?.[input.fact];
   return { key: `${input.subjectId} ${input.fact}.${input.kind}`, version: fact ? fact.version : null };
 }
