@@ -10,7 +10,7 @@ services:
   # NGINX - Reverse Proxy
   # ─────────────────────────────────────────
   nginx:
-    image: nginx:alpine
+    image: nginx:1.31.10-alpine@sha256:b50897d5c7b1aa08067c3d90c5e8b3e47ec4e3c91c91446f67820228f7b41e34
     container_name: nginx
     restart: unless-stopped
     logging: *default-logging
@@ -34,12 +34,8 @@ services:
       - PERF_DOMAIN=${PERF_DOMAIN}
     # No `command:`: the nginx image's entrypoint renders templates/*.template with
     # envsubst into conf.d/ (only the variables set in `environment` above).
-    depends_on:
-      - mediawiki
-      - casdoor
-      - atobrief
-      - crc-sync
-      - perf
+    # No depends_on: nginx resolves each upstream per request, so it starts before them, and a service that cannot
+    # start (MariaDB unhealthy keeps casdoor and the wiki down) no longer keeps every site down (DES-NIXOS §13).
     networks:
       - web
 
@@ -47,8 +43,10 @@ services:
   # CERTBOT - Auto SSL
   # ─────────────────────────────────────────
   certbot:
-    image: certbot/certbot
+    image: certbot/certbot:v5.7.0@sha256:34ee91d2f43008eb78a007d22f23ed4b2eaa9a454cb27ca2c042b49527a695b4
     container_name: certbot
+    # Back after a reboot like everything else (it had none: the rehearsal VM's reboot left it down, DES-NIXOS §13).
+    restart: unless-stopped
     logging: *default-logging
     volumes:
       - certbot-webroot:/var/www/certbot
@@ -61,7 +59,7 @@ services:
   # MARIADB - Shared Database
   # ─────────────────────────────────────────
   mariadb:
-    image: mariadb:11
+    image: mariadb:11.8.8@sha256:24e76fcec8c003a0362d0dd53f4806e7e79458d7fdeaf47437760e19496f5a9c
     container_name: mariadb
     restart: unless-stopped
     logging: *default-logging
@@ -88,6 +86,12 @@ services:
     container_name: mediawiki
     restart: unless-stopped
     logging: *default-logging
+    # The wiki's secrets come from .env (DES-NIXOS R2); LocalSettings.php reads them with getenv().
+    environment:
+      - WIKI_DB_PASSWORD=${WIKI_DB_PASSWORD}
+      - WIKI_SECRET_KEY=${WIKI_SECRET_KEY}
+      - WIKI_UPGRADE_KEY=${WIKI_UPGRADE_KEY}
+      - WIKI_OIDC_CLIENT_SECRET=${WIKI_OIDC_CLIENT_SECRET}
     volumes:
       - mediawiki-images:/var/www/html/images
       - ./mediawiki/LocalSettings.php:/var/www/html/LocalSettings.php:ro
@@ -111,6 +115,12 @@ services:
     container_name: mediawiki-jobs
     restart: unless-stopped
     logging: *default-logging
+    # The wiki's secrets come from .env (DES-NIXOS R2); LocalSettings.php reads them with getenv().
+    environment:
+      - WIKI_DB_PASSWORD=${WIKI_DB_PASSWORD}
+      - WIKI_SECRET_KEY=${WIKI_SECRET_KEY}
+      - WIKI_UPGRADE_KEY=${WIKI_UPGRADE_KEY}
+      - WIKI_OIDC_CLIENT_SECRET=${WIKI_OIDC_CLIENT_SECRET}
     volumes:
       - mediawiki-images:/var/www/html/images
       - ./mediawiki/LocalSettings.php:/var/www/html/LocalSettings.php:ro
@@ -141,7 +151,7 @@ services:
   # CASDOOR - Auth (SSO)
   # ─────────────────────────────────────────
   casdoor:
-    image: casbin/casdoor:latest
+    image: casbin/casdoor:4.24.0@sha256:b7a2005518396a1d800ad77a695a4edb0c73eb1123070c35b5624440d5fdc550
     container_name: casdoor
     restart: unless-stopped
     logging: *default-logging
@@ -167,6 +177,13 @@ services:
     image: ghcr.io/niknam3/sourcedcs/sourcedcs-web:${TAG:-latest}
     container_name: main-website
     restart: unless-stopped
+    # Seen by the host's sourcedcs-health (DES-NIXOS §12): running but not answering is unhealthy.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     logging: *default-logging
     environment:
       - NODE_ENV=production
@@ -207,6 +224,13 @@ services:
     image: ghcr.io/niknam3/sourcedcs/atobrief:${TAG:-latest}
     container_name: atobrief
     restart: unless-stopped
+    # Seen by the host's sourcedcs-health (DES-NIXOS §12): running but not answering is unhealthy.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     logging: *default-logging
     environment:
       - NODE_ENV=production
@@ -247,6 +271,13 @@ services:
     image: ${CRC_SYNC_IMAGE:-ghcr.io/niknam3/sourcedcs/crc-sync:${TAG:-latest}}
     container_name: crc-sync
     restart: unless-stopped
+    # Seen by the host's sourcedcs-health (DES-NIXOS §12): running but not answering is unhealthy.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/js/config.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     logging: *default-logging
     environment:
       - NODE_ENV=production
@@ -310,7 +341,7 @@ services:
   # pull` (third-party image, CLAUDE.md "found the hard way").
   # ─────────────────────────────────────────
   sot-postgres:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     container_name: sot-postgres
     restart: unless-stopped
     logging: *default-logging
@@ -341,7 +372,7 @@ services:
   # the reason given at sot below.
   # ─────────────────────────────────────────
   sot-backup:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     container_name: sot-backup
     restart: unless-stopped
     logging: *default-logging

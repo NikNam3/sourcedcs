@@ -5,6 +5,11 @@ on:
     workflows: ["Build and Push atobrief Docker Image", "Build and Push sourcedcs-web Docker Image", "Build and Push crc-sync Docker Image", "Build and Push perf Docker Image", "Build and Push sot Docker Image"]
     types:
       - completed
+  # The wiki's image is built on the server, not pushed by an image workflow: a change to it deploys itself.
+  push:
+    branches: [main, dev]
+    paths:
+      - 'infra/mediawiki/**'
   workflow_dispatch:
     inputs:
       skip_protocol_gate:
@@ -27,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'workflow_dispatch' && (github.ref_name == 'main' || github.ref_name == 'dev')) ||
+      (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')) ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev'))
     environment: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'production' || 'development' }}
     
@@ -99,6 +105,10 @@ jobs:
             # base image aborts the whole deploy under set -e -- as happened
             # here with a mariadb:11 TLS handshake timeout blocking a nginx
             # config change that had nothing to do with mariadb.
+            # The wiki's images are built here from infra/mediawiki/Dockerfile (nothing publishes them), so
+            # a change to it lands only if the deploy builds; unchanged, the cache makes it a few seconds. A failed
+            # build (its base image's registry down) warns and leaves the running wiki on its image.
+            docker compose build mediawiki mediawiki-jobs || echo "::warning::the wiki image did not build; the wiki keeps its running image"
             if [ "${HOLD_CRC_SYNC:-false}" = "true" ]; then
               # The wire protocol gate held crc-sync (see the "Wire protocol gate" step's error). Deploy everything else and
               # leave the running crc-sync alone: no pull, no recreate.

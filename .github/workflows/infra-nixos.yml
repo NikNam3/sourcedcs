@@ -1,0 +1,85 @@
+name: infra NixOS host
+
+# docs/wip/DES-NIXOS.md §6: the production server is nixosConfigurations.sdcs-prod (infra/nixos). Every change
+# builds it and runs its VM checks; on main it is switched onto the server. The runner builds, only the finished
+# system is copied, so the server's RAM never holds a Nix evaluation. App deploys stay with deploy.yml.
+on:
+  pull_request:
+    paths:
+      - 'infra/nixos/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/infra-nixos.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'infra/nixos/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/infra-nixos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      # The server exists once its host key is committed (plan task 7). Before that there is nothing to switch.
+      host_ready: ${{ steps.host.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Is the server installed?
+        id: host
+        run: echo "ready=${{ hashFiles('infra/nixos/hosts/sdcs-prod/ssh_host_ed25519_key.pub') != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Let the VM checks use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Check the flake (VM checks included)
+        run: nix flake check -L
+
+      - name: Build the host
+        run: nix build -L .#nixosConfigurations.sdcs-prod.config.system.build.toplevel
+
+  switch:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.host_ready == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    # Only the switch takes deploy.yml's lock, so a host switch (which may restart Docker) never runs beside an app
+    # deploy. The build takes none: in the group, a PR run could cancel a pending Deploy.
+    concurrency:
+      group: deploy-${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'dev' || 'main' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: cachix/install-nix-action@v31
+
+      # The server's key is the committed one, never whatever answers on the address.
+      - name: SSH key and known host
+        env:
+          HOST: ${{ secrets.HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          echo "$HOST $(cut -d' ' -f1,2 infra/nixos/hosts/sdcs-prod/ssh_host_ed25519_key.pub)" > ~/.ssh/known_hosts
+
+      - name: Switch the server
+        env:
+          HOST: ${{ secrets.HOST }}
+        run: |
+          export NIX_SSHOPTS="-i $HOME/.ssh/id_deploy -o IdentitiesOnly=yes"
+          nix shell .#nixosConfigurations.sdcs-prod.pkgs.nixos-rebuild --command \
+            nixos-rebuild switch --flake .#sdcs-prod --target-host deploy@"$HOST" --use-remote-sudo

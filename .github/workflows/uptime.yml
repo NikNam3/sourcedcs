@@ -1,0 +1,46 @@
+name: uptime
+
+# docs/wip/DES-NIXOS.md §12: the public URLs and the RIPE Atlas pings, seen from outside the server, every 15
+# minutes. Discord (DISCORD_WEBHOOK_URL, a repository secret) hears only a change. GitHub runs schedules on the
+# default branch only, may start them late, and stops them after 60 days without a commit (infra/RUNBOOK.md).
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The last run's problems
+        uses: actions/cache/restore@v4
+        with:
+          path: .uptime-state.json
+          key: uptime-state-${{ github.run_id }}
+          restore-keys: uptime-state-
+
+      - name: Check
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node infra/uptime/check.js --state .uptime-state.json
+
+      - name: Keep this run's problems
+        if: hashFiles('.uptime-state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .uptime-state.json
+          key: uptime-state-${{ github.run_id }}

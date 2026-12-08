@@ -98,7 +98,7 @@ A related, quieter failure: `build.files` must *not* exclude `app/node_modules` 
 
 ### The SRS radio
 
-The radio is crc-desktop's own SRS client (ADRs 0158-0161): `app/srs/` (Node, in the local server, reached by the renderer on the `/srs` WebSocket) and `app/public/js/radio/` (the RADIO panel, audio and push-to-talk). It needs no Python and nothing outside the package. The Python bridge it replaced (`lxsrs_v2`, its venv under `userData/lxsrs-venv` and the `/srs-api/` proxy) was removed in ADR 0173; a `radioClient` key left in a `config.json` is not read, and an old `lxsrs-venv` directory can be deleted by hand. The repo's top-level `lxsrs_v2/` stays as the reference the SRS fixtures are generated from (`tests/fixtures/srs/make-*.py`).
+The radio is crc-desktop's own SRS client (ADRs 0158-0161): `app/srs/` (Node, in the local server, reached by the renderer on the `/srs` WebSocket) and `app/public/js/radio/` (the RADIO panel, audio and push-to-talk). It needs no Python and nothing outside the package. The Python bridge it replaced (`lxsrs_v2`, its venv under `userData/lxsrs-venv` and the `/srs-api/` proxy) was removed in ADR 0173; a `radioClient` key left in a `config.json` is not read, and an old `lxsrs-venv` directory can be deleted by hand. The SRS test fixtures were generated from it; `tests/fixtures/srs/README.md` says how to regenerate them.
 
 ## Release / autoupdate
 

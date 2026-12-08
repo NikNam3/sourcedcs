@@ -1,0 +1,11 @@
+{
+  "urls": [
+    "https://sourcedcs.page/api/health",
+    "https://wiki.sourcedcs.page/",
+    "https://auth.sourcedcs.page/",
+    "https://ato.sourcedcs.page/",
+    "https://asacs.sourcedcs.page/js/config.js",
+    "https://perf.sourcedcs.page/f16/"
+  ],
+  "atlas": []
+}

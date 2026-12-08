@@ -1,4 +1,7 @@
-FROM mediawiki:1.43
+FROM mediawiki:1.43.11
+
+# PHP errors go to the log, never to a visitor (they named server paths, DES-NIXOS 2026-12-03).
+RUN printf 'display_errors = Off\nlog_errors = On\n' > /usr/local/etc/php/conf.d/zz-errors.ini
 
 # Install dependencies
 RUN apt-get update && apt-get install -y unzip git && rm -rf /var/lib/apt/lists/*
@@ -18,6 +21,6 @@ RUN curl -L https://github.com/wikimedia/mediawiki-extensions-OpenIDConnect/arch
     cd /var/www/html/extensions/OpenIDConnect && \
     COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev
 
-# Install Citizen skin
-RUN curl -L https://github.com/StarCitizenTools/mediawiki-skins-Citizen/archive/refs/heads/main.tar.gz | tar xz -C /var/www/html/skins && \
-    mv /var/www/html/skins/mediawiki-skins-Citizen-main /var/www/html/skins/Citizen
+# Install Citizen skin (pinned: DES-NIXOS R1)
+RUN curl -L https://github.com/StarCitizenTools/mediawiki-skins-Citizen/archive/refs/tags/v3.25.1.tar.gz | tar xz -C /var/www/html/skins && \
+    mv /var/www/html/skins/mediawiki-skins-Citizen-3.25.1 /var/www/html/skins/Citizen
