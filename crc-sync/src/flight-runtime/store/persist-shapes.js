@@ -16,7 +16,8 @@
 //              them oldest first).
 //   views      views.js's marks, on a Facility of the directory and a flight the file holds
 //   undoFloors `{ [subjectId]: n }` (retention.js): a flight or place the file holds, n an integer >= 1
-//   outbox     `{ id: 'o<n>', ...entry }`; the entry's own shape is Task 11's (P6)
+//   outbox     `{ id: 'o<n>', planId, status, at }` (P6; plans/status-outbox.js): planId the SOT plan id as text (a
+//              positive integer), status one of OUTBOX_STATUSES (the four the SOT takes from crc-sync, Task 4), at wall ms
 //   planLinks  `{ [planId]: { flightId, noted, acked, rerouted, consumed } }` (questions.md Q39): flightId a flight id
 //              or null, noted/acked an object or null (ADR 0175 I2's version, Task 11's), rerouted/consumed booleans
 
@@ -183,9 +184,17 @@ function undoFloorsProblem(floors, world) {
   return null;
 }
 
+/** The statuses crc-sync sends the SOT (sot/src/domains/flight-plans/status.ts SENT_STATUSES). */
+const OUTBOX_STATUSES = Object.freeze(['active', 'closed', 'cancelled', 'purged']);
+const OUTBOX_KEYS = Object.freeze(['id', 'planId', 'status', 'at']);
+
 function outboxEntryProblem(entry) {
-  if (!isPlain(entry)) return 'not an object';
-  return ID.outbox.test(entry.id) ? null : `id ${JSON.stringify(entry.id)} is not o<n>`;
+  const keys = keysProblem(entry, OUTBOX_KEYS);
+  if (keys) return keys;
+  if (!ID.outbox.test(entry.id)) return `id ${JSON.stringify(entry.id)} is not o<n>`;
+  if (!(typeof entry.planId === 'string' && /^[1-9][0-9]*$/.test(entry.planId))) return 'planId is a SOT plan id (a positive integer as text)';
+  if (!OUTBOX_STATUSES.includes(entry.status)) return `status ${JSON.stringify(entry.status)} is not one of ${OUTBOX_STATUSES.join(' ')}`;
+  return Number.isFinite(entry.at) && entry.at >= 0 ? null : 'at is wall ms';
 }
 
 const LINK_KEYS = Object.freeze(['flightId', 'noted', 'acked', 'rerouted', 'consumed']);
@@ -200,4 +209,4 @@ function planLinkProblem(link) {
 }
 
 module.exports = { ID, keysProblem, relationProblem, requestProblem, itemProblem, viewsProblem, undoFloorsProblem,
-  outboxEntryProblem, planLinkProblem, LINK_KEYS };
+  outboxEntryProblem, planLinkProblem, LINK_KEYS, OUTBOX_STATUSES };
