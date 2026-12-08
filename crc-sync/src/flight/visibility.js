@@ -130,4 +130,4 @@ function dimmedAt(world, flightId, positionId, ctx) {
   return !openRequestsOn(world, flightId).some(r => r.to === positionId);
 }
 
-module.exports = { partyLinks, partiesOf, seesFlight, visibleTo, facilitiesSeeing, dimmedAt };
+module.exports = { partyLinks, partiesOf, seesFlight, visibleTo, facilitiesSeeing, dimmedAt, openRequestsOn, liveRelationsOf };

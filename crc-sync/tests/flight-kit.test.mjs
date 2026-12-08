@@ -122,6 +122,16 @@ test('writeRecord / readRecord round-trip a flight and a place', () => {
   assert.deepEqual(readRecord(writeRecord(p, REG), REG), p);
 });
 
+test('readRecord: bindings.byHand is only true and only beside a track (S5; STATE-MODEL-PLAN-S2 Task 10)', () => {
+  const withBindings = (bindings) => ({ ...writeRecord(viper(), REG), bindings });
+  const hand = readRecord(withBindings({ track: '17', byHand: true }), REG);
+  assert.deepEqual(hand.bindings, { track: '17', byHand: true });
+  assert.match(readRecord(withBindings({ byHand: true }), REG).error, /bindings: byHand without a track/);
+  assert.match(readRecord(withBindings({ track: '17', byHand: false }), REG).error, /bindings: byHand is only true/);
+  assert.match(readRecord(withBindings({ track: '' }), REG).error, /bindings: track is not an id/);
+  assert.match(readRecord(withBindings({ radar: '17' }), REG).error, /radar/);
+});
+
 test('readRecord: a missing fact starts initial, an unknown key or a newer version is an error (DES §5.9)', () => {
   const json = writeRecord(viper(), REG);
   delete json.facts.demo;
