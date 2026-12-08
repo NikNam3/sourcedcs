@@ -35,12 +35,10 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
       // Every radar id, sweep phase and line-of-sight answer belonged to the
       // theater that just went away.
       coverageEngine.reset();
-      // And so did every track id. This is defect D1 in its most brutal form —
-      // nothing about any airframe changed and every contact was re-minted — so
-      // the flight runtime's next 1 Hz pass finds every bound track gone from the
-      // track store, says `radarId lost` and unbinds, then binds each flight again
-      // on its beacon code (world-feed/bindings.js, S5): no stale binding points
-      // at a contact that is gone.
+      // The track store counts the clear (tracks.js `clears`): the flight runtime's world feed keeps every binding
+      // while the picture refills, STALE_MS after DCS's first update, and only then is a bound track still missing
+      // gone (`radarId lost`, unbound, bound again on its code; world-feed/bindings.js, S5; end review R3a I3). A
+      // mission-load keeps the DCS unit ids (docs/adr/0094), so the same contacts come back bound.
       // Do NOT clear the flight store here: flights are durably persisted and a bare mission-load (every gRPC connect)
       // MUST NOT end them (docs/adr/0002). They end only at the mission reset, which mission-session.js decides and
       // app/archive.js wires (S6, docs/adr/0108).

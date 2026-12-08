@@ -24,7 +24,7 @@ function feedKit({ outside = false } = {}) {
   const tracks = new Map();
   const views = new Map();
   const forgotten = [];
-  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null };
+  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null, clears: 0 };
   const viewOf = (t) => ({ trackId: String(t.id), code: t.code ?? null, airborne: t.airborne ?? false, groundSpeedKt: t.gs ?? 0,
     altFt: null, onRunway: () => t.runway ?? null });
   const trackView = {
@@ -42,7 +42,9 @@ function feedKit({ outside = false } = {}) {
   const fl = (callsign) => flightNamed(store, callsign);
   const warned = (re) => kit.logs.filter(([lvl, m]) => lvl === 'warn' && re.test(m));
   const later = (ms) => { kit.t.now += ms; kit.t.wall += ms; };
-  return { kit, store, feed, tracks, forgotten, put, gone: (id) => tracks.delete(id), fl, warned, later };
+  /** tracks.js clear(): the picture is emptied and counted (a gRPC connect, a mission load). */
+  const clear = () => { tracks.clear(); trackStore.clears += 1; };
+  return { kit, store, feed, tracks, forgotten, put, gone: (id) => tracks.delete(id), clear, fl, warned, later };
 }
 
 const facts = (f, name) => [f.facts[name].state, f.facts[name].values];
@@ -382,7 +384,7 @@ test('a restart keeps the bindings while the track store refills; a hand binding
   // the restart: a new store over the same files and a new feed over an empty picture
   const store = k.kit.make({ lookupsFor: () => fixtureLookups() });
   const tracks = new Map();
-  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null };
+  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null, clears: 0 };
   const views = new Map();
   const trackView = { trackOf: (t) => { const v = { trackId: t.id, code: t.code, airborne: false, groundSpeedKt: 0, onRunway: () => null };
     views.set(t.id, v); return v; }, viewOf: (id) => views.get(id) ?? null, forget: (id) => views.delete(id) };
@@ -400,11 +402,15 @@ test('a restart keeps the bindings while the track store refills; a hand binding
   assert.deepStrictEqual([w[a].bindings.track, w[b].bindings.track], ['T1', 'T9'], 'kept through the refill window');
   assert.equal(w[a].facts.radarId.state, 'IDENTIFIED');
   assert.deepStrictEqual([feed.handBound(a), feed.handBound(b)], [false, true]);
-  // a binding whose track never came back is gone once the store had its window
+  // a binding whose track never came back is gone once the store had its window: STALE_MS from the first pass that
+  // had a track (R3a I3: the source's first update), not from the first pass
   ok(store, create('CD', 'VIPER13'));
   const c = flightNamed(store, 'VIPER13').id;
   store.bind(c, { track: 'T7' });
   k.later(1);
+  feed.tick();
+  assert.equal(store.world().flights[c].bindings.track, 'T7', 'DCS answered only now: its window has just begun');
+  k.later(STALE_MS);
   feed.tick();
   assert.deepStrictEqual(store.world().flights[c].bindings, {});
 });
@@ -418,4 +424,46 @@ test('bindings.byHand on the record: only true, only beside a track (S5; record-
   assert.equal(k.store.bind(id, { track: 'T1', byHand: true }), true);
   assert.equal(k.store.bind(id, { track: null }), true);
   assert.deepStrictEqual(k.fl('VIPER11').bindings, {}, 'a hand binding goes with its track');
+});
+
+test('R3a I3: a track-store clear (gRPC connect, mission load) counts no silence until the picture refilled (S5; DES §5.9)', () => {
+  const k = feedKit();
+  ok(k.store, create('CD', 'VIPER11', { beacon: '4321', airborne: true }));
+  ok(k.store, create('CD', 'COLT1', { rules: 'VFR', airborne: true }));
+  ok(k.store, create('CD', 'VIPER12', { beacon: '5555', airborne: true }));
+  const [a, c, d] = ['VIPER11', 'COLT1', 'VIPER12'].map(n => k.fl(n).id);
+  k.put('T1', { code: '4321', airborne: true });
+  k.put('T2', { code: '1200', airborne: true });
+  k.put('T3', { code: '5555', airborne: true });
+  k.feed.tick();
+  ok(k.store, entry(k.store, 'AP', a, 'radarId', 'identify'));
+  ok(k.store, entry(k.store, 'AP', d, 'radarId', 'identify'));
+  assert.equal(k.feed.bindByHand(c, 'T2'), true);
+  k.later(STALE_MS * 5);
+  k.feed.tick();
+  // the clear; DCS is slow to answer: two passes with an empty picture, then the same units come back but T3
+  const saved = [...k.tracks.values()];
+  k.clear();
+  for (let i = 0; i < 3; i += 1) { k.later(STALE_MS); k.feed.tick(); }
+  for (const t of saved.filter(t => t.id !== 'T3')) k.tracks.set(t.id, t);
+  k.later(1000);
+  k.feed.tick();
+  const w = k.store.world().flights;
+  assert.deepStrictEqual([w[a].bindings, w[c].bindings, w[d].bindings], [{ track: 'T1' }, { track: 'T2', byHand: true }, { track: 'T3' }]);
+  assert.deepStrictEqual(worldItems(k.store, a).map(i => i.cause.kind), [], 'no lost/regained pair');
+  // a track seen again since the clear and dropped by the store is gone at once (the store's own 12 s)
+  k.gone('T1');
+  k.later(1000);
+  k.feed.tick();
+  assert.deepStrictEqual(k.fl('VIPER11').bindings, {});
+  assert.deepStrictEqual(worldItems(k.store, a).map(i => i.cause.kind), ['lost']);
+  // T3 never came back: gone once the picture had STALE_MS from its first update since the clear
+  k.later(STALE_MS - 2000);
+  k.feed.tick();
+  assert.equal(k.fl('VIPER12').bindings.track, 'T3', 'still refilling');
+  k.later(1000);
+  k.feed.tick();
+  assert.deepStrictEqual(k.fl('VIPER12').bindings, {});
+  assert.deepStrictEqual(facts(k.fl('VIPER12'), 'radarId'), ['CONTACT_LOST', { identifiedBy: 'AP' }]);
+  assert.deepStrictEqual(k.fl('COLT1').bindings, { track: 'T2', byHand: true }, 'the hand binding stays one');
 });

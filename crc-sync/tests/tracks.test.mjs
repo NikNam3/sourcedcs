@@ -82,8 +82,15 @@ test('clear empties the store, which is what a mission reload does to the pictur
   const store = new TrackStore();
   store.update(unit(1));
   store.update(unit(2));
+  assert.equal(store.clears, 0);
   store.clear();
   assert.deepEqual(store.getAll(), []);
+  // counted, so the flight runtime's world feed knows the picture is refilling, not silent (end review R3a I3)
+  assert.equal(store.clears, 1);
+  store.update(unit(1));
+  store.remove(1);
+  store.expireStale();
+  assert.equal(store.clears, 1, 'only clear() counts');
 });
 
 test('the same aircraft after a reload is a different id, and the store has no memory of the old one', () => {

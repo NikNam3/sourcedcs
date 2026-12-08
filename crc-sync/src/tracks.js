@@ -13,7 +13,12 @@ class TrackStore {
   constructor() {
     this._tracks   = new Map(); // id → track
     this._lastSeen = new Map(); // id → Date.now()
+    this._clears   = 0;         // clear() calls: the flight runtime's world feed counts no silence until a refill
   }
+
+  // How many times the store was cleared (a gRPC connect, a mission load). The flight runtime's world feed reads it to
+  // know the picture is refilling, not silent (flight-runtime/world-feed/bindings.js; end review R3a I3).
+  get clears() { return this._clears; }
 
   // Remove tracks whose last update is older than STALE_MS.
   // Returns the number of tracks expired.
@@ -67,6 +72,7 @@ class TrackStore {
   clear() {
     this._tracks.clear();
     this._lastSeen.clear();
+    this._clears += 1;
   }
 
   getAll() { return [...this._tracks.values()]; }

@@ -19,8 +19,12 @@
 //               to <callsign>", one bound to another flight by code is taken and that flight unbinds (Q37).
 //   gone        one silence timer, the track store's (tracks.js STALE_MS, 12 s): a bound track the store has dropped is
 //               gone at once, and `reconcile` answers its flights for the feed to drop (`drop`: radarId lost first,
-//               ticker.js). A bound track this feed has never seen (a binding from before a restart) is gone once the
-//               store has had its own window to refill, STALE_MS after the feed's first pass (local).
+//               ticker.js). No silence is counted while the track source is not live (end review R3a I3): from the
+//               feed's start or a track-store clear (tracks.js `clears`: a gRPC connect, a mission load, which keep
+//               the DCS unit ids, ADR 0094) until the picture has refilled, STALE_MS after the first pass that has any
+//               track again (the source's first update; local). Until then a bound track missing from the picture is
+//               kept (no lost/regained pair, a hand binding stays one) unless it was seen since and then dropped by
+//               the store (it really left).
 
 const { buildTrackIndices } = require('../../efsp/correlation-match.js');
 const { codeHeldBy } = require('../../flight/world-reads.js');
@@ -40,25 +44,38 @@ const isHand = (fl) => fl.bindings.byHand === true;
  *   handBound(flightId): boolean }}
  */
 function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
+  if (!Number.isInteger(trackStore.clears)) throw new Error('createBindings: trackStore.clears is the count of its clear() (tracks.js)');
   const ambiguous = new Set();     // `${flightId} ${code}` logged
   const everSeen = new Set();      // track ids seen in the picture during the refill window
-  let startedAt = null;            // wall ms of the first pass
+  let clears = null;               // trackStore.clears at the last pass (null: no pass yet)
+  let refillFrom = null;           // wall ms of the first pass with a track since the start or the last clear
 
   const drop = (id) => { store.bind(id, { track: null, byHand: null }); };
   const bindAuto = (id, trackId) => { store.bind(id, { track: trackId, byHand: null }); };
 
+  /** @returns {boolean} the track source is live: the picture has refilled since the start or the last clear */
+  function sourceLive(tracks, now) {
+    if (trackStore.clears !== clears) {
+      clears = trackStore.clears;
+      refillFrom = null;
+      everSeen.clear();
+    }
+    if (refillFrom === null && tracks.length > 0) refillFrom = now;
+    return refillFrom !== null && now - refillFrom >= STALE_MS;
+  }
+
   /** A bound track not in the picture is gone (see the head). */
-  const gone = (t, now) => everSeen.has(t) || now - startedAt >= STALE_MS;
+  const gone = (t, live) => live || everSeen.has(t);
 
   /** Existing bindings claim their tracks, hand bindings first (Q37); a second binding on a track unbinds. */
-  function claimBound(flights, views, now) {
+  function claimBound(flights, views, live) {
     const claimed = new Map();
     const dropped = [];
     const bound = flights.filter(fl => trackOfFlight(fl) !== null);
     for (const fl of [...bound.filter(isHand), ...bound.filter(f => !isHand(f))]) {
       const t = trackOfFlight(fl);
       if (!views.has(t)) {
-        if (gone(t, now)) dropped.push(fl.id); else claimed.set(t, fl.id);
+        if (gone(t, live)) dropped.push(fl.id); else claimed.set(t, fl.id);
         continue;
       }
       if (claimed.has(t)) {
@@ -107,11 +124,10 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
    * @returns {string[]} the flights whose bound track is gone: still bound, for the feed to `drop` after radarId lost
    */
   function reconcile(tracks, views) {
-    const now = wallClock.now();
-    if (startedAt === null) startedAt = now;
-    if (now - startedAt < STALE_MS) for (const t of views.keys()) everSeen.add(t);
+    const live = sourceLive(tracks, wallClock.now());
+    if (!live) for (const t of views.keys()) everSeen.add(t);
     else everSeen.clear();                       // past the refill window every missing track is gone
-    const { claimed, dropped } = claimBound(activeFlights(store.world()), views, now);
+    const { claimed, dropped } = claimBound(activeFlights(store.world()), views, live);
     const { byBeacon } = buildTrackIndices(tracks, (track) => views.get(String(track.id))?.code ?? null);
     const after = store.world();
     for (const fl of activeFlights(after)) byCode(fl, after, lookupsFor(after), views, byBeacon, claimed);
