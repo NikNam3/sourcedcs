@@ -1,17 +1,15 @@
 'use strict';
-import { markEfspChanged, onEfspChanged } from './efsp/efsp-change-bus.js';
+import { markEfspChanged } from './efsp/efsp-change-bus.js';
 import { _setAprtRwyTrueDeg, _setAprtSelectedApt, _aprtSelectedApt, _aprtRwyTrueDeg } from '../view-state.js';
 import { _syncAuthHeaders, sendToSync } from '../sync.js';
 import { escapeHtml } from '../html-escape.js';
 import { currentTheaterFacts, magneticVariationAt, requestTrueFromMagnetic } from '../magnetic.js';
 import { getUserCoalition } from '../iff.js';
-import { facilityRunwayTrueDeg } from './aprt-runway.js';
 import {
   atisFreqProblem, atisFrequencySetMessage, atisInputText, atisInUseElsewhere, atisInUseText, atisRecordHz, atisRecordOf,
   atisRecordsMark,
 } from './aprt-atis-freqs.js';
 import { refusalSentence } from './efsp/panel/refusal.js';
-import { getAllEfspRunwayStatuses } from './efsp/runway-status-state.js';
 import { applyAprtEditable, aprtKeyOf, reselectAirports } from './aprt-airport.js';
 
 import { atisActive, missionData } from '../picture.js';
@@ -27,14 +25,14 @@ import { saveSettings, settings } from '../settings.js';
 
 // The APRT panel's runway in true, for the extended AP-radar centerline
 // (geojson.js buildExtendedCenterline()). Cached rather than read from the DOM
-// every map-update tick. A runway end a Facility describes is drawn on its
-// TRUE heading from the runway-status record (crc-sync docs/adr/0139,
-// aprt-runway.js): the runway number is only a rounded magnetic name (Incirlik's
-// 05 is 050 magnetic but 052.7 true, 3 degrees off if read as 050). An airfield
-// no Facility describes falls back to the number times ten as magnetic,
+// every map-update tick. The runway number times ten is read as magnetic and
 // converted by crc-sync (its docs/adr/0085 — a typed magnetic value is never
-// converted in the client); no centerline is drawn until it answers.
-let _aprtRwyHeading = null;  // magnetic, from the runway number (the fallback)
+// converted in the client); no centerline is drawn until it answers. (A
+// Facility's runway end was drawn on its true heading from the runway-status
+// record, crc-sync docs/adr/0139; that store went with the old Board, ruling
+// 1A, so the number is only a rounded magnetic name again: Incirlik's 05 is
+// 050 magnetic but 052.7 true.)
+let _aprtRwyHeading = null;  // magnetic, from the runway number
 let _aprtRwyReq = 0;
 
 /** Test seam: the selected airfield and its runway's true bearing, as a click and crc-sync's answer set them. */
@@ -46,9 +44,8 @@ export function _updateAprtRwyHeading() {
   _aprtRwyHeading = m ? parseInt(m[1], 10) * 10 : null;
   const req = ++_aprtRwyReq;
   const apt = _aprtSelectedApt;
-  const facilityTrue = facilityRunwayTrueDeg(apt, raw, getAllEfspRunwayStatuses());
-  _setAprtRwyTrueDeg(facilityTrue);
-  if (facilityTrue == null && _aprtRwyHeading != null && apt) {
+  _setAprtRwyTrueDeg(null);
+  if (_aprtRwyHeading != null && apt) {
     requestTrueFromMagnetic(_aprtRwyHeading, apt.lat, apt.lon).then((t) => {
       if (req !== _aprtRwyReq) return; // a newer entry replaced it
       _setAprtRwyTrueDeg(t);
@@ -710,10 +707,3 @@ export function refreshAprtAptList() {
   _renderAprtAptList(document.getElementById('aprt-search').value || '');
 }
 
-// A runway-status record arriving (or changing) after the runway was typed: the centreline moves onto the end's true heading
-// (crc-sync docs/adr/0139). Only when it changes what is drawn.
-onEfspChanged(['bays', 'snapshot'], () => {
-  const raw = ((typeof document !== 'undefined' && document.getElementById('aprt-atis-rwy')) || {}).value || '';
-  const t = facilityRunwayTrueDeg(_aprtSelectedApt, raw, getAllEfspRunwayStatuses());
-  if (t != null && t !== _aprtRwyTrueDeg) _updateAprtRwyHeading();
-});

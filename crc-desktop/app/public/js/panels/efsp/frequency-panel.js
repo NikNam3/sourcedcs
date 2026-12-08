@@ -272,13 +272,12 @@ export function initFrequencyPanel() {
   return { onShow: () => renderFrequencyPanel() };
 }
 
-// The family's wire handlers. A delta also moves the Positions' frequencies and the SFA Bay's pool (efsp-state.js), so
-// the Bays and the Position controls redraw.
+// The family's wire handlers. A delta also moves the Positions' frequencies (efsp-state.js), so the Position controls
+// redraw.
 registerEfspMessage('efsp-frequency-delta', (msg) => {
   applyEfspFrequencyDelta(msg);
   renderFrequencyPanel();
   markEfspChanged('positions');
-  markEfspChanged('bays');
 });
 
 registerEfspMessage('efsp-frequency-ack', (msg) => {

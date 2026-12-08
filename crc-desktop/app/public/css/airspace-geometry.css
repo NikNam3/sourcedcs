@@ -87,5 +87,3 @@
 .aslm-word { width: 56px; text-align: right; font-size: 9px; color: var(--efsp-faint, #56616c); }
 .aslm-foot, .aslm-empty { font-size: 10px; color: var(--efsp-muted, #8c9aa6); padding: 6px 8px; }
 
-/* ── the MTR route note on a Strip ── */
-.mtr-route-note { font-size: 10px; color: var(--efsp-muted, #8c9aa6); margin-top: 2px; }

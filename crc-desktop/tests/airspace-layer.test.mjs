@@ -140,7 +140,7 @@ test('T28: a drawing that no longer matches the copy stays on the map; a drawn (
 });
 
 // crc-sync docs/adr/0125: jurisdiction areas, a thin grey outline, off by default, the carrier circle on the live hull.
-import { hullPositionFromCarriers, jurisdictionLabelText } from '../app/public/js/airspace-layer.js';
+import { jurisdictionLabelText } from '../app/public/js/airspace-layer.js';
 
 const jur = (id, geometry, extra = {}) => ({ airspaceId: id, state: 'RETURNED', definition: { airspaceId: id, name: `${id} NAME`, kind: 'JURISDICTION', type: null, controllingFacilityId: 'INCIRLIK', airspaceClass: 'D', altLowerFt: null, altUpperFt: 3000, geometry, ...extra } });
 const cz = jur('LTAG-CZ', { source: 'CIRCLE', centre: { lat: 37.003333, lon: 35.425 }, radiusNm: 5, cut: { from: [36.985, 35.323611], to: [37.075556, 35.476944] } });
@@ -160,15 +160,13 @@ test('jurisdiction areas are off by default and drawn thin, solid and grey once 
   for (const [lon, lat] of pts) assert.ok(distanceNm([37.003333, 35.425], [lat, lon]) <= 5.01);
 });
 
-test('the carrier circle follows the hull and is not drawn while the ship is not found', () => {
+test('a hull-anchored circle is not drawn with no ship position (the carrier is off, H204); it moves with one it is given', () => {
   const on = m.setKind(m.defaultMenu(), 'JURISDICTION', true);
   assert.equal(buildAirspaceFeatures([cca], on, T).outlines.features.length, 0);
-  const at = (lat, lon) => hullPositionFromCarriers((id) => (id === 'CVN-72' ? { hullId: id, shipState: { found: true, lat, lon } } : null));
+  const at = (lat, lon) => (id) => (id === 'CVN-72' ? { lat, lon } : null);
   const a = buildAirspaceFeatures([cca], on, T, { hullPosition: at(36.0, 35.0) }).outlines.features[0].geometry.coordinates;
   const b = buildAirspaceFeatures([cca], on, T, { hullPosition: at(36.2, 35.0) }).outlines.features[0].geometry.coordinates;
   assert.ok(Math.abs((b[0][1] - a[0][1]) - 0.2) < 1e-9, 'the ring moved with the ship');
-  const lost = hullPositionFromCarriers(() => ({ shipState: { found: false, lat: 36, lon: 35 } }));
-  assert.equal(lost('CVN-72'), null);
   assert.equal(jurisdictionLabelText(cca.definition, 18000).line2, 'Class E · GND–UNL');
   // crc-sync docs/adr/0143 (H166): an unclassified area (the Adana MTMA) says no class at all.
   assert.equal(jurisdictionLabelText({ ...cca.definition, airspaceClass: null, vfrService: 'IFR_SEPARATED' }, 18000).line2, 'GND–UNL');

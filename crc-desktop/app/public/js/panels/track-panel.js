@@ -1,27 +1,20 @@
 'use strict';
-import { forceCaps } from '../force-caps.js';
 import { clearTrackRename, kinematics, setTrackRename, verticalFpm } from '../geo.js';
 import { getLatestTrack } from '../picture.js';
 import { magneticText } from '../magnetic.js';
-import { limitWords } from '../altitude-limit.js';
 import { clearIffOverride, getIff, iffColor, setIffOverride } from '../iff.js';
-import {
-  altitudeLong, assignedAltText, assignedBlockText, tagEditable, trackName, typeText
-} from '../track-label.js';
-import { _flightDataForTrack, buildFiledRoute, parseFiledRouteWaypoints } from '../geojson.js';
+import { altitudeLong, tagEditable, trackName, typeText } from '../track-label.js';
 import { dock, ensureTrackPanel } from '../dock-handle.js';
 import { conflictRestoreTargets, conflictSuppressTargets, restoreConflict, suppressConflict } from './efsp/conflict-suppress.js';
-import { conformanceAlertsForFlightData, conflictAlertsForTrack, conflictName, refuelingAlertText, airspaceEntryAlertsForTrack, airspaceEntryText } from './efsp/efsp-state.js';
+import { conflictAlertsForTrack, conflictName } from './efsp/efsp-state.js';
 import { history, tracks } from '../picture.js';
-import { map, mapReady } from '../map-handle.js';
 import { settings } from '../settings.js';
 import { markEfspChanged, onEfspChanged } from './efsp/efsp-change-bus.js';
-import { canTagTrack, pickVfrTagPosition, tagTrack, vfrTagPosition, vfrTagPositions } from './efsp/flight-following.js';
 
 // ── Track info panel ─────────────────────────────────────────────────────
 // Left-clicking an aircraft track opens this persistent side panel. It
 // shows what this controller's sensors know about the contact (crc-sync's
-// docs/adr/0059 — every string from track-label.js), its correlated flight,
+// docs/adr/0059 — every string from track-label.js), its conflict alerts,
 // and the IFF and tag controls. Also owns the ground-vehicle tag popup (a small, unrelated floating
 // input shown when left-clicking a ground vehicle icon) — grouped here
 // because both are "click a map icon, get a small info/edit surface"
@@ -87,31 +80,6 @@ export function initTrackPanel() {
   });
   $renameInput.addEventListener('click', e => e.stopPropagation());
 
-  // Tag a VFR (crc-sync docs/adr/0146): callsign and, optionally, the Block 3 type, one press. The answer shows on the line
-  // below; on success the contact is the strip's, so the section goes away with the next refresh.
-  const $ffCallsign = forceCaps(document.getElementById('tp-ff-callsign')); // SF-Q1
-  const $ffType = forceCaps(document.getElementById('tp-ff-type'));
-  const $ffMsg = document.getElementById('tp-ff-msg');
-  const startFf = () => {
-    if (_trackPanelId == null || !$ffCallsign || !$ffType) return;
-    const trackId = _trackPanelId;
-    const at = vfrTagPosition();
-    const problem = tagTrack(trackId, $ffCallsign.value, $ffType.value, (ack) => {
-      if (_trackPanelId !== trackId) return;
-      if ($ffMsg) $ffMsg.textContent = ack.ok ? '' : (ack.detail || ack.reason || 'refused');
-      if (ack.ok) { $ffCallsign.value = ''; $ffType.value = ''; }
-      updateTrackPanel();
-    }, { positionId: at });
-    if ($ffMsg) $ffMsg.textContent = problem || '';
-  };
-  const $ffStart = document.getElementById('tp-ff-start');
-  if ($ffStart) $ffStart.addEventListener('click', (e) => { e.stopPropagation(); startFf(); });
-  for (const $in of [$ffCallsign, $ffType]) {
-    if (!$in) continue;
-    $in.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); startFf(); } });
-    $in.addEventListener('click', e => e.stopPropagation());
-  }
-
   function _refreshIffButtons() {
     const cols = iffColors();
     // Fresh (non-sweep-gated) lookup: an IFF declaration is crc-sync's
@@ -171,97 +139,14 @@ export function showTrackPanel(id) {
 // be more surprising than useful).
 export function closeTrackPanel() {
   _trackPanelId    = null;
-  _fplShownFor     = null;
-  const $fplSec = document.getElementById('tp-fpl-section');
-  if ($fplSec) $fplSec.style.display = 'none';
-  _clearFiledRoute();
 }
-
-// The correlated flight's filed plan. The flight record IS the flight plan
-// (docs/adr/0059): a contact has one once it is correlated to a Strip, and
-// there is nothing to look up by callsign any more.
-let _fplShownFor     = null; // flightDataId + rev last rendered
-let _currentFiled    = null;
-let _filedRouteShown = false;
-
-function _clearFiledRoute() {
-  _filedRouteShown = false;
-  if (mapReady) map.getSource('filed-route').setData({ type: 'FeatureCollection', features: [] });
-  const $btn    = document.getElementById('tp-fpl-route-btn');
-  const $status = document.getElementById('tp-fpl-route-status');
-  if ($btn) $btn.textContent = 'OVERLAY ROUTE';
-  if ($status) $status.textContent = '';
-}
-
-function _refreshTrackFpl(flightData) {
-  const $section = document.getElementById('tp-fpl-section');
-  const $msg     = document.getElementById('tp-fpl-msg');
-  if (!$section || !$msg) return;
-  const key = flightData ? `${flightData.flightDataId}:${flightData.rev}` : null;
-  if (key === _fplShownFor) return;
-  _fplShownFor = key;
-  _clearFiledRoute();
-  const filed = flightData && flightData.filed;
-  if (!filed || !(filed.route || filed.departureAirport || filed.destinationAirport)) {
-    _currentFiled = null;
-    $section.style.display = 'none';
-    return;
-  }
-  _currentFiled = filed;
-  const cruise = filed.requestedAltitude ? ` · ${filed.requestedAltitude}` : '';
-  $msg.textContent = [
-    `${flightData.identity.callsign}${flightData.identity.aircraftType ? ' ' + flightData.identity.aircraftType : ''}${cruise}`,
-    [filed.departureAirport, filed.route, filed.destinationAirport].filter(Boolean).join(' '),
-  ].join('\n');
-  $section.style.display = 'block';
-}
-
-(function initFiledRouteButton() {
-  const $btn    = document.getElementById('tp-fpl-route-btn');
-  const $status = document.getElementById('tp-fpl-route-status');
-  if (!$btn) return;
-
-  $btn.addEventListener('click', () => {
-    if (_filedRouteShown) { _clearFiledRoute(); return; }
-
-    if (!_currentFiled) return;
-    const { points, matched, total } = parseFiledRouteWaypoints(_currentFiled);
-    if (matched < 2) {
-      if ($status) $status.textContent = total > 0
-        ? `only ${matched} of ${total} waypoints resolved — can't plot a route`
-        : 'no route waypoints found';
-      return;
-    }
-
-    map.getSource('filed-route').setData(buildFiledRoute(points));
-    _filedRouteShown = true;
-    $btn.textContent = 'HIDE ROUTE';
-    if ($status) $status.textContent = `${matched} of ${total} waypoints plotted`;
-  });
-})();
 
 /**
- * docs/adr/0058 — the flight's assigned altitude and heading (from its Strip's
- * flight record, when correlated), and any conflict or conformance alert.
- * Nothing is shown while nothing is wrong.
+ * The conflict alerts on this contact (crc-sync docs/adr/0118, 0145), each with SUPPRESS or RESTORE. Nothing is shown
+ * while nothing is wrong. The assigned values, the conformance and the airspace-entry lines read the correlated Strip
+ * and went with the old Board (state model stage 2, Task 17).
  */
 function _refreshTrackAlerts(trackId) {
-  const flightData = _flightDataForTrack(trackId);
-  // "ALT FL180 · HDG 050".
-  const active = (cell) => cell && cell.entries.find(e => e.status === 'ACTIVE');
-  const alt = flightData && flightData.clearance && active(flightData.clearance.altitude);
-  const hdg = flightData && flightData.clearance && active(flightData.clearance.heading);
-  const parts = [];
-  if (alt && alt.block) parts.push(`ALT ${assignedBlockText(alt.block, alt.value)}`);
-  else if (alt && Number.isFinite(alt.parsed)) parts.push(`ALT ${assignedAltText(alt.parsed)}`);
-  if (hdg && Number.isFinite(hdg.parsed)) parts.push(`HDG ${String(hdg.parsed).padStart(3, '0')}`);
-  const $key = document.getElementById('tp-asgn-key');
-  const $val = document.getElementById('tp-asgn');
-  if ($key && $val) {
-    $key.hidden = parts.length === 0;
-    $val.hidden = parts.length === 0;
-    $val.textContent = parts.join(' · ');
-  }
   const $alerts = document.getElementById('tp-alerts');
   if (!$alerts) return;
   const lines = [];
@@ -270,16 +155,6 @@ function _refreshTrackAlerts(trackId) {
     // crc-sync's docs/adr/0145: SUPPRESS on the alert itself, one click; a suppressed one stays, grey, with RESTORE.
     lines.push({ bad: !c.suppressed, off: c.suppressed, conflict: c, text: `${conflictName(c)} with ${c.otherCallsign} in ${clock(c.timeToCpaSec)}. Closest ${c.minNm} NM / ${c.vertFt} ft.${c.suppressed ? ' Suppressed.' : ''}` });
   }
-  for (const a of (flightData ? conformanceAlertsForFlightData(flightData.flightDataId) : [])) {
-    const pad = (n) => String(n).padStart(3, '0');
-    const ar = refuelingAlertText(a); // crc-sync's docs/adr/0118
-    if (ar) { lines.push({ bad: true, text: ar.reason }); continue; }
-    if (a.kind === 'HEADING') lines.push({ bad: false, text: `Assigned heading ${pad(a.assigned)}, tracking ${pad(a.actual)}.` });
-    if (a.kind === 'WRONG_WAY') lines.push({ bad: true, text: `Assigned ${limitWords(a.block)}${a.assigned.toLocaleString('en-US')} ft, ${a.fpm < 0 ? 'descending' : 'climbing'} at ${Math.abs(a.fpm).toLocaleString('en-US')} ft/min.` });
-    if (a.kind === 'LEVEL_BUST') lines.push({ bad: true, text: `Level bust: ${a.deviationFt > 0 ? '+' : '−'}${Math.abs(a.deviationFt)} ft from ${limitWords(a.block)}${a.assigned.toLocaleString('en-US')} ft.` });
-  }
-  // crc-sync's docs/adr/0119: inside an ACTIVE airspace with no approved entry (amber).
-  for (const a of airspaceEntryAlertsForTrack(trackId)) lines.push({ bad: false, text: `${airspaceEntryText(a)}: inside, active, no approved entry.` });
   $alerts.innerHTML = '';
   for (const l of lines) {
     const div = document.createElement('div');
@@ -352,54 +227,6 @@ export function updateTrackPanel() {
     $ri.placeholder = editable ? 'tag…' : `named by its ${fresh.label.source === 'DATALINK' ? 'datalink report' : 'flight'}`;
     if (document.activeElement !== $ri) $ri.value = (fresh.label && fresh.label.tag) || '';
   }
-
-  // The correlated flight's plan
-  _refreshTrackFpl(_flightDataForTrack(String(_trackPanelId)));
-
-  _refreshFlightFollowing(fresh);
 }
 
-// Shown only on a contact it applies to (a Position with a VFR Bay held, no live strip on the contact): dark cockpit.
-let _ffShownFor = null;
-function _refreshFlightFollowing(fresh) {
-  const $sec = document.getElementById('tp-ff-section');
-  if (!$sec) return;
-  const show = canTagTrack(_trackPanelId);
-  $sec.hidden = !show;
-  if (show) _refreshTagAt();
-  if (_ffShownFor !== _trackPanelId) {
-    // A new contact: start from its tag, if it has one (a name the controller already gave it), and no old message.
-    _ffShownFor = _trackPanelId;
-    const $cs = document.getElementById('tp-ff-callsign');
-    const $ty = document.getElementById('tp-ff-type');
-    const $msg = document.getElementById('tp-ff-msg');
-    if ($cs) $cs.value = (fresh && fresh.label && fresh.label.tag) || '';
-    if ($ty) $ty.value = '';
-    if ($msg) $msg.textContent = '';
-  }
-}
-
-// AT: one button per Position the controller works with a VFR Bay; the picked one (shared with the label menu) is lit.
-function _refreshTagAt() {
-  const $at = document.getElementById('tp-ff-at');
-  if (!$at) return;
-  const list = vfrTagPositions();
-  const picked = vfrTagPosition();
-  const key = `${list.join(',')}|${picked}`;
-  if ($at.dataset.key === key) return;
-  $at.dataset.key = key;
-  const label = document.createElement('span');
-  label.textContent = 'AT';
-  $at.replaceChildren(label, ...list.map(p => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = p === picked ? 'tp-ff-at-pos tp-ff-at-on' : 'tp-ff-at-pos';
-    btn.dataset.positionId = p;
-    btn.textContent = p;
-    btn.title = `the strip goes to ${p}`;
-    btn.addEventListener('click', (e) => { e.stopPropagation(); pickVfrTagPosition(p); _refreshTagAt(); });
-    return btn;
-  }));
-}
-
-onEfspChanged(['alerts', 'scope', 'correlations', 'positions', 'board'], () => updateTrackPanel()); // a conflict alert on the open contact (efsp-change-bus.js)
+onEfspChanged(['alerts', 'scope', 'positions'], () => updateTrackPanel()); // a conflict alert on the open contact (efsp-change-bus.js)

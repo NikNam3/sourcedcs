@@ -19,7 +19,6 @@ import { getEfspAirspace } from './efsp-state.js';
 import { sendEfspAirspaceMutation } from './efsp-ws.js';
 import { markEfspChanged } from './efsp-change-bus.js';
 import { isHullAnchored } from './jurisdiction-geometry.js';
-import { fallbackClause, getJurisdictionFallback } from './jurisdiction-fallback.js';
 
 // ── the model ───────────────────────────────────────────────────────────────────────────────────
 
@@ -269,10 +268,9 @@ function _openForm(record, authority, transitionAltFt) {
   return { el, close };
 }
 
-/** The section's grey explanation; whose the outside is comes from the snapshot's `fallbackFacility` (jurisdiction-fallback.js). */
-export function jurisdictionWhy(fallback = getJurisdictionFallback()) {
-  const whose = fallbackClause(fallback);
-  return `Whose airspace an aircraft is in, and what VFR gets there. Outside every area ${whose ? `${whose}, ` : 'it is '}unclassified, VFR advisories; a carrier area wins wherever it is.`;
+/** The section's grey explanation. Outside every area is nobody's: the snapshot names no fallback Facility (Task 16). */
+export function jurisdictionWhy() {
+  return 'Whose airspace an aircraft is in, and what VFR gets there. Outside every area it is nobody\'s, unclassified, VFR advisories.';
 }
 
 /**

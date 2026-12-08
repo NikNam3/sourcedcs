@@ -206,7 +206,7 @@ test('H47: a declared hostile gets a steady yellow SA; a primary-only one gets a
 test('line 0 stacks by severity: EM, CA, SA, then the conformance tag; EM and CA force an FDB and blink until clicked', () => {
   const t = contact({ ssr: { code: '7700', ident: false, emergency: 'GENERAL' }, iffOverride: 'hostile' });
   const rel = A.atcRelation(t, [strip({ ownerPositionId: 'CTR' })], APP, letterOf);
-  const conform = A.atcConformTag([{ kind: 'HEADING', actual: 72 }]);
+  const conform = { tag: 'HDG072', color: A.ATC_CONFORM_COLOR.attn }; // a tag as stage 4's conformance would pass it (ruling 1A)
   let v = A.atcView(t, rel, env({ conflicts: ['c1'], conform }));
   assert.deepEqual(v.line0.map(x => [x.text, x.blink]), [['EM', true], ['CA', true], ['SA', false], ['HDG072', false]]);
   assert.deepEqual([v.kind, v.color], ['FDB', P.other], 'forced, but still someone else\'s');
@@ -230,12 +230,6 @@ test('the airspace-entry alert (crc-sync ADR 0119): amber SAA after CA, forces a
   const ldb = A.atcView(contact(), A.atcRelation(contact(), [], APP, letterOf), env({ airspace: ['T:7:MOA-1@1'] }));
   assert.deepEqual(ldb.line0.map(x => x.text), ['SAA'], 'an untracked contact shows it on its limited block');
   assert.ok(A.ATC_PALETTES.BLACK.caution);
-});
-
-test('conformance tags keep the app colours (ADR 0058, H41 S10)', () => {
-  assert.deepEqual(A.atcConformTag([{ kind: 'LEVEL_BUST', deviationFt: 600 }]), { tag: 'BUST+600', color: '#FF8A4C' });
-  assert.deepEqual(A.atcConformTag([{ kind: 'WRONG_WAY', fpm: -800 }]), { tag: 'ALT↓', color: '#FF8A4C' });
-  assert.equal(A.atcConformTag([]), null);
 });
 
 test('a click on someone else\'s PDB opens it into an FDB, and another closes it', () => {

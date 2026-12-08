@@ -4,14 +4,7 @@ import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
 import { initAprtPanel } from './panels/aprt-panel.js';
-import { initEfspPanel } from './panels/efsp/efsp-panel.js';
 import { initAirspacePanel } from './panels/efsp/airspace-panel.js';
-import { initRunwayStatusPanel } from './panels/efsp/runway-status-panel.js';
-import { initCarrierManagementPanel } from './panels/efsp/carrier-management-panel.js';
-import { initMarshalPanel } from './panels/efsp/marshal-panel.js';
-import { initCarrierMapPanel } from './panels/efsp/carrier-map-panel.js';
-import { initParPanel } from './panels/efsp/par-panel.js';
-import { initMetricsPanel } from './panels/metrics-panel.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
@@ -58,14 +51,7 @@ export function initDock() {
         case 'airport':  return mountExistingPanel('aprt-panel', initAprtPanel);
         case 'radars':   return mountExistingPanel('radars-panel', initRadarPanel);
         case 'radio2':   return mountExistingPanel('radio-panel', initRadioPanel);
-        case 'efsp':     return mountExistingPanel('efsp-panel', initEfspPanel);
         case 'airspace': return mountExistingPanel('airspace-panel', initAirspacePanel);
-        case 'runwayStatus': return mountExistingPanel('runway-status-panel', initRunwayStatusPanel);
-        case 'carrier':  return mountExistingPanel('carrier-mgmt-panel', initCarrierManagementPanel);
-        case 'marshal':  return mountExistingPanel('marshal-panel', initMarshalPanel);
-        case 'carrierMap': return mountExistingPanel('carrier-map-panel', initCarrierMapPanel);
-        case 'par':      return mountExistingPanel('par-panel', initParPanel);
-        case 'metrics':  return mountExistingPanel('metrics-panel', initMetricsPanel);
         case 'frequencies': return mountExistingPanel('frequency-panel', initFrequencyPanel);
         default: throw new Error(`[dock] unknown panel component: ${options.name}`);
       }
@@ -195,7 +181,7 @@ function addMissingRequiredPanels() {
 // (it lands wherever the active group happens to be, sometimes merging
 // into completely the wrong group — both reproduced firsthand while
 // building this). `excludeId` leaves out the panel currently being placed.
-const LEFT_CLUSTER = ['track', 'radars', 'airport', 'efsp', 'airspace', 'runwayStatus', 'carrier', 'marshal', 'carrierMap', 'par', 'metrics', 'frequencies'];
+const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies'];
 
 function leftGroupAnchor(excludeId) {
   return LEFT_CLUSTER.filter(id => id !== excludeId).find(id => dock.api.getPanel(id));
@@ -206,8 +192,7 @@ function leftGroupAnchor(excludeId) {
 // panel. `map` isn't listed: it never closes, so it never needs a
 // remembered size to come back to.
 const PANEL_SIDE = {
-  track: 'left', radars: 'left', airport: 'left', efsp: 'left', airspace: 'left',
-  runwayStatus: 'left', carrier: 'left', marshal: 'left', carrierMap: 'left', par: 'left', metrics: 'left', frequencies: 'left',
+  track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left',
   settings: 'right',
   radio2: 'bottom',
 };
@@ -279,8 +264,8 @@ function toggleOrFocusPanel(id, addOptionsFn) {
 // initRadarPanel() in panels/radar-panel.js) — off by default so the map keeps maximum
 // space until the user actually asks for one. Airport is additionally
 // driven by radar coverage (see notifyCoverageChanged) — Settings/Squawk C/S
-// have no radar tie and are purely manual. Future dockable panels (flight
-// strips, PAR scope, marshal stack, LSO, chat) register here too.
+// have no radar tie and are purely manual. Future dockable panels (the new
+// flight strips, PAR scope, marshal stack, LSO, chat) register here too.
 const DOCKABLE_PANELS = {
   // Always a fresh split off map (nothing else ever anchors to its own
   // right side) — safe to unconditionally size from memory, see
@@ -296,64 +281,10 @@ const DOCKABLE_PANELS = {
       position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
     }, !anchor);
   },
-  efsp: () => {
-    const anchor = leftGroupAnchor('efsp');
-    return withRememberedPlacement('efsp', {
-      id: 'efsp', component: 'efsp', title: PANEL_TITLES.efsp,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
   airspace: () => {
     const anchor = leftGroupAnchor('airspace');
     return withRememberedPlacement('airspace', {
       id: 'airspace', component: 'airspace', title: PANEL_TITLES.airspace,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  runwayStatus: () => {
-    const anchor = leftGroupAnchor('runwayStatus');
-    return withRememberedPlacement('runwayStatus', {
-      id: 'runwayStatus', component: 'runwayStatus', title: PANEL_TITLES.runwayStatus,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The carrier's state, each value with its source (crc-sync docs/adr/0113). Everyone reads; PriFly and the Marshal type.
-  carrier: () => {
-    const anchor = leftGroupAnchor('carrier');
-    return withRememberedPlacement('carrier', {
-      id: 'carrier', component: 'carrier', title: PANEL_TITLES.carrier,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The recovery board (crc-sync docs/adr/0114). Everyone at the carrier reads it; the Marshal sequences.
-  marshal: () => {
-    const anchor = leftGroupAnchor('marshal');
-    return withRememberedPlacement('marshal', {
-      id: 'marshal', component: 'marshal', title: PANEL_TITLES.marshal,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The carrier map (docs/wip/CARRIER-MAP.md): fixed on the ship, north-up. Everyone reads it.
-  carrierMap: () => {
-    const anchor = leftGroupAnchor('carrierMap');
-    return withRememberedPlacement('carrierMap', {
-      id: 'carrierMap', component: 'carrierMap', title: PANEL_TITLES.carrierMap,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The PAR picture (docs/wip/PAR-2.md, H115): the final this controller works.
-  par: () => {
-    const anchor = leftGroupAnchor('par');
-    return withRememberedPlacement('par', {
-      id: 'par', component: 'par', title: PANEL_TITLES.par,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // §11.5 metrics + §11.4 traffic count (docs/adr/0072). Needs no Position.
-  metrics: () => {
-    const anchor = leftGroupAnchor('metrics');
-    return withRememberedPlacement('metrics', {
-      id: 'metrics', component: 'metrics', title: PANEL_TITLES.metrics,
       position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
     }, !anchor);
   },

@@ -21,14 +21,7 @@ export const PANEL_TITLES = {
   settings: 'SETTINGS',
   airport:  'AIRPORT',
   radio2:   'RADIO',          // the radio (ADR 0158); id `radio2` kept for saved layouts, `radio` was the Python bridge's (ADR 0173)
-  efsp:     'FLIGHT STRIPS',
   airspace: 'AIRSPACE',
-  runwayStatus: 'RUNWAY STATUS',
-  carrier:  'CARRIER',
-  marshal:  'MARSHAL',
-  carrierMap: 'CARRIER MAP',
-  par:      'PAR',
-  metrics:  'METRICS',
   frequencies: 'FREQUENCIES',
 };
 

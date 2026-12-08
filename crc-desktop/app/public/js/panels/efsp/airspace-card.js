@@ -1,11 +1,9 @@
 'use strict';
-import { getEfspFlightData, stripsInAirspace } from './efsp-state.js';
 import { bookingChipParts, bookingUrl } from './airspace-calendar.js';
 import { markEfspChanged } from './efsp-change-bus.js';
 import { _delayFor, _denyFor, _draftInputs, _drafts, _menuFor, _setDelayFor, _setDenyFor, _setMenuFor, _views } from './airspace-view-state.js';
-import { _altText, _flightsOf, _formatFrequency, _formatWindow, airspaceActionsFor, deleteReason, editReason, routeFlightCount } from './airspace-rules.js';
+import { _altText, _flightsOf, _formatFrequency, _formatWindow, airspaceActionsFor, deleteReason, editReason } from './airspace-rules.js';
 import { _dispatchAirspace, _el, _openDelete, _openEditor, _openHistory } from './airspace-views.js';
-import { buildAirspaceEntryList } from './airspace-entry-list.js';
 import { displayState, inForce } from './airspace-validate.js';
 
 // One airspace card: its facts, actions, menu, Delay form and inline view (DESK-SPLIT, split out of airspace-panel.js).
@@ -99,37 +97,8 @@ export function _buildAirspaceCard(airspace, signedOnPositionIds) {
     card.appendChild(pending);
   }
 
-  // crc-sync docs/adr/0124 §1: who may approve entry sees the flights inside or filed through, each with Approve.
-  const entryList = definition.kind === 'ROUTE' ? null : buildAirspaceEntryList(airspace);
-  if (definition.kind === 'ROUTE') {
-    // A route's occupancy is a count: nobody is "in" it the way a flight is in an area, so no list and never a warning.
-    const n = routeFlightCount(airspace.airspaceId);
-    card.appendChild(_el('div', 'airspace-meta airspace-route-count', `${n} flight${n === 1 ? '' : 's'} filed on this route`));
-  } else if (entryList) {
-    card.appendChild(entryList);
-  } else {
-    // The flights in this block. A range controller needs to know who is in
-    // their airspace, but works no Strips — guide §4.1 — so this is a list,
-    // never a rack, and carries no action of any kind.
-    const flights = stripsInAirspace(airspace.airspaceId);
-    if (flights.length > 0) {
-      const list = document.createElement('div');
-      list.className = 'airspace-flights';
-      list.textContent = flights.map((s) => {
-        const flightData = getEfspFlightData(s.flightDataId);
-        const callsign = (flightData && flightData.identity && flightData.identity.callsign) || s.cid;
-        const entry = s.airspaceEntry || {};
-        const entryBits = [];
-        if (entry.frequencyMhz) entryBits.push(entry.frequencyMhz.toFixed(3));
-        // The altitude block this flight is held to inside the airspace — the
-        // ordinary way two aircraft share one block, so it belongs on the
-        // board rather than only on the Strip.
-        if (entry.altitudeBlock) entryBits.push(`${entry.altitudeBlock.lowerFt}–${entry.altitudeBlock.upperFt} ft`);
-        return entryBits.length ? `${callsign} (${entryBits.join(', ')})` : callsign;
-      }).join(', ');
-      card.appendChild(list);
-    }
-  }
+  // The flights inside or filed through (the entry list, docs/adr/0124 §1; the range's list; a route's count) read the
+  // Strips and the dropped airspaceTraffic slice: they went with the old Board (Task 16, 17), stage 3 shows the flights.
 
   const chip = _buildCalendarChip(airspace);
   if (chip) card.appendChild(chip);

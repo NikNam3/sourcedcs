@@ -146,18 +146,3 @@ test('crc-sync ADR 0119: OPS acts for the using side of a CENTER MOA Incirlik us
   assert.equal(caps.usingPositionFor(['AP'], moa), null);
   assert.equal(caps.controllingPositionFor(['OPS', 'CTR'], moa), 'CTR');
 });
-
-// ── crc-sync docs/adr/0128: the transit decider (H151 MT-Q1 a) ──
-
-test('the transit types are the server\'s', () => {
-  assert.deepEqual(caps.TRANSIT_TYPES, airspace.TRANSIT_TYPES);
-});
-
-test('transitDeciders agrees with the server for every definition', () => {
-  const rowOf = serverConfig.airspaceRowOf;
-  const deps = { rowOf, positionsOf: caps.positionsOf, classOf: serverConfig.classOf };
-  for (const def of DEFS.filter(d => d.kind !== 'JURISDICTION')) {
-    assert.deepEqual(caps.transitDeciders(def), airspace.transitDeciders(def, deps), JSON.stringify(def));
-  }
-  assert.deepEqual(caps.transitDeciders({ controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'INCIRLIK' }), ['CTR'], 'OPS reads only');
-});

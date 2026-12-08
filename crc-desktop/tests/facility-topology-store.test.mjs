@@ -21,8 +21,6 @@ test('before any topology: empty answers, nulls, nothing throws', () => {
   assert.equal(topo.facilityOfPosition('AP'), null);
   assert.equal(topo.roleOf('AP'), null);
   assert.deepEqual(topo.positionsWithRole('CARRIER', 'CV_APP'), []);
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL'), []);
-  assert.deepEqual(topo.tofiPartnersOf('CTR'), []);
 });
 
 test('the acting-as list with no topology is connecting, and the radio inputs still build', () => {
@@ -95,23 +93,6 @@ test('a snapshot sets the directory; one without facilityTopology leaves it as i
   assert.equal(topo.facilityOfPosition('GC'), 'INCIRLIK');
   applyEfspSnapshot({ strips: [], positions: [] });
   assert.equal(topo.facilityOfPosition('GC'), 'INCIRLIK');
-});
-
-// Final review (slice 4): a positions entry with no `receives` is a wire error. It receives nothing (no fallback) and the
-// console says so, once per Position however many snapshots repeat it.
-test('a Position sent without receives warns once, per Position, across snapshots', (t) => {
-  const warned = [];
-  t.mock.method(console, 'warn', (...args) => { warned.push(args.join(' ')); });
-  const list = () => [{
-    facilityId: 'NORECV', displayOrder: 9, positions: [{ positionId: 'NR_A', role: 'AP' }, { positionId: 'NR_B', role: 'AP' }, { positionId: 'NR_C', role: 'AP', receives: [] }],
-    departureHandoff: {}, arrivalFrom: {}, tofiPartners: {}, consolidation: {}, receivers: {},
-  }];
-  topo.setFacilityTopology(list());
-  topo.setFacilityTopology(list());
-  assert.equal(warned.length, 2, warned.join('\n'));
-  assert.match(warned[0], /NR_A/);
-  assert.match(warned[1], /NR_B/);
-  assert.equal(topo.receivesStripType('NR_A', 'ARRIVAL'), false);
 });
 
 test('a derived Facility is the one the wire marks `derived` (DES-ROLES §4.3, slice 6), not a known id', () => {

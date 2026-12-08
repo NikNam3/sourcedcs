@@ -166,24 +166,6 @@ export function addOverlayLayers() {
     },
   });
 
-  // ── Ring around a Strip's contact, from "Show on map" (H129) ─────────
-  // A SECOND source, deliberately not `ref-dot`. That one is the BRA
-  // reference track — a different, simultaneously-meaningful selection that
-  // buildRangeRing also reads — so overloading it would make "Show on map"
-  // silently move the controller's bullseye reference. Wider radius
-  // and a distinct stroke so both rings can sit on one contact and still
-  // read as two different things; not the attention red, which guide §7.7
-  // rule 4 reserves.
-  map.addSource('efsp-correlation', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: 'efsp-correlation-ring', type: 'circle', source: 'efsp-correlation',
-    paint: {
-      'circle-radius': 15, 'circle-color': 'transparent',
-      'circle-stroke-color': '#c8b46a', 'circle-stroke-width': 2,
-      'circle-opacity': 0, 'circle-stroke-opacity': 0.9,
-    },
-  });
-
   // ── Short-term conflict overlay (docs/adr/0058) ──────────────────────
   // Predicted paths to the closest point, the line between the two closest
   // points, and the countdown there. Orange-red, the conflict colour on the
@@ -288,19 +270,6 @@ export function addOverlayLayers() {
   map.addLayer({
     id: 'ext-centerline-ticks', type: 'line', source: 'ext-centerline',
     filter: ['==', ['get', 'kind'], 'tick'],
-    paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.8, 'line-width': 1.5 },
-  });
-
-  // ── The carrier's final-bearing line (crc-sync docs/adr/0074; carrier-panel.js) ──
-  map.addSource('carrier-final', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: 'carrier-final-line', type: 'line', source: 'carrier-final',
-    filter: ['==', ['get', 'kind'], 'carrier-final'],
-    paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.8, 'line-width': 1.5, 'line-dasharray': [8, 4] },
-  });
-  map.addLayer({
-    id: 'carrier-final-ticks', type: 'line', source: 'carrier-final',
-    filter: ['==', ['get', 'kind'], 'carrier-final-tick'],
     paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.8, 'line-width': 1.5 },
   });
 

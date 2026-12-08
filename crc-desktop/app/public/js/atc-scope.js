@@ -2,16 +2,8 @@
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, projectPos } from './geo.js';
 import { atcBlockLines, atcEmergencyTag } from './track-label.js';
-import { withAltPreview } from './scope-gestures/alt-preview.js';
-import { trackHighlightColor } from './panels/efsp/track-highlight.js';
-import { trackRemarks } from './panels/efsp/track-remarks.js';
-
-import {
-  conformanceAlertsForFlightData, getEfspFlightData, getEfspPositionLetter, getEfspStrip, conflictAlertsForTrack, refuelingAlertText,
-  stripIdsForTrackId, airspaceEntryAlertsForTrack
-} from './panels/efsp/efsp-state.js';
-import { getActingPositions, sendEfspMutation } from './panels/efsp/efsp-ws.js';
-import { acceptVfrHandoff } from './panels/efsp/flight-following.js';
+import { getEfspPositionLetter, conflictAlertsForTrack } from './panels/efsp/efsp-state.js';
+import { getActingPositions } from './panels/efsp/efsp-ws.js';
 import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
 import { map, mapReady } from './map-handle.js';
 import { settings } from './settings.js';
@@ -326,19 +318,6 @@ export function atcNoteOwnership(id, rel, now) {
   return rel;
 }
 
-/** docs/adr/0058's conformance tag for a flight, without the conflict (the ATC block says `CA` for that). */
-export function atcConformTag(alerts) {
-  const list = alerts || [];
-  const bad = list.find(a => a.kind !== 'HEADING');
-  const ar = bad && refuelingAlertText(bad); // crc-sync's docs/adr/0118: the refueling block around the tanker
-  if (ar) return { tag: ar.text.replace(' ', ''), color: ATC_CONFORM_COLOR.bad };
-  if (bad && bad.kind === 'LEVEL_BUST') return { tag: `BUST${bad.deviationFt > 0 ? '+' : '−'}${Math.abs(bad.deviationFt)}`, color: ATC_CONFORM_COLOR.bad };
-  if (bad && bad.kind === 'WRONG_WAY') return { tag: `ALT${bad.fpm < 0 ? '↓' : '↑'}`, color: ATC_CONFORM_COLOR.bad };
-  const hdg = list.find(a => a.kind === 'HEADING');
-  if (hdg) return { tag: `HDG${String(hdg.actual).padStart(3, '0')}`, color: ATC_CONFORM_COLOR.attn };
-  return null;
-}
-
 /** The flight's ACTIVE assigned altitude (ft) and heading, from its flight data's clearance (docs/adr/0058). */
 export function atcAssigned(flightData) {
   if (!flightData || !flightData.clearance) return null;
@@ -376,9 +355,11 @@ function _actingSet() {
   return new Set(getActingPositions());
 }
 
-function _stripsFor(trackId) {
-  return stripIdsForTrackId(trackId).map(getEfspStrip).filter(Boolean);
-}
+// The records a contact is associated with. The Strips it was correlated to went with the old Board (state model stage
+// 2, Task 17), so no contact is associated (every one is an LDB or a bare symbol) until stage 3 feeds the flight it is
+// bound to. atcRelation, atcView and atcApplyClick stay: they are the STARS display rules (docs/adr/0088), pure, and
+// take the records as an argument.
+const NO_RECORDS = Object.freeze([]);
 
 function _letterOf(positionId) {
   return getEfspPositionLetter(positionId);
@@ -399,9 +380,7 @@ export function atcCoastAfterMs() {
  */
 export function atcDisplay(id, t, now = Date.now()) {
   const palette = atcPalette();
-  const strips = _stripsFor(id);
-  const acting = _actingSet();
-  const rel = atcNoteOwnership(id, atcRelation(t, strips, acting, _letterOf), now);
+  const rel = atcNoteOwnership(id, atcRelation(t, NO_RECORDS, _actingSet(), _letterOf), now);
   const sinceReturn = now - (lastSweepMs.get(id) || now);
   const coast = rel.associated && sinceReturn > atcCoastAfterMs();
 
@@ -416,13 +395,10 @@ export function atcDisplay(id, t, now = Date.now()) {
   const conflicts = conflictList.map(c => c.id);
   const conflictTags = conflictList.map(c => c.kind);
   const conflictsSuppressed = conflictList.filter(c => c.suppressed).map(c => c.id);
-  const flightData = strips.length ? getEfspFlightData(strips[0].flightDataId) : null;
-  const conform = flightData ? atcConformTag(conformanceAlertsForFlightData(flightData.flightDataId)) : null;
-  const airspace = _airspaceAckKeys(id);
-  const view = atcView(t, rel, { palette, now, conflicts, conflictTags, conflictsSuppressed, airspace, conform, coast });
+  const view = atcView(t, rel, { palette, now, conflicts, conflictTags, conflictsSuppressed, coast });
 
   const speedKt = kinematics(hist).speedKt;
-  const lines = atcBlockLines(t, view, { speedKt, assigned: withAltPreview(id, atcAssigned(flightData)), assignedCode: flightData && flightData.identity ? flightData.identity.beaconAssigned : null, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1, highlight: trackHighlightColor(strips, acting), remarks: trackRemarks(strips, acting, getEfspFlightData) });
+  const lines = atcBlockLines(t, view, { speedKt, assigned: null, assignedCode: null, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };
 }
 
@@ -436,20 +412,12 @@ export function atcDisplay(id, t, now = Date.now()) {
 export function atcTargetClick(id, now = Date.now()) {
   const t = tracks.get(String(id));
   if (!t) return 'NONE';
-  const rel = atcNoteOwnership(id, atcRelation(t, _stripsFor(id), _actingSet(), _letterOf), now);
+  const rel = atcNoteOwnership(id, atcRelation(t, NO_RECORDS, _actingSet(), _letterOf), now);
+  // Nothing is offered to accept until stage 3 (no contact is associated), so `accept` is left at its no-op.
   return atcApplyClick(t, rel, now, {
     conflicts: conflictAlertsForTrack(id).filter(c => !c.suppressed).map(c => c.id),
-    airspace: _airspaceAckKeys(id),
-    accept: (strip) => {
-      // crc-sync docs/adr/0146: the receiver of a VFR handoff accepts as the Position it names.
-      if (strip.vfrHandoff) { acceptVfrHandoff(strip); return; }
-      sendEfspMutation(strip.ownerPositionId, strip, { kind: strip.coordination.primitive, action: 'ACCEPT' });
-    },
   });
 }
-
-/** The airspace-entry alerts on this track, keyed by id and `since`: an acknowledged one blinks again on a new entry. */
-function _airspaceAckKeys(id) { return airspaceEntryAlertsForTrack(id).map(a => `${a.id}@${a.since}`); }
 
 /** atcTargetClick's decision, with the effects passed in (testable). */
 export function atcApplyClick(t, rel, now, { conflicts = [], airspace = [], accept = () => {} } = {}) {

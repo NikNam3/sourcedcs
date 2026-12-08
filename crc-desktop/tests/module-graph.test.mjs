@@ -216,10 +216,9 @@ const LARGEST_CYCLE_MAX = 0;
 const NEVER_IN_A_CYCLE = [
   'settings.js', 'picture.js', 'map-handle.js', 'view-state.js', 'scope-constants.js', 'format.js', 'html-escape.js',
   'geo.js', 'iff.js', 'icons.js', 'track-label.js', 'panels/efsp/efsp-change-bus.js', 'panels/efsp/efsp-message-registry.js',
-  'panels/efsp/control-release-rules.js', 'panels/efsp/carrier-state.js',
-  'panels/efsp/carrier-final-distance.js', 'panels/efsp/runway-status-rules.js', 'panels/efsp/facility-topology.js',
-  'panels/efsp/sync-cursor.js', 'panels/efsp/strip-template.js', 'panels/efsp/mtr-advisory.js', 'panels/efsp/par-samples.js',
-  'panels/efsp/par-model.js',
+  'panels/efsp/facility-topology.js', 'panels/efsp/sync-cursor.js', 'panels/efsp/alerts-state.js',
+  // The rule modules of the Strip UI (control-release-rules, carrier-state, runway-status-rules, strip-template, the PAR
+  // model, ...) went with it in state model stage 2 (Task 17).
 ];
 
 test('module graph: the largest import cycle stays small, and the leaves and rule modules are in none', () => {

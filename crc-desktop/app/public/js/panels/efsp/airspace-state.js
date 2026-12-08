@@ -1,6 +1,5 @@
 'use strict';
 import { diffDefinitions } from './airspace-validate.js';
-import { getAllEfspStrips } from './board-data.js';
 
 // The airspace records the client holds, and the edit log of each (DESK-SPLIT, split out of efsp-state.js).
 
@@ -56,10 +55,5 @@ export function getEfspAirspaceEdits(airspaceId) { return [...(efspAirspaceEdits
 export function getEfspAirspace(airspaceId) { return efspAirspaces.get(airspaceId) || null; }
 
 export function getAllEfspAirspaces() { return [...efspAirspaces.values()]; }
-
-/** Live Strips approved into this airspace — what a range controller sees of the flights in their block, read-only. */
-export function stripsInAirspace(airspaceId) {
-  return getAllEfspStrips().filter(s => s.state !== 'DROPPED' && s.airspaceEntry && s.airspaceEntry.airspaceId === airspaceId);
-}
 
 export function _resetAirspaceState() { efspAirspaces.clear(); efspAirspaceEdits.clear(); }

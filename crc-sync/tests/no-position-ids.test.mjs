@@ -32,7 +32,6 @@ const SCHEME_WORDS = {
   'src/radars.js': [['TACTICAL'], 'a radar kind\'s draw scheme (ATC or TACTICAL, ADR 0088), not the TACTICAL Facility'],
   'src/surveillance/presentation.js': [['TACTICAL'], 'the contact\'s draw scheme (ADR 0088), not the TACTICAL Facility'],
   'public/js/geojson.js': [['TACTICAL'], 'the contact\'s draw scheme on the map feature (ADR 0088)'],
-  'public/js/dock-handle.js': [['CARRIER', 'PAR'], 'the dock panel titles (the CARRIER and PAR panels), not a Facility or a Position'],
   'public/js/panels/radar-panel.js': [['CARRIER'], 'a radar type\'s label in the radar list (a carrier\'s radar), not the CARRIER Facility'],
 };
 const ALLOW = {

@@ -44,7 +44,6 @@
    "currentTheater",
    "drawingsShownAsAirspace",
    "hiddenDrawingIndices",
-   "hullPositionFromCarriers",
    "jurisdictionLabelText",
    "labelText",
    "lastAirspaceFeatures",
@@ -91,7 +90,6 @@
    "atcBackgroundDirty",
    "atcBlackScope",
    "atcCoastAfterMs",
-   "atcConformTag",
    "atcDisplay",
    "atcNoteOwnership",
    "atcOnlySession",
@@ -163,10 +161,6 @@
    "initElevationContours",
    "updateElevationContours"
   ],
-  "force-caps.js": [
-   "forceCaps",
-   "upperKeepingCaret"
-  ],
   "format.js": [
    "formatZuluHhmm"
   ],
@@ -182,7 +176,6 @@
   ],
   "geojson.js": [
    "ATC_MAX_SEGMENTS",
-   "_flightDataForTrack",
    "_setUpdateMapForTest",
    "applyScale",
    "buildAirports",
@@ -336,10 +329,6 @@
    "refreshAprtSelectedApt",
    "refreshAprtTheaterFacts"
   ],
-  "panels/aprt-runway.js": [
-   "facilityRunwayTrueDeg",
-   "runwayEndKey"
-  ],
   "panels/efsp/acting-as-model.js": [
    "actingAsModel"
   ],
@@ -357,8 +346,6 @@
   "panels/efsp/airspace-capabilities.js": [
    "AIRSPACE_ROWS",
    "CLASS_ROWS",
-   "MRU_ROLES",
-   "TRANSIT_TYPES",
    "airspaceRowOf",
    "allFacilityIds",
    "authorityFor",
@@ -371,11 +358,9 @@
    "facilityOfPosition",
    "isControlling",
    "isDerivedFacility",
-   "isTransitAirspace",
    "isUsing",
    "positionsOf",
    "preselectedController",
-   "transitDeciders",
    "usingPositionFor"
   ],
   "panels/efsp/airspace-card.js": [
@@ -411,11 +396,6 @@
   ],
   "panels/efsp/airspace-editor.js": [
    "openAirspaceEditor"
-  ],
-  "panels/efsp/airspace-entry-list.js": [
-   "approvePathFor",
-   "buildAirspaceEntryList",
-   "entryRowWhy"
   ],
   "panels/efsp/airspace-geometry-editor.js": [
    "mountGeometryEditor"
@@ -476,7 +456,6 @@
    "deleteReason",
    "editReason",
    "groupByFacility",
-   "routeFlightCount",
    "visibleAirspaces"
   ],
   "panels/efsp/airspace-state.js": [
@@ -487,8 +466,7 @@
    "efspAirspaces",
    "getAllEfspAirspaces",
    "getEfspAirspace",
-   "getEfspAirspaceEdits",
-   "stripsInAirspace"
+   "getEfspAirspaceEdits"
   ],
   "panels/efsp/airspace-validate.js": [
    "ACTIVATION_BY_KIND",
@@ -557,460 +535,23 @@
   ],
   "panels/efsp/alerts-state.js": [
    "_resetAlertsState",
-   "airspaceCoordinateForStrip",
-   "airspaceEntryAlertsForFlightData",
-   "airspaceEntryAlertsForTrack",
-   "airspaceEntryText",
-   "airspaceInsideForStrip",
-   "airspaceTrafficFor",
-   "airspaceTrafficSignature",
    "applyEfspAlerts",
    "conflictAlertsForTrack",
    "conflictName",
    "conflictTag",
-   "conformanceAlertsForFlightData",
    "getAllEfspConflicts",
-   "getEfspObligation",
-   "getEfspObligations",
-   "isConflictSuppressed",
-   "refuelingAlertText",
-   "surveillanceHintsForStrip",
-   "tofiRegimeAlertForFlightData"
-  ],
-  "panels/efsp/altitude-text.js": [
-   "stripAltitudeText",
-   "typedAltitudeText"
-  ],
-  "panels/efsp/annotation-editor.js": [
-   "applyAnnotationLocally"
-  ],
-  "panels/efsp/ato-import.js": [
-   "atoImportBlockers",
-   "atoImportChoices",
-   "closeAtoImportDialog",
-   "getAtoImportState",
-   "initAtoImport",
-   "onAtoPreviewResult",
-   "openAtoImportDialog",
-   "refreshAtoImportButton",
-   "requestAtoPreview",
-   "sendAtoImport",
-   "setAtoImportText",
-   "setAtoLineChoice"
-  ],
-  "panels/efsp/ato-strip.js": [
-   "appendAtoExpandedRows",
-   "arJoinFor",
-   "arSignatureFor",
-   "atoAlertsFor",
-   "atoExpandedRowsFor",
-   "highlightArParticipants",
-   "isArHighlighted",
-   "refreshArHighlight"
-  ],
-  "panels/efsp/bay-kinds.js": [
-   "isCoordinationBay",
-   "isCoordinationBayId"
-  ],
-  "panels/efsp/bay-view.js": [
-   "_isProtectedStripEl",
-   "_setRenderAllOpenEfspBaysForTest",
-   "_setRenderBayForTest",
-   "renderAllOpenEfspBays",
-   "renderBay"
-  ],
-  "panels/efsp/bay-views.js": [
-   "bayDescriptorFor",
-   "bayHasComponentView",
-   "finalHandoffButtons",
-   "isParFinalStrip",
-   "nextParCall",
-   "parCallButtons",
-   "refreshDistBlocks",
-   "renderBayDescriptorView"
-  ],
-  "panels/efsp/bay/authority-mirror.js": [
-   "AIRSPACE_ENTRY_ROLES",
-   "CONVERT_TO_ARRIVAL_ROLES",
-   "HAND_BACK_TO",
-   "PRIMITIVES_PROPOSED",
-   "PRIMITIVES_TAKEN",
-   "TOFI_ANSWERED_BY",
-   "approvesAirspaceEntry",
-   "convertsToArrival",
-   "coordinationTargetsFor",
-   "handBackTargetsFor",
-   "hasCoordinationTargets",
-   "proposesPrimitive",
-   "takesPrimitive",
-   "tofiAnswerersFor",
-   "tofiTargetsFor"
-  ],
-  "panels/efsp/bay/block-edit.js": [
-   "_blockLabel",
-   "_buildBlockCell",
-   "_refusalForStrip",
-   "_setRestoredEditInThisStrip"
-  ],
-  "panels/efsp/bay/coordination-rules.js": [
-   "_coordinationIsReplica",
-   "_isPendingCoordinationReplica",
-   "_isRejectedCoordinationReplica"
-  ],
-  "panels/efsp/bay/dispatch.js": [
-   "STRIP_CONTROL_SELECTOR",
-   "_dispatchCorrelation",
-   "_dispatchGesture",
-   "_dispatchHandBack",
-   "_dispatchMarsa",
-   "_handBackBayFor",
-   "_invokeNla",
-   "_moveStrip",
-   "_resolveActingPositionId",
-   "_swallowRepeatAdvance",
-   "_tabDropRackFor",
-   "_transferStrip",
-   "besideOwnerActingPosition"
-  ],
-  "panels/efsp/bay/drag.js": [
-   "_efspDrag",
-   "_onStripPointerDown"
-  ],
-  "panels/efsp/bay/nla-button.js": [
-   "pressNlaButton"
-  ],
-  "panels/efsp/bay/nla-press.js": [
-   "UNKNOWN_FACILITY",
-   "handoffPressLabel",
-   "nlaPickOp",
-   "nlaPress",
-   "transferChoiceTargets",
-   "transferPressLabel"
-  ],
-  "panels/efsp/bay/open-bays.js": [
-   "_isPseudoBayId",
-   "_openBayContainers",
-   "_stripElById",
-   "getOpenEfspBayIds",
-   "setOpenEfspBays"
-  ],
-  "panels/efsp/bay/popover-portal.js": [
-   "_mountPopover",
-   "_sendFromPopover",
-   "_stripHasOpenPopover",
-   "_unmountPopover",
-   "closePopoversForStrips",
-   "hasOpenPopover",
-   "openPopover"
-  ],
-  "panels/efsp/bay/popovers/airspace-entry.js": [
-   "_canApproveAirspaceEntry",
-   "_canConvertToArrival",
-   "_openAirspaceEntryPopover",
-   "_openEntryBlockPopover",
-   "_pendingConvertStripId",
-   "_setPendingConvertStripId",
-   "_usingAgencyEntryChoices"
-  ],
-  "panels/efsp/bay/popovers/bind.js": [
-   "_openBindPopover"
-  ],
-  "panels/efsp/bay/popovers/carrier-callsign.js": [
-   "openCarrierCallsignPopover"
-  ],
-  "panels/efsp/bay/popovers/control-release.js": [
-   "_dispatchHandoffOp",
-   "_dispatchHandoffStep",
-   "_openControlReleasePopover"
-  ],
-  "panels/efsp/bay/popovers/coordination.js": [
-   "COORDINATION_PRIMITIVE_LABELS",
-   "_buildCoordinationNoteEl",
-   "_buildCoordinationReasonEl",
-   "_canProposeCoordination",
-   "_coordinationProposerOf",
-   "_coordinationStateWord",
-   "_dispatchCoordination",
-   "_openCoordinatePopover",
-   "coordinationMenuTitle",
-   "coordinationSendLabel"
-  ],
-  "panels/efsp/bay/popovers/divert.js": [
-   "_openDivertPopover",
-   "dispatchDivert"
-  ],
-  "panels/efsp/bay/popovers/formation.js": [
-   "_openJoinPopover",
-   "_openSplitPopover",
-   "dispatchFormationOp"
-  ],
-  "panels/efsp/bay/popovers/highlight.js": [
-   "_cycleHighlight",
-   "_openHighlightPopover"
-  ],
-  "panels/efsp/bay/popovers/marsa.js": [
-   "_openMarsaPopover"
-  ],
-  "panels/efsp/bay/popovers/receiver-pick.js": [
-   "_openReceiverPickPopover",
-   "receiverPickSendLabel"
-  ],
-  "panels/efsp/bay/popovers/remarks.js": [
-   "REMARKS_MAX_LENGTH",
-   "openRemarksPopover",
-   "remarksEditable"
-  ],
-  "panels/efsp/bay/popovers/tofi.js": [
-   "TOFI_ACCEPT_REGIMES",
-   "_canMarkTofiEntered",
-   "_canProposeTofiEntry",
-   "_canProposeTofiExit",
-   "_canTransferTofiComms",
-   "_dispatchTofi",
-   "_isPendingTofiReplica",
-   "_openTofiEntryPopover",
-   "_tofiExitPrecondition",
-   "_tofiProposerOf",
-   "_tofiRegimeChoice",
-   "tofiSendLabel"
-  ],
-  "panels/efsp/bay/popovers/transit.js": [
-   "openTransitPopover"
-  ],
-  "panels/efsp/bay/selection.js": [
-   "_clearSelectedStrip",
-   "_selectStrip",
-   "_selectedStripId",
-   "_setSelectEfspStripByIdForTest",
-   "_setSelectedStripIdForTest",
-   "getSelectedEfspStripId",
-   "selectEfspStripById"
-  ],
-  "panels/efsp/bay/strip-element.js": [
-   "_buildStripEl",
-   "_onStripKeydown"
-  ],
-  "panels/efsp/bay/strip-expanded.js": [
-   "CHIP_HISTORY_LIMIT",
-   "_appendAnnotationHistory",
-   "_appendDropButton",
-   "_appendExpandButton",
-   "_appendExpandedView",
-   "_expandedStripId",
-   "_setExpandedStripId"
-  ],
-  "panels/efsp/bay/strip-signature.js": [
-   "_stripElNeedsRebuild",
-   "_stripRenderSignature"
-  ],
-  "panels/efsp/bay/strip-signer.js": [
-   "setStripSigner",
-   "stripSigner"
-  ],
-  "panels/efsp/bay/target-picker-view.js": [
-   "buildTargetPicker"
-  ],
-  "panels/efsp/bay/target-picker.js": [
-   "chooseFacility",
-   "choosePosition",
-   "targetPickerModel"
-  ],
-  "panels/efsp/board-data.js": [
-   "efspStrips",
-   "getAllEfspStrips",
-   "getEfspStrip"
-  ],
-  "panels/efsp/carrier-checkin.js": [
-   "carrierCheckIn",
-   "checkInEatFor",
-   "trackSquawking"
-  ],
-  "panels/efsp/carrier-final-distance.js": [
-   "carrierDistanceNm",
-   "carrierFinalDistanceText",
-   "shipBearingRangeOf",
-   "shipBearingRangeTo",
-   "shipDistanceNm"
-  ],
-  "panels/efsp/carrier-focus.js": [
-   "_resetCarrierFocusForTest",
-   "actingAtCarrier",
-   "carrierChoices",
-   "focusedCarrier",
-   "setCarrierFocus"
-  ],
-  "panels/efsp/carrier-lanes.js": [
-   "carrierLanes"
-  ],
-  "panels/efsp/carrier-management-panel.js": [
-   "initCarrierManagementPanel",
-   "renderCarrierManagement"
-  ],
-  "panels/efsp/carrier-map-model.js": [
-   "DEFAULT_TURN_NM",
-   "EDGE_PX",
-   "GEOMETRY",
-   "RANGE_DEFAULT_NM",
-   "RANGE_MAX_NM",
-   "RANGE_MIN_NM",
-   "SPIN_MIN_FT",
-   "SPIN_WITHIN_NM",
-   "approachPath",
-   "arcOnAxis",
-   "bearingRangeOf",
-   "bolterRacetrack",
-   "braText",
-   "clampRange",
-   "declutter",
-   "distanceNm",
-   "extendedCentreline",
-   "fromPixel",
-   "landingPattern",
-   "marshalHolding",
-   "marshalStack",
-   "occupancy",
-   "onAxis",
-   "polar",
-   "portHolding",
-   "ringSpacingFor",
-   "ringsFor",
-   "scaleFor",
-   "spinCircle",
-   "tankerRacetrack",
-   "toFrame",
-   "wheelRange"
-  ],
-  "panels/efsp/carrier-map-panel.js": [
-   "carrierMapGeometry",
-   "initCarrierMapPanel",
-   "renderCarrierMap"
-  ],
-  "panels/efsp/carrier-menu-rules.js": [
-   "carrierMenuItems"
-  ],
-  "panels/efsp/carrier-panel.js": [
-   "buildCarrierFinalLine",
-   "carrierDecorateNlaButton",
-   "carrierExtraNlaButtons",
-   "carrierSignatureFor",
-   "renderCarrierBanner"
-  ],
-  "panels/efsp/carrier-picker.js": [
-   "carrierPickerEl",
-   "drawCarrierPickerBefore"
-  ],
-  "panels/efsp/carrier-send.js": [
-   "CARRIER_CAPABILITIES",
-   "carrierActingFor",
-   "sendCarrier",
-   "sendCarrierState",
-   "signedOnCarrierIds"
-  ],
-  "panels/efsp/carrier-state.js": [
-   "CARRIER_STACK_IDS",
-   "_resetEfspCarrierStateForTest",
-   "applyEfspCarrierDelta",
-   "applyEfspCarrierSnapshot",
-   "carrierBannerParts",
-   "carrierBearingText",
-   "carrierCaseValue",
-   "carrierDerivedFor",
-   "carrierDerivedStack",
-   "carrierDerivedText",
-   "carrierFlightCase",
-   "carrierForFacility",
-   "carrierHhmm",
-   "carrierOfStrip",
-   "carrierSourceText",
-   "carrierStateOf",
-   "carrierViews",
-   "getEfspCarrier",
-   "isCarrierFacility"
+   "isConflictSuppressed"
   ],
   "panels/efsp/combination-rules.js": [
-   "LOCAL_ROLE",
-   "LUAW_WHILE_COMBINED_TEXT",
-   "NON_LOCAL",
-   "combinationLine",
-   "combinationOf",
    "formatFrequencies",
    "formatFrequency",
-   "hatRows",
-   "heldByOtherText",
-   "isCombinedAtLocal",
-   "luawInUse",
-   "vacatedBetween"
+   "heldByOtherText"
   ],
   "panels/efsp/conflict-suppress.js": [
    "conflictRestoreTargets",
    "conflictSuppressTargets",
    "restoreConflict",
    "suppressConflict"
-  ],
-  "panels/efsp/control-release-rules.js": [
-   "OBLIGATION_LABELS",
-   "attestationRequest",
-   "buildRefuseOp",
-   "buildRequestOp",
-   "buildStepOp",
-   "commsHolderPosition",
-   "controlHolderPosition",
-   "controlMoved",
-   "handoffChips",
-   "handoffPositions",
-   "handoffSideOf",
-   "handoffSteps",
-   "isStepsHandoff"
-  ],
-  "panels/efsp/correlation-highlight.js": [
-   "RING_SHOW_MS",
-   "clearShownOnMap",
-   "correlationBadgeFor",
-   "getCorrelatedHighlightTrackId",
-   "refreshCorrelatedHighlight",
-   "selectStripForTrack",
-   "showOnMapTrackFor",
-   "showStripOnMap"
-  ],
-  "panels/efsp/correlation-state.js": [
-   "_replaceCorrelations",
-   "_resetCorrelationState",
-   "applyEfspCorrelationDelta",
-   "correlatedTrackIdForStrip",
-   "getAllEfspCorrelations",
-   "getEfspCorrelation",
-   "getEfspCorrelationForStrip",
-   "getEfspCorrelationStats",
-   "stripIdsForTrackId"
-  ],
-  "panels/efsp/divert-rules.js": [
-   "DIVERTABLE_STATES",
-   "DIVERT_FIELDS",
-   "DIVERT_ROLES",
-   "buildDivertOp",
-   "divertChipFor",
-   "divertOffer"
-  ],
-  "panels/efsp/dot-command.js": [
-   "parseDotCommand"
-  ],
-  "panels/efsp/efsp-arrivals.js": [
-   "ARRIVAL_FLASH_MS",
-   "ARRIVAL_FRESH_MS",
-   "ARRIVAL_LOG_LIMIT",
-   "_resetEfspArrivalsForTest",
-   "captureEfspPlacement",
-   "clearEfspArrival",
-   "consumeEfspArrivalFlash",
-   "efspArrivalFlashElapsed",
-   "efspArrivalFor",
-   "efspArrivalLog",
-   "forgetEfspArrivals",
-   "markEfspBaySeen",
-   "nextEfspArrivalExpiry",
-   "noteEfspArrivals",
-   "unseenEfspArrivalsForPosition",
-   "unseenEfspArrivalsInBay"
   ],
   "panels/efsp/efsp-change-bus.js": [
    "EFSP_TOPICS",
@@ -1020,18 +561,6 @@
    "flushEfspChanges",
    "markEfspChanged",
    "onEfspChanged"
-  ],
-  "panels/efsp/efsp-flight-plan-lookup.js": [
-   "FLIGHT_PLAN_LOOKUP_CLIENT_TIMEOUT_MS",
-   "asOfZulu",
-   "filedPlanAsOfNote",
-   "lookupFlightPlanClient"
-  ],
-  "panels/efsp/efsp-gestures.js": [
-   "setAttention",
-   "setHighlight",
-   "toggleFlip",
-   "toggleOffset"
   ],
   "panels/efsp/efsp-message-registry.js": [
    "addEfspMessageObserver",
@@ -1043,143 +572,35 @@
    "registeredEfspTypes"
   ],
   "panels/efsp/efsp-messages.js": [],
-  "panels/efsp/efsp-metrics-client.js": [
-   "EFSP_METRICS_LIMITS",
-   "GESTURE_INPUT_COST",
-   "_setEfspMetricsClientForTest",
-   "createEfspMetricsClient",
-   "efspGestureInputCost",
-   "efspMetricsClientStats",
-   "flushEfspMetricsNow",
-   "noteEfspBayVisible",
-   "noteEfspGesture",
-   "noteEfspSearch",
-   "noteEfspStripSelected",
-   "onEfspMetricsReportAck"
-  ],
-  "panels/efsp/efsp-nla.js": [
-   "ARRIVAL_PATTERN_NLA_LABELS",
-   "ARRIVAL_STATE_OWNERS",
-   "CARRIER_HANDOFFS",
-   "COORDINATION_ELIGIBLE_STATES",
-   "COORDINATION_OP_KINDS",
-   "DEFAULT_STALE_THRESHOLD_SECONDS",
-   "DEPARTURE_STATE_OWNERS",
-   "DOUBLE_TAP_MS",
-   "FINAL_STATE_OWNERS",
-   "HANDOFF_DIRECTION",
-   "HOLDER_WORKS_EVERY_STATE",
-   "LAUNCH_STATE_OWNERS",
-   "MISSION_STATE_OWNERS",
-   "NLA_LABELS",
-   "OVERFLIGHT_STATE_OWNERS",
-   "RECOVERY_STATE_OWNERS",
-   "STATE_OWNERS_BY_STRIP_TYPE",
-   "TOFI_ELIGIBLE_STATES",
-   "TOFI_EXIT_DUE_MISSION_STATES",
-   "TOFI_OP_KINDS",
-   "TRANSFER_PRESS_VERBS",
-   "VFR_STATE_OWNERS",
-   "canActOnState",
-   "isEfspBoardStale",
-   "isWithinDoubleTapWindow",
-   "nlaButtonLabel",
-   "nlaLabelFor",
-   "tofiExitDueFor"
-  ],
-  "panels/efsp/efsp-panel.js": [
-   "initEfspPanel",
-   "refreshEfspPanel"
-  ],
   "panels/efsp/efsp-state.js": [
-   "CREATE_STRIP_RESEND_WINDOW_MS",
-   "LINES_WITH_OTHERS",
    "STORE_SYNC",
    "_resetEfspStateForTest",
-   "activeMarsaForFlightData",
-   "airspaceCoordinateForStrip",
-   "airspaceEntryAlertsForFlightData",
-   "airspaceEntryAlertsForTrack",
-   "airspaceEntryText",
-   "airspaceInsideForStrip",
    "applyEfspAirspaceDelta",
    "applyEfspAlerts",
-   "applyEfspCorrelationDelta",
-   "applyEfspDelta",
    "applyEfspFrequencyDelta",
-   "applyEfspMarsaDelta",
-   "applyEfspMutationAck",
-   "applyEfspRunwayStatusDelta",
+   "applyEfspPositions",
    "applyEfspSnapshot",
    "applyEfspStoreSlices",
    "conflictAlertsForTrack",
    "conflictName",
    "conflictTag",
-   "conformanceAlertsForFlightData",
-   "correlatedTrackIdForStrip",
    "efspAirspaceEdits",
    "efspAirspaces",
-   "efspEpochChangeOf",
-   "efspFlightDataList",
    "efspFrameGapsOf",
-   "efspLinesWithOthers",
-   "efspResyncPositionFor",
-   "efspStrips",
    "getAllEfspAirspaces",
    "getAllEfspConflicts",
-   "getAllEfspCorrelations",
-   "getAllEfspMarsa",
    "getAllEfspPositions",
-   "getAllEfspRunwayStatuses",
-   "getAllEfspStrips",
    "getEfspAirspace",
    "getEfspAirspaceEdits",
-   "getEfspBays",
-   "getEfspBoardEpoch",
-   "getEfspCorrelation",
-   "getEfspCorrelationForStrip",
-   "getEfspCorrelationStats",
-   "getEfspFlightData",
-   "getEfspMarsa",
-   "getEfspNonOwnerBlockWrites",
-   "getEfspObligation",
-   "getEfspObligations",
    "getEfspPosition",
    "getEfspPositionLetter",
-   "getEfspRack",
-   "getEfspRunwayStatus",
    "getEfspSelf",
    "getEfspStoreSync",
-   "getEfspStrip",
-   "getPendingMutations",
-   "isAitAuthorizedFor",
-   "isConflictSuppressed",
-   "isWithOthersBayId",
-   "liveStripsForCallsign",
-   "marsaForStrip",
-   "marsaParticipantStripIds",
-   "otherLiveStripsForFlightData",
-   "rebaseForResend",
-   "refuelingAlertText",
-   "registerPendingMutation",
-   "searchEfspStrips",
-   "stripIdsForTrackId",
-   "stripsInAirspace",
-   "surveillanceHintsForStrip",
-   "tofiRegimeAlertForFlightData",
-   "withOthersBayId"
-  ],
-  "panels/efsp/efsp-stereo-routes.js": [
-   "STEREO_ROUTES_CLIENT_TIMEOUT_MS",
-   "cachedStereoRoutesClient",
-   "listStereoRoutesClient",
-   "normalizeStereoNameClient",
-   "stereoRoutesCacheKey"
+   "isConflictSuppressed"
   ],
   "panels/efsp/efsp-ws.js": [
    "_resetEfspAcksForTest",
    "_sendEfsp",
-   "efspResyncReplyAsMessage",
    "getAckedPositions",
    "getActingPositions",
    "getSignedOnPositions",
@@ -1188,92 +609,25 @@
    "noteEfspPositionsAck",
    "orphanEfspAcks",
    "redeclareEfspPositions",
-   "replayPendingEfspMutations",
    "sendEfsp",
    "sendEfspAirspaceMutation",
-   "sendEfspCarrierMutation",
    "sendEfspConflictSuppress",
-   "sendEfspCorrelationMutation",
-   "sendEfspCreateStrip",
    "sendEfspFrequencyMutation",
-   "sendEfspMarsaMutation",
-   "sendEfspMutation",
-   "sendEfspRunwayStatusMutation",
    "sendEfspSetPositions",
-   "sendEfspUndo",
    "setEfspSender",
    "setSignOnNoticeListener",
    "settleEfspAck"
   ],
-  "panels/efsp/entry-block.js": [
-   "entryBlockTexts",
-   "parseEntryBlock"
-  ],
   "panels/efsp/facility-topology.js": [
    "allFacilityIds",
-   "approachButtonsOf",
-   "consolidationOf",
    "facilityIds",
    "facilityOfPosition",
-   "feedOrder",
-   "handoffTargetsFor",
    "hasTopology",
    "isDerivedFacility",
    "positionsOf",
    "positionsWithRole",
-   "receivesStripType",
    "roleOf",
-   "setFacilityTopology",
-   "tofiPartnersOf"
-  ],
-  "panels/efsp/flag-writer.js": [
-   "_resetFlagWriterForTest",
-   "effectiveFlag",
-   "withWantedFlags",
-   "writeFlag"
-  ],
-  "panels/efsp/flight-following.js": [
-   "acceptVfrHandoff",
-   "assignCode",
-   "canAssignCode",
-   "canCancelFlightFollowing",
-   "canCancelIfr",
-   "canRecallVfrHandoff",
-   "canTagTrack",
-   "canTerminateRadarService",
-   "cancelFlightFollowing",
-   "cancelIfr",
-   "changeToIfr",
-   "contactForToken",
-   "initiateVfrHandoff",
-   "pickVfrTagPosition",
-   "recallVfrHandoff",
-   "tagProblem",
-   "tagTrack",
-   "terminateRadarService",
-   "vfrBayOf",
-   "vfrHandoffAcceptAs",
-   "vfrHandoffTargets",
-   "vfrTagPosition",
-   "vfrTagPositions"
-  ],
-  "panels/efsp/formation-rules.js": [
-   "ASSIGNMENT_KINDS",
-   "ASSIGNMENT_LABELS",
-   "FORMATION_GROUND_STATES",
-   "FORMATION_ROLES",
-   "FORMATION_STRIP_TYPES",
-   "buildJoinOp",
-   "buildSplitOp",
-   "holdsFormationGrant",
-   "isGroundFormationState",
-   "joinLeadCandidates",
-   "joinOffer",
-   "parseAssignmentToken",
-   "parseAssignmentValue",
-   "parseSplitCommand",
-   "splitOffer",
-   "splitRemainderText"
+   "setFacilityTopology"
   ],
   "panels/efsp/frequency-add-line.js": [
    "SFA_TARGET",
@@ -1315,23 +669,6 @@
    "setFrequencyOp",
    "sfaBayInStep"
   ],
-  "panels/efsp/highlight-colour.js": [
-   "HIGHLIGHT_SWATCHES",
-   "RED_HUE_DEG",
-   "RED_MIN_SATURATION",
-   "RED_MIN_VALUE",
-   "hexToHsv",
-   "highlightFromInput",
-   "highlightName",
-   "isNearRed",
-   "nextHighlightColour",
-   "parseHexColour"
-  ],
-  "panels/efsp/jurisdiction-fallback.js": [
-   "fallbackClause",
-   "getJurisdictionFallback",
-   "setJurisdictionFallback"
-  ],
   "panels/efsp/jurisdiction-geometry.js": [
    "RING_POINTS",
    "centreOf",
@@ -1350,429 +687,19 @@
    "patchFrom",
    "vfrServiceLine"
   ],
-  "panels/efsp/label-assign-rules.js": [
-   "LABEL_ASSIGN_FIELDS",
-   "assignmentCellsFor",
-   "labelAssignOps",
-   "labelAssignmentFor"
-  ],
-  "panels/efsp/label-menu.js": [
-   "closeLabelMenu",
-   "labelAssignmentForTrack",
-   "labelMenuState",
-   "labelSuppressibleConflicts",
-   "labelVfrAcceptFor",
-   "openLabelMenu"
-  ],
-  "panels/efsp/marsa-badge.js": [
-   "MARSA_EXPANSION",
-   "getMarsaHighlightStripIds",
-   "highlightMarsaParticipants",
-   "isMarsaHighlighted",
-   "marsaActionsFor",
-   "marsaBadgeFor",
-   "marsaInterlockArmed",
-   "refreshMarsaHighlight"
-  ],
-  "panels/efsp/marsa-state.js": [
-   "_replaceMarsa",
-   "_resetMarsaState",
-   "activeMarsaForFlightData",
-   "applyEfspMarsaDelta",
-   "getAllEfspMarsa",
-   "getEfspMarsa",
-   "marsaForStrip",
-   "marsaParticipantStripIds"
-  ],
-  "panels/efsp/marshal-board-model.js": [
-   "HEADER_DEFAULTS",
-   "KIND_OF_STATE",
-   "KIND_RANK",
-   "buildBoard",
-   "checkInEatUtc",
-   "clockText",
-   "compareLanding",
-   "dropSlot",
-   "eatMinuteText",
-   "fuelBlockOp",
-   "fuelText",
-   "headerFigures",
-   "headerParts",
-   "marksOf",
-   "passClearanceOp",
-   "setAngelsOp",
-   "setDmeOp",
-   "setEatOp"
-  ],
-  "panels/efsp/marshal-circle.js": [
-   "CIRCLE",
-   "circleModel",
-   "renderMarshalCircle"
-  ],
-  "panels/efsp/marshal-panel.js": [
-   "_advance",
-   "initMarshalPanel",
-   "renderMarshal"
-  ],
-  "panels/efsp/marshal-picture.js": [
-   "PICTURE",
-   "pictureModel",
-   "racetrackPath",
-   "renderMarshalPicture",
-   "yOfDme"
-  ],
-  "panels/efsp/mtr-advisory.js": [
-   "hasMtrData",
-   "mtrLostCommsAdvisory"
-  ],
-  "panels/efsp/mtr-route-note.js": [
-   "mtrRouteNote",
-   "routeForDesignator"
-  ],
-  "panels/efsp/nla-also.js": [
-   "nlaAlsoActions",
-   "nlaAlsoSignature"
-  ],
-  "panels/efsp/ordnance-advisory.js": [
-   "ORDNANCE_NO_RUNWAY_STATUS_REASON",
-   "hungOrdnanceAdvisoryFor",
-   "ordnanceAlertsFor"
-  ],
-  "panels/efsp/panel/arrivals.js": [
-   "_renderArrivalsLine",
-   "noteEfspArrivalShown",
-   "noteEfspBoardArrivals"
-  ],
-  "panels/efsp/panel/carrier-create.js": [
-   "carrierCreateSeed",
-   "isCarrierOrigin"
-  ],
-  "panels/efsp/panel/combination.js": [
-   "_resetCombinationAckForTest",
-   "renderCombination"
-  ],
-  "panels/efsp/panel/control-attest.js": [
-   "_resetControlAttestForTest",
-   "confirmControlAttestation",
-   "dismissControlAttestation",
-   "getControlAttestation",
-   "noteAttestationRefusal"
-  ],
-  "panels/efsp/panel/create-strip-origins.js": [
-   "createStripOriginsFor",
-   "ifrStripTypesAt"
-  ],
-  "panels/efsp/panel/create-strip.js": [
-   "_availableCreateStripOrigins",
-   "_createStripOrigin",
-   "_loadStereoRoutes",
-   "_missionBindCandidates",
-   "_pendingCreateStripMutationId",
-   "_pendingDuplicateCallsign",
-   "_refreshAtoFirstPicker",
-   "_refreshCreateStripAvailability",
-   "_sendCreateStrip",
-   "_setCreateStripMsg",
-   "_setPendingDuplicateCallsign",
-   "_stereoEligibleOrigin",
-   "_stereoRoutes",
-   "_wireCreateStrip",
-   "convertStripToArrival",
-   "createStripOriginsFor",
-   "ifrStripTypesAt",
-   "reloadEfspStereoRoutes"
-  ],
-  "panels/efsp/panel/dot-commands.js": [
-   "_dispatchDotCommand",
-   "_wireDotCommand"
-  ],
   "panels/efsp/panel/refusal.js": [
    "MUTATION_ERROR_MESSAGES",
    "MUTATION_ERROR_VISIBLE_MS",
-   "_callsignOfFlightData",
    "_setCurrentRefusalForTest",
    "_showMutationError",
    "_showMutationWarning",
    "dismissEfspRefusal",
    "getCurrentEfspRefusal",
-   "notifyEfspMutationAck",
-   "notifyEfspOrphanedMutation",
    "refusalSentence"
-  ],
-  "panels/efsp/panel/staleness.js": [
-   "noteEfspHeartbeat",
-   "startEfspStalenessCheck"
-  ],
-  "panels/efsp/panel/state.js": [
-   "_activeBayId",
-   "_activePositionTab",
-   "_bayContentEl",
-   "_bayTabsEl",
-   "_cachePanelElements",
-   "_clickedPositionTab",
-   "_combinationEl",
-   "_connectionBannerEl",
-   "_controlAttestEl",
-   "_createStripBindEl",
-   "_createStripBtnEl",
-   "_createStripInputEl",
-   "_createStripMsgEl",
-   "_createStripStereoEl",
-   "_createStripTypeEl",
-   "_dotCommandInputEl",
-   "_dotCommandPreviewEl",
-   "_efspPanelRootEl",
-   "_isEfspPanelShowing",
-   "_mutationErrorEl",
-   "_mutationWarningEl",
-   "_positionTabsEl",
-   "_searchQuery",
-   "_setActiveBayId",
-   "_setActivePositionTab",
-   "_setBayContentElForTest",
-   "_setClickedPositionTab",
-   "_setSearchQuery",
-   "_undoSlotEl",
-   "_undoVoidedEl",
-   "efspVisibleBayId",
-   "getActiveEfspSearchQuery"
-  ],
-  "panels/efsp/panel/tabs.js": [
-   "_renderPositionTabs",
-   "_runEfspSearch",
-   "computePositionTabs"
-  ],
-  "panels/efsp/panel/undo-slot.js": [
-   "UNDO_OUTCOME_MS",
-   "_resetUndoForTest",
-   "_setUndoClockForTest",
-   "dismissUndoVoided",
-   "getUndoOutcome",
-   "getUndoSlot",
-   "getUndoVoidedMessages",
-   "isTextEntryTarget",
-   "isUndoKey",
-   "missionResetText",
-   "noteMissionReset",
-   "noteUndoAck",
-   "noteUndoBoardEpoch",
-   "noteUndoVoided",
-   "reconcileUndoSlotEpoch",
-   "renderUndoSlot",
-   "requestUndo",
-   "undoOutcomeText",
-   "undoSlotText",
-   "undoVoidedMessageText",
-   "wireUndoKeys"
-  ],
-  "panels/efsp/par-finals.js": [
-   "finalChoice",
-   "finalKey",
-   "finalPickName"
-  ],
-  "panels/efsp/par-model.js": [
-   "AUTOSCALE_FLOOR_NM",
-   "DEFAULT_VIEW",
-   "FT_PER_NM",
-   "LIMITS",
-   "NO_PLOT_MS",
-   "PAR_DEFAULTS",
-   "PAR_TERMINALS",
-   "PAR_VALUE_CELLS",
-   "PAR_VALUE_LIMITS",
-   "PHI",
-   "ZOOM_STEP",
-   "autoscaleView",
-   "azAxisLabel",
-   "clampTo",
-   "createTrailFilter",
-   "glidepathWarningText",
-   "gpHeightFt",
-   "headerModel",
-   "headingsModel",
-   "niceStep",
-   "noPlotState",
-   "parTerminalOp",
-   "parTerminalRecorded",
-   "parTerminals",
-   "parValueCells",
-   "parValueText",
-   "parseParValue",
-   "pickFlight",
-   "plotAgeNow",
-   "rangeAtDaNm",
-   "readoutModel",
-   "sensorReasonText",
-   "severity",
-   "zoomPausesAutoscale",
-   "zoomView"
-  ],
-  "panels/efsp/par-panel.js": [
-   "initParPanel",
-   "parFlightOf",
-   "parPanelView",
-   "parShownStripId",
-   "renderParPanel",
-   "showParFlight"
-  ],
-  "panels/efsp/par-samples.js": [
-   "applyParSamples",
-   "clearParSamples",
-   "parFinalApproaches",
-   "parSampleFor",
-   "parSampleTimes",
-   "parSamples"
-  ],
-  "panels/efsp/pattern-rules.js": [
-   "PATTERN_CONVERSIONS",
-   "PATTERN_ROLE",
-   "PATTERN_STATE",
-   "STATE_DISPLAY_LABELS",
-   "VFR_PATTERN_MOVES",
-   "patternConversionBlockedBy",
-   "patternConversionsFor",
-   "stateDisplayLabel"
-  ],
-  "panels/efsp/plan-note.js": [
-   "filedRealTimeText",
-   "planNoteAlertsFor"
-  ],
-  "panels/efsp/rack-pick.js": [
-   "pickRack",
-   "tabDropRack"
-  ],
-  "panels/efsp/release/release-card.js": [
-   "buildReleaseCard",
-   "clearReleaseDraft"
-  ],
-  "panels/efsp/release/release-lines.js": [
-   "buildReleaseLines"
-  ],
-  "panels/efsp/release/release-messages.js": [],
-  "panels/efsp/release/release-modes-view.js": [
-   "buildReleaseModesRow"
-  ],
-  "panels/efsp/release/release-notice.js": [
-   "_resetReleaseNoticeForTest",
-   "dismissReleaseNotice",
-   "noteSwitchChanges",
-   "releaseNoticeLines",
-   "switchNoticeText"
-  ],
-  "panels/efsp/release/release-rules.js": [
-   "airfieldsReleasedAt",
-   "cardsAt",
-   "controllerAt",
-   "isReleaseBay",
-   "linesAt",
-   "noticeAudience",
-   "releaseBaysOf",
-   "showsSwitchRow",
-   "waitingAt"
-  ],
-  "panels/efsp/release/release-section.js": [
-   "RELEASE_SECTION_CLASS",
-   "buildReleaseSection",
-   "isReleaseSectionEl",
-   "renderReleaseSection"
-  ],
-  "panels/efsp/release/release-send.js": [
-   "sendEfspReleaseMutation"
-  ],
-  "panels/efsp/release/release-store-client.js": [
-   "_resetReleaseStoreForTest",
-   "applyReleaseDelta",
-   "getReleaseAirfield",
-   "getReleaseAirfields",
-   "getReleaseRequest",
-   "getReleaseRequests",
-   "lastSwitchChanges",
-   "noteReleaseRecord",
-   "replaceReleases",
-   "switchChangesBetween"
-  ],
-  "panels/efsp/release/release-tab-mark.js": [
-   "releaseWaitingMark"
-  ],
-  "panels/efsp/release/release-takeoff.js": [
-   "REQUEST_RELEASE_LABEL",
-   "TAKEOFF_LABEL",
-   "TAKEOFF_TITLE",
-   "requestReleaseButton",
-   "requestReleaseOffered",
-   "takeoffButton",
-   "takeoffRefusalText",
-   "takeoffSiblingOf"
-  ],
-  "panels/efsp/release/release-text.js": [
-   "cardTypeText",
-   "isReleasedStamp",
-   "offersRequestRelease",
-   "releaseFieldAttn",
-   "releaseFieldShown",
-   "releaseFieldText",
-   "releaseLineModel",
-   "waitedText"
   ],
   "panels/efsp/roles.js": [
    "ROLES",
    "isRole"
-  ],
-  "panels/efsp/route-row.js": [
-   "FULL_ROW_BLOCKS",
-   "isFullRowBlock",
-   "oneLine"
-  ],
-  "panels/efsp/runway-status-panel.js": [
-   "initRunwayStatusPanel",
-   "renderRunwayStatusPanel"
-  ],
-  "panels/efsp/runway-status-rules.js": [
-   "RUNWAY_STATUS_ACTION_OWNERS",
-   "RUNWAY_STATUS_GEAR_CHECK_STATES",
-   "RUNWAY_STATUS_RUNWAY_STRIP_STATES",
-   "gearMismatchFor",
-   "normalizeRunwayEnd",
-   "runwayAdvisoryFor",
-   "runwayForStrip",
-   "runwayStatusActionsFor",
-   "runwayStatusAlertsFor",
-   "runwayStatusOwns",
-   "runwayStatusReasonFor",
-   "runwayStatusSignatureFor",
-   "runwayStatusSubjectFor",
-   "runwayStatusViewOf"
-  ],
-  "panels/efsp/runway-status-state.js": [
-   "_replaceRunwayStatuses",
-   "_resetRunwayStatusState",
-   "applyEfspRunwayStatusDelta",
-   "getAllEfspRunwayStatuses",
-   "getEfspRunwayStatus"
-  ],
-  "panels/efsp/scramble.js": [
-   "GROUND_STATES",
-   "SCRAMBLE_PRE_AIRBORNE",
-   "accessRouteText",
-   "activeScrambles",
-   "alertPadConstraint",
-   "alertPadConstraintFor",
-   "conflictingGroundStrips",
-   "renderEfspScrambleLine",
-   "scrambleAlertsFor"
-  ],
-  "panels/efsp/sfa-state.js": [
-   "FINAL_HANDOFF_LABEL",
-   "FINAL_HANDOFF_SENDERS",
-   "FINAL_RECEIVER_ROLE",
-   "SFA_USE",
-   "finalHandoffOffered",
-   "finalHandoffOp",
-   "sfaBayOf",
-   "sfaFrequencyText",
-   "sfaPoolEntryForFrequency",
-   "sfaRows",
-   "sfaUnavailableLine"
   ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",
@@ -1783,132 +710,11 @@
    "setSignedOnAt",
    "signedOnFacilityIds"
   ],
-  "panels/efsp/strip-alerts.js": [
-   "ALERT_SLOT_KEYS",
-   "INDICATOR_ORDER",
-   "_stripAlerts"
-  ],
-  "panels/efsp/strip-dom.js": [
-   "STRIP_TYPE_ABBR",
-   "_addClass",
-   "_stateMeta",
-   "_stripButton",
-   "_stripEl"
-  ],
-  "panels/efsp/strip-drag.js": [
-   "DRAG_THRESHOLD_PX",
-   "TAB_DROP_MIN_TRAVEL_PX",
-   "cachedTopToViewportY",
-   "computeInsertionIndex",
-   "computeRackReconciliation",
-   "hasExceededDragThreshold",
-   "isTabDropTravel",
-   "isUnchangedPlacement",
-   "scrollCompensatedY"
-  ],
-  "panels/efsp/strip-edge.js": [
-   "EDGE_PRECEDENCE",
-   "stripEdgeMarkers",
-   "stripEdgeTitle"
-  ],
-  "panels/efsp/strip-exchanges.js": [
-   "_coordinationExchange",
-   "_marsaExchange",
-   "_pairedMissionStrip",
-   "_tofiExchange",
-   "_tofiExitIsPrimary",
-   "_trackExchange",
-   "tofiExitSignatureFor"
-  ],
-  "panels/efsp/strip-fields.js": [
-   "ALTITUDE_FIELD_SPANS",
-   "CASE_I_HIDDEN_BLOCKS",
-   "COMPACT_BLOCKS_BY_ROLE",
-   "COMPACT_BLOCKS_BY_STRIP_TYPE",
-   "COMPACT_BLOCKS_SHARED",
-   "FACE_ROW_STARTS_BY_ROLE",
-   "FIELD_SPANS",
-   "MTR_BLOCKS_BY_ROLE",
-   "ORDNANCE_WHEN_SET",
-   "VFR_RUNWAY_BLOCK",
-   "WHEN_SET_BLOCKS",
-   "compactBlocksFor",
-   "faceLayoutFor",
-   "faceRowStartsFor",
-   "fieldSpanFor",
-   "isCarrierStrip",
-   "isOrdnanceSet",
-   "leadingFlightName"
-  ],
-  "panels/efsp/strip-indicators.js": [
-   "_buildIndicatorSlots",
-   "airspaceBadgeTone"
-  ],
-  "panels/efsp/strip-menu.js": [
-   "_buildStripTools",
-   "groupStripMenuItems",
-   "openStripMenu"
-  ],
-  "panels/efsp/strip-remarks.js": [
-   "_buildRemarksRow"
-  ],
-  "panels/efsp/strip-reveal.js": [
-   "revealEfspStrip",
-   "stripRevealTarget"
-  ],
-  "panels/efsp/strip-template.js": [
-   "ARRIVAL_BLOCK_MAP",
-   "BLOCK_MAPS",
-   "BLOCK_TITLES",
-   "CONFIRM_VACATED_ELIGIBLE_BLOCKS",
-   "CV_LAUNCH_BLOCK_MAP",
-   "CV_RECOVERY_BLOCK_MAP",
-   "CYCLE_BLOCKS",
-   "DEPARTURE_BLOCK_MAP",
-   "ENUM_CLEARABLE_BLOCKS",
-   "FINAL_BLOCK_MAP",
-   "MISSION_BLOCK_MAP",
-   "OVERFLIGHT_BLOCK_MAP",
-   "RELEASE_ANSWER_BLOCKS",
-   "TIME_SOURCE_TEXT",
-   "VFR_BLOCK_MAP",
-   "ZULU_HHMM_BLOCKS",
-   "activeAnnotationValue",
-   "aircraftDataEditText",
-   "annotationHistory",
-   "blockInputPlaceholderFor",
-   "blockLabelFor",
-   "blockTitleFor",
-   "blockValueHintFor",
-   "cutRemarksToFit",
-   "cycleBlockLabel",
-   "editRedirectFor",
-   "enumSelectOptionsFor",
-   "formatBlock3",
-   "formatVfrAltitude",
-   "hasActiveAnnotationEntry",
-   "isBlockEditable",
-   "isBooleanToggleBlock",
-   "isCycleBlock",
-   "isEnumBlockClearable",
-   "nextCycleValue",
-   "remarksBlockFor",
-   "remarksOf",
-   "requiredBlocksFor",
-   "resolveBlockValue",
-   "supersededAnnotationEntries",
-   "timeChainTitleFor",
-   "typedTimeBehindPlan"
-  ],
-  "panels/efsp/strip-view.js": [
-   "_buildStripLayout"
-  ],
   "panels/efsp/sync-cursor.js": [
    "RESYNC_RETRY_HEARTBEATS",
    "adoptCursor",
    "ageResyncs",
    "beginResync",
-   "boardCursorName",
    "clearCursors",
    "endResync",
    "endResyncs",
@@ -1920,54 +726,10 @@
    "storeCursorName",
    "storeFrameGap"
   ],
-  "panels/efsp/time-chains.js": [
-   "ESTIMATE_SOURCES",
-   "TIME_CHAINS",
-   "resolveTimeChain",
-   "timeChainForBlock"
-  ],
-  "panels/efsp/track-highlight.js": [
-   "trackHighlightColor"
-  ],
-  "panels/efsp/track-remarks.js": [
-   "trackRemarks"
-  ],
-  "panels/efsp/transit-actions.js": [
-   "requestTransit",
-   "sendTransitOp"
-  ],
-  "panels/efsp/transit-rules.js": [
-   "acknowledgeableTransits",
-   "cancelableTransits",
-   "completableTransits",
-   "coordinateMark",
-   "requestTransitChoices",
-   "transitMark",
-   "transitOn",
-   "transitRowOffer",
-   "transitsOfFlight"
-  ],
-  "panels/efsp/vfr.js": [
-   "VFR_STRIP_TYPE",
-   "isVfrFlight",
-   "isVfrStrip"
-  ],
   "panels/los-panel.js": [
    "_setShowLosProfileForTest",
    "hideLosProfile",
    "showLosProfile"
-  ],
-  "panels/metrics-panel.js": [
-   "METRICS_POLL_MS",
-   "METRICS_ROWS",
-   "_metricsPollTick",
-   "initMetricsPanel",
-   "metricsTrend",
-   "onEfspMetrics",
-   "renderMetricsModel",
-   "renderServerModel",
-   "renderTrafficModel",
-   "requestEfspMetrics"
   ],
   "panels/radar-panel.js": [
    "initRadarPanel",
@@ -1977,7 +739,6 @@
    "renderCoverageList",
    "renderPanelControls",
    "renderPositionControls",
-   "renderPositionWarnings",
    "setRadarListExpanded",
    "updateRadarBadge"
   ],
@@ -2348,45 +1109,6 @@
    "getLeaderIconGap",
    "getScale",
    "getTextSizePx"
-  ],
-  "scope-gestures/alt-preview.js": [
-   "altPreviewFor",
-   "altPreviewTrackId",
-   "clearAltPreview",
-   "setAltPreview",
-   "withAltPreview"
-  ],
-  "scope-gestures/alt-wheel.js": [
-   "altWheelState",
-   "wireAltWheel"
-  ],
-  "scope-gestures/assign-send.js": [
-   "assignTargetFor",
-   "sendAssignment"
-  ],
-  "scope-gestures/contact-hit.js": [
-   "CONTACT_LAYERS",
-   "canvasPoint",
-   "contactIdAt"
-  ],
-  "scope-gestures/gesture-values.js": [
-   "ALT_FINE_STEP_FT",
-   "ALT_MAX_FT",
-   "ALT_STEP_FT",
-   "HDG_STEP_DEG",
-   "altitudeEndText",
-   "altitudeStart",
-   "formatAssignedAltitude",
-   "headingText",
-   "parseAssignedAltitude",
-   "roundHeading",
-   "shiftAltitude",
-   "wheelNotches"
-  ],
-  "scope-gestures/hdg-drag.js": [
-   "hdgDragState",
-   "isHdgDragPress",
-   "startHdgDrag"
   ],
   "settings-registry.js": [
    "getSetting",

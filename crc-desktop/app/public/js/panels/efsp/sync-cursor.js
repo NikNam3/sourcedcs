@@ -1,8 +1,7 @@
 'use strict';
 
-// One sync cursor for everything that has a position on the server (DESK-SYNC, docs/wip/ARCH-C.md §1.4):
-// each Facility's Board (`board:<facilityId>`, crc-sync docs/adr/0081, 0104) and each of the six stores outside
-// the Board (`store:<key>`, docs/adr/0106). A cursor is `{ seq, epoch }` (a seq only means something inside one
+// One sync cursor for everything that has a position on the server (DESK-SYNC, docs/wip/ARCH-C.md §1.4): each synced
+// store (`store:<key>`, crc-sync docs/adr/0106; since state model stage 2 the airspaces only, the Boards being gone). A cursor is `{ seq, epoch }` (a seq only means something inside one
 // lifetime, the epoch) plus how many heartbeats in a row named a seq ahead of ours. Bookkeeping only: this module
 // holds the positions, the heartbeat-gap rule and the one-request-in-flight rule, and sends nothing.
 //
@@ -10,7 +9,6 @@
 
 export const RESYNC_RETRY_HEARTBEATS = 10; // 5 s at the server's 500 ms beat
 
-export const boardCursorName = (facilityId) => `board:${facilityId}`;
 export const storeCursorName = (key) => `store:${key}`;
 
 const _cursors = new Map();   // name -> { seq, epoch, behind }
@@ -56,26 +54,21 @@ export function storeFrameGap(name, { seq, epoch, gapFromDeltas }) {
 }
 
 /**
- * An efsp-heartbeat names every position this session is sent: `boards: { [facilityId]: { seq, epoch } }` and
- * `stores: { [key]: { seq, epoch } }`. Deltas arrive in order on one socket, so after each the two must be equal:
- * ahead means a change reached us in no delta (a Board's seq jumps by more than one per change, so only the
- * heartbeat can tell). Ahead on two beats in a row, so a delta in flight is not a gap; another epoch at once. A
+ * An efsp-heartbeat names every position this session is sent: `stores: { [key]: { seq, epoch } }`. Deltas arrive in order on one socket, so after each the two must be equal:
+ * ahead means a change reached us in no delta. Ahead on two beats in a row, so a delta in flight is not a gap; another epoch at once. A
  * cursor we hold no position for is ignored (the connect snapshot names it).
  * @returns {string[]} the cursor names to resync
  */
 export function heartbeatGaps(msg) {
   const out = [];
-  const beats = [[boardCursorName, msg && msg.boards], [storeCursorName, msg && msg.stores]];
-  for (const [nameOf, named] of beats) {
-    for (const [id, b] of Object.entries(named || {})) {
-      const name = nameOf(id);
-      const c = _cursors.get(name);
-      if (!c || !b || c.seq === undefined) { if (c) c.behind = 0; continue; }
-      if (epochMoved(name, b.epoch)) { out.push(name); continue; }
-      if (!Number.isFinite(b.seq) || b.seq <= c.seq) { c.behind = 0; continue; }
-      c.behind++;
-      if (c.behind >= 2) out.push(name);
-    }
+  for (const [id, b] of Object.entries((msg && msg.stores) || {})) {
+    const name = storeCursorName(id);
+    const c = _cursors.get(name);
+    if (!c || !b || c.seq === undefined) { if (c) c.behind = 0; continue; }
+    if (epochMoved(name, b.epoch)) { out.push(name); continue; }
+    if (!Number.isFinite(b.seq) || b.seq <= c.seq) { c.behind = 0; continue; }
+    c.behind++;
+    if (c.behind >= 2) out.push(name);
   }
   return out;
 }
@@ -84,10 +77,6 @@ export function heartbeatGaps(msg) {
 export function resyncPositionOf(name) {
   const c = _cursors.get(name);
   if (!c) return null;
-  if (name.startsWith('board:')) {
-    if (c.epoch === undefined) return null;
-    return { facilityId: name.slice('board:'.length), lastBoardSeq: c.seq, boardEpoch: c.epoch };
-  }
   return { stores: { [name.slice('store:'.length)]: { lastSeq: c.seq, epoch: c.epoch } } };
 }
 

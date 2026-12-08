@@ -10,7 +10,6 @@ import './helpers/client-env.mjs';
 import * as LIM from '../app/public/js/altitude-limit.js';
 import * as A from '../app/public/js/atc-scope.js';
 import * as L from '../app/public/js/track-label.js';
-import * as F from '../app/public/js/panels/efsp/formation-rules.js';
 import { settings } from '../app/public/js/settings.js';
 
 settings.transitionAltFt = 18000;
@@ -52,10 +51,3 @@ test('assignedBlockText keeps the typed text for a limit and the block form for 
   assert.equal(L.assignedBlockText({ lowFt: 22000, highFt: 24000 }, 'FL220-FL240'), 'FL220-FL240');
 });
 
-test('a formation split takes a limit as its altitude assignment', () => {
-  assert.deepEqual(F.parseAssignmentValue('ALTITUDE', '<080'), { kind: 'ALTITUDE', value: '<080' });
-  assert.deepEqual(F.parseAssignmentValue('ALTITUDE', '>FL240'), { kind: 'ALTITUDE', value: '>FL240' });
-  assert.equal(F.parseAssignmentValue('ALTITUDE', '<<080'), null);
-  assert.deepEqual(F.parseAssignmentToken('<A080'), { kind: 'ALTITUDE', value: '<A080' });
-  assert.deepEqual(F.parseAssignmentToken('>FL240'), { kind: 'ALTITUDE', value: '>FL240' });
-});

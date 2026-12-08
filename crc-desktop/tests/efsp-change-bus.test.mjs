@@ -9,11 +9,11 @@ const BUS = 'panels/efsp/efsp-change-bus.js';
 test('a mark outside a batch flushes at once; subscribers run once per flush, in order, then in subscription order', async () => {
   const bus = await freshGraph().import(BUS);
   const log = [];
-  bus.onEfspChanged(['bays'], () => log.push('view-a'));
-  bus.onEfspChanged(['bays', 'map'], () => log.push('bays'), { order: bus.ORDER.BAYS });
-  bus.onEfspChanged(['bays'], () => log.push('resolve'), { order: bus.ORDER.RESOLVE });
-  bus.onEfspChanged(['bays'], () => log.push('view-b'));
-  bus.markEfspChanged('bays', 'map'); // one subscriber hears two topics: it still runs once
+  bus.onEfspChanged(['alerts'], () => log.push('view-a'));
+  bus.onEfspChanged(['alerts', 'map'], () => log.push('bays'), { order: bus.ORDER.BAYS });
+  bus.onEfspChanged(['alerts'], () => log.push('resolve'), { order: bus.ORDER.RESOLVE });
+  bus.onEfspChanged(['alerts'], () => log.push('view-b'));
+  bus.markEfspChanged('alerts', 'map'); // one subscriber hears two topics: it still runs once
   assert.deepEqual(log, ['resolve', 'bays', 'view-a', 'view-b']);
 });
 
@@ -32,9 +32,9 @@ test('a batch flushes once, at its end, after the state the handler applied', as
 test('a subscriber that marks another topic is flushed in the next pass; a loop is refused', async () => {
   const bus = await freshGraph().import(BUS);
   const log = [];
-  bus.onEfspChanged('correlations', () => { log.push('corr'); bus.markEfspChanged('map'); });
+  bus.onEfspChanged('positions', () => { log.push('corr'); bus.markEfspChanged('map'); });
   bus.onEfspChanged('map', () => log.push('map'));
-  bus.markEfspChanged('correlations');
+  bus.markEfspChanged('positions');
   assert.deepEqual(log, ['corr', 'map']);
   const loop = await freshGraph().import(BUS);
   loop.onEfspChanged('map', () => loop.markEfspChanged('map'));
@@ -44,7 +44,8 @@ test('a subscriber that marks another topic is flushed in the next pass; a loop 
 test('an unknown topic cannot be marked or subscribed to', async () => {
   const bus = await freshGraph().import(BUS);
   assert.throws(() => bus.markEfspChanged('strips'), /unknown topic/);
-  assert.throws(() => bus.onEfspChanged(['board', 'nope'], () => {}), /unknown topic/);
+  assert.throws(() => bus.onEfspChanged(['snapshot', 'nope'], () => {}), /unknown topic/);
+  assert.throws(() => bus.markEfspChanged('board'), /unknown topic/, 'the Board topics went with the Board (Task 17)');
   assert.throws(() => bus.onEfspChanged([], () => {}), /at least one topic/);
 });
 
@@ -61,14 +62,10 @@ test('dispatching a frame flushes after its handler: an alerts frame redraws the
 
 test('the shipped views subscribe to the topics they draw (the table the handlers rely on)', async () => {
   const g = freshGraph();
-  for (const m of ['panels/efsp/bay-view.js', 'panels/efsp/efsp-panel.js', 'panels/efsp/correlation-highlight.js', 'panels/efsp/marsa-badge.js',
-    'panels/efsp/ato-strip.js', 'geojson.js', 'panels/track-panel.js', 'panels/efsp/airspace-panel.js', 'panels/efsp/runway-status-panel.js']) await g.import(m);
+  for (const m of ['geojson.js', 'panels/track-panel.js', 'panels/radar-panel.js', 'panels/efsp/airspace-panel.js', 'panels/efsp/frequency-panel.js']) await g.import(m);
   const bus = await g.import(BUS);
   const subs = bus.efspChangeSubscriptions();
-  const has = (topic, order) => subs.some(s => s.topics.includes(topic) && s.order === order);
-  assert.ok(has('snapshot', bus.ORDER.RESOLVE), 'the highlights resolve on a snapshot');
-  assert.ok(has('correlations', bus.ORDER.RESOLVE) && has('marsa', bus.ORDER.RESOLVE));
-  for (const t of ['snapshot', 'board', 'ack', 'bays', 'correlations', 'marsa', 'alerts']) assert.ok(has(t, bus.ORDER.BAYS), `the Bays redraw on ${t}`);
-  for (const t of ['snapshot', 'board', 'panel', 'positions', 'correlations']) assert.ok(has(t, bus.ORDER.PANEL), `the panel redraws on ${t}`);
-  for (const t of ['snapshot', 'correlations', 'alerts', 'map']) assert.ok(has(t, bus.ORDER.VIEW), `the map redraws on ${t}`);
+  const has = (topic) => subs.some(s => s.topics.includes(topic));
+  for (const t of ['snapshot', 'alerts', 'map']) assert.ok(subs.some(s => s.topics.includes(t) && s.order === bus.ORDER.VIEW), `the map redraws on ${t}`);
+  for (const t of ['snapshot', 'positions', 'airspace']) assert.ok(has(t), `a panel redraws on ${t}`);
 });

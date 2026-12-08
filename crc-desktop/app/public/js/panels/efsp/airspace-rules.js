@@ -1,6 +1,5 @@
 'use strict';
 import { settings } from '../../settings.js';
-import { getEfspFlightData, getAllEfspStrips, stripsInAirspace } from './efsp-state.js';
 import { formatZuluHhmm } from '../../format.js';
 import * as caps from './airspace-capabilities.js';
 import { altitudeText } from './airspace-draft.js';
@@ -119,23 +118,9 @@ export function _formatFrequency(definition) {
   return '';
 }
 
-/** The flights working an AREA: [{stripId, callsign, frequencyMhz}] for the editor's impact note and Delete's blockers. */
-export function _flightsOf(airspace) {
-  if (airspace.definition.kind === 'ROUTE') return [];
-  return stripsInAirspace(airspace.airspaceId).map((s) => {
-    const fd = getEfspFlightData(s.flightDataId);
-    return { stripId: s.stripId, callsign: (fd && fd.identity && fd.identity.callsign) || s.cid || s.stripId, frequencyMhz: (s.airspaceEntry && s.airspaceEntry.frequencyMhz) ?? null };
-  });
-}
-
-/** A ROUTE's occupancy: the distinct flights with a live Strip whose MTR designator (trimmed, upper case) is the route's id. A count, never a warning (S-R3-80). */
-export function routeFlightCount(airspaceId) {
-  const flights = new Set();
-  for (const s of getAllEfspStrips()) {
-    if (s.state === 'DROPPED') continue;
-    const fd = getEfspFlightData(s.flightDataId);
-    const d = fd && fd.military && fd.military.mtr && fd.military.mtr.designator;
-    if (typeof d === 'string' && d.trim().toUpperCase() === airspaceId) flights.add(s.flightDataId);
-  }
-  return flights.size;
-}
+/**
+ * The flights working an AREA, `[{stripId, callsign, frequencyMhz}]`, for the editor's impact note and Delete's blockers.
+ * They were the Strips approved into it; those went with the old Board (state model stage 2, Task 17), so none is known
+ * until stage 3 reads the flights from the flight wire.
+ */
+export function _flightsOf(_airspace) { return []; }
