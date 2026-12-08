@@ -49,7 +49,7 @@ test('each kept mutation family\'s gate refusal is logged once, with its subject
     CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl', CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
     CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: 'instrumentation.json',
   })) process.env[k] = path.join(tmpDir, v);
-  fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
+  fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
   const { createEfsp } = await import('../src/efsp/index.js');
   const { loadFacilities } = await import('../src/facility/load.js');
   const cap = crcLog.capture();

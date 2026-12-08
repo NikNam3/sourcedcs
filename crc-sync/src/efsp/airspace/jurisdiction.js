@@ -14,8 +14,8 @@
 // carrier-anchored area wins over everything (it moves, so static airspace cannot follow it); two static areas never
 // share volume (the store refuses it, `findStaticOverlap`), so a point is in at most one of them except on a shared
 // boundary, where the first by airspaceId answers (deterministic, no precedence list: H144 removed it); an excluded
-// volume keeps its own boundary. Outside every area the fallback is the Facility the airspace config names
-// (airspace/fallback-facility.js), unclassified with VFR advisories (H173 VQ-B: no invented class letter). A Class G area belongs to nobody.
+// volume keeps its own boundary. Outside every area is nobody's: Class G, uncontrolled (AIM 3-3-1; no fallback Facility,
+// STATE-MODEL-PLAN-S2 Task 16, DES-STATE-MODEL §6.5). A Class G area belongs to nobody too.
 //
 // Distances are NM on a local equirectangular projection (containment.js's reasoning: far below anything a controller
 // can read at 50 nm). A circle is exact for the point query; the overlap check (a validator) uses its 128-gon.
@@ -94,8 +94,8 @@ function contains(def, { lat, lon, altFt }, { hullPosition = () => null, byId = 
 
 /**
  * The JURISDICTION area a point is in, among `defs` (one theater's definitions; other kinds are ignored): a carrier area
- * first, then a static one, the first by airspaceId either way. `undefined` when no area holds it (the caller's fallback,
- * fallback-facility.js). The caller turns a Class G answer into "nobody".
+ * first, then a static one, the first by airspaceId either way. `undefined` when no area holds it (nobody's,
+ * Class G). The caller turns a Class G answer into "nobody" too.
  * @returns {object|undefined}
  */
 function areaAt(defs, point, { hullPosition = () => null } = {}) {

@@ -268,5 +268,5 @@ test('state AND definitions survive a restart, from the snapshot alone', () => {
 
 test('the pre-0098 array snapshot is refused loudly, never read as an empty registry', () => {
   const store = makeRegistry({ defs: [] }).store;
-  assert.throws(() => store.restore([{ airspaceId: 'RANGE-1', rev: 3, state: 'ACTIVE' }]), /pre-ADR-0098 shape.*delete state\/efsp-board.json/);
+  assert.throws(() => store.restore([{ airspaceId: 'RANGE-1', rev: 3, state: 'ACTIVE' }]), /pre-ADR-0098 shape.*delete state\/efsp-stores.json/);
 });

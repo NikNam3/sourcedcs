@@ -8,7 +8,8 @@
 // holds, before any other check, so an old copy in the state dir says what it is.
 //
 // Keys (every key required unless listed optional below):
-//  facility       the Facility id (FACILITY_ID), unique across the files; never taken from the file name (docs/adr/0172)
+//  facility       the Facility id (FACILITY_ID), unique across the files; never taken from the file name (docs/adr/0172);
+//                 never a derived Facility's id (RANGES, efsp/facility-ranges.js)
 //  displayOrder   a positive integer, unique across the files: the order of facilityIds() and the client's tabs
 //  positions      the Facility's Position ids, unique across every file (docs/adr/0132 §1)
 //  positionRoles  every Position's role, one of authority/roles.js FILE_ROLES (docs/adr/0132 §2): rules name roles
@@ -29,6 +30,7 @@ const { isFileRole, FILE_ROLES } = require('../efsp/authority/roles.js');
 const { checkFields, surfaceOwnersOf, runwayOwnersOf } = require('./schema-fields.js');
 const { checkTransfers, checkHalves } = require('./schema-transfers.js');
 const { REQUIRED_KEPT, OPTIONAL_KEPT, checkKept } = require('./schema-kept.js');
+const { DERIVED_FACILITY_IDS } = require('../efsp/facility-ranges.js');
 
 const OLD_FORMAT = 'old facility format (ADR 0177): rewrite the file';
 // DES §6.4 "Removed", the handoff's list, and two keys the old loader already refused (standingReleases, ADR 0174;
@@ -67,6 +69,8 @@ function checkKeys(c) {
     if (!TYPE_OK[type](c[key])) return `${key}: must be ${TYPE_NAME[type]}`;
   }
   if (!FACILITY_ID.test(c.facility)) return `facility: ${JSON.stringify(c.facility)} is not a Facility id: upper-case letters, digits and underscores, starting with a letter`;
+  // local (STATE-MODEL-PLAN-S2 Task 16): a derived Facility (RANGES) has no file; its Positions come from the airspaces.
+  if (DERIVED_FACILITY_IDS.has(c.facility)) return `facility: ${c.facility} is the derived range Facility's id (its Positions come from the airspaces): a file may not claim it`;
   if (!Number.isInteger(c.displayOrder) || c.displayOrder < 1) return `displayOrder: must be a positive integer, not ${JSON.stringify(c.displayOrder)}`;
   const p = c.positions;
   if (!p.length || p.some(x => typeof x !== 'string' || !x) || new Set(p).size !== p.length) return 'positions: must be a non-empty list of unique Position ids';

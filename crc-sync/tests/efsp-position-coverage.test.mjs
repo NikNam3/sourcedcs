@@ -19,7 +19,7 @@ const paths = withPaths('crcsync-poscov-', { ...FACILITIES, ...AIRSPACES }).appl
 const tmpDir = paths.dir;
 // Point every facility config at files that do not exist, so _loadOne falls
 // back to the defaults — the pattern every other EFSP test file uses.
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} })); // no code default for the empty table (DATA-2)
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} })); // no code default for the empty table (DATA-2)
 
 const { loadFacilities } = await import('../src/facility/load.js');
 const { createKeptFacility } = await import('../src/efsp/kept-facility.js');

@@ -8,7 +8,7 @@
 //   source 'override'  a controller typed it; clearing it ("Use DCS" / "Use default") puts the automatic value back
 //   source 'none'      there is no automatic value and nobody has typed one (ramp time, ceiling, visibility, tanker side number)
 //
-// Only the overrides are stored (carrier-store.js, `record.overrides`); the Case lives in its own record (recovery-case.js, its
+// Only the overrides are stored (by the removed carrier store, `record.overrides`; H204); the Case lives in its own record (recovery-case.js, its
 // history is the audit of who set it), and everything else here is DERIVED each time a view is built, which is what keeps a
 // DCS value from going stale on disk. The resolved state feeds the Marshal stack's derivation (marshal-stack.js) and the wire.
 //

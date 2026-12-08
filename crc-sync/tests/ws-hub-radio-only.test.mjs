@@ -112,7 +112,7 @@ test('rule 4: no tick, no alerts; a broadcast reaches it only if it is status', 
   const crc = r.connect('bob');
   radio.sent.length = 0; crc.sent.length = 0;
   r.hub._tickAll();
-  r.hub.broadcastEfspAlerts({ conformance: [], conflictAlert: [], obligations: [], surveillance: [], tofiRegime: [] });
+  r.hub.broadcastEfspAlerts({ conflictAlert: [] });
   r.hub.setWeather({ pressurePa: 101325, tempK: 288 });
   r.hub.broadcastGameTime();
   assert.deepEqual(radio.sent, []);

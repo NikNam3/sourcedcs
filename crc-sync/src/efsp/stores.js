@@ -13,7 +13,6 @@
 
 const fs = require('fs');
 const { AirspaceStore } = require('./airspace-store');
-const { fallbackOwners } = require('./airspace/fallback-facility');
 const { rowFor } = require('./authority/airspace');
 const { anyOf, arrayOf, mapOf, checkShape } = require('../persisted-shape');
 const { ensureDirFor } = require('../state-paths');
@@ -26,10 +25,9 @@ const REGISTRY = [
     sync: { key: 'airspaces', seqKey: 'airspaceSeq', epochKey: 'airspaceEpoch', deltaType: 'efsp-airspace-delta', gapFromDeltas: true },
     // Nothing reads flights here any more: an area's occupants, a ROUTE's occupancy and a transit's flight were the Board's
     // (docs/adr/0124, 0128), and come back on flight records in stage 4 (1A). A carrier circle follows no hull (H204).
-    build: ({ clock, currentTheater, facility, mutationLog, fallbackFacilityId }) => new AirspaceStore({
+    build: ({ clock, currentTheater, facility, mutationLog }) => new AirspaceStore({
       clock, mutationLog, currentTheater,
       occupantsFor: () => [], routeOccupancyFor: () => 0, transitFlight: () => null, hullPosition: () => null,
-      fallbackFacilityId, fallbackOwners: () => fallbackOwners(fallbackFacilityId, facility),
       facilityLookup: {
         hasFacility: (id) => facility.getFacilityIds().includes(id),
         positionsOf: (id) => (facility.getFacilityIds().includes(id) ? facility.getPositionSet(id) : []),

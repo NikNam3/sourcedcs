@@ -61,3 +61,7 @@ test('the old Board\'s codes are gone with it', () => {
     assert.equal(REFUSAL_CODES.includes(c), false, c);
   }
 });
+
+test('the carrier store\'s undo guard is gone with the carrier runtime (H204, STATE-MODEL-PLAN-S2 Task 16)', () => {
+  assert.equal(REFUSAL_CODES.includes('UNDO_BLOCKED'), false);
+});

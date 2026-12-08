@@ -1,6 +1,5 @@
 {
-  "_comment": "The standing airspace list (docs/adr/0098 §10), keyed by the theater name DCS-gRPC's GetTheatre returns. Each id is imported into the registry once (a later delete is not resurrected; a later addition lands); after that the panel's edits live in the Board snapshot. A copy in state/efsp-airspaces.json replaces this file whole, and is as strict: a definition that does not validate, or two JURISDICTION areas sharing volume, stops start-up. JURISDICTION areas (docs/adr/0125, decisions H142-H146): whose airspace an aircraft is in. Altitudes are feet MSL; a null altLowerFt is the surface and a null altUpperFt unlimited. fallbackFacility (required, DES-ROLES §4.3) names the Facility whose airspace is everything no area covers: its Positions of an en-route role (CTR) own it, unclassified with VFR advisories (H173 VQ-B); null makes it nobody's (control waits at the boundary); it must be a configured Facility with such a Position, never RANGES; a Class G area is nobody's; airspaceClass is optional (docs/adr/0143, H166: Türkiye does not classify its airspace), and an unclassified area names its vfrService (ALL_SEPARATED, IFR_SEPARATED or ADVISORY), which otherwise follows the class (B all separated, C IFR separated, D/E/F advisory); a carrier circle wins wherever it is; no two other areas may overlap, so RAPCON excludes the tower's control zone. Sources: LTAG-CZ is AIP Türkiye AD 2 LTAG AD 2.17 (page dated 14 MAY 26) verbatim; LTAG-RAPCON's lateral limits are the Adana MTMA of AIP Türkiye ENR 2.1.3 (AIRAC AMDT 08/26), its SFC floor is the squadron's (H143); it is unclassified (an MTMA, H166) with IFR separated from VFR and VFR from VFR by traffic advisories (H166 option 2); LTAG-CZ's class D is the human's (H166); the carrier control area (50 nm, SFC-UNL) is the squadron's (H142), unclassified with VFR advisories (H173 VQ-B: a CCA is special use under letters of agreement and Navy rules, not modelled for v2).",
-  "fallbackFacility": "CENTER",
+  "_comment": "The standing airspace list (docs/adr/0098 §10), keyed by the theater name DCS-gRPC's GetTheatre returns. Each id is imported into the registry once (a later delete is not resurrected; a later addition lands); after that the panel's edits live in the kept stores file (state/efsp-stores.json). A copy in state/efsp-airspaces.json replaces this file whole, and is as strict: a definition that does not validate, or two JURISDICTION areas sharing volume, stops start-up. JURISDICTION areas (docs/adr/0125, decisions H142-H146): whose airspace an aircraft is in. Altitudes are feet MSL; a null altLowerFt is the surface and a null altUpperFt unlimited. Outside every JURISDICTION area the airspace is nobody's: Class G, uncontrolled (STATE-MODEL-PLAN-S2 Task 16, DES-STATE-MODEL §6.5); there is no fallback Facility, and a top-level fallbackFacility stops start-up; a Class G area is nobody's; airspaceClass is optional (docs/adr/0143, H166: Türkiye does not classify its airspace), and an unclassified area names its vfrService (ALL_SEPARATED, IFR_SEPARATED or ADVISORY), which otherwise follows the class (B all separated, C IFR separated, D/E/F advisory); a carrier circle wins wherever it is (none is shipped: the carrier runtime is off, H204); no two other areas may overlap, so RAPCON excludes the tower's control zone and the Center area excludes both. Sources: LTAG-CZ is AIP Türkiye AD 2 LTAG AD 2.17 (page dated 14 MAY 26) verbatim; LTAG-RAPCON's lateral limits are the Adana MTMA of AIP Türkiye ENR 2.1.3 (AIRAC AMDT 08/26), its SFC floor is the squadron's (H143); it is unclassified (an MTMA, H166) with IFR separated from VFR and VFR from VFR by traffic advisories (H166 option 2); LTAG-CZ's class D is the human's (H166); SYRIA-CENTER is hand-drawn until the openAIP round (Center areas per FIR, DES-STATE-MODEL §6.5): the corners of the DCS Syria map rectangle (pydcs bounds, the SOT theaters record's terrainExtent) in lat/lon, rounded outward to 0.01 degrees, SFC-UNL minus the Incirlik areas, unclassified with VFR advisories (H166, H173 VQ-B: what the old fallback Facility gave).",
   "Syria": [
     {
       "airspaceId": "LTAG-CZ",
@@ -37,6 +36,23 @@
       },
       "excludes": ["LTAG-CZ"],
       "sourceText": "AIP Türkiye ENR 2.1.3 (AIRAC AMDT 08/26), Adana MTMA: Centered on 365956N-0352559E, Radius 50 NM, FL280 / 2000FT AMSL, Incirlik Approach. Floor lowered to SFC by the squadron (H143); the LTAG CTR's volume is cut out (H144). Not classified (an MTMA, H166); VFR service per H166 option 2: IFR separated from VFR, VFR from VFR by traffic advisories."
+    },
+    {
+      "airspaceId": "SYRIA-CENTER",
+      "name": "Center (the Syria map, hand-drawn)",
+      "kind": "JURISDICTION",
+      "controllingFacilityId": "CENTER",
+      "controllingPositionId": "CTR",
+      "ownerPositionIds": ["CTR"],
+      "vfrService": "ADVISORY",
+      "altLowerFt": null,
+      "altUpperFt": null,
+      "geometry": {
+        "source": "POLYGON",
+        "points": [[37.37, 29.26], [37.72, 42.38], [32.13, 42.16], [31.84, 29.89]]
+      },
+      "excludes": ["LTAG-CZ", "LTAG-RAPCON"],
+      "sourceText": "Hand-drawn until the openAIP round (DES-STATE-MODEL §6.5): the DCS Syria map rectangle (pydcs syria.py bounds, x -320000..300000, z -579986..579998) in lat/lon by the theater's Transverse Mercator constants, rounded outward. SFC-UNL; the Incirlik control zone and RAPCON are cut out (H144). Not classified (H166: Türkiye does not classify its airspace); VFR traffic advisories (H173 VQ-B)."
     }
   ]
 }

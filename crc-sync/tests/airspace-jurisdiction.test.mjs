@@ -25,7 +25,7 @@ const CCA_DEF = {
 };
 const SYRIA = [...SHIPPED_SYRIA, CCA_DEF];
 const byId = (id) => SYRIA.find(d => d.airspaceId === id);
-const CZ = byId('LTAG-CZ'); const RAPCON = byId('LTAG-RAPCON'); const CCA = byId('CVN-72-CCA');
+const CZ = byId('LTAG-CZ'); const RAPCON = byId('LTAG-RAPCON'); const CENTRE = byId('SYRIA-CENTER'); const CCA = byId('CVN-72-CCA');
 
 const FACILITIES = {
   INCIRLIK: ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR'],
@@ -39,8 +39,6 @@ const lookup = {
   facilityOfPosition: (p) => Object.keys(FACILITIES).find(f => FACILITIES[f].includes(p)) || null,
   hasHull: (id) => id === 'CVN-72',
 };
-// The shipped fallback (efsp-airspaces.json fallbackFacility): CENTER, owned by its CTR.
-const FALLBACK = { fallbackFacilityId: 'CENTER', fallbackOwners: () => ['CTR'] };
 // The rows are keyed by role (DES-ROLES §4.2): these Positions' roles equal their ids.
 const roleOf = (id) => (Object.values(ROLES).includes(id) ? id : null);
 const rowOf = (id) => rowFor(id, { role: roleOf(id), classOf: () => null });
@@ -50,7 +48,7 @@ const editsCarrierState = (id) => [ROLES.CV_MARSHAL, ROLES.CV_PRIFLY].includes(r
 
 function registry({ defs = SYRIA, ship = { lat: 36.3, lon: 34.6, found: true } } = {}) {
   const state = { ship };
-  const store = new AirspaceStore({ ...FALLBACK,
+  const store = new AirspaceStore({
     currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState },
     hullPosition: (hullId) => (hullId === 'CVN-72' ? state.ship : null),
   });
@@ -72,8 +70,10 @@ const FIELD = { lat: 37.0019, lon: 35.4258 };
 
 // ── the shipped areas ───────────────────────────────────────────────────────────────────────────
 
-test('the shipped Syria areas load: the control zone, RAPCON excluding it; the test carrier circle on CVN-72', () => {
-  assert.deepEqual(SHIPPED_SYRIA.map(d => d.airspaceId).sort(), ['LTAG-CZ', 'LTAG-RAPCON']);
+test('the shipped Syria areas load: the control zone, RAPCON excluding it, the Center excluding both; the test carrier circle on CVN-72', () => {
+  assert.deepEqual(SHIPPED_SYRIA.map(d => d.airspaceId).sort(), ['LTAG-CZ', 'LTAG-RAPCON', 'SYRIA-CENTER']);
+  assert.deepEqual([CENTRE.controllingFacilityId, CENTRE.ownerPositionIds, CENTRE.excludes], ['CENTER', ['CTR'], ['LTAG-CZ', 'LTAG-RAPCON']]);
+  assert.deepEqual([CENTRE.altLowerFt, CENTRE.altUpperFt, CENTRE.airspaceClass, CENTRE.vfrService], [null, null, null, 'ADVISORY']);
   assert.equal(CZ.name, 'LTAG CTR (control zone)', 'never a bare "CTR" (H145)');
   assert.deepEqual(CZ.ownerPositionIds, ['LC', 'GC']);
   assert.equal(CZ.altUpperFt, 3000);
@@ -99,7 +99,7 @@ test('the control zone chord: both end points are on the 5 nm circle and the fie
 
 // ── jurisdictionAt ──────────────────────────────────────────────────────────────────────────────
 
-test('the field below 3,000 ft is the tower\'s (LC, GC); above it RAPCON\'s; above FL280 CENTER\'s', () => {
+test('the field below 3,000 ft is the tower\'s (LC, GC); above it RAPCON\'s; above FL280 the Center area\'s', () => {
   const { store } = registry();
   const at = (altFt) => store.jurisdictionAt({ ...FIELD, altFt });
   assert.equal(at(500).airspaceId, 'LTAG-CZ');
@@ -109,11 +109,10 @@ test('the field below 3,000 ft is the tower\'s (LC, GC); above it RAPCON\'s; abo
   assert.equal(at(3001).airspaceId, 'LTAG-RAPCON', 'RAPCON starts above the tower\'s ceiling (H144)');
   assert.equal(at(28000).airspaceId, 'LTAG-RAPCON', 'FL280 is inside');
   const above = at(28001);
-  assert.equal(above.fallback, true);
-  assert.equal(above.airspaceId, null);
+  assert.equal(above.airspaceId, 'SYRIA-CENTER');
   assert.equal(above.facilityId, 'CENTER');
   assert.deepEqual(above.positionIds, ['CTR']);
-  assert.equal(above.airspaceClass, null, 'unclassified, no invented letter (H173 VQ-B)');
+  assert.equal(above.airspaceClass, null, 'unclassified, no invented letter (H166, H173 VQ-B)');
   assert.equal(above.vfrService, 'ADVISORY');
 });
 
@@ -126,7 +125,7 @@ test('the boundary counts as inside: exactly 5 nm and exactly 50 nm', () => {
   const r50 = offset(RAPCON_C, 50, 90);
   assert.equal(store.jurisdictionAt({ ...r50, altFt: 10000 }).airspaceId, 'LTAG-RAPCON');
   const r501 = offset(RAPCON_C, 50.05, 90);
-  assert.equal(store.jurisdictionAt({ ...r501, altFt: 10000 }).fallback, true);
+  assert.equal(store.jurisdictionAt({ ...r501, altFt: 10000 }).airspaceId, 'SYRIA-CENTER');
 });
 
 test('the north-west part the control zone leaves out is RAPCON\'s down to the surface (H145)', () => {
@@ -146,30 +145,31 @@ test('the carrier circle wins over every other area and follows the moving hull'
   const near = offset([35.5, 34.0], 49.9, 270);
   assert.equal(store.jurisdictionAt({ ...near, altFt: 5000 }).airspaceId, 'CVN-72-CCA');
   state.ship = { lat: 35.5, lon: 34.4, found: true };
-  assert.equal(store.jurisdictionAt({ ...near, altFt: 5000 }).fallback, true, 'the circle moved with the ship');
+  assert.equal(store.jurisdictionAt({ ...near, altFt: 5000 }).airspaceId, 'SYRIA-CENTER', 'the circle moved with the ship');
 });
 
 test('a hull that is not found has no circle', () => {
   const { store, state } = registry();
   state.ship = { lat: 35.5, lon: 34.0, found: false };
-  assert.equal(store.jurisdictionAt({ lat: 35.5, lon: 34.0, altFt: 1000 }).fallback, true);
+  assert.equal(store.jurisdictionAt({ lat: 35.5, lon: 34.0, altFt: 1000 }).airspaceId, 'SYRIA-CENTER');
   state.ship = null;
-  assert.equal(store.jurisdictionAt({ lat: 35.5, lon: 34.0, altFt: 1000 }).fallback, true);
+  assert.equal(store.jurisdictionAt({ lat: 35.5, lon: 34.0, altFt: 1000 }).airspaceId, 'SYRIA-CENTER');
 });
 
-test('Class G belongs to nobody, and a point that cannot be judged is nobody\'s (never a guess)', () => {
+test('Class G belongs to nobody, outside every area too, and a point that cannot be judged is nobody\'s (never a guess)', () => {
   const g = { airspaceId: 'G-1', name: 'Uncontrolled', kind: 'JURISDICTION', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR',
     ownerPositionIds: [], airspaceClass: 'G', altLowerFt: null, altUpperFt: 1000, geometry: { source: 'POLYGON', points: [[34, 37], [34, 38], [35, 38], [35, 37]] } };
-  const { store } = registry({ defs: [...SYRIA, g] });
+  // The Center area covers the whole map, so the Class G box stands beside the Incirlik areas without it.
+  const { store } = registry({ defs: [CZ, RAPCON, CCA, g] });
   assert.equal(store.jurisdictionAt({ lat: 34.5, lon: 37.5, altFt: 500 }), null);
-  assert.equal(store.jurisdictionAt({ lat: 34.5, lon: 37.5, altFt: 1500 }).fallback, true);
+  assert.equal(store.jurisdictionAt({ lat: 34.5, lon: 37.5, altFt: 1500 }), null, 'above the box: outside every area, Class G');
   assert.equal(store.jurisdictionAt({ ...FIELD, altFt: undefined }), null);
   assert.equal(store.jurisdictionAt({ ...FIELD, altFt: NaN }), null);
   assert.equal(store.jurisdictionAt({}), null);
   assert.equal(store.isInsideJurisdictionOf('CTR', { lat: 34.5, lon: 37.5, altFt: 500 }), false);
 });
 
-test('isInsideJurisdictionOf: the receiving Position\'s area, CTR the fallback, a carrier circle for its Positions', () => {
+test('isInsideJurisdictionOf: the receiving Position\'s area, CTR the Center area, a carrier circle for its Positions', () => {
   const { store, state } = registry();
   const field = { ...FIELD, altFt: 1000 };
   assert.equal(store.isInsideJurisdictionOf('LC', field), true);
@@ -187,9 +187,9 @@ test('isInsideJurisdictionOf: the receiving Position\'s area, CTR the fallback, 
   assert.equal(store.isInsideJurisdictionOf('AP', nearShip), false, 'inside RAPCON\'s circle too, but the carrier wins');
 });
 
-test('with no mission loaded every point is CENTER\'s', () => {
-  const store = new AirspaceStore({ ...FALLBACK, currentTheater: () => null, facilityLookup: lookup, authority: { rowOf, editsCarrierState } });
-  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }).facilityId, 'CENTER');
+test('with no mission loaded no area is loaded, so every point is nobody\'s', () => {
+  const store = new AirspaceStore({ currentTheater: () => null, facilityLookup: lookup, authority: { rowOf, editsCarrierState } });
+  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }), null);
 });
 
 // ── the schema ──────────────────────────────────────────────────────────────────────────────────
@@ -250,16 +250,18 @@ test('loadStandingList refuses two overlapping static areas and an exclude namin
 // ── the overlap check (H144) ────────────────────────────────────────────────────────────────────
 
 test('overlap: 3D, touching is not overlap, a sliver is, the carrier never counts', () => {
+  // Against the Incirlik areas and the carrier circle: the Center area, drawn over the whole map, would hold every box.
+  const INCIRLIK_AREAS = [CZ, RAPCON, CCA];
   const box = (points, extra = {}) => ({ ...base(), airspaceId: 'BOX', name: 'Box', cut: undefined, excludes: [], geometry: { source: 'POLYGON', points }, ...extra });
-  assert.deepEqual(j.findStaticOverlap([...SYRIA, box([[36.8, 35.8], [36.8, 36.0], [37.1, 36.0], [37.1, 35.8]])]), ['BOX', 'LTAG-RAPCON']);
-  assert.equal(j.findStaticOverlap([...SYRIA, box([[35, 34], [35, 37], [39, 37], [39, 34]], { altLowerFt: 28000, altUpperFt: 40000 })]), null, 'sharing FL280 is touching');
-  assert.ok(j.findStaticOverlap([...SYRIA, box([[35, 34], [35, 37], [39, 37], [39, 34]], { altLowerFt: 27999, altUpperFt: 40000 })]), 'one foot of shared band is overlap');
-  assert.ok(j.findStaticOverlap([...SYRIA, box([[37.0, 36.465], [37.0, 37], [37.001, 37], [37.001, 36.465]])]), 'a thin sliver over the rim');
-  assert.equal(j.findStaticOverlap([...SYRIA, box([[36, 37.6], [36, 38], [37, 38], [37, 37.6]])]), null, 'clear of the circle');
+  assert.deepEqual(j.findStaticOverlap([...INCIRLIK_AREAS, box([[36.8, 35.8], [36.8, 36.0], [37.1, 36.0], [37.1, 35.8]])]), ['BOX', 'LTAG-RAPCON']);
+  assert.equal(j.findStaticOverlap([...INCIRLIK_AREAS, box([[35, 34], [35, 37], [39, 37], [39, 34]], { altLowerFt: 28000, altUpperFt: 40000 })]), null, 'sharing FL280 is touching');
+  assert.ok(j.findStaticOverlap([...INCIRLIK_AREAS, box([[35, 34], [35, 37], [39, 37], [39, 34]], { altLowerFt: 27999, altUpperFt: 40000 })]), 'one foot of shared band is overlap');
+  assert.ok(j.findStaticOverlap([...INCIRLIK_AREAS, box([[37.0, 36.465], [37.0, 37], [37.001, 37], [37.001, 36.465]])]), 'a thin sliver over the rim');
+  assert.equal(j.findStaticOverlap([...INCIRLIK_AREAS, box([[36, 37.6], [36, 38], [37, 38], [37, 37.6]])]), null, 'clear of the circle');
   const ccaTwo = { ...CCA, airspaceId: 'CCA-2', name: 'CCA two' };
-  assert.equal(j.findStaticOverlap([...SYRIA, ccaTwo]), null, 'carrier circles overlap anything, each other included');
+  assert.equal(j.findStaticOverlap([...INCIRLIK_AREAS, ccaTwo]), null, 'carrier circles overlap anything, each other included');
   // The tower's volume raised above RAPCON's floor stays cut out: RAPCON excludes the volume, whatever it is.
-  const higher = SYRIA.map(d => (d.airspaceId === 'LTAG-CZ' ? { ...d, altUpperFt: 9000 } : d));
+  const higher = INCIRLIK_AREAS.map(d => (d.airspaceId === 'LTAG-CZ' ? { ...d, altUpperFt: 9000 } : d));
   assert.equal(j.findStaticOverlap(higher), null);
 });
 
@@ -303,7 +305,7 @@ test('a panel Position may not create or delete a jurisdiction area; the web may
   const del = (actor) => store.apply({ airspaceId: 'LTAG-CZ', theater: 'Syria', baseDefRev: 1, op: { kind: 'DeleteAirspace' } }, actor);
   assert.equal(del(panel('LC')).reason, 'PERMISSION_DENIED');
   const web = del({ service: 'SQUADRON_ADMIN', via: 'WEB', controllerId: 'w', positionId: null });
-  assert.match(web.detail, /LTAG-RAPCON excludes it/);
+  assert.match(web.detail, /LTAG-RAPCON, SYRIA-CENTER exclude it/);
 });
 
 test('the carrier circle: CV_PRIFLY and CV_MARSHAL edit it, the anchor stays, CV_APP1 and AP may not', () => {
@@ -339,6 +341,6 @@ test('a restored snapshot whose static areas overlap stops start-up, naming them
   const snap = store.snapshot();
   const rap = snap.byTheater.Syria.find(r => r.airspaceId === 'LTAG-RAPCON');
   rap.definition.excludes = [];
-  const fresh = new AirspaceStore({ ...FALLBACK, currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState } });
+  const fresh = new AirspaceStore({ currentTheater: () => 'Syria', facilityLookup: lookup, authority: { rowOf, editsCarrierState } });
   assert.throws(() => fresh.restore(snap), /LTAG-CZ and LTAG-RAPCON share airspace/);
 });

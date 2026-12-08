@@ -14,7 +14,7 @@ import { airspaceFile } from './helpers/airspace-file.mjs';
  * human-run command in tools/terrain/; the server reads the file at mission load and serves it to clients. */
 
 const paths = withPaths('terrain-no-dcs-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
+fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
 const cacheDir = paths.env.CRCSYNC_TERRAIN_CACHE_DIR;
 
 const { createApp } = await import('../src/app.js');

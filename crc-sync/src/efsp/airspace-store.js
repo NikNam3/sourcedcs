@@ -4,7 +4,7 @@
 // only writer of both. Before ADR 0098 this was "airspace state" over static configuration (docs/adr/0032, 0034,
 // 0036): the definitions were read from a JSON file once, nothing could change them, and a new id had a definition
 // and no record. Now a definition is data in the store (Create, Edit, Delete, Import), with a `defRev`, a bounded
-// `definitionHistory` and per-field conflicts, persisted inside the one atomic Board snapshot (stores.js).
+// `definitionHistory` and per-field conflicts, persisted inside the kept stores file, state/efsp-stores.json (stores.js).
 //
 // A THIRD store, peer to FlightDataStore and BoardStore (docs/adr/0032): airspace state outlives any one flight, and
 // a record is not a Strip, which §4.1 says RANGE never works. One store for every Facility: an airspace is a theater
@@ -26,7 +26,6 @@ const { SyncedStore } = require('./synced-store');
 const schema = require('./airspace-schema');
 const containment = require('./airspace/containment');
 const jurisdiction = require('./airspace/jurisdiction');
-const fallbackFacility = require('./airspace/fallback-facility');
 const log = require('../log').logger('efsp:airspace-store');
 const airspaceAuthority = require('./authority/airspace');
 const { DERIVED_FACILITY_IDS } = require('./facility-ranges'); // the Facilities with no file (RANGES)
@@ -142,21 +141,14 @@ class AirspaceStore extends SyncedStore {
    * @param {{rowOf:(positionId:string)=>object, classOf?:Function, editsCarrierState?:Function}} [deps.authority] the airspace
    *   rows and the carrier-state editors (permission.js's createPermission airspaceRowFor, canEditCarrierState)
    * @param {(hullId:string)=>({lat:number, lon:number, found?:boolean}|null)} [deps.hullPosition] the live ship position
-   *   (CarrierStore#getShipState), read lazily by the JURISDICTION query (ADR 0125); null while the hull is not found
+   *   (the ship machine's, later; the carrier runtime is off, H204), read lazily by the JURISDICTION query (ADR 0125); null while the hull is not found
    * @param {(flightDataId:string)=>({callsign:string|null, ifr:boolean, holders:{facilityId:string, positionId:string}[]}|null)} [deps.transitFlight]
    *   docs/adr/0128: what a transit op needs to know of the flight: its callsign, whether it is IFR (it has a clearance,
    *   vfr.js), and the owners of its live Strips (empty: no live Strip). Null when the flight data does not exist.
-   * @param {string|null} deps.fallbackFacilityId  the airspace config's `fallbackFacility` (airspace/fallback-facility.js):
-   *   whose airspace is outside every area; null for nobody's. Required: there is no default Facility.
-   * @param {()=>string[]} [deps.fallbackOwners]  that Facility's owning Positions (fallback-facility.js fallbackOwners)
    */
   constructor({ clock = WALL_CLOCK, currentTheater = () => null, occupantsFor = () => [], routeOccupancyFor = () => 0,
-    facilityLookup = null, authority = null, mutationLog = null, hullPosition = () => null, transitFlight = () => null,
-    fallbackFacilityId, fallbackOwners = () => [] } = {}) {
+    facilityLookup = null, authority = null, mutationLog = null, hullPosition = () => null, transitFlight = () => null } = {}) {
     super({ clock, mutationLog });
-    if (fallbackFacilityId === undefined) throw new Error('AirspaceStore: fallbackFacilityId is required (a Facility id, or null for nobody\'s)');
-    this._fallbackFacilityId = fallbackFacilityId;
-    this._fallbackOwners = fallbackOwners;
     this._currentTheater = currentTheater;
     this._occupantsFor = occupantsFor;
     this._routeOccupancyFor = routeOccupancyFor;
@@ -178,9 +170,6 @@ class AirspaceStore extends SyncedStore {
   // ── reading ────────────────────────────────────────────────────────────
 
   currentTheater() { return this._currentTheater() || null; }
-
-  /** The airspace config's jurisdiction fallback Facility (fallback-facility.js), or null for nobody's. */
-  get fallbackFacilityId() { return this._fallbackFacilityId; }
 
   _theaterMap(theater, create = false) {
     let m = this._byTheater.get(theater);
@@ -315,29 +304,24 @@ class AirspaceStore extends SyncedStore {
 
   /**
    * Whose airspace is `{lat, lon, altFt}` in (altFt in feet MSL), in the current theater? The area a carrier circle on a
-   * found hull holds wins; else the static area holding it; else the configured fallback Facility's owners (unclassified,
-   * VFR advisories, H173 VQ-B; `fallback: true`, `airspaceId: null`). Null when nobody owns it: no fallback, a Class G area, or a point that cannot be judged (lat, lon or altFt not
-   * a number: never a guess). Boundaries count as inside. Pure and synchronous: U-RELEASE's control settle tick calls it.
+   * found hull holds wins; else the static area holding it. Null when nobody owns it: outside every area (Class G,
+   * uncontrolled, AIM 3-3-1; there is no fallback Facility, STATE-MODEL-PLAN-S2 Task 16, DES-STATE-MODEL §6.5), a Class G
+   * area, or a point that cannot be judged (lat, lon or altFt not a number: never a guess). Boundaries count as inside. Pure and synchronous: U-RELEASE's control settle tick calls it.
    * `airspaceClass` is null for unclassified airspace (docs/adr/0143); `vfrService` is the area's own or its class's
    * (airspace-schema.js `vfrServiceOf`), null only in Class A.
    * @param {{lat:number, lon:number, altFt:number}} point
-   * @returns {{airspaceId:string|null, name:string, facilityId:string, positionIds:string[], airspaceClass:string|null, vfrService:string|null, fallback:boolean}|null}
+   * @returns {{airspaceId:string, name:string, facilityId:string, positionIds:string[], airspaceClass:string|null, vfrService:string|null}|null}
    */
   jurisdictionAt({ lat, lon, altFt } = {}) {
     if (![lat, lon, altFt].every(v => typeof v === 'number' && Number.isFinite(v))) return null;
     const area = jurisdiction.areaAt(this.jurisdictionAreas(), { lat, lon, altFt }, { hullPosition: this._hullPosition });
-    if (!area) {
-      const facilityId = this._fallbackFacilityId;
-      if (facilityId === null || !this._lookup.hasFacility(facilityId)) return null;
-      return { airspaceId: null, name: facilityId, facilityId, positionIds: [...this._fallbackOwners()], airspaceClass: fallbackFacility.FALLBACK_AIRSPACE_CLASS, vfrService: fallbackFacility.FALLBACK_VFR_SERVICE, fallback: true };
-    }
-    if (area.airspaceClass === 'G') return null;
-    return { airspaceId: area.airspaceId, name: area.name, facilityId: area.controllingFacilityId, positionIds: [...area.ownerPositionIds], airspaceClass: area.airspaceClass ?? null, vfrService: schema.vfrServiceOf(area), fallback: false };
+    if (!area || area.airspaceClass === 'G') return null;
+    return { airspaceId: area.airspaceId, name: area.name, facilityId: area.controllingFacilityId, positionIds: [...area.ownerPositionIds], airspaceClass: area.airspaceClass ?? null, vfrService: schema.vfrServiceOf(area) };
   }
 
   /**
    * Is `track` (`{lat, lon, altFt}`, feet MSL) inside `positionId`'s airspace: does `jurisdictionAt` name that Position
-   * among the owners (outside every area: the fallback's)? False when nobody's (Class G) or the point cannot be judged.
+   * among the owners? False when nobody's (outside every area, or Class G) or the point cannot be judged.
    */
   isInsideJurisdictionOf(positionId, track) {
     if (!positionId) return false;
@@ -1100,7 +1084,7 @@ class AirspaceStore extends SyncedStore {
     return [...new Set(ids)];
   }
 
-  // ── persistence (durable per docs/adr/0002; one atomic Board snapshot, ADR 0098 §10) ──
+  // ── persistence (durable per docs/adr/0002; the one atomic stores file efsp-stores.json, ADR 0098 §10) ──
 
   snapshot() {
     const byTheater = {};
@@ -1114,7 +1098,7 @@ class AirspaceStore extends SyncedStore {
   restore(data) {
     if (data === undefined || data === null) return;
     if (Array.isArray(data)) {
-      throw new Error('[efsp] the Board snapshot holds airspaces in the pre-ADR-0098 shape (a bare array of records): delete state/efsp-board.json to start clean');
+      throw new Error('[efsp] efsp-stores.json holds airspaces in the pre-ADR-0098 shape (a bare array of records): delete state/efsp-stores.json to start clean');
     }
     this._byTheater = new Map();
     this._seeded = new Map();
@@ -1124,9 +1108,9 @@ class AirspaceStore extends SyncedStore {
         const check = schema.validateAirspaceDefinition(saved.definition, { derived: 'recompute' });
         // docs/adr/0144: a prohibited area is always in force, so its record never leaves RETURNED.
         const lifecycle = check.ok && schema.isAlwaysInForce(check.definition) && (saved.state !== 'RETURNED' || saved.window || saved.pendingRequest);
-        if (lifecycle) throw new Error(`[efsp] the Board snapshot holds prohibited airspace ${saved.airspaceId} (theater ${theater}) at ${saved.state}: a prohibited area is always in force and has no schedule or activation (docs/adr/0144): correct or delete state/efsp-board.json`);
+        if (lifecycle) throw new Error(`[efsp] efsp-stores.json holds prohibited airspace ${saved.airspaceId} (theater ${theater}) at ${saved.state}: a prohibited area is always in force and has no schedule or activation (docs/adr/0144): correct or delete state/efsp-stores.json`);
         if (!check.ok || saved.airspaceId !== saved.definition.airspaceId || !AIRSPACE_STATES.includes(saved.state)) {
-          throw new Error(`[efsp] the Board snapshot holds airspace ${saved.airspaceId} (theater ${theater}) in a shape this build does not read${check.ok ? '' : `: ${check.detail}`}: delete state/efsp-board.json to start clean`);
+          throw new Error(`[efsp] efsp-stores.json holds airspace ${saved.airspaceId} (theater ${theater}) in a shape this build does not read${check.ok ? '' : `: ${check.detail}`}: delete state/efsp-stores.json to start clean`);
         }
         const record = deepClone(saved);
         record.theater = theater;
@@ -1141,7 +1125,7 @@ class AirspaceStore extends SyncedStore {
     for (const [theater, ids] of Object.entries(data.seeded || {})) this._seeded.set(theater, new Set(ids));
     for (const [theater, m] of this._byTheater) {
       const bad = jurisdiction.checkTheater([...m.values()].map(r => r.definition));
-      if (bad) throw new Error(`[efsp] the Board snapshot's jurisdiction areas (theater ${theater}) break ADR 0125: ${bad}: correct or delete state/efsp-board.json`);
+      if (bad) throw new Error(`[efsp] efsp-stores.json's jurisdiction areas (theater ${theater}) break ADR 0125: ${bad}: correct or delete state/efsp-stores.json`);
     }
   }
 

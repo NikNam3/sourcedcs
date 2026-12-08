@@ -15,7 +15,7 @@ import { airspaceFile } from './helpers/airspace-file.mjs';
 // replay, and a connected panel session receiving the delta and the calendar. Same temp-dir setup as app-boot.test.mjs.
 const paths = withPaths('airspace-service-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
+fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 const auth = await import('../src/auth.js');

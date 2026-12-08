@@ -174,7 +174,7 @@ test('passed(fix): the fix behind the course and within 1 NM (local)', () => {
 test('inSurfaceArea: a Class B, C, D or E area that begins at the surface (P/CG SURFACE AREA)', () => {
   const p = move(THR05, 0, 2 * M_PER_NM);
   const area = (airspaceId, airspaceClass, extra = {}) => ({ airspaceId, name: airspaceId, facilityId: 'INCIRLIK',
-    positionIds: ['LC'], airspaceClass, vfrService: null, fallback: false, ...extra });
+    positionIds: ['LC'], airspaceClass, vfrService: null, ...extra });
   const defs = [{ airspaceId: 'CZ', altLowerFt: null }, { airspaceId: 'E700', altLowerFt: 700 }, { airspaceId: 'RAPCON', altLowerFt: null }];
   const asked = [];
   const at = (answer) => viewWith({ airspaces: airspacesOf((pt) => { asked.push(pt); return answer; }, defs) }).view.trackOf(trk(p));
@@ -182,7 +182,6 @@ test('inSurfaceArea: a Class B, C, D or E area that begins at the surface (P/CG 
   assert.deepEqual(asked[0], { lat: p.lat, lon: p.lon, altFt: 3000 });
   assert.equal(at(area('E700', 'E')).inSurfaceArea, false, 'Class E with a floor above the surface');
   assert.equal(at(area('RAPCON', null)).inSurfaceArea, false, 'unclassified');
-  assert.equal(at(area(null, null, { fallback: true })).inSurfaceArea, false, 'the fallback is no area');
   assert.equal(at(null).inSurfaceArea, false, 'nobody\'s airspace');
   const noAlt = viewWith({ airspaces: airspacesOf(() => area('CZ', 'D'), defs) }).view.trackOf({ ...trk(p), alt: null });
   assert.equal(noAlt.inSurfaceArea, null, 'no altitude: cannot be judged');

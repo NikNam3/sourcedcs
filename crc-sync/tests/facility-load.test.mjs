@@ -101,6 +101,15 @@ test('the shipped files are the new format (Task 14 replaced them) and load', ()
   } finally { fs.rmSync(s.root, { recursive: true, force: true }); }
 });
 
+test('a file claiming the derived range Facility\'s id RANGES is refused, naming the file', () => {
+  // RANGES has no file: its Positions come from the airspaces (efsp/facility-ranges.js DERIVED_FACILITY_IDS).
+  const ranges = { ...read('center'), facility: 'RANGES', displayOrder: 9 };
+  const s = setup({ ...SHIPPED(), 'state/efsp-facility-ranges.json': ranges });
+  try {
+    throwsFileError(() => loadFacilities({ env: s.env }), /efsp-facility-ranges\.json: facility: RANGES is the derived range Facility's id/);
+  } finally { fs.rmSync(s.root, { recursive: true, force: true }); }
+});
+
 test('a file that is not JSON names the file', () => {
   const s = setup({ ...SHIPPED(), 'state/efsp-facility-konya.json': '{ not json' });
   try {

@@ -96,10 +96,12 @@ class WsHub {
     this._labels = new Map();
     // trackId -> describe() output, rebuilt each tick.
     this._described = new Map();
-    // The whole EFSP alert state (docs/adr/0058, 0067), empty until a
-    // monitor reports — so a client connecting to a freshly started server
-    // is told "nothing is wrong" rather than keeping what it had.
-    this._efspAlerts = { conformance: [], conflictAlert: [], obligations: [], surveillance: [], tofiRegime: [] };
+    // The whole EFSP alert state (docs/adr/0058), empty until a monitor
+    // reports — so a client connecting to a freshly started server is told
+    // "nothing is wrong" rather than keeping what it had. Only the short-term
+    // conflict alert is left: the Board's slices are gone until stage 4
+    // rebuilds them on facts (STATE-MODEL-PLAN-S2 1A, Task 16).
+    this._efspAlerts = { conflictAlert: [] };
     this._onEfspChange = onEfspChange;
     this._timeTick = timeTick;
     this._inEfspChange = false;
@@ -196,17 +198,16 @@ class WsHub {
   setSrsStatus(s)     { this._srsStatus = s; this._broadcastStatus(); }
 
   /**
-   * docs/adr/0058 — the WHOLE current alert state, conformance and short-term
-   * conflict, each time it changes. Full state rather than a delta: it is
-   * small (only flights with something wrong are in it), it clears itself by
-   * simply no longer listing a flight, and a connecting client needs exactly
-   * this message anyway.
+   * docs/adr/0058 — the WHOLE current alert state (the short-term conflict
+   * alert and MCI), each time it changes. Full state rather than a delta: it
+   * is small (only flights with something wrong are in it), it clears itself
+   * by simply no longer listing a flight, and a connecting client needs
+   * exactly this message anyway.
    *
-   * Scoped per session (docs/adr/0059). Conformance is about a flight and
-   * goes to everybody, like the correlation it rides on. A short-term
-   * conflict goes only to a controller at an ATC Position with track control
-   * of one of the aircraft (docs/adr/0147, asked of the monitor), and only when
-   * both aircraft are in their own picture.
+   * Scoped per session (docs/adr/0059): a short-term conflict goes only to a
+   * controller at an ATC Position with track control of one of the aircraft
+   * (docs/adr/0147, asked of the monitor), and only when both aircraft are in
+   * their own picture.
    */
   broadcastEfspAlerts(alerts) {
     this._efspAlerts = alerts;
@@ -227,19 +228,7 @@ class WsHub {
     const conflictAlert = session && session.coverage && session.coverage.conflictAlert
       ? (a.conflictAlert || []).filter(c => seen.has(String(c.a)) && seen.has(String(c.b)) && forSession(c)).map(asForSession)
       : [];
-    // Obligations (docs/adr/0067) and conformance are about flights, so a
-    // session that reads only what it owns (docs/adr/0080) gets its own
-    // flights' alerts and nobody else's.
-    // docs/adr/0119: an airspace-entry alert goes only to a session holding the airspace's controlling Position or a
-    // Position working the flight (asked of the monitor, never sent).
-    const airspaceEntry = typeof a.airspaceEntryFor === 'function' ? (a.airspaceEntry || []).filter(x => a.airspaceEntryFor(x, positions)) : [];
-    // docs/adr/0124 §1: the airspace card's flight list, for the airspaces this session's Positions may approve entry into.
-    const airspaceTraffic = typeof a.airspaceTrafficFor === 'function' ? a.airspaceTrafficFor(positions) : [];
-    // docs/adr/0134: the Strips this session holds whose flight is airborne inside the Strip's approved airspace.
-    const airspaceInside = typeof a.airspaceInsideFor === 'function' ? a.airspaceInsideFor(positions) : [];
-    // docs/adr/0136: the Strips this session holds whose flight is filed through an ACTIVE SUA with nothing coordinated.
-    const airspaceCoordinate = typeof a.airspaceCoordinateFor === 'function' ? a.airspaceCoordinateFor(positions) : [];
-    const msg = { version: VERSION, type: 'efsp-alerts', conformance: a.conformance || [], tofiRegime: a.tofiRegime || [], conflictAlert, airspaceEntry, airspaceTraffic, airspaceInside, airspaceCoordinate, obligations: a.obligations || [], surveillance: a.surveillance || [] };
+    const msg = { version: VERSION, type: 'efsp-alerts', conflictAlert };
     return this._efspFilter(session, msg) || msg;
   }
 
@@ -584,9 +573,9 @@ class WsHub {
     // The flight world as this session's hats see it (Task 12): its base for every flight-delta after.
     if (this._flightWire) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
     if (this._calendarMsg) ws.send(JSON.stringify(this._calendarMsg));
-    // The current conformance, conflict and obligation alerts (docs/adr/0058,
-    // 0067) — always, even when empty — so a client
-    // that connects mid-conflict sees it without waiting for the next change.
+    // The current conflict alerts (docs/adr/0058) — always, even when empty —
+    // so a client that connects mid-conflict sees it without waiting for the
+    // next change.
     ws.send(JSON.stringify(this._efspAlertsMsg(session)));
 
     ws.on('message', (raw) => this._onMessage(ws, session, raw));

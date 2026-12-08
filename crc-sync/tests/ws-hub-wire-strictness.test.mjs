@@ -149,13 +149,12 @@ test('CA reaches only an ATC Position, and only when both aircraft are in its pi
   hub._sessions.set(ws, session);
   hub._tick(ws, session); // contact 7 now in this picture
   const conflict = (a, b) => ({ id: `${a}|${b}`, a, b, aCallsign: 'A', bCallsign: 'B', timeToCpaSec: 40, minNm: 1, vertFt: 0 });
-  const alerts = { conformance: [{ flightDataId: 'f1', alerts: [] }], conflictAlert: [conflict('7', '8')] };
+  const alerts = { conflictAlert: [conflict('7', '8')] };
 
   session.coverage = { ...session.coverage, conflictAlert: true };
   hub.broadcastEfspAlerts(alerts);
   let msg = sent.filter(m => m.type === 'efsp-alerts').pop();
   assert.deepEqual(msg.conflictAlert, [], 'the other aircraft is not in this picture');
-  assert.equal(msg.conformance.length, 1, 'conformance is about the flight, and goes to everybody');
 
   session.lastSent.set('8', 1);
   hub.broadcastEfspAlerts(alerts);
@@ -262,26 +261,26 @@ test('no aircraft is hidden on the ground any more: a parked hostile is a bogey,
   for (const t of snap.tracks) assert.ok(['friendly', 'neutral', 'bogey'].includes(t.iffState), t.iffState);
 });
 
-// docs/adr/0067 — obligations are state in efsp-alerts, beside conformance and CA.
+// STATE-MODEL-PLAN-S2 Task 16 (1A): the slices only the Board fed (conformance, the obligations, the TOFI regime, the
+// airspace entry, traffic, inside and coordinate lists, the surveillance hints) are not on the frame until stage 4.
 
-test('obligations reach every session, including a tactical one that gets no CA', () => {
+test('efsp-alerts carries only the conflict alert: a Board slice a caller still passes is not sent', () => {
   const { hub, session } = setup();
   const sent = [];
   const ws = { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) };
   hub._sessions.set(ws, session);
   const obligation = { facilityId: 'INCIRLIK', stripId: 's1', obligationType: 'VOID_TIME_EXPIRED', severity: 'OVERDUE', dueAt: 1, since: 1 };
-  session.coverage = { ...session.coverage, conflictAlert: false };
-  hub.broadcastEfspAlerts({ conformance: [], conflictAlert: [], obligations: [obligation] });
+  hub.broadcastEfspAlerts({ conflictAlert: [], obligations: [obligation], conformance: [{ flightDataId: 'f1', alerts: [] }] });
   const msg = sent.filter(m => m.type === 'efsp-alerts').pop();
-  assert.deepEqual(msg.obligations, [obligation]);
-  assert.deepEqual(msg.conflictAlert, []);
+  assert.deepEqual(Object.keys(msg).sort(), ['conflictAlert', 'type', 'version']);
 });
 
-test('a fresh hub already has an efsp-alerts message with all three keys empty — what a connecting client is sent', () => {
+test('a fresh hub already has an efsp-alerts message with the conflict alert empty — what a connecting client is sent', () => {
   const { hub, session } = setup();
   const msg = hub._efspAlertsMsg(session);
   assert.equal(msg.type, 'efsp-alerts');
-  assert.deepEqual([msg.conformance, msg.conflictAlert, msg.obligations], [[], [], []]);
+  assert.deepEqual(Object.keys(msg).sort(), ['conflictAlert', 'type', 'version']);
+  assert.deepEqual(msg.conflictAlert, []);
 });
 
 test('onEfspChange fires after an EFSP message that broadcast, not after one that only acked, and a throw is contained', () => {

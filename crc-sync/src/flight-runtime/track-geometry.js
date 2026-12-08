@@ -68,7 +68,7 @@ function passed(index, pos, courseDeg, fix) {
 function inSurfaceArea(airspaces, point) {
   if (![point.lat, point.lon, point.altFt].every(Number.isFinite)) return null;
   const j = airspaces.jurisdictionAt(point);
-  if (!j || j.fallback || !SURFACE_CLASSES.includes(j.airspaceClass)) return false;
+  if (!j || !SURFACE_CLASSES.includes(j.airspaceClass)) return false;
   const def = airspaces.jurisdictionAreas().find(d => d.airspaceId === j.airspaceId);
   return !!def && (def.altLowerFt === null || def.altLowerFt === undefined || def.altLowerFt <= 0);
 }

@@ -30,9 +30,9 @@ const ADMIN = { service: 'SQUADRON_ADMIN', sub: 'sub-1', name: 'Web Admin' };
 
 let theater = THEATER;
 const start = () => createEfsp({ directory: loadFacilities({ env: process.env }).directory, env: process.env, currentTheater: () => theater });
-const reset = ({ standing = {}, keepBoard = false, fallbackFacility = 'CENTER' } = {}) => {
+const reset = ({ standing = {}, keepBoard = false } = {}) => {
   theater = THEATER;
-  fs.writeFileSync(STANDING, airspaceFile({ fallbackFacility, theaters: standing }));
+  fs.writeFileSync(STANDING, airspaceFile({ theaters: standing }));
   if (!keepBoard) fs.rmSync(STORES, { force: true });
   if (!keepBoard) fs.rmSync(LOGFILE, { force: true });
 };
@@ -116,15 +116,11 @@ test('the delta carries `airspaces.updated` and, for a delete, `airspaces.remove
   assert.deepEqual(snap.airspaces, []);
 });
 
-test('the snapshot names the jurisdiction fallback Facility, or null for nobody\'s (DES-ROLES §4.3)', () => {
+test('the snapshot names no fallback Facility: outside every area is nobody\'s (STATE-MODEL-PLAN-S2 Task 16)', () => {
   reset();
-  let efsp = start();
-  const c = crew(efsp, { CTR: 'CENTER' });
-  assert.equal(efsp.snapshotFor(c.CTR.session).fallbackFacility, 'CENTER');
-  assert.equal(efsp.snapshotFor(null).fallbackFacility, 'CENTER');
-  reset({ fallbackFacility: null });
-  efsp = start();
-  assert.equal(efsp.snapshotFor(crew(efsp, { CTR: 'CENTER' }).CTR.session).fallbackFacility, null);
+  const efsp = start();
+  assert.equal('fallbackFacility' in efsp.snapshotFor(crew(efsp, { CTR: 'CENTER' }).CTR.session), false);
+  assert.equal('fallbackFacility' in efsp.snapshotFor(null), false);
 });
 
 test('a change to ANOTHER theater (the web may edit any) is acked and persisted but reaches no connected panel', () => {
@@ -216,7 +212,7 @@ test('the standing list seeds once per id: a seeded id deleted stays gone across
   svc(efsp, { airspaceId: 'MOA-1', baseDefRev: 1, op: { kind: 'DeleteAirspace' } });
   efsp = start();
   assert.equal(efsp.airspaceStore.getAirspace('MOA-1'), null, 'not resurrected');
-  fs.writeFileSync(STANDING, airspaceFile({ fallbackFacility: 'CENTER', theaters: { [THEATER]: [MOA, { ...MOA, airspaceId: 'MOA-2', name: 'Second' }] } }));
+  fs.writeFileSync(STANDING, airspaceFile({ theaters: { [THEATER]: [MOA, { ...MOA, airspaceId: 'MOA-2', name: 'Second' }] } }));
   efsp = start();
   assert.deepEqual(efsp.airspaceStore.getAll().map(a => a.airspaceId), ['MOA-2'], 'a later addition lands');
 });

@@ -1,17 +1,17 @@
-// The text of an efsp-airspaces.json a test or tool writes (docs/adr/0172 §5, DES-ROLES §4.3): the jurisdiction fallback
-// Facility and the theaters' standing lists. Both are required: there is no default Facility.
+// The text of an efsp-airspaces.json a test or tool writes: the theaters' standing lists (docs/adr/0098 §10). There is
+// no fallback Facility: outside every JURISDICTION area is nobody's, Class G (STATE-MODEL-PLAN-S2 Task 16).
 //
-//   fs.writeFileSync(file, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
-//   fs.writeFileSync(file, airspaceFile({ fallbackFacility: null, theaters: { Test: [MOA] } }));
+//   fs.writeFileSync(file, airspaceFile({ theaters: {} }));
+//   fs.writeFileSync(file, airspaceFile({ theaters: { Test: [MOA] } }));
 
 /**
- * @param {{fallbackFacility: string|null, theaters: Object<string, object[]>}} o
+ * @param {{theaters: Object<string, object[]>}} o
  * @returns {string}
  */
-export function airspaceFile({ fallbackFacility, theaters } = {}) {
-  if (fallbackFacility === undefined) throw new Error('airspaceFile: fallbackFacility is required (a Facility id or null)');
+export function airspaceFile({ theaters, ...rest } = {}) {
+  if (Object.keys(rest).length) throw new Error(`airspaceFile: unknown option ${Object.keys(rest)[0]} (there is no fallback Facility)`);
   if (theaters === undefined || theaters === null || typeof theaters !== 'object' || Array.isArray(theaters)) {
     throw new Error('airspaceFile: theaters is required (an object keyed by theater)');
   }
-  return JSON.stringify({ fallbackFacility, ...theaters });
+  return JSON.stringify({ ...theaters });
 }

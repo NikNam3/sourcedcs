@@ -12,8 +12,6 @@
 
 const airspaceSchema = require('./airspace-schema');
 const { deriveRangePositionIds } = require('./airspace-store');
-const { loadFallbackFacility } = require('./airspace/fallback-facility');
-const { DERIVED_FACILITY_IDS } = require('./facility-ranges');
 const { CodeAllocator } = require('./code-allocator');
 const { MutationLog } = require('./mutation-log');
 const { createKeptFacility } = require('./kept-facility');
@@ -51,12 +49,11 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
   // The RANGES Positions come from the airspaces (facility-ranges.js), so they are set before anything reads a Facility.
   const facility = createKeptFacility({ directory });
   facility.setRangePositionIds(deriveRangePositionIds(saved && saved.airspaces, standing));
-  const fallbackFacilityId = loadFallbackFacility({ paths: standingPaths, facilityConfig: facility, derivedIds: DERIVED_FACILITY_IDS });
 
   const mutationLog = new MutationLog(undefined, { clock, env });
   const codeAllocator = new CodeAllocator({ clock: wallClock }); // a release is timed in wall ms (V26-PLAN-1 Task 2)
   const stores = {};
-  for (const entry of REGISTRY) stores[entry.key] = entry.build({ clock, currentTheater, facility, mutationLog, fallbackFacilityId, codeAllocator });
+  for (const entry of REGISTRY) stores[entry.key] = entry.build({ clock, currentTheater, facility, mutationLog, codeAllocator });
   const airspaceStore = stores.airspaces;
   restoreStores(stores, saved, storesPath);
   if (saved) reconcileAirspaceLogTail(mutationLog, saved.persistedWallAt, clock, airspaceStore);

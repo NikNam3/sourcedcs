@@ -8,7 +8,7 @@ import { airspaceFile } from './helpers/airspace-file.mjs';
 // the position stores and the station frequencies, over the facility directory. The flight world is the flight runtime's
 // (tests/flight-runtime-app.test.mjs).
 const paths = withPaths('efsp-index-test-', { ...STORES, ...MUTATION_LOG, ...AIRSPACES, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
+fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { loadFacilities } = await import('../src/facility/load.js');

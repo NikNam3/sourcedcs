@@ -374,6 +374,12 @@ function validateAirspaceDefinition(def, { derived = 'refuse' } = {}) {
   return { ok: true, definition: out };
 }
 
+// Top-level keys this build refuses, with the fix (strict start-up, ADR 0095). STATE-MODEL-PLAN-S2 Task 16, DES-STATE-MODEL
+// §6.5: outside every JURISDICTION area is Class G, nobody's (AIM 3-3-1: Class G is uncontrolled airspace), so no Facility owns it.
+const RETIRED_KEYS = Object.freeze({
+  fallbackFacility: 'outside every JURISDICTION area is nobody\'s (Class G); draw the Center\'s airspace as a JURISDICTION area and delete the key',
+});
+
 /**
  * The standing list (R3-26): `{ [theater]: [definition] }`. Shipped as `{}` until the human supplies it. A missing
  * or malformed file is a startup error naming the theater and id (no code default, DATA-2, H88).
@@ -393,7 +399,7 @@ function loadStandingList({ paths = statePaths('efsp-airspaces.json', process.en
   const out = {};
   for (const [theater, list] of Object.entries(onDisk)) {
     if (theater === '_comment') continue; // the file's note to the human (ADR 0125), not a theater
-    if (theater === 'fallbackFacility') continue; // the jurisdiction fallback (airspace/fallback-facility.js), not a theater
+    if (Object.hasOwn(RETIRED_KEYS, theater)) throw new Error(`[efsp-airspace-schema] ${paths.read}: ${theater} is no longer read: ${RETIRED_KEYS[theater]}`);
     if (!Array.isArray(list)) throw new Error(`[efsp-airspace-schema] ${paths.read}: theater ${theater} must hold an array of airspace definitions`);
     const seen = new Set();
     out[theater] = list.map((def) => {

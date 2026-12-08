@@ -14,15 +14,15 @@
 //   isFix(name)             a mission nav point or a ROUTE fix of the point index (route-geometry.js); not an airport
 //   routes(from, flightId, destinationField)  the file's transfers, then with a flight and its track the cross-Facility
 //                           routes by the next airspace (receivers.js, S2), their flow by `destinationField` (the
-//                           caller's world-reads.js destinationFieldOf; null: unknown); the areas reader drops
-//                           `jurisdictionAt`'s fallback (Q30)
+//                           caller's world-reads.js destinationFieldOf; null: unknown); outside every area is
+//                           nobody's (Class G, Task 16), so the areas reader answers no area there
 //   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
 //   filedPlan(id)           filedPlanOf (late-bound): the filed plan's `{ departure, destination }`, null without one
 //   daylight(field, now)    sun.js at the field's first runway threshold, mission time
 //   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
 //                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
-//                           reader as `routes`: the fallback Facility's answer is no area (Q30, R2 M8)
+//                           reader as `routes` (Q30, R2 M8)
 //   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
 //                           read by world-reads.js codeHeldBy
 
@@ -35,11 +35,11 @@ const { fixAt } = require('./track-geometry.js');
 const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 
-/** The airspace store as receivers.js reads it (Q30): the area at a point, without the fallback answer. */
+/** The airspace store as receivers.js reads it (Q30): the area at a point, none outside every area (Class G). */
 const areasOf = (airspaces) => ({
   areaAt(point) {
     const j = airspaces.jurisdictionAt(point);
-    return !j || j.fallback ? [] : [{ facilityId: j.facilityId, ownerPositionIds: [...j.positionIds] }];
+    return j ? [{ facilityId: j.facilityId, ownerPositionIds: [...j.positionIds] }] : [];
   },
 });
 

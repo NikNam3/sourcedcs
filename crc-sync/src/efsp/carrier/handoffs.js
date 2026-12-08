@@ -6,7 +6,7 @@
 // change the sender keeps), which Case it is legal in and whose Case that is (`caseOf`: the SHIP's for a launch on deck and
 // for Abort, the FLIGHT's for a recovery, since a flight keeps the Case it was given on its initial call), the Strip it
 // applies to and what that Strip becomes (`stripType`, `states`, `toStripType`, `toState`, in place, as ConvertToArrival
-// does, docs/adr/0023), and what it does to the Marshal stack (`stackEffect`, carrier-store.js applyEffect). The Board
+// does, docs/adr/0023), and what it does to the Marshal stack (`stackEffect`, which the removed carrier store applied; H204). The Board
 // (board/ops/carrier-handoff.js) holds no carrier doctrine; it reads this.
 //
 // Every one is a controller gesture (guide §10.3, D5): nothing here reads a radar contact. No row carries a frequency
@@ -170,7 +170,7 @@ function laneFor(pushOrdinal, { lanes = [], isStaffed = () => true } = {}) {
 
 /**
  * The next staffed lane after `lane` in the feed order (cyclic), or null: where a flight told `lane` goes when that lane
- * is unstaffed (carrier-store.js laneFor). A lane not in the list has no next one.
+ * is unstaffed (the removed carrier store asked laneFor; H204). A lane not in the list has no next one.
  */
 function nextStaffedLane(lane, { lanes = [], isStaffed = () => true } = {}) {
   const at = Array.isArray(lanes) ? lanes.indexOf(lane) : -1;

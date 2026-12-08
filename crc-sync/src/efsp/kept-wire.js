@@ -51,8 +51,6 @@ function snapshotMessage(ctx, session = null) {
     facilities: facilityIds,
     // The client's Facility directory (facility-topology.js): Positions, roles, display order, consolidation.
     facilityTopology: wireTopology(facility, ctx.directory),
-    // Whose airspace is outside every jurisdiction area (efsp-airspaces.json): an id, or null for nobody's.
-    fallbackFacility: ctx.airspaceStore.fallbackFacilityId,
     storeSeqs, storeEpochs,
     positionLetters: facility.allPositionLetters(),
     airportSurfacePositions: facility.allAirportSurfacePositions(),

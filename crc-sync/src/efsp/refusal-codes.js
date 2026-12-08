@@ -1,7 +1,7 @@
 'use strict';
 
 // Every `reason` an `ok:false` answer can carry to a controller: the kept EFSP families' (sign-on, airspaces,
-// frequencies, the code allocator, the conflict-alert suppress, the carrier's until Task 16 rebuilds it) and every
+// frequencies, the code allocator, the conflict-alert suppress; the carrier's went with its runtime, H204) and every
 // flight refusal (src/flight/refusal.js REFUSALS, the flight wire's `refusal.code`). The client (crc-desktop's
 // panel/refusal.js MUTATION_ERROR_MESSAGES) must word each one; tests/refusal-codes.test.mjs fails when source gains a
 // refusal code this list lacks, and crc-desktop's efsp-refusal-banner.test.mjs fails when its table lacks a code listed
@@ -18,8 +18,6 @@ const KEPT_CODES = Object.freeze([
   'SOT_UNAVAILABLE',
   // V26-PLAN-1 Task 2b: a code a controller typed that another flight holds (the detail names it); the flight's too.
   'CODE_IN_USE',
-  // The carrier store's undo guard (carrier-store.js, kept for STATE-MODEL-PLAN-S2 Task 16).
-  'UNDO_BLOCKED',
 ]);
 
 const REFUSAL_CODES = Object.freeze([...new Set([...KEPT_CODES, ...Object.keys(REFUSALS)])]);
