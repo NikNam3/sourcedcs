@@ -171,6 +171,11 @@ test('formation: one record (the lead\'s), members stored, nonstandard needs a b
   ['2-1-13; Q10', joined([['f2', 'COBRA21']], { state: 'ENDED' }), 'split', { members: ['f2'] }, 'BAD_TRANSITION'],
 ]));
 
+const DUP = (kind, name) => ({ refusal: 'BAD_ARGS', detail: `${kind} with ${name} already in force` });
+const inForce = (rel) => ({ world: { ...relationWorld(), relations: { x9: rel } } });
+const VS_F1_F2 = { id: 'x9', kind: 'visualSep', state: 'APPLIED', version: 0, values: { by: 'pilot' }, parties: [f('flight', 'f1'), f('traffic', 'f2')] };
+const FLW_F1_F3 = { id: 'x9', kind: 'follow', state: 'ISSUED', version: 0, values: {}, parties: [f('follower', 'f1'), f('traffic', 'f3')] };
+
 test('visual separation and follow', (t) => {
   relationTable(t, visualSep, [
     // the tower separates (7-2-1 a 1): the acting Position is named, so separation.js names it responsible (M13)
@@ -185,9 +190,18 @@ test('visual separation and follow', (t) => {
     ['7-2-1', null, 'apply', { traffic: 'f1', by: 'pilot' }, 'BAD_ARGS'],
     ['7-2-1', { state: 'APPLIED', values: { by: 'pilot' }, parties: [f('flight', 'f1'), f('traffic', 'f2')] }, 'end', {}, ['ENDED']],
     ['7-2-1', { state: 'ENDED', values: { by: 'pilot' }, parties: [f('flight', 'f1'), f('traffic', 'f2')] }, 'end', {}, 'BAD_TRANSITION'],
+    // one relation of a kind per party set, so a callsign answers a CHOOSE (local; supervisor ruling on fix lane B)
+    ['local; R1 M2', null, 'apply', { traffic: 'f2', by: 'tower' }, DUP('visualSep', 'COBRA21'), inForce(VS_F1_F2)],
+    ['local; R1 M2 (the pair from the other strip)', null, 'apply', { traffic: 'f2', by: 'pilot' }, DUP('visualSep', 'COBRA21'),
+      inForce({ ...VS_F1_F2, parties: [f('flight', 'f2'), f('traffic', 'f1')] })],
+    ['local; R1 M2', null, 'apply', { traffic: 'f2', by: 'pilot' }, ['APPLIED'], inForce({ ...VS_F1_F2, state: 'ENDED' })],
+    ['local; R1 M2', null, 'apply', { traffic: 'f3', by: 'pilot' }, ['APPLIED'], inForce(VS_F1_F2)],
   ]);
   relationTable(t, follow, [
     ['3-8-1; 7-4-3 b 2', null, 'issue', { traffic: 'f3' }, ['ISSUED', {}, [f('follower', 'f1'), f('traffic', 'f3')]]],
+    ['local; R1 M2', null, 'issue', { traffic: 'f3' }, DUP('follow', 'HAWK31'), inForce(FLW_F1_F3)],
+    ['local; R1 M2', null, 'issue', { traffic: 'f3' }, ['ISSUED'], inForce({ ...FLW_F1_F3, state: 'ENDED' })],
+    ['local; R1 M2', null, 'issue', { traffic: 'f2' }, ['ISSUED'], inForce(FLW_F1_F3)],
     // an airborne arrival names its field for the runway owner (questions.md Q13; mid review finding 5)
     ['3-8-1; Q13', null, 'issue', { traffic: 'f3', field: 'LTAG' }, ['ISSUED', {}, [f('follower', 'f1'), f('traffic', 'f3')]]],
     ['3-8-1; Q13', null, 'issue', { traffic: 'f3', field: '' }, 'BAD_ARGS'],
