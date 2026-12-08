@@ -61,7 +61,7 @@ class MissionSession {
   /**
    * @param {object} [deps]
    * @param {string|null} [deps.path] the state file; null keeps it in memory only
-   *   (unit tests, the soak). Default: state/mission-session.json, or CRCSYNC_MISSION_SESSION_PATH.
+   *   (unit tests). Default: state/mission-session.json, or CRCSYNC_MISSION_SESSION_PATH.
    * @param {object} [deps.env]
    * @param {() => number} [deps.wallNow] when a session started, on the wall clock
    */

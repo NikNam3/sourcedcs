@@ -12,8 +12,7 @@ const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
 const { conflictSuppressAck } = require('./efsp/wire/kept-frames');
 const log = require('./log').logger('ws-hub');
 
-// The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1:
-// the soak matches the literal prefix '{"version":1,"type":...' to inject faults.
+// The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1.
 const VERSION  = 1;
 const UPDATE_REQUIRED_CLOSE = 4426;
 const TICK_MS  = 500; // delta broadcast rate, one timer for every session
@@ -138,8 +137,8 @@ class WsHub {
 
   /**
    * The wire protocol handshake (docs/adr/0103). Exact match, or the client gets one `update-required` frame and close
-   * 4426: no session, no coverage, no snapshot. Runs in the connection listener, not in `_onConnect`, which tests and the
-   * soak call directly.
+   * 4426: no session, no coverage, no snapshot. Runs in the connection listener, not in `_onConnect`, which tests call
+   * directly.
    * @returns {boolean} whether the client was admitted
    */
   _admit(ws, req) {

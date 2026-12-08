@@ -2,8 +2,8 @@
 
 // The composition root (docs/adr/0095 §4). server.js reads the environment, makes the two real network clients, calls
 // createApp(), start() and listen. createApp() wires every store, monitor and the hub, and returns the named `tickers`
-// that start() runs on timers. The soak host (tools/soak/host-core.js) and the tests call the same function with fakes and
-// drive the tickers by name, so nobody re-implements the monitor wiring.
+// that start() runs on timers. The tests call the same function with fakes and drive the tickers by name, so nobody
+// re-implements the monitor wiring.
 //
 // createApp only fixes the ORDER things are built in; each stage is a named builder:
 //   app/http-routes.js    the HTTP routes             app/radar-picture.js  radars, coverage, surveillance
@@ -68,12 +68,12 @@ const { createSotCollections } = require('./app/sot-collections');
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
  * @param {{now:()=>number}} [deps.wallClock] the wall clock (default WALL_CLOCK, real time); tests only
  * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
- *   (app/sim-wiring.js). An injected clock (the soak's) is not polled
+ *   (app/sim-wiring.js). An injected clock (a test's) is not polled
  * @param {object|null} [deps.sot] the SOT client; default createSot(env) (src/sot.js), null without CRCSYNC_SOT_URL or SOT_KEY_CRC_SYNC.
  *   Built here, not on start(): the plan link sends with it (Task 11), the followers start with it
  *
- * Test/soak seams (the soak host has no sensors and no DCS, so it names what the production wiring would add):
- * @param {object|null} [deps.missionSession] default a MissionSession on its state file, following the SOT's sim.mission; the soak
+ * Test seams (a test host has no sensors and no DCS, so it names what the production wiring would add):
+ * @param {object|null} [deps.missionSession] default a MissionSession on its state file, following the SOT's sim.mission; a test
  *   passes an in-memory one, which is not followed
  * @param {{beacon?:Function, callsign?:Function, gridToMagnetic?:Function}} [deps.trackSeams] how a synthetic track is
  *   read: `beacon(track)` the code it squawks (default the transponder model), `callsign(track)` its label in an alert
@@ -214,8 +214,7 @@ function createApp(deps = {}) {
   mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.
-  // Required only here: test-reset.js mints its boot id (crypto.randomUUID) when loaded, and the soak's
-  // seeded id stream must not be consumed before createEfsp.
+  // Required only here: test-reset.js mints its boot id (crypto.randomUUID) when loaded.
   if (env.CRCSYNC_TEST_RESET === '1') require('./test-reset').mountTestReset(app, { env, hooks: { setWireProtocol: (n) => wsHub.setWireProtocolForTest(n) } });
 
   // ── The airspace registry's server-to-server API, for sourcedcs-web (docs/adr/0098 §9). No token: every route 503. ──
@@ -234,7 +233,7 @@ function createApp(deps = {}) {
   });
 
   // ── Tickers (app/tickers.js) and the feed's event handlers (app/feed-handlers.js) ─────────────────────
-  // Every ticker is timed (server-resources.js), the soak's included: it drives these same ticks by name.
+  // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
     airportWeather, airspaceCalendar, flightTickers: flight.tickers, missionState, clockPolled: () => sim.polling(),
@@ -273,7 +272,7 @@ function createApp(deps = {}) {
   return {
     http: app, server, wsHub, efsp, flight, tickers, serverResources, relayService, start, stop,
     monitors: { conflictAlert: monitors.conflictAlertMonitor },
-    // The stores and models the soak host reads and drives directly.
+    // The stores and models the tests read and drive directly.
     trackStore, collabStore, atisStore, airspaceCalendar, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,
     broadcastEfspAlerts: monitors.broadcastEfspAlerts,
   };

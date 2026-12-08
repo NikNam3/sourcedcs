@@ -4,7 +4,7 @@
 // (sim/sim-time-poll.js) and its theater into the mission picture (sim/mission-picture.js), `sim.mission` into the
 // mission session (sim/mission-follower.js), and the collections' followers (app/sot-collections.js). One SOT client for
 // all, built on start() from the injected env (src/sot.js).
-// An injected clock (the soak's) is not polled, and an injected session (the soak's) is not followed: the soak names its
+// An injected clock (a test's) is not polled, and an injected session (a test's) is not followed: the test names its
 // own time and mission. wireMissionPicture is what a ready picture does; what a mission reset does is app/archive.js's.
 
 const { createSot } = require('../sot');
@@ -46,7 +46,7 @@ function rereadWhileUnknown(references) {
  * @param {{broadcastGameTime: Function, broadcastTheater: Function}} d.wsHub
  * @param {{noteClock: () => boolean}} d.theaterContext
  * @param {{start: Function, stop: Function, references: object}} d.collections app/sot-collections.js's; started with the same client, so start()
- *   always builds the client (the soak, which injects clock and session, never calls start())
+ *   always builds the client (a test that injects clock and session never calls start())
  * @returns {{start: () => void, stop: () => void, polling: () => boolean}} `polling()` is true while the sim.time poll runs
  *   (a clock to poll and a SOT to ask): the clock-source ticker stands in for it otherwise (app/tickers.js)
  */

@@ -42,7 +42,7 @@ function buildMonitors({ efsp, flight, missionClock, trackStore, surveillance, t
     activeMarsaFor: flight.activeMarsaFor,
     flightSizeOf: flight.flightSizeOf,
     isCarrierFlight: flight.isCarrierFlight,
-    // A transponder that replies is Mode C here (surveillance/transponder.js); the soak's seam answers with a code.
+    // A transponder that replies is Mode C here (surveillance/transponder.js); a test's seam answers with a code.
     reportsAltitude: trackSeams.beacon ? ((track) => trackSeams.beacon(track) != null) : ((track) => !!transponders.transponderOf(track)),
     mciShownAt: (intruder, facilityId, positionId) => mciShownAt(intruder, facilityId, positionId),
     // No MCI inside Class D (conflict-alert.js header). The registry's limits are indicated feet (I4).

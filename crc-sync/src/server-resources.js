@@ -9,7 +9,7 @@
 // (`hrNow`, performance.now), `sampledAt` from the injected wall clock.
 //
 // The window is a ring of slots, one per sample: a slot holds that sample's CPU, memory and event-loop reading and the
-// ticker runs timed while it was open. A process that is never started (the soak host drives the tickers itself) never
+// ticker runs timed while it was open. A process that is never started (a test host drives the tickers itself) never
 // closes a slot, so its one open slot covers the whole run.
 
 const { performance, monitorEventLoopDelay } = require('perf_hooks');

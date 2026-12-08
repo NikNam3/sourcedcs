@@ -1,6 +1,6 @@
 'use strict';
 
-// Every timer the service runs, by name. start() (app.js) installs them, stop() clears them; the soak drives them by name
+// Every timer the service runs, by name. start() (app.js) installs them, stop() clears them; the tests drive them by name
 // instead of by clock. The Board's tickers (the NLA and obligations sweep, plan posting, correlation, handoff control, the
 // transit sweep, the carrier, PAR, the TOFI regime, conformance, metrics and the archiver) are gone with the Board
 // (STATE-MODEL-PLAN-S2 Task 14, docs/wip/state-model-s2/cut-list.md): the flight runtime's two take their place.
@@ -45,7 +45,7 @@ function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance,
       }
       coverageEngine.tick(positionCoverage.activeRadars(), trackStore.getAll(), wsHub.getMissionData());
     } },
-    // An injected clock (the soak's) has no sim.time poll to broadcast after each answer, so this does it: on the wall
+    // An injected clock (a test's) has no sim.time poll to broadcast after each answer, so this does it: on the wall
     // clock every 5 s, and when the source changes. While the poll runs (clockPolled()) the poll's own callback does both; with no
     // SOT to ask the poll applies its one null and stops, and this does them again.
     { name: 'clock-source', periodMs: 5000, tick: () => {

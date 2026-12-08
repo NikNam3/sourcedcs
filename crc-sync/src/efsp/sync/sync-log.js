@@ -3,8 +3,8 @@
 // One sync mechanism for every EFSP store (S3-1, docs/adr/0095): the sequence, and for a store that asks for them
 // the ring, the touched-since-drain set and the epoch. The Board (board/board-state.js) turns all three on; the
 // other stores keep a counter only, which is the default. A ring, a touched set or an epoch nobody asked for would
-// change output: an epoch is a `crypto.randomUUID()` call (seeded in the soak and the freeze host, so one extra
-// call renumbers every later id), and a touched set nobody drains grows for the process lifetime.
+// change output: an epoch is a `crypto.randomUUID()` call (seeded in a test host, so one extra call renumbers
+// every later id), and a touched set nobody drains grows for the process lifetime.
 
 const crypto = require('crypto');
 

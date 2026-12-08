@@ -23,7 +23,7 @@ const said = (known) => JSON.stringify(known ? [known.state, known.value, known.
  * @param {(known: object) => void} [d.onFlightPlans] runs after every flight-plans.dd1801 answer (the plan link's onPlans)
  * @param {() => void} [d.onBookings] runs after every bookings.airspace answer
  * @param {() => void} [d.onReference] runs after a theaters or airfields answer that says something new
- * @param {object} [d.references] a reader of src/reference-reader.js's shape to use instead of one built on start (the soak's)
+ * @param {object} [d.references] a reader of src/reference-reader.js's shape to use instead of one built on start (a test's)
  * @param {() => Array<{start: (sot: object|null) => void, stop: () => void}>} [d.followers] other followers started and
  *   stopped with these, with the same client: the EFSP's frequencies (efsp/service-frequencies.js). Read at start().
  * @returns {{flightPlans: {lookup: Function, list: Function}, flightPlanAnswer: () => object|null, bookings: () => object|null,
