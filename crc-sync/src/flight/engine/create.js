@@ -10,8 +10,9 @@
 //   world       { source: 'world', create: { callsign, rules, planRef, holder, plan: 'FILED', airborne?, aircraft?,
 //               beacon? } }: a plan posting (ADR 0175). `airborne` absent is false: a plan posts to its departure field
 //               before it departs (Ruling (lane B): a posted plan is on the ground, ADR 0175 §1; not a default field).
-// The callsign is trimmed and upper-cased; another ACTIVE flight with it, case-blind, is CALLSIGN_IN_USE (local: one
-// live record per callsign, DES §5.1; the refusal's `subjectId` names that flight). Control starts HELD by the making
+// The callsign is trimmed and upper-cased; another live flight with it, case-blind, is CALLSIGN_IN_USE (local: one
+// live record per callsign, DES §5.1; a JOINED formation's member counts, through its lead, 2-1-13; the refusal's
+// `heldBy` names that flight, never `subjectId`, which an ack carries for its own subject: mid review R1 M7b). Control starts HELD by the making
 // hat or the posting target (S3); every fact at its initial, version 0. With a planRef the plan fact files in the same
 // item through its own `file` kind (H193), so the item holds one `record` change whatever it carries. The id is
 // ctx.nextId('f') (S4). Cause `{ subjectId, kind: 'create' }` (Q12).
@@ -22,6 +23,7 @@ const { refuse, isRefusal } = require('../refusal.js');
 const { hatProblem } = require('../authority.js');
 const { draftOf, put, freshId } = require('./world.js');
 const { stepDerived } = require('./derive.js');
+const { callsignOf, callsignHolder } = require('./callsigns.js');
 
 const RULES = Object.freeze(['IFR', 'VFR', 'SVFR']);
 const ARGS = Object.freeze({
@@ -36,19 +38,6 @@ const FILE_ROW = 'create: the plan files (H193)';
 const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const bad = (detail) => refuse('BAD_ARGS', { detail });
 const textOrNull = (x) => x === null || (typeof x === 'string' && x.length > 0);
-
-/** The callsign as a record keeps it (trimmed, upper-cased), or null when there is none. */
-function callsignOf(x) {
-  const c = typeof x === 'string' ? x.trim().toUpperCase() : '';
-  return c.length > 0 ? c : null;
-}
-
-/** The ACTIVE flight other than `exceptId` that has `callsign` (case-blind), or null. */
-function callsignHolder(world, callsign, exceptId = null) {
-  const want = callsignOf(callsign);
-  const fl = Object.values(world.flights).find(f => f.id !== exceptId && f.life.state === 'ACTIVE' && callsignOf(f.callsign) === want);
-  return fl ? fl.id : null;
-}
 
 function aircraftProblem(a) {
   if (a === undefined) return null;
@@ -100,7 +89,7 @@ function viaCreate(world, input, env) {
   if (no) return no;
   const callsign = callsignOf(spec.callsign);
   const holderOfCallsign = callsignHolder(world, callsign);
-  if (holderOfCallsign) return refuse('CALLSIGN_IN_USE', { subjectId: holderOfCallsign, detail: callsign });
+  if (holderOfCallsign) return refuse('CALLSIGN_IN_USE', { heldBy: holderOfCallsign, detail: callsign });
   const id = freshId(env.ctx, 'f', world.flights);
   const holder = input.source === 'world' ? spec.holder : input.hat;
   const record = newFlight({ id, callsign, aircraft: spec.aircraft ?? {}, beacon: spec.beacon ?? null, rules: spec.rules,
@@ -114,4 +103,4 @@ function viaCreate(world, input, env) {
   return { draft, subjectId: id, cause: { subjectId: id, kind: 'create' } };
 }
 
-module.exports = { viaCreate, callsignOf, callsignHolder };
+module.exports = { viaCreate };

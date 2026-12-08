@@ -10,7 +10,8 @@
 //                        level deeper; deeper than MAX_DEPTH is EFFECT_LOOP. Its refusal refuses the whole entry with
 //                        `detail: 'effect <row>: <code> (…)'` (Q28)
 //   { life }            the record's life changes (no effects); undo reopens it
-//   { create }          one record per member (split-record.js), each a `record` change
+//   { create }          one record per member (split-record.js), each a `record` change; a callsign held by another
+//                        live flight refuses the entry (CALLSIGN_IN_USE)
 //   { withdraw }        the open request with this id is withdrawn by its proposer (an ended record's, engine/end.js);
 //                        a request closed by then is left alone
 //   { open }            after the inputs of the same list: the request opens, based on its fact's (or relation's)
@@ -32,6 +33,7 @@ const { recordOf, put, freshId } = require('./world.js');
 const { target, runStep, ctxFor, versionOf } = require('./step.js');
 const { openRequest: newRequest, answerRequest, isOpen, compareIds } = require('../requests.js');
 const { splitRecord } = require('../effects/split-record.js');
+const { callsignOf, callsignHolder } = require('./callsigns.js');
 const { RELATIONS } = require('../relations/index.js');
 const { refuse, isRefusal } = require('../refusal.js');
 
@@ -127,10 +129,15 @@ function endLife(draft, { subjectId, state, reason, lead }) {
   return put(draft, { type: 'life', subjectId }, life);
 }
 
-/** The records a split makes (a `create` Derived). */
+/**
+ * The records a split makes (a `create` Derived). A member whose callsign another live flight holds is CALLSIGN_IN_USE
+ * and the split is refused (local: one live record per callsign, engine/callsigns.js; mid review R1 I4).
+ */
 function createRecords(draft, { from, members }, ctx) {
   let d = draft;
   for (const member of members) {
+    const heldBy = callsignHolder(d.world, member.callsign);
+    if (heldBy) return refuse('CALLSIGN_IN_USE', { heldBy, detail: callsignOf(member.callsign) });
     const record = splitRecord(member, d.world.flights[from], freshId(ctx, 'f', d.world.flights));
     d = put(d, { type: 'record', subjectId: record.id }, record);
   }

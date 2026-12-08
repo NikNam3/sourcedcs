@@ -194,6 +194,28 @@ test('S8: a split leaves the element with plan NONE (2-1-13)', () => {
   assert.equal(made.facts.plan.version, 0);
 });
 
+test('S8: the element leaves with its own code, and its callsign stays live while it flies joined (2-1-13 a, b; local)', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'], clearance: ['CLEARED', { route: ['KEMER'], code: '4321' }] },
+    f2: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] } });
+  const join = ok(w0, ['AP'], 'f1', 'FORM CSF2', ctx);
+  // the joined member's callsign is the formation's: no second record takes it (probe zz-probe-r1-d)
+  const create = { source: 'controller', hat: 'CD', sessionHats: ['CD'], create: { callsign: 'csf2', rules: 'IFR', airborne: true } };
+  const taken = apply(deepFreeze(join.world), deepFreeze(create), ctx);
+  assert.deepStrictEqual([taken.refusal, taken.heldBy, taken.detail, taken.subjectId], ['CALLSIGN_IN_USE', 'f1', 'CSF2', undefined]);
+  // 2-1-13 b: the element squawks its own code; only the lead keeps the formation's (2-1-13 a)
+  const split = ok(join.world, ['AP'], 'f1', 'SPLIT CSF2', ctx);
+  const active = Object.values(split.world.flights).filter(f => f.life.state === 'ACTIVE');
+  assert.deepStrictEqual(active.map(f => f.callsign).sort(), ['CSF1', 'CSF2', 'CSF3']);
+  const [made] = active.filter(f => f.callsign === 'CSF2');
+  assert.deepStrictEqual([made.facts.clearance.state, made.facts.clearance.values.code, made.beacon], ['CLEARED', null, '4002']);
+  factIs(split.world, 'f1', 'clearance', 'CLEARED', { code: '4321' });
+  // a world that has the callsign live elsewhere (an old file) refuses the split rather than make a second one
+  const dup = structuredClone(join.world);
+  dup.flights.f3.callsign = 'CSF2';
+  no(dup, ['AP'], 'f1', 'SPLIT CSF2', ctx, 'CALLSIGN_IN_USE', { heldBy: 'f3' });
+});
+
 test('CHOOSE is answerable: a leading @field picks the field (Q5; Q4 rule 3)', () => {
   const both = (id) => (id === 'PAR_TWR' ? ['LTAG', 'LTAN'] : ['LTAG']);
   const ctx = twoFieldCtx({ fieldsOf: both });

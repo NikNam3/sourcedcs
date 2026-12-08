@@ -95,7 +95,7 @@ test('callsign in use by another ACTIVE flight is CALLSIGN_IN_USE, case-blind; a
   const ctx = engineCtx();
   const w0 = engineWorld({ ended: ['f2'] });
   const got = refused(w0, create('CD', { callsign: ' csf1', rules: 'IFR', airborne: false }), ctx, 'CALLSIGN_IN_USE');
-  assert.deepStrictEqual([got.subjectId, got.detail], ['f1', 'CSF1']);
+  assert.deepStrictEqual([got.heldBy, got.detail, got.subjectId], ['f1', 'CSF1', undefined]);
   refused(w0, worldCreate({ callsign: 'Csf3', rules: 'IFR', planRef: 'dd1801/7', holder: 'CD', plan: 'FILED' }), ctx, 'CALLSIGN_IN_USE');
   const free = step(w0, create('CD', { callsign: 'CSF2', rules: 'IFR', airborne: false }), ctx);
   assert.equal(free.world.flights.f101.callsign, 'CSF2');

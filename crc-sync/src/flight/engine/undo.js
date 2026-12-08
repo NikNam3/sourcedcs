@@ -32,7 +32,7 @@ const { versionOf } = require('./step.js');
 const { settle } = require('./settle.js');
 const { effectsOf: shippedEffects } = require('../effects/index.js');
 const { isOpen, rebase } = require('../requests.js');
-const { callsignHolder } = require('./create.js');
+const { callsignHolder } = require('./callsigns.js');
 
 const VERSIONED = ['fact', 'relation'];
 
