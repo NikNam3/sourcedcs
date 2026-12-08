@@ -101,6 +101,18 @@ test('callsign in use by another ACTIVE flight is CALLSIGN_IN_USE, case-blind; a
   assert.equal(free.world.flights.f101.callsign, 'CSF2');
 });
 
+test('a create with a beacon another flight holds is CODE_IN_USE, a world posting too; a free or shared one is taken (ADR 0175 §7; Q35)', () => {
+  const ctx = engineCtx({ codeHeldBy: (code) => (code === '4001' ? 'f1' : null) });
+  const w0 = engineWorld();
+  const got = refused(w0, create('CD', { ...VIPER, beacon: '4001' }), ctx, 'CODE_IN_USE');
+  assert.equal(got.detail, '4001 is held by f1');
+  refused(w0, worldCreate({ callsign: 'VIPER12', rules: 'IFR', planRef: 'dd1801/7', holder: 'CD', plan: 'FILED', beacon: '4001' }),
+    ctx, 'CODE_IN_USE');
+  const beaconOf = (got) => got.world.flights[got.item.cause.subjectId].beacon;
+  assert.equal(beaconOf(step(w0, create('CD', { ...VIPER, beacon: '4321' }), ctx)), '4321');
+  assert.equal(beaconOf(step(w0, create('CD', { ...VIPER, beacon: null }), ctx)), null);
+});
+
 test('world create files the plan in the same item: plan FILED, planRef dd1801/7, control HELD by the target (H193, S3, S4)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld();
