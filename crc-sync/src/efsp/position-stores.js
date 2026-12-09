@@ -22,7 +22,7 @@ function createPositionStores({ facility, directory, clock, isAbsent }) {
   for (const facilityId of facility.getFacilityIds()) {
     const ids = facility.getPositionSet(facilityId);
     const consolidation = Object.fromEntries(ids.map(p => [p, directory.consolidationOf(p)]).filter(([, list]) => list.length));
-    const store = new PositionStore(ids, { consolidation, handBack: {} }, {
+    const store = new PositionStore(ids, { consolidation }, {
       clock, isAbsent, frequencies: () => facility.getPositionFrequencies(facilityId),
       staffedElsewhere: (positionId) => { const other = otherStoreOf(store, positionId); return !!other && other.isStaffed(positionId); },
       consolidatedElsewhere: (positionId) => { const other = otherStoreOf(store, positionId); return other ? other.consolidatedAt(positionId) : null; },

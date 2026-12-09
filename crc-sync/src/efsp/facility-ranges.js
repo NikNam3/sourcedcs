@@ -25,15 +25,9 @@ const DERIVED_FACILITY_IDS = new Set([RANGES_FACILITY_ID]);
 const DERIVED_ROLES = Object.freeze(Object.fromEntries([...DERIVED_FACILITY_IDS].map(id => [id, ROLES.RANGE])));
 
 /**
- * The RANGES config for these range-control Position ids.
- *
- * `bays` is empty and stays empty. §4.1: "RANGE works no Strips. It owns airspace state ... Give it a Runway Status
- * board", §4.2: "Airspace board (not a strip rack)". Its board is airspace-store.js, which is not a Bay of Strips, so
- * there is nothing for getAllBays() to return here — and because the client builds its Position tabs from Bays, a
- * range Position correctly never grows a strip-rack tab.
- *
- * Absent from `consolidation` and `handBack` deliberately: they exist for a vacated Position's Strips (defect D19),
- * and a Position that owns no Strips has none to strand.
+ * The RANGES config for these range-control Position ids, in the kept keys' shape (kept-facility.js). §4.1: "RANGE
+ * works no Strips. It owns airspace state"; its board is airspace-store.js. Nobody is offered its hat (`consolidation`
+ * is empty): a Position that works no flight has none to strand.
  * @param {string[]} rangePositionIds
  */
 function rangesConfig(rangePositionIds) {
@@ -42,17 +36,10 @@ function rangesConfig(rangePositionIds) {
     positions: rangePositionIds,
     positionClasses: Object.fromEntries(rangePositionIds.map(id => [id, 'USING_AGENCY'])),
     consolidation: {},
-    handBack: {},
     positionLetters: {},
-    // `hiddenBlocks`, not the `blockVisibility` inclusion list docs/adr/0041 replaced — this config is derived and
-    // never persisted, so the stale key was inert, but leaving it here invited the next reader to copy it.
-    hiddenBlocks: {},
     // §4.1 rule 2: a range Position is the using agency and owns airspace state, not a scope. No selectors, and none
     // derived either — unlike `positions`, there is nothing in the airspace config that describes a radar.
     positionRadars: {},
-    bays: {},
-    dataOnly: false,
-    aitAuthorized: false,
   };
 }
 

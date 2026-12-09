@@ -129,14 +129,11 @@ test('lane symmetry is legal: CV_APP1 and CV_APP2 each name the other', () => {
   assert.equal(store.hatTakerOf('CV_APP1'), 'CV_APP2');
 });
 
-test('handBackTo is the staffed handBack target, and consolidatedAt falls back to it (TACTICAL gates)', () => {
+test('the TACTICAL handBack is gone with the old model (end review R3b M5): an unknown map option is not read', () => {
   const store = new PositionStore(['TAC_C2', 'AIC'], { handBack: { AIC: 'TAC_C2' } });
-  assert.equal(store.hasHandBack('AIC'), true);
-  assert.equal(store.handBackTo('AIC'), null);
   store.setSignedOnPositions('c1', 'Alice', ['TAC_C2']);
-  assert.equal(store.handBackTo('AIC'), 'TAC_C2');
-  assert.equal(store.consolidatedAt('AIC'), 'TAC_C2');
-  assert.equal(store.hatTakerOf('AIC'), null, 'a handBack source is never offered');
+  assert.equal(store.consolidatedAt('AIC'), null, 'only consolidation offers a hat');
+  assert.equal(typeof store.handBackTo, 'undefined');
 });
 
 // F1 (docs/adr/0110 §3): an Observer left at a Position whose Primary signed off is Primary by declaring it again.

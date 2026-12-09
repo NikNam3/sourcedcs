@@ -1,7 +1,7 @@
 'use strict';
 
 // The facility-config getters about Positions: the Position set, who takes a hat, a Position's class, letter and radar
-// selectors, the Mode C Intruder setting and which Blocks a Facility hides (facility-config.js assembles them). Each
+// selectors and the Mode C Intruder setting (kept-facility.js assembles them). Each
 // reads the live configs through `configs()`, since load() and setFacilityConfig replace them. A per-Facility getter
 // takes its `facilityId` as a required trailing argument and throws on a missing or unknown one: there is no default
 // Facility (docs/adr/0172, DES-ROLES §4.4).
@@ -28,12 +28,6 @@ function createPositionGetters(configs) {
 
   /** `{ <Position>: [Position, ...] }`: who is offered a Position's hat, in order (docs/adr/0110). */
   function getConsolidation(facilityId) { return deepClone(of(facilityId).consolidation); }
-
-  /** `{ <Position>: Position }`: the TACTICAL one-hop reassignment (docs/adr/0110 decision 7). */
-  function getHandBack(facilityId) { return { ...(of(facilityId).handBack) }; }
-
-  /** What a PositionStore is built with: `{ consolidation, handBack }`. */
-  function getHatMaps(facilityId) { return { consolidation: getConsolidation(facilityId), handBack: getHandBack(facilityId) }; }
 
   // A Position id is globally unique across Facilities (docs/adr/0132 §1), so the by-Position lookups search every
   // Facility and a caller never needs to know which Facility a Position belongs to.
@@ -89,28 +83,10 @@ function createPositionGetters(configs) {
     return out;
   }
 
-  /**
-   * May this Facility write this Block on this strip type? (guide §8.1 — "the configurability is the specification.")
-   *
-   * Expressed as what a Facility HIDES, not what it shows. The original shape was an inclusion list, which looked
-   * equivalent and was not: a persisted list is a snapshot of "everything that existed the day it was written", so
-   * every Block invented afterwards silently fell outside it. The shipped configs had frozen lists from before the
-   * separation-model Blocks existed, which meant `IFR`/`RSVC`/`SREG` were unwritable on the real server — and since
-   * completing a TOFI exit requires setting `SREG` to ATC, tactical control could be entered and never left. The
-   * release Blocks 14A/14D and the frequency Block 22 were caught the same way. Tests never saw it because they build
-   * config from the defaults, which are derived from the Block Map and so are always current.
-   *
-   * An exclusion list cannot drift that way: a new Block is visible until somebody deliberately hides it.
-   */
-  function isBlockVisible(stripType, blockId, facilityId) {
-    const hidden = (of(facilityId).hiddenBlocks || {})[stripType];
-    return !hidden || !hidden.includes(blockId);
-  }
-
   return {
-    getFacilityIds, getFacilityConfig, getPositionSet, getModeCIntruder, getConsolidation, getHandBack, getHatMaps,
+    getFacilityIds, getFacilityConfig, getPositionSet, getModeCIntruder, getConsolidation,
     getPositionClass, getPositionLetter, allPositionLetters, allAirportSurfacePositions, getPositionRadars,
-    radarBearingPositionIds, isBlockVisible,
+    radarBearingPositionIds,
   };
 }
 

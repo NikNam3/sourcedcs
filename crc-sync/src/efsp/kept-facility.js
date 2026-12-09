@@ -24,7 +24,7 @@ function createKeptFacility({ directory }) {
   let configs = null;
 
   function rebuild() {
-    configs = new Map(directory.facilityIds().map(id => [id, { handBack: {}, ...directory.kept(id) }]));
+    configs = new Map(directory.facilityIds().map(id => [id, directory.kept(id)]));
     configs.set(RANGES_FACILITY_ID, rangesConfig(rangeIds));
   }
   rebuild();

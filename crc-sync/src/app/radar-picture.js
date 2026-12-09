@@ -97,7 +97,6 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilit
         return fl ? { identity: { callsign: fl.callsign, aircraftType: fl.aircraft?.type ?? null } } : null;
       },
     },
-    carrierFlightIds: () => new Set(),
     env: () => ({ weather: grpcClient.getWeather(), transitionAltFt: theaterContext.transitionAltFt() }),
   });
 

@@ -26,12 +26,12 @@ const { WALL_CLOCK } = require('../mission-clock');
 class PositionStore {
   /**
    * @param {string[]} positionIds — the fixed Position set, e.g. ['OPS','CD','GC','LC'] (a Facility's Position set)
-   * @param {{consolidation?:object, handBack?:object}} maps — `consolidation`: who is offered a Position's hat, in order, e.g. { CD:['GC','LC','AP'] } (docs/adr/0110; read, never walked), any Facility's ids (docs/adr/0132 §5); `handBack`: the TACTICAL one-hop reassignment, e.g. { AIC:'TAC_C2' }. A Position in neither (like OPS) has nobody to take it.
+   * @param {{consolidation?:object}} maps — `consolidation`: who is offered a Position's hat, in order, e.g. { CD:['GC','LC','AP'] } (docs/adr/0110; read, never walked), any Facility's ids (docs/adr/0132 §5). A Position with no list (like OPS) has nobody to take it.
    * @param {object} [opts] `staffedElsewhere(positionId)` answers for a Position of another Facility (its own store, read
    *   when asked, so a later sign-on there shows); `consolidatedElsewhere(positionId)` is that store's consolidatedAt.
    *   Both default to "nobody", the answer a lone store gives.
    */
-  constructor(positionIds, { consolidation = {}, handBack = {} } = {}, { clock = WALL_CLOCK, frequencies = {}, isAbsent = () => false, staffedElsewhere = () => false, consolidatedElsewhere = () => null } = {}) {
+  constructor(positionIds, { consolidation = {} } = {}, { clock = WALL_CLOCK, frequencies = {}, isAbsent = () => false, staffedElsewhere = () => false, consolidatedElsewhere = () => null } = {}) {
     // docs/adr/0105: `{ <Position>: [ { label, mhz } ] }` from the facility config. Data only; nothing here acts on it.
     // A function is read at every use, so the runtime frequency table's changes show at once (docs/adr/0131).
     this._frequencies = frequencies || {};
@@ -40,7 +40,6 @@ class PositionStore {
     this._clock = clock;
     this._positionIds = new Set(positionIds);
     this._consolidation = consolidation;
-    this._handBack = handBack;
     this._state = new Map(); // positionId -> { primary, observers:[], pendingPrimaryRequest }
     for (const id of positionIds) {
       this._state.set(id, { primary: null, observers: [], pendingPrimaryRequest: null });
@@ -81,13 +80,13 @@ class PositionStore {
 
   /**
    * The Position that covers `positionId` while it is unstaffed, or null: the first member of its `consolidation` list that
-   * is staffed (docs/adr/0110: read, never walked), else its `handBack` target when that is staffed (TACTICAL). null is
+   * is staffed (docs/adr/0110: read, never walked). null is
    * defect D19's boundary: callers treat it as "nobody to offer or route to", never swallow it. A Primary inside the
    * sign-on grace counts as staffed.
    */
   consolidatedAt(positionId) {
     if (!this._positionIds.has(positionId)) return this._consolidatedElsewhere(positionId) || null;
-    return this.hatTakerOf(positionId) || this.handBackTo(positionId);
+    return this.hatTakerOf(positionId);
   }
 
   /** The first member of `positionId`'s `consolidation` list that is staffed (a member of another Facility through `staffedElsewhere`): who is offered its hat. null when none is (or it has no list). */
@@ -98,15 +97,6 @@ class PositionStore {
 
   /** The Facility's Position ids. */
   positionIds() { return [...this._positionIds]; }
-
-  /** The staffed `handBack` target of `positionId` (TACTICAL: its Strips are reassigned there), or null. */
-  handBackTo(positionId) {
-    const to = this._handBack[positionId];
-    return to && this.isStaffed(to) ? to : null;
-  }
-
-  /** True when `positionId` is a `handBack` source: its Strips move rather than wait for the hat. */
-  hasHandBack(positionId) { return Object.prototype.hasOwnProperty.call(this._handBack, positionId); }
 
   /** True when `controllerId` already holds Primary at `positionId` — the Phase-1 self-coordination test (guide §4.8.3). */
   isSelfCoordinated(controllerId, positionId) {
