@@ -46,13 +46,22 @@ function placesOfField(world, directory, fieldId) {
     || (p.placeKind === 'runway' && Array.isArray(p.values?.ends) && p.values.ends.length > 0 && p.values.ends.every(e => ends.has(e))));
 }
 
-/** flightId -> the hats that see it (see the head). */
+/**
+ * The hats that see flight `id` (see the head): a party whose Facility has not dismissed it. Empty for an id that is no
+ * flight. The flight wire also asks it for one flight (a view write, a refusal's scope: end review R3b M2).
+ * @param {{ now: number, lookups }} ctx
+ */
+function hatsSeeing(world, id, hats, marks, directory, ctx) {
+  if (!Object.hasOwn(world.flights, id)) return [];
+  const parties = partiesOf(world, id, ctx);
+  return hats.filter(h => parties.includes(h) && marks[directory.facilityOf(h)]?.[id]?.dismissed !== true);
+}
+
+/** flightId -> the hats that see it. */
 function seersOf(world, hats, marks, directory, ctx) {
-  const dismissed = (hat, id) => marks[directory.facilityOf(hat)]?.[id]?.dismissed === true;
   const out = new Map();
   for (const id of Object.keys(world.flights)) {
-    const parties = partiesOf(world, id, ctx);
-    const seers = hats.filter(h => parties.includes(h) && !dismissed(h, id));
+    const seers = hatsSeeing(world, id, hats, marks, directory, ctx);
     if (seers.length) out.set(id, seers);
   }
   return out;
@@ -127,4 +136,4 @@ function scope(items, view) {
   return items.map(it => scopedItem(it, view)).filter(Boolean).sort(byId);
 }
 
-module.exports = { ITEMS_PER_SUBJECT, sessionView, recentItems, deltaItems };
+module.exports = { ITEMS_PER_SUBJECT, sessionView, hatsSeeing, recentItems, deltaItems };

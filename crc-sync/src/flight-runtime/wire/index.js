@@ -9,7 +9,12 @@
 //                              sends them). Only the session's own hats (staffing.hatsOf) may be named: any other is
 //                              UNKNOWN_POSITION. A clientMutationId this controller already sent (replay.js: keyed
 //                              by controller and clientMutationId, 10 min, 5000) applies nothing and answers the first
-//                              ack; a shape or hat refusal is not remembered (the old skeleton's gate came first too)
+//                              ack; a shape or hat refusal is not remembered (the old skeleton's gate came first too).
+//                              A refusal is scoped to what the session sees (refusal-scope.js; end review R3b M2). Every
+//                              message runs under one guard (R3b M3, the old Board's S-ARCH-7): a throw is logged and
+//                              answered INTERNAL_ERROR (a kept code, efsp/refusal-codes.js), never remembered, and the
+//                              frames the store raised before it are delivered after the ack all the same; the process
+//                              stays up
 //   snapshotFor(session)       the session's flight-snapshot; it becomes the session's base for the next delta
 //   filterForSession(s, frame) the per-session frame for a change frame (frames.js): the session's flight-delta against
 //                              its base; a flight-snapshot when it has no base yet, its hats changed (a sign-on or a
@@ -34,6 +39,12 @@ const { ackFrame, snapshotFrame, deltaFrame, changeFrame, changeOf } = require('
 const { sessionView, recentItems, deltaItems } = require('./session-view.js');
 const { snapshotBody, deltaBody, isEmptyBody } = require('./view-diff.js');
 const { createReplayCache } = require('./replay.js');
+const { scopeRefusal } = require('./refusal-scope.js');
+const { hatsSeeing } = require('./session-view.js');
+const log = require('../../log').logger('flight-wire');
+
+// The guard's answer (R3b M3): a server fault, not a refusal of the request, so not a flight/refusal.js code.
+const INTERNAL_ERROR = Object.freeze({ refusal: 'INTERNAL_ERROR', detail: 'internal error: the message was not applied' });
 
 const DEPS = ['store', 'staffing', 'directory', 'planLink', 'codes', 'lookupsFor', 'clock', 'wallClock', 'feed'];
 const NEEDS = { staffing: ['hatsOf'], planLink: ['filedOf', 'planNoteOf', 'adopt'], codes: ['allocate', 'release'],
@@ -104,7 +115,20 @@ function createFlightWire(deps) {
     return deltaFrame({ seq: frame.flightSeq, epoch: frame.flightEpoch }, body);
   }
 
-  function handle(session, msg) {
+  /** What the session sees, for scoping the refusal of `m` (refusal-scope.js). */
+  function scopeOf(m, hats) {
+    const world = store.world();
+    const ctx = { now: clock.now(), lookups: lookupsFor(world) };
+    const marks = store.views();
+    const request = isText(m.requestId) && Object.hasOwn(world.requests, m.requestId) ? world.requests[m.requestId] : null;
+    return {
+      subjectId: isText(m.subjectId) ? m.subjectId : (request ? request.subjectId : null),
+      isFlight: (id) => Object.hasOwn(world.flights, id),
+      sees: (id) => hatsSeeing(world, id, hats, marks, directory, ctx).length > 0,
+    };
+  }
+
+  function apply(session, msg) {
     if (msg.type === 'flight-resync') return { ack: snapshotFor(session), frames: [] };
     const cmid = isText(msg.clientMutationId) ? msg.clientMutationId : null;
     const checked = checkMessage(msg);
@@ -117,19 +141,25 @@ function createFlightWire(deps) {
     const replayed = replays.get(session.controllerId, cmid);
     if (replayed) return { ack: ackFrame(cmid, replayed), frames: [] };   // applied once already (ADR 0081)
     captured = [];
-    let outcome;
-    try {
-      outcome = HANDLERS[m.type](env, m, hats);
-    } catch (e) {
-      const raised = captured;
-      captured = null;
-      for (const f of raised) raise(f);   // what the store did is delivered all the same
-      throw e;
-    }
+    const outcome = HANDLERS[m.type](env, m, hats);
+    const answer = outcome.ok ? outcome : { ok: false, refusal: scopeRefusal(outcome.refusal, scopeOf(m, hats)) };
     const frames = captured;
     captured = null;
-    replays.set(session.controllerId, cmid, outcome);
-    return { ack: ackFrame(cmid, outcome), frames };
+    replays.set(session.controllerId, cmid, answer);
+    return { ack: ackFrame(cmid, answer), frames };
+  }
+
+  function handle(session, msg) {
+    try {
+      return apply(session, msg);
+    } catch (e) {
+      const frames = captured ?? [];   // what the store did before the throw is delivered all the same, after the ack
+      captured = null;
+      log.error('a flight message threw: answered INTERNAL_ERROR', { type: msg && msg.type,
+        controllerId: session && session.controllerId, error: e && e.message, stack: e && e.stack });
+      const cmid = msg && isText(msg.clientMutationId) ? msg.clientMutationId : null;
+      return { ack: ackFrame(cmid, { ok: false, refusal: INTERNAL_ERROR }), frames };
+    }
   }
 
   return {

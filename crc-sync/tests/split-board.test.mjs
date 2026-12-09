@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const { createFlightStore } = require('../src/flight-runtime/store/flight-store.js');
 const { loadFacilities } = require('../src/facility/load.js');
 const { CodeAllocator } = require('../src/efsp/code-allocator.js');
+const { readWorldFile } = require('../src/flight-runtime/store/persist.js');
 
 const TOOL = path.join(import.meta.dirname, '../tools/split-board.js');
 const CONFIG = path.join(import.meta.dirname, '../config');
@@ -86,4 +87,87 @@ test('refuses an existing target', () => {
   const r = run(none);
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /efsp-board\.json/);
+});
+
+// End review R3b I1 (DES §11: runway statuses carry over), M1 + R4 I2 (an area of a Facility no file names is dropped),
+// M4 (the old audit log is archived as it is).
+const worldOf = (dir) => {
+  const env = { CRCSYNC_CONFIG_DIR: CONFIG, CRCSYNC_STATE_DIR: dir, CRCSYNC_EFSP_FACILITY_DIR: '' };
+  const { directory } = loadFacilities({ env });
+  return readWorldFile(path.join(dir, 'flight-world.json'), directory).world;
+};
+const runwayStatuses = (runways) => [{ facilityId: 'INCIRLIK', rev: 2, runways: runways.map(([runwayId, status]) => ({ runwayId, status,
+  closure: status === 'CLOSED' ? { reason: 'FOD', at: 5, by: 'LC' } : null, suspension: null, lastInspection: null, pendingRequest: null })) }];
+
+test('carries a runway status that is not OPEN into the runway place', () => {
+  for (const status of ['CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION']) {
+    const dir = stateDir({ ...OLD_BOARD, runwayStatuses: runwayStatuses([['05/23', status]]) });
+    const r = run(dir);
+    assert.equal(r.status, 0, r.stderr);
+    const fact = worldOf(dir).places['LTAG/05-23'].facts.runwayStatus;
+    assert.deepStrictEqual([fact.state, fact.version], [status, 1]);
+    assert.match(r.stdout, new RegExp(`runway status carried: LTAG/05-23 ${status}`));
+  }
+  const open = stateDir({ ...OLD_BOARD, runwayStatuses: runwayStatuses([['05/23', 'OPEN']]) });
+  assert.equal(run(open).status, 0);
+  const fact = worldOf(open).places['LTAG/05-23'].facts.runwayStatus;
+  assert.deepStrictEqual([fact.state, fact.version], ['OPEN', 0], 'OPEN is the initial: nothing moves');
+});
+
+test('refuses a runway status the facility files cannot place, naming the runway', () => {
+  const cases = [
+    [runwayStatuses([['09/27', 'CLOSED']]), /runway "09\/27" of "INCIRLIK", which is no runway of the facility files/],
+    [[{ facilityId: 'CARRIER', runways: [{ runwayId: '05/23', status: 'CLOSED' }] }], /runway "05\/23" of "CARRIER"/],
+    [runwayStatuses([['05/23', 'BROKEN']]), /runway 05\/23 of INCIRLIK has the status "BROKEN"/],
+  ];
+  for (const [statuses, msg] of cases) {
+    const dir = stateDir({ ...OLD_BOARD, runwayStatuses: statuses });
+    const r = run(dir);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, msg);
+    for (const name of ['efsp-stores.json', 'flight-world.json', 'flight-archive']) assert.ok(!fs.existsSync(path.join(dir, name)), `${name}: nothing written`);
+  }
+});
+
+test('drops an area whose controlling or using Facility no facility file names, and lists it', () => {
+  const area = (airspaceId, definition) => ({ airspaceId, theater: 'Syria', rev: 1, defRev: 1, state: 'RETURNED', updatedAt: 1,
+    updatedBy: 'SEED', definition: { airspaceId, ...definition }, definitionHistory: [], transits: [] });
+  const cca = area('CVN-72-CCA', { name: 'CCA', kind: 'JURISDICTION', controllingFacilityId: 'CARRIER', controllingPositionId: 'CATCC' });
+  const used = area('MOA-T', { name: 'T', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'TACTICAL' });
+  const seeded = { Syria: ['LTAG-CZ', 'CVN-72-CCA'] };
+  const dir = stateDir({ ...OLD_BOARD, airspaces: { byTheater: { Syria: [MOA, cca, used] }, seeded } });
+  const r = run(dir);
+  assert.equal(r.status, 0, r.stderr);
+  const stores = JSON.parse(fs.readFileSync(path.join(dir, 'efsp-stores.json'), 'utf8'));
+  assert.deepStrictEqual(stores.airspaces.byTheater.Syria.map(a => a.airspaceId), ['MOA-9']);
+  assert.deepStrictEqual(stores.airspaces.seeded, seeded, 'the id stays seeded: the standing list never brings it back');
+  assert.match(r.stdout, /areas dropped \(a Facility no facility file names\): CVN-72-CCA \(Syria, CARRIER\), MOA-T \(Syria, TACTICAL\)/);
+});
+
+test('copies the old audit log into the archive folder unchanged; an archive already there refuses', () => {
+  const dir = stateDir();
+  const live = '{"op":"CreateStrip","wallAt":2}\n{"op":"SetAirspaceState","wallAt":3}\n';
+  const day = '{"op":"CreateStrip","wallAt":1}\n';
+  fs.writeFileSync(path.join(dir, 'efsp-mutations.jsonl'), live);
+  fs.writeFileSync(path.join(dir, 'efsp-mutations.2026-12-01.jsonl'), day);
+  fs.writeFileSync(path.join(dir, 'other.jsonl'), 'x\n');
+  const r = run(dir);
+  assert.equal(r.status, 0, r.stderr);
+  const archive = path.join(dir, 'flight-archive', 'efsp-mutations-pre-0177');
+  assert.deepStrictEqual(fs.readdirSync(archive).sort(), ['efsp-mutations.2026-12-01.jsonl', 'efsp-mutations.jsonl']);
+  assert.equal(fs.readFileSync(path.join(archive, 'efsp-mutations.jsonl'), 'utf8'), live);
+  assert.equal(fs.readFileSync(path.join(archive, 'efsp-mutations.2026-12-01.jsonl'), 'utf8'), day);
+  assert.equal(fs.readFileSync(path.join(dir, 'efsp-mutations.jsonl'), 'utf8'), live, 'the live log stays: the kept stores append to it');
+  assert.match(r.stdout, /old audit log copied to .*efsp-mutations-pre-0177: efsp-mutations\.2026-12-01\.jsonl, efsp-mutations\.jsonl/);
+
+  const again = stateDir();
+  fs.mkdirSync(path.join(again, 'flight-archive', 'efsp-mutations-pre-0177'), { recursive: true });
+  const r2 = run(again);
+  assert.notEqual(r2.status, 0);
+  assert.match(r2.stderr, /efsp-mutations-pre-0177 exists/);
+  assert.ok(!fs.existsSync(path.join(again, 'efsp-stores.json')), 'nothing written');
+
+  const none = stateDir();
+  assert.equal(run(none).status, 0);
+  assert.deepStrictEqual(fs.readdirSync(path.join(none, 'flight-archive', 'efsp-mutations-pre-0177')), [], 'no old log: an empty archive');
 });

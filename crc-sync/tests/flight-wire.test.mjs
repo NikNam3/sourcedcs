@@ -313,3 +313,49 @@ test('an item carries only what the session is shown (DES §6.1 read scope; item
   assert.equal(scopedItem(item, { subjects: new Set(), hats: ['AP'] }), null, 'nothing left: not sent');
   assert.equal(scopedItem(item, { subjects: new Set([f, f2]), hats: ['CD'] }), item, 'all shown: the item as it is');
 });
+
+// End review R3b M2: a refusal never names a flight or Position the session does not see; a view write needs the flight
+// seen by a hat of the session in the hat's Facility.
+test('a session learns nothing of a flight it does not see, and cannot mark it (R3b M2)', () => {
+  const w = wireKit();
+  const cd = w.session('alice', ['CD']);
+  const ops = w.session('dave', ['OPS']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  const f = w.flightNamed('VIPER11').id;
+  assert.deepStrictEqual(w.wire.snapshotFor(ops).records, [], 'OPS does not see CD\'s flight');
+
+  const dup = w.send(ops, 'flight-create', { hat: 'OPS', callsign: 'VIPER11', ...IFR });
+  assert.deepStrictEqual(dup.ack.refusal, { code: 'CALLSIGN_IN_USE', detail: 'VIPER11' }, 'no heldBy: OPS does not see it');
+  assert.deepStrictEqual(w.send(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR }).ack.refusal.heldBy, f,
+    'the session that sees it is told which flight');
+
+  const before = JSON.stringify(w.store.views());
+  const v = w.send(ops, 'flight-view', { hat: 'OPS', subjectId: f, remarks: 'SEEN YOU' });
+  assert.deepStrictEqual(v.ack.refusal, { code: 'UNKNOWN_SUBJECT', detail: f });
+  assert.equal(JSON.stringify(w.store.views()), before, 'no mark is written');
+  w.ok(cd, 'flight-view', { hat: 'CD', subjectId: f, remarks: 'MINE' });
+
+  const e = w.send(ops, 'flight-entry', { hat: 'OPS', subjectId: f, text: '120', fact: 'vertical', basedOnVersion: 0 });
+  assert.equal(e.ack.ok, false);
+  assert.equal(Object.hasOwn(e.ack.refusal, 'by'), false, 'no `by`: the Position working a hidden flight is not named');
+  assert.equal(Object.hasOwn(e.ack.refusal, 'candidates'), false);
+});
+
+// End review R3b M3: one guard over every flight message.
+test('a throwing handler answers INTERNAL_ERROR, is logged and not remembered; what it raised is delivered (R3b M3)', async (t) => {
+  const crcLog = (await import('../src/log.js')).default;
+  const cap = crcLog.capture(); t.after(() => cap.stop());
+  const { w, cd, f } = offered();
+  const bind = w.feed.bindByHand;
+  w.feed.bindByHand = (flightId, trackId) => { bind(flightId, trackId); throw new Error('boom'); };
+  const msg = { type: 'flight-bind', version: 1, clientMutationId: 'same', hat: 'CD', subjectId: f, trackId: 't9' };
+  const r = w.wire.handle(cd, msg);
+  assert.deepStrictEqual(r.ack, { version: 1, type: 'flight-ack', clientMutationId: 'same', ok: false,
+    refusal: { code: 'INTERNAL_ERROR', detail: 'internal error: the message was not applied' } });
+  assert.deepStrictEqual(r.frames.length, 1, 'the store\'s change before the throw goes out after the ack');
+  assert.ok(cap.lines.some(l => /a flight message threw/.test(l) && /boom/.test(l)), 'logged');
+  w.feed.bindByHand = bind;
+  assert.equal(w.wire.handle(cd, msg).ack.ok, true, 'not remembered: the same clientMutationId is applied again');
+  w.store.world = () => { throw new Error('world gone'); };
+  assert.equal(w.wire.handle(cd, { type: 'flight-resync', version: 1 }).ack.refusal.code, 'INTERNAL_ERROR', 'every message');
+});
