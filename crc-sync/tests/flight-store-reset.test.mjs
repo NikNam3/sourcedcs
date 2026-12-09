@@ -34,19 +34,25 @@ test('mission reset (S6; Review Focus 5)', () => {
   assert.equal(kit.codeAllocator.holderOf('4123'), f);
 
   store.resetForMission('M2');
+  const allLines = () => fs.readFileSync(path.join(kit.files.archive, 'flight-history-M1.jsonl'), 'utf8').split('\n')
+    .filter(Boolean).map(l => JSON.parse(l));
+  const endLines = allLines().slice(oldLines.length);
+
+  // end review R3a C1: every ACTIVE flight ended MISSION_RESET first, one world item each in id order, its open
+  // requests withdrawn (end.js)
+  assert.deepStrictEqual(endLines.map(l => [l.source, l.cause]), [f, g].map(id => ['world', { subjectId: id, kind: 'end', reason: 'MISSION_RESET' }]));
 
   // the archive holds the old session's records, relations, requests and every item of it (from the history log)
   const archiveFile = path.join(kit.files.archive, 'M1.json');
   const archive = JSON.parse(fs.readFileSync(archiveFile, 'utf8'));
   assert.deepStrictEqual(Object.keys(archive), ['missionId', 'records', 'relations', 'requests', 'items']);
   assert.equal(archive.missionId, 'M1');
-  assert.deepStrictEqual(archive.records.map(r => r.id), [f, g]);
+  assert.deepStrictEqual(archive.records.map(r => [r.id, r.life.reason]), [[f, 'MISSION_RESET'], [g, 'MISSION_RESET']]);
   assert.deepStrictEqual(archive.records[0].bindings, { track: 't7' });
-  assert.deepStrictEqual(archive.requests, Object.values(old.requests));
-  assert.deepStrictEqual(archive.items.map(i => i.id), oldLines.map(l => l.id));
+  assert.deepStrictEqual(archive.requests, Object.values(old.requests).map(r => ({ ...r, state: 'WITHDRAWN' })));
+  assert.deepStrictEqual(archive.items.map(i => i.id), allLines().map(l => l.id));
   // the session's history file moved beside its archive (mid-review R2 M10); the new session starts an empty one
-  const movedLines = fs.readFileSync(path.join(kit.files.archive, 'flight-history-M1.jsonl'), 'utf8').split('\n').filter(Boolean);
-  assert.deepStrictEqual(movedLines.map(l => JSON.parse(l)), oldLines);
+  assert.deepStrictEqual(allLines().slice(0, oldLines.length), oldLines);
   assert.equal(fs.readFileSync(kit.files.history, 'utf8'), '');
   assert.deepStrictEqual(resets, [{ missionId: 'M1', archive: null }, { missionId: 'M2', archive: archiveFile }]);
 

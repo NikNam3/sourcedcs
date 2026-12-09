@@ -232,7 +232,7 @@ test('with control NONE a Position the flight is visible to may end it; anyone e
 test('the world ends a record with its reasons; PURGED moves the plan FILED -> PURGED in the same item (Q15; AIM 5-1-13)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { plan: ['FILED', { planRef: 'dd1801/7' }] } });
-  for (const reason of ['NO_PARTY', 'PLAN_GONE', 'REROUTED']) {
+  for (const reason of ['NO_PARTY', 'PLAN_GONE', 'REROUTED', 'MISSION_RESET']) {
     const got = step(w0, worldEnd('f1', reason), ctx);
     assert.deepStrictEqual(got.world.flights.f1.life, { state: 'ENDED', reason });
     assert.deepStrictEqual([got.item.source, got.item.hat, got.item.cause], ['world', null, { subjectId: 'f1', kind: 'end', reason }]);
@@ -249,7 +249,8 @@ test('an end closes an ACTIVE or AWAITING_CANCEL plan in the same item, but not 
   const open = [['ACTIVE', { planRef: 'dd1801/7' }], ['AWAITING_CANCEL', { planRef: 'dd1801/7', arrivalAt: 900 }]];
   for (const plan of open) {
     const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'CD' }], plan } });
-    const ends = [['DROPPED', end('CD', 'f1')], ['NO_PARTY', worldEnd('f1', 'NO_PARTY')]];
+    const ends = [['DROPPED', end('CD', 'f1')], ['NO_PARTY', worldEnd('f1', 'NO_PARTY')],
+      ['MISSION_RESET', worldEnd('f1', 'MISSION_RESET')]];   // end review R3a C1: a reset closes the plan too
     for (const [reason, input] of ends) {
       const got = step(w0, input, ctx);
       factIs(got.world, 'f1', 'plan', 'CLOSED', plan[1]);

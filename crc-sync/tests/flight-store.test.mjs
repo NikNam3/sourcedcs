@@ -279,3 +279,26 @@ test('an ended flight keeps its ending item when a later item touches it (Q42; m
   const counts = undoCounts(items, world, floors, 'f1');
   assert.deepStrictEqual([counts(endItem), counts(later)], [true, false]);
 });
+
+test('items(subjectId) reads the store\'s subject index: always what a scan of the kept items finds (end review R3a M1)', () => {
+  const { subjectsOf } = require('../src/flight-runtime/store/retention.js');
+  const kit = storeKit();
+  const store = kit.make();
+  const a = ok(store, create('CD', 'VIPER11')).cause.subjectId;
+  const b = ok(store, create('CD', 'VIPER12')).cause.subjectId;
+  ok(store, follow(a, b));                                             // one item, two subjects
+  for (let alt = 10; alt < 65; alt++) ok(store, entry(store, 'CD', a, 'vertical', 'maintain', { alt }));   // a's window drops
+  assert.equal(store.undo('CD', ['CD'], a).ok, true);
+  ok(store, entry(store, 'AP', 'LTAG/05', 'releaseSwitch', 'set', { mode: 'REQUIRED' }));
+  ok(store, drop(b));
+  const scan = (s, id) => s.items().filter(it => subjectsOf(it).has(id)).map(it => it.id);
+  const check = (s) => {
+    for (const id of [a, b, 'LTAG/05', 'f999']) assert.deepStrictEqual(s.items(id).map(it => it.id), scan(s, id), id);
+  };
+  check(store);
+  assert.equal(store.items(a).length, 50);
+  check(kit.make());                                                    // a restart builds it from the file
+  store.resetForMission('M2');
+  check(store);
+  assert.deepStrictEqual(store.items(a), []);
+});

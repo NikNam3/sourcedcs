@@ -95,10 +95,12 @@ function retain(items, world, floors) {
 
 /**
  * Which items count toward `subjectId`'s undo (R2 M5): an ENDED flight's ending item only, else the items above the
- * subject's floor (retain() has just kept every item of its window).
+ * subject's floor (retain() has just kept every item of its window); none for a subject the world no longer holds (a
+ * retired record, end review R3a I4).
  * @returns {(item) => boolean}
  */
 function undoCounts(items, world, floors, subjectId) {
+  if (!held(world, subjectId)) return () => false;   // a record that left the world (retire.js): NOT_UNDOABLE
   const fl = Object.hasOwn(world.flights, subjectId) ? world.flights[subjectId] : null;
   if (fl && fl.life.state !== 'ACTIVE') {
     const touching = touchingOf(items).get(subjectId) ?? [];
@@ -109,4 +111,4 @@ function undoCounts(items, world, floors, subjectId) {
   return (item) => numberOf(item.id) > floor;
 }
 
-module.exports = { KEEP_PER_SUBJECT, subjectsOf, retain, undoCounts };
+module.exports = { KEEP_PER_SUBJECT, subjectsOf, ends, retain, undoCounts };

@@ -5,7 +5,8 @@
 //   reasons     by source (Ruling (lane B): each reason has one author, so a reason says who ended the record):
 //               controller DROPPED (DES §5.1 "dropped by hand"); world PLAN_GONE (the SOT plan is gone), REROUTED (ADR
 //               0175 §9: the drop after which the plan may post again), PURGED (AIM 5-1-13), NO_PARTY (DES §5.1 "no
-//               Facility is a party any more", Task 10); effect PARKED (row 29: landed and parked, Q42 b). JOINED stays
+//               Facility is a party any more", Task 10), MISSION_RESET (S6, end review R3a C1: the mission reset ends
+//               every ACTIVE record before it archives the session, `local` DES §5.1, so its open plan closes); effect PARKED (row 29: landed and parked, Q42 b). JOINED stays
 //               row 19's. Any other: BAD_ARGS.
 //   who         a controller's end: the hat is one the session holds (UNKNOWN_POSITION) and holds control of the flight
 //               (HELD, or TRANSFER_AGREED before the move: Q11, the agreement is not the receiver's yet). With control
@@ -37,7 +38,7 @@ const { partiesOf, seesFlight } = require('../visibility.js');
 
 const REASONS = Object.freeze({
   controller: Object.freeze(['DROPPED']),
-  world: Object.freeze(['PLAN_GONE', 'REROUTED', 'PURGED', 'NO_PARTY']),
+  world: Object.freeze(['PLAN_GONE', 'REROUTED', 'PURGED', 'NO_PARTY', 'MISSION_RESET']),
   effect: Object.freeze(['PARKED']),
 });
 const ROW = 'end (DES §5.1 life)';

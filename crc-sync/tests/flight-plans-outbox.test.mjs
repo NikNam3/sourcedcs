@@ -1,6 +1,7 @@
 // The plan status outbox to the SOT (STATE-MODEL-PLAN-S2 Task 4, Task 11, P6; Review Focus 4; DES §5.2 plan, §5.9).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { planKit, plan, answer, flush, flightsNamed } from './helpers/plan-link-kit.mjs';
 import { entry, ok } from './helpers/flight-store-kit.mjs';
 
@@ -24,6 +25,24 @@ test('activate sends active (DES §5.2 plan; Task 4)', async () => {
   await flush();
   assert.deepStrictEqual(SENDS(sends), [['flight-plans', 'dd1801', { op: 'status', id: 17, status: 'active' }]]);
   assert.deepStrictEqual(store.outbox.list(), []);
+});
+
+test('the status is queued in the item\'s own world write, never a second one (end review R3a M2)', () => {
+  const { store, a, kit } = posted();
+  const writes = [];
+  const real = fs.writeFileSync;
+  fs.writeFileSync = (file, text, ...rest) => {
+    if (file === `${kit.files.world}.tmp`) writes.push(JSON.parse(text));
+    return real.call(fs, file, text, ...rest);
+  };
+  try {
+    ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  } finally {
+    fs.writeFileSync = real;
+  }
+  const first = writes[0];
+  assert.equal(first.records.find(r => r.id === a).facts.plan.state, 'ACTIVE');
+  assert.deepStrictEqual(first.outbox.map(e => [e.planId, e.status]), [['17', 'active']], 'the first write holds both');
 });
 
 test('close sends closed: an ending record closes its ACTIVE plan in the same item (mid review R1 I5)', async () => {
@@ -103,4 +122,39 @@ test('SOT down never blocks an entry: the send hangs, apply returns at once (DES
   await flush();
   assert.equal(sends.length, 1, 'one send in flight');
   assert.equal(store.world().flights[b].facts.plan.state, 'ACTIVE');
+});
+
+test('a mission reset closes the session\'s open plans: VIPER11 airborne and ACTIVE ends MISSION_RESET, the outbox keeps closed (end review R3a C1; S6; Q39)', async () => {
+  const k = posted({ sendAnswer: () => ({ ok: false, status: 0, error: 'unreachable' }) });
+  const { store, a, b } = k;
+  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  ok(store, { source: 'world', subjectId: a, fact: 'surface', kind: 'airborne', args: {} });
+  assert.equal(store.world().flights[a].facts.surface.state, 'AIRBORNE');
+  store.resetForMission('M2');
+  assert.deepStrictEqual(store.world().flights, {});
+  assert.deepStrictEqual(store.outbox.list().map(e => [e.planId, e.status]), [['17', 'active'], ['17', 'closed']],
+    'the closed is queued before the world goes, and kept across the reset; VIPER12\'s FILED plan sends nothing');
+  assert.deepStrictEqual(k.kit.worldFile().outbox.map(e => e.status), ['active', 'closed']);
+  assert.deepStrictEqual(store.planLinks.list().map(l => l.planId), ['17'], 'its link stays while an entry names it');
+  const archive = JSON.parse(fs.readFileSync(`${k.kit.files.archive}/no-mission.json`, 'utf8'));
+  const rec = (id) => archive.records.find(r => r.id === id);
+  assert.deepStrictEqual([rec(a).life, rec(a).facts.plan.state], [{ state: 'ENDED', reason: 'MISSION_RESET' }, 'CLOSED']);
+  assert.deepStrictEqual([rec(b).life, rec(b).facts.plan.state], [{ state: 'ENDED', reason: 'MISSION_RESET' }, 'FILED']);
+});
+
+test('after the reset the SOT gets active then closed, so the callsign can file again (end review R3a C1)', async () => {
+  const FOLLOWS = { active: 'submitted', closed: 'active' };
+  const status = { 17: 'submitted' };
+  const { store, a, sends } = posted({ sendAnswer: (body) => {
+    if (FOLLOWS[body.status] !== status[body.id]) return { ok: false, status: 409, error: 'order' };
+    status[body.id] = body.status;
+    return { ok: true, seq: 1 };
+  } });
+  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  await flush();
+  store.resetForMission('M2');
+  await flush();
+  assert.deepStrictEqual(sends.map(s => [s.body.id, s.body.status]), [[17, 'active'], [17, 'closed']]);
+  assert.equal(status[17], 'closed');
+  assert.deepStrictEqual(store.outbox.list(), []);
 });

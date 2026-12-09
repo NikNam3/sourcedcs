@@ -14,28 +14,7 @@
 const fs = require('fs');
 const { ensureDirFor } = require('../../state-paths.js');
 const { numberOf } = require('./ids.js');
-
-/** The text of `file`, or '' when there is none. */
-function textOf(file) {
-  try { return fs.readFileSync(file, 'utf8'); } catch (e) {
-    if (e.code === 'ENOENT') return '';
-    throw e;
-  }
-}
-
-/** Every parsed row of `text` and the count of lines that do not parse. */
-function rowsOf(text) {
-  const rows = [];
-  let unreadable = 0;
-  for (const line of text.split('\n')) {
-    if (!line.trim()) continue;
-    let row;
-    try { row = JSON.parse(line); } catch { unreadable += 1; continue; }
-    if (row === null || typeof row !== 'object' || Array.isArray(row)) { unreadable += 1; continue; }
-    rows.push(row);
-  }
-  return { rows, unreadable };
-}
+const { textOf, rowsOf, moveFile } = require('./jsonl.js');
 
 /** Every counter id a stored item names: its own, its cause's and its changes' refs. */
 function idsOf(row) {
@@ -93,12 +72,7 @@ function createHistoryLog(file) {
      */
     moveTo(dest) {
       if (!fs.existsSync(file)) return;
-      ensureDirFor(dest);
-      try { fs.renameSync(file, dest); } catch (e) {
-        if (e.code !== 'EXDEV') throw e;
-        fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL);
-        fs.rmSync(file);
-      }
+      moveFile(file, dest);
       fs.writeFileSync(file, '');
       tailChecked = true;
     },

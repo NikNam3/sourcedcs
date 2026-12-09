@@ -140,8 +140,8 @@ test('snapshot after reset (Review Focus 5; S6)', () => {
   const before = w.wire.heartbeat();
 
   w.store.resetForMission('M2');
-  assert.equal(w.outside.length, 1);
-  const out = w.deliver(w.outside);
+  assert.equal(w.outside.length, 2, 'the MISSION_RESET end of VIPER21 (end review R3a C1), then the reset snapshot');
+  const out = w.deliver(w.outside.slice(-1));
   const after = w.wire.heartbeat();
   assert.notEqual(after.flightEpoch, before.flightEpoch);
   for (const who of ['ap', 'cd', 'gc']) {
