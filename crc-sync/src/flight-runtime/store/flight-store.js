@@ -19,12 +19,8 @@
 //                     answers the marks `{ [facilityId]: { [flightId]: marks } }` (read only)
 //   staffingChanged() the H189 revert under the H190 grace (release-revert.js); the sign-on path (Task 14) and the
 //                     1 Hz tick (Task 10) call it, so it is idempotent and cheap
-//   resetForMission(missionId)  S6: every ACTIVE flight ended MISSION_RESET, one world item each in id order, so its
-//                     open plan closes and the outbox (kept across the reset) sends it (end review R3a C1); the world
-//                     persisted, the session closed (archive.js: its archive with the retired records, its history and
-//                     ended files moved beside it, mid-review R2 M10), then a world of initial places, items, floors and
-//                     views cleared, the plan links cleared but those an unsent outbox entry names (Q39), `missionId`
-//                     set, persisted, one sync epoch
+//   resetForMission(missionId)  S6: the steps of reset.js (every ACTIVE flight ended MISSION_RESET, the session
+//                     archived, the plan links an unsent outbox entry names kept, Q39; end review R3a C1), then onReset
 //   outbox, planLinks the plan loop's tables (tables.js; P6, Q39)
 // Files (state-paths.js, env overrides): CRCSYNC_FLIGHT_WORLD_PATH (state/flight-world.json), CRCSYNC_FLIGHT_HISTORY_PATH
 // (state/flight-history.jsonl, the current session only), CRCSYNC_FLIGHT_ARCHIVE_DIR (state/flight-archive/: each ended
@@ -39,7 +35,6 @@ const { undo: engineUndo } = require('../../flight/engine/undo.js');
 const { emptyWorld } = require('../../flight/engine/world.js');
 const { hatProblem } = require('../../flight/authority.js');
 const { refuse, isRefusal } = require('../../flight/refusal.js');
-const { compareIds } = require('../../flight/requests.js');
 const { partyLinks } = require('../../flight/visibility.js');
 const { nextBindings } = require('./bind-change.js');
 const { SyncLog } = require('../../efsp/sync/sync-log.js');
@@ -53,7 +48,7 @@ const { pickUndo } = require('./undo-pick.js');
 const { subjectsOf, retain, undoCounts } = require('./retention.js');
 const { indexBySubject } = require('./item-index.js');
 const { graceOver, createReverter } = require('./release-revert.js');
-const { closeSession } = require('./archive.js');
+const { resetSession, activeIds } = require('./reset.js');
 const { reconcileCodes } = require('./codes.js');
 const { createOutbox, createPlanLinks } = require('./tables.js');
 const { statusMovesOf } = require('./status-moves.js');
@@ -61,7 +56,6 @@ const { createEndedLog } = require('./ended-log.js');
 const { createRetirement } = require('./retirement.js');
 
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
-const activeIds = (world) => Object.values(world.flights).filter(f => f.life.state === 'ACTIVE').map(f => f.id);
 
 /**
  * @param {{ env, clock: { now() }, wallClock: { now() }, directory, lookupsFor: (world) => Lookups, log: { warn, error },
@@ -240,23 +234,8 @@ function createFlightStore(deps) {
     return graceOver(wallClock.now(), startedWall, signOnGraceMs) ? reverter.run(s.world, () => lookupsOf(s.world)) : [];
   }
 
-  /** R3a C1: every ACTIVE flight ends MISSION_RESET (engine/end.js: its open plan closes, the outbox queues it). */
-  function endSession() {
-    for (const subjectId of activeIds(s.world).sort(compareIds)) {
-      if (s.world.flights[subjectId].life.state !== 'ACTIVE') continue;   // an earlier end's relation step ended it
-      const out = apply({ source: 'world', end: { subjectId, reason: 'MISSION_RESET' } });
-      if (!out.ok) log.warn('mission reset: flight not ended', { flightId: subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
-    }
-  }
-
-  function resetForMission(missionId) {
-    if (missionId !== null && !(typeof missionId === 'string' && missionId)) throw new Error('resetForMission: a mission id is text or null');
-    endSession();
-    const saved = persist();   // the ended session's ids on disk before its history leaves (archive.js)
-    const archive = closeSession({ dir: paths.archiveDir, missionId: s.missionId, world: s.world, history, ended, rotate: saved, log });
-    retirement.clear();
-    const pending = new Set(outbox.stored().map(e => e.planId).filter(id => typeof id === 'string'));
-    planLinks.keepOnly(planId => pending.has(planId));
+  /** reset.js step 5: the new session's empty world. */
+  function startEmpty(missionId) {
     s.world = { ...emptyWorld(), places: initialPlaces(directory) };
     keepItems({ items: [], floors: {} });
     s.views = {};
@@ -264,6 +243,11 @@ function createFlightStore(deps) {
     reconcile();
     persist();
     sync.newEpoch();
+  }
+
+  function resetForMission(missionId) {
+    const archive = resetSession(missionId, { world: () => s.world, missionId: () => s.missionId, apply, persist,
+      archiveDir: paths.archiveDir, history, ended, retirement, outbox, planLinks, log, startEmpty });
     for (const fn of resetListeners) {
       try { fn({ missionId, archive }); } catch (e) { log.error('flight store onReset listener failed', { err: e.message }); }
     }
