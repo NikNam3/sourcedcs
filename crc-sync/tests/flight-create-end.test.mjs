@@ -254,7 +254,10 @@ test('an end closes an ACTIVE or AWAITING_CANCEL plan in the same item, but not 
       const got = step(w0, input, ctx);
       factIs(got.world, 'f1', 'plan', 'CLOSED', plan[1]);
       assert.deepStrictEqual([refsOf(got.item).sort(), got.world.flights.f1.life], [['fact f1 plan', 'life f1'], { state: 'ENDED', reason }]);
-      if (input.source === 'controller') factIs(undoStep(got.world, got.item, 'CD', ctx).world, 'f1', 'plan', plan[0], plan[1]);
+      // the outbox sent `closed`: the drop is no longer undone (end review R3a I1 (a); flight-undo.test.mjs)
+      if (input.source === 'controller') {
+        assert.deepStrictEqual(undo(got.world, got.item, 'CD', ctx), { refusal: 'UNDO_SUPERSEDED', detail: 'plan dd1801/7 is closed at the SOT' });
+      }
     }
     for (const reason of ['PLAN_GONE', 'REROUTED']) factIs(step(w0, worldEnd('f1', reason), ctx).world, 'f1', 'plan', plan[0], plan[1]);
     // row 29: parked after a landing no row closed the plan on (an untowered field, a landing without a runway end)

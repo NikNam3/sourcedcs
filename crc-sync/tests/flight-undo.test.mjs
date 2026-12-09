@@ -194,3 +194,28 @@ test('undo that would bind a code another ACTIVE flight holds now is UNDO_SUPERS
   const kept = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'HFR' }), ownCtx);
   factIs(undoStep(kept.world, kept.item, 'CD', ownCtx).world, 'f1', 'clearance', 'CLEARED', { code: '4567', release: 'REL' });
 });
+
+test('R3a I1 (a): undo of an item that sent a plan status to the SOT is UNDO_SUPERSEDED; the controller amends (local, DES §7)', () => {
+  const filed = { control: ['HELD', { holder: 'CD' }], plan: ['FILED', { planRef: 'dd1801/17' }] };
+  // the first IFR clearance activated plan 17 and the outbox sent `active`: the SOT has no way back to `submitted`
+  const ctx = engineCtx();
+  const w0 = engineWorld({ f1: filed });
+  const clear = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'REL' }), ctx);
+  factIs(clear.world, 'f1', 'plan', 'ACTIVE', { planRef: 'dd1801/17' });
+  const got = undoRefused(clear.world, clear.item, 'CD', ctx, 'UNDO_SUPERSEDED');
+  assert.equal(got.detail, 'plan dd1801/17 is active at the SOT');
+  // a drop closed the plan: undo would reopen a record whose plan the SOT has closed
+  const drop = step(clear.world, { source: 'controller', hat: 'CD', sessionHats: ['CD'], end: { subjectId: 'f1', reason: 'DROPPED' } }, ctx);
+  factIs(drop.world, 'f1', 'plan', 'CLOSED', { planRef: 'dd1801/17' });
+  assert.equal(undoRefused(drop.world, drop.item, 'CD', ctx, 'UNDO_SUPERSEDED').detail, 'plan dd1801/17 is closed at the SOT');
+  // an item that moves no plan to a sent status still undoes: a drop of a FILED plan (it stays FILED), an ACTIVE plan
+  // with no planRef (nothing was sent)
+  const fctx = engineCtx();
+  const wf = engineWorld({ f1: filed });
+  const dropFiled = step(wf, { source: 'controller', hat: 'CD', sessionHats: ['CD'], end: { subjectId: 'f1', reason: 'DROPPED' } }, fctx);
+  assert.deepStrictEqual(undoStep(dropFiled.world, dropFiled.item, 'CD', fctx).world.flights.f1.life, { state: 'ACTIVE' });
+  const nctx = engineCtx();
+  const wn = engineWorld({ f1: { control: ['HELD', { holder: 'CD' }] } });
+  const noRef = step(wn, entry(wn, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'REL' }), nctx);
+  factIs(undoStep(noRef.world, noRef.item, 'CD', nctx).world, 'f1', 'plan', 'NONE', { planRef: null, arrivalAt: null });
+});

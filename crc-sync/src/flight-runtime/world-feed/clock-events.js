@@ -7,12 +7,17 @@
 //                voidPassed` (4-3-4 f note); airborne, the release was used and the void time binds no more
 //   noParty      DES §5.1: "the record ends when no Facility is a party any more" and nothing is pending. An ACTIVE flight
 //                with no party Position (visibility.js partiesOf, less the Positions of a Facility that dismissed it:
-//                Q27), no open request and no live relation, for NO_PARTY_MS of mission time, ends with reason
-//                NO_PARTY (local: 60 s, so a hand-off in flight never ends it): a landed and parked flight its tower
-//                dismissed, a flight that left every area. A party, a request or a relation starts the count again.
+//                Q27), no open request (DES §5.4: the requests are what is pending) and control not held, for
+//                NO_PARTY_MS of mission time, ends with reason NO_PARTY (local: 60 s, so a hand-off in flight never
+//                ends it): a landed and parked flight its tower dismissed, a flight that left every area, a MARSA pair
+//                or a formation released to an outside agency. A relation is no work by itself (end review R3a I2,
+//                narrowing H259): one with a Position party makes that Position a party, one with only flight parties
+//                (MARSA, formation, visual separation, follow) keeps nobody working the flight, and the end ends it
+//                through its module's onFlightEnded step (engine/end.js). A party, a request or control held starts
+//                the count again.
 
 const { GROUND } = require('../../flight/facts/surface-values.js');
-const { partiesOf, openRequestsOn, liveRelationsOf } = require('../../flight/visibility.js');
+const { partiesOf, openRequestsOn } = require('../../flight/visibility.js');
 
 const NO_PARTY_MS = 60000;
 
@@ -27,9 +32,9 @@ function voidInputs(world, now) {
   }).map(fl => ({ source: 'world', subjectId: fl.id, fact: 'clearance', kind: 'voidPassed', args: {} }));
 }
 
-/** The flight is still someone's work: a party not dismissed, an open request, a live relation. */
+/** The flight is still someone's work: an open request, control held, a party not dismissed (see the head). */
 function worked(world, fl, views, lookups) {
-  if (openRequestsOn(world, fl.id).length > 0 || liveRelationsOf(world, fl.id).length > 0) return true;
+  if (openRequestsOn(world, fl.id).length > 0 || fl.facts.control.state !== 'NONE') return true;
   const dismissed = (pos) => views[lookups.facilityOf(pos)]?.[fl.id]?.dismissed === true;
   return partiesOf(world, fl.id, { lookups }).some(pos => !dismissed(pos));
 }

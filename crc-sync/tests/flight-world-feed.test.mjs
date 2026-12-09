@@ -24,7 +24,7 @@ function feedKit({ outside = false } = {}) {
   const tracks = new Map();
   const views = new Map();
   const forgotten = [];
-  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null };
+  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null, clears: 0 };
   const viewOf = (t) => ({ trackId: String(t.id), code: t.code ?? null, airborne: t.airborne ?? false, groundSpeedKt: t.gs ?? 0,
     altFt: null, onRunway: () => t.runway ?? null });
   const trackView = {
@@ -42,7 +42,9 @@ function feedKit({ outside = false } = {}) {
   const fl = (callsign) => flightNamed(store, callsign);
   const warned = (re) => kit.logs.filter(([lvl, m]) => lvl === 'warn' && re.test(m));
   const later = (ms) => { kit.t.now += ms; kit.t.wall += ms; };
-  return { kit, store, feed, tracks, forgotten, put, gone: (id) => tracks.delete(id), fl, warned, later };
+  /** tracks.js clear(): the picture is emptied and counted (a gRPC connect, a mission load). */
+  const clear = () => { tracks.clear(); trackStore.clears += 1; };
+  return { kit, store, feed, tracks, forgotten, put, gone: (id) => tracks.delete(id), clear, fl, warned, later };
 }
 
 const facts = (f, name) => [f.facts[name].state, f.facts[name].values];
@@ -86,6 +88,45 @@ test('two tracks one code: no binding, logged once (local; 5-3-4 a)', () => {
   k.feed.tick();
   assert.equal(k.fl('VIPER11').bindings.track, 'T1');
   assert.deepStrictEqual(k.forgotten, ['T2'], 'the view forgets a track that left');
+});
+
+test('R3a M4: several tracks on one code bind the one that leads their DCS group (H211 group; H207; local)', () => {
+  const k = feedKit();
+  ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));
+  // a formation whose wingmen squawk the lead's code: the DCS group's lead is its live unit with the lowest number
+  k.put('T2', { code: '4321', group: 7, numberInGroup: 2 });
+  k.put('T1', { code: '4321', group: 7, numberInGroup: 1 });
+  k.put('T3', { code: '4321', group: 7, numberInGroup: 3 });
+  k.feed.tick();
+  assert.equal(k.fl('VIPER11').bindings.track, 'T1');
+  assert.equal(k.warned(/two tracks squawk/).length, 0);
+  // the lead is not on the code (#1 squawks another): the lead of the group is none of the candidates, no binding
+  ok(k.store, create('CD', 'VIPER21', { beacon: '5555' }));
+  k.put('U1', { code: '1234', group: 8, numberInGroup: 1 });
+  k.put('U2', { code: '5555', group: 8, numberInGroup: 2 });
+  k.put('U3', { code: '5555', group: 8, numberInGroup: 3 });
+  // the candidates span two groups, or one has no group: no group answer, no binding (never a first match)
+  ok(k.store, create('CD', 'VIPER31', { beacon: '6666' }));
+  k.put('W1', { code: '6666', group: 9, numberInGroup: 1 });
+  k.put('X1', { code: '6666', group: 10, numberInGroup: 1 });
+  ok(k.store, create('CD', 'VIPER41', { beacon: '7777' }));
+  k.put('Y1', { code: '7777', group: 11, numberInGroup: 1 });
+  k.put('Y2', { code: '7777' });
+  k.feed.tick();
+  for (const cs of ['VIPER21', 'VIPER31', 'VIPER41']) assert.equal(k.fl(cs).bindings.track, undefined, cs);
+  assert.equal(k.warned(/two tracks squawk/).length, 3);
+  // #1 of group 8 is shot down: #2 leads now (DCS: the group's first live unit)
+  k.gone('U1');
+  k.feed.tick();
+  assert.equal(k.fl('VIPER21').bindings.track, 'U2');
+  // the flight's own group binding names the group (S5: bindings.group), whatever other groups squawk the code
+  ok(k.store, create('CD', 'VIPER51', { beacon: '0505' }));
+  const id = k.fl('VIPER51').id;
+  k.store.bind(id, { group: 12 });
+  k.put('Z1', { code: '0505', group: 13, numberInGroup: 1 });
+  k.put('Z2', { code: '0505', group: 12, numberInGroup: 1 });
+  k.feed.tick();
+  assert.equal(k.fl('VIPER51').bindings.track, 'Z2');
 });
 
 test('hand binding survives a code change (S5; Q37: one flight per track)', () => {
@@ -261,6 +302,38 @@ test('no party for 60 s ends the flight, 59 s does not (DES §5.1; Q15 NO_PARTY;
   assert.deepStrictEqual(k.fl('VIPER12').life, { state: 'ENDED', reason: 'NO_PARTY' });
 });
 
+test('R3a I2: a MARSA pair released outside ends NO_PARTY; its relation ends with it (DES §5.1, §5.4; narrows H259)', () => {
+  const k = feedKit({ outside: true });
+  for (const cs of ['VIPER11', 'VIPER12', 'SOLO1']) ok(k.store, create('CD', cs));
+  const [a, b, s] = ['VIPER11', 'VIPER12', 'SOLO1'].map(n => k.fl(n).id);
+  ok(k.store, { source: 'controller', hat: 'CD', sessionHats: ['CD'], subjectId: a, relation: 'marsa', kind: 'record', args: { flights: [b] } });
+  const [rel] = Object.values(k.store.world().relations);
+  for (const id of [a, b, s]) ok(k.store, entry(k.store, 'CD', id, 'control', 'offer', { to: 'LSO' }));
+  assert.equal(k.fl('VIPER11').facts.control.state, 'NONE');
+  k.feed.tick();
+  k.later(NO_PARTY_MS);
+  k.feed.tick();
+  // only an open request or control held keeps a flight worked: a relation with no Position party is nobody's work
+  for (const cs of ['VIPER11', 'VIPER12', 'SOLO1']) assert.deepStrictEqual(k.fl(cs).life, { state: 'ENDED', reason: 'NO_PARTY' }, cs);
+  assert.notEqual(k.store.world().relations[rel.id].state, rel.state, 'the MARSA ended through onFlightEnded');
+  assert.equal(k.store.apply(create('CD', 'VIPER11')).ok, true, 'the callsign is free again');
+  assert.equal(k.warned(/world event refused/).length, 0);
+});
+
+test('R3a I2: an open request or control held keeps a flight worked, a relation alone does not (DES §5.1, §5.4)', () => {
+  const k = feedKit({ outside: true });
+  for (const cs of ['VIPER11', 'VIPER12']) ok(k.store, create('CD', cs));
+  const [a, b] = ['VIPER11', 'VIPER12'].map(n => k.fl(n).id);
+  // VIPER11 stays CD's (control held); VIPER12, released outside, is in a MARSA with it
+  ok(k.store, { source: 'controller', hat: 'CD', sessionHats: ['CD'], subjectId: a, relation: 'marsa', kind: 'record', args: { flights: [b] } });
+  ok(k.store, entry(k.store, 'CD', b, 'control', 'offer', { to: 'LSO' }));
+  k.feed.tick();
+  k.later(NO_PARTY_MS);
+  k.feed.tick();
+  assert.equal(k.fl('VIPER11').life.state, 'ACTIVE', 'control held');
+  assert.deepStrictEqual(k.fl('VIPER12').life, { state: 'ENDED', reason: 'NO_PARTY' }, 'the MARSA with a worked flight is no work');
+});
+
 test('a trigger moves control on tick (AIRBORNE route: the accept came first, the track gets airborne; Q29)', () => {
   const k = feedKit();
   ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));
@@ -311,6 +384,32 @@ test('a refused world event is logged once and not retried in a loop; the 1 Hz t
   assert.equal(flightRecheckTicker(k.feed).periodMs, 1000);
 });
 
+test('R3a M6: a refused NO_PARTY end is asked again once one of the flight\'s facts changes (world-send.js)', () => {
+  const k = feedKit({ outside: true });
+  ok(k.store, create('CD', 'VIPER11', { beacon: '4321', airborne: true }));
+  const id = k.fl('VIPER11').id;
+  k.put('T1', { code: '4321', airborne: true });
+  ok(k.store, entry(k.store, 'CD', id, 'control', 'offer', { to: 'LSO' }));
+  k.feed.tick();
+  const realApply = k.store.apply;
+  let ends = 0;
+  let refuseEnds = true;
+  k.store.apply = (input) => {
+    if (!input.end) return realApply(input);
+    ends += 1;
+    return refuseEnds ? { ok: false, refusal: { refusal: 'BAD_TRANSITION', detail: 'test' } } : realApply(input);
+  };
+  k.later(NO_PARTY_MS);
+  for (let i = 0; i < 5; i += 1) { k.feed.tick(); k.later(1000); }
+  assert.deepStrictEqual([ends, k.warned(/world event refused/).length], [1, 1], 'not retried in a loop while nothing changed');
+  refuseEnds = false;
+  k.put('T1', { code: '7700' });             // a fact of the flight changes (emergency, 10-2-5 e): the end is asked again
+  k.feed.tick();
+  k.store.apply = realApply;
+  assert.equal(ends, 2);
+  assert.deepStrictEqual(k.fl('VIPER11').life, { state: 'ENDED', reason: 'NO_PARTY' });
+});
+
 test('a restart keeps the bindings while the track store refills; a hand binding stays one (S5; Q37)', () => {
   const k = feedKit();
   ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));
@@ -324,7 +423,7 @@ test('a restart keeps the bindings while the track store refills; a hand binding
   // the restart: a new store over the same files and a new feed over an empty picture
   const store = k.kit.make({ lookupsFor: () => fixtureLookups() });
   const tracks = new Map();
-  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null };
+  const trackStore = { getAll: () => [...tracks.values()], get: (id) => tracks.get(String(id)) ?? null, clears: 0 };
   const views = new Map();
   const trackView = { trackOf: (t) => { const v = { trackId: t.id, code: t.code, airborne: false, groundSpeedKt: 0, onRunway: () => null };
     views.set(t.id, v); return v; }, viewOf: (id) => views.get(id) ?? null, forget: (id) => views.delete(id) };
@@ -342,11 +441,15 @@ test('a restart keeps the bindings while the track store refills; a hand binding
   assert.deepStrictEqual([w[a].bindings.track, w[b].bindings.track], ['T1', 'T9'], 'kept through the refill window');
   assert.equal(w[a].facts.radarId.state, 'IDENTIFIED');
   assert.deepStrictEqual([feed.handBound(a), feed.handBound(b)], [false, true]);
-  // a binding whose track never came back is gone once the store had its window
+  // a binding whose track never came back is gone once the store had its window: STALE_MS from the first pass that
+  // had a track (R3a I3: the source's first update), not from the first pass
   ok(store, create('CD', 'VIPER13'));
   const c = flightNamed(store, 'VIPER13').id;
   store.bind(c, { track: 'T7' });
   k.later(1);
+  feed.tick();
+  assert.equal(store.world().flights[c].bindings.track, 'T7', 'DCS answered only now: its window has just begun');
+  k.later(STALE_MS);
   feed.tick();
   assert.deepStrictEqual(store.world().flights[c].bindings, {});
 });
@@ -360,4 +463,46 @@ test('bindings.byHand on the record: only true, only beside a track (S5; record-
   assert.equal(k.store.bind(id, { track: 'T1', byHand: true }), true);
   assert.equal(k.store.bind(id, { track: null }), true);
   assert.deepStrictEqual(k.fl('VIPER11').bindings, {}, 'a hand binding goes with its track');
+});
+
+test('R3a I3: a track-store clear (gRPC connect, mission load) counts no silence until the picture refilled (S5; DES §5.9)', () => {
+  const k = feedKit();
+  ok(k.store, create('CD', 'VIPER11', { beacon: '4321', airborne: true }));
+  ok(k.store, create('CD', 'COLT1', { rules: 'VFR', airborne: true }));
+  ok(k.store, create('CD', 'VIPER12', { beacon: '5555', airborne: true }));
+  const [a, c, d] = ['VIPER11', 'COLT1', 'VIPER12'].map(n => k.fl(n).id);
+  k.put('T1', { code: '4321', airborne: true });
+  k.put('T2', { code: '1200', airborne: true });
+  k.put('T3', { code: '5555', airborne: true });
+  k.feed.tick();
+  ok(k.store, entry(k.store, 'AP', a, 'radarId', 'identify'));
+  ok(k.store, entry(k.store, 'AP', d, 'radarId', 'identify'));
+  assert.equal(k.feed.bindByHand(c, 'T2'), true);
+  k.later(STALE_MS * 5);
+  k.feed.tick();
+  // the clear; DCS is slow to answer: two passes with an empty picture, then the same units come back but T3
+  const saved = [...k.tracks.values()];
+  k.clear();
+  for (let i = 0; i < 3; i += 1) { k.later(STALE_MS); k.feed.tick(); }
+  for (const t of saved.filter(t => t.id !== 'T3')) k.tracks.set(t.id, t);
+  k.later(1000);
+  k.feed.tick();
+  const w = k.store.world().flights;
+  assert.deepStrictEqual([w[a].bindings, w[c].bindings, w[d].bindings], [{ track: 'T1' }, { track: 'T2', byHand: true }, { track: 'T3' }]);
+  assert.deepStrictEqual(worldItems(k.store, a).map(i => i.cause.kind), [], 'no lost/regained pair');
+  // a track seen again since the clear and dropped by the store is gone at once (the store's own 12 s)
+  k.gone('T1');
+  k.later(1000);
+  k.feed.tick();
+  assert.deepStrictEqual(k.fl('VIPER11').bindings, {});
+  assert.deepStrictEqual(worldItems(k.store, a).map(i => i.cause.kind), ['lost']);
+  // T3 never came back: gone once the picture had STALE_MS from its first update since the clear
+  k.later(STALE_MS - 2000);
+  k.feed.tick();
+  assert.equal(k.fl('VIPER12').bindings.track, 'T3', 'still refilling');
+  k.later(1000);
+  k.feed.tick();
+  assert.deepStrictEqual(k.fl('VIPER12').bindings, {});
+  assert.deepStrictEqual(facts(k.fl('VIPER12'), 'radarId'), ['CONTACT_LOST', { identifiedBy: 'AP' }]);
+  assert.deepStrictEqual(k.fl('COLT1').bindings, { track: 'T2', byHand: true }, 'the hand binding stays one');
 });

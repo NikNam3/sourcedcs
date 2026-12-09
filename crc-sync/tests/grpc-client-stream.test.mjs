@@ -28,7 +28,7 @@ const unitMsg = (id) => ({
   time: 1,
   unit: {
     id, name: `u${id}`, callsign: `c${id}`, coalition: 'COALITION_BLUE', type: 'SA-11 Buk LN 9A310M1',
-    position: { lat: 35, lon: 36, alt: 100 }, group: { category: 'GROUP_CATEGORY_GROUND' },
+    position: { lat: 35, lon: 36, alt: 100 }, group: { id: 9, category: 'GROUP_CATEGORY_GROUND' }, number_in_group: id,
   },
 });
 
@@ -149,6 +149,8 @@ test('unchanged units outlive the 12 s reaper, gone removes one at once, a lost 
 
   await until(() => store.getAll().length === 3);
   const syncs = fake.unitCalls.length;
+  // the DCS group and the unit's number in it reach the track (the world feed binds a formation's lead, R3a M4)
+  assert.deepEqual([store.get(3).group, store.get(3).numberInGroup], [9, 3]);
 
   offset += 13000; // 13 s with no change from DCS
   await sleep(200); // a few keepalive ticks

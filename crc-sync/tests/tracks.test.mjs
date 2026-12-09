@@ -25,9 +25,17 @@ test('update stores the telemetry fields and nothing else', () => {
   store.update(unit(1, { somethingElse: 'ignored' }));
   const [track] = store.getAll();
   assert.deepEqual(Object.keys(track).sort(), [
-    'alt', 'callsign', 'category', 'coalition', 'course', 'firstSeenAt', 'groundSpeed', 'heading', 'id', 'lat', 'lon',
-    'name', 'player', 'type', 'verticalSpeed',
+    'alt', 'callsign', 'category', 'coalition', 'course', 'firstSeenAt', 'groundSpeed', 'group', 'heading', 'id', 'lat', 'lon',
+    'name', 'numberInGroup', 'player', 'type', 'verticalSpeed',
   ]);
+});
+
+test('the DCS group and the unit\'s number in it are carried, null when absent (end review R3a M4)', () => {
+  const store = new TrackStore();
+  store.update(unit(1, { group: 7, numberInGroup: 2 }));
+  store.update(unit(2));
+  assert.deepEqual([store.get(1).group, store.get(1).numberInGroup], [7, 2]);
+  assert.deepEqual([store.get(2).group, store.get(2).numberInGroup], [null, null]);
 });
 
 test('velocity from DCS is carried, null when absent, and firstSeenAt survives updates (docs/adr/0058)', () => {
@@ -82,8 +90,15 @@ test('clear empties the store, which is what a mission reload does to the pictur
   const store = new TrackStore();
   store.update(unit(1));
   store.update(unit(2));
+  assert.equal(store.clears, 0);
   store.clear();
   assert.deepEqual(store.getAll(), []);
+  // counted, so the flight runtime's world feed knows the picture is refilling, not silent (end review R3a I3)
+  assert.equal(store.clears, 1);
+  store.update(unit(1));
+  store.remove(1);
+  store.expireStale();
+  assert.equal(store.clears, 1, 'only clear() counts');
 });
 
 test('the same aircraft after a reload is a different id, and the store has no memory of the old one', () => {

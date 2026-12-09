@@ -360,6 +360,10 @@ class GrpcClient extends EventEmitter {
           verticalSpeed: u.velocity && u.velocity.velocity ? u.velocity.velocity.y : null,
           player:    u.player_name || null,
           category:  catNum, // 1=airplane 2=helicopter 4=ship
+          // The DCS group and the unit's number in it (1 leads; it does not change as units are destroyed): the flight
+          // runtime binds a formation by its lead (flight-runtime/world-feed/bindings.js; end review R3a M4).
+          group:         u.group && u.group.id ? u.group.id : null,
+          numberInGroup: u.number_in_group || null,
         };
         this._lastUnits.set(payload.id, payload);
         this.emit('unit', payload);
