@@ -59,4 +59,30 @@ function createRevertWarnings() {
   };
 }
 
-module.exports = { graceOver, revertInputs, requiredEnds, createRevertWarnings };
+/**
+ * The reverts as the store runs them (see the head): every revert input applied, a refusal warned once.
+ * @param {{ apply: (input) => { ok, item?, refusal? }, log: { warn } }} d the store's apply
+ * @returns {{ run(world, lookupsOf: () => object): object[] }} `run` answers the items of the reverts that passed
+ */
+function createReverter({ apply, log }) {
+  const warnings = createRevertWarnings();
+  function run(world, lookupsOf) {
+    const required = requiredEnds(world);
+    warnings.keepOnly(required);
+    if (required.length === 0) return [];
+    const done = [];
+    for (const input of revertInputs(world, lookupsOf())) {
+      const out = apply(input);
+      if (out.ok) {
+        done.push(out.item);
+        warnings.passed(input.subjectId);
+      } else if (warnings.first(input.subjectId, out.refusal.refusal)) {
+        log.warn('release revert refused', { end: input.subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
+      }
+    }
+    return done;
+  }
+  return { run };
+}
+
+module.exports = { graceOver, revertInputs, requiredEnds, createRevertWarnings, createReverter };

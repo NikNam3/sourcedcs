@@ -9,10 +9,12 @@ const { FlightFileError } = require('./persist.js');
 
 const DEPS = ['env', 'clock', 'wallClock', 'directory', 'lookupsFor', 'log', 'codeAllocator'];
 
-/** The store's three paths from `env` (read when the store is made, never at require time). */
+/** The store's paths from `env` (read when the store is made, never at require time); flight-ended.jsonl beside the world. */
 function pathsOf(env) {
+  const world = writePath('flight-world.json', env.CRCSYNC_FLIGHT_WORLD_PATH, env);
   return {
-    world: writePath('flight-world.json', env.CRCSYNC_FLIGHT_WORLD_PATH, env),
+    world,
+    ended: path.join(path.dirname(world), 'flight-ended.jsonl'),
     history: writePath('flight-history.jsonl', env.CRCSYNC_FLIGHT_HISTORY_PATH, env),
     archiveDir: env.CRCSYNC_FLIGHT_ARCHIVE_DIR || path.join(dirs(env).stateDir, 'flight-archive'),
   };
