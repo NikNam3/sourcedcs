@@ -8,16 +8,20 @@ const fs = require('fs');
 const path = require('path');
 const { dirs } = require('../state-paths');
 
-const MESSAGE = "state/efsp-board.json is the old model's (ADR 0177): run tools/split-board.js, then delete it";
+const ADVICE = "is the old model's (ADR 0177): run tools/split-board.js, then delete it";
 
-/** The paths the old Board was read from: the state dir's, and the old override when it is still set. */
+/** The paths the old Board was read from, each with the name a message gives it: the state dir's, and the old override. */
 function oldBoardPaths(env) {
-  return [path.join(dirs(env).stateDir, 'efsp-board.json'), env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH].filter(Boolean);
+  const out = [{ file: path.join(dirs(env).stateDir, 'efsp-board.json'), name: 'state/efsp-board.json' }];
+  const override = env.CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH;
+  if (override) out.push({ file: override, name: `${override} (CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH)` });
+  return out;
 }
 
-/** Throws MESSAGE when an old Board file is there. */
+/** Throws, naming the old Board file found (end review R3b M6), when one is there. */
 function checkNoOldBoard(env) {
-  if (oldBoardPaths(env).some(p => fs.existsSync(p))) throw new Error(MESSAGE);
+  const found = oldBoardPaths(env).find(p => fs.existsSync(p.file));
+  if (found) throw new Error(`${found.name} ${ADVICE}`);
 }
 
-module.exports = { MESSAGE, oldBoardPaths, checkNoOldBoard };
+module.exports = { checkNoOldBoard };

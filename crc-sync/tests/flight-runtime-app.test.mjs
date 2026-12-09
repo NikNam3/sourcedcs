@@ -85,6 +85,12 @@ test('old board refused', (t) => {
   assert.equal(fs.readFileSync(board, 'utf8'), '{"boards":{}}', 'nothing is written over it');
   assert.ok(!fs.existsSync(path.join(p.dir, 'flight-world.json')));
   assert.ok(!fs.existsSync(path.join(p.dir, 'efsp-stores.json')));
+  // the old override's file is named as it is found (end review R3b M6)
+  fs.rmSync(board);
+  const elsewhere = path.join(p.dir, 'old-board.json');
+  fs.writeFileSync(elsewhere, '{}');
+  assert.throws(() => createApp({ ...fakes(), sot: null, env: { ...p.env, CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: elsewhere } }),
+    { message: `${elsewhere} (CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH) is the old model's (ADR 0177): run tools/split-board.js, then delete it` });
 });
 
 test('the upgrade walk: an old Board through split-board, then createApp (end review R3b I1, M1; R4 I2)', (t) => {
