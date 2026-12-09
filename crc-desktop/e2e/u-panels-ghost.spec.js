@@ -144,6 +144,9 @@ test('a saved layout naming cut panels keeps its other panels', async ({ page })
   await page.addInitScript(([s, token]) => {
     localStorage.setItem('crc-desktop-sync-token', token);
     localStorage.setItem('crc-desktop-dock-layout-v2', JSON.stringify(s));
+    // AIRPORT closes after boot unless an airport radar implies it or it is pinned (dock.js RADAR_TYPE_TO_PANEL); the
+    // harness has no airport radar, so pin it: this test is about the pruning, not the coverage sweep.
+    localStorage.setItem('crc-desktop-pinned-panels', JSON.stringify({ airport: true }));
   }, [seed, fakeToken('u-panels-ghost-pruned')]);
   await page.goto('/');
   await installAppModules(page);
