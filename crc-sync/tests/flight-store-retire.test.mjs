@@ -136,3 +136,26 @@ test('the mission reset archives the retired records and rotates flight-ended.js
     'no-mission.json']);
   assert.equal(fs.readFileSync(endedFile(kit), 'utf8'), '');
 });
+
+test('flight-ended.jsonl is appended like the history: a torn last line is skipped, the next starts on its own line', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  const a = ok(store, create('CD', 'VIPER11')).cause.subjectId;
+  const b = ok(store, create('CD', 'VIPER12')).cause.subjectId;
+  ok(store, drop(a));
+  kit.t.wall += RETIRE_AFTER_MS;
+  assert.equal(store.undo('CD', ['CD'], a).ok, false);                 // a retires: one line
+  fs.appendFileSync(endedFile(kit), '{"record":{"id":"f9');            // a crash inside the next append
+  const again = kit.make();
+  ok(again, drop(b));
+  kit.t.wall += RETIRE_AFTER_MS;
+  assert.equal(again.undo('CD', ['CD'], b).ok, false);
+  const text = fs.readFileSync(endedFile(kit), 'utf8').split('\n').filter(Boolean);
+  assert.equal(text.length, 3);
+  assert.deepStrictEqual(text.flatMap(l => { try { return [JSON.parse(l).record.id]; } catch { return []; } }), [a, b]);
+  again.resetForMission('M2');
+  const archive = JSON.parse(fs.readFileSync(path.join(kit.files.archive, 'no-mission.json'), 'utf8'));
+  assert.deepStrictEqual(archive.records.map(r => [r.id, r.life.reason]), [[a, 'DROPPED'], [b, 'DROPPED']],
+    'the archive reads both and skips the torn line');
+  assert.ok(kit.logs.some(l => l[1] === 'ended flight lines not read for the archive'));
+});

@@ -14,7 +14,7 @@
 const fs = require('fs');
 const { ensureDirFor } = require('../../state-paths.js');
 const { numberOf } = require('./ids.js');
-const { textOf, rowsOf, moveFile } = require('./jsonl.js');
+const { textOf, rowsOf, moveFile, tornTail } = require('./jsonl.js');
 
 /** Every counter id a stored item names: its own, its cause's and its changes' refs. */
 function idsOf(row) {
@@ -22,24 +22,6 @@ function idsOf(row) {
   if (row.cause && typeof row.cause === 'object') out.push(row.cause.subjectId, row.cause.undo, row.cause.request);
   if (Array.isArray(row.changes)) for (const c of row.changes) out.push(c?.ref?.subjectId, c?.ref?.id);
   return out;
-}
-
-/** Whether `file` is there and its last byte is not a newline (a torn append). */
-function tornTail(file) {
-  let fd;
-  try { fd = fs.openSync(file, 'r'); } catch (e) {
-    if (e.code === 'ENOENT') return false;
-    throw e;
-  }
-  try {
-    const { size } = fs.fstatSync(fd);
-    if (size === 0) return false;
-    const last = Buffer.alloc(1);
-    fs.readSync(fd, last, 0, 1, size - 1);
-    return last[0] !== 0x0a;
-  } finally {
-    fs.closeSync(fd);
-  }
 }
 
 /**
