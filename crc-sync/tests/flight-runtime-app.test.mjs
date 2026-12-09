@@ -87,6 +87,34 @@ test('old board refused', (t) => {
   assert.ok(!fs.existsSync(path.join(p.dir, 'efsp-stores.json')));
 });
 
+test('the upgrade walk: an old Board through split-board, then createApp (end review R3b I1, M1; R4 I2)', (t) => {
+  quiet(t);
+  const p = appPaths();
+  t.after(() => p.restore());
+  const { split } = require('../tools/split-board.js');
+  const shipped = JSON.parse(fs.readFileSync(path.join(p.dir, 'config-empty', 'efsp-airspaces.json'), 'utf8')).Syria;
+  const record = (definition) => ({ airspaceId: definition.airspaceId, theater: 'Syria', rev: 1, defRev: 1, state: 'RETURNED',
+    window: null, pendingRequest: null, updatedAt: 1, updatedBy: 'SEED', definition, definitionHistory: [], transits: [] });
+  const cca = { airspaceId: 'CVN-72-CCA', name: 'CCA', kind: 'JURISDICTION', controllingFacilityId: 'CARRIER', controllingPositionId: 'CATCC' };
+  const old = [...shipped.filter(d => d.airspaceId.startsWith('LTAG-')), cca].map(record);
+  const board = path.join(p.dir, 'efsp-board.json');
+  fs.writeFileSync(board, JSON.stringify({ persistedWallAt: 1, boards: {}, flightData: { codes: [], recentlyReleased: [] },
+    airspaces: { byTheater: { Syria: old }, seeded: { Syria: old.map(r => r.airspaceId) } },
+    runwayStatuses: [{ facilityId: 'INCIRLIK', runways: [{ runwayId: '05/23', status: 'CLOSED' }] }],
+    releases: { modes: { 'LTAG/05': 'ON_REQ' }, requests: [] } }));
+  const r = split(p.dir, p.env);
+  assert.deepStrictEqual(r.dropped, [{ theater: 'Syria', airspaceId: 'CVN-72-CCA', facilityId: 'CARRIER' }]);
+  fs.renameSync(board, `${board}.pre-0177`);
+  const app = createApp({ ...fakes(), sot: null, env: p.env });
+  const places = app.flight.store.world().places;
+  assert.equal(places['LTAG/05-23'].facts.runwayStatus.state, 'CLOSED', 'a closed runway stays closed');
+  assert.equal(places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
+  app.efsp.persist();
+  const stores = JSON.parse(fs.readFileSync(path.join(p.dir, 'efsp-stores.json'), 'utf8'));
+  assert.deepStrictEqual(stores.airspaces.byTheater.Syria.map(a => `${a.airspaceId}:${a.definition.controllingFacilityId}`).sort(),
+    ['LTAG-CZ:INCIRLIK', 'LTAG-RAPCON:INCIRLIK', 'SYRIA-CENTER:CENTER']);
+});
+
 test('an old-format facility copy in the state dir stops start-up', (t) => {
   quiet(t);
   const p = appPaths();

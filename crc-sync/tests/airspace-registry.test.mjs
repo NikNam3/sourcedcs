@@ -564,3 +564,13 @@ test('docs/adr/0144: a snapshot holding a RANGE or DANGER airspace stops start-u
   const { store: again } = makeRegistry({ defs: [] });
   assert.throws(() => again.restore(snap), new RegExp(`airspace ${MOA.airspaceId} \\(theater ${theater}\\).*unknown AREA type "RANGE"`));
 });
+
+test('end review R3b M1, R4 I2: restore refuses an area of a Facility this build does not have, naming it', () => {
+  for (const [key, facilityId] of [['controllingFacilityId', 'CARRIER_GONE'], ['usingFacilityId', 'TACTICAL_GONE']]) {
+    const { store } = makeRegistry({ defs: [MOA] });
+    const snap = JSON.parse(JSON.stringify(store.snapshot()));
+    snap.byTheater.Test[0].definition[key] = facilityId;
+    assert.throws(() => makeRegistry({ defs: [] }).store.restore(snap),
+      new RegExp(`airspace MOA-1 \\(theater Test\\) of Facility ${facilityId}, which no facility file names`));
+  }
+});

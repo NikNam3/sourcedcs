@@ -1112,6 +1112,11 @@ class AirspaceStore extends SyncedStore {
         if (!check.ok || saved.airspaceId !== saved.definition.airspaceId || !AIRSPACE_STATES.includes(saved.state)) {
           throw new Error(`[efsp] efsp-stores.json holds airspace ${saved.airspaceId} (theater ${theater}) in a shape this build does not read${check.ok ? '' : `: ${check.detail}`}: delete state/efsp-stores.json to start clean`);
         }
+        // End review R3b M1, R4 I2: an area of a Facility this build does not have (the old carrier's CVN-72-CCA, H204) has
+        // no owner left to edit or delete it; tools/split-board.js drops such areas at the switch-over.
+        const stranger = [check.definition.controllingFacilityId, check.definition.usingFacilityId]
+          .find(f => typeof f === 'string' && !this._lookup.hasFacility(f));
+        if (stranger) throw new Error(`[efsp] efsp-stores.json holds airspace ${saved.airspaceId} (theater ${theater}) of Facility ${stranger}, which no facility file names: delete it from state/efsp-stores.json`);
         const record = deepClone(saved);
         record.theater = theater;
         record.definition = check.definition;
