@@ -47,6 +47,7 @@ const { initialPlaces } = require('./places.js');
 const { marksProblem, dismissProblem, withMarks, undismissNewParties, pruneViews } = require('./views.js');
 const { pickUndo } = require('./undo-pick.js');
 const { subjectsOf, retain, undoCounts } = require('./retention.js');
+const { indexBySubject } = require('./item-index.js');
 const { graceOver, revertInputs, requiredEnds, createRevertWarnings } = require('./release-revert.js');
 const { closeSession } = require('./archive.js');
 const { reconcileCodes } = require('./codes.js');
@@ -83,6 +84,14 @@ function createFlightStore(deps) {
     views: stored ? stored.views : {},
   };
   let lastBody = null;
+  let bySubject = indexBySubject(s.items);   // R3a M1: rebuilt by keepItems, read by items(subjectId)
+
+  /** The kept items and floors become these (retention.js), and the subject index follows. */
+  function keepItems({ items, floors }) {
+    s.items = items;
+    s.floors = floors;
+    bySubject = indexBySubject(items);
+  }
   const outbox = createOutbox(stored ? stored.outbox : [], { nextId: ids.next, changed: persist });
   const planLinks = createPlanLinks(stored ? stored.planLinks : {}, { changed: persist });
 
@@ -126,7 +135,7 @@ function createFlightStore(deps) {
     s.world = out.world;
     const { views, cleared } = undismiss(before, out.item);
     s.views = pruneViews(views, s.world);
-    ({ items: s.items, floors: s.floors } = retain([...s.items, out.item], s.world, s.floors));
+    keepItems(retain([...s.items, out.item], s.world, s.floors));
     for (const e of statusMovesOf(out.item, wallClock.now())) outbox.addUnsaved(e);   // R3a M2: in the item's write
     reconcile();
     persist();
@@ -244,8 +253,7 @@ function createFlightStore(deps) {
     const pending = new Set(outbox.stored().map(e => e.planId).filter(id => typeof id === 'string'));
     planLinks.keepOnly(planId => pending.has(planId));
     s.world = { ...emptyWorld(), places: initialPlaces(directory) };
-    s.items = [];
-    s.floors = {};
+    keepItems({ items: [], floors: {} });
     s.views = {};
     s.missionId = missionId;
     reconcile();
@@ -264,7 +272,7 @@ function createFlightStore(deps) {
     get seq() { return sync.seq; },
     get epoch() { return sync.epoch; },
     get missionId() { return s.missionId; },
-    items: (subjectId) => (subjectId === undefined ? [...s.items] : s.items.filter(it => subjectsOf(it).has(subjectId))),
+    items: (subjectId) => (subjectId === undefined ? [...s.items] : [...(bySubject.get(subjectId) ?? [])]),
     views: () => s.views,
     apply, undo, recheck, bind, view, staffingChanged, resetForMission,
     onChange: subscribe(listeners),
