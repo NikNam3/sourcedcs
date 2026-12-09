@@ -125,6 +125,7 @@ function createFlightWire(deps) {
       subjectId: isText(m.subjectId) ? m.subjectId : (request ? request.subjectId : null),
       isFlight: (id) => Object.hasOwn(world.flights, id),
       sees: (id) => hatsSeeing(world, id, hats, marks, directory, ctx).length > 0,
+      callsignOf: (id) => (Object.hasOwn(world.flights, id) ? world.flights[id].callsign ?? null : null),
     };
   }
 

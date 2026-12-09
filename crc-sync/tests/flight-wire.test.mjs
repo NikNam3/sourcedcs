@@ -325,7 +325,7 @@ test('a session learns nothing of a flight it does not see, and cannot mark it (
   assert.deepStrictEqual(w.wire.snapshotFor(ops).records, [], 'OPS does not see CD\'s flight');
 
   const dup = w.send(ops, 'flight-create', { hat: 'OPS', callsign: 'VIPER11', ...IFR });
-  assert.deepStrictEqual(dup.ack.refusal, { code: 'CALLSIGN_IN_USE', detail: 'VIPER11' }, 'no heldBy: OPS does not see it');
+  assert.deepStrictEqual(dup.ack.refusal, { code: 'CALLSIGN_IN_USE', detail: 'callsign in use' }, 'no heldBy: OPS does not see it');
   assert.deepStrictEqual(w.send(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR }).ack.refusal.heldBy, f,
     'the session that sees it is told which flight');
 
@@ -358,4 +358,27 @@ test('a throwing handler answers INTERNAL_ERROR, is logged and not remembered; w
   assert.equal(w.wire.handle(cd, msg).ack.ok, true, 'not remembered: the same clientMutationId is applied again');
   w.store.world = () => { throw new Error('world gone'); };
   assert.equal(w.wire.handle(cd, { type: 'flight-resync', version: 1 }).ack.refusal.code, 'INTERNAL_ERROR', 'every message');
+});
+
+test('a CODE_IN_USE detail names the holder only to a session that sees it, by callsign (R3b M2)', () => {
+  const w = wireKit();
+  const cd = w.session('alice', ['CD']);
+  const ops = w.session('dave', ['OPS']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  const held = w.flightNamed('VIPER11').beacon;
+  // the engine's own words, which the wire scopes (engine/create.js)
+  const engine = w.store.apply({ source: 'controller', hat: 'CD', sessionHats: ['CD'],
+    create: { callsign: 'VIPER12', ...IFR, beacon: held } });
+  assert.equal(engine.refusal.detail, `${held} is held by ${w.flightNamed('VIPER11').id}`);
+
+  const codes = w.kit.codeAllocator;
+  const { allocate, release } = codes;
+  codes.allocate = () => held;   // the allocator hands out a code a flight holds
+  codes.release = () => {};
+  try {
+    assert.deepStrictEqual(w.send(ops, 'flight-create', { hat: 'OPS', callsign: 'VIPER12', ...IFR }).ack.refusal,
+      { code: 'CODE_IN_USE', detail: `code ${held} in use` }, 'OPS does not see VIPER11');
+    assert.deepStrictEqual(w.send(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER12', ...IFR }).ack.refusal,
+      { code: 'CODE_IN_USE', detail: `code ${held} in use by VIPER11` }, 'CD sees it: named by callsign, never by id');
+  } finally { codes.allocate = allocate; codes.release = release; }
 });
