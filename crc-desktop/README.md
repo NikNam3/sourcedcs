@@ -46,7 +46,7 @@ in the asar (`app/**/*`; `tests/packaging-config.test.js` checks it), while `app
   A new module that needs shared state reads a leaf; if it needs a leaf that would import it back, the leaf is wrong.
 - **The change bus** (`panels/efsp/efsp-change-bus.js`) replaces hand-kept renderer lists: a message handler applies state and
   calls `markEfspChanged(topic, ...)`; a view subscribes once at load with `onEfspChanged(topics, fn, {order})` (order RESOLVE,
-  PANEL, BAYS, VIEW; BAYS is unused since the strip UI was cut in state-model stage 2). `dispatchEfspMessage` batches, so the flush is once per frame. An unknown topic throws.
+  PANEL, BAYS, VIEW; only VIEW, the default, is used since the strip UI was cut in state-model stage 2). `dispatchEfspMessage` batches, so the flush is once per frame. An unknown topic throws.
 - **No `window` globals.** Production code puts nothing on `window` and reads nothing custom from it
   (`tests/no-window-globals.test.mjs` allows browser APIs and the preload's `crcLaunch`, `crcLinks`, `crcUpdate` and `crcGlobalPtt`). The one exception is
   the test-only `window.crc.<module>` that `e2e/helpers/modules.js` builds with dynamic imports; **a spec that calls a moved

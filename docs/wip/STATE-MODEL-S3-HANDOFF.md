@@ -95,8 +95,8 @@ replay cache is keyed by controller + `clientMutationId` (5000 entries, 10 min),
 first answer again; resend with the same id. The words added in stage 2 are DES §11b (`CW`, `@<ICAO>`, `XVS`, `XFLW`,
 `XPART`, `RQD`, `AUTO`, `OPEN`, `CLSD`, `WORKS`, `INSP`).
 
-**Kept frames still on `/feed`:** `efsp-snapshot` (airspaces, codes, frequencies, `facilityTopology` from the new
-directory: Positions and roles; the old topology keys answer empty), the airspace/frequency/sign-on families,
+**Kept frames still on `/feed`:** `efsp-snapshot` (airspaces, frequencies, `facilityTopology` from the new
+directory, of which the client reads only the Positions and their roles), the airspace/frequency/sign-on families,
 `efsp-positions` (one per Facility, the sign-ons; `hatOffers` is cut), `efsp-alerts` (`conflictAlert` only). The
 surveillance identity still uses the old key names (`flightDataId`, `flightDataCallsign`, …) in `presentation.js`;
 stage 3 renames them with the wire.
@@ -106,12 +106,16 @@ stage 3 renames them with the wire.
 **Stage 3 (client):** a generic strip from `Options` and `Section`, the command line (typed FAA words, the `tokens`),
 sections and their order, the request chip, the per-hat view marks, the refusal wording for the flight codes, and the
 flight bindings into `atc-scope.js` (it answers `NO_RECORDS` until fed). Kept for it: geojson's
-`buildFiledRoute`/`parseFiledRouteWaypoints` and the filed-route layer (unused). `efsp-change-bus.js` `ORDER.BAYS` is
-unused. `ws-message-contract` lists the flight frames and the 8 messages as stage 3's.
+`buildFiledRoute`/`parseFiledRouteWaypoints` and the filed-route layer (unused). `efsp-change-bus.js`: only
+`ORDER.VIEW` (the default) is used since stage 2; `RESOLVE`, `PANEL` and `BAYS` wait for the strip views. The
+FREQUENCIES panel offers ADD SFA only to a Facility that already has an SFA record (`frequency-panel.js`
+`_freqHasSfa`); a Facility with an SFA pool in its file but no record yet (a fresh SOT before the import) needs the
+snapshot to say which Facilities have a pool, a wire change (end review R4 M6). `ws-message-contract` lists the flight frames and the 8 messages as stage 3's.
 
 **Client losses since Task 17** (accepted, H235; bring back or rule):
 - ATC sessions lost the label menu's SUPPRESS (Track Info stays for tactical only).
-- A saved layout that names a removed panel falls back to the default.
+- ~~A saved layout that names a removed panel falls back to the default.~~ Fixed (R4 M8): the removed panels are
+  pruned and the rest of the layout restores (`dock-layout-prune.js`).
 - No METRICS UI (`GET /api/server/resources` still answers).
 - Airspace cards list no flights inside or filing through, and no route count.
 - The sign-on reconnect notice is only logged.
@@ -160,7 +164,9 @@ Stage 5 is release readiness, stage 6 piece 1b; v2.6.0 ships after both. Before 
   first (memory: check prod state before release). Steps: RUNBOOK "State-model switch-over".
 - **Rebuild the release gates** (H236, 3A): the soak on the flight wire, the freeze goldens from the scenario format,
   Playwright (crc-desktop's `e2e/helpers/harness-env.js` still sets `CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH`; point it at a
-  missing file or drop it), then every suite.
+  missing file or drop it), then every suite. Of Playwright only `airspace-panel.spec.js` has run since the cut (14/14,
+  its two old TAC_C2 tests rewritten on OPS and the route-count assertion dropped, R4 I1); `u-panels-ghost.spec.js`
+  has a new row for the pruned layout (R4 M8) that has not run yet.
 - Konya LTAZ coordinates are invented (H267): a fixture only, never shipped.
 - sourcedcs-web's test fakes (`test/fpl1801-amend.test.js`, `fpl1801-sot.test.js`) still echo the old SOT text "An
   active flight plan already exists"; harmless (they pass the text through) but stale.
