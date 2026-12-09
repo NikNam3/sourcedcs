@@ -90,6 +90,45 @@ test('two tracks one code: no binding, logged once (local; 5-3-4 a)', () => {
   assert.deepStrictEqual(k.forgotten, ['T2'], 'the view forgets a track that left');
 });
 
+test('R3a M4: several tracks on one code bind the one that leads their DCS group (H211 group; H207; local)', () => {
+  const k = feedKit();
+  ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));
+  // a formation whose wingmen squawk the lead's code: the DCS group's lead is its live unit with the lowest number
+  k.put('T2', { code: '4321', group: 7, numberInGroup: 2 });
+  k.put('T1', { code: '4321', group: 7, numberInGroup: 1 });
+  k.put('T3', { code: '4321', group: 7, numberInGroup: 3 });
+  k.feed.tick();
+  assert.equal(k.fl('VIPER11').bindings.track, 'T1');
+  assert.equal(k.warned(/two tracks squawk/).length, 0);
+  // the lead is not on the code (#1 squawks another): the lead of the group is none of the candidates, no binding
+  ok(k.store, create('CD', 'VIPER21', { beacon: '5555' }));
+  k.put('U1', { code: '1234', group: 8, numberInGroup: 1 });
+  k.put('U2', { code: '5555', group: 8, numberInGroup: 2 });
+  k.put('U3', { code: '5555', group: 8, numberInGroup: 3 });
+  // the candidates span two groups, or one has no group: no group answer, no binding (never a first match)
+  ok(k.store, create('CD', 'VIPER31', { beacon: '6666' }));
+  k.put('W1', { code: '6666', group: 9, numberInGroup: 1 });
+  k.put('X1', { code: '6666', group: 10, numberInGroup: 1 });
+  ok(k.store, create('CD', 'VIPER41', { beacon: '7777' }));
+  k.put('Y1', { code: '7777', group: 11, numberInGroup: 1 });
+  k.put('Y2', { code: '7777' });
+  k.feed.tick();
+  for (const cs of ['VIPER21', 'VIPER31', 'VIPER41']) assert.equal(k.fl(cs).bindings.track, undefined, cs);
+  assert.equal(k.warned(/two tracks squawk/).length, 3);
+  // #1 of group 8 is shot down: #2 leads now (DCS: the group's first live unit)
+  k.gone('U1');
+  k.feed.tick();
+  assert.equal(k.fl('VIPER21').bindings.track, 'U2');
+  // the flight's own group binding names the group (S5: bindings.group), whatever other groups squawk the code
+  ok(k.store, create('CD', 'VIPER51', { beacon: '0505' }));
+  const id = k.fl('VIPER51').id;
+  k.store.bind(id, { group: 12 });
+  k.put('Z1', { code: '0505', group: 13, numberInGroup: 1 });
+  k.put('Z2', { code: '0505', group: 12, numberInGroup: 1 });
+  k.feed.tick();
+  assert.equal(k.fl('VIPER51').bindings.track, 'Z2');
+});
+
 test('hand binding survives a code change (S5; Q37: one flight per track)', () => {
   const k = feedKit();
   ok(k.store, create('CD', 'VIPER11', { beacon: '4321' }));

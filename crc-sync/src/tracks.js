@@ -58,6 +58,10 @@ class TrackStore {
       firstSeenAt: (prev && prev.firstSeenAt) || Date.now(),
       player:    unitData.player,
       category:  unitData.category,
+      // The DCS group id and the unit's number in it, null when DCS sent none: the group's lead is its live unit with
+      // the lowest number (flight-runtime/world-feed/bindings.js; end review R3a M4).
+      group:         Number.isSafeInteger(unitData.group) ? unitData.group : null,
+      numberInGroup: Number.isSafeInteger(unitData.numberInGroup) ? unitData.numberInGroup : null,
     };
     this._tracks.set(unitData.id, track);
     this._lastSeen.set(unitData.id, Date.now());

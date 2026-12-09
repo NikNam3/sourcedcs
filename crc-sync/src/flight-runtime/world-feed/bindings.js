@@ -7,9 +7,13 @@
 //   by code     an ACTIVE flight with no binding binds to the one live track squawking its bound code
 //               (`clearance.values.code ?? beacon`, world-reads.js codeHeldBy: the code must be this flight's, so a
 //               shared code such as 1200 or 7700 binds nobody and two flights on one code bind only the lower id).
-//               Two unclaimed tracks on the code: no binding, logged once per flight and code (local; 5-3-4 a: the
-//               automation acquires the target squawking the code, a second one makes it a guess). A ground vehicle is
-//               never a candidate (correlation-match.js).
+//               Several unclaimed tracks on the code (a formation whose wingmen squawk the lead's code): the one whose
+//               DCS unit leads the group binds (end review R3a M4; H207: the lead squawks, STARS tracks the lead; local):
+//               the group is the flight's `bindings.group` (H211, S5), else the one DCS group every candidate is in; its
+//               lead is its live unit with the lowest `numberInGroup` (DCS's first live unit, tracks.js). With no group
+//               answer, or a lead that is not a candidate: no binding, logged once per flight and code (local; 5-3-4 a:
+//               the automation acquires the target squawking the code, a second one makes it a guess; never a first
+//               match). A ground vehicle is never a candidate (correlation-match.js).
 //   kept        once made, a binding follows its track, not the code (local: the automation tracks the target it
 //               acquired; an aircraft squawking 7700, 7600 or 7500, or one not yet on a newly assigned code, is still
 //               the same aircraft, 5-2-3 to 5-2-5). An automatic binding moves only when its own track no longer
@@ -38,8 +42,36 @@ const activeFlights = (world) => Object.values(world.flights).filter(f => f.life
 const trackOfFlight = (fl) => (fl.bindings.track === undefined ? null : String(fl.bindings.track));
 const isHand = (fl) => fl.bindings.byHand === true;
 
+/** A DCS group id or unit number as the track store keeps it: a positive integer, else unknown. */
+const dcsNumber = (x) => (Number.isSafeInteger(x) && x > 0 ? x : null);
+
 /**
- * @param {{ store, trackStore: { get(id) }, lookupsFor: (world) => object, wallClock: { now() }, log: { warn } }} deps
+ * The DCS groups of the picture (see the head, "by code").
+ * @param {object[]} tracks the track store's tracks (`group`, `numberInGroup`: tracks.js)
+ * @returns {{ groupOf: Map<string, string>, leadOf: Map<string, string> }} trackId -> group id; group id -> the track
+ *   of its live unit with the lowest number
+ */
+function groupLeads(tracks) {
+  const groupOf = new Map();
+  const leadOf = new Map();
+  const numberOf = new Map();
+  for (const track of tracks) {
+    const group = dcsNumber(track.group);
+    const n = dcsNumber(track.numberInGroup);
+    if (group === null || n === null) continue;
+    const id = String(track.id);
+    const g = String(group);
+    groupOf.set(id, g);
+    if (!leadOf.has(g) || n < numberOf.get(g)) {
+      leadOf.set(g, id);
+      numberOf.set(g, n);
+    }
+  }
+  return { groupOf, leadOf };
+}
+
+/**
+ * @param {{ store, trackStore: { get(id), clears: number }, lookupsFor: (world) => object, wallClock: { now() }, log: { warn } }} deps
  * @returns {{ reconcile(tracks, views): string[], drop(flightId): void, bindByHand(flightId, trackId): true|object,
  *   handBound(flightId): boolean }}
  */
@@ -88,20 +120,23 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
     return { claimed, dropped };
   }
 
-  /** The one unclaimed track squawking `code`, null with none, 'AMBIGUOUS' with more. */
-  function candidateFor(code, byBeacon, claimed) {
+  /** The one unclaimed track squawking `code` or the one leading their group, null with none, 'AMBIGUOUS' with more. */
+  function candidateFor(fl, code, byBeacon, claimed, leads) {
     const free = (byBeacon.get(code) ?? []).filter(t => !claimed.has(t));
-    if (free.length === 0) return null;
-    return free.length === 1 ? free[0] : 'AMBIGUOUS';
+    if (free.length <= 1) return free.length === 0 ? null : free[0];
+    const groups = new Set(free.map(t => leads.groupOf.get(t) ?? null));
+    const group = fl.bindings.group ?? (groups.size === 1 ? [...groups][0] : null);
+    const lead = group === null ? undefined : leads.leadOf.get(String(group));
+    return lead !== undefined && free.includes(lead) ? lead : 'AMBIGUOUS';
   }
 
   /** An unbound flight acquired by its code, or an automatic one whose track left the code moved (see the head). */
-  function byCode(fl, world, lookups, views, byBeacon, claimed) {
+  function byCode(fl, world, lookups, views, byBeacon, claimed, leads) {
     const code = boundCode(fl);
     const t = trackOfFlight(fl);
     if (code === null || codeHeldBy(world, code, lookups) !== fl.id) return;
     if (t !== null && (isHand(fl) || !views.has(t) || views.get(t).code === code)) return;
-    const pick = candidateFor(code, byBeacon, claimed);
+    const pick = candidateFor(fl, code, byBeacon, claimed, leads);
     const key = `${fl.id} ${code}`;
     if (pick === 'AMBIGUOUS') {
       if (t === null && !ambiguous.has(key)) {
@@ -129,8 +164,9 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
     else everSeen.clear();                       // past the refill window every missing track is gone
     const { claimed, dropped } = claimBound(activeFlights(store.world()), views, live);
     const { byBeacon } = buildTrackIndices(tracks, (track) => views.get(String(track.id))?.code ?? null);
+    const leads = groupLeads(tracks);
     const after = store.world();
-    for (const fl of activeFlights(after)) byCode(fl, after, lookupsFor(after), views, byBeacon, claimed);
+    for (const fl of activeFlights(after)) byCode(fl, after, lookupsFor(after), views, byBeacon, claimed, leads);
     return dropped;
   }
 

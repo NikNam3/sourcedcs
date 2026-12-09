@@ -25,9 +25,17 @@ test('update stores the telemetry fields and nothing else', () => {
   store.update(unit(1, { somethingElse: 'ignored' }));
   const [track] = store.getAll();
   assert.deepEqual(Object.keys(track).sort(), [
-    'alt', 'callsign', 'category', 'coalition', 'course', 'firstSeenAt', 'groundSpeed', 'heading', 'id', 'lat', 'lon',
-    'name', 'player', 'type', 'verticalSpeed',
+    'alt', 'callsign', 'category', 'coalition', 'course', 'firstSeenAt', 'groundSpeed', 'group', 'heading', 'id', 'lat', 'lon',
+    'name', 'numberInGroup', 'player', 'type', 'verticalSpeed',
   ]);
+});
+
+test('the DCS group and the unit\'s number in it are carried, null when absent (end review R3a M4)', () => {
+  const store = new TrackStore();
+  store.update(unit(1, { group: 7, numberInGroup: 2 }));
+  store.update(unit(2));
+  assert.deepEqual([store.get(1).group, store.get(1).numberInGroup], [7, 2]);
+  assert.deepEqual([store.get(2).group, store.get(2).numberInGroup], [null, null]);
 });
 
 test('velocity from DCS is carried, null when absent, and firstSeenAt survives updates (docs/adr/0058)', () => {
