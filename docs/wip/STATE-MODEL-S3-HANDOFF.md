@@ -7,17 +7,24 @@ Read first: ADR 0177 (the model; "Stage 2 as built" has the module layout, the w
 `docs/wip/DES-STATE-MODEL.md` (the design; §12 the stages), `docs/parallel/decisions.md` H193–H270 (every ruling;
 stage 2's are H232–H270), ADR 0169's amendment of 2026-12-08 (the plan status).
 
+**Start here:** stage 3 has no plan yet. Branch `sm-s3` from `sm-s2` in its own worktree, design the client (strip,
+command line, sections, request chip) with clickable mockups before any plan (memory: mockups, not ASCII; the design
+rules for every UI), then write `docs/wip/STATE-MODEL-PLAN-S3.md` on §3's wire and §4's list. Put §6's open questions
+to the human first.
+
 ## 1. Where it is
 
-- **Branch `sm-s2`**, worktree `/home/nklx/dev/personal/sourcedcs-sm2`, at `e5271c7c` plus Task 18's docs commits.
+- **Branch `sm-s2`**, worktree `/home/nklx/dev/personal/sourcedcs-sm2`, finished 2026-12-09 after the end review's fix
+  wave (H271–H278); `main` is merged into it locally.
   The lane worktrees `../sourcedcs-sm2-{a,b,c,d}` (branches `sm-s2-{a..d}`) are spent. **Nothing is pushed or merged
   to `main`.** `v26-p1` (filed-plan piece 1) is also unmerged; stage 2 rebuilt plan posting on records (H263), so
   piece 1's Board code is not needed.
 - The build ledger is `sourcedcs-sm2/.superpowers/sdd/STATE-MODEL-PLAN-S2/` (progress.md, task-N-report.md,
   questions.md, mid-review-rulings.md): history, not needed to start.
-- Suites at `e5271c7c` (end review): crc-sync 1686/1686, crc-desktop 863/863, sot 281 (8 skipped, the Postgres
-  integration test), sot-client 34/34, sourcedcs-web 172/172, atobrief 95 (1 skipped). Playwright was not run (14
-  kept specs, checked statically only).
+- Suites at the end (2026-12-09): crc-sync 1715/1715, crc-desktop 869/869, sot 281 (8 skipped, the Postgres
+  integration test), sot-client 34/34, sourcedcs-web 172/172, atobrief 95 (1 skipped). Playwright: only
+  `airspace-panel.spec.js` (14/14) and `u-panels-ghost.spec.js` (7/7) have run; the other kept specs are checked
+  statically only.
 - **Wire protocol 11** is recorded and unshipped. Every stage-2 wire change shares it until the next crc-desktop
   release; v2.6.0 is one client release (§5).
 
