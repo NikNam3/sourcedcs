@@ -194,14 +194,24 @@ index.js                 createFlightRuntime: directory, store, lookups, world f
 old-state-guard.js       state/efsp-board.json present → start-up stops ("run tools/split-board.js, then delete it")
 lookups.js · track-view.js · track-geometry.js · nav.js · staffing.js   the real Lookups, the Track the machines read, hats
 store/flight-store.js    the one holder of the world: apply, undo, recheck, bind, view, resetForMission, onChange, outbox, planLinks
+store/store-setup.js · bind-change.js · item-index.js   paths and deps; a bind's next bindings; the kept items by subject (items(subjectId))
+store/reset.js           the mission reset: every ACTIVE flight ends MISSION_RESET (id order), persist, archive, keep the
+                         plan links of unsent outbox entries (end review R3a C1, H271)
+store/status-moves.js    the plan status moves an item raises, put in the outbox in the same world write (R3a M2)
 store/persist.js · persist-shapes.js · atomic-write.js   flight-world.json, strict read, atomic write
-store/history-log.js · archive.js · retention.js · undo-pick.js · ids.js   the audit, the session archive, kept items, S7, the one counter
+store/history-log.js · ended-log.js · jsonl.js   the audit; flight-ended.jsonl; their shared append and torn-last-line rule
+store/retire.js · retirement.js   ENDED records leave the world once their end cannot be undone (R3a I4, below)
+store/archive.js · retention.js · undo-pick.js · ids.js   the session archive (world + ended log), kept items, S7, the one counter
 store/places.js · views.js · tables.js · codes.js · release-revert.js   places from the directory, view marks, plan tables, code reconcile, H189/H190
-world-feed/ticker.js · bindings.js · track-events.js · clock-events.js · world-send.js   the 1 Hz world feed (flight-recheck)
+world-feed/ticker.js · bindings.js · track-events.js · clock-events.js · world-send.js   the 1 Hz world feed (flight-recheck);
+                         bindings.js counts no silence while the track source refills: from a track-store clear (gRPC
+                         connect, mission load) or the start until 12 s after the first pass with any track (R3a I3)
 plans/plan-link.js · post.js · adopt.js · linked.js · notes.js · purge.js · routing.js · filed-cache.js · plan-ref.js · status-outbox.js
                          filed DD1801 plans onto records (ADR 0175) and the plan status back to the SOT (H263)
 wire/index.js · messages.js · handle.js · frames.js · session-view.js · view-diff.js · item-scope.js · replay.js
                          the flight wire family (below)
+wire/refusal-scope.js    a refusal never names a flight the session does not see (heldBy, by, candidates; a
+                         CODE_IN_USE detail by callsign, only when seen) (R3b M2)
 adapters/identity.js · track-control.js   surveillance identity and the conflict alert over the records (H265)
 ```
 
@@ -225,7 +235,10 @@ calendar, the conflict-alert suppress, `kept-facility.js` (the old getters over 
   relations, requests, places, views, sections, options, items }` (records/relations/requests/places as `{ updated,
   removed }`, the rest as changed maps, `options` as `diffOptions`). The heartbeat carries `flightSeq` and `flightEpoch`.
   One delivery path (`WsHub#deliverEfsp`); a session sees only its hats' party flights, their places, relations,
-  requests and items (H264).
+  requests and items (H264). `flight-view` needs a hat of the session that sees the flight. One guard runs every
+  message: a throw is logged and answered `INTERNAL_ERROR` (R3b M3).
+- **End reasons:** a world end may be `MISSION_RESET`: a mission reset ends every ACTIVE flight before it archives, and
+  its plan closes as at every other end (R3a C1, H271).
 
 ### State files (`state/`, strict, ADR 0095)
 
@@ -233,12 +246,13 @@ calendar, the conflict-alert suppress, `kept-facility.js` (the old getters over 
 |---|---|
 | `flight-world.json` | records, relations, requests, places, views, the last 50 items per ACTIVE subject, `undoFloors`, the id counter, the status outbox and the plan links (`CRCSYNC_FLIGHT_WORLD_PATH`) |
 | `flight-history.jsonl` | the current session's audit, one item per line (`CRCSYNC_FLIGHT_HISTORY_PATH`) |
-| `flight-archive/` | per ended session `<name>.json` and `flight-history-<name>.jsonl` (`CRCSYNC_FLIGHT_ARCHIVE_DIR`) |
-| `efsp-stores.json` | the airspace registry and the beacon code allocator (`CRCSYNC_EFSP_STORES_PATH`) |
-| `efsp-board.json` | the old Board: its presence stops start-up; `tools/split-board.js <state dir>` writes `efsp-stores.json` and a fresh `flight-world.json` (ON_REQ ends as REQUIRED) from it, never deletes it |
+| `flight-ended.jsonl` | beside the world file: the session's ENDED records that left the world, one `{ record, relations, requests, missionId, wallAt }` per line, appended before the world write; a torn last line is skipped. A record leaves once its ending item leaves the kept items or 15 wall minutes after its end (memory only: a restart starts the 15 minutes again), never while a relation in force names it or a request is open on it; its end is then NOT_UNDOABLE (R3a I4) |
+| `flight-archive/` | per ended session `<name>.json` (world and ended log merged), `flight-history-<name>.jsonl` and `flight-ended-<name>.jsonl` (`CRCSYNC_FLIGHT_ARCHIVE_DIR`); `efsp-mutations-pre-0177/`, the old audit log as split-board copied it |
+| `efsp-stores.json` | the airspace registry and the beacon code allocator (`CRCSYNC_EFSP_STORES_PATH`); an area whose controlling or using Facility no facility file names stops start-up (R3b M1) |
+| `efsp-board.json` | the old Board: its presence stops start-up; `tools/split-board.js <state dir>` writes `efsp-stores.json` and a fresh `flight-world.json` from it (ON_REQ ends as REQUIRED, runway statuses on the runway places, areas of unknown Facilities dropped and listed) and copies the old audit log to `flight-archive/efsp-mutations-pre-0177/`; it never deletes the Board (R3b I1, M1, M4) |
 
 Tests: `crc-sync/tests/flight-*.test.mjs`, `facility-*.test.mjs`, `split-board.test.mjs`; the whole crc-sync suite had
-1686 tests and crc-desktop's 863 at `e5271c7c`. Freeze, soak and Playwright are rebuilt in stage 5 (H236).
+1686 tests and crc-desktop's 863 at `e5271c7c` (crc-desktop 869 after the end fix, H271–H278). Freeze, soak and Playwright are rebuilt in stage 5 (H236).
 
 ## Consequences
 

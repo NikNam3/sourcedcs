@@ -39,8 +39,11 @@ stage 2's are H232–H270), ADR 0169's amendment of 2026-12-08 (the plan status)
 - **Facility files** in the new format (ADR 0177; RUNBOOK "Adding or removing a Facility"): Incirlik (LTAG) and the
   Center shipped; Konya (two fields, LTAZ invented, H267) as a test and e2e fixture. Outside every jurisdiction area is
   Class G; the Center owns the drawn area SYRIA-CENTER (H266).
-- **State files:** `state/flight-world.json`, `flight-history.jsonl`, `flight-archive/`, `efsp-stores.json`; an
-  `efsp-board.json` stops start-up until `tools/split-board.js` has split it (RUNBOOK "State-model switch-over").
+- **State files:** `state/flight-world.json`, `flight-history.jsonl`, `flight-ended.jsonl` (ENDED records leave the
+  world once their end cannot be undone: the ending item left the kept items, or 15 wall minutes passed),
+  `flight-archive/`, `efsp-stores.json`; an `efsp-board.json` stops start-up until `tools/split-board.js` has split it
+  (RUNBOOK "State-model switch-over"). A mission reset ends every ACTIVE flight `MISSION_RESET` (its plan closes) before
+  it archives.
 
 ## 3. The wire family (what the client is built on)
 
@@ -65,7 +68,11 @@ Position the session holds (else `UNKNOWN_POSITION`), and a `clientMutationId`.
 - `flight-ack { clientMutationId, ok, refusal?: { code, detail?, by?, candidates?, heldBy? }, itemId? }`, always
   **before** the change's delta. `code` is from `src/flight/refusal.js` `REFUSALS` (the client words them; the kept
   families' words are in `panels/efsp/panel/refusal.js`). `candidates` lists CHOOSE options (`@LTAG`, `LTAG/05`, Position
-  ids); `heldBy` names who holds a callsign.
+  ids); `heldBy` names who holds a callsign. A refusal never names a flight the session does not see (`heldBy`, `by`
+  and `candidates` dropped; a CODE_IN_USE detail is "code <code> in use by <callsign>" only when the holder is seen,
+  `wire/refusal-scope.js`). A throw in any handler answers `INTERNAL_ERROR` ("internal error: the message was not
+  applied") and is logged; the process stays up. `flight-view` answers `UNKNOWN_SUBJECT` unless a hat of the session
+  sees the flight.
 - `flight-snapshot { flightSeq, flightEpoch, missionId, hats, records, relations, requests, places, views, sections,
   options, items }`: replaces everything. Records carry `filed` and `planNote`; `items` are the last 50 per visible
   subject. Sent at connect, on `flight-resync`, when the session's hats change, and on a new epoch.
@@ -144,7 +151,22 @@ snapshot to say which Facilities have a pool, a wire change (end review R4 M6). 
 - Consolidation: `staffing.hatsOf` covers unstaffed Positions by the lists, but the `hatOffers` frame is cut, so a
   controller is not told.
 - No tool removes a place from `state/flight-world.json` when a field leaves the facility files (RUNBOOK says by hand).
-- Size: `store/flight-store.js` is at 284 lines (add new files, not to it); `src/ws-hub.js` is about 850 lines.
+- Size: `store/flight-store.js` is at 274 lines (add new files, not to it); `src/ws-hub.js` is 837 lines.
+
+**Known limits after the end fix** (accepted, H271–H277):
+- A runway status carried by `split-board` keeps only its state (OPEN, CLOSED, works, inspection): who closed it and
+  why, the last inspection, a pending request to tower, the active runway, a runway change and the PAR values are lost
+  (the runway place's fact carries no values; the extras come back with stage 4's runway-status work).
+- The carrier-flight logic stays in surveillance (`surveillance/identity.js` `carrierFlightIds`/`carrierFlight`, the
+  carrier rule in `presentation.js`, ADR 0156) for stage 4's carrier; nothing feeds it (`isCarrierFlight` is false).
+- An end's 15-minute undo window lives in memory: after a crash or restart every ENDED record in the world counts 15
+  minutes again from the start (an end stays undoable as long as the rule says or longer, never shorter).
+- The world recheck (and the mission reset's ends) run flights in id order (`store/reset.js` `activeIds`): where two
+  flights' world events compete, the lower id goes first; no phase or priority order.
+- A world end (NO_PARTY, PLAN_GONE, …) cannot be undone by any controller but still waits its 15 minutes before it
+  leaves the world.
+- A `flight-entry`, `bind`, `end` or `undo` on a flight the session does not see still answers its own code (e.g. a bare
+  `NOT_WRITER`), so the code alone shows that the id exists.
 - `efsp-alerts`' empty old slices were dropped inside protocol 11; `alerting.json` keeps its unread sections
   (`conformance`, `airspaceEntry`, `tofiRegime`, `handoff`) for stage 4.
 
@@ -156,12 +178,20 @@ routes, SUA places, ATIS's active runway. Carrier, then tactical, come back as t
 
 Stage 5 is release readiness, stage 6 piece 1b; v2.6.0 ships after both. Before the tag:
 
-- **Prod `state/`** (the human runs every command on `sdcs-prod`; my read-only check was refused by the classifier):
-  `efsp-board.json` needs `tools/split-board.js` with crc-sync stopped; an `efsp-airspaces.json` copy with
-  `fallbackFacility` stops start-up, and one without SYRIA-CENTER leaves everything outside Incirlik Class G; a
-  registry JURISDICTION area overlapping SYRIA-CENTER stops start-up; an old-format facility copy (or a carrier or
-  tactical copy) stops start-up; check `alerting.json` overrides. Boot the new crc-sync on a copy of prod's `state/`
-  first (memory: check prod state before release). Steps: RUNBOOK "State-model switch-over".
+- **Prod `state/`** (the human runs every command on `sdcs-prod`; my read-only check was refused by the classifier).
+  Boot the new crc-sync on a copy of prod's `state/` first (memory: check prod state before release). Steps: RUNBOOK
+  "State-model switch-over". Check each:
+  - `state/efsp-board.json` → `tools/split-board.js` with crc-sync stopped, right before the Deploy approval. Read its
+    output: the runway statuses carried, the areas dropped (expect `CVN-72-CCA (Syria, CARRIER)`), the old audit log
+    copied to `flight-archive/efsp-mutations-pre-0177/`. A runway or release mode it cannot place refuses the run.
+  - `state/efsp-airspaces.json` with `fallbackFacility` stops start-up; a copy without SYRIA-CENTER starts, but
+    everything outside the Incirlik areas is then Class G, nobody's.
+  - A registry JURISDICTION area overlapping SYRIA-CENTER stops start-up (the import refuses).
+  - An area in `efsp-stores.json` of a Facility no facility file names stops start-up (split-board drops them; only a
+    stores file made another way has one).
+  - An old-format facility copy, or a carrier or tactical copy, stops start-up, and `split-board` refuses on it first.
+  - `alerting.json` overrides: its unread sections stay valid keys.
+  - After a rollback, delete `flight-archive/efsp-mutations-pre-0177/` before splitting again.
 - **Rebuild the release gates** (H236, 3A): the soak on the flight wire, the freeze goldens from the scenario format,
   Playwright (crc-desktop's `e2e/helpers/harness-env.js` still sets `CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH`; point it at a
   missing file or drop it), then every suite. Of Playwright only `airspace-panel.spec.js` has run since the cut (14/14,

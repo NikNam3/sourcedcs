@@ -507,6 +507,10 @@ Start-up stops, naming the file, on each of these:
   none). A copy without SYRIA-CENTER starts, but everything outside the Incirlik areas is then Class G, nobody's.
 - **a hand-made JURISDICTION area in the registry that overlaps SYRIA-CENTER** (the Center area is imported on the first
   boot): the import refuses on the overlap; delete or redraw that area before the release.
+- **an area in `state/efsp-stores.json` whose controlling or using Facility no facility file names** ("efsp-stores.json
+  holds airspace <id> (theater <t>) of Facility <f>, which no facility file names: delete it from
+  state/efsp-stores.json"). `split-board` drops those areas, so this shows only for a stores file made another way or a
+  Facility removed later; delete the area from the file as the message says.
 - **a `state/alerting.json` layer** is still read; its `conformance`, `airspaceEntry`, `tofiRegime` and `handoff`
   sections stay in the shipped file, unread until stage 4.
 
@@ -536,10 +540,21 @@ the facility copies (list above) first.
    docker pull "$NEW"
    docker run --rm -v "$VOL":/app/state "$NEW" node tools/split-board.js /app/state
    ```
-   It must be the new image (its `tools/split-board.js` and its shipped facility files). It refuses when either target
-   exists, when `efsp-board.json` is missing, or when an old release mode names a place the facility files do not have
-   ("release mode at <id>, which is no runway end of the facility files": remove that key from `releases.modes` in
-   `efsp-board.json` and run it again); nothing is half written, and the old file is never touched.
+   It must be the new image (its `tools/split-board.js` and its shipped facility files). It also carries each old
+   runway status (CLOSED, works, inspection) onto its runway place, keeping only the state (who closed it and why, the
+   last inspection and the PAR values are not carried); drops every area whose controlling or using Facility no
+   facility file names, keeping its id in `seeded` so the standing list does not bring it back (expect `CVN-72-CCA
+   (Syria, CARRIER)` on prod); and copies the old audit log (`efsp-mutations.jsonl` and its day segments) unchanged to
+   `flight-archive/efsp-mutations-pre-0177/` (the live log stays: the kept stores append to it). It prints the REQUIRED
+   ends, the runway statuses carried, the areas dropped and the audit files copied; read that output before step 4.
+   It refuses, writing nothing and never touching the old file:
+   - when a target exists (`efsp-stores.json`, `flight-world.json`, `flight-archive/efsp-mutations-pre-0177/`) or
+     `efsp-board.json` is missing;
+   - "release mode at <id>, which is no runway end of the facility files": remove that key from `releases.modes` in
+     `efsp-board.json` and run it again;
+   - a runway status for a runway the facility files cannot place, or one several fields have, or an unknown status
+     (the runway is named): remove that runway's entry from `runwayStatuses` in `efsp-board.json` and run it again
+     (set the status again by hand after the release).
 4. Keep the old Board for reference, then delete it:
    ```bash
    docker run --rm -v "$VOL":/s alpine sh -c 'cp /s/efsp-board.json /s/efsp-board.json.pre-0177 && rm /s/efsp-board.json'
@@ -548,9 +563,11 @@ the facility copies (list above) first.
 5. Approve the waiting Deploy run ("Approving a deploy"). Its deploy starts the new crc-sync on the split files. Never
    `docker compose up -d` by hand. If the gate holds crc-sync, it stays stopped: the old image cannot read the split
    files, so restore `efsp-board.json.pre-0177` as `efsp-board.json` and delete the two new files before
-   `docker compose start crc-sync`.
+   `docker compose start crc-sync`. The rollback leaves `flight-archive/efsp-mutations-pre-0177/`: the old model does
+   not read it, but a later `split-board` refuses while it exists, so delete it before splitting again.
 - **Check after the release:** the AIRSPACE panel's JURISDICTION section shows LTAG-CZ, LTAG-RAPCON and
   SYRIA-CENTER, and nothing owned by CARRIER or TACTICAL (Facilities H204 removed); the other areas are as before;
+  a runway that was closed (or under works or inspection) still is;
   `state/flight-world.json` exists and its `places` hold `REQUIRED` for each end that was ON REQ; the log shows no
   start-up refusal. crc-desktop shows no flight strips until the stage-3 client.
 
