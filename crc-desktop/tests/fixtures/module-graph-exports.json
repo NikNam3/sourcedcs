@@ -79,14 +79,12 @@
    "startApp"
   ],
   "atc-scope.js": [
-   "ATC_CONFORM_COLOR",
    "ATC_DIM_GRAY",
    "ATC_PALETTES",
    "ATC_SENDER_BLINK_MS",
    "ATC_TIMESHARE_MS",
    "_resetAtcScopeForTest",
    "atcApplyClick",
-   "atcAssigned",
    "atcBackgroundDirty",
    "atcBlackScope",
    "atcCoastAfterMs",
@@ -136,6 +134,9 @@
    "setDock",
    "setPanelPinned",
    "toggleDockPanel"
+  ],
+  "dock-layout-prune.js": [
+   "pruneDockLayout"
   ],
   "dock.js": [
    "initDock",
@@ -666,8 +667,7 @@
    "positionFrequenciesOf",
    "removeFrequencyOp",
    "replaceFrequencyRows",
-   "setFrequencyOp",
-   "sfaBayInStep"
+   "setFrequencyOp"
   ],
   "panels/efsp/jurisdiction-geometry.js": [
    "RING_POINTS",

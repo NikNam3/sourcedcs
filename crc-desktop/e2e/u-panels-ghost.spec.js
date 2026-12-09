@@ -3,8 +3,9 @@
 /* U-PANELS-GHOST (human 2026-10-27: "sometimes on first launch the panels panel is closed but the sliders are visible and
  * clickable without the panel behind it on the right side"). Whenever a PANELS toggle can be seen and clicked, the PANELS
  * panel is open and the toggle lies inside its dock group. Each case boots the app on a seeded localStorage: a saved dock
- * layout dockview cannot restore (a panel that no longer exists, such as the old Squawk C/S `calls`), and a remembered
- * float for PANELS that is stale or off the window. Run on E2E_LANE=1.
+ * layout that names a panel that no longer exists, such as the old Squawk C/S `calls` (pruned before the restore since
+ * end review R4 M8, dock-layout-prune.js; dockview used to throw on it), and a remembered float for PANELS that is stale
+ * or off the window. Run on E2E_LANE=1.
  */
 
 const { test, expect } = require('./helpers/test');
@@ -128,6 +129,27 @@ test('no legacy panel paints outside the dock after a failed layout restore', as
   await page.waitForFunction(() => crc.dock.dock !== null);
   expect(await strayPanels(page)).toEqual([]);
   expect(await ghostToggles(page)).toEqual([]);
+});
+
+// R4 M8: the cut panels leave the layout, the rest of it is restored (it used to fall back to the default layout whole).
+test('a saved layout naming cut panels keeps its other panels', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const left = { type: 'leaf', data: { views: ['track', 'efsp', 'airport', 'radars', 'calls'], activeView: 'efsp', id: '2' }, size: 500 };
+  const map = { type: 'leaf', data: { views: ['map', 'settings'], activeView: 'map', id: '1' }, size: 900 };
+  const seed = layout(left, map);
+  seed.panels = { ...seed.panels,
+    efsp: { id: 'efsp', contentComponent: 'efsp', title: 'STRIPS' },
+    airport: { id: 'airport', contentComponent: 'airport', title: 'AIRPORT' },
+    settings: { id: 'settings', contentComponent: 'settings', title: 'SETTINGS' } };
+  await page.addInitScript(([s, token]) => {
+    localStorage.setItem('crc-desktop-sync-token', token);
+    localStorage.setItem('crc-desktop-dock-layout-v2', JSON.stringify(s));
+  }, [seed, fakeToken('u-panels-ghost-pruned')]);
+  await page.goto('/');
+  await installAppModules(page);
+  await page.waitForFunction(() => crc.dock.dock !== null);
+  const open = await page.evaluate(() => ['airport', 'settings', 'efsp', 'calls'].map(id => !!crc.dock.dock.api.getPanel(id)));
+  expect(open).toEqual([true, true, false, false]);
 });
 
 // The other side of the same sweep (human 2026-10-27: "previously open panels are empty until closed and reopened after

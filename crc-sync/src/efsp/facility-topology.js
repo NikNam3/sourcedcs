@@ -7,7 +7,8 @@
 // Of the old entry's keys the new format no longer has: `receives` (a Position's Strip types a HANDOFF may deliver: there is
 // no Strip and no Bay, ADR 0177; sent as [] so the client offers no Strip HANDOFF and warns nothing), `departureHandoff`,
 // `arrivalFrom` and `tofiPartners` (replaced by `transfers`, `outbound` and `inbound`, which the flight wire answers),
-// `receivers` and `approachButtons` (the carrier's, H204). They are left out: the client reads each as {}.
+// `receivers` and `approachButtons` (the carrier's, H204). They are left out; the client reads only the Positions and
+// their roles.
 
 const { DERIVED_FACILITY_IDS } = require('./facility-ranges');
 

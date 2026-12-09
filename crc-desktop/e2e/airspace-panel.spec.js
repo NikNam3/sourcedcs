@@ -31,10 +31,10 @@ const SET = [
   rec(def()),
   rec(def({ airspaceId: 'MOA-ADS', name: 'MOA ADANA SOUTH', type: 'MOA', workingFrequencyMhz: 139.25, altLowerFt: 5000, altUpperFt: 23000 })),
   rec(def({ airspaceId: 'MOA-KYE', name: 'MOA KONYA EAST', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', workingFrequencyMhz: 134.6 }), { state: 'ACTIVE' }),
-  rec(def({ airspaceId: 'MOA-TAC', name: 'MOA TAC USE', type: 'MOA', usingFacilityId: 'TACTICAL' })),
+  rec(def({ airspaceId: 'MOA-OPS', name: 'MOA OPS USE', type: 'MOA', usingFacilityId: 'INCIRLIK' })),
   rec(def({ airspaceId: 'IR-100', name: 'IR 100', kind: 'ROUTE', type: 'IR', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', altLowerFt: 500, altUpperFt: 3000,
     defaultWidthNm: 4, segments: [{ fix: { name: 'A', lat: 36, lon: 35 }, altLowerFt: 500, altUpperFt: 3000, widthNm: null }, { fix: { name: 'B', lat: 37, lon: 36 }, altLowerFt: null, altUpperFt: null, widthNm: null }] }),
-    { state: 'SCHEDULED', pendingRequest: { requestedPositionId: 'TAC_C2', requestedAt: 1, note: null } }),
+    { state: 'SCHEDULED', pendingRequest: { requestedPositionId: 'OPS', requestedAt: 1, note: null } }),
 ];
 
 async function open(page, signedOn, facilityId = 'INCIRLIK') {
@@ -76,13 +76,13 @@ test('grouped by Facility, Mine by default, ALL adds the other Facility; the car
   await open(page, ['AP']);
   await expect(facilityGroups(page)).toHaveText(['INCIRLIK · 3']);
   await expect(card(page, 'MOA-KYE')).toHaveCount(0);
-  await expect(card(page, 'MOA-TAC').locator('.airspace-using')).toHaveText('Using: TACTICAL');
+  await expect(card(page, 'MOA-OPS').locator('.airspace-using')).toHaveText('Using: INCIRLIK');
   await expect(card(page, 'MOA-ADS').locator('.airspace-ids')).toHaveText('MOA-ADS · 5000–FL230');
   await page.locator('.airspace-seg-btn[data-filter="all"]').click();
   await expect(facilityGroups(page)).toHaveText(['INCIRLIK · 3', 'CENTER · 2']);
 });
 
-test('Edit is disabled with the reason where the session does not own the airspace, and TAC_C2 edits nothing', async ({ page }) => {
+test('Edit is disabled with the reason where the session does not own the airspace', async ({ page }) => {
   await open(page, ['AP']);
   await page.locator('.airspace-seg-btn[data-filter="all"]').click();
   const m = await menu(page, 'MOA-KYE');
@@ -94,11 +94,12 @@ test('Edit is disabled with the reason where the session does not own the airspa
   await expect(own.locator('[data-action="edit"]')).toBeEnabled();
 });
 
-test('TAC_C2 is offered the using side of a Facility-used airspace and an Edit greyed out "Owned by AP"', async ({ page }) => {
-  await open(page, ['TAC_C2'], 'TACTICAL');
+// OPS is the using agency (crc-sync ADR 0119): a `use` row, no create, no edit (the shipped Position with that row).
+test('OPS is offered the using side of a Facility-used airspace and an Edit greyed out "Owned by AP"', async ({ page }) => {
+  await open(page, ['OPS']);
   await page.locator('.airspace-seg-btn[data-filter="all"]').click();
-  await expect(card(page, 'MOA-TAC').locator('.airspace-action-btn')).toHaveText(['Schedule']);
-  const m = await menu(page, 'MOA-TAC');
+  await expect(card(page, 'MOA-OPS').locator('.airspace-action-btn')).toHaveText(['Schedule']);
+  const m = await menu(page, 'MOA-OPS');
   await expect(m.locator('[data-action="edit"]')).toBeDisabled();
   await expect(m.locator('.airspace-menu-why').first()).toHaveText('Owned by AP');
 });
@@ -206,7 +207,7 @@ test('create: + New airspace only for a Position that may create; an AREA with t
 });
 
 test('a session that may not create has no + New airspace', async ({ page }) => {
-  await open(page, ['TAC_C2'], 'TACTICAL');
+  await open(page, ['OPS']);
   await expect(page.locator('.airspace-new-btn')).toHaveCount(0);
 });
 
@@ -248,7 +249,6 @@ test('ROUTE: Confirm and Delay, never Approve or Deny; Delay takes a note', asyn
   await open(page, ['CTR'], 'CENTER');
   const route = card(page, 'IR-100');
   await expect(route.locator('.airspace-action-btn')).toHaveText(['Confirm', 'Delay', 'Cancel']);
-  await expect(route.locator('.airspace-route-count')).toHaveText('0 flights filed on this route');
   await route.locator('.airspace-action-btn', { hasText: 'Delay' }).click();
   await route.locator('.airspace-delay input').fill('after 1500Z');
   await route.locator('.airspace-delay .airspace-save-btn').click();

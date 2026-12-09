@@ -3,8 +3,8 @@
 /* The airspaces panel's JURISDICTION section (crc-sync docs/adr/0125) against the REAL crc-sync: the shipped Syria areas
  * (the LTAG control zone, the Incirlik RAPCON, the Center area SYRIA-CENTER) are listed; AP edits RAPCON's ceiling and the server
  * acks it; a Position without the right has no Edit and is refused by the server when it sends one anyway. The overlap
- * refusal: the shipped areas cannot be made to overlap from the panel (RAPCON excludes the control zone, the carrier may
- * overlap anything, and no Position creates a jurisdiction area), so that test injects crc-sync's refusal into the form's own
+ * refusal: the shipped areas cannot be made to overlap from the panel (RAPCON excludes the control zone, and no Position
+ * creates a jurisdiction area), so that test injects crc-sync's refusal into the form's own
  * ack path; crc-sync's half is tests/airspace-jurisdiction.test.mjs ("an edit that makes two static areas share volume").
  * Run on E2E_LANE=8.
  */

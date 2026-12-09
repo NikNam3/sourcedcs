@@ -108,7 +108,7 @@ function _noteSaved(result) {
   if (ack.warning === 'AIRSPACE_EDITED_OCCUPIED' && Array.isArray(ack.occupied)) {
     const n = ack.occupied.length;
     const stale = Array.isArray(ack.staleEntries) && ack.staleEntries.length
-      ? ` ${ack.staleEntries.map(e => `${e.callsign || e.stripId} (on ${Number(e.frequencyMhz).toFixed(3)})`).join(', ')} keep${ack.staleEntries.length === 1 ? 's' : ''} the old frequency: re-approve from the Strip.`
+      ? ` ${ack.staleEntries.map(e => `${e.callsign || e.stripId} (on ${Number(e.frequencyMhz).toFixed(3)})`).join(', ')} keep${ack.staleEntries.length === 1 ? 's' : ''} the old frequency.`
       : '';
     _showMutationWarning(`Saved with ${n} flight${n === 1 ? '' : 's'} working it: ${ack.occupied.map(o => o.callsign || o.stripId).join(', ')}.${stale}`);
   }

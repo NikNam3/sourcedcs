@@ -56,10 +56,6 @@ export const ATC_PALETTES = {
     history: ['#1E50C8', '#4646AA', '#323282', '#28286E', '#1E1E5A'], historyOpacity: 1,
   },
 };
-// docs/adr/0058's conformance tag keeps the app's own colours on both
-// backgrounds (H41 S10): it is not STARS, and must not look like STARS's
-// yellow or red.
-export const ATC_CONFORM_COLOR = { bad: '#FF8A4C', attn: '#E0A83C' };
 export const ATC_DIM_GRAY = '#8C8C8C';
 
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the timings below are ours: STARS
@@ -316,20 +312,6 @@ export function atcNoteOwnership(id, rel, now) {
   const entry = _atcOwnerSeen.get(rel.trackId);
   rel.transferredAt = entry.transferredAt;
   return rel;
-}
-
-/** The flight's ACTIVE assigned altitude (ft) and heading, from its flight data's clearance (docs/adr/0058). */
-export function atcAssigned(flightData) {
-  if (!flightData || !flightData.clearance) return null;
-  const active = (cell) => cell && (cell.entries || []).find(e => e.status === 'ACTIVE');
-  const alt = active(flightData.clearance.altitude);
-  const hdg = active(flightData.clearance.heading);
-  return {
-    altFt: alt && Number.isFinite(alt.parsed) ? alt.parsed : null,
-    altBlock: alt && alt.block ? alt.block : null,
-    altText: alt && alt.block ? String(alt.value || '') : null, // a limit's canonical text, crc-sync docs/adr/0163
-    hdg: hdg && Number.isFinite(hdg.parsed) ? hdg.parsed : null,
-  };
 }
 
 // ── The session and the background ────────────────────────────────────────

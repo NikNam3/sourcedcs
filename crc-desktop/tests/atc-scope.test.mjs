@@ -206,7 +206,7 @@ test('H47: a declared hostile gets a steady yellow SA; a primary-only one gets a
 test('line 0 stacks by severity: EM, CA, SA, then the conformance tag; EM and CA force an FDB and blink until clicked', () => {
   const t = contact({ ssr: { code: '7700', ident: false, emergency: 'GENERAL' }, iffOverride: 'hostile' });
   const rel = A.atcRelation(t, [strip({ ownerPositionId: 'CTR' })], APP, letterOf);
-  const conform = { tag: 'HDG072', color: A.ATC_CONFORM_COLOR.attn }; // a tag as stage 4's conformance would pass it (ruling 1A)
+  const conform = { tag: 'HDG072', color: '#E0A83C' }; // a tag as stage 4's conformance would pass it (ruling 1A)
   let v = A.atcView(t, rel, env({ conflicts: ['c1'], conform }));
   assert.deepEqual(v.line0.map(x => [x.text, x.blink]), [['EM', true], ['CA', true], ['SA', false], ['HDG072', false]]);
   assert.deepEqual([v.kind, v.color], ['FDB', P.other], 'forced, but still someone else\'s');

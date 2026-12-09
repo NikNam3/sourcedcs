@@ -10,6 +10,7 @@ import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
 import { map } from './map-handle.js';
 import { PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
+import { pruneDockLayout } from './dock-layout-prune.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned });
 
@@ -38,23 +39,28 @@ const DOCK_LAYOUT_KEY = 'crc-desktop-dock-layout-v2';
 
 let dock = null;
 
+// Every panel component this build can make, by dockview component name. A saved layout naming any other is pruned
+// before it is restored (dock-layout-prune.js).
+const PANEL_COMPONENTS = {
+  map:         () => createMapPanel(),
+  track:       () => mountExistingPanel('track-panel', initTrackPanel),
+  settings:    () => mountExistingPanel('settings-panel', initSettings),
+  airport:     () => mountExistingPanel('aprt-panel', initAprtPanel),
+  radars:      () => mountExistingPanel('radars-panel', initRadarPanel),
+  radio2:      () => mountExistingPanel('radio-panel', initRadioPanel),
+  airspace:    () => mountExistingPanel('airspace-panel', initAirspacePanel),
+  frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
+};
+
 export function initDock() {
   const root = document.getElementById('dock-root');
 
   dock = new DockviewCore.DockviewComponent(root, {
     className: 'dockview-theme-abyss',
     createComponent(options) {
-      switch (options.name) {
-        case 'map':      return createMapPanel();
-        case 'track':    return mountExistingPanel('track-panel', initTrackPanel);
-        case 'settings': return mountExistingPanel('settings-panel', initSettings);
-        case 'airport':  return mountExistingPanel('aprt-panel', initAprtPanel);
-        case 'radars':   return mountExistingPanel('radars-panel', initRadarPanel);
-        case 'radio2':   return mountExistingPanel('radio-panel', initRadioPanel);
-        case 'airspace': return mountExistingPanel('airspace-panel', initAirspacePanel);
-        case 'frequencies': return mountExistingPanel('frequency-panel', initFrequencyPanel);
-        default: throw new Error(`[dock] unknown panel component: ${options.name}`);
-      }
+      const make = Object.hasOwn(PANEL_COMPONENTS, options.name) && PANEL_COMPONENTS[options.name];
+      if (!make) throw new Error(`[dock] unknown panel component: ${options.name}`);
+      return make();
     },
     createTabComponent(options) {
       switch (options.name) {
@@ -749,8 +755,10 @@ function saveDockLayout() {
 function loadDockLayout() {
   try {
     const raw = localStorage.getItem(DOCK_LAYOUT_KEY);
-    if (raw) {
-      dock.fromJSON(JSON.parse(raw));
+    const { layout, dropped } = raw ? pruneDockLayout(JSON.parse(raw), new Set(Object.keys(PANEL_COMPONENTS))) : { layout: null, dropped: [] };
+    if (dropped.length) console.warn(`[dock] the saved layout's ${dropped.join(', ')} no longer exist${dropped.length === 1 ? 's' : ''}: left out`);
+    if (layout) {
+      dock.fromJSON(layout);
       return;
     }
   } catch (err) {
