@@ -195,8 +195,8 @@ Stage 5 is release readiness, stage 6 piece 1b; v2.6.0 ships after both. Before 
 - **Rebuild the release gates** (H236, 3A): the soak on the flight wire, the freeze goldens from the scenario format,
   Playwright (crc-desktop's `e2e/helpers/harness-env.js` still sets `CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH`; point it at a
   missing file or drop it), then every suite. Of Playwright only `airspace-panel.spec.js` has run since the cut (14/14,
-  its two old TAC_C2 tests rewritten on OPS and the route-count assertion dropped, R4 I1); `u-panels-ghost.spec.js`
-  has a new row for the pruned layout (R4 M8) that has not run yet.
+  its two old TAC_C2 tests rewritten on OPS and the route-count assertion dropped, R4 I1) and `u-panels-ghost.spec.js`
+  (7/7, its pruned-layout row pins AIRPORT, which the harness has no airport radar to keep open).
 - Konya LTAZ coordinates are invented (H267): a fixture only, never shipped.
 - sourcedcs-web's test fakes (`test/fpl1801-amend.test.js`, `fpl1801-sot.test.js`) still echo the old SOT text "An
   active flight plan already exists"; harmless (they pass the text through) but stale.
