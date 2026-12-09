@@ -20,13 +20,16 @@
 //                  enderProblem, the hand drop's own rule); then the world feed binds by hand (Task 10's
 //                  `feed.bindByHand`, which owns the hand bindings and Q37's conflicts: a track another flight holds by
 //                  hand is BAD_ARGS "bound to <callsign>", one held by code is taken); trackId null unbinds
-//   flight-view    the hat's Facility's marks (store.view; Q27's holder rule is the store's)
+//   flight-view    the hat's Facility's marks (store.view; Q27's holder rule is the store's), on a flight a hat of the
+//                  session in that Facility sees (session-view.js hatsSeeing: a party, not dismissed); any other id is
+//                  UNKNOWN_SUBJECT, so a session neither marks nor learns of a flight it does not see (end review R3b M2)
 
 const { parseEntry } = require('../../flight/grammar/index.js');
 const { enderProblem } = require('../../flight/engine/end.js');
 const { recordOf } = require('../../flight/engine/world.js');
 const { refuse, isRefusal } = require('../../flight/refusal.js');
 const { VIEW_MARKS } = require('./messages.js');
+const { hatsSeeing } = require('./session-view.js');
 
 const refused = (refusal) => ({ ok: false, refusal });
 const outcomeOf = (out) => (out.ok ? { ok: true, itemId: out.item.id } : refused(out.refusal));
@@ -100,9 +103,15 @@ function bind(env, m, hats) {
   return out === true ? { ok: true } : refused(out);
 }
 
-function view(env, m) {
+function view(env, m, hats) {
+  const facilityId = env.directory.facilityOf(m.hat);
+  const ctx = ctxOf(env);
+  const ours = hats.filter(h => env.directory.facilityOf(h) === facilityId);
+  if (hatsSeeing(ctx.world, m.subjectId, ours, env.store.views(), env.directory, ctx).length === 0) {
+    return refused(refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }));
+  }
   const marks = Object.fromEntries(VIEW_MARKS.filter(k => Object.hasOwn(m, k)).map(k => [k, m[k]]));
-  const out = env.store.view(env.directory.facilityOf(m.hat), m.subjectId, marks);
+  const out = env.store.view(facilityId, m.subjectId, marks);
   return isRefusal(out) ? refused(out) : { ok: true };
 }
 
