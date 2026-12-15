@@ -24,6 +24,8 @@
 // entry's own subject, the flight the controller typed on (H230 refined, STATE-MODEL-PLAN-S2 questions.md Q1: H230 is
 // the tower and owner session's own flight reaching the runway queue). A request the system opens on another subject,
 // such as the release requests a switch to REQUIRED opens for the flights in the queue (effect row 30), is asked.
+// A control offer granted this way does not wait for the check-in (H199 "combined Positions move at once": the aircraft
+// already talks to this controller); a trigger of another kind, such as AIRBORNE, still waits.
 // An answer's subject is its request's. A world event's request is asked as usual: no session entered it.
 // One control offer at a time (ruling M17; 5-4-5, H205): opening a request on a flight's control withdraws every other
 // open or standing-by control request on that flight in the same item, so `FC X` then `FC Y` (or `HO Y`) leaves the
@@ -83,6 +85,13 @@ function selfCoordinated(req, top, world) {
   return req.from === 'system' && req.subjectId === topSubject(top, world);
 }
 
+/** A self-coordinated offer of control without its check-in trigger (H199; see the head). */
+function atOnce(req) {
+  const { kind, args } = req.transition;
+  if (req.fact !== OFFERED_FACT || kind !== 'agree' || args.trigger !== 'CHECK_IN') return req;
+  return { ...req, transition: { kind, args: { ...args, trigger: null } } };
+}
+
 /**
  * Open a request (`spec` = { subjectId, fact | relation, transition, from, to }), granted at once when self-coordinated.
  * @returns {object} the draft | Refusal (the self-granted transition refused)
@@ -94,7 +103,8 @@ function openRequest(draft, spec, env, depth) {
   const ref = { type: 'request', id: req.id };
   const opened = put(withdrawOffers(draft, req), ref, req);
   if (!selfCoordinated(req, env.top, draft.world)) return opened;
-  const answered = answerRequest(req, { hat: req.to, answer: 'grant' });
+  const own = atOnce(req);
+  const answered = answerRequest(own, { hat: req.to, answer: 'grant' });
   if (isRefusal(answered)) throw new Error(`self-coordination: ${JSON.stringify(answered)}`);
   return stepDerived(put(opened, ref, answered.request), { row: SELF, input: answered.apply }, env, depth + 1);
 }

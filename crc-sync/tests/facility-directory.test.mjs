@@ -8,6 +8,9 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { createDirectory } = require('../src/facility/directory.js');
+const { loadFacilities } = require('../src/facility/load.js');
+const { createKeptFacility } = require('../src/efsp/kept-facility.js');
+const { wireTopology } = require('../src/efsp/facility-topology.js');
 const { ROLES } = require('../src/efsp/authority/roles.js');
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures/facility-s2');
@@ -157,4 +160,15 @@ test('Konya: two fields, two towers (the satellite case)', () => {
   assert.deepEqual(d.luawRules('LTAZ/02'), { nightIntersections: ['B'], notVisible: ['C'], departurePointVisible: false });
   assert.equal(d.endGeometry('LTAZ/02').fafNm, 5.2);
   assert.equal(d.endGeometry('LTAG/02'), null, 'an end of another field is not this field\'s');
+});
+
+test('the snapshot topology says each Position\'s sections, whether it may make a strip and where one starts (H281)', () => {
+  const nowhere = path.join(import.meta.dirname, 'no-such-state');
+  const { directory } = loadFacilities({ env: { CRCSYNC_STATE_DIR: nowhere, CRCSYNC_EFSP_FACILITY_DIR: nowhere } });
+  const topology = wireTopology(createKeptFacility({ directory }), directory);
+  const at = Object.fromEntries(topology.flatMap(f => f.positions).map(p => [p.positionId, p]));
+  assert.deepEqual(at.LC.sections, ['outbound', 'inbound', 'transit']);
+  assert.deepEqual(at.PAR.sections, ['inbound']);
+  assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['OPS', 'CD', 'LC', 'AP', 'CTR']);
+  assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', 'CTR']);
 });

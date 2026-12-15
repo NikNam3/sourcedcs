@@ -80,6 +80,20 @@ const ROWS = [
   // transit
   ['DES §6.1: an overflight at AP', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ limit: 'KEMER', destination: 'LTAF' }),
     control: ['HELD', { holder: 'AP' }] } }, 'AP', sec('transit', '00:000000001')],
+  // the pattern
+  ['4-3-3 AIM: a VFR flight in the pattern of the one field the Position works', { f1: { surface: ['AIRBORNE', S()], rules: ['VFR'],
+    pattern: ['IN_PATTERN', { leg: 'DOWNWIND' }], control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('inbound', '01:000000001')],
+  ['3-8-2: after the touch-and-go it stays in the pattern', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], rules: ['VFR'],
+    pattern: ['CLOSED_TRAFFIC'], control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('inbound', '01:000000001')],
+  ['a departure out of the pattern is outbound', { f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], rules: ['VFR'],
+    pattern: ['DEPARTING'], control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('outbound', '05:000000001')],
+  // whoever controls it, or is asked to, sees it whatever the file lists (STATE-MODEL-PLAN-S3 Task 4)
+  ['PLAN-S3 T4: LC holds an overflight and lists no transit: its first section', { f1: { surface: ['AIRBORNE', S()],
+    clearance: cleared({ limit: 'KEMER', destination: 'LTAF' }), control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('outbound', '05:000000001')],
+  ['PLAN-S3 T4: offered to OPS, which lists no inbound', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }),
+    control: ['HELD', { holder: 'AP' }] }, requests: [offerTo('OPS', R_AP_LC)] }, 'OPS', sec('outbound', '05:000000001')],
+  ['PLAN-S3 T4: agreed to OPS', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }),
+    control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'OPS' }, route: R_AP_LC, trigger: 'CHECK_IN' }] } }, 'OPS', sec('outbound', '05:000000001')],
   // not shown
   ['DES §6.1: OPS lists no inbound', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }), control: ['HELD', { holder: 'AP' }] } },
     'OPS', null],

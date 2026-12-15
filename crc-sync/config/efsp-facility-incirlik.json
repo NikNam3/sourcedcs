@@ -7,11 +7,11 @@
     "OPS": ["outbound"],
     "CD": ["outbound"],
     "GC": ["outbound", "inbound"],
-    "LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound"],
+    "LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound", "transit"],
     "AP": ["inbound", "outbound", "transit"],
     "PAR": ["inbound"]
   },
-  "create": ["OPS", "CD"],
+  "create": ["OPS", "CD", "LC", "AP"],
   "fields": {
     "LTAG": {
       "towered": true,

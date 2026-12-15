@@ -83,7 +83,8 @@ function flightWireOnEmptyWorld() {
   return { wire, view };
 }
 
-/** The flight wire's frames (frames.js): an ack (refused and ok with an item, merged), a snapshot, a delta. */
+/** The flight wire's frames (frames.js): an ack (refused and ok with an item, merged), a snapshot, the
+ *  suggestions, a delta. */
 function flightFrameKeys(flight) {
   const frames = require(path.join(FLIGHT_WIRE, 'frames.js'));
   const { deltaBody } = require(path.join(FLIGHT_WIRE, 'view-diff.js'));
@@ -92,6 +93,7 @@ function flightFrameKeys(flight) {
   return {
     'flight-ack': uniq([...Object.keys(refused), ...Object.keys(okWithItem)]),
     'flight-snapshot': keys(flight.wire.snapshotFor({ controllerId: 'wire-surface' })),
+    'flight-suggestions': keys(frames.suggestionsFrame({ clientMutationId: 'c', hat: 'h', subjectId: 's' }, 1, [])),
     'flight-delta': keys(frames.deltaFrame({ seq: 1, epoch: 'e' }, deltaBody(flight.view, flight.view, []))),
   };
 }

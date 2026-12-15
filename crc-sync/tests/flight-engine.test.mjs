@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { engineWorld, engineCtx, entry, relEntry, event, answer, step, refused, onlyOpen, refsOf, factIs } from './helpers/flight-engine-world.mjs';
+import { engineWorld, engineCtx, entry, relEntry, event, answer, step, refused, undoStep, onlyOpen, refsOf, factIs } from './helpers/flight-engine-world.mjs';
 import { INCIRLIK_ROUTES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
@@ -100,6 +100,21 @@ test('self-coordination: a request to another hat of the session is granted when
   assert.equal(reqChange.from, null);
   assert.equal(reqChange.to.state, 'GRANTED');
   assert.equal(fc.item.hat, 'GC');
+});
+
+test('self-coordination: control moves at once, without the check-in; another trigger still waits (H199 "combined Positions move at once")', () => {
+  const ctx = engineCtx();
+  const send = (w, hats, position) => step(w, entry(w, hats, 'f1', 'frequency', 'send', { position, mode: 'CONTACT' }), ctx);
+  const arrival = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] } });
+  const own = send(arrival, ['AP', 'LC'], 'LC');
+  factIs(own.world, 'f1', 'control', 'HELD', { holder: 'LC' });
+  factIs(own.world, 'f1', 'frequency', 'SENT', { position: 'LC' });
+  const undone = undoStep(own.world, own.item, 'AP', ctx);
+  factIs(undone.world, 'f1', 'control', 'HELD', { holder: 'AP' });
+  const asked = send(arrival, 'AP', 'LC');
+  factIs(step(asked.world, answer('LC', onlyOpen(asked.world).id), ctx).world, 'f1', 'control', 'TRANSFER_AGREED', { holder: 'AP', trigger: 'CHECK_IN' });
+  const departure = engineWorld({ f1: { control: ['HELD', { holder: 'LC' }], surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] } });
+  factIs(send(departure, ['LC', 'AP'], 'AP').world, 'f1', 'control', 'TRANSFER_AGREED', { holder: 'LC', trigger: 'AIRBORNE' });
 });
 
 test('self-coordination through the system: one session holding the tower and the release owner asks nobody (DES §11; ADR 0174 SELF)', () => {

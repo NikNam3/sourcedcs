@@ -108,3 +108,12 @@ test('a derived Facility is the one the wire marks `derived` (DES-ROLES §4.3, s
   topo.setFacilityTopology([{ ...entry('OLD', null, undefined, 'O1', 'RANGE') }]);
   assert.equal(topo.isDerivedFacility('OLD'), false, 'only `derived: true` marks one (no guess from displayOrder)');
 });
+
+test('a Position\'s strip sections, whether it may make a strip, and where one starts', () => {
+  topo.setFacilityTopology(shippedTopology());
+  assert.deepEqual(topo.sectionsOf('GC'), ['outbound', 'inbound']);
+  assert.deepEqual(['CD', 'GC', 'LC'].map(p => [topo.mayCreate(p), topo.startsAirborne(p)]), [[true, false], [false, false], [true, true]]);
+  assert.deepEqual([topo.sectionsOf('X'), topo.mayCreate('X'), topo.startsAirborne('X')], [[], false, false]);
+  topo.setFacilityTopology(null);
+  assert.deepEqual(topo.sectionsOf('GC'), []);
+});

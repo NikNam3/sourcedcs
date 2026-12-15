@@ -209,6 +209,15 @@
         "version",
         "views"
       ],
+      "flight-suggestions": [
+        "clientMutationId",
+        "flightSeq",
+        "hat",
+        "subjectId",
+        "type",
+        "version",
+        "words"
+      ],
       "flight-delta": [
         "flightEpoch",
         "flightSeq",

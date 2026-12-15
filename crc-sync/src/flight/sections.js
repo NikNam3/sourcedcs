@@ -11,7 +11,8 @@
 // two-field Facility a Position that works one field places the other field's traffic as transit.
 // In this order (the first that answers):
 //   1. arriving and its arrival field is the Position's: inbound. Arriving: cleared to land, landed, told to continue,
-//      on the way in from a landing (surface `afterLanding`), or on an approach (lateral `approach`, 4-8-1). Checked
+//      on the way in from a landing (surface `afterLanding`), on an approach (lateral `approach`, 4-8-1), or airborne in a
+//      traffic pattern (any pattern state but NONE and DEPARTING; AIM 4-3-3). Checked
 //      before 2 because a landed flight's on-ground end names the field it landed at, which `departureFieldOf` reads.
 //   2. not arriving, world-reads.js `departureFieldOf` is the Position's and the flight is not airborne-and-handed-off from
 //      the Facility (on the ground, or control is held by a Position of the Position's Facility): outbound (the brief).
@@ -32,9 +33,12 @@
 // The arrival field is the first known of: the landing or continue runway end's field (or the hold-short end's after a
 // landing), the unique field of a taxi-in's hold-short ends, the approach's runway end's field, the clearance limit
 // when it is a field (`lookups.towered(limit) !== null`), the clearance destination (the plan's destination as the
-// record holds it, handoff "the destination is filled from the plan").
+// record holds it, handoff "the destination is filled from the plan"), in a pattern the Position's one field (the pattern
+// fact names no field; a Position with several reads none).
 //
-// A section the Position does not list is null (not shown). `{ <section>: { groupBy: 'runwayEnd' } }` groups by
+// A section the Position does not list is null (not shown), unless the Position holds the flight's control, is its agreed
+// receiver or is asked to take it: that one always sees the strip, in the first section it lists (STATE-MODEL-PLAN-S3
+// Task 4: nobody works an aircraft without a strip). `{ <section>: { groupBy: 'runwayEnd' } }` groups by
 // `surface.values.runwayEnd`, else the one end of the `holdShort` list (a taxiing departure, R1 M5), else the null
 // group. sortKey (Q28, `local`) is `<2-digit phase rank>:<9-digit id
 // number>`: outbound PARKED < TAXIING < HOLDING_SHORT < LUAW < CLEARED_FOR_TAKEOFF < AIRBORNE; inbound CLEARED_TO_LAND
@@ -55,14 +59,18 @@ const ORDERS = Object.freeze({
   transit: null,
 });
 
+/** The pattern states of a flight that is coming (back) to land. */
+const IN_PATTERN = Object.freeze(['INBOUND', 'IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC']);
+
 const isText = (x) => typeof x === 'string' && x.length > 0;
 const onGround = (fl) => GROUND.includes(fl.facts.surface.state);
+const inPattern = (fl) => !onGround(fl) && IN_PATTERN.includes(fl.facts.pattern?.state);
 
 /** Arriving (see the head, 1). */
 function arriving(fl) {
   const { state, values: v } = fl.facts.surface;
   return ['CLEARED_TO_LAND', 'LANDED'].includes(state) || (state === 'AIRBORNE' && v.continue === true)
-    || v.afterLanding === true || isText(fl.facts.lateral?.values?.approach?.runwayEnd);
+    || v.afterLanding === true || isText(fl.facts.lateral?.values?.approach?.runwayEnd) || inPattern(fl);
 }
 
 /** The one field `ends` name, or null (none, or several). */
@@ -71,8 +79,8 @@ function oneFieldOf(ends, lookups) {
   return fields.length === 1 ? fields[0] : null;
 }
 
-/** The arrival field (see the head), or null. */
-function arrivalField(fl, lookups) {
+/** The arrival field (see the head), or null; `fields` are the Position's. */
+function arrivalField(fl, lookups, fields) {
   const { state, values: v } = fl.facts.surface;
   const landingEnd = ['CLEARED_TO_LAND', 'LANDED'].includes(state) || (state === 'AIRBORNE' && v.continue === true)
     || v.afterLanding === true ? v.runwayEnd : null;
@@ -85,6 +93,7 @@ function arrivalField(fl, lookups) {
     isText(approachEnd) ? lookups.fieldOf(approachEnd) : null,
     limit,
     clearance.destination,
+    inPattern(fl) && fields.length === 1 ? fields[0] : null,
   ].find(isText) ?? null;
 }
 
@@ -124,7 +133,7 @@ function placement(world, fl, positionId, lookups) {
   const fields = lookups.fieldsOf(positionId);
   const isMine = (f) => isText(f) && fields.includes(f);
   const comingIn = arriving(fl);
-  const arrival = arrivalField(fl, lookups);
+  const arrival = arrivalField(fl, lookups, fields);
   if (comingIn && isMine(arrival)) return 'inbound';
   const departure = comingIn ? null : departureFieldOf(world, fl.id, lookups);
   const flow = routeFlow(world, fl, positionId);
@@ -135,6 +144,13 @@ function placement(world, fl, positionId, lookups) {
   const unread = comingIn ? !isText(arrival) : !isText(departure);
   if (onGround(fl) && fields.length > 0 && unread) return comingIn ? 'inbound' : 'outbound';
   return 'transit';
+}
+
+/** `positionId` works the flight or is asked to: control's holder, its agreed receiver, the addressee of an open offer. */
+function works(world, fl, positionId) {
+  const c = fl.facts.control;
+  return (c.state !== 'NONE' && c.values.holder === positionId) || c.values.receiving?.position === positionId
+    || openOffer(world, fl, 'to', positionId) !== undefined;
 }
 
 /** The list entries of the facility file as `{ name, groupBy }`. */
@@ -171,9 +187,11 @@ function sortKeyOf(section, fl) {
 function sectionOf(world, flightId, positionId, ctx, sections) {
   const fl = typeof flightId === 'string' && Object.hasOwn(world.flights, flightId) ? world.flights[flightId] : null;
   if (!fl || fl.life.state !== 'ACTIVE') return null;
-  const section = placement(world, fl, positionId, ctx.lookups);
-  const entry = entriesOf(sections).find(e => e.name === section);
+  const entries = entriesOf(sections);
+  const placed = placement(world, fl, positionId, ctx.lookups);
+  const entry = entries.find(e => e.name === placed) ?? (works(world, fl, positionId) ? entries[0] : undefined);
   if (!entry) return null;
+  const section = entry.name;
   const group = entry.groupBy === 'runwayEnd' ? groupEndOf(fl) : null;
   return { section, group, sortKey: sortKeyOf(section, fl), dimmed: dimmedAt(world, flightId, positionId, ctx) };
 }

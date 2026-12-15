@@ -4,25 +4,30 @@
 // the wire sends it. There is no seed and no static table: before the first snapshot every question answers empty or
 // null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
 //
-// An entry as kept here is `{ facilityId, displayOrder, derived, positions: [{ positionId, role }] }`. `displayOrder: null`
+// An entry as kept here is `{ facilityId, displayOrder, derived, positions: [{ positionId, role,
+// sections, mayCreate, startsAirborne }] }` (the last three are the strip panel's: crc-sync efsp/facility-topology.js). `displayOrder: null`
 // lists a Facility last and leaves it out of facilityIds(); `derived: true` marks a derived Facility (RANGES: built from
 // the airspace list, never a file), read by isDerivedFacility() (DES-ROLES §4.3, slice 6). The wire also carries each
 // Position's `receives` and the Facility's `consolidation` (crc-sync efsp/facility-topology.js); the Strip HANDOFF, TOFI,
 // feed and approach-button reads of them went with the FLIGHT STRIPS panel (state model stage 2, Task 17).
 
 let _entries = [];
-let _home = new Map(); // positionId -> { facilityId, role }
+let _home = new Map(); // positionId -> its position entry, with its facilityId
 let _received = false; // a snapshot's `facilityTopology` arrived (even an empty one)
 
 const _list = (v) => (Array.isArray(v) ? v : []);
+
+const _position = (p) => ({
+  positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null,
+  sections: _list(p.sections), mayCreate: p.mayCreate === true, startsAirborne: p.startsAirborne === true,
+});
 
 function _entry(raw) {
   return {
     facilityId: raw.facilityId,
     displayOrder: Number.isFinite(raw.displayOrder) ? raw.displayOrder : null,
     derived: raw.derived === true,
-    positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string')
-      .map(p => ({ positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null })),
+    positions: _list(raw.positions).filter(p => p && typeof p.positionId === 'string').map(_position),
   };
 }
 
@@ -40,7 +45,7 @@ export function setFacilityTopology(list) {
   _received = Array.isArray(list);
   _entries = _list(list).filter(e => e && typeof e.facilityId === 'string').map(_entry).sort(_byDisplayOrder);
   _home = new Map();
-  for (const e of _entries) for (const p of e.positions) _home.set(p.positionId, { facilityId: e.facilityId, role: p.role });
+  for (const e of _entries) for (const p of e.positions) _home.set(p.positionId, { ...p, facilityId: e.facilityId });
 }
 
 /** Has a snapshot's `facilityTopology` been received (since the last reset)? */
@@ -77,6 +82,15 @@ export function roleOf(positionId) {
   const h = positionId ? _home.get(positionId) : null;
   return h ? h.role : null;
 }
+
+/** The names of a Position's strip sections, in the order it lists them ([] for one the directory does not name). */
+export function sectionsOf(positionId) { return [...(_home.get(positionId)?.sections ?? [])]; }
+
+/** May this Position make a strip by hand? */
+export function mayCreate(positionId) { return _home.get(positionId)?.mayCreate === true; }
+
+/** Does a strip made at this Position start in the air? */
+export function startsAirborne(positionId) { return _home.get(positionId)?.startsAirborne === true; }
 
 /** The Positions of a Facility with this role, in the Facility's order (a list: several may share one). */
 export function positionsWithRole(facilityId, role) {
