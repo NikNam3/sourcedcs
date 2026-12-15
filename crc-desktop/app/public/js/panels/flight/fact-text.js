@@ -1,0 +1,145 @@
+'use strict';
+
+// A flight's facts as the words a strip shows (STATE-MODEL-PLAN-S3 Task 7; docs/wip/DES-STATE-MODEL.md §6.1). Text only:
+// what a fact means, who may write it and what follows from it is the server's. The words are the ones a controller
+// types (crc-sync src/flight/grammar/), so what stands on the strip is what was entered. The states and values are
+// crc-sync's src/flight/facts/. What is not the normal case and is no field of its own is in strip-marks.js.
+
+const threes = (n) => String(n).padStart(3, '0');
+/** A mission time as `hhmm` (UTC, the in-game Zulu). */
+export const zulu = (ms) => new Date(ms).toISOString().slice(11, 16).replace(':', '');
+/** `LTAG/05` as `05`: the strip's field is the controller's own or stands in the route line. */
+export const endName = (id) => (id ? id.split('/').pop() : '');
+const words = (...parts) => parts.filter(p => p || p === 0).join(' ');
+
+const LANDING = { FULL_STOP: 'L', TOUCH_AND_GO: 'TG', STOP_AND_GO: 'SG', LOW_APPROACH: 'LA', OPTION: 'OPT' };
+
+const SURFACE = {
+  TAXIING: (v) => words('TX', ...(v.taxiRoute ?? []), ...(v.holdShort.length ? ['HS', ...v.holdShort.map(endName)] : [])),
+  HOLDING_SHORT: (v) => words('HS', endName(v.runwayEnd)),
+  LUAW: (v) => words('LUAW', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
+  CLEARED_FOR_TAKEOFF: (v) => words('CTO', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
+  CLEARED_TO_LAND: (v) => words(LANDING[v.landingType], endName(v.runwayEnd), v.restrictedLowApproach && 'R'),
+  AIRBORNE: (v) => (v.continue ? words('CONT', endName(v.runwayEnd)) : ''),
+  LANDED: (v) => words('LND', endName(v.runwayEnd)),
+};
+
+const cleared = (v) => (v.asFiled ? 'CAF' : 'CLR');
+const voidTime = (v) => v.voidAt && `V${zulu(v.voidAt)}`;
+
+const CLEARANCE = {
+  CLEARED: cleared,
+  HOLD_FOR_RELEASE: (v) => words(cleared(v), 'HFR', v.expectedDelay && `${v.expectedDelay}M`),
+  RELEASED: (v) => words(cleared(v), v.releaseAt ? `REL@${zulu(v.releaseAt)}` : 'REL', voidTime(v)),
+  VOID_PASSED: (v) => words(cleared(v), 'VOID', voidTime(v)),
+};
+
+const alt = (v) => (v.alt === null ? '' : threes(v.alt));
+
+const VERTICAL = {
+  ASSIGNED: alt,
+  BLOCK: (v) => `${threes(v.lo)}B${threes(v.hi)}`,
+  CRUISE: (v) => words('CRZ', alt(v)),
+  CLIMB_VIA: (v) => words('CVIA', alt(v)),
+  DESCEND_VIA: (v) => words('DVIA', alt(v)),
+  VFR_ON_TOP: (v) => words('OTP', alt(v)),
+  VFR_CLIMB_DESCENT: (v) => words('VFRC', alt(v)),
+  PILOT_DISCRETION: (v) => words('PD', alt(v)),
+};
+
+const CROSSING = { AT: '', AT_OR_ABOVE: 'A', AT_OR_BELOW: 'B' };
+
+/** When an altitude is to be expected: at a fix, at a time, or minutes after departure. */
+function expectedAt(at) {
+  if (!at) return '';
+  if (at.atFix) return `@${at.atFix}`;
+  return at.atTime ? `@${zulu(at.atTime)}` : `${at.afterDepartureMin}M`;
+}
+
+function verticalText({ state, values: v }) {
+  return words(VERTICAL[state](v), ...v.crossings.map(c => `CR ${c.fix} ${threes(c.alt)}${CROSSING[c.mode]}`),
+    v.expectAlt && words('EXP', threes(v.expectAlt), expectedAt(v.expectAt)));
+}
+
+function speedText({ state, values: v }) {
+  if (state !== 'ASSIGNED') return '';
+  return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}`;
+}
+
+const TURN = { L: 'TL', R: 'TR' };
+
+function headingText(v) {
+  if (v.heading === null || v.heading === 'RH') return v.heading ?? '';
+  return `${TURN[v.instruction?.turn] ?? 'FH'}${threes(v.heading)}`;
+}
+
+function holdText({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
+  return words('H', fix, dir, legNm && `${legNm}NM`, legMin && `${legMin}M`, turns === 'L' && 'L', efc ? `EFC ${zulu(efc)}` : noDelay && 'NDE');
+}
+
+function approachText(a) {
+  const way = a.straightIn ? 'SI' : a.circling ? 'C' : a.sidestep ? 'SS' : '';
+  return words(a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
+}
+
+const LATERAL = {
+  ROUTE: (v) => (v.instruction?.kind === 'direct' ? `DCT ${v.instruction.fix}` : ''),
+  DIRECT: (v) => `DCT ${v.fix}`,
+  VECTORED: headingText,
+  HOLDING: (v) => holdText(v.hold),
+  IN_AREA: (v) => `IN ${v.area}`,
+  APPROACH_CLEARED: (v) => approachText(v.approach),
+  MISSED_APPROACH: (v) => words('MA', endName(v.approach?.runwayEnd)),
+  CLIMB_OUT: (v) => words('CO', v.instruction?.text),
+};
+
+const lateralText = ({ state, values }) => LATERAL[state](values);
+
+const TEXT = {
+  rules: ({ state }) => (state === 'IFR' ? '' : state),
+  surface: ({ state, values }) => SURFACE[state]?.(values) ?? '',
+  clearance: ({ state, values }) => CLEARANCE[state]?.(values) ?? '',
+  vertical: verticalText,
+  speed: speedText,
+  lateral: lateralText,
+};
+
+/** @returns {string} the fact as strip text, '' when there is nothing to say */
+export function factText(fact, record) { return TEXT[fact]?.(record.facts[fact]) ?? ''; }
+
+/** What was said last about where to go, in front of the route. */
+export function instructionText(record) { return lateralText(record.facts.lateral); }
+
+const splitRoute = (text) => (text ?? '').split(/\s+/).filter(w => w && w !== 'DCT');
+
+/** The cleared route's words without the airports: what the flight flies, else what it was cleared, else what it filed. */
+export function routeWords(record) {
+  const flown = record.facts.lateral.values.route;
+  const { route: clearedRoute, destination } = record.facts.clearance.values;
+  if (flown.length) return flown;
+  if (clearedRoute?.length) return clearedRoute;
+  const ends = [record.filed?.departure, record.filed?.destination, destination];
+  return splitRoute(record.filed?.route).filter(w => !ends.includes(w));
+}
+
+/** The route line: from, the way, to. */
+export function routeText(record) {
+  const { destination } = record.facts.clearance.values;
+  return words(record.filed?.departure, record.facts.lateral.values.sid, ...routeWords(record), destination ?? record.filed?.destination);
+}
+
+/**
+ * What the fact said before its last change, for the strip to strike out; null when it said nothing, or when that change
+ * was an undo (the value is back, nothing was replaced).
+ * @param {object[]} items the strip's history, oldest first
+ */
+export function previousText(fact, record, items) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const change = items[i].changes.find(c => c.ref.type === 'fact' && c.ref.subjectId === record.id && c.ref.fact === fact);
+    if (!change) continue;
+    if (items[i].cause?.undo !== undefined || !change.from) return null;
+    const before = TEXT[fact](change.from);
+    return before && before !== factText(fact, record) ? before : null;
+  }
+  return null;
+}
