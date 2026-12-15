@@ -1,0 +1,19 @@
+# Figure B4-3 sheet 1, Subsonic Cruise - Effects of Bank Angle: image only (ruling Q17 of
+# docs/wip/TOLD-STEP2-P1.md). The curves are the level-turn load factor: effective gross weight = GW / cos(bank),
+# drawn from GW 15, 20, 25, 30 and 35 (1000 lb) over bank angle 0 to 60 degrees, the drawn range.
+# src/core/figures/b4-3-bank.ts computes it; the page image is kept for the figure view
+# (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B4-2 (323) and B4-3 sh1 (324)").
+id: B4-3.sh1
+figure: B4-3
+sheet: 1
+dataset: f16c-f110-129
+title: Subsonic Cruise — Effects of Bank Angle
+engine: F110-GE-129
+page_index: 324                 # 0-based
+printed_page: B4-7
+# The title em dash is four spaces in the page text.
+must_contain: ["Figure B4-3. (Sheet 1)", "Subsonic Cruise    Effects of Bank Angle", "BANK ANGLE   DEGREES",
+               "GW   1000 POUNDS"]
+image_clip: [105, 240, 512, 495]
+axes: {}
+panels: []

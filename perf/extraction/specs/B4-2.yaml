@@ -1,0 +1,19 @@
+# Figure B4-2, Fuel Flow Conversion: image only (ruling Q17 of docs/wip/TOLD-STEP2-P1.md). The chart draws two
+# closed formulas: true airspeed from Mach number and ambient temperature (lower panel, Mach 0.3 to 1.0, ambient
+# temperature lines -80 to +60 C), and fuel flow from true airspeed and specific range (upper panel, KTAS 100 to
+# 700, specific range lines 0.01 to 0.35 nm/lb, fuel flow 0 to 16,000 lb/h). src/core/figures/b4-2.ts computes
+# them; the page image is kept for the figure view (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B4-2 (323) and B4-3 sh1
+# (324)").
+id: B4-2
+figure: B4-2
+sheet: null
+dataset: f16c-f110-129
+title: Fuel Flow Conversion
+engine: F110-GE-129
+page_index: 323                 # 0-based
+printed_page: B4-6
+must_contain: ["Fuel Flow Conversion", "Figure B4-2.", "MACH NUMBER", "TRUE AIRSPEED   KNOTS",
+               "FUEL FLOW   1000 POUNDS PER HOUR"]
+image_clip: [60, 84, 550, 700]
+axes: {}
+panels: []

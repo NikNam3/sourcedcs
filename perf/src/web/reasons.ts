@@ -51,6 +51,8 @@ function quantitiesOf(p: Panel): Quantity[] {
       return [p.from, p.to];
     case 'table':
       return p.columns;
+    case 'grid':
+      return [...p.keys, p.value];
   }
 }
 

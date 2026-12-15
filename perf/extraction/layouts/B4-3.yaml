@@ -1,0 +1,49 @@
+# Figure B4-3 sheets 2 to 51 (page indexes 325-374): the subsonic cruise tables, two per page (one on the drag index
+# 400 pages). Geometry from docs/wip/TOLD-STEP2-P1-EVIDENCE.md, "B4-3 sheets 2-51", the same on every page (ruling Q7).
+# Columns: the row label, the twelve gross weight columns (their header printed in header_band; each spec declares its
+# page's header variant), then the temperature factor columns, +20 °C printed before -20 °C. The rules are `l` pieces.
+# The DRAG INDEX = n text is vertical, left of the label column, inside text_clip.
+# Rows, the same in all 91 tables: MIL (fuel flow at Vmin), VMIN, KTAS 180 to 660 by 30, MIL (fuel flow at Vmax),
+# VMAX, then the MAX ENDURANCE and MAX RANGE pairs, each label printed once beside its KTAS and FUEL FLOW rows.
+top:
+  rules: stroked
+  row_band: [168.0, 430.2]
+  header_band: [140.0, 167.5]
+  label_column: label
+  text_clip: [53.8, 168.0, 78.8, 430.2]
+  columns: &columns
+    - { name: label, x: [78.8, 132.3] }
+    - { name: gw1, x: [132.3, 162.2] }
+    - { name: gw2, x: [162.2, 192.2] }
+    - { name: gw3, x: [192.2, 222.0] }
+    - { name: gw4, x: [222.0, 251.8] }
+    - { name: gw5, x: [251.8, 281.7] }
+    - { name: gw6, x: [281.7, 311.5] }
+    - { name: gw7, x: [311.5, 341.3] }
+    - { name: gw8, x: [341.3, 371.7] }
+    - { name: gw9, x: [371.7, 401.5] }
+    - { name: gw10, x: [401.5, 431.4] }
+    - { name: gw11, x: [431.4, 461.2] }
+    - { name: gw12, x: [461.2, 492.4] }
+    - { name: plus20, x: [492.4, 526.5] }
+    - { name: minus20, x: [526.5, 557.1] }
+  rows: &rows
+    - { name: vmin_mil, label: MIL }
+    - { name: vmin, label: VMIN }
+    - { name: ktas, count: 17 }
+    - { name: vmax_mil, label: MIL }
+    - { name: vmax, label: VMAX }
+    - { skip: MAX ENDURANCE }
+    - { name: max_endurance_ktas, label: KTAS }
+    - { name: max_endurance_fuel_flow, label: FUEL FLOW }
+    - { skip: MAX RANGE }
+    - { name: max_range_ktas, label: KTAS }
+    - { name: max_range_fuel_flow, label: FUEL FLOW }
+bottom:
+  rules: stroked
+  row_band: [448.2, 711.4]
+  header_band: [140.0, 167.5]
+  label_column: label
+  text_clip: [54.0, 448.2, 79.0, 711.4]
+  columns: *columns
+  rows: *rows

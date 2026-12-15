@@ -1,0 +1,44 @@
+# Figure B4-5 sheet 1, Best Cruise Altitude for Short Range Mission — Penetration Descent (ruling Q12 of
+# docs/wip/TOLD-STEP2-P1.md). One table of 30 rows: six start-climb gross weights ("20,000" lb, printed on every
+# row) by five total mission ranges (nm). The best cruise altitude (ft) is keyed by those two; each drag index column
+# prints "fuel consumed (lb)/descent range (nm)", split into two grids keyed by those x drag index [0 ... 250 by 50].
+# Rules are filled rectangles (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B4-5"); the DI column headers are checked in
+# header_band (layout extraction/layouts/B4-5.yaml).
+id: B4-5.sh1
+figure: B4-5
+sheet: 1
+dataset: f16c-f110-129
+title: Best Cruise Altitude for Short Range Mission — Penetration Descent
+engine: F110-GE-129
+page_index: 379                 # 0-based
+printed_page: B4-62
+must_contain: ["Figure B4-5. (Sheet 1)", "Best Cruise Altitude for Short Range", "Penetration Descent", "F110-GE-129"]
+image_clip: [40, 50, 572, 730]
+axes: {}
+panels:
+  - id: short_range
+    type: grid_table
+    layout: B4-5.table
+    drop_words: [A, B, D, E, F]   # the sample problem's path letters, printed between rows
+    grids:
+      - id: best_altitude
+        value: {name: best_altitude, unit: ft}
+        rows: body
+        keys:
+          - &gw {name: gross_weight, unit: 1000 lb, values: [20, 24, 28, 32, 36, 40], from: gw, scale: 1000}
+          - &range {name: total_range, unit: nm, values: [50, 100, 150, 200, 250], from: range}
+        column: alt
+      - id: fuel
+        value: {name: fuel, unit: lb}
+        rows: body
+        keys: &dk
+          - *gw
+          - *range
+          - {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 250], columns: [di0, di50, di100, di150, di200, di250]}
+        cell_pair: /
+        part: 1
+        rises_along: drag_index
+      - {id: descent_range, value: {name: descent_range, unit: nm}, rows: body, keys: *dk, cell_pair: /, part: 2}
+sample_problems:   # Part 4 text, index 321
+  - inputs: {gross_weight_lb: 28000, range_nm: 150, drag_index: 200}
+    expected: {best_altitude_ft: 30900, fuel_lb: 1499, descent_range_nm: 17.4}

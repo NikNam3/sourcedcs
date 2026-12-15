@@ -18,3 +18,11 @@
   correct: FIGURE B2-12
   reason: the note names the maximum brake application speed chart, which is B2-12 (as sheets 1 and 2 say); B2-10 is the roll trim chart
   affects: null
+
+- figure: B6-1
+  sheet: 2
+  where: sample problem text (Part 6, page B6-1), descent stopped at 5,000 ft
+  printed: Fuel consumed = 165-33 = 132 pounds
+  correct: Fuel consumed = 164-33 = 131 pounds
+  reason: the same sample gives F = 164 pounds to sea level (ruling Q18 of docs/wip/TOLD-STEP2-P1.md); the difference line starts from 165
+  affects: null

@@ -1,0 +1,85 @@
+# Figure B3-5 sheet 1, MAX AB Climb - Fuel Consumed. Coordinates are PDF points, read from the page drawings and
+# renders (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B3-4 sh1 (314), sh2 (315), B3-5 sh1 (316), sh2 (317)"; ruling
+# Q15 of docs/wip/TOLD-STEP2-P1.md).
+# The pilot enters with initial GW on the top panel, goes right to the solid altitude line (or the dashed combat
+# ceiling line of the drag index), drops the line carried down (`carry`, page x) to the drag index curve, goes
+# left to the AIR TEMPERATURE BASELINE and along the temperature guide lines to the deviation: fuel consumed.
+# SL is the top frame's left edge, not a drawn line: every drag index curve starts there at fuel 0.
+id: B3-5.sh1
+figure: B3-5
+sheet: 1
+dataset: f16c-f110-129
+title: MAX AB Climb - Fuel Consumed
+engine: F110-GE-129
+page_index: 316                 # 0-based
+printed_page: B3-9
+must_contain: ["MAX AB Climb", "Fuel Consumed", "F110-GE-129", "Figure B3-5. (Sheet 1)", "STANDARD DAY",
+               "COMBAT CEILING", "(500 FPM CLIMB", "POTENTIAL)", "CLIMB SCHEDULE", "AIR TEMPERATURE BASELINE"]
+image_clip: [60, 200, 545, 705]
+axes:
+  gross_weight: {unit: 1000 lb, page: y, label_band: [145, 158], range: [210, 420], ticks: [20, 24, 28, 32, 36, 40, 44, 48], title: INITIAL GW, edge: left}
+  carry:        {unit: pt, page: x, unscaled: true}   # the line dropped from the top panel to the drag index curves
+  fuel:         {unit: lb, page: y, label_band: [84, 100], range: [438, 676], ticks: [0, 400, 800, 1200, 1600, 2000, 2400, 2800, 3200], title: FUEL CONSUMED, edge: left}
+  # The "±" glyph sits left of "20" and "10" and shifts their centres off the grid lines (ruling Q15): the tick
+  # lines are declared, each a grid line.
+  temperature_deviation: {unit: "°C", page: x, label_band: [675, 686], range: [100, 170], ticks: [0, 10, 20], tick_lines: {0: 163.56, 10: 135.16, 20: 106.75}, title: AIR TEMP DEVIATION, edge: bottom}
+panels:
+  - id: altitude
+    type: curve_family
+    clip: [163.2, 215.7, 532.6, 415.1]
+    frame: {x: [163.56, 532.23], y: [216.11, 414.65]}  # frame lines dropped; SL is the left edge
+    input: gross_weight
+    output: carry
+    param: {name: altitude, unit: 1000 ft, values: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]}
+    # labels: the point on each line nearest its drawn label, read off a 3x render, in values order
+    labels: [[205.46, 267.15], [232.59, 267.42], [257.75, 269.19], [281.9, 271.44], [305.36, 275.15], [325.43, 284.56], [345.83, 293.1], [366.58, 305.69], [378.02, 328.58], [434.18, 337.1]]
+    order: {output: rises, check_at: [24, 30]}     # the 40, 45 and 50 lines meet at GW 20; the 50 line ends at 32
+    monotonic: rises
+    filter: {join: true, min_chain_pt: 30}         # solid: keeps the chains at least 30 pt long
+  - id: ceiling
+    type: curve_family
+    clip: [163.2, 215.7, 532.6, 415.1]
+    frame: {x: [163.56, 532.23], y: [216.11, 414.65]}
+    input: gross_weight
+    output: carry
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}
+    # labels: the point on each line nearest its drawn label, read off a 3x render, in values order
+    labels: [[500.99, 278.04], [497.18, 253.22], [483.4, 256.0], [463.03, 255.79], [453.02, 256.79], [438.11, 253.9], [427.32, 244.41]]
+    order: {output: falls, check_at: [24, 32, 40]}  # a higher drag index has a lower combat ceiling: further left
+    monotonic: rises
+    filter: {join: true, max_chain_pt: 16, min_span_pt: 30}   # dashed; one dash of the DI 150 line is 15.4 pt long
+  - id: fuel.di
+    type: curve_family
+    clip: [163.3, 442.8, 532.6, 670.4]
+    frame: {x: [163.56, 532.23], y: [443.17, 670.00]}
+    input: carry
+    output: fuel
+    param: {name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}
+    # labels: the point on each curve nearest its drawn label (about 4.5 pt off), read off a 3x render
+    labels: [[407.34, 578.6], [448.79, 549.38], [451.0, 542.88], [448.75, 528.36], [446.21, 509.95], [432.6, 490.15], [413.14, 474.4]]
+    order: {output: rises, check_at: [200, 280]}
+    monotonic: rises
+    filter: {join: true}        # every curve starts at the one origin (161.86, 670.73): join keeps them apart
+  # Every line reaches the baseline, the 3200 lb AIR TEMP DEC line at the frame's top corner. The 2400 lb DEC line
+  # is drawn twice; the extractor keeps a segment drawn twice once.
+  - id: fuel.temp
+    type: guideline_panel
+    clip: [106.4, 442.8, 163.9, 670.4]
+    frame: {x: [106.75, 163.56], y: [443.17, 670.00]}
+    input: temperature_deviation
+    output: fuel
+    baseline: 0
+    families: {inc: {direction: rises, stroke: dashed, max_dash_pt: 16}, dec: {direction: falls, stroke: solid, zero_edge: true}}
+    count: {inc: 8, dec: 8}
+  - id: schedule.airspeed
+    type: declared_grid
+    keys: [{name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}]
+    value: {name: airspeed, unit: KIAS}
+    cells: [590, 580, 580, 565, 550, 515, 480]
+    text: ["590/0.95", "580/0.92", "580/0.90", "565/0.90", "550/0.90", "515/0.88", "480/0.85"]
+  - id: schedule.mach
+    type: declared_grid
+    keys: [{name: drag_index, unit: "", values: [0, 50, 100, 150, 200, 300, 400]}]
+    value: {name: mach, unit: ""}
+    cells: [0.95, 0.92, 0.90, 0.90, 0.90, 0.88, 0.85]
+    text: ["590/0.95", "580/0.92", "580/0.90", "565/0.90", "550/0.90", "515/0.88", "480/0.85"]

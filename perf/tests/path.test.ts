@@ -59,6 +59,8 @@ function exitOf(m: PathMark): number {
       return m.to;
     case 'guideline_panel':
       return m.exit;
+    case 'grid':
+      throw new Error(`grid mark ${m.figure}/${m.panel}: a grid read carries no value across panels`);
   }
 }
 
