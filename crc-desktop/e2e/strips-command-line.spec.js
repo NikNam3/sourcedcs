@@ -23,7 +23,7 @@ test('the line has the keyboard after a click on a strip only, and keeps it thro
   await expect(line).not.toBeFocused();
   await strip(page, 'VIPER11', 'CD').locator('.strip-tab').click();
   await expect(line).toBeFocused();
-  await expect(page.locator('.strips-target')).toHaveText('VIPER11');
+  await expect(page.locator('.strips-target')).toHaveText('VIPER11 CD'); // Delivery covers OPS too, so the line names the hat
   await line.pressSequentially('c');
   const chips = page.locator('.strips-chip');
   await expect(chips.first()).toBeVisible();
