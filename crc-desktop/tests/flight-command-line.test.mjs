@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 
-const { readLine, matchWords, completeWord } = await freshGraph().import('panels/flight/command-line-model.js');
+const { readLine, matchWords, matchLine, completeWord, completeLine } = await freshGraph().import('panels/flight/command-line-model.js');
 
 const strip = (id, hat, callsign, mine = true) => ({ id, hat, callsign, mine, dimmed: !mine });
 const V = strip('f1', 'LC', 'VIPER11');
@@ -83,4 +83,22 @@ test('a word is found by what it means: three letters of it, behind the words th
   assert.deepEqual(texts('appr'), ['MA', 'ILS 05', 'X ILS']);
   assert.deepEqual(texts('mi'), ['MISC'], 'two letters are no meaning');
   assert.deepEqual(texts('issed'), [], 'a word of the meaning from its start');
+});
+
+const PARTS = [{ before: 'L090 ', words: [{ text: '060 S210', open: false }, { text: '060 LTAG', open: false }] },
+  { before: 'L090 060 ', words: [{ text: 'S', open: true }, { text: 'TO 05', open: false }, { text: 'ILS 05', open: false }, { text: 'MA', open: false }] }];
+
+test('behind finished words: what the last action goes on with, then the next one, each chip the whole line (H290)', () => {
+  const lines = (t) => matchLine(t, PARTS).map(w => w.before + w.text);
+  assert.deepEqual(lines('l090  060 '), ['L090 060 S210', 'L090 060 LTAG'], 'nothing of a next action typed: none is offered');
+  assert.deepEqual(lines('L090 060 s'), ['L090 060 S210'], 'the same line is offered once');
+  assert.deepEqual(lines('L090 060 I'), ['L090 060 ILS 05']);
+  assert.deepEqual(lines('L090 060 appr'), ['L090 060 ILS 05', 'L090 060 MA'], 'by its meaning too');
+  assert.deepEqual(lines('R180 060 I'), [], 'words for another line are no words for this one');
+});
+
+test('the last word of a line takes its one ending as a word alone does', () => {
+  assert.equal(completeLine('L090 060 TO', PARTS), 'L090 060 TO 05');
+  assert.equal(completeLine('R180 TO', PARTS), 'R180 TO');
+  assert.equal(completeLine('TO', [{ before: '', words }]), 'TO 05');
 });

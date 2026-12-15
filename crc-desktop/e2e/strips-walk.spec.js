@@ -107,7 +107,7 @@ async function inbound(ctr) {
   const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true });
   await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.sendBind('CTR', i, '11'), [id])).ok).toBe(true);
   // The airspace ahead of it is known: the handoff is offered to the keyboard.
-  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.askWords('CTR', i), [id])).words.map(w => w.text)).toContain('HO AP');
+  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.askWords('CTR', i), [id])).parts[0].words.map(w => w.text)).toContain('HO AP');
 }
 
 /** An inbound the Center gives to approach, and approach to the tower with an approach clearance. */
@@ -140,8 +140,7 @@ test('a go-around goes back to approach', async ({ browser }) => {
   const [ap, lc] = [await sit(browser, ['AP'], 'd-ap'), await sit(browser, ['LC'], 'd-lc')];
   await toTheTower(ctr, ap, lc);
   await lc.type('LD 05');
-  await lc.type('GA');
-  await lc.type('AP');
+  await lc.type('GA 030 L090 AP');
   await ap.take('VIPER11');
   await expect(ap.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
 });

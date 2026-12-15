@@ -736,8 +736,10 @@
    "stopBinding"
   ],
   "panels/flight/command-line-model.js": [
+   "completeLine",
    "completeWord",
    "headOf",
+   "matchLine",
    "matchWords",
    "normal",
    "readLine",
@@ -813,6 +815,7 @@
   ],
   "panels/flight/line-runner.js": [
    "advance",
+   "finishedHere",
    "meaningOf",
    "runLine",
    "stripsOf"
@@ -888,6 +891,8 @@
    "shownRows"
   ],
   "panels/flight/suggestions.js": [
+   "askBehind",
+   "currentParts",
    "currentWords",
    "refreshWords"
   ],

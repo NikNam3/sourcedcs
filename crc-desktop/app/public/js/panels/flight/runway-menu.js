@@ -16,7 +16,7 @@ import { wordNote } from './word-notes.js';
 async function wordsOf(place) {
   const answers = await Promise.all(writersOf(place.id, flightHats()).map(async hat => ({ hat, answer: await askWords(hat, place.id) })));
   const byText = new Map();
-  for (const { hat, answer } of answers) for (const w of answer.words ?? []) if (!byText.has(w.text)) byText.set(w.text, { hat, placeId: place.id, text: w.text });
+  for (const { hat, answer } of answers) for (const w of answer.parts?.[0].words ?? []) if (!byText.has(w.text)) byText.set(w.text, { hat, placeId: place.id, text: w.text });
   return [...byText.values()];
 }
 

@@ -10,7 +10,7 @@ import { fixtureCtx, fixtureLookups } from './helpers/flight-lookups.mjs';
 import { deepFreeze } from './helpers/flight-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { parseEntry, tokensFor, claimsOf, typedName, takesAnyName, GRAMMARS, routerOf, splitAttest, wordsOf, parseWords } = require('../src/flight/grammar/index.js');
+const { parseEntry, tokensFor, claimsOf, typedName, GRAMMARS, routerOf, splitAttest, wordsOf, parseWords } = require('../src/flight/grammar/index.js');
 const { isExtraWord } = require('../src/flight/grammar/words.js');
 const { APPROACH_TYPES } = require('../src/flight/facts/lateral-args.js');
 const LEGS = require('../src/flight/facts/pattern-legs.js');
@@ -100,13 +100,11 @@ test('tokensFor gives a fact\'s token sources (DES §5.7); a fact with no typed 
   assert.throws(() => tokensFor('nope'), /unknown fact/);
 });
 
-test('the names a fact takes: the receivers of a hat as a pattern, any other name is the lateral fact\'s', () => {
+test('the names a fact takes: the receivers of a hat as a pattern', () => {
   const tokens = tokensFor('frequency', ctxOf());
   const last = new RegExp(tokens.at(-1));
   for (const w of ['AP', 'GC', 'PAR', 'ADV']) assert.match(w, last);
   assert.doesNotMatch('KEMER', last);
-  assert.equal(takesAnyName('lateral'), true);
-  assert.equal(takesAnyName('frequency'), false);
 });
 
 function withRequests() {

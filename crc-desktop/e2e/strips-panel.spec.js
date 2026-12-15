@@ -31,10 +31,10 @@ const cut = (page) => page.evaluate(() => {
 test('nothing is cut or overflows at 320, 480 and 900 px', async ({ browser }) => {
   const { page, errors } = await controller(browser, ['CD', 'GC', 'LC', 'AP'], 'strips-all');
   const long = await makeFlight(page, 'CD', 'LONGCALLSIGN12', { type: 'F16C' });
-  await enter(page, 'CD', long, 'C', 'clearance');
-  await enter(page, 'CD', long, '240', 'vertical');
-  await enter(page, 'CD', long, '310', 'vertical');
-  await enter(page, 'CD', long, 'MINFUEL', 'emergency');
+  await enter(page, 'CD', long, 'C');
+  await enter(page, 'CD', long, '240');
+  await enter(page, 'CD', long, '310');
+  await enter(page, 'CD', long, 'MINFUEL');
   for (let i = 1; i <= 6; i++) await makeFlight(page, i % 2 ? 'CD' : 'AP', `VIPER${i}1`, { airborne: i % 2 === 0, rules: i % 3 ? 'IFR' : 'VFR', type: 'F16' });
   await expect(page.locator('.strip')).toHaveCount(7);
   for (const width of [320, 480, 900]) {
@@ -62,7 +62,7 @@ test('one controller\'s handoff is the other\'s blue button; a click takes it', 
   const cd = await controller(browser, ['CD'], 'strips-cd');
   const gc = await controller(browser, ['GC'], 'strips-gc');
   const id = await makeFlight(cd.page, 'CD', 'COLT51');
-  await enter(cd.page, 'CD', id, 'HO GC', 'control');
+  await enter(cd.page, 'CD', id, 'HO GC');
   const ask = strip(gc.page, 'COLT51', 'GC').locator('.strip-request');
   await expect(ask).toHaveText('CD ▸');
   await expect(strip(cd.page, 'COLT51', 'CD').locator('.strip-request')).toHaveCount(0);

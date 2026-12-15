@@ -105,9 +105,31 @@ export function matchWords(typed, words, all = false) {
   return [...(text === headOf(text) && text !== 'X ' ? folded(on) : on), ...meant];
 }
 
+/** The parts of the valid words that stand behind what `text` starts with, each with the rest of `text`. */
+const partsBehind = (text, parts) => parts.filter(p => text.startsWith(p.before)).map(p => ({ ...p, rest: text.slice(p.before.length) }));
+
+/**
+ * matchWords() for a line of several actions: the words that go on from its last action, then those of the next one.
+ * @param {{ before: string, words: object[] }[]} parts the server's (flight-ws.js askWords)
+ * @returns {object[]} the words, each with the text `before` it in the line
+ */
+export function matchLine(typed, parts) {
+  const out = [];
+  for (const { before, rest, words } of partsBehind(normal(typed), parts)) {
+    for (const w of matchWords(rest, words)) if (!out.some(o => o.before + o.text === before + w.text)) out.push({ ...w, before });
+  }
+  return out;
+}
+
 /** A bare word with exactly one closed ending takes it: `TO` holding short of 05 is `TO 05`. What X cancels is always said. */
 export function completeWord(text, words) {
   if (text === 'X' || words.some(w => w.text === text && !w.open)) return text;
   const on = words.filter(w => !w.open && w.text.startsWith(`${text} `));
   return on.length === 1 ? on[0].text : text;
+}
+
+/** completeWord() for the last word of a line of several actions. */
+export function completeLine(text, parts) {
+  const whole = partsBehind(text, parts).map(({ before, rest, words }) => before + completeWord(rest, words));
+  return whole.find(t => t !== text) ?? text;
 }

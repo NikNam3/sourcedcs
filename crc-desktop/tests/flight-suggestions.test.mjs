@@ -17,7 +17,7 @@ test('Enter sends the word on the version read; ok empties the line', async () =
   const p = await ready(['CD']);
   p.type('C'); p.key('Enter'); await tick();
   const sent = p.sent.filter(m => m.type === 'flight-entry');
-  assert.deepEqual(sent.map(m => [m.hat, m.subjectId, m.text, m.basedOnVersion]), [['CD', p.id, 'C', 0]]);
+  assert.deepEqual(sent.map(m => [m.hat, m.subjectId, m.text, m.basedOn.facts.clearance]), [['CD', p.id, 'C', 0]]);
   assert.equal(p.input.value, '');
   assert.equal(p.w.store.world().flights[p.id].facts.clearance.state, 'CLEARED');
 });
@@ -187,7 +187,7 @@ test('the words are asked for at the selection and after a change of that strip;
 });
 
 test('an entry another own hat may make goes in as that hat; one that is somebody else\'s is refused', async () => {
-  for (const [hats, want] of [[['LC', 'GC'], ['LC', 'GC']], [['LC'], ['LC']]]) {
+  for (const [hats, want] of [[['LC', 'GC'], 'GC'], [['LC'], null]]) {
     const p = await stripsPanel(hats, { answering: true, over: { mayCreate: () => true } });
     const id = p.create(p.me, 'LC', 'DUKE1', { rules: 'VFR', airborne: true });
     p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LD 05'));
@@ -195,8 +195,9 @@ test('an entry another own hat may make goes in as that hat; one that is somebod
     p.selection.selectStrip(id, 'LC');
     p.type('PRK'); p.key('Enter');
     await new Promise(r => setTimeout(r, 20));
-    assert.deepEqual(p.sent.filter(m => m.type === 'flight-entry').map(m => m.hat), want);
-    assert.equal(p.text(p.line).includes('GC may'), hats.length === 1);
+    assert.deepEqual(p.sent.filter(m => m.type === 'flight-entry').map(m => m.hat), ['LC'], 'one message: which hat is the server\'s to say');
+    assert.equal(p.w.store.items(id).at(-1).hat, want ?? 'LC');
+    assert.equal(p.text(p.line).includes('GC may'), want === null);
   }
 });
 
@@ -213,4 +214,74 @@ test('a fix typed alone is direct, offered or not; a receiver typed alone is the
   assert.deepEqual([facts().lateral.state, facts().lateral.values.fix], ['DIRECT', 'TARSU']);
   p.type('LC'); p.key('Enter'); await tick();
   assert.equal(p.w.openTo('LC').length, 1);
+});
+
+const airborne = async (opts = {}) => {
+  const p = await stripsPanel(['AP'], { answering: true, over: { mayCreate: () => true }, ...opts });
+  const id = p.create(p.me, 'AP', 'VIPER11', { airborne: true });
+  p.selection.selectStrip(id, 'AP');
+  await tick();
+  return { ...p, id, facts: () => p.w.store.world().flights[id].facts, asked: () => p.sent.filter(m => m.type === 'flight-suggest').map(m => m.text ?? '') };
+};
+
+test('several actions in one line, Enter, one undo (H290)', async () => {
+  const p = await airborne();
+  const content = () => ['lateral', 'vertical', 'speed'].map(f => [p.facts()[f].state, p.facts()[f].values]);
+  const before = content();
+  p.type('l090 060 s210'); p.key('Enter'); await tick();
+  assert.equal(p.line.textContent, '');
+  assert.equal(p.input.value, '');
+  const said = () => [p.facts().lateral.values.heading, p.facts().vertical.values.alt, p.facts().speed.values.kt];
+  assert.deepEqual(said(), [90, 60, 210]);
+  p.key('z', { ctrlKey: true }); await tick();
+  assert.deepEqual(content(), before);
+});
+
+test('a line refused stays whole; the message names the action (H290)', async () => {
+  const p = await airborne();
+  p.type('L090 060 S210 S250'); p.key('Enter'); await tick();
+  assert.equal(p.input.value, 'L090 060 S210 S250');
+  assert.equal(p.line.textContent, 'VIPER11 S250: replaces S210');
+  assert.equal(p.facts().speed.state, 'NONE');
+});
+
+test('a finished word asks for the next ones, once; a chip keeps what is typed in front of it (H290)', async () => {
+  const p = await airborne();
+  const before = p.asked().length;
+  for (const t of ['L', 'L0', 'L090', 'L090 ', 'L090 I', 'L090 IL']) p.type(t);
+  await tick();
+  assert.deepEqual(p.asked().slice(before), ['L090']);
+  assert.ok(p.chips().includes('ILS 05'), p.chips().join());
+  p.key('Tab'); while (p.chipOn() !== 'ILS 05') p.key('ArrowDown');
+  p.key('Enter'); await tick();
+  assert.equal(p.sent.filter(m => m.type === 'flight-entry').at(-1).text, 'L090 ILS 05');
+  assert.equal(p.facts().lateral.state, 'APPROACH_CLEARED');
+});
+
+test('an open chip puts the whole line back; a line for another strip asks nothing here (H290)', async () => {
+  const p = await airborne();
+  p.type('060 V'); await tick();
+  p.key('Tab'); while (p.chipOn() !== 'VIA …') p.key('ArrowDown');
+  p.key('Enter');
+  assert.equal(p.input.value, '060 VIA ');
+  const n = p.asked().length;
+  p.type('V11 060 '); p.type('05 HFR '); await tick();
+  assert.deepEqual(p.asked().slice(n).filter(Boolean), []);
+});
+
+test('the strip changes under a typed line: its words are asked again with the line (H290)', async () => {
+  const p = await airborne();
+  p.type('060 I'); await tick();
+  const n = p.asked().length;
+  p.act(p.me, 'flight-entry', p.w.entry('AP', p.id, 'S210'));
+  await new Promise(r => setTimeout(r, 200));
+  assert.deepEqual(p.asked().slice(n).sort(), ['', '060']);
+});
+
+test('a callsign and several actions from no selection, the last word completed (H290)', async () => {
+  const p = await ready(['CD']);
+  p.selection.clearSelection();
+  p.type('V11 120 C'); p.key('Enter'); for (let i = 0; i < 6; i++) await tick();
+  assert.equal(p.line.textContent, '');
+  assert.equal(p.w.store.world().flights[p.id].facts.clearance.state, 'CLEARED');
 });

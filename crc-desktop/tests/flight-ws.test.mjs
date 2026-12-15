@@ -30,8 +30,8 @@ const beat = (flightSeq, flightEpoch = 'e1') => ({ version: 1, type: 'efsp-heart
 
 test('every sender\'s message passes the server\'s check, with a fresh id each', async () => {
   const { ws, sent } = await load();
-  ws.sendEntry('CD', 'f1', '240', 3);
-  ws.sendEntry('CD', 'LTAG/05', 'REL', null);
+  const read = { facts: { vertical: 3 }, relations: { rel4: 0 } };
+  ws.sendEntry('CD', 'f1', '240', read);
   ws.sendAnswer('CD', 'r1', 'grant', { asOffered: true });
   ws.sendAnswer('CD', 'r1', 'refuse');
   ws.sendUndo('CD', 'f1');
@@ -40,13 +40,14 @@ test('every sender\'s message passes the server\'s check, with a fresh id each',
   ws.sendBind('CD', 'f1', 't7');
   ws.sendView('CD', 'f1', { remarks: 'X' });
   ws.askWords('CD', 'f1');
+  ws.askWords('CD', 'f1', 'L090 060');
   assert.equal(sent.length, 10);
   for (const m of sent) {
     assert.equal(m.version, 1);
     assert.equal(checkMessage(m).refusal, undefined, `${m.type}: ${JSON.stringify(checkMessage(m).refusal)}`);
   }
   assert.equal(new Set(sent.map(m => m.clientMutationId)).size, sent.length);
-  assert.equal('basedOnVersion' in sent[1], false, 'nothing read, nothing claimed');
+  assert.deepEqual(sent[0].basedOn, read);
 });
 
 test('each ack answers its own promise; the valid words come as an answer too', async () => {
@@ -65,7 +66,7 @@ test('each ack answers its own promise; the valid words come as an answer too', 
   answer(sent[2]);
   const got = await words;
   assert.equal(got.ok, true);
-  assert.ok(got.words.some(x => x.text === 'C' || x.open), JSON.stringify(got.words));
+  assert.ok(got.parts[0].words.some(x => x.text === 'C' || x.open), JSON.stringify(got.parts));
   const gone = ws.askWords('CD', 'f99');
   answer(sent[3]);
   assert.equal((await gone).refusal.code, 'UNKNOWN_SUBJECT');
@@ -73,7 +74,7 @@ test('each ack answers its own promise; the valid words come as an answer too', 
 
 test('a dead socket answers at once; a dropped one answers what was open (Review Focus 5)', async () => {
   const { ws, efsp } = await load();
-  const open = ws.sendEntry('CD', 'f1', '240', 3);
+  const open = ws.sendEntry('CD', 'f1', '240', { facts: {}, relations: {} });
   efsp.orphanEfspAcks();
   assert.deepEqual(await open, { ok: false, refusal: { code: 'CONNECTION_LOST' } });
   efsp.setEfspSender('_sendEfsp', () => false);

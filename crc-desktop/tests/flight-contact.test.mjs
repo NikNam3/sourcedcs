@@ -64,7 +64,7 @@ test('a click on a target offered to me accepts it, at the hat it is offered to'
   p.act(tower, 'flight-create', { hat: 'LC', callsign: 'VIPER11', rules: 'IFR', airborne: true });
   const { id } = p.w.flightNamed('VIPER11');
   p.act(tower, 'flight-bind', { hat: 'LC', subjectId: id, trackId: '7' });
-  p.act(tower, 'flight-entry', { hat: 'LC', subjectId: id, text: 'HO AP', fact: 'control', basedOnVersion: p.w.store.world().flights[id].facts.control.version });
+  p.act(tower, 'flight-entry', p.w.entry('LC', id, 'HO AP'));
   p.picture.tracks.set('7', contact('7'));
   assert.deepEqual([p.atc.atcDisplay('7', contact('7')).view.kind, p.atc.atcDisplay('7', contact('7')).view.blinkBlock], ['FDB', true]);
   assert.equal(p.atc.atcTargetClick('7'), 'ACCEPT_HANDOFF');
@@ -78,7 +78,7 @@ test('a refused point-out is UN at the one who asked', async () => {
   const approach = p.w.session('bob', ['AP']);
   const id = p.create(p.me, 'LC', 'VIPER11', airborne);
   p.act(p.me, 'flight-bind', { hat: 'LC', subjectId: id, trackId: '7' });
-  p.act(p.me, 'flight-entry', { hat: 'LC', subjectId: id, text: 'PO AP' });
+  p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'PO AP'));
   const suffix = () => p.atc.atcDisplay('7', contact('7')).view.l1Suffix.map(s => s.text);
   assert.equal(suffix().length, 1);
   p.act(approach, 'flight-answer', { hat: 'AP', requestId: p.w.openTo('AP')[0].id, answer: 'unable' });

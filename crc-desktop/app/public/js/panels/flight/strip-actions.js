@@ -4,7 +4,7 @@
 // Nothing is shown before the answer (H197). Each action answers its ack, for a caller that waits (a popup, the command
 // line). One request button sends once: a second click while the answer is under way does nothing.
 
-import { flightHats, flightPlaces, flightRecord, optionsAt, relationsOf } from './flight-store.js';
+import { flightPlaces, flightRecord, optionsAt, relationsOf } from './flight-store.js';
 import { headOf, normal } from './command-line-model.js';
 import { endName } from './fact-text.js';
 import { refusalWords } from './refusal-words.js';
@@ -13,10 +13,10 @@ import { sendAnswer, sendEntry, sendUndo } from './flight-ws.js';
 
 const _granting = new Set(); // request ids
 
-/** `VIPER11 TO 05: not released` on the panel's line, or the line cleared. */
+/** `VIPER11 TO 05: not released` on the panel's line, of several actions the one refused, or the line cleared. */
 export function showOutcome(subjectId, what, ack) {
   const name = flightRecord(subjectId)?.callsign ?? endName(subjectId);
-  sayOnStripLine(ack.ok ? '' : `${[name, what].filter(Boolean).join(' ')}: ${refusalWords(ack.refusal)}`);
+  sayOnStripLine(ack.ok ? '' : `${[name, ack.refusal.action ?? what].filter(Boolean).join(' ')}: ${refusalWords(ack.refusal)}`);
   return ack;
 }
 
@@ -33,7 +33,7 @@ export function versionsNow(id) {
   const record = flightRecord(id) ?? flightPlaces().find(p => p.id === id);
   return {
     facts: Object.fromEntries(Object.entries(record?.facts ?? {}).map(([fact, f]) => [fact, f.version])),
-    relations: Object.fromEntries(relationsOf(id).map(r => [r.kind, r.version])),
+    relations: Object.fromEntries(relationsOf(id).map(r => [r.id, r.version])),
   };
 }
 
@@ -47,26 +47,14 @@ export function factByToken(id, hat, text) {
   return options.find(o => o.tokens.some(t => new RegExp(t).test(head)))?.fact ?? null;
 }
 
-/** The fact a name writes that the server lists nowhere (a fix typed alone). */
-const factOfNames = (id, hat) => Object.values(optionsAt(id, hat) ?? {}).find(o => o.anyName)?.fact ?? null;
-
 /**
- * A typed entry on a strip or a place; its sender shows what comes of it. When the server names another hat of this
- * controller as the one that may make it (the tower's strip, the taxi that is Ground's, both worked by one person), it
- * is made as that hat.
+ * A typed line on a strip or a place; its sender shows what comes of it.
  * @param {object} [seen] versionsNow() of when the controller read it
- * @param {string|null} [offered] the fact or relation kind the word writes, when the server offered it
  */
-export async function sendTyped(hat, id, text, seen = versionsNow(id), offered = null) {
-  const writes = factByToken(id, hat, text) ?? offered ?? factOfNames(id, hat);
-  const basedOn = seen.facts[writes] ?? seen.relations[writes] ?? null;
-  const ack = await sendEntry(hat, id, text, basedOn);
-  const by = ack.ok || ack.refusal.code !== 'NOT_WRITER' ? null : ack.refusal.by;
-  return by !== hat && flightHats().includes(by) ? sendEntry(by, id, text, basedOn) : ack;
-}
+export const sendTyped = (hat, id, text, seen = versionsNow(id)) => sendEntry(hat, id, text, seen);
 
 /** sendTyped(), the outcome on the panel's line. */
-export const enter = async (hat, id, text, seen, offered) => showOutcome(id, text, await sendTyped(hat, id, text, seen, offered));
+export const enter = async (hat, id, text, seen) => showOutcome(id, text, await sendTyped(hat, id, text, seen));
 
 /** The flight called in on this hat's frequency. */
 export const checkIn = (hat, id) => enter(hat, id, 'CI');

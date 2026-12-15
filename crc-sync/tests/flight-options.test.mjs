@@ -190,8 +190,7 @@ test('diff names only what changed (H197; DES §5.7)', () => {
     shape: 'none' }] } } });
 });
 
-test('the names a strip takes alone: its hat\'s receivers are a token of the frequency, any other name is the lateral fact\'s (H285)', () => {
+test('the names a strip takes alone: its hat\'s receivers are a token of the frequency (H285)', () => {
   const o = opts(authorityWorld({ f1: { control: held('LC') } }), 'f1', 'LC');
   assert.ok(o.frequency.tokens.some(t => new RegExp(t).test('AP')));
-  assert.deepEqual(Object.values(o).filter(d => d.anyName).map(d => d.fact), ['lateral']);
 });

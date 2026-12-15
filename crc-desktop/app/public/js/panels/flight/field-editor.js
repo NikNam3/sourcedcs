@@ -51,10 +51,10 @@ export function openFieldEditor({ id, hat }, fact, anchor) {
   const draw = () => chipBox.replaceChildren(...wordChips(shown(), pick));
 
   async function send(text) {
-    const offered = currentWords().find(w => w.text === text || (w.open && text.startsWith(w.text)));
-    const ack = await sendTyped(hat, id, text, seen, offered?.fact ?? null);
+    const ack = await sendTyped(hat, id, text, seen);
     if (ack.ok) { closePopup(); return; }
-    said.textContent = refusalWords(ack.refusal);
+    const { action } = ack.refusal;
+    said.textContent = `${action ? `${action}: ` : ''}${refusalWords(ack.refusal)}`;
     if (isStale(ack)) seen = versionsNow(id); // the controller was told: Enter again is based on the new value
     entries = ack.refusal.entries?.length ? ack.refusal.entries : null;
     draw();

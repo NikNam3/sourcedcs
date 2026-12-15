@@ -25,8 +25,8 @@ const { statedBy, stands, lossOf } = require('./stands.js');
 function versionOf(parsed, start, world, line) {
   const now = baseOf(parsed, world, line.subjectId);
   if (line.basedOn === null || !isBased(parsed) || now !== baseOf(parsed, start, line.subjectId)) return now;
-  const read = parsed.fact !== undefined ? line.basedOn.facts[parsed.fact] : line.basedOn.relations[parsed.relationId];
-  return read ?? refuse('BAD_ARGS', { detail: `basedOn names no version of ${routedTo(parsed, world)}` });
+  if (parsed.fact === undefined) return line.basedOn.relations[parsed.relationId] ?? refuse('STALE_FACT', { detail: `${routedTo(parsed, world)} is new` });
+  return line.basedOn.facts[parsed.fact] ?? refuse('BAD_ARGS', { detail: `basedOn names no version of ${routedTo(parsed, world)}` });
 }
 
 /** The next action applied as `hat`: `{ words, parsed, hat, before, world, items }`, or `{ refusal, words? }`. */
@@ -71,7 +71,7 @@ function settle(step, standing, line, ctx) {
     const loss = lossOf(s.step, step, s);
     if (loss === 'dropped') standing.splice(standing.indexOf(s), 1);
     if (loss === 'again') now = sayAgain(now, s.step, line, ctx);
-    if (loss === 'refused') return refuse('REPLACES_EARLIER', { detail: `${text(step.words)} replaces ${text(s.step.words)}` });
+    if (loss === 'refused') return refuse('REPLACES_EARLIER', { detail: text(s.step.words) });
     if (isRefusal(now)) return now;
   }
   return now;
@@ -95,7 +95,7 @@ function foldLine(world, line, ctx) {
     const got = act(world, now, rest, attest, line, ctx);
     if (got.refusal) return end(got.refusal, got.words ?? headOf(got.refusal, rest));
     const step = settle(got, standing, line, ctx);
-    if (isRefusal(step)) return end(step);
+    if (isRefusal(step)) return end(step, got.words);
     steps.push(step);
     for (const said of statedBy(step, line.subjectId)) {
       if (!standing.some(s => s.fact === said.fact && s.key === said.key && s.value === said.value)) standing.push({ ...said, step });

@@ -7,7 +7,7 @@
 //        fact   the fact (or relation kind) it writes
 //   suggestLine(world, subjectId, hat, sessionHats, ctx, text) -> [{ before, words }]
 //        behind `text`, the finished words of a line (H290): how its last action goes on (`before` is the text in front
-//        of that action) and what may come next (`before` is the whole text). Nothing finished: one part, `before` ''
+//        of that action) and what may come next (`before` is the text of all its actions, '' for none)
 //   dryRun(world, subjectId, hat, sessionHats, text, ctx, { anyHat }) -> { fact, changes, last } | a refusal
 //        the line through the grammar and the engine on `world`, its result thrown away; of its last action the `fact`, its
 //        words (`last`) and `changes`, false when it would set what already stands. `anyHat` as in line/fold.js
@@ -79,19 +79,17 @@ function suggestFor(world, subjectId, hat, sessionHats, ctx) {
 /** See the head of this file. */
 function suggestLine(world, subjectId, hat, sessionHats, ctx, text) {
   const { words, attest } = splitAttest(wordsOf(text), ctx);
-  if (words.length === 0) return [{ before: '', words: suggestFor(world, subjectId, hat, sessionHats, ctx) }];
   if (attest) return [];
   const { steps, rest } = dryFold(world, subjectId, hat, sessionHats, text, ctx, true);
   const part = (at, count) => {
-    const before = `${words.slice(0, count).join(' ')} `;
+    const before = words.slice(0, count).map(w => `${w} `).join('');
     return { before, words: wordsAt(at, subjectId, hat, sessionHats, ctx,
       (t) => dryRun(world, subjectId, hat, sessionHats, before + t, ctx, { anyHat: true })) };
   };
   const done = words.length - rest.length;
-  const parts = [];
-  if (steps.length > 1 && rest.length === 0) parts.push(part(steps.at(-1).before, done - steps.at(-1).words.length));
-  if (steps.length > 0) parts.push(part(steps.at(-1).world, done));
-  return parts;
+  const last = steps.at(-1);
+  const next = part(last?.world ?? world, done);
+  return last && rest.length === 0 ? [part(last.before, done - last.words.length), next] : [next];
 }
 
 module.exports = { suggestFor, suggestLine, dryRun };

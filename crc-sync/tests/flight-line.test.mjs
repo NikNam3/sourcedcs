@@ -82,12 +82,12 @@ test('all or nothing: the refusal names the action, the world it was given is as
 });
 
 test('no action wipes out an earlier one of the line', () => {
-  for (const [text, detail] of [['S210 S250', 'S250 replaces S210'], ['S210 X S', 'X S replaces S210'], ['ILS 05 L090', 'L090 replaces ILS 05'],
+  for (const [text, said] of [['S210 S250', 'S250 replaces S210'], ['S210 X S', 'X S replaces S210'], ['ILS 05 L090', 'L090 replaces ILS 05'],
     ['KEMER L090', 'L090 replaces KEMER'], ['L090 KEMER', 'KEMER replaces L090'], ['060 S210 240', '240 replaces 060'],
     ['L090 060 240', '240 replaces L090 060'], ['060 SID', 'SID replaces 060'], ['120 @KEMER 100 @KEMER', '100 @KEMER replaces 120 @KEMER'],
     ['E 240 E 300', 'E 300 replaces E 240']]) {
     const got = enter(held('AP'), ['AP'], text);
-    assert.deepStrictEqual([got.refusal, got.detail, got.action], ['REPLACES_EARLIER', detail, undefined], `${text}: ${JSON.stringify(got)}`);
+    assert.deepStrictEqual([got.refusal, `${got.action} replaces ${got.detail}`], ['REPLACES_EARLIER', said], `${text}: ${JSON.stringify(got)}`);
   }
   const at060 = held('AP', { vertical: ['ASSIGNED', { alt: 60 }, 4] });
   assert.equal(enter(at060, ['AP'], '060 240').refusal, 'REPLACES_EARLIER', 'also when the first said what stands');
@@ -98,6 +98,17 @@ test('no action wipes out an earlier one of the line', () => {
 test('what leads to the later instruction is no contradiction (5-9-1, 5-9-4, 4-8-1, 4-6-1, 4-8-12)', () => {
   for (const text of ['L090 ILS 05 030 S180 LC', 'RH ILS 05', 'KEMER ILS 05', 'KEMER H KEMER N NDE', 'ILS 05 CO RWY HDG 030', 'VIA KEMER TARSU L090',
     '060 E 240', '120 @KEMER 100 @TARSU']) ok(held('AP'), ['AP'], text);
+});
+
+test('what follows from an action is not said by it: the controller may say otherwise behind it', () => {
+  const ILS05 = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+  const final = held('LC', { lateral: ['APPROACH_CLEARED', { approach: ILS05 }] });
+  const around = f1(ok(final, ['LC'], 'GA 030 L090 AP'));   // a missed approach unless told otherwise (3-8-1, 4-8-9)
+  assert.deepStrictEqual([around.pattern.state, around.lateral.values.heading, around.vertical.values.alt], ['GO_AROUND', 90, 30]);
+  const at240 = held('AP', { vertical: ['ASSIGNED', { alt: 240 }, 4] });
+  assert.equal(f1(ok(at240, ['AP'], 'E 240 10M 060')).vertical.values.alt, 60, 'E 240 did not assign the 240 that stands');
+  const crossing = ok(held('AP'), ['AP'], '120 @KEMER').world;
+  assert.equal(f1(ok(crossing, ['AP'], '120 @KEMER 060')).vertical.values.crossings.length, 1, 'said again as it stands, still said');
 });
 
 test('said in one line is said together: crossing and altitude in either order, a speed with an approach (4-5-7, 5-7-1 e)', () => {
@@ -129,6 +140,10 @@ test('stale: an action is based on what the controller read, or on what the line
   ok(changed, ['AP'], 'L090 060 120 @KEMER', { basedOn: read });
   const lost = enter(held('AP'), ['AP'], '060', { basedOn: { facts: {}, relations: {} } });
   assert.deepStrictEqual([lost.refusal, lost.detail], ['BAD_ARGS', 'basedOn names no version of vertical']);
+  const apart = held('AP');
+  apart.relations.rel1 = { id: 'rel1', kind: 'marsa', state: 'RECORDED', version: 0, values: {},
+    parties: ['f1', 'f2'].map((flightId, i) => ({ role: 'participant', flightId, order: i + 1 })) };
+  assert.equal(enter(apart, ['AP'], 'X MARSA', { basedOn: read }).refusal, 'STALE_FACT', 'a relation made since is a change not read');
 });
 
 test('each action is made as the own hat that may; alone, only when asked to', () => {

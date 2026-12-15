@@ -18,6 +18,7 @@ const WORDS = {
   UNKNOWN_KIND: always('not an entry here'),
   BAD_TRANSITION: always('not possible in its present state'),
   BAD_ARGS: naming('not valid'),
+  REPLACES_EARLIER: (r) => `replaces ${r.detail ?? 'an earlier one'}`,
   NOT_WRITER: (r) => (who(r) ? `${who(r)} may, not you` : 'not yours to write'),
   NOBODY_HOLDS_CONTROL: always('nobody holds control'),
   OFFERED_ACCEPT_FIRST: (r) => (who(r) ? `offered by ${who(r)}, not accepted yet` : 'offered, not accepted yet'),

@@ -60,11 +60,11 @@ test('the header: every hat the server covers, the runways, amber only for a req
   const chip = (end) => p.all().find(e => e.dataset.runwayEnd === end);
   assert.equal(chip('LTAG/05').textContent, '05');
   assert.equal(chip('LTAG/05').className.includes('attn'), false);
-  p.act(p.me, 'flight-entry', { hat: 'AP', subjectId: 'LTAG/05', text: 'HFR', basedOnVersion: 0 });
+  p.act(p.me, 'flight-entry', p.w.entry('AP', 'LTAG/05', 'HFR'));
   assert.equal(chip('LTAG/05').textContent, '05 HFR');
   assert.ok(chip('LTAG/05').className.includes('attn'));
   assert.equal(chip('LTAG/23').className.includes('attn'), false);
-  p.act(p.me, 'flight-entry', { hat: 'LC', subjectId: 'LTAG/05-23', text: 'CLSD', basedOnVersion: 0 });
+  p.act(p.me, 'flight-entry', p.w.entry('LC', 'LTAG/05-23', 'CLSD'));
   assert.equal(chip('LTAG/23').textContent, '23 CLSD');
   assert.ok(chip('LTAG/23').className.includes('attn'));
 });

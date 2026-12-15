@@ -30,9 +30,9 @@ async function makeFlight(page, hat, callsign, { rules = 'IFR', airborne = false
   return id();
 }
 
-/** A typed entry over the wire, on the fact as it is now. */
-async function enter(page, hat, id, text, fact) {
-  const ack = await page.evaluate(([h, i, t, f]) => crc.flightWs.sendEntry(h, i, t, f ? crc.flights.flightRecord(i).facts[f].version : null), [hat, id, text, fact]);
+/** A typed line over the wire, on the flight as it is now. */
+async function enter(page, hat, id, text) {
+  const ack = await page.evaluate(([h, i, t]) => crc.stripActions.sendTyped(h, i, t), [hat, id, text]);
   if (!ack.ok) throw new Error(`${hat} ${text}: ${JSON.stringify(ack.refusal)}`);
 }
 

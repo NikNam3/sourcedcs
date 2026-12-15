@@ -4,14 +4,14 @@
 // the place, and says what the line shows next. command-line-view.js has the field and the keys; the meaning is
 // command-line-model.js's.
 
-import { completeWord, readLine } from './command-line-model.js';
+import { completeLine, normal, readLine } from './command-line-model.js';
 import { flightHats, flightRecord, openRequestsFor, optionsAt } from './flight-store.js';
 import { runwayEnds, writersOf } from './head-view.js';
 import { selectStrip, selectedStrip } from './selection.js';
 import { checkIn, enter, factByToken, grantRequest, isStale } from './strip-actions.js';
 import { sayOnStripLine } from './strip-line.js';
 import { sentHere } from './strip-marks.js';
-import { currentWords, refreshWords } from './suggestions.js';
+import { askBehind, currentParts, currentWords, refreshWords } from './suggestions.js';
 
 const tokensOf = (id, hat) => Object.values(optionsAt(id, hat) ?? {}).flatMap(o => o.tokens ?? []);
 
@@ -38,6 +38,17 @@ export function meaningOf(text, rows) {
     tokens: at ? tokensOf(at.id, at.hat) : [], runways: runwaysNow() });
 }
 
+/** The words of `text` that end in a space, as the server reads them. */
+const finished = (text) => text.slice(0, text.lastIndexOf(' ') + 1).trim();
+
+/** The finished words of a typed line when it is one for the selected strip, else ''. */
+export function finishedHere(typed, rows) {
+  const text = normal(typed);
+  if (!finished(text)) return '';
+  const { kind, text: said } = meaningOf(text, rows);
+  return kind === 'entry' && said === text.trim() ? finished(text) : '';
+}
+
 /** An entry on a place by the hat that may make it; when none may, the server says who does. */
 function enterOnPlace(placeId, text) {
   const hats = flightHats();
@@ -48,11 +59,8 @@ function enterOnPlace(placeId, text) {
 async function enterOnStrip(strip, text, seen) {
   const at = selectedStrip();
   const here = at?.id === strip.id && at.hat === strip.hat;
-  if (!here) { selectStrip(strip.id, strip.hat); await refreshWords(); }
-  const words = currentWords();
-  const whole = completeWord(text, words);
-  const offered = words.find(w => w.text === whole || (w.open && whole.startsWith(w.text)));
-  return enter(strip.hat, strip.id, whole, here && seen ? seen : undefined, offered?.fact ?? null);
+  if (!here) { selectStrip(strip.id, strip.hat); await refreshWords(); await askBehind(finished(text)); }
+  return enter(strip.hat, strip.id, completeLine(text, currentParts()), here && seen ? seen : undefined);
 }
 
 /**

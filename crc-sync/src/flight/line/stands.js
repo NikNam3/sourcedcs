@@ -1,8 +1,9 @@
 'use strict';
 
 // Whether every action of a line still stands after the next one (docs/wip/STRIP-LINE.md rules 5 and 6, H290). An action
-// states the instructions it wrote: the values below of the flight's facts that it changed to something or said again as
-// they were, and the handoff it offered. When a later action takes one away
+// states the values below of the fact it is about that it changed, or said again as they stand; of any other fact only what
+// its arguments name (the altitude of `L090 060`), since what merely follows from it (a go-around's missed approach) the
+// controller may say otherwise; and the handoff it offered. When a later action takes one away
 //   it is dropped     where the earlier instruction only leads to the later one (LEADS_TO)
 //   it is said again  a crossing a new altitude cancelled (4-5-7, against 4-3-2 e) and a speed an approach or a via
 //                     clearance cancelled (5-7-1 e "unless restated"): said in one line, both are meant
@@ -38,19 +39,24 @@ const isEmpty = (x) => x === null || x === undefined || (Array.isArray(x) && x.l
 const valueOf = (fact, key) => (key === 'state' ? fact.state : fact.values[key]);
 const factsOf = (world, id) => world.flights[id]?.facts ?? {};
 
+/** The single values of a fact's instructions, the crossings each for itself. */
+const valuesOf = (fact, keys) => keys.flatMap(key => [valueOf(fact, key)].flatMap(v => (key === 'crossings' ? v : [v]))
+  .filter(v => !isEmpty(v)).map(value => ({ key, value })));
+
+/** Whether the typed arguments have the value itself. */
+const isNamed = (args, { key, value }) => (key === 'crossings' ? value.fix === args.fix && value.alt === args.alt : sameValues(args[key], value));
+
 /** See the head of this file. */
 function statedBy({ parsed, before, world }, subjectId) {
   const [was, now] = [factsOf(before, subjectId), factsOf(world, subjectId)];
   const said = offersOf({ before, world }, subjectId).map(r => ({ fact: null, key: 'offer', value: r.id }));
   for (const [fact, keys] of Object.entries(INSTRUCTIONS)) {
     if (!now[fact] || now[fact] === was[fact]) continue;
-    for (const key of keys) {
-      const value = valueOf(now[fact], key);
-      const named = parsed.fact === fact && sameValues(parsed.args?.[key], value);
-      if (isEmpty(value) || (!named && sameValues(value, valueOf(was[fact], key)))) continue;
-      if (key !== 'crossings') said.push({ fact, key, value });
-      else said.push(...value.filter(c => !was[fact].values.crossings.some(o => sameValues(o, c))).map(c => ({ fact, key, value: c })));
-    }
+    const old = valuesOf(was[fact], keys);
+    const values = valuesOf(now[fact], keys);
+    const named = values.filter(v => isNamed(parsed.args ?? {}, v));
+    const changed = parsed.fact === fact ? values.filter(v => !old.some(o => o.key === v.key && sameValues(o.value, v.value))) : [];
+    said.push(...(changed.length > 0 ? changed : named).map(v => ({ fact, ...v })));
   }
   return said;
 }

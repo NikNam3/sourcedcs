@@ -46,6 +46,17 @@ test('the line has the keyboard after a click on a strip only, and keeps it thro
   expect(errors()).toEqual([]);
 });
 
+test('a panel that opens by itself (radar coverage changed) leaves the keyboard where it was', async ({ browser }) => {
+  const { page, line } = await controller(browser, ['CD'], 'line-cd3');
+  await line.focus();
+  await line.pressSequentially('v11');
+  await page.keyboard.press('ArrowLeft');
+  await page.evaluate(() => crc.dock.toggleDockPanel('settings', true, { preserveFocus: true }));
+  await expect(line).toBeFocused();
+  await page.keyboard.type('x');
+  await expect(line).toHaveValue('v1x1');
+});
+
 test('clearance, handoff and check-in by keyboard between two controllers', async ({ browser }) => {
   const cd = await controller(browser, ['CD'], 'line-cd2');
   const gc = await controller(browser, ['GC'], 'line-gc2');
@@ -69,4 +80,31 @@ test('clearance, handoff and check-in by keyboard between two controllers', asyn
   await expect(at.locator('.strip-checkin')).toHaveCount(0);
   await expect(at.locator('.strip-bar')).toHaveClass(/is-mine/);
   expect([...cd.errors(), ...gc.errors()]).toEqual([]);
+});
+
+test('several actions in one line: words offered behind it, a refusal names one, one undo takes all back (H290)', async ({ browser }) => {
+  const { page, line, said, errors } = await controller(browser, ['AP'], 'line-ap');
+  await makeFlight(page, 'AP', 'HAWK31', { airborne: true });
+  const at = strip(page, 'HAWK31', 'AP');
+  const field = (fact) => at.locator(`[data-fact="${fact}"]`);
+  await at.locator('.strip-tab').click();
+  const before = await Promise.all(['lateral', 'vertical', 'speed'].map(f => field(f).textContent()));
+  await line.pressSequentially('l090 060 s210 s250');
+  await page.keyboard.press('Enter');
+  await expect(said).toHaveText('HAWK31 S250: replaces S210');
+  await expect(line).toHaveValue('l090 060 s210 s250');
+  expect(await field('vertical').textContent(), 'nothing of it is entered').toBe(before[1]);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
+  await line.pressSequentially('i');
+  await expect(page.locator('.strips-chip').filter({ hasText: /^ILS/ }).first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('line-chips.png') });
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Enter');
+  await expect(line).toHaveValue('');
+  await expect(field('vertical')).toContainText('060');
+  await expect(field('speed')).toContainText('210');
+  await expect(field('lateral')).toContainText('090');
+  await page.keyboard.press('Control+z');
+  for (const [i, f] of ['lateral', 'vertical', 'speed'].entries()) await expect(field(f)).toHaveText(before[i]);
+  expect(errors()).toEqual([]);
 });

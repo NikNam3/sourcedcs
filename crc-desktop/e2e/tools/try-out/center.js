@@ -35,15 +35,15 @@ async function startCenter(base) {
   }
 
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  const wordsFor = async (subjectId) => ((await ask('flight-suggest', { subjectId })).words ?? []).map(w => w.text);
+  const wordsFor = async (subjectId) => ((await ask('flight-suggest', { subjectId })).parts?.[0].words ?? []).map(w => w.text);
 
-  /** A typed entry on the fact as it is now; done when the change is back. */
+  /** A typed line on the flight as it is now; done when the change of `fact` is back. */
   async function enter(callsign, text, fact) {
     const { id, facts } = records.get(callsign);
-    const basedOnVersion = facts[fact].version;
-    const ack = await ask('flight-entry', { subjectId: id, text, basedOnVersion });
+    const read = Object.fromEntries(Object.entries(facts).map(([name, f]) => [name, f.version]));
+    const ack = await ask('flight-entry', { subjectId: id, text, basedOn: { facts: read, relations: {} } });
     if (!ack.ok) { console.error(`Center: ${callsign} ${text}: ${JSON.stringify(ack.refusal)}`); return; }
-    while (records.get(callsign).facts[fact].version === basedOnVersion) await pause(50);
+    while (records.get(callsign).facts[fact].version === read[fact]) await pause(50);
   }
 
   /** Accepts an offer, then takes the call-in. */

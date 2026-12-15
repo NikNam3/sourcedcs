@@ -155,19 +155,13 @@ function routerOf(modules, factNames = []) {
     throw new Error(`tokensFor: unknown fact ${fact}`);
   }
 
-  /** Whether a name no token and no list holds is this fact's: there are too many fixes to list. */
-  function takesAnyName(fact) {
-    const names = grammarOfFact(fact)?.names;
-    return names !== undefined && names.listed === undefined;
-  }
-
   /** How `word`, a name `fact` knows, is typed: alone, or behind its verb where alone it means something else too. */
   function typedName(word, fact, ctx) {
     const named = naming(word, ctx);
     return named.length === 1 && named[0].fact === fact ? word : `${grammarOfFact(fact).names.verb} ${word}`;
   }
 
-  return { parseEntry, parseWords, tokensFor, takesAnyName, typedName, claimsOf,
+  return { parseEntry, parseWords, tokensFor, typedName, claimsOf,
     GRAMMARS: Object.freeze(grammars.map(({ name, place, tokens }) => Object.freeze({ name, place, tokens }))) };
 }
 

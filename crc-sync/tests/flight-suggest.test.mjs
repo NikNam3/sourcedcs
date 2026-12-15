@@ -122,7 +122,7 @@ test('behind finished words: how the last action goes on, and what may come next
   const parts = (text, hat = 'AP') => Object.fromEntries(suggestLine(deepFreeze(w), 'f1', hat, [hat], engineCtx({ ...FILED, ...TRACKED }), text)
     .map(p => [p.before, texts(p.words)]));
   const all = parts('l090  060 ');
-  assert.deepEqual(Object.keys(all), ['L090 060 ']);
+  assert.deepEqual(Object.keys(all), ['', 'L090 060 ']);
   for (const want of ['S', 'ILS 05', 'LC', 'E ']) assert.ok(all['L090 060 '].includes(want), `${want} in ${all['L090 060 '].join(', ')}`);
   for (const no of ['L', 'H', 'RH', 'KEMER', 'C', 'PD ']) assert.ok(!all['L090 060 '].includes(no), `${no}: it would replace what is typed`);
   const two = parts('L090 ILS');
@@ -132,7 +132,11 @@ test('behind finished words: how the last action goes on, and what may come next
   const tower = engineWorld({ f1: { ...held('LC'), surface: ['AIRBORNE'] } });
   assert.deepEqual(suggestLine(deepFreeze(tower), 'f1', 'LC', ['LC'], engineCtx({ ...FILED, ...TRACKED }), 'DOWNWIND R KEMER').at(-1),
     { before: 'DOWNWIND R KEMER ', words: [] }, 'free text takes everything');
-  assert.deepEqual(parts('FOO'), {});
+  const cd = engineWorld({ f1: held('CD') });
+  const first = suggestLine(deepFreeze(cd), 'f1', 'CD', ['CD'], engineCtx(FILED), 'C');
+  assert.deepEqual(first.map(p => p.before), ['', 'C ']);
+  assert.ok(texts(first[0].words).includes('C VIA '), 'the first action goes on too');
+  assert.deepEqual(suggestLine(deepFreeze(cd), 'f1', 'CD', ['CD'], engineCtx(FILED), 'HO').map(p => [p.before, texts(p.words).includes('HO GC')]), [['', true]]);
   assert.deepEqual(parts('060 CW LC'), {}, 'nothing comes behind CW');
   assert.deepEqual(Object.keys(parts('')), ['']);
 });

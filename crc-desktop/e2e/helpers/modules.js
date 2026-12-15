@@ -39,7 +39,8 @@ const MODULES = {
   trackPanel: '/js/panels/track-panel.js', // crc.trackPanel.showTrackPanel
   magnetic: '/js/magnetic.js', // crc.magnetic.applyTheaterFacts
   flights: '/js/panels/flight/flight-store.js', // crc.flights.flightRecords
-  flightWs: '/js/panels/flight/flight-ws.js', // crc.flightWs.sendCreate, sendEntry
+  flightWs: '/js/panels/flight/flight-ws.js', // crc.flightWs.sendCreate, sendEnd
+  stripActions: '/js/panels/flight/strip-actions.js', // crc.stripActions.sendTyped
   selection: '/js/panels/flight/selection.js', // crc.selection.selectedStrip
   topology: '/js/panels/efsp/facility-topology.js', // crc.topology.allFacilityIds
 };

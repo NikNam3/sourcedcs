@@ -2,7 +2,7 @@
 
 // What this client sends on the flight wire, and the answers (STATE-MODEL-PLAN-S3 Task 6; crc-sync
 // src/flight-runtime/wire/messages.js names every message). Each sender answers a promise of its flight-ack,
-//   { ok: true, itemId? } | { ok: false, refusal: { code, detail?, by?, candidates?, entries? } }
+//   { ok: true, itemId? } | { ok: false, refusal: { code, detail?, by?, candidates?, entries?, action? } }
 // and never rejects: a dead socket answers NOT_CONNECTED at once, a dropped one CONNECTION_LOST. Nothing is shown before
 // the server answered, and nothing is sent again by itself: the controller still has the typed text.
 //
@@ -30,12 +30,12 @@ function request(type, hat, body) {
 }
 
 /**
- * A typed entry on a strip or a place.
- * @param {number|null} basedOnVersion the version of the fact the text writes, as the controller read it; null when the
- *   text writes none (a relation, a release switch)
+ * A typed line on a strip or a place, one action or several.
+ * @param {{ facts: Object<string, number>, relations: Object<string, number> }} basedOn every version on it as the
+ *   controller read it, facts by name, relations by id: what the text writes is the server's to say
  */
-export function sendEntry(hat, subjectId, text, basedOnVersion) {
-  return request('flight-entry', hat, { subjectId, text, ...(basedOnVersion === null ? {} : { basedOnVersion }) });
+export function sendEntry(hat, subjectId, text, basedOn) {
+  return request('flight-entry', hat, { subjectId, text, basedOn });
 }
 
 /** @param {string} answer the request's `grant`, `grantWithRestrictions`, `standBy`, `unable` or `withdraw` */
@@ -56,8 +56,11 @@ export function sendBind(hat, subjectId, trackId) { return request('flight-bind'
 /** @param {{ order?: number, colour?: string, remarks?: string, dismissed?: boolean }} marks the hat's Facility's own */
 export function sendView(hat, subjectId, marks) { return request('flight-view', hat, { subjectId, ...marks }); }
 
-/** The words valid now for this hat: `{ ok: true, hat, subjectId, flightSeq, words: [{ text, open, fact }] }`, or a refusal. */
-export function askWords(hat, subjectId) { return request('flight-suggest', hat, { subjectId }); }
+/**
+ * The words valid now for this hat behind `text`, the finished words of a line: `{ ok: true, hat, subjectId, flightSeq,
+ * parts: [{ before, words: [{ text, open, fact }] }] }`, each part's words behind its text `before`; or a refusal.
+ */
+export function askWords(hat, subjectId, text = '') { return request('flight-suggest', hat, { subjectId, ...(text ? { text } : {}) }); }
 
 /** flight-messages.js: an ack, or the words frame, which is the flight-suggest's answer. */
 export function settleFlightAnswer(frame) { settleEfspAck({ ok: true, ...frame }); }

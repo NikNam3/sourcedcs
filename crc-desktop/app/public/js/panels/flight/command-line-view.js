@@ -1,19 +1,20 @@
 'use strict';
 
 // The command line's field, its chips and its keys (STATE-MODEL-PLAN-S3 Task 9). What a line means and does is
-// line-runner.js's. The chips are the strips a typed callsign may mean and the words valid now on the selected strip,
-// or the whole entries the server asked to choose from. A change of the flights never touches the text, the caret or the
-// highlighted chip. It takes the focus only when focusCommandLine() is called (a click on a strip or its target).
+// line-runner.js's. The chips are the strips a typed callsign may mean and the words valid now on the selected strip
+// behind what is typed, or the whole entries the server asked to choose from. A change of the flights never touches the
+// text, the caret or the highlighted chip. It takes the focus only when focusCommandLine() is called (a click on a strip
+// or its target).
 
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
-import { matchWords, normal, stripsNamed } from './command-line-model.js';
+import { matchLine, normal, stripsNamed } from './command-line-model.js';
 import { element } from './element.js';
 import { flightHats, flightRecord } from './flight-store.js';
-import { advance, runLine, stripsOf } from './line-runner.js';
+import { advance, finishedHere, runLine, stripsOf } from './line-runner.js';
 import { clearSelection, selectStrip, selectedStrip } from './selection.js';
 import { undo, versionsNow } from './strip-actions.js';
 import { sayOnStripLine } from './strip-line.js';
-import { currentWords } from './suggestions.js';
+import { askBehind, currentParts } from './suggestions.js';
 import { wordNote } from './word-notes.js';
 
 const CHIPS_SHOWN = 40;
@@ -47,14 +48,14 @@ export function createCommandLine(box, shownRows) {
   const isEmpty = () => input.value.trim() === '';
   const stripChip = (s, then) => ({ key: `strip ${s.id}@${s.hat}`, label: flightHats().length > 1 ? `${s.callsign} ${s.hat}` : s.callsign, tip: 'select', strip: s, then });
   const entryChip = (text) => ({ key: `entry ${text}`, label: text, tip: wordNote(text), text });
-  const wordChip = (w) => ({ key: `word ${w.text}`, label: w.open ? `${w.text.trim()} …` : w.text, tip: wordNote(w.text, w), text: w.text, open: w.open });
+  const wordChip = (w) => ({ key: `word ${w.before}${w.text}`, label: w.open ? `${w.text.trim()} …` : w.text, tip: wordNote(w.text, w), text: `${w.before}${w.text}`, open: w.open });
 
   function chips() {
     if (choice?.entries?.length) return choice.entries.map(entryChip);
     if (choice?.strips) return choice.strips.map(s => stripChip(s, choice.then));
     const text = normal(input.value);
     const named = stripsNamed(text.trim(), stripsOf(shownRows())).map(s => stripChip(s));
-    return [...named, ...matchWords(text, currentWords()).map(wordChip)].slice(0, CHIPS_SHOWN);
+    return [...named, ...matchLine(text, currentParts()).map(wordChip)].slice(0, CHIPS_SHOWN);
   }
 
   function draw() {
@@ -77,6 +78,7 @@ export function createCommandLine(box, shownRows) {
     const at = selectedStrip();
     input.value = text;
     [on, choice, refused, seen] = [null, null, false, at && versionsNow(at.id)];
+    askBehind(finishedHere(text, shownRows()));
     draw();
   }
 

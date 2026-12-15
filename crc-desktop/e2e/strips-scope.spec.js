@@ -57,7 +57,7 @@ test('bind by a click, select from either side, accept a handoff on the target',
   await clickTarget(ctr.page);
   await expect.poll(() => ctr.page.evaluate((i) => crc.flights.flightRecord(i).bindings.track ?? null, id)).not.toBeNull();
   await expect.poll(() => ctr.page.evaluate(() => crc.mapHandle.map.getCanvas().style.cursor)).toBe('crosshair');
-  await enter(ctr.page, 'CTR', id, '060', 'vertical');
+  await enter(ctr.page, 'CTR', id, '060');
   await expect.poll(async () => (await display(ctr.page)).text.at(-1)).toMatch(/A060/);
   expect((await display(ctr.page)).mine).toBe(true);
 
@@ -71,7 +71,7 @@ test('bind by a click, select from either side, accept a handoff on the target',
   await ctr.page.screenshot({ path: test.info().outputPath('scope-mine.png') });
 
   // offered to approach: its block flashes there, a click accepts it
-  await enter(ctr.page, 'CTR', id, 'HO AP', 'control');
+  await enter(ctr.page, 'CTR', id, 'HO AP');
   await expect.poll(async () => (await display(page)).blink).toBe(true);
   await page.screenshot({ path: test.info().outputPath('scope-offered.png') });
   await clickTarget(page);

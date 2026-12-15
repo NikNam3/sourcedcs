@@ -4,7 +4,7 @@
 // questions.md Q29). What the server pushes to the generic client, so the client holds no rule: per fact of a flight
 // or a place, whether the hat may write it, why not, the field's shape and the tokens that route typed text to it, and
 // the open requests addressed to the hat, which ride as `shape: 'none'` cues (DES §5.4: the strip's button).
-//   Description = { fact, writable, shape, range? | choices?, tokens, anyName?, reason?, version }
+//   Description = { fact, writable, shape, range? | choices?, tokens, reason?, version }
 //   RequestCue  = { requestId, fact, kind, from, shape: 'none' }        (a relation request: `fact` is its relation kind)
 //   Options     = { [fact]: Description, requests: RequestCue[] }
 // writable: `may` (authority.js) lets the hat write at least one of the fact's controller kinds (a kind with a writer
@@ -18,13 +18,13 @@
 //   SOT and the effects.
 // reason: the first refusal met (first kind, first probe), as text (options-reason.js).
 // shape: options-shape.js; `none` for a fact with no controller kind. tokens: tokensFor(fact), with the hat's receivers.
-// anyName: a name no token of any fact claims is this fact's (a fix: there are too many to list). version: the fact's.
+// version: the fact's.
 // Requests: every open request on the subject with `to === hat`, oldest first (requests.js oldestFor's order).
 // Pure and deterministic: facts in registry order, requests by id, nothing read but the arguments.
 
 const { FLIGHT_FACTS, PLACE_FACTS } = require('./facts/index.js');
 const { may } = require('./authority.js');
-const { tokensFor, takesAnyName } = require('./grammar/index.js');
+const { tokensFor } = require('./grammar/index.js');
 const { isOpen, compareIds } = require('./requests.js');
 const { recordOf } = require('./engine/world.js');
 const { refuse } = require('./refusal.js');
@@ -89,7 +89,7 @@ function describe(name, mod, subject, q) {
   else if (kinds.length === 0) verdict = { writable: false, reason: 'nothing a controller writes' };
   else if (tokens.length === 0) verdict = { writable: false, reason: 'no typed word writes it' };
   else verdict = judge(name, kinds, subject, q);
-  const out = { fact: name, writable: verdict.writable, ...shape, tokens, ...(takesAnyName(name) ? { anyName: true } : {}) };
+  const out = { fact: name, writable: verdict.writable, ...shape, tokens };
   if (verdict.reason !== undefined) out.reason = verdict.reason;
   out.version = subject.facts[name].version;
   return out;
