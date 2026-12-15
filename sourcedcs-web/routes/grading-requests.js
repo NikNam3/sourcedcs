@@ -5,9 +5,12 @@ const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
+const gradingRequests = require('../records/grading-requests');
+const { route, take, refuse } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
+const WHAT = 'grading requests';
 
 const MAX_MODULE_TITLE_LEN = 128;
 const MAX_PILOT_NAME_LEN = 64;
@@ -63,143 +66,100 @@ async function updateGradingRequestOnDiscord(request) {
 }
 
 /* ── Grading Requests ── */
-router.get('/grading-requests', auth.requireAuth, (req, res) => {
-  const sub = req.user.sub;
-  const roles = Array.isArray(req.user?.roles) ? req.user.roles : [];
-  const isAdm = roles.some(r => auth.SKILL_ADMIN_ROLES.includes(typeof r === 'string' ? r : (r?.name || '')));
-  if (isAdm) {
-    res.json(store.state.gradingRequests);
-  } else {
-    res.json(store.state.gradingRequests.filter(r => r.pilot_id === sub));
-  }
-});
+router.get('/grading-requests', auth.requireAuth, route(async (req, res) => {
+  const answer = auth.isSkillAdminUser(req) ? await gradingRequests.list() : await gradingRequests.forPilot(req.user.sub);
+  const list = take(res, answer, WHAT);
+  if (list !== undefined) res.json(list);
+}));
 
-router.post('/grading-requests', writeOpsLimiter, auth.requireAuth, async (req, res) => {
+router.post('/grading-requests', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
   const sub = req.user.sub;
   if (!sub) return res.status(401).json({ error: 'User sub claim missing from token' });
-
-  /* 409 if the pilot already has an open or claimed request */
-  const existing = store.state.gradingRequests.find(r => r.pilot_id === sub && (r.status === 'open' || r.status === 'claimed'));
-  if (existing) {
-    return res.status(409).json({ error: 'You already have an open grading request (id ' + existing.id + ')' });
-  }
 
   const rawName = req.user.name || req.user.preferred_username || sub || '';
   const callsign = store.parseCallsign(rawName) || rawName;
 
-  const moduleId = store.sanitizeStr(req.body.module_id || '', 64);
-  const moduleTitle = store.sanitizeStr(req.body.module_title || '', MAX_MODULE_TITLE_LEN);
-
-  const request = {
-    id: store.state.nextGradingReqId++,
+  const sent = await gradingRequests.create({
     pilot_id: sub,
     pilot_name: store.sanitizeStr(rawName, MAX_PILOT_NAME_LEN),
     pilot_callsign: store.sanitizeStr(callsign, MAX_PILOT_CALLSIGN_LEN),
-    module_id: moduleId || null,
-    module_title: moduleTitle || null,
-    requested_at: new Date().toISOString(),
-    status: 'open',
-    claimed_by: null,
-    claimed_by_name: null,
-    discord_message_id: null,
-  };
-
-  store.state.gradingRequests.push(request);
-  store.saveJSON(store.GRADING_REQS_FILE, store.state.gradingRequests);
+    module_id: store.sanitizeStr(req.body.module_id || '', 64) || null,
+    module_title: store.sanitizeStr(req.body.module_title || '', MAX_MODULE_TITLE_LEN) || null,
+  });
+  if (!sent.ok) return refuse(res, sent, WHAT);
 
   /* Await Discord so the message ID is included in the 201 response */
+  res.status(201).json(await postToDiscord(sent.result));
+}));
+
+/* The request with its Discord message id, or as it was when the post or its saving failed. */
+async function postToDiscord(request) {
   try {
     const msgId = await sendGradingRequestToDiscord(request);
-    if (msgId) {
-      request.discord_message_id = msgId;
-      store.saveJSON(store.GRADING_REQS_FILE, store.state.gradingRequests);
-    }
+    if (!msgId) return request;
+    const sent = await gradingRequests.setMessageId(request.id, msgId);
+    if (!sent.ok) log.error('[grading] Discord message id of request ' + request.id + ' not kept:', sent.error);
+    return { ...request, discord_message_id: msgId };
   } catch (err) {
     log.error('[grading] Discord post failed:', err.message);
+    return request;
   }
+}
 
-  res.status(201).json(request);
-});
-
-router.put('/grading-requests/:id/claim', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, (req, res) => {
-  const id = Number(req.params.id);
-  const gradingRequests = store.state.gradingRequests;
-  const idx = gradingRequests.findIndex(r => r.id === id);
-  if (idx === -1) return res.status(404).json({ error: 'Grading request not found' });
-
-  const graderSub = req.user.sub;
-  const graderName = req.user.name || req.user.preferred_username || graderSub || '';
-
-  gradingRequests[idx] = {
-    ...gradingRequests[idx],
-    status: 'claimed',
-    claimed_by: graderSub,
-    claimed_by_name: store.sanitizeStr(graderName, MAX_PILOT_NAME_LEN),
-  };
-  store.saveJSON(store.GRADING_REQS_FILE, gradingRequests);
+router.put('/grading-requests/:id/claim', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, route(async (req, res) => {
+  const graderName = req.user.name || req.user.preferred_username || req.user.sub || '';
+  const sent = await gradingRequests.claim(Number(req.params.id), {
+    sub: req.user.sub,
+    name: store.sanitizeStr(graderName, MAX_PILOT_NAME_LEN),
+  });
+  if (!sent.ok) return refuse(res, sent, WHAT);
 
   /* Update Discord message to show claimed state */
-  updateGradingRequestOnDiscord(gradingRequests[idx]).catch(err => {
+  updateGradingRequestOnDiscord(sent.result).catch(err => {
     log.error('[grading] Discord message update (claim) failed:', err.message);
   });
 
-  res.json(gradingRequests[idx]);
-});
+  res.json(sent.result);
+}));
 
-router.put('/grading-requests/:id/unclaim', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, (req, res) => {
+router.put('/grading-requests/:id/unclaim', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, route(async (req, res) => {
   const id = Number(req.params.id);
-  const gradingRequests = store.state.gradingRequests;
-  const idx = gradingRequests.findIndex(r => r.id === id);
-  if (idx === -1) return res.status(404).json({ error: 'Grading request not found' });
-  if (gradingRequests[idx].status !== 'claimed') {
-    return res.status(400).json({ error: 'Request is not currently claimed' });
-  }
-  if (gradingRequests[idx].claimed_by !== req.user.sub) {
+  const request = take(res, await gradingRequests.get(id), WHAT, { fresh: true });
+  if (request === undefined) return;
+  if (request && request.status === 'claimed' && request.claimed_by !== req.user.sub) {
     return res.status(403).json({ error: 'Only the person who claimed this request can unclaim it' });
   }
 
-  gradingRequests[idx] = {
-    ...gradingRequests[idx],
-    status: 'open',
-    claimed_by: null,
-    claimed_by_name: null,
-  };
-  store.saveJSON(store.GRADING_REQS_FILE, gradingRequests);
+  const sent = await gradingRequests.unclaim(id);
+  if (!sent.ok) return refuse(res, sent, WHAT);
 
   /* Update Discord message to show open state again */
-  updateGradingRequestOnDiscord(gradingRequests[idx]).catch(err => {
+  updateGradingRequestOnDiscord(sent.result).catch(err => {
     log.error('[grading] Discord message update (unclaim) failed:', err.message);
   });
 
-  res.json(gradingRequests[idx]);
-});
+  res.json(sent.result);
+}));
 
-router.delete('/grading-requests/:id', writeOpsLimiter, auth.requireAuth, (req, res) => {
+router.delete('/grading-requests/:id', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
   const id = Number(req.params.id);
-  const sub = req.user.sub;
-  const roles = Array.isArray(req.user?.roles) ? req.user.roles : [];
-  const isAdm = roles.some(r => auth.SKILL_ADMIN_ROLES.includes(typeof r === 'string' ? r : (r?.name || '')));
-
-  const gradingRequests = store.state.gradingRequests;
-  const idx = gradingRequests.findIndex(r => r.id === id);
-  if (idx === -1) return res.status(404).json({ error: 'Grading request not found' });
-
-  const request = gradingRequests[idx];
-  if (!isAdm && request.pilot_id !== sub) {
+  const request = take(res, await gradingRequests.get(id), WHAT, { fresh: true });
+  if (request === undefined) return;
+  if (request && !auth.isSkillAdminUser(req) && request.pilot_id !== req.user.sub) {
     return res.status(403).json({ error: 'You can only delete your own grading requests' });
   }
 
-  const msgId = request.discord_message_id;
-  gradingRequests.splice(idx, 1);
-  store.saveJSON(store.GRADING_REQS_FILE, gradingRequests);
+  const sent = await gradingRequests.remove(id);
+  if (!sent.ok) return refuse(res, sent, WHAT);
   res.json({ ok: true });
 
   /* Delete the Discord message after responding */
+  const msgId = request && request.discord_message_id;
   if (msgId && discordClient.DISCORD_BOT_TOKEN && discordClient.GRADING_CHANNEL_ID) {
     discordClient.discordDelete('/channels/' + discordClient.GRADING_CHANNEL_ID + '/messages/' + msgId).catch(err => {
       log.error('[grading] Discord message delete failed:', err.message);
     });
   }
-});
+}));
 
 module.exports = router;

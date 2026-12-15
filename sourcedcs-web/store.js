@@ -12,13 +12,9 @@
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
-const skillsCore = require('./public/js/skills-core.js');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DISCORD_ROLES_FILE = path.join(DATA_DIR, 'discord-roles.json');
-const SKILL_TREE_FILE = path.join(DATA_DIR, 'skill-tree.json');
-const SKILL_GRADES_FILE = path.join(DATA_DIR, 'skill-grades.json');
-const GRADING_REQS_FILE = path.join(DATA_DIR, 'grading-requests.json');
 const PILOT_REGISTRY_FILE = path.join(DATA_DIR, 'pilot-registry.json');
 const FLIGHT_PLANS_FILE = path.join(DATA_DIR, 'flight-plans.json');
 const FLIGHT_PLANS_CFG_FILE = path.join(DATA_DIR, 'flight-plans-config.json');
@@ -66,41 +62,6 @@ function parseCallsign(nick) {
   return nick.trim();
 }
 
-/* Skill tree migration: the old shape was { categories: [{ id, name, weight,
-   squadrons?, modules: [{ id, title, description, min_pass_grade,
-   prerequisites }] }] }. The new shape is a single recursive Module type —
-   see public/js/skills-core.js. Each old category becomes a root Module
-   (weight dropped); each old module becomes a child Module with exactly one
-   grading item whose id equals the module's own id, so skill-grades.json
-   needs no changes at all. Runs once at boot and persists the upgrade, so
-   it's idempotent on every subsequent boot. */
-function normalizeSkillTree(raw) {
-  if (raw && raw.version === 2 && Array.isArray(raw.tree)) return raw;
-
-  const cats = (raw && Array.isArray(raw.categories)) ? raw.categories : [];
-  const tree = cats.map(cat => ({
-    id: cat.id,
-    title: cat.name || cat.id,
-    description: cat.description || '',
-    squadrons: (Array.isArray(cat.squadrons) && cat.squadrons.length) ? cat.squadrons : undefined,
-    requirements: [],
-    subModules: (cat.modules || []).map(mod => ({
-      id: mod.id,
-      title: mod.title || mod.id,
-      description: mod.description || '',
-      requirements: Array.isArray(mod.prerequisites) ? mod.prerequisites : [],
-      subModules: [],
-      gradingItems: [{
-        id: mod.id,
-        min_pass_grade: skillsCore.VALID_GRADES.includes(mod.min_pass_grade) ? mod.min_pass_grade : 'G',
-      }],
-    })),
-    gradingItems: [],
-  }));
-
-  return { version: 2, tree };
-}
-
 
 /* Fixed set of role labels selectable as a manual override on the squadron
    admin page. The auto-derived role (from Discord role mapping) remains
@@ -120,23 +81,15 @@ const CRCSYNC_URL = process.env.CRCSYNC_URL || 'https://asacs.sourcedcs.page';
 const GITHUB_URL = process.env.GITHUB_URL || 'https://github.com/NikNam3/sourcedcs';
 
 const bookings = loadJSON(BOOKINGS_FILE, []);
-const gradingRequests = loadJSON(GRADING_REQS_FILE, []);
 const flightPlans = loadJSON(FLIGHT_PLANS_FILE, []);
-const skillTreeLoaded = normalizeSkillTree(loadJSON(SKILL_TREE_FILE, { version: 2, tree: [] }));
-saveJSON(SKILL_TREE_FILE, skillTreeLoaded); /* persist the upgrade once; no-op if already current */
 
 /* Single shared mutable state object — every routes/*.js module reads and
-   writes these properties directly (e.g.
-   `state.skillTree = newTree`). Because Node caches
+   writes these properties directly (e.g. `state.members`). Because Node caches
    `require('./store')`, every module sees this exact same object. */
 const state = {
   bookingResources: loadJSON(BOOKING_RESOURCES_FILE, { ranges: [], controllers: [], notifyChannelId: '' }),
   bookings,
   nextBookingId: bookings.reduce((m, b) => Math.max(m, b.id || 0), 0) + 1,
-  skillTree: skillTreeLoaded,
-  skillGrades: loadJSON(SKILL_GRADES_FILE, {}),
-  gradingRequests,
-  nextGradingReqId: gradingRequests.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1,
   pilotRegistry: loadJSON(PILOT_REGISTRY_FILE, {}),
   flightPlans,
   nextFlightPlanId: flightPlans.reduce((m, fp) => Math.max(m, fp.id || 0), 0) + 1,
@@ -181,12 +134,12 @@ const uploadRelease = multer({
 
 module.exports = {
   upload, uploadRelease,
-  DATA_DIR, DISCORD_ROLES_FILE, SKILL_TREE_FILE,
-  SKILL_GRADES_FILE, GRADING_REQS_FILE, PILOT_REGISTRY_FILE,
+  DATA_DIR, DISCORD_ROLES_FILE,
+  PILOT_REGISTRY_FILE,
   FLIGHT_PLANS_FILE, FLIGHT_PLANS_CFG_FILE,
   PILOT_SQ_OVERRIDES_FILE, MEMBERS_FILE, BOOKING_RESOURCES_FILE,
   BOOKINGS_FILE, UPLOADS_DIR, RELEASES_DIR,
-  loadJSON, saveJSON, sanitizeStr, parseCallsign, normalizeSkillTree,
+  loadJSON, saveJSON, sanitizeStr, parseCallsign,
   VALID_GRADES, ROLE_LABELS,
   ROSTER_CACHE_TTL, EVENTS_SYNC_TTL,
   DISCORD_URL, WIKI_URL, ATO_URL, OLYMPUS_URL, CRCSYNC_URL, GITHUB_URL,

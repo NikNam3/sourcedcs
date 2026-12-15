@@ -40,38 +40,6 @@ test('sanitizeStr: trims, coerces null/undefined to empty string, truncates to m
 });
 
 /* ══════════════════════════════════════════════════════════
-   normalizeSkillTree
-══════════════════════════════════════════════════════════ */
-
-test('normalizeSkillTree: passes through an already-migrated v2 tree unchanged', () => {
-  const v2 = { version: 2, tree: [{ id: 'a', title: 'A' }] };
-  assert.equal(store.normalizeSkillTree(v2), v2);
-});
-
-test('normalizeSkillTree: migrates legacy categories/modules into v2 Module shape', () => {
-  const legacy = {
-    categories: [{
-      id: 'cat1',
-      name: 'Category One',
-      modules: [{ id: 'mod1', title: 'Module One', min_pass_grade: 'G', prerequisites: ['other'] }],
-    }],
-  };
-  const migrated = store.normalizeSkillTree(legacy);
-  assert.equal(migrated.version, 2);
-  assert.equal(migrated.tree[0].id, 'cat1');
-  assert.equal(migrated.tree[0].title, 'Category One');
-  assert.equal(migrated.tree[0].subModules[0].id, 'mod1');
-  assert.deepEqual(migrated.tree[0].subModules[0].requirements, ['other']);
-  assert.deepEqual(migrated.tree[0].subModules[0].gradingItems, [{ id: 'mod1', min_pass_grade: 'G' }]);
-});
-
-test('normalizeSkillTree: invalid min_pass_grade falls back to G', () => {
-  const legacy = { categories: [{ id: 'c', modules: [{ id: 'm', min_pass_grade: 'not-a-grade' }] }] };
-  const migrated = store.normalizeSkillTree(legacy);
-  assert.equal(migrated.tree[0].subModules[0].gradingItems[0].min_pass_grade, 'G');
-});
-
-/* ══════════════════════════════════════════════════════════
    saveJSON / loadJSON — atomic write
 ══════════════════════════════════════════════════════════ */
 
@@ -96,13 +64,4 @@ test('saveJSON: a failed write keeps the previous file intact and cleans up', ()
   assert.deepEqual(store.loadJSON(f, null), { keep: 'me' });
   assert.deepEqual(fs.readdirSync(dir), ['x.json']);
   fs.rmSync(dir, { recursive: true });
-});
-
-test('normalizeSkillTree: a category\'s squadrons and description stay, an empty squadron list goes', () => {
-  const { tree } = store.normalizeSkillTree({ categories: [
-    { id: 'c1', name: 'C1', description: 'd', squadrons: ['101'], modules: [] },
-    { id: 'c2', name: 'C2', squadrons: [], modules: [] },
-  ] });
-  assert.deepEqual([tree[0].squadrons, tree[0].description], [['101'], 'd']);
-  assert.equal(tree[1].squadrons, undefined);
 });

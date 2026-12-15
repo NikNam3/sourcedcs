@@ -6,6 +6,9 @@ const auth = require('../auth');
 const discordClient = require('../discord-client');
 const voiceGateway = require('../discord-gateway');
 const activityDailyJob = require('../activity-daily-job');
+const grades = require('../records/grades');
+const gradingRequests = require('../records/grading-requests');
+const { route, refuse } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
@@ -268,22 +271,19 @@ router.put('/skill-pilots/:sub/name', writeOpsLimiter, auth.requireAuth, auth.re
   res.json(pilotRegistry[sub]);
 });
 
-router.delete('/skill-pilots/:sub', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, (req, res) => {
+router.delete('/skill-pilots/:sub', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, route(async (req, res) => {
   const sub = req.params.sub;
   const pilotRegistry = store.state.pilotRegistry;
   if (!pilotRegistry[sub]) return res.status(404).json({ error: 'Pilot not found' });
 
+  for (const collection of [grades, gradingRequests]) {
+    const sent = await collection.removePilot(sub);
+    if (!sent.ok) return refuse(res, sent, 'pilots');
+  }
   delete pilotRegistry[sub];
-  delete store.state.skillGrades[sub];
-
-  const before = store.state.gradingRequests.length;
-  store.state.gradingRequests = store.state.gradingRequests.filter(r => r.pilot_id !== sub);
-  if (store.state.gradingRequests.length !== before) store.saveJSON(store.GRADING_REQS_FILE, store.state.gradingRequests);
-
   store.saveJSON(store.PILOT_REGISTRY_FILE, pilotRegistry);
-  store.saveJSON(store.SKILL_GRADES_FILE, store.state.skillGrades);
 
   res.json({ ok: true });
-});
+}));
 
 module.exports = router;

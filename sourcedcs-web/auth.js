@@ -135,10 +135,13 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-function requireSkillAdmin(req, res, next) {
+function isSkillAdminUser(req) {
   const roles = Array.isArray(req.user?.roles) ? req.user.roles : [];
-  const ok = roles.some(r => SKILL_ADMIN_ROLES.includes(typeof r === 'string' ? r : (r?.name || '')));
-  if (!ok) return res.status(403).json({ error: 'Skill admin access required' });
+  return roles.some(r => SKILL_ADMIN_ROLES.includes(typeof r === 'string' ? r : (r?.name || '')));
+}
+
+function requireSkillAdmin(req, res, next) {
+  if (!isSkillAdminUser(req)) return res.status(403).json({ error: 'Skill admin access required' });
   next();
 }
 
@@ -158,6 +161,6 @@ module.exports = {
   SKILL_ADMIN_ROLES, BOOKING_ADMIN_ROLES,
   CASDOOR_CLIENT_ID, CASDOOR_ENDPOINT,
   rawRequest, casdoorTokenExchange, decodeJWT, registerPilot,
-  requireAuth, requireAdmin, requireSkillAdmin, isBookingAdminUser,
+  requireAuth, requireAdmin, isSkillAdminUser, requireSkillAdmin, isBookingAdminUser,
   requireBookingAdmin, requireReleaseUpload,
 };
