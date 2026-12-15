@@ -9,8 +9,7 @@ stage 2's are H232–H270), ADR 0169's amendment of 2026-12-08 (the plan status)
 
 **Start here:** stage 3 has no plan yet. Branch `sm-s3` from `sm-s2` in its own worktree, design the client (strip,
 command line, sections, request chip) with clickable mockups before any plan (memory: mockups, not ASCII; the design
-rules for every UI), then write `docs/wip/STATE-MODEL-PLAN-S3.md` on §3's wire and §4's list. Put §6's open questions
-to the human first.
+rules for every UI), then write `docs/wip/STATE-MODEL-PLAN-S3.md` on §3's wire and §4's list.
 
 ## 1. Where it is
 
@@ -211,9 +210,4 @@ Stage 5 is release readiness, stage 6 piece 1b; v2.6.0 ships after both. Before 
 
 ## 6. Open questions for the human
 
-Standing supervisor rulings, to be put to the human (each is in force until then):
-- **H218** (stage 1): a joint-use transit or participation is authorised by the controlling agency only while the
-  using agency has released the area to it; the joint-use flag alone is not enough (JO 7400.2 23-1-5 a; 14 CFR 73.15).
-- **H229** (stage 1): a go-around on an instrument approach is its missed approach; not on a visual or contact approach.
-- **Report H255** (Q42 b): `PRK` after a landing ends the record (reason PARKED). The supervisor ruled it because the
-  human delegated FAA calls on 2026-12-07.
+None. H218, H229 and H255 were confirmed as built on 2026-12-15 (H279).
