@@ -14,7 +14,8 @@
     "pack:win": "electron-builder --win nsis --publish never",
     "e2e": "playwright test",
     "e2e:headed": "playwright test --headed",
-    "e2e:sharded": "node e2e/tools/run-sharded.js"
+    "e2e:sharded": "node e2e/tools/run-sharded.js",
+    "try-out": "node e2e/tools/try-out/start.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

@@ -11,10 +11,10 @@ const { installAppModules } = require('./modules');
  * knowing as a property of the service rather than a trick of the tests. If
  * signature verification is ever added, this helper is the one place to fix.
  */
-function fakeToken(name = 'e2e-controller') {
+function fakeToken(name = 'e2e-controller', seconds = 3600) {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   return `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
-    sub: name, name, exp: Math.floor(Date.now() / 1000) + 3600,
+    sub: name, name, exp: Math.floor(Date.now() / 1000) + seconds,
   })}.e2e`;
 }
 

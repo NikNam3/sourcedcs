@@ -25,15 +25,18 @@ const fakeDcsPort = (syncPort) => syncPort + 200;
 
 // What the SOT's fingerprint Eval asks for (sot/src/sim/fingerprint.ts's FINGERPRINT_LUA). Any other Lua is crc-sync's.
 const isFingerprintLua = (lua) => /^return net\.lua2json\(\{ sortie = env\.mission\.sortie,/.test(String(lua));
+// crc-sync's nav point query (grpc-client.js _getNavpoints), the blue coalition's; asked only of a fake with `navPoints`.
+const isBlueNavPointLua = (lua) => /env\.mission\.coalition\.blue\.nav_points/.test(String(lua));
 const FIELDS = { sortie: 'E2E', date: { Year: 2016, Month: 6, Day: 21 }, start_time: 0 };
 
 /**
  * `units: true` also serves MissionService.StreamUnits (crc-sync docs/adr/0122's e2e: an aircraft crossing an airspace
  * boundary): `setUnit({id, lat, lon, altM, ...})` sends a unit to every open stream and to every stream opened later. Off by
  * default, so every other spec keeps the "no units" rig. `time` is a fixed scenario datetime (ISO); unset, each answer is
- * the wall clock.
+ * the wall clock. `navPoints` ([{name, lat, lon}]) are the mission's fixes; none by default. A unit's `player` is the name
+ * SRS knows its pilot by; without one it is an AI aircraft.
  */
-async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null } = {}) {
+async function startFakeDcs(port, { theatre = 'Syria', units = false, time = null, navPoints = null } = {}) {
   const grpc = syncRequire('@grpc/grpc-js');
   const protoLoader = syncRequire('@grpc/proto-loader');
   const root = process.env.DCS_GRPC_PROTO_PATH || path.join(SYNC_DIR, '..', 'dcs-grpc-protos');
@@ -67,9 +70,12 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
   });
   server.addService(custom.service, {
     // Double-encoded, as DCS-gRPC answers net.lua2json.
-    Eval: (call, cb) => (isFingerprintLua(call.request.lua)
-      ? cb(null, { json: JSON.stringify(JSON.stringify(FIELDS)) })
-      : cb({ code: grpc.status.UNIMPLEMENTED, details: 'the fake DCS evaluates only the SOT fingerprint' })),
+    Eval: (call, cb) => {
+      const answer = isFingerprintLua(call.request.lua) ? FIELDS
+        : navPoints && isBlueNavPointLua(call.request.lua) ? navPoints.map(p => ({ ...p, coalition: 3 })) : null;
+      if (answer) cb(null, { json: JSON.stringify(JSON.stringify(answer)) });
+      else cb({ code: grpc.status.UNIMPLEMENTED, details: 'the fake DCS evaluates only the SOT fingerprint and its nav points' });
+    },
   });
   server.addService(world.service, {
     GetTheatre: (_call, cb) => cb(null, { theatre }),
@@ -79,9 +85,9 @@ async function startFakeDcs(port, { theatre = 'Syria', units = false, time = nul
     }] }),
   });
   await new Promise((resolve, reject) => server.bindAsync(`127.0.0.1:${port}`, grpc.ServerCredentials.createInsecure(), (err) => (err ? reject(err) : resolve())));
-  const setUnit = ({ id, name = `UNIT${id}`, callsign = name, type = 'F-16C_50', lat, lon, altM, heading = 0, speed = 150 }) => {
+  const setUnit = ({ id, name = `UNIT${id}`, callsign = name, type = 'F-16C_50', lat, lon, altM, heading = 0, speed = 150, player = null }) => {
     const msg = { time: 0, unit: {
-      id, name, callsign, coalition: 'COALITION_BLUE', type,
+      id, name, callsign, coalition: 'COALITION_BLUE', type, ...(player ? { player_name: player } : {}),
       position: { lat, lon, alt: altM, u: 0, v: 0 },
       orientation: { heading, yaw: heading, pitch: 0, roll: 0 },
       velocity: { heading, speed, velocity: { x: 0, y: 0, z: 0 } },

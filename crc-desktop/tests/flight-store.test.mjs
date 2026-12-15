@@ -102,6 +102,18 @@ test('a delta already held, one of another lifetime and one after a gap change n
   assert.equal(c.store.applyFlightDelta({ ...delta, flightSeq: 1 }), false, 'nothing to apply it to');
 });
 
+test('a flight given to another of the controller\'s own hats stays selected, at that hat', async () => {
+  const c = await client(['CD', 'GC']);
+  const f = c.create(c.me, 'CD', 'VIPER11');
+  c.selection.selectStrip(f, 'CD');
+  const entry = (hat, text, fact) => c.act(c.me, 'flight-entry', c.w.entry(hat, f, text, fact));
+  entry('CD', 'CAF', 'clearance');
+  entry('CD', 'FC GC', 'frequency');
+  entry('GC', 'CI', 'frequency');
+  assert.equal(c.store.sectionAt(f, 'CD'), null, 'it left Delivery');
+  assert.deepEqual(c.selection.selectedStrip(), { id: f, hat: 'GC' });
+});
+
 test('a strip that goes takes its section, its options and the selection with it', async () => {
   const c = await client(['CD']);
   const f = c.create(c.me, 'CD', 'VIPER11');
