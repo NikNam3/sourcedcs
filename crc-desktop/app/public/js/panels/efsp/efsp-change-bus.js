@@ -17,6 +17,8 @@
 export const EFSP_TOPICS = Object.freeze({
   snapshot: 'an EFSP snapshot arrived (connect, reconnect)',
   positions: 'the signed-on Positions changed',
+  flights: 'the flights this session is shown changed',
+  selection: 'another strip is selected, or none',
   alerts: 'the conflict picture changed',
   map: 'the scope must redraw',
   atcBackground: 'the black ATC scope background must be re-applied',

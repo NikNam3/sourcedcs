@@ -4,8 +4,7 @@
 // knows is a dead button (docs/wip/PARITY.md, concern S-12 / D-9).
 //
 // The server side is crc-sync's own wire surface (tools/wire-surface.js computeSurface, what tests/wire-protocol.test.mjs
-// records, docs/adr/0103), computed live from its code. Since state model stage 2 (Task 17) the client holds no Strip
-// UI: the flight wire (`flight-*`) is stage 3's client, listed below so a NEW flight type still has to be acknowledged.
+// records, docs/adr/0103), computed live from its code.
 
 import './helpers/client-env.mjs';
 import test from 'node:test';
@@ -20,10 +19,6 @@ import { freshGraph } from './helpers/fresh-graph.mjs';
 const require = createRequire(import.meta.url);
 const { computeSurface } = require(path.join(REPO, 'crc-sync/tools/wire-surface.js'));
 const { serverToClient: SENT_BY_SERVER, clientToServer: ACCEPTED_BY_SERVER } = computeSurface();
-
-// The flight wire (crc-sync src/flight-runtime/wire/): stage 3 builds the client that speaks it.
-const STAGE_3_FRAMES = ['flight-ack', 'flight-delta', 'flight-snapshot'];
-const STAGE_3_MESSAGES = ['flight-answer', 'flight-bind', 'flight-create', 'flight-end', 'flight-entry', 'flight-resync', 'flight-undo', 'flight-view'];
 
 // ── server -> client ────────────────────────────────────────────────────────
 // app.js's ws.onmessage switch, and every `efsp-*` / `radio-*` frame routed through dispatchEfspMessage(), whose
@@ -55,7 +50,6 @@ const HANDLED_BY_CLIENT = [...new Set([...CORE_CASES, ...REGISTERED])].sort();
 const SERVER_ONLY_OK = {
   // connect()'s onmessage handles it before the switch, because it ends the connection (crc-sync docs/adr/0103).
   'update-required': 'handled in app.js connect() ahead of the switch',
-  ...Object.fromEntries(STAGE_3_FRAMES.map(t => [t, 'the flight wire: stage 3 builds its client'])),
 };
 
 test('the scans find the wire at all (guards against a scan that silently finds nothing)', () => {
@@ -65,7 +59,6 @@ test('the scans find the wire at all (guards against a scan that silently finds 
     assert.ok(SENT_BY_SERVER.includes(t), `server scan missed ${t}`);
     assert.ok(HANDLED_BY_CLIENT.includes(t), `client scan missed ${t}`);
   }
-  for (const t of [...STAGE_3_FRAMES]) assert.ok(SENT_BY_SERVER.includes(t), `the server no longer sends ${t}: drop it from STAGE_3_FRAMES`);
 });
 
 test('every message type the server sends is handled by the client', () => {
@@ -79,9 +72,10 @@ test('every type the client handles is one the server actually sends', () => {
 });
 
 // ── client -> server ────────────────────────────────────────────────────────
-const CLIENT_SEND_FILES = ['panels/efsp/efsp-ws.js', 'panels/aprt-panel.js', 'panels/aprt-atis-freqs.js', 'geo.js', 'iff.js'];
+const CLIENT_SEND_FILES = ['panels/efsp/efsp-ws.js', 'panels/flight/flight-ws.js', 'panels/aprt-panel.js', 'panels/aprt-atis-freqs.js', 'geo.js', 'iff.js'];
 const SENT_BY_CLIENT = [...new Set([
   ...matchAll(CLIENT_SEND_FILES.map(readClient).join('\n'), /type:\s*'([A-Za-z-]+)'/g),
+  ...matchAll(readClient('panels/flight/flight-ws.js'), /request\('([a-z-]+)'/g),
   ...matchAll(readClient('radio/relay-feed.js'), /LINK_GROUPS_TYPE = '([a-z-]+)'/g),
 ])].sort();
 
@@ -95,9 +89,9 @@ test('every message type a client send helper emits is accepted by the server', 
   assert.deepEqual(dead, [], `client sends type(s) the server does not accept: ${dead.join(', ')}`);
 });
 
-test('every type the server accepts is sent by the client, or is the flight wire stage 3 sends', () => {
+test('every type the server accepts is sent by the client', () => {
   const orphan = ACCEPTED_BY_SERVER.filter(t => !SENT_BY_CLIENT.includes(t));
-  assert.deepEqual(orphan, STAGE_3_MESSAGES, 'a type the server accepts and no client file sends (stage 3\'s are listed in STAGE_3_MESSAGES)');
+  assert.deepEqual(orphan, [], 'a type the server accepts and no client file sends');
 });
 
 // S-12 (ruling in decisions.md): the resync path is reachable from the shipped UI. Its answer is an

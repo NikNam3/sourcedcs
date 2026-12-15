@@ -2,7 +2,7 @@
 import { _setSyncSocket, getSyncFeedUrl, getSyncToken, _syncAuthHeaders } from './sync.js';
 import { loadMaptilerKey } from './maptiler-key.js';
 import { loadTerrainGrid } from './terrain-grid.js';
-import { noteCoveragePositions, redeclareEfspPositions } from './panels/efsp/efsp-ws.js';
+import { noteCoveragePositions, orphanEfspAcks, redeclareEfspPositions } from './panels/efsp/efsp-ws.js';
 import { UPDATE_REQUIRED_CLOSE, hideUpdateRequired, isUpdateRequiredShown, showUpdateRequired } from './update-required.js';
 import { kinematics } from './geo.js';
 import { settings, saveSettings, loadSettings } from './settings.js';
@@ -417,6 +417,7 @@ async function connect() {
 
   ws.onclose = (event) => {
     if (_ws === ws) { _ws = null; _setSyncSocket(null); }
+    orphanEfspAcks(); // nothing sent on this socket will be answered: a waiting form hears it now, not at the reconnect
     setGrpcStatus('disconnected');
     setSrsStatus('disconnected');
     updateStatusUI();

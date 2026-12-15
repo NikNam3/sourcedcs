@@ -4,12 +4,22 @@
 // a strip as one hat sees it: the same flight may stand on the panel once per hat. A strip that went (ended, handed off
 // and gone from the hat's sections) is no longer selected, and stays unselected when it comes back.
 
+import { markEfspChanged } from '../efsp/efsp-change-bus.js';
 import { sectionAt } from './flight-store.js';
 
 let _selected = null; // { id, hat }
 
-export function selectStrip(id, hat) { _selected = { id, hat }; }
-export function clearSelection() { _selected = null; }
+export function selectStrip(id, hat) {
+  if (_selected?.id === id && _selected.hat === hat) return;
+  _selected = { id, hat };
+  markEfspChanged('selection');
+}
+
+export function clearSelection() {
+  if (!_selected) return;
+  _selected = null;
+  markEfspChanged('selection');
+}
 
 /** @returns {{ id: string, hat: string }|null} */
 export function selectedStrip() {

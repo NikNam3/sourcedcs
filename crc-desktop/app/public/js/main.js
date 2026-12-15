@@ -28,6 +28,7 @@ import './panels/efsp/efsp-state.js';
 import './panels/efsp/efsp-ws.js';
 import './panels/efsp/airspace-panel.js';
 import './panels/efsp/frequency-panel.js';
+import './panels/flight/flight-messages.js';
 import './app.js';
 import { atcTick } from './atc-scope.js';
 import { startApp } from './app.js';
