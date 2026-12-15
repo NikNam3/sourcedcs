@@ -1,5 +1,7 @@
 # Handoff: finish stage 3 of the state-model rework (2026-12-15)
 
+> **Superseded (2026-12-15) by `STATE-MODEL-S4-HANDOFF.md`**: stage 3 is built; start there.
+
 Start here. Plan: `STATE-MODEL-PLAN-S3.md` (Tasks 14 and 15 are left). Design: `DES-STATE-MODEL.md`. Rulings:
 `../parallel/decisions.md`, newest H286.
 

@@ -4,7 +4,7 @@ Status: **approved by the human 2026-12-06; stage 1 built (sm-s1)** 2026-12-07; 
 crc-sync runs the model and the old one is cut, server and client (ADR 0177 "Stage 2 as built"). Rulings
 **H193–H213**, stage 1's **H214–H231** and stage 2's **H232–H270** folded in below (`docs/parallel/decisions.md`).
 ATC only; carrier and tactical get their own machines later and reuse the mechanisms of §5.3–§5.8. Cites corrected
-during the builds are listed in §13. Stage 3 starts from `STATE-MODEL-S3-HANDOFF.md`.
+during the builds are listed in §13. Stage 4 starts from `STATE-MODEL-S4-HANDOFF.md`.
 
 Inputs: `STATE-MODEL-HANDOFF.md` (why), `STATE-MODEL-SURVEY.md` (today's `state`, file:line),
 `STATE-MODEL-RESEARCH.md` (FAA facts; its citation errors are fixed here, see `state-model-audit/faa.md` C9), the four

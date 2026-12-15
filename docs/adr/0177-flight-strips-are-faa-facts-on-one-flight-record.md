@@ -5,8 +5,8 @@ the new model and the old one is cut**, server and client, H232). [FAA-DERIVED]:
 14 CFR 71/73, JO 7400.2, read on faa.gov 2026-12-05/07; the rules that are ours are marked `local` (DES §5.8). Design
 `docs/wip/DES-STATE-MODEL.md`, plans `docs/wip/STATE-MODEL-PLAN-S1.md` and `STATE-MODEL-PLAN-S2.md`, the human's rulings
 H193–H214 and H232–H237, the supervisor's rulings of stage 1 H215–H231 and of stage 2 H238–H270
-(`docs/parallel/decisions.md`, "State-model rework" and "State-model rework, stage 2"). Stage 3 starts from
-`docs/wip/STATE-MODEL-S3-HANDOFF.md`.
+(`docs/parallel/decisions.md`, "State-model rework" and "State-model rework, stage 2"). Stage 3 is
+ADR 0178; stage 4 starts from `docs/wip/STATE-MODEL-S4-HANDOFF.md`.
 **Supersedes** (DES §10): ADR 0100 (undo per action) by DES §7; ADR 0101 and ADR 0122 (control) by the `control`
 fact and H199, their invariants kept; ADR 0146 (the VFR strip type) by `rules` + `vfrService`, the H174/H175 face and
 handoff rules kept; ADR 0172 §4 (topology) by DES §6.4 and H238/H239, and ADR 0172 §5 and the fallback part of ADR 0125

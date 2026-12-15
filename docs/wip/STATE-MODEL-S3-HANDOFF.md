@@ -1,5 +1,7 @@
 # State model: handoff for stage 3 (the client)
 
+> **Superseded (2026-12-15) by `STATE-MODEL-S4-HANDOFF.md`**: stage 3 is built; start there. Its §3 (the wire), §4 (what is still open from stage 2) and §5 (the release checks) are still read from there.
+
 Written 2026-12-08 at the end of stage 2 (`docs/wip/STATE-MODEL-PLAN-S2.md`, Task 18). Self-contained: a fresh
 session starts here. Supersedes `STATE-MODEL-S2-HANDOFF.md` and `STATE-MODEL-S2-MID-HANDOFF.md`.
 
