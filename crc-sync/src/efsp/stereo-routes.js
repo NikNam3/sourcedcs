@@ -16,7 +16,7 @@
 // MANAZ3, TARSU4, supplied by the project owner 2026-10-12). Never add an
 // invented route: an invented "PACK 1 out of Incirlik" would be the
 // [SOURCE-DEFINED]-presented-as-doctrine trap defect D11 names. See
-// docs/efsp-usage-guide.md §4A for the shape and the three install paths.
+// docs/archive/efsp-usage-guide-old-model.md §4A for the shape and the three install paths.
 //
 // **Names are normalised for lookup but stored verbatim.** The guide writes
 // the example name as "PACK 1"; a controller types `PACK1`, `.stereo pack1`,

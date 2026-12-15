@@ -26,6 +26,12 @@ It is a cheap, fast, offline check — no Electron download. They will not catch
 - `npm run dev-check` — fast, in-place: runs `npm test` then `npm start`, so you can click through whatever you're working on in the real Electron window. Doesn't touch your existing `app/node_modules` (real dev state), so it won't catch a fresh-checkout regression by itself — that's what `release-check` is for.
 - `npm run release-check` — slower, run once before tagging a release: checks out a clean `HEAD` into an isolated `git worktree`, does the same two `npm ci`s CI does, runs the tests, packages a Linux AppImage, and actually launches it, failing if it crashes or logs a fatal error. This is the step that would have caught the v1.1.2 crash (a since-removed `lxsrs-setup.js` missing from `build.files`) before it shipped. It only verifies the Linux/AppImage leg — CI remains the source of truth for the Windows/NSIS leg.
 
+## Trying the strips without DCS
+
+`npm run try-out` starts its own SOT, crc-sync, fake DCS and fake SRS (`e2e/tools/try-out/`), with three filed departures, two
+arrivals, aircraft that do what their strip says and a played Center, and opens a controller window: no DCS, no login.
+`npm run try-out -- BOB` opens one more controller's window on the same servers, `--no-window` starts the servers alone. Ctrl-C ends it.
+
 ## Client modules
 
 The renderer UI under `app/public/js/` is native ES modules, with no bundler and no build step (H87, ESM-1). `index.html` loads
@@ -46,7 +52,11 @@ in the asar (`app/**/*`; `tests/packaging-config.test.js` checks it), while `app
   A new module that needs shared state reads a leaf; if it needs a leaf that would import it back, the leaf is wrong.
 - **The change bus** (`panels/efsp/efsp-change-bus.js`) replaces hand-kept renderer lists: a message handler applies state and
   calls `markEfspChanged(topic, ...)`; a view subscribes once at load with `onEfspChanged(topics, fn, {order})` (order RESOLVE,
-  PANEL, BAYS, VIEW; only VIEW, the default, is used since the strip UI was cut in state-model stage 2). `dispatchEfspMessage` batches, so the flush is once per frame. An unknown topic throws.
+  PANEL, BAYS, VIEW; BAYS is unused since the old strip UI went). `dispatchEfspMessage` batches, so the flush is once per frame. An unknown topic throws.
+- **The flight strips** are `panels/flight/` (crc-sync's `docs/adr/0178`, module list there): a leaf store fed by the flight
+  frames, pure modules that turn a record into text and rows, thin DOM views. They hold no ATC rule: which words are valid and
+  who may write is the server's answer, and `tests/flight-client-no-rules.test.mjs` fails on a quoted fact state or typed word
+  outside the three display maps.
 - **No `window` globals.** Production code puts nothing on `window` and reads nothing custom from it
   (`tests/no-window-globals.test.mjs` allows browser APIs and the preload's `crcLaunch`, `crcLinks`, `crcUpdate` and `crcGlobalPtt`). The one exception is
   the test-only `window.crc.<module>` that `e2e/helpers/modules.js` builds with dynamic imports; **a spec that calls a moved

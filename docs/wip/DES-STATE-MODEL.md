@@ -665,7 +665,8 @@ Renumbered by the human's rulings for stage 2 (H232, H236: no coexistence, so th
    and the SOT plan status, the new wire family, the facility file format and the rewritten shipped files; the old
    model removed from crc-sync and crc-desktop, the soak and freeze harnesses with it. **Built** on `sm-s2`
    (ADR 0177); next: `STATE-MODEL-S3-HANDOFF.md`.
-3. **Client**: generic strip, command line, sections, request chip, on the flight wire.
+3. **Client**: generic strip, command line, sections, request button, on the flight wire. **Built** on `sm-s3`
+   (ADR 0178), tried by the human 2026-12-15; next: `STATE-MODEL-S4-HANDOFF.md`.
 4. **Alerts and add-ons** moved onto facts (conformance, CA/MCI exemptions, airspace entry, SFA, PAR, metrics, traffic
    counts, alert scramble, time chains, the runway-status extras, stereo routes, SUA places), what the human's 1A
    (H234) cut.
