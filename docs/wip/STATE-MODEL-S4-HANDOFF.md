@@ -83,6 +83,7 @@ A changed word changes `src/flight/grammar/`, `suggest/candidates.js`, the clien
 - The engine takes a word early that nobody would say yet (`ILS 05` for a parked flight). It is not offered, only typed.
 - Words naming another flight (`VS`, `MARSA`, `FLW`, `FORM`) are offered open; the callsign is typed whole.
 - While the line has the focus, a push-to-talk key inside the window is not heard; global push-to-talk is.
+- A field popup closed while its entry is under way: the late answer closes whatever popup is open by then.
 - APRT shows the true heading through the magnetic conversion.
 - Still open from stage 2: `STATE-MODEL-S3-HANDOFF.md` §4, "Deferred past stage 2", "Server gaps" and "Known limits"
   (without the clearance limit `<ICAO>`, built as `C <ICAO>`).
