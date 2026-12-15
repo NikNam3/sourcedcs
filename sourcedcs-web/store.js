@@ -14,7 +14,7 @@ const path = require('path');
 const multer = require('multer');
 const skillsCore = require('./public/js/skills-core.js');
 
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const EVENTS_FILE = path.join(DATA_DIR, 'events.json');
 const APPS_FILE = path.join(DATA_DIR, 'applications.json');
 const SQUADRONS_FILE = path.join(DATA_DIR, 'squadrons.json');

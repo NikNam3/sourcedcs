@@ -1,7 +1,8 @@
-// Preloaded by `npm test` (`--import`). Two jobs:
+// Preloaded by `npm test` (`--import`). Three jobs:
 //  1. a private TMPDIR root, removed on exit, so tests' mkdtemp dirs leave nothing in /tmp;
 //  2. clears every environment variable the server reads, so a developer's shell (a real AIRSPACE_SERVICE_TOKEN,
-//     SOURCEDCS_CRCSYNC_URL, DISCORD_BOT_TOKEN, ...) cannot change what a test sees. A test sets what it needs itself.
+//     SOURCEDCS_CRCSYNC_URL, DISCORD_BOT_TOKEN, ...) cannot change what a test sees. A test sets what it needs itself;
+//  3. a DATA_DIR of its own for every process: test files run in parallel and must not share one.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,3 +22,4 @@ if (!process.env.SDW_TEST_TMP_OWNER) {
   process.env.SDW_TEST_TMP_OWNER = String(process.pid);
   process.on('exit', () => { try { fs.rmSync(root, { recursive: true, force: true }); } catch {} });
 }
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'data-'));
