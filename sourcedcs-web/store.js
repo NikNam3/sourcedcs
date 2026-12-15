@@ -3,7 +3,7 @@
 /* Data-file paths, JSON load/save helpers, and the shared mutable
    application state — pulled out of server.js so every routes/*.js module
    can `require('../store')` and read/write the *same* live objects (e.g.
-   `state.members`) instead of each capturing its own stale copy.
+   `state.bookings`) instead of each capturing its own stale copy.
 
    `state` is one object; routes mutate its properties in place
    exactly as server.js used to mutate its own module-scope `let` variables.
@@ -14,10 +14,8 @@ const path = require('path');
 const multer = require('multer');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const DISCORD_ROLES_FILE = path.join(DATA_DIR, 'discord-roles.json');
 const FLIGHT_PLANS_FILE = path.join(DATA_DIR, 'flight-plans.json');
 const FLIGHT_PLANS_CFG_FILE = path.join(DATA_DIR, 'flight-plans-config.json');
-const MEMBERS_FILE = path.join(DATA_DIR, 'members.json');
 const BOOKING_RESOURCES_FILE = path.join(DATA_DIR, 'booking-resources.json');
 const BOOKINGS_FILE = path.join(DATA_DIR, 'bookings.json');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -82,7 +80,7 @@ const bookings = loadJSON(BOOKINGS_FILE, []);
 const flightPlans = loadJSON(FLIGHT_PLANS_FILE, []);
 
 /* Single shared mutable state object — every routes/*.js module reads and
-   writes these properties directly (e.g. `state.members`). Because Node caches
+   writes these properties directly (e.g. `state.bookings`). Because Node caches
    `require('./store')`, every module sees this exact same object. */
 const state = {
   bookingResources: loadJSON(BOOKING_RESOURCES_FILE, { ranges: [], controllers: [], notifyChannelId: '' }),
@@ -91,9 +89,6 @@ const state = {
   flightPlans,
   nextFlightPlanId: flightPlans.reduce((m, fp) => Math.max(m, fp.id || 0), 0) + 1,
   fpConfig: loadJSON(FLIGHT_PLANS_CFG_FILE, { controllerSquadron: '' }),
-  discordRoles: loadJSON(DISCORD_ROLES_FILE, {}),
-  members: loadJSON(MEMBERS_FILE, {}),
-  membersCacheAt: 0,
 };
 
 /* Multer — images land in the data volume (not in the Docker image) */
@@ -131,9 +126,9 @@ const uploadRelease = multer({
 
 module.exports = {
   upload, uploadRelease,
-  DATA_DIR, DISCORD_ROLES_FILE,
+  DATA_DIR,
   FLIGHT_PLANS_FILE, FLIGHT_PLANS_CFG_FILE,
-  MEMBERS_FILE, BOOKING_RESOURCES_FILE,
+  BOOKING_RESOURCES_FILE,
   BOOKINGS_FILE, UPLOADS_DIR, RELEASES_DIR,
   loadJSON, saveJSON, sanitizeStr, parseCallsign,
   VALID_GRADES, ROLE_LABELS,

@@ -6,6 +6,7 @@ const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
 const fpShared = require('../fp-shared');
+const { route, take } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
@@ -14,20 +15,22 @@ const FP_MAX_LEGS = 20;
 const FP_MAX_CREW = 50;
 
 /* GET /api/flight-plans/config — public, returns config + isController for authed users */
-router.get('/flight-plans/config', (req, res) => {
+router.get('/flight-plans/config', route(async (req, res) => {
+  const squadrons = take(res, await fpShared.availableSquadrons(), 'squadrons');
+  if (squadrons === undefined) return;
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
   const payload = token ? auth.decodeJWT(token) : null;
-  const isCtrl = payload ? fpShared.fpIsControllerUser({ user: payload }) : false;
-  const isAdm = payload ? fpShared.fpIsAdminUser({ user: payload }) : false;
+  const isCtrl = payload ? await fpShared.isController({ user: payload }) : false;
+  const isAdm = payload ? fpShared.isAdmin({ user: payload }) : false;
   const out = {
     controllerSquadron: store.state.fpConfig.controllerSquadron || '',
-    availableSquadrons: fpShared.fpAvailableSquadrons(),
+    availableSquadrons: squadrons,
     isController: isCtrl,
   };
   if (isAdm) out.notifyChannelId = store.state.fpConfig.notifyChannelId || '';
   res.json(out);
-});
+}));
 
 /* PUT /api/flight-plans/config — admin only */
 router.put('/flight-plans/config', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, (req, res) => {
@@ -98,13 +101,13 @@ async function sendFlightPlanToDiscord(plan) {
 }
 
 /* GET /api/flight-plans — returns all plans for admin/controller, own plans otherwise */
-router.get('/flight-plans', auth.requireAuth, (req, res) => {
-  if (fpShared.fpIsAdminUser(req) || fpShared.fpIsControllerUser(req)) {
+router.get('/flight-plans', auth.requireAuth, route(async (req, res) => {
+  if (await fpShared.maySeeAll(req)) {
     return res.json(store.state.flightPlans);
   }
   const sub = req.user.sub;
   res.json(store.state.flightPlans.filter(fp => fp.submittedBy && fp.submittedBy.sub === sub));
-});
+}));
 
 router.post('/flight-plans', writeOpsLimiter, auth.requireAuth, (req, res) => {
   const b = req.body;
@@ -183,8 +186,8 @@ router.post('/flight-plans', writeOpsLimiter, auth.requireAuth, (req, res) => {
   );
 });
 
-router.patch('/flight-plans/:id/baseops', writeOpsLimiter, auth.requireAuth, (req, res) => {
-  if (!fpShared.fpIsAdminUser(req) && !fpShared.fpIsControllerUser(req)) {
+router.patch('/flight-plans/:id/baseops', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
+  if (!(await fpShared.maySeeAll(req))) {
     return res.status(403).json({ error: 'Controller squadron or admin access required' });
   }
   const id = Number(req.params.id);
@@ -202,21 +205,22 @@ router.patch('/flight-plans/:id/baseops', writeOpsLimiter, auth.requireAuth, (re
   if (b.approvalSignature) flightPlans[idx].status = 'approved';
   store.saveJSON(store.FLIGHT_PLANS_FILE, flightPlans);
   res.json(flightPlans[idx]);
-});
+}));
 
-router.delete('/flight-plans/:id', writeOpsLimiter, auth.requireAuth, (req, res) => {
+router.delete('/flight-plans/:id', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
+  const any = await fpShared.maySeeAll(req);
   const id = Number(req.params.id);
   const flightPlans = store.state.flightPlans;
   const idx = flightPlans.findIndex(fp => fp.id === id);
   if (idx === -1) return res.status(404).json({ error: 'Flight plan not found' });
   const isOwner = flightPlans[idx].submittedBy && flightPlans[idx].submittedBy.sub === req.user.sub;
-  if (!fpShared.fpIsAdminUser(req) && !fpShared.fpIsControllerUser(req) && !isOwner) {
+  if (!any && !isOwner) {
     return res.status(403).json({ error: 'You can only delete your own flight plans' });
   }
   flightPlans.splice(idx, 1);
   store.saveJSON(store.FLIGHT_PLANS_FILE, flightPlans);
   log.debug('[flight-plans] Plan ' + id + ' deleted by ' + (req.user.name || req.user.sub));
   res.json({ ok: true });
-});
+}));
 
 module.exports = router;

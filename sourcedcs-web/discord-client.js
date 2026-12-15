@@ -2,12 +2,13 @@
 const log = require('./logger');
 
 /* Discord REST client (guild members/roles, posting/editing/deleting
-   messages) + roster-merge logic — pulled out of server.js. Sibling to
+   messages) and the roster refresh — pulled out of server.js. Sibling to
    discord-gateway.js, which covers the *other* half of Discord integration
    (the voice-activity Gateway websocket). */
 
 const auth = require('./auth');
 const store = require('./store');
+const members = require('./records/members');
 
 const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || '';
 const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || '';
@@ -145,100 +146,54 @@ async function fetchAllGuildMembers(guildId) {
   return members;
 }
 
-/* Re-fetches the members store from Discord if the cache has expired. */
+let refreshedAt = 0;
+
+/* Makes the next ensureMembersFresh() ask Discord again. */
+function expireMembers() {
+  refreshedAt = 0;
+}
+
+/* Refreshes the members when the last refresh is too old. */
 async function ensureMembersFresh() {
-  const now = Date.now();
-  if (!store.state.membersCacheAt || (now - store.state.membersCacheAt) > store.ROSTER_CACHE_TTL) {
-    try {
-      await refreshMembers();
-      store.state.membersCacheAt = now;
-    } catch (err) {
-      log.error('[members] Refresh failed:', err.message);
-    }
+  if (refreshedAt && Date.now() - refreshedAt <= store.ROSTER_CACHE_TTL) return;
+  try {
+    await refreshMembers();
+  } catch (err) {
+    log.error('[members] Refresh failed:', err.message);
   }
 }
 
-/* Fetches the live Discord guild roster and merges it into the persisted
-   `members` store: existing squadron overrides and active pilots' history
-   survive, new members are added, and members no longer in the guild are
-   flagged inactive (never deleted) so their squadron assignment and any
-   linked skill records are preserved. */
+/* Reads the guild's members and hands them to records/members.js. Throws when
+   Discord does not answer or the members cannot be saved. */
 async function refreshMembers() {
   if (!DISCORD_BOT_TOKEN || !DISCORD_GUILD_ID) {
     log.warn('[members] DISCORD_BOT_TOKEN or DISCORD_GUILD_ID not set — cannot refresh from Discord');
+    refreshedAt = Date.now();
     return;
   }
-
-  const members = store.state.members;
-  const discordRoles = store.state.discordRoles;
-
   log.debug('[members] Starting member refresh from Discord (guild=' + DISCORD_GUILD_ID + ')');
 
-  /* Resolve role IDs → names */
   const guildRoles = await discordRequest('/guilds/' + DISCORD_GUILD_ID + '/roles');
-  const roleIdToName = {};
-  for (const r of guildRoles) roleIdToName[r.id] = r.name;
-  log.debug('[members] Guild has ' + guildRoles.length + ' roles; configured mapping covers ' + Object.keys(discordRoles).length + ' role name(s)');
+  const nameOf = new Map(guildRoles.map(r => [r.id, r.name]));
+  const guildMembers = (await fetchAllGuildMembers(DISCORD_GUILD_ID))
+    .filter(m => m.user && !m.user.bot)
+    .map(m => ({
+      id: m.user.id,
+      nick: m.nick,
+      username: m.user.username,
+      globalName: m.user.global_name,
+      roles: (m.roles || []).map(id => ({ id, name: nameOf.get(id) })),
+    }));
 
-  const discordMembers = await fetchAllGuildMembers(DISCORD_GUILD_ID);
-
-  const seenIds = new Set();
-  let matchedCount = 0;
-  let skippedCount = 0;
-
-  for (const member of discordMembers) {
-    if (!member.user || member.user.bot) continue;
-
-    /* Scan all of the member's Discord roles.
-       One role may supply the squadron, another may supply the role label —
-       or a single role may supply both (backward compatible). */
-    let squadron = '';
-    let roleLabel = '';
-    let anyMatch = false;
-    for (const roleId of (member.roles || [])) {
-      const roleName = roleIdToName[roleId];
-      const mapping = roleName ? discordRoles[roleName] : null;
-      if (!mapping) continue;
-      anyMatch = true;
-      if (!squadron && mapping.squadron) squadron = mapping.squadron;
-      if (!roleLabel && mapping.role) roleLabel = mapping.role;
-      if (squadron && roleLabel) break; /* both resolved — no need to continue */
-    }
-    if (anyMatch) matchedCount++; else skippedCount++;
-
-    const id = member.user.id;
-    const nick = member.nick || member.user.global_name || member.user.username || '';
-    const callsign = store.parseCallsign(nick);
-
-    seenIds.add(id);
-    const existing = members[id] || {};
-    members[id] = {
-      ...existing,                                                /* preserves squadronOverride, if any set */
-      id,
-      callsign,
-      nick,
-      username: (member.user.username || '').toLowerCase(),        /* discord @username — always lowercase */
-      globalName: (member.user.global_name || ''),                 /* discord display name */
-      autoRole: roleLabel,
-      autoSquadron: squadron,
-      matched: anyMatch,
-      active: true,
-      lastSeen: new Date().toISOString(),
-    };
-  }
-
-  /* Anyone previously known but absent from this fetch has left the guild —
-     flag inactive rather than deleting, so squadron history is preserved. */
-  for (const id of Object.keys(members)) {
-    if (!seenIds.has(id)) members[id].active = false;
-  }
-
-  store.saveJSON(store.MEMBERS_FILE, members);
-  log.debug('[members] Refresh complete — matched: ' + matchedCount + ', unmatched: ' + skippedCount + ', total known: ' + Object.keys(members).length);
+  const sent = await members.sync(guildMembers);
+  if (!sent.ok) throw new Error(sent.error);
+  refreshedAt = Date.now();
+  const { matched, unmatched, known } = sent.result;
+  log.debug('[members] Refresh complete — matched: ' + matched + ', unmatched: ' + unmatched + ', total known: ' + known);
 }
 
 module.exports = {
   DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, APPLY_CHANNEL_ID, GRADING_CHANNEL_ID,
   discordRequest, discordPost, discordPatch, discordDelete,
-  fetchAllGuildMembers, ensureMembersFresh, refreshMembers,
+  fetchAllGuildMembers, ensureMembersFresh, refreshMembers, expireMembers,
 };

@@ -1,16 +1,16 @@
 'use strict';
 const log = require('../logger');
 
-/* DD Form 1801 (ICAO IFR Flight Plan). Config reuses fpConfig /
-   fpIsControllerUser / fpIsAdminUser from the DD 175 (flight-plans)
-   section — see fp-shared.js. */
+/* DD Form 1801 (ICAO IFR Flight Plan). The notify channel and who
+   may see every plan are the DD 175's (fp-shared.js). */
 
 const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
-const fpShared = require('../fp-shared');
+const { maySeeAll } = require('../fp-shared');
 const { getSot } = require('../sot');
+const { route } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 /* The plans live in the SOT (docs/wip/DES-SSOT-P04.md section 5.2). The SOT
@@ -24,7 +24,6 @@ const router = express.Router();
 
 const actorOf = (req) => ({ sub: req.user.sub, name: req.user.name || req.user.sub });
 const isOwner = (req, plan) => Boolean(plan.submittedBy && plan.submittedBy.sub === req.user.sub);
-const seesAll = (req) => fpShared.fpIsAdminUser(req) || fpShared.fpIsControllerUser(req);
 
 /* The SOT's list, or null when it has none to give (NONE, or no SOT). */
 async function readPlans() {
@@ -60,15 +59,15 @@ async function sendFpl1801ToDiscord(plan) {
 
 /* GET /api/fpl1801: {plans, state: 'OK' | 'OLD', asOf}; OLD is the last
    answer while the SOT cannot be reached. */
-router.get('/fpl1801', auth.requireAuth, async (req, res) => {
+router.get('/fpl1801', auth.requireAuth, route(async (req, res) => {
   const read = await readPlans();
   if (!read) return res.status(503).json(UNAVAILABLE);
-  const plans = seesAll(req) ? read.plans : read.plans.filter(fp => isOwner(req, fp));
+  const plans = (await maySeeAll(req)) ? read.plans : read.plans.filter(fp => isOwner(req, fp));
   res.json({ plans, state: read.old ? 'OLD' : 'OK', asOf: read.asOf });
-});
+}));
 
 /* POST /api/fpl1801 */
-router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, async (req, res) => {
+router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
   const b = req.body;
   if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'Invalid request body' });
   const sot = getSot();
@@ -91,21 +90,21 @@ router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, async (req, res) => {
   sendFpl1801ToDiscord(plan).catch(err =>
     log.error('[fpl1801] Discord notify failed:', err.message)
   );
-});
+}));
 
 /* DELETE /api/fpl1801/:id */
-router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, async (req, res) => {
+router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
   const id = Number(req.params.id);
   const read = await readPlans();
   if (!read || read.old) return res.status(503).json(UNAVAILABLE);
   const plan = read.plans.find(fp => fp.id === id);
   if (!plan) return res.status(404).json({ error: 'Flight plan not found' });
-  if (!seesAll(req) && !isOwner(req, plan)) return res.status(403).json({ error: 'Access denied' });
+  if (!isOwner(req, plan) && !(await maySeeAll(req))) return res.status(403).json({ error: 'Access denied' });
 
   const sent = await getSot().send(DOMAIN, ITEM, { op: 'delete', id }, actorOf(req));
   if (!sent.ok) return refuse(res, sent, [404]);
   log.debug('[fpl1801] Plan ' + id + ' deleted by ' + (req.user.name || req.user.sub));
   res.json({ ok: true });
-});
+}));
 
 module.exports = router;

@@ -5,9 +5,9 @@
    in bookings.json (routes/bookings-local.js, plain number ids). This file
    routes each call to its home and merges the two lists. */
 const express = require('express');
-const store = require('../store');
 const auth = require('../auth');
 const accounts = require('../records/accounts');
+const members = require('../records/members');
 const { findRosterEntry } = require('../member-facts');
 const { route } = require('../http-answers');
 const { writeOpsLimiter, bookingLimiter } = require('../rate-limiters');
@@ -23,7 +23,8 @@ const NOT_FOUND = { error: 'Booking not found' };
    Casdoor name. Without an answer it is the name in the token. */
 async function bookingDisplayName(req) {
   const { value: pilot } = await accounts.get(req.user.sub);
-  const entry = pilot ? findRosterEntry(pilot, Object.values(store.state.members)) : null;
+  const { value: list } = await members.list();
+  const entry = pilot ? findRosterEntry(pilot, list || []) : null;
   return (entry && entry.callsign) || (pilot && pilot.callsign) || req.user.name || req.user.sub;
 }
 

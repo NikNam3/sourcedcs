@@ -90,19 +90,23 @@ function getMemberScore(id) {
    already uses for its checkpoint/prune ticks. Runs once immediately at
    startup too, so scores are available right after a deploy rather than
    only after the first boundary crossing. */
-function init({ dataDir, memberIds, getMemberDays, getMemberVacations, localDateKey, checkIntervalMs }) {
+function init({ dataDir, listMembers, getMemberDays, localDateKey, checkIntervalMs }) {
   ACTIVITY_SCORES_FILE = path.join(dataDir, 'activity-scores.json');
   const loaded = loadJSON(ACTIVITY_SCORES_FILE, null);
   if (loaded && typeof loaded === 'object') Object.assign(cache, loaded);
 
   let lastRunDay = null;
-  function tick() {
+  async function tick() {
     const todayKey = localDateKey(Date.now());
     if (todayKey === lastRunDay) return;
     lastRunDay = todayKey;
     try {
-      rebuildAll({ dataDir, memberIds: memberIds(), getMemberDays, getMemberVacations, localDateKey, todayKey });
+      const members = await listMembers();
+      if (members.state !== 'OK') throw new Error('no members: ' + members.reason);
+      const vacations = new Map(members.value.map(m => [m.id, m.vacations]));
+      rebuildAll({ dataDir, memberIds: vacations.keys(), getMemberDays, getMemberVacations: (id) => vacations.get(id), localDateKey, todayKey });
     } catch (err) {
+      lastRunDay = null; /* tried again at the next check */
       log.error('[activity-score] daily rebuild failed:', (err && err.stack) || err);
     }
   }

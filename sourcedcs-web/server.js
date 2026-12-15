@@ -9,6 +9,7 @@ const activityDailyJob = require('./activity-daily-job');
 const { parseReleaseManifest, pruneReleases } = require('./releases.js');
 const store = require('./store');
 const auth = require('./auth');
+const members = require('./records/members');
 const discordClient = require('./discord-client');
 const rateLimiters = require('./rate-limiters');
 
@@ -46,9 +47,8 @@ process.on('SIGINT', gracefulShutdown);
    routes below. */
 activityDailyJob.init({
   dataDir: store.DATA_DIR,
-  memberIds: () => Object.keys(store.state.members),
+  listMembers: members.list,
   getMemberDays: (id) => voiceGateway.getMemberDays(id),
-  getMemberVacations: (id) => store.state.members[id] && store.state.members[id].vacations,
   localDateKey: voiceGateway.localDateKey,
 });
 
