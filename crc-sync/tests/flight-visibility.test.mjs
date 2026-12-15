@@ -65,6 +65,13 @@ test('ADR 0175: the plan posting target is a party; unknown ids and places have 
   assert.equal(seesFlight(w, 'f1', undefined, ctx), false);
 });
 
+test('the plan posting target is a party only while nobody has the flight: it leaves the list of the Position that gave it on', () => {
+  const ctx = engineCtx({ planTarget: () => 'OPS' });
+  const parties = (control) => partiesOf(deepFreeze(engineWorld({ f1: { control } })), 'f1', ctx);
+  assert.deepStrictEqual(parties(['HELD', { holder: 'OPS' }]), ['OPS']);
+  assert.deepStrictEqual(parties(['HELD', { holder: 'CD', movedVia: { from: 'OPS', to: 'CD', flow: 'outbound' } }]), ['CD']);
+});
+
 test('visibleTo lists the flights a Position sees in id order; facilitiesSeeing is DES §5.1\'s Facility level', () => {
   const ctx = engineCtx();
   const w = deepFreeze(engineWorld({ f1: { control: ['HELD', { holder: 'AP' }] }, f3: { radarId: ['IDENTIFIED', { identifiedBy: 'AP' }] },

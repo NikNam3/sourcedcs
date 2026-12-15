@@ -216,12 +216,12 @@ test('bind (S5; Q37; local: the holder, else any party)', () => {
 });
 
 test('view marks are per Facility (DES §5.1 View; Q27)', () => {
-  const w = wireKit({ over: { roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR }, planTarget: () => 'CTR' } });
+  const w = wireKit({ over: { roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR } } });
   const cd = w.session('alice', ['CD']);
   const ctr = w.session('dave', ['CTR']);
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
   const f = w.flightNamed('VIPER11').id;
-  assert.ok(w.store.world().flights[f], 'CTR is a party through the plan');
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'FC CTR', 'frequency')); // CTR is a party through the frequency
 
   const a = w.ok(cd, 'flight-view', { hat: 'CD', subjectId: f, colour: 'amber', order: 1 });
   assert.deepStrictEqual(only(a.out, cd).views, { INCIRLIK: { [f]: { colour: 'amber', order: 1 } } });

@@ -15,7 +15,8 @@
 //   relation     it is a Position party (`positionId`) of a relation the flight is a flight party of, while the relation
 //                is live: its module still has an end step for it (`onFlightEnded` answers one; an ended relation
 //                answers null, engine/end.js) (DES §5.5)
-//   plan         it is `lookups.planTarget(flightId)` (plan posting, ADR 0175 behaviour kept)
+//   plan         it is `lookups.planTarget(flightId)` while nobody controls the flight (plan posting, ADR 0175: a filed
+//                plan is never unseen). Once somebody holds it, the target has given it on and lists it no more
 // An ENDED flight, a place and an unknown id have no party. `partiesOf` is "party by the facts" (Q27): a Facility's
 // dismissal is the store's view mark and is applied above it (Task 10's no-party check, Task 12's session view).
 //
@@ -78,7 +79,7 @@ function partyLinks(world, flightId, ctx) {
     ...factLinks(fl),
     ...openRequestsOn(world, flightId).flatMap(r => [[r.to, `request ${r.id}`], [r.from, `request ${r.id}`]]),
     ...liveRelationsOf(world, flightId).flatMap(r => r.parties.map(p => [p.positionId, `relation ${r.id}`])),
-    [lookups.planTarget(flightId), 'plan'],
+    ...(fl.facts.control.state === 'NONE' ? [[lookups.planTarget(flightId), 'plan']] : []),
   ];
   const seen = new Set();
   const out = [];

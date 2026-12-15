@@ -85,7 +85,7 @@ Place (§5.10): id, kind (field | runway end | ship | airspace), binding, positi
 
 - A flight has **one** record however many Facilities see it. A Facility sees a flight when one of its Positions is a
   party: holds or is offered radar identification, control or frequency, is the target of a request or relation, or
-  the flight's plan routes to it (plan posting, ADR 0175 behaviour kept).
+  the flight's plan routes to it and nobody controls the flight yet (plan posting, ADR 0175; once given on, it leaves the target's list).
 - `life` replaces DROPPED and its 131 literals: `ENDED` with a reason (landed and parked, left the area, cancelled,
   purged, dropped by hand). A Facility can also **dismiss** its view of a flight it no longer works (today's Drop);
   the record ends when no Facility is a party any more and nothing is pending.
