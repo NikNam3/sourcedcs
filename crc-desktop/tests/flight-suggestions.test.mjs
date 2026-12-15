@@ -60,6 +60,18 @@ test('Review Focus 1 and 2: a change while typing leaves the line; the entry is 
   assert.equal(p.input.value, '', 'typed again after reading it');
 });
 
+test('a stale entry is refused once: Enter again, after the new value was read, enters it', async () => {
+  const p = await ready(['CD']);
+  p.type('120');
+  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240', 'vertical'));
+  p.key('Enter'); await tick();
+  assert.equal(p.line.textContent, 'VIPER11 120: changed meanwhile');
+  p.key('Enter'); await tick();
+  assert.equal(p.input.value, '');
+  assert.equal(p.line.textContent, '');
+  assert.equal(p.w.store.world().flights[p.id].facts.vertical.values.alt, 120);
+});
+
 test('Space grants, checks in, then goes to the strip that waits longest', async () => {
   const p = await stripsPanel(['GC'], { answering: true });
   const cd = p.w.session('bob', ['CD']);

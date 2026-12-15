@@ -11,6 +11,16 @@ const { stripsController, makeFlight, enter, endFlights, strip } = require('./he
 const dcs = useFakeDcs(test, { units: true });
 const AIRCRAFT = { id: 7, name: 'VIPER11', lat: 37.15, lon: 35.6, altM: 3000, heading: 90, speed: 150 };
 
+// It flies: the client takes an airborne contact that stands still for a despawned one and drops it (app.js).
+let _flying = null;
+function fly() {
+  let { lon } = AIRCRAFT;
+  const move = () => { dcs().setUnit({ ...AIRCRAFT, lon }); lon += 0.0017; }; // 150 m/s east
+  move();
+  _flying = setInterval(move, 1000);
+}
+test.afterEach(() => clearInterval(_flying));
+
 /** Clicks the target on the map, once the radar shows it. */
 async function clickTarget(page) {
   await page.waitForFunction(() => crc.picture.tracks.size === 1 && crc.mapHandle.mapReady);
@@ -32,8 +42,8 @@ const display = (page) => page.evaluate(() => {
   return { kind: view.kind, pos: view.posChar, blink: view.blinkBlock, mine: rel.mine, text: lines.map(l => l.map(s => s.text).join('')) };
 });
 
-test('bind by a click, select from either side, accept a handoff on the target', async ({ browser, baseURL }, info) => {
-  dcs().setUnit(AIRCRAFT);
+test('bind by a click, select from either side, accept a handoff on the target', async ({ browser, baseURL }) => {
+  fly();
   const ap = await stripsController(browser, baseURL, ['AP'], 'scope-ap');
   const ctr = await stripsController(browser, baseURL, ['CTR'], 'scope-ctr', { facilityId: 'CENTER' });
   const { page } = ap;
@@ -58,12 +68,12 @@ test('bind by a click, select from either side, accept a handoff on the target',
   await expect(strip(ctr.page, 'VIPER11', 'CTR')).toHaveAttribute('data-selected', 'true');
   await expect(ctr.page.locator('.strips-input')).toBeFocused();
   await expect.poll(() => ctr.page.evaluate(() => crc.geojson.buildRefDot().features.length)).toBe(1);
-  await ctr.page.screenshot({ path: info.outputPath('scope-mine.png') });
+  await ctr.page.screenshot({ path: test.info().outputPath('scope-mine.png') });
 
   // offered to approach: its block flashes there, a click accepts it
   await enter(ctr.page, 'CTR', id, 'HO AP', 'control');
   await expect.poll(async () => (await display(page)).blink).toBe(true);
-  await page.screenshot({ path: info.outputPath('scope-offered.png') });
+  await page.screenshot({ path: test.info().outputPath('scope-offered.png') });
   await clickTarget(page);
   await expect.poll(async () => (await display(page)).mine).toBe(true);
   await expect(strip(page, 'VIPER11', 'AP')).toHaveAttribute('data-selected', 'true');

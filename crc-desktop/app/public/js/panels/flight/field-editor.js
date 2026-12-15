@@ -12,7 +12,7 @@ import { flightRecord, sectionAt } from './flight-store.js';
 import { closePopup, openPopup } from './popup.js';
 import { textField, wordChips } from './popup-parts.js';
 import { refusalWords } from './refusal-words.js';
-import { factByToken, sendTyped, versionsNow } from './strip-actions.js';
+import { factByToken, isStale, sendTyped, versionsNow } from './strip-actions.js';
 import { currentWords } from './suggestions.js';
 
 /** The facts a field's popup offers the words of: the handoff goes with the frequency, the pattern with the runway. */
@@ -55,6 +55,7 @@ export function openFieldEditor({ id, hat }, fact, anchor) {
     const ack = await sendTyped(hat, id, text, seen, offered?.fact ?? null);
     if (ack.ok) { closePopup(); return; }
     said.textContent = refusalWords(ack.refusal);
+    if (isStale(ack)) seen = versionsNow(id); // the controller was told: Enter again is based on the new value
     entries = ack.refusal.entries?.length ? ack.refusal.entries : null;
     draw();
   }

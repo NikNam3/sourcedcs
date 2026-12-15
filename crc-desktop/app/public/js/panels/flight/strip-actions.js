@@ -37,6 +37,9 @@ export function versionsNow(id) {
   };
 }
 
+/** Refused because what it writes changed after the controller read it. */
+export const isStale = (ack) => !ack.ok && ack.refusal.code === 'STALE_FACT';
+
 /** The fact the typed word writes, by the server's own patterns; null for one that writes none (a relation, an answer). */
 export function factByToken(id, hat, text) {
   const head = headOf(normal(text).trim());

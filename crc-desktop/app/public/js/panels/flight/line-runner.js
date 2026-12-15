@@ -8,7 +8,7 @@ import { completeWord, readLine } from './command-line-model.js';
 import { flightHats, flightRecord, openRequestsFor, optionsAt } from './flight-store.js';
 import { runwayEnds, writersOf } from './head-view.js';
 import { selectStrip, selectedStrip } from './selection.js';
-import { checkIn, enter, factByToken, grantRequest } from './strip-actions.js';
+import { checkIn, enter, factByToken, grantRequest, isStale } from './strip-actions.js';
 import { sayOnStripLine } from './strip-line.js';
 import { sentHere } from './strip-marks.js';
 import { currentWords, refreshWords } from './suggestions.js';
@@ -59,8 +59,8 @@ async function enterOnStrip(strip, text, seen) {
  * @param {string} text the line
  * @param {object[]} rows the shown rows (strip-rows.js)
  * @param {object|null} seen the selected strip's versions when the line was typed
- * @returns {Promise<{ done: boolean, refused?: boolean, entries?: string[], strips?: object[], then?: string }>} done: the
- *   line is used up; refused: it was not taken and stays; entries or strips: what to choose from, `then` entered after it
+ * @returns {Promise<{ done: boolean, refused?: boolean, stale?: boolean, entries?: string[], strips?: object[], then?: string }>} done: the
+ *   line is used up; refused: it was not taken and stays; stale: because the strip changed after it was typed; entries or strips: what to choose from, `then` entered after it
  */
 export async function runLine(text, rows, seen) {
   const line = meaningOf(text, rows);
@@ -71,7 +71,7 @@ export async function runLine(text, rows, seen) {
   if (line.kind === 'choose') return { done: false, entries: line.entries, strips: line.strips, then: line.text };
   if (line.kind === 'select') { selectStrip(line.strip.id, line.strip.hat); return { done: true }; }
   const ack = line.kind === 'place' ? await enterOnPlace(line.placeId, line.text) : await enterOnStrip(line.strip, line.text, seen);
-  return ack.ok ? { done: true } : { done: false, refused: true, entries: ack.refusal.entries ?? [] };
+  return ack.ok ? { done: true } : { done: false, refused: true, stale: isStale(ack), entries: ack.refusal.entries ?? [] };
 }
 
 /** The oldest request this strip's hat is asked, or null. */

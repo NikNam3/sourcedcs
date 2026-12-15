@@ -45,6 +45,19 @@ test('a commit closes it; a refusal stays in it with the text', async () => {
   assert.equal(p.facts().vertical.values.alt, 120);
 });
 
+test('a stale entry is refused once: Enter again, after the new value was read, enters it', async () => {
+  const p = await ready(['CD']);
+  await p.edit('vertical');
+  const field = p.popupField();
+  field.value = '120'; field.fire('input');
+  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240', 'vertical'));
+  field.fire('keydown', { key: 'Enter' }); await tick();
+  assert.match(p.text(p.popup()), /changed meanwhile/);
+  field.fire('keydown', { key: 'Enter' }); await tick();
+  assert.equal(p.popup(), null);
+  assert.equal(p.facts().vertical.values.alt, 120);
+});
+
 test('Review Focus 3: it closes when its flight leaves the list', async () => {
   const p = await ready(['CD']);
   await p.edit('vertical');

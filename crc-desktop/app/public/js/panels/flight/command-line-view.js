@@ -89,6 +89,7 @@ export function createCommandLine(box, shownRows) {
     if (input.value !== typed) return; // typed on meanwhile: that line is a new one
     if (out.done) { setLine(''); return; }
     refused = out.refused === true;
+    if (out.stale) seen = versionsNow(selectedStrip()?.id); // the controller was told: Enter again is based on the new value
     choice = out.entries?.length || out.strips ? out : null;
     draw();
   }
