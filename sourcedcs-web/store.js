@@ -6,8 +6,8 @@
    `state.members`) instead of each capturing its own stale copy.
 
    `state` is one object; routes mutate its properties in place
-   (`state.events.push(...)`, `state.nextEventId++`, etc.) exactly as
-   server.js used to mutate its own module-scope `let` variables. */
+   exactly as server.js used to mutate its own module-scope `let` variables.
+   It is going away: a collection that has moved lives in records/. */
 
 const fs = require('fs');
 const path = require('path');
@@ -15,8 +15,6 @@ const multer = require('multer');
 const skillsCore = require('./public/js/skills-core.js');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const EVENTS_FILE = path.join(DATA_DIR, 'events.json');
-const APPS_FILE = path.join(DATA_DIR, 'applications.json');
 const SQUADRONS_FILE = path.join(DATA_DIR, 'squadrons.json');
 const DISCORD_ROLES_FILE = path.join(DATA_DIR, 'discord-roles.json');
 const ROLE_SORT_ORDER_FILE = path.join(DATA_DIR, 'role-sort-order.json');
@@ -140,7 +138,6 @@ const OLYMPUS_URL = process.env.OLYMPUS_URL || 'https://olympus.sourcedcs.page';
 const CRCSYNC_URL = process.env.CRCSYNC_URL || 'https://asacs.sourcedcs.page';
 const GITHUB_URL = process.env.GITHUB_URL || 'https://github.com/NikNam3/sourcedcs';
 
-const events = loadJSON(EVENTS_FILE, []);
 const bookings = loadJSON(BOOKINGS_FILE, []);
 const gradingRequests = loadJSON(GRADING_REQS_FILE, []);
 const flightPlans = loadJSON(FLIGHT_PLANS_FILE, []);
@@ -148,13 +145,10 @@ const skillTreeLoaded = normalizeSkillTree(loadJSON(SKILL_TREE_FILE, { version: 
 saveJSON(SKILL_TREE_FILE, skillTreeLoaded); /* persist the upgrade once; no-op if already current */
 
 /* Single shared mutable state object — every routes/*.js module reads and
-   writes these properties directly (e.g. `state.events.push(x)`,
-   `state.skillTree = newTree`, `state.nextEventId++`). Because Node caches
+   writes these properties directly (e.g. `state.gallery = x`,
+   `state.skillTree = newTree`). Because Node caches
    `require('./store')`, every module sees this exact same object. */
 const state = {
-  events,
-  nextEventId: events.reduce((m, e) => Math.max(m, e.id || 0), 0) + 1,
-  applications: loadJSON(APPS_FILE, []),
   squadrons: loadJSON(SQUADRONS_FILE, []),
   bookingResources: loadJSON(BOOKING_RESOURCES_FILE, { ranges: [], controllers: [], notifyChannelId: '' }),
   bookings,
@@ -210,7 +204,7 @@ const uploadRelease = multer({
 
 module.exports = {
   upload, uploadRelease,
-  DATA_DIR, EVENTS_FILE, APPS_FILE, SQUADRONS_FILE, DISCORD_ROLES_FILE,
+  DATA_DIR, SQUADRONS_FILE, DISCORD_ROLES_FILE,
   ROLE_SORT_ORDER_FILE, GALLERY_FILE, HERO_FILE, SKILL_TREE_FILE,
   SKILL_GRADES_FILE, GRADING_REQS_FILE, PILOT_REGISTRY_FILE,
   FLIGHT_PLANS_FILE, FLIGHT_PLANS_CFG_FILE,
