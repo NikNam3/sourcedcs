@@ -21,6 +21,7 @@ let _views = {};        // facilityId -> flightId -> marks
 let _sections = {};     // flightId -> hat -> Section
 let _options = {};      // subjectId -> hat -> Options
 let _items = new Map(); // item id -> item, oldest first
+let _history = new Map(); // strip or place id -> its items, oldest first (a redraw reads every strip's)
 
 function emptyTables() { return Object.fromEntries(TABLES.map(t => [t, new Map()])); }
 const mapOf = (list) => new Map(list.map(x => [x.id, x]));
@@ -33,6 +34,7 @@ export function clearFlights() {
   _tables = emptyTables();
   _views = {}; _sections = {}; _options = {};
   _items = new Map();
+  _history = new Map();
 }
 
 export function applyFlightSnapshot(msg) {
@@ -41,6 +43,7 @@ export function applyFlightSnapshot(msg) {
   _tables = Object.fromEntries(TABLES.map(t => [t, mapOf(msg[t])]));
   _views = msg.views; _sections = msg.sections; _options = msg.options;
   _items = mapOf(msg.items);
+  trimItems();
 }
 
 /** `target` with the named keys replaced, null removing one, down to `depth` levels of maps. */
@@ -68,17 +71,18 @@ function subjectsOf(item) {
 
 /** Keeps each shown strip's and place's newest items, drops every other one. */
 function trimItems() {
-  const kept = new Map();
-  const count = new Map();
+  const kept = new Set();
+  _history = new Map();
   for (const item of [..._items.values()].sort(byId).reverse()) {
     for (const id of subjectsOf(item)) {
       if (!_tables.records.has(id) && !_tables.places.has(id)) continue;
-      const n = (count.get(id) ?? 0) + 1;
-      count.set(id, n);
-      if (n <= ITEMS_PER_SUBJECT) kept.set(item.id, item);
+      const own = _history.get(id) ?? [];
+      if (own.length >= ITEMS_PER_SUBJECT) continue;
+      _history.set(id, [item, ...own]);
+      kept.add(item.id);
     }
   }
-  _items = new Map([...kept].reverse());
+  _items = new Map([..._items].filter(([id]) => kept.has(id)));
 }
 
 /**
@@ -135,4 +139,4 @@ export function optionsAt(id, hat) { return _options[id]?.[hat] ?? null; }
 export function viewMarksAt(facilityId, id) { return _views[facilityId]?.[id] ?? null; }
 
 /** The strip's or place's history, oldest first. */
-export function itemsOf(id) { return [..._items.values()].filter(i => subjectsOf(i).has(id)); }
+export function itemsOf(id) { return [...(_history.get(id) ?? [])]; }
