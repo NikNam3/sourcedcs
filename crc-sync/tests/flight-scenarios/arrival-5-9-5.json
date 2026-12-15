@@ -36,7 +36,7 @@
     { "cite": "5-9-5", "note": "the tower holds control, approach keeps radar separation of the radar arrival",
       "expect": { "F1.separation": ["ATC", { "responsible": "AP", "outside": null }] } },
 
-    { "cite": "3-10-5", "at": "14:04:00", "as": ["LC"], "on": "F1", "enter": "L 05",
+    { "cite": "3-10-5", "at": "14:04:00", "as": ["LC"], "on": "F1", "enter": "LD 05",
       "expect": { "F1.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05", "landingType": "FULL_STOP" }],
                   "F1.separation": ["ATC", { "responsible": "AP" }] } },
 

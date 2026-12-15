@@ -9,7 +9,8 @@
 //   H <FIX> [N|NE|…] [<n>NM|<n>M] [L] (EFC <hhmm>|NDE)   hold (TBL 2-3-11 H; NDE "no delay expected", local, Q9);
 //                                  turns are right unless L (standard pattern); the transition refuses neither EFC nor NDE
 //   IN <AREA>                      in area (local): the id of an airspace place in the world (questions.md Q24)
-//   ILS|PA|SA|VA|CT|TA|RNAV|GPS|NDB|VR|BC|FMS [<rwy>] [SI|CIR|SS] [<alt>]   approach (TBL 2-3-12); SI straight-in,
+//   ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS [<rwy>] [SI|CIR|SS] [<alt>]   approach (TBL 2-3-12; TAC is its TA, local:
+//                                  `TA 05` reads like `T A 05`, H287); SI straight-in,
 //                                  CIR circling, SS side-step, <alt> maintain until established (4-8-1 b 2); without the
 //                                  runway the one it is bound to, else it is asked for (runway-token.js withOwnEnd)
 //   X ILS …                        cancel approach clearance (local), by the approach it is cleared for

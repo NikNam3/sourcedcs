@@ -51,7 +51,7 @@ test('holding short: the flight\'s own runway, and nothing on a closed one or be
   const at = { ...held('LC'), surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }], clearance: ['RELEASED', { asFiled: true, release: 'REL', standing: true, runwayEnd: 'LTAG/05' }] };
   const t = texts(ask(runway(engineWorld({ f1: at })), 'LC'));
   assert.ok(t.includes('W 05') && t.includes('TO 05'), t.join(', '));
-  assert.ok(!t.includes('TO 23') && !t.includes('W 23') && !t.includes('L 05'));
+  assert.ok(!t.includes('TO 23') && !t.includes('W 23') && !t.includes('LD 05'));
   const closed = texts(ask(runway(engineWorld({ f1: at }), 'CLOSED'), 'LC'));
   assert.ok(!closed.includes('W 05') && !closed.includes('TO 05'), closed.join(', '));
   const unreleased = texts(ask(runway(engineWorld({ f1: { ...at, clearance: ['HOLD_FOR_RELEASE', { asFiled: true, runwayEnd: 'LTAG/05' }] } })), 'LC'));

@@ -5,7 +5,7 @@ Supersedes `STATE-MODEL-S3-HANDOFF.md` and `STATE-MODEL-S3-FINISH-HANDOFF.md`; �
 description of every message and frame but `flight-suggest` / `flight-suggestions`, which came with stage 3.
 
 Read first: ADR 0177 (the model), ADR 0178 (the client), `DES-STATE-MODEL.md` §5.5, §6.3, §6.4b and §12,
-`../strip-commands.md` (the typed words), `../parallel/decisions.md` H193–H286 (every ruling, newest last).
+`../strip-commands.md` (the typed words), `../parallel/decisions.md` H193–H289 (every ruling, newest last).
 
 **Start here:** stage 4 has no plan yet. It is many small things, not one: agree the order with the human, then plan and
 build them one group at a time (§3). A group that shows something new on a strip or the scope starts with a clickable
@@ -54,15 +54,10 @@ the old Board: take the behaviour, not the design, and check the FAA text first.
 Carrier, then tactical, come back later as their own machines (H204); nothing feeds the carrier logic left in
 `surveillance/identity.js`.
 
-## 4. Asked of the human, not answered
+## 4. Answered by the human at the end of stage 3 (2026-12-15), built
 
-1. `TA 05` (TACAN approach) looks like `T A 05` (taxi via A). Proposed: `TAC 05`.
-2. `L 05` (cleared to land) looks like `L050` (turn left heading 050). Proposed: `LD 05`; else `TL050` / `TR050`.
-3. After LC's handoff to AP is agreed, LC's altitude change needs `CW AP`, also when one controller holds both. Proposed:
-   the server accepts it when the approval would come from the same session's other Position.
-
-A changed word changes `src/flight/grammar/`, `suggest/candidates.js`, the client's `word-notes.js` and `fact-text.js`,
-`../strip-commands.md` and `../efsp-usage-guide.md`; tests run the examples of the first and compare the maps.
+`TAC 05` for a TACAN approach (H287), `LD 05` for cleared to land (H288), no `CW` for a Position the same controller holds
+(H289). **`sm-s3` stays unmerged until v2.6.0**: production's state files need converting first.
 
 ## 5. Promised or noted, not started
 

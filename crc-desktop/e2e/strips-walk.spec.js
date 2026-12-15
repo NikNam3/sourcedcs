@@ -125,7 +125,7 @@ test('an arrival: Center, approach, tower, the landing seen by the server, groun
   const ctr = await sit(browser, ['CTR'], 'c-ctr', { facilityId: 'CENTER' });
   const [ap, lc, gc] = [await sit(browser, ['AP'], 'c-ap'), await sit(browser, ['LC'], 'c-lc'), await sit(browser, ['GC'], 'c-gc')];
   await toTheTower(ctr, ap, lc);
-  await lc.type('L 05');
+  await lc.type('LD 05');
   dcs().setUnit(ON_RUNWAY);
   await expect(lc.field('VIPER11', 'surface')).toContainText('LND 05', { timeout: 20000 });
   await lc.type('GC');
@@ -139,7 +139,7 @@ test('a go-around goes back to approach', async ({ browser }) => {
   const ctr = await sit(browser, ['CTR'], 'd-ctr', { facilityId: 'CENTER' });
   const [ap, lc] = [await sit(browser, ['AP'], 'd-ap'), await sit(browser, ['LC'], 'd-lc')];
   await toTheTower(ctr, ap, lc);
-  await lc.type('L 05');
+  await lc.type('LD 05');
   await lc.type('GA');
   await lc.type('AP');
   await ap.take('VIPER11');
@@ -161,7 +161,7 @@ test('a VFR aircraft in the tower\'s pattern, made by the tower', async ({ brows
   await lc.type('DOWNWIND');
   await lc.type('TG 05');
   await expect(lc.field('DUKE1', 'surface')).toContainText('TG 05');
-  await lc.type('L 05');
+  await lc.type('LD 05');
   await lc.type('LND');
   await lc.type('PRK');
   await expect(lc.page.locator('.strip')).toHaveCount(0);

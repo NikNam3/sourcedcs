@@ -12,7 +12,7 @@ export const zulu = (ms) => new Date(ms).toISOString().slice(11, 16).replace(':'
 export const endName = (id) => (id ? id.split('/').pop() : '');
 const words = (...parts) => parts.filter(p => p || p === 0).join(' ');
 
-const LANDING = { FULL_STOP: 'L', TOUCH_AND_GO: 'TG', STOP_AND_GO: 'SG', LOW_APPROACH: 'LA', OPTION: 'OPT' };
+const LANDING = { FULL_STOP: 'LD', TOUCH_AND_GO: 'TG', STOP_AND_GO: 'SG', LOW_APPROACH: 'LA', OPTION: 'OPT' };
 
 const SURFACE = {
   TAXIING: (v) => words('T', ...(v.taxiRoute ?? []), ...v.holdShort.map(endName)),

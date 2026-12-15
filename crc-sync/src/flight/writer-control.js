@@ -16,7 +16,8 @@
 //                 `input.attest` ("coordinated with", DES §5.2 control; the grammar's trailing `CW <POS>…`) lists the
 //                 approvals given (STATE-MODEL-PLAN-S2 S9; questions.md Q6): every one still needed and not listed →
 //                 RECEIVER_APPROVAL_NEEDED naming it (several: all, as candidates). A listed Position whose approval is
-//                 not needed does no harm. An attest that is not a list of Position names is BAD_ARGS. An outside
+//                 not needed does no harm. A Position the same session holds is asked nothing: one controller has nobody
+//                 to coordinate with (H289). An attest that is not a list of Position names is BAD_ARGS. An outside
 //                 receiver (H213) accepted nothing in CRC, so it asks no approval.
 
 const { refuse } = require('./refusal.js');
@@ -77,7 +78,8 @@ function attested(input) {
 function approval(flight, q) {
   const given = attested(q.input);
   if (given === null) return refuse('BAD_ARGS', { detail: 'attest is a list of Positions' });
-  const missing = approvers(flight, q.hat, q.world).filter(p => !given.includes(p));
+  const own = q.input.sessionHats ?? [];
+  const missing = approvers(flight, q.hat, q.world).filter(p => !given.includes(p) && !own.includes(p));
   if (missing.length === 0) return null;
   return refuse('RECEIVER_APPROVAL_NEEDED', missing.length === 1 ? { by: missing[0] } : { candidates: missing });
 }

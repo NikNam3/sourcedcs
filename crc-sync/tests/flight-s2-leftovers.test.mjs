@@ -82,10 +82,10 @@ test('S11: the named runway decides the writer for every runway kind (Q4 rules 1
   no(w0, ['GC'], 'f1', 'T A LTAN/05', ctx, 'BAD_ARGS');
   ok(w0, ['LC'], 'f1', 'TO 23', ctx);
   // rule 1: an airborne arrival's landing clearance is the named runway's tower's (S11: a divert)
-  const cl = ok(w0, ['PAR_TWR'], 'f2', 'L LTAN/05', ctx);
+  const cl = ok(w0, ['PAR_TWR'], 'f2', 'LD LTAN/05', ctx);
   factIs(cl.world, 'f2', 'surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAN/05' });
-  no(w0, ['LC'], 'f2', 'L LTAN/05', ctx, 'NOT_WRITER', { by: 'PAR_TWR' });
-  const divert = ok(cl.world, ['LC'], 'f2', 'L LTAG/05', ctx);
+  no(w0, ['LC'], 'f2', 'LD LTAN/05', ctx, 'NOT_WRITER', { by: 'PAR_TWR' });
+  const divert = ok(cl.world, ['LC'], 'f2', 'LD LTAG/05', ctx);
   factIs(divert.world, 'f2', 'surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05' });
   ok(w0, ['PAR_TWR'], 'f2', 'CONT LTAN/23', ctx);
 });
@@ -219,6 +219,7 @@ test('S9: attest lists every approval the entry needs (5-4-5 b, 5-4-7 a 2; Q6)',
   const w0 = engineWorld({ f1: { control: agreed('LC', { position: 'AP' }, LC_AP), surface: ['AIRBORNE'] }, relations: [po] });
   no(w0, ['LC'], 'f1', '120', ctx, 'RECEIVER_APPROVAL_NEEDED', { candidates: ['AP', 'PAR'] });
   no(w0, ['LC'], 'f1', '120 CW AP', ctx, 'RECEIVER_APPROVAL_NEEDED', { by: 'PAR' });
+  ok(w0, ['LC', 'AP', 'PAR'], 'f1', '120', ctx);   // one controller holds them all (H289)
   const both = ok(w0, ['LC'], 'f1', '120 cw ap par', ctx);
   factIs(both.world, 'f1', 'vertical', 'ASSIGNED', { alt: 120 });
   ok(w0, ['LC'], 'f1', '120 CW AP PAR GC', ctx);   // a statement of coordination that was not needed does no harm
@@ -315,7 +316,7 @@ test('CHOOSE is answerable: a leading @field picks the field (Q5; Q4 rule 3)', (
   }
   no(w0, ['PAR_TWR'], 'f1', 'GA', ctx, 'CHOOSE', { candidates: ['@LTAG', '@LTAN'] });
   // a runway token is answered with the whole id, not a field word
-  no(w0, ['PAR_TWR'], 'f1', 'L 05', ctx, 'CHOOSE', { candidates: ['LTAG/05', 'LTAN/05'] });
+  no(w0, ['PAR_TWR'], 'f1', 'LD 05', ctx, 'CHOOSE', { candidates: ['LTAG/05', 'LTAN/05'] });
 });
 
 test('relations end by typed word (DES §5.5; 7-2-1, 3-8-1, 9-3-1; Q8)', () => {

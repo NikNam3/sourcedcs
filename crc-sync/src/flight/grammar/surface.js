@@ -5,7 +5,8 @@
 //   W <rwy> [@<intersection>]  line up and wait (3-9-4)       TO <rwy>        cleared for takeoff (local)
 //   X TO  cancel takeoff (local)    AB   airborne (local)     CONT <rwy>      continue (local)
 //   (X TO, AB, LND and PRK take an optional field word too: `PRK @LTAN`)
-//   L|TG|SG|LA|OPT <rwy> [RSTR]   land: full stop (TBL 2-3-11 L), touch-and-go, stop-and-go, low approach, option (local);
+//   LD|TG|SG|LA|OPT <rwy> [RSTR]   land: full stop (TBL 2-3-11 L; LD is local: `L 05` reads like the
+//                              turn `L050`, H288), touch-and-go, stop-and-go, low approach, option (local);
 //                              RSTR = altitude-restricted low approach (3-10-10; the transition refuses it on any but LA)
 //   LND   landed (local)        PRK  parked (local)
 // <rwy> may be left out: the flight's own end is meant (runway-token.js withOwnEnd), with none it is asked for. The verb
@@ -21,7 +22,7 @@ const { noMoreThan, grammarOf } = require('./words.js');
 const { isRunwayWord, entryField, fieldWord, runwayEnd, withOwnEnd, withFieldArg } = require('./runway-token.js');
 
 const RESTRICTED = 'RSTR';
-const LANDING = { L: 'FULL_STOP', TG: 'TOUCH_AND_GO', SG: 'STOP_AND_GO', LA: 'LOW_APPROACH', OPT: 'OPTION' };
+const LANDING = { LD: 'FULL_STOP', TG: 'TOUCH_AND_GO', SG: 'STOP_AND_GO', LA: 'LOW_APPROACH', OPT: 'OPTION' };
 
 const endOf = (word, ctx) => runwayEnd(word, ctx, entryField);
 
@@ -98,7 +99,7 @@ module.exports = grammarOf('surface', {
   '^TO$': withRunway('takeoff'),
   '^X TO$': withField('cancelTakeoff'),
   '^AB$': withField('airborne'),
-  '^(L|TG|SG|LA|OPT)$': land,
+  '^(LD|TG|SG|LA|OPT)$': land,
   '^CONT$': withRunway('continue'),
   '^LND$': withField('landed'),
   '^PRK$': withField('park'),

@@ -263,7 +263,7 @@ test('row 27: a go-around on an instrument approach is the missed approach (P/CG
     '27', 'go-around on an ILS', { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: ILS05 }] } },
     { fact: 'pattern', kind: 'goAround', hat: 'LC' }, [eff('lateral', 'missed')]],
   ['P/CG GO AROUND (a world go-around too)', '27', 'world go-around on a TACAN approach',
-    { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'TA' } }] } },
+    { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'TAC' } }] } },
     { fact: 'pattern', kind: 'goAround', source: 'world' }, [eff('lateral', 'missed')]],
   ['P/CG GO AROUND: "an aircraft conducting visual approach should overfly the runway while climbing to traffic pattern altitude"',
     '27', 'visual approach', { f1: { surface: ['AIRBORNE'], pattern: ['GO_AROUND'], lateral: ['APPROACH_CLEARED', { approach: { ...ILS05, type: 'VA' } }] } },

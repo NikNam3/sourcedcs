@@ -190,7 +190,7 @@ test('an entry another own hat may make goes in as that hat; one that is somebod
   for (const [hats, want] of [[['LC', 'GC'], ['LC', 'GC']], [['LC'], ['LC']]]) {
     const p = await stripsPanel(hats, { answering: true, over: { mayCreate: () => true } });
     const id = p.create(p.me, 'LC', 'DUKE1', { rules: 'VFR', airborne: true });
-    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'L 05', 'surface'));
+    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LD 05', 'surface'));
     p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LND', 'surface'));
     p.selection.selectStrip(id, 'LC');
     p.type('PRK'); p.key('Enter');

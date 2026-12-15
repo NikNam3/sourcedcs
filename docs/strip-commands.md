@@ -84,7 +84,7 @@ Type three letters of what you mean and the list offers the word for it: `mis` f
 | `TO 05` | cleared for takeoff |
 | `X TO` | cancels the takeoff clearance |
 | `AB` | airborne, when the radar did not see it |
-| `L 05` | cleared to land |
+| `LD 05` | cleared to land |
 | `TG 05` | cleared touch-and-go |
 | `SG 05` | cleared stop-and-go |
 | `LA 05` | cleared low approach |
@@ -129,7 +129,7 @@ Type three letters of what you mean and the list offers the word for it: `mis` f
 | `ILS 05 030` | the same, maintain 3,000 ft until established |
 | `VA 05` | cleared visual approach |
 | `PA 05` | cleared precision approach (PAR) |
-| `TA 05` | cleared TACAN approach |
+| `TAC 05` | cleared TACAN approach |
 | `X ILS` | cancels the approach clearance |
 | `MA` | missed approach |
 | `CO RWY HDG 030` | climb-out instructions, free text |
@@ -200,7 +200,8 @@ Inside a command the other callsign is typed in full. With only one such flight,
 | `MAYDAY` | distress |
 | `X MAYDAY` | over, `X PAN` and `X MINFUEL` for the others |
 
-`CW AP` behind any command says you coordinated it with approach: `240 CW AP`.
+`CW AP` behind any command says you coordinated it with approach: `240 CW AP`. It is needed while a flight is being handed to
+them and after a point-out they approved, not when you hold approach yourself.
 
 A name that means two things is asked for. `DCT MARSA` is direct to the fix MARSA, `FC AP` is contact AP: the long forms of
 `MARSA` and `AP`.

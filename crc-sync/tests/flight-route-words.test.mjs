@@ -87,7 +87,7 @@ test('a bare runway word is the flight\'s own end: cleared for, else its approac
   assert.deepEqual(at(holding, 'W @B'), { runwayEnd: E05, intersection: 'B' });
   assert.deepEqual(at(holding, 'TO 23'), { runwayEnd: E23 }, 'a typed runway wins');
   const inbound = { surface: { state: 'AIRBORNE', values: { runwayEnd: null } }, lateral: { state: 'APPROACH_CLEARED', values: { approach: { type: 'ILS', runwayEnd: E23 } } } };
-  for (const [word, landingType] of [['L', 'FULL_STOP'], ['TG', 'TOUCH_AND_GO'], ['SG', 'STOP_AND_GO'], ['LA', 'LOW_APPROACH'], ['OPT', 'OPTION']]) {
+  for (const [word, landingType] of [['LD', 'FULL_STOP'], ['TG', 'TOUCH_AND_GO'], ['SG', 'STOP_AND_GO'], ['LA', 'LOW_APPROACH'], ['OPT', 'OPTION']]) {
     assert.deepEqual(at(inbound, word), { runwayEnd: E23, landingType });
   }
   assert.deepEqual(at(inbound, 'LA RSTR'), { runwayEnd: E23, landingType: 'LOW_APPROACH', restrictedLowApproach: true });
@@ -95,7 +95,7 @@ test('a bare runway word is the flight\'s own end: cleared for, else its approac
   const taxiing = { surface: { state: 'TAXIING', values: { runwayEnd: null, holdShort: [E05] } } };
   assert.deepEqual(at(taxiing, 'HS'), { runwayEnd: E05 });
   assert.match(at({ surface: { state: 'TAXIING', values: { holdShort: [E05, E23] } } }, 'HS'), /^BAD_ARGS missing runway/, 'two: none is taken');
-  for (const word of ['TO', 'W', 'CONT', 'L', 'TG', 'SG', 'LA', 'OPT', 'HS', 'LA RSTR', 'W @B']) {
+  for (const word of ['TO', 'W', 'CONT', 'LD', 'TG', 'SG', 'LA', 'OPT', 'HS', 'LA RSTR', 'W @B']) {
     assert.equal(at({ surface: { state: 'AIRBORNE', values: {} } }, word), 'BAD_ARGS missing runway', word);
   }
 });

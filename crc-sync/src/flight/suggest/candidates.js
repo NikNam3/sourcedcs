@@ -18,7 +18,7 @@ const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
 
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
-const APPROACHES = ['ILS', 'TA', 'VA', 'PA', 'SA', 'CT'];
+const APPROACHES = ['ILS', 'TAC', 'VA', 'PA', 'SA', 'CT'];
 const PLACE_WORDS = { runwayEnd: ['HFR', 'X HFR'], runway: ['OPEN', 'CLSD', 'WORKS', 'INSP'] };
 const DAY_MIN = 24 * 60;
 
@@ -81,7 +81,7 @@ function groundWords(f) {
 }
 
 function airWords(f) {
-  return [...['L', 'TG', 'SG', 'LA', 'OPT', 'CONT'].flatMap(w => f.ends.map(endWord(w))), ...(f.tracked ? [] : closed('LND')),
+  return [...['LD', 'TG', 'SG', 'LA', 'OPT', 'CONT'].flatMap(w => f.ends.map(endWord(w))), ...(f.tracked ? [] : closed('LND')),
     ...closed('GA', 'CL'), ...closed(...LEGS), open('#', '#2'), open('R ', 'R KEMER'),
     ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed(...(f.approach ? [`X ${f.approach}`] : []), 'MA'), open('CO ', 'CO X'),
     ...closed(...f.fixes.map(x => f.named(x, 'lateral'))),

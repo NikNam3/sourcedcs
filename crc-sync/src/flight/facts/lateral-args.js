@@ -8,7 +8,7 @@ const { refuse, isRefusal } = require('../refusal.js');
 const { keysProblem } = require('./values-check.js');
 
 /** TBL 2-3-12's approach abbreviations (the Task 3 brief's list). */
-const APPROACH_TYPES = Object.freeze(['ILS', 'PA', 'SA', 'VA', 'CT', 'TA', 'RNAV', 'GPS', 'NDB', 'VR', 'BC', 'FMS']);
+const APPROACH_TYPES = Object.freeze(['ILS', 'PA', 'SA', 'VA', 'CT', 'TAC', 'RNAV', 'GPS', 'NDB', 'VR', 'BC', 'FMS']);
 const DIRECTIONS = Object.freeze(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
 const TURNS = ['L', 'R'];
 

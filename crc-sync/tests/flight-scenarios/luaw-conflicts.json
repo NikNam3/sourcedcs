@@ -18,7 +18,7 @@
         "clearance": ["RELEASED", { "asFiled": true, "release": "REL" }] } }
   ],
   "steps": [
-    { "cite": "3-10-5", "as": ["LC"], "on": "F1", "enter": "L 05", "expect": { "F1.surface": "CLEARED_TO_LAND" } },
+    { "cite": "3-10-5", "as": ["LC"], "on": "F1", "enter": "LD 05", "expect": { "F1.surface": "CLEARED_TO_LAND" } },
 
     { "cite": "3-9-4", "note": "'Do not authorize an aircraft to LUAW if an aircraft has been cleared for a full-stop … on the same runway'",
       "as": ["LC"], "on": "F2", "enter": "W 05", "refuse": "LUAW_CONFLICT", "expect": { "F2.surface": "HOLDING_SHORT" } },
@@ -31,7 +31,7 @@
     { "cite": "3-9-4", "as": ["LC"], "on": "F2", "enter": "W 05", "expect": { "F2.surface": ["LUAW", { "runwayEnd": "LTAG/05" }] } },
 
     { "cite": "3-10-5", "note": "'must not clear an aircraft for a full-stop … with an aircraft holding in position'",
-      "as": ["LC"], "on": "F3", "enter": "L 05", "refuse": "LANDING_CONFLICT", "expect": { "F3.surface": "AIRBORNE" } },
+      "as": ["LC"], "on": "F3", "enter": "LD 05", "refuse": "LANDING_CONFLICT", "expect": { "F3.surface": "AIRBORNE" } },
 
     { "cite": "3-9-4", "note": "'RUNWAY (number), CONTINUE, TRAFFIC HOLDING IN POSITION' passes",
       "as": ["LC"], "on": "F3", "enter": "CONT 05", "expect": { "F3.surface": ["AIRBORNE", { "runwayEnd": "LTAG/05", "continue": true }] } },
@@ -48,13 +48,13 @@
     { "cite": "3-9-10", "at": "18:00:30", "as": ["LC"], "on": "F2", "enter": "TO 05", "expect": { "F2.surface": "CLEARED_FOR_TAKEOFF" } },
 
     { "cite": "3-10-5", "note": "3-10-5, 3-9-4 'until the aircraft in position ... starts takeoff roll': cleared is not rolling, and no track shows the roll",
-      "as": ["LC"], "on": "F3", "enter": "L 05", "refuse": "LANDING_CONFLICT" },
+      "as": ["LC"], "on": "F3", "enter": "LD 05", "refuse": "LANDING_CONFLICT" },
 
     { "cite": "DES §5.2 surface", "at": "18:01:00", "event": { "on": "F2", "fact": "surface", "kind": "airborne" },
       "expect": { "F2.surface": "AIRBORNE" } },
 
     { "cite": "3-10-5", "note": "the runway is free of traffic in position: the landing clearance goes",
-      "as": ["LC"], "on": "F3", "enter": "L 05", "expect": { "F3.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05" }] } },
+      "as": ["LC"], "on": "F3", "enter": "LD 05", "expect": { "F3.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05" }] } },
 
     { "cite": "3-9-4", "note": "and now nobody may line up on it",
       "as": ["LC"], "on": "F4", "enter": "W 05", "refuse": "LUAW_CONFLICT" }

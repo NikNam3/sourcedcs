@@ -5,7 +5,7 @@
 // most of them TBL 2-3-10 to 2-3-12's. A name for the word, never the phraseology or a rule.
 
 const APPROACHES = {
-  ILS: 'ILS approach', PA: 'precision approach', SA: 'surveillance approach', VA: 'visual approach', CT: 'contact approach', TA: 'TACAN approach',
+  ILS: 'ILS approach', PA: 'precision approach', SA: 'surveillance approach', VA: 'visual approach', CT: 'contact approach', TAC: 'TACAN approach',
   RNAV: 'RNAV approach', GPS: 'GPS approach', NDB: 'NDB approach', VR: 'VOR approach', BC: 'back course approach', FMS: 'FMS approach',
 };
 const LEGS = ['UPWIND', 'CROSSWIND', 'DOWNWIND', 'BASE', 'FINAL', 'INITIAL', 'BREAK', 'HIGHKEY', 'LOWKEY'];
@@ -23,7 +23,7 @@ const NOTES = {
   IFR: 'IFR', SVFR: 'special VFR', 'X SVFR': 'special VFR over', 'X IFR': 'cancel IFR', INIT: 'reported initial',
   'X S': 'resume normal speed', E: 'expect altitude',
   T: 'taxi', HS: 'hold short', W: 'line up and wait', TO: 'cleared for takeoff', 'X TO': 'cancel takeoff clearance', AB: 'airborne',
-  L: 'cleared to land', TG: 'cleared touch-and-go', SG: 'cleared stop-and-go', LA: 'cleared low approach', OPT: 'cleared for the option',
+  LD: 'cleared to land', TG: 'cleared touch-and-go', SG: 'cleared stop-and-go', LA: 'cleared low approach', OPT: 'cleared for the option',
   CONT: 'continue', LND: 'landed', PRK: 'parked',
   CRZ: 'cruise', SID: 'climb via', STAR: 'descend via', OTP: 'VFR-on-top', VFRC: 'VFR climb or descent', PD: 'pilot\'s discretion',
   FF: 'flight following', CLC: 'class C service', CLB: 'class B service', ROS: 'remain outside and stand by',

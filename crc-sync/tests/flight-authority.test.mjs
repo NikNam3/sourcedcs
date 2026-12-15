@@ -76,6 +76,8 @@ test('controlHolder: the holder; the receiver at a check-in it implies; approval
     fact('AP', 'vertical', 'maintain', { alt: 12000 }, { attest: ['LC'] }), null],
   ['5-4-5 b', 'same, coordinated with somebody else', { f1: { control: TO_LC } },
     fact('AP', 'vertical', 'maintain', { alt: 12000 }, { attest: ['PAR'] }), { refusal: 'RECEIVER_APPROVAL_NEEDED', by: 'LC' }],
+  ['H289', 'the session holds LC too: nobody to ask', { f1: { control: TO_LC } },
+    fact('AP', 'vertical', 'maintain', { alt: 12000 }, { sessionHats: ['AP', 'LC'] }), null],
   ['5-4-5 b', 'a heading needs it too', { f1: { control: TO_LC } }, fact('AP', 'lateral', 'heading', { heading: 90 }),
     { refusal: 'RECEIVER_APPROVAL_NEEDED', by: 'LC' }],
   ['5-4-5 b', 'a speed needs it too', { f1: { control: TO_LC } }, fact('AP', 'speed', 'assign', { kt: 210 }),
@@ -124,6 +126,8 @@ test('controlHolder: approval after an approved point-out (5-4-7 a 2, Q19)', (t)
     fact('AP', 'frequency', 'send', { to: 'LC', mode: 'CONTACT' }), null],
   ['5-4-5 b; 5-4-7 a 2', 'the agreed receiver attested, the point-out not', { f1: { control: TO_LC }, relations: [pointOut('p1', 'PAR')] },
     fact('AP', 'vertical', 'maintain', { alt: 12000 }, { attest: ['LC'] }), { refusal: 'RECEIVER_APPROVAL_NEEDED', by: 'PAR' }],
+  ['H289', 'the session holds LC, not PAR', { f1: { control: TO_LC }, relations: [pointOut('p1', 'PAR')] },
+    fact('AP', 'vertical', 'maintain', { alt: 12000 }, { sessionHats: ['AP', 'LC'] }), { refusal: 'RECEIVER_APPROVAL_NEEDED', by: 'PAR' }],
   // M14: "while the handoff is being initiated or after acceptance"
   ['5-4-5 b; M14', 'the holder\'s offer to LC is open', { f1: { control: held('AP') }, requests: [request('r1', 'AP', 'LC')] },
     fact('AP', 'vertical', 'maintain', { alt: 12000 }), { refusal: 'RECEIVER_APPROVAL_NEEDED', by: 'LC' }],

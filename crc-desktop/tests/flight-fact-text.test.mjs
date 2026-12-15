@@ -39,7 +39,7 @@ const ROWS = [
   ['surface', 'CLEARED_FOR_TAKEOFF', { runwayEnd: 'LTAG/05' }, T, 'TO 05'],
   ['surface', 'AIRBORNE', {}, T, ''],
   ['surface', 'AIRBORNE', { continue: true, runwayEnd: 'LTAG/05' }, T, 'CONT 05'],
-  ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }, T, 'L 05'],
+  ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }, T, 'LD 05'],
   ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'TOUCH_AND_GO' }, T, 'TG 05'],
   ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'LOW_APPROACH', restrictedLowApproach: true }, T, 'LA 05 RSTR'],
   ['surface', 'LANDED', { runwayEnd: 'LTAG/05' }, T, 'LND 05'],

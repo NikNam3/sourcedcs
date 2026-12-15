@@ -46,7 +46,7 @@ the buttons; `⋯`.
 |---|---|
 | bright left bar | you hold control. Hover the bar for who does |
 | `P1430` | filed departure time, until the flight moves |
-| `T A B 05`, `HS 05`, `W 05`, `TO 05`, `L 05` | where it is on the ground or the runway, in the words you type |
+| `T A B 05`, `HS 05`, `W 05`, `TO 05`, `LD 05` | where it is on the ground or the runway, in the words you type |
 | `C`, `C VIA`, `… REL`, `… HFR` | the clearance and its release. Amber: held for release, or the void time passed |
 | an altitude or speed struck out | the value before this one |
 | a dim altitude | the filed one, not assigned |
@@ -109,7 +109,8 @@ with the blue button or Space, and the flight changes frequency. `CI` says it ca
   airborne, an SFA arrival is approach's until 3 NM final.
 - `HO CTR` offers without a frequency change. `AP @KEMER` moves control at a fix.
 - Between two Positions you both hold there is nothing to accept, but the flight still goes through each of them.
-- To change a flight you do not control, coordinate first and say so: `240 CW AP`.
+- From the offer until the other side has the flight, a new altitude, speed, route or clearance needs their approval:
+  coordinate, then say so, `240 CW AP`. The same after a point-out they approved. Not when you hold that Position too.
 
 ### Departure releases
 

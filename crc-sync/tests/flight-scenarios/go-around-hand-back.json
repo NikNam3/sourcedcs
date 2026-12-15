@@ -13,7 +13,7 @@
   ],
   "track": { "F1": { "airborne": true, "altFt": 1200, "aglFt": 1000, "turning": false, "finalNm": { "LTAG/05": 3 } } },
   "steps": [
-    { "cite": "3-10-5", "as": ["LC"], "on": "F1", "enter": "L 05", "expect": { "F1.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05" }] } },
+    { "cite": "3-10-5", "as": ["LC"], "on": "F1", "enter": "LD 05", "expect": { "F1.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05" }] } },
 
     { "cite": "P/CG GO AROUND", "note": "go around: off the landing clearance in the same item, so the runway is free again",
       "at": "13:01:00", "track": { "F1": { "altFt": 500, "aglFt": 300, "finalNm": { "LTAG/05": 0.5 } } },

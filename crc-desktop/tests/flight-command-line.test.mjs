@@ -67,14 +67,15 @@ test('a bare word with exactly one closed ending takes it', () => {
   assert.equal(completeWord('T', words), 'T');
   const two = [{ text: 'HO GC' }, { text: 'HO LC' }];
   assert.equal(completeWord('HO', two), 'HO');
-  assert.equal(completeWord('L', [{ text: 'L', open: true }, { text: 'L 05' }]), 'L 05', 'the start of a heading is no word yet');
+  assert.equal(completeWord('H', [{ text: 'H', open: true }, { text: 'H KEMER' }]), 'H KEMER', 'the start of a heading is no word yet');
+  assert.equal(completeWord('L', [{ text: 'L', open: true }, { text: 'LD 05' }]), 'L', 'a landing clearance never comes from the start of a turn');
   assert.equal(completeWord('X', [{ text: 'X ILS' }]), 'X', 'what is cancelled is always said');
   assert.equal(completeWord('CL', [{ text: 'CL' }, { text: 'CL X' }]), 'CL', 'the word itself is valid');
   assert.equal(completeWord('V', [{ text: 'VA 05' }]), 'V', 'another word is no ending');
 });
 
 test('a word is found by what it means: three letters of it, behind the words that start so', () => {
-  const ws = ['MA', 'ILS 05', 'X ILS', 'MISC', 'T ', 'L', 'L 05', '240'].map(text => ({ text, open: /^(T |L)$/.test(text), fact: 'x' }));
+  const ws = ['MA', 'ILS 05', 'X ILS', 'MISC', 'T ', 'L', 'LD 05', '240'].map(text => ({ text, open: /^(T |L)$/.test(text), fact: 'x' }));
   const texts = (t) => matchWords(t, ws).map(w => w.text);
   assert.deepEqual(texts('mis'), ['MISC', 'MA']);
   assert.deepEqual(texts('taxi'), ['T ']);
