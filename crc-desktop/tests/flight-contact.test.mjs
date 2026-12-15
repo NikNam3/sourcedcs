@@ -26,7 +26,7 @@ test('the block shows the assigned altitude, heading and code of the record, and
   const infoOf = () => p.facts.contactFacts(p.store.flightByTrack('7'));
   assert.equal(infoOf().assigned.altFt, null);
   p.act(p.me, 'flight-entry', p.w.entry('LC', id, '060', 'vertical'));
-  p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'FH250', 'lateral'));
+  p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'H250', 'lateral'));
   p.act(p.me, 'flight-view', { hat: 'LC', subjectId: id, remarks: 'LOW FUEL', colour: '#7fb2e5' });
   const info = infoOf();
   assert.deepEqual(info.assigned, { altFt: 6000, altBlock: null, hdg: 250 });

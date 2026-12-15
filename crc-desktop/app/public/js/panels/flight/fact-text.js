@@ -15,23 +15,23 @@ const words = (...parts) => parts.filter(p => p || p === 0).join(' ');
 const LANDING = { FULL_STOP: 'L', TOUCH_AND_GO: 'TG', STOP_AND_GO: 'SG', LOW_APPROACH: 'LA', OPTION: 'OPT' };
 
 const SURFACE = {
-  TAXIING: (v) => words('TX', ...(v.taxiRoute ?? []), ...(v.holdShort.length ? ['HS', ...v.holdShort.map(endName)] : [])),
+  TAXIING: (v) => words('T', ...(v.taxiRoute ?? []), ...v.holdShort.map(endName)),
   HOLDING_SHORT: (v) => words('HS', endName(v.runwayEnd)),
-  LUAW: (v) => words('LUAW', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
-  CLEARED_FOR_TAKEOFF: (v) => words('CTO', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
-  CLEARED_TO_LAND: (v) => words(LANDING[v.landingType], endName(v.runwayEnd), v.restrictedLowApproach && 'R'),
+  LUAW: (v) => words('W', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
+  CLEARED_FOR_TAKEOFF: (v) => words('TO', endName(v.runwayEnd), v.intersection && `@${v.intersection}`),
+  CLEARED_TO_LAND: (v) => words(LANDING[v.landingType], endName(v.runwayEnd), v.restrictedLowApproach && 'RSTR'),
   AIRBORNE: (v) => (v.continue ? words('CONT', endName(v.runwayEnd)) : ''),
   LANDED: (v) => words('LND', endName(v.runwayEnd)),
 };
 
-const cleared = (v) => (v.asFiled ? 'CAF' : 'CLR');
-const voidTime = (v) => v.voidAt && `V${zulu(v.voidAt)}`;
+const cleared = (v) => (v.asFiled ? 'C' : 'C VIA');
+const voidTime = (v) => v.voidAt && `VOID ${zulu(v.voidAt)}`;
 
 const CLEARANCE = {
   CLEARED: cleared,
   HOLD_FOR_RELEASE: (v) => words(cleared(v), 'HFR', v.expectedDelay && `${v.expectedDelay}M`),
-  RELEASED: (v) => words(cleared(v), v.releaseAt ? `REL@${zulu(v.releaseAt)}` : 'REL', voidTime(v)),
-  VOID_PASSED: (v) => words(cleared(v), 'VOID', voidTime(v)),
+  RELEASED: (v) => words(cleared(v), v.releaseAt ? `REL @${zulu(v.releaseAt)}` : 'REL', voidTime(v)),
+  VOID_PASSED: (v) => words(cleared(v), voidTime(v)),
 };
 
 const alt = (v) => (v.alt === null ? '' : threes(v.alt));
@@ -57,8 +57,8 @@ function expectedAt(at) {
 }
 
 function verticalText({ state, values: v }) {
-  return words(VERTICAL[state](v), ...v.crossings.map(c => `CR ${c.fix} ${threes(c.alt)}${CROSSING[c.mode]}`),
-    v.expectAlt && words('EXP', threes(v.expectAlt), expectedAt(v.expectAt)));
+  return words(VERTICAL[state](v), ...v.crossings.map(c => `${threes(c.alt)}${CROSSING[c.mode]} @${c.fix}`),
+    v.expectAlt && words('E', threes(v.expectAlt), expectedAt(v.expectAt)));
 }
 
 function speedText({ state, values: v }) {
@@ -66,11 +66,9 @@ function speedText({ state, values: v }) {
   return `${v.kt ? `S${v.kt}` : `M${String(Math.round(v.mach * 100)).padStart(2, '0')}`}${v.mod ?? ''}`;
 }
 
-const TURN = { L: 'TL', R: 'TR' };
-
 function headingText(v) {
   if (v.heading === null || v.heading === 'RH') return v.heading ?? '';
-  return `${TURN[v.instruction?.turn] ?? 'FH'}${threes(v.heading)}`;
+  return `${v.instruction?.turn ?? 'H'}${threes(v.heading)}`;
 }
 
 function holdText({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
@@ -78,7 +76,7 @@ function holdText({ fix, dir, legNm, legMin, turns, efc, noDelay }) {
 }
 
 function approachText(a) {
-  const way = a.straightIn ? 'SI' : a.circling ? 'C' : a.sidestep ? 'SS' : '';
+  const way = a.straightIn ? 'SI' : a.circling ? 'CIR' : a.sidestep ? 'SS' : '';
   return words(a.type, endName(a.runwayEnd), way, a.maintainUntilEstablished && threes(a.maintainUntilEstablished));
 }
 

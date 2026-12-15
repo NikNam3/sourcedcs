@@ -56,9 +56,9 @@ test('a field editor offers the words of its fact alone; a chip is the entry', a
   const p = await ready(['CD']);
   await p.edit('clearance');
   const offered = p.popupButtons();
-  assert.ok(offered.includes('CAF'), offered.join());
-  assert.ok(offered.every(t => /^(CAF|CLR|REL|V |V…|V$|HOLD)/.test(t)), offered.join());
-  p.press('CAF'); await tick();
+  assert.ok(offered.includes('C'), offered.join());
+  assert.ok(offered.every(t => /^(C|REL|VOID|HFR)( |$)/.test(t)), offered.join());
+  p.press('C'); await tick();
   assert.equal(p.popup(), null);
   assert.equal(p.facts().clearance.state, 'CLEARED');
 });
@@ -86,11 +86,11 @@ test('the route editor opens with the route selected, clears before the clearanc
   assert.equal(p.sentOf('flight-entry').length, 0, 'unchanged: nothing is sent');
   await p.edit('lateral');
   await p.submit('kemer tarsu');
-  assert.equal(p.sentOf('flight-entry').at(-1).text, 'CLR KEMER TARSU');
+  assert.equal(p.sentOf('flight-entry').at(-1).text, 'C VIA KEMER TARSU');
   assert.equal(p.facts().clearance.state, 'CLEARED', p.popup() && p.text(p.popup()));
   await p.edit('lateral');
   await p.submit('TARSU');
-  assert.match(p.sentOf('flight-entry').at(-1).text, /^(RTE|CLR) TARSU$/);
+  assert.match(p.sentOf('flight-entry').at(-1).text, /^(VIA|C VIA) TARSU$/);
 });
 
 test('the menu: undo, drop, colours and remarks; Unable and Stand by only with a request', async () => {
@@ -141,7 +141,7 @@ test('a runway chip offers what each place takes now; the choice is the entry', 
   const p = await stripsPanel(['AP', 'LC'], { answering: true });
   p.all().find(e => e.dataset.runwayEnd === 'LTAG/05').fire('click'); await tick();
   const offered = p.popupButtons();
-  assert.ok(offered.some(t => t.includes('05 RQD')) && offered.some(t => t.includes('05 CLSD')) && !offered.some(t => t.includes('AUTO')), offered.join());
+  assert.ok(offered.some(t => t.includes('05 HFR')) && offered.some(t => t.includes('05 CLSD')) && !offered.some(t => t.includes('05 X HFR')), offered.join());
   p.press('releases required'); await tick();
   assert.equal(p.popup(), null);
   assert.equal(p.w.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');

@@ -10,6 +10,7 @@ import { fixtureLookups } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const grammar = require('../src/flight/grammar/relations.js');
+const { headed } = require('../src/flight/grammar/words.js');
 const { isRefusal } = require('../src/flight/refusal.js');
 
 const withRelations = (relations) => ({ world: { ...relationWorld(), relations } });
@@ -38,12 +39,12 @@ const ROWS = [
   ['2-1-11; Q24', 'MARSA DEAD41', 'UNKNOWN_SUBJECT'],
   ['2-1-11; Q24', 'MARSA TWIN51', { refusal: 'CHOOSE', candidates: ['f5', 'f6'] }],
   ['2-1-11', 'MARSA', 'BAD_ARGS'],
-  ['9-2-13; local', 'MT', { relation: 'marsa', relationId: 'x3', kind: 'terminate', args: {} }, withRelations({ x3: marsaWith('x3', 'f2') })],
-  ['9-2-13; local; R1 M2 (a CHOOSE answerable by typing: the other flight\'s callsign)', 'MT', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] },
+  ['9-2-13; local', 'X MARSA', { relation: 'marsa', relationId: 'x3', kind: 'terminate', args: {} }, withRelations({ x3: marsaWith('x3', 'f2') })],
+  ['9-2-13; local; R1 M2 (a CHOOSE answerable by typing: the other flight\'s callsign)', 'X MARSA', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] },
     withRelations({ x4: marsaWith('x4', 'f3'), x3: marsaWith('x3', 'f2') })],
-  ['9-2-13; local', 'MT HAWK31', { relation: 'marsa', relationId: 'x4', kind: 'terminate', args: {} },
+  ['9-2-13; local', 'X MARSA HAWK31', { relation: 'marsa', relationId: 'x4', kind: 'terminate', args: {} },
     withRelations({ x3: marsaWith('x3', 'f2'), x4: marsaWith('x4', 'f3') })],
-  ['9-2-13; local', 'MT', 'UNKNOWN_SUBJECT', withRelations({ x3: marsaWith('x3', 'f2', 'TERMINATED') })],
+  ['9-2-13; local', 'X MARSA', 'UNKNOWN_SUBJECT', withRelations({ x3: marsaWith('x3', 'f2', 'TERMINATED') })],
   ['2-1-13; H207', 'FORM COBRA21', { relation: 'formation', kind: 'join', args: { members: ['f2'], type: 'STANDARD' } }],
   ['9-2-21 e; H207', 'FORM COBRA21 HAWK31 NS KEMER',
     { relation: 'formation', kind: 'join', args: { members: ['f2', 'f3'], type: 'NONSTANDARD', breakupFix: 'KEMER' } }],
@@ -51,15 +52,15 @@ const ROWS = [
   ['9-2-21 e', 'FORM COBRA21 NS NOWHERE', 'UNKNOWN_FIX'],
   ['9-2-21 e', 'FORM COBRA21 NS KEMER TARSU', 'BAD_ARGS'],
   ['2-1-13', 'FORM', 'BAD_ARGS'],
-  ['2-1-13; H207; Q24', 'SPLIT HAWK31', { relation: 'formation', relationId: 'x5', kind: 'split', args: { members: ['f3'] } },
+  ['2-1-13; H207; Q24', 'X FORM HAWK31', { relation: 'formation', relationId: 'x5', kind: 'split', args: { members: ['f3'] } },
     withRelations({ x5: form })],
-  ['2-1-13; H207; Q24', 'SPLIT cobra21 HAWK31', { relation: 'formation', relationId: 'x5', kind: 'split', args: { members: ['f2', 'f3'] } },
+  ['2-1-13; H207; Q24', 'X FORM cobra21 HAWK31', { relation: 'formation', relationId: 'x5', kind: 'split', args: { members: ['f2', 'f3'] } },
     withRelations({ x5: form })],
-  ['2-1-13; Q24', 'SPLIT VIPER11', { refusal: 'UNKNOWN_SUBJECT', detail: 'VIPER11' }, withRelations({ x5: form })],
-  ['2-1-13; Q24', 'SPLIT COBRA21', 'UNKNOWN_SUBJECT'],
-  ['2-1-13; Q24; DES §2 (no first match: two members of one callsign)', 'SPLIT COBRA21', { refusal: 'CHOOSE', candidates: ['f2', 'f3'] },
+  ['2-1-13; Q24', 'X FORM VIPER11', { refusal: 'UNKNOWN_SUBJECT', detail: 'VIPER11' }, withRelations({ x5: form })],
+  ['2-1-13; Q24', 'X FORM COBRA21', 'UNKNOWN_SUBJECT'],
+  ['2-1-13; Q24; DES §2 (no first match: two members of one callsign)', 'X FORM COBRA21', { refusal: 'CHOOSE', candidates: ['f2', 'f3'] },
     withRelations({ x5: { ...form, values: { ...form.values, members: form.values.members.map(m => ({ ...m, callsign: 'COBRA21' })) } } })],
-  ['2-1-13', 'SPLIT', 'BAD_ARGS', withRelations({ x5: form })],
+  ['2-1-13', 'X FORM', 'BAD_ARGS', withRelations({ x5: form })],
   ['7-2-1 a; local', 'VS COBRA21 T', { relation: 'visualSep', kind: 'apply', args: { traffic: 'f2', by: 'tower' } }],
   ['7-2-1 b; local', 'VS COBRA21 P', { relation: 'visualSep', kind: 'apply', args: { traffic: 'f2', by: 'pilot' } }],
   ['7-2-1; local', 'VS COBRA21', 'BAD_ARGS'],
@@ -74,17 +75,17 @@ const ROWS = [
   ['3-8-1; local', 'FLW', 'BAD_ARGS'],
   ['3-8-1; local', 'FLW HAWK31 COBRA21', 'BAD_ARGS'],
   // the end words (S2 Q8); a CHOOSE names the other flight's callsign, which the word takes (R1 M2)
-  ['7-2-1; local; R1 M2', 'XVS', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] }, withRelations({ x3: vs('x3', 'f2'), x4: vs('x4', 'f3') })],
-  ['7-2-1; local', 'XVS HAWK31', { relation: 'visualSep', relationId: 'x4', kind: 'end', args: {} },
+  ['7-2-1; local; R1 M2', 'X VS', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] }, withRelations({ x3: vs('x3', 'f2'), x4: vs('x4', 'f3') })],
+  ['7-2-1; local', 'X VS HAWK31', { relation: 'visualSep', relationId: 'x4', kind: 'end', args: {} },
     withRelations({ x3: vs('x3', 'f2'), x4: vs('x4', 'f3') })],
-  ['3-8-1; local; R1 M2', 'XFLW', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] }, withRelations({ x3: flw('x3', 'f2'), x4: flw('x4', 'f3') })],
-  ['3-8-1; local; R1 M2 (XFLW [@<FIELD>] [<TRAFFIC>])', 'XFLW HAWK31', { relation: 'follow', relationId: 'x4', kind: 'end', args: { field: 'LTAG' } },
+  ['3-8-1; local; R1 M2', 'X FLW', { refusal: 'CHOOSE', candidates: ['COBRA21', 'HAWK31'] }, withRelations({ x3: flw('x3', 'f2'), x4: flw('x4', 'f3') })],
+  ['3-8-1; local; R1 M2 (XFLW [@<FIELD>] [<TRAFFIC>])', 'X FLW HAWK31', { relation: 'follow', relationId: 'x4', kind: 'end', args: { field: 'LTAG' } },
     withRelations({ x3: flw('x3', 'f2'), x4: flw('x4', 'f3') })],
-  ['3-8-1; local; R1 M2', 'XFLW @LTAG cobra21', { relation: 'follow', relationId: 'x3', kind: 'end', args: { field: 'LTAG' } },
+  ['3-8-1; local; R1 M2', 'X FLW @LTAG cobra21', { relation: 'follow', relationId: 'x3', kind: 'end', args: { field: 'LTAG' } },
     withRelations({ x3: flw('x3', 'f2'), x4: flw('x4', 'f3') })],
-  ['3-8-1; local', 'XFLW', { relation: 'follow', relationId: 'x3', kind: 'end', args: { field: 'LTAG' } }, withRelations({ x3: flw('x3', 'f2') })],
-  ['3-8-1; local', 'XFLW COBRA21', { refusal: 'UNKNOWN_SUBJECT', detail: 'follows nothing' }, withRelations({ x4: flw('x4', 'f3') })],
-  ['3-8-1; local', 'XFLW COBRA21 HAWK31', 'BAD_ARGS', withRelations({ x3: flw('x3', 'f2') })],
+  ['3-8-1; local', 'X FLW', { relation: 'follow', relationId: 'x3', kind: 'end', args: { field: 'LTAG' } }, withRelations({ x3: flw('x3', 'f2') })],
+  ['3-8-1; local', 'X FLW COBRA21', { refusal: 'UNKNOWN_SUBJECT', detail: 'follows nothing' }, withRelations({ x4: flw('x4', 'f3') })],
+  ['3-8-1; local', 'X FLW COBRA21 HAWK31', 'BAD_ARGS', withRelations({ x3: flw('x3', 'f2') })],
   ['9-3-1; H208; local', 'PART R-7201', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT' } }],
   ['9-3-4; H208; local', 'PART r-7201 T', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'TRANSIT' } }],
   ['9-3-1 a; H208; local', 'PART R-7201 T PR',
@@ -106,7 +107,7 @@ test('the relation grammar: each token, each refusal', (t) => {
   ROWS.forEach(([cite, line, want, over = {}], i) => {
     if (typeof cite !== 'string' || !cite.trim()) throw new Error(`row ${i}: no cite`);
     try {
-      const words = line.split(' ');
+      const words = headed(line.split(' ').map(w => w.toUpperCase()));
       assert.ok(grammar.tokens.some(src => new RegExp(src, 'i').test(words[0])), `no token matches ${words[0]}`);
       const got = grammar.parse(deepFreeze(words), deepFreeze(relationCtx(over)));
       if (typeof want === 'string') assert.ok(isRefusal(got) && got.refusal === want, `expected ${want}, got ${JSON.stringify(got)}`);
@@ -121,8 +122,8 @@ test('the relation grammar: each token, each refusal', (t) => {
 });
 
 test('tokens are anchored and distinct', () => {
-  assert.deepEqual(grammar.tokens, ['^PO$', '^MARSA$', '^MT$', '^FORM$', '^SPLIT$', '^VS$', '^FLW$', '^PART$', '^XVS$', '^XFLW$',
-    '^XPART$']);
+  assert.deepEqual(grammar.tokens, ['^PO$', '^MARSA$', '^X MARSA$', '^FORM$', '^X FORM$', '^VS$', '^X VS$', '^FLW$', '^X FLW$',
+    '^PART$', '^X PART$']);
   // a relation grammar has no `fact`; it names the relation kinds it answers (mid review finding 13)
   assert.equal(Object.hasOwn(grammar, 'fact'), false);
   assert.deepEqual([...grammar.relations].sort(), Object.keys(require('../src/flight/relations/index.js').RELATIONS).sort());

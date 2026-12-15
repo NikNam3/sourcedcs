@@ -16,7 +16,7 @@ export function choiceButton(label, hint, onPick) {
 /** The valid words as chips. @param {{ text: string, open: boolean }[]} words @param {(word) => void} onPick */
 export function wordChips(words, onPick) {
   return words.map(w => {
-    const chip = element('button', 'strips-chip', w.open ? `${w.text.trim()} …` : w.text, wordNote(w.text));
+    const chip = element('button', 'strips-chip', w.open ? `${w.text.trim()} …` : w.text, wordNote(w.text, w));
     chip.addEventListener('click', () => onPick(w));
     return chip;
   });

@@ -65,7 +65,7 @@ test('each ack answers its own promise; the valid words come as an answer too', 
   answer(sent[2]);
   const got = await words;
   assert.equal(got.ok, true);
-  assert.ok(got.words.some(x => x.text === 'CAF' || x.open), JSON.stringify(got.words));
+  assert.ok(got.words.some(x => x.text === 'C' || x.open), JSON.stringify(got.words));
   const gone = ws.askWords('CD', 'f99');
   answer(sent[3]);
   assert.equal((await gone).refusal.code, 'UNKNOWN_SUBJECT');

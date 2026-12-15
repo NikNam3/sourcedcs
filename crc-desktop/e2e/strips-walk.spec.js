@@ -28,12 +28,12 @@ const ON_RUNWAY = { id: 11, name: 'VIPER11', lat: 36.99382, lon: 35.41255, altM:
 
 /** Cleared, taxied and handed to the tower. */
 async function toTheRunway(cd, gc, lc) {
-  await cd.type('V11 CAF');
-  await cd.type('FC');
+  await cd.type('V11 C');
+  await cd.type('GC');
   await gc.take('VIPER11');
-  await gc.type('TX A B HS 05');
-  await expect(gc.field('VIPER11', 'surface')).toContainText('TX A B HS 05');
-  await gc.type('FC LC');
+  await gc.type('T A B 05');
+  await expect(gc.field('VIPER11', 'surface')).toContainText('T A B 05');
+  await gc.type('LC');
   await lc.take('VIPER11');
 }
 
@@ -44,9 +44,9 @@ test('a departure: delivery, ground, tower, the takeoff seen by the server, appr
   await waitForTheater(ap.page, expect);
   const id = await makeFlight(cd.page, 'CD', 'VIPER11', { type: 'F16' });
   await toTheRunway(cd, gc, lc);
-  await lc.type('CTO');
-  await expect(lc.field('VIPER11', 'surface')).toContainText('CTO 05');
-  await lc.type('FC AP');
+  await lc.type('TO');
+  await expect(lc.field('VIPER11', 'surface')).toContainText('TO 05');
+  await lc.type('AP');
   await ap.space();
   await ap.space();
   await expect(ap.strip('VIPER11').locator('.strip-request')).toHaveCount(0);
@@ -58,7 +58,7 @@ test('a departure: delivery, ground, tower, the takeoff seen by the server, appr
   await expect(ap.strip('VIPER11').locator('.strip-checkin')).toBeVisible();
   await ap.space();
   await ap.type('240');
-  await ap.type('FH060');
+  await ap.type('H060');
   await expect(ap.field('VIPER11', 'vertical')).toContainText('240');
   await ap.page.screenshot({ path: test.info().outputPath('departure-ap.png') });
 });
@@ -71,7 +71,7 @@ test('a filed plan: OPS gives it to delivery and has it no more', async ({ brows
     destAerodrome: 'LTAG', depTime: at.slice(11, 13) + at.slice(14, 16), submittedBy: { sub: 'e2e', name: 'E2E' } } });
   try {
     await expect(ops.strip('VIPER11')).toBeVisible({ timeout: 15000 });
-    await ops.type('V11 FC CD');
+    await ops.type('V11 CD');
     await cd.space();
     await cd.space();
     await expect(cd.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
@@ -84,18 +84,18 @@ test('a filed plan: OPS gives it to delivery and has it no more', async ({ brows
 test('a release required: the tower waits for approach', async ({ browser }) => {
   const [cd, gc] = [await sit(browser, ['CD'], 'b-cd'), await sit(browser, ['GC'], 'b-gc')];
   const [lc, ap] = [await sit(browser, ['LC'], 'b-lc'), await sit(browser, ['AP'], 'b-ap')];
-  await ap.type('05 RQD');
+  await ap.type('05 HFR');
   await makeFlight(cd.page, 'CD', 'VIPER11');
   await toTheRunway(cd, gc, lc);
-  await lc.refused('CTO', 'not released');
+  await lc.refused('TO', 'not released');
   await lc.type('HS');
   const at = ap.strip('VIPER11');
   await expect(at.locator('.strip-request')).toBeVisible();
   await ap.space();
   await ap.space();
   await expect(at.locator('.strip-request')).toHaveCount(0);
-  await lc.type('CTO');
-  await expect(lc.field('VIPER11', 'surface')).toContainText('CTO 05');
+  await lc.type('TO');
+  await expect(lc.field('VIPER11', 'surface')).toContainText('TO 05');
 });
 
 /** North of approach's airspace, flying into it. */
@@ -114,10 +114,10 @@ async function inbound(ctr) {
 async function toTheTower(ctr, ap, lc) {
   dcs().setUnit(INBOUND);
   await inbound(ctr);
-  await ctr.type('V11 FC AP');
+  await ctr.type('V11 AP');
   await ap.take('VIPER11');
   await ap.type('ILS 05');
-  await ap.type('FC LC');
+  await ap.type('LC');
   await lc.take('VIPER11');
 }
 
@@ -128,9 +128,9 @@ test('an arrival: Center, approach, tower, the landing seen by the server, groun
   await lc.type('L 05');
   dcs().setUnit(ON_RUNWAY);
   await expect(lc.field('VIPER11', 'surface')).toContainText('LND 05', { timeout: 20000 });
-  await lc.type('FC GC');
+  await lc.type('GC');
   await gc.take('VIPER11');
-  await gc.type('TX A');
+  await gc.type('T A');
   await gc.type('PRK');
   for (const c of [ctr, ap, lc, gc]) await expect(c.page.locator('.strip')).toHaveCount(0);
 });
@@ -141,7 +141,7 @@ test('a go-around goes back to approach', async ({ browser }) => {
   await toTheTower(ctr, ap, lc);
   await lc.type('L 05');
   await lc.type('GA');
-  await lc.type('FC AP');
+  await lc.type('AP');
   await ap.take('VIPER11');
   await expect(ap.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
 });
@@ -158,7 +158,7 @@ test('a VFR aircraft in the tower\'s pattern, made by the tower', async ({ brows
   await lc.page.locator('.strips-popup input').press('Enter');
   await expect(lc.strip('DUKE1')).toHaveAttribute('data-selected', 'true');
   await expect(lc.line).toBeFocused();
-  await lc.type('PAT DOWNWIND');
+  await lc.type('DOWNWIND');
   await lc.type('TG 05');
   await expect(lc.field('DUKE1', 'surface')).toContainText('TG 05');
   await lc.type('L 05');
@@ -172,10 +172,10 @@ test('one controller with approach and tower: a handoff to the own other hat nee
   const both = await sit(browser, ['AP', 'LC'], 'f-both');
   dcs().setUnit(INBOUND);
   await inbound(ctr);
-  await ctr.type('V11 FC AP');
+  await ctr.type('V11 AP');
   await both.take('VIPER11', 'AP');
   await both.type('ILS 05');
-  await both.type('FC LC');
+  await both.type('LC');
   await expect(both.page.locator('.strip-request')).toHaveCount(0);
   await expect(both.strip('VIPER11', 'LC').locator('.strip-bar')).toHaveClass(/is-mine/);
 });
@@ -184,14 +184,14 @@ test('undo of a clearance, and the same strips after a reload', async ({ browser
   const cd = await sit(browser, ['CD'], 'g-cd');
   await makeFlight(cd.page, 'CD', 'VIPER11');
   await makeFlight(cd.page, 'CD', 'COLT21');
-  await cd.type('V11 CAF');
-  await expect(cd.field('VIPER11', 'clearance')).toContainText('CAF');
+  await cd.type('V11 C');
+  await expect(cd.field('VIPER11', 'clearance')).toHaveText('C');
   await cd.page.keyboard.press('Control+z');
-  await expect(cd.field('VIPER11', 'clearance')).not.toContainText('CAF');
-  await cd.type('CAF');
+  await expect(cd.field('VIPER11', 'clearance')).not.toHaveText('C');
+  await cd.type('C');
   const before = await cd.page.locator('.strip-tab').allTextContents();
   await cd.page.reload();
   await expect(cd.page.locator('.strip')).toHaveCount(2);
   expect(await cd.page.locator('.strip-tab').allTextContents()).toEqual(before);
-  await expect(cd.field('VIPER11', 'clearance')).toContainText('CAF');
+  await expect(cd.field('VIPER11', 'clearance')).toHaveText('C');
 });

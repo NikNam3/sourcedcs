@@ -29,17 +29,17 @@ test('routeWords: DCT and the route\'s own airports are no route names; anything
 
 const parse = (text, world, hat, lookups) => parseEntry(text, { ...engineCtx(lookups), world, subjectId: 'f1', hat });
 
-test('CLR and RTE take the route as it is spoken or filed', () => {
+test('C VIA and VIA take the route as it is spoken or filed', () => {
   const w = engineWorld();
-  assert.deepEqual(parse('CLR LTAG DCT TARSU DCT MANAZ DCT LCRA REL', w, 'CD', filed()).args, { route: ['TARSU', 'MANAZ'], release: 'REL' });
-  assert.deepEqual(parse('RTE DCT TARSU UL620 MANAZ LCRA', w, 'AP', filed()).args, { route: R });
-  assert.deepEqual(parse('RTE SID TARSU1A LTAG TARSU DCT MANAZ', w, 'AP', filed()).args, { route: ['TARSU', 'MANAZ'], sid: 'TARSU1A' });
-  for (const text of ['CLR LTAG DCT', 'RTE DCT']) {
+  assert.deepEqual(parse('C VIA LTAG DCT TARSU DCT MANAZ DCT LCRA REL', w, 'CD', filed()).args, { route: ['TARSU', 'MANAZ'], release: 'REL' });
+  assert.deepEqual(parse('VIA DCT TARSU UL620 MANAZ LCRA', w, 'AP', filed()).args, { route: R });
+  assert.deepEqual(parse('VIA SID TARSU1A LTAG TARSU DCT MANAZ', w, 'AP', filed()).args, { route: ['TARSU', 'MANAZ'], sid: 'TARSU1A' });
+  for (const text of ['C VIA LTAG DCT', 'VIA DCT']) {
     const got = parse(text, w, 'AP', filed());
     assert.deepEqual([got.refusal, got.detail], ['BAD_ARGS', 'missing route'], text);
   }
   const cleared = engineWorld({ f1: { clearance: ['CLEARED', { destination: 'LTAC' }] } });
-  assert.deepEqual(parse('CLR TARSU LTAC', cleared, 'CD', filed()).args, { route: ['TARSU'] }, 'the amended destination (4-2-5)');
+  assert.deepEqual(parse('C VIA TARSU LTAC', cleared, 'CD', filed()).args, { route: ['TARSU'] }, 'the amended destination (4-2-5)');
 });
 
 test('row 33: a clearance puts its route on the lateral fact, so DCT trims it (H195)', () => {
@@ -51,14 +51,14 @@ test('row 33: a clearance puts its route on the lateral fact, so DCT trims it (H
   const route = (world) => world.flights.f1.facts.lateral.values.route;
 
   const asFiled = clear({ asFiled: true });
-  assert.deepEqual(route(asFiled.world), R, 'CAF: the filed route');
+  assert.deepEqual(route(asFiled.world), R, 'C: the filed route');
   const airborne = structuredClone(asFiled.world);
   airborne.flights.f1.facts.control = { state: 'HELD', values: { ...airborne.flights.f1.facts.control.values, holder: 'AP' }, version: 9 };
   const direct = step(airborne, entry(airborne, 'AP', 'f1', 'lateral', 'direct', { fix: 'MANAZ' }), ctx);
   assert.equal(direct.world.flights.f1.facts.lateral.state, 'ROUTE');
   assert.deepEqual(route(direct.world), ['MANAZ']);
 
-  assert.deepEqual(route(clear({ route: ['KEMER', 'MANAZ'] }).world), ['KEMER', 'MANAZ'], 'CLR: the typed route');
+  assert.deepEqual(route(clear({ route: ['KEMER', 'MANAZ'] }).world), ['KEMER', 'MANAZ'], 'C VIA: the typed route');
   assert.deepEqual(route(clear({ asFiled: true }, { lateral: ['DIRECT', { fix: 'KEMER' }] }).world), R);
   const vectored = clear({ asFiled: true }, { lateral: ['VECTORED', { heading: 90 }] });
   assert.equal(vectored.world.flights.f1.facts.lateral.state, 'VECTORED', 'a vector stands');
@@ -82,20 +82,20 @@ test('a bare runway word is the flight\'s own end: cleared for, else its approac
   const E05 = 'LTAG/05';
   const E23 = 'LTAG/23';
   const holding = { surface: { state: 'HOLDING_SHORT', values: { runwayEnd: E05 } } };
-  assert.deepEqual(at(holding, 'CTO'), { runwayEnd: E05 });
-  assert.deepEqual(at(holding, 'LUAW'), { runwayEnd: E05 });
-  assert.deepEqual(at(holding, 'LUAW @B'), { runwayEnd: E05, intersection: 'B' });
-  assert.deepEqual(at(holding, 'CTO 23'), { runwayEnd: E23 }, 'a typed runway wins');
+  assert.deepEqual(at(holding, 'TO'), { runwayEnd: E05 });
+  assert.deepEqual(at(holding, 'W'), { runwayEnd: E05 });
+  assert.deepEqual(at(holding, 'W @B'), { runwayEnd: E05, intersection: 'B' });
+  assert.deepEqual(at(holding, 'TO 23'), { runwayEnd: E23 }, 'a typed runway wins');
   const inbound = { surface: { state: 'AIRBORNE', values: { runwayEnd: null } }, lateral: { state: 'APPROACH_CLEARED', values: { approach: { type: 'ILS', runwayEnd: E23 } } } };
   for (const [word, landingType] of [['L', 'FULL_STOP'], ['TG', 'TOUCH_AND_GO'], ['SG', 'STOP_AND_GO'], ['LA', 'LOW_APPROACH'], ['OPT', 'OPTION']]) {
     assert.deepEqual(at(inbound, word), { runwayEnd: E23, landingType });
   }
-  assert.deepEqual(at(inbound, 'LA R'), { runwayEnd: E23, landingType: 'LOW_APPROACH', restrictedLowApproach: true });
+  assert.deepEqual(at(inbound, 'LA RSTR'), { runwayEnd: E23, landingType: 'LOW_APPROACH', restrictedLowApproach: true });
   assert.deepEqual(at(inbound, 'CONT'), { runwayEnd: E23 });
   const taxiing = { surface: { state: 'TAXIING', values: { runwayEnd: null, holdShort: [E05] } } };
   assert.deepEqual(at(taxiing, 'HS'), { runwayEnd: E05 });
   assert.match(at({ surface: { state: 'TAXIING', values: { holdShort: [E05, E23] } } }, 'HS'), /^BAD_ARGS missing runway/, 'two: none is taken');
-  for (const word of ['CTO', 'LUAW', 'CONT', 'L', 'TG', 'SG', 'LA', 'OPT', 'HS', 'LA R', 'LUAW @B']) {
+  for (const word of ['TO', 'W', 'CONT', 'L', 'TG', 'SG', 'LA', 'OPT', 'HS', 'LA RSTR', 'W @B']) {
     assert.equal(at({ surface: { state: 'AIRBORNE', values: {} } }, word), 'BAD_ARGS missing runway', word);
   }
 });

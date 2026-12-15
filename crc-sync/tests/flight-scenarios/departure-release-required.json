@@ -15,10 +15,10 @@
   ],
   "track": { "F1": { "airborne": false, "altFt": 200, "aglFt": 0 }, "F2": { "airborne": false, "altFt": 200, "aglFt": 0 } },
   "steps": [
-    { "cite": "TBL 2-3-11", "as": ["CD"], "on": "F1", "enter": "CAF", "expect": { "F1.clearance": "CLEARED" } },
-    { "cite": "H214", "as": ["CD"], "on": "F1", "enter": "FC GC" },
+    { "cite": "TBL 2-3-11", "as": ["CD"], "on": "F1", "enter": "C", "expect": { "F1.clearance": "CLEARED" } },
+    { "cite": "H214", "as": ["CD"], "on": "F1", "enter": "GC" },
     { "cite": "H205", "as": ["GC"], "answer": "grant", "request": "last", "expect": { "F1.control": ["HELD", { "holder": "GC" }] } },
-    { "cite": "3-7-2", "at": "12:02:00", "as": ["GC"], "on": "F1", "enter": "TX A HS 05", "expect": { "F1.surface": "TAXIING" } },
+    { "cite": "3-7-2", "at": "12:02:00", "as": ["GC"], "on": "F1", "enter": "T A 05", "expect": { "F1.surface": "TAXIING" } },
 
     { "cite": "4-3-4 b", "note": "in the runway queue: held for release, and the release request goes to the end's release owner from the system",
       "at": "12:04:00", "as": ["GC"], "on": "F1", "enter": "HS 05",
@@ -30,20 +30,20 @@
       "as": ["GC"], "on": "F1", "enter": "REL", "refuse": ["NOT_WRITER", { "by": "AP" }] },
 
     { "cite": "4-3-4 b 2", "note": "AP holds it: 'expect (time) departure delay'; the request stands by, re-based, so AP keeps the button (Q12 b)",
-      "at": "12:05:00", "as": ["AP"], "on": "F1", "enter": "HOLD 5",
+      "at": "12:05:00", "as": ["AP"], "on": "F1", "enter": "HFR 5M",
       "expect": { "F1.clearance": ["HOLD_FOR_RELEASE", { "expectedDelay": 5 }], "F1.request.clearance": ["STANDING_BY", { "to": "AP" }] } },
 
-    { "cite": "H214", "as": ["GC"], "on": "F1", "enter": "FC LC" },
+    { "cite": "H214", "as": ["GC"], "on": "F1", "enter": "LC" },
     { "cite": "H205", "note": "LC takes the flight; the release request still stands by with AP",
       "as": ["LC"], "answer": "grant", "request": "last",
       "expect": { "F1.control": ["HELD", { "holder": "LC" }], "F1.clearance": "HOLD_FOR_RELEASE" } },
     { "cite": "3-9-4", "note": "lining up to wait for the release is the tower's to do",
-      "as": ["LC"], "on": "F1", "enter": "LUAW 05", "expect": { "F1.surface": "LUAW", "F1.clearance": "HOLD_FOR_RELEASE" } },
+      "as": ["LC"], "on": "F1", "enter": "W 05", "expect": { "F1.surface": "LUAW", "F1.clearance": "HOLD_FOR_RELEASE" } },
     { "cite": "4-3-4 b", "note": "held for release: the clearance is not valid yet, no takeoff (ruling M18)",
-      "as": ["LC"], "on": "F1", "enter": "CTO 05", "refuse": "NOT_RELEASED", "expect": { "F1.surface": "LUAW" } },
+      "as": ["LC"], "on": "F1", "enter": "TO 05", "refuse": "NOT_RELEASED", "expect": { "F1.surface": "LUAW" } },
 
     { "cite": "4-3-4 f", "note": "AP releases with a void time 12:10 (43 800 000 ms on the scenario day): the typed REL is the request's grant (Q12 a)",
-      "at": "12:06:00", "as": ["AP"], "on": "F1", "enter": "REL V1210",
+      "at": "12:06:00", "as": ["AP"], "on": "F1", "enter": "REL VOID 1210",
       "expect": { "F1.clearance": ["RELEASED", { "release": "REL", "voidAt": 43800000, "expectedDelay": null }],
                   "F1.request.clearance": ["GRANTED", { "to": "AP" }], "F1.surface": "LUAW" } },
 
@@ -57,10 +57,10 @@
                   "F1.control": ["HELD", { "holder": "LC" }] } },
 
     { "cite": "4-3-4 f note", "note": "no takeoff on a void release (ruling M18; P/CG HOLD FOR RELEASE, 4-3-4 f)",
-      "as": ["LC"], "on": "F1", "enter": "CTO 05", "refuse": "NOT_RELEASED", "expect": { "F1.surface": "LUAW" } },
+      "as": ["LC"], "on": "F1", "enter": "TO 05", "refuse": "NOT_RELEASED", "expect": { "F1.surface": "LUAW" } },
 
     { "cite": "4-3-4 f note", "note": "a new release lifts it",
-      "at": "12:12:00", "as": ["AP"], "on": "F1", "enter": "REL V1220",
+      "at": "12:12:00", "as": ["AP"], "on": "F1", "enter": "REL VOID 1220",
       "expect": { "F1.clearance": ["RELEASED", { "asFiled": true, "voidAt": 44400000 }] } },
 
     { "cite": "DES §11", "note": "LC and AP in one session: reaching the queue holds for release and the system's request to AP is granted at once, one item; nobody is asked",

@@ -28,7 +28,7 @@
                   "F1.separation": ["ATC", { "responsible": null, "outside": "LSO" }] } },
 
     { "cite": "P/CG TRANSFER OF CONTROL", "note": "nobody in CRC may instruct it now",
-      "as": ["AP"], "on": "F1", "enter": "FH050", "refuse": "NOBODY_HOLDS_CONTROL" },
+      "as": ["AP"], "on": "F1", "enter": "H050", "refuse": "NOBODY_HOLDS_CONTROL" },
 
     { "cite": "H213", "note": "a wave-off: AP picks it up",
       "at": "16:03:00", "track": { "F1": { "finalNm": { "LTAG/05": null }, "altFt": 1500, "aglFt": 1300 } },

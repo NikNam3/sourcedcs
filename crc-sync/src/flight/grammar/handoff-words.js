@@ -7,9 +7,18 @@
 
 const { refuse } = require('../refusal.js');
 const { atWord } = require('./time.js');
+const { ROLES } = require('../../efsp/authority/roles.js');
 const { knownReceiver, WHEN_WORDS } = require('../route-pick.js');
 
 const ADVISORY = 'ADVISORY';
+const ADV = 'ADV';
+
+/** Every receiver the hat can name: the Positions, the agencies its routes name, the advisory frequency. */
+function receivers({ lookups, hat }) {
+  const positions = Object.values(ROLES).flatMap(role => lookups.positionsWithRole(role));
+  const agencies = hat ? lookups.routes(hat).map(r => r.outside).filter(Boolean) : [];
+  return [...new Set([...positions, ...agencies, ADV])];
+}
 
 /**
  * @param {string|undefined} word
@@ -19,7 +28,7 @@ const ADVISORY = 'ADVISORY';
  */
 function receiverWord(word, ctx, { advisory = false } = {}) {
   if (!word) return refuse('BAD_ARGS', { detail: 'no receiver' });
-  if (advisory && word === 'ADV') return { outside: ADVISORY };
+  if (advisory && word === ADV) return { outside: ADVISORY };
   return knownReceiver(ctx.lookups, ctx.hat, word) ?? refuse('UNKNOWN_POSITION', { detail: word });
 }
 
@@ -48,4 +57,4 @@ function optionWords(words, ctx, allow) {
   return out;
 }
 
-module.exports = { receiverWord, optionWords, WHEN_WORDS, ADVISORY };
+module.exports = { receivers, receiverWord, optionWords, WHEN_WORDS, ADVISORY };

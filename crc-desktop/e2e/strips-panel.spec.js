@@ -31,7 +31,7 @@ const cut = (page) => page.evaluate(() => {
 test('nothing is cut or overflows at 320, 480 and 900 px', async ({ browser }) => {
   const { page, errors } = await controller(browser, ['CD', 'GC', 'LC', 'AP'], 'strips-all');
   const long = await makeFlight(page, 'CD', 'LONGCALLSIGN12', { type: 'F16C' });
-  await enter(page, 'CD', long, 'CAF', 'clearance');
+  await enter(page, 'CD', long, 'C', 'clearance');
   await enter(page, 'CD', long, '240', 'vertical');
   await enter(page, 'CD', long, '310', 'vertical');
   await enter(page, 'CD', long, 'MINFUEL', 'emergency');

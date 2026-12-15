@@ -9,7 +9,7 @@
 //                  or relation kind), else BAD_ARGS "routes to <fact>". `basedOnVersion` is required for a fact and for a
 //                  relation the entry does not create (DES §5.1 versions; a creating word and an answer word are based on
 //                  nothing the client holds). A trailing `CW <POS>…` comes back from the parse as `attest` and is passed
-//                  on as it is (S9; questions.md Q6). `subjectId` may name a place (Q9: RQD, AUTO, CLSD, …).
+//                  on as it is (S9; questions.md Q6). `subjectId` may name a place (Q9: HFR, X HFR, CLSD, …).
 //                  A CHOOSE comes back with `entries`: whole entries that answer it (STATE-MODEL-PLAN-S3 Task 3).
 //   flight-answer  the request's button: { answer, requestId, args } (DES §5.4; requests.js ANSWERS)
 //   flight-undo    store.undo (S7)

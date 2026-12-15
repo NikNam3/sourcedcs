@@ -13,7 +13,7 @@
   "track": { "F1": { "airborne": true, "altFt": 6000, "aglFt": 5800, "turning": false } },
   "steps": [
     { "cite": "4-3-2 c 1 (a)", "note": "the vector cancels the SID and assigns the top altitude of the climb via",
-      "as": ["AP"], "on": "F1", "enter": "FH090",
+      "as": ["AP"], "on": "F1", "enter": "H090",
       "expect": { "F1.lateral": ["VECTORED", { "heading": 90, "sid": null, "route": ["TARSU", "KEMER"] }],
                   "F1.vertical": ["ASSIGNED", { "alt": 150 }] } },
 
@@ -21,10 +21,10 @@
       "as": ["AP"], "on": "F1", "undo": "last",
       "expect": { "F1.lateral": ["ROUTE", { "sid": "BLUE1", "heading": null }], "F1.vertical": ["CLIMB_VIA", { "alt": 150 }] } },
 
-    { "cite": "4-3-2 c 1 (a)", "label": "vector", "at": "10:02:00", "as": ["AP"], "on": "F1", "enter": "FH090",
+    { "cite": "4-3-2 c 1 (a)", "label": "vector", "at": "10:02:00", "as": ["AP"], "on": "F1", "enter": "H090",
       "expect": { "F1.lateral": ["VECTORED", { "sid": null }], "F1.vertical": ["ASSIGNED", { "alt": 150 }] } },
 
-    { "cite": "H214", "as": ["AP"], "on": "F1", "enter": "FC LC" },
+    { "cite": "H214", "as": ["AP"], "on": "F1", "enter": "LC" },
     { "cite": "H205", "as": ["LC"], "answer": "grant", "request": "last", "expect": { "F1.control": "TRANSFER_AGREED" } },
     { "cite": "2-1-15", "as": ["LC"], "on": "F1", "enter": "CI", "expect": { "F1.control": ["HELD", { "holder": "LC" }] } },
 

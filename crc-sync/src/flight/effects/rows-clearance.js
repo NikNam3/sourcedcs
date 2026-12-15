@@ -83,7 +83,7 @@ module.exports = [
     return sw === 'REQUIRED' ? holdAndAsk(c.subjectId, end, ctx) : [];
   }),
 
-  // H195; TBL 2-3-11 CAF: the cleared route stands on the lateral fact (the ROUTE block), so a later DCT to a fix on it
+  // H195; TBL 2-3-11, cleared as filed: the cleared route stands on the lateral fact (the ROUTE block), so a later DCT to a fix on it
   // trims it (4-4-6). Only while the flight is on its route or a direct: a vector, hold, area or approach is the
   // controller's newer instruction. A filed route with a name nobody knows is left off: the clearance as filed stands.
   row('33', 'H195; TBL 2-3-11 CAF; 4-4-6', (c, world, ctx) => {

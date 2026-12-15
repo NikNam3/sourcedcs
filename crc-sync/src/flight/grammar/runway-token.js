@@ -10,10 +10,11 @@
 //   fieldWord    a typed field word `@<field>` as words[1] (STATE-MODEL-PLAN-S2 questions.md Q5), on every kind that
 //                takes `field` from entryField or hatField: it must be one of the hat's fields (else BAD_ARGS "not
 //                your field") and must not contradict the field the flight is on (as entryField reads it, Q4 rule 3:
-//                BAD_ARGS); it wins over the hat's field. LUAW's `@<intersection>` is words[2], never words[1].
+//                BAD_ARGS); it wins over the hat's field. W's `@<intersection>` is words[2], never words[1].
 //   ownEnd       the one runway end the flight is already bound to: its `surface.runwayEnd`, else its approach's, else
 //                the single end it holds short of on its taxi; a kind with a runway token takes it when none is typed
-//                (`withOwnEnd`; STATE-MODEL-PLAN-S3 Task 2). Two or none: the word stays missing
+//                (`withOwnEnd`; STATE-MODEL-PLAN-S3 Task 2). Two or none: CHOOSE among the ends of the field, BAD_ARGS
+//                "missing runway" when the world holds none
 // A CHOOSE is answerable by typing (Q5): a field kind's candidates are field words (`@LTAG`, `@LTAN`), a bare runway
 // token's the whole ids (`LTAG/05`, `LTAN/05`; ruling (lane A): a kind with a runway token takes no `@field`).
 // A grammar never refuses on authority (ruling M10, H221; final review 1 #4): with no field a kind that only carries
@@ -102,14 +103,23 @@ function withOwnEnd(words, ctx, after) {
   return end === null ? words.slice(0, 1) : [words[0], end, ...words.slice(1)];
 }
 
+/** No runway typed and none of the flight's own: CHOOSE among the ends of the field (bare when it is one field). */
+function chooseEnd(ctx, fieldRule) {
+  const one = fieldRule(ctx);
+  const fields = typeof one === 'string' ? [one] : hatFields(ctx);
+  const ends = Object.values(ctx.world?.places ?? {}).filter(p => p.placeKind === 'runwayEnd' && fields.includes(ctx.lookups.fieldOf(p.id)))
+    .map(p => (fields.length === 1 ? p.id.split('/').pop() : p.id)).sort();
+  return ends.length > 0 ? refuse('CHOOSE', { detail: 'runway', candidates: ends }) : refuse('BAD_ARGS', { detail: 'missing runway' });
+}
+
 /**
  * A runway token as a runway end id.
  * @param {string|undefined} word
  * @param {(ctx) => string|object} fieldRule hatField or entryField
- * @returns {string|{ refusal }} BAD_ARGS for a missing word or one that is not a runway; the field rule's refusal
+ * @returns {string|{ refusal }} BAD_ARGS for a word that is not a runway, CHOOSE for a missing one; the field rule's refusal
  */
 function runwayEnd(word, ctx, fieldRule) {
-  if (word === undefined) return refuse('BAD_ARGS', { detail: 'missing runway' });
+  if (word === undefined) return chooseEnd(ctx, fieldRule);
   if (FULL_RE.test(word)) return word;
   if (!END_RE.test(word)) return refuse('BAD_ARGS', { detail: `not a runway: ${word}` });
   const field = fieldRule(ctx, (f) => `${f}/${word}`);
@@ -118,4 +128,7 @@ function runwayEnd(word, ctx, fieldRule) {
     : `${field}/${word}`;
 }
 
-module.exports = { hatField, entryField, fieldWord, runwayEnd, ownEnd, withOwnEnd, withFieldArg };
+/** A word shaped like a runway end (`05`) or a whole one (`LTAG/05`). */
+const isRunwayWord = (word) => END_RE.test(word) || FULL_RE.test(word);
+
+module.exports = { isRunwayWord, hatField, entryField, fieldWord, runwayEnd, ownEnd, withOwnEnd, withFieldArg };

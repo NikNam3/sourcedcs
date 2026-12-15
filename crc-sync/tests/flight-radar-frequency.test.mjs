@@ -48,7 +48,7 @@ test('radarId: the transition table', (t) => {
 test('radarId: the grammar', (t) => {
   grammarTable(t, radarGrammar, [
     ['local (radar contact; 5-3-7 a)', 'RC', { kind: 'identify', args: {} }],
-    ['local (5-1-9 a)', 'RTERM', { kind: 'terminate', args: {} }],
+    ['local (5-1-9 a)', 'X RC', { kind: 'terminate', args: {} }],
     ['local', 'RC AP', 'BAD_ARGS'],
   ]);
   assert.equal(radarGrammar.fact, 'radarId');

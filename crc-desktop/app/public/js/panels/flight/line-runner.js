@@ -8,7 +8,7 @@ import { completeWord, readLine } from './command-line-model.js';
 import { flightHats, flightRecord, openRequestsFor, optionsAt } from './flight-store.js';
 import { runwayEnds, writersOf } from './head-view.js';
 import { selectStrip, selectedStrip } from './selection.js';
-import { checkIn, enter, factOfWord, grantRequest } from './strip-actions.js';
+import { checkIn, enter, factByToken, grantRequest } from './strip-actions.js';
 import { sayOnStripLine } from './strip-line.js';
 import { sentHere } from './strip-marks.js';
 import { currentWords, refreshWords } from './suggestions.js';
@@ -41,7 +41,7 @@ export function meaningOf(text, rows) {
 /** An entry on a place by the hat that may make it; when none may, the server says who does. */
 function enterOnPlace(placeId, text) {
   const hats = flightHats();
-  const may = writersOf(placeId, hats).find(hat => optionsAt(placeId, hat)[factOfWord(placeId, hat, text)]?.writable);
+  const may = writersOf(placeId, hats).find(hat => optionsAt(placeId, hat)[factByToken(placeId, hat, text)]?.writable);
   return enter(may ?? hats[0], placeId, text);
 }
 

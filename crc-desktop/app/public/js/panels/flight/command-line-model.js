@@ -6,12 +6,17 @@
 // VIPER11) selects its strip, with an entry behind it enters there; anything else is the server's to judge on the
 // selected strip. Never a first match: several flights, or two fields with the same runway, are a choice.
 
+import { wordNote } from './word-notes.js';
+
 /** A word with more endings than this is shown once until it is typed. */
 const ENDINGS_SHOWN = 2;
+/** So many letters are looked for in what the words mean too. */
+const MEANING_FROM = 3;
 
 /** As the server reads it: upper case, single spaces. A last space stays, it says the word is finished. */
 export const normal = (text) => text.toUpperCase().replace(/\s+/g, ' ').replace(/^ /, '');
-const headOf = (text) => text.split(' ')[0];
+/** The word that says what an entry is: the first, or `X` with the word it cancels, as the server reads it. */
+export const headOf = (text) => /^(X )?[^ ]*/.exec(text)[0];
 
 const matching = (tokens, word) => tokens.some(t => new RegExp(t).test(word));
 
@@ -81,20 +86,28 @@ function folded(words) {
   });
 }
 
+/** The words that mean what is typed (`mis` is the start of a word of `missed approach`), unless it is a word itself. */
+function meaning(text, words) {
+  const said = text.trim();
+  if (said.length < MEANING_FROM || words.some(w => headOf(w.text) === headOf(said))) return [];
+  return words.filter(w => ` ${wordNote(w.text, w).toUpperCase()}`.includes(` ${said}`));
+}
+
 /**
- * The valid words that go on from what is typed.
+ * The valid words that go on from what is typed, behind them those that mean it.
  * @param {boolean} [all] nothing typed offers every word, not none
  */
 export function matchWords(typed, words, all = false) {
   const text = normal(typed);
   if (!text) return all ? folded(words) : [];
   const on = words.filter(w => w.text.startsWith(text) && w.text !== text);
-  return text.includes(' ') ? on : folded(on);
+  const meant = folded(meaning(text, words).filter(w => !on.includes(w) && w.text !== text));
+  return [...(text === headOf(text) && text !== 'X ' ? folded(on) : on), ...meant];
 }
 
-/** A bare word with exactly one closed ending takes it: `CTO` holding short of 05 is `CTO 05`. */
+/** A bare word with exactly one closed ending takes it: `TO` holding short of 05 is `TO 05`. What X cancels is always said. */
 export function completeWord(text, words) {
-  if (words.some(w => w.text === text)) return text;
+  if (text === 'X' || words.some(w => w.text === text && !w.open)) return text;
   const on = words.filter(w => !w.open && w.text.startsWith(`${text} `));
   return on.length === 1 ? on[0].text : text;
 }

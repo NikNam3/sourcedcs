@@ -9,23 +9,31 @@ import { fixtureCtx, fixtureLookups, INCIRLIK_ROLES } from './helpers/flight-loo
 const require = createRequire(import.meta.url);
 const { parseEntry, GRAMMARS } = require('../src/flight/grammar/index.js');
 const { ROLES } = require('../src/efsp/authority/roles.js');
+const { headed } = require('../src/flight/grammar/words.js');
+const { emptyWorld } = require('../src/flight/engine/world.js');
 const doc = fs.readFileSync(new URL('../../docs/strip-commands.md', import.meta.url), 'utf8');
-const sections = doc.split(/^## /m).slice(1).filter(s => !/^(Keys|Which strip)/.test(s));
+const sections = doc.split(/^## /m).slice(1).filter(s => !/^(The five rules|Keys|Which strip)/.test(s));
 const firstCells = sections.flatMap(s => s.split('\n').filter(l => l.startsWith('| `')).map(l => /^\| `([^`]+)`/.exec(l)[1]));
 // a runway in front is the place, which the client takes off (command-line-model.js placeLine)
-const entries = firstCells.map(c => c.replace(/^05 /, ''));
+const ON_RUNWAY = /^05 /;
+const spoken = (cell) => cell.replace(ON_RUNWAY, '');
+const rules = /^## The five rules$([\s\S]*?)^Altitudes/m.exec(doc)[1];
+const ruleCells = [...rules.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(c => !/^(@|X|E|R|05)$/.test(c));
 
 test('every command of the list is one the grammar takes', () => {
   // No other flight, relation, request or airspace is in this world: a command that looks one up gets as far as that.
-  const lookedUp = /^(UN|SB|MT|XVS|XFLW|SPLIT|VS|FLW|MARSA|FORM|IN|PART|XPART)\b/;
+  const lookedUp = /^(X )?(UN|SB|VS|FLW|MARSA|FORM|IN|PART)\b/;
   const ctx = fixtureCtx({ subjectId: 'F1', hat: 'LC', lookups: fixtureLookups({ roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR } }) });
-  const answers = entries.map(e => [e, parseEntry(e, ctx).refusal]);
+  const world = emptyWorld();
+  world.places['LTAG/05'] = { kind: 'place', id: 'LTAG/05', placeKind: 'runwayEnd', facts: {} };
+  const onRunway = { ...ctx, world, subjectId: 'LTAG/05' };
+  const answers = [...firstCells, ...ruleCells].map(c => [c, parseEntry(spoken(c), ON_RUNWAY.test(c) ? onRunway : ctx).refusal]);
   assert.deepStrictEqual(answers.filter(([e, refusal]) => refusal !== undefined
     && !(lookedUp.test(e) && ['UNKNOWN_SUBJECT', 'REQUEST_CLOSED'].includes(refusal))), []);
 });
 
 test('every word of the grammar is in the list', () => {
-  const words = [...doc.matchAll(/`([^`]+)`/g)].map(m => m[1].replace(/^05 /, '').split(' ')[0]);
+  const words = [...doc.matchAll(/`([^`]+)`/g)].map(m => headed(spoken(m[1]).split(' '))[0]);
   const missing = GRAMMARS.flatMap(g => g.tokens).filter(t => !words.some(w => new RegExp(t).test(w)));
   assert.deepStrictEqual(missing, []);
 });

@@ -1,14 +1,15 @@
 'use strict';
 
 // The surface grammar (STATE-MODEL-PLAN-S1 Task 6; docs/wip/DES-STATE-MODEL.md §5.7).
-//   TX [@<field>] <taxiway…> [HS <rwy>…]   taxi (local)      HS <rwy>        hold short
-//   LUAW <rwy> [@<intersection>] line up and wait (3-9-4)     CTO <rwy>       cleared for takeoff (local)
-//   CXT   cancel takeoff (local)    AB   airborne (local)      CONT <rwy>      continue (local)
-//   (CXT, AB, LND and PRK take an optional field word too: `PRK @LTAN`)
-//   L|TG|SG|LA|OPT <rwy> [R]   land: full stop (TBL 2-3-11 L), touch-and-go, stop-and-go, low approach, option (local);
-//                              R = altitude-restricted low approach (3-10-10; the transition refuses it on any type but LA)
+//   T [@<field>] <taxiway…> [<rwy>…]   taxi (local), holding short of every runway named      HS <rwy>   hold short
+//   W <rwy> [@<intersection>]  line up and wait (3-9-4)       TO <rwy>        cleared for takeoff (local)
+//   X TO  cancel takeoff (local)    AB   airborne (local)     CONT <rwy>      continue (local)
+//   (X TO, AB, LND and PRK take an optional field word too: `PRK @LTAN`)
+//   L|TG|SG|LA|OPT <rwy> [RSTR]   land: full stop (TBL 2-3-11 L), touch-and-go, stop-and-go, low approach, option (local);
+//                              RSTR = altitude-restricted low approach (3-10-10; the transition refuses it on any but LA)
 //   LND   landed (local)        PRK  parked (local)
-// <rwy> may be left out: the flight's own end is meant (runway-token.js withOwnEnd).
+// <rwy> may be left out: the flight's own end is meant (runway-token.js withOwnEnd), with none it is asked for. The verb
+// never may: a runway alone clears nobody.
 // A runway token is a runway end (`05`) made `<field>/<end>` with the field of the flight's surface.runwayEnd, else the
 // hat's one field (runway-token.js entryField; two -> CHOOSE, none -> BAD_ARGS for a bare token). A kind with no
 // runway token gets that field as `field` (questions.md Q13), so the writer rules can find the movement area's or
@@ -16,9 +17,10 @@
 // `@<field>` after the token picks the field (runway-token.js fieldWord; STATE-MODEL-PLAN-S2 questions.md Q5).
 
 const { refuse, isRefusal } = require('../refusal.js');
-const { noMoreThan, missingWord, grammarOf } = require('./words.js');
-const { entryField, fieldWord, runwayEnd, withOwnEnd, withFieldArg } = require('./runway-token.js');
+const { noMoreThan, grammarOf } = require('./words.js');
+const { isRunwayWord, entryField, fieldWord, runwayEnd, withOwnEnd, withFieldArg } = require('./runway-token.js');
 
+const RESTRICTED = 'RSTR';
 const LANDING = { L: 'FULL_STOP', TG: 'TOUCH_AND_GO', SG: 'STOP_AND_GO', LA: 'LOW_APPROACH', OPT: 'OPTION' };
 
 const endOf = (word, ctx) => runwayEnd(word, ctx, entryField);
@@ -35,20 +37,16 @@ function taxi(all, ctx) {
   const kindField = fieldOfKind(all, ctx);
   if (isRefusal(kindField)) return kindField;
   const { words, field } = kindField;
-  const hs = words.indexOf('HS');
-  const route = words.slice(1, hs < 0 ? undefined : hs);
+  const said = words.slice(1);
+  const route = said.filter(w => !isRunwayWord(w));
   if (route.length === 0) return refuse('BAD_ARGS', { detail: 'missing taxi route' });
   const holdShort = [];
-  if (hs >= 0) {
-    const ends = words.slice(hs + 1).filter(w => w !== 'HS');
-    if (ends.length === 0) return refuse('BAD_ARGS', { detail: 'missing runway after HS' });
-    for (const w of ends) {
-      const end = runwayEnd(w, ctx, () => field);   // the taxi's own field: typed, else the entry's
-      if (isRefusal(end)) return end;
-      holdShort.push(end);
-    }
+  for (const w of said.filter(isRunwayWord)) {
+    const end = runwayEnd(w, ctx, () => field);   // the taxi's own field: typed, else the entry's
+    if (isRefusal(end)) return end;
+    holdShort.push(end);
   }
-  return withFieldArg({ kind: 'taxi', args: { route: [...route], holdShort } }, field);
+  return withFieldArg({ kind: 'taxi', args: { route, holdShort } }, field);
 }
 
 function luaw(typed, ctx) {
@@ -64,12 +62,12 @@ function luaw(typed, ctx) {
 }
 
 function land(typed, ctx) {
-  const words = withOwnEnd(typed, ctx, /^R$/);
+  const words = withOwnEnd(typed, ctx, /^RSTR$/);
   const end = endOf(words[1], ctx);
   if (isRefusal(end)) return end;
   const args = { runwayEnd: end, landingType: LANDING[words[0]] };
   if (words[2] !== undefined) {
-    if (words[2] !== 'R') return refuse('BAD_ARGS', { detail: `unexpected ${words[2]}` });
+    if (words[2] !== RESTRICTED) return refuse('BAD_ARGS', { detail: `unexpected ${words[2]}` });
     args.restrictedLowApproach = true;
   }
   return noMoreThan(words, 3) ?? { kind: 'land', args };
@@ -78,7 +76,7 @@ function land(typed, ctx) {
 /** A kind with one runway token and nothing after it. */
 const withRunway = (kind) => (typed, ctx) => {
   const words = withOwnEnd(typed, ctx);
-  const bad = missingWord(words, 1, 'runway') ?? noMoreThan(words, 2);
+  const bad = noMoreThan(words, 2);
   if (bad) return bad;
   const end = endOf(words[1], ctx);
   return isRefusal(end) ? end : { kind, args: { runwayEnd: end } };
@@ -94,11 +92,11 @@ const withField = (kind) => (all, ctx) => {
 };
 
 module.exports = grammarOf('surface', {
-  '^TX$': taxi,
+  '^T$': taxi,
   '^HS$': withRunway('holdShort'),
-  '^LUAW$': luaw,
-  '^CTO$': withRunway('takeoff'),
-  '^CXT$': withField('cancelTakeoff'),
+  '^W$': luaw,
+  '^TO$': withRunway('takeoff'),
+  '^X TO$': withField('cancelTakeoff'),
   '^AB$': withField('airborne'),
   '^(L|TG|SG|LA|OPT)$': land,
   '^CONT$': withRunway('continue'),

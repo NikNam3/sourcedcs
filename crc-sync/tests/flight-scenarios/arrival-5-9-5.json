@@ -18,7 +18,7 @@
                   "F1.separation": ["ATC", { "responsible": "AP" }] } },
 
     { "cite": "H214", "note": "the offer only: the plain inbound route AP->LC (control at check-in), not the SFA one",
-      "at": "14:02:00", "as": ["AP"], "on": "F1", "enter": "FC LC",
+      "at": "14:02:00", "as": ["AP"], "on": "F1", "enter": "LC",
       "expect": { "F1.frequency": ["ON_FREQUENCY", { "position": "AP" }],
                   "F1.request": ["OPEN", { "from": "AP", "to": "LC", "transition": { "args": { "trigger": "CHECK_IN",
                     "route": { "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" } } } }] } },

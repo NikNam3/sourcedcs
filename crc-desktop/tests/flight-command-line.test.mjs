@@ -9,17 +9,17 @@ const { readLine, matchWords, completeWord } = await freshGraph().import('panels
 const strip = (id, hat, callsign, mine = true) => ({ id, hat, callsign, mine, dimmed: !mine });
 const V = strip('f1', 'LC', 'VIPER11');
 const C = strip('f2', 'LC', 'COLT21');
-const words = [{ text: 'CTO 05', open: false, fact: 'surface' }, { text: 'TX ', open: true, fact: 'surface' }, { text: 'S', open: true, fact: 'speed' }];
+const words = [{ text: 'TO 05', open: false, fact: 'surface' }, { text: 'T ', open: true, fact: 'surface' }, { text: 'S', open: true, fact: 'speed' }];
 const ends = (field, fieldName = '') => ({ name: `${fieldName}05`, id: `${field}/05`,
-  subjects: [{ id: `${field}/05`, tokens: ['^RQD$', '^AUTO$'] }, { id: `${field}/05-23`, tokens: ['^OPEN$', '^CLSD$'] }] });
-const read = (text, over = {}) => readLine(text, { strips: [V, C], selected: C, words, tokens: ['^CTO$', '^V\\d{4}$', '^\\d{3}$'], runways: [ends('LTAG')], ...over });
+  subjects: [{ id: `${field}/05`, tokens: ['^HFR$', '^X HFR$'] }, { id: `${field}/05-23`, tokens: ['^OPEN$', '^CLSD$'] }] });
+const read = (text, over = {}) => readLine(text, { strips: [V, C], selected: C, words, tokens: ['^TO$', '^X TO$', '^VOID$', '^\\d{3}$'], runways: [ends('LTAG')], ...over });
 
 test('a callsign selects, with an entry behind it enters on that strip', () => {
   assert.deepEqual(read('v11'), { kind: 'select', strip: V });
   assert.deepEqual(read('VIPER11'), { kind: 'select', strip: V });
-  assert.deepEqual(read('V11 caf'), { kind: 'entry', strip: V, text: 'CAF' });
+  assert.deepEqual(read('V11 c'), { kind: 'entry', strip: V, text: 'C' });
   const two = [V, strip('f3', 'LC', 'VADER11')];
-  assert.deepEqual(read('V11 CAF', { strips: two }), { kind: 'choose', strips: two, text: 'CAF' });
+  assert.deepEqual(read('V11 C', { strips: two }), { kind: 'choose', strips: two, text: 'C' });
   assert.deepEqual(read('VIPER1', { strips: [V, strip('f4', 'LC', 'VIPER12')] }).kind, 'choose');
   assert.deepEqual(read('VIPER1', { strips: [strip('f5', 'LC', 'VIPER1'), V] }).strip.id, 'f5', 'the whole callsign is that flight');
 });
@@ -30,40 +30,56 @@ test('one flight on two of my hats\' lists is no choice: the strip of the hat th
 });
 
 test('a word the strip takes beats a callsign; a callsign beats what only looks like one', () => {
-  const cto = strip('f9', 'LC', 'CTO1');
-  assert.deepEqual(read('CTO', { strips: [cto, C] }), { kind: 'entry', strip: C, text: 'CTO' });
-  assert.deepEqual(read('TX A B', { strips: [cto, C] }), { kind: 'entry', strip: C, text: 'TX A B' });
-  assert.deepEqual(read('V1430'), { kind: 'entry', strip: C, text: 'V1430' });
+  const cto = strip('f9', 'LC', 'TO1');
+  assert.deepEqual(read('TO', { strips: [cto, C] }), { kind: 'entry', strip: C, text: 'TO' });
+  assert.deepEqual(read('T A B', { strips: [cto, C] }), { kind: 'entry', strip: C, text: 'T A B' });
+  assert.deepEqual(read('VOID 1430'), { kind: 'entry', strip: C, text: 'VOID 1430' });
   assert.deepEqual(read('240'), { kind: 'entry', strip: C, text: '240' });
-  assert.deepEqual(read('CTO', { selected: null }), { kind: 'none' });
+  assert.deepEqual(read('X TO', { strips: [strip('f9', 'LC', 'XTO1'), C] }), { kind: 'entry', strip: C, text: 'X TO' });
+  assert.deepEqual(read('KEMER'), { kind: 'entry', strip: C, text: 'KEMER' }, 'a name nothing here knows is the server\'s to judge');
+  assert.deepEqual(read('TO', { selected: null }), { kind: 'none' });
   assert.deepEqual(read('  '), { kind: 'none' });
 });
 
 test('a runway name with a word goes to the place whose word it is; two fields with that end are a choice', () => {
-  assert.deepEqual(read('05 rqd'), { kind: 'place', placeId: 'LTAG/05', text: 'RQD' });
+  assert.deepEqual(read('05 hfr'), { kind: 'place', placeId: 'LTAG/05', text: 'HFR' });
+  assert.deepEqual(read('05 x hfr'), { kind: 'place', placeId: 'LTAG/05', text: 'X HFR' });
   assert.deepEqual(read('05 CLSD'), { kind: 'place', placeId: 'LTAG/05-23', text: 'CLSD' });
   const two = { runways: [ends('LTAN', 'LTAN '), ends('LTAZ', 'LTAZ ')] };
-  assert.deepEqual(read('05 RQD', two), { kind: 'choose', entries: ['LTAN/05 RQD', 'LTAZ/05 RQD'] });
-  assert.deepEqual(read('LTAZ/05 RQD', two), { kind: 'place', placeId: 'LTAZ/05', text: 'RQD' });
+  assert.deepEqual(read('05 HFR', two), { kind: 'choose', entries: ['LTAN/05 HFR', 'LTAZ/05 HFR'] });
+  assert.deepEqual(read('LTAZ/05 HFR', two), { kind: 'place', placeId: 'LTAZ/05', text: 'HFR' });
 });
 
 test('the words that go on from the typed text; one with more than two endings is shown once until it is typed', () => {
-  const ws = ['FC GC', 'FC LC', 'VS ', 'DCT TARSU', 'DCT KEMER', 'DCT MANAZ', 'DVIA'].map(text => ({ text, open: text.endsWith(' '), fact: 'x' }));
+  const ws = ['HO GC', 'HO LC', 'VS ', 'ILS 05', 'ILS 23', 'ILS 18', 'IN ', 'X TO', 'X ILS', 'MA'].map(text => ({ text, open: text.endsWith(' '), fact: 'x' }));
   const texts = (t) => matchWords(t, ws).map(w => w.text);
   assert.deepEqual(texts(''), []);
-  assert.deepEqual(texts('d'), ['DCT ', 'DVIA']);
-  assert.equal(matchWords('D', ws)[0].open, true);
-  assert.deepEqual(texts('DCT '), ['DCT TARSU', 'DCT KEMER', 'DCT MANAZ']);
-  assert.deepEqual(texts('DCT K'), ['DCT KEMER']);
-  assert.deepEqual(texts('F'), ['FC GC', 'FC LC']);
-  assert.deepEqual(texts('DVIA'), [], 'typed whole: nothing to offer');
+  assert.deepEqual(texts('i'), ['ILS ', 'IN ']);
+  assert.equal(matchWords('I', ws)[0].open, true);
+  assert.deepEqual(texts('ILS '), ['ILS 05', 'ILS 23', 'ILS 18']);
+  assert.deepEqual(texts('ILS 2'), ['ILS 23']);
+  assert.deepEqual(texts('X'), ['X TO', 'X ILS']);
+  assert.deepEqual(texts('MA'), [], 'typed whole: nothing to offer');
 });
 
 test('a bare word with exactly one closed ending takes it', () => {
-  assert.equal(completeWord('CTO', words), 'CTO 05');
-  assert.equal(completeWord('TX', words), 'TX');
-  const two = [{ text: 'FC GC' }, { text: 'FC LC' }];
-  assert.equal(completeWord('FC', two), 'FC');
+  assert.equal(completeWord('TO', words), 'TO 05');
+  assert.equal(completeWord('T', words), 'T');
+  const two = [{ text: 'HO GC' }, { text: 'HO LC' }];
+  assert.equal(completeWord('HO', two), 'HO');
+  assert.equal(completeWord('L', [{ text: 'L', open: true }, { text: 'L 05' }]), 'L 05', 'the start of a heading is no word yet');
+  assert.equal(completeWord('X', [{ text: 'X ILS' }]), 'X', 'what is cancelled is always said');
   assert.equal(completeWord('CL', [{ text: 'CL' }, { text: 'CL X' }]), 'CL', 'the word itself is valid');
   assert.equal(completeWord('V', [{ text: 'VA 05' }]), 'V', 'another word is no ending');
+});
+
+test('a word is found by what it means: three letters of it, behind the words that start so', () => {
+  const ws = ['MA', 'ILS 05', 'X ILS', 'MISC', 'T ', 'L', 'L 05', '240'].map(text => ({ text, open: /^(T |L)$/.test(text), fact: 'x' }));
+  const texts = (t) => matchWords(t, ws).map(w => w.text);
+  assert.deepEqual(texts('mis'), ['MISC', 'MA']);
+  assert.deepEqual(texts('taxi'), ['T ']);
+  assert.deepEqual(texts('missed app'), ['MA']);
+  assert.deepEqual(texts('appr'), ['MA', 'ILS 05', 'X ILS']);
+  assert.deepEqual(texts('mi'), ['MISC'], 'two letters are no meaning');
+  assert.deepEqual(texts('issed'), [], 'a word of the meaning from its start');
 });

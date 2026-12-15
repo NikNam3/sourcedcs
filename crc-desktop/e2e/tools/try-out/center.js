@@ -82,11 +82,11 @@ async function startCenter(base) {
       const made = await ask('flight-create', { callsign, rules: 'IFR', airborne: true, aircraft: { type } });
       if (!made.ok) throw new Error(`Center could not make ${callsign}: ${JSON.stringify(made.refusal)}`);
       while (!records.has(callsign)) await pause(100);
-      await enter(callsign, 'CLR DAN', 'clearance');
-      await enter(callsign, 'A LTAG', 'clearance');
+      await enter(callsign, 'C VIA DAN', 'clearance');
+      await enter(callsign, 'C LTAG', 'clearance');
       await enter(callsign, String(altFt / 100), 'vertical');
       while (!(await wordsFor(records.get(callsign).id)).includes(OFFER)) await pause(2000);
-      await enter(callsign, 'FC AP', 'frequency');
+      await enter(callsign, 'AP', 'frequency');
     },
     stop: () => ws.close(),
   };

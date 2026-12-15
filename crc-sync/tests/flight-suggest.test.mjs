@@ -39,10 +39,10 @@ test('a parked flight at clearance delivery: the clearance words, nothing a flig
   const w = runway(engineWorld({ f1: held('CD') }));
   const words = ask(w, 'CD');
   const t = texts(words);
-  for (const want of ['CAF', 'CLR ', 'FC GC', 'HO GC']) assert.ok(t.includes(want), `${want} in ${t.join(', ')}`);
-  for (const no of ['ILS 05', 'GA', 'RC', 'RTE ', 'DCT TARSU', 'CXL', 'PAT ', 'S', 'CTO 05', 'FC AP', 'FC LC']) assert.ok(!t.includes(no), no);
-  assert.deepEqual(words.find(x => x.text === 'CAF'), { text: 'CAF', open: false, fact: 'clearance' });
-  assert.deepEqual(words.find(x => x.text === 'CLR '), { text: 'CLR ', open: true, fact: 'clearance' });
+  for (const want of ['C', 'C VIA ', 'GC', 'HO GC']) assert.ok(t.includes(want), `${want} in ${t.join(', ')}`);
+  for (const no of ['ILS 05', 'GA', 'RC', 'VIA ', 'TARSU', 'X IFR', 'DOWNWIND', 'S', 'TO 05', 'AP', 'LC']) assert.ok(!t.includes(no), no);
+  assert.deepEqual(words.find(x => x.text === 'C'), { text: 'C', open: false, fact: 'clearance' });
+  assert.deepEqual(words.find(x => x.text === 'C VIA '), { text: 'C VIA ', open: true, fact: 'clearance' });
   assert.equal(new Set(t).size, t.length, 'each word once');
   allTaken(w, 'CD', words);
 });
@@ -50,24 +50,24 @@ test('a parked flight at clearance delivery: the clearance words, nothing a flig
 test('holding short: the flight\'s own runway, and nothing on a closed one or before the release', () => {
   const at = { ...held('LC'), surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }], clearance: ['RELEASED', { asFiled: true, release: 'REL', standing: true, runwayEnd: 'LTAG/05' }] };
   const t = texts(ask(runway(engineWorld({ f1: at })), 'LC'));
-  assert.ok(t.includes('LUAW 05') && t.includes('CTO 05'), t.join(', '));
-  assert.ok(!t.includes('CTO 23') && !t.includes('LUAW 23') && !t.includes('L 05'));
+  assert.ok(t.includes('W 05') && t.includes('TO 05'), t.join(', '));
+  assert.ok(!t.includes('TO 23') && !t.includes('W 23') && !t.includes('L 05'));
   const closed = texts(ask(runway(engineWorld({ f1: at }), 'CLOSED'), 'LC'));
-  assert.ok(!closed.includes('LUAW 05') && !closed.includes('CTO 05'), closed.join(', '));
+  assert.ok(!closed.includes('W 05') && !closed.includes('TO 05'), closed.join(', '));
   const unreleased = texts(ask(runway(engineWorld({ f1: { ...at, clearance: ['HOLD_FOR_RELEASE', { asFiled: true, runwayEnd: 'LTAG/05' }] } })), 'LC'));
-  assert.ok(unreleased.includes('LUAW 05') && !unreleased.includes('CTO 05'));
+  assert.ok(unreleased.includes('W 05') && !unreleased.includes('TO 05'));
 });
 
-test('an inbound at approach: approaches to each end, DCT to each fix of its route, open headings', () => {
+test('an inbound at approach: approaches to each end, each fix of its route, open headings', () => {
   const w = runway(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], clearance: ['RELEASED', { asFiled: true, release: 'REL' }],
     lateral: ['ROUTE', { route: ['TARSU', 'UL620', 'KEMER'] }] } }));
   const words = ask(w, 'AP', { lookups: TRACKED });
   const t = texts(words);
-  for (const want of ['ILS 05', 'ILS 23', 'VA 05', 'DCT TARSU', 'DCT KEMER', 'DCT ', 'FH', 'TL', 'RTE ', 'S', 'FC LC', 'FC PAR', 'MAYDAY']) {
+  for (const want of ['ILS 05', 'ILS 23', 'VA 05', 'TARSU', 'KEMER', 'H', 'L', 'R', 'VIA ', 'S', 'LC', 'PAR', 'MAYDAY']) {
     assert.ok(t.includes(want), `${want} in ${t.join(', ')}`);
   }
-  for (const no of ['DCT UL620', 'CLR ', 'CAF', 'TX ', 'PRK', 'LND', 'FC CD']) assert.ok(!t.includes(no), no);
-  assert.equal(words.find(x => x.text === 'FH').open, true);
+  for (const no of ['UL620', 'C VIA ', 'C', 'T ', 'PRK', 'LND', 'CD']) assert.ok(!t.includes(no), no);
+  assert.equal(words.find(x => x.text === 'H').open, true);
   allTaken(w, 'AP', words, { lookups: TRACKED });
   const noTrack = runway(engineWorld({ f1: { ...held('LC'), surface: ['CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }] } }));
   assert.ok(texts(ask(noTrack, 'LC')).includes('LND'), 'nobody sees it land: the controller says so');
@@ -75,13 +75,22 @@ test('an inbound at approach: approaches to each end, DCT to each fix of its rou
 
 test('a Position that may not write is offered nothing but what it may', () => {
   const t = texts(ask(runway(engineWorld({ f1: held('CD') })), 'PAR'));
-  for (const no of ['CAF', 'FC GC', 'FH', 'CLR ', 'TX ']) assert.ok(!t.includes(no), no);
+  for (const no of ['C', 'GC', 'H', 'C VIA ', 'T ']) assert.ok(!t.includes(no), no);
+});
+
+test('what is offered is what is typed: the approach it is cleared for behind X, a fix named like a verb behind DCT', () => {
+  const approach = { type: 'VA', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
+  const w = runway(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach, route: ['MARSA'] }] } }));
+  const lookups = { ...TRACKED, isFix: (n) => n === 'MARSA' };
+  const t = texts(ask(w, 'AP', { lookups }));
+  assert.ok(t.includes('X VA') && !t.includes('X ILS'), t.join(', '));
+  assert.ok(t.includes('DCT MARSA') && !t.includes('MARSA'));
 });
 
 test('a place: the switch the other way, every other runway status', () => {
   const w = runway(engineWorld());
-  assert.deepEqual(ask(w, 'AP', { id: 'LTAG/05' }), [{ text: 'RQD', open: false, fact: 'releaseSwitch' }]);
-  assert.deepEqual(texts(ask(engineWorld({ switches: { 'LTAG/05': 'REQUIRED' } }), 'AP', { id: 'LTAG/05' })), ['AUTO']);
+  assert.deepEqual(ask(w, 'AP', { id: 'LTAG/05' }), [{ text: 'HFR', open: false, fact: 'releaseSwitch' }]);
+  assert.deepEqual(texts(ask(engineWorld({ switches: { 'LTAG/05': 'REQUIRED' } }), 'AP', { id: 'LTAG/05' })), ['X HFR']);
   assert.deepEqual(texts(ask(w, 'LC', { id: 'LTAG/05-23' })), ['CLSD', 'WORKS', 'INSP']);
   assert.deepEqual(ask(w, 'GC', { id: 'LTAG/05-23' }), []);
   assert.deepEqual(ask(w, 'LC', { id: 'nobody' }), []);
@@ -101,9 +110,11 @@ test('two fields: each runway is offered whole, and a CHOOSE comes back as whole
   assert.deepEqual(retype('ILS 05', got.candidates, tries(ctx())), ['ILS LTAG/05', 'ILS LTAN/05']);
   const one = ctx({ fieldOf: (e) => ({ 'LTAG/05': 'LTAG', 'LTAG/23': 'LTAG', 'LTAN/23': 'LTAN' }[e] ?? null) });
   assert.deepEqual(retype('ILS 05', ['LTAG/05', 'LTAN/05'], tries(one)), ['ILS LTAG/05'], 'only the end that exists');
-  assert.deepEqual(retype('PAT DOWNWIND', ['@LTAG', '@LTAN'], (x) => (/^PAT @LTA[GN] DOWNWIND$/.test(x) ? { fact: 'pattern' } : { refusal: 'BAD_ARGS' })),
-    ['PAT @LTAG DOWNWIND', 'PAT @LTAN DOWNWIND']);
-  assert.deepEqual(retype('FC LC', ['SFA'], (x) => (x === 'FC LC SFA' ? { fact: 'frequency' } : { refusal: 'BAD_ARGS' })), ['FC LC SFA']);
+  assert.deepEqual(retype('DOWNWIND', ['@LTAG', '@LTAN'], (x) => (/^DOWNWIND @LTA[GN]$/.test(x) ? { fact: 'pattern' } : { refusal: 'BAD_ARGS' })),
+    ['DOWNWIND @LTAG', 'DOWNWIND @LTAN']);
+  assert.deepEqual(retype('LC', ['SFA'], (x) => (x === 'LC SFA' ? { fact: 'frequency' } : { refusal: 'BAD_ARGS' })), ['LC SFA']);
+  assert.deepEqual(retype('MARSA', ['FC MARSA', 'DCT MARSA'], (x) => (/^(FC|DCT) MARSA$/.test(x) ? {} : { refusal: 'BAD_ARGS' })), ['FC MARSA', 'DCT MARSA']);
+  assert.deepEqual(retype('X VS', ['COLT21'], (x) => (x === 'X VS COLT21' ? {} : { refusal: 'BAD_ARGS' })), ['X VS COLT21']);
 });
 
 test('asking changes nothing and is quick with 60 flights', () => {

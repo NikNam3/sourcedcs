@@ -26,13 +26,13 @@ function snapshotIn(out, s) {
 
 /** VIPER21 cleared, taxied and holding short of REQUIRED LTAG/05: the release request is open to AP (4-3-4 b). */
 function releaseAsked(w, s) {
-  w.ok(s.ap, 'flight-entry', w.entry('AP', 'LTAG/05', 'RQD', 'releaseSwitch'));
+  w.ok(s.ap, 'flight-entry', w.entry('AP', 'LTAG/05', 'HFR', 'releaseSwitch'));
   w.ok(s.cd, 'flight-create', { hat: 'CD', callsign: 'VIPER21', ...IFR });
   const f = w.flightNamed('VIPER21').id;
-  w.ok(s.cd, 'flight-entry', w.entry('CD', f, 'CAF', 'clearance'));
-  w.ok(s.cd, 'flight-entry', w.entry('CD', f, 'FC GC', 'frequency'));
+  w.ok(s.cd, 'flight-entry', w.entry('CD', f, 'C', 'clearance'));
+  w.ok(s.cd, 'flight-entry', w.entry('CD', f, 'GC', 'frequency'));
   w.ok(s.gc, 'flight-answer', { hat: 'GC', requestId: w.openTo('GC')[0].id, answer: 'grant' });
-  w.ok(s.gc, 'flight-entry', w.entry('GC', f, 'TX A HS 05', 'surface'));
+  w.ok(s.gc, 'flight-entry', w.entry('GC', f, 'T A 05', 'surface'));
   w.ok(s.gc, 'flight-entry', w.entry('GC', f, 'HS 05', 'surface'));
   const [release] = w.openTo('AP');
   return { f, release };

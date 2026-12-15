@@ -6,12 +6,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fixtureCtx } from './helpers/flight-lookups.mjs';
+import { fixtureCtx, fixtureLookups } from './helpers/flight-lookups.mjs';
 import { deepFreeze } from './helpers/flight-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { parseEntry, tokensFor, claimsOf, GRAMMARS, routerOf } = require('../src/flight/grammar/index.js');
+const { parseEntry, tokensFor, claimsOf, typedName, takesAnyName, GRAMMARS, routerOf } = require('../src/flight/grammar/index.js');
 const { APPROACH_TYPES } = require('../src/flight/facts/lateral-args.js');
+const LEGS = require('../src/flight/facts/pattern-legs.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 
 const ctxOf = (over = {}) => deepFreeze({ ...fixtureCtx({ subjectId: 'F1', hat: 'LC' }), ...over });
@@ -19,7 +20,7 @@ const ctxOf = (over = {}) => deepFreeze({ ...fixtureCtx({ subjectId: 'F1', hat: 
 test('normalises case and space: "  fc  lc " is a frequency send to LC (Review Focus 3, M9)', () => {
   assert.deepStrictEqual(parseEntry('  fc  lc ', ctxOf()),
     { fact: 'frequency', kind: 'send', args: { position: 'LC', mode: 'CONTACT' } });
-  assert.deepStrictEqual(parseEntry('Fc\tLc', ctxOf()), parseEntry('FC LC', ctxOf()));
+  assert.deepStrictEqual(parseEntry('Fc\tLc', ctxOf()), parseEntry('LC', ctxOf()));
 });
 
 test('unknown position: FC XYZ is UNKNOWN_POSITION, never a guessed one (Review Focus 3)', () => {
@@ -40,13 +41,56 @@ test('a relation entry comes back as the relations module answers it (carry.md T
 });
 
 test('two modules claiming a word: AMBIGUOUS_TOKEN with both, never the first match (DES §2 anti-goals)', () => {
-  const one = { fact: 'one', tokens: ['^X\\d$'], parse: () => ({ kind: 'a', args: {} }) };
-  const two = { fact: 'two', tokens: ['^X1$'], parse: () => ({ kind: 'b', args: {} }) };
+  const one = { fact: 'one', tokens: ['^Z\\d$'], parse: () => ({ kind: 'a', args: {} }) };
+  const two = { fact: 'two', tokens: ['^Z1$'], parse: () => ({ kind: 'b', args: {} }) };
   const r = routerOf([one, two]);
-  assert.deepStrictEqual(r.parseEntry('x1', ctxOf()), { refusal: 'AMBIGUOUS_TOKEN', detail: 'X1', candidates: ['one', 'two'] });
-  assert.deepStrictEqual(r.parseEntry('x2', ctxOf()), { fact: 'one', kind: 'a', args: {} });
-  assert.throws(() => routerOf([{ fact: 'bad', tokens: ['X1'], parse: () => null }]), /anchored/);
+  assert.deepStrictEqual(r.parseEntry('z1', ctxOf()), { refusal: 'AMBIGUOUS_TOKEN', detail: 'Z1', candidates: ['one', 'two'] });
+  assert.deepStrictEqual(r.parseEntry('z2', ctxOf()), { fact: 'one', kind: 'a', args: {} });
+  assert.throws(() => routerOf([{ fact: 'bad', tokens: ['Z1'], parse: () => null }]), /anchored/);
   assert.throws(() => routerOf([one, { ...one }]), /twice/);
+});
+
+// H285, rule 1: a value alone is the instruction
+test('a name alone is said with its verb: a Position is FC, a fix is DCT', () => {
+  const same = (bare, whole, ctx = ctxOf()) => assert.deepStrictEqual(parseEntry(bare, ctx), parseEntry(whole, ctx), bare);
+  same('AP', 'FC AP');
+  same('ap @tarsu', 'FC AP @TARSU');
+  same('ADV', 'FC ADV');
+  same('KEMER', 'DCT KEMER');
+  assert.equal(parseEntry('AP', ctxOf()).fact, 'frequency');
+  assert.deepStrictEqual(parseEntry('KEMER', ctxOf()), { fact: 'lateral', kind: 'direct', args: { fix: 'KEMER' } });
+  assert.equal(parseEntry('KEMER MANAZ', ctxOf()).refusal, 'BAD_ARGS');
+});
+
+test('a name that is a Position and a fix is asked for, one that is also a verb is the verb', () => {
+  const ctx = ctxOf({ lookups: fixtureLookups({ fixes: ['AP', 'MARSA'] }) });
+  assert.deepStrictEqual(parseEntry('AP', ctx), { refusal: 'CHOOSE', detail: 'AP', candidates: ['FC AP', 'DCT AP'] });
+  assert.equal(parseEntry('MARSA', ctx).refusal, 'BAD_ARGS', 'the verb, which lacks its callsign');
+  assert.deepStrictEqual(parseEntry('DCT MARSA', ctx).args, { fix: 'MARSA' });
+  assert.deepStrictEqual(['KEMER', 'MARSA', 'AP'].map(w => typedName(w, 'lateral', ctx)), ['KEMER', 'DCT MARSA', 'DCT AP']);
+  assert.deepStrictEqual(['LC', 'AP'].map(w => typedName(w, 'frequency', ctx)), ['LC', 'FC AP']);
+});
+
+// rule 4
+test('X takes the word it cancels; alone, or before a word nothing cancels, it is refused', () => {
+  assert.deepStrictEqual(parseEntry('x to', ctxOf()), { fact: 'surface', kind: 'cancelTakeoff', args: { field: 'LTAG' } });
+  assert.equal(parseEntry('X', ctxOf()).refusal, 'BAD_ARGS');
+  assert.deepStrictEqual(parseEntry('X KEMER', ctxOf()), { refusal: 'UNKNOWN_TOKEN', detail: 'X KEMER' });
+});
+
+test('a runway never clears anyone without its verb', () => {
+  for (const w of ['05', 'LTAG/05', '23']) assert.equal(parseEntry(w, ctxOf()).refusal, 'UNKNOWN_TOKEN', w);
+});
+
+test('a place takes the words of places, a flight those of flights: HFR is both', () => {
+  const world = emptyWorld();
+  world.places['LTAG/05'] = { kind: 'place', id: 'LTAG/05', placeKind: 'runwayEnd', facts: {} };
+  const at = (text) => parseEntry(text, ctxOf({ world, subjectId: 'LTAG/05' }));
+  assert.deepStrictEqual(at('HFR'), { fact: 'releaseSwitch', kind: 'set', args: { mode: 'REQUIRED' } });
+  assert.deepStrictEqual(at('x hfr'), { fact: 'releaseSwitch', kind: 'set', args: { mode: 'AUTO' } });
+  assert.equal(at('240').refusal, 'UNKNOWN_TOKEN');
+  assert.deepStrictEqual(parseEntry('HFR 10M', ctxOf()), { fact: 'clearance', kind: 'holdRelease', args: { expectedDelay: 10 } });
+  assert.equal(parseEntry('OPEN', ctxOf()).refusal, 'UNKNOWN_TOKEN');
 });
 
 test('tokensFor gives a fact\'s token sources (DES §5.7); a fact with no typed words has none', () => {
@@ -55,7 +99,14 @@ test('tokensFor gives a fact\'s token sources (DES §5.7); a fact with no typed 
   assert.throws(() => tokensFor('nope'), /unknown fact/);
 });
 
-// --- UN / SB (questions.md Q31; DES §5.4; 2-1-18) ---
+test('the names a fact takes: the receivers of a hat as a pattern, any other name is the lateral fact\'s', () => {
+  const tokens = tokensFor('frequency', ctxOf());
+  const last = new RegExp(tokens.at(-1));
+  for (const w of ['AP', 'GC', 'PAR', 'ADV']) assert.match(w, last);
+  assert.doesNotMatch('KEMER', last);
+  assert.equal(takesAnyName('lateral'), true);
+  assert.equal(takesAnyName('frequency'), false);
+});
 
 function withRequests() {
   const world = emptyWorld();
@@ -83,29 +134,34 @@ test('UN / SB with no open request to the hat is REQUEST_CLOSED; a word after th
 
 const UNIQUENESS = {
   answer: { '^UN$': ['UN'], '^SB$': ['SB'] },
-  clearance: { '^CAF$': ['CAF'], '^CLR$': ['CLR'], '^(A|F)$': ['A', 'F'], '^REL$': ['REL'], '^REL@\\d{4}$': ['REL@1230'],
-    '^V\\d{4}$': ['V1230'], '^HOLD$': ['HOLD'] },
+  clearance: { '^C$': ['C'], '^REL$': ['REL'], '^VOID$': ['VOID'], '^HFR$': ['HFR'] },
   control: { '^HO$': ['HO'], '^PU$': ['PU'] },
-  emergency: { '^MINFUEL$': ['MINFUEL'], '^PAN$': ['PAN'], '^MAYDAY$': ['MAYDAY'], '^NORM$': ['NORM'] },
+  emergency: { '^MINFUEL$': ['MINFUEL'], '^PAN$': ['PAN'], '^MAYDAY$': ['MAYDAY'], '^X (MINFUEL|PAN|MAYDAY)$': ['X MINFUEL', 'X PAN', 'X MAYDAY'] },
   frequency: { '^FC$': ['FC'], '^MON$': ['MON'], '^CI$': ['CI'] },
-  lateral: { '^DCT$': ['DCT'], '^RTE$': ['RTE'], '^(TL|TR)\\d{3}$': ['TL090', 'TR270'], '^FH\\d{3}$': ['FH360'],
-    '^RH$': ['RH'], '^RON$': ['RON'], '^H$': ['H'], '^IN$': ['IN'], [`^(${APPROACH_TYPES.join('|')})$`]: [...APPROACH_TYPES],
-    '^CXA$': ['CXA'], '^MA$': ['MA'], '^CO$': ['CO'] },
-  pattern: { '^PAT$': ['PAT'], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^(RP|RX)$': ['RP', 'RX'] },
-  radarId: { '^RC$': ['RC'], '^RTERM$': ['RTERM'] },
-  relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^MT$': ['MT'], '^FORM$': ['FORM'], '^SPLIT$': ['SPLIT'], '^VS$': ['VS'],
-    '^FLW$': ['FLW'], '^PART$': ['PART'], '^XVS$': ['XVS'], '^XFLW$': ['XFLW'], '^XPART$': ['XPART'] },
-  releaseSwitch: { '^RQD$': ['RQD'], '^AUTO$': ['AUTO'] },
+  lateral: { '^DCT$': ['DCT'], '^VIA$': ['VIA'], '^[LRH]\\d{3}$': ['L090', 'R270', 'H360'], '^RH$': ['RH'], '^RON$': ['RON'], '^H$': ['H'],
+    '^IN$': ['IN'], [`^(${APPROACH_TYPES.join('|')})$`]: [...APPROACH_TYPES], [`^X (${APPROACH_TYPES.join('|')})$`]: APPROACH_TYPES.map(a => `X ${a}`),
+    '^MA$': ['MA'], '^CO$': ['CO'] },
+  pattern: { [`^(${LEGS.join('|')})$`]: [...LEGS], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^R$': ['R'] },
+  radarId: { '^RC$': ['RC'], '^X RC$': ['X RC'] },
+  relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^X MARSA$': ['X MARSA'], '^FORM$': ['FORM'], '^X FORM$': ['X FORM'], '^VS$': ['VS'],
+    '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'], '^PART$': ['PART'], '^X PART$': ['X PART'] },
+  releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
-  rules: { '^IFR$': ['IFR'], '^SVFR$': ['SVFR'], '^CXL$': ['CXL'], '^INIT$': ['INIT'], '^VFR$': ['VFR'] },
-  speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^RNS$': ['RNS'] },
-  surface: { '^TX$': ['TX'], '^HS$': ['HS'], '^LUAW$': ['LUAW'], '^CTO$': ['CTO'], '^CXT$': ['CXT'], '^AB$': ['AB'],
+  rules: { '^IFR$': ['IFR'], '^X IFR$': ['X IFR'], '^INIT$': ['INIT'], '^SVFR$': ['SVFR'], '^X SVFR$': ['X SVFR'] },
+  speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^X S$': ['X S'] },
+  surface: { '^T$': ['T'], '^HS$': ['HS'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
     '^(L|TG|SG|LA|OPT)$': ['L', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
-  vertical: { '^\\d{3}$': ['120', '005'], '^B\\d{3}\\d{3}$': ['B080120'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ\\d{3}$': ['CRZ120'],
-    '^CVIA(\\d{3})?$': ['CVIA', 'CVIA120'], '^DVIA(\\d{3})?$': ['DVIA', 'DVIA050'], '^OTP(\\d{3})?$': ['OTP', 'OTP095'],
-    '^VFRC\\d{3}$': ['VFRC065'], '^PD\\d{3}$': ['PD040'], '^CR$': ['CR'], '^EXP\\d{3}$': ['EXP150'] },
-  vfrService: { '^FF$': ['FF'], '^CLC$': ['CLC'], '^CLB$': ['CLB'], '^RST$': ['RST'], '^ROS$': ['ROS'] },
+  vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^CVIA$': ['CVIA'], '^DVIA$': ['DVIA'],
+    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'] },
+  vfrService: { '^FF$': ['FF'], '^CLC$': ['CLC'], '^CLB$': ['CLB'], '^X (FF|CLC|CLB)$': ['X FF', 'X CLC', 'X CLB'], '^ROS$': ['ROS'] },
 };
+
+test('X goes before a word that can be typed: what it cancels', () => {
+  const all = GRAMMARS.flatMap(g => g.tokens.map(t => new RegExp(t)));
+  const cancels = Object.values(UNIQUENESS).flatMap(rows => Object.values(rows).flat()).filter(w => w.startsWith('X ')).map(w => w.slice(2));
+  assert.ok(cancels.length > 20);
+  for (const w of cancels.filter(x => x !== 'S')) assert.ok(all.some(re => re.test(w)), `X ${w} cancels nothing that can be typed`); // S is the speed, typed with its number
+});
 
 test('uniqueness table: every token pattern of every module has examples, and each routes to exactly its own module', () => {
   const failures = [];
@@ -119,7 +175,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
       if (words.length === 0) failures.push(`${g.name} ${src}: no example word`);
       for (const w of words) {
         if (!new RegExp(src).test(w)) failures.push(`${g.name} ${src}: example ${w} does not match its own pattern`);
-        const claims = claimsOf(w);
+        const claims = claimsOf(w, g.place);
         if (claims.length !== 1 || claims[0] !== g.name) failures.push(`${w} (${g.name} ${src}) is claimed by [${claims.join(', ')}]`);
       }
     }

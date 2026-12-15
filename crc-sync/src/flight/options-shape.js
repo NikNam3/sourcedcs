@@ -21,19 +21,19 @@ const choice = (...choices) => Object.freeze({ shape: 'choice', choices: Object.
 
 const SHAPES = Object.freeze({
   // flight facts (DES §5.2)
-  rules: choice('VFR', 'SVFR', 'IFR'),                                          // CXL/INIT/VFR, SVFR, IFR
+  rules: choice('VFR', 'SVFR', 'IFR'),                                          // X IFR/INIT/X SVFR, SVFR, IFR
   plan: none,                                                                   // no typed word: the world's and the SOT's
-  vfrService: choice('NONE', 'FLIGHT_FOLLOWING', 'CLASS_C', 'CLASS_B'),          // RST, FF, CLC, CLB (TOWER is not typed)
-  emergency: choice('NORMAL', 'MINIMUM_FUEL', 'URGENCY', 'DISTRESS'),            // NORM, MINFUEL, PAN, MAYDAY
+  vfrService: choice('NONE', 'FLIGHT_FOLLOWING', 'CLASS_C', 'CLASS_B'),          // X FF, FF, CLC, CLB (TOWER is not typed)
+  emergency: choice('NORMAL', 'MINIMUM_FUEL', 'URGENCY', 'DISTRESS'),            // X PAN, MINFUEL, PAN, MAYDAY
   clearance: text,
-  radarId: choice('IDENTIFIED', 'TERMINATED'),                                  // RC, RTERM
-  frequency: text,                                                              // FC|MON <receiver> [options], CI
+  radarId: choice('IDENTIFIED', 'TERMINATED'),                                  // RC, X RC
+  frequency: text,                                                              // [FC]|MON <receiver> [options], CI
   control: text,                                                                // HO <receiver> [options], PU
   vertical: range(0, 600),
   speed: range(1, 999),
   lateral: text,
-  surface: text,                                                                // TX <route> HS …, runway words
-  pattern: choice('IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC'),                 // PAT <leg>, GA, CL
+  surface: text,                                                                // T <route> <runway>…, runway words
+  pattern: choice('IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC'),                 // <leg>, GA, CL
   // place facts (DES §5.10; questions.md Q9)
   runwayStatus: choice('OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION'),
   releaseSwitch: choice('AUTO', 'REQUIRED'),

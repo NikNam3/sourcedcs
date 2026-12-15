@@ -66,9 +66,9 @@ test('rules: the grammar', (t) => {
   grammarTable(t, rulesGrammar, [
     ['4-2-8', 'IFR', { kind: 'ifr', args: {} }],
     ['7-5-1', 'svfr', { kind: 'svfr', args: {} }],
-    ['local (IFR cancel; AIM 5-1-15)', 'CXL', { kind: 'vfr', args: { reason: 'cancel' } }],
+    ['local (IFR cancel; AIM 5-1-15)', 'X IFR', { kind: 'vfr', args: { reason: 'cancel' } }],
     ['local (reported initial; 3-10-12 d)', 'INIT', { kind: 'vfr', args: { reason: 'initial' } }],
-    ['7-5-6 (climb to VFR authorised)', 'VFR', { kind: 'vfr', args: { reason: 'climbToVfr' } }],
+    ['7-5-6 (climb to VFR authorised)', 'X SVFR', { kind: 'vfr', args: { reason: 'climbToVfr' } }],
     ['local', 'IFR NOW', 'BAD_ARGS'],
   ]);
   assert.equal(rulesGrammar.fact, 'rules');

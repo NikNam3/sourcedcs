@@ -3,7 +3,7 @@
 // The speed grammar (STATE-MODEL-PLAN-S1 Task 2; 7110.65 5-7).
 //   S250[+|-]   assign knots, or greater / or less
 //   M82[+|-]    assign Mach .82 (local)
-//   RNS         resume normal speed (local; 5-7-4)
+//   X S         resume normal speed (local; 5-7-4)
 
 const { noMoreThan, grammarOf, single } = require('./words.js');
 
@@ -17,5 +17,5 @@ const assign = (unit) => (words) => {
 module.exports = grammarOf('speed', {
   '^S\\d{3}[+-]?$': assign('kt'),
   '^M\\d{2}[+-]?$': assign('mach'),
-  '^RNS$': single('resume'),
+  '^X S$': single('resume'),
 });

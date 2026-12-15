@@ -2,7 +2,7 @@
 
 // A strip field's popup (STATE-MODEL-PLAN-S3 Task 10): a text field and the valid words of that field's facts. A word
 // taken or typed is the same entry as on the command line. A refusal stays here with the text. The route is edited whole:
-// which word clears it and which re-routes is the server's to say, so the one it offers (`CLR ` or `RTE `) goes before it.
+// which word clears it and which re-routes is the server's to say, so the one it offers (`C VIA ` or `VIA `) goes before it.
 
 import { completeWord, matchWords, normal } from './command-line-model.js';
 import { focusCommandLine } from './command-line-view.js';
@@ -12,12 +12,12 @@ import { flightRecord, sectionAt } from './flight-store.js';
 import { closePopup, openPopup } from './popup.js';
 import { textField, wordChips } from './popup-parts.js';
 import { refusalWords } from './refusal-words.js';
-import { factOfWord, sendTyped, versionsNow } from './strip-actions.js';
+import { factByToken, sendTyped, versionsNow } from './strip-actions.js';
 import { currentWords } from './suggestions.js';
 
 /** The facts a field's popup offers the words of: the handoff goes with the frequency, the pattern with the runway. */
 const FACTS = { frequency: ['frequency', 'control'], surface: ['surface', 'pattern'] };
-const ROUTE_WORDS = ['CLR ', 'RTE '];
+const ROUTE_WORDS = ['C VIA ', 'VIA '];
 const CHECK_IN = 'CI'; // it has its own button
 
 const ofField = (fact) => (w) => (FACTS[fact] ?? [fact]).includes(w.fact) && w.text !== CHECK_IN;
@@ -29,7 +29,7 @@ export const fieldEntry = (fact, text) => (fact === 'speed' && /^\d/.test(text) 
 /** The route field's text as an entry: another lateral word as it is, anything else a route. */
 function routeEntry(id, hat, text) {
   const words = text.split(' ');
-  if (words[0] === 'DCT' ? words.length === 2 : factOfWord(id, hat, text) !== null) return text;
+  if (words[0] === 'DCT' ? words.length === 2 : factByToken(id, hat, text) !== null) return text;
   const offered = currentWords().find(w => ROUTE_WORDS.includes(w.text))?.text ?? ROUTE_WORDS[1];
   return `${offered}${text}`;
 }

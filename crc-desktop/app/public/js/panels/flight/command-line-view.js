@@ -47,7 +47,7 @@ export function createCommandLine(box, shownRows) {
   const isEmpty = () => input.value.trim() === '';
   const stripChip = (s, then) => ({ key: `strip ${s.id}@${s.hat}`, label: flightHats().length > 1 ? `${s.callsign} ${s.hat}` : s.callsign, tip: 'select', strip: s, then });
   const entryChip = (text) => ({ key: `entry ${text}`, label: text, tip: wordNote(text), text });
-  const wordChip = (w) => ({ key: `word ${w.text}`, label: w.open ? `${w.text.trim()} …` : w.text, tip: wordNote(w.text), text: w.text, open: w.open });
+  const wordChip = (w) => ({ key: `word ${w.text}`, label: w.open ? `${w.text.trim()} …` : w.text, tip: wordNote(w.text, w), text: w.text, open: w.open });
 
   function chips() {
     if (choice?.entries?.length) return choice.entries.map(entryChip);

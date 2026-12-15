@@ -3,7 +3,7 @@
 // The words that are valid now for a strip (STATE-MODEL-PLAN-S3 Task 3; docs/wip/STATE-MODEL-S3-HANDOFF.md §7;
 // docs/wip/DES-STATE-MODEL.md §5.7; H197: the client holds no rule, so the server says what may be typed). Pure.
 //   suggestFor(world, subjectId, hat, sessionHats, ctx) -> [{ text, open, fact }]
-//        text   what the controller types; `open` true: it ends where the controller types on (`DCT `, `FH`)
+//        text   what the controller types; `open` true: it ends where the controller types on (`VIA `, `L`)
 //        fact   the fact (or relation kind) it writes
 //   dryRun(world, subjectId, hat, sessionHats, text, ctx) -> { fact, changes } | a refusal
 //        the entry through the grammar and the engine on `world`, its result thrown away; `changes` false when it would

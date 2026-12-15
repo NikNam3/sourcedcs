@@ -1,129 +1,99 @@
 'use strict';
 
 // The clearance fact's typed tokens (STATE-MODEL-PLAN-S1 Task 5; questions.md Q12 c):
-//   CAF [REL|REL@hhmm|HFR] [V<hhmm>]          cleared as filed (TBL 2-3-11), the untowered release with it (4-3-4)
-//   CLR <route…> [REL|REL@hhmm|HFR] [V<hhmm>]  cleared via a route (local); DCT and the route's own aerodromes are left
-//                                              out (route-words.js)
-//   A <ICAO> / F <FIX>                         clearance limit: an airport (also the destination) or a fix (TBL 2-3-11)
-//   REL [V<hhmm>] / REL@hhmm [V<hhmm>]         the release owner's release, earliest time, void time (4-3-4 a, c, f)
-//   V<hhmm>                                    a release with a void time (local)
-//   HOLD <minutes>                             release held, expected delay (local; 4-3-4 b 2)
+//   C [REL [@hhmm]|HFR] [VOID hhmm]                cleared as filed (TBL 2-3-11), the untowered release with it (4-3-4)
+//   C VIA <route…> [REL [@hhmm]|HFR] [VOID hhmm]   cleared via a route (local); DCT and the route's own aerodromes are
+//                                                  left out (route-words.js)
+//   C <ICAO> / C <FIX>                             clearance limit: an airport (also the destination) or a fix (TBL
+//                                                  2-3-11 A, F); a name the map knows as a fix is the fix
+//   REL [@hhmm] [VOID hhmm]                        the release owner's release, earliest time, void time (4-3-4 a, c, f)
+//   VOID hhmm                                      a release with a void time (local)
+//   HFR <n>M                                       release held, expected delay in minutes (local; 4-3-4 b 2)
 // Times are hhmm resolved against ctx.now (grammar/time.js); a void time typed with a release time is the first such
 // instant after it (hhmmAfter). The transition refuses a void time already past (4-3-4 f).
 
-const { refuse } = require('../refusal.js');
+const { refuse, isRefusal } = require('../refusal.js');
 const { hhmmToMs, hhmmAfter } = require('./time.js');
 const { grammarOf, noMoreThan } = require('./words.js');
 const { routeWords, routeEnds } = require('./route-words.js');
 const { isIcao } = require('../facts/clearance-args.js');
 
-const RELEASE_WORD = /^(REL|HFR)(?:@(\d{4}))?$/;
-const VOID_WORD = /^V(\d{4})$/;
+const bad = (detail) => refuse('BAD_ARGS', { detail });
 
 function timeOf(hhmm, ctx) {
   const ms = hhmmToMs(hhmm, ctx.now);
-  return ms === null ? refuse('BAD_ARGS', { detail: `not a time: ${hhmm}` }) : ms;
+  return ms === null ? bad(`not a time: ${hhmm}`) : ms;
 }
 
 /** The void time `hhmm`: after the release time when there is one, else nearest now. */
 function voidOf(hhmm, releaseAt, ctx) {
   if (releaseAt === undefined) return timeOf(hhmm, ctx);
   const ms = hhmmAfter(hhmm, releaseAt);
-  return ms === null ? refuse('BAD_ARGS', { detail: `not a time: ${hhmm}` }) : ms;
+  return ms === null ? bad(`not a time: ${hhmm}`) : ms;
 }
 
 /**
- * Take the trailing `[release] [void]` words off `words` (after the first `from`).
- * @returns {{ rest: string[], args: object } | { refusal }}
+ * The release words `words` consists of, in their order: `REL`, `REL @hhmm` or `HFR`, then `VOID hhmm`.
+ * @returns {{ release?: 'REL'|'HFR', at?: number, voidAt?: number } | { refusal }} BAD_ARGS for any other word
  */
-function releaseTail(words, from, ctx) {
-  const rest = words.slice(from);
-  const args = {};
-  const v = rest.length ? VOID_WORD.exec(rest[rest.length - 1]) : null;
-  if (v) rest.pop();
-  const r = rest.length ? RELEASE_WORD.exec(rest[rest.length - 1]) : null;
-  if (r && !(r[1] === 'HFR' && r[2])) {
-    if (r[2]) {
-      const t = timeOf(r[2], ctx);
-      if (typeof t !== 'number') return t;
-      args.release = 'REL';
-      args.releaseAt = t;
-    } else args.release = r[1];
-    rest.pop();
+function releaseWords(words, ctx) {
+  const out = {};
+  let i = 0;
+  if (words[i] === 'REL' || words[i] === 'HFR') out.release = words[i++];
+  if (out.release === 'REL' && words[i]?.startsWith('@')) {
+    const t = timeOf(words[i++].slice(1), ctx);
+    if (isRefusal(t)) return t;
+    out.at = t;
   }
-  if (v) {
-    const t = voidOf(v[1], args.releaseAt, ctx);
-    if (typeof t !== 'number') return t;
-    args.voidAt = t;
+  if (words[i] === 'VOID') {
+    if (words[i + 1] === undefined) return bad('VOID needs a time');
+    const t = voidOf(words[i + 1], out.at, ctx);
+    if (isRefusal(t)) return t;
+    out.voidAt = t;
+    i += 2;
   }
-  return { rest, args };
+  return noMoreThan(words, i) ?? out;
 }
 
-function caf(words, ctx) {
-  const tail = releaseTail(words, 1, ctx);
-  if (tail.refusal) return tail;
-  if (tail.rest.length) return refuse('BAD_ARGS', { detail: `unexpected ${tail.rest[0]}` });
-  return { kind: 'clear', args: { asFiled: true, ...tail.args } };
+const RELEASE_HEADS = ['REL', 'HFR', 'VOID'];
+
+/** C … : as filed, via a route, or to a limit. */
+function cleared(words, ctx) {
+  const [, first] = words;
+  if (first !== undefined && first !== 'VIA' && !RELEASE_HEADS.includes(first)) return noMoreThan(words, 2) ?? limit(first, ctx);
+  const start = first === 'VIA' ? 2 : 1;
+  const tail = words.findIndex((w, i) => i >= start && RELEASE_HEADS.includes(w));
+  const end = tail < 0 ? words.length : tail;
+  const release = releaseWords(words.slice(end), ctx);
+  if (isRefusal(release)) return release;
+  const { at, ...rest } = release;
+  const args = { ...rest, ...(at === undefined ? {} : { releaseAt: at }) };
+  if (start === 1) return { kind: 'clear', args: { asFiled: true, ...args } };
+  const route = routeWords(words.slice(start, end), routeEnds(ctx));
+  return route.length > 0 ? { kind: 'clear', args: { route, ...args } } : bad('missing route');
 }
 
-function clr(words, ctx) {
-  const tail = releaseTail(words, 1, ctx);
-  if (tail.refusal) return tail;
-  const route = routeWords(tail.rest, routeEnds(ctx));
-  if (!route.length) return refuse('BAD_ARGS', { detail: 'missing route' });
-  return { kind: 'clear', args: { route, ...tail.args } };
+function limit(word, ctx) {
+  if (ctx.lookups.isFix(word)) return { kind: 'limit', args: { limit: word } };
+  return isIcao(word) ? { kind: 'limit', args: { limit: word, destination: word } } : refuse('UNKNOWN_FIX', { detail: word });
 }
 
-function limitWord(words, ctx) {
-  const extra = noMoreThan(words, 2);
-  if (extra) return extra;
-  const w = words[1];
-  if (!w) return refuse('BAD_ARGS', { detail: `${words[0]} needs a ${words[0] === 'A' ? 'airport' : 'fix'}` });
-  if (words[0] === 'A') return isIcao(w) ? { kind: 'limit', args: { limit: w, destination: w } } : refuse('BAD_ARGS', { detail: `${w} is not an airport` });
-  return ctx.lookups.isFix(w) ? { kind: 'limit', args: { limit: w } } : refuse('UNKNOWN_FIX', { detail: w });
+/** REL or VOID: a release, its times. */
+function released(words, ctx) {
+  const got = releaseWords(words, ctx);
+  if (isRefusal(got)) return got;
+  const { release: _said, ...times } = got;
+  return { kind: 'released', args: times };
 }
 
-/** REL / REL@hhmm, then an optional V<hhmm>. */
-function rel(words, ctx) {
-  const extra = noMoreThan(words, 2);
-  if (extra) return extra;
-  const args = {};
-  const at = RELEASE_WORD.exec(words[0])[2];
-  if (at) {
-    const t = timeOf(at, ctx);
-    if (typeof t !== 'number') return t;
-    args.at = t;
-  }
-  if (words[1]) {
-    const v = VOID_WORD.exec(words[1]);
-    if (!v) return refuse('BAD_ARGS', { detail: `unexpected ${words[1]}` });
-    const t = voidOf(v[1], args.at, ctx);
-    if (typeof t !== 'number') return t;
-    args.voidAt = t;
-  }
-  return { kind: 'released', args };
-}
-
-function voidOnly(words, ctx) {
-  const extra = noMoreThan(words, 1);
-  if (extra) return extra;
-  const t = timeOf(VOID_WORD.exec(words[0])[1], ctx);
-  return typeof t === 'number' ? { kind: 'released', args: { voidAt: t } } : t;
-}
-
-function hold(words) {
-  const extra = noMoreThan(words, 2);
-  if (extra) return extra;
-  if (!/^\d{1,3}$/.test(words[1] ?? '')) return refuse('BAD_ARGS', { detail: 'HOLD needs the expected delay in minutes' });
-  return { kind: 'holdRelease', args: { expectedDelay: Number(words[1]) } };
+function held(words) {
+  const m = /^(\d{1,3})M$/.exec(words[1] ?? '');
+  return noMoreThan(words, 2) ?? (m ? { kind: 'holdRelease', args: { expectedDelay: Number(m[1]) } } : bad('HFR needs the expected delay, as 10M'));
 }
 
 module.exports = grammarOf('clearance', {
-  '^CAF$': caf,
-  '^CLR$': clr,
-  '^(A|F)$': limitWord,
-  '^REL$': rel,
-  '^REL@\\d{4}$': rel,
-  '^V\\d{4}$': voidOnly,
-  '^HOLD$': hold,
+  '^C$': cleared,
+  '^REL$': released,
+  '^VOID$': released,
+  '^HFR$': held,
 });

@@ -118,16 +118,16 @@ test('answer grants the release (4-3-4 b; H202; DES §5.4; Q9: RQD typed on the 
   const ap = w.session('carol', ['AP']);
   const cd = w.session('alice', ['CD']);
   const gc = w.session('bob', ['GC']);
-  w.ok(ap, 'flight-entry', w.entry('AP', 'LTAG/05', 'RQD', 'releaseSwitch'));
+  w.ok(ap, 'flight-entry', w.entry('AP', 'LTAG/05', 'HFR', 'releaseSwitch'));
   assert.equal(w.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
 
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER21', ...IFR });
   const f = w.flightNamed('VIPER21').id;
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'CAF', 'clearance'));
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'FC GC', 'frequency'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'C', 'clearance'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'GC', 'frequency'));
   const [handoff] = w.openTo('GC');
   w.ok(gc, 'flight-answer', { hat: 'GC', requestId: handoff.id, answer: 'grant' });
-  w.ok(gc, 'flight-entry', w.entry('GC', f, 'TX A HS 05', 'surface'));
+  w.ok(gc, 'flight-entry', w.entry('GC', f, 'T A 05', 'surface'));
   const queued = w.ok(gc, 'flight-entry', w.entry('GC', f, 'HS 05', 'surface'));
   const [release] = w.openTo('AP');
   assert.deepStrictEqual([release.fact, release.from, release.transition.kind], ['clearance', 'system', 'released']);
@@ -221,7 +221,7 @@ test('view marks are per Facility (DES §5.1 View; Q27)', () => {
   const ctr = w.session('dave', ['CTR']);
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
   const f = w.flightNamed('VIPER11').id;
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'FC CTR', 'frequency')); // CTR is a party through the frequency
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'CTR', 'frequency')); // CTR is a party through the frequency
 
   const a = w.ok(cd, 'flight-view', { hat: 'CD', subjectId: f, colour: 'amber', order: 1 });
   assert.deepStrictEqual(only(a.out, cd).views, { INCIRLIK: { [f]: { colour: 'amber', order: 1 } } });
@@ -395,16 +395,16 @@ test('flight-suggest: the words valid now, to the sender alone, afresh each time
   const got = ask(cd, 'CD', f, 's1');
   assert.deepStrictEqual([got.ack.type, got.ack.version, got.ack.clientMutationId, got.ack.hat, got.ack.subjectId, got.ack.flightSeq, got.frames],
     ['flight-suggestions', 1, 's1', 'CD', f, seq, []]);
-  assert.ok(got.ack.words.some(x => x.text === 'CAF' && x.open === false && x.fact === 'clearance'));
+  assert.ok(got.ack.words.some(x => x.text === 'C' && x.open === false && x.fact === 'clearance'));
   assert.equal(w.store.seq, seq);
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'CAF', 'clearance'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'C', 'clearance'));
   assert.notDeepStrictEqual(ask(cd, 'CD', f, 's1').ack.words, got.ack.words, 'the same id is asked again, not replayed');
   w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC', 'control'));
   assert.ok(ask(gc, 'GC', f, 's2').ack.words.some(x => x.text === 'UN'), 'the open offer can be answered');
   const hidden = ask(ap, 'AP', f, 's3').ack;
   assert.deepStrictEqual([hidden.type, hidden.ok, hidden.refusal.code], ['flight-ack', false, 'UNKNOWN_SUBJECT']);
   assert.equal(ask(ap, 'CD', f, 's4').ack.refusal.code, 'UNKNOWN_POSITION');
-  assert.deepStrictEqual(ask(ap, 'AP', 'LTAG/05', 's5').ack.words.map(x => x.text), ['RQD']);
+  assert.deepStrictEqual(ask(ap, 'AP', 'LTAG/05', 's5').ack.words.map(x => x.text), ['HFR']);
 });
 
 test('a CHOOSE comes back with whole entries that answer it', () => {

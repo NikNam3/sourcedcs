@@ -37,10 +37,10 @@ test('the line has the keyboard after a click on a strip only, and keeps it thro
   await expect(strip(page, 'VIPER11', 'CD')).toContainText('CHANGED');
   await expect(line).toHaveValue('c');
   await expect(page.locator('.strips-chip.is-on')).toHaveCount(1);
-  await line.fill('CTO 05');
+  await line.fill('TO 05');
   await page.keyboard.press('Enter');
-  await expect(said).toContainText('VIPER11 CTO 05: ');
-  await expect(line).toHaveValue('CTO 05');
+  await expect(said).toContainText('VIPER11 TO 05: ');
+  await expect(line).toHaveValue('TO 05');
   await page.keyboard.press('Escape');
   await expect(said).toHaveText('');
   expect(errors()).toEqual([]);
@@ -51,11 +51,11 @@ test('clearance, handoff and check-in by keyboard between two controllers', asyn
   const gc = await controller(browser, ['GC'], 'line-gc2');
   await makeFlight(cd.page, 'CD', 'COLT21');
   await cd.line.focus();
-  await cd.line.pressSequentially('c21 caf');
+  await cd.line.pressSequentially('c21 c');
   await cd.page.keyboard.press('Enter');
-  await expect(strip(cd.page, 'COLT21', 'CD').locator('[data-fact="clearance"]')).toContainText('CAF');
+  await expect(strip(cd.page, 'COLT21', 'CD').locator('[data-fact="clearance"]')).toHaveText('C');
   await expect(cd.line).toHaveValue('');
-  await cd.line.pressSequentially('fc gc');
+  await cd.line.pressSequentially('gc');
   await cd.page.keyboard.press('Enter');
   const at = strip(gc.page, 'COLT21', 'GC');
   await expect(at.locator('.strip-request')).toBeVisible();

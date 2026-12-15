@@ -1,42 +1,60 @@
 'use strict';
 
-// What a typed word stands for, as a tooltip on the word (STATE-MODEL-PLAN-S3 Task 7). The words are crc-sync's grammar
-// (src/flight/grammar/), most of them TBL 2-3-10 to 2-3-12's. A name for the word, never the phraseology or a rule.
+// What a typed word stands for, as a tooltip on the word, and what it is found by when typed in plain English
+// (STATE-MODEL-PLAN-S3 Task 7; command-line-model.js matchWords). The words are crc-sync's grammar (src/flight/grammar/),
+// most of them TBL 2-3-10 to 2-3-12's. A name for the word, never the phraseology or a rule.
 
-const NOTES = {
-  CAF: 'cleared as filed', CLR: 'cleared via a route', A: 'cleared to the airport', F: 'cleared to a fix', REL: 'released', HOLD: 'hold for release, delay in minutes',
-  HO: 'handoff', PU: 'pick up control', FC: 'contact, with the handoff', MON: 'monitor, with the handoff', CI: 'on my frequency',
-  MINFUEL: 'minimum fuel', PAN: 'urgency', MAYDAY: 'distress', NORM: 'emergency over',
-  DCT: 'direct', RTE: 'route', RH: 'runway heading', RON: 'resume own navigation', H: 'hold', IN: 'in an area',
+const APPROACHES = {
   ILS: 'ILS approach', PA: 'precision approach', SA: 'surveillance approach', VA: 'visual approach', CT: 'contact approach', TA: 'TACAN approach',
   RNAV: 'RNAV approach', GPS: 'GPS approach', NDB: 'NDB approach', VR: 'VOR approach', BC: 'back course approach', FMS: 'FMS approach',
-  CXA: 'cancel approach clearance', MA: 'missed approach', CO: 'climb out',
-  PAT: 'enter the pattern', GA: 'go around', CL: 'closed traffic', RP: 'report passing', RX: 'report crossing',
-  RC: 'radar contact', RTERM: 'radar service terminated',
-  IFR: 'IFR', SVFR: 'special VFR', VFR: 'VFR', CXL: 'cancel IFR', INIT: 'reported initial',
-  RNS: 'resume normal speed', CR: 'cross a fix at an altitude',
-  TX: 'taxi', HS: 'hold short', LUAW: 'line up and wait', CTO: 'cleared for takeoff', CXT: 'cancel takeoff clearance', AB: 'airborne',
+};
+const LEGS = ['UPWIND', 'CROSSWIND', 'DOWNWIND', 'BASE', 'FINAL', 'INITIAL', 'BREAK', 'HIGHKEY', 'LOWKEY'];
+const each = (words, note) => Object.fromEntries(words.map(w => [w, note(w)]));
+
+const NOTES = {
+  C: 'cleared as filed', REL: 'released', VOID: 'release void time',
+  HO: 'handoff', PU: 'pick up control', FC: 'contact, with the handoff', MON: 'monitor, with the handoff', CI: 'on my frequency',
+  MINFUEL: 'minimum fuel', PAN: 'urgency', MAYDAY: 'distress', 'X MINFUEL': 'minimum fuel over', 'X PAN': 'urgency over', 'X MAYDAY': 'distress over',
+  DCT: 'direct', VIA: 'route', RH: 'runway heading', RON: 'resume own navigation', H: 'hold', IN: 'in an area',
+  ...APPROACHES, ...each(Object.keys(APPROACHES).map(a => `X ${a}`), w => `cancel ${APPROACHES[w.slice(2)]}`),
+  MA: 'missed approach', CO: 'climb out',
+  ...each(LEGS, () => 'pattern leg'), GA: 'go around', CL: 'closed traffic', R: 'report',
+  RC: 'radar contact', 'X RC': 'radar service terminated',
+  IFR: 'IFR', SVFR: 'special VFR', 'X SVFR': 'special VFR over', 'X IFR': 'cancel IFR', INIT: 'reported initial',
+  'X S': 'resume normal speed', E: 'expect altitude',
+  T: 'taxi', HS: 'hold short', W: 'line up and wait', TO: 'cleared for takeoff', 'X TO': 'cancel takeoff clearance', AB: 'airborne',
   L: 'cleared to land', TG: 'cleared touch-and-go', SG: 'cleared stop-and-go', LA: 'cleared low approach', OPT: 'cleared for the option',
   CONT: 'continue', LND: 'landed', PRK: 'parked',
-  CVIA: 'climb via', DVIA: 'descend via', OTP: 'VFR-on-top',
-  FF: 'flight following', CLC: 'class C service', CLB: 'class B service', RST: 'radar service terminated, VFR', ROS: 'remain outside and stand by',
-  PO: 'point out', MARSA: 'MARSA with', MT: 'MARSA terminated', FORM: 'formation with', SPLIT: 'split the formation', VS: 'visual separation from',
-  FLW: 'follow', PART: 'may be in this airspace', XVS: 'visual separation ended', XFLW: 'no longer following', XPART: 'no longer in this airspace',
+  CRZ: 'cruise', CVIA: 'climb via', DVIA: 'descend via', OTP: 'VFR-on-top', VFRC: 'VFR climb or descent', PD: 'pilot\'s discretion',
+  FF: 'flight following', CLC: 'class C service', CLB: 'class B service', ROS: 'remain outside and stand by',
+  ...each(['X FF', 'X CLC', 'X CLB'], () => 'radar service terminated, VFR'),
+  PO: 'point out', MARSA: 'MARSA with', 'X MARSA': 'MARSA terminated', FORM: 'formation with', 'X FORM': 'split the formation',
+  VS: 'visual separation from', 'X VS': 'visual separation ended', FLW: 'follow', 'X FLW': 'no longer following',
+  PART: 'may be in this airspace', 'X PART': 'no longer in this airspace',
   UN: 'unable', SB: 'stand by',
-  RQD: 'releases required', AUTO: 'automatic release', OPEN: 'runway open', CLSD: 'runway closed', WORKS: 'suspended, works', INSP: 'suspended, inspection',
+  HFR: 'releases required', 'X HFR': 'automatic release', OPEN: 'runway open', CLSD: 'runway closed', WORKS: 'suspended, works', INSP: 'suspended, inspection',
 };
 
-/** Words with a number in them. */
+/** Entries whose meaning the head alone does not tell, and the values. */
 const PATTERNS = [
-  [/^\d{3}$/, 'altitude'], [/^B(\d{6})?$/, 'altitude block'], [/^CRZ(\d{3})?$/, 'cruise'], [/^CVIA\d{3}$/, NOTES.CVIA], [/^DVIA\d{3}$/, NOTES.DVIA],
-  [/^OTP\d{3}$/, NOTES.OTP], [/^VFRC(\d{3})?$/, 'VFR climb or descent'], [/^PD(\d{3})?$/, 'pilot\'s discretion'], [/^EXP(\d{3})?$/, 'expect altitude'],
-  [/^S(\d{3}[+-]?)?$/, 'speed'], [/^M(\d{2}[+-]?)?$/, 'Mach number'],
-  [/^TL(\d{3})?$/, 'turn left heading'], [/^TR(\d{3})?$/, 'turn right heading'], [/^FH(\d{3})?$/, 'fly heading'],
-  [/^#(\d{1,2})?$/, 'sequence number'], [/^REL@(\d{4})?$/, 'released at a time'], [/^V(\d{4})?$/, 'clearance void time'],
+  [/^C VIA( |$)/, 'cleared via a route'], [/^C (?!REL|HFR|VOID)./, 'cleared to'], [/^REL @/, 'released at a time'], [/^HFR ./, 'held for release'], [/^HFR $/, 'held for release'],
+  [/^\d{3}[AB]? @/, 'cross a fix at an altitude'], [/^\d{3}$/, 'altitude'], [/^\d{3}B\d{3}$/, 'altitude block'],
+  [/^S\d{3}[+-]?$/, 'speed'], [/^M\d{2}[+-]?$/, 'Mach number'], [/^#\d{1,2}$/, 'sequence number'],
+  [/^L\d{3}( |$)/, 'turn left heading'], [/^R\d{3}( |$)/, 'turn right heading'], [/^H\d{3}( |$)/, 'fly heading'],
 ];
+/** The letter a value starts with, offered to be typed on. */
+const STARTS = { L: 'turn left heading', R: 'turn right heading', H: 'fly heading', S: 'speed', M: 'Mach number', '#': 'sequence number' };
+/** A name alone, by the fact it writes. */
+const NAMES = { lateral: 'direct', frequency: NOTES.FC };
 
-/** @param {string} text a typed entry or an offered word @returns {string} '' when it is none */
-export function wordNote(text) {
-  const [word] = text.trim().split(' ');
-  return (Object.hasOwn(NOTES, word) ? NOTES[word] : PATTERNS.find(([re]) => re.test(word))?.[1]) ?? '';
+const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined);
+
+/**
+ * @param {string} text a typed entry or an offered word
+ * @param {{ open?: boolean, fact?: string }} [word] of an offered one: whether it is typed on, the fact it writes
+ * @returns {string} '' when it is none
+ */
+export function wordNote(text, { open = false, fact } = {}) {
+  const [head] = /^(X )?[^ ]*/.exec(text);
+  return (open ? own(STARTS, text) : undefined) ?? PATTERNS.find(([re]) => re.test(text))?.[1] ?? own(NOTES, head) ?? own(NAMES, fact) ?? '';
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { factTable } from './helpers/flight-kit.mjs';
-import { grammarTable } from './helpers/flight-grammar-table.mjs';
+import { grammarTable, withFlight } from './helpers/flight-grammar-table.mjs';
 
 const require = createRequire(import.meta.url);
 const vfrService = require('../src/flight/facts/vfr-service.js');
@@ -46,12 +46,18 @@ test('vfrService: writers (DES §5.6)', () => {
   assert.match(vfrService.cites.terminate, /5-1-9/);
 });
 
+const serviceIs = (state) => withFlight({ vfrService: { state, values: { remainOutside: false } } });
+const emergencyIs = (state) => withFlight({ emergency: { state, values: {} } });
+
 test('vfrService: the grammar', (t) => {
   grammarTable(t, serviceGrammar, [
     ['AIM 4-1-15', 'FF', { kind: 'provide', args: { service: 'FLIGHT_FOLLOWING' } }],
     ['local (AIM 4-1-15)', 'CLC', { kind: 'provide', args: { service: 'CLASS_C' } }],
     ['local (AIM 4-1-15)', 'clb', { kind: 'provide', args: { service: 'CLASS_B' } }],
-    ['5-1-9 a', 'RST', { kind: 'terminate', args: {} }],
+    ['5-1-9 a', 'X FF', { kind: 'terminate', args: {} }, serviceIs('FLIGHT_FOLLOWING')],
+    ['5-1-9 a', 'X CLC', { kind: 'terminate', args: {} }, serviceIs('CLASS_C')],
+    ['5-1-9 a', 'X CLB', { kind: 'terminate', args: {} }, serviceIs('CLASS_B')],
+    ['5-1-9 a (X names what it ends)', 'X FF', 'BAD_ARGS', serviceIs('CLASS_C')],
     ['local (3-1-13, 7-8-4)', 'ROS', { kind: 'remainOutside', args: {} }],
     ['local', 'FF NOW', 'BAD_ARGS'],
   ]);
@@ -107,9 +113,12 @@ test('emergency: the grammar', (t) => {
     ['local (10-2-5 a: distress)', 'mayday', { kind: 'declare', args: { level: 'DISTRESS', by: 'pilot' } }],
     ['local (10-2-5 a 2, 10-1-1 c: facility personnel)', 'MAYDAY ATC', { kind: 'declare', args: { level: 'DISTRESS', by: 'personnel' } }],
     ['local (10-1-1 c)', 'PAN ATC', { kind: 'declare', args: { level: 'URGENCY', by: 'personnel' } }],
-    ['local (10-1-1)', 'NORM', { kind: 'end', args: {} }],
+    ['local (10-1-1)', 'X MAYDAY', { kind: 'end', args: {} }, emergencyIs('DISTRESS')],
+    ['local (10-1-1)', 'X PAN', { kind: 'end', args: {} }, emergencyIs('URGENCY')],
+    ['2-1-8', 'X MINFUEL', { kind: 'end', args: {} }, emergencyIs('MINIMUM_FUEL')],
+    ['local (X names what it ends)', 'X PAN', 'BAD_ARGS', emergencyIs('DISTRESS')],
     ['local', 'PAN PAN', 'BAD_ARGS'],
-    ['local', 'NORM ATC', 'BAD_ARGS'],
+    ['local', 'X PAN ATC', 'BAD_ARGS'],
   ]);
   assert.equal(emergencyGrammar.fact, 'emergency');
 });

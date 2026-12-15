@@ -32,29 +32,29 @@ const T = 'text'; const M = 'marks'; const I = 'instruction';
 // [fact, state, values, where it is read, what it says]
 const ROWS = [
   ['surface', 'PARKED', {}, T, ''],
-  ['surface', 'TAXIING', { taxiRoute: ['A', 'B'], holdShort: ['LTAG/05'] }, T, 'TX A B HS 05'],
-  ['surface', 'TAXIING', { taxiRoute: ['A'] }, T, 'TX A'],
+  ['surface', 'TAXIING', { taxiRoute: ['A', 'B'], holdShort: ['LTAG/05'] }, T, 'T A B 05'],
+  ['surface', 'TAXIING', { taxiRoute: ['A'] }, T, 'T A'],
   ['surface', 'HOLDING_SHORT', { runwayEnd: 'LTAG/05' }, T, 'HS 05'],
-  ['surface', 'LUAW', { runwayEnd: 'LTAG/05', intersection: 'C' }, T, 'LUAW 05 @C'],
-  ['surface', 'CLEARED_FOR_TAKEOFF', { runwayEnd: 'LTAG/05' }, T, 'CTO 05'],
+  ['surface', 'LUAW', { runwayEnd: 'LTAG/05', intersection: 'C' }, T, 'W 05 @C'],
+  ['surface', 'CLEARED_FOR_TAKEOFF', { runwayEnd: 'LTAG/05' }, T, 'TO 05'],
   ['surface', 'AIRBORNE', {}, T, ''],
   ['surface', 'AIRBORNE', { continue: true, runwayEnd: 'LTAG/05' }, T, 'CONT 05'],
   ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }, T, 'L 05'],
   ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'TOUCH_AND_GO' }, T, 'TG 05'],
-  ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'LOW_APPROACH', restrictedLowApproach: true }, T, 'LA 05 R'],
+  ['surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'LOW_APPROACH', restrictedLowApproach: true }, T, 'LA 05 RSTR'],
   ['surface', 'LANDED', { runwayEnd: 'LTAG/05' }, T, 'LND 05'],
   ['clearance', 'NONE', {}, T, ''],
-  ['clearance', 'CLEARED', { asFiled: true }, T, 'CAF'],
-  ['clearance', 'CLEARED', { route: ['TARSU'] }, T, 'CLR'],
-  ['clearance', 'HOLD_FOR_RELEASE', { asFiled: true }, T, 'CAF HFR'],
-  ['clearance', 'HOLD_FOR_RELEASE', { asFiled: true, expectedDelay: 10 }, T, 'CAF HFR 10M'],
-  ['clearance', 'RELEASED', { asFiled: true, releaseAt: at(14, 32), voidAt: at(14, 45) }, T, 'CAF REL@1432 V1445'],
-  ['clearance', 'RELEASED', { route: ['TARSU'] }, T, 'CLR REL'],
-  ['clearance', 'VOID_PASSED', { asFiled: true, voidAt: at(14, 45) }, T, 'CAF VOID V1445'],
+  ['clearance', 'CLEARED', { asFiled: true }, T, 'C'],
+  ['clearance', 'CLEARED', { route: ['TARSU'] }, T, 'C VIA'],
+  ['clearance', 'HOLD_FOR_RELEASE', { asFiled: true }, T, 'C HFR'],
+  ['clearance', 'HOLD_FOR_RELEASE', { asFiled: true, expectedDelay: 10 }, T, 'C HFR 10M'],
+  ['clearance', 'RELEASED', { asFiled: true, releaseAt: at(14, 32), voidAt: at(14, 45) }, T, 'C REL @1432 VOID 1445'],
+  ['clearance', 'RELEASED', { route: ['TARSU'] }, T, 'C VIA REL'],
+  ['clearance', 'VOID_PASSED', { asFiled: true, voidAt: at(14, 45) }, T, 'C VOID 1445'],
   ['vertical', 'ASSIGNED', {}, T, ''],
   ['vertical', 'ASSIGNED', { alt: 50 }, T, '050'],
-  ['vertical', 'ASSIGNED', { alt: 240, expectAlt: 310, expectAt: { afterDepartureMin: 10 } }, T, '240 EXP 310 10M'],
-  ['vertical', 'ASSIGNED', { alt: 240, crossings: [{ fix: 'TARSU', alt: 100, mode: 'AT_OR_ABOVE' }] }, T, '240 CR TARSU 100A'],
+  ['vertical', 'ASSIGNED', { alt: 240, expectAlt: 310, expectAt: { afterDepartureMin: 10 } }, T, '240 E 310 10M'],
+  ['vertical', 'ASSIGNED', { alt: 240, crossings: [{ fix: 'TARSU', alt: 100, mode: 'AT_OR_ABOVE' }] }, T, '240 100A @TARSU'],
   ['vertical', 'BLOCK', { lo: 50, hi: 70 }, T, '050B070'],
   ['vertical', 'CRUISE', { alt: 90 }, T, 'CRZ 090'],
   ['vertical', 'CLIMB_VIA', { alt: 240 }, T, 'CVIA 240'],
@@ -69,15 +69,15 @@ const ROWS = [
   ['lateral', 'ROUTE', {}, I, ''],
   ['lateral', 'ROUTE', { route: ['TARSU', 'CESAR'], instruction: { kind: 'direct', fix: 'TARSU' } }, I, 'DCT TARSU'],
   ['lateral', 'DIRECT', { fix: 'TARSU' }, I, 'DCT TARSU'],
-  ['lateral', 'VECTORED', { heading: 270, instruction: { kind: 'heading', heading: 270, turn: 'L', alt: null } }, I, 'TL270'],
-  ['lateral', 'VECTORED', { heading: 5, instruction: { kind: 'heading', heading: 5, turn: null, alt: null } }, I, 'FH005'],
+  ['lateral', 'VECTORED', { heading: 270, instruction: { kind: 'heading', heading: 270, turn: 'L', alt: null } }, I, 'L270'],
+  ['lateral', 'VECTORED', { heading: 5, instruction: { kind: 'heading', heading: 5, turn: null, alt: null } }, I, 'H005'],
   ['lateral', 'VECTORED', { heading: 'RH' }, I, 'RH'],
   ['lateral', 'VECTORED', { heading: null, instruction: { kind: 'cancelApproach' } }, I, ''],
   ['lateral', 'HOLDING', { hold: HOLD }, I, 'H TARSU N EFC 1510'],
   ['lateral', 'HOLDING', { hold: { ...HOLD, dir: null, legNm: 10, turns: 'L', efc: null, noDelay: true } }, I, 'H TARSU 10NM L NDE'],
   ['lateral', 'IN_AREA', { area: 'R-7201' }, I, 'IN R-7201'],
   ['lateral', 'APPROACH_CLEARED', { approach: APP }, I, 'ILS 05'],
-  ['lateral', 'APPROACH_CLEARED', { approach: { ...APP, circling: true, maintainUntilEstablished: 30 } }, I, 'ILS 05 C 030'],
+  ['lateral', 'APPROACH_CLEARED', { approach: { ...APP, circling: true, maintainUntilEstablished: 30 } }, I, 'ILS 05 CIR 030'],
   ['lateral', 'MISSED_APPROACH', { approach: APP }, I, 'MA 05'],
   ['lateral', 'CLIMB_OUT', { approach: APP, instruction: { kind: 'climbOut', text: 'RH 030' } }, I, 'CO RH 030'],
   ['rules', 'IFR', {}, T, ''],
@@ -103,7 +103,7 @@ const ROWS = [
   ['radarId', 'NONE', {}, M, ''],
   ['radarId', 'IDENTIFIED', { identifiedBy: 'AP' }, M, ''],
   ['radarId', 'CONTACT_LOST', {}, M, 'RADAR LOST (attn)'],
-  ['radarId', 'TERMINATED', {}, M, 'RTERM'],
+  ['radarId', 'TERMINATED', {}, M, 'X RC'],
   ['frequency', 'NONE', {}, M, ''],
   ['frequency', 'SENT', { position: 'AP', mode: 'CONTACT' }, M, 'FC AP'],
   ['frequency', 'SENT', { position: 'LC', mode: 'CONTACT' }, M, ''],
@@ -117,7 +117,7 @@ const ROWS = [
   ['control', 'TRANSFER_AGREED', { holder: 'AP', receiving: { outside: 'ANKARA' }, trigger: { atFix: 'TARSU' } }, M, 'AP ▸ ANKARA @TARSU'],
   ['pattern', 'NONE', {}, M, ''],
   ['pattern', 'INBOUND', { seq: 2 }, M, '#2'],
-  ['pattern', 'IN_PATTERN', { leg: 'DOWNWIND', seq: 2, reports: ['RP INITIAL'] }, M, 'DOWNWIND, #2, RP INITIAL'],
+  ['pattern', 'IN_PATTERN', { leg: 'DOWNWIND', seq: 2, reports: ['R INITIAL'] }, M, 'DOWNWIND, #2, R INITIAL'],
   ['pattern', 'GO_AROUND', {}, M, 'GA'],
   ['pattern', 'CLOSED_TRAFFIC', {}, M, 'CL'],
   ['pattern', 'DEPARTING', {}, M, ''],
@@ -203,11 +203,15 @@ test('the request button', () => {
 });
 
 test('every word the server offers, and every word of the grammar that stands alone, has a note', () => {
-  const alone = GRAMMARS.flatMap(g => g.tokens).map(t => t.slice(1, -1)).filter(t => /^[A-Z]+$/.test(t));
+  const alone = GRAMMARS.flatMap(g => g.tokens).map(t => t.slice(1, -1)).filter(t => /^(X )?[A-Z]+$/.test(t));
   assert.ok(alone.length > 40);
   for (const word of alone) assert.ok(wordNote(word), `${word} has no note`);
-  for (const [word, want] of [['CTO 05', 'cleared for takeoff'], ['240', 'altitude'], ['B050070', 'altitude block'], ['S250+', 'speed'], ['M82', 'Mach number'],
-    ['TL270', 'turn left heading'], ['#2', 'sequence number'], ['REL@1432', 'released at a time'], ['V1445', 'clearance void time'], ['CVIA240', 'climb via'],
-    ['EXP310', 'expect altitude'], ['CLR ', 'cleared via a route']]) assert.equal(wordNote(word), want, word);
+  for (const [word, want] of [['TO 05', 'cleared for takeoff'], ['240', 'altitude'], ['050B070', 'altitude block'], ['S250+', 'speed'], ['M82', 'Mach number'],
+    ['L270', 'turn left heading'], ['#2', 'sequence number'], ['REL @1432', 'released at a time'], ['VOID 1445', 'release void time'], ['X ILS', 'cancel ILS approach'], ['X HFR', 'automatic release'],
+    ['HFR', 'releases required'], ['HFR 10M', 'held for release'], ['120A @KEMER', 'cross a fix at an altitude'], ['C LTAG', 'cleared to'], ['C REL', 'cleared as filed'], ['R KEMER', 'report'], ['DOWNWIND', 'pattern leg'], ['CVIA 240', 'climb via'],
+    ['E 310', 'expect altitude'], ['C VIA ', 'cleared via a route']]) assert.equal(wordNote(word), want, word);
   assert.equal(wordNote('VIPER11'), '');
+  for (const [word, want] of [['L', 'turn left heading'], ['H', 'fly heading'], ['H ', 'hold'], ['R ', 'report'], ['#', 'sequence number']]) assert.equal(wordNote(word, { open: true }), want, word);
+  assert.equal(wordNote('KEMER', { fact: 'lateral' }), 'direct');
+  assert.equal(wordNote('AP', { fact: 'frequency' }), 'contact, with the handoff');
 });

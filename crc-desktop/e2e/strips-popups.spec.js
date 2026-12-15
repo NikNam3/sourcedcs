@@ -44,12 +44,12 @@ test('a strip is made with +, edited by field, marked, and dropped', async ({ br
   await expect(own).toHaveAttribute('data-selected', 'true');
 
   await field(page, 'VIPER11', 'CD', 'clearance').click();
-  await expect(popup.locator('.strips-chip', { hasText: 'CAF' })).toBeVisible();
+  await expect(popup.locator('.strips-chip', { hasText: /^C$/ })).toBeVisible();
   await insideWindow(page, popup);
   await shot(page, 'clearance');
-  await popup.locator('.strips-chip', { hasText: 'CAF' }).click();
+  await popup.locator('.strips-chip', { hasText: /^C$/ }).click();
   await expect(popup).toHaveCount(0);
-  await expect(field(page, 'VIPER11', 'CD', 'clearance')).toHaveText('CAF');
+  await expect(field(page, 'VIPER11', 'CD', 'clearance')).toHaveText('C');
 
   await field(page, 'VIPER11', 'CD', 'vertical').click();
   await page.keyboard.type('nonsense');
@@ -99,10 +99,10 @@ test('a runway chip', async ({ browser }) => {
   await expect(popup.locator('.strips-choice')).not.toHaveCount(0);
   await insideWindow(page, popup);
   await shot(page, 'runway');
-  await popup.locator('.strips-choice', { hasText: '05 RQD' }).click();
-  await expect(chip).toHaveText('05 REL RQD');
+  await popup.locator('.strips-choice', { hasText: '05 HFR' }).click();
+  await expect(chip).toHaveText('05 HFR');
   await chip.click();
-  await popup.locator('.strips-choice', { hasText: '05 AUTO' }).click();
+  await popup.locator('.strips-choice', { hasText: '05 X HFR' }).click();
   await expect(chip).toHaveText('05');
   expect(errors()).toEqual([]);
 });

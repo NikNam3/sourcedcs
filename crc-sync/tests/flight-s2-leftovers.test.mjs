@@ -76,11 +76,11 @@ test('S11: the named runway decides the writer for every runway kind (Q4 rules 1
   const ctx = twoFieldCtx();
   const w0 = engineWorld({ f1: { surface: HS23, control: ['HELD', { holder: 'LC' }] }, f2: { surface: ['AIRBORNE'] } });
   // rule 2: on the ground at LTAG, nobody lines it up or clears it off LTAN's runway
-  no(w0, ['PAR_TWR'], 'f1', 'LUAW LTAN/05', ctx, 'BAD_ARGS');
-  no(w0, ['LC'], 'f1', 'CTO LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['PAR_TWR'], 'f1', 'W LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['LC'], 'f1', 'TO LTAN/05', ctx, 'BAD_ARGS');
   no(w0, ['LC'], 'f1', 'HS LTAN/05', ctx, 'BAD_ARGS');
-  no(w0, ['GC'], 'f1', 'TX A HS LTAN/05', ctx, 'BAD_ARGS');
-  ok(w0, ['LC'], 'f1', 'CTO 23', ctx);
+  no(w0, ['GC'], 'f1', 'T A LTAN/05', ctx, 'BAD_ARGS');
+  ok(w0, ['LC'], 'f1', 'TO 23', ctx);
   // rule 1: an airborne arrival's landing clearance is the named runway's tower's (S11: a divert)
   const cl = ok(w0, ['PAR_TWR'], 'f2', 'L LTAN/05', ctx);
   factIs(cl.world, 'f2', 'surface', 'CLEARED_TO_LAND', { runwayEnd: 'LTAN/05' });
@@ -96,16 +96,16 @@ test('S11 binds a taxiing or parked flight too: its field is the end\'s, the hol
   const w0 = engineWorld({ f1: { surface: taxiing, control: ['HELD', { holder: 'LC' }] },
     f2: { surface: ['PARKED'], control: ['HELD', { holder: 'GC' }] } });
   // the probe: LTAN's tower lines up (or clears off) its own runway a flight taxiing at LTAG
-  no(w0, ['PAR_TWR'], 'f1', 'LUAW LTAN/05', ctx, 'BAD_ARGS');
-  no(w0, ['PAR_TWR'], 'f1', 'CTO LTAN/05', ctx, 'BAD_ARGS');
-  no(w0, ['LC'], 'f1', 'LUAW LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['PAR_TWR'], 'f1', 'W LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['PAR_TWR'], 'f1', 'TO LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['LC'], 'f1', 'W LTAN/05', ctx, 'BAD_ARGS');
   // a bare token is the field the flight is at, not the hat's: LTAG/05, which is LC's runway
-  no(w0, ['PAR_TWR'], 'f1', 'LUAW 05', ctx, 'NOT_WRITER', { by: 'LC' });
-  factIs(ok(w0, ['LC'], 'f1', 'LUAW 05', ctx).world, 'f1', 'surface', 'LUAW', { runwayEnd: 'LTAG/05' });
+  no(w0, ['PAR_TWR'], 'f1', 'W 05', ctx, 'NOT_WRITER', { by: 'LC' });
+  factIs(ok(w0, ['LC'], 'f1', 'W 05', ctx).world, 'f1', 'surface', 'LUAW', { runwayEnd: 'LTAG/05' });
   // a parked flight is at its departure field (Q26): LTAN's tower does not taxi it to LTAN's runway
-  no(w0, ['PAR_TWR'], 'f2', 'TX @LTAN A HS LTAN/05', ctx, 'BAD_ARGS');
-  no(w0, ['GC'], 'f2', 'TX A HS LTAN/05', ctx, 'BAD_ARGS');
-  factIs(ok(w0, ['GC'], 'f2', 'TX A HS 23', ctx).world, 'f2', 'surface', 'TAXIING', { holdShort: ['LTAG/23'] });
+  no(w0, ['PAR_TWR'], 'f2', 'T @LTAN A LTAN/05', ctx, 'BAD_ARGS');
+  no(w0, ['GC'], 'f2', 'T A LTAN/05', ctx, 'BAD_ARGS');
+  factIs(ok(w0, ['GC'], 'f2', 'T A 23', ctx).world, 'f2', 'surface', 'TAXIING', { holdShort: ['LTAG/23'] });
 });
 
 test('M7c: the world\'s airborne off no runway end keeps the field the flight was at (R1 I2; Q26)', () => {
@@ -126,7 +126,7 @@ test('S12: switch to REQUIRED takes the standing release back and asks the owner
     f3: { surface: ['LUAW', { runwayEnd: 'LTAG/23' }], clearance: ['RELEASED', { release: 'REL' }] },
   }), 'LTAG/23');
   // AP's own session holds the release owner; the requests are on other subjects than the place it typed on (Q1)
-  const rqd = ok(w0, ['AP'], 'LTAG/23', 'RQD', ctx);
+  const rqd = ok(w0, ['AP'], 'LTAG/23', 'HFR', ctx);
   assert.equal(rqd.world.places['LTAG/23'].facts.releaseSwitch.state, 'REQUIRED');
   factIs(rqd.world, 'f1', 'clearance', 'HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/23', standing: false });
   factIs(rqd.world, 'f2', 'clearance', 'HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/23', standing: false });
@@ -142,9 +142,9 @@ test('H189 twin of S12: back to AUTO releases the switch\'s holds standing; thei
   const ctx = engineCtx();
   const w0 = withSwitch(engineWorld({ f1: { surface: HS23, clearance: ['CLEARED'] },
     f2: { clearance: ['HOLD_FOR_RELEASE', { release: 'HFR' }] } }), 'LTAG/23');
-  const rqd = ok(w0, ['AP'], 'LTAG/23', 'RQD', ctx);
+  const rqd = ok(w0, ['AP'], 'LTAG/23', 'HFR', ctx);
   const req = onlyOpen(rqd.world);
-  for (const [name, back] of [['typed AUTO', (w) => ok(w, ['AP'], 'LTAG/23', 'AUTO', ctx)],
+  for (const [name, back] of [['typed AUTO', (w) => ok(w, ['AP'], 'LTAG/23', 'X HFR', ctx)],
     ['the world\'s revert (H189)', (w) => step(w, event('LTAG/23', 'releaseSwitch', 'revert'), ctx)]]) {
     const auto = back(rqd.world);
     factIs(auto.world, 'f1', 'clearance', 'RELEASED', { standing: true });
@@ -173,23 +173,23 @@ test('R1 I1: a runway change after a standing release waits on the new end\'s sw
   const hs05 = ok(w0, ['LC'], 'f1', 'HS 05', ctx);
   factIs(hs05.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/05' });
   // the probe: CTO off REQUIRED 23 on 05's standing release (the backstop in runway-checks.js)
-  no(hs05.world, ['LC'], 'f1', 'CTO 23', ctx, 'NOT_RELEASED');
-  ok(hs05.world, ['LC'], 'f1', 'CTO 05', ctx);
+  no(hs05.world, ['LC'], 'f1', 'TO 23', ctx, 'NOT_RELEASED');
+  ok(hs05.world, ['LC'], 'f1', 'TO 05', ctx);
   // lining up on 23 (or, after a re-taxi, holding short of it) takes the standing release back and asks 23's owner
-  const retaxi = ok(hs05.world, ['GC', 'LC'], 'f1', 'TX B HS 23', ctx);
+  const retaxi = ok(hs05.world, ['GC', 'LC'], 'f1', 'T B 23', ctx);
   factIs(retaxi.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/05' });
-  for (const [from, text] of [[hs05.world, 'LUAW 23'], [retaxi.world, 'HS 23'], [retaxi.world, 'LUAW 23']]) {
+  for (const [from, text] of [[hs05.world, 'W 23'], [retaxi.world, 'HS 23'], [retaxi.world, 'W 23']]) {
     const moved = ok(from, ['LC'], 'f1', text, ctx);
     factIs(moved.world, 'f1', 'clearance', 'HOLD_FOR_RELEASE', { runwayEnd: 'LTAG/23', standing: false });
     assert.deepStrictEqual(openTo(moved.world, 'AP').map(r => [r.subjectId, r.fact, r.from]), [['f1', 'clearance', 'system']], text);
-    no(moved.world, ['LC'], 'f1', 'CTO 23', ctx, 'NOT_RELEASED');
+    no(moved.world, ['LC'], 'f1', 'TO 23', ctx, 'NOT_RELEASED');
   }
   // at an AUTO end the standing release follows the flight: standing again, for that end
   const both = withSwitch(w0, 'LTAG/23', 'AUTO');
   const hs = ok(both, ['LC'], 'f1', 'HS 05', ctx);
-  const lu = ok(hs.world, ['LC'], 'f1', 'LUAW 23', ctx);
+  const lu = ok(hs.world, ['LC'], 'f1', 'W 23', ctx);
   factIs(lu.world, 'f1', 'clearance', 'RELEASED', { standing: true, runwayEnd: 'LTAG/23' });
-  ok(lu.world, ['LC'], 'f1', 'CTO 23', ctx);
+  ok(lu.world, ['LC'], 'f1', 'TO 23', ctx);
 });
 
 // A flight cleared for the ILS 05 at LTAG, `nm` miles from its threshold, the FAF `faf` miles out (null: unknown).
@@ -242,7 +242,7 @@ test('S8: a split leaves the element with plan NONE (2-1-13)', () => {
   const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], plan: ['ACTIVE', { planRef: 'dd1801/7' }] },
     f2: { control: ['HELD', { holder: 'AP' }] } });
   const join = ok(w0, ['AP'], 'f1', 'FORM CSF2', ctx);
-  const split = ok(join.world, ['AP'], 'f1', 'SPLIT CSF2', ctx);
+  const split = ok(join.world, ['AP'], 'f1', 'X FORM CSF2', ctx);
   const [made] = Object.values(split.world.flights).filter(f => !['f1', 'f2', 'f3'].includes(f.id));
   factIs(split.world, 'f1', 'plan', 'ACTIVE', { planRef: 'dd1801/7' });
   factIs(split.world, made.id, 'plan', 'NONE', { planRef: null, arrivalAt: null });
@@ -259,7 +259,7 @@ test('S8: the element leaves with its own code, and its callsign stays live whil
   const taken = apply(deepFreeze(join.world), deepFreeze(create), ctx);
   assert.deepStrictEqual([taken.refusal, taken.heldBy, taken.detail, taken.subjectId], ['CALLSIGN_IN_USE', 'f1', 'CSF2', undefined]);
   // 2-1-13 b: the element squawks its own code; only the lead keeps the formation's (2-1-13 a)
-  const split = ok(join.world, ['AP'], 'f1', 'SPLIT CSF2', ctx);
+  const split = ok(join.world, ['AP'], 'f1', 'X FORM CSF2', ctx);
   const active = Object.values(split.world.flights).filter(f => f.life.state === 'ACTIVE');
   assert.deepStrictEqual(active.map(f => f.callsign).sort(), ['CSF1', 'CSF2', 'CSF3']);
   const [made] = active.filter(f => f.callsign === 'CSF2');
@@ -268,7 +268,7 @@ test('S8: the element leaves with its own code, and its callsign stays live whil
   // a world that has the callsign live elsewhere (an old file) refuses the split rather than make a second one
   const dup = structuredClone(join.world);
   dup.flights.f3.callsign = 'CSF2';
-  no(dup, ['AP'], 'f1', 'SPLIT CSF2', ctx, 'CALLSIGN_IN_USE', { heldBy: 'f3' });
+  no(dup, ['AP'], 'f1', 'X FORM CSF2', ctx, 'CALLSIGN_IN_USE', { heldBy: 'f3' });
 });
 
 test('R3a M5: a split element whose beacon another ACTIVE flight holds now starts with no code (2-1-13 b; ADR 0175 §7)', () => {
@@ -279,11 +279,11 @@ test('R3a M5: a split element whose beacon another ACTIVE flight holds now start
   // the join released CSF2's beacon 4002; on a long joined leg the allocator gave it to CSF3 (store/codes.js)
   const taken = structuredClone(join.world);
   taken.flights.f3.facts.clearance = { state: 'CLEARED', values: { ...taken.flights.f3.facts.clearance.values, code: '4002' }, version: 1 };
-  const split = ok(taken, ['AP'], 'f1', 'SPLIT CSF2', ctx);
+  const split = ok(taken, ['AP'], 'f1', 'X FORM CSF2', ctx);
   const [made] = Object.values(split.world.flights).filter(f => f.life.state === 'ACTIVE' && f.callsign === 'CSF2');
   assert.deepStrictEqual([made.beacon, made.facts.clearance.values.code], [null, null], 'the controller assigns one (2-1-13 b)');
   // a beacon nobody holds is kept (the S8 row above), and a shared code is nobody's (world-reads.js codeHeldBy)
-  const kept = ok(taken, ['AP'], 'f1', 'SPLIT CSF2', engineCtx({ isSharedCode: (c) => c === '4002' }));
+  const kept = ok(taken, ['AP'], 'f1', 'X FORM CSF2', engineCtx({ isSharedCode: (c) => c === '4002' }));
   assert.equal(Object.values(kept.world.flights).find(f => f.life.state === 'ACTIVE' && f.callsign === 'CSF2').beacon, '4002');
 });
 
@@ -301,15 +301,15 @@ test('CHOOSE is answerable: a leading @field picks the field (Q5; Q4 rule 3)', (
   const both = (id) => (id === 'PAR_TWR' ? ['LTAG', 'LTAN'] : ['LTAG']);
   const ctx = twoFieldCtx({ fieldsOf: both });
   const w0 = engineWorld({ f2: { surface: HS23 } });
-  no(w0, ['PAR_TWR'], 'f1', 'TX A B', ctx, 'CHOOSE', { candidates: ['@LTAG', '@LTAN'] });
-  const tx = ok(w0, ['PAR_TWR'], 'f1', 'TX @LTAN A B', ctx);
+  no(w0, ['PAR_TWR'], 'f1', 'T A B', ctx, 'CHOOSE', { candidates: ['@LTAG', '@LTAN'] });
+  const tx = ok(w0, ['PAR_TWR'], 'f1', 'T @LTAN A B', ctx);
   factIs(tx.world, 'f1', 'surface', 'TAXIING', { taxiRoute: ['A', 'B'] });
-  assert.deepStrictEqual(typed(w0, ['PAR_TWR'], 'f1', 'TX @LTAN A B', ctx).args, { route: ['A', 'B'], holdShort: [], field: 'LTAN' });
-  no(w0, ['PAR_TWR'], 'f1', 'TX @LTAG A', ctx, 'NOT_WRITER', { by: 'GC' });
-  no(w0, ['PAR_TWR'], 'f1', 'TX @LTBS A', ctx, 'BAD_ARGS');                  // not a field of the hat
-  no(w0, ['PAR_TWR'], 'f2', 'TX @LTAN A', ctx, 'BAD_ARGS');                  // rule 3: it is on LTAG
+  assert.deepStrictEqual(typed(w0, ['PAR_TWR'], 'f1', 'T @LTAN A B', ctx).args, { route: ['A', 'B'], holdShort: [], field: 'LTAN' });
+  no(w0, ['PAR_TWR'], 'f1', 'T @LTAG A', ctx, 'NOT_WRITER', { by: 'GC' });
+  no(w0, ['PAR_TWR'], 'f1', 'T @LTBS A', ctx, 'BAD_ARGS');                  // not a field of the hat
+  no(w0, ['PAR_TWR'], 'f2', 'T @LTAN A', ctx, 'BAD_ARGS');                  // rule 3: it is on LTAG
   // the other kinds that take the field: pattern, the one-word surface kinds, follow
-  for (const [text, args] of [['PAT @LTAN DOWNWIND', { leg: 'DOWNWIND', field: 'LTAN' }], ['GA @LTAN', { field: 'LTAN' }],
+  for (const [text, args] of [['DOWNWIND @LTAN', { leg: 'DOWNWIND', field: 'LTAN' }], ['GA @LTAN', { field: 'LTAN' }],
     ['#2 @LTAN', { seq: 2, field: 'LTAN' }], ['PRK @LTAN', { field: 'LTAN' }], ['FLW @LTAN CSF3', { traffic: 'f3', field: 'LTAN' }]]) {
     assert.deepStrictEqual(typed(w0, ['PAR_TWR'], 'f1', text, ctx).args, args, text);
   }
@@ -324,23 +324,23 @@ test('relations end by typed word (DES §5.5; 7-2-1, 3-8-1, 9-3-1; Q8)', () => {
     f3: { surface: ['AIRBORNE'] } });
   // visual separation
   const vs = ok(w0, ['LC'], 'f1', 'VS CSF2 T', ctx);
-  const vsEnd = ok(vs.world, ['LC'], 'f1', 'XVS', ctx);
+  const vsEnd = ok(vs.world, ['LC'], 'f1', 'X VS', ctx);
   assert.deepStrictEqual(Object.values(vsEnd.world.relations).map(r => [r.kind, r.state]), [['visualSep', 'ENDED']]);
   const vs2 = ok(vs.world, ['LC'], 'f1', 'VS CSF3 P', ctx);
-  no(vs2.world, ['LC'], 'f1', 'XVS', ctx, 'CHOOSE');
-  const picked = ok(vs2.world, ['LC'], 'f1', 'XVS CSF3', ctx);
+  no(vs2.world, ['LC'], 'f1', 'X VS', ctx, 'CHOOSE');
+  const picked = ok(vs2.world, ['LC'], 'f1', 'X VS CSF3', ctx);
   assert.deepStrictEqual(Object.values(picked.world.relations).map(r => r.state).sort(), ['APPLIED', 'ENDED']);
-  no(w0, ['LC'], 'f1', 'XVS', ctx, 'UNKNOWN_SUBJECT');
+  no(w0, ['LC'], 'f1', 'X VS', ctx, 'UNKNOWN_SUBJECT');
   // follow
   const flw = ok(w0, ['LC'], 'f1', 'FLW CSF2', ctx);
-  const flwEnd = ok(flw.world, ['LC'], 'f1', 'XFLW', ctx);
+  const flwEnd = ok(flw.world, ['LC'], 'f1', 'X FLW', ctx);
   assert.deepStrictEqual(Object.values(flwEnd.world.relations).map(r => [r.kind, r.state]), [['follow', 'ENDED']]);
   // participation: the reason is typed
   const part = ok(w0, ['LC'], 'f1', 'PART R-7201 PR', ctx);
-  no(part.world, ['LC'], 'f1', 'XPART R-7201', ctx, 'BAD_ARGS');
-  const left = ok(part.world, ['LC'], 'f1', 'XPART R-7201 LEFT', ctx);
+  no(part.world, ['LC'], 'f1', 'X PART R-7201', ctx, 'BAD_ARGS');
+  const left = ok(part.world, ['LC'], 'f1', 'X PART R-7201 LEFT', ctx);
   assert.deepStrictEqual(Object.values(left.world.relations).map(r => [r.state, r.values.reason]), [['ENDED', 'LEFT']]);
-  const rcl = ok(part.world, ['LC'], 'f1', 'XPART R-7201 RCL', ctx);
+  const rcl = ok(part.world, ['LC'], 'f1', 'X PART R-7201 RCL', ctx);
   assert.deepStrictEqual(Object.values(rcl.world.relations).map(r => r.values.reason), ['RECALLED']);
 });
 
@@ -361,13 +361,13 @@ test('LUAW from a full-length point the tower cannot see is refused (3-9-4)', ()
   const blind = (e) => ({ nightIntersections: [], notVisible: [], departurePointVisible: e !== 'LTAG/23' });
   const ctx = engineCtx({ luawRules: blind });
   const w0 = engineWorld({ f1: { surface: HS23 } });
-  no(w0, ['LC'], 'f1', 'LUAW 23', ctx, 'LUAW_NOT_VISIBLE');
-  ok(w0, ['LC'], 'f1', 'LUAW 23 @B', ctx);                 // an intersection the tower sees (notVisible names none)
-  ok(engineWorld({ f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] } }), ['LC'], 'f1', 'LUAW 05', ctx);
+  no(w0, ['LC'], 'f1', 'W 23', ctx, 'LUAW_NOT_VISIBLE');
+  ok(w0, ['LC'], 'f1', 'W 23 @B', ctx);                 // an intersection the tower sees (notVisible names none)
+  ok(engineWorld({ f1: { surface: ['HOLDING_SHORT', { runwayEnd: 'LTAG/05' }] } }), ['LC'], 'f1', 'W 05', ctx);
 });
 
 test('place facts are typed: release switch and runway status (4-3-4, H202; local; Q9)', () => {
-  assert.deepStrictEqual(tokensFor('releaseSwitch'), ['^RQD$', '^AUTO$']);
+  assert.deepStrictEqual(tokensFor('releaseSwitch'), ['^HFR$', '^X HFR$']);
   assert.deepStrictEqual(tokensFor('runwayStatus'), ['^OPEN$', '^CLSD$', '^WORKS$', '^INSP$']);
   const ctx = engineCtx();
   const w0 = structuredClone(engineWorld());
@@ -379,6 +379,6 @@ test('place facts are typed: release switch and runway status (4-3-4, H202; loca
   no(works.world, ['LC'], 'LTAG/05-23', 'OPEN', ctx, 'BAD_TRANSITION');   // rule 2: an inspection first
   const insp = ok(works.world, ['LC'], 'LTAG/05-23', 'INSP', ctx);
   ok(insp.world, ['LC'], 'LTAG/05-23', 'OPEN', ctx);
-  no(withSwitch(w0, 'LTAG/23'), ['LC'], 'LTAG/23', 'RQD', ctx, 'NOT_WRITER', { by: 'AP' });
-  no(withSwitch(w0, 'LTAG/23'), ['AP'], 'LTAG/23', 'RQD NOW', ctx, 'BAD_ARGS');
+  no(withSwitch(w0, 'LTAG/23'), ['LC'], 'LTAG/23', 'HFR', ctx, 'NOT_WRITER', { by: 'AP' });
+  no(withSwitch(w0, 'LTAG/23'), ['AP'], 'LTAG/23', 'HFR NOW', ctx, 'BAD_ARGS');
 });

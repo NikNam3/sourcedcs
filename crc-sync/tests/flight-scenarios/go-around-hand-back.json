@@ -25,7 +25,7 @@
 
     { "cite": "H205", "note": "climbing through 2,600 AGL the tower hands it back: FC AP takes the GO_AROUND route the go-around implies",
       "at": "13:02:00", "track": { "F1": { "altFt": 2800, "aglFt": 2600, "finalNm": { "LTAG/05": null } } },
-      "as": ["LC"], "on": "F1", "enter": "FC AP",
+      "as": ["LC"], "on": "F1", "enter": "AP",
       "expect": { "F1.request": ["OPEN", { "from": "LC", "to": "AP", "transition": { "kind": "agree", "args": {
                     "trigger": "CHECK_IN", "route": { "from": "LC", "to": "AP", "flow": "inbound", "when": "GO_AROUND" },
                     "frequency": { "mode": "CONTACT", "at": null } } } }],

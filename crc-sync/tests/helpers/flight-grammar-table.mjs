@@ -1,7 +1,7 @@
 // The table helper of the grammar modules' tests (STATE-MODEL-PLAN-S1 Tasks 2-10, ruling R2: each grammar's test calls
 // its module's `parse` directly, no router). One row: [cite, text, want, ctx?]
 //   cite   as factTable's: a 7110.65 paragraph, AIM, P/CG, TBL 2-3-11/2-3-12, a ruling H<n> or `local`; empty throws
-//   text   what the controller typed; it is trimmed, split on white space and upper-cased (the router's job, Task 15),
+//   text   what the controller typed; it is trimmed, split on white space and upper-cased, `X` and its word one head (the router's job),
 //          and its first word must match exactly one of the module's `tokens` (else the row itself is wrong: the
 //          router hands a module only words one of its tokens claims, and two claiming tokens hide a collision)
 //   want   { kind, args }          deep-equal to the answer
@@ -18,12 +18,13 @@ import { deepFreeze } from './flight-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { isRefusal, REFUSALS } = require('../../src/flight/refusal.js');
+const { headed } = require('../../src/flight/grammar/words.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
 
 const show = (x) => JSON.stringify(x);
 
 /** The words the router would hand a grammar. */
-export const wordsOf = (text) => text.trim().split(/\s+/).map(w => w.toUpperCase());
+export const wordsOf = (text) => headed(text.trim().split(/\s+/).map(w => w.toUpperCase()));
 
 function checkWant(got, want) {
   if (typeof want === 'string') {

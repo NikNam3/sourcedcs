@@ -15,9 +15,9 @@ const ready = async (hats, opts) => {
 
 test('Enter sends the word on the version read; ok empties the line', async () => {
   const p = await ready(['CD']);
-  p.type('CAF'); p.key('Enter'); await tick();
+  p.type('C'); p.key('Enter'); await tick();
   const sent = p.sent.filter(m => m.type === 'flight-entry');
-  assert.deepEqual(sent.map(m => [m.hat, m.subjectId, m.text, m.basedOnVersion]), [['CD', p.id, 'CAF', 0]]);
+  assert.deepEqual(sent.map(m => [m.hat, m.subjectId, m.text, m.basedOnVersion]), [['CD', p.id, 'C', 0]]);
   assert.equal(p.input.value, '');
   assert.equal(p.w.store.world().flights[p.id].facts.clearance.state, 'CLEARED');
 });
@@ -25,9 +25,9 @@ test('Enter sends the word on the version read; ok empties the line', async () =
 test('a refusal keeps the text and names the callsign; another strip drops it, but never a fresh text', async () => {
   const p = await ready(['CD']);
   const other = p.create(p.me, 'CD', 'COLT21');
-  p.type('CTO 05'); p.key('Enter'); await tick();
-  assert.equal(p.input.value, 'CTO 05');
-  assert.match(p.line.textContent, /^VIPER11 CTO 05: /);
+  p.type('TO 05'); p.key('Enter'); await tick();
+  assert.equal(p.input.value, 'TO 05');
+  assert.match(p.line.textContent, /^VIPER11 TO 05: /);
   p.selection.selectStrip(other, 'CD');
   assert.equal(p.input.value, '');
   assert.equal(p.line.textContent, '');
@@ -64,7 +64,7 @@ test('Space grants, checks in, then goes to the strip that waits longest', async
   const p = await stripsPanel(['GC'], { answering: true });
   const cd = p.w.session('bob', ['CD']);
   const a = p.create(cd, 'CD', 'VIPER11');
-  p.act(cd, 'flight-entry', p.w.entry('CD', a, 'FC GC', 'frequency'));
+  p.act(cd, 'flight-entry', p.w.entry('CD', a, 'GC', 'frequency'));
   p.key(' ');
   assert.deepEqual(p.selection.selectedStrip(), { id: a, hat: 'GC' });
   p.key(' '); await tick();
@@ -102,11 +102,11 @@ test('Tab and the arrows move through the chips; Enter takes one, an open one go
   assert.notEqual(p.chipOn(), first);
   p.key('ArrowUp');
   assert.equal(p.chipOn(), first);
-  p.type('CL');
+  p.type('C V');
   p.key('Tab');
-  assert.equal(p.chipOn(), 'CLR …');
+  assert.equal(p.chipOn(), 'C VIA …');
   p.key('Enter');
-  assert.equal(p.input.value, 'CLR ');
+  assert.equal(p.input.value, 'C VIA ');
   p.key('Escape');
   assert.equal(p.input.value, '');
   assert.equal(p.selection.selectedStrip().id, p.id, 'the first Esc empties the line');
@@ -115,7 +115,7 @@ test('Tab and the arrows move through the chips; Enter takes one, an open one go
 test('a callsign and a word in one line, from no selection', async () => {
   const p = await ready(['CD']);
   p.selection.clearSelection();
-  p.type('V11 CAF'); p.key('Enter'); await tick(); await tick();
+  p.type('V11 C'); p.key('Enter'); await tick(); await tick();
   assert.equal(p.w.store.world().flights[p.id].facts.clearance.state, 'CLEARED');
   assert.equal(p.selection.selectedStrip().id, p.id);
   assert.equal(p.input.value, '');
@@ -123,7 +123,7 @@ test('a callsign and a word in one line, from no selection', async () => {
 
 test('a runway word goes to the place at the hat that may write it', async () => {
   const p = await stripsPanel(['AP', 'LC'], { answering: true });
-  p.type('05 RQD'); p.key('Enter'); await tick();
+  p.type('05 HFR'); p.key('Enter'); await tick();
   assert.equal(p.w.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
   p.type('05 CLSD'); p.key('Enter'); await tick();
   assert.equal(p.w.store.world().places['LTAG/05-23'].facts.runwayStatus.state, 'CLOSED');
@@ -144,10 +144,10 @@ test('Review Focus 4: a CHOOSE offers whole entries; the one picked is sent', as
 
 test('Review Focus 5: a lost connection says so and keeps the text', async () => {
   const p = await ready(['CD'], { answering: false });
-  p.type('CAF'); p.key('Enter');
+  p.type('C'); p.key('Enter');
   p.efsp.orphanEfspAcks(); await tick();
-  assert.equal(p.input.value, 'CAF');
-  assert.equal(p.line.textContent, 'VIPER11 CAF: connection lost, no answer');
+  assert.equal(p.input.value, 'C');
+  assert.equal(p.line.textContent, 'VIPER11 C: connection lost, no answer');
 });
 
 test('the words are asked for at the selection and after a change of that strip; a late answer for another is dropped', async (t) => {
@@ -186,4 +186,19 @@ test('an entry another own hat may make goes in as that hat; one that is somebod
     assert.deepEqual(p.sent.filter(m => m.type === 'flight-entry').map(m => m.hat), want);
     assert.equal(p.text(p.line).includes('GC may'), hats.length === 1);
   }
+});
+
+test('a fix typed alone is direct, offered or not; a receiver typed alone is the contact', async () => {
+  const p = await stripsPanel(['AP'], { answering: true, over: { mayCreate: () => true } });
+  const id = p.create(p.me, 'AP', 'VIPER11', { airborne: true });
+  p.selection.selectStrip(id, 'AP');
+  await tick();
+  const facts = () => p.w.store.world().flights[id].facts;
+  assert.ok(!p.suggestions.currentWords().some(w => w.text === 'TARSU'), 'no route names it');
+  p.act(p.me, 'flight-entry', p.w.entry('AP', id, 'H090', 'lateral'));
+  p.type('TARSU'); p.key('Enter'); await tick();
+  assert.equal(p.line.textContent, '');
+  assert.deepEqual([facts().lateral.state, facts().lateral.values.fix], ['DIRECT', 'TARSU']);
+  p.type('LC'); p.key('Enter'); await tick();
+  assert.equal(p.w.openTo('LC').length, 1);
 });

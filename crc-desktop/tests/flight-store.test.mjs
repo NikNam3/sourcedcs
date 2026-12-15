@@ -77,7 +77,7 @@ test('after a run of entries the client holds what a fresh snapshot would give i
   const colt = c.w.flightNamed('COLT21').id;
   assert.equal(c.store.flightRecord(colt).callsign, 'COLT21');
   c.act(c.me, 'flight-entry', c.w.entry('CD', colt, 'MINFUEL', 'emergency'));
-  c.act(c.me, 'flight-entry', c.w.entry('CD', colt, 'NORM', 'emergency'));
+  c.act(c.me, 'flight-entry', c.w.entry('CD', colt, 'X MINFUEL', 'emergency'));
   const ids = c.store.itemsOf(colt).map(i => i.id);
   assert.ok(ids.length >= 3);
   assert.deepEqual(ids, [...ids].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), 'oldest first');
@@ -88,7 +88,7 @@ test('a delta already held, one of another lifetime and one after a gap change n
   const f = c.create(c.me, 'CD', 'VIPER11');
   const r = c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'MINFUEL', 'emergency'));
   const [delta] = r.out.get(c.me);
-  c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'NORM', 'emergency'));
+  c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'X MINFUEL', 'emergency'));
   const before = JSON.stringify(c.store.flightRecord(f));
   assert.equal(c.store.applyFlightDelta(delta), false, 'an older one');
   const { seq } = c.store.flightPosition();
@@ -107,8 +107,8 @@ test('a flight given to another of the controller\'s own hats stays selected, at
   const f = c.create(c.me, 'CD', 'VIPER11');
   c.selection.selectStrip(f, 'CD');
   const entry = (hat, text, fact) => c.act(c.me, 'flight-entry', c.w.entry(hat, f, text, fact));
-  entry('CD', 'CAF', 'clearance');
-  entry('CD', 'FC GC', 'frequency');
+  entry('CD', 'C', 'clearance');
+  entry('CD', 'GC', 'frequency');
   entry('GC', 'CI', 'frequency');
   assert.equal(c.store.sectionAt(f, 'CD'), null, 'it left Delivery');
   assert.deepEqual(c.selection.selectedStrip(), { id: f, hat: 'GC' });

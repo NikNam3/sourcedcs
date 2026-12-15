@@ -17,7 +17,7 @@ const EMERGENCY = {
 };
 const RADAR = {
   CONTACT_LOST: mark('RADAR LOST', 'attn', 'radar contact lost'),
-  TERMINATED: quiet('RTERM', 'radar service terminated'),
+  TERMINATED: quiet('X RC', 'radar service terminated'),
 };
 const SERVICE = {
   FLIGHT_FOLLOWING: quiet('FF', 'flight following'),
@@ -128,7 +128,7 @@ const RUNWAY = { CLOSED: 'CLSD', SUSPENDED_WORKS: 'WORKS', SUSPENDED_INSPECTION:
  * @returns {{ text: string, tone: ''|'attn' }} amber when a departure needs a release or the runway is not open
  */
 export function runwayChip(end, runway, name) {
-  const held = end.facts.releaseSwitch?.state === 'REQUIRED' ? 'REL RQD' : '';
+  const held = end.facts.releaseSwitch?.state === 'REQUIRED' ? 'HFR' : '';
   const status = RUNWAY[runway?.facts.runwayStatus?.state] ?? '';
   return { text: [name, held, status].filter(Boolean).join(' '), tone: held || status ? 'attn' : '' };
 }
