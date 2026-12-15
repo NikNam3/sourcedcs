@@ -92,7 +92,8 @@ router.post('/grading-requests', writeOpsLimiter, auth.requireAuth, route(async 
   res.status(201).json(await postToDiscord(sent.result));
 }));
 
-/* The request with its Discord message id, or as it was when the post or its saving failed. */
+/* The request with its Discord message id, or as it was when the post failed. An id
+   that could not be stored is only logged. */
 async function postToDiscord(request) {
   try {
     const msgId = await sendGradingRequestToDiscord(request);

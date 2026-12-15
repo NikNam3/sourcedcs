@@ -61,3 +61,12 @@ test('a save that fails is a 500 with its reason, and the old value stays', asyn
     assert.equal((await h.call('GET', '/squadrons/101')).body.name, 'Vipers');
   } finally { h.stop(); }
 });
+
+test('a used id is refused however it is written', async () => {
+  const h = await start();
+  try {
+    for (const id of ['  101 ', 101]) {
+      assert.equal((await h.call('POST', '/squadrons', tokens.admin, { id, designator: 'x', name: 'x' })).status, 409);
+    }
+  } finally { h.stop(); }
+});

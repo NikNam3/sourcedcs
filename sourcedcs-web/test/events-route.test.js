@@ -121,3 +121,12 @@ test('sync: a Discord error leaves the list and still answers 200', async () => 
     assert.deepEqual((await h.call('GET', '/events')).body, EVENTS);
   } finally { h.stop(); }
 });
+
+test('the highest id is not given again when it was deleted before the first new event', async () => {
+  const h = await boot({ routers: ['events'], files: { 'events.json': [{ id: 3, name: 'A' }, { id: 7, name: 'B' }] } });
+  try {
+    assert.equal((await h.call('DELETE', '/events/7', tokens.admin)).status, 200);
+    const r = await h.call('POST', '/events', tokens.admin, NEW);
+    assert.deepEqual([r.status, r.body.id], [201, 8]);
+  } finally { h.stop(); }
+});

@@ -436,5 +436,7 @@ everyone amend every plan. Change it to `await maySeeAll(req)`, wrap the handler
 6. **Pages get no "old data" mark yet.** The routes already send `X-SOT-As-Of`; the marks come with step 1, when an
    old answer first exists.
 7. **Claiming a request someone else has claimed still overwrites it.** The design fixes that in step 2.
+8. **A squadron id is compared after cleaning** (found by the midway review). Today `" 101 "` is stored as a second
+   `101`; now it is refused.
 
 Rolling back is safe: every file keeps its format, so the old website reads what the new one wrote.

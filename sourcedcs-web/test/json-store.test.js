@@ -72,3 +72,14 @@ test('the shapes of the answers', () => {
   assert.deepEqual(done({ id: 1 }), { ok: true, result: { id: 1 } });
   assert.deepEqual(refused(404, 'gone'), { ok: false, status: 404, error: 'gone' });
 });
+
+test('the file is read when it is opened, so a read that fails later cannot empty it', () => {
+  const { writeData } = require('./helpers/boot');
+  const { openJson } = require('../records/json-store');
+  const jsonFile = require('../json-file');
+  writeData({ 'early.json': [{ id: 1 }] });
+  const file = openJson('early.json', []);
+  const { loadJSON } = jsonFile;
+  jsonFile.loadJSON = (_file, fallback) => fallback;
+  try { assert.deepEqual(file.get(), [{ id: 1 }]); } finally { jsonFile.loadJSON = loadJSON; }
+});
