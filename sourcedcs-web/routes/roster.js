@@ -4,6 +4,7 @@ const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
+const { resolvedRole, resolvedSquadron } = require('../member-facts');
 const roleOrder = require('../records/role-order');
 const { route, take, refuse } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
@@ -23,7 +24,7 @@ router.get('/roster', async (_req, res) => {
      Discord role mapping or were manually assigned a squadron. */
   const visible = Object.values(store.state.members).filter(m => m.active !== false && (m.matched || !!m.squadronOverride));
   res.json(visible.map(function (m) {
-    return { id: m.id, callsign: m.callsign, role: discordClient.resolvedRole(m), squadron: discordClient.resolvedSquadron(m) || '' };
+    return { id: m.id, callsign: m.callsign, role: resolvedRole(m), squadron: resolvedSquadron(m) || '' };
   }));
 });
 

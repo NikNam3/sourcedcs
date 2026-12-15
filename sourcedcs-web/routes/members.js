@@ -6,12 +6,14 @@ const auth = require('../auth');
 const discordClient = require('../discord-client');
 const voiceGateway = require('../discord-gateway');
 const activityDailyJob = require('../activity-daily-job');
-const grades = require('../records/grades');
-const gradingRequests = require('../records/grading-requests');
-const { route, refuse } = require('../http-answers');
+const accounts = require('../records/accounts');
+const { removePilot } = require('../records/pilot-removal');
+const facts = require('../member-facts');
+const { route, take, refuse } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
+const PILOTS = 'pilots';
 
 const MAX_PILOT_NAME_LEN = 64;
 const MAX_PILOT_CALLSIGN_LEN = 32;
@@ -31,42 +33,48 @@ function rebuildMemberScore(id) {
 }
 
 /* ── My squadron (resolves the logged-in pilot's squadron from the roster) ── */
-router.get('/my-squadron', auth.requireAuth, async (req, res) => {
-  const sub = req.user.sub;
-  const pilot = store.state.pilotRegistry[sub];
+router.get('/my-squadron', auth.requireAuth, route(async (req, res) => {
+  const pilot = take(res, await accounts.get(req.user.sub), PILOTS);
+  if (pilot === undefined) return;
   if (!pilot) return res.json({ squadron: null });
 
   await discordClient.ensureMembersFresh();
 
-  const entry = discordClient.findRosterEntry(pilot);
-  res.json({ squadron: entry ? (discordClient.resolvedSquadron(entry) || null) : null });
-});
+  const entry = facts.findRosterEntry(pilot, Object.values(store.state.members));
+  res.json({ squadron: entry ? (facts.resolvedSquadron(entry) || null) : null });
+}));
 
 /* ── Pilot Registry (admin read / delete) ── */
-router.get('/skill-pilots', auth.requireAuth, auth.requireSkillAdmin, (_req, res) => {
-  res.json(store.state.pilotRegistry);
-});
+router.get('/skill-pilots', auth.requireAuth, auth.requireSkillAdmin, route(async (_req, res) => {
+  const all = take(res, await accounts.all(), PILOTS);
+  if (all !== undefined) res.json(all);
+}));
 
 /* Returns { [sub]: squadronId | null } — resolves each registered pilot's squadron
    via the unified members store (auto-assignment + admin override), matched
    by callsign/name (same logic as /my-squadron). */
-router.get('/skill-pilots-squadrons', auth.requireAuth, auth.requireSkillAdmin, async (_req, res) => {
+router.get('/skill-pilots-squadrons', auth.requireAuth, auth.requireSkillAdmin, route(async (_req, res) => {
   await discordClient.ensureMembersFresh();
+  const all = take(res, await accounts.all(), PILOTS);
+  if (all === undefined) return;
+  const members = Object.values(store.state.members);
   const result = {};
-  for (const [sub, pilot] of Object.entries(store.state.pilotRegistry)) {
-    const entry = discordClient.findRosterEntry(pilot);
-    result[sub] = entry ? (discordClient.resolvedSquadron(entry) || null) : null;
+  for (const [sub, pilot] of Object.entries(all)) {
+    const entry = facts.findRosterEntry(pilot, members);
+    result[sub] = entry ? (facts.resolvedSquadron(entry) || null) : null;
   }
   res.json(result);
-});
+}));
 
 /* ── Members (unified Discord roster + squadron assignment) ──
    Single source of truth for squadron membership: consumed by the wing
    admin page, the public roster/squadron pages, and the skills page. */
-router.get('/members', auth.requireAuth, auth.requireSkillAdmin, async (_req, res) => {
+router.get('/members', auth.requireAuth, auth.requireSkillAdmin, route(async (_req, res) => {
   await discordClient.ensureMembersFresh();
+  const all = take(res, await accounts.all(), PILOTS);
+  if (all === undefined) return;
   const list = Object.values(store.state.members).map(m => {
-    const linkedPilot = discordClient.findLinkedPilot(m);
+    const linkedPilot = facts.findLinkedPilot(m, all);
     const nameMismatch = !!(linkedPilot && !linkedPilot.manual && linkedPilot.callsign && m.callsign &&
       linkedPilot.callsign.toLowerCase() !== m.callsign.toLowerCase());
     const voice = voiceGateway.getMemberVoiceState(m.id);
@@ -76,14 +84,14 @@ router.get('/members', auth.requireAuth, auth.requireSkillAdmin, async (_req, re
       username: m.username,
       globalName: m.globalName,
       callsign: m.callsign,
-      role: discordClient.resolvedRole(m) || null,
+      role: facts.resolvedRole(m) || null,
       autoRole: m.autoRole || m.role || null,
       roleOverride: m.roleOverride || null,
       autoSquadron: m.autoSquadron || null,
       squadronOverride: m.squadronOverride || null,
-      squadron: discordClient.resolvedSquadron(m) || null,
+      squadron: facts.resolvedSquadron(m) || null,
       active: m.active !== false,
-      status: discordClient.computeMemberStatus(m, scoreRec),
+      status: facts.computeMemberStatus(m, scoreRec),
       vacations: Array.isArray(m.vacations) ? m.vacations : [],
       lastSeen: m.lastSeen || null,
       inCall: voice.inCall,
@@ -97,7 +105,7 @@ router.get('/members', auth.requireAuth, auth.requireSkillAdmin, async (_req, re
     };
   }).sort((a, b) => a.callsign.localeCompare(b.callsign));
   res.json(list);
-});
+}));
 
 /* Per-member voice-activity heatmap source: { "YYYY-MM-DD": minutes } for
    whatever history is retained (rolling ~1 year). */
@@ -146,7 +154,7 @@ router.put('/members/:id/squadron', writeOpsLimiter, auth.requireAuth, auth.requ
     members[id].squadronOverride = String(sqId);
   }
   store.saveJSON(store.MEMBERS_FILE, members);
-  res.json({ id, squadron_id: members[id].squadronOverride || null, squadron: discordClient.resolvedSquadron(members[id]) || null });
+  res.json({ id, squadron_id: members[id].squadronOverride || null, squadron: facts.resolvedSquadron(members[id]) || null });
 });
 
 /* Fixed list of role labels selectable as a manual override (see store.ROLE_LABELS) */
@@ -169,7 +177,7 @@ router.put('/members/:id/role', writeOpsLimiter, auth.requireAuth, auth.requireS
     members[id].roleOverride = roleLabel;
   }
   store.saveJSON(store.MEMBERS_FILE, members);
-  res.json({ id, role_override: members[id].roleOverride || null, role: discordClient.resolvedRole(members[id]) || null });
+  res.json({ id, role_override: members[id].roleOverride || null, role: facts.resolvedRole(members[id]) || null });
 });
 
 /* Manually link (or clear) a Discord roster member to a specific Casdoor
@@ -179,7 +187,9 @@ router.put('/members/:id/role', writeOpsLimiter, auth.requireAuth, auth.requireS
    target sub must already be a known Casdoor login (present in the pilot
    registry — populated at login, see auth.registerPilot()), so an admin can
    only link to a real, already-seen account, not an arbitrary string. */
-router.put('/members/:id/casdoor-link', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, (req, res) => {
+router.put('/members/:id/casdoor-link', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, route(async (req, res) => {
+  const all = take(res, await accounts.all(), PILOTS, { fresh: true });
+  if (all === undefined) return;
   const id = req.params.id;
   const members = store.state.members;
   if (!members[id]) return res.status(404).json({ error: 'Member not found' });
@@ -188,7 +198,7 @@ router.put('/members/:id/casdoor-link', writeOpsLimiter, auth.requireAuth, auth.
   if (!sub) {
     delete members[id].casdoorSub;
   } else {
-    if (!store.state.pilotRegistry[sub]) {
+    if (!all[sub]) {
       return res.status(400).json({ error: 'Unknown Casdoor account — ask them to log in to the site at least once first' });
     }
     const conflict = Object.values(members).find(m => m.id !== id && m.casdoorSub === sub);
@@ -199,9 +209,9 @@ router.put('/members/:id/casdoor-link', writeOpsLimiter, auth.requireAuth, auth.
   }
 
   store.saveJSON(store.MEMBERS_FILE, members);
-  const linkedPilot = discordClient.findLinkedPilot(members[id]);
+  const linkedPilot = facts.findLinkedPilot(members[id], all);
   res.json({ id, casdoor_sub: members[id].casdoorSub || null, linkedPilot });
-});
+}));
 
 /* Vacation marking — a history of { id, from, until } ranges per member
    (not a single slot), admin-only. Days inside any range are excluded from
@@ -214,7 +224,7 @@ router.post('/members/:id/vacation', writeOpsLimiter, auth.requireAuth, auth.req
   if (!members[id]) return res.status(404).json({ error: 'Member not found' });
   const from = typeof req.body.from === 'string' && req.body.from ? req.body.from : new Date().toISOString();
   const until = typeof req.body.until === 'string' && req.body.until ? req.body.until : new Date(Date.now() + 7 * 86400000).toISOString();
-  const check = discordClient.validateVacationRange(from, until);
+  const check = facts.validateVacationRange(from, until);
   if (!check.ok) return res.status(400).json({ error: check.error });
 
   if (!Array.isArray(members[id].vacations)) members[id].vacations = [];
@@ -235,7 +245,7 @@ router.put('/members/:id/vacation/:vacationId', writeOpsLimiter, auth.requireAut
 
   const from = typeof req.body.from === 'string' && req.body.from ? req.body.from : entry.from;
   const until = typeof req.body.until === 'string' && req.body.until ? req.body.until : entry.until;
-  const check = discordClient.validateVacationRange(from, until);
+  const check = facts.validateVacationRange(from, until);
   if (!check.ok) return res.status(400).json({ error: check.error });
 
   entry.from = from;
@@ -260,29 +270,19 @@ router.delete('/members/:id/vacation/:vacationId', writeOpsLimiter, auth.require
 /* Fix a registered pilot's display name/callsign to match their Discord
    identity (surfaced as a mismatch on the wing admin page). Does not
    touch skill grades or the pilot's sub — only the display fields. */
-router.put('/skill-pilots/:sub/name', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, (req, res) => {
-  const sub = req.params.sub;
-  const pilotRegistry = store.state.pilotRegistry;
-  if (!pilotRegistry[sub]) return res.status(404).json({ error: 'Pilot not found' });
+router.put('/skill-pilots/:sub/name', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, route(async (req, res) => {
   const { name, callsign } = req.body;
-  if (name !== undefined) pilotRegistry[sub].name = store.sanitizeStr(name, MAX_PILOT_NAME_LEN);
-  if (callsign !== undefined) pilotRegistry[sub].callsign = store.sanitizeStr(callsign, MAX_PILOT_CALLSIGN_LEN);
-  store.saveJSON(store.PILOT_REGISTRY_FILE, pilotRegistry);
-  res.json(pilotRegistry[sub]);
-});
+  const sent = await accounts.rename(req.params.sub, {
+    name: name === undefined ? undefined : store.sanitizeStr(name, MAX_PILOT_NAME_LEN),
+    callsign: callsign === undefined ? undefined : store.sanitizeStr(callsign, MAX_PILOT_CALLSIGN_LEN),
+  });
+  if (!sent.ok) return refuse(res, sent, PILOTS);
+  res.json(sent.result);
+}));
 
 router.delete('/skill-pilots/:sub', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, route(async (req, res) => {
-  const sub = req.params.sub;
-  const pilotRegistry = store.state.pilotRegistry;
-  if (!pilotRegistry[sub]) return res.status(404).json({ error: 'Pilot not found' });
-
-  for (const collection of [grades, gradingRequests]) {
-    const sent = await collection.removePilot(sub);
-    if (!sent.ok) return refuse(res, sent, 'pilots');
-  }
-  delete pilotRegistry[sub];
-  store.saveJSON(store.PILOT_REGISTRY_FILE, pilotRegistry);
-
+  const sent = await removePilot(req.params.sub);
+  if (!sent.ok) return refuse(res, sent, PILOTS);
   res.json({ ok: true });
 }));
 

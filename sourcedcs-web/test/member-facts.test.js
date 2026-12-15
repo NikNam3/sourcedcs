@@ -1,31 +1,27 @@
 'use strict';
 
-/* Tests the pure functions in discord-client.js — the parts of the
-   roster-refresh/resolution logic that don't require an actual Discord
-   connection. Extracted from server.js in the Phase 2 architecture pass
-   (see the repo-root architecture plan). */
+/* The pure functions on a member of the roster. */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const store = require('../store.js');
-const discordClient = require('../discord-client.js');
+const facts = require('../member-facts');
 
 /* ══════════════════════════════════════════════════════════
    resolvedSquadron / resolvedRole
 ══════════════════════════════════════════════════════════ */
 
 test('resolvedSquadron: override wins over auto-assignment', () => {
-  assert.equal(discordClient.resolvedSquadron({ squadronOverride: 'vfa-1', autoSquadron: 'vfa-2' }), 'vfa-1');
-  assert.equal(discordClient.resolvedSquadron({ autoSquadron: 'vfa-2' }), 'vfa-2');
-  assert.equal(discordClient.resolvedSquadron({}), '');
-  assert.equal(discordClient.resolvedSquadron(null), '');
+  assert.equal(facts.resolvedSquadron({ squadronOverride: 'vfa-1', autoSquadron: 'vfa-2' }), 'vfa-1');
+  assert.equal(facts.resolvedSquadron({ autoSquadron: 'vfa-2' }), 'vfa-2');
+  assert.equal(facts.resolvedSquadron({}), '');
+  assert.equal(facts.resolvedSquadron(null), '');
 });
 
 test('resolvedRole: override wins over auto-assignment, falls back to legacy .role', () => {
-  assert.equal(discordClient.resolvedRole({ roleOverride: 'Flight Lead', autoRole: 'Pilot' }), 'Flight Lead');
-  assert.equal(discordClient.resolvedRole({ autoRole: 'Pilot' }), 'Pilot');
-  assert.equal(discordClient.resolvedRole({ role: 'Legacy Role' }), 'Legacy Role');
-  assert.equal(discordClient.resolvedRole({}), '');
+  assert.equal(facts.resolvedRole({ roleOverride: 'Flight Lead', autoRole: 'Pilot' }), 'Flight Lead');
+  assert.equal(facts.resolvedRole({ autoRole: 'Pilot' }), 'Pilot');
+  assert.equal(facts.resolvedRole({ role: 'Legacy Role' }), 'Legacy Role');
+  assert.equal(facts.resolvedRole({}), '');
 });
 
 /* ══════════════════════════════════════════════════════════
@@ -34,23 +30,23 @@ test('resolvedRole: override wins over auto-assignment, falls back to legacy .ro
 
 test('isCurrentlyOnVacation: inside/outside a range, malformed entries ignored', () => {
   const now = Date.parse('2026-06-15T00:00:00Z');
-  assert.equal(discordClient.isCurrentlyOnVacation([
+  assert.equal(facts.isCurrentlyOnVacation([
     { from: '2026-06-01T00:00:00Z', until: '2026-06-30T00:00:00Z' },
   ], now), true);
-  assert.equal(discordClient.isCurrentlyOnVacation([
+  assert.equal(facts.isCurrentlyOnVacation([
     { from: '2026-07-01T00:00:00Z', until: '2026-07-30T00:00:00Z' },
   ], now), false);
-  assert.equal(discordClient.isCurrentlyOnVacation([{ from: 'not-a-date', until: 'also-not' }], now), false);
-  assert.equal(discordClient.isCurrentlyOnVacation(null, now), false);
+  assert.equal(facts.isCurrentlyOnVacation([{ from: 'not-a-date', until: 'also-not' }], now), false);
+  assert.equal(facts.isCurrentlyOnVacation(null, now), false);
 });
 
 test('validateVacationRange: rejects invalid dates and until <= from', () => {
-  assert.deepEqual(discordClient.validateVacationRange('not-a-date', '2026-06-30'), { ok: false, error: 'Invalid date' });
+  assert.deepEqual(facts.validateVacationRange('not-a-date', '2026-06-30'), { ok: false, error: 'Invalid date' });
   assert.deepEqual(
-    discordClient.validateVacationRange('2026-06-30T00:00:00Z', '2026-06-01T00:00:00Z'),
+    facts.validateVacationRange('2026-06-30T00:00:00Z', '2026-06-01T00:00:00Z'),
     { ok: false, error: '"Until" must be after "from"' }
   );
-  assert.deepEqual(discordClient.validateVacationRange('2026-06-01T00:00:00Z', '2026-06-30T00:00:00Z'), { ok: true });
+  assert.deepEqual(facts.validateVacationRange('2026-06-01T00:00:00Z', '2026-06-30T00:00:00Z'), { ok: true });
 });
 
 /* ══════════════════════════════════════════════════════════
@@ -58,41 +54,41 @@ test('validateVacationRange: rejects invalid dates and until <= from', () => {
 ══════════════════════════════════════════════════════════ */
 
 test('computeMemberStatus: LEFT_DISCORD and ON_VACATION override the score label', () => {
-  assert.equal(discordClient.computeMemberStatus({ active: false }, { current: { label: 'active' } }), 'LEFT_DISCORD');
+  assert.equal(facts.computeMemberStatus({ active: false }, { current: { label: 'active' } }), 'LEFT_DISCORD');
   assert.equal(
-    discordClient.computeMemberStatus(
+    facts.computeMemberStatus(
       { active: true, vacations: [{ from: '2020-01-01T00:00:00Z', until: '2099-01-01T00:00:00Z' }] },
       { current: { label: 'active' } }
     ),
     'ON_VACATION'
   );
-  assert.equal(discordClient.computeMemberStatus({ active: true }, { current: { label: 'stale' } }), 'STALE');
-  assert.equal(discordClient.computeMemberStatus({ active: true }, null), 'ACTIVE');
+  assert.equal(facts.computeMemberStatus({ active: true }, { current: { label: 'stale' } }), 'STALE');
+  assert.equal(facts.computeMemberStatus({ active: true }, null), 'ACTIVE');
 });
 
 /* ══════════════════════════════════════════════════════════
-   findRosterEntry / findLinkedPilot (operate on store.state.members)
+   findRosterEntry / findLinkedPilot
 ══════════════════════════════════════════════════════════ */
 
 test('findRosterEntry: casdoorSub link wins over callsign/name matching', () => {
-  store.state.members = {
-    '1': { id: '1', casdoorSub: 'sub-a', callsign: 'VIPER', active: true },
-    '2': { id: '2', callsign: 'GHOST', username: 'ghostuser', active: true },
-  };
-  assert.equal(discordClient.findRosterEntry({ sub: 'sub-a', callsign: 'GHOST' }).id, '1');
-  assert.equal(discordClient.findRosterEntry({ callsign: 'ghost' }).id, '2');
-  assert.equal(discordClient.findRosterEntry({ callsign: 'nobody' }), null);
+  const members = [
+    { id: '1', casdoorSub: 'sub-a', callsign: 'VIPER', active: true },
+    { id: '2', callsign: 'GHOST', username: 'ghostuser', active: true },
+  ];
+  assert.equal(facts.findRosterEntry({ sub: 'sub-a', callsign: 'GHOST' }, members).id, '1');
+  assert.equal(facts.findRosterEntry({ callsign: 'ghost' }, members).id, '2');
+  assert.equal(facts.findRosterEntry({ callsign: 'nobody' }, members), null);
 });
 
 test('findLinkedPilot: manual casdoorSub link reports pending if not yet registered', () => {
-  store.state.pilotRegistry = { 'sub-a': { sub: 'sub-a', name: 'A Pilot', callsign: 'VIPER' } };
+  const accounts = { 'sub-a': { sub: 'sub-a', name: 'A Pilot', callsign: 'VIPER' } };
   assert.deepEqual(
-    discordClient.findLinkedPilot({ casdoorSub: 'sub-a' }),
+    facts.findLinkedPilot({ casdoorSub: 'sub-a' }, accounts),
     { sub: 'sub-a', name: 'A Pilot', callsign: 'VIPER', manual: true }
   );
   assert.deepEqual(
-    discordClient.findLinkedPilot({ casdoorSub: 'sub-unknown' }),
+    facts.findLinkedPilot({ casdoorSub: 'sub-unknown' }, accounts),
     { sub: 'sub-unknown', name: null, callsign: null, manual: true, pending: true }
   );
-  assert.equal(discordClient.findLinkedPilot({ callsign: 'nomatch' }), null);
+  assert.equal(facts.findLinkedPilot({ callsign: 'nomatch' }, accounts), null);
 });

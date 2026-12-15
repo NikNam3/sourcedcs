@@ -9,11 +9,15 @@
 const https = require('https');
 const http = require('http');
 const path = require('path');
+const log = require('./logger');
 const store = require('./store');
+const accounts = require('./records/accounts');
+const { loadJSON } = require('./json-file');
+const { route } = require('./http-answers');
 const { requireServiceToken } = require('./service-token.js');
 
 /* ─── App config (config.json) ──────────────────────────── */
-const appConfig = store.loadJSON(path.join(__dirname, 'config.json'), {});
+const appConfig = loadJSON(path.join(__dirname, 'config.json'), {});
 const SKILL_ADMIN_ROLES = Array.isArray(appConfig.skillAdminRoles) ? appConfig.skillAdminRoles : ['admin'];
 const BOOKING_ADMIN_ROLES = ['admin', 'squadronlead'];
 
@@ -106,25 +110,26 @@ function decodeJWT(token) {
    so wing admins can manually link a roster member to it even before that
    pilot has touched any pilot-specific feature (skill grades, etc). No-ops
    for identities already on file. */
-function registerPilot(user) {
+async function registerPilot(user) {
   const sub = user && user.sub;
-  if (!sub || store.state.pilotRegistry[sub]) return;
-  const rawName = user.name || user.preferred_username || sub || '';
-  const callsign = store.parseCallsign(rawName) || rawName;
-  store.state.pilotRegistry[sub] = { sub, name: rawName, callsign, registered_at: new Date().toISOString() };
-  store.saveJSON(store.PILOT_REGISTRY_FILE, store.state.pilotRegistry);
+  if (!sub) return;
+  const name = user.name || user.preferred_username || sub || '';
+  const callsign = store.parseCallsign(name) || name;
+  const sent = await accounts.register({ sub, name, callsign });
+  /* A login is not refused because it could not be noted: the next request tries again. */
+  if (!sent.ok) log.error('[auth] registering ' + sub + ' failed:', sent.error);
 }
 
-function requireAuth(req, res, next) {
+const requireAuth = route(async (req, res, next) => {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Authentication required' });
   const payload = decodeJWT(token);
   if (!payload) return res.status(401).json({ error: 'Invalid token' });
   req.user = payload;
-  registerPilot(payload);
+  await registerPilot(payload);
   next();
-}
+});
 
 function requireAdmin(req, res, next) {
   const roles = Array.isArray(req.user?.roles) ? req.user.roles : [];

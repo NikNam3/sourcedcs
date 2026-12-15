@@ -52,34 +52,6 @@ activityDailyJob.init({
   localDateKey: voiceGateway.localDateKey,
 });
 
-/* One-shot migration: fold the legacy sub-keyed squadron overrides (from the
-   old skills-admin per-pilot override UI) into the new Discord-id-keyed
-   members store. Only runs if members.json hasn't been populated yet, so it
-   never re-runs once the new store exists. */
-if (Object.keys(store.state.members).length === 0) {
-  const legacyOverrides = store.loadJSON(store.PILOT_SQ_OVERRIDES_FILE, {});
-  if (legacyOverrides && Object.keys(legacyOverrides).length) {
-    (async () => {
-      try {
-        await discordClient.refreshMembers();
-        store.state.membersCacheAt = Date.now();
-        let migrated = 0;
-        for (const [sub, sqId] of Object.entries(legacyOverrides)) {
-          const pilot = store.state.pilotRegistry[sub];
-          const entry = pilot ? discordClient.findRosterEntry(pilot) : null;
-          if (entry && !entry.squadronOverride) { entry.squadronOverride = String(sqId); migrated++; }
-        }
-        if (migrated) {
-          store.saveJSON(store.MEMBERS_FILE, store.state.members);
-          log.info('[members] Migrated ' + migrated + ' legacy squadron override(s) from pilot-squadron-overrides.json');
-        }
-      } catch (err) {
-        log.error('[members] Startup migration failed:', err.message);
-      }
-    })();
-  }
-}
-
 /* ─── Rate limiting ─────────────────────────────────────── */
 app.use(rateLimiters.limiter);
 
@@ -193,7 +165,7 @@ api.post('/auth/token', rateLimiters.authLimiter, async (req, res) => {
       log.warn('[auth] Casdoor response missing access_token:', JSON.stringify(tokenData).slice(0, 200));
       return res.status(502).json({ error: 'No access token returned by auth server' });
     }
-    auth.registerPilot(auth.decodeJWT(accessToken));
+    await auth.registerPilot(auth.decodeJWT(accessToken));
     res.json({ access_token: accessToken });
   } catch (err) {
     log.error('[auth] Token exchange failed:', err.message);

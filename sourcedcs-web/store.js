@@ -15,10 +15,8 @@ const multer = require('multer');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DISCORD_ROLES_FILE = path.join(DATA_DIR, 'discord-roles.json');
-const PILOT_REGISTRY_FILE = path.join(DATA_DIR, 'pilot-registry.json');
 const FLIGHT_PLANS_FILE = path.join(DATA_DIR, 'flight-plans.json');
 const FLIGHT_PLANS_CFG_FILE = path.join(DATA_DIR, 'flight-plans-config.json');
-const PILOT_SQ_OVERRIDES_FILE = path.join(DATA_DIR, 'pilot-squadron-overrides.json'); /* legacy — read once for migration */
 const MEMBERS_FILE = path.join(DATA_DIR, 'members.json');
 const BOOKING_RESOURCES_FILE = path.join(DATA_DIR, 'booking-resources.json');
 const BOOKINGS_FILE = path.join(DATA_DIR, 'bookings.json');
@@ -90,7 +88,6 @@ const state = {
   bookingResources: loadJSON(BOOKING_RESOURCES_FILE, { ranges: [], controllers: [], notifyChannelId: '' }),
   bookings,
   nextBookingId: bookings.reduce((m, b) => Math.max(m, b.id || 0), 0) + 1,
-  pilotRegistry: loadJSON(PILOT_REGISTRY_FILE, {}),
   flightPlans,
   nextFlightPlanId: flightPlans.reduce((m, fp) => Math.max(m, fp.id || 0), 0) + 1,
   fpConfig: loadJSON(FLIGHT_PLANS_CFG_FILE, { controllerSquadron: '' }),
@@ -135,9 +132,8 @@ const uploadRelease = multer({
 module.exports = {
   upload, uploadRelease,
   DATA_DIR, DISCORD_ROLES_FILE,
-  PILOT_REGISTRY_FILE,
   FLIGHT_PLANS_FILE, FLIGHT_PLANS_CFG_FILE,
-  PILOT_SQ_OVERRIDES_FILE, MEMBERS_FILE, BOOKING_RESOURCES_FILE,
+  MEMBERS_FILE, BOOKING_RESOURCES_FILE,
   BOOKINGS_FILE, UPLOADS_DIR, RELEASES_DIR,
   loadJSON, saveJSON, sanitizeStr, parseCallsign,
   VALID_GRADES, ROLE_LABELS,

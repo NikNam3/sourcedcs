@@ -12,7 +12,7 @@ const FORBIDDEN = /store\.state|saveJSON|_FILE\b|records\/json-store/;
 
 /* Not moved yet. A task that moves a file takes it out. */
 const PENDING = [
-  'activity-daily-job.js', 'auth.js', 'booking-notices.js', 'discord-client.js', 'discord-gateway.js', 'fp-shared.js',
+  'activity-daily-job.js', 'booking-notices.js', 'discord-client.js', 'discord-gateway.js', 'fp-shared.js',
   'routes/bookings-local.js', 'routes/bookings.js', 'routes/flight-plans.js',
   'routes/fpl1801.js', 'routes/members.js', 'routes/roster.js',
   'scripts/backfill-activity-scores.js', 'server.js', 'store.js',

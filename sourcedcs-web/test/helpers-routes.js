@@ -39,11 +39,10 @@ async function boot(registry, fixture) {
   saved.saveJSON = store.saveJSON;
   store.saveJSON = (file, data) => { saves.push(file); };
   const st = store.state;
-  saved.state = { bookings: st.bookings, bookingResources: st.bookingResources, nextBookingId: st.nextBookingId, pilotRegistry: st.pilotRegistry };
+  saved.state = { bookings: st.bookings, bookingResources: st.bookingResources, nextBookingId: st.nextBookingId };
   st.bookings = (fixture && fixture.bookings) || [];
   st.bookingResources = { ranges: [], controllers: [], notifyChannelId: '', ...((fixture && fixture.resources) || {}) };
   st.nextBookingId = 1000;
-  st.pilotRegistry = {};
   crcsync.setClient(registry);
   const fake = createFakeSot();
   sot.setSotForTest(fake);

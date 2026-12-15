@@ -5,7 +5,7 @@
    (flight-plans) section rather than duplicating them. */
 
 const store = require('./store');
-const discordClient = require('./discord-client');
+const { resolvedSquadron } = require('./member-facts');
 
 /* Returns unique squadron names from the discord-roles config */
 function fpAvailableSquadrons() {
@@ -24,7 +24,7 @@ function fpUserSquadron(userName) {
     m.active !== false &&
     ((m.callsign || '').toLowerCase() === lower || (m.username || '').toLowerCase() === lower)
   );
-  return member ? (discordClient.resolvedSquadron(member) || null) : null;
+  return member ? (resolvedSquadron(member) || null) : null;
 }
 
 function fpIsControllerUser(req) {

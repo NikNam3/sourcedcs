@@ -7,7 +7,9 @@
 const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
-const discordClient = require('../discord-client');
+const accounts = require('../records/accounts');
+const { findRosterEntry } = require('../member-facts');
+const { route } = require('../http-answers');
 const { writeOpsLimiter, bookingLimiter } = require('../rate-limiters');
 const { parseWebId } = require('../booking-ids');
 const local = require('./bookings-local');
@@ -18,10 +20,10 @@ const NOT_FOUND = { error: 'Booking not found' };
 
 /* Resolves the display name to attribute a booking to: roster callsign if
    the pilot is linked, else the registered pilot's callsign, else the raw
-   Casdoor name */
-function bookingDisplayName(req) {
-  const pilot = store.state.pilotRegistry[req.user.sub];
-  const entry = pilot ? discordClient.findRosterEntry(pilot) : null;
+   Casdoor name. Without an answer it is the name in the token. */
+async function bookingDisplayName(req) {
+  const { value: pilot } = await accounts.get(req.user.sub);
+  const entry = pilot ? findRosterEntry(pilot, Object.values(store.state.members)) : null;
   return (entry && entry.callsign) || (pilot && pilot.callsign) || req.user.name || req.user.sub;
 }
 
@@ -29,30 +31,30 @@ router.use(local.router);
 
 /* GET /api/bookings: {bookings, airspace: {state: 'OK' | 'OLD' | 'UNAVAILABLE', asOf}}.
    The local bookings are listed whatever the SOT answers. */
-router.get('/bookings', auth.requireAuth, async (_req, res) => {
+router.get('/bookings', auth.requireAuth, route(async (_req, res) => {
   const sot = await airspace.list();
   const bookings = [...local.list(), ...sot.bookings]
     .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
   res.json({ bookings, airspace: sot.airspace });
-});
+}));
 
-router.post('/bookings', bookingLimiter, auth.requireAuth, async (req, res) => {
+router.post('/bookings', bookingLimiter, auth.requireAuth, route(async (req, res) => {
   const type = (req.body || {}).resourceType;
   if (!['range', 'controller', 'airspace'].includes(type)) {
     return res.status(400).json({ error: 'resourceType must be "airspace" or "controller"' });
   }
-  const bookedBy = { sub: req.user.sub, name: bookingDisplayName(req) };
+  const bookedBy = { sub: req.user.sub, name: await bookingDisplayName(req) };
   if (type === 'airspace') return airspace.create(req, res, bookedBy);
   return local.create(req, res, bookedBy);
-});
+}));
 
 /* PUT and DELETE route on the id's home; an id that names neither is 404. */
 function byHome(handler) {
-  return (req, res) => {
+  return route((req, res) => {
     const ref = parseWebId(req.params.id);
     if (!ref) return res.status(404).json(NOT_FOUND);
     return (ref.home === 'sot' ? airspace : local)[handler](req, res, ref.id);
-  };
+  });
 }
 
 router.put('/bookings/:id', writeOpsLimiter, auth.requireAuth, byHome('update'));
