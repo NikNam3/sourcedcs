@@ -115,12 +115,13 @@ function routerOf(modules, factNames = []) {
   }
 
   /**
-   * @param {string} text what the controller typed
+   * One command.
+   * @param {string[]} typed its words (wordsOf), without the CW group
+   * @param {string[]|null} attest the Positions of the CW group (splitAttest)
    * @param {object} ctx Ctx with subjectId (the strip's flight), hat, world and lookups
    * @returns {{ fact, kind, args } | { relation, relationId?, kind, args } | { answer, requestId } | object} or a refusal
    */
-  function parseEntry(text, ctx) {
-    const { words: typed, attest } = splitAttest(wordsOf(text), ctx);
+  function parseWords(typed, attest, ctx) {
     if (typed.length === 0) return refuse('BAD_ARGS', { detail: 'nothing typed' });
     if (typed.length === 1 && typed[0] === CANCEL) return refuse('BAD_ARGS', { detail: `${CANCEL} what` });
     const found = moduleOf(headed(typed), ctx);
@@ -130,6 +131,12 @@ function routerOf(modules, factNames = []) {
     if (isRefusal(out)) return out;
     const entry = g.fact === undefined ? out : { fact: g.fact, ...out };
     return attest === null ? entry : { ...entry, attest };
+  }
+
+  /** parseWords of `text` with its CW group. */
+  function parseEntry(text, ctx) {
+    const { words, attest } = splitAttest(wordsOf(text), ctx);
+    return parseWords(words, attest, ctx);
   }
 
   const grammarOfFact = (fact) => grammars.find(x => x.fact === fact);
@@ -160,10 +167,10 @@ function routerOf(modules, factNames = []) {
     return named.length === 1 && named[0].fact === fact ? word : `${grammarOfFact(fact).names.verb} ${word}`;
   }
 
-  return { parseEntry, tokensFor, takesAnyName, typedName, claimsOf,
+  return { parseEntry, parseWords, tokensFor, takesAnyName, typedName, claimsOf,
     GRAMMARS: Object.freeze(grammars.map(({ name, place, tokens }) => Object.freeze({ name, place, tokens }))) };
 }
 
 const ROUTER = routerOf(MODULES, [...Object.keys(FLIGHT_FACTS), ...Object.keys(PLACE_FACTS)]);
 
-module.exports = { ...ROUTER, routerOf };
+module.exports = { ...ROUTER, routerOf, splitAttest, wordsOf };

@@ -18,7 +18,7 @@
 // `@<field>` after the token picks the field (runway-token.js fieldWord; STATE-MODEL-PLAN-S2 questions.md Q5).
 
 const { refuse, isRefusal } = require('../refusal.js');
-const { noMoreThan, grammarOf } = require('./words.js');
+const { extraWord, isValueWord, noMoreThan, grammarOf } = require('./words.js');
 const { isRunwayWord, entryField, fieldWord, runwayEnd, withOwnEnd, withFieldArg } = require('./runway-token.js');
 
 const RESTRICTED = 'RSTR';
@@ -40,6 +40,8 @@ function taxi(all, ctx) {
   const { words, field } = kindField;
   const said = words.slice(1);
   const route = said.filter(w => !isRunwayWord(w));
+  const other = route.find(w => isValueWord(w) || ctx.lookups.isPosition(w));
+  if (other !== undefined) return extraWord(other);
   if (route.length === 0) return refuse('BAD_ARGS', { detail: 'missing taxi route' });
   const holdShort = [];
   for (const w of said.filter(isRunwayWord)) {

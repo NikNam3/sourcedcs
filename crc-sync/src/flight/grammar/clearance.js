@@ -15,7 +15,7 @@
 const { refuse, isRefusal } = require('../refusal.js');
 const { hhmmToMs, hhmmAfter } = require('./time.js');
 const { grammarOf, noMoreThan } = require('./words.js');
-const { routeWords, routeEnds } = require('./route-words.js');
+const { typedRoute } = require('./route-words.js');
 const { isIcao } = require('../facts/clearance-args.js');
 
 const bad = (detail) => refuse('BAD_ARGS', { detail });
@@ -69,8 +69,8 @@ function cleared(words, ctx) {
   const { at, ...rest } = release;
   const args = { ...rest, ...(at === undefined ? {} : { releaseAt: at }) };
   if (start === 1) return { kind: 'clear', args: { asFiled: true, ...args } };
-  const route = routeWords(words.slice(start, end), routeEnds(ctx));
-  return route.length > 0 ? { kind: 'clear', args: { route, ...args } } : bad('missing route');
+  const route = typedRoute(words.slice(start, end), ctx);
+  return isRefusal(route) ? route : { kind: 'clear', args: { route, ...args } };
 }
 
 function limit(word, ctx) {

@@ -22,7 +22,7 @@ const { refuse, isRefusal } = require('../refusal.js');
 const { hhmmToMs } = require('./time.js');
 const { noMoreThan, missingWord, altWord, grammarOf, single, cancelled } = require('./words.js');
 const { subjectFact } = require('../read-subject.js');
-const { routeWords, routeEnds } = require('./route-words.js');
+const { typedRoute } = require('./route-words.js');
 const { hatField, runwayEnd, withOwnEnd } = require('./runway-token.js');
 const { DIRECTIONS, APPROACH_TYPES } = require('../facts/lateral-args.js');
 
@@ -42,8 +42,8 @@ function heading(words) {
 
 function route(words, ctx) {
   const hasSid = words[1] === 'SID' && words.length >= 4;
-  const names = routeWords(words.slice(hasSid ? 3 : 1), routeEnds(ctx));
-  if (names.length === 0) return refuse('BAD_ARGS', { detail: 'missing route' });
+  const names = typedRoute(words.slice(hasSid ? 3 : 1), ctx);
+  if (isRefusal(names)) return names;
   return { kind: 'route', args: hasSid ? { route: names, sid: words[2] } : { route: names } };
 }
 

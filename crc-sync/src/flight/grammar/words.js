@@ -18,10 +18,21 @@ function headed(words) {
 /** The word a cancelling head names: `X ILS` is `ILS`. */
 const cancelled = (head) => head.slice(CANCEL.length + 1);
 
-/** BAD_ARGS for the first word past `n`, or null when there is none. */
-function noMoreThan(words, n) {
-  return words.length > n ? refuse('BAD_ARGS', { detail: `unexpected ${words[n]}` }) : null;
-}
+const EXTRA = 'unexpected ';
+
+/** The refusal of a word a command has no place for. On a line the next action may start there (line/split.js). */
+const extraWord = (word) => refuse('BAD_ARGS', { detail: `${EXTRA}${word}` });
+
+/** Whether `refusal` is extraWord()'s. */
+const isExtraWord = (refusal) => refusal.refusal === 'BAD_ARGS' && typeof refusal.detail === 'string' && refusal.detail.startsWith(EXTRA);
+
+/** The refusal of the first word past `n`, or null when there is none. */
+const noMoreThan = (words, n) => (words.length > n ? extraWord(words[n]) : null);
+
+const VALUE = /^(\d{3}[AB]?|\d{3}B\d{3}|[LRH]\d{3}|S\d{3}[+-]?)$/;
+
+/** An altitude, a block, a heading or a speed: an instruction of its own, never a taxiway or the end of a route (H290). */
+const isValueWord = (word) => VALUE.test(word);
 
 /** BAD_ARGS naming `what` when there is no word at index `n`, or null. */
 function missingWord(words, n, what) {
@@ -56,4 +67,4 @@ function grammarOf(fact, table, names) {
 /** A parse for a one-word token: `{ kind, args }`, nothing after the word. */
 const single = (kind, args = {}) => (words) => noMoreThan(words, 1) ?? { kind, args: { ...args } };
 
-module.exports = { CANCEL, headed, cancelled, noMoreThan, missingWord, altWord, grammarOf, single };
+module.exports = { CANCEL, headed, cancelled, extraWord, isExtraWord, isValueWord, noMoreThan, missingWord, altWord, grammarOf, single };

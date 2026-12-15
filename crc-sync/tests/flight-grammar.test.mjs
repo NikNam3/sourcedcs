@@ -10,7 +10,8 @@ import { fixtureCtx, fixtureLookups } from './helpers/flight-lookups.mjs';
 import { deepFreeze } from './helpers/flight-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { parseEntry, tokensFor, claimsOf, typedName, takesAnyName, GRAMMARS, routerOf } = require('../src/flight/grammar/index.js');
+const { parseEntry, tokensFor, claimsOf, typedName, takesAnyName, GRAMMARS, routerOf, splitAttest, wordsOf, parseWords } = require('../src/flight/grammar/index.js');
+const { isExtraWord } = require('../src/flight/grammar/words.js');
 const { APPROACH_TYPES } = require('../src/flight/facts/lateral-args.js');
 const LEGS = require('../src/flight/facts/pattern-legs.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
@@ -187,4 +188,13 @@ test('every module the router holds is registered once: each fact grammar, the r
   const names = GRAMMARS.map(g => g.name).sort();
   assert.deepStrictEqual(names, ['answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'pattern', 'radarId',
     'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'speed', 'surface', 'vertical', 'vfrService']);
+});
+
+test('H290: the words of a line and its CW group, and a command read from words', () => {
+  const ctx = ctxOf();
+  assert.deepStrictEqual(splitAttest(wordsOf(' l090  060 cw ap '), ctx), { words: ['L090', '060'], attest: ['AP'] });
+  assert.deepStrictEqual(splitAttest(wordsOf('060'), ctx), { words: ['060'], attest: null });
+  assert.deepStrictEqual(parseWords(['060'], ['AP'], ctx), parseEntry('060 CW AP', ctx));
+  assert.equal(isExtraWord(parseWords(['S210', '060'], null, ctx)), true);
+  assert.equal(isExtraWord(parseWords(['E', 'S210'], null, ctx)), false);
 });

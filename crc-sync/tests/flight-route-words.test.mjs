@@ -99,3 +99,15 @@ test('a bare runway word is the flight\'s own end: cleared for, else its approac
     assert.equal(at({ surface: { state: 'AIRBORNE', values: {} } }, word), 'BAD_ARGS missing runway', word);
   }
 });
+
+test('H290: a route ends at the first word that is no fix or airway, and never in a word that is a turn or a speed', () => {
+  const w = engineWorld();
+  const why = (text) => { const got = parse(text, w, 'AP', filed()); return got.refusal ? `${got.refusal} ${got.detail}` : got.args.route; };
+  for (const verb of ['VIA', 'C VIA']) {
+    assert.equal(why(`${verb} KEMER TARSU 240`), 'UNKNOWN_FIX 240', verb);
+    assert.equal(why(`${verb} KEMER TARSU L090`), 'BAD_ARGS unexpected L090', verb);
+    assert.equal(why(`${verb} KEMER TARSU S210`), 'BAD_ARGS unexpected S210', verb);
+    assert.deepEqual(why(`${verb} KEMER L620 TARSU`), ['KEMER', 'L620', 'TARSU'], verb);
+    assert.deepEqual(why(`${verb} TARSU UL620 MANAZ`), R, verb);
+  }
+});
