@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 
 import './helpers/client-env.mjs';
 import * as A from '../app/public/js/atc-scope.js';
+import { atcRelation } from '../app/public/js/atc-relation.js';
 import * as L from '../app/public/js/track-label.js';
 import { settings } from '../app/public/js/settings.js';
 import { _setCoverageRadars, _setCoverageDatalink } from '../app/public/js/picture.js';
@@ -28,7 +29,12 @@ function contact(over = {}) {
     altitude: { ft: 12000, ref: 'QNH', source: 'MODE_C' }, dl: null, iffOverride: null, ...over,
   };
 }
-const strip = (over = {}) => ({ stripId: 's1', flightDataId: 'f1', stripType: 'ARRIVAL', state: 'INBOUND', ownerPositionId: 'AP', coordination: null, ...over });
+const held = (holder, receiving = null) => ({ id: 'f1', facts: { control: { state: receiving ? 'TRANSFER_AGREED' : 'HELD', values: { holder, receiving } } } });
+const offer = (from, to) => ({ id: 'r1', subjectId: 'f1', fact: 'control', from, to, state: 'OPEN', transition: { kind: 'agree', args: {} } });
+const askPo = (from, to, state = 'OPEN') => ({ id: 'r2', subjectId: 'f1', relation: { kind: 'pointOut', id: 'rel1' }, from, to, state, transition: { kind: 'approve', args: {} } });
+const po = (from, to, state = 'APPROVED') => ({ id: 'rel1', kind: 'pointOut', state, parties: [{ role: 'flight', flightId: 'f1' }, { role: 'transferring', positionId: from }, { role: 'receiver', positionId: to }] });
+/** The relation as the scope sees it at `now`: with the memory of whose it was. */
+const seen = (record, acting, around, now = 1000) => A.atcNoteOwnership(atcRelation(record, around, acting, letterOf), now);
 const env = (over = {}) => ({ palette: P, now: 1000, conflicts: [], conform: null, coast: false, ...over });
 const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
 
@@ -87,50 +93,47 @@ test('ident flashes ID in place of the type/speed', () => {
   assert.ok(id && id.blink);
 });
 
-// ── The relation (atc-scope.js) ───────────────────────────────────────────
+// ── The relation (atc-relation.js) as a block ───────────────────────────────────────────
 
 test('uncorrelated: `*` with an LDB when squawking, `+` and no block when primary only', () => {
   const unc = contact({ label: { callsign: null, source: null, trackNumber: 'TN1' } });
-  const rel = A.atcRelation(unc, [], APP, letterOf);
+  const rel = seen(null, APP);
   assert.equal(rel.associated, false);
   let v = A.atcView(unc, rel, env());
   assert.deepEqual([v.kind, v.posChar, v.color], ['LDB', '*', P.other]);
   const prim = { ...unc, sources: ['PRIMARY'], ssr: null, altitude: null };
-  v = A.atcView(prim, A.atcRelation(prim, [], APP, letterOf), env());
+  v = A.atcView(prim, seen(null, APP), env());
   assert.deepEqual([v.kind, v.posChar], ['NONE', '+']);
 });
 
-test('mine -> white FDB with my letter; someone else\'s -> green PDB with theirs', () => {
-  let rel = A.atcRelation(contact(), [strip()], APP, letterOf);
+test('mine -> white FDB with my letter; someone else\'s -> green PDB with theirs; nobody\'s -> green PDB with `*`', () => {
+  let rel = seen(held('AP'), APP);
   let v = A.atcView(contact(), rel, env());
   assert.deepEqual([rel.mine, v.kind, v.color, v.posChar], [true, 'FDB', P.own, 'A']);
-  rel = A.atcRelation(contact(), [strip({ ownerPositionId: 'CTR' })], APP, letterOf);
+  rel = seen({ ...held('CTR'), id: 'f3' }, APP);
   v = A.atcView(contact(), rel, env());
   assert.deepEqual([rel.mine, v.kind, v.color, v.posChar], [false, 'PDB', P.other, 'C']);
   assert.equal(v.opacity, P.otherOpacity);
+  v = A.atcView(contact(), seen({ ...held(null), id: 'f2' }, APP), env());
+  assert.deepEqual([v.kind, v.color, v.posChar], ['PDB', P.other, '*']);
 });
 
 test('a handoff to me: flashing white FDB, still the sender\'s letter; accepting it is a click on the target', () => {
-  const sender = strip({ stripId: 'ctr', ownerPositionId: 'CTR', coordination: { primitive: 'HANDOFF', state: 'INITIATED', peerPositionId: 'AP' } });
-  const replica = strip({ stripId: 'app', ownerPositionId: 'AP', coordination: { primitive: 'HANDOFF', state: 'INITIATED', mintedForCoordination: true, peerPositionId: 'CTR' } });
-  const rel = A.atcRelation(contact(), [sender, replica], APP, letterOf);
+  const rel = seen(held('CTR'), APP, { requests: [offer('CTR', 'AP')] });
   const v = A.atcView(contact(), rel, env());
   assert.deepEqual([v.kind, v.color, v.blinkBlock, v.posChar], ['FDB', P.own, true, 'C']);
   const accepted = [];
-  assert.equal(A.atcApplyClick(contact(), rel, 1000, { accept: s => accepted.push(s.stripId) }), 'ACCEPT_HANDOFF');
-  assert.deepEqual(accepted, ['app']);
+  assert.equal(A.atcApplyClick(contact(), rel, 1000, { accept: r => accepted.push(r.id) }), 'ACCEPT_HANDOFF');
+  assert.deepEqual(accepted, ['r1']);
 });
 
-test('the sender side: recipient letter while proposed; after an accept it saw, a 5 s blink, then click green, click PDB', () => {
+test('the sender side: recipient letter while offered; after an accept it saw, a 5 s blink, then click green, click PDB', () => {
   const CTR = new Set(['CTR']);
-  const proposed = strip({ stripId: 'ctr', ownerPositionId: 'CTR', coordination: { primitive: 'HANDOFF', state: 'INITIATED', peerPositionId: 'AP' } });
-  let rel = A.atcRelation(contact(), [proposed], CTR, letterOf);
+  let rel = seen(held('CTR'), CTR, { requests: [offer('CTR', 'AP')] });
   let v = A.atcView(contact(), rel, env({ now: 1000 }));
   assert.deepEqual([v.kind, v.color, v.recipient, v.posChar], ['FDB', P.own, 'A', 'C']);
 
-  const active = { ...proposed, coordination: { ...proposed.coordination, state: 'ACTIVE' } };
-  const replica = strip({ stripId: 'app', ownerPositionId: 'AP', coordination: { primitive: 'HANDOFF', state: 'ACTIVE', mintedForCoordination: true } });
-  rel = A.atcRelation(contact(), [active, replica], CTR, letterOf);
+  rel = seen(held('CTR', { position: 'AP' }), CTR, {}, 2000); // accepted, control moves later
   v = A.atcView(contact(), rel, env({ now: 2000 }));
   assert.deepEqual([rel.mine, v.kind, v.color, v.blinkBlock, v.posChar], [false, 'FDB', P.own, true, 'A']);
   v = A.atcView(contact(), rel, env({ now: 2000 + A.ATC_SENDER_BLINK_MS }));
@@ -139,23 +142,30 @@ test('the sender side: recipient letter while proposed; after an accept it saw, 
   assert.equal(A.atcView(contact(), rel, env({ now: 8000 })).color, P.other);
   assert.equal(A.atcApplyClick(contact(), rel, 9000), 'HANDOFF_PDB');
   assert.equal(A.atcView(contact(), rel, env({ now: 9000 })).kind, 'PDB');
-});
-
-test('an accept this scope did not see happen does not blink: a reconnect shows the settled picture', () => {
-  const CTR = new Set(['CTR']);
-  const active = strip({ stripId: 'ctr', ownerPositionId: 'CTR', coordination: { primitive: 'HANDOFF', state: 'ACTIVE', peerPositionId: 'AP' } });
-  const replica = strip({ stripId: 'app', ownerPositionId: 'AP', coordination: { primitive: 'HANDOFF', state: 'ACTIVE', mintedForCoordination: true } });
-  const v = A.atcView(contact(), A.atcRelation(contact(), [active, replica], CTR, letterOf), env());
+  rel = seen(held('AP'), CTR, {}, 10000); // control moved: the same handoff, so no second blink
+  v = A.atcView(contact(), rel, env({ now: 10000 }));
   assert.deepEqual([v.kind, v.blinkBlock], ['PDB', false]);
 });
 
-test('a point-out to me: flashing yellow PO; accepted -> steady yellow; then green FDB; then PDB', () => {
-  const owner = strip({ stripId: 'twr', ownerPositionId: 'LC', stripType: 'DEPARTURE', state: 'HANDED_OFF', coordination: { primitive: 'POINT_OUT', state: 'INITIATED', peerPositionId: 'AP' } });
-  const replica = (state) => strip({ stripId: 'po', ownerPositionId: 'AP', coordination: { primitive: 'POINT_OUT', state, mintedForCoordination: true, peerPositionId: 'LC' } });
-  let rel = A.atcRelation(contact(), [owner, replica('INITIATED')], APP, letterOf);
+test('an accept this scope did not see happen does not blink: a reconnect shows the settled picture', () => {
+  const v = A.atcView(contact(), seen(held('CTR', { position: 'AP' }), new Set(['CTR'])), env());
+  assert.deepEqual([v.kind, v.blinkBlock], ['PDB', false]);
+});
+
+test('a target bound to another flight does not blink for the flight it was bound to before', () => {
+  seen(held('AP'), APP, {}, 1000);
+  const v = A.atcView(contact(), seen({ ...held('CTR'), id: 'f2' }, APP, {}, 2000), env({ now: 2000 }));
+  assert.deepEqual([v.kind, v.blinkBlock], ['PDB', false]);
+});
+
+test('a point-out to me: flashing yellow PO; approved -> steady yellow; then green FDB; then PDB', () => {
+  let rel = seen(held('LC'), APP, { requests: [askPo('LC', 'AP')], relations: [po('LC', 'AP', 'PROPOSED')] });
   let v = A.atcView(contact(), rel, env());
   assert.deepEqual([v.kind, v.color, v.blinkBlock, v.posChar, v.l1Suffix[0].text], ['FDB', P.pointout, true, 'T', 'PO'], 'the owner stays TWR');
-  rel = A.atcRelation(contact(), [owner, replica('ACTIVE')], APP, letterOf);
+  const accepted = [];
+  assert.equal(A.atcApplyClick(contact(), rel, 1500, { accept: r => accepted.push(r.id) }), 'ACCEPT_POINT_OUT');
+  assert.deepEqual(accepted, ['r2']);
+  rel = seen(held('LC'), APP, { relations: [po('LC', 'AP')] });
   v = A.atcView(contact(), rel, env({ now: 2000 }));
   assert.deepEqual([v.kind, v.color, v.blinkBlock], ['FDB', P.pointout, false]);
   assert.equal(A.atcApplyClick(contact(), rel, 3000), 'POINT_OUT_GREEN');
@@ -164,48 +174,36 @@ test('a point-out to me: flashing yellow PO; accepted -> steady yellow; then gre
   assert.equal(A.atcView(contact(), rel, env()).kind, 'PDB');
 });
 
-test('the point-out sender: PO+recipient while proposed; PO blinks after the accept; UN flashes on a refusal until clicked', () => {
+test('the point-out sender: PO+recipient while asked; PO blinks after the approval; UN flashes on a refusal until clicked', () => {
   const TWR = new Set(['LC']);
-  const s = (state) => strip({ stripId: 'twr', ownerPositionId: 'LC', coordination: { primitive: 'POINT_OUT', state, peerPositionId: 'AP' } });
-  let v = A.atcView(contact(), A.atcRelation(contact(), [s('INITIATED')], TWR, letterOf), env({ now: 1000 }));
+  const asked = { requests: [askPo('LC', 'AP')], relations: [po('LC', 'AP', 'PROPOSED')] };
+  let v = A.atcView(contact(), seen(held('LC'), TWR, asked), env({ now: 1000 }));
   assert.deepEqual([v.kind, v.color, v.l1Suffix.map(x => x.text)], ['FDB', P.own, ['POA']]);
-  v = A.atcView(contact(), A.atcRelation(contact(), [s('ACTIVE')], TWR, letterOf), env({ now: 2000 }));
+  v = A.atcView(contact(), seen(held('LC'), TWR, { relations: [po('LC', 'AP')] }), env({ now: 2000 }));
   assert.deepEqual(v.l1Suffix.map(x => [x.text, x.blink]), [['PO', true]]);
 
   A._resetAtcScopeForTest();
-  A.atcView(contact(), A.atcRelation(contact(), [s('INITIATED')], TWR, letterOf), env({ now: 1000 }));
-  const rel = A.atcRelation(contact(), [s('REJECTED')], TWR, letterOf);
+  A.atcView(contact(), seen(held('LC'), TWR, asked), env({ now: 1000 }));
+  const rel = seen(held('LC'), TWR, { requests: [askPo('LC', 'AP', 'REFUSED')] });
   v = A.atcView(contact(), rel, env({ now: 2000 }));
   assert.deepEqual(v.l1Suffix.map(x => [x.text, x.blink]), [['UN', true]]);
   assert.equal(A.atcApplyClick(contact(), rel, 3000), 'ACK_UNABLE');
   assert.deepEqual(A.atcView(contact(), rel, env({ now: 3000 })).l1Suffix, []);
 });
 
-test('H48: under tactical control the owner letter is the tactical side\'s, `M`', () => {
-  const atc = strip({ stripId: 'ctr', ownerPositionId: 'CTR', stripType: 'DEPARTURE', state: 'HANDED_OFF', tofiCoordination: { direction: 'ENTRY', state: 'ACTIVE' } });
-  const mission = strip({ stripId: 'm', ownerPositionId: 'TAC_C2', stripType: 'MISSION', state: 'ON_STATION', tofiCoordination: { direction: 'ENTRY', state: 'ACTIVE' } });
-  const rel = A.atcRelation(contact(), [atc, mission], APP, letterOf);
-  const v = A.atcView(contact(), rel, env());
-  assert.deepEqual([rel.tofi, v.posChar, v.kind], [true, 'M', 'PDB']);
-  const exiting = A.atcRelation(contact(), [{ ...atc, tofiCoordination: { direction: 'EXIT', state: 'INITIATED' } }, mission], APP, letterOf);
-  assert.equal(exiting.ownerLetter, 'M', 'still tactical until the exit is accepted');
-  const done = A.atcRelation(contact(), [{ ...atc, tofiCoordination: { direction: 'EXIT', state: 'COMPLETE' } }], APP, letterOf);
-  assert.equal(done.ownerLetter, 'C');
-});
-
 test('H47: a declared hostile gets a steady yellow SA; a primary-only one gets a block of just SA', () => {
   const t = contact({ label: { callsign: null, source: null, trackNumber: 'TN31' }, sources: ['PRIMARY'], ssr: null, altitude: null, iffOverride: 'hostile' });
-  const v = A.atcView(t, A.atcRelation(t, [], APP, letterOf), env());
+  const v = A.atcView(t, seen(null, APP), env());
   assert.deepEqual([v.kind, v.posChar], ['NONE', '+']);
   assert.deepEqual(v.line0, [{ text: 'SA', color: P.sa, blink: false }]);
   assert.equal(text(L.atcBlockLines(t, v, {})), 'SA');
   const bandit = { ...t, iffOverride: 'bandit' };
-  assert.deepEqual(A.atcView(bandit, A.atcRelation(bandit, [], APP, letterOf), env()).line0, [], 'hostile only (H71 default)');
+  assert.deepEqual(A.atcView(bandit, seen(null, APP), env()).line0, [], 'hostile only (H71 default)');
 });
 
 test('line 0 stacks by severity: EM, CA, SA, then the conformance tag; EM and CA force an FDB and blink until clicked', () => {
   const t = contact({ ssr: { code: '7700', ident: false, emergency: 'GENERAL' }, iffOverride: 'hostile' });
-  const rel = A.atcRelation(t, [strip({ ownerPositionId: 'CTR' })], APP, letterOf);
+  const rel = seen(held('CTR'), APP);
   const conform = { tag: 'HDG072', color: '#E0A83C' }; // a tag as stage 4's conformance would pass it (ruling 1A)
   let v = A.atcView(t, rel, env({ conflicts: ['c1'], conform }));
   assert.deepEqual(v.line0.map(x => [x.text, x.blink]), [['EM', true], ['CA', true], ['SA', false], ['HDG072', false]]);
@@ -218,7 +216,7 @@ test('line 0 stacks by severity: EM, CA, SA, then the conformance tag; EM and CA
 
 test('the airspace-entry alert (crc-sync ADR 0119): amber SAA after CA, forces an FDB, blinks until clicked, again on a new entry', () => {
   const t = contact();
-  const rel = A.atcRelation(t, [strip({ ownerPositionId: 'CTR' })], APP, letterOf);
+  const rel = seen(held('CTR'), APP);
   let v = A.atcView(t, rel, env({ conflicts: ['c1'], airspace: ['F:f1:R-1@1000'] }));
   assert.deepEqual(v.line0.map(x => [x.text, x.color, x.blink]), [['CA', P.alert, true], ['SAA', P.caution, true]]);
   assert.equal(v.kind, 'FDB');
@@ -227,13 +225,13 @@ test('the airspace-entry alert (crc-sync ADR 0119): amber SAA after CA, forces a
   assert.deepEqual(v.line0.map(x => [x.text, x.blink]), [['SAA', false]], 'acknowledged: steady, still shown');
   v = A.atcView(t, rel, env({ airspace: ['F:f1:R-1@9000'] }));
   assert.equal(v.line0[0].blink, true, 'a new entry blinks again');
-  const ldb = A.atcView(contact(), A.atcRelation(contact(), [], APP, letterOf), env({ airspace: ['T:7:MOA-1@1'] }));
+  const ldb = A.atcView(contact(), seen(null, APP), env({ airspace: ['T:7:MOA-1@1'] }));
   assert.deepEqual(ldb.line0.map(x => x.text), ['SAA'], 'an untracked contact shows it on its limited block');
   assert.ok(A.ATC_PALETTES.BLACK.caution);
 });
 
 test('a click on someone else\'s PDB opens it into an FDB, and another closes it', () => {
-  const rel = A.atcRelation(contact(), [strip({ ownerPositionId: 'CTR' })], APP, letterOf);
+  const rel = seen(held('CTR'), APP);
   assert.equal(A.atcApplyClick(contact(), rel, 1), 'EXPAND');
   assert.equal(A.atcView(contact(), rel, env()).kind, 'FDB');
   assert.equal(A.atcApplyClick(contact(), rel, 2), 'COLLAPSE');
@@ -241,11 +239,11 @@ test('a click on someone else\'s PDB opens it into an FDB, and another closes it
 });
 
 test('coast: a correlated contact loses its disc; an uncorrelated one never coasts', () => {
-  const rel = A.atcRelation(contact(), [strip()], APP, letterOf);
+  const rel = seen(held('AP'), APP);
   const v = A.atcView(contact(), rel, env({ coast: true }));
   assert.deepEqual([v.coast, v.disc, v.posChar], [true, false, 'A']);
   const unc = contact({ label: { callsign: null, source: null, trackNumber: 'TN1' } });
-  assert.equal(A.atcView(unc, A.atcRelation(unc, [], APP, letterOf), env({ coast: true })).disc, true);
+  assert.equal(A.atcView(unc, seen(null, APP), env({ coast: true })).disc, true);
 });
 
 test('the black scope needs the setting off AND an ATC-only session (H71 question 1)', () => {
@@ -266,11 +264,11 @@ test('the black scope needs the setting off AND an ATC-only session (H71 questio
   _setCoverageRadars([]); _setCoverageDatalink(false);
 });
 
-test('a same-Facility transfer (LC -> AP, no PROPOSED step) blinks at the sender like an accepted handoff', () => {
+test('a transfer without an offer (LC -> AP inside a Facility) blinks at the sender like an accepted handoff', () => {
   const TWR = new Set(['LC']);
-  let rel = A.atcNoteOwnership('7', A.atcRelation(contact(), [strip({ ownerPositionId: 'LC' })], TWR, letterOf), 1000);
+  let rel = seen(held('LC'), TWR, {}, 1000);
   assert.equal(A.atcView(contact(), rel, env({ now: 1000 })).color, P.own);
-  rel = A.atcNoteOwnership('7', A.atcRelation(contact(), [strip({ ownerPositionId: 'AP' })], TWR, letterOf), 2000);
+  rel = seen(held('AP'), TWR, {}, 2000);
   let v = A.atcView(contact(), rel, env({ now: 2000 }));
   assert.deepEqual([v.kind, v.color, v.blinkBlock, v.posChar], ['FDB', P.own, true, 'A']);
   assert.equal(A.atcApplyClick(contact(), rel, 9000), 'HANDOFF_GREEN');
@@ -279,6 +277,6 @@ test('a same-Facility transfer (LC -> AP, no PROPOSED step) blinks at the sender
   assert.equal(v.kind, 'PDB');
   // First seen already AP's: no blink.
   A._resetAtcScopeForTest();
-  rel = A.atcNoteOwnership('7', A.atcRelation(contact(), [strip({ ownerPositionId: 'AP' })], TWR, letterOf), 1000);
+  rel = seen(held('AP'), TWR, {}, 1000);
   assert.equal(A.atcView(contact(), rel, env()).kind, 'PDB');
 });

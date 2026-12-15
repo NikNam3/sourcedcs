@@ -4,6 +4,9 @@ import { updateMap } from './geojson.js';
 import { hideBullseyeCursor, updateBullseyeCursor, updateMeasureLine } from './panels/topbar.js';
 import { applyBullseyePick } from './panels/settings-panel.js';
 import { closeAptWeatherPanel, showAptWeatherPanel } from './panels/airport-selector.js';
+import { bindingStrip } from './panels/flight/bind-pick.js';
+import { bindContact, selectContact } from './panels/flight/contact-click.js';
+import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { closeTrackPanel, showTrackPanel } from './panels/track-panel.js';
 import { getTextSizePx, TEXT_OFFSET_EM } from './scope-constants.js';
 import { createLabelDragGate } from './label-drag-gate.js';
@@ -15,7 +18,10 @@ import { coverageAtc, labelOffsets, missionData, tracks } from './picture.js';
 // and track clicks, the combined mouse-move (BRA, label drag, measure line) and the right-click measure line. Run once, from 'load'.
 export function wireMapInteractions() {
   // ── Cursor ───────────────────────────────────────────────────────────
-  map.getCanvas().style.cursor = 'crosshair';
+  // A strip waits for its target (the menu's Bind): the next click on a contact is that.
+  const _cursor = () => { map.getCanvas().style.cursor = bindingStrip() ? 'cell' : 'crosshair'; };
+  _cursor();
+  onEfspChanged('map', _cursor);
 
   // ── Label drag / click ────────────────────────────────────────────────
   // Labels are dragged to reposition them; a click (no real movement) opens
@@ -58,11 +64,11 @@ export function wireMapInteractions() {
     map.dragPan.disable();
   };
 
-  // A click on a contact (its label, its target or its tactical square) opens the track info panel, the tactical
-  // controller's (H71 default 7): an ATC controller (signed on to an ATC Position) never gets it. The label menu (the
-  // assignments, SUPPRESS, the VFR actions, docs/adr/0140, 0145, 0146) wrote the correlated Strip and went with the
-  // old Board (state model stage 2, Task 17); stage 3 builds the contact menu on the flight wire.
+  // A click on a contact (its label, its target or its tactical square) selects its strip. It also opens the track info
+  // panel, the tactical controller's (H71 default 7): an ATC controller (signed on to an ATC Position) never gets it.
   const _openContact = (id) => {
+    if (bindContact(id)) return;
+    selectContact(id);
     if (!coverageAtc) showTrackPanel(id);
   };
 
@@ -95,7 +101,7 @@ export function wireMapInteractions() {
     if (_atcLastClick === e.originalEvent) return;
     _atcLastClick = e.originalEvent;
     const id = String(feat.properties.id);
-    atcTargetClick(id);
+    if (!bindingStrip()) atcTargetClick(id);
     _openContact(id);
     updateMap();
   };
@@ -178,7 +184,7 @@ export function wireMapInteractions() {
     if (!_drag) return;
     _setDrag(null);
     map.dragPan.enable();
-    map.getCanvas().style.cursor = 'crosshair';
+    _cursor();
   });
 
   // ── Right-click measure line ─────────────────────────────────────────

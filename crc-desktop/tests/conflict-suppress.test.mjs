@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 
 import { conflictSuppressTargets, conflictRestoreTargets } from '../app/public/js/panels/efsp/conflict-suppress.js';
 import { isConflictSuppressed } from '../app/public/js/panels/efsp/alerts-state.js';
+import { atcRelation } from '../app/public/js/atc-relation.js';
 import * as A from '../app/public/js/atc-scope.js';
 
 test('suppress targets: the acting Positions the alert is shown at and not yet suppressed at', () => {
@@ -34,8 +35,8 @@ test('ATC block: a suppressed CA is grey and steady and no longer forces the ful
     type: 'F16', ssr: { code: '4521', ident: false, emergency: null },
     altitude: { ft: 12000, ref: 'QNH', source: 'MODE_C' }, dl: null, iffOverride: null,
   };
-  const other = { stripId: 's1', flightDataId: 'f1', stripType: 'ARRIVAL', state: 'INBOUND', ownerPositionId: 'P9', coordination: null };
-  const rel = A.atcRelation(t, [other], new Set(['P1']), () => null); // someone else's track: a PDB unless forced
+  const other = { id: 'f1', facts: { control: { state: 'HELD', values: { holder: 'P9', receiving: null } } } };
+  const rel = atcRelation(other, {}, new Set(['P1']), () => null); // someone else's track: a PDB unless forced
   const env = (over) => ({ palette: A.ATC_PALETTES.MAP, now: 1000, conflicts: ['7|9'], conform: null, coast: false, ...over });
   const live = A.atcView(t, rel, env({}));
   const liveCa = live.line0.find(s => s.text === 'CA');

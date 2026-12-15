@@ -3,7 +3,10 @@ import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, projectPos } from './geo.js';
 import { atcBlockLines, atcEmergencyTag } from './track-label.js';
 import { getEfspPositionLetter, conflictAlertsForTrack } from './panels/efsp/efsp-state.js';
-import { getActingPositions } from './panels/efsp/efsp-ws.js';
+import { aroundOf, contactFacts } from './panels/flight/contact-facts.js';
+import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
+import { grantRequest } from './panels/flight/strip-actions.js';
+import { atcRelation } from './atc-relation.js';
 import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
 import { map, mapReady } from './map-handle.js';
 import { settings } from './settings.js';
@@ -24,15 +27,13 @@ import { settings } from './settings.js';
 //   nobody's, squawking         green Limited Data Block (LDB), `*`
 //   nobody's, primary only      no block, `+`
 //
-// This file works the relation out from the EFSP Board every client already
-// has (efsp-state.js) and holds the few pieces of LOCAL UI state STARS keeps
-// per scope: what this controller has acknowledged or clicked down. None of it
+// atc-relation.js works the relation out from the flight bound to the contact,
+// as far as this session sees it (one it does not see is nobody's). This file
+// holds the few pieces of LOCAL UI state STARS keeps per scope: what this
+// controller has acknowledged or clicked down. None of it
 // is synced; each scope acknowledges for itself, as on STARS. The text of a
 // block is track-label.js's (atcBlockLines); geojson.js and map-setup.js draw
 // it.
-//
-// An ES module (H87): node:test imports it directly, with no browser. The old
-// guarded `module.exports` at the end of the file is gone.
 
 // ── Colours (H41 variant B, and A for the black scope) ────────────────────
 //
@@ -65,113 +66,30 @@ export const ATC_SENDER_BLINK_MS = 5000;   // an accepted handoff / point-out bl
 export const ATC_TIMESHARE_MS = 2000;      // ground speed and type alternate this often (approximation)
 const ATC_COAST_SWEEPS = 2;         // a correlated track coasts after missing this many ATC sweeps
 const ATC_COAST_FALLBACK_MS = 6000; // when no ATC radar says how often it sweeps
-const ATC_HANDOFF_PRIMITIVES = new Set(['HANDOFF', 'AIT']);
 
 // ── Local UI state (per scope, never synced) ──────────────────────────────
-const _atcAcked = new Set();    // 'CA:<conflictId>', 'AS:<airspace alert id>', 'EM:<trackId>:<tag>', 'UN:<stripId>'
-const _atcSeen = new Map();     // stripId -> { state, from, changedAt } — coordination states as this scope saw them
-const _atcStage = new Map();    // 'HO:<stripId>' / 'PO:<stripId>' -> click-down stage
+const _atcAcked = new Set();    // 'CA:<conflictId>', 'AS:<airspace alert id>', 'EM:<trackId>:<tag>', 'UN:<point-out id>'
+const _atcSeen = new Map();     // point-out id -> { state, from, changedAt } — its states as this scope saw them
+const _atcStage = new Map();    // 'HO:<flightId>' / 'PO:<point-out id>' -> click-down stage
 const _atcExpanded = new Set(); // trackIds whose PDB this controller opened into an FDB
-const _atcOwnerSeen = new Map(); // trackId -> { mine, transferredAt } — for a same-Facility transfer, which has no PROPOSED step
+const _atcOwnerSeen = new Map(); // flightId -> { mine, transferredAt }
 
 /**
- * Records a Strip's coordination state as this scope sees it, and when it
- * last changed. A change this scope saw happen (e.g. PROPOSED -> ACTIVE) is
- * what may blink; one that was already so when the scope first looked is old
- * news and must not — otherwise every reconnect would flash every handoff
- * ever accepted.
+ * Records a point-out's state as this scope sees it, and when it last changed. A change this scope saw happen (PROPOSED
+ * -> APPROVED) is what may blink; one that was already so when the scope first looked is old news and must not —
+ * otherwise every reconnect would flash every point-out ever approved.
  */
-function _observe(strip, now) {
-  const c = strip.coordination;
-  const state = c ? `${c.primitive}:${c.state}` : null;
-  const seen = _atcSeen.get(strip.stripId);
-  if (!seen) { const first = { state, from: null, changedAt: null }; _atcSeen.set(strip.stripId, first); return first; }
+function _observe({ id, state }, now) {
+  const seen = _atcSeen.get(id);
+  if (!seen) { const first = { state, from: null, changedAt: null }; _atcSeen.set(id, first); return first; }
   if (seen.state !== state) { seen.from = seen.state; seen.state = state; seen.changedAt = now; }
   return seen;
 }
 
-/** When this scope saw the Strip reach its current state from `from`, or null. */
-function _changedFrom(strip, from, now) {
-  const seen = _observe(strip, now);
-  return seen.from === from && seen.changedAt != null ? seen.changedAt : null;
-}
-
-function _tofiControlled(strips) {
-  return strips.some((s) => {
-    const c = s.tofiCoordination;
-    return !!c && ((c.direction === 'ENTRY' && c.state === 'ACTIVE') || (c.direction === 'EXIT' && c.state === 'INITIATED'));
-  });
-}
-
-/**
- * The controller's relation to one contact. Pure: everything comes in.
- *
- * Several Strips per flight are normal (per-Facility replicas after a
- * cross-Facility exchange, a TOFI mission line). The OWNER is the ATC Strip
- * that still holds the flight: a sender's Strip stops owning it once its
- * handoff is ACTIVE, a receiver's replica owns it only once it is, and a
- * point-out never moves ownership. Under tactical control (TOFI ENTRY
- * ACTIVE, or its EXIT still PROPOSED) the owner is the tactical side, shown
- * by its letter — `M` (H48).
- *
- * @param {object} t  the wire track
- * @param {object[]} strips  the live Strips of the flight the track is correlated to
- * @param {Set<string>} acting  the Positions this controller acts as
- * @param {(positionId:string)=>string|null} letterOf
- */
-export function atcRelation(t, strips, acting, letterOf) {
-  const source = t && t.label && t.label.source;
-  const live = (strips || []).filter(s => s && s.state !== 'DROPPED');
-  const rel = {
-    associated: source === 'FLIGHT_DATA' && live.length > 0,
-    owner: null, ownerLetter: null, mine: false, tofi: false,
-    handoffIn: null, handoffOut: null, handoffDone: null, poIn: null, poOut: null,
-  };
-  if (!rel.associated) return rel;
-  const atcStrips = live.filter(s => s.stripType !== 'MISSION');
-
-  for (const s of atcStrips) {
-    // crc-sync docs/adr/0146: a VFR strip's STARS handoff inside a Facility (VfrHandoff): offered to the Position it
-    // names, shown at the holder with the receiver's letter, exactly as a coordination HANDOFF is.
-    const h = s.vfrHandoff;
-    if (h) {
-      if (acting.has(h.toPositionId)) rel.handoffIn = { strip: s };
-      else if (acting.has(s.ownerPositionId)) rel.handoffOut = { strip: s, recipientLetter: letterOf(h.toPositionId) || '' };
-      continue;
-    }
-    const c = s.coordination;
-    if (!c || !acting.has(s.ownerPositionId)) continue;
-    const replica = !!c.mintedForCoordination;
-    if (ATC_HANDOFF_PRIMITIVES.has(c.primitive)) {
-      if (replica && c.state === 'INITIATED') rel.handoffIn = { strip: s };
-      else if (!replica && c.state === 'INITIATED') rel.handoffOut = { strip: s, recipientLetter: letterOf(c.peerPositionId) || '' };
-      else if (!replica && c.state === 'ACTIVE') rel.handoffDone = { strip: s };
-    } else if (c.primitive === 'POINT_OUT') {
-      if (replica && (c.state === 'INITIATED' || c.state === 'ACTIVE')) rel.poIn = { strip: s, state: c.state };
-      else if (!replica) rel.poOut = { strip: s, state: c.state, recipientLetter: letterOf(c.peerPositionId) || '' };
-    }
-  }
-
-  const owners = atcStrips.filter((s) => {
-    const c = s.coordination;
-    if (!c) return true;
-    if (c.mintedForCoordination) return ATC_HANDOFF_PRIMITIVES.has(c.primitive) && c.state === 'ACTIVE';
-    return !(ATC_HANDOFF_PRIMITIVES.has(c.primitive) && c.state === 'ACTIVE');
-  });
-  const owner = owners.find(s => acting.has(s.ownerPositionId)) || owners[0] || null;
-  if (owner) {
-    rel.owner = owner.ownerPositionId;
-    rel.mine = acting.has(owner.ownerPositionId);
-    rel.ownerLetter = letterOf(owner.ownerPositionId) || null; // the facility file's letter, never one made up
-  }
-  if (_tofiControlled(live)) {
-    const mission = live.find(s => s.stripType === 'MISSION');
-    rel.tofi = true;
-    rel.owner = mission ? mission.ownerPositionId : rel.owner;
-    rel.ownerLetter = (mission && letterOf(mission.ownerPositionId)) || null;
-    rel.mine = !!(mission && acting.has(mission.ownerPositionId));
-  }
-  return rel;
+/** When this scope saw the point-out leave PROPOSED, or null. */
+function _answeredAt(pointOut, now) {
+  const seen = _observe(pointOut, now);
+  return seen.from === 'PROPOSED' ? seen.changedAt : null;
 }
 
 /**
@@ -231,19 +149,16 @@ export function atcView(t, rel, env) {
     // accepted, then a click to green, a click to a PDB (stages 1, 2, 3).
     let poStage = null;
     if (rel.poIn) {
-      if (rel.poIn.state === 'INITIATED') { _observe(rel.poIn.strip, now); poStage = 0; }
-      else {
-        const accepted = _changedFrom(rel.poIn.strip, 'POINT_OUT:INITIATED', now);
-        poStage = accepted != null ? (_atcStage.get(`PO:${rel.poIn.strip.stripId}`) || 1) : 3;
-      }
+      const approvedAt = _answeredAt(rel.poIn, now);
+      if (rel.poIn.state === 'PROPOSED') poStage = 0;
+      else poStage = approvedAt != null ? (_atcStage.get(`PO:${rel.poIn.id}`) || 1) : 3;
     }
     // Handed off by me and accepted: blinks white for a few seconds, then
     // stays a white FDB until clicked green, then a PDB (stages 0, 1, 2).
     let hoStage = null;
-    const done = _handedOn(rel, now);
-    if (done) {
-      hoStage = done.at != null ? (_atcStage.get(done.key) || 0) : 2;
-      if (hoStage === 0 && done.at != null && now - done.at < ATC_SENDER_BLINK_MS) blinkBlock = true;
+    if (rel.transferredAt != null) {
+      hoStage = _atcStage.get(`HO:${rel.flightId}`) || 0;
+      if (hoStage === 0 && now - rel.transferredAt < ATC_SENDER_BLINK_MS) blinkBlock = true;
     }
 
     if (rel.handoffIn) { kind = 'FDB'; color = P.own; blinkBlock = true; }
@@ -255,18 +170,13 @@ export function atcView(t, rel, env) {
 
     if (rel.handoffOut) recipient = rel.handoffOut.recipientLetter;
     if (rel.poOut) {
-      const s = rel.poOut.strip;
-      if (rel.poOut.state === 'INITIATED') { _observe(s, now); l1Suffix.push({ text: `PO${rel.poOut.recipientLetter}` }); }
-      else if (rel.poOut.state === 'ACTIVE') {
-        const at = _changedFrom(s, 'POINT_OUT:INITIATED', now);
+      const { id: poId, state, recipientLetter } = rel.poOut;
+      const at = _answeredAt(rel.poOut, now);
+      if (state === 'PROPOSED') l1Suffix.push({ text: `PO${recipientLetter}` });
+      else if (state === 'APPROVED') {
         if (at != null && now - at < ATC_SENDER_BLINK_MS) l1Suffix.push({ text: 'PO', blink: true });
-      } else if (rel.poOut.state === 'REJECTED') {
-        const at = _changedFrom(s, 'POINT_OUT:INITIATED', now);
-        if (at != null && !_atcAcked.has(`UN:${s.stripId}`)) l1Suffix.push({ text: 'UN', blink: true });
-      }
+      } else if (at != null && !_atcAcked.has(`UN:${poId}`)) l1Suffix.push({ text: 'UN', blink: true });
     }
-    if (rel.handoffIn) _observe(rel.handoffIn.strip, now);
-    if (rel.handoffOut) _observe(rel.handoffOut.strip, now);
   }
 
   const fdb = kind === 'FDB';
@@ -281,36 +191,22 @@ export function atcView(t, rel, env) {
 }
 
 /**
- * A flight I handed on that this scope saw go: a cross-Facility handoff
- * accepted, or a same-Facility move (a Strip dragged LC -> AP, which
- * moves at once with no PROPOSED step, guide §8). `at` is when this scope saw
- * it happen, or null when it was already so; `key` names its click-down stage.
+ * Remembers whether each flight was mine, and stamps `rel.transferredAt` when this scope sees one stop being mine: an
+ * accepted handoff or a move inside the Facility, which STARS shows with the sender's blink. One that was another's when
+ * the scope first looked stays null. Impure on purpose (local UI state); atcRelation stays pure.
  */
-function _handedOn(rel, now) {
-  if (rel.handoffDone) {
-    const s = rel.handoffDone.strip;
-    return { key: `HO:${s.stripId}`, at: _changedFrom(s, `${s.coordination.primitive}:INITIATED`, now) };
+export function atcNoteOwnership(rel, now) {
+  rel.transferredAt = null;
+  if (!rel.associated) return rel;
+  const seen = _atcOwnerSeen.get(rel.flightId);
+  if (rel.mine) {
+    _atcOwnerSeen.set(rel.flightId, { mine: true, transferredAt: null });
+    _atcStage.delete(`HO:${rel.flightId}`);
+    return rel;
   }
-  if (rel.transferredAt != null) return { key: `TR:${rel.trackId}`, at: rel.transferredAt };
-  return null;
-}
-
-/**
- * Remembers whether each contact was mine, and stamps `rel.transferredAt`
- * when this scope sees one stop being mine without a coordination exchange —
- * the same-Facility transfer, which STARS shows with the sender's post-accept
- * blink. Impure on purpose (local UI state); atcRelation stays pure.
- */
-export function atcNoteOwnership(id, rel, now) {
-  rel.trackId = String(id);
-  const seen = _atcOwnerSeen.get(rel.trackId);
-  if (seen && seen.mine && !rel.mine && rel.associated && !rel.tofi && !rel.handoffDone && seen.transferredAt == null) {
-    seen.transferredAt = now;
-  }
-  if (rel.mine) _atcOwnerSeen.set(rel.trackId, { mine: true, transferredAt: null });
-  else if (!seen) _atcOwnerSeen.set(rel.trackId, { mine: false, transferredAt: null });
-  const entry = _atcOwnerSeen.get(rel.trackId);
-  rel.transferredAt = entry.transferredAt;
+  if (!seen) _atcOwnerSeen.set(rel.flightId, { mine: false, transferredAt: null });
+  else if (seen.mine) { seen.mine = false; seen.transferredAt = now; }
+  rel.transferredAt = _atcOwnerSeen.get(rel.flightId).transferredAt;
   return rel;
 }
 
@@ -333,18 +229,11 @@ export function atcPalette() { return atcBlackScope() ? ATC_PALETTES.BLACK : ATC
 
 // ── The picture, as geojson.js asks for it ────────────────────────────────
 
-function _actingSet() {
-  return new Set(getActingPositions());
-}
-
-// The records a contact is associated with. The Strips it was correlated to went with the old Board (state model stage
-// 2, Task 17), so no contact is associated (every one is an LDB or a bare symbol) until stage 3 feeds the flight it is
-// bound to. atcRelation, atcView and atcApplyClick stay: they are the STARS display rules (docs/adr/0088), pure, and
-// take the records as an argument.
-const NO_RECORDS = Object.freeze([]);
-
-function _letterOf(positionId) {
-  return getEfspPositionLetter(positionId);
+/** The contact's flight as this session sees it, or null, and this controller's relation to it. */
+function _flightOf(id, now) {
+  const record = flightByTrack(String(id));
+  const rel = atcRelation(record, aroundOf(record), new Set(flightHats()), getEfspPositionLetter);
+  return { record, rel: atcNoteOwnership(rel, now) };
 }
 
 /** How long after its last return a correlated ATC contact starts to coast. */
@@ -362,7 +251,7 @@ export function atcCoastAfterMs() {
  */
 export function atcDisplay(id, t, now = Date.now()) {
   const palette = atcPalette();
-  const rel = atcNoteOwnership(id, atcRelation(t, NO_RECORDS, _actingSet(), _letterOf), now);
+  const { record, rel } = _flightOf(id, now);
   const sinceReturn = now - (lastSweepMs.get(id) || now);
   const coast = rel.associated && sinceReturn > atcCoastAfterMs();
 
@@ -380,7 +269,7 @@ export function atcDisplay(id, t, now = Date.now()) {
   const view = atcView(t, rel, { palette, now, conflicts, conflictTags, conflictsSuppressed, coast });
 
   const speedKt = kinematics(hist).speedKt;
-  const lines = atcBlockLines(t, view, { speedKt, assigned: null, assignedCode: null, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  const lines = atcBlockLines(t, view, { speedKt, ...contactFacts(record), typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };
 }
 
@@ -394,9 +283,8 @@ export function atcDisplay(id, t, now = Date.now()) {
 export function atcTargetClick(id, now = Date.now()) {
   const t = tracks.get(String(id));
   if (!t) return 'NONE';
-  const rel = atcNoteOwnership(id, atcRelation(t, NO_RECORDS, _actingSet(), _letterOf), now);
-  // Nothing is offered to accept until stage 3 (no contact is associated), so `accept` is left at its no-op.
-  return atcApplyClick(t, rel, now, {
+  return atcApplyClick(t, _flightOf(id, now).rel, now, {
+    accept: (request) => grantRequest(request.to, request),
     conflicts: conflictAlertsForTrack(id).filter(c => !c.suppressed).map(c => c.id),
   });
 }
@@ -404,8 +292,8 @@ export function atcTargetClick(id, now = Date.now()) {
 /** atcTargetClick's decision, with the effects passed in (testable). */
 export function atcApplyClick(t, rel, now, { conflicts = [], airspace = [], accept = () => {} } = {}) {
   const id = String(t.id);
-  if (rel.handoffIn) { accept(rel.handoffIn.strip); return 'ACCEPT_HANDOFF'; }
-  if (rel.poIn && rel.poIn.state === 'INITIATED') { accept(rel.poIn.strip); return 'ACCEPT_POINT_OUT'; }
+  if (rel.handoffIn) { accept(rel.handoffIn); return 'ACCEPT_HANDOFF'; }
+  if (rel.poIn && rel.poIn.state === 'PROPOSED') { accept(rel.poIn.request); return 'ACCEPT_POINT_OUT'; }
 
   const em = atcEmergencyTag(t);
   if (em && !_atcAcked.has(`EM:${id}:${em}`)) { _atcAcked.add(`EM:${id}:${em}`); return 'ACK_EMERGENCY'; }
@@ -413,20 +301,18 @@ export function atcApplyClick(t, rel, now, { conflicts = [], airspace = [], acce
   if (unacked.length) { for (const c of unacked) _atcAcked.add(`CA:${c}`); return 'ACK_CONFLICT'; }
   const unackedAirspace = airspace.filter(a => !_atcAcked.has(`AS:${a}`));
   if (unackedAirspace.length) { for (const a of unackedAirspace) _atcAcked.add(`AS:${a}`); return 'ACK_AIRSPACE'; }
-  if (rel.poOut && rel.poOut.state === 'REJECTED' && !_atcAcked.has(`UN:${rel.poOut.strip.stripId}`)) {
-    _atcAcked.add(`UN:${rel.poOut.strip.stripId}`); return 'ACK_UNABLE';
+  if (rel.poOut?.state === 'REFUSED' && _answeredAt(rel.poOut, now) != null && !_atcAcked.has(`UN:${rel.poOut.id}`)) {
+    _atcAcked.add(`UN:${rel.poOut.id}`); return 'ACK_UNABLE';
   }
 
-  const done = _handedOn(rel, now);
-  if (done) {
-    const stage = done.at != null ? (_atcStage.get(done.key) || 0) : 2;
-    if (stage < 2) { _atcStage.set(done.key, stage + 1); return stage === 0 ? 'HANDOFF_GREEN' : 'HANDOFF_PDB'; }
+  if (rel.transferredAt != null) {
+    const key = `HO:${rel.flightId}`;
+    const stage = _atcStage.get(key) || 0;
+    if (stage < 2) { _atcStage.set(key, stage + 1); return stage === 0 ? 'HANDOFF_GREEN' : 'HANDOFF_PDB'; }
   }
-  if (rel.poIn && rel.poIn.state === 'ACTIVE') {
-    const key = `PO:${rel.poIn.strip.stripId}`;
-    const seen = _atcSeen.get(rel.poIn.strip.stripId);
-    const live = seen && seen.changedAt != null && seen.from === 'POINT_OUT:INITIATED';
-    const stage = live ? (_atcStage.get(key) || 1) : 3;
+  if (rel.poIn?.state === 'APPROVED' && _answeredAt(rel.poIn, now) != null) {
+    const key = `PO:${rel.poIn.id}`;
+    const stage = _atcStage.get(key) || 1;
     if (stage < 3) { _atcStage.set(key, stage + 1); return stage === 1 ? 'POINT_OUT_GREEN' : 'POINT_OUT_PDB'; }
   }
 

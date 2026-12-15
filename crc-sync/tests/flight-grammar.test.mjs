@@ -101,7 +101,7 @@ const UNIQUENESS = {
   speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^RNS$': ['RNS'] },
   surface: { '^TX$': ['TX'], '^HS$': ['HS'], '^LUAW$': ['LUAW'], '^CTO$': ['CTO'], '^CXT$': ['CXT'], '^AB$': ['AB'],
     '^(L|TG|SG|LA|OPT)$': ['L', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
-  vertical: { '^\\d{3}$': ['120', '005'], '^B\\d{3}\\d{3}$': ['B080120'], '^CRZ\\d{3}$': ['CRZ120'],
+  vertical: { '^\\d{3}$': ['120', '005'], '^B\\d{3}\\d{3}$': ['B080120'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ\\d{3}$': ['CRZ120'],
     '^CVIA(\\d{3})?$': ['CVIA', 'CVIA120'], '^DVIA(\\d{3})?$': ['DVIA', 'DVIA050'], '^OTP(\\d{3})?$': ['OTP', 'OTP095'],
     '^VFRC\\d{3}$': ['VFRC065'], '^PD\\d{3}$': ['PD040'], '^CR$': ['CR'], '^EXP\\d{3}$': ['EXP150'] },
   vfrService: { '^FF$': ['FF'], '^CLC$': ['CLC'], '^CLB$': ['CLB'], '^RST$': ['RST'], '^ROS$': ['ROS'] },

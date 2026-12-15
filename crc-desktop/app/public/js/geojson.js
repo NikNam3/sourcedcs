@@ -2,10 +2,13 @@
 import { NM_M, haversineM, kinematics, projectPos, verticalFpm } from './geo.js';
 import { getIff, iffColor } from './iff.js';
 import {
-  emergencyColor, infoLine, isAir, remarksColor, shouldLabel, trackCodeTag, trackEmergency, trackIsIdent, trackName
+  atcAssignedText, emergencyColor, infoLine, isAir, remarksColor, remarksLabelText, shouldLabel, trackCodeTag, trackEmergency, trackIsIdent, trackName
 } from './track-label.js';
 import { boxEdgeDistPx, labelBoxPx, labelNudgePx } from './label-box.js';
 import { atcDisplay, atcPalette } from './atc-scope.js';
+import { contactFacts, selectedRoute, selectedTrack } from './panels/flight/contact-facts.js';
+import { flightByTrack } from './panels/flight/flight-store.js';
+import { routeLine } from './route-line.js';
 import { losVisibleRangeM } from './los.js';
 import { getAllEfspConflicts, conflictAlertsForTrack, isConflictSuppressed } from './panels/efsp/efsp-state.js';
 import {
@@ -428,12 +431,11 @@ export function buildLabels() {
     const csOnly   = !air || t.onGround;
     const infoLine = csOnly ? '' : infoLine_(t, hist);
 
-    // The assigned line, the assigned code and the Strip's remarks (docs/adr/0058, 0165) read the correlated Strip, which
-    // went with the old Board: stage 3 draws them from the flight a track is bound to.
-    const code     = trackCodeTag(t, null);
+    const told     = contactFacts(flightByTrack(id)); // docs/adr/0058, 0165: what the flight was told, its strip's remarks
+    const code     = trackCodeTag(t, told.assignedCode);
     const { tag: alertTag, color: alertColor } = buildAlertTag(id);
-    const asgnLine = '';
-    const rmkLine  = '';
+    const asgnLine = csOnly ? '' : atcAssignedText(told.assigned, null);
+    const rmkLine  = remarksLabelText(told.remarks);
     const callsign = trackName(t);
     const lines = [`${alertTag ? `${alertTag} ` : ''}${callsign}`, infoLine, code.text, asgnLine, rmkLine].filter(Boolean);
     const textOffset = _noteLabelBox(id, lines, map.project([t.lon, t.lat]), map.project(coords), textSizePx);
@@ -443,7 +445,7 @@ export function buildLabels() {
       geometry: { type: 'Point', coordinates: coords },
       properties: {
         id, scheme: 'TACTICAL', callsign, infoLine,
-        csColor: color,
+        csColor: told.highlight ?? color,
         sqTag: code.text, sqColor: code.color || color,
         color, opacity, textOffset, alertTag, alertColor, asgnLine,
         rmkLine, rmkColor: remarksColor(),
@@ -505,54 +507,6 @@ export function buildDrawings() {
     if (geometry) features.push({ type: 'Feature', geometry, properties: { color, fillColor, idx } });
   });
   return { type: 'FeatureCollection', features };
-}
-
-// The filed route of a flight record, as points on the map: departure →
-// route tokens → destination, each resolved against the mission's navpoints
-// and airports by name/ICAO. Airway identifiers (e.g. "UL9") simply match
-// nothing and are dropped — there is no airway geometry to plot them against.
-export function parseFiledRouteWaypoints(filed) {
-  if (!filed) return { points: [], matched: 0, total: 0 };
-
-  const byName = new Map();
-  for (const w of (missionData && missionData.waypoints) || []) {
-    if (w.name) byName.set(w.name.toUpperCase(), w);
-  }
-  for (const a of (missionData && missionData.airports) || []) {
-    if (a.icao) byName.set(a.icao.toUpperCase(), a);
-    if (a.name) byName.set(a.name.toUpperCase(), a);
-  }
-
-  const resolve = (tok) => {
-    const hit = byName.get(tok.toUpperCase());
-    return hit && hit.lat != null && hit.lon != null ? { lat: hit.lat, lon: hit.lon } : null;
-  };
-
-  const tokens = [];
-  if (filed.departureAirport) tokens.push(filed.departureAirport);
-  for (const t of String(filed.route || '').trim().split(/\s+/)) {
-    if (t && t.toUpperCase() !== 'DCT') tokens.push(t);
-  }
-  if (filed.destinationAirport) tokens.push(filed.destinationAirport);
-
-  const points = [];
-  for (const tok of tokens) {
-    const p = resolve(tok);
-    if (p) points.push(p);
-  }
-  return { points, matched: points.length, total: tokens.length };
-}
-
-export function buildFiledRoute(points) {
-  if (!points || points.length < 2) return { type: 'FeatureCollection', features: [] };
-  return {
-    type: 'FeatureCollection',
-    features: [{
-      type: 'Feature',
-      geometry: { type: 'LineString', coordinates: points.map(p => [p.lon, p.lat]) },
-      properties: {},
-    }],
-  };
 }
 
 // DCS mission-editor "Text" objects (primitiveType TextBox). Kept as its own
@@ -711,18 +665,17 @@ export function buildRangeRing() {
   return { type: 'FeatureCollection', features };
 }
 
-// Small selection ring around the reference track icon
-function buildRefDot() {
-  if (!selectedRef) return { type: 'FeatureCollection', features: [] };
-  const ref = tracks.get(selectedRef);
-  if (!ref) return { type: 'FeatureCollection', features: [] };
+// Small ring around the reference track's icon and around the selected strip's contact. An ATC contact's ring goes where
+// its symbol is drawn (a coasting one moves on, atc-scope.js).
+export function buildRefDot() {
+  const ids = new Set([selectedRef, selectedTrack()].filter(id => tracks.has(id)));
   return {
     type: 'FeatureCollection',
-    features: [{
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [ref.lon, ref.lat] },
-      properties: {},
-    }],
+    features: [...ids].map((id) => {
+      const t = tracks.get(id);
+      const at = _isAtc(t) ? _atcDisplayFor(id, t) : t;
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [at.lon, at.lat] }, properties: {} };
+    }),
   };
 }
 
@@ -885,6 +838,7 @@ function _doUpdateMap() {
   if (!mapReady) return;
   map.getSource('range-ring').setData(buildRangeRing());
   map.getSource('ref-dot').setData(buildRefDot());
+  map.getSource('filed-route').setData(routeLine(selectedRoute(), missionData));
   if (map.getSource('conflictAlert')) map.getSource('conflictAlert').setData(buildConflictAlertOverlay());
   map.getSource('trails').setData(buildTrails());
   map.getSource('ppl').setData(buildPPL());
@@ -906,5 +860,5 @@ function _doUpdateMap() {
 // ESM-1 (S-ESM1b): the unit tests replaced the global updateMap to count calls; this is that seam.
 export function _setUpdateMapForTest(fn) { updateMap = fn; }
 
-// The scope follows a snapshot, an alert change and a direct 'map' request (efsp-change-bus.js).
-onEfspChanged(['snapshot', 'alerts', 'map'], () => updateMap());
+// The scope follows a snapshot, an alert change, the flights, the selected strip and a direct 'map' request.
+onEfspChanged(['snapshot', 'alerts', 'flights', 'selection', 'map'], () => updateMap());

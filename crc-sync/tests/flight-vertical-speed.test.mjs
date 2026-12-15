@@ -152,6 +152,7 @@ test('vertical grammar', (t) => grammarTable(t, verticalGrammar, [
   ['4-3-2 e', '050', { kind: 'maintain', args: { alt: 50 } }],
   ['4-3-2 e', '120 TARSU', 'BAD_ARGS'],
   ['P/CG BLOCK ALTITUDE', 'B120150', { kind: 'block', args: { lo: 120, hi: 150 } }],
+  ['a block as the strip shows it', '120B150', { kind: 'block', args: { lo: 120, hi: 150 } }],
   ['P/CG CRUISE', 'CRZ090', { kind: 'cruise', args: { alt: 90 } }],
   ['4-3-2, 4-5-7 h', 'CVIA', { kind: 'climbVia', args: {} }],
   ['4-3-2, 4-5-7 h', 'CVIA230', { kind: 'climbVia', args: { alt: 230 } }],

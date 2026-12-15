@@ -78,6 +78,9 @@
    "applySnapshot",
    "startApp"
   ],
+  "atc-relation.js": [
+   "atcRelation"
+  ],
   "atc-scope.js": [
    "ATC_DIM_GRAY",
    "ATC_PALETTES",
@@ -92,7 +95,6 @@
    "atcNoteOwnership",
    "atcOnlySession",
    "atcPalette",
-   "atcRelation",
    "atcTargetClick",
    "atcTick",
    "atcView"
@@ -185,13 +187,12 @@
    "buildDots",
    "buildDrawings",
    "buildExtendedCenterline",
-   "buildFiledRoute",
    "buildLabels",
    "buildNavpoints",
    "buildRadarDebug",
    "buildRangeRing",
+   "buildRefDot",
    "buildTextMarks",
-   "parseFiledRouteWaypoints",
    "updateMap"
   ],
   "html-escape.js": [
@@ -745,6 +746,17 @@
    "createCommandLine",
    "focusCommandLine"
   ],
+  "panels/flight/contact-click.js": [
+   "bindContact",
+   "selectContact"
+  ],
+  "panels/flight/contact-facts.js": [
+   "aroundOf",
+   "contactFacts",
+   "hatOf",
+   "selectedRoute",
+   "selectedTrack"
+  ],
   "panels/flight/element.js": [
    "element"
   ],
@@ -1247,6 +1259,9 @@
    "LIMIT",
    "RELEASE_DB_PER_S",
    "createVoiceProcessor"
+  ],
+  "route-line.js": [
+   "routeLine"
   ],
   "scope-constants.js": [
    "COALITION_COLOR",

@@ -2,6 +2,7 @@
 
 // The vertical grammar (STATE-MODEL-PLAN-S1 Task 2; docs/wip/DES-STATE-MODEL.md §5.7). Altitudes in hundreds of feet.
 //   120             maintain            B120150  block           CRZ090   cruise
+//                                       120B150  the same, as a strip shows it
 //   CVIA[230]       climbVia            DVIA[110] descendVia     OTP[085] otp (TBL 2-3-12 OTP)
 //   VFRC100         vfrClimb (local)    PD050    pd (TBL 2-3-11 PD)
 //   CR <FIX> <alt>[A|B]   restrict (local; A at or above, B at or below, neither at)
@@ -19,6 +20,12 @@ const withTail = (kind) => (words) => {
   const m = /(\d{3})$/.exec(words[0]);
   return noMoreThan(words, 1) ?? { kind, args: m ? { alt: Number(m[1]) } : {} };
 };
+
+/** Either way of typing a block: its two altitudes are the word's two groups of three digits. */
+function block(words) {
+  const [lo, hi] = words[0].match(/\d{3}/g).map(Number);
+  return noMoreThan(words, 1) ?? { kind: 'block', args: { lo, hi } };
+}
 
 function restrict(words) {
   const missing = missingWord(words, 1, 'fix') ?? missingWord(words, 2, 'altitude');
@@ -48,8 +55,8 @@ function expect(words, ctx) {
 
 module.exports = grammarOf('vertical', {
   '^\\d{3}$': (words) => noMoreThan(words, 1) ?? { kind: 'maintain', args: { alt: altWord(words[0]) } },
-  '^B\\d{3}\\d{3}$': (words) => noMoreThan(words, 1)
-    ?? { kind: 'block', args: { lo: Number(words[0].slice(1, 4)), hi: Number(words[0].slice(4)) } },
+  '^B\\d{3}\\d{3}$': block,
+  '^\\d{3}B\\d{3}$': block,
   '^CRZ\\d{3}$': withTail('cruise'),
   '^CVIA(\\d{3})?$': withTail('climbVia'),
   '^DVIA(\\d{3})?$': withTail('descendVia'),

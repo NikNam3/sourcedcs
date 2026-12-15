@@ -116,7 +116,7 @@ export function addOverlayLayers() {
   // The airspace editor's picker highlight (drawing-highlight.js): above the drawings and the outlines, below the tracks.
   registerDrawingHighlightLayer();
 
-  // ── Filed route overlay (from the track panel's FPL section) ───────────
+  // ── The selected strip's route (route-line.js) ───────────────────
   map.addSource('filed-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'filed-route-line', type: 'line', source: 'filed-route',
