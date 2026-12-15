@@ -19,7 +19,6 @@ if (!fs.existsSync(RELEASES_DIR)) fs.mkdirSync(RELEASES_DIR, { recursive: true }
 /* Seed files (data-seed/) fill in only files the data volume lacks; no-op while that dir does not exist. */
 require('./seed').seedDataDir(DATA_DIR, path.join(__dirname, 'data-seed'));
 
-const { loadJSON, saveJSON } = require('./json-file');
 function sanitizeStr(value, maxLen) {
   return String(value || '').trim().slice(0, maxLen);
 }
@@ -103,9 +102,8 @@ const uploadRelease = multer({
 
 module.exports = {
   upload, uploadRelease,
-  DATA_DIR,
-  UPLOADS_DIR, RELEASES_DIR,
-  loadJSON, saveJSON, sanitizeStr, parseCallsign,
+  DATA_DIR, UPLOADS_DIR, RELEASES_DIR,
+  sanitizeStr, parseCallsign,
   VALID_GRADES, ROLE_LABELS,
   ROSTER_CACHE_TTL, EVENTS_SYNC_TTL,
   DISCORD_URL, WIKI_URL, ATO_URL, OLYMPUS_URL, CRCSYNC_URL, GITHUB_URL,

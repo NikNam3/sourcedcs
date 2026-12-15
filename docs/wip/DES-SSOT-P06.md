@@ -3,6 +3,7 @@
 Status: design, 2026-12-09, revised after a builder check and a long-run review. Phase 6 of `docs/wip/DES-SSOT.md`
 (§8), widened in conversation with the maintainer. Decisions marked **(human)** were made by the maintainer on
 2026-12-09. The rest is the designer's call and can be overruled.
+**Step 0 is built** on branch `ssot-p06` (2026-12-15, plan `docs/wip/SSOT-PLAN-P06-S0.md`), not merged or deployed yet.
 
 Read first: DES-SSOT §4 (the rules), ADR 0167 (the SOT), ADR 0169 (records, refusals, `result`), ADR 0170 and
 `sot/src/domains/record-ops.ts` (records keyed by name), `sot/src/changes.ts` (the change pipeline).
@@ -103,6 +104,11 @@ The core step may be folded into step 1's plan; it is listed apart because every
 - Discord side effects stay in the routes, after the module call returns; a module returns what the route needs for
   them (the requests it closed, with their Discord message ids).
 - `store.js` keeps only constants and helpers (`sanitizeStr`, `parseCallsign`, multer); `state` is gone.
+- **What the step changed for users** (the plan's "Calls I made"): `/hero-image` is gone (no page used it), and so is
+  the old squadron-override migration (it ran only on an empty `members.json`); activity scores are no longer written
+  to disk and the backfill script is gone; a failed save answers 500 and changes nothing; a failed registration no
+  longer blocks the request. The pages' "old data" marks come with step 1; claiming a request someone else has claimed
+  is fixed in step 2.
 - **Guard test** `test/no-store-state.test.js`: fails when any file outside `records/` names `store.state`,
   `saveJSON` or a `*_FILE` path.
 - **Route tests first.** Most routes have none (events, applications, squadrons, roster, discord-roles, role order,

@@ -38,30 +38,3 @@ test('sanitizeStr: trims, coerces null/undefined to empty string, truncates to m
   assert.equal(store.sanitizeStr(undefined, 10), '');
   assert.equal(store.sanitizeStr('this is way too long', 4), 'this');
 });
-
-/* ══════════════════════════════════════════════════════════
-   saveJSON / loadJSON — atomic write
-══════════════════════════════════════════════════════════ */
-
-test('saveJSON: round-trips and leaves no temp file behind', () => {
-  const fs = require('fs'), os = require('os'), path = require('path');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'savejson-'));
-  const f = path.join(dir, 'x.json');
-  store.saveJSON(f, { a: 1 });
-  store.saveJSON(f, { a: 2 });
-  assert.deepEqual(store.loadJSON(f, null), { a: 2 });
-  assert.deepEqual(fs.readdirSync(dir), ['x.json']);
-  fs.rmSync(dir, { recursive: true });
-});
-
-test('saveJSON: a failed write keeps the previous file intact and cleans up', () => {
-  const fs = require('fs'), os = require('os'), path = require('path');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'savejson-'));
-  const f = path.join(dir, 'x.json');
-  store.saveJSON(f, { keep: 'me' });
-  const circular = {}; circular.self = circular;
-  assert.throws(() => store.saveJSON(f, circular));
-  assert.deepEqual(store.loadJSON(f, null), { keep: 'me' });
-  assert.deepEqual(fs.readdirSync(dir), ['x.json']);
-  fs.rmSync(dir, { recursive: true });
-});

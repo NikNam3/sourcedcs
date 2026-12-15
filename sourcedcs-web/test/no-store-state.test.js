@@ -10,11 +10,6 @@ const ROOT = path.join(__dirname, '..');
 const SKIP = new Set(['node_modules', 'public', 'test', 'records', 'data', 'json-file.js']);
 const FORBIDDEN = /store\.state|saveJSON|_FILE\b|records\/json-store/;
 
-/* Not moved yet. A task that moves a file takes it out. */
-const PENDING = [
-  'store.js',
-];
-
 function sources(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     if (SKIP.has(entry.name)) return [];
@@ -26,5 +21,5 @@ function sources(dir) {
 
 test('no file outside records/ touches the stored data directly', () => {
   const found = sources(ROOT).filter(f => FORBIDDEN.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-  assert.deepEqual(found.sort(), PENDING);
+  assert.deepEqual(found, []);
 });

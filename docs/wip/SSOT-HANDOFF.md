@@ -167,7 +167,9 @@ Start here when you pick up the single-source-of-truth work. Read:
 - **Step 3, airspace definitions**, with its own short design. crc-sync and the web send changes; the live state
   (ACTIVE/COLD, transits, entries) stays in crc-sync's Board. The web's registry call (`AIRSPACE_SERVICE_TOKEN`,
   `SOURCEDCS_CRCSYNC_URL`) goes, the last app-to-app call.
-- Phase 6 (D14, identity inside sourcedcs-web) is independent and can run any time.
+- **Phase 6, the website's data** (`docs/wip/DES-SSOT-P06.md`) runs beside it. Step 0 (the data modules in
+  `sourcedcs-web/records/`) is built on branch `ssot-p06`; before its deploy, compare it with the running version on a
+  copy of prod's `data/*.json` (`sourcedcs-web/scripts/compare-versions.js`). Next is step 1, identity.
 - **Tactical frequencies** (a mission's comm plan) get their own design when the human asks (deferred in step 2).
 - **ADR numbering continues at 0172.**
 
