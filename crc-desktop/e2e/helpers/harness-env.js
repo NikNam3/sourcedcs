@@ -78,9 +78,7 @@ function syncEnv(stateDir, port) {
     // fill it from E2E_FACILITY_FIXTURES.
     CRCSYNC_STATE_DIR: stateDir,
     CRCSYNC_EFSP_FACILITY_DIR: stateFile(FACILITY_DIR_NAME),
-    // state-paths.js's override short-circuits BOTH the read and the write, so this also escapes the `config/` fallback,
-    // which is what made a "cleared" Board keep coming back during development.
-    CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: stateFile('efsp-board.json'),
+    // state-paths.js's override short-circuits BOTH the read and the write, so these also escape the `config/` fallback.
     CRCSYNC_EFSP_MUTATION_LOG_PATH: stateFile('efsp-mutations.jsonl'),
     CRCSYNC_EFSP_AIRSPACES_PATH: stateFile('efsp-airspaces.json'),
     CRCSYNC_EFSP_STEREO_ROUTES_PATH: stateFile('efsp-stereo-routes.json'),

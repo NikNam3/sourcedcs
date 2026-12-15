@@ -4,7 +4,7 @@
 // Nothing is shown before the answer (H197). Each action answers its ack, for a caller that waits (a popup, the command
 // line). One request button sends once: a second click while the answer is under way does nothing.
 
-import { flightPlaces, flightRecord, optionsAt, relationsOf } from './flight-store.js';
+import { flightHats, flightPlaces, flightRecord, optionsAt, relationsOf } from './flight-store.js';
 import { endName } from './fact-text.js';
 import { refusalWords } from './refusal-words.js';
 import { sayOnStripLine } from './strip-line.js';
@@ -44,13 +44,18 @@ export function factOfWord(id, hat, text) {
 }
 
 /**
- * A typed entry on a strip or a place; its sender shows what comes of it.
+ * A typed entry on a strip or a place; its sender shows what comes of it. When the server names another hat of this
+ * controller as the one that may make it (the tower's strip, the taxi that is Ground's, both worked by one person), it
+ * is made as that hat.
  * @param {object} [seen] versionsNow() of when the controller read it
  * @param {string|null} [relation] the relation kind the word writes, when the server offered it as one
  */
-export function sendTyped(hat, id, text, seen = versionsNow(id), relation = null) {
+export async function sendTyped(hat, id, text, seen = versionsNow(id), relation = null) {
   const fact = factOfWord(id, hat, text);
-  return sendEntry(hat, id, text, (fact ? seen.facts[fact] : seen.relations[relation]) ?? null);
+  const basedOn = (fact ? seen.facts[fact] : seen.relations[relation]) ?? null;
+  const ack = await sendEntry(hat, id, text, basedOn);
+  const by = ack.ok || ack.refusal.code !== 'NOT_WRITER' ? null : ack.refusal.by;
+  return by !== hat && flightHats().includes(by) ? sendEntry(by, id, text, basedOn) : ack;
 }
 
 /** sendTyped(), the outcome on the panel's line. */

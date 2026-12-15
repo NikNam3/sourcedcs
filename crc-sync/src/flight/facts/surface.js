@@ -6,7 +6,7 @@
 //   runwayEnd   the runway end it holds short of, lines up on, is cleared from or to, or was told to continue to;
 //               cleared when it taxis, parks or gets airborne (an airborne flight occupies no runway, so a go-around
 //               ends the CLEARED_TO_LAND that would block LUAW for good: questions.md Q15)
-//   before      CLEARED_FOR_TAKEOFF only: the state cancelTakeoff returns to (HOLDING_SHORT or LUAW); the taxi route
+//   before      CLEARED_FOR_TAKEOFF only: the state cancelTakeoff returns to (LUAW, else HOLDING_SHORT, 3-9-11); the taxi route
 //               and hold-short list are not kept through the takeoff clearance, so a HOLDING_SHORT restored by
 //               cancelTakeoff has none (nothing reads them there; mid review finding 3)
 //   departedFrom the field of the end `airborne` left (a takeoff, a touch-and-go, the world's departure off an end; off
@@ -83,12 +83,15 @@ function luaw(fact, { runwayEnd, intersection = null }) {
   return { state: 'LUAW', values: base({ runwayEnd, intersection }) };
 }
 
-function takeoff(fact, { runwayEnd }) {
+function takeoff(fact, { runwayEnd }, ctx) {
+  // Still taxiing to the runway: every other runway along the route is crossed before the clearance (3-9-10 d).
+  const toCross = fact.state === 'TAXIING' ? fact.values.holdShort.filter(e => !ctx.lookups.runwayEnds(runwayEnd).includes(e)) : [];
+  if (toCross.length > 0) return refuse('BAD_TRANSITION', { detail: `to cross first: ${toCross.join(', ')} (3-9-10 d)` });
   // From LUAW the aircraft is on one runway end: a takeoff clearance names that one (3-9-4, 3-9-10; mid review 2).
   // From HOLDING_SHORT another end of the field can be right; another field is refused by kind() (S11).
   if (fact.state === 'LUAW' && runwayEnd !== fact.values.runwayEnd) return bad(`lined up on ${fact.values.runwayEnd}`);
   const keep = fact.state === 'LUAW' && fact.values.runwayEnd === runwayEnd ? fact.values.intersection : null;
-  return { state: 'CLEARED_FOR_TAKEOFF', values: base({ runwayEnd, intersection: keep, before: fact.state }) };
+  return { state: 'CLEARED_FOR_TAKEOFF', values: base({ runwayEnd, intersection: keep, before: fact.state === 'LUAW' ? 'LUAW' : 'HOLDING_SHORT' }) };
 }
 
 function airborne(fact, args, ctx) {
@@ -132,7 +135,7 @@ const transitions = {
     (fact, { runwayEnd }) => ({ state: 'HOLDING_SHORT', values: base({ runwayEnd, taxiRoute: fact.values.taxiRoute, holdShort: fact.values.holdShort,
       afterLanding: inFromLanding(fact) }) })),
   luaw: kind({ required: ['runwayEnd'], optional: ['intersection'] }, ['HOLDING_SHORT', 'TAXIING'], null, luaw),
-  takeoff: kind({ required: ['runwayEnd'] }, ['HOLDING_SHORT', 'LUAW'], null, takeoff),
+  takeoff: kind({ required: ['runwayEnd'] }, ['TAXIING', 'HOLDING_SHORT', 'LUAW'], null, takeoff),
   cancelTakeoff: kind(FIELD_ONLY, ['CLEARED_FOR_TAKEOFF'], null,
     (fact) => ({ state: fact.values.before, values: base({ runwayEnd: fact.values.runwayEnd, intersection: fact.values.intersection }) })),
   airborne: kind(FIELD_ONLY, ['CLEARED_FOR_TAKEOFF', 'LANDED', 'CLEARED_TO_LAND'], [...GROUND, 'CLEARED_TO_LAND'], airborne),

@@ -1,8 +1,10 @@
 'use strict';
 
 // The `+` popup: a strip made by hand (STATE-MODEL-PLAN-S3 Task 10; H281). A callsign and a type; the rules; on the
-// ground or airborne, as the topology says a strip of that Position starts. The new strip is selected when it arrives.
+// ground or airborne, as the topology says a strip of that Position starts. With several hats that may make one: the
+// selected strip's, else the one the controller signed on at (not one taken over); when neither says, they pick. The new strip is selected when it arrives.
 
+import { getSignedOnPositions } from '../efsp/signed-on-state.js';
 import { mayCreate, startsAirborne } from '../efsp/facility-topology.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { focusCommandLine } from './command-line-view.js';
@@ -29,12 +31,19 @@ function selectAwaited() {
 }
 onEfspChanged('flights', selectAwaited, { order: ORDER.RESOLVE });
 
+/** The hat a new strip is for, or null when the controller has to say. */
+function hatFor(hats) {
+  const at = selectedStrip()?.hat;
+  if (hats.includes(at)) return at;
+  const own = hats.length > 1 ? hats.filter(h => getSignedOnPositions().includes(h)) : hats;
+  return own.length === 1 ? own[0] : null;
+}
+
 /** @param {HTMLElement} anchor */
 export function openNewStrip(anchor) {
   const hats = flightHats().filter(mayCreate);
-  const at = selectedStrip()?.hat;
-  const spec = { hat: hats.includes(at) ? at : hats[0], rules: RULES[0][0] };
-  spec.airborne = startsAirborne(spec.hat);
+  const spec = { hat: hatFor(hats), rules: RULES[0][0] };
+  spec.airborne = spec.hat !== null && startsAirborne(spec.hat);
   const said = element('div', 'strips-refusal');
   const choices = element('div', 'strips-choices');
 
@@ -42,6 +51,7 @@ export function openNewStrip(anchor) {
     const [callsign, type] = field.value.trim().toUpperCase().split(/\s+/);
     if (!callsign) return;
     const { hat, rules, airborne } = spec;
+    if (hat === null) { said.textContent = 'which Position?'; return; }
     const ack = await sendCreate(hat, { callsign, rules, airborne, ...(type ? { aircraft: { type } } : {}) });
     if (!ack.ok) { said.textContent = refusalWords(ack.refusal); return; }
     closePopup();

@@ -93,7 +93,11 @@ test('surface transitions', (t) => factTable(t, surface, [
     { refusal: 'BAD_ARGS', detail: 'lined up on LTAG/05' }],
   ['3-9-10 (holding short of the pavement, the other end may be cleared)', ['HOLDING_SHORT', S({ runwayEnd: E05 })], 'takeoff',
     { runwayEnd: E23 }, ['CLEARED_FOR_TAKEOFF', S({ runwayEnd: E23, before: 'HOLDING_SHORT' })]],
-  ['3-9-10 (not from taxiing)', ['TAXIING', S({ taxiRoute: ['A'] })], 'takeoff', { runwayEnd: E05 }, 'BAD_TRANSITION'],
+  ['3-9-10, 3-9-11 (still taxiing to the runway; cancelled, it holds short)', ['TAXIING', S({ taxiRoute: ['A'], holdShort: [E05] })], 'takeoff',
+    { runwayEnd: E05 }, ['CLEARED_FOR_TAKEOFF', S({ runwayEnd: E05, before: 'HOLDING_SHORT' })]],
+  ['3-9-10 d (a runway on its taxi route is still to be crossed)', ['TAXIING', S({ taxiRoute: ['A'], holdShort: ['LTAN/09', E05] })], 'takeoff',
+    { runwayEnd: E05 }, { refusal: 'BAD_TRANSITION', detail: 'to cross first: LTAN/09 (3-9-10 d)' }],
+  ['3-9-10 (not from parked)', ['PARKED', S()], 'takeoff', { runwayEnd: E05 }, 'BAD_TRANSITION'],
   ['3-9-10; H212 (holding short at one field, cleared from another: no)', ['HOLDING_SHORT', S({ runwayEnd: 'LTAN/09' })], 'takeoff',
     { runwayEnd: E05 }, 'BAD_ARGS', { lookups: fixtureLookups({ fieldOf: (e) => ({ 'LTAG/05': 'LTAG', 'LTAN/09': 'LTAN' }[e] ?? null) }) }],
   // cancelTakeoff

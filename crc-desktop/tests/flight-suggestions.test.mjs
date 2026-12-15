@@ -173,3 +173,17 @@ test('the words are asked for at the selection and after a change of that strip;
   t.mock.timers.tick(150);
   assert.equal(asked().length, 3, 'once, after the last change');
 });
+
+test('an entry another own hat may make goes in as that hat; one that is somebody else\'s is refused', async () => {
+  for (const [hats, want] of [[['LC', 'GC'], ['LC', 'GC']], [['LC'], ['LC']]]) {
+    const p = await stripsPanel(hats, { answering: true, over: { mayCreate: () => true } });
+    const id = p.create(p.me, 'LC', 'DUKE1', { rules: 'VFR', airborne: true });
+    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'L 05', 'surface'));
+    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LND', 'surface'));
+    p.selection.selectStrip(id, 'LC');
+    p.type('PRK'); p.key('Enter');
+    await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(p.sent.filter(m => m.type === 'flight-entry').map(m => m.hat), want);
+    assert.equal(p.text(p.line).includes('GC may'), hats.length === 1);
+  }
+});

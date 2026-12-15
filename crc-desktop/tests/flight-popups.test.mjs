@@ -168,6 +168,26 @@ test('a new strip: on the ground or airborne as the topology says, selected when
   assert.equal(gc.all().find(e => e.className === 'strips-add'), undefined);
 });
 
+test('a new strip of a controller with several hats: the one signed on at; with several of those the controller says', async () => {
+  const p = await stripsPanel(['CD', 'LC', 'GC'], { answering: true, over: { mayCreate: () => true } });
+  const { setSignedOnAt } = await p.g.import('panels/efsp/signed-on-state.js');
+  const open = () => p.all().find(e => e.className === 'strips-add').fire('click');
+  const enter = async (text) => { const f = p.popupField(); f.value = text; f.fire('keydown', { key: 'Enter' }); await tick(); };
+  const made = () => p.sent.filter(x => x.type === 'flight-create').map(m => [m.hat, m.callsign]);
+  setSignedOnAt('INCIRLIK', ['LC']); // it took CD and GC over
+  open(); await enter('DUKE1');
+  assert.deepEqual(made(), [['LC', 'DUKE1']]);
+  setSignedOnAt('INCIRLIK', ['CD', 'LC']);
+  p.selection.clearSelection();
+  open(); await enter('DUKE2');
+  assert.equal(made().length, 1, 'nothing is taken for the controller');
+  assert.match(p.text(p.popup()), /which Position/);
+  p.press('CD'); await enter('DUKE2');
+  assert.deepEqual(made().at(-1), ['CD', 'DUKE2']);
+  open(); await enter('DUKE3');
+  assert.deepEqual(made().at(-1), ['CD', 'DUKE3'], 'the selected strip\'s');
+});
+
 test('a strip dropped on another takes its place; in another section nothing happens', async () => {
   const p = await ready(['CD']);
   const b = p.create(p.me, 'CD', 'COLT21');
