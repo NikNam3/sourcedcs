@@ -108,8 +108,8 @@ Type three letters of what you mean and the list offers the word for it: `mis` f
 | `E 240` | expect 24,000 ft; when is added behind it: `10M` after departure, `@KEMER` or `@1230` |
 | `CRZ 120` | cruise |
 | `PD 100` | at pilot's discretion |
-| `CVIA` | climb via the SID; `CVIA 230` with a top |
-| `DVIA` | descend via the STAR; `DVIA 110` with a bottom |
+| `SID` | climb via the SID; `SID 230` with a top |
+| `STAR` | descend via the STAR; `STAR 110` with a bottom |
 | `VFRC 065` | VFR climb or descent to 6,500 ft |
 | `OTP 085` | VFR-on-top |
 

@@ -57,8 +57,8 @@ const ROWS = [
   ['vertical', 'ASSIGNED', { alt: 240, crossings: [{ fix: 'TARSU', alt: 100, mode: 'AT_OR_ABOVE' }] }, T, '240 100A @TARSU'],
   ['vertical', 'BLOCK', { lo: 50, hi: 70 }, T, '050B070'],
   ['vertical', 'CRUISE', { alt: 90 }, T, 'CRZ 090'],
-  ['vertical', 'CLIMB_VIA', { alt: 240 }, T, 'CVIA 240'],
-  ['vertical', 'DESCEND_VIA', {}, T, 'DVIA'],
+  ['vertical', 'CLIMB_VIA', { alt: 240 }, T, 'SID 240'],
+  ['vertical', 'DESCEND_VIA', {}, T, 'STAR'],
   ['vertical', 'VFR_ON_TOP', { alt: 85 }, T, 'OTP 085'],
   ['vertical', 'VFR_CLIMB_DESCENT', { alt: 100 }, T, 'VFRC 100'],
   ['vertical', 'PILOT_DISCRETION', { alt: 50 }, T, 'PD 050'],
@@ -208,7 +208,7 @@ test('every word the server offers, and every word of the grammar that stands al
   for (const word of alone) assert.ok(wordNote(word), `${word} has no note`);
   for (const [word, want] of [['TO 05', 'cleared for takeoff'], ['240', 'altitude'], ['050B070', 'altitude block'], ['S250+', 'speed'], ['M82', 'Mach number'],
     ['L270', 'turn left heading'], ['#2', 'sequence number'], ['REL @1432', 'released at a time'], ['VOID 1445', 'release void time'], ['X ILS', 'cancel ILS approach'], ['X HFR', 'automatic release'],
-    ['HFR', 'releases required'], ['HFR 10M', 'held for release'], ['120A @KEMER', 'cross a fix at an altitude'], ['C LTAG', 'cleared to'], ['C REL', 'cleared as filed'], ['R KEMER', 'report'], ['DOWNWIND', 'pattern leg'], ['CVIA 240', 'climb via'],
+    ['HFR', 'releases required'], ['HFR 10M', 'held for release'], ['120A @KEMER', 'cross a fix at an altitude'], ['C LTAG', 'cleared to'], ['C REL', 'cleared as filed'], ['R KEMER', 'report'], ['DOWNWIND', 'pattern leg'], ['SID 240', 'climb via'],
     ['E 310', 'expect altitude'], ['C VIA ', 'cleared via a route']]) assert.equal(wordNote(word), want, word);
   assert.equal(wordNote('VIPER11'), '');
   for (const [word, want] of [['L', 'turn left heading'], ['H', 'fly heading'], ['H ', 'hold'], ['R ', 'report'], ['#', 'sequence number']]) assert.equal(wordNote(word, { open: true }), want, word);

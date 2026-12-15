@@ -11,7 +11,7 @@
 // previously issued altitude restrictions, 4-3-2 e note, 4-5-7 note) and keeps `expectAlt` (Q7); speed is another fact
 // and untouched (4-5-7 note: speed restrictions stay). `otp` and `vfrClimb` need the subject's rules fact IFR (a flight
 // whose rules are not shown IFR is refused) and a track proving Class A refuses them (7-1-1; no track, no refusal: Q4 c).
-// A kind given no args that would change nothing (CVIA on a CLIMB_VIA with no top and no crossings) is BAD_TRANSITION
+// A kind given no args that would change nothing (SID on a CLIMB_VIA with no top and no crossings) is BAD_TRANSITION
 // (Q4 a: an argument-free re-entry is not a new instruction).
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
@@ -59,7 +59,7 @@ function altitudeKind(state, { required = [], optional = [], from = null, check 
     const refusal = check ? check(args, ctx) : null;
     if (refusal) return refusal;
     const next = assign(fact, state, args);
-    // Q4 a: an entry with no args that changes nothing (CVIA on CLIMB_VIA, OTP on VFR_ON_TOP) is not a new instruction
+    // Q4 a: an entry with no args that changes nothing (SID on CLIMB_VIA, OTP on VFR_ON_TOP) is not a new instruction
     if (Object.keys(args).length === 0 && next.state === fact.state && sameValues(next.values, fact.values)) {
       return refuse('BAD_TRANSITION', { detail: `already ${state}` });
     }

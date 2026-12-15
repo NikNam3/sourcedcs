@@ -86,12 +86,12 @@ function airWords(f) {
     ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed(...(f.approach ? [`X ${f.approach}`] : []), 'MA'), open('CO ', 'CO X'),
     ...closed(...f.fixes.map(x => f.named(x, 'lateral'))),
     open('H ', f.fixes[0] && `H ${f.fixes[0]} NDE`, 'lateral'), ...closed('RON'),
-    ...closed('DVIA', 'OTP'), open('PD ', 'PD 050'), open('CRZ ', 'CRZ 050'),
+    ...closed('STAR', 'OTP'), open('PD ', 'PD 050'), open('CRZ ', 'CRZ 050'),
     open('S', 'S250'), open('M', 'M80'), ...closed('X S', 'RC', 'X RC', 'X IFR', 'INIT', 'SVFR', 'X SVFR', f.named('ADV', 'frequency'), 'MINFUEL')];
 }
 
 /** What is said on the ground too: the departure's heading and altitude, the handoff, the emergency, the answers. */
-const bothWords = (f) => [...(f.ground ? closed('CVIA') : []), open('E ', 'E 240'), ...closed('RH'), open('H', 'H090'), open('L', 'L090'), open('R', 'R090'),
+const bothWords = (f) => [...(f.ground ? closed('SID') : []), open('E ', 'E 240'), ...closed('RH'), open('H', 'H090'), open('L', 'L090'), open('R', 'R090'),
   ...f.receivers.flatMap(to => closed(f.named(to, 'frequency'), `MON ${to}`, `HO ${to}`)),
   ...closed('CI', 'PU', 'IFR', 'PAN', 'MAYDAY', 'X MINFUEL', 'X PAN', 'X MAYDAY', 'UN', 'SB')];
 

@@ -25,7 +25,7 @@ const NOTES = {
   T: 'taxi', HS: 'hold short', W: 'line up and wait', TO: 'cleared for takeoff', 'X TO': 'cancel takeoff clearance', AB: 'airborne',
   L: 'cleared to land', TG: 'cleared touch-and-go', SG: 'cleared stop-and-go', LA: 'cleared low approach', OPT: 'cleared for the option',
   CONT: 'continue', LND: 'landed', PRK: 'parked',
-  CRZ: 'cruise', CVIA: 'climb via', DVIA: 'descend via', OTP: 'VFR-on-top', VFRC: 'VFR climb or descent', PD: 'pilot\'s discretion',
+  CRZ: 'cruise', SID: 'climb via', STAR: 'descend via', OTP: 'VFR-on-top', VFRC: 'VFR climb or descent', PD: 'pilot\'s discretion',
   FF: 'flight following', CLC: 'class C service', CLB: 'class B service', ROS: 'remain outside and stand by',
   ...each(['X FF', 'X CLC', 'X CLB'], () => 'radar service terminated, VFR'),
   PO: 'point out', MARSA: 'MARSA with', 'X MARSA': 'MARSA terminated', FORM: 'formation with', 'X FORM': 'split the formation',

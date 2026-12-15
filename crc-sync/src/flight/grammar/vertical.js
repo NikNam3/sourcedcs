@@ -4,7 +4,7 @@
 //   120               maintain            120B150    block
 //   120[A|B] @<FIX>   restrict: cross the fix at, at or above (A), at or below (B) it (local)
 //   CRZ 090           cruise              PD 050     pd (TBL 2-3-11 PD)
-//   CVIA [230]        climbVia            DVIA [110] descendVia
+//   SID [230]         climbVia            STAR [110] descendVia (local: CVIA read like `C VIA`, a route)
 //   OTP [085]         otp (TBL 2-3-12 OTP)           VFRC 100  vfrClimb (local)
 //   E 350 [@<FIX>|@<hhmm>|<n>M]   expect (local; <n>M = n minutes after departure, 4-3-2 e 3)
 // An @ word is resolved here (time.js atWord).
@@ -70,8 +70,8 @@ module.exports = grammarOf('vertical', {
   '^\\d{3}[AB]?$': altitude,
   '^\\d{3}B\\d{3}$': block,
   '^CRZ$': withAlt('cruise', { needed: true }),
-  '^CVIA$': withAlt('climbVia', { needed: false }),
-  '^DVIA$': withAlt('descendVia', { needed: false }),
+  '^SID$': withAlt('climbVia', { needed: false }),
+  '^STAR$': withAlt('descendVia', { needed: false }),
   '^OTP$': withAlt('otp', { needed: false }),
   '^VFRC$': withAlt('vfrClimb', { needed: true }),
   '^PD$': withAlt('pd', { needed: true }),
