@@ -625,10 +625,13 @@
    "facilityOfPosition",
    "hasTopology",
    "isDerivedFacility",
+   "mayCreate",
    "positionsOf",
    "positionsWithRole",
    "roleOf",
-   "setFacilityTopology"
+   "sectionsOf",
+   "setFacilityTopology",
+   "startsAirborne"
   ],
   "panels/efsp/frequency-add-line.js": [
    "SFA_TARGET",
@@ -725,6 +728,96 @@
    "resyncPositionOf",
    "storeCursorName",
    "storeFrameGap"
+  ],
+  "panels/flight/element.js": [
+   "element"
+  ],
+  "panels/flight/fact-text.js": [
+   "endName",
+   "factText",
+   "instructionText",
+   "onGround",
+   "previousText",
+   "proposedText",
+   "routeText",
+   "routeWords",
+   "zulu"
+  ],
+  "panels/flight/flight-messages.js": [],
+  "panels/flight/flight-store.js": [
+   "applyFlightDelta",
+   "applyFlightSnapshot",
+   "clearFlights",
+   "flightByTrack",
+   "flightHats",
+   "flightPlaces",
+   "flightPosition",
+   "flightRecord",
+   "flightRecords",
+   "itemsOf",
+   "openRequestsFor",
+   "optionsAt",
+   "relationsOf",
+   "sectionAt",
+   "viewMarksAt"
+  ],
+  "panels/flight/flight-ws.js": [
+   "askWords",
+   "requestFlightResync",
+   "sendAnswer",
+   "sendBind",
+   "sendCreate",
+   "sendEnd",
+   "sendEntry",
+   "sendUndo",
+   "sendView",
+   "settleFlightAnswer"
+  ],
+  "panels/flight/head-view.js": [
+   "renderHead",
+   "runwayEnds",
+   "writersOf"
+  ],
+  "panels/flight/refusal-words.js": [
+   "refusalWords"
+  ],
+  "panels/flight/section-view.js": [
+   "createSectionView"
+  ],
+  "panels/flight/selection.js": [
+   "clearSelection",
+   "selectStrip",
+   "selectedStrip"
+  ],
+  "panels/flight/strip-actions.js": [
+   "checkIn",
+   "grantRequest",
+   "showOutcome"
+  ],
+  "panels/flight/strip-line.js": [
+   "sayOnStripLine",
+   "stripLine"
+  ],
+  "panels/flight/strip-marks.js": [
+   "fieldTone",
+   "marksOf",
+   "requestButton",
+   "runwayChip",
+   "sentHere",
+   "triggerText"
+  ],
+  "panels/flight/strip-model.js": [
+   "stripModel"
+  ],
+  "panels/flight/strip-rows.js": [
+   "stripRows"
+  ],
+  "panels/flight/strip-view.js": [
+   "stripElement"
+  ],
+  "panels/flight/strips-panel.js": [
+   "initStripsPanel",
+   "shownRows"
   ],
   "panels/los-panel.js": [
    "_setShowLosProfileForTest",

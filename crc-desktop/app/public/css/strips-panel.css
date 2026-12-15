@@ -1,0 +1,75 @@
+/* The STRIPS panel (STATE-MODEL-PLAN-S3 Task 8; the approved mockup). Tokens: efsp-panel.css. Dark cockpit: grey is
+   normal, amber waits or is missing, red an emergency; the one blue filled button is a request addressed to this hat.
+   Nothing here scrolls sideways: a strip's fields wrap, whatever the panel's width. */
+#strips-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0e1114;
+  color: var(--efsp-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+#strips-panel.dock-unmounted { display: none; }
+#strips-panel button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left;
+}
+#strips-panel button:focus-visible { outline: 1px solid #6fb3ff; outline-offset: 1px; }
+
+/* ── header ── */
+.strips-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+  padding: 5px 8px; background: var(--efsp-tab); border-bottom: 1px solid var(--efsp-line);
+}
+.strips-hats { font-weight: 700; }
+#strips-panel .strips-runway { padding: 1px 6px; color: var(--efsp-muted); white-space: nowrap; }
+#strips-panel button.strips-runway:hover { background: var(--efsp-strip-2); }
+#strips-panel .strips-runway.attn { color: var(--efsp-attn); }
+#strips-panel .strips-add { margin-left: auto; padding: 0 8px; font-size: 16px; line-height: 20px; color: var(--efsp-muted); }
+#strips-panel .strips-add:hover { color: #fff; }
+
+/* ── list ── */
+.strips-list { flex: 1; min-height: 0; overflow: hidden auto; padding: 2px 6px 20px; }
+.strips-section {
+  margin-bottom: 3px; padding: 8px 2px 3px; border-bottom: 1px solid var(--efsp-line);
+  color: #7c8893; font-size: 11px;
+}
+.strip { display: flex; margin: 2px 0; background: var(--efsp-strip); border: 1px solid #2a3038; cursor: default; }
+.strip:hover { border-color: var(--efsp-line-2); }
+.strip[data-selected="true"] { outline: 2px solid var(--efsp-go); outline-offset: -1px; }
+.strip.is-dimmed { opacity: 0.42; }
+.strip-bar { flex: none; width: 5px; border-right: 1px solid var(--efsp-line-2); }
+.strip-bar.is-mine { background: var(--efsp-text); border-right: 0; }
+
+.strip-tab {
+  flex: none; width: 112px; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  padding: 4px 6px; background: var(--efsp-tab); border-right: 1px solid var(--efsp-line);
+}
+.strip-tab b { font-size: 14px; overflow-wrap: anywhere; }
+.strip-tab span { color: var(--efsp-muted); font-size: 11px; overflow-wrap: anywhere; }
+
+.strip-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 1px 12px; padding: 4px 8px; }
+#strips-panel .strip-field { min-height: 19px; max-width: 100%; padding: 0 2px; border-radius: 2px; overflow-wrap: anywhere; }
+#strips-panel button.strip-field:hover { background: #2c3540; }
+#strips-panel .strip-field.is-empty { color: #7c8893; font-size: 11px; line-height: 19px; }
+#strips-panel .strip-field.is-filed { color: #7c8893; }
+#strips-panel .strip-field.attn { color: var(--efsp-attn); }
+.strip-old { margin-right: 5px; color: #7c8893; font-size: 11px; }
+#strips-panel .strip-route { flex: 1 1 100%; color: #b4c0ca; }
+.strip-route b { margin-right: 8px; color: #fff; }
+.strip-mark { max-width: 100%; color: var(--efsp-muted); font-size: 12px; line-height: 19px; overflow-wrap: anywhere; }
+.strip-mark.attn { color: var(--efsp-attn); }
+.strip-mark.bad { color: var(--efsp-danger); font-weight: 700; }
+.strip-remarks { color: #b4c0ca; }
+
+.strip-act { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 4px 0; }
+#strips-panel .strip-request { padding: 2px 9px; background: var(--efsp-go); color: #fff; font-weight: 700; text-align: center; white-space: nowrap; }
+#strips-panel .strip-request:hover { background: #5a8fd4; }
+#strips-panel .strip-checkin { padding: 1px 8px; border: 1px solid var(--efsp-line-2); text-align: center; }
+#strips-panel .strip-checkin:hover { border-color: #6fb3ff; }
+#strips-panel .strip-menu { flex: none; width: 24px; color: #7c8893; text-align: center; }
+#strips-panel .strip-menu:hover { color: #fff; }
+
+/* ── the line that says why an entry was not taken ── */
+.strips-line { min-height: 22px; padding: 2px 8px; background: #161b20; border-top: 1px solid var(--efsp-line); color: var(--efsp-bad); font-size: 12px; overflow-wrap: anywhere; }

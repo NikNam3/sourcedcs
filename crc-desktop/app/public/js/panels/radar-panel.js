@@ -163,6 +163,7 @@ export function renderCoverageList() {
 function panelControlRows() {
   return [
     { id: 'settings', label: PANEL_TITLES.settings },
+    { id: 'strips',   label: PANEL_TITLES.strips },
     { id: 'airport',  label: PANEL_TITLES.airport },
     { id: 'radio2',   label: PANEL_TITLES.radio2 },
     { id: 'airspace', label: PANEL_TITLES.airspace },

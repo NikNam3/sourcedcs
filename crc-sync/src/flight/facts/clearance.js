@@ -40,9 +40,18 @@ const RELEASES = ['REL', 'HFR'];
 
 const notFrom = (fact, states, kind) => (states.includes(fact.state) ? null : refuse('BAD_TRANSITION', { detail: `${kind} from ${fact.state}` }));
 
-/** The departure field (world-reads.js, over the world the transition sees) is towered (Q13: null means untowered). */
+/** The one field the clearing Position works, or null when it works none or several. */
+function hatsField(ctx) {
+  const fields = ctx.hat ? ctx.lookups.fieldsOf(ctx.hat) : [];
+  return fields.length === 1 ? fields[0] : null;
+}
+
+/**
+ * The departure field is towered (Q13: not known means untowered): world-reads.js's, over the world the transition sees,
+ * else, for a strip made by hand without a plan, the one field the clearing Position works.
+ */
 function towered(ctx) {
-  const field = departureFieldOf(ctx.world, ctx.subjectId, ctx.lookups);
+  const field = departureFieldOf(ctx.world, ctx.subjectId, ctx.lookups) ?? hatsField(ctx);
   return field !== null && field !== undefined && ctx.lookups.towered(field) === true;
 }
 

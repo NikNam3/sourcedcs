@@ -38,6 +38,9 @@ const MODULES = {
   mapSetup: '/js/map-setup.js', // crc.mapSetup.basemapState (U-GLYPHS basemap fallback)
   trackPanel: '/js/panels/track-panel.js', // crc.trackPanel.showTrackPanel
   magnetic: '/js/magnetic.js', // crc.magnetic.applyTheaterFacts
+  flights: '/js/panels/flight/flight-store.js', // crc.flights.flightRecords
+  flightWs: '/js/panels/flight/flight-ws.js', // crc.flightWs.sendCreate, sendEntry
+  selection: '/js/panels/flight/selection.js', // crc.selection.selectedStrip
   topology: '/js/panels/efsp/facility-topology.js', // crc.topology.allFacilityIds
 };
 

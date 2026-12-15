@@ -59,6 +59,12 @@ function makeElement(tag) {
         next.parentNode = this.parentNode;
       }
     },
+    /** Runs the listeners of `type` on this element and then on its parents, as a real event bubbles. */
+    fire(type, event = {}) {
+      const e = { target: this, key: undefined, preventDefault() {}, stopPropagation() { this._stopped = true; }, ...event };
+      for (let n = this; n && !e._stopped; n = n.parentNode) for (const fn of n._listeners[type] || []) fn(e);
+      return e;
+    },
     closest() { return null; },
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
     removeEventListener() {},

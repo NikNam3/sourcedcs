@@ -67,7 +67,7 @@ test('row 33: a clearance puts its route on the lateral fact, so DCT trims it (H
   assert.deepEqual(route(clear({ asFiled: true }, old, engineCtx(filed({ route: 'TARSU XXXXX' }))).world), ['KEMER'],
     'a fix the map does not know never refuses a clearance as filed');
   assert.deepEqual(route(clear({ asFiled: true }, old, engineCtx(filed({ route: null }))).world), ['KEMER']);
-  assert.deepEqual(route(clear({ asFiled: true, release: 'REL' }, old, engineCtx()).world), ['KEMER'], 'no plan');
+  assert.deepEqual(route(clear({ asFiled: true }, old, engineCtx()).world), ['KEMER'], 'no plan');
 
   const undone = undoStep(asFiled.world, asFiled.item, 'CD', ctx);
   assert.equal(undone.world.flights.f1.facts.clearance.state, 'NONE');

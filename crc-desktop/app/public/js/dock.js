@@ -6,6 +6,7 @@ import { initTrackPanel } from './panels/track-panel.js';
 import { initAprtPanel } from './panels/aprt-panel.js';
 import { initAirspacePanel } from './panels/efsp/airspace-panel.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
+import { initStripsPanel } from './panels/flight/strips-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
 import { map } from './map-handle.js';
@@ -48,6 +49,7 @@ const PANEL_COMPONENTS = {
   airport:     () => mountExistingPanel('aprt-panel', initAprtPanel),
   radars:      () => mountExistingPanel('radars-panel', initRadarPanel),
   radio2:      () => mountExistingPanel('radio-panel', initRadioPanel),
+  strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
   airspace:    () => mountExistingPanel('airspace-panel', initAirspacePanel),
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
 };
@@ -201,6 +203,7 @@ const PANEL_SIDE = {
   track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left',
   settings: 'right',
   radio2: 'bottom',
+  strips: 'strips',   // its own column: its width is never the left cluster's
 };
 
 // Track Info's reopen path: clicking a track on the map (showTrackPanel, in
@@ -271,8 +274,15 @@ function toggleOrFocusPanel(id, addOptionsFn) {
 // space until the user actually asks for one. Airport is additionally
 // driven by radar coverage (see notifyCoverageChanged) — Settings/Squawk C/S
 // have no radar tie and are purely manual. Future dockable panels (the new
-// flight strips, PAR scope, marshal stack, LSO, chat) register here too.
+// PAR scope, marshal stack, LSO, chat) register here too.
 const DOCKABLE_PANELS = {
+  // The flight strips (STATE-MODEL-PLAN-S3 Task 8): a column of its own beside the map, never a tab of the left cluster,
+  // so the strips stay in view whatever else is open. 480 is the first-ever-launch width.
+  strips: () => withRememberedPlacement('strips', {
+    id: 'strips', component: 'strips', title: PANEL_TITLES.strips,
+    position: { referencePanel: 'map', direction: 'left' },
+    initialWidth: 480,
+  }, true),
   // Always a fresh split off map (nothing else ever anchors to its own
   // right side) — safe to unconditionally size from memory, see
   // withRememberedPlacement's `allowGridSize` comment below.
@@ -389,7 +399,7 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
 // reopened.
 const PANEL_FLOAT_KEY = 'crc-desktop-panel-float';
 const SIDE_SIZE_KEY = 'crc-desktop-side-size';
-const PLACEMENT_TRACKED_IDS = ['track', 'radars', 'settings', 'airport', 'calls', 'radio2'];
+const PLACEMENT_TRACKED_IDS = ['track', 'radars', 'settings', 'airport', 'calls', 'radio2', 'strips'];
 
 function _loadJSON(key) {
   try {

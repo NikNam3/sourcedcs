@@ -114,6 +114,25 @@ export function marksOf(record, hat, { requests, relations, nameOf }) {
   ].filter(Boolean);
 }
 
+/** A field that waits: held for release, or the void time passed. */
+export const fieldTone = (fact, record) => (fact === 'clearance' && ['HOLD_FOR_RELEASE', 'VOID_PASSED'].includes(record.facts.clearance.state) ? 'attn' : '');
+
+/** The flight was sent to this hat's frequency and has not called in yet. */
+export const sentHere = (record, hat) => record.facts.frequency.state === 'SENT' && record.facts.frequency.values.position === hat;
+
+const RUNWAY = { CLOSED: 'CLSD', SUSPENDED_WORKS: 'WORKS', SUSPENDED_INSPECTION: 'INSP' };
+
+/**
+ * A runway end's chip in the panel's header.
+ * @param {object} end the runway-end place  @param {object|null} runway the runway it belongs to  @param {string} name
+ * @returns {{ text: string, tone: ''|'attn' }} amber when a departure needs a release or the runway is not open
+ */
+export function runwayChip(end, runway, name) {
+  const held = end.facts.releaseSwitch?.state === 'REQUIRED' ? 'REL RQD' : '';
+  const status = RUNWAY[runway?.facts.runwayStatus?.state] ?? '';
+  return { text: [name, held, status].filter(Boolean).join(' '), tone: held || status ? 'attn' : '' };
+}
+
 /** The blue button of a request addressed to this hat: who asks for what, in a word. */
 export function requestButton(r) {
   if (r.fact === 'control') {

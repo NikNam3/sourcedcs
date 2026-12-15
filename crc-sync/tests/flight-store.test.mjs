@@ -199,7 +199,7 @@ test('the beacon allocator follows the world (questions.md Q35; ADR 0175 §7)', 
   const g = ok(store, create('CD', 'VFR1', { rules: 'VFR', beacon: '1200' })).cause.subjectId;
   assert.equal(kit.codeAllocator.holderOf('4123'), f);
   assert.equal(kit.codeAllocator.holderOf('1200'), null, 'a shared code is nobody\'s');
-  ok(store, entry(store, 'CD', f, 'clearance', 'clear', { asFiled: true, code: '4567', release: 'REL' }));
+  ok(store, entry(store, 'CD', f, 'clearance', 'clear', { asFiled: true, code: '4567' }));
   assert.deepStrictEqual([kit.codeAllocator.holderOf('4567'), kit.codeAllocator.holderOf('4123')], [f, null]);
   ok(store, { source: 'controller', hat: 'CD', sessionHats: ['CD'], end: { subjectId: f, reason: 'DROPPED' } });
   assert.equal(kit.codeAllocator.holderOf('4567'), null);

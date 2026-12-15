@@ -32,6 +32,9 @@ function parked(...flights) {
 }
 const FROM_LTAG = { filedPlan: () => ({ departure: 'LTAG', destination: null }) };
 const TOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookups(FROM_LTAG) };
+// BY_HAND: no plan, so no departure field, cleared by a Position that works one towered field, or two.
+const BY_HAND = { subjectId: 'F1', world: parked(['F1']), hat: 'CD', lookups: fixtureLookups({ filedPlan: () => null }) };
+const BY_HAND_OF_TWO = { ...BY_HAND, lookups: fixtureLookups({ filedPlan: () => null, fieldsOf: () => ['LTAG', 'LTAN'] }) };
 const UNTOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookups({ ...FROM_LTAG, towered: () => false }) };
 /** A world holding F1 with a surface fact in `state`; a ctx at `now`. */
 const onSurface = (state, now, track = null) => {
@@ -71,6 +74,9 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
     ['4-3-4 (untowered: the release is never silent)', ['NONE', NONE], 'clear', { asFiled: true }, 'RELEASE_NOT_STATED', UNTOWERED],
     ['4-3-4; questions.md Q13 (no departure field: treated as untowered)', ['NONE', NONE], 'clear', { asFiled: true },
       'RELEASE_NOT_STATED'],
+    ['4-3-4; STATE-MODEL-PLAN-S3 T8 (no plan: the one field the clearing Position works)', ['NONE', NONE], 'clear', { route: ['TARSU'] },
+      ['CLEARED', { route: ['TARSU'], release: null }], BY_HAND],
+    ['4-3-4 (no plan and two fields: not known which)', ['NONE', NONE], 'clear', { route: ['TARSU'] }, 'RELEASE_NOT_STATED', BY_HAND_OF_TWO],
     ['4-3-4 (a void time alone is no release)', ['NONE', NONE], 'clear', { asFiled: true, voidAt: 9000 }, 'RELEASE_NOT_STATED',
       UNTOWERED],
     ['4-3-4 a; questions.md Q11', ['NONE', NONE], 'clear', { asFiled: true, release: 'REL', voidAt: 9000 },

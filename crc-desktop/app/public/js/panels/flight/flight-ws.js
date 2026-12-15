@@ -38,7 +38,7 @@ export function sendEntry(hat, subjectId, text, basedOnVersion) {
   return request('flight-entry', hat, { subjectId, text, ...(basedOnVersion === null ? {} : { basedOnVersion }) });
 }
 
-/** @param {string} answer the request's `grant`, `refuse` or `withdraw` */
+/** @param {string} answer the request's `grant`, `grantWithRestrictions`, `standBy`, `unable` or `withdraw` */
 export function sendAnswer(hat, requestId, answer, args) {
   return request('flight-answer', hat, { requestId, answer, ...(args ? { args } : {}) });
 }

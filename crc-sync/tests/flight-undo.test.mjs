@@ -186,12 +186,12 @@ test('undo that would bind a code another ACTIVE flight holds now is UNDO_SUPERS
   assert.deepStrictEqual(undoStep(dropped.world, dropped.item, 'CD', engineCtx()).world.flights.f1.life, { state: 'ACTIVE' });
   // a re-clear from 4567 to 5123, then 4567 given to f2: the undo would hand f1 4567 back
   const ctx = engineCtx();
-  const again = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '5123', release: 'REL' }), ctx);
+  const again = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '5123' }), ctx);
   const back = undoRefused(f2Takes4567(again.world), again.item, 'CD', ctx, 'UNDO_SUPERSEDED');
   assert.match(back.detail, /^CSF2 holds 4567 now/);
   // the flight's own code is not another's: a re-clear that kept the code undoes
   const ownCtx = engineCtx();
-  const kept = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'HFR' }), ownCtx);
+  const kept = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567' }), ownCtx);
   factIs(undoStep(kept.world, kept.item, 'CD', ownCtx).world, 'f1', 'clearance', 'CLEARED', { code: '4567', release: 'REL' });
 });
 
@@ -200,7 +200,7 @@ test('R3a I1 (a): undo of an item that sent a plan status to the SOT is UNDO_SUP
   // the first IFR clearance activated plan 17 and the outbox sent `active`: the SOT has no way back to `submitted`
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: filed });
-  const clear = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'REL' }), ctx);
+  const clear = step(w0, entry(w0, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567' }), ctx);
   factIs(clear.world, 'f1', 'plan', 'ACTIVE', { planRef: 'dd1801/17' });
   const got = undoRefused(clear.world, clear.item, 'CD', ctx, 'UNDO_SUPERSEDED');
   assert.equal(got.detail, 'plan dd1801/17 is active at the SOT');
@@ -216,6 +216,6 @@ test('R3a I1 (a): undo of an item that sent a plan status to the SOT is UNDO_SUP
   assert.deepStrictEqual(undoStep(dropFiled.world, dropFiled.item, 'CD', fctx).world.flights.f1.life, { state: 'ACTIVE' });
   const nctx = engineCtx();
   const wn = engineWorld({ f1: { control: ['HELD', { holder: 'CD' }] } });
-  const noRef = step(wn, entry(wn, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567', release: 'REL' }), nctx);
+  const noRef = step(wn, entry(wn, 'CD', 'f1', 'clearance', 'clear', { asFiled: true, code: '4567' }), nctx);
   factIs(undoStep(noRef.world, noRef.item, 'CD', nctx).world, 'f1', 'plan', 'NONE', { planRef: null, arrivalAt: null });
 });

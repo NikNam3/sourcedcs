@@ -1,0 +1,43 @@
+'use strict';
+
+// The panel's header (STATE-MODEL-PLAN-S3 Task 8): the Positions the server covers with this session, the runway ends of
+// their Facilities, and `+` where one of them may make a strip. A runway end is amber when a departure off it needs a
+// release or its runway is not open; it is a button where one of the hats may change either.
+
+import { mayCreate } from '../efsp/facility-topology.js';
+import { element } from './element.js';
+import { endName } from './fact-text.js';
+import { flightHats, flightPlaces, optionsAt } from './flight-store.js';
+import { runwayChip } from './strip-marks.js';
+
+/** The runway ends shown, each with the runway it is one end of. */
+export function runwayEnds() {
+  const places = flightPlaces();
+  const runways = places.filter(p => p.placeKind === 'runway');
+  const ends = places.filter(p => p.placeKind === 'runwayEnd');
+  const several = new Set(ends.map(e => e.id.split('/')[0])).size > 1;
+  return ends.map(end => ({ end, runway: runways.find(r => r.values.ends.includes(end.id)) ?? null, name: several ? end.id.replace('/', ' ') : endName(end.id) }));
+}
+
+/** The hats of this session that may change something on this place. */
+export function writersOf(placeId, hats) {
+  return hats.filter(hat => Object.values(optionsAt(placeId, hat) ?? {}).some(o => o.writable === true));
+}
+
+/** @param {HTMLElement} head @param {{ runway: (end, runway, anchor) => void, add: (anchor) => void }} on */
+export function renderHead(head, on) {
+  const hats = flightHats();
+  const chips = runwayEnds().map(({ end, runway, name }) => {
+    const { text, tone } = runwayChip(end, runway, name);
+    const writable = [end, runway].some(p => p && writersOf(p.id, hats).length > 0);
+    const chip = element(writable ? 'button' : 'span', ['strips-runway', tone].filter(Boolean).join(' '), text, `runway ${name}`);
+    chip.dataset.runwayEnd = end.id;
+    if (writable) chip.addEventListener('click', () => on.runway(end, runway, chip));
+    return chip;
+  });
+  head.replaceChildren(element('span', 'strips-hats', hats.join(' ')), ...chips);
+  if (!hats.some(mayCreate)) return;
+  const add = element('button', 'strips-add', '+', 'new strip');
+  add.addEventListener('click', () => on.add(add));
+  head.append(add);
+}

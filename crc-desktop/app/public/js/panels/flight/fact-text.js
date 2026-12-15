@@ -107,6 +107,17 @@ const TEXT = {
 /** @returns {string} the fact as strip text, '' when there is nothing to say */
 export function factText(fact, record) { return TEXT[fact]?.(record.facts[fact]) ?? ''; }
 
+const ON_GROUND = ['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED'];
+
+/** On the ground: which of the fields a strip has room for (the clearance, or the speed). */
+export const onGround = (record) => ON_GROUND.includes(record.facts.surface.state);
+
+/** The filed departure time while the flight has not moved, `P1430`. */
+export function proposedText(record) {
+  const at = record.filed?.eobtMission;
+  return at && record.facts.surface.state === 'PARKED' ? `P${zulu(at)}` : '';
+}
+
 /** What was said last about where to go, in front of the route. */
 export function instructionText(record) { return lateralText(record.facts.lateral); }
 

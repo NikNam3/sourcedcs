@@ -17,9 +17,10 @@ const LSO = Object.freeze({ from: 'CD', outside: 'LSO', flow: 'outbound' });
 /**
  * A store, a feed and a fake picture. A track is `{ id, code, airborne, gs (kt), runway (the end onRunway answers),
  * category }`; the fake view is the track as the machines read it, and the lookups' `track(id)` reads it through the
- * flight's binding as the real lookups do. `outside: true` adds the route CD → outside LSO (released at once).
+ * flight's binding as the real lookups do. `outside: true` adds the route CD → outside LSO (released at once);
+ * `untowered: true` takes the tower away from every field (void times are for those, 4-3-4 f).
  */
-function feedKit({ outside = false } = {}) {
+function feedKit({ outside = false, untowered = false } = {}) {
   const kit = storeKit();
   const tracks = new Map();
   const views = new Map();
@@ -33,7 +34,7 @@ function feedKit({ outside = false } = {}) {
     forget: (id) => { forgotten.push(id); views.delete(String(id)); },
   };
   const routes = (from) => [...INCIRLIK_ROUTES, ...(outside ? [LSO] : [])].filter(r => r.from === from).map(r => structuredClone(r));
-  const lookupsFor = (world) => fixtureLookups({ staffed: (p) => kit.staffed.has(p), routes,
+  const lookupsFor = (world) => fixtureLookups({ staffed: (p) => kit.staffed.has(p), routes, ...(untowered ? { towered: () => false } : {}),
     track: (id) => { const t = world.flights[id]?.bindings?.track; return t === undefined ? null : trackView.viewOf(t); } });
   const store = kit.make({ lookupsFor });
   const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, clock: { now: () => kit.t.now },
@@ -63,7 +64,7 @@ test('binds by code (S5; Q35: the bound code; a ground vehicle is no candidate)'
   // the clearance's code binds, not the beacon (Q35): re-cleared to 0101 and still squawking 4321, T1 keeps the flight
   // (the binding follows its track); once another track, and only it, squawks 0101, the code found the aircraft
   const id = k.fl('VIPER11').id;
-  ok(k.store, entry(k.store, 'CD', id, 'clearance', 'clear', { asFiled: true, code: '0101', release: 'REL' }));
+  ok(k.store, entry(k.store, 'CD', id, 'clearance', 'clear', { asFiled: true, code: '0101' }));
   k.feed.tick();
   assert.equal(k.fl('VIPER11').bindings.track, 'T1');
   k.put('T3', { code: '0101' });
@@ -260,7 +261,7 @@ test('contact lost and regained (5-3-7 b; local re-correlation)', () => {
 });
 
 test('void passed on the ground (4-3-4 f note), and not before the void time or once airborne', () => {
-  const k = feedKit();
+  const k = feedKit({ untowered: true });
   const voidAt = k.kit.t.now + 60000;
   for (const [cs, airborne] of [['VIPER11', false], ['VIPER12', true]]) {
     ok(k.store, create('CD', cs, { airborne }));

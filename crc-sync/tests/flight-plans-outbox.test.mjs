@@ -59,7 +59,7 @@ test('a FILED plan ending DROPPED sends nothing; nor does a flight without a pla
   const { store, b, sends } = posted();
   ok(store, drop('OPS', b));
   const hand = ok(store, { source: 'controller', hat: 'CD', sessionHats: ['CD'], create: { callsign: 'COLT9', rules: 'VFR', airborne: false } });
-  ok(store, entry(store, 'CD', hand.cause.subjectId, 'clearance', 'clear', { asFiled: true, release: 'REL' }));
+  ok(store, entry(store, 'CD', hand.cause.subjectId, 'clearance', 'clear', { asFiled: true }));
   await flush();
   assert.deepStrictEqual(sends, []);
 });

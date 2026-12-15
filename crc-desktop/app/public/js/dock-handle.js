@@ -19,6 +19,7 @@ export const PANEL_TITLES = {
   track:    'TRACK INFO',
   radars:   'PANELS',
   settings: 'SETTINGS',
+  strips:   'STRIPS',
   airport:  'AIRPORT',
   radio2:   'RADIO',          // the radio (ADR 0158); id `radio2` kept for saved layouts, `radio` was the Python bridge's (ADR 0173)
   airspace: 'AIRSPACE',

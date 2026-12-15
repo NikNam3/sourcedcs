@@ -94,8 +94,7 @@ export function getAckedPositions(facilityId) { return [...(_ackedByFacility[fac
 
 let _noticeListener = null;
 /**
- * The one visible line a sign-on notice is shown on registers here. The Strip panel's combination line was that line;
- * until stage 3's client registers one, a notice is only logged.
+ * The one visible line a sign-on notice is shown on registers here (the STRIPS panel's, panels/flight/strips-panel.js).
  */
 export function setSignOnNoticeListener(fn) { _noticeListener = fn; }
 function _notice(text) {
