@@ -94,7 +94,7 @@ test('on an empty line the arrows move the selection, Ctrl+Z undoes, Esc lets go
 
 test('Tab and the arrows move through the chips; Enter takes one, an open one goes into the line', async () => {
   const p = await ready(['CD']);
-  p.type('S');
+  p.type('M');
   assert.ok(p.chips().length > 1, p.chips().join());
   p.key('Tab');
   const first = p.chipOn();
