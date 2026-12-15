@@ -11,6 +11,9 @@
 //                takes `field` from entryField or hatField: it must be one of the hat's fields (else BAD_ARGS "not
 //                your field") and must not contradict the field the flight is on (as entryField reads it, Q4 rule 3:
 //                BAD_ARGS); it wins over the hat's field. LUAW's `@<intersection>` is words[2], never words[1].
+//   ownEnd       the one runway end the flight is already bound to: its `surface.runwayEnd`, else its approach's, else
+//                the single end it holds short of on its taxi; a kind with a runway token takes it when none is typed
+//                (`withOwnEnd`; STATE-MODEL-PLAN-S3 Task 2). Two or none: the word stays missing
 // A CHOOSE is answerable by typing (Q5): a field kind's candidates are field words (`@LTAG`, `@LTAN`), a bare runway
 // token's the whole ids (`LTAG/05`, `LTAN/05`; ruling (lane A): a kind with a runway token takes no `@field`).
 // A grammar never refuses on authority (ruling M10, H221; final review 1 #4): with no field a kind that only carries
@@ -79,6 +82,26 @@ function entryField(ctx, spell = asFieldWord) {
   return ownField(ctx) || hatField(ctx, spell);
 }
 
+/** @returns {string|null} the runway end the subject is bound to (see the head of this file) */
+function ownEnd(ctx) {
+  const surface = subjectFact(ctx, 'surface')?.values ?? {};
+  if (typeof surface.runwayEnd === 'string') return surface.runwayEnd;
+  const approach = subjectFact(ctx, 'lateral')?.values?.approach;
+  if (approach && typeof approach.runwayEnd === 'string') return approach.runwayEnd;
+  return Array.isArray(surface.holdShort) && surface.holdShort.length === 1 ? surface.holdShort[0] : null;
+}
+
+/**
+ * The words of a kind with a runway token as words[1], the flight's own end put in when none was typed.
+ * @param {string[]} words
+ * @param {RegExp} [after] a word that may follow the runway: as words[1] it says the runway was left out
+ */
+function withOwnEnd(words, ctx, after) {
+  if (words[1] !== undefined && !(after && after.test(words[1]))) return words;
+  const end = ownEnd(ctx);
+  return end === null ? words.slice(0, 1) : [words[0], end, ...words.slice(1)];
+}
+
 /**
  * A runway token as a runway end id.
  * @param {string|undefined} word
@@ -95,4 +118,4 @@ function runwayEnd(word, ctx, fieldRule) {
     : `${field}/${word}`;
 }
 
-module.exports = { hatField, entryField, fieldWord, runwayEnd, withFieldArg };
+module.exports = { hatField, entryField, fieldWord, runwayEnd, withOwnEnd, withFieldArg };

@@ -10,7 +10,7 @@
 //                     The wire calls it before `store.apply`
 //   planTargetOf(flightId, world?)  the Position the flight's plan routes to while the plan is FILED (Lookups.planTarget,
 //                     Task 8: the clearance issuer and a party, DES §5.1, §5.7), else null
-//   filedPlanOf(flightId, world?)   `{ departure, destination }` of the flight's plan (Lookups.filedPlan, fix lane A)
+//   filedPlanOf(flightId, world?)   `{ departure, destination, route }` of the flight's plan (Lookups.filedPlan, fix lane A)
 //   filedOf(flightId) the record view's `filed` block (Task 12): `{ route, altitude, departure, destination, eobtReal,
 //                     eobtMission }` (the real P-time and the same instant on the mission clock, plan-time.js, ADR 0079),
 //                     or null
@@ -195,7 +195,7 @@ function createPlanLink(deps) {
 
   function filedPlanOf(flightId, world) {
     const plan = planOf(flightId, world);
-    return plan ? { departure: plan.depAerodrome || null, destination: plan.destAerodrome || null } : null;
+    return plan ? { departure: plan.depAerodrome || null, destination: plan.destAerodrome || null, route: plan.route || null } : null;
   }
 
   function filedOf(flightId) {

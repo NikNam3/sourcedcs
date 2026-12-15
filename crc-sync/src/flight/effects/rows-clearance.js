@@ -8,6 +8,8 @@
 const { stateOf, factOf, factChange, input, row } = require('./kit.js');
 const { compareIds } = require('../requests.js');
 const { releaseSwitchOf } = require('../world-reads.js');
+const { routeRefusal } = require('../facts/lateral-route.js');
+const { routeWords } = require('../grammar/route-words.js');
 
 const QUEUE = ['HOLDING_SHORT', 'LUAW'];
 
@@ -45,6 +47,13 @@ function awaitsSwitch(clearance, end) {
 /** The standing release of `end` (AUTO): the switch, so it names the end (R1 I1; 4-3-4 a; H202). */
 const standingAt = (flightId, end) => input(flightId, 'clearance', 'released', { standing: true, runwayEnd: end });
 
+/** The route a `clear` change clears: the one it names, or the filed one; [] when there is none. */
+function clearedRoute(c, ctx) {
+  if (Array.isArray(c.args.route)) return c.args.route;
+  const plan = ctx.lookups.filedPlan(c.subjectId);
+  return typeof plan?.route === 'string' ? routeWords(plan.route.toUpperCase().split(/\s+/).filter(Boolean), plan) : [];
+}
+
 module.exports = [
   // 4-2-8: an IFR clearance makes a VFR (or SVFR) flight IFR.
   row('10', '4-2-8', (c, world) => (
@@ -72,6 +81,15 @@ module.exports = [
     const sw = releaseSwitchOf(world, end);
     if (sw === 'AUTO') return [standingAt(c.subjectId, end)];
     return sw === 'REQUIRED' ? holdAndAsk(c.subjectId, end, ctx) : [];
+  }),
+
+  // H195; TBL 2-3-11 CAF: the cleared route stands on the lateral fact (the ROUTE block), so a later DCT to a fix on it
+  // trims it (4-4-6). Only while the flight is on its route or a direct: a vector, hold, area or approach is the
+  // controller's newer instruction. A filed route with a name nobody knows is left off: the clearance as filed stands.
+  row('33', 'H195; TBL 2-3-11 CAF; 4-4-6', (c, world, ctx) => {
+    if (!factChange(c, 'clearance', ['clear']) || !['ROUTE', 'DIRECT'].includes(stateOf(world, c.subjectId, 'lateral'))) return [];
+    const route = clearedRoute(c, ctx);
+    return route.length === 0 || routeRefusal(route, ctx.lookups) ? [] : [input(c.subjectId, 'lateral', 'route', { route: [...route] })];
   }),
 
   // S12 (handoff finding 2); questions.md Q2: the switch going REQUIRED reaches the flights already in that end's runway

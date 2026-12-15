@@ -8,6 +8,7 @@
 //   L|TG|SG|LA|OPT <rwy> [R]   land: full stop (TBL 2-3-11 L), touch-and-go, stop-and-go, low approach, option (local);
 //                              R = altitude-restricted low approach (3-10-10; the transition refuses it on any type but LA)
 //   LND   landed (local)        PRK  parked (local)
+// <rwy> may be left out: the flight's own end is meant (runway-token.js withOwnEnd).
 // A runway token is a runway end (`05`) made `<field>/<end>` with the field of the flight's surface.runwayEnd, else the
 // hat's one field (runway-token.js entryField; two -> CHOOSE, none -> BAD_ARGS for a bare token). A kind with no
 // runway token gets that field as `field` (questions.md Q13), so the writer rules can find the movement area's or
@@ -16,7 +17,7 @@
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { noMoreThan, missingWord, grammarOf } = require('./words.js');
-const { entryField, fieldWord, runwayEnd, withFieldArg } = require('./runway-token.js');
+const { entryField, fieldWord, runwayEnd, withOwnEnd, withFieldArg } = require('./runway-token.js');
 
 const LANDING = { L: 'FULL_STOP', TG: 'TOUCH_AND_GO', SG: 'STOP_AND_GO', LA: 'LOW_APPROACH', OPT: 'OPTION' };
 
@@ -50,7 +51,8 @@ function taxi(all, ctx) {
   return withFieldArg({ kind: 'taxi', args: { route: [...route], holdShort } }, field);
 }
 
-function luaw(words, ctx) {
+function luaw(typed, ctx) {
+  const words = withOwnEnd(typed, ctx, /^@/);
   const end = endOf(words[1], ctx);
   if (isRefusal(end)) return end;
   const args = { runwayEnd: end };
@@ -61,7 +63,8 @@ function luaw(words, ctx) {
   return noMoreThan(words, 3) ?? { kind: 'luaw', args };
 }
 
-function land(words, ctx) {
+function land(typed, ctx) {
+  const words = withOwnEnd(typed, ctx, /^R$/);
   const end = endOf(words[1], ctx);
   if (isRefusal(end)) return end;
   const args = { runwayEnd: end, landingType: LANDING[words[0]] };
@@ -73,7 +76,8 @@ function land(words, ctx) {
 }
 
 /** A kind with one runway token and nothing after it. */
-const withRunway = (kind) => (words, ctx) => {
+const withRunway = (kind) => (typed, ctx) => {
+  const words = withOwnEnd(typed, ctx);
   const bad = missingWord(words, 1, 'runway') ?? noMoreThan(words, 2);
   if (bad) return bad;
   const end = endOf(words[1], ctx);

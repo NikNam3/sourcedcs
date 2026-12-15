@@ -35,7 +35,7 @@ test('posts a tower-field IFR plan as a HELD flight with planRef (ADR 0175 §1-3
   assert.equal(only(store, 'VIPER12').facts.rules.state, 'IFR', 'H193, Q38: Y posts as IFR');
   assert.deepStrictEqual(store.planLinks.get('17'), { flightId: f.id, noted: null, acked: null, rerouted: false, consumed: false });
   assert.equal(link.planTargetOf(f.id), 'OPS');
-  assert.deepStrictEqual(link.filedPlanOf(f.id), { departure: 'LTAG', destination: 'LTAG' });
+  assert.deepStrictEqual(link.filedPlanOf(f.id), { departure: 'LTAG', destination: 'LTAG', route: 'TARSU KEMER' });
   const filed = link.filedOf(f.id);
   const planNote = link.planNoteOf(f.id);
   assert.deepStrictEqual({ ...filed, eobtMission: undefined }, { route: 'TARSU KEMER', altitude: 'F250', departure: 'LTAG',

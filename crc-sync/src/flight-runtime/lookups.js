@@ -17,7 +17,7 @@
 //                           caller's world-reads.js destinationFieldOf; null: unknown); outside every area is
 //                           nobody's (Class G, Task 16), so the areas reader answers no area there
 //   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
-//   filedPlan(id)           filedPlanOf (late-bound): the filed plan's `{ departure, destination }`, null without one
+//   filedPlan(id)           filedPlanOf (late-bound): the filed plan's `{ departure, destination, route }`, null without one
 //   daylight(field, now)    sun.js at the field's first runway threshold, mission time
 //   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
 //                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
@@ -46,7 +46,7 @@ const areasOf = (airspaces) => ({
 /**
  * @param {{ directory, positionStores: Map<string, PositionStore>, trackStore: { get(id) }, trackView, pointIndex:
  *   () => object|null, airspaces, planTargetOf: (flightId, world) => string|null, filedPlanOf: (flightId, world) =>
- *   { departure: string|null, destination: string|null }|null }} deps `planTargetOf` and `filedPlanOf` are bound late
+ *   { departure: string|null, destination: string|null, route: string|null }|null }} deps `planTargetOf` and `filedPlanOf` are bound late
  *   (`() => null` until the plan link exists, P4)
  * @returns {(world: object) => object} Lookups bound to `world`
  */

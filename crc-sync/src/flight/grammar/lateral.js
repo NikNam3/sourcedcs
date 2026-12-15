@@ -2,7 +2,7 @@
 
 // The lateral grammar (STATE-MODEL-PLAN-S1 Task 3; docs/wip/DES-STATE-MODEL.md §5.7).
 //   DCT <FIX>                      direct
-//   RTE [SID <name>] <route…>      route (local)
+//   RTE [SID <name>] <route…>      route (local); DCT and the route's own aerodromes are left out (route-words.js)
 //   TL090 | TR090 [<alt>]          heading with the turn (TBL 2-3-12 TL/TR); FH090 [<alt>] fly heading (local)
 //   RH [<alt>]                     runway heading (TBL 2-3-12 RH); <alt> is Q8's altitude for a vector off a SID
 //   RON                            resume own navigation (local)
@@ -19,6 +19,7 @@
 const { refuse, isRefusal } = require('../refusal.js');
 const { hhmmToMs } = require('./time.js');
 const { noMoreThan, missingWord, altWord, grammarOf, single } = require('./words.js');
+const { routeWords, routeEnds } = require('./route-words.js');
 const { hatField, runwayEnd } = require('./runway-token.js');
 const { DIRECTIONS, APPROACH_TYPES } = require('../facts/lateral-args.js');
 
@@ -35,11 +36,11 @@ function headingOf(words, turn) {
   return isRefusal(rest) ? rest : { kind: 'heading', args: { heading: Number(words[0].slice(2)), turn, ...rest } };
 }
 
-function route(words) {
+function route(words, ctx) {
   const hasSid = words[1] === 'SID' && words.length >= 4;
-  const names = words.slice(hasSid ? 3 : 1);
+  const names = routeWords(words.slice(hasSid ? 3 : 1), routeEnds(ctx));
   if (names.length === 0) return refuse('BAD_ARGS', { detail: 'missing route' });
-  return { kind: 'route', args: hasSid ? { route: [...names], sid: words[2] } : { route: [...names] } };
+  return { kind: 'route', args: hasSid ? { route: names, sid: words[2] } : { route: names } };
 }
 
 /** The words after `H <FIX>`, each kind at most once. */

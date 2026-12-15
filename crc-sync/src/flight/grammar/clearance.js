@@ -2,7 +2,8 @@
 
 // The clearance fact's typed tokens (STATE-MODEL-PLAN-S1 Task 5; questions.md Q12 c):
 //   CAF [REL|REL@hhmm|HFR] [V<hhmm>]          cleared as filed (TBL 2-3-11), the untowered release with it (4-3-4)
-//   CLR <route…> [REL|REL@hhmm|HFR] [V<hhmm>]  cleared via a route (local)
+//   CLR <route…> [REL|REL@hhmm|HFR] [V<hhmm>]  cleared via a route (local); DCT and the route's own aerodromes are left
+//                                              out (route-words.js)
 //   A <ICAO> / F <FIX>                         clearance limit: an airport (also the destination) or a fix (TBL 2-3-11)
 //   REL [V<hhmm>] / REL@hhmm [V<hhmm>]         the release owner's release, earliest time, void time (4-3-4 a, c, f)
 //   V<hhmm>                                    a release with a void time (local)
@@ -13,6 +14,7 @@
 const { refuse } = require('../refusal.js');
 const { hhmmToMs, hhmmAfter } = require('./time.js');
 const { grammarOf, noMoreThan } = require('./words.js');
+const { routeWords, routeEnds } = require('./route-words.js');
 const { isIcao } = require('../facts/clearance-args.js');
 
 const RELEASE_WORD = /^(REL|HFR)(?:@(\d{4}))?$/;
@@ -67,8 +69,9 @@ function caf(words, ctx) {
 function clr(words, ctx) {
   const tail = releaseTail(words, 1, ctx);
   if (tail.refusal) return tail;
-  if (!tail.rest.length) return refuse('BAD_ARGS', { detail: 'CLR needs a route' });
-  return { kind: 'clear', args: { route: tail.rest, ...tail.args } };
+  const route = routeWords(tail.rest, routeEnds(ctx));
+  if (!route.length) return refuse('BAD_ARGS', { detail: 'missing route' });
+  return { kind: 'clear', args: { route, ...tail.args } };
 }
 
 function limitWord(words, ctx) {

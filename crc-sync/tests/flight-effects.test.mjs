@@ -316,5 +316,5 @@ test('every row has an id, a cite and a derive; ids are unique and row 9 is gone
     assert.equal(typeof r.derive, 'function', r.id);
   }
   for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
-    '21', '22', '23', '24', '25', '26', '27']) assert.ok(ids.includes(n), `row ${n}`);
+    '21', '22', '23', '24', '25', '26', '27', '33']) assert.ok(ids.includes(n), `row ${n}`);
 });
