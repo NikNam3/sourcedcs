@@ -729,6 +729,17 @@
    "storeCursorName",
    "storeFrameGap"
   ],
+  "panels/flight/command-line-model.js": [
+   "completeWord",
+   "matchWords",
+   "normal",
+   "readLine",
+   "stripsNamed"
+  ],
+  "panels/flight/command-line-view.js": [
+   "createCommandLine",
+   "focusCommandLine"
+  ],
   "panels/flight/element.js": [
    "element"
   ],
@@ -778,6 +789,12 @@
    "runwayEnds",
    "writersOf"
   ],
+  "panels/flight/line-runner.js": [
+   "advance",
+   "meaningOf",
+   "runLine",
+   "stripsOf"
+  ],
   "panels/flight/refusal-words.js": [
    "refusalWords"
   ],
@@ -791,8 +808,12 @@
   ],
   "panels/flight/strip-actions.js": [
    "checkIn",
+   "enter",
+   "factOfWord",
    "grantRequest",
-   "showOutcome"
+   "showOutcome",
+   "undo",
+   "versionsNow"
   ],
   "panels/flight/strip-line.js": [
    "sayOnStripLine",
@@ -818,6 +839,13 @@
   "panels/flight/strips-panel.js": [
    "initStripsPanel",
    "shownRows"
+  ],
+  "panels/flight/suggestions.js": [
+   "currentWords",
+   "refreshWords"
+  ],
+  "panels/flight/word-notes.js": [
+   "wordNote"
   ],
   "panels/los-panel.js": [
    "_setShowLosProfileForTest",

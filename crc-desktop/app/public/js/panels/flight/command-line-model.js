@@ -1,0 +1,97 @@
+'use strict';
+
+// What a typed line means (STATE-MODEL-PLAN-S3 Task 9). Pure: the strips, the valid words and the server's word patterns
+// come in, a plain answer goes out. In this order: a runway of the header with a word behind it goes to that place; a
+// word the selected strip knows is an entry on it; a callsign (whole, its start, or letters and number as in V11 for
+// VIPER11) selects its strip, with an entry behind it enters there; anything else is the server's to judge on the
+// selected strip. Never a first match: several flights, or two fields with the same runway, are a choice.
+
+/** A word with more endings than this is shown once until it is typed. */
+const ENDINGS_SHOWN = 2;
+
+/** As the server reads it: upper case, single spaces. A last space stays, it says the word is finished. */
+export const normal = (text) => text.toUpperCase().replace(/\s+/g, ' ').replace(/^ /, '');
+const headOf = (text) => text.split(' ')[0];
+
+const matching = (tokens, word) => tokens.some(t => new RegExp(t).test(word));
+
+/** The strips whose callsign `word` may mean, the whole callsign before any other. */
+export function stripsNamed(word, strips) {
+  if (word.length < 2 || !/[A-Z]/.test(word)) return [];
+  const whole = strips.filter(s => s.callsign === word);
+  if (whole.length > 0) return whole;
+  const short = /^([A-Z]+)(\d+)$/.exec(word);
+  return strips.filter(({ callsign: c }) => c.startsWith(word) || (short && c.startsWith(short[1]) && c.endsWith(short[2])));
+}
+
+/** One flight on several of this session's lists: the strip of the hat that holds it, else one that is not dimmed. */
+const ofOneFlight = (strips) => strips.find(s => s.mine) ?? strips.find(s => !s.dimmed) ?? strips[0];
+
+function placeLine(head, rest, runways) {
+  const bare = (r) => r.id.slice(r.id.indexOf('/') + 1);
+  const named = runways.filter(r => r.id === head || bare(r) === head);
+  if (named.length === 0 || !rest) return null;
+  if (named.length > 1) return { kind: 'choose', entries: named.map(r => `${r.id} ${rest}`) };
+  const [{ id, subjects }] = named;
+  return { kind: 'place', placeId: subjects.find(s => matching(s.tokens, headOf(rest)))?.id ?? id, text: rest };
+}
+
+function callsignLine(head, rest, strips) {
+  const named = stripsNamed(head, strips);
+  if (named.length === 0) return null;
+  if (new Set(named.map(s => s.id)).size > 1) return { kind: 'choose', strips: named, ...(rest ? { text: rest } : {}) };
+  const strip = ofOneFlight(named);
+  return rest ? { kind: 'entry', strip, text: rest } : { kind: 'select', strip };
+}
+
+/**
+ * @param {string} typed
+ * @param {object} q
+ * @param {{ id, hat, callsign, mine, dimmed }[]} q.strips as the panel shows them
+ * @param {object|null} q.selected one of them
+ * @param {{ text: string }[]} q.words valid now on the selected strip
+ * @param {string[]} q.tokens the patterns of every word that strip knows (the server's `options`)
+ * @param {{ id: string, subjects: { id: string, tokens: string[] }[] }[]} q.runways the header's runway ends
+ * @returns {{ kind: 'select', strip } | { kind: 'entry', strip, text } | { kind: 'place', placeId, text }
+ *   | { kind: 'choose', strips?, text?, entries? } | { kind: 'none' }}
+ */
+export function readLine(typed, { strips, selected, words, tokens, runways }) {
+  const text = normal(typed).trim();
+  if (!text) return { kind: 'none' };
+  const head = headOf(text);
+  const rest = text.slice(head.length + 1);
+  const place = placeLine(head, rest, runways);
+  if (place) return place;
+  const here = selected ? { kind: 'entry', strip: selected, text } : { kind: 'none' };
+  if (selected && (matching(tokens, head) || words.some(w => headOf(w.text) === head))) return here;
+  return callsignLine(head, rest, strips) ?? here;
+}
+
+/** The words with more than ENDINGS_SHOWN endings as one open word each. */
+function folded(words) {
+  const endings = new Map();
+  for (const { text } of words) if (text.trim().includes(' ')) endings.set(headOf(text), (endings.get(headOf(text)) ?? 0) + 1);
+  const seen = new Set();
+  return words.flatMap(w => {
+    const head = headOf(w.text);
+    if (!((endings.get(head) ?? 0) > ENDINGS_SHOWN)) return [w];
+    if (seen.has(head)) return [];
+    seen.add(head);
+    return [{ text: `${head} `, open: true, fact: w.fact }];
+  });
+}
+
+/** The valid words that go on from what is typed. */
+export function matchWords(typed, words) {
+  const text = normal(typed);
+  if (!text) return [];
+  const on = words.filter(w => w.text.startsWith(text) && w.text !== text);
+  return text.includes(' ') ? on : folded(on);
+}
+
+/** A bare word with exactly one closed ending takes it: `CTO` holding short of 05 is `CTO 05`. */
+export function completeWord(text, words) {
+  if (words.some(w => w.text === text)) return text;
+  const on = words.filter(w => !w.open && w.text.startsWith(`${text} `));
+  return on.length === 1 ? on[0].text : text;
+}

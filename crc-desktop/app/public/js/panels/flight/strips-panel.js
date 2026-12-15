@@ -12,6 +12,7 @@ import { flightHats, flightRecords, openRequestsFor, sectionAt, viewMarksAt } fr
 import { renderHead } from './head-view.js';
 import { createSectionView } from './section-view.js';
 import { selectStrip, selectedStrip } from './selection.js';
+import { createCommandLine, focusCommandLine } from './command-line-view.js';
 import { checkIn, grantRequest } from './strip-actions.js';
 import { sayOnStripLine, stripLine } from './strip-line.js';
 import { stripModel } from './strip-model.js';
@@ -40,10 +41,12 @@ export function initStripsPanel() {
   const list = element('div', 'strips-list');
   const line = element('div', 'strips-line');
   line.setAttribute('role', 'status');
-  root.replaceChildren(head, list, line);
+  const command = element('div', 'strips-command');
+  root.replaceChildren(head, list, line, command);
+  createCommandLine(command, shownRows);
 
   const renderStrips = createSectionView(list, {
-    select: (model) => selectStrip(model.id, model.hat),
+    select: (model) => { selectStrip(model.id, model.hat); focusCommandLine(); },
     grant: (model, requestId) => grantRequest(model.hat, openRequestsFor(model.id).find(r => r.id === requestId)),
     checkIn: (model) => checkIn(model.hat, model.id),
     field: () => {},

@@ -4,16 +4,17 @@
 // Nothing is shown before the answer (H197). Each action answers its ack, for a caller that waits (a popup, the command
 // line). One request button sends once: a second click while the answer is under way does nothing.
 
-import { flightRecord } from './flight-store.js';
+import { flightPlaces, flightRecord, optionsAt, relationsOf } from './flight-store.js';
+import { endName } from './fact-text.js';
 import { refusalWords } from './refusal-words.js';
 import { sayOnStripLine } from './strip-line.js';
-import { sendAnswer, sendEntry } from './flight-ws.js';
+import { sendAnswer, sendEntry, sendUndo } from './flight-ws.js';
 
 const _granting = new Set(); // request ids
 
 /** `VIPER11 CTO 05: not released` on the panel's line, or the line cleared. */
 export function showOutcome(subjectId, what, ack) {
-  const name = flightRecord(subjectId)?.callsign ?? subjectId;
+  const name = flightRecord(subjectId)?.callsign ?? endName(subjectId);
   sayOnStripLine(ack.ok ? '' : `${[name, what].filter(Boolean).join(' ')}: ${refusalWords(ack.refusal)}`);
   return ack;
 }
@@ -26,7 +27,34 @@ export async function grantRequest(hat, request) {
   return showOutcome(request.subjectId, '', ack);
 }
 
-/** The flight called in on this hat's frequency. */
-export async function checkIn(hat, id) {
-  return showOutcome(id, 'CI', await sendEntry(hat, id, 'CI', flightRecord(id).facts.frequency.version));
+/** The versions of everything on a strip or a place as it stands now: what an entry made from it is based on. */
+export function versionsNow(id) {
+  const record = flightRecord(id) ?? flightPlaces().find(p => p.id === id);
+  return {
+    facts: Object.fromEntries(Object.entries(record?.facts ?? {}).map(([fact, f]) => [fact, f.version])),
+    relations: Object.fromEntries(relationsOf(id).map(r => [r.kind, r.version])),
+  };
 }
+
+/** The fact the typed word writes, by the server's own patterns; null for one that writes none (a relation, an answer). */
+export function factOfWord(id, hat, text) {
+  const [head] = text.trim().toUpperCase().split(/\s+/);
+  const options = Object.values(optionsAt(id, hat) ?? {}).filter(o => Array.isArray(o.tokens));
+  return options.find(o => o.tokens.some(t => new RegExp(t).test(head)))?.fact ?? null;
+}
+
+/**
+ * A typed entry on a strip or a place.
+ * @param {object} [seen] versionsNow() of when the controller read it
+ * @param {string|null} [relation] the relation kind the word writes, when the server offered it as one
+ */
+export async function enter(hat, id, text, seen = versionsNow(id), relation = null) {
+  const fact = factOfWord(id, hat, text);
+  const version = (fact ? seen.facts[fact] : seen.relations[relation]) ?? null;
+  return showOutcome(id, text, await sendEntry(hat, id, text, version));
+}
+
+/** The flight called in on this hat's frequency. */
+export const checkIn = (hat, id) => enter(hat, id, 'CI');
+
+export async function undo(hat, id) { return showOutcome(id, 'UNDO', await sendUndo(hat, id)); }

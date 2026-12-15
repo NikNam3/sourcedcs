@@ -3,42 +3,8 @@
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { freshGraph } from './helpers/fresh-graph.mjs';
-import { wireKit } from '../../crc-sync/tests/helpers/flight-wire-kit.mjs';
-import { shippedTopology } from './helpers/topology-fixture.mjs';
-
-const require = createRequire(import.meta.url);
-const { makeElement, descendants } = require('./helpers/dom-stub.js');
-const wire = (f) => JSON.parse(JSON.stringify(f));
-
-/** The panel of one session with `hats`, and the other sessions' hands. */
-async function panel(hats, opts) {
-  const g = freshGraph();
-  const root = makeElement('div');
-  document.getElementById = (id) => (id === 'strips-panel' ? root : null);
-  document.createElement = makeElement;
-  const efsp = await g.import('panels/efsp/efsp-ws.js');
-  const sent = [];
-  efsp.setEfspSender('_sendEfsp', (m) => { sent.push(wire(m)); return true; });
-  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology());
-  const { dispatchEfspMessage } = await g.import('panels/efsp/efsp-message-registry.js');
-  await g.import('panels/flight/flight-messages.js');
-  const selection = await g.import('panels/flight/selection.js');
-  const { initStripsPanel } = await g.import('panels/flight/strips-panel.js');
-  const w = wireKit(opts);
-  const me = w.session('alice', hats);
-  initStripsPanel();
-  dispatchEfspMessage(wire(me.snapshot));
-  const act = (session, type, body) => { const r = w.ok(session, type, body); for (const f of r.out.get(me)) dispatchEfspMessage(f); return r; };
-  const all = () => descendants(root);
-  const strip = (id, hat) => all().find(e => e.dataset.strip === `${id}@${hat}`);
-  const text = (el) => [el.textContent, ...el.children.map(text)].filter(Boolean).join(' ');
-  return { efsp, w, me, act, sent, all, strip, text, selection, root,
-    field: (id, hat, fact) => descendants(strip(id, hat)).find(e => e.dataset.fact === fact),
-    buttons: (id, hat) => descendants(strip(id, hat)).filter(e => e.tagName === 'button'),
-    create: (s, hat, callsign, over = {}) => { act(s, 'flight-create', { hat, callsign, rules: 'IFR', airborne: false, ...over }); return w.flightNamed(callsign).id; } };
-}
+import { descendants, stripsPanel as panel } from './helpers/strips-panel-kit.mjs';
 
 test('the request button is the addressee\'s alone; a click grants and waits for the server', async () => {
   for (const [hats, want] of [[['GC'], ['CD ▸']], [['CD'], []]]) {

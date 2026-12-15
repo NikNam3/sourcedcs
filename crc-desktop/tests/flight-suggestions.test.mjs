@@ -1,0 +1,175 @@
+/* The command line and the valid words (STATE-MODEL-PLAN-S3 Task 9), on the real server's wire: keys in, messages out. */
+import './helpers/client-env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { stripsPanel } from './helpers/strips-panel-kit.mjs';
+
+const tick = () => new Promise(r => setImmediate(r));
+const ready = async (hats, opts) => {
+  const p = await stripsPanel(hats, { answering: true, ...opts });
+  const id = p.create(p.me, hats[0], 'VIPER11');
+  p.selection.selectStrip(id, hats[0]);
+  await tick();
+  return { ...p, id };
+};
+
+test('Enter sends the word on the version read; ok empties the line', async () => {
+  const p = await ready(['CD']);
+  p.type('CAF'); p.key('Enter'); await tick();
+  const sent = p.sent.filter(m => m.type === 'flight-entry');
+  assert.deepEqual(sent.map(m => [m.hat, m.subjectId, m.text, m.basedOnVersion]), [['CD', p.id, 'CAF', 0]]);
+  assert.equal(p.input.value, '');
+  assert.equal(p.w.store.world().flights[p.id].facts.clearance.state, 'CLEARED');
+});
+
+test('a refusal keeps the text and names the callsign; another strip drops it, but never a fresh text', async () => {
+  const p = await ready(['CD']);
+  const other = p.create(p.me, 'CD', 'COLT21');
+  p.type('CTO 05'); p.key('Enter'); await tick();
+  assert.equal(p.input.value, 'CTO 05');
+  assert.match(p.line.textContent, /^VIPER11 CTO 05: /);
+  p.selection.selectStrip(other, 'CD');
+  assert.equal(p.input.value, '');
+  assert.equal(p.line.textContent, '');
+  p.type('12');
+  p.selection.selectStrip(p.id, 'CD');
+  assert.equal(p.input.value, '12');
+});
+
+test('a text typed before another strip was selected is based on that strip', async () => {
+  const p = await ready(['CD']);
+  const other = p.create(p.me, 'CD', 'COLT21');
+  p.act(p.me, 'flight-entry', p.w.entry('CD', other, '240', 'vertical'));
+  p.type('120');
+  p.selection.selectStrip(other, 'CD');
+  p.key('Enter'); await tick();
+  assert.equal(p.line.textContent, '');
+  assert.equal(p.w.store.world().flights[other].facts.vertical.values.alt, 120);
+});
+
+test('Review Focus 1 and 2: a change while typing leaves the line; the entry is still based on what was read', async () => {
+  const p = await ready(['CD']);
+  p.type('120');
+  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240', 'vertical'));
+  assert.equal(p.input.value, '120');
+  assert.equal(p.selection.selectedStrip().id, p.id);
+  p.key('Enter'); await tick();
+  assert.equal(p.input.value, '120', 'the text stays');
+  assert.equal(p.line.textContent, 'VIPER11 120: changed meanwhile');
+  p.type('130'); p.key('Enter'); await tick();
+  assert.equal(p.input.value, '', 'typed again after reading it');
+});
+
+test('Space grants, checks in, then goes to the strip that waits longest', async () => {
+  const p = await stripsPanel(['GC'], { answering: true });
+  const cd = p.w.session('bob', ['CD']);
+  const a = p.create(cd, 'CD', 'VIPER11');
+  p.act(cd, 'flight-entry', p.w.entry('CD', a, 'FC GC', 'frequency'));
+  p.key(' ');
+  assert.deepEqual(p.selection.selectedStrip(), { id: a, hat: 'GC' });
+  p.key(' '); await tick();
+  const facts = () => p.w.store.world().flights[a].facts;
+  assert.equal(p.w.openTo('GC').length, 0);
+  assert.equal(facts().control.values.holder, 'GC');
+  assert.equal(facts().frequency.state, 'SENT');
+  p.key(' '); await tick();
+  assert.equal(facts().frequency.state, 'ON_FREQUENCY');
+});
+
+test('on an empty line the arrows move the selection, Ctrl+Z undoes, Esc lets go', async () => {
+  const p = await ready(['CD']);
+  const other = p.create(p.me, 'CD', 'COLT21');
+  p.key('ArrowDown');
+  assert.equal(p.selection.selectedStrip().id, other);
+  p.key('ArrowDown');
+  assert.equal(p.selection.selectedStrip().id, p.id);
+  p.key('ArrowUp');
+  assert.equal(p.selection.selectedStrip().id, other);
+  p.act(p.me, 'flight-entry', p.w.entry('CD', other, '240', 'vertical'));
+  p.key('z', { ctrlKey: true }); await tick();
+  assert.equal(p.w.store.world().flights[other].facts.vertical.state === 'ASSIGNED' && p.w.store.world().flights[other].facts.vertical.values.alt === 240, false);
+  p.key('Escape');
+  assert.equal(p.selection.selectedStrip(), null);
+});
+
+test('Tab and the arrows move through the chips; Enter takes one, an open one goes into the line', async () => {
+  const p = await ready(['CD']);
+  p.type('C');
+  assert.ok(p.chips().length > 1, p.chips().join());
+  p.key('Tab');
+  const first = p.chipOn();
+  p.key('ArrowDown');
+  assert.notEqual(p.chipOn(), first);
+  p.key('ArrowUp');
+  assert.equal(p.chipOn(), first);
+  p.type('CL');
+  p.key('Tab');
+  assert.equal(p.chipOn(), 'CLR …');
+  p.key('Enter');
+  assert.equal(p.input.value, 'CLR ');
+  p.key('Escape');
+  assert.equal(p.input.value, '');
+  assert.equal(p.selection.selectedStrip().id, p.id, 'the first Esc empties the line');
+});
+
+test('a callsign and a word in one line, from no selection', async () => {
+  const p = await ready(['CD']);
+  p.selection.clearSelection();
+  p.type('V11 CAF'); p.key('Enter'); await tick(); await tick();
+  assert.equal(p.w.store.world().flights[p.id].facts.clearance.state, 'CLEARED');
+  assert.equal(p.selection.selectedStrip().id, p.id);
+  assert.equal(p.input.value, '');
+});
+
+test('a runway word goes to the place at the hat that may write it', async () => {
+  const p = await stripsPanel(['AP', 'LC'], { answering: true });
+  p.type('05 RQD'); p.key('Enter'); await tick();
+  assert.equal(p.w.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
+  p.type('05 CLSD'); p.key('Enter'); await tick();
+  assert.equal(p.w.store.world().places['LTAG/05-23'].facts.runwayStatus.state, 'CLOSED');
+});
+
+test('Review Focus 4: a CHOOSE offers whole entries; the one picked is sent', async () => {
+  const p = await ready(['CD'], { answering: false });
+  p.type('ILS 05'); p.key('Enter');
+  const m = p.sent.filter(x => x.type === 'flight-entry').at(-1);
+  p.dispatch({ version: 1, type: 'flight-ack', clientMutationId: m.clientMutationId, ok: false,
+    refusal: { code: 'CHOOSE', detail: 'field', candidates: ['LTAN/05', 'LTAZ/05'], entries: ['ILS LTAN/05', 'ILS LTAZ/05'] } });
+  await tick();
+  assert.deepEqual(p.chips(), ['ILS LTAN/05', 'ILS LTAZ/05']);
+  assert.equal(p.chipOn(), undefined, 'none is taken by itself');
+  p.key('Tab'); p.key('Tab'); p.key('Enter');
+  assert.equal(p.sent.filter(x => x.type === 'flight-entry').at(-1).text, 'ILS LTAZ/05');
+});
+
+test('Review Focus 5: a lost connection says so and keeps the text', async () => {
+  const p = await ready(['CD'], { answering: false });
+  p.type('CAF'); p.key('Enter');
+  p.efsp.orphanEfspAcks(); await tick();
+  assert.equal(p.input.value, 'CAF');
+  assert.equal(p.line.textContent, 'VIPER11 CAF: connection lost, no answer');
+});
+
+test('the words are asked for at the selection and after a change of that strip; a late answer for another is dropped', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const p = await stripsPanel(['CD'], { answering: false });
+  const a = p.create(p.me, 'CD', 'VIPER11');
+  const b = p.create(p.me, 'CD', 'COLT21');
+  const asked = () => p.sent.filter(m => m.type === 'flight-suggest');
+  p.selection.selectStrip(a, 'CD');
+  p.selection.selectStrip(b, 'CD');
+  assert.deepEqual(asked().map(m => m.subjectId), [a, b]);
+  p.answer(asked()[1]); await tick();
+  const ofB = p.suggestions.currentWords();
+  assert.ok(ofB.length > 0);
+  p.answer(asked()[0]); await tick();
+  assert.equal(p.suggestions.currentWords(), ofB, 'the answer for VIPER11 came too late');
+  p.act(p.me, 'flight-entry', p.w.entry('CD', a, '120', 'vertical'));
+  t.mock.timers.tick(200);
+  assert.equal(asked().length, 2, 'another strip changed');
+  p.act(p.me, 'flight-entry', p.w.entry('CD', b, '120', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', b, '130', 'vertical'));
+  assert.equal(asked().length, 2);
+  t.mock.timers.tick(150);
+  assert.equal(asked().length, 3, 'once, after the last change');
+});

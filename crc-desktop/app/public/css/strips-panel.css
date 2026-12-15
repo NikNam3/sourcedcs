@@ -73,3 +73,20 @@
 
 /* ── the line that says why an entry was not taken ── */
 .strips-line { min-height: 22px; padding: 2px 8px; background: #161b20; border-top: 1px solid var(--efsp-line); color: var(--efsp-bad); font-size: 12px; overflow-wrap: anywhere; }
+
+/* ── command line ── */
+.strips-command { position: relative; display: flex; align-items: center; gap: 8px; padding: 2px 8px 6px; background: #161b20; }
+.strips-target { color: #9cc9ff; white-space: nowrap; }
+.strips-target:empty { display: none; }
+.strips-input {
+  flex: 1; min-width: 0; padding: 5px 7px; background: #0e1114; border: 1px solid var(--efsp-line-2); outline: none;
+  color: var(--efsp-text); font: inherit; font-size: 14px; text-transform: uppercase;
+}
+.strips-input:focus { border-color: var(--efsp-go); }
+.strips-chips {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 22px); max-height: 140px; overflow-y: auto;
+  display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 6px; background: #0e1114; border-top: 1px solid var(--efsp-line-2);
+}
+.strips-chips[hidden] { display: none; }
+#strips-panel .strips-chip { padding: 2px 7px; border: 1px solid var(--efsp-line); }
+#strips-panel .strips-chip:hover, #strips-panel .strips-chip.is-on { border-color: #6fb3ff; background: var(--efsp-strip-2); }

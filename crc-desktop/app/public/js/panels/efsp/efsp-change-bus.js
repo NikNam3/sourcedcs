@@ -19,6 +19,7 @@ export const EFSP_TOPICS = Object.freeze({
   positions: 'the signed-on Positions changed',
   flights: 'the flights this session is shown changed',
   selection: 'another strip is selected, or none',
+  stripWords: 'the words valid for the selected strip arrived',
   stripLine: 'the strip panel has something to say, or nothing any more',
   alerts: 'the conflict picture changed',
   map: 'the scope must redraw',
