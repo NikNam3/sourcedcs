@@ -33,7 +33,7 @@ function track(id, over) {
 
 /**
  * Tracks 1 and 2 head-on, both correlated (flights f1, f2); 3 untracked, head-on with 1 from the side, replying Mode C.
- * `control`: flightDataId -> the Positions with track control.
+ * `control`: flightId -> the Positions with track control.
  */
 function monitor(control, { tracks, mciShownAt } = {}) {
   const all = tracks || [track(1, { lat: 37, course: 0 }), track(2, { lat: 37 + 10 * NM_LAT, course: 180 })];
@@ -41,7 +41,7 @@ function monitor(control, { tracks, mciShownAt } = {}) {
     trackStore: { getAll: () => all }, config: cfg,
     trackedFlights: () => new Map([['1', 'f1'], ['2', 'f2']]),
     isAtcPosition: (positionId) => positionId !== P_TAC.positionId,
-    trackControlOf: (flightDataId) => control[flightDataId] || [],
+    trackControlOf: (flightId) => control[flightId] || [],
     mciShownAt,
     clock: { now: () => 42 },
   });

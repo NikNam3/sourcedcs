@@ -149,7 +149,7 @@ test('a formation claims at most size - 1 members, the nearest ones', () => {
   const near = track(2, { lat: 37, lon: 35 + 0.2 / 48 });
   const far = track(3, { lat: 37, lon: 35 + 0.8 / 48 });
   const tooHigh = track(4, { lat: 37, lon: 35 + 0.1 / 48, alt: 3000 + 3000 / 3.28084 });
-  const leads = new Map([[lead, { flightDataId: 'fA', group: 'F:fA', size: 2 }]]);
+  const leads = new Map([[lead, { flightId: 'fA', group: 'F:fA', size: 2 }]]);
   const members = formationMembers([lead, near, far, tooHigh], leads, cfg);
   assert.deepEqual([...members.keys()].map(t => t.id), [2]);
 });

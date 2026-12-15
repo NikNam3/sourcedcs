@@ -374,7 +374,7 @@ class WsHub {
       const d = this._surv.describe(track);
       described.set(id, d);
       const w = d.who;
-      const fp = [d.iffOverride, w.flightDataId, w.correlation, w.flightDataCallsign, w.flightDataType, w.tag].join('|');
+      const fp = [d.iffOverride, w.flightId, w.correlation, w.callsign, w.type, w.tag].join('|');
       const prev = this._labels.get(id);
       if (!prev) this._labels.set(id, { fp, rev: 1 });
       else if (prev.fp !== fp) this._labels.set(id, { fp, rev: prev.rev + 1 });

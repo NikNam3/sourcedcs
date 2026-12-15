@@ -89,7 +89,7 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilit
     // identity.js reads a track index and a flight's callsign and type, in the old stores' shape (Task 13's shim): a bound
     // ACTIVE flight's track is CORRELATED, its record answers the identity. No carrier flight (H204).
     correlationStore: {
-      trackIndex: () => new Map([...flightLink.get().adapters.identity.trackedFlights()].map(([t, f]) => [t, { flightDataId: f, state: 'CORRELATED' }])),
+      trackIndex: () => new Map([...flightLink.get().adapters.identity.trackedFlights()].map(([t, f]) => [t, { flightId: f, state: 'CORRELATED' }])),
     },
     flightDataStore: {
       getFlightData: (id) => {

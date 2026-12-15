@@ -65,7 +65,7 @@ test('correlating the contact relabels it on the next tick, without a position u
   hub._tick(ws, session);
   assert.equal(ws.sent[0].updated[0].label.callsign, null);
 
-  records.push({ trackId: '7', flightDataId: 'f1', state: 'CORRELATED' });
+  records.push({ trackId: '7', flightId: 'f1', state: 'CORRELATED' });
   hub._tick(ws, session);
   const delta = ws.sent[1];
   assert.deepEqual(delta.updated, []);
@@ -82,7 +82,7 @@ test('a tag relabels too, and the flight callsign still beats it', () => {
   collabStore.rename('7', 'bandit', 'c1');
   hub._tick(ws, session);
   assert.equal(ws.sent[1].relabeled[0].label.callsign, 'BANDIT');
-  records.push({ trackId: '7', flightDataId: 'f1', state: 'CORRELATED' });
+  records.push({ trackId: '7', flightId: 'f1', state: 'CORRELATED' });
   hub._tick(ws, session);
   assert.equal(ws.sent[2].relabeled[0].label.callsign, 'VIPER11');
   assert.equal(ws.sent[2].relabeled[0].label.tag, 'BANDIT');

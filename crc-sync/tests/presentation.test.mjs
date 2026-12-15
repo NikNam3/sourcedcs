@@ -10,7 +10,7 @@ const TRACK = {
   category: 1, lat: 37.1, lon: 35.2, alt: 3048, heading: 90, course: 91, groundSpeed: 200, verticalSpeed: 0,
 };
 const ENV = { weather: { pressurePa: 101325, tempK: 288.15 }, transitionAltFt: 18000 };
-const NOBODY = { flightDataId: null, correlation: null, flightDataCallsign: null, flightDataType: null, tag: null, trackNumber: 'TN00007' };
+const NOBODY = { flightId: null, correlation: null, callsign: null, type: null, tag: null, trackNumber: 'TN00007' };
 
 const APP = { caps: { height: false, ssr: true, mode4: false }, sweepMs: 3000, at: 1000 };
 const PSR_ONLY = { caps: { height: false, ssr: false, mode4: false }, sweepMs: 3000, at: 1000 };
@@ -80,7 +80,7 @@ test('a radar whose last return is stale does not lend its capabilities', () => 
 });
 
 test('correlated: the flight callsign and type; the tag loses', () => {
-  const who = { ...NOBODY, flightDataId: 'f1', correlation: 'CORRELATED', flightDataCallsign: 'VIPER11', flightDataType: 'F16', tag: 'BANDIT' };
+  const who = { ...NOBODY, flightId: 'f1', correlation: 'CORRELATED', callsign: 'VIPER11', type: 'F16', tag: 'BANDIT' };
   const wire = present({ who });
   assert.deepEqual(wire.label, { callsign: 'VIPER11', source: 'FLIGHT_DATA', tag: 'BANDIT', trackNumber: 'TN00007' });
   assert.equal(wire.type, 'F16');
@@ -100,7 +100,7 @@ test('datalink: the participant names itself, gives its type and altitude, even 
 });
 
 test('the flight plan beats the datalink name', () => {
-  const who = { ...NOBODY, correlation: 'CORRELATED', flightDataCallsign: 'VIPER11', flightDataType: 'F16' };
+  const who = { ...NOBODY, correlation: 'CORRELATED', callsign: 'VIPER11', type: 'F16' };
   const wire = present({ who, dl: { callsign: 'Enfield11', type: 'F-16C_50', lock: null } });
   assert.equal(wire.label.callsign, 'VIPER11');
   assert.equal(wire.type, 'F16');
@@ -240,7 +240,7 @@ test('a radar with no presentation class never makes a contact TACTICAL', () => 
 });
 
 test('docs/adr/0156: a carrier flight is named from its Strip only at a tactical session; elsewhere its sensors alone', () => {
-  const carrier = { ...NOBODY, flightDataId: 'f', correlation: 'CORRELATED', flightDataCallsign: 'VIPER11', flightDataType: 'FA18C', carrierFlight: true };
+  const carrier = { ...NOBODY, flightId: 'f', correlation: 'CORRELATED', callsign: 'VIPER11', type: 'FA18C', carrierFlight: true };
   const atc = present({ who: carrier, atcSession: true });
   assert.notEqual(atc.label.callsign, 'VIPER11');
   assert.notEqual(atc.label.source, 'FLIGHT_DATA');
@@ -248,7 +248,7 @@ test('docs/adr/0156: a carrier flight is named from its Strip only at a tactical
   assert.deepEqual(atc.ssr, SQUAWK, 'its transponder reply is still shown');
   const tac = present({ who: carrier, tacticalSession: true });
   assert.deepEqual([tac.label.callsign, tac.label.source, tac.type], ['VIPER11', 'FLIGHT_DATA', 'FA18C']);
-  const noCallsign = present({ who: { ...carrier, flightDataCallsign: null }, tacticalSession: true });
+  const noCallsign = present({ who: { ...carrier, callsign: null }, tacticalSession: true });
   assert.notEqual(noCallsign.label.source, 'FLIGHT_DATA');
   const land = present({ who: { ...carrier, carrierFlight: false }, atcSession: true });
   assert.deepEqual([land.label.callsign, land.label.source], ['VIPER11', 'FLIGHT_DATA'], 'any other flight is unchanged');

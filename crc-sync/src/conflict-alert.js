@@ -202,8 +202,8 @@ function findConflicts(tracks, cfg, now = Date.now(), opts = {}) {
  * claims the nearest untracked airborne tracks within `formationLateralNm` and `formationVerticalFt` of its own track, at
  * most `size - 1`, and a track two leads could claim goes to the nearer one.
  * @param {object[]} tracks every airborne track
- * @param {Map<object, {flightDataId:string, group:string, size:number}>} leads the tracked ones
- * @returns {Map<object, {flightDataId:string, group:string, lead:object}>}
+ * @param {Map<object, {flightId:string, group:string, size:number}>} leads the tracked ones
+ * @returns {Map<object, {flightId:string, group:string, lead:object}>}
  */
 function formationMembers(tracks, leads, cfg) {
   const lateralM = (cfg.formationLateralNm ?? 1) * M_PER_NM;
@@ -228,7 +228,7 @@ function formationMembers(tracks, leads, cfg) {
     const n = claimed.get(lead) || 0;
     if (n >= info.size - 1) continue;
     claimed.set(lead, n + 1);
-    members.set(track, { flightDataId: info.flightDataId, group: info.group, lead, dist });
+    members.set(track, { flightId: info.flightId, group: info.group, lead, dist });
   }
   return members;
 }
@@ -250,13 +250,13 @@ class ConflictAlertMonitor {
    * @param {object} deps
    * @param {{getAll: () => object[]}} deps.trackStore
    * @param {object} deps.config alerting.json `conflictAlert`
-   * @param {() => Map<string, string>} [deps.trackedFlights] trackId -> flightDataId for every tracked (correlated) contact.
+   * @param {() => Map<string, string>} [deps.trackedFlights] trackId -> flightId for every tracked (correlated) contact.
    *   Absent: every track counts as tracked (the geometry alone, for tests)
-   * @param {(flightDataId:string) => object|null} [deps.activeMarsaFor] the flight's ACTIVE MARSA relation
-   * @param {(flightDataId:string) => number} [deps.flightSizeOf] the formation's size (identity.flightSize)
-   * @param {(flightDataId:string) => boolean} [deps.isCarrierFlight] a live carrier Strip holds the flight (docs/adr/0156)
+   * @param {(flightId:string) => object|null} [deps.activeMarsaFor] the flight's ACTIVE MARSA relation
+   * @param {(flightId:string) => number} [deps.flightSizeOf] the formation's size (identity.flightSize)
+   * @param {(flightId:string) => boolean} [deps.isCarrierFlight] a live carrier Strip holds the flight (docs/adr/0156)
    * @param {(track:object) => boolean} [deps.mciInhibited] no MCI for an intruder there (inside Class D, the header)
-   * @param {(flightDataId:string) => boolean} [deps.alertsAsTracked] false for a correlated flight that alerts as untracked
+   * @param {(flightId:string) => boolean} [deps.alertsAsTracked] false for a correlated flight that alerts as untracked
    *   (a VFR flight with no beacon code, the header). Absent: every correlated flight is tracked
    * @param {(track:object) => boolean} [deps.reportsAltitude] the target replies Mode C (its transponder is on)
    * @param {(track:object) => string|null} [deps.callsignFor]
@@ -265,7 +265,7 @@ class ConflictAlertMonitor {
    * @param {(positionId:string) => boolean} [deps.isAtcPosition] whether a Position is an ATC one (only ATC is shown CA, so
    *   only ATC suppresses one). Absent: every Position is (tests)
    * @param {{now: () => number}} [deps.clock] the mission clock, stamping a suppression (docs/adr/0079)
-   * @param {(flightDataId:string) => {facilityId:string, positionId:string}[]} [deps.trackControlOf] the Positions with
+   * @param {(flightId:string) => {facilityId:string, positionId:string}[]} [deps.trackControlOf] the Positions with
    *   track control of a flight (docs/adr/0147). Absent: every ATC Position is shown every CA (tests of the geometry)
    */
   constructor(deps) {
@@ -273,13 +273,13 @@ class ConflictAlertMonitor {
     this._conflicts = [];
     this._suppressed = new Map(); // conflict id -> Map(positionId -> { facilityId, positionId, by, at })
     this._intruders = new Map(); // conflict id -> the intruder track, for an MCI
-    this._memberFlights = new Map(); // trackId -> flightDataId, the formation members of the last tick
-    this._flights = new Map(); // conflict id -> the flightDataIds of its tracked side(s), for track control
+    this._memberFlights = new Map(); // trackId -> flightId, the formation members of the last tick
+    this._flights = new Map(); // conflict id -> the flightIds of its tracked side(s), for track control
   }
 
   getAll() { return this._conflicts; }
 
-  /** The uncorrelated wingmen recognised at the last tick, trackId -> their flight's flightDataId (docs/adr/0119 reads it). */
+  /** The uncorrelated wingmen recognised at the last tick, trackId -> their flightId (docs/adr/0119 reads it). */
   formationMemberFlights() { return this._memberFlights; }
 
   /**
@@ -358,22 +358,22 @@ class ConflictAlertMonitor {
     const flights = trackedFlights();
     const leads = new Map();
     for (const t of tracks) {
-      const flightDataId = flights.get(String(t.id));
-      if (!flightDataId) continue;
-      if (alertsAsTracked && !alertsAsTracked(flightDataId)) continue; // a VFR flight with no code: untracked (header)
-      const relation = activeMarsaFor ? activeMarsaFor(flightDataId) : null;
+      const flightId = flights.get(String(t.id));
+      if (!flightId) continue;
+      if (alertsAsTracked && !alertsAsTracked(flightId)) continue; // a VFR flight with no code: untracked (header)
+      const relation = activeMarsaFor ? activeMarsaFor(flightId) : null;
       // docs/adr/0156: no strip in the CCA gets a conflict alert against another: every carrier flight is one group.
-      const group = isCarrierFlight && isCarrierFlight(flightDataId) ? 'CV' : relation ? `M:${relation.marsaId}` : `F:${flightDataId}`;
-      leads.set(t, { flightDataId, group, size: flightSizeOf ? flightSizeOf(flightDataId) : 1 });
+      const group = isCarrierFlight && isCarrierFlight(flightId) ? 'CV' : relation ? `M:${relation.marsaId}` : `F:${flightId}`;
+      leads.set(t, { flightId, group, size: flightSizeOf ? flightSizeOf(flightId) : 1 });
     }
     const members = formationMembers(tracks.filter(t => AIRBORNE_CATEGORIES.has(t.category)), leads, this._d.config);
-    this._memberFlights = new Map([...members].map(([t, m]) => [String(t.id), m.flightDataId]));
+    this._memberFlights = new Map([...members].map(([t, m]) => [String(t.id), m.flightId]));
     const roles = new Map();
     for (const t of tracks) {
       const lead = leads.get(t);
       const member = members.get(t);
-      roles.set(t, lead ? { role: TRACKED, group: lead.group, flightDataId: lead.flightDataId }
-        : member ? { role: MEMBER, group: member.group, flightDataId: member.flightDataId } : { role: UNTRACKED, group: null });
+      roles.set(t, lead ? { role: TRACKED, group: lead.group, flightId: lead.flightId }
+        : member ? { role: MEMBER, group: member.group, flightId: member.flightId } : { role: UNTRACKED, group: null });
     }
     return roles;
   }
@@ -394,7 +394,7 @@ class ConflictAlertMonitor {
     // docs/adr/0147: the flight each tracked side belongs to (a formation member: its lead's), whose holders are shown it.
     this._flights = new Map(next.map(c => [c.id, [c.a, c.b]
       .filter(id => id !== c.intruder)
-      .map(id => { const r = roles && roles.get(byId.get(id)); return (r && r.flightDataId) || null; })
+      .map(id => { const r = roles && roles.get(byId.get(id)); return (r && r.flightId) || null; })
       .filter(Boolean)]));
     const changed = next.length > 0 || this._conflicts.length > 0;
     this._conflicts = next;
