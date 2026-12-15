@@ -1,0 +1,124 @@
+'use strict';
+
+// What to try for a strip (STATE-MODEL-PLAN-S3 Task 3): the typed words of the grammar with this flight's own runway
+// ends, fixes and receivers. index.js dry-runs each, so nothing here decides whether a word is allowed. What this file
+// does decide is which words are worth offering: the engine takes an approach clearance or a hold for a parked flight
+// (a controller may state them early), but nobody looks for them there, so the ground and the air have their own lists.
+// A word left out here can still be typed.
+//   Candidate = { text, open?, sample?, fact?, by?, whole? }
+//     open    the controller types on after it; `sample` a whole entry that stands for it; with none, `fact` is what it
+//             writes and `by` the fact whose writer may say it (the fact itself when left out)
+//     whole   the same word with the runway's field (`ILS LTAN/05`), tried when the short one is not taken
+
+const { GROUND } = require('../facts/surface-values.js');
+const { ownEnd } = require('../grammar/runway-token.js');
+const { routeWords, routeEnds } = require('../grammar/route-words.js');
+const { destinationFieldOf } = require('../world-reads.js');
+const LEGS = require('../facts/pattern-legs.js');
+
+/** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
+const APPROACHES = ['ILS', 'TA', 'VA', 'PA', 'SA', 'CT'];
+const PLACE_WORDS = { runwayEnd: ['RQD', 'AUTO'], runway: ['OPEN', 'CLSD', 'WORKS', 'INSP'] };
+const DAY_MIN = 24 * 60;
+
+const closed = (...texts) => texts.map(text => ({ text }));
+const open = (text, sample, fact, by = fact) => ({ text, open: true, ...(sample ? { sample } : { fact, by }) });
+
+/** `hhmm` half an hour from now: a time no rule calls past. */
+function soon(now) {
+  const min = (Math.floor(now / 60_000) + 30) % DAY_MIN;
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`;
+}
+
+/** The runway ends of the fields `hat` works, in id order. */
+function endsOf(world, hat, lookups) {
+  const fields = lookups.fieldsOf(hat) ?? [];
+  return Object.values(world.places).filter(p => p.placeKind === 'runwayEnd' && fields.includes(lookups.fieldOf(p.id))).map(p => p.id).sort();
+}
+
+const endWord = (word) => (end) => ({ text: `${word} ${end.split('/').pop()}`, whole: `${word} ${end}` });
+
+/** Everything the lists below read once. */
+function factsOf(world, flight, hat, ctx) {
+  const { lookups } = ctx;
+  const own = ownEnd({ ...ctx, world, subjectId: flight.id });
+  const surface = flight.facts.surface.values;
+  const all = endsOf(world, hat, lookups);
+  const holdShort = surface.holdShort ?? [];
+  const plan = lookups.filedPlan(flight.id);
+  const filed = typeof plan?.route === 'string' ? routeWords(plan.route.toUpperCase().split(/\s+/).filter(Boolean), routeEnds({ ...ctx, world, subjectId: flight.id })) : [];
+  const routes = lookups.routes(hat, flight.id, destinationFieldOf(world, flight.id, lookups)) ?? [];
+  return {
+    ground: GROUND.includes(flight.facts.surface.state),
+    ends: own ? [own] : (holdShort.length > 0 ? holdShort : all),
+    all,
+    fixes: [...new Set([...(flight.facts.lateral.values.route ?? []), ...filed])].filter(x => lookups.isFix(x)),
+    receivers: [...new Set(routes.map(r => r.to ?? r.outside).filter(Boolean))],
+    tracked: Boolean(lookups.track(flight.id)),
+    now: ctx.now,
+  };
+}
+
+/** The route word: a clearance while there is none, an amended route after it (4-2-5), whoever may write which. */
+function routeWord(flight, options, fix) {
+  const clears = flight.facts.clearance.state === 'NONE' && GROUND.includes(flight.facts.surface.state);
+  const pick = !clears && options.lateral.writable ? ['RTE ', 'lateral'] : ['CLR ', 'clearance'];
+  return open(pick[0], fix && `${pick[0]}${fix}`, pick[1]);
+}
+
+function clearanceWords(flight, f, options) {
+  const t = soon(f.now);
+  return [...(f.ground ? closed('CAF') : []), routeWord(flight, options, f.fixes[0]),
+    ...(f.ground ? [...closed('REL'), open('REL@', `REL@${t}`), open('V', `V${t}`), open('HOLD ', 'HOLD 5')] : [])];
+}
+
+function groundWords(f) {
+  return [open('TX ', 'TX A'), ...['HS', 'LUAW', 'CTO'].flatMap(w => f.ends.map(endWord(w))), ...closed('CXT'),
+    ...(f.tracked ? [] : closed('AB')), ...closed('PRK')];
+}
+
+function airWords(f) {
+  return [...['L', 'TG', 'SG', 'LA', 'OPT', 'CONT'].flatMap(w => f.ends.map(endWord(w))), ...(f.tracked ? [] : closed('LND')),
+    ...closed('GA', 'CL'), ...LEGS.map(leg => ({ text: `PAT ${leg}` })), open('#', '#2'),
+    ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed('CXA', 'MA'), open('CO ', 'CO X'),
+    ...f.fixes.map(x => ({ text: `DCT ${x}` })), open('DCT ', f.fixes[0] && `DCT ${f.fixes[0]}`, 'lateral'),
+    open('H ', f.fixes[0] && `H ${f.fixes[0]} NDE`, 'lateral'), ...closed('RON'),
+    open('CR ', f.fixes[0] && `CR ${f.fixes[0]} 100`, 'vertical'), ...closed('DVIA', 'OTP'), open('PD', 'PD050'), open('CRZ', 'CRZ050'),
+    open('S', 'S250'), open('M', 'M80'), ...closed('RNS', 'RC', 'RTERM', 'CXL', 'INIT', 'SVFR', 'VFR'), ...closed('FC ADV', 'MINFUEL')];
+}
+
+/** What is said on the ground too: the departure's heading and altitude, the handoff, the emergency, the answers. */
+const bothWords = (f) => [...(f.ground ? closed('CVIA') : []), open('B', 'B050070'), open('EXP', 'EXP240'), ...closed('RH'), open('FH', 'FH090'), open('TL', 'TL090'), open('TR', 'TR090'),
+  ...f.receivers.flatMap(to => closed(`FC ${to}`, `MON ${to}`, `HO ${to}`)), ...closed('CI', 'PU', 'IFR', 'PAN', 'MAYDAY', 'NORM', 'UN', 'SB')];
+
+const VFR_SERVICE = ['FF', 'CLC', 'CLB', 'ROS'];
+function serviceWords(flight) {
+  const vfr = flight.facts.rules.state !== 'IFR';
+  return closed(...(vfr ? VFR_SERVICE : []), 'RST');
+}
+
+/** The words that name another flight or an area; the end words of what stands. */
+function relationWords(world, flight, f) {
+  const mine = Object.values(world.relations).filter(r => r.parties.some(p => p.flightId === flight.id));
+  const areas = [...new Set(mine.filter(r => r.kind === 'airspaceParticipation').flatMap(r => r.parties.map(p => p.placeId).filter(Boolean)))];
+  const air = f.ground ? [] : [open('PO ', f.receivers[0] && `PO ${f.receivers[0]}`, 'pointOut', 'control'), open('VS ', undefined, 'visualSep', 'control'),
+    open('MARSA ', undefined, 'marsa', 'control'), open('FLW ', undefined, 'follow', 'pattern')];
+  return [...air, open('FORM ', undefined, 'formation', 'control'), ...closed('MT', 'XVS', 'XFLW'), ...areas.flatMap(a => closed(`XPART ${a} LEFT`, `XPART ${a} RCL`))];
+}
+
+/**
+ * @param {object} world
+ * @param {object} subject a flight or a place record
+ * @param {string} hat
+ * @param {object} options options.js optionsFor of the same subject and hat
+ * @param {object} ctx { now, lookups }
+ * @returns {object[]} Candidate[] in the order they are offered
+ */
+function candidatesFor(world, subject, hat, options, ctx) {
+  if (subject.kind === 'place') return closed(...(PLACE_WORDS[subject.placeKind] ?? []));
+  const f = factsOf(world, subject, hat, ctx);
+  return [...clearanceWords(subject, f, options), ...(f.ground ? groundWords(f) : airWords(f)), ...bothWords(f),
+    ...serviceWords(subject), ...relationWords(world, subject, f)];
+}
+
+module.exports = { candidatesFor };

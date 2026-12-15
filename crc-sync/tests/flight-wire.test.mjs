@@ -382,3 +382,37 @@ test('a CODE_IN_USE detail names the holder only to a session that sees it, by c
       { code: 'CODE_IN_USE', detail: `code ${held} in use by VIPER11` }, 'CD sees it: named by callsign, never by id');
   } finally { codes.allocate = allocate; codes.release = release; }
 });
+
+test('flight-suggest: the words valid now, to the sender alone, afresh each time; a flight not seen is UNKNOWN_SUBJECT', () => {
+  const w = wireKit();
+  const cd = w.session('alice', ['CD']);
+  const gc = w.session('bob', ['GC']);
+  const ap = w.session('carol', ['AP']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  const f = w.flightNamed('VIPER11').id;
+  const ask = (s, hat, subjectId, id) => w.wire.handle(s, { type: 'flight-suggest', version: 1, clientMutationId: id, hat, subjectId });
+  const seq = w.store.seq;
+  const got = ask(cd, 'CD', f, 's1');
+  assert.deepStrictEqual([got.ack.type, got.ack.version, got.ack.clientMutationId, got.ack.hat, got.ack.subjectId, got.ack.flightSeq, got.frames],
+    ['flight-suggestions', 1, 's1', 'CD', f, seq, []]);
+  assert.ok(got.ack.words.some(x => x.text === 'CAF' && x.open === false && x.fact === 'clearance'));
+  assert.equal(w.store.seq, seq);
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'CAF', 'clearance'));
+  assert.notDeepStrictEqual(ask(cd, 'CD', f, 's1').ack.words, got.ack.words, 'the same id is asked again, not replayed');
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC', 'control'));
+  assert.ok(ask(gc, 'GC', f, 's2').ack.words.some(x => x.text === 'UN'), 'the open offer can be answered');
+  const hidden = ask(ap, 'AP', f, 's3').ack;
+  assert.deepStrictEqual([hidden.type, hidden.ok, hidden.refusal.code], ['flight-ack', false, 'UNKNOWN_SUBJECT']);
+  assert.equal(ask(ap, 'CD', f, 's4').ack.refusal.code, 'UNKNOWN_POSITION');
+  assert.deepStrictEqual(ask(ap, 'AP', 'LTAG/05', 's5').ack.words.map(x => x.text), ['RQD']);
+});
+
+test('a CHOOSE comes back with whole entries that answer it', () => {
+  const w = wireKit({ over: { fieldsOf: (p) => (p === 'AP' ? ['LTAG', 'LTAN'] : ['LTAG']), mayCreate: () => true } });
+  const ap = w.session('alice', ['AP']);
+  w.ok(ap, 'flight-create', { hat: 'AP', callsign: 'VIPER11', rules: 'IFR', airborne: true });
+  const f = w.flightNamed('VIPER11').id;
+  const { ack } = w.send(ap, 'flight-entry', w.entry('AP', f, 'ILS 05', 'lateral'));
+  assert.equal(ack.refusal.code, 'CHOOSE');
+  assert.deepStrictEqual(ack.refusal.entries, ['ILS LTAG/05']);
+});

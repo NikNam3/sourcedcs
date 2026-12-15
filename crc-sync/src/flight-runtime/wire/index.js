@@ -3,7 +3,7 @@
 // The flight wire family (STATE-MODEL-PLAN-S2 Task 12; docs/wip/DES-STATE-MODEL.md §5.7, §8; questions.md Q41).
 //   handles(type)              the hub dispatches a client message here when this answers true (like the radio relay)
 //   handle(session, msg)       `{ ack, frames }`. `ack` goes to the sender alone: the flight-ack, or for flight-resync the
-//                              session's flight-snapshot. `frames` are the change frames the store raised while the
+//                              session's flight-snapshot, for flight-suggest the flight-suggestions. `frames` are the change frames the store raised while the
 //                              message was handled; the hub delivers them after the ack, through WsHub#deliverEfsp
 //                              (Q41: the ack before the delta, and every session gets the one delta; nothing else
 //                              sends them). Only the session's own hats (staffing.hatsOf) may be named: any other is
@@ -35,12 +35,13 @@
 const { refuse } = require('../../flight/refusal.js');
 const { handles, checkMessage } = require('./messages.js');
 const { HANDLERS } = require('./handle.js');
-const { ackFrame, snapshotFrame, deltaFrame, changeFrame, changeOf } = require('./frames.js');
+const { ackFrame, snapshotFrame, deltaFrame, suggestionsFrame, changeFrame, changeOf } = require('./frames.js');
 const { sessionView, recentItems, deltaItems } = require('./session-view.js');
 const { snapshotBody, deltaBody, isEmptyBody } = require('./view-diff.js');
 const { createReplayCache } = require('./replay.js');
 const { scopeRefusal } = require('./refusal-scope.js');
 const { hatsSeeing } = require('./session-view.js');
+const { suggestFor } = require('../../flight/suggest/index.js');
 const log = require('../../log').logger('flight-wire');
 
 // The guard's answer (R3b M3): a server fault, not a refusal of the request, so not a flight/refusal.js code.
@@ -122,11 +123,22 @@ function createFlightWire(deps) {
     const marks = store.views();
     const request = isText(m.requestId) && Object.hasOwn(world.requests, m.requestId) ? world.requests[m.requestId] : null;
     return {
+      world,
       subjectId: isText(m.subjectId) ? m.subjectId : (request ? request.subjectId : null),
       isFlight: (id) => Object.hasOwn(world.flights, id),
       sees: (id) => hatsSeeing(world, id, hats, marks, directory, ctx).length > 0,
       callsignOf: (id) => (Object.hasOwn(world.flights, id) ? world.flights[id].callsign ?? null : null),
     };
+  }
+
+  /** The words valid now for a subject the session sees: asked again, answered afresh, never remembered. */
+  function suggest(m, hats) {
+    const { world, sees } = scopeOf(m, hats);
+    if (!sees(m.subjectId) && !Object.hasOwn(world.places, m.subjectId)) {
+      return ackFrame(m.clientMutationId, { ok: false, refusal: refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }) });
+    }
+    const ctx = { now: clock.now(), lookups: lookupsFor(world) };
+    return suggestionsFrame(m, store.seq, suggestFor(world, m.subjectId, m.hat, hats, ctx));
   }
 
   function apply(session, msg) {
@@ -139,6 +151,7 @@ function createFlightWire(deps) {
     if (!hats.includes(m.hat)) {
       return { ack: ackFrame(cmid, { ok: false, refusal: refuse('UNKNOWN_POSITION', { detail: `${m.hat} is not a hat of this session` }) }), frames: [] };
     }
+    if (m.type === 'flight-suggest') return { ack: suggest(m, hats), frames: [] };
     const replayed = replays.get(session.controllerId, cmid);
     if (replayed) return { ack: ackFrame(cmid, replayed), frames: [] };   // applied once already (ADR 0081)
     captured = [];

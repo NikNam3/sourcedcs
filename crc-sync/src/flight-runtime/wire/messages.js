@@ -14,6 +14,8 @@
 //   flight-bind    { clientMutationId, hat, subjectId, trackId }                         S5; trackId null unbinds
 //   flight-view    { clientMutationId, hat, subjectId, order?, colour?, remarks?, dismissed? }  the hat's Facility's
 //                  marks (DES §5.1 View), at least one
+//   flight-suggest { clientMutationId, hat, subjectId }                                  the words valid now for the
+//                  hat on a flight or a place (flight/suggest); changes nothing, answered with flight-suggestions
 //   flight-resync  {}                                                                    answered with a snapshot
 // There is no message that names a fact kind or a source: every input the wire makes is a controller's, from the
 // session's own words (mid review: MARSA's `leave` and every world or effect-only kind never come in over the wire).
@@ -47,6 +49,7 @@ const SHAPES = Object.freeze({
   'flight-bind': { required: { ...HEAD, subjectId: 'text', trackId: 'trackId' } },
   'flight-view': { required: { ...HEAD, subjectId: 'text' },
     optional: { order: 'any', colour: 'any', remarks: 'any', dismissed: 'any' }, atLeastOne: ['order', 'colour', 'remarks', 'dismissed'] },
+  'flight-suggest': { required: { ...HEAD, subjectId: 'text' } },
   'flight-resync': { required: {} },
 });
 

@@ -118,4 +118,4 @@ function runwayEnd(word, ctx, fieldRule) {
     : `${field}/${word}`;
 }
 
-module.exports = { hatField, entryField, fieldWord, runwayEnd, withOwnEnd, withFieldArg };
+module.exports = { hatField, entryField, fieldWord, runwayEnd, ownEnd, withOwnEnd, withFieldArg };

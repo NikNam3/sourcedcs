@@ -18,7 +18,7 @@ const { refuse } = require('../refusal.js');
 const { keysProblem } = require('./values-check.js');
 
 const STATES = ['NONE', 'INBOUND', 'IN_PATTERN', 'GO_AROUND', 'CLOSED_TRAFFIC', 'DEPARTING'];
-const LEGS = Object.freeze(['UPWIND', 'CROSSWIND', 'DOWNWIND', 'BASE', 'FINAL', 'INITIAL', 'BREAK', 'HIGHKEY', 'LOWKEY']);
+const LEGS = require('./pattern-legs.js');
 const NOT_NONE = STATES.filter(s => s !== 'NONE');
 const ro = { by: 'runwayOwner' };
 const roOrWorld = [ro, { by: 'world' }];

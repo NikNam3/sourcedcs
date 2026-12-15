@@ -10,6 +10,7 @@
 //                  relation the entry does not create (DES §5.1 versions; a creating word and an answer word are based on
 //                  nothing the client holds). A trailing `CW <POS>…` comes back from the parse as `attest` and is passed
 //                  on as it is (S9; questions.md Q6). `subjectId` may name a place (Q9: RQD, AUTO, CLSD, …).
+//                  A CHOOSE comes back with `entries`: whole entries that answer it (STATE-MODEL-PLAN-S3 Task 3).
 //   flight-answer  the request's button: { answer, requestId, args } (DES §5.4; requests.js ANSWERS)
 //   flight-undo    store.undo (S7)
 //   flight-create  Q13: `airborne` required, a client's planRef stripped (messages.js); the plan link's adopt gives the
@@ -25,6 +26,9 @@
 //                  UNKNOWN_SUBJECT, so a session neither marks nor learns of a flight it does not see (end review R3b M2)
 
 const { parseEntry } = require('../../flight/grammar/index.js');
+const { isBased, routedTo, inputOf } = require('../../flight/entry-input.js');
+const { dryRun } = require('../../flight/suggest/index.js');
+const { retype } = require('../../flight/suggest/retype.js');
 const { enderProblem } = require('../../flight/engine/end.js');
 const { recordOf } = require('../../flight/engine/world.js');
 const { refuse, isRefusal } = require('../../flight/refusal.js');
@@ -42,33 +46,24 @@ function ctxOf(env, extra = {}) {
   return { now: env.clock.now(), lookups: env.lookupsFor(world), world, ...extra };
 }
 
-/** What a parsed entry writes: its fact, its relation kind, or for an answer word the request's. */
-function routedTo(parsed, world) {
-  if (parsed.fact !== undefined) return parsed.fact;
-  if (parsed.relation !== undefined) return parsed.relation;
-  const req = own(world.requests, parsed.requestId);
-  return req ? (req.fact ?? req.relation.kind) : null;
-}
-
-/** The engine input of a parsed entry, or a refusal. */
-function inputOf(parsed, m, hats) {
-  const base = controller(m, hats);
-  if (parsed.answer !== undefined) return { ...base, answer: parsed.answer, requestId: parsed.requestId, args: {} };
-  const based = parsed.fact !== undefined || (parsed.relationId !== undefined && parsed.relationId !== null);
-  if (!based) return { ...base, subjectId: m.subjectId, ...parsed };
-  if (m.basedOnVersion === undefined) return refuse('BAD_ARGS', { detail: 'basedOnVersion is required' });
-  return { ...base, subjectId: m.subjectId, ...parsed, basedOnVersion: m.basedOnVersion };
-}
-
-function entry(env, m, hats) {
+function typed(env, m, hats) {
   const ctx = ctxOf(env, { subjectId: m.subjectId, hat: m.hat, source: 'controller' });
   if (!recordOf(ctx.world, m.subjectId)) return refused(refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }));
   const parsed = parseEntry(m.text, ctx);
   if (isRefusal(parsed)) return refused(parsed);
   const routed = routedTo(parsed, ctx.world);
   if (m.fact !== undefined && m.fact !== routed) return refused(refuse('BAD_ARGS', { detail: `routes to ${routed}` }));
-  const input = inputOf(parsed, m, hats);
-  return isRefusal(input) ? refused(input) : outcomeOf(env.store.apply(input));
+  if (isBased(parsed) && m.basedOnVersion === undefined) return refused(refuse('BAD_ARGS', { detail: 'basedOnVersion is required' }));
+  return outcomeOf(env.store.apply(inputOf(parsed, { hat: m.hat, sessionHats: hats, subjectId: m.subjectId }, m.basedOnVersion)));
+}
+
+/** The entry, a CHOOSE with its whole entries (suggest/retype.js), each one the engine would take now. */
+function entry(env, m, hats) {
+  const out = typed(env, m, hats);
+  if (out.ok || out.refusal.refusal !== 'CHOOSE') return out;
+  const ctx = ctxOf(env);
+  const entries = retype(m.text, out.refusal.candidates, (text) => dryRun(ctx.world, m.subjectId, m.hat, hats, text, ctx));
+  return refused({ ...out.refusal, entries });
 }
 
 function answer(env, m, hats) {

@@ -7,12 +7,12 @@
 //   CODE_IN_USE       the engine's detail "<code> is held by <flight id>" (engine/create.js, facts/clearance.js) becomes
 //                     "code <code> in use by <callsign>" when the session sees the holder, else "code <code> in use"
 //                     (a detail of another form: "code in use"). The engine keeps its words; the wire scopes them
-//   by, candidates    who may write, whose approval is missing, the request's addressee or proposer: kept only when the
+//   by, candidates, entries   who may write, whose approval is missing, the request's addressee or proposer: kept only when the
 //                     message's subject is no flight (a place, a create) or a flight the session sees; on a flight it does
 //                     not see they would name the Positions working it
 // The code stays; `detail` stays but for the two codes above. A refusal object is copied, never changed.
 
-const POSITION_KEYS = Object.freeze(['by', 'candidates']);
+const POSITION_KEYS = Object.freeze(['by', 'candidates', 'entries']);
 const HELD_CODE = /^(\S+) is held by (\S+)$/;
 
 /** CODE_IN_USE's detail as the session may read it (see the head). */
