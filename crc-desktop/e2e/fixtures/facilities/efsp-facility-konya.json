@@ -87,6 +87,7 @@
   "outbound": { "KONYA_AP": { "released": true, "frequency": "contact" } },
   "inbound": { "KONYA_AP": { "controlAt": "CHECK_IN" } },
   "consolidation": {
+    "KONYA_OPS": ["KONYA_CD", "KONYA_GC1", "KONYA_GC2", "KONYA_LC", "KONYA_AP"],
     "KONYA_CD": ["KONYA_GC1", "KONYA_GC2", "KONYA_LC", "KONYA_AP"],
     "KONYA_GC1": ["KONYA_LC", "KONYA_AP"],
     "KONYA_GC2": ["KONYA_LC2", "KONYA_AP"],

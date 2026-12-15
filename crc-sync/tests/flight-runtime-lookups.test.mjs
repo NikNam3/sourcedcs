@@ -260,3 +260,16 @@ test('deps are required (a programming error, not a default)', () => {
   assert.throws(() => createLookups({}), /createLookups: /);
   assert.throws(() => createStaffing({}), /createStaffing: /);
 });
+
+test('the shipped ladder is whole: whoever is alone at Incirlik has the filed plans (OPS), and gives OPS back when it is staffed', () => {
+  const shipped = createDirectory([{ config: JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../config/efsp-facility-incirlik.json'), 'utf8')) }]);
+  for (const alone of ['CD', 'GC', 'LC', 'AP']) {
+    const positionStores = storesOf(shipped);
+    const store = positionStores.get('INCIRLIK');
+    const staffing = createStaffing({ directory: shipped, positionStores });
+    store.setSignedOnPositions('u1', 'U1', [alone]);
+    assert.ok(staffing.hatsOf('u1').includes('OPS'), alone);
+    store.setSignedOnPositions('u2', 'U2', ['OPS']);
+    assert.ok(!staffing.hatsOf('u1').includes('OPS'), `${alone}: OPS came`);
+  }
+});

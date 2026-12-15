@@ -51,7 +51,7 @@
   ],
   "outbound": { "AP": { "released": true, "frequency": "contact" } },
   "inbound": { "AP": { "controlAt": "CHECK_IN" } },
-  "consolidation": { "CD": ["GC", "LC", "AP"], "GC": ["LC", "AP"], "LC": ["AP"], "PAR": ["AP"] },
+  "consolidation": { "OPS": ["CD", "GC", "LC", "AP"], "CD": ["GC", "LC", "AP"], "GC": ["LC", "AP"], "LC": ["AP"], "PAR": ["AP"] },
   "positionClasses": {
     "OPS": "BASOPS", "CD": "MILITARY_ATC", "GC": "MILITARY_ATC", "LC": "MILITARY_ATC", "AP": "MILITARY_ATC",
     "PAR": "MILITARY_ATC"
