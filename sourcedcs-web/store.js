@@ -15,11 +15,7 @@ const multer = require('multer');
 const skillsCore = require('./public/js/skills-core.js');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const SQUADRONS_FILE = path.join(DATA_DIR, 'squadrons.json');
 const DISCORD_ROLES_FILE = path.join(DATA_DIR, 'discord-roles.json');
-const ROLE_SORT_ORDER_FILE = path.join(DATA_DIR, 'role-sort-order.json');
-const GALLERY_FILE = path.join(DATA_DIR, 'gallery.json');
-const HERO_FILE = path.join(DATA_DIR, 'hero-image.json');
 const SKILL_TREE_FILE = path.join(DATA_DIR, 'skill-tree.json');
 const SKILL_GRADES_FILE = path.join(DATA_DIR, 'skill-grades.json');
 const GRADING_REQS_FILE = path.join(DATA_DIR, 'grading-requests.json');
@@ -105,22 +101,7 @@ function normalizeSkillTree(raw) {
   return { version: 2, tree };
 }
 
-/* Default gallery (used when gallery.json does not yet exist in the volume) */
-const DEFAULT_GALLERY = [
-  { src: 'gallery/shot-01.svg', alt: 'Formation Flight — Dawn Patrol over Caucasus', caption: 'FORMATION FLIGHT · CAUCASUS THEATRE · DAWN PATROL' },
-  { src: 'gallery/shot-02.svg', alt: 'Night Operations — Overwatch over the Gulf',   caption: 'NIGHT OPERATIONS · PERSIAN GULF · OVERWATCH' },
-  { src: 'gallery/shot-03.svg', alt: 'Dusk Intercept — Afterburner Run',              caption: 'DUSK INTERCEPT · COASTAL SWEEP · AFTERBURNER RUN' },
-  { src: 'gallery/shot-04.svg', alt: 'CAS Mission — Mountain Valley Run',             caption: 'CAS MISSION · CAUCASUS WINTER · MOUNTAIN VALLEY RUN' },
-  { src: 'gallery/shot-05.svg', alt: 'Carrier Approach — Case I Recovery',            caption: 'CARRIER APPROACH · PERSIAN GULF · CASE I RECOVERY' },
-  { src: 'gallery/shot-06.svg', alt: 'Precision Strike — GBU-12 Delivery',            caption: 'PRECISION STRIKE · SYRIAN THEATRE · GBU-12 DELIVERY' },
-];
-const DEFAULT_HERO = { src: 'gallery/shot-01.svg', alt: 'Formation Flight — Dawn Patrol over Caucasus', caption: 'FORMATION FLIGHT · CAUCASUS THEATRE · DAWN PATROL' };
 
-const rawGallery = loadJSON(GALLERY_FILE, null);
-const rawHero = loadJSON(HERO_FILE, null);
-const rawRoleSortOrder = loadJSON(ROLE_SORT_ORDER_FILE, null);
-
-const DEFAULT_ROLE_SORT_ORDER = ['Project Lead', 'Squadron Lead', 'Flight Lead', 'Element Lead', 'RIO', 'Pilot'];
 /* Fixed set of role labels selectable as a manual override on the squadron
    admin page. The auto-derived role (from Discord role mapping) remains
    free text, same as before — this list only constrains manual overrides. */
@@ -145,11 +126,10 @@ const skillTreeLoaded = normalizeSkillTree(loadJSON(SKILL_TREE_FILE, { version: 
 saveJSON(SKILL_TREE_FILE, skillTreeLoaded); /* persist the upgrade once; no-op if already current */
 
 /* Single shared mutable state object — every routes/*.js module reads and
-   writes these properties directly (e.g. `state.gallery = x`,
+   writes these properties directly (e.g.
    `state.skillTree = newTree`). Because Node caches
    `require('./store')`, every module sees this exact same object. */
 const state = {
-  squadrons: loadJSON(SQUADRONS_FILE, []),
   bookingResources: loadJSON(BOOKING_RESOURCES_FILE, { ranges: [], controllers: [], notifyChannelId: '' }),
   bookings,
   nextBookingId: bookings.reduce((m, b) => Math.max(m, b.id || 0), 0) + 1,
@@ -162,11 +142,8 @@ const state = {
   nextFlightPlanId: flightPlans.reduce((m, fp) => Math.max(m, fp.id || 0), 0) + 1,
   fpConfig: loadJSON(FLIGHT_PLANS_CFG_FILE, { controllerSquadron: '' }),
   discordRoles: loadJSON(DISCORD_ROLES_FILE, {}),
-  roleSortOrder: Array.isArray(rawRoleSortOrder) ? rawRoleSortOrder : DEFAULT_ROLE_SORT_ORDER,
   members: loadJSON(MEMBERS_FILE, {}),
   membersCacheAt: 0,
-  gallery: Array.isArray(rawGallery) ? rawGallery : DEFAULT_GALLERY,
-  heroImage: (rawHero && typeof rawHero === 'object' && !Array.isArray(rawHero)) ? rawHero : DEFAULT_HERO,
 };
 
 /* Multer — images land in the data volume (not in the Docker image) */
@@ -204,14 +181,13 @@ const uploadRelease = multer({
 
 module.exports = {
   upload, uploadRelease,
-  DATA_DIR, SQUADRONS_FILE, DISCORD_ROLES_FILE,
-  ROLE_SORT_ORDER_FILE, GALLERY_FILE, HERO_FILE, SKILL_TREE_FILE,
+  DATA_DIR, DISCORD_ROLES_FILE, SKILL_TREE_FILE,
   SKILL_GRADES_FILE, GRADING_REQS_FILE, PILOT_REGISTRY_FILE,
   FLIGHT_PLANS_FILE, FLIGHT_PLANS_CFG_FILE,
   PILOT_SQ_OVERRIDES_FILE, MEMBERS_FILE, BOOKING_RESOURCES_FILE,
   BOOKINGS_FILE, UPLOADS_DIR, RELEASES_DIR,
   loadJSON, saveJSON, sanitizeStr, parseCallsign, normalizeSkillTree,
-  VALID_GRADES, ROLE_LABELS, DEFAULT_ROLE_SORT_ORDER,
+  VALID_GRADES, ROLE_LABELS,
   ROSTER_CACHE_TTL, EVENTS_SYNC_TTL,
   DISCORD_URL, WIKI_URL, ATO_URL, OLYMPUS_URL, CRCSYNC_URL, GITHUB_URL,
   state,

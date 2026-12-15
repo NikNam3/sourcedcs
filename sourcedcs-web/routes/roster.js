@@ -4,6 +4,8 @@ const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
+const roleOrder = require('../records/role-order');
+const { route, take, refuse } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
@@ -77,17 +79,19 @@ router.put('/discord-roles', writeOpsLimiter, auth.requireAuth, auth.requireAdmi
    Ordered list of role labels, most senior first. The public roster page
    sorts pilots by matching each member's role string (case-insensitive)
    against this list; unmatched roles sort after everything listed here. */
-router.get('/role-sort-order', (_req, res) => res.json(store.state.roleSortOrder));
+router.get('/role-sort-order', route(async (_req, res) => {
+  const labels = take(res, await roleOrder.get(), 'role order');
+  if (labels !== undefined) res.json(labels);
+}));
 
-router.put('/role-sort-order', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, (req, res) => {
+router.put('/role-sort-order', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, route(async (req, res) => {
   if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Expected an array of role labels' });
   if (req.body.length > MAX_ROLE_SORT_ENTRIES) return res.status(400).json({ error: 'Too many role entries' });
   const sanitized = req.body.map(r => store.sanitizeStr(r, MAX_ROLE_LABEL_LEN)).filter(r => r.length > 0);
-  store.state.roleSortOrder = sanitized;
-  try { store.saveJSON(store.ROLE_SORT_ORDER_FILE, store.state.roleSortOrder); } catch (err) {
-    return res.status(500).json({ error: 'Failed to save role sort order: ' + err.message });
-  }
-  res.json(store.state.roleSortOrder);
-});
+  const sent = await roleOrder.replace(sanitized);
+  if (sent.status === 500) sent.error = 'Failed to save role sort order: ' + sent.error;
+  if (!sent.ok) return refuse(res, sent, 'role order');
+  res.json(sent.result);
+}));
 
 module.exports = router;

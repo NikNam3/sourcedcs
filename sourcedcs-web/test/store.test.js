@@ -97,3 +97,12 @@ test('saveJSON: a failed write keeps the previous file intact and cleans up', ()
   assert.deepEqual(fs.readdirSync(dir), ['x.json']);
   fs.rmSync(dir, { recursive: true });
 });
+
+test('normalizeSkillTree: a category\'s squadrons and description stay, an empty squadron list goes', () => {
+  const { tree } = store.normalizeSkillTree({ categories: [
+    { id: 'c1', name: 'C1', description: 'd', squadrons: ['101'], modules: [] },
+    { id: 'c2', name: 'C2', squadrons: [], modules: [] },
+  ] });
+  assert.deepEqual([tree[0].squadrons, tree[0].description], [['101'], 'd']);
+  assert.equal(tree[1].squadrons, undefined);
+});

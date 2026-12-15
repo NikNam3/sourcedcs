@@ -14,8 +14,8 @@ const FORBIDDEN = /store\.state|saveJSON|_FILE\b|records\/json-store/;
 const PENDING = [
   'activity-daily-job.js', 'auth.js', 'booking-notices.js', 'discord-client.js', 'discord-gateway.js', 'fp-shared.js',
   'routes/bookings-local.js', 'routes/bookings.js', 'routes/flight-plans.js',
-  'routes/fpl1801.js', 'routes/gallery.js', 'routes/grading-requests.js', 'routes/members.js', 'routes/roster.js',
-  'routes/skill-tree.js', 'routes/squadrons.js', 'scripts/backfill-activity-scores.js', 'server.js', 'store.js',
+  'routes/fpl1801.js', 'routes/grading-requests.js', 'routes/members.js', 'routes/roster.js',
+  'routes/skill-tree.js', 'scripts/backfill-activity-scores.js', 'server.js', 'store.js',
 ];
 
 function sources(dir) {
