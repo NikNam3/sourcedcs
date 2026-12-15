@@ -9,12 +9,17 @@ import { setSignOnNoticeListener } from '../efsp/efsp-ws.js';
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { element } from './element.js';
 import { flightHats, flightRecords, openRequestsFor, sectionAt, viewMarksAt } from './flight-store.js';
+import { openFieldEditor } from './field-editor.js';
 import { renderHead } from './head-view.js';
+import { openNewStrip } from './new-strip.js';
+import { openRunwayMenu } from './runway-menu.js';
 import { createSectionView } from './section-view.js';
 import { selectStrip, selectedStrip } from './selection.js';
 import { createCommandLine, focusCommandLine } from './command-line-view.js';
 import { checkIn, grantRequest } from './strip-actions.js';
+import { createStripDrag } from './strip-drag.js';
 import { sayOnStripLine, stripLine } from './strip-line.js';
+import { openStripMenu } from './strip-menu.js';
 import { stripModel } from './strip-model.js';
 import { stripRows } from './strip-rows.js';
 
@@ -24,6 +29,7 @@ const STORE = {
   orderAt: (id, hat) => viewMarksAt(facilityOfPosition(hat), id)?.order ?? null,
 };
 
+let _moved = false; // a drag was taken: the order it made is shown at the next change and held from there
 let _held = null; // the strip keys in the order they stood when the pointer came over the list
 
 /** The strips in the order the panel shows them. */
@@ -45,15 +51,20 @@ export function initStripsPanel() {
   root.replaceChildren(head, list, line, command);
   createCommandLine(command, shownRows);
 
+  const drag = createStripDrag(shownRows, () => { _moved = true; });
   const renderStrips = createSectionView(list, {
     select: (model) => { selectStrip(model.id, model.hat); focusCommandLine(); },
     grant: (model, requestId) => grantRequest(model.hat, openRequestsFor(model.id).find(r => r.id === requestId)),
     checkIn: (model) => checkIn(model.hat, model.id),
-    field: () => {},
-    menu: () => {},
+    field: (model, fact, anchor) => { selectStrip(model.id, model.hat); openFieldEditor(model, fact, anchor); },
+    menu: (model, anchor) => { selectStrip(model.id, model.hat); openStripMenu(model, anchor); },
+    drag,
   });
-  const drawStrips = () => { const s = selectedStrip(); renderStrips(shownRows(), stripModel, s && `${s.id}@${s.hat}`); };
-  const drawHead = () => renderHead(head, { runway: () => {}, add: () => {} });
+  const drawStrips = () => {
+    if (_moved) { _moved = false; if (_held) { _held = null; _held = shownKeys(); } }
+    const s = selectedStrip(); renderStrips(shownRows(), stripModel, s && `${s.id}@${s.hat}`);
+  };
+  const drawHead = () => renderHead(head, { runway: openRunwayMenu, add: openNewStrip });
   const drawLine = () => { line.textContent = stripLine(); };
   const draw = () => { drawHead(); drawStrips(); drawLine(); };
 

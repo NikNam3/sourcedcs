@@ -80,7 +80,7 @@ function makeElement(tag) {
       return this.children.reduce((found, c) => found || hit(c), null);
     },
     getBoundingClientRect() { return { top: 0, bottom: 10, left: 0, right: 10, height: 10, width: 10 }; },
-    focus() { if (globalThis.document) globalThis.document.activeElement = this; }, select() {}, setAttribute() {}, removeAttribute() {},
+    focus() { if (globalThis.document) globalThis.document.activeElement = this; }, select() { this.selected = true; }, setAttribute() {}, removeAttribute() {},
     set innerHTML(v) { if (v === '') this.children = []; },
     get innerHTML() { return ''; },
   };

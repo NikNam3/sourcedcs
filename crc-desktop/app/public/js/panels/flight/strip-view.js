@@ -8,12 +8,28 @@ import { element } from './element.js';
 
 const classes = (...names) => names.filter(Boolean).join(' ');
 
+/** A click that opens a popup: it stops here, or the strip's own click would take the keyboard from the popup. */
+const opens = (node, open) => node.addEventListener('click', (e) => { e.stopPropagation(); open(); });
+
+function makeDraggable(node, model, on) {
+  node.draggable = true;
+  node.addEventListener('dragstart', () => on.drag.dragStart(model.key));
+  node.addEventListener('dragend', () => on.drag.dragEnd());
+  node.addEventListener('dragover', (e) => {
+    if (!on.drag.mayDrop(model.key)) return;
+    e.preventDefault();
+    node.dataset.over = 'true';
+  });
+  node.addEventListener('dragleave', () => { delete node.dataset.over; });
+  node.addEventListener('drop', (e) => { e.preventDefault(); delete node.dataset.over; on.drag.drop(model.key); });
+}
+
 function fieldElement(f, on, model) {
   const name = classes('strip-field', f.tone, !f.text && !f.filed && 'is-empty', f.filed && 'is-filed');
   const node = element(f.writable ? 'button' : 'span', name, f.old ? '' : f.text || f.filed || f.label, f.tip);
   if (f.old) node.append(element('s', 'strip-old', f.old), element('span', '', f.text));
   node.dataset.fact = f.fact;
-  if (f.writable) node.addEventListener('click', () => on.field(model, f.fact, node));
+  if (f.writable) opens(node, () => on.field(model, f.fact, node));
   return node;
 }
 
@@ -22,7 +38,7 @@ function routeElement({ now, text, writable }, on, model) {
   if (now) node.append(element('b', '', now));
   if (text || !now) node.append(element('span', '', text || 'ROUTE'));
   node.dataset.fact = 'lateral';
-  if (writable) node.addEventListener('click', () => on.field(model, 'lateral', node));
+  if (writable) opens(node, () => on.field(model, 'lateral', node));
   return node;
 }
 
@@ -59,7 +75,7 @@ function actElement(model, on) {
 
 /**
  * @param {object} model strip-model.js
- * @param {{ select, field, grant, checkIn, menu }} on what its clicks do
+ * @param {{ select, field, grant, checkIn, menu, drag? }} on what its clicks do; `drag`: strip-drag.js
  * @returns {HTMLElement}
  */
 export function stripElement(model, on) {
@@ -68,8 +84,9 @@ export function stripElement(model, on) {
   const bar = element('span', classes('strip-bar', model.mine && 'is-mine'), '', model.holder ?? 'nobody');
   if (model.colour) bar.style.background = model.colour;
   const menu = element('button', 'strip-menu', '⋯', 'more');
-  menu.addEventListener('click', () => on.menu(model, menu));
+  opens(menu, () => on.menu(model, menu));
   node.append(bar, tabElement(model), bodyElement(model, on), actElement(model, on), menu);
   node.addEventListener('click', () => on.select(model));
+  if (on.drag) makeDraggable(node, model, on);
   return node;
 }

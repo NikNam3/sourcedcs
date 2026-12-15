@@ -24,7 +24,7 @@ export function writersOf(placeId, hats) {
   return hats.filter(hat => Object.values(optionsAt(placeId, hat) ?? {}).some(o => o.writable === true));
 }
 
-/** @param {HTMLElement} head @param {{ runway: (end, runway, anchor) => void, add: (anchor) => void }} on */
+/** @param {HTMLElement} head @param {{ runway: (end, runway, name, anchor) => void, add: (anchor) => void }} on */
 export function renderHead(head, on) {
   const hats = flightHats();
   const chips = runwayEnds().map(({ end, runway, name }) => {
@@ -32,7 +32,7 @@ export function renderHead(head, on) {
     const writable = [end, runway].some(p => p && writersOf(p.id, hats).length > 0);
     const chip = element(writable ? 'button' : 'span', ['strips-runway', tone].filter(Boolean).join(' '), text, `runway ${name}`);
     chip.dataset.runwayEnd = end.id;
-    if (writable) chip.addEventListener('click', () => on.runway(end, runway, chip));
+    if (writable) chip.addEventListener('click', () => on.runway(end, runway, name, chip));
     return chip;
   });
   head.replaceChildren(element('span', 'strips-hats', hats.join(' ')), ...chips);

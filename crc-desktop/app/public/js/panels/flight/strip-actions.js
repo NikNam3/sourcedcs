@@ -44,15 +44,17 @@ export function factOfWord(id, hat, text) {
 }
 
 /**
- * A typed entry on a strip or a place.
+ * A typed entry on a strip or a place; its sender shows what comes of it.
  * @param {object} [seen] versionsNow() of when the controller read it
  * @param {string|null} [relation] the relation kind the word writes, when the server offered it as one
  */
-export async function enter(hat, id, text, seen = versionsNow(id), relation = null) {
+export function sendTyped(hat, id, text, seen = versionsNow(id), relation = null) {
   const fact = factOfWord(id, hat, text);
-  const version = (fact ? seen.facts[fact] : seen.relations[relation]) ?? null;
-  return showOutcome(id, text, await sendEntry(hat, id, text, version));
+  return sendEntry(hat, id, text, (fact ? seen.facts[fact] : seen.relations[relation]) ?? null);
 }
+
+/** sendTyped(), the outcome on the panel's line. */
+export const enter = async (hat, id, text, seen, relation) => showOutcome(id, text, await sendTyped(hat, id, text, seen, relation));
 
 /** The flight called in on this hat's frequency. */
 export const checkIn = (hat, id) => enter(hat, id, 'CI');

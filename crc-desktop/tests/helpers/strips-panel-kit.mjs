@@ -15,6 +15,9 @@ export async function stripsPanel(hats, { answering = false, ...opts } = {}) {
   const root = makeElement('div');
   document.getElementById = (id) => (id === 'strips-panel' ? root : null);
   document.createElement = makeElement;
+  const body = document.body = makeElement('body');
+  const keyListeners = [];
+  document.addEventListener = (type, fn) => { if (type === 'keydown') keyListeners.push(fn); };
   const efsp = await g.import('panels/efsp/efsp-ws.js');
   (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology());
   const { dispatchEfspMessage } = await g.import('panels/efsp/efsp-message-registry.js');
@@ -37,7 +40,14 @@ export async function stripsPanel(hats, { answering = false, ...opts } = {}) {
   const text = (el) => [el.textContent, ...el.children.map(text)].filter(Boolean).join(' ');
   const input = all().find(e => e.tagName === 'input');
   const chipEls = () => all().filter(e => e.className.split(' ').includes('strips-chip'));
-  return { g, w, me, act, sent, all, strip, text, selection, suggestions, efsp, root, dispatch, answer, input, line: find('strips-line'),
+  const popup = () => descendants(body).find(e => e.className === 'strips-popup') ?? null;
+  const inPopup = () => (popup() ? descendants(popup()) : []);
+  return { g, w, body, popup,
+    popupField: () => inPopup().find(e => ['input', 'textarea'].includes(e.tagName)),
+    popupButtons: () => inPopup().filter(e => e.tagName === 'button').map(e => text(e)),
+    press(label) { const b = inPopup().find(e => e.tagName === 'button' && text(e).startsWith(label)); if (!b) throw new Error(`no ${label}: ${inPopup().filter(e => e.tagName === 'button').map(e => text(e))}`); b.fire('click'); },
+    docKey(key) { const e = { key, preventDefault() {}, stopImmediatePropagation() {}, stopPropagation() {} }; for (const fn of keyListeners) fn(e); },
+    backdrop: () => descendants(body).find(e => e.className === 'strips-backdrop') ?? null, me, act, sent, all, strip, text, selection, suggestions, efsp, root, dispatch, answer, input, line: find('strips-line'),
     type(value) { input.value = value; input.fire('input'); },
     key(key, over = {}) { return input.fire('keydown', { key, ...over }); },
     chips: () => chipEls().map(e => text(e)),

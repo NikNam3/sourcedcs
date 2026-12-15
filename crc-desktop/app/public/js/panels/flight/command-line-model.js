@@ -81,10 +81,13 @@ function folded(words) {
   });
 }
 
-/** The valid words that go on from what is typed. */
-export function matchWords(typed, words) {
+/**
+ * The valid words that go on from what is typed.
+ * @param {boolean} [all] nothing typed offers every word, not none
+ */
+export function matchWords(typed, words, all = false) {
   const text = normal(typed);
-  if (!text) return [];
+  if (!text) return all ? folded(words) : [];
   const on = words.filter(w => w.text.startsWith(text) && w.text !== text);
   return text.includes(' ') ? on : folded(on);
 }

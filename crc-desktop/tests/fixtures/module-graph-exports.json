@@ -729,6 +729,11 @@
    "storeCursorName",
    "storeFrameGap"
   ],
+  "panels/flight/bind-pick.js": [
+   "bindingStrip",
+   "startBinding",
+   "stopBinding"
+  ],
   "panels/flight/command-line-model.js": [
    "completeWord",
    "matchWords",
@@ -753,6 +758,10 @@
    "routeText",
    "routeWords",
    "zulu"
+  ],
+  "panels/flight/field-editor.js": [
+   "fieldEntry",
+   "openFieldEditor"
   ],
   "panels/flight/flight-messages.js": [],
   "panels/flight/flight-store.js": [
@@ -795,8 +804,24 @@
    "runLine",
    "stripsOf"
   ],
+  "panels/flight/new-strip.js": [
+   "openNewStrip"
+  ],
+  "panels/flight/popup-parts.js": [
+   "choiceButton",
+   "segmentRow",
+   "textField",
+   "wordChips"
+  ],
+  "panels/flight/popup.js": [
+   "closePopup",
+   "openPopup"
+  ],
   "panels/flight/refusal-words.js": [
    "refusalWords"
+  ],
+  "panels/flight/runway-menu.js": [
+   "openRunwayMenu"
   ],
   "panels/flight/section-view.js": [
    "createSectionView"
@@ -811,9 +836,14 @@
    "enter",
    "factOfWord",
    "grantRequest",
+   "sendTyped",
    "showOutcome",
    "undo",
    "versionsNow"
+  ],
+  "panels/flight/strip-drag.js": [
+   "createStripDrag",
+   "movedOrders"
   ],
   "panels/flight/strip-line.js": [
    "sayOnStripLine",
@@ -826,6 +856,9 @@
    "runwayChip",
    "sentHere",
    "triggerText"
+  ],
+  "panels/flight/strip-menu.js": [
+   "openStripMenu"
   ],
   "panels/flight/strip-model.js": [
    "stripModel"
