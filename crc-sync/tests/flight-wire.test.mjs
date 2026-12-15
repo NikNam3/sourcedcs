@@ -95,6 +95,7 @@ test('the message is checked (DES §5.7; Q41)', () => {
   for (const bad of [{ facts: { vertical: -1 }, relations: {} }, { facts: {} }, { facts: {}, relations: {}, places: {} }, 3]) {
     assert.equal(refused({ ...body, basedOn: bad }).detail, 'flight-entry: basedOn is { facts, relations }, each the versions by name');
   }
+  assert.equal(refused({ ...body, text: '060 '.repeat(200) }).detail, 'flight-entry: text is text of at most 500 characters');
   assert.equal(refused({ ...body, subjectId: 'f999' }).code, 'UNKNOWN_SUBJECT');
   assert.equal(refused({ ...body, text: 'ZZZZ' }).code, 'UNKNOWN_TOKEN');
   const old = w.wire.handle(cd, { type: 'flight-entry', version: 2, clientMutationId: 'x', hat: 'CD', subjectId: f, text: '120' });

@@ -103,7 +103,7 @@ test('what leads to the later instruction is no contradiction (5-9-1, 5-9-4, 4-8
 test('what follows from an action is not said by it: the controller may say otherwise behind it', () => {
   const ILS05 = { type: 'ILS', runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null };
   const final = held('LC', { lateral: ['APPROACH_CLEARED', { approach: ILS05 }] });
-  const around = f1(ok(final, ['LC'], 'GA 030 L090 AP'));   // a missed approach unless told otherwise (3-8-1, 4-8-9)
+  const around = f1(ok(final, ['LC'], 'GA 030 L090 AP'));   // a missed approach unless told otherwise (P/CG GO AROUND)
   assert.deepStrictEqual([around.pattern.state, around.lateral.values.heading, around.vertical.values.alt], ['GO_AROUND', 90, 30]);
   const at240 = held('AP', { vertical: ['ASSIGNED', { alt: 240 }, 4] });
   assert.equal(f1(ok(at240, ['AP'], 'E 240 10M 060')).vertical.values.alt, 60, 'E 240 did not assign the 240 that stands');
@@ -138,6 +138,8 @@ test('stale: an action is based on what the controller read, or on what the line
   const got = enter(changed, ['AP'], 'L090 060 S210', { basedOn: read });
   assert.deepStrictEqual([got.refusal, got.action], ['STALE_FACT', 'S210']);
   ok(changed, ['AP'], 'L090 060 120 @KEMER', { basedOn: read });
+  const hidden = enter(changed, ['AP'], 'ILS 05 S180', { basedOn: read });
+  assert.deepStrictEqual([hidden.refusal, hidden.action], ['STALE_FACT', 'S180'], 'the approach\'s own effect on the speed hides no change');
   const lost = enter(held('AP'), ['AP'], '060', { basedOn: { facts: {}, relations: {} } });
   assert.deepStrictEqual([lost.refusal, lost.detail], ['BAD_ARGS', 'basedOn names no version of vertical']);
   const apart = held('AP');

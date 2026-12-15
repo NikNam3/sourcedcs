@@ -62,7 +62,7 @@ Position the session holds (else `UNKNOWN_POSITION`), and a `clientMutationId`.
 
 | type | fields | what |
 |---|---|---|
-| `flight-entry` | `subjectId, text, fact?, basedOnVersion?` | one typed entry; the grammar routes `text` to a fact; a trailing `CW <POS>…` attests coordination; `subjectId` may be a place (`LTAG`, `LTAG/05-23`, `LTAG/05`); `basedOnVersion` makes it STALE_FACT-safe |
+| `flight-entry` | `subjectId, text, basedOn` (changed by H290, `STRIP-LINE.md`; before: `fact?, basedOnVersion?`) | one typed line; the grammar routes `text` to a fact; a trailing `CW <POS>…` attests coordination; `subjectId` may be a place (`LTAG`, `LTAG/05-23`, `LTAG/05`); `basedOn` makes it STALE_FACT-safe |
 | `flight-answer` | `requestId, answer, args?` | grant, unable, stand by on a request to this hat; CHOOSE answers pick a candidate |
 | `flight-undo` | `subjectId` | undo the hat's last item on the subject (S7) |
 | `flight-create` | `callsign, rules, airborne, aircraft?` | a flight by hand (`create` positions only); IFR gets a code; `planRef` is stripped |

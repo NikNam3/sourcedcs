@@ -381,8 +381,8 @@ Per flight and per hat, recomputed from current state on every change and a 1 Hz
   reason: "AP holds control" }                             // when not writable, shown as a tooltip
 ```
 
-- The client filters, completes and sends `{ flightId, hat, fact, token, basedOnVersion }`; the server parses and
-  decides. A commit waits for the answer; the field shows pending.
+- The client filters, completes and sends the typed line with every version it read (`STRIP-LINE.md`, H290); the server
+  parses and decides. A commit waits for the answer; the field shows pending.
 - Text facts (route, remarks, void time) are checked only on commit. Completion lists (fix names) are reference data.
 - Requests ride as `shape: "none"` entries on the receiving hat (AC, REL, …).
 - The field description replaces today's client Block Map, per-strip-type menu rules and NLA copy (§9).
@@ -550,6 +550,7 @@ H142, H144, kept by H212). The openAIP round keeps both rules.
 
 - One grammar for the command line, the strip fields and the scope's data block; the tokens come from the field
   descriptions (§5.7), so the grammar is data, not code, on the client.
+- A line is one action or several, all or none, one history item (`STRIP-LINE.md`, H290).
 - History is the list of entries (who, hat, fact, from → to, cause); struck-through values on the strip come from it;
   the audit log is the same list.
 - **Undo** = the inverse of the controller's own last entry on that flight, **with all its effects** (one history

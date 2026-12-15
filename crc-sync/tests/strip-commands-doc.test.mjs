@@ -4,15 +4,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { engineWorld, engineCtx } from './helpers/flight-engine-world.mjs';
 import { fixtureCtx, fixtureLookups, INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const { parseEntry, GRAMMARS } = require('../src/flight/grammar/index.js');
 const { ROLES } = require('../src/efsp/authority/roles.js');
 const { headed } = require('../src/flight/grammar/words.js');
+const { foldLine } = require('../src/flight/line/fold.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 const doc = fs.readFileSync(new URL('../../docs/strip-commands.md', import.meta.url), 'utf8');
-const sections = doc.split(/^## /m).slice(1).filter(s => !/^(The five rules|Keys|Which strip)/.test(s));
+const sections = doc.split(/^## /m).slice(1).filter(s => !/^(The five rules|Keys|Which strip|Several actions)/.test(s));
 const firstCells = sections.flatMap(s => s.split('\n').filter(l => l.startsWith('| `')).map(l => /^\| `([^`]+)`/.exec(l)[1]));
 // a runway in front is the place, which the client takes off (command-line-model.js placeLine)
 const ON_RUNWAY = /^05 /;
@@ -30,6 +32,21 @@ test('every command of the list is one the grammar takes', () => {
   const answers = [...firstCells, ...ruleCells].map(c => [c, parseEntry(spoken(c), ON_RUNWAY.test(c) ? onRunway : ctx).refusal]);
   assert.deepStrictEqual(answers.filter(([e, refusal]) => refusal !== undefined
     && !(lookedUp.test(e) && ['UNKNOWN_SUBJECT', 'REQUEST_CLOSED'].includes(refusal))), []);
+});
+
+test('every line of several actions is taken whole, and the two refused are (H290)', () => {
+  const section = /^## Several actions on one line$([\s\S]*?)^## /m.exec(doc)[1];
+  const lines = [...section.matchAll(/^\| `([^`]+)`/gm)].map(m => m[1]);
+  const both = [...section.matchAll(/\(`([^`]+)`\)/g)].map(m => m[1]).filter(t => t.includes(' ') && !t.startsWith('05'));
+  const strips = [['AP', { surface: ['AIRBORNE'] }], ['LC', { surface: ['AIRBORNE'] }], ['CD', {}], ['GC', {}]]
+    .map(([hat, facts]) => [hat, engineWorld({ f1: { control: ['HELD', { holder: hat }], ...facts } })]);
+  const answers = (text) => strips.map(([hat, world]) => foldLine(world, { hat, sessionHats: [hat], subjectId: 'f1', text, basedOn: null, anyHat: true }, engineCtx()));
+  assert.equal(lines.length + both.length, 8);
+  for (const text of [...lines, ...both]) assert.ok(answers(text).some(a => !a.refusal && a.steps.length > 1), `${text}: ${JSON.stringify(answers(text).map(a => a.refusal))}`);
+  for (const text of ['S210 S250', 'ILS 05 L090']) {
+    assert.ok(section.includes(`\`${text}\``), text);
+    assert.equal(answers(text)[0].refusal.refusal, 'REPLACES_EARLIER', text);
+  }
 });
 
 test('every word of the grammar is in the list', () => {

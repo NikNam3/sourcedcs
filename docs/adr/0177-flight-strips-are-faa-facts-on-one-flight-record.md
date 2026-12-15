@@ -224,12 +224,12 @@ calendar, the conflict-alert suppress, `kept-facility.js` (the old getters over 
 
 ### The wire family (`version: 1`, protocol 11)
 
-- **Client → server:** `flight-entry { clientMutationId, hat, subjectId, text, fact?, basedOnVersion? }` (the grammar
-  parses `text`; a trailing `CW <POS>…` attests; `subjectId` may be a place), `flight-answer { …, requestId, answer,
+- **Client → server:** `flight-entry { clientMutationId, hat, subjectId, text, basedOn }` (a line of one action or several,
+  H290, ADR 0178 §10; `basedOn` is `{ facts: { name: version }, relations: { id: version } }` as the controller read them; a trailing `CW <POS>…` attests; `subjectId` may be a place), `flight-answer { …, requestId, answer,
   args? }`, `flight-undo { …, subjectId }`, `flight-create { …, callsign, rules, airborne, aircraft? }`, `flight-end { …,
   subjectId }`, `flight-bind { …, subjectId, trackId|null }`, `flight-view { …, subjectId, order?, colour?, remarks?,
   dismissed? }`, `flight-resync {}`. Every message but resync names a `hat` the session holds, else UNKNOWN_POSITION.
-- **Server → client:** `flight-ack { clientMutationId, ok, refusal?: { code, detail?, by?, candidates?, heldBy? },
+- **Server → client:** `flight-ack { clientMutationId, ok, refusal?: { code, detail?, by?, candidates?, heldBy?, entries?, action? },
   itemId? }`, sent before the change's delta; `flight-snapshot { flightSeq, flightEpoch, missionId, hats, records,
   relations, requests, places, views, sections, options, items }`; `flight-delta { flightSeq, flightEpoch, records,
   relations, requests, places, views, sections, options, items }` (records/relations/requests/places as `{ updated,

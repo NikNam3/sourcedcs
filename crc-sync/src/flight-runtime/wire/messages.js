@@ -30,9 +30,11 @@ const VERSION = 1;
 const isText = (x) => typeof x === 'string' && x.length > 0;
 const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isVersions = (x) => isPlain(x) && Object.values(x).every(v => Number.isInteger(v) && v >= 0);
+/** A typed line: the splitter (src/flight/line/split.js) tries every length, so its cost grows with the square of this. */
+const LINE_MAX = 500;
 const CHECKS = {
   text: [isText, 'non-empty text'],
-  string: [(x) => typeof x === 'string', 'text'],
+  line: [(x) => typeof x === 'string' && x.length <= LINE_MAX, `text of at most ${LINE_MAX} characters`],
   boolean: [(x) => typeof x === 'boolean', 'true or false'],
   object: [isPlain, 'an object'],
   basedOn: [(x) => isPlain(x) && Object.keys(x).sort().join() === 'facts,relations' && Object.values(x).every(isVersions),
@@ -45,7 +47,7 @@ const HEAD = { clientMutationId: 'text', hat: 'text' };
 
 /** Per type: `{ required: { key: check }, optional: { key: check }, strip: [keys dropped after the check] }`. */
 const SHAPES = Object.freeze({
-  'flight-entry': { required: { ...HEAD, subjectId: 'text', text: 'string', basedOn: 'basedOn' } },
+  'flight-entry': { required: { ...HEAD, subjectId: 'text', text: 'line', basedOn: 'basedOn' } },
   'flight-answer': { required: { ...HEAD, requestId: 'text', answer: 'text' }, optional: { args: 'object' } },
   'flight-undo': { required: { ...HEAD, subjectId: 'text' } },
   'flight-create': { required: { ...HEAD, callsign: 'text', rules: 'text', airborne: 'boolean' },
@@ -54,7 +56,7 @@ const SHAPES = Object.freeze({
   'flight-bind': { required: { ...HEAD, subjectId: 'text', trackId: 'trackId' } },
   'flight-view': { required: { ...HEAD, subjectId: 'text' },
     optional: { order: 'any', colour: 'any', remarks: 'any', dismissed: 'any' }, atLeastOne: ['order', 'colour', 'remarks', 'dismissed'] },
-  'flight-suggest': { required: { ...HEAD, subjectId: 'text' }, optional: { text: 'string' } },
+  'flight-suggest': { required: { ...HEAD, subjectId: 'text' }, optional: { text: 'line' } },
   'flight-resync': { required: {} },
 });
 

@@ -36,6 +36,28 @@ Type three letters of what you mean and the list offers the word for it: `mis` f
 | `V11` or `VIPER11` | selects the strip |
 | `V11 240` | enters on that strip and selects it |
 | `240` | enters on the selected strip |
+| `V11 L090 060 S210` | several at once, see below |
+
+## Several actions on one line
+
+One call is one line. Type the actions one after the other, with a space between them.
+
+| Line | What it does |
+|---|---|
+| `L090 060 S210` | left 090, maintain 6,000, speed 210 |
+| `C SID 060 E 240 10M GC` | cleared as filed, climb via the SID to 6,000, expect 24,000 ten minutes after departure, contact ground |
+| `L090 ILS 05 030` | left 090 to the final, cleared ILS 05, maintain 3,000 until established |
+| `GA 030 L090 AP` | go around, climb to 3,000, left 090, contact approach |
+| `T A B 05 LC` | taxi A, B to runway 05, contact tower |
+| `060 S210 CW LC` | both approved by the tower |
+
+- All or nothing: when one is refused the message names it, nothing is entered, and the line stays.
+- Ctrl+Z takes the whole line back.
+- They count from left to right, so the handoff goes last.
+- No action may take back an earlier one: `S210 S250` and `ILS 05 L090` are refused.
+- An altitude with a crossing (`120 @KEMER 060`) and a speed with an approach (`S180 ILS 05`) both stay, in either order.
+- `R` and `CO` take everything behind them, so they go last.
+- A runway's own words (`05 HFR`) stay one to a line.
 
 ## Clearance and release
 

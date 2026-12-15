@@ -5,15 +5,16 @@ Supersedes `STATE-MODEL-S3-HANDOFF.md` and `STATE-MODEL-S3-FINISH-HANDOFF.md`; �
 description of every message and frame but `flight-suggest` / `flight-suggestions`, which came with stage 3.
 
 Read first: ADR 0177 (the model), ADR 0178 (the client), `DES-STATE-MODEL.md` §5.5, §6.3, §6.4b and §12,
-`../strip-commands.md` (the typed words), `../parallel/decisions.md` H193–H289 (every ruling, newest last).
+`../strip-commands.md` (the typed words), `../parallel/decisions.md` H193–H290 (every ruling, newest last).
 
-**Start here:** stage 4 has no plan yet. It is many small things, not one: agree the order with the human, then plan and
-build them one group at a time (§3). A group that shows something new on a strip or the scope starts with a clickable
+**Start here:** stage 4 has no plan yet, and none is to be written before **the human has talked the alerts and the add-ons
+through with you** (their words, 2026-12-15). It is many small things, not one: agree what and in which order, then plan
+and build them one group at a time (§3). A group that shows something new on a strip or the scope starts with a clickable
 mockup or the try-out, not with a text.
 
 ## 1. Where it is
 
-- Branch `sm-s3`, worktree `../sourcedcs-sm3`, cut from `sm-s2`. **Nothing is pushed or merged to `main`**, and `main` has
+- Branch `sm-s3`, worktree `../sourcedcs-sm3`, cut from `sm-s2`. Pushed once as a backup (at `0191e230`), **not merged to `main`**, and `main` has
   moved on: both sides changed `CLAUDE.md`.
 - Wire protocol 11, unshipped. Every change until v2.6.0 shares it (`npm run wire:record` says if a bump is needed).
 - The human tried stage 3 on 2026-12-15 and said it looks good.
@@ -57,11 +58,10 @@ Carrier, then tactical, come back later as their own machines (H204); nothing fe
 ## 4. Answered by the human at the end of stage 3 (2026-12-15), built
 
 `TAC 05` for a TACAN approach (H287), `LD 05` for cleared to land (H288), no `CW` for a Position the same controller holds
-(H289). **`sm-s3` stays unmerged until v2.6.0**: production's state files need converting first.
+(H289), several actions on one line (H290, `STRIP-LINE.md`). **`sm-s3` stays unmerged until v2.6.0**: production's state files need converting first.
 
 ## 5. Promised or noted, not started
 
-- **Several actions on one line**, all or nothing: `V11 L090 060 S210`. Promised as the step after the new words.
 - **Drag as a handoff**, "keep it as a note": a strip dropped on another own Position's section is that Position's word.
   Only offered targets light up, the strip lands where its facts put it, one with no target cannot be lifted.
 - `E ILS` (expect an approach) needs a new kind in the engine.
@@ -72,7 +72,8 @@ Carrier, then tactical, come back later as their own machines (H204); nothing fe
 - `FC X` from Center before the flight has a radar target is a frequency change only (H212); nothing says that no
   handoff was made.
 - `DCT LTAG` is refused when no navpoint has that name: an airfield is no fix.
-- `C LTAG VIA KEMER` in one entry is refused: limit and route are two entries.
+- `C LTAG VIA KEMER` is refused: the limit needs a clearance first (`C`, then `C LTAG`).
+- Two undos in a row over the same fact: the second is refused, since an undo writes a new version (H226).
 - `AP` right after takeoff or in a turn is refused for a military jet (4-7-4), though the chip is offered.
 - An altitude needs three digits: `60` is "not an entry".
 - The engine takes a word early that nobody would say yet (`ILS 05` for a parked flight). It is not offered, only typed.

@@ -77,7 +77,7 @@ release, `PO CTR` a point-out from Center. Click it to say yes. Unable and Stand
 ### Working a strip
 
 **With the keyboard.** Click a strip, or its aircraft on the scope: the cursor goes to the command line. Type what you
-told the pilot and press Enter. `V11 240` enters on another strip without a click. **Space** on an empty line goes to the
+told the pilot and press Enter, one call as one line: `L090 060 S210`. `V11 240` enters on another strip without a click. **Space** on an empty line goes to the
 next thing that waits for you and answers it. The words and keys are in [`strip-commands.md`](strip-commands.md).
 
 **With the mouse.** Click a field: a small box opens with the valid words of that field. Click a word or type one. The
@@ -86,7 +86,7 @@ route is edited whole. Esc or a click outside closes it and changes nothing.
 Nothing changes on a strip before the server has taken it. When it refuses, the reason stands in red beside the line, and your
 text stays to be corrected. A strip somebody changed while you were typing says so; look again and press Enter.
 
-**Undo** is Ctrl+Z on an empty line, or in `⋯`: the last entry on that strip, with everything that followed from it. It
+**Undo** is Ctrl+Z on an empty line, or in `⋯`: the last line entered on that strip, with everything that followed from it. It
 is refused when the strip has moved on since.
 
 **`⋯`** holds the rest: Unable and Stand by, Undo, Bind or Unbind, Drop strip, a colour mark, remarks. Colour and remarks are

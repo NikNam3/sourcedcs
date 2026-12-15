@@ -21,12 +21,18 @@ const { refuse, isRefusal } = require('../refusal.js');
 const { nextAction } = require('./split.js');
 const { statedBy, stands, lossOf } = require('./stands.js');
 
-/** The version `parsed` is based on: the controller's, or the line's own; a refusal when the controller named none. */
+/**
+ * The version `parsed` is based on. The controller read the world the line started from: what they read of it must still
+ * have stood there; what the line itself changed since is taken as it is.
+ */
 function versionOf(parsed, start, world, line) {
   const now = baseOf(parsed, world, line.subjectId);
-  if (line.basedOn === null || !isBased(parsed) || now !== baseOf(parsed, start, line.subjectId)) return now;
-  if (parsed.fact === undefined) return line.basedOn.relations[parsed.relationId] ?? refuse('STALE_FACT', { detail: `${routedTo(parsed, world)} is new` });
-  return line.basedOn.facts[parsed.fact] ?? refuse('BAD_ARGS', { detail: `basedOn names no version of ${routedTo(parsed, world)}` });
+  if (line.basedOn === null || !isBased(parsed)) return now;
+  const ofFact = parsed.fact !== undefined;
+  if (!ofFact && !Object.hasOwn(start.relations, parsed.relationId)) return now;   // the line made it
+  const read = ofFact ? line.basedOn.facts[parsed.fact] : line.basedOn.relations[parsed.relationId];
+  if (read === undefined) return refuse(ofFact ? 'BAD_ARGS' : 'STALE_FACT', { detail: `basedOn names no version of ${routedTo(parsed, world)}` });
+  return read === baseOf(parsed, start, line.subjectId) ? now : read;
 }
 
 /** The next action applied as `hat`: `{ words, parsed, hat, before, world, items }`, or `{ refusal, words? }`. */

@@ -42,6 +42,9 @@ Fixed with it: a taxi route stops at an altitude, heading, speed or Position, an
 airway. `T A B 05 240` made `240` a taxiway. `L090` has the shape of an airway, and an airway joins two fixes, so a typed route
 does not end in such a word.
 
+12. An action says what it changes on its own fact or names. What follows from it is no instruction: `GA` puts a flight on the
+    missed approach, and `GA 030 L090` gives it another heading (P/CG GO AROUND).
+
 ## Anti-goals
 
 Guessing between two meanings (asked, with whole lines to pick from); a rule in the client; a second entry path.

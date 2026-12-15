@@ -20,7 +20,7 @@ it and why not.
    when a file of `panels/flight/` quotes a fact state or a typed word; the three display maps (`fact-text.js`,
    `strip-marks.js`, `word-notes.js`) turn states into text and are the exception, with a short list of words that have a
    button or a label of their own.
-2. **The server offers the words.** `flight-suggest { hat, subjectId }` answers every entry that is valid now for one strip
+2. **The server offers the words.** `flight-suggest { hat, subjectId, text? }` answers every entry that is valid now for one strip
    and Position (`crc-sync/src/flight/suggest/`): candidates from the facts, each tried on the real engine without being kept.
    An offered word is taken as it stands. A word that is not offered may still be typed; the server then decides.
 3. **One command grammar of five rules** (H285, H286), for the line, the field boxes and the menu: a value alone is the
@@ -36,11 +36,21 @@ it and why not.
    tooltips only.
 7. **The keyboard is taken only when asked for**: by a click on a strip or its target, so a push-to-talk key keeps working.
    Nothing commits on blur. Every popup closes on Esc and on an outside click, and cancels.
-8. **A stale entry is refused, not merged.** An entry carries the version of the fact it was read from; `STALE_FACT` shows
+8. **A stale entry is refused, not merged.** An entry carries the version of everything on the strip as it was read; `STALE_FACT` shows
    on that strip's line and the typed text stays.
 9. **The scope reads the same record** (`atc-relation.js`, `contact-facts.js`): owner, handoff, point-out and the assigned
    values of a data block come from the flight, with no second copy. From the accept on, the block shows the receiver's
    letter, also while control moves later (STARS changes the position symbol at the accept); the strip still names the holder.
+
+10. **One call is one line** (H290, amendment of 2026-12-15; `docs/wip/STRIP-LINE.md`, `crc-sync/src/flight/line/`). A line is
+    one action or several with nothing between them: the longest run of words the grammar takes as one command is one
+    action. They apply from left to right, all or none, as one history item, so one undo takes the line back. An action
+    that would take back an earlier one of its line is refused (`REPLACES_EARLIER`), unless the earlier only leads to it (a
+    vector before an approach clearance, 5-9-1). An altitude with a crossing (4-5-7) and a speed with an approach clearance
+    (5-7-1 e) are said together and both stay. An action says what it changes on its own fact or names; what merely
+    follows from it, as a missed approach from `GA`, is no instruction. The server decides as which of the session's
+    Positions each action is made. `flight-suggest` with the finished words of the line answers `parts`, each with the text
+    `before` its words.
 
 ## What the try-out changed on the server
 
@@ -76,7 +86,7 @@ bind-pick.js · contact-click.js · contact-facts.js   the strip and the scope
 strips-panel.js        mounts and redraws
 ```
 
-Server: `crc-sync/src/flight/suggest/` (`index.js`, `candidates.js`, `retype.js`), `src/flight/grammar/route-words.js`.
+Server: `crc-sync/src/flight/line/` (`split.js`, `fold.js`, `stands.js`, `index.js`), `src/flight/suggest/` (`index.js`, `candidates.js`, `retype.js`), `src/flight/grammar/route-words.js`.
 
 ## Trying it
 
