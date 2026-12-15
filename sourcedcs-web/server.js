@@ -9,7 +9,6 @@ const activityDailyJob = require('./activity-daily-job');
 const { parseReleaseManifest, pruneReleases } = require('./releases.js');
 const store = require('./store');
 const auth = require('./auth');
-const members = require('./records/members');
 const discordClient = require('./discord-client');
 const rateLimiters = require('./rate-limiters');
 
@@ -29,28 +28,22 @@ const GRADING_CHANNEL_ID = discordClient.GRADING_CHANNEL_ID;
    the Discord Gateway when bot credentials are configured; otherwise the
    store still loads (serving whatever history already exists) but no live
    connection is opened. See discord-gateway.js. */
-voiceGateway.init({ dataDir: store.DATA_DIR, token: DISCORD_BOT_TOKEN, guildId: DISCORD_GUILD_ID });
+voiceGateway.init({ token: DISCORD_BOT_TOKEN, guildId: DISCORD_GUILD_ID });
 
 /* Flush any in-progress voice calls before the process exits — without this,
    every routine deploy (SIGTERM) would silently drop up to one checkpoint
    interval of in-progress call time, not just crashes. */
-function gracefulShutdown() {
-  try { voiceGateway.flushAndSave(); }
+async function gracefulShutdown() {
+  try { await voiceGateway.flushAndSave(); }
   catch (err) { log.error('[shutdown] voice-activity flush failed:', err.message); }
   process.exit(0);
 }
 process.on('SIGTERM', gracefulShutdown);
 process.on('SIGINT', gracefulShutdown);
 
-/* Per-member activity score (see ACTIVITY_SCORE.md) — recomputed once per
-   squadron-wide day from voice-activity.json, cached in memory for the API
-   routes below. */
-activityDailyJob.init({
-  dataDir: store.DATA_DIR,
-  listMembers: members.list,
-  getMemberDays: (id) => voiceGateway.getMemberDays(id),
-  localDateKey: voiceGateway.localDateKey,
-});
+/* Per-member activity score (see ACTIVITY_SCORE.md): rebuilt now and once per
+   squadron day, kept in memory. */
+activityDailyJob.init();
 
 /* ─── Rate limiting ─────────────────────────────────────── */
 app.use(rateLimiters.limiter);

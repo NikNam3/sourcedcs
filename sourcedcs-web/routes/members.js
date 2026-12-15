@@ -1,13 +1,15 @@
 'use strict';
+const log = require('../logger');
 
 const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
-const voiceGateway = require('../discord-gateway');
+const voiceCalls = require('../voice-calls');
 const activityDailyJob = require('../activity-daily-job');
 const accounts = require('../records/accounts');
 const members = require('../records/members');
+const voiceActivity = require('../records/voice-activity');
 const { removePilot } = require('../records/pilot-removal');
 const facts = require('../member-facts');
 const { route, take, refuse } = require('../http-answers');
@@ -16,24 +18,21 @@ const { writeOpsLimiter } = require('../rate-limiters');
 const router = express.Router();
 const PILOTS = 'pilots';
 const MEMBERS = 'members';
+const VOICE = 'voice activity';
 
 const MAX_PILOT_NAME_LEN = 64;
 const MAX_PILOT_CALLSIGN_LEN = 32;
 
 const isEmpty = (value) => value === null || value === undefined || value === '';
 
-/* Re-runs the activity-score rebuild for a single member right away —
-   used after a vacation edit so the score/status reflect it immediately
-   instead of waiting for the next once-per-day tick. */
-function rebuildMemberScore({ id, vacations }) {
-  activityDailyJob.rebuildOne({
-    dataDir: store.DATA_DIR,
-    id,
-    getMemberDays: (mid) => voiceGateway.getMemberDays(mid),
-    getMemberVacations: () => vacations,
-    localDateKey: voiceGateway.localDateKey,
-    todayKey: voiceGateway.localDateKey(Date.now()),
-  });
+/* Works the score out again right after a vacation edit, instead of with the next
+   daily rebuild. The vacation is stored already, so a failure is only logged. */
+async function rebuildMemberScore(id) {
+  try {
+    await activityDailyJob.rebuildOne(id);
+  } catch (err) {
+    log.error('[activity-score] rebuild for ' + id + ' failed:', err.message);
+  }
 }
 
 /* ── My squadron (resolves the logged-in pilot's squadron from the roster) ── */
@@ -82,11 +81,12 @@ router.get('/members', auth.requireAuth, auth.requireSkillAdmin, route(async (_r
   if (all === undefined) return;
   const known = take(res, await members.list(), MEMBERS);
   if (known === undefined) return;
+  const callEnds = take(res, await voiceActivity.lastCallEnds(), VOICE);
+  if (callEnds === undefined) return;
   const list = known.map(m => {
     const linkedPilot = facts.findLinkedPilot(m, all);
     const nameMismatch = !!(linkedPilot && !linkedPilot.manual && linkedPilot.callsign && m.callsign &&
       linkedPilot.callsign.toLowerCase() !== m.callsign.toLowerCase());
-    const voice = voiceGateway.getMemberVoiceState(m.id);
     const scoreRec = activityDailyJob.getMemberScore(m.id);
     return {
       id: m.id,
@@ -103,8 +103,8 @@ router.get('/members', auth.requireAuth, auth.requireSkillAdmin, route(async (_r
       status: facts.computeMemberStatus(m, scoreRec),
       vacations: Array.isArray(m.vacations) ? m.vacations : [],
       lastSeen: m.lastSeen || null,
-      inCall: voice.inCall,
-      lastCallEnd: voice.lastCallEnd,
+      inCall: voiceCalls.isInCall(m.id),
+      lastCallEnd: callEnds[m.id] || null,
       activityScore: scoreRec ? scoreRec.current.score : null,
       activityLabel: scoreRec ? scoreRec.current.label : null,
       activityDelta7d: scoreRec ? scoreRec.delta7d : null,
@@ -123,7 +123,8 @@ router.get('/voice-activity/member/:id', auth.requireAuth, auth.requireSkillAdmi
   const member = take(res, await members.get(id), MEMBERS);
   if (member === undefined) return;
   if (!member) return res.status(404).json({ error: 'Member not found' });
-  res.json({ days: voiceGateway.getMemberDays(id) });
+  const days = take(res, await voiceActivity.memberDays(id), VOICE);
+  if (days !== undefined) res.json({ days });
 }));
 
 /* Per-member activity score: current score/label/7-day trend, and whether
@@ -138,11 +139,12 @@ router.get('/activity-score/:id', auth.requireAuth, auth.requireSkillAdmin, rout
 
 /* Squadron-wide activity graph: daily/weekly totals or an hour-of-day
    aggregate, over a trailing window of `range` days. */
-router.get('/voice-activity/overview', auth.requireAuth, auth.requireSkillAdmin, (req, res) => {
+router.get('/voice-activity/overview', auth.requireAuth, auth.requireSkillAdmin, route(async (req, res) => {
   const mode = ['daily', 'weekly', 'hourly'].includes(req.query.mode) ? req.query.mode : 'daily';
   const range = [30, 90, 365].includes(Number(req.query.range)) ? Number(req.query.range) : 90;
-  res.json(voiceGateway.getOverview(mode, range));
-});
+  const overview = take(res, await voiceActivity.overview(mode, range), VOICE);
+  if (overview !== undefined) res.json(overview);
+}));
 
 /* Admin: force-refresh the members store from Discord */
 router.post('/members/refresh', writeOpsLimiter, auth.requireAuth, auth.requireSkillAdmin, route(async (_req, res) => {
@@ -202,7 +204,7 @@ router.post('/members/:id/vacation', writeOpsLimiter, auth.requireAuth, auth.req
   });
   if (!sent.ok) return refuse(res, sent, MEMBERS);
   const { vacation, member } = sent.result;
-  rebuildMemberScore(member);
+  await rebuildMemberScore(member.id);
   res.json({ id: vacation.id, vacations: member.vacations });
 }));
 
@@ -210,7 +212,7 @@ router.put('/members/:id/vacation/:vacationId', writeOpsLimiter, auth.requireAut
   const { id, vacationId } = req.params;
   const sent = await members.changeVacation(id, vacationId, { from: givenTime(req.body.from), until: givenTime(req.body.until) });
   if (!sent.ok) return refuse(res, sent, MEMBERS);
-  rebuildMemberScore(sent.result);
+  await rebuildMemberScore(id);
   res.json({ id: vacationId, vacations: sent.result.vacations });
 }));
 
@@ -218,7 +220,7 @@ router.delete('/members/:id/vacation/:vacationId', writeOpsLimiter, auth.require
   const { id, vacationId } = req.params;
   const sent = await members.removeVacation(id, vacationId);
   if (!sent.ok) return refuse(res, sent, MEMBERS);
-  rebuildMemberScore(sent.result);
+  await rebuildMemberScore(id);
   res.json({ id: vacationId, vacations: sent.result.vacations });
 }));
 
