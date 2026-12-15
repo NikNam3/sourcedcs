@@ -2,8 +2,14 @@
 /* Discord notices for new and cancelled bookings, posted to the booking
    notify channel. Shared by the local and the airspace booking routes. */
 const log = require('./logger');
-const store = require('./store');
+const bookingResources = require('./records/booking-resources');
 const discordClient = require('./discord-client');
+
+/* The channel an admin has set, '' for none. */
+async function channelId() {
+  const { value: resources } = await bookingResources.get();
+  return resources ? resources.notifyChannelId : '';
+}
 
 /* Send a new booking as a Discord embed to the configured notify channel */
 async function sendBookingToDiscord(booking, resource) {
@@ -11,7 +17,7 @@ async function sendBookingToDiscord(booking, resource) {
     log.warn('[bookings] DISCORD_BOT_TOKEN not set — cannot post booking to Discord');
     return;
   }
-  const chId = store.state.bookingResources.notifyChannelId;
+  const chId = await channelId();
   if (!chId) return;
 
   const isAirspace = booking.resourceType === 'airspace';
@@ -45,7 +51,7 @@ async function sendBookingToDiscord(booking, resource) {
 /* Post a short plain-text notice when a booking is cancelled */
 async function sendBookingCancelledToDiscord(booking, resource) {
   if (!discordClient.DISCORD_BOT_TOKEN) return;
-  const chId = store.state.bookingResources.notifyChannelId;
+  const chId = await channelId();
   if (!chId) return;
   const label = booking.resourceType === 'airspace'
     ? booking.airspaceRef.theater + ' / ' + booking.airspaceRef.airspaceId

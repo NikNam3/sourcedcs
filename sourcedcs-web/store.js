@@ -1,21 +1,14 @@
 'use strict';
 
-/* Data-file paths, JSON load/save helpers, and the shared mutable
-   application state — pulled out of server.js so every routes/*.js module
-   can `require('../store')` and read/write the *same* live objects (e.g.
-   `state.bookings`) instead of each capturing its own stale copy.
-
-   `state` is one object; routes mutate its properties in place
-   exactly as server.js used to mutate its own module-scope `let` variables.
-   It is going away: a collection that has moved lives in records/. */
+/* Where the website's files are (DATA_DIR and its folders), the two upload
+   handlers, and small helpers and settings the routes share. The stored records
+   are in records/, one module per collection. */
 
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const BOOKING_RESOURCES_FILE = path.join(DATA_DIR, 'booking-resources.json');
-const BOOKINGS_FILE = path.join(DATA_DIR, 'bookings.json');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const RELEASES_DIR = path.join(DATA_DIR, 'releases');
 
@@ -74,16 +67,6 @@ const OLYMPUS_URL = process.env.OLYMPUS_URL || 'https://olympus.sourcedcs.page';
 const CRCSYNC_URL = process.env.CRCSYNC_URL || 'https://asacs.sourcedcs.page';
 const GITHUB_URL = process.env.GITHUB_URL || 'https://github.com/NikNam3/sourcedcs';
 
-const bookings = loadJSON(BOOKINGS_FILE, []);
-
-/* Single shared mutable state object — every routes/*.js module reads and
-   writes these properties directly (e.g. `state.bookings`). Because Node caches
-   `require('./store')`, every module sees this exact same object. */
-const state = {
-  bookingResources: loadJSON(BOOKING_RESOURCES_FILE, { ranges: [], controllers: [], notifyChannelId: '' }),
-  bookings,
-  nextBookingId: bookings.reduce((m, b) => Math.max(m, b.id || 0), 0) + 1,
-};
 
 /* Multer — images land in the data volume (not in the Docker image) */
 const upload = multer({
@@ -121,11 +104,9 @@ const uploadRelease = multer({
 module.exports = {
   upload, uploadRelease,
   DATA_DIR,
-  BOOKING_RESOURCES_FILE,
-  BOOKINGS_FILE, UPLOADS_DIR, RELEASES_DIR,
+  UPLOADS_DIR, RELEASES_DIR,
   loadJSON, saveJSON, sanitizeStr, parseCallsign,
   VALID_GRADES, ROLE_LABELS,
   ROSTER_CACHE_TTL, EVENTS_SYNC_TTL,
   DISCORD_URL, WIKI_URL, ATO_URL, OLYMPUS_URL, CRCSYNC_URL, GITHUB_URL,
-  state,
 };

@@ -6,13 +6,12 @@ const assert = require('node:assert/strict');
 const { tokens, boot, fakeRegistry, def, iso } = require('./helpers-routes');
 const { invalidBody } = require('./helpers/fake-sot');
 const { airspaceSot, sotBooking, ASOF } = require('./helpers/airspace-sot');
-const sot = require('../sot');
 
 const REG = () => fakeRegistry({ Syria: [def('MOA-1', 5000, 25000), def('OPEN-1', null, null)] });
 const body = (o) => Object.assign({ resourceType: 'airspace', airspaceRef: { theater: 'Syria', airspaceId: 'MOA-1' }, startTime: iso(1), endTime: iso(2), altitude: 10000 }, o);
 const GCI = { controllers: [{ id: 'gci', name: 'GCI', frequency: '265.5' }] };
 
-test('book: sends op book and answers 201 with id A1 in the web field names; bookings.json is not written', async () => {
+test('book: sends op book and answers 201 with id A1 in the web field names; it is no local booking', async () => {
   const h = await boot(REG());
   try {
     airspaceSot(h.fake);
@@ -31,14 +30,14 @@ test('book: sends op book and answers 201 with id A1 in the web field names; boo
       bookedBy: { sub: 'u-member', name: 'Member' },
     } });
     assert.deepEqual(s.actor, { sub: 'u-member', name: 'Member' });
-    assert.equal(h.st.bookings.length, 0);
-    assert.ok(!h.saves.includes(require('../store').BOOKINGS_FILE));
+    h.req('sot').setSotForTest(null);
+    assert.deepEqual((await h.call('GET', '/bookings', tokens.member)).body.bookings, []);
   } finally { h.stop(); }
 });
 
 test('book: a booking the re-read does not find answers 201 with its id only, and sends no Discord notice', async () => {
   const h = await boot(REG());
-  const notices = require('../booking-notices');
+  const notices = h.req('booking-notices');
   const real = notices.notifyBooked;
   const noticed = [];
   notices.notifyBooked = (...a) => { noticed.push(a); };
@@ -56,7 +55,7 @@ test('book: a booking the re-read does not find answers 201 with its id only, an
 
 test('book: a booking the re-read finds sends the Discord notice', async () => {
   const h = await boot(REG());
-  const notices = require('../booking-notices');
+  const notices = h.req('booking-notices');
   const real = notices.notifyBooked;
   const noticed = [];
   notices.notifyBooked = (...a) => { noticed.push(a); };
@@ -106,7 +105,7 @@ test('no SOT answer: GET is UNAVAILABLE with the local bookings; an airspace POS
     { id: 4, resourceType: 'controller', resourceId: 'gci', startTime: iso(1), endTime: iso(2), bookedBy: { sub: 's', name: 'C' } },
   ], resources: GCI });
   try {
-    sot.setSotForTest(null);
+    h.req('sot').setSotForTest(null);
     const r = await h.call('GET', '/bookings', tokens.member);
     assert.equal(r.status, 200);
     assert.deepEqual(r.body.airspace, { state: 'UNAVAILABLE', asOf: null });
@@ -136,8 +135,7 @@ test('unknown airspace is 404 and crc-sync down is 503, nothing sent; a controll
     assert.equal((await h.call('POST', '/bookings', tokens.member, body())).status, 503);
     const c = await h.call('POST', '/bookings', tokens.member, { resourceType: 'controller', resourceId: 'gci', startTime: iso(1), endTime: iso(2) });
     assert.equal(c.status, 201);
-    assert.equal(c.body.id, 1000);
-    assert.equal(h.st.bookings.length, 1);
+    assert.deepEqual((await h.call('GET', '/bookings', tokens.member)).body.bookings, [c.body]);
     assert.equal(h.fake.sends.length, 0);
   } finally { h.stop(); }
   const h2 = await boot(REG());
@@ -229,7 +227,7 @@ test('a controller booking is edited and cancelled locally', async () => {
     assert.equal(moved.status, 200);
     assert.equal(moved.body.id, 4);
     assert.equal((await h.call('DELETE', '/bookings/4', tokens.member)).status, 200);
-    assert.equal(h.st.bookings.length, 0);
+    assert.deepEqual((await h.call('GET', '/bookings', tokens.member)).body.bookings, []);
     assert.equal(h.fake.sends.length, 0);
   } finally { h.stop(); }
 });

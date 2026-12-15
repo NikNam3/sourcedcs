@@ -2,14 +2,14 @@
 /* The /bookings routes. A booking has one of two homes
    (docs/wip/DES-SSOT-P04.md section 5.2): an airspace booking lives in the SOT
    (routes/bookings-airspace.js, ids A<n>), a controller or legacy range booking
-   in bookings.json (routes/bookings-local.js, plain number ids). This file
+   in records/controller-bookings.js (routes/bookings-local.js, plain number ids). This file
    routes each call to its home and merges the two lists. */
 const express = require('express');
 const auth = require('../auth');
 const accounts = require('../records/accounts');
 const members = require('../records/members');
 const { findRosterEntry } = require('../member-facts');
-const { route } = require('../http-answers');
+const { route, take } = require('../http-answers');
 const { writeOpsLimiter, bookingLimiter } = require('../rate-limiters');
 const { parseWebId } = require('../booking-ids');
 const local = require('./bookings-local');
@@ -33,8 +33,10 @@ router.use(local.router);
 /* GET /api/bookings: {bookings, airspace: {state: 'OK' | 'OLD' | 'UNAVAILABLE', asOf}}.
    The local bookings are listed whatever the SOT answers. */
 router.get('/bookings', auth.requireAuth, route(async (_req, res) => {
+  const own = take(res, await local.list(), 'bookings');
+  if (own === undefined) return;
   const sot = await airspace.list();
-  const bookings = [...local.list(), ...sot.bookings]
+  const bookings = [...own, ...sot.bookings]
     .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
   res.json({ bookings, airspace: sot.airspace });
 }));
