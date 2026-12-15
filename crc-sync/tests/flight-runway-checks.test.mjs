@@ -11,6 +11,7 @@ import { fixtureCtx, fixtureLookups, INCIRLIK_ROLES } from './helpers/flight-loo
 
 const require = createRequire(import.meta.url);
 const { checkRunway } = require('../src/flight/effects/runway-checks.js');
+const { newPlace } = require('../src/flight/record.js');
 const { ROLES } = require('../src/efsp/authority/roles.js');
 const { REFUSALS, isRefusal } = require('../src/flight/refusal.js');
 
@@ -156,6 +157,31 @@ test('LUAW at an intersection: at night only where the file allows it, never whe
     { luawRules: () => ({ nightIntersections: ['C'], notVisible: ['C'] }) }],
   ['3-9-4 (the full length)', 'no intersection at night', {}, luaw('LTAG/05'), null, NIGHT],
 ]));
+
+// The runway's own place (its status) beside the world of the other rows.
+const runwayIs = (state) => {
+  const w = effectsWorld({ f1: f1Holding });
+  const place = newPlace({ id: 'LTAG/05-23', placeKind: 'runway', values: { ends: ['LTAG/05', 'LTAG/23'] }, facts: ['runwayStatus'] });
+  if (state) { place.facts.runwayStatus.state = state; w.places[place.id] = place; }
+  return deepFreeze(w);
+};
+test('RUNWAY_NOT_OPEN: no takeoff, line-up or landing clearance on a runway that is not open (3-3-2)', () => {
+  const ask = (state, input) => checkRunway(input, runwayIs(state), deepFreeze(fixtureCtx({ lookups: fixtureLookups(), now: 7000 })));
+  for (const state of ['CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION']) {
+    for (const input of [luaw('LTAG/05'), takeoff('LTAG/05'), takeoff('LTAG/23'), land('LTAG/05', 'FULL_STOP'), land('LTAG/23', 'TOUCH_AND_GO'), land('LTAG/05', 'OPTION')]) {
+      const got = ask(state, input);
+      assert.equal(got?.refusal, 'RUNWAY_NOT_OPEN', `${state} ${input.kind}`);
+      assert.equal(got.detail, `${input.args.runwayEnd}: ${state} (3-3-2)`);
+    }
+    assert.equal(ask(state, land('LTAG/05', 'LOW_APPROACH')), null, '3-3-2 names takeoff, landing and touch-and-go, not a low approach');
+    for (const kind of ['cancelTakeoff', 'continue']) assert.equal(ask(state, surface(kind, { runwayEnd: 'LTAG/05' })), null);
+  }
+  assert.equal(ask('OPEN', takeoff('LTAG/05')), null);
+  assert.equal(ask(null, takeoff('LTAG/05')), null, 'no place: no status known');
+  const held = structuredClone(runwayIs('CLOSED'));
+  held.flights.f1.facts.clearance.state = 'HOLD_FOR_RELEASE';
+  assert.equal(checkRunway(takeoff('LTAG/05'), held, fixtureCtx({ now: 7000 })).refusal, 'RUNWAY_NOT_OPEN', 'the runway before the release');
+});
 
 test('the checks ask daylight for the runway\'s field at ctx.now, and pass every other entry', () => {
   const asked = [];

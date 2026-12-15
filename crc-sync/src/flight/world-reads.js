@@ -8,6 +8,8 @@
 //                                             lower id keeps it); a shared code is nobody's (`lookups.isSharedCode`,
 //                                             us-special-codes.js SHARED_CODES; ADR 0175 §7)
 //   releaseSwitchOf(world, end)               the runway end's place fact `releaseSwitch` (DES §6.2), null with no place
+//   runwayStatusOf(world, end)                the place fact `runwayStatus` of the runway `end` is an end of (the place's
+//                                             `values.ends`), null with no such place
 //   departureFieldOf(world, flightId, lookups)  the surface's field (surface-field.js: on the ground its end's or its
 //                                             hold-short list's, airborne `departedFrom`; Q26), else the filed plan's
 //                                             departure aerodrome when it is a directory field
@@ -34,6 +36,12 @@ function releaseSwitchOf(world, end) {
   return own(world.places, end)?.facts?.releaseSwitch?.state ?? null;
 }
 
+/** @returns {'OPEN'|'CLOSED'|'SUSPENDED_WORKS'|'SUSPENDED_INSPECTION'|null} the status of the runway `end` belongs to */
+function runwayStatusOf(world, end) {
+  const runway = Object.values(world.places).find(p => p.placeKind === 'runway' && Array.isArray(p.values?.ends) && p.values.ends.includes(end));
+  return runway?.facts?.runwayStatus?.state ?? null;
+}
+
 /** @returns {string|null} the field the flight departs or departed from (see the head) */
 function departureFieldOf(world, flightId, lookups) {
   const f = own(world.flights, flightId);
@@ -49,4 +57,4 @@ function destinationFieldOf(world, flightId, lookups) {
   return [v.limit, v.destination, lookups.filedPlan(flightId)?.destination].find(x => isField(lookups, x)) ?? null;
 }
 
-module.exports = { codeHeldBy, releaseSwitchOf, departureFieldOf, destinationFieldOf };
+module.exports = { codeHeldBy, releaseSwitchOf, runwayStatusOf, departureFieldOf, destinationFieldOf };

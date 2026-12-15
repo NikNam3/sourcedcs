@@ -5,6 +5,9 @@
 // STATE-MODEL-PLAN-S1 Task 13; 7110.65 3-9-4, 3-10-5, 3-10-10, read 2026-12-06 in docs/wip/state-model-audit/faa.md).
 // "The same runway" is the pavement: every end lookups.runwayEnds(E) names (questions.md Q27). Only ACTIVE flights
 // other than the subject count.
+//   luaw, takeoff, land E (land: not a low approach, which 3-3-2 does not name)
+//               RUNWAY_NOT_OPEN      the runway is closed or suspended (world-reads.js runwayStatusOf): "inform him/her
+//                                    that a clearance cannot be issued" (3-3-2). Asked before every other check
 //   luaw E      LUAW_CONFLICT        another flight cleared to land (any landing type) on the runway (3-9-4)
 //               LUAW_NOT_VISIBLE     its intersection is one luawRules(E).notVisible names (3-9-4), any time; or, with
 //                                    no intersection, the full-length departure point is not visible from the tower
@@ -44,7 +47,7 @@
 
 const { refuse } = require('../refusal.js');
 const { ROLES } = require('../../efsp/authority/roles.js');
-const { releaseSwitchOf } = require('../world-reads.js');
+const { releaseSwitchOf, runwayStatusOf } = require('../world-reads.js');
 
 const KINDS = ['luaw', 'land', 'takeoff'];
 
@@ -121,6 +124,13 @@ function checkTakeoff(end, field, ends, world, ctx) {
   return over.length > 0 ? refuse('LOW_APPROACH_OVER_LUAW', { detail: `${names(over)} (3-10-10)` }) : null;
 }
 
+/** The runway of `end` takes no clearance now (3-3-2), or null. */
+function checkOpen(input, end, world) {
+  if (input.kind === 'land' && input.args.landingType === 'LOW_APPROACH') return null;
+  const status = runwayStatusOf(world, end);
+  return status === null || status === 'OPEN' ? null : refuse('RUNWAY_NOT_OPEN', { detail: `${end}: ${status} (3-3-2)` });
+}
+
 /**
  * @param {object} input a controller's Input
  * @param {object} world
@@ -133,6 +143,8 @@ function checkRunway(input, world, ctx) {
   const end = args.runwayEnd;
   const field = typeof end === 'string' ? ctx.lookups.fieldOf(end) : null;
   if (field === null || field === undefined) return null;
+  const notOpen = checkOpen(input, end, world);
+  if (notOpen) return notOpen;
   const ends = ctx.lookups.runwayEnds(end);
   const here = { ...ctx, subjectId: input.subjectId };
   if (input.kind === 'luaw') return checkLuaw(args, ends, field, world, here);
