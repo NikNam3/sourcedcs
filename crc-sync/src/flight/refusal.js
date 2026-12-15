@@ -7,6 +7,8 @@
 const CODES = [
   // the engine (DES §5.1 versions, §5.9 life)
   'STALE_FACT', 'UNKNOWN_SUBJECT', 'SUBJECT_ENDED', 'UNKNOWN_FACT', 'UNKNOWN_KIND', 'BAD_TRANSITION', 'BAD_ARGS',
+  // a line: an action that takes back an earlier one of it (H290)
+  'REPLACES_EARLIER',
   // authority and handoffs (DES §5.2 control, §5.6, H205)
   'NOT_WRITER', 'NOBODY_HOLDS_CONTROL', 'OFFERED_ACCEPT_FIRST', 'RECEIVER_APPROVAL_NEEDED',
   // the grammar (DES §5.7, §7)

@@ -25,10 +25,12 @@ Approved by the human 2026-12-15 (H290). Branch `sm-s3`. Plan: `STRIP-LINE-PLAN.
 2. **All or nothing.** One action refused: nothing is entered, the line stays, the message names that action.
 3. **One history item.** One Ctrl+Z takes the line back; superseded (H95) when anything it wrote changed since.
 4. **Left to right**, each action on what the ones before it left. So a handoff goes last: `LC 240` can be refused.
-5. **No action wipes out an earlier one** of the line: `S210 S250`, `ILS 05 L090`, `KEMER L090` are refused. A heading before
-   an approach clearance is the exception: that is the vector to final (5-9-1, 5-9-4).
-6. **An altitude and a crossing both stay**, in either order (4-5-7). Entered one after the other the altitude still cancels
-   the crossings (4-3-2 e).
+5. **No action wipes out an earlier one** of the line: `S210 S250`, `ILS 05 L090`, `KEMER L090` are refused. What leads to
+   the later one is no contradiction: a heading or a direct before an approach (5-9-1, 5-9-4, 4-8-1), a direct before a hold,
+   climb-out instructions behind an approach (4-8-12).
+6. **Said in one line is said together.** An altitude and a crossing both stay, in either order (4-5-7), and a speed said
+   with an approach clearance is restated (5-7-1 e). Entered one after the other, the altitude still cancels the crossings
+   (4-3-2 e) and the approach clearance the speed.
 7. **`R` and `CO` go last**: free text.
 8. **`CW AP` at the end** is for every action of the line.
 9. **Suggestions** follow the action being typed. Words behind a callsign (`V11 L…`) get none, as today.
