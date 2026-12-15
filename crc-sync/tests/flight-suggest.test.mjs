@@ -10,7 +10,7 @@ import { withRunwayEnds } from './helpers/flight-engine-world.mjs';
 import { deepFreeze } from './helpers/flight-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { suggestFor, dryRun } = require('../src/flight/suggest/index.js');
+const { suggestFor, suggestLine, dryRun } = require('../src/flight/suggest/index.js');
 const { retype } = require('../src/flight/suggest/retype.js');
 const { newPlace } = require('../src/flight/record.js');
 
@@ -117,6 +117,26 @@ test('two fields: each runway is offered whole, and a CHOOSE comes back as whole
   assert.deepEqual(retype('X VS', ['COLT21'], (x) => (x === 'X VS COLT21' ? {} : { refusal: 'BAD_ARGS' })), ['X VS COLT21']);
 });
 
+test('behind finished words: how the last action goes on, and what may come next (H290)', () => {
+  const w = engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } });
+  const parts = (text, hat = 'AP') => Object.fromEntries(suggestLine(deepFreeze(w), 'f1', hat, [hat], engineCtx({ ...FILED, ...TRACKED }), text)
+    .map(p => [p.before, texts(p.words)]));
+  const all = parts('l090  060 ');
+  assert.deepEqual(Object.keys(all), ['L090 060 ']);
+  for (const want of ['S', 'ILS 05', 'LC', 'E ']) assert.ok(all['L090 060 '].includes(want), `${want} in ${all['L090 060 '].join(', ')}`);
+  for (const no of ['L', 'H', 'RH', 'KEMER', 'C', 'PD ']) assert.ok(!all['L090 060 '].includes(no), `${no}: it would replace what is typed`);
+  const two = parts('L090 ILS');
+  assert.deepEqual(Object.keys(two), ['L090 '], 'ILS is no action yet');
+  assert.ok(two['L090 '].includes('ILS 05'));
+  assert.deepEqual(Object.keys(parts('S210 KEMER')), ['S210 ', 'S210 KEMER ']);
+  const tower = engineWorld({ f1: { ...held('LC'), surface: ['AIRBORNE'] } });
+  assert.deepEqual(suggestLine(deepFreeze(tower), 'f1', 'LC', ['LC'], engineCtx({ ...FILED, ...TRACKED }), 'DOWNWIND R KEMER').at(-1),
+    { before: 'DOWNWIND R KEMER ', words: [] }, 'free text takes everything');
+  assert.deepEqual(parts('FOO'), {});
+  assert.deepEqual(parts('060 CW LC'), {}, 'nothing comes behind CW');
+  assert.deepEqual(Object.keys(parts('')), ['']);
+});
+
 test('asking changes nothing and is quick with 60 flights', () => {
   const w = runway(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } }));
   for (let i = 10; i < 70; i++) w.flights[`f${i}`] = { ...structuredClone(w.flights.f2), id: `f${i}`, callsign: `X${i}`, beacon: null };
@@ -127,4 +147,8 @@ test('asking changes nothing and is quick with 60 flights', () => {
   const ms = performance.now() - t0;
   assert.deepStrictEqual(w, before);
   assert.ok(ms < 50, `${ms} ms`);
+  const t1 = performance.now();
+  suggestLine(deepFreeze(w), 'f1', 'AP', ['AP'], engineCtx({ ...FILED, ...TRACKED }), 'L090 060 S210 ILS 05');
+  const line = performance.now() - t1;
+  assert.ok(line < 250, `${line} ms`);
 });

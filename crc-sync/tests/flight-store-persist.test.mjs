@@ -69,6 +69,8 @@ const CASES = [
   ['a cause with a stray key', (j) => { j.items[1].cause.extra = 1; }, /items\[1\] h\d+: cause: unknown key extra/],
   ['an undo of a later item', (j) => { j.items[0].cause = { undo: j.items[1].id }; }, /cause: undo h\d+ is not older than the item/],
   ['a trigger cause with a key', (j) => { j.items[0].cause = { kind: 'trigger', why: 'x' }; }, /cause: unknown key why/],
+  ['a line of one action', (j) => { j.items[0].cause = { subjectId: 'f1', line: [j.items[1].cause] }; }, /cause: line is two actions or more/],
+  ['a line action of no shape', (j) => { j.items[0].cause = { subjectId: 'f1', line: [j.items[1].cause, { kind: 'trigger' }] }; }, /cause: line\[1\]: an action names its subject and its fact or relation/],
   ['an end without a reason', (j) => { j.items[0].cause = { subjectId: 'f1', kind: 'end' }; }, /cause: missing key reason/],
   ['a plan link at or above ids.next', (j) => { j.planLinks['17'].flightId = `f${j.ids.next}`; }, /f\d+ is at or above ids.next/],
   ['an undo floor on a subject the file lacks', (j) => { j.undoFloors.f900 = 1; }, /undoFloors names f900/],
@@ -108,6 +110,20 @@ test('strict read names the file (Review Focus 1; ADR 0095)', () => {
   json.items[2].cause = { kind: 'trigger' };
   fs.writeFileSync(kit.files.world, JSON.stringify(json));
   assert.equal(kit.make().items().length, json.items.length);
+});
+
+test('a line entered before a restart is undone whole after it (H290, Review focus 5)', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  const f = ok(store, create('CD', 'VIPER11')).cause.subjectId;
+  const facts = Object.fromEntries(Object.entries(store.world().flights[f].facts).map(([k, x]) => [k, x.version]));
+  const line = store.enter({ hat: 'CD', sessionHats: ['CD'], subjectId: f, text: '060 E 240 10M', basedOn: { facts, relations: {} }, anyHat: true });
+  assert.equal(line.ok, true, JSON.stringify(line));
+  const again = kit.make();
+  assert.deepStrictEqual(again.items().at(-1), line.item);
+  assert.equal(again.undo('CD', ['CD'], f).ok, true);
+  const { values } = again.world().flights[f].facts.vertical;
+  assert.deepStrictEqual([values.alt, values.expectAlt], [null, null]);
 });
 
 test('atomic write leaves no tmp (ADR 0041)', () => {

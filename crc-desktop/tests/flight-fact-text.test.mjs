@@ -152,11 +152,11 @@ test('the value before: the last change of the fact, gone once that change was u
   const f = w.flightNamed('VIPER11').id;
   const before = () => previousText('vertical', w.store.world().flights[f], w.store.items(f));
   assert.equal(before(), null);
-  w.ok(cd, 'flight-entry', w.entry('CD', f, '240', 'vertical'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, '240'));
   assert.equal(before(), null, 'the first one replaces nothing');
-  w.ok(cd, 'flight-entry', w.entry('CD', f, '310', 'vertical'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, '310'));
   assert.equal(before(), '240');
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'MINFUEL', 'emergency'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'MINFUEL'));
   assert.equal(before(), '240', 'another fact\'s change leaves it');
   w.ok(cd, 'flight-undo', { hat: 'CD', subjectId: f });
   w.ok(cd, 'flight-undo', { hat: 'CD', subjectId: f });

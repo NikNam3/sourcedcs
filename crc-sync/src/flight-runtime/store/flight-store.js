@@ -31,6 +31,7 @@
 // above the highest id the history file names (S4; mid-review R2 I1: the world write may not have landed).
 
 const { apply: engineApply, recheck: engineRecheck } = require('../../flight/engine/apply.js');
+const { enterLine } = require('../../flight/line/index.js');
 const { undo: engineUndo } = require('../../flight/engine/undo.js');
 const { emptyWorld } = require('../../flight/engine/world.js');
 const { hatProblem } = require('../../flight/authority.js');
@@ -175,6 +176,11 @@ function createFlightStore(deps) {
     return answer(engineApply(s.world, input, ctxOf(s.world)));
   }
 
+  /** A typed line (src/flight/line/): all its actions as one item, or none. */
+  function enter(line) {
+    return answer(enterLine(s.world, line, ctxOf(s.world)));
+  }
+
   function undo(hat, sessionHats, subjectId) {
     if (retireEnded()) persist();   // an end past its window is NOT_UNDOABLE (R3a I4)
     const ctx = ctxOf(s.world);
@@ -263,7 +269,7 @@ function createFlightStore(deps) {
     get missionId() { return s.missionId; },
     items: (subjectId) => (subjectId === undefined ? [...s.items] : [...(bySubject.get(subjectId) ?? [])]),
     views: () => s.views,
-    apply, undo, recheck, bind, view, staffingChanged, resetForMission,
+    apply, enter, undo, recheck, bind, view, staffingChanged, resetForMission,
     onChange: subscribe(listeners),
     onReset: subscribe(resetListeners),
     outbox: { list: outbox.list, add: outbox.add, remove: outbox.remove },

@@ -71,10 +71,11 @@ export function wireKit({ over = {}, filed = {}, notes = {} } = {}) {
       if (!r.ack.ok) throw new Error(`${type} ${JSON.stringify(body)}: ${JSON.stringify(r.ack.refusal)}`);
       return { ...r, out: w.deliver(r.frames) };
     },
-    /** A typed entry on `subjectId` based on the store's current version of the fact the text routes to. */
-    entry(hat, subjectId, text, fact) {
-      const rec = store.world().flights[subjectId] ?? store.world().places[subjectId];
-      return { hat, subjectId, text, ...(fact ? { fact, basedOnVersion: rec.facts[fact].version } : {}) };
+    /** A typed line on `subjectId` by a controller who reads everything as it stands in the store. */
+    entry(hat, subjectId, text) {
+      const { flights, places, relations } = store.world();
+      const versions = (xs) => Object.fromEntries(Object.entries(xs).map(([k, x]) => [k, x.version]));
+      return { hat, subjectId, text, basedOn: { facts: versions((flights[subjectId] ?? places[subjectId]).facts), relations: versions(relations) } };
     },
     flightNamed: (callsign) => Object.values(store.world().flights).find(f => f.callsign === callsign),
     openTo: (hat) => Object.values(store.world().requests).filter(r => r.to === hat && (r.state === 'OPEN' || r.state === 'STANDING_BY')),

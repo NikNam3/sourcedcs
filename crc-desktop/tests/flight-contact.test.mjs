@@ -25,8 +25,8 @@ test('the block shows the assigned altitude, heading and code of the record, and
   p.act(p.me, 'flight-bind', { hat: 'LC', subjectId: id, trackId: '7' });
   const infoOf = () => p.facts.contactFacts(p.store.flightByTrack('7'));
   assert.equal(infoOf().assigned.altFt, null);
-  p.act(p.me, 'flight-entry', p.w.entry('LC', id, '060', 'vertical'));
-  p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'H250', 'lateral'));
+  p.act(p.me, 'flight-entry', p.w.entry('LC', id, '060'));
+  p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'H250'));
   p.act(p.me, 'flight-view', { hat: 'LC', subjectId: id, remarks: 'LOW FUEL', colour: '#7fb2e5' });
   const info = infoOf();
   assert.deepEqual(info.assigned, { altFt: 6000, altBlock: null, hdg: 250 });
@@ -34,7 +34,7 @@ test('the block shows the assigned altitude, heading and code of the record, and
   assert.deepEqual([info.remarks, info.highlight], ['LOW FUEL', '#7fb2e5']);
   const lines = atcBlockLines(contact('7'), { kind: 'FDB', line0: [], l1Suffix: [], recipient: '' }, { speedKt: 280, ...info }).map(l => l.map(s => s.text).join(''));
   assert.deepEqual(lines.slice(0, 3), ['VIPER11', '120 28', '4521 A060↓ H250']);
-  p.act(p.me, 'flight-entry', p.w.entry('LC', id, '080B120', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('LC', id, '080B120'));
   assert.deepEqual(infoOf().assigned.altBlock, { lowFt: 8000, highFt: 12000 });
 });
 

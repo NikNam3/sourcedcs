@@ -213,10 +213,10 @@
         "clientMutationId",
         "flightSeq",
         "hat",
+        "parts",
         "subjectId",
         "type",
-        "version",
-        "words"
+        "version"
       ],
       "flight-delta": [
         "flightEpoch",

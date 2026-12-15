@@ -163,8 +163,8 @@ test('a flight-entry over a real WebSocket gets its ack and delta', async (t) =>
   const flight = created.records.updated.find(r => r.callsign === 'VIPER11');
 
   n = frames.length;
-  send({ type: 'flight-entry', clientMutationId: 'e1', hat: 'CD', subjectId: flight.id, text: '120', fact: 'vertical',
-    basedOnVersion: flight.facts.vertical.version });
+  send({ type: 'flight-entry', clientMutationId: 'e1', hat: 'CD', subjectId: flight.id, text: '120',
+    basedOn: { facts: { vertical: flight.facts.vertical.version }, relations: {} } });
   const ack = await after(n, f => f.type === 'flight-ack' && f.clientMutationId === 'e1');
   assert.equal(ack.ok, true, JSON.stringify(ack));
   const delta = await after(n, f => f.type === 'flight-delta' && f.records.updated.some(r => r.id === flight.id));

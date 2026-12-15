@@ -20,7 +20,7 @@ function offered(opts) {
   const gc = w.session('bob', ['GC']);
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
   const f = w.flightNamed('VIPER11').id;
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC', 'control'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC'));
   return { w, cd, gc, f };
 }
 
@@ -48,8 +48,8 @@ test('entry applies and both sessions get one delta (DES §5.7, §8; Q41)', () =
   assert.deepStrictEqual(gcMade.records, { updated: [], removed: [] });
   assert.equal(gcMade.flightSeq, w.wire.heartbeat().flightSeq);
 
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC', 'control'));
-  const r = w.ok(cd, 'flight-entry', w.entry('CD', f, '120 CW GC', 'vertical'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC'));
+  const r = w.ok(cd, 'flight-entry', w.entry('CD', f, '120 CW GC'));
   assert.deepStrictEqual(Object.keys(r.ack).sort(), ['clientMutationId', 'itemId', 'ok', 'type', 'version']);
   assert.equal(r.ack.type, 'flight-ack');
   assert.equal(r.frames.length, 1, 'handle answers the ack; the delta is the store change\'s one frame');
@@ -66,8 +66,8 @@ test('entry applies and both sessions get one delta (DES §5.7, §8; Q41)', () =
 
 test('second writer is stale, both get the delta (Review Focus 2; DES §5.1 versions)', () => {
   const { w, cd, gc, f } = offered();
-  const first = w.entry('CD', f, '120 CW GC', 'vertical');
-  const second = w.entry('GC', f, '150', 'vertical');          // based on the same version, before the first landed
+  const first = w.entry('CD', f, '120 CW GC');
+  const second = w.entry('GC', f, '150');          // based on the same version, before the first landed
   const a = w.ok(cd, 'flight-entry', first);
   const b = w.send(gc, 'flight-entry', second);
   assert.equal(b.ack.ok, false);
@@ -78,7 +78,7 @@ test('second writer is stale, both get the delta (Review Focus 2; DES §5.1 vers
   assert.equal(w.store.world().flights[f].facts.vertical.values.alt, 120);
 });
 
-test('fact mismatch is BAD_ARGS, and the message is checked (DES §5.7; Q41)', () => {
+test('the message is checked (DES §5.7; Q41)', () => {
   const { w, cd, f } = offered();
   const seq = w.store.seq;
   const refused = (body, type = 'flight-entry') => {
@@ -87,15 +87,16 @@ test('fact mismatch is BAD_ARGS, and the message is checked (DES §5.7; Q41)', (
     assert.deepStrictEqual(r.frames, []);
     return r.ack.refusal;
   };
-  const v = w.store.world().flights[f].facts.vertical.version;
-  assert.deepStrictEqual(refused({ hat: 'CD', subjectId: f, text: '120', fact: 'speed', basedOnVersion: v }),
-    { code: 'BAD_ARGS', detail: 'routes to vertical' });
-  assert.deepStrictEqual(refused({ hat: 'CD', subjectId: f, text: '120' }), { code: 'BAD_ARGS', detail: 'basedOnVersion is required' });
-  assert.equal(refused({ hat: 'CD', subjectId: f, text: '120', basedOnVersion: v, kind: 'maintain' }).detail,
-    'flight-entry: unknown key kind', 'no client names a kind');
-  assert.equal(refused({ hat: 'CD', subjectId: f, text: '120', basedOnVersion: -1 }).detail, 'flight-entry: basedOnVersion is an integer >= 0');
-  assert.equal(refused({ hat: 'CD', subjectId: 'f999', text: '120', basedOnVersion: 0 }).code, 'UNKNOWN_SUBJECT');
-  assert.equal(refused({ hat: 'CD', subjectId: f, text: 'ZZZZ', basedOnVersion: v }).code, 'UNKNOWN_TOKEN');
+  const body = w.entry('CD', f, '120');
+  const { basedOn, ...none } = body;
+  assert.equal(refused(none).detail, 'flight-entry: basedOn is required');
+  assert.deepStrictEqual(refused({ ...body, basedOn: { facts: {}, relations: {} } }), { code: 'BAD_ARGS', detail: 'basedOn names no version of vertical' });
+  assert.equal(refused({ ...body, kind: 'maintain' }).detail, 'flight-entry: unknown key kind', 'no client names a kind');
+  for (const bad of [{ facts: { vertical: -1 }, relations: {} }, { facts: {} }, { facts: {}, relations: {}, places: {} }, 3]) {
+    assert.equal(refused({ ...body, basedOn: bad }).detail, 'flight-entry: basedOn is { facts, relations }, each the versions by name');
+  }
+  assert.equal(refused({ ...body, subjectId: 'f999' }).code, 'UNKNOWN_SUBJECT');
+  assert.equal(refused({ ...body, text: 'ZZZZ' }).code, 'UNKNOWN_TOKEN');
   const old = w.wire.handle(cd, { type: 'flight-entry', version: 2, clientMutationId: 'x', hat: 'CD', subjectId: f, text: '120' });
   assert.deepStrictEqual(old.ack.refusal, { code: 'BAD_ARGS', detail: 'flight-entry: version is 1' });
   assert.equal(old.ack.clientMutationId, 'x');
@@ -105,7 +106,7 @@ test('fact mismatch is BAD_ARGS, and the message is checked (DES §5.7; Q41)', (
 test('unknown hat (UNKNOWN_POSITION: only the session\'s own hats)', () => {
   const { w, cd, f } = offered();
   const seq = w.store.seq;
-  const r = w.send(cd, 'flight-entry', w.entry('GC', f, '120', 'vertical'));
+  const r = w.send(cd, 'flight-entry', w.entry('GC', f, '120'));
   assert.equal(r.ack.refusal.code, 'UNKNOWN_POSITION');
   assert.deepStrictEqual(r.frames, []);
   const nobody = w.wire.handle({}, { type: 'flight-undo', version: 1, clientMutationId: 'y', hat: 'CD', subjectId: f });
@@ -118,17 +119,17 @@ test('answer grants the release (4-3-4 b; H202; DES §5.4; Q9: RQD typed on the 
   const ap = w.session('carol', ['AP']);
   const cd = w.session('alice', ['CD']);
   const gc = w.session('bob', ['GC']);
-  w.ok(ap, 'flight-entry', w.entry('AP', 'LTAG/05', 'HFR', 'releaseSwitch'));
+  w.ok(ap, 'flight-entry', w.entry('AP', 'LTAG/05', 'HFR'));
   assert.equal(w.store.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
 
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER21', ...IFR });
   const f = w.flightNamed('VIPER21').id;
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'C', 'clearance'));
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'GC', 'frequency'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'C'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'GC'));
   const [handoff] = w.openTo('GC');
   w.ok(gc, 'flight-answer', { hat: 'GC', requestId: handoff.id, answer: 'grant' });
-  w.ok(gc, 'flight-entry', w.entry('GC', f, 'T A 05', 'surface'));
-  const queued = w.ok(gc, 'flight-entry', w.entry('GC', f, 'HS 05', 'surface'));
+  w.ok(gc, 'flight-entry', w.entry('GC', f, 'T A 05'));
+  const queued = w.ok(gc, 'flight-entry', w.entry('GC', f, 'HS 05'));
   const [release] = w.openTo('AP');
   assert.deepStrictEqual([release.fact, release.from, release.transition.kind], ['clearance', 'system', 'released']);
   // AP's session is now shown the flight, with the request as a cue on its options (DES §5.7 "requests ride as none")
@@ -152,7 +153,7 @@ test('answer grants the release (4-3-4 b; H202; DES §5.4; Q9: RQD typed on the 
 
 test('undo (DES §7; S7)', () => {
   const { w, cd, f } = offered();
-  w.ok(cd, 'flight-entry', w.entry('CD', f, '120 CW GC', 'vertical'));
+  w.ok(cd, 'flight-entry', w.entry('CD', f, '120 CW GC'));
   const r = w.ok(cd, 'flight-undo', { hat: 'CD', subjectId: f });
   const v = w.store.world().flights[f].facts.vertical;
   assert.deepStrictEqual([v.state, v.values.alt, v.version], ['ASSIGNED', null, 2], 'the old content, a new version (H226)');
@@ -221,7 +222,7 @@ test('view marks are per Facility (DES §5.1 View; Q27)', () => {
   const ctr = w.session('dave', ['CTR']);
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
   const f = w.flightNamed('VIPER11').id;
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'CTR', 'frequency')); // CTR is a party through the frequency
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'CTR')); // CTR is a party through the frequency
 
   const a = w.ok(cd, 'flight-view', { hat: 'CD', subjectId: f, colour: 'amber', order: 1 });
   assert.deepStrictEqual(only(a.out, cd).views, { INCIRLIK: { [f]: { colour: 'amber', order: 1 } } });
@@ -243,7 +244,7 @@ test('view marks are per Facility (DES §5.1 View; Q27)', () => {
 
 test('a change frame sent without its filter carries nothing; other frames pass (DES §8)', () => {
   const { w, cd, f } = offered();
-  const r = w.send(cd, 'flight-entry', w.entry('CD', f, '120 CW GC', 'vertical'));
+  const r = w.send(cd, 'flight-entry', w.entry('CD', f, '120 CW GC'));
   assert.deepStrictEqual(JSON.parse(JSON.stringify(r.frames[0])),
     { version: 1, type: 'flight-delta', flightSeq: w.store.seq, flightEpoch: w.store.epoch });
   const other = { version: 1, type: 'efsp-heartbeat' };
@@ -254,7 +255,7 @@ test('a change frame sent without its filter carries nothing; other frames pass 
 
 test('a resent clientMutationId applies nothing and answers the first ack (ADR 0081; replay.js)', () => {
   const { w, cd, f } = offered();
-  const msg = { type: 'flight-entry', version: 1, clientMutationId: 'dup1', ...w.entry('CD', f, '120 CW GC', 'vertical') };
+  const msg = { type: 'flight-entry', version: 1, clientMutationId: 'dup1', ...w.entry('CD', f, '120 CW GC') };
   const first = w.wire.handle(cd, msg);
   assert.equal(first.ack.ok, true);
   assert.equal(first.frames.length, 1);
@@ -272,7 +273,7 @@ test('a resent clientMutationId applies nothing and answers the first ack (ADR 0
   assert.deepStrictEqual(w.wire.handle(cd, stale).ack, r1.ack);
   // another controller's clientMutationId is its own
   w.setHats('bob', ['GC']);
-  const other = w.wire.handle({ controllerId: 'bob' }, { ...msg, hat: 'GC', basedOnVersion: 1 });
+  const other = w.wire.handle({ controllerId: 'bob' }, { ...msg, hat: 'GC' });
   assert.notDeepStrictEqual(other.ack, first.ack);
   // a hat refusal is not remembered: once the hat is held, the same message applies
   const undo = { type: 'flight-undo', version: 1, clientMutationId: 'u1', hat: 'GC', subjectId: f };
@@ -294,7 +295,7 @@ test('an item carries only what the session is shown (DES §6.1 read scope; item
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER12', ...IFR });
   const f2 = w.flightNamed('VIPER12').id;
   // an item wholly on a flight GC is not shown: GC's delta only moves flightSeq
-  const r = w.ok(cd, 'flight-entry', w.entry('CD', f2, '120', 'vertical'));
+  const r = w.ok(cd, 'flight-entry', w.entry('CD', f2, '120'));
   const d = only(r.out, gc);
   assert.deepStrictEqual([d.items, d.records, d.options], [[], { updated: [], removed: [] }, {}]);
   assert.equal(d.flightSeq, w.store.seq);
@@ -335,7 +336,7 @@ test('a session learns nothing of a flight it does not see, and cannot mark it (
   assert.equal(JSON.stringify(w.store.views()), before, 'no mark is written');
   w.ok(cd, 'flight-view', { hat: 'CD', subjectId: f, remarks: 'MINE' });
 
-  const e = w.send(ops, 'flight-entry', { hat: 'OPS', subjectId: f, text: '120', fact: 'vertical', basedOnVersion: 0 });
+  const e = w.send(ops, 'flight-entry', { ...w.entry('CD', f, '120'), hat: 'OPS' });
   assert.equal(e.ack.ok, false);
   assert.equal(Object.hasOwn(e.ack.refusal, 'by'), false, 'no `by`: the Position working a hidden flight is not named');
   assert.equal(Object.hasOwn(e.ack.refusal, 'candidates'), false);
@@ -395,16 +396,16 @@ test('flight-suggest: the words valid now, to the sender alone, afresh each time
   const got = ask(cd, 'CD', f, 's1');
   assert.deepStrictEqual([got.ack.type, got.ack.version, got.ack.clientMutationId, got.ack.hat, got.ack.subjectId, got.ack.flightSeq, got.frames],
     ['flight-suggestions', 1, 's1', 'CD', f, seq, []]);
-  assert.ok(got.ack.words.some(x => x.text === 'C' && x.open === false && x.fact === 'clearance'));
+  assert.ok(got.ack.parts[0].words.some(x => x.text === 'C' && x.open === false && x.fact === 'clearance'));
   assert.equal(w.store.seq, seq);
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'C', 'clearance'));
-  assert.notDeepStrictEqual(ask(cd, 'CD', f, 's1').ack.words, got.ack.words, 'the same id is asked again, not replayed');
-  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC', 'control'));
-  assert.ok(ask(gc, 'GC', f, 's2').ack.words.some(x => x.text === 'UN'), 'the open offer can be answered');
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'C'));
+  assert.notDeepStrictEqual(ask(cd, 'CD', f, 's1').ack.parts[0].words, got.ack.parts[0].words, 'the same id is asked again, not replayed');
+  w.ok(cd, 'flight-entry', w.entry('CD', f, 'HO GC'));
+  assert.ok(ask(gc, 'GC', f, 's2').ack.parts[0].words.some(x => x.text === 'UN'), 'the open offer can be answered');
   const hidden = ask(ap, 'AP', f, 's3').ack;
   assert.deepStrictEqual([hidden.type, hidden.ok, hidden.refusal.code], ['flight-ack', false, 'UNKNOWN_SUBJECT']);
   assert.equal(ask(ap, 'CD', f, 's4').ack.refusal.code, 'UNKNOWN_POSITION');
-  assert.deepStrictEqual(ask(ap, 'AP', 'LTAG/05', 's5').ack.words.map(x => x.text), ['HFR']);
+  assert.deepStrictEqual(ask(ap, 'AP', 'LTAG/05', 's5').ack.parts[0].words.map(x => x.text), ['HFR']);
 });
 
 test('a CHOOSE comes back with whole entries that answer it', () => {
@@ -412,7 +413,67 @@ test('a CHOOSE comes back with whole entries that answer it', () => {
   const ap = w.session('alice', ['AP']);
   w.ok(ap, 'flight-create', { hat: 'AP', callsign: 'VIPER11', rules: 'IFR', airborne: true });
   const f = w.flightNamed('VIPER11').id;
-  const { ack } = w.send(ap, 'flight-entry', w.entry('AP', f, 'ILS 05', 'lateral'));
+  const { ack } = w.send(ap, 'flight-entry', w.entry('AP', f, 'ILS 05'));
   assert.equal(ack.refusal.code, 'CHOOSE');
   assert.deepStrictEqual(ack.refusal.entries, ['ILS LTAG/05']);
+});
+
+test('a line of actions: one item, one delta, all or nothing; one undo (H290)', () => {
+  const w = wireKit({ over: { mayCreate: () => true } });
+  const ap = w.session('alice', ['AP']);
+  w.ok(ap, 'flight-create', { hat: 'AP', callsign: 'VIPER11', rules: 'IFR', airborne: true });
+  const f = w.flightNamed('VIPER11').id;
+  const facts = () => w.store.world().flights[f].facts;
+  const line = w.ok(ap, 'flight-entry', w.entry('AP', f, 'L090 060 S210'));
+  const d = only(line.out, ap);
+  assert.deepStrictEqual(d.items.map(i => [i.id, i.cause.line.map(c => c.kind)]), [[line.ack.itemId, ['heading', 'assign']]]);
+  assert.deepStrictEqual([facts().lateral.values.heading, facts().vertical.values.alt, facts().speed.values.kt], [90, 60, 210]);
+
+  const seq = w.store.seq;
+  const world = w.store.world();
+  const no = w.send(ap, 'flight-entry', w.entry('AP', f, 'R180 S250 TO 05'));
+  assert.equal(no.ack.refusal.action, 'TO 05');
+  assert.deepStrictEqual([no.frames, w.store.seq, w.store.world() === world], [[], seq, true], 'nothing of it is left');
+
+  const read = w.entry('AP', f, 'R180 S250');
+  w.ok(ap, 'flight-entry', w.entry('AP', f, 'S230'));
+  const stale = w.send(ap, 'flight-entry', read).ack.refusal;
+  assert.deepStrictEqual([stale.code, stale.action], ['STALE_FACT', 'S250']);
+  assert.equal(facts().lateral.values.heading, 90);
+
+  w.ok(ap, 'flight-entry', w.entry('AP', f, 'R180 S250'));
+  w.ok(ap, 'flight-undo', { hat: 'AP', subjectId: f });
+  assert.deepStrictEqual([facts().lateral.values.heading, facts().speed.values.kt], [90, 230], 'one undo, the whole line');
+});
+
+test('an action another own hat may make is made as that hat; without that hat it is refused (H290)', () => {
+  const w = wireKit({ over: { mayCreate: () => true } });
+  const twr = w.session('alice', ['GC', 'LC']);
+  w.ok(twr, 'flight-create', { hat: 'LC', callsign: 'DUKE1', rules: 'VFR', airborne: true });
+  const f = w.flightNamed('DUKE1').id;
+  w.ok(twr, 'flight-entry', w.entry('GC', f, 'LD 05'));
+  assert.equal(w.store.items(f).at(-1).hat, 'LC');
+  w.setHats('alice', ['GC']);
+  assert.deepStrictEqual(w.send(twr, 'flight-entry', w.entry('GC', f, 'TG 05')).ack.refusal, { code: 'NOT_WRITER' },
+    'no `by`: GC alone does not see the flight');
+});
+
+test('a CHOOSE inside a line comes back with whole lines (H290)', () => {
+  const w = wireKit({ over: { fieldsOf: (p) => (p === 'AP' ? ['LTAG', 'LTAN'] : ['LTAG']), mayCreate: () => true } });
+  const ap = w.session('alice', ['AP']);
+  w.ok(ap, 'flight-create', { hat: 'AP', callsign: 'VIPER11', rules: 'IFR', airborne: true });
+  const f = w.flightNamed('VIPER11').id;
+  const { ack } = w.send(ap, 'flight-entry', w.entry('AP', f, 'L090 ILS 05 030 S180 LC'));
+  assert.deepStrictEqual([ack.refusal.code, ack.refusal.entries], ['CHOOSE', ['L090 ILS LTAG/05 030 S180 LC']]);
+  assert.deepStrictEqual(Object.keys(ack.refusal).sort(), ['action', 'candidates', 'code', 'detail', 'entries']);
+  w.ok(ap, 'flight-entry', w.entry('AP', f, ack.refusal.entries[0]));
+});
+
+test('flight-suggest behind finished words: the words that go on, and those that come next (H290)', () => {
+  const w = wireKit({ over: { mayCreate: () => true } });
+  const ap = w.session('alice', ['AP']);
+  w.ok(ap, 'flight-create', { hat: 'AP', callsign: 'VIPER11', rules: 'IFR', airborne: true });
+  const f = w.flightNamed('VIPER11').id;
+  const parts = w.send(ap, 'flight-suggest', { hat: 'AP', subjectId: f, text: 'L090 060 S210' }).ack.parts;
+  assert.deepStrictEqual(parts.map(p => p.before), ['L090 060 ', 'L090 060 S210 ']);
 });

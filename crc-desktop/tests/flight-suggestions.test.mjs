@@ -39,7 +39,7 @@ test('a refusal keeps the text and names the callsign; another strip drops it, b
 test('a text typed before another strip was selected is based on that strip', async () => {
   const p = await ready(['CD']);
   const other = p.create(p.me, 'CD', 'COLT21');
-  p.act(p.me, 'flight-entry', p.w.entry('CD', other, '240', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', other, '240'));
   p.type('120');
   p.selection.selectStrip(other, 'CD');
   p.key('Enter'); await tick();
@@ -50,7 +50,7 @@ test('a text typed before another strip was selected is based on that strip', as
 test('Review Focus 1 and 2: a change while typing leaves the line; the entry is still based on what was read', async () => {
   const p = await ready(['CD']);
   p.type('120');
-  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240'));
   assert.equal(p.input.value, '120');
   assert.equal(p.selection.selectedStrip().id, p.id);
   p.key('Enter'); await tick();
@@ -63,7 +63,7 @@ test('Review Focus 1 and 2: a change while typing leaves the line; the entry is 
 test('a stale entry is refused once: Enter again, after the new value was read, enters it', async () => {
   const p = await ready(['CD']);
   p.type('120');
-  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240'));
   p.key('Enter'); await tick();
   assert.equal(p.line.textContent, 'VIPER11 120: changed meanwhile');
   p.key('Enter'); await tick();
@@ -76,7 +76,7 @@ test('Space grants, checks in, then goes to the strip that waits longest', async
   const p = await stripsPanel(['GC'], { answering: true });
   const cd = p.w.session('bob', ['CD']);
   const a = p.create(cd, 'CD', 'VIPER11');
-  p.act(cd, 'flight-entry', p.w.entry('CD', a, 'GC', 'frequency'));
+  p.act(cd, 'flight-entry', p.w.entry('CD', a, 'GC'));
   p.key(' ');
   assert.deepEqual(p.selection.selectedStrip(), { id: a, hat: 'GC' });
   p.key(' '); await tick();
@@ -97,7 +97,7 @@ test('on an empty line the arrows move the selection, Ctrl+Z undoes, Esc lets go
   assert.equal(p.selection.selectedStrip().id, p.id);
   p.key('ArrowUp');
   assert.equal(p.selection.selectedStrip().id, other);
-  p.act(p.me, 'flight-entry', p.w.entry('CD', other, '240', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', other, '240'));
   p.key('z', { ctrlKey: true }); await tick();
   assert.equal(p.w.store.world().flights[other].facts.vertical.state === 'ASSIGNED' && p.w.store.world().flights[other].facts.vertical.values.alt === 240, false);
   p.key('Escape');
@@ -176,11 +176,11 @@ test('the words are asked for at the selection and after a change of that strip;
   assert.ok(ofB.length > 0);
   p.answer(asked()[0]); await tick();
   assert.equal(p.suggestions.currentWords(), ofB, 'the answer for VIPER11 came too late');
-  p.act(p.me, 'flight-entry', p.w.entry('CD', a, '120', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', a, '120'));
   t.mock.timers.tick(200);
   assert.equal(asked().length, 2, 'another strip changed');
-  p.act(p.me, 'flight-entry', p.w.entry('CD', b, '120', 'vertical'));
-  p.act(p.me, 'flight-entry', p.w.entry('CD', b, '130', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', b, '120'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', b, '130'));
   assert.equal(asked().length, 2);
   t.mock.timers.tick(150);
   assert.equal(asked().length, 3, 'once, after the last change');
@@ -190,8 +190,8 @@ test('an entry another own hat may make goes in as that hat; one that is somebod
   for (const [hats, want] of [[['LC', 'GC'], ['LC', 'GC']], [['LC'], ['LC']]]) {
     const p = await stripsPanel(hats, { answering: true, over: { mayCreate: () => true } });
     const id = p.create(p.me, 'LC', 'DUKE1', { rules: 'VFR', airborne: true });
-    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LD 05', 'surface'));
-    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LND', 'surface'));
+    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LD 05'));
+    p.act(p.me, 'flight-entry', p.w.entry('LC', id, 'LND'));
     p.selection.selectStrip(id, 'LC');
     p.type('PRK'); p.key('Enter');
     await new Promise(r => setTimeout(r, 20));
@@ -207,7 +207,7 @@ test('a fix typed alone is direct, offered or not; a receiver typed alone is the
   await tick();
   const facts = () => p.w.store.world().flights[id].facts;
   assert.ok(!p.suggestions.currentWords().some(w => w.text === 'TARSU'), 'no route names it');
-  p.act(p.me, 'flight-entry', p.w.entry('AP', id, 'H090', 'lateral'));
+  p.act(p.me, 'flight-entry', p.w.entry('AP', id, 'H090'));
   p.type('TARSU'); p.key('Enter'); await tick();
   assert.equal(p.line.textContent, '');
   assert.deepEqual([facts().lateral.state, facts().lateral.values.fix], ['DIRECT', 'TARSU']);

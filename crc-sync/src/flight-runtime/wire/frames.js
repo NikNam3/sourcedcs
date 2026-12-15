@@ -11,8 +11,10 @@
 //   flight-delta     { version, type, flightSeq, flightEpoch, records: { updated, removed }, relations, requests,
 //                    places (each { updated, removed }), views, sections, options, items }   one per store change per
 //                    session (view-diff.js)
-//   flight-suggestions { version, type, clientMutationId, hat, subjectId, flightSeq, words: [{ text, open, fact }] }
-//                    to the sender of a flight-suggest alone: the words valid for the hat at `flightSeq`
+//   flight-suggestions { version, type, clientMutationId, hat, subjectId, flightSeq,
+//                      parts: [{ before, words: [{ text, open, fact }] }] }
+//                    to the sender of a flight-suggest alone: the words valid for the hat at `flightSeq`, each part's
+//                    behind the text `before` ('' at the start of a line; flight/suggest suggestLine)
 // A store change, a 1 Hz tick or a mission reset leaves the wire as one *change frame* (`changeFrame`): a flight-delta
 // whose per-session content is not in it yet. The hub hands it to `filterForSession` for each session (WsHub#deliverEfsp,
 // the one delivery path, DES §8), which answers that session's delta or snapshot. What the change was rides under a
@@ -29,7 +31,7 @@ const FRAME_TYPES = Object.freeze([ACK, SNAPSHOT, DELTA, SUGGESTIONS]);
 
 const CHANGE = Symbol('flight-change');
 const CHANGE_KINDS = Object.freeze(['change', 'tick', 'reset']);
-const REFUSAL_KEYS = Object.freeze(['detail', 'by', 'candidates', 'heldBy', 'entries']);
+const REFUSAL_KEYS = Object.freeze(['detail', 'by', 'candidates', 'heldBy', 'entries', 'action']);
 
 /** The ack's refusal: the code and the keys a client reads, each copied (see the head). */
 function refusalOf(r) {
@@ -53,10 +55,10 @@ function snapshotFrame(sync, body) {
   return { version: VERSION, type: SNAPSHOT, flightSeq: sync.seq, flightEpoch: sync.epoch, missionId: sync.missionId, ...body };
 }
 
-/** @param {object} m the checked flight-suggest @param {number} seq @param {object[]} words flight/suggest's answer */
-function suggestionsFrame(m, seq, words) {
+/** @param {object} m the checked flight-suggest @param {number} seq @param {object[]} parts flight/suggest's answer */
+function suggestionsFrame(m, seq, parts) {
   return { version: VERSION, type: SUGGESTIONS, clientMutationId: m.clientMutationId, hat: m.hat, subjectId: m.subjectId,
-    flightSeq: seq, words };
+    flightSeq: seq, parts };
 }
 
 /** @param {{ seq, epoch }} sync @param {object} body view-diff.js deltaBody */

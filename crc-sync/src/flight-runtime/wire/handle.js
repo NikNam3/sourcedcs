@@ -4,13 +4,11 @@
 // turns a checked message (messages.js) whose hat the session holds into one store call and answers its outcome,
 // `{ ok: true, itemId? } | { ok: false, refusal }`. Every input is a controller's (source `controller`, the hat, the
 // session's hats): no handler takes a fact kind or a source from the client.
-//   flight-entry   parseEntry (grammar/index.js) over the store's world: a fact word, a relation word or an answer word
-//                  (UN, SB). A given `fact` must be what the text routes to (an answer word routes to its request's fact
-//                  or relation kind), else BAD_ARGS "routes to <fact>". `basedOnVersion` is required for a fact and for a
-//                  relation the entry does not create (DES §5.1 versions; a creating word and an answer word are based on
-//                  nothing the client holds). A trailing `CW <POS>…` comes back from the parse as `attest` and is passed
-//                  on as it is (S9; questions.md Q6). `subjectId` may name a place (Q9: HFR, X HFR, CLSD, …).
-//                  A CHOOSE comes back with `entries`: whole entries that answer it (STATE-MODEL-PLAN-S3 Task 3).
+//   flight-entry   a typed line through store.enter (src/flight/line/, H290): a fact word, a relation word or an answer word
+//                  (UN, SB), one action or several, all or none. `basedOn` has the versions the controller read; what the
+//                  text writes is checked against them (DES §5.1 versions). An action another hat of the session may make
+//                  is made as that one. `subjectId` may name a place (Q9: HFR, X HFR, CLSD, …). A CHOOSE comes back with
+//                  `entries`: whole lines that answer it (STATE-MODEL-PLAN-S3 Task 3).
 //   flight-answer  the request's button: { answer, requestId, args } (DES §5.4; requests.js ANSWERS)
 //   flight-undo    store.undo (S7)
 //   flight-create  Q13: `airborne` required, a client's planRef stripped (messages.js); the plan link's adopt gives the
@@ -25,8 +23,6 @@
 //                  session in that Facility sees (session-view.js hatsSeeing: a party, not dismissed); any other id is
 //                  UNKNOWN_SUBJECT, so a session neither marks nor learns of a flight it does not see (end review R3b M2)
 
-const { parseEntry } = require('../../flight/grammar/index.js');
-const { isBased, routedTo, inputOf } = require('../../flight/entry-input.js');
 const { dryRun } = require('../../flight/suggest/index.js');
 const { retype } = require('../../flight/suggest/retype.js');
 const { enderProblem } = require('../../flight/engine/end.js');
@@ -40,30 +36,22 @@ const outcomeOf = (out) => (out.ok ? { ok: true, itemId: out.item.id } : refused
 const controller = (m, hats) => ({ source: 'controller', hat: m.hat, sessionHats: hats });
 const own = (table, id) => (Object.hasOwn(table, id) ? table[id] : null);
 
-/** The ctx the grammar and the writer checks read: mission time, the Lookups over the store's world. */
-function ctxOf(env, extra = {}) {
+/** The ctx the writer checks and a dry run read: mission time, the Lookups over the store's world. */
+function ctxOf(env) {
   const world = env.store.world();
-  return { now: env.clock.now(), lookups: env.lookupsFor(world), world, ...extra };
+  return { now: env.clock.now(), lookups: env.lookupsFor(world), world };
 }
 
-function typed(env, m, hats) {
-  const ctx = ctxOf(env, { subjectId: m.subjectId, hat: m.hat, source: 'controller' });
-  if (!recordOf(ctx.world, m.subjectId)) return refused(refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }));
-  const parsed = parseEntry(m.text, ctx);
-  if (isRefusal(parsed)) return refused(parsed);
-  const routed = routedTo(parsed, ctx.world);
-  if (m.fact !== undefined && m.fact !== routed) return refused(refuse('BAD_ARGS', { detail: `routes to ${routed}` }));
-  if (isBased(parsed) && m.basedOnVersion === undefined) return refused(refuse('BAD_ARGS', { detail: 'basedOnVersion is required' }));
-  return outcomeOf(env.store.apply(inputOf(parsed, { hat: m.hat, sessionHats: hats, subjectId: m.subjectId }, m.basedOnVersion)));
-}
-
-/** The entry, a CHOOSE with its whole entries (suggest/retype.js), each one the engine would take now. */
+/** The line entered; a CHOOSE with its whole lines (suggest/retype.js), each one the engine would take now. */
 function entry(env, m, hats) {
-  const out = typed(env, m, hats);
-  if (out.ok || out.refusal.refusal !== 'CHOOSE') return out;
   const ctx = ctxOf(env);
-  const entries = retype(m.text, out.refusal.candidates, (text) => dryRun(ctx.world, m.subjectId, m.hat, hats, text, ctx));
-  return refused({ ...out.refusal, entries });
+  if (!recordOf(ctx.world, m.subjectId)) return refused(refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }));
+  const out = env.store.enter({ hat: m.hat, sessionHats: hats, subjectId: m.subjectId, text: m.text, basedOn: m.basedOn, anyHat: true });
+  if (out.ok || out.refusal.refusal !== 'CHOOSE') return outcomeOf(out);
+  const { before, rest, ...choose } = out.refusal;
+  const whole = (text) => (before ? `${before} ${text}` : text);
+  const tries = (text) => dryRun(ctx.world, m.subjectId, m.hat, hats, whole(text), ctx, { anyHat: true });
+  return refused({ ...choose, entries: retype(rest, choose.candidates, tries).map(whole) });
 }
 
 function answer(env, m, hats) {

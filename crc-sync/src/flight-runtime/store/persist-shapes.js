@@ -10,7 +10,7 @@
 //   request    requests.js's Request: its KEYS plus `state` (one of STATES), exactly what openRequest builds from it, on
 //              a subject (and relation) the file holds
 //   item       `{ id, at, source, hat, cause, changes }` (apply.js step 9): `h<n>`, mission ms, a source, the hat of a
-//              controller's item (else null), a cause of one of the five shapes (causeProblem; mid-review R2 M7),
+//              controller's item (else null), a cause of one of the six shapes (causeProblem; mid-review R2 M7),
 //              changes `{ ref, from, to }` whose ref is one of world.js's five types with exactly its keys, from/to an
 //              object or null. persist.js checks the items are in ascending id order (pickUndo and retention read
 //              them oldest first).
@@ -109,11 +109,26 @@ function changeProblem(c, i) {
 
 const isId = (re, x) => typeof x === 'string' && re.test(x);
 
+/** Why a line's cause does not name its subject and its actions (H290), or null. */
+function lineProblem({ subjectId, line }, itemId) {
+  if (!isText(subjectId)) return 'subjectId is a non-empty string';
+  if (!Array.isArray(line) || line.length < 2) return 'line is two actions or more';
+  for (const [i, c] of line.entries()) {
+    if (!isPlain(c) || c.subjectId !== subjectId || (c.fact === undefined && c.relation === undefined)) {
+      return `line[${i}]: an action names its subject and its fact or relation`;
+    }
+    const p = causeProblem(c, itemId);
+    if (p) return `line[${i}]: ${p}`;
+  }
+  return null;
+}
+
 /**
- * Why `cause` is none of the engine's five shapes (apply.js, create.js, end.js, undo.js), or null:
+ * Why `cause` is none of the engine's six shapes (apply.js, create.js, end.js, undo.js, line/index.js), or null:
  *   input    `{ subjectId, fact | relation, kind }`, an answer's with `answer` and `request` too
  *   create   `{ subjectId, kind: 'create' }`
  *   end      `{ subjectId, kind: 'end', reason }`
+ *   line     `{ subjectId, line: [input cause, …] }`, two actions or more
  *   undo     `{ undo }`: an item older than this one
  *   trigger  `{ kind: 'trigger' }` (recheck)
  */
@@ -126,6 +141,7 @@ function causeProblem(cause, itemId) {
     return Number(cause.undo.slice(1)) < Number(itemId.slice(1)) ? null : `undo ${cause.undo} is not older than the item`;
   }
   if (!Object.hasOwn(cause, 'subjectId')) return keysProblem(cause, ['kind']) ?? (cause.kind === 'trigger' ? null : 'a cause without a subject is a trigger');
+  if (Object.hasOwn(cause, 'line')) return keysProblem(cause, ['subjectId', 'line']) ?? lineProblem(cause, itemId);
   if (!isText(cause.subjectId) || !isText(cause.kind)) return 'subjectId and kind are non-empty strings';
   const on = ['fact', 'relation'].filter(k => Object.hasOwn(cause, k));
   if (on.length === 0) {

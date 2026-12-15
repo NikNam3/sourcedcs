@@ -41,7 +41,7 @@ const { snapshotBody, deltaBody, isEmptyBody } = require('./view-diff.js');
 const { createReplayCache } = require('./replay.js');
 const { scopeRefusal } = require('./refusal-scope.js');
 const { hatsSeeing } = require('./session-view.js');
-const { suggestFor } = require('../../flight/suggest/index.js');
+const { suggestLine } = require('../../flight/suggest/index.js');
 const log = require('../../log').logger('flight-wire');
 
 // The guard's answer (R3b M3): a server fault, not a refusal of the request, so not a flight/refusal.js code.
@@ -138,7 +138,7 @@ function createFlightWire(deps) {
       return ackFrame(m.clientMutationId, { ok: false, refusal: refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }) });
     }
     const ctx = { now: clock.now(), lookups: lookupsFor(world) };
-    return suggestionsFrame(m, store.seq, suggestFor(world, m.subjectId, m.hat, hats, ctx));
+    return suggestionsFrame(m, store.seq, suggestLine(world, m.subjectId, m.hat, hats, ctx, m.text ?? ''));
   }
 
   function apply(session, msg) {

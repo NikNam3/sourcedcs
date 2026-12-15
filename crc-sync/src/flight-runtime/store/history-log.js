@@ -19,7 +19,8 @@ const { textOf, rowsOf, moveFile, tornTail } = require('./jsonl.js');
 /** Every counter id a stored item names: its own, its cause's and its changes' refs. */
 function idsOf(row) {
   const out = [row.id];
-  if (row.cause && typeof row.cause === 'object') out.push(row.cause.subjectId, row.cause.undo, row.cause.request);
+  const causes = row.cause && typeof row.cause === 'object' ? [row.cause, ...(Array.isArray(row.cause.line) ? row.cause.line : [])] : [];
+  for (const c of causes) out.push(c?.subjectId, c?.undo, c?.request);
   if (Array.isArray(row.changes)) for (const c of row.changes) out.push(c?.ref?.subjectId, c?.ref?.id);
   return out;
 }

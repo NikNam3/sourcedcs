@@ -64,9 +64,9 @@ test('after a run of entries the client holds what a fresh snapshot would give i
   const lc = c.w.session('bob', ['LC']);
   const f = c.create(c.me, 'CD', 'VIPER11');
   const steps = [
-    () => c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'HO GC', 'control')),
+    () => c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'HO GC')),
     () => c.create(c.me, 'CD', 'COLT21'),
-    () => c.act(c.me, 'flight-entry', c.w.entry('GC', f, 'HO LC', 'control')),                      // an open request
+    () => c.act(c.me, 'flight-entry', c.w.entry('GC', f, 'HO LC')),                      // an open request
     () => c.act(lc, 'flight-answer', { hat: 'LC', requestId: c.w.openTo('LC')[0].id, answer: 'grant' }),
     () => c.act(c.me, 'flight-view', { hat: 'CD', subjectId: c.w.flightNamed('COLT21').id, remarks: 'LOW ON GAS' }),
     () => c.create(c.me, 'CD', 'HAWG31'),
@@ -76,8 +76,8 @@ test('after a run of entries the client holds what a fresh snapshot would give i
   assert.equal(c.store.flightRecord(f), null, 'LC has it now');
   const colt = c.w.flightNamed('COLT21').id;
   assert.equal(c.store.flightRecord(colt).callsign, 'COLT21');
-  c.act(c.me, 'flight-entry', c.w.entry('CD', colt, 'MINFUEL', 'emergency'));
-  c.act(c.me, 'flight-entry', c.w.entry('CD', colt, 'X MINFUEL', 'emergency'));
+  c.act(c.me, 'flight-entry', c.w.entry('CD', colt, 'MINFUEL'));
+  c.act(c.me, 'flight-entry', c.w.entry('CD', colt, 'X MINFUEL'));
   const ids = c.store.itemsOf(colt).map(i => i.id);
   assert.ok(ids.length >= 3);
   assert.deepEqual(ids, [...ids].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), 'oldest first');
@@ -86,9 +86,9 @@ test('after a run of entries the client holds what a fresh snapshot would give i
 test('a delta already held, one of another lifetime and one after a gap change nothing', async () => {
   const c = await client(['CD']);
   const f = c.create(c.me, 'CD', 'VIPER11');
-  const r = c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'MINFUEL', 'emergency'));
+  const r = c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'MINFUEL'));
   const [delta] = r.out.get(c.me);
-  c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'X MINFUEL', 'emergency'));
+  c.act(c.me, 'flight-entry', c.w.entry('CD', f, 'X MINFUEL'));
   const before = JSON.stringify(c.store.flightRecord(f));
   assert.equal(c.store.applyFlightDelta(delta), false, 'an older one');
   const { seq } = c.store.flightPosition();
@@ -119,7 +119,7 @@ test('a strip that goes takes its section, its options and the selection with it
   const f = c.create(c.me, 'CD', 'VIPER11');
   const other = c.create(c.me, 'CD', 'COLT21');
   c.selection.selectStrip(f, 'CD');
-  c.act(c.me, 'flight-entry', c.w.entry('CD', other, 'MINFUEL', 'emergency'));
+  c.act(c.me, 'flight-entry', c.w.entry('CD', other, 'MINFUEL'));
   assert.deepEqual(c.selection.selectedStrip(), { id: f, hat: 'CD' }, 'another strip\'s change leaves it');
   c.act(c.me, 'flight-end', { hat: 'CD', subjectId: f });
   assert.equal(c.store.sectionAt(f, 'CD'), null);

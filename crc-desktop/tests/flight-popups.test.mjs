@@ -50,7 +50,7 @@ test('a stale entry is refused once: Enter again, after the new value was read, 
   await p.edit('vertical');
   const field = p.popupField();
   field.value = '120'; field.fire('input');
-  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', p.id, '240'));
   field.fire('keydown', { key: 'Enter' }); await tick();
   assert.match(p.text(p.popup()), /changed meanwhile/);
   field.fire('keydown', { key: 'Enter' }); await tick();
@@ -129,7 +129,7 @@ test('the menu: undo, drop, colours and remarks; Unable and Stand by only with a
   const gc = await stripsPanel(['GC'], { answering: true });
   const cd = gc.w.session('bob', ['CD']);
   const f = gc.create(cd, 'CD', 'COLT21');
-  gc.act(cd, 'flight-entry', gc.w.entry('CD', f, 'HO GC', 'control'));
+  gc.act(cd, 'flight-entry', gc.w.entry('CD', f, 'HO GC'));
   gc.buttons(f, 'GC').find(b => b.className === 'strip-menu').fire('click'); await tick();
   assert.deepEqual(gc.popupButtons().slice(0, 2), ['Unable UN', 'Stand by SB']);
   gc.press('Unable'); await tick();

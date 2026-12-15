@@ -11,7 +11,7 @@ test('the request button is the addressee\'s alone; a click grants and waits for
     const p = await panel(hats);
     const cd = hats[0] === 'CD' ? p.me : p.w.session('bob', ['CD']);
     const f = p.create(cd, 'CD', 'VIPER11');
-    p.act(cd, 'flight-entry', p.w.entry('CD', f, 'HO GC', 'control'));
+    p.act(cd, 'flight-entry', p.w.entry('CD', f, 'HO GC'));
     const asks = p.buttons(f, hats[0]).filter(b => b.className.includes('strip-request'));
     assert.deepEqual(asks.map(b => b.textContent), want, hats[0]);
     if (!asks.length) continue;
@@ -28,8 +28,8 @@ test('a fact this hat may write is a button, one it may not is text with the rea
   const f = p.create(p.me, 'CD', 'VIPER11');
   assert.equal(p.field(f, 'CD', 'clearance').tagName, 'button');
   assert.equal(p.field(f, 'CD', 'clearance').textContent, 'CLNC');
-  p.act(p.me, 'flight-entry', p.w.entry('CD', f, '120', 'vertical'));
-  p.act(p.me, 'flight-entry', p.w.entry('CD', f, 'HO GC', 'control'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', f, '120'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', f, 'HO GC'));
   const at = p.strip(f, 'GC') ? 'GC' : null;
   assert.equal(at, 'GC');
   const alt = p.field(f, 'GC', 'vertical');
@@ -37,8 +37,8 @@ test('a fact this hat may write is a button, one it may not is text with the rea
   const other = await panel(['GC']);
   const cd = other.w.session('bob', ['CD']);
   const f2 = other.create(cd, 'CD', 'VIPER11');
-  other.act(cd, 'flight-entry', other.w.entry('CD', f2, '120', 'vertical'));
-  other.act(cd, 'flight-entry', other.w.entry('CD', f2, 'HO GC', 'control'));
+  other.act(cd, 'flight-entry', other.w.entry('CD', f2, '120'));
+  other.act(cd, 'flight-entry', other.w.entry('CD', f2, 'HO GC'));
   const read = other.field(f2, 'GC', 'vertical');
   assert.notEqual(read.tagName, 'button');
   assert.match(read.title, /CD/);
@@ -82,7 +82,7 @@ test('a change replaces the changed strip alone, and a click selects without red
   const f = p.create(p.me, 'CD', 'VIPER11');
   const g = p.create(p.me, 'CD', 'COLT21');
   const [a, b] = [p.strip(f, 'CD'), p.strip(g, 'CD')];
-  p.act(p.me, 'flight-entry', p.w.entry('CD', f, '120', 'vertical'));
+  p.act(p.me, 'flight-entry', p.w.entry('CD', f, '120'));
   assert.notEqual(p.strip(f, 'CD'), a);
   assert.equal(p.strip(g, 'CD'), b);
   b.fire('click');
