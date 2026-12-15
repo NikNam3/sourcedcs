@@ -211,3 +211,15 @@ Stage 5 is release readiness, stage 6 piece 1b; v2.6.0 ships after both. Before 
 ## 6. Open questions for the human
 
 None. H218, H229 and H255 were confirmed as built on 2026-12-15 (H279).
+
+## 7. Found by the mockup (2026-12-15), for PLAN-S3
+
+The mockup is `docs/wip/state-model-s3/mockup/` (throwaway; `node build.mjs <out.html>`), on the real flight store.
+
+1. `LUAW` and `CTO` are accepted on a runway that is CLOSED or SUSPENDED_*. 7110.65 3-3-2: "a clearance cannot be issued". Refuse them, and the landing clearances.
+2. `CLR <route>` and `RTE <route>` refuse `DCT` and airports (UNKNOWN_FIX), so a filed route cannot be edited and sent back.
+3. `tokens` in `options` are patterns, not words. The client needs the words valid now for the selected strip: a dry run on the server, on demand (the mock's `entriesFor`, 5 to 30 ms per Position).
+4. The engine accepts senseless entries by phase (`ILS 05`, `RC`, `RH` on a parked flight). Tighten them.
+5. A flight whose section its control holder does not list is invisible to the holder (H281, LC and transit). Start-up should refuse a Facility file where a Position that can hold control lacks a section a flight can land in.
+6. `PAT <leg>` does not move an unplanned VFR flight out of transit; it is at the field, so inbound.
+7. Client: refused text is dropped when the selection changes (else it can go to another aircraft); Esc closes a popup wherever the focus is.

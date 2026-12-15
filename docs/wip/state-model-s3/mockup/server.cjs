@@ -7,7 +7,8 @@ const { CodeAllocator } = require('../../../../crc-sync/src/efsp/code-allocator.
 const { isSharedCode } = require('../../../../crc-sync/src/efsp/us-special-codes.js');
 const { apply: engineApply } = require('../../../../crc-sync/src/flight/engine/apply.js');
 const { parseEntry } = require('../../../../crc-sync/src/flight/grammar/index.js');
-const incirlik = require('../../../../crc-sync/config/efsp-facility-incirlik.json');
+const shipped = require('../../../../crc-sync/config/efsp-facility-incirlik.json');
+const incirlik = { ...shipped, create: [...new Set([...shipped.create, 'LC', 'AP'])], sections: { ...shipped.sections, LC: [...shipped.sections.LC, 'transit'] } };   // H281, the shipped file changes in stage 3
 const center = require('../../../../crc-sync/config/efsp-facility-center.json');
 
 const FIXES = { TARSU: [-18, -4], MANAZ: [-34, 12], KEMER: [-44, -20], ADANA: [-6, -3], KUZEY: [4, 22], ERKIN: [30, 10] };

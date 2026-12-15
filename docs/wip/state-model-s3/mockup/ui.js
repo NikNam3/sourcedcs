@@ -242,7 +242,7 @@ function rwy(b) {
   open(opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(tipOf(o.w))}<i>${end(b.dataset.rwy)} ${o.w}</i></button>`).join(''), b, { click: (x) => { const o = opts[x.dataset.i]; enter(o.id, o.h, o.w); close(); } });
 }
 function add(el) {
-  const st = { rules: 'VFR', air: false }; const hat = hats.find(h => M.directory.mayCreate(h));
+  const hat = hats.find(h => M.directory.mayCreate(h)); const st = { rules: 'VFR', air: !['OPS', 'CD'].includes(hat) };
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(st[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const html = () => `${seg('rules', [['VFR', 'VFR'], ['IFR', 'IFR']])}${seg('air', [['false', 'ground'], ['true', 'airborne']])}`;
   const go = () => {
