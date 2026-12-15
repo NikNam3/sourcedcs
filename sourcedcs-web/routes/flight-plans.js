@@ -5,45 +5,50 @@ const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
-const fpShared = require('../fp-shared');
-const { route, take } = require('../http-answers');
+const dd175 = require('../records/dd175');
+const dd175Config = require('../records/dd175-config');
+const { availableSquadrons, isController, isAdmin, maySeeAll } = require('../fp-shared');
+const { route, take, refuse } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
+const PLANS = 'flight plans';
+const SETTINGS = 'flight plan settings';
 
 const FP_MAX_LEGS = 20;
 const FP_MAX_CREW = 50;
 
 /* GET /api/flight-plans/config — public, returns config + isController for authed users */
 router.get('/flight-plans/config', route(async (req, res) => {
-  const squadrons = take(res, await fpShared.availableSquadrons(), 'squadrons');
+  const squadrons = take(res, await availableSquadrons(), SETTINGS);
   if (squadrons === undefined) return;
+  const config = take(res, await dd175Config.get(), SETTINGS);
+  if (config === undefined) return;
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
   const payload = token ? auth.decodeJWT(token) : null;
-  const isCtrl = payload ? await fpShared.isController({ user: payload }) : false;
-  const isAdm = payload ? fpShared.isAdmin({ user: payload }) : false;
+  const isCtrl = payload ? await isController({ user: payload }) : false;
+  const isAdm = payload ? isAdmin({ user: payload }) : false;
   const out = {
-    controllerSquadron: store.state.fpConfig.controllerSquadron || '',
+    controllerSquadron: config.controllerSquadron,
     availableSquadrons: squadrons,
     isController: isCtrl,
   };
-  if (isAdm) out.notifyChannelId = store.state.fpConfig.notifyChannelId || '';
+  if (isAdm) out.notifyChannelId = config.notifyChannelId;
   res.json(out);
 }));
 
 /* PUT /api/flight-plans/config — admin only */
-router.put('/flight-plans/config', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, (req, res) => {
+router.put('/flight-plans/config', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, route(async (req, res) => {
   const b = req.body || {};
   const sq = store.sanitizeStr(b.controllerSquadron, 64);
   const ch = store.sanitizeStr(b.notifyChannelId, 32).replace(/\D/g, ''); /* digits only */
-  store.state.fpConfig.controllerSquadron = sq;
-  store.state.fpConfig.notifyChannelId = ch;
-  store.saveJSON(store.FLIGHT_PLANS_CFG_FILE, store.state.fpConfig);
+  const sent = await dd175Config.set({ controllerSquadron: sq, notifyChannelId: ch });
+  if (!sent.ok) return refuse(res, sent, SETTINGS);
   log.debug('[flight-plans] Controller squadron set to:', sq || '(none)');
   log.debug('[flight-plans] Notify channel set to:', ch || '(none)');
-  res.json({ controllerSquadron: store.state.fpConfig.controllerSquadron, notifyChannelId: store.state.fpConfig.notifyChannelId });
-});
+  res.json({ controllerSquadron: sent.result.controllerSquadron, notifyChannelId: sent.result.notifyChannelId });
+}));
 
 /* Send a submitted flight plan as a Discord embed to the configured notify channel */
 async function sendFlightPlanToDiscord(plan) {
@@ -51,7 +56,8 @@ async function sendFlightPlanToDiscord(plan) {
     log.warn('[flight-plans] DISCORD_BOT_TOKEN not set — skipping Discord notify');
     return;
   }
-  const chId = store.state.fpConfig.notifyChannelId;
+  const { value: config } = await dd175Config.get();
+  const chId = config && config.notifyChannelId;
   if (!chId) return;
 
   const legsText = (plan.legs || []).map((leg, i) =>
@@ -102,14 +108,12 @@ async function sendFlightPlanToDiscord(plan) {
 
 /* GET /api/flight-plans — returns all plans for admin/controller, own plans otherwise */
 router.get('/flight-plans', auth.requireAuth, route(async (req, res) => {
-  if (await fpShared.maySeeAll(req)) {
-    return res.json(store.state.flightPlans);
-  }
-  const sub = req.user.sub;
-  res.json(store.state.flightPlans.filter(fp => fp.submittedBy && fp.submittedBy.sub === sub));
+  const answer = (await maySeeAll(req)) ? await dd175.list() : await dd175.forPilot(req.user.sub);
+  const plans = take(res, answer, PLANS);
+  if (plans !== undefined) res.json(plans);
 }));
 
-router.post('/flight-plans', writeOpsLimiter, auth.requireAuth, (req, res) => {
+router.post('/flight-plans', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
   const b = req.body;
   if (!b || typeof b !== 'object') return res.status(400).json({ error: 'Invalid request body' });
 
@@ -148,9 +152,7 @@ router.post('/flight-plans', writeOpsLimiter, auth.requireAuth, (req, res) => {
     orgStation: store.sanitizeStr(c.orgStation, 64),
   })) : [];
 
-  const plan = {
-    id: store.state.nextFlightPlanId++,
-    submittedAt: new Date().toISOString(),
+  const sent = await dd175.create({
     submittedBy: { sub: req.user.sub, name: req.user.name || req.user.sub },
     date,
     callSign,
@@ -167,58 +169,41 @@ router.post('/flight-plans', writeOpsLimiter, auth.requireAuth, (req, res) => {
     weightBalance: store.sanitizeStr(b.weightBalance, 64),
     aircraftSerial: store.sanitizeStr(b.aircraftSerial, 128),
     crew,
-    baseOps: {
-      approvalSignature: '',
-      actualDepartureTime: '',
-      crewListAttached: false,
-      approvedAt: null,
-    },
-    status: 'submitted',
-  };
-
-  store.state.flightPlans.push(plan);
-  store.saveJSON(store.FLIGHT_PLANS_FILE, store.state.flightPlans);
+  });
+  if (!sent.ok) return refuse(res, sent, PLANS);
+  const plan = sent.result;
   log.debug('[flight-plans] Plan ' + plan.id + ' submitted by ' + plan.submittedBy.name);
   res.status(201).json(plan);
 
   sendFlightPlanToDiscord(plan).catch(err =>
     log.error('[flight-plans] Discord notify failed:', err.message)
   );
-});
+}));
 
 router.patch('/flight-plans/:id/baseops', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
-  if (!(await fpShared.maySeeAll(req))) {
+  if (!(await maySeeAll(req))) {
     return res.status(403).json({ error: 'Controller squadron or admin access required' });
   }
-  const id = Number(req.params.id);
-  const flightPlans = store.state.flightPlans;
-  const idx = flightPlans.findIndex(fp => fp.id === id);
-  if (idx === -1) return res.status(404).json({ error: 'Flight plan not found' });
-
   const b = req.body || {};
-  flightPlans[idx].baseOps = {
+  const sent = await dd175.setBaseOps(Number(req.params.id), {
     approvalSignature: store.sanitizeStr(b.approvalSignature, 64),
     actualDepartureTime: store.sanitizeStr(b.actualDepartureTime, 4),
     crewListAttached: Boolean(b.crewListAttached),
-    approvedAt: new Date().toISOString(),
-  };
-  if (b.approvalSignature) flightPlans[idx].status = 'approved';
-  store.saveJSON(store.FLIGHT_PLANS_FILE, flightPlans);
-  res.json(flightPlans[idx]);
+  });
+  if (!sent.ok) return refuse(res, sent, PLANS);
+  res.json(sent.result);
 }));
 
 router.delete('/flight-plans/:id', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
-  const any = await fpShared.maySeeAll(req);
   const id = Number(req.params.id);
-  const flightPlans = store.state.flightPlans;
-  const idx = flightPlans.findIndex(fp => fp.id === id);
-  if (idx === -1) return res.status(404).json({ error: 'Flight plan not found' });
-  const isOwner = flightPlans[idx].submittedBy && flightPlans[idx].submittedBy.sub === req.user.sub;
-  if (!any && !isOwner) {
+  const plan = take(res, await dd175.get(id), PLANS, { fresh: true });
+  if (plan === undefined) return;
+  const isOwner = Boolean(plan && plan.submittedBy && plan.submittedBy.sub === req.user.sub);
+  if (plan && !isOwner && !(await maySeeAll(req))) {
     return res.status(403).json({ error: 'You can only delete your own flight plans' });
   }
-  flightPlans.splice(idx, 1);
-  store.saveJSON(store.FLIGHT_PLANS_FILE, flightPlans);
+  const sent = await dd175.remove(id);
+  if (!sent.ok) return refuse(res, sent, PLANS);
   log.debug('[flight-plans] Plan ' + id + ' deleted by ' + (req.user.name || req.user.sub));
   res.json({ ok: true });
 }));

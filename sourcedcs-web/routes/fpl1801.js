@@ -5,9 +5,9 @@ const log = require('../logger');
    may see every plan are the DD 175's (fp-shared.js). */
 
 const express = require('express');
-const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
+const dd175Config = require('../records/dd175-config');
 const { maySeeAll } = require('../fp-shared');
 const { getSot } = require('../sot');
 const { route } = require('../http-answers');
@@ -49,7 +49,8 @@ function refuse(res, result, pass) {
 /* Send a plain-text FPL message to the configured notify channel */
 async function sendFpl1801ToDiscord(plan) {
   if (!discordClient.DISCORD_BOT_TOKEN) return;
-  const chId = store.state.fpConfig.notifyChannelId;
+  const { value: config } = await dd175Config.get();
+  const chId = config && config.notifyChannelId;
   if (!chId) return;
   const msg = (plan.fplMessage || '').trim();
   if (!msg) return;

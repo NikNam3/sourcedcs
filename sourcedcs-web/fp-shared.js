@@ -4,8 +4,8 @@
    routes/flight-plans.js (DD 175) and routes/fpl1801.js (DD 1801). */
 
 const log = require('./logger');
-const store = require('./store');
 const members = require('./records/members');
+const dd175Config = require('./records/dd175-config');
 const discordRoles = require('./records/discord-roles');
 const { resolvedSquadron } = require('./member-facts');
 
@@ -35,7 +35,8 @@ async function squadronOf(userName) {
 
 /* These two answer with a promise: a caller that forgets the `await` lets everyone in. */
 async function isController(req) {
-  const cs = store.state.fpConfig.controllerSquadron;
+  const { value: config } = await dd175Config.get();
+  const cs = config && config.controllerSquadron;
   if (!cs) return false;
   return (await squadronOf(req.user.name || '')) === cs;
 }
