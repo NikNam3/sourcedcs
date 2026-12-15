@@ -346,8 +346,10 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
   if (open) {
     if (!existing) {
       const previousActive = preserveFocus ? dock.api.activePanel : null;
+      const typedIn = preserveFocus ? document.activeElement : null;
       dock.addPanel(optionsFn());
       if (previousActive && dock.api.getPanel(previousActive.id)) previousActive.api.setActive();
+      typedIn?.focus(); // setActive() renders the panel anew, which takes the keyboard out of its field
     }
   } else if (existing) {
     dock.api.removePanel(existing);
