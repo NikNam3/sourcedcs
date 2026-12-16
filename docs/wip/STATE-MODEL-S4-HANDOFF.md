@@ -8,6 +8,7 @@ Read first: ADR 0177 (the model), ADR 0178 (the client), `DES-STATE-MODEL.md` §
 `../strip-commands.md` (the typed words), `../parallel/decisions.md` H193–H290 (every ruling, newest last).
 
 **Done 2026-12-16: airspace** (ADR 0183, `DES-AIRSPACE.md`, `AIRSPACE-PLAN.md`; the SOT's half, ADR 0182, is merged into this branch).
+The human's own try-out of it is still open.
 **Next: the openAIP import** (the Center's areas per FIR, flight-level limits, H299), **then all alerts together.**
 
 **Start here:** the rest of stage 4 has no plan yet, and none is to be written before **the human has talked the alerts and the add-ons
