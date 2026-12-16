@@ -43,7 +43,7 @@
   <div class="bk-hero-inner">
     <div class="section-label">FLIGHT OPERATIONS</div>
     <h1 class="bk-title">AIRSPACE &amp; CONTROLLER BOOKINGS</h1>
-    <p class="bk-sub">All times Zulu (UTC) &middot; Log in to view &amp; book &middot; No controller position or overlapping airspace altitude can be double-booked</p>
+    <p class="bk-sub">All times Zulu (UTC)</p>
   </div>
 </section>
 
@@ -76,7 +76,6 @@
       <label class="bk-check-label"><input type="checkbox" id="bkShowPastToggle" onchange="bkOnShowPastToggle()"> SHOW PAST BOOKINGS</label>
     </div>
     <div id="bkSotNotice"></div>
-    <div id="bkRegistryNotice"></div>
     <div class="bk-section-divider"><span>AIRSPACES</span></div>
     <div id="bkAirspacesBoard"></div>
   </div>
@@ -92,7 +91,7 @@
   <!-- ── New booking form (secondary) ────────────────────────── -->
   <div class="bk-container bk-container--flush-top">
     <div class="bk-form-panel">
-      <div class="bk-form-label">NEW BOOKING</div>
+      <div class="bk-form-label" id="bkFormLabel">NEW BOOKING</div>
       <div class="bk-form-body">
         <div class="form-row">
           <div class="form-group">
@@ -131,17 +130,25 @@
             <input class="form-input" id="bkFormEndTime" type="text" inputmode="numeric" maxlength="4" placeholder="2030" autocomplete="off">
           </div>
         </div>
-        <div class="form-row" id="bkFormAltitudeRow">
+        <div class="form-row" id="bkFormAirspaceRow">
           <div class="form-group">
-            <label class="form-label" for="bkFormAltitude">DECONFLICTION ALTITUDE (FT) <span class="form-required">*</span></label>
-            <input class="form-input" id="bkFormAltitude" type="number" step="1">
-            <div class="bk-hint" id="bkFormAltitudeHint">Must be at least 999ft from any other overlapping booking on this airspace.</div>
+            <label class="form-label" for="bkFormFloor">FLOOR</label>
+            <input class="form-input" id="bkFormFloor" type="text" title="5000 or FL150; empty: the area's own" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="bkFormCeiling">CEILING</label>
+            <input class="form-input" id="bkFormCeiling" type="text" title="5000 or FL150; empty: the area's own" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="bkFormCallsigns">CALLSIGNS</label>
+            <input class="form-input" id="bkFormCallsigns" type="text" title="With commas between: VIPER 1, COLT 2" autocomplete="off">
           </div>
         </div>
         <div class="form-error"   id="bkFormError"   style="display:none"></div>
         <div class="form-success" id="bkFormSuccess" style="display:none"></div>
         <div class="form-actions">
           <button class="btn btn-primary" id="bkFormSubmitBtn" onclick="bkSubmitBooking()">BOOK</button>
+          <button class="btn btn-ghost" id="bkFormStopEditBtn" onclick="bkStopEdit()" style="display:none">STOP EDITING</button>
         </div>
       </div>
     </div>
@@ -238,6 +245,9 @@
 
 <script src="/js/config.js"></script>
 <script src="/js/auth.js"></script>
+<script src="/js/airspace-limits.js"></script>
+<script src="/js/booking-conflict.js"></script>
+<script src="/js/bookings-airspace.js"></script>
 <script src="/js/bookings.js"></script>
 
 </body>
