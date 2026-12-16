@@ -10,8 +10,10 @@ const TOPICS = { airspaces: 'airspaces.all', bookings: 'bookings.airspace' };
 const SLOT = ['startUtc', 'endUtc', 'floor', 'ceiling', 'callsigns'];
 const iso = (ms) => new Date(ms).toISOString();
 
+const whole = (id) => { if (!Number.isInteger(id)) throw new Error(`a booking's id in the SOT is a whole number, not ${id}`); return id; };
+
 /** A booking's SOT record, `id` a whole number, from a real instant to another. */
-export const bookingRecord = (id, airspaceId, floor, ceiling, startMs, endMs, callsigns = [], theater = THEATER) => ({ id,
+export const bookingRecord = (id, airspaceId, floor, ceiling, startMs, endMs, callsigns = [], theater = THEATER) => ({ id: whole(id),
   airspaceRef: { theater, airspaceId }, startUtc: iso(startMs), endUtc: iso(endMs), floor, ceiling, callsigns,
   bookedBy: { sub: 'u1', name: 'Booker' }, createdAt: iso(startMs - 86400000) });
 

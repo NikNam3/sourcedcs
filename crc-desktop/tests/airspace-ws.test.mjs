@@ -22,7 +22,7 @@ async function load() {
 
 test('the server takes the message as it is sent, and its answer is the promise', async () => {
   const { sent, send, dispatch, words } = await load();
-  const k = await airspaceFrames({ bookings: [booked('lo', LOW, '1800', '1930'), booked('next', LOW, '1945', '2045', ['UZI31'])] });
+  const k = await airspaceFrames({ bookings: [booked(1, LOW, '1800', '1930'), booked(3, LOW, '1945', '2045', ['UZI31'])] });
   const through = async (change) => {
     const answer = send(change);
     dispatch(await k.wire.handle(as('OPS'), JSON.parse(JSON.stringify(sent.at(-1)))));

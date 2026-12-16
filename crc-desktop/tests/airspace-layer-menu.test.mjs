@@ -7,7 +7,7 @@ import * as m from '../app/public/js/airspace-layer-menu.js';
 import { airspaceFrames, booked, LOW } from './helpers/airspace-frames.mjs';
 
 const T = 'Syria';
-const { areas, rows } = (await airspaceFrames({ bookings: [booked('lo', LOW, '1800', '1930')] })).frame('CTR');
+const { areas, rows } = (await airspaceFrames({ bookings: [booked(1, LOW, '1800', '1930')] })).frame('CTR');
 const shown = (menu, theater = T) => areas.filter(a => m.decide(a, m.stateOf(a, rows), menu, theater).shown).map(a => a.id);
 const D = m.defaultMenu();
 

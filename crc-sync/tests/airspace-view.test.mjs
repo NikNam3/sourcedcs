@@ -16,20 +16,20 @@ const view = (k, ...hats) => viewFor(hats, { areas: k.areas, world: k.store.worl
 const row = (k, id, ...hats) => view(k, ...hats).rows.find(r => r.bookingId === id);
 
 test('hot rows by code and floor, then what needs a permission and has one, then the next twelve hours by start', async () => {
-  const k = await airspaceKit({ bookings: [booked('late', LOW, '0645', '0800', [], 1, 'MOAN'), booked('next', LOW, '0630', '0700', [], 1), booked('soon', LOW, '1945', '2045'),
-    booked('hi', HIGH, '1830', '1900'), booked('lo', LOW, '1800', '1930'), booked('bull', { floor: null, ceiling: null }, '1800', '1900', [], 0, 'BULL'),
-    booked('gone', LOW, '1700', '1800')] });
+  const k = await airspaceKit({ bookings: [booked(5, LOW, '0645', '0800', [], 1, 'MOAN'), booked(3, LOW, '0630', '0700', [], 1), booked(4, LOW, '1945', '2045'),
+    booked(2, HIGH, '1830', '1900'), booked(1, LOW, '1800', '1930'), booked(6, { floor: null, ceiling: null }, '1800', '1900', [], 0, 'BULL'),
+    booked(7, LOW, '1700', '1800')] });
   for (const [callsign, airspace] of [['VIPER11', 'P-7'], ['COBRA21', 'IR-107']]) entered(k, k.make(callsign), airspace);
   entered(k, k.make('NASA1', { rules: 'VFR' }), 'LTAN-B');
   assert.deepEqual(view(k).rows.map(r => [r.key, r.airspaceId, r.hot, r.block, r.start, r.end]), [
-    ['bull', 'BULL', true, 'FL300–FL450', '1800', '1900'],
-    ['lo', 'MOAE', true, '5000–15000', '1800', '1930'],
-    ['hi', 'MOAE', true, '16000–25000', '1830', '1900'],
+    ['6', 'BULL', true, 'FL300–FL450', '1800', '1900'],
+    ['1', 'MOAE', true, '5000–15000', '1800', '1930'],
+    ['2', 'MOAE', true, '16000–25000', '1830', '1900'],
     ['IR-107', 'IR-107', null, null, null, null],
     ['LTAN-B', 'LTAN-B', null, 'GND–10000', null, null],
     ['P-7', 'P-7', null, 'GND–UNL', null, null],
-    ['soon', 'MOAE', false, '5000–15000', '1945', '2045'],
-    ['next', 'MOAE', false, '5000–15000', '0630', '0700'],
+    ['4', 'MOAE', false, '5000–15000', '1945', '2045'],
+    ['3', 'MOAE', false, '5000–15000', '0630', '0700'],
   ]);
   const free = view(k).rows.find(r => r.key === 'P-7');
   assert.equal(free.bookingId, null);
@@ -38,14 +38,14 @@ test('hot rows by code and floor, then what needs a permission and has one, then
 });
 
 test('a hot row has the flights let in, and the booked callsigns nobody has a record of', async () => {
-  const k = await airspaceKit({ bookings: [booked('lo', LOW, '1800', '1930', ['UZI31', 'VIPER 11'])] });
+  const k = await airspaceKit({ bookings: [booked(1, LOW, '1800', '1930', ['UZI31', 'VIPER 11'])] });
   const viper = k.make('VIPER11');
   const cobra = k.make('COBRA21');
-  entered(k, viper, 'MOAE', 'lo');
-  entered(k, cobra, 'MOAE', 'lo');
+  entered(k, viper, 'MOAE', '1');
+  entered(k, cobra, 'MOAE', '1');
   k.points.set(viper, { lat: 37.4, lon: 36.9, altFt: 10000 });
   k.points.set(cobra, { lat: 37.4, lon: 36.9, altFt: 20000 });
-  assert.deepEqual(row(k, 'lo').callsigns, [
+  assert.deepEqual(row(k, '1').callsigns, [
     { callsign: 'COBRA21', flightId: cobra, inside: false, waiting: false },
     { callsign: 'VIPER11', flightId: viper, inside: true, waiting: false },
     { callsign: 'UZI31', flightId: null, inside: false, waiting: true },
@@ -53,32 +53,32 @@ test('a hot row has the flights let in, and the booked callsigns nobody has a re
   const entry = Object.values(k.store.world().relations).find(r => r.parties[0].flightId === viper);
   k.store.apply({ source: 'controller', hat: 'CTR', sessionHats: ['CTR'], subjectId: viper, relation: 'airspaceEntry', relationId: entry.id,
     basedOnVersion: entry.version, kind: 'end', args: { reason: 'TAKEN_BACK' } });
-  assert.deepEqual(row(k, 'lo').callsigns.map(c => c.callsign), ['COBRA21', 'UZI31'], 'one without permission is not in it');
+  assert.deepEqual(row(k, '1').callsigns.map(c => c.callsign), ['COBRA21', 'UZI31'], 'one without permission is not in it');
 });
 
 test('a coming row has the booked callsigns as booked', async () => {
-  const k = await airspaceKit({ bookings: [booked('soon', LOW, '1945', '2045', ['VIPER 11', 'UZI31'])] });
+  const k = await airspaceKit({ bookings: [booked(4, LOW, '1945', '2045', ['VIPER 11', 'UZI31'])] });
   const viper = k.make('VIPER11');
-  assert.deepEqual(row(k, 'soon').callsigns, [{ callsign: 'VIPER 11', flightId: viper, inside: false, waiting: false },
+  assert.deepEqual(row(k, '4').callsigns, [{ callsign: 'VIPER 11', flightId: viper, inside: false, waiting: false },
     { callsign: 'UZI31', flightId: null, inside: false, waiting: false }]);
 });
 
 test('who may change an area, and the words it takes now', async () => {
-  const k = await airspaceKit({ bookings: [booked('lo', LOW, '1800', '1930')] });
+  const k = await airspaceKit({ bookings: [booked(1, LOW, '1800', '1930')] });
   for (const hat of ['OPS', 'CTR']) {
-    assert.equal(row(k, 'lo', hat).mayChange, true);
+    assert.equal(row(k, '1', hat).mayChange, true);
     assert.deepEqual(view(k, hat).words.MOAE, ['COLD']);
     assert.deepEqual(view(k, hat).words.MOAN, ['HOT']);
     assert.ok(!Object.hasOwn(view(k, hat).words, 'P-7'));
   }
-  assert.equal(row(k, 'lo', 'GC').mayChange, false);
+  assert.equal(row(k, '1', 'GC').mayChange, false);
   assert.deepEqual(view(k, 'GC').words, {});
 });
 
 test('times follow the mission clock', async () => {
-  const k = await airspaceKit({ bookings: [booked('lo', LOW, '1800', '1930')] });
+  const k = await airspaceKit({ bookings: [booked(1, LOW, '1800', '1930')] });
   k.t.now += 5 * 60000;
-  assert.deepEqual([row(k, 'lo').start, row(k, 'lo').end], ['1805', '1935']);
+  assert.deepEqual([row(k, '1').start, row(k, '1').end], ['1805', '1935']);
 });
 
 test('an area is sent with its limits in words and its outline; a route with its legs', async () => {

@@ -23,16 +23,16 @@ test('before the first snapshot nothing is known', async () => {
 
 test('a snapshot brings the areas, the rows and the words; a delta replaces the rows and words and keeps the areas', async () => {
   const { store, dispatch, heard } = await load();
-  const k = await airspaceFrames({ bookings: [booked('lo', LOW, '1800', '1930')] });
+  const k = await airspaceFrames({ bookings: [booked(1, LOW, '1800', '1930')] });
   const ops = as('OPS');
   dispatch(k.wire.frameFor(ops));
   assert.equal(store.airspaceState(), 'OK');
   assert.equal(store.airspaceAreas().length, 12);
   assert.equal(store.areaNamed('MOAE').name, 'MOA EAST');
   assert.equal(store.areaNamed('MOA'), null);
-  assert.deepEqual(store.airspaceRows().map(r => [r.key, r.hot]), [['lo', true]]);
+  assert.deepEqual(store.airspaceRows().map(r => [r.key, r.hot]), [['1', true]]);
   assert.deepEqual([store.areaWords('MOAE'), store.areaWords('MOAN'), store.areaWords('P-7')], [['COLD'], ['HOT'], []]);
-  await k.run(ops, { kind: 'cold', bookingId: 'lo' });
+  await k.run(ops, { kind: 'cold', bookingId: '1' });
   const delta = k.wire.frameFor(ops);
   assert.equal(delta.type, 'airspace-delta');
   dispatch(delta);

@@ -9,7 +9,7 @@ import { MOAE } from '../../crc-sync/tests/helpers/airspaces.mjs';
 
 const T = 'Syria';
 const ALL = m.setKind(m.defaultMenu(), 'JURISDICTION', true);
-const BOOKINGS = [booked('lo', LOW, '1800', '1930'), booked('hi', HIGH, '1830', '1900'), booked('n', LOW, '1945', '2045', [], 0, 'MOAN')];
+const BOOKINGS = [booked(1, LOW, '1800', '1930'), booked(2, HIGH, '1830', '1900'), booked(8, LOW, '1945', '2045', [], 0, 'MOAN')];
 async function drawn({ menu = ALL, light = false, ...d } = {}) {
   const { areas, rows } = (await airspaceFrames({ bookings: BOOKINGS, ...d })).frame('CTR');
   return buildAirspaceFeatures(areas, rows, menu, T, { lightMode: light });
