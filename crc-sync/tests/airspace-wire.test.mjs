@@ -10,20 +10,13 @@ import crcLog from '../src/log.js';
 import { fakeWs } from './helpers/ws.mjs';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
 import { msl, AREAS, THEATER } from './helpers/airspaces.mjs';
-import { airspaceKit, booked, as, entered } from './helpers/airspace-kit.mjs';
+import { airspaceWireKit as wireKit, booked, as, entered } from './helpers/airspace-kit.mjs';
 import { fakeAirspaceSot, settled } from './helpers/fake-airspace-sot.mjs';
 
 const require = createRequire(import.meta.url);
-const { createAirspaceWire } = require('../src/airspace/wire.js');
 const { createApp } = require('../src/app.js');
 
 const LOW = { floor: msl(5000), ceiling: msl(15000) };
-async function wireKit(d) {
-  const k = await airspaceKit(d);
-  const wire = createAirspaceWire({ areas: k.areas, changes: k.changes, hatsOf: k.deps.hatsOf, world: () => k.store.world(),
-    pointOf: (id) => k.points.get(id) ?? null, clock: k.deps.clock, wallClock: k.deps.wallClock });
-  return { ...k, wire };
-}
 const msg = (change, clientMutationId = 'm1') => ({ type: 'airspace-change', version: 1, clientMutationId, change });
 
 test('a snapshot first, then nothing until something of it changes', async () => {

@@ -10,24 +10,13 @@
 // be under way) or another lifetime is a change we never received: ask for a snapshot, once, and again after
 // RESYNC_RETRY_HEARTBEATS beats without one. A delta after a gap asks at once (flight-messages.js).
 
-import { sendEfsp, _sendEfsp, settleEfspAck } from '../efsp/efsp-ws.js';
+import { sendForAnswer, _sendEfsp, settleEfspAck } from '../efsp/efsp-ws.js';
 import { addEfspMessageObserver } from '../efsp/efsp-message-registry.js';
-import { RESYNC_RETRY_HEARTBEATS } from '../efsp/sync-cursor.js';
 import { flightPosition } from './flight-store.js';
 
-/** The wire's ack, and efsp-ws.js's own answer for a request that never got one (`reason`), as one shape. */
-const outcomeOf = (ack) => {
-  if (ack.ok === false && !ack.refusal) return { ok: false, refusal: { code: ack.reason } };
-  const { version, type, clientMutationId, ...outcome } = ack;
-  return outcome;
-};
+const RESYNC_RETRY_HEARTBEATS = 10; // 5 s at the server's 500 ms beat
 
-function request(type, hat, body) {
-  return new Promise((resolve) => {
-    sendEfsp({ version: 1, type, clientMutationId: crypto.randomUUID(), hat, ...body },
-      { onAck: (ack) => { resolve(outcomeOf(ack)); return true; } });
-  });
-}
+const request = (type, hat, body) => sendForAnswer({ version: 1, type, hat, ...body });
 
 /**
  * A typed line on a strip or a place, one action or several.

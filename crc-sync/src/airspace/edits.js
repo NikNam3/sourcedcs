@@ -62,7 +62,7 @@ const insertAt = (list, at, callsign) => (at < 0 ? [...list, callsign] : [...lis
 
 const OF_BOOKING = Object.freeze({
   hot: (b, _, ctx) => (isRunning(b, ctx) ? no('ALREADY_HOT', { detail: b.airspaceId }) : change(b.id, { startUtc: iso(ctx.realNow) })),
-  cold: (b, _, ctx) => (isRunning(b, ctx) ? change(b.id, { endUtc: iso(ctx.realNow) }) : no('AIRSPACE_COLD', { detail: b.airspaceId })),
+  cold: (b, _, ctx) => (isRunning(b, ctx) ? change(b.id, { endUtc: iso(ctx.realNow) }) : no('AIRSPACE_COLD', { detail: `${b.airspaceId} is cold` })),
   block: (b, { text }, ctx) => blockEdit(b, text, ctx),
   start: (b, { text }, ctx) => timeEdit(b, text, 'start', ctx),
   end: (b, { text }, ctx) => timeEdit(b, text, 'end', ctx),

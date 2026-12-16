@@ -25,7 +25,7 @@ export const EFSP_TOPICS = Object.freeze({
   map: 'the scope must redraw',
   atcBackground: 'the black ATC scope background must be re-applied',
   scope: 'the scope was redrawn; what shows its numbers (topbar, radar badge, track panel) refreshes',
-  airspace: 'the airspace cards must redraw (an inline form or a menu opened or closed)',
+  airspace: 'the airspaces changed: their rows, an area, or whether the SOT answers',
 });
 
 /** Subscriber order within one flush. */

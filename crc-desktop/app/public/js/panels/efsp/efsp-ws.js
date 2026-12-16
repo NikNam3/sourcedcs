@@ -1,17 +1,12 @@
 'use strict';
 import { isSyncOpen, sendToSync } from '../../sync.js';
-import { efspFrameGapsOf } from './efsp-state.js';
-import { ageResyncs, beginResync, endResyncs, heartbeatGaps, resyncPositionOf } from './sync-cursor.js';
-import { addEfspMessageObserver } from './efsp-message-registry.js';
 import { markEfspChanged } from './efsp-change-bus.js';
 import { getSignedOnPositions, observerKeys, setObserverKeys, setSignedOnAt } from './signed-on-state.js';
 
 export { getActingPositions, getSignedOnPositions, isObserverAt } from './signed-on-state.js';
 
-// Client-side EFSP WebSocket helpers — builds the efsp-set-positions, efsp-resync, airspace, frequency and
-// conflict-suppress messages and sends them via sync.js's sendToSync(). Since state model stage 2 (Task 17) there is no
-// Strip Mutation, no Undo, no CreateStrip and no pending-Mutation replay: the Board is gone, and stage 3 sends on the
-// flight wire.
+// Client-side EFSP WebSocket helpers: the efsp-set-positions, frequency and conflict-suppress messages, and the one way every
+// request gets its answer (`sendEfsp`, `sendForAnswer`), which the flight and airspace wires use too.
 
 // WP4A (docs/adr/0013): keyed by facilityId. What the server has this session signed on at lives in signed-on-state.js.
 let _ackedByFacility = {};     // facilityId -> the last `signedOn` the SERVER acknowledged (e2e waits on this, not on the claim)
@@ -41,7 +36,7 @@ export function _sendEfsp(msg) {
 
 // The one ack path (DESK-ACKS). Every EFSP request that wants its answer goes through sendEfsp(msg, { onAck }): the
 // continuation is kept by clientMutationId and run by settleEfspAck() when the family's ack handler sees the ack
-// (efsp-messages.js, airspace-panel.js, frequency-panel.js).
+// (efsp-messages.js, frequency-panel.js, flight-messages.js, airspace-messages.js).
 //
 // `onAck(ack)` returns true when it has shown the outcome itself, so the caller skips its default surface (the red
 // refusal banner). Nothing is replayed after a reconnect: every request left is cheap to reissue by hand.
@@ -55,6 +50,19 @@ export function sendEfsp(msg, { onAck } = {}) {
     queueMicrotask(() => settleEfspAck({ clientMutationId: id, ok: false, reason: 'NOT_CONNECTED', detail: 'not connected to crc-sync' }));
   }
   return id;
+}
+
+/**
+ * A request whose ack is its answer, as a promise that never rejects: `{ ok: true, … } | { ok: false, refusal: { code, … } }`, a
+ * request that never got one included.
+ */
+export function sendForAnswer(msg) {
+  return new Promise((resolve) => {
+    sendEfsp({ ...msg, clientMutationId: efspClientMutationId() }, { onAck: ({ version, type, clientMutationId, ...answer }) => {
+      resolve(answer.ok === false && !answer.refusal ? { ok: false, refusal: { code: answer.reason } } : answer);
+      return true;
+    } });
+  });
 }
 
 /** The family's ack handler calls this. True when the request's own continuation handled the outcome (skip the default surface). */
@@ -153,21 +161,6 @@ export function noteCoveragePositions(list) {
 }
 
 /**
- * An airspace op (schedule/request/approve/release/return, the definition ops): it targets an airspace, so it carries
- * no Facility routing.
- */
-export function sendEfspAirspaceMutation(actingPositionId, airspaceId, baseRev, op, extra = {}, { onAck } = {}) {
-  const clientMutationId = efspClientMutationId();
-  // `extra` carries `baseDefRev` for the definition ops (docs/adr/0098 §4): the revision the form was opened on, which
-  // the server checks field by field. Returns the id so the caller can match the ack to the form that sent it.
-  return sendEfsp({
-    version: 1, type: 'efsp-airspace-mutation',
-    clientMutationId,
-    airspaceId, baseRev, actingPositionId, op, ...extra,
-  }, { onAck });
-}
-
-/**
  * Suppress (or restore) one conflict alert at one of this controller's Positions (crc-sync's docs/adr/0145). Not a store
  * op: nothing is replayed after a reconnect, and the suppression ends by itself with the alert.
  */
@@ -192,42 +185,11 @@ export function sendEfspFrequencyMutation(actingPositionId, facilityId, op, { on
   }, { onAck });
 }
 
-/**
- * Resync one cursor (guide §5.6, docs/adr/0106): an `efsp-resync` says where this client is (the seq and the epoch it
- * last read) for one store (`store:<key>`). The server answers with an `efsp-resync-reply` carrying its slice. Does nothing for a cursor we hold
- * no position for (the connect-time snapshot is the answer there) and holds a second request while one is in flight;
- * a lost answer is retried after RESYNC_RETRY_HEARTBEATS heartbeats (counted in heartbeats, not time: the heartbeat
- * is the one signal this client already trusts to tick).
- */
-function requestEfspResync(name, reason) {
-  const at = resyncPositionOf(name);
-  if (!at || !beginResync(name)) return false;
-  _sendEfsp({ version: 1, type: 'efsp-resync', ...at });
-  console.warn('[efsp] resync requested for', name, '-', reason);
-  return true;
-}
-
-/**
- * The one sync trigger, registered as the registry's observer, so it runs before the family's handler on every
- * frame: a delta from another store lifetime (or one that skipped a seq) asks for a resync; a store reply or a snapshot
- * answers one; each heartbeat ages the requests in flight and asks for a resync when it shows a change we never received.
- */
-function noteEfspFrameForSync(msg) {
-  for (const name of efspFrameGapsOf(msg)) requestEfspResync(name, 'lifetime changed or a delta was missed');
-  if (msg.type === 'efsp-resync-reply' && (msg.answer === 'stores' || msg.stores)) endResyncs('store:'); // a store left out was current
-  if (msg.type === 'efsp-heartbeat') {
-    ageResyncs();
-    for (const name of heartbeatGaps(msg)) requestEfspResync(name, 'heartbeat names a seq or lifetime we never received');
-  }
-}
-addEfspMessageObserver(noteEfspFrameForSync);
-
 // ESM-1: replaces one of the senders for every importer (live binding). The classic page let a caller assign the
 // global `sendEfsp…`; the e2e specs use this setter (e2e/helpers/modules.js), and unit tests may too.
 export function setEfspSender(name, fn) {
   switch (name) {
     case 'sendEfspSetPositions': sendEfspSetPositions = fn; break;
-    case 'sendEfspAirspaceMutation': sendEfspAirspaceMutation = fn; break;
     case 'sendEfspFrequencyMutation': sendEfspFrequencyMutation = fn; break;
     case 'sendEfspConflictSuppress': sendEfspConflictSuppress = fn; break;
     case '_sendEfsp': _sendEfsp = fn; break;

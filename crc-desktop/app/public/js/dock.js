@@ -4,7 +4,6 @@ import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
 import { initAprtPanel } from './panels/aprt-panel.js';
-import { initAirspacePanel } from './panels/efsp/airspace-panel.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
@@ -50,7 +49,7 @@ const PANEL_COMPONENTS = {
   radars:      () => mountExistingPanel('radars-panel', initRadarPanel),
   radio2:      () => mountExistingPanel('radio-panel', initRadioPanel),
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
-  airspace:    () => mountExistingPanel('airspace-panel', initAirspacePanel),
+  airspace:    () => mountExistingPanel('airspace-panel', () => ({ onShow() {} })),
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
 };
 

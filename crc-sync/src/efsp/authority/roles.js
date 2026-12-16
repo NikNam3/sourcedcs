@@ -8,8 +8,7 @@
 // (docs/adr/0132 §1). Incirlik's roles equal its ids (LC is the tower's role and Incirlik's tower's id), which is
 // exactly why a rule must say ROLES.LC and look the acting Position's role up, never compare an id.
 //
-// This is the one place a role name is written as a string. The crc-desktop mirror
-// (app/public/js/panels/efsp/roles.js) comes with the client rules (DES-ROLES slice 4).
+// This is the one place a role name is written as a string; crc-desktop holds no rule and names no role.
 
 const ROLES = Object.freeze({
   OPS: 'OPS',

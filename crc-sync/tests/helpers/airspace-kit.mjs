@@ -9,6 +9,7 @@ import { fixtureLookups, INCIRLIK_ROLES } from './flight-lookups.mjs';
 const require = createRequire(import.meta.url);
 const { createAirspace } = require('../../src/airspace/index.js');
 const { createChanges } = require('../../src/airspace/changes.js');
+const { createAirspaceWire } = require('../../src/airspace/wire.js');
 const { airspaceLookups } = require('../../src/flight-runtime/airspace-lookups.js');
 const { ROLES } = require('../../src/efsp/authority/roles.js');
 
@@ -38,6 +39,14 @@ export async function airspaceKit({ areas = AREAS, bookings = [], now = '1842', 
   k.make = (callsign, extra = {}) => { ok(store, create('OPS', callsign, extra)); return flightNamed(store, callsign).id; };
   k.entries = () => Object.values(store.world().relations).filter(r => r.kind === 'airspaceEntry').map(r => [r.parties[0].flightId, r.state, r.values.bookingId, r.values.reason ?? r.values.by]);
   return k;
+}
+
+/** The kit with the airspace messages on it. */
+export async function airspaceWireKit(d) {
+  const k = await airspaceKit(d);
+  const wire = createAirspaceWire({ areas: k.areas, changes: k.changes, hatsOf: k.deps.hatsOf, world: () => k.store.world(),
+    pointOf: (id) => k.points.get(id) ?? null, clock: k.deps.clock, wallClock: k.deps.wallClock });
+  return { ...k, wire };
 }
 
 /** Lets a flight in as OPS does, which works the kit's flights. */

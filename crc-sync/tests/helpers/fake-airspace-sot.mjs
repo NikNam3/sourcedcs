@@ -34,12 +34,12 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
 
   function checkBooking(b) {
     const area = data.areas.find(a => a.airspaceId === b.airspaceRef.airspaceId && a.theater === b.airspaceRef.theater);
-    if (!area) return refused(404, 'No such airspace');
+    if (!area) return refused(404, 'Airspace not found');
     if (!['MOA', 'RESTRICTED', 'WARNING', 'ATCAA'].includes(area.type)) return refused(409, 'This airspace takes no bookings');
     if (Date.parse(b.endUtc) <= Date.parse(b.startUtc)) return refused(400, 'The end must be after the start');
     const block = (x) => ({ floor: x.floor ?? area.floor, ceiling: x.ceiling ?? area.ceiling });
     const [own, limits] = [bandFt(block(b)), bandFt(area)];
-    if (own.lo >= own.hi || own.lo < limits.lo || own.hi > limits.hi) return refused(400, 'bad block', { detail: 'the block lies outside the area' });
+    if (own.lo >= own.hi || own.lo < limits.lo || own.hi > limits.hi) return refused(400, 'The block is outside the airspace limits');
     const other = data.bookings.find(o => o.id !== b.id && o.airspaceRef.airspaceId === area.airspaceId && Date.parse(o.startUtc) < Date.parse(b.endUtc)
       && Date.parse(b.startUtc) < Date.parse(o.endUtc) && bandsMeet(block(o), block(b)));
     if (!other) return null;
@@ -50,15 +50,15 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
   const ops = {
     book({ booking }, actor) {
       const b = { id: `n${nextId++}`, callsigns: [], floor: null, ceiling: null, ...structuredClone(booking), bookedBy: actor, createdAt: iso(now()) };
-      const no = checkBooking(b) ?? (Date.parse(b.endUtc) <= now() ? refused(409, 'The booking is over') : null);
+      const no = checkBooking(b) ?? (Date.parse(b.endUtc) <= now() ? refused(409, 'Booking is over') : null);
       if (no) return no;
       data.bookings.push(b);
       return { ok: true, result: { id: b.id } };
     },
     change({ id, op, ...fields }) {
       const at = data.bookings.findIndex(b => b.id === id);
-      if (at < 0) return refused(404, 'No such booking');
-      if (Date.parse(data.bookings[at].endUtc) <= now()) return refused(409, 'The booking is over');
+      if (at < 0) return refused(404, 'Booking not found');
+      if (Date.parse(data.bookings[at].endUtc) <= now()) return refused(409, 'Booking is over');
       const next = { ...data.bookings[at], ...structuredClone(fields) };
       const no = checkBooking(next);
       if (no) return no;
@@ -67,8 +67,8 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
     },
     cancel({ id }) {
       const b = data.bookings.find(x => x.id === id);
-      if (!b) return refused(404, 'No such booking');
-      if (Date.parse(b.endUtc) <= now()) return refused(409, 'The booking is over');
+      if (!b) return refused(404, 'Booking not found');
+      if (Date.parse(b.endUtc) <= now()) return refused(409, 'Booking is over');
       data.bookings.splice(data.bookings.indexOf(b), 1);
       return { ok: true, result: { id } };
     },

@@ -57,7 +57,7 @@ function makeCold({ area, block, untilMs }, ctx) {
   const fits = (b) => !block || sameBlock(b, block);
   const hot = ctx.areas.running(id).filter(fits);
   const meant = hot.length > 0 || untilMs === undefined ? hot : ctx.areas.coming(id).filter(fits).slice(0, 1);
-  if (meant.length === 0) return no('AIRSPACE_COLD', { detail: [id, block && blockWord(block)].filter(Boolean).join(' ') });
+  if (meant.length === 0) return no('AIRSPACE_COLD', { detail: `${[id, block && blockWord(block)].filter(Boolean).join(' ')} is cold` });
   if (meant.length > 1) {
     const time = untilMs === undefined ? '' : ` @${ctx.times.hhmm(untilMs)}`;
     return no('CHOOSE', { candidates: meant.map(b => `${id} COLD ${blockWord(b)}${time}`).sort() });
@@ -72,7 +72,7 @@ function makeBlock({ area, block }, { areas }) {
   const hot = areas.running(id);
   const meant = hot.length > 1 ? hot.filter(b => bandsMeet(b, block)) : [...hot, ...areas.coming(id)].slice(0, 1);
   if (hot.length > 1 && meant.length !== 1) return no('CHOOSE', { candidates: [] });
-  return meant.length === 0 ? no('AIRSPACE_COLD', { detail: id }) : change(meant[0].id, block);
+  return meant.length === 0 ? no('AIRSPACE_COLD', { detail: `${id} is cold` }) : change(meant[0].id, block);
 }
 
 /** See the head of this file. `wish.untilMs` is mission time (words.js). */

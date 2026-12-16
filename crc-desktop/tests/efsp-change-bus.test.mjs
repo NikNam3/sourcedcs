@@ -62,10 +62,10 @@ test('dispatching a frame flushes after its handler: an alerts frame redraws the
 
 test('the shipped views subscribe to the topics they draw (the table the handlers rely on)', async () => {
   const g = freshGraph();
-  for (const m of ['geojson.js', 'panels/track-panel.js', 'panels/radar-panel.js', 'panels/efsp/airspace-panel.js', 'panels/efsp/frequency-panel.js']) await g.import(m);
+  for (const m of ['geojson.js', 'panels/track-panel.js', 'panels/radar-panel.js', 'airspace-layer.js', 'panels/efsp/frequency-panel.js']) await g.import(m);
   const bus = await g.import(BUS);
   const subs = bus.efspChangeSubscriptions();
   const has = (topic) => subs.some(s => s.topics.includes(topic));
   for (const t of ['snapshot', 'alerts', 'map']) assert.ok(subs.some(s => s.topics.includes(t) && s.order === bus.ORDER.VIEW), `the map redraws on ${t}`);
-  for (const t of ['snapshot', 'positions', 'airspace']) assert.ok(has(t), `a panel redraws on ${t}`);
+  for (const t of ['snapshot', 'positions', 'airspace']) assert.ok(has(t), `something redraws on ${t}`);
 });

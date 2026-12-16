@@ -26,8 +26,7 @@ const DEFAULTS = {
   // disabled until the end of the EFSP work (decision H6). The code path in
   // geojson.js's getDeclutteredIds() is kept — REVISIT then.
   declutter:       false,
-  airspaceMenu:    null,   // the airspace layer menu's choices (airspace-layer-menu.js); null = its default (ACTIVE only). Per user, never synced
-  coordFormat:     'DM',   // how coordinates are shown and prefilled: 'DMS' | 'DM' | 'MGRS' (coords.js, H102 AP2B-Q2); input accepts all
+  airspaceMenu:    null,   // the airspace layer menu's choices (airspace-layer-menu.js); null = its default. Per user, never synced
   showDatalinkLocks: true, // draw the datalink's radar-lock lines (geojson.js's buildDatalinkLines)
   conflictAlertPaths: true, // T30: draw a conflict alert's predicted paths and closest-point line (geojson.js's buildConflictAlertOverlay); the CA in the data block stays either way
   conflictAlertMarker: false, // off by default (live test 2026-11-14): draw the orange closest-point circle with its countdown (buildConflictAlertOverlay); STARS has none, the CA in the data block is the alert

@@ -8,6 +8,7 @@ import path from 'node:path';
 const ROOT = path.join(import.meta.dirname, '..', '..');
 const SERVER = path.join(ROOT, 'crc-sync', 'src');
 const FOLDER = path.join(SERVER, 'airspace') + path.sep;
+const CLIENT = path.join(ROOT, 'crc-desktop', 'app', 'public', 'js');
 
 const filesIn = (dir) => fs.readdirSync(dir, { withFileTypes: true, recursive: true }).filter(e => e.isFile() && e.name.endsWith('.js'))
   .map(e => path.join(e.parentPath, e.name));
@@ -16,7 +17,10 @@ const rel = (f) => path.relative(ROOT, f);
 const GONE_FILES = ['efsp/airspace-store.js', 'efsp/airspace-schema.js', 'efsp/airspace-calendar.js', 'efsp/airspace-log-tail.js', 'efsp/airspace/containment.js',
   'efsp/airspace/jurisdiction.js', 'efsp/authority/airspace.js', 'efsp/wire/families/airspace.js', 'airspace-service.js', '../config/efsp-airspaces.json',
   'flight/relations/airspace-participation.js', 'flight/facts/place/sua-status.js'];
-const GONE_NAMES = /airspaceStore|AirspaceStore|airspaceParticipation|suaStatus|IN_AREA|efsp-airspace|AirspaceCalendar|AIRSPACE_SERVICE_TOKEN|SOURCEDCS_WEB_PUBLIC_URL|efsp-airspaces\.json/;
+const GONE_CLIENT_FILES = ['airspace-draw.js', 'coords.js', 'drawing-highlight.js', 'panels/efsp/sync-cursor.js', ...['calendar', 'capabilities', 'card', 'detail-views', 'draft', 'editor',
+  'geometry-editor', 'geometry-model', 'panel', 'rules', 'state', 'validate', 'views', 'view-state'].map(n => `panels/efsp/airspace-${n}.js`),
+  'panels/efsp/jurisdiction-geometry.js', 'panels/efsp/jurisdiction-section.js'];
+const GONE_NAMES = /EfspAirspace|efspAirspaces|airspaceStore|AirspaceStore|airspaceParticipation|suaStatus|IN_AREA|efsp-airspace|AirspaceCalendar|AIRSPACE_SERVICE_TOKEN|SOURCEDCS_WEB_PUBLIC_URL|efsp-airspaces\.json/;
 const SOT_ITEMS = /bookings\.airspace|airspaces\.all|domain: '(?:bookings|airspaces)'|(?:get|send|subscribe)\('(?:bookings|airspaces)/;
 const HOT_STATE = /states\s*[:=][^\n]*'(HOT|COLD)'|state\s*[:=]\s*'(HOT|COLD)'/;
 
@@ -31,7 +35,8 @@ function broken(file, text) {
 
 test('the old parts are gone and nobody has a second answer', () => {
   for (const f of GONE_FILES) assert.ok(!fs.existsSync(path.join(SERVER, f)), `${f} is back`);
-  const bad = filesIn(SERVER).flatMap(f => broken(f, fs.readFileSync(f, 'utf8')).map(b => `${rel(f)}: ${b}`));
+  for (const f of GONE_CLIENT_FILES) assert.ok(!fs.existsSync(path.join(CLIENT, f)), `${f} is back`);
+  const bad = [...filesIn(SERVER), ...filesIn(CLIENT)].flatMap(f => broken(f, fs.readFileSync(f, 'utf8')).map(b => `${rel(f)}: ${b}`));
   assert.deepEqual(bad, []);
 });
 

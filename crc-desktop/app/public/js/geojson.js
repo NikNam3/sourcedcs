@@ -20,7 +20,7 @@ import {
 } from './picture.js';
 import { map, mapReady, updateZoomLimits } from './map-handle.js';
 import { settings } from './settings.js';
-import { drawingGeometry } from './drawing-highlight.js';
+import { drawingGeometry } from './drawing-geometry.js';
 import { markEfspChanged, onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 
 // ── GeoJSON builders ───────────────────────────────────────────────────────
@@ -493,7 +493,7 @@ function dcsColorToCss(colorStr) {
 }
 
 /** The DCS shape drawings (not the text boxes). Empty when the controller has switched "DCS drawings" off (Settings →
- *  Declutter, on by default); the airspace editor's picker highlight does not depend on it (drawing-highlight.js). */
+ *  Declutter, on by default). */
 export function buildDrawings() {
   if (settings.drawingsEnabled === false || !missionData || !missionData.drawings || !missionData.drawings.length)
     return { type: 'FeatureCollection', features: [] };
@@ -501,10 +501,9 @@ export function buildDrawings() {
   const color     = settings.lightMode ? 'rgba(40,40,40,0.85)' : 'rgba(255,255,255,0.75)';
   const fillColor = 'rgba(0,0,0,0)';
   const features = [];
-  missionData.drawings.forEach((d, idx) => {
+  missionData.drawings.forEach((d) => {
     const geometry = drawingGeometry(d); // a text box has none: buildTextMarks() renders it
-    // idx: the drawing's place in missionData.drawings, which airspace-layer.js's filter hides by (T28)
-    if (geometry) features.push({ type: 'Feature', geometry, properties: { color, fillColor, idx } });
+    if (geometry) features.push({ type: 'Feature', geometry, properties: { color, fillColor } });
   });
   return { type: 'FeatureCollection', features };
 }

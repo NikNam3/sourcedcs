@@ -9,9 +9,8 @@
  * the SOT's SOT_DCS_GRPC_HOST at `fakeDcsPort(syncPort)`, where nothing listens until a spec calls `startFakeDcs`; that is the
  * same hermetic "no DCS" as before for every other spec (the SOT answers NO_DCS).
  *
- * Why it exists: crc-sync scopes the airspace registry to the loaded mission's theater (its docs/adr/0098 §2), and a panel
- * Create/Edit/Delete with no mission is refused "no mission loaded". With a theater loaded, the airspace specs that need the
- * server's real answer (airspace-server.spec.js) get one.
+ * Why it exists: the airspaces, the transition altitude and the airfields are those of the loaded mission's theater; a spec
+ * that needs one of them needs a theater.
  */
 
 const path = require('path');

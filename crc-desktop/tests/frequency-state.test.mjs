@@ -11,16 +11,13 @@ import * as state from '../app/public/js/panels/efsp/efsp-state.js';
 import { serverFrequencyRows } from './helpers/server-config.mjs';
 
 const require = createRequire(import.meta.url);
-const airspaceSchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/airspace-schema.js'));
 const facilitySchema = require(path.join(import.meta.dirname, '../../crc-sync/src/facility/schema-kept.js'));
 
 const SERVER = serverFrequencyRows({ 'LTAG/SFA-9': 238.1, 'UGTB/ATIS': 270.1, 'LTAA/CTR': 300.1, 'LTAG/ATIS-VHF': 121.1, 'LTAG/CLR': 251.65 });
 const ROWS = SERVER.rows;
 const row = (key) => ROWS.find(r => r.key === key);
 
-test('the limits are crc-sync\'s', () => {
-  assert.equal(fs.FREQUENCY_LIMITS.min, airspaceSchema.MIN_FREQUENCY_MHZ);
-  assert.equal(fs.FREQUENCY_LIMITS.max, airspaceSchema.MAX_FREQUENCY_MHZ);
+test('the SFA limits are crc-sync\'s (the others are held by sot/tests/frequency-channel-parity.test.ts)', () => {
   assert.equal(fs.FREQUENCY_LIMITS.sfaMin, facilitySchema.SFA_MIN_MHZ);
   assert.equal(fs.FREQUENCY_LIMITS.sfaMax, facilitySchema.SFA_MAX_MHZ);
 });

@@ -21,7 +21,7 @@ const { computeSurface } = require(path.join(REPO, 'crc-sync/tools/wire-surface.
 const { serverToClient: SENT_BY_SERVER, clientToServer: ACCEPTED_BY_SERVER } = computeSurface();
 
 // ── server -> client ────────────────────────────────────────────────────────
-// app.js's ws.onmessage switch, and every `efsp-*` / `radio-*` frame routed through dispatchEfspMessage(), whose
+// app.js's ws.onmessage switch, and every `efsp-*` / `flight-*` / `airspace-*` / `radio-*` frame routed through dispatchEfspMessage(), whose
 // modules register their types at load (CMSG, panels/efsp/efsp-message-registry.js). Read live: every module under
 // panels/ is loaded into one fresh graph so each registration runs.
 const APP = readClient('app.js');
@@ -72,7 +72,7 @@ test('every type the client handles is one the server actually sends', () => {
 });
 
 // ── client -> server ────────────────────────────────────────────────────────
-const CLIENT_SEND_FILES = ['panels/efsp/efsp-ws.js', 'panels/flight/flight-ws.js', 'panels/aprt-panel.js', 'panels/aprt-atis-freqs.js', 'geo.js', 'iff.js'];
+const CLIENT_SEND_FILES = ['panels/efsp/efsp-ws.js', 'panels/flight/flight-ws.js', 'panels/airspace/airspace-ws.js', 'panels/aprt-panel.js', 'panels/aprt-atis-freqs.js', 'geo.js', 'iff.js'];
 const SENT_BY_CLIENT = [...new Set([
   ...matchAll(CLIENT_SEND_FILES.map(readClient).join('\n'), /type:\s*'([A-Za-z-]+)'/g),
   ...matchAll(readClient('panels/flight/flight-ws.js'), /request\('([a-z-]+)'/g),
@@ -92,22 +92,6 @@ test('every message type a client send helper emits is accepted by the server', 
 test('every type the server accepts is sent by the client', () => {
   const orphan = ACCEPTED_BY_SERVER.filter(t => !SENT_BY_CLIENT.includes(t));
   assert.deepEqual(orphan, [], 'a type the server accepts and no client file sends');
-});
-
-// S-12 (ruling in decisions.md): the resync path is reachable from the shipped UI. Its answer is an
-// `efsp-resync-reply` carrying the store slices (`answer: 'stores'`), which the client handles.
-test('S-12: efsp-resync is wired: one registry observer in efsp-ws.js asks on a frame gap and a heartbeat gap', () => {
-  assert.equal(SENT_BY_SERVER.includes('efsp-resync-ack'), false);
-  assert.ok(HANDLED_BY_CLIENT.includes('efsp-resync-reply'), 'the client has no handler for efsp-resync-reply');
-  const WS = readClient('panels/efsp/efsp-ws.js');
-  assert.match(WS, /addEfspMessageObserver\(noteEfspFrameForSync\)/);
-  const from = WS.indexOf('function noteEfspFrameForSync(');
-  assert.ok(from > 0, 'noteEfspFrameForSync missing from efsp-ws.js');
-  const body = WS.slice(from, WS.indexOf('\n}\n', from));
-  assert.match(body, /efspFrameGapsOf\(msg\)[\s\S]*requestEfspResync\(/, 'a frame gap does not request a resync');
-  assert.match(body, /heartbeatGaps\(msg\)[\s\S]*requestEfspResync\(/, 'a heartbeat gap does not request a resync');
-  const req = WS.indexOf('function requestEfspResync(');
-  assert.match(WS.slice(req, WS.indexOf('\n}\n', req)), /_sendEfsp\(\{ version: 1, type: 'efsp-resync'/);
 });
 
 // CMSG: the registry itself. A type registered twice would let a later module silently replace an earlier handler.

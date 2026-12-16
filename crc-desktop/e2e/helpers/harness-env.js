@@ -8,8 +8,7 @@
  * One module, three users: playwright.config.js (the first boot), e2e/helpers/sync-supervisor.js (every reset restart), and
  * tests/e2e-boot.test.mjs (which boots crc-sync exactly as the harness does, in `npm test`, so a change to a state or
  * config shape that the harness's files no longer satisfy fails there in two seconds instead of killing every spec;
- * `371bedde` was that break). The airspace file is a COPY of crc-sync's shipped default, never a literal, so it follows
- * the default's shape.
+ * `371bedde` was that break).
  */
 
 const fs = require('fs');
@@ -80,7 +79,6 @@ function syncEnv(stateDir, port) {
     CRCSYNC_EFSP_FACILITY_DIR: stateFile(FACILITY_DIR_NAME),
     // state-paths.js's override short-circuits BOTH the read and the write, so these also escape the `config/` fallback.
     CRCSYNC_EFSP_MUTATION_LOG_PATH: stateFile('efsp-mutations.jsonl'),
-    CRCSYNC_EFSP_AIRSPACES_PATH: stateFile('efsp-airspaces.json'),
     CRCSYNC_EFSP_STEREO_ROUTES_PATH: stateFile('efsp-stereo-routes.json'),
     CRCSYNC_TERRAIN_CACHE_DIR: stateFile('terrain'),
     CRCSYNC_TERRAIN_SHIPPED_DIR: '', // the shipped data/terrain/ caches would mask the harness's radars
@@ -108,8 +106,6 @@ function syncEnv(stateDir, port) {
     // The harness's SOT (sotEnv). Set here, so a CRCSYNC_SOT_URL in crc-sync/.env never points a run at a real SOT.
     CRCSYNC_SOT_URL: `http://127.0.0.1:${sotPort(Number(port))}`,
     SOT_KEY_CRC_SYNC: SOT_KEY,
-    // The calendar's booking link, fixed so a developer's crc-sync/.env cannot change it (airspace-panel.spec.js).
-    CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL: 'https://sourcedcs.page',
   };
 }
 
@@ -136,18 +132,12 @@ function importEnv(syncPort) {
   };
 }
 
-/** The airspace list as a first boot has it: a copy of crc-sync's shipped default. */
-function seedAirspaces(stateDir) {
-  fs.copyFileSync(path.join(SYNC_DIR, 'config', 'efsp-airspaces.json'), path.join(stateDir, 'efsp-airspaces.json'));
-}
-
 /**
  * Fills a state directory the way the first boot needs it. `stereo` is a file, or 'none' for an empty table
  * (E2E_STEREO_ROUTES in playwright.config.js; the default is the two-route fixture).
  * `facilities`: the facility files to start with, default facilityFixtures() (E2E_FACILITY_FIXTURES).
  */
 function seedState(stateDir, { stereo = STEREO_FIXTURE, facilities } = {}) {
-  seedAirspaces(stateDir);
   seedFacilities(stateDir, facilities);
   fs.writeFileSync(path.join(stateDir, 'efsp-stereo-routes.json'), stereo === 'none' ? '[]' : fs.readFileSync(stereo));
   fs.copyFileSync(path.join(SYNC_DIR, 'config', 'efsp-instrumentation.json'), path.join(stateDir, 'efsp-instrumentation.json'));
@@ -155,14 +145,13 @@ function seedState(stateDir, { stereo = STEREO_FIXTURE, facilities } = {}) {
 
 /**
  * What a reset does between two crc-sync processes: everything the service wrote goes (the facility directory too), the
- * airspace list and the facility fixtures start as a first boot's.
+ * facility fixtures start as a first boot's.
  */
 function wipeState(stateDir) {
   for (const name of fs.readdirSync(stateDir)) {
     if (KEEP.includes(name)) continue;
     fs.rmSync(path.join(stateDir, name), { recursive: true, force: true });
   }
-  seedAirspaces(stateDir);
   seedFacilities(stateDir);
 }
 

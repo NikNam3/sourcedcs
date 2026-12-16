@@ -36,7 +36,6 @@ const SCHEME_WORDS = {
 };
 const ALLOW = {
   'src/efsp/authority/roles.js': 'the role vocabulary: the one place a role is written as a string',
-  'public/js/panels/efsp/roles.js': 'the client mirror of the role vocabulary',
 };
 // file (relative to src/efsp, or 'panels/efsp/<rel>' for the client) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {

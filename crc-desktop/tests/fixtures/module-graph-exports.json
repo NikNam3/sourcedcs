@@ -8,11 +8,6 @@
    "getAirportSurfacePositions",
    "setAirportSurfacePositions"
   ],
-  "airspace-draw.js": [
-   "snapToNavpoint",
-   "startDraw",
-   "stopDraw"
-  ],
   "airspace-layer-menu.js": [
    "LAYER_LABELS",
    "MENU_KINDS",
@@ -21,9 +16,7 @@
    "checklistGroups",
    "decide",
    "defaultMenu",
-   "hasOutline",
    "isDefaultMenu",
-   "kindOf",
    "mountAirspaceLayerMenu",
    "overrideOf",
    "pruneOverrides",
@@ -32,27 +25,22 @@
    "setKind",
    "setLayer",
    "setOverride",
-   "setState"
+   "setState",
+   "stateOf"
   ],
   "airspace-layer.js": [
    "OUTLINE_COLOUR",
-   "applyMenu",
    "buildAirspaceFeatures",
-   "buildDraftFeatures",
-   "corridorRing",
-   "currentMenu",
    "currentTheater",
-   "drawingsShownAsAirspace",
-   "hiddenDrawingIndices",
-   "jurisdictionLabelText",
-   "labelText",
    "lastAirspaceFeatures",
-   "limitsText",
    "mountAirspaceMenuButton",
    "mountAirspaceMenuInSettings",
    "refreshAirspaceLayers",
-   "registerAirspaceLayers",
-   "setDraftFeatures"
+   "registerAirspaceLayers"
+  ],
+  "airspace-shapes.js": [
+   "corridorRing",
+   "ringOf"
   ],
   "altimetry.js": [
    "H_TROP",
@@ -109,23 +97,6 @@
    "pointBasemap",
    "shouldFallBack"
   ],
-  "coords.js": [
-   "COORD_FORMATS",
-   "DEFAULT_COORD_FORMAT",
-   "bandOf",
-   "coordFormatOf",
-   "formatComponent",
-   "formatPair",
-   "fromMgrs",
-   "fromUtm",
-   "parseComponent",
-   "parseCoord",
-   "parsePair",
-   "parsePoints",
-   "toMgrs",
-   "toUtm",
-   "zoneOf"
-  ],
   "dock-handle.js": [
    "PANEL_TITLES",
    "dock",
@@ -144,16 +115,8 @@
    "initDock",
    "notifyCoverageChanged"
   ],
-  "drawing-highlight.js": [
-   "HIGHLIGHT_SOURCE",
-   "bringDrawingIntoView",
-   "buildDrawingHighlight",
-   "clearDrawingHighlight",
-   "drawingGeometry",
-   "highlightBounds",
-   "highlightedDrawing",
-   "registerDrawingHighlightLayer",
-   "showDrawingHighlight"
+  "drawing-geometry.js": [
+   "drawingGeometry"
   ],
   "elevation.js": [
    "clearElevationContours",
@@ -163,9 +126,6 @@
    "elevTraceBlock",
    "initElevationContours",
    "updateElevationContours"
-  ],
-  "format.js": [
-   "formatZuluHhmm"
   ],
   "geo.js": [
    "NM_M",
@@ -301,6 +261,18 @@
    "resolveApproachCourse",
    "showAptWeatherPanel"
   ],
+  "panels/airspace/airspace-messages.js": [],
+  "panels/airspace/airspace-store.js": [
+   "airspaceAreas",
+   "airspaceRows",
+   "airspaceState",
+   "applyAirspaces",
+   "areaNamed",
+   "areaWords"
+  ],
+  "panels/airspace/airspace-ws.js": [
+   "sendAirspaceChange"
+  ],
   "panels/aprt-airport.js": [
    "APRT_SAVED_INPUT_IDS",
    "applyAprtEditable",
@@ -337,204 +309,6 @@
   "panels/efsp/acting-pick.js": [
    "pickActing"
   ],
-  "panels/efsp/airspace-calendar.js": [
-   "_resetAirspaceCalendarForTest",
-   "applyAirspaceCalendar",
-   "bookingChipParts",
-   "bookingUrl",
-   "formatBooking",
-   "nextBooking"
-  ],
-  "panels/efsp/airspace-capabilities.js": [
-   "AIRSPACE_ROWS",
-   "CLASS_ROWS",
-   "airspaceRowOf",
-   "allFacilityIds",
-   "authorityFor",
-   "controllingChoicesFor",
-   "controllingPositionFor",
-   "createActingPositionFor",
-   "createPositionsFor",
-   "definitionAuthority",
-   "facilityIds",
-   "facilityOfPosition",
-   "isControlling",
-   "isDerivedFacility",
-   "isUsing",
-   "positionsOf",
-   "preselectedController",
-   "usingPositionFor"
-  ],
-  "panels/efsp/airspace-card.js": [
-   "_buildAirspaceCard"
-  ],
-  "panels/efsp/airspace-detail-views.js": [
-   "HISTORY_FOOTNOTE",
-   "deleteBlockers",
-   "historyEntries",
-   "openDeleteView",
-   "openHistoryView"
-  ],
-  "panels/efsp/airspace-draft.js": [
-   "FIELD_LABELS",
-   "GEOMETRY_FIELDS",
-   "RESTART_NOTE",
-   "SCALAR_FIELDS",
-   "altitudeText",
-   "buildPatch",
-   "conflictModel",
-   "definitionFromDraft",
-   "dirtyFields",
-   "draftFromDefinition",
-   "editableFields",
-   "impactNote",
-   "lockReason",
-   "parseAltitudeText",
-   "parseFrequencyText",
-   "resolveConflicts",
-   "validateDraft",
-   "valueText",
-   "wasText"
-  ],
-  "panels/efsp/airspace-editor.js": [
-   "openAirspaceEditor"
-  ],
-  "panels/efsp/airspace-geometry-editor.js": [
-   "mountGeometryEditor"
-  ],
-  "panels/efsp/airspace-geometry-model.js": [
-   "CIRCLE_POINTS",
-   "FRESHNESS_EPS_DEG",
-   "MIN_POLYGON_VERTICES",
-   "SIMPLIFY_TOLERANCE_NM",
-   "UNNAMED_LAYER",
-   "addFix",
-   "bearingTo",
-   "blankFix",
-   "canAddFix",
-   "canDeletePoint",
-   "circleToPolygon",
-   "crossingEdges",
-   "deletePoint",
-   "destination",
-   "distanceNm",
-   "drawingLayer",
-   "drawingName",
-   "findDrawing",
-   "geometryFromDrawing",
-   "insertPoint",
-   "legWidthNm",
-   "listDrawings",
-   "midpoints",
-   "missionFingerprint",
-   "movePoint",
-   "outlineFromDrawing",
-   "outlineStatus",
-   "pointsEqual",
-   "polygonGeometry",
-   "polygonProblem",
-   "refreshGeometry",
-   "removeFix",
-   "routeEnvelope",
-   "routeSummary",
-   "rowsFromSegments",
-   "segmentsFromRows",
-   "simplifyRing",
-   "sketchSvg",
-   "trimClosing"
-  ],
-  "panels/efsp/airspace-panel.js": [
-   "initAirspacePanel",
-   "renderAirspacePanel"
-  ],
-  "panels/efsp/airspace-rules.js": [
-   "_altText",
-   "_flightsOf",
-   "_formatFrequency",
-   "_formatWindow",
-   "_transitionAlt",
-   "_zulu",
-   "airspaceActionsFor",
-   "deleteReason",
-   "editReason",
-   "groupByFacility",
-   "visibleAirspaces"
-  ],
-  "panels/efsp/airspace-state.js": [
-   "_replaceAirspaces",
-   "_resetAirspaceState",
-   "applyEfspAirspaceDelta",
-   "efspAirspaceEdits",
-   "efspAirspaces",
-   "getAllEfspAirspaces",
-   "getEfspAirspace",
-   "getEfspAirspaceEdits"
-  ],
-  "panels/efsp/airspace-validate.js": [
-   "ACTIVATION_BY_KIND",
-   "AIRSPACE_CLASSES",
-   "ALWAYS_IN_FORCE_TYPES",
-   "AREA_TYPES",
-   "CLASS_VFR_SERVICE",
-   "DEFINITION_FIELDS",
-   "DERIVED_ROUTE_FIELDS",
-   "ID_PATTERN",
-   "IMMUTABLE_FIELDS",
-   "JURISDICTION_ONLY_FIELDS",
-   "KINDS",
-   "LIVE_EDITABLE_FIELDS",
-   "MAX_ALTITUDE_FT",
-   "MAX_EXCLUDES",
-   "MAX_FIX_NAME_LENGTH",
-   "MAX_FREQUENCY_MHZ",
-   "MAX_NAME_LENGTH",
-   "MAX_OWNER_POSITIONS",
-   "MAX_POLYGON_VERTICES",
-   "MAX_RADIUS_NM",
-   "MAX_ROUTE_SEGMENTS",
-   "MAX_SOURCE_TEXT_LENGTH",
-   "MAX_WIDTH_NM",
-   "MIN_ALTITUDE_FT",
-   "MIN_FREQUENCY_MHZ",
-   "OPTIONAL_FIELDS",
-   "ROUTE_TYPES",
-   "SOURCES",
-   "VFR_SERVICES",
-   "checkAirspaceReferences",
-   "deriveRouteEnvelope",
-   "diffDefinitions",
-   "displayState",
-   "inForce",
-   "isAlwaysInForce",
-   "isValidAltitude",
-   "isValidFrequency",
-   "polygonSelfIntersects",
-   "validateAirspaceDefinition",
-   "vfrServiceOf"
-  ],
-  "panels/efsp/airspace-view-state.js": [
-   "NEW_KEY",
-   "_delayFor",
-   "_denyFor",
-   "_draftInputs",
-   "_drafts",
-   "_filter",
-   "_menuFor",
-   "_saveFilter",
-   "_setDelayFor",
-   "_setDenyFor",
-   "_setMenuFor",
-   "_views"
-  ],
-  "panels/efsp/airspace-views.js": [
-   "_closeView",
-   "_dispatchAirspace",
-   "_el",
-   "_openCreate",
-   "_openDelete",
-   "_openEditor",
-   "_openHistory"
-  ],
   "panels/efsp/alerts-state.js": [
    "_resetAlertsState",
    "applyEfspAlerts",
@@ -567,37 +341,24 @@
   "panels/efsp/efsp-message-registry.js": [
    "addEfspMessageObserver",
    "dispatchEfspMessage",
-   "redrawEfspStore",
    "registerEfspMessage",
-   "registerEfspStoreRedraw",
-   "registeredEfspStoreRedraws",
    "registeredEfspTypes"
   ],
   "panels/efsp/efsp-messages.js": [],
   "panels/efsp/efsp-state.js": [
-   "STORE_SYNC",
    "_resetEfspStateForTest",
-   "applyEfspAirspaceDelta",
    "applyEfspAlerts",
    "applyEfspFrequencyDelta",
    "applyEfspPositions",
    "applyEfspSnapshot",
-   "applyEfspStoreSlices",
    "conflictAlertsForTrack",
    "conflictName",
    "conflictTag",
-   "efspAirspaceEdits",
-   "efspAirspaces",
-   "efspFrameGapsOf",
-   "getAllEfspAirspaces",
    "getAllEfspConflicts",
    "getAllEfspPositions",
-   "getEfspAirspace",
-   "getEfspAirspaceEdits",
    "getEfspPosition",
    "getEfspPositionLetter",
    "getEfspSelf",
-   "getEfspStoreSync",
    "isConflictSuppressed"
   ],
   "panels/efsp/efsp-ws.js": [
@@ -612,10 +373,10 @@
    "orphanEfspAcks",
    "redeclareEfspPositions",
    "sendEfsp",
-   "sendEfspAirspaceMutation",
    "sendEfspConflictSuppress",
    "sendEfspFrequencyMutation",
    "sendEfspSetPositions",
+   "sendForAnswer",
    "setEfspSender",
    "setSignOnNoticeListener",
    "settleEfspAck"
@@ -673,24 +434,6 @@
    "replaceFrequencyRows",
    "setFrequencyOp"
   ],
-  "panels/efsp/jurisdiction-geometry.js": [
-   "RING_POINTS",
-   "centreOf",
-   "isHullAnchored",
-   "ringOf"
-  ],
-  "panels/efsp/jurisdiction-section.js": [
-   "VFR_SERVICE_TEXT",
-   "buildJurisdictionSection",
-   "draftOf",
-   "geometryText",
-   "jurisdictionAreas",
-   "jurisdictionWhy",
-   "limitsLine",
-   "openJurisdictionForms",
-   "patchFrom",
-   "vfrServiceLine"
-  ],
   "panels/efsp/panel/refusal.js": [
    "MUTATION_ERROR_MESSAGES",
    "MUTATION_ERROR_VISIBLE_MS",
@@ -701,10 +444,6 @@
    "getCurrentEfspRefusal",
    "refusalSentence"
   ],
-  "panels/efsp/roles.js": [
-   "ROLES",
-   "isRole"
-  ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",
    "getSignedOnPositions",
@@ -713,22 +452,6 @@
    "setObserverKeys",
    "setSignedOnAt",
    "signedOnFacilityIds"
-  ],
-  "panels/efsp/sync-cursor.js": [
-   "RESYNC_RETRY_HEARTBEATS",
-   "adoptCursor",
-   "ageResyncs",
-   "beginResync",
-   "clearCursors",
-   "endResync",
-   "endResyncs",
-   "epochMoved",
-   "getCursor",
-   "heartbeatGaps",
-   "replaceCursor",
-   "resyncPositionOf",
-   "storeCursorName",
-   "storeFrameGap"
   ],
   "panels/flight/bind-pick.js": [
    "bindingStrip",

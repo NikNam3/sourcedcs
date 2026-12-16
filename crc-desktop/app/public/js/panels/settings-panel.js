@@ -11,7 +11,6 @@ import { history, missionData } from '../picture.js';
 import { map, mapReady } from '../map-handle.js';
 import { saveSettings, settings } from '../settings.js';
 import { mountAirspaceMenuInSettings } from '../airspace-layer.js';
-import { coordFormatOf } from '../coords.js';
 import { getSetting, onSettingsTabsChanged, setSetting, settingsTabs } from '../settings-registry.js';
 
 // ── Settings panel: tab switching, per-tab wiring (map display, bullseye
@@ -71,10 +70,6 @@ export function initSettings() {
   els.textMarks.checked    = settings.textMarksEnabled;
   applyLightMode();
 
-  // Coordinates (H102 AP2B-Q2): how the airspace editor and the map readout write positions; input takes all formats.
-  const coordSel = document.getElementById('set-coord-format');
-  coordSel.value = coordFormatOf(settings.coordFormat);
-  coordSel.addEventListener('change', () => { settings.coordFormat = coordFormatOf(coordSel.value); saveSettings(); });
   mountAirspaceMenuInSettings();
 
   const persist = (key, val) => { settings[key] = val; saveSettings(); markEfspChanged('map'); };
@@ -410,8 +405,6 @@ function initColorSettings() {
   const $airportSurface  = document.getElementById('set-airport-surface');
 
   // U-SCOPE-SMALL: the mission's shape drawings, and the basemap's airport surface at high zoom. Both on by default.
-  // T28 keeps hiding a drawing an airspace outline stands in for whatever this says; the airspace editor's picker
-  // highlights a drawing with this off too (drawing-highlight.js).
   if ($drawings) {
     $drawings.checked = settings.drawingsEnabled !== false;
     $drawings.addEventListener('change', () => {

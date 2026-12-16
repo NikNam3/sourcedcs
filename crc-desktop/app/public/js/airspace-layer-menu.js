@@ -1,27 +1,22 @@
 'use strict';
 
-// The airspace layer menu (AIRSP-2P-B, H100 DA-9; mockup scenes 7-8): which airspaces and layers the map shows.
-// The model is a set of pure functions (tests/airspace-layer-menu.test.mjs); the DOM half is `mountAirspaceLayerMenu`.
+// The airspace layer menu: which airspaces and layers the map shows (docs/wip/DES-AIRSPACE.md §3.8). The model is a set of pure
+// functions (tests/airspace-layer-menu.test.mjs); the DOM half is `mountAirspaceLayerMenu`.
 //
-// THE WHOLE RULE: an airspace is shown when its layer is on and, if it has an individual setting, that wins (On or Off);
-// otherwise when both its kind and its state are enabled (a JURISDICTION area, crc-sync ADR 0125: its kind alone). Nothing is forced on. Default (first run and Reset): Outlines,
-// Labels and Route corridors on, centrelines off, every kind on except JURISDICTION, state ACTIVE only, no individual settings.
-// A per-user display preference kept in the client's settings store (`settings.airspaceMenu`); the individual settings are
-// keyed by theater (ids belong to a theater). Never on the wire, never part of any Board or audit.
-
-import { displayState, inForce } from './panels/efsp/airspace-validate.js';
+// THE WHOLE RULE: an airspace shows when its layer is on and, if it has a switch of its own, that says so; otherwise when its kind is
+// on and, where it can be hot or cold, its state. By default everything is on but the classes (they would crowd the scope) and the
+// centrelines. A per-user display preference (`settings.airspaceMenu`), the own switches keyed by theater. Never on the wire.
 
 export const MENU_LAYERS = ['outlines', 'labels', 'corridors', 'centrelines'];
 export const LAYER_LABELS = { outlines: 'Outlines', labels: 'Labels', corridors: 'Route corridors', centrelines: 'Route centrelines' };
-export const MENU_KINDS = ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'ROUTE', 'JURISDICTION'];
-export const MENU_STATES = ['SCHEDULED', 'ACTIVE', 'RELEASED', 'RETURNED'];
+export const MENU_KINDS = ['MOA', 'RESTRICTED', 'PROHIBITED', 'WARNING', 'ATCAA', 'ALERT', 'CFA', 'NSA', 'ROUTE', 'JURISDICTION'];
+export const MENU_STATES = ['HOT', 'COLD'];
 
 export function defaultMenu() {
   return {
     layers: { outlines: true, labels: true, corridors: true, centrelines: false },
-    // Jurisdiction areas (crc-sync docs/adr/0125) are off by default: reference outlines that would crowd the scope.
     kinds: Object.fromEntries(MENU_KINDS.map(k => [k, k !== 'JURISDICTION'])),
-    states: Object.fromEntries(MENU_STATES.map(s => [s, s === 'ACTIVE'])),
+    states: Object.fromEntries(MENU_STATES.map(s => [s, true])),
     overrides: {}, // theater -> { airspaceId: 'on' | 'off' }
   };
 }
@@ -70,50 +65,41 @@ export function pruneOverrides(menu, theater, existingIds) {
   return m;
 }
 
-export function kindOf(definition) { return definition.kind === 'ROUTE' || definition.kind === 'JURISDICTION' ? definition.kind : definition.type; }
-export function hasOutline(definition) {
-  if (definition.kind === 'JURISDICTION') return !!(definition.geometry && (definition.geometry.source === 'CIRCLE' || (definition.geometry.points && definition.geometry.points.length >= 3)));
-  return definition.kind === 'ROUTE' ? Array.isArray(definition.segments) && definition.segments.length >= 2 : !!(definition.geometry && definition.geometry.points && definition.geometry.points.length >= 3);
+const kindOf = (area) => (area.kind === 'AREA' ? area.type : area.kind);
+const hasOutline = (area) => (area.kind === 'ROUTE' ? area.legs.length >= 2 : !!area.geometry);
+
+/** @returns {'HOT'|'COLD'|null} null for one that is never either */
+export function stateOf(area, rows) {
+  if (area.alwaysHot) return 'HOT';
+  if (!area.bookable) return null;
+  return rows.some(r => r.airspaceId === area.id && r.hot) ? 'HOT' : 'COLD';
 }
 
 /**
- * What the menu does with one airspace record `{airspaceId, state, definition}`:
- * `{ shown, word, filterShown, drawsOutline, drawsLabel, drawsCorridor, drawsCentreline }`; `word` is the grey word
- * beside the switch: "shown", "hidden" or "no outline".
+ * What the menu does with one area: `{ shown, override, word, drawsCorridor, drawsCentreline, drawsLabel }`; `word` is the grey word
+ * beside its switch: "shown", "hidden" or "no outline".
  */
-export function decide(record, menu, theater) {
-  const def = record.definition;
-  const o = overrideOf(menu, theater, record.airspaceId);
-  // A jurisdiction area has no state (it always applies): its kind alone decides.
-  // crc-sync docs/adr/0144: a prohibited area is always in force, so it files under ACTIVE.
-  const filterShown = !!menu.kinds[kindOf(def)] && (def.kind === 'JURISDICTION' || !!menu.states[inForce(record) ? 'ACTIVE' : record.state]);
-  const wanted = o === 'on' ? true : o === 'off' ? false : filterShown;
-  const route = def.kind === 'ROUTE';
-  const layerOn = route ? (menu.layers.corridors || menu.layers.centrelines) : menu.layers.outlines;
-  const outline = hasOutline(def);
+export function decide(area, state, menu, theater) {
+  const override = overrideOf(menu, theater, area.id);
+  const wanted = override === 'filter' ? menu.kinds[kindOf(area)] && (state === null || menu.states[state]) : override === 'on';
+  const route = area.kind === 'ROUTE';
+  const layerOn = route ? menu.layers.corridors || menu.layers.centrelines : menu.layers.outlines;
+  const outline = hasOutline(area);
   const shown = wanted && layerOn && outline;
   return {
-    shown, filterShown, override: o,
-    word: !outline ? 'no outline' : (wanted && layerOn ? 'shown' : 'hidden'),
-    drawsOutline: shown && !route,
+    shown, override,
+    word: !outline ? 'no outline' : shown ? 'shown' : 'hidden',
     drawsCorridor: shown && route && menu.layers.corridors,
     drawsCentreline: shown && route && menu.layers.centrelines,
     drawsLabel: shown && menu.layers.labels,
   };
 }
 
-/** The per-airspace checklist: grouped by controlling Facility (Facility order, then name), filtered by a search box. */
-export function checklistGroups(airspaces, query) {
-  const q = String(query || '').trim().toLowerCase();
-  const groups = new Map();
-  for (const a of airspaces) {
-    const d = a.definition;
-    if (q && !(String(d.name).toLowerCase().includes(q) || String(a.airspaceId).toLowerCase().includes(q))) continue;
-    const f = d.controllingFacilityId || '—';
-    if (!groups.has(f)) groups.set(f, []);
-    groups.get(f).push(a);
-  }
-  return [...groups.entries()].map(([facilityId, list]) => ({ facilityId, airspaces: list.sort((x, y) => String(x.definition.name).localeCompare(String(y.definition.name))) }));
+/** The list of areas: by kind in the menu's order, then code, filtered by the search box. */
+export function checklistGroups(areas, query) {
+  const q = query.trim().toLowerCase();
+  const found = areas.filter(a => [a.id, a.name].some(t => t.toLowerCase().includes(q))).sort((a, b) => a.id.localeCompare(b.id));
+  return MENU_KINDS.map(kind => ({ kind, areas: found.filter(a => kindOf(a) === kind) })).filter(g => g.areas.length > 0);
 }
 
 // ── the DOM half ────────────────────────────────────────────────────────────────────────────────
@@ -121,15 +107,15 @@ export function checklistGroups(airspaces, query) {
 const _el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 /**
- * Draw the menu into `host` and keep it in step. Dependencies are passed in so this file imports nothing from the app:
- * `getMenu()`, `setMenu(menu)` (stores and redraws the map), `getAirspaces()`, `getTheater()`, `getName()` (theater label).
- * Returns `{ refresh() }`, to call when the airspace list changes.
+ * Draw the menu into `host` and keep it in step. `setMenu(menu)` stores it and redraws the map.
+ * @returns {{ refresh() }} to call when the airspaces change
  */
-export function mountAirspaceLayerMenu(host, { getMenu, setMenu, getAirspaces, getTheater, onChange }) {
+export function mountAirspaceLayerMenu(host, { getMenu, setMenu, getAreas, getRows, getTheater }) {
   let query = '';
   host.classList.add('aslm');
   const root = _el('div', 'aslm-body');
   host.appendChild(root);
+  const change = (menu) => { setMenu(menu); render(); };
 
   const check = (label, checked, onToggle, dotted) => {
     const l = _el('label', 'aslm-check');
@@ -140,62 +126,55 @@ export function mountAirspaceLayerMenu(host, { getMenu, setMenu, getAirspaces, g
     return l;
   };
 
-  function render() {
-    const menu = getMenu(); const theater = getTheater(); const d = defaultMenu();
-    const active = document.activeElement;
-    const keepSearch = active && active.classList && active.classList.contains('aslm-search');
-    root.innerHTML = '';
-    const head = _el('div', 'aslm-head');
-    head.appendChild(_el('span', 'aslm-title', 'AIRSPACES ON THE MAP'));
-    const reset = _el('button', 'aslm-reset', 'Reset');
+  function head(menu) {
+    const bar = _el('div', 'aslm-head');
+    const reset = _el('button', 'aslm-reset', 'Reset'); reset.type = 'button';
     reset.disabled = isDefaultMenu(menu);
-    reset.title = reset.disabled ? 'Already the default (ACTIVE airspaces only).' : 'Back to the default: ACTIVE airspaces only.';
-    reset.addEventListener('click', () => { setMenu(resetMenu()); render(); if (onChange) onChange(); });
-    head.appendChild(reset);
-    root.appendChild(head);
+    reset.addEventListener('click', () => change(resetMenu()));
+    bar.append(_el('span', 'aslm-title', 'AIRSPACES ON THE MAP'), reset);
+    return bar;
+  }
 
-    const section = (title, keys, group, labels, set) => {
-      root.appendChild(_el('div', 'aslm-section', title));
-      const row = _el('div', 'aslm-checks');
-      for (const k of keys) row.appendChild(check(labels ? labels[k] : k, menu[group][k], (on) => { setMenu(set(getMenu(), k, on)); render(); if (onChange) onChange(); }, menu[group][k] !== d[group][k]));
-      root.appendChild(row);
-    };
-    section('LAYERS', MENU_LAYERS, 'layers', LAYER_LABELS, setLayer);
-    section('KIND', MENU_KINDS, 'kinds', null, setKind);
-    section('STATE', MENU_STATES, 'states', null, setState);
+  function section(title, group, keys, set, labels = {}) {
+    const menu = getMenu();
+    const row = _el('div', 'aslm-checks');
+    for (const k of keys) row.appendChild(check(labels[k] ?? k, menu[group][k], (on) => change(set(getMenu(), k, on)), menu[group][k] !== defaultMenu()[group][k]));
+    return [_el('div', 'aslm-section', title), row];
+  }
 
-    root.appendChild(_el('div', 'aslm-section', `EACH AIRSPACE · ${theater || 'no mission'}`));
-    const search = _el('input', 'aslm-search'); search.type = 'text'; search.placeholder = 'Search by name or ID'; search.value = query;
-    search.addEventListener('input', () => { query = search.value; render(); });
-    root.appendChild(search);
-    const list = _el('div', 'aslm-list');
-    const airspaces = getAirspaces();
-    const groups = checklistGroups(airspaces, query);
-    if (!airspaces.length) list.appendChild(_el('div', 'aslm-empty', 'No airspaces in this theater.'));
-    for (const g of groups) {
-      list.appendChild(_el('div', 'aslm-group', g.facilityId));
-      for (const a of g.airspaces) {
-        const dec = decide(a, menu, theater);
-        const row = _el('div', 'aslm-row');
-        const name = _el('div', 'aslm-name');
-        name.appendChild(_el('div', '', a.definition.name));
-        name.appendChild(_el('div', 'aslm-sub', hasOutline(a.definition) ? displayState(a) : `${displayState(a)} · no outline`));
-        row.appendChild(name);
-        const seg = _el('span', 'aslm-seg');
-        for (const [v, label] of [['filter', 'Filter'], ['on', 'On'], ['off', 'Off']]) {
-          const b = _el('button', 'aslm-seg-btn', label); b.type = 'button';
-          b.setAttribute('aria-pressed', String(dec.override === v));
-          b.addEventListener('click', () => { setMenu(setOverride(getMenu(), theater, a.airspaceId, v)); render(); if (onChange) onChange(); });
-          seg.appendChild(b);
-        }
-        row.appendChild(seg);
-        row.appendChild(_el('span', 'aslm-word', dec.word));
-        list.appendChild(row);
-      }
+  function areaRow(area, menu, theater) {
+    const state = stateOf(area, getRows());
+    const dec = decide(area, state, menu, theater);
+    const row = _el('div', 'aslm-row');
+    const name = _el('div', 'aslm-name'); name.title = area.name;
+    name.append(_el('div', '', area.id), _el('div', 'aslm-sub', state ?? ''));
+    const seg = _el('span', 'aslm-seg');
+    for (const [v, label] of [['filter', 'Filter'], ['on', 'On'], ['off', 'Off']]) {
+      const b = _el('button', 'aslm-seg-btn', label); b.type = 'button';
+      b.setAttribute('aria-pressed', String(dec.override === v));
+      b.addEventListener('click', () => change(setOverride(getMenu(), theater, area.id, v)));
+      seg.appendChild(b);
     }
-    root.appendChild(list);
-    root.appendChild(_el('div', 'aslm-foot', `Saved for you on this computer. Not shared with other controllers.${isDefaultMenu(menu) ? ' Reset is disabled because this is already the default.' : ''}`));
-    if (keepSearch) { const s = root.querySelector('.aslm-search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+    row.append(name, seg, _el('span', 'aslm-word', dec.word));
+    return row;
+  }
+
+  function list(menu, theater) {
+    const box = _el('div', 'aslm-list');
+    const areas = getAreas();
+    if (areas.length === 0) box.appendChild(_el('div', 'aslm-empty', 'No airspaces.'));
+    for (const g of checklistGroups(areas, query)) box.append(_el('div', 'aslm-group', g.kind), ...g.areas.map(a => areaRow(a, menu, theater)));
+    return box;
+  }
+
+  function render() {
+    const menu = getMenu(); const theater = getTheater();
+    const keepSearch = document.activeElement?.classList?.contains('aslm-search') && root.contains(document.activeElement);
+    const search = _el('input', 'aslm-search'); search.type = 'text'; search.placeholder = 'Search by code or name'; search.value = query;
+    search.addEventListener('input', () => { query = search.value; render(); });
+    root.replaceChildren(head(menu), ...section('LAYERS', 'layers', MENU_LAYERS, setLayer, LAYER_LABELS), ...section('KIND', 'kinds', MENU_KINDS, setKind),
+      ...section('STATE', 'states', MENU_STATES, setState), _el('div', 'aslm-section', `EACH AIRSPACE · ${theater || 'no mission'}`), search, list(menu, theater));
+    if (keepSearch) { search.focus(); search.setSelectionRange(query.length, query.length); }
   }
   render();
   return { refresh: render };

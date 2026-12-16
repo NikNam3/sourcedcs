@@ -1,5 +1,5 @@
 /* What a refusal says (panel/refusal.js), since the FLIGHT STRIPS panel went (state model stage 2, Task 17): the line
- * the AIRSPACE, FREQUENCIES and conflict-suppress answers fall back to. docs/ui-findings F-103: the reason in a sentence,
+ * the FREQUENCIES and conflict-suppress answers fall back to. docs/ui-findings F-103: the reason in a sentence,
  * the machine code kept on the line's title and data-reason, never "[object Object]".
  */
 
@@ -73,7 +73,7 @@ test('a warning is amber text, each of a list shown', async () => {
 });
 
 test('no EFSP message handler ever calls _showMutationError with the whole ack message', () => {
-  const src = ['app.js', 'panels/efsp/efsp-messages.js', 'panels/efsp/airspace-panel.js', 'panels/efsp/frequency-panel.js']
+  const src = ['app.js', 'panels/efsp/efsp-messages.js', 'panels/efsp/frequency-panel.js']
     .map(f => fs.readFileSync(path.join(import.meta.dirname, '../app/public/js', f), 'utf8')).join('\n');
   const calls = src.match(/_showMutationError\([^)]*\)/g) || [];
   assert.ok(calls.length > 0, 'the call sites moved — this guard needs updating');

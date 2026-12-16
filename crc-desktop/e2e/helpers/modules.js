@@ -4,11 +4,11 @@
  *
  * `installAppModules(page)` puts `window.crc` on the page: one namespace object per module the specs use,
  * made with a dynamic `import()` of the same URL main.js loaded, so each is the very module record the app
- * runs (live bindings: `crc.state.efspAirspaces` is the Map the panel renders). Nothing in production reads or
+ * runs (live bindings: `crc.flights` is the store the panel renders). Nothing in production reads or
  * writes `window.crc`, and there are no getters on `window`.
  *
- *   crc.state.getEfspAirspace(id)
- *   crc.ws.setEfspSender('sendEfspAirspaceMutation', fn)   // a sender is replaced through the owning module's setter,
+ *   crc.state.getEfspPosition(id)
+ *   crc.ws.setEfspSender('sendEfspFrequencyMutation', fn)   // a sender is replaced through the owning module's setter,
  *   crc.sync.setSendToSync(fn)                      // never by assigning to a name
  *
  * Inside page.evaluate / waitForFunction, read `crc.<key>.<name>`. Add a module to MODULES when a spec needs it.
@@ -29,9 +29,8 @@ const MODULES = {
   geojson: '/js/geojson.js',
   geo: '/js/geo.js',
   atc: '/js/atc-scope.js',
-  airspace: '/js/panels/efsp/airspace-panel.js',
+  airspaces: '/js/panels/airspace/airspace-store.js', // crc.airspaces.applyAirspaces, airspaceRows
   airspaceLayer: '/js/airspace-layer.js',
-  drawingHighlight: '/js/drawing-highlight.js', // crc.drawingHighlight.highlightedDrawing (U-SCOPE-SMALL picker highlight)
   msgRegistry: '/js/panels/efsp/efsp-message-registry.js',
   changeBus: '/js/panels/efsp/efsp-change-bus.js', // crc.changeBus.markEfspChanged
   maptilerKey: '/js/maptiler-key.js', // crc.maptilerKey.loadMaptilerKey (LT-UI T3)

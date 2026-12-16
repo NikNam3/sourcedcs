@@ -1,9 +1,8 @@
 'use strict';
 
 // The refusal and warning lines (#efsp-mutation-error, #efsp-mutation-warning, in the AIRSPACE panel's markup): where an
-// airspace, frequency or conflict-suppress answer no form took is shown, so a refused request is never silent. Since
-// state model stage 2 (Task 17) there is no Strip to name and no Block value to keep: the FLIGHT STRIPS panel went, and
-// the flight refusals (crc-sync src/flight/refusal.js) are worded by stage 3's client.
+// frequency or conflict-suppress answer no form took is shown, so a refused request is never silent. The flight and airspace
+// refusals are worded by panels/flight/refusal-words.js and shown where the controller typed.
 //
 // docs/ui-findings F-103: the line says the reason in a sentence, names what it was about, and keeps the machine code
 // on its `title` and `data-reason`, so it is still greppable against the server.
@@ -19,7 +18,6 @@ export const MUTATION_ERROR_VISIBLE_MS = 30000;
 // the message, and a canned prefix would only talk over it.
 export const MUTATION_ERROR_MESSAGES = {
   VALIDATION_ERROR: null,
-  STALE_REV: 'Somebody else changed this while you were working on it — it has been reloaded, check it and try again',
   NOT_FOUND: 'That record no longer exists',
   NOT_HOLDING_POSITION: 'You are not Primary at that Position',
   PERMISSION_DENIED: 'Your Position is not allowed to do that',
@@ -58,8 +56,7 @@ let _mutationWarningClearTimer = null;
 const _wired = new WeakSet();
 
 /**
- * Shows a refusal. `context.subject` is an already-formatted name for what it was about ('frequency', an airspace's
- * name); null shows the sentence alone.
+ * Shows a refusal. `context.subject` is an already-formatted name for what it was about ('frequency'); null shows the sentence alone.
  */
 export function _showMutationError(reason, detail, context) {
   const label = (context && context.subject) || '';

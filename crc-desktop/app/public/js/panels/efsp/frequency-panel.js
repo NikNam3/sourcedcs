@@ -29,7 +29,7 @@ import {
 //
 // The ack is the outcome only: the row and its value come with the delta, before or after the ack.
 //
-// The airspace working and control frequencies stay in the airspace editor (they belong to the airspace record).
+// An airspace's working and control frequencies belong to its record, which the website edits.
 //
 // Element references are cached in initFrequencyPanel(), never looked up per render: dockview detaches an inactive panel.
 

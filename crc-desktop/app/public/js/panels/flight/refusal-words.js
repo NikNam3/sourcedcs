@@ -1,12 +1,12 @@
 'use strict';
 
-// A refusal of the flight wire as one short line (STATE-MODEL-PLAN-S3 Task 6; crc-sync src/flight/refusal.js has the
-// codes). It says what stood in the way, never what to do next. `by` is who may, `detail` the word that was not
+// A refusal of the flight or the airspace wire as one short line (crc-sync src/flight/refusal.js and src/airspace/refusal.js have the
+// codes; a change of an area can be refused with either's). It says what stood in the way, never what to do next. `by` is who may, `detail` the word that was not
 // understood; both come from the server.
 
 const MAX = 60;
 
-const who = (r) => r.by ?? (r.candidates ?? []).join(' or ');
+const who = (r) => [r.by ?? r.candidates ?? []].flat().join(' or ');
 const naming = (text) => (r) => (r.detail ? `${text}: ${r.detail}` : text);
 const always = (text) => () => text;
 
@@ -58,11 +58,21 @@ const WORDS = {
   CALLSIGN_IN_USE: always('callsign in use'),
   CODE_IN_USE: always('code in use'),
   INTERNAL_ERROR: always('server error, nothing changed'),
+  NOT_YOURS: (r) => (who(r) ? `${who(r)} may, not you` : 'not yours to change'),
+  NOT_BOOKABLE: (r) => `${r.detail ?? 'it'} is never hot or cold`,
+  ALREADY_HOT: naming('already hot'),
+  BAD_BLOCK: (r) => r.detail ?? 'not a block',
+  BAD_TIME: naming('time not possible'),
+  BAD_WORD: naming('not understood'),
+  CONFLICT: ({ conflict: c }) => (c ? `${c.block} booked ${c.start}–${c.end} ${c.callsigns.join(' ')}`.trimEnd() : 'already booked'),
+  OVER: always('that booking is over'),
+  SOT_UNAVAILABLE: always('no airspace data now, not changed'),
+  SOT_REFUSED: (r) => r.detail ?? 'refused',
   NOT_CONNECTED: always('not connected'),
   CONNECTION_LOST: always('connection lost, no answer'),
 };
 
-/** @param {{ code: string, detail?: string, by?: string, candidates?: string[] }} refusal @returns {string} at most 60 characters */
+/** @param {{ code: string, detail?: string, by?: string|string[], candidates?: string[], conflict?: object }} refusal @returns {string} at most 60 characters */
 export function refusalWords(refusal) {
   const text = (WORDS[refusal.code] ?? always('refused'))(refusal);
   return text.length > MAX ? `${text.slice(0, MAX - 1)}…` : text;
