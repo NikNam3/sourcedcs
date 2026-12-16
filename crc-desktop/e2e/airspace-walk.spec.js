@@ -51,7 +51,8 @@ async function flying(ap, name, id, at, altFt, opts = {}) {
 
 test('OPS makes a block hot, approach lets a flight in, OPS makes it cold', async ({ browser }) => {
   const [ops, ap] = [await sit(browser, ['OPS'], 'a-ops'), await sit(browser, ['AP'], 'a-ap')];
-  await flying(ap, 'VIPER11', 11, WEST_OF_MOAE, 12000);
+  const id = await flying(ap, 'VIPER11', 11, WEST_OF_MOAE, 12000);
+  const offered = () => ap.page.evaluate(async (i) => (await crc.flightWs.askWords('AP', i)).parts[0].words.map(w => w.text), id);
   await ap.refused('V11 ENT MOAE 120', 'MOAE is cold');
   await ops.type('MOAE HOT 090B180');
   await expect(row(ap, 'MOAE')).toHaveClass(/is-hot/);
@@ -68,8 +69,11 @@ test('OPS makes a block hot, approach lets a flight in, OPS makes it cold', asyn
   await ap.page.screenshot({ path: test.info().outputPath('hot-ap.png') });
   await ops.page.screenshot({ path: test.info().outputPath('hot-ops.png') });
 
+  await expect.poll(offered).toContain('X ENT MOAE');
+
   await ops.type('MOAE COLD');
   await expect(row(ap, 'MOAE')).toHaveCount(0);
+  await expect.poll(offered).not.toContain('X ENT MOAE');
   await ap.refused('V11 X ENT MOAE', 'not possible');
 });
 
