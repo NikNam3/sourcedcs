@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="./css/radio-panel.css"/>
   <link rel="stylesheet" href="./css/efsp-panel.css"/>
   <link rel="stylesheet" href="./css/strips-panel.css"/>
+  <link rel="stylesheet" href="./css/airspace.css"/>
   <link rel="stylesheet" href="./css/airspace-layer-menu.css"/>
   <link rel="stylesheet" href="./css/frequency-panel.css"/>
 </head>
@@ -172,16 +173,16 @@
 <!-- The flight strips (panels/flight/strips-panel.js builds everything in it). -->
 <div id="strips-panel" class="dock-unmounted"></div>
 
-<!-- The refusal and warning lines are the ones a frequency or conflict-suppress answer falls back to (panel/refusal.js). -->
-<div id="airspace-panel" class="dock-unmounted">
-  <div id="efsp-mutation-error"></div>
-  <div id="efsp-mutation-warning"></div>
-</div>
+<!-- The airspaces (panels/airspace/airspace-panel.js builds everything in it). -->
+<div id="airspace-panel" class="dock-unmounted"></div>
 
 <!-- FREQUENCIES (crc-sync docs/adr/0131): the station frequencies the controllers set; any Primary edits. -->
 <div id="frequency-panel" class="dock-unmounted">
   <div id="frequency-empty" class="efsp-empty">No station frequencies.</div>
   <div id="frequency-list"></div>
+  <!-- what a frequency or conflict-suppress answer falls back to (panel/refusal.js) -->
+  <div id="efsp-mutation-error"></div>
+  <div id="efsp-mutation-warning"></div>
 </div>
 
 <!-- Airport weather panel (floating, click on map airport) -->

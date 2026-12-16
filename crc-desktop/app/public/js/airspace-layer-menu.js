@@ -65,7 +65,8 @@ export function pruneOverrides(menu, theater, existingIds) {
   return m;
 }
 
-const kindOf = (area) => (area.kind === 'AREA' ? area.type : area.kind);
+/** What kind of airspace it is, as one of MENU_KINDS. */
+export const kindOf = (area) => (area.kind === 'AREA' ? area.type : area.kind);
 const hasOutline = (area) => (area.kind === 'ROUTE' ? area.legs.length >= 2 : !!area.geometry);
 
 /** @returns {'HOT'|'COLD'|null} null for one that is never either */

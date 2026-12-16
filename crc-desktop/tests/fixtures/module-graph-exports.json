@@ -17,6 +17,7 @@
    "decide",
    "defaultMenu",
    "isDefaultMenu",
+   "kindOf",
    "mountAirspaceLayerMenu",
    "overrideOf",
    "pruneOverrides",
@@ -262,6 +263,9 @@
    "showAptWeatherPanel"
   ],
   "panels/airspace/airspace-messages.js": [],
+  "panels/airspace/airspace-panel.js": [
+   "initAirspacePanel"
+  ],
   "panels/airspace/airspace-store.js": [
    "airspaceAreas",
    "airspaceRows",
@@ -272,6 +276,21 @@
   ],
   "panels/airspace/airspace-ws.js": [
    "sendAirspaceChange"
+  ],
+  "panels/airspace/book-area.js": [
+   "bookableAreas",
+   "openBookArea"
+  ],
+  "panels/airspace/field-edit.js": [
+   "editInput",
+   "editOf",
+   "fieldLabel",
+   "fieldText",
+   "keepingCaret",
+   "sameField"
+  ],
+  "panels/airspace/row-view.js": [
+   "rowElement"
   ],
   "panels/aprt-airport.js": [
    "APRT_SAVED_INPUT_IDS",

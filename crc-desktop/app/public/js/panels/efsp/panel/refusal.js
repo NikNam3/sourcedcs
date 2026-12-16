@@ -1,6 +1,6 @@
 'use strict';
 
-// The refusal and warning lines (#efsp-mutation-error, #efsp-mutation-warning, in the AIRSPACE panel's markup): where an
+// The refusal and warning lines (#efsp-mutation-error, #efsp-mutation-warning, in the FREQUENCIES panel's markup): where a
 // frequency or conflict-suppress answer no form took is shown, so a refused request is never silent. The flight and airspace
 // refusals are worded by panels/flight/refusal-words.js and shown where the controller typed.
 //
@@ -45,7 +45,7 @@ export function refusalSentence(reason, detail) {
   return detail || reason || 'Rejected';
 }
 
-// Looked up when shown, not cached: the AIRSPACE panel's markup may be mounted after this module loads.
+// Looked up when shown, not cached: the panel's markup may be mounted after this module loads.
 const _errorEl = () => document.getElementById('efsp-mutation-error');
 const _warningEl = () => document.getElementById('efsp-mutation-warning');
 
