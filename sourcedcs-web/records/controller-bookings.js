@@ -3,7 +3,6 @@
    {id, resourceType, resourceId, startTime, endTime, bookedBy: {sub, name},
    createdAt, altitude?}. The file may hold `airspace` entries of an older
    version (docs/wip/DES-SSOT-P04.md 5.5): they stay in it and are never shown. */
-const ab = require('../airspace-bookings');
 const bookingResources = require('./booking-resources');
 const { openJson } = require('./json-store');
 const { ok, done, refused } = require('./answers');
@@ -13,6 +12,9 @@ const NOT_FOUND = refused(404, 'Booking not found');
 const BAD_TIMES = refused(400, 'startTime/endTime must be valid, with endTime after startTime');
 const TAKEN = refused(409, 'Controller position already booked for an overlapping time window');
 
+const RANGE_SEPARATION_FT = 999;
+
+const overlap = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd;
 const shown = () => file.get().filter(b => b.resourceType === 'controller' || b.resourceType === 'range');
 const find = (id) => shown().find(b => b.id === id);
 
@@ -36,7 +38,7 @@ function windowOf(startTime, endTime) {
 function overlapping({ id, resourceType, resourceId, startTime, endTime }) {
   return shown().filter(b =>
     b.resourceType === resourceType && b.resourceId === resourceId && b.id !== id &&
-    ab.overlap(new Date(startTime), new Date(endTime), new Date(b.startTime), new Date(b.endTime)));
+    overlap(new Date(startTime), new Date(endTime), new Date(b.startTime), new Date(b.endTime)));
 }
 
 /* Books a controller position: one booking at a time. */
@@ -58,8 +60,8 @@ function rangeRefusal(booking, range) {
   if (!Number.isFinite(altitude) || altitude < range.minAltitude || altitude > range.maxAltitude) {
     return refused(400, 'altitude must be between ' + range.minAltitude + ' and ' + range.maxAltitude);
   }
-  const conflict = overlapping(booking).find(b => Math.abs(altitude - b.altitude) < ab.SEPARATION_FT);
-  return conflict ? refused(409, 'Range already booked at ' + conflict.altitude + 'ft in an overlapping time window — choose an altitude at least ' + ab.SEPARATION_FT + 'ft away') : null;
+  const conflict = overlapping(booking).find(b => Math.abs(altitude - b.altitude) < RANGE_SEPARATION_FT);
+  return conflict ? refused(409, 'Range already booked at ' + conflict.altitude + 'ft in an overlapping time window — choose an altitude at least ' + RANGE_SEPARATION_FT + 'ft away') : null;
 }
 
 /* Changes what is given; `altitude` is a range booking's only. */

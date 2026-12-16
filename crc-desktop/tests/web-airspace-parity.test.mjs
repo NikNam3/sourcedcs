@@ -1,4 +1,4 @@
-// The sourcedcs-web airspace admin form and booking rules are hand copies of crc-desktop's / crc-sync's.
+// The sourcedcs-web airspace page's coordinate reader is a hand copy of crc-desktop's.
 // This runs the same input tables through both so a drift fails here (ARCH-W §1.2, B11).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,8 +10,6 @@ import { parsePair, parseCoord, parsePoints } from '../app/public/js/coords.js';
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const WebCoords = require(path.join(root, 'sourcedcs-web/public/js/airspace-coords.js'));
-const bookings = require(path.join(root, 'sourcedcs-web/airspace-bookings.js'));
-const schema = require(path.join(root, 'crc-sync/src/efsp/airspace-schema.js'));
 
 const PAIRS = [
   '36.2083, 36.75', '-36.5 36.75', '36 12.5 36 45.0', '-36 12.5 -36 45.0', '36 12 30 036 45 00',
@@ -36,12 +34,4 @@ test('web and desktop read every single coordinate the same way', () => {
 test('web and desktop agree on which lines of a table are bad', () => {
   const text = PAIRS.join('\n');
   assert.deepEqual(WebCoords.parsePoints(text), parsePoints(text));
-});
-
-test('the web booking altitude rule is the schema rule', () => {
-  assert.equal(bookings.MIN_ALTITUDE_FT, schema.MIN_ALTITUDE_FT);
-  assert.equal(bookings.MAX_ALTITUDE_FT, schema.MAX_ALTITUDE_FT);
-  for (const v of [-1, 0, 1, 1500.5, 99999, 100000, 100001, 1e9, NaN, Infinity, '5', null, undefined, true]) {
-    assert.equal(bookings.isValidAltitude(v), schema.isValidAltitude(v), String(v));
-  }
 });

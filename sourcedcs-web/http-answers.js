@@ -22,9 +22,10 @@ function take(res, answer, what, { fresh = false } = {}) {
 
 const PASSED = new Set([400, 404, 409, 500]);
 
-/* A refused change. A status the user can do nothing with (unreachable, our app key) is 503. */
+/* A refused change: its text, and the record in its way when the answer names
+   one (`conflict`, a booking). A status the user can do nothing with (unreachable, our app key) is 503. */
 function refuse(res, sent, what) {
-  if (PASSED.has(sent.status)) return res.status(sent.status).json({ error: sent.detail ?? sent.error });
+  if (PASSED.has(sent.status)) return res.status(sent.status).json({ error: sent.detail ?? sent.error, conflict: sent.conflict });
   log.warn('[' + what + '] change failed: ' + sent.status + ' ' + sent.error);
   return res.status(503).json({ error: what + ' unavailable' });
 }

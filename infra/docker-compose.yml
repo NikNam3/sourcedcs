@@ -203,9 +203,7 @@ services:
       - GRADING_CHANNEL_ID=${GRADING_CHANNEL_ID}
       - CASDOOR_CLIENT_SECRET=${CASDOOR_CLIENT_SECRET}
       - RELEASE_UPLOAD_TOKEN=${RELEASE_UPLOAD_TOKEN}
-      - AIRSPACE_SERVICE_TOKEN=${AIRSPACE_SERVICE_TOKEN}
-      - SOURCEDCS_CRCSYNC_URL=http://crc-sync:3000
-      # The SOT (docs/wip/DES-SSOT-P04.md): DD1801 plans and airspace bookings are written there. Its key must match
+      # The SOT (docs/wip/DES-SSOT-P04.md): DD1801 plans, airspaces and their bookings are written there. Its key must match
       # the sot service's SOT_KEY_SOURCEDCS_WEB.
       - SOURCEDCS_SOT_URL=http://sot:3100
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
