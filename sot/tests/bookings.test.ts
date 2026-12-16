@@ -200,6 +200,19 @@ test('crc-sync ends a running booking the website made, and one that is over is 
     assert.equal((await bookings({ op: 'cancel', id: 1 }, 'admin')).status, 403);
   }));
 
+test('a booking is not moved into the past, where nobody could correct it', () =>
+  withMoa(async ({ bookings, readBookings }, book) => {
+    await book();
+    await book({ startUtc: at('11:00'), endUtc: at('13:00') });
+    const past = { startUtc: at('10:00'), endUtc: at('10:30') };
+    for (const id of [1, 2]) {
+      assert.deepEqual(await bookings({ op: 'change', id, ...past }), { status: 409, error: 'Booking is over' });
+    }
+    assert.equal((await readBookings()).find((b) => b.id === 1)?.startUtc, at('14:00'));
+    // Ending a running booking in the past is cold now, sent by a clock that is a little behind.
+    assert.equal((await bookings({ op: 'change', id: 2, startUtc: at('11:00'), endUtc: at('11:59') })).status, 200);
+  }));
+
 test('a cancelled booking is gone and its block is free', () =>
   withMoa(async ({ bookings, readBookings }, book) => {
     await book();

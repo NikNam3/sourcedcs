@@ -168,7 +168,7 @@ crc-sync may change any booking, a running one too, whoever made it **(agreed)**
 4. **No overlap:** two bookings of one area clash when both their times and their blocks overlap. A shared altitude
    counts as an overlap; a shared time does not (409).
 5. A booking that is over can no longer be changed or cancelled (409). It is history. "Over" is judged by the SOT's
-   clock.
+   clock. A change may end a running booking in the past, but not move one there whole: nobody could correct it.
 
 Cold now is `change {endUtc: now}`, allowed in the booking's first minute too. Past bookings stay in the answer. One
 missing from an OK answer was cancelled.

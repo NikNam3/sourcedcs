@@ -62,6 +62,8 @@ export function createBookingsDomain({ now }: { now: () => Date }): Domain {
       } else {
         const after = { ...booking, ...change.fields };
         await refuseWrong(tx, after, change.id, at);
+        // Only its end may go into the past (cold now); a booking moved there whole could not be corrected any more.
+        if (isOver(after, at) && after.startUtc !== booking.startUtc) throw new DomainRefusal(409, IS_OVER);
         await updateBooking(tx, after);
       }
       return { payload: { op: change.op, id: change.id } };
