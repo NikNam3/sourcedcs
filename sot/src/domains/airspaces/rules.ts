@@ -5,6 +5,7 @@ import type { Db } from '../../db/db.ts';
 import { DomainRefusal } from '../../domain-refusal.ts';
 import type { RecordOp } from '../record-ops.ts';
 import { lockTheater } from '../theaters/table.ts';
+import { bookedAreaRule } from './booked-area.ts';
 import { findSharedVolume } from './shared-volume.ts';
 import { airspacesOf, lockAirspace, type AirspaceRow } from './table.ts';
 import type { Airspace, Jurisdiction, StoredAirspace } from './validate.ts';
@@ -31,27 +32,29 @@ function controlAreaRules(area: Jurisdiction, others: readonly AirspaceRow[]): v
   if (shared !== null) refuse(`${shared.join(' and ')} share airspace`);
 }
 
-async function putRules(tx: Db, key: string, after: Airspace): Promise<void> {
+async function putRules(tx: Db, key: string, after: Airspace, now: Date): Promise<void> {
   if (!(await lockTheater(tx, after.theater, 'key share'))) refuse(`Theater ${after.theater} not found`);
   const before = await lockAirspace(tx, key, 'update');
   if (before !== null && before.kind !== after.kind) {
     const was = `${before.airspaceId} is ${before.kind === 'AREA' ? 'an' : 'a'} ${before.kind}`;
     refuse(`${was}: delete it and make a new airspace to change its kind`);
   }
+  if (before !== null) await bookedAreaRule(tx, before, after, now);
   const others = (await airspacesOf(tx, after.theater)).filter((other) => other.key !== key);
   nameRule(after, others);
   if (after.kind === 'JURISDICTION') controlAreaRules(after, others);
 }
 
-async function deleteRules(tx: Db, before: StoredAirspace): Promise<void> {
+async function deleteRules(tx: Db, before: StoredAirspace, now: Date): Promise<void> {
+  await bookedAreaRule(tx, before, null, now);
   const areas = controlAreas((await airspacesOf(tx, before.theater)).map((row) => row.record));
   const holder = areas.find((area) => area.excludes.includes(before.airspaceId));
   if (holder !== undefined) refuse(`${holder.airspaceId} excludes ${before.airspaceId}`);
 }
 
-export async function airspaceRules(tx: Db, op: RecordOp<Airspace>): Promise<void> {
-  if (op.op === 'put') return putRules(tx, op.key, op.record);
+export async function airspaceRules(tx: Db, op: RecordOp<Airspace>, now: Date): Promise<void> {
+  if (op.op === 'put') return putRules(tx, op.key, op.record, now);
   // A key that is not there is the 404 of record-ops.ts.
   const before = await lockAirspace(tx, op.key, 'update');
-  if (before !== null) await deleteRules(tx, before);
+  if (before !== null) await deleteRules(tx, before, now);
 }

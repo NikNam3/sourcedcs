@@ -48,7 +48,7 @@ export async function withAirspaces(fn: (h: Harness) => Promise<void>): Promise<
   try {
     await migrate(db);
     const clock = { now: new Date('2026-12-16T12:00:00.000Z') };
-    const domain = createAirspacesDomain();
+    const domain = createAirspacesDomain({ now: () => clock.now });
     const booked = createBookingsDomain({ now: () => clock.now });
     const airspaces = sender(db, domain, 'all', 'sourcedcs-web');
     const theaters = sender(db, createTheatersDomain(), 'all', 'admin');

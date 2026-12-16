@@ -13,14 +13,14 @@ export const ALL_ITEM = 'all';
 
 const SENDERS: ReadonlySet<string> = new Set(['sourcedcs-web', 'admin']);
 
-export function createAirspacesDomain(): Domain {
+export function createAirspacesDomain({ now }: { now: () => Date }): Domain {
   const all = createRecordItem<Airspace, StoredAirspace>({
     table: airspacesTable,
     senders: SENDERS,
     notFound: 'Airspace not found',
     exists: 'Airspace already exists',
     validateRecord: validateAirspace,
-    rules: airspaceRules,
+    rules: (tx, op) => airspaceRules(tx, op, now()),
     // An import from openAIP will fill both; until then a person made every record.
     stamp: (record) => ({ ...record, origin: { from: 'HAND', id: null }, handSet: [] }),
   });
