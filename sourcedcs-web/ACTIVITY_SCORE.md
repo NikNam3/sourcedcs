@@ -2,8 +2,8 @@
 
 A per-member 0–1 score derived from Discord voice-channel time, rewarding
 consistent engagement and penalizing both short one-off sessions and long
-gaps. Read this before touching `activity-score.js`, `activity-daily-job.js`,
-or `scripts/backfill-activity-scores.js` — the model constants are fitted
+gaps. Read this before touching `activity-score.js` or
+`activity-daily-job.js` — the model constants are fitted
 against an invariant suite (`test/activity-score.test.js`); don't adjust
 them without re-running it.
 
@@ -32,7 +32,7 @@ All constants live in the single `PARAMS` block at the top of
 The squadron's day boundary is a fixed **05:00 UTC** (no DST — the squadron
 spans timezones and a fixed offset was chosen over per-member local time to
 avoid ordering bugs for marginal gain). This lives in
-`discord-gateway.js` as `localDateKey()`, replacing what used to be a plain
+`squadron-day.js` as `localDateKey()`, replacing what used to be a plain
 UTC-midnight `utcDateKey()`. It's the single day-boundary function for the
 whole voice-activity store — the heatmap, the squadron-wide overview chart,
 and the activity score all read the same day-bucketed data now, so there's
@@ -51,7 +51,7 @@ session credited going forward uses the correct 05:00 boundary.
 `activity-score.js`'s `computeHistory()` walks every calendar day between a
 member's start day and today, treating any day missing from the voice_day
 map as a zero-minute gap day. `voice-activity.json` only ever writes entries
-for days with nonzero minutes (see `discord-gateway.js`'s `addMinutes`), so
+for days with nonzero minutes (see `voice-calls.js`'s `minutesOf`), so
 this densification is what turns "no event logged" into "counts as an
 absence" — skip it and a week of silence would produce zero score updates
 instead of a week of gap-day decay.
@@ -70,18 +70,17 @@ long active session would earn.
 
 ## Concurrent channels
 
-Not reachable with the current data model: `discord-gateway.js` tracks one
-`channel_id` per user (`lastKnownChannelId`, a `Map` keyed by user ID), so a
-member is structurally never counted in two channels at once within a
+Not reachable with the current data model: `voice-calls.js` keeps one
+start time per member, whatever the channel, so a member is structurally never counted in two channels at once within a
 guild. No union/dedup logic was added since there's nothing to dedup.
 
 ## Recompute, don't accumulate
 
 `recomputeMember()` always rebuilds a member's entire `S_raw` history from
 `voice-activity.json` from scratch — nothing is ever loaded and
-incrementally advanced. Both `activity-daily-job.js` (the once-per-day
-scheduler wired into `server.js`) and `scripts/backfill-activity-scores.js`
-(the on-demand CLI backfill) call the same recompute path. A missed tick,
+incrementally advanced, and the scores are kept in memory only.
+`activity-daily-job.js` rebuilds all of them at every start and once per
+squadron day, and one member's right after a vacation edit. A missed tick,
 a crashed process, or a changed constant can never leave a member's score
 corrupted or stale in a way a fresh run won't immediately correct.
 
@@ -91,8 +90,8 @@ corrupted or stale in a way a fresh run won't immediately correct.
 member's clock should start — silence *before* that date isn't scored,
 silence *after* it is gap-day decay. The correct value is the day the
 member became trackable (e.g. their roster-join date). This deployment
-doesn't currently persist that per member, so both the daily job and the
-backfill script call `recomputeMember` with `startDateKey = null`, which
+doesn't currently persist that per member, so the daily job calls
+`recomputeMember` with `startDateKey = null`, which
 falls back to the earliest day present in that member's voice_day map —
 i.e. their first-ever recorded voice session. This under-counts leading
 silence for anyone whose actual first day(s) of membership were inactive
@@ -136,10 +135,9 @@ behavior. The constants themselves were never touched.
 ## Running it
 
 ```bash
-npm test                                  # acceptance suite
-node scripts/backfill-activity-scores.js  # on-demand full recompute
+npm test   # acceptance suite
 ```
 
 The daily job runs automatically inside `server.js` (`activityDailyJob.init`,
 wired alongside `voiceGateway.init`) — no separate process or cron entry
-needed.
+needed. To recompute after a change of the constants, restart the website.

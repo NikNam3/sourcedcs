@@ -4,10 +4,13 @@ const log = require('../logger');
 const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
+const applications = require('../records/applications');
 const discordClient = require('../discord-client');
+const { route, take, refuse } = require('../http-answers');
 const { applyLimiter } = require('../rate-limiters');
 
 const router = express.Router();
+const WHAT = 'applications';
 
 /* Send a new application as a Discord embed to the configured channel */
 async function sendApplicationToDiscord(application) {
@@ -38,7 +41,14 @@ async function sendApplicationToDiscord(application) {
   log.debug('[apply] Application ' + application.id + ' posted to Discord channel ' + discordClient.APPLY_CHANNEL_ID);
 }
 
-router.post('/apply', applyLimiter, (req, res) => {
+/* Runs after the applicant has been answered, so a failure can only be logged. */
+async function keepUnposted(application, postError) {
+  log.error('[apply] Failed to post application to Discord:', postError.message, '— keeping it here');
+  const sent = await applications.add(application).catch(err => ({ ok: false, error: err.message }));
+  if (!sent.ok) log.error('[apply] Application ' + application.id + ' is lost:', sent.error);
+}
+
+router.post('/apply', applyLimiter, route(async (req, res) => {
   const { callsign, discordHandle, age, timezone, subSquadron, experience, modules } = req.body;
   if (!callsign || !discordHandle || !age || !timezone || !subSquadron) {
     return res.status(400).json({ error: 'Required fields are missing' });
@@ -64,16 +74,12 @@ router.post('/apply', applyLimiter, (req, res) => {
   };
 
   /* Send application to the configured Discord channel.
-     Falls back to JSON storage if APPLY_CHANNEL_ID is not set or if posting fails. */
+     It is kept here if APPLY_CHANNEL_ID is not set or if posting fails. */
   if (discordClient.APPLY_CHANNEL_ID) {
-    sendApplicationToDiscord(application).catch(err => {
-      log.error('[apply] Failed to post application to Discord:', err.message, '— falling back to JSON storage');
-      store.state.applications.push(application);
-      store.saveJSON(store.APPS_FILE, store.state.applications);
-    });
+    sendApplicationToDiscord(application).catch(err => keepUnposted(application, err));
   } else {
-    store.state.applications.push(application);
-    store.saveJSON(store.APPS_FILE, store.state.applications);
+    const sent = await applications.add(application);
+    if (!sent.ok) return refuse(res, sent, WHAT);
   }
 
   res.status(201).json({
@@ -81,11 +87,12 @@ router.post('/apply', applyLimiter, (req, res) => {
     message: 'Application received! Join our Discord to get started:',
     discord: store.DISCORD_URL,
   });
-});
+}));
 
 /* Admin: list applications */
-router.get('/applications', auth.requireAuth, auth.requireAdmin, (_req, res) => {
-  res.json(store.state.applications);
-});
+router.get('/applications', auth.requireAuth, auth.requireAdmin, route(async (_req, res) => {
+  const list = take(res, await applications.list(), WHAT);
+  if (list !== undefined) res.json(list);
+}));
 
 module.exports = router;

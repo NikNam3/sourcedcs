@@ -77,7 +77,11 @@ export function loadErrata(path: string = ERRATA_PATH): Erratum[] {
  * does not already expect (a typo must not add an expected value nobody checks).
  */
 export function applyErrata(spec: ChartSpec, errata: readonly Erratum[]): SampleProblem[] {
-  const problems = (spec.sample_problems ?? []).map((p) => ({ inputs: { ...p.inputs }, expected: { ...p.expected } }));
+  const problems: SampleProblem[] = (spec.sample_problems ?? []).map((p) => ({
+    inputs: { ...p.inputs },
+    expected: { ...p.expected },
+    ...(p.tolerance_abs === undefined ? {} : { tolerance_abs: { ...p.tolerance_abs } }),
+  }));
   for (const { affects } of errata) {
     if (affects?.spec !== spec.id) continue;
     const problem = problems[affects.sample];

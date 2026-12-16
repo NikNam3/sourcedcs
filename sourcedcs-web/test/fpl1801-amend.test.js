@@ -3,10 +3,7 @@
    the same owner rule as DELETE, the id kept. A scripted fake SOT. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const express = require('express');
-const store = require('../store');
-const sot = require('../sot');
-const { tokens } = require('./helpers-routes');
+const { boot: bootApp, tokens } = require('./helpers/boot');
 const { createFakeSot, invalidBody } = require('./helpers/fake-sot');
 
 const ASOF = '2026-12-03T12:00:00.000Z';
@@ -18,33 +15,8 @@ const okList = (plans) => () => ({ state: 'OK', value: plans, asOf: ASOF });
 const amending = { aircraftId: 'viper11', depAerodrome: 'OLKA', destAerodrome: 'OLBA', depTime: '1300' };
 
 async function boot() {
-  const saved = { saveJSON: store.saveJSON, pilotRegistry: store.state.pilotRegistry };
-  store.saveJSON = () => {};
-  store.state.pilotRegistry = {};
   const fake = createFakeSot();
-  sot.setSotForTest(fake);
-  const app = express();
-  app.use(express.json());
-  app.use('/api', require('../routes/fpl1801'));
-  const srv = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-  const base = 'http://127.0.0.1:' + srv.address().port + '/api';
-  const call = async (method, path, token, body) => {
-    const res = await fetch(base + path, {
-      method,
-      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const text = await res.text();
-    let json; try { json = JSON.parse(text); } catch { json = text; }
-    return { status: res.status, body: json };
-  };
-  const stop = () => {
-    srv.close();
-    sot.setSotForTest(undefined);
-    store.saveJSON = saved.saveJSON;
-    store.state.pilotRegistry = saved.pilotRegistry;
-  };
-  return { call, stop, fake };
+  return { ...await bootApp({ routers: ['fpl1801'], sot: fake }), fake };
 }
 
 test('PUT by the filer sends op amend with the plan id and answers the re-read plan', async () => {

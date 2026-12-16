@@ -4,9 +4,16 @@ const express = require('express');
 const store = require('../store');
 const auth = require('../auth');
 const discordClient = require('../discord-client');
+const { resolvedRole, resolvedSquadron } = require('../member-facts');
+const members = require('../records/members');
+const discordRoles = require('../records/discord-roles');
+const roleOrder = require('../records/role-order');
+const { route, take, refuse } = require('../http-answers');
 const { writeOpsLimiter } = require('../rate-limiters');
 
 const router = express.Router();
+const ROSTER = 'roster';
+const MAPPING = 'Discord role mapping';
 
 const MAX_ROLE_NAME_LEN = 100;
 const MAX_SQUADRON_ID_LEN = 16;
@@ -15,33 +22,35 @@ const MAX_ROLE_SORT_ENTRIES = 32;
 
 /* ── Roster (live from Discord, merged with persisted squadron overrides
    and active/inactive status — see /api/members for the full admin view) ── */
-router.get('/roster', async (_req, res) => {
+router.get('/roster', route(async (_req, res) => {
   await discordClient.ensureMembersFresh();
+  const list = take(res, await members.list(), ROSTER);
+  if (list === undefined) return;
   /* Only show members who are still in the guild and either auto-matched a
      Discord role mapping or were manually assigned a squadron. */
-  const visible = Object.values(store.state.members).filter(m => m.active !== false && (m.matched || !!m.squadronOverride));
+  const visible = list.filter(m => m.active !== false && (m.matched || !!m.squadronOverride));
   res.json(visible.map(function (m) {
-    return { id: m.id, callsign: m.callsign, role: discordClient.resolvedRole(m), squadron: discordClient.resolvedSquadron(m) || '' };
+    return { id: m.id, callsign: m.callsign, role: resolvedRole(m), squadron: resolvedSquadron(m) || '' };
   }));
-});
+}));
 
 /* Admin: force-refresh the roster from Discord */
-router.post('/roster/refresh', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, async (_req, res) => {
+router.post('/roster/refresh', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, route(async (_req, res) => {
   try {
     await discordClient.refreshMembers();
-    store.state.membersCacheAt = Date.now();
     res.json({ ok: true, message: 'Roster refreshed from Discord.' });
   } catch (err) {
     res.status(502).json({ error: 'Discord refresh failed: ' + err.message });
   }
-});
+}));
 
 /* ── Discord roles mapping (admin read/write) ── */
-router.get('/discord-roles', auth.requireAuth, auth.requireAdmin, (_req, res) => {
-  res.json(store.state.discordRoles);
-});
+router.get('/discord-roles', auth.requireAuth, auth.requireAdmin, route(async (_req, res) => {
+  const mapping = take(res, await discordRoles.get(), MAPPING);
+  if (mapping !== undefined) res.json(mapping);
+}));
 
-router.put('/discord-roles', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, (req, res) => {
+router.put('/discord-roles', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, route(async (req, res) => {
   const body = req.body;
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     return res.status(400).json({ error: 'Request body must be a JSON object' });
@@ -66,28 +75,30 @@ router.put('/discord-roles', writeOpsLimiter, auth.requireAuth, auth.requireAdmi
     if (hasRole) entry.role = store.sanitizeStr(mapping.role, MAX_ROLE_LABEL_LEN);
     sanitized[store.sanitizeStr(roleName, MAX_ROLE_NAME_LEN)] = entry;
   }
-  store.state.discordRoles = sanitized;
-  store.saveJSON(store.DISCORD_ROLES_FILE, store.state.discordRoles);
-  /* Bust the member cache so the new mapping takes effect immediately */
-  store.state.membersCacheAt = 0;
-  res.json(store.state.discordRoles);
-});
+  const sent = await discordRoles.replace(sanitized);
+  if (!sent.ok) return refuse(res, sent, MAPPING);
+  /* The new mapping takes effect with the next roster read. */
+  discordClient.expireMembers();
+  res.json(sent.result);
+}));
 
 /* ── Roster role sort order (public read, admin write) ──
    Ordered list of role labels, most senior first. The public roster page
    sorts pilots by matching each member's role string (case-insensitive)
    against this list; unmatched roles sort after everything listed here. */
-router.get('/role-sort-order', (_req, res) => res.json(store.state.roleSortOrder));
+router.get('/role-sort-order', route(async (_req, res) => {
+  const labels = take(res, await roleOrder.get(), 'role order');
+  if (labels !== undefined) res.json(labels);
+}));
 
-router.put('/role-sort-order', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, (req, res) => {
+router.put('/role-sort-order', writeOpsLimiter, auth.requireAuth, auth.requireAdmin, route(async (req, res) => {
   if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Expected an array of role labels' });
   if (req.body.length > MAX_ROLE_SORT_ENTRIES) return res.status(400).json({ error: 'Too many role entries' });
   const sanitized = req.body.map(r => store.sanitizeStr(r, MAX_ROLE_LABEL_LEN)).filter(r => r.length > 0);
-  store.state.roleSortOrder = sanitized;
-  try { store.saveJSON(store.ROLE_SORT_ORDER_FILE, store.state.roleSortOrder); } catch (err) {
-    return res.status(500).json({ error: 'Failed to save role sort order: ' + err.message });
-  }
-  res.json(store.state.roleSortOrder);
-});
+  const sent = await roleOrder.replace(sanitized);
+  if (sent.status === 500) sent.error = 'Failed to save role sort order: ' + sent.error;
+  if (!sent.ok) return refuse(res, sent, 'role order');
+  res.json(sent.result);
+}));
 
 module.exports = router;

@@ -2,14 +2,14 @@
 // per-operation senders, the op's sender check (op-senders.ts) come first and write nothing; then one transaction
 // takes the topic's next seq, applies the change, records its event and audit row, and trims the topic's events to
 // the last EVENTS_KEPT. A domain may refuse inside that transaction by throwing a DomainRefusal: it rolls back and
-// the sender gets its 404 or 409, unlogged. A database error propagates to the caller.
+// the sender gets its 400, 404 or 409, unlogged. A database error propagates to the caller.
 // Only after the commit is the change published to the stream hub; a failing publish is logged and the send still
 // succeeds (it is committed, and a stream that missed it sees the gap on its next change or reconnect).
 
 import type { Actor } from './auth/actor.ts';
 import { canSend } from './auth/senders.ts';
 import type { Db } from './db/db.ts';
-import { DomainRefusal } from './domain-refusal.ts';
+import { DomainRefusal, type Conflict } from './domain-refusal.ts';
 import { opRefusal } from './domains/op-senders.ts';
 import { topicOf, type ApplyOutcome, type ItemDef } from './domains/registry.ts';
 import { describeError } from './error-log.ts';
@@ -28,8 +28,7 @@ export type ChangeArgs = {
 };
 export type ChangeResult =
   | { status: 200; seq: number; result?: unknown }
-  | { status: 400 | 403; error: string; detail?: string }
-  | { status: 404 | 409; error: string };
+  | { status: 400 | 403 | 404 | 409; error: string; detail?: string; conflict?: Conflict };
 
 export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResult> {
   const topic = topicOf(args.domain, args.item);
@@ -53,8 +52,9 @@ export async function submitChange(db: Db, args: ChangeArgs): Promise<ChangeResu
     });
     return { status: 200, ...recorded };
   } catch (error) {
-    if (error instanceof DomainRefusal) return { status: error.status, error: error.error };
-    throw error;
+    if (!(error instanceof DomainRefusal)) throw error;
+    const refusal = { status: error.status, error: error.error };
+    return error.conflict === undefined ? refusal : { ...refusal, conflict: error.conflict };
   }
 }
 

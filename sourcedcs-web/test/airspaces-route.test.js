@@ -1,105 +1,79 @@
 'use strict';
-
+/* /api/airspaces: the definitions, in the SOT (docs/adr/0182). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const express = require('express');
-const crcsync = require('../crcsync-client.js');
-const airspacesRouter = require('../routes/airspaces.js');
+const { tokens, boot } = require('./helpers-routes');
+const { airspaceSot, clash, ASOF, MOAE } = require('./helpers/airspace-sot');
 
-function jwt(payload) {
-  const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  return 'h.' + b(payload) + '.s';
-}
-const MEMBER = jwt({ sub: 'u-member', name: 'Member', roles: ['member'] });
-const ADMIN = jwt({ sub: 'u-admin', name: 'Admin Name', roles: ['admin'] });
-const LEAD = jwt({ sub: 'u-lead', name: 'Lead', roles: [{ name: 'squadronlead' }] });
-
-async function withServer(client, fn) {
-  crcsync.setClient(client);
-  const app = express();
-  app.use(express.json());
-  app.use('/api', airspacesRouter);
-  const srv = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-  const base = 'http://127.0.0.1:' + srv.address().port + '/api';
-  const call = async (method, path, token, body) => {
-    const res = await fetch(base + path, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: body ? JSON.stringify(body) : undefined });
-    return { status: res.status, body: await res.json() };
-  };
-  try { await fn(call); } finally { srv.close(); crcsync.setClient(null); }
+async function withApp(fn) {
+  const h = await boot();
+  try { await fn(h, airspaceSot(h.fake)); } finally { h.stop(); }
 }
 
-test('reads need a login; any member may read the list', async () => {
-  const client = { listTheaters: async () => ({ ok: true, theaters: [{ theater: 'Syria', count: 1 }] }), listAirspaces: async (t) => ({ ok: true, theater: t, airspaces: [{ definition: { airspaceId: 'A' } }] }) };
-  await withServer(client, async (call) => {
-    assert.equal((await call('GET', '/airspaces/theaters')).status, 401);
-    const t = await call('GET', '/airspaces/theaters', MEMBER);
-    assert.deepEqual(t.body.theaters, [{ theater: 'Syria', count: 1 }]);
-    const l = await call('GET', '/airspaces?theater=Syria', MEMBER);
-    assert.equal(l.body.airspaces[0].definition.airspaceId, 'A');
-    assert.equal((await call('GET', '/airspaces', MEMBER)).status, 400);
-  });
-});
+const { origin: _o, handSet: _h, ...RECORD } = MOAE;
 
-test('mutation: members get 403, admin and squadronlead pass', async () => {
-  let calls = 0;
-  const client = { mutateAirspace: async () => { calls++; return { ok: true, status: 200, ack: { airspace: {} } }; } };
-  await withServer(client, async (call) => {
-    const body = { theater: 'Syria', airspaceId: 'A', baseDefRev: 1, op: { kind: 'DeleteAirspace' } };
-    assert.equal((await call('POST', '/airspaces/mutation', MEMBER, body)).status, 403);
-    assert.equal(calls, 0);
-    assert.equal((await call('POST', '/airspaces/mutation', ADMIN, body)).status, 200);
-    assert.equal((await call('POST', '/airspaces/mutation', LEAD, body)).status, 200);
-  });
-});
+test('any member reads the theaters and the airspaces, nobody without a login', () => withApp(async (h) => {
+  assert.equal((await h.call('GET', '/airspaces')).status, 401);
+  const r = await h.call('GET', '/airspaces', tokens.member);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { theaters: ['Caucasus', 'Syria'], airspaces: [{ key: 'Syria/MOAE', record: MOAE, version: 3 }] });
+  assert.equal(r.headers.get('x-sot-as-of'), null);
+}));
 
-test('mutation: actor is taken from the token, a body actor is ignored; the ack passes through', async () => {
-  let seen;
-  const ack = { reason: 'STALE_REV', conflicts: [{ field: 'name', base: 'A', theirs: 'B' }], detail: 'x' };
-  const client = { mutateAirspace: async (theater, msg, actor) => { seen = { theater, msg, actor }; return { ok: true, status: 409, ack }; } };
-  await withServer(client, async (call) => {
-    const r = await call('POST', '/airspaces/mutation', ADMIN, { theater: 'Syria', clientMutationId: 'cm1', airspaceId: 'A', baseDefRev: 1, op: { kind: 'EditAirspace', patch: { name: 'Z' } }, actor: { sub: 'evil', name: 'Evil' } });
-    assert.equal(r.status, 409);
-    assert.deepEqual(r.body, ack);
-    assert.deepEqual(seen.actor, { sub: 'u-admin', name: 'Admin Name' });
-    assert.equal(seen.theater, 'Syria');
-    assert.equal(seen.msg.clientMutationId, 'cm1');
-    assert.equal(seen.msg.op.kind, 'EditAirspace');
-    assert.equal(seen.msg.baseDefRev, 1, 'the base revision rides beside op, where crc-sync reads it');
-  });
-});
+test('an admin or a squadron lead creates, changes and deletes one, as themselves', () => withApp(async (h) => {
+  const west = { ...RECORD, airspaceId: 'MOAW', name: 'MOA West' };
+  const made = await h.call('POST', '/airspaces', tokens.admin, { record: west });
+  assert.equal(made.status, 201);
+  assert.deepEqual(made.body, { key: 'Syria/MOAW', version: 1 });
+  const changed = await h.call('PUT', '/airspaces/Syria/MOAE', tokens.lead, { record: RECORD, version: 3 });
+  assert.equal(changed.status, 200);
+  assert.deepEqual(changed.body, { key: 'Syria/MOAE', version: 4 });
+  assert.equal((await h.call('DELETE', '/airspaces/Syria/MOAE', tokens.admin, { version: 4 })).status, 200);
+  assert.deepEqual(h.fake.sends.map(s => s.body), [
+    { op: 'put', key: 'Syria/MOAW', record: west, expect: 'absent' },
+    { op: 'put', key: 'Syria/MOAE', record: RECORD, expect: { version: 3 } },
+    { op: 'delete', key: 'Syria/MOAE', expect: { version: 4 } },
+  ]);
+  assert.deepEqual(h.fake.sends[0].actor, { sub: 'u-admin', name: 'Admin Name' });
+  assert.ok(h.fake.sends.every(s => s.domain === 'airspaces' && s.item === 'all'));
+}));
 
-test('mutation: a non-integer baseDefRev is 400', async () => {
-  await withServer({ mutateAirspace: async () => ({ ok: true, status: 200, ack: {} }) }, async (call) => {
-    assert.equal((await call('POST', '/airspaces/mutation', ADMIN, { theater: 'S', airspaceId: 'A', baseDefRev: '1', op: { kind: 'DeleteAirspace' } })).status, 400);
-  });
-});
+test('a member changes nothing', () => withApp(async (h) => {
+  for (const [method, path] of [['POST', '/airspaces'], ['PUT', '/airspaces/Syria/MOAE'], ['DELETE', '/airspaces/Syria/MOAE']]) {
+    assert.equal((await h.call(method, path, tokens.member, { record: RECORD, version: 3 })).status, 403, method);
+  }
+  assert.equal(h.fake.sends.length, 0);
+}));
 
-test('mutation: a missing clientMutationId is generated; bad input is 400', async () => {
-  let id;
-  const client = { mutateAirspace: async (_t, msg) => { id = msg.clientMutationId; return { ok: true, status: 200, ack: {} }; } };
-  await withServer(client, async (call) => {
-    assert.equal((await call('POST', '/airspaces/mutation', ADMIN, { theater: 'S', op: { kind: 'CreateAirspace', definition: {} } })).status, 200);
-    assert.match(id, /^web-/);
-    assert.equal((await call('POST', '/airspaces/mutation', ADMIN, { op: { kind: 'x' } })).status, 400);
-    assert.equal((await call('POST', '/airspaces/mutation', ADMIN, { theater: 'S' })).status, 400);
-  });
-});
+test('a change without the version it was made on is 400, and so is one without a record', () => withApp(async (h) => {
+  for (const version of [undefined, 0, '3', 1.5]) {
+    assert.equal((await h.call('PUT', '/airspaces/Syria/MOAE', tokens.admin, { record: RECORD, version })).status, 400);
+    assert.equal((await h.call('DELETE', '/airspaces/Syria/MOAE', tokens.admin, { version })).status, 400);
+  }
+  assert.equal((await h.call('POST', '/airspaces', tokens.admin, {})).status, 400);
+  assert.equal((await h.call('PUT', '/airspaces/Syria/MOAE', tokens.admin, { record: [], version: 3 })).status, 400);
+  assert.equal(h.fake.sends.length, 0);
+}));
 
-test('503 "crc-sync unreachable" when crc-sync is down, on reads and writes', async () => {
-  const down = { ok: false, reason: 'crc-sync unreachable: ECONNREFUSED' };
-  const client = { listTheaters: async () => down, listAirspaces: async () => down, mutateAirspace: async () => down };
-  await withServer(client, async (call) => {
-    for (const r of [await call('GET', '/airspaces/theaters', MEMBER), await call('GET', '/airspaces?theater=S', MEMBER),
-      await call('POST', '/airspaces/mutation', ADMIN, { theater: 'S', op: { kind: 'DeleteAirspace' } })]) {
-      assert.equal(r.status, 503);
-      assert.equal(r.body.error, 'crc-sync unreachable');
-    }
-  });
-});
+test('a refusal reaches the page with the booking in the way', () => withApp(async (h, ctl) => {
+  ctl.refuse = { ...clash, error: 'A booking is running' };
+  const r = await h.call('PUT', '/airspaces/Syria/MOAE', tokens.admin, { record: RECORD, version: 3 });
+  assert.equal(r.status, 409);
+  assert.deepEqual(r.body, { error: 'A booking is running', conflict: clash.conflict });
+  ctl.refuse = { ok: false, status: 400, error: 'invalid body', detail: 'name must be 1 to 40 characters' };
+  const bad = await h.call('POST', '/airspaces', tokens.admin, { record: RECORD });
+  assert.deepEqual([bad.status, bad.body], [400, { error: 'name must be 1 to 40 characters' }]);
+}));
 
-test('an upstream 5xx ack is not relayed as such', async () => {
-  const client = { mutateAirspace: async () => ({ ok: true, status: 500, ack: { error: 'x' } }) };
-  await withServer(client, async (call) => {
-    assert.equal((await call('POST', '/airspaces/mutation', ADMIN, { theater: 'S', op: { kind: 'DeleteAirspace' } })).status, 502);
-  });
-});
+test('with the SOT away the list is old and marked, and no change is made', () => withApp(async (h) => {
+  await h.call('GET', '/airspaces', tokens.member);
+  h.fake.setDown(true);
+  const old = await h.call('GET', '/airspaces', tokens.member);
+  assert.equal(old.status, 200);
+  assert.equal(old.headers.get('x-sot-as-of'), ASOF);
+  const put = await h.call('PUT', '/airspaces/Syria/MOAE', tokens.admin, { record: RECORD, version: 3 });
+  assert.deepEqual([put.status, put.body], [503, { error: 'airspaces unavailable' }]);
+  h.req('sot').setSotForTest(null);
+  assert.equal((await h.call('GET', '/airspaces', tokens.member)).status, 503);
+  assert.equal((await h.call('POST', '/airspaces', tokens.admin, { record: RECORD })).status, 503);
+}));

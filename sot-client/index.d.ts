@@ -10,9 +10,10 @@ export type Actor = { sub: string | null; name: string | null };
 
 // result: what the domain hands back to the sender (a new record's id), only when it gives one. A refusal (403, 404,
 // 409) is ok false with the SOT's error. detail: the field message of a 400, when the SOT gave one.
+// conflict: the record in the way (a booking), when the SOT named one.
 export type SendResult =
   | { ok: true; seq: number; result?: unknown }
-  | { ok: false; status: number; error: string; detail?: string };
+  | { ok: false; status: number; error: string; detail?: string; conflict?: Record<string, unknown> };
 
 export type Change = { topic: string; seq: number; payload: unknown };
 

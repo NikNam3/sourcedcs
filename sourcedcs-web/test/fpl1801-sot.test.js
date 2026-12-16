@@ -3,10 +3,7 @@
    routes send and read through sot-client, here a scripted fake SOT. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const express = require('express');
-const store = require('../store');
-const sot = require('../sot');
-const { tokens } = require('./helpers-routes');
+const { boot: bootApp, tokens } = require('./helpers/boot');
 const { createFakeSot, invalidBody } = require('./helpers/fake-sot');
 
 const ASOF = '2026-11-30T12:34:00.000Z';
@@ -17,33 +14,8 @@ const plan = (id, sub, aircraftId) => ({
 const okList = (plans) => () => ({ state: 'OK', value: plans, asOf: ASOF });
 
 async function boot() {
-  const saved = { saveJSON: store.saveJSON, pilotRegistry: store.state.pilotRegistry };
-  store.saveJSON = () => {};
-  store.state.pilotRegistry = {};
   const fake = createFakeSot();
-  sot.setSotForTest(fake);
-  const app = express();
-  app.use(express.json());
-  app.use('/api', require('../routes/fpl1801'));
-  const srv = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-  const base = 'http://127.0.0.1:' + srv.address().port + '/api';
-  const call = async (method, path, token, body) => {
-    const res = await fetch(base + path, {
-      method,
-      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const text = await res.text();
-    let json; try { json = JSON.parse(text); } catch { json = text; }
-    return { status: res.status, body: json };
-  };
-  const stop = () => {
-    srv.close();
-    sot.setSotForTest(undefined);
-    store.saveJSON = saved.saveJSON;
-    store.state.pilotRegistry = saved.pilotRegistry;
-  };
-  return { call, stop, fake };
+  return { ...await bootApp({ routers: ['fpl1801'], sot: fake }), fake };
 }
 
 const filing = { aircraftId: 'viper11', depAerodrome: 'OLKA', destAerodrome: 'OLBA', fplMessage: '(FPL-VIPER11)' };
@@ -124,9 +96,9 @@ test('GET: NONE is 503; an admin sees every plan, a member only their own', asyn
 });
 
 test('no SOT configured: POST and GET are 503', async () => {
-  const { call, stop } = await boot();
+  const { call, stop, req } = await boot();
   try {
-    sot.setSotForTest(null);
+    req('sot').setSotForTest(null);
     assert.equal((await call('POST', '/fpl1801', tokens.member, filing)).status, 503);
     assert.equal((await call('GET', '/fpl1801', tokens.member)).status, 503);
   } finally { stop(); }

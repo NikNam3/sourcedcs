@@ -15,9 +15,8 @@
 var currentToken   = getToken();
 var bkResources    = { ranges: [], controllers: [], notifyChannelId: '' };
 var bkBookings     = [];
-var bkTheaters     = [];     /* registry theaters (from crc-sync, through /api/airspaces/theaters) */
-var bkAirspaces    = {};     /* theater -> [{ definition, defRev, state }] */
-var bkRegistryDown = false;
+var bkAirspaces    = null;   /* GET /api/airspaces: [{key, record, version}]; null: no answer yet */
+var bkEditing      = null;   /* the airspace booking the form is changing */
 var bkAirspaceSot  = { state: 'OK', asOf: null };   /* GET /api/bookings: the SOT's answer for airspace bookings */
 var bkAdminOpen    = false;
 var bkShowPast     = false;
@@ -102,51 +101,33 @@ function bkAuthHeaders(withJson) {
   return h;
 }
 
+function bkGet(url) {
+  return fetch(url, { headers: bkAuthHeaders() }).then(function(r) { return r.json().then(function(j) { return { ok: r.ok, body: j }; }); });
+}
+
 function bkLoadAll() {
-  Promise.all([
-    fetch('/api/booking-resources', { headers: bkAuthHeaders() }).then(function(r) { return r.json(); }),
-    fetch('/api/bookings',          { headers: bkAuthHeaders() }).then(function(r) { return r.json(); }),
-  ]).then(function(results) {
-    bkResources = results[0] || { ranges: [], controllers: [], notifyChannelId: '' };
-    var list = results[1] || {};
-    bkBookings  = Array.isArray(list.bookings) ? list.bookings : [];
-    bkAirspaceSot = list.airspace || { state: 'UNAVAILABLE', asOf: null };
+  return Promise.all([bkGet('/api/booking-resources'), bkGet('/api/bookings'), bkGet('/api/airspaces')]).then(function(results) {
+    if (results[0].ok) bkResources = results[0].body;
+    if (results[1].ok) {
+      bkBookings    = results[1].body.bookings;
+      bkAirspaceSot = results[1].body.airspace;
+    }
+    if (results[2].ok) bkAirspaces = results[2].body.airspaces;
     bkRenderAll();
-    bkLoadRegistry();
   }).catch(function() {});
 }
 
 function bkRenderAll() {
-  bkPopulateResourceSelect();
+  bkOnFormTypeChange();
   bkRenderStatusBar();
   bkRenderBoard();
   if (bkAdminOpen) bkRenderAdminPanel();
 }
 
-/* Airspace definitions live in crc-sync; a failure here must not stop controller bookings. */
-function bkLoadRegistry() {
-  fetch('/api/airspaces/theaters', { headers: bkAuthHeaders() }).then(function(r) {
-    return r.json().then(function(j) { return { ok: r.ok, body: j }; });
-  }).then(function(res) {
-    if (!res.ok) { bkRegistryDown = true; bkRenderAll(); return; }
-    bkRegistryDown = false;
-    bkTheaters = (res.body.theaters || []).map(function(t) { return t.theater; });
-    return Promise.all(bkTheaters.map(function(t) {
-      return fetch('/api/airspaces?theater=' + encodeURIComponent(t), { headers: bkAuthHeaders() })
-        .then(function(r) { return r.json(); })
-        .then(function(j) { bkAirspaces[t] = j.airspaces || []; })
-        .catch(function() { bkAirspaces[t] = bkAirspaces[t] || []; });
-    })).then(bkRenderAll);
-  }).catch(function() { bkRegistryDown = true; bkRenderAll(); });
-}
-
 function bkAirspaceDef(ref) {
-  var list = bkAirspaces[ref.theater] || [];
-  for (var i = 0; i < list.length; i++) if (list[i].definition.airspaceId === ref.airspaceId) return list[i].definition;
-  return null;
+  var row = (bkAirspaces || []).filter(function(a) { return a.key === BookingAirspace.keyOf(ref); })[0];
+  return row ? row.record : null;
 }
-function bkRefKey(ref) { return ref.theater + '/' + ref.airspaceId; }
-function bkBandText(d) { return (d.altLowerFt == null ? 'SFC' : d.altLowerFt) + '&ndash;' + (d.altUpperFt == null ? 'UNL' : d.altUpperFt) + 'ft'; }
 
 function bkOnShowPastToggle() {
   bkShowPast = document.getElementById('bkShowPastToggle').checked;
@@ -190,7 +171,7 @@ function bkRenderAdminPanel() {
     '<div class="bk-admin-body">' +
       '<div class="bk-admin-sub-label">AIRSPACES</div>' +
       '<div style="margin-top:4px"><a class="btn btn-ghost" style="font-size:9px;padding:6px 16px" href="/airspace-admin.html">MANAGE AIRSPACES</a></div>' +
-      (rangeItems ? '<div class="bk-admin-sub-label">LEGACY RANGES (MIGRATE THEM ON THE AIRSPACE PAGE)</div>' + rangeItems : '') +
+      (rangeItems ? '<div class="bk-admin-sub-label">LEGACY RANGES</div>' + rangeItems : '') +
       '<div class="bk-admin-sub-label">CONTROLLER POSITIONS</div>' +
       ctrlItems +
       '<div style="margin-top:8px"><button class="btn btn-ghost" style="font-size:9px;padding:6px 16px" onclick="bkOpenCtrlModal()">+ ADD CONTROLLER POSITION</button></div>' +
@@ -346,121 +327,139 @@ function bkSaveNotifyChannel() {
 }
 
 /* ════════════════════════════════════════════════════════════
-   NEW BOOKING FORM
+   BOOKING FORM: a new booking, or (bkEditing) a change of one
 ════════════════════════════════════════════════════════════ */
-function bkPopulateResourceSelect() {
-  bkOnFormTypeChange();
+function bkEl(id) { return document.getElementById(id); }
+
+/* Fills a select, keeping what was chosen when it is still there; else its first option. */
+function bkFillSelect(id, options, whenNone) {
+  var sel = bkEl(id), chosen = sel.value;
+  sel.innerHTML = options.map(function(o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') ||
+    '<option value="">' + whenNone + '</option>';
+  if (options.some(function(o) { return o[0] === chosen; })) sel.value = chosen;
 }
 
+/* With an empty first option: when the chosen one goes away, no other may take its place unseen. */
+function bkChoice(options) { return options.length ? [['', '—']].concat(options) : options; }
+
+function bkBookable() { return BookingAirspace.bookable(bkAirspaces || []).map(function(a) { return a.record; }); }
+function bkNoAirspaces() { return bkAirspaces ? '— none —' : 'UNAVAILABLE'; }
+
 function bkOnFormTypeChange() {
-  var type = document.getElementById('bkFormType').value;
-  var sel  = document.getElementById('bkFormResource');
-  var isAirspace = type === 'airspace';
-  document.getElementById('bkFormTheaterGroup').style.display = isAirspace ? '' : 'none';
-  document.getElementById('bkFormAltitudeRow').style.display = isAirspace ? '' : 'none';
-  if (isAirspace) {
-    var tsel = document.getElementById('bkFormTheater');
-    var cur = tsel.value;
-    tsel.innerHTML = bkTheaters.map(function(t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('') ||
-      '<option value="">' + (bkRegistryDown ? 'crc-sync unreachable' : '— none —') + '</option>';
-    if (cur && bkTheaters.indexOf(cur) !== -1) tsel.value = cur;
-    bkOnFormTheaterChange();
+  var isAirspace = bkEl('bkFormType').value === 'airspace';
+  bkEl('bkFormTheaterGroup').style.display = isAirspace ? '' : 'none';
+  bkEl('bkFormAirspaceRow').style.display  = isAirspace ? '' : 'none';
+  if (!isAirspace) {
+    bkFillSelect('bkFormResource', bkChoice(bkResources.controllers.map(function(r) { return [r.id, r.name + ' (' + r.frequency + ')']; })), '— none configured —');
     return;
   }
-  sel.innerHTML = bkResources.controllers.map(function(r) {
-    return '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (' + esc(r.frequency) + ')</option>';
-  }).join('') || '<option value="">— none configured —</option>';
-  bkOnFormResourceChange();
+  var theaters = bkBookable().map(function(d) { return d.theater; }).filter(function(t, i, all) { return all.indexOf(t) === i; });
+  bkFillSelect('bkFormTheater', theaters.map(function(t) { return [t, t]; }), bkNoAirspaces());
+  bkOnFormTheaterChange();
 }
 
 function bkOnFormTheaterChange() {
-  var theater = document.getElementById('bkFormTheater').value;
-  var sel = document.getElementById('bkFormResource');
-  var prev = sel.value;
-  var list = bkAirspaces[theater] || [];
-  sel.innerHTML = list.map(function(e) {
-    var d = e.definition;
-    return '<option value="' + esc(d.airspaceId) + '">' + esc(d.name) + ' (' + esc(d.airspaceId) + ')</option>';
-  }).join('') || '<option value="">' + (bkRegistryDown ? 'crc-sync unreachable: airspaces cannot be booked right now' : '— none in this theater —') + '</option>';
-  if (prev) sel.value = prev;
+  var theater = bkEl('bkFormTheater').value;
+  var areas = bkBookable().filter(function(d) { return d.theater === theater; });
+  bkFillSelect('bkFormResource', bkChoice(areas.map(function(d) { return [d.airspaceId, d.name + ' (' + d.airspaceId + ')']; })), bkNoAirspaces());
   bkOnFormResourceChange();
 }
 
+/* The area's own limits, which an empty floor and ceiling stand for. */
 function bkOnFormResourceChange() {
-  var type = document.getElementById('bkFormType').value;
-  if (type !== 'airspace') return;
-  var def  = bkAirspaceDef({ theater: document.getElementById('bkFormTheater').value, airspaceId: document.getElementById('bkFormResource').value });
-  var hint = document.getElementById('bkFormAltitudeHint');
-  hint.innerHTML = def
-    ? 'Within ' + bkBandText(def) + ' (indicated feet), and at least 999ft from any other overlapping booking on this airspace.'
-    : 'Must be at least 999ft from any other overlapping booking on this airspace.';
+  var area = bkEl('bkFormType').value === 'airspace' ? bkAirspaceDef({ theater: bkEl('bkFormTheater').value, airspaceId: bkEl('bkFormResource').value }) : null;
+  bkEl('bkFormFloor').placeholder   = area ? AirspaceLimits.formatLimit(area.floor, 'SFC') : '';
+  bkEl('bkFormCeiling').placeholder = area ? AirspaceLimits.formatLimit(area.ceiling, 'UNL') : '';
 }
 
-/* Composes an ISO 8601 UTC timestamp from a date input value (YYYY-MM-DD)
-   and a 4-digit Zulu time (ZZZZ, e.g. "1900"). Returns null if the time
-   isn't a valid 4-digit HHMM. */
-function bkComposeISO(dateVal, timeVal) {
-  if (!dateVal) return null;
-  var t = String(timeVal || '').trim();
-  if (!/^\d{4}$/.test(t)) return null;
-  var hh = t.slice(0, 2), mm = t.slice(2, 4);
-  if (Number(hh) > 23 || Number(mm) > 59) return null;
-  return dateVal + 'T' + hh + ':' + mm + ':00Z';
+/* The form's inputs by the names bookings-airspace.js gives them. */
+var BK_FORM = { theater: 'bkFormTheater', airspaceId: 'bkFormResource', startDate: 'bkFormStartDate', startTime: 'bkFormStartTime',
+  endDate: 'bkFormEndDate', endTime: 'bkFormEndTime', floor: 'bkFormFloor', ceiling: 'bkFormCeiling', callsigns: 'bkFormCallsigns' };
+
+function bkReadForm() {
+  var form = {};
+  Object.keys(BK_FORM).forEach(function(k) { form[k] = bkEl(BK_FORM[k]).value; });
+  return form;
+}
+
+function bkControllerBooking(form) {
+  var start = BookingAirspace.composeIso(form.startDate, form.startTime), end = BookingAirspace.composeIso(form.endDate, form.endTime);
+  if (!form.airspaceId) return { error: 'Select a resource.' };
+  if (!start || !end) return { error: 'START and END need a date and a 4-digit Zulu time.' };
+  return { body: { resourceType: 'controller', resourceId: form.airspaceId, startTime: start, endTime: end } };
+}
+
+function bkFormMessage(error, success) {
+  bkEl('bkFormError').textContent = error || '';
+  bkEl('bkFormError').style.display = error ? '' : 'none';
+  bkEl('bkFormSuccess').textContent = success || '';
+  bkEl('bkFormSuccess').style.display = success ? '' : 'none';
 }
 
 function bkSubmitBooking() {
-  var errEl = document.getElementById('bkFormError');
-  var okEl  = document.getElementById('bkFormSuccess');
-  var btn   = document.getElementById('bkFormSubmitBtn');
-  errEl.style.display = 'none';
-  okEl.style.display  = 'none';
+  bkFormMessage();
+  var form = bkReadForm(), editing = bkEditing;
+  var read = bkEl('bkFormType').value === 'airspace' ? BookingAirspace.fromForm(form) : bkControllerBooking(form);
+  if (read.error) { bkFormMessage(read.error); return; }
+  if (!editing) { bkSendForm('POST', '/api/bookings', read.body, 'Booked.'); return; }
+  var changes = BookingAirspace.changesOf(editing, read.body);
+  if (!Object.keys(changes).length) { bkStopEdit(); return; }
+  bkSendForm('PUT', '/api/bookings/' + encodeURIComponent(editing.id), changes, 'Changed.');
+}
 
-  var type       = document.getElementById('bkFormType').value;
-  var resourceId = document.getElementById('bkFormResource').value;
-
-  if (!resourceId) { errEl.textContent = 'Select a resource.'; errEl.style.display = ''; return; }
-
-  var startISO = bkComposeISO(document.getElementById('bkFormStartDate').value, document.getElementById('bkFormStartTime').value);
-  var endISO   = bkComposeISO(document.getElementById('bkFormEndDate').value,   document.getElementById('bkFormEndTime').value);
-  if (!startISO || !endISO) {
-    errEl.textContent = 'Enter a date and a 4-digit Zulu time (ZZZZ, e.g. 1900) for both start and end.';
-    errEl.style.display = '';
-    return;
-  }
-
-  var data = {
-    resourceType: type,
-    startTime:    startISO,
-    endTime:      endISO,
-  };
-  if (type === 'airspace') data.airspaceRef = { theater: document.getElementById('bkFormTheater').value, airspaceId: resourceId };
-  else data.resourceId = resourceId;
-  if (type === 'airspace') {
-    var altEl = document.getElementById('bkFormAltitude');
-    if (!altEl.value) { errEl.textContent = 'Deconfliction altitude is required.'; errEl.style.display = ''; return; }
-    data.altitude = Number(altEl.value);
-  }
-
-  btn.disabled    = true;
-  btn.textContent = 'BOOKING...';
-
-  fetch('/api/bookings', { method: 'POST', headers: bkAuthHeaders(true), body: JSON.stringify(data) })
+/* What was typed stays until the booking is accepted. */
+function bkSendForm(method, url, body, done) {
+  var btn = bkEl('bkFormSubmitBtn'), editing = bkEditing;
+  btn.disabled = true;
+  fetch(url, { method: method, headers: bkAuthHeaders(true), body: JSON.stringify(body) })
     .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, body: j }; }); })
     .then(function(res) {
-      btn.disabled    = false;
-      btn.textContent = 'BOOK';
-      if (!res.ok) { errEl.textContent = res.body.error || 'Booking failed.'; errEl.style.display = ''; return; }
-      okEl.textContent = 'Booking confirmed.';
-      okEl.style.display = '';
-      document.getElementById('bkFormAltitude').value = '';
+      btn.disabled = false;
+      if (!res.ok) { bkFormMessage(bkRefusalText(res.body, editing ? editing.airspaceRef : body.airspaceRef)); return; }
+      if (editing) bkStopEdit(); else bkClearAirspaceFields();
+      bkFormMessage('', done);
       bkLoadAll();
     })
-    .catch(function() {
-      btn.disabled    = false;
-      btn.textContent = 'BOOK';
-      errEl.textContent = 'Network error — please try again.';
-      errEl.style.display = '';
-    });
+    .catch(function() { btn.disabled = false; bkFormMessage('Network error'); });
+}
+
+function bkRefusalText(answer, ref) {
+  return answer.error + (answer.conflict ? ': ' + BookingConflict.formatBooking(answer.conflict, ref ? bkAirspaceDef(ref) : null) : '');
+}
+
+function bkClearAirspaceFields() {
+  ['bkFormFloor', 'bkFormCeiling', 'bkFormCallsigns'].forEach(function(id) { bkEl(id).value = ''; });
+}
+
+function bkEditBooking(id) {
+  var booking = bkBookings.filter(function(b) { return b.id === id; })[0];
+  if (!booking) return;
+  bkSetEditing(booking);
+  bkEl('bkFormType').value = 'airspace';
+  bkOnFormTypeChange();
+  var form = BookingAirspace.toForm(booking);
+  bkEl('bkFormTheater').value = form.theater;
+  bkOnFormTheaterChange();
+  Object.keys(BK_FORM).forEach(function(k) { bkEl(BK_FORM[k]).value = form[k]; });
+  bkOnFormResourceChange();
+  bkEl('bkFormLabel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function bkStopEdit() {
+  bkSetEditing(null);
+  bkClearAirspaceFields();
+  ['bkFormStartTime', 'bkFormEndTime'].forEach(function(id) { bkEl(id).value = ''; });
+  bkPrefillDates();
+}
+
+/* A booking's area never changes, so its selects are off while it is edited. */
+function bkSetEditing(booking) {
+  bkEditing = booking;
+  bkFormMessage();
+  ['bkFormType', 'bkFormTheater', 'bkFormResource'].forEach(function(id) { bkEl(id).disabled = !!booking; });
+  bkEl('bkFormLabel').textContent = booking ? 'EDIT BOOKING ' + booking.id : 'NEW BOOKING';
+  bkEl('bkFormSubmitBtn').textContent = booking ? 'SAVE' : 'BOOK';
+  bkEl('bkFormStopEditBtn').style.display = booking ? '' : 'none';
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -563,25 +562,8 @@ function bkFmtWindow(startIso, endIso) {
    BOARD
 ════════════════════════════════════════════════════════════ */
 function bkRenderBoard() {
-  /* Airspace cards: every registry airspace plus any airspace that has bookings (so a board
-     still shows them while crc-sync is down or after an airspace was deleted). */
-  var cards = {};
-  bkTheaters.forEach(function(t) {
-    (bkAirspaces[t] || []).forEach(function(e) {
-      var d = e.definition;
-      cards[t + '/' + d.airspaceId] = { id: t + '/' + d.airspaceId, theater: t, name: d.name, frequency: d.workingFrequencyMhz != null ? String(d.workingFrequencyMhz) : '', band: bkBandText(d) };
-    });
-  });
-  bkBookings.forEach(function(b) {
-    if (b.resourceType !== 'airspace' || !b.airspaceRef) return;
-    var k = bkRefKey(b.airspaceRef);
-    if (!cards[k]) cards[k] = { id: k, theater: b.airspaceRef.theater, name: b.airspaceRef.airspaceId, frequency: '', band: '' };
-  });
-  var list = Object.keys(cards).sort().map(function(k) { return cards[k]; });
   document.getElementById('bkSotNotice').innerHTML = bkSotNoticeHtml();
-  document.getElementById('bkRegistryNotice').innerHTML = bkRegistryDown
-    ? '<div class="bk-empty">crc-sync unreachable: airspace limits cannot be checked, so airspaces cannot be booked right now. Controller position bookings still work.</div>' : '';
-  bkRenderResourceList('bkAirspacesBoard', list, 'airspace');
+  bkRenderResourceList('bkAirspacesBoard', BookingAirspace.cards(bkAirspaces || [], bkBookings), 'airspace');
   document.getElementById('bkLegacyWrap').style.display = bkResources.ranges.length ? '' : 'none';
   if (bkResources.ranges.length) bkRenderResourceList('bkRangesBoard', bkResources.ranges, 'range');
   bkRenderResourceList('bkControllersBoard', bkResources.controllers, 'controller');
@@ -589,15 +571,27 @@ function bkRenderBoard() {
 
 /* OLD: the last answer the SOT gave; UNAVAILABLE: none at all. */
 function bkSotNoticeHtml() {
-  if (bkAirspaceSot.state === 'OLD') {
-    var t = bkAirspaceSot.asOf ? new Date(bkAirspaceSot.asOf) : null;
-    var hhmm = t && !isNaN(t.getTime()) ? t.toISOString().slice(11, 16) + 'Z' : 'an unknown time';
-    return '<div class="bk-empty">Airspace bookings as of ' + esc(hhmm) + ', source of truth unreachable.</div>';
-  }
-  if (bkAirspaceSot.state === 'UNAVAILABLE') {
-    return '<div class="bk-empty">Airspace bookings unavailable: the source of truth cannot be reached. Controller position bookings still work.</div>';
-  }
-  return '';
+  var text = bkAirspaceSot.state === 'OLD' ? 'Airspace bookings OLD, as of ' + bkFmtZ(bkAirspaceSot.asOf)
+    : bkAirspaceSot.state === 'UNAVAILABLE' ? 'Airspace bookings unavailable' : '';
+  return text ? '<div class="bk-empty">' + esc(text) + '</div>' : '';
+}
+
+/* Who booked it and, for an airspace, its block and callsigns. */
+function bkMetaHtml(b, type, resource) {
+  var parts = [esc(b.bookedBy.name || '—')];
+  var block = type === 'airspace' ? AirspaceLimits.formatBookedBlock(b, resource.area) : type === 'range' ? b.altitude + 'ft' : '';
+  if (block) parts.push('<span class="bk-booking-alt">' + esc(block) + '</span>');
+  if (type === 'airspace' && b.callsigns.length) parts.push(esc(b.callsigns.join(', ')));
+  return parts.join(' &middot; ');
+}
+
+/* An airspace booking that is over stays as it was. */
+function bkRowButtonsHtml(b, type, state) {
+  var id = esc(String(b.id));
+  if (type === 'airspace' && state === 'past') return '';
+  return '<div class="bk-list-item-actions">' +
+    (type === 'airspace' ? '<button class="bk-link-btn" onclick="bkEditBooking(\'' + id + '\')">EDIT</button>' : '') +
+    '<button class="bk-link-btn bk-link-btn--danger" onclick="bkCancelBooking(\'' + id + '\')">CANCEL</button></div>';
 }
 
 function bkRenderResourceList(elId, resources, type) {
@@ -614,7 +608,7 @@ function bkRenderResourceList(elId, resources, type) {
   el.innerHTML = resources.map(function(resource) {
     var allBookings = bkBookings.filter(function(b) {
       if (b.resourceType !== type) return false;
-      return type === 'airspace' ? (b.airspaceRef && bkRefKey(b.airspaceRef) === resource.id) : b.resourceId === resource.id;
+      return type === 'airspace' ? BookingAirspace.keyOf(b.airspaceRef) === resource.id : b.resourceId === resource.id;
     });
 
     var liveCount  = 0;
@@ -636,7 +630,7 @@ function bkRenderResourceList(elId, resources, type) {
     chip += '<span class="bk-badge">' + todayCount + ' today</span>';
 
     var badges = chip;
-    if (type === 'airspace') badges += '<span class="bk-badge">' + esc(resource.theater) + '</span>' + (resource.band ? '<span class="bk-badge">' + resource.band + '</span>' : '');
+    if (type === 'airspace') badges += '<span class="bk-badge">' + esc(resource.theater) + '</span>' + (resource.band ? '<span class="bk-badge">' + esc(resource.band) + '</span>' : '');
     if (resource.frequency) badges += '<span class="bk-badge">' + esc(resource.frequency) + '</span>';
     if (type === 'range') badges += '<span class="bk-badge">' + resource.minAltitude + '&ndash;' + resource.maxAltitude + 'ft</span>';
 
@@ -646,15 +640,15 @@ function bkRenderResourceList(elId, resources, type) {
     var rows = visible.map(function(b) {
       var state     = bkBookingState(b);
       var isOwner   = user && b.bookedBy && user.sub === b.bookedBy.sub;
-      var canCancel = isOwner || isAdmin;
+      var canChange = isOwner || isAdmin;
       return '<div class="bk-booking-row bk-booking-row--' + state + '">' +
         '<div>' +
           '<div class="bk-booking-window">' + bkFmtWindow(b.startTime, b.endTime) +
             ' <span class="bk-status-badge bk-status-badge--' + state + '">' + bkRelativeLabel(b, state) + '</span>' +
           '</div>' +
-          '<div class="bk-booking-meta">' + esc(b.bookedBy.name || '—') + (type !== 'controller' ? ' &middot; <span class="bk-booking-alt">' + b.altitude + 'ft</span>' : '') + '</div>' +
+          '<div class="bk-booking-meta">' + bkMetaHtml(b, type, resource) + '</div>' +
         '</div>' +
-        (canCancel ? '<button class="bk-link-btn bk-link-btn--danger" onclick="bkCancelBooking(\'' + esc(String(b.id)) + '\')">CANCEL</button>' : '') +
+        (canChange ? bkRowButtonsHtml(b, type, state) : '') +
       '</div>';
     }).join('') || '<div class="bk-booking-empty">No bookings yet.</div>';
 
@@ -672,7 +666,11 @@ function bkCancelBooking(id) {
   if (!confirm('Cancel this booking?')) return;
   fetch('/api/bookings/' + encodeURIComponent(id), { method: 'DELETE', headers: bkAuthHeaders() })
     .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, body: j }; }); })
-    .then(function(res) { if (!res.ok) { alert(res.body.error || 'Cancel failed.'); return; } bkLoadAll(); })
+    .then(function(res) {
+      if (!res.ok) { alert(res.body.error || 'Cancel failed.'); return; }
+      if (bkEditing && bkEditing.id === id) bkStopEdit();
+      bkLoadAll();
+    })
     .catch(function() { alert('Network error — please try again.'); });
 }
 

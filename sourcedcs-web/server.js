@@ -28,57 +28,22 @@ const GRADING_CHANNEL_ID = discordClient.GRADING_CHANNEL_ID;
    the Discord Gateway when bot credentials are configured; otherwise the
    store still loads (serving whatever history already exists) but no live
    connection is opened. See discord-gateway.js. */
-voiceGateway.init({ dataDir: store.DATA_DIR, token: DISCORD_BOT_TOKEN, guildId: DISCORD_GUILD_ID });
+voiceGateway.init({ token: DISCORD_BOT_TOKEN, guildId: DISCORD_GUILD_ID });
 
 /* Flush any in-progress voice calls before the process exits — without this,
    every routine deploy (SIGTERM) would silently drop up to one checkpoint
    interval of in-progress call time, not just crashes. */
-function gracefulShutdown() {
-  try { voiceGateway.flushAndSave(); }
+async function gracefulShutdown() {
+  try { await voiceGateway.flushAndSave(); }
   catch (err) { log.error('[shutdown] voice-activity flush failed:', err.message); }
   process.exit(0);
 }
 process.on('SIGTERM', gracefulShutdown);
 process.on('SIGINT', gracefulShutdown);
 
-/* Per-member activity score (see ACTIVITY_SCORE.md) — recomputed once per
-   squadron-wide day from voice-activity.json, cached in memory for the API
-   routes below. */
-activityDailyJob.init({
-  dataDir: store.DATA_DIR,
-  memberIds: () => Object.keys(store.state.members),
-  getMemberDays: (id) => voiceGateway.getMemberDays(id),
-  getMemberVacations: (id) => store.state.members[id] && store.state.members[id].vacations,
-  localDateKey: voiceGateway.localDateKey,
-});
-
-/* One-shot migration: fold the legacy sub-keyed squadron overrides (from the
-   old skills-admin per-pilot override UI) into the new Discord-id-keyed
-   members store. Only runs if members.json hasn't been populated yet, so it
-   never re-runs once the new store exists. */
-if (Object.keys(store.state.members).length === 0) {
-  const legacyOverrides = store.loadJSON(store.PILOT_SQ_OVERRIDES_FILE, {});
-  if (legacyOverrides && Object.keys(legacyOverrides).length) {
-    (async () => {
-      try {
-        await discordClient.refreshMembers();
-        store.state.membersCacheAt = Date.now();
-        let migrated = 0;
-        for (const [sub, sqId] of Object.entries(legacyOverrides)) {
-          const pilot = store.state.pilotRegistry[sub];
-          const entry = pilot ? discordClient.findRosterEntry(pilot) : null;
-          if (entry && !entry.squadronOverride) { entry.squadronOverride = String(sqId); migrated++; }
-        }
-        if (migrated) {
-          store.saveJSON(store.MEMBERS_FILE, store.state.members);
-          log.info('[members] Migrated ' + migrated + ' legacy squadron override(s) from pilot-squadron-overrides.json');
-        }
-      } catch (err) {
-        log.error('[members] Startup migration failed:', err.message);
-      }
-    })();
-  }
-}
+/* Per-member activity score (see ACTIVITY_SCORE.md): rebuilt now and once per
+   squadron day, kept in memory. */
+activityDailyJob.init();
 
 /* ─── Rate limiting ─────────────────────────────────────── */
 app.use(rateLimiters.limiter);
@@ -193,7 +158,7 @@ api.post('/auth/token', rateLimiters.authLimiter, async (req, res) => {
       log.warn('[auth] Casdoor response missing access_token:', JSON.stringify(tokenData).slice(0, 200));
       return res.status(502).json({ error: 'No access token returned by auth server' });
     }
-    auth.registerPilot(auth.decodeJWT(accessToken));
+    await auth.registerPilot(auth.decodeJWT(accessToken));
     res.json({ access_token: accessToken });
   } catch (err) {
     log.error('[auth] Token exchange failed:', err.message);

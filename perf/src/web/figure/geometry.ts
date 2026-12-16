@@ -35,11 +35,13 @@ export interface Run {
 /** Guideline paths are sampled at this many points from the baseline to the target, both included. */
 export const GUIDELINE_SAMPLES = 20;
 
-type ChartPanel = Exclude<Panel, { type: 'table' }>;
+/** A panel drawn as a chart: not a table or a grid, which print numbers. */
+type ChartPanel = Exclude<Panel, { type: 'table' | 'grid' }>;
 
 function panelOf(fig: FigureFile, id: string): ChartPanel {
   const p = fig.panels.find((q) => q.id === id);
-  if (p === undefined || p.type === 'table') throw new Error(`${fig.id} has no chart panel "${id}"`);
+  if (p === undefined || p.type === 'table' || p.type === 'grid')
+    throw new Error(`${fig.id} has no chart panel "${id}"`);
   return p;
 }
 
@@ -82,14 +84,16 @@ export function toPx(fig: FigureFile, panelId: string, x: number, y: number): Px
   return pxOf(fig, [pageOf(onX, x), pageOf(onY, y)]);
 }
 
-type Kind = PathMark['kind'];
+/** The kinds drawn as a path; a grid mark is not drawn until plan 3's figure view. */
+type Kind = Exclude<PathMark['kind'], 'grid'>;
+type ChartMark = Extract<PathMark, { kind: Kind }>;
 type MarkOf<K extends Kind> = Extract<PathMark, { kind: K }>;
 type PanelOf<K extends Kind> = Extract<ChartPanel, { type: K }>;
 
 /** A mark with its panel, of the same kind. */
 type Paired = { [K in Kind]: { readonly kind: K; readonly p: PanelOf<K>; readonly m: MarkOf<K> } }[Kind];
 
-function paired(fig: FigureFile, m: PathMark): Paired {
+function paired(fig: FigureFile, m: ChartMark): Paired {
   const p = panelOf(fig, m.panel);
   if (m.kind === 'curve_family' && p.type === 'curve_family') return { kind: m.kind, p, m };
   if (m.kind === 'single_curve' && p.type === 'single_curve') return { kind: m.kind, p, m };
@@ -227,6 +231,7 @@ export function markRuns(fig: FigureFile, marks: readonly PathMark[], stopped = 
 
   for (const m of marks) {
     if (m.figure !== fig.id) throw new Error(`a mark of ${m.figure} placed on ${fig.id}`);
+    if (m.kind === 'grid') continue;
     const x = paired(fig, m);
     const placed = placeMark(fig, x);
     const entry = entryOf(x);

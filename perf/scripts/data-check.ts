@@ -70,6 +70,15 @@ function isAscending(values: readonly number[]): boolean {
   return values.every((value, i) => i === 0 || value >= (values[i - 1] ?? value));
 }
 
+function isStrictlyAscending(values: readonly number[]): boolean {
+  return values.every((value, i) => i === 0 || value > (values[i - 1] ?? value));
+}
+
+/** Names that occur more than once, each once. */
+function repeated(names: readonly string[]): string[] {
+  return [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+}
+
 const inputs = (points: readonly Pt[]): number[] => points.map((point) => point[0]);
 
 /** The Data contract's rules the schema cannot express, for one panel. */
@@ -130,8 +139,7 @@ function panelProblems(panel: Panel): string[] {
       break;
     case 'table': {
       if (panel.rows.length === 0) problems.push(`${name} has no rows`);
-      const names = panel.columns.map((column) => column.name);
-      for (const column of new Set(names.filter((n, i) => names.indexOf(n) !== i))) {
+      for (const column of repeated(panel.columns.map((c) => c.name))) {
         problems.push(`${name} has column "${column}" more than once`);
       }
       panel.rows.forEach((row, i) => {
@@ -143,11 +151,27 @@ function panelProblems(panel: Panel): string[] {
       });
       break;
     }
+    case 'grid': {
+      // The reader enumerates corners over the keys by index: a key read by name twice, out of order, or a cell count
+      // other than the keys' product would read the wrong cell without an error.
+      for (const key of repeated(panel.keys.map((k) => k.name)))
+        problems.push(`${name} has key "${key}" more than once`);
+      for (const key of panel.keys) {
+        if (!isStrictlyAscending(key.values)) problems.push(`${name} key "${key.name}" is not strictly ascending`);
+      }
+      const lengths = panel.keys.map((key) => key.values.length);
+      const size = lengths.reduce((product, length) => product * length, 1);
+      if (panel.cells.length !== size) {
+        const shape = lengths.length === 0 ? '1 (no keys)' : `${lengths.join(' x ')} keys`;
+        problems.push(`${name} has ${String(panel.cells.length)} cells for ${shape}`);
+      }
+      break;
+    }
   }
   return problems;
 }
 
-/** Every named quantity of a panel: its input, output, param, scale ends and table columns. */
+/** Every named quantity of a panel: its input, output, param, scale ends, table columns and grid keys and value. */
 export function panelQuantities(panel: Panel): Quantity[] {
   switch (panel.type) {
     case 'curve_family':
@@ -160,6 +184,8 @@ export function panelQuantities(panel: Panel): Quantity[] {
       return [panel.from, panel.to];
     case 'table':
       return panel.columns;
+    case 'grid':
+      return [...panel.keys.map(({ name, unit }) => ({ name, unit })), panel.value];
   }
 }
 

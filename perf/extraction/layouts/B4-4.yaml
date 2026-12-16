@@ -1,0 +1,29 @@
+# Figure B4-4, Diversion Decision (divert sheets 1-2, loiter sheets 3-4): one block per altitude, three per sheet,
+# each a table of the seven fuel-on-board rows (ruling Q11 of docs/wip/TOLD-STEP2-P1.md). Coordinates are PDF points,
+# from the page's filled-rectangle rules and words (docs/wip/TOLD-STEP2-P1-EVIDENCE.md "B4-4").
+#
+# The columns are the same on all four sheets: fuel on board, the remain-at-altitude range or time, the arrow Mach
+# sub-column (one Mach per block, printed on the 800 lb row; no rule of its own), ALT/MACH, the optimum range or
+# time, the descent distance and the descent fuel. Block 1 sits at the same y on every sheet; blocks 2 and 3 sit at
+# one y on sheets 2 and 4 and at their own y on sheet 1 and on sheet 3. `text_clip` is the block's heading line
+# ("IF YOU ARE AT 5000 FEET"), which the spec's `text` names.
+block1: &block
+  rules: filled
+  columns:
+    - {name: fuel, x: [53.8, 116.9]}
+    - {name: remain, x: [116.9, 175.0]}
+    - {name: arrow, x: [175.0, 220.6], ruled: false}
+    - {name: alt, x: [220.6, 295.3]}
+    - {name: optimum, x: [295.3, 399.0]}
+    - {name: descent, x: [399.0, 473.8]}
+    - {name: descent_fuel, x: [473.8, 558.5]}
+  rows:
+    - {name: fob, count: 7}
+  row_band: [231.3, 304.8]
+  text_clip: [53.8, 168.4, 300.0, 180.4]
+sh1_block2: {<<: *block, row_band: [383.0, 456.5], text_clip: [53.8, 320.2, 300.0, 332.2]}
+sh1_block3: {<<: *block, row_band: [539.3, 612.8], text_clip: [53.8, 476.5, 300.0, 488.5]}
+sh3_block2: {<<: *block, row_band: [381.0, 454.6], text_clip: [53.8, 318.2, 300.0, 330.2]}
+sh3_block3: {<<: *block, row_band: [535.3, 608.8], text_clip: [53.8, 472.5, 300.0, 484.5]}
+sh24_block2: {<<: *block, row_band: [387.6, 461.1], text_clip: [53.8, 324.7, 300.0, 336.7]}
+sh24_block3: {<<: *block, row_band: [543.9, 617.4], text_clip: [53.8, 481.0, 300.0, 493.0]}

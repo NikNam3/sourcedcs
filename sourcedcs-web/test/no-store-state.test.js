@@ -1,0 +1,25 @@
+'use strict';
+/* The website's records are read and changed through records/ only
+   (docs/wip/DES-SSOT-P06.md section 4, step 0). */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const SKIP = new Set(['node_modules', 'public', 'test', 'records', 'data', 'json-file.js']);
+const FORBIDDEN = /store\.state|saveJSON|_FILE\b|records\/json-store/;
+
+function sources(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (SKIP.has(entry.name)) return [];
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return sources(full);
+    return entry.name.endsWith('.js') ? [path.relative(ROOT, full)] : [];
+  });
+}
+
+test('no file outside records/ touches the stored data directly', () => {
+  const found = sources(ROOT).filter(f => FORBIDDEN.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  assert.deepEqual(found, []);
+});

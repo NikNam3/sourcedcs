@@ -11,6 +11,18 @@ Start here when you pick up the single-source-of-truth work. Read:
 
 ## State
 
+- **Phase 5 step 3 (airspace) is BUILT on branch `ssot-p05-airspace`** (2026-12-16; ADR 0182, design
+  `docs/wip/DES-SSOT-P05-AIRSPACE.md`, plan `docs/wip/SSOT-PLAN-P05-AIRSPACE.md`), not merged and not pushed. It is the SOT,
+  the website and the import. The CRC half is built on `sm-s3`, which merges this branch; until then crc-sync here shows the
+  new bookings without their block and keeps its own areas. No Playwright spec was run on this branch. Both ship in v2.6.0, never one alone.
+  - The import was rehearsed on 2026-12-16 with a copy of production's Board: `airspaces.all 3` (`INCIRLIK-CTR`,
+    `ADANA-MTMA` with its ceiling as FL280, and the shipped Center area as `ANKARA-FIR`); `CVN-72-CCA` is left out, and `--resume` changed nothing.
+    Production has no bookable area (MOA, RESTRICTED, WARNING, ATCAA): the booking page offers none until one is made.
+  - The codes are the published names (human, 2026-12-16), suggested by `--list` itself. The Center area is still the
+    hand-drawn one over the whole Syria map, not the real Ankara FIR; the openAIP round replaces it.
+  - Phase 6's branches also change `record-ops.ts`, `changes.ts` and `sot-client`; this branch took over their version
+    of `expect: {version}`, so whichever merges second keeps one copy.
+
 - **Deployed 2026-12-02: phases 0-5 step 2 are on `origin/main` and in prod, released as `crc-desktop-v2.4.0`**
   (release notes `aa8a0abc`). The push order below was followed step by step. The `sot` package was already
   public. Import: `theaters.all 14`, `airfields.all 794`, `weapons.codes 47`, `weapons.dcs-names 44`, `weapons.all
@@ -31,7 +43,7 @@ Start here when you pick up the single-source-of-truth work. Read:
 - **Phase 5 is three steps** (human), each with its own short design and plan:
   1. theaters, airfields, weapons and units (built);
   2. frequencies (built);
-  3. airspace definitions (next).
+  3. airspace definitions (built, see above).
 - **Phase 5 step 2 in short** (ADR 0171):
   - one SOT domain, `frequencies.all`: the published station frequencies (airfields, ships, the Center, the SFA pool,
     `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`), keyed `<owner>/<service>`, one value each, no default and no RESET
@@ -167,7 +179,9 @@ Start here when you pick up the single-source-of-truth work. Read:
 - **Step 3, airspace definitions**, with its own short design. crc-sync and the web send changes; the live state
   (ACTIVE/COLD, transits, entries) stays in crc-sync's Board. The web's registry call (`AIRSPACE_SERVICE_TOKEN`,
   `SOURCEDCS_CRCSYNC_URL`) goes, the last app-to-app call.
-- Phase 6 (D14, identity inside sourcedcs-web) is independent and can run any time.
+- **Phase 6, the website's data** (`docs/wip/DES-SSOT-P06.md`) runs beside it. Step 0 (the data modules in
+  `sourcedcs-web/records/`) is built on branch `ssot-p06`; before its deploy, compare it with the running version on a
+  copy of prod's `data/*.json` (`sourcedcs-web/scripts/compare-versions.js`). Next is step 1, identity.
 - **Tactical frequencies** (a mission's comm plan) get their own design when the human asks (deferred in step 2).
 - **ADR numbering continues at 0172.**
 

@@ -225,3 +225,61 @@ test('senders defaults to admin and takes a list', () =>
     assert.equal((await send(db, def, put, [], ACTOR, 'sourcedcs-web')).status, 200);
     assert.equal((await send(db, def, put, [], ACTOR, 'crc-sync')).status, 403);
   }));
+
+const versionedTable = createRecordTable('sot_test', 'versioned', { versioned: true });
+
+async function withVersioned(fn: (db: Db, def: ItemDef) => Promise<void>): Promise<void> {
+  await withDb(async (db) => {
+    await db.query(
+      'create table sot_test.versioned (key text primary key, record jsonb not null, version int not null default 1)',
+    );
+    await fn(db, createRecordItem({ ...SPEC, table: versionedTable }));
+  });
+}
+
+test('versions count up from 1, in the result and in the read', () =>
+  withVersioned(async (db, def) => {
+    const put = (n: number, expect?: unknown) =>
+      send(db, def, { op: 'put', key: 'a', record: { n }, ...(expect === undefined ? {} : { expect }) });
+    assert.deepEqual(await put(1, 'absent'), { status: 200, seq: 1, result: { version: 1 } });
+    assert.deepEqual(await put(2, { version: 1 }), { status: 200, seq: 2, result: { version: 2 } });
+    assert.deepEqual(await put(3), { status: 200, seq: 3, result: { version: 3 } });
+    const answer = await def.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(answer.value, [{ key: 'a', record: { n: 3 }, version: 3 }]);
+  }));
+
+test('a put or delete with an older version is 409, of a missing key 404, and changes nothing', () =>
+  withVersioned(async (db, def) => {
+    await send(db, def, { op: 'put', key: 'a', record: { n: 1 } });
+    await send(db, def, { op: 'put', key: 'a', record: { n: 2 } });
+    const old = { version: 1 };
+    const stale = { status: 409, error: 'Changed meanwhile' };
+    assert.deepEqual(await send(db, def, { op: 'put', key: 'a', record: { n: 9 }, expect: old }), stale);
+    assert.deepEqual(await send(db, def, { op: 'delete', key: 'a', expect: old }), stale);
+    const missing = { status: 404, error: 'Thing not found' };
+    assert.deepEqual(await send(db, def, { op: 'put', key: 'b', record: { n: 9 }, expect: old }), missing);
+    const answer = await def.read(db);
+    assert.ok(answer.state === 'OK');
+    assert.deepEqual(answer.value, [{ key: 'a', record: { n: 2 }, version: 2 }]);
+    assert.equal((await send(db, def, { op: 'delete', key: 'a', expect: { version: 2 } })).status, 200);
+  }));
+
+test('a version that is no positive integer is 400, and so is any version on an unversioned item', () =>
+  withVersioned(async (db, def) => {
+    for (const version of [0, 1.5, '1', null]) {
+      for (const op of ['put', 'delete']) {
+        const reply = await send(db, def, { op, key: 'a', record: { n: 1 }, expect: { version } });
+        assert.deepEqual(reply, {
+          status: 400,
+          error: 'invalid body',
+          detail: 'expect.version must be a positive integer',
+        });
+      }
+    }
+    const plain = createRecordItem(SPEC);
+    for (const op of ['put', 'delete']) {
+      const reply = await send(db, plain, { op, key: 'a', record: { n: 1 }, expect: { version: 1 } });
+      assert.equal(reply.status, 400, op);
+    }
+  }));

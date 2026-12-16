@@ -3,6 +3,7 @@
 // it (offsets.ts).
 
 import { theaterDeleteRule } from '../airfields/rules.ts';
+import { theaterAirspacesRule } from '../airspaces/theater-rule.ts';
 import type { Db } from '../../db/db.ts';
 import { createRecordItem, type RecordOp } from '../record-ops.ts';
 import type { Domain } from '../registry.ts';
@@ -12,9 +13,12 @@ import { type Theater, validateTheater } from './validate.ts';
 export const THEATERS_DOMAIN = 'theaters';
 export const ALL_ITEM = 'all';
 
-// The cross-record rules, run in the change transaction: a theater that an airfield names cannot be deleted.
+// The cross-record rules, run in the change transaction: a theater that an airfield or an
+// airspace names cannot be deleted.
 async function theaterRules(tx: Db, op: RecordOp<Theater>): Promise<void> {
-  if (op.op === 'delete') await theaterDeleteRule(tx, op.key);
+  if (op.op !== 'delete') return;
+  await theaterDeleteRule(tx, op.key);
+  await theaterAirspacesRule(tx, op.key);
 }
 
 export function createTheatersDomain(): Domain {

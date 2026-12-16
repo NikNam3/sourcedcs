@@ -1,0 +1,25 @@
+# Figure B3-5 sheet 2 (MAX AB climb, distance and time), read by hand off the 300 dpi render of page index 317.
+# Path: initial GW -> altitude line (or, with to_ceiling, the dashed combat ceiling line of the drag index) ->
+# down to the drag index line of the output's panel -> across to the air temperature baseline -> along the AIR
+# TEMP INC (dashed) or DEC (solid) guide lines to the deviation -> output. One output per checkpoint, so each has
+# one tolerance. A to_ceiling case carries the ceiling altitude read off the dashed line (estimated: the
+# 50,000 ft line stops near GW 32,000); the runner ignores it.
+# tolerance = one minor grid division of that output's axis on this sheet: distance 2 nm, time 0.5 min.
+- inputs: {gross_weight_lb: 44000, altitude_ft: 35000, drag_index: 0, temp_dev_c: 20}
+  expected: {distance_nm: 16.3}
+  tolerance: 2
+  source: hand
+  read_by: step 2 plan 1 task 2 reviewer
+  date: 2026-12-06
+- inputs: {gross_weight_lb: 24000, altitude_ft: 45000, drag_index: 400, temp_dev_c: -20}
+  expected: {time_min: 2.51}
+  tolerance: 0.5
+  source: hand
+  read_by: step 2 plan 1 task 2 reviewer
+  date: 2026-12-06
+- inputs: {gross_weight_lb: 36000, altitude_ft: 46500, drag_index: 100, temp_dev_c: -10, to_ceiling: true}
+  expected: {distance_nm: 37.3}
+  tolerance: 2
+  source: hand
+  read_by: step 2 plan 1 task 2 reviewer
+  date: 2026-12-06

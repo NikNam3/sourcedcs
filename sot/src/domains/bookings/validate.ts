@@ -1,92 +1,122 @@
-// The airspace item's body checks (DES-SSOT-P04 §5.1). The rules are sourcedcs-web's routes/bookings.js POST and
-// PUT ones: an airspaceRef of two non-empty strings of at most 64, a whole altitude of 0 to 100000 ft, valid times
-// with the end after the start. Times are kept as ISO strings. The SOT sets id and createdAt in apply, so a body's
-// values for them are ignored.
+// The body checks of bookings.airspace (DES-SSOT-P05-AIRSPACE §5.2): the form of each field. What needs the area, the
+// other bookings or the clock is checked in the change transaction, on the whole booking (domain.ts). Times become ISO
+// strings and callsigns upper case; a limit stays as it was typed, null meaning the area's own.
 
-export const MIN_ALTITUDE_FT = 0;
-export const MAX_ALTITUDE_FT = 100000;
-const MAX_REF_LENGTH = 64;
+import { checkLimit, type Band, type Unit } from '../limits.ts';
 
 export type AirspaceRef = { theater: string; airspaceId: string };
-export type Slot = { startUtc: string; endUtc: string; altitudeFt: number };
+export type Slot = Band & { startUtc: string; endUtc: string; callsigns: string[] };
 export type NewBooking = Slot & { airspaceRef: AirspaceRef; bookedBy: { sub: string; name: string } };
 
 export type BookingChange =
-  { op: 'book'; booking: NewBooking } | ({ op: 'move'; id: number } & Slot) | { op: 'cancel'; id: number };
+  | { op: 'book'; booking: NewBooking }
+  | { op: 'change'; id: number; fields: Partial<Slot> }
+  | { op: 'cancel'; id: number };
 
 type Checked<T> = { ok: true; value: T } | { ok: false; detail: string };
+type Fields = Record<string, unknown>;
 
-function isObject(value: unknown): value is Record<string, unknown> {
+const MAX_REF_LENGTH = 64;
+const MAX_CALLSIGNS = 32;
+const CALLSIGN = /^[A-Z0-9 ]{2,16}$/;
+const UNITS: readonly Unit[] = ['MSL', 'FL'];
+const SLOT_FIELDS = ['startUtc', 'endUtc', 'floor', 'ceiling', 'callsigns'] as const;
+
+function fail(detail: string): { ok: false; detail: string } {
+  return { ok: false, detail };
+}
+
+function isObject(value: unknown): value is Fields {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function refString(value: unknown): value is string {
+function unknownField(of: Fields, known: readonly string[]): string | undefined {
+  return Object.keys(of).find((name) => !known.includes(name));
+}
+
+function isRefText(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && value.length <= MAX_REF_LENGTH;
 }
 
-function isId(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+function checkTime(value: unknown, what: string): Checked<string> {
+  const date = typeof value === 'string' ? new Date(value) : null;
+  if (date === null || Number.isNaN(date.getTime())) return fail(`${what} must be a time`);
+  return { ok: true, value: date.toISOString() };
 }
 
-function isAltitude(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= MIN_ALTITUDE_FT && value <= MAX_ALTITUDE_FT;
+function checkCallsigns(value: unknown): Checked<string[]> {
+  const bad = fail(`callsigns must be at most ${String(MAX_CALLSIGNS)} names of 2 to 16 letters, digits and spaces`);
+  if (!Array.isArray(value) || !value.every((name) => typeof name === 'string')) return bad;
+  const names = [...new Set(value.map((name) => name.trim().replace(/\s+/g, ' ').toUpperCase()))];
+  return names.length <= MAX_CALLSIGNS && names.every((name) => CALLSIGN.test(name)) ? { ok: true, value: names } : bad;
 }
 
-function time(value: unknown): Date | null {
-  if (typeof value !== 'string') return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+const CHECKS = {
+  startUtc: (value: unknown) => checkTime(value, 'startUtc'),
+  endUtc: (value: unknown) => checkTime(value, 'endUtc'),
+  floor: (value: unknown) => checkLimit(value, 'floor', UNITS),
+  ceiling: (value: unknown) => checkLimit(value, 'ceiling', UNITS),
+  callsigns: checkCallsigns,
+};
+
+/** The slot fields the body gives, checked; one it leaves out is left out. */
+function checkGiven(of: Fields): Checked<Partial<Slot>> {
+  const given: Fields = {};
+  for (const name of SLOT_FIELDS) {
+    if (of[name] === undefined) continue;
+    const checked = CHECKS[name](of[name]);
+    if (!checked.ok) return checked;
+    given[name] = checked.value;
+  }
+  return { ok: true, value: given };
 }
 
-function checkSlot(b: Record<string, unknown>): Checked<Slot> {
-  const start = time(b.startUtc);
-  const end = time(b.endUtc);
-  if (start === null || end === null || end <= start) {
-    return { ok: false, detail: 'startUtc/endUtc must be valid, with endUtc after startUtc' };
+function checkBooking(b: Fields): Checked<NewBooking> {
+  const extra = unknownField(b, ['airspaceRef', 'bookedBy', ...SLOT_FIELDS]);
+  if (extra !== undefined) return fail(`booking has an unknown field ${extra}`);
+  const { airspaceRef: ref, bookedBy: by } = b;
+  if (!isObject(ref) || !isRefText(ref['theater']) || !isRefText(ref['airspaceId'])) {
+    return fail('airspaceRef { theater, airspaceId } is required');
   }
-  if (!isAltitude(b.altitudeFt)) {
-    return {
-      ok: false,
-      detail: `altitudeFt must be a whole number of feet between ${String(MIN_ALTITUDE_FT)} and ${String(MAX_ALTITUDE_FT)}`,
-    };
+  if (!isObject(by) || typeof by['sub'] !== 'string' || typeof by['name'] !== 'string') {
+    return fail('bookedBy must be { sub, name }');
   }
-  return { ok: true, value: { startUtc: start.toISOString(), endUtc: end.toISOString(), altitudeFt: b.altitudeFt } };
-}
-
-function checkBooking(b: Record<string, unknown>): Checked<NewBooking> {
-  const ref = b.airspaceRef;
-  if (!isObject(ref) || !refString(ref.theater) || !refString(ref.airspaceId)) {
-    return { ok: false, detail: 'airspaceRef { theater, airspaceId } is required' };
-  }
-  const slot = checkSlot(b);
-  if (!slot.ok) return slot;
-  const by = b.bookedBy;
-  if (!isObject(by) || typeof by.sub !== 'string' || typeof by.name !== 'string') {
-    return { ok: false, detail: 'booking.bookedBy must be { sub: string, name: string }' };
-  }
+  const given = checkGiven(b);
+  if (!given.ok) return given;
+  const { startUtc, endUtc, floor = null, ceiling = null, callsigns = [] } = given.value;
+  if (startUtc === undefined || endUtc === undefined) return fail('startUtc and endUtc are required');
   return {
     ok: true,
     value: {
-      airspaceRef: { theater: ref.theater, airspaceId: ref.airspaceId },
-      ...slot.value,
-      bookedBy: { sub: by.sub, name: by.name },
+      airspaceRef: { theater: ref['theater'], airspaceId: ref['airspaceId'] },
+      startUtc,
+      endUtc,
+      floor,
+      ceiling,
+      callsigns,
+      bookedBy: { sub: by['sub'], name: by['name'] },
     },
   };
 }
 
+function checkChange(body: Fields, id: number): Checked<BookingChange> {
+  const extra = unknownField(body, ['op', 'id', ...SLOT_FIELDS]);
+  if (extra !== undefined) return fail(`a change has no field ${extra}`);
+  const given = checkGiven(body);
+  if (!given.ok) return given;
+  if (Object.keys(given.value).length === 0) return fail(`a change needs one of ${SLOT_FIELDS.join(', ')}`);
+  return { ok: true, value: { op: 'change', id, fields: given.value } };
+}
+
 export function validateBookingChange(body: unknown): Checked<BookingChange> {
-  if (!isObject(body)) return { ok: false, detail: 'body must be an object' };
-  if (body.op === 'book') {
-    if (!isObject(body.booking)) return { ok: false, detail: 'booking must be an object' };
-    const checked = checkBooking(body.booking);
-    return checked.ok ? { ok: true, value: { op: 'book', booking: checked.value } } : checked;
+  if (!isObject(body)) return fail('body must be an object');
+  const { op, id } = body;
+  if (op === 'book') {
+    if (!isObject(body['booking'])) return fail('booking must be an object');
+    const checked = checkBooking(body['booking']);
+    return checked.ok ? { ok: true, value: { op, booking: checked.value } } : checked;
   }
-  if (body.op === 'move' || body.op === 'cancel') {
-    const { id } = body;
-    if (!isId(id)) return { ok: false, detail: 'id must be a positive integer' };
-    if (body.op === 'cancel') return { ok: true, value: { op: 'cancel', id } };
-    const slot = checkSlot(body);
-    return slot.ok ? { ok: true, value: { op: 'move', id, ...slot.value } } : slot;
-  }
-  return { ok: false, detail: "op must be 'book', 'move' or 'cancel'" };
+  if (op !== 'change' && op !== 'cancel') return fail("op must be 'book', 'change' or 'cancel'");
+  if (typeof id !== 'number' || !Number.isInteger(id) || id < 1) return fail('id must be a positive integer');
+  return op === 'cancel' ? { ok: true, value: { op, id } } : checkChange(body, id);
 }

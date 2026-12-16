@@ -278,7 +278,7 @@ the released 8, so **one crc-desktop release covers phases 3 and 4**.
 
 - **Nothing to add to `infra/.env`.** Compose gives `main-website` `SOURCEDCS_SOT_URL=http://sot:3100` and
   `SOT_KEY_SOURCEDCS_WEB` (already set on the server). `FLIGHT_PLAN_SERVICE_TOKEN` is no longer read by anything; the
-  human may delete it from `infra/.env`. `AIRSPACE_SERVICE_TOKEN` stays (the web's call to crc-sync's registry).
+  human may delete it from `infra/.env`.
 - **Release order.**
   1. Phases 0-3 are pushed and deployed first ("Sim time from the SOT" above, without its release step).
   2. Merge phase 4 to `main`. The new sot (two domains, empty) and sourcedcs-web deploy, and `sot-backup` starts.
@@ -483,6 +483,63 @@ frequency from the first step until the release: the old crc-sync writes its sta
   names leaves that Position with no frequency for it. The ATIS records (`<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`) are set in
   the APRT panel, which checks the VHF band; the FREQUENCIES panel only shows them. A hand put on `ATIS-VHF` skips that
   check (the ATIS loop then skips an out-of-band value with a warning).
+
+## Moving the airspaces (ADR 0182): with the v2.6.0 release
+
+The airspace definitions leave crc-sync's Board for the SOT's `airspaces.all`, and an airspace booking becomes a block with
+a floor, a ceiling and callsigns. **The SOT, the website, crc-sync and crc-desktop go out together:** the old crc-sync
+shows the new bookings without their block and keeps using its own copy of the areas. So do the steps below in one go, and tag the release right after them. No new key: the
+import sends with `SOT_KEY_ADMIN`. The website no longer reads `AIRSPACE_SERVICE_TOKEN`.
+
+Before the day, do steps 2 to 4 once as a rehearsal, against a test SOT and a copy of the Board file.
+
+**Before the merge to `main` is deployed:**
+
+1. **Write down the bookings still to come.** They do not move and are made again by hand in step 6.
+   ```bash
+   docker exec sot-postgres psql -U sot -d sot -c "select id, theater, airspace_id, altitude_ft, start_utc, end_utc, record->'bookedBy'->>'name' as booked_by from sot_bookings.airspace where end_utc > now() order by start_utc"
+   ```
+   After the deploy the same rows are in `sot_bookings.airspace_before_blocks`, which nothing reads or deletes.
+2. **Copy the Board file out of the running (old) crc-sync.** Ask for no airspace edits from here on.
+   ```bash
+   cd /opt/sourcedcs/infra
+   MOVE=/opt/sourcedcs/backups/airspace-move-$(date -u +%Y%m%dT%H%M%SZ)   # in a new shell, set it again to the folder this made
+   sudo install -d -o "$(id -u)" -g "$(id -g)" "$MOVE"
+   docker compose cp crc-sync:/app/state/efsp-board.json "$MOVE"/
+   ```
+   Keep `$MOVE`: it is the only copy of the old definitions.
+
+**After the deploy** (sot and the website are new; the gate still holds the old crc-sync):
+
+3. **Make the codes file and check it.**
+   ```bash
+   docker compose cp "$MOVE"/efsp-board.json sot:/tmp/efsp-board.json
+   docker compose exec -T sot node tools/import-airspaces.ts --list --board /tmp/efsp-board.json > "$MOVE"/codes.json
+   ```
+   The file holds a code for every area. Edit it: a `"?"` needs one (2 to 16 characters, letters first, a dash before any
+   digit: `MOAE`, `R-21`), and `null` leaves the area out. A code cannot be changed later. The screen shows what changes on the
+   way: every limit that becomes a flight level, every using Facility or range that is dropped, every mission drawing.
+   A value no record can hold is there too. It stops the import, so correct it in the copied Board file.
+4. **Import.**
+   ```bash
+   docker compose cp "$MOVE"/codes.json sot:/tmp/codes.json
+   docker compose exec -e SOT_ACTOR_NAME=airspace-move sot node tools/import-airspaces.ts --board /tmp/efsp-board.json --codes /tmp/codes.json
+   ```
+   It prints `airspaces.all <n>`. Exit 2 sent nothing and names everything to settle. Exit 1 names the first record the SOT
+   refused; the ones before it stay. Fix the cause and run the same command with `--resume`.
+5. **Check `airspaces/all`:**
+   ```bash
+   docker compose exec sot node -e "fetch('http://127.0.0.1:3100/v1/airspaces/all',{headers:{authorization:'Bearer '+process.env.SOT_KEY_ADMIN}}).then(r=>r.json()).then(a=>{console.log(a.state,a.value.length);for(const x of a.value)console.log(x.key,x.record.kind,JSON.stringify(x.record.floor),JSON.stringify(x.record.ceiling))})"
+   ```
+   Expect `OK` and one line per area of the codes file that is not `null`. Look at them on the website's airspace page too.
+6. **Make the bookings of step 1 again** on the booking page. Each is then booked by whoever makes it.
+7. **Then the release:** tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate").
+
+A change by hand, as app `admin` and through the same rules as the page (`expect` may name the version it was made on):
+```bash
+docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts airspaces all '{"op":"delete","key":"Syria/R-21"}'
+```
+`409 ... {"id":…}` names the booking in the way: while one runs, the area's type, limits and outline are fixed.
 
 ## State-model switch-over (crc-sync ADR 0177): before the release
 
