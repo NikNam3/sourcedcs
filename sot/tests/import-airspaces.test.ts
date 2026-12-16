@@ -26,13 +26,13 @@ const BOARD = fileURLToPath(new URL('./fixtures/airspaces/efsp-board.json', impo
 
 const CODES: Record<string, string | null> = {
   'Syria/CVN-72-CCA': null,
-  'Syria/LTAG-RAPCON': 'LTAG-RAPCON',
-  'Syria/LTAG-CZ': 'LTAG-CZ',
+  'Syria/LTAG-RAPCON': 'ADANA-MTMA',
+  'Syria/LTAG-CZ': 'INCIRLIK-CTR',
   'Syria/R21': 'R-21',
   'Syria/34': 'R-34',
   'Syria/MOAE': 'MOAE',
   'Syria/VR101': 'VR-101',
-  'Syria/SYRIA-CENTER': 'SYRIA-CENTER',
+  'Syria/SYRIA-CENTER': 'ANKARA-FIR',
 };
 
 type Obj = Record<string, unknown>;
@@ -190,7 +190,7 @@ test('the import stores every area with its code, limits and using Position', ()
     const rows = await stored();
     assert.deepEqual(
       rows.map((r) => r.key),
-      ['LTAG-CZ', 'LTAG-RAPCON', 'MOAE', 'R-21', 'R-34', 'SYRIA-CENTER', 'VR-101'].map((id) => `Syria/${id}`),
+      ['ADANA-MTMA', 'ANKARA-FIR', 'INCIRLIK-CTR', 'MOAE', 'R-21', 'R-34', 'VR-101'].map((id) => `Syria/${id}`),
     );
     assert.deepEqual(recordOf(rows, 'Syria/R-21'), {
       theater: 'Syria',
@@ -240,7 +240,7 @@ test('excludes follow the new codes, in the shipped areas too, and lose an area 
     assert.equal(code, 0, stderr);
     const rows = await stored();
     assert.deepEqual(recordOf(rows, 'Syria/RAPCON')['excludes'], ['TOWER']);
-    assert.deepEqual(recordOf(rows, 'Syria/SYRIA-CENTER')['excludes'], ['TOWER', 'RAPCON']);
+    assert.deepEqual(recordOf(rows, 'Syria/ANKARA-FIR')['excludes'], ['TOWER', 'RAPCON']);
   }));
 
 test('a shipped area that was deleted on the Board does not come back', () =>
@@ -256,8 +256,8 @@ test('a shipped area that was deleted on the Board does not come back', () =>
     const { code, stderr } = await load(codes, { board: path });
     assert.equal(code, 0, stderr);
     const rows = await stored();
-    assert.ok(!rows.some((r) => r.key === 'Syria/LTAG-RAPCON'));
-    assert.deepEqual(recordOf(rows, 'Syria/SYRIA-CENTER')['excludes'], ['LTAG-CZ']);
+    assert.ok(!rows.some((r) => r.key === 'Syria/ADANA-MTMA'));
+    assert.deepEqual(recordOf(rows, 'Syria/ANKARA-FIR')['excludes'], ['INCIRLIK-CTR']);
   }));
 
 test('whatever is not settled stops the import before anything is sent, all of it named at once', () =>

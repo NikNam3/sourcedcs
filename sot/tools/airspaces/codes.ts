@@ -12,6 +12,13 @@ export const NO_CODE = '?';
 /** What stands before a number that has no letters (`21`, a restricted area, is `R-21`); a type not here, itself. */
 const LETTERS: Readonly<Record<string, string>> = { RESTRICTED: 'R', PROHIBITED: 'P', WARNING: 'W' };
 
+/** The published names of the areas prod holds (the maintainer, 2026-12-16): AIP Türkiye's Incirlik CTR and Adana MTMA. */
+const PUBLISHED: Readonly<Record<string, string>> = {
+  'Syria/LTAG-CZ': 'INCIRLIK-CTR',
+  'Syria/LTAG-RAPCON': 'ADANA-MTMA',
+  'Syria/SYRIA-CENTER': 'ANKARA-FIR',
+};
+
 export function suggestCode(id: string, type: string | null): string {
   if (isCode(id)) return id;
   const [, letters, rest] = /^([A-Z]*)([0-9].*)$/.exec(id) ?? [];
@@ -24,7 +31,8 @@ export function suggestCodes(areas: readonly SourceArea[]): Codes {
   return new Map(
     areas.map((area) => {
       const type = typeof area.definition['type'] === 'string' ? area.definition['type'] : null;
-      return [areaKey(area), carrierOf(area) === null ? suggestCode(area.id, type) : null];
+      const key = areaKey(area);
+      return [key, carrierOf(area) === null ? (PUBLISHED[key] ?? suggestCode(area.id, type)) : null];
     }),
   );
 }
