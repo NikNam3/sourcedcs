@@ -1,5 +1,5 @@
-// A world for the relation tests (STATE-MODEL-PLAN-S1 Task 10): five ACTIVE flights, one ENDED, two sharing a
-// callsign, and two airspaces. Flights carry no facts (the relations read none), so the tests do not depend on the
+// A world for the relation tests (STATE-MODEL-PLAN-S1 Task 10): five ACTIVE flights, one ENDED and two sharing a
+// callsign. Flights carry no facts (the relations read none), so the tests do not depend on the
 // flight facts the other tasks register. relationTable(t, mod, rows) runs a relation machine's rows like factTable.
 //   row: [cite, start, kind, args, want, ctx?]
 //   start  null: create (kind must be the module's `creates`); else { state, values, parties } (version 0)
@@ -11,17 +11,15 @@ import { deepFreeze } from './flight-kit.mjs';
 import { fixtureCtx } from './flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
-const { newFlight, newPlace } = require('../../src/flight/record.js');
-const { PLACE_FACTS } = require('../../src/flight/facts/index.js');
+const { newFlight } = require('../../src/flight/record.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
 const { createRelation, stepRelation } = require('../../src/flight/relation-kit.js');
 const { isRefusal, REFUSALS } = require('../../src/flight/refusal.js');
 
-const NO_FLIGHT_FACTS = { flight: {}, place: PLACE_FACTS };
+const NO_FLIGHT_FACTS = { flight: {}, place: {} };
 
-/** f1 VIPER11 (F-16), f2 COBRA21, f3 HAWK31, f4 DEAD41 (ended), f5/f6 TWIN51; R-7201 (OPS uses, AP controls, joint
- *  use), W-1 (OPS uses, AP controls, not joint use, `releasedTo` as given), P-1 (no using agency). */
-export function relationWorld({ released = null } = {}) {
+/** f1 VIPER11 (F-16), f2 COBRA21, f3 HAWK31, f4 DEAD41 (ended), f5/f6 TWIN51. */
+export function relationWorld() {
   const w = emptyWorld();
   const fl = (id, callsign, over = {}) => {
     w.flights[id] = newFlight({ id, callsign, rules: 'IFR', aircraft: { type: 'F16', wake: 'L', military: true },
@@ -30,16 +28,6 @@ export function relationWorld({ released = null } = {}) {
   fl('f1', 'VIPER11'); fl('f2', 'COBRA21'); fl('f3', 'HAWK31'); fl('f4', 'DEAD41'); fl('f5', 'TWIN51'); fl('f6', 'TWIN51');
   w.flights.f4 = { ...w.flights.f4, life: { state: 'ENDED', reason: 'LANDED' } };
   w.flights.f2 = { ...w.flights.f2, bindings: { track: 't2' } };
-  const area = (id, values, sua) => {
-    const p = newPlace({ id, placeKind: 'airspace', facts: ['suaStatus'], values });
-    if (sua) p.facts.suaStatus = { ...p.facts.suaStatus, ...sua };
-    w.places[id] = p;
-  };
-  const base = { type: 'RESTRICTED', usingAgency: 'OPS', controllingAgency: 'AP', boundaryExempt: false };
-  area('R-7201', { ...base, jointUse: true });
-  area('W-1', { ...base, type: 'WARNING', jointUse: false },
-    released ? { state: 'HOT', values: { releasedTo: released } } : { state: 'HOT', values: { releasedTo: null } });
-  area('P-1', { ...base, type: 'PROHIBITED', usingAgency: null, controllingAgency: null, jointUse: false });
   return w;
 }
 

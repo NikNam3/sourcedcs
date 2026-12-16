@@ -26,7 +26,9 @@
 //                       of args.runwayEnd, else of the end its clearance awaits, else of the end it holds short of
 //                       (H202); from a field without an operating tower, or none known, the clearance issuer (M6,
 //                       4-3-4 a, b: the IFR controller who issued the hold gives the release)
-//   usingAgency         a place's values.usingAgency; a relation's area party's place (M4)
+//   areaAgency          the agency of a relation's airspace: for a block the using and the controlling Position (9-3-1 b; 14 CFR
+//                       73.13, 73.15 (c), 73.17), for a prohibited area the using one alone (73.83), for a clearance (Class B,
+//                       an IR route) nobody. An altitude with it is the controller's to give; an exact block only names it
 //   frequencyAddressee  the Position the flight was sent to (frequency.values.position)
 //   role                roleOf(hat) === rule.role
 //   anyPosition         every Position
@@ -38,8 +40,9 @@
 //                       5-4-7 b); `every` asks the hat to instruct every ACTIVE flight party (a join ends the members'
 //                       records: H205, ownership never moves as a side effect; final review 2 #2, #9).
 
-const { APPROVAL_FACTS, notWriter, controlRule } = require('./writer-control.js');
+const { APPROVAL_FACTS, notWriter, controlRule, instructs } = require('./writer-control.js');
 const { otherFieldProblem } = require('./facts/surface-field.js');
+const { airspaceOf, isBlock } = require('./airspace-reads.js');
 const { departureFieldOf } = require('./world-reads.js');
 const { refuse } = require('./refusal.js');
 
@@ -59,8 +62,8 @@ function controlFlight(q) {
   return isFlight(q.subject) ? q.subject : null;
 }
 
-/** A change of path, altitude, speed or clearance on the subject flight (Q19). */
-const needsApproval = (q) => !q.relation && isFlight(q.subject) && APPROVAL_FACTS.includes(q.input.fact);
+/** A change of path, altitude, speed or clearance on the subject flight (Q19); an altitude said with a relation is one. */
+const needsApproval = (q) => (q.relation ? q.args.level !== undefined : isFlight(q.subject) && APPROVAL_FACTS.includes(q.input.fact));
 
 /** The field of a place (Q22), or null. */
 function placeField(place, lookups) {
@@ -128,14 +131,21 @@ function releaseOwner(rule, q) {
   return ownerIs(q.lookups.releaseOwner(end), q, `${end}: no release owner`);
 }
 
-function usingAgency(rule, q) {
-  let area = isPlace(q.subject) && !q.relation ? q.subject : null;
-  if (q.relation) {
-    const p = q.relation.parties.find(x => x.role === 'area' && x.placeId !== undefined);
-    area = p && Object.hasOwn(q.world.places, p.placeId) ? q.world.places[p.placeId] : null;
+/** Who besides the flight's controller may let it in, by the airspace's entry rule (airspace/kinds.js). */
+const AGENCIES = Object.freeze({
+  BLOCK: (area) => [area.usingPositionId, area.controllingPositionId],
+  PROHIBITED: (area) => [area.usingPositionId],
+});
+
+function areaAgency(rule, q) {
+  const area = q.relation ? q.lookups.airspace(airspaceOf(q.relation)) : null;
+  const who = area && Object.hasOwn(AGENCIES, area.rule) ? AGENCIES[area.rule](area) : [];
+  const { level, bookingId } = q.args;
+  if (level !== undefined) {
+    const named = area?.hot.some(h => h.bookingId === bookingId && isBlock(level, h));
+    if (!named || instructs(controlFlight(q), q.hat)) return notWriter([], 'the altitude is the controller\'s to assign');
   }
-  if (!area) return notWriter([], 'no area');
-  return ownerIs(area.values.usingAgency, q, `${area.id} names no using agency`);
+  return who.includes(q.hat) ? null : notWriter(who, 'a clearance, not a permission');
 }
 
 function frequencyAddressee(rule, q) {
@@ -173,7 +183,7 @@ const EVALUATORS = Object.freeze({
   runwayOwner: fieldOwner('runwayOwner'),
   clearanceIssuer,
   releaseOwner,
-  usingAgency,
+  areaAgency,
   frequencyAddressee,
   role: (rule, q) => (q.lookups.roleOf(q.hat) === rule.role ? null : notWriter(q.lookups.positionsWithRole(rule.role), 'nobody has the role')),
   anyPosition: () => null,

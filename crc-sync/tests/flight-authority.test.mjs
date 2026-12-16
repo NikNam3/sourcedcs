@@ -223,12 +223,12 @@ test('frequencyAddressee, anyPosition, world, lists', (t) => authorityTable(t, [
   ['H205', 'the accept is the world\'s, not typed', { f1: { control: held('AP') } }, fact('AP', 'control', 'agree', {}),
     { refusal: 'NOT_WRITER', by: undefined }],
   ['H193', 'plans come from the SOT', {}, fact('CD', 'plan', 'file', {}), 'NOT_WRITER'],
-  ['DES §5.6', 'a list: the specific refusal over the world\'s', {}, fact('AP', 'lateral', 'inArea', { area: 'R-7201' }), 'NOBODY_HOLDS_CONTROL'],
+  ['DES §5.6', 'a list: the specific refusal over the world\'s', {}, fact('AP', 'vfrService', 'terminate'), 'NOBODY_HOLDS_CONTROL'],
   ['DES §5.6', 'an unknown kind', { f1: { control: held('AP') } }, fact('AP', 'vertical', 'warp'), 'UNKNOWN_KIND'],
   ['DES §5.6', 'an unknown fact', {}, fact('AP', 'mood', 'set'), 'UNKNOWN_FACT'],
 ]));
 
-test('place facts: release owner of the end, runway owner of the runway, using agency (Q22)', (t) => authorityTable(t, [
+test('place facts: release owner of the end, runway owner of the runway (Q22)', (t) => authorityTable(t, [
   ['H202; Q22', 'AP sets the release switch of its end', {}, fact('AP', 'releaseSwitch', 'set', { mode: 'REQUIRED' }, { subjectId: 'LTAG/05' }), null],
   ['H202; Q22', 'LC does not', {}, fact('LC', 'releaseSwitch', 'set', { mode: 'REQUIRED' }, { subjectId: 'LTAG/05' }),
     { refusal: 'NOT_WRITER', by: 'AP' }],
@@ -236,11 +236,6 @@ test('place facts: release owner of the end, runway owner of the runway, using a
   ['ADR 0061; Q22', 'LC closes the runway', {}, fact('LC', 'runwayStatus', 'set', { status: 'CLOSED' }, { subjectId: 'LTAG/05-23' }), null],
   ['ADR 0061; Q22', 'GC does not', {}, fact('GC', 'runwayStatus', 'set', { status: 'CLOSED' }, { subjectId: 'LTAG/05-23' }),
     { refusal: 'NOT_WRITER', by: 'LC' }],
-  ['14 CFR 73.15; H208', 'the using agency activates', {}, fact('OPS', 'suaStatus', 'activate', {}, { subjectId: 'R-7201' }), null],
-  ['14 CFR 73.15; H208', 'the controlling agency does not', {}, fact('AP', 'suaStatus', 'release', { to: 'AP' }, { subjectId: 'R-7201' }),
-    { refusal: 'NOT_WRITER', by: 'OPS' }],
-  ['7400.2 21-2-5 note; H208', 'an area with no using agency', {}, fact('OPS', 'suaStatus', 'release', { to: 'AP' }, { subjectId: 'P-1' }),
-    { refusal: 'NOT_WRITER', by: undefined }],
   ['Q22; DES §5.6', 'a place has no flight facts', {}, fact('LC', 'surface', 'takeoff', {}, { subjectId: 'LTAG/05' }), 'UNKNOWN_FACT'],
 ]));
 

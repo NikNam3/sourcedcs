@@ -13,7 +13,7 @@
 //   each of the hat's fields (Q29: an airborne arrival has no end of its own, and LC lands it). An ENDED flight takes
 //   no entry (the engine's SUBJECT_ENDED). A refusal the hat lifts itself (RECEIVER_APPROVAL_NEEDED: it states the
 //   coordination with `CW <POS>`, S9) leaves the fact writable, its reason saying how. A fact no typed word routes to
-//   (`tokensFor(fact)` empty: plan, suaStatus) is not writable for any hat, whatever its writers allow (mid review R1
+//   (`tokensFor(fact)` empty: plan) is not writable for any hat, whatever its writers allow (mid review R1
 //   M3): the generic client cannot write a field it has no word for (DES §5.7); its writes come from the world, the
 //   SOT and the effects.
 // reason: the first refusal met (first kind, first probe), as text (options-reason.js).

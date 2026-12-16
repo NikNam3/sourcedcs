@@ -31,7 +31,7 @@ function subjectsOf(item) {
       if (!v || typeof v !== 'object') continue;
       if (c.ref.type === 'request' && isText(v.subjectId)) out.add(v.subjectId);
       if (c.ref.type === 'relation' && Array.isArray(v.parties)) {
-        for (const p of v.parties) for (const id of [p.flightId, p.placeId]) if (isText(id)) out.add(id);
+        for (const { flightId } of v.parties) if (isText(flightId)) out.add(flightId);
       }
     }
   }

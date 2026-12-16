@@ -13,7 +13,7 @@ const { defineRelation, newRelation, createRelation, stepRelation, relationRegis
 const { RELATIONS } = require('../src/flight/relations/index.js');
 const { answerRequest, openRequest } = require('../src/flight/requests.js');
 
-const { pointOut, marsa, formation, visualSep, follow, airspaceParticipation } = RELATIONS;
+const { pointOut, marsa, formation, visualSep, follow } = RELATIONS;
 const f = (role, flightId, order) => (order === undefined ? { role, flightId } : { role, flightId, order });
 const pos = (role, positionId) => ({ role, positionId });
 const PO = 'P/CG RADAR POINT OUT; 5-4-7';
@@ -214,59 +214,6 @@ test('visual separation and follow', (t) => {
   ]);
 });
 
-const P = '14 CFR 73.15; 9-3-1; 9-3-4; H208';
-const area = (id) => ({ role: 'area', placeId: id });
-const requested = (id = 'R-7201', as = 'PARTICIPANT') => ({ state: 'REQUESTED', values: { as, by: null }, parties: [f('flight', 'f1'), area(id)] });
-const authorised = (by = 'USING_AGENCY') => ({ state: 'AUTHORISED', values: { as: 'PARTICIPANT', by }, parties: [f('flight', 'f1'), area('R-7201')] });
-
-test('airspace participation: asked of the using agency, or recorded by the control holder (Q25)', (t) => relationTable(t, airspaceParticipation, [
-  [P, null, 'request', { area: 'R-7201', as: 'TRANSIT' }, ['REQUESTED', { as: 'TRANSIT', by: null }, [f('flight', 'f1'), area('R-7201')]]],
-  [P, null, 'request', { area: 'R-0000', as: 'TRANSIT' }, 'UNKNOWN_SUBJECT'],
-  [P, null, 'request', { area: 'R-7201', as: 'VISITOR' }, 'BAD_ARGS'],
-  [P, null, 'request', { area: 'R-7201' }, 'BAD_ARGS'],
-  // 9-3-1 a/b: the pilot or the using agency tells the controller; the holder records it at once
-  ['9-3-1 a; H208', null, 'request', { area: 'R-7201', as: 'PARTICIPANT', by: 'PILOT_REPORTED' }, ['AUTHORISED', { by: 'PILOT_REPORTED' }]],
-  ['9-3-1 b; H208', null, 'request', { area: 'R-7201', as: 'PARTICIPANT', by: 'USING_AGENCY' }, ['AUTHORISED', { by: 'USING_AGENCY' }]],
-  // the controlling agency only once the area is released (returned) to it; joint use alone is not enough (ruling M5)
-  ['7400.2 23-1-5 a; 14 CFR 73.15 (b); M5', null, 'request', { area: 'R-7201', as: 'TRANSIT', by: 'JOINT_USE' },
-    { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
-  ['14 CFR 73.15 (b); 9-3-1 c; M5', null, 'request', { area: 'W-1', as: 'TRANSIT', by: 'JOINT_USE' }, ['AUTHORISED', { by: 'JOINT_USE' }],
-    { hat: 'AP', world: relationWorld({ released: 'AP' }) }],
-  ['14 CFR 73.15 (b); 73.17', null, 'request', { area: 'W-1', as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
-  ['14 CFR 73.17', null, 'request', { area: 'R-7201', as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'AP' }, { hat: 'LC' }],
-  [P, null, 'request', { area: 'R-7201', as: 'TRANSIT', by: 'PHONE' }, 'BAD_ARGS'],
-  ['9-3-1 b; 14 CFR 73.15 (c)(2)', requested(), 'authorise', { as: 'PARTICIPANT', by: 'USING_AGENCY' }, ['AUTHORISED', { as: 'PARTICIPANT', by: 'USING_AGENCY' }], { hat: 'OPS' }],
-  ['9-3-1 a', requested(), 'authorise', { as: 'TRANSIT', by: 'PILOT_REPORTED' }, ['AUTHORISED', { as: 'TRANSIT', by: 'PILOT_REPORTED' }], { hat: 'LC' }],
-  ['14 CFR 73.17', requested('W-1'), 'authorise', { as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
-  ['7400.2 23-1-5 a; M5', requested(), 'authorise', { as: 'TRANSIT', by: 'JOINT_USE' }, { refusal: 'NOT_WRITER', by: 'OPS' }, { hat: 'AP' }],
-  ['9-3-1 c; M5', requested('W-1'), 'authorise', { as: 'TRANSIT', by: 'JOINT_USE' }, ['AUTHORISED', { by: 'JOINT_USE' }],
-    { hat: 'AP', world: relationWorld({ released: 'AP' }) }],
-  [P, requested(), 'authorise', { as: 'TRANSIT' }, 'BAD_ARGS', { hat: 'OPS' }],
-  // a new authorisation replaces the old one (a kind with args, questions.md Q4 a)
-  [P, authorised(), 'authorise', { as: 'TRANSIT', by: 'USING_AGENCY' }, ['AUTHORISED', { as: 'TRANSIT' }], { hat: 'OPS' }],
-  ['9-3-1; H208; local (ends)', authorised(), 'end', { reason: 'LEFT' }, ['ENDED', { reason: 'LEFT' }]],
-  ['9-3-1; H208; local (ends)', authorised(), 'end', { reason: 'RECALLED' }, ['ENDED', { reason: 'RECALLED' }]],
-  ['9-3-1; H208; local (ends)', authorised(), 'end', { reason: 'COLD' }, ['ENDED', { reason: 'COLD' }]],
-  ['9-3-1; H208; local (ends)', requested(), 'end', { reason: 'COLD' }, ['ENDED', { reason: 'COLD' }]],
-  ['9-3-1; H208; local (ends)', requested(), 'end', { reason: 'NOT_AUTHORISED' }, ['ENDED', { reason: 'NOT_AUTHORISED' }]],
-  ['9-3-1; H208; Q10', requested(), 'end', { reason: 'FLIGHT_ENDED' }, ['ENDED', { reason: 'FLIGHT_ENDED' }]],
-  ['9-3-1; H208; Q10', authorised(), 'end', { reason: 'FLIGHT_ENDED' }, ['ENDED', { reason: 'FLIGHT_ENDED' }]],
-  ['9-3-1; H208; local (ends)', requested(), 'end', { reason: 'LEFT' }, 'BAD_TRANSITION'],
-  ['9-3-1; H208; local (ends)', authorised(), 'end', { reason: 'GONE' }, 'BAD_ARGS'],
-  ['9-3-1; H208; local (ends)', { ...authorised(), state: 'ENDED' }, 'end', { reason: 'LEFT' }, 'BAD_TRANSITION'],
-]));
-
-test('participation asks the using agency, and nobody when the area names none', () => {
-  const ctx = relationCtx();
-  const rel = createRelation(airspaceParticipation, 'x2', 'request', { area: 'R-7201', as: 'TRANSIT' }, ctx);
-  assert.deepEqual(airspaceParticipation.requestFor(rel, ctx),
-    { to: 'OPS', transition: { kind: 'authorise', args: { as: 'TRANSIT', by: 'USING_AGENCY' } } });
-  const bare = createRelation(airspaceParticipation, 'x3', 'request', { area: 'P-1', as: 'TRANSIT' }, ctx);
-  assert.equal(airspaceParticipation.requestFor(bare, ctx), null);
-  const told = createRelation(airspaceParticipation, 'x4', 'request', { area: 'R-7201', as: 'TRANSIT', by: 'PILOT_REPORTED' }, ctx);
-  assert.equal(airspaceParticipation.requestFor(told, ctx), null);
-});
-
 test('writers and cites (the table of Task 10, Q23, Q25)', () => {
   const ctl = { by: 'controlHolder' };
   const party = { by: 'party' };
@@ -277,8 +224,7 @@ test('writers and cites (the table of Task 10, Q23, Q25)', () => {
   // the tower (3-8-1) or the approach controller holding the flight (7-4-3 b 2): mid review finding 5
   const seq = [{ by: 'runwayOwner' }, ctl];
   assert.deepEqual(follow.writers, { issue: seq, end: seq });
-  assert.deepEqual(airspaceParticipation.writers, { request: ctl, authorise: [{ by: 'usingAgency' }, ctl], end: [ctl, { by: 'world' }] });
-  assert.deepEqual(Object.keys(RELATIONS).sort(), ['airspaceParticipation', 'follow', 'formation', 'marsa', 'pointOut', 'visualSep']);
+  assert.deepEqual(Object.keys(RELATIONS).sort(), ['airspaceEntry', 'follow', 'formation', 'marsa', 'pointOut', 'visualSep']);
   for (const mod of Object.values(RELATIONS)) {
     for (const kind of [mod.creates, ...Object.keys(mod.transitions)]) assert.ok(mod.cites[kind].trim(), `${mod.kind} ${kind}`);
   }
@@ -308,11 +254,11 @@ test('defineRelation refuses a module it cannot run, at load time', () => {
   assert.throws(() => relationRegistry([d, d]), /twice/);
 });
 
-test('newRelation: version 0, parties a list of { role, one of flightId | positionId | placeId, order? }', () => {
+test('newRelation: version 0, parties a list of { role, one of flightId | positionId | airspaceId, order? }', () => {
   const r = newRelation({ id: 'x1', kind: 'marsa', state: 'RECORDED', values: {},
-    parties: [f('participant', 'f1', 1), pos('atc', 'AP'), area('R-7201')] });
+    parties: [f('participant', 'f1', 1), pos('atc', 'AP'), { role: 'airspace', airspaceId: 'MOAE' }] });
   assert.deepEqual(r, { id: 'x1', kind: 'marsa', state: 'RECORDED', values: {}, version: 0,
-    parties: [f('participant', 'f1', 1), pos('atc', 'AP'), area('R-7201')] });
+    parties: [f('participant', 'f1', 1), pos('atc', 'AP'), { role: 'airspace', airspaceId: 'MOAE' }] });
   assert.throws(() => newRelation({ id: 'x1', kind: 'marsa', state: 'RECORDED', values: {}, parties: [] }), /parties/);
   assert.throws(() => newRelation({ id: 'x1', kind: 'marsa', state: 'RECORDED', values: {},
     parties: [{ role: 'a', flightId: 'f1', positionId: 'AP' }] }), /exactly one/);

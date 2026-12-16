@@ -18,7 +18,7 @@ const isText = (x) => typeof x === 'string' && x.length > 0;
 function changeShown(scope) {
   const shown = (id) => isText(id) && scope.subjects.has(id);
   const hat = (id) => isText(id) && scope.hats.includes(id);
-  const party = (p) => shown(p.flightId) || shown(p.placeId) || hat(p.positionId);
+  const party = (p) => shown(p.flightId) || hat(p.positionId);
   return (c) => {
     const vals = [c.from, c.to].filter(v => v && typeof v === 'object');
     switch (c.ref.type) {

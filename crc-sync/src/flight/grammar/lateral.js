@@ -8,7 +8,6 @@
 //   RON                            resume own navigation (local)
 //   H <FIX> [N|NE|…] [<n>NM|<n>M] [L] (EFC <hhmm>|NDE)   hold (TBL 2-3-11 H; NDE "no delay expected", local, Q9);
 //                                  turns are right unless L (standard pattern); the transition refuses neither EFC nor NDE
-//   IN <AREA>                      in area (local): the id of an airspace place in the world (questions.md Q24)
 //   ILS|PA|SA|VA|CT|TAC|RNAV|GPS|NDB|VR|BC|FMS [<rwy>] [SI|CIR|SS] [<alt>]   approach (TBL 2-3-12; TAC is its TA, local:
 //                                  `TA 05` reads like `T A 05`, H287); SI straight-in,
 //                                  CIR circling, SS side-step, <alt> maintain until established (4-8-1 b 2); without the
@@ -75,14 +74,6 @@ function hold(words, ctx) {
   return { kind: 'hold', args: { turns: 'R', ...args } };
 }
 
-function inArea(words, ctx) {
-  const missing = missingWord(words, 1, 'area');
-  if (missing) return missing;
-  const place = Object.hasOwn(ctx.world.places, words[1]) ? ctx.world.places[words[1]] : null;
-  if (!place || place.placeKind !== 'airspace') return refuse('UNKNOWN_SUBJECT', { detail: words[1] });
-  return noMoreThan(words, 2) ?? { kind: 'inArea', args: { area: place.id } };
-}
-
 const APPROACH_FLAGS = { SI: 'straightIn', CIR: 'circling', SS: 'sidestep' };
 
 /** What may stand behind an approach whose runway was left out. */
@@ -120,7 +111,6 @@ module.exports = grammarOf('lateral', {
   '^RH$': runwayHeading,
   '^RON$': single('resume'),
   '^H$': hold,
-  '^IN$': inArea,
   [`^(${APPROACH_TYPES.join('|')})$`]: approach,
   [`^X (${APPROACH_TYPES.join('|')})$`]: cancelApproach,
   '^MA$': single('missed'),

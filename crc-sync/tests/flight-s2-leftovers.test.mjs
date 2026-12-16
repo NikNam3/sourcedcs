@@ -336,13 +336,6 @@ test('relations end by typed word (DES §5.5; 7-2-1, 3-8-1, 9-3-1; Q8)', () => {
   const flw = ok(w0, ['LC'], 'f1', 'FLW CSF2', ctx);
   const flwEnd = ok(flw.world, ['LC'], 'f1', 'X FLW', ctx);
   assert.deepStrictEqual(Object.values(flwEnd.world.relations).map(r => [r.kind, r.state]), [['follow', 'ENDED']]);
-  // participation: the reason is typed
-  const part = ok(w0, ['LC'], 'f1', 'PART R-7201 PR', ctx);
-  no(part.world, ['LC'], 'f1', 'X PART R-7201', ctx, 'BAD_ARGS');
-  const left = ok(part.world, ['LC'], 'f1', 'X PART R-7201 LEFT', ctx);
-  assert.deepStrictEqual(Object.values(left.world.relations).map(r => [r.state, r.values.reason]), [['ENDED', 'LEFT']]);
-  const rcl = ok(part.world, ['LC'], 'f1', 'X PART R-7201 RCL', ctx);
-  assert.deepStrictEqual(Object.values(rcl.world.relations).map(r => r.values.reason), ['RECALLED']);
 });
 
 test('follow ends when either flight lands (3-8-1)', () => {

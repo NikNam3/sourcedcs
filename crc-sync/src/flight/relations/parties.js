@@ -9,7 +9,7 @@ const { checkArgs } = require('../fact-kit.js');
 
 const flight = (role, flightId, order) => (order === undefined ? { role, flightId } : { role, flightId, order });
 const position = (role, positionId) => ({ role, positionId });
-const place = (role, placeId) => ({ role, placeId });
+const airspace = (role, airspaceId) => ({ role, airspaceId });
 
 /** The party with `role`, or undefined. */
 const partyWith = (relation, role) => relation.parties.find(p => p.role === role);
@@ -44,4 +44,4 @@ function plainStep(kind, from, to) {
   };
 }
 
-module.exports = { flight, position, place, partyWith, otherFlights, plainStep };
+module.exports = { flight, position, airspace, partyWith, otherFlights, plainStep };

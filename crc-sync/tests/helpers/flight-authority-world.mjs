@@ -1,8 +1,7 @@
 // The world and table of the authority tests (STATE-MODEL-PLAN-S1 Task 12; docs/wip/DES-STATE-MODEL.md §5.6). Flights
 // f1 (the strip's), f2 and f3 carry every flight fact at its initial (control NONE, surface PARKED) unless the setup
 // names a fact: `{ f1: { control: ['HELD', { holder: 'AP' }] } }` sets that fact's state and merges the values over
-// its initial values. Places: the runway end LTAG/05 (releaseSwitch), the runway LTAG/05-23 (runwayStatus), the
-// restricted area R-7201 (using agency OPS, controlling agency AP) and P-1 (no using agency), both suaStatus.
+// its initial values. Places: the runway end LTAG/05 (releaseSwitch) and the runway LTAG/05-23 (runwayStatus).
 //
 // authorityTable(t, rows), one row: [cite, name, setup, input, want, lookups?]
 //   setup    { f1?, f2?, f3?: { [fact]: [state, values?] }, ended?: [flightId], requests?: [Request],
@@ -45,10 +44,6 @@ export function authorityWorld(setup = {}) {
   w.places['LTAG/05'] = newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['releaseSwitch'] });
   w.places['LTAG/05-23'] = newPlace({ id: 'LTAG/05-23', placeKind: 'runway', values: { ends: ['LTAG/05', 'LTAG/23'] },
     facts: ['runwayStatus'] });
-  const area = { type: 'RESTRICTED', usingAgency: 'OPS', controllingAgency: 'AP', jointUse: true, boundaryExempt: false };
-  w.places['R-7201'] = newPlace({ id: 'R-7201', placeKind: 'airspace', values: area, facts: ['suaStatus'] });
-  w.places['P-1'] = newPlace({ id: 'P-1', placeKind: 'airspace', facts: ['suaStatus'],
-    values: { ...area, type: 'PROHIBITED', usingAgency: null, controllingAgency: null, jointUse: false } });
   for (const r of setup.requests ?? []) w.requests[r.id] = r;
   for (const r of setup.relations ?? []) w.relations[r.id] = r;
   return w;

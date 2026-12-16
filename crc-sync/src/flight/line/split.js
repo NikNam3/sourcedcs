@@ -2,12 +2,15 @@
 
 // Where the next action of a typed line ends (docs/wip/STRIP-LINE.md, H290). The grammar says it: the longest run of
 // words it takes as one command is one action, so whatever is one command typed alone is one on a line too, and nothing
-// is guessed. A CHOOSE is an answer, not a wrong length: it is asked about the action it stands in. A place takes the
-// whole line as one command.
+// is guessed. A CHOOSE is an answer, not a wrong length: it is asked about the action it stands in. So is AIRSPACE_COLD: the
+// altitude behind ENT is its own, and is not assigned when no hot block holds it. A place takes the whole line as one command.
 
 const { parseWords } = require('../grammar/index.js');
 const { isExtraWord } = require('../grammar/words.js');
 const { isRefusal } = require('../refusal.js');
+
+/** Refusals that answer the words as one action, whatever a shorter run would mean. */
+const ANSWERS = Object.freeze(['CHOOSE', 'AIRSPACE_COLD']);
 
 /** What says most about why the words are no command: not that one is too many, when a shorter run has a reason too. */
 const reasonOf = (refusals) => refusals.find(r => !isExtraWord(r)) ?? null;
@@ -29,7 +32,7 @@ function nextAction(words, attest, ctx) {
   for (let length = words.length; length >= (onePlace ? words.length : 1); length--) {
     const parsed = parseWords(words.slice(0, length), attest, ctx);
     if (!isRefusal(parsed)) return { length, parsed, slip: startsAction(words[length], ctx) ? null : reasonOf(refusals) };
-    if (parsed.refusal === 'CHOOSE') return parsed;
+    if (ANSWERS.includes(parsed.refusal)) return parsed;
     refusals.push(parsed);
   }
   return reasonOf(refusals) ?? refusals[0];

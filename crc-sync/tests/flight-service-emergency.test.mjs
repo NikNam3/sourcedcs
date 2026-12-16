@@ -20,13 +20,15 @@ test('vfrService: initial NONE, the transition table', (t) => {
   assert.deepEqual(vfrService.initial(), { state: 'NONE', values: OUT });
   factTable(t, vfrService, [
     ['AIM 4-1-15', ['NONE', OUT], 'provide', { service: 'FLIGHT_FOLLOWING' }, ['FLIGHT_FOLLOWING', OUT]],
-    ['AIM 4-1-15', ['NONE', OUT], 'provide', { service: 'CLASS_C' }, ['CLASS_C', OUT]],
-    ['AIM 4-1-15', ['FLIGHT_FOLLOWING', OUT], 'provide', { service: 'CLASS_B' }, ['CLASS_B', OUT]],
-    ['AIM 4-1-15', ['CLASS_C', OUT], 'provide', { service: 'TOWER' }, ['TOWER', OUT]],
-    ['AIM 4-1-15; questions.md Q4 a (with args: a new instruction)', ['CLASS_C', OUT], 'provide', { service: 'CLASS_C' },
-      ['CLASS_C', OUT]],
-    ['AIM 4-1-15; 7-8-4 (service lifts "remain outside")', ['NONE', HELD_OUT], 'provide', { service: 'CLASS_C' },
-      ['CLASS_C', OUT]],
+    ['DES-AIRSPACE §3.3 (H296)', ['NONE', OUT], 'provide', { service: 'CLASS_C' }, 'BAD_ARGS'],
+    ['7-9-2; 3-1-13', ['NONE', HELD_OUT], 'mayEnter', {}, ['NONE', OUT]],
+    ['7-9-2; 3-1-13', ['FLIGHT_FOLLOWING', HELD_OUT], 'mayEnter', {}, ['FLIGHT_FOLLOWING', OUT]],
+    ['questions.md Q4 a', ['NONE', OUT], 'mayEnter', {}, 'BAD_TRANSITION'],
+    ['AIM 4-1-15', ['FLIGHT_FOLLOWING', OUT], 'provide', { service: 'TOWER' }, ['TOWER', OUT]],
+    ['AIM 4-1-15; questions.md Q4 a (with args: a new instruction)', ['FLIGHT_FOLLOWING', OUT], 'provide', { service: 'FLIGHT_FOLLOWING' },
+      ['FLIGHT_FOLLOWING', OUT]],
+    ['AIM 4-1-15; 7-8-4 (service lifts "remain outside")', ['NONE', HELD_OUT], 'provide', { service: 'FLIGHT_FOLLOWING' },
+      ['FLIGHT_FOLLOWING', OUT]],
     ['AIM 4-1-15', ['NONE', OUT], 'provide', { service: 'NONE' }, 'BAD_ARGS'],
     ['AIM 4-1-15', ['NONE', OUT], 'provide', {}, 'BAD_ARGS'],
     ['5-1-9 a', ['FLIGHT_FOLLOWING', OUT], 'terminate', {}, ['NONE', OUT]],
@@ -52,13 +54,9 @@ const emergencyIs = (state) => withFlight({ emergency: { state, values: {} } });
 test('vfrService: the grammar', (t) => {
   grammarTable(t, serviceGrammar, [
     ['AIM 4-1-15', 'FF', { kind: 'provide', args: { service: 'FLIGHT_FOLLOWING' } }],
-    ['local (AIM 4-1-15)', 'CLC', { kind: 'provide', args: { service: 'CLASS_C' } }],
-    ['local (AIM 4-1-15)', 'clb', { kind: 'provide', args: { service: 'CLASS_B' } }],
     ['5-1-9 a', 'X FF', { kind: 'terminate', args: {} }, serviceIs('FLIGHT_FOLLOWING')],
-    ['5-1-9 a', 'X CLC', { kind: 'terminate', args: {} }, serviceIs('CLASS_C')],
-    ['5-1-9 a', 'X CLB', { kind: 'terminate', args: {} }, serviceIs('CLASS_B')],
-    ['5-1-9 a (X names what it ends)', 'X FF', 'BAD_ARGS', serviceIs('CLASS_C')],
     ['local (3-1-13, 7-8-4)', 'ROS', { kind: 'remainOutside', args: {} }],
+    ['local (7-9-2)', 'X ROS', { kind: 'mayEnter', args: {} }],
     ['local', 'FF NOW', 'BAD_ARGS'],
   ]);
   assert.equal(serviceGrammar.fact, 'vfrService');

@@ -103,8 +103,6 @@ test('place facts on a runway end and a runway (questions.md Q9; DES §5.10; H20
   assert.equal(runway.runwayStatus.writable, true);
   assert.deepStrictEqual(runway.runwayStatus.choices, ['OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION']);
   assert.equal(opts(world, 'LTAG/05-23', 'AP').runwayStatus.reason, 'LC owns the runway');
-  // the restricted area: no typed word, so no field (shape none), writable by its using agency
-  assert.equal(opts(world, 'R-7201', 'OPS').suaStatus.shape, 'none');
 });
 
 test('an airborne arrival: the field-owner probe tries the hat\'s fields (questions.md Q29; 3-10-5)', () => {

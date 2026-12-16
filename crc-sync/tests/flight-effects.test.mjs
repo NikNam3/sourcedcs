@@ -90,10 +90,10 @@ test('row 25: an IFR cancel terminates radar service except in Class B or C (5-1
   ['5-1-9 b 1: "An aircraft cancels its IFR flight plan, except within Class B airspace, Class C airspace"', '25', 'cancel',
     { f1: { rules: ['VFR'], radarId: ['IDENTIFIED', { identifiedBy: 'AP' }] } },
     { fact: 'rules', kind: 'vfr', args: { reason: 'cancel' } }, [eff('radarId', 'terminate')]],
-  ['5-1-9 b 1', '25', 'in Class C service', { f1: { rules: ['VFR'], radarId: ['IDENTIFIED', { identifiedBy: 'AP' }], vfrService: ['CLASS_C'] } },
-    { fact: 'rules', kind: 'vfr', args: { reason: 'cancel' } }, []],
-  ['5-1-9 b 1', '25', 'in Class B service', { f1: { rules: ['VFR'], radarId: ['IDENTIFIED', { identifiedBy: 'AP' }], vfrService: ['CLASS_B'] } },
-    { fact: 'rules', kind: 'vfr', args: { reason: 'cancel' } }, []],
+  ['5-1-9 b 1', '25', 'in Class C airspace', { f1: { rules: ['VFR'], radarId: ['IDENTIFIED', { identifiedBy: 'AP' }] } },
+    { fact: 'rules', kind: 'vfr', args: { reason: 'cancel' } }, [], { classAt: () => 'C' }],
+  ['5-1-9 b 1', '25', 'in Class B airspace', { f1: { rules: ['VFR'], radarId: ['IDENTIFIED', { identifiedBy: 'AP' }] } },
+    { fact: 'rules', kind: 'vfr', args: { reason: 'cancel' } }, [], { classAt: () => 'B' }],
   ['5-1-9 b 1 (only the cancel)', '25', 'initial', { f1: { rules: ['VFR'], radarId: ['IDENTIFIED', { identifiedBy: 'AP' }] } },
     { fact: 'rules', kind: 'vfr', args: { reason: 'initial' } }, []],
 ]));
@@ -291,21 +291,6 @@ test('row 21: a flight handed off ends its point-outs, proposed or approved (M2;
   ]);
 });
 
-test('row 22: an area going cold ends its participations (M2; H208)', (t) => {
-  const part = (id, state, flightId, area = 'R-7201') => relation(id, 'airspaceParticipation', state,
-    [flightParty(flightId), { role: 'area', placeId: area }],
-    state === 'ENDED' ? { as: 'PARTICIPANT', by: 'USING_AGENCY', reason: 'LEFT' } : { as: 'PARTICIPANT', by: state === 'AUTHORISED' ? 'USING_AGENCY' : null });
-  effectsTable(t, [
-    ['14 CFR 73.15; H208 (ENDED: area cold)', '22', 'deactivate',
-      { relations: [part('x1', 'AUTHORISED', 'f1'), part('x2', 'REQUESTED', 'f2'), part('x3', 'ENDED', 'f3'), part('x4', 'AUTHORISED', 'f3', 'R-2')] },
-      { subjectId: 'R-7201', fact: 'suaStatus', kind: 'deactivate', source: 'world', from: ['HOT'] },
-      [effRel('airspaceParticipation', 'x1', 'end', { reason: 'COLD' }, 'f1'),
-        effRel('airspaceParticipation', 'x2', 'end', { reason: 'COLD' }, 'f2')]],
-    ['14 CFR 73.15; H208', '22', 'activate ends nothing', { relations: [part('x1', 'AUTHORISED', 'f1')] },
-      { subjectId: 'R-7201', fact: 'suaStatus', kind: 'pend', source: 'world', from: ['COLD'] }, []],
-  ]);
-});
-
 test('every row has an id, a cite and a derive; ids are unique and row 9 is gone (M11)', () => {
   const ids = ROWS.map(r => r.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -315,6 +300,6 @@ test('every row has an id, a cite and a derive; ids are unique and row 9 is gone
     assert.ok(r.cite.trim(), r.id);
     assert.equal(typeof r.derive, 'function', r.id);
   }
-  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
-    '21', '22', '23', '24', '25', '26', '27', '33']) assert.ok(ids.includes(n), `row ${n}`);
+  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '16', '17', '19', '20',
+    '21', '23', '24', '25', '26', '27', '33', '34', '35']) assert.ok(ids.includes(n), `row ${n}`);
 });

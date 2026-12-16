@@ -21,8 +21,6 @@ const RADAR = {
 };
 const SERVICE = {
   FLIGHT_FOLLOWING: quiet('FF', 'flight following'),
-  CLASS_C: quiet('CLC', 'class C service'),
-  CLASS_B: quiet('CLB', 'class B service'),
 };
 const PLAN_NOTE = {
   CHANGED: mark('PLAN CHANGED', 'attn', 'the filed plan changed after this strip was made'),
@@ -83,7 +81,7 @@ function relationMark(r, flightId, nameOf) {
   if (r.kind === 'pointOut') {
     return r.state === 'APPROVED' ? quiet(`PO ${r.parties.find(p => p.role === 'receiver').positionId}`, 'point out approved') : null;
   }
-  if (r.kind === 'airspaceParticipation') return r.state === 'AUTHORISED' ? quiet(r.parties.find(p => p.placeId).placeId, 'may be in this airspace') : null;
+  if (r.kind === 'airspaceEntry') return null;   // the AIRSPACE panel shows it, not the strip (H299)
   if (r.kind === 'follow' && own?.role !== 'follower') return null;
   const [word, tip] = RELATIONS[r.kind];
   const others = r.parties.filter(p => p.flightId && p.flightId !== flightId).map(p => nameOf(p.flightId)).filter(Boolean).join(' ');

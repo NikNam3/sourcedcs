@@ -2,7 +2,7 @@
 
 // A relation whose request closes without a grant ends in the same item (STATE-MODEL-PLAN-S1 Task 14; carry.md and
 // progress.md ruling M2; task-10-report.md ruling 6; DES §5.4, §5.5). Refused, withdrawn or void, a point-out was not
-// approved and a participation not authorised: the relation would otherwise wait for an answer that never comes.
+// approved: the relation would otherwise wait for an answer that never comes.
 // One line per relation kind that asks (its module has requestFor): the state it waits in, and the step that ends it.
 // The table is checked when this file loads: a relation that asks and has no line here stops the load.
 
@@ -11,7 +11,6 @@ const { stepDerived } = require('./derive.js');
 
 const UNGRANTED = Object.freeze({
   pointOut: Object.freeze({ waiting: 'PROPOSED', kind: 'end', args: Object.freeze({ reason: 'notApproved' }) }),
-  airspaceParticipation: Object.freeze({ waiting: 'REQUESTED', kind: 'end', args: Object.freeze({ reason: 'NOT_AUTHORISED' }) }),
 });
 const CLOSED_WITHOUT_GRANT = Object.freeze(['REFUSED', 'WITHDRAWN', 'VOID']);
 const ROW = 'M2 (DES §5.4: closed without a grant)';

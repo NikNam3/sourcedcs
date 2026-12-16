@@ -6,7 +6,7 @@
 //           a receiver and its options
 //   range   a number: vertical in hundreds of feet [0, 600] (the brief), speed in knots [1, 999] (facts/speed.js isKt)
 //   choice  the states a typed word reaches, in the fact's own state order
-//   none    nothing can be typed: the fact has no grammar tokens (plan, suaStatus), or no controller kind (options.js
+//   none    nothing can be typed: the fact has no grammar tokens (plan), or no controller kind (options.js
 //           decides that one from the writers)
 // The table names every registered fact; a fact without a row, a choice that is not one of the fact's states, or a
 // shape other than `none` for a fact with no tokens stops the load (a programming error, as defineFact's checks).
@@ -23,7 +23,7 @@ const SHAPES = Object.freeze({
   // flight facts (DES §5.2)
   rules: choice('VFR', 'SVFR', 'IFR'),                                          // X IFR/INIT/X SVFR, SVFR, IFR
   plan: none,                                                                   // no typed word: the world's and the SOT's
-  vfrService: choice('NONE', 'FLIGHT_FOLLOWING', 'CLASS_C', 'CLASS_B'),          // X FF, FF, CLC, CLB (TOWER is not typed)
+  vfrService: choice('NONE', 'FLIGHT_FOLLOWING'),                                // X FF, FF (TOWER is not typed)
   emergency: choice('NORMAL', 'MINIMUM_FUEL', 'URGENCY', 'DISTRESS'),            // X PAN, MINFUEL, PAN, MAYDAY
   clearance: text,
   radarId: choice('IDENTIFIED', 'TERMINATED'),                                  // RC, X RC
@@ -37,7 +37,6 @@ const SHAPES = Object.freeze({
   // place facts (DES §5.10; questions.md Q9)
   runwayStatus: choice('OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION'),
   releaseSwitch: choice('AUTO', 'REQUIRED'),
-  suaStatus: none,                                                              // no typed word in stage 2
 });
 
 /** The load-time check (see the head of this file). */

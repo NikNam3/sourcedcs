@@ -18,7 +18,7 @@ const { sameValues } = require('../facts/values-check.js');
 /** The instructions a controller gives, by fact. A state or a list that follows from them is not one. */
 const INSTRUCTIONS = Object.freeze({
   vertical: ['state', 'alt', 'lo', 'hi', 'crossings', 'expectAlt'],
-  lateral: ['route', 'sid', 'heading', 'fix', 'hold', 'area', 'approach', 'instruction'],
+  lateral: ['route', 'sid', 'heading', 'fix', 'hold', 'approach', 'instruction'],
   speed: ['kt', 'mach'],
   surface: ['runwayEnd', 'landingType'],
   frequency: ['position', 'outside'],

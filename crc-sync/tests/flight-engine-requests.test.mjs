@@ -85,17 +85,6 @@ test('M2: a point-out the receiver refuses ends in the same item; granted, it is
   assert.equal(gr.world.relations[rel.id].values.restrictions, 'AT OR BELOW 080');
 });
 
-test('M2: an airspace participation whose request is withdrawn ends NOT_AUTHORISED (14 CFR 73.15, H208)', () => {
-  const ctx = engineCtx();
-  const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }] } });
-  const pr = step(w0, relEntry(w0, 'AP', 'f1', 'airspaceParticipation', 'request', { area: 'R-7201', as: 'TRANSIT' }), ctx);
-  const req = onlyOpen(pr.world);
-  assert.equal(req.to, 'OPS');
-  const wd = step(pr.world, answer('AP', req.id, 'withdraw'), ctx);
-  const [rel] = Object.values(wd.world.relations);
-  assert.deepStrictEqual([rel.state, rel.values.reason], ['ENDED', 'NOT_AUTHORISED']);
-});
-
 test('step 8: an open request whose fact moved this item turns VOID (DES §5.4)', () => {
   const { ctx, world, rel } = releaseRequired();
   // the clearance is amended while its release is requested: the request was based on the old clearance

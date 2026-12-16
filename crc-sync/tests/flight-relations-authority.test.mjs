@@ -16,8 +16,6 @@ const PROPOSED = relation('p1', 'pointOut', 'PROPOSED', [fp('flight', 'f1'), pp(
   { restrictions: null, reason: null });
 const FORMATION = relation('fm1', 'formation', 'JOINED', [fp('lead', 'f1'), fp('member', 'f2', 1)],
   { type: 'STANDARD', breakupFix: null, members: [{ flightId: 'f2' }] });
-const PARTICIPATION = (area) => relation('a1', 'airspaceParticipation', 'REQUESTED', [fp('flight', 'f1'), { role: 'area', placeId: area }],
-  { as: 'TRANSIT', by: null });
 const VISUAL = relation('v1', 'visualSep', 'APPLIED', [fp('flight', 'f1'), fp('traffic', 'f2'), pp('applier', 'LC')], { by: 'tower' });
 const AP_F1 = { f1: { control: held('AP') } };
 const AP_F1_GC_F2 = { f1: { control: held('AP') }, f2: { control: held('GC') } };
@@ -57,7 +55,7 @@ test('party: a Position party, or the holder of an ACTIVE flight party (R5, M4)'
     rel('LC', 'visualSep', 'apply', { traffic: 'f2', by: 'pilot' }), null],
 ]));
 
-test('controlHolder, runwayOwner, usingAgency on relations (M4, Q13, Q25)', (t) => authorityTable(t, [
+test('controlHolder and runwayOwner on relations (Q13)', (t) => authorityTable(t, [
   [PO, 'proposed by the holder', AP_F1, rel('AP', 'pointOut', 'propose', { to: 'PAR' }), null],
   [PO, 'not by another', AP_F1, rel('LC', 'pointOut', 'propose', { to: 'PAR' }), { refusal: 'NOT_WRITER', by: 'AP' }],
   [PO, 'nobody holds control', {}, rel('LC', 'pointOut', 'propose', { to: 'PAR' }), 'NOBODY_HOLDS_CONTROL'],
@@ -71,19 +69,6 @@ test('controlHolder, runwayOwner, usingAgency on relations (M4, Q13, Q25)', (t) 
   ['3-8-1; 7-4-3 b 2', 'neither: both named', AP_F1, rel('GC', 'follow', 'issue', { traffic: 'f2', field: 'LTAG' }),
     { refusal: 'NOT_WRITER', candidates: ['LC', 'AP'] }],
   ['3-8-1; M10', 'no field: only the holder is known', AP_F1, rel('LC', 'follow', 'issue', { traffic: 'f2' }), { refusal: 'NOT_WRITER', by: 'AP' }],
-  ['9-3-1; H208', 'the holder asks for participation', AP_F1, rel('AP', 'airspaceParticipation', 'request', { area: 'R-7201', as: 'TRANSIT' }), null],
-  ['9-3-1; H208', 'the using agency does not ask', AP_F1, rel('OPS', 'airspaceParticipation', 'request', { area: 'R-7201', as: 'TRANSIT' }),
-    { refusal: 'NOT_WRITER', by: 'AP' }],
-  ['14 CFR 73.15; M4', 'the area\'s using agency authorises', { ...AP_F1, relations: [PARTICIPATION('R-7201')] },
-    rel('OPS', 'airspaceParticipation', 'authorise', { as: 'TRANSIT', by: 'USING_AGENCY' }, { relationId: 'a1' }), null],
-  ['9-3-1 a; Q25', 'the holder relays it', { ...AP_F1, relations: [PARTICIPATION('R-7201')] },
-    rel('AP', 'airspaceParticipation', 'authorise', { as: 'TRANSIT', by: 'PILOT_REPORTED' }, { relationId: 'a1' }), null],
-  ['14 CFR 73.15; Q25', 'neither: both named', { ...AP_F1, relations: [PARTICIPATION('R-7201')] },
-    rel('GC', 'airspaceParticipation', 'authorise', { as: 'TRANSIT', by: 'USING_AGENCY' }, { relationId: 'a1' }),
-    { refusal: 'NOT_WRITER', candidates: ['OPS', 'AP'] }],
-  ['7400.2 21-2-5 note; M4', 'an area with no using agency: the holder only', { ...AP_F1, relations: [PARTICIPATION('P-1')] },
-    rel('GC', 'airspaceParticipation', 'authorise', { as: 'TRANSIT', by: 'USING_AGENCY' }, { relationId: 'a1' }),
-    { refusal: 'NOT_WRITER', by: 'AP' }],
 ]));
 
 test('relation inputs: offered first, and unknown relations or kinds', (t) => authorityTable(t, [

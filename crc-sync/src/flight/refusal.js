@@ -29,6 +29,8 @@ const CODES = [
   'NOT_UNDOABLE', 'UNDO_SUPERSEDED', 'EFFECT_LOOP',
   // making a flight (DES §5.1, S1 `create`; local: one ACTIVE record per callsign)
   'NO_CREATE_GRANT', 'CALLSIGN_IN_USE',
+  // permission to enter an airspace (DES-AIRSPACE §3.3; 9-3-1)
+  'UNKNOWN_AIRSPACE', 'AIRSPACE_COLD', 'NO_PERMISSION_NEEDED',
   // beacon codes (ADR 0175 §7: a code another flight holds; questions.md Q35)
   'CODE_IN_USE',
 ];

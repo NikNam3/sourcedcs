@@ -102,4 +102,7 @@ function controlRule(flight, q, needsApproval) {
   return notWriter([holder]);
 }
 
-module.exports = { APPROVAL_FACTS, notWriter, controlRule };
+/** Is the hat the one who instructs the flight now? */
+const instructs = (flight, hat) => controlRule(flight, { hat }, false) === null;
+
+module.exports = { APPROVAL_FACTS, notWriter, controlRule, instructs };

@@ -1,6 +1,6 @@
 // The lateral fact and the ROUTE block (STATE-MODEL-PLAN-S1 Task 3; docs/wip/DES-STATE-MODEL.md §5.2 lateral) and its
 // grammar. Rulings: questions.md Q4 (re-entry, strict args), Q8 (cancelSid, the altitude a vector off a SID needs),
-// Q9 (a hold takes an EFC or "no delay expected"), Q24 (an area word names an airspace place).
+// Q9 (a hold takes an EFC or "no delay expected").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -15,7 +15,7 @@ const lateralGrammar = require('../src/flight/grammar/lateral.js');
 const { FLIGHT_FACTS } = require('../src/flight/facts/index.js');
 const { hhmmToMs } = require('../src/flight/grammar/time.js');
 
-const L = (over = {}) => ({ route: [], instruction: null, sid: null, heading: null, fix: null, hold: null, area: null,
+const L = (over = {}) => ({ route: [], instruction: null, sid: null, heading: null, fix: null, hold: null,
   approach: null, ...over });
 const R = ['TARSU', 'UA1', 'KEMER', 'MANAZ'];
 const SID = 'TARSU1A';
@@ -30,7 +30,7 @@ test('lateral is registered, starts on an empty route, and names its writers', (
   assert.deepEqual(lateral.initial(), { state: 'ROUTE', values: L() });
   const ctlWorld = [{ by: 'controlHolder' }, { by: 'world' }];
   for (const [kind, w] of Object.entries(lateral.writers)) {
-    const want = kind === 'cancelSid' ? { by: 'world' } : ['inArea', 'missed'].includes(kind) ? ctlWorld : { by: 'controlHolder' };
+    const want = kind === 'cancelSid' ? { by: 'world' } : kind === 'missed' ? ctlWorld : { by: 'controlHolder' };
     assert.deepEqual(w, want, kind);
   }
 });
@@ -104,9 +104,6 @@ test('lateral transitions', (t) => factTable(t, lateral, [
   ['4-6-4 (leg in miles or minutes, not both)', ['ROUTE', L()], 'hold', { fix: 'TARSU', turns: 'R', efc: 1000, legNm: 10, legMin: 1 }, 'BAD_ARGS'],
   ['4-6-4 (direction of holding)', ['ROUTE', L()], 'hold', { fix: 'TARSU', turns: 'R', efc: 1000, dir: 'UP' }, 'BAD_ARGS'],
   ['4-6-4 (turns)', ['ROUTE', L()], 'hold', { fix: 'TARSU', turns: 'X', efc: 1000 }, 'BAD_ARGS'],
-  // inArea
-  ['9-3-1; local (containment conformance, DES §5.10)', ['ROUTE', L({ route: R })], 'inArea', { area: 'R-1' }, ['IN_AREA', { route: R, area: 'R-1' }]],
-  ['9-3-1 (an area id)', ['ROUTE', L()], 'inArea', { area: '' }, 'BAD_ARGS'],
   // approach
   ['4-8-1, 4-8-6, 4-8-7, 7-4-1', ['VECTORED', L({ heading: 90 })], 'approach', { type: 'ILS', runwayEnd: 'LTAG/05' },
     ['APPROACH_CLEARED', { approach: ILS05, heading: null }]],
@@ -173,10 +170,6 @@ test('lateral grammar', (t) => grammarTable(t, lateralGrammar, [
   ['TBL 2-3-11 H', 'H TARSU NE SW NDE', 'BAD_ARGS'],
   ['TBL 2-3-11 H', 'H TARSU NDE FOO', 'BAD_ARGS'],
   ['TBL 2-3-11 H', 'H', 'BAD_ARGS'],
-  ['local', 'IN R-1', { kind: 'inArea', args: { area: 'R-1' } }, withAreas()],
-  ['local', 'IN R-9', 'UNKNOWN_SUBJECT', withAreas()],
-  ['local', 'IN LTAG', 'UNKNOWN_SUBJECT', withAreas()],
-  ['local', 'IN', 'BAD_ARGS', withAreas()],
   ['TBL 2-3-12', 'ILS 05', { kind: 'approach', args: { type: 'ILS', runwayEnd: 'LTAG/05' } }],
   ['TBL 2-3-12', 'PA 23 SI', { kind: 'approach', args: { type: 'PA', runwayEnd: 'LTAG/23', straightIn: true } }],
   ['TBL 2-3-12', 'VA 05 CIR 030', { kind: 'approach', args: { type: 'VA', runwayEnd: 'LTAG/05', circling: true, maintainUntilEstablished: 30 } }],

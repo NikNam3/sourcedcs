@@ -66,9 +66,8 @@ function relationProblem(stored, world) {
   if (!isVersion(stored.version)) return 'version must be an integer >= 0';
   const parties = partiesProblem(stored.parties);
   if (parties) return parties;
-  const gone = stored.parties.find(p => (p.flightId !== undefined && !Object.hasOwn(world.flights, p.flightId))
-    || (p.placeId !== undefined && !Object.hasOwn(world.places, p.placeId)));
-  if (gone) return `a party names ${gone.flightId ?? gone.placeId}, which the file does not hold`;
+  const gone = stored.parties.find(p => p.flightId !== undefined && !Object.hasOwn(world.flights, p.flightId));
+  if (gone) return `a party names ${gone.flightId}, which the file does not hold`;
   const reason = mod.persist.check({ state: stored.state, values: stored.values, parties: stored.parties });
   return reason === null || reason === undefined ? null : String(reason);
 }

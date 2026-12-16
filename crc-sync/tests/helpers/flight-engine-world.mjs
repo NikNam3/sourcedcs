@@ -1,8 +1,7 @@
 // The world, inputs and runners of the engine tests (STATE-MODEL-PLAN-S1 Task 14; docs/wip/DES-STATE-MODEL.md §5.1,
 // §5.3, §5.4, §7). Flights f1, f2, f3 (callsigns CSF1..CSF3, IFR) carry every flight fact at its initial (control NONE,
 // surface PARKED) unless the setup names a fact: `{ f1: { control: ['HELD', { holder: 'AP' }, 3] } }` sets that fact's
-// state, merges the values over its initial values and sets its version (default 0). The place R-7201 is a restricted
-// area (using agency OPS, controlling agency AP). The runway ends LTAG/05 and LTAG/23 are places with their release
+// state, merges the values over its initial values and sets its version (default 0). The runway ends LTAG/05 and LTAG/23 are places with their release
 // switch, AUTO unless `switches` names it (as the store makes every end, store/places.js; world-reads.js reads them).
 //   setup   { f1?, f2?, f3?: { [fact]: [state, values?, version?] }, military?: [flightId], ended?: [flightId],
 //             requests?: [Request], relations?: [Relation], switches?: { [end]: 'AUTO'|'REQUIRED'|null } }
@@ -54,8 +53,6 @@ export function engineWorld(setup = {}) {
     w.flights[id] = withFacts(fl, setup[id]);
   }
   for (const id of setup.ended ?? []) w.flights[id] = { ...w.flights[id], life: { state: 'ENDED', reason: 'JOINED', lead: 'f1' } };
-  const area = { type: 'RESTRICTED', usingAgency: 'OPS', controllingAgency: 'AP', jointUse: false, boundaryExempt: false };
-  w.places['R-7201'] = newPlace({ id: 'R-7201', placeKind: 'airspace', values: area, facts: ['suaStatus'] });
   withRunwayEnds(w, setup.switches);
   for (const r of setup.requests ?? []) w.requests[r.id] = r;
   for (const r of setup.relations ?? []) w.relations[r.id] = r;

@@ -58,11 +58,11 @@ module.exports = [
     return both && stateOf(world, c.subjectId, 'emergency') !== 'DISTRESS' ? [input(c.subjectId, 'emergency', 'lostContact')] : [];
   }),
 
-  // 5-1-9 b 1 (Q28): "An aircraft cancels its IFR flight plan, except within Class B airspace, Class C airspace" — the
-  // flight's VFR service tells which.
-  row('25', '5-1-9 b 1', (c, world) => {
+  // 5-1-9 b 1 (Q28): "An aircraft cancels its IFR flight plan, except within Class B airspace, Class C airspace": where its
+  // track is tells which.
+  row('25', '5-1-9 b 1', (c, world, ctx) => {
     if (!factChange(c, 'rules', ['vfr']) || c.args.reason !== 'cancel') return [];
-    if (['CLASS_B', 'CLASS_C'].includes(stateOf(world, c.subjectId, 'vfrService'))) return [];
+    if (['B', 'C'].includes(ctx.lookups.classAt(c.subjectId))) return [];
     return terminate(world, c.subjectId, { vfr: false });
   }),
 ];

@@ -27,7 +27,6 @@ const FLIGHT_FACTS = registry('flight', [
 const PLACE_FACTS = registry('place', [
   require('./place/runway-status.js'),
   require('./place/release-switch.js'),
-  require('./place/sua-status.js'),
 ]);
 
 module.exports = { FLIGHT_FACTS, PLACE_FACTS };

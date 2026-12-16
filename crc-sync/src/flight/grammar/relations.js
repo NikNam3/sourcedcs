@@ -1,8 +1,8 @@
 'use strict';
 
-// The typed words of the relations (STATE-MODEL-PLAN-S1 Task 10; questions.md Q23, Q24). One module for the six
-// relations; parse answers a relation entry `{ relation, relationId?, kind, args }` (no relationId: the creating kind)
-// or a refusal. The strip's flight (ctx.subjectId) is always the first party.
+// The typed words of the relations (STATE-MODEL-PLAN-S1 Task 10; questions.md Q23, Q24). One module for the five
+// relations that name another flight or a Position (an airspace: airspace-entry.js); parse answers a relation entry
+// `{ relation, relationId?, kind, args }` (no relationId: the creating kind) or a refusal. The strip's flight (ctx.subjectId) is always the first party.
 //   PO <POS>                          point-out proposed to POS (P/CG RADAR POINT OUT, 5-4-7)
 //   MARSA <CALLSIGN…>                 MARSA recorded with those flights (2-1-11)
 //   X MARSA [<CALLSIGN>]              MARSA terminated (9-2-13); the callsign picks among several
@@ -13,27 +13,21 @@
 //                                     the hat's one field (questions.md Q13: two -> CHOOSE; S2 Q5: `@LTAN` picks);
 //                                     a hat with no field sends none, and the writer rules decide (ruling M10: a
 //                                     grammar never refuses on authority)
-//   PART <AREA> [T] [PR|UA|JU]        airspace participation (T = transit); PR pilot reported, UA using agency (by
-//                                     phone), JU joint use: the permission already given (9-3-1; local words)
 // The end words (STATE-MODEL-PLAN-S2 questions.md Q8; DES §5.5; H285, rule 4): each is X and the creating word,
 // on the strip's own relations of that kind that are still open:
 //   X VS [<CALLSIGN>]                 visual separation ended (7-2-1); the traffic's callsign picks among several
 //   X FLW [@<FIELD>] [<TRAFFIC>]      follow ended (3-8-1), the strip's flight the follower; the field as FLW's; the
 //                                     traffic's callsign picks among several (mid review R1 M2)
-//   X PART <AREA> LEFT|RCL            participation ended: left the area, or recalled (9-3-1; H208); the reason is typed
 // A callsign is matched over ACTIVE flights, exact and upper case (X FORM: over the formation's members); none is
-// UNKNOWN_SUBJECT naming it, several is CHOOSE with their ids. An area is an airspace place's id. Never a first match.
+// UNKNOWN_SUBJECT naming it, several is CHOOSE with their ids. Never a first match.
 // Several open relations an end word could mean (X MARSA, X VS, X FLW) are CHOOSE with the other flights' callsigns, sorted:
-// the word the end token takes, so the CHOOSE is answered by typing (S2 Q5; mid review R1 M2). A relation with no
-// other flight (X PART: the area picked it already) keeps its id.
+// the word the end token takes, so the CHOOSE is answered by typing (S2 Q5; mid review R1 M2).
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { compareIds } = require('../requests.js');
 const { hatField, fieldWord } = require('./runway-token.js');
 
 const up = (w) => String(w).toUpperCase();
-const PERMISSION = Object.freeze({ PR: 'PILOT_REPORTED', UA: 'USING_AGENCY', JU: 'JOINT_USE' });
-const PART_ENDS = Object.freeze({ LEFT: 'LEFT', RCL: 'RECALLED' });
 
 /** The ACTIVE flight called `word`: its id, or UNKNOWN_SUBJECT / CHOOSE. */
 function flightCalled(word, world) {
@@ -57,12 +51,6 @@ function oneOf(ids, word) {
   if (ids.length === 0) return refuse('UNKNOWN_SUBJECT', { detail: word });
   if (ids.length > 1) return refuse('CHOOSE', { candidates: [...ids].sort(compareIds) });
   return ids[0];
-}
-
-/** The airspace place with id `word` (case-insensitive), or UNKNOWN_SUBJECT, or CHOOSE. */
-function areaCalled(word, world) {
-  const name = up(word);
-  return oneOf(Object.values(world.places).filter(p => p.placeKind === 'airspace' && up(p.id) === name).map(p => p.id), name);
 }
 
 /** The relations of `kind` in `states` where the strip's flight is a party, in id order. */
@@ -179,33 +167,8 @@ function followEnd(words, ctx) {
   return isRefusal(id) ? id : entry('follow', 'end', withField({}, got.field), id);
 }
 
-function participationEnd(rest, ctx) {
-  if (rest.length !== 2 || !Object.hasOwn(PART_ENDS, rest[1])) return badArgs('X PART <AREA> LEFT|RCL');
-  const area = areaCalled(rest[0], ctx.world);
-  if (isRefusal(area)) return area;
-  const open = mine(ctx, 'airspaceParticipation', ['REQUESTED', 'AUTHORISED'])
-    .filter(r => r.parties.some(p => p.role === 'area' && p.placeId === area));
-  const id = oneWith(open, undefined, ctx, `no participation in ${area}`);
-  return isRefusal(id) ? id : entry('airspaceParticipation', 'end', { reason: PART_ENDS[rest[1]] }, id);
-}
-
-function participation(rest, ctx) {
-  if (rest.length === 0) return badArgs('PART <AREA> [T] [PR|UA|JU]');
-  const area = areaCalled(rest[0], ctx.world);
-  if (isRefusal(area)) return area;
-  const args = { area, as: 'PARTICIPANT' };
-  let transit = false;
-  for (const w of rest.slice(1)) {
-    if (w === 'T' && !transit) { transit = true; args.as = 'TRANSIT'; continue; }
-    if (Object.hasOwn(PERMISSION, w) && args.by === undefined) { args.by = PERMISSION[w]; continue; }
-    return badArgs(`unexpected ${w}: PART <AREA> [T] [PR|UA|JU]`);
-  }
-  return entry('airspaceParticipation', 'request', args);
-}
-
 const BY_TOKEN = Object.freeze({ PO: pointOut, MARSA: marsaRecord, 'X MARSA': marsaTerminate, FORM: formationJoin,
-  'X FORM': formationSplit, VS: visualSep, 'X VS': visualSepEnd, FLW: follow, 'X FLW': followEnd, PART: participation,
-  'X PART': participationEnd });
+  'X FORM': formationSplit, VS: visualSep, 'X VS': visualSepEnd, FLW: follow, 'X FLW': followEnd });
 
 /**
  * @param {string[]} words words[0] matched one of `tokens`
@@ -221,9 +184,8 @@ function parse(words, ctx) {
 
 module.exports = {
   // no `fact`: this module parses relation entries; the relation kinds it can answer (for Task 15's router)
-  relations: Object.freeze(['pointOut', 'marsa', 'formation', 'visualSep', 'follow', 'airspaceParticipation']),
+  relations: Object.freeze(['pointOut', 'marsa', 'formation', 'visualSep', 'follow']),
   tokens: Object.keys(BY_TOKEN).map(t => `^${t}$`),
   parse,
   flightCalled,
-  areaCalled,
 };

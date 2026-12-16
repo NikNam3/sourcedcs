@@ -188,38 +188,6 @@ test('row 17: an instruction by the Position the flight was sent to confirms the
     { fact: 'surface', kind: 'holdShort', args: { runwayEnd: 'LTAG/05' }, source: 'world' }, []],
 ]));
 
-test('row 18: an authorised IFR participant is cleared in the area (9-3-1, DES §5.10, M3)', (t) => {
-  const part = (state, as = 'PARTICIPANT') => relation('x1', 'airspaceParticipation', state,
-    [{ role: 'flight', flightId: 'f1' }, { role: 'area', placeId: 'R-7201' }], { as, by: state === 'AUTHORISED' ? 'USING_AGENCY' : null });
-  const requested = part('REQUESTED');
-  effectsTable(t, [
-    ['9-3-1; DES §5.10 (IN AREA entered when the relation authorises)', '18', 'authorised after the request',
-      { relations: [part('AUTHORISED')] },
-      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'authorise', args: { as: 'PARTICIPANT', by: 'USING_AGENCY' },
-        from: requested, source: 'grant' },
-      [eff('lateral', 'inArea', { area: 'R-7201' })]],
-    ['9-3-1 a ("the pilot informs you"); M3 (the direct record)', '18', 'recorded authorised', { relations: [part('AUTHORISED')] },
-      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT', by: 'PILOT_REPORTED' },
-        from: null, hat: 'AP' },
-      [eff('lateral', 'inArea', { area: 'R-7201' })]],
-    ['M3 (only the step into AUTHORISED)', '18', 're-authorised as transit', { relations: [part('AUTHORISED', 'TRANSIT')] },
-      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'authorise', args: { as: 'TRANSIT', by: 'USING_AGENCY' },
-        from: part('AUTHORISED'), hat: 'OPS' }, []],
-    ['9-3-1; DES §5.10 ("needed now for IFR participants")', '18', 'a VFR flight', { f1: { rules: ['VFR'] }, relations: [part('AUTHORISED')] },
-      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'authorise', args: { as: 'PARTICIPANT', by: 'USING_AGENCY' },
-        from: requested, source: 'grant' }, []],
-    ['9-3-1 (guard, Q28)', '18', 'already in the area', { f1: { lateral: ['IN_AREA', { area: 'R-7201' }] }, relations: [part('AUTHORISED')] },
-      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'authorise', args: { as: 'PARTICIPANT', by: 'USING_AGENCY' },
-        from: requested, source: 'grant' }, []],
-    ['9-3-4 (a transit complies with the using agency and keeps its route); DES §5.10 ("needed now for IFR participants")', '18',
-      'authorised as a transit', { relations: [part('AUTHORISED', 'TRANSIT')] },
-      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'authorise', args: { as: 'TRANSIT', by: 'USING_AGENCY' },
-        from: part('REQUESTED', 'TRANSIT'), source: 'grant' }, []],
-    ['9-3-1', '18', 'requested only', { relations: [requested] },
-      { relation: 'airspaceParticipation', relationId: 'x1', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT' }, from: null, hat: 'AP' }, []],
-  ]);
-});
-
 const identity = (id) => ({ flightId: id, callsign: `CS${id.toUpperCase()}`, aircraft: { type: 'F16', wake: 'L', equipment: null, military: true },
   beacon: `400${id.slice(1)}`, bindings: { track: `t${id.slice(1)}` } });
 const formation = (state, members) => relation('x1', 'formation', state,

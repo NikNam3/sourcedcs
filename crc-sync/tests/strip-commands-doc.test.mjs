@@ -24,14 +24,14 @@ const ruleCells = [...rules.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(c => !
 
 test('every command of the list is one the grammar takes', () => {
   // No other flight, relation, request or airspace is in this world: a command that looks one up gets as far as that.
-  const lookedUp = /^(X )?(UN|SB|VS|FLW|MARSA|FORM|IN|PART)\b/;
+  const lookedUp = /^(X )?(UN|SB|VS|FLW|MARSA|FORM|ENT)\b/;
   const ctx = fixtureCtx({ subjectId: 'F1', hat: 'LC', lookups: fixtureLookups({ fixes: ['ERGEP'], roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR } }) });
   const world = emptyWorld();
   world.places['LTAG/05'] = { kind: 'place', id: 'LTAG/05', placeKind: 'runwayEnd', facts: {} };
   const onRunway = { ...ctx, world, subjectId: 'LTAG/05' };
   const answers = [...firstCells, ...ruleCells].map(c => [c, parseEntry(spoken(c), ON_RUNWAY.test(c) ? onRunway : ctx).refusal]);
   assert.deepStrictEqual(answers.filter(([e, refusal]) => refusal !== undefined
-    && !(lookedUp.test(e) && ['UNKNOWN_SUBJECT', 'REQUEST_CLOSED'].includes(refusal))), []);
+    && !(lookedUp.test(e) && ['UNKNOWN_SUBJECT', 'UNKNOWN_AIRSPACE', 'BAD_TRANSITION', 'REQUEST_CLOSED'].includes(refusal))), []);
 });
 
 test('every line of several actions is taken whole, and the two refused are (H290)', () => {

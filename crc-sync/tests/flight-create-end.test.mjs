@@ -145,7 +145,7 @@ test("a controller's create with a planRef (the server's adopt) files the plan t
 
 /**
  * f1 held by AP with every relation kind on it and two open requests: a control offer to PAR and the point-out's
- * request to LC (plus the participation's to OPS). f2 joined f1's formation; f3 follows f1.
+ * request to LC. f2 joined f1's formation; f3 follows f1.
  */
 function busyWorld(ctx) {
   let w = engineWorld({ f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] },
@@ -155,7 +155,6 @@ function busyWorld(ctx) {
   go(relEntry(w, 'AP', 'f1', 'visualSep', 'apply', { traffic: 'f3', by: 'pilot' }));
   go(relEntry(w, 'AP', 'f1', 'marsa', 'record', { flights: ['f3'] }));
   go(relEntry(w, 'AP', 'f3', 'follow', 'issue', { traffic: 'f1' }));
-  go(relEntry(w, 'AP', 'f1', 'airspaceParticipation', 'request', { area: 'R-7201', as: 'TRANSIT' }));
   go(relEntry(w, 'AP', 'f1', 'formation', 'join', { members: ['f2'], type: 'STANDARD' }));
   go(entry(w, 'AP', 'f1', 'control', 'offer', { to: 'PAR' }));
   return w;
@@ -167,14 +166,13 @@ test('end by the holder withdraws its requests and ends its relations, in one it
   const ctx = engineCtx();
   const w0 = busyWorld(ctx);
   const open = Object.values(w0.requests).filter(r => r.state === 'OPEN').map(r => r.id).sort();
-  assert.equal(open.length, 3);
+  assert.equal(open.length, 2);
   assert.equal(w0.flights.f2.life.state, 'ENDED');
   const got = step(w0, end('AP', 'f1'), ctx);
   const w = got.world;
   assert.deepStrictEqual(w.flights.f1.life, { state: 'ENDED', reason: 'DROPPED' });
   for (const id of open) assert.equal(w.requests[id].state, 'WITHDRAWN', id);
   assert.deepStrictEqual(ofKind(w, 'pointOut').map(r => [r.state, r.values.reason]), [['ENDED', 'flightEnded']]);
-  assert.deepStrictEqual(ofKind(w, 'airspaceParticipation').map(r => [r.state, r.values.reason]), [['ENDED', 'FLIGHT_ENDED']]);
   assert.deepStrictEqual(ofKind(w, 'marsa').map(r => r.state), ['TERMINATED']);
   assert.deepStrictEqual(ofKind(w, 'visualSep').map(r => r.state), ['ENDED']);
   assert.deepStrictEqual(ofKind(w, 'follow').map(r => r.state), ['ENDED']);
@@ -187,7 +185,7 @@ test('end by the holder withdraws its requests and ends its relations, in one it
   const refs = refsOf(got.item);
   assert.ok(refs.includes('life f1'));
   for (const id of open) assert.ok(refs.includes(`request ${id}`), id);
-  assert.equal(refs.filter(r => r.startsWith('relation ')).length, 6);
+  assert.equal(refs.filter(r => r.startsWith('relation ')).length, 5);
   // the other flights are untouched; f3 is still held
   factIs(w, 'f3', 'control', 'HELD', { holder: 'AP' });
 });

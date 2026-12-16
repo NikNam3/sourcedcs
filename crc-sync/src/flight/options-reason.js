@@ -14,7 +14,7 @@ const IS = Object.freeze({
   runwayOwner: 'owns the runway',
   clearanceIssuer: 'issues the clearance',
   releaseOwner: 'gives the release',
-  usingAgency: 'is the using agency',
+  areaAgency: 'has the airspace',
   frequencyAddressee: 'was called',
   role: 'has the role',
   anyPosition: 'may',

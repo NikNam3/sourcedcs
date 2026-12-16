@@ -11,15 +11,15 @@
 // `creates` names the kind that makes the relation (point-out `propose`, MARSA `record`, …; an input with no
 // relationId); `initial` is that kind's transition, and it names the parties. writers and cites cover `creates` and
 // every transition, both ways. A relation's writer rules are a fact's plus `party` (any Position party is the hat, or
-// the hat holds control of a flight party; ruling R5); `controlHolder` means the control holder of the first flight
+// the hat holds control of a flight party; ruling R5) and `areaAgency` (whose airspace it is); `controlHolder` means the control holder of the first flight
 // party, so every module lists the strip's flight first. For a creating kind the rules are evaluated over the parties
-// `initial` answers. `requestFor` says whom a fresh relation asks (point-out PROPOSED, participation REQUESTED): the
+// `initial` answers. `requestFor` says whom a fresh relation asks (point-out PROPOSED): the
 // engine (Task 14) opens that request with `relation: { kind, id }`; null opens none. `onFlightEnded` says how the
 // relation ends when the record of one of its flight parties ends (STATE-MODEL-PLAN-S2 Task 2, questions.md Q10): the
 // step engine/end.js derives in the same item, or null when it has ended already. engine/end.js requires it of every
 // registered module.
 //
-//   Relation = { id, kind, state, parties: [{ role, flightId | positionId | placeId, order? }], values, version }
+//   Relation = { id, kind, state, parties: [{ role, flightId | positionId | airspaceId, order? }], values, version }
 // A pair is a list of two (H212); a formation, a tanker with several receivers and a package have the same shape.
 // One relation of a kind per party set while it is in force: createRelation refuses a second BAD_ARGS "<kind> with
 // <callsign> already in force" (`local`, supervisor ruling on fix lane B), so an end word's CHOOSE is always answered by
@@ -28,8 +28,8 @@
 const { WRITER_BYS, checkWriter } = require('./fact-kit.js');
 const { refuse, isRefusal } = require('./refusal.js');
 
-const RELATION_WRITER_BYS = Object.freeze([...WRITER_BYS, 'party']);
-const PARTY_IDS = Object.freeze(['flightId', 'positionId', 'placeId']);
+const RELATION_WRITER_BYS = Object.freeze([...WRITER_BYS, 'party', 'areaAgency']);
+const PARTY_IDS = Object.freeze(['flightId', 'positionId', 'airspaceId']);
 const STATE_RE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 const KIND_RE = /^[a-z][a-zA-Z0-9]*$/;
 const DEFINED = new WeakSet();
@@ -125,11 +125,11 @@ function newRelation({ id, kind, state, parties, values = {} }) {
 
 /**
  * The party set a relation is one of a kind for (`local`, supervisor ruling on fix lane B; R1 M2): its flights and
- * places, whatever their roles (a pair seen from either strip is one pair; MARSA's order is not a second MARSA); a
+ * airspaces, whatever their roles (a pair seen from either strip is one pair; MARSA's order is not a second MARSA); a
  * relation with fewer than two of those (a point-out: one flight and its Positions) adds its Positions with their roles.
  */
 function partyKey(parties) {
-  const subjects = parties.filter(p => p.positionId === undefined).map(p => p.flightId ?? p.placeId);
+  const subjects = parties.filter(p => p.positionId === undefined).map(p => p.flightId ?? p.airspaceId);
   const positions = subjects.length < 2 ? parties.filter(p => p.positionId !== undefined).map(p => `${p.role}:${p.positionId}`) : [];
   return [...subjects, ...positions].sort().join(' ');
 }
@@ -140,7 +140,7 @@ const inForce = (mod, relation) => typeof mod.onFlightEnded === 'function'
 
 /**
  * BAD_ARGS when a relation of `mod`'s kind over the same party set is already in force (see partyKey), naming the other
- * flights' callsigns (else the places, else the Positions), so one callsign always answers a CHOOSE of the end words.
+ * flights' callsigns (else the airspaces, else the Positions), so one callsign always answers a CHOOSE of the end words.
  */
 function duplicateProblem(mod, parties, ctx) {
   const relations = ctx && ctx.world && isPlain(ctx.world.relations) ? Object.values(ctx.world.relations) : [];
@@ -149,8 +149,8 @@ function duplicateProblem(mod, parties, ctx) {
   const flights = ctx.world.flights ?? {};
   const others = parties.filter(p => p.flightId !== undefined && p.flightId !== ctx.subjectId)
     .map(p => flights[p.flightId]?.callsign ?? p.flightId);
-  const places = parties.filter(p => p.placeId !== undefined).map(p => p.placeId);
-  const name = [others, places, parties.map(p => p.positionId).filter(isText)].find(l => l.length > 0).join(' ');
+  const airspaces = parties.filter(p => p.airspaceId !== undefined).map(p => p.airspaceId);
+  const name = [others, airspaces, parties.map(p => p.positionId).filter(isText)].find(l => l.length > 0).join(' ');
   return refuse('BAD_ARGS', { detail: `${mod.kind} with ${name} already in force` });
 }
 

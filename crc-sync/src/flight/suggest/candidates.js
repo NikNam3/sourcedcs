@@ -14,6 +14,7 @@ const { GROUND } = require('../facts/surface-values.js');
 const { ownEnd } = require('../grammar/runway-token.js');
 const { routeWords, routeEnds } = require('../grammar/route-words.js');
 const { typedName } = require('../grammar/index.js');
+const { entriesOf } = require('../airspace-reads.js');
 const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
 
@@ -95,19 +96,17 @@ const bothWords = (f) => [...(f.ground ? closed('SID') : []), open('E ', 'E 240'
   ...f.receivers.flatMap(to => closed(f.named(to, 'frequency'), `MON ${to}`, `HO ${to}`)),
   ...closed('CI', 'PU', 'IFR', 'PAN', 'MAYDAY', 'X MINFUEL', 'X PAN', 'X MAYDAY', 'UN', 'SB')];
 
-const VFR_SERVICE = ['FF', 'CLC', 'CLB', 'ROS'];
+const VFR_SERVICE = ['FF', 'ROS'];
 function serviceWords(flight) {
   const vfr = flight.facts.rules.state !== 'IFR';
-  return closed(...(vfr ? VFR_SERVICE : []), 'X FF', 'X CLC', 'X CLB');
+  return closed(...(vfr ? VFR_SERVICE : []), 'X FF', 'X ROS');
 }
 
-/** The words that name another flight or an area; the end words of what stands. */
+/** The words that name another flight or an airspace; the end words of what stands. */
 function relationWords(world, flight, f) {
-  const mine = Object.values(world.relations).filter(r => r.parties.some(p => p.flightId === flight.id));
-  const areas = [...new Set(mine.filter(r => r.kind === 'airspaceParticipation').flatMap(r => r.parties.map(p => p.placeId).filter(Boolean)))];
   const air = f.ground ? [] : [open('PO ', f.receivers[0] && `PO ${f.receivers[0]}`, 'pointOut', 'control'), open('VS ', undefined, 'visualSep', 'control'),
     open('MARSA ', undefined, 'marsa', 'control'), open('FLW ', undefined, 'follow', 'pattern')];
-  return [...air, open('FORM ', undefined, 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...areas.flatMap(a => closed(`X PART ${a} LEFT`, `X PART ${a} RCL`))];
+  return [...air, open('FORM ', undefined, 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...entriesOf(world, flight.id).flatMap(e => closed(`X ENT ${e.airspaceId}`))];
 }
 
 /**

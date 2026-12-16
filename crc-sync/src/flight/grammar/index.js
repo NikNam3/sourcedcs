@@ -37,6 +37,7 @@ const MODULES = [
   require('./surface.js'),
   require('./vertical.js'),
   require('./vfr-service.js'),
+  require('./airspace-entry.js'),
   require('./relations.js'),
   require('./answers.js'),
   require('./release-switch.js'),

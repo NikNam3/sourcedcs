@@ -75,7 +75,6 @@ const ROWS = [
   ['lateral', 'VECTORED', { heading: null, instruction: { kind: 'cancelApproach' } }, I, ''],
   ['lateral', 'HOLDING', { hold: HOLD }, I, 'H TARSU N EFC 1510'],
   ['lateral', 'HOLDING', { hold: { ...HOLD, dir: null, legNm: 10, turns: 'L', efc: null, noDelay: true } }, I, 'H TARSU 10NM L NDE'],
-  ['lateral', 'IN_AREA', { area: 'R-7201' }, I, 'IN R-7201'],
   ['lateral', 'APPROACH_CLEARED', { approach: APP }, I, 'ILS 05'],
   ['lateral', 'APPROACH_CLEARED', { approach: { ...APP, circling: true, maintainUntilEstablished: 30 } }, I, 'ILS 05 CIR 030'],
   ['lateral', 'MISSED_APPROACH', { approach: APP }, I, 'MA 05'],
@@ -92,8 +91,6 @@ const ROWS = [
   ['plan', 'PURGED', {}, M, ''],
   ['vfrService', 'NONE', {}, M, ''],
   ['vfrService', 'FLIGHT_FOLLOWING', {}, M, 'FF'],
-  ['vfrService', 'CLASS_C', {}, M, 'CLC'],
-  ['vfrService', 'CLASS_B', {}, M, 'CLB'],
   ['vfrService', 'NONE', { remainOutside: true }, M, 'ROS'],
   ['vfrService', 'TOWER', {}, M, ''],
   ['emergency', 'NORMAL', {}, M, ''],
@@ -184,7 +181,7 @@ test('requests of others and relations are quiet marks; one addressed to this ha
     [rel('follow', 'ISSUED', [{ ...me, role: 'follower' }, { ...colt, role: 'traffic' }]), 'FLW COLT21'],
     [rel('follow', 'ISSUED', [{ ...colt, role: 'follower' }, { ...me, role: 'traffic' }]), ''],
     [rel('formation', 'JOINED', [{ ...me, role: 'lead' }, { flightId: 'f9', role: 'member' }]), 'FORM'],
-    [rel('airspaceParticipation', 'AUTHORISED', [{ ...me, role: 'flight' }, { placeId: 'R-7201', role: 'area' }]), 'R-7201'],
+    [rel('airspaceEntry', 'GRANTED', [{ ...me, role: 'flight' }, { airspaceId: 'MOAE', role: 'airspace' }]), ''],
   ]) assert.equal(said(flight(), 'LC', { relations: [relation] }), want, `${relation.kind} ${relation.state}`);
 });
 
@@ -199,7 +196,7 @@ test('the request button', () => {
     { label: 'GC ▸', tip: 'handoff from GC, control at CHECK IN' });
   assert.deepEqual(requestButton(req({ fact: 'clearance', from: 'system', transition: { kind: 'released', args: {} } })), { label: 'REL', tip: 'release' });
   assert.deepEqual(requestButton(req({ relation: { kind: 'pointOut', id: 'p1' }, from: 'LC', transition: { kind: 'approve', args: {} } })), { label: 'PO LC', tip: 'point out from LC' });
-  assert.deepEqual(requestButton(req({ relation: { kind: 'airspaceParticipation', id: 'p1' }, from: 'LC', transition: { kind: 'authorise', args: {} } })), { label: 'LC ?', tip: 'request from LC' });
+  assert.deepEqual(requestButton(req({ relation: { kind: 'marsa', id: 'p1' }, from: 'LC', transition: { kind: 'authorise', args: {} } })), { label: 'LC ?', tip: 'request from LC' });
 });
 
 test('every word the server offers, and every word of the grammar that stands alone, has a note', () => {

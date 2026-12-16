@@ -23,6 +23,8 @@
 //                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes` (Q30, R2 M8)
+//   classAt(id)             the airspace class at the track's point (3-2-1), null where none, unclassified or no track
+//   airspace(id) classB()   airspace-lookups.js
 //   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
 //                           read by world-reads.js codeHeldBy
 
@@ -30,6 +32,7 @@ const { daylight: sunDaylight } = require('../flight/sun.js');
 const { crossFacilityRoutes } = require('../flight/receivers.js');
 const { isSharedCode } = require('../efsp/us-special-codes.js');
 const { createStaffing } = require('./staffing.js');
+const { airspaceLookups } = require('./airspace-lookups.js');
 const { fixAt } = require('./track-geometry.js');
 
 const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
@@ -60,6 +63,7 @@ function createLookups(deps) {
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const staffing = createStaffing({ directory: D, positionStores });
   const areas = areasOf(airspaces, D.facilityOf);
+  const ofAirspace = airspaceLookups(airspaces);
 
   return (world) => {
     const flight = (id) => own(world.flights, id);
@@ -86,12 +90,20 @@ function createLookups(deps) {
       return at && Number.isFinite(now) ? sunDaylight(at.lat, at.lon, now) : null;
     }
 
+    const pointOf = (t) => ({ lat: t.lat, lon: t.lon, altFt: t.altFt });
+
     function inAirspace(id, pos) {
       const t = track(id);
-      return !!t && areas.areaAt({ lat: t.lat, lon: t.lon, altFt: t.altFt }).some(a => a.ownerPositionIds.includes(pos));
+      return !!t && areas.areaAt(pointOf(t)).some(a => a.ownerPositionIds.includes(pos));
+    }
+
+    function classAt(id) {
+      const t = track(id);
+      return t ? airspaces.jurisdictionAt(pointOf(t))?.airspaceClass ?? null : null;
     }
 
     return {
+      ...ofAirspace,
       isPosition: D.isPosition,
       roleOf: D.roleOf,
       positionsWithRole: D.positionsWithRole,
@@ -113,6 +125,7 @@ function createLookups(deps) {
       daylight,
       track,
       inAirspace,
+      classAt,
       isSharedCode,
     };
   };

@@ -1,5 +1,5 @@
-// The relation grammar (STATE-MODEL-PLAN-S1 Task 10; questions.md Q23, Q24): PO, MARSA, MT, FORM, SPLIT, VS, FLW, PART.
-// Callsigns resolve over ACTIVE flights (exact, upper case), areas over airspace places; none is UNKNOWN_SUBJECT,
+// The relation grammar (STATE-MODEL-PLAN-S1 Task 10; questions.md Q23, Q24): PO, MARSA, MT, FORM, SPLIT, VS, FLW.
+// Callsigns resolve over ACTIVE flights (exact, upper case); none is UNKNOWN_SUBJECT,
 // several is CHOOSE. Every row carries its cite.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,20 +86,6 @@ const ROWS = [
   ['3-8-1; local', 'X FLW', { relation: 'follow', relationId: 'x3', kind: 'end', args: { field: 'LTAG' } }, withRelations({ x3: flw('x3', 'f2') })],
   ['3-8-1; local', 'X FLW COBRA21', { refusal: 'UNKNOWN_SUBJECT', detail: 'follows nothing' }, withRelations({ x4: flw('x4', 'f3') })],
   ['3-8-1; local', 'X FLW COBRA21 HAWK31', 'BAD_ARGS', withRelations({ x3: flw('x3', 'f2') })],
-  ['9-3-1; H208; local', 'PART R-7201', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT' } }],
-  ['9-3-4; H208; local', 'PART r-7201 T', { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'TRANSIT' } }],
-  ['9-3-1 a; H208; local', 'PART R-7201 T PR',
-    { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'TRANSIT', by: 'PILOT_REPORTED' } }],
-  ['9-3-1 b; H208; local', 'PART R-7201 UA',
-    { relation: 'airspaceParticipation', kind: 'request', args: { area: 'R-7201', as: 'PARTICIPANT', by: 'USING_AGENCY' } }],
-  ['14 CFR 73.17; local', 'PART W-1 JU T',
-    { relation: 'airspaceParticipation', kind: 'request', args: { area: 'W-1', as: 'TRANSIT', by: 'JOINT_USE' } }],
-  ['9-3-1; local', 'PART R-7201 PR UA', 'BAD_ARGS'],
-  ['9-3-1; local', 'PART R-7201 T T', 'BAD_ARGS'],
-  ['9-3-1; local', 'PART R-0000', { refusal: 'UNKNOWN_SUBJECT', detail: 'R-0000' }],
-  ['9-3-1; DES §2 (no first match: two areas whose ids differ only in case)', 'PART R-7201', { refusal: 'CHOOSE', candidates: ['R-7201', 'r-7201'] },
-    { world: (() => { const w = relationWorld(); return { ...w, places: { ...w.places, 'r-7201': { ...w.places['R-7201'], id: 'r-7201' } } }; })() }],
-  ['9-3-1; local', 'PART', 'BAD_ARGS'],
 ];
 
 test('the relation grammar: each token, each refusal', (t) => {
@@ -122,9 +108,8 @@ test('the relation grammar: each token, each refusal', (t) => {
 });
 
 test('tokens are anchored and distinct', () => {
-  assert.deepEqual(grammar.tokens, ['^PO$', '^MARSA$', '^X MARSA$', '^FORM$', '^X FORM$', '^VS$', '^X VS$', '^FLW$', '^X FLW$',
-    '^PART$', '^X PART$']);
+  assert.deepEqual(grammar.tokens, ['^PO$', '^MARSA$', '^X MARSA$', '^FORM$', '^X FORM$', '^VS$', '^X VS$', '^FLW$', '^X FLW$']);
   // a relation grammar has no `fact`; it names the relation kinds it answers (mid review finding 13)
   assert.equal(Object.hasOwn(grammar, 'fact'), false);
-  assert.deepEqual([...grammar.relations].sort(), Object.keys(require('../src/flight/relations/index.js').RELATIONS).sort());
+  assert.deepEqual([...grammar.relations].sort(), Object.keys(require('../src/flight/relations/index.js').RELATIONS).filter(k => k !== 'airspaceEntry').sort());
 });

@@ -83,6 +83,9 @@ export function fixtureLookups(over = {}) {
     daylight: () => 'DAY',
     track: () => null,
     inAirspace: () => false,
+    airspace: () => null,                                  // no airspaces (flight-airspace-entry.test.mjs brings its own)
+    classB: () => [],
+    classAt: () => null,
     mayCreate: (id) => id === 'OPS' || id === 'CD',        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),
     isSharedCode,                                          // us-special-codes.js (world-reads.js codeHeldBy, Q35)

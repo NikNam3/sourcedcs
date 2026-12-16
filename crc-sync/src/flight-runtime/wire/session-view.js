@@ -84,8 +84,7 @@ function sessionView(q) {
   const places = tableOf([...new Map(fieldIds.flatMap(f => placesOfField(world, directory, f)).map(p => [p.id, p])).values()]);
   const subjects = new Set([...records.keys(), ...places.keys()]);
 
-  const touches = (p) => (p.flightId && subjects.has(p.flightId)) || (p.placeId && subjects.has(p.placeId))
-    || (p.positionId && hats.includes(p.positionId));
+  const touches = (p) => (p.flightId && subjects.has(p.flightId)) || (p.positionId && hats.includes(p.positionId));
   const relations = tableOf(Object.values(world.relations).filter(r => inForce(r) && r.parties.some(touches)));
   const requests = tableOf(Object.values(world.requests).filter(r => isOpen(r) && subjects.has(r.subjectId)));
 

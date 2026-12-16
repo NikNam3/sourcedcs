@@ -132,18 +132,19 @@ test('UN / SB with no open request to the hat is REQUEST_CLOSED; a word after th
 // --- The uniqueness table: module name -> token source -> example first words (every alternative of a pattern) ---
 
 const UNIQUENESS = {
+  airspaceEntry: { '^ENT$': ['ENT'], '^X ENT$': ['X ENT'] },
   answer: { '^UN$': ['UN'], '^SB$': ['SB'] },
   clearance: { '^C$': ['C'], '^REL$': ['REL'], '^VOID$': ['VOID'], '^HFR$': ['HFR'] },
   control: { '^HO$': ['HO'], '^PU$': ['PU'] },
   emergency: { '^MINFUEL$': ['MINFUEL'], '^PAN$': ['PAN'], '^MAYDAY$': ['MAYDAY'], '^X (MINFUEL|PAN|MAYDAY)$': ['X MINFUEL', 'X PAN', 'X MAYDAY'] },
   frequency: { '^FC$': ['FC'], '^MON$': ['MON'], '^CI$': ['CI'] },
   lateral: { '^DCT$': ['DCT'], '^VIA$': ['VIA'], '^[LRH]\\d{3}$': ['L090', 'R270', 'H360'], '^RH$': ['RH'], '^RON$': ['RON'], '^H$': ['H'],
-    '^IN$': ['IN'], [`^(${APPROACH_TYPES.join('|')})$`]: [...APPROACH_TYPES], [`^X (${APPROACH_TYPES.join('|')})$`]: APPROACH_TYPES.map(a => `X ${a}`),
+    [`^(${APPROACH_TYPES.join('|')})$`]: [...APPROACH_TYPES], [`^X (${APPROACH_TYPES.join('|')})$`]: APPROACH_TYPES.map(a => `X ${a}`),
     '^MA$': ['MA'], '^CO$': ['CO'] },
   pattern: { [`^(${LEGS.join('|')})$`]: [...LEGS], '^#\\d{1,2}$': ['#1', '#9', '#12'], '^GA$': ['GA'], '^CL$': ['CL'], '^R$': ['R'] },
   radarId: { '^RC$': ['RC'], '^X RC$': ['X RC'] },
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^X MARSA$': ['X MARSA'], '^FORM$': ['FORM'], '^X FORM$': ['X FORM'], '^VS$': ['VS'],
-    '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'], '^PART$': ['PART'], '^X PART$': ['X PART'] },
+    '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'] },
   releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
   rules: { '^IFR$': ['IFR'], '^X IFR$': ['X IFR'], '^INIT$': ['INIT'], '^SVFR$': ['SVFR'], '^X SVFR$': ['X SVFR'] },
@@ -152,7 +153,7 @@ const UNIQUENESS = {
     '^(LD|TG|SG|LA|OPT)$': ['LD', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
   vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
     '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'] },
-  vfrService: { '^FF$': ['FF'], '^CLC$': ['CLC'], '^CLB$': ['CLB'], '^X (FF|CLC|CLB)$': ['X FF', 'X CLC', 'X CLB'], '^ROS$': ['ROS'] },
+  vfrService: { '^FF$': ['FF'], '^X FF$': ['X FF'], '^ROS$': ['ROS'], '^X ROS$': ['X ROS'] },
 };
 
 test('X goes before a word that can be typed: what it cancels', () => {
@@ -184,7 +185,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
-  assert.deepStrictEqual(names, ['answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'pattern', 'radarId',
+  assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'pattern', 'radarId',
     'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'speed', 'surface', 'vertical', 'vfrService']);
 });
 

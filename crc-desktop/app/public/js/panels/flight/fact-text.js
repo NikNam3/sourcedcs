@@ -85,7 +85,6 @@ const LATERAL = {
   DIRECT: (v) => `DCT ${v.fix}`,
   VECTORED: headingText,
   HOLDING: (v) => holdText(v.hold),
-  IN_AREA: (v) => `IN ${v.area}`,
   APPROACH_CLEARED: (v) => approachText(v.approach),
   MISSED_APPROACH: (v) => words('MA', endName(v.approach?.runwayEnd)),
   CLIMB_OUT: (v) => words('CO', v.instruction?.text),

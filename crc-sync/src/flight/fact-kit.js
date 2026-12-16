@@ -29,9 +29,9 @@
 // knownEnd: the one test of "a runway end the lookups know" (final review 1 #10): fieldOf answers a field id, a
 // non-empty string; null, undefined or anything else is unknown.
 
-/** The writer rules of the shared shapes (DES §5.6, H212); a relation adds its own (`party`, relation-kit.js). */
+/** The writer rules of the shared shapes (DES §5.6, H212); a relation adds its own (relation-kit.js). */
 const WRITER_BYS = Object.freeze(['controlHolder', 'movementAreaOwner', 'runwayOwner', 'clearanceIssuer', 'releaseOwner',
-  'usingAgency', 'frequencyAddressee', 'role', 'anyPosition', 'world']);
+  'frequencyAddressee', 'role', 'anyPosition', 'world']);
 
 const { refuse } = require('./refusal.js');
 

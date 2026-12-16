@@ -189,10 +189,9 @@ is straight-in, `CIR` circling, `SS` sidestep.
 | `SVFR` | special VFR |
 | `X SVFR` | special VFR ended |
 | `FF` | flight following |
-| `CLC` | Class C service |
-| `CLB` | Class B service |
-| `X FF` | that service terminated, `X CLC` and `X CLB` for the others |
+| `X FF` | flight following terminated |
 | `ROS` | remain outside and stand by |
+| `X ROS` | may enter after all |
 
 ## With other flights and positions
 
@@ -209,9 +208,10 @@ Inside a command the other callsign is typed in full. With only one such flight,
 | `X MARSA` | MARSA ended |
 | `FORM COLT21` | that flight joins the formation |
 | `X FORM COLT21` | that flight leaves the formation |
-| `IN <area>` | cleared into the airspace |
-| `PART <area> PR` | taking part in the airspace: `PR` reported by the pilot, `UA` by the using agency, `JU` joint use |
-| `X PART <area> LEFT` | has left the airspace; `RCL` recalled |
+| `ENT MOAE` | may enter the airspace |
+| `ENT MOAE 210` | may enter, maintain FL210; `ENT MOAE 160B250` a block |
+| `ENT B` | cleared into the Class B airspace (a VFR flight) |
+| `X ENT MOAE` | no longer; `X ENT` alone when there is only one |
 
 ## Emergency
 
