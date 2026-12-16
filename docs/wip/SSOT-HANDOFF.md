@@ -15,8 +15,10 @@ Start here when you pick up the single-source-of-truth work. Read:
   `docs/wip/DES-SSOT-P05-AIRSPACE.md`, plan `docs/wip/SSOT-PLAN-P05-AIRSPACE.md`), not merged and not pushed. It is the SOT,
   the website and the import. The CRC half is built on `sm-s3`, which merges this branch; until then crc-sync here shows the
   new bookings without their block and keeps its own areas. No Playwright spec was run on this branch. Both ship in v2.6.0, never one alone.
-  - Open: the import's rehearsal with a copy of production's `state/efsp-board.json` (it ran on a local Board file),
-    and checking its codes with the maintainer.
+  - The import was rehearsed on 2026-12-16 with a copy of production's Board: `airspaces.all 3` (`LTAG-CZ`, `LTAG-RAPCON`
+    with its ceiling as FL280, and the shipped `SYRIA-CENTER`); `CVN-72-CCA` is left out, and `--resume` changed nothing.
+    Production has no bookable area (MOA, RESTRICTED, WARNING, ATCAA): the booking page offers none until one is made.
+  - Open: the maintainer's yes to those three codes; a code cannot change after the import.
   - Phase 6's branches also change `record-ops.ts`, `changes.ts` and `sot-client`; this branch took over their version
     of `expect: {version}`, so whichever merges second keeps one copy.
 
