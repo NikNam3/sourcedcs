@@ -488,7 +488,7 @@ frequency from the first step until the release: the old crc-sync writes its sta
 
 The airspace definitions leave crc-sync's Board for the SOT's `airspaces.all`, and an airspace booking becomes a block with
 a floor, a ceiling and callsigns. **The SOT, the website, crc-sync and crc-desktop go out together:** the old crc-sync
-cannot read the new bookings. So do the steps below in one go, and tag the release right after them. No new key: the
+shows the new bookings without their block and keeps using its own copy of the areas. So do the steps below in one go, and tag the release right after them. No new key: the
 import sends with `SOT_KEY_ADMIN`. The website no longer reads `AIRSPACE_SERVICE_TOKEN`.
 
 Before the day, do steps 2 to 4 once as a rehearsal, against a test SOT and a copy of the Board file.

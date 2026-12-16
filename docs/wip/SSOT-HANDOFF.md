@@ -13,8 +13,8 @@ Start here when you pick up the single-source-of-truth work. Read:
 
 - **Phase 5 step 3 (airspace) is BUILT on branch `ssot-p05-airspace`** (2026-12-16; ADR 0182, design
   `docs/wip/DES-SSOT-P05-AIRSPACE.md`, plan `docs/wip/SSOT-PLAN-P05-AIRSPACE.md`), not merged and not pushed. It is the SOT,
-  the website and the import. The CRC half is built on `sm-s3`, which merges this branch; until then crc-sync here cannot
-  read the new bookings, and the Playwright airspace specs fail. Both ship in v2.6.0, never one alone.
+  the website and the import. The CRC half is built on `sm-s3`, which merges this branch; until then crc-sync here shows the
+  new bookings without their block and keeps its own areas. No Playwright spec was run on this branch. Both ship in v2.6.0, never one alone.
   - Open: the import's rehearsal with a copy of production's `state/efsp-board.json` (it ran on a local Board file),
     and checking its codes with the maintainer.
   - Phase 6's branches also change `record-ops.ts`, `changes.ts` and `sot-client`; this branch took over their version

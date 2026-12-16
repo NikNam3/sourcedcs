@@ -78,7 +78,7 @@ become a flight level, as they always meant (ADR 0098 §6). Bookings do not move
 
 ## Consequences
 
-- An old crc-sync cannot read the new bookings, and an old website cannot write them: SOT, website, crc-sync and
-  crc-desktop go out together.
+- SOT, website, crc-sync and crc-desktop go out together. An old website cannot write the new bookings. An old crc-sync
+  shows them without their block, makes nothing hot by them and still works on its own copy of the areas.
 - With no SOT answer the website shows the last list marked old, and changes nothing.
 - An outline without any area (three points on one line) is still accepted, as before.
