@@ -1,239 +1,245 @@
 import assert from 'node:assert/strict';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { submitChange } from '../src/changes.ts';
-import type { Db } from '../src/db/db.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPgliteDb } from '../src/db/pglite.ts';
-import { createBookingsDomain } from '../src/domains/bookings/domain.ts';
-import type { ItemDef } from '../src/domains/registry.ts';
-import type { Hub } from '../src/stream/hub.ts';
+import { refused, withAirspaces, type Harness } from './helpers/airspace-harness.ts';
+import { CZ, MOAE, VR1 } from './helpers/airspace-records.ts';
 
-const NOW = new Date('2026-11-30T12:00:00.000Z');
-const ACTOR = { sub: 'u1', name: 'Viper' };
+// The harness's clock stands at 12:00; MOAE runs from 5000 MSL to FL250.
+const REF = { theater: 'Syria', airspaceId: 'MOAE' };
 const BY = { sub: 'u1', name: 'Viper' };
-const REF = { theater: 'Syria', airspaceId: 'R-1' };
-const QUIET_HUB = { publish: () => undefined };
-const CONFLICT_AT = (alt: number) =>
-  `Airspace already booked at ${String(alt)}ft in an overlapping time window — choose an altitude at least 999ft away`;
+const msl = (value: number) => ({ value, unit: 'MSL' });
+const fl = (value: number) => ({ value, unit: 'FL' });
+const at = (hhmm: string) => `2026-12-16T${hhmm}:00.000Z`;
 
 function booking(extra: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    airspaceRef: REF,
-    altitudeFt: 20000,
-    startUtc: '2026-11-30T14:00:00.000Z',
-    endUtc: '2026-11-30T16:00:00.000Z',
-    bookedBy: BY,
-    ...extra,
-  };
+  return { airspaceRef: REF, startUtc: at('14:00'), endUtc: at('16:00'), bookedBy: BY, ...extra };
 }
 
-async function withDb(fn: (db: Db, def: ItemDef) => Promise<void>): Promise<void> {
-  const db = await createPgliteDb();
-  try {
-    await migrate(db);
-    const def = createBookingsDomain({ now: () => NOW }).items.airspace;
-    assert.ok(def !== undefined);
-    await fn(db, def);
-  } finally {
-    await db.close();
-  }
+async function withMoa(fn: (h: Harness, book: (extra?: object) => ReturnType<Harness['bookings']>) => Promise<void>) {
+  await withAirspaces(async (h) => {
+    assert.equal((await h.put(MOAE)).status, 200);
+    await fn(h, (extra = {}) => h.bookings({ op: 'book', booking: booking({ ...extra }) }));
+  });
 }
 
-function send(db: Db, def: ItemDef, body: unknown, hub: Pick<Hub, 'publish'> = QUIET_HUB) {
-  return submitChange(db, { domain: 'bookings', item: 'airspace', def, app: 'sourcedcs-web', actor: ACTOR, body, hub });
+async function statuses(sends: Promise<{ status: number }>[]): Promise<number[]> {
+  return (await Promise.all(sends)).map((result) => result.status);
 }
 
-async function seqOf(db: Db): Promise<number | null> {
-  const { rows } = await db.query<{ seq: unknown }>(
-    "select seq from sot_core.topics where topic = 'bookings.airspace'",
-  );
-  return rows[0] === undefined ? null : Number(rows[0].seq);
-}
-
-async function records(db: Db, def: ItemDef): Promise<Record<string, unknown>[]> {
-  const answer = await def.read(db);
-  assert.ok(answer.state === 'OK');
-  return answer.value as Record<string, unknown>[];
-}
-
-test('the domain is bookings, item airspace, sent by sourcedcs-web only', () => {
-  const domain = createBookingsDomain({ now: () => NOW });
-  assert.equal(domain.name, 'bookings');
-  assert.deepEqual(Object.keys(domain.items), ['airspace']);
-  assert.deepEqual([...(domain.items.airspace?.senders ?? [])], ['sourcedcs-web']);
-});
-
-test('book then read', () =>
-  withDb(async (db, def) => {
-    assert.deepEqual(await def.read(db), { state: 'OK', value: [], asOf: NOW.toISOString() });
-    let published: unknown = null;
-    const hub = { publish: (_t: string, _s: number, payload: unknown) => (published = payload) };
-    const later = booking({ startUtc: '2026-12-01T10:00:00Z', endUtc: '2026-12-01T11:00:00Z' });
-    assert.deepEqual(await send(db, def, { op: 'book', booking: later }, hub), {
+test('a booking is stored as it was typed, null limits included, and read back by start', () =>
+  withMoa(async ({ readBookings }, book) => {
+    assert.deepEqual(await book({ startUtc: '2026-12-17T10:00:00Z', endUtc: '2026-12-17T11:00:00Z' }), {
       status: 200,
       seq: 1,
       result: { id: 1 },
     });
-    assert.deepEqual(published, { op: 'book', id: 1 });
-    assert.deepEqual(await send(db, def, { op: 'book', booking: booking({ id: 99, createdAt: 'x' }) }), {
-      status: 200,
-      seq: 2,
-      result: { id: 2 },
-    });
-    const all = await records(db, def);
-    assert.deepEqual(all, [
+    await book({ floor: msl(5000), ceiling: fl(150), callsigns: ['VIPER 1'] });
+    const createdAt = at('12:00');
+    assert.deepEqual(await readBookings(), [
       {
         id: 2,
-        airspaceRef: REF,
-        altitudeFt: 20000,
-        startUtc: '2026-11-30T14:00:00.000Z',
-        endUtc: '2026-11-30T16:00:00.000Z',
-        bookedBy: BY,
-        createdAt: NOW.toISOString(),
+        ...booking({ floor: msl(5000), ceiling: fl(150), callsigns: ['VIPER 1'], createdAt }),
       },
       {
         id: 1,
-        airspaceRef: REF,
-        altitudeFt: 20000,
-        startUtc: '2026-12-01T10:00:00.000Z',
-        endUtc: '2026-12-01T11:00:00.000Z',
-        bookedBy: BY,
-        createdAt: NOW.toISOString(),
+        ...booking({ floor: null, ceiling: null, callsigns: [], createdAt }),
+        startUtc: '2026-12-17T10:00:00.000Z',
+        endUtc: '2026-12-17T11:00:00.000Z',
       },
     ]);
   }));
 
-test('a conflict is 409 and commits nothing', () =>
-  withDb(async (db, def) => {
-    await send(db, def, { op: 'book', booking: booking() });
-    const overlap = booking({ altitudeFt: 20998, startUtc: '2026-11-30T15:59:00Z', endUtc: '2026-11-30T18:00:00Z' });
-    assert.deepEqual(await send(db, def, { op: 'book', booking: overlap }), {
+test('two blocks of one area at one time clash when they overlap or share an altitude', () =>
+  withMoa(async (_h, book) => {
+    const low = { floor: msl(5000), ceiling: fl(150), callsigns: ['VIPER 1'] };
+    assert.equal((await book(low)).status, 200);
+    assert.equal((await book({ floor: fl(160), ceiling: fl(250) })).status, 200);
+    assert.deepEqual(await book({ floor: fl(150), ceiling: fl(155) }), {
       status: 409,
-      error: CONFLICT_AT(20000),
+      error: 'Already booked',
+      conflict: { id: 1, startUtc: at('14:00'), endUtc: at('16:00'), ...low },
     });
-    assert.equal(await seqOf(db), 1);
-    assert.equal((await records(db, def)).length, 1);
+    assert.equal((await book({ floor: fl(151), ceiling: fl(159) })).status, 200);
   }));
 
-test('a block 999 ft away, another airspace, or a touching window is fine', () =>
-  withDb(async (db, def) => {
-    await send(db, def, { op: 'book', booking: booking() });
-    assert.equal((await send(db, def, { op: 'book', booking: booking({ altitudeFt: 20999 }) })).status, 200);
-    assert.equal((await send(db, def, { op: 'book', booking: booking({ altitudeFt: 19001 }) })).status, 200);
-    const other = booking({ airspaceRef: { theater: 'Syria', airspaceId: 'R-2' } });
-    assert.equal((await send(db, def, { op: 'book', booking: other })).status, 200);
-    const otherTheater = booking({ airspaceRef: { theater: 'Caucasus', airspaceId: 'R-1' } });
-    assert.equal((await send(db, def, { op: 'book', booking: otherTheater })).status, 200);
-    const after = booking({ startUtc: '2026-11-30T16:00:00Z', endUtc: '2026-11-30T17:00:00Z' });
-    assert.equal((await send(db, def, { op: 'book', booking: after })).status, 200);
+test('a booking without a block is the whole area, and clashes with any other', () =>
+  withMoa(async (_h, book) => {
+    assert.equal((await book()).status, 200);
+    assert.deepEqual(await statuses([book(), book({ floor: fl(200) }), book({ ceiling: msl(6000) })]), [409, 409, 409]);
   }));
 
-test('an ended booking does not conflict', () =>
-  withDb(async (db, def) => {
-    // Booked from 10:00 to 12:00; NOW is 12:00, so it has ended (endUtc > now is false).
-    const past = booking({ startUtc: '2026-11-30T10:00:00Z', endUtc: '2026-11-30T12:00:00Z' });
-    await send(db, def, { op: 'book', booking: past });
-    const overlapping = booking({ startUtc: '2026-11-30T09:00:00Z', endUtc: '2026-11-30T13:00:00Z' });
-    assert.deepEqual(await send(db, def, { op: 'book', booking: overlapping }), {
-      status: 200,
-      seq: 2,
-      result: { id: 2 },
-    });
-    // A booking still running at NOW does conflict.
-    const running = booking({ altitudeFt: 30000, startUtc: '2026-11-30T11:00:00Z', endUtc: '2026-11-30T12:00:01Z' });
-    await send(db, def, { op: 'book', booking: running });
-    const clash = booking({ altitudeFt: 30500, startUtc: '2026-11-30T11:30:00Z', endUtc: '2026-11-30T12:30:00Z' });
-    assert.equal((await send(db, def, { op: 'book', booking: clash })).status, 409);
+test('a booking may start as another ends, and the nearest one in the way is named', () =>
+  withMoa(async (_h, book) => {
+    await book({ startUtc: at('16:00'), endUtc: at('17:00') });
+    assert.equal((await book()).status, 200);
+    const long = await book({ startUtc: at('13:00'), endUtc: at('18:00') });
+    assert.ok(long.status === 409);
+    assert.equal(long.conflict?.['startUtc'], at('14:00'));
   }));
 
-test('a move that conflicts is 409, and one that does not is fine', () =>
-  withDb(async (db, def) => {
-    await send(db, def, { op: 'book', booking: booking() });
-    await send(db, def, { op: 'book', booking: booking({ altitudeFt: 25000 }) });
-    const onto = { op: 'move', id: 2, startUtc: '2026-11-30T15:00:00Z', endUtc: '2026-11-30T17:00:00Z' };
-    assert.deepEqual(await send(db, def, { ...onto, altitudeFt: 20500 }), { status: 409, error: CONFLICT_AT(20000) });
-    assert.equal(await seqOf(db), 2);
-    let published: unknown = null;
-    const hub = { publish: (_t: string, _s: number, payload: unknown) => (published = payload) };
-    assert.deepEqual(await send(db, def, { ...onto, altitudeFt: 21000 }, hub), { status: 200, seq: 3 });
-    assert.deepEqual(published, { op: 'move', id: 2 });
-    // A booking moved onto its own old slot does not conflict with itself.
-    assert.equal((await send(db, def, { ...onto, altitudeFt: 21200 })).status, 200);
-    const moved = (await records(db, def)).find((b) => b.id === 2);
-    assert.deepEqual(moved, {
-      id: 2,
-      airspaceRef: REF,
-      altitudeFt: 21200,
-      startUtc: '2026-11-30T15:00:00.000Z',
-      endUtc: '2026-11-30T17:00:00.000Z',
-      bookedBy: BY,
-      createdAt: NOW.toISOString(),
+test('a booking that is over is in nobody’s way', () =>
+  withMoa(async ({ clock }, book) => {
+    await book({ startUtc: at('11:00'), endUtc: at('13:00') });
+    const overlapping = { startUtc: at('12:30'), endUtc: at('15:00') };
+    assert.equal((await book(overlapping)).status, 409);
+    clock.now = new Date(at('13:00'));
+    assert.equal((await book(overlapping)).status, 200);
+  }));
+
+test('only an existing area that takes bookings is booked', () =>
+  withMoa(async ({ put }, book) => {
+    await put({ ...MOAE, airspaceId: 'A-1', name: 'Alert', type: 'ALERT' });
+    await put(VR1);
+    await put(CZ);
+    const none = { status: 409, error: 'This airspace takes no bookings' };
+    for (const airspaceId of ['A-1', 'VR-101', 'LTAG-CZ']) {
+      assert.deepEqual(await book({ airspaceRef: { theater: 'Syria', airspaceId } }), none);
+    }
+    const unknown = { status: 404, error: 'Airspace not found' };
+    assert.deepEqual(await book({ airspaceRef: { theater: 'Syria', airspaceId: 'MOAW' } }), unknown);
+    assert.deepEqual(await book({ airspaceRef: { theater: 'Caucasus', airspaceId: 'MOAE' } }), unknown);
+  }));
+
+test('a block lies inside the area and is not empty', () =>
+  withMoa(async (_h, book) => {
+    const outside = { status: 400, error: 'The block is outside the airspace limits' };
+    for (const block of [
+      { ceiling: fl(251) },
+      { floor: msl(4999) },
+      { floor: fl(150), ceiling: msl(15000) },
+      { floor: fl(250) },
+    ]) {
+      assert.deepEqual(await book(block), outside, JSON.stringify(block));
+    }
+    assert.equal((await book({ floor: { value: 500, unit: 'AGL' } })).status, 400);
+    assert.equal((await book({ floor: msl(5000), ceiling: fl(250) })).status, 200);
+  }));
+
+test('times: the end is after the start, and a new booking is not over yet', () =>
+  withMoa(async (_h, book) => {
+    assert.deepEqual(await book({ endUtc: at('14:00') }), { status: 400, error: 'The end must be after the start' });
+    assert.deepEqual(await book({ startUtc: at('10:00'), endUtc: at('12:00') }), {
+      status: 409,
+      error: 'Booking is over',
     });
-    assert.deepEqual(await send(db, def, { ...onto, id: 9, altitudeFt: 5000 }), {
+    assert.equal((await book({ startUtc: 'soon' })).status, 400);
+    assert.equal((await book({ startUtc: at('10:00'), endUtc: at('12:01') })).status, 200);
+  }));
+
+test('callsigns are upper case, without spaces around them and without doubles', () =>
+  withMoa(async ({ readBookings }, book) => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `VIPER ${String(i)}`);
+    await book({ callsigns: [' viper  1 ', 'VIPER 1', 'COLT2'] });
+    assert.deepEqual((await readBookings())[0]?.callsigns, ['VIPER 1', 'COLT2']);
+    for (const callsigns of [['V'], ['VIPER-1'], ['ABCDEFGHIJKLMNOPQ'], [7], 'VIPER 1', many(33)]) {
+      assert.equal((await book({ callsigns })).status, 400, JSON.stringify(callsigns));
+    }
+    assert.equal((await book({ callsigns: many(32), startUtc: at('17:00'), endUtc: at('18:00') })).status, 200);
+  }));
+
+test('a body is refused for a field it may not have, or a missing one', () =>
+  withMoa(async ({ bookings }, book) => {
+    for (const extra of [{ altitudeFt: 20000 }, { id: 9 }, { airspaceRef: null }, { bookedBy: { sub: 'u1' } }]) {
+      assert.equal((await book(extra)).status, 400, JSON.stringify(extra));
+    }
+    for (const body of [
+      null,
+      { op: 'move', id: 1 },
+      { op: 'book' },
+      { op: 'cancel', id: '1' },
+      { op: 'change', id: 0, endUtc: at('15:00') },
+      { op: 'change', id: 1 },
+      { op: 'change', id: 1, bookedBy: BY },
+      { op: 'change', id: 1, startUtc: null },
+      { op: 'change', id: 1, callsigns: null },
+    ]) {
+      assert.equal((await bookings(body)).status, 400, JSON.stringify(body));
+    }
+  }));
+
+test('each field changes alone, and the whole booking is checked again', () =>
+  withMoa(async ({ bookings, readBookings }, book) => {
+    await book({ floor: msl(5000), ceiling: fl(150) });
+    await book({ floor: fl(200) });
+    const change = (extra: object) => bookings({ op: 'change', id: 1, ...extra });
+    const fields = { startUtc: at('14:30'), endUtc: at('15:30'), floor: null, ceiling: fl(190), callsigns: ['COLT 2'] };
+    for (const [name, value] of Object.entries(fields)) {
+      assert.equal((await change({ [name]: value })).status, 200, name);
+    }
+    const createdAt = at('12:00');
+    assert.deepEqual(
+      (await readBookings()).find((b) => b.id === 1),
+      { id: 1, ...booking({ ...fields, createdAt }) },
+    );
+    assert.deepEqual(refused(await change({ endUtc: at('14:00') })).status, 400);
+    assert.deepEqual(refused(await change({ ceiling: fl(300) })).status, 400);
+    const clash = await change({ ceiling: null });
+    assert.ok(clash.status === 409);
+    assert.equal(clash.conflict?.['id'], 2);
+    assert.deepEqual(refused(await bookings({ op: 'change', id: 9, callsigns: [] })), {
       status: 404,
       error: 'Booking not found',
     });
   }));
 
-test('a cancel removes the booking; a cancel of an unknown id is 404', () =>
-  withDb(async (db, def) => {
-    assert.deepEqual(await send(db, def, { op: 'cancel', id: 9 }), { status: 404, error: 'Booking not found' });
-    assert.equal(await seqOf(db), null);
-    await send(db, def, { op: 'book', booking: booking() });
-    let published: unknown = null;
-    const hub = { publish: (_t: string, _s: number, payload: unknown) => (published = payload) };
-    assert.deepEqual(await send(db, def, { op: 'cancel', id: 1 }, hub), { status: 200, seq: 2 });
-    assert.deepEqual(published, { op: 'cancel', id: 1 });
-    assert.deepEqual(await records(db, def), []);
-    // The slot is free again.
-    assert.equal((await send(db, def, { op: 'book', booking: booking() })).status, 200);
+test('crc-sync ends a running booking the website made, and one that is over is history', () =>
+  withMoa(async ({ bookings, clock }, book) => {
+    await book({ startUtc: at('12:00') });
+    clock.now = new Date('2026-12-16T12:00:01.000Z');
+    const cold = { op: 'change', id: 1, endUtc: clock.now.toISOString() };
+    assert.equal((await bookings(cold, 'crc-sync')).status, 200);
+    const over = { status: 409, error: 'Booking is over' };
+    assert.deepEqual(await bookings({ op: 'change', id: 1, endUtc: at('16:00') }, 'crc-sync'), over);
+    assert.deepEqual(await bookings({ op: 'cancel', id: 1 }), over);
+    assert.equal((await bookings({ op: 'cancel', id: 1 }, 'admin')).status, 403);
   }));
 
-test('two book sends at once: one 200, one 409', () =>
-  withDb(async (db, def) => {
-    const results = await Promise.all([
-      send(db, def, { op: 'book', booking: booking() }),
-      send(db, def, { op: 'book', booking: booking({ altitudeFt: 20500 }) }),
-    ]);
-    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
-    assert.equal(await seqOf(db), 1);
-    assert.equal((await records(db, def)).length, 1);
+test('a cancelled booking is gone and its block is free', () =>
+  withMoa(async ({ bookings, readBookings }, book) => {
+    await book();
+    assert.equal((await bookings({ op: 'cancel', id: 1 })).status, 200);
+    assert.deepEqual(await readBookings(), []);
+    assert.equal((await book()).status, 200);
+    assert.deepEqual(refused(await bookings({ op: 'cancel', id: 1 })), { status: 404, error: 'Booking not found' });
   }));
 
-test('validate: book', () =>
-  withDb((_db, def) => {
-    const bad = (b: Record<string, unknown>) => def.validate({ op: 'book', booking: booking(b) }).ok;
-    assert.equal(bad({}), true);
-    assert.equal(bad({ altitudeFt: 0 }), true);
-    assert.equal(bad({ altitudeFt: 100000 }), true);
-    assert.equal(bad({ altitudeFt: 100001 }), false);
-    assert.equal(bad({ altitudeFt: -1 }), false);
-    assert.equal(bad({ altitudeFt: 1000.5 }), false);
-    assert.equal(bad({ altitudeFt: '20000' }), false);
-    assert.equal(bad({ airspaceRef: { theater: '', airspaceId: 'R-1' } }), false);
-    assert.equal(bad({ airspaceRef: { theater: 'Syria', airspaceId: 'x'.repeat(65) } }), false);
-    assert.equal(bad({ airspaceRef: { theater: 'Syria', airspaceId: 'x'.repeat(64) } }), true);
-    assert.equal(bad({ airspaceRef: null }), false);
-    assert.equal(bad({ startUtc: 'not a time' }), false);
-    assert.equal(bad({ endUtc: '2026-11-30T14:00:00Z' }), false);
-    assert.equal(bad({ bookedBy: { sub: 'u1' } }), false);
-    assert.equal(def.validate({ op: 'book' }).ok, false);
-    assert.equal(def.validate({ op: 'expire', ids: [1] }).ok, false);
-    assert.equal(def.validate(null).ok, false);
-    return Promise.resolve();
+test('two bookings of one block at once: one gets it', () =>
+  withMoa(async (_h, book) => {
+    assert.deepEqual((await statuses([book(), book()])).sort(), [200, 409]);
   }));
 
-test('validate: move and cancel', () =>
-  withDb((_db, def) => {
-    const move = { op: 'move', id: 1, startUtc: '2026-11-30T14:00:00Z', endUtc: '2026-11-30T15:00:00Z', altitudeFt: 1 };
-    assert.equal(def.validate(move).ok, true);
-    assert.equal(def.validate({ ...move, id: 0 }).ok, false);
-    assert.equal(def.validate({ ...move, endUtc: move.startUtc }).ok, false);
-    assert.equal(def.validate({ ...move, altitudeFt: 100001 }).ok, false);
-    assert.equal(def.validate({ ...move, altitudeFt: undefined }).ok, false);
-    assert.equal(def.validate({ op: 'cancel', id: 3 }).ok, true);
-    assert.equal(def.validate({ op: 'cancel', id: '3' }).ok, false);
-    assert.equal(def.validate({ op: 'cancel', id: 1.5 }).ok, false);
-    return Promise.resolve();
-  }));
+test('the migration sets the old bookings aside, and no id is given twice', async () => {
+  const shipped = fileURLToPath(new URL('../migrations', import.meta.url));
+  const dir = await mkdtemp(join(tmpdir(), 'sot-blocks-'));
+  const db = await createPgliteDb();
+  try {
+    await cp(shipped, dir, { recursive: true });
+    await rm(join(dir, 'bookings', '0002_blocks.sql'));
+    await migrate(db, dir);
+    const insert = (table: string, columns: string, values: string) =>
+      db.query<{ id: unknown }>(
+        `insert into sot_bookings.${table} (theater, airspace_id, ${columns} start_utc, end_utc, record) ` +
+          `values ('Syria', 'R21', ${values} now(), now(), '{"altitudeFt": 20000}') returning id`,
+      );
+    await insert('airspace', 'altitude_ft,', '20000,');
+    await insert('airspace', 'altitude_ft,', '20000,');
+    await db.query('delete from sot_bookings.airspace where id = 2');
+    assert.deepEqual(await migrate(db), ['bookings/0002_blocks.sql']);
+    const kept = await db.query('select id, record from sot_bookings.airspace_before_blocks');
+    assert.deepEqual(
+      kept.rows.map((row) => row.record),
+      [{ altitudeFt: 20000 }],
+    );
+    assert.deepEqual((await db.query('select 1 from sot_bookings.airspace')).rows, []);
+    assert.equal(Number((await insert('airspace', '', '')).rows[0]?.id), 3);
+  } finally {
+    await db.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -1,32 +1,28 @@
-// The airspace conflict rule (DES-SSOT-P04 §5.1, the plan's Global Constraints): another booking of the same
-// { theater, airspaceId } whose time overlaps and whose altitude is less than 999 ft away. Only a booking that has
-// not ended (endUtc > now) counts, for book and move alike. It runs in the change transaction, under the topic's
-// row lock, so two sends cannot both pass it.
+// Two bookings of one area clash when both their times and their blocks overlap (DES-SSOT-P05-AIRSPACE §5.2). A shared
+// altitude is an overlap, because two flights would hold it; a shared time is not, because one ends as the other starts.
 
-import type { Db } from '../../db/db.ts';
-import type { AirspaceRef } from './validate.ts';
+import type { Conflict } from '../../domain-refusal.ts';
+import type { Band } from '../limits.ts';
+import { resolveBlock } from './area.ts';
+import type { Booking } from './store.ts';
+import type { Slot } from './validate.ts';
 
-export const SEPARATION_FT = 999;
-
-// The conflicting booking's id and altitude, the earliest by start, or null when there is none. excludeId is the
-// booking being moved (null for a new one).
-export async function findConflict(
-  tx: Db,
-  ref: AirspaceRef,
-  start: string,
-  end: string,
-  altitudeFt: number,
-  excludeId: number | null,
-  now: Date,
-): Promise<{ id: number; altitudeFt: number } | null> {
-  const { rows } = await tx.query<{ id: unknown; altitude_ft: unknown }>(
-    'select id, altitude_ft from sot_bookings.airspace ' +
-      'where theater = $1 and airspace_id = $2 and ($3::bigint is null or id <> $3::bigint) ' +
-      'and start_utc < $5::timestamptz and $4::timestamptz < end_utc and end_utc > $7::timestamptz ' +
-      'and abs(altitude_ft - $6::int) < $8::int ' +
-      'order by start_utc, id limit 1',
-    [ref.theater, ref.airspaceId, excludeId, start, end, altitudeFt, now.toISOString(), SEPARATION_FT],
+function overlap(a: Slot, b: Slot, area: Band): boolean {
+  const [blockA, blockB] = [resolveBlock(a, area), resolveBlock(b, area)];
+  return (
+    Date.parse(a.startUtc) < Date.parse(b.endUtc) &&
+    Date.parse(b.startUtc) < Date.parse(a.endUtc) &&
+    blockA.floorFt <= blockB.ceilingFt &&
+    blockB.floorFt <= blockA.ceilingFt
   );
-  const row = rows[0];
-  return row === undefined ? null : { id: Number(row.id), altitudeFt: Number(row.altitude_ft) };
+}
+
+/** The first of the area's open bookings in the way of this one. */
+export function findConflict(slot: Slot, others: readonly Booking[], area: Band): Booking | undefined {
+  return others.find((other) => overlap(slot, other, area));
+}
+
+/** What a refusal says about the booking in the way: no name, no account. */
+export function conflictOf({ id, startUtc, endUtc, floor, ceiling, callsigns }: Booking): Conflict {
+  return { id, startUtc, endUtc, floor, ceiling, callsigns };
 }

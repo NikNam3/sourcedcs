@@ -8,6 +8,8 @@ import { migrate } from '../../src/db/migrate.ts';
 import { createPgliteDb } from '../../src/db/pglite.ts';
 import { createAirspacesDomain } from '../../src/domains/airspaces/domain.ts';
 import type { Airspace } from '../../src/domains/airspaces/validate.ts';
+import { createBookingsDomain } from '../../src/domains/bookings/domain.ts';
+import type { Booking } from '../../src/domains/bookings/store.ts';
 import type { Domain } from '../../src/domains/registry.ts';
 import { createTheatersDomain } from '../../src/domains/theaters/domain.ts';
 
@@ -19,9 +21,11 @@ export type Harness = {
   db: Db;
   clock: { now: Date };
   airspaces: Send;
+  bookings: Send;
   theaters: Send;
   put: (record: Airspace, expect?: unknown) => Promise<ChangeResult>;
   remove: (airspaceId: string, expect?: unknown) => Promise<ChangeResult>;
+  readBookings: () => Promise<Booking[]>;
   read: () => Promise<{ key: string; record: Record<string, unknown>; version: number }[]>;
 };
 
@@ -45,6 +49,7 @@ export async function withAirspaces(fn: (h: Harness) => Promise<void>): Promise<
     await migrate(db);
     const clock = { now: new Date('2026-12-16T12:00:00.000Z') };
     const domain = createAirspacesDomain();
+    const booked = createBookingsDomain({ now: () => clock.now });
     const airspaces = sender(db, domain, 'all', 'sourcedcs-web');
     const theaters = sender(db, createTheatersDomain(), 'all', 'admin');
     for (const key of ['Syria', 'Caucasus']) {
@@ -55,10 +60,16 @@ export async function withAirspaces(fn: (h: Harness) => Promise<void>): Promise<
       db,
       clock,
       airspaces,
+      bookings: sender(db, booked, 'airspace', 'sourcedcs-web'),
       theaters,
       put: (record, expect) =>
         airspaces({ op: 'put', key: `${record.theater}/${record.airspaceId}`, record, ...withExpect(expect) }),
       remove: (airspaceId, expect) => airspaces({ op: 'delete', key: `Syria/${airspaceId}`, ...withExpect(expect) }),
+      readBookings: async () => {
+        const answer = await booked.items['airspace']?.read(db);
+        assert.ok(answer?.state === 'OK');
+        return answer.value as Booking[];
+      },
       read: async () => {
         const answer = await domain.items['all']?.read(db);
         assert.ok(answer?.state === 'OK');
