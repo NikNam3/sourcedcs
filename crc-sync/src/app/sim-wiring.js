@@ -100,12 +100,11 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
  * @param {() => object[]} d.currentRadars
  * @param {{loadTheater: Function}} d.terrainStore
  * @param {{reset: Function, refresh: Function}} d.airportWeather
- * @param {() => void} [d.onTheater] after the theater is set: what else shows per theater (the booking calendar)
  * @param {{refresh: () => Promise<void>}} [d.references] app/sot-collections.js's: every mission load reads the SOT's theaters
  *   and airfields again (docs/wip/DES-SSOT-P05.md §5.4); a new answer comes back through noteReference
  * @returns {{noteLoad: Function, noteTheater: Function, noteReference: Function, last: () => object|null}}
  */
-function wireMissionPicture({ references = { refresh: async () => {} }, airfields, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather, onTheater = () => {} }) {
+function wireMissionPicture({ references = { refresh: async () => {} }, airfields, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather }) {
   const picture = createMissionPicture({
     airfields,
     // crc-sync's own data reaches the clients with no SOT theater yet (DES-SSOT rule 3); nothing theater-dependent runs.
@@ -115,7 +114,6 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       wsHub.broadcastGameTime();
       theaterContext.setMission(mission);
       wsHub.broadcastTheater();
-      onTheater();
       log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
       // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
       // selector naming an airfield the map lacks is legitimate config.

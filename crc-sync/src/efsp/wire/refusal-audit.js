@@ -5,8 +5,6 @@
 // This writes those to the Mutation log, once each. It was the metrics tap's job until the tap went with the metrics
 // (STATE-MODEL-PLAN-S2 Task 15, 1A); the audit stays.
 
-const SUBJECT_KEYS = Object.freeze(['airspaceId']);
-
 /**
  * @param {{ mutationLog: object, clock: {now:()=>number} }} ctx the kept EFSP context
  * @param {{controllerId?:string}|null} session
@@ -16,13 +14,10 @@ const SUBJECT_KEYS = Object.freeze(['airspaceId']);
 function auditRefusal(ctx, session, msg, result) {
   if (!result || result.unaudited !== true || !result.ack || result.ack.ok !== false) return;
   const { ack } = result;
-  const subject = {};
-  for (const k of SUBJECT_KEYS) if (msg[k] !== undefined) subject[k] = msg[k];
   ctx.mutationLog.record({
     clientMutationId: msg.clientMutationId === undefined ? null : msg.clientMutationId,
     type: msg.type,
     op: (msg.op && msg.op.kind) || null,
-    ...subject,
     facilityId: ack.facilityId || msg.facilityId || null,
     actingPositionId: msg.actingPositionId || null,
     actorId: (session && session.controllerId) || null,

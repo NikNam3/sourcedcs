@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { withPaths, FACILITIES, AIRSPACES } from './helpers/with-paths.mjs';
-import { airspaceFile } from './helpers/airspace-file.mjs';
+import { withPaths, FACILITIES } from './helpers/with-paths.mjs';
 
 /* Coverage follows the Positions you hold (docs/adr/0042, docs/adr/0043).
  *
@@ -15,11 +14,10 @@ import { airspaceFile } from './helpers/airspace-file.mjs';
  * not the radar ids docs/adr/0041 would have caught us writing down.
  */
 
-const paths = withPaths('crcsync-poscov-', { ...FACILITIES, ...AIRSPACES }).apply();
+const paths = withPaths('crcsync-poscov-', { ...FACILITIES }).apply();
 const tmpDir = paths.dir;
 // Point every facility config at files that do not exist, so _loadOne falls
 // back to the defaults — the pattern every other EFSP test file uses.
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} })); // no code default for the empty table (DATA-2)
 
 const { loadFacilities } = await import('../src/facility/load.js');
 const { createKeptFacility } = await import('../src/efsp/kept-facility.js');

@@ -3,8 +3,7 @@
 // The two real cycles in the composition root (ARCH-S #9), each closed through one named late binding.
 //
 //   wsHub            WsHub is built from the kept EFSP stores, the flight runtime, the radar picture and the monitors, while
-//                    the producers of server-originated frames (the flight wire's sink, the frequencies answer, the airspace
-//                    service) must deliver through the hub. They hold `hubLink` from the start and call it only after
+//                    the producers of server-originated frames (the flight wire's sink, the frequencies answer) must deliver through the hub. They hold `hubLink` from the start and call it only after
 //                    `createApp` has bound it, which is before any socket exists.
 //   flight           the flight runtime (src/flight-runtime/index.js) is built after the radar picture, whose transponder
 //                    model its track view reads, while the picture's identity reads the flight records, and after the kept

@@ -1,21 +1,11 @@
 'use strict';
 
-// The frames of the kept EFSP families (STATE-MODEL-PLAN-S2 Task 14, P3): the airspace registry, the station frequencies,
-// the Positions (sign-on), and the frames other wires build with the same envelope (the conflict-suppress ack, the
+// The frames of the kept EFSP families (STATE-MODEL-PLAN-S2 Task 14, P3): the station frequencies, the Positions (sign-on), and the frames other wires build with the same envelope (the conflict-suppress ack, the
 // radio relay's). The Board's frames are gone with the Board (the flight wire, src/flight-runtime/wire/frames.js, is
 // the new model's). Pure: no require, nothing read.
 
 // The envelope version on every frame; not the wire protocol (src/wire-protocol.js, docs/adr/0103). Stays 1.
 const VERSION = 1;
-
-/** An airspace registry delta (docs/adr/0098): the records changed, with the store's seq and epoch. */
-function airspaceDelta(airspaceStore, records) {
-  return {
-    version: VERSION, type: 'efsp-airspace-delta',
-    airspaceSeq: airspaceStore.currentSeq, airspaceEpoch: airspaceStore.epoch,
-    airspaces: { updated: records.filter(Boolean) },
-  };
-}
 
 /** One Facility's station frequency rows (docs/adr/0171); `facilityId` null is OTHER (no Facility owns them). */
 function frequencyDelta(serviceFrequencies, facilityId) {
@@ -60,4 +50,4 @@ function relayStatusFrame({ networks, connected, error }) {
   return { version: VERSION, type: 'radio-relay-status', networks, connected, ...(error ? { error } : {}) };
 }
 
-module.exports = { VERSION, airspaceDelta, frequencyDelta, positionsFrame, positionsAck, conflictSuppressAck, linkGroupsAck, relayStatusFrame };
+module.exports = { VERSION, frequencyDelta, positionsFrame, positionsAck, conflictSuppressAck, linkGroupsAck, relayStatusFrame };

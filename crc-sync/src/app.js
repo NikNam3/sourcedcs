@@ -11,10 +11,10 @@
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        the mission reset of the flight world
 //   app/airport-weather.js weather
 //   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
-//   app/sot-collections.js the SOT collections (DD1801 flight plans, airspace bookings) the plan link, routes and calendar read
+//   app/sot-collections.js the SOT collections (DD1801 flight plans) the plan link and routes read
 //   facility/load.js      the facility directory (ADR 0177)    flight-runtime/index.js  the flight records (ADR 0176)
 //   airspace/index.js     the one airspace reader (DES-AIRSPACE)
-//   efsp/index.js         the kept EFSP stores: sign-on, airspaces, codes, frequencies (STATE-MODEL-PLAN-S2 Task 14)
+//   efsp/index.js         the kept EFSP stores: sign-on, codes, frequencies (STATE-MODEL-PLAN-S2 Task 14)
 // The old Board is not wired (docs/wip/state-model-s2/cut-list.md); an old Board file stops start-up
 // (flight-runtime/old-state-guard.js). The real cycles (hub <-> producers, radar picture <-> flight runtime) are closed by
 // app/late-binding.js, nowhere else.
@@ -43,8 +43,8 @@ const { theaterTableOf } = require('./theaters');
 const { TheaterContext } = require('./theater-context');
 const { createAirfieldIndex } = require('./airfields');
 const { createAirspace } = require('./airspace/index.js');
-const { createAirspaceService } = require('./airspace-service');
-const { AirspaceCalendar } = require('./efsp/airspace-calendar');
+const { createChanges } = require('./airspace/changes.js');
+const { createAirspaceWire } = require('./airspace/wire.js');
 const { ownCoalitionFrom } = require('./surveillance/iff');
 const { lateBinding } = require('./app/late-binding');
 const { mountAuthRoutes, mountApiRoutes } = require('./app/http-routes');
@@ -115,8 +115,8 @@ function createApp(deps = {}) {
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   const atisStore   = new AtisStore();
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
-  // mission picture, a bookings answer re-sends the calendar (both built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onBookings: () => airspaceCalendar.notify(), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, airspace] });
+  // mission picture (built below; called only once start() runs).
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, airspace] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -135,8 +135,7 @@ function createApp(deps = {}) {
   // The one place a typed magnetic value becomes true, and the source of the `theater` message.
   const theaterContext = new TheaterContext({ theaters: theaterTableOf(collections.references.theaters), answer: collections.references.theaters, clock: missionClock });
   // F3 mission session (docs/adr/0086, 0108): which mission we are in, as the SOT's sim.mission says (app/sim-wiring.js). Built
-  // before the EFSP because the airspace registry is scoped to the mission's theater (docs/adr/0098 §2); its reset ends the
-  // flight world's session (S6).
+  // before the flight world, whose session its reset ends (S6).
   const missionSession = deps.missionSession || new MissionSession({ env });
   // Configuration that used to be read when a module was required is read here, once, from `env` (ADR 0095 §4).
   // The facility directory (ADR 0177): every efsp-facility-*.json, strict (an old-format file stops start-up).
@@ -148,7 +147,6 @@ function createApp(deps = {}) {
   // The kept EFSP stores; a sign-on or sign-off runs the flight store's H189 revert under the H190 grace (P5).
   const efsp = createEfsp({
     directory, env, clock: missionClock, wallClock,
-    currentTheater: () => theaterContext.theatre || null,
     isAbsent: (controllerId) => pendingSignOffs.has(controllerId),
     onStaffingChanged: () => flightLink.get().store.staffingChanged(),
     // docs/adr/0171: a frequencies answer's deltas and the Positions whose frequencies it changed.
@@ -184,6 +182,14 @@ function createApp(deps = {}) {
   flight.wire.onFrames((frame) => hubLink.get().deliverEfsp([frame]));
   wireMissionReset({ missionSession, store: flight.store, planLink: flight.planLink });
 
+  // What a controller is sent of the airspaces, and the changes a controller makes to them.
+  const hatsOf = (session) => (session.controllerId ? [...flight.staffing.hatsOf(session.controllerId)] : []);
+  const airspaceChanges = createChanges({ airspace, theater: () => theaterContext.theatre || null, transitionAltFt: () => theaterContext.transitionAltFt(),
+    store: flight.store, hatsOf, clock: missionClock, wallClock, sot, log: require('./log').logger('airspace') });
+  const airspaceWire = createAirspaceWire({ areas: airspace.areas, changes: airspaceChanges, hatsOf, world: () => flight.store.world(),
+    pointOf: (flightId) => flight.lookupsFor(flight.store.world()).track(flightId), clock: missionClock, wallClock });
+  airspace.areas.onChange(() => hubLink.get().sendAirspace());
+
   // ── What the process itself costs (docs/adr/0141): CPU, memory, event-loop delay, each ticker's run time ─────────────
   const serverResources = createServerResources({
     counts: () => ({ sessions: hubLink.get().sessionCount(), tracks: trackStore.getAll().length }),
@@ -206,7 +212,7 @@ function createApp(deps = {}) {
 
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
-    trackStore, collabStore, efsp, flightWire: flight.wire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
+    trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
     wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
     timeTick: serverResources.time,
     conflictAlert: monitors.conflictAlertMonitor, // docs/adr/0145: a controller's suppress of one alert
@@ -216,9 +222,8 @@ function createApp(deps = {}) {
 
   // ── Weather ────────────────────────────────────────────────────────────────
   const missionState = { lastMissionData: null }; // the last mission loaded (app/feed-handlers.js writes it)
-  // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater (the booking
-  // calendar, built below, included).
-  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather, onTheater: () => airspaceCalendar.notify() });
+  // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater.
+  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
   mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources });
@@ -227,26 +232,11 @@ function createApp(deps = {}) {
   // Required only here: test-reset.js mints its boot id (crypto.randomUUID) when loaded.
   if (env.CRCSYNC_TEST_RESET === '1') require('./test-reset').mountTestReset(app, { env, hooks: { setWireProtocol: (n) => wsHub.setWireProtocolForTest(n) } });
 
-  // ── The airspace registry's server-to-server API, for sourcedcs-web (docs/adr/0098 §9). No token: every route 503. ──
-  app.use('/api/airspace-registry', createAirspaceService({
-    efsp, getToken: () => env.AIRSPACE_SERVICE_TOKEN, broadcast: (frames) => wsHub.deliverEfsp(frames),
-  }));
-
-  // ── The booking calendar, information only: the SOT's airspace bookings (app/sot-collections.js), sent to every
-  // session on each answer and each theater change, and re-checked on a ticker so ended bookings drop (docs/adr/0098 §9,
-  // DES-SSOT-P04 §5.3). ──
-  const airspaceCalendar = new AirspaceCalendar({
-    bookings: collections.bookings,
-    currentTheater: () => efsp.airspaceStore.currentTheater(),
-    bookingUrl: env.CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL ? `${String(env.CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL).replace(/\/+$/, '')}/bookings.html` : null,
-    onChange: (msg) => wsHub.broadcastAirspaceCalendar(msg),
-  });
-
   // ── Tickers (app/tickers.js) and the feed's event handlers (app/feed-handlers.js) ─────────────────────
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    airportWeather, airspaceCalendar, flightTickers: flight.tickers, missionState, clockPolled: () => sim.polling(),
+    airportWeather, flightTickers: flight.tickers, missionState, clockPolled: () => sim.polling(),
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
@@ -265,7 +255,6 @@ function createApp(deps = {}) {
     for (const t of tickers) timers.push(setInterval(() => t.tick(), t.periodMs));
     sim.start();
     serverResources.start();
-    airspaceCalendar.notify(); // the first message does not wait for the first answer: until then, UNAVAILABLE
   }
 
   function stop() {
@@ -283,7 +272,7 @@ function createApp(deps = {}) {
     http: app, server, wsHub, efsp, airspace, flight, tickers, serverResources, relayService, start, stop,
     monitors: { conflictAlert: monitors.conflictAlertMonitor },
     // The stores and models the tests read and drive directly.
-    trackStore, collabStore, atisStore, airspaceCalendar, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,
+    trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,
     broadcastEfspAlerts: monitors.broadcastEfspAlerts,
   };
 }

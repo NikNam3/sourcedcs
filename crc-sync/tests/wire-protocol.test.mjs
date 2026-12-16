@@ -25,16 +25,11 @@ test('the wire surface matches the recorded fixture', () => {
   }
 });
 
-test('every store family and every synced store is on the wire surface', () => {
+test('every store family is on the wire surface', () => {
   const { FAMILIES } = require('../src/efsp/wire/families');
-  const { STORE_SYNC } = require('../src/efsp/stores.js');
   const surface = fixture.surface;
   for (const f of FAMILIES.filter(f => f.type.endsWith('-mutation'))) {
     assert.ok((surface.storeOpKinds[f.type] || []).length, `${f.type} has no op kinds on the surface: add its store's list to storeOpKinds in tools/wire-surface.js`);
-  }
-  for (const s of STORE_SYNC) {
-    assert.ok(surface.frameKeys[s.deltaType], `${s.deltaType} has no frame keys on the surface: build it in frameKeys in tools/wire-surface.js`);
-    assert.ok(surface.storeSync.some(e => e.key === s.key), s.key);
   }
 });
 

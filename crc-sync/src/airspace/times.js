@@ -8,13 +8,14 @@ const { hhmmToMs } = require('../flight/grammar/time.js');
 
 /**
  * @param {{ missionNow: number, realNow: number }} now
- * @returns {{ toReal(missionMs): number, toMission(realMs): number, hhmm(realMs): string, typed(text, nearRealMs): number|null }} `typed` reads `1845` or `@1845` as
+ * @returns {{ realNow: number, toReal(missionMs): number, toMission(realMs): number, hhmm(realMs): string, typed(text, nearRealMs): number|null }} `typed` reads `1845` or `@1845` as
  *   the instant nearest the one it stands for, in real ms; null for no time
  */
 function timesAt({ missionNow, realNow }) {
   const toReal = (missionMs) => toRealMs(missionMs, realNow, missionNow);
   const toMission = (realMs) => toMissionMs(realMs, realNow, missionNow);
   return {
+    realNow,
     toReal,
     toMission,
     hhmm: (realMs) => toMissionHhmm(realMs, realNow, missionNow),

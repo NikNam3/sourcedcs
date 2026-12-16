@@ -6,10 +6,8 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
-import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const paths = withPaths('fpl-routes-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 

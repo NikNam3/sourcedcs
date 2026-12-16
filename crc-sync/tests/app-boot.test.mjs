@@ -6,21 +6,19 @@ import os from 'node:os';
 import path from 'node:path';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
-import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // createApp (src/app.js) with fakes: what server.js and these tests share.
 // Every path points into a temp dir BEFORE anything under src/ is required.
 const paths = withPaths('app-boot-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 
 // Today's timers, by name and period: the kept ones, the flight runtime's two (src/flight-runtime/index.js) and CA
 // (STATE-MODEL-PLAN-S2 Task 14: the Board's tickers are gone).
 const EXPECTED = [
-  ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000], ['airport-weather', 60000], ['airspace-calendar', 60000],
-  ['stale-reaper', 5000], ['flight-recheck', 1000], ['flight-plans', 1000], ['conflict-alert', 1000],
+  ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000], ['airport-weather', 60000],
+  ['stale-reaper', 5000], ['flight-recheck', 1000], ['flight-plans', 1000], ['airspace', 1000], ['conflict-alert', 1000],
 ];
 
 function fakes() {

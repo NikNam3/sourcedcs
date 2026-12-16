@@ -16,12 +16,12 @@ const COVERAGE_TICK_MS = 250;
 /**
  * @param {object} d everything a tick reads or drives: wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext,
  *   missionClock, wallClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors
- *   (monitors.js: the conflict alert and broadcastEfspAlerts), airportWeather, airspaceCalendar, `flightTickers` (the flight
+ *   (monitors.js: the conflict alert and broadcastEfspAlerts), airportWeather, `flightTickers` (the flight
  *   runtime's flight-recheck and flight-plans, src/flight-runtime/index.js), `missionState` (`{ lastMissionData }`, kept by
  *   the gRPC handlers), `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, airspaceCalendar, flightTickers, missionState, clockPolled = () => false }) {
+function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, flightTickers, missionState, clockPolled = () => false }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   if (!Array.isArray(flightTickers)) throw new Error('buildTickers needs the flight runtime\'s tickers');
   const { conflictAlertMonitor, broadcastEfspAlerts } = monitors;
@@ -56,7 +56,6 @@ function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance,
       lastClockSource = source;
     } },
     { name: 'airport-weather', periodMs: 60000, tick: () => airportWeather.refresh(missionState.lastMissionData) },
-    { name: 'airspace-calendar', periodMs: 60000, tick: () => airspaceCalendar.notify() }, // the answers send it; this drops ended bookings
     // ── Stale reaper — mirrors crc-desktop's original 12s track eviction, now
     // also evicts orphaned CollaborativeStore entries in the same tick. Also
     // re-broadcasts AtisStore's active list so a client that crashed without
@@ -73,6 +72,8 @@ function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance,
     // The flight world's 1 Hz recheck (track bindings, track and clock events, the H189 revert) with the wire's 1 Hz check,
     // and the plan link (posting, purging, the SOT status outbox): src/flight-runtime/index.js.
     ...flightTickers,
+    // What ended, started or moved in the airspaces since: each session's own delta (src/airspace/wire.js).
+    { name: 'airspace', periodMs: 1000, tick: () => wsHub.sendAirspace() },
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
     // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
     { name: 'conflict-alert', periodMs: 1000, tick: () => { if (conflictAlertMonitor.tick(wallClock.now())) broadcastEfspAlerts(); } },

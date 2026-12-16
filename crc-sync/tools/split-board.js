@@ -5,12 +5,9 @@
 //
 // The one-shot carry-over of the old Board file's non-flight parts, run by the human before the first start of the state
 // model (createApp refuses to start while <state dir>/efsp-board.json is there: flight-runtime/old-state-guard.js):
-//   efsp-stores.json   the airspace registry (definitions, their edits, state, seeded ids) and the beacon code allocator.
-//                      A transit names an old flight (docs/adr/0128): not carried. Held codes are carried as they are:
-//                      the flight store's first reconcile releases every code no flight holds into the hour's hold (Q35).
-//                      An area whose controlling or using Facility no facility file names (the old carrier's CVN-72-CCA,
-//                      H204) is dropped and listed; its id stays in `seeded`, so the standing list never brings it back
-//                      (end review R3b M1, R4 I2; start-up refuses such an area: airspace-store.js restore).
+//   efsp-stores.json   the beacon code allocator. Held codes are carried as they are: the flight store's first reconcile
+//                      releases every code no flight holds into the hour's hold (Q35). The old airspaces are not carried:
+//                      the SOT has them (docs/adr/0183).
 //   flight-world.json  a fresh world: no flight, every place initial, but for what the old Board held of them:
 //                      each runway end whose old release mode was ON_REQ has its releaseSwitch REQUIRED (docs/adr/0174's
 //                      switch, now a place fact, DES §5.5), and each runway whose old status was not OPEN has that
@@ -19,7 +16,7 @@
 //                      tower, the active runway, a runway change, the PAR values) were cut with the old store (1A).
 //   flight-archive/efsp-mutations-pre-0177/   a copy of the old audit log (efsp-mutations.jsonl and its day segments),
 //                      byte for byte (DES §11: "the old audit log is archived as it is"; R3b M4). The live log stays where
-//                      it is: the kept stores go on appending to it, and the airspace log-tail check reads it at start.
+//                      it is: the kept stores go on appending to it.
 // Every flight, Strip, request and Board op is the old model's and is left behind (the human's fresh start, H201). The old
 // file is never changed or deleted; the human deletes it. Any target already there refuses the whole run, and an old
 // release mode or runway status the facility files cannot place refuses it too (strict, ADR 0095): nothing is half
@@ -35,7 +32,6 @@ const { initialPlaces } = require('../src/flight-runtime/store/places');
 const { emptyWorld } = require('../src/flight/engine/world');
 const worldFile = require('../src/flight-runtime/store/persist');
 const storesFile = require('../src/efsp/stores');
-const { DERIVED_FACILITY_IDS } = require('../src/efsp/facility-ranges');
 const { states: RUNWAY_STATES } = require('../src/flight/facts/place/runway-status');
 
 const OLD = 'efsp-board.json';
@@ -56,35 +52,10 @@ function readOld(file) {
   try { return JSON.parse(raw); } catch (e) { throw new SplitError(`${file}: not valid JSON: ${e.message}`); }
 }
 
-/** The Facility of `def` no facility file names (controlling first, then using), or null. */
-function strangerOf(def, known) {
-  return [def.controllingFacilityId, def.usingFacilityId].find(f => typeof f === 'string' && !known.has(f)) ?? null;
-}
-
-/**
- * The kept stores' file body: the airspaces without their transits and without the areas of a Facility no file names,
- * the codes as the allocator held them.
- * @returns {{ body: string, dropped: Array<{ theater, airspaceId, facilityId }> }}
- */
-function storesBody(old, directory) {
-  const known = new Set([...directory.facilityIds(), ...DERIVED_FACILITY_IDS]);
-  const air = old.airspaces || { byTheater: {}, seeded: {} };
-  const dropped = [];
-  const byTheater = {};
-  for (const [theater, list] of Object.entries(air.byTheater || {})) {
-    byTheater[theater] = [];
-    for (const a of list) {
-      const facilityId = strangerOf((a && a.definition) || {}, known);
-      if (facilityId) dropped.push({ theater, airspaceId: a.airspaceId, facilityId });
-      else byTheater[theater].push({ ...a, transits: [] });
-    }
-  }
+/** The kept stores' file body: the codes as the allocator held them. */
+function storesBody(old) {
   const fd = old.flightData || {};
-  const body = JSON.stringify({
-    airspaces: { byTheater, seeded: air.seeded || {} },
-    codes: { allocated: Array.isArray(fd.codes) ? fd.codes : [], recentlyReleased: Array.isArray(fd.recentlyReleased) ? fd.recentlyReleased : [] },
-  });
-  return { body, dropped };
+  return JSON.stringify({ codes: { allocated: Array.isArray(fd.codes) ? fd.codes : [], recentlyReleased: Array.isArray(fd.recentlyReleased) ? fd.recentlyReleased : [] } });
 }
 
 const withFact = (place, name, state) => {
@@ -150,7 +121,7 @@ function split(dir, env) {
   const old = readOld(target(OLD));
   const { directory } = loadFacilities({ env: { ...env, CRCSYNC_STATE_DIR: dir } });
   const now = Date.now();
-  const { body: stores, dropped } = storesBody(old, directory);
+  const stores = storesBody(old);
   const places = placesFrom(old, directory);
   const world = worldFile.bodyOf({ missionId: null, next: 1, world: { ...emptyWorld(), places }, items: [], views: {},
     undoFloors: {}, outbox: [], planLinks: {} });
@@ -173,7 +144,7 @@ function split(dir, env) {
   for (const name of [STORES, WORLD, AUDIT]) fs.renameSync(staged(name), target(name));
   const moved = (name) => Object.values(places).filter(p => p.facts[name] && p.facts[name].version > 0);
   return { stores: target(STORES), world: target(WORLD), audit: { dir: target(AUDIT), files: audit },
-    required: moved('releaseSwitch').map(p => p.id), runways: moved('runwayStatus').map(p => `${p.id} ${p.facts.runwayStatus.state}`), dropped };
+    required: moved('releaseSwitch').map(p => p.id), runways: moved('runwayStatus').map(p => `${p.id} ${p.facts.runwayStatus.state}`) };
 }
 
 if (require.main === module) {
@@ -188,7 +159,6 @@ if (require.main === module) {
       `wrote ${r.stores} and ${r.world}`,
       `  release REQUIRED at: ${r.required.join(', ') || 'none'}`,
       `  runway status carried: ${r.runways.join(', ') || 'none (every runway OPEN)'}`,
-      `  areas dropped (a Facility no facility file names): ${r.dropped.map(d => `${d.airspaceId} (${d.theater}, ${d.facilityId})`).join(', ') || 'none'}`,
       `  old audit log copied to ${r.audit.dir}: ${r.audit.files.join(', ') || 'no file'}`,
       `${OLD} is untouched: delete it before starting crc-sync`,
     ];

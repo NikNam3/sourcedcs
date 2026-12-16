@@ -107,9 +107,8 @@ test('LOG_LEVEL reaches the three services and CRCSYNC_URL has no ASACS_URL fall
   assert.doesNotMatch(y, /ASACS_/);
 });
 
-test('AIRSPACE_SERVICE_TOKEN reaches main-website and crc-sync; the web reaches crc-sync inside the stack', () => {
+test('AIRSPACE_SERVICE_TOKEN reaches main-website alone; the web reaches crc-sync inside the stack', () => {
   const y = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
-  assert.strictEqual((y.match(/AIRSPACE_SERVICE_TOKEN=\$\{AIRSPACE_SERVICE_TOKEN\}/g) || []).length, 2);
+  assert.strictEqual((y.match(/AIRSPACE_SERVICE_TOKEN=\$\{AIRSPACE_SERVICE_TOKEN\}/g) || []).length, 1);
   assert.match(y, /SOURCEDCS_CRCSYNC_URL=http:\/\/crc-sync:3000/);
-  assert.match(y, /CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL=\$\{CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL/);
 });

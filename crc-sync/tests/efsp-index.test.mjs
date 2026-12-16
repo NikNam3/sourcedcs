@@ -1,14 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
-import { withPaths, STORES, MUTATION_LOG, AIRSPACES } from './helpers/with-paths.mjs';
-import { airspaceFile } from './helpers/airspace-file.mjs';
+import { withPaths, STORES, MUTATION_LOG } from './helpers/with-paths.mjs';
 
-// The kept EFSP facade (src/efsp/index.js, STATE-MODEL-PLAN-S2 Task 14, P3): the airspace registry, the code allocator,
+// The kept EFSP facade (src/efsp/index.js, STATE-MODEL-PLAN-S2 Task 14, P3): the code allocator,
 // the position stores and the station frequencies, over the facility directory. The flight world is the flight runtime's
 // (tests/flight-runtime-app.test.mjs).
-const paths = withPaths('efsp-index-test-', { ...STORES, ...MUTATION_LOG, ...AIRSPACES, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
+const paths = withPaths('efsp-index-test-', { ...STORES, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { loadFacilities } = await import('../src/facility/load.js');
@@ -20,14 +18,13 @@ test('createEfsp needs the facility directory: there is no default Facility (ADR
 
 test('createEfsp returns the kept facade', () => {
   const efsp = start();
-  assert.ok(efsp.airspaceStore);
   assert.ok(efsp.codeAllocator);
   assert.ok(efsp.positionStoreFor('INCIRLIK'));
   assert.equal(efsp.positionStoreFor('NOPE'), null);
   assert.throws(() => efsp.positionStoreFor(undefined), /needs a facilityId/);
   assert.ok(efsp.mutationLog);
   assert.ok(efsp.serviceFrequencies);
-  for (const fn of ['handleMessage', 'applyAsService', 'persist', 'onDisconnect', 'snapshotFor', 'heartbeatStores', 'frequencyFrames', 'controllerIdFor']) {
+  for (const fn of ['handleMessage', 'persist', 'onDisconnect', 'snapshotFor', 'frequencyFrames', 'controllerIdFor']) {
     assert.equal(typeof efsp[fn], 'function', fn);
   }
   assert.equal('boardStoreFor' in efsp, false, 'the Board went (STATE-MODEL-PLAN-S2 Task 15)');
@@ -42,15 +39,14 @@ test('controllerIdFor uses the same fallback chain as ws-hub.js\'s session.who',
   assert.equal(efsp.controllerIdFor({}), 'unknown');
 });
 
-test('snapshotFor returns a well-formed efsp-snapshot: the Facilities, their directory, Positions, airspaces, frequencies', () => {
+test('snapshotFor returns a well-formed efsp-snapshot: the Facilities, their directory, Positions, frequencies', () => {
   const snap = start().snapshotFor();
   assert.equal(snap.type, 'efsp-snapshot');
   assert.deepEqual(snap.facilities, ['INCIRLIK', 'CENTER', 'RANGES']);
   assert.deepEqual(snap.facilityTopology.map(f => f.facilityId), ['INCIRLIK', 'CENTER', 'RANGES']);
   assert.ok(Array.isArray(snap.positions));
-  assert.ok(snap.airspaces && typeof snap.airspaces === 'object');
   assert.ok(Array.isArray(snap.frequencies));
-  for (const gone of ['strips', 'flightDataList', 'bays']) assert.equal(gone in snap, false, gone);
+  for (const gone of ['strips', 'flightDataList', 'bays', 'airspaces', 'storeSeqs']) assert.equal(gone in snap, false, gone);
 });
 
 test('onDisconnect releases every Position the controller signed on', () => {

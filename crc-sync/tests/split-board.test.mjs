@@ -1,5 +1,5 @@
 // tools/split-board.js (STATE-MODEL-PLAN-S2 Task 14; DES §11: the non-flight parts of efsp-board.json carry over): the
-// old Board's airspaces (and their edits) and the code allocator go to efsp-stores.json, its ON_REQ release switches
+// old Board's code allocator goes to efsp-stores.json, its ON_REQ release switches
 // become REQUIRED runway-end place facts in a fresh flight-world.json; an existing target is refused; the old file stays.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,18 +18,11 @@ const { readWorldFile } = require('../src/flight-runtime/store/persist.js');
 const TOOL = path.join(import.meta.dirname, '../tools/split-board.js');
 const CONFIG = path.join(import.meta.dirname, '../config');
 
-const MOA = {
-  airspaceId: 'MOA-9', theater: 'Syria', rev: 3, defRev: 2, state: 'SCHEDULED', updatedAt: 10, updatedBy: 'ann',
-  definition: { airspaceId: 'MOA-9', name: 'Nine', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR',
-    workingFrequencyMhz: 134.25 },
-  definitionHistory: [{ defRev: 1, at: 5, by: 'ann' }],
-  transits: [{ flightDataId: 'fd-old', state: 'REQUESTED', callsign: 'OLD1' }],
-};
 const OLD_BOARD = {
   persistedWallAt: 1_000_000,
   boards: { INCIRLIK: { strips: [], cidSeq: 4 } },
   flightData: { flightDataList: [], codes: [['4321', 'fd-old']], recentlyReleased: [{ code: '1234', at: 999_000 }] },
-  airspaces: { byTheater: { Syria: [MOA] }, seeded: { Syria: ['LTAG-CZ'] } },
+  airspaces: { byTheater: { Syria: [{ airspaceId: 'MOA-9' }] }, seeded: { Syria: ['LTAG-CZ'] } },
   releases: { modes: { 'LTAG/05': 'ON_REQ' }, requests: [] },
 };
 
@@ -42,19 +35,14 @@ function stateDir(board = OLD_BOARD) {
 const run = (dir) => spawnSync(process.execPath, [TOOL, dir], { encoding: 'utf8',
   env: { ...process.env, CRCSYNC_CONFIG_DIR: CONFIG, CRCSYNC_STATE_DIR: dir, CRCSYNC_EFSP_FACILITY_DIR: '' } });
 
-test('splits releases and airspaces', () => {
+test('splits releases and codes; the old airspaces stay behind (docs/adr/0183)', () => {
   const dir = stateDir();
   const r = run(dir);
   assert.equal(r.status, 0, r.stderr);
   assert.ok(fs.existsSync(path.join(dir, 'efsp-board.json')), 'the old file is never deleted');
 
   const stores = JSON.parse(fs.readFileSync(path.join(dir, 'efsp-stores.json'), 'utf8'));
-  assert.deepStrictEqual(Object.keys(stores), ['v', 'persistedWallAt', 'airspaces', 'codes']);
-  assert.deepStrictEqual(stores.airspaces.seeded, { Syria: ['LTAG-CZ'] });
-  const moa = stores.airspaces.byTheater.Syria[0];
-  assert.deepStrictEqual(moa.definitionHistory, MOA.definitionHistory, 'the edits come with the airspace');
-  assert.deepStrictEqual([moa.state, moa.rev, moa.defRev], ['SCHEDULED', 3, 2]);
-  assert.deepStrictEqual(moa.transits, [], 'a transit names an old flight: not carried');
+  assert.deepStrictEqual(Object.keys(stores), ['v', 'persistedWallAt', 'codes']);
   assert.deepStrictEqual(stores.codes, { allocated: [['4321', 'fd-old']], recentlyReleased: [{ code: '1234', at: 999_000 }] });
 
   // the world file reads as a fresh world with the switch REQUIRED (the store's own strict read)
@@ -127,21 +115,6 @@ test('refuses a runway status the facility files cannot place, naming the runway
     assert.match(r.stderr, msg);
     for (const name of ['efsp-stores.json', 'flight-world.json', 'flight-archive']) assert.ok(!fs.existsSync(path.join(dir, name)), `${name}: nothing written`);
   }
-});
-
-test('drops an area whose controlling or using Facility no facility file names, and lists it', () => {
-  const area = (airspaceId, definition) => ({ airspaceId, theater: 'Syria', rev: 1, defRev: 1, state: 'RETURNED', updatedAt: 1,
-    updatedBy: 'SEED', definition: { airspaceId, ...definition }, definitionHistory: [], transits: [] });
-  const cca = area('CVN-72-CCA', { name: 'CCA', kind: 'JURISDICTION', controllingFacilityId: 'CARRIER', controllingPositionId: 'CATCC' });
-  const used = area('MOA-T', { name: 'T', type: 'MOA', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR', usingFacilityId: 'TACTICAL' });
-  const seeded = { Syria: ['LTAG-CZ', 'CVN-72-CCA'] };
-  const dir = stateDir({ ...OLD_BOARD, airspaces: { byTheater: { Syria: [MOA, cca, used] }, seeded } });
-  const r = run(dir);
-  assert.equal(r.status, 0, r.stderr);
-  const stores = JSON.parse(fs.readFileSync(path.join(dir, 'efsp-stores.json'), 'utf8'));
-  assert.deepStrictEqual(stores.airspaces.byTheater.Syria.map(a => a.airspaceId), ['MOA-9']);
-  assert.deepStrictEqual(stores.airspaces.seeded, seeded, 'the id stays seeded: the standing list never brings it back');
-  assert.match(r.stdout, /areas dropped \(a Facility no facility file names\): CVN-72-CCA \(Syria, CARRIER\), MOA-T \(Syria, TACTICAL\)/);
 });
 
 test('copies the old audit log into the archive folder unchanged; an archive already there refuses', () => {

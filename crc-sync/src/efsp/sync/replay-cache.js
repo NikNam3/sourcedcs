@@ -15,7 +15,7 @@
 //
 // Idempotency for the non-Board dispatch paths (guide §5.2, docs/adr/0081;
 // L6's F13). BoardStore keeps its own cache inside applyMutation (a forBoard instance); the
-// airspace, correlation, MARSA and runway-status paths had none, so a retried
+// correlation, MARSA and runway-status paths had none, so a retried
 // message was applied and audited a second time — and a retried DeclareMarsa
 // minted a second relation.
 //

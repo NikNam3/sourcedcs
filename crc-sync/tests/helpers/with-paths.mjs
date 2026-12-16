@@ -19,12 +19,11 @@ export const FACILITIES = {
 // The kept stores' file (state/efsp-stores.json, STATE-MODEL-PLAN-S2 Task 14).
 export const STORES = { CRCSYNC_EFSP_STORES_PATH: 'stores.json' };
 export const MUTATION_LOG = { CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl' };
-export const AIRSPACES = { CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json' };
 // Everything createApp() reads a path for: with `shippedConfig` the shipped config/*.json is copied to <dir>/config-empty
 // (the Facilities' data and the tuning files have no code defaults), so a test can edit its copy without touching the checkout.
 export const APP_PATHS = {
   CRCSYNC_CONFIG_DIR: 'config-empty',
-  ...FACILITIES, ...STORES, ...MUTATION_LOG, ...AIRSPACES,
+  ...FACILITIES, ...STORES, ...MUTATION_LOG,
   CRCSYNC_TERRAIN_CACHE_DIR: 'terrain',
   CRCSYNC_MISSION_SESSION_PATH: 'session.json',
 };

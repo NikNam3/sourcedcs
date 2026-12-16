@@ -6,9 +6,9 @@
 // builds frames from a real hub, a real flight wire and the frame builders for their keys. Well under a second.
 //
 // What it covers: message types (the hub's, the kept EFSP families', sign-on and resync, the radio relay's, the flight
-// wire's); each kept store family's op kinds, keyed by its message type; the SFA pool's frequency uses; each synced
-// store's sync keys; the top-level keys of the hub frames, of every store delta and of the flight wire's frames
-// (src/flight-runtime/wire/, STATE-MODEL-PLAN-S2 Task 15). Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
+// wire's, the airspaces'); each kept store family's op kinds, keyed by its message type; the SFA pool's frequency uses; the
+// top-level keys of the hub frames, of every store delta and of the flight wire's frames
+// (src/flight-runtime/wire/, STATE-MODEL-PLAN-S2 Task 15), and of the airspace frames with their areas and rows. Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
 // flight record, a relation, a request, a place, a section or another store's record, ack payloads, and the EFSP
 // snapshot's fixed keys.
 
@@ -18,6 +18,7 @@ const path = require('path');
 const SRC = path.join(__dirname, '..', 'src');
 const EFSP = path.join(SRC, 'efsp');
 const FLIGHT_WIRE = path.join(SRC, 'flight-runtime', 'wire');
+const AIRSPACE = path.join(SRC, 'airspace');
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
@@ -39,6 +40,7 @@ function messageTypes() {
   const families = require(path.join(EFSP, 'wire', 'families'));
   const flightMessages = require(path.join(FLIGHT_WIRE, 'messages.js'));
   const flightFrames = require(path.join(FLIGHT_WIRE, 'frames.js'));
+  const airspaceMessages = require(path.join(AIRSPACE, 'messages.js'));
   const dispatch = fnBody(keptWire, 'function handleMessage(', '\n}\n');
   const onMessage = fnBody(hub, '  _onMessage(ws, session, raw) {');
 
@@ -47,7 +49,7 @@ function messageTypes() {
     ...families.FAMILIES.map(f => f.type),
     ...grab(onMessage, /case '([A-Za-z-]+)'/g),
     ...grab(onMessage, /msg\.type === '([A-Za-z-]+)'/g),
-    ...flightMessages.MESSAGE_TYPES,
+    ...flightMessages.MESSAGE_TYPES, airspaceMessages.CHANGE,
   ]);
 
   const outbound = new Set(grab(hub, /version:\s*VERSION,\s*type:\s*'([A-Za-z-]+)'/g));
@@ -55,7 +57,7 @@ function messageTypes() {
     ...walk(path.join(EFSP, 'wire'))];
   for (const f of [...efspFiles, path.join(SRC, 'ws-hub.js')]) for (const t of grab(read(f), /type: '(efsp-[a-z-]+)'/g)) outbound.add(t);
   for (const f of families.FAMILIES) { outbound.delete(f.type); for (const t of [f.ackType, f.deltaType]) if (t) outbound.add(t); }
-  for (const t of flightFrames.FRAME_TYPES) outbound.add(t);
+  for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES]) outbound.add(t);
   // The radio relay family (docs/adr/0160): its own file under src/radio/, its frames in wire/kept-frames.js.
   const relayWire = read(path.join(SRC, 'radio', 'relay-wire.js'));
   const relayIn = grab(relayWire, /const [A-Z_]+ = '(radio-[a-z-]+)'/g);
@@ -63,9 +65,6 @@ function messageTypes() {
   for (const f of efspFiles) for (const t of grab(read(f), /type: '(radio-[a-z-]+)'/g)) outbound.add(t);
   return { clientToServer: uniq([...clientToServer, ...relayIn]), serverToClient: uniq([...outbound]) };
 }
-
-/** A stub of a synced store: what a delta builder reads off it. */
-const stubStore = (extra = {}) => ({ currentSeq: 1, epoch: 'e', ...extra });
 
 /** An empty flight world, its store as the flight wire reads it (index.js), and a real flight wire over it. */
 function flightWireOnEmptyWorld() {
@@ -98,24 +97,46 @@ function flightFrameKeys(flight) {
   };
 }
 
+/** What every session sees of one area, one route and one hot booking (src/airspace/view.js). */
+function airspaceView() {
+  const { viewFor } = require(path.join(AIRSPACE, 'view.js'));
+  const area = { airspaceId: 'A', kind: 'AREA', type: 'MOA', floor: null, ceiling: null };
+  const route = { airspaceId: 'R', kind: 'ROUTE', type: 'IR', legs: [{}] };
+  const booking = { id: 'b', startMs: 0, endMs: 1, floor: null, ceiling: null, callsigns: ['C'] };
+  const view = viewFor([], { world: { flights: {}, relations: {} }, pointOf: () => null, times: { realNow: 0, hhmm: () => '0000' },
+    areas: { state: () => 'OK', all: () => [area, route], running: () => [booking], coming: () => [] } });
+  return view;
+}
+
+/** The airspace frames (src/airspace/messages.js). */
+function airspaceFrameKeys() {
+  const frames = require(path.join(AIRSPACE, 'messages.js'));
+  const view = airspaceView();
+  return {
+    'airspace-ack': uniq([...keys(frames.ackFrame('c', { ok: true })), ...keys(frames.ackFrame('c', { ok: false, refusal: { refusal: 'X' } }))]),
+    'airspace-snapshot': keys(frames.snapshotFrame(view)),
+    'airspace-delta': keys(frames.deltaFrame(view)),
+  };
+}
+
+/** The keys of an area, a row and a callsign in them. */
+function airspaceKeys() {
+  const { areas, rows } = airspaceView();
+  return { area: uniq(areas.flatMap(Object.keys)), row: keys(rows[0]), callsign: keys(rows[0].callsigns[0]) };
+}
+
 function frameKeys() {
   const WsHub = require(path.join(SRC, 'ws-hub.js'));
   const TrackStore = require(path.join(SRC, 'tracks.js'));
   const Collab = require(path.join(SRC, 'collab-store.js'));
   const frames = require(path.join(EFSP, 'wire', 'kept-frames.js'));
-  const airspaceFamily = require(path.join(EFSP, 'wire', 'families', 'airspace.js'));
   const flight = flightWireOnEmptyWorld();
   const hub = new WsHub({
     trackStore: new TrackStore(), collabStore: new Collab(), flightWire: flight.wire,
-    efsp: { heartbeatStores: () => ({}) },
   });
   hub._weather = { pressurePa: 101325, tempK: 288 };
   hub._missionId = 'm';
   hub._missionData = { bullseye: null, airports: [], waypoints: [], drawings: [], theatre: 'T' };
-  const airspaceStore = stubStore({ currentTheater: () => 'T' });
-  const airspaceDelta = airspaceFamily.broadcasts({ theater: 'T', airspace: {} }, { airspaceStore }).primary;
-  const { AirspaceCalendar } = require(path.join(EFSP, 'airspace-calendar.js'));
-  const calendar = new AirspaceCalendar({ bookings: () => null, currentTheater: () => 'T', bookingUrl: 'x' });
   return {
     'status': keys(hub._statusMsg()),
     'weather': keys(hub._weatherMsg()),
@@ -126,32 +147,22 @@ function frameKeys() {
     'update-required': keys(new WsHub({ trackStore: new TrackStore(), collabStore: new Collab(), downloadUrl: 'x' })._updateRequiredMsg(1)),
     // The alert state (docs/adr/0119 added `airspaceEntry`): its slices are its top-level keys.
     'efsp-alerts': keys(hub._efspAlertsMsg(null)),
-    // The heartbeat: the kept stores' sequences and the flight world's (Task 14).
+    // The heartbeat: the flight world's sequence.
     'efsp-heartbeat': keys(hub._heartbeat()),
-    // Every store delta, from the builder the server sends it with (kept-frames.js; the airspace delta is built in its family).
-    'efsp-airspace-delta': keys(airspaceDelta),
+    // Every store delta, from the builder the server sends it with (kept-frames.js).
     'efsp-frequency-delta': keys(frames.frequencyDelta({ state: () => 'OK', rowsFor: () => [] }, 'F')),
     'efsp-positions': keys(frames.positionsFrame('F', [])),
-    // The booking calendar (docs/wip/DES-SSOT-P04.md §5.3), with its optional booking link.
-    'efsp-airspace-calendar': keys(calendar.message()),
+    ...airspaceFrameKeys(),
     ...flightFrameKeys(flight),
   };
 }
 
 // The `op.kind` each kept store family accepts, keyed by the family's message type, each from the list its store or family exports.
 function storeOpKinds() {
-  const { AIRSPACE_OP_KINDS } = require(path.join(EFSP, 'airspace-store.js'));
   return {
-    'efsp-airspace-mutation': uniq(AIRSPACE_OP_KINDS),
+    'airspace-change': uniq(require(path.join(AIRSPACE, 'messages.js')).CHANGE_KINDS),
     'efsp-frequency-mutation': uniq(require(path.join(EFSP, 'wire', 'families', 'frequency.js')).opKinds), // docs/adr/0131, 0171
   };
-}
-
-// Each synced store's declaration (stores.js, docs/adr/0106): its snapshot/heartbeat key, seq and epoch keys and delta type.
-function storeSync() {
-  const { STORE_SYNC } = require(path.join(EFSP, 'stores.js'));
-  return STORE_SYNC.map(({ key, seqKey, epochKey, deltaType }) => ({ key, seqKey, epochKey, deltaType }))
-    .sort((a, b) => a.key.localeCompare(b.key));
 }
 
 function computeSurface() {
@@ -162,8 +173,8 @@ function computeSurface() {
     storeOpKinds: storeOpKinds(),
     // docs/adr/0117: the SFA pool's frequency uses (a frequency row's `use`).
     sfaUses: keys(SFA_USE),
-    storeSync: storeSync(),
     frameKeys: frameKeys(),
+    airspace: airspaceKeys(),
   };
 }
 

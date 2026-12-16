@@ -4,7 +4,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
-import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* The frequency ops are SOT changes (docs/wip/DES-SSOT-P05-FREQ.md §5.3, docs/adr/0171): crc-sync checks the gate, an ATIS
  * key, the key's owner, the SFA rules (§5.2a) and a Position's own service on a remove, sends the change with the controller as the actor, and acks with the SOT's
@@ -15,9 +14,7 @@ for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
   CRCSYNC_EFSP_STORES_PATH: 'stores.json',
   CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
-  CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
 })) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { loadFacilities } = await import('../src/facility/load.js');

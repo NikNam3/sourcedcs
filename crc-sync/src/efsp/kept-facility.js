@@ -1,7 +1,7 @@
 'use strict';
 
 // The kept modules' view of the facility files (STATE-MODEL-PLAN-S2 Task 14, P3): the old facility-config getters the
-// radar picture, the station frequencies, the airspace registry and the conflict alert read, over the kept keys of the
+// radar picture, the station frequencies and the conflict alert read, over the kept keys of the
 // new files (`directory.kept(facilityId)`, src/facility/directory.js) in the shape they read today, plus the derived
 // RANGES Facility (facility-ranges.js: its Positions are the airspaces' `usingPositionId`s, set once at start-up).
 // The facility files themselves are read once, by src/facility/load.js; nothing here reads a file.

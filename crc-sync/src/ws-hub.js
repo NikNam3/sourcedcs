@@ -35,9 +35,10 @@ class WsHub {
    * @param {object} deps
    * @param {object} deps.trackStore
    * @param {object} deps.collabStore
-   * @param {object} [deps.efsp]         the kept EFSP stores, src/efsp/index.js (sign-on, airspaces, frequencies)
+   * @param {object} [deps.efsp]         the kept EFSP stores, src/efsp/index.js (sign-on, frequencies)
    * @param {object} [deps.flightWire]   the flight wire, src/flight-runtime/wire/index.js (STATE-MODEL-PLAN-S2 Task 12, 14): every
    *   `flight-*` message, its ack and the per-session deltas
+   * @param {object} [deps.airspaceWire] the airspace wire, src/airspace/wire.js: each session's own frames, asked for here
    * @param {object} [deps.picture]      the radar picture (docs/adr/0042):
    *   { coverageFor(controllerId), illuminated(), radars() }. Without one,
    *   nobody sees anything — there is no "send everything" mode any more.
@@ -62,7 +63,7 @@ class WsHub {
    * @param {object} [deps.atisFrequencies] atis-frequencies.js: the airports' ATIS frequency records the apt-config message
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
    */
-  constructor({ trackStore, collabStore, efsp = null, flightWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
+  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
     this._conflictAlert = conflictAlert;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
     this._aptConfig = aptConfig; // per-airport ATIS config, built by the composition root
@@ -77,6 +78,7 @@ class WsHub {
     this._collabStore = collabStore;
     this._efsp        = efsp;
     this._flightWire  = flightWire;
+    this._airspaceWire = airspaceWire;
     this._picture     = picture || NO_PICTURE;
     this._surv        = surveillance || createSurveillance({ collab: collabStore });
     this._wss         = null;
@@ -291,11 +293,26 @@ class WsHub {
     }).catch((err) => { log.error('EFSP round trip failed', { err }); });
   }
 
-  /** Server-originated EFSP frames (the flight wire's sink, the frequencies answer, the HTTP airspace path): one or a list. */
+  /** Server-originated EFSP frames (the flight wire's sink, the frequencies answer): one or a list. */
   deliverEfsp(frames) { this._deliver({ broadcasts: [].concat(frames || []).filter(Boolean) }); }
 
-  /** The booking calendar (docs/adr/0098 §9): information, the same for everyone; the last one is also sent on connect. */
-  broadcastAirspaceCalendar(msg) { this._calendarMsg = msg; this._broadcast(msg); }
+  /** Each session what changed for it in the airspaces (src/airspace/wire.js): asked every second and after an answer or a change. */
+  sendAirspace() {
+    if (!this._airspaceWire) return;
+    for (const [ws, session] of this._controllerSessions()) this._sendAirspaceTo(ws, session);
+  }
+
+  _sendAirspaceTo(ws, session) {
+    const frame = this._airspaceWire && ws.readyState === WebSocket.OPEN ? this._airspaceWire.frameFor(session) : null;
+    if (frame) ws.send(JSON.stringify(frame));
+  }
+
+  /** An airspace change (its ack comes after the SOT's answer): first what it changed, to everyone, then the ack to the sender. */
+  async _changeAirspace(ws, session, msg) {
+    const ack = await this._airspaceWire.handle(session, msg);
+    this.sendAirspace();
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(ack));
+  }
 
   // Live "who's transmitting ATIS on which frequency" list, from
   // AtisStore.getActive() — called by server.js after every
@@ -572,7 +589,7 @@ class WsHub {
     if (this._efsp) ws.send(JSON.stringify(this._efsp.snapshotFor(session)));
     // The flight world as this session's hats see it (Task 12): its base for every flight-delta after.
     if (this._flightWire) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
-    if (this._calendarMsg) ws.send(JSON.stringify(this._calendarMsg));
+    if (this._airspaceWire) ws.send(JSON.stringify(this._airspaceWire.snapshotFor(session)));
     // The current conflict alerts (docs/adr/0058) — always, even when empty —
     // so a client that connects mid-conflict sees it without waiting for the
     // next change.
@@ -630,8 +647,7 @@ class WsHub {
 
   /** The efsp-heartbeat, the same for every session. */
   _heartbeat() {
-    return { version: VERSION, type: 'efsp-heartbeat', ...(this._efsp ? { stores: this._efsp.heartbeatStores() } : {}),
-      ...(this._flightWire ? this._flightWire.heartbeat() : {}) };
+    return { version: VERSION, type: 'efsp-heartbeat', ...(this._flightWire ? this._flightWire.heartbeat() : {}) };
   }
 
   /** One hub tick: describe every contact once, then serve each session. */
@@ -655,7 +671,7 @@ class WsHub {
     // client needs a genuine periodic signal to detect staleness; "no message
     // arrived" on an idle Board would otherwise be indistinguishable from a
     // dead connection.
-    // `stores` names every kept store's seq and epoch by snapshot key (docs/adr/0106); `flightSeq` and `flightEpoch` are the
+    // `flightSeq` and `flightEpoch` are the
     // flight store's (Task 12: a client behind by two beats sends flight-resync). `type` stays the second key.
     if (this._efsp || this._flightWire) ws.send(JSON.stringify(beat || this._heartbeat()));
 
@@ -728,7 +744,12 @@ class WsHub {
       return;
     }
 
-    // The kept EFSP messages (sign-on, airspaces, frequencies, the stores' resync): the ack to the sender, the broadcasts
+    if (this._airspaceWire && this._airspaceWire.handles(msg.type)) {
+      this._changeAirspace(ws, session, msg).catch(err => log.error('airspace change failed', { error: err && err.message }));
+      return;
+    }
+
+    // The kept EFSP messages (sign-on, frequencies): the ack to the sender, the broadcasts
     // to everyone at once (docs/adr/0004), not on the 500 ms track tick.
     if (this._efsp) {
       const result = this._efsp.handleMessage(session, msg);
@@ -743,6 +764,7 @@ class WsHub {
           this._refreshCoverage(ws, session);
           this._refreshOthersIfStaffingChanged(session);
           if (this._flightWire && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
+          this._sendAirspaceTo(ws, session);
         }
         return;
       }

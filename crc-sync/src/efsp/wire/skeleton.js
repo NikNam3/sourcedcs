@@ -17,7 +17,7 @@ const log = require('../../log').logger('efsp:wire');
  * success and refusal alike.
  *
  * F-103's defect ("a refusal does not say which Strip it was about") survived
- * on the correlation, MARSA and airspace paths. The panel attributes a refused
+ * on the correlation and MARSA paths. The panel attributes a refused
  * Strip op by recovering its pending Mutation, but those three op families are
  * not registered as pending client-side, so the only subject a refusal can have
  * is whatever the ack carries — and a rejection raised BEFORE the store was
@@ -42,12 +42,6 @@ function _isPrimarySomewhere(ctx, session, msg) {
 
 /** Null when the session may act, else { reason, detail }. The session binding of docs/adr/0029, once, for every family. */
 function _gate(family, ctx, session, msg) {
-  // A service principal (the HTTP path, ADR 0098 §9) is set by server code on a pseudo-session, never by the wire; a
-  // family names the principals it accepts, and any other principal is refused.
-  if (session && session.servicePrincipal) {
-    if (family.servicePrincipals && family.servicePrincipals.includes(session.servicePrincipal.service)) return null;
-    return { reason: 'PERMISSION_DENIED', detail: `${session.servicePrincipal.service} may not use ${family.type}` };
-  }
   if (typeof family.gate === 'function') return family.gate(ctx, session, msg);
   if (family.gate === 'primary-somewhere') {
     return _isPrimarySomewhere(ctx, session, msg) ? null : { reason: 'NOT_HOLDING_POSITION', detail: family.notHolding(msg) };
@@ -101,7 +95,7 @@ function run(family, ctx, session, msg, persist) {
 
   const result = family.apply(ctx, session, msg);
   _rememberOutcome(ctx, family.replayKind, msg, result, family.rememberId(result, msg, ctx));
-  // `partial`: an op threw after it wrote (store-throw.js). What it wrote stays, so it is saved and broadcast like a success.
+  // `partial`: an op threw after it wrote. What it wrote stays, so it is saved and broadcast like a success.
   if (family.persistWhen ? family.persistWhen(result) : (result.ok || result.partial)) persist();
   if (result.ok && family.after) family.after(ctx, result, msg);
 

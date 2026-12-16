@@ -5,12 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
-import { airspaceFile } from './helpers/airspace-file.mjs';
 
 // docs/adr/0141 (H164 FT-Q6): what crc-sync itself costs. The sampler on fake clocks, its thresholds, the tuning file,
 // and where it is read: GET /api/server/resources (the efsp-metrics answer went with the metrics, 1A).
 const paths = withPaths('server-resources-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
 
 const { createServerResources, loadServerResourcesConfig } = await import('../src/server-resources.js');
 const { createApp } = await import('../src/app.js');

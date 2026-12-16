@@ -1,48 +1,22 @@
 'use strict';
 
-// The kept stores' registry and their file, state/efsp-stores.json (STATE-MODEL-PLAN-S2 Task 14, P3): the airspace
-// registry (docs/adr/0098: its definitions, their edits and their state) and the beacon code allocator (Q35: the codes
-// held and those released in the last hour). Every flight-side store is the flight store's (src/flight-runtime/store/);
+// The kept stores' registry and their file, state/efsp-stores.json (STATE-MODEL-PLAN-S2 Task 14, P3): the beacon
+// code allocator (Q35: the codes held and those released in the last hour). Every flight-side store is the flight store's (src/flight-runtime/store/);
 // the Board's are gone (docs/wip/state-model-s2/cut-list.md).
 //
-//   { v: 1, persistedWallAt, airspaces: { byTheater, seeded }, codes: { allocated: [[code, holder]], recentlyReleased } }
+//   { v: 1, persistedWallAt, codes: { allocated: [[code, holder]], recentlyReleased } }
 //
-// A registry entry: `key` (the key in the file), `build(deps)`, `snapshot(store)`, `restore(store, data)`, and `sync` for a
-// store a client follows by seq and epoch (docs/adr/0106). Strict read (ADR 0095): bad JSON, an unknown key or a newer
+// A registry entry: `key` (the key in the file), `build(deps)`, `snapshot(store)`, `restore(store, data)`.
+// Strict read (ADR 0095): bad JSON, an unknown key or a newer
 // `v` stops start-up naming the file; a missing file is a first run. Written atomically, only when the body changed.
 
 const fs = require('fs');
-const { AirspaceStore } = require('./airspace-store');
-const { rowFor } = require('./authority/airspace');
-const { anyOf, arrayOf, mapOf, checkShape } = require('../persisted-shape');
+const { anyOf, arrayOf, checkShape } = require('../persisted-shape');
 const { ensureDirFor } = require('../state-paths');
 
 const VERSION = 1;
 
 const REGISTRY = [
-  {
-    key: 'airspaces',
-    sync: { key: 'airspaces', seqKey: 'airspaceSeq', epochKey: 'airspaceEpoch', deltaType: 'efsp-airspace-delta', gapFromDeltas: true },
-    // Nothing reads flights here any more: an area's occupants, a ROUTE's occupancy and a transit's flight were the Board's
-    // (docs/adr/0124, 0128), and come back on flight records in stage 4 (1A). A carrier circle follows no hull (H204).
-    build: ({ clock, currentTheater, facility, mutationLog }) => new AirspaceStore({
-      clock, mutationLog, currentTheater,
-      occupantsFor: () => [], routeOccupancyFor: () => 0, transitFlight: () => null, hullPosition: () => null,
-      facilityLookup: {
-        hasFacility: (id) => facility.getFacilityIds().includes(id),
-        positionsOf: (id) => (facility.getFacilityIds().includes(id) ? facility.getPositionSet(id) : []),
-        facilityOfPosition: (positionId) => facility.facilityOf(positionId),
-        hasHull: () => false,
-      },
-      authority: {
-        rowOf: (positionId) => rowFor(positionId, { role: facility.roleOf(positionId), classOf: facility.getPositionClass }),
-        classOf: facility.getPositionClass,
-        editsCarrierState: () => false,
-      },
-    }),
-    snapshot: (s) => s.snapshot(),
-    restore: (s, data) => s.restore(data),
-  },
   {
     key: 'codes',
     build: ({ codeAllocator }) => codeAllocator,
@@ -53,15 +27,6 @@ const REGISTRY = [
 
 const SHAPE = {
   v: true, persistedWallAt: true,
-  airspaces: {
-    byTheater: mapOf(arrayOf({
-      ...anyOf('airspaceId', 'theater', 'definition', 'defRev', 'definitionHistory', 'lastDenial', 'pendingRequest',
-        'rev', 'state', 'transitions', 'updatedAt', 'updatedBy', 'window'),
-      transits: arrayOf(anyOf('callsign', 'completedAt', 'completedBy', 'completedPositionId', 'decidedAt', 'decidedBy',
-        'decidedPositionId', 'flightDataId', 'note', 'reason', 'requestedAt', 'requestedBy', 'requestedPositionId', 'selfCoordinated', 'state')),
-    })),
-    seeded: mapOf(true),
-  },
   codes: { allocated: true, recentlyReleased: arrayOf(anyOf('code', 'at')) },
 };
 
@@ -116,7 +81,4 @@ function writeStoresFile(file, body, wallAt) {
   fs.renameSync(tmp, file);
 }
 
-// The stores a client follows by seq and epoch (docs/adr/0106), with the registry key to find the instance.
-const STORE_SYNC = REGISTRY.filter(e => e.sync).map(e => ({ registryKey: e.key, ...e.sync }));
-
-module.exports = { VERSION, REGISTRY, STORE_SYNC, SHAPE, StoresFileError, readStoresFile, restoreStores, bodyOf, writeStoresFile };
+module.exports = { VERSION, REGISTRY, SHAPE, StoresFileError, readStoresFile, restoreStores, bodyOf, writeStoresFile };

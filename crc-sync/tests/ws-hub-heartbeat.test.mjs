@@ -9,19 +9,16 @@ import { fakeWs } from './helpers/ws.mjs';
 // The picture itself is ws-hub-coverage.test.mjs.
 
 
-function fakeEfsp() {
-  return { heartbeatStores: () => ({ airspaces: { seq: 3, epoch: 'e-A' } }) };
-}
+const fakeEfsp = () => ({});
 const fakeFlightWire = (flightSeq) => ({ heartbeat: () => ({ flightSeq, flightEpoch: 'e-F' }) });
 
-test('_tick sends an efsp-heartbeat with the kept stores and the flight world\'s seq and epoch', () => {
+test('_tick sends an efsp-heartbeat with the flight world\'s seq and epoch', () => {
   const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp: fakeEfsp(), flightWire: fakeFlightWire(7) });
   const ws = fakeWs();
   hub._tick(ws, {});
 
   const heartbeat = ws.sent.find(m => m.type === 'efsp-heartbeat');
   assert.ok(heartbeat, 'no efsp-heartbeat message was sent');
-  assert.deepEqual(heartbeat.stores, { airspaces: { seq: 3, epoch: 'e-A' } });
   assert.equal(heartbeat.flightSeq, 7);
   assert.equal(heartbeat.flightEpoch, 'e-F');
   assert.equal('boards' in heartbeat, false, 'the Board sequences went with the Board');

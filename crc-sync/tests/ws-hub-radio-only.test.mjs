@@ -127,7 +127,7 @@ test('rule 4: deliverEfsp carries nothing to it but the frequency rows', () => {
   const crc = r.connect('bob');
   radio.sent.length = 0; crc.sent.length = 0;
   r.hub.deliverEfsp({ version: 1, type: 'efsp-positions', facilityId: 'INCIRLIK', positions: [] });
-  r.hub.deliverEfsp({ version: 1, type: 'efsp-airspace-delta', airspaces: { updated: [] } });
+  r.hub.deliverEfsp({ version: 1, type: 'efsp-positions', facilityId: 'CENTER', positions: [] });
   assert.deepEqual(radio.sent, []);
   assert.equal(crc.sent.length, 2);
   r.hub.deliverEfsp(r.efsp.frequencyFrames()[0]);

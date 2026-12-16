@@ -2,15 +2,14 @@
   "protocol": 11,
   "surface": {
     "clientToServer": [
+      "airspace-change",
       "aptAtisFrequencySet",
       "aptConfigSet",
       "clearDeclare",
       "clearRename",
       "declare",
-      "efsp-airspace-mutation",
       "efsp-conflict-suppress",
       "efsp-frequency-mutation",
-      "efsp-resync",
       "efsp-set-positions",
       "flight-answer",
       "flight-bind",
@@ -25,14 +24,14 @@
       "rename"
     ],
     "serverToClient": [
+      "airspace-ack",
+      "airspace-delta",
+      "airspace-snapshot",
       "apt-atis-frequency-ack",
       "apt-config",
       "atis",
       "coverage",
       "delta",
-      "efsp-airspace-ack",
-      "efsp-airspace-calendar",
-      "efsp-airspace-delta",
       "efsp-alerts",
       "efsp-conflict-suppress-ack",
       "efsp-frequency-ack",
@@ -40,7 +39,6 @@
       "efsp-heartbeat",
       "efsp-positions",
       "efsp-positions-ack",
-      "efsp-resync-reply",
       "efsp-snapshot",
       "flight-ack",
       "flight-delta",
@@ -57,24 +55,15 @@
       "weather"
     ],
     "storeOpKinds": {
-      "efsp-airspace-mutation": [
-        "AcknowledgeTransit",
-        "ApproveActivation",
-        "ApproveTransit",
-        "CancelTransit",
-        "CreateAirspace",
-        "DeclineTransit",
-        "DelayActivation",
-        "DeleteAirspace",
-        "DenyActivation",
-        "EditAirspace",
-        "EndTransit",
-        "ImportAirspaces",
-        "ReleaseAirspace",
-        "RequestActivation",
-        "RequestTransit",
-        "ReturnAirspace",
-        "ScheduleAirspace"
+      "airspace-change": [
+        "block",
+        "book",
+        "callsign",
+        "cold",
+        "end",
+        "hot",
+        "line",
+        "start"
       ],
       "efsp-frequency-mutation": [
         "AddFrequency",
@@ -86,14 +75,6 @@
       "INITIAL_CONTACT",
       "ROTATION",
       "SPARE"
-    ],
-    "storeSync": [
-      {
-        "key": "airspaces",
-        "seqKey": "airspaceSeq",
-        "epochKey": "airspaceEpoch",
-        "deltaType": "efsp-airspace-delta"
-      }
     ],
     "frameKeys": {
       "status": [
@@ -152,14 +133,6 @@
       "efsp-heartbeat": [
         "flightEpoch",
         "flightSeq",
-        "stores",
-        "type",
-        "version"
-      ],
-      "efsp-airspace-delta": [
-        "airspaceEpoch",
-        "airspaceSeq",
-        "airspaces",
         "type",
         "version"
       ],
@@ -176,14 +149,27 @@
         "type",
         "version"
       ],
-      "efsp-airspace-calendar": [
-        "asOf",
-        "bookingUrl",
-        "byAirspace",
-        "state",
-        "theater",
+      "airspace-ack": [
+        "clientMutationId",
+        "ok",
+        "refusal",
         "type",
         "version"
+      ],
+      "airspace-snapshot": [
+        "areas",
+        "rows",
+        "state",
+        "type",
+        "version",
+        "words"
+      ],
+      "airspace-delta": [
+        "rows",
+        "state",
+        "type",
+        "version",
+        "words"
       ],
       "flight-ack": [
         "clientMutationId",
@@ -231,6 +217,39 @@
         "type",
         "version",
         "views"
+      ]
+    },
+    "airspace": {
+      "area": [
+        "airspaceClass",
+        "alwaysHot",
+        "bookable",
+        "defaultWidthNm",
+        "geometry",
+        "id",
+        "kind",
+        "legs",
+        "limits",
+        "mayChange",
+        "name",
+        "type"
+      ],
+      "row": [
+        "airspaceId",
+        "block",
+        "bookingId",
+        "callsigns",
+        "end",
+        "hot",
+        "key",
+        "mayChange",
+        "start"
+      ],
+      "callsign": [
+        "callsign",
+        "flightId",
+        "inside",
+        "waiting"
       ]
     }
   }

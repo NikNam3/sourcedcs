@@ -5,21 +5,20 @@ import { createRequire } from 'node:module';
 import WsHub from '../src/ws-hub.js';
 import TrackStore from '../src/tracks.js';
 import CollaborativeStore from '../src/collab-store.js';
-import { airspaceFile } from './helpers/airspace-file.mjs';
 
 const require = createRequire(import.meta.url);
 const families = require('../src/efsp/wire/families');
 const { ReplayCache } = require('../src/efsp/sync/replay-cache.js');
 
 test('the replay cache accepts exactly the kinds the registry declares', () => {
-  assert.deepEqual([...families.REPLAY_KINDS].sort(), ['airspace', 'frequency']); // the kept families (STATE-MODEL-PLAN-S2 Task 14)
+  assert.deepEqual([...families.REPLAY_KINDS].sort(), ['frequency']);
   const cache = new ReplayCache();
   for (const kind of families.REPLAY_KINDS) cache.set(kind, 'c1', { ok: true });
   assert.throws(() => cache.set('nope', 'c1', { ok: true }), /unknown kind/);
 });
 
 test('the registry is in snapshot key order and every family has a unique request type', () => {
-  assert.deepEqual(families.FAMILIES.filter(f => f.snapshotKey).map(f => f.snapshotKey), ['airspaces', 'frequencies']);
+  assert.deepEqual(families.FAMILIES.filter(f => f.snapshotKey).map(f => f.snapshotKey), ['frequencies']);
   assert.equal(new Set(families.FAMILIES.map(f => f.type)).size, families.FAMILIES.length);
 });
 
@@ -46,10 +45,9 @@ test('each kept mutation family\'s gate refusal is logged once, with its subject
   for (const [k, v] of Object.entries({
     CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
     CRCSYNC_EFSP_STORES_PATH: 'stores.json',
-    CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl', CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
+    CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
     CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: 'instrumentation.json',
   })) process.env[k] = path.join(tmpDir, v);
-  fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ theaters: {} }));
   const { createEfsp } = await import('../src/efsp/index.js');
   const { loadFacilities } = await import('../src/facility/load.js');
   const cap = crcLog.capture();
@@ -58,7 +56,6 @@ test('each kept mutation family\'s gate refusal is logged once, with its subject
 
   const session = { controllerId: 'nobody' }; // holds no Position, so every gate refuses it
   const cases = [
-    ['efsp-airspace-mutation', { airspaceId: 'A1', op: { kind: 'SetControlling' } }, 'airspaceId', 'A1'],
     ['efsp-frequency-mutation', { op: { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 } }, 'facilityId', 'INCIRLIK'], // docs/adr/0131, 0171
   ];
   assert.equal(cases.length, families.FAMILIES.filter(f => f.replayKind).length, 'every mutation family is covered');

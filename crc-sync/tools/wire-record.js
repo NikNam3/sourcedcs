@@ -6,7 +6,7 @@ const HELP = `wire:record (docs/adr/0103)
 Usage: npm run wire:record [-- --bump] [-- --help]
 
 Run it after any change to the wire: a message type (the hub's, a kept EFSP family's, the radio relay's, the flight wire's); an
-op kind of a kept store family (airspace, frequency); an SFA frequency use; a synced store's seq/epoch/delta names; the top-level
+kind of airspace change and op kind of the frequency family; an SFA frequency use; the top-level
 keys of a hub frame, a store delta or a flight frame (flight-ack, flight-snapshot, flight-delta).
 tests/wire-protocol.test.mjs fails until you do. What the scan does not see (keys inside a flight record or another store's
 record, ack payloads, the EFSP snapshot's fixed keys) needs --bump. It:
