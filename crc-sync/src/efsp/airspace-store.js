@@ -281,7 +281,7 @@ class AirspaceStore extends SyncedStore {
     return out;
   }
 
-  /** Every AREA and ROUTE of the current theater that contains the point, whatever its state (map and QA use). JURISDICTION areas answer `jurisdictionAt`. */
+  /** Every AREA and ROUTE of the current theater that contains the point, whatever its state (map and QA use). */
   containing(point) {
     const out = [];
     const m = this._theaterMap(this.currentTheater());
@@ -300,33 +300,6 @@ class AirspaceStore extends SyncedStore {
   jurisdictionAreas(theater = this.currentTheater()) {
     const m = theater ? this._theaterMap(theater) : null;
     return m ? [...m.values()].filter(r => r.definition.kind === 'JURISDICTION').map(r => deepClone(r.definition)) : [];
-  }
-
-  /**
-   * Whose airspace is `{lat, lon, altFt}` in (altFt in feet MSL), in the current theater? The area a carrier circle on a
-   * found hull holds wins; else the static area holding it. Null when nobody owns it: outside every area (Class G,
-   * uncontrolled, AIM 3-3-1; there is no fallback Facility, STATE-MODEL-PLAN-S2 Task 16, DES-STATE-MODEL §6.5), a Class G
-   * area, or a point that cannot be judged (lat, lon or altFt not a number: never a guess). Boundaries count as inside. Pure and synchronous: U-RELEASE's control settle tick calls it.
-   * `airspaceClass` is null for unclassified airspace (docs/adr/0143); `vfrService` is the area's own or its class's
-   * (airspace-schema.js `vfrServiceOf`), null only in Class A.
-   * @param {{lat:number, lon:number, altFt:number}} point
-   * @returns {{airspaceId:string, name:string, facilityId:string, positionIds:string[], airspaceClass:string|null, vfrService:string|null}|null}
-   */
-  jurisdictionAt({ lat, lon, altFt } = {}) {
-    if (![lat, lon, altFt].every(v => typeof v === 'number' && Number.isFinite(v))) return null;
-    const area = jurisdiction.areaAt(this.jurisdictionAreas(), { lat, lon, altFt }, { hullPosition: this._hullPosition });
-    if (!area || area.airspaceClass === 'G') return null;
-    return { airspaceId: area.airspaceId, name: area.name, facilityId: area.controllingFacilityId, positionIds: [...area.ownerPositionIds], airspaceClass: area.airspaceClass ?? null, vfrService: schema.vfrServiceOf(area) };
-  }
-
-  /**
-   * Is `track` (`{lat, lon, altFt}`, feet MSL) inside `positionId`'s airspace: does `jurisdictionAt` name that Position
-   * among the owners? False when nobody's (outside every area, or Class G) or the point cannot be judged.
-   */
-  isInsideJurisdictionOf(positionId, track) {
-    if (!positionId) return false;
-    const j = this.jurisdictionAt(track || {});
-    return !!j && j.positionIds.includes(positionId);
   }
 
   /** ADR 0125 (H144): would `defs` (a theater's whole list after a write) break the jurisdiction rules? A refusal, or null. */

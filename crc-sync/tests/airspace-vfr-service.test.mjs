@@ -1,6 +1,6 @@
 // docs/adr/0143 (H166): the airspace class of a JURISDICTION area is optional (Türkiye does not classify its airspace:
 // the Incirlik RAPCON is the Adana MTMA) and each area has a VFR service, its own `vfrService` or its class's. The
-// shipped Syria areas, the schema's rules, `jurisdictionAt`'s answer and the panel edit that takes a class away.
+// shipped Syria areas, the schema's rules and the panel edit that takes a class away.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -38,7 +38,6 @@ function registry(defs = SYRIA) {
 }
 const panel = (positionId) => ({ positionId, controllerId: 'c1', via: 'PANEL' });
 const edit = (store, id, patch, positionId) => store.apply({ airspaceId: id, baseDefRev: store.getAirspace(id).defRev, op: { kind: 'EditAirspace', patch } }, panel(positionId));
-const FIELD = { lat: 37.0019, lon: 35.4258 };
 
 const jur = (extra = {}) => ({
   airspaceId: 'TEST-J', name: 'Test area', kind: 'JURISDICTION', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP',
@@ -81,15 +80,6 @@ test('the schema: a class or a VFR service; never a VFR service in Class A or G;
   assert.equal(v({}).definition.vfrService, null, 'normalised: present and null');
   const area = { airspaceId: 'MOA-1', name: 'MOA One', kind: 'AREA', type: 'MOA', controllingFacilityId: 'INCIRLIK', controllingPositionId: 'AP' };
   assert.match(schema.validateAirspaceDefinition({ ...area, vfrService: 'ADVISORY' }).detail, /vfrService belongs to a JURISDICTION area/);
-});
-
-test('jurisdictionAt names the class (null when unclassified) and the VFR service', () => {
-  const store = registry();
-  const at = (altFt, p = FIELD) => store.jurisdictionAt({ ...p, altFt });
-  assert.deepEqual([at(1000).airspaceId, at(1000).airspaceClass, at(1000).vfrService], ['LTAG-CZ', 'D', 'ADVISORY']);
-  assert.deepEqual([at(5000).airspaceId, at(5000).airspaceClass, at(5000).vfrService], ['LTAG-RAPCON', null, 'IFR_SEPARATED']);
-  const above = at(30000);
-  assert.deepEqual([above.airspaceId, above.airspaceClass, above.vfrService], ['SYRIA-CENTER', null, 'ADVISORY'], 'the Center area: unclassified, VFR advisories (H166, H173 VQ-B)');
 });
 
 test('a panel edit takes a class away only together with a VFR service, and sets the service alone', () => {

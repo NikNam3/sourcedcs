@@ -23,20 +23,20 @@ const { createPlanLink } = require('./plans/plan-link.js');
 const { createFlightWire } = require('./wire/index.js');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, conflictAlertExemptions, alertsAsTracked } = require('./adapters/track-control.js');
-const { buildPointIndex } = require('../efsp/airspace/route-geometry');
+const { buildPointIndex } = require('../airspace/geometry/point-index.js');
 const { loadHintsConfig, CONFIG_NAME } = require('../efsp/surveillance-hints-config');
 const { readPath } = require('../state-paths');
 
-/** The point index (route-geometry.js) of the loaded mission and the registry's ROUTE fixes, rebuilt when either moves. */
+/** The point index (airspace/geometry/point-index.js) of the loaded mission and the routes' fixes, rebuilt when either moves. */
 function pointIndexOf(missionData, airspaces) {
   let key = null;
   let index = null;
   return () => {
     const md = missionData();
     if (!md) return null;
-    if (!key || key.md !== md || key.seq !== airspaces.currentSeq) {
-      key = { md, seq: airspaces.currentSeq };
-      index = buildPointIndex(md, airspaces.getAll());
+    if (!key || key.md !== md || key.version !== airspaces.version()) {
+      key = { md, version: airspaces.version() };
+      index = buildPointIndex(md, airspaces.routeFixes());
     }
     return index;
   };
@@ -46,7 +46,8 @@ function pointIndexOf(missionData, airspaces) {
  * @param {object} d
  * @param {NodeJS.ProcessEnv} d.env
  * @param {object} d.directory the facility directory (src/facility/load.js)
- * @param {object} d.kept the kept EFSP stores (src/efsp/index.js): positionStores, airspaceStore, codeAllocator
+ * @param {object} d.kept the kept EFSP stores (src/efsp/index.js): positionStores, codeAllocator
+ * @param {object} d.airspaces the one airspace reader (src/airspace/areas.js)
  * @param {object} d.trackStore src/tracks.js
  * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
  * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
@@ -57,8 +58,7 @@ function pointIndexOf(missionData, airspaces) {
  * @param {{ warn, error, info }} d.log
  */
 function createFlightRuntime(d) {
-  const { env, directory, kept, trackStore, clock, wallClock, log } = d;
-  const airspaces = kept.airspaceStore;
+  const { env, directory, kept, airspaces, trackStore, clock, wallClock, log } = d;
   const codes = kept.codeAllocator;
   const pointIndex = pointIndexOf(d.missionData, airspaces);
   const phaseConfig = loadHintsConfig(readPath(CONFIG_NAME, env.CRCSYNC_EFSP_SURVEILLANCE_HINTS_PATH, env)).airborne;

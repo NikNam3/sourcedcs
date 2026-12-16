@@ -17,7 +17,8 @@ const FT_PER_M = 3.28084;
 
 /**
  * @param {object} deps
- * @param {object} deps.efsp the kept stores (src/efsp/index.js): `facility`, `airspaceStore`
+ * @param {object} deps.efsp the kept stores (src/efsp/index.js): `facility`
+ * @param {object} deps.airspaces the one airspace reader (src/airspace/areas.js)
  * @param {object} deps.flight the flight runtime's `adapters` (src/flight-runtime/index.js)
  * @param {object} deps.missionClock
  * @param {object} deps.trackStore
@@ -28,7 +29,7 @@ const FT_PER_M = 3.28084;
  * @param {{beacon?:Function, callsign?:Function}} [deps.trackSeams]
  * @param {{elevationAt:Function}|null} [deps.terrainStore] the ground under an MCI intruder (docs/adr/0118); null: sea level
  */
-function buildMonitors({ efsp, flight, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
+function buildMonitors({ efsp, airspaces, flight, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
   const { transponders, identity } = surveillance;
   const facility = efsp.facility;
   const alertingConfig = loadAlertingConfig();
@@ -45,11 +46,11 @@ function buildMonitors({ efsp, flight, missionClock, trackStore, surveillance, t
     // A transponder that replies is Mode C here (surveillance/transponder.js); a test's seam answers with a code.
     reportsAltitude: trackSeams.beacon ? ((track) => trackSeams.beacon(track) != null) : ((track) => !!transponders.transponderOf(track)),
     mciShownAt: (intruder, facilityId, positionId) => mciShownAt(intruder, facilityId, positionId),
-    // No MCI inside Class D (conflict-alert.js header). The registry's limits are indicated feet (I4).
+    // No MCI inside Class D (conflict-alert.js header). An area's limits are indicated feet (I4).
     mciInhibited: (track) => {
       if (!Number.isFinite(track.lat) || !Number.isFinite(track.lon) || !Number.isFinite(track.alt)) return false;
       const altFt = indicatedAltFt(track.alt, grpcClient.getWeather(), theaterContext.transitionAltFt());
-      const j = efsp.airspaceStore.jurisdictionAt({ lat: track.lat, lon: track.lon, altFt });
+      const j = airspaces.jurisdictionAt({ lat: track.lat, lon: track.lon, altFt });
       return !!j && j.airspaceClass === 'D';
     },
     // docs/adr/0145: only an ATC Position is shown CA, so only one suppresses it; the suppression is stamped in mission time.

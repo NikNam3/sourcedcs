@@ -1,6 +1,6 @@
 'use strict';
 
-// Where a track is against the facility directory's runways, a fix and the airspace (STATE-MODEL-PLAN-S2 Task 8; the
+// Where a track is against the facility directory's runways and a fix (STATE-MODEL-PLAN-S2 Task 8; the
 // track view's geometric members). Pure functions of a position `{ lat, lon }`, a true direction and the directory;
 // unknown answers null (or false where the machines read a boolean), never a guess.
 //
@@ -10,9 +10,6 @@
 //   onRunway       the one end whose runway segment (its two thresholds) lies within 75 m and whose heading is within 30°
 //                  of the direction; several or none is null (local)
 //   passed(fix)    the fix within 1 NM and behind the course (more than 90° off it) (local)
-//   surface area   P/CG SURFACE AREA: "the airspace contained by the lateral boundary of the Class B, C, D, or E airspace
-//                  designated for an airport that begins at the surface"; a jurisdiction area of one of those classes
-//                  whose floor is the surface (altLowerFt null or ≤ 0)
 
 const { M_PER_NM, angleDiff, bearingDeg, distanceM, segmentDistanceM } = require('./nav.js');
 
@@ -21,7 +18,6 @@ const FINAL_CONE_DEG = 30;
 const RUNWAY_HALF_WIDTH_M = 75;
 const RUNWAY_COURSE_DEG = 30;
 const PASSED_NM = 1;
-const SURFACE_CLASSES = Object.freeze(['B', 'C', 'D', 'E']);
 
 /** @returns {number|null} NM to the threshold of `end` on final, else null */
 function finalNm(directory, pos, courseDeg, end) {
@@ -50,7 +46,7 @@ function onRunway(directory, pos, directionDeg) {
   return hits.length === 1 ? hits[0] : null;
 }
 
-/** The fix's position in the point index: a mission nav point, else a ROUTE fix (route-geometry.js buildPointIndex). */
+/** The fix's position in the point index: a mission nav point, else a ROUTE fix (airspace/geometry/point-index.js). */
 function fixAt(index, name) {
   if (!index || typeof name !== 'string') return null;
   const k = name.trim().toUpperCase();
@@ -64,13 +60,4 @@ function passed(index, pos, courseDeg, fix) {
   return distanceM(pos, p) <= PASSED_NM * M_PER_NM && angleDiff(bearingDeg(pos, p), courseDeg) > 90;
 }
 
-/** @returns {boolean|null} inside a surface area; null when the point cannot be judged */
-function inSurfaceArea(airspaces, point) {
-  if (![point.lat, point.lon, point.altFt].every(Number.isFinite)) return null;
-  const j = airspaces.jurisdictionAt(point);
-  if (!j || !SURFACE_CLASSES.includes(j.airspaceClass)) return false;
-  const def = airspaces.jurisdictionAreas().find(d => d.airspaceId === j.airspaceId);
-  return !!def && (def.altLowerFt === null || def.altLowerFt === undefined || def.altLowerFt <= 0);
-}
-
-module.exports = { finalNm, onRunway, passed, fixAt, inSurfaceArea };
+module.exports = { finalNm, onRunway, passed, fixAt };

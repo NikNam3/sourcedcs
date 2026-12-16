@@ -1,5 +1,4 @@
-// JURISDICTION areas (docs/adr/0125, decisions H142-H146): the schema, the shipped Syria areas, `jurisdictionAt` at its
-// edges (boundary, floor, ceiling, the control zone's cut, the carrier's precedence, a moving hull, Class G) and the
+// JURISDICTION areas (docs/adr/0125, decisions H142-H146): the schema, the shipped Syria areas and the
 // registry's refusals (no overlap between static areas, the edit rights, no state ops).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,101 +94,6 @@ test('the control zone chord: both end points are on the 5 nm circle and the fie
   assert.ok(j.insideShape(CZ.geometry, CZ_C), 'the centre is kept (the chord is 2.0 nm north west of it)');
   const nw = offset(CZ_C, 3, 315);
   assert.equal(j.insideShape(CZ.geometry, [nw.lat, nw.lon]), false, '3 nm north west is cut off');
-});
-
-// ── jurisdictionAt ──────────────────────────────────────────────────────────────────────────────
-
-test('the field below 3,000 ft is the tower\'s (LC, GC); above it RAPCON\'s; above FL280 the Center area\'s', () => {
-  const { store } = registry();
-  const at = (altFt) => store.jurisdictionAt({ ...FIELD, altFt });
-  assert.equal(at(500).airspaceId, 'LTAG-CZ');
-  assert.deepEqual(at(500).positionIds, ['LC', 'GC']);
-  assert.equal(at(500).facilityId, 'INCIRLIK');
-  assert.equal(at(3000).airspaceId, 'LTAG-CZ', 'the ceiling counts as inside');
-  assert.equal(at(3001).airspaceId, 'LTAG-RAPCON', 'RAPCON starts above the tower\'s ceiling (H144)');
-  assert.equal(at(28000).airspaceId, 'LTAG-RAPCON', 'FL280 is inside');
-  const above = at(28001);
-  assert.equal(above.airspaceId, 'SYRIA-CENTER');
-  assert.equal(above.facilityId, 'CENTER');
-  assert.deepEqual(above.positionIds, ['CTR']);
-  assert.equal(above.airspaceClass, null, 'unclassified, no invented letter (H166, H173 VQ-B)');
-  assert.equal(above.vfrService, 'ADVISORY');
-});
-
-test('the boundary counts as inside: exactly 5 nm and exactly 50 nm', () => {
-  const { store } = registry();
-  const e5 = offset(CZ_C, 5, 135);
-  assert.equal(store.jurisdictionAt({ ...e5, altFt: 1000 }).airspaceId, 'LTAG-CZ');
-  const e51 = offset(CZ_C, 5.05, 135);
-  assert.equal(store.jurisdictionAt({ ...e51, altFt: 1000 }).airspaceId, 'LTAG-RAPCON');
-  const r50 = offset(RAPCON_C, 50, 90);
-  assert.equal(store.jurisdictionAt({ ...r50, altFt: 10000 }).airspaceId, 'LTAG-RAPCON');
-  const r501 = offset(RAPCON_C, 50.05, 90);
-  assert.equal(store.jurisdictionAt({ ...r501, altFt: 10000 }).airspaceId, 'SYRIA-CENTER');
-});
-
-test('the north-west part the control zone leaves out is RAPCON\'s down to the surface (H145)', () => {
-  const { store } = registry();
-  const nw = offset(CZ_C, 3, 315);
-  assert.equal(store.jurisdictionAt({ ...nw, altFt: 0 }).airspaceId, 'LTAG-RAPCON');
-  assert.equal(store.jurisdictionAt({ ...nw, altFt: 2500 }).airspaceId, 'LTAG-RAPCON');
-});
-
-test('the carrier circle wins over every other area and follows the moving hull', () => {
-  const { store, state } = registry();
-  state.ship = { lat: FIELD.lat, lon: FIELD.lon, found: true }; // the ship parked on the field, for the precedence only
-  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }).airspaceId, 'CVN-72-CCA');
-  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 60000 }).airspaceId, 'CVN-72-CCA', 'SFC-UNL');
-  state.ship = { lat: 35.5, lon: 34.0, found: true };
-  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }).airspaceId, 'LTAG-CZ', 'the ship sailed away');
-  const near = offset([35.5, 34.0], 49.9, 270);
-  assert.equal(store.jurisdictionAt({ ...near, altFt: 5000 }).airspaceId, 'CVN-72-CCA');
-  state.ship = { lat: 35.5, lon: 34.4, found: true };
-  assert.equal(store.jurisdictionAt({ ...near, altFt: 5000 }).airspaceId, 'SYRIA-CENTER', 'the circle moved with the ship');
-});
-
-test('a hull that is not found has no circle', () => {
-  const { store, state } = registry();
-  state.ship = { lat: 35.5, lon: 34.0, found: false };
-  assert.equal(store.jurisdictionAt({ lat: 35.5, lon: 34.0, altFt: 1000 }).airspaceId, 'SYRIA-CENTER');
-  state.ship = null;
-  assert.equal(store.jurisdictionAt({ lat: 35.5, lon: 34.0, altFt: 1000 }).airspaceId, 'SYRIA-CENTER');
-});
-
-test('Class G belongs to nobody, outside every area too, and a point that cannot be judged is nobody\'s (never a guess)', () => {
-  const g = { airspaceId: 'G-1', name: 'Uncontrolled', kind: 'JURISDICTION', controllingFacilityId: 'CENTER', controllingPositionId: 'CTR',
-    ownerPositionIds: [], airspaceClass: 'G', altLowerFt: null, altUpperFt: 1000, geometry: { source: 'POLYGON', points: [[34, 37], [34, 38], [35, 38], [35, 37]] } };
-  // The Center area covers the whole map, so the Class G box stands beside the Incirlik areas without it.
-  const { store } = registry({ defs: [CZ, RAPCON, CCA, g] });
-  assert.equal(store.jurisdictionAt({ lat: 34.5, lon: 37.5, altFt: 500 }), null);
-  assert.equal(store.jurisdictionAt({ lat: 34.5, lon: 37.5, altFt: 1500 }), null, 'above the box: outside every area, Class G');
-  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: undefined }), null);
-  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: NaN }), null);
-  assert.equal(store.jurisdictionAt({}), null);
-  assert.equal(store.isInsideJurisdictionOf('CTR', { lat: 34.5, lon: 37.5, altFt: 500 }), false);
-});
-
-test('isInsideJurisdictionOf: the receiving Position\'s area, CTR the Center area, a carrier circle for its Positions', () => {
-  const { store, state } = registry();
-  const field = { ...FIELD, altFt: 1000 };
-  assert.equal(store.isInsideJurisdictionOf('LC', field), true);
-  assert.equal(store.isInsideJurisdictionOf('GC', field), true);
-  assert.equal(store.isInsideJurisdictionOf('AP', field), false);
-  assert.equal(store.isInsideJurisdictionOf('AP', { ...FIELD, altFt: 8000 }), true);
-  assert.equal(store.isInsideJurisdictionOf('PAR', { ...FIELD, altFt: 8000 }), true);
-  assert.equal(store.isInsideJurisdictionOf('CTR', { ...FIELD, altFt: 8000 }), false);
-  assert.equal(store.isInsideJurisdictionOf('CTR', { ...FIELD, altFt: 30000 }), true);
-  assert.equal(store.isInsideJurisdictionOf('OPS', field), false, 'a Position that owns no area');
-  assert.equal(store.isInsideJurisdictionOf(null, field), false);
-  state.ship = { lat: 36.6, lon: 35.0, found: true };
-  const nearShip = { lat: 36.62, lon: 35.0, altFt: 8000 };
-  assert.equal(store.isInsideJurisdictionOf('CV_APP1', nearShip), true);
-  assert.equal(store.isInsideJurisdictionOf('AP', nearShip), false, 'inside RAPCON\'s circle too, but the carrier wins');
-});
-
-test('with no mission loaded no area is loaded, so every point is nobody\'s', () => {
-  const store = new AirspaceStore({ currentTheater: () => null, facilityLookup: lookup, authority: { rowOf, editsCarrierState } });
-  assert.equal(store.jurisdictionAt({ ...FIELD, altFt: 500 }), null);
 });
 
 // ── the schema ──────────────────────────────────────────────────────────────────────────────────

@@ -37,10 +37,8 @@ const MISSION = { airports: [{ icao: 'LTAG', lat: MID.lat, lon: MID.lon, elev: E
 const PHASE = { minGroundSpeedKt: 50, minAglFt: 200 };
 const INDEX = { navPoints: new Map([['KEMER', { lat: 37.2, lon: 35.8 }]]), airports: new Map(), routeFixes: new Map() };
 
-/** An airspace store fake: `jurisdictionAt` answers `answer(point)`, `jurisdictionAreas` the definitions. */
-const airspacesOf = (answer = () => null, defs = []) => ({
-  jurisdictionAt: (p) => answer(p), jurisdictionAreas: () => defs, isInsideJurisdictionOf: () => false,
-});
+/** The airspace reader as the view asks it. */
+const airspacesOf = (inSurfaceArea = () => null) => ({ inSurfaceArea });
 
 /** A view with a settable clock; `over` replaces any dep. */
 function viewWith(over = {}) {
@@ -171,20 +169,14 @@ test('passed(fix): the fix behind the course and within 1 NM (local)', () => {
   assert.equal(viewWith({ pointIndex: () => null }).view.trackOf(trk(beyond, { course: 90 })).passed('KEMER'), false);
 });
 
-test('inSurfaceArea: a Class B, C, D or E area that begins at the surface (P/CG SURFACE AREA)', () => {
+test('inSurfaceArea: what the airspace reader says of the track\'s point, its altitude included', () => {
   const p = move(THR05, 0, 2 * M_PER_NM);
-  const area = (airspaceId, airspaceClass, extra = {}) => ({ airspaceId, name: airspaceId, facilityId: 'INCIRLIK',
-    positionIds: ['LC'], airspaceClass, vfrService: null, ...extra });
-  const defs = [{ airspaceId: 'CZ', altLowerFt: null }, { airspaceId: 'E700', altLowerFt: 700 }, { airspaceId: 'RAPCON', altLowerFt: null }];
   const asked = [];
-  const at = (answer) => viewWith({ airspaces: airspacesOf((pt) => { asked.push(pt); return answer; }, defs) }).view.trackOf(trk(p));
-  assert.equal(at(area('CZ', 'D')).inSurfaceArea, true);
+  const at = (answer, t = trk(p)) => viewWith({ airspaces: airspacesOf((pt) => { asked.push(pt); return answer; }) }).view.trackOf(t);
+  assert.equal(at(true).inSurfaceArea, true);
   assert.deepEqual(asked[0], { lat: p.lat, lon: p.lon, altFt: 3000 });
-  assert.equal(at(area('E700', 'E')).inSurfaceArea, false, 'Class E with a floor above the surface');
-  assert.equal(at(area('RAPCON', null)).inSurfaceArea, false, 'unclassified');
-  assert.equal(at(null).inSurfaceArea, false, 'nobody\'s airspace');
-  const noAlt = viewWith({ airspaces: airspacesOf(() => area('CZ', 'D'), defs) }).view.trackOf({ ...trk(p), alt: null });
-  assert.equal(noAlt.inSurfaceArea, null, 'no altitude: cannot be judged');
+  assert.equal(at(false).inSurfaceArea, false);
+  assert.equal(at(null).inSurfaceArea, null, 'it cannot be judged');
 });
 
 test('deps are required (a programming error, not a default)', () => {

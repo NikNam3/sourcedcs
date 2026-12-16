@@ -19,7 +19,8 @@
 //   turning        the course changed by more than 3° over the last 2 s (local); null with no earlier sample in the 2 s
 //                  (measured on the grid course: a difference needs no convergence)
 //   inClassA       from 18,000 ft MSL to and including FL600 (14 CFR 71.33 a)
-//   inSurfaceArea, finalNm, onRunway, passed: track-geometry.js. onRunway reads the heading (where the nose points: a
+//   inSurfaceArea  the airspace reader's (airspace/areas.js)
+//   finalNm, onRunway, passed: track-geometry.js. onRunway reads the heading (where the nose points: a
 //                  stopped aircraft has no course), else the course (local)
 //   fafNm(end)     the FAF's distance from the threshold of `end`, from the directory (questions.md Q7)
 //   highAltApproach, belowMissedAlt: null (no data yet)
@@ -89,7 +90,7 @@ function createTrackView(deps) {
       code: transponders.transponderOf(track)?.code ?? null,
       turning,
       inClassA: altFt === null ? null : altFt >= CLASS_A_FLOOR_FT && altFt <= CLASS_A_CEILING_FT,
-      inSurfaceArea: known ? G.inSurfaceArea(airspaces, { ...pos, altFt }) : null,
+      inSurfaceArea: known ? airspaces.inSurfaceArea({ ...pos, altFt }) : null,
       highAltApproach: null,
       belowMissedAlt: null,
       finalNm: (end) => (known ? G.finalNm(directory, pos, courseDeg, end) : null),

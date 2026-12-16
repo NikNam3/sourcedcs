@@ -2,7 +2,7 @@
 
 // The real Lookups (STATE-MODEL-PLAN-S2 Task 8; the S2 handoff's table; questions.md Q16, Q26, Q30, Q32, Q35): every
 // question the flight machines ask, answered from the facility directory, the position stores, the radar picture
-// through the track view, the airspace registry and the point index. They answer only for what is outside the world
+// through the track view, the airspace reader and the point index. They answer only for what is outside the world
 // (mid review R2 M6): a read of the world the machines hold is src/flight/world-reads.js, over the world the caller
 // passes. `createLookups(deps)` answers `(world) => Lookups`; the bound world is read only for a flight's track binding
 // (`bindings.track`, which only the world's bind items change) and handed to the late-bound plan readers. Every lookup
@@ -11,7 +11,7 @@
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
 //   movementAreaOwner releaseOwner luawRules   the directory (facility files)
 //   staffed(pos)            staffing.js
-//   isFix(name)             a mission nav point or a ROUTE fix of the point index (route-geometry.js); not an airport
+//   isFix(name)             a mission nav point or a ROUTE fix of the point index; not an airport
 //   routes(from, flightId, destinationField)  the file's transfers, then with a flight and its track the cross-Facility
 //                           routes by the next airspace (receivers.js, S2), their flow by `destinationField` (the
 //                           caller's world-reads.js destinationFieldOf; null: unknown); outside every area is
@@ -35,11 +35,15 @@ const { fixAt } = require('./track-geometry.js');
 const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 
-/** The airspace store as receivers.js reads it (Q30): the area at a point, none outside every area (Class G). */
-const areasOf = (airspaces) => ({
+/**
+ * The airspace reader (src/airspace/areas.js) as receivers.js reads it (Q30): the area at a point, one entry per Facility its
+ * owners sit in; none outside every area (Class G).
+ */
+const areasOf = (airspaces, facilityOf) => ({
   areaAt(point) {
-    const j = airspaces.jurisdictionAt(point);
-    return j ? [{ facilityId: j.facilityId, ownerPositionIds: [...j.positionIds] }] : [];
+    const owners = new Map();
+    for (const id of airspaces.jurisdictionAt(point)?.positionIds ?? []) owners.set(facilityOf(id), [...(owners.get(facilityOf(id)) ?? []), id]);
+    return [...owners].map(([facilityId, ownerPositionIds]) => ({ facilityId, ownerPositionIds }));
   },
 });
 
@@ -55,7 +59,7 @@ function createLookups(deps) {
   if (missing.length) throw new Error(`createLookups: missing ${missing.join(', ')}`);
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const staffing = createStaffing({ directory: D, positionStores });
-  const areas = areasOf(airspaces);
+  const areas = areasOf(airspaces, D.facilityOf);
 
   return (world) => {
     const flight = (id) => own(world.flights, id);

@@ -14,14 +14,16 @@ const log = require('../log').logger('sot-collection');
  * @param {string} d.domain
  * @param {string} d.item
  * @param {(known: object) => void} [d.onAnswer] called with every answer read
- * @returns {{last: () => object|null, stop: () => void}} `last()` is the last answer read (a sot-client Known), or null
+ * @returns {{last: () => object|null, refresh: () => Promise<void>, stop: () => void}} `last()` is the last answer read (a
+ *   sot-client Known), or null; `refresh()` settles after a read that began after the call
  */
 function followCollection({ sot, domain, item, onAnswer = () => {} }) {
   let known = null;
-  if (!sot) return { last: () => null, stop() {} };
+  if (!sot) return { last: () => null, refresh: async () => {}, stop() {} };
   const topic = `${domain}.${item}`;
   let stopped = false;
   let reading = false;
+  let current = Promise.resolve(); // the read under way, which takes in every cue that comes during it
   let again = false;
 
   // A throw from the consumer is its own failure, not a failed read.
@@ -29,10 +31,7 @@ function followCollection({ sot, domain, item, onAnswer = () => {} }) {
     try { onAnswer(answer); } catch (err) { log.error('answer consumer failed', { topic, error: err && err.message }); }
   }
 
-  async function read() {
-    if (stopped) return;
-    if (reading) { again = true; return; }
-    reading = true;
+  async function readUntilQuiet() {
     try {
       do {
         again = false;
@@ -48,6 +47,14 @@ function followCollection({ sot, domain, item, onAnswer = () => {} }) {
     }
   }
 
+  function read() {
+    if (stopped) return Promise.resolve();
+    if (reading) { again = true; return current; }
+    reading = true;
+    current = readUntilQuiet();
+    return current;
+  }
+
   const subscription = sot.subscribe([topic], {
     onChange: () => { read(); },
     onResync: () => { read(); },
@@ -55,6 +62,7 @@ function followCollection({ sot, domain, item, onAnswer = () => {} }) {
   });
   return {
     last: () => known,
+    refresh: read,
     stop() { stopped = true; subscription.close(); },
   };
 }

@@ -37,7 +37,7 @@ const AIRSPACE_CLASSES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 // and from other VFR (Class B, para 7-9-4); IFR_SEPARATED, IFR separated from VFR, VFR from VFR by traffic advisories
 // only (Class C, para 7-8-2 a.3-4; the Adana MTMA, H166 "option 2"); ADVISORY, no separation of VFR, traffic advisories,
 // safety alerts and vectors on request (basic radar service, para 7-6-1 a, 2-1-21). Read by nothing yet but the panel
-// and `jurisdictionAt`: Conflict Alert does not use it (docs/wip/U-VFR-MTMA.md).
+// and the airspace reader: Conflict Alert does not use it (docs/wip/U-VFR-MTMA.md).
 const VFR_SERVICES = ['ALL_SEPARATED', 'IFR_SEPARATED', 'ADVISORY'];
 // The service a class gives when the area does not name one (the FAA table above). Class A has no VFR (14 CFR 91.135)
 // and Class G is nobody's, so neither has a VFR service and neither may name one.

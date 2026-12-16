@@ -41,9 +41,7 @@ STORES.get('INCIRLIK').setSignedOnPositions('u2', 'U2', ['AP']);
 /** A track store fake over `tracks` (src/tracks.js get: either id type). */
 const trackStoreOf = (...tracks) => ({ get: (id) => tracks.find(t => String(t.id) === String(id)) ?? null });
 /** An airspace store fake. */
-const airspacesOf = ({ at = () => null, inside = () => false } = {}) => ({
-  jurisdictionAt: at, jurisdictionAreas: () => [], isInsideJurisdictionOf: inside,
-});
+const airspacesOf = ({ at = () => null } = {}) => ({ jurisdictionAt: at, inSurfaceArea: () => null });
 const viewOf = (directory, airspaces) => createTrackView({ directory, missionData: () => ({ airports: [] }),
   pointIndex: () => null, airspaces, phaseConfig: { minGroundSpeedKt: 50, minAglFt: 200 },
   transponders: { transponderOf: () => null }, convergenceAt: () => 0, now: () => 0 });
@@ -193,7 +191,7 @@ test('track(flightId) reads the bound track (S5) through the track view; unbound
 test('inAirspace: the Position owns the area at the bound track\'s point; outside every area nobody does (IN_AIRSPACE; Q30, R2 M8)', () => {
   const t7 = { id: 7, category: 1, lat: 37, lon: 35.5, alt: 3048, course: 90, groundSpeed: 100 };
   const asked = [];
-  const rapcon = { airspaceId: 'R', name: 'R', facilityId: 'INCIRLIK', positionIds: ['AP'], airspaceClass: null };
+  const rapcon = { airspaceId: 'R', name: 'R', positionIds: ['AP'], airspaceClass: null };
   const airspaces = airspacesOf({ at: (p) => { asked.push(p); return rapcon; } });
   const world = worldWith(['b', { track: 7 }], ['u']);
   const L = lookupsOf(world, { trackStore: trackStoreOf(t7), airspaces, fed: [t7] });
@@ -222,8 +220,8 @@ test('routes(from, flightId): the file\'s transfers, plus the cross-Facility one
   // An eastbound track from Incirlik at FL200; the Center's area starts 10 NM east.
   const t7 = { id: 7, category: 1, coalition: 2, lat: 37, lon: 35.42, alt: 20000 * 0.3048, course: 90, groundSpeed: 250 * KT };
   const eastOf = 35.42 + 10 / (60 * Math.cos(37 * Math.PI / 180));
-  const centre = { airspaceId: 'LTAA', name: 'LTAA', facilityId: 'CENTER', positionIds: ['CTR'], airspaceClass: null };
-  const rapcon = { airspaceId: 'R', name: 'R', facilityId: 'INCIRLIK', positionIds: ['AP', 'PAR'], airspaceClass: null };
+  const centre = { airspaceId: 'LTAA', name: 'LTAA', positionIds: ['CTR'], airspaceClass: null };
+  const rapcon = { airspaceId: 'R', name: 'R', positionIds: ['AP', 'PAR'], airspaceClass: null };
   const at = ({ lon }) => (lon >= eastOf ? centre : rapcon);
   const world = worldWith(['b', { track: 7, clearance: ['CLEARED', { limit: 'TARSU', destination: 'LTAN' }] }], ['u']);
   const L = lookupsOf(world, { directory: ALL, trackStore: trackStoreOf(t7), airspaces: airspacesOf({ at }), fed: [t7] });
@@ -239,8 +237,8 @@ test('routes(from, flightId): the file\'s transfers, plus the cross-Facility one
 test('routes: flow inbound when the destination the caller read (world-reads.js destinationFieldOf) is the receiver\'s', () => {
   // A westbound Center flight into the Incirlik RAPCON, bound for LTAG.
   const t7 = { id: 7, category: 1, coalition: 2, lat: 37, lon: 36, alt: 10000 * 0.3048, course: 270, groundSpeed: 250 * KT };
-  const rapcon = { airspaceId: 'R', name: 'R', facilityId: 'INCIRLIK', positionIds: ['AP', 'PAR'], airspaceClass: null };
-  const centre = { airspaceId: 'C', name: 'C', facilityId: 'CENTER', positionIds: ['CTR'], airspaceClass: null };
+  const rapcon = { airspaceId: 'R', name: 'R', positionIds: ['AP', 'PAR'], airspaceClass: null };
+  const centre = { airspaceId: 'C', name: 'C', positionIds: ['CTR'], airspaceClass: null };
   const airspaces = airspacesOf({ at: ({ lon }) => (lon <= 35.8 ? rapcon : centre) });
   const L = lookupsOf(worldWith(['b', { track: 7 }]), { directory: ALL, trackStore: trackStoreOf(t7), airspaces, fed: [t7] });
   const flows = (destination) => L.routes('CTR', 'b', destination).map(r => [r.to, r.flow]);
