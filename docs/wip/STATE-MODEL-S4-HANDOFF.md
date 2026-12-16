@@ -43,7 +43,7 @@ Each alert is a pure function over facts, relations and the world, and lands on 
 
 | group | what | where it was cut |
 |---|---|---|
-| Separation | CA/MCI exemptions for MARSA, formation, visual separation, authorised participation | `flight-runtime/adapters/track-control.js` `EXEMPTIONS` answer none; an ATC session has no SUPPRESS for a conflict alert; its refusal shows nowhere |
+| Separation | CA/MCI exemptions for MARSA, formation, visual separation, authorised participation | `flight-runtime/adapters/track-control.js` `EXEMPTIONS` answer none; an ATC session has no SUPPRESS for a conflict alert; its refusal shows only on the FREQUENCIES panel |
 | Conformance | altitude and route against the track | `app/tickers.js`, the geojson tag |
 | Airspace | the predictive airspace conflict, the no-permission alert (inside or about to be, without `airspaceEntry`) | ask `src/airspace/areas.js` what is hot and who is inside, `flight/airspace-reads.js` who may enter |
 | Control and time | handoff not accepted near the boundary, not checked in, control uncovered, void time passed, EFC and clearance limit, time chains | DES §6.3 |

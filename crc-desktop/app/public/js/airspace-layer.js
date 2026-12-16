@@ -51,6 +51,7 @@ function drawRoute(area, shown, style) {
 
 function drawArea(area, rows, style) {
   const ring = ringOf(area.geometry);
+  if (!ring) return { outlines: [], centrelines: [], labels: [] };
   // A class's label stands on its northern edge: the middle of an approach's airspace is the airport.
   return { outlines: [closed(ring, style)], centrelines: [], labels: [{ lines: linesOf(area, rows), at: area.kind === 'JURISDICTION' ? northOf(ring) : middleOf(ring) }] };
 }

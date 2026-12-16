@@ -37,6 +37,13 @@ test('a prohibited area is solid; alert areas, classes and routes are thin, with
     [['A-211\nGND–6000'], ['LTAG-CZ\nClass D · GND–3000'], ['LTAG-RAPCON\nGND–FL280']]);
 });
 
+test('an area whose cut leaves nothing to draw takes no other one from the map', async () => {
+  const { areas, rows } = (await airspaceFrames({ bookings: BOOKINGS })).frame('CTR');
+  const gone = { ...areas.find(a => a.id === 'P-7'), id: 'P-8', geometry: { source: 'CIRCLE', centre: { lat: 37, lon: 35 }, radiusNm: 5, cut: { from: [36, 36], to: [38, 36] } } };
+  const f = buildAirspaceFeatures([gone, ...areas], rows, ALL, T);
+  assert.deepEqual([of(f.outlines, 'P-8'), labels(f, 'P-8'), of(f.outlines, 'MOAE').length], [[], [], 1]);
+});
+
 test('a route has its limits where they hold: one label for legs in a row with the same', async () => {
   const f = await drawn();
   assert.deepEqual(labels(f, 'IR-107'), ['IR-107\n500 AGL–5000', 'IR-107\n1000–5000']);

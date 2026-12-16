@@ -153,3 +153,11 @@ test('a list that does not come back holds an ack for 5 s at most', async (t) =>
   await ran;
   assert.deepEqual(answer, { ok: true });
 });
+
+test('a booking made here is its controller\'s on the website too: their account, and the name shown', async () => {
+  const k = await airspaceKit();
+  await k.run({ ...as('OPS'), user: { sub: 'account-1', name: 'REAPER' } }, { kind: 'line', text: 'MOAE HOT' });
+  await k.run(as('OPS'), { kind: 'line', text: 'MOAN HOT' });
+  const by = Object.fromEntries(k.sot.data.bookings.map(b => [b.airspaceRef.airspaceId, b.bookedBy]));
+  assert.deepEqual(by, { MOAE: { sub: 'account-1', name: 'REAPER' }, MOAN: { sub: 'REAPER', name: 'REAPER' } });
+});

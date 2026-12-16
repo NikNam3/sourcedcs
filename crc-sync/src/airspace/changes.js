@@ -15,6 +15,9 @@ const { no, isNo } = require('./refusal.js');
 /** The longest an ack waits for the new list; after it, it goes out and the list follows. */
 const REREAD_MS = 5000;
 
+/** Who makes a change: the account the website knows its bookings' owners by, and the name shown. */
+const actorOf = ({ user, controllerId }) => ({ sub: user?.sub ?? controllerId, name: controllerId });
+
 /** An op as the SOT takes it: its ids are numbers, and a new booking says who booked it. */
 const forSot = (op, actor) => (op.op === 'book' ? { ...op, booking: { ...op.booking, bookedBy: actor } } : { ...op, id: Number(op.id) });
 
@@ -58,7 +61,7 @@ function createChanges({ airspace, theater, transitionAltFt, store, hatsOf, cloc
 
   async function send(op, session, ctx, airspaceId) {
     if (!sot) return no('SOT_UNAVAILABLE');
-    const actor = { sub: session.controllerId, name: session.controllerId };
+    const actor = actorOf(session);
     const answer = await sot.send('bookings', 'airspace', forSot(op, actor), actor);
     if (!answer.ok) return refusedBy(answer, ctx, airspaceId);
     await within(airspace.refreshBookings(), REREAD_MS);
