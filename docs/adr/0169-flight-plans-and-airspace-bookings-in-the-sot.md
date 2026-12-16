@@ -1,5 +1,8 @@
 # 0169: Flight plans and airspace bookings in the SOT
 
+> Amended by [0182](0182-airspace-lives-in-the-sot.md) (2026-12-16): an airspace booking is a block with callsigns, the
+> 999 ft rule and the website's check with crc-sync are gone.
+
 **Status.** Accepted (2026-11-30). [SOURCE-DEFINED]: `docs/wip/DES-SSOT-P04.md`, approved by the human on
 2026-11-30 (its **(human)** marks: re-read a collection on every change, a nightly backup kept 14 days, no data moved,
 the range migration retired); the builder's calls are in `docs/wip/SSOT-PLAN-P04.md` and were refined during the

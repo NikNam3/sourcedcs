@@ -199,10 +199,12 @@ part of the code unchanged, so whichever merges second keeps one copy.
 - While a booking runs, the fixed fields are disabled and the booking is shown.
 - A refusal shows the SOT's text and, when there is one, the booking in the way.
 - Points stay a typed table, with today's plain outline beside it.
+- The kind of an existing airspace cannot change: another area's `excludes` could end up naming a route.
 
 **Booking page** (`bookings.html`)
 - FLOOR and CEILING replace the altitude, empty meaning the area's own limit. CALLSIGNS is optional.
-- Only bookable areas are offered. The owner or a booking admin changes or cancels, as today.
+- Only bookable areas are offered. The owner or a booking admin changes or cancels. Changing is new on the page (EDIT),
+  because the callsigns may be filled in later **(human)**.
 - A booking made by a controller in CRC appears like any other.
 
 **Discord:** the notice shows the block and the callsigns. Only bookings made on the website are posted, so a controller
@@ -215,7 +217,7 @@ making an area hot does not write to the channel.
 
 ## 7. Moving production's data
 
-**Areas**, once, with `sot/tools/import-airspaces.ts --board <file> --shipped <file> --codes <file>`:
+**Areas**, once, with `sot/tools/import-airspaces.ts --board <file> --codes <file>`:
 1. The maintainer copies production's `state/efsp-board.json` out with a read-only command, as for the frequencies.
 2. The tool's `--list` prints every area with a suggested code, and what will be dropped. The maintainer checks it.
 3. The checked list is the codes file: old id to new code, or `null` for "leave out". An area it does not name stops
@@ -227,12 +229,12 @@ What changes on the way:
 
 | Today | After |
 |---|---|
-| limits in feet | `MSL` as they are. RAPCON's 28000 is published as FL280 and becomes `{280, FL}`; `--list` shows each such case |
+| limits in feet | below the theater's transition altitude `MSL` as they are; from there up a flight level, as they always meant (ADR 0098 §6): RAPCON's 28000 is `{280, FL}`. `--list` shows each one, and one that is no whole hundred stops the import |
 | using Facility Incirlik | using Position `OPS` |
 | a using Position that is a range | dropped and listed **(human, H293)** |
 | a mission drawing | a polygon with the same points |
 | `CVN-72-CCA` | left out: no moving areas in the SOT |
-| `SYRIA-CENTER` | taken from the shipped file on `sm-s3` |
+| `SYRIA-CENTER` | taken from `sot/tools/airspaces-shipped.json`, a copy of the shipped areas: the CRC rework deletes crc-sync's file |
 
 **Bookings** do not move. The migration renames the old table to `airspace_before_blocks` and starts an empty one, so
 nothing is lost and nothing reads it. On the day, the RUNBOOK lists the bookings still to come, and they are made again by hand.
@@ -254,8 +256,8 @@ nothing is lost and nothing reads it. On the day, the RUNBOOK lists the bookings
 | `sot/src/domains/bookings/{domain,validate,store,conflict}.ts` | reworked to §5.2 |
 | `…/bookings/area.ts` | the booked area: lock it, is it bookable, does the block fit |
 | `sot/migrations/airspaces/0001_airspaces.sql`, `bookings/0002_blocks.sql` | the tables |
-| `sot/tools/import-airspaces.ts`, `sot/tools/airspace-codes.ts` | the import; the suggested codes |
-| `sourcedcs-web/airspace-definitions.js` | reading and sending definitions |
+| `sot/tools/import-airspaces.ts`, `sot/tools/airspaces/{read-board,codes,convert}.ts` | the import; its areas, codes and records |
+| `sourcedcs-web/records/airspaces.js` | reading and sending definitions |
 | `sourcedcs-web/routes/{airspaces,bookings-airspace}.js` | the routes |
 | `sourcedcs-web/public/js/airspace-admin/` | the page's script, split by job (it is 389 lines today) |
 

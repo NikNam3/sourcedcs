@@ -11,6 +11,15 @@ Start here when you pick up the single-source-of-truth work. Read:
 
 ## State
 
+- **Phase 5 step 3 (airspace) is BUILT on branch `ssot-p05-airspace`** (2026-12-16; ADR 0182, design
+  `docs/wip/DES-SSOT-P05-AIRSPACE.md`, plan `docs/wip/SSOT-PLAN-P05-AIRSPACE.md`), not merged and not pushed. It is the SOT,
+  the website and the import. The CRC half is built on `sm-s3`, which merges this branch; until then crc-sync here cannot
+  read the new bookings, and the Playwright airspace specs fail. Both ship in v2.6.0, never one alone.
+  - Open: the import's rehearsal with a copy of production's `state/efsp-board.json` (it ran on a local Board file),
+    and checking its codes with the maintainer.
+  - Phase 6's branches also change `record-ops.ts`, `changes.ts` and `sot-client`; this branch took over their version
+    of `expect: {version}`, so whichever merges second keeps one copy.
+
 - **Deployed 2026-12-02: phases 0-5 step 2 are on `origin/main` and in prod, released as `crc-desktop-v2.4.0`**
   (release notes `aa8a0abc`). The push order below was followed step by step. The `sot` package was already
   public. Import: `theaters.all 14`, `airfields.all 794`, `weapons.codes 47`, `weapons.dcs-names 44`, `weapons.all
@@ -31,7 +40,7 @@ Start here when you pick up the single-source-of-truth work. Read:
 - **Phase 5 is three steps** (human), each with its own short design and plan:
   1. theaters, airfields, weapons and units (built);
   2. frequencies (built);
-  3. airspace definitions (next).
+  3. airspace definitions (built, see above).
 - **Phase 5 step 2 in short** (ADR 0171):
   - one SOT domain, `frequencies.all`: the published station frequencies (airfields, ships, the Center, the SFA pool,
     `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`), keyed `<owner>/<service>`, one value each, no default and no RESET
