@@ -27,7 +27,14 @@
     return formatLimit(floor, 'SFC') + '–' + formatLimit(ceiling, 'UNL');
   }
 
-  var api = { parseLimit: parseLimit, formatLimit: formatLimit, formatBlock: formatBlock };
+  /* A booking's block; a limit it leaves open is the area's own. `area` may be null: not known. */
+  function formatBookedBlock(booking, area) {
+    if (!area && !booking.floor && !booking.ceiling) return 'Whole area';
+    var own = area || {};
+    return formatBlock(booking.floor || own.floor, booking.ceiling || own.ceiling);
+  }
+
+  var api = { parseLimit: parseLimit, formatLimit: formatLimit, formatBlock: formatBlock, formatBookedBlock: formatBookedBlock };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AirspaceLimits = api;
 })(typeof window !== 'undefined' ? window : globalThis);

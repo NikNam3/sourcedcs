@@ -5,7 +5,7 @@
 const log = require('./logger');
 const bookingResources = require('./records/booking-resources');
 const discordClient = require('./discord-client');
-const { formatBlock } = require('./public/js/airspace-limits');
+const { formatBookedBlock } = require('./public/js/airspace-limits');
 
 /* The channel an admin has set, '' for none. */
 async function channelId() {
@@ -29,13 +29,6 @@ function localFields(booking, resource) {
   ];
 }
 
-/* The booked block; a limit the booking leaves open is the area's own. */
-function blockText(booking, area) {
-  if (!area && !booking.floor && !booking.ceiling) return 'Whole area';
-  const own = area || {};
-  return formatBlock(booking.floor || own.floor, booking.ceiling || own.ceiling);
-}
-
 /* `area` is the airspace's definition, null when it is not known. */
 function airspaceFields(booking, area) {
   const { theater, airspaceId } = booking.airspaceRef;
@@ -44,7 +37,7 @@ function airspaceFields(booking, area) {
     field('Airspace', area ? area.name + ' (' + airspaceId + ')' : airspaceId),
     field('Frequency', area && area.workingFrequencyMhz ? String(area.workingFrequencyMhz) : '—'),
     windowField(booking),
-    field('Block', blockText(booking, area)),
+    field('Block', formatBookedBlock(booking, area)),
     field('Callsigns', booking.callsigns.join(', ') || '—'),
     bookedByField(booking),
   ];
