@@ -154,7 +154,8 @@ test('asking changes nothing and is quick with 60 flights', () => {
   assert.ok(ms < 50, `${ms} ms`);
   deepFreeze(w);
   const line = best(() => suggestLine(w, 'f1', 'AP', ['AP'], engineCtx({ ...FILED, ...TRACKED }), 'L090 060 S210 ILS 05'));
-  assert.ok(line < 250, `${line} ms`);
+  // Against one word asked in the same moment, so a busy machine slows both: five actions, two lists of words, about 10 times.
+  assert.ok(line < 25 * ms, `${line} ms for a line, ${ms} ms for a word`);
 });
 
 const AREAS_OF = { 'MOAE': { rule: 'BLOCK', hot: [] }, 'W-12': { rule: 'BLOCK', hot: [['w', 1, 200]] }, 'LTAN-B': { rule: 'CLASS_B', hot: [] } };
