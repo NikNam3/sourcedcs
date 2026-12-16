@@ -50,10 +50,11 @@ const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined)
 
 /**
  * @param {string} text a typed entry or an offered word
- * @param {{ open?: boolean, fact?: string }} [word] of an offered one: whether it is typed on, the fact it writes
+ * @param {{ open?: boolean, fact?: string, note?: string }} [word] of an offered one: whether it is typed on, the fact it writes, its own note
  * @returns {string} '' when it is none
  */
-export function wordNote(text, { open = false, fact } = {}) {
+export function wordNote(text, { open = false, fact, note } = {}) {
+  if (note) return note;
   const [head] = /^(X )?[^ ]*/.exec(text);
   return (open ? own(STARTS, text) : undefined) ?? PATTERNS.find(([re]) => re.test(text))?.[1] ?? own(NOTES, head) ?? own(NAMES, fact) ?? '';
 }

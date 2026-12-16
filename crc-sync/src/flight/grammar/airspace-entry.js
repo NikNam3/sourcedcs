@@ -9,7 +9,7 @@
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { subjectFact, subjectTrack } = require('../read-subject.js');
-const { fits, cold, entryProblem, entriesOf } = require('../airspace-reads.js');
+const { fits, blockWord, cold, entryProblem, entriesOf } = require('../airspace-reads.js');
 const { altWord, extraWord, missingWord, noMoreThan } = require('./words.js');
 
 const CLASS_B = 'B';
@@ -22,9 +22,6 @@ function levelOf(word) {
   const alt = altWord(word);
   return alt === null ? null : { lo: alt, hi: alt };
 }
-
-const threeDigits = (n) => String(n).padStart(3, '0');
-const asWord = ({ lo, hi }) => `${threeDigits(lo)}B${threeDigits(hi)}`;
 
 /** The airspace a word names: `{ area }` or a refusal. */
 function airspaceNamed(word, { lookups }, flightRules) {
@@ -54,7 +51,7 @@ function bookingFor(area, level, ctx) {
   const block = wanted && area.hot.find(h => fits(wanted, h));
   if (block) return block.bookingId;
   if (level) return cold(area);
-  return area.hot.length === 1 ? area.hot[0].bookingId : refuse('CHOOSE', { detail: area.id, candidates: area.hot.map(asWord) });
+  return area.hot.length === 1 ? area.hot[0].bookingId : refuse('CHOOSE', { detail: area.id, candidates: area.hot.map(blockWord) });
 }
 
 function may(words, ctx) {

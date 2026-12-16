@@ -14,7 +14,7 @@ const { GROUND } = require('../facts/surface-values.js');
 const { ownEnd } = require('../grammar/runway-token.js');
 const { routeWords, routeEnds } = require('../grammar/route-words.js');
 const { typedName } = require('../grammar/index.js');
-const { entriesOf } = require('../airspace-reads.js');
+const { entriesOf, blockWord } = require('../airspace-reads.js');
 const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
 
@@ -59,6 +59,7 @@ function factsOf(world, flight, hat, ctx) {
     receivers: [...new Set(routes.map(r => r.to ?? r.outside).filter(Boolean))],
     named: (word, fact) => typedName(word, fact, { ...ctx, hat }),
     tracked: Boolean(lookups.track(flight.id)),
+    airspaces: { hot: lookups.hotAirspaces().map(id => lookups.airspace(id)), classB: lookups.classB() },
     now: ctx.now,
   };
 }
@@ -102,11 +103,21 @@ function serviceWords(flight) {
   return closed(...(vfr ? VFR_SERVICE : []), 'X FF', 'X ROS');
 }
 
+/**
+ * ENT for the hot blocks, of several in one place each by its own, and for Class B; any other airspace is typed behind the open word, which
+ * is the control holder's like an altitude. X ENT for what the flight has.
+ */
+function entryWords(world, flight, { airspaces }) {
+  const hot = airspaces.hot.flatMap(({ id, hot: blocks }) => (blocks.length > 1 ? blocks.map(b => `ENT ${id} ${blockWord(b)}`) : [`ENT ${id}`]));
+  return [...closed(...hot, ...airspaces.classB.map(id => `ENT ${id}`), ...entriesOf(world, flight.id).map(e => `X ENT ${e.airspaceId}`)),
+    open('ENT ', undefined, 'airspaceEntry', 'vertical')];
+}
+
 /** The words that name another flight or an airspace; the end words of what stands. */
 function relationWords(world, flight, f) {
   const air = f.ground ? [] : [open('PO ', f.receivers[0] && `PO ${f.receivers[0]}`, 'pointOut', 'control'), open('VS ', undefined, 'visualSep', 'control'),
     open('MARSA ', undefined, 'marsa', 'control'), open('FLW ', undefined, 'follow', 'pattern')];
-  return [...air, open('FORM ', undefined, 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...entriesOf(world, flight.id).flatMap(e => closed(`X ENT ${e.airspaceId}`))];
+  return [...air, open('FORM ', undefined, 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...entryWords(world, flight, f)];
 }
 
 /**

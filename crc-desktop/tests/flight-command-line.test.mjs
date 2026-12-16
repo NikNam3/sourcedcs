@@ -12,7 +12,7 @@ const C = strip('f2', 'LC', 'COLT21');
 const words = [{ text: 'TO 05', open: false, fact: 'surface' }, { text: 'T ', open: true, fact: 'surface' }, { text: 'S', open: true, fact: 'speed' }];
 const ends = (field, fieldName = '') => ({ name: `${fieldName}05`, id: `${field}/05`,
   subjects: [{ id: `${field}/05`, tokens: ['^HFR$', '^X HFR$'] }, { id: `${field}/05-23`, tokens: ['^OPEN$', '^CLSD$'] }] });
-const read = (text, over = {}) => readLine(text, { strips: [V, C], selected: C, words, tokens: ['^TO$', '^X TO$', '^VOID$', '^\\d{3}$'], runways: [ends('LTAG')], ...over });
+const read = (text, over = {}) => readLine(text, { strips: [V, C], selected: C, words, tokens: ['^TO$', '^X TO$', '^VOID$', '^\\d{3}$'], runways: [ends('LTAG')], isArea: (w) => ['MOAE', 'W-12', '05', 'TO1'].includes(w), ...over });
 
 test('a callsign selects, with an entry behind it enters on that strip', () => {
   assert.deepEqual(read('v11'), { kind: 'select', strip: V });
@@ -101,4 +101,22 @@ test('the last word of a line takes its one ending as a word alone does', () => 
   assert.equal(completeLine('L090 060 TO', PARTS), 'L090 060 TO 05');
   assert.equal(completeLine('R180 TO', PARTS), 'R180 TO');
   assert.equal(completeLine('TO', [{ before: '', words }]), 'TO 05');
+});
+
+test('an airspace\'s name with a word is the area\'s, selected strip or not; behind ENT it is the strip\'s', () => {
+  assert.deepEqual(read('moae hot'), { kind: 'area', text: 'MOAE HOT' });
+  assert.deepEqual(read('W-12  cold @2015', { selected: null }), { kind: 'area', text: 'W-12 COLD @2015' });
+  assert.deepEqual(read('MOAE'), { kind: 'none' }, 'the name alone asks for nothing');
+  assert.deepEqual(read('ENT MOAE', { tokens: ['^ENT$'] }), { kind: 'entry', strip: C, text: 'ENT MOAE' });
+  assert.deepEqual(read('V11 ENT MOAE'), { kind: 'entry', strip: V, text: 'ENT MOAE' });
+  assert.equal(read('05 HFR').kind, 'place', 'a runway goes before an area');
+  assert.equal(read('TO1 HOT', { strips: [strip('f9', 'LC', 'TO1')] }).kind, 'area', 'an area before a callsign');
+});
+
+test('an area\'s words are found by its name too', () => {
+  const ws = [['MOAE HOT', 'MOA EAST'], ['MOAN HOT', 'MOA NORTH'], ['W-12 COLD', 'W-12']].map(([text, note]) => ({ text, open: false, fact: 'area', note }));
+  const texts = (t) => matchWords(t, ws).map(w => w.text);
+  assert.deepEqual(texts('moa'), ['MOAE HOT', 'MOAN HOT']);
+  assert.deepEqual(texts('MOAE'), ['MOAE HOT']);
+  assert.deepEqual(texts('north'), ['MOAN HOT']);
 });

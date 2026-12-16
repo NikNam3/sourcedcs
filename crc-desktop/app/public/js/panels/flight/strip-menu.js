@@ -11,7 +11,9 @@ import { flightRecord, openRequestsFor, sectionAt, viewMarksAt } from './flight-
 import { sendAnswer, sendBind, sendEnd, sendView } from './flight-ws.js';
 import { closePopup, openPopup } from './popup.js';
 import { choiceButton, textField } from './popup-parts.js';
-import { showOutcome, undo } from './strip-actions.js';
+import { enter, showOutcome, undo } from './strip-actions.js';
+import { currentWords } from './suggestions.js';
+import { wordNote } from './word-notes.js';
 
 /** The Facility's own marks: they mean what the controllers agree on. */
 const COLOURS = ['#c9a227', '#3f9d6b', '#5b8def', '#b06ad9', '#d9695f'];
@@ -35,6 +37,15 @@ function answers(id, hat, then) {
     choiceButton('Stand by', 'SB', () => then('SB', sendAnswer(hat, request.id, 'standBy')))];
 }
 
+/** Into an airspace and out of it: there is no field for it on the strip. */
+function airspaceEntries(id, hat) {
+  return currentWords().filter(w => w.fact === 'airspaceEntry' && !w.open).map(w => {
+    const button = choiceButton(w.text, '', () => { closePopup(); enter(hat, id, w.text); });
+    button.title = wordNote(w.text, w);
+    return button;
+  });
+}
+
 /** @param {{ id: string, hat: string }} strip @param {HTMLElement} anchor */
 export function openStripMenu({ id, hat }, anchor) {
   const record = flightRecord(id);
@@ -44,13 +55,17 @@ export function openStripMenu({ id, hat }, anchor) {
   const { remarks = '' } = viewMarksAt(facilityOfPosition(hat), id) ?? {};
   const field = textField('input', 'Remarks', remarks, (text) => mark({ remarks: text.trim().toUpperCase() || null }));
   field.placeholder = 'REMARKS';
+  const entries = element('div', 'strips-choices');
+  const drawEntries = () => entries.replaceChildren(...airspaceEntries(id, hat));
+  drawEntries();
   openPopup(anchor, [
     ...answers(id, hat, then),
+    entries,
     choiceButton('Undo', 'Ctrl Z', () => { closePopup(); undo(hat, id); }),
     bound ? choiceButton('Unbind', '', () => then('UNBIND', sendBind(hat, id, null)))
       : choiceButton('Bind', '', () => { closePopup(); startBinding(id, hat); }),
     choiceButton('Drop strip', '', () => then('DROP', sendEnd(hat, id))),
     colourRow((colour) => mark({ colour })),
     field,
-  ], { onClose: () => { if (!bindingStrip()) focusCommandLine(); }, stays: () => sectionAt(id, hat) !== null });
+  ], { onClose: () => { if (!bindingStrip()) focusCommandLine(); }, stays: () => sectionAt(id, hat) !== null, redraw: drawEntries });
 }

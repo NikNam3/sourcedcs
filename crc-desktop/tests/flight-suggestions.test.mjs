@@ -285,3 +285,54 @@ test('a callsign and several actions from no selection, the last word completed 
   assert.equal(p.line.textContent, '');
   assert.equal(p.w.store.world().flights[p.id].facts.clearance.state, 'CLEARED');
 });
+
+const AIRSPACES = { version: 1, type: 'airspace-snapshot', state: 'OK', rows: [], words: { MOAE: ['HOT'], MOAN: ['COLD'] },
+  areas: [['MOAE', 'MOA EAST'], ['MOAN', 'MOA NORTH'], ['MOAW', 'MOA WEST']].map(([id, name]) => ({ id, name, kind: 'AREA', type: 'MOA', bookable: true })) };
+const areaPanel = async (selected) => {
+  const p = selected ? await ready(['CD'], { answering: false }) : await stripsPanel(['CD']);
+  p.dispatch(AIRSPACES);
+  const changes = () => p.sent.filter(m => m.type === 'airspace-change');
+  return { ...p, changes, ack: async (more) => { p.dispatch({ version: 1, type: 'airspace-ack', clientMutationId: changes().at(-1).clientMutationId, ...more }); await tick(); } };
+};
+
+test('an area line goes to the airspaces, with a strip selected or not, and empties the line when it was taken', async () => {
+  for (const selected of [true, false]) {
+    const p = await areaPanel(selected);
+    p.type('moae hot 090b180'); p.key('Enter'); await tick();
+    assert.deepEqual(p.changes().map(m => m.change), [{ kind: 'line', text: 'MOAE HOT 090B180' }]);
+    assert.equal(p.sent.filter(m => m.type === 'flight-entry').length, 0);
+    assert.equal(p.input.value, 'moae hot 090b180', 'until the server has answered');
+    await p.ack({ ok: true });
+    assert.equal(p.input.value, '');
+  }
+});
+
+test('the words of the areas this session may change are offered; the name alone says nothing is done', async () => {
+  const p = await areaPanel(false);
+  p.type('MOA');
+  assert.deepEqual(p.chips(), ['MOAE HOT', 'MOAN COLD']);
+  p.type('MOAE');
+  assert.deepEqual(p.chips(), ['MOAE HOT']);
+  p.key('Enter'); await tick();
+  assert.deepEqual(p.changes(), []);
+  assert.equal(p.line.textContent, 'MOAE what?');
+  p.key('Tab'); p.key('Enter'); await tick();
+  assert.deepEqual(p.changes().at(-1).change, { kind: 'line', text: 'MOAE HOT' });
+  await p.ack({ ok: true });
+  p.type('MOAE');
+  p.dispatch({ ...AIRSPACES, type: 'airspace-delta', words: { MOAE: ['COLD'] } });
+  assert.deepEqual(p.chips(), ['MOAE COLD'], 'the area went hot meanwhile');
+});
+
+test('a refused area line stays and says why; a CHOOSE offers whole lines', async () => {
+  const p = await areaPanel(true);
+  p.type('MOAE COLD'); p.key('Enter'); await tick();
+  await p.ack({ ok: false, refusal: { code: 'AIRSPACE_COLD', detail: 'MOAE is cold' } });
+  assert.equal(p.input.value, 'MOAE COLD');
+  assert.equal(p.line.textContent, 'MOAE is cold');
+  p.key('Enter'); await tick();
+  await p.ack({ ok: false, refusal: { code: 'CHOOSE', candidates: ['MOAE COLD 050B150', 'MOAE COLD 160B250'] } });
+  assert.deepEqual(p.chips(), ['MOAE COLD 050B150', 'MOAE COLD 160B250']);
+  p.key('Tab'); p.key('Tab'); p.key('Enter'); await tick();
+  assert.deepEqual(p.changes().at(-1).change, { kind: 'line', text: 'MOAE COLD 160B250' });
+});

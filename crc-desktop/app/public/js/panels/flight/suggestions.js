@@ -1,11 +1,12 @@
 'use strict';
 
-// The words valid now on the selected strip (STATE-MODEL-PLAN-S3 Task 9; H290): asked of the server when a strip is
+// The words valid now on the selected strip, and those of the airspaces, which need no strip (STATE-MODEL-PLAN-S3 Task 9; H290): asked of the server when a strip is
 // selected, when a word of the typed line is finished (askBehind) and REASK_MS after the strip's last change. An answer
 // that comes after another strip was selected, or after a later question, is dropped. While a new answer is under way the
 // old words stay.
 
 import { markEfspChanged, onEfspChanged, ORDER } from '../efsp/efsp-change-bus.js';
+import { airspaceAreas, areaWords } from '../airspace/airspace-store.js';
 import { flightRecord, openRequestsFor, optionsAt, relationsOf } from './flight-store.js';
 import { askWords } from './flight-ws.js';
 import { selectedStrip } from './selection.js';
@@ -31,6 +32,9 @@ export const currentWords = () => _start;
 
 /** The words behind what is typed. @returns {{ before: string, words: object[] }[]} */
 export const currentParts = () => (_typed === START ? [{ before: '', words: _start }] : _parts);
+
+/** What this session may say about the areas now: `MOAE HOT`, found by the area's name too. */
+export const areaLines = () => airspaceAreas().flatMap(({ id, name }) => areaWords(id).map(word => ({ text: `${id} ${word}`, open: false, fact: 'area', note: name })));
 
 /** The answer's parts, or null when it is no answer or no longer the one asked for. */
 async function ask(which, text) {

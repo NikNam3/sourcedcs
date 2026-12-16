@@ -22,6 +22,7 @@ export async function stripsPanel(hats, { answering = false, ...opts } = {}) {
   (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology());
   const { dispatchEfspMessage } = await g.import('panels/efsp/efsp-message-registry.js');
   await g.import('panels/flight/flight-messages.js');
+  await g.import('panels/airspace/airspace-messages.js');
   const selection = await g.import('panels/flight/selection.js');
   const suggestions = await g.import('panels/flight/suggestions.js');
   const { initStripsPanel } = await g.import('panels/flight/strips-panel.js');

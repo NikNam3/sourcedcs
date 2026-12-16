@@ -1,12 +1,15 @@
 'use strict';
 
-// Does what a typed line means (STATE-MODEL-PLAN-S3 Task 9): selects the strip it names, sends its entry to the strip or
-// the place, and says what the line shows next. command-line-view.js has the field and the keys; the meaning is
+// Does what a typed line means (STATE-MODEL-PLAN-S3 Task 9): selects the strip it names, sends its entry to the strip, the
+// place or the airspaces, and says what the line shows next. command-line-view.js has the field and the keys; the meaning is
 // command-line-model.js's.
 
+import { areaNamed } from '../airspace/airspace-store.js';
+import { sendAirspaceChange } from '../airspace/airspace-ws.js';
 import { completeLine, normal, readLine } from './command-line-model.js';
 import { flightHats, flightRecord, openRequestsFor, optionsAt } from './flight-store.js';
 import { runwayEnds, writersOf } from './head-view.js';
+import { refusalWords } from './refusal-words.js';
 import { selectStrip, selectedStrip } from './selection.js';
 import { checkIn, enter, factByToken, grantRequest, isStale } from './strip-actions.js';
 import { sayOnStripLine } from './strip-line.js';
@@ -35,7 +38,7 @@ export function meaningOf(text, rows) {
   const at = selectedStrip();
   const strips = stripsOf(rows);
   return readLine(text, { strips, selected: strips.find(s => s.id === at?.id && s.hat === at.hat) ?? null, words: currentWords(),
-    tokens: at ? tokensOf(at.id, at.hat) : [], runways: runwaysNow() });
+    tokens: at ? tokensOf(at.id, at.hat) : [], runways: runwaysNow(), isArea: (word) => areaNamed(word) !== null });
 }
 
 /** The words of `text` that end in a space, as the server reads them. */
@@ -63,6 +66,13 @@ async function enterOnStrip(strip, text, seen) {
   return enter(strip.hat, strip.id, completeLine(text, currentParts()), here && seen ? seen : undefined);
 }
 
+/** A line about an airspace, its refusal said on the panel's line; the server asks back with whole lines. */
+async function runAreaLine(text) {
+  const answer = await sendAirspaceChange({ kind: 'line', text });
+  sayOnStripLine(answer.ok ? '' : refusalWords(answer.refusal));
+  return answer.ok ? { done: true } : { done: false, refused: true, entries: answer.refusal.candidates ?? [] };
+}
+
 /**
  * @param {string} text the line
  * @param {object[]} rows the shown rows (strip-rows.js)
@@ -73,11 +83,13 @@ async function enterOnStrip(strip, text, seen) {
 export async function runLine(text, rows, seen) {
   const line = meaningOf(text, rows);
   if (line.kind === 'none') {
-    if (text.trim()) sayOnStripLine('no strip selected');
+    const said = normal(text).trim();
+    if (said) sayOnStripLine(areaNamed(said) ? `${said} what?` : 'no strip selected');
     return { done: false };
   }
   if (line.kind === 'choose') return { done: false, entries: line.entries, strips: line.strips, then: line.text };
   if (line.kind === 'select') { selectStrip(line.strip.id, line.strip.hat); return { done: true }; }
+  if (line.kind === 'area') return runAreaLine(line.text);
   const ack = line.kind === 'place' ? await enterOnPlace(line.placeId, line.text) : await enterOnStrip(line.strip, line.text, seen);
   return ack.ok ? { done: true } : { done: false, refused: true, stale: isStale(ack), entries: ack.refusal.entries ?? [] };
 }

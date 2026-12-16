@@ -18,6 +18,9 @@ function entryProblem(area, rules) {
   return area.rule === 'CLASS_B' && rules === 'IFR' ? refuse('NO_PERMISSION_NEEDED', { detail: 'IFR, cleared already' }) : null;
 }
 
+/** A block as it is typed behind ENT: `160B250`. */
+const blockWord = ({ lo, hi }) => [lo, hi].map(n => String(n).padStart(3, '0')).join('B');
+
 /** The permissions of `flightId` in force, each as `{ relation, airspaceId }`. */
 function entriesOf(world, flightId) {
   return Object.values(world.relations)
@@ -27,4 +30,4 @@ function entriesOf(world, flightId) {
 
 const airspaceOf = (relation) => relation.parties.find(p => p.airspaceId !== undefined)?.airspaceId ?? null;
 
-module.exports = { fits, isBlock, cold, entryProblem, entriesOf, airspaceOf };
+module.exports = { fits, isBlock, blockWord, cold, entryProblem, entriesOf, airspaceOf };

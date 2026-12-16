@@ -219,3 +219,19 @@ test('a strip dropped on another takes its place; in another section nothing hap
   const rows = [{ strips: [{ key: 'a@CD' }] }, { strips: [{ key: 'b@CD' }] }];
   assert.equal(movedOrders(rows, 'a@CD', 'b@CD'), null);
 });
+
+test('the menu offers the airspace entries valid now, and the one picked is the entry', async () => {
+  const area = (id, hot) => ({ id, rule: 'BLOCK', usingPositionId: null, controllingPositionId: null, hot });
+  const all = { MOAE: area('MOAE', [{ bookingId: 'b1', lo: 50, hi: 150, text: '5000-15000' }]), MOAN: area('MOAN', []) };
+  const p = await ready(['CD'], { over: { airspace: (id) => all[id] ?? null, hotAirspaces: () => ['MOAE'] } });
+  const entries = () => p.popupButtons().filter(t => /ENT/.test(t));
+  await p.menu();
+  assert.deepEqual(entries().map(t => t.split(' ').slice(-2).join(' ')), ['ENT MOAE'], 'neither the cold one nor the open word');
+  p.press(p.popupButtons().find(t => /ENT MOAE/.test(t))); await tick();
+  assert.equal(p.sentOf('flight-entry').at(-1).text, 'ENT MOAE');
+  assert.equal(p.popup(), null);
+  await new Promise(r => setTimeout(r, 200));
+  await p.menu();
+  assert.equal(entries().length, 1);
+  assert.match(entries()[0], /X ENT MOAE/);
+});

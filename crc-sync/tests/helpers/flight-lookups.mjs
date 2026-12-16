@@ -85,6 +85,7 @@ export function fixtureLookups(over = {}) {
     inAirspace: () => false,
     airspace: () => null,                                  // no airspaces (flight-airspace-entry.test.mjs brings its own)
     classB: () => [],
+    hotAirspaces: () => [],
     classAt: () => null,
     mayCreate: (id) => id === 'OPS' || id === 'CD',        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),

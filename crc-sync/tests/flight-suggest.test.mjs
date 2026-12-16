@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const { suggestFor, suggestLine, dryRun } = require('../src/flight/suggest/index.js');
 const { retype } = require('../src/flight/suggest/retype.js');
 const { newPlace } = require('../src/flight/record.js');
+const { foldLine } = require('../src/flight/line/fold.js');
 
 const FILED = { filedPlan: (id) => (id === 'f1' ? { departure: 'LTAG', destination: 'LTAG', route: 'TARSU KEMER' } : null) };
 const TRACKED = { track: () => ({ airborne: true, altFt: 5000, aglFt: 4800, turning: false, finalNm: () => null, fafNm: () => null }) };
@@ -154,4 +155,29 @@ test('asking changes nothing and is quick with 60 flights', () => {
   deepFreeze(w);
   const line = best(() => suggestLine(w, 'f1', 'AP', ['AP'], engineCtx({ ...FILED, ...TRACKED }), 'L090 060 S210 ILS 05'));
   assert.ok(line < 250, `${line} ms`);
+});
+
+const AREAS_OF = { 'MOAE': { rule: 'BLOCK', hot: [] }, 'W-12': { rule: 'BLOCK', hot: [['w', 1, 200]] }, 'LTAN-B': { rule: 'CLASS_B', hot: [] } };
+/** Airspaces as the flight machines ask for them; `moae` the hot blocks of MOAE. */
+function airspaces(moae) {
+  const all = Object.fromEntries(Object.entries({ ...AREAS_OF, MOAE: { rule: 'BLOCK', hot: moae } }).map(([id, { rule, hot }]) =>
+    [id, { id, rule, usingPositionId: null, controllingPositionId: null, hot: hot.map(([bookingId, lo, hi]) => ({ bookingId, lo, hi, text: `${lo}-${hi}` })) }]));
+  return { airspace: (id) => all[id] ?? null, classB: () => ['LTAN-B'], hotAirspaces: () => Object.keys(all).filter(id => all[id].hot.length > 0) };
+}
+const LOW = ['b1', 50, 150];
+const HIGH = ['b2', 160, 250];
+const entryWords = (words) => texts(words.filter(w => w.fact === 'airspaceEntry'));
+
+test('ENT: the hot blocks by name, Class B for VFR only, any other typed behind ENT; X ENT for what it has', () => {
+  const world = (rules, over = {}) => engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], rules: [rules], ...over } });
+  const offered = (moae, rules = 'IFR', over = {}, hat = 'AP') => entryWords(ask(world(rules, over), hat, { lookups: airspaces(moae) }));
+  assert.deepEqual(offered([]), ['ENT W-12', 'ENT '], 'a cold one is not offered');
+  assert.deepEqual(offered([LOW]), ['ENT MOAE', 'ENT W-12', 'ENT ']);
+  assert.deepEqual(offered([LOW], 'VFR'), ['ENT MOAE', 'ENT W-12', 'ENT LTAN-B', 'ENT ']);
+  assert.deepEqual(offered([LOW], 'IFR', {}, 'GC'), [], 'not for one who may not say it');
+  assert.deepEqual(offered([LOW, HIGH]), ['ENT MOAE 050B150', 'ENT MOAE 160B250', 'ENT W-12', 'ENT '], 'of two blocks each by its own');
+
+  const lookups = { ...FILED, ...airspaces([LOW]) };
+  const { world: after } = foldLine(world('IFR'), { hat: 'AP', sessionHats: ['AP'], subjectId: 'f1', text: 'ENT MOAE', basedOn: null, anyHat: false }, engineCtx(lookups)).steps.at(-1);
+  assert.deepEqual(entryWords(ask(after, 'AP', { lookups: airspaces([LOW]) })), ['ENT W-12', 'X ENT MOAE', 'ENT ']);
 });

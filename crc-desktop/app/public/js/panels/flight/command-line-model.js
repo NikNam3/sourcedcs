@@ -1,8 +1,8 @@
 'use strict';
 
 // What a typed line means (STATE-MODEL-PLAN-S3 Task 9). Pure: the strips, the valid words and the server's word patterns
-// come in, a plain answer goes out. In this order: a runway of the header with a word behind it goes to that place; a
-// word the selected strip knows is an entry on it; a callsign (whole, its start, or letters and number as in V11 for
+// come in, a plain answer goes out. In this order: a runway of the header with a word behind it goes to that place; an
+// airspace's name with a word behind it is a line about that area, and alone it asks for nothing; a word the selected strip knows is an entry on it; a callsign (whole, its start, or letters and number as in V11 for
 // VIPER11) selects its strip, with an entry behind it enters there; anything else is the server's to judge on the
 // selected strip. Never a first match: several flights, or two fields with the same runway, are a choice.
 
@@ -41,6 +41,8 @@ function placeLine(head, rest, runways) {
   return { kind: 'place', placeId: subjects.find(s => matching(s.tokens, headOf(rest)))?.id ?? id, text: rest };
 }
 
+const areaLine = (text, head, rest, isArea) => (!isArea(head) ? null : rest ? { kind: 'area', text } : { kind: 'none' });
+
 function callsignLine(head, rest, strips) {
   const named = stripsNamed(head, strips);
   if (named.length === 0) return null;
@@ -57,16 +59,17 @@ function callsignLine(head, rest, strips) {
  * @param {{ text: string }[]} q.words valid now on the selected strip
  * @param {string[]} q.tokens the patterns of every word that strip knows (the server's `options`)
  * @param {{ id: string, subjects: { id: string, tokens: string[] }[] }[]} q.runways the header's runway ends
- * @returns {{ kind: 'select', strip } | { kind: 'entry', strip, text } | { kind: 'place', placeId, text }
+ * @param {(word: string) => boolean} q.isArea is this an airspace's name?
+ * @returns {{ kind: 'select', strip } | { kind: 'entry', strip, text } | { kind: 'place', placeId, text } | { kind: 'area', text }
  *   | { kind: 'choose', strips?, text?, entries? } | { kind: 'none' }}
  */
-export function readLine(typed, { strips, selected, words, tokens, runways }) {
+export function readLine(typed, { strips, selected, words, tokens, runways, isArea }) {
   const text = normal(typed).trim();
   if (!text) return { kind: 'none' };
   const head = headOf(text);
   const rest = text.slice(head.length + 1);
-  const place = placeLine(head, rest, runways);
-  if (place) return place;
+  const apart = placeLine(head, rest, runways) ?? areaLine(text, head, rest, isArea);
+  if (apart) return apart;
   const here = selected ? { kind: 'entry', strip: selected, text } : { kind: 'none' };
   if (selected && (matching(tokens, head) || words.some(w => headOf(w.text) === head))) return here;
   return callsignLine(head, rest, strips) ?? here;

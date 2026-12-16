@@ -2,19 +2,19 @@
 
 // The command line's field, its chips and its keys (STATE-MODEL-PLAN-S3 Task 9). What a line means and does is
 // line-runner.js's. The chips are the strips a typed callsign may mean and the words valid now on the selected strip
-// behind what is typed, or the whole entries the server asked to choose from. A change of the flights never touches the
+// behind what is typed, the words of the airspaces, or the whole entries the server asked to choose from. A change of the flights never touches the
 // text, the caret or the highlighted chip. It takes the focus only when focusCommandLine() is called (a click on a strip
 // or its target).
 
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
-import { matchLine, normal, stripsNamed } from './command-line-model.js';
+import { matchLine, matchWords, normal, stripsNamed } from './command-line-model.js';
 import { element } from './element.js';
 import { flightHats, flightRecord } from './flight-store.js';
 import { advance, finishedHere, runLine, stripsOf } from './line-runner.js';
 import { clearSelection, selectStrip, selectedStrip } from './selection.js';
 import { undo, versionsNow } from './strip-actions.js';
 import { sayOnStripLine } from './strip-line.js';
-import { askBehind, currentParts } from './suggestions.js';
+import { areaLines, askBehind, currentParts } from './suggestions.js';
 import { wordNote } from './word-notes.js';
 
 const CHIPS_SHOWN = 40;
@@ -55,7 +55,8 @@ export function createCommandLine(box, shownRows) {
     if (choice?.strips) return choice.strips.map(s => stripChip(s, choice.then));
     const text = normal(input.value);
     const named = stripsNamed(text.trim(), stripsOf(shownRows())).map(s => stripChip(s));
-    return [...named, ...matchLine(text, currentParts()).map(wordChip)].slice(0, CHIPS_SHOWN);
+    const ofAreas = matchWords(text, areaLines()).map(w => ({ ...w, before: '' }));
+    return [...named, ...[...matchLine(text, currentParts()), ...ofAreas].map(wordChip)].slice(0, CHIPS_SHOWN);
   }
 
   function draw() {
@@ -160,6 +161,6 @@ export function createCommandLine(box, shownRows) {
     if (refused) sayOnStripLine('');
     setLine(refused ? '' : input.value);
   }, { order: ORDER.PANEL });
-  onEfspChanged(['flights', 'stripWords'], draw, { order: ORDER.PANEL });
+  onEfspChanged(['flights', 'stripWords', 'airspace'], draw, { order: ORDER.PANEL });
   draw();
 }
