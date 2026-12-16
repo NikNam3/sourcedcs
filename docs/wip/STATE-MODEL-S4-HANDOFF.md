@@ -7,7 +7,10 @@ description of every message and frame but `flight-suggest` / `flight-suggestion
 Read first: ADR 0177 (the model), ADR 0178 (the client), `DES-STATE-MODEL.md` §5.5, §6.3, §6.4b and §12,
 `../strip-commands.md` (the typed words), `../parallel/decisions.md` H193–H290 (every ruling, newest last).
 
-**Start here:** stage 4 has no plan yet, and none is to be written before **the human has talked the alerts and the add-ons
+**Done 2026-12-16: airspace** (ADR 0183, `DES-AIRSPACE.md`, `AIRSPACE-PLAN.md`; the SOT's half, ADR 0182, is merged into this branch).
+**Next: the openAIP import** (the Center's areas per FIR, flight-level limits, H299), **then all alerts together.**
+
+**Start here:** the rest of stage 4 has no plan yet, and none is to be written before **the human has talked the alerts and the add-ons
 through with you** (their words, 2026-12-15). It is many small things, not one: agree what and in which order, then plan
 and build them one group at a time (§3). A group that shows something new on a strip or the scope starts with a clickable
 mockup or the try-out, not with a text.
@@ -40,9 +43,9 @@ Each alert is a pure function over facts, relations and the world, and lands on 
 
 | group | what | where it was cut |
 |---|---|---|
-| Separation | CA/MCI exemptions for MARSA, formation, visual separation, authorised participation | `flight-runtime/adapters/track-control.js` `EXEMPTIONS` answer none; an ATC session has no SUPPRESS for a conflict alert; its refusal shows only on the AIRSPACE panel |
+| Separation | CA/MCI exemptions for MARSA, formation, visual separation, authorised participation | `flight-runtime/adapters/track-control.js` `EXEMPTIONS` answer none; an ATC session has no SUPPRESS for a conflict alert; its refusal shows nowhere |
 | Conformance | altitude and route against the track | `app/tickers.js`, the geojson tag |
-| Airspace | the predictive airspace conflict, the no-permission alert, SUA places (cold / pend / hot, using and controlling agency, H208), PROHIBITED starts HOT | `store/places.js`, `facts/place/sua-status.js`; airspace cards list no flights inside or filing through |
+| Airspace | the predictive airspace conflict, the no-permission alert (inside or about to be, without `airspaceEntry`) | ask `src/airspace/areas.js` what is hot and who is inside, `flight/airspace-reads.js` who may enter |
 | Control and time | handoff not accepted near the boundary, not checked in, control uncovered, void time passed, EFC and clearance limit, time chains | DES §6.3 |
 | Runway | who closed it and why, inspection, the active runway from the wind, the runway change; ATIS reads it | `app/sim-wiring.js`; the place's fact has only its state |
 | SFA and PAR | the pool and its frequency on a flight; the PAR scope | `efsp/index.js`; FREQUENCIES offers ADD SFA only to a Facility that already has an SFA record, so a fresh SOT needs the snapshot to say who has a pool |

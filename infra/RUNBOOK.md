@@ -548,9 +548,7 @@ Strict `state/` (ADR 0095) has no migration, so read the running server's `state
 
 ```bash
 cd /opt/sourcedcs/infra
-docker compose exec -T crc-sync ls /app/state                                   # efsp-board.json? facility copies? an airspace copy?
-docker compose exec -T crc-sync sh -c 'grep -l "fallbackFacility" /app/state/efsp-airspaces.json 2>/dev/null'
-docker compose exec -T crc-sync sh -c 'grep -c "SYRIA-CENTER" /app/state/efsp-airspaces.json 2>/dev/null'
+docker compose exec -T crc-sync ls /app/state                                   # efsp-board.json? facility copies?
 ```
 
 Start-up stops, naming the file, on each of these:
@@ -559,15 +557,6 @@ Start-up stops, naming the file, on each of these:
   `handBack`, `runwayStatus`, `receivers`, `standingReleases`, … : "old facility format (ADR 0177): rewrite the file"):
   delete it (the shipped file applies) or rewrite it ("Adding or removing a Facility" below). The carrier and tactical
   files are gone (H204): a copy of either stops start-up too.
-- **a `state/efsp-airspaces.json` copy with `fallbackFacility`**: delete the key and draw the Center's airspace as a
-  JURISDICTION area (copy SYRIA-CENTER from the shipped `config/efsp-airspaces.json`), or delete the copy (prod had
-  none). A copy without SYRIA-CENTER starts, but everything outside the Incirlik areas is then Class G, nobody's.
-- **a hand-made JURISDICTION area in the registry that overlaps SYRIA-CENTER** (the Center area is imported on the first
-  boot): the import refuses on the overlap; delete or redraw that area before the release.
-- **an area in `state/efsp-stores.json` whose controlling or using Facility no facility file names** ("efsp-stores.json
-  holds airspace <id> (theater <t>) of Facility <f>, which no facility file names: delete it from
-  state/efsp-stores.json"). `split-board` drops those areas, so this shows only for a stores file made another way or a
-  Facility removed later; delete the area from the file as the message says.
 - **a `state/alerting.json` layer** is still read; its `conformance`, `airspaceEntry`, `tofiRegime` and `handoff`
   sections stay in the shipped file, unread until stage 4.
 
@@ -580,15 +569,14 @@ nobody is controlling.
 `state/efsp-facility-*.json` makes it refuse ("old facility format") before anything is split, so correct or delete
 the facility copies (list above) first.
 
-1. Merge to `main`. Its `crc-sync-docker.yml` build starts a Deploy run that waits for approval: do not approve it
-   (the gate would hold crc-sync anyway, protocol 11 against the published 10). The old crc-sync keeps running.
+1. Merge to `main` and approve its Deploy run: the new sot and website must be there for "Moving the airspaces" above, so
+   do that section's steps 1 and 2 before the approval and 3 to 6 after it. The gate holds crc-sync (protocol 11 against
+   the published 10): the old one keeps running.
 2. Tag `crc-desktop-vX.Y.Z` from `main` ("Wire protocol and the deploy gate"). Wait until the release run is green
    (both installers published, `verify-published`) and the `crc-sync-docker.yml` run it dispatches has built: its
-   Deploy run is now "Waiting" (it replaces the one from step 1, same concurrency group). That build is from the same
-   `main` commit, so its image is the same `sha-<7>`.
-3. Stop crc-sync and split the Board's non-flight parts (the airspace registry and its edits, the beacon code cursor,
-   each ON_REQ runway end as a REQUIRED release switch) into `efsp-stores.json` and a fresh `flight-world.json`.
-   Flights, Strips, requests and old release requests are not carried (H201's fresh start):
+   Deploy run is now "Waiting". That build is from the same `main` commit, so its image is the same `sha-<7>`.
+3. Stop crc-sync and split the Board's non-flight parts (the beacon codes, each ON_REQ runway end as a REQUIRED release switch) into `efsp-stores.json` and a fresh `flight-world.json`.
+   Flights, Strips, requests and old release requests are not carried (H201's fresh start), and the airspaces are in the SOT by now:
    ```bash
    cd /opt/sourcedcs/infra
    docker compose stop crc-sync
@@ -599,11 +587,9 @@ the facility copies (list above) first.
    ```
    It must be the new image (its `tools/split-board.js` and its shipped facility files). It also carries each old
    runway status (CLOSED, works, inspection) onto its runway place, keeping only the state (who closed it and why, the
-   last inspection and the PAR values are not carried); drops every area whose controlling or using Facility no
-   facility file names, keeping its id in `seeded` so the standing list does not bring it back (expect `CVN-72-CCA
-   (Syria, CARRIER)` on prod); and copies the old audit log (`efsp-mutations.jsonl` and its day segments) unchanged to
+   last inspection and the PAR values are not carried); and copies the old audit log (`efsp-mutations.jsonl` and its day segments) unchanged to
    `flight-archive/efsp-mutations-pre-0177/` (the live log stays: the kept stores append to it). It prints the REQUIRED
-   ends, the runway statuses carried, the areas dropped and the audit files copied; read that output before step 4.
+   ends, the runway statuses carried and the audit files copied; read that output before step 4.
    It refuses, writing nothing and never touching the old file:
    - when a target exists (`efsp-stores.json`, `flight-world.json`, `flight-archive/efsp-mutations-pre-0177/`) or
      `efsp-board.json` is missing;
@@ -622,11 +608,12 @@ the facility copies (list above) first.
    files, so restore `efsp-board.json.pre-0177` as `efsp-board.json` and delete the two new files before
    `docker compose start crc-sync`. The rollback leaves `flight-archive/efsp-mutations-pre-0177/`: the old model does
    not read it, but a later `split-board` refuses while it exists, so delete it before splitting again.
-- **Check after the release:** the AIRSPACE panel's JURISDICTION section shows LTAG-CZ, LTAG-RAPCON and
-  SYRIA-CENTER, and nothing owned by CARRIER or TACTICAL (Facilities H204 removed); the other areas are as before;
+- **Check after the release:** on the map, **Airspaces ▾ → KIND → JURISDICTION** shows the Incirlik control zone, its RAPCON area and the
+  Center's, under the codes given in "Moving the airspaces"; without the Center's nothing is handed to it. The log names no
+  area with a Position that no facility file has;
   a runway that was closed (or under works or inspection) still is;
   `state/flight-world.json` exists and its `places` hold `REQUIRED` for each end that was ON REQ; the log shows no
-  start-up refusal. crc-desktop shows no flight strips until the stage-3 client.
+  start-up refusal. No area can go hot until one is made on the website as a MOA, restricted, warning or ATCAA area.
 
 ## Adding or removing a Facility, such as an airfield (crc-sync ADR 0172, format ADR 0177)
 
@@ -640,7 +627,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   recreate the Deploy workflow owns). A file that is not valid stops start-up, with the file and `<key>: <reason>` in
   the log.
 - **The keys** (all required unless marked optional):
-  - `facility`: the id, upper-case letters, digits and underscores, a letter first (`KONYA`); never `RANGES`.
+  - `facility`: the id, upper-case letters, digits and underscores, a letter first (`KONYA`).
     `displayOrder`: a positive integer, unique; a server-only file uses 100 or more.
   - `positions` (ids unique across every file: prefix them, `KY_LC`), `positionRoles` (every Position, roles of
     `authority/roles.js`), `sections` (every Position: `outbound`, `inbound`, `transit`, or `{ "outbound": { "groupBy":
@@ -657,7 +644,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
     when it has OPS.
   - `outbound` / `inbound`: the halves a route **between** Facilities is made of: `{ "<pos>": { released, frequency } }`
     for a sender, `{ "<pos>": { controlAt } }` for a receiver. No file names another Facility: the receiver is the owner
-    (with an `inbound` half) of the next jurisdiction area along the track (`efsp-airspaces.json` owns the areas).
+    (with an `inbound` half) of the next jurisdiction area along the track (the areas are in the SOT, ADR 0182).
   - `consolidation`: who is offered an unstaffed Position's hat, in order, **this file's Positions only**.
   - `positionClasses`, `positionLetters`, `positionRadars`; optional `airportSurfacePositions` (must equal the union of
     the fields' surface owners), `frequencyOwners`, `positionServices`, `singleFrequencyApproach`, `modeCIntruder`,
@@ -666,9 +653,8 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
   in two files; an `outside` agency spelled like a Position; a plan field received by two files, or no `"*"` catch-all
   (shipped: the Center) when any file receives a field; a towered plan field with no posting target or two (the one OPS
   working it, else the one CD).
-- **Its airspace.** A Position that should receive handoffs from another Facility needs a JURISDICTION area it owns in
-  `efsp-airspaces.json` and an `inbound` half. A `state/efsp-airspaces.json` copy replaces the shipped list whole, so it
-  must carry the Incirlik areas and SYRIA-CENTER too; areas never overlap (ADR 0125).
+- **Its airspace.** A Position that should receive handoffs from another Facility needs a JURISDICTION area it owns and an
+  `inbound` half. An admin makes the area on the website's airspace page; the SOT refuses one that overlaps another (ADR 0182).
 - **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together; a directory copy
   replaces only the shipped file of the same name.
   - A Facility whose file is only in the facility directory: delete the file and run `docker compose restart

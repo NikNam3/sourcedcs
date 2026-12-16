@@ -1,6 +1,7 @@
 # 0144: Transit complete by hand, FAA SUA types only, and a prohibited area always in force
 
-**Status.** Accepted (lane U-SUA, 2026-10-26). Rulings: decisions.md **H169** (a range is not airspace), **H170** (SUA is
+**Status.** **Superseded** by [0183](0183-one-airspace-system.md) (2026-12-16), but for a prohibited area always being in force and no
+danger area. Was accepted (lane U-SUA, 2026-10-26). Rulings: decisions.md **H169** (a range is not airspace), **H170** (SUA is
 US-only, the FAA wins over the human's wording), **H171** SUA-Q1 b, Q2 b, Q3 a, Q4 a, Q5 a, Q6 a. **Amends** ADR 0038
 (the ICAO `DANGER` type and the `RANGE` type go), ADR 0119 (§3's `RESTRICTED_LIKE` set loses RANGE and DANGER; a
 prohibited area alerts whatever its state), ADR 0127/0128 (a transit has a fourth state, `COMPLETED`, and a controller's

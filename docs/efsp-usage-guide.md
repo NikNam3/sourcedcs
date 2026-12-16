@@ -67,7 +67,7 @@ there because something is not the normal case. Hover any mark for what it means
 | `IFR OPEN` | landed, its IFR plan is not cancelled yet |
 | `MIN FUEL` (amber), `PAN`, `MAYDAY`, `NO COMMS` (red) | emergency or lost radio |
 | `RADAR LOST` (amber), `X RC` | radar contact lost, radar service terminated |
-| `FF` `CLC` `CLB` `ROS` `GA` `CL` `#2` `MARSA …` `VS …` `FLW …` `FORM …` | service, pattern and what ties it to another flight |
+| `FF` `ROS` `GA` `CL` `#2` `MARSA …` `VS …` `FLW …` `FORM …` | service, pattern and what ties it to another flight |
 
 **The blue button** is there only when somebody asks **you** for something: `LC ▸` is a handoff from the tower, `REL` a
 release, `PO CTR` a point-out from Center. Click it to say yes. Unable and Stand by are in `⋯`, or type `UN` or `SB`.
@@ -180,26 +180,37 @@ ever a controller's declaration. It is what your radars got back, so two control
 
 ## 5. Airspace
 
-**PANELS → AIRSPACE.** A card per airspace: its state, type, who controls it, who uses it, frequency, limits and the
-next booking.
+**PANELS → AIRSPACE** lists what matters now: hot blocks first, then the airspaces without times that a flight may enter, then
+the bookings of the next 12 hours. A row is the code, the block, the times, HOT or COLD and the callsigns. A callsign is
+bright while that flight is inside and dim while it has no strip yet. The full name is the tooltip.
 
-**Its life:** returned → scheduled → active → released → returned. The using agency schedules, requests activation and releases;
-the controlling Position approves activation and takes it back. Without a using agency the controlling Position does all of it. A
-**prohibited** area is always in force and has no buttons.
+**An area goes hot and cold by itself**, at the booked times and only in the booked block. OPS (the using agency) and the
+Position that controls the area may both change everything about it; everybody else sees it. Whoever changes it has settled it with
+the other one on the landline first. Click a field and type over it, click HOT or COLD, `+` books an area. Or type it, with no strip selected:
 
-**Who edits it:** only the controlling Position creates, edits and deletes (`⋯` on the card). The editor takes MOA,
-restricted, prohibited and warning areas and routes. A range is not a type: make its airspace restricted, warning or MOA and name the range as the using
-agency. **Pick DCS drawing** copies an outline from the mission.
+| Typed | Does |
+|---|---|
+| `MOAE HOT` | hot now: its booking of the next 2 hours starts now, else the whole area for one hour |
+| `MOAE HOT 090B180` | hot now in that block |
+| `MOAE HOT 090B180 COLD @2000` | the same, until 2000 |
+| `MOAE COLD` | cold now; `MOAE COLD @2015` at 2015 |
+| `MOAE 050B100` | another block |
 
-**A flight and an airspace** are tied on the strip: `IN <area>` clears it in, `PART <area> PR` records that it takes part. The
-cards do not list flights yet, and nothing alerts on an aircraft inside.
+`MOAE COLD 050B150` says which one when two blocks are hot. A clash with another booking is refused and names it.
 
-**Jurisdiction** (below the cards) says whose airspace an aircraft is in: the LTAG control zone (Class D, the tower's), the
-Incirlik RAPCON (approach's) and Center's area, hand-drawn until the real FIR comes. Outside every area nobody controls. The
-controlling Position edits the class, the VFR service, the limits and the shape. On the map: **Airspaces ▾ → KIND → JURISDICTION**.
+**`ENT` says a flight may enter**: `ENT MOAE`, and for a prohibited area, an IR route or Class B (`ENT B`, a VFR flight) the
+same word. `ENT MOAE 160B250` also assigns the block. `X ENT MOAE` takes it back.
 
-The airspaces a theater starts with are in crc-sync's `config/efsp-airspaces.json`; each is taken over once, and after that the panel's
-edits count. A copy in `state/` replaces the file whole, the jurisdiction areas included.
+- Whoever controls the flight gives it. OPS and the area's Position may give it to a flight they do not control, without an altitude.
+- A cold area takes no `ENT`. It ends by itself when the area goes cold, or for the others when the flight has left.
+- Callsigns on a booking get theirs by themselves when it goes hot.
+- The strip says nothing about airspace, and nothing alerts yet on an aircraft inside without it.
+
+**On the map** a hot block has a solid outline with its limits and end, a cold area a dashed one. **Airspaces ▾** picks kinds and
+single areas. KIND → JURISDICTION shows whose airspace it is; outside every one nobody controls.
+
+**Areas are made and edited on the website** (the airspace page, admins), bookings there or here. **OLD** means the server's
+source is unreachable: booked times still run and `ENT` still works, but no area can be changed.
 
 ## 6. Frequencies
 

@@ -1,7 +1,7 @@
 # Airspace in CRC: design
 
-Written 2026-12-16, branch `sm-s3`. **Approved by the human 2026-12-16; nothing is built.** Plan: `AIRSPACE-PLAN.md`. State-model stage 4, first
-group. Rulings H291 to H299 (`../parallel/decisions.md`). What it looks like: `AIRSPACE-mockup.html` (throwaway).
+Written 2026-12-16, branch `sm-s3`. **Approved by the human and built 2026-12-16** (ADR 0183). Plan: `AIRSPACE-PLAN.md`. State-model stage 4, first
+group. Rulings H291 to H299 (`../parallel/decisions.md`). The mockup it names is deleted: the panel is the real thing.
 The SOT half (definitions, bookings, website, import) is designed and built by the SOT session; §6 is what CRC needs of it.
 
 ## 1. Why

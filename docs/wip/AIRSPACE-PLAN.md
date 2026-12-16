@@ -15,7 +15,7 @@ its replacement.
 
 **Spec:** `docs/wip/DES-AIRSPACE.md` (approved 2026-12-16), rulings H291–H300 in `docs/parallel/decisions.md`. Record
 shapes: `DES-SSOT-P05-AIRSPACE.md` §5 on branch `ssot-p05-airspace` (approved the same day). Look and feel:
-`docs/wip/AIRSPACE-mockup.html` (throwaway: read it for behaviour, never copy its code).
+`docs/wip/AIRSPACE-mockup.html` (throwaway, deleted with Task 12).
 
 ## Global Constraints
 
