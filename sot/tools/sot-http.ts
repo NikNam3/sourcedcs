@@ -11,7 +11,9 @@ const TIMEOUT_MS = 10_000;
 
 export type Connection = { baseUrl: string; key: string; actor: string };
 
-export type Sent = { ok: true; seq: number } | { ok: false; status: number; error: string; detail?: string };
+type Refused = { ok: false; status: number; error: string; detail?: string; conflict?: unknown };
+
+export type Sent = { ok: true; seq: number } | Refused;
 
 /** A wrong invocation: the tools print its message and exit 2. */
 export class UsageError extends Error {}
@@ -74,12 +76,15 @@ export async function sendChange(conn: Connection, domain: string, item: string,
   const body = await bodyOf(res);
   if (res.status === 200 && typeof body['seq'] === 'number') return { ok: true, seq: body['seq'] };
   const error = typeof body['error'] === 'string' ? body['error'] : `HTTP ${String(res.status)}`;
-  const refusal: Sent = { ok: false, status: res.status, error };
-  return typeof body['detail'] === 'string' ? { ...refusal, detail: body['detail'] } : refusal;
+  const refusal: Refused = { ok: false, status: res.status, error };
+  if (typeof body['detail'] === 'string') refusal.detail = body['detail'];
+  if (body['conflict'] !== undefined) refusal.conflict = body['conflict'];
+  return refusal;
 }
 
-/** `<status> <error>[: <detail>]`, the line the tools print for a refusal. */
-export function describeRefusal(sent: Extract<Sent, { ok: false }>): string {
+/** `<status> <error>[: <detail>][ <conflict as JSON>]`, the line the tools print for a refusal. */
+export function describeRefusal(sent: Refused): string {
   const head = `${String(sent.status)} ${sent.error}`;
-  return sent.detail === undefined ? head : `${head}: ${sent.detail}`;
+  const line = sent.detail === undefined ? head : `${head}: ${sent.detail}`;
+  return sent.conflict === undefined ? line : `${line} ${JSON.stringify(sent.conflict)}`;
 }
