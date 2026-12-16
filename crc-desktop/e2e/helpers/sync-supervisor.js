@@ -8,7 +8,8 @@
  * crc-sync gets the theater and the mission time only from it. It is started first and kept across crc-sync's resets.
  * Once it listens, refdata/ is imported into it as app admin (sot/tools/import-reference.ts), since crc-sync gets the
  * theaters and airfields only from the SOT, then the station frequencies (sot/tools/import-frequencies.ts, on the SOT's
- * fixtures, crc-sync docs/adr/0171), since crc-sync has no frequency of its own. A failed import stops the supervisor
+ * fixtures, crc-sync docs/adr/0171), since crc-sync has no frequency of its own, and one airspace of each kind (airspaces.js),
+ * sent as the website does. A failed import stops the supervisor
  * with the tool's message, exit 1. The SOT, and so the frequencies, outlive crc-sync's resets: a spec that changes a
  * frequency puts it back.
  * If the SOT exits, the supervisor stops crc-sync and exits 1. A signal stops both.
@@ -18,9 +19,12 @@
  */
 
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
+const { createSotClient } = require('../../../sot-client');
+const { seedAirspaces } = require('./airspaces');
 
-const { SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, sotEnv, importEnv, sotPort, wipeState } = require('./harness-env');
+const { SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, SOT_PID_FILE, SOT_WEB_KEY, sotEnv, importEnv, sotPort, wipeState } = require('./harness-env');
 const RESET_EXIT_CODE = 75;
 const SOT_START_MS = 30000;
 const SYNC_PORT = Number(process.env.PORT);
@@ -47,6 +51,7 @@ async function waitForSot() {
 
 function startSot() {
   sot = spawn(process.execPath, ['tools/harness-server.ts'], { cwd: SOT_DIR, stdio: 'inherit', env: withoutSot(sotEnv(SYNC_PORT)) });
+  fs.writeFileSync(path.join(process.env.E2E_STATE_DIR, SOT_PID_FILE), String(sot.pid));
   sot.once('exit', (code, signal) => {
     sot = null;
     if (stopping) return;
@@ -80,6 +85,11 @@ const fixture = (name) => path.join(FREQUENCY_FIXTURES, name);
 const importFrequencies = () => importTool('frequency', ['tools/import-frequencies.ts',
   '--efsp', fixture('efsp-frequencies.json'), '--apt', fixture('apt-config.json'), '--facility', fixture('efsp-facility-incirlik.json')]);
 
+function putAirspaces() {
+  const web = createSotClient({ baseUrl: `http://127.0.0.1:${sotPort(SYNC_PORT)}`, appKey: SOT_WEB_KEY });
+  return seedAirspaces((body) => web.send('airspaces', 'all', body, { sub: 'e2e-harness', name: 'E2E HARNESS' }));
+}
+
 function run() {
   child = spawn(process.execPath, ['server.js'], { cwd: SYNC_DIR, stdio: 'inherit', env: { ...process.env, CRCSYNC_TEST_RESET: '1' } });
   child.once('exit', (code, signal) => {
@@ -105,4 +115,4 @@ function stopAll(code, sig = 'SIGTERM') {
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => stopAll(0, sig));
 
 startSot();
-waitForSot().then(importReference).then(importFrequencies).then(run, (err) => { console.error(`sync-supervisor: ${err.message}`); stopAll(1); });
+waitForSot().then(importReference).then(importFrequencies).then(putAirspaces).then(run, (err) => { console.error(`sync-supervisor: ${err.message}`); stopAll(1); });

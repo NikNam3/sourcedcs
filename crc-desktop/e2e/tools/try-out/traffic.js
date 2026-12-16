@@ -16,11 +16,12 @@ const KT_PER_MPS = 1.94384;
 
 /** The mission's fixes the plans use: made up, in the approach's and the Center's airspace around Incirlik. */
 const FIXES = { KEMER: { lat: 37.2, lon: 34.7 }, ERGEP: { lat: 36.9, lon: 33.6 }, MANAZ: { lat: 36.62, lon: 35.1 },
-  TARSU: { lat: 36.92, lon: 34.9 }, DAN: { lat: 37.0, lon: 35.43 }, GAZNI: { lat: 36.9, lon: 36.3 }, MARSA: { lat: 36.5, lon: 37.0 } };
+  TARSU: { lat: 36.92, lon: 34.9 }, DAN: { lat: 37.0, lon: 35.43 }, GAZNI: { lat: 36.9, lon: 36.3 }, MARSA: { lat: 36.5, lon: 37.0 },
+  EREN: { lat: 37.4, lon: 36.9 } };
 
 const DEPARTURES = [
   { callsign: 'VIPER11', type: 'F16', dcs: 'F-16C_50', inMin: 5, level: '220', route: 'DCT KEMER DCT ERGEP' },
-  { callsign: 'COLT21', type: 'F15', dcs: 'F-15C', inMin: 10, level: '240', route: 'DCT GAZNI DCT MARSA' },
+  { callsign: 'COLT21', type: 'F15', dcs: 'F-15C', inMin: 10, level: '240', route: 'DCT GAZNI DCT EREN' },
   { callsign: 'DUDE31', type: 'A10', dcs: 'A-10C_2', inMin: 15, level: '120', route: 'DCT MANAZ DCT TARSU' },
 ];
 
@@ -28,6 +29,12 @@ const DEPARTURES = [
 const ARRIVALS = [
   { callsign: 'EAGLE41', type: 'F15', dcs: 'F-15C', afterMin: 0.5, lat: 38.02, lon: 35.3, altFt: 18000, hdg: 175 },
   { callsign: 'HAWG51', type: 'A10', dcs: 'A-10C_2', afterMin: 5, lat: 37.6, lon: 36.5, altFt: 14000, hdg: 235 },
+];
+
+/** Booked when it starts, in seconds from then: one hot already, and the one the second departure flies into. */
+const BOOKINGS = [
+  ['MOAN', { fromS: -300, toS: 1800, floor: { value: 10000, unit: 'MSL' }, ceiling: { value: 200, unit: 'FL' }, callsigns: ['UZI31'] }],
+  ['MOAE', { fromS: 240, toS: 3600, callsigns: ['COLT21'] }],
 ];
 
 /** A DD1801 for a departure, proposed `inMin` minutes from now. */
@@ -79,4 +86,4 @@ function startTraffic({ dcs, srs, stateDir }) {
   return { add, stop: () => clearInterval(timer) };
 }
 
-module.exports = { startTraffic, planOf, DEPARTURES, ARRIVALS, FIXES };
+module.exports = { startTraffic, planOf, DEPARTURES, ARRIVALS, BOOKINGS, FIXES };

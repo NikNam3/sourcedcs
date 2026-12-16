@@ -39,7 +39,9 @@ const STEREO_FIXTURE = path.join(__dirname, '..', 'fixtures', 'l16-stereo-routes
 // Written once at the first boot and kept across resets: read-only inputs, not state the service writes. `terrain` is the
 // DCS terrain cache directory (crc-sync docs/adr/0133), also read-only to crc-sync; empty unless a spec writes a synthetic
 // grid there before its fake DCS loads the mission (terrain-contours.spec.js, which removes it again).
-const KEEP = ['efsp-instrumentation.json', 'efsp-stereo-routes.json', 'terrain'];
+/** The SOT's process id, in the state directory: the supervisor writes it, a spec pauses the SOT with it (helpers/sot.js). */
+const SOT_PID_FILE = 'sot.pid';
+const KEEP = [SOT_PID_FILE, 'efsp-instrumentation.json', 'efsp-stereo-routes.json', 'terrain'];
 
 // The facility directory inside the state directory (CRCSYNC_EFSP_FACILITY_DIR). Not kept across a reset: a spec may write a
 // Facility there (setFacilityConfig persists to it), so a reset deletes it and copies the fixtures in again.
@@ -155,4 +157,4 @@ function wipeState(stateDir) {
   seedFacilities(stateDir);
 }
 
-module.exports = { SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, STEREO_FIXTURE, SOT_WEB_KEY, SOT_ADMIN_KEY, syncEnv, sotEnv, importEnv, sotPort, syncPortOf, seedState, wipeState, facilityFixtures };
+module.exports = { SOT_PID_FILE, SYNC_DIR, SOT_DIR, REFDATA_DIR, FREQUENCY_FIXTURES, STEREO_FIXTURE, SOT_WEB_KEY, SOT_ADMIN_KEY, syncEnv, sotEnv, importEnv, sotPort, syncPortOf, seedState, wipeState, facilityFixtures };

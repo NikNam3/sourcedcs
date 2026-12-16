@@ -235,4 +235,4 @@ edits count. A copy in `state/` replaces the file whole, the jurisdiction areas 
 ## 9. Trying it without DCS
 
 `cd crc-desktop && npm run try-out` starts a server of its own with flying aircraft, three filed departures, two arrivals and
-a played Center, and opens a window. `npm run try-out -- BOB` opens another controller's window on it. Ctrl-C ends it.
+a played Center, one airspace hot and one booked, and opens a window. `npm run try-out -- BOB` opens another controller's window on it. Ctrl-C ends it.

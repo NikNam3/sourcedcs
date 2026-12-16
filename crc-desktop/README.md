@@ -29,7 +29,7 @@ It is a cheap, fast, offline check — no Electron download. They will not catch
 ## Trying the strips without DCS
 
 `npm run try-out` starts its own SOT, crc-sync, fake DCS and fake SRS (`e2e/tools/try-out/`), with three filed departures, two
-arrivals, aircraft that do what their strip says and a played Center, and opens a controller window: no DCS, no login.
+arrivals, aircraft that do what their strip says, one of each kind of airspace with two bookings, and a played Center, and opens a controller window: no DCS, no login.
 `npm run try-out -- BOB` opens one more controller's window on the same servers, `--no-window` starts the servers alone. Ctrl-C ends it.
 
 ## Client modules

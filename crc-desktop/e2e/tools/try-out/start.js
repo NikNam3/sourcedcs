@@ -3,7 +3,7 @@
 /* npm run try-out -- [NAME]: a controller window on a server of its own with flying aircraft, no DCS and no login.
  *
  * The first run starts everything (the SOT, crc-sync, a fake DCS and SRS, three filed departures at Incirlik, two arrivals
- * from a Center that is played) and opens a window; Ctrl-C or closing that window ends it all. A further run with another
+ * from a Center that is played, one airspace hot and one booked) and opens a window; Ctrl-C or closing that window ends it all. A further run with another
  * NAME opens one more controller's window on the same server. `--no-window` starts the servers alone.
  */
 
@@ -15,9 +15,9 @@ const { openWindow } = require('./window');
 
 async function startAll() {
   const { startFakeDcs, fakeDcsPort } = require('../../helpers/fake-dcs');
-  const { seedSot } = require('../../helpers/sot');
+  const { seedSot, bookAirspace } = require('../../helpers/sot');
   const { startFakeSrs } = require('./fake-srs');
-  const { startTraffic, planOf, DEPARTURES, ARRIVALS, FIXES } = require('./traffic');
+  const { startTraffic, planOf, DEPARTURES, ARRIVALS, BOOKINGS, FIXES } = require('./traffic');
   const { startCenter } = require('./center');
 
   const navPoints = Object.entries(FIXES).map(([name, p]) => ({ name, ...p }));
@@ -32,6 +32,7 @@ async function startAll() {
     traffic.add(d);
     await seedSot('flight-plans', 'dd1801', { op: 'file', plan: planOf(d) });
   }
+  for (const [airspaceId, slot] of BOOKINGS) await bookAirspace(airspaceId, slot);
   const center = await startCenter(servers.urls.sync);
   for (const a of ARRIVALS) {
     setTimeout(() => {
