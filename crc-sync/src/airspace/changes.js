@@ -15,6 +15,9 @@ const { no, isNo } = require('./refusal.js');
 /** The longest an ack waits for the new list; after it, it goes out and the list follows. */
 const REREAD_MS = 5000;
 
+/** An op as the SOT takes it: its ids are numbers, and a new booking says who booked it. */
+const forSot = (op, actor) => (op.op === 'book' ? { ...op, booking: { ...op.booking, bookedBy: actor } } : { ...op, id: Number(op.id) });
+
 const within = (promise, ms) => {
   let timer;
   return Promise.race([promise, new Promise(resolve => { timer = setTimeout(resolve, ms); timer.unref?.(); })]).finally(() => clearTimeout(timer));
@@ -43,19 +46,20 @@ function createChanges({ airspace, theater, transitionAltFt, store, hatsOf, cloc
   }
 
   /** The SOT's refusal as ours. */
-  function refusedBy({ status, error, conflict }, { times }, airspaceId) {
+  function refusedBy({ status, error, detail, conflict }, { times }, airspaceId) {
     if (conflict) {
       const limits = areas.get(airspaceId);
       const block = bandText({ floor: conflict.floor ?? limits?.floor, ceiling: conflict.ceiling ?? limits?.ceiling });
       return no('CONFLICT', { conflict: { block, start: times.hhmm(Date.parse(conflict.startUtc)), end: times.hhmm(Date.parse(conflict.endUtc)), callsigns: conflict.callsigns } });
     }
     if (status === 404 || (status === 409 && /is over$/.test(error))) return no('OVER');
-    return status >= 400 && status < 500 && ![401, 403].includes(status) ? no('SOT_REFUSED', { detail: error }) : no('SOT_UNAVAILABLE');
+    return status >= 400 && status < 500 && ![401, 403].includes(status) ? no('SOT_REFUSED', { detail: detail ?? error }) : no('SOT_UNAVAILABLE');
   }
 
-  async function send(body, session, ctx, airspaceId) {
+  async function send(op, session, ctx, airspaceId) {
     if (!sot) return no('SOT_UNAVAILABLE');
-    const answer = await sot.send('bookings', 'airspace', body, { sub: session.controllerId, name: session.controllerId });
+    const actor = { sub: session.controllerId, name: session.controllerId };
+    const answer = await sot.send('bookings', 'airspace', forSot(op, actor), actor);
     if (!answer.ok) return refusedBy(answer, ctx, airspaceId);
     await within(airspace.refreshBookings(), REREAD_MS);
     return null;

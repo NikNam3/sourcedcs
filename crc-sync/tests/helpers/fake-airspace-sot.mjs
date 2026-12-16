@@ -7,9 +7,10 @@ const require = createRequire(import.meta.url);
 const { bandsMeet, bandFt } = require('../../src/airspace/limits.js');
 
 const TOPICS = { airspaces: 'airspaces.all', bookings: 'bookings.airspace' };
+const SLOT = ['startUtc', 'endUtc', 'floor', 'ceiling', 'callsigns'];
 const iso = (ms) => new Date(ms).toISOString();
 
-/** A booking's SOT record, from a real instant to another. */
+/** A booking's SOT record, `id` a whole number, from a real instant to another. */
 export const bookingRecord = (id, airspaceId, floor, ceiling, startMs, endMs, callsigns = [], theater = THEATER) => ({ id,
   airspaceRef: { theater, airspaceId }, startUtc: iso(startMs), endUtc: iso(endMs), floor, ceiling, callsigns,
   bookedBy: { sub: 'u1', name: 'Booker' }, createdAt: iso(startMs - 86400000) });
@@ -32,6 +33,16 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
   const state = (text) => { for (const s of subscribers) s.on.onState?.(text); };
   const refused = (status, error, extra = {}) => ({ ok: false, status, error, ...extra });
 
+  /** What the SOT's validation refuses before it looks at any record. */
+  function badShape({ op, id, booking, ...fields }) {
+    const bad = (detail) => refused(400, 'invalid body', { detail });
+    const given = op === 'book' ? Object.keys(booking) : Object.keys(fields);
+    const extra = given.find(f => !(op === 'book' ? ['airspaceRef', 'bookedBy', ...SLOT] : op === 'change' ? SLOT : []).includes(f));
+    if (extra) return bad(`a ${op} has no field ${extra}`);
+    if (op === 'book') return typeof booking.bookedBy?.sub === 'string' && typeof booking.bookedBy.name === 'string' ? null : bad('bookedBy must be { sub, name }');
+    return Number.isInteger(id) && id > 0 ? null : bad('id must be a positive integer');
+  }
+
   function checkBooking(b) {
     const area = data.areas.find(a => a.airspaceId === b.airspaceRef.airspaceId && a.theater === b.airspaceRef.theater);
     if (!area) return refused(404, 'Airspace not found');
@@ -40,7 +51,7 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
     const block = (x) => ({ floor: x.floor ?? area.floor, ceiling: x.ceiling ?? area.ceiling });
     const [own, limits] = [bandFt(block(b)), bandFt(area)];
     if (own.lo >= own.hi || own.lo < limits.lo || own.hi > limits.hi) return refused(400, 'The block is outside the airspace limits');
-    const other = data.bookings.find(o => o.id !== b.id && o.airspaceRef.airspaceId === area.airspaceId && Date.parse(o.startUtc) < Date.parse(b.endUtc)
+    const other = data.bookings.find(o => o.id !== b.id && o.airspaceRef.airspaceId === area.airspaceId && Date.parse(o.endUtc) > now() && Date.parse(o.startUtc) < Date.parse(b.endUtc)
       && Date.parse(b.startUtc) < Date.parse(o.endUtc) && bandsMeet(block(o), block(b)));
     if (!other) return null;
     const { id, startUtc, endUtc, callsigns } = other;
@@ -48,8 +59,8 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
   }
 
   const ops = {
-    book({ booking }, actor) {
-      const b = { id: `n${nextId++}`, callsigns: [], floor: null, ceiling: null, ...structuredClone(booking), bookedBy: actor, createdAt: iso(now()) };
+    book({ booking }) {
+      const b = { id: nextId++, callsigns: [], floor: null, ceiling: null, ...structuredClone(booking), createdAt: iso(now()) };
       const no = checkBooking(b) ?? (Date.parse(b.endUtc) <= now() ? refused(409, 'Booking is over') : null);
       if (no) return no;
       data.bookings.push(b);
@@ -60,7 +71,7 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
       if (at < 0) return refused(404, 'Booking not found');
       if (Date.parse(data.bookings[at].endUtc) <= now()) return refused(409, 'Booking is over');
       const next = { ...data.bookings[at], ...structuredClone(fields) };
-      const no = checkBooking(next);
+      const no = checkBooking(next) ?? (Date.parse(next.endUtc) <= now() && next.startUtc !== data.bookings[at].startUtc ? refused(409, 'Booking is over') : null);
       if (no) return no;
       data.bookings[at] = next;
       return { ok: true, result: { id } };
@@ -95,7 +106,7 @@ export function fakeAirspaceSot({ areas = [], bookings = [], now = () => Date.no
     async send(domain, item, body, actor) {
       sent.push({ topic: `${domain}.${item}`, body: structuredClone(body), actor });
       if (!reachable) return refused(0, 'unreachable');
-      const out = ops[body.op](body, actor);
+      const out = badShape(body) ?? ops[body.op](body);
       if (out.ok) tell(TOPICS.bookings, { op: body.op, id: out.result.id });
       return out;
     },

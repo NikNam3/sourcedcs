@@ -9,33 +9,33 @@ const LOW = { floor: msl(5000), ceiling: msl(15000) };
 const HIGH = { floor: msl(16000), ceiling: msl(25000) };
 const MID = { floor: msl(9000), ceiling: fl(180) };
 const WHOLE = { floor: null, ceiling: null };
-const COMING = [booked('b4', LOW, '1945', '2045')];
-const HOT = [booked('b1', LOW, '1800', '1930')];
-const TWO = [...HOT, booked('b2', HIGH, '1830', '1900')];
+const COMING = [booked(4, LOW, '1945', '2045')];
+const HOT = [booked(1, LOW, '1800', '1930')];
+const TWO = [...HOT, booked(2, HIGH, '1830', '1900')];
 const iso = (hhmm) => new Date(real(hhmm)).toISOString();
 const NOW = iso('1842');
 const change = (id, fields) => ({ op: 'change', id, ...fields });
-const book = (block, until) => ({ op: 'book', booking: { airspaceRef: { theater: 'Syria', airspaceId: 'MOAE' }, startUtc: NOW, endUtc: iso(until), ...block, callsigns: [] } });
+const book = (block, until) => ({ op: 'book', booking: { airspaceRef: { theater: 'Syria', airspaceId: 'MOAE' }, startUtc: NOW, endUtc: iso(until), ...block, callsigns: [], bookedBy: { sub: 'REAPER', name: 'REAPER' } } });
 
 const SENT = [
-  ['MOAE HOT', COMING, change('b4', { startUtc: NOW })],
-  ['moae  hot', COMING, change('b4', { startUtc: NOW })],
-  ['MOAE HOT', [booked('b9', LOW, '1945', '2045', [], 3)], book(WHOLE, '1942')],
+  ['MOAE HOT', COMING, change(4, { startUtc: NOW })],
+  ['moae  hot', COMING, change(4, { startUtc: NOW })],
+  ['MOAE HOT', [booked(9, LOW, '1945', '2045', [], 3)], book(WHOLE, '1942')],
   ['MOAE HOT', [], book(WHOLE, '1942')],
   ['MOAE HOT 090B180', COMING, book(MID, '1942')],
-  ['MOAE HOT 090B180', [booked('b5', LOW, '1915', '2015')], book(MID, '1915')],
-  ['MOAE HOT 050B150', COMING, change('b4', { startUtc: NOW })],
-  ['MOAE HOT 090B180 COLD @2000', [booked('b5', LOW, '2015', '2100')], book(MID, '2000')],
-  ['MOAE HOT 050B150 COLD @2000', COMING, change('b4', { startUtc: NOW, endUtc: iso('2000') })],
-  ['MOAE COLD', HOT, change('b1', { endUtc: NOW })],
-  ['MOAE COLD @2015', HOT, change('b1', { endUtc: iso('2015') })],
-  ['MOAE COLD @2015', COMING, change('b4', { endUtc: iso('2015') })],
-  ['MOAE COLD @0010', HOT, change('b1', { endUtc: new Date(real('0010', 1)).toISOString() })],
-  ['MOAE COLD 160B250', TWO, change('b2', { endUtc: NOW })],
-  ['MOAE COLD 160B250 @2015', TWO, change('b2', { endUtc: iso('2015') })],
-  ['MOAE 050B100', HOT, change('b1', { floor: msl(5000), ceiling: fl(100) })],
-  ['MOAE 050B100', COMING, change('b4', { floor: msl(5000), ceiling: fl(100) })],
-  ['MOAE 170B250', TWO, change('b2', { floor: fl(170), ceiling: fl(250) })],
+  ['MOAE HOT 090B180', [booked(5, LOW, '1915', '2015')], book(MID, '1915')],
+  ['MOAE HOT 050B150', COMING, change(4, { startUtc: NOW })],
+  ['MOAE HOT 090B180 COLD @2000', [booked(5, LOW, '2015', '2100')], book(MID, '2000')],
+  ['MOAE HOT 050B150 COLD @2000', COMING, change(4, { startUtc: NOW, endUtc: iso('2000') })],
+  ['MOAE COLD', HOT, change(1, { endUtc: NOW })],
+  ['MOAE COLD @2015', HOT, change(1, { endUtc: iso('2015') })],
+  ['MOAE COLD @2015', COMING, change(4, { endUtc: iso('2015') })],
+  ['MOAE COLD @0010', HOT, change(1, { endUtc: new Date(real('0010', 1)).toISOString() })],
+  ['MOAE COLD 160B250', TWO, change(2, { endUtc: NOW })],
+  ['MOAE COLD 160B250 @2015', TWO, change(2, { endUtc: iso('2015') })],
+  ['MOAE 050B100', HOT, change(1, { floor: msl(5000), ceiling: fl(100) })],
+  ['MOAE 050B100', COMING, change(4, { floor: msl(5000), ceiling: fl(100) })],
+  ['MOAE 170B250', TWO, change(2, { floor: fl(170), ceiling: fl(250) })],
 ];
 
 for (const [text, bookings, want] of SENT) {
@@ -92,5 +92,5 @@ test('every candidate of a CHOOSE is a line that is taken', async () => {
   const k = await airspaceKit({ bookings: TWO });
   const { refusal } = await k.say('MOAE COLD');
   assert.deepEqual(await k.say(refusal.candidates[1]), { ok: true });
-  assert.equal(k.sot.sent[0].body.id, 'b2');
+  assert.equal(k.sot.sent[0].body.id, 2);
 });

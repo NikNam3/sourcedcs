@@ -20,7 +20,7 @@ const LOW = { floor: msl(5000), ceiling: msl(15000) };
 const msg = (change, clientMutationId = 'm1') => ({ type: 'airspace-change', version: 1, clientMutationId, change });
 
 test('a snapshot first, then nothing until something of it changes', async () => {
-  const k = await wireKit({ bookings: [booked('lo', LOW, '1800', '1930')] });
+  const k = await wireKit({ bookings: [booked(9, LOW, '1800', '1930')] });
   const ops = as('OPS');
   const first = k.wire.frameFor(ops);
   assert.deepEqual([first.type, first.version, first.state, first.rows.length], ['airspace-snapshot', 1, 'OK', 1]);
@@ -30,7 +30,7 @@ test('a snapshot first, then nothing until something of it changes', async () =>
 });
 
 test('a booking that ends is a delta of rows and words, without the areas', async () => {
-  const k = await wireKit({ bookings: [booked('lo', LOW, '1800', '1930')] });
+  const k = await wireKit({ bookings: [booked(9, LOW, '1800', '1930')] });
   const ops = as('OPS');
   k.wire.snapshotFor(ops);
   k.t.now += 3600_000; k.t.wall += 3600_000;
@@ -90,14 +90,14 @@ test('a message sent again is answered as before and done once, while it is unde
 
 const MALFORMED = [
   ['no version', { version: undefined }], ['no id', { clientMutationId: '' }], ['a key too many', { hat: 'OPS' }], ['no change', { change: undefined }],
-  ['an unknown kind', { change: { kind: 'toString' } }], ['no text', { change: { kind: 'line' } }], ['a number for text', { change: { kind: 'end', bookingId: 'lo', text: 1900 } }],
-  ['a long line', { change: { kind: 'line', text: 'x'.repeat(201) } }], ['a key too many in it', { change: { kind: 'cold', bookingId: 'lo', text: '' } }],
-  ['no booking', { change: { kind: 'cold' } }], ['an object for a callsign', { change: { kind: 'callsign', bookingId: 'lo', from: {}, to: null } }],
+  ['an unknown kind', { change: { kind: 'toString' } }], ['no text', { change: { kind: 'line' } }], ['a number for text', { change: { kind: 'end', bookingId: '9', text: 1900 } }],
+  ['a long line', { change: { kind: 'line', text: 'x'.repeat(201) } }], ['a key too many in it', { change: { kind: 'cold', bookingId: '9', text: '' } }],
+  ['no booking', { change: { kind: 'cold' } }], ['an object for a callsign', { change: { kind: 'callsign', bookingId: '9', from: {}, to: null } }],
 ];
 for (const [what, over] of MALFORMED) {
   test(`a malformed change is refused and does nothing: ${what}`, async () => {
-    const k = await wireKit({ bookings: [booked('lo', LOW, '1800', '1930')] });
-    const ack = await k.wire.handle(as('OPS'), { ...msg({ kind: 'cold', bookingId: 'lo' }), ...over });
+    const k = await wireKit({ bookings: [booked(9, LOW, '1800', '1930')] });
+    const ack = await k.wire.handle(as('OPS'), { ...msg({ kind: 'cold', bookingId: '9' }), ...over });
     assert.equal(ack.ok, false);
     assert.equal(ack.refusal.code, 'BAD_ARGS');
     assert.deepEqual(k.sot.sent, []);
@@ -105,10 +105,10 @@ for (const [what, over] of MALFORMED) {
 }
 
 test('a flight let in is in the next frame', async () => {
-  const k = await wireKit({ bookings: [booked('lo', LOW, '1800', '1930')] });
+  const k = await wireKit({ bookings: [booked(9, LOW, '1800', '1930')] });
   const gc = as('GC');
   k.wire.snapshotFor(gc);
-  entered(k, k.make('VIPER11'), 'MOAE', 'lo');
+  entered(k, k.make('VIPER11'), 'MOAE', '9');
   assert.deepEqual(k.wire.frameFor(gc).rows[0].callsigns.map(c => c.callsign), ['VIPER11']);
 });
 

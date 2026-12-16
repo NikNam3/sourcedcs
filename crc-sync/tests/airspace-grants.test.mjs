@@ -50,76 +50,76 @@ async function kitAt(hhmm, bookings = []) {
 }
 
 test('a booked callsign: permission when hot, X ENT stays taken back, also after a restart, over with the block', async () => {
-  const k = await kitAt('1850', [booked('b1', low, '1900', '2000', ['VIPER 11', 'COBRA21'])]);
+  const k = await kitAt('1850', [booked(1, low, '1900', '2000', ['VIPER 11', 'COBRA21'])]);
   k.make('VIPER11');
   k.to('1859');
   assert.deepEqual(k.says('VIPER11'), []);
   k.to('1900');
-  assert.deepEqual(k.says('VIPER11'), [['b1', 'GRANTED', 'BOOKING']]);
+  assert.deepEqual(k.says('VIPER11'), [['1', 'GRANTED', 'BOOKING']]);
   k.relation('VIPER11', 'end', { reason: 'TAKEN_BACK' }, k.of('VIPER11')[0].id);
   for (let i = 0; i < 10; i++) k.feed.tick();
-  assert.deepEqual(k.says('VIPER11'), [['b1', 'ENDED', 'TAKEN_BACK']]);
+  assert.deepEqual(k.says('VIPER11'), [['1', 'ENDED', 'TAKEN_BACK']]);
   k.boot();
   k.to('1930');
-  assert.deepEqual(k.says('VIPER11'), [['b1', 'ENDED', 'TAKEN_BACK']], 'a restart from the file gives nothing again');
+  assert.deepEqual(k.says('VIPER11'), [['1', 'ENDED', 'TAKEN_BACK']], 'a restart from the file gives nothing again');
   k.make('COBRA21');
   k.feed.tick();
-  assert.deepEqual(k.says('COBRA21'), [['b1', 'GRANTED', 'BOOKING']], 'a record made while it is hot');
+  assert.deepEqual(k.says('COBRA21'), [['1', 'GRANTED', 'BOOKING']], 'a record made while it is hot');
   k.to('2000');
-  assert.deepEqual(k.says('COBRA21'), [['b1', 'ENDED', 'OVER']]);
+  assert.deepEqual(k.says('COBRA21'), [['1', 'ENDED', 'OVER']]);
   assert.deepEqual(k.logs, []);
 });
 
 test('booked in two blocks: the second permission comes when the first is over', async () => {
-  const k = await kitAt('1850', [booked('b1', low, '1900', '1930', ['VIPER11']), booked('b2', high, '1900', '2000', ['VIPER11'])]);
+  const k = await kitAt('1850', [booked(1, low, '1900', '1930', ['VIPER11']), booked(2, high, '1900', '2000', ['VIPER11'])]);
   k.make('VIPER11');
   k.to('1900'); k.to('1929');
-  assert.deepEqual(k.says('VIPER11'), [['b1', 'GRANTED', 'BOOKING']]);
+  assert.deepEqual(k.says('VIPER11'), [['1', 'GRANTED', 'BOOKING']]);
   k.to('1930');
-  assert.deepEqual(k.says('VIPER11'), [['b1', 'ENDED', 'OVER'], ['b2', 'GRANTED', 'BOOKING']]);
+  assert.deepEqual(k.says('VIPER11'), [['1', 'ENDED', 'OVER'], ['2', 'GRANTED', 'BOOKING']]);
 });
 
 test('a controller moved it to the other block: the block it left gives nothing again', async () => {
-  const k = await kitAt('1850', [booked('b1', low, '1900', '2000', ['VIPER11']), booked('b2', high, '1900', '1930', [])]);
+  const k = await kitAt('1850', [booked(1, low, '1900', '2000', ['VIPER11']), booked(2, high, '1900', '1930', [])]);
   k.make('VIPER11');
   k.to('1900');
-  k.relation('VIPER11', 'regrant', { bookingId: 'b2' }, k.of('VIPER11')[0].id);
+  k.relation('VIPER11', 'regrant', { bookingId: '2' }, k.of('VIPER11')[0].id);
   k.to('1930'); k.feed.tick();
-  assert.deepEqual(k.says('VIPER11'), [['b2', 'ENDED', 'OVER']]);
+  assert.deepEqual(k.says('VIPER11'), [['2', 'ENDED', 'OVER']]);
 });
 
 test('a block put off while hot gives its permission again when it starts', async () => {
-  const k = await kitAt('1850', [booked('b1', low, '1900', '2100', ['VIPER11'])]);
+  const k = await kitAt('1850', [booked(1, low, '1900', '2100', ['VIPER11'])]);
   k.make('VIPER11');
   k.to('1900');
   k.sot.set(d => { d.bookings[0].startUtc = new Date(at('2000')).toISOString(); });
   await settled();
   k.to('1910');
-  assert.deepEqual(k.says('VIPER11'), [['b1', 'ENDED', 'OVER']]);
+  assert.deepEqual(k.says('VIPER11'), [['1', 'ENDED', 'OVER']]);
   k.to('2000');
-  assert.deepEqual(k.says('VIPER11').at(-1), ['b1', 'GRANTED', 'BOOKING']);
+  assert.deepEqual(k.says('VIPER11').at(-1), ['1', 'GRANTED', 'BOOKING']);
 });
 
 test('a cancelled booking ends it; the SOT away ends nothing, booked times still run', async () => {
-  const k = await kitAt('1850', [booked('b1', low, '1900', '2000', ['VIPER11']), booked('b2', high, '1900', '2000', ['COBRA21'])]);
+  const k = await kitAt('1850', [booked(1, low, '1900', '2000', ['VIPER11']), booked(2, high, '1900', '2000', ['COBRA21'])]);
   k.make('VIPER11'); k.make('COBRA21');
   k.to('1900');
   k.sot.set(d => { d.bookings.shift(); });
   await settled();
   k.feed.tick();
-  assert.deepEqual([k.says('VIPER11'), k.says('COBRA21')], [[['b1', 'ENDED', 'OVER']], [['b2', 'GRANTED', 'BOOKING']]]);
+  assert.deepEqual([k.says('VIPER11'), k.says('COBRA21')], [[['1', 'ENDED', 'OVER']], [['2', 'GRANTED', 'BOOKING']]]);
   k.sot.away();
   await settled();
   k.to('1959');
   k.make('HAWK31');
-  k.relation('HAWK31', 'grant', { airspace: 'MOAE', bookingId: 'b2' });
+  k.relation('HAWK31', 'grant', { airspace: 'MOAE', bookingId: '2' });
   assert.equal(k.says('COBRA21')[0][1], 'GRANTED');
   k.to('2000');
-  assert.deepEqual([k.says('COBRA21'), k.says('HAWK31')], [[['b2', 'ENDED', 'OVER']], [['b2', 'ENDED', 'OVER']]]);
+  assert.deepEqual([k.says('COBRA21'), k.says('HAWK31')], [[['2', 'ENDED', 'OVER']], [['2', 'ENDED', 'OVER']]]);
 });
 
 test('before the first answer, and with no theater, nothing ends', async () => {
-  const k = await kitAt('1850', [booked('b1', low, '1900', '2000', ['VIPER11'])]);
+  const k = await kitAt('1850', [booked(1, low, '1900', '2000', ['VIPER11'])]);
   k.make('VIPER11');
   k.to('1900');
   k.theater.name = null;
@@ -150,13 +150,13 @@ test('a place without bookings: the permission ends when the flight left it, not
 });
 
 test('leaving a hot block changes nothing: it may come back while the block is hot', async () => {
-  const k = await kitAt('1850', [booked('b1', low, '1900', '2000', ['VIPER11'])]);
+  const k = await kitAt('1850', [booked(1, low, '1900', '2000', ['VIPER11'])]);
   const id = k.make('VIPER11');
   k.points.set(id, INSIDE.MOAE);
   k.to('1900');
   k.points.set(id, OUTSIDE);
   k.to('1910');
-  assert.deepEqual(k.says('VIPER11'), [['b1', 'GRANTED', 'BOOKING']]);
+  assert.deepEqual(k.says('VIPER11'), [['1', 'GRANTED', 'BOOKING']]);
 });
 
 test('a refused grant is logged once per flight, airspace and booking', () => {
@@ -164,6 +164,6 @@ test('a refused grant is logged once per flight, airspace and booking', () => {
   const store = { world: () => ({ flights: { f1: { facts: {} } }, relations: {} }), apply: () => ({ ok: false, refusal: { refusal: 'AIRSPACE_COLD' } }) };
   const { send, endPass } = createWorldSend({ store, log: { warn: (...a) => logs.push(a) } });
   const grant = (airspace, bookingId) => ({ source: 'world', subjectId: 'f1', relation: 'airspaceEntry', kind: 'grant', args: { airspace, bookingId } });
-  for (let i = 0; i < 3; i++) { send(grant('MOAE', 'b1')); send(grant('MOAN', 'b1')); send(grant('MOAE', 'b2')); endPass(); }
+  for (let i = 0; i < 3; i++) { send(grant('MOAE', '1')); send(grant('MOAN', '1')); send(grant('MOAE', '2')); endPass(); }
   assert.equal(logs.length, 3);
 });

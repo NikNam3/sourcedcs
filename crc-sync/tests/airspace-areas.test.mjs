@@ -44,18 +44,18 @@ test('without a SOT nothing is ever known', async () => {
 });
 
 test('the SOT away: the last answer stays, marked old, and booked times still run', async (c) => {
-  const r = await reader({ bookings: [bookingRecord('b1', 'MOAE', low.floor, low.ceiling, at('1850'), at('1930'))] });
+  const r = await reader({ bookings: [bookingRecord(1, 'MOAE', low.floor, low.ceiling, at('1850'), at('1930'))] });
   c.after(() => r.stop());
   assert.deepEqual(ids(r.areas.running('MOAE')), []);
-  assert.deepEqual(ids(r.areas.coming('MOAE')), ['b1']);
+  assert.deepEqual(ids(r.areas.coming('MOAE')), ['1']);
   r.sot.away();
   await settled();
   assert.equal(r.areas.state(), 'OLD');
   r.t.now = at('1900');
-  assert.deepEqual(ids(r.areas.running('MOAE')), ['b1']);
+  assert.deepEqual(ids(r.areas.running('MOAE')), ['1']);
   r.t.now = at('1930');
   assert.deepEqual(ids(r.areas.running('MOAE')), []);
-  assert.equal(r.areas.booking('b1').id, 'b1', 'a booking that is over is still known');
+  assert.equal(r.areas.booking('1').id, '1', 'a booking that is over is still known');
   r.sot.back();
   await settled();
   assert.equal(r.areas.state(), 'OK');
@@ -63,7 +63,7 @@ test('the SOT away: the last answer stays, marked old, and booked times still ru
 
 test('only the loaded theater shows, and nothing without one', async (c) => {
   const elsewhere = { ...MOAE, theater: 'Caucasus', name: 'OTHER' };
-  const r = await reader({ areas: [MOAE, elsewhere], bookings: [bookingRecord('x', 'MOAE', null, null, at('1800'), at('1900'), [], 'Caucasus')] });
+  const r = await reader({ areas: [MOAE, elsewhere], bookings: [bookingRecord(8, 'MOAE', null, null, at('1800'), at('1900'), [], 'Caucasus')] });
   c.after(() => r.stop());
   assert.equal(r.areas.get('MOAE').name, 'MOA EAST');
   assert.deepEqual(r.areas.running('MOAE'), []);
@@ -71,7 +71,7 @@ test('only the loaded theater shows, and nothing without one', async (c) => {
   r.t.theater = 'Caucasus';
   assert.notEqual(r.areas.version(), before);
   assert.equal(r.areas.get('MOAE').name, 'OTHER');
-  assert.deepEqual(ids(r.areas.running('MOAE')), ['x']);
+  assert.deepEqual(ids(r.areas.running('MOAE')), ['8']);
   r.t.theater = null;
   assert.deepEqual(r.areas.all(), []);
 });
@@ -93,9 +93,9 @@ test('a code that is a word of the commands is not offered as an area, and is lo
 });
 
 test('a booking without its own limits has its area\'s', async (c) => {
-  const r = await reader({ bookings: [bookingRecord('b1', 'MOAE', null, msl(9000), at('1800'), at('1900'), ['VIPER 11'])] });
+  const r = await reader({ bookings: [bookingRecord(1, 'MOAE', null, msl(9000), at('1800'), at('1900'), ['VIPER 11'])] });
   c.after(() => r.stop());
-  assert.deepEqual(r.areas.booking('b1'), { id: 'b1', airspaceId: 'MOAE', startMs: at('1800'), endMs: at('1900'), floor: msl(5000), ceiling: msl(9000), callsigns: ['VIPER 11'] });
+  assert.deepEqual(r.areas.booking('1'), { id: '1', airspaceId: 'MOAE', startMs: at('1800'), endMs: at('1900'), floor: msl(5000), ceiling: msl(9000), callsigns: ['VIPER 11'] });
   assert.equal(r.areas.booking('nope'), null);
 });
 
@@ -159,7 +159,7 @@ test('the route fixes, and a change is told once it says something new', async (
 test('refresh() settles after a read that began after the call', async (c) => {
   const r = await reader({});
   c.after(() => r.stop());
-  const first = r.sot.send('bookings', 'airspace', { op: 'book', booking: { airspaceRef: { theater: THEATER, airspaceId: 'MOAE' }, startUtc: new Date(NOW).toISOString(), endUtc: new Date(at('1942')).toISOString(), ...wholeArea } }, { sub: 'a', name: 'A' });
+  const first = r.sot.send('bookings', 'airspace', { op: 'book', booking: { airspaceRef: { theater: THEATER, airspaceId: 'MOAE' }, startUtc: new Date(NOW).toISOString(), endUtc: new Date(at('1942')).toISOString(), ...wholeArea, bookedBy: { sub: 'a', name: 'A' } } }, { sub: 'a', name: 'A' });
   await first;
   await r.refreshBookings();
   assert.equal(r.areas.running('MOAE').length, 1);
