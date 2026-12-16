@@ -1,6 +1,6 @@
 # DES-SSOT-P05-AIRSPACE: shared data into the SOT, step 3: airspace
 
-Status: design, 2026-12-16, **waiting for the maintainer's approval; nothing is built**. Step 3 of phase 5
+Status: design, **approved by the maintainer 2026-12-16**; nothing is built yet. Step 3 of phase 5
 (`DES-SSOT-P05.md` §1), branch `ssot-p05-airspace` from local `main`.
 
 Marks: **(human)** is the maintainer's ruling; an H number is its row in `docs/parallel/decisions.md` on `sm-s3`, as the
