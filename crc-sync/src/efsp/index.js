@@ -1,7 +1,7 @@
 'use strict';
 
 // The kept EFSP stores (STATE-MODEL-PLAN-S2 Task 14, P3): what the state model still reads of the old EFSP subsystem.
-//   facility           kept-facility.js: the old getters over the kept keys of the facility files, and RANGES
+//   facility           kept-facility.js: the old getters over the kept keys of the facility files
 //   codeAllocator      the beacon codes (Q35); the flight store reconciles it from the world, this file persists it
 //   positionStoreFor   one PositionStore per Facility (position-stores.js): sign-on, Primary, Observer
 //   serviceFrequencies the SOT's frequencies.all, followed (docs/adr/0171)

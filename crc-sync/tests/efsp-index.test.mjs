@@ -42,8 +42,8 @@ test('controllerIdFor uses the same fallback chain as ws-hub.js\'s session.who',
 test('snapshotFor returns a well-formed efsp-snapshot: the Facilities, their directory, Positions, frequencies', () => {
   const snap = start().snapshotFor();
   assert.equal(snap.type, 'efsp-snapshot');
-  assert.deepEqual(snap.facilities, ['INCIRLIK', 'CENTER', 'RANGES']);
-  assert.deepEqual(snap.facilityTopology.map(f => f.facilityId), ['INCIRLIK', 'CENTER', 'RANGES']);
+  assert.deepEqual(snap.facilities, ['INCIRLIK', 'CENTER']);
+  assert.deepEqual(snap.facilityTopology.map(f => f.facilityId), ['INCIRLIK', 'CENTER']);
   assert.ok(Array.isArray(snap.positions));
   assert.ok(Array.isArray(snap.frequencies));
   for (const gone of ['strips', 'flightDataList', 'bays', 'airspaces', 'storeSeqs']) assert.equal(gone in snap, false, gone);

@@ -7,11 +7,11 @@
 
 import { getSignedOnPositions, isObserverAt, signedOnFacilityIds } from '../panels/efsp/signed-on-state.js';
 import { getFrequencyRows } from '../panels/efsp/frequency-state.js';
-import { allFacilityIds } from '../panels/efsp/facility-topology.js';
+import { facilityIds } from '../panels/efsp/facility-topology.js';
 
 /** Every Facility the client knows: the snapshot's topology (none before it), then any the frequency table or a sign-on names. */
-function facilityIds(rows) {
-  const ids = [...allFacilityIds()];
+function knownFacilityIds(rows) {
+  const ids = [...facilityIds()];
   for (const f of [...rows.map(r => r.facilityId), ...signedOnFacilityIds()]) if (f && !ids.includes(f)) ids.push(f);
   return ids;
 }
@@ -19,7 +19,7 @@ function facilityIds(rows) {
 /** `{ staffed: [{ facilityId, positionId, observer }], rows }`, in staffing order per Facility. */
 export function readRadioInputs() {
   const rows = getFrequencyRows();
-  const staffed = facilityIds(rows).flatMap(facilityId => getSignedOnPositions(facilityId).map(positionId => ({
+  const staffed = knownFacilityIds(rows).flatMap(facilityId => getSignedOnPositions(facilityId).map(positionId => ({
     facilityId, positionId, observer: isObserverAt(facilityId, positionId),
   })));
   return { staffed, rows };

@@ -24,9 +24,9 @@ test('the fixture directory holds facility files only', () => {
   for (const n of names) assert.match(n, /^efsp-facility-[a-z0-9-]+\.json$/, n);
 });
 
-test('KONYA starts beside the shipped Facilities, after them, RANGES last', () => {
+test('KONYA starts beside the shipped Facilities, after them', () => {
   assert.deepEqual(directory.facilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
-  assert.deepEqual(kept.getFacilityIds(), ['INCIRLIK', 'CENTER', 'KONYA', 'RANGES']);
+  assert.deepEqual(kept.getFacilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
 });
 
 test('KONYA is its own Facility: its own fields and frequency owner, nothing of Incirlik\'s', () => {

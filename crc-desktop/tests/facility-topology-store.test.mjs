@@ -16,7 +16,6 @@ test('before any topology: empty answers, nulls, nothing throws', () => {
   topo.setFacilityTopology(undefined);
   assert.equal(topo.hasTopology(), false);
   assert.deepEqual(topo.facilityIds(), []);
-  assert.deepEqual(topo.allFacilityIds(), []);
   assert.deepEqual(topo.positionsOf('INCIRLIK'), []);
   assert.equal(topo.facilityOfPosition('AP'), null);
   assert.equal(topo.roleOf('AP'), null);
@@ -55,35 +54,32 @@ test('the shipped topology: Facilities in display order, roles, positions', () =
   topo.setFacilityTopology(shippedTopology());
   assert.equal(topo.hasTopology(), true);
   assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER']);
-  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'RANGES']);
   assert.equal(topo.roleOf('AP'), 'AP');
   assert.equal(topo.facilityOfPosition('AP'), 'INCIRLIK');
-  assert.equal(topo.facilityOfPosition('RNG1'), null, 'no RANGES guess for an unknown id');
+  assert.equal(topo.facilityOfPosition('RNG1'), null, 'no guess for an unknown id');
   assert.deepEqual(topo.positionsWithRole('INCIRLIK', 'AP'), ['AP']);
   assert.deepEqual(topo.positionsOf('CENTER'), ['CTR']);
 });
 
-test('an added Facility (KONYA, display order 5) shows after CENTER, RANGES still last, no code change', () => {
-  const list = shippedTopology({ ranges: ['RNG1'] });
-  list.splice(list.length - 1, 0, {
+test('an added Facility (KONYA, display order 5) shows in its place, no code change', () => {
+  const list = shippedTopology();
+  list.unshift({
     facilityId: 'KONYA', displayOrder: 5, positions: [{ positionId: 'KNY_TWR', role: 'LC', receives: [] }], consolidation: {},
   });
   topo.setFacilityTopology(list);
   assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
-  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'KONYA', 'RANGES']);
   assert.equal(topo.roleOf('KNY_TWR'), 'LC');
-  assert.equal(topo.roleOf('RNG1'), 'RANGE');
   assert.deepEqual(topo.positionsWithRole('KONYA', 'LC'), ['KNY_TWR']);
   const model = actingAsModel();
   assert.equal(model.state, 'ready');
-  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], ['INCIRLIK', 'CENTER', 'KONYA', 'RANGES']);
+  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], ['INCIRLIK', 'CENTER', 'KONYA']);
 });
 
-test('the acting-as list leaves out a Facility with no Position (RANGES with no range)', () => {
-  topo.setFacilityTopology(shippedTopology());
+test('the acting-as list leaves out a Facility with no Position', () => {
+  topo.setFacilityTopology([...shippedTopology(), { facilityId: 'EMPTY', displayOrder: 9, positions: [] }]);
   const model = actingAsModel();
   assert.equal(model.state, 'ready');
-  assert.ok(!model.positions.some(p => p.facilityId === 'RANGES'));
+  assert.ok(!model.positions.some(p => p.facilityId === 'EMPTY'));
   assert.deepEqual(model.positions.filter(p => p.facilityId === 'CENTER'), [{ facilityId: 'CENTER', positionId: 'CTR' }]);
 });
 
@@ -93,20 +89,6 @@ test('a snapshot sets the directory; one without facilityTopology leaves it as i
   assert.equal(topo.facilityOfPosition('GC'), 'INCIRLIK');
   applyEfspSnapshot({ strips: [], positions: [] });
   assert.equal(topo.facilityOfPosition('GC'), 'INCIRLIK');
-});
-
-test('a derived Facility is the one the wire marks `derived` (DES-ROLES §4.3, slice 6), not a known id', () => {
-  const entry = (facilityId, displayOrder, derived, positionId, role) => ({
-    facilityId, displayOrder, derived, positions: [{ positionId, role, receives: [] }],
-    departureHandoff: {}, arrivalFrom: {}, tofiPartners: {}, consolidation: {}, receivers: {},
-  });
-  topo.setFacilityTopology([entry('FIELD', 1, false, 'F_TWR', 'LC'), entry('PLAYGROUND', null, true, 'PG1', 'RANGE')]);
-  assert.equal(topo.isDerivedFacility('PLAYGROUND'), true);
-  assert.equal(topo.isDerivedFacility('FIELD'), false);
-  assert.equal(topo.isDerivedFacility('RANGES'), false, 'an id the directory does not name is not derived');
-  assert.equal(topo.isDerivedFacility(null), false);
-  topo.setFacilityTopology([{ ...entry('OLD', null, undefined, 'O1', 'RANGE') }]);
-  assert.equal(topo.isDerivedFacility('OLD'), false, 'only `derived: true` marks one (no guess from displayOrder)');
 });
 
 test('a Position\'s strip sections, whether it may make a strip, and where one starts', () => {

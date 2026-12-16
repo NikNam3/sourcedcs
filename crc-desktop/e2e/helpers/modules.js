@@ -41,7 +41,7 @@ const MODULES = {
   flightWs: '/js/panels/flight/flight-ws.js', // crc.flightWs.sendCreate, sendEnd
   stripActions: '/js/panels/flight/strip-actions.js', // crc.stripActions.sendTyped
   selection: '/js/panels/flight/selection.js', // crc.selection.selectedStrip
-  topology: '/js/panels/efsp/facility-topology.js', // crc.topology.allFacilityIds
+  topology: '/js/panels/efsp/facility-topology.js', // crc.topology.facilityIds
 };
 
 /** Runs after page.goto('/'). Resolves once every module is imported and `window.crc` exists. */

@@ -127,7 +127,7 @@ test('a late answer calls onChange with every Facility that gained rows', async 
   answer = frequencyAnswer({ ...ALL, 'LTAA/CTR': 255.1 }, { old: true });
   handlers.onState('down');
   await new Promise(r => setImmediate(r));
-  assert.ok(calls[2].includes('RANGES'), 'a state change counts, also for a Facility with no rows');
+  assert.ok(calls[2].includes('INCIRLIK') && calls[2].includes('CENTER'), 'a state change counts for every Facility');
   sf.stop();
 });
 

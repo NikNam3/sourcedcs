@@ -10,7 +10,7 @@ const { PositionStore } = require('./position-store');
 
 /**
  * @param {{ facility: object, directory: object, clock: { now() }, isAbsent: (controllerId) => boolean }} deps
- *   `facility` kept-facility.js's view (the RANGES Facility included)
+ *   `facility` kept-facility.js's view
  * @returns {Map<string, PositionStore>} facilityId -> store, in the Facilities' order
  */
 function createPositionStores({ facility, directory, clock, isAbsent }) {

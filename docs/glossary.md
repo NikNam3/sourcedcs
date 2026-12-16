@@ -67,7 +67,6 @@ route). "Facilities may use designators other than those listed to accommodate l
 | CENTER | `CTR` | `CTR` (kept) | Center (R), the Radar Controller | TBL 6-1-1 names the sector's radar position `R`; kept (RP-1) |
 | TACTICAL | `TAC_C2`, `AIC`, `GCI`, `JTAC` | kept | MRU positions | JO 7610.14 para 8-1-1: an MRU is not an ATC facility |
 | CARRIER | `CV_MARSHAL`, `CV_PRIFLY`, `CV_APP1`, `CV_APP2` | kept | Marshal, PriFly, approach lanes 1 and 2 | CV NATOPS (Navy) |
-| RANGES | derived from `efsp-airspaces.json` | kept | range control | using/controlling agency, not ATC |
 
 **Consolidation after the rename:** `{ CD: 'GC', GC: 'LC', LC: 'AP', SFA: 'AP', PAR: 'AP' }`.
 
@@ -86,7 +85,7 @@ route). "Facilities may use designators other than those listed to accommodate l
 | **Bay** | a named container of Strips inside a Position's tab (for example `lc-airborne`). Kept (H98; revisit if a TFDM manual names it) |
 | **Rack** | an ordered stack of Strips inside a Bay. Kept (H98) |
 | **Position** | an operating position of a Facility that a controller signs on to |
-| **Facility** | the top-level container: `INCIRLIK`, `CENTER`, `RANGES`, `TACTICAL`, `CARRIER` |
+| **Facility** | the top-level container: `INCIRLIK`, `CENTER`, `TACTICAL`, `CARRIER` |
 | **Board** | the set of Strips, Bays and Racks of one Facility, replicated to clients |
 | **Block** | one numbered field of a Strip (Block 5 beacon code, Block 25 strip state) |
 | **Primary / Observer** | the controller "signed on and responsible" for a Position (JO 7210.3 para 2-2-3) versus one watching it. `requestPrimary`, `releasePrimaryTo` keep their names |

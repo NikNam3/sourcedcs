@@ -14,13 +14,13 @@ const filesIn = (dir) => fs.readdirSync(dir, { withFileTypes: true, recursive: t
   .map(e => path.join(e.parentPath, e.name));
 const rel = (f) => path.relative(ROOT, f);
 
-const GONE_FILES = ['efsp/airspace-store.js', 'efsp/airspace-schema.js', 'efsp/airspace-calendar.js', 'efsp/airspace-log-tail.js', 'efsp/airspace/containment.js',
+const GONE_FILES = ['efsp/facility-ranges.js', 'efsp/airspace-store.js', 'efsp/airspace-schema.js', 'efsp/airspace-calendar.js', 'efsp/airspace-log-tail.js', 'efsp/airspace/containment.js',
   'efsp/airspace/jurisdiction.js', 'efsp/authority/airspace.js', 'efsp/wire/families/airspace.js', 'airspace-service.js', '../config/efsp-airspaces.json',
   'flight/relations/airspace-participation.js', 'flight/facts/place/sua-status.js'];
 const GONE_CLIENT_FILES = ['airspace-draw.js', 'coords.js', 'drawing-highlight.js', 'panels/efsp/sync-cursor.js', ...['calendar', 'capabilities', 'card', 'detail-views', 'draft', 'editor',
   'geometry-editor', 'geometry-model', 'panel', 'rules', 'state', 'validate', 'views', 'view-state'].map(n => `panels/efsp/airspace-${n}.js`),
   'panels/efsp/jurisdiction-geometry.js', 'panels/efsp/jurisdiction-section.js'];
-const GONE_NAMES = /EfspAirspace|efspAirspaces|airspaceStore|AirspaceStore|airspaceParticipation|suaStatus|IN_AREA|efsp-airspace|AirspaceCalendar|AIRSPACE_SERVICE_TOKEN|SOURCEDCS_WEB_PUBLIC_URL|efsp-airspaces\.json/;
+const GONE_NAMES = /'RANGES'|ROLES\.RANGE|EfspAirspace|efspAirspaces|airspaceStore|AirspaceStore|airspaceParticipation|suaStatus|IN_AREA|efsp-airspace|AirspaceCalendar|AIRSPACE_SERVICE_TOKEN|SOURCEDCS_WEB_PUBLIC_URL|efsp-airspaces\.json/;
 const SOT_ITEMS = /bookings\.airspace|airspaces\.all|domain: '(?:bookings|airspaces)'|(?:get|send|subscribe)\('(?:bookings|airspaces)/;
 const HOT_STATE = /states\s*[:=][^\n]*'(HOT|COLD)'|state\s*[:=]\s*'(HOT|COLD)'/;
 
@@ -42,7 +42,7 @@ test('the old parts are gone and nobody has a second answer', () => {
 
 test('the check sees each of them', () => {
   const at = path.join(SERVER, 'efsp', 'x.js');
-  for (const line of ['const airspaceStore = 1;', "fact('suaStatus')", "followCollection({ domain: 'bookings', item: 'airspace' })", "const states = ['HOT', 'COLD'];", "area.state = 'HOT'"]) {
+  for (const line of ["facilityId: 'RANGES'", 'const airspaceStore = 1;', "fact('suaStatus')", "followCollection({ domain: 'bookings', item: 'airspace' })", "const states = ['HOT', 'COLD'];", "area.state = 'HOT'"]) {
     assert.equal(broken(at, line).length, 1, line);
   }
   assert.deepEqual(broken(path.join(FOLDER, 'bookings.js'), "domain: 'bookings'"), []);

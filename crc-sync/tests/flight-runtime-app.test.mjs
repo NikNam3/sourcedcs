@@ -60,10 +60,9 @@ test('the efsp-snapshot carries facilityTopology built from the new directory', 
   const app = createApp({ ...fakes(), sot: null, env: p.env });
   const { directory } = app.flight;
   const topo = app.efsp.snapshotFor().facilityTopology;
-  assert.deepStrictEqual(topo.map(e => [e.facilityId, e.derived]), [['INCIRLIK', false], ['CENTER', false], ['RANGES', true]]);
-  assert.equal(topo[2].displayOrder, null, 'a derived Facility is listed last with no display order');
+  assert.deepStrictEqual(topo.map(e => e.facilityId), directory.facilityIds());
   assert.ok(topo[0].displayOrder < topo[1].displayOrder);
-  for (const e of topo.filter(x => !x.derived)) {
+  for (const e of topo) {
     assert.deepStrictEqual(e.positions.map(x => x.positionId), directory.positionsOf(e.facilityId));
     for (const x of e.positions) {
       assert.equal(x.role, directory.roleOf(x.positionId));

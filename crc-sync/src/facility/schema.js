@@ -8,11 +8,10 @@
 // holds, before any other check, so an old copy in the state dir says what it is.
 //
 // Keys (every key required unless listed optional below):
-//  facility       the Facility id (FACILITY_ID), unique across the files; never taken from the file name (docs/adr/0172);
-//                 never a derived Facility's id (RANGES, efsp/facility-ranges.js)
+//  facility       the Facility id (FACILITY_ID), unique across the files; never taken from the file name (docs/adr/0172)
 //  displayOrder   a positive integer, unique across the files: the order of facilityIds() and the client's tabs
 //  positions      the Facility's Position ids, unique across every file (docs/adr/0132 §1)
-//  positionRoles  every Position's role, one of authority/roles.js FILE_ROLES (docs/adr/0132 §2): rules name roles
+//  positionRoles  every Position's role, one of authority/roles.js (docs/adr/0132 §2): rules name roles
 //  sections       every Position's sections, in display order (DES §6.1, H198): `outbound` | `inbound` | `transit`, or
 //                 `{ <section>: { groupBy } }` with groupBy `runwayEnd` (LC's departures by end; the only grouping Task 5
 //                 builds: DES §6.1's AP-by-SFA-frequency waits for SFA, deleted in stage 2 by 1A)
@@ -26,11 +25,10 @@
 // Optional (Q22; their status as the old facility-schema.js had it): airportSurfacePositions, frequencyOwners,
 //  positionServices, singleFrequencyApproach, modeCIntruder, planFields, planPostLeadMin, planPurgeMin (schema-kept.js).
 
-const { isFileRole, FILE_ROLES } = require('../efsp/authority/roles.js');
+const { isRole, ROLE_NAMES } = require('../efsp/authority/roles.js');
 const { checkFields, surfaceOwnersOf, runwayOwnersOf } = require('./schema-fields.js');
 const { checkTransfers, checkHalves } = require('./schema-transfers.js');
 const { REQUIRED_KEPT, OPTIONAL_KEPT, checkKept } = require('./schema-kept.js');
-const { DERIVED_FACILITY_IDS } = require('../efsp/facility-ranges.js');
 
 const OLD_FORMAT = 'old facility format (ADR 0177): rewrite the file';
 // DES §6.4 "Removed", the handoff's list, and two keys the old loader already refused (standingReleases, ADR 0174;
@@ -69,8 +67,6 @@ function checkKeys(c) {
     if (!TYPE_OK[type](c[key])) return `${key}: must be ${TYPE_NAME[type]}`;
   }
   if (!FACILITY_ID.test(c.facility)) return `facility: ${JSON.stringify(c.facility)} is not a Facility id: upper-case letters, digits and underscores, starting with a letter`;
-  // local (STATE-MODEL-PLAN-S2 Task 16): a derived Facility (RANGES) has no file; its Positions come from the airspaces.
-  if (DERIVED_FACILITY_IDS.has(c.facility)) return `facility: ${c.facility} is the derived range Facility's id (its Positions come from the airspaces): a file may not claim it`;
   if (!Number.isInteger(c.displayOrder) || c.displayOrder < 1) return `displayOrder: must be a positive integer, not ${JSON.stringify(c.displayOrder)}`;
   const p = c.positions;
   if (!p.length || p.some(x => typeof x !== 'string' || !x) || new Set(p).size !== p.length) return 'positions: must be a non-empty list of unique Position ids';
@@ -83,7 +79,7 @@ function checkRoles(c) {
   for (const positionId of c.positions) {
     if (!own(c.positionRoles, positionId)) return `positionRoles: no role for Position ${positionId}`;
     const role = c.positionRoles[positionId];
-    if (!isFileRole(role)) return `positionRoles.${positionId}: ${JSON.stringify(role)} is not a role (one of ${FILE_ROLES.join(', ')})`;
+    if (!isRole(role)) return `positionRoles.${positionId}: ${JSON.stringify(role)} is not a role (one of ${ROLE_NAMES.join(', ')})`;
   }
   return null;
 }

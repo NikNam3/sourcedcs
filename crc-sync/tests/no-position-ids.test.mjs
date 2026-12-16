@@ -5,7 +5,7 @@
 // scanned with its comments stripped (all of both since slice 7 P4; slices 2-6 scanned src/efsp and panels/efsp). A hit is:
 //   - a quoted Position id of any shipped facility file, or a quoted role name ('X', "X", `X`);
 //   - an unquoted object key `X:` with X as above (outside strings);
-//   - a quoted Facility id of a shipped file, or 'RANGES';
+//   - a quoted Facility id of a shipped file;
 //   - a quoted Bay id of a shipped file (a Bay's job is its `view`, never its id: DES-ROLES §4.3, slice 6).
 // A line carrying the marker "not a Position id" (in a comment) is skipped: a string that only looks like one says so.
 // ALLOW is the role vocabulary itself. PENDING held the sites later slices removed; it is empty since slice 6 and must
@@ -44,7 +44,7 @@ const PENDING = {
 const files = fs.readdirSync(CONFIG).filter(f => /^efsp-facility-.*\.json$/.test(f))
   .map(f => JSON.parse(fs.readFileSync(path.join(CONFIG, f), 'utf8')));
 const POSITION_IDS = [...new Set(files.flatMap(f => f.positions))];
-const FACILITY_IDS = [...new Set([...files.map(f => f.facility), 'RANGES'])];
+const FACILITY_IDS = [...new Set(files.map(f => f.facility))];
 const BAY_IDS = [...new Set(files.flatMap(f => Object.values(f.bays || {}).flat().map(b => b.bayId)))];
 const NAMES = [...new Set([...POSITION_IDS, ...ROLE_NAMES])];
 const alt = (xs) => xs.map(x => x.replace(/[$]/g, '\\$&')).join('|');
@@ -164,8 +164,8 @@ test('the scan reads its names from the shipped files and the role vocabulary', 
   // STATE-MODEL-PLAN-S2 Task 14: the shipped files are ADR 0177's (no carrier or tactical Facility, H204; no Bays: a
   // Position's `sections` name view kinds, not ids). The role vocabulary still holds every role name.
   for (const id of ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
-  assert.ok(NAMES.includes('CV_APP') && NAMES.includes('RANGE'));
-  for (const f of ['INCIRLIK', 'CENTER', 'RANGES']) assert.ok(FACILITY_IDS.includes(f), f);
+  assert.ok(NAMES.includes('CV_APP'));
+  for (const f of ['INCIRLIK', 'CENTER']) assert.ok(FACILITY_IDS.includes(f), f);
   assert.deepEqual(BAY_IDS, []);
 });
 

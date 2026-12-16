@@ -382,11 +382,9 @@
    "settleEfspAck"
   ],
   "panels/efsp/facility-topology.js": [
-   "allFacilityIds",
    "facilityIds",
    "facilityOfPosition",
    "hasTopology",
-   "isDerivedFacility",
    "mayCreate",
    "positionsOf",
    "positionsWithRole",
