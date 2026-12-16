@@ -26,7 +26,7 @@ const WORST_FIRST = Object.freeze(['NONE', 'OLD', 'OK']);
  * @param {{ definitions, bookings, theater: () => string|null, now: () => number, groundFt: (lat, lon) => number|null }} d `now` real ms
  * @returns {{ state(): 'OK'|'OLD'|'NONE', version(): string, all(): Area[], get(id): Area|null, running(id): Booking[], coming(id): Booking[],
  *   booking(id): Booking|null, isInside(id, point, band?): boolean|null, jurisdictionAt(point): object|null, inSurfaceArea(point): boolean|null,
- *   routeFixes(): object[] }} `version()` moves with the definitions and the theater; `booking()` knows those that are over too
+ *   routeFixes(): object[] }} `state()` is NONE while no theater is known; `version()` moves with the definitions and the theater; `booking()` knows those that are over too
  */
 function createAreas({ definitions, bookings, theater, now, groundFt }) {
   const here = () => definitions.of(theater());
@@ -59,7 +59,7 @@ function createAreas({ definitions, bookings, theater, now, groundFt }) {
   }
 
   return {
-    state: () => WORST_FIRST.find(s => [definitions.known(), bookings.known()].map(stateOf).includes(s)),
+    state: () => (theater() === null ? 'NONE' : WORST_FIRST.find(s => [definitions.known(), bookings.known()].map(stateOf).includes(s))),
     version: () => `${theater()}:${definitions.count()}`,
     all: () => [...here().values()],
     get,

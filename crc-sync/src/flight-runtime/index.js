@@ -70,7 +70,7 @@ function createFlightRuntime(d) {
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
     filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
-  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, clock, wallClock, log });
+  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, airspaces, clock, wallClock, log });
   planLink = createPlanLink({ store, routing: createPlanRouting(directory), sot: d.sot, codes, clock, wallClock, log });
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed });

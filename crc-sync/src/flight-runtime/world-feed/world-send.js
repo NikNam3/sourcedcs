@@ -9,9 +9,14 @@
 /** Every fact version of the flight, as one text: an end is asked again once any of them moves. */
 const factVersions = (fl) => (fl ? Object.keys(fl.facts).sort().map(n => `${n}:${fl.facts[n].version}`).join(' ') : null);
 
-/** The key of an input (its flight and kind) and the version it is judged against. */
+/** The key of an input (its flight and kind, and of a relation which one) and the version it is judged against. */
 function keyOf(world, input) {
   if (input.end) return { key: `${input.end.subjectId} end ${input.end.reason}`, version: factVersions(world.flights[input.end.subjectId]) };
+  if (input.relation) {
+    const { airspace = '', bookingId = '' } = input.args;
+    const which = input.relationId ?? `${airspace} ${bookingId}`;
+    return { key: `${input.subjectId} ${input.relation}.${input.kind} ${which}`, version: world.relations[input.relationId]?.version ?? null };
+  }
   const fact = world.flights[input.subjectId]?.facts?.[input.fact];
   return { key: `${input.subjectId} ${input.fact}.${input.kind}`, version: fact ? fact.version : null };
 }

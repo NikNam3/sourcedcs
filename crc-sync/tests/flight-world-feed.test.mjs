@@ -12,6 +12,8 @@ const { createWorldFeed, flightRecheckTicker } = require('../src/flight-runtime/
 const { STALE_MS } = require('../src/flight-runtime/world-feed/bindings.js');
 const { NO_PARTY_MS } = require('../src/flight-runtime/world-feed/clock-events.js');
 
+/** No airspace known (airspace-grants.test.mjs has some). */
+const NO_AIRSPACES = { state: () => 'NONE', all: () => [] };
 const LSO = Object.freeze({ from: 'CD', outside: 'LSO', flow: 'outbound' });
 
 /**
@@ -37,7 +39,7 @@ function feedKit({ outside = false, untowered = false } = {}) {
   const lookupsFor = (world) => fixtureLookups({ staffed: (p) => kit.staffed.has(p), routes, ...(untowered ? { towered: () => false } : {}),
     track: (id) => { const t = world.flights[id]?.bindings?.track; return t === undefined ? null : trackView.viewOf(t); } });
   const store = kit.make({ lookupsFor });
-  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, clock: { now: () => kit.t.now },
+  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, airspaces: NO_AIRSPACES, clock: { now: () => kit.t.now },
     wallClock: { now: () => kit.t.wall }, log: { warn: (m, d) => kit.logs.push(['warn', m, d]) } });
   const put = (id, over) => tracks.set(id, { id, category: 1, ...tracks.get(id), ...over });
   const fl = (callsign) => flightNamed(store, callsign);
@@ -428,7 +430,7 @@ test('a restart keeps the bindings while the track store refills; a hand binding
   const views = new Map();
   const trackView = { trackOf: (t) => { const v = { trackId: t.id, code: t.code, airborne: false, groundSpeedKt: 0, onRunway: () => null };
     views.set(t.id, v); return v; }, viewOf: (id) => views.get(id) ?? null, forget: (id) => views.delete(id) };
-  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor: () => fixtureLookups(), clock: { now: () => k.kit.t.now },
+  const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor: () => fixtureLookups(), airspaces: NO_AIRSPACES, clock: { now: () => k.kit.t.now },
     wallClock: { now: () => k.kit.t.wall }, log: { warn: () => {} } });
   assert.deepStrictEqual(store.world().flights[b].bindings, { track: 'T9', byHand: true }, 'byHand read back from the file');
   feed.tick();
