@@ -2,7 +2,8 @@
 
 // What this client sends on the flight wire, and the answers (STATE-MODEL-PLAN-S3 Task 6; crc-sync
 // src/flight-runtime/wire/messages.js names every message). Each sender answers a promise of its flight-ack,
-//   { ok: true, itemId? } | { ok: false, refusal: { code, detail?, by?, candidates?, entries?, action? } }
+//   { ok: true, itemId?, note? } | { ok: false, refusal: { code, detail?, by?, candidates?, entries?, action? } }
+// (`note`: what an entry that went through did not do, said on the strip line: a frequency change with no handoff)
 // and never rejects: a dead socket answers NOT_CONNECTED at once, a dropped one CONNECTION_LOST. Nothing is shown before
 // the server answered, and nothing is sent again by itself: the controller still has the typed text.
 //

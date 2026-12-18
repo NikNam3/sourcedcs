@@ -478,3 +478,15 @@ test('flight-suggest behind finished words: the words that go on, and those that
   const parts = w.send(ap, 'flight-suggest', { hat: 'AP', subjectId: f, text: 'L090 060 S210' }).ack.parts;
   assert.deepStrictEqual(parts.map(p => p.before), ['L090 060 ', 'L090 060 S210 ']);
 });
+
+test('an FC with no route is the frequency alone, and its ack says no handoff was made (H212)', () => {
+  const w = wireKit();
+  const cd = w.session('alice', ['CD']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER12', ...IFR });
+  const along = w.ok(cd, 'flight-entry', w.entry('CD', w.flightNamed('VIPER11').id, 'FC GC'));
+  assert.equal(along.ack.note, undefined, 'along a route it is the offer');
+  const alone = w.ok(cd, 'flight-entry', w.entry('CD', w.flightNamed('VIPER12').id, 'FC AP'));
+  assert.equal(alone.ack.note, 'frequency only, no handoff to AP');
+  assert.equal(w.flightNamed('VIPER12').facts.frequency.values.position, 'AP');
+});

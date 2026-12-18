@@ -19,7 +19,8 @@ const _granting = new Set(); // request ids
 /** `VIPER11 TO 05: not released` on the panel's line, of several actions the one refused, or the line cleared. */
 export function showOutcome(subjectId, what, ack) {
   const name = flightRecord(subjectId)?.callsign ?? endName(subjectId);
-  sayOnStripLine(ack.ok ? '' : `${[name, ack.refusal.action ?? what].filter(Boolean).join(' ')}: ${refusalWords(ack.refusal)}`);
+  if (ack.ok) sayOnStripLine(ack.note ? `${[name, what].filter(Boolean).join(' ')}: ${ack.note}` : '');
+  else sayOnStripLine(`${[name, ack.refusal.action ?? what].filter(Boolean).join(' ')}: ${refusalWords(ack.refusal)}`);
   return ack;
 }
 

@@ -264,3 +264,13 @@ test('the menu sends the flight on: the next Position is its first entry, and no
   await p.menu();
   assert.ok(!p.popupButtons().some(t => /GC/.test(t)), 'it is on its way: not offered a second time');
 });
+
+test('an entry that went through with a note says it on the strip line: a frequency change with no handoff', async () => {
+  const p = await ready(['CD']);
+  const { enter } = await p.g.import('panels/flight/strip-actions.js');
+  const ack = await enter('CD', p.id, 'FC AP');
+  assert.equal(ack.ok, true);
+  assert.equal(p.line.textContent, 'VIPER11 FC AP: frequency only, no handoff to AP');
+  assert.equal((await enter('CD', p.id, '120')).ok, true);
+  assert.equal(p.line.textContent, '', 'an entry with nothing to say clears it');
+});

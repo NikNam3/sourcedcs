@@ -4,7 +4,8 @@
 // server -> client flight frame is built here.
 //   flight-ack       { version, type, clientMutationId, ok, refusal?: { code, detail?, by?, candidates?, heldBy?,
 //                    entries? },
-//                    itemId? }   to the sender alone. The refusal is copied key by key, never spread: a refusal's
+//                    itemId?, note? }   to the sender alone (`note`: what an entry that went through did not do,
+//                    entry-notes.js). The refusal is copied key by key, never spread: a refusal's
 //                    `heldBy` (CALLSIGN_IN_USE, CODE_IN_USE: the other flight) is not the ack's subject (mid review)
 //   flight-snapshot  { version, type, flightSeq, flightEpoch, missionId, hats, records, relations, requests, places,
 //                    views, sections, options, items }   what one session's hats see (session-view.js)
@@ -42,12 +43,12 @@ function refusalOf(r) {
 
 /**
  * @param {string|null} clientMutationId
- * @param {{ ok: true, itemId?: string } | { ok: false, refusal: object }} outcome
+ * @param {{ ok: true, itemId?: string, note?: string } | { ok: false, refusal: object }} outcome
  */
 function ackFrame(clientMutationId, outcome) {
   const head = { version: VERSION, type: ACK, clientMutationId, ok: outcome.ok };
   if (!outcome.ok) return { ...head, refusal: refusalOf(outcome.refusal) };
-  return outcome.itemId ? { ...head, itemId: outcome.itemId } : head;
+  return { ...head, ...(outcome.itemId ? { itemId: outcome.itemId } : {}), ...(outcome.note ? { note: outcome.note } : {}) };
 }
 
 /** @param {{ seq, epoch, missionId }} sync @param {object} body session-view.js snapshotBody */

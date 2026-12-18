@@ -8,7 +8,8 @@
 //                  (UN, SB), one action or several, all or none. `basedOn` has the versions the controller read; what the
 //                  text writes is checked against them (DES §5.1 versions). An action another hat of the session may make
 //                  is made as that one. `subjectId` may name a place (Q9: HFR, X HFR, CLSD, …). A CHOOSE comes back with
-//                  `entries`: whole lines that answer it (STATE-MODEL-PLAN-S3 Task 3).
+//                  `entries`: whole lines that answer it (STATE-MODEL-PLAN-S3 Task 3). An entry that went through may carry a
+//                  `note` of what it did not do (entry-notes.js: a frequency change with no handoff, H212).
 //   flight-answer  the request's button: { answer, requestId, args } (DES §5.4; requests.js ANSWERS)
 //   flight-undo    store.undo (S7)
 //   flight-create  Q13: `airborne` required, a client's planRef stripped (messages.js); the plan link's adopt gives the
@@ -30,6 +31,7 @@ const { recordOf } = require('../../flight/engine/world.js');
 const { refuse, isRefusal } = require('../../flight/refusal.js');
 const { VIEW_MARKS } = require('./messages.js');
 const { hatsSeeing } = require('./session-view.js');
+const { noteOf } = require('./entry-notes.js');
 
 const refused = (refusal) => ({ ok: false, refusal });
 const outcomeOf = (out) => (out.ok ? { ok: true, itemId: out.item.id } : refused(out.refusal));
@@ -47,7 +49,8 @@ function entry(env, m, hats) {
   const ctx = ctxOf(env);
   if (!recordOf(ctx.world, m.subjectId)) return refused(refuse('UNKNOWN_SUBJECT', { detail: m.subjectId }));
   const out = env.store.enter({ hat: m.hat, sessionHats: hats, subjectId: m.subjectId, text: m.text, basedOn: m.basedOn, anyHat: true });
-  if (out.ok || out.refusal.refusal !== 'CHOOSE') return outcomeOf(out);
+  if (out.ok) { const note = noteOf(env.store.world(), out.item); return { ...outcomeOf(out), ...(note ? { note } : {}) }; }
+  if (out.refusal.refusal !== 'CHOOSE') return outcomeOf(out);
   const { before, rest, ...choose } = out.refusal;
   const whole = (text) => (before ? `${before} ${text}` : text);
   const tries = (text) => dryRun(ctx.world, m.subjectId, m.hat, hats, whole(text), ctx, { anyHat: true });
