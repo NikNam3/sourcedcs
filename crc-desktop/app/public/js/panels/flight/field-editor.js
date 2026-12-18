@@ -51,7 +51,7 @@ export function openFieldEditor({ id, hat }, fact, anchor) {
 
   async function send(text) {
     const ack = await sendTyped(hat, id, text, seen);
-    if (ack.ok) { closePopup(); return; }
+    if (ack.ok) { closePopup(own); return; }
     const { action } = ack.refusal;
     said.textContent = `${action ? `${action}: ` : ''}${refusalWords(ack.refusal)}`;
     if (isStale(ack)) seen = versionsNow(id); // the controller was told: Enter again is based on the new value
@@ -82,7 +82,7 @@ export function openFieldEditor({ id, hat }, fact, anchor) {
   const field = textField(isRoute(fact) ? 'textarea' : 'input', isRoute(fact) ? 'Route' : 'Entry', route, commit);
   field.addEventListener('input', typed);
   draw();
-  openPopup(anchor, [field, said, chipBox], { onClose: focusCommandLine, stays: () => sectionAt(id, hat) !== null, redraw: draw });
+  const own = openPopup(anchor, [field, said, chipBox], { onClose: focusCommandLine, stays: () => sectionAt(id, hat) !== null, redraw: draw });
   field.focus();
   field.select();
 }

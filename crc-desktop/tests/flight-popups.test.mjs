@@ -45,6 +45,20 @@ test('a commit closes it; a refusal stays in it with the text', async () => {
   assert.equal(p.facts().vertical.values.alt, 120);
 });
 
+test('an answer that comes late closes only the popup it was sent from', async () => {
+  const p = await ready(['CD'], { answering: false });
+  await p.edit('vertical');
+  await p.submit('120');
+  const late = p.sentOf('flight-entry').at(-1);
+  await p.edit('clearance');
+  const open = p.popup();
+  assert.ok(open);
+  p.answer(late);
+  await tick();
+  assert.equal(p.popup(), open, 'the clearance popup stays');
+  assert.equal(p.facts().vertical.values.alt, 120);
+});
+
 test('a stale entry is refused once: Enter again, after the new value was read, enters it', async () => {
   const p = await ready(['CD']);
   await p.edit('vertical');

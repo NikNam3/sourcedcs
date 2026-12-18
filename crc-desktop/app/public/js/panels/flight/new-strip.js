@@ -54,7 +54,7 @@ export function openNewStrip(anchor) {
     if (hat === null) { said.textContent = 'which Position?'; return; }
     const ack = await sendCreate(hat, { callsign, rules, airborne, ...(type ? { aircraft: { type } } : {}) });
     if (!ack.ok) { said.textContent = refusalWords(ack.refusal); return; }
-    closePopup();
+    closePopup(own);
     _awaited = { callsign, hat };
     selectAwaited();
   }
@@ -71,6 +71,6 @@ export function openNewStrip(anchor) {
   const go = element('button', 'strips-primary', 'Add');
   go.addEventListener('click', commit);
   drawChoices();
-  openPopup(anchor, [field, choices, go, said], { onClose: focusCommandLine });
+  const own = openPopup(anchor, [field, choices, go, said], { onClose: focusCommandLine });
   field.focus();
 }
