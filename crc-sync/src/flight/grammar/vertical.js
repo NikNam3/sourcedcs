@@ -9,6 +9,8 @@
 //   E 350 [@<FIX>|@<hhmm>|<n>M]   expect (local; <n>M = n minutes after departure, 4-3-2 e 3). Before departure it needs a time or a
 //                                 fix (4-3-2 e, 14 CFR 91.185): with none typed it is ten minutes after it, the order's example (H301)
 //   X E                 nothing is expected any more (local)
+//   60                  refused, naming the three digits it takes (`060`): STARS and ERAM take an altitude as three digits,
+//                       and a shorter number is a runway's (`ILS 05`), so it is never read as an altitude
 // An @ word is resolved here (time.js atWord).
 
 const { refuse, isRefusal } = require('../refusal.js');
@@ -51,6 +53,12 @@ function altitude(words, ctx) {
   return at.atFix ? { kind: 'restrict', args: { fix: at.atFix, alt, mode: MODE[mode] } } : refuse('BAD_ARGS', { detail: `${words[1]} is not a fix` });
 }
 
+/** One or two digits: not an altitude, but the refusal names the one it would be. */
+function shortAlt(words) {
+  const [, digits, mode] = /^(\d{1,2})([AB]?)$/.exec(words[0]);
+  return refuse('BAD_ARGS', { detail: `altitude in three digits: ${digits.padStart(3, '0')}${mode}` });
+}
+
 function expect(words, ctx) {
   const alt = altAt(words, 1);
   if (isRefusal(alt)) return alt;
@@ -75,6 +83,7 @@ function expect(words, ctx) {
 
 module.exports = grammarOf('vertical', {
   '^\\d{3}[AB]?$': altitude,
+  '^\\d{1,2}[AB]?$': shortAlt,
   '^\\d{3}B\\d{3}$': block,
   '^CRZ$': withAlt('cruise', { needed: true }),
   '^SID$': withAlt('climbVia', { needed: false }),

@@ -177,6 +177,8 @@ test('vertical grammar', (t) => grammarTable(t, verticalGrammar, [
   ['local', '120b @tarsu', { kind: 'restrict', args: { fix: 'TARSU', alt: 120, mode: 'AT_OR_BELOW' } }],
   ['local', '080 @KEMER', { kind: 'restrict', args: { fix: 'KEMER', alt: 80, mode: 'AT' } }],
   ['local', '120A', 'BAD_ARGS'],
+  ['local (STARS and ERAM take three digits; a shorter number is a runway)', '60', 'BAD_ARGS'],
+  ['local', '6A', 'BAD_ARGS'],
   ['local', '120 @NOWHERE', 'UNKNOWN_FIX'],
   ['local (a fix is crossed, not a time)', '120 @1230', 'BAD_ARGS'],
   ['local', '120 @TARSU X', 'BAD_ARGS'],
@@ -208,3 +210,8 @@ test('speed grammar', (t) => grammarTable(t, speedGrammar, [
   ['5-7-2', 'S250 TARSU', 'BAD_ARGS'],
   ['local', 'X S NOW', 'BAD_ARGS'],
 ]));
+
+test('a one- or two-digit altitude is refused with the three digits it takes', () => {
+  assert.deepEqual(verticalGrammar.parse(['60'], IFR), { refusal: 'BAD_ARGS', detail: 'altitude in three digits: 060' });
+  assert.deepEqual(verticalGrammar.parse(['6A'], IFR), { refusal: 'BAD_ARGS', detail: 'altitude in three digits: 006A' });
+});

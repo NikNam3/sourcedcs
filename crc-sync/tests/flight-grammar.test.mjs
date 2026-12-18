@@ -80,7 +80,9 @@ test('X takes the word it cancels; alone, or before a word nothing cancels, it i
 });
 
 test('a runway never clears anyone without its verb', () => {
-  for (const w of ['05', 'LTAG/05', '23']) assert.equal(parseEntry(w, ctxOf()).refusal, 'UNKNOWN_TOKEN', w);
+  assert.equal(parseEntry('LTAG/05', ctxOf()).refusal, 'UNKNOWN_TOKEN');
+  // A bare number is no runway either: the vertical grammar names the three digits an altitude takes.
+  for (const w of ['05', '23']) assert.deepStrictEqual(parseEntry(w, ctxOf()), { refusal: 'BAD_ARGS', detail: `altitude in three digits: 0${w}` }, w);
 });
 
 test('a place takes the words of places, a flight those of flights: HFR is both', () => {
@@ -151,7 +153,7 @@ const UNIQUENESS = {
   speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^X S$': ['X S'] },
   surface: { '^T$': ['T'], '^HS$': ['HS'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
     '^(LD|TG|SG|LA|OPT)$': ['LD', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
-  vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
+  vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{1,2}[AB]?$': ['60', '5', '60A'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
     '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'] },
   vfrService: { '^FF$': ['FF'], '^X FF$': ['X FF'], '^ROS$': ['ROS'], '^X ROS$': ['X ROS'] },
 };
