@@ -9,6 +9,7 @@ import { storeKit, create, entry, ok, flightNamed, GRACE_MS } from './helpers/fl
 import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
+const { undoneSince } = require('../src/flight-runtime/store/undo-pick.js');
 const { ROLES } = require('../src/efsp/authority/roles.js');
 const { numberOf } = require('../src/flight-runtime/store/ids.js');
 
@@ -100,6 +101,32 @@ test('undo picks the hat\'s last own item on the subject (S7; DES §7; questions
   assert.equal(store.undo('LC', hats, f).refusal.refusal, 'UNKNOWN_POSITION');
   // GC's own newest item is its taxi
   assert.equal(store.undo('GC', hats, f).refusal.refusal, 'UNDO_SUPERSEDED');
+});
+
+test('two undos in a row over one fact: the second undoes the earlier entry; a later real entry still supersedes (H95, H226)', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  const made = ok(store, create('CD', 'VIPER11'));
+  const f = made.cause.subjectId;
+  const vertical = () => store.world().flights[f].facts.vertical;
+  const start = vertical();
+  ok(store, entry(store, 'CD', f, 'vertical', 'maintain', { alt: 100 }));
+  ok(store, entry(store, 'CD', f, 'vertical', 'maintain', { alt: 120 }));
+  assert.equal(store.undo('CD', ['CD'], f).ok, true);
+  assert.equal(vertical().values.alt, 100);
+  const before = vertical().version;
+  const second = store.undo('CD', ['CD'], f);
+  assert.equal(second.ok, true, JSON.stringify(second));
+  assert.deepStrictEqual({ state: vertical().state, values: vertical().values }, { state: start.state, values: start.values });
+  assert.equal(vertical().version, before + 1, 'versions only grow (H226)');
+  // only undos and undone items count as nothing since: a real later item on the same fact does not (H95)
+  const items = store.items();
+  const alt100 = items.find(it => it.changes.some(c => c.to?.values?.alt === 100));
+  assert.equal(undoneSince(items, alt100), true);
+  const real = { id: 'h999999', cause: { subjectId: f }, source: 'world', changes: [{ ref: alt100.changes[0].ref }] };
+  assert.equal(undoneSince([...items, real], alt100), false);
+  const elsewhere = { ...real, changes: [{ ref: { type: 'fact', subjectId: f, fact: 'lateral' } }] };
+  assert.equal(undoneSince([...items, elsewhere], alt100), true);
 });
 
 test('bind and view write no item (S5; questions.md Q27)', () => {

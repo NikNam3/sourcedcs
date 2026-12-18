@@ -25,6 +25,9 @@
 // to what undo wrote.
 // Versions only grow (ruling M16): a fact or relation comes back with its `from` state and values at the current
 // version + 1, so a version number always names one content and an entry based on the undone version is STALE_FACT.
+// Undos in a row (`onlyUndoneSince`): when every item since this one that changed what it changed was an undo or was
+// undone (undo-pick.js undoneSince), the content is as the item left it at a higher version; then the versions are
+// not compared, only the content (H226 kept: the undo still writes the current version + 1).
 // An open request the undo brings back is re-based on the new version of the fact or relation it restored, since that
 // version holds the content the request was based on.
 // Then steps 7 and 8 run on what undo wrote (settle.js, as recheck does): a trigger the restored facts meet moves
@@ -44,17 +47,20 @@ const VERSIONED = ['fact', 'relation'];
 /** The plan states the outbox sends the SOT (plans/status-outbox.js; DES §5.2 plan, §5.9). */
 const SENT_PLAN = Object.freeze(['ACTIVE', 'CLOSED', 'CANCELLED', 'PURGED']);
 
-/** What undo writes for change `c` (M16: a fact or relation at a new version). */
-const restored = (c) => (c.from !== null && VERSIONED.includes(c.ref.type) ? { ...c.from, version: c.to.version + 1 } : c.from);
+/** What undo writes for change `c` (M16: a fact or relation at a new version, above the one it has now). */
+const restored = (c, now) => (c.from !== null && VERSIONED.includes(c.ref.type) ? { ...c.from, version: (now?.version ?? c.to.version) + 1 } : c.from);
 
 /** The key of what a request is based on. */
 const basisOf = (req) => (req.relation ? keyOf({ type: 'relation', id: req.relation.id }) : keyOf({ type: 'fact', subjectId: req.subjectId, fact: req.fact }));
 
 const name = (ref) => [ref.type, ref.subjectId ?? ref.id, ref.fact].filter(Boolean).join(' ');
 
-/** What undo compares of a change's value: a record without its bindings (S5, Q14), anything else whole. */
-const comparable = (ref, value) => {
-  if (ref.type !== 'record' || value === null || value === undefined) return value;
+/** What undo compares of a change's value: a record without its bindings (S5, Q14), anything else whole; a fact or relation
+ *  without its version when only undos came between (`versionFree`). */
+const comparable = (ref, value, versionFree = false) => {
+  if (value === null || value === undefined) return value;
+  if (versionFree && VERSIONED.includes(ref.type)) { const { version, ...rest } = value; return rest; }
+  if (ref.type !== 'record') return value;
   const { bindings, ...rest } = value;
   return rest;
 };
@@ -139,20 +145,24 @@ function laterChange(world, item) {
  * @param {object} item a history item apply() answered
  * @param {string} hat the Position asking
  * @param {object} ctx the engine's ctx (lookups for the triggers, now, nextId)
- * @param {{ effectsOf?: Function }} deps replaces `effectsOf` (the tests' throwaway rows), as in apply
+ * @param {{ effectsOf?: Function, onlyUndoneSince?: boolean }} deps `effectsOf` replaces the shipped rows (the tests'
+ *   throwaway rows), as in apply; `onlyUndoneSince` true when every later item on what this one changed was an undo or
+ *   was undone (see the head)
  * @returns {{ world, item } | { refusal }}
  */
 function undo(world, item, hat, ctx, deps = {}) {
   if (!item || item.source !== 'controller' || typeof hat !== 'string' || item.hat !== hat) {
     return refuse('NOT_UNDOABLE', { detail: item && item.source !== 'controller' ? `a ${item.source} item` : `not ${hat}'s` });
   }
-  const moved = item.changes.find(c => !sameValues(comparable(c.ref, readRef(world, c.ref)), comparable(c.ref, c.to)));
+  const free = deps.onlyUndoneSince === true;
+  const moved = item.changes.find(c => !sameValues(comparable(c.ref, readRef(world, c.ref), free), comparable(c.ref, c.to, free)));
   if (moved) return refuse('UNDO_SUPERSEDED', { detail: `${name(moved.ref)} changed since ${item.id}` });
   const sent = planSent(item);
   if (sent) return refuse('UNDO_SUPERSEDED', { detail: sent });
   const later = laterChange(world, item) ?? callsignTaken(world, item);
   if (later) return refuse('UNDO_SUPERSEDED', { detail: `${later} (since ${item.id})` });
-  const written = item.changes.map(c => ({ ...c, value: restored(c) }));
+  const now = (c) => (VERSIONED.includes(c.ref.type) ? readRef(world, c.ref) : c.to);
+  const written = item.changes.map(c => ({ ...c, to: now(c), value: restored(c, now(c)) }));
   let next = world;
   for (const c of [...written].reverse()) next = writeRef(next, c.ref, c.value);
   const code = codeTaken(world, next, item, ctx);

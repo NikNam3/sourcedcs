@@ -15,6 +15,8 @@
  * @param {(item) => boolean} counts retention.js undoCounts for the subject
  * @returns {object|null} the item to undo, or null when nothing is left (NOT_UNDOABLE)
  */
+const { keyOf: keyOfRef } = require('../../flight/engine/world.js');
+
 function pickUndo(items, hat, subjectId, counts) {
   const undone = new Set();
   for (let i = items.length - 1; i >= 0; i--) {
@@ -26,4 +28,20 @@ function pickUndo(items, hat, subjectId, counts) {
   return null;
 }
 
-module.exports = { pickUndo };
+/**
+ * Whether every item after `item` that changed something `item` changed was an undo or was undone (undo.js
+ * `onlyUndoneSince`): then the content is as `item` left it, at a higher version, and a second undo in a row may go on.
+ * @param {object[]} items the store's items, oldest first
+ * @param {object} item one of them
+ * @returns {boolean}
+ */
+function undoneSince(items, item) {
+  const at = items.indexOf(item);
+  if (at < 0) return false;
+  const keys = new Set(item.changes.map(c => keyOfRef(c.ref)));
+  const later = items.slice(at + 1);
+  const undone = new Set(later.filter(it => it.cause.undo !== undefined).map(it => it.cause.undo));
+  return later.every(it => it.cause.undo !== undefined || undone.has(it.id) || !it.changes.some(c => keys.has(keyOfRef(c.ref))));
+}
+
+module.exports = { pickUndo, undoneSince };

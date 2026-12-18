@@ -45,7 +45,7 @@ const { createHistoryLog } = require('./history-log.js');
 const { createIds } = require('./ids.js');
 const { initialPlaces } = require('./places.js');
 const { marksProblem, dismissProblem, withMarks, undismissNewParties, pruneViews } = require('./views.js');
-const { pickUndo } = require('./undo-pick.js');
+const { pickUndo, undoneSince } = require('./undo-pick.js');
 const { subjectsOf, retain, undoCounts } = require('./retention.js');
 const { indexBySubject } = require('./item-index.js');
 const { graceOver, createReverter } = require('./release-revert.js');
@@ -188,7 +188,7 @@ function createFlightStore(deps) {
     if (bad) return { ok: false, refusal: bad };
     const item = pickUndo(s.items, hat, subjectId, undoCounts(s.items, s.world, s.floors, subjectId));
     if (!item) return { ok: false, refusal: refuse('NOT_UNDOABLE', { detail: `nothing of ${hat} on ${subjectId} is left to undo` }) };
-    return answer(engineUndo(s.world, item, hat, ctx));
+    return answer(engineUndo(s.world, item, hat, ctx, { onlyUndoneSince: undoneSince(s.items, item) }));
   }
 
   function recheck(subjectIds) {
