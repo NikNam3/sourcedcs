@@ -94,7 +94,7 @@ function codeProblem(code, ctx) {
 }
 
 function clear(fact, args, ctx) {
-  const bad = checkArgs(args, { optional: ['asFiled', 'route', 'limit', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt', 'voidAt'] })
+  const bad = checkArgs(args, { optional: ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt', 'voidAt'] })
     ?? notFrom(fact, ['NONE', 'CLEARED'], 'clear');
   if (bad) return bad;
   const asFiled = args.asFiled === true;
@@ -102,11 +102,12 @@ function clear(fact, args, ctx) {
   if (asFiled === (args.route !== undefined)) return refuse('BAD_ARGS', { detail: 'a clearance is as filed or names a route, one of them' });
   const problem = (args.route !== undefined ? A.routeProblem(args.route, ctx.lookups) : null)
     ?? (args.limit !== undefined ? A.limitProblem(args.limit, ctx.lookups) : null)
+    ?? (args.destination !== undefined ? A.destinationProblem(args.destination) : null)
     ?? A.detailProblem(args) ?? codeProblem(args.code, ctx) ?? A.timesProblem(args.releaseAt, args.voidAt, ctx.now) ?? releaseProblem(args, ctx);
   if (problem) return problem;
   const rel = args.release === 'HFR' ? 'HFR' : (args.release === 'REL' || args.releaseAt !== undefined ? 'REL' : null);
   const state = rel === 'HFR' ? 'HOLD_FOR_RELEASE' : (rel === 'REL' ? 'RELEASED' : 'CLEARED');
-  return { state, values: { ...EMPTY, destination: fact.values.destination, asFiled, route: args.route ?? null,
+  return { state, values: { ...EMPTY, destination: args.destination ?? fact.values.destination, asFiled, route: args.route ?? null,
     limit: args.limit ?? null, depFreq: args.depFreq ?? null, code: args.code ?? null, expectAlt: args.expectAlt ?? null,
     release: rel, releaseAt: args.releaseAt ?? null, voidAt: args.voidAt ?? null } };
 }

@@ -5,7 +5,10 @@
 //   C VIA <route…> [REL [@hhmm]|HFR] [VOID hhmm]   cleared via a route (local); DCT and the route's own aerodromes are
 //                                                  left out (route-words.js)
 //   C <ICAO> / C <FIX>                             clearance limit: an airport (also the destination) or a fix (TBL
-//                                                  2-3-11 A, F); a name the map knows as a fix is the fix
+//                                                  2-3-11 A, F); a name the map knows as a fix is the fix. On a flight
+//                                                  with no clearance yet it is the clearance itself, as filed to that limit
+//   C <LIMIT> [VIA <route…>] [REL …|HFR] [VOID hhmm]  cleared to a limit, via a route or as filed (4-2-1 a, b: "cleared
+//                                                  to (limit) via (route)"), in one entry
 //   REL [@hhmm] [VOID hhmm]                        the release owner's release, earliest time, void time (4-3-4 a, c, f)
 //   VOID hhmm                                      a release with a void time (local)
 //   HFR <n>M                                       release held, expected delay in minutes (local; 4-3-4 b 2)
@@ -17,6 +20,7 @@ const { hhmmToMs, hhmmAfter } = require('./time.js');
 const { grammarOf, noMoreThan } = require('./words.js');
 const { typedRoute } = require('./route-words.js');
 const { isIcao } = require('../facts/clearance-args.js');
+const { subjectFact } = require('../read-subject.js');
 
 const bad = (detail) => refuse('BAD_ARGS', { detail });
 
@@ -57,18 +61,25 @@ function releaseWords(words, ctx) {
 
 const RELEASE_HEADS = ['REL', 'HFR', 'VOID'];
 
-/** C … : as filed, via a route, or to a limit. */
+/** C … : as filed, via a route, or to a limit, the limit with a route or as filed too. */
 function cleared(words, ctx) {
   const [, first] = words;
-  if (first !== undefined && first !== 'VIA' && !RELEASE_HEADS.includes(first)) return noMoreThan(words, 2) ?? limit(first, ctx);
-  const start = first === 'VIA' ? 2 : 1;
+  const named = first !== undefined && first !== 'VIA' && !RELEASE_HEADS.includes(first);
+  const to = named ? limit(first, ctx) : null;
+  if (isRefusal(to)) return to;
+  // C <LIMIT> alone amends the limit of a clearance that stands; with none yet it is the clearance (4-2-1 a).
+  if (named && words.length === 2 && subjectFact(ctx, 'clearance')?.state !== 'NONE') return to;
+  const from = named ? 2 : 1;
+  const via = words[from] === 'VIA';
+  const start = via ? from + 1 : from;
   const tail = words.findIndex((w, i) => i >= start && RELEASE_HEADS.includes(w));
   const end = tail < 0 ? words.length : tail;
+  if (!via && end > start) return noMoreThan(words, start);
   const release = releaseWords(words.slice(end), ctx);
   if (isRefusal(release)) return release;
   const { at, ...rest } = release;
-  const args = { ...rest, ...(at === undefined ? {} : { releaseAt: at }) };
-  if (start === 1) return { kind: 'clear', args: { asFiled: true, ...args } };
+  const args = { ...(to ? to.args : {}), ...rest, ...(at === undefined ? {} : { releaseAt: at }) };
+  if (!via) return { kind: 'clear', args: { asFiled: true, ...args } };
   const route = typedRoute(words.slice(start, end), ctx);
   return isRefusal(route) ? route : { kind: 'clear', args: { route, ...args } };
 }

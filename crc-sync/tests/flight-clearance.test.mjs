@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { factTable } from './helpers/flight-kit.mjs';
 import { fixtureLookups } from './helpers/flight-lookups.mjs';
-import { grammarTable } from './helpers/flight-grammar-table.mjs';
+import { grammarTable, withFlight } from './helpers/flight-grammar-table.mjs';
 
 const require = createRequire(import.meta.url);
 const clearance = require('../src/flight/facts/clearance.js');
@@ -59,6 +59,9 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
       TOWERED],
     ['4-2-1 (an amended clearance replaces the old one)', ['CLEARED', v({ route: ['TARSU'], code: '4621' })], 'clear',
       { asFiled: true }, ['CLEARED', { asFiled: true, route: null, code: null }], TOWERED],
+    ['4-2-1 a, b (cleared to an airport via a route: it is the destination)', ['NONE', NONE], 'clear',
+      { route: ['TARSU'], limit: 'LTAC', destination: 'LTAC' }, ['CLEARED', { route: ['TARSU'], limit: 'LTAC', destination: 'LTAC' }], TOWERED],
+    ['TBL 2-3-11 A', ['NONE', NONE], 'clear', { asFiled: true, destination: 'TARSU' }, 'BAD_ARGS', TOWERED],
     ['4-2-1 (no route and not as filed is no clearance)', ['NONE', NONE], 'clear', { limit: 'LTAC' }, 'BAD_ARGS', TOWERED],
     ['4-2-1', ['NONE', NONE], 'clear', { asFiled: true, route: ['TARSU'] }, 'BAD_ARGS', TOWERED],
     ['4-2-1', ['NONE', NONE], 'clear', { route: ['NOWHERE'] }, 'UNKNOWN_FIX', TOWERED],
@@ -215,7 +218,16 @@ test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
     ['local', 'C VIA', 'BAD_ARGS'],
     ['local', 'C VIA REL', 'BAD_ARGS'],
     ['TBL 2-3-11 F', 'C TARSU', { kind: 'limit', args: { limit: 'TARSU' } }],
-    ['TBL 2-3-11 F; 4-3-4', 'C TARSU REL', 'BAD_ARGS'],
+    ['TBL 2-3-11 F; 4-3-4 (to a limit as filed, released)', 'C TARSU REL', { kind: 'clear', args: { asFiled: true, limit: 'TARSU', release: 'REL' } }],
+    ['4-2-1 a, b ("cleared to (limit) via (route)")', 'C LTAC VIA TARSU KEMER',
+      { kind: 'clear', args: { route: ['TARSU', 'KEMER'], limit: 'LTAC', destination: 'LTAC' } }],
+    ['4-2-1 a, b; 4-3-4 b', 'C KEMER VIA TARSU HFR', { kind: 'clear', args: { route: ['TARSU'], limit: 'KEMER', release: 'HFR' } }],
+    ['4-2-1 a (no clearance yet: the limit is the clearance, as filed)', 'C LTAC',
+      { kind: 'clear', args: { asFiled: true, limit: 'LTAC', destination: 'LTAC' } }, withFlight({ clearance: { state: 'NONE' } })],
+    ['TBL 2-3-11 A (a clearance stands: the limit is amended)', 'C LTAC',
+      { kind: 'limit', args: { limit: 'LTAC', destination: 'LTAC' } }, withFlight({ clearance: { state: 'CLEARED' } })],
+    ['local', 'C TARSU KEMER', 'BAD_ARGS'],
+    ['local', 'C LTAC VIA', 'BAD_ARGS'],
     ['TBL 2-3-11 F (a four-letter fix the map knows is the fix)', 'C DANI', { kind: 'limit', args: { limit: 'DANI' } }, { lookups: fixtureLookups({ fixes: ['DANI'] }) }],
     ['TBL 2-3-11', 'C VOID 1210 REL', 'BAD_ARGS'],
     ['TBL 2-3-11; ADR 0079', 'C REL VOID 2460', 'BAD_ARGS'],
