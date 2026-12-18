@@ -17,6 +17,7 @@
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { subjectFact } = require('../read-subject.js');
+const { GROUND } = require('./surface-values.js');
 const { trimTo, routeRefusal } = require('./lateral-route.js');
 const { holdOf, approachOf, storedProblem } = require('./lateral-args.js');
 const { keysProblem, sameValues } = require('./values-check.js');
@@ -105,6 +106,8 @@ function hold(fact, args, ctx) {
 }
 
 function approach(fact, args, ctx) {
+  // An approach is cleared to an aircraft in flight (4-8-1): on the ground it is said to nobody yet.
+  if (GROUND.includes(subjectFact(ctx, 'surface')?.state)) return refuse('BAD_TRANSITION', { detail: 'on the ground: an approach is cleared in flight (4-8-1)' });
   const value = approachOf(args, ctx.lookups);
   return value.refusal ? value : next(fact, 'APPROACH_CLEARED', { approach: value, instruction: { kind: 'approach', ...args } });
 }
