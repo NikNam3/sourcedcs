@@ -191,3 +191,22 @@ test('ENT: a hot block for its own Positions, Class B for a VFR flight\'s contro
   const { world: after } = foldLine(world('CTR', 'IFR'), { hat: 'CTR', sessionHats: ['CTR'], subjectId: 'f1', text: 'ENT MOAE', basedOn: null, anyHat: false }, engineCtx(lookups)).steps.at(-1);
   assert.deepEqual(entryWords(ask(after, 'CTR', { lookups: airspaces([LOW]) })), ['ENT W-12', 'X ENT MOAE']);
 });
+
+test('the words that name another flight are offered with the nearest callsigns too, nearest first', () => {
+  const w = engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] }, f2: { ...held('AP'), surface: ['AIRBORNE'] },
+    f3: { ...held('AP'), surface: ['AIRBORNE'] } });
+  const at = { f1: { lat: 37, lon: 35.4 }, f2: { lat: 37.5, lon: 35.4 }, f3: { lat: 37.1, lon: 35.4 } };
+  const track = (id) => (at[id] ? { ...TRACKED.track(), ...at[id] } : null);
+  const words = ask(w, 'AP', { lookups: { track } });
+  const t = texts(words);
+  const [near, far] = [w.flights.f3.callsign, w.flights.f2.callsign];
+  for (const verb of ['MARSA', 'FLW', 'FORM']) { // VS here: the dry run refuses it (no visual conditions known), whole or open
+    assert.ok(t.includes(`${verb} ${near}`) && t.includes(`${verb} ${far}`), `${verb} in ${t.join(', ')}`);
+    assert.ok(t.indexOf(`${verb} ${near}`) < t.indexOf(`${verb} ${far}`), 'nearest first');
+    assert.ok(t.includes(`${verb} `), 'the open word stays, for any other callsign');
+  }
+  assert.ok(!t.some(x => x.endsWith(` ${w.flights.f1.callsign}`)), 'never itself');
+  allTaken(w, 'AP', words, { lookups: { track } });
+  // no track of its own: nothing near
+  assert.ok(!texts(ask(w, 'AP')).includes(`MARSA ${near}`));
+});

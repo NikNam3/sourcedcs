@@ -21,6 +21,8 @@ const LEGS = require('../facts/pattern-legs.js');
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
 const APPROACHES = ['ILS', 'TAC', 'VA', 'PA', 'SA', 'CT'];
 const PLACE_WORDS = { runwayEnd: ['HFR', 'X HFR'], runway: ['OPEN', 'CLSD', 'WORKS', 'INSP'] };
+/** How many of the nearest other flights the words that name a flight (VS, MARSA, FLW, FORM) offer whole. */
+const NEARBY = 3;
 const DAY_MIN = 24 * 60;
 
 const closed = (...texts) => texts.map(text => ({ text }));
@@ -30,6 +32,23 @@ const open = (text, sample, fact, by = fact) => ({ text, open: true, ...(sample 
 function soon(now) {
   const min = (Math.floor(now / 60_000) + 30) % DAY_MIN;
   return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`;
+}
+
+/**
+ * The callsigns of the other ACTIVE flights with a track, nearest first, at most NEARBY: what VS, MARSA, FLW and FORM are
+ * offered with. None while this flight has no track.
+ */
+function nearbyCallsigns(world, flight, lookups) {
+  const here = lookups.track(flight.id);
+  if (!here || !Number.isFinite(here.lat) || !Number.isFinite(here.lon)) return [];
+  const cos = Math.cos(here.lat * Math.PI / 180);
+  const away = (t) => Math.hypot(t.lat - here.lat, (t.lon - here.lon) * cos);
+  return Object.values(world.flights)
+    .filter(fl => fl.id !== flight.id && fl.life?.state === 'ACTIVE')
+    .map(fl => ({ callsign: fl.callsign, t: lookups.track(fl.id) }))
+    .filter(({ t }) => t && Number.isFinite(t.lat) && Number.isFinite(t.lon))
+    .sort((a, b) => away(a.t) - away(b.t) || a.callsign.localeCompare(b.callsign))
+    .slice(0, NEARBY).map(({ callsign }) => callsign);
 }
 
 /** The runway ends of the fields `hat` works, in id order. */
@@ -59,6 +78,7 @@ function factsOf(world, flight, hat, ctx) {
     receivers: [...new Set(routes.map(r => r.to ?? r.outside).filter(Boolean))],
     named: (word, fact) => typedName(word, fact, { ...ctx, hat }),
     tracked: Boolean(lookups.track(flight.id)),
+    nearby: nearbyCallsigns(world, flight, lookups),
     airspaces: { hot: lookups.hotAirspaces().map(id => lookups.airspace(id)), classB: lookups.classB(), ir: lookups.irRoutes() },
     now: ctx.now,
   };
@@ -113,11 +133,12 @@ function entryWords(world, flight, { airspaces }) {
     ...(airspaces.ir.length > 0 ? [open('ENT ', `ENT ${airspaces.ir[0]}`)] : [])];
 }
 
-/** The words that name another flight or an airspace; the end words of what stands. */
+/** The words that name another flight (open, and whole with the nearest callsigns) or an airspace; the end words of what stands. */
 function relationWords(world, flight, f) {
-  const air = f.ground ? [] : [open('PO ', f.receivers[0] && `PO ${f.receivers[0]}`, 'pointOut', 'control'), open('VS ', undefined, 'visualSep', 'control'),
-    open('MARSA ', undefined, 'marsa', 'control'), open('FLW ', undefined, 'follow', 'pattern')];
-  return [...air, open('FORM ', undefined, 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...entryWords(world, flight, f)];
+  const named = (word, fact, by) => [open(`${word} `, f.nearby[0] && `${word} ${f.nearby[0]}`, fact, by), ...closed(...f.nearby.map(cs => `${word} ${cs}`))];
+  const air = f.ground ? [] : [open('PO ', f.receivers[0] && `PO ${f.receivers[0]}`, 'pointOut', 'control'), ...named('VS', 'visualSep', 'control'),
+    ...named('MARSA', 'marsa', 'control'), ...named('FLW', 'follow', 'pattern')];
+  return [...air, ...named('FORM', 'formation', 'control'), ...closed('X MARSA', 'X VS', 'X FLW'), ...entryWords(world, flight, f)];
 }
 
 /**
