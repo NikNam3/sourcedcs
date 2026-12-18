@@ -26,7 +26,14 @@ backup at `0191e230`.
 renamed `ANKARA`), their areas built by `tools/fir_outlines/` and put by `sot/tools/import-outlines.ts`, H284 built.
 Committed and pushed (`65f869bd`); the production import and the nine ACC frequencies are human-run runbook steps.
 
-**Next: all alerts together.**
+**Next, as offered to the human 2026-12-18 (no answer yet; ask, recommend A):**
+A. Their try-out of the openAIP round in CRC: a local stack with the outlines imported
+(`/home/nklx/dev/personal/openaip-cache/fir-outlines-Syria.json`, `import-outlines.ts --replace` the hand Center); one
+controller holding LTAG tower and ANKARA `CTR` (two Facilities, never clicked through); Incirlik departures toward Syria
+go to `DAM`, toward Cyprus to `NIC`; approach empty, the release comes to the Center (H284).
+B. Talk the alerts through (§3), then plan and build one group at a time.
+C. v2.6.0: merge `sm-s3` to `main`, rehearse the state conversion, the airspace move and the outlines import on a copy of
+production's state, release.
 
 **Start here:** the rest of stage 4 has no plan yet, and none is to be written before **the human has talked the alerts and the add-ons
 through with you** (their words, 2026-12-15). It is many small things, not one: agree what and in which order, then plan
