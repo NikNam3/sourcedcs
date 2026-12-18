@@ -50,7 +50,7 @@ const HITS = Object.fromEntries(FILES.map(f => [f, hitsIn(fs.readFileSync(path.j
 test('the scan sees a fact state, a typed word and an entry, and no comment', () => {
   const hits = hitsIn(["if (f.state === 'TAXIING') {}", 'send("TO 05");', 'send(`VOID ${at}`);', "send('X ILS');", "open('05 CLSD', 'CLSD');",
     "// a 'LUAW' in a comment", "const label = 'Drop strip';"].join('\n'));
-  assert.deepEqual(hits.map(h => h.text), ['TAXIING', 'TO 05', 'VOID', 'X ILS', 'CLSD']);
+  assert.deepEqual(hits.map(h => h.text), ['TAXIING', 'TO 05', 'VOID', 'X ILS', '05 CLSD', 'CLSD']);
 });
 
 test('no file of the strip panel quotes a fact state or a typed word outside the display maps', () => {
