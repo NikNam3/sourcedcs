@@ -22,7 +22,11 @@ role: code already so, tests and docs added) and H307 (a prohibited area always 
 BUILT and committed; crc-sync 1739 and crc-desktop 773 pass, Playwright `airspace-walk` 5/5. Not pushed since the
 backup at `0191e230`.
 
-**Next: the openAIP import** (the Center's areas per FIR, flight-level limits, H299), **then all alerts together.**
+**2026-12-18, the openAIP round** (ADR 0185, H308-H310, `DES-OPENAIP.md`): a Center per FIR (ten Facilities, `CENTER`
+renamed `ANKARA`), their areas built by `tools/fir_outlines/` and put by `sot/tools/import-outlines.ts`, H284 built.
+Committed and pushed (`65f869bd`); the production import and the nine ACC frequencies are human-run runbook steps.
+
+**Next: all alerts together.**
 
 **Start here:** the rest of stage 4 has no plan yet, and none is to be written before **the human has talked the alerts and the add-ons
 through with you** (their words, 2026-12-15). It is many small things, not one: agree what and in which order, then plan
@@ -82,7 +86,6 @@ Carrier, then tactical, come back later as their own machines (H204); nothing fe
 - **Drag as a handoff**, "keep it as a note": a strip dropped on another own Position's section is that Position's word.
   Only offered targets light up, the strip lands where its facts put it, one with no target cannot be lifted.
 - `E ILS` (expect an approach) needs a new kind in the engine.
-- Center covers an empty approach's airspace only (H284): with the openAIP round.
 
 ## 6. Small things known and left
 
