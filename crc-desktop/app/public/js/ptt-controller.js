@@ -11,6 +11,8 @@
 // in the window, never `global`, whose release comes from outside. The fuse ends all and latches until every source
 // has let go.
 // `down` repeats every REPEAT_MS while held (a keepalive; tx-path.js treats it as idempotent).
+// In a text field only a key that types or edits there is left to the field (`typesText`): a PTT key such as F1,
+// ScrollLock or the right Ctrl keys the radio from the strip's command line too, where the focus mostly is.
 
 import { mouseCode } from './radio/ptt-mouse.js';
 
@@ -20,6 +22,15 @@ export const PTT_REPEAT_MS = 400;
 export const PTT_MAX_TX_DEFAULT_S = 30;
 export const PTT_MAX_TX_MIN_S = 5;
 export const PTT_MAX_TX_MAX_S = 120;
+
+const EDITING = new Set(['Space', 'Enter', 'NumpadEnter', 'Backspace', 'Delete', 'Tab', 'Escape', 'Home', 'End', 'PageUp', 'PageDown',
+  'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Backslash', 'IntlBackslash', 'Semicolon', 'Quote', 'Backquote', 'Comma',
+  'Period', 'Slash']);
+
+/** Whether the key `code` (KeyboardEvent.code) types or edits in a text field: a letter, a digit, a sign, a move. */
+export function typesText(code) {
+  return EDITING.has(code) || /^(Key[A-Z]|Digit\d|Numpad|Arrow|Intl)/.test(code);
+}
 
 export function clampMaxTxSeconds(v) {
   const n = Number(v);
@@ -32,7 +43,7 @@ export function clampMaxTxSeconds(v) {
  * @param {(path:string)=>void} o.post        sends /ptt/start or /ptt/stop
  * @param {(on:boolean)=>void} o.setActive    paints the button
  * @param {()=>string} o.getKey               the configured KeyboardEvent.code, or a mouse code (radio/ptt-mouse.js)
- * @param {()=>boolean} o.isTyping            focus is in a text field (only a keydown is refused there)
+ * @param {()=>boolean} o.isTyping            focus is in a text field (there a keydown that typesText is the field's)
  * @param {{addEventListener:Function}} o.win
  * @param {{addEventListener:Function, hidden?:boolean}} o.doc
  * @param {()=>number} [o.getMaxTxSeconds]
@@ -86,7 +97,7 @@ export function createPttController(o) {
   function releaseWindow() { keyDown = false; holding.window = false; holding.button = false; settle(); }
 
   o.doc.addEventListener('keydown', (e) => {
-    if (e.code !== o.getKey() || e.repeat || o.isTyping()) return;
+    if (e.code !== o.getKey() || e.repeat || (o.isTyping() && typesText(e.code))) return;
     if (e.preventDefault) e.preventDefault();
     keyDown = true;
     down('window');
