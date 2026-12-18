@@ -22,6 +22,7 @@ const KEMER_AOA = { fix: 'KEMER', alt: 80, mode: 'AT_OR_ABOVE' };
 
 const IFR = withFlight({ rules: { state: 'IFR' } });
 const VFR = withFlight({ rules: { state: 'VFR' } });
+const PARKED = withFlight({ surface: { state: 'PARKED' } });
 const track = (over) => fixtureLookups({ track: () => ({ airborne: true, altFt: 9000, aglFt: 8000, turning: false,
   finalNm: () => null, passed: () => false, inClassA: false, inSurfaceArea: false, highAltApproach: false,
   belowMissedAlt: false, ...over }) });
@@ -45,8 +46,16 @@ test('vertical transitions', (t) => factTable(t, vertical, [
     ['ASSIGNED', { alt: 120, lo: null, hi: null }]],
   ['4-5-7 note ("maintain" alone cancels previously issued altitude restrictions; Q7)', ['ASSIGNED', V({ alt: 120, crossings: [TARSU_AT] })],
     'maintain', { alt: 150 }, ['ASSIGNED', { alt: 150, crossings: [] }]],
-  ['4-3-2 e 3 (the expected altitude stays; Q7)', ['ASSIGNED', V({ alt: 50, expectAlt: 350 })], 'maintain', { alt: 100 },
+  ['4-3-2 e 3 (the expected altitude stays while it is not reached)', ['ASSIGNED', V({ alt: 50, expectAlt: 350 })], 'maintain', { alt: 100 },
     ['ASSIGNED', { alt: 100, expectAlt: 350 }]],
+  ...[230, 240].map(alt => ['4-3-2 e 3 (assigned it, or past it: nothing is expected any more)',
+    ['ASSIGNED', V({ alt: 60, expectAlt: 230, expectAt: { afterDepartureMin: 10 } })], 'maintain', { alt }, ['ASSIGNED', { alt, expectAlt: null, expectAt: null }]]),
+  ['4-3-2 e 3 (with no altitude yet it is above)', ['ASSIGNED', V({ expectAlt: 230 })], 'maintain', { alt: 230 }, ['ASSIGNED', { expectAlt: null }]],
+  ['4-3-2 e 3 (on the way down: still above it)', ['ASSIGNED', V({ alt: 240, expectAlt: 110 })], 'maintain', { alt: 200 }, ['ASSIGNED', { expectAlt: 110 }]],
+  ['4-3-2 e 3 (on the way down: past it)', ['ASSIGNED', V({ alt: 240, expectAlt: 110 })], 'maintain', { alt: 100 }, ['ASSIGNED', { expectAlt: null }]],
+  ['4-3-2 e 3 (no altitude assigned: where it flies says which way)', ['ASSIGNED', V({ expectAlt: 50 })], 'maintain', { alt: 70 }, ['ASSIGNED', { expectAlt: 50 }], IFR_BELOW_A],
+  ['4-3-2 e 3 (a block with it inside)', ['ASSIGNED', V({ alt: 60, expectAlt: 230 })], 'block', { lo: 220, hi: 240 }, ['BLOCK', { expectAlt: null }]],
+  ['4-3-2 e 3 (a via clearance to no altitude)', ['ASSIGNED', V({ alt: 60, expectAlt: 230 })], 'climbVia', {}, ['CLIMB_VIA', { expectAlt: 230 }]],
   ['4-3-2 e (re-entry with args is a new instruction; Q4 a)', ['ASSIGNED', V({ alt: 120 })], 'maintain', { alt: 120 }, ['ASSIGNED', { alt: 120 }]],
   ['4-5-7 (an amended altitude ends pilot\'s discretion; Q7)', ['PILOT_DISCRETION', V({ alt: 50 })], 'maintain', { alt: 80 }, ['ASSIGNED', { alt: 80 }]],
   ['4-3-2 e (BLOCK to maintain clears the block)', ['BLOCK', V({ lo: 120, hi: 150 })], 'maintain', { alt: 130 }, ['ASSIGNED', { alt: 130, lo: null, hi: null }]],
@@ -113,6 +122,9 @@ test('vertical transitions', (t) => factTable(t, vertical, [
     ['BLOCK', { lo: 120, hi: 150, expectAlt: 350, expectAt: { atFix: 'TARSU' } }]],
   ['4-3-2 e 3 (an altitude is not a time or fix)', ['ASSIGNED', V()], 'expect', { alt: 350, at: { atAltFt: 12000 } }, 'BAD_ARGS'],
   ['4-3-2 e 3 (unknown fix)', ['ASSIGNED', V()], 'expect', { alt: 350, at: { atFix: 'NOWHERE' } }, 'UNKNOWN_FIX'],
+  ['local (no longer expected)', ['ASSIGNED', V({ alt: 220, expectAlt: 230, expectAt: { afterDepartureMin: 10 } })], 'expectOver', {},
+    ['ASSIGNED', { alt: 220, expectAlt: null, expectAt: null }]],
+  ['local (nothing expected)', ['ASSIGNED', V({ alt: 220 })], 'expectOver', {}, 'BAD_TRANSITION'],
 ]));
 
 // A flight cleared for the ILS 05 at LTAG, and a track `nm` miles out on final for it.
@@ -180,6 +192,10 @@ test('vertical grammar', (t) => grammarTable(t, verticalGrammar, [
   ['local', 'E 350 @NOWHERE', 'UNKNOWN_FIX'],
   ['local', 'E 350 0M', 'BAD_ARGS'],
   ['local', 'E 350 10M X', 'BAD_ARGS'],
+  ['4-3-2 e 3 (before departure it needs a time or fix)', 'E 350', { kind: 'expect', args: { alt: 350, at: { afterDepartureMin: 10 } } }, PARKED],
+  ['4-3-2 e 3 (the one typed stays)', 'E 350 @TARSU', { kind: 'expect', args: { alt: 350, at: { atFix: 'TARSU' } } }, PARKED],
+  ['local', 'X E', { kind: 'expectOver', args: {} }],
+  ['local', 'X E 350', 'BAD_ARGS'],
 ]));
 
 test('speed grammar', (t) => grammarTable(t, speedGrammar, [

@@ -11,6 +11,9 @@ import { refusalWords } from './refusal-words.js';
 import { sayOnStripLine } from './strip-line.js';
 import { sendAnswer, sendEntry, sendUndo } from './flight-ws.js';
 
+/** What the CI button sends. */
+export const CHECK_IN = 'CI';
+
 const _granting = new Set(); // request ids
 
 /** `VIPER11 TO 05: not released` on the panel's line, of several actions the one refused, or the line cleared. */
@@ -57,6 +60,6 @@ export const sendTyped = (hat, id, text, seen = versionsNow(id)) => sendEntry(ha
 export const enter = async (hat, id, text, seen) => showOutcome(id, text, await sendTyped(hat, id, text, seen));
 
 /** The flight called in on this hat's frequency. */
-export const checkIn = (hat, id) => enter(hat, id, 'CI');
+export const checkIn = (hat, id) => enter(hat, id, CHECK_IN);
 
 export async function undo(hat, id) { return showOutcome(id, 'UNDO', await sendUndo(hat, id)); }

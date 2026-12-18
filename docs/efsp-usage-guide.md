@@ -11,14 +11,14 @@ magnetic.
 
 | Works | Off until stage 4 | Off until its own rework |
 |---|---|---|
-| Strips at Incirlik (`OPS` `CD` `GC` `LC` `AP` `PAR`) and Center (`CTR`), handoffs, releases, point-outs, filed plans, VFR service, MARSA, formations, runway status, the ATC scope with Conflict Alert and Mode C intruder | heading and altitude conformance, the airspace-entry alert, the PAR panel and the single frequency approach's own list, METRICS, stereo routes, alert scramble, flights on the airspace cards, silencing a conflict alert from an ATC Position | the carrier, then the tactical Positions and TOFI |
+| Strips at Incirlik (`CD` `GC` `LC` `AP` `PAR`) and Center (`CTR`), airspace for `OPS` and `CTR`, handoffs, releases, point-outs, filed plans, VFR service, MARSA, formations, runway status, the ATC scope with Conflict Alert and Mode C intruder | heading and altitude conformance, the airspace-entry alert, the PAR panel and the single frequency approach's own list, METRICS, stereo routes, alert scramble, flights on the airspace cards, silencing a conflict alert from an ATC Position | the carrier, then the tactical Positions and TOFI |
 
 ## 2. Sign on
 
 **PANELS → ACTING AS**: tick your Positions. You may hold several.
 
-**An empty Position is covered by the next one on its list.** At Incirlik `OPS` goes to `CD`, then `GC`, `LC`, `AP`;
-`CD` to `GC`, `LC`, `AP`; `GC` to `LC`, `AP`; `LC` and `PAR` to `AP`. Alone at Incirlik as `AP` you work all of it.
+**An empty Position is covered by the next one on its list.** At Incirlik `CD` goes to `GC`, then `LC`, `AP`;
+`GC` to `LC`, `AP`; `LC` and `PAR` to `AP`. `OPS` files flight plans and looks after its areas; it has no strips, and nobody covers it. Alone at Incirlik as `AP` you work all of it.
 When somebody signs on to a Position you covered, its strips are theirs. Nothing crosses to another Facility: Center
 does not cover an empty approach yet.
 
@@ -61,7 +61,7 @@ there because something is not the normal case. Hover any mark for what it means
 | `LC ▸ AP AIRBORNE` | handoff accepted, control moves when the condition is met |
 | `▸ AP` | handoff offered, not accepted yet; `SB` behind it: told to stand by |
 | `NOBODY` (amber) | nobody holds control |
-| `FC AP` | sent to that frequency, has not called in yet |
+| `→ AP` | sent to that frequency, has not called in yet |
 | `REL? AP`, `PO? CTR` | release or point-out asked, not answered yet |
 | `PLAN CHANGED`, `PLAN CXLD` (amber) | the filed plan changed or was cancelled after the strip was made |
 | `IFR OPEN` | landed, its IFR plan is not cancelled yet |
@@ -89,20 +89,20 @@ text stays to be corrected. A strip somebody changed while you were typing says 
 **Undo** is Ctrl+Z on an empty line, or in `⋯`: the last line entered on that strip, with everything that followed from it. It
 is refused when the strip has moved on since.
 
-**`⋯`** holds the rest: Unable and Stand by, Undo, Bind or Unbind, Drop strip, a colour mark, remarks. Colour and remarks are
+**`⋯`** holds the rest: Unable and Stand by, the Position the flight goes to next, Undo, Bind or Unbind, Drop strip, a colour mark, remarks. Colour and remarks are
 your Facility's: the others at your field see them, nobody else does.
 
 ### New strips
 
-**Filed plans post by themselves**, 45 minutes before their proposed time: an IFR DD1801 from Incirlik at `OPS` (so at
-`CD` while `OPS` is empty). A later change of the plan is marked, never written over what you assigned.
+**Filed plans post by themselves**, 45 minutes before their proposed time: an IFR DD1801 from Incirlik at `CD`, or at
+whoever covers it. A later change of the plan is marked, never written over what you assigned.
 
-**By hand:** `+`, then callsign and type (`VIPER11 F16`), VFR or IFR, on the ground or airborne. `OPS`, `CD`, `LC`, `AP`
+**By hand:** `+`, then callsign and type (`VIPER11 F16`), VFR or IFR, on the ground or airborne. `CD`, `LC`, `AP`
 and `CTR` may.
 
 ### Handing a flight on
 
-Type the Position's name: `GC`, `LC`, `AP`, `CTR`. On a handoff route this also offers the flight. The other side accepts
+Type the Position's name, or take it from `⋯`: `GC`, `LC`, `AP`, `CTR`. On a handoff route this also offers the flight. The other side accepts
 with the blue button or Space, and the flight changes frequency. `CI` says it called.
 
 - Control moves at the accept, at the check-in, or at a condition the route names: a departure is the tower's until it is
@@ -184,8 +184,8 @@ ever a controller's declaration. It is what your radars got back, so two control
 the bookings of the next 12 hours. A row is the code, the block, the times, HOT or COLD and the callsigns. A callsign is
 bright while that flight is inside and dim while it has no strip yet. The full name is the tooltip.
 
-**An area goes hot and cold by itself**, at the booked times and only in the booked block. OPS (the using agency) and the
-Position that controls the area may both change everything about it; everybody else sees it. Whoever changes it has settled it with
+**An area goes hot and cold by itself**, at the booked times and only in the booked block. The area's using Position (the using
+agency the area names: OPS at Incirlik, another Position elsewhere, or none) and the Position that controls the area may both change everything about it; everybody else sees it. Whoever changes it has settled it with
 the other one on the landline first. Click a field and type over it, click HOT or COLD, `+` books an area. Or type it, with no strip selected:
 
 | Typed | Does |
@@ -201,7 +201,12 @@ the other one on the landline first. Click a field and type over it, click HOT o
 **`ENT` says a flight may enter**: `ENT MOAE`, and for a prohibited area, an IR route or Class B (`ENT B`, a VFR flight) the
 same word. `ENT MOAE 160B250` also assigns the block. `X ENT MOAE` takes it back.
 
-- Whoever controls the flight gives it. OPS and the area's Position may give it to a flight they do not control, without an altitude.
+- For an area, its using Position or the Position that controls the area gives it; for a prohibited area only its using Position
+  (none named: nobody); for Class B
+  and an IR route whoever controls the flight. An altitude behind it only from a Position that also controls the flight.
+- A using Position that works no strips (OPS) puts the callsign on the area's row with that row's `+`. A prohibited area always
+  has a row in its using Position's AIRSPACE list for that, even with nobody let in; the others see it only while somebody is.
+  A callsign there needs a strip: there is no booking for it to wait in.
 - A cold area takes no `ENT`. It ends by itself when the area goes cold, or for the others when the flight has left.
 - Callsigns on a booking get theirs by themselves when it goes hot.
 - The strip says nothing about airspace, and nothing alerts yet on an aircraft inside without it.

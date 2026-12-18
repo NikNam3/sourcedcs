@@ -54,8 +54,8 @@ it and why not.
 
 ## What the try-out changed on the server
 
-- An empty `OPS` is covered up the ladder like every other Position, so filed plans are never unseen (H282; ends ADR
-  0110's "OPS has no list"). A flight still goes through each Position (H283). Center covers an empty approach's airspace
+- An empty Position is covered up the ladder (H282). A flight still goes through each Position (H283). `OPS` files flight
+  plans and works no strips: they post to `CD` or whoever covers it (H303). Center covers an empty approach's airspace
   only, with the openAIP round (H284).
 - `LC` and `AP` may make a strip (H281).
 - `CTO` (typed `TO`) is taken from a taxiing flight (7110.65 3-9-10), but not while a runway on its taxi route is still to be

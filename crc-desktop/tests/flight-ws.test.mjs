@@ -117,7 +117,7 @@ test('the frames mark the bus: flights on what changed, selection on a click', a
   const heard = [];
   bus.onEfspChanged('flights', () => heard.push('flights'));
   bus.onEfspChanged('selection', () => heard.push('selection'));
-  const w = wireKit();
+  const w = wireKit({ over: { mayCreate: () => true } });
   const me = w.session('alice', ['CD']);
   w.session('bob', ['LC']);
   dispatch(me.snapshot);
@@ -127,8 +127,7 @@ test('the frames mark the bus: flights on what changed, selection on a click', a
   };
   create(me, 'CD', 'VIPER11');
   assert.deepEqual(heard.splice(0), ['flights']);
-  const ops = w.session('carl', ['OPS']);
-  create(ops, 'OPS', 'COLT21');
+  create(w.session('carl', ['GC']), 'GC', 'COLT21');
   assert.deepEqual(heard.splice(0), [], 'someone else\'s strip: nothing to redraw');
   selection.selectStrip(w.flightNamed('VIPER11').id, 'CD');
   selection.clearSelection();

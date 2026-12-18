@@ -1,7 +1,7 @@
 'use strict';
 
-/* Airspace worked by two controllers against the real SOT, keyboard first (crc-sync docs/adr/0183): OPS uses MOAE and MOAN and makes them hot
-   and cold, AP lets its flights in. */
+/* Airspace worked by two controllers against the real SOT, keyboard first (crc-sync docs/adr/0183): OPS uses MOAE and MOAN, makes them hot
+   and cold and lets flights in; AP sees it. */
 
 const { test, expect } = require('./helpers/test');
 const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
@@ -41,6 +41,13 @@ test.afterEach(async () => {
   expect(errors).toEqual([]);
 });
 
+/** OPS puts a callsign on a row. */
+async function letIn(ops, code, name) {
+  await row(ops, code).getByRole('button', { name: '+' }).click();
+  await ops.page.keyboard.type(name);
+  await ops.page.keyboard.press('Enter');
+}
+
 /** A flight of approach's, bound to its target. */
 async function flying(ap, name, id, at, altFt, opts = {}) {
   unit(id, name, at, altFt);
@@ -49,11 +56,10 @@ async function flying(ap, name, id, at, altFt, opts = {}) {
   return flight;
 }
 
-test('OPS makes a block hot, approach lets a flight in, OPS makes it cold', async ({ browser }) => {
+test('OPS makes a block hot, lets a flight in and makes it cold; approach sees it and is not offered the word', async ({ browser }) => {
   const [ops, ap] = [await sit(browser, ['OPS'], 'a-ops'), await sit(browser, ['AP'], 'a-ap')];
   const id = await flying(ap, 'VIPER11', 11, WEST_OF_MOAE, 12000);
   const offered = () => ap.page.evaluate(async (i) => (await crc.flightWs.askWords('AP', i)).parts[0].words.map(w => w.text), id);
-  await ap.refused('V11 ENT MOAE 120', 'MOAE is cold');
   await ops.type('MOAE HOT 090B180');
   await expect(row(ap, 'MOAE')).toHaveClass(/is-hot/);
   await expect(row(ap, 'MOAE').locator('.air-block')).toHaveText('9000–FL180');
@@ -61,7 +67,9 @@ test('OPS makes a block hot, approach lets a flight in, OPS makes it cold', asyn
   await expect(row(ops, 'MOAE').getByRole('button', { name: 'HOT' })).toBeVisible();
   await expect(row(ap, 'MOAE').getByRole('button')).toHaveCount(0);
 
-  await ap.type('V11 ENT MOAE 120');
+  await ap.refused('V11 ENT MOAE', 'OPS');
+  expect(await offered()).not.toContain('ENT MOAE');
+  await letIn(ops, 'MOAE', 'VIPER11');
   await expect(callsign(ap, 'MOAE', 'VIPER11')).toBeVisible();
   await expect(callsign(ap, 'MOAE', 'VIPER11')).not.toHaveClass(/is-inside/);
   unit(11, 'VIPER11', IN_MOAE, 12000);
@@ -69,12 +77,9 @@ test('OPS makes a block hot, approach lets a flight in, OPS makes it cold', asyn
   await ap.page.screenshot({ path: test.info().outputPath('hot-ap.png') });
   await ops.page.screenshot({ path: test.info().outputPath('hot-ops.png') });
 
-  await expect.poll(offered).toContain('X ENT MOAE');
-
   await ops.type('MOAE COLD');
   await expect(row(ap, 'MOAE')).toHaveCount(0);
-  await expect.poll(offered).not.toContain('X ENT MOAE');
-  await ap.refused('V11 X ENT MOAE', 'not possible');
+  await expect(row(ops, 'MOAE')).toHaveCount(0);
 });
 
 test('a booked callsign is let in when the area goes hot, and taken back it stays out, also after a reload', async ({ browser }) => {
@@ -85,7 +90,10 @@ test('a booked callsign is let in when the area goes hot, and taken back it stay
   await expect(row(ops, 'MOAN')).toHaveClass(/is-hot/, { timeout: 20000 });
   await expect(callsign(ap, 'MOAN', 'COLT21')).toBeVisible();
   await expect(callsign(ap, 'MOAN', 'HAWG51')).toHaveClass(/is-waiting/);
-  await ap.type('C21 X ENT MOAN');
+  await callsign(ops, 'MOAN', 'COLT21').click();
+  await ops.page.keyboard.press('Control+a');
+  await ops.page.keyboard.press('Delete');
+  await ops.page.keyboard.press('Enter');
   for (const c of [ap, ops]) await expect(callsign(c, 'MOAN', 'COLT21')).toHaveCount(0);
   await ops.page.reload();
   await expect(callsign(ops, 'MOAN', 'HAWG51')).toBeVisible({ timeout: 15000 });

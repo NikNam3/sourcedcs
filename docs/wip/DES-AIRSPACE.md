@@ -58,7 +58,7 @@ settle on the landline, or if an old way to say "hot" or "may enter" is still th
   ground under the aircraft from the DCS terrain grid; where that is unknown the ground is sea level (as ADR 0118).
 
 ### 3.2 Who changes an area
-The **using** Position (OPS) and the **controlling** Position of that area, each also through whoever covers it. Both may
+The **using** Position the area names (OPS at Incirlik today, any Position elsewhere, H306) and the **controlling** Position of that area, each also through whoever covers it. Both may
 change everything: hot, cold, block, times, booked callsigns. Everyone else sees it. What the two agreed, and who
 asked whom, is landline talk and appears nowhere. An area without a using Position is changed by its controlling one.
 
@@ -67,13 +67,14 @@ asked whom, is landline talk and appears nowhere. An area without a using Positi
   nobody. An altitude or block behind it (`ENT MOAE 050B100`) is also the flight's assigned altitude, the same entry
   typing the altitude alone makes. `X ENT <airspace>` takes it back; `X ENT` alone does when there is only one.
 - `ENT` from the control holder lifts `ROS` (remain outside); from anyone else it does not.
-- **Who:** the control holder of the flight, for every kind (it clears the flight itself, or notes a permission it was told
-  of: 7110.65 9-3-1 a, b). Besides it, for a flight it does not control:
-  - the **using** Position, for restricted, warning, MOA, ATCAA and prohibited areas (14 CFR 73.13, 73.15 (c), 73.83; 9-3-1 b);
-  - the **controlling** Position, for restricted, warning, MOA and ATCAA areas (14 CFR 73.13, 73.17; 7610.14A 9-1-3 b). Whether the
-    letter lets it is the controllers' business. Never for a prohibited area: only the using agency permits that.
-  - Class B and IR routes are ATC clearances: the control holder alone.
-- Only the control holder may put an altitude or block behind `ENT`. From the others it is a permission, not a clearance.
+- **Who** (H302): the area's own Positions, whoever controls the flight.
+  - Restricted, warning, MOA, ATCAA: the **using** Position (14 CFR 73.13, 73.15 (c); 9-3-1 b) and the **controlling** one
+    (14 CFR 73.13, 73.17; 7610.14A 9-1-3 b). Whether the letter lets it is the controllers' business.
+  - Prohibited: the using Position alone (14 CFR 73.83).
+  - Class B and IR routes are ATC clearances: the control holder of the flight (7-9-2, 9-2-6).
+- An altitude behind `ENT` only from a Position that also controls the flight; from another, a block only names which one.
+- A using Position that works no strips (OPS, H303) lets a flight in on the area's row. A prohibited area's row is always in
+  its using Position's list (H307; change `entry`, `airspace/edits.js`), and a callsign there needs a strip.
 - With two hot blocks the flight's altitude picks; when that fits neither, it is asked. A flight has one permission per
   area: `ENT` for the other block replaces it.
 
@@ -129,7 +130,8 @@ Classes, alert areas and routes: thin grey outline with their limits. Grey only;
 menu keeps its kinds (ATCAA, alert, CFA, NSA added) and its per-area switches; its four states become HOT and COLD.
 
 ### 3.9 Strip
-Nothing about airspace on the strip. Its `⋯` menu offers `ENT` / `X ENT` for the hot blocks, and for a VFR flight Class B.
+Nothing about airspace on the strip. Its `⋯` menu offers `ENT` / `X ENT` to whoever may say it (§3.3): the area's Positions for the
+hot blocks, the control holder for a VFR flight's Class B.
 
 ## 4. When the SOT is away
 
@@ -233,7 +235,7 @@ CRC can be built against a fake with this contract; the group's gate runs agains
 1. *Decided by the human (H300):* areas are edited on the website only, with typed coordinates; no map to draw on there, and the
    editor inside CRC goes.
 2. `jointUse` goes: nothing reads it any more, it is a letter of agreement's business (it was part of H208).
-3. The area's two Positions may also type `ENT` for a flight they do not control, within §3.3's limits and without an altitude.
+3. *Decided by the human (H302):* the area's Positions alone say `ENT` for it.
 4. A block that goes hot unbooked lasts one hour.
 5. While a booking runs, its area's shape and limits cannot be edited.
 

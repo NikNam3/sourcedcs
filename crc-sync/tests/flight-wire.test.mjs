@@ -319,25 +319,25 @@ test('an item carries only what the session is shown (DES §6.1 read scope; item
 // End review R3b M2: a refusal never names a flight or Position the session does not see; a view write needs the flight
 // seen by a hat of the session in the hat's Facility.
 test('a session learns nothing of a flight it does not see, and cannot mark it (R3b M2)', () => {
-  const w = wireKit();
+  const w = wireKit({ over: { mayCreate: () => true } });
   const cd = w.session('alice', ['CD']);
-  const ops = w.session('dave', ['OPS']);
+  const lc = w.session('dave', ['LC']);
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
   const f = w.flightNamed('VIPER11').id;
-  assert.deepStrictEqual(w.wire.snapshotFor(ops).records, [], 'OPS does not see CD\'s flight');
+  assert.deepStrictEqual(w.wire.snapshotFor(lc).records, [], 'LC does not see CD\'s flight');
 
-  const dup = w.send(ops, 'flight-create', { hat: 'OPS', callsign: 'VIPER11', ...IFR });
-  assert.deepStrictEqual(dup.ack.refusal, { code: 'CALLSIGN_IN_USE', detail: 'callsign in use' }, 'no heldBy: OPS does not see it');
+  const dup = w.send(lc, 'flight-create', { hat: 'LC', callsign: 'VIPER11', ...IFR });
+  assert.deepStrictEqual(dup.ack.refusal, { code: 'CALLSIGN_IN_USE', detail: 'callsign in use' }, 'no heldBy: LC does not see it');
   assert.deepStrictEqual(w.send(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR }).ack.refusal.heldBy, f,
     'the session that sees it is told which flight');
 
   const before = JSON.stringify(w.store.views());
-  const v = w.send(ops, 'flight-view', { hat: 'OPS', subjectId: f, remarks: 'SEEN YOU' });
+  const v = w.send(lc, 'flight-view', { hat: 'LC', subjectId: f, remarks: 'SEEN YOU' });
   assert.deepStrictEqual(v.ack.refusal, { code: 'UNKNOWN_SUBJECT', detail: f });
   assert.equal(JSON.stringify(w.store.views()), before, 'no mark is written');
   w.ok(cd, 'flight-view', { hat: 'CD', subjectId: f, remarks: 'MINE' });
 
-  const e = w.send(ops, 'flight-entry', { ...w.entry('CD', f, '120'), hat: 'OPS' });
+  const e = w.send(lc, 'flight-entry', { ...w.entry('CD', f, '120'), hat: 'LC' });
   assert.equal(e.ack.ok, false);
   assert.equal(Object.hasOwn(e.ack.refusal, 'by'), false, 'no `by`: the Position working a hidden flight is not named');
   assert.equal(Object.hasOwn(e.ack.refusal, 'candidates'), false);
@@ -363,9 +363,9 @@ test('a throwing handler answers INTERNAL_ERROR, is logged and not remembered; w
 });
 
 test('a CODE_IN_USE detail names the holder only to a session that sees it, by callsign (R3b M2)', () => {
-  const w = wireKit();
+  const w = wireKit({ over: { mayCreate: () => true } });
   const cd = w.session('alice', ['CD']);
-  const ops = w.session('dave', ['OPS']);
+  const lc = w.session('dave', ['LC']);
   w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', ...IFR });
   const held = w.flightNamed('VIPER11').beacon;
   // the engine's own words, which the wire scopes (engine/create.js)
@@ -378,8 +378,8 @@ test('a CODE_IN_USE detail names the holder only to a session that sees it, by c
   codes.allocate = () => held;   // the allocator hands out a code a flight holds
   codes.release = () => {};
   try {
-    assert.deepStrictEqual(w.send(ops, 'flight-create', { hat: 'OPS', callsign: 'VIPER12', ...IFR }).ack.refusal,
-      { code: 'CODE_IN_USE', detail: `code ${held} in use` }, 'OPS does not see VIPER11');
+    assert.deepStrictEqual(w.send(lc, 'flight-create', { hat: 'LC', callsign: 'VIPER12', ...IFR }).ack.refusal,
+      { code: 'CODE_IN_USE', detail: `code ${held} in use` }, 'LC does not see VIPER11');
     assert.deepStrictEqual(w.send(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER12', ...IFR }).ack.refusal,
       { code: 'CODE_IN_USE', detail: `code ${held} in use by VIPER11` }, 'CD sees it: named by callsign, never by id');
   } finally { codes.allocate = allocate; codes.release = release; }

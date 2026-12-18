@@ -36,7 +36,7 @@ export async function airspaceKit({ areas = AREAS, bookings = [], now = '1842', 
   const k = { sot, airspace, areas: airspace.areas, store, points, t: base.t, logs: base.logs, lookupsFor, deps, changes: createChanges(deps) };
   k.run = (session, change) => k.changes.run(session, change);
   k.say = (text, ...hats) => k.run(as(...(hats.length ? hats : ['OPS'])), { kind: 'line', text });
-  k.make = (callsign, extra = {}) => { ok(store, create('OPS', callsign, extra)); return flightNamed(store, callsign).id; };
+  k.make = (callsign, extra = {}) => { ok(store, create('CD', callsign, extra)); return flightNamed(store, callsign).id; };
   k.entries = () => Object.values(store.world().relations).filter(r => r.kind === 'airspaceEntry').map(r => [r.parties[0].flightId, r.state, r.values.bookingId, r.values.reason ?? r.values.by]);
   return k;
 }
@@ -49,6 +49,6 @@ export async function airspaceWireKit(d) {
   return { ...k, wire };
 }
 
-/** Lets a flight in as OPS does, which works the kit's flights. */
-export const entered = (k, flightId, airspace, bookingId = null) => ok(k.store, { source: 'controller', hat: 'OPS', sessionHats: ['OPS'], subjectId: flightId,
+/** Lets a flight in: OPS into its own areas, CD, which has the kit's flights, into an IR route or Class B. */
+export const entered = (k, flightId, airspace, bookingId = null, hat = k.areas.get(airspace).kind === 'AREA' ? 'OPS' : 'CD') => ok(k.store, { source: 'controller', hat, sessionHats: [hat], subjectId: flightId,
   relation: 'airspaceEntry', kind: 'grant', args: { airspace, bookingId } });

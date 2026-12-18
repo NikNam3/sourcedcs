@@ -17,13 +17,15 @@ const require = createRequire(import.meta.url);
 const { createApp } = require('../src/app.js');
 
 const LOW = { floor: msl(5000), ceiling: msl(15000) };
+/** A frame's rows but the prohibited area's, which OPS, its using Position, always has. */
+const bookedRows = (frame) => frame.rows.filter(r => r.bookingId !== null);
 const msg = (change, clientMutationId = 'm1') => ({ type: 'airspace-change', version: 1, clientMutationId, change });
 
 test('a snapshot first, then nothing until something of it changes', async () => {
   const k = await wireKit({ bookings: [booked(9, LOW, '1800', '1930')] });
   const ops = as('OPS');
   const first = k.wire.frameFor(ops);
-  assert.deepEqual([first.type, first.version, first.state, first.rows.length], ['airspace-snapshot', 1, 'OK', 1]);
+  assert.deepEqual([first.type, first.version, first.state, bookedRows(first).length], ['airspace-snapshot', 1, 'OK', 1]);
   assert.equal(k.wire.frameFor(ops), null);
   k.t.now += 60000; k.t.wall += 60000;
   assert.equal(k.wire.frameFor(ops), null, 'time alone changes nothing');
@@ -37,7 +39,7 @@ test('a booking that ends is a delta of rows and words, without the areas', asyn
   const delta = k.wire.frameFor(ops);
   assert.deepEqual(Object.keys(delta).sort(), ['rows', 'state', 'type', 'version', 'words']);
   assert.equal(delta.type, 'airspace-delta');
-  assert.deepEqual(delta.rows, []);
+  assert.deepEqual(bookedRows(delta), []);
   assert.deepEqual(delta.words.MOAE, ['HOT']);
 });
 
@@ -70,7 +72,7 @@ test('a change is made and acked, and the next frame has it', async () => {
   assert.equal(k.wire.handles('airspace-change'), true);
   assert.equal(k.wire.handles('flight-entry'), false);
   assert.deepEqual(await k.wire.handle(ops, msg({ kind: 'line', text: 'MOAE HOT 050B150 COLD @2015' })), { version: 1, type: 'airspace-ack', clientMutationId: 'm1', ok: true });
-  assert.deepEqual(k.wire.frameFor(ops).rows.map(r => [r.airspaceId, r.hot, r.block, r.end]), [['MOAE', true, '5000–FL150', '2015']]);
+  assert.deepEqual(bookedRows(k.wire.frameFor(ops)).map(r => [r.airspaceId, r.hot, r.block, r.end]), [['MOAE', true, '5000–FL150', '2015']]);
 });
 
 test('a refusal comes with its code as the flight acks have it', async () => {

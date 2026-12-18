@@ -19,7 +19,6 @@ const only = (store, callsign) => {
 const live = (store) => Object.values(store.world().flights).filter(f => f.life.state === 'ACTIVE');
 /** What Task 12 does: the controller's create, its spec through `adopt`. */
 const adoptVia = (link, input) => ({ ...input, create: link.adopt({ hat: input.hat, create: input.create }) });
-const grant = (hat, requestId) => ({ source: 'controller', hat, sessionHats: [hat], answer: 'grant', requestId, args: {} });
 
 test('posts a tower-field IFR plan as a HELD flight with planRef (ADR 0175 §1-3, §7; S3, S4; Q20, Q21)', () => {
   const { store, link, kit } = planKit();
@@ -27,14 +26,14 @@ test('posts a tower-field IFR plan as a HELD flight with planRef (ADR 0175 §1-3
   const f = only(store, 'VIPER11');
   assert.equal(f.planRef, 'dd1801/17');
   assert.deepStrictEqual([f.facts.rules.state, f.facts.plan.state, f.facts.plan.values.planRef], ['IFR', 'FILED', 'dd1801/17']);
-  assert.deepStrictEqual([f.facts.control.state, f.facts.control.values.holder], ['HELD', 'OPS'], 'S3: the posting target holds');
+  assert.deepStrictEqual([f.facts.control.state, f.facts.control.values.holder], ['HELD', 'CD'], 'S3: the posting target holds');
   assert.deepStrictEqual(f.aircraft, { type: 'F16', wake: 'M', equipment: 'SDG', military: true });
   assert.match(f.beacon, /^[0-7]{4}$/);
   assert.equal(kit.codeAllocator.holderOf(f.beacon), f.id, 'ADR 0175 §7: minted at posting, held by the flight');
   assert.equal(store.items(f.id)[0].source, 'world');
   assert.equal(only(store, 'VIPER12').facts.rules.state, 'IFR', 'H193, Q38: Y posts as IFR');
   assert.deepStrictEqual(store.planLinks.get('17'), { flightId: f.id, noted: null, acked: null, rerouted: false, consumed: false });
-  assert.equal(link.planTargetOf(f.id), 'OPS');
+  assert.equal(link.planTargetOf(f.id), 'CD');
   assert.deepStrictEqual(link.filedPlanOf(f.id), { departure: 'LTAG', destination: 'LTAG', route: 'TARSU KEMER' });
   const filed = link.filedOf(f.id);
   const planNote = link.planNoteOf(f.id);
@@ -43,11 +42,7 @@ test('posts a tower-field IFR plan as a HELD flight with planRef (ADR 0175 §1-3
   assert.equal(filed.eobtMission, filed.eobtReal + (kit.t.now - kit.t.wall), 'ADR 0079: the same instant on the mission clock');
   assert.equal(planNote, null);
 
-  // Q20: OPS passes it to CD, which clears it; the plan is then ACTIVE (DES §5.2 plan)
-  ok(store, entry(store, 'OPS', f.id, 'control', 'offer', { to: 'CD' }));
-  const req = Object.values(store.world().requests).find(r => r.subjectId === f.id);
-  ok(store, grant('CD', req.id));
-  assert.equal(store.world().flights[f.id].facts.control.values.holder, 'CD');
+  // CD clears it; the plan is then ACTIVE (DES §5.2 plan)
   ok(store, entry(store, 'CD', f.id, 'clearance', 'clear', { asFiled: true }));
   assert.equal(store.world().flights[f.id].facts.plan.state, 'ACTIVE');
   assert.equal(link.planTargetOf(f.id), null, 'the plan target is FILED only');
@@ -116,12 +111,12 @@ test('amend after an entry raises CHANGED until a controller entry acknowledges 
   const { store, link } = planKit();
   link.onPlans(answer(plan()));
   const f = only(store, 'VIPER11').id;
-  ok(store, entry(store, 'OPS', f, 'vertical', 'maintain', { alt: 50 }));
+  ok(store, entry(store, 'CD', f, 'vertical', 'maintain', { alt: 50 }));
   const amended = plan({ route: 'MANAZ', amendedAt: '2026-12-08T11:50:00.000Z' });
   link.onPlans(answer(amended));
   assert.equal(link.planNoteOf(f), 'CHANGED');
   assert.equal(link.filedOf(f).route, 'MANAZ', 'H193: later amends shown');
-  ok(store, entry(store, 'OPS', f, 'vertical', 'maintain', { alt: 60 }));
+  ok(store, entry(store, 'CD', f, 'vertical', 'maintain', { alt: 60 }));
   assert.equal(link.planNoteOf(f), null, 'acknowledged');
   link.onPlans(answer(amended));
   assert.equal(link.planNoteOf(f), null, 'the acknowledged version raises nothing');
@@ -134,8 +129,8 @@ test('gone untouched ends PLAN_GONE; gone while FILED ends it touched too (H193)
   const { store, link } = planKit();
   link.onPlans(answer(plan(), plan({ id: 18, aircraftId: 'VIPER12' }), plan({ id: 19, aircraftId: 'VIPER13' })));
   const [a, b, c] = ['VIPER11', 'VIPER12', 'VIPER13'].map(cs => only(store, cs).id);
-  ok(store, entry(store, 'OPS', b, 'vertical', 'maintain', { alt: 50 }));
-  ok(store, entry(store, 'OPS', c, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', b, 'vertical', 'maintain', { alt: 50 }));
+  ok(store, entry(store, 'CD', c, 'clearance', 'clear', { asFiled: true }));
   link.onPlans(answer());
   const w = store.world().flights;
   assert.deepStrictEqual([w[a].life, w[a].facts.plan.state], [{ state: 'ENDED', reason: 'PLAN_GONE' }, 'FILED']);
@@ -158,7 +153,7 @@ test('purge after planPurgeMin, not within 5 min of a controller item, never a h
   link.tick();
   assert.equal(store.world().flights[a].life.state, 'ACTIVE');
   t.now += 1000;
-  ok(store, entry(store, 'OPS', a, 'vertical', 'maintain', { alt: 50 }));
+  ok(store, entry(store, 'CD', a, 'vertical', 'maintain', { alt: 50 }));
   t.wall = due;
   t.now += 5 * MIN - 1;
   link.tick();
@@ -191,10 +186,10 @@ test('adopt on create: the hat\'s Facility, the window, I/Y/Z; a client planRef 
   assert.deepStrictEqual(store.planLinks.get('50'), { flightId: f.id, noted: null, acked: store.planLinks.get('50').acked,
     rerouted: false, consumed: true });
   assert.equal(store.planLinks.get('50').acked.aircraftId, 'ZULU1', 'the version the controller worked');
-  assert.equal(link.planTargetOf(f.id), 'OPS', 'the plan routes to OPS');
+  assert.equal(link.planTargetOf(f.id), 'CD', 'the plan routes to CD');
   assert.equal(adoptVia(link, create('CD', 'LATER1')).create.planRef, undefined, 'outside the window');
   assert.equal(adoptVia(link, create('CD', 'VFR2')).create.planRef, undefined, 'V is lookup data only');
-  assert.equal(adoptVia(link, create('KONYA_OPS', 'LATER1')).create.planRef, undefined, 'another Facility');
+  assert.equal(adoptVia(link, create('KONYA_CD', 'LATER1')).create.planRef, undefined, 'another Facility');
   assert.equal(Object.hasOwn(adoptVia(link, create('CD', 'NOPLAN', { planRef: 'dd1801/7' })).create, 'planRef'), false);
 });
 
@@ -207,15 +202,15 @@ test('re-route is end plus post; a rename is too (ADR 0175 §8, §9; Q15)', () =
   const now = live(store);
   assert.equal(now.length, 1);
   assert.deepStrictEqual([now[0].callsign, now[0].facts.control.values.holder, now[0].facts.plan.values.planRef],
-    ['VIPER11', 'KONYA_OPS', 'dd1801/17']);
+    ['VIPER11', 'KONYA_CD', 'dd1801/17']);
   assert.deepStrictEqual(store.planLinks.get('17'), { flightId: now[0].id, noted: null, acked: null, rerouted: false, consumed: false });
 
   link.onPlans(answer(plan({ depAerodrome: 'LTAN', aircraftId: 'VIPER21', amendedAt: '2026-12-08T11:55:00.000Z' })));
-  assert.deepStrictEqual(live(store).map(f => [f.callsign, f.facts.control.values.holder]), [['VIPER21', 'KONYA_OPS']]);
+  assert.deepStrictEqual(live(store).map(f => [f.callsign, f.facts.control.values.holder]), [['VIPER21', 'KONYA_CD']]);
 
   // touched: no re-route, a CHANGED note
   const f = live(store)[0].id;
-  ok(store, entry(store, 'KONYA_OPS', f, 'vertical', 'maintain', { alt: 50 }));
+  ok(store, entry(store, 'KONYA_CD', f, 'vertical', 'maintain', { alt: 50 }));
   link.onPlans(answer(plan({ depAerodrome: 'LTAG', aircraftId: 'VIPER21', amendedAt: '2026-12-08T11:58:00.000Z' })));
   assert.deepStrictEqual(live(store).map(x => x.id), [f]);
   assert.equal(link.planNoteOf(f), 'CHANGED');
@@ -224,17 +219,17 @@ test('re-route is end plus post; a rename is too (ADR 0175 §8, §9; Q15)', () =
 test('a mission reset posts a plan in its window again, unless its status is still to be sent (ADR 0175 §9; S6, Q39)', () => {
   const { store, link } = planKit({ sendAnswer: () => new Promise(() => {}) });
   link.onPlans(answer(plan(), plan({ id: 18, aircraftId: 'VIPER12' })));
-  ok(store, entry(store, 'OPS', only(store, 'VIPER12').id, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', only(store, 'VIPER12').id, 'clearance', 'clear', { asFiled: true }));
   store.resetForMission('M2');
   assert.deepStrictEqual(live(store), []);
   link.tick();
   assert.deepStrictEqual(live(store).map(f => f.callsign), ['VIPER11'], 'plan 18 waits on its `active`: it is not posted again');
 });
 
-test('routing: the one OPS working the field, else the one CD; a pickup has no target (Q21; ADR 0175 §1)', () => {
+test('routing: the one CD working the field, OPS beside it or not; a pickup has no target (Q21; ADR 0175 §1)', () => {
   const r = createPlanRouting(directoryOf(['incirlik', 'center', 'konya']));
-  assert.deepStrictEqual(r.routeField('LTAG'), { facilityId: 'INCIRLIK', positionId: 'OPS', pickup: false, leadMin: 45, purgeMin: 120 });
-  assert.deepStrictEqual(r.routeField('LTAZ'), { facilityId: 'KONYA', positionId: 'KONYA_OPS', pickup: false, leadMin: 45, purgeMin: 120 });
+  assert.deepStrictEqual(r.routeField('LTAG'), { facilityId: 'INCIRLIK', positionId: 'CD', pickup: false, leadMin: 45, purgeMin: 120 });
+  assert.deepStrictEqual(r.routeField('LTAZ'), { facilityId: 'KONYA', positionId: 'KONYA_CD', pickup: false, leadMin: 45, purgeMin: 120 });
   assert.deepStrictEqual(r.routeField('OLKA'), { facilityId: 'CENTER', positionId: null, pickup: true, leadMin: 45, purgeMin: 120 });
   assert.equal(r.routeField('*'), null);
   const incirlik = JSON.parse(fs.readFileSync(new URL('./fixtures/facility-s2/efsp-facility-incirlik.json', import.meta.url), 'utf8'));

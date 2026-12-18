@@ -4,14 +4,14 @@
   "positions": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
   "positionRoles": { "OPS": "OPS", "CD": "CD", "GC": "GC", "LC": "LC", "AP": "AP", "PAR": "PAR" },
   "sections": {
-    "OPS": ["outbound"],
+    "OPS": [],
     "CD": ["outbound"],
     "GC": ["outbound", "inbound"],
     "LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound"],
     "AP": ["inbound", "outbound", "transit"],
     "PAR": ["inbound"]
   },
-  "create": ["OPS", "CD"],
+  "create": ["CD"],
   "fields": {
     "LTAG": {
       "towered": true,
@@ -39,7 +39,6 @@
     }
   },
   "transfers": [
-    { "from": "OPS", "to": "CD", "flow": "outbound" },
     { "from": "CD", "to": "GC", "flow": "outbound" },
     { "from": "GC", "to": "LC", "flow": "outbound" },
     { "from": "LC", "to": "AP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact", "release": true },

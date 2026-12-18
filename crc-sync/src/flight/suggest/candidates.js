@@ -59,7 +59,7 @@ function factsOf(world, flight, hat, ctx) {
     receivers: [...new Set(routes.map(r => r.to ?? r.outside).filter(Boolean))],
     named: (word, fact) => typedName(word, fact, { ...ctx, hat }),
     tracked: Boolean(lookups.track(flight.id)),
-    airspaces: { hot: lookups.hotAirspaces().map(id => lookups.airspace(id)), classB: lookups.classB() },
+    airspaces: { hot: lookups.hotAirspaces().map(id => lookups.airspace(id)), classB: lookups.classB(), ir: lookups.irRoutes() },
     now: ctx.now,
   };
 }
@@ -92,9 +92,9 @@ function airWords(f) {
     open('S', 'S250'), open('M', 'M80'), ...closed('X S', 'RC', 'X RC', 'X IFR', 'INIT', 'SVFR', 'X SVFR', f.named('ADV', 'frequency'), 'MINFUEL')];
 }
 
-/** What is said on the ground too: the departure's heading and altitude, the handoff, the emergency, the answers. */
-const bothWords = (f) => [...(f.ground ? closed('SID') : []), open('E ', 'E 240'), ...closed('RH'), open('H', 'H090'), open('L', 'L090'), open('R', 'R090'),
-  ...f.receivers.flatMap(to => closed(f.named(to, 'frequency'), `MON ${to}`, `HO ${to}`)),
+/** What is said on the ground too: the departure's heading and altitude, the handoff, the emergency, the answers. HO is for radar: on the ground the next one is contacted. */
+const bothWords = (f) => [...(f.ground ? closed('SID') : []), open('E ', 'E 240'), ...closed('X E', 'RH'), open('H', 'H090'), open('L', 'L090'), open('R', 'R090'),
+  ...f.receivers.flatMap(to => closed(f.named(to, 'frequency'), `MON ${to}`, ...(f.ground ? [] : [`HO ${to}`]))),
   ...closed('CI', 'PU', 'IFR', 'PAN', 'MAYDAY', 'X MINFUEL', 'X PAN', 'X MAYDAY', 'UN', 'SB')];
 
 const VFR_SERVICE = ['FF', 'ROS'];
@@ -104,13 +104,13 @@ function serviceWords(flight) {
 }
 
 /**
- * ENT for the hot blocks, of several in one place each by its own, and for Class B; any other airspace is typed behind the open word, which
- * is the control holder's like an altitude. X ENT for what the flight has.
+ * ENT for the hot blocks, of several in one place each by its own, and for Class B; an IR route is typed behind the open word, for a
+ * map may have many. X ENT for what the flight has.
  */
 function entryWords(world, flight, { airspaces }) {
   const hot = airspaces.hot.flatMap(({ id, hot: blocks }) => (blocks.length > 1 ? blocks.map(b => `ENT ${id} ${blockWord(b)}`) : [`ENT ${id}`]));
   return [...closed(...hot, ...airspaces.classB.map(id => `ENT ${id}`), ...entriesOf(world, flight.id).map(e => `X ENT ${e.airspaceId}`)),
-    open('ENT ', undefined, 'airspaceEntry', 'vertical')];
+    ...(airspaces.ir.length > 0 ? [open('ENT ', `ENT ${airspaces.ir[0]}`)] : [])];
 }
 
 /** The words that name another flight or an airspace; the end words of what stands. */

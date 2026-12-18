@@ -56,7 +56,7 @@ route). "Facilities may use designators other than those listed to accommodate l
 
 | Facility | Old id | New id | Long name | Citation / note |
 |---|---|---|---|---|
-| INCIRLIK | `OPS` | `OPS` (kept) | Airfield Operations (BASOPS/AMOPS) | project/USAF name; no FAA ATC position takes flight-plan intake at a military field |
+| INCIRLIK | `OPS` | `OPS` (kept) | Airfield Operations (BASOPS/AMOPS) | project/USAF name; files flight plans and uses the areas, works no strips (H303) |
 | INCIRLIK | `CD` | `CD` | Clearance Delivery | TBL 10-1-1 #5 |
 | INCIRLIK | `GND` | **`GC`** | Ground Control | TBL 10-1-1 #12 |
 | INCIRLIK | `TWR` | **`LC`** | Local Control | TBL 10-1-1 #13 |

@@ -109,7 +109,7 @@ test('the route editor opens with the route selected, clears before the clearanc
 test('the menu: undo, drop, colours and remarks; Unable and Stand by only with a request', async () => {
   const p = await ready(['CD']);
   await p.menu();
-  assert.deepEqual(p.popupButtons().filter(t => /[A-Z]/.test(t)), ['Undo Ctrl Z', 'Bind', 'Drop strip']);
+  assert.deepEqual(p.popupButtons().filter(t => /[A-Z]/.test(t)).slice(-3), ['Undo Ctrl Z', 'Bind', 'Drop strip']);
   await p.submit('sort 2');
   assert.equal(p.sentOf('flight-view').at(-1).remarks, 'SORT 2');
   assert.match(p.text(p.strip(p.id, 'CD')), /SORT 2/);
@@ -221,7 +221,7 @@ test('a strip dropped on another takes its place; in another section nothing hap
 });
 
 test('the menu offers the airspace entries valid now, and the one picked is the entry', async () => {
-  const area = (id, hot) => ({ id, rule: 'BLOCK', usingPositionId: null, controllingPositionId: null, hot });
+  const area = (id, hot) => ({ id, rule: 'BLOCK', usingPositionId: 'CD', controllingPositionId: 'CTR', hot });
   const all = { MOAE: area('MOAE', [{ bookingId: 'b1', lo: 50, hi: 150, text: '5000-15000' }]), MOAN: area('MOAN', []) };
   const p = await ready(['CD'], { over: { airspace: (id) => all[id] ?? null, hotAirspaces: () => ['MOAE'] } });
   const entries = () => p.popupButtons().filter(t => /ENT/.test(t));
@@ -234,4 +234,19 @@ test('the menu offers the airspace entries valid now, and the one picked is the 
   await p.menu();
   assert.equal(entries().length, 1);
   assert.match(entries()[0], /X ENT MOAE/);
+});
+
+test('the menu sends the flight on: the next Position is its first entry, and nothing of it is on the strip', async () => {
+  const p = await ready(['CD']);
+  assert.equal(p.field(p.id, 'CD', 'frequency'), undefined, 'no button on the strip');
+  await p.menu();
+  assert.equal(p.popupButtons()[0], 'GC');
+  assert.ok(!p.popupButtons().some(t => /^(CI|HO)( |$)/.test(t)), p.popupButtons().join());
+  p.press('GC'); await tick();
+  assert.equal(p.sentOf('flight-entry').at(-1).text, 'GC');
+  assert.equal(p.popup(), null);
+  assert.equal(p.w.openTo('GC').length, 1);
+  await new Promise(r => setTimeout(r, 200));
+  await p.menu();
+  assert.ok(!p.popupButtons().some(t => /GC/.test(t)), 'it is on its way: not offered a second time');
 });

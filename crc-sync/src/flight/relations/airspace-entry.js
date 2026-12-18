@@ -84,7 +84,7 @@ function check({ state, values, parties }) {
   return parties.some(p => isId(p.airspaceId)) ? null : 'a permission names its airspace';
 }
 
-const MAY = Object.freeze([{ by: 'areaAgency' }, { by: 'controlHolder' }, { by: 'world' }]);
+const MAY = Object.freeze([{ by: 'areaAgency' }, { by: 'world' }]);
 
 module.exports = defineRelation({
   kind: 'airspaceEntry',
@@ -94,8 +94,8 @@ module.exports = defineRelation({
   transitions: { regrant, enter, end },
   writers: { grant: MAY, regrant: MAY, enter: { by: 'world' }, end: MAY },
   cites: {
-    grant: '9-3-1 a, b; 7-9-2; 9-2-6; 14 CFR 73.13, 73.15 (c), 73.17, 73.83',
-    regrant: '9-3-1 a, b; local (one permission per airspace)',
+    grant: '9-3-1 b; 7-9-2; 9-2-6; 14 CFR 73.13, 73.15 (c), 73.17, 73.83',
+    regrant: '9-3-1 b; local (one permission per airspace)',
     enter: 'local (DES-AIRSPACE §3.3)',
     end: '9-3-1; 14 CFR 73.15; local (DES-AIRSPACE §3.3)',
   },

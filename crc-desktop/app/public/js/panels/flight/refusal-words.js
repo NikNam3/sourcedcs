@@ -64,6 +64,7 @@ const WORDS = {
   BAD_BLOCK: (r) => r.detail ?? 'not a block',
   BAD_TIME: naming('time not possible'),
   BAD_WORD: naming('not understood'),
+  NO_STRIP: naming('no strip'),
   CONFLICT: ({ conflict: c }) => (c ? `${c.block} booked ${c.start}–${c.end} ${c.callsigns.join(' ')}`.trimEnd() : 'already booked'),
   OVER: always('that booking is over'),
   SOT_UNAVAILABLE: always('no airspace data now, not changed'),

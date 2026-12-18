@@ -13,6 +13,7 @@ const { createLookups } = require('../src/flight-runtime/lookups.js');
 const { createStaffing } = require('../src/flight-runtime/staffing.js');
 const { createTrackView } = require('../src/flight-runtime/track-view.js');
 const { createDirectory } = require('../src/facility/directory.js');
+const { createPlanRouting } = require('../src/flight-runtime/plans/routing.js');
 const { PositionStore } = require('../src/efsp/position-store.js');
 const { ROLES } = require('../src/efsp/authority/roles.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
@@ -85,7 +86,7 @@ test('the directory members (facility files, Q16)', () => {
   assert.deepEqual(L.positionsWithRole('NOPE'), []);
   assert.equal(L.facilityOf('PAR'), 'INCIRLIK');
   assert.equal(L.facilityOf('X'), null);
-  assert.equal(L.mayCreate('OPS'), true);
+  assert.equal(L.mayCreate('CD'), true);
   assert.equal(L.mayCreate('LC'), false);
   assert.equal(L.mayCreate('X'), false);
   assert.equal(L.fieldOf('LTAG/05'), 'LTAG');
@@ -122,17 +123,17 @@ test('staffed: someone holds or covers the Position (today\'s isPresent); hatsOf
   assert.equal(L.staffed('X'), false);
   const staffing = createStaffing({ directory: INCIRLIK, positionStores: STORES });
   assert.deepEqual(staffing.hatsOf('u1'), ['CD', 'GC']);
-  assert.deepEqual(staffing.hatsOf('u2'), ['AP', 'LC', 'PAR']);
+  assert.deepEqual(staffing.hatsOf('u2'), ['LC', 'AP', 'PAR'], 'in the order of the file, the way a flight goes');
   assert.deepEqual(staffing.hatsOf('nobody'), []);
   assert.deepEqual(staffing.hatsOf(null), []);
 });
 
-test('hatsOf across Facilities, sorted', () => {
+test('hatsOf across Facilities: in their display order', () => {
   const stores = storesOf(ALL);
   stores.get('INCIRLIK').setSignedOnPositions('u1', 'U1', ['PAR']);
   stores.get('CENTER').setSignedOnPositions('u1', 'U1', ['CTR']);
   const staffing = createStaffing({ directory: ALL, positionStores: stores });
-  assert.deepEqual(staffing.hatsOf('u1'), ['CTR', 'PAR']);
+  assert.deepEqual(staffing.hatsOf('u1'), ['PAR', 'CTR']);
   assert.equal(staffing.staffed('CTR'), true);
   assert.equal(staffing.staffed('KONYA_LC'), false);
 });
@@ -259,15 +260,17 @@ test('deps are required (a programming error, not a default)', () => {
   assert.throws(() => createStaffing({}), /createStaffing: /);
 });
 
-test('the shipped ladder is whole: whoever is alone at Incirlik has the filed plans (OPS), and gives OPS back when it is staffed', () => {
+test('the shipped ladder: whoever is alone at Incirlik has the filed plans (CD) and gives CD back when it is staffed; nobody covers OPS', () => {
   const shipped = createDirectory([{ config: JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../config/efsp-facility-incirlik.json'), 'utf8')) }]);
-  for (const alone of ['CD', 'GC', 'LC', 'AP']) {
+  assert.equal(createPlanRouting(shipped).routeField('LTAG').positionId, 'CD');
+  for (const alone of ['GC', 'LC', 'AP']) {
     const positionStores = storesOf(shipped);
     const store = positionStores.get('INCIRLIK');
     const staffing = createStaffing({ directory: shipped, positionStores });
     store.setSignedOnPositions('u1', 'U1', [alone]);
-    assert.ok(staffing.hatsOf('u1').includes('OPS'), alone);
-    store.setSignedOnPositions('u2', 'U2', ['OPS']);
-    assert.ok(!staffing.hatsOf('u1').includes('OPS'), `${alone}: OPS came`);
+    assert.ok(staffing.hatsOf('u1').includes('CD'), alone);
+    assert.ok(!staffing.hatsOf('u1').includes('OPS'), `${alone}: OPS works no strips, the Center has the areas`);
+    store.setSignedOnPositions('u2', 'U2', ['CD']);
+    assert.ok(!staffing.hatsOf('u1').includes('CD'), `${alone}: CD came`);
   }
 });

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { engineWorld, engineCtx } from './helpers/flight-engine-world.mjs';
-import { twoFieldLookups, fixtureCtx, INCIRLIK_ROUTES } from './helpers/flight-lookups.mjs';
+import { twoFieldLookups, fixtureCtx, INCIRLIK_ROUTES, INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 import { withRunwayEnds } from './helpers/flight-engine-world.mjs';
 import { deepFreeze } from './helpers/flight-kit.mjs';
 
@@ -14,6 +14,7 @@ const { suggestFor, suggestLine, dryRun } = require('../src/flight/suggest/index
 const { retype } = require('../src/flight/suggest/retype.js');
 const { newPlace } = require('../src/flight/record.js');
 const { foldLine } = require('../src/flight/line/fold.js');
+const { ROLES } = require('../src/efsp/authority/roles.js');
 
 const FILED = { filedPlan: (id) => (id === 'f1' ? { departure: 'LTAG', destination: 'LTAG', route: 'TARSU KEMER' } : null) };
 const TRACKED = { track: () => ({ airborne: true, altFt: 5000, aglFt: 4800, turning: false, finalNm: () => null, fafNm: () => null }) };
@@ -40,8 +41,8 @@ test('a parked flight at clearance delivery: the clearance words, nothing a flig
   const w = runway(engineWorld({ f1: held('CD') }));
   const words = ask(w, 'CD');
   const t = texts(words);
-  for (const want of ['C', 'C VIA ', 'GC', 'HO GC']) assert.ok(t.includes(want), `${want} in ${t.join(', ')}`);
-  for (const no of ['ILS 05', 'GA', 'RC', 'VIA ', 'TARSU', 'X IFR', 'DOWNWIND', 'S', 'TO 05', 'AP', 'LC']) assert.ok(!t.includes(no), no);
+  for (const want of ['C', 'C VIA ', 'GC', 'MON GC']) assert.ok(t.includes(want), `${want} in ${t.join(', ')}`);
+  for (const no of ['ILS 05', 'GA', 'RC', 'VIA ', 'TARSU', 'X IFR', 'DOWNWIND', 'S', 'TO 05', 'AP', 'LC', 'HO GC', 'X E']) assert.ok(!t.includes(no), no); // HO is for radar
   assert.deepEqual(words.find(x => x.text === 'C'), { text: 'C', open: false, fact: 'clearance' });
   assert.deepEqual(words.find(x => x.text === 'C VIA '), { text: 'C VIA ', open: true, fact: 'clearance' });
   assert.equal(new Set(t).size, t.length, 'each word once');
@@ -64,7 +65,7 @@ test('an inbound at approach: approaches to each end, each fix of its route, ope
     lateral: ['ROUTE', { route: ['TARSU', 'UL620', 'KEMER'] }] } }));
   const words = ask(w, 'AP', { lookups: TRACKED });
   const t = texts(words);
-  for (const want of ['ILS 05', 'ILS 23', 'VA 05', 'TARSU', 'KEMER', 'H', 'L', 'R', 'VIA ', 'S', 'LC', 'PAR', 'MAYDAY']) {
+  for (const want of ['ILS 05', 'ILS 23', 'VA 05', 'TARSU', 'KEMER', 'H', 'L', 'R', 'VIA ', 'S', 'LC', 'HO LC', 'PAR', 'MAYDAY']) {
     assert.ok(t.includes(want), `${want} in ${t.join(', ')}`);
   }
   for (const no of ['UL620', 'C VIA ', 'C', 'T ', 'PRK', 'LND', 'CD']) assert.ok(!t.includes(no), no);
@@ -86,6 +87,12 @@ test('what is offered is what is typed: the approach it is cleared for behind X,
   const t = texts(ask(w, 'AP', { lookups }));
   assert.ok(t.includes('X VA') && !t.includes('X ILS'), t.join(', '));
   assert.ok(t.includes('DCT MARSA') && !t.includes('MARSA'));
+});
+
+test('X E while an altitude is expected', () => {
+  const at = (over) => texts(ask(engineWorld({ f1: { ...held('CD'), vertical: ['ASSIGNED', { alt: 220, ...over }] } }), 'CD'));
+  assert.ok(at({ expectAlt: 230 }).includes('X E'));
+  assert.ok(!at({}).includes('X E'));
 });
 
 test('a place: the switch the other way, every other runway status', () => {
@@ -137,7 +144,7 @@ test('behind finished words: how the last action goes on, and what may come next
   const first = suggestLine(deepFreeze(cd), 'f1', 'CD', ['CD'], engineCtx(FILED), 'C');
   assert.deepEqual(first.map(p => p.before), ['', 'C ']);
   assert.ok(texts(first[0].words).includes('C VIA '), 'the first action goes on too');
-  assert.deepEqual(suggestLine(deepFreeze(cd), 'f1', 'CD', ['CD'], engineCtx(FILED), 'HO').map(p => [p.before, texts(p.words).includes('HO GC')]), [['', true]]);
+  assert.deepEqual(suggestLine(deepFreeze(cd), 'f1', 'CD', ['CD'], engineCtx(FILED), 'MON').map(p => [p.before, texts(p.words).includes('MON GC')]), [['', true]]);
   assert.deepEqual(parts('060 CW LC'), {}, 'nothing comes behind CW');
   assert.deepEqual(Object.keys(parts('')), ['']);
 });
@@ -158,27 +165,29 @@ test('asking changes nothing and is quick with 60 flights', () => {
   assert.ok(line < 60 * ms, `${line} ms for a line, ${ms} ms for a word`);
 });
 
-const AREAS_OF = { 'MOAE': { rule: 'BLOCK', hot: [] }, 'W-12': { rule: 'BLOCK', hot: [['w', 1, 200]] }, 'LTAN-B': { rule: 'CLASS_B', hot: [] } };
-/** Airspaces as the flight machines ask for them; `moae` the hot blocks of MOAE. */
-function airspaces(moae) {
-  const all = Object.fromEntries(Object.entries({ ...AREAS_OF, MOAE: { rule: 'BLOCK', hot: moae } }).map(([id, { rule, hot }]) =>
-    [id, { id, rule, usingPositionId: null, controllingPositionId: null, hot: hot.map(([bookingId, lo, hi]) => ({ bookingId, lo, hi, text: `${lo}-${hi}` })) }]));
-  return { airspace: (id) => all[id] ?? null, classB: () => ['LTAN-B'], hotAirspaces: () => Object.keys(all).filter(id => all[id].hot.length > 0) };
+const AREAS_OF = { 'W-12': { rule: 'BLOCK', hot: [['w', 1, 200]] }, 'LTAN-B': { rule: 'CLASS_B', hot: [] } };
+/** Airspaces as the flight machines ask for them, each used by OPS and controlled by CTR; `moae` the hot blocks of MOAE. */
+function airspaces(moae, over = {}) {
+  const all = Object.fromEntries(Object.entries({ MOAE: { rule: 'BLOCK', hot: moae }, ...AREAS_OF, ...over }).map(([id, { rule, hot = [] }]) =>
+    [id, { id, rule, usingPositionId: 'OPS', controllingPositionId: 'CTR', hot: hot.map(([bookingId, lo, hi]) => ({ bookingId, lo, hi, text: `${lo}-${hi}` })) }]));
+  const of = (rule) => Object.keys(all).filter(id => all[id].rule === rule);
+  return { roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR }, airspace: (id) => all[id] ?? null, classB: () => of('CLASS_B'), irRoutes: () => of('IR'), hotAirspaces: () => Object.keys(all).filter(id => all[id].hot.length > 0) };
 }
 const LOW = ['b1', 50, 150];
 const HIGH = ['b2', 160, 250];
 const entryWords = (words) => texts(words.filter(w => w.fact === 'airspaceEntry'));
 
-test('ENT: the hot blocks by name, Class B for VFR only, any other typed behind ENT; X ENT for what it has', () => {
-  const world = (rules, over = {}) => engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], rules: [rules], ...over } });
-  const offered = (moae, rules = 'IFR', over = {}, hat = 'AP') => entryWords(ask(world(rules, over), hat, { lookups: airspaces(moae) }));
-  assert.deepEqual(offered([]), ['ENT W-12', 'ENT '], 'a cold one is not offered');
-  assert.deepEqual(offered([LOW]), ['ENT MOAE', 'ENT W-12', 'ENT ']);
-  assert.deepEqual(offered([LOW], 'VFR'), ['ENT MOAE', 'ENT W-12', 'ENT LTAN-B', 'ENT ']);
-  assert.deepEqual(offered([LOW], 'IFR', {}, 'GC'), [], 'not for one who may not say it');
-  assert.deepEqual(offered([LOW, HIGH]), ['ENT MOAE 050B150', 'ENT MOAE 160B250', 'ENT W-12', 'ENT '], 'of two blocks each by its own');
+test('ENT: a hot block for its own Positions, Class B for a VFR flight\'s controller, an IR route where there are any (H302)', () => {
+  const world = (holder, rules) => engineWorld({ f1: { ...held(holder), surface: ['AIRBORNE'], rules: [rules] } });
+  const offered = (hat, moae, rules = 'IFR', over = {}) => entryWords(ask(world(hat, rules), hat, { lookups: airspaces(moae, over) }));
+  assert.deepEqual(offered('CTR', []), ['ENT W-12'], 'a cold one is not offered');
+  assert.deepEqual(offered('CTR', [LOW]), ['ENT MOAE', 'ENT W-12']);
+  assert.deepEqual(offered('CTR', [LOW, HIGH]), ['ENT MOAE 050B150', 'ENT MOAE 160B250', 'ENT W-12'], 'of two blocks each by its own');
+  for (const hat of ['CD', 'GC', 'LC', 'AP']) assert.deepEqual(offered(hat, [LOW]), [], `${hat} has no area`);
+  assert.deepEqual(offered('AP', [LOW], 'VFR'), ['ENT LTAN-B']);
+  assert.deepEqual(offered('AP', [LOW], 'IFR', { 'IR-107': { rule: 'IR' } }), ['ENT '], 'typed on: a map may have many');
 
   const lookups = { ...FILED, ...airspaces([LOW]) };
-  const { world: after } = foldLine(world('IFR'), { hat: 'AP', sessionHats: ['AP'], subjectId: 'f1', text: 'ENT MOAE', basedOn: null, anyHat: false }, engineCtx(lookups)).steps.at(-1);
-  assert.deepEqual(entryWords(ask(after, 'AP', { lookups: airspaces([LOW]) })), ['ENT W-12', 'X ENT MOAE', 'ENT ']);
+  const { world: after } = foldLine(world('CTR', 'IFR'), { hat: 'CTR', sessionHats: ['CTR'], subjectId: 'f1', text: 'ENT MOAE', basedOn: null, anyHat: false }, engineCtx(lookups)).steps.at(-1);
+  assert.deepEqual(entryWords(ask(after, 'CTR', { lookups: airspaces([LOW]) })), ['ENT W-12', 'X ENT MOAE']);
 });

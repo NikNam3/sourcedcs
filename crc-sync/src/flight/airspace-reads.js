@@ -18,6 +18,16 @@ function entryProblem(area, rules) {
   return area.rule === 'CLASS_B' && rules === 'IFR' ? refuse('NO_PERMISSION_NEEDED', { detail: 'IFR, cleared already' }) : null;
 }
 
+/**
+ * The Positions that let a flight into an airspace by its entry rule (H302, H306): a block's using and controlling Position (14 CFR
+ * 73.13, 73.15 (c), 73.17), a prohibited area's using one alone (73.83), whichever the area names; null where the rule is a clearance
+ * (Class B, an IR route: the flight's controller) or no permission exists. `area` has `usingPositionId` and `controllingPositionId`.
+ */
+function agenciesOf(rule, area) {
+  if (rule === 'BLOCK') return [...new Set([area.usingPositionId, area.controllingPositionId].filter(Boolean))];
+  return rule === 'PROHIBITED' ? [area.usingPositionId].filter(Boolean) : null;
+}
+
 /** A block as it is typed behind ENT: `160B250`. */
 const blockWord = ({ lo, hi }) => [lo, hi].map(n => String(n).padStart(3, '0')).join('B');
 
@@ -30,4 +40,4 @@ function entriesOf(world, flightId) {
 
 const airspaceOf = (relation) => relation.parties.find(p => p.airspaceId !== undefined)?.airspaceId ?? null;
 
-module.exports = { fits, isBlock, blockWord, cold, entryProblem, entriesOf, airspaceOf };
+module.exports = { fits, isBlock, blockWord, cold, entryProblem, entriesOf, airspaceOf, agenciesOf };

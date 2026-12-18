@@ -7,7 +7,7 @@
 const { resolveChange, airspaceIn } = require('./edits.js');
 const { timesAt } = require('./times.js');
 const { bandText } = require('./limits.js');
-const { changingHat } = require('./authority.js');
+const { lettingInHat } = require('./authority.js');
 const { sameCallsign } = require('./callsigns.js');
 const { entriesOf } = require('../flight/airspace-reads.js');
 const { no, isNo } = require('./refusal.js');
@@ -68,9 +68,9 @@ function createChanges({ airspace, theater, transitionAltFt, store, hatsOf, cloc
     return null;
   }
 
-  /** ENT or X ENT as the hat of the session that has the airspace. */
+  /** ENT or X ENT as the hat of the session that lets flights into the airspace. */
   function enter({ flightId, relationId, kind, args }, hats, airspaceId) {
-    const out = store.apply({ source: 'controller', hat: changingHat(areas.get(airspaceId), hats), sessionHats: hats, subjectId: flightId, relation: 'airspaceEntry',
+    const out = store.apply({ source: 'controller', hat: lettingInHat(areas.get(airspaceId), hats), sessionHats: hats, subjectId: flightId, relation: 'airspaceEntry',
       kind, args, ...(relationId ? { relationId, basedOnVersion: store.world().relations[relationId].version } : {}) });
     return out.ok ? null : out.refusal;
   }

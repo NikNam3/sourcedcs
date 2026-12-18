@@ -5,6 +5,7 @@
 //   airspace(id)   { id, rule, usingPositionId, controllingPositionId, hot: [{ bookingId, lo, hi, text }] }, `rule` kinds.js
 //                  entryRule's, `hot` its blocks that run now, from the lowest; null for no such airspace
 //   classB()       the ids of the Class B airspaces
+//   irRoutes()     the ids of the IR routes
 //   hotAirspaces() the ids of those with a block that runs now
 
 const { bandFt, bandText } = require('../airspace/limits.js');
@@ -20,6 +21,7 @@ function hotBlock(booking) {
 
 /** @param {object} areas the airspace reader */
 function airspaceLookups(areas) {
+  const withRule = (rule) => areas.all().filter(a => entryRule(a) === rule).map(a => a.airspaceId).sort();
   return {
     airspace(id) {
       const area = areas.get(id);
@@ -27,7 +29,8 @@ function airspaceLookups(areas) {
         hot: areas.running(id).map(hotBlock).sort((a, b) => a.lo - b.lo) };
     },
     hotAirspaces: () => areas.all().map(a => a.airspaceId).filter(id => areas.running(id).length > 0).sort(),
-    classB: () => areas.all().filter(a => entryRule(a) === 'CLASS_B').map(a => a.airspaceId).sort(),
+    classB: () => withRule('CLASS_B'),
+    irRoutes: () => withRule('IR'),
   };
 }
 

@@ -62,12 +62,14 @@ test('what a field sends: its own change, nothing when it says the same', async 
     [{ kind: 'block' }, '5000-fl150', null], [{ kind: 'block' }, '', null], [{ kind: 'start' }, '1845', null], [{ kind: 'end' }, ' ', null],
     [was, 'viper11', null], [add, '', null],
   ]) assert.deepEqual(editOf(row, field, typed), want, `${field.kind} ${typed}`);
+  const place = { airspaceId: 'P-7', bookingId: null, block: 'GND–UNL', start: null, end: null, callsigns: [] };
+  assert.deepEqual(editOf(place, add, 'viper11'), { kind: 'entry', airspaceId: 'P-7', from: null, to: 'VIPER11' }, 'a row without a booking');
 });
 
 test('a row: code, block, times, HOT or COLD and its callsigns; without the right to change it, no button', async () => {
   const p = await panel({ bookings: TWO() });
   p.show();
-  assert.deepEqual(p.rows().map(r => r.dataset.row), ['1', '2']);
+  assert.deepEqual(p.rows().map(r => r.dataset.row), ['1', 'P-7', '2'], 'OPS uses P-7, so it is always listed for it');
   assert.match(p.text(p.row('1')), /MOAE 5000–15000 1800 – 1930 HOT/);
   assert.match(p.text(p.row('2')), /COLD \+ COLT21 COLT22/);
   assert.equal(p.all(p.row('1'))[0].title, 'MOA EAST, MOA');
@@ -174,11 +176,34 @@ test('callsigns: + adds one, an emptied one goes', async () => {
   assert.equal(p.button('2', 'COLT21'), undefined);
 });
 
+test('a prohibited area\'s row: + lets a flight with a strip in, its limits are no button, an emptied one goes (H307)', async () => {
+  const p = await panel();
+  const viper = p.k.make('VIPER11');
+  p.show();
+  assert.match(p.text(p.row('P-7')), /P-7 GND–UNL/);
+  assert.deepEqual(p.all(p.row('P-7')).filter(e => e.tagName === 'button').map(e => e.textContent), ['+']);
+  p.open('P-7', '+'); p.type('viper11'); p.key('Enter');
+  assert.deepEqual(p.sent.at(-1).change, { kind: 'entry', airspaceId: 'P-7', from: null, to: 'VIPER11' });
+  await p.answer();
+  assert.ok(p.button('P-7', 'VIPER11'));
+  assert.ok(Object.values(p.k.store.world().relations).some(r => r.kind === 'airspaceEntry' && r.parties[0].flightId === viper && r.state === 'GRANTED'));
+  p.open('P-7', '+'); p.type('hawk31'); p.key('Enter');
+  await p.answer();
+  assert.match(p.text(p.row('P-7')), /no strip: HAWK31/);
+  p.key('Escape');
+  p.open('P-7', 'VIPER11'); p.type(''); p.key('Enter');
+  await p.answer();
+  assert.equal(p.button('P-7', 'VIPER11'), undefined);
+  const other = await panel({ hats: ['CTR'] });
+  other.show();
+  assert.equal(other.row('P-7'), undefined, 'not its area, and nobody let in');
+});
+
 test('the head: OLD while the SOT is away, NO AIRSPACE DATA when nothing is known, + only for one who may', async () => {
   const p = await panel();
   assert.equal(p.text(p.host), '', 'nothing before the first snapshot');
   p.show();
-  assert.equal(p.text(p.host), '+');
+  assert.equal(p.text(p.host.children[0]), '+');
   p.dispatch({ version: 1, type: 'airspace-delta', state: 'OLD', rows: [], words: {} });
   assert.match(p.text(p.host), /OLD/);
   p.dispatch({ version: 1, type: 'airspace-snapshot', state: 'NONE', areas: [], rows: [], words: {} });
@@ -201,7 +226,7 @@ test('+ lists what may go hot, then takes a block and an end; the whole area and
   assert.deepEqual(p.sent.at(-1).change, { kind: 'book', airspaceId: 'MOAE', block: null, end: null });
   await p.answer();
   assert.equal(inputs().length, 0);
-  assert.equal(p.rows().length, 1);
+  assert.equal(p.rows().filter(r => r.dataset.row !== 'P-7').length, 1, 'the new booking, beside P-7, which OPS uses');
   p.all().find(e => e.textContent === '+').fire('click');
   press('MOAE');
   inputs()[0].value = '060B070'; inputs()[1].value = '2000';

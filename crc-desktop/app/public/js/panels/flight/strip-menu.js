@@ -11,7 +11,7 @@ import { flightRecord, openRequestsFor, sectionAt, viewMarksAt } from './flight-
 import { sendAnswer, sendBind, sendEnd, sendView } from './flight-ws.js';
 import { closePopup, openPopup } from './popup.js';
 import { choiceButton, textField } from './popup-parts.js';
-import { enter, showOutcome, undo } from './strip-actions.js';
+import { CHECK_IN, enter, showOutcome, undo } from './strip-actions.js';
 import { currentWords } from './suggestions.js';
 import { wordNote } from './word-notes.js';
 
@@ -37,9 +37,18 @@ function answers(id, hat, then) {
     choiceButton('Stand by', 'SB', () => then('SB', sendAnswer(hat, request.id, 'standBy')))];
 }
 
-/** Into an airspace and out of it: there is no field for it on the strip. */
-function airspaceEntries(id, hat) {
-  return currentWords().filter(w => w.fact === 'airspaceEntry' && !w.open).map(w => {
+/** The facts without a field on the strip: to whom the flight goes next, then into an airspace and out of it. */
+const SEND = ['frequency', 'control'];
+const AIRSPACE = ['airspaceEntry'];
+
+/** Is the flight on its way to another Position already? */
+const beingSent = (id) => flightRecord(id).facts.control.values.receiving !== null || openRequestsFor(id).some(r => r.fact === 'control');
+
+/** The words of those facts that are whole and valid now, in the server's order. */
+function wordEntries(id, hat) {
+  const words = currentWords().filter(w => !w.open && w.text !== CHECK_IN);
+  const of = (facts) => words.filter(w => facts.includes(w.fact));
+  return [...(beingSent(id) ? [] : of(SEND)), ...of(AIRSPACE)].map(w => {
     const button = choiceButton(w.text, '', () => { closePopup(); enter(hat, id, w.text); });
     button.title = wordNote(w.text, w);
     return button;
@@ -56,7 +65,7 @@ export function openStripMenu({ id, hat }, anchor) {
   const field = textField('input', 'Remarks', remarks, (text) => mark({ remarks: text.trim().toUpperCase() || null }));
   field.placeholder = 'REMARKS';
   const entries = element('div', 'strips-choices');
-  const drawEntries = () => entries.replaceChildren(...airspaceEntries(id, hat));
+  const drawEntries = () => entries.replaceChildren(...wordEntries(id, hat));
   drawEntries();
   openPopup(anchor, [
     ...answers(id, hat, then),

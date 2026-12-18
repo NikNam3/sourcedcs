@@ -9,6 +9,19 @@ Read first: ADR 0177 (the model), ADR 0178 (the client), `DES-STATE-MODEL.md` §
 
 **Done 2026-12-16: airspace** (ADR 0183, `DES-AIRSPACE.md`, `AIRSPACE-PLAN.md`; the SOT's half, ADR 0182, is merged into this branch).
 The human's own try-out of it is still open.
+
+**Try-out round 2, built 2026-12-16, NOT COMMITTED** (59 files and this one in this worktree; the human has not said to commit):
+H301-H305 in `decisions.md`: `X E`, `ENT` only by the area's own Positions, OPS files plans and works no strips, bays in
+flight order, the next Position in the `⋯` menu. Tests: crc-desktop 772 pass; crc-sync 1733 pass, 1 fail (the timing test
+"an attempt that never reaches READY is abandoned", passes alone 3 of 3); Playwright `strips-walk strips-command-line
+strips-popups airspace-walk smoke` 21 pass, with `--workers=1` (two workers on the one server fail). Not run: freeze,
+soak, the other specs.
+
+**2026-12-18:** the human's try-out of airspace and round 2 is OK. H306 (the using agency is the area's own, never OPS by
+role: code already so, tests and docs added) and H307 (a prohibited area always has a row for its using Position, option A)
+BUILT and committed; crc-sync 1739 and crc-desktop 773 pass, Playwright `airspace-walk` 5/5. Not pushed since the
+backup at `0191e230`.
+
 **Next: the openAIP import** (the Center's areas per FIR, flight-level limits, H299), **then all alerts together.**
 
 **Start here:** the rest of stage 4 has no plan yet, and none is to be written before **the human has talked the alerts and the add-ons

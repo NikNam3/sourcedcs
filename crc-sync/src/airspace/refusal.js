@@ -4,7 +4,7 @@
 // refusals are the flight engine's (src/flight/refusal.js) and go through as they are.
 
 const CODES = Object.freeze(['UNKNOWN_AIRSPACE', 'NOT_YOURS', 'NOT_BOOKABLE', 'ALREADY_HOT', 'AIRSPACE_COLD', 'BAD_BLOCK', 'BAD_TIME', 'BAD_WORD',
-  'CHOOSE', 'CONFLICT', 'OVER', 'SOT_UNAVAILABLE', 'SOT_REFUSED']);
+  'CHOOSE', 'CONFLICT', 'NO_STRIP', 'OVER', 'SOT_UNAVAILABLE', 'SOT_REFUSED']);
 
 function no(code, extra = {}) {
   if (!CODES.includes(code)) throw new Error(`unknown airspace refusal ${code}`);

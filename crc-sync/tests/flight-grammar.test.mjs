@@ -152,7 +152,7 @@ const UNIQUENESS = {
   surface: { '^T$': ['T'], '^HS$': ['HS'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
     '^(LD|TG|SG|LA|OPT)$': ['LD', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
   vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
-    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'] },
+    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'] },
   vfrService: { '^FF$': ['FF'], '^X FF$': ['X FF'], '^ROS$': ['ROS'], '^X ROS$': ['X ROS'] },
 };
 

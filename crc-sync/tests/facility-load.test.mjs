@@ -167,19 +167,15 @@ const ACROSS = [
   ['a frequency owner twice', (s) => { s.konya.frequencyOwners.push('LTAG'); s.konya.positionServices.KONYA_OPS = ['LTAG/OPS']; },
     /^LTAG is in the frequencyOwners of both i\.json and k\.json/],
   ['an outside agency named like a Position', (s) => { s.incirlik.transfers.push({ from: 'AP', outside: 'CTR', flow: 'outbound' }); },
-    /^i\.json transfers\[9\]\.outside: CTR is a Position of c\.json/],
-  ['two OPS working a towered field (Q21)', (s) => {
-    s.konya.positions.push('KONYA_OPS2');
-    s.konya.positionRoles.KONYA_OPS2 = 'OPS';
-    s.konya.sections.KONYA_OPS2 = ['outbound'];
-    s.konya.positionClasses.KONYA_OPS2 = 'BASOPS';
-    s.konya.positionLetters.KONYA_OPS2 = 'Q';
-    s.konya.positionRadars.KONYA_OPS2 = [];
-    s.konya.fields.LTAZ.positions.push('KONYA_OPS2');
-  }, /^k\.json fields\.LTAZ: plans post to the one OPS working it, else the one CD; it has 2 OPS \(KONYA_OPS, KONYA_OPS2\)/],
-  ['no OPS and no CD working a towered field (Q21)', (s) => {
-    for (const id of ['KONYA_OPS', 'KONYA_CD']) s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== id);
-  }, /^k\.json fields\.LTAZ: plans post to the one OPS working it, else the one CD; it has 0 OPS and 0 CD/],
+    /^i\.json transfers\[8\]\.outside: CTR is a Position of c\.json/],
+  ['two CD working a towered field (Q21)', (s) => {
+    s.konya.positions.push('KONYA_CD2');
+    s.konya.positionRoles.KONYA_CD2 = 'CD';
+    s.konya.fields.LTAZ.positions.push('KONYA_CD2');
+  }, /^k\.json fields\.LTAZ: plans post to the one CD working it; it has 2 \(KONYA_CD, KONYA_CD2\)/],
+  ['no CD working a towered field (Q21)', (s) => {
+    s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_CD');
+  }, /^k\.json fields\.LTAZ: plans post to the one CD working it; it has 0/],
 ];
 
 for (const [name, mutate, want] of ACROSS) {
@@ -193,12 +189,6 @@ for (const [name, mutate, want] of ACROSS) {
 test('a towered field no file receives plans for needs no posting target', () => {
   const s = base();
   s.konya.planFields = ['LTAN'];
-  s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_OPS' && p !== 'KONYA_CD');
-  assert.equal(checkAcross(loaded(s)), null);
-});
-
-test('a CD is the target when no OPS works the field', () => {
-  const s = base();
-  s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_OPS');
+  s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_CD');
   assert.equal(checkAcross(loaded(s)), null);
 });

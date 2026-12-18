@@ -30,13 +30,13 @@ test('a snapshot brings the areas, the rows and the words; a delta replaces the 
   assert.equal(store.airspaceAreas().length, 12);
   assert.equal(store.areaNamed('MOAE').name, 'MOA EAST');
   assert.equal(store.areaNamed('MOA'), null);
-  assert.deepEqual(store.airspaceRows().map(r => [r.key, r.hot]), [['1', true]]);
+  assert.deepEqual(store.airspaceRows().map(r => [r.key, r.hot]), [['1', true], ['P-7', null]], 'OPS uses P-7: always listed for it');
   assert.deepEqual([store.areaWords('MOAE'), store.areaWords('MOAN'), store.areaWords('P-7')], [['COLD'], ['HOT'], []]);
   await k.run(ops, { kind: 'cold', bookingId: '1' });
   const delta = k.wire.frameFor(ops);
   assert.equal(delta.type, 'airspace-delta');
   dispatch(delta);
-  assert.deepEqual(store.airspaceRows(), []);
+  assert.deepEqual(store.airspaceRows().map(r => r.key), ['P-7']);
   assert.deepEqual(store.areaWords('MOAE'), ['HOT']);
   assert.equal(store.airspaceAreas().length, 12);
   assert.deepEqual(heard, ['airspace', 'airspace']);

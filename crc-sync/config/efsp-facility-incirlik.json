@@ -4,14 +4,14 @@
   "positions": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
   "positionRoles": { "OPS": "OPS", "CD": "CD", "GC": "GC", "LC": "LC", "AP": "AP", "PAR": "PAR" },
   "sections": {
-    "OPS": ["outbound"],
+    "OPS": [],
     "CD": ["outbound"],
     "GC": ["outbound", "inbound"],
     "LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound", "transit"],
     "AP": ["inbound", "outbound", "transit"],
     "PAR": ["inbound"]
   },
-  "create": ["OPS", "CD", "LC", "AP"],
+  "create": ["CD", "LC", "AP"],
   "fields": {
     "LTAG": {
       "towered": true,
@@ -39,7 +39,6 @@
     }
   },
   "transfers": [
-    { "from": "OPS", "to": "CD", "flow": "outbound" },
     { "from": "CD", "to": "GC", "flow": "outbound" },
     { "from": "GC", "to": "LC", "flow": "outbound" },
     { "from": "LC", "to": "AP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact", "release": true },
@@ -51,7 +50,7 @@
   ],
   "outbound": { "AP": { "released": true, "frequency": "contact" } },
   "inbound": { "AP": { "controlAt": "CHECK_IN" } },
-  "consolidation": { "OPS": ["CD", "GC", "LC", "AP"], "CD": ["GC", "LC", "AP"], "GC": ["LC", "AP"], "LC": ["AP"], "PAR": ["AP"] },
+  "consolidation": { "CD": ["GC", "LC", "AP"], "GC": ["LC", "AP"], "LC": ["AP"], "PAR": ["AP"] },
   "positionClasses": {
     "OPS": "BASOPS", "CD": "MILITARY_ATC", "GC": "MILITARY_ATC", "LC": "MILITARY_ATC", "AP": "MILITARY_ATC",
     "PAR": "MILITARY_ATC"

@@ -1,5 +1,5 @@
 // The section of a flight at a Position (STATE-MODEL-PLAN-S2 Task 5; docs/wip/DES-STATE-MODEL.md §6.1, H198;
-// questions.md Q25, Q26, Q28). Sections are the Incirlik fixture file's (OPS, CD outbound; GC outbound, inbound; LC
+// questions.md Q25, Q26, Q28). Sections are the Incirlik fixture file's (CD outbound; GC outbound, inbound; LC
 // outbound grouped by runway end, inbound; AP inbound, outbound, transit; PAR inbound). Rows: [name (cite), world setup,
 // Position, the Section or null]. The departure field is world-reads.js's over the row's world (Q26; R2 M6).
 import { test } from 'node:test';
@@ -90,13 +90,13 @@ const ROWS = [
   // whoever controls it, or is asked to, sees it whatever the file lists (STATE-MODEL-PLAN-S3 Task 4)
   ['PLAN-S3 T4: LC holds an overflight and lists no transit: its first section', { f1: { surface: ['AIRBORNE', S()],
     clearance: cleared({ limit: 'KEMER', destination: 'LTAF' }), control: ['HELD', { holder: 'LC' }] } }, 'LC', sec('outbound', '05:000000001')],
-  ['PLAN-S3 T4: offered to OPS, which lists no inbound', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }),
-    control: ['HELD', { holder: 'AP' }] }, requests: [offerTo('OPS', R_AP_LC)] }, 'OPS', sec('outbound', '05:000000001')],
-  ['PLAN-S3 T4: agreed to OPS', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }),
-    control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'OPS' }, route: R_AP_LC, trigger: 'CHECK_IN' }] } }, 'OPS', sec('outbound', '05:000000001')],
+  ['PLAN-S3 T4: offered to CD, which lists no inbound', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }),
+    control: ['HELD', { holder: 'AP' }] }, requests: [offerTo('CD', R_AP_LC)] }, 'CD', sec('outbound', '05:000000001')],
+  ['PLAN-S3 T4: agreed to CD', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }),
+    control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'CD' }, route: R_AP_LC, trigger: 'CHECK_IN' }] } }, 'CD', sec('outbound', '05:000000001')],
   // not shown
-  ['DES §6.1: OPS lists no inbound', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }), control: ['HELD', { holder: 'AP' }] } },
-    'OPS', null],
+  ['DES §6.1: CD lists no inbound', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ destination: 'LTAG' }), control: ['HELD', { holder: 'AP' }] } },
+    'CD', null],
   ['DES §6.1: LC lists no transit', { f1: { surface: ['AIRBORNE', S()], clearance: cleared({ limit: 'KEMER', destination: 'LTAF' }),
     control: ['HELD', { holder: 'AP' }] } }, 'LC', null],
   ['DES §5.1 life: an ENDED flight', { f1: { control: ['HELD', { holder: 'CD' }] }, ended: ['f1'] }, 'CD', null],

@@ -14,7 +14,8 @@
 //  positionRoles  every Position's role, one of authority/roles.js (docs/adr/0132 §2): rules name roles
 //  sections       every Position's sections, in display order (DES §6.1, H198): `outbound` | `inbound` | `transit`, or
 //                 `{ <section>: { groupBy } }` with groupBy `runwayEnd` (LC's departures by end; the only grouping Task 5
-//                 builds: DES §6.1's AP-by-SFA-frequency waits for SFA, deleted in stage 2 by 1A)
+//                 builds: DES §6.1's AP-by-SFA-frequency waits for SFA, deleted in stage 2 by 1A). `[]`: the Position works no
+//                 strips (OPS files flight plans, H303), so it makes, sends, takes and covers none and owns no surface
 //  create         the Positions that may make a flight by hand (S1, S3); may be empty
 //  fields         schema-fields.js; may be {} (Q22)
 //  transfers, outbound, inbound   schema-transfers.js; outbound and inbound may be {}
@@ -103,7 +104,7 @@ function checkSections(c) {
     if (!own(c.sections, positionId)) return `sections: no list for Position ${positionId} (DES §6.4: a Position without a section)`;
     const at = `sections.${positionId}`;
     const list = c.sections[positionId];
-    if (!Array.isArray(list) || !list.length) return `${at}: must be a non-empty list of sections`;
+    if (!Array.isArray(list)) return `${at}: must be a list of sections ([]: it works no strips)`;
     const seen = new Set();
     for (const entry of list) {
       const { name, problem } = sectionEntry(at, entry);
@@ -122,6 +123,22 @@ function positionListProblem(at, list, positions) {
     if (!positions.includes(p)) return `${at}: names unknown Position ${p}`;
     if (seen.has(p)) return `${at}: names ${p} twice`;
     seen.add(p);
+  }
+  return null;
+}
+
+/** A Position without sections works no strips: the first key that gives it some, or null. */
+function checkStripless(c) {
+  const none = new Set(c.positions.filter(p => !c.sections[p].length));
+  const uses = [
+    ['create', c.create], ['fields', surfaceOwnersOf(c)],
+    ...c.transfers.map((r, i) => [`transfers[${i}]`, [r.from, r.to]]),
+    ...['outbound', 'inbound', 'consolidation'].map(key => [key, Object.keys(c[key])]),
+    ...Object.entries(c.consolidation).map(([p, list]) => [`consolidation.${p}`, list]),
+  ];
+  for (const [at, positions] of uses) {
+    const found = positions.find(p => none.has(p));
+    if (found) return `${at}: ${found} works no strips (sections.${found} is empty)`;
   }
   return null;
 }
@@ -148,7 +165,7 @@ function validateFacility(c) {
   const first = checkOldFormat(c) || checkKeys(c) || checkRoles(c) || checkSections(c)
     || positionListProblem('create', c.create, c.positions) || checkConsolidation(c) || checkFields(c);
   if (first) return first;
-  return checkTransfers(c, { runwayOwners: runwayOwnersOf(c) }) || checkHalves(c)
+  return checkTransfers(c, { runwayOwners: runwayOwnersOf(c) }) || checkHalves(c) || checkStripless(c)
     || checkKept(c, { surfaceOwners: surfaceOwnersOf(c) });
 }
 

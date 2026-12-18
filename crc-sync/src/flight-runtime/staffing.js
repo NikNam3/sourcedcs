@@ -5,7 +5,8 @@
 //   staffed(pos)          someone is Primary there or covers it (consolidatedAt): who can answer there (guide §4.5;
 //                         release-position.js isPresent). A Position no store holds is nobody's.
 //   hatsOf(controllerId)  the Positions a controller works: the ones they are Primary at plus every unstaffed Position
-//                         those cover (consolidation, docs/adr/0110), across Facilities, sorted.
+//                         those cover (consolidation, docs/adr/0110), in the order of the Facilities and of their files'
+//                         `positions`, the way a flight goes (H304).
 
 /**
  * @param {{ directory, positionStores: Map<string, PositionStore> }} deps the stores keyed by Facility id
@@ -26,11 +27,10 @@ function createStaffing({ directory, positionStores } = {}) {
     if (typeof controllerId !== 'string' || !controllerId) return [];
     const facilities = directory.facilityIds().filter(f => positionStores.has(f));
     const primary = new Set(facilities.flatMap(f => positionStores.get(f).primaryPositionsOf(controllerId)));
-    const covered = facilities.flatMap((f) => {
+    return facilities.flatMap((f) => {
       const store = positionStores.get(f);
-      return directory.positionsOf(f).filter(p => !store.isStaffed(p) && primary.has(store.consolidatedAt(p)));
+      return directory.positionsOf(f).filter(p => primary.has(p) || (!store.isStaffed(p) && primary.has(store.consolidatedAt(p))));
     });
-    return [...new Set([...primary, ...covered])].sort();
   }
 
   return { staffed, hatsOf };

@@ -2,7 +2,7 @@
 // after the SOT's answer. It is 1842 mission time and 1942 real.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { msl, fl } from './helpers/airspaces.mjs';
+import { msl, fl, AREAS } from './helpers/airspaces.mjs';
 import { airspaceKit, booked, real, as } from './helpers/airspace-kit.mjs';
 
 const LOW = { floor: msl(5000), ceiling: msl(15000) };
@@ -87,6 +87,31 @@ test('a callsign of a hot row with a record is ENT and X ENT; without one it wai
   assert.deepEqual(await call('HAWK31', 'VIPER11'), { ok: true }, 'a waiting callsign becomes a flight that is there');
   assert.deepEqual(bodies(k)[1], { op: 'change', id: 1, callsigns: [] });
   assert.deepEqual(k.entries().at(-1), [id, 'GRANTED', '1', 'CONTROLLER']);
+});
+
+test('a callsign on a prohibited area\'s row is ENT and X ENT by its using Position alone; a callsign needs a strip (H307)', async () => {
+  const k = await airspaceKit();
+  const [viper, cobra] = [k.make('VIPER11'), k.make('COBRA21')];
+  const call = (from, to, ...hats) => k.run(as(...(hats.length ? hats : ['OPS'])), { kind: 'entry', airspaceId: 'P-7', from, to });
+  assert.deepEqual(await call(null, 'VIPER 11'), { ok: true });
+  assert.deepEqual(k.entries(), [[viper, 'GRANTED', null, 'CONTROLLER']]);
+  assert.deepEqual(await call('VIPER11', 'COBRA21'), { ok: true }, 'typed over: the one out, the other in');
+  assert.deepEqual(k.entries(), [[viper, 'ENDED', null, 'TAKEN_BACK'], [cobra, 'GRANTED', null, 'CONTROLLER']]);
+  assert.deepEqual(await call('COBRA21', null), { ok: true });
+  assert.equal(k.entries().at(-1)[1], 'ENDED');
+  assert.deepEqual((await call(null, 'HAWK31')).refusal, { refusal: 'NO_STRIP', detail: 'HAWK31' }, 'nothing to wait in');
+  assert.deepEqual((await call(null, 'VIPER11', 'CTR')).refusal, { refusal: 'NOT_YOURS', by: ['OPS'] });
+  assert.equal((await k.run(as('OPS'), { kind: 'entry', airspaceId: 'MOAE', from: null, to: 'VIPER11' })).refusal.refusal, 'NOT_YOURS', 'a booked area: on its booking\'s row');
+  assert.deepEqual(bodies(k), [], 'the SOT hears nothing of it');
+});
+
+test('a prohibited area used by another Position is that Position\'s, not OPS\'s (H306)', async () => {
+  const k = await airspaceKit({ areas: AREAS.map(a => (a.airspaceId === 'P-7' ? { ...a, usingPositionId: 'CTR' } : a)) });
+  const viper = k.make('VIPER11');
+  const call = (hat) => k.run(as(hat), { kind: 'entry', airspaceId: 'P-7', from: null, to: 'VIPER11' });
+  assert.deepEqual((await call('OPS')).refusal, { refusal: 'NOT_YOURS', by: ['CTR'] });
+  assert.deepEqual(await call('CTR'), { ok: true });
+  assert.deepEqual(k.entries(), [[viper, 'GRANTED', null, 'CONTROLLER']]);
 });
 
 test('a flight with a permission in the other block is moved, not let in twice', async () => {

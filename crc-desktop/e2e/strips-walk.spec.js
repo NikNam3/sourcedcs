@@ -63,18 +63,14 @@ test('a departure: delivery, ground, tower, the takeoff seen by the server, appr
   await ap.page.screenshot({ path: test.info().outputPath('departure-ap.png') });
 });
 
-test('a filed plan: OPS gives it to delivery and has it no more', async ({ browser }) => {
+test('a filed plan: it is at delivery, and OPS, which files plans, has no strips', async ({ browser }) => {
   const [ops, cd] = [await sit(browser, ['OPS'], 'p-ops'), await sit(browser, ['CD'], 'p-cd')];
   await waitForTheater(ops.page, expect);
   const at = new Date(Date.now() + 10 * 60000).toISOString();
   const { id } = await seedSot('flight-plans', 'dd1801', { op: 'file', plan: { aircraftId: 'VIPER11', aircraftType: 'F16', flightRules: 'I', depAerodrome: 'LTAG',
     destAerodrome: 'LTAG', depTime: at.slice(11, 13) + at.slice(14, 16), submittedBy: { sub: 'e2e', name: 'E2E' } } });
   try {
-    await expect(ops.strip('VIPER11')).toBeVisible({ timeout: 15000 });
-    await ops.type('V11 CD');
-    await cd.space();
-    await cd.space();
-    await expect(cd.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
+    await expect(cd.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/, { timeout: 15000 });
     await expect(ops.page.locator('.strip')).toHaveCount(0);
   } finally {
     await seedSot('flight-plans', 'dd1801', { op: 'delete', id });
@@ -101,7 +97,7 @@ test('a release required: the tower waits for approach', async ({ browser }) => 
 /** North of approach's airspace, flying into it. */
 const INBOUND = { id: 11, name: 'VIPER11', lat: 38.1, lon: 35.42, altM: 5000, heading: 180, speed: 150 };
 
-/** An inbound on the Center's frequency, bound to its target; `VIPER11 FC AP` is then a handoff. */
+/** An inbound on the Center's frequency, bound to its target; `VIPER11 AP` is then a handoff. */
 async function inbound(ctr) {
   await waitForTheater(ctr.page, expect);
   const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true });

@@ -8,7 +8,7 @@
 // An altitude in no hot block is AIRSPACE_COLD, which a line never reads as the next action (line/split.js).
 
 const { refuse, isRefusal } = require('../refusal.js');
-const { subjectFact, subjectTrack } = require('../read-subject.js');
+const { subjectFact, subjectLevel } = require('../read-subject.js');
 const { fits, blockWord, cold, entryProblem, entriesOf } = require('../airspace-reads.js');
 const { altWord, extraWord, missingWord, noMoreThan } = require('./words.js');
 
@@ -35,19 +35,10 @@ function airspaceNamed(word, { lookups }, flightRules) {
   return entryProblem(area, flightRules) ?? (ids.length > 1 ? refuse('CHOOSE', { detail: word, candidates: ids }) : { area });
 }
 
-/** The altitude the flight has: assigned, else flown; null when neither is known. */
-function ownLevel(ctx) {
-  const { alt = null, lo = null, hi = null } = subjectFact(ctx, 'vertical')?.values ?? {};
-  if (lo !== null) return { lo, hi };
-  if (alt !== null) return { lo: alt, hi: alt };
-  const ft = subjectTrack(ctx)?.altFt;
-  return Number.isFinite(ft) ? { lo: ft / 100, hi: ft / 100 } : null;
-}
-
 /** The hot block meant: its booking's id, or a refusal. */
 function bookingFor(area, level, ctx) {
   if (area.hot.length === 0) return cold(area);
-  const wanted = level ?? ownLevel(ctx);
+  const wanted = level ?? subjectLevel(ctx);
   const block = wanted && area.hot.find(h => fits(wanted, h));
   if (block) return block.bookingId;
   if (level) return cold(area);

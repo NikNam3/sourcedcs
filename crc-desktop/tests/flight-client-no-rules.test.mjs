@@ -19,11 +19,10 @@ const { headed } = require('../../crc-sync/src/flight/grammar/words.js');
 const DIR = path.join(CLIENT_JS, 'panels/flight');
 const DISPLAY_MAPS = ['fact-text.js', 'strip-marks.js', 'word-notes.js'];
 const ALLOW = {
-  'field-editor.js': [['C VIA', 'VIA', 'DCT', 'CI'], 'the route is edited whole, so its word goes in front; CI has its own button'],
+  'field-editor.js': [['C VIA', 'VIA', 'DCT'], 'the route is edited whole, so its word goes in front'],
   'new-strip.js': [['VFR', 'IFR'], 'the two rules a new strip is made with, an argument of flight-create'],
   'strip-actions.js': [['CI'], 'what the CI button sends'],
   'strip-menu.js': [['UN', 'SB'], 'the key shown beside Unable and Stand by'],
-  'strip-model.js': [['FC'], 'the label of the handoff field'],
   'strip-view.js': [['CI', 'ROUTE'], 'the CI button, and the label of an empty route line'],
 };
 

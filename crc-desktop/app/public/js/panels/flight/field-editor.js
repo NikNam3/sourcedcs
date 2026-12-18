@@ -15,12 +15,11 @@ import { refusalWords } from './refusal-words.js';
 import { factByToken, isStale, sendTyped, versionsNow } from './strip-actions.js';
 import { currentWords } from './suggestions.js';
 
-/** The facts a field's popup offers the words of: the handoff goes with the frequency, the pattern with the runway. */
-const FACTS = { frequency: ['frequency', 'control'], surface: ['surface', 'pattern'] };
+/** The facts a field's popup offers the words of: the pattern goes with the runway. */
+const FACTS = { surface: ['surface', 'pattern'] };
 const ROUTE_WORDS = ['C VIA ', 'VIA '];
-const CHECK_IN = 'CI'; // it has its own button
 
-const ofField = (fact) => (w) => (FACTS[fact] ?? [fact]).includes(w.fact) && w.text !== CHECK_IN;
+const ofField = (fact) => (w) => (FACTS[fact] ?? [fact]).includes(w.fact);
 const isRoute = (fact) => fact === 'lateral';
 
 /** What a field's bare text stands for: a number in the speed field is a speed, not an altitude. */

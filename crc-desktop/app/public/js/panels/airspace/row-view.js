@@ -43,7 +43,7 @@ export function rowElement(row, area, { edit, said }, on) {
   const times = element('span', 'air-times');
   if (row.bookingId !== null) times.append(plainField('start'), element('span', '', '–'), plainField('end'));
   const block = element('span', 'air-block');
-  if (row.block !== null) block.append(plainField('block'));
+  if (row.block !== null) block.append(row.bookingId === null ? element('span', '', row.block) : plainField('block'));   // a place's own limits
   el.append(element('b', 'air-code', row.airspaceId, area ? what(area) : ''), block, times, row.hot === null ? element('span', '') : state());
   const add = { kind: 'callsign', from: null };
   const adding = edit !== null && sameField(edit.field, add);

@@ -29,10 +29,10 @@ let made = 100;   // one id counter for the file: a world goes on from one entry
 const ctxOf = (spec = {}, over = {}) => ({ ...engineCtx({ roles: ROLES_HERE, ...airspaceLookups(areasOf(spec)), ...over }),
   nextId: (prefix) => `${prefix}${++made}` });
 
-/** f1 is VIPER11 (IFR, held by AP, assigned `alt`), f2 N72RT (VFR, held by AP), both airborne. */
+/** f1 is VIPER11 (IFR, held by CTR, MOAE's controlling Position, assigned `alt`), f2 N72RT (VFR, held by CTR), both airborne. */
 const worldOf = ({ alt = 100, f1 = {}, f2 = {} } = {}) => engineWorld({
-  f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'], rules: ['IFR'], vertical: ['ASSIGNED', { alt }], ...f1 },
-  f2: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'], rules: ['VFR'], ...f2 } });
+  f1: { control: ['HELD', { holder: 'CTR' }], surface: ['AIRBORNE'], rules: ['IFR'], vertical: ['ASSIGNED', { alt }], ...f1 },
+  f2: { control: ['HELD', { holder: 'CTR' }], surface: ['AIRBORNE'], rules: ['VFR'], ...f2 } });
 
 function typed(world, hat, text, { ctx = ctxOf(), flight = 'f1' } = {}) {
   return foldLine(world, { hat, sessionHats: [hat], subjectId: flight, text, basedOn: null, anyHat: false }, ctx);
@@ -53,114 +53,138 @@ const areaOf = (r) => r.parties.find(p => p.role === 'airspace').airspaceId;
 const vertical = (world, id = 'f1') => { const { state, values: v } = world.flights[id].facts.vertical; return [state, v.alt, v.lo, v.hi]; };
 
 test('a hot block: the altitude typed, else the one the flight has, picks it; the holder\'s altitude is assigned with it', () => {
-  const plain = ok(worldOf(), 'AP', 'ENT MOAE');
+  const plain = ok(worldOf(), 'CTR', 'ENT MOAE');
   const { state, values, parties } = only(plain.world);
   assert.deepEqual([state, values], ['GRANTED', { bookingId: 'b1', earlier: [], by: 'CONTROLLER', entered: false }]);
   assert.deepEqual(parties, [{ role: 'flight', flightId: 'f1' }, { role: 'airspace', airspaceId: 'MOAE' }]);
   assert.deepEqual(vertical(plain.world), ['ASSIGNED', 100, null, null]);
 
-  const higher = ok(worldOf(), 'AP', 'ENT MOAE 210');
+  const higher = ok(worldOf(), 'CTR', 'ENT MOAE 210');
   assert.equal(only(higher.world).values.bookingId, 'b2');
   assert.deepEqual(vertical(higher.world), ['ASSIGNED', 210, null, null]);
   assert.equal(higher.items.length, 1, 'one history item');
 
-  const block = ok(worldOf(), 'AP', 'ENT MOAE 160B250');
+  const block = ok(worldOf(), 'CTR', 'ENT MOAE 160B250');
   assert.equal(only(block.world).values.bookingId, 'b2');
   assert.deepEqual(vertical(block.world), ['BLOCK', null, 160, 250]);
 
-  assert.equal(only(ok(worldOf(), 'AP', '210 ENT MOAE').world).values.bookingId, 'b2', 'the altitude said just before it');
+  assert.equal(only(ok(worldOf(), 'CTR', '210 ENT MOAE').world).values.bookingId, 'b2', 'the altitude said just before it');
 });
 
 test('an altitude in no hot block is refused, never read as the next action', () => {
-  no(worldOf(), 'AP', 'ENT MOAE 260', { refusal: 'AIRSPACE_COLD', detail: 'MOAE is hot 5000–15000 and 16000–25000' });
-  no(worldOf(), 'AP', 'ENT MOAE 140B170', { refusal: 'AIRSPACE_COLD' });
-  no(worldOf({ alt: 300 }), 'AP', 'ENT MOAE', { refusal: 'CHOOSE', candidates: ['050B150', '160B250'] });
+  no(worldOf(), 'CTR', 'ENT MOAE 260', { refusal: 'AIRSPACE_COLD', detail: 'MOAE is hot 5000–15000 and 16000–25000' });
+  no(worldOf(), 'CTR', 'ENT MOAE 140B170', { refusal: 'AIRSPACE_COLD' });
+  no(worldOf({ alt: 300 }), 'CTR', 'ENT MOAE', { refusal: 'CHOOSE', candidates: ['050B150', '160B250'] });
   const one = { ctx: ctxOf({ bookings: [B1] }) };
-  assert.equal(only(ok(worldOf({ alt: 300 }), 'AP', 'ENT MOAE', one).world).values.bookingId, 'b1', 'one hot block is never asked');
+  assert.equal(only(ok(worldOf({ alt: 300 }), 'CTR', 'ENT MOAE', one).world).values.bookingId, 'b1', 'one hot block is never asked');
   const flying = { ctx: ctxOf({}, { track: () => ({ airborne: true, altFt: 20000 }) }) };
-  assert.equal(only(ok(worldOf({ alt: null }), 'AP', 'ENT MOAE', flying).world).values.bookingId, 'b2', 'no altitude assigned: where it flies');
+  assert.equal(only(ok(worldOf({ alt: null }), 'CTR', 'ENT MOAE', flying).world).values.bookingId, 'b2', 'no altitude assigned: where it flies');
 });
 
-test('who may: the holder, the using agency, the controlling one (9-3-1 b; 14 CFR 73.15 (c), 73.17, 73.83)', () => {
-  const before = worldOf();
-  assert.deepEqual(vertical(ok(before, 'OPS', 'ENT MOAE').world), vertical(before));
-  const exact = ok(worldOf({ alt: 300 }), 'OPS', 'ENT MOAE 160B250').world;
+test('who may: for a hot block its using or controlling agency, for a prohibited area the using one alone, nobody else (14 CFR 73.13, 73.15 (c), 73.17, 73.83; H302)', () => {
+  const before = worldOf({ f1: { control: ['HELD', { holder: 'AP' }] } });
+  for (const hat of ['OPS', 'CTR']) assert.deepEqual(vertical(ok(before, hat, 'ENT MOAE').world), vertical(before), hat);
+  const high = worldOf({ alt: 300, f1: { control: ['HELD', { holder: 'AP' }] } });
+  const exact = ok(high, 'OPS', 'ENT MOAE 160B250').world;
   assert.deepEqual([only(exact).values.bookingId, vertical(exact)], ['b2', ['ASSIGNED', 300, null, null]], 'an exact block only names it');
-  no(before, 'OPS', 'ENT MOAE 210', { refusal: 'NOT_WRITER', by: 'AP' });
-  ok(before, 'CTR', 'ENT MOAE');
-  no(before, 'CTR', 'ENT P-7', { refusal: 'NOT_WRITER', candidates: ['OPS', 'AP'] });
-  no(before, 'GC', 'ENT MOAE', { refusal: 'NOT_WRITER', candidates: ['OPS', 'CTR', 'AP'] });
-  no(before, 'OPS', 'ENT IR-107', { refusal: 'NOT_WRITER', by: 'AP' });
-  for (const id of ['P-7', 'IR-107']) assert.equal(only(ok(before, 'AP', `ENT ${id}`).world).values.bookingId, null);
+  no(before, 'OPS', 'ENT MOAE 210', { refusal: 'NOT_WRITER', detail: 'the altitude is the controller\'s to assign' });
+  for (const hat of ['AP', 'GC']) no(before, hat, 'ENT MOAE', { refusal: 'NOT_WRITER', candidates: ['OPS', 'CTR'] });
+  for (const hat of ['AP', 'CTR']) no(before, hat, 'ENT P-7', { refusal: 'NOT_WRITER', by: 'OPS' });
   ok(before, 'OPS', 'ENT P-7');
+  const given = ok(before, 'OPS', 'ENT MOAE').world;
+  no(given, 'AP', 'X ENT MOAE', { refusal: 'NOT_WRITER', candidates: ['OPS', 'CTR'] });
+});
+
+test('the using agency is whichever Position the area names, never OPS by itself; an area naming none has only its controlling one', () => {
+  const before = worldOf({ f1: { control: ['HELD', { holder: 'AP' }] } });
+  const usedByAp = { areas: AREAS.map(a => (['MOAE', 'P-7'].includes(a.airspaceId) ? { ...a, usingPositionId: 'AP' } : a)) };
+  const ctx = ctxOf(usedByAp);
+  for (const hat of ['AP', 'CTR']) ok(before, hat, 'ENT MOAE', { ctx });
+  no(before, 'OPS', 'ENT MOAE', { refusal: 'NOT_WRITER', candidates: ['AP', 'CTR'] }, { ctx });
+  ok(before, 'AP', 'ENT P-7', { ctx });
+  for (const hat of ['OPS', 'CTR']) no(before, hat, 'ENT P-7', { refusal: 'NOT_WRITER', by: 'AP' }, { ctx });
+  const unused = { ctx: ctxOf({ areas: AREAS.map(a => (['MOAE', 'P-7'].includes(a.airspaceId) ? { ...a, usingPositionId: null } : a)) }) };
+  ok(before, 'CTR', 'ENT MOAE', unused);
+  no(before, 'OPS', 'ENT MOAE', { refusal: 'NOT_WRITER', by: 'CTR' }, unused);
+  for (const hat of ['OPS', 'CTR', 'AP']) no(before, hat, 'ENT P-7', { refusal: 'NOT_WRITER', detail: 'P-7 has no agency' }, unused);
+});
+
+test('who may: for an IR route and Class B the flight\'s controller, whose clearance it is (9-2-6, 7-9-2)', () => {
+  const before = worldOf({ f1: { control: ['HELD', { holder: 'AP' }] }, f2: { control: ['HELD', { holder: 'AP' }] } });
+  assert.equal(only(ok(before, 'AP', 'ENT IR-107').world).values.bookingId, null);
+  ok(before, 'AP', 'ENT B', { flight: 'f2' });
+  for (const hat of ['OPS', 'CTR']) {
+    no(before, hat, 'ENT IR-107', { refusal: 'NOT_WRITER', by: 'AP' });
+    no(before, hat, 'ENT B', { refusal: 'NOT_WRITER', by: 'AP' }, { flight: 'f2' });
+  }
 });
 
 test('the altitude of a flight being handed off needs the receiver\'s approval, as the altitude alone does (5-4-5 b)', () => {
-  const agreed = worldOf({ f1: { control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'CTR' }, trigger: 'CHECK_IN', route: null }] } });
-  ok(agreed, 'AP', 'ENT MOAE');
-  no(agreed, 'AP', 'ENT MOAE 210', { refusal: 'RECEIVER_APPROVAL_NEEDED', by: 'CTR' });
-  ok(agreed, 'AP', 'ENT MOAE 210 CW CTR');
+  const agreed = worldOf({ f1: { control: ['TRANSFER_AGREED', { holder: 'CTR', receiving: { position: 'AP' }, trigger: 'CHECK_IN', route: null }] } });
+  ok(agreed, 'CTR', 'ENT MOAE');
+  no(agreed, 'CTR', 'ENT MOAE 210', { refusal: 'RECEIVER_APPROVAL_NEEDED', by: 'AP' });
+  ok(agreed, 'CTR', 'ENT MOAE 210 CW AP');
 });
 
 test('what cannot be entered by permission', () => {
   const w = worldOf();
-  no(w, 'AP', 'ENT R-101', { refusal: 'AIRSPACE_COLD', detail: 'R-101 is cold' });
-  no(w, 'AP', 'ENT R-101 050', { refusal: 'AIRSPACE_COLD', detail: 'R-101 is cold' });
-  no(w, 'AP', 'ENT A-211', { refusal: 'NO_PERMISSION_NEEDED', detail: 'alert area' });
-  no(w, 'AP', 'ENT LTAG-CZ', { refusal: 'NO_PERMISSION_NEEDED', detail: 'class D: the call is enough' });
-  no(w, 'AP', 'ENT NOPE', { refusal: 'UNKNOWN_AIRSPACE', detail: 'NOPE' });
-  no(w, 'AP', 'ENT', { refusal: 'BAD_ARGS' });
+  no(w, 'CTR', 'ENT R-101', { refusal: 'AIRSPACE_COLD', detail: 'R-101 is cold' });
+  no(w, 'CTR', 'ENT R-101 050', { refusal: 'AIRSPACE_COLD', detail: 'R-101 is cold' });
+  no(w, 'CTR', 'ENT A-211', { refusal: 'NO_PERMISSION_NEEDED', detail: 'alert area' });
+  no(w, 'CTR', 'ENT LTAG-CZ', { refusal: 'NO_PERMISSION_NEEDED', detail: 'class D: the call is enough' });
+  no(w, 'CTR', 'ENT NOPE', { refusal: 'UNKNOWN_AIRSPACE', detail: 'NOPE' });
+  no(w, 'CTR', 'ENT', { refusal: 'BAD_ARGS' });
 });
 
 test('class B is for a VFR flight, by its name or as B (7-9-2)', () => {
   const vfr = { flight: 'f2' };
-  for (const said of ['ENT B', 'ENT LTAN-B']) assert.equal(areaOf(only(ok(worldOf(), 'AP', said, vfr).world)), 'LTAN-B');
-  no(worldOf(), 'AP', 'ENT B', { refusal: 'NO_PERMISSION_NEEDED', detail: 'IFR, cleared already' });
+  for (const said of ['ENT B', 'ENT LTAN-B']) assert.equal(areaOf(only(ok(worldOf(), 'CTR', said, vfr).world)), 'LTAN-B');
+  no(worldOf(), 'CTR', 'ENT B', { refusal: 'NO_PERMISSION_NEEDED', detail: 'IFR, cleared already' });
   const two = ctxOf({ areas: [...AREAS, { ...LTAN_B, airspaceId: 'LTAC-B' }] });
-  no(worldOf(), 'AP', 'ENT B', { refusal: 'CHOOSE', candidates: ['LTAC-B', 'LTAN-B'] }, { ...vfr, ctx: two });
-  no(worldOf(), 'AP', 'ENT B', { refusal: 'UNKNOWN_AIRSPACE', detail: 'B' }, { ...vfr, ctx: ctxOf({ areas: [] }) });
-  const low = ok(worldOf(), 'AP', 'ENT B 045', vfr).world;
+  no(worldOf(), 'CTR', 'ENT B', { refusal: 'CHOOSE', candidates: ['LTAC-B', 'LTAN-B'] }, { ...vfr, ctx: two });
+  no(worldOf(), 'CTR', 'ENT B', { refusal: 'UNKNOWN_AIRSPACE', detail: 'B' }, { ...vfr, ctx: ctxOf({ areas: [] }) });
+  const low = ok(worldOf(), 'CTR', 'ENT B 045', vfr).world;
   assert.deepEqual(vertical(low, 'f2'), ['ASSIGNED', 45, null, null]);
 });
 
 test('the other block replaces the permission: one per airspace', () => {
-  const w1 = ok(worldOf(), 'AP', 'ENT MOAE').world;
-  const w2 = ok(w1, 'AP', 'ENT MOAE 210').world;
+  const w1 = ok(worldOf(), 'CTR', 'ENT MOAE').world;
+  const w2 = ok(w1, 'CTR', 'ENT MOAE 210').world;
   assert.deepEqual([only(w2).values.bookingId, only(w2).values.earlier], ['b2', ['b1']]);
-  no(w1, 'AP', 'ENT MOAE', { refusal: 'BAD_TRANSITION' });
-  const lower = ok(w1, 'AP', 'ENT MOAE 080').world;
+  no(w1, 'CTR', 'ENT MOAE', { refusal: 'BAD_TRANSITION' });
+  const lower = ok(w1, 'CTR', 'ENT MOAE 080').world;
   assert.deepEqual([only(lower).values.earlier, vertical(lower)], [[], ['ASSIGNED', 80, null, null]], 'a new altitude in the same block');
 });
 
 test('X ENT takes it back, undo brings back both halves', () => {
   const ctx = ctxOf();
-  const w = ok(worldOf(), 'AP', 'ENT MOAE').world;
-  for (const [hat, said] of [['AP', 'X ENT MOAE'], ['AP', 'X ENT'], ['OPS', 'X ENT MOAE']]) {
+  const w = ok(worldOf(), 'CTR', 'ENT MOAE').world;
+  for (const [hat, said] of [['CTR', 'X ENT MOAE'], ['CTR', 'X ENT'], ['OPS', 'X ENT MOAE']]) {
     const { state, values } = only(ok(w, hat, said).world);
     assert.deepEqual([state, values.reason], ['ENDED', 'TAKEN_BACK'], `${hat} ${said}`);
   }
   no(w, 'GC', 'X ENT', { refusal: 'NOT_WRITER' });
-  const two = ok(w, 'AP', 'ENT P-7').world;
-  no(two, 'AP', 'X ENT', { refusal: 'CHOOSE', candidates: ['MOAE', 'P-7'] });
-  no(worldOf(), 'AP', 'X ENT', { refusal: 'BAD_TRANSITION' });
-  no(w, 'AP', 'X ENT P-7', { refusal: 'BAD_TRANSITION' });
-  const again = ok(ok(w, 'AP', 'X ENT').world, 'AP', 'ENT MOAE').world;
+  const two = ok(w, 'CTR', 'ENT IR-107').world;
+  no(two, 'CTR', 'X ENT', { refusal: 'CHOOSE', candidates: ['IR-107', 'MOAE'] });
+  no(worldOf(), 'CTR', 'X ENT', { refusal: 'BAD_TRANSITION' });
+  no(w, 'CTR', 'X ENT P-7', { refusal: 'BAD_TRANSITION' });
+  const again = ok(ok(w, 'CTR', 'X ENT').world, 'CTR', 'ENT MOAE').world;
   assert.deepEqual(entries(again).map(r => r.state), ['ENDED', 'GRANTED']);
 
   const start = worldOf();
-  const got = ok(start, 'AP', 'ENT MOAE 210', { ctx });
-  assert.deepEqual(contentOf(undoStep(got.world, got.items[0], 'AP', ctx).world), contentOf(start));
+  const got = ok(start, 'CTR', 'ENT MOAE 210', { ctx });
+  assert.deepEqual(contentOf(undoStep(got.world, got.items[0], 'CTR', ctx).world), contentOf(start));
 });
 
 test('ROS is lifted by the holder\'s ENT and by X ROS, not by another Position\'s (7-9-2; 3-1-13)', () => {
-  const held = ok(worldOf(), 'AP', 'ROS', { flight: 'f2' }).world;
+  const held = ok(worldOf(), 'CTR', 'ROS', { flight: 'f2' }).world;
   const outside = (world) => world.flights.f2.facts.vfrService.values.remainOutside;
   assert.equal(outside(held), true);
-  assert.equal(outside(ok(held, 'AP', 'ENT B', { flight: 'f2' }).world), false);
+  assert.equal(outside(ok(held, 'CTR', 'ENT B', { flight: 'f2' }).world), false);
   assert.equal(outside(ok(held, 'OPS', 'ENT MOAE 050B150', { flight: 'f2' }).world), true);
-  assert.equal(outside(ok(held, 'AP', 'X ROS', { flight: 'f2' }).world), false);
+  assert.equal(outside(ok(held, 'CTR', 'X ROS', { flight: 'f2' }).world), false);
   no(held, 'GC', 'X ROS', { refusal: 'NOT_WRITER' }, { flight: 'f2' });
-  no(worldOf(), 'AP', 'X ROS', { refusal: 'BAD_TRANSITION' }, { flight: 'f2' });
+  no(worldOf(), 'CTR', 'X ROS', { refusal: 'BAD_TRANSITION' }, { flight: 'f2' });
 });
 
 test('the world grants from a booking, notes the entry and ends it; a controller does neither', () => {
@@ -175,7 +199,7 @@ test('the world grants from a booking, notes the entry and ends it; a controller
   assert.equal(apply(inside, on('enter', {}), ctx).refusal, 'BAD_TRANSITION');
   for (const reason of ['OVER', 'LEFT']) assert.equal(only(step(inside, on('end', { reason }), ctx).world).values.reason, reason);
   assert.equal(apply(inside, on('end', { reason: 'WHY' }), ctx).refusal, 'BAD_ARGS');
-  const typedEnd = { source: 'controller', hat: 'AP', sessionHats: ['AP'], subjectId: 'f1', relation: 'airspaceEntry', relationId: r.id, basedOnVersion: r.version };
+  const typedEnd = { source: 'controller', hat: 'CTR', sessionHats: ['CTR'], subjectId: 'f1', relation: 'airspaceEntry', relationId: r.id, basedOnVersion: r.version };
   assert.equal(apply(given, { ...typedEnd, kind: 'end', args: { reason: 'OVER' } }, ctx).refusal, 'BAD_ARGS');
   assert.equal(apply(given, { ...typedEnd, kind: 'enter', args: {} }, ctx).refusal, 'NOT_WRITER');
   const cold = { source: 'world', subjectId: 'f1', relation: 'airspaceEntry', kind: 'grant', args: { airspace: 'MOAE', bookingId: 'gone' } };
@@ -184,7 +208,7 @@ test('the world grants from a booking, notes the entry and ends it; a controller
 
 test('the permission ends with the flight\'s record, and is stored whole', () => {
   const ctx = ctxOf();
-  const w = ok(worldOf(), 'AP', 'ENT MOAE', { ctx }).world;
+  const w = ok(worldOf(), 'CTR', 'ENT MOAE', { ctx }).world;
   const mod = RELATIONS.airspaceEntry;
   const r = only(w);
   assert.equal(mod.persist.check(r), null);
@@ -195,8 +219,8 @@ test('the permission ends with the flight\'s record, and is stored whole', () =>
 });
 
 test('cancelling IFR keeps radar service in class B and C airspace, and only there (5-1-9 b 1)', () => {
-  const seen = { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'], rules: ['IFR'], radarId: ['IDENTIFIED', { identifiedBy: 'AP' }] };
-  const radar = (airspaceClass) => ok(worldOf({ f1: seen }), 'AP', 'X IFR', { ctx: ctxOf({}, { classAt: () => airspaceClass }) }).world.flights.f1.facts.radarId.state;
+  const seen = { control: ['HELD', { holder: 'CTR' }], surface: ['AIRBORNE'], rules: ['IFR'], radarId: ['IDENTIFIED', { identifiedBy: 'CTR' }] };
+  const radar = (airspaceClass) => ok(worldOf({ f1: seen }), 'CTR', 'X IFR', { ctx: ctxOf({}, { classAt: () => airspaceClass }) }).world.flights.f1.facts.radarId.state;
   assert.deepEqual(['B', 'C', 'D', null].map(radar), ['IDENTIFIED', 'IDENTIFIED', 'TERMINATED', 'TERMINATED']);
 });
 

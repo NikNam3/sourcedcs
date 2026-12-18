@@ -26,4 +26,16 @@ function subjectTrack(ctx) {
   return ctx.lookups.track(id) || null;
 }
 
-module.exports = { subjectFlight, subjectFact, subjectTrack };
+/** @returns {{ lo, hi }|null} the altitude or block in `values` of the vertical fact, hundreds of feet, one altitude being both */
+function assignedLevel({ alt = null, lo = null, hi = null } = {}) {
+  if (lo !== null) return { lo, hi };
+  return alt === null ? null : { lo: alt, hi: alt };
+}
+
+/** @returns {{ lo, hi }|null} the altitude the subject has: assigned (in `vertical`, its own when left out), else flown */
+function subjectLevel(ctx, vertical = subjectFact(ctx, 'vertical')) {
+  const ft = subjectTrack(ctx)?.altFt;
+  return assignedLevel(vertical?.values) ?? (Number.isFinite(ft) ? { lo: ft / 100, hi: ft / 100 } : null);
+}
+
+module.exports = { subjectFlight, subjectFact, subjectTrack, assignedLevel, subjectLevel };

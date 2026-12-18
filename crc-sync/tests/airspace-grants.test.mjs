@@ -38,10 +38,10 @@ async function kitAt(hhmm, bookings = []) {
   };
   k.to = (time) => { const d = at(time) - k.t.wall; k.t.wall += d; k.t.now += d; k.feed.tick(); };
   k.fl = (callsign) => flightNamed(k.store, callsign);
-  k.make = (callsign, rules = 'IFR') => { ok(k.store, create('OPS', callsign, { rules })); return k.fl(callsign).id; };
+  k.make = (callsign, rules = 'IFR') => { ok(k.store, create('CD', callsign, { rules })); return k.fl(callsign).id; };
   k.of = (callsign) => Object.values(k.store.world().relations).filter(r => r.kind === 'airspaceEntry' && r.parties.some(p => p.flightId === k.fl(callsign).id));
   k.says = (callsign) => k.of(callsign).map(r => [r.values.bookingId, r.state, r.values.reason ?? r.values.by]);
-  k.relation = (callsign, kind, args, relationId) => ok(k.store, { source: 'controller', hat: 'OPS', sessionHats: ['OPS'], subjectId: k.fl(callsign).id,
+  k.relation = (callsign, kind, args, relationId, hat = 'OPS') => ok(k.store, { source: 'controller', hat, sessionHats: [hat], subjectId: k.fl(callsign).id,
     relation: 'airspaceEntry', kind, args, ...(relationId ? { relationId, basedOnVersion: k.store.world().relations[relationId].version } : {}) });
   k.boot();
   airspace.start(sot);
@@ -133,11 +133,11 @@ test('before the first answer, and with no theater, nothing ends', async () => {
 });
 
 test('a place without bookings: the permission ends when the flight left it, not before it was there', async () => {
-  for (const [id, rules] of [['P-7', 'IFR'], ['IR-107', 'IFR'], ['LTAN-B', 'VFR']]) {
+  for (const [id, rules, hat] of [['P-7', 'IFR', 'OPS'], ['IR-107', 'IFR', 'CD'], ['LTAN-B', 'VFR', 'CD']]) {
     const k = await kitAt('1900');
     const flight = k.make('VIPER11', rules);
     k.points.set(flight, OUTSIDE);
-    k.relation('VIPER11', 'grant', { airspace: id, bookingId: null });
+    k.relation('VIPER11', 'grant', { airspace: id, bookingId: null }, undefined, hat);
     const now = () => { k.feed.tick(); const [r] = k.of('VIPER11'); return [r.state, r.values.entered, r.values.reason]; };
     assert.deepEqual(now(), ['GRANTED', false, undefined], `${id} on its way`);
     k.points.set(flight, INSIDE[id]);

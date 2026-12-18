@@ -6,13 +6,18 @@
 //   CRZ 090           cruise              PD 050     pd (TBL 2-3-11 PD)
 //   SID [230]         climbVia            STAR [110] descendVia (local: CVIA read like `C VIA`, a route)
 //   OTP [085]         otp (TBL 2-3-12 OTP)           VFRC 100  vfrClimb (local)
-//   E 350 [@<FIX>|@<hhmm>|<n>M]   expect (local; <n>M = n minutes after departure, 4-3-2 e 3)
+//   E 350 [@<FIX>|@<hhmm>|<n>M]   expect (local; <n>M = n minutes after departure, 4-3-2 e 3). Before departure it needs a time or a
+//                                 fix (4-3-2 e, 14 CFR 91.185): with none typed it is ten minutes after it, the order's example (H301)
+//   X E                 nothing is expected any more (local)
 // An @ word is resolved here (time.js atWord).
 
 const { refuse, isRefusal } = require('../refusal.js');
 const { atWord } = require('./time.js');
-const { noMoreThan, missingWord, altWord, grammarOf } = require('./words.js');
+const { subjectFact } = require('../read-subject.js');
+const { GROUND } = require('../facts/surface-values.js');
+const { noMoreThan, missingWord, altWord, grammarOf, single } = require('./words.js');
 
+const EXPECT_MIN = 10;
 const MODE = { A: 'AT_OR_ABOVE', B: 'AT_OR_BELOW', '': 'AT' };
 
 /** The altitude word at `i`, else BAD_ARGS naming what is there. */
@@ -62,6 +67,8 @@ function expect(words, ctx) {
       if (Object.hasOwn(at, 'atAltFt')) return refuse('BAD_ARGS', { detail: 'expect at a time or a fix' });
       args.at = at;
     }
+  } else if (GROUND.includes(subjectFact(ctx, 'surface')?.state)) {
+    args.at = { afterDepartureMin: EXPECT_MIN };
   }
   return noMoreThan(words, 3) ?? { kind: 'expect', args };
 }
@@ -76,4 +83,5 @@ module.exports = grammarOf('vertical', {
   '^VFRC$': withAlt('vfrClimb', { needed: true }),
   '^PD$': withAlt('pd', { needed: true }),
   '^E$': expect,
+  '^X E$': single('expectOver'),
 });

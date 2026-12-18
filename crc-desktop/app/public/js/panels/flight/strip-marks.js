@@ -48,7 +48,7 @@ function controlMark({ state, values: v }, hat, askedHere) {
 
 function frequencyMark({ state, values: v }, hat) {
   if (state === 'LOST') return mark('NO COMMS', 'bad', 'no radio contact');
-  return state === 'SENT' && v.position !== hat ? quiet(`FC ${v.position ?? v.outside}`, 'sent there, not called in yet') : null;
+  return state === 'SENT' && v.position !== hat ? quiet(`→ ${v.position ?? v.outside}`, 'sent there, not called in yet') : null;
 }
 
 function patternMarks({ state, values: v }) {

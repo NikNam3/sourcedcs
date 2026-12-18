@@ -43,9 +43,12 @@ name that went, and on a stored hot or cold.
 
 - One word for every kind (H295, H296): `ENT MOAE`, `ENT P-7`, `ENT IR-107`, `ENT B` (VFR). It says the flight may enter,
   not that it is inside.
-- The control holder gives it (7110.65BB 9-3-1), and may put an altitude behind it. The using Position (14 CFR 73.15 (c), 73.83) and the
-  controlling one may give it for a flight they do not control, without an altitude. A prohibited area is the using
-  agency's alone to permit. Class B and IR routes are the control holder's.
+- The area's own Positions give it (H302): the using one (14 CFR 73.15 (c)) and the controlling one; a prohibited area is the
+  using agency's alone to permit (73.83). Class B and IR routes are the control holder's. An altitude behind it needs a
+  Position that also controls the flight.
+- Who gives it is the Position the area names, never one by its role (H306; `flight/airspace-reads.js` `agenciesOf`, one table for the
+  typed word and the panel). A prohibited area's row is always in its using Position's AIRSPACE list, so a using Position
+  without strips can let a flight in there too (H307).
 - It ends with its booking; without one, when the flight was inside and has left; with the flight; or by `X ENT`.
 - A booking's callsigns only create permissions, once per booking and flight (H292), so `X ENT` stays, also after a restart.
 

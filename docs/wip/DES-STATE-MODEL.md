@@ -471,7 +471,7 @@ italic) · HUNG ordnance, GEAR.
 {
   "facility": "incirlik",
   "positions": ["OPS","CD","GC","LC","AP","PAR"],
-  "sections": { "OPS": ["outbound"], "CD": ["outbound"], "GC": ["outbound","inbound"],
+  "sections": { "OPS": [], "CD": ["outbound"], "GC": ["outbound","inbound"],
                 "LC": [{"outbound": {"groupBy": "runwayEnd"}}, "inbound"],
                 "AP": [{"inbound": {"groupBy": "sfaFrequency"}}, "outbound", "transit"], "PAR": ["inbound"] },
   "airspace": { "AP": ["LTAG-RAPCON"], "LC": ["LTAG-CTR"] },
@@ -627,7 +627,7 @@ REGARD) wait for the tactical machine. The research for both is in `STATE-MODEL-
   history starts empty.
 - **Roles stay** as the function of a Position (FAA, NAVAIR or joint doctrine) (`positionRoles`: OPS, CD, GC, LC, AP, PAR, CTR, …; 7210.3 names
   them). Rules that are about a function name the role (the LUAW alert's "LC combined with CD, FD, GC", plan posting
-  "OPS, else CD", runway open/close by LC, alert-pad writes by OPS, PAR calls, the `create` grant); routes stay
+  to CD (H303), runway open/close by LC, alert-pad writes by OPS, PAR calls, the `create` grant); routes stay
   explicit per Position. `ROLES`, `no-position-ids` and the role guard tests stay; the client no longer needs a role
   mirror (it renders field descriptions).
 - **When a Position sees a flight:** as today, plus requests. A route's receiver sees a flight when a transfer to it is

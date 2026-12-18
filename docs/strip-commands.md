@@ -127,7 +127,8 @@ One call is one line. Type the actions one after the other, with a space between
 | `240` | climb or descend and maintain |
 | `200B240` | block, 20,000 to 24,000 ft |
 | `120 @KEMER` | cross KEMER at 12,000 ft; `120A` at or above, `120B` at or below |
-| `E 240` | expect 24,000 ft; when is added behind it: `10M` after departure, `@KEMER` or `@1230` |
+| `E 240` | expect 24,000 ft; when is added behind it: `10M` after departure, `@KEMER` or `@1230`. On the ground without one it is `10M` |
+| `X E` | no longer expected; it also goes when that altitude is assigned |
 | `CRZ 120` | cruise |
 | `PD 100` | at pilot's discretion |
 | `SID` | climb via the SID; `SID 230` with a top |
@@ -208,7 +209,7 @@ Inside a command the other callsign is typed in full. With only one such flight,
 | `X MARSA` | MARSA ended |
 | `FORM COLT21` | that flight joins the formation |
 | `X FORM COLT21` | that flight leaves the formation |
-| `ENT MOAE` | may enter the airspace |
+| `ENT MOAE` | may enter the airspace; an area's own Positions say it, for an IR route and Class B the one that controls the flight |
 | `ENT MOAE 210` | may enter, maintain FL210; `ENT MOAE 160B250` a block |
 | `ENT B` | cleared into the Class B airspace (a VFR flight) |
 | `X ENT MOAE` | no longer; `X ENT` alone when there is only one |

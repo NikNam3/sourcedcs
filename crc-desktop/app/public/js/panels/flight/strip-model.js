@@ -33,13 +33,6 @@ function fieldOf({ fact, label, filed = '' }, record, options, dimmed, items) {
     old: text && STRUCK.includes(fact) ? previousText(fact, record, items) : null };
 }
 
-/** The handoff's field: there for the Position that can send the flight on, while nothing is on its way. */
-function sendField(record, options, dimmed, requests) {
-  const open = record.facts.control.values.receiving !== null || requests.some(r => r.fact === 'control');
-  return options?.frequency?.writable === true && !dimmed && !open
-    ? { fact: 'frequency', label: 'FC', text: '', filed: '', writable: true, tone: '', tip: 'contact, with the handoff', old: null } : null;
-}
-
 function routeOf(record, options, dimmed) {
   const writable = !dimmed && (options?.lateral?.writable === true || options?.clearance?.writable === true);
   const [now, text] = [instructionText(record), routeText(record)];
@@ -63,7 +56,7 @@ export function stripModel({ id, hat, key }) {
     key, id, hat, dimmed, mine: holder === hat, holder, colour: marks.colour ?? null, remarks: marks.remarks ?? '',
     callsign: record.callsign, typeLine: [[type, wake].filter(Boolean).join('/'), record.beacon].filter(Boolean).join(' '),
     rules: factText('rules', record), proposed: proposedText(record),
-    fields: [...fieldList(record, onGround(record)).map(f => fieldOf(f, record, options, dimmed, itemsOf(id))), sendField(record, options, dimmed, requests)].filter(Boolean),
+    fields: fieldList(record, onGround(record)).map(f => fieldOf(f, record, options, dimmed, itemsOf(id))).filter(Boolean),
     marks: marksOf(record, hat, { requests, relations: relationsOf(id), nameOf: (other) => flightRecord(other)?.callsign ?? null }),
     route: routeOf(record, options, dimmed),
     requests: mine.map(r => ({ id: r.id, ...requestButton(r) })),

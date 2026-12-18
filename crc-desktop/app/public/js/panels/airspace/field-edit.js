@@ -20,6 +20,7 @@ export function editOf(row, field, typed) {
   const text = plain(typed);
   if (text === plain(fieldText(row, field))) return null;
   const { bookingId } = row;
+  if (field.kind === 'callsign' && bookingId === null) return { kind: 'entry', airspaceId: row.airspaceId, from: field.from, to: text || null };
   if (field.kind === 'callsign') return { kind: 'callsign', bookingId, from: field.from, to: text || null };
   return text ? { kind: field.kind, bookingId, text } : null;
 }

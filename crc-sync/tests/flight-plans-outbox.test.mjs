@@ -19,7 +19,7 @@ function posted(o) {
 
 test('activate sends active (DES §5.2 plan; Task 4)', async () => {
   const { store, a, sends, t } = posted();
-  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
   assert.deepStrictEqual(store.outbox.list().map(e => ({ planId: e.planId, status: e.status, at: e.at })),
     [{ planId: '17', status: 'active', at: t.wall }]);
   await flush();
@@ -36,7 +36,7 @@ test('the status is queued in the item\'s own world write, never a second one (e
     return real.call(fs, file, text, ...rest);
   };
   try {
-    ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+    ok(store, entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
   } finally {
     fs.writeFileSync = real;
   }
@@ -47,8 +47,8 @@ test('the status is queued in the item\'s own world write, never a second one (e
 
 test('close sends closed: an ending record closes its ACTIVE plan in the same item (mid review R1 I5)', async () => {
   const { store, a, sends } = posted();
-  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
-  const end = ok(store, drop('OPS', a));
+  ok(store, entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
+  const end = ok(store, drop('CD', a));
   assert.ok(end.changes.some(c => c.ref.type === 'fact' && c.ref.fact === 'plan' && c.to.state === 'CLOSED'));
   await flush();
   assert.deepStrictEqual(sends.map(s => s.body.status), ['active', 'closed']);
@@ -57,7 +57,7 @@ test('close sends closed: an ending record closes its ACTIVE plan in the same it
 
 test('a FILED plan ending DROPPED sends nothing; nor does a flight without a planRef', async () => {
   const { store, b, sends } = posted();
-  ok(store, drop('OPS', b));
+  ok(store, drop('CD', b));
   const hand = ok(store, { source: 'controller', hat: 'CD', sessionHats: ['CD'], create: { callsign: 'COLT9', rules: 'VFR', airborne: false } });
   ok(store, entry(store, 'CD', hand.cause.subjectId, 'clearance', 'clear', { asFiled: true }));
   await flush();
@@ -66,7 +66,7 @@ test('a FILED plan ending DROPPED sends nothing; nor does a flight without a pla
 
 test('outbox survives restart: persisted, sent after a new store starts (Review Focus 4)', async () => {
   const down = posted({ sendAnswer: () => ({ ok: false, status: 0, error: 'unreachable' }) });
-  ok(down.store, entry(down.store, 'OPS', down.a, 'clearance', 'clear', { asFiled: true }));
+  ok(down.store, entry(down.store, 'CD', down.a, 'clearance', 'clear', { asFiled: true }));
   await flush();
   assert.equal(down.sends.length, 1);
   assert.deepStrictEqual(down.kit.worldFile().outbox.map(e => [e.planId, e.status]), [['17', 'active']]);
@@ -82,8 +82,8 @@ test('outbox survives restart: persisted, sent after a new store starts (Review 
 test('0, 403 and 5xx retry every 30 s, in order (Task 4)', async () => {
   const answers = [{ ok: false, status: 503, error: 'down' }, { ok: false, status: 403, error: 'no' }];
   const { store, a, b, sends, t, link } = posted({ sendAnswer: () => answers.shift() ?? { ok: true, seq: 2 } });
-  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
-  ok(store, entry(store, 'OPS', b, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', b, 'clearance', 'clear', { asFiled: true }));
   await flush();
   assert.equal(sends.length, 1, 'one at a time');
   t.wall += 29999;
@@ -103,8 +103,8 @@ test('0, 403 and 5xx retry every 30 s, in order (Task 4)', async () => {
 test('outbox drops a refusal: 409 dropped, logged, the next one sent (Review Focus 4; Task 4)', async () => {
   const { store, a, b, sends, logs } = posted({ sendAnswer: (body, n) => (n === 1
     ? { ok: false, status: 409, error: 'status active cannot follow active' } : { ok: true, seq: 3 }) });
-  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
-  ok(store, entry(store, 'OPS', b, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', b, 'clearance', 'clear', { asFiled: true }));
   await flush();
   assert.deepStrictEqual(sends.map(s => [s.body.id, s.body.status]), [[17, 'active'], [18, 'active']]);
   const dropped = logs.filter(l => l[1] === 'plan status dropped: the SOT refused it');
@@ -115,8 +115,8 @@ test('outbox drops a refusal: 409 dropped, logged, the next one sent (Review Foc
 
 test('SOT down never blocks an entry: the send hangs, apply returns at once (DES §5.9)', async () => {
   const { store, a, b, sends } = posted({ sendAnswer: () => new Promise(() => {}) });
-  const first = store.apply(entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
-  const second = store.apply(entry(store, 'OPS', b, 'clearance', 'clear', { asFiled: true }));
+  const first = store.apply(entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
+  const second = store.apply(entry(store, 'CD', b, 'clearance', 'clear', { asFiled: true }));
   assert.deepStrictEqual([first.ok, second.ok], [true, true]);
   assert.deepStrictEqual(store.outbox.list().map(e => e.planId), ['17', '18']);
   await flush();
@@ -127,7 +127,7 @@ test('SOT down never blocks an entry: the send hangs, apply returns at once (DES
 test('a mission reset closes the session\'s open plans: VIPER11 airborne and ACTIVE ends MISSION_RESET, the outbox keeps closed (end review R3a C1; S6; Q39)', async () => {
   const k = posted({ sendAnswer: () => ({ ok: false, status: 0, error: 'unreachable' }) });
   const { store, a, b } = k;
-  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
   ok(store, { source: 'world', subjectId: a, fact: 'surface', kind: 'airborne', args: {} });
   assert.equal(store.world().flights[a].facts.surface.state, 'AIRBORNE');
   store.resetForMission('M2');
@@ -150,7 +150,7 @@ test('after the reset the SOT gets active then closed, so the callsign can file 
     status[body.id] = body.status;
     return { ok: true, seq: 1 };
   } });
-  ok(store, entry(store, 'OPS', a, 'clearance', 'clear', { asFiled: true }));
+  ok(store, entry(store, 'CD', a, 'clearance', 'clear', { asFiled: true }));
   await flush();
   store.resetForMission('M2');
   await flush();

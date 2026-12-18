@@ -640,8 +640,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
     10° of reciprocal, thresholds at least 300 m apart). A field is named by one file only.
   - `transfers`: the routes inside the Facility, `{ from, to | outside, flow, controlAt?, frequency?, release?, when?,
     separation? }` (every route is an offer the receiver accepts, H205). At most one `release: true` route per runway
-    owner (its `to` owns the release of that field's ends). A field that takes posted plans needs an `OPS → CD` route
-    when it has OPS.
+    owner (its `to` owns the release of that field's ends).
   - `outbound` / `inbound`: the halves a route **between** Facilities is made of: `{ "<pos>": { released, frequency } }`
     for a sender, `{ "<pos>": { controlAt } }` for a receiver. No file names another Facility: the receiver is the owner
     (with an `inbound` half) of the next jurisdiction area along the track (the areas are in the SOT, ADR 0182).
@@ -651,8 +650,8 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
     `planFields` (absent: every towered field), `planPostLeadMin`, `planPurgeMin`.
 - **Across files** start-up refuses: one id, `displayOrder` or Position id in two files; one field or frequency owner
   in two files; an `outside` agency spelled like a Position; a plan field received by two files, or no `"*"` catch-all
-  (shipped: the Center) when any file receives a field; a towered plan field with no posting target or two (the one OPS
-  working it, else the one CD).
+  (shipped: the Center) when any file receives a field; a towered plan field with no posting target or two (the one CD
+  working it).
 - **Its airspace.** A Position that should receive handoffs from another Facility needs a JURISDICTION area it owns and an
   `inbound` half. An admin makes the area on the website's airspace page; the SOT refuses one that overlaps another (ADR 0182).
 - **Removing.** crc-sync reads the shipped files in `config/` and the facility directory together; a directory copy
@@ -684,7 +683,7 @@ past the 15 s sign-on grace (H189, H190). The old checks of this section (Strips
 
 Filed DD1801 plans post as flight records (`src/flight-runtime/plans/`, H263): an I or Y plan (never Z, never V) for a
 Facility's own towered field becomes, inside its window (45 min before the proposed time, real-world UTC, until
-`planPurgeMin` past it), a flight HELD by the field's OPS, else its CD, with a minted beacon code. The plan's status
+`planPurgeMin` past it), a flight HELD by the field's CD, with a minted beacon code. The plan's status
 goes back to the SOT (`active`, `closed`, `cancelled`, `purged`) from the outbox in `state/flight-world.json` (ADR 0169,
 amendment 2026-12-08). Every field a Facility receives plans for (its `planFields`, else every towered field) needs
 exactly one file naming `"*"` (shipped: the Center), checked at start-up. Plans from any other field are routed but

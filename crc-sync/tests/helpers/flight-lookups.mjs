@@ -2,7 +2,7 @@
 // example of docs/wip/DES-STATE-MODEL.md §6.4. Positions OPS CD GC LC AP PAR, each its own role, all staffed, all
 // working the one field LTAG (towered; movement area GC, runways LC; runway ends LTAG/05 and LTAG/23, release owner AP
 // on both, switch AUTO); the transfer routes exactly as §6.4 lists them; daylight DAY; no track (null), no flight
-// inside an airspace, no plan posting target; OPS and CD may make a flight (mayCreate); every Position is of the Facility
+// inside an airspace, no plan posting target; CD may make a flight (mayCreate); every Position is of the Facility
 // INCIRLIK (facilityOf, STATE-MODEL-PLAN-S2 Task 5); no filed plan (filedPlan null); isSharedCode the real
 // us-special-codes.js one. Anything unknown answers null, false or []. The answers are questions.md Q3's (binding);
 // runwayEnds and positionsWithRole are Q3/Q13/Q27's. A read of the world (the departure and destination field, the
@@ -85,9 +85,10 @@ export function fixtureLookups(over = {}) {
     inAirspace: () => false,
     airspace: () => null,                                  // no airspaces (flight-airspace-entry.test.mjs brings its own)
     classB: () => [],
+    irRoutes: () => [],
     hotAirspaces: () => [],
     classAt: () => null,
-    mayCreate: (id) => id === 'OPS' || id === 'CD',        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
+    mayCreate: (id) => id === 'CD',                        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),
     isSharedCode,                                          // us-special-codes.js (world-reads.js codeHeldBy, Q35)
     ...members,

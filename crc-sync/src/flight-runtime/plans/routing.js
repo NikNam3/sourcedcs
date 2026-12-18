@@ -7,8 +7,8 @@
 //              the file, Q21) names the departure field, else the one naming "*" (start-up allows one of each at most,
 //              facility/checks.js)
 //   own field  the field is one of that Facility's `fields` and towered: the plan posts to the one Position with role
-//              OPS whose `fieldsOf` holds the field, else the one with role CD (Q21; facility/checks.js refuses a
-//              towered field with two or none, so posting never chooses at run time)
+//              CD whose `fieldsOf` holds the field (Q21, H303: OPS files plans, it works no strips; facility/checks.js
+//              refuses a towered field with two or none, so posting never chooses at run time)
 //   pickup     any other field (DES-V26 §4, not built): routed, not posted, no target Position (never a first match)
 // The post window and the purge are the receiver's `planPostLeadMin` and `planPurgeMin`, 45 and 120 minutes when the
 // file names none (ADR 0175 §2; AIM 5-1-13: "a minimum of 2 hours after the proposed departure time"; JO 7210.3 ¶8-1-4:
@@ -32,12 +32,9 @@ function createPlanRouting(directory) {
     return catchAll;
   }
 
-  const one = (list) => (list.length === 1 ? list[0] : null);
-
   function targetAt(facilityId, field) {
-    const working = (role) => directory.positionsWithRole(role, facilityId).filter(p => directory.fieldsOf(p).includes(field));
-    const ops = working(ROLES.OPS);
-    return ops.length ? one(ops) : one(working(ROLES.CD));
+    const working = directory.positionsWithRole(ROLES.CD, facilityId).filter(p => directory.fieldsOf(p).includes(field));
+    return working.length === 1 ? working[0] : null;
   }
 
   function timesOf(facilityId) {

@@ -21,7 +21,7 @@ const NOTES = {
   ...each(LEGS, () => 'pattern leg'), GA: 'go around', CL: 'closed traffic', R: 'report',
   RC: 'radar contact', 'X RC': 'radar service terminated',
   IFR: 'IFR', SVFR: 'special VFR', 'X SVFR': 'special VFR over', 'X IFR': 'cancel IFR', INIT: 'reported initial',
-  'X S': 'resume normal speed', E: 'expect altitude',
+  'X S': 'resume normal speed', E: 'expect altitude', 'X E': 'altitude no longer expected',
   T: 'taxi', HS: 'hold short', W: 'line up and wait', TO: 'cleared for takeoff', 'X TO': 'cancel takeoff clearance', AB: 'airborne',
   LD: 'cleared to land', TG: 'cleared touch-and-go', SG: 'cleared stop-and-go', LA: 'cleared low approach', OPT: 'cleared for the option',
   CONT: 'continue', LND: 'landed', PRK: 'parked',

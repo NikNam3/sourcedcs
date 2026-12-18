@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { msl, MOAE, IR107 } from './helpers/airspaces.mjs';
+import { msl, MOAE, IR107, AREAS } from './helpers/airspaces.mjs';
 import { airspaceKit, booked, as, entered } from './helpers/airspace-kit.mjs';
 
 const require = createRequire(import.meta.url);
@@ -73,6 +73,31 @@ test('who may change an area, and the words it takes now', async () => {
   }
   assert.equal(row(k, '1', 'GC').mayChange, false);
   assert.deepEqual(view(k, 'GC').words, {});
+});
+
+test('the area\'s own using Position changes it, whichever it is; OPS only when the area names it', async () => {
+  const areas = AREAS.map(a => (a.airspaceId === 'MOAE' ? { ...a, usingPositionId: 'AP' } : a));
+  const k = await airspaceKit({ areas, bookings: [booked(1, LOW, '1800', '1930')] });
+  for (const hat of ['AP', 'CTR']) assert.equal(row(k, '1', hat).mayChange, true, hat);
+  assert.equal(row(k, '1', 'OPS').mayChange, false);
+  assert.ok(!Object.hasOwn(view(k, 'OPS').words, 'MOAE'));
+  assert.deepEqual(view(k, 'AP').words, { MOAE: ['COLD'] });
+});
+
+test('a prohibited area always has its row for its using Position, to let flights in; for the others only while one is (H307)', async () => {
+  const k = await airspaceKit();
+  const p7 = (...hats) => view(k, ...hats).rows.find(r => r.key === 'P-7');
+  assert.deepEqual(p7('OPS'), { key: 'P-7', airspaceId: 'P-7', bookingId: null, hot: null, block: 'GND–UNL', start: null, end: null, callsigns: [],
+    mayChange: true });
+  for (const hat of ['CTR', 'AP']) assert.equal(p7(hat), undefined, hat);
+  entered(k, k.make('VIPER11'), 'P-7');
+  assert.deepEqual([p7('CTR').mayChange, p7('CTR').callsigns.map(c => c.callsign)], [false, ['VIPER11']]);
+  const ir = await airspaceKit();
+  entered(ir, ir.make('COBRA21'), 'IR-107');
+  assert.equal(view(ir, 'OPS').rows.find(r => r.key === 'IR-107').mayChange, false, 'an IR route is the flight\'s controller\'s, on the strip');
+  const other = await airspaceKit({ areas: AREAS.map(a => (a.airspaceId === 'P-7' ? { ...a, usingPositionId: 'CTR' } : a)) });
+  assert.equal(view(other, 'CTR').rows.find(r => r.key === 'P-7').mayChange, true);
+  assert.equal(view(other, 'OPS').rows.find(r => r.key === 'P-7'), undefined);
 });
 
 test('times follow the mission clock', async () => {

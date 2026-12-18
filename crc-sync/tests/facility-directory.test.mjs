@@ -41,7 +41,7 @@ test('sections, create and consolidation', () => {
   const d = INCIRLIK;
   assert.deepEqual(d.sectionsOf('LC'), [{ outbound: { groupBy: 'runwayEnd' } }, 'inbound']);
   assert.deepEqual(d.sectionsOf('X'), []);
-  assert.equal(d.mayCreate('OPS'), true);
+  assert.deepEqual([d.sectionsOf('OPS'), d.mayCreate('OPS'), d.transfersFrom('OPS')], [[], false, []], 'it works no strips');
   assert.equal(d.mayCreate('CD'), true);
   assert.equal(d.mayCreate('GC'), false);
   assert.equal(d.mayCreate('X'), false);
@@ -52,12 +52,12 @@ test('sections, create and consolidation', () => {
 
 test('transfers and the halves between Facilities', () => {
   const d = INCIRLIK;
-  assert.deepEqual(d.transfersFrom('OPS'), [{ from: 'OPS', to: 'CD', flow: 'outbound' }]);
+  assert.deepEqual(d.transfersFrom('CD'), [{ from: 'CD', to: 'GC', flow: 'outbound' }]);
   assert.deepEqual(d.transfersFrom('AP').map(r => [r.to, r.when ?? null]), [['LC', null], ['LC', 'SFA'], ['PAR', null]]);
   assert.deepEqual(d.transfersFrom('X'), []);
-  const r = d.transfersFrom('OPS');
+  const r = d.transfersFrom('CD');
   r[0].to = 'mutated';
-  assert.equal(d.transfersFrom('OPS')[0].to, 'CD', 'an answer is a copy');
+  assert.equal(d.transfersFrom('CD')[0].to, 'GC', 'an answer is a copy');
   assert.deepEqual(d.outboundOf('AP'), { released: true, frequency: 'contact' });
   assert.equal(d.outboundOf('LC'), null);
   assert.deepEqual(d.inboundOf('AP'), { controlAt: 'CHECK_IN' });
@@ -169,6 +169,6 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   const at = Object.fromEntries(topology.flatMap(f => f.positions).map(p => [p.positionId, p]));
   assert.deepEqual(at.LC.sections, ['outbound', 'inbound', 'transit']);
   assert.deepEqual(at.PAR.sections, ['inbound']);
-  assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['OPS', 'CD', 'LC', 'AP', 'CTR']);
+  assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', 'CTR']);
   assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', 'CTR']);
 });

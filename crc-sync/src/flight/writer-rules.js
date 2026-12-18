@@ -26,9 +26,10 @@
 //                       of args.runwayEnd, else of the end its clearance awaits, else of the end it holds short of
 //                       (H202); from a field without an operating tower, or none known, the clearance issuer (M6,
 //                       4-3-4 a, b: the IFR controller who issued the hold gives the release)
-//   areaAgency          the agency of a relation's airspace: for a block the using and the controlling Position (9-3-1 b; 14 CFR
-//                       73.13, 73.15 (c), 73.17), for a prohibited area the using one alone (73.83), for a clearance (Class B,
-//                       an IR route) nobody. An altitude with it is the controller's to give; an exact block only names it
+//   areaAgency          who may let a flight into a relation's airspace (H302, H306; airspace-reads.js agenciesOf): for a block its using and its controlling Position (14
+//                       CFR 73.13, 73.15 (c), 73.17), for a prohibited area the using one alone (73.83); Class B and an IR route
+//                       are the flight's controller's clearance (7-9-2, 9-2-6): controlRule. An altitude said with it is that
+//                       controller's to give; from an agency that is not, an exact block only names the block
 //   frequencyAddressee  the Position the flight was sent to (frequency.values.position)
 //   role                roleOf(hat) === rule.role
 //   anyPosition         every Position
@@ -42,7 +43,7 @@
 
 const { APPROVAL_FACTS, notWriter, controlRule, instructs } = require('./writer-control.js');
 const { otherFieldProblem } = require('./facts/surface-field.js');
-const { airspaceOf, isBlock } = require('./airspace-reads.js');
+const { airspaceOf, isBlock, agenciesOf } = require('./airspace-reads.js');
 const { departureFieldOf } = require('./world-reads.js');
 const { refuse } = require('./refusal.js');
 
@@ -131,21 +132,16 @@ function releaseOwner(rule, q) {
   return ownerIs(q.lookups.releaseOwner(end), q, `${end}: no release owner`);
 }
 
-/** Who besides the flight's controller may let it in, by the airspace's entry rule (airspace/kinds.js). */
-const AGENCIES = Object.freeze({
-  BLOCK: (area) => [area.usingPositionId, area.controllingPositionId],
-  PROHIBITED: (area) => [area.usingPositionId],
-});
-
 function areaAgency(rule, q) {
   const area = q.relation ? q.lookups.airspace(airspaceOf(q.relation)) : null;
-  const who = area && Object.hasOwn(AGENCIES, area.rule) ? AGENCIES[area.rule](area) : [];
+  const flight = controlFlight(q);
+  const who = area ? agenciesOf(area.rule, area) : null;
+  if (!who) return controlRule(flight, q, needsApproval(q));
+  if (!who.includes(q.hat)) return notWriter(who, `${area.id} has no agency`);
   const { level, bookingId } = q.args;
-  if (level !== undefined) {
-    const named = area?.hot.some(h => h.bookingId === bookingId && isBlock(level, h));
-    if (!named || instructs(controlFlight(q), q.hat)) return notWriter([], 'the altitude is the controller\'s to assign');
-  }
-  return who.includes(q.hat) ? null : notWriter(who, 'a clearance, not a permission');
+  if (level === undefined) return null;
+  if (instructs(flight, q.hat)) return controlRule(flight, q, needsApproval(q));
+  return area.hot.some(h => h.bookingId === bookingId && isBlock(level, h)) ? null : notWriter([], 'the altitude is the controller\'s to assign');
 }
 
 function frequencyAddressee(rule, q) {

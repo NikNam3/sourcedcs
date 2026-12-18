@@ -24,7 +24,7 @@
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
 //                           reader as `routes` (Q30, R2 M8)
 //   classAt(id)             the airspace class at the track's point (3-2-1), null where none, unclassified or no track
-//   airspace(id) classB() hotAirspaces()   airspace-lookups.js
+//   airspace(id) classB() irRoutes() hotAirspaces()   airspace-lookups.js
 //   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
 //                           read by world-reads.js codeHeldBy
 

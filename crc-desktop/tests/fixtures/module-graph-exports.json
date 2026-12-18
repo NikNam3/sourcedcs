@@ -588,6 +588,7 @@
    "selectedStrip"
   ],
   "panels/flight/strip-actions.js": [
+   "CHECK_IN",
    "checkIn",
    "enter",
    "factByToken",

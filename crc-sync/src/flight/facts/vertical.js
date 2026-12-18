@@ -8,7 +8,8 @@
 //   crossings  crossing restrictions (4-5-7), mode AT | AT_OR_ABOVE | AT_OR_BELOW
 //   expectAlt  "expect (altitude) (time or fix)" (4-3-2 e 3); expectAt { atFix } | { atTime } | { afterDepartureMin }
 // Rulings (questions.md): every altitude-assigning kind empties `crossings` ("maintain (altitude)" alone cancels
-// previously issued altitude restrictions, 4-3-2 e note, 4-5-7 note) and keeps `expectAlt` (Q7); speed is another fact
+// previously issued altitude restrictions, 4-3-2 e note, 4-5-7 note) and keeps `expectAlt` until it is assigned or passed
+// (Q7 as amended by H301); speed is another fact
 // and untouched (4-5-7 note: speed restrictions stay). `otp` and `vfrClimb` need the subject's rules fact IFR (a flight
 // whose rules are not shown IFR is refused) and a track proving Class A refuses them (7-1-1; no track, no refusal: Q4 c).
 // A kind given no args that would change nothing (SID on a CLIMB_VIA with no top and no crossings) is BAD_TRANSITION
@@ -16,7 +17,7 @@
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
-const { subjectFact, subjectTrack } = require('../read-subject.js');
+const { subjectFact, subjectTrack, assignedLevel, subjectLevel } = require('../read-subject.js');
 const { keysProblem, sameValues } = require('./values-check.js');
 
 const STATES = ['ASSIGNED', 'BLOCK', 'CRUISE', 'CLIMB_VIA', 'DESCEND_VIA', 'VFR_ON_TOP', 'VFR_CLIMB_DESCENT', 'PILOT_DISCRETION'];
@@ -35,9 +36,19 @@ function badAlts(args, keys) {
   return null;
 }
 
-/** A new altitude: the state, the altitude (or the block), crossings emptied, the expected altitude kept (Q7). */
-function assign(fact, state, { alt = null, lo = null, hi = null }) {
-  return { state, values: { ...fact.values, alt, lo, hi, crossings: [] } };
+const GROUND_LEVEL = Object.freeze({ lo: 0, hi: 0 });
+const NOTHING_EXPECTED = Object.freeze({ expectAlt: null, expectAt: null });
+
+/** Whether `to` is the expected altitude or beyond it, seen from where the flight was: up or down. */
+function reaches(expected, from, to) {
+  if (expected === null || to === null) return false;
+  return from.lo > expected ? to.lo <= expected : to.hi >= expected;
+}
+
+/** A new altitude: the state, the altitude (or the block), crossings emptied; nothing is expected any more once it is reached. */
+function assign(fact, state, { alt = null, lo = null, hi = null }, ctx) {
+  const done = reaches(fact.values.expectAlt, subjectLevel(ctx, fact) ?? GROUND_LEVEL, assignedLevel({ alt, lo, hi }));
+  return { state, values: { ...fact.values, alt, lo, hi, crossings: [], ...(done ? NOTHING_EXPECTED : {}) } };
 }
 
 /** Why the subject may not get a VFR clearance (7-1-1, 7-1-2 a, 7-3-1), or null. */
@@ -58,7 +69,7 @@ function altitudeKind(state, { required = [], optional = [], from = null, check 
     if (from && !from.includes(fact.state)) return refuse('BAD_TRANSITION', { detail: `${fact.state} -> ${state}` });
     const refusal = check ? check(args, ctx) : null;
     if (refusal) return refusal;
-    const next = assign(fact, state, args);
+    const next = assign(fact, state, args, ctx);
     // Q4 a: an entry with no args that changes nothing (SID on CLIMB_VIA, OTP on VFR_ON_TOP) is not a new instruction
     if (Object.keys(args).length === 0 && next.state === fact.state && sameValues(next.values, fact.values)) {
       return refuse('BAD_TRANSITION', { detail: `already ${state}` });
@@ -67,11 +78,11 @@ function altitudeKind(state, { required = [], optional = [], from = null, check 
   };
 }
 
-function block(fact, args) {
+function block(fact, args, ctx) {
   const bad = checkArgs(args, { required: ['lo', 'hi'] }) || badAlts(args, ['lo', 'hi']);
   if (bad) return bad;
   if (args.lo >= args.hi) return refuse('BAD_ARGS', { detail: 'block: lo must be below hi' });
-  return assign(fact, 'BLOCK', args);
+  return assign(fact, 'BLOCK', args, ctx);
 }
 
 /** A crossing replaces those at its fix with the same mode, and an AT replaces (or is replaced by) any at its fix. */
@@ -101,6 +112,13 @@ function expect(fact, args, ctx) {
     || (args.at === undefined ? null : atRefusal(args.at, ctx.lookups));
   if (bad) return bad;
   return { state: fact.state, values: { ...fact.values, expectAlt: args.alt, expectAt: args.at ?? null } };
+}
+
+function expectOver(fact, args) {
+  const bad = checkArgs(args, {});
+  if (bad) return bad;
+  if (fact.values.expectAlt === null) return refuse('BAD_TRANSITION', { detail: 'no altitude expected' });
+  return { state: fact.state, values: { ...fact.values, ...NOTHING_EXPECTED } };
 }
 
 /** The stored shape (DES §5.9): every key, each of its type, a block only in BLOCK. */
@@ -135,8 +153,9 @@ module.exports = defineFact({
     pd: altitudeKind('PILOT_DISCRETION', { required: ['alt'] }),
     restrict,
     expect,
+    expectOver,
   },
-  writers: { maintain: ctl, block: ctl, cruise: ctl, climbVia: ctl, descendVia: ctl, otp: ctl, vfrClimb: ctl, pd: ctl, restrict: ctl, expect: ctl },
+  writers: { maintain: ctl, block: ctl, cruise: ctl, climbVia: ctl, descendVia: ctl, otp: ctl, vfrClimb: ctl, pd: ctl, restrict: ctl, expect: ctl, expectOver: ctl },
   cites: {
     maintain: '4-3-2 e (a bare maintain cancels SID/STAR restrictions; 4-5-7 note)',
     block: 'P/CG BLOCK ALTITUDE',
@@ -148,6 +167,7 @@ module.exports = defineFact({
     pd: '4-5-7 b-e, TBL 2-3-11 PD',
     restrict: '4-5-7',
     expect: '4-3-2 e 3',
+    expectOver: 'local',
   },
   persist: { version: 1, check },
 });

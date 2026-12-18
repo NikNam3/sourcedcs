@@ -8,8 +8,8 @@
 //  - a frequency owner in one file (docs/adr/0171)
 //  - an outside agency never spelled like a Position of any file (route-pick's knownReceiver asks isPosition first)
 //  - ADR 0175 §1 / DES-V26 §3.1: a plan field received by one file, one "*" catch-all whenever any file receives a field
-//  - Q21: every towered field a file receives plans for has one posting target, the one OPS working it, else the one CD,
-//    so posting never chooses at run time
+//  - Q21: every towered field a file receives plans for has one posting target, the one CD working it, so posting
+//    never chooses at run time (H303)
 
 const { ROLES } = require('../efsp/authority/roles.js');
 const { CATCH_ALL, planFieldsOf } = require('./schema-kept.js');
@@ -58,12 +58,9 @@ function postingTargets(loaded) {
     const received = planFieldsOf(config);
     for (const [id, field] of Object.entries(config.fields)) {
       if (field.towered !== true || !received.includes(id)) continue;
-      const withRole = (role) => field.positions.filter(p => config.positionRoles[p] === role);
-      const ops = withRole(ROLES.OPS);
-      const cd = withRole(ROLES.CD);
-      if (ops.length === 1 || (ops.length === 0 && cd.length === 1)) continue;
-      const has = ops.length ? `${ops.length} ${ROLES.OPS} (${ops.join(', ')})` : `0 ${ROLES.OPS} and ${cd.length} ${ROLES.CD}${cd.length ? ` (${cd.join(', ')})` : ''}`;
-      return refuse([file], `${file} fields.${id}: plans post to the one ${ROLES.OPS} working it, else the one ${ROLES.CD}; it has ${has} (Q21)`);
+      const cd = field.positions.filter(p => config.positionRoles[p] === ROLES.CD);
+      if (cd.length === 1) continue;
+      return refuse([file], `${file} fields.${id}: plans post to the one ${ROLES.CD} working it; it has ${cd.length}${cd.length ? ` (${cd.join(', ')})` : ''} (Q21)`);
     }
   }
   return null;

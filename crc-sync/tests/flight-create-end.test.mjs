@@ -67,10 +67,10 @@ test('create by CD makes a HELD flight: one record change, every fact at version
 test('a create says whether the aircraft is airborne, with no default (Q13; DES §5.2 surface)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld();
-  const got = step(w0, create('OPS', { callsign: 'COBRA21', rules: 'VFR', airborne: true,
+  const got = step(w0, create('CD', { callsign: 'COBRA21', rules: 'VFR', airborne: true,
     aircraft: { type: 'F16', wake: 'L', military: true }, beacon: '4321' }), ctx);
   factIs(got.world, 'f101', 'surface', 'AIRBORNE');
-  factIs(got.world, 'f101', 'control', 'HELD', { holder: 'OPS' });
+  factIs(got.world, 'f101', 'control', 'HELD', { holder: 'CD' });
   assert.deepStrictEqual(got.world.flights.f101.aircraft, { type: 'F16', wake: 'L', equipment: null, military: true });
   assert.equal(got.world.flights.f101.beacon, '4321');
   for (const [why, spec] of [

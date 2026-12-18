@@ -5,12 +5,13 @@
 //   AreaView  { id, name, kind, type, airspaceClass, limits, alwaysHot, bookable, mayChange, geometry }; a route has `legs`
 //             ({ fix, widthNm, limits }) and defaultWidthNm for its geometry, and no limits of its own
 //   RowView   { key, airspaceId, bookingId, hot, block, start, end, callsigns, mayChange }; `hot` is null for a place without
-//             bookings that a flight has a permission for; times are mission time, `1845`
+//             bookings that a flight has a permission for, and for a prohibited area its using Position always has (H307, its
+//             `+`; mayChange there: may let flights in and out); times are mission time, `1845`
 //   callsign  { callsign, flightId, inside, waiting }; `waiting`: booked and hot, and nobody has a record of it yet
 
 const { bandText } = require('./limits.js');
 const { isBookable, isAlwaysHot } = require('./kinds.js');
-const { mayChange } = require('./authority.js');
+const { mayChange, lettingInHat } = require('./authority.js');
 const { sameCallsign } = require('./callsigns.js');
 const { entriesOf } = require('../flight/airspace-reads.js');
 
@@ -65,8 +66,9 @@ function viewFor(hats, { areas, world, pointOf, times }) {
     .sort((x, y) => x.b.startMs - y.b.startMs);
   const unbooked = all.flatMap(area => {
     const callsigns = permissions.filter(p => p.bookingId === null && p.airspaceId === area.airspaceId).map(p => letIn(p));
-    return callsigns.length === 0 ? [] : [{ key: area.airspaceId, airspaceId: area.airspaceId, bookingId: null, hot: null,
-      block: area.kind === 'ROUTE' ? null : bandText(area), start: null, end: null, callsigns, mayChange: false }];
+    const lets = isAlwaysHot(area) && lettingInHat(area, hats) !== null;
+    return callsigns.length === 0 && !lets ? [] : [{ key: area.airspaceId, airspaceId: area.airspaceId, bookingId: null, hot: null,
+      block: area.kind === 'ROUTE' ? null : bandText(area), start: null, end: null, callsigns, mayChange: lets }];
   });
   const words = Object.fromEntries(booked.filter(a => mayChange(a, hats)).map(a => [a.airspaceId, areas.running(a.airspaceId).length > 0 ? ['COLD'] : ['HOT']]));
   return { state, areas: all.map(a => areaView(a, hats)), rows: [...hotRows, ...unbooked, ...coming.map(({ area, b }) => bookingRow(area, b, false))], words };

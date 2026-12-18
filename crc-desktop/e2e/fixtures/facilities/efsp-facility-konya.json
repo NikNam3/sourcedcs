@@ -7,7 +7,7 @@
     "KONYA_AP": "AP", "KONYA_PAR": "PAR"
   },
   "sections": {
-    "KONYA_OPS": ["outbound"],
+    "KONYA_OPS": [],
     "KONYA_CD": ["outbound"],
     "KONYA_GC1": ["outbound", "inbound"],
     "KONYA_GC2": ["outbound", "inbound"],
@@ -16,7 +16,7 @@
     "KONYA_AP": ["inbound", "outbound", "transit"],
     "KONYA_PAR": ["inbound"]
   },
-  "create": ["KONYA_OPS", "KONYA_CD"],
+  "create": ["KONYA_CD"],
   "fields": {
     "LTAN": {
       "towered": true,
@@ -68,7 +68,6 @@
     }
   },
   "transfers": [
-    { "from": "KONYA_OPS", "to": "KONYA_CD", "flow": "outbound" },
     { "from": "KONYA_CD", "to": "KONYA_GC1", "flow": "outbound" },
     { "from": "KONYA_CD", "to": "KONYA_GC2", "flow": "outbound" },
     { "from": "KONYA_GC1", "to": "KONYA_LC", "flow": "outbound" },
@@ -87,7 +86,6 @@
   "outbound": { "KONYA_AP": { "released": true, "frequency": "contact" } },
   "inbound": { "KONYA_AP": { "controlAt": "CHECK_IN" } },
   "consolidation": {
-    "KONYA_OPS": ["KONYA_CD", "KONYA_GC1", "KONYA_GC2", "KONYA_LC", "KONYA_AP"],
     "KONYA_CD": ["KONYA_GC1", "KONYA_GC2", "KONYA_LC", "KONYA_AP"],
     "KONYA_GC1": ["KONYA_LC", "KONYA_AP"],
     "KONYA_GC2": ["KONYA_LC2", "KONYA_AP"],

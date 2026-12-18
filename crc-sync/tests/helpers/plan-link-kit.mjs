@@ -5,7 +5,7 @@
 // post window (45 min before, 120 min after). `t.now` is the mission clock (ms), `t.wall` the wall clock.
 import { createRequire } from 'node:module';
 import { storeKit, directoryOf } from './flight-store-kit.mjs';
-import { fixtureLookups, INCIRLIK_ROLES, INCIRLIK_ROUTES } from './flight-lookups.mjs';
+import { fixtureLookups, INCIRLIK_ROLES } from './flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const { createPlanLink } = require('../../src/flight-runtime/plans/plan-link.js');
@@ -26,9 +26,6 @@ export const plan = (over = {}) => ({
 /** A fresh `flight-plans.dd1801` answer. */
 export const answer = (...plans) => ({ state: 'OK', value: plans, asOf: '2026-12-08T12:00:00.000Z' });
 
-/** Q20: OPS hands a posted flight to CD. */
-const ROUTES = [{ from: 'OPS', to: 'CD', flow: 'outbound' }, ...INCIRLIK_ROUTES];
-
 /** Let the outbox's promises run. */
 export async function flush(times = 5) {
   for (let i = 0; i < times; i++) await new Promise(r => setImmediate(r));
@@ -42,8 +39,7 @@ export function planKit({ names = ['incirlik', 'center', 'konya'], sendAnswer = 
   const kit = given ?? storeKit({ directory: directoryOf(names), wall: WALL0 });
   const roles = { ...INCIRLIK_ROLES, KONYA_OPS: ROLES.OPS, KONYA_CD: ROLES.CD };
   let link = null;
-  const lookupsFor = () => fixtureLookups({ roles, routes: (from) => ROUTES.filter(r => r.from === from).map(r => ({ ...r })),
-    planTarget: (id) => link.planTargetOf(id), filedPlan: (id) => link.filedPlanOf(id) });
+  const lookupsFor = () => fixtureLookups({ roles, planTarget: (id) => link.planTargetOf(id), filedPlan: (id) => link.filedPlanOf(id) });
   const store = kit.make({ lookupsFor });
   const sends = [];
   const sot = { send: (domain, item, body) => { sends.push({ domain, item, body }); return sendAnswer(body, sends.length); } };
