@@ -149,3 +149,79 @@ The orders answer it, and ADR 0147 already does it for CA/MCI:
   a heading deviation, the EFC for an EFC passed.
 
 The mockups (separate artifact) try three layouts for this.
+
+## 5. The ruling: exactly as the FAA does it (human, 2026-12-18)
+
+"I'd like to do it exactly like the FAA does it." So we alert on what the FAA's own systems alert on, show it the way
+they show it, and leave to the controller what the orders leave to the controller. §2's verdicts and §4's display
+ideas are replaced by this section; the three-idea mockup is replaced by one screen ("The FAA way").
+
+How the systems show it. Sources: **TC-17-61** (FAA William J. Hughes Technical Center, "NextGen ATC and Tech Ops
+alarms and alerts", 2017; Appendix F catalogues the STARS G4 and ERAM alarms and alerts with their presentation) and,
+where the FAA report is silent, the **vNAS CRC documentation** (docs.virtualnas.net/crc/{stars,eram,asdex}; a
+simulator built to copy STARS, ERAM and ASDE-X: secondary, marked "vNAS" below).
+
+### 5.1 The scope (STARS)
+
+| Alert | Shown as | Source |
+|---|---|---|
+| CA, MCI | flashing red `CA`/`MCI` in **line 0** of the data block "for a limited amount of time, before turning steady red"; audible, silenced by acknowledgement | TC-17-61 |
+| LA (MSAW, with the approach path monitor) | flashing red `LA` in line 0, then steady red; audible | TC-17-61 |
+| LA/CA/MCI list | a STARS system list naming the tracks in LA, CA or MCI | vNAS |
+| EM, RF, HJ (LL, MI) | flashing red in line 0, then steady red; audible; in the status area too | TC-17-61; vNAS |
+| MF (minimum fuel) | flashing yellow `MF` in line 0, then steady yellow; set by the controller | TC-17-61; vNAS |
+| RWY (ARV, wrong runway/airport) | flashing red `RWY` in line 0, steady after acknowledgement; voice "<callsign> WRONG RUNWAY" once | TC-17-61 |
+| ATPA | a cone from the trailing to the leading aircraft and the in-trail distance in **line 3** of the trailing block: yellow 45 s before the predicted loss, red at 24 s | P/CG ATPA (vNAS says orange: P/CG wins) |
+| Beacon mismatch | the reported code flashes white in the data block | TC-17-61 (taxonomy) |
+| Duplicate beacon | white `DB` in line 2 | TC-17-61 |
+| Coast | `CST`; own tracks coasting 30 s go to the Coast/Suspend list | TC-17-61; vNAS |
+
+**Acknowledge** is a click on the track (vNAS: "click either of the two tracks. The tone will be silenced and the CA
+text will be displayed in solid red"). **Suppress** is a separate command that removes that one alert's display at
+that Position (5-14-6 c.1); it is the acknowledgement as well. Today's crc-desktop does it the other way (a click
+suppresses and a grey CA stays): that changes.
+
+### 5.2 The runway (ASDE-X safety logic, the tower)
+
+Alerts (vNAS list; 3-6-4 and P/CG SAFETY LOGIC SYSTEM ALERTS): landing on a closed runway, landing on an occupied
+runway, two landings on converging runways, a landing converging with a departure, departing on a closed or occupied
+runway, taxiing onto a runway occupied by an arrival or departure, landing on a taxiway. Shown as: a red octagon around
+each target, the targets flash red, full data blocks for them, the **alert message box** (runway; callsigns;
+description), and an audible alert silenced by a key. Inhibit per target (a square around it), `MIL` in the
+scratchpads of formation members, arrival alerts off per position for three minutes. Alerts show for the runways of
+the active tower positions. The response is 3-6-4: an arrival before the threshold is sent around.
+
+### 5.3 Flight data (our strips, ERAM's aircraft list)
+
+- **No safety alert on a strip.** None of the systems puts CA, LA or a runway alert on flight data.
+- **The altitude field is ERAM's field B** (vNAS table 3): `300C` reached; `300↑253`, `230↓253` climbing or descending
+  to it; `230+253` climbed through; `230-212` descended below; `100T253` interim; `VFR/055`; `230XXXX` no Mode C.
+  No colour and no flashing: the character is the whole conformance display.
+- **Airspace probe**: EDST predicts aircraft-to-airspace conflicts and marks them in the aircraft list (13-1-1,
+  13-1-2); the colour is not in our sources, so amber until someone checks.
+- ERAM's field E shows **the received code when it differs** from the assigned one.
+
+### 5.4 What the ruling drops
+
+No FAA system raises these; the orders leave them to the controller, whose strip already shows the times:
+lateral off-route conformance (5-1-6 is the controller's observation), the red airspace-penetration alarm (APW is
+European), the VFR MOA advisory, void passed, offer not accepted near the boundary (the offer already flashes at the
+receiver), NOT CHECKED IN (ERAM's check-in indicator is a toggle with no timer), clearance limit within 5 min, EFC
+passed, AWAITING CANCEL overdue. Time chains are a display rule; GEAR waits for the carrier.
+
+LUAW while local control is combined with a non-local Position is **refused** (7210.3 10-3-8 c.3).
+
+Kept as built: NOBODY, RADAR LOST, the emergency and minimum-fuel marks (facts the controller recorded, not alerts),
+CA/MCI routing (ADR 0147). To change: the acknowledge/suppress split above, the wingman recognition goes (H207,
+relations inhibit instead), PAR's glidepath alert becomes LA's approach path monitor.
+
+### 5.5 Data we do not have yet
+
+- **ATPA** needs a wake category per aircraft type (`config/aircraft-types.json` has labels only) and the final
+  approach courses (runway ends: Incirlik only).
+- **ARV and ASDE-X** need runway geometry per field (Incirlik only); landing on a taxiway and converging runways need
+  taxiway and runway-intersection geometry, which no file has.
+- **LA** has no MVA/MIA charts: the floor is ours (terrain plus a margin, SOURCE-DEFINED); the approach path monitor
+  needs the glidepath per runway end.
+- **CA parameters** are site adaptation in STARS (not public); ERAM's are 4 min look-ahead, 5 NM (3 NM at or below
+  FL230), 1,000 ft (vNAS). Ours stay SOURCE-DEFINED.
