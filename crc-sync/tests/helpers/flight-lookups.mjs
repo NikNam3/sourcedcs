@@ -70,6 +70,7 @@ export function fixtureLookups(over = {}) {
     staffed: (id) => isPos(id),
     routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
     isFix: (name) => INCIRLIK_FIXES.includes(name) || fixes.includes(name),
+    isAirport: (name) => ['LTAG', 'LTAF', 'LCRA'].includes(name),
     fieldOf: (end) => (isEnd(end) ? INCIRLIK_FIELD : null),
     runwayEnds: (end) => (isEnd(end) ? [...INCIRLIK_RUNWAY_ENDS] : []),
     towered: (field) => (isField(field) ? true : null),     // null: a field it does not know (handoff, Lookups)

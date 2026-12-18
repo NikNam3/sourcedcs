@@ -215,6 +215,15 @@ test('isFix: the mission\'s nav points and the ROUTE fixes of the point index; n
   assert.equal(lookupsOf(emptyWorld(), { pointIndex: () => null }).isFix('TARSU'), false);
 });
 
+test('isAirport: a mission airport by its ICAO, case aside; a fix is none', () => {
+  const L = lookupsOf();
+  assert.equal(L.isAirport('LTAG'), true);
+  assert.equal(L.isAirport('ltag'), true);
+  assert.equal(L.isAirport('TARSU'), false);
+  assert.equal(L.isAirport(undefined), false);
+  assert.equal(lookupsOf(emptyWorld(), { pointIndex: () => null }).isAirport('LTAG'), false);
+});
+
 test('routes(from, flightId): the file\'s transfers, plus the cross-Facility ones by the next airspace (Task 7, Q30)', () => {
   assert.deepEqual(lookupsOf().routes('CD'), [{ from: 'CD', to: 'GC', flow: 'outbound' }]);
   assert.deepEqual(lookupsOf().routes('X'), []);

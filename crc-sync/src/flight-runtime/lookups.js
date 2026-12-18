@@ -14,6 +14,7 @@
 //   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
 //                           H284)
 //   isFix(name)             a mission nav point or a ROUTE fix of the point index; not an airport
+//   isAirport(name)         an airport of the mission by its ICAO (the point index): a direct may go to one (4-4-6)
 //   routes(from, flightId, destinationField)  the file's transfers with an empty approach's worked by the Center covering
 //                           it (approach-cover.js, H284), then with a flight and its track the cross-Facility
 //                           routes by the next airspace (receivers.js, S2), their flow by `destinationField` (the
@@ -117,6 +118,7 @@ function createLookups(deps) {
       staffed: staffing.staffed,
       routes,
       isFix: (name) => fixAt(pointIndex(), name) !== null,
+      isAirport: (name) => typeof name === 'string' && (pointIndex()?.airports.has(name.trim().toUpperCase()) ?? false),
       fieldOf: D.fieldOf,
       runwayEnds: D.runwayEnds,
       fieldsOf: D.fieldsOf,

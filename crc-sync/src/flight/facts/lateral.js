@@ -56,7 +56,9 @@ function route(fact, args, ctx) {
 function direct(fact, args, ctx) {
   const refusal = checkArgs(args, { required: ['fix'] });
   if (refusal) return refusal;
-  if (typeof args.fix !== 'string' || !ctx.lookups.isFix(args.fix)) return refuse('UNKNOWN_FIX', { detail: String(args.fix) });
+  // An airport is a direct's target too ("proceed direct Incirlik", 4-4-6), not a fix of the route: it never trims it.
+  const known = typeof args.fix === 'string' && (ctx.lookups.isFix(args.fix) || ctx.lookups.isAirport?.(args.fix) === true);
+  if (!known) return refuse('UNKNOWN_FIX', { detail: String(args.fix) });
   const instruction = { kind: 'direct', fix: args.fix };
   const trimmed = trimTo(fact.values.route, args.fix);
   return trimmed ? next({ ...fact, values: { ...fact.values, route: trimmed } }, 'ROUTE', { instruction })
