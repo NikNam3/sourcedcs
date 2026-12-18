@@ -30,7 +30,7 @@ function freshEfsp(_create, staffed, opts = {}) {
   return { efsp, c: crew(efsp, staffed) };
 }
 
-const STAFFED = { GC: 'INCIRLIK', AP: 'INCIRLIK', CTR: 'CENTER' };
+const STAFFED = { GC: 'INCIRLIK', AP: 'INCIRLIK', CTR: 'ANKARA' };
 
 /** A sot-client that follows nothing and answers each send with `answer(body)` (a value, a promise, or a throw). */
 function fakeSot(answer = () => ({ ok: true, seq: 1 })) {
@@ -195,7 +195,7 @@ test('the SFA rules refuse before the send', async () => {
 test('an SFA add on a Facility with no single frequency approach is NOT_FOUND', async () => {
   const { efsp, c, sot } = fresh();
   const out = await settled(freqOp(efsp, c.CTR, 'CTR', { kind: 'AddFrequency', sfa: true, mhz: 240.1 }));
-  assert.deepEqual([out.ack.reason, out.ack.detail], ['NOT_FOUND', 'CENTER has no single frequency approach']);
+  assert.deepEqual([out.ack.reason, out.ack.detail], ['NOT_FOUND', 'ANKARA has no single frequency approach']);
   assert.deepEqual(sot.sent, []);
 });
 

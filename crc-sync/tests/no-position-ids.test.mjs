@@ -165,7 +165,7 @@ test('the scan reads its names from the shipped files and the role vocabulary', 
   // Position's `sections` name view kinds, not ids). The role vocabulary still holds every role name.
   for (const id of ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
   assert.ok(NAMES.includes('CV_APP'));
-  for (const f of ['INCIRLIK', 'CENTER']) assert.ok(FACILITY_IDS.includes(f), f);
+  for (const f of ['INCIRLIK', 'ANKARA']) assert.ok(FACILITY_IDS.includes(f), f);
   assert.deepEqual(BAY_IDS, []);
 });
 

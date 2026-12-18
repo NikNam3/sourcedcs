@@ -1,0 +1,19 @@
+{
+  "facility": "ISTANBUL",
+  "displayOrder": 3,
+  "positions": ["IST"],
+  "positionRoles": { "IST": "CTR" },
+  "sections": { "IST": ["inbound", "outbound", "transit"] },
+  "create": ["IST"],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "IST": { "released": true, "frequency": "contact" } },
+  "inbound": { "IST": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "IST": "CIVIL_ATC" },
+  "positionLetters": { "IST": "I" },
+  "positionRadars": { "IST": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["LTBB"],
+  "positionServices": { "IST": ["LTBB/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

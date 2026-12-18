@@ -1,0 +1,105 @@
+"""What each Center area on the Syria map is made of (docs/wip/DES-OPENAIP.md, decisions H308).
+
+Every FIR names its shape's source, its owner Position and its stack of classes, each with where it came from.
+The order is the priority: where two shapes overlap, the earlier one keeps the overlap (the borders of two sources
+never meet exactly). Nothing here is guessed silently: an assumed value says so in `note`, and a FIR whose class is
+not known has `classes=None` and is reported as not importable until the human sets it.
+"""
+
+from dataclasses import dataclass, field
+
+FL = "FL"
+MSL = "MSL"
+
+# The coast point of the Lebanon-Israel border (Ras Naqoura): north of it the sea is Beirut's, south of it Tel Aviv's.
+LEBANON_ISRAEL_COAST_LAT = 33.0925
+# Damascus FIR, AIP SY ENR 2.1: "...to 3438N 03557E; then to 3438N 03543E; then northwards along a line 12 NM from the
+# coastline to 3555N 03540E".
+DAMASCUS_SEA_SOUTH_LAT = 34 + 38 / 60
+DAMASCUS_SEA_NM = 12
+# Beirut FIR, AIP LB ENR 2.1 of 17 OCT 2013 (not republished since, ICAO MIDANPIRG 2024): a semicircular arc of 45 NM
+# centred on the KAD VOR. Its position here is Beirut airport's reference point, which the VOR stands on.
+BEIRUT_ARC_CENTRE = (33.8208, 35.4883)
+BEIRUT_ARC_NM = 45
+
+
+@dataclass(frozen=True)
+class Band:
+    floor: tuple[int, str] | None  # (value, unit) or None for the surface
+    ceiling: tuple[int, str] | None  # None for unlimited
+    airspace_class: str | None
+    vfr_service: str | None = None
+
+
+@dataclass(frozen=True)
+class Fir:
+    code: str  # the ICAO FIR code, the start of the area codes
+    name: str
+    position: str  # the one Position of its ACC (H308)
+    facility: str
+    openaip: str | None = None  # openAIP's area name, when the outline is openAIP's
+    countries: tuple[str, ...] = ()  # Natural Earth ADMIN names whose land it is
+    sea: str | None = None  # its sea, drawn by build.py: 'damascus-12nm', 'beirut-arc', 'south-of-lebanon', 'rest-east'
+    classes: tuple[Band, ...] | None = None
+    source: str = ""
+    note: str = ""
+
+
+def bands_e_c():
+    """AIP Türkiye ENR 1.4: Ankara and Istanbul FIRs FL305-FL660 Class C; below, the squadron's Class E (H308)."""
+    return (Band(None, (305, FL), "E"), Band((305, FL), (660, FL), "C"))
+
+
+FIRS: tuple[Fir, ...] = (
+    Fir("LTAA", "ANKARA", "CTR", "ANKARA", openaip="LTAA ANKARA FIR", classes=bands_e_c(),
+        source="openAIP LTAA ANKARA FIR; classes AIP Türkiye ENR 1.4 (FL305-FL660 C) and H308 (E below)"),
+    Fir("LTBB", "ISTANBUL", "IST", "ISTANBUL", openaip="ISTANBUL FIR (LTBB)", classes=bands_e_c(),
+        source="openAIP ISTANBUL FIR (LTBB); classes AIP Türkiye ENR 1.4 and H308"),
+    Fir("ERCAN", "ERCAN", "ERC", "ERCAN", openaip="ERCAN ADVISORY AIRSPACE",
+        classes=(Band(None, None, None, "ADVISORY"),),
+        source="openAIP ERCAN ADVISORY AIRSPACE (GND-FL999, unclassified)",
+        note="the unit that works it today has it (H308): taken from the Nicosia FIR"),
+    Fir("LGGG", "ATHENS", "ATH", "ATHENS", openaip="FIR LGGG",
+        classes=(Band((195, FL), (660, FL), "C"),),
+        source="openAIP FIR LGGG outline (GND-FL245, unclassified)",
+        note="class assumed like Nicosia's (H309): C FL195-FL660, below Class G; the Hellenic AIP is not checked"),
+    Fir("LCCC", "NICOSIA", "NIC", "NICOSIA", openaip="LCCC NICOSIA FIR", sea="rest-east",
+        classes=(Band((195, FL), (660, FL), "C"),),
+        source="openAIP LCCC NICOSIA FIR outline and NICOSIA CTA (FL195-FL660 C)",
+        note="grown east over the sea openAIP's outline leaves between it and the coastal FIRs (H308, 3a); "
+             "below FL195 openAIP has nothing, so it is Class G"),
+    Fir("OSTT", "DAMASCUS", "DAM", "DAMASCUS", countries=("Syria",), sea="damascus-12nm",
+        classes=(Band(None, (150, FL), "B"), Band((150, FL), None, "A")),
+        source="AIP SY ENR 2.1 (28 OCT 2026): borders, 12 NM coastal line; A at FL150 and above, B below"),
+    Fir("OLBB", "BEIRUT", "BEY", "BEIRUT", countries=("Lebanon",), sea="beirut-arc",
+        classes=(Band(None, (200, FL), "C"), Band((200, FL), (460, FL), "A")),
+        source="AIP LB ENR 2.1 (2013): borders, 45 NM arc around KAD; ENR 1.4: A FL200-FL460, C below"),
+    Fir("LLLL", "TEL AVIV", "TLV", "TELAVIV", countries=("Israel", "Palestine"), sea="south-of-lebanon",
+        classes=(Band(None, (150, FL), "C"), Band((150, FL), None, "A")),
+        source="Natural Earth (Golan and the West Bank as administered, H308); sea out to Nicosia",
+        note="classes assumed from the neighbours (H308): the current AIP is not online"),
+    Fir("OJAC", "AMMAN", "AMM", "AMMAN", countries=("Jordan",),
+        classes=(Band(None, (150, FL), "C"), Band((150, FL), None, "A")),
+        source="Natural Earth borders (AIP JO: 'as published in ICAO regional plans'); ENR 3.1: A FL150 and above, C below"),
+    Fir("ORBB", "BAGHDAD", "BAG", "BAGHDAD", countries=("Iraq",),
+        classes=(Band(None, (150, FL), "C"), Band((150, FL), None, "A")),
+        source="Natural Earth borders (the FIR is Iraq's sovereign airspace)",
+        note="classes assumed from the neighbours (H308): ENR 2.1 not published"),
+)
+
+# Our own areas inside a Center's lowest band, cut out of it (DES-OPENAIP §3), by the codes production's airspace move
+# gives them (codes.json of 2026-12-16: LTAG-RAPCON is ADANA-MTMA, LTAG-CZ is INCIRLIK-CTR, SYRIA-CENTER is ANKARA-FIR,
+# the area the import replaces).
+EXCLUDES = {"LTAA": ("ADANA-MTMA", "INCIRLIK-CTR")}
+
+# Pieces of nobody's air, or cut-off bits of a FIR, smaller than this go to the neighbour they share most border with
+# (the borders of two sources never meet exactly). Bigger nobody's pieces stay Class G: the Cairo FIR's sea (openAIP has
+# no Egyptian Center airspace, H308 2a).
+SLIVER_KM2 = 200.0
+# A FIR's piece cut off from the rest of it, smaller than this, goes the same way: the sea off Tripoli between the
+# Beirut arc and the Damascus line (361 km²) would otherwise be a lone bit of Nicosia.
+DETACHED_KM2 = 1000.0
+# Where the sea between Nicosia's openAIP outline and the coast starts (east of it); west of it is the Cairo FIR.
+LEVANT_SEA_WEST_LON = 33.5
+# The SOT's limit on an outline (geometry.ts).
+MAX_POINTS = 200

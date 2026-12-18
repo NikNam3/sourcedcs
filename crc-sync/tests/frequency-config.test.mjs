@@ -37,9 +37,9 @@ function build(edit = {}, { stateFile = false } = {}) {
 test('the shipped files load: owners, services and the SFA pool by service prefix', () => {
   const fc = build().make();
   assert.deepEqual(fc.kept('INCIRLIK').frequencyOwners, ['LTAG']);
-  assert.deepEqual(fc.kept('CENTER').frequencyOwners, ['LTAA']);
+  assert.deepEqual(fc.kept('ANKARA').frequencyOwners, ['LTAA']);
   assert.deepEqual(fc.kept('INCIRLIK').positionServices.GC, ['LTAG/GND']);
-  assert.deepEqual(fc.kept('CENTER').positionServices.CTR, ['LTAA/CTR']);
+  assert.deepEqual(fc.kept('ANKARA').positionServices.CTR, ['LTAA/CTR']);
   assert.equal(fc.kept('INCIRLIK').singleFrequencyApproach.pool.servicePrefix, 'LTAG/SFA-');
   assert.equal(fc.kept('INCIRLIK').positionFrequencies, undefined);
 });
@@ -50,8 +50,8 @@ test('a positionServices key whose owner the Facility does not list stops start-
 });
 
 test('an owner in two Facilities stops start-up, naming both files', () => {
-  const b = build({ center: (c) => { c.frequencyOwners = ['LTAA', 'LTAG']; }, incirlik: () => {} });
-  assert.throws(b.make, (err) => err.message.includes(b.files.center) && err.message.includes(b.files.incirlik) && /LTAG is in the frequencyOwners of both .*center\.json and .*incirlik\.json/.test(err.message));
+  const b = build({ ankara: (c) => { c.frequencyOwners = ['LTAA', 'LTAG']; }, incirlik: () => {} });
+  assert.throws(b.make, (err) => err.message.includes(b.files.ankara) && err.message.includes(b.files.incirlik) && /LTAG is in the frequencyOwners of both .*ankara\.json and .*incirlik\.json/.test(err.message));
 });
 
 test('a servicePrefix whose owner is not the Facility\'s stops start-up, naming the file', () => {

@@ -34,7 +34,7 @@ async function mount({ extra = {}, old = false, state, signedOn = { INCIRLIK: ['
   const answerState = state || server.state;
   efsp.applyEfspSnapshot({
     facilities: Object.keys(server.owners),
-    positions: [{ positionId: 'GC', facilityId: 'INCIRLIK', frequencies: [] }, { positionId: 'CTR', facilityId: 'CENTER', frequencies: [] }],
+    positions: [{ positionId: 'GC', facilityId: 'INCIRLIK', frequencies: [] }, { positionId: 'CTR', facilityId: 'ANKARA', frequencies: [] }],
     bays: server.bays,
     frequencies: answerState === 'NONE' ? [] : server.rows,
     frequencyState: answerState,
@@ -128,8 +128,8 @@ test('a refusal stays in its row in amber', async () => {
 });
 
 test('ADD: owner (the Facility\'s frequencyOwners) and service, or SFA where the Facility has a pool; then the MHz', async () => {
-  const { list, sent } = await mount({ signedOn: { INCIRLIK: ['GC'], CENTER: ['CTR'] } });
-  const center = byClass(list, 'freq-facility').find(f => f.dataset.facilityId === 'CENTER');
+  const { list, sent } = await mount({ signedOn: { INCIRLIK: ['GC'], ANKARA: ['CTR'] } });
+  const center = byClass(list, 'freq-facility').find(f => f.dataset.facilityId === 'ANKARA');
   assert.ok(center, 'an own Facility with no rows still shows, for ADD');
   byClass(center, 'freq-add')[0]._listeners.click[0]();
   const where = byClass(list, 'freq-add-where')[0];
@@ -147,7 +147,7 @@ test('ADD: owner (the Facility\'s frequencyOwners) and service, or SFA where the
 });
 
 test('NONE shows FREQUENCIES UNAVAILABLE and no ADD', async () => {
-  const { list, empty } = await mount({ state: 'NONE', signedOn: { INCIRLIK: ['GC'], CENTER: ['CTR'] } });
+  const { list, empty } = await mount({ state: 'NONE', signedOn: { INCIRLIK: ['GC'], ANKARA: ['CTR'] } });
   assert.deepEqual(texts(list, 'freq-unavailable'), ['FREQUENCIES UNAVAILABLE']);
   assert.deepEqual(byClass(list, 'freq-add'), []);
   assert.deepEqual(byClass(list, 'freq-facility'), []);

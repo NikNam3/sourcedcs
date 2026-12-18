@@ -541,6 +541,54 @@ docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts airspac
 ```
 `409 ... {"id":…}` names the booking in the way: while one runs, the area's type, limits and outline are fixed.
 
+## The Centers' airspace (openAIP round, ADR 0185): after the airspace move
+
+The hand-drawn Center (`ANKARA-FIR` after "Moving the airspaces") gives way to one Center per FIR on the Syria map, ten
+Facilities in crc-sync's shipped files. The areas are a file built on the maintainer's machine
+(`/home/nklx/dev/personal/openaip-cache/fir-outlines-Syria.json`, from `tools/fir_outlines/`; openAIP's data is not
+committed). Do it right after "Moving the airspaces" step 5, before the release, when nobody is controlling: between the
+delete and the last put the Center has no air.
+
+1. **Copy the file to the server and into the sot container:**
+   ```bash
+   scp /home/nklx/dev/personal/openaip-cache/fir-outlines-Syria.json sdcs-prod:/tmp/   # on your machine
+   cd /opt/sourcedcs/infra && docker compose cp /tmp/fir-outlines-Syria.json sot:/tmp/fir-outlines-Syria.json
+   ```
+2. **Dry run** (sends nothing; runs the SOT's own checks over the file and the stored areas):
+   ```bash
+   docker compose exec -T sot node tools/import-outlines.ts --file /tmp/fir-outlines-Syria.json --replace ANKARA-FIR
+   ```
+   Expect `delete Syria/ANKARA-FIR`, 17 `put` lines and `nothing sent`. Exit 2 names everything that stops it: an
+   exclude that names no area means the airspace move gave Incirlik's areas other codes than `ADANA-MTMA` and
+   `INCIRLIK-CTR` (fix `EXCLUDES` in `tools/fir_outlines/spec.py` and rebuild the file).
+3. **Keep the old Center's record**, the way back:
+   ```bash
+   docker compose exec -T sot node -e "fetch('http://127.0.0.1:3100/v1/airspaces/all',{headers:{authorization:'Bearer '+process.env.SOT_KEY_ADMIN}}).then(r=>r.json()).then(a=>console.log(JSON.stringify(a.value.find(x=>x.key==='Syria/ANKARA-FIR').record)))" > "$MOVE"/ankara-fir.json
+   ```
+4. **Import:**
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-outlines.ts --file /tmp/fir-outlines-Syria.json --replace ANKARA-FIR --go
+   ```
+   It prints `airspaces.all 17 put, 1 deleted`. Exit 1 names the first change the SOT refused; the ones before it stay.
+   Fix the cause and run the same command with `--resume`.
+5. **Check** with "Moving the airspaces" step 5's command: 19 areas, Incirlik's two and the 17 Center areas.
+6. **The new Centers' frequencies**, the real ACC frequencies (human, 2026-12-18; sources in `docs/wip/DES-OPENAIP.md`
+   §10). A Center without one shows its controller no frequency.
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"OSTT/CTR","record":{"mhz":121.300},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LLLL/CTR","record":{"mhz":132.050},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LTBB/CTR","record":{"mhz":119.575},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"OLBB/CTR","record":{"mhz":119.300},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"OJAC/CTR","record":{"mhz":128.500},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LCCC/CTR","record":{"mhz":126.305},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LGGG/CTR","record":{"mhz":126.125},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"ERCAN/CTR","record":{"mhz":126.700},"expect":"absent"}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"ORBB/CTR","record":{"mhz":129.100},"expect":"absent"}'
+   ```
+
+To go back: delete the 17 areas (`tools/send.ts`, one `delete` each), then put the saved record again without its
+`origin` and `handSet` (`{"op":"put","key":"Syria/ANKARA-FIR","record":<the file's record>}`).
+
 ## State-model switch-over (crc-sync ADR 0177): before the release
 
 The state-model crc-sync (ADR 0177, v2.6.0, protocol 11) runs a new flight store and refuses the old model's files.

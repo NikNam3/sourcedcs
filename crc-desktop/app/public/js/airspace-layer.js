@@ -12,6 +12,9 @@ import { saveSettings, settings } from './settings.js';
 import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { airspaceAreas, airspaceRows, airspaceState } from './panels/airspace/airspace-store.js';
 
+/** The Centers' areas come from openAIP (DES-OPENAIP §6: openAIP asks for a link to it wherever its data shows). */
+const AIRSPACE_ATTRIBUTION = 'Airspace <a href="https://www.openaip.net" target="_blank">&copy; openAIP</a>';
+
 export const OUTLINE_COLOUR = { dark: { active: '#9aa5b0', other: '#6c7782' }, light: { active: '#4d5963', other: '#8d98a3' } };
 
 // ── what is drawn ───────────────────────────────────────────────────────────────────────────────
@@ -88,7 +91,8 @@ export function lastAirspaceFeatures() { return _last; }
 
 /** One registration line in map-layers-overlays.js: the sources and layers, below the tracks. */
 export function registerAirspaceLayers() {
-  for (const id of ['airspace-outlines', 'airspace-centrelines', 'airspace-labels']) map.addSource(id, { type: 'geojson', data: EMPTY });
+  map.addSource('airspace-outlines', { type: 'geojson', data: EMPTY, attribution: AIRSPACE_ATTRIBUTION });
+  for (const id of ['airspace-centrelines', 'airspace-labels']) map.addSource(id, { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'airspace-outline-solid', type: 'line', source: 'airspace-outlines', filter: ['!', ['get', 'dashed']],
     paint: { 'line-color': ['get', 'colour'], 'line-width': ['case', ['get', 'thin'], 1, 1.5], 'line-opacity': ['case', ['get', 'thin'], 0.7, 0.9] } });
   map.addLayer({ id: 'airspace-outline-dashed', type: 'line', source: 'airspace-outlines', filter: ['get', 'dashed'],

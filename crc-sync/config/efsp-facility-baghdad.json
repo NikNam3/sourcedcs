@@ -1,0 +1,19 @@
+{
+  "facility": "BAGHDAD",
+  "displayOrder": 11,
+  "positions": ["BAG"],
+  "positionRoles": { "BAG": "CTR" },
+  "sections": { "BAG": ["inbound", "outbound", "transit"] },
+  "create": ["BAG"],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "BAG": { "released": true, "frequency": "contact" } },
+  "inbound": { "BAG": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "BAG": "CIVIL_ATC" },
+  "positionLetters": { "BAG": "R" },
+  "positionRadars": { "BAG": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["ORBB"],
+  "positionServices": { "BAG": ["ORBB/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

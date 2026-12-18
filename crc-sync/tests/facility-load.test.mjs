@@ -36,6 +36,9 @@ const SHIPPED = () => ({
   'config/efsp-facility-center.json': read('center'),
 });
 
+// The shipped Facilities in displayOrder: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5, H308).
+const SHIPPED_IDS = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+
 function throwsFileError(fn, want) {
   assert.throws(fn, (e) => {
     assert.ok(e instanceof FacilityFileError, `a FacilityFileError, not ${e && e.constructor.name}: ${e && e.message}`);
@@ -94,10 +97,11 @@ test('an old-format state copy stops start-up, naming the file', () => {
 });
 
 test('the shipped files are the new format (Task 14 replaced them) and load', () => {
-  const shipped = (n) => fs.readFileSync(path.join(import.meta.dirname, `../config/efsp-facility-${n}.json`), 'utf8');
-  const s = setup({ 'config/efsp-facility-center.json': shipped('center'), 'state/efsp-facility-incirlik.json': shipped('incirlik') });
+  const dir = path.join(import.meta.dirname, '../config');
+  const names = fs.readdirSync(dir).filter(n => /^efsp-facility-.+\.json$/.test(n));
+  const s = setup(Object.fromEntries(names.map(n => [`${n.includes('incirlik') ? 'state' : 'config'}/${n}`, fs.readFileSync(path.join(dir, n), 'utf8')])));
   try {
-    assert.deepEqual(loadFacilities({ env: s.env }).directory.facilityIds(), ['INCIRLIK', 'CENTER']);
+    assert.deepEqual(loadFacilities({ env: s.env }).directory.facilityIds(), SHIPPED_IDS);
   } finally { fs.rmSync(s.root, { recursive: true, force: true }); }
 });
 

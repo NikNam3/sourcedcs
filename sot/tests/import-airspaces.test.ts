@@ -3,24 +3,13 @@
 // area as app admin through the domain's own rules, and nothing at all when a code or a value is not settled.
 
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 
-import { createApp } from '../src/app.ts';
-import { migrate } from '../src/db/migrate.ts';
-import { createPgliteDb } from '../src/db/pglite.ts';
-import { servedRegistry } from '../src/domains/served.ts';
 import { suggestCode } from '../tools/airspaces/codes.ts';
-import { BASE_ENV } from './helpers/env.ts';
+import { withToolSot, type Obj, type Result, type Row } from './helpers/tool-sot.ts';
 
-const run = promisify(execFile);
 const TOOL = fileURLToPath(new URL('../tools/import-airspaces.ts', import.meta.url));
 const BOARD = fileURLToPath(new URL('./fixtures/airspaces/efsp-board.json', import.meta.url));
 
@@ -35,12 +24,9 @@ const CODES: Record<string, string | null> = {
   'Syria/SYRIA-CENTER': 'ANKARA-FIR',
 };
 
-type Obj = Record<string, unknown>;
-type Row = { key: string; record: Obj };
 type BoardFile = {
   airspaces: { byTheater: Record<string, { airspaceId: string; definition: Obj }[]>; seeded: Record<string, string[]> };
 };
-type Result = { code: number; stdout: string; stderr: string };
 type Tools = {
   list: (board?: string) => Promise<Result>;
   load: (codes: Obj, options?: { board?: string; resume?: boolean }) => Promise<Result>;
@@ -50,68 +36,21 @@ type Tools = {
   board: (edit: (file: BoardFile) => void) => string;
 };
 
-async function tool(url: string, args: string[]): Promise<Result> {
-  const env = { ...process.env, SOT_URL: url, SOT_KEY_ADMIN: 'adm', SOT_ACTOR_NAME: 'import test' };
-  try {
-    return { code: 0, ...(await run(process.execPath, [TOOL, ...args], { env })) };
-  } catch (error) {
-    const { code, stdout, stderr } = error as Result;
-    return { code, stdout, stderr };
-  }
-}
-
 async function withSot(fn: (tools: Tools) => Promise<void>): Promise<void> {
-  const db = await createPgliteDb();
-  const dir = mkdtempSync(join(tmpdir(), 'airspaces-'));
-  let server: Server | undefined;
-  let files = 0;
-  const write = (value: unknown): string => {
-    const path = join(dir, `${String(files++)}.json`);
-    writeFileSync(path, JSON.stringify(value));
-    return path;
-  };
-  try {
-    await migrate(db);
-    const registry = servedRegistry({ name: 'sim', items: {} }, () => new Date('2026-12-16T12:00:00.000Z'));
-    server = createApp({ env: { ...BASE_ENV, SOT_KEY_ADMIN: 'adm' }, db, registry }).listen(0, '127.0.0.1');
-    await new Promise<void>((resolve) => server?.once('listening', resolve));
-    const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
-    const headers = {
-      authorization: 'Bearer adm',
-      'content-type': 'application/json',
-      'x-sot-actor': JSON.stringify({ sub: null, name: 'import test' }),
-    };
-    const tools: Tools = {
-      list: (board = BOARD) => tool(url, ['--list', '--board', board]),
+  await withToolSot(async ({ tool, stored, send, write }) => {
+    await fn({
+      list: (board = BOARD) => tool(TOOL, ['--list', '--board', board]),
       load: (codes, { board = BOARD, resume = false } = {}) =>
-        tool(url, ['--board', board, '--codes', write(codes), ...(resume ? ['--resume'] : [])]),
-      stored: async () => {
-        const response = await fetch(`${url}/v1/airspaces/all`, { headers });
-        return ((await response.json()) as { value: Row[] }).value;
-      },
-      send: async (domain, change) => {
-        const response = await fetch(`${url}/v1/${domain}/all`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(change),
-        });
-        return response.status;
-      },
+        tool(TOOL, ['--board', board, '--codes', write(codes), ...(resume ? ['--resume'] : [])]),
+      stored: () => stored(),
+      send,
       board: (edit) => {
         const file = JSON.parse(readFileSync(BOARD, 'utf8')) as BoardFile;
         edit(file);
         return write(file);
       },
-    };
-    const syria = { op: 'put', key: 'Syria', record: { utcOffsetHours: 3, transitionAltFt: 10000 } };
-    assert.equal(await tools.send('theaters', syria), 200);
-    await fn(tools);
-  } finally {
-    server?.closeAllConnections();
-    server?.close();
-    await db.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
+    });
+  });
 }
 
 const without = (from: Obj, ...names: string[]): Obj =>

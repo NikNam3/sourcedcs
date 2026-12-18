@@ -38,8 +38,8 @@ test('rows group by Facility in positionServices order', () => {
   assert.deepEqual(gnd, { facilityId: 'INCIRLIK', kind: 'SERVICE', key: 'LTAG/GND', owner: 'LTAG', service: 'GND', mhz: 275.8, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test', positions: ['GC'], state: 'OK' });
   assert.deepEqual(incirlik.find(r => r.key === 'LTAG/ATIS').positions, [], 'a service no Position names has no Positions');
   assert.deepEqual(incirlik.find(r => r.key === 'LTAG/SFA-2'), { facilityId: 'INCIRLIK', kind: 'SFA', key: 'LTAG/SFA-2', owner: 'LTAG', service: 'SFA-2', mhz: 233.1, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test', positions: [], rackId: 'freq-2', use: 'ROTATION', state: 'OK' });
-  assert.deepEqual(sf.rowsFor('CENTER').map(r => [r.key, r.positions]), [['LTAA/CTR', ['CTR']]]);
-  assert.deepEqual(sf.getAll().map(r => r.facilityId), [...Array(10).fill('INCIRLIK'), 'CENTER', null, null], 'Facility file order, OTHER last');
+  assert.deepEqual(sf.rowsFor('ANKARA').map(r => [r.key, r.positions]), [['LTAA/CTR', ['CTR']]]);
+  assert.deepEqual(sf.getAll().map(r => r.facilityId), [...Array(10).fill('INCIRLIK'), 'ANKARA', null, null], 'Facility file order, OTHER last');
   assert.deepEqual(sf.recordOf('LTAA/CTR'), { mhz: 254.6, setAt: '2026-12-01T12:00:00.000Z', setBy: 'test' });
   assert.equal(sf.recordOf('LTAA/NONE'), null);
 });
@@ -56,7 +56,7 @@ test('the overlay: a Position\'s frequencies are its services\' records, a key w
   sf.noteAnswer(frequencyAnswer(ALL));
   const p = fc.getPositionFrequencies('INCIRLIK');
   assert.deepEqual(p, { GC: [{ label: 'GND', mhz: 275.8 }], LC: [{ label: 'TWR', mhz: 251 }], AP: [{ label: 'RAPCON', mhz: 289.4 }], CD: [{ label: 'CD', mhz: 251.65 }] });
-  assert.deepEqual(fc.getPositionFrequencies('CENTER'), { CTR: [{ label: 'CTR', mhz: 254.6 }] });
+  assert.deepEqual(fc.getPositionFrequencies('ANKARA'), { CTR: [{ label: 'CTR', mhz: 254.6 }] });
 });
 
 test('LTAG/SFA-9 is a SPARE Rack freq-9', () => {
@@ -115,7 +115,7 @@ test('a late answer calls onChange with every Facility that gained rows', async 
   handlers.onChange({ op: 'put', id: 'LTAG/GND' });
   await new Promise(r => setImmediate(r));
   assert.equal(calls.length, 1);
-  for (const id of ['INCIRLIK', 'CENTER', null]) assert.ok(calls[0].includes(id), `${id} gained rows`);
+  for (const id of ['INCIRLIK', 'ANKARA', null]) assert.ok(calls[0].includes(id), `${id} gained rows`);
   assert.deepEqual(fc.getPositionFrequencies('INCIRLIK').GC, [{ label: 'GND', mhz: 275.8 }]);
   handlers.onResync();
   await new Promise(r => setImmediate(r));
@@ -123,11 +123,11 @@ test('a late answer calls onChange with every Facility that gained rows', async 
   answer = frequencyAnswer({ ...ALL, 'LTAA/CTR': 255.1 });
   handlers.onChange({ op: 'put', id: 'LTAA/CTR' });
   await new Promise(r => setImmediate(r));
-  assert.deepEqual(calls[1], ['CENTER'], 'only the Facility whose rows differ');
+  assert.deepEqual(calls[1], ['ANKARA'], 'only the Facility whose rows differ');
   answer = frequencyAnswer({ ...ALL, 'LTAA/CTR': 255.1 }, { old: true });
   handlers.onState('down');
   await new Promise(r => setImmediate(r));
-  assert.ok(calls[2].includes('INCIRLIK') && calls[2].includes('CENTER'), 'a state change counts for every Facility');
+  assert.ok(calls[2].includes('INCIRLIK') && calls[2].includes('ANKARA'), 'a state change counts for every Facility');
   sf.stop();
 });
 

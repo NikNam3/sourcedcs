@@ -10,13 +10,13 @@
 // refuses (exit 2). It stops at the first refusal of the SOT (exit 1), and prints the count at the end (exit 0).
 
 import { readFileSync } from 'node:fs';
-import { isDeepStrictEqual } from 'node:util';
 
-import { airspaceKey, type Airspace } from '../src/domains/airspaces/validate.ts';
+import type { Airspace } from '../src/domains/airspaces/validate.ts';
 import { checkCodes, suggestCodes, type Codes } from './airspaces/codes.ts';
 import { convertArea } from './airspaces/convert.ts';
-import { areaKey, isObj, readAreas, type Obj, type SourceArea } from './airspaces/read-board.ts';
-import { describeRefusal, readConnection, readItem, sendChange, UsageError, type Connection } from './sot-http.ts';
+import { areaKey, isObj, readAreas, type SourceArea } from './airspaces/read-board.ts';
+import { inOrder, isSameRecord, keyOf, readRows } from './airspaces/sending.ts';
+import { describeRefusal, readConnection, sendChange, UsageError, type Connection } from './sot-http.ts';
 
 const USAGE =
   'usage: node tools/import-airspaces.ts --list --board <efsp-board.json> > codes.json\n' +
@@ -28,16 +28,7 @@ const ITEM = 'all';
 /** Thrown when nothing may be sent (the files or the stored records): exit 2. */
 class Refused extends Error {}
 
-type Row = { key: string; record: Obj };
 type Args = { board: string; resume: boolean; codes: string | null };
-
-async function readRows(conn: Connection, domain: string): Promise<Row[]> {
-  const answer = await readItem(conn, domain, ITEM);
-  if (answer['state'] !== 'OK' || !Array.isArray(answer['value'])) {
-    throw new Error(`GET ${domain}/${ITEM} did not answer OK with a list`);
-  }
-  return answer['value'] as Row[];
-}
 
 async function transitionAltitudes(conn: Connection): Promise<ReadonlyMap<string, number>> {
   const rows = await readRows(conn, 'theaters');
@@ -62,32 +53,6 @@ function nameFaults(records: readonly { from: string; record: Airspace }[]): str
     holders.set(name, from);
     return holder === undefined ? [] : [`${holder}, ${from}: the same name ${record.name}`];
   });
-}
-
-const keyOf = (record: Airspace) => airspaceKey(record.theater, record.airspaceId);
-
-/** The records in an order the SOT takes: an area after the ones it excludes. */
-function inOrder(records: readonly Airspace[]): Airspace[] {
-  const placed = new Set<string>();
-  const ordered: Airspace[] = [];
-  let waiting = [...records];
-  while (waiting.length > 0) {
-    const ready = waiting.filter(
-      (r) => r.kind !== 'JURISDICTION' || r.excludes.every((code) => placed.has(airspaceKey(r.theater, code))),
-    );
-    if (ready.length === 0) {
-      throw new Refused(`${waiting.map(keyOf).join(', ')}: exclude each other, or no area\nnothing sent`);
-    }
-    for (const record of ready) placed.add(keyOf(record));
-    ordered.push(...ready);
-    waiting = waiting.filter((r) => !ready.includes(r));
-  }
-  return ordered;
-}
-
-function isSameRecord(stored: Obj, record: Airspace): boolean {
-  const { origin, handSet } = stored; // the SOT's own two
-  return isDeepStrictEqual(stored, { ...record, origin, handSet });
 }
 
 /** The records not yet stored, or Refused when what is stored is not a stopped run of these files. */
@@ -127,7 +92,9 @@ async function load(conn: Connection, { board, resume }: Args, codesPath: string
   const converted = convertAll(areas, codes, await transitionAltitudes(conn));
   faults.push(...converted.faults, ...nameFaults(converted.records));
   if (faults.length > 0) throw new Refused([...faults, 'nothing sent: settle these first'].join('\n'));
-  const records = inOrder(converted.records.map(({ record }) => record));
+  const order = inOrder(converted.records.map(({ record }) => record));
+  if (!order.ok) throw new Refused(`${order.stuck.join(', ')}: exclude each other, or no area\nnothing sent`);
+  const { records } = order;
   for (const record of await recordsToSend(conn, records, resume)) {
     const key = keyOf(record);
     const sent = await sendChange(conn, DOMAIN, ITEM, { op: 'put', key, record, expect: 'absent' });

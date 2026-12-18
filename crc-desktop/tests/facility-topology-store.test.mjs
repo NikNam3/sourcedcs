@@ -50,29 +50,32 @@ test('a Facility signed on before the topology is kept, and the radio inputs lis
   setSignedOnAt('INCIRLIK', []);
 });
 
+// The shipped Facilities in display order: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5).
+const SHIPPED = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+
 test('the shipped topology: Facilities in display order, roles, positions', () => {
   topo.setFacilityTopology(shippedTopology());
   assert.equal(topo.hasTopology(), true);
-  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER']);
+  assert.deepEqual(topo.facilityIds(), SHIPPED);
   assert.equal(topo.roleOf('AP'), 'AP');
   assert.equal(topo.facilityOfPosition('AP'), 'INCIRLIK');
   assert.equal(topo.facilityOfPosition('RNG1'), null, 'no guess for an unknown id');
   assert.deepEqual(topo.positionsWithRole('INCIRLIK', 'AP'), ['AP']);
-  assert.deepEqual(topo.positionsOf('CENTER'), ['CTR']);
+  assert.deepEqual(topo.positionsOf('ANKARA'), ['CTR']);
 });
 
-test('an added Facility (KONYA, display order 5) shows in its place, no code change', () => {
+test('an added Facility (KONYA, display order 100) shows in its place, no code change', () => {
   const list = shippedTopology();
   list.unshift({
-    facilityId: 'KONYA', displayOrder: 5, positions: [{ positionId: 'KNY_TWR', role: 'LC', receives: [] }], consolidation: {},
+    facilityId: 'KONYA', displayOrder: 100, positions: [{ positionId: 'KNY_TWR', role: 'LC', receives: [] }], consolidation: {},
   });
   topo.setFacilityTopology(list);
-  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
+  assert.deepEqual(topo.facilityIds(), [...SHIPPED, 'KONYA']);
   assert.equal(topo.roleOf('KNY_TWR'), 'LC');
   assert.deepEqual(topo.positionsWithRole('KONYA', 'LC'), ['KNY_TWR']);
   const model = actingAsModel();
   assert.equal(model.state, 'ready');
-  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], ['INCIRLIK', 'CENTER', 'KONYA']);
+  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], [...SHIPPED, 'KONYA']);
 });
 
 test('the acting-as list leaves out a Facility with no Position', () => {
@@ -80,7 +83,7 @@ test('the acting-as list leaves out a Facility with no Position', () => {
   const model = actingAsModel();
   assert.equal(model.state, 'ready');
   assert.ok(!model.positions.some(p => p.facilityId === 'EMPTY'));
-  assert.deepEqual(model.positions.filter(p => p.facilityId === 'CENTER'), [{ facilityId: 'CENTER', positionId: 'CTR' }]);
+  assert.deepEqual(model.positions.filter(p => p.facilityId === 'ANKARA'), [{ facilityId: 'ANKARA', positionId: 'CTR' }]);
 });
 
 test('a snapshot sets the directory; one without facilityTopology leaves it as it was', () => {

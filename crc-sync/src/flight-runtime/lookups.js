@@ -9,10 +9,13 @@
 // of an unknown id answers null, [] or false.
 //
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
-//   movementAreaOwner releaseOwner luawRules   the directory (facility files)
+//   movementAreaOwner luawRules   the directory (facility files)
 //   staffed(pos)            staffing.js
+//   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
+//                           H284)
 //   isFix(name)             a mission nav point or a ROUTE fix of the point index; not an airport
-//   routes(from, flightId, destinationField)  the file's transfers, then with a flight and its track the cross-Facility
+//   routes(from, flightId, destinationField)  the file's transfers with an empty approach's worked by the Center covering
+//                           it (approach-cover.js, H284), then with a flight and its track the cross-Facility
 //                           routes by the next airspace (receivers.js, S2), their flow by `destinationField` (the
 //                           caller's world-reads.js destinationFieldOf; null: unknown); outside every area is
 //                           nobody's (Class G, Task 16), so the areas reader answers no area there
@@ -22,7 +25,7 @@
 //   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
 //                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
 //   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
-//                           reader as `routes` (Q30, R2 M8)
+//                           reader as `routes` (Q30, R2 M8), or covers an empty approach that owns it (H284)
 //   classAt(id)             the airspace class at the track's point (3-2-1), null where none, unclassified or no track
 //   airspace(id) classB() irRoutes() hotAirspaces()   airspace-lookups.js
 //   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
@@ -32,6 +35,7 @@ const { daylight: sunDaylight } = require('../flight/sun.js');
 const { crossFacilityRoutes } = require('../flight/receivers.js');
 const { isSharedCode } = require('../efsp/us-special-codes.js');
 const { createStaffing } = require('./staffing.js');
+const { createApproachCover, withCover } = require('./approach-cover.js');
 const { airspaceLookups } = require('./airspace-lookups.js');
 const { fixAt } = require('./track-geometry.js');
 
@@ -62,6 +66,7 @@ function createLookups(deps) {
   if (missing.length) throw new Error(`createLookups: missing ${missing.join(', ')}`);
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
   const staffing = createStaffing({ directory: D, positionStores });
+  const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
   const areas = areasOf(airspaces, D.facilityOf);
   const ofAirspace = airspaceLookups(airspaces);
 
@@ -76,7 +81,7 @@ function createLookups(deps) {
     }
 
     function routes(from, flightId, destinationField = null) {
-      const mine = D.transfersFrom(from);
+      const mine = withCover(from, D.transfersFrom, cover);
       const t = flightId === undefined || flightId === null ? null : track(flightId);
       if (!t) return mine;
       return [...mine, ...crossFacilityRoutes({ from, fromFacility: D.facilityOf(from), track: t, areas,
@@ -94,7 +99,7 @@ function createLookups(deps) {
 
     function inAirspace(id, pos) {
       const t = track(id);
-      return !!t && areas.areaAt(pointOf(t)).some(a => a.ownerPositionIds.includes(pos));
+      return !!t && areas.areaAt(pointOf(t)).some(a => a.ownerPositionIds.some(o => o === pos || cover.coverOf(o).includes(pos)));
     }
 
     function classAt(id) {
@@ -118,7 +123,11 @@ function createLookups(deps) {
       towered: D.towered,
       runwayOwner: D.runwayOwner,
       movementAreaOwner: D.movementAreaOwner,
-      releaseOwner: D.releaseOwner,
+      releaseOwner(end) {
+        const owner = D.releaseOwner(end);
+        const centers = owner === null ? [] : cover.coverOf(owner);
+        return centers.length === 1 ? centers[0] : owner;
+      },
       luawRules: D.luawRules,
       planTarget: (id) => (flight(id) ? planTargetOf(id, world) ?? null : null),
       filedPlan: (id) => filedPlanOf(id, world) ?? null,

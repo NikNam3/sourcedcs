@@ -13,14 +13,14 @@ const WebSocket = syncRequire('ws');
 const { WIRE_PROTOCOL } = require('../../../../crc-sync/src/wire-protocol.js');
 
 const HAT = 'CTR';
-const FACILITY = 'CENTER';
+const FACILITY = 'ANKARA';
 const OFFER = 'HO AP';
 const ANSWER_MS = 3000;
 const CALL_IN_TRIES = 100;
 const OPEN = ['OPEN', 'STANDING_BY'];
 
 async function startCenter(base) {
-  const res = await fetch(`${base}/api/ws-ticket`, { method: 'POST', headers: { Authorization: `Bearer ${fakeToken('CENTER', 86400)}` } });
+  const res = await fetch(`${base}/api/ws-ticket`, { method: 'POST', headers: { Authorization: `Bearer ${fakeToken('ANKARA', 86400)}` } });
   if (!res.ok) throw new Error(`Center got no ticket: ${res.status}`);
   const { ticket } = await res.json();
   const ws = new WebSocket(`${base.replace('http', 'ws')}/feed?ticket=${ticket}&protocol=${WIRE_PROTOCOL}&client=try-out`);

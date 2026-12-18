@@ -42,7 +42,7 @@ STORES.get('INCIRLIK').setSignedOnPositions('u2', 'U2', ['AP']);
 /** A track store fake over `tracks` (src/tracks.js get: either id type). */
 const trackStoreOf = (...tracks) => ({ get: (id) => tracks.find(t => String(t.id) === String(id)) ?? null });
 /** An airspace store fake. */
-const airspacesOf = ({ at = () => null } = {}) => ({ jurisdictionAt: at, inSurfaceArea: () => null });
+const airspacesOf = ({ at = () => null } = {}) => ({ jurisdictionAt: at, inSurfaceArea: () => null, ownersAround: () => [] });
 const viewOf = (directory, airspaces) => createTrackView({ directory, missionData: () => ({ airports: [] }),
   pointIndex: () => null, airspaces, phaseConfig: { minGroundSpeedKt: 50, minAglFt: 200 },
   transponders: { transponderOf: () => null }, convergenceAt: () => 0, now: () => 0 });

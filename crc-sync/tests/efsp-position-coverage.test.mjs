@@ -139,7 +139,7 @@ test('a controller holding nothing at all sees nothing', () => {
 
 test('CTR gets every airfield approach radar in the theater — an en-route picture with no per-theater editing', () => {
   const { coverage, stores } = build();
-  hold(stores, 'CENTER', 'c1', ['CTR']);
+  hold(stores, 'ANKARA', 'c1', ['CTR']);
   assert.deepEqual(coverage.forController('c1').radars.map(r => r.id).sort(), ['app:Adana', 'app:Incirlik']);
 });
 
@@ -148,7 +148,7 @@ test('CTR gets every airfield approach radar in the theater — an en-route pict
 test('holding Positions at two Facilities unions their coverage, and records both grantors', () => {
   const { coverage, stores } = build();
   hold(stores, 'INCIRLIK', 'c1', ['AP']);
-  hold(stores, 'CENTER', 'c1', ['CTR']);
+  hold(stores, 'ANKARA', 'c1', ['CTR']);
   const result = coverage.forController('c1');
   assert.deepEqual(result.radars.map(r => r.id).sort(), ['app:Adana', 'app:Incirlik', 'apt:Incirlik']);
   const incirlikApproach = result.radars.find(r => r.id === 'app:Incirlik');
@@ -193,7 +193,7 @@ test('activeRadars is only what somebody is looking through, so an unattended ai
   assert.deepEqual(coverage.activeRadars(), [], 'nobody on position, nothing to sweep');
   hold(stores, 'INCIRLIK', 'c1', ['LC']);
   assert.deepEqual(coverage.activeRadars().map(r => r.id), ['apt:Incirlik']);
-  hold(stores, 'CENTER', 'c2', ['CTR']);
+  hold(stores, 'ANKARA', 'c2', ['CTR']);
   assert.deepEqual(
     coverage.activeRadars().map(r => r.id).sort(),
     ['app:Adana', 'app:Incirlik', 'apt:Incirlik'],
@@ -267,7 +267,7 @@ test('radarBearingPositionIds names the Positions that have a scope at all', () 
 test('conflict alerting is for the ATC Positions only (docs/adr/0059)', () => {
   const { coverage, stores } = build();
   hold(stores, 'INCIRLIK', 'c2', ['LC']);
-  hold(stores, 'CENTER', 'c3', ['CTR']);
+  hold(stores, 'ANKARA', 'c3', ['CTR']);
   assert.equal(coverage.forController('c2').conflictAlert, true);
   assert.equal(coverage.forController('c3').conflictAlert, true);
 });

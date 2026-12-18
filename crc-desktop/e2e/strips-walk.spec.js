@@ -118,7 +118,7 @@ async function toTheTower(ctr, ap, lc) {
 }
 
 test('an arrival: Center, approach, tower, the landing seen by the server, ground, parked and gone', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'c-ctr', { facilityId: 'CENTER' });
+  const ctr = await sit(browser, ['CTR'], 'c-ctr', { facilityId: 'ANKARA' });
   const [ap, lc, gc] = [await sit(browser, ['AP'], 'c-ap'), await sit(browser, ['LC'], 'c-lc'), await sit(browser, ['GC'], 'c-gc')];
   await toTheTower(ctr, ap, lc);
   await lc.type('LD 05');
@@ -132,7 +132,7 @@ test('an arrival: Center, approach, tower, the landing seen by the server, groun
 });
 
 test('a go-around goes back to approach', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'd-ctr', { facilityId: 'CENTER' });
+  const ctr = await sit(browser, ['CTR'], 'd-ctr', { facilityId: 'ANKARA' });
   const [ap, lc] = [await sit(browser, ['AP'], 'd-ap'), await sit(browser, ['LC'], 'd-lc')];
   await toTheTower(ctr, ap, lc);
   await lc.type('LD 05');
@@ -163,7 +163,7 @@ test('a VFR aircraft in the tower\'s pattern, made by the tower', async ({ brows
 });
 
 test('one controller with approach and tower: a handoff to the own other hat needs no second key', async ({ browser }) => {
-  const ctr = await sit(browser, ['CTR'], 'f-ctr', { facilityId: 'CENTER' });
+  const ctr = await sit(browser, ['CTR'], 'f-ctr', { facilityId: 'ANKARA' });
   const both = await sit(browser, ['AP', 'LC'], 'f-both');
   dcs().setUnit(INBOUND);
   await inbound(ctr);

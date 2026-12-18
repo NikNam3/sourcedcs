@@ -25,8 +25,9 @@ test('the fixture directory holds facility files only', () => {
 });
 
 test('KONYA starts beside the shipped Facilities, after them', () => {
-  assert.deepEqual(directory.facilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
-  assert.deepEqual(kept.getFacilityIds(), ['INCIRLIK', 'CENTER', 'KONYA']);
+  const shipped = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+  assert.deepEqual(directory.facilityIds(), [...shipped, 'KONYA']);
+  assert.deepEqual(kept.getFacilityIds(), [...shipped, 'KONYA']);
 });
 
 test('KONYA is its own Facility: its own fields and frequency owner, nothing of Incirlik\'s', () => {

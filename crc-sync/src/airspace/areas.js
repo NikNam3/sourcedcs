@@ -26,7 +26,7 @@ const WORST_FIRST = Object.freeze(['NONE', 'OLD', 'OK']);
  * @param {{ definitions, bookings, theater: () => string|null, now: () => number, groundFt: (lat, lon) => number|null }} d `now` real ms
  * @returns {{ state(): 'OK'|'OLD'|'NONE', version(): string, all(): Area[], get(id): Area|null, running(id): Booking[], coming(id): Booking[],
  *   booking(id): Booking|null, isInside(id, point, band?): boolean|null, jurisdictionAt(point): object|null, inSurfaceArea(point): boolean|null,
- *   routeFixes(): object[] }} `state()` is NONE while no theater is known; `version()` moves with the definitions and the theater; `booking()` knows those that are over too
+ *   routeFixes(): object[], ownersAround(positionId): string[] }} `state()` is NONE while no theater is known; `version()` moves with the definitions and the theater; `booking()` knows those that are over too
  */
 function createAreas({ definitions, bookings, theater, now, groundFt }) {
   const here = () => definitions.of(theater());
@@ -80,6 +80,12 @@ function createAreas({ definitions, bookings, theater, now, groundFt }) {
       return zone !== null && SURFACE_CLASSES.includes(zone.airspaceClass) && fromSurface(zone);
     },
     routeFixes: () => [...here().values()].flatMap(a => (a.kind === 'ROUTE' ? a.legs.map(l => l.fix) : [])),
+    /** The owners of every jurisdiction area that cuts out (`excludes`) one the Position owns, each once (H284). */
+    ownersAround(positionId) {
+      const zones = [...here().values()].filter(a => a.kind === 'JURISDICTION');
+      const own = new Set(zones.filter(a => a.ownerPositionIds.includes(positionId)).map(a => a.airspaceId));
+      return [...new Set(zones.filter(a => a.excludes.some(id => own.has(id))).flatMap(a => a.ownerPositionIds))];
+    },
   };
 }
 

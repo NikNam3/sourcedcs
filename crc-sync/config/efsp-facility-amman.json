@@ -1,0 +1,19 @@
+{
+  "facility": "AMMAN",
+  "displayOrder": 10,
+  "positions": ["AMM"],
+  "positionRoles": { "AMM": "CTR" },
+  "sections": { "AMM": ["inbound", "outbound", "transit"] },
+  "create": ["AMM"],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "AMM": { "released": true, "frequency": "contact" } },
+  "inbound": { "AMM": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "AMM": "CIVIL_ATC" },
+  "positionLetters": { "AMM": "J" },
+  "positionRadars": { "AMM": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["OJAC"],
+  "positionServices": { "AMM": ["OJAC/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

@@ -93,7 +93,7 @@ test('the note: who and when, Zulu (the SOT stamps wall time)', () => {
 
 test('sections: Facility in file order, then owner; OTHER last', () => {
   const sections = fs.frequencySections(ROWS, SERVER.owners);
-  assert.deepEqual(sections.map(s => s.facilityId), ['INCIRLIK', 'CENTER', null]);
+  assert.deepEqual(sections.map(s => s.facilityId), ['INCIRLIK', 'ANKARA', null]);
   assert.deepEqual(sections[0].owners.map(o => o.owner), ['LTAG']);
   assert.ok(sections[0].owners[0].rows.some(r => r.key === 'LTAG/SFA-9'));
   assert.deepEqual(sections[2].owners.map(o => [o.owner, o.rows.map(r => r.key)]), [['UGTB', ['UGTB/ATIS']]]);

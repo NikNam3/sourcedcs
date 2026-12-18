@@ -108,7 +108,7 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
 
 test('a service is added and removed; another Facility\'s controller sees it read-only', async ({ browser }) => {
   const gc = await controller(browser, ['GC'], 'freq-add-gc');
-  const ctr = await controller(browser, ['CTR'], 'freq-add-ctr', 'CENTER');
+  const ctr = await controller(browser, ['CTR'], 'freq-add-ctr', 'ANKARA');
   await openFrequencies(gc.page);
   await openFrequencies(ctr.page);
 
@@ -134,13 +134,13 @@ test('a service is added and removed; another Facility\'s controller sees it rea
   await expect.poll(() => gc.page.evaluate(() => crc.state.getEfspPosition('CD').frequencies)).toEqual([{ label: 'CD', mhz: 372.45 }]);
   await shot(gc.page, 'freq-added');
 
-  // CENTER's controller sees INCIRLIK's new row, with no way to edit, add or remove it, and no text saying why.
+  // ANKARA's controller sees INCIRLIK's new row, with no way to edit, add or remove it, and no text saying why.
   const seen = rowOf(ctr.page, 'LTAG/CLR');
   await expect(seen.locator('.freq-value')).toHaveText('251.650');
   await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] button')).toHaveCount(0);
   await expect(ctr.page.locator('#frequency-panel .freq-readonly')).toHaveCount(0);
   // Its own Facility can be added to.
-  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="CENTER"] .freq-add')).toBeVisible();
+  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="ANKARA"] .freq-add')).toBeVisible();
   await expect(rowOf(ctr.page, 'LTAA/CTR').locator('.freq-value')).toHaveText('380.250');
   await shot(ctr.page, 'freq-other-facility');
 

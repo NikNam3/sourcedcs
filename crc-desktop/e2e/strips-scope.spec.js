@@ -45,7 +45,7 @@ const display = (page) => page.evaluate(() => {
 test('bind by a click, select from either side, accept a handoff on the target', async ({ browser, baseURL }) => {
   fly();
   const ap = await stripsController(browser, baseURL, ['AP'], 'scope-ap');
-  const ctr = await stripsController(browser, baseURL, ['CTR'], 'scope-ctr', { facilityId: 'CENTER' });
+  const ctr = await stripsController(browser, baseURL, ['CTR'], 'scope-ctr', { facilityId: 'ANKARA' });
   const { page } = ap;
   await waitForTheater(page, expect);
   const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true, type: 'F16' });

@@ -87,7 +87,7 @@ const paintOf = (page, id, prop) => page.evaluate(([i, p]) => crc.mapHandle.map.
 
 test('Airport surface follows GC/LC held, also on the black scope in grey; only AP and CTR held hide it (H162)', async ({ page }) => {
   await boot(page, ['GC', 'AP']);
-  await signOn(page, 'CENTER', ['CTR']);
+  await signOn(page, 'ANKARA', ['CTR']);
   const vis = () => page.evaluate((ids) => ids.map(id => crc.mapHandle.map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
   const black = () => page.evaluate(() => crc.mapHandle.map.getPaintProperty('Background', 'background-color') === '#000000');
   await page.evaluate(() => { crc.settings.settings.atcMapBackground = false; });
@@ -119,6 +119,6 @@ test('Airport surface follows GC/LC held, also on the black scope in grey; only 
 
   // signed off everything: hidden
   await signOn(page, 'INCIRLIK', []);
-  await signOn(page, 'CENTER', []);
+  await signOn(page, 'ANKARA', []);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'none'));
 });
