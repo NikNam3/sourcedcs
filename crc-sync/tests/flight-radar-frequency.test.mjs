@@ -57,10 +57,11 @@ test('radarId: the grammar', (t) => {
 const F0 = { position: null, outside: null, mode: null, at: null };
 const SENT_GC = { position: 'GC', outside: null, mode: 'CONTACT', at: null };
 /** F1 in the world, military or not, and a track. */
-function flying(military, track) {
+/** A flight with that track; the source is an effect's, since the fact leaves a controller's send to effect row 13. */
+function flying(military, track, source = 'effect') {
   const world = emptyWorld();
   world.flights.F1 = { kind: 'flight', id: 'F1', aircraft: { type: 'F16', wake: 'L', equipment: null, military }, facts: {} };
-  return { subjectId: 'F1', world, lookups: fixtureLookups({ track: () => track }) };
+  return { subjectId: 'F1', world, lookups: fixtureLookups({ track: () => track }), source };
 }
 const LOW = { airborne: true, aglFt: 2000, turning: false, highAltApproach: false, belowMissedAlt: false };
 const HIGH = { ...LOW, aglFt: 3000 };
@@ -97,6 +98,8 @@ test('frequency: send (2-1-17) and the military restrictions (4-7-4, 3-9-3 b 2, 
     ['4-7-4 (missed approach, before the missed approach altitude)', ['ON_FREQUENCY', SENT_GC], 'send',
       { position: 'AP', mode: 'MONITOR' }, 'FREQ_CHANGE_RESTRICTED', flying(true, { ...HIGH, belowMissedAlt: true })],
     ['4-7-4', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' }, ['SENT'], flying(true, HIGH)],
+    ['4-7-4; M15 (a controller\'s send: effect row 13 decides)', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' },
+      ['SENT'], flying(true, LOW, 'controller')],
     ['3-9-3 (departure frequency before takeoff: on the ground never)', ['ON_FREQUENCY', SENT_GC], 'send',
       { position: 'LC', mode: 'CONTACT' }, ['SENT'], flying(true, { ...LOW, airborne: false, aglFt: 0 })],
     ['4-7-4 (military only)', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' }, ['SENT'], flying(false, LOW)],

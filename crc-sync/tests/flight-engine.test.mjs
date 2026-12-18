@@ -88,6 +88,28 @@ test('M15: a restricted accept agrees control only; the holder\'s later FC is th
   assert.deepStrictEqual(refsOf(later.item), ['fact f1 frequency'], 'no new request');
 });
 
+test('4-7-4, M15: a restricted FC along a route is the offer alone; its accept agrees control, the frequency waits', () => {
+  const track = { airborne: true, altFt: 1500, aglFt: 1000, turning: true };
+  const ctx = engineCtx({ track: () => track });
+  const w0 = engineWorld({ military: ['f1'], f1: { control: ['HELD', { holder: 'AP' }], surface: ['AIRBORNE'] } });
+  const fc = step(w0, entry(w0, 'AP', 'f1', 'frequency', 'send', { position: 'LC', mode: 'CONTACT' }), ctx);
+  const req = onlyOpen(fc.world);
+  assert.equal(req.transition.args.frequency.mode, 'CONTACT');
+  assert.deepStrictEqual(fc.world.flights.f1.facts.frequency, w0.flights.f1.facts.frequency, 'no frequency change yet');
+  const gr = step(fc.world, answer('LC', req.id), ctx);
+  factIs(gr.world, 'f1', 'control', 'TRANSFER_AGREED', { receiving: { position: 'LC' } });
+  assert.deepStrictEqual(gr.world.flights.f1.facts.frequency, w0.flights.f1.facts.frequency);
+});
+
+test('4-7-4: a restricted send that is no offer (control agreed, or an outside frequency) is refused', () => {
+  const track = { airborne: true, altFt: 1500, aglFt: 1000, turning: false };
+  const ctx = engineCtx({ track: () => track });
+  const w0 = engineWorld({ military: ['f1'], f1: { control: ['TRANSFER_AGREED', { holder: 'AP', receiving: { position: 'LC' } }], surface: ['AIRBORNE'] } });
+  refused(w0, entry(w0, 'AP', 'f1', 'frequency', 'send', { position: 'LC', mode: 'CONTACT' }), ctx, 'FREQ_CHANGE_RESTRICTED');
+  const stays = step(w0, entry(w0, 'AP', 'f1', 'frequency', 'send', { position: 'LC', mode: 'STAYS' }), ctx);
+  factIs(stays.world, 'f1', 'frequency', 'ON_FREQUENCY', { position: 'LC', mode: 'STAYS' });
+});
+
 test('self-coordination: a request to another hat of the session is granted when opened, one item (DES §11, H196)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { control: ['HELD', { holder: 'GC' }] } });

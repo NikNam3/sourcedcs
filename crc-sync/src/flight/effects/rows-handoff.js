@@ -4,7 +4,8 @@
 // Task 13; H205, H212-H214; questions.md Q18-Q21; carry.md M2). The route is picked by route-pick.js, never a first
 // match: several → the entry is refused CHOOSE (`refuse`), none → the frequency changes alone (H212).
 //   13  a controller's `FC X` / `MON X` along a route to Position X is only the offer (H214): `replace` — the send is
-//       not applied, the handoff request opens instead and carries the frequency's mode and `at`
+//       not applied, the handoff request opens instead and carries the frequency's mode and `at`; a send that stands is
+//       refused while the change is restricted (4-7-4; the fact leaves a controller's send to this row)
 //   14  `HO X` (control offer) opens the same request, without a frequency
 //   15  along a route to an outside agency nobody is asked: control agrees at once (H213)
 //   16  the receiver counts the target identified at the accept (5-4-5, Q20)
@@ -68,10 +69,16 @@ function releaseOutside(c, world, ctx, outside, when, extra) {
 
 /** The frequency fact's own check refuses this send as FREQ_CHANGE_RESTRICTED now (the track decides, frequency.js). */
 function restrictedNow(c, world, ctx, args) {
+  return restrictionOf(c, world, ctx, args) !== null;
+}
+
+/** That refusal, or null: the fact checks a send of any source but a controller's (row 13 decides that one). */
+function restrictionOf(c, world, ctx, args) {
   const freq = factOf(world, c.subjectId, 'frequency');
-  if (!freq) return false;
+  if (!freq) return null;
   const here = { ...ctx, world, subjectId: c.subjectId, hat: null, source: 'effect' };
-  return FLIGHT_FACTS.frequency.transitions.send(freq, args, here).refusal === 'FREQ_CHANGE_RESTRICTED';
+  const got = FLIGHT_FACTS.frequency.transitions.send(freq, args, here);
+  return got.refusal === 'FREQ_CHANGE_RESTRICTED' ? got : null;
 }
 
 /** The receiving Position of a control `agree`, or null (an outside agency). */
@@ -80,10 +87,16 @@ const agreedTo = (c) => (factChange(c, 'control', ['agree']) ? c.args.receiving?
 const offerReceiver = (c, world, ctx) => knownReceiver(ctx.lookups, factOf(world, c.subjectId, 'control')?.values?.holder ?? null, c.args.to);
 
 module.exports = [
-  row('13', 'H205, H214; H212 (no route: frequency only)', (c, world, ctx) => {
-    if (!factChange(c, 'frequency', ['send']) || controllerHat(c) === null || c.args.position === undefined) return [];
-    const derived = handoff(c, world, ctx, c.args.position, c.args.when, { frequency: { mode: c.args.mode, at: c.args.at ?? null } });
-    return derived.map(d => (d.open ? { replace: d } : d));
+  // A send that stands (no route makes it an offer) is refused while the change is restricted (4-7-4): the fact leaves a
+  // controller's send to this row, since the offer is no frequency change and goes now; the accept sends the frequency
+  // only once it may (row 26, M15).
+  row('13', 'H205, H214; H212 (no route: frequency only); 4-7-4, M15', (c, world, ctx) => {
+    if (!factChange(c, 'frequency', ['send']) || controllerHat(c) === null) return [];
+    const derived = c.args.position === undefined ? []
+      : handoff(c, world, ctx, c.args.position, c.args.when, { frequency: { mode: c.args.mode, at: c.args.at ?? null } });
+    if (derived.some(d => d.open || d.refuse)) return derived.map(d => (d.open ? { replace: d } : d));
+    const restriction = c.args.mode === 'STAYS' ? null : restrictionOf(c, world, ctx, c.args);
+    return restriction ? [{ refuse: restriction }] : derived;
   }),
 
   row('14', '5-4-5, H205', (c, world, ctx) => {

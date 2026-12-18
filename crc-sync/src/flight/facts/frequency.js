@@ -8,6 +8,8 @@
 // Military single-pilot jets: no frequency change airborne below 2,500 AGL, in a turn, after a high-altitude approach
 // starts, or on a missed approach below the missed-approach altitude (4-7-4, 3-9-3 b 2; in an emergency also 10-1-7,
 // stage 2); on the ground never (3-9-3: departure frequency before takeoff). Only what the track proves refuses (questions.md Q4 c).
+// A controller's send is checked by effect row 13 instead (rows-handoff.js): along a route it is only the offer, which is
+// no frequency change and goes now, the change waiting for the accept (M15); a plain send is refused there.
 // Values: position | outside (exactly one once sent), mode, at (2-1-17 b 3: contact at a time, fix or altitude).
 
 const { defineFact, checkArgs } = require('../fact-kit.js');
@@ -30,13 +32,15 @@ function atProblem(at) {
 }
 
 /** The track proves a military flight may not change frequency now. */
-function restricted(ctx) {
+function restrictedChange(ctx) {
   if (subjectFlight(ctx)?.aircraft?.military !== true) return false;
   const tr = subjectTrack(ctx);
   if (!tr || tr.airborne !== true) return false;
   return (Number.isFinite(tr.aglFt) && tr.aglFt < LOW_AGL_FT) || tr.turning === true || tr.highAltApproach === true
     || tr.belowMissedAlt === true;
 }
+
+const restrictedRefusal = () => refuse('FREQ_CHANGE_RESTRICTED', { detail: 'military jet: low, turning, on a high-altitude or missed approach (4-7-4)' });
 
 function send(fact, args, ctx) {
   const bad = checkArgs(args, { required: ['mode'], optional: ['position', 'outside', 'at', 'when'] });
@@ -48,9 +52,7 @@ function send(fact, args, ctx) {
   if (args.position !== undefined && !ctx.lookups.isPosition(args.position)) return refuse('UNKNOWN_POSITION', { detail: String(args.position) });
   const atBad = atProblem(args.at);
   if (atBad) return atBad;
-  if (args.mode !== 'STAYS' && restricted(ctx)) {
-    return refuse('FREQ_CHANGE_RESTRICTED', { detail: 'military jet: low, turning, on a high-altitude or missed approach (4-7-4)' });
-  }
+  if (args.mode !== 'STAYS' && ctx.source !== 'controller' && restrictedChange(ctx)) return restrictedRefusal();
   return { state: args.mode === 'CONTACT' ? 'SENT' : 'ON_FREQUENCY',
     values: { position: args.position ?? null, outside: args.outside ?? null, mode: args.mode, at: args.at ?? null } };
 }
