@@ -96,20 +96,31 @@ Carrier, then tactical, come back later as their own machines (H204); nothing fe
 
 ## 6. Small things known and left
 
-- `FC X` from Center before the flight has a radar target is a frequency change only (H212); nothing says that no
-  handoff was made.
-- `DCT LTAG` is refused when no navpoint has that name: an airfield is no fix.
-- `C LTAG VIA KEMER` is refused: the limit needs a clearance first (`C`, then `C LTAG`).
-- Two undos in a row over the same fact: the second is refused, since an undo writes a new version (H226).
-- `AP` right after takeoff or in a turn is refused for a military jet (4-7-4), though the chip is offered.
-- An altitude needs three digits: `60` is "not an entry".
-- The engine takes a word early that nobody would say yet (`ILS 05` for a parked flight). It is not offered, only typed.
-- Words naming another flight (`VS`, `MARSA`, `FLW`, `FORM`) are offered open; the callsign is typed whole.
-- While the line has the focus, a push-to-talk key inside the window is not heard; global push-to-talk is.
-- A field popup closed while its entry is under way: the late answer closes whatever popup is open by then.
-- APRT shows the true heading through the magnetic conversion.
+**Closed 2026-12-18** (the human: "small open items you can close now"), each with its tests, committed on `sm-s3`:
+- `60` is refused naming the three digits it takes (`altitude in three digits: 060`); a shorter number is no altitude,
+  since STARS and ERAM take three digits and a runway is two (`ILS 05`).
+- APRT draws a facility file's runway end on its surveyed true heading (`/api/magnetic/to-true?runwayEnd=LTAG/05`).
+- A late answer closes only the popup it was sent from (`closePopup(handle)`).
+- A PTT key that types nothing (F-keys, ScrollLock, right Ctrl, …) keys the radio from the command line; a key that
+  types (letters, digits, Space) is still the line's.
+- `DCT LTAG`: a direct may go to an airport (`isAirport`, 4-4-6); it never trims the route.
+- `C LTAG VIA KEMER` and `C KEMER VIA TARSU HFR` are one clearance (4-2-1 a, b); `C LTAG` on a flight with no clearance
+  is the clearance to that limit, as filed; with one standing it amends the limit, as before.
+- `AP` (an FC along a route) while 4-7-4 restricts the change is the offer alone, the frequency waiting for the accept
+  (M15's rule from the sender's side, effect row 13); a send that stands is still refused.
+- No approach clearance on the ground (4-8-1): `ILS 05` on a parked flight is BAD_TRANSITION.
+- Two undos in a row over one fact: the second goes on when everything since was an undo or undone
+  (`undo-pick.js undoneSince`); a real later entry still supersedes (H95), versions still only grow (H226).
+- `VS`, `MARSA`, `FLW`, `FORM` are offered whole with the three nearest callsigns, besides the open word.
+- `FC X` that changes only the frequency (no route, or Center before a radar target, H212) says so on the strip line:
+  the ack's `note`, "frequency only, no handoff to X" (`flight-runtime/wire/entry-notes.js`).
+
+**Still open:**
+- `E ILS` (expect an approach, 4-7-10) needs a new value on the lateral fact and a head shared with `E <alt>`: a small
+  design, not a fix.
+- Drag as a handoff (§5), kept as a note by the human.
 - Still open from stage 2: `STATE-MODEL-S3-HANDOFF.md` §4, "Deferred past stage 2", "Server gaps" and "Known limits"
-  (without the clearance limit `<ICAO>`, built as `C <ICAO>`).
+  (without the clearance limit `<ICAO>`, built as `C <ICAO>`, and APRT's heading, fixed above).
 
 ## 7. After stage 4
 
