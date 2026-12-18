@@ -226,7 +226,8 @@ function createApp(deps = {}) {
   const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources });
+  mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources,
+    runwayHeadingTrue: (end) => directory.endGeometry(end)?.headingTrue ?? null });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.
   // Required only here: test-reset.js mints its boot id (crypto.randomUUID) when loaded.

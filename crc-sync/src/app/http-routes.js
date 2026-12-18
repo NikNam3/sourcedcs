@@ -164,8 +164,10 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {object} deps.theaterContext
  * @param {{get:(airportName:string)=>object|undefined}} deps.airportWeather
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
+ * @param {(end: string) => number|null} [deps.runwayHeadingTrue] a facility file's runway end (`LTAG/05`) by its true
+ *   heading, null when no file has that end (facility/directory.js endGeometry)
  */
-function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore, serverResources = null }) {
+function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
   // ATIS on the airport's one or two frequency records (docs/adr/0158 §5, docs/wip/DES-SSOT-P05-FREQ.md §5.4); ownership per
   // frequency, see src/atis-store.js and src/atis-transmit.js.
@@ -212,11 +214,14 @@ function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, 
   // A typed magnetic heading, course or radial → true, at a position, on the
   // mission date (docs/adr/0085). The client never converts a typed magnetic
   // value itself (decisions S-R2-12); it asks here, so what is typed and what
-  // is shown go through the same model.
+  // is shown go through the same model. A runway named by its number (`runwayEnd=LTAG/05`) that a facility file has answers
+  // the end's surveyed true heading instead: its number is only a rounded magnetic name (Incirlik's 05 is 052.7 true).
   app.get('/api/magnetic/to-true', auth.requireAuth, (req, res) => {
     const magDeg = Number(req.query.magDeg), lat = Number(req.query.lat), lon = Number(req.query.lon);
     if (![magDeg, lat, lon].every(Number.isFinite)) return res.status(400).json({ error: 'magDeg, lat and lon must be numbers' });
     const variationDeg = theaterContext.variationAt(lat, lon);
+    const surveyed = typeof req.query.runwayEnd === 'string' ? runwayHeadingTrue(req.query.runwayEnd) : null;
+    if (Number.isFinite(surveyed)) return res.json({ trueDeg: surveyed, variationDeg, runwayEnd: req.query.runwayEnd });
     const trueDeg = theaterContext.magneticToTrue(magDeg, lat, lon);
     if (trueDeg == null) return res.status(503).json({ error: 'magnetic variation unknown here' });
     res.json({ trueDeg, variationDeg });

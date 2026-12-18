@@ -27,11 +27,10 @@ import { saveSettings, settings } from '../settings.js';
 // (geojson.js buildExtendedCenterline()). Cached rather than read from the DOM
 // every map-update tick. The runway number times ten is read as magnetic and
 // converted by crc-sync (its docs/adr/0085 — a typed magnetic value is never
-// converted in the client); no centerline is drawn until it answers. (A
-// Facility's runway end was drawn on its true heading from the runway-status
-// record, crc-sync docs/adr/0139; that store went with the old Board, ruling
-// 1A, so the number is only a rounded magnetic name again: Incirlik's 05 is
-// 050 magnetic but 052.7 true.)
+// converted in the client); no centerline is drawn until it answers. A runway
+// end a facility file has answers with its surveyed true heading instead
+// (`runwayEnd`), since the number is only a rounded magnetic name: Incirlik's
+// 05 is 050 magnetic but 052.7 true.
 let _aprtRwyHeading = null;  // magnetic, from the runway number
 let _aprtRwyReq = 0;
 
@@ -46,7 +45,8 @@ export function _updateAprtRwyHeading() {
   const apt = _aprtSelectedApt;
   _setAprtRwyTrueDeg(null);
   if (_aprtRwyHeading != null && apt) {
-    requestTrueFromMagnetic(_aprtRwyHeading, apt.lat, apt.lon).then((t) => {
+    const runwayEnd = apt.icao ? `${apt.icao}/${m[1].padStart(2, '0')}${m[2]}` : null;
+    requestTrueFromMagnetic(_aprtRwyHeading, apt.lat, apt.lon, runwayEnd).then((t) => {
       if (req !== _aprtRwyReq) return; // a newer entry replaced it
       _setAprtRwyTrueDeg(t);
       markEfspChanged('map');

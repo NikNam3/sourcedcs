@@ -73,7 +73,7 @@ test('every bearing display goes through magnetic.js — the grid-plus-fudge cha
 
 test('typed magnetic runway courses are converted by crc-sync, and the map draws only the answer', () => {
   assert.match(read('js/panels/airport-selector.js'), /requestTrueFromMagnetic\(approachRwyCourse, selectedApt\.lat, selectedApt\.lon\)/);
-  assert.match(read('js/panels/aprt-panel.js'), /requestTrueFromMagnetic\(_aprtRwyHeading, apt\.lat, apt\.lon\)/);
+  assert.match(read('js/panels/aprt-panel.js'), /requestTrueFromMagnetic\(_aprtRwyHeading, apt\.lat, apt\.lon, runwayEnd\)/);
   const geo = read('js/geojson.js');
   assert.match(geo, /const course {5}= approachRwyCourseTrue;/);
   assert.match(geo, /const reciprocal {2}= \(_aprtRwyTrueDeg \+ 180\) % 360;/);
