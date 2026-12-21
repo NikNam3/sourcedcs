@@ -32,6 +32,8 @@
 //                       controller's to give; from an agency that is not, an exact block only names the block
 //   frequencyAddressee  the Position the flight was sent to (frequency.values.position)
 //   role                roleOf(hat) === rule.role
+//   fieldRole           a place: the hat has rule.role and works the place's field (fieldsOf, Q16): a PAR sets its own
+//                       field's PAR values, not another field's (ADR 0190)
 //   anyPosition         every Position
 //   world               never a controller
 //   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
@@ -173,6 +175,14 @@ function party(rule, q) {
   return oneOf([notWriter(positions), ...answers]);
 }
 
+/** A place's field's Positions with the rule's role (Q16: the field's `positions`); the hat must be one. */
+function fieldRole(rule, q) {
+  const field = isPlace(q.subject) ? placeField(q.subject, q.lookups) : null;
+  if (!known(field)) return notWriter([], 'not a place of a field');
+  const who = q.lookups.positionsWithRole(rule.role).filter(p => q.lookups.fieldsOf(p).includes(field));
+  return who.includes(q.hat) ? null : notWriter(who, `${field}: no ${rule.role} works the field`);
+}
+
 const EVALUATORS = Object.freeze({
   controlHolder: (rule, q) => controlRule(controlFlight(q), q, needsApproval(q)),
   movementAreaOwner: fieldOwner('movementAreaOwner'),
@@ -182,6 +192,7 @@ const EVALUATORS = Object.freeze({
   areaAgency,
   frequencyAddressee,
   role: (rule, q) => (q.lookups.roleOf(q.hat) === rule.role ? null : notWriter(q.lookups.positionsWithRole(rule.role), 'nobody has the role')),
+  fieldRole,
   anyPosition: () => null,
   world: () => notWriter([], 'the world writes this, not a controller'),
   party,

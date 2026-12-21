@@ -31,7 +31,7 @@
 
 /** The writer rules of the shared shapes (DES §5.6, H212); a relation adds its own (relation-kit.js). */
 const WRITER_BYS = Object.freeze(['controlHolder', 'movementAreaOwner', 'runwayOwner', 'clearanceIssuer', 'releaseOwner',
-  'frequencyAddressee', 'role', 'anyPosition', 'world']);
+  'frequencyAddressee', 'role', 'fieldRole', 'anyPosition', 'world']);
 
 const { refuse } = require('./refusal.js');
 
@@ -54,7 +54,7 @@ function checkWriter(where, writer, bys = WRITER_BYS) {
   if (rules.length === 0 || writer === undefined) throw new Error(`${where}: no writer`);
   for (const r of rules) {
     if (!isPlain(r) || !bys.includes(r.by)) throw new Error(`${where}: unknown writer rule ${JSON.stringify(r)}`);
-    if (r.by === 'role' && (typeof r.role !== 'string' || !r.role)) throw new Error(`${where}: writer rule role names no role`);
+    if ((r.by === 'role' || r.by === 'fieldRole') && (typeof r.role !== 'string' || !r.role)) throw new Error(`${where}: writer rule ${r.by} names no role`);
     if (r.by === 'party' && r.partyRole !== undefined && (typeof r.partyRole !== 'string' || !r.partyRole)) {
       throw new Error(`${where}: writer rule party names no partyRole`);
     }

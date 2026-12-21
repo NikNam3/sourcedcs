@@ -160,6 +160,18 @@ One call is one line. Type the actions one after the other, with a space between
 The other approaches: `SA` surveillance, `CT` contact, `RNAV`, `GPS`, `NDB`, `VR` VOR, `BC` back course, `FMS`. Behind the runway `SI`
 is straight-in, `CIR` circling, `SS` sidestep.
 
+## PAR
+
+The approach values are the runway's, typed on its line by the PAR. Each is the facility file's until set.
+
+| Command | What it does |
+|---|---|
+| `05 GPA 3.06` | glidepath angle 3.06° |
+| `05 TCH 50` | threshold crossing height 50 ft |
+| `05 DH 200` | decision height 200 ft (DA is TDZE plus DH) |
+| `05 TDZE 238` | touchdown zone elevation 238 ft |
+| `05 X GPA` | back to the file's value; `X TCH`, `X DH`, `X TDZE` the same |
+
 ## Speed
 
 | Command | What it does |

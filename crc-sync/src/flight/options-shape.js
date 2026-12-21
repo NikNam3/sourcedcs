@@ -37,6 +37,7 @@ const SHAPES = Object.freeze({
   // place facts (DES §5.10; questions.md Q9)
   runwayStatus: choice('OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION'),
   releaseSwitch: choice('AUTO', 'REQUIRED'),
+  parApproach: text,                                                            // TDZE|TCH|DH|GPA <n>, X <word> (ADR 0190)
 });
 
 /** The load-time check (see the head of this file). */

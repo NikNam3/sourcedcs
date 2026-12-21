@@ -148,6 +148,8 @@ const UNIQUENESS = {
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^X MARSA$': ['X MARSA'], '^FORM$': ['FORM'], '^X FORM$': ['X FORM'], '^VS$': ['VS'],
     '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'] },
   releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
+  parApproach: { '^TDZE$': ['TDZE'], '^X TDZE$': ['X TDZE'], '^TCH$': ['TCH'], '^X TCH$': ['X TCH'], '^DH$': ['DH'], '^X DH$': ['X DH'],
+    '^GPA$': ['GPA'], '^X GPA$': ['X GPA'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
   rules: { '^IFR$': ['IFR'], '^X IFR$': ['X IFR'], '^INIT$': ['INIT'], '^SVFR$': ['SVFR'], '^X SVFR$': ['X SVFR'] },
   speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^X S$': ['X S'] },
@@ -187,7 +189,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
-  assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'pattern', 'radarId',
+  assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'parApproach', 'pattern', 'radarId',
     'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'speed', 'surface', 'vertical', 'vfrService']);
 });
 

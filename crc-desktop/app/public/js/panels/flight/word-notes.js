@@ -32,6 +32,8 @@ const NOTES = {
   ENT: 'may enter the airspace', 'X ENT': 'may no longer enter it',
   UN: 'unable', SB: 'stand by',
   HFR: 'releases required', 'X HFR': 'automatic release', OPEN: 'runway open', CLSD: 'runway closed', WORKS: 'suspended, works', INSP: 'suspended, inspection',
+  TDZE: 'touchdown zone elevation', TCH: 'threshold crossing height', DH: 'decision height', GPA: 'glidepath angle',
+  'X TDZE': 'TDZE from the file', 'X TCH': 'TCH from the file', 'X DH': 'DH from the file', 'X GPA': 'GPA from the file',
 };
 
 /** Entries whose meaning the head alone does not tell, and the values. */

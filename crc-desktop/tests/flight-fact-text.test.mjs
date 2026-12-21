@@ -207,7 +207,7 @@ test('every word the server offers, and every word of the grammar that stands al
   for (const [word, want] of [['TO 05', 'cleared for takeoff'], ['240', 'altitude'], ['050B070', 'altitude block'], ['S250+', 'speed'], ['M82', 'Mach number'],
     ['L270', 'turn left heading'], ['#2', 'sequence number'], ['REL @1432', 'released at a time'], ['VOID 1445', 'release void time'], ['X ILS', 'cancel ILS approach'], ['X HFR', 'automatic release'],
     ['HFR', 'releases required'], ['HFR 10M', 'held for release'], ['120A @KEMER', 'cross a fix at an altitude'], ['C LTAG', 'cleared to'], ['C REL', 'cleared as filed'], ['R KEMER', 'report'], ['DOWNWIND', 'pattern leg'], ['SID 240', 'climb via'],
-    ['E 310', 'expect altitude'], ['C VIA ', 'cleared via a route']]) assert.equal(wordNote(word), want, word);
+    ['E 310', 'expect altitude'], ['C VIA ', 'cleared via a route'], ['GPA 3.06', 'glidepath angle'], ['X TDZE', 'TDZE from the file']]) assert.equal(wordNote(word), want, word);
   assert.equal(wordNote('VIPER11'), '');
   for (const [word, want] of [['L', 'turn left heading'], ['H', 'fly heading'], ['H ', 'hold'], ['R ', 'report'], ['#', 'sequence number']]) assert.equal(wordNote(word, { open: true }), want, word);
   assert.equal(wordNote('KEMER', { fact: 'lateral' }), 'direct');

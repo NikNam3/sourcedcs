@@ -104,6 +104,16 @@ test('a place: the switch the other way, every other runway status', () => {
   assert.deepEqual(ask(w, 'LC', { id: 'nobody' }), []);
 });
 
+test('an end with a PAR: the PAR gets the approach value words, open for the number, and X for a set one (ADR 0190)', () => {
+  const w = runway(engineWorld());
+  w.places['LTAG/05'] = newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['releaseSwitch', 'parApproach'] });
+  w.places['LTAG/05'].facts.parApproach = { state: 'SET', values: { tdzeFt: null, tchFt: null, dhFt: null, gpaDeg: 3.06 }, version: 1 };
+  const words = ask(w, 'PAR', { id: 'LTAG/05' });
+  assert.deepEqual(words.filter(x => x.open).map(x => x.text), ['TDZE ', 'TCH ', 'DH ', 'GPA ']);
+  assert.deepEqual(texts(words.filter(x => !x.open)), ['X GPA']);
+  assert.ok(!texts(ask(w, 'LC', { id: 'LTAG/05' })).some(t => /GPA|TDZE/.test(t)), 'not the tower\'s');
+});
+
 const bothFields = { fieldsOf: (p) => (p === 'AP' ? ['LTAG', 'LTAN'] : ['LTAG']), routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from) };
 const inbound = () => withRunwayEnds(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } }), {}, ['LTAN/05', 'LTAN/23']);
 
