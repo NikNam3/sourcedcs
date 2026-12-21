@@ -5,7 +5,8 @@
 //   efsp-plan-file { clientMutationId, actingPositionId, callsign, aircraft, stereo, at? }
 //     `aircraft` is Block 3 as typed (`F16`, `2/F16`, `2/F16/M`: aircraft-data.js parseAircraftData), `at` a mission
 //     time hhmm (the instant nearest now, grammar/time.js), none = now.
-// The gate is "Primary somewhere" at the acting Position, then the facility file's `file` list (MAY_NOT_FILE); the rest
+// The gate is a hat the session works at the acting Position, Primary or covering it, as the strips' wire reads hats
+// (flight-runtime/staffing.js hatsOf), then the facility file's `file` list (MAY_NOT_FILE); the rest
 // is `applyAsync`: the ack waits for the SOT, and carries the plan's id. Refusals made here, before the SOT: the message
 // shape (VALIDATION_ERROR), no routes answer or no SOT (SOT_UNAVAILABLE), a name the routes lack (UNKNOWN_STEREO) or do
 // not offer (STEREO_INACTIVE). The SOT's own (an open plan holds the callsign) come back with its words (sot-outcome.js).
@@ -66,8 +67,8 @@ module.exports = {
   store: (ctx) => ctx.stereoRoutes,
   noStore: 'no stereo routes',
 
-  gate: 'primary-somewhere',
-  notHolding: (msg) => `you are not Primary at ${msg.actingPositionId} — sign on to a Position before filing`,
+  gate: (ctx, session, msg) => (ctx.hatsOf(session.controllerId).includes(msg.actingPositionId) ? null
+    : { reason: 'NOT_HOLDING_POSITION', detail: `you do not work ${msg.actingPositionId}` }),
   permit: (ctx, msg) => (ctx.directory.mayFile(msg.actingPositionId) ? null : refuse('MAY_NOT_FILE', msg.actingPositionId)),
 
   applyAsync,

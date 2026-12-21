@@ -15,6 +15,7 @@ const { createKeptFacility } = require('./kept-facility');
 const { createPositionStores } = require('./position-stores');
 const { createServiceFrequencies } = require('./service-frequencies');
 const { createStereoRoutes } = require('./stereo-routes');
+const { createStaffing } = require('../flight-runtime/staffing');
 const { stereoDelta } = require('./wire/kept-frames');
 const { ReplayCache } = require('./sync/replay-cache');
 const { REGISTRY, readStoresFile, restoreStores, bodyOf, writeStoresFile } = require('./stores');
@@ -51,6 +52,8 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
   restoreStores(stores, saved, storesPath);
 
   const positionStores = createPositionStores({ facility, directory, clock, isAbsent });
+  // The hats a controller works, Primary or covering (consolidation): the flight wire's answer, which filing uses too.
+  const { hatsOf } = createStaffing({ directory, positionStores });
   const positionStoreFor = (facilityId) => {
     if (typeof facilityId !== 'string') throw new Error('positionStoreFor needs a facilityId');
     return positionStores.get(facilityId) ?? null;
@@ -78,7 +81,7 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
   }
 
   ctx = {
-    directory, facility, facilityConfig: facility, serviceFrequencies, stereoRoutes, sot, clock, wallClock, mutationLog,
+    directory, facility, facilityConfig: facility, serviceFrequencies, stereoRoutes, sot, hatsOf, clock, wallClock, mutationLog,
     positionStoreFor, onStaffingChanged,
     replayCache: new ReplayCache(), // idempotency for the frequency path (docs/adr/0081), memory only
   };

@@ -90,11 +90,25 @@ test('a Position the file list lacks may not file: MAY_NOT_FILE, nothing sent', 
   assert.deepEqual(sot.sent, []);
 });
 
-test('a Position the session does not hold: NOT_HOLDING_POSITION', async () => {
-  const { efsp, c, sot } = await fresh(undefined, { staffed: { CD: 'INCIRLIK' } });
-  const ack = await ackOf(file(efsp, c.CD, 'OPS'));
+test('a Position the session does not hold or cover: NOT_HOLDING_POSITION', async () => {
+  const { efsp, c, sot } = await fresh(undefined, { staffed: { GC: 'INCIRLIK' } });
+  const ack = await ackOf(file(efsp, c.GC, 'OPS'));
   assert.deepEqual([ack.ok, ack.reason], [false, 'NOT_HOLDING_POSITION']);
   assert.deepEqual(sot.sent, []);
+});
+
+test('a controller covering a Position that may file (consolidation, nobody Primary there) files from it, as the strips let them act there', async () => {
+  // OPS works no strips, so nobody covers it (facility/schema.js); a filing Position with strips can be covered.
+  const shipped = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
+  const copy = path.join(process.env.CRCSYNC_EFSP_FACILITY_DIR, 'efsp-facility-incirlik.json');
+  fs.mkdirSync(process.env.CRCSYNC_EFSP_FACILITY_DIR, { recursive: true });
+  fs.writeFileSync(copy, JSON.stringify({ ...shipped, file: [...shipped.file, 'CD'] }));
+  try {
+    const { efsp, c, sot } = await fresh(undefined, { staffed: { GC: 'INCIRLIK' } });
+    const ack = await ackOf(file(efsp, c.GC, 'CD'));
+    assert.equal(ack.ok, true, JSON.stringify(ack));
+    assert.equal(sot.sent.length, 1);
+  } finally { fs.rmSync(copy); }
 });
 
 test('an unknown stereo is UNKNOWN_STEREO, an inactive one STEREO_INACTIVE, each named', async () => {

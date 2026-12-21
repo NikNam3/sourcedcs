@@ -30,7 +30,7 @@ CRC; everything after that is an ordinary plan ("normal once the strip is at cle
    record's route, level and aerodromes, never the stereo's name; the time real Zulu dated by `DOF/`; filed by the
    controller's own account) and sends `op: 'file'` to the SOT, which checks it as any plan. The ack waits for the SOT
    and carries the plan's id. The plan then posts to CD as every filed plan does.
-5. **Refusals**: `NOT_HOLDING_POSITION`, `MAY_NOT_FILE`, `UNKNOWN_STEREO`, `STEREO_INACTIVE`, `SOT_UNAVAILABLE` (no
+5. **Refusals**: `NOT_HOLDING_POSITION` (a hat the session neither holds nor covers, as the strips read hats), `MAY_NOT_FILE`, `UNKNOWN_STEREO`, `STEREO_INACTIVE`, `SOT_UNAVAILABLE` (no
    answer for the routes, or no SOT) and the SOT's own (an open plan already holds the callsign, with its words).
 6. **The client**: FILE beside `+` in the STRIPS head for a hat with `mayFile`; a popup with one line
    (`CALLSIGN TYPE [hhmm]`) and the offered routes as buttons, the route as the tooltip. The list rides the snapshot's
