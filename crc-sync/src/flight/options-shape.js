@@ -37,6 +37,8 @@ const SHAPES = Object.freeze({
   // place facts (DES §5.10; questions.md Q9)
   runwayStatus: choice('OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION'),
   releaseSwitch: choice('AUTO', 'REQUIRED'),
+  runwayUse: text,                                                              // USE|ARR [approach], DEP, X USE
+  atis: none,                                                                   // the world's (src/atis/loop.js)
 });
 
 /** The load-time check (see the head of this file). */

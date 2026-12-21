@@ -2,22 +2,22 @@
 
 // An airport's ATIS frequencies are SOT records (docs/wip/DES-SSOT-P05-FREQ.md §5.4, docs/adr/0158 §5): `<ICAO>/ATIS`, the
 // UHF one, and `<ICAO>/ATIS-VHF`, the optional VHF one, in frequencies.all, read from service-frequencies.js's last
-// answer. crc-sync keeps none of its own: apt-config.js no longer has them.
+// answer. crc-sync keeps none of its own.
 //
-// The APRT panel sets them with `aptAtisFrequencySet { icao, band, mhz, requestId }` (ws-hub.js): `mhz` a number puts the
-// record (no `expect`: set and add are one), null deletes it (a 404 is done: the record is gone either way). It keeps
-// aptConfigSet's gate, any connected session, not the Facility rule (§5.4). APRT is their only editor: the frequency
+// The airport panel sets them with `aptAtisFrequencySet { icao, band, mhz, requestId }` (ws-hub.js): `mhz` a number puts
+// the record (no `expect`: set and add are one), null deletes it (a 404 is done: the record is gone either way). Any
+// connected session may, not the Facility rule (§5.4). The airport panel is their only editor: the frequency
 // family refuses an ATIS key (isAtisKey) and the FREQUENCIES panel shows the rows read-only. The VHF one must be in the
 // VHF band (radio/bands.js, atisBandProblem) and is refused before the SOT otherwise; the SOT checks only the channel
-// rule. The answer's reasons are the frequency ops' (efsp/frequency-send.js).
+// rule. The answer's reasons are the frequency ops' (efsp/sot-outcome.js).
 //
-// view() is what the apt-config message carries, `{ atis: { <ICAO>: { uhf, vhf } }, atisState }`; onChange is called
-// when an answer changes it. mhzOf(icao) is what the ATIS loop transmits on (atis-transmit.js).
+// view() is what the airport frame carries, `{ atis: { <ICAO>: { uhf, vhf } }, atisState }`; onChange is called
+// when an answer changes it. mhzOf(icao) is what the ATIS loop transmits on, in Hz through transmitHz (atis/loop.js).
 
-const { BANDS, bandOf } = require('./radio/bands');
-const { splitKey } = require('./efsp/frequency-config');
-const { sendOwnChange } = require('./efsp/frequency-send');
-const { outcomeOf } = require('./efsp/sot-outcome');
+const { BANDS, bandOf } = require('../radio/bands');
+const { splitKey } = require('../efsp/frequency-config');
+const { sendOwnChange } = require('../efsp/frequency-send');
+const { outcomeOf } = require('../efsp/sot-outcome');
 
 const SERVICE = Object.freeze({ UHF: 'ATIS', VHF: 'ATIS-VHF' });
 const BAND_OF_SERVICE = Object.freeze({ ATIS: 'uhf', 'ATIS-VHF': 'vhf' });
@@ -34,7 +34,7 @@ function isAtisKey(key) {
 /**
  * The ATIS band rule (docs/adr/0158 §5), the one owner of it: a refusal detail when `key` is an airport's VHF ATIS
  * (`<ICAO>/ATIS-VHF`) and `mhz` is not in the VHF band, else null. Every other key: null. The APRT path (plan below)
- * and the ATIS loop (atis-transmit.js) ask it.
+ * and the ATIS loop (atis/loop.js) ask it.
  */
 function atisBandProblem(key, mhz) {
   const split = splitKey(key);
@@ -109,4 +109,19 @@ function createAtisFrequencies({ serviceFrequencies, onChange = () => {} }) {
   return { view, mhzOf, set };
 }
 
-module.exports = { createAtisFrequencies, atisBandProblem, isAtisKey };
+/**
+ * An airport's ATIS frequencies as transmitted, in Hz, UHF first: none without a UHF record. A VHF record outside the
+ * VHF band (an admin hand change, which skips crc-sync's check) is skipped, never transmitted, and named in `problem`.
+ * One record equal to the other is one transmit.
+ * @param {string} icao
+ * @param {{ uhf: number|null, vhf: number|null }} mhz mhzOf's answer
+ * @returns {{ hz: number[], problem: string|null }}
+ */
+function transmitHz(icao, { uhf, vhf }) {
+  if (uhf == null) return { hz: [], problem: null };
+  const problem = vhf == null ? null : atisBandProblem(`${icao}/ATIS-VHF`, vhf);
+  const hzOf = (m) => Math.round(m * 1e6);
+  return { hz: [...new Set(vhf != null && !problem ? [hzOf(uhf), hzOf(vhf)] : [hzOf(uhf)])], problem };
+}
+
+module.exports = { createAtisFrequencies, atisBandProblem, isAtisKey, transmitHz };

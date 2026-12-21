@@ -129,16 +129,22 @@ export const fieldTone = (fact, record) => (fact === 'clearance' && ['HOLD_FOR_R
 export const sentHere = (record, hat) => record.facts.frequency.state === 'SENT' && record.facts.frequency.values.position === hat;
 
 const RUNWAY = { CLOSED: 'CLSD', SUSPENDED_WORKS: 'WORKS', SUSPENDED_INSPECTION: 'INSP' };
+// The runway in use (crc-sync facts/place/runway-use.js): ▶ marks an end in use, then how, when not both ways.
+const USE = { ARRIVALS: 'ARR', DEPARTURES: 'DEP', BOTH: '' };
 
 /**
- * A runway end's chip in the panel's header.
+ * A runway end's chip in the strips panel's header and the airport panel's RUNWAY section.
  * @param {object} end the runway-end place  @param {object|null} runway the runway it belongs to  @param {string} name
- * @returns {{ text: string, tone: ''|'attn' }} amber when a departure needs a release or the runway is not open
+ * @returns {{ text: string, tone: ''|'attn' }} `▶05 ARR ILS` for an end in use; amber when a departure needs a release
+ *   or the runway is not open
  */
 export function runwayChip(end, runway, name) {
+  const use = end.facts.runwayUse;
+  const inUse = !!use && Object.hasOwn(USE, use.state);
   const held = end.facts.releaseSwitch?.state === 'REQUIRED' ? 'HFR' : '';
   const status = RUNWAY[runway?.facts.runwayStatus?.state] ?? '';
-  return { text: [name, held, status].filter(Boolean).join(' '), tone: held || status ? 'attn' : '' };
+  const words = [inUse ? `▶${name}` : name, inUse && USE[use.state], inUse && use.values.approach, held, status];
+  return { text: words.filter(Boolean).join(' '), tone: held || status ? 'attn' : '' };
 }
 
 /** The blue button of a request addressed to this hat: who asks for what, in a word. */

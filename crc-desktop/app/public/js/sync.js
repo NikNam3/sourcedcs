@@ -20,8 +20,8 @@ export function getSyncToken() {
 }
 
 // Header object for any fetch() to this app's own local server that proxies
-// through to a crc-sync route guarded by requireAuth (e.g. /api/apt-weather,
-// /api/atis-transmit, /api/srs-clients) -- app/server.js's proxyToSync()
+// through to a crc-sync route guarded by requireAuth (e.g. /api/srs-clients,
+// /api/magnetic/to-true) -- app/server.js's proxyToSync()
 // only forwards an Authorization header if the browser's own request to it
 // already had one; callers that skip this get "Authentication required"
 // back from crc-sync even though the user is fully logged in.

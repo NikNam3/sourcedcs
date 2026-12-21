@@ -9,7 +9,7 @@
 //   app/http-routes.js    the HTTP routes             app/radar-picture.js  radars, coverage, surveillance
 //   app/monitors.js       the monitors + efsp-alerts  app/tickers.js        every timer, by name
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        the mission reset of the flight world
-//   app/airport-weather.js weather
+//   app/atis-wiring.js    the mission's weather, the runway in use from the wind and the automatic ATIS (ADR 0188, 0189)
 //   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
 //   app/sot-collections.js the SOT collections (DD1801 flight plans) the plan link and routes read
 //   facility/load.js      the facility directory (ADR 0177)    flight-runtime/index.js  the flight records (ADR 0176)
@@ -26,15 +26,12 @@ const GrpcClient      = require('./grpc-client');
 const SrsClient       = require('./srs-client');
 const TrackStore      = require('./tracks');
 const CollaborativeStore = require('./collab-store');
-const AtisStore       = require('./atis-store');
 const WsHub           = require('./ws-hub');
 const { createEfsp }  = require('./efsp');
 const { loadFacilities } = require('./facility/load');
 const { createFlightRuntime } = require('./flight-runtime');
 const { checkNoOldBoard } = require('./flight-runtime/old-state-guard');
 const { createSot } = require('./sot');
-const { createAptConfig } = require('./apt-config');
-const { createAtisFrequencies } = require('./atis-frequencies');
 const { loadSessionConfig } = require('./session-config');
 const { MissionClock, WALL_CLOCK } = require('./mission-clock');
 const { MissionSession } = require('./mission-session');
@@ -53,7 +50,7 @@ const { buildTickers } = require('./app/tickers');
 const { createServerResources } = require('./server-resources');
 const { createFeedHandlers } = require('./app/feed-handlers');
 const { wireMissionReset } = require('./app/archive');
-const { createAirportWeather } = require('./app/airport-weather');
+const { buildAtis } = require('./app/atis-wiring');
 const { indicatedAltFt } = require('./altimetry');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
@@ -113,10 +110,9 @@ function createApp(deps = {}) {
   // ── Core components ──────────────────────────────────────────────────────
   const trackStore  = new TrackStore();
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
-  const atisStore   = new AtisStore();
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -140,7 +136,6 @@ function createApp(deps = {}) {
   // Configuration that used to be read when a module was required is read here, once, from `env` (ADR 0095 §4).
   // The facility directory (ADR 0177): every efsp-facility-*.json, strict (an old-format file stops start-up).
   const { directory } = loadFacilities({ env });
-  const aptConfig = createAptConfig({ env });
   const ownCoalition = ownCoalitionFrom(env);
   const sessionConfig = loadSessionConfig();
   // The kept EFSP stores; a sign-on or sign-off runs the flight store's H189 revert under the H190 grace (P5).
@@ -153,10 +148,6 @@ function createApp(deps = {}) {
     onFrames: (frames) => hubLink.get().deliverEfsp(frames), sot,
   });
   const facilityConfig = efsp.facility;
-
-  // The airports' ATIS frequencies are SOT records (docs/wip/DES-SSOT-P05-FREQ.md §5.4): an answer that changes them sends the
-  // apt-config message again.
-  const atisFrequencies = createAtisFrequencies({ serviceFrequencies: efsp.serviceFrequencies, onChange: () => hubLink.get().broadcastAptConfig() });
 
   // ── The radar picture (docs/adr/0042) and what a controller is told about a contact (docs/adr/0059) ───────────────
   const radarPicture = buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilityConfig, ownCoalition, collabStore, srsClient, grpcClient, theaterContext });
@@ -183,6 +174,10 @@ function createApp(deps = {}) {
   flight.wire.onFrames((frame) => hubLink.get().deliverEfsp([frame]));
   wireMissionReset({ missionSession, store: flight.store, planLink: flight.planLink });
 
+  // ── The mission's weather and the automatic ATIS (docs/adr/0188, 0189): app/atis-wiring.js ──────────────────────
+  const atis = buildAtis({ env, grpcClient, missionSession, flight, directory, serviceFrequencies: efsp.serviceFrequencies, theaterContext,
+    hubLink, missionClock, wallClock, ownCoalition, log: require('./log').logger('atis') });
+
   // What a controller is sent of the airspaces, and the changes a controller makes to them.
   const hatsOf = (session) => (session.controllerId ? [...flight.staffing.hatsOf(session.controllerId)] : []);
   const airspaceChanges = createChanges({ airspace, theater: () => theaterContext.theatre || null, transitionAltFt: () => theaterContext.transitionAltFt(),
@@ -195,8 +190,6 @@ function createApp(deps = {}) {
   const serverResources = createServerResources({
     counts: () => ({ sessions: hubLink.get().sessionCount(), tracks: trackStore.getAll().length }),
   });
-  // Per-airport weather (GET /api/apt-weather).
-  const airportWeather = createAirportWeather({ grpcClient });
 
   // ── The monitors, and the one place efsp-alerts is composed ────────────────────────────────────────
   const monitors = buildMonitors({
@@ -214,20 +207,19 @@ function createApp(deps = {}) {
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
-    wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
+    wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, atisFrequencies: atis.frequencies, airportState: atis.airportState, pendingSignOffs,
     timeTick: serverResources.time,
     alerts: monitors.alerts, // docs/adr/0145: a controller's suppress of one alert
     radioRelay: createRadioRelayWire({ service: relayService }), // docs/adr/0160: the link groups the relay works from
   });
   hubLink.bind(wsHub);
 
-  // ── Weather ────────────────────────────────────────────────────────────────
-  const missionState = { lastMissionData: null }; // the last mission loaded (app/feed-handlers.js writes it)
+  // ── The mission picture ────────────────────────────────────────────────────
   // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater.
-  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather });
+  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources,
+  mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, grpcClient, theaterContext, terrainStore: radarPicture.terrainStore, serverResources,
     runwayHeadingTrue: (end) => directory.endGeometry(end)?.headingTrue ?? null });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.
@@ -237,12 +229,12 @@ function createApp(deps = {}) {
   // ── Tickers (app/tickers.js) and the feed's event handlers (app/feed-handlers.js) ─────────────────────
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
-    wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    airportWeather, flightTickers: flight.tickers, missionState, clockPolled: () => sim.polling(),
+    wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
+    flightTickers: flight.tickers, atisTicker: atis.ticker, clockPolled: () => sim.polling(),
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
-    coverageEngine: radarPicture.coverageEngine, collabStore, missionState, missionPicture,
+    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture,
   });
 
   const sim = createSimWiring({ env, sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext, collections });
@@ -274,7 +266,7 @@ function createApp(deps = {}) {
     http: app, server, wsHub, efsp, airspace, flight, tickers, serverResources, relayService, start, stop,
     monitors: { alerts: monitors.alerts },
     // The stores and models the tests read and drive directly.
-    trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,
+    trackStore, collabStore, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,
     broadcastEfspAlerts: monitors.broadcastEfspAlerts,
   };
 }

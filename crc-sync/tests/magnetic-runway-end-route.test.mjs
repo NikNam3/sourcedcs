@@ -13,7 +13,7 @@ const { createApp } = await import('../src/app.js');
 async function boot(t) {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   const sot = { get: async () => ({ state: 'NONE', reason: 'NO_VALUE' }), subscribe: () => ({ close() {} }) };
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null });
   const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: { ...paths.env } });
   const srv = await new Promise((r) => { const s = app.http.listen(0, '127.0.0.1', () => r(s)); });
   t.after(() => srv.close());

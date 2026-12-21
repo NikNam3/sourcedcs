@@ -31,7 +31,7 @@ function fakeSot(answer) {
 async function boot(t, answer, clocks = {}) {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   const sot = fakeSot(answer);
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null });
   const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: { ...paths.env }, ...clocks });
   app.start();
   t.after(() => app.stop());

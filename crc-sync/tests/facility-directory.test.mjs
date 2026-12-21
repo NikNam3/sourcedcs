@@ -88,6 +88,18 @@ test('fields, runway ends and their owners', () => {
   assert.equal(d.luawRules('X/05'), null);
   assert.deepEqual(d.endGeometry('LTAG/23'), { threshold: { lat: 37.01027, lon: 35.43963 }, headingTrue: 232.7, fafNm: null });
   assert.equal(d.endGeometry('LTAG/06'), null);
+  // V26-PLAN-4A: no calm-wind end named, the hourly observation
+  assert.equal(d.calmWindEnd('LTAG'), null);
+  assert.equal(d.atisObservationMin('LTAG'), 60);
+  assert.equal(d.atisObservationMin('X'), null);
+});
+
+test('a field names its calm-wind end and its ATIS observation interval (V26-PLAN-4A)', () => {
+  const config = read('incirlik');
+  Object.assign(config.fields.LTAG, { calmWindEnd: '23', atisObservationMin: 30 });
+  const d = createDirectory([{ config }]);
+  assert.equal(d.calmWindEnd('LTAG'), 'LTAG/23');
+  assert.equal(d.atisObservationMin('LTAG'), 30);
 });
 
 test('an untowered field has no owners, no release owner and no LUAW rules (Q17)', () => {

@@ -14,16 +14,18 @@ const log = require('../log').logger('app');
 const COVERAGE_TICK_MS = 250;
 
 /**
- * @param {object} d everything a tick reads or drives: wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext,
+ * @param {object} d everything a tick reads or drives: wsHub, trackStore, collabStore, surveillance, theaterContext,
  *   missionClock, wallClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors
- *   (monitors.js: the conflict alert and broadcastEfspAlerts), airportWeather, `flightTickers` (the flight
- *   runtime's flight-recheck and flight-plans, src/flight-runtime/index.js), `missionState` (`{ lastMissionData }`, kept by
+ *   (monitors.js: the conflict alert and broadcastEfspAlerts), `flightTickers` (the flight runtime's flight-recheck and
+ *   flight-plans, src/flight-runtime/index.js), `atisTicker` (the runway in use from the wind, the automatic ATIS and the
+ *   airport-state message, app/atis-wiring.js), `missionState` (`{ lastMissionData }`, kept by
  *   the gRPC handlers), `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, flightTickers, missionState, clockPolled = () => false }) {
+function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, flightTickers, atisTicker, clockPolled = () => false }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   if (!Array.isArray(flightTickers)) throw new Error('buildTickers needs the flight runtime\'s tickers');
+  if (!atisTicker) throw new Error('buildTickers needs the ATIS ticker (app/atis-wiring.js)');
   const { alerts, broadcastEfspAlerts } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
 
@@ -55,23 +57,20 @@ function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance,
       if (theaterContext.noteClock()) wsHub.broadcastTheater();
       lastClockSource = source;
     } },
-    { name: 'airport-weather', periodMs: 60000, tick: () => airportWeather.refresh(missionState.lastMissionData) },
     // ── Stale reaper — mirrors crc-desktop's original 12s track eviction, now
-    // also evicts orphaned CollaborativeStore entries in the same tick. Also
-    // re-broadcasts AtisStore's active list so a client that crashed without
-    // ever POSTing {stop:true} still clears from everyone else's "in use"
-    // display once its presence entry lapses (see AtisStore.getActive()). ─────
+    // also evicts orphaned CollaborativeStore entries in the same tick. ─────
     { name: 'stale-reaper', periodMs: 5000, tick: () => {
       const n = trackStore.expireStale();
       const activeIds = new Set(trackStore.getAll().map(t => String(t.id)));
       const evicted = collabStore.evictStale(activeIds);
       surveillance.forget(activeIds);
       if (n > 0 || evicted > 0) log.info('expired stale tracks and evicted overlay entries', { tracks: n, overlayEntries: evicted });
-      wsHub.setAtisActive(atisStore.getActive());
     } },
     // The flight world's 1 Hz recheck (track bindings, track and clock events, the H189 revert) with the wire's 1 Hz check,
     // and the plan link (posting, purging, the SOT status outbox): src/flight-runtime/index.js.
     ...flightTickers,
+    // After the flight world's tick: the runway in use from the wind, the ATIS on or off the air (docs/adr/0189).
+    atisTicker,
     // What ended, started or moved in the airspaces since: each session's own delta (src/airspace/wire.js).
     { name: 'airspace', periodMs: 1000, tick: () => wsHub.sendAirspace() },
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.

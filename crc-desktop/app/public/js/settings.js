@@ -32,9 +32,6 @@ const DEFAULTS = {
   conflictAlertPaths: true, // T30: draw a conflict alert's predicted paths and closest-point line (geojson.js's buildConflictAlertOverlay); the CA in the data block stays either way
   conflictAlertMarker: false, // off by default (live test 2026-11-14): draw the orange closest-point circle with its countdown (buildConflictAlertOverlay); STARS has none, the CA in the data block is the alert
   transitionAltFt: null,  // ft — how an ASSIGNED altitude is written. The theater's, from crc-sync's `theater` message (its docs/adr/0085); not a setting. Null until that message, or when no theater is known: there is no default (D10), so every reader writes plain feet
-  aprtManualWx:    {},    // per-airport manually-entered vis/cloud data, keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
-  aprtAtisRwy:     {},    // per-airport saved ATIS runway, keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
-  aprtAtisInfo:    {},    // per-airport saved ATIS info letter, keyed by ICAO — squadron-wide, see crc-sync's apt-config.js
   radio:           null,  // the new radio panel's preferences (radio/radio-prefs.js, S-RADIO-1 RQ17); null until first changed
   bullseyeOverride: {     // manual bullseye position override, per coalition
     blue: { enabled: false, lat: null, lon: null },
@@ -70,9 +67,9 @@ export function loadSettings() {
   delete settings.hdgCorrection;
   // The transition altitude is the theater's, never a saved setting: a copy saved with the settings is not used (D10).
   settings.transitionAltFt = null;
-  // The ATIS frequencies are the SOT's records (panels/aprt-atis-freqs.js): a copy saved before they moved is not kept.
-  delete settings.aprtAtisFreq;
-  delete settings.aprtAtisVhfFreq;
+  // The old APRT keys (crc-sync docs/adr/0189): the ATIS frequencies are the SOT's records (panels/airport/atis-freqs.js),
+  // the runway the runway in use, the letter crc-sync's ATIS and the weather the mission's. A copy saved before is not kept.
+  for (const key of ['aprtAtisFreq', 'aprtAtisVhfFreq', 'aprtAtisRwy', 'aprtAtisInfo', 'aprtManualWx']) delete settings[key];
   migratePar(settings);
 }
 

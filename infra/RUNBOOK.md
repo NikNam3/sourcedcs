@@ -615,6 +615,33 @@ recreate: a `state/efsp-stereo-routes.json` in the `crc-sync-state` volume stops
 4. **Check**: in CRC, signed on at OPS, FILE in the STRIPS head offers the four; a filing shows in the website's
    flight plan list, and at CD 45 minutes before its time.
 
+## The mission's weather and the automatic ATIS (ADR 0188, 0189): with the v2.6.0 release
+
+The SOT reads the mission's weather at every load (`sim.weather`); crc-sync works out each field's observation, picks the
+runway into the wind at the mission's start and runs the ATIS itself on the SOT's `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`
+records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
+
+- **Nothing to migrate.** The new SOT migrations (`sim/0002_weather.sql`, `weather/0001_weather.sql`) run at start.
+- **A leftover `state/apt-config.json`** is not read; crc-sync logs one warning naming it
+  (`docker logs crc-sync 2>&1 | grep apt-config.json`). Its frequencies were moved to the SOT (ADR 0171); delete the file
+  when convenient.
+- **Cloud presets.** A mission with a DCS cloud preset (`Preset7`, `RainyPreset1`, …) has its sky unknown until the
+  preset has a record, and its ATIS stays off the air with `no preset record`. The human sends one per preset, layers
+  relative to the mission's cloud base (cover `FEW`/`SCT`/`BKN`/`OVC`, metres), precipitation `NONE`, `RAIN`,
+  `THUNDERSTORM`, `SNOW` or `SNOWSTORM`:
+  ```bash
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts weather cloud-presets \
+    '{"op":"put","key":"Preset7","record":{"layers":[{"cover":"SCT","baseOffsetM":0,"thicknessM":300},{"cover":"BKN","baseOffsetM":1200,"thicknessM":600}],"precipitation":"NONE"}}'
+  docker compose exec sot node tools/send.ts weather cloud-presets '{"op":"delete","key":"Preset7"}'
+  ```
+  Missions with the older (non-preset) clouds need none.
+- **Hand check after the first deploy** (ADR 0188): open one mission's briefing screen and compare the airport panel's
+  WEATHER line: the wind's direction (the SOT reads DCS's `dir` as where the wind blows to), the gusts, fog and the cloud
+  heights. A wind 180° off means the reading is the other way round; tell the developer, do not change records.
+- **A field's ATIS off the air** says why in the airport panel: `no frequency`, `no preset record`,
+  `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
+  `docker logs sot 2>&1 | grep weather` names the field).
+
 ## State-model switch-over (crc-sync ADR 0177): before the release
 
 The state-model crc-sync (ADR 0177, v2.6.0, protocol 11) runs a new flight store and refuses the old model's files.

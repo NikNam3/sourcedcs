@@ -27,6 +27,7 @@ export const EFSP_TOPICS = Object.freeze({
   scope: 'the scope was redrawn; what shows its numbers (topbar, radar badge, track panel) refreshes',
   airspace: 'the airspaces changed: their rows, an area, or whether the SOT answers',
   stereoRoutes: 'the stereo routes OPS may file changed',
+  airport: 'the airport-state message or the theater changed: the airport panel redraws',
 });
 
 /** Subscriber order within one flush. */

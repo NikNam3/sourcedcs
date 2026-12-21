@@ -138,3 +138,18 @@ test('a reset whose world write fails keeps the history in place (S4 over S6; mi
   const next = ok(kit.make(), create('CD', 'VIPER13'));
   assert.ok(numberOf(next.id) > numberOf(lost.id), 'the counter starts above the kept history');
 });
+
+test('a mission reset keeps each field\'s ATIS: the letters run on (7110.65 2-9-1: "without regard to the beginning of a new day")', () => {
+  const kit = storeKit();
+  const store = kit.make();
+  store.resetForMission('M1');
+  const broadcast = { letter: 'D', key: 'k1', observedAt: 3_600_000, text: 'INCIRLIK INFORMATION DELTA.' };
+  assert.equal(store.apply({ source: 'world', subjectId: 'LTAG', fact: 'atis', kind: 'broadcast', args: broadcast }).ok, true);
+  ok(store, entry(store, 'AP', 'LTAG/05', 'releaseSwitch', 'set', { mode: 'REQUIRED' }));
+  const before = store.world().places.LTAG.facts.atis;
+  store.resetForMission('M2');
+  const now = store.world().places;
+  assert.deepStrictEqual(now.LTAG.facts.atis, before, 'the ATIS as it was: the loop gives the new mission the next letter');
+  assert.equal(now['LTAG/05'].facts.releaseSwitch.state, 'AUTO', 'every other place fact starts again');
+  assert.equal(now['LTAG/05'].facts.releaseSwitch.version, 0);
+});

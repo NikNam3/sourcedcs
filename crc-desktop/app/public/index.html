@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./css/radar-panel.css"/>
   <link rel="stylesheet" href="./css/los-panel.css"/>
   <link rel="stylesheet" href="./css/airport-selector.css"/>
-  <link rel="stylesheet" href="./css/aprt-panel.css"/>
+  <link rel="stylesheet" href="./css/airport-panel.css"/>
   <link rel="stylesheet" href="./css/track-panel.css"/>
   <link rel="stylesheet" href="./css/settings-panel.css"/>
   <link rel="stylesheet" href="./css/overlays.css"/>
@@ -189,135 +189,8 @@
 <!-- Airport weather panel (floating, click on map airport) -->
 <div id="apt-weather-panel"></div>
 
-<!-- Airport / Theater manager panel -->
-<div id="aprt-panel" class="dock-unmounted">
-
-  <!-- ── Airport selection ── -->
-  <div class="aprt-section-label">Airport</div>
-  <input type="text" id="aprt-search" placeholder="Search…" autocomplete="off" spellcheck="false" />
-  <div id="aprt-apt-list"></div>
-
-  <!-- ── Reference card (shown once an airport is selected) ── -->
-  <div id="aprt-ref-card">
-    <div class="aprt-ref-header">
-      <span id="aprt-ref-name" class="aprt-ref-name">—</span>
-      <span id="aprt-ref-icao" class="aprt-ref-icao-badge"></span>
-    </div>
-    <hr class="aprt-ref-sep">
-    <div class="aprt-ref-row"><span class="aprt-ref-k">WIND</span><span id="aprt-ref-wind" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">QNH</span><span id="aprt-ref-qnh" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">TEMP</span><span id="aprt-ref-temp" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">VIS</span><span id="aprt-ref-vis" class="aprt-ref-v dim">—</span></div>
-    <div id="aprt-ref-cld-rows"></div>
-    <hr class="aprt-ref-sep">
-    <div class="aprt-ref-row"><span class="aprt-ref-k">RWY</span><span id="aprt-ref-rwy" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">INFO</span><span id="aprt-ref-info" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">FREQ</span><span id="aprt-ref-freq" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">TA</span><span id="aprt-ref-ta" class="aprt-ref-v dim">—</span></div>
-  </div>
-
-  <!-- ── Collapsible edit section ── -->
-  <div class="aprt-edit-toggle" id="aprt-edit-toggle">
-    <span class="aprt-edit-caret">▶</span>
-    <span>Edit / ATIS</span>
-  </div>
-  <div id="aprt-edit-body">
-
-    <!-- Weather entry -->
-    <div id="aprt-weather-block" style="padding:0 14px 8px">
-      <div style="font-size:9px;letter-spacing:0.1em;color:var(--ui-text-dim);text-transform:uppercase;margin-bottom:6px">Manual Weather</div>
-      <div class="aprt-wx-row">
-        <span class="aprt-wx-k">VIS</span>
-        <input type="number" id="aprt-wx-vis" placeholder="10" min="0" max="99" step="0.5"
-               style="width:60px;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:10px;padding:2px 5px;outline:none" />
-        <span style="font-size:10px;color:var(--ui-text-dim)">km</span>
-      </div>
-      <div class="aprt-wx-row" style="margin-top:3px">
-        <span class="aprt-wx-k">CLD 1</span>
-        <select id="aprt-cld-1-cov" class="aprt-cld-cover">
-          <option value="">—</option><option value="SKC">SKC</option><option value="FEW">FEW</option>
-          <option value="SCT">SCT</option><option value="BKN">BKN</option><option value="OVC">OVC</option>
-        </select>
-        <input type="number" id="aprt-cld-1-base" class="aprt-cld-base" placeholder="ft" min="0" max="50000" step="100" />
-      </div>
-      <div class="aprt-wx-row" style="margin-top:3px">
-        <span class="aprt-wx-k">CLD 2</span>
-        <select id="aprt-cld-2-cov" class="aprt-cld-cover">
-          <option value="">—</option><option value="SKC">SKC</option><option value="FEW">FEW</option>
-          <option value="SCT">SCT</option><option value="BKN">BKN</option><option value="OVC">OVC</option>
-        </select>
-        <input type="number" id="aprt-cld-2-base" class="aprt-cld-base" placeholder="ft" min="0" max="50000" step="100" />
-      </div>
-      <div class="aprt-wx-row" style="margin-top:3px">
-        <span class="aprt-wx-k">CLD 3</span>
-        <select id="aprt-cld-3-cov" class="aprt-cld-cover">
-          <option value="">—</option><option value="SKC">SKC</option><option value="FEW">FEW</option>
-          <option value="SCT">SCT</option><option value="BKN">BKN</option><option value="OVC">OVC</option>
-        </select>
-        <input type="number" id="aprt-cld-3-base" class="aprt-cld-base" placeholder="ft" min="0" max="50000" step="100" />
-      </div>
-    </div>
-
-    <div class="aprt-hr" style="margin:4px 0 8px"></div>
-
-    <!-- ATIS -->
-    <div style="padding:0 14px">
-      <div style="font-size:9px;letter-spacing:0.1em;color:var(--ui-text-dim);text-transform:uppercase;margin-bottom:6px">ATIS</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:6px">
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">UHF (MHz)</div>
-          <input type="text" id="aprt-atis-freq" placeholder="251.000" maxlength="10"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none" autocomplete="off" />
-        </div>
-        <!-- Optional: the ATIS transmits on both (crc-sync docs/adr/0158 §5). -->
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">VHF (MHz)</div>
-          <input type="text" id="aprt-atis-vhf-freq" placeholder="optional" maxlength="10"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none" autocomplete="off" />
-        </div>
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">INFO</div>
-          <input type="text" id="aprt-atis-info" placeholder="A" maxlength="1"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none;text-transform:uppercase;text-align:center" autocomplete="off" />
-        </div>
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">RUNWAY</div>
-          <input type="text" id="aprt-atis-rwy" placeholder="28R" maxlength="4"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none;text-transform:uppercase" autocomplete="off" />
-        </div>
-      </div>
-      <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">COMMENT</div>
-      <textarea id="aprt-atis-comment" placeholder="Optional remark…" rows="2" spellcheck="false"
-                style="display:block;width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.04em;padding:4px 6px;outline:none;resize:vertical;line-height:1.5;margin-bottom:6px"></textarea>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-        <button id="aprt-atis-build" class="aprt-btn">BUILD</button>
-        <button id="aprt-atis-tx" class="aprt-btn">TRANSMIT</button>
-        <span id="aprt-atis-status" class="aprt-atis-status"></span>
-      </div>
-      <textarea id="aprt-atis-text" placeholder="ATIS text (auto-filled by BUILD or edit manually)…" rows="5" spellcheck="false"
-                style="display:block;width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.04em;padding:5px 7px;outline:none;resize:vertical;line-height:1.5;margin-bottom:8px"></textarea>
-    </div>
-
-    <div class="aprt-hr" style="margin:4px 0 8px"></div>
-
-    <!-- Theater facts: read-only, from the source of truth's theaters (via crc-sync) and
-         the World Magnetic Model (its docs/adr/0085). Nothing here is a
-         controller setting. -->
-    <div style="padding:0 14px 14px">
-      <div style="font-size:9px;letter-spacing:0.1em;color:var(--ui-text-dim);text-transform:uppercase;margin-bottom:6px">Theater</div>
-      <div class="aprt-row">
-        <span class="aprt-k">Transition alt</span>
-        <span id="aprt-theater-ta" class="aprt-ref-v">—</span>
-      </div>
-      <div class="aprt-row">
-        <span class="aprt-k">Mag variation</span>
-        <span id="aprt-theater-var" class="aprt-ref-v">—</span>
-      </div>
-    </div>
-
-  </div><!-- #aprt-edit-body -->
-
-</div>
+<!-- The airport panel: panels/airport/index.js draws it -->
+<div id="airport-panel" class="dock-unmounted"></div>
 
 <!-- Settings panel -->
 <div id="settings-panel" class="dock-unmounted">

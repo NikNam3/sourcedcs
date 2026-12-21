@@ -242,7 +242,7 @@ function createFlightStore(deps) {
 
   /** reset.js step 5: the new session's empty world. */
   function startEmpty(missionId) {
-    s.world = { ...emptyWorld(), places: initialPlaces(directory) };
+    s.world = { ...emptyWorld(), places: initialPlaces(directory, s.world?.places) };
     keepItems({ items: [], floors: {} });
     s.views = {};
     s.missionId = missionId;

@@ -1,10 +1,12 @@
-// The sim domain (DES-SSOT §6): `sim.time` from the sim clock and `sim.mission` from the mission tracker. Only the
-// SOT writes them (from DCS), so no app is a sender: a POST is 403 before its body is looked at.
+// The sim domain (DES-SSOT §6): `sim.time` from the sim clock, `sim.mission` from the mission tracker and
+// `sim.weather` from the weather tracker (ADR 0188). Only the SOT writes them (from DCS), so no app is a sender: a POST
+// is 403 before its body is looked at.
 
 import { none, ok } from '../answer.ts';
 import type { Domain, ItemDef } from '../domains/registry.ts';
 import type { SimClock } from './clock.ts';
 import type { MissionTracker } from './mission.ts';
+import type { WeatherTracker } from './weather/weather-tracker.ts';
 
 const NO_SENDERS: ReadonlySet<string> = new Set();
 
@@ -18,9 +20,11 @@ const notSent = {
 export function createSimDomain({
   clock,
   tracker,
+  weather,
 }: {
   clock: Pick<SimClock, 'answer'>;
   tracker: Pick<MissionTracker, 'current' | 'startedWallAt'>;
+  weather: Pick<WeatherTracker, 'answer'>;
 }): Domain {
   const time: ItemDef = { ...notSent, read: () => Promise.resolve(clock.answer()) };
   const mission: ItemDef = {
@@ -32,5 +36,6 @@ export function createSimDomain({
       return Promise.resolve(ok(current, new Date(startedWallAt)));
     },
   };
-  return { name: 'sim', items: { time, mission } };
+  const weatherItem: ItemDef = { ...notSent, read: () => weather.answer() };
+  return { name: 'sim', items: { time, mission, weather: weatherItem } };
 }

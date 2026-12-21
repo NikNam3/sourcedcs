@@ -273,8 +273,53 @@
    "closeAptWeatherPanel",
    "initAptSelector",
    "initRwyInput",
+   "reselectTopbarAirport",
    "resolveApproachCourse",
    "showAptWeatherPanel"
+  ],
+  "panels/airport/airport-state.js": [
+   "atisOffReason",
+   "observationOf",
+   "setAirportState",
+   "weatherReason"
+  ],
+  "panels/airport/atis-freqs.js": [
+   "atisFreqProblem",
+   "atisFrequencySetMessage",
+   "atisInputText",
+   "atisRecordOf",
+   "atisRecordsMark",
+   "atisRecordsState",
+   "setAtisRecords"
+  ],
+  "panels/airport/atis-section.js": [
+   "applyAptAtisFrequencyAck",
+   "atisSection"
+  ],
+  "panels/airport/centerline.js": [
+   "forgetCenterline",
+   "noteCenterline"
+  ],
+  "panels/airport/index.js": [
+   "initAirportPanel"
+  ],
+  "panels/airport/runway-section.js": [
+   "fieldEnds",
+   "landingEnd",
+   "runwaySection"
+  ],
+  "panels/airport/section.js": [
+   "airportSection",
+   "detailLines"
+  ],
+  "panels/airport/weather-section.js": [
+   "weatherSection"
+  ],
+  "panels/airport/weather-text.js": [
+   "endWind",
+   "reasonText",
+   "weatherDetail",
+   "weatherLine"
   ],
   "panels/airspace/airspace-messages.js": [],
   "panels/airspace/airspace-panel.js": [
@@ -311,36 +356,6 @@
    "runwayInhibitAction",
    "toggleLaInhibit",
    "toggleRunwayInhibit"
-  ],
-  "panels/aprt-airport.js": [
-   "APRT_SAVED_INPUT_IDS",
-   "applyAprtEditable",
-   "aprtKeyOf",
-   "reselectAirports",
-   "reselectByName"
-  ],
-  "panels/aprt-atis-freqs.js": [
-   "atisFreqProblem",
-   "atisFrequencySetMessage",
-   "atisInUseElsewhere",
-   "atisInUseText",
-   "atisInputText",
-   "atisMhzText",
-   "atisRecordHz",
-   "atisRecordOf",
-   "atisRecordsMark",
-   "atisRecordsState",
-   "setAtisRecords"
-  ],
-  "panels/aprt-panel.js": [
-   "_setAprtRunwayForTest",
-   "_updateAprtRefCard",
-   "_updateAprtRwyHeading",
-   "applyAptAtisFrequencyAck",
-   "initAprtPanel",
-   "refreshAprtAptList",
-   "refreshAprtSelectedApt",
-   "refreshAprtTheaterFacts"
   ],
   "panels/efsp/acting-as-model.js": [
    "actingAsModel"
@@ -593,6 +608,7 @@
   ],
   "panels/flight/head-view.js": [
    "renderHead",
+   "runwayChipElement",
    "runwayEnds",
    "writersOf"
   ],
@@ -736,7 +752,6 @@
    "_setCoverageRadars",
    "_setCoverageSignedOnPositions",
    "aircraftTypes",
-   "atisActive",
    "coverageApproachFor",
    "coverageAtc",
    "coverageDatalink",
@@ -752,7 +767,6 @@
    "latestFromServer",
    "missionData",
    "setAircraftTypes",
-   "setAtisActive",
    "setCoverage",
    "setMissionData",
    "tracks",
@@ -1181,13 +1195,13 @@
    "viewFor"
   ],
   "view-state.js": [
-   "_aprtRwyTrueDeg",
-   "_aprtSelectedApt",
+   "_airportPanelApt",
+   "_airportPanelRwyTrueDeg",
    "_pulseBright",
+   "_setAirportPanelApt",
+   "_setAirportPanelRwyTrueDeg",
    "_setApproachRwyCourse",
    "_setApproachRwyCourseTrue",
-   "_setAprtRwyTrueDeg",
-   "_setAprtSelectedApt",
    "_setBullseyePickTarget",
    "_setSelectedApt",
    "approachRwyCourse",

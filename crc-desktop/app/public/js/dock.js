@@ -3,7 +3,7 @@ import { initMap } from './map-setup.js';
 import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
-import { initAprtPanel } from './panels/aprt-panel.js';
+import { initAirportPanel } from './panels/airport/index.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
@@ -46,7 +46,7 @@ const PANEL_COMPONENTS = {
   map:         () => createMapPanel(),
   track:       () => mountExistingPanel('track-panel', initTrackPanel),
   settings:    () => mountExistingPanel('settings-panel', initSettings),
-  airport:     () => mountExistingPanel('aprt-panel', initAprtPanel),
+  airport:     () => mountExistingPanel('airport-panel', initAirportPanel),
   radars:      () => mountExistingPanel('radars-panel', initRadarPanel),
   radio2:      () => mountExistingPanel('radio-panel', initRadioPanel),
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),

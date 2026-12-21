@@ -29,7 +29,7 @@ function appPaths() {
 }
 
 function fakes() {
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null });
   return { grpcClient, srsClient: new EventEmitter() };
 }
 

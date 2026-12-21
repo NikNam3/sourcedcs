@@ -115,12 +115,10 @@ export function wireMapInteractions() {
     e.preventDefault();
     const feat = e.features && e.features[0];
     if (!feat) return;
-    const coords = feat.geometry.coordinates;
     const label  = feat.properties.label;
     const apt    = missionData && missionData.airports &&
       missionData.airports.find(a => (a.icao || a.name) === label);
-    showAptWeatherPanel(label, coords[1], coords[0], apt ? apt.elev : 0,
-                        e.originalEvent.clientX, e.originalEvent.clientY);
+    showAptWeatherPanel(label, apt ? apt.icao : null, e.originalEvent.clientX, e.originalEvent.clientY);
   });
 
   // ── Left-click on track icon ─────────────────────────────────────────

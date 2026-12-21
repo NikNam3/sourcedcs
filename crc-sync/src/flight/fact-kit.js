@@ -5,9 +5,11 @@
 //   { name, states, initial(args?) -> Next, transitions: { kind: (fact, args, ctx) -> Next | Refusal },
 //     writers: { kind: WriterRule | WriterRule[] }, cites: { kind: string },
 //     persist: { version >= 1, check(next) -> string | null, migrate?: { fromVersion: (stored) -> stored } },
-//     initialNeeds?: string[], placeKinds?: string[] }
+//     initialNeeds?: string[], placeKinds?: string[], acrossReset?: boolean }
 // `placeKinds` (a place fact only) names the place kinds that may carry it; record-shape.js checks it on newPlace and
 // readRecord (final review 1 #7). Without it any place kind may.
+// `acrossReset: true` (a place fact only) keeps the fact as it is through a mission reset (store/places.js
+// initialPlaces); every other fact starts the new mission at its initial. The ATIS letter is the one so far (ADR 0189).
 // and defineFact refuses, at load time, a kind without a writer or a cite, a writer or cite naming no kind, an unknown
 // writer rule, a state or kind spelled against the convention (states UPPER_SNAKE, kinds camelCase), an initial that
 // answers a state it does not have, and a persist block that cannot be read back. Every error names the fact and kind.
@@ -134,6 +136,8 @@ function defineFact(spec) {
     && spec.placeKinds.every(k => typeof k === 'string' && k))) {
     throw new Error(`defineFact ${name}: placeKinds must be a non-empty list of place kinds`);
   }
+  if (spec.acrossReset !== undefined && typeof spec.acrossReset !== 'boolean') throw new Error(`defineFact ${name}: acrossReset must be true or false`);
+  if (spec.acrossReset === true && spec.placeKinds === undefined) throw new Error(`defineFact ${name}: acrossReset is for a place fact (name its placeKinds)`);
   // An initial that needs no argument is checked now; one that needs them (rules, surface) when called.
   if (spec.initialNeeds === undefined) {
     const reason = checkNext(spec, spec.initial());

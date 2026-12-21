@@ -104,6 +104,20 @@ test('a place: the switch the other way, every other runway status', () => {
   assert.deepEqual(ask(w, 'LC', { id: 'nobody' }), []);
 });
 
+// The runway in use (V26-PLAN-4A; 3-5-1): the runway owner is offered it on an end by click (the strips header, the
+// airport panel), with the common approaches; out of use only where it is in use; never on the end opposite one in use.
+const USE_WORDS = ['USE', ...['ILS', 'TAC', 'VA', 'PA', 'SA', 'CT'].flatMap(a => [`USE ${a}`]), 'ARR',
+  ...['ILS', 'TAC', 'VA', 'PA', 'SA', 'CT'].map(a => `ARR ${a}`), 'DEP'];
+test('a runway end: the runway owner is offered the runway in use, and out of use where it is in', () => {
+  assert.deepEqual(texts(ask(runway(engineWorld()), 'LC', { id: 'LTAG/05' })), USE_WORDS);
+  const w = runway(engineWorld());
+  w.places['LTAG/05'] = newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
+  w.places['LTAG/05'].facts.runwayUse.state = 'BOTH';
+  assert.deepEqual(texts(ask(w, 'LC', { id: 'LTAG/05' })).filter(t => !t.startsWith('USE') && !t.startsWith('ARR')), ['DEP', 'X USE']);
+  assert.deepEqual(texts(ask(w, 'LC', { id: 'LTAG/23' })), [], 'the opposite end of the pavement in use');
+  assert.ok(!texts(ask(w, 'AP', { id: 'LTAG/05' })).some(t => USE_WORDS.includes(t) || t === 'X USE'), 'only the runway owner');
+});
+
 const bothFields = { fieldsOf: (p) => (p === 'AP' ? ['LTAG', 'LTAN'] : ['LTAG']), routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from) };
 const inbound = () => withRunwayEnds(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } }), {}, ['LTAN/05', 'LTAN/23']);
 

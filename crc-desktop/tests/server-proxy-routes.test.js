@@ -28,11 +28,10 @@ const CASES = [
   ['GET', '/api/client-config', '/api/client-config'],
   ['POST', '/api/client-config', null],
   ['GET', '/api/ws-ticket', null],
-  ['POST', '/api/atis-transmit', '/api/atis-transmit'],
-  ['GET', '/api/atis-transmit', null],
+  ['POST', '/api/atis-transmit', null], // crc-sync transmits the ATIS itself (its docs/adr/0189)
   ['GET', '/api/srs-clients', '/api/srs-clients'],
   ['GET', '/api/srs-clients?x=1', null],
-  ['GET', '/api/apt-weather?icao=OJAI', '/api/apt-weather?icao=OJAI'],
+  ['GET', '/api/apt-weather?icao=OJAI', null], // the weather comes with the airport-state message
   ['GET', '/api/magnetic/to-true?mag=90&lat=1&lon=2', '/api/magnetic/to-true?mag=90&lat=1&lon=2'],
   ['GET', '/api/flight-plan-lookup/ABC12', '/api/flight-plan-lookup/ABC12'],
   ['GET', '/api/flight-plan-list', null], // the OPS card queue is gone (crc-sync DES-V26 §3)

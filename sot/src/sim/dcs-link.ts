@@ -8,7 +8,7 @@
 // fails drops the connection too: the link is never up without the stream that brings mission_start.
 //
 // Events, in this order on each connect: link (true), then load and time. A mission_start emits mission-start,
-// then a fresh load and a time fetch. load comes from GetTheatre plus FINGERPRINT_LUA; a failed GetTheatre gives
+// then a fresh load and a time fetch. load comes from GetTheatre plus LOAD_LUA (the fingerprint fields and the weather); a failed GetTheatre gives
 // a null theater and the load is asked again a poll later, a failed Eval gives null fields.
 //
 // THE EPOCH RULE (ADR 0129): every connect, drop and mission_start bumps the epoch, and an answer to a request
@@ -20,13 +20,13 @@ import * as grpc from '@grpc/grpc-js';
 
 import { describeError } from '../error-log.ts';
 import { backoffMs, BACKOFF_CAP_MS, ctor, parseFields } from './dcs-protos.ts';
-import { FINGERPRINT_LUA, type FingerprintFields } from './fingerprint.ts';
+import { LOAD_LUA, type LoadFields } from './load-lua.ts';
 
 export type DcsLinkEvents = {
   link: (up: boolean) => void;
   time: (datetime: string) => void;
   'mission-start': () => void;
-  load: (theater: string | null, fields: FingerprintFields | null) => void;
+  load: (theater: string | null, fields: LoadFields | null) => void;
 };
 
 export type DcsLink = {
@@ -244,7 +244,7 @@ export function createDcsLink({
     const asked = epoch;
     void Promise.all([
       ask<{ theatre?: string }>(c, (cb) => c.world.GetTheatre({}, cb)),
-      ask<{ json?: string }>(c, (cb) => c.custom.Eval({ lua: FINGERPRINT_LUA }, cb)),
+      ask<{ json?: string }>(c, (cb) => c.custom.Eval({ lua: LOAD_LUA }, cb)),
     ]).then(([theatre, evaluated]) => {
       // A load asked before a mission_start or a reconnect is the old one's: a fresh load is already on its way.
       if (conn !== c || asked !== epoch) return;

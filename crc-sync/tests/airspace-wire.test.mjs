@@ -130,7 +130,7 @@ test('createApp puts it together: a session signed on as OPS reads and changes t
   const paths = withPaths('airspace-app-', APP_PATHS, { stateDir: true, shippedConfig: true });
   t.after(() => { cap.stop(); paths.restore(); });
   const sot = fakeAirspaceSot({ areas: AREAS });
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null });
   const app = createApp({ env: paths.env, sot, grpcClient, srsClient: new EventEmitter() });
   app.theaterContext.setMission({ theatre: THEATER });
   const ws = fakeWs();

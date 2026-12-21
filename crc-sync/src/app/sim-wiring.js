@@ -99,12 +99,11 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
  * @param {object} d.facilityConfig
  * @param {() => object[]} d.currentRadars
  * @param {{loadTheater: Function}} d.terrainStore
- * @param {{reset: Function, refresh: Function}} d.airportWeather
  * @param {{refresh: () => Promise<void>}} [d.references] app/sot-collections.js's: every mission load reads the SOT's theaters
  *   and airfields again (docs/wip/DES-SSOT-P05.md §5.4); a new answer comes back through noteReference
  * @returns {{noteLoad: Function, noteTheater: Function, noteReference: Function, last: () => object|null}}
  */
-function wireMissionPicture({ references = { refresh: async () => {} }, airfields, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather }) {
+function wireMissionPicture({ references = { refresh: async () => {} }, airfields, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore }) {
   const picture = createMissionPicture({
     airfields,
     // crc-sync's own data reaches the clients with no SOT theater yet (DES-SSOT rule 3); nothing theater-dependent runs.
@@ -121,9 +120,8 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       // The theater's terrain cache (docs/adr/0133): a local file the build command wrote, read here and nowhere else.
       // No file means one log line and no masking; nothing asks DCS or the web for terrain.
       terrainStore.loadTheater(mission.theatre);
-      airportWeather.reset();
-      airportWeather.refresh(mission);
-      // The wind-derived active runway (H22) was the runway-status store's: gone until stage 4 (1A).
+      // The weather at each airport and the runway in use from the wind follow the new airports from the ATIS tick
+      // (app/atis-wiring.js, docs/adr/0189).
     },
   });
   return { ...picture, noteLoad: (missionData) => { picture.noteLoad(missionData); references.refresh(); } };

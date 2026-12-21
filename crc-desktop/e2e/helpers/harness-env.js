@@ -75,7 +75,7 @@ function syncEnv(stateDir, port) {
   return {
     PORT: String(port),
     // The whole state directory is the harness's (ROLES-PLAN-S7 Review Focus 3): every file crc-sync reads from state/
-    // first or writes (facility copies, efsp-carriers.json, apt-config.json, the collab overlay, tuning layers) is the
+    // first or writes (facility copies, efsp-carriers.json, the collab overlay, tuning layers) is the
     // throwaway one, never the developer's crc-sync/state/. The facility directory is inside it; seedState and wipeState
     // fill it from E2E_FACILITY_FIXTURES.
     CRCSYNC_STATE_DIR: stateDir,

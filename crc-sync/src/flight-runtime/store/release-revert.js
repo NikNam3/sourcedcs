@@ -13,6 +13,8 @@
 // refuses is warned once per end and refusal code (createRevertWarnings; mid-review R2 M9), not on every tick: the mark
 // clears when the revert passes or the end leaves REQUIRED.
 
+const { createWorldApplier } = require('../world-inputs.js');
+
 /** @returns {boolean} whether the H190 grace is over at wall time `wallNow` */
 const graceOver = (wallNow, startedWall, signOnGraceMs) => wallNow >= startedWall + signOnGraceMs;
 
@@ -39,50 +41,18 @@ const requiredEnds = (world) => Object.values(world.places)
   .filter(p => p.facts.releaseSwitch?.state === 'REQUIRED').map(p => p.id).sort();
 
 /**
- * Which refused reverts were warned already (see the head).
- * @returns {{ first(end, code): boolean, passed(end): void, keepOnly(ends: string[]): void }} `first` answers true (and
- *          marks it) the first time `end` is refused with `code`
- */
-function createRevertWarnings() {
-  const warned = new Map();
-  return {
-    first(end, code) {
-      if (warned.get(end) === code) return false;
-      warned.set(end, code);
-      return true;
-    },
-    passed: (end) => { warned.delete(end); },
-    keepOnly(ends) {
-      const keep = new Set(ends);
-      for (const end of [...warned.keys()]) if (!keep.has(end)) warned.delete(end);
-    },
-  };
-}
-
-/**
- * The reverts as the store runs them (see the head): every revert input applied, a refusal warned once.
+ * The reverts as the store runs them (see the head): every revert input applied, a refusal warned once while the end
+ * stays REQUIRED (world-inputs.js).
  * @param {{ apply: (input) => { ok, item?, refusal? }, log: { warn } }} d the store's apply
  * @returns {{ run(world, lookupsOf: () => object): object[] }} `run` answers the items of the reverts that passed
  */
 function createReverter({ apply, log }) {
-  const warnings = createRevertWarnings();
+  const applier = createWorldApplier({ apply, log, what: 'release revert' });
   function run(world, lookupsOf) {
     const required = requiredEnds(world);
-    warnings.keepOnly(required);
-    if (required.length === 0) return [];
-    const done = [];
-    for (const input of revertInputs(world, lookupsOf())) {
-      const out = apply(input);
-      if (out.ok) {
-        done.push(out.item);
-        warnings.passed(input.subjectId);
-      } else if (warnings.first(input.subjectId, out.refusal.refusal)) {
-        log.warn('release revert refused', { end: input.subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
-      }
-    }
-    return done;
+    return applier.run(required.length === 0 ? [] : revertInputs(world, lookupsOf()), required);
   }
   return { run };
 }
 
-module.exports = { graceOver, revertInputs, requiredEnds, createRevertWarnings, createReverter };
+module.exports = { graceOver, revertInputs, requiredEnds, createReverter };

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FINGERPRINT_LUA, missionFingerprint } from '../src/sim/fingerprint.ts';
+import { missionFingerprint } from '../src/sim/fingerprint.ts';
+import { LOAD_LUA } from '../src/sim/load-lua.ts';
 import { createMissionTracker, type MissionTracker } from '../src/sim/mission.ts';
 import type { SimMission, StoredMission } from '../src/sim/mission-store.ts';
 
@@ -61,11 +62,17 @@ async function onMission(fp = FP_A) {
   return r;
 }
 
-test('the fingerprint Eval reads the three mission fields', () => {
+test('the load Eval reads the three fingerprint fields and the weather', () => {
   assert.equal(
-    FINGERPRINT_LUA,
-    'return net.lua2json({ sortie = env.mission.sortie, date = env.mission.date, start_time = env.mission.start_time })',
+    LOAD_LUA,
+    'return net.lua2json({ sortie = env.mission.sortie, date = env.mission.date, start_time = env.mission.start_time, ' +
+      'weather = env.mission.weather })',
   );
+});
+
+test('the weather does not change the fingerprint', () => {
+  const fields = { sortie: 'Op Dawn', date: { Day: 21, Month: 6, Year: 2016 }, start_time: 16800 };
+  assert.equal(missionFingerprint('Syria', { ...fields, weather: { qnh: 760 } }), missionFingerprint('Syria', fields));
 });
 
 test('the fingerprint is null without fields, and stable over theater and fields', () => {

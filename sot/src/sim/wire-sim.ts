@@ -1,5 +1,6 @@
 // The sim's composition: buildSim makes the clock, the mission tracker (its commits go through the change pipeline
-// as topic sim.mission, app sot) and the domain; wireSim feeds them from the DCS link.
+// as topic sim.mission, app sot), the weather tracker (sim.weather, sim/weather/) and the domain; wireSim feeds them
+// from the DCS link.
 
 import { randomUUID } from 'node:crypto';
 
@@ -15,14 +16,15 @@ import { missionFingerprint } from './fingerprint.ts';
 import { createMissionStore } from './mission-store.ts';
 import { createMissionTracker, type MissionTracker } from './mission.ts';
 import { createSimDomain } from './sim-domain.ts';
+import { createWeatherTracker, type WeatherTracker } from './weather/weather-tracker.ts';
 
 export const MISSION_TOPIC = 'sim.mission';
 
-export type Sim = { clock: SimClock; tracker: MissionTracker; domain: Domain };
+export type Sim = { clock: SimClock; tracker: MissionTracker; weather: WeatherTracker; domain: Domain };
 
 export type SimDeps = {
   db: Db;
-  hub: Pick<Hub, 'publish'>;
+  hub: Pick<Hub, 'publish' | 'subscribe'>;
   /** The theaters' UTC offsets as they are now (followUtcOffsets). */
   offsets: () => ReadonlyMap<string, number>;
   monoNow?: () => number;
@@ -58,16 +60,18 @@ export function buildSim({
     wallNow,
     newId: randomUUID,
   });
-  return { clock, tracker, domain: createSimDomain({ clock, tracker }) };
+  const weather = createWeatherTracker({ db, hub, missionId: () => tracker.current()?.id ?? null, wallNow });
+  return { clock, tracker, weather, domain: createSimDomain({ clock, tracker, weather }) };
 }
 
 export type WireSimDeps = {
   link: Pick<DcsLink, 'on'>;
   clock: Pick<SimClock, 'forget' | 'sample' | 'setTheater' | 'setLink'>;
   tracker: Pick<MissionTracker, 'noteMissionStart' | 'observeClock' | 'noteLoad'>;
+  weather: Pick<WeatherTracker, 'noteLoad'>;
 };
 
-export function wireSim({ link, clock, tracker }: WireSimDeps): void {
+export function wireSim({ link, clock, tracker, weather }: WireSimDeps): void {
   // The sample belonged to the mission before, and the tracker must not read the old clock against the new one.
   link.on('mission-start', () => {
     clock.forget();
@@ -80,7 +84,11 @@ export function wireSim({ link, clock, tracker }: WireSimDeps): void {
   link.on('load', (theater, fields) => {
     clock.setTheater(theater);
     if (theater === null) return;
-    tracker.noteLoad(theater, missionFingerprint(theater, fields)).catch(logFailure('a mission load'));
+    // The weather belongs to the mission the load is part of, so it is noted once the tracker has noted the load.
+    tracker
+      .noteLoad(theater, missionFingerprint(theater, fields))
+      .then(() => weather.noteLoad(fields?.weather))
+      .catch(logFailure('a mission load'));
   });
   link.on('link', (up) => {
     clock.setLink(up);

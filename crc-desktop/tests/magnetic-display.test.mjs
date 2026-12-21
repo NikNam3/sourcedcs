@@ -38,8 +38,10 @@ test('the Airport panel has no heading-correction or transition-altitude input; 
   const html = read('index.html');
   assert.equal(html.includes('aprt-hdg-correction'), false);
   assert.equal(html.includes('aprt-transition-alt'), false);
-  assert.match(html, /<span id="aprt-theater-ta"/);
-  assert.match(html, /<span id="aprt-theater-var"/);
+  const panel = read('js/panels/airport/index.js');
+  assert.equal(/'input'/.test(panel), false, 'the panel itself has no input');
+  assert.match(panel, /`TA \$\{/);
+  assert.match(panel, /`VAR \$\{/);
 });
 
 test('hdgCorrection is not a setting: not in DEFAULTS, read nowhere, only stripped from an old saved object', () => {
@@ -71,12 +73,12 @@ test('every bearing display goes through magnetic.js — the grid-plus-fudge cha
   assert.match(read('js/panels/track-panel.js'), /magneticText\(heading, t\.lat, t\.lon\)/);
 });
 
-test('typed magnetic runway courses are converted by crc-sync, and the map draws only the answer', () => {
+test('magnetic runway courses are converted by crc-sync, and the map draws only the answer', () => {
   assert.match(read('js/panels/airport-selector.js'), /requestTrueFromMagnetic\(approachRwyCourse, selectedApt\.lat, selectedApt\.lon\)/);
-  assert.match(read('js/panels/aprt-panel.js'), /requestTrueFromMagnetic\(_aprtRwyHeading, apt\.lat, apt\.lon, runwayEnd\)/);
+  assert.match(read('js/panels/airport/centerline.js'), /requestTrueFromMagnetic\(magDeg, apt\.lat, apt\.lon, end\)/);
   const geo = read('js/geojson.js');
   assert.match(geo, /const course {5}= approachRwyCourseTrue;/);
-  assert.match(geo, /const reciprocal {2}= \(_aprtRwyTrueDeg \+ 180\) % 360;/);
+  assert.match(geo, /const reciprocal {2}= \(_airportPanelRwyTrueDeg \+ 180\) % 360;/);
   assert.equal(require('../app/proxy-routes').resolveProxyPath('/api/magnetic/to-true?mag=90', 'GET'), '/api/magnetic/to-true?mag=90');
 });
 
@@ -104,13 +106,11 @@ test('magnetic.js: fixed variation, grid interpolation, unknown → null', () =>
   assert.equal(M.magneticText(95, 30.5, 30.5), '090');
 });
 
-test('wind: tower readout, weather popup and ATIS text show crc-sync\'s MAGNETIC wind, labelled (H76)', () => {
+test('wind: the airport panel and the map popup show crc-sync\'s MAGNETIC wind (H76); an unknown variation is ---, never the true one', () => {
   for (const [file, src] of clientJs()) {
     assert.equal(/\.windFrom\b/.test(src), false, `${file} reads the raw, frame-less windFrom`);
   }
-  const aprt = read('js/panels/aprt-panel.js');
-  assert.match(aprt, /\$\{windDir\}°M @ \$\{wx\.windKt\} kt/, 'tower readout says M');
-  assert.match(aprt, /wx && wx\.windFromMagnetic != null \? String\(wx\.windFromMagnetic\)/, 'ATIS uses magnetic');
-  assert.match(aprt, /'Wind not available\.'/, 'unknown variation: no true value read as magnetic');
-  assert.match(read('js/panels/airport-selector.js'), /\$\{escapeHtml\(windDir\)\}°M @ \$\{escapeHtml\(d\.windKt\)\} kt/);
+  const text = read('js/panels/airport/weather-text.js');
+  assert.match(text, /w\.fromMagnetic === null \? '---' : pad3\(w\.fromMagnetic\)/);
+  assert.match(read('js/panels/airport-selector.js'), /weatherLine\(o\)/, 'the popup uses the panel\'s words');
 });

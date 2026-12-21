@@ -15,12 +15,16 @@
 //  `to` of the one release route from the field's runway owner, Q19) · luawRules(end) · endGeometry(end) ·
 //  glidepathOf(end) (the published glidepath { angleDeg, tchFt }, or null: the APM, S4 Task 16) ·
 //  fieldLayout(field) (its runways with width and ends, and its taxiways: the runway safety logic, S4 Task 12) ·
-//  mayCreate(pos) · mayFile(pos) (DES-STEREO §5) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped as today's modules read them)
+//  mayCreate(pos) · mayFile(pos) (DES-STEREO §5) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped
+//  as today's modules read them) · calmWindEnd(field) (the end named by facility directive, 3-5-1 a, or null) ·
+//  atisObservationMin(field) (the routine observation interval, 60 when the file names none; null: not a field)
 
 const { OPTIONAL_KEPT, REQUIRED_KEPT, planFieldsOf: filePlanFields } = require('./schema-kept.js');
 
 const KEPT_KEYS = Object.freeze(['facility', 'displayOrder', 'positions', 'positionRoles', 'consolidation',
   ...Object.keys(REQUIRED_KEPT), ...OPTIONAL_KEPT]);
+// The ATIS's routine observation when a field names none: hourly, the FAA/USAF practice (DES-V26 §7.3, human).
+const ATIS_OBSERVATION_MIN = 60;
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -114,6 +118,8 @@ function createDirectory(files) {
     endGeometry,
     mayCreate: (pos) => isPosition(pos) && configOf(pos).create.includes(pos),
     mayFile: (pos) => isPosition(pos) && configOf(pos).file.includes(pos),
+    calmWindEnd: (field) => (fieldAt.has(field) && own(fieldEntry(field).field, 'calmWindEnd') ? `${field}/${fieldEntry(field).field.calmWindEnd}` : null),
+    atisObservationMin: (field) => (fieldAt.has(field) ? fieldEntry(field).field.atisObservationMin ?? ATIS_OBSERVATION_MIN : null),
     planFieldsOf: (facilityId) => (byId.has(facilityId) ? filePlanFields(byId.get(facilityId)) : []),
     kept,
   };

@@ -4,8 +4,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const { presentTrack, presentable, labelPart } = require('./surveillance/presentation');
 const { createSurveillance } = require('./surveillance');
 const { duplicateCodes } = require('./surveillance/duplicate-beacon');
-const { createAptConfig } = require('./apt-config');
-const { createAtisFrequencies } = require('./atis-frequencies');
+const { createAtisFrequencies } = require('./atis/frequencies');
 const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
@@ -24,6 +23,9 @@ const MAX_NAME_LEN = 40;
 function parseProtocol(raw) {
   return /^[1-9][0-9]{0,8}$/.test(raw || '') ? Number(raw) : 1;
 }
+
+// The airport-state message's own part without the ATIS wiring (a test's hub): nothing known.
+const NO_AIRPORT_STATE = () => ({ observations: {}, weather: null, atisOff: {} });
 
 const NO_PICTURE = {
   coverageFor: () => ({ radars: [], radarIds: new Set(), signedOnPositions: [], radarBearingPositions: [], datalink: false }),
@@ -61,14 +63,17 @@ class WsHub {
    * @param {(name:string, fn:Function, periodMs:number) => *} [deps.timeTick] times the 500 ms feed tick as `hub-feed` (server-resources.js, docs/adr/0141).
    * @param {{setSuppressed: Function, byId: Function}} [deps.alerts] the alerts (src/alerts/), for a controller's suppress
    *   (docs/adr/0145). Absent: every suppress is refused.
-   * @param {object} [deps.atisFrequencies] atis-frequencies.js: the airports' ATIS frequency records the apt-config message
+   * @param {object} [deps.atisFrequencies] atis/frequencies.js: the airports' ATIS frequency records the airport-state message
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
+   * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
+   *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
    */
-  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
+  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE }) {
     this._alerts = alerts;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
-    this._aptConfig = aptConfig; // per-airport ATIS config, built by the composition root
-    this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the apt-config message
+    this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the airport-state message
+    this._airportState = airportState; // observations, the weather answer, the ATIS off the air (docs/adr/0189)
+    this._airportStateSaid = null; // the last airport-state message sent to everyone, as JSON
     this._wall = wallClock;
     this._signOnGraceMs = signOnGraceMs;
     this._pendingSignOff = pendingSignOffs; // controllerId -> { session, dueAt } (wall time): a closed session still holding its Positions
@@ -92,7 +97,6 @@ class WsHub {
     this._theater     = theater;
     this._grpcStatus  = 'disconnected';
     this._srsStatus   = 'disconnected';
-    this._atisActive  = []; // [{ frequency, ownerId }] — see setAtisActive()
     // trackId -> { fp, rev }: bumped when anything about who the contact is
     // changes (its flight, tag or IFF declaration), so every session relabels
     // it on the next tick without waiting for a sweep. See _refreshLabels().
@@ -317,12 +321,6 @@ class WsHub {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(ack));
   }
 
-  // Live "who's transmitting ATIS on which frequency" list, from
-  // AtisStore.getActive() — called by server.js after every
-  // /api/atis-transmit mutation and on a periodic tick, so every connected
-  // client sees it (not just the next one to collide with it via a 409).
-  setAtisActive(list) { this._atisActive = list; this._broadcast(this._atisMsg()); }
-
   // Message shapes below keep the type names, field names and the connect-time
   // send order of _onConnect, so the renderer's message switch in app.js reads
   // one protocol over the ticket-based /feed WebSocket.
@@ -337,20 +335,26 @@ class WsHub {
     const reason = source === 'WALL' ? (this._clock.reason ?? null) : null;
     return { version: VERSION, type: 'game-time', zuluMs: this._clock.now(), source, reason };
   }
-  _atisMsg()      { return { version: VERSION, type: 'atis', active: this._atisActive }; }
   // What the map is (docs/adr/0085): transition altitude, and the magnetic
   // variation grid every true bearing is shown through. Its own message, not a
   // field of `game-time`: it is a few hundred numbers that change once per
   // mission load or mission day, and `game-time` goes out every 5 s.
   _theaterMsg() { return { version: VERSION, type: 'theater', ...this._theater.wireBody() }; }
-  // The airports' runway, info letter and manual weather (apt-config.js), and their ATIS frequencies from the SOT's records
-  // (atis-frequencies.js: `atis`, and `atisState` OK, OLD or NONE).
-  _aptConfigMsg() { return { version: VERSION, type: 'apt-config', airports: this._aptConfig.getAptConfig(), ...this._atisFrequencies.view() }; }
+  // The airports (docs/adr/0189): each mission airport's observation, the weather answer's reason, each field's reason its
+  // ATIS is off the air (app/atis-wiring.js), and the ATIS frequencies from the SOT's records (atis/frequencies.js:
+  // `atis`, and `atisState` OK, OLD or NONE). The broadcast itself, its letter and text, is the field's atis place fact.
+  _airportStateMsg() { return { version: VERSION, type: 'airport-state', ...this._airportState(), ...this._atisFrequencies.view() }; }
 
-  /** The apt-config message again, to everyone: the composition root calls it when an answer changes the ATIS records. */
-  broadcastAptConfig() { this._broadcast(this._aptConfigMsg()); }
+  /** The airport-state message to everyone, when it says something new (the ATIS tick and the ATIS records call it). */
+  noteAirportState() {
+    const msg = this._airportStateMsg();
+    const json = JSON.stringify(msg);
+    if (json === this._airportStateSaid) return;
+    this._airportStateSaid = json;
+    this._broadcast(msg);
+  }
 
-  /** One aptAtisFrequencySet (atis-frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
+  /** One aptAtisFrequencySet (atis/frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
   async _setAtisFrequency(ws, session, msg) {
     const outcome = await this._atisFrequencies.set(msg, { sub: session.controllerId, name: session.controllerId });
     if (ws.readyState !== WebSocket.OPEN) return;
@@ -582,8 +586,7 @@ class WsHub {
     if (this._weather)     ws.send(JSON.stringify(this._weatherMsg()));
     ws.send(JSON.stringify(this._gameTimeMsg()));
     if (this._theater) ws.send(JSON.stringify(this._theaterMsg()));
-    ws.send(JSON.stringify(this._aptConfigMsg()));
-    ws.send(JSON.stringify(this._atisMsg()));
+    ws.send(JSON.stringify(this._airportStateMsg()));
     // Before the track snapshot, so a client knows what it is about to be
     // given a picture through — and, when that list is empty, why the picture
     // is empty too.
@@ -788,14 +791,7 @@ class WsHub {
       return;
     }
 
-    // Per-airport ATIS config (runway / info letter / manual wx) —
-    // same squadron-wide-config deal, keyed by airport (msg.key) instead of
-    // a single flat object.
-    if (msg.type === 'aptConfigSet') {
-      if (this._aptConfig.setAptConfig(msg.key, msg)) this._broadcast(this._aptConfigMsg());
-      return;
-    }
-    // An airport's ATIS frequency (docs/wip/DES-SSOT-P05-FREQ.md §5.4): aptConfigSet's gate, any connected session.
+    // An airport's ATIS frequency (docs/wip/DES-SSOT-P05-FREQ.md §5.4): any connected session.
     if (msg.type === 'aptAtisFrequencySet') {
       this._setAtisFrequency(ws, session, msg).catch(err => log.error('ATIS frequency set failed', { error: err && err.message }));
       return;

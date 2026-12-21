@@ -18,7 +18,7 @@ NOBODY_HOLDS_CONTROL OFFERED_ACCEPT_FIRST RECEIVER_APPROVAL_NEEDED UNKNOWN_TOKEN
 UNKNOWN_FIX CHOOSE NO_ROUTE REQUEST_CLOSED NOT_ADDRESSEE NOT_PROPOSER LUAW_CONFLICT LUAW_LC_COMBINED LANDING_CONFLICT
 LOW_APPROACH_OVER_LUAW SECOND_LUAW LUAW_NIGHT_INTERSECTION LUAW_NOT_VISIBLE RUNWAY_NOT_OPEN NOT_RELEASED SPEED_INSIDE_5NM SPEED_IN_HOLDING FREQ_CHANGE_RESTRICTED
 OTP_NOT_IFR OTP_CLASS_A SVFR_OUTSIDE_SURFACE_AREA HOLD_NEEDS_EFC RELEASE_NOT_STATED NOT_UNDOABLE UNDO_SUPERSEDED
-EFFECT_LOOP NO_CREATE_GRANT CALLSIGN_IN_USE CODE_IN_USE
+EFFECT_LOOP NO_CREATE_GRANT CALLSIGN_IN_USE CODE_IN_USE OPPOSITE_END_IN_USE
 UNKNOWN_AIRSPACE AIRSPACE_COLD NO_PERMISSION_NEEDED`.split(/\s+/);
 
 const base = () => ({
@@ -63,6 +63,12 @@ test('defineFact refuses a kind without writer or cite', () => {
   assert.doesNotThrow(() => defineFact({ ...base(), writers: { go: [{ by: 'role', role: 'LC' }, { by: 'world' }] } }));
   assert.throws(() => defineFact({ ...base(), writers: { go: { by: 'world' }, gone: { by: 'world' } } }), /x.*gone/);
   assert.throws(() => defineFact({ ...base(), cites: { go: 'local', gone: 'local' } }), /x.*gone/);
+});
+
+test('defineFact: acrossReset is true or false, and only on a place fact (ADR 0189)', () => {
+  assert.doesNotThrow(() => defineFact({ ...base(), placeKinds: ['field'], acrossReset: true }));
+  assert.throws(() => defineFact({ ...base(), placeKinds: ['field'], acrossReset: 'yes' }), /x.*acrossReset/);
+  assert.throws(() => defineFact({ ...base(), acrossReset: true }), /x.*acrossReset.*place/);
 });
 
 test('defineFact checks names, initial and persist', () => {

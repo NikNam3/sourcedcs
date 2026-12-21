@@ -14,7 +14,7 @@ import { getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed } from '
 import {
   CRC_RANGE_M, FADE_DURATION_MS, getLabelHalfW, getLeaderIconGap, getScale, getTextSizePx, HISTORY_MAX, LABEL_EDGE_MARGIN, MIN_SPD_KT_PPL, STALE_MS, TEXT_OFFSET_EM
 } from './scope-constants.js';
-import { _aprtRwyTrueDeg, _aprtSelectedApt, _pulseBright, approachRwyCourse, approachRwyCourseTrue, grpcStatus, lastUpdateMs, selectedApt, selectedRef } from './view-state.js';
+import { _airportPanelRwyTrueDeg, _airportPanelApt, _pulseBright, approachRwyCourse, approachRwyCourseTrue, grpcStatus, lastUpdateMs, selectedApt, selectedRef } from './view-state.js';
 import {
   coverageApproachFor, getActiveRadars, getBullseye, history, labelOffsets, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
@@ -558,11 +558,11 @@ function buildApproachVector() {
 }
 
 // Extended centerline for AP-control: independent of the topbar-driven
-// buildApproachVector() above (different airport-selection state — the APRT
-// panel's _aprtSelectedApt, not the topbar's selectedApt/approachRwyCourse —
+// buildApproachVector() above (different airport-selection state — the airport
+// panel's field, _airportPanelApt, not the topbar's selectedApt/approachRwyCourse —
 // and no real runway geometry exists to unify them on). Only drawn when an
-// AP radar for the APRT panel's airport is enabled and a runway heading has
-// been entered there.
+// AP radar for the airport panel's field is enabled and one of its ends is in
+// use for landing (panels/airport/centerline.js).
 // Distance-tick spacing in nm, coarser at low zoom so ticks don't merge into
 // noise once the centerline's whole length is only a few screen pixels long.
 // majorNm is always a multiple of minorNm, marking the round-number distances
@@ -575,27 +575,26 @@ function _extCenterlineTickPlan(zoom) {
 }
 
 export function buildExtendedCenterline() {
-  if (!_aprtSelectedApt || _aprtRwyTrueDeg == null) return { type: 'FeatureCollection', features: [] };
+  if (!_airportPanelApt || _airportPanelRwyTrueDeg == null) return { type: 'FeatureCollection', features: [] };
   // Only drawn for an airfield whose approach radar we are actually looking
   // through. Asked by airport rather than by radar id, because the id used to
   // be built here as `'app:' + name` and crc-sync's CVN approach radars once
   // shared that prefix (its docs/adr/0042 renamed them `cvapp:`).
-  if (!coverageApproachFor(_aprtSelectedApt.name)) return { type: 'FeatureCollection', features: [] };
+  if (!coverageApproachFor(_airportPanelApt.name)) return { type: 'FeatureCollection', features: [] };
 
-  // True: the runway end's own true heading from the Facility's runway-status
-  // record where one describes the field (crc-sync docs/adr/0139), else the
-  // runway number as magnetic, converted by crc-sync (aprt-panel.js
-  // _updateAprtRwyHeading).
-  const reciprocal  = (_aprtRwyTrueDeg + 180) % 360;
+  // True: the runway end's own true heading from the Facility's file, which
+  // crc-sync answers for an end it knows (docs/adr/0139), else the runway
+  // number as magnetic, converted by crc-sync (panels/airport/centerline.js).
+  const reciprocal  = (_airportPanelRwyTrueDeg + 180) % 360;
 
   const lengthNm = settings.extCenterlineNm || 25;
   const lengthM  = lengthNm * NM_M;
-  const [startLat, startLon] = projectPos(_aprtSelectedApt.lat, _aprtSelectedApt.lon, reciprocal, lengthM);
+  const [startLat, startLon] = projectPos(_airportPanelApt.lat, _airportPanelApt.lon, reciprocal, lengthM);
   const color = settings.lightMode ? 'rgba(40,40,40,0.7)' : 'rgba(255,255,255,0.5)';
 
   const features = [{
     type: 'Feature',
-    geometry: { type: 'LineString', coordinates: [[startLon, startLat], [_aprtSelectedApt.lon, _aprtSelectedApt.lat]] },
+    geometry: { type: 'LineString', coordinates: [[startLon, startLat], [_airportPanelApt.lon, _airportPanelApt.lat]] },
     properties: { color, kind: 'centerline' },
   }];
 
@@ -608,9 +607,9 @@ export function buildExtendedCenterline() {
     const d       = i * minorNm;
     const isMajor = (i * minorNm) % majorNm === 0; // majorNm is always a multiple of minorNm
     const halfWidthM = isMajor ? MAJOR_HALF_WIDTH_M : MINOR_HALF_WIDTH_M;
-    const [tLat, tLon] = projectPos(_aprtSelectedApt.lat, _aprtSelectedApt.lon, reciprocal, d * NM_M);
-    const [aLat, aLon] = projectPos(tLat, tLon, (_aprtRwyTrueDeg + 90) % 360, halfWidthM);
-    const [bLat, bLon] = projectPos(tLat, tLon, (_aprtRwyTrueDeg + 270) % 360, halfWidthM);
+    const [tLat, tLon] = projectPos(_airportPanelApt.lat, _airportPanelApt.lon, reciprocal, d * NM_M);
+    const [aLat, aLon] = projectPos(tLat, tLon, (_airportPanelRwyTrueDeg + 90) % 360, halfWidthM);
+    const [bLat, bLon] = projectPos(tLat, tLon, (_airportPanelRwyTrueDeg + 270) % 360, halfWidthM);
     features.push({
       type: 'Feature',
       geometry: { type: 'LineString', coordinates: [[aLon, aLat], [bLon, bLat]] },
