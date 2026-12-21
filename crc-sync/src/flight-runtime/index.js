@@ -52,6 +52,7 @@ function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log
     jurisdictionAt: (point) => airspaces.jurisdictionAt(point),
     ready: () => !!missionData() && airspaces.state() !== 'NONE',
     isPosition: directory.isPosition,
+    stamp: () => [missionData(), airspaces.version()],
   });
   const fromShip = createShipTest({ navalTypes: navalTypesOf(env, log),
     missionShips: () => trackStore.getAll().filter(t => t.category === SHIP).map(t => t.name).filter(Boolean) });

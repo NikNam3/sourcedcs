@@ -74,3 +74,19 @@ test('not loaded or no areas: unknown; a field the mission does not have: null',
   assert.equal(owner().o.ownerOf('LTAX'), null);
   assert.equal(owner({ mission: null }).o.ownerOf('LTXS'), null);
 });
+
+test('an answer is kept until the stamp (mission, areas) moves; unknown is never kept', () => {
+  let stamp = ['m1', 'v1'];
+  let ready = false;
+  let asks = 0;
+  const o = createFieldOwner({ fieldAt: (icao) => missionFieldAt(MISSION, icao), jurisdictionAt: (p) => { asks++; return jurisdictionAt(p); },
+    ready: () => ready, isPosition: () => true, stamp: () => stamp });
+  assert.equal(o.ownerOf('LTXS'), 'unknown');
+  ready = true;
+  assert.deepStrictEqual(o.ownerOf('LTXS'), { positionId: 'AP' });
+  o.ownerOf('LTXS');
+  assert.equal(asks, 1, 'kept');
+  stamp = ['m1', 'v2'];
+  o.ownerOf('LTXS');
+  assert.equal(asks, 2, 'the areas moved');
+});

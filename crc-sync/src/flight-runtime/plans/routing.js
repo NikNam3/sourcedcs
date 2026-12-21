@@ -1,3 +1,5 @@
+'use strict';
+
 // Where a filed plan goes (ADR 0175 §1, ADR 0191 §1; questions.md Q21; V26-PLAN-PICKUPS §4.1, §11 Q1, Q5), over the
 // facility directory (src/facility/directory.js). Each step's answer stands; never a first match.
 //   1. explicit  a Facility's `planFields` (directory.planFieldsOf: the file's list, else every towered field of the
