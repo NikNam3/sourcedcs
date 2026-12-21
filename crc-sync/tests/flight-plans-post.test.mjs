@@ -226,15 +226,73 @@ test('a mission reset posts a plan in its window again, unless its status is sti
   assert.deepStrictEqual(live(store).map(f => f.callsign), ['VIPER11'], 'plan 18 waits on its `active`: it is not posted again');
 });
 
-test('routing: the one CD working the field, OPS beside it or not; a pickup has no target (Q21; ADR 0175 §1)', () => {
+test('routing: the one CD working the field, OPS beside it or not; the catch-all\'s pickup goes to its one CTR (Q21; ADR 0175 §1, 0191 §1)', () => {
   const r = createPlanRouting(directoryOf(['incirlik', 'center', 'konya']));
   assert.deepStrictEqual(r.routeField('LTAG'), { facilityId: 'INCIRLIK', positionId: 'CD', pickup: false, leadMin: 45, purgeMin: 120 });
   assert.deepStrictEqual(r.routeField('LTAZ'), { facilityId: 'KONYA', positionId: 'KONYA_CD', pickup: false, leadMin: 45, purgeMin: 120 });
-  assert.deepStrictEqual(r.routeField('OLKA'), { facilityId: 'CENTER', positionId: null, pickup: true, leadMin: 45, purgeMin: 120 });
+  assert.deepStrictEqual(r.routeField('OLKA'), { facilityId: 'CENTER', positionId: 'CTR', pickup: true, leadMin: 45, purgeMin: 120 });
   assert.equal(r.routeField('*'), null);
   const incirlik = JSON.parse(fs.readFileSync(new URL('./fixtures/facility-s2/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
   incirlik.fields.LTAG.positions = incirlik.fields.LTAG.positions.filter(p => p !== 'OPS');
   incirlik.planPurgeMin = 90;
   const noOps = createPlanRouting(createDirectory([{ config: incirlik }]));
   assert.deepStrictEqual(noOps.routeField('LTAG'), { facilityId: 'INCIRLIK', positionId: 'CD', pickup: false, leadMin: 45, purgeMin: 90 });
+});
+
+// --- pickups (V26-PLAN-PICKUPS §4.1, §11 Q1, Q5; ADR 0191 §1, §6) ---------------------------------------------------
+
+const config = (name) => JSON.parse(fs.readFileSync(new URL(`./fixtures/facility-s2/efsp-facility-${name}.json`, import.meta.url), 'utf8'));
+const shipped = (name) => JSON.parse(fs.readFileSync(new URL(`../config/efsp-facility-${name}.json`, import.meta.url), 'utf8'));
+/** Incirlik naming a satellite (explicit), the fixture Center with "*", and the shipped Damascus. */
+const pickupDirectory = () => {
+  const incirlik = config('incirlik');
+  incirlik.planFields = ['LTAG', 'LTXS'];
+  return createDirectory([{ config: incirlik }, { config: config('center') }, { config: shipped('damascus') }]);
+};
+/** A field owner answering from a table (field-owner.js's shape). */
+const ownerTable = (table) => ({ ownerOf: (icao) => (Object.hasOwn(table, icao) ? table[icao] : null) });
+
+test('routing step 1: a satellite a file names explicitly is a pickup to its one AP; its own field stays CD\'s', () => {
+  const r = createPlanRouting(pickupDirectory(), { fieldOwner: ownerTable({ LTXS: { positionId: 'DAM' } }) });
+  assert.deepStrictEqual(r.routeField('LTXS'), { facilityId: 'INCIRLIK', positionId: 'AP', pickup: true, leadMin: 45, purgeMin: 120 },
+    'the explicit entry wins over the airspace owner (AIM 5-2-3)');
+  assert.equal(r.routeField('LTAG').positionId, 'CD');
+});
+
+test('routing step 2: a field no file names goes to the owner of the airspace over it (Q1, "as the FAA")', () => {
+  const r = createPlanRouting(pickupDirectory(), { fieldOwner: ownerTable({ OSAP: { positionId: 'DAM' }, LTAD: { positionId: 'AP' } }) });
+  assert.deepStrictEqual(r.routeField('OSAP'), { facilityId: 'DAMASCUS', positionId: 'DAM', pickup: true, leadMin: 45, purgeMin: 120 });
+  assert.deepStrictEqual(r.routeField('LTAD'), { facilityId: 'INCIRLIK', positionId: 'AP', pickup: true, leadMin: 45, purgeMin: 120 });
+});
+
+test('routing: while the owner is unknown, no route (wait), never the catch-all', () => {
+  const r = createPlanRouting(pickupDirectory(), { fieldOwner: { ownerOf: () => 'unknown' } });
+  assert.equal(r.routeField('OSAP'), null);
+  assert.equal(r.routeField('ZZZZ'), null);
+  assert.equal(r.routeField('LTXS').positionId, 'AP', 'an explicit field needs no owner');
+});
+
+test('routing step 3: ZZZZ, a typo, nobody\'s airspace and several owners go to the catch-all\'s one CTR; several is logged once', () => {
+  const logs = [];
+  const r = createPlanRouting(pickupDirectory(), { fieldOwner: ownerTable({ LTBB: { several: ['CTR', 'DAM'] } }),
+    log: { warn: (m, d) => logs.push([m, d]) } });
+  const ctr = { facilityId: 'CENTER', positionId: 'CTR', pickup: true, leadMin: 45, purgeMin: 120 };
+  for (const f of ['ZZZZ', 'LTQQ', 'LTBB']) assert.deepStrictEqual(r.routeField(f), ctr, f);
+  r.routeField('LTBB');
+  assert.deepStrictEqual(logs, [['plan field under several owners: the catch-all receives it', { field: 'LTBB', owners: ['CTR', 'DAM'] }]]);
+});
+
+test('routing: the shipped files send a ZZZZ plan to Ankara\'s CTR and a Syrian field to DAM', () => {
+  const names = ['incirlik', 'ankara', 'damascus', 'nicosia'];
+  const r = createPlanRouting(createDirectory(names.map(n => ({ config: shipped(n) }))), { fieldOwner: ownerTable({ OSDI: { positionId: 'DAM' } }) });
+  assert.deepStrictEqual([r.routeField('ZZZZ').facilityId, r.routeField('ZZZZ').positionId], ['ANKARA', 'CTR']);
+  assert.deepStrictEqual([r.routeField('OSDI').facilityId, r.routeField('OSDI').positionId], ['DAMASCUS', 'DAM']);
+});
+
+test('a plan from a ship routes nowhere (Q5: FACSFAC, deferred); routePlan otherwise routes its field', () => {
+  const r = createPlanRouting(pickupDirectory(), { fromShip: (p) => p.otherInfo.includes('DEP/CVN72') });
+  assert.equal(r.routePlan(plan({ depAerodrome: 'ZZZZ', otherInfo: 'DEP/CVN72 DOF/261208' })), null);
+  assert.equal(r.fromShip(plan({ depAerodrome: 'ZZZZ', otherInfo: 'DEP/CVN72 DOF/261208' })), true);
+  assert.equal(r.routePlan(plan({ depAerodrome: 'ZZZZ' })).positionId, 'CTR', 'ZZZZ with no ship: the catch-all');
+  assert.equal(r.routePlan(plan()).positionId, 'CD');
 });

@@ -10,6 +10,8 @@
 //  - ADR 0175 §1 / DES-V26 §3.1: a plan field received by one file, one "*" catch-all whenever any file receives a field
 //  - Q21: every towered field a file receives plans for has one posting target, the one CD working it, so posting
 //    never chooses at run time (H303)
+//  - ADR 0191 §1: a file that receives a field it does not tower (or "*") has one pickup target, its one AP, else (no
+//    AP) its one CTR, so a pickup never chooses at run time either (the Q21 rule for CD, applied to the pickup)
 
 const { ROLES } = require('../efsp/authority/roles.js');
 const { CATCH_ALL, planFieldsOf } = require('./schema-kept.js');
@@ -66,6 +68,21 @@ function postingTargets(loaded) {
   return null;
 }
 
+function pickupTargets(loaded) {
+  for (const { file, config } of loaded) {
+    const pickup = planFieldsOf(config).find(f => f === CATCH_ALL || config.fields[f]?.towered !== true);
+    if (pickup === undefined) continue;
+    const withRole = (role) => config.positions.filter(p => config.positionRoles[p] === role);
+    const aps = withRole(ROLES.AP);
+    const ctrs = withRole(ROLES.CTR);
+    if (aps.length === 1 || (aps.length === 0 && ctrs.length === 1)) continue;
+    const name = pickup === CATCH_ALL ? '"*"' : pickup;
+    const has = aps.length ? `${aps.length} ${ROLES.AP} (${aps.join(', ')})` : `no ${ROLES.AP} and ${ctrs.length} ${ROLES.CTR}${ctrs.length ? ` (${ctrs.join(', ')})` : ''}`;
+    return refuse([file], `${file} planFields ${name}: a pickup posts to the one ${ROLES.AP}, else the one ${ROLES.CTR}; it has ${has} (ADR 0191)`);
+  }
+  return null;
+}
+
 /**
  * @param {Array<{file: string, config: object}>} loaded  every discovered file's path and its valid config
  * @returns {{files: string[], reason: string}|null} null when the set is fine, else the files and the reason
@@ -78,7 +95,8 @@ function checkAcross(loaded) {
     || frequencyOwners(loaded)
     || outsideNames(loaded)
     || planFieldsAcross(loaded)
-    || postingTargets(loaded);
+    || postingTargets(loaded)
+    || pickupTargets(loaded);
 }
 
 function frequencyOwners(loaded) {
