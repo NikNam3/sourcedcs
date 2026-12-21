@@ -427,3 +427,24 @@ alerts a departure not off by its void time; 10-3-1 makes overdue a controller a
 12. Q4's answer (recommended: adoption on the first IFR clearance or `IFR`, rows 11 and 36, one item).
 13. Re-route "moved" = the route's target is neither the holder nor the Center covering it.
 14. Q5's answer (recommended: ship plans post as pickups at the catch-all).
+
+## 11. The human's answers (2026-12-21)
+
+- **Q1: "as the FAA"**: option 1. The facility with jurisdiction over the airspace the departure enters gives the
+  clearance; FAA adaptation assigns each uncontrolled airport to that facility/sector. Build §4.1 step 2. The 1,000 ft
+  step search above Class G stays marked `local` in the ADR. Checked 2026-12-21: AIM 5-2-3 (IFR clearances off
+  uncontrolled airports): the Chart Supplement names, per airport, the facility that gives the clearance; a file's
+  `planFields` stays the explicit per-field entry (step 1), the airspace owner the default (step 2).
+- **Q2: "always exactly as the FAA; change the ruling if necessary"**: option 1. No overdue alarm, no mark; H193's
+  "1b keeps the overdue alarm" is replaced (10-3-1 is a controller action, no FAA automation raises it).
+- **Q3: "if FAA-accurate, do it as the FAA"**: option 1. A controller enters the departure for a flight off an
+  uncontrolled field that the radar has not picked up (the actual departure time on the strip, JO 7110.65 2-3; ERAM's
+  departure message). Checked 2026-12-21: JO 7110.65 2-3 strip fields 14 and 18 ("actual departure time", "departure
+  time (actual or assumed)") and 4-3-10 (forwarding departure times; departure messages between automated
+  facilities). Cite these in the ADR.
+- **Q4: A** (adopt the filed plan on the first IFR clearance or `IFR`).
+- **Q5: deferred, FACSFAC's work**: a plan from a ship posts nowhere in v2.6.0 (one log line); it returns with the
+  carrier machine. Not the catch-all.
+- **§9's hand checks, done 2026-12-21:** the AIM paragraph is **5-2-7** (Departure Restrictions, Clearance Void Times,
+  Hold for Release, and Release Times); 5-2-6 is the abbreviated clearance. faa.gov answers `curl` with a browser
+  User-Agent (`-A "Mozilla/5.0 ..."`); read the current 4-3-4 lettering there before citing sub-letters.
