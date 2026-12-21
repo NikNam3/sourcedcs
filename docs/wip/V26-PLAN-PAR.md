@@ -491,3 +491,17 @@ crc-desktop: `app/public/index.html`, `app/public/js/dock.js`, `app/public/js/ma
 Docs: `docs/efsp-usage-guide.md`, `docs/efsp-briefing.md`, `STATE-MODEL-S4-HANDOFF.md`.
 Every change in them is an added entry beside the weather branch's (a key in a list, a registry line, a constructor
 parameter, a ticker), so the merges are additive. Effect row 36 assumes the weather branch adds no row.
+
+## 11. The human's answers (2026-12-21)
+
+- **Q1: neither A, B nor C.** PAR gets the landing clearance from the tower **by LOA and landline; no software flow**
+  (no request, no grant, no effect row for it). PAR records the result: its `LD/TG/LA 05` writes `surface` directly
+  (writer rule `radarFinal`, no row 36), and the runway checks run as for LC's own entry. The UI holds no LOA rule.
+- **Q2: A** (the PAR scope's own cursors and readout; no alert).
+- **Q3: A** (every return in the PAR volume, grey and unlabelled).
+- **Q4: A** (the values reset to the file's defaults at a mission load).
+- **Q5: A** (LTAG 3.00°).
+- **Q6: "as the FAA research says"**: the runway owner is a party of a flight CLEARED_TO_LAND or LANDED on its runway
+  (3-10-5 g NOTE). With Q1 there is no request, so LC first sees a PAR arrival when PAR records the clearance; before
+  that it learns of it by landline. Check the FAA text once more while building; if it requires more for the tower
+  (e.g. an arrival strip earlier), stop and report rather than build it.
