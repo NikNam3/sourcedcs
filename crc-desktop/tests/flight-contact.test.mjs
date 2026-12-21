@@ -41,7 +41,7 @@ test('the block shows the assigned altitude, heading and code of the record, and
 test('a contact without a strip this session sees has no facts; its block stays limited', async () => {
   const p = await scope(['LC']);
   p.picture.tracks.set('7', contact('7'));
-  assert.deepEqual(p.facts.contactFacts(null), { assigned: null, assignedCode: null, remarks: '', highlight: null });
+  assert.deepEqual(p.facts.contactFacts(null), { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '' });
   assert.equal(p.atc.atcDisplay('7', contact('7')).view.kind, 'LDB');
 });
 

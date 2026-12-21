@@ -31,7 +31,9 @@
 const { DEFAULT_OWN_COALITION } = require('./iff');
 const { validateTransponderConfig } = require('./sensor-config');
 
-const EMERGENCIES = { '7500': 'HIJACK', '7600': 'RADIO', '7700': 'GENERAL' };
+// The special codes STARS alerts on in line 0 (TC-17-61): 7500 HJ, 7600 RF, 7700 EM, 7400 LL (lost link), 7777 MI
+// (military intercept). efsp/us-special-codes.js lists them for the code allocator.
+const EMERGENCIES = { '7500': 'HIJACK', '7600': 'RADIO', '7700': 'GENERAL', '7400': 'LOST_LINK', '7777': 'INTERCEPT' };
 
 /**
  * A squawk as the 4-digit octal string the EFSP uses, or null.

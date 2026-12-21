@@ -71,6 +71,7 @@
    "atcRelation"
   ],
   "atc-scope.js": [
+   "ATC_ALERT_FLASH_MS",
    "ATC_DIM_GRAY",
    "ATC_PALETTES",
    "ATC_SENDER_BLINK_MS",
@@ -336,6 +337,7 @@
   ],
   "panels/efsp/alerts-state.js": [
    "_resetAlertsState",
+   "alertFlashMs",
    "alertsForTrack",
    "alertsOfKind",
    "applyEfspAlerts",
@@ -368,6 +370,7 @@
   "panels/efsp/efsp-messages.js": [],
   "panels/efsp/efsp-state.js": [
    "_resetEfspStateForTest",
+   "alertFlashMs",
    "alertsForTrack",
    "alertsOfKind",
    "applyEfspAlerts",
@@ -616,6 +619,7 @@
    "marksOf",
    "requestButton",
    "runwayChip",
+   "scopeMarkOf",
    "sentHere",
    "triggerText"
   ],

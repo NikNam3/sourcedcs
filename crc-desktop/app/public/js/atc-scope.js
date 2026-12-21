@@ -2,7 +2,7 @@
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, projectPos } from './geo.js';
 import { atcBlockLines, atcEmergencyTag } from './track-label.js';
-import { getEfspPositionLetter, conflictAlertsForTrack } from './panels/efsp/efsp-state.js';
+import { getEfspPositionLetter, alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
 import { aroundOf, contactFacts } from './panels/flight/contact-facts.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
 import { grantRequest } from './panels/flight/strip-actions.js';
@@ -43,8 +43,7 @@ import { settings } from './settings.js';
 //        DOT/FAA/TC-08/15 Table 1), no halo. This is the cited palette.
 // [SOURCE-DEFINED] (docs/adr/0088, H41/H71) — the MAP palette is our softened
 // variant of the BLACK one, chosen for the dark map; it is not a STARS value.
-// `caution` (amber, both palettes) is ours too: the airspace-entry alert's tag
-// (crc-sync docs/adr/0119); no TCW value exists for it.
+// `caution` (amber, both palettes) is ours too, kept for the strip's probe mark's family; no TCW value exists for it.
 export const ATC_PALETTES = {
   MAP: {
     name: 'MAP', own: '#E6E6E6', other: '#3CE63C', pointout: '#FFFF00', alert: '#FF3C3C', sa: '#FFFF00', caution: '#E0A83C',
@@ -66,9 +65,16 @@ export const ATC_SENDER_BLINK_MS = 5000;   // an accepted handoff / point-out bl
 export const ATC_TIMESHARE_MS = 2000;      // ground speed and type alternate this often (approximation)
 const ATC_COAST_SWEEPS = 2;         // a correlated track coasts after missing this many ATC sweeps
 const ATC_COAST_FALLBACK_MS = 6000; // when no ATC radar says how often it sweeps
+export const ATC_ALERT_FLASH_MS = 5000; // until crc-sync's efsp-alerts says its display.flashSec
+
+// The line-0 text of each alert kind (TC-17-61), the display map: which alert stands is crc-sync's. CA/MCI are one tag;
+// the runway safety logic (RUNWAY) is the tower's box and octagons, not line 0.
+const LINE0_TAG = { CA: 'CA', MCI: 'MCI', LA: 'LA', ARV: 'RWY' };
+const LINE0_ORDER = ['LA', 'ARV'];
 
 // ── Local UI state (per scope, never synced) ──────────────────────────────
-const _atcAcked = new Set();    // 'CA:<conflictId>', 'AS:<airspace alert id>', 'EM:<trackId>:<tag>', 'UN:<point-out id>'
+const _atcAcked = new Set();    // 'AL:<alert id>', 'EM:<trackId>:<tag>', 'UN:<point-out id>'
+const _atcFirstSeen = new Map(); // the same keys -> when this scope first drew the item (its flash runs from then)
 const _atcSeen = new Map();     // point-out id -> { state, from, changedAt } — its states as this scope saw them
 const _atcStage = new Map();    // 'HO:<flightId>' / 'PO:<point-out id>' -> click-down stage
 const _atcExpanded = new Set(); // trackIds whose PDB this controller opened into an FDB
@@ -101,11 +107,9 @@ function _answeredAt(pointOut, now) {
  * @param {object} env
  * @param {object} env.palette    ATC_PALETTES entry
  * @param {number} env.now        local ms, for blink windows
- * @param {string[]} env.conflicts  the CA/MCI conflict ids this track is in
- * @param {string[]} [env.conflictTags]  their tags, 'CA' or 'MCI' (crc-sync's docs/adr/0118); default CA
- * @param {string[]} [env.conflictsSuppressed]  those of `conflicts` this controller suppressed (crc-sync's docs/adr/0145)
- * @param {string[]} [env.airspace]  the airspace-entry alert ids naming this track (crc-sync's docs/adr/0119)
- * @param {{tag:string,color:string}|null} env.conform  docs/adr/0058's tag, if any
+ * @param {{id:string, kind:string, suppressed?:boolean}[]} [env.alerts]  crc-sync's alerts naming this track (efsp-alerts)
+ * @param {string} [env.flightMark]  'EM' or 'MF' from the flight's emergency fact (strip-marks.js scopeMarkOf), or ''
+ * @param {number} [env.flashMs]  how long a new line-0 item flashes (crc-sync alerting.json display.flashSec)
  * @param {boolean} env.coast
  */
 export function atcView(t, rel, env) {
@@ -113,26 +117,31 @@ export function atcView(t, rel, env) {
   const now = env.now;
   const id = String(t.id);
   const hasSsr = (t.sources || []).includes('SSR');
-  const conflicts = env.conflicts || [];
-  // crc-sync's docs/adr/0145: a suppressed alert stops flashing and forcing the block; a grey, steady tag stays.
-  const suppressed = new Set(env.conflictsSuppressed || []);
-  const tags = env.conflictTags || [];
-  const activeIdx = conflicts.map((c, i) => i).filter(i => !suppressed.has(conflicts[i]));
-  const active = activeIdx.map(i => conflicts[i]);
-  const tagOf = (idx) => idx.length && idx.every(i => tags[i] === 'MCI') ? 'MCI' : 'CA';
+  const flashMs = env.flashMs ?? ATC_ALERT_FLASH_MS;
+  // TC-17-61: a new item flashes "for a limited amount of time, before turning steady", or until acknowledged.
+  const flashing = (key) => {
+    if (!_atcFirstSeen.has(key)) _atcFirstSeen.set(key, now);
+    return !_atcAcked.has(key) && now - _atcFirstSeen.get(key) < flashMs;
+  };
+  // crc-sync's docs/adr/0145: a suppressed alert is not drawn at that Position (5-14-6 c.1 "suppress the display").
+  const alerts = (env.alerts || []).filter(a => !a.suppressed && LINE0_TAG[a.kind]);
 
   const line0 = [];
-  const em = atcEmergencyTag(t);
-  if (em) line0.push({ text: em, color: P.alert, blink: !_atcAcked.has(`EM:${id}:${em}`) });
-  // crc-sync's docs/adr/0118: an MCI is shown like a CA, named MCI; a CA wins when the track is in both.
-  if (active.length) line0.push({ text: tagOf(activeIdx), color: P.alert, blink: active.some(c => !_atcAcked.has(`CA:${c}`)) });
-  else if (conflicts.length) line0.push({ text: tagOf(conflicts.map((c, i) => i)), color: ATC_DIM_GRAY, blink: false });
-  // crc-sync's docs/adr/0119: inside an active airspace it may not be in. Amber, blinking until acknowledged by a click.
-  const airspace = env.airspace || [];
-  if (airspace.length) line0.push({ text: 'SAA', color: P.caution, blink: airspace.some(a => !_atcAcked.has(`AS:${a}`)) });
+  const em = atcEmergencyTag(t) || (env.flightMark === 'EM' ? 'EM' : '');
+  if (em) line0.push({ text: em, color: P.alert, blink: flashing(`EM:${id}:${em}`) });
+  // crc-sync's docs/adr/0118: CA and MCI are one tag, CA when the track is in both.
+  const conflicts = alerts.filter(a => a.kind === 'CA' || a.kind === 'MCI');
+  if (conflicts.length) {
+    const tag = conflicts.some(a => a.kind === 'CA') ? 'CA' : 'MCI';
+    line0.push({ text: tag, color: P.alert, blink: conflicts.map(a => flashing(`AL:${a.id}`)).some(Boolean) });
+  }
+  for (const kind of LINE0_ORDER) {
+    const of = alerts.filter(a => a.kind === kind);
+    if (of.length) line0.push({ text: LINE0_TAG[kind], color: P.alert, blink: of.map(a => flashing(`AL:${a.id}`)).some(Boolean) });
+  }
+  if (env.flightMark === 'MF') line0.push({ text: 'MF', color: P.sa, blink: flashing(`EM:${id}:MF`) });
   if (t.iffOverride === 'hostile') line0.push({ text: 'SA', color: P.sa, blink: false }); // H47: steady
-  if (env.conform && env.conform.tag) line0.push({ text: env.conform.tag, color: env.conform.color, blink: false });
-  const forced = !!em || active.length > 0 || airspace.length > 0;
+  const forced = !!em || alerts.length > 0 || env.flightMark === 'MF';
 
   let kind; let color = P.other; let blinkBlock = false;
   const l1Suffix = [];
@@ -262,14 +271,12 @@ export function atcDisplay(id, t, now = Date.now()) {
     if (speedMs > 0) [lat, lon] = projectPos(t.lat, t.lon, heading, speedMs * (sinceReturn / 1000));
   }
 
-  const conflictList = conflictAlertsForTrack(id);
-  const conflicts = conflictList.map(c => c.id);
-  const conflictTags = conflictList.map(c => c.kind);
-  const conflictsSuppressed = conflictList.filter(c => c.suppressed).map(c => c.id);
-  const view = atcView(t, rel, { palette, now, conflicts, conflictTags, conflictsSuppressed, coast });
+  const alerts = alertsForTrack(id).map(a => ({ id: a.id, kind: a.kind, suppressed: isAlertSuppressed(a) }));
+  const facts = contactFacts(record);
+  const view = atcView(t, rel, { palette, now, alerts, flightMark: facts.flightMark, flashMs: alertFlashMs(), coast });
 
   const speedKt = kinematics(hist).speedKt;
-  const lines = atcBlockLines(t, view, { speedKt, ...contactFacts(record), typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  const lines = atcBlockLines(t, view, { speedKt, ...facts, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };
 }
 
@@ -283,24 +290,25 @@ export function atcDisplay(id, t, now = Date.now()) {
 export function atcTargetClick(id, now = Date.now()) {
   const t = tracks.get(String(id));
   if (!t) return 'NONE';
-  return atcApplyClick(t, _flightOf(id, now).rel, now, {
+  const { record, rel } = _flightOf(id, now);
+  return atcApplyClick(t, rel, now, {
     accept: (request) => grantRequest(request.to, request),
-    conflicts: conflictAlertsForTrack(id).filter(c => !c.suppressed).map(c => c.id),
+    alerts: alertsForTrack(id).filter(a => !isAlertSuppressed(a)).map(a => a.id),
+    flightMark: contactFacts(record).flightMark,
   });
 }
 
 /** atcTargetClick's decision, with the effects passed in (testable). */
-export function atcApplyClick(t, rel, now, { conflicts = [], airspace = [], accept = () => {} } = {}) {
+export function atcApplyClick(t, rel, now, { alerts = [], flightMark = '', accept = () => {} } = {}) {
   const id = String(t.id);
   if (rel.handoffIn) { accept(rel.handoffIn); return 'ACCEPT_HANDOFF'; }
   if (rel.poIn && rel.poIn.state === 'PROPOSED') { accept(rel.poIn.request); return 'ACCEPT_POINT_OUT'; }
 
-  const em = atcEmergencyTag(t);
-  if (em && !_atcAcked.has(`EM:${id}:${em}`)) { _atcAcked.add(`EM:${id}:${em}`); return 'ACK_EMERGENCY'; }
-  const unacked = conflicts.filter(c => !_atcAcked.has(`CA:${c}`));
-  if (unacked.length) { for (const c of unacked) _atcAcked.add(`CA:${c}`); return 'ACK_CONFLICT'; }
-  const unackedAirspace = airspace.filter(a => !_atcAcked.has(`AS:${a}`));
-  if (unackedAirspace.length) { for (const a of unackedAirspace) _atcAcked.add(`AS:${a}`); return 'ACK_AIRSPACE'; }
+  // vNAS / STARS: a click on the track acknowledges every red and yellow item of it at once (the tone, the flash).
+  const em = atcEmergencyTag(t) || (flightMark === 'EM' ? 'EM' : '');
+  const keys = [...(em ? [`EM:${id}:${em}`] : []), ...alerts.map(a => `AL:${a}`), ...(flightMark === 'MF' ? [`EM:${id}:MF`] : [])];
+  const unacked = keys.filter(k => !_atcAcked.has(k));
+  if (unacked.length) { for (const k of unacked) _atcAcked.add(k); return 'ACK_ALERT'; }
   if (rel.poOut?.state === 'REFUSED' && _answeredAt(rel.poOut, now) != null && !_atcAcked.has(`UN:${rel.poOut.id}`)) {
     _atcAcked.add(`UN:${rel.poOut.id}`); return 'ACK_UNABLE';
   }
@@ -322,7 +330,7 @@ export function atcApplyClick(t, rel, now, { conflicts = [], airspace = [], acce
 }
 
 export function _resetAtcScopeForTest() {
-  _atcAcked.clear(); _atcSeen.clear(); _atcStage.clear(); _atcExpanded.clear(); _atcOwnerSeen.clear();
+  _atcAcked.clear(); _atcFirstSeen.clear(); _atcSeen.clear(); _atcStage.clear(); _atcExpanded.clear(); _atcOwnerSeen.clear();
 }
 
 // ── The redraw clock and the background ───────────────────────────────────

@@ -5,11 +5,16 @@
 // alert stands is the server's; this only keeps the last list and reads it by kind or by track.
 
 let efspAlerts = [];
+let flashMs = null; // crc-sync's alerting.json display.flashSec, as the frame says it
 
 /** Applies an efsp-alerts message: the complete current list. */
 export function applyEfspAlerts(msg) {
   efspAlerts = (msg && Array.isArray(msg.alerts)) ? msg.alerts : [];
+  if (msg && Number.isFinite(msg.flashSec)) flashMs = msg.flashSec * 1000;
 }
+
+/** How long a new line-0 item flashes, in ms, or undefined before the server said (the scope's own default). */
+export function alertFlashMs() { return flashMs ?? undefined; }
 
 /** Every current alert of the given kinds. */
 export function alertsOfKind(...kinds) { return efspAlerts.filter(a => kinds.includes(a.kind)); }
@@ -57,4 +62,5 @@ export function isAlertSuppressed(a) {
 
 export function _resetAlertsState() {
   efspAlerts = [];
+  flashMs = null;
 }

@@ -35,7 +35,7 @@ const askPo = (from, to, state = 'OPEN') => ({ id: 'r2', subjectId: 'f1', relati
 const po = (from, to, state = 'APPROVED') => ({ id: 'rel1', kind: 'pointOut', state, parties: [{ role: 'flight', flightId: 'f1' }, { role: 'transferring', positionId: from }, { role: 'receiver', positionId: to }] });
 /** The relation as the scope sees it at `now`: with the memory of whose it was. */
 const seen = (record, acting, around, now = 1000) => A.atcNoteOwnership(atcRelation(record, around, acting, letterOf), now);
-const env = (over = {}) => ({ palette: P, now: 1000, conflicts: [], conform: null, coast: false, ...over });
+const env = (over = {}) => ({ palette: P, now: 1000, alerts: [], coast: false, ...over });
 const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
 
 test.beforeEach(() => A._resetAtcScopeForTest());
@@ -201,33 +201,38 @@ test('H47: a declared hostile gets a steady yellow SA; a primary-only one gets a
   assert.deepEqual(A.atcView(bandit, seen(null, APP), env()).line0, [], 'hostile only (H71 default)');
 });
 
-test('line 0 stacks by severity: EM, CA, SA, then the conformance tag; EM and CA force an FDB and blink until clicked', () => {
+test('line 0 the STARS way: EM, the alerts (CA, MCI, LA, RWY) red, MF yellow, SA steady; red and yellow force an FDB', () => {
+  A._resetAtcScopeForTest();
   const t = contact({ ssr: { code: '7700', ident: false, emergency: 'GENERAL' }, iffOverride: 'hostile' });
   const rel = seen(held('CTR'), APP);
-  const conform = { tag: 'HDG072', color: '#E0A83C' }; // a tag as stage 4's conformance would pass it (ruling 1A)
-  let v = A.atcView(t, rel, env({ conflicts: ['c1'], conform }));
-  assert.deepEqual(v.line0.map(x => [x.text, x.blink]), [['EM', true], ['CA', true], ['SA', false], ['HDG072', false]]);
+  const alerts = [{ id: 'c1', kind: 'CA' }, { id: 'l1', kind: 'LA' }, { id: 'a1', kind: 'ARV' }];
+  const v = A.atcView(t, rel, env({ alerts, flightMark: 'MF' }));
+  assert.deepEqual(v.line0.map(x => [x.text, x.color]), [['EM', P.alert], ['CA', P.alert], ['LA', P.alert], ['RWY', P.alert], ['MF', P.sa], ['SA', P.sa]]);
   assert.deepEqual([v.kind, v.color], ['FDB', P.other], 'forced, but still someone else\'s');
-  assert.equal(A.atcApplyClick(t, rel, 1, { conflicts: ['c1'] }), 'ACK_EMERGENCY');
-  assert.equal(A.atcApplyClick(t, rel, 2, { conflicts: ['c1'] }), 'ACK_CONFLICT');
-  v = A.atcView(t, rel, env({ conflicts: ['c1'], conform }));
-  assert.deepEqual(v.line0.map(x => x.blink), [false, false, false, false]);
+  assert.equal(A.atcView(contact(), rel, env({ flightMark: 'MF' })).kind, 'FDB', 'MF alone forces it too');
+  assert.equal(A.atcView(contact(), rel, env({ flightMark: 'EM' })).line0[0].text, 'EM', 'the flight\'s emergency fact without the code');
+  assert.deepEqual(A.atcView(contact({ ssr: { code: '7400', emergency: 'LOST_LINK' } }), rel, env()).line0.map(x => x.text), ['LL']);
 });
 
-test('the airspace-entry alert (crc-sync ADR 0119): amber SAA after CA, forces an FDB, blinks until clicked, again on a new entry', () => {
-  const t = contact();
+test('line 0 flashes for the display time from when this scope first saw it, or until acknowledged, then steady', () => {
+  A._resetAtcScopeForTest();
   const rel = seen(held('CTR'), APP);
-  let v = A.atcView(t, rel, env({ conflicts: ['c1'], airspace: ['F:f1:R-1@1000'] }));
-  assert.deepEqual(v.line0.map(x => [x.text, x.color, x.blink]), [['CA', P.alert, true], ['SAA', P.caution, true]]);
-  assert.equal(v.kind, 'FDB');
-  assert.equal(A.atcApplyClick(t, rel, 1, { airspace: ['F:f1:R-1@1000'] }), 'ACK_AIRSPACE');
-  v = A.atcView(t, rel, env({ airspace: ['F:f1:R-1@1000'] }));
-  assert.deepEqual(v.line0.map(x => [x.text, x.blink]), [['SAA', false]], 'acknowledged: steady, still shown');
-  v = A.atcView(t, rel, env({ airspace: ['F:f1:R-1@9000'] }));
-  assert.equal(v.line0[0].blink, true, 'a new entry blinks again');
-  const ldb = A.atcView(contact(), seen(null, APP), env({ airspace: ['T:7:MOA-1@1'] }));
-  assert.deepEqual(ldb.line0.map(x => x.text), ['SAA'], 'an untracked contact shows it on its limited block');
-  assert.ok(A.ATC_PALETTES.BLACK.caution);
+  const at = (now) => A.atcView(contact(), rel, env({ now, flashMs: 5000, alerts: [{ id: 'c1', kind: 'CA' }] })).line0[0].blink;
+  assert.equal(at(1000), true, 'first seen at 1000');
+  assert.equal(at(5999), true);
+  assert.equal(at(6000), false, 'steady after the display time');
+  A._resetAtcScopeForTest();
+  assert.equal(at(1000), true);
+  assert.equal(A.atcApplyClick(contact(), rel, 1001, { alerts: ['c1'] }), 'ACK_ALERT');
+  assert.equal(at(1002), false, 'acknowledged: steady at once');
+});
+
+test('a suppressed alert is not drawn at all; no SAA, no conformance tag', () => {
+  A._resetAtcScopeForTest();
+  const rel = seen(held('CTR'), APP);
+  const v = A.atcView(contact(), rel, env({ alerts: [{ id: 'c1', kind: 'CA', suppressed: true }], airspace: ['x'], conform: { tag: 'HDG072', color: '#E0A83C' } }));
+  assert.deepEqual(v.line0, []);
+  assert.equal(v.kind, 'PDB', 'nothing forces the block');
 });
 
 test('a click on someone else\'s PDB opens it into an FDB, and another closes it', () => {

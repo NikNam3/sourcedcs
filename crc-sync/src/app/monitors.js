@@ -62,6 +62,7 @@ function buildMonitors({ efsp, airspaces, flight, flightStore, missionClock, tra
   function broadcastEfspAlerts() {
     hubLink.get().broadcastEfspAlerts({
       alerts: alerts.getAll(),
+      flashSec: alertingConfig.display.flashSec, // TC-17-61: how long a new line-0 alert flashes
       // Not sent: which sessions an alert is for (docs/adr/0147, 0118), asked per session by the hub.
       alertFor: (alert, positions) => alerts.deliverableTo(alert, positions),
       // docs/adr/0145: how it is shown to the session, `suppressedAt` its own Positions where a controller suppressed it.

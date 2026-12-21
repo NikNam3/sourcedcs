@@ -5,7 +5,7 @@ import { setFacilityTopology } from './facility-topology.js';
 import { applyFrequencyDelta, getFrequencyRows, positionFrequenciesOf, replaceFrequencyRows } from './frequency-state.js';
 
 // The stores split out of this file (DESK-SPLIT) keep their public names here, so importers read them from one place.
-export { applyEfspAlerts, alertsOfKind, alertsForTrack, getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed, conflictTag, conflictName } from './alerts-state.js';
+export { applyEfspAlerts, alertFlashMs, alertsOfKind, alertsForTrack, getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed, conflictTag, conflictName } from './alerts-state.js';
 
 // What the EFSP socket's snapshot leaves the client: the Positions and who holds them, the Facility directory, the scope letters,
 // who sees the airport surface, who "I" am, and the station frequencies. The flights are panels/flight/flight-store.js's, the

@@ -36,11 +36,15 @@ test('a player squawks what SRS says; no SRS client, or switched off, is no tran
     Maverick: { squawk: 4521, squawkStatus: 1 },
     Goose: { squawk: 4522, squawkStatus: 0 },
     Iceman: { squawk: 7700, squawkStatus: 2 },
+    Rooster: { squawk: 7400, squawkStatus: 1 },
+    Phoenix: { squawk: 7777, squawkStatus: 1 },
   }) });
   assert.deepEqual(t.transponderOf(air(1, { player: 'Maverick' })), { code: '4521', ident: false, emergency: null });
   assert.equal(t.transponderOf(air(2, { player: 'Goose' })), null, 'switched off');
   assert.equal(t.transponderOf(air(3, { player: 'Viper' })), null, 'no SRS client at all');
   assert.deepEqual(t.transponderOf(air(4, { player: 'Iceman' })), { code: '7700', ident: true, emergency: 'GENERAL' });
+  assert.equal(t.transponderOf(air(5, { player: 'Rooster' })).emergency, 'LOST_LINK', '7400 (TC-17-61 LL)');
+  assert.equal(t.transponderOf(air(6, { player: 'Phoenix' })).emergency, 'INTERCEPT', '7777 (TC-17-61 MI)');
 });
 
 test('own and neutral AI squawk a stable synthetic code; hostile AI does not squawk', () => {

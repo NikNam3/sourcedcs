@@ -8,6 +8,7 @@ import { facilityOfPosition } from '../efsp/facility-topology.js';
 import { routeText } from './fact-text.js';
 import { flightHats, flightRecord, itemsOf, openRequestsFor, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 import { selectedStrip } from './selection.js';
+import { scopeMarkOf } from './strip-marks.js';
 
 const feet = (hundreds) => (hundreds === null ? null : hundreds * 100);
 
@@ -35,9 +36,10 @@ export function hatOf(record) {
 
 /** @param {object|null} record the contact's flight, or null */
 export function contactFacts(record) {
-  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null };
+  if (!record) return { assigned: null, assignedCode: null, remarks: '', highlight: null, flightMark: '' };
   const marks = viewMarksAt(facilityOfPosition(hatOf(record)), record.id);
-  return { assigned: assignedOf(record.facts), assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null };
+  return { assigned: assignedOf(record.facts), assignedCode: record.beacon, remarks: marks?.remarks ?? '', highlight: marks?.colour ?? null,
+    flightMark: scopeMarkOf(record.facts) };
 }
 
 /** The flight's last point-out request when it was refused, or null: a refused request is only in the history. */

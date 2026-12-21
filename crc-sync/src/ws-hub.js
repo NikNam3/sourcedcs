@@ -230,7 +230,7 @@ class WsHub {
     const alerts = session && session.coverage && session.coverage.conflictAlert
       ? (a.alerts || []).filter(x => (x.tracks || []).every(id => seen.has(String(id))) && forSession(x)).map(asForSession)
       : [];
-    const msg = { version: VERSION, type: 'efsp-alerts', alerts };
+    const msg = { version: VERSION, type: 'efsp-alerts', alerts, ...(Number.isFinite(a.flashSec) ? { flashSec: a.flashSec } : {}) };
     return this._efspFilter(session, msg) || msg;
   }
 

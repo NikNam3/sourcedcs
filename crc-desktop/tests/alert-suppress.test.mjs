@@ -27,7 +27,7 @@ test('suppressed: only when every Position of this controller it is shown at sup
   assert.equal(isAlertSuppressed(null), false);
 });
 
-test('ATC block: a suppressed CA is grey and steady and no longer forces the full block', () => {
+test('ATC block: a suppressed CA is not drawn and no longer forces the full block; another live one still flashes', () => {
   A._resetAtcScopeForTest();
   const t = {
     id: '7', domain: 'AIR', onGround: false, scheme: 'ATC', sources: ['PRIMARY', 'SSR'],
@@ -37,18 +37,13 @@ test('ATC block: a suppressed CA is grey and steady and no longer forces the ful
   };
   const other = { id: 'f1', facts: { control: { state: 'HELD', values: { holder: 'P9', receiving: null } } } };
   const rel = atcRelation(other, {}, new Set(['P1']), () => null); // someone else's track: a PDB unless forced
-  const env = (over) => ({ palette: A.ATC_PALETTES.MAP, now: 1000, conflicts: ['7|9'], conform: null, coast: false, ...over });
-  const live = A.atcView(t, rel, env({}));
-  const liveCa = live.line0.find(s => s.text === 'CA');
-  assert.ok(liveCa && liveCa.blink, 'a live CA flashes');
-  const off = A.atcView(t, rel, env({ conflictsSuppressed: ['7|9'] }));
-  const offCa = off.line0.find(s => s.text === 'CA');
-  assert.ok(offCa, 'suppressed is not hidden: the CA stays');
-  assert.equal(offCa.blink, false);
-  assert.notEqual(offCa.color, liveCa.color, 'grey, not the alert colour');
+  const env = (alerts) => ({ palette: A.ATC_PALETTES.MAP, now: 1000, alerts, coast: false });
+  const live = A.atcView(t, rel, env([{ id: '7|9', kind: 'CA' }]));
+  assert.ok(live.line0.find(s => s.text === 'CA').blink, 'a live CA flashes');
   assert.equal(live.kind, 'FDB', 'a live CA forces the full block');
-  assert.equal(off.kind, 'PDB', 'a suppressed alert does not force the full block');
-  // A second, live alert on the same track still flashes.
-  const mixed = A.atcView(t, rel, env({ conflicts: ['7|9', '7|8'], conflictsSuppressed: ['7|9'] }));
+  const off = A.atcView(t, rel, env([{ id: '7|9', kind: 'CA', suppressed: true }]));
+  assert.deepEqual(off.line0, [], '5-14-6 c.1: suppress the display');
+  assert.equal(off.kind, 'PDB');
+  const mixed = A.atcView(t, rel, env([{ id: '7|9', kind: 'CA', suppressed: true }, { id: '7|8', kind: 'CA' }]));
   assert.ok(mixed.line0.find(s => s.text === 'CA').blink);
 });

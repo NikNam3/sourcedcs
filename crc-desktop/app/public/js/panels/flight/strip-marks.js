@@ -15,6 +15,12 @@ const EMERGENCY = {
   URGENCY: mark('PAN', 'bad', 'urgency'),
   DISTRESS: mark('MAYDAY', 'bad', 'distress'),
 };
+// The flight's emergency fact as the STARS line-0 text (TC-17-61): EM red for distress and urgency, MF yellow.
+const SCOPE_MARK = { DISTRESS: 'EM', URGENCY: 'EM', MINIMUM_FUEL: 'MF' };
+
+/** 'EM', 'MF' or '' for a flight's facts (atc-scope.js's line 0). */
+export function scopeMarkOf(facts) { return SCOPE_MARK[facts?.emergency?.state] ?? ''; }
+
 const RADAR = {
   CONTACT_LOST: mark('RADAR LOST', 'attn', 'radar contact lost'),
   TERMINATED: quiet('X RC', 'radar service terminated'),

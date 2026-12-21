@@ -188,3 +188,8 @@ test('an Alt+wheel preview of an at-or-below / at-or-above limit keeps its sign 
   assert.equal(L.assignedPreviewText({ altFt: 25000, altBlock: null, altPrefix: '>', altPreview: true }), '>250?');
   assert.equal(L.assignedPreviewText({ altFt: 9000, altBlock: null, altPreview: true }), 'A090?');
 });
+
+test('ATC emergency tags: EM, RF, HJ, and LL for 7400, MI for 7777 (TC-17-61)', () => {
+  const t = (emergency) => ({ ssr: { code: '1234', emergency } });
+  assert.deepEqual(['GENERAL', 'RADIO', 'HIJACK', 'LOST_LINK', 'INTERCEPT'].map(e => L.atcEmergencyTag(t(e))), ['EM', 'RF', 'HJ', 'LL', 'MI']);
+});

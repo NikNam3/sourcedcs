@@ -20,7 +20,7 @@ import { aircraftTypes } from './picture.js';
 import { settings } from './settings.js';
 import { isAltitudeLimit, limitFt, limitTrend } from './altitude-limit.js';
 
-const EMERGENCY_TAG = { HIJACK: 'HIJ', RADIO: 'RDF', GENERAL: 'EMR' };
+const EMERGENCY_TAG = { HIJACK: 'HIJ', RADIO: 'RDF', GENERAL: 'EMR', LOST_LINK: 'LLK', INTERCEPT: 'INT' };
 
 function _settings() {
   return settings || {};
@@ -31,7 +31,7 @@ export function emergencyColor(kind) {
   const s = _settings();
   if (kind === 'HIJACK')  return s.colEmergHijack || '#cc6600';
   if (kind === 'RADIO')   return s.colEmergRadio  || '#b8a000';
-  if (kind === 'GENERAL') return s.colEmergGen    || '#cc2222';
+  if (kind === 'GENERAL' || kind === 'LOST_LINK' || kind === 'INTERCEPT') return s.colEmergGen || '#cc2222';
   return '';
 }
 
@@ -220,10 +220,10 @@ export function tagEditable(t) {
 //     digits (a STARS `*` means pilot-reported);
 //   - ground speed is in tens of knots (`28`, not `G280`), time-shared with
 //     the aircraft type;
-//   - emergencies are two letters (`EM`/`RF`/`HJ`);
+//   - emergencies are two letters (`EM`/`RF`/`HJ`/`LL`/`MI`, TC-17-61);
 //   - an assigned altitude carries a trend arrow toward it: `A060↓ H250`.
 
-export const ATC_EMERGENCY_TAG = { HIJACK: 'HJ', RADIO: 'RF', GENERAL: 'EM' };
+export const ATC_EMERGENCY_TAG = { HIJACK: 'HJ', RADIO: 'RF', GENERAL: 'EM', LOST_LINK: 'LL', INTERCEPT: 'MI' };
 
 /** The ATC scheme's emergency text for a contact, or '' (two letters, red on line 0). */
 export function atcEmergencyTag(t) {
