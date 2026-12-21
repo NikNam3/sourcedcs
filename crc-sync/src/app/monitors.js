@@ -11,6 +11,7 @@
 const { createAlerts } = require('../alerts');
 const { mciShownAtFor, classDInhibitFor } = require('../alerts/conflict-roles');
 const { createInhibits } = require('../alerts/inhibits');
+const { createRunwayKind } = require('../alerts/runway-kind');
 const { ATC_CLASSES } = require('../efsp/position-coverage');
 const { loadAlertingConfig } = require('../alerting-config');
 
@@ -18,6 +19,7 @@ const { loadAlertingConfig } = require('../alerting-config');
  * @param {object} deps
  * @param {object} deps.efsp the kept stores (src/efsp/index.js): `facility`
  * @param {object} deps.airspaces the one airspace reader (src/airspace/areas.js)
+ * @param {object} deps.directory the facility directory (src/facility/directory.js): the runway safety logic's fields
  * @param {object} deps.flight the flight runtime's `adapters` (src/flight-runtime/index.js)
  * @param {{world: () => object}} deps.flightStore the flight runtime's store, whose relations inhibit pairs
  * @param {object} deps.missionClock
@@ -29,7 +31,7 @@ const { loadAlertingConfig } = require('../alerting-config');
  * @param {{beacon?:Function, callsign?:Function}} [deps.trackSeams]
  * @param {{elevationAt:Function}|null} [deps.terrainStore] the ground under an MCI intruder (docs/adr/0118); null: sea level
  */
-function buildMonitors({ efsp, airspaces, flight, flightStore, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
+function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
   const { transponders, identity } = surveillance;
   const facility = efsp.facility;
   const alertingConfig = loadAlertingConfig();
@@ -37,12 +39,21 @@ function buildMonitors({ efsp, airspaces, flight, flightStore, missionClock, tra
   const isAtcPosition = (positionId) => ATC_CLASSES.has(facility.getPositionClass(positionId));
   // docs/adr/0118 (H134 LT-RQ16 a, H136 VQ7 a, VQ8 a): CA between tracked (bound) contacts, MCI between a tracked one and
   // an untracked one that reports altitude, nothing between two untracked (src/alerts/).
+  const inhibits = createInhibits(flightStore);
+  // ASDE-X's runway safety logic (alerts/runway-kind.js): shown to each towered field's LC.
+  const runway = createRunwayKind({
+    directory, convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon), world: () => flightStore.world(),
+    missionData: () => hubLink.get().getMissionData(), formationMemberTracks: inhibits.formationMemberTracks,
+    callsignFor: (track) => (track ? (trackSeams.callsign || ((t) => identity.labelFor(t.id)))(track) : null),
+    config: alertingConfig.runwaySafety, clock: missionClock,
+  });
   const alerts = createAlerts({
     trackStore,
+    kinds: [runway],
     config: alertingConfig.conflictAlert,
     trackedFlights: () => flight.identity.trackedFlights(),
     // Formation members and MARSA participants are never compared (alerts/inhibits.js, from the relations; H207).
-    ...createInhibits(flightStore),
+    ...inhibits,
     // A transponder that replies is Mode C here (surveillance/transponder.js); a test's seam answers with a code.
     reportsAltitude: trackSeams.beacon ? ((track) => trackSeams.beacon(track) != null) : ((track) => !!transponders.transponderOf(track)),
     mciShownAt: mciShownAtFor({ facility, isAtcPosition, terrainStore }),
@@ -70,7 +81,7 @@ function buildMonitors({ efsp, airspaces, flight, flightStore, missionClock, tra
     });
   }
 
-  return { alerts, broadcastEfspAlerts };
+  return { alerts, runway, broadcastEfspAlerts };
 }
 
 module.exports = { buildMonitors };

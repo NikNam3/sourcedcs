@@ -7,7 +7,9 @@
 // A kind is `{ find(tracks, now) -> [{ alert, flights, shownAt? }] }`: `alert` is what goes on the wire, `{ id, kind,
 // tracks, flights, audible, ...the kind's own fields }` (`id` unique across kinds, `tracks` the track ids it is about:
 // a session is sent it only while it sees every one), `flights` the flight ids whose track control is shown it,
-// `shownAt(p)` the kind's own narrowing. The hub adds `shownAt` and `suppressedAt` per session (presentFor).
+// `shownAt(p)` the kind's own narrowing, `positions` the Positions a kind names (audience.js). The hub adds `shownAt` and
+// `suppressedAt` per session (presentFor). `deps.kinds` adds kinds beside CA/MCI (the runway safety logic, ...); a kind
+// with `forget(liveIds)` is told which tracks are still in the picture.
 
 const { findConflicts } = require('./conflict');
 const { conflictRoles } = require('./conflict-roles');
@@ -48,7 +50,7 @@ function conflictKind(deps) {
  * @param {{now: () => number}} [deps.clock] the mission clock, stamping a suppression (docs/adr/0079)
  */
 function createAlerts(deps) {
-  const kinds = [conflictKind(deps)];
+  const kinds = [conflictKind(deps), ...(deps.kinds || [])];
   const audience = createAudience({ isAtcPosition: deps.isAtcPosition, trackControlOf: deps.trackControlOf });
   const suppression = createSuppression({ clock: deps.clock });
   let alerts = [];
@@ -57,10 +59,12 @@ function createAlerts(deps) {
   /** @returns {boolean} whether anything changed (any alert present counts: its countdown moves) */
   function tick(now = Date.now()) {
     const tracks = deps.trackStore.getAll();
+    const live = new Set(tracks.map(t => String(t.id)));
+    for (const k of kinds) if (k.forget) k.forget(live);
     const found = kinds.flatMap(k => k.find(tracks, now));
     const changed = found.length > 0 || alerts.length > 0;
     alerts = found.map(f => f.alert);
-    meta = new Map(found.map(f => [f.alert.id, { flights: f.flights, shownAt: f.shownAt }]));
+    meta = new Map(found.map(f => [f.alert.id, { flights: f.flights, positions: f.positions, shownAt: f.shownAt }]));
     suppression.prune(new Set(alerts.map(a => a.id)));
     return changed;
   }
