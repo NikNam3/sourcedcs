@@ -1,13 +1,11 @@
 {
-  "_comment": "The alerts crc-sync raises, the FAA's systems' own (docs/wip/STATE-MODEL-PLAN-S4-ALERTS.md), one section per kind. Every value is [SOURCE-DEFINED] unless its line says otherwise: in the FAA's systems these are site adaptation, so they are ours. conflictAlert (CA, MCI; docs/adr/0058, 0118; P/CG CONFLICT ALERT, MODE C INTRUDER ALERT; JO 7110.65BB 5-14-6): lateralNm/verticalFt/lookAheadSec/stepSec the straight-line prediction, minGroundSpeedKt/minTrackAgeSec the tracks not alerted on; formationLateralNm/formationVerticalFt how close an unbound target must be to a formation flight to count as a member (ours; P/CG FORMATION FLIGHT gives 1 mile and 100 ft for a standard formation). Read once at start-up; a copy in state/alerting.json overrides it key by key, and an unknown key (an older build's section such as conformance, airspaceEntry, tofiRegime or handoff) stops start-up.",
+  "_comment": "The alerts crc-sync raises, the FAA's systems' own (docs/wip/STATE-MODEL-PLAN-S4-ALERTS.md), one section per kind. Every value is [SOURCE-DEFINED] unless its line says otherwise: in the FAA's systems these are site adaptation, so they are ours. conflictAlert (CA, MCI; docs/adr/0058, 0118; P/CG CONFLICT ALERT, MODE C INTRUDER ALERT; JO 7110.65BB 5-14-6): lateralNm/verticalFt/lookAheadSec/stepSec the straight-line prediction, minGroundSpeedKt/minTrackAgeSec the tracks not alerted on. Formation members and MARSA participants are never compared (src/alerts/inhibits.js, from the relations, H207). Read once at start-up; a copy in state/alerting.json overrides it key by key, and an unknown key (an older build's section such as conformance, airspaceEntry, tofiRegime or handoff) stops start-up.",
   "conflictAlert": {
     "lateralNm": 3,
     "verticalFt": 1000,
     "lookAheadSec": 120,
     "stepSec": 2,
     "minGroundSpeedKt": 50,
-    "minTrackAgeSec": 10,
-    "formationLateralNm": 1,
-    "formationVerticalFt": 1000
+    "minTrackAgeSec": 10
   }
 }

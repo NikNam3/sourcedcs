@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 
 // docs/adr/0058 — short-term conflict alert.
 const { findConflicts } = await import('../src/alerts/conflict.js');
-const { formationMembers } = await import('../src/alerts/conflict-roles.js');
 const { createAlerts } = await import('../src/alerts/index.js');
 const { loadAlertingConfig } = await import('../src/alerting-config.js');
 const DEFAULTS = loadAlertingConfig();
@@ -64,7 +63,7 @@ test('a MARSA pair is suppressed; the monitor reports a change while conflicts e
   const marsa = createAlerts({
     trackStore: store, config: cfg,
     trackedFlights: () => new Map([['1', 'fA'], ['2', 'fB']]),
-    activeMarsaFor: () => ({ marsaId: 'm1', participants: ['fA', 'fB'] }),
+    inhibitedPair: () => true, // a RECORDED MARSA (alerts-inhibits.test.mjs reads it from the relation)
   });
   assert.equal(marsa.tick(NOW), false);
   assert.deepEqual(marsa.getAll(), []);
@@ -84,7 +83,7 @@ function monitorFor(tracks, tracked, extra = {}) {
   return createAlerts({
     trackStore: { getAll: () => tracks }, config: cfg,
     trackedFlights: () => new Map(Object.entries(tracked)),
-    activeMarsaFor: () => null, flightSizeOf: () => 1, reportsAltitude: () => true, ...extra,
+    reportsAltitude: () => true, ...extra,
   });
 }
 
@@ -127,51 +126,6 @@ test('an MCI is delivered only to a session holding a Position that shows it; a 
   assert.equal(ca.deliverableTo(ca.getAll()[0], []), false, 'ADR 0147: a session holding no Position is shown nothing');
 });
 
-test('T16: an uncorrelated wingman beside its formation lead raises no MCI against it; a third aircraft still alerts against both', () => {
-  const lead = track(1, { lat: 37, lon: 35, course: 0 });
-  const wing = track(2, { lat: 37, lon: 35 + 0.5 / 48, course: 0, alt: 3000 + 200 / 3.28084 }); // ~0.5 NM abeam, 200 ft up
-  const other = track(3, { lat: 37 + 10 * NM_LAT, lon: 35, course: 180, alt: 3000 });
-  // Converging slightly so the pair alone would conflict too.
-  const formation = monitorFor([lead, wing], { 1: 'fA' }, { flightSizeOf: () => 2 });
-  formation.tick(NOW);
-  assert.deepEqual(formation.getAll(), [], 'the member is one of the formation');
-  const single = monitorFor([lead, wing], { 1: 'fA' }, { flightSizeOf: () => 1 });
-  single.tick(NOW);
-  assert.equal(single.getAll().length, 1, 'a single aircraft has no members: the same target is an MCI');
-  assert.equal(single.getAll()[0].kind, 'MCI');
-
-  const withOther = monitorFor([lead, wing, other], { 1: 'fA', 3: 'fC' }, { flightSizeOf: (id) => (id === 'fA' ? 2 : 1) });
-  withOther.tick(NOW);
-  const ids = withOther.getAll().map(c => `${c.id}:${c.kind}`).sort();
-  assert.deepEqual(ids, ['1|3:CA', '2|3:CA'], 'measured from each member; the member is tracked as part of its formation');
-});
-
-test('a formation claims at most size - 1 members, the nearest ones', () => {
-  const lead = track(1, { lat: 37, lon: 35 });
-  const near = track(2, { lat: 37, lon: 35 + 0.2 / 48 });
-  const far = track(3, { lat: 37, lon: 35 + 0.8 / 48 });
-  const tooHigh = track(4, { lat: 37, lon: 35 + 0.1 / 48, alt: 3000 + 3000 / 3.28084 });
-  const leads = new Map([[lead, { flightId: 'fA', group: 'F:fA', size: 2 }]]);
-  const members = formationMembers([lead, near, far, tooHigh], leads, cfg);
-  assert.deepEqual([...members.keys()].map(t => t.id), [2]);
-});
-
-test('MARSA groups a receiver formation with the tanker: no MCI between the tanker and the receiver lead\'s wingman', () => {
-  const tanker = track(1, { lat: 37, lon: 35, course: 0 });
-  const receiver = track(2, { lat: 37 - 0.5 * NM_LAT, lon: 35, course: 0, groundSpeed: 420 * KT });
-  const wing = track(3, { lat: 37 - 0.5 * NM_LAT, lon: 35 + 0.3 / 48, course: 0, groundSpeed: 420 * KT });
-  const relation = { marsaId: 'm1', participants: ['fT', 'fR'] };
-  const m = monitorFor([tanker, receiver, wing], { 1: 'fT', 2: 'fR' }, {
-    flightSizeOf: (id) => (id === 'fR' ? 2 : 1),
-    activeMarsaFor: (id) => (relation.participants.includes(id) ? relation : null),
-  });
-  m.tick(NOW);
-  assert.deepEqual(m.getAll(), []);
-  const ended = monitorFor([tanker, receiver, wing], { 1: 'fT', 2: 'fR' }, { flightSizeOf: (id) => (id === 'fR' ? 2 : 1) });
-  ended.tick(NOW);
-  assert.ok(ended.getAll().length >= 1, 'once MARSA ends the tanker alerts against the receivers again');
-});
-
 test("a track correlated to a Strip is named by the Strip's callsign", () => {
   const tracks = [track(1, { lat: 37, course: 0, callsign: 'Enfield 1-1' }), track(2, { lat: 37 + 10 * NM_LAT, course: 180 })];
   const monitor = createAlerts({
@@ -212,20 +166,6 @@ test('the hub sends an MCI only to a session whose Positions show it, and never 
   assert.equal(ap.alertFor, undefined);
   const lc = WsHub.prototype._efspAlertsMsg.call(self, session('LC'));
   assert.deepEqual(lc.alerts.map(c => c.kind), ['CA']);
-});
-
-test('docs/adr/0156: two carrier flights raise no conflict alert; a carrier flight against any other still does', () => {
-  const carrier = new Set(['fA', 'fB']);
-  const both = monitorFor(headOn(), { 1: 'fA', 2: 'fB' }, { isCarrierFlight: (id) => carrier.has(id) });
-  both.tick(NOW);
-  assert.deepEqual(both.getAll(), []);
-  const one = monitorFor(headOn(), { 1: 'fA', 2: 'fC' }, { isCarrierFlight: (id) => carrier.has(id) });
-  one.tick(NOW);
-  assert.equal(one.getAll().length, 1);
-  assert.equal(one.getAll()[0].kind, 'CA');
-  const intruder = monitorFor(headOn(), { 1: 'fA' }, { isCarrierFlight: (id) => carrier.has(id) });
-  intruder.tick(NOW);
-  assert.equal(intruder.getAll()[0].kind, 'MCI', 'an uncorrelated intruder into the stack still alerts');
 });
 
 // ── A VFR aircraft not on flight following (live test 2026-11-14): its Strip carries no beacon code ──

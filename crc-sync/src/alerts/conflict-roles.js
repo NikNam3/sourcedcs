@@ -5,79 +5,33 @@
 //
 // TRACKED: a track bound to a flight that alerts as tracked (P/CG: a "known IFR or VFR aircraft"). A VFR flight whose
 // clearance has no beacon code is not on flight following (live test 2026-11-14): it squawks 1200, gets no radar
-// service, and alerts as UNTRACKED even when bound. Its group is its flight (`F:<id>`), a MARSA relation's (`M:<id>`) or
-// the carrier's (`CV`, docs/adr/0156): two tracks of one group never alert against each other (inhibits.js, Task 4).
-//
-// FORMATION MEMBERS (docs/adr/0118, ours): an unbound target within `formationLateralNm` and `formationVerticalFt` of a
-// tracked flight with `flightSize > 1` is taken as one of its members (the nearest, at most `flightSize - 1`). H207
-// removes this recognition in favour of the `formation` relation (Task 4).
+// service, and alerts as UNTRACKED even when bound. MEMBER: a joined formation member's track (inhibits.js), tracked as
+// part of its lead's flight. Which tracked pairs are never compared is inhibits.js's `inhibitedPair`.
 //
 // MCI (JO 7210.3EE para 12-6-12 b/d, 8-2-5 b): shown at an ATC Position only where its Facility does not inhibit it and
 // the intruder is above the Facility's base altitude (`mciFloorFt`); never for an intruder inside Class D (STARS adapts
 // CA/MCI inhibit areas over an airport's surface area: the tower's Class D is that area here).
 
-const { toLocal, TRACKED, MEMBER, UNTRACKED, AIRBORNE_CATEGORIES, M_PER_NM, FT_PER_M } = require('./conflict');
+const { TRACKED, MEMBER, UNTRACKED, FT_PER_M } = require('./conflict');
 const { indicatedAltFt } = require('../altimetry');
 
 /**
- * The formation members among the untracked tracks: each tracked flight with `size > 1` claims the nearest untracked
- * airborne tracks within reach of its own track, at most `size - 1`; a track two leads could claim goes to the nearer.
- * @param {object[]} tracks every airborne track
- * @param {Map<object, {flightId:string, group:string, size:number}>} leads the tracked ones
- * @returns {Map<object, {flightId:string, group:string, lead:object}>}
- */
-function formationMembers(tracks, leads, cfg) {
-  const lateralM = (cfg.formationLateralNm ?? 1) * M_PER_NM;
-  const verticalM = (cfg.formationVerticalFt ?? 1000) / FT_PER_M;
-  const candidates = [];
-  for (const [lead, info] of leads) {
-    if (!(info.size > 1)) continue;
-    for (const t of tracks) {
-      if (t === lead || leads.has(t) || !AIRBORNE_CATEGORIES.has(t.category)) continue;
-      if (!Number.isFinite(t.alt) || !Number.isFinite(lead.alt) || Math.abs(t.alt - lead.alt) > verticalM) continue;
-      const d = toLocal(t, lead);
-      const dist = Math.hypot(d.x, d.y);
-      if (dist <= lateralM) candidates.push({ track: t, lead, dist });
-    }
-  }
-  candidates.sort((x, y) => x.dist - y.dist);
-  const members = new Map();
-  const claimed = new Map();
-  for (const { track, lead, dist } of candidates) {
-    if (members.has(track)) continue;
-    const info = leads.get(lead);
-    const n = claimed.get(lead) || 0;
-    if (n >= info.size - 1) continue;
-    claimed.set(lead, n + 1);
-    members.set(track, { flightId: info.flightId, group: info.group, lead, dist });
-  }
-  return members;
-}
-
-/**
  * The role of every track this tick, or null when no `trackedFlights` is injected (the geometry alone, for tests).
- * @returns {Map<object, {role:string, group:string|null, flightId?:string}>|null}
+ * @returns {Map<object, {role:string, flightId:string|null}>|null}
  */
-function conflictRoles(tracks, deps, cfg) {
-  const { trackedFlights, activeMarsaFor, flightSizeOf, isCarrierFlight, alertsAsTracked } = deps;
+function conflictRoles(tracks, deps) {
+  const { trackedFlights, formationMemberTracks, alertsAsTracked } = deps;
   if (!trackedFlights) return null;
   const flights = trackedFlights();
-  const leads = new Map();
-  for (const t of tracks) {
-    const flightId = flights.get(String(t.id));
-    if (!flightId) continue;
-    if (alertsAsTracked && !alertsAsTracked(flightId)) continue;
-    const relation = activeMarsaFor ? activeMarsaFor(flightId) : null;
-    const group = isCarrierFlight && isCarrierFlight(flightId) ? 'CV' : relation ? `M:${relation.marsaId}` : `F:${flightId}`;
-    leads.set(t, { flightId, group, size: flightSizeOf ? flightSizeOf(flightId) : 1 });
-  }
-  const members = formationMembers(tracks.filter(t => AIRBORNE_CATEGORIES.has(t.category)), leads, cfg);
+  const members = formationMemberTracks ? formationMemberTracks() : new Map();
+  const tracked = (flightId) => !alertsAsTracked || alertsAsTracked(flightId);
   const roles = new Map();
   for (const t of tracks) {
-    const lead = leads.get(t);
-    const member = members.get(t);
-    roles.set(t, lead ? { role: TRACKED, group: lead.group, flightId: lead.flightId }
-      : member ? { role: MEMBER, group: member.group, flightId: member.flightId } : { role: UNTRACKED, group: null });
+    const id = String(t.id);
+    const own = flights.get(id);
+    const lead = members.get(id);
+    roles.set(t, own && tracked(own) ? { role: TRACKED, flightId: own }
+      : !own && lead && tracked(lead) ? { role: MEMBER, flightId: lead } : { role: UNTRACKED, flightId: null });
   }
   return roles;
 }
@@ -126,4 +80,4 @@ function classDInhibitFor({ airspaces, weather, transitionAltFt }) {
   };
 }
 
-module.exports = { formationMembers, conflictRoles, mciFloorFt, mciShownAtFor, classDInhibitFor };
+module.exports = { conflictRoles, mciFloorFt, mciShownAtFor, classDInhibitFor };

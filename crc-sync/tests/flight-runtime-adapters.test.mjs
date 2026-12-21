@@ -9,7 +9,7 @@ import { storeKit, create, ok, flightNamed } from './helpers/flight-store-kit.mj
 
 const require = createRequire(import.meta.url);
 const { identityFeed } = require('../src/flight-runtime/adapters/identity.js');
-const { trackControlOf, flightControlOf, controlPositions, conflictAlertExemptions, alertsAsTracked } =
+const { trackControlOf, flightControlOf, controlPositions, alertsAsTracked } =
   require('../src/flight-runtime/adapters/track-control.js');
 const { openRequest } = require('../src/flight/requests.js');
 
@@ -69,13 +69,6 @@ test('the offered Position too while the offer is open (ADR 0147 §1: a handoff 
   const answered = { ...offer, state: 'REFUSED' };
   const w2 = bound(engineWorld({ f1: { control: ['HELD', { holder: 'LC' }] }, requests: [answered] }), 'f1', '17');
   assert.deepStrictEqual(trackControlOf(fakeStore(w2))('17'), ['LC'], 'an unable ends it');
-});
-
-test('the conflict alert\'s exemptions answer none until stage 4 (1A; H207 no formation detection)', () => {
-  const ex = conflictAlertExemptions();
-  assert.equal(ex.activeMarsaFor('f1'), null, 'no MARSA relation: the consumer reads a relation or null');
-  assert.equal(ex.isCarrierFlight('f1'), false);
-  assert.equal(ex.flightSizeOf('f1'), 1, 'a size of 1 claims no wingman');
 });
 
 test('a VFR flight with no code alerts as untracked (P/CG CONFLICT ALERT, MODE C INTRUDER ALERT; ADR 0118)', () => {

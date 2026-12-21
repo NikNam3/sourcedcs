@@ -22,7 +22,7 @@ const { createPlanRouting } = require('./plans/routing.js');
 const { createPlanLink } = require('./plans/plan-link.js');
 const { createFlightWire } = require('./wire/index.js');
 const { identityFeed } = require('./adapters/identity.js');
-const { trackControlOf, flightControlOf, conflictAlertExemptions, alertsAsTracked } = require('./adapters/track-control.js');
+const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
 const { buildPointIndex } = require('../airspace/geometry/point-index.js');
 const { loadHintsConfig, CONFIG_NAME } = require('../efsp/surveillance-hints-config');
 const { readPath } = require('../state-paths');
@@ -81,7 +81,6 @@ function createFlightRuntime(d) {
     trackControlOf: trackControlOf(store),
     flightControlOf: flightControlOf(store),
     alertsAsTracked: alertsAsTracked(store),
-    ...conflictAlertExemptions(),
   };
   const tickers = [
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },

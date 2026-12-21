@@ -4,12 +4,13 @@
 // efsp-alerts. After the switch-over (STATE-MODEL-PLAN-S2 Task 14) only the short-term conflict alert and MCI is left,
 // reading the flight records through the Task 13 adapters (src/flight-runtime/adapters/): which tracks are flights,
 // who has track control, which flights alert as tracked. Conformance, the airspace-entry alert, the obligations, the
-// surveillance hints, the TOFI regime, the carrier tick, PAR, metrics and the CA/MCI exemptions are gone until stage 4
+// surveillance hints, the TOFI regime, the carrier tick, PAR and metrics are gone until stage 4
 // (the human's 1A; carrier and tactical off, H204). Frames leave through `hubLink` (late-binding.js): the hub is built
 // after this.
 
 const { createAlerts } = require('../alerts');
 const { mciShownAtFor, classDInhibitFor } = require('../alerts/conflict-roles');
+const { createInhibits } = require('../alerts/inhibits');
 const { ATC_CLASSES } = require('../efsp/position-coverage');
 const { loadAlertingConfig } = require('../alerting-config');
 
@@ -18,6 +19,7 @@ const { loadAlertingConfig } = require('../alerting-config');
  * @param {object} deps.efsp the kept stores (src/efsp/index.js): `facility`
  * @param {object} deps.airspaces the one airspace reader (src/airspace/areas.js)
  * @param {object} deps.flight the flight runtime's `adapters` (src/flight-runtime/index.js)
+ * @param {{world: () => object}} deps.flightStore the flight runtime's store, whose relations inhibit pairs
  * @param {object} deps.missionClock
  * @param {object} deps.trackStore
  * @param {object} deps.surveillance `{ transponders, identity }`
@@ -27,7 +29,7 @@ const { loadAlertingConfig } = require('../alerting-config');
  * @param {{beacon?:Function, callsign?:Function}} [deps.trackSeams]
  * @param {{elevationAt:Function}|null} [deps.terrainStore] the ground under an MCI intruder (docs/adr/0118); null: sea level
  */
-function buildMonitors({ efsp, airspaces, flight, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
+function buildMonitors({ efsp, airspaces, flight, flightStore, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
   const { transponders, identity } = surveillance;
   const facility = efsp.facility;
   const alertingConfig = loadAlertingConfig();
@@ -39,9 +41,8 @@ function buildMonitors({ efsp, airspaces, flight, missionClock, trackStore, surv
     trackStore,
     config: alertingConfig.conflictAlert,
     trackedFlights: () => flight.identity.trackedFlights(),
-    activeMarsaFor: flight.activeMarsaFor,
-    flightSizeOf: flight.flightSizeOf,
-    isCarrierFlight: flight.isCarrierFlight,
+    // Formation members and MARSA participants are never compared (alerts/inhibits.js, from the relations; H207).
+    ...createInhibits(flightStore),
     // A transponder that replies is Mode C here (surveillance/transponder.js); a test's seam answers with a code.
     reportsAltitude: trackSeams.beacon ? ((track) => trackSeams.beacon(track) != null) : ((track) => !!transponders.transponderOf(track)),
     mciShownAt: mciShownAtFor({ facility, isAtcPosition, terrainStore }),

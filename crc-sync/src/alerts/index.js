@@ -19,9 +19,10 @@ function conflictKind(deps) {
   const { config, callsignFor, reportsAltitude, mciInhibited, mciShownAt } = deps;
   return {
     find(tracks, now) {
-      const roles = conflictRoles(tracks, deps, config);
+      const roles = conflictRoles(tracks, deps);
       const found = findConflicts(tracks, config, now, {
         roleOf: roles ? (t) => roles.get(t) : undefined,
+        inhibitedPair: deps.inhibitedPair,
         reportsAltitude, mciInhibited, callsignFor: callsignFor || (() => null),
       });
       const byId = new Map(tracks.map(t => [String(t.id), t]));

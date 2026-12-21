@@ -15,7 +15,7 @@
 // WHICH PAIRS (docs/adr/0118, H134 LT-RQ16 a). P/CG CONFLICT ALERT: "between tracked targets (known IFR or VFR
 // aircraft)"; MODE C INTRUDER ALERT: "between a tracked target (known IFR or VFR aircraft) and an untracked target
 // (unknown IFR or VFR aircraft)". The roles come from conflict-roles.js. So:
-//   - two tracked:       CA (`kind: 'CA'`), IFR or VFR alike, unless both are in one group (inhibits);
+//   - two tracked:       CA (`kind: 'CA'`), IFR or VFR alike, unless the pair is inhibited (inhibits.js);
 //   - tracked/untracked: MCI (`kind: 'MCI'`), only when the untracked one reports altitude (H136 VQ8 a) and is not
 //                        where MCI is inhibited (inside Class D);
 //   - two untracked:     nothing.
@@ -84,12 +84,13 @@ function isEligible(track, now, cfg) {
 
 /**
  * Which kind of alert a pair can raise, or null.
- * @param {{role:string, group:string|null}} ra @param {{role:string, group:string|null}} rb
+ * @param {{role:string, flightId:string|null}} ra @param {{role:string, flightId:string|null}} rb
+ * @param {(a:string, b:string) => boolean} inhibitedPair two flights never compared (inhibits.js)
  * @returns {'CA'|'MCI'|null}
  */
-function pairKind(ra, rb) {
+function pairKind(ra, rb, inhibitedPair) {
   const known = (r) => r.role === TRACKED || r.role === MEMBER;
-  if (known(ra) && known(rb)) return ra.group && ra.group === rb.group ? null : 'CA';
+  if (known(ra) && known(rb)) return ra.flightId != null && rb.flightId != null && inhibitedPair(ra.flightId, rb.flightId) ? null : 'CA';
   if (known(ra) || known(rb)) return 'MCI';
   return null;
 }
@@ -98,14 +99,16 @@ function pairKind(ra, rb) {
  * Every conflict among `tracks` right now.
  * @param {object[]} tracks @param {object} cfg @param {number} [now]
  * @param {object} [opts]
- * @param {(track:object) => {role:'TRACKED'|'MEMBER'|'UNTRACKED', group:string|null}} [opts.roleOf] default: every
- *   track tracked and in a group of its own (the geometry alone)
+ * @param {(track:object) => {role:'TRACKED'|'MEMBER'|'UNTRACKED', flightId:string|null}} [opts.roleOf] default: every
+ *   track tracked and a flight of its own (the geometry alone)
+ * @param {(a:string, b:string) => boolean} [opts.inhibitedPair] two flights never compared (default: one flight)
  * @param {(track:object) => boolean} [opts.reportsAltitude] whether an untracked target reports Mode C (MCI needs it)
  * @param {(track:object) => boolean} [opts.mciInhibited] whether an intruder is where MCI is inhibited (Class D)
  * @param {(track:object) => string|null} [opts.callsignFor] the correlated Strip's callsign, if any
  */
 function findConflicts(tracks, cfg, now = Date.now(), opts = {}) {
-  const roleOf = opts.roleOf || ((t) => ({ role: TRACKED, group: `T:${t.id}` }));
+  const roleOf = opts.roleOf || ((t) => ({ role: TRACKED, flightId: `T:${t.id}` }));
+  const inhibitedPair = opts.inhibitedPair || ((x, y) => x === y);
   const reportsAltitude = opts.reportsAltitude || (() => true);
   const mciInhibited = opts.mciInhibited || (() => false);
   const callsignFor = opts.callsignFor || (() => null);
@@ -122,7 +125,7 @@ function findConflicts(tracks, cfg, now = Date.now(), opts = {}) {
       if (Math.hypot(d.x, d.y) > reach) continue;
       const ra = roles.get(a);
       const rb = roles.get(b);
-      const kind = pairKind(ra, rb);
+      const kind = pairKind(ra, rb, inhibitedPair);
       if (!kind) continue;
       const intruder = kind === 'MCI' ? (ra.role === UNTRACKED ? a : b) : null;
       if (intruder && !reportsAltitude(intruder)) continue; // H136 VQ8 a: no MCI for a primary-only target
@@ -145,7 +148,4 @@ function findConflicts(tracks, cfg, now = Date.now(), opts = {}) {
   return out;
 }
 
-module.exports = {
-  findConflicts, predictConflict, pairKind, isEligible, toLocal,
-  TRACKED, MEMBER, UNTRACKED, AIRBORNE_CATEGORIES, M_PER_NM, FT_PER_M,
-};
+module.exports = { findConflicts, predictConflict, pairKind, isEligible, TRACKED, MEMBER, UNTRACKED, FT_PER_M };
