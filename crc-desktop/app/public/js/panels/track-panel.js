@@ -6,7 +6,8 @@ import { clearIffOverride, getIff, iffColor, setIffOverride } from '../iff.js';
 import { altitudeLong, tagEditable, trackName, typeText } from '../track-label.js';
 import { dock, ensureTrackPanel } from '../dock-handle.js';
 import { alertRestoreTargets, alertSuppressTargets, restoreAlert, suppressAlert } from './efsp/alert-suppress.js';
-import { conflictAlertsForTrack, conflictName } from './efsp/efsp-state.js';
+import { alertsForTrack, isAlertSuppressed } from './efsp/efsp-state.js';
+import { getActingPositions } from './efsp/efsp-ws.js';
 import { history, tracks } from '../picture.js';
 import { settings } from '../settings.js';
 import { markEfspChanged, onEfspChanged } from './efsp/efsp-change-bus.js';
@@ -141,39 +142,47 @@ export function closeTrackPanel() {
   _trackPanelId    = null;
 }
 
+// The words for each alert kind (a display map: which alert stands is crc-sync's).
+const ALERT_NAME = { CA: 'Conflict Alert', MCI: 'Mode C Intruder', LA: 'Low Altitude', ARV: 'Wrong runway', RUNWAY: 'Runway', ATPA: 'ATPA' };
+
 /**
- * The conflict alerts on this contact (crc-sync docs/adr/0118, 0145), each with SUPPRESS or RESTORE. Nothing is shown
- * while nothing is wrong. The assigned values, the conformance and the airspace-entry lines read the correlated Strip
- * and went with the old Board (state model stage 2, Task 17).
+ * The alerts on this contact, any kind (crc-sync's efsp-alerts), each with the command this controller has on it:
+ * SUPPRESS (JO 7110.65BB 5-14-6 c.1, no acknowledge needed first), RESTORE where it is suppressed, or none where it is
+ * not shown at a Position they act at. Nothing is listed while nothing is wrong.
+ * @returns {{ alert: object, text: string, off: boolean, action: 'SUPPRESS'|'RESTORE'|null }[]}
  */
+export function trackAlertLines(trackId, alerts = alertsForTrack(trackId), acting = getActingPositions()) {
+  const id = String(trackId);
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  return alerts.map((a) => {
+    const off = isAlertSuppressed(a);
+    const name = ALERT_NAME[a.kind] || a.kind;
+    const other = a.a === id ? a.bCallsign : a.b === id ? a.aCallsign : null;
+    const text = (a.kind === 'CA' || a.kind === 'MCI') && other
+      ? `${name} with ${other} in ${clock(a.timeToCpaSec)}. Closest ${a.minNm} NM / ${a.vertFt} ft.`
+      : name;
+    const action = alertSuppressTargets(a, acting).length ? 'SUPPRESS' : alertRestoreTargets(a, acting).length ? 'RESTORE' : null;
+    return { alert: a, text: off ? `${text} Suppressed.` : text, off, action };
+  });
+}
+
 function _refreshTrackAlerts(trackId) {
   const $alerts = document.getElementById('tp-alerts');
   if (!$alerts) return;
-  const lines = [];
-  const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-  for (const c of conflictAlertsForTrack(trackId)) {
-    // crc-sync's docs/adr/0145: SUPPRESS on the alert itself, one click; a suppressed one stays, grey, with RESTORE.
-    lines.push({ bad: !c.suppressed, off: c.suppressed, conflict: c, text: `${conflictName(c)} with ${c.otherCallsign} in ${clock(c.timeToCpaSec)}. Closest ${c.minNm} NM / ${c.vertFt} ft.${c.suppressed ? ' Suppressed.' : ''}` });
-  }
   $alerts.innerHTML = '';
-  for (const l of lines) {
+  for (const l of trackAlertLines(trackId)) {
     const div = document.createElement('div');
-    div.className = 'tp-alert' + (l.off ? ' tp-alert-off' : l.bad ? '' : ' tp-alert-attn');
+    div.className = 'tp-alert' + (l.off ? ' tp-alert-off' : '');
     div.textContent = l.text;
-    if (l.conflict) {
-      div.dataset.conflictId = l.conflict.id;
-      const c = l.conflict;
-      const suppress = alertSuppressTargets(c).length > 0;
-      const restore = !suppress && alertRestoreTargets(c).length > 0;
-      if (suppress || restore) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tp-alert-suppress';
-        btn.textContent = suppress ? 'SUPPRESS' : 'RESTORE';
-        btn.title = suppress ? `Stop this ${conflictName(c)} flashing at your Position, for this pair only` : `Show this ${conflictName(c)} in full again`;
-        btn.addEventListener('click', () => { if (suppress) suppressAlert(c); else restoreAlert(c); });
-        div.appendChild(btn);
-      }
+    div.dataset.alertId = l.alert.id;
+    if (l.action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tp-alert-suppress';
+      btn.textContent = l.action;
+      btn.title = l.action === 'SUPPRESS' ? 'Suppress this alert at your Positions' : 'Show this alert again';
+      btn.addEventListener('click', () => { if (l.action === 'SUPPRESS') suppressAlert(l.alert); else restoreAlert(l.alert); });
+      div.appendChild(btn);
     }
     $alerts.appendChild(div);
   }

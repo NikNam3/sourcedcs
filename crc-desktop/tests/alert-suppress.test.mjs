@@ -47,3 +47,26 @@ test('ATC block: a suppressed CA is not drawn and no longer forces the full bloc
   const mixed = A.atcView(t, rel, env([{ id: '7|9', kind: 'CA', suppressed: true }, { id: '7|8', kind: 'CA' }]));
   assert.ok(mixed.line0.find(s => s.text === 'CA').blink);
 });
+
+test('the track panel lists every alert of the track, any kind, each with SUPPRESS, or RESTORE where it is suppressed', async () => {
+  const { trackAlertLines } = await import('../app/public/js/panels/track-panel.js');
+  const lines = trackAlertLines('7', [
+    { id: '7|9', kind: 'CA', a: '7', b: '9', aCallsign: 'VIPER11', bCallsign: 'COLT21', tracks: ['7', '9'], timeToCpaSec: 75, minNm: 1.2, vertFt: 400, shownAt: ['P1'] },
+    { id: 'LA:7', kind: 'LA', tracks: ['7'], shownAt: ['P1'], suppressedAt: ['P1'] },
+  ], ['P1']);
+  assert.deepEqual(lines.map(l => [l.alert.id, l.action]), [['7|9', 'SUPPRESS'], ['LA:7', 'RESTORE']]);
+  assert.match(lines[0].text, /COLT21/);
+  assert.match(lines[1].text, /^Low Altitude/);
+  assert.deepEqual(trackAlertLines('7', [{ id: 'LA:7', kind: 'LA', tracks: ['7'], shownAt: ['P2'] }], ['P1']).map(l => l.action), [null], 'not shown at a Position I act at: no command');
+});
+
+test('one click on the track acknowledges everything that flashes on it at once; the next click opens the block', () => {
+  A._resetAtcScopeForTest();
+  const t = { id: '7', domain: 'AIR', sources: ['PRIMARY', 'SSR'], label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN7' }, ssr: { code: '7700', emergency: 'GENERAL' } };
+  const other = { id: 'f1', facts: { control: { state: 'HELD', values: { holder: 'P9', receiving: null } } } };
+  const rel = atcRelation(other, {}, new Set(['P1']), () => null);
+  assert.equal(A.atcApplyClick(t, rel, 1, { alerts: ['7|9', 'LA:7'], flightMark: 'MF' }), 'ACK_ALERT');
+  const v = A.atcView(t, rel, { palette: A.ATC_PALETTES.MAP, now: 2, alerts: [{ id: '7|9', kind: 'CA' }, { id: 'LA:7', kind: 'LA' }], flightMark: 'MF' });
+  assert.deepEqual(v.line0.map(x => [x.text, x.blink]), [['EM', false], ['CA', false], ['LA', false], ['MF', false]]);
+  assert.equal(A.atcApplyClick(t, rel, 3, { alerts: ['7|9', 'LA:7'], flightMark: 'MF' }), 'EXPAND');
+});

@@ -42,6 +42,7 @@ const MODULES = {
   stripActions: '/js/panels/flight/strip-actions.js', // crc.stripActions.sendTyped
   selection: '/js/panels/flight/selection.js', // crc.selection.selectedStrip
   topology: '/js/panels/efsp/facility-topology.js', // crc.topology.facilityIds
+  alerts: '/js/panels/efsp/alerts-state.js', // crc.alerts.getAllEfspConflicts, alertsOfKind
 };
 
 /** Runs after page.goto('/'). Resolves once every module is imported and `window.crc` exists. */

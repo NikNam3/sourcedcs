@@ -690,6 +690,7 @@
    "closeTrackPanel",
    "initTrackPanel",
    "showTrackPanel",
+   "trackAlertLines",
    "updateTrackPanel"
   ],
   "picture.js": [
