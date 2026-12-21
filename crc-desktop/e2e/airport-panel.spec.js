@@ -54,3 +54,19 @@ test('the tower reads the weather, the runway in use and the ATIS; a runway chan
   await expect(section(page, 'atis').locator('.ap-pre')).toContainText('INFORMATION BRAVO');
   expect(errors()).toEqual([]);
 });
+
+test('a redraw never takes an ATIS frequency the controller is typing (V26-PLAN-4A review)', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'ap-typing');
+  await waitForTheater(page, expect);
+  await page.evaluate(() => crc.dock.toggleDockPanel('airport', true));
+  await expect(value(page, 'atis')).toHaveText(/on air$/, { timeout: 20000 });
+  const vhf = section(page, 'atis').locator('input[aria-label="LTAG ATIS VHF"]');
+  await vhf.fill('12');
+  await page.evaluate(() => crc.changeBus.markEfspChanged('airport', 'flights'));
+  await expect(vhf).toBeFocused();
+  await expect(vhf).toHaveValue('12');
+  await vhf.fill('129.775');
+  await vhf.press('Tab');
+  await expect(section(page, 'atis').locator('.ap-x')).toHaveText('377.475 / 129.775');
+  expect(errors()).toEqual([]);
+});

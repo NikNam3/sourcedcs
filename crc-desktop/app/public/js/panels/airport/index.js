@@ -5,7 +5,9 @@
 // there are several, no picker. Per field: RUNWAY (runway-section.js), WEATHER (weather-section.js) and ATIS
 // (atis-section.js), one grey line each, opened with a click; then the theater's transition altitude and the magnetic
 // variation at the field. Nothing held: the panel says so. NAVAIDS and FIELD (NOTAMs, bird watch) come with §7.4.
-// The map's extended centreline follows the shown field (centerline.js).
+// The map's extended centreline follows the shown field (centerline.js). While the controller types in one of the panel's
+// inputs (an ATIS frequency) the panel is not redrawn: a redraw would take the input away, and its blur would send the
+// half-typed value. It redraws once the focus leaves.
 
 import { magneticVariationAt } from '../../magnetic.js';
 import { missionData } from '../../picture.js';
@@ -68,10 +70,18 @@ function draw(root) {
   ].filter(Boolean));
 }
 
+const typingIn = (root) => document.activeElement?.tagName === 'INPUT' && root.contains(document.activeElement);
+
 export function initAirportPanel() {
   const root = document.getElementById('airport-panel');
   if (!root) return null;
-  const redraw = () => draw(root);
+  let held = false;
+  const redraw = () => {
+    if (typingIn(root)) { held = true; return; }
+    held = false;
+    draw(root);
+  };
+  root.addEventListener('focusout', () => { if (held) setTimeout(redraw); });
   onEfspChanged(['flights', 'snapshot', 'airport'], redraw, { order: ORDER.PANEL });
   redraw();
   return { onShow: redraw };

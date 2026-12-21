@@ -821,12 +821,13 @@ return net.lua2json(result)
     if (pos.lat != null && pos.lon != null) {
       req.position = { lat: pos.lat, lon: pos.lon, alt: pos.alt || 0 };
     }
-    srsLog.info('Transmit req', { req });
+    // Debug only: the ATIS transmitter (atis/transmitter.js) plays every field again and again and warns a failure once.
+    srsLog.debug('Transmit req', { req });
     let call;
     const promise = new Promise((resolve, reject) => {
       call = this._srsSvc.Transmit(req, (err, res) => {
-        if (err) { srsLog.error('Transmit error', { error: err.message }); return reject(err); }
-        srsLog.info('Transmit ok', { res });
+        if (err) { srsLog.debug('Transmit error', { error: err.message }); return reject(err); }
+        srsLog.debug('Transmit ok', { res });
         resolve(res);
       });
     });
