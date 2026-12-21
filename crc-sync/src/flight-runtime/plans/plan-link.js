@@ -35,13 +35,16 @@ const DEPS = ['store', 'routing', 'codes', 'clock', 'wallClock', 'log'];
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 const unlinked = (flightId) => ({ flightId, noted: null, acked: null, rerouted: false, consumed: false });
 
+const NO_COVER = Object.freeze({ coverOf: () => [], centersOf: () => [] });
+
 /**
  * @param {{ store, routing, sot: { send }|null, codes: CodeAllocator, clock: { now() }, wallClock: { now() },
- *           log: { warn } }} deps `routing` plans/routing.js's; `sot` null: nothing is sent
+ *           log: { warn }, cover?: { coverOf, centersOf } }} deps `routing` plans/routing.js's; `sot` null: nothing is
+ *           sent; `cover` approach-cover.js's (lookups.js `lookupsFor.cover`; none: no approach is covered)
  */
 function createPlanLink(deps) {
   for (const k of DEPS) if (!deps[k]) throw new Error(`createPlanLink: ${k} is required`);
-  const { store, routing, sot = null, codes, clock, wallClock, log } = deps;
+  const { store, routing, sot = null, codes, clock, wallClock, log, cover = NO_COVER } = deps;
   const links = store.planLinks;
   const cache = createFiledCache();
   const outbox = createStatusOutbox({ store, sot, wallClock, log });
@@ -120,7 +123,7 @@ function createPlanLink(deps) {
   }
 
   function postIt(decision) {
-    const out = post(decision, { store, codes, wallClock });
+    const out = post(decision, { store, codes, wallClock, cover });
     if (out.refusal) warnOnce(`post ${decision.planId}`, 'filed plan not posted', { planId: decision.planId, ...out.refusal });
   }
 
@@ -138,7 +141,7 @@ function createPlanLink(deps) {
   function follow() {
     for (const { flight, l } of linkedLive(store.world())) {
       const entry = cache.get(l.planId);
-      const act = linkedAction({ flight, entry, touched: controllerItems(flight.id).length > 0, routing });
+      const act = linkedAction({ flight, entry, touched: controllerItems(flight.id).length > 0, routing, cover });
       if (act === null) continue;
       if (act.kind === 'end') end(flight, act.reason);
       else if (act.kind === 'repost') repost(flight, l, entry);
@@ -153,6 +156,7 @@ function createPlanLink(deps) {
       const decision = postDecision(plan, { links, routing, world: store.world(), wallNow });
       if (decision === null) continue;
       if (decision.kind === 'passed') warnOnce(`passed ${decision.planId}`, 'filed plan past its time: not posted', { planId: decision.planId });
+      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship: not posted (FACSFAC, deferred)', { planId: decision.planId });
       else postIt(decision);
     }
   }
@@ -190,7 +194,7 @@ function createPlanLink(deps) {
   function planTargetOf(flightId, world) {
     const flight = flightOf(flightId, world);
     const plan = flight && flight.facts.plan.state === 'FILED' ? planOf(flightId, world) : null;
-    return plan ? routing.routeField(plan.depAerodrome)?.positionId ?? null : null;
+    return plan ? routing.routePlan(plan)?.positionId ?? null : null;
   }
 
   function filedPlanOf(flightId, world) {

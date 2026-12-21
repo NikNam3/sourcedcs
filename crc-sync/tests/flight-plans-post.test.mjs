@@ -52,12 +52,11 @@ test('posts a tower-field IFR plan as a HELD flight with planRef (ADR 0175 §1-3
   assert.equal(live(store).length, 2);
 });
 
-test('V never posts; Z never posts; a pickup, a passed plan and a plan not submitted do not post (ADR 0175 §1-2; H193, Q38)', () => {
+test('V never posts; Z never posts; a passed plan and a plan not submitted do not post (ADR 0175 §1-2; H193, Q38)', () => {
   const { store, link, logs, t } = planKit();
   link.onPlans(answer(
     plan({ id: 1, aircraftId: 'VFR1', flightRules: 'V' }),
     plan({ id: 2, aircraftId: 'ZULU1', flightRules: 'Z' }),
-    plan({ id: 3, aircraftId: 'PICK1', depAerodrome: 'OLKA' }),            // the Center's "*": a pickup
     plan({ id: 4, aircraftId: 'ACT1', status: 'active' }),                 // crc-sync's own status re-read
     plan({ id: 5, aircraftId: 'LATE1', depTime: '0930' }),                 // past 1130Z + 120 min
     plan({ id: 6, aircraftId: 'EARLY1', depTime: '1300' }),                // the window opens 1215Z
@@ -295,4 +294,79 @@ test('a plan from a ship routes nowhere (Q5: FACSFAC, deferred); routePlan other
   assert.equal(r.fromShip(plan({ depAerodrome: 'ZZZZ', otherInfo: 'DEP/CVN72 DOF/261208' })), true);
   assert.equal(r.routePlan(plan({ depAerodrome: 'ZZZZ' })).positionId, 'CTR', 'ZZZZ with no ship: the catch-all');
   assert.equal(r.routePlan(plan()).positionId, 'CD');
+});
+
+// --- pickups post (V26-PLAN-PICKUPS §4.2, §4.7; ADR 0191 §2, §5) -----------------------------------------------------
+
+const satelliteDirectory = () => {
+  const incirlik = config('incirlik');
+  incirlik.planFields = ['LTAG', 'LTXS'];
+  return createDirectory(['center', 'konya'].map(n => ({ config: config(n) })).concat([{ config: incirlik }]));
+};
+const holderOf = (f) => [f.facts.control.state, f.facts.control.values.holder];
+
+test('a pickup posts like an own-field plan: HELD by its target, a beacon, plan FILED; its target is the plan target', () => {
+  const { store, link, kit } = planKit();
+  link.onPlans(answer(plan({ id: 3, aircraftId: 'PICK1', depAerodrome: 'OLKA' }), plan({ id: 4, aircraftId: 'PICKZ', depAerodrome: 'OLKA', flightRules: 'Z' })));
+  const f = only(store, 'PICK1');
+  assert.deepStrictEqual(holderOf(f), ['HELD', 'CTR']);
+  assert.deepStrictEqual([f.facts.rules.state, f.facts.plan.state, f.facts.plan.values.planRef], ['IFR', 'FILED', 'dd1801/3']);
+  assert.equal(kit.codeAllocator.holderOf(f.beacon), f.id, 'ADR 0175 §7: minted at posting');
+  assert.equal(link.planTargetOf(f.id), 'CTR');
+  assert.deepStrictEqual(flightsNamed(store, 'PICKZ'), [], 'Z never posts (H193)');
+});
+
+test('an empty approach\'s pickup posts HELD by the one Center covering it, decided at post time (H284); the plan target stays the AP', () => {
+  let empty = true;
+  const cover = { coverOf: (p) => (p === 'AP' && empty ? ['CTR'] : []), centersOf: (p) => (p === 'AP' ? ['CTR'] : []) };
+  const { store, link } = planKit({ directory: satelliteDirectory(), cover });
+  link.onPlans(answer(plan({ depAerodrome: 'LTXS' })));
+  const f = only(store, 'VIPER11');
+  assert.deepStrictEqual(holderOf(f), ['HELD', 'CTR']);
+  assert.equal(link.planTargetOf(f.id), 'AP');
+  empty = false;
+  link.onPlans(answer(plan({ depAerodrome: 'LTXS', amendedAt: '2026-12-08T11:50:00.000Z' })));
+  assert.deepStrictEqual(live(store).map(x => x.id), [f.id], 'a later sign-on at the approach does not move it');
+  link.onPlans(answer(plan({ id: 18, aircraftId: 'VIPER12', depAerodrome: 'LTXS' })));
+  assert.deepStrictEqual(holderOf(only(store, 'VIPER12')), ['HELD', 'AP'], 'a held approach holds its own');
+});
+
+test('own field to pickup field and back in one Facility: one end and one post each (B15, ADR 0191 §5)', () => {
+  const { store, link } = planKit({ directory: satelliteDirectory() });
+  link.onPlans(answer(plan()));
+  const first = only(store, 'VIPER11');
+  link.onPlans(answer(plan({ depAerodrome: 'LTXS', amendedAt: '2026-12-08T11:50:00.000Z' })));
+  assert.deepStrictEqual(store.world().flights[first.id].life, { state: 'ENDED', reason: 'REROUTED' });
+  assert.deepStrictEqual(live(store).map(holderOf), [['HELD', 'AP']]);
+  const second = live(store)[0].id;
+  link.onPlans(answer(plan({ depAerodrome: 'LTAG', amendedAt: '2026-12-08T11:55:00.000Z' })));
+  assert.deepStrictEqual(store.world().flights[second].life, { state: 'ENDED', reason: 'REROUTED' });
+  assert.deepStrictEqual(live(store).map(holderOf), [['HELD', 'CD']]);
+  assert.equal(flightsNamed(store, 'VIPER11').length, 3);
+});
+
+test('a catch-all pickup re-filed from a field the airspace owner receives reposts there; touched it is a CHANGED note', () => {
+  const fieldOwner = { ownerOf: (icao) => (icao === 'LTKA' ? { positionId: 'KONYA_AP' } : null) };
+  const { store, link } = planKit({ routing: { fieldOwner } });
+  link.onPlans(answer(plan({ depAerodrome: 'LTXX' })));
+  assert.deepStrictEqual(holderOf(only(store, 'VIPER11')), ['HELD', 'CTR']);
+  link.onPlans(answer(plan({ depAerodrome: 'LTKA', amendedAt: '2026-12-08T11:50:00.000Z' })));
+  const now = live(store);
+  assert.deepStrictEqual(now.map(holderOf), [['HELD', 'KONYA_AP']]);
+  ok(store, entry(store, 'KONYA_AP', now[0].id, 'vertical', 'maintain', { alt: 50 }));
+  link.onPlans(answer(plan({ depAerodrome: 'LTXX', amendedAt: '2026-12-08T11:55:00.000Z' })));
+  assert.deepStrictEqual(live(store).map(x => x.id), [now[0].id]);
+  assert.equal(link.planNoteOf(now[0].id), 'CHANGED');
+});
+
+test('a plan from a ship posts nowhere, logged once (Q5: FACSFAC, deferred); ZZZZ without a ship goes to the catch-all', () => {
+  const fromShip = (p) => /DEP\/CVN72/.test(p.otherInfo);
+  const { store, link, logs } = planKit({ routing: { fromShip } });
+  link.onPlans(answer(plan({ depAerodrome: 'ZZZZ', otherInfo: 'DEP/CVN72 DOF/261208' }),
+    plan({ id: 18, aircraftId: 'VIPER12', depAerodrome: 'ZZZZ', otherInfo: 'DEP/FARM DOF/261208' })));
+  link.tick();
+  assert.deepStrictEqual(flightsNamed(store, 'VIPER11'), []);
+  assert.equal(logs.filter(l => l[1] === 'filed plan from a ship: not posted (FACSFAC, deferred)').length, 1);
+  assert.deepStrictEqual(holderOf(only(store, 'VIPER12')), ['HELD', 'CTR']);
+  assert.equal(adoptVia(link, create('CTR', 'VIPER11')).create.planRef, undefined, 'nor adopted by hand');
 });

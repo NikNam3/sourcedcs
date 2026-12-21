@@ -104,7 +104,7 @@ function createFlightRuntime(d) {
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
   const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, airspaces, clock, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
-  planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log });
+  planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });

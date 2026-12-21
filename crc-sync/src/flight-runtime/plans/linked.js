@@ -6,9 +6,12 @@
 //     the plan gone from the answer    end PLAN_GONE, touched or not (ADR 0175 §4: "a cancellation drops a PROPOSED or
 //                                      PENDING_CLEARANCE Strip, pinned or not"; H193: "cancelled even mid-edit"). The
 //                                      brief's "else planNote CANCELLED" is kept for a plan ATC holds (below).
-//     untouched, the plan now departs from a field another Facility receives as its own (a re-route, §8), or under
-//                                      another callsign (the record's callsign is its identity and no entry renames
-//                                      it): `repost`, the end REROUTED and the post in one decision (plan-link.js)
+//     untouched, the plan now routes to another target (a re-route, §8; ADR 0191 §5: another Facility, own field
+//                                      <-> pickup field, another target Position), or under another callsign (the
+//                                      record's callsign is its identity and no entry renames it): `repost`, the end
+//                                      REROUTED and the post in one decision (plan-link.js). Not moved: the target is
+//                                      the holder, or a Center that takes the target approach's airspace while it is
+//                                      empty (the cover decided at post time stays, H284)
 //     untouched, any other amend       nothing: the filed cache already holds it (ADR 0175 §4: the amend "updates its
 //                                      filed data")
 //     touched                          `note`: CHANGED for another version than the one worked (notes.js)
@@ -21,20 +24,23 @@ const { callsignOf } = require('../../flight/engine/callsigns.js');
 
 const OPEN = Object.freeze(['ACTIVE', 'AWAITING_CANCEL']);
 
+const NO_COVER = Object.freeze({ centersOf: () => [] });
+
 /**
- * @param {{ flight, entry: { plan, gone }|null, touched: boolean, routing }} q `entry` null: never in an answer
+ * @param {{ flight, entry: { plan, gone }|null, touched: boolean, routing, cover?: { centersOf(pos): string[] } }} q
+ *   `entry` null: never in an answer
  * @returns {{ kind: 'end', reason: 'PLAN_GONE' } | { kind: 'repost' } | { kind: 'note' } | null}
  */
-function linkedAction({ flight, entry, touched, routing }) {
+function linkedAction({ flight, entry, touched, routing, cover = NO_COVER }) {
   const state = flight.facts.plan.state;
   const gone = !entry || entry.gone;
   if (OPEN.includes(state)) return { kind: 'note' };
   if (state !== 'FILED') return null;
   if (gone) return { kind: 'end', reason: 'PLAN_GONE' };
   if (touched) return { kind: 'note' };
-  const route = routing.routeField(entry.plan.depAerodrome);
-  const here = routing.facilityOf(flight.facts.control.values.holder);
-  const moved = !!route && !route.pickup && route.facilityId !== here;
+  const route = routing.routePlan(entry.plan);
+  const holder = flight.facts.control.values.holder;
+  const moved = !!route && route.positionId !== holder && !cover.centersOf(route.positionId).includes(holder);
   const renamed = callsignOf(entry.plan.aircraftId) !== flight.callsign;
   return moved || renamed ? { kind: 'repost' } : null;
 }

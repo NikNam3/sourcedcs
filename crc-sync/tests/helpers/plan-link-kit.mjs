@@ -32,20 +32,23 @@ export async function flush(times = 5) {
 }
 
 /**
- * @param {{ names?: string[], sendAnswer?: (body) => any, kit?: object }} [o] `names` the facility fixtures,
- *   `sendAnswer` what the fake SOT answers a send (default 200), `kit` an existing kit (a restart over the same files)
+ * @param {{ names?: string[], sendAnswer?: (body) => any, kit?: object, directory?: object, routing?: object, cover?: object }} [o]
+ *   `names` the facility fixtures (or `directory` itself), `sendAnswer` what the fake SOT answers a send (default 200),
+ *   `kit` an existing kit (a restart over the same files), `routing` createPlanRouting's options (field owner, ship
+ *   test), `cover` the approach cover (`{ coverOf, centersOf }`; none by default)
  */
-export function planKit({ names = ['incirlik', 'center', 'konya'], sendAnswer = () => ({ ok: true, seq: 1 }), kit: given } = {}) {
-  const kit = given ?? storeKit({ directory: directoryOf(names), wall: WALL0 });
-  const roles = { ...INCIRLIK_ROLES, KONYA_OPS: ROLES.OPS, KONYA_CD: ROLES.CD };
+export function planKit({ names = ['incirlik', 'center', 'konya'], sendAnswer = () => ({ ok: true, seq: 1 }), kit: given,
+  directory, routing = {}, cover } = {}) {
+  const kit = given ?? storeKit({ directory: directory ?? directoryOf(names), wall: WALL0 });
+  const roles = { ...INCIRLIK_ROLES, KONYA_OPS: ROLES.OPS, KONYA_CD: ROLES.CD, KONYA_AP: ROLES.AP, CTR: ROLES.CTR };
   let link = null;
   const lookupsFor = () => fixtureLookups({ roles, planTarget: (id) => link.planTargetOf(id), filedPlan: (id) => link.filedPlanOf(id) });
   const store = kit.make({ lookupsFor });
   const sends = [];
   const sot = { send: (domain, item, body) => { sends.push({ domain, item, body }); return sendAnswer(body, sends.length); } };
   const log = { warn: (m, d) => kit.logs.push(['warn', m, d]), error: (m, d) => kit.logs.push(['error', m, d]) };
-  link = createPlanLink({ store, routing: createPlanRouting(kit.directory), sot, codes: kit.codeAllocator,
-    clock: { now: () => kit.t.now }, wallClock: { now: () => kit.t.wall }, log });
+  link = createPlanLink({ store, routing: createPlanRouting(kit.directory, { log, ...routing }), sot, codes: kit.codeAllocator,
+    clock: { now: () => kit.t.now }, wallClock: { now: () => kit.t.wall }, log, cover });
   return { kit, store, link, sends, t: kit.t, logs: kit.logs };
 }
 

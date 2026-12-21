@@ -28,7 +28,7 @@ const free = (planId, links) => {
 /** The free plans with the callsign whose departure field the Facility receives, optionally inside their window. */
 function plansAt(callsign, facilityId, q, inWindow) {
   return q.cache.byCallsign(callsign).filter(p => ADOPTED_RULES.includes(p.flightRules) && free(planIdOfPlan(p), q.links)).filter(p => {
-    const route = q.routing.routeField(p.depAerodrome);
+    const route = q.routing.routePlan(p);
     if (!route || route.facilityId !== facilityId) return false;
     if (!inWindow) return true;
     const w = windowOf(p, route);

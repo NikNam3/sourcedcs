@@ -60,7 +60,8 @@ const areasOf = (airspaces, facilityOf) => ({
  *   () => object|null, airspaces, planTargetOf: (flightId, world) => string|null, filedPlanOf: (flightId, world) =>
  *   { departure: string|null, destination: string|null, route: string|null }|null }} deps `planTargetOf` and `filedPlanOf` are bound late
  *   (`() => null` until the plan link exists, P4)
- * @returns {(world: object) => object} Lookups bound to `world`
+ * @returns {((world: object) => object) & { cover: { coverOf(pos): string[], centersOf(pos): string[] } }} Lookups bound
+ *   to `world`; `cover` approach-cover.js's, for the plan link
  */
 function createLookups(deps) {
   const missing = DEPS.filter(k => deps[k] === undefined || deps[k] === null);
@@ -71,7 +72,7 @@ function createLookups(deps) {
   const areas = areasOf(airspaces, D.facilityOf);
   const ofAirspace = airspaceLookups(airspaces);
 
-  return (world) => {
+  const lookupsFor = (world) => {
     const flight = (id) => own(world.flights, id);
 
     function track(id) {
@@ -141,6 +142,9 @@ function createLookups(deps) {
       isSharedCode,
     };
   };
+  // The cover outside a world (ADR 0191 §2, §4.7): the plan link posts an empty approach's pickup HELD by its Center
+  lookupsFor.cover = { coverOf: cover.coverOf, centersOf: cover.centersOf };
+  return lookupsFor;
 }
 
 module.exports = { createLookups };
