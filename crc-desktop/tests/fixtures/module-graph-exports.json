@@ -328,25 +328,27 @@
   "panels/efsp/acting-pick.js": [
    "pickActing"
   ],
+  "panels/efsp/alert-suppress.js": [
+   "alertRestoreTargets",
+   "alertSuppressTargets",
+   "restoreAlert",
+   "suppressAlert"
+  ],
   "panels/efsp/alerts-state.js": [
    "_resetAlertsState",
+   "alertsForTrack",
+   "alertsOfKind",
    "applyEfspAlerts",
    "conflictAlertsForTrack",
    "conflictName",
    "conflictTag",
    "getAllEfspConflicts",
-   "isConflictSuppressed"
+   "isAlertSuppressed"
   ],
   "panels/efsp/combination-rules.js": [
    "formatFrequencies",
    "formatFrequency",
    "heldByOtherText"
-  ],
-  "panels/efsp/conflict-suppress.js": [
-   "conflictRestoreTargets",
-   "conflictSuppressTargets",
-   "restoreConflict",
-   "suppressConflict"
   ],
   "panels/efsp/efsp-change-bus.js": [
    "EFSP_TOPICS",
@@ -366,6 +368,8 @@
   "panels/efsp/efsp-messages.js": [],
   "panels/efsp/efsp-state.js": [
    "_resetEfspStateForTest",
+   "alertsForTrack",
+   "alertsOfKind",
    "applyEfspAlerts",
    "applyEfspFrequencyDelta",
    "applyEfspPositions",
@@ -378,7 +382,7 @@
    "getEfspPosition",
    "getEfspPositionLetter",
    "getEfspSelf",
-   "isConflictSuppressed"
+   "isAlertSuppressed"
   ],
   "panels/efsp/efsp-ws.js": [
    "_resetEfspAcksForTest",
@@ -392,7 +396,7 @@
    "orphanEfspAcks",
    "redeclareEfspPositions",
    "sendEfsp",
-   "sendEfspConflictSuppress",
+   "sendEfspAlertSuppress",
    "sendEfspFrequencyMutation",
    "sendEfspSetPositions",
    "sendForAnswer",

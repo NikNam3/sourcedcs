@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import './helpers/client-env.mjs';
 import {
   applyEfspSnapshot, applyEfspPositions, applyEfspFrequencyDelta, applyEfspAlerts,
-  getEfspPosition, getAllEfspPositions, getEfspPositionLetter, getEfspSelf, getAllEfspConflicts,
+  getEfspPosition, getAllEfspPositions, getEfspPositionLetter, getEfspSelf, getAllEfspConflicts, alertsOfKind, alertsForTrack,
   _resetEfspStateForTest,
 } from '../app/public/js/panels/efsp/efsp-state.js';
 import * as state from '../app/public/js/panels/efsp/efsp-state.js';
@@ -54,11 +54,15 @@ test('a frequency delta moves its Facility\'s Positions\' frequencies; one whose
   assert.deepEqual(getEfspPosition('CTR').frequencies, [{ mhz: 2 }]);
 });
 
-test('efsp-alerts carries the conflicts only, replaced whole each time', () => {
-  applyEfspAlerts({ conflictAlert: [{ id: 'c1', kind: 'CA', a: '1', b: '2' }] });
+test('efsp-alerts carries one list of every kind, replaced whole each time; the conflicts are its CA and MCI', () => {
+  applyEfspAlerts({ alerts: [{ id: 'c1', kind: 'CA', a: '1', b: '2', tracks: ['1', '2'] }, { id: 'r1', kind: 'RUNWAY', tracks: ['3'] }] });
   assert.equal(getAllEfspConflicts().length, 1);
+  assert.deepEqual(alertsOfKind('RUNWAY').map(a => a.id), ['r1']);
+  assert.deepEqual(alertsForTrack('3').map(a => a.id), ['r1']);
+  assert.deepEqual(alertsForTrack(1).map(a => a.id), ['c1']);
   applyEfspAlerts({});
   assert.deepEqual(getAllEfspConflicts(), []);
+  assert.deepEqual(alertsOfKind('RUNWAY'), []);
 });
 
 test('the Board readers are gone with the Board (stage 3 reads the flight wire)', () => {

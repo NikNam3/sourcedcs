@@ -34,15 +34,15 @@ registerEfspMessage('efsp-positions-ack', (msg) => {
   markEfspChanged('positions');
 });
 
-// crc-sync's docs/adr/0145: the answer to a suppress or restore of one conflict alert. The alert itself comes back in the
+// crc-sync's docs/adr/0145: the answer to a suppress or restore of one alert. The alert itself comes back in the
 // efsp-alerts that follows; only a refusal has something to show.
-registerEfspMessage('efsp-conflict-suppress-ack', (msg) => {
+registerEfspMessage('efsp-alert-suppress-ack', (msg) => {
   if (settleEfspAck(msg)) return;
   if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, null);
 });
 
-// The short-term conflict picture (crc-sync docs/adr/0118), sent when it changes and once on connect; one no longer
-// listed is cleared.
+// Every alert crc-sync raises for this session, one list (STATE-MODEL-PLAN-S4-ALERTS Task 2), sent when it changes and
+// once on connect; one no longer listed is cleared.
 registerEfspMessage('efsp-alerts', (msg) => {
   applyEfspAlerts(msg);
   markEfspChanged('alerts'); // the map, the track panel

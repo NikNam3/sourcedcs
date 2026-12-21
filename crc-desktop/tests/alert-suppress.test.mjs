@@ -1,4 +1,4 @@
-/* A controller's suppress of one conflict alert (crc-sync's docs/adr/0145, H173 VQ-A): which of this controller's
+/* A controller's suppress of one alert (any kind; first CA and MCI) (crc-sync's docs/adr/0145, H173 VQ-A): which of this controller's
    Positions a click suppresses or restores at, when an alert counts as suppressed, and what the ATC block shows then
    (no flash, no forced block, a grey steady CA). Ids here are test data only (ADR 0132). */
 
@@ -6,25 +6,25 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { conflictSuppressTargets, conflictRestoreTargets } from '../app/public/js/panels/efsp/conflict-suppress.js';
-import { isConflictSuppressed } from '../app/public/js/panels/efsp/alerts-state.js';
+import { alertSuppressTargets, alertRestoreTargets } from '../app/public/js/panels/efsp/alert-suppress.js';
+import { isAlertSuppressed } from '../app/public/js/panels/efsp/alerts-state.js';
 import { atcRelation } from '../app/public/js/atc-relation.js';
 import * as A from '../app/public/js/atc-scope.js';
 
 test('suppress targets: the acting Positions the alert is shown at and not yet suppressed at', () => {
   const c = { id: '1|2', shownAt: ['P1', 'P2'], suppressedAt: ['P2'] };
-  assert.deepEqual(conflictSuppressTargets(c, ['P1', 'P2', 'P3']), ['P1']);
-  assert.deepEqual(conflictSuppressTargets(c, ['P3']), [], 'a Position it is not shown at suppresses nothing');
-  assert.deepEqual(conflictSuppressTargets({ id: 'x' }, ['P1']), [], 'no shownAt: nothing to suppress');
-  assert.deepEqual(conflictRestoreTargets(c, ['P1', 'P2']), ['P2']);
-  assert.deepEqual(conflictRestoreTargets(c, ['P1']), []);
+  assert.deepEqual(alertSuppressTargets(c, ['P1', 'P2', 'P3']), ['P1']);
+  assert.deepEqual(alertSuppressTargets(c, ['P3']), [], 'a Position it is not shown at suppresses nothing');
+  assert.deepEqual(alertSuppressTargets({ id: 'x' }, ['P1']), [], 'no shownAt: nothing to suppress');
+  assert.deepEqual(alertRestoreTargets(c, ['P1', 'P2']), ['P2']);
+  assert.deepEqual(alertRestoreTargets(c, ['P1']), []);
 });
 
 test('suppressed: only when every Position of this controller it is shown at suppressed it', () => {
-  assert.equal(isConflictSuppressed({ shownAt: ['P1'], suppressedAt: ['P1'] }), true);
-  assert.equal(isConflictSuppressed({ shownAt: ['P1', 'P2'], suppressedAt: ['P1'] }), false, 'still live at P2');
-  assert.equal(isConflictSuppressed({ shownAt: ['P1'] }), false);
-  assert.equal(isConflictSuppressed(null), false);
+  assert.equal(isAlertSuppressed({ shownAt: ['P1'], suppressedAt: ['P1'] }), true);
+  assert.equal(isAlertSuppressed({ shownAt: ['P1', 'P2'], suppressedAt: ['P1'] }), false, 'still live at P2');
+  assert.equal(isAlertSuppressed({ shownAt: ['P1'] }), false);
+  assert.equal(isAlertSuppressed(null), false);
 });
 
 test('ATC block: a suppressed CA is grey and steady and no longer forces the full block', () => {

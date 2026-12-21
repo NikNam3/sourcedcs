@@ -57,14 +57,14 @@ function buildMonitors({ efsp, airspaces, flight, missionClock, trackStore, surv
     alertsAsTracked: flight.alertsAsTracked,
   });
 
-  // The one place efsp-alerts is composed (docs/adr/0067): the whole alert state each time, so every slice is sent.
+  // The one place efsp-alerts is composed (docs/adr/0067): the whole alert state each time, every kind in one list.
   function broadcastEfspAlerts() {
     hubLink.get().broadcastEfspAlerts({
-      conflictAlert: alerts.getAll(),
-      // Not sent: which sessions an MCI is for (docs/adr/0118), asked per session by the hub.
-      conflictAlertFor: (conflict, positions) => alerts.deliverableTo(conflict, positions),
+      alerts: alerts.getAll(),
+      // Not sent: which sessions an alert is for (docs/adr/0147, 0118), asked per session by the hub.
+      alertFor: (alert, positions) => alerts.deliverableTo(alert, positions),
       // docs/adr/0145: how it is shown to the session, `suppressedAt` its own Positions where a controller suppressed it.
-      conflictAlertAs: (conflict, positions) => alerts.presentFor(conflict, positions),
+      alertAs: (alert, positions) => alerts.presentFor(alert, positions),
     });
   }
 

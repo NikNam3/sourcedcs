@@ -1,5 +1,5 @@
 /* What a refusal says (panel/refusal.js), since the FLIGHT STRIPS panel went (state model stage 2, Task 17): the line
- * the FREQUENCIES and conflict-suppress answers fall back to. docs/ui-findings F-103: the reason in a sentence,
+ * the FREQUENCIES and alert-suppress answers fall back to. docs/ui-findings F-103: the reason in a sentence,
  * the machine code kept on the line's title and data-reason, never "[object Object]".
  */
 

@@ -5,7 +5,7 @@ import { getSignedOnPositions, observerKeys, setObserverKeys, setSignedOnAt } fr
 
 export { getActingPositions, getSignedOnPositions, isObserverAt } from './signed-on-state.js';
 
-// Client-side EFSP WebSocket helpers: the efsp-set-positions, frequency and conflict-suppress messages, and the one way every
+// Client-side EFSP WebSocket helpers: the efsp-set-positions, frequency and alert-suppress messages, and the one way every
 // request gets its answer (`sendEfsp`, `sendForAnswer`), which the flight and airspace wires use too.
 
 // WP4A (docs/adr/0013): keyed by facilityId. What the server has this session signed on at lives in signed-on-state.js.
@@ -161,14 +161,14 @@ export function noteCoveragePositions(list) {
 }
 
 /**
- * Suppress (or restore) one conflict alert at one of this controller's Positions (crc-sync's docs/adr/0145). Not a store
- * op: nothing is replayed after a reconnect, and the suppression ends by itself with the alert.
+ * Suppress (or restore) one alert at one of this controller's Positions (crc-sync's docs/adr/0145). Not a store op:
+ * nothing is replayed after a reconnect, and the suppression ends by itself with the alert.
  */
-export function sendEfspConflictSuppress(actingPositionId, conflictId, suppress, { onAck } = {}) {
+export function sendEfspAlertSuppress(actingPositionId, alertId, suppress, { onAck } = {}) {
   return sendEfsp({
-    version: 1, type: 'efsp-conflict-suppress',
+    version: 1, type: 'efsp-alert-suppress',
     clientMutationId: efspClientMutationId(),
-    conflictId, actingPositionId, suppress,
+    alertId, actingPositionId, suppress,
   }, { onAck });
 }
 
@@ -191,7 +191,7 @@ export function setEfspSender(name, fn) {
   switch (name) {
     case 'sendEfspSetPositions': sendEfspSetPositions = fn; break;
     case 'sendEfspFrequencyMutation': sendEfspFrequencyMutation = fn; break;
-    case 'sendEfspConflictSuppress': sendEfspConflictSuppress = fn; break;
+    case 'sendEfspAlertSuppress': sendEfspAlertSuppress = fn; break;
     case '_sendEfsp': _sendEfsp = fn; break;
     default: throw new TypeError(`setEfspSender: ${name} is not a replaceable sender`);
   }

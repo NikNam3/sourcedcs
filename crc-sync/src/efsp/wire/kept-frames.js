@@ -23,13 +23,13 @@ function positionsAck(facilityId, { signedOn = [], monitoring = [], reason, deta
 }
 
 /**
- * The answer to a controller's suppress or restore of one conflict alert (docs/adr/0145). The alert itself is not here: it
- * goes out in the next efsp-alerts, with `suppressedAt` the Positions of the receiving session where it is suppressed.
+ * The answer to a controller's suppress or restore of one alert (docs/adr/0145). The alert itself is not here: it goes
+ * out in the next efsp-alerts, with `suppressedAt` the Positions of the receiving session where it is suppressed.
  */
-function conflictSuppressAck(msg, result) {
+function alertSuppressAck(msg, result) {
   return {
-    version: VERSION, type: 'efsp-conflict-suppress-ack', clientMutationId: msg.clientMutationId,
-    conflictId: msg.conflictId, suppress: msg.suppress, ok: result.ok,
+    version: VERSION, type: 'efsp-alert-suppress-ack', clientMutationId: msg.clientMutationId,
+    alertId: msg.alertId, suppress: msg.suppress, ok: result.ok,
     ...(result.ok ? {} : { reason: result.reason, detail: result.detail }),
   };
 }
@@ -50,4 +50,4 @@ function relayStatusFrame({ networks, connected, error }) {
   return { version: VERSION, type: 'radio-relay-status', networks, connected, ...(error ? { error } : {}) };
 }
 
-module.exports = { VERSION, frequencyDelta, positionsFrame, positionsAck, conflictSuppressAck, linkGroupsAck, relayStatusFrame };
+module.exports = { VERSION, frequencyDelta, positionsFrame, positionsAck, alertSuppressAck, linkGroupsAck, relayStatusFrame };

@@ -8,7 +8,7 @@
       "clearDeclare",
       "clearRename",
       "declare",
-      "efsp-conflict-suppress",
+      "efsp-alert-suppress",
       "efsp-frequency-mutation",
       "efsp-set-positions",
       "flight-answer",
@@ -32,8 +32,8 @@
       "atis",
       "coverage",
       "delta",
+      "efsp-alert-suppress-ack",
       "efsp-alerts",
-      "efsp-conflict-suppress-ack",
       "efsp-frequency-ack",
       "efsp-frequency-delta",
       "efsp-heartbeat",
@@ -127,7 +127,7 @@
         "version"
       ],
       "efsp-alerts": [
-        "conflictAlert",
+        "alerts",
         "type",
         "version"
       ],

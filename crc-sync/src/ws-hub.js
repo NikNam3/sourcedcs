@@ -9,7 +9,7 @@ const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
-const { conflictSuppressAck } = require('./efsp/wire/kept-frames');
+const { alertSuppressAck } = require('./efsp/wire/kept-frames');
 const log = require('./log').logger('ws-hub');
 
 // The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1.
@@ -58,13 +58,13 @@ class WsHub {
    *   op, a monitor's delta, the carrier tick and the archiver alike and a re-cleared Strip's badge clears with the Mutation that cleared it
    *   (docs/adr/0067). It closes the hub <-> alert-monitor cycle, which is why it is a dependency and not something the hub builds.
    * @param {(name:string, fn:Function, periodMs:number) => *} [deps.timeTick] times the 500 ms feed tick as `hub-feed` (server-resources.js, docs/adr/0141).
-   * @param {{setSuppressed: Function}} [deps.conflictAlert] the alerts (src/alerts/), for a controller's suppress
+   * @param {{setSuppressed: Function, byId: Function}} [deps.alerts] the alerts (src/alerts/), for a controller's suppress
    *   (docs/adr/0145). Absent: every suppress is refused.
    * @param {object} [deps.atisFrequencies] atis-frequencies.js: the airports' ATIS frequency records the apt-config message
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
    */
-  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
-    this._conflictAlert = conflictAlert;
+  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
+    this._alerts = alerts;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
     this._aptConfig = aptConfig; // per-airport ATIS config, built by the composition root
     this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the apt-config message
@@ -103,7 +103,7 @@ class WsHub {
     // "nothing is wrong" rather than keeping what it had. Only the short-term
     // conflict alert is left: the Board's slices are gone until stage 4
     // rebuilds them on facts (STATE-MODEL-PLAN-S2 1A, Task 16).
-    this._efspAlerts = { conflictAlert: [] };
+    this._efspAlerts = { alerts: [] };
     this._onEfspChange = onEfspChange;
     this._timeTick = timeTick;
     this._inEfspChange = false;
@@ -222,15 +222,15 @@ class WsHub {
     const a = this._efspAlerts || {};
     const seen = (session && session.lastSent) || new Map();
     // docs/adr/0147: one of the session's Positions works one of the aircraft; docs/adr/0118: an MCI also needs that
-    // Position's Facility to let the intruder through (base altitude, inhibit).
+    // Position's Facility to let the intruder through (base altitude, inhibit). Only while the session sees every track.
     const positions = (session && session.coverage && session.coverage.signedOnPositions) || [];
-    const forSession = typeof a.conflictAlertFor === 'function' ? (c) => a.conflictAlertFor(c, positions) : () => true;
+    const forSession = typeof a.alertFor === 'function' ? (x) => a.alertFor(x, positions) : () => true;
     // docs/adr/0145: shown as suppressed where one of the session's own Positions suppressed it.
-    const asForSession = typeof a.conflictAlertAs === 'function' ? (c) => a.conflictAlertAs(c, positions) : (c) => c;
-    const conflictAlert = session && session.coverage && session.coverage.conflictAlert
-      ? (a.conflictAlert || []).filter(c => seen.has(String(c.a)) && seen.has(String(c.b)) && forSession(c)).map(asForSession)
+    const asForSession = typeof a.alertAs === 'function' ? (x) => a.alertAs(x, positions) : (x) => x;
+    const alerts = session && session.coverage && session.coverage.conflictAlert
+      ? (a.alerts || []).filter(x => (x.tracks || []).every(id => seen.has(String(id))) && forSession(x)).map(asForSession)
       : [];
-    const msg = { version: VERSION, type: 'efsp-alerts', conflictAlert };
+    const msg = { version: VERSION, type: 'efsp-alerts', alerts };
     return this._efspFilter(session, msg) || msg;
   }
 
@@ -770,9 +770,9 @@ class WsHub {
       }
     }
 
-    // docs/adr/0145 (H173 VQ-A): a controller suppresses one conflict alert at the Position they act as, or restores it.
-    if (msg.type === 'efsp-conflict-suppress') {
-      ws.send(JSON.stringify(this._conflictSuppress(session, msg)));
+    // docs/adr/0145 (H173 VQ-A): a controller suppresses one alert at the Position they act as, or restores it.
+    if (msg.type === 'efsp-alert-suppress') {
+      ws.send(JSON.stringify(this._alertSuppress(session, msg)));
       return;
     }
 
@@ -823,21 +823,22 @@ class WsHub {
    * acknowledgement), never at another session's. On success every session is sent its alerts again, so the alert stops
    * flashing at once rather than on the next tick.
    */
-  _conflictSuppress(session, msg) {
-    const refuse = (reason, detail) => conflictSuppressAck(msg, { ok: false, reason, detail });
-    if (typeof msg.conflictId !== 'string' || typeof msg.suppress !== 'boolean' || typeof msg.actingPositionId !== 'string') {
-      return refuse('VALIDATION_ERROR', 'a conflict suppress names the conflict, the acting Position and suppress true or false');
+  _alertSuppress(session, msg) {
+    const refuse = (reason, detail) => alertSuppressAck(msg, { ok: false, reason, detail });
+    if (typeof msg.alertId !== 'string' || typeof msg.suppress !== 'boolean' || typeof msg.actingPositionId !== 'string') {
+      return refuse('VALIDATION_ERROR', 'an alert suppress names the alert, the acting Position and suppress true or false');
     }
-    if (!this._conflictAlert) return refuse('VALIDATION_ERROR', 'this server raises no conflict alerts');
+    if (!this._alerts) return refuse('VALIDATION_ERROR', 'this server raises no alerts');
     const positions = (session && session.coverage && session.coverage.signedOnPositions) || [];
     const position = positions.find(p => p.positionId === msg.actingPositionId && p.isPrimary);
     if (!position) return refuse('NOT_HOLDING_POSITION', `you are not Primary at ${msg.actingPositionId}, select it before suppressing an alert`);
     const seen = (session && session.lastSent) || new Map();
-    if (!msg.conflictId.split('|').every(id => seen.has(id))) return refuse('NOT_FOUND', 'that conflict alert is not in your picture');
+    const alert = this._alerts.byId(msg.alertId);
+    if (alert && !(alert.tracks || []).every(id => seen.has(String(id)))) return refuse('NOT_FOUND', 'that alert is not in your picture');
     const alsoAt = positions.filter(p => p.isPrimary && p !== position).map(p => ({ facilityId: p.facilityId, positionId: p.positionId }));
-    const result = this._conflictAlert.setSuppressed(msg.conflictId, { facilityId: position.facilityId, positionId: position.positionId }, msg.suppress, session.who || session.controllerId || null, { alsoAt });
+    const result = this._alerts.setSuppressed(msg.alertId, { facilityId: position.facilityId, positionId: position.positionId }, msg.suppress, session.who || session.controllerId || null, { alsoAt });
     if (result.ok) this.broadcastEfspAlerts(this._efspAlerts);
-    return conflictSuppressAck(msg, result);
+    return alertSuppressAck(msg, result);
   }
 
   /** Frames directed at single sessions (radio/relay-service.js): [{session, frame}]. A closed session is skipped. */

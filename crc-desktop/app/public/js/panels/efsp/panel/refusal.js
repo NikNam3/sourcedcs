@@ -1,7 +1,7 @@
 'use strict';
 
 // The refusal and warning lines (#efsp-mutation-error, #efsp-mutation-warning, in the FREQUENCIES panel's markup): where a
-// frequency or conflict-suppress answer no form took is shown, so a refused request is never silent. The flight and airspace
+// frequency or alert-suppress answer no form took is shown, so a refused request is never silent. The flight and airspace
 // refusals are worded by panels/flight/refusal-words.js and shown where the controller typed.
 //
 // docs/ui-findings F-103: the line says the reason in a sentence, names what it was about, and keeps the machine code

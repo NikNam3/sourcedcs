@@ -197,10 +197,10 @@ test('the MCI floor: 500 ft AGL over the ground (sea level when unknown); 5,000 
 
 test('the hub sends an MCI only to a session whose Positions show it, and never sends the filter itself', async () => {
   const { default: WsHub } = await import('../src/ws-hub.js');
-  const ca = { id: '1|2', kind: 'CA', a: '1', b: '2' };
-  const mci = { id: '1|3', kind: 'MCI', a: '1', b: '3', intruder: '3' };
+  const ca = { id: '1|2', kind: 'CA', a: '1', b: '2', tracks: ['1', '2'] };
+  const mci = { id: '1|3', kind: 'MCI', a: '1', b: '3', intruder: '3', tracks: ['1', '3'] };
   const self = {
-    _efspAlerts: { conflictAlert: [ca, mci], conflictAlertFor: (c, positions) => c.kind !== 'MCI' || positions.some(p => p.positionId === 'AP') },
+    _efspAlerts: { alerts: [ca, mci], alertFor: (c, positions) => c.kind !== 'MCI' || positions.some(p => p.positionId === 'AP') },
     _efspFilter: (s, m) => m,
   };
   const session = (positionId) => ({
@@ -208,10 +208,10 @@ test('the hub sends an MCI only to a session whose Positions show it, and never 
     coverage: { conflictAlert: true, signedOnPositions: [{ facilityId: 'INCIRLIK', positionId }] },
   });
   const ap = WsHub.prototype._efspAlertsMsg.call(self, session('AP'));
-  assert.deepEqual(ap.conflictAlert.map(c => c.kind), ['CA', 'MCI']);
-  assert.equal(ap.conflictAlertFor, undefined);
+  assert.deepEqual(ap.alerts.map(c => c.kind), ['CA', 'MCI']);
+  assert.equal(ap.alertFor, undefined);
   const lc = WsHub.prototype._efspAlertsMsg.call(self, session('LC'));
-  assert.deepEqual(lc.conflictAlert.map(c => c.kind), ['CA']);
+  assert.deepEqual(lc.alerts.map(c => c.kind), ['CA']);
 });
 
 test('docs/adr/0156: two carrier flights raise no conflict alert; a carrier flight against any other still does', () => {

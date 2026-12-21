@@ -83,18 +83,18 @@ test('refused: an ended alert (NOT_FOUND), a Position that is not ATC (PERMISSIO
   assert.equal(m.suppression.size(), 0);
 });
 
-// ── the wire: efsp-conflict-suppress, its ack, and the efsp-alerts that follows ──
+// ── the wire: efsp-alert-suppress, its ack, and the efsp-alerts that follows ──
 
 function hubWith(m, signedOn) {
-  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), conflictAlert: m });
+  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), alerts: m });
   const ws = fakeWs();
   const session = { controllerId: 'alice', who: 'alice', lastSent: new Map([['1', 1], ['2', 1]]), labelRevs: new Map(),
     coverage: { conflictAlert: true, signedOnPositions: signedOn } };
   hub._sessions.set(ws, session);
   hub.broadcastEfspAlerts({
-    conflictAlert: m.getAll(),
-    conflictAlertFor: (c, positions) => m.deliverableTo(c, positions),
-    conflictAlertAs: (c, positions) => m.presentFor(c, positions),
+    alerts: m.getAll(),
+    alertFor: (c, positions) => m.deliverableTo(c, positions),
+    alertAs: (c, positions) => m.presentFor(c, positions),
   });
   return { hub, ws, session };
 }
@@ -104,15 +104,15 @@ test('a suppress over the wire: acked, and the alerts go out again with suppress
   const m = monitor(tracks);
   m.tick(NOW);
   const { hub, ws, session } = hubWith(m, [{ ...AP, isPrimary: true }]);
-  assert.equal(ws.of('efsp-alerts').pop().conflictAlert[0].suppressedAt, undefined);
+  assert.equal(ws.of('efsp-alerts').pop().alerts[0].suppressedAt, undefined);
 
-  hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-conflict-suppress', clientMutationId: 'c1', conflictId: '1|2', actingPositionId: AP.positionId, suppress: true }));
-  const ack = ws.of('efsp-conflict-suppress-ack').pop();
-  assert.deepEqual({ ok: ack.ok, conflictId: ack.conflictId, suppress: ack.suppress, clientMutationId: ack.clientMutationId }, { ok: true, conflictId: '1|2', suppress: true, clientMutationId: 'c1' });
-  assert.deepEqual(ws.of('efsp-alerts').pop().conflictAlert[0].suppressedAt, [AP.positionId]);
+  hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-alert-suppress', clientMutationId: 'c1', alertId: '1|2', actingPositionId: AP.positionId, suppress: true }));
+  const ack = ws.of('efsp-alert-suppress-ack').pop();
+  assert.deepEqual({ ok: ack.ok, alertId: ack.alertId, suppress: ack.suppress, clientMutationId: ack.clientMutationId }, { ok: true, alertId: '1|2', suppress: true, clientMutationId: 'c1' });
+  assert.deepEqual(ws.of('efsp-alerts').pop().alerts[0].suppressedAt, [AP.positionId]);
 
-  hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-conflict-suppress', clientMutationId: 'c2', conflictId: '1|2', actingPositionId: AP.positionId, suppress: false }));
-  assert.equal(ws.of('efsp-alerts').pop().conflictAlert[0].suppressedAt, undefined, 'restored');
+  hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-alert-suppress', clientMutationId: 'c2', alertId: '1|2', actingPositionId: AP.positionId, suppress: false }));
+  assert.equal(ws.of('efsp-alerts').pop().alerts[0].suppressedAt, undefined, 'restored');
 });
 
 test('over the wire, refused: not Primary at the acting Position, not in the picture, malformed', () => {
@@ -121,8 +121,8 @@ test('over the wire, refused: not Primary at the acting Position, not in the pic
   m.tick(NOW);
   const { hub, ws, session } = hubWith(m, [{ ...AP, isPrimary: false }, { ...DEP, isPrimary: true }]);
   const send = (over) => {
-    hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-conflict-suppress', clientMutationId: 'x', conflictId: '1|2', actingPositionId: AP.positionId, suppress: true, ...over }));
-    return ws.of('efsp-conflict-suppress-ack').pop();
+    hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-alert-suppress', clientMutationId: 'x', alertId: '1|2', actingPositionId: AP.positionId, suppress: true, ...over }));
+    return ws.of('efsp-alert-suppress-ack').pop();
   };
   assert.equal(send({}).reason, 'NOT_HOLDING_POSITION', 'signed on but not Primary');
   assert.equal(send({ actingPositionId: 'P_OTHER' }).reason, 'NOT_HOLDING_POSITION');

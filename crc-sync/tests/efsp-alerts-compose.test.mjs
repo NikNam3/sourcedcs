@@ -17,5 +17,5 @@ test('app/monitors.js calls broadcastEfspAlerts on the hub in exactly one place,
   const fn = SERVER.match(/\n *function broadcastEfspAlerts\(\) \{[\s\S]*?\n  \}\n/);
   assert.ok(fn, 'the compose function exists');
   assert.match(fn[0], /hubLink\.get\(\)\.broadcastEfspAlerts\(/);
-  for (const key of ['conflictAlert', 'conflictAlertFor', 'conflictAlertAs']) assert.match(fn[0], new RegExp(`${key}:`));
+  for (const key of ['alerts', 'alertFor', 'alertAs']) assert.match(fn[0], new RegExp(`${key}:`));
 });

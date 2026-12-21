@@ -10,7 +10,7 @@ import { contactFacts, selectedRoute, selectedTrack } from './panels/flight/cont
 import { flightByTrack } from './panels/flight/flight-store.js';
 import { routeLine } from './route-line.js';
 import { losVisibleRangeM } from './los.js';
-import { getAllEfspConflicts, conflictAlertsForTrack, isConflictSuppressed } from './panels/efsp/efsp-state.js';
+import { getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed } from './panels/efsp/efsp-state.js';
 import {
   CRC_RANGE_M, FADE_DURATION_MS, getLabelHalfW, getLeaderIconGap, getScale, getTextSizePx, HISTORY_MAX, LABEL_EDGE_MARGIN, MIN_SPD_KT_PPL, STALE_MS, TEXT_OFFSET_EM
 } from './scope-constants.js';
@@ -75,7 +75,7 @@ export function buildConflictAlertOverlay() {
   const marker = settings.conflictAlertMarker === true;
   for (const c of conflicts) {
     // crc-sync's docs/adr/0145: a suppressed alert draws nothing on the scope; its grey tag is on the labels.
-    if (isConflictSuppressed(c)) continue;
+    if (isAlertSuppressed(c)) continue;
     const a = paths && now(c.a);
     const b = paths && now(c.b);
     if (a) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [c.aAt.lon, c.aAt.lat]] }, properties: { kind: 'path' } });

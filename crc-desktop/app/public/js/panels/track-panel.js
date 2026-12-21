@@ -5,7 +5,7 @@ import { magneticText } from '../magnetic.js';
 import { clearIffOverride, getIff, iffColor, setIffOverride } from '../iff.js';
 import { altitudeLong, tagEditable, trackName, typeText } from '../track-label.js';
 import { dock, ensureTrackPanel } from '../dock-handle.js';
-import { conflictRestoreTargets, conflictSuppressTargets, restoreConflict, suppressConflict } from './efsp/conflict-suppress.js';
+import { alertRestoreTargets, alertSuppressTargets, restoreAlert, suppressAlert } from './efsp/alert-suppress.js';
 import { conflictAlertsForTrack, conflictName } from './efsp/efsp-state.js';
 import { history, tracks } from '../picture.js';
 import { settings } from '../settings.js';
@@ -163,15 +163,15 @@ function _refreshTrackAlerts(trackId) {
     if (l.conflict) {
       div.dataset.conflictId = l.conflict.id;
       const c = l.conflict;
-      const suppress = conflictSuppressTargets(c).length > 0;
-      const restore = !suppress && conflictRestoreTargets(c).length > 0;
+      const suppress = alertSuppressTargets(c).length > 0;
+      const restore = !suppress && alertRestoreTargets(c).length > 0;
       if (suppress || restore) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tp-alert-suppress';
         btn.textContent = suppress ? 'SUPPRESS' : 'RESTORE';
         btn.title = suppress ? `Stop this ${conflictName(c)} flashing at your Position, for this pair only` : `Show this ${conflictName(c)} in full again`;
-        btn.addEventListener('click', () => { if (suppress) suppressConflict(c); else restoreConflict(c); });
+        btn.addEventListener('click', () => { if (suppress) suppressAlert(c); else restoreAlert(c); });
         div.appendChild(btn);
       }
     }

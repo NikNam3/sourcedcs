@@ -112,7 +112,7 @@ test('one session working both aircraft at two Positions: one suppress applies a
 // ── the wire ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function hubWith(m, signedOn) {
-  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), conflictAlert: m });
+  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), alerts: m });
   const sessions = signedOn.map((positions, i) => {
     const ws = fakeWs();
     const session = { controllerId: `c${i}`, who: `c${i}`, lastSent: new Map([['1', 1], ['2', 1]]), labelRevs: new Map(),
@@ -121,17 +121,17 @@ function hubWith(m, signedOn) {
     return { ws, session };
   });
   hub.broadcastEfspAlerts({
-    conflictAlert: m.getAll(),
-    conflictAlertFor: (c, positions) => m.deliverableTo(c, positions),
-    conflictAlertAs: (c, positions) => m.presentFor(c, positions),
+    alerts: m.getAll(),
+    alertFor: (c, positions) => m.deliverableTo(c, positions),
+    alertAs: (c, positions) => m.presentFor(c, positions),
   });
   return { hub, sessions };
 }
 
-const lastAlerts = (ws) => ws.of('efsp-alerts').pop().conflictAlert;
+const lastAlerts = (ws) => ws.of('efsp-alerts').pop().alerts;
 const suppress = (hub, { ws, session }, actingPositionId, on = true) => {
-  hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-conflict-suppress', clientMutationId: 'c', conflictId: '1|2', actingPositionId, suppress: on }));
-  return ws.of('efsp-conflict-suppress-ack').pop();
+  hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-alert-suppress', clientMutationId: 'c', alertId: '1|2', actingPositionId, suppress: on }));
+  return ws.of('efsp-alert-suppress-ack').pop();
 };
 
 test('over the wire, two controllers: both are sent it, a third is not; each suppress is their own', () => {
