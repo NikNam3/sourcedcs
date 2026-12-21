@@ -58,6 +58,14 @@ test('¶5-4-6 e NOTE in the ATC full data block: line 3 carries the received cod
   assert.equal(line3({}), '', 'no assigned code known: nothing to compare');
 });
 
+test('the received code flashes white until acknowledged, then stays steady in the block\'s colour (S4 Task 9)', () => {
+  const t = contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
+  const v = { kind: 'FDB', line0: [], l1Suffix: [] };
+  const seg3 = (info) => L.atcBlockLines(t, v, { speedKt: 280, assignedCode: '0041', ...info })[2][0];
+  assert.deepEqual([seg3({ receivedFlash: '#FFFFFF' }).text, seg3({ receivedFlash: '#FFFFFF' }).color, seg3({ receivedFlash: '#FFFFFF' }).blink], ['4521', '#FFFFFF', true]);
+  assert.deepEqual([seg3({}).color, seg3({}).blink], [null, false]);
+});
+
 test('the ATC full data block\'s callsign takes the Strip\'s HIGHLIGHT colour, nothing else on the block does', () => {
   const t = contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
   const v = { kind: 'FDB', line0: [], l1Suffix: [] };

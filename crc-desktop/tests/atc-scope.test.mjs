@@ -227,6 +227,14 @@ test('line 0 flashes for the display time from when this scope first saw it, or 
   assert.equal(at(1002), false, 'acknowledged: steady at once');
 });
 
+test('a click acknowledges a new received code with the alerts; the next click goes on (S4 Task 9)', () => {
+  A._resetAtcScopeForTest();
+  const rel = seen(held('CTR'), APP);
+  assert.equal(A.atcApplyClick(contact(), rel, 0, { receivedKey: 'RC:7:4521' }), 'ACK_ALERT');
+  assert.notEqual(A.atcApplyClick(contact(), rel, 1, { receivedKey: 'RC:7:4521' }), 'ACK_ALERT', 'acknowledged once');
+  assert.equal(A.atcApplyClick(contact(), rel, 2, { receivedKey: 'RC:7:4522' }), 'ACK_ALERT', 'another code flashes again');
+});
+
 test('a suppressed alert is not drawn at all; no SAA, no conformance tag', () => {
   A._resetAtcScopeForTest();
   const rel = seen(held('CTR'), APP);

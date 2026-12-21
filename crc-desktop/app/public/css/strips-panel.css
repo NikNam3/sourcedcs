@@ -48,6 +48,7 @@
 }
 .strip-tab b { font-size: 14px; overflow-wrap: anywhere; }
 .strip-tab span { color: var(--efsp-muted); font-size: 11px; overflow-wrap: anywhere; }
+.strip-tab span.strip-received { color: var(--efsp-attn); }
 
 .strip-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 1px 12px; padding: 4px 8px; }
 #strips-panel .strip-field { min-height: 19px; max-width: 100%; padding: 0 2px; border-radius: 2px; overflow-wrap: anywhere; }

@@ -630,7 +630,8 @@
    "openStripMenu"
   ],
   "panels/flight/strip-model.js": [
-   "stripModel"
+   "stripModel",
+   "stripReceivedCode"
   ],
   "panels/flight/strip-rows.js": [
    "stripRows"

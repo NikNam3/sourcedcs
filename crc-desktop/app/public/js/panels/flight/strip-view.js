@@ -45,6 +45,7 @@ function routeElement({ now, text, writable }, on, model) {
 function tabElement(model) {
   const tab = element('div', 'strip-tab');
   tab.append(element('b', '', model.callsign), element('span', '', model.typeLine));
+  if (model.received) tab.append(element('span', 'strip-received', model.received, 'Received code'));
   if (model.rules) tab.append(element('span', '', model.rules));
   return tab;
 }

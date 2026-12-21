@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { altFieldText, factText, instructionText, previousText, routeText } from '../app/public/js/panels/flight/fact-text.js';
 import { marksOf, requestButton } from '../app/public/js/panels/flight/strip-marks.js';
+import { stripReceivedCode } from '../app/public/js/panels/flight/strip-model.js';
 import { wordNote } from '../app/public/js/panels/flight/word-notes.js';
 import { wireKit } from '../../crc-sync/tests/helpers/flight-wire-kit.mjs';
 
@@ -221,4 +222,13 @@ test('field B: assigned, crc-sync\'s character, the reported Mode C (S4 Task 8)'
   assert.equal(altFieldText('240', 'XXXX', ''), '240XXXX');
   assert.equal(altFieldText('240', '↓', ''), '240XXXX', 'this scope has no Mode C of it');
   assert.equal(altFieldText('085', 'VFR/', '085'), 'VFR/085');
+});
+
+test('the strip shows the received code beside the assigned one while they differ (S4 Task 9)', () => {
+  const rec = { beacon: '0041', bindings: { track: '7' } };
+  assert.equal(stripReceivedCode(rec, { ssr: { code: '4521' } }), '4521');
+  assert.equal(stripReceivedCode(rec, { ssr: { code: '0041' } }), '');
+  assert.equal(stripReceivedCode(rec, { ssr: null }), '', 'squawking nothing');
+  assert.equal(stripReceivedCode({ beacon: null, bindings: {} }, { ssr: { code: '4521' } }), '', 'no assigned code');
+  assert.equal(stripReceivedCode(rec, undefined), '', 'no bound track in the picture');
 });

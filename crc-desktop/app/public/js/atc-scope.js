@@ -1,7 +1,7 @@
 'use strict';
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, projectPos } from './geo.js';
-import { atcBlockLines, atcEmergencyTag } from './track-label.js';
+import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
 import { getEfspPositionLetter, alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
 import { aroundOf, contactFacts } from './panels/flight/contact-facts.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
@@ -258,6 +258,12 @@ export function atcCoastAfterMs() {
  * dead-reckoned position, for as long as the app keeps the contact at all
  * (its fade window).
  */
+/** The acknowledgement key of the code a flight's contact squawks while it is not the assigned one (5-4-6 e), or null. */
+function receivedKey(t, assignedCode) {
+  const code = assignedCode && t.label?.callsign ? receivedCodeText(t, assignedCode) : '';
+  return code ? `RC:${t.id}:${code}` : null;
+}
+
 export function atcDisplay(id, t, now = Date.now()) {
   const palette = atcPalette();
   const { record, rel } = _flightOf(id, now);
@@ -276,7 +282,9 @@ export function atcDisplay(id, t, now = Date.now()) {
   const view = atcView(t, rel, { palette, now, alerts, flightMark: facts.flightMark, flashMs: alertFlashMs(), coast });
 
   const speedKt = kinematics(hist).speedKt;
-  const lines = atcBlockLines(t, view, { speedKt, ...facts, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  const rc = receivedKey(t, facts.assignedCode);
+  const receivedFlash = rc && !_atcAcked.has(rc) ? palette.own : null;
+  const lines = atcBlockLines(t, view, { speedKt, ...facts, receivedFlash, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };
 }
 
@@ -295,6 +303,7 @@ export function atcTargetClick(id, now = Date.now()) {
     accept: (request) => grantRequest(request.to, request),
     alerts: alertsForTrack(id).filter(a => !isAlertSuppressed(a)).map(a => a.id),
     flightMark: contactFacts(record).flightMark,
+    receivedKey: receivedKey(t, contactFacts(record).assignedCode),
   });
 }
 
@@ -315,14 +324,14 @@ export function coastingTracks(now = Date.now()) {
 }
 
 /** atcTargetClick's decision, with the effects passed in (testable). */
-export function atcApplyClick(t, rel, now, { alerts = [], flightMark = '', accept = () => {} } = {}) {
+export function atcApplyClick(t, rel, now, { alerts = [], flightMark = '', receivedKey: rc = null, accept = () => {} } = {}) {
   const id = String(t.id);
   if (rel.handoffIn) { accept(rel.handoffIn); return 'ACCEPT_HANDOFF'; }
   if (rel.poIn && rel.poIn.state === 'PROPOSED') { accept(rel.poIn.request); return 'ACCEPT_POINT_OUT'; }
 
   // vNAS / STARS: a click on the track acknowledges every red and yellow item of it at once (the tone, the flash).
   const em = atcEmergencyTag(t) || (flightMark === 'EM' ? 'EM' : '');
-  const keys = [...(em ? [`EM:${id}:${em}`] : []), ...alerts.map(a => `AL:${a}`), ...(flightMark === 'MF' ? [`EM:${id}:MF`] : [])];
+  const keys = [...(em ? [`EM:${id}:${em}`] : []), ...alerts.map(a => `AL:${a}`), ...(flightMark === 'MF' ? [`EM:${id}:MF`] : []), ...(rc ? [rc] : [])];
   const unacked = keys.filter(k => !_atcAcked.has(k));
   if (unacked.length) { for (const k of unacked) _atcAcked.add(k); return 'ACK_ALERT'; }
   if (rel.poOut?.state === 'REFUSED' && _answeredAt(rel.poOut, now) != null && !_atcAcked.has(`UN:${rel.poOut.id}`)) {

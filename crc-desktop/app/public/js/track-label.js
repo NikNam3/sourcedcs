@@ -352,8 +352,9 @@ export function atcBlockLines(t, v, info = {}) {
   // STARS line 3 (¶5-4-6 e NOTE): the received code while it is not the assigned one, before the assigned values.
   // A full data block is a flight's, which always has an assigned code (the Strip's BEACON); without one, no pair.
   const received = info.assignedCode && t.label && t.label.callsign ? receivedCodeText(t, info.assignedCode) : '';
-  const l3 = [received, asg].filter(Boolean).join(' ');
-  if (l3) lines.push([seg(l3)]);
+  // A new received code flashes white until a click acknowledges it (`info.receivedFlash`, the colour; S4 Task 9).
+  const l3 = [...(received ? [seg(received, info.receivedFlash || null, !!info.receivedFlash)] : []), ...(asg ? [seg(asg)] : [])];
+  if (l3.length) lines.push(l3.flatMap((s, i) => (i ? [seg(' '), s] : [s])));
   const rmk = remarksLabelText(info.remarks);
   if (rmk) lines.push([seg(rmk, remarksColor())]);
   return lines;

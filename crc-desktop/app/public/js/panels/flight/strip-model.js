@@ -8,7 +8,7 @@ import { facilityOfPosition } from '../efsp/facility-topology.js';
 import { altFieldText, factText, instructionText, onGround, previousText, proposedText, routeText } from './fact-text.js';
 import { fieldTone, marksOf, requestButton, sentHere } from './strip-marks.js';
 import { tracks } from '../../picture.js';
-import { altitudeShort } from '../../track-label.js';
+import { altitudeShort, receivedCodeText } from '../../track-label.js';
 import { flightRecord, itemsOf, openRequestsFor, optionsAt, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 
 /** The facts whose last value stays readable, struck out, beside the new one (2-3-1: an item is never erased). */
@@ -18,6 +18,14 @@ const STRUCK = ['vertical', 'speed'];
 function reportedModeC(record) {
   const t = tracks.get(String(record.bindings?.track ?? ''));
   return t?.altitude?.source === 'MODE_C' ? altitudeShort(t) : '';
+}
+
+/**
+ * The code the bound track squawks while it is not the flight's assigned one (5-4-6 e; S4 Task 9), '' otherwise: the
+ * strip shows it beside the assigned code until the pilot sets it.
+ */
+export function stripReceivedCode(record, track = tracks.get(String(record.bindings?.track ?? ''))) {
+  return record.beacon && track ? receivedCodeText(track, record.beacon) : '';
 }
 
 const filedAltitude = (record) => (record.filed?.altitude ?? '').replace(/^FL?(?=\d)/, '');
@@ -64,6 +72,7 @@ export function stripModel({ id, hat, key }) {
   return {
     key, id, hat, dimmed, mine: holder === hat, holder, colour: marks.colour ?? null, remarks: marks.remarks ?? '',
     callsign: record.callsign, typeLine: [[type, wake].filter(Boolean).join('/'), record.beacon].filter(Boolean).join(' '),
+    received: stripReceivedCode(record),
     rules: factText('rules', record), proposed: proposedText(record),
     fields: fieldList(record, onGround(record)).map(f => fieldOf(f, record, options, dimmed, itemsOf(id))).filter(Boolean),
     marks: marksOf(record, hat, { requests, relations: relationsOf(id), nameOf: (other) => flightRecord(other)?.callsign ?? null }),
