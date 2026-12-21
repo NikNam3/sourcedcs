@@ -24,7 +24,7 @@ const COVERAGE_TICK_MS = 250;
 function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, flightTickers, missionState, clockPolled = () => false }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   if (!Array.isArray(flightTickers)) throw new Error('buildTickers needs the flight runtime\'s tickers');
-  const { conflictAlertMonitor, broadcastEfspAlerts } = monitors;
+  const { alerts, broadcastEfspAlerts } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
 
   // The radar list itself changes under everyone — an AWACS takes off or lands, a ship spawns — and until this existed nothing
@@ -76,7 +76,7 @@ function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance,
     { name: 'airspace', periodMs: 1000, tick: () => wsHub.sendAirspace() },
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
     // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
-    { name: 'conflict-alert', periodMs: 1000, tick: () => { if (conflictAlertMonitor.tick(wallClock.now())) broadcastEfspAlerts(); } },
+    { name: 'conflict-alert', periodMs: 1000, tick: () => { if (alerts.tick(wallClock.now())) broadcastEfspAlerts(); } },
   ];
 }
 

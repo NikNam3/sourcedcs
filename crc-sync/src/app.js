@@ -215,7 +215,7 @@ function createApp(deps = {}) {
     trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
     wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
     timeTick: serverResources.time,
-    conflictAlert: monitors.conflictAlertMonitor, // docs/adr/0145: a controller's suppress of one alert
+    conflictAlert: monitors.alerts, // docs/adr/0145: a controller's suppress of one alert
     radioRelay: createRadioRelayWire({ service: relayService }), // docs/adr/0160: the link groups the relay works from
   });
   hubLink.bind(wsHub);
@@ -271,7 +271,7 @@ function createApp(deps = {}) {
 
   return {
     http: app, server, wsHub, efsp, airspace, flight, tickers, serverResources, relayService, start, stop,
-    monitors: { conflictAlert: monitors.conflictAlertMonitor },
+    monitors: { conflictAlert: monitors.alerts },
     // The stores and models the tests read and drive directly.
     trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,
     broadcastEfspAlerts: monitors.broadcastEfspAlerts,

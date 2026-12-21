@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // holders of either aircraft, an MCI at the tracked aircraft's (and there only where its Facility lets the intruder
 // through); nobody else is shown or suppresses it. One session's suppress applies at every Position it is Primary at
 // where the alert is shown. Ids here are test data only (ADR 0132).
-const { ConflictAlertMonitor } = await import('../src/conflict-alert.js');
+const { createAlerts } = await import('../src/alerts/index.js');
 const { loadAlertingConfig } = await import('../src/alerting-config.js');
 const { default: WsHub } = await import('../src/ws-hub.js');
 const { default: TrackStore } = await import('../src/tracks.js');
@@ -37,7 +37,7 @@ function track(id, over) {
  */
 function monitor(control, { tracks, mciShownAt } = {}) {
   const all = tracks || [track(1, { lat: 37, course: 0 }), track(2, { lat: 37 + 10 * NM_LAT, course: 180 })];
-  const m = new ConflictAlertMonitor({
+  const m = createAlerts({
     trackStore: { getAll: () => all }, config: cfg,
     trackedFlights: () => new Map([['1', 'f1'], ['2', 'f2']]),
     isAtcPosition: (positionId) => positionId !== P_TAC.positionId,
@@ -70,7 +70,7 @@ test('nobody works either aircraft: shown nowhere', () => {
 test('an MCI is shown only at the tracked aircraft\'s Position, and there only where its Facility lets it through', () => {
   const tracks = [track(1, { lat: 37, course: 0 }), track(9, { lat: 37 + 10 * NM_LAT, course: 180 })];
   let through = true;
-  const m = new ConflictAlertMonitor({
+  const m = createAlerts({
     trackStore: { getAll: () => tracks }, config: cfg,
     trackedFlights: () => new Map([['1', 'f1']]),
     trackControlOf: (f) => (f === 'f1' ? [P_A] : []),
@@ -106,7 +106,7 @@ test('one session working both aircraft at two Positions: one suppress applies a
   const ca = m.getAll()[0];
   assert.deepEqual(m.presentFor(ca, [P_A, P_B]).suppressedAt, ['P_A', 'P_B']);
   assert.equal(m.setSuppressed('1|2', P_B, false, null, { alsoAt: [P_A] }).ok, true);
-  assert.equal(m._suppressed.size, 0, 'one restore restores both');
+  assert.equal(m.suppression.size(), 0, 'one restore restores both');
 });
 
 // ── the wire ───────────────────────────────────────────────────────────────────────────────────────────────────────

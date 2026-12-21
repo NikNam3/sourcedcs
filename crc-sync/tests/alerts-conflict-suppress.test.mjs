@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 // docs/adr/0145 (H173 VQ-A): a controller suppresses one conflict alert at the Position they act as. JO 7110.65BB
 // para 5-14-6 c.1 / 5-13-1 c.1(a): one specific alert, between specific aircraft; c.4 / c.3: never for another Position.
-const { ConflictAlertMonitor } = await import('../src/conflict-alert.js');
+const { createAlerts } = await import('../src/alerts/index.js');
 const { loadAlertingConfig } = await import('../src/alerting-config.js');
 const { default: WsHub } = await import('../src/ws-hub.js');
 const { default: TrackStore } = await import('../src/tracks.js');
@@ -24,7 +24,7 @@ function track(id, over) {
 
 /** Three aircraft: 1 and 2 head-on, 3 head-on with 1 from the side, so 1|2 and 1|3 both alert. */
 function monitor(tracks) {
-  return new ConflictAlertMonitor({
+  return createAlerts({
     trackStore: { getAll: () => tracks }, config: cfg,
     isAtcPosition: (positionId) => positionId !== GND.positionId,
     clock: { now: () => 42 },
@@ -47,7 +47,7 @@ test('a suppress holds for that pair at that Position only, never for a third ai
   assert.equal(m.presentFor(byId('1|2'), [DEP]).suppressedAt, undefined, 'another Position still sees it in full');
   assert.equal(m.presentFor(byId('1|3'), [AP]).suppressedAt, undefined, 'the third aircraft is not suppressed');
   assert.equal(m.getAll().length, ids.length, 'suppressed is not removed: it is still computed and delivered');
-  assert.equal(m._suppressed.get('1|2').get(AP.positionId).at, 42, 'stamped with the mission clock');
+  assert.equal(m.suppression.entry('1|2', AP.positionId).at, 42, 'stamped with the mission clock');
 
   m.tick(NOW);
   assert.deepEqual(m.presentFor(byId('1|2'), [AP, DEP]).suppressedAt, [AP.positionId], 'it holds while the pair alerts');
@@ -63,7 +63,7 @@ test('a suppression ends by itself when the pair stops alerting or a track drops
   m.setSuppressed('1|2', AP, true);
   tracks[1] = { ...tracks[1], alt: 9000 }; // separated
   m.tick(NOW);
-  assert.equal(m._suppressed.size, 0, 'forgotten when the pair stops alerting');
+  assert.equal(m.suppression.size(), 0, 'forgotten when the pair stops alerting');
   tracks[1] = { ...tracks[1], alt: 3000 };
   m.tick(NOW);
   assert.equal(m.presentFor(m.getAll()[0], [AP]).suppressedAt, undefined, 'the next alert is a new one, shown in full');
@@ -71,7 +71,7 @@ test('a suppression ends by itself when the pair stops alerting or a track drops
   m.setSuppressed('1|2', AP, true);
   tracks.pop();
   m.tick(NOW);
-  assert.equal(m._suppressed.size, 0, 'forgotten when a track drops');
+  assert.equal(m.suppression.size(), 0, 'forgotten when a track drops');
 });
 
 test('refused: an ended alert (NOT_FOUND), a Position that is not ATC (PERMISSION_DENIED)', () => {
@@ -80,7 +80,7 @@ test('refused: an ended alert (NOT_FOUND), a Position that is not ATC (PERMISSIO
   m.tick(NOW);
   assert.equal(m.setSuppressed('1|9', AP, true).reason, 'NOT_FOUND');
   assert.equal(m.setSuppressed('1|2', GND, true).reason, 'PERMISSION_DENIED');
-  assert.equal(m._suppressed.size, 0);
+  assert.equal(m.suppression.size(), 0);
 });
 
 // ── the wire: efsp-conflict-suppress, its ack, and the efsp-alerts that follows ──
@@ -129,5 +129,5 @@ test('over the wire, refused: not Primary at the acting Position, not in the pic
   session.lastSent.delete('2');
   assert.equal(send({ actingPositionId: DEP.positionId }).reason, 'NOT_FOUND', 'the other aircraft is not in this picture');
   assert.equal(send({ suppress: 'yes' }).reason, 'VALIDATION_ERROR');
-  assert.equal(m._suppressed.size, 0, 'nothing was suppressed');
+  assert.equal(m.suppression.size(), 0, 'nothing was suppressed');
 });

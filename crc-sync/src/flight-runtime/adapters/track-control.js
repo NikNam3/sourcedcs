@@ -1,7 +1,7 @@
 'use strict';
 
 // The conflict alert's reads of the flight records (STATE-MODEL-PLAN-S2 Task 13; docs/adr/0147, H176; ADR 0118; 1A).
-// It replaces what src/app/monitors.js injects into ConflictAlertMonitor today from the Board and the old stores
+// It replaces what src/app/monitors.js injects into the alerts (src/alerts/) today from the Board and the old stores
 // (`trackControlOf` over efsp/track-control.js, `activeMarsaFor`, `isCarrierFlight`, `flightSizeOf`, `alertsAsTracked`).
 //
 // TRACK CONTROL (ADR 0147 routing kept: a CA is shown only at the Positions working either aircraft). From the bound

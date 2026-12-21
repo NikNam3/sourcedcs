@@ -9,7 +9,7 @@
 //   flightOfTrack(trackId)    the bound ACTIVE flight's record (read only), or null
 //   callsignOfTrack(trackId)  its callsign, or null
 //   trackedFlights()          Map trackId -> flightId of every bound track, the shape the conflict alert's
-//                             `trackedFlights` dep has today (conflict-alert.js, ADR 0118 "tracked")
+//                             `trackedFlights` dep has today (alerts/conflict-roles.js, ADR 0118 "tracked")
 // Two ACTIVE flights bound to one track name nobody (no first match, Global Constraints; the world feed binds a code
 // to one track only, `local`). Track ids are compared as strings (a binding id may be a number, record-io.js).
 // The index is rebuilt only when the store hands out a new world: the store replaces the world object on every change
