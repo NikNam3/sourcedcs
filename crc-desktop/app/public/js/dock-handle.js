@@ -24,6 +24,7 @@ export const PANEL_TITLES = {
   radio2:   'RADIO',          // the radio (ADR 0158); id `radio2` kept for saved layouts, `radio` was the Python bridge's (ADR 0173)
   airspace: 'AIRSPACE',
   frequencies: 'FREQUENCIES',
+  par:      'PAR',            // the PAR scope (crc-sync docs/adr/0190); not a Position id: the panel's title
 };
 
 export let dock = null;
