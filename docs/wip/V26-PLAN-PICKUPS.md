@@ -118,7 +118,7 @@ not settled**. This plan cites 4-3-4 by its subject, and §9 asks for one hand c
    (`missionData.airports`, `{ lat, lon, elev, icao }`, the list the airborne observer and the point index read); the
    airspace reader's `jurisdictionAt` at the field elevation, then every 1,000 ft up to 18,000 ft MSL (the floor of
    Class A, 14 CFR 71.33), the first answer that names owners (Class G is nobody's, AIM 3-3-1) **(my call, `local`:
-   "the airspace an IFR departure climbs into")**. One owner Position: the pickup's target, of any role: an approach
+   "the airspace an IFR departure climbs into")**. One owner Position: the pickup's target if its role is AP or CTR, else its Facility's one AP, else its one CTR (supervisor's review): an approach
    (AP) when the field is under its area, else the Center of the FIR. Several owners at that point: no target here,
    one log line, step 3. This is what 4-3-4 means by the IFR facility for the field, and it covers N Centers without a
    list: a field in Syria goes to `DAM`, in Cyprus to `NIC`.
@@ -465,8 +465,10 @@ routing rows in `tests/flight-plans-post.test.mjs`.
 
 Rulings and assumptions for H numbering (each with its cost if wrong):
 
-1. Step 2's owner may be any role (§4.1), so a field inside a tower's own area goes to that tower's Position; the
-   explicit `planFields` entry is the fix (AIM 5-2-3). Cost: a satellite under a Class D lands at LC.
+1. ~~Step 2's owner may be any role~~ **Changed in the supervisor's review (2026-12-21):** an AP or CTR owner receives
+   the pickup itself; any other owner (a tower's Position) hands it to its Facility's one AP, else its one CTR, else
+   step 3. An IFR clearance off an uncontrolled field never comes from a tower (4-3-4, AIM 5-2-3). Test:
+   `flight-plans-post.test.mjs` "an owner that gives no IFR clearance".
 2. Nobody owning the airspace up to 18,000 ft (Class G all the way) answers the catch-all, like a field the mission
    does not have. Cost: such a pickup goes to the Center.
 3. The ship test above; the carrier hull config is not read (carrier off, H204; reading it would add a start-up

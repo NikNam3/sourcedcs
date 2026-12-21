@@ -8,9 +8,12 @@
 //                plans, it works no strips). Any other field: a pickup, to the Facility's one AP, else its one CTR
 //                (facility/checks.js refuses a file that would need a choice, so posting never chooses at run time)
 //   2. owner     no file names the field: the owner of the airspace over it (field-owner.js; the human's Q1, "as the
-//                FAA"): its one owner Position, any role, receives the pickup. `unknown` (mission or areas not known
-//                yet): no route, the caller waits; never the catch-all while loading. Several owners: one log line,
-//                step 3
+//                FAA"). An owner with role AP or CTR receives the pickup itself; any other owner (a tower's Position
+//                owning its surface area) hands it to its Facility's one AP, else its one CTR: an IFR clearance off an
+//                uncontrolled field comes from approach control or the Center, never from a tower (JO 7110.65 4-3-4;
+//                AIM 5-2-3, 5-2-7; supervisor's review, 2026-12-21). No such Position: step 3. `unknown` (mission or
+//                areas not known yet): no route, the caller waits; never the catch-all while loading. Several owners:
+//                one log line, step 3
 //   3. catch-all the Facility whose planFields names "*": its one AP, else its one CTR (a field the mission does not
 //                have: ZZZZ, a typo; or nobody's airspace)
 // A plan from a ship (ship-departure.js, the human's Q5) is routed nowhere: FACSFAC's, deferred (routePlan, fromShip).
@@ -25,6 +28,8 @@ const LEAD_MIN = 45;
 const PURGE_MIN = 120;
 
 const NOT_OWNED = Object.freeze({ ownerOf: () => null });
+/** The roles that give an IFR clearance off an uncontrolled field themselves (step 2). */
+const IFR_ROLES = Object.freeze([ROLES.AP, ROLES.CTR]);
 
 /**
  * @param {object} directory the facility directory
@@ -85,7 +90,10 @@ function createPlanRouting(directory, { fieldOwner = NOT_OWNED, fromShip = () =>
     if (owner === 'unknown') return null;
     if (owner && owner.positionId) {
       const facilityId = directory.facilityOf(owner.positionId);
-      if (facilityId !== null) return pickupAt(facilityId, owner.positionId);
+      if (facilityId !== null) {
+        const positionId = IFR_ROLES.includes(directory.roleOf(owner.positionId)) ? owner.positionId : pickupTarget(facilityId);
+        if (positionId !== null) return pickupAt(facilityId, positionId);
+      }
     }
     if (owner && owner.several && log && !warned.has(field)) {
       warned.add(field);

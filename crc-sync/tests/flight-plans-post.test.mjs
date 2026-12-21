@@ -264,6 +264,12 @@ test('routing step 2: a field no file names goes to the owner of the airspace ov
   assert.deepStrictEqual(r.routeField('LTAD'), { facilityId: 'INCIRLIK', positionId: 'AP', pickup: true, leadMin: 45, purgeMin: 120 });
 });
 
+test('routing step 2: an owner that gives no IFR clearance (a tower Position) hands the pickup to its Facility\'s AP (4-3-4, AIM 5-2-3)', () => {
+  const r = createPlanRouting(pickupDirectory(), { fieldOwner: ownerTable({ LTAD: { positionId: 'LC' }, LTAE: { positionId: 'GC' } }) });
+  assert.deepStrictEqual(r.routeField('LTAD'), { facilityId: 'INCIRLIK', positionId: 'AP', pickup: true, leadMin: 45, purgeMin: 120 });
+  assert.equal(r.routeField('LTAE').positionId, 'AP');
+});
+
 test('routing: while the owner is unknown, no route (wait), never the catch-all', () => {
   const r = createPlanRouting(pickupDirectory(), { fieldOwner: { ownerOf: () => 'unknown' } });
   assert.equal(r.routeField('OSAP'), null);

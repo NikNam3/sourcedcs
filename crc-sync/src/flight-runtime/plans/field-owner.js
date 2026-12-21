@@ -6,7 +6,7 @@
 //   ownerOf(icao)  'unknown'          not judged yet: no mission loaded, or no theater / no areas (the caller waits)
 //                  null               the loaded mission has no such field (ZZZZ, a typo), or nobody owns the airspace
 //                                     over it up to 18,000 ft MSL
-//                  { positionId }     the one owner Position, of any role (an approach whose area holds the field,
+//                  { positionId }     the one owner Position, of any role (routing.js turns a tower's into its AP; an approach whose area holds the field,
 //                                     else the Center of the FIR)
 //                  { several: [ids] } several owners at the first height that names any (never a first match)
 // The search **(local, ADR 0191)**: the field's position and elevation from the loaded mission, the airspace reader's

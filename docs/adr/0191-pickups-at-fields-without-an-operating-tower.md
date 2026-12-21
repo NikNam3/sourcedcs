@@ -25,7 +25,10 @@ passed void time does not cancel the clearance).
       is the explicit per-field entry, the Chart Supplement's.
    2. Else the owner of the airspace over the field: the airspace reader's owners at the field's elevation (from the
       loaded mission), then every 1,000 ft above it up to 18,000 ft MSL, the first height that names an owner
-      **(the search is `local`)**. One owner: a pickup at that owner's Facility. Several: logged once, then step 3.
+      **(the search is `local`)**. One owner: an AP or CTR owner receives the pickup itself; any other owner (a
+      tower's Position owning its surface area) hands it to its Facility's one AP, else its one CTR, because an IFR
+      clearance off an uncontrolled field comes from approach control or the Center, never from a tower (4-3-4,
+      AIM 5-2-3); no such Position: step 3. Several owners: logged once, then step 3.
       While the mission or the areas are not known the plan waits; nothing guesses.
    3. Else the catch-all file's (`"*"`) pickup target: a field the mission does not have (`ZZZZ`, a typo), or one
       nobody owns up to 18,000 ft (Class G).
