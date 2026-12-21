@@ -29,9 +29,9 @@ function build(edit = {}, { stateFile = false } = {}) {
     files[name] = path.join(stateDir, `efsp-facility-${name}.json`);
     fs.writeFileSync(files[name], JSON.stringify(c));
   }
-  if (stateFile) fs.writeFileSync(path.join(stateDir, 'efsp-frequencies.json'), '{"facilities":{}}');
+  if (stateFile) fs.writeFileSync(path.join(stateDir, stateFile), '{}');
   const make = () => { const { directory } = loadFacilities({ env }); return { kept: (f) => directory.kept(f) }; };
-  return { make, files, stateDir };
+  return { make, files, stateDir, env };
 }
 
 test('the shipped files load: owners, services and the SFA pool by service prefix', () => {
@@ -65,9 +65,21 @@ test('a leftover positionFrequencies key stops start-up, naming the file', () =>
 });
 
 test('a state/efsp-frequencies.json stops start-up, naming the file', () => {
-  const b = build({}, { stateFile: true });
+  const b = build({}, { stateFile: 'efsp-frequencies.json' });
   assert.throws(b.make, (err) => err.message.includes(path.join(b.stateDir, 'efsp-frequencies.json'))
     && err.message.includes('efsp-frequencies.json is no longer read: frequencies live in the SOT (docs/adr/0171); delete it after the import'));
+});
+
+test('a state/efsp-stereo-routes.json stops start-up, naming the file (DES-STEREO §5)', () => {
+  const b = build({}, { stateFile: 'efsp-stereo-routes.json' });
+  assert.throws(b.make, (err) => err.message.includes(path.join(b.stateDir, 'efsp-stereo-routes.json'))
+    && err.message.includes('efsp-stereo-routes.json is no longer read: stereo routes live in the SOT (routes.stereo, docs/wip/DES-STEREO.md); delete it after the put'));
+});
+
+test('a CRCSYNC_EFSP_STEREO_ROUTES_PATH still set stops start-up (DES-STEREO §5)', () => {
+  const b = build();
+  b.env.CRCSYNC_EFSP_STEREO_ROUTES_PATH = '/x.json';
+  assert.throws(b.make, /CRCSYNC_EFSP_STEREO_ROUTES_PATH is no longer read: stereo routes live in the SOT/);
 });
 
 test('the SFA pool needs five uses, three of them ROTATION', () => {

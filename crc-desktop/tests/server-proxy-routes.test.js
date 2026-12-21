@@ -36,7 +36,7 @@ const CASES = [
   ['GET', '/api/magnetic/to-true?mag=90&lat=1&lon=2', '/api/magnetic/to-true?mag=90&lat=1&lon=2'],
   ['GET', '/api/flight-plan-lookup/ABC12', '/api/flight-plan-lookup/ABC12'],
   ['GET', '/api/flight-plan-list', null], // the OPS card queue is gone (crc-sync DES-V26 §3)
-  ['GET', '/api/stereo-routes', '/api/stereo-routes'],
+  ['GET', '/api/stereo-routes', null], // the stereo routes ride the snapshot (crc-sync DES-STEREO §6)
   ['GET', '/api/efsp/metrics', '/api/efsp/metrics'],
   ['GET', '/api/efsp/metrics?window=5', '/api/efsp/metrics?window=5'],
   ['GET', '/api/efsp/metricsX', null],
@@ -125,7 +125,7 @@ test('server.js proxies each route upstream with the same headers; 502 when crc-
 
   // crc-sync unreachable: 502 with the same JSON body.
   await new Promise((r) => upstream.close(r));
-  const down = await request(port, 'GET', '/api/stereo-routes');
+  const down = await request(port, 'GET', '/api/srs-clients');
   assert.equal(down.status, 502);
   assert.deepEqual(JSON.parse(down.body), { error: 'crc-sync unreachable' });
 });

@@ -3,8 +3,8 @@
 // The HTTP surface of crc-sync, mounted by createApp (app.js). Two groups:
 //   mountAuthRoutes  the Casdoor code exchange (cross-origin from crc-desktop's renderer), the WebSocket connect ticket,
 //                    GET /js/config.js, GET /api/client-config and GET /api/refdata/v1/aircraft-types.json
-//   mountApiRoutes   the on-demand RPC proxy endpoints crc-desktop's local server calls (ATIS, SRS clients, flight plans, stereo
-//                    routes, magnetic conversion, airport weather, the terrain grid; the EFSP metrics and traffic count are gone
+//   mountApiRoutes   the on-demand RPC proxy endpoints crc-desktop's local server calls (ATIS, SRS clients, flight plans,
+//                    magnetic conversion, airport weather, the terrain grid; the EFSP metrics and traffic count are gone
 //                    until stage 4, 1A)
 // Each takes what it reads as a plain dependency; nothing here builds a store.
 
@@ -21,7 +21,6 @@ const { haversineM } = require('../geo');
 const { toLookupSeed } = require('../efsp/flight-plan-lookup');
 const authLog = require('../log').logger('auth');
 const fplLog = require('../log').logger('efsp:flight-plan-lookup');
-const stereoLog = require('../log').logger('efsp:stereo-routes');
 
 // ── CORS, scoped — only /api/auth/token is ever called cross-origin, from
 // crc-desktop's Electron renderer at http://localhost:<wsPort>. Everything
@@ -160,14 +159,13 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {object} deps.atisFrequencies atis-frequencies.js: the frequencies the ATIS loop transmits on
  * @param {object} deps.grpcClient
  * @param {object} deps.wsHub `setAtisActive`, `getMissionData`
- * @param {object} deps.stereoRoutes
  * @param {object} deps.theaterContext
  * @param {{get:(airportName:string)=>object|undefined}} deps.airportWeather
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  * @param {(end: string) => number|null} [deps.runwayHeadingTrue] a facility file's runway end (`LTAG/05`) by its true
  *   heading, null when no file has that end (facility/directory.js endGeometry)
  */
-function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
+function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, theaterContext, airportWeather, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
   // ATIS on the airport's one or two frequency records (docs/adr/0158 §5, docs/wip/DES-SSOT-P05-FREQ.md §5.4); ownership per
   // frequency, see src/atis-store.js and src/atis-transmit.js.
@@ -192,22 +190,6 @@ function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, 
     } catch (err) {
       fplLog.error('unexpected error, responding 503 instead of crashing', { err });
       res.status(503).json({ found: false, reason: 'lookup failed unexpectedly' });
-    }
-  });
-
-  // §9.10's canned-route table (docs/adr/0050), for EFSP's file-by-short-name
-  // picker. Active routes only: a retired route must not be offered, and the
-  // client has no business rendering one it would then be refused for filing.
-  // Read-only — there is no editor this slice, and an editor cannot just POST
-  // here, because guide §8.4 requires configuration changes to be versioned
-  // and attributed. Same never-throws-out-of-the-handler discipline as the
-  // flight-plan route above; the table is already in memory.
-  app.get('/api/stereo-routes', auth.requireAuth, (_req, res) => {
-    try {
-      res.json({ ok: true, routes: stereoRoutes.getActiveStereoRoutes() });
-    } catch (err) {
-      stereoLog.error('unexpected error, responding 503 instead of crashing', { err });
-      res.status(503).json({ ok: false, reason: 'stereo route lookup failed unexpectedly' });
     }
   });
 

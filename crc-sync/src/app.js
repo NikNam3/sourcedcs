@@ -33,7 +33,7 @@ const { loadFacilities } = require('./facility/load');
 const { createFlightRuntime } = require('./flight-runtime');
 const { checkNoOldBoard } = require('./flight-runtime/old-state-guard');
 const { createSot } = require('./sot');
-const { createStereoRoutes } = require('./efsp/stereo-routes');
+const { createStereoRoutes } = require('./flight-runtime/plans/stereo-routes');
 const { createAptConfig } = require('./apt-config');
 const { createAtisFrequencies } = require('./atis-frequencies');
 const { loadSessionConfig } = require('./session-config');
@@ -117,7 +117,7 @@ function createApp(deps = {}) {
   const atisStore   = new AtisStore();
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, airspace] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, airspace, stereoRoutes] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -141,7 +141,8 @@ function createApp(deps = {}) {
   // Configuration that used to be read when a module was required is read here, once, from `env` (ADR 0095 §4).
   // The facility directory (ADR 0177): every efsp-facility-*.json, strict (an old-format file stops start-up).
   const { directory } = loadFacilities({ env });
-  const stereoRoutes = createStereoRoutes({ env });
+  // The stereo routes OPS files from (DES-STEREO §5): the SOT's routes.stereo, followed with the collections above.
+  const stereoRoutes = createStereoRoutes({ onChange: () => {} });
   const aptConfig = createAptConfig({ env });
   const ownCoalition = ownCoalitionFrom(env);
   const sessionConfig = loadSessionConfig();
@@ -228,7 +229,7 @@ function createApp(deps = {}) {
   const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources,
+  mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources,
     runwayHeadingTrue: (end) => directory.endGeometry(end)?.headingTrue ?? null });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.

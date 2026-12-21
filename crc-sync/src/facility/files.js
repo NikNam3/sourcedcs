@@ -16,8 +16,12 @@ const FACILITY_FILE = /^efsp-facility-[a-z0-9-]+\.json$/;
 const NEAR_MISS = /^efsp-facility-.*\.json$/i;
 // The per-file variables the facility directory replaced: one still set is a stale environment (docs/adr/0095: strict).
 const OLD_ENV_PREFIX = 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH';
-// The old frequency table's state file (docs/adr/0171): the frequencies are the SOT's, so a copy left is refused.
-const OLD_FREQUENCY_FILE = 'efsp-frequencies.json';
+// Tables that moved into the SOT: a state file or a path variable left behind is refused, naming where the data is now.
+const MOVED_TO_SOT = [
+  { file: 'efsp-frequencies.json', env: null, now: 'frequencies live in the SOT (docs/adr/0171); delete it after the import' },
+  { file: 'efsp-stereo-routes.json', env: 'CRCSYNC_EFSP_STEREO_ROUTES_PATH',
+    now: 'stereo routes live in the SOT (routes.stereo, docs/wip/DES-STEREO.md); delete it after the put' },
+];
 
 /** The directory facility files are read from first and written to. */
 function facilityDir(env) {
@@ -63,9 +67,10 @@ function checkNoReplacedInputs(env) {
   if (stale.length) {
     throw new Error(`[facility] ${stale.join(', ')} is no longer read: facility files are discovered, so set CRCSYNC_EFSP_FACILITY_DIR to the directory holding efsp-facility-*.json copies instead (docs/adr/0172)`);
   }
-  const frequencies = path.join(dirs(env).stateDir, OLD_FREQUENCY_FILE);
-  if (fs.existsSync(frequencies)) {
-    throw new Error(`[facility] ${frequencies}: ${OLD_FREQUENCY_FILE} is no longer read: frequencies live in the SOT (docs/adr/0171); delete it after the import`);
+  for (const moved of MOVED_TO_SOT) {
+    if (moved.env && env[moved.env] !== undefined) throw new Error(`[facility] ${moved.env} is no longer read: ${moved.now}`);
+    const file = path.join(dirs(env).stateDir, moved.file);
+    if (fs.existsSync(file)) throw new Error(`[facility] ${file}: ${moved.file} is no longer read: ${moved.now}`);
   }
 }
 

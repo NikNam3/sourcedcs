@@ -2,7 +2,9 @@
 // sent by admin only. A record is the route, both aerodromes, the level, whether it is offered, and a note.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { type ChangeResult, submitChange } from '../src/changes.ts';
 import type { Db } from '../src/db/db.ts';
@@ -103,4 +105,14 @@ test('a record has route, departure, destination, altitude and active; descripti
 test('any other key is refused by name, remarks included', () => {
   assert.match(detail('KEMER1', { ...KEMER1, remarks: 'x' }), /unknown key remarks/);
   assert.match(detail('KEMER1', { ...KEMER1, name: 'KEMER1' }), /unknown key name/);
+});
+
+test("the squadron's four routes (the fixture the e2e harness and the RUNBOOK's puts use) pass", () => {
+  const file = fileURLToPath(new URL('fixtures/routes/stereo-routes.json', import.meta.url));
+  const entries = JSON.parse(readFileSync(file, 'utf8')) as { key: string; record: Record<string, unknown> }[];
+  assert.deepEqual(
+    entries.map((e) => e.key),
+    ['KEMER1', 'MANAZ2', 'MANAZ3', 'TARSU4'],
+  );
+  for (const { key, record } of entries) assert.equal(validateStereoRoute(key, record).ok, true, key);
 });

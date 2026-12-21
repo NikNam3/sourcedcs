@@ -34,14 +34,15 @@ const REFDATA_DIR = path.join(__dirname, '..', '..', '..', 'refdata');
 // prod's shape with prod's values (sot/tests/fixtures/frequencies/, DES-SSOT-P05-FREQ §7). Their facility file still has
 // the SFA pool's values (232.1 to 236.1), which the shipped facility file no longer carries.
 const FREQUENCY_FIXTURES = path.join(SOT_DIR, 'tests', 'fixtures', 'frequencies');
-const STEREO_FIXTURE = path.join(__dirname, '..', 'fixtures', 'l16-stereo-routes.json');
+// The squadron's stereo routes, SOT records (docs/wip/DES-STEREO.md): the supervisor puts them as admin.
+const STEREO_FIXTURE = path.join(SOT_DIR, 'tests', 'fixtures', 'routes', 'stereo-routes.json');
 
 // Written once at the first boot and kept across resets: read-only inputs, not state the service writes. `terrain` is the
 // DCS terrain cache directory (crc-sync docs/adr/0133), also read-only to crc-sync; empty unless a spec writes a synthetic
 // grid there before its fake DCS loads the mission (terrain-contours.spec.js, which removes it again).
 /** The SOT's process id, in the state directory: the supervisor writes it, a spec pauses the SOT with it (helpers/sot.js). */
 const SOT_PID_FILE = 'sot.pid';
-const KEEP = [SOT_PID_FILE, 'efsp-instrumentation.json', 'efsp-stereo-routes.json', 'terrain'];
+const KEEP = [SOT_PID_FILE, 'efsp-instrumentation.json', 'terrain'];
 
 // The facility directory inside the state directory (CRCSYNC_EFSP_FACILITY_DIR). Not kept across a reset: a spec may write a
 // Facility there (setFacilityConfig persists to it), so a reset deletes it and copies the fixtures in again.
@@ -81,7 +82,6 @@ function syncEnv(stateDir, port) {
     CRCSYNC_EFSP_FACILITY_DIR: stateFile(FACILITY_DIR_NAME),
     // state-paths.js's override short-circuits BOTH the read and the write, so these also escape the `config/` fallback.
     CRCSYNC_EFSP_MUTATION_LOG_PATH: stateFile('efsp-mutations.jsonl'),
-    CRCSYNC_EFSP_STEREO_ROUTES_PATH: stateFile('efsp-stereo-routes.json'),
     CRCSYNC_TERRAIN_CACHE_DIR: stateFile('terrain'),
     CRCSYNC_TERRAIN_SHIPPED_DIR: '', // the shipped data/terrain/ caches would mask the harness's radars
     // No MapTiler key. server.js runs dotenv, and dotenv never overrides a key already set, so an empty value here keeps
@@ -135,13 +135,11 @@ function importEnv(syncPort) {
 }
 
 /**
- * Fills a state directory the way the first boot needs it. `stereo` is a file, or 'none' for an empty table
- * (E2E_STEREO_ROUTES in playwright.config.js; the default is the two-route fixture).
+ * Fills a state directory the way the first boot needs it.
  * `facilities`: the facility files to start with, default facilityFixtures() (E2E_FACILITY_FIXTURES).
  */
-function seedState(stateDir, { stereo = STEREO_FIXTURE, facilities } = {}) {
+function seedState(stateDir, { facilities } = {}) {
   seedFacilities(stateDir, facilities);
-  fs.writeFileSync(path.join(stateDir, 'efsp-stereo-routes.json'), stereo === 'none' ? '[]' : fs.readFileSync(stereo));
   fs.copyFileSync(path.join(SYNC_DIR, 'config', 'efsp-instrumentation.json'), path.join(stateDir, 'efsp-instrumentation.json'));
 }
 
