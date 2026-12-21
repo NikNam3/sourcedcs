@@ -172,6 +172,15 @@ export function sendEfspAlertSuppress(actingPositionId, alertId, suppress, { onA
   }, { onAck });
 }
 
+/** The tower's runway safety inhibit (crc-sync alerts/runway-wire.js): a target's (`trackId`) or the arrival alerts'. */
+export function sendRunwayInhibit(actingPositionId, what, on, trackId = undefined, { onAck } = {}) {
+  return sendEfsp({
+    version: 1, type: 'efsp-runway-inhibit',
+    clientMutationId: efspClientMutationId(),
+    what, on, actingPositionId, ...(trackId !== undefined ? { trackId: String(trackId) } : {}),
+  }, { onAck });
+}
+
 /**
  * A frequency op (crc-sync docs/adr/0171): SetFrequency / AddFrequency / RemoveFrequency by key, which crc-sync sends to
  * the SOT. `actingPositionId` is a Position of `facilityId` this controller is Primary at (the server's gate). No baseRev

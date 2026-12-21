@@ -81,6 +81,7 @@ function createRunwayKind(deps) {
       if (on) arrivalsOffUntil.set(positionId, clock.now() + config.arrivalsOffSec * 1000);
       else arrivalsOffUntil.delete(positionId);
     },
+    arrivalsOffAt: (positionId) => (arrivalsOffUntil.get(positionId) ?? 0) > clock.now(),
     forget(liveIds) { for (const id of [...inhibited]) if (!liveIds.has(id)) inhibited.delete(id); },
   };
 }

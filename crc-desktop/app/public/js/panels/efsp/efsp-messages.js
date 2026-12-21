@@ -41,6 +41,12 @@ registerEfspMessage('efsp-alert-suppress-ack', (msg) => {
   if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, null);
 });
 
+// The tower's runway safety inhibit (S4 Task 13): the state comes back in the efsp-alerts that follows.
+registerEfspMessage('efsp-runway-inhibit-ack', (msg) => {
+  if (settleEfspAck(msg)) return;
+  if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, null);
+});
+
 // Every alert crc-sync raises for this session, one list (STATE-MODEL-PLAN-S4-ALERTS Task 2), sent when it changes and
 // once on connect; one no longer listed is cleared.
 registerEfspMessage('efsp-alerts', (msg) => {

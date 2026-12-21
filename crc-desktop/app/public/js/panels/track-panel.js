@@ -7,6 +7,7 @@ import { altitudeLong, tagEditable, trackName, typeText } from '../track-label.j
 import { dock, ensureTrackPanel } from '../dock-handle.js';
 import { alertRestoreTargets, alertSuppressTargets, restoreAlert, suppressAlert } from './efsp/alert-suppress.js';
 import { alertsForTrack, isAlertSuppressed } from './efsp/efsp-state.js';
+import { runwayInhibitAction, toggleRunwayInhibit } from './runway-inhibit.js';
 import { getActingPositions } from './efsp/efsp-ws.js';
 import { history, tracks } from '../picture.js';
 import { settings } from '../settings.js';
@@ -185,6 +186,14 @@ function _refreshTrackAlerts(trackId) {
       div.appendChild(btn);
     }
     $alerts.appendChild(div);
+  }
+  const rwy = runwayInhibitAction(trackId);
+  if (rwy) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'tp-alert-suppress tp-runway-inhibit'; btn.textContent = rwy.label;
+    btn.title = rwy.on ? 'This target takes no part in the runway safety logic' : 'Back in the runway safety logic';
+    btn.addEventListener('click', () => toggleRunwayInhibit(trackId));
+    $alerts.appendChild(btn);
   }
 }
 

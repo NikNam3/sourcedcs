@@ -7,11 +7,12 @@ import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { listShown, setListShown } from './list-frame.js';
 import { mountAlertList } from './alert-list.js';
 import { mountCoastList } from './coast-list.js';
+import { mountRunwayBox } from './runway-box.js';
 
-const LISTS = [['alerts', 'LA/CA/MCI'], ['coast', 'Coast/Suspend']];
+const LISTS = [['alerts', 'LA/CA/MCI'], ['coast', 'Coast/Suspend'], ['runway', 'Runway safety']];
 
 export function mountScopeLists(container) {
-  const frames = [mountAlertList(container), mountCoastList(container)];
+  const frames = [mountAlertList(container), mountCoastList(container), mountRunwayBox(container)];
   const refresh = () => frames.forEach(f => f.refresh());
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'scope-lists-btn'; btn.textContent = 'Lists ▾';
   const pop = document.createElement('div'); pop.className = 'scope-lists-pop'; pop.hidden = true;

@@ -9,6 +9,7 @@ import { initElevationContours } from './elevation.js';
 import { applyMapTheme } from './map-style.js';
 import { mountAirspaceMenuButton, refreshAirspaceLayers } from './airspace-layer.js';
 import { mountScopeLists } from './scope-lists/index.js';
+import { addRunwayAlertLayer } from './alerts-layer.js';
 import { maptilerKey, onMaptilerKey, transformMaptilerRequest } from './maptiler-key.js';
 import { createBasemapFallback } from './basemap-fallback.js';
 import { _setMap, _setMapReady, map, mapReady } from './map-handle.js';
@@ -86,6 +87,7 @@ export function initMap(container) {
     initIcons();
 
     addOverlayLayers();
+    addRunwayAlertLayer();
     addTrackLayers();
     addGestureLayers();
     wireMapInteractions();

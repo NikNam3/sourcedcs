@@ -12,6 +12,7 @@ const { createAlerts } = require('../alerts');
 const { mciShownAtFor, classDInhibitFor } = require('../alerts/conflict-roles');
 const { createInhibits } = require('../alerts/inhibits');
 const { createRunwayKind } = require('../alerts/runway-kind');
+const { runwayInhibit, towerState } = require('../alerts/runway-wire');
 const { ATC_CLASSES } = require('../efsp/position-coverage');
 const { loadAlertingConfig } = require('../alerting-config');
 
@@ -78,6 +79,10 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
       alertFor: (alert, positions) => alerts.deliverableTo(alert, positions),
       // docs/adr/0145: how it is shown to the session, `suppressedAt` its own Positions where a controller suppressed it.
       alertAs: (alert, positions) => alerts.presentFor(alert, positions),
+      // S4 Task 13: the tower's inhibited targets and arrival-alerts-off, to a session holding an LC (alerts/runway-wire.js).
+      extraFor: (positions) => towerState(runway, directory.roleOf, positions),
+      // The tower's runway inhibit message, answered here so the hub only routes it.
+      runwayInhibit: (session, msg) => runwayInhibit(session, msg, { runway, roleOf: directory.roleOf }),
     });
   }
 

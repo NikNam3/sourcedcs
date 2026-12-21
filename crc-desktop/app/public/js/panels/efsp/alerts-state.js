@@ -7,13 +7,24 @@
 let efspAlerts = [];
 let flashMs = null; // crc-sync's alerting.json display.flashSec, as the frame says it
 let laOff = false;  // crc-sync says LA is off (no terrain cache for the theater)
+let tower = { at: [], inhibited: new Set(), arrivalsOff: [] }; // crc-sync alerts/runway-wire.js towerState (S4 Task 13)
 
 /** Applies an efsp-alerts message: the complete current list. */
 export function applyEfspAlerts(msg) {
   efspAlerts = (msg && Array.isArray(msg.alerts)) ? msg.alerts : [];
   if (msg && Number.isFinite(msg.flashSec)) flashMs = msg.flashSec * 1000;
   laOff = !!msg && msg.lowAltitude === 'OFF';
+  tower = { at: msg?.towerAt ?? [], inhibited: new Set(msg?.runwayInhibited ?? []), arrivalsOff: msg?.arrivalsOff ?? [] };
 }
+
+/** This controller's tower Positions (LC) the runway safety logic is shown at; [] when it holds none. */
+export function towerPositions() { return tower.at; }
+/** Whether the tower inhibited this target (the square). */
+export function isRunwayInhibited(trackId) { return tower.inhibited.has(String(trackId)); }
+/** Every inhibited target. */
+export function runwayInhibitedTargets() { return [...tower.inhibited]; }
+/** The tower Positions of this controller's where the arrival alerts are off. */
+export function arrivalAlertsOffAt() { return tower.arrivalsOff; }
 
 /** Whether crc-sync's low-altitude alert is off (the LA/CA/MCI list's `LA OFF`). */
 export function lowAltitudeOff() { return laOff; }
@@ -28,7 +39,7 @@ export function alertsOfKind(...kinds) { return efspAlerts.filter(a => kinds.inc
 export function alertsForTrack(trackId) {
   if (trackId == null) return [];
   const id = String(trackId);
-  return efspAlerts.filter(a => (a.tracks || []).includes(id));
+  return efspAlerts.filter(a => (a.tracks || []).includes(id) || (a.targets || []).some(t => t.trackId === id));
 }
 
 /** The tag a conflict is shown with: `CA` or `MCI` (crc-sync's docs/adr/0118). */
@@ -69,4 +80,5 @@ export function _resetAlertsState() {
   efspAlerts = [];
   flashMs = null;
   laOff = false;
+  tower = { at: [], inhibited: new Set(), arrivalsOff: [] };
 }

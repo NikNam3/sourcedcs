@@ -43,6 +43,11 @@
    "corridorRing",
    "ringOf"
   ],
+  "alerts-layer.js": [
+   "OCTAGON_M",
+   "addRunwayAlertLayer",
+   "runwayAlertFeatures"
+  ],
   "altimetry.js": [
    "H_TROP",
    "ISA_EXP",
@@ -342,12 +347,16 @@
    "alertsForTrack",
    "alertsOfKind",
    "applyEfspAlerts",
+   "arrivalAlertsOffAt",
    "conflictAlertsForTrack",
    "conflictName",
    "conflictTag",
    "getAllEfspConflicts",
    "isAlertSuppressed",
-   "lowAltitudeOff"
+   "isRunwayInhibited",
+   "lowAltitudeOff",
+   "runwayInhibitedTargets",
+   "towerPositions"
   ],
   "panels/efsp/combination-rules.js": [
    "formatFrequencies",
@@ -405,6 +414,7 @@
    "sendEfspFrequencyMutation",
    "sendEfspSetPositions",
    "sendForAnswer",
+   "sendRunwayInhibit",
    "setEfspSender",
    "setSignOnNoticeListener",
    "settleEfspAck"
@@ -668,6 +678,10 @@
    "renderPositionControls",
    "setRadarListExpanded",
    "updateRadarBadge"
+  ],
+  "panels/runway-inhibit.js": [
+   "runwayInhibitAction",
+   "toggleRunwayInhibit"
   ],
   "panels/settings-panel.js": [
    "applyBullseyePick",
@@ -1060,6 +1074,10 @@
    "listShown",
    "mountListFrame",
    "setListShown"
+  ],
+  "scope-lists/runway-box.js": [
+   "mountRunwayBox",
+   "runwayBoxRows"
   ],
   "settings-registry.js": [
    "getSetting",
