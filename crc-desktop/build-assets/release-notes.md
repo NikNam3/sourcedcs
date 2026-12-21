@@ -6,7 +6,9 @@
 - **PUSHBACK is READY,** and the HELD state is gone from departures
 - **Pick the receiver:** where a handoff or a transfer can go to more than one Position, you pick the Facility, then the Position, in the same popover as before. The hand-on buttons name the Position they go to
 - **Any number of carriers and tactical Facilities:** the carrier panels and the carrier picker work for every carrier on the server
-- **Filed flight plans post themselves:** an IFR plan filed on the website becomes a Strip 45 minutes before its proposed time (real-world UTC) when it departs from a Facility's own tower field, at Clearance Delivery or whoever covers it. Plans from other fields come later, with pickups. The card queue is gone
+- **Filed flight plans post themselves:** an IFR plan filed on the website becomes a Strip 45 minutes before its proposed time (real-world UTC) when it departs from a Facility's own tower field, at Clearance Delivery or whoever covers it. The card queue is gone
+- **Pickups:** a plan from a field without your tower posts too, held by the approach (or the Center) that owns the airspace over the field. Clear and release in one entry: `C REL VOID 1245`, `C REL @1240` or `C HFR 10M`. `AB` enters the pilot's airborne call there when the radar did not see it
+- **A plan follows the flight:** a VFR flight that goes IFR takes the callsign's filed plan with its clearance or `IFR`; `X IFR` before the clearance cancels the plan on the website too
 - **PLAN CHANGED / PLAN CANCELLED:** once a Strip is cleared, a changed or cancelled plan only marks it (amber) and nothing is overwritten. Before that, an amended plan updates the Strip and a cancelled one removes it. Pilots amend their plan on the website
 - **Beacon codes are random,** drawn from the assignable set. A code you type is refused when another flight holds it; on an IFR Strip, clear Block 5 for a NEW CODE
 - **CD's face:** CRUS ALT sits on the bottom row with the other non-CRAFT items

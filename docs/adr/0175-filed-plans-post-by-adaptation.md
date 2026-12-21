@@ -23,9 +23,9 @@ nor AIM 5-1-6 gives a printing lead: that is adaptation.
    its own tower field when it has an LC. Exactly one file in the deployment names `"*"`, every field no other file
    names (shipped: the Center). A field named twice, two `"*"`, or fields with no `"*"` stop start-up. `ZZZZ` goes to
    the `"*"` file. At the Facility's own tower field the plan posts as PROPOSED to OPS where the Facility has one, else
-   as PENDING_CLEARANCE to CD; any other field is a pickup (DES-V26 §4). **A pickup is routed but not posted** until
-   §4 is built (plan 1b): every non-tower field, `ZZZZ` and every field the `"*"` file catches (the shipped Center has
-   no LC, so none of its fields is its own) post nothing; with the shipped files only the tower fields' plans post.
+   as PENDING_CLEARANCE to CD; any other field is a pickup (DES-V26 §4). **Amended by ADR 0191:** a pickup posts, HELD
+   by the file's one AP, else its one CTR; a field no file names goes to the owner of the airspace over it, else the
+   `"*"` file; a ship's plan posts nowhere.
    An unstaffed receiver works like any left Position (ADR 0110). Routing names roles, never Position ids (`plan-post/plan-routing.js`).
 2. **When.** Only `flightRules` `I`, `Y`, `Z` post; `V` never (lookup data only). `depTime` is real-world Zulu; the
    post window (`planPostLeadMin`, default 45) and the purge (`planPurgeMin`, default 120), both per facility file,
@@ -59,8 +59,9 @@ nor AIM 5-1-6 gives a printing lead: that is adaptation.
 8. **Re-route.** A plan whose field now routes to another Facility, while its Strip is PROPOSED or PENDING_CLEARANCE
    and not pinned, is a **cancel and post pair**: the old Strip is dropped with reason `PLAN_REROUTED` (which stamps
    `planRef.rerouted`) and the plan posts at the new Facility, both in one decision. A post the new Facility would
-   refuse keeps the Strip where it is, with the CHANGED note. A re-route to a pickup field (or to no receiver) moves
-   nothing: the Strip stays and is amended as in 4.
+   refuse keeps the Strip where it is, with the CHANGED note. A re-route to no receiver moves nothing: the Strip stays
+   and is amended as in 4. **Amended by ADR 0191 §5:** a re-route to a pickup moves like any other, judged by the
+   target (not the holder or the Center covering an empty approach).
 9. **What counts as posted.** Every planRef'd Strip of the current mission session, DROPPED included, **except a
    re-route's drop**: a cancelled or purged plan never posts again in that session. **The mission reset** (ADR 0108)
    unlinks the old session's dropped Strips (`planRef.stripId` null), so a plan whose window is still open posts again
@@ -84,8 +85,7 @@ Rulings of the final review (2026-12-03):
 - Facility files gain `planFields`, `planPostLeadMin` and `planPurgeMin`; `state/` copies are strict (ADR 0095). A
   copy with a `filed-plans` Bay or the `ops-filed` Bay, or one that breaks the `"*"` coverage, stops start-up:
   `infra/RUNBOOK.md`, "Filed plans post by adaptation".
-- Pickups are routed but not posted until DES-V26 §4 (plan 1b): a plan from any field that is not a Facility's own
-  tower field, `ZZZZ` and the `"*"` catch-all included, makes no Strip yet.
+- Pickups post since ADR 0191 (plan 1b, v2.6.0).
 - Code: `crc-sync/src/efsp/plan-post/` (`plan-time.js`, `plan-routing.js`, `plan-fields.js`, `plan-inputs.js`,
   `plan-decide.js`, `plan-post-rule.js`, `plan-version.js`, `plan-apply.js`, `plan-poster.js`, `plan-wiring.js`), `board/plan-system.js`,
   `plan-ref.js`, `code-allocator.js`, `us-special-codes.js`, `board/ops/new-code.js`; client `panels/efsp/plan-note.js`.

@@ -184,8 +184,8 @@ is straight-in, `CIR` circling, `SS` sidestep.
 |---|---|
 | `RC` | radar contact |
 | `X RC` | radar service terminated |
-| `IFR` | now IFR |
-| `X IFR` | IFR cancelled |
+| `IFR` | now IFR; a flight with no plan takes its callsign's filed plan |
+| `X IFR` | IFR cancelled; before the clearance it cancels the filed plan |
 | `INIT` | reported initial |
 | `SVFR` | special VFR |
 | `X SVFR` | special VFR ended |

@@ -448,3 +448,59 @@ alerts a departure not off by its void time; 10-3-1 makes overdue a controller a
 - **§9's hand checks, done 2026-12-21:** the AIM paragraph is **5-2-7** (Departure Restrictions, Clearance Void Times,
   Hold for Release, and Release Times); 5-2-6 is the abbreviated clearance. faa.gov answers `curl` with a browser
   User-Agent (`-A "Mozilla/5.0 ..."`); read the current 4-3-4 lettering there before citing sub-letters.
+
+## 12. Built (2026-12-21, branch `v26-pickups`)
+
+Tasks 1 to 7 built; ADR 0191. Reviews: a mid review after Task 3 and a final review, both **self-reviews** (no
+subagents in this lane). `npm run wire:record`: surface unchanged (protocol stays 11).
+
+**The ship test (Q5).** Field 13 holds a location indicator of four letters at most (the website's form and the SOT
+cut it to 4), and a ship has none, so a ship departure is filed `ZZZZ` with the ship in field 18 `DEP/` (ICAO Doc 4444
+App 2, items 13 and 18). The narrowest reliable test is exactly that: field 13 `ZZZZ` **and** `DEP/` (up to the next
+`XXX/` indicator) naming an aviation ship's hull number (`CV`, `CVN`, `LHA`, `LHD`, `LPH` and its number, `CVN-72`),
+a naval type of `config/naval-types.json` (DCS type or name, with or without `USS`/`HMS`), or a ship unit of the
+running mission (`UNION`). Spaces, hyphens, dots and underscores are ignored. `ZZZZ` with no `DEP/` or with an
+unknown one is an unknown field and goes to the catch-all. Tests: `tests/plan-ship-departure.test.mjs`, and the
+routing rows in `tests/flight-plans-post.test.mjs`.
+
+Rulings and assumptions for H numbering (each with its cost if wrong):
+
+1. Step 2's owner may be any role (§4.1), so a field inside a tower's own area goes to that tower's Position; the
+   explicit `planFields` entry is the fix (AIM 5-2-3). Cost: a satellite under a Class D lands at LC.
+2. Nobody owning the airspace up to 18,000 ft (Class G all the way) answers the catch-all, like a field the mission
+   does not have. Cost: such a pickup goes to the Center.
+3. The ship test above; the carrier hull config is not read (carrier off, H204; reading it would add a start-up
+   failure path). Cost: a `DEP/` with an unknown ship name goes to the catch-all.
+4. A ship plan routes nowhere for adoption too. Cost: none in v2.6.0.
+5. 4-3-4 lettering read 2026-12-21 (a Departure Release, b Hold for Release, c Release Times, d EDCT, e CFR, f Clearance
+   Void Times); the code's cites (a, b, b 1, b 2, c, f, f note) agree with it. AIM 5-2-7 and 5-2-3 confirmed.
+6. Re-route "moved" = the route's target is neither the holder nor a Center that takes that approach's airspace while
+   it is empty, staffed or not (`approach-cover.js` `centersOf`, new); the literal "the Center covering it" would
+   repost a covered pickup once the approach signs on. Cost: none known.
+7. A FILED flight whose plan is amended to a ship departure stays as it is. Cost: a stale strip until ended or purged.
+8. The cover reaches the plan link as `lookupsFor.cover`, not a second cover. Cost: none.
+9. Section step 2b: an AP-held flight on the ground at another field bound for LTAG is outbound at AP (the old sortKey
+   test changed). Cost: as the plan intends.
+10. The field owner keeps its answers until the mission or the areas' version moves; minor, deferred: the areas'
+    version is theater + count, so an edit that keeps the count does not refresh it (the point index has the same
+    limit).
+11. `C HFR` requires the expected delay (4-3-4 b 2 "include departure delay information"); the plan said "accepted".
+    Cost: a controller with no delay types `C HFR 0M`.
+12. `C HFR VOID t` is refused (4-3-4 b 1, f). Cost: none.
+13. No word note for `AB` (it has one); `C REL`/`C HFR` notes are one new line at the end of the patterns.
+14. The `AB` writer is `{ by: 'clearanceIssuer', untowered: true }`, an option on an existing rule, not a new rule
+    name (a new name would touch `fact-kit.js` `WRITER_BYS`, a line the PAR lane changes). Cost: none.
+15. A controller's `airborne` from a ground state is refused only at a towered field (the surface's field, else the
+    filed departure, else the hat's). Cost: none.
+16. Found building: a filed departure no file names was not seen by `clearance.js` `towered()`, so approach clearing a
+    satellite pickup read as towered and needed no release. The plan's departure as filed now decides before the
+    Position's own field (`surface-field.js` `filedDeparture`), in the clearance, the `airborne` check and the writer.
+17. Undo of the adopting `C` stays refused once `active` went to the SOT (ADR 0175 R3a I1); undo of an adopting `IFR`
+    unlinks and the plan posts once the callsign is free. Cost: none.
+18. An adoption is linked `consumed: true`; a plan the same flight consumed (I6) is its own to adopt; undoing that
+    `IFR` drops the link and does not restore the consumption. Cost: small (after the undo and a drop the plan may
+    post).
+19. "The hat's Facility" includes the Center covering an empty approach (only while empty) for every adoption. Cost:
+    none known.
+20. Row 36 fires only on a controller's `IFR`; the clearance's own IFR is row 11's. `X IFR` cancels a FILED plan only
+    for the pilot's cancel, not at the initial point. Cost: none.
