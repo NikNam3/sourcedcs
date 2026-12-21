@@ -92,6 +92,15 @@ test('a place takes the words of places, a flight those of flights: HFR is both'
   assert.deepStrictEqual(at('HFR'), { fact: 'releaseSwitch', kind: 'set', args: { mode: 'REQUIRED' } });
   assert.deepStrictEqual(at('x hfr'), { fact: 'releaseSwitch', kind: 'set', args: { mode: 'AUTO' } });
   assert.equal(at('240').refusal, 'UNKNOWN_TOKEN');
+  // the runway in use (ADR 0187): USE, ARR, DEP and X USE, with the approach in use after USE or ARR
+  assert.deepStrictEqual(at('USE'), { fact: 'runwayUse', kind: 'set', args: { use: 'BOTH' } });
+  assert.deepStrictEqual(at('use ils'), { fact: 'runwayUse', kind: 'set', args: { use: 'BOTH', approach: 'ILS' } });
+  assert.deepStrictEqual(at('ARR TAC'), { fact: 'runwayUse', kind: 'set', args: { use: 'ARRIVALS', approach: 'TAC' } });
+  assert.deepStrictEqual(at('DEP'), { fact: 'runwayUse', kind: 'set', args: { use: 'DEPARTURES' } });
+  assert.deepStrictEqual(at('X USE'), { fact: 'runwayUse', kind: 'set', args: { use: 'NONE' } });
+  assert.equal(at('ARR XYZ').refusal, 'BAD_ARGS');
+  assert.equal(at('DEP ILS').refusal, 'BAD_ARGS');
+  assert.equal(parseEntry('USE', ctxOf()).refusal, 'UNKNOWN_TOKEN');
   assert.deepStrictEqual(parseEntry('HFR 10M', ctxOf()), { fact: 'clearance', kind: 'holdRelease', args: { expectedDelay: 10 } });
   assert.equal(parseEntry('OPEN', ctxOf()).refusal, 'UNKNOWN_TOKEN');
 });
@@ -149,6 +158,7 @@ const UNIQUENESS = {
     '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'] },
   releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
+  runwayUse: { '^USE$': ['USE'], '^ARR$': ['ARR'], '^DEP$': ['DEP'], '^X USE$': ['X USE'] },
   rules: { '^IFR$': ['IFR'], '^X IFR$': ['X IFR'], '^INIT$': ['INIT'], '^SVFR$': ['SVFR'], '^X SVFR$': ['X SVFR'] },
   speed: { '^S\\d{3}[+-]?$': ['S250', 'S250+', 'S250-'], '^M\\d{2}[+-]?$': ['M82', 'M82+', 'M82-'], '^X S$': ['X S'] },
   surface: { '^T$': ['T'], '^HS$': ['HS'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
@@ -188,7 +198,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
   assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'pattern', 'radarId',
-    'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'speed', 'surface', 'vertical', 'vfrService']);
+    'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'runwayUse', 'speed', 'surface', 'vertical', 'vfrService']);
 });
 
 test('H290: the words of a line and its CW group, and a command read from words', () => {

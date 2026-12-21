@@ -10,6 +10,10 @@
 //   releaseSwitchOf(world, end)               the runway end's place fact `releaseSwitch` (DES §6.2), null with no place
 //   runwayStatusOf(world, end)                the place fact `runwayStatus` of the runway `end` is an end of (the place's
 //                                             `values.ends`), null with no such place
+//   runwayUseOf(world, end)                   the end's place fact `runwayUse` as `{ use, approach }` (ADR 0187), null
+//                                             with no place
+//   endsInUse(world, ends)                    of `ends` (a field's, lookups.endsOfField), those in use, in that order, each
+//                                             `{ end, use, approach }`: what the ATIS and the airport panel say
 //   departureFieldOf(world, flightId, lookups)  the surface's field (surface-field.js: on the ground its end's or its
 //                                             hold-short list's, airborne `departedFrom`; Q26), else the filed plan's
 //                                             departure aerodrome when it is a directory field
@@ -57,4 +61,15 @@ function destinationFieldOf(world, flightId, lookups) {
   return [v.limit, v.destination, lookups.filedPlan(flightId)?.destination].find(x => isField(lookups, x)) ?? null;
 }
 
-module.exports = { codeHeldBy, releaseSwitchOf, runwayStatusOf, departureFieldOf, destinationFieldOf };
+/** @returns {{ use: string, approach: string|null }|null} runway end `end`'s use (see the head) */
+function runwayUseOf(world, end) {
+  const fact = own(world.places, end)?.facts?.runwayUse;
+  return fact ? { use: fact.state, approach: fact.values.approach ?? null } : null;
+}
+
+/** @returns {Array<{ end: string, use: string, approach: string|null }>} the ends of `ends` in use, in order */
+function endsInUse(world, ends) {
+  return ends.map(end => ({ end, ...runwayUseOf(world, end) })).filter(e => e.use !== undefined && e.use !== 'NONE');
+}
+
+module.exports = { codeHeldBy, releaseSwitchOf, runwayStatusOf, runwayUseOf, endsInUse, departureFieldOf, destinationFieldOf };

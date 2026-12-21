@@ -8,7 +8,9 @@
 //     "positions": ["OPS", ...],                          the Positions working the field (Q16): fieldsOf is a lookup
 //     "surface": { "movementArea": "<pos>", "runways": "<pos>" },   towered only (Q17): GC's and LC's halves
 //     "runways": [ { "id": "05/23", "widthFt": 148, "ends": { "05": End, "23": End } } ],
-//     "taxiways": [ { "id": "A", "widthFt": 75, "line": [ { "lat", "lon" }, ... ] } ] } }   optional (S4 Task 11)
+//     "taxiways": [ { "id": "A", "widthFt": 75, "line": [ { "lat", "lon" }, ... ] } ],   optional (S4 Task 11)
+//     "calmWindEnd": "05",                                optional: the calm-wind runway by facility directive (3-5-1 a)
+//     "atisObservationMin": 60 } }                         optional: the ATIS's routine observation, minutes (V26-PLAN-4A)
 //   End = { "threshold": { "lat", "lon" },                the landing threshold, degrees
 //           "headingTrue": 52.7,                          the runway's true heading off this end, [0, 360)
 //           "fafNm": null,                                the final approach fix's distance from the threshold (S10), or null
@@ -31,7 +33,8 @@ const { haversineM } = require('../geo.js');
 
 const FIELD_ID = /^[A-Z0-9][A-Z0-9_-]{0,31}$/;
 const END_ID = /^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/;
-const FIELD_KEYS = Object.freeze(['towered', 'positions', 'surface', 'runways', 'taxiways']);
+const FIELD_KEYS = Object.freeze(['towered', 'positions', 'surface', 'runways', 'taxiways', 'calmWindEnd', 'atisObservationMin']);
+const OBSERVATION_MIN = Object.freeze({ min: 15, max: 180 });
 const SURFACE_KEYS = Object.freeze(['movementArea', 'runways']);
 const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'glidepath', 'luaw']);
 const RUNWAY_KEYS = Object.freeze(['id', 'widthFt', 'ends']);
@@ -171,12 +174,26 @@ function checkRunways(at, field) {
   return null;
 }
 
+/** The calm-wind end and the observation interval (see the head), both optional; a checked field's runways. */
+function checkWeatherSettings(at, field) {
+  if (own(field, 'calmWindEnd')) {
+    const ends = field.runways.flatMap(r => Object.keys(r.ends)).sort();
+    if (!ends.includes(field.calmWindEnd)) return `${at}.calmWindEnd: ${field.calmWindEnd} is not an end of the field (${ends.join(', ')})`;
+  }
+  const minutes = field.atisObservationMin;
+  if (own(field, 'atisObservationMin') && !(Number.isInteger(minutes) && minutes >= OBSERVATION_MIN.min && minutes <= OBSERVATION_MIN.max)) {
+    return `${at}.atisObservationMin: must be whole minutes, ${OBSERVATION_MIN.min} to ${OBSERVATION_MIN.max}`;
+  }
+  return null;
+}
+
 function checkField(at, field, positions) {
   if (!isPlainObject(field)) return `${at}: must be { ${FIELD_KEYS.join(', ')} }`;
   const stray = strayOf(field, FIELD_KEYS);
   if (stray) return `${at}: unknown key ${stray}`;
   if (typeof field.towered !== 'boolean') return `${at}.towered: must be true or false`;
-  return checkPositions(at, field, positions) || checkSurface(at, field, positions) || checkRunways(at, field) || checkTaxiways(at, field);
+  return checkPositions(at, field, positions) || checkSurface(at, field, positions) || checkRunways(at, field) || checkTaxiways(at, field)
+    || checkWeatherSettings(at, field);
 }
 
 /** @returns {string|null} the first problem of `c.fields`, or null */

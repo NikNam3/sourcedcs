@@ -6,8 +6,9 @@
 //   runway      id `<ICAO>/<end>-<end>` (LTAG/05-23: the ends of one pavement in text order, as the directory's
 //               runwayEnds answers them), placeKind 'runway', values.ends, fact runwayStatus (status belongs to the
 //               pavement, questions.md Q22 of stage 1)
-//   runway end  id `<ICAO>/<end>` (LTAG/05, the machines' name), placeKind 'runwayEnd', fact releaseSwitch (DES §6.2)
-// each fact at its initial (runwayStatus OPEN, releaseSwitch AUTO), version 0.
+//   runway end  id `<ICAO>/<end>` (LTAG/05, the machines' name), placeKind 'runwayEnd', facts releaseSwitch (DES §6.2)
+//               and runwayUse (the runway in use, V26-PLAN-4A)
+// each fact at its initial (runwayStatus OPEN, releaseSwitch AUTO, runwayUse NONE), version 0.
 // At start (merge): a place on disk the directory no longer names stops start-up ("place <id> is not in any facility
 // file"); one whose kind or values differ from the directory's, or that carries a fact the directory's place does not,
 // stops it too; a directory place missing on disk is made initial, and a fact of the directory's place missing on disk
@@ -33,7 +34,7 @@ function placeSpecs(directory) {
       if (!runways.has(id)) runways.set(id, pavement);
     }
     for (const [id, pavement] of runways) specs.push({ id, placeKind: 'runway', values: { ends: pavement }, facts: ['runwayStatus'] });
-    for (const end of ends) specs.push({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch'] });
+    for (const end of ends) specs.push({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
   }
   return specs;
 }

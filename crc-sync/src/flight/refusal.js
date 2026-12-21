@@ -20,6 +20,8 @@ const CODES = [
   // the runway (3-9-4, 3-10-5, 3-10-10, 3-3-2)
   'LUAW_CONFLICT', 'LUAW_LC_COMBINED', 'LANDING_CONFLICT', 'LOW_APPROACH_OVER_LUAW', 'SECOND_LUAW', 'LUAW_NIGHT_INTERSECTION', 'LUAW_NOT_VISIBLE',
   'RUNWAY_NOT_OPEN',
+  // the runway in use (3-5-1; ADR 0187): one direction on a pavement at a time
+  'OPPOSITE_END_IN_USE',
   // the release (P/CG HOLD FOR RELEASE, 4-3-4 f; ruling M18)
   'NOT_RELEASED',
   // instructions (5-7-1 c 4, c 3, 4-7-4, 7-3-1, 7-5-1, 4-6-1 c, 4-3-4 a)

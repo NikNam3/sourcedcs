@@ -124,6 +124,10 @@ const ROWS = [
   ['a glidepath with a stray key', (j) => { END05(j).glidepath = { angleDeg: 3, tchFt: 50, gs: 1 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath: must be \{ angleDeg, tchFt \}/],
   ['a glidepath angle out of range', (j) => { END05(j).glidepath = { angleDeg: 12, tchFt: 50 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.angleDeg: must be degrees above 0, at most 10/],
   ['a glidepath without a TCH', (j) => { END05(j).glidepath = { angleDeg: 3 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.tchFt: must be feet above 0, at most 200/],
+  // V26-PLAN-4A: the calm-wind runway (3-5-1 a) and the ATIS observation interval
+  ['a calm-wind end the field does not have', (j) => { LTAG(j).calmWindEnd = '06'; }, /^fields.LTAG.calmWindEnd: 06 is not an end of the field \(05, 23\)/],
+  ['an observation interval of 0', (j) => { LTAG(j).atisObservationMin = 0; }, /^fields.LTAG.atisObservationMin: must be whole minutes, 15 to 180/],
+  ['an observation interval not whole', (j) => { LTAG(j).atisObservationMin = 30.5; }, /^fields.LTAG.atisObservationMin: must be whole minutes, 15 to 180/],
   ['taxiways not a list', (j) => { LTAG(j).taxiways = {}; }, /^fields.LTAG.taxiways: must be a list of \{ id, widthFt, line \}/],
   ['a taxiway of one point', (j) => { LTAG(j).taxiways = [{ id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }] }]; }, /^fields.LTAG.taxiways\[0\].line: must be at least two \{ lat, lon \} points/],
   ['a taxiway outside the field', (j) => { LTAG(j).taxiways = [{ id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }, { lat: 38, lon: 35.42 }] }]; },
