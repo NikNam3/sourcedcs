@@ -13,7 +13,7 @@ Base: a new worktree `v26-wx` off `sm-s3` (v2.6.0 ships from it). In scope: the 
 6. **ATIS letter**: a new `atis` fact on the field place (field places exist with no facts yet). States `OFF_AIR`/`ON_AIR`; values: letter, observation time and the inputs it was made from. Writer `world` (the rule already exists).
    - The pure `atis/letter.js` decides a new letter on: a new hourly observation (`atisObservationMin` per field in the facility file, 60 by default), a mission load, or a change of `runwayUse`.
    - It wraps A-Z and goes back to A after more than 12 h off the air.
-7. **ATIS loop** (`atis/loop.js`): one per field that has an `<ICAO>/ATIS` record, an OK weather answer and a staffed Position in its Facility.
+7. **ATIS loop** (`atis/loop.js`): one per field that has an `<ICAO>/ATIS` record and an OK weather answer, staffed or not (the human, 2026-12-21; first planned only for a staffed Facility).
    - It sends through `atis-transmit.js`'s sender, which becomes internal.
    - Removed: `/api/atis-transmit`, `AtisStore` and `apt-config.js` (runway, letter, manual weather).
 8. **Wire**: the place facts already travel to the clients; this step only adds the ATIS text beside them. `npm run wire:record` bumps the protocol.

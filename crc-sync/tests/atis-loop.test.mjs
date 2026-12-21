@@ -23,7 +23,7 @@ function kit() {
   w.places.LTAG = newPlace({ id: 'LTAG', placeKind: 'field', facts: ['atis'] });
   for (const end of ['LTAG/05', 'LTAG/23']) w.places[end] = newPlace({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
   w.places['LTAG/23'].facts.runwayUse.state = 'BOTH';
-  const s = { staffed: true, mhz: { uhf: 251.1, vhf: null }, obs: OBS, zulu: Date.UTC(2016, 5, 21, 10, 5), wall: 0, plays: [], stops: [], applied: [] };
+  const s = { mhz: { uhf: 251.1, vhf: null }, obs: OBS, zulu: Date.UTC(2016, 5, 21, 10, 5), wall: 0, plays: [], stops: [], applied: [] };
   const store = {
     world: () => w,
     apply(input) {
@@ -40,7 +40,7 @@ function kit() {
     endsOfField: () => ['LTAG/05', 'LTAG/23'], atisObservationMin: () => 60,
   };
   const loop = createAtisLoop({
-    directory, store, staffing: { staffed: (p) => s.staffed && p === 'GC' },
+    directory, store,
     frequencies: { mhzOf: () => s.mhz },
     observations: { of: () => s.obs, airportOf: () => ({ name: 'Incirlik', icao: 'LTAG', lat: 37, lon: 35.4, elev: 60 }) },
     weatherReason: () => 'OK',
@@ -50,7 +50,7 @@ function kit() {
   return { s, w, loop };
 }
 
-test('on the air: broadcast ALFA once and keep playing it; a new observation hour is BRAVO', () => {
+test('on the air with nobody signed on: broadcast ALFA once and keep playing it; a new observation hour is BRAVO', () => {
   const { s, w, loop } = kit();
   loop.tick();
   loop.tick();
@@ -78,14 +78,14 @@ test('a runway change is a new letter', () => {
 test('off the air: OFF_AIR with the wall time, the transmitter stopped, the reason in the view; back within 12 h, same letter', () => {
   const { s, w, loop } = kit();
   loop.tick();
-  s.staffed = false; s.wall = 1000;
+  s.mhz = { uhf: null, vhf: null }; s.wall = 1000;
   loop.tick();
   loop.tick();
   assert.deepEqual(s.applied, ['broadcast A', 'offAir A']);
   assert.equal(w.places.LTAG.facts.atis.values.offAirAt, 1000);
   assert.deepEqual(s.stops, ['LTAG', 'LTAG']);
-  assert.deepEqual(loop.view(), { LTAG: 'NOT_STAFFED' });
-  s.staffed = true; s.wall = 2000;
+  assert.deepEqual(loop.view(), { LTAG: 'NO_FREQUENCY' });
+  s.mhz = { uhf: 251.1, vhf: null }; s.wall = 2000;
   loop.tick();
   assert.deepEqual(s.applied.at(-1), 'broadcast A');
   assert.deepEqual(loop.view(), {});

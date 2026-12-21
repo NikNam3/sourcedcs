@@ -3,8 +3,8 @@
 // The airport panel's ATIS section (V26-PLAN-4A step 9, docs/adr/0189): crc-sync makes and transmits the field's ATIS
 // itself, so the controller only reads it here: the letter, its observation time, on the air or why not, and the
 // frequencies. Open: the whole broadcast as spoken, and the field's two ATIS frequency records (UHF, optional VHF),
-// which these inputs set in the SOT (`aptAtisFrequencySet`, atis-freqs.js). Off the air is amber, except when nobody
-// works the field's Facility (the ATIS is that Facility's broadcast: off is normal then).
+// which these inputs set in the SOT (`aptAtisFrequencySet`, atis-freqs.js). Off the air is amber: it runs staffed or not,
+// so off always has a reason to fix.
 // The inputs are made once per field and kept, so a redraw never takes away what the controller is typing.
 
 import { sendToSync } from '../../sync.js';
@@ -16,7 +16,6 @@ import { atisFreqProblem, atisFrequencySetMessage, atisInputText, atisRecordOf, 
 import { airportSection } from './section.js';
 import { reasonText } from './weather-text.js';
 
-const QUIET_REASONS = ['NOT_STAFFED'];
 const _inputs = new Map(); // field -> { UHF, VHF } input elements
 const _sends = new Map(); // requestId -> { input, band }
 const _refused = new WeakMap(); // input -> crc-sync's refusal, kept until the controller types in it again
@@ -91,7 +90,7 @@ export function atisSection(field, ui) {
     ...ui,
     value: onAir ? `${letter} ${zulu(fact.values.observedAt)} · on air` : `OFF AIR${off ? ` · ${reasonText(off)}` : ''}`,
     extra: [uhf, vhf].filter(Number.isFinite).map(atisInputText).join(' / '),
-    tone: onAir || QUIET_REASONS.includes(off) ? '' : 'attn',
+    tone: onAir ? '' : 'attn',
     detail: () => [
       ...(onAir ? [element('div', 'ap-pre', fact.values.text)] : []),
       frequencyRows(field),

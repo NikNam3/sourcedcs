@@ -2,8 +2,7 @@
 
 // The ATIS loop (V26-PLAN-4A step 6, ADR 0189): crc-sync's automatic ATIS for every field of every facility file. Each
 // tick, per field:
-//   - on or off the air (on-air.js), from the staffing of the field's Facility, its `<ICAO>/ATIS` record
-//     (frequencies.js), its observation (sim/field-observations.js) and the runway ends in use (runwayUse);
+//   - on or off the air (on-air.js), staffed or not, from its `<ICAO>/ATIS` record (frequencies.js), its observation (sim/field-observations.js) and the runway ends in use (runwayUse);
 //   - on the air: the broadcast's content is its observation slot (letter.js observationSlot, the field's
 //     atisObservationMin), its observation and its ends in use. When that changes, or the field comes back on the air,
 //     the next letter (letter.js) and its text (text.js) go into the field's atis fact (world `broadcast`); the
@@ -21,10 +20,8 @@ const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
 
 /**
  * @param {object} d
- * @param {object} d.directory the facility directory: fieldIds, facilityIds, fieldsOfFacility, positionsOf, endsOfField,
- *   atisObservationMin
+ * @param {object} d.directory the facility directory: fieldIds, endsOfField, atisObservationMin
  * @param {{ world(): object, apply(input): object }} d.store the flight store
- * @param {{ staffed(pos): boolean }} d.staffing flight-runtime/staffing.js
  * @param {{ mhzOf(icao): { uhf, vhf } }} d.frequencies atis/frequencies.js
  * @param {{ of(icao): object|null, airportOf(icao): object|null }} d.observations sim/field-observations.js
  * @param {() => string} d.weatherReason sim/weather-follower.js reason()
@@ -33,16 +30,11 @@ const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
  * @param {{ warn }} d.log
  */
 function createAtisLoop(d) {
-  const { directory, store, staffing, frequencies, observations, transmitter, clock, wallClock, log } = d;
+  const { directory, store, frequencies, observations, transmitter, clock, wallClock, log } = d;
   const applier = createWorldApplier({ apply: (input) => store.apply(input), log, what: 'ATIS' });
   const problems = new Set();
   let reasons = {};
 
-  const facilityOf = (field) => directory.facilityIds().find(f => directory.fieldsOfFacility(f).includes(field)) ?? null;
-  const staffed = (field) => {
-    const facility = facilityOf(field);
-    return facility !== null && directory.positionsOf(facility).some(p => staffing.staffed(p));
-  };
   const input = (field, kind, args) => ({ source: 'world', subjectId: field, fact: 'atis', kind, args });
 
   /** One field: its input (or null) and, on the air, its frequencies. */
@@ -51,7 +43,7 @@ function createAtisLoop(d) {
     const ends = endsInUse(world, directory.endsOfField(field));
     const { hz, problem } = transmitHz(field, frequencies.mhzOf(field));
     if (problem && !problems.has(problem)) { problems.add(problem); log.warn('ATIS: not transmitting on it', { problem }); }
-    const reason = offAirReason({ staffed: staffed(field), hasFrequency: hz.length > 0, observation, weatherReason: d.weatherReason(), ends });
+    const reason = offAirReason({ hasFrequency: hz.length > 0, observation, weatherReason: d.weatherReason(), ends });
     const fact = atisOf(world, field);
     if (reason !== null) {
       return { reason, input: fact.state === 'ON_AIR' ? input(field, 'offAir', { at: wallClock.now() }) : null };

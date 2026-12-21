@@ -58,17 +58,18 @@ model's `activeRunway`.
   - writer `world` only.
 
   It persists, resets with the mission, and reaches the sessions of the field's Facility as every place fact does.
-- `atis/loop.js` runs every second (`app/atis-wiring.js`). For each field it asks `atis/on-air.js` why the ATIS is off.
-  The first reason found, in this order:
-  1. `NOT_STAFFED`
-  2. `NO_FREQUENCY` (the SOT records `<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`)
-  3. the weather's reason
-  4. `NOT_IN_MISSION`
-  5. `NO_VARIATION` (wind not calm and the variation unknown)
-  6. the sky's reason (`NO_PRESET_RECORD`)
-  7. `NO_RUNWAY_IN_USE`
+- `atis/loop.js` runs every second (`app/atis-wiring.js`) for every field of every facility file, **whether or not
+  anybody works it** (the human, 2026-12-21: a field nobody controls still has its ATIS). For each field it asks
+  `atis/on-air.js` why the ATIS is off. The first reason found, in this order:
+  1. `NO_FREQUENCY` (the SOT records `<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`)
+  2. the weather's reason
+  3. `NOT_IN_MISSION`
+  4. `NO_VARIATION` (wind not calm and the variation unknown)
+  5. the sky's reason (`NO_PRESET_RECORD`)
+  6. `NO_RUNWAY_IN_USE`
 
-  With no reason, it broadcasts.
+  With no reason, it broadcasts. On an unstaffed field the runway in use is the one the wind picked, or the last one a
+  tower set.
 - The letter (`atis/letter.js`, ¶2-9-1 b, ¶2-9-2 b):
   - A new letter on a new observation slot (`atisObservationMin` per field, 15-180 minutes of mission time, 60 by
     default), a new observation, or a change of the ends in use.
@@ -107,7 +108,7 @@ model's `activeRunway`.
 
 ## Consequences
 
-- The ATIS is on the air whenever its Facility is staffed and it can say something true, whatever the clients do. When
+- The ATIS is on the air whenever it can say something true, staffed or not, whatever the clients do. When
   it cannot, the panel says why.
 - Two controllers never broadcast two ATIS on one frequency, and there is no ownership to keep.
 - The runway in use is one fact that the ATIS, the panel, the alerts and the runway change all read. Taking a runway out

@@ -612,7 +612,7 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
 - **Hand check after the first deploy** (ADR 0188): open one mission's briefing screen and compare the airport panel's
   WEATHER line: the wind's direction (the SOT reads DCS's `dir` as where the wind blows to), the gusts, fog and the cloud
   heights. A wind 180° off means the reading is the other way round; tell the developer, do not change records.
-- **A field's ATIS off the air** says why in the airport panel: `not staffed`, `no frequency`, `no preset record`,
+- **A field's ATIS off the air** says why in the airport panel: `no frequency`, `no preset record`,
   `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
   `docker logs sot 2>&1 | grep weather` names the field).
 

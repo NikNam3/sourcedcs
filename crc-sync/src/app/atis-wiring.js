@@ -26,7 +26,7 @@ const ATIS_TICK_MS = 1000;
  * @param {NodeJS.ProcessEnv} d.env
  * @param {{ transmitAtis: Function }} d.grpcClient
  * @param {{ missionId(): string|null }} d.missionSession
- * @param {{ store: object, staffing: object }} d.flight the flight runtime
+ * @param {{ store: object }} d.flight the flight runtime
  * @param {object} d.directory the facility directory
  * @param {object|null} d.serviceFrequencies efsp/service-frequencies.js
  * @param {{ trueToMagnetic(trueDeg, lat, lon): number|null }} d.theaterContext
@@ -52,7 +52,7 @@ function buildAtis(d) {
   };
   const runwayFromWind = createRunwayFromWind({ store: flight.store, directory, windOf, log });
   const loop = createAtisLoop({
-    directory, store: flight.store, staffing: flight.staffing, frequencies, observations, weatherReason: () => weather.reason(),
+    directory, store: flight.store, frequencies, observations, weatherReason: () => weather.reason(),
     transmitter: createTransmitter({ grpcClient: d.grpcClient, coalition: d.ownCoalition, wallClock, log }),
     clock: d.missionClock, wallClock, log,
   });

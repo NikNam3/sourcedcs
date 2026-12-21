@@ -50,11 +50,11 @@ test('the wind on a runway end, from its number: head or tail, cross from the le
 test('reasons read as words; the airport-state message is kept whole', () => {
   assert.equal(reasonText('NO_PRESET_RECORD'), 'no preset record');
   assert.equal(reasonText(null), '');
-  setAirportState({ observations: { LTAG: OBS }, weather: 'OK', atisOff: { LTAN: 'NOT_STAFFED' } });
+  setAirportState({ observations: { LTAG: OBS }, weather: 'OK', atisOff: { LTAN: 'NO_FREQUENCY' } });
   assert.equal(observationOf('LTAG'), OBS);
   assert.equal(observationOf('LTAN'), null);
   assert.equal(weatherReason(), 'OK');
-  assert.equal(atisOffReason('LTAN'), 'NOT_STAFFED');
+  assert.equal(atisOffReason('LTAN'), 'NO_FREQUENCY');
   assert.equal(atisOffReason('LTAG'), null);
   setAirportState(null);
   assert.equal(weatherReason(), null);
