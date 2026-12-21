@@ -227,6 +227,8 @@ test('beginDescent: GLIDEPATH from a PA approach only; an altitude leaves it (5-
   ['5-12-3', ['GLIDEPATH', V()], 'beginDescent', {}, 'BAD_TRANSITION', onApproach('PA')],
   ['5-12-3', ['ASSIGNED', V({ alt: 30 })], 'beginDescent', { alt: 20 }, 'BAD_ARGS', onApproach('PA')],
   ['5-10-14, 5-10-11 (the missed approach\'s altitude leaves the glidepath)', ['GLIDEPATH', V()], 'maintain', { alt: 40 }, ['ASSIGNED', V({ alt: 40 })], onApproach('PA')],
+  ['5-12-3 (on the glidepath no altitude is expected)', ['GLIDEPATH', V()], 'expect', { alt: 40 }, 'BAD_TRANSITION', onApproach('PA')],
+  ['5-12-3 (on the glidepath no altitude is crossed)', ['GLIDEPATH', V()], 'restrict', { fix: 'TARSU', alt: 100, mode: 'AT' }, 'BAD_TRANSITION', onApproach('PA')],
 ]));
 
 test('beginDescent: the word BD, the writer, the stored shape', () => {

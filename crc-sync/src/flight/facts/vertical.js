@@ -88,12 +88,16 @@ function block(fact, args, ctx) {
   return assign(fact, 'BLOCK', args, ctx);
 }
 
+// The glidepath carries no altitude (see the head), so neither an expected altitude nor a crossing is added to it.
+const onGlidepath = () => refuse('BAD_TRANSITION', { detail: 'on the glidepath (5-12-3): an altitude leaves it first' });
+
 /** A crossing replaces those at its fix with the same mode, and an AT replaces (or is replaced by) any at its fix. */
 function restrict(fact, args, ctx) {
   const bad = checkArgs(args, { required: ['fix', 'alt', 'mode'] }) || badAlts(args, ['alt']);
   if (bad) return bad;
   if (!MODES.includes(args.mode)) return refuse('BAD_ARGS', { detail: `mode ${args.mode}` });
   if (typeof args.fix !== 'string' || !ctx.lookups.isFix(args.fix)) return refuse('UNKNOWN_FIX', { detail: String(args.fix) });
+  if (fact.state === 'GLIDEPATH') return onGlidepath();
   const kept = fact.values.crossings.filter(c => c.fix !== args.fix
     || (c.mode !== args.mode && c.mode !== 'AT' && args.mode !== 'AT'));
   return { state: fact.state, values: { ...fact.values, crossings: [...kept, { fix: args.fix, alt: args.alt, mode: args.mode }] } };
@@ -114,6 +118,7 @@ function expect(fact, args, ctx) {
   const bad = checkArgs(args, { required: ['alt'], optional: ['at'] }) || badAlts(args, ['alt'])
     || (args.at === undefined ? null : atRefusal(args.at, ctx.lookups));
   if (bad) return bad;
+  if (fact.state === 'GLIDEPATH') return onGlidepath();
   return { state: fact.state, values: { ...fact.values, expectAlt: args.alt, expectAt: args.at ?? null } };
 }
 
