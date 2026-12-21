@@ -9,8 +9,14 @@ const { test, expect } = require('./helpers/test');
 const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
 const { makeFlight } = require('./helpers/flights');
 const { walker } = require('./helpers/walk');
+const { writeTerrainGrid, removeTerrainGrid } = require('./helpers/terrain');
 
 test.describe.configure({ timeout: 120000 });
+// The DCS terrain over LTAG, flat at its 238 ft (72 m): the file's TDZE of null is the threshold's terrain elevation, as in
+// production with the shipped cache (crc-sync src/par/approach.js). Written before the fake DCS loads the mission.
+let terrain;
+test.beforeAll(() => { terrain = writeTerrainGrid({ latMin: 36.97, latMax: 37.03, lonMin: 35.39, lonMax: 35.46 }, () => 72); });
+test.afterAll(() => removeTerrainGrid(terrain));
 const dcs = useFakeDcs(test, { units: true });
 
 const _walkers = [];
@@ -31,7 +37,8 @@ const INBOUND = { id: 11, name: 'VIPER11', lat: 38.1, lon: 35.42, altM: 5000, he
 /** On LTAG 05's final on a 3.00° glidepath through 50 ft: 6 and 5 NM from the threshold (crc-sync src/par/geometry.js). */
 const FINAL_6 = { ...INBOUND, lat: 36.93322, lon: 35.31310, altM: 670, heading: 53, speed: 72 };
 const FINAL_5 = { ...FINAL_6, lat: 36.94333, lon: 35.32966, altM: 573 };
-const ON_RUNWAY = { ...FINAL_6, lat: 36.99382, lon: 35.41255, altM: 70, speed: 40 };
+// On the roll-out: DCS speeds are m/s, and a landing is a track on the runway below 40 kt (crc-sync track-events.js).
+const ON_RUNWAY = { ...FINAL_6, lat: 36.99382, lon: 35.41255, altM: 72, speed: 15 };
 
 /** The Center's inbound to approach, a PAR approach announced, and the handoff to the final controller. */
 async function toThePar(ctr, ap, par) {
@@ -39,6 +46,8 @@ async function toThePar(ctr, ap, par) {
   await waitForTheater(ctr.page, expect);
   const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true });
   await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.sendBind('CTR', i, '11'), [id])).ok).toBe(true);
+  // The airspace ahead of it is known (the world feed's next pass): the handoff is offered, not a frequency change only.
+  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.askWords('CTR', i), [id])).parts[0].words.map(w => w.text)).toContain('HO AP');
   await ctr.type('V11 AP');
   await ap.take('VIPER11');
   await ap.type('PA 05');
