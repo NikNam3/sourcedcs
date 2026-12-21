@@ -1,4 +1,4 @@
-// The ATIS text (V26-PLAN-4A step 5, ADR 0187; 7110.65 2-9-3, 2-4-16, 2-4-17): FAA order, words as spoken.
+// The ATIS text (V26-PLAN-4A step 5, ADR 0189; 7110.65 2-9-3, 2-4-16, 2-4-17): FAA order, words as spoken.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

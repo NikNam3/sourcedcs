@@ -10,12 +10,12 @@
 //   releaseSwitchOf(world, end)               the runway end's place fact `releaseSwitch` (DES §6.2), null with no place
 //   runwayStatusOf(world, end)                the place fact `runwayStatus` of the runway `end` is an end of (the place's
 //                                             `values.ends`), null with no such place
-//   runwayUseOf(world, end)                   the end's place fact `runwayUse` as `{ use, approach }` (ADR 0187), null
+//   runwayUseOf(world, end)                   the end's place fact `runwayUse` as `{ use, approach }` (ADR 0189), null
 //                                             with no place
 //   endsInUse(world, ends)                    of `ends` (a field's, lookups.endsOfField), those in use, in that order, each
 //                                             `{ end, use, approach }`: what the ATIS and the airport panel say
 //   atisOf(world, field)                      the field's place fact `atis` as `{ state, letter, key, observedAt, text,
-//                                             offAirAt }` (ADR 0187), null with no place
+//                                             offAirAt }` (ADR 0189), null with no place
 //   departureFieldOf(world, flightId, lookups)  the surface's field (surface-field.js: on the ground its end's or its
 //                                             hold-short list's, airborne `departedFrom`; Q26), else the filed plan's
 //                                             departure aerodrome when it is a directory field

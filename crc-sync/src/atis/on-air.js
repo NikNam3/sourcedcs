@@ -1,6 +1,6 @@
 'use strict';
 
-// When a field's ATIS is on the air (V26-PLAN-4A step 6, ADR 0187). Pure. It is on while all of these hold, and the first
+// When a field's ATIS is on the air (V26-PLAN-4A step 6, ADR 0189). Pure. It is on while all of these hold, and the first
 // that does not is the reason it is off, which the airport panel shows:
 //   NOT_STAFFED        no Position of the field's Facility is staffed (an ATIS is the facility's broadcast, 2-9-1)
 //   NO_FREQUENCY       the field has no `<ICAO>/ATIS` record in the SOT (atis/frequencies.js)

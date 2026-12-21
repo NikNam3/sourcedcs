@@ -1,4 +1,4 @@
-// When a field's ATIS is on the air (V26-PLAN-4A step 6, ADR 0187): a Position of its Facility staffed, its ATIS frequency
+// When a field's ATIS is on the air (V26-PLAN-4A step 6, ADR 0189): a Position of its Facility staffed, its ATIS frequency
 // record, the weather at the field known (wind magnetic, sky resolved), and a runway in use. The first missing one is
 // the reason it is off.
 import { test } from 'node:test';

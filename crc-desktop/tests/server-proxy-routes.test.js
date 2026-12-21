@@ -28,7 +28,7 @@ const CASES = [
   ['GET', '/api/client-config', '/api/client-config'],
   ['POST', '/api/client-config', null],
   ['GET', '/api/ws-ticket', null],
-  ['POST', '/api/atis-transmit', null], // crc-sync transmits the ATIS itself (its docs/adr/0187)
+  ['POST', '/api/atis-transmit', null], // crc-sync transmits the ATIS itself (its docs/adr/0189)
   ['GET', '/api/srs-clients', '/api/srs-clients'],
   ['GET', '/api/srs-clients?x=1', null],
   ['GET', '/api/apt-weather?icao=OJAI', null], // the weather comes with the airport-state message

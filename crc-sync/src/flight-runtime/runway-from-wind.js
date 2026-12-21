@@ -1,6 +1,6 @@
 'use strict';
 
-// The runway in use from the mission's wind (V26-PLAN-4A, ADR 0187; the old H22 for the new model): once a mission, a
+// The runway in use from the mission's wind (V26-PLAN-4A, ADR 0189; the old H22 for the new model): once a mission, a
 // field none of whose ends was set gets the end into the wind (flight/suggest/into-wind.js) through runwayUse's world
 // `fromWind` kind. "Not set this mission" is every end's runwayUse at version 0: a mission reset starts the places at
 // their initial (store/reset.js), and a crc-sync restart keeps the versions, so the tower's choice is never overwritten.

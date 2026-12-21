@@ -1,4 +1,4 @@
-// The ATIS letter (V26-PLAN-4A step 6, ADR 0187; 7110.65 2-9-1 b, 2-9-2 b): A to Z in order, on regardless of a new day,
+// The ATIS letter (V26-PLAN-4A step 6, ADR 0189; 7110.65 2-9-1 b, 2-9-2 b): A to Z in order, on regardless of a new day,
 // a new letter on every change of what the broadcast says (a new observation, a runway or approach change), back to A
 // after an interruption of more than 12 hours.
 import { test } from 'node:test';

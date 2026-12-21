@@ -119,6 +119,11 @@ One call is one line. Type the actions one after the other, with a space between
 | `05 OPEN` | runway open |
 | `05 WORKS` | runway suspended for works |
 | `05 INSP` | runway suspended for an inspection |
+| `05 USE` | runway 05 in use, arrivals and departures |
+| `05 USE ILS` | the same, with the ILS approach in use (also `TAC`, `VA`, `PA`, `SA`, `CT`, …) |
+| `05 ARR` | runway 05 in use for arrivals (`05 ARR ILS`: with the approach) |
+| `05 DEP` | runway 05 in use for departures |
+| `05 X USE` | runway 05 out of use |
 
 ## Altitude
 

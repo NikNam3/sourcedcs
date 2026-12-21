@@ -1,4 +1,4 @@
-// The automatic ATIS and the wind pick through the real flight store (V26-PLAN-4A, ADR 0187): the engine takes the world's
+// The automatic ATIS and the wind pick through the real flight store (V26-PLAN-4A, ADR 0189): the engine takes the world's
 // runwayUse fromWind, the field's atis broadcast and offAir, and the tower's USE on the typed line; a mission reset starts
 // the field OFF_AIR again.
 import { test } from 'node:test';

@@ -1,6 +1,6 @@
 'use strict';
 
-// The ATIS letter (V26-PLAN-4A step 6, ADR 0187; 7110.65 2-9-1 b, 2-9-2 b). Pure.
+// The ATIS letter (V26-PLAN-4A step 6, ADR 0189; 7110.65 2-9-1 b, 2-9-2 b). Pure.
 //   - the letters go A to Z in order and on again "without regard to the beginning of a new day" (2-9-1 b);
 //   - a new broadcast, so the next letter, whenever what it says changes: a new official observation "regardless of
 //     whether there is or is not a change in values", a runway or approach change, a new or cancelled NOTAM (2-9-2 b).

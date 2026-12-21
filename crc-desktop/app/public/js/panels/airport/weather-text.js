@@ -1,6 +1,6 @@
 'use strict';
 
-// The airport panel's weather words (V26-PLAN-4A step 9, docs/adr/0187): crc-sync's observation of a field (sim/
+// The airport panel's weather words (V26-PLAN-4A step 9, docs/adr/0189): crc-sync's observation of a field (sim/
 // field-weather.js: magnetic wind, reportable visibility and sky heights, altimeter truncated) as the controller reads
 // it. Pure. The line is METAR-like (wind, visibility, sky, weather; altimeter and temperature beside it); amber in IFR
 // (ceiling under 1,000 ft or visibility under 3 SM), orange in LIFR (under 500 ft or 1 SM), grey otherwise: the dark

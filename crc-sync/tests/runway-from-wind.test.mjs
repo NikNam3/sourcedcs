@@ -1,4 +1,4 @@
-// The runway into the wind (V26-PLAN-4A, ADR 0187; 7110.65 3-5-1 a): the pure pick (flight/suggest/into-wind.js) and
+// The runway into the wind (V26-PLAN-4A, ADR 0189; 7110.65 3-5-1 a): the pure pick (flight/suggest/into-wind.js) and
 // the world's fromWind once a mission (flight-runtime/runway-from-wind.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

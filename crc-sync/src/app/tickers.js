@@ -69,7 +69,7 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
     // The flight world's 1 Hz recheck (track bindings, track and clock events, the H189 revert) with the wire's 1 Hz check,
     // and the plan link (posting, purging, the SOT status outbox): src/flight-runtime/index.js.
     ...flightTickers,
-    // After the flight world's tick: the runway in use from the wind, the ATIS on or off the air (docs/adr/0187).
+    // After the flight world's tick: the runway in use from the wind, the ATIS on or off the air (docs/adr/0189).
     atisTicker,
     // What ended, started or moved in the airspaces since: each session's own delta (src/airspace/wire.js).
     { name: 'airspace', periodMs: 1000, tick: () => wsHub.sendAirspace() },

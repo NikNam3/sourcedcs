@@ -121,7 +121,7 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       // No file means one log line and no masking; nothing asks DCS or the web for terrain.
       terrainStore.loadTheater(mission.theatre);
       // The weather at each airport and the runway in use from the wind follow the new airports from the ATIS tick
-      // (app/atis-wiring.js, docs/adr/0187).
+      // (app/atis-wiring.js, docs/adr/0189).
     },
   });
   return { ...picture, noteLoad: (missionData) => { picture.noteLoad(missionData); references.refresh(); } };

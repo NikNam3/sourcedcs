@@ -1,4 +1,4 @@
-// The weather domain (V26-PLAN-4A step 2, ADR 0186): item cloud-presets, one record per DCS cloud preset, keyed by
+// The weather domain (V26-PLAN-4A step 2, ADR 0188): item cloud-presets, one record per DCS cloud preset, keyed by
 // the preset's name. Only app admin sends it (record-ops.ts). The sim's weather (sim.weather) reads it to turn a
 // mission's `clouds.preset` into layers; a preset with no record leaves the sky unknown, never guessed.
 

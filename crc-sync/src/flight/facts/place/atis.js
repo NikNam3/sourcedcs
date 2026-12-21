@@ -1,6 +1,6 @@
 'use strict';
 
-// atis, a place fact of one field (`<ICAO>`, V26-PLAN-4A, ADR 0187): what the field's ATIS broadcasts. The world writes
+// atis, a place fact of one field (`<ICAO>`, V26-PLAN-4A, ADR 0189): what the field's ATIS broadcasts. The world writes
 // it, never a controller: crc-sync's ATIS loop (src/atis/loop.js) puts the field ON_AIR with each new broadcast and OFF_AIR
 // when the broadcast stops (no staffed Position of its Facility, no ATIS frequency, no weather, no runway in use).
 //   ON_AIR   letter, text, key (the content the letter follows, atis/letter.js) and observedAt (the observation's

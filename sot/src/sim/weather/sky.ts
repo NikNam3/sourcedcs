@@ -1,4 +1,4 @@
-// The mission's sky as layers (V26-PLAN-4A step 2, ADR 0186). The older clouds are one layer whose density (0-10)
+// The mission's sky as layers (V26-PLAN-4A step 2, ADR 0188). The older clouds are one layer whose density (0-10)
 // gives the cover; a preset's layers are its weather.cloud-presets record, offset from the mission's cloud base. A
 // preset with no record is UNKNOWN, never guessed: the ATIS stays off the air until admin sends the record. Heights are
 // metres above mean sea level.

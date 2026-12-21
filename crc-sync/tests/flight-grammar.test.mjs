@@ -92,7 +92,7 @@ test('a place takes the words of places, a flight those of flights: HFR is both'
   assert.deepStrictEqual(at('HFR'), { fact: 'releaseSwitch', kind: 'set', args: { mode: 'REQUIRED' } });
   assert.deepStrictEqual(at('x hfr'), { fact: 'releaseSwitch', kind: 'set', args: { mode: 'AUTO' } });
   assert.equal(at('240').refusal, 'UNKNOWN_TOKEN');
-  // the runway in use (ADR 0187): USE, ARR, DEP and X USE, with the approach in use after USE or ARR
+  // the runway in use (ADR 0189): USE, ARR, DEP and X USE, with the approach in use after USE or ARR
   assert.deepStrictEqual(at('USE'), { fact: 'runwayUse', kind: 'set', args: { use: 'BOTH' } });
   assert.deepStrictEqual(at('use ils'), { fact: 'runwayUse', kind: 'set', args: { use: 'BOTH', approach: 'ILS' } });
   assert.deepStrictEqual(at('ARR TAC'), { fact: 'runwayUse', kind: 'set', args: { use: 'ARRIVALS', approach: 'TAC' } });

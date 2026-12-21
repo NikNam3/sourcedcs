@@ -152,7 +152,7 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  */
 function mountApiRoutes(app, { flightPlans, missionClock, wallClock, grpcClient, stereoRoutes, theaterContext, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
-  // The ATIS is crc-sync's own (docs/adr/0187, app/atis-wiring.js): no client transmits it, so there is no ATIS route.
+  // The ATIS is crc-sync's own (docs/adr/0189, app/atis-wiring.js): no client transmits it, so there is no ATIS route.
 
   app.get('/api/srs-clients', auth.requireAuth, (_req, res) => {
     grpcClient.getSrsClients()

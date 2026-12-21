@@ -1,6 +1,6 @@
 'use strict';
 
-// The last airport-state message (crc-sync ws-hub.js, docs/adr/0187): each mission airport's observation by ICAO
+// The last airport-state message (crc-sync ws-hub.js, docs/adr/0189): each mission airport's observation by ICAO
 // (crc-sync sim/field-weather.js), the weather answer's reason (`OK` or why there is none), and each field's reason its
 // ATIS is off the air. app.js writes it; the airport panel and the map's airport popup read it. A leaf: imports nothing.
 // The ATIS frequency records of the same message are atis-freqs.js's.

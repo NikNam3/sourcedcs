@@ -1,6 +1,6 @@
 'use strict';
 
-// The weather and the automatic ATIS, composed (V26-PLAN-4A, docs/adr/0186, 0187): the SOT's sim.weather for this mission
+// The weather and the automatic ATIS, composed (V26-PLAN-4A, docs/adr/0188, 0189): the SOT's sim.weather for this mission
 // (sim/weather-follower.js, started with the other SOT followers), every mission airport's observation
 // (sim/field-observations.js), the ATIS frequency records (atis/frequencies.js), the runway in use from the wind once a
 // mission (flight-runtime/runway-from-wind.js) and the ATIS loop with its transmitter (atis/loop.js, atis/transmitter.js).
@@ -58,7 +58,7 @@ function buildAtis(d) {
   });
 
   const leftover = path.join(dirs(env).stateDir, OLD_APT_CONFIG);
-  if (fs.existsSync(leftover)) log.warn(`${leftover} is no longer read: the ATIS is crc-sync's own (docs/adr/0187); delete it`);
+  if (fs.existsSync(leftover)) log.warn(`${leftover} is no longer read: the ATIS is crc-sync's own (docs/adr/0189); delete it`);
 
   return {
     weather,

@@ -1,4 +1,4 @@
-// The ATIS loop (V26-PLAN-4A step 6, ADR 0187): each tick, every field's ATIS on or off the air (on-air.js); on the
+// The ATIS loop (V26-PLAN-4A step 6, ADR 0189): each tick, every field's ATIS on or off the air (on-air.js); on the
 // air, a new broadcast (letter.js, text.js) into the field's atis fact whenever its content changes, and the transmitter
 // kept playing it; off the air, the fact OFF_AIR and the transmitter stopped. The reasons a field is off are its view.
 import { test } from 'node:test';

@@ -1,6 +1,6 @@
 'use strict';
 
-// The airport panel's RUNWAY section (V26-PLAN-4A step 9, docs/adr/0187): the field's runway ends in use, as the strips
+// The airport panel's RUNWAY section (V26-PLAN-4A step 9, docs/adr/0189): the field's runway ends in use, as the strips
 // panel's header shows them (strip-marks.js runwayChip), with the wind on the first landing end. Open: every end as the
 // header's chip (head-view.js runwayChipElement: a button opening runway-menu.js where a hat may change it), and the
 // wind on it. Amber when no end is in use or a chip is amber.

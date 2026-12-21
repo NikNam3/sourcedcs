@@ -1,4 +1,4 @@
-// atis, a place fact of each field (V26-PLAN-4A, ADR 0187; 7110.65 2-9-1, 2-9-2): what the field's ATIS broadcasts
+// atis, a place fact of each field (V26-PLAN-4A, ADR 0189; 7110.65 2-9-1, 2-9-2): what the field's ATIS broadcasts
 // (letter, text, the content key the letter follows, the observation time) and when it went off the air (wall time, for
 // the 12-hour restart of the letters). Only the world writes it: crc-sync's ATIS loop (src/atis/loop.js).
 import { test } from 'node:test';

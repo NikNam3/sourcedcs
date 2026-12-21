@@ -1,4 +1,4 @@
-// The ATIS transmitter (V26-PLAN-4A step 6, ADR 0187; what POST /api/atis-transmit did for a client's loop, now
+// The ATIS transmitter (V26-PLAN-4A step 6, ADR 0189; what POST /api/atis-transmit did for a client's loop, now
 // crc-sync's own): a field's broadcast played on its UHF and optional VHF records at once, again 5 s after both have
 // played, until the loop stops it, which cancels what is in flight.
 import { test } from 'node:test';

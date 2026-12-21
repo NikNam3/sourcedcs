@@ -124,6 +124,18 @@ Click a runway chip in the header, or type the runway first: `05 CLSD`, `05 OPEN
 while the runway is not open or needs releases. A closed runway takes no takeoff, landing or touch-and-go clearance; a low
 approach is still possible.
 
+### Runway in use and the ATIS
+
+At a mission's start the server puts the runway most into the wind in use (under 5 kt, the field's calm-wind runway). From
+then on it is the tower's: click the runway chip, or type `05 USE`, `05 USE ILS`, `05 ARR`, `05 DEP`, `05 X USE`. The chip
+reads `▶05`, `▶05 ARR ILS`, … Both ends of one runway are never in use at once, and a runway must be open to be in use.
+
+The ATIS is the server's: it is on the air while someone works the field's Facility and it has a frequency, the weather and
+a runway in use. A new letter comes every observation (hourly unless the facility file says otherwise) and on each runway
+change. **PANELS → AIRPORT** shows your fields: RUNWAY (the ends in use, the wind on each), WEATHER (amber in IFR, orange
+in LIFR) and ATIS (the letter, the text, the two ATIS frequencies to set). When the ATIS is off the air the line says why,
+amber unless nobody works the field.
+
 ## 4. The scope
 
 ### Which contact is which flight

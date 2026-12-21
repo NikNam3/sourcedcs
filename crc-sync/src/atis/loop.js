@@ -1,6 +1,6 @@
 'use strict';
 
-// The ATIS loop (V26-PLAN-4A step 6, ADR 0187): crc-sync's automatic ATIS for every field of every facility file. Each
+// The ATIS loop (V26-PLAN-4A step 6, ADR 0189): crc-sync's automatic ATIS for every field of every facility file. Each
 // tick, per field:
 //   - on or off the air (on-air.js), from the staffing of the field's Facility, its `<ICAO>/ATIS` record
 //     (frequencies.js), its observation (sim/field-observations.js) and the runway ends in use (runwayUse);

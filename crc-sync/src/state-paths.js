@@ -13,7 +13,7 @@
 //   efsp-mutations.jsonl  the entire audit trail
 //   squawk-map.json       squadron squawk->callsign edits (since removed, docs/adr/0059)
 //   theater-settings.json transition altitude, heading correction (since removed, docs/adr/0085)
-//   apt-config.json       per-airport ATIS frequency/runway/info/manual weather (since removed, docs/adr/0187)
+//   apt-config.json       per-airport ATIS frequency/runway/info/manual weather (since removed, docs/adr/0189)
 //   efsp-facility-*.json  facility config edits
 //
 // Two of them were also COMMITTED TO GIT, which is worse than losing them: a

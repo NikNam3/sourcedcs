@@ -6,7 +6,7 @@ import {
 } from '../app/public/js/panels/airport/atis-freqs.js';
 import { freshGraph } from './helpers/fresh-graph.mjs';
 
-// crc-sync docs/adr/0158 §5, 0187: a field's ATIS on its UHF frequency and an optional VHF one, set in the airport panel.
+// crc-sync docs/adr/0158 §5, 0189: a field's ATIS on its UHF frequency and an optional VHF one, set in the airport panel.
 
 test('atisFreqProblem: empty is fine, a value outside its band or not a number is wrong', () => {
   assert.equal(atisFreqProblem('', 'VHF'), null);
@@ -46,7 +46,7 @@ test('the inputs show the records the airport-state message carries', () => {
   assert.deepEqual(atisRecordOf('LTAG'), { uhf: null, vhf: null });
 });
 
-// The old APRT keys (crc-sync docs/adr/0187): the frequencies are the SOT's records, the runway the runway in use, the
+// The old APRT keys (crc-sync docs/adr/0189): the frequencies are the SOT's records, the runway the runway in use, the
 // letter crc-sync's, the weather the mission's. A copy saved before is not kept.
 const OLD_KEYS = ['aprtAtisFreq', 'aprtAtisVhfFreq', 'aprtAtisRwy', 'aprtAtisInfo', 'aprtManualWx'];
 

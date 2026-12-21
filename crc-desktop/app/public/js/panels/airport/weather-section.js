@@ -1,6 +1,6 @@
 'use strict';
 
-// The airport panel's WEATHER section (V26-PLAN-4A step 9, docs/adr/0187): the field's observation as crc-sync makes it
+// The airport panel's WEATHER section (V26-PLAN-4A step 9, docs/adr/0189): the field's observation as crc-sync makes it
 // from the mission's weather (weather-text.js), or why there is none, in amber.
 
 import { observationOf, weatherReason } from './airport-state.js';

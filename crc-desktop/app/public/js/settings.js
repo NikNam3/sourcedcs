@@ -67,7 +67,7 @@ export function loadSettings() {
   delete settings.hdgCorrection;
   // The transition altitude is the theater's, never a saved setting: a copy saved with the settings is not used (D10).
   settings.transitionAltFt = null;
-  // The old APRT keys (crc-sync docs/adr/0187): the ATIS frequencies are the SOT's records (panels/airport/atis-freqs.js),
+  // The old APRT keys (crc-sync docs/adr/0189): the ATIS frequencies are the SOT's records (panels/airport/atis-freqs.js),
   // the runway the runway in use, the letter crc-sync's ATIS and the weather the mission's. A copy saved before is not kept.
   for (const key of ['aprtAtisFreq', 'aprtAtisVhfFreq', 'aprtAtisRwy', 'aprtAtisInfo', 'aprtManualWx']) delete settings[key];
   migratePar(settings);

@@ -1,4 +1,4 @@
--- The mission's weather (V26-PLAN-4A step 1, ADR 0186): a single row, the weather of the mission it was read for,
+-- The mission's weather (V26-PLAN-4A step 1, ADR 0188): a single row, the weather of the mission it was read for,
 -- replaced at every load that reads a different one. `weather` is the parsed env.mission.weather (sim/weather/
 -- mission-weather.ts); when it could not be read, `problem` says why and `weather` is null.
 

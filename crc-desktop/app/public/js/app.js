@@ -360,7 +360,7 @@ async function connect() {
         markEfspChanged('airport');
         break;
       case 'airport-state':
-        // The airports (crc-sync docs/adr/0187): each one's observation from the mission's weather, why there is none,
+        // The airports (crc-sync docs/adr/0189): each one's observation from the mission's weather, why there is none,
         // each field's reason its ATIS is off the air, and the ATIS frequency records (`atis`, `atisState`, the SOT's,
         // kept in memory only: panels/airport/atis-freqs.js). The ATIS itself is crc-sync's: its letter and text are the
         // field's place fact. Pushed on connect and whenever it says something new.

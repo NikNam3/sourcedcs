@@ -1,6 +1,6 @@
 'use strict';
 
-// The runway end into the wind (7110.65 3-5-1 a; V26-PLAN-4A, ADR 0187): with 5 kt or more, the end most nearly
+// The runway end into the wind (7110.65 3-5-1 a; V26-PLAN-4A, ADR 0189): with 5 kt or more, the end most nearly
 // aligned with the wind; under 5 kt, the calm-wind end the facility names, else the end most into the wind. Ends and
 // wind are true (the end's surveyed headingTrue, never its magnetic number). Two ends equally aligned is no pick, never
 // a first match. Pure.

@@ -1,6 +1,6 @@
 'use strict';
 
-// The ATIS broadcast (V26-PLAN-4A step 5, ADR 0187), in the order of 7110.65 2-9-3, words as spoken (numbers digit by
+// The ATIS broadcast (V26-PLAN-4A step 5, ADR 0189), in the order of 7110.65 2-9-3, words as spoken (numbers digit by
 // digit, 2-4-17; the phonetic alphabet, 2-4-16; heights in thousands and hundreds). One text: crc-sync sends it to the
 // DCS-gRPC text-to-speech and the airport panel shows it. Pure.
 //   a  the field and the letter, the observation time, wind, visibility with present weather, sky, temperature,

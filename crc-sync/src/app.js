@@ -9,7 +9,7 @@
 //   app/http-routes.js    the HTTP routes             app/radar-picture.js  radars, coverage, surveillance
 //   app/monitors.js       the monitors + efsp-alerts  app/tickers.js        every timer, by name
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        the mission reset of the flight world
-//   app/atis-wiring.js    the mission's weather, the runway in use from the wind and the automatic ATIS (ADR 0186, 0187)
+//   app/atis-wiring.js    the mission's weather, the runway in use from the wind and the automatic ATIS (ADR 0188, 0189)
 //   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
 //   app/sot-collections.js the SOT collections (DD1801 flight plans) the plan link and routes read
 //   facility/load.js      the facility directory (ADR 0177)    flight-runtime/index.js  the flight records (ADR 0176)
@@ -175,7 +175,7 @@ function createApp(deps = {}) {
   flight.wire.onFrames((frame) => hubLink.get().deliverEfsp([frame]));
   wireMissionReset({ missionSession, store: flight.store, planLink: flight.planLink });
 
-  // ── The mission's weather and the automatic ATIS (docs/adr/0186, 0187): app/atis-wiring.js ──────────────────────
+  // ── The mission's weather and the automatic ATIS (docs/adr/0188, 0189): app/atis-wiring.js ──────────────────────
   const atis = buildAtis({ env, grpcClient, missionSession, flight, directory, serviceFrequencies: efsp.serviceFrequencies, theaterContext,
     hubLink, missionClock, wallClock, ownCoalition, log: require('./log').logger('atis') });
 

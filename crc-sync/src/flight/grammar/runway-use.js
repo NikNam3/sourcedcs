@@ -1,6 +1,6 @@
 'use strict';
 
-// The runway in use's typed words, on a runway-end place (facts/place/runway-use.js, ADR 0187; 7110.65 3-5-1,
+// The runway in use's typed words, on a runway-end place (facts/place/runway-use.js, ADR 0189; 7110.65 3-5-1,
 // 2-9-3 e, f; short, local words): USE (arrivals and departures), ARR (arrivals only), DEP (departures only), each of
 // the first two optionally with the approach in use (`ARR ILS`), and X USE (out of use). Only the runway owner may.
 

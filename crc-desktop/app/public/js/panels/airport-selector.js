@@ -138,7 +138,7 @@ export function initRwyInput() {
 
 // ── Airport weather popup ─────────────────────────────────────────────────
 // Shown when the user left-clicks an airport label on the map: crc-sync's observation of the airport (its ICAO), from
-// the mission's weather (the airport-state message, panels/airport/airport-state.js; docs/adr/0187), in the airport
+// the mission's weather (the airport-state message, panels/airport/airport-state.js; docs/adr/0189), in the airport
 // panel's words (weather-text.js). An airport without an ICAO, or no weather: why, in grey.
 
 export function showAptWeatherPanel(label, icao, clientX, clientY) {

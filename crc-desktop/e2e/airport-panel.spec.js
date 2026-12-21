@@ -1,6 +1,6 @@
 'use strict';
 
-/* The airport panel (V26-PLAN-4A step 9, crc-sync docs/adr/0187): the mission's weather (a fake DCS load with weather,
+/* The airport panel (V26-PLAN-4A step 9, crc-sync docs/adr/0189): the mission's weather (a fake DCS load with weather,
    through the SOT's sim.weather), the runway picked into the wind at the mission load, and crc-sync's own ATIS on
    LTAG's ATIS record. The tower takes the runway out of use: the ATIS goes off the air and says why; it puts the other
    end in use: the ATIS comes back with the next letter (JO 7110.65 ¶2-9-2 b). */

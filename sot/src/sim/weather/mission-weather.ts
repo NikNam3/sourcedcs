@@ -1,10 +1,10 @@
-// The mission's weather as the briefing shows it (DES-V26 §7.2, V26-PLAN-4A step 1, ADR 0186): env.mission.weather,
+// The mission's weather as the briefing shows it (DES-V26 §7.2, V26-PLAN-4A step 1, ADR 0188): env.mission.weather,
 // read by the load Eval (load-lua.ts), turned into SI units. One weather for the whole map; what it means at a field
 // (temperature at its elevation, fog against its height, the ceiling above it) is the reader's: crc-sync works it out
 // per field. DCS's dynamic weather is not modelled: the static briefing weather is the observation.
 //
 // Every field read is required: a mission without one is refused with the field's name, never filled in. What each
-// field means is DCS's mission format; three readings are on the hand-check list (ADR 0186):
+// field means is DCS's mission format; three readings are on the hand-check list (ADR 0188):
 //   wind.atGround.dir      the direction the wind blows TO, so it comes FROM dir + 180 (windFrom below)
 //   groundTurbulence       m/s added to the wind for its peak
 //   fog                    the older fog (enable_fog, fog.visibility, fog.thickness); the newer fog2 is not read

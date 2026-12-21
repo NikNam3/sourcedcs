@@ -65,14 +65,14 @@ class WsHub {
    *   (docs/adr/0145). Absent: every suppress is refused.
    * @param {object} [deps.atisFrequencies] atis/frequencies.js: the airports' ATIS frequency records the airport-state message
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
-   * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0187):
+   * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
    *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
    */
   constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE }) {
     this._alerts = alerts;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
     this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the airport-state message
-    this._airportState = airportState; // observations, the weather answer, the ATIS off the air (docs/adr/0187)
+    this._airportState = airportState; // observations, the weather answer, the ATIS off the air (docs/adr/0189)
     this._airportStateSaid = null; // the last airport-state message sent to everyone, as JSON
     this._wall = wallClock;
     this._signOnGraceMs = signOnGraceMs;
@@ -340,7 +340,7 @@ class WsHub {
   // field of `game-time`: it is a few hundred numbers that change once per
   // mission load or mission day, and `game-time` goes out every 5 s.
   _theaterMsg() { return { version: VERSION, type: 'theater', ...this._theater.wireBody() }; }
-  // The airports (docs/adr/0187): each mission airport's observation, the weather answer's reason, each field's reason its
+  // The airports (docs/adr/0189): each mission airport's observation, the weather answer's reason, each field's reason its
   // ATIS is off the air (app/atis-wiring.js), and the ATIS frequencies from the SOT's records (atis/frequencies.js:
   // `atis`, and `atisState` OK, OLD or NONE). The broadcast itself, its letter and text, is the field's atis place fact.
   _airportStateMsg() { return { version: VERSION, type: 'airport-state', ...this._airportState(), ...this._atisFrequencies.view() }; }

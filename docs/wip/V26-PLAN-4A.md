@@ -3,7 +3,7 @@
 Base: a new worktree `v26-wx` off `sm-s3` (v2.6.0 ships from it). In scope: the weather, the runway in use and the ATIS. Out of scope (their own plans): the rest of the airport panel (NAVAIDS, FIELD), §7.4 (NOTAMs, bird watch) and stage 4's runway change procedure.
 
 ## Steps
-1. **SOT `sim.weather` (ADR 0186).** `sot/src/sim/weather/`: `mission-weather-lua.ts` reads `env.mission.weather` through the Eval the DCS link already runs, plus `GetAirbases` for each field's position and elevation, once per mission load. `observe.ts` works out each field's values: wind at the ground (true, from) with gusts, visibility from fog, dust or the cloud base, sky layers, temperature at field elevation, QNH (inHg and hPa) and QFE. No answer is `NONE` with a reason.
+1. **SOT `sim.weather` (ADR 0188).** `sot/src/sim/weather/`: `mission-weather-lua.ts` reads `env.mission.weather` through the Eval the DCS link already runs, plus `GetAirbases` for each field's position and elevation, once per mission load. `observe.ts` works out each field's values: wind at the ground (true, from) with gusts, visibility from fog, dust or the cloud base, sky layers, temperature at field elevation, QNH (inHg and hPa) and QFE. No answer is `NONE` with a reason.
 2. **Cloud presets: an SOT reference domain** `weather.cloud-presets` built on `record-ops.ts` like `units` and `weapons`. Keyed by preset name, the only sender is `admin`, and you send the records with `tools/send.ts`. A mission whose preset has no record gets the sky as `NONE` "no preset record <name>", so the ATIS stays off the air rather than guess. Missions with the older non-preset clouds work without records. Tests use fixture presets.
 3. **crc-sync follows `sim.weather`**: `src/sim/weather-follower.js`, which answers `fieldWeather(icao)`. Wind is converted to magnetic with `theaterContext.windFrom` (H76).
    - Removed: `app/airport-weather.js`, its ticker, `/api/apt-weather`, `getAptWeather` (its last reader, `ship-wind.js`, is already gone on sm-s3), and the topbar's weather fetch in `airport-selector.js`.
@@ -20,7 +20,7 @@ Base: a new worktree `v26-wx` off `sm-s3` (v2.6.0 ships from it). In scope: the 
 9. **crc-desktop**: `panels/airport/` with the RUNWAY (in-use part only), WEATHER and ATIS sections from the mockup.
    - APRT loses its ATIS build, loop, transmit button and manual weather; `aprtAtisInfo` and `aptConfigSet` are removed.
    - The ATIS code on the strips reads the `atis` fact.
-10. **ADR 0187** "the runway in use and the automatic ATIS" (amends ADR 0158 §5). Updates to the usage guide, the RUNBOOK (sending the presets; a leftover `state/apt-config.json` is ignored with one warning) and CLAUDE.md.
+10. **ADR 0189** "the runway in use and the automatic ATIS" (amends ADR 0158 §5). Updates to the usage guide, the RUNBOOK (sending the presets; a leftover `state/apt-config.json` is ignored with one warning) and CLAUDE.md.
 
 ## Runway in use: built into the place structure that exists
 - **A fact per runway end**, `runwayUse`, on the `runwayEnd` place beside `releaseSwitch`. It follows the same pattern: `defineFact`, writer `runwayOwner`, cites, persist.

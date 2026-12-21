@@ -1,4 +1,4 @@
-// sim.weather (V26-PLAN-4A step 1, ADR 0186): the current mission's weather, read at every load (wire-sim.ts calls
+// sim.weather (V26-PLAN-4A step 1, ADR 0188): the current mission's weather, read at every load (wire-sim.ts calls
 // noteLoad after the mission tracker's), stored with the mission it belongs to, and answered with its sky resolved
 // against the weather.cloud-presets records.
 //

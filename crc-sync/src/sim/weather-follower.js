@@ -1,6 +1,6 @@
 'use strict';
 
-// Follows the SOT's sim.weather (V26-PLAN-4A step 3, ADR 0186) with the collection follower (collection-follower.js),
+// Follows the SOT's sim.weather (V26-PLAN-4A step 3, ADR 0188) with the collection follower (collection-follower.js),
 // started and stopped with the other SOT followers (app/sot-collections.js). The briefing weather does not change
 // within a mission, so an OK answer kept while the SOT is unreachable (`old`) still counts, but only for the mission it
 // belongs to: another mission's weather is no weather. The per-field numbers are field-weather.js's.

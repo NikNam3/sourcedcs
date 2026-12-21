@@ -1,4 +1,4 @@
-// runwayUse, a place fact of each runway end (V26-PLAN-4A, ADR 0187; 7110.65 3-5-1, 2-9-3 e/f): how the end is used
+// runwayUse, a place fact of each runway end (V26-PLAN-4A, ADR 0189; 7110.65 3-5-1, 2-9-3 e/f): how the end is used
 // (arrivals, departures, both or not at all) and the approach in use to it. The runway owner sets it; the world picks
 // the end into the wind once a mission (fromWind). Rules across places: only on an OPEN runway, and never both ends of
 // one pavement at once.

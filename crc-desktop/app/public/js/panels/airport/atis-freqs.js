@@ -1,5 +1,5 @@
 'use strict';
-// A field's ATIS frequencies (crc-sync docs/adr/0158 §5, 0187; docs/wip/DES-SSOT-P05-FREQ.md §5.4): its UHF one and its
+// A field's ATIS frequencies (crc-sync docs/adr/0158 §5, 0189; docs/wip/DES-SSOT-P05-FREQ.md §5.4): its UHF one and its
 // optional VHF one are the SOT's records `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`, which crc-sync's `airport-state` message
 // carries (`atis: { <ICAO>: { uhf, vhf } }`, `atisState`) and crc-sync's ATIS transmits on. The last message is kept
 // here, in memory only (no frequency in localStorage); the ATIS section's inputs show it and send

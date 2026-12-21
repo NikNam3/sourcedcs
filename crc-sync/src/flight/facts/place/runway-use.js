@@ -1,6 +1,6 @@
 'use strict';
 
-// runwayUse, a place fact of one runway end (`<ICAO>/<end>`, V26-PLAN-4A, ADR 0187): how the end is used, and the
+// runwayUse, a place fact of one runway end (`<ICAO>/<end>`, V26-PLAN-4A, ADR 0189): how the end is used, and the
 // approach in use to it. The ATIS says it (7110.65 2-9-3 e, f: the approaches in use and the landing runways, the
 // departure runways when they differ); the runway change (stage 4) is runwayStatus's OPEN -> SUSPENDED_INSPECTION
 // followed by a `set` here on the new end, so it needs no machine of its own.

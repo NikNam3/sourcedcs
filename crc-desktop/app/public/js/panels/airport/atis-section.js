@@ -1,6 +1,6 @@
 'use strict';
 
-// The airport panel's ATIS section (V26-PLAN-4A step 9, docs/adr/0187): crc-sync makes and transmits the field's ATIS
+// The airport panel's ATIS section (V26-PLAN-4A step 9, docs/adr/0189): crc-sync makes and transmits the field's ATIS
 // itself, so the controller only reads it here: the letter, its observation time, on the air or why not, and the
 // frequencies. Open: the whole broadcast as spoken, and the field's two ATIS frequency records (UHF, optional VHF),
 // which these inputs set in the SOT (`aptAtisFrequencySet`, atis-freqs.js). Off the air is amber, except when nobody

@@ -1,6 +1,6 @@
 'use strict';
 
-// The ATIS transmitter (V26-PLAN-4A step 6, ADR 0187; amends docs/adr/0158 §5): crc-sync plays each field's broadcast
+// The ATIS transmitter (V26-PLAN-4A step 6, ADR 0189; amends docs/adr/0158 §5): crc-sync plays each field's broadcast
 // itself through DCS-gRPC's text-to-speech (grpc-client.js transmitAtis), no longer a client's loop through
 // POST /api/atis-transmit. A TransmitRequest carries one frequency, so a play starts one Transmit per frequency (the
 // field's UHF and optional VHF records, frequencies.js transmitHz) at once; the next play starts PAUSE_MS after every one
