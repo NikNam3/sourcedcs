@@ -170,10 +170,9 @@ legend{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(
   </section>
   <div class="note">
     <p><b>The walk:</b> AP offers (PAR's strip has the blue accept) → accepted, the flight is on the PAR scope → check-in →
-    <code>BD</code> (ALT reads <code>GP</code>) → <code>LD 05</code> waits for the tower (amber) and LC gets a request →
-    LC grants → touchdown, the flight leaves the scope → <code>GC</code> after landing. Type in the line, or press
-    "next step". <code>MA 040 R230 AP</code> instead sends it back to approach.</p>
-    <p>One session holding PAR and LC: <code>LD 05</code> is granted at once (self-coordination).</p>
+    <code>BD</code> (ALT reads <code>GP</code>) → landline call to the tower (LOA; nothing is typed) → <code>LD 05</code>
+    records the clearance and LC has the flight on its list → touchdown, the flight leaves the scope → <code>GC</code>
+    after landing. Type in the line, or press "next step". <code>MA 040 R230 AP</code> instead sends it back to approach.</p>
   </div>
 </div>
 </div>
@@ -406,11 +405,11 @@ function diamond(svg, x, y, col, r, hollow = false) {
 }
 
 // ---- the strips (context) ----
-const W = ['offered by AP', 'accepted, frequency sent', 'checked in', 'BD', 'LD 05 asked of LC', 'LC granted', 'landed', 'GC offered'];
+const W = ['offered by AP', 'accepted, frequency sent', 'checked in', 'BD', 'landline to LC (nothing typed)', 'LD 05 recorded by PAR', 'landed', 'GC offered'];
 function stripFields() {
   const alt = S.walk >= 4 ? 'GP' : '030';
   let ld = '', wait = false;
-  if (S.walk === 5) { ld = 'LD 05 → LC'; wait = true; } else if (S.walk >= 6 && S.walk < 7) ld = 'LD 05'; else if (S.walk >= 7) ld = 'LANDED 05';
+  if (S.walk === 6) ld = 'LD 05'; else if (S.walk >= 7) ld = 'LANDED 05';
   return { alt, appr: S.missed ? 'MA' : 'PA 05', ld, wait };
 }
 function renderStrips() {
@@ -428,11 +427,10 @@ function renderStrips() {
   else s.append(el('span'));
   box.append(s);
   const lc = $('lcStrips'); lc.replaceChildren();
-  if (S.walk === 5 || S.walk === 6 || S.walk === 7) {
+  if (S.walk === 6 || S.walk === 7) {
     const r = el('div', 'strip');
-    r.append(el('span', 'cs2', FL.cs), el('span', 'f', 'F16C'), el('span', 'f', S.walk === 5 ? 'PA 05 · PAR' : 'LD 05'), el('span', 'f', ''), el('span', 'f', ''));
-    if (S.walk === 5) { const b = el('button', 'req', 'LD 05'); b.title = 'PAR asks for the landing clearance (Space grants, UN refuses)'; b.onclick = () => step(6); r.append(b); }
-    else r.append(el('span'));
+    r.append(el('span', 'cs2', FL.cs), el('span', 'f', 'F16C'), el('span', 'f', S.walk === 6 ? 'LD 05' : 'LANDED 05'), el('span', 'f', ''), el('span', 'f', ''));
+    r.append(el('span'));
     lc.append(r);
   } else lc.append(el('div', 'said', ''));
   $('walkat').textContent = S.missed ? 'missed approach, offered to AP' : `${S.walk}. ${W[S.walk - 1] || ''}`;
@@ -440,11 +438,11 @@ function renderStrips() {
 function step(n) {
   S.walk = n;
   const lines = { 2: "flight-answer { hat: 'PAR', requestId: 'r12', answer: 'grant' }", 3: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'CI' }",
-    4: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'BD' }", 5: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'LD 05' }",
-    6: "flight-answer { hat: 'LC', requestId: 'r13', answer: 'grant' }   (LC's session)", 7: '(the world: landed on 05)', 8: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'GC' }" };
+    4: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'BD' }", 5: '(landline: PAR asks the tower, the tower clears; nothing is sent)',
+    6: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'LD 05' }", 7: '(the world: landed on 05)', 8: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'GC' }" };
   if (lines[n]) send(lines[n]);
-  $('parSaid').className = 'said' + (n === 5 ? ' attn' : '');
-  $('parSaid').textContent = n === 5 ? 'LD 05: waiting for LC' : '';
+  $('parSaid').className = 'said';
+  $('parSaid').textContent = '';
   render();
 }
 function selectStrip() { $('parLine').focus(); }
@@ -453,7 +451,7 @@ $('parLine').addEventListener('keydown', (e) => {
   const t = e.target.value.trim().toUpperCase(); e.target.value = '';
   if (t === '' ) { if (S.walk < 3) step(S.walk + 1); return; }
   if (t === 'BD' && S.walk === 3) return step(4);
-  if (/^LD( 05)?$/.test(t) && S.walk === 4) return step(5);
+  if (/^LD( 05)?$/.test(t) && (S.walk === 4 || S.walk === 5)) return step(6);
   if (/^MA\b/.test(t) && S.walk >= 3 && S.walk < 7) { S.missed = true; send(`flight-entry { hat: 'PAR', subjectId: 'f7', text: '${t}' }`); $('parSaid').textContent = ''; return render(); }
   if (/^(GC|LC)$/.test(t) && S.walk === 7) return step(8);
   send(`flight-entry { hat: 'PAR', subjectId: 'f7', text: '${t}' }`);

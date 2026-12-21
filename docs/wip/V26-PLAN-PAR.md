@@ -96,10 +96,10 @@ current edition (Basic 2-20-25 with Chg 1–3).
 
 1. `PA 05` was read as "cleared precision approach". 5-9-4 c: a radar approach has no approach clearance; `PA 05` is
    5-10-2 b 1's announcement. The lateral state keeps its name; the cite, the strip-commands line and one effect row
-   change (an approach clearance cancels speeds, 5-7-1 e; a PAR announcement does not).
+   change (an approach clearance cancels speeds, 5-7-1 d; a PAR announcement does not).
 2. "Cleared to land" was PAR's own record of a relay. 5-10-13 a: the final controller **obtains** the clearance from the
-   tower. Here: PAR's `LD 05` opens a request to the runway's owner (LC); LC's grant is the clearance; LC's unable is
-   5-10-13 b's "not received".
+   tower. Here (Q1): PAR obtains it by LOA and landline, and its `LD 05` records the result (writer rule
+   `radarFinal`); "not received" (5-10-13 b) is PAR typing nothing and giving the alternative.
 3. "Landed" moved the strip to GC at touchdown as a side effect. 5-12-9: PAR says "contact ground (or tower) after
    landing", an ordinary handoff along a route.
 4. One aircraft on the final at a time, and only it on the scope. 5-9-5 a and the PAR display (P/CG, 8200.1D ¶13): the
@@ -122,15 +122,15 @@ current edition (Basic 2-20-25 with Chg 1–3).
 | 5 | PAR | Space (`CI`) | control HELD by PAR | 2-1-15 a 2, 5-10-9 |
 | 6 | PAR | (talk-down by voice; a heading may be typed, `H048`, or not) | nothing new | 5-12-4 |
 | 7 | PAR | `BD` | vertical GLIDEPATH (no assigned altitude; the strip reads `GP`) | 5-12-3 |
-| 8 | PAR | `LD 05` | an open request to LC for `surface land` (5-10-13 a). Self-granted when the same session holds LC | 5-10-13 a |
-| 9 | LC | Space on the request | surface CLEARED_TO_LAND; PAR relays "runway 05, wind …, cleared to land". LC `UN`: the request closes, PAR's line reads it, PAR gives "tower clearance not received" and its alternative | 5-10-13 a, b |
+| 8 | PAR | (landline to LC, by LOA) | nothing in the system (Q1): PAR obtains the clearance from the tower by voice | 5-10-13 a |
+| 9 | PAR | `LD 05` | surface CLEARED_TO_LAND, written by PAR (writer rule `radarFinal`) with the runway checks LC's own entry has; PAR issues "runway 05, wind …, cleared to land". LC now has the flight on its list (Q6). Not received: PAR types nothing and gives "tower clearance not received" and its alternative | 5-10-13 a, b |
 | 10 | world | touchdown | surface LANDED (the world's `landed`). The flight leaves the PAR scope | 5-12-8 d |
 | 11 | PAR | `GC` (or `LC`) | the offer along `PAR → GC` (new); GC accepts, the pilot calls, GC `CI`, GC holds | 5-12-9 |
 | M | PAR | `MA 040 R230 AP` | lateral MISSED_APPROACH, vertical 040, heading, the offer along `PAR → AP` (new). PAR keeps the flight on its scope until control moves | 5-10-14, 5-10-11 |
-| L | PAR | `LA 05` / `TG 05` then `LC` or `AP` | the same request to LC (5-10-13 a names all three); then the tower or approach | 5-10-12 |
+| L | PAR | `LA 05` / `TG 05` then `LC` or `AP` | the same as step 9 (5-10-13 a names all three); then the tower or approach | 5-10-12 |
 
 Nothing in this walk is a new kind of handoff: steps 3–5 and 11 are the existing route, request and check-in
-machinery; step 8 is the existing request machinery with the existing self-coordination (H196, `engine/derive.js`).
+machinery; steps 8–9 are a landline call and one entry (Q1: the UI holds no LOA rule).
 
 ### 4.2 Facts
 
@@ -150,20 +150,19 @@ machinery; step 8 is the existing request machinery with the existing self-coord
   ERAM's field B mark (`altitude-mark.js`) stays quiet on the way down instead of reading `030-`. Any altitude
   assignment leaves it (the missed approach's `040`). Writer: the control holder. A new state keeps old stored data
   valid, so the persist version stays.
-- **`surface.land` gains a second writer rule, `radarFinal`**: the control holder of a flight whose lateral approach is
-  a radar approach (`PA`, and `SA`) to a towered field. Effect **row 36** (`effects/rows-tower.js`, the row 13 pattern):
-  a `land` entered by a hat that is not the runway's owner is **replaced** by a request `{ fact: surface, transition:
-  land(args), from: hat, to: runwayOwner(field) }` (5-10-13 a). The grant applies `land` as LC's, so `checkRunway`
-  (LUAW, occupied runway, 3-9-4/3-10-5) runs as for LC's own `LD`. One session holding both: granted on open (existing
-  self-coordination). The runway owner's own `LD` is unchanged.
-- **The lateral `approach` kind**: cite gains 5-10-2 b 1 and 5-9-4 c for `PA`/`SA`; **effect row 2** (5-7-1 e, an
+- **`surface.land` gains a second writer rule, `radarFinal`** (Q1): the control holder of a flight whose lateral is
+  APPROACH_CLEARED with a radar approach (`PA`, `SA`) to a towered field, for `FULL_STOP`, `TOUCH_AND_GO` and
+  `LOW_APPROACH` on the approach's own end. PAR writes `surface` directly: the clearance was obtained from the tower by
+  LOA and landline (5-10-13 a), so there is no request, no grant and no effect row. `checkRunway` (LUAW, occupied runway,
+  3-9-4/3-10-5) runs as for LC's own `LD`. An untowered field refuses. The runway owner's own `LD` is unchanged.
+- **The lateral `approach` kind**: cite gains 5-10-2 b 1 and 5-9-4 c for `PA`/`SA`; **effect row 2** (5-7-1 d, an
   approach clearance cancels speeds) skips `PA` and `SA`.
 
 ### 4.3 Relations and visibility
 
 No new relation. One visibility link (Q6): **the runway owner is a party of a flight that is CLEARED_TO_LAND, or LANDED,
-on an end of its field** (3-10-5 g NOTE: the tower ensures separation on the landing runway). LC grants the clearance
-and must keep the arrival on its list until it is off the runway; today that holds only when LC also holds control.
+on an end of its field** (3-10-5 g NOTE: the tower ensures separation on the landing runway). LC gave the clearance by
+landline and must keep the arrival on its list until it is off the runway; today that holds only when LC also holds control.
 `visibility.js` gains the reason `runway`; LC lists it in its inbound section.
 
 ### 4.4 Places and the facility file
@@ -282,7 +281,7 @@ Both are injected into `createParSampler` / `createParWire`; nothing in `src/par
 | PAR glidepath per end (`ends[E].par`) | `ends[E].glidepath` (the ILS, ADR 0186), read by the APM | **separate**: separately commissioned, controller-set (H153), and the APM's reference must not move with typing (§4.4) |
 | `parApproach` place fact | place facts `runwayStatus`, `releaseSwitch`; the weather branch's `runwayUse`, `atis` | **reuses** the place mechanism (`defineFact`, versions, undo, field descriptions, persistence, `mergePlaces`); a fact of its own because its writer (the PAR) and lifetime differ from `runwayUse` (the runway owner) |
 | `fieldRole` writer rule | `role` (any field), `runwayOwner` (one Position per field) | **extends**: composes the two existing reads (`roleOf`, `fieldsOf`); no list of its own |
-| Tower clearance request (row 36) | the request machine, row 13's `replace`, self-coordination in `derive.js`, the request chip in the client | **reuses** all of it; only the row and the `radarFinal` evaluator are new |
+| Tower clearance by PAR (`radarFinal`) | the writer rules (`role`, `runwayOwner`, `controlHolder`); `checkRunway` | **extends**: one evaluator; no request, row or client piece (Q1: LOA and landline) |
 | Routes from PAR | `transfers`, `route-pick.js`, the offer/accept/check-in path | **reuses**: three file entries, no code |
 | "On a PAR final" (`finals.js`) | the old `final-position.js` (deleted); `control-triggers.js` `onFinalNm`; `track-geometry.js` `finalNm` (a 30° cone gate) | **separate**: those are gates on the track for triggers and alerts; this one is who the PAR works, from the facts. `finals.js` is the one place that answers it |
 | Measurement (`geometry.js`) | `track-geometry.js` `finalNm`; `nav.js` great-circle helpers | the measurement stays (exact along-course and cross-track, not a gate); its great-circle maths **reuses** `nav.js` |
@@ -315,7 +314,6 @@ src/app/par-wiring.js       builds sampler and wire with their seams (fieldWindO
 src/flight/facts/place/par-approach.js   the place fact                                                                  ~90
 src/flight/facts/place/par-values.js     PAR_VALUE_FIELDS, PAR_VALUE_LIMITS, validateParValue (moved)                    ~40
 src/flight/grammar/par-approach.js       TDZE n, TCH n, DH n, GPA n.nn, X TDZE|TCH|DH|GPA; exports the words             ~40
-src/flight/effects/rows-tower.js         row 36 (5-10-13 a)                                                              ~45
 ```
 
 Changed:
@@ -334,7 +332,6 @@ src/flight/grammar/vertical.js           BD
 src/flight/facts/surface.js              land writers + radarFinal
 src/flight/facts/lateral.js              cite 5-10-2 b 1, 5-9-4 c
 src/flight/writer-rules.js               fieldRole, radarFinal
-src/flight/effects/index.js              + rows-tower.js
 src/flight/effects/rows-path.js          row 2 skips PA, SA
 src/flight/visibility.js                 the `runway` party reason (Q6)
 src/flight/suggest/candidates.js         BD on a PA approach; the place words
@@ -383,13 +380,13 @@ both unit suites once at the end.
    (`mergePlaces` adds the fact; a stored fact on an end without `par` stops start-up); `strip-commands-doc.test.mjs`.
 3. **The radar approach, FAA-correct.** `PA`/`SA` cites, row 2 skips them, `BD` → GLIDEPATH. Tests:
    `flight-vertical-speed.test.mjs` (5-12-3 table: from a PA approach yes, from an ILS no, an altitude leaves it),
-   `flight-effects.test.mjs` (5-7-1 e: `S180 PA 05` keeps the speed, `S180 ILS 05` keeps it as restated, `ILS 05`
+   `flight-effects.test.mjs` (5-7-1 d: `S180 PA 05` keeps the speed, `S180 ILS 05` keeps it as restated, `ILS 05`
    alone cancels), `strip-commands-doc.test.mjs`; crc-desktop `flight-fact-text.test.mjs` (`GP`).
-4. **The tower clearance (5-10-13).** `radarFinal`, row 36, the `runway` visibility reason (Q6). Tests: new
-   `flight-tower-clearance.test.mjs` (PAR's `LD 05` opens the request to LC; LC grant → CLEARED_TO_LAND with
-   `checkRunway` refusing over a LUAW; LC `UN` changes nothing else; one session holding PAR and LC: granted at once;
-   `TG`/`LA` the same; LC's own `LD` unchanged; an untowered field: refused); `flight-visibility.test.mjs` (LC sees a
-   flight cleared to or landed on its runway, and not after it left).
+4. **The tower clearance (5-10-13, Q1).** `radarFinal`, the `runway` visibility reason (Q6). Tests: new
+   `flight-tower-clearance.test.mjs` (PAR's `LD 05` writes CLEARED_TO_LAND; `checkRunway` refuses it over a LUAW;
+   `TG`/`LA` the same; another end, a non-radar approach, a hat without control: NOT_WRITER; LC's own `LD` unchanged; an
+   untowered field: refused); `flight-visibility.test.mjs` (LC sees a flight cleared to or landed on its runway, and not
+   after it left).
 5. **Walks.** `tests/flight-scenarios/par-full-stop.json` (§4.1 steps 1–11), `par-missed-approach.json` (M),
    `par-low-approach.json` (L). They run in `flight-scenarios.test.mjs`. `outside-lso.json` cites 4-8-1 for `PA 05`: its cite becomes 5-10-2 b 1.
 6. **The PAR sensor.** Move `par.js`/`par-tuning.js` to `src/par/`, then `approach.js`, `finals.js`, `headings.js`,
@@ -407,7 +404,7 @@ both unit suites once at the end.
    readout, heading tick), `par-header.test.mjs` (the entry text from `word`/`clearWord`, read-only without `writable`,
    the picks), `par-store.test.mjs` (frames, the empty frame, the pick kept while the flight is worked);
    `flight-client-no-rules.test.mjs`, `module-graph.test.mjs`, crc-sync's `no-position-ids.test.mjs` (scans `app/public/js/**`).
-9. **Try-out gate.** In `npm run try-out`: AP hands a flight to PAR, PAR sees it, sets GPA, `BD`, `LD 05` granted by LC,
+9. **Try-out gate.** In `npm run try-out`: AP hands a flight to PAR, PAR sees it, sets GPA, `BD`, `LD 05` (after the landline call),
    landing, `GC`; and a missed approach back to AP. A Playwright spec `e2e/par-walk.spec.js` for the first.
 10. **Docs.** ADR 0190, strip-commands, the usage guide, the briefing, the handoff row, RUNBOOK.
 11. **After `v26-wx` merges** (the supervisor's merge, or a follow-up): wire the two seams (§4.9) in `par-wiring.js`.
@@ -490,7 +487,7 @@ crc-desktop: `app/public/index.html`, `app/public/js/dock.js`, `app/public/js/ma
 `tests/flight-fact-text.test.mjs`.
 Docs: `docs/efsp-usage-guide.md`, `docs/efsp-briefing.md`, `STATE-MODEL-S4-HANDOFF.md`.
 Every change in them is an added entry beside the weather branch's (a key in a list, a registry line, a constructor
-parameter, a ticker), so the merges are additive. Effect row 36 assumes the weather branch adds no row.
+parameter, a ticker), so the merges are additive.
 
 ## 11. The human's answers (2026-12-21)
 
@@ -505,3 +502,58 @@ parameter, a ticker), so the merges are additive. Effect row 36 assumes the weat
   (3-10-5 g NOTE). With Q1 there is no request, so LC first sees a PAR arrival when PAR records the clearance; before
   that it learns of it by landline. Check the FAA text once more while building; if it requires more for the tower
   (e.g. an arrival strip earlier), stop and report rather than build it.
+
+## 12. Built (2026-12-21, `v26-par`): rulings and assumptions for H numbers
+
+Tasks 1–10 built; task 11 (the seams' wiring) waits for `v26-wx` (below). Each line: the ruling, its reason, its cost.
+
+- B1. Q6 checked against the current 3-10-5 g NOTE and 2-3-1: nothing requires the tower to see the arrival earlier in
+  the system. Built as ruled.
+- B2. `par-values.js` (the limits) came with task 1: the facility schema reads it. A file value must be on its step
+  (whole feet, hundredths of a degree), so a typo like 238.5 stops start-up.
+- B3. `X <word>` on a value that is not set is BAD_TRANSITION ("not set"): no no-op versions. The client's empty Enter on
+  an unset value shows a grey refusal.
+- B4. `set` with null is BAD_ARGS; `X <word>` is the way back.
+- B5. `fieldRole` refuses NOT_WRITER and names the field's PAR Positions ("PAR works the field").
+- B6. The speed-cancel paragraph is **5-7-1 d** in the current order (the plan said e); row 2 cites it.
+- B7. `RADAR_APPROACHES = ['PA', 'SA']` is one list (`lateral-args.js`), read by row 2, `radarFinal` and `finals.js`.
+- B8. `BD` is a PA approach's only (5-12-3 is in the PAR section); an SA flight is refused. Cost: one list entry if wanted.
+- B9. GLIDEPATH clears `expectAlt`/`expectAt` too ("values all null"): an expected altitude typed before `BD` goes.
+- B10. Q1 as ruled: no request, grant or row 36; `radarFinal` is a writer rule on `surface.land` beside `runwayOwner`.
+- B11. `radarFinal` takes only 5-10-13 a's three (FULL_STOP, TOUCH_AND_GO, LOW_APPROACH); stop-and-go and the option stay
+  the tower's.
+- B12. `radarFinal` only on the approach's own end and only while lateral is APPROACH_CLEARED (a PAR does not circle).
+  Cost: a runway change on final needs a new `PA <end>` first.
+- B13. An untowered field refuses `radarFinal` (5-10-13 "served by a tower"; 5-10-2 c is information only).
+- B14. The `runway` party reason ends when the surface leaves CLEARED_TO_LAND/LANDED (taxi-in, go-around).
+- B15. The walks add PAR's routes through the scenario fixture's `extraRoutes`; the shared `INCIRLIK_ROUTES` stay DES
+  §6.4 verbatim.
+- B16. Walk M is `MA`, `040`, `AP` with no heading: a heading makes lateral VECTORED and the flight leaves the PAR scope
+  before control moves. Cost: a heading on the missed approach does that in use too.
+- B17. Finding: the hand-back after a missed approach needs the aircraft above 2,500 ft AGL, or the accept agrees
+  control only (4-7-4, M15). The walk climbs it first.
+- B18. The PAR course is the runway end's `headingTrue` (no offset course in the file). Cost: an offset PAR needs a key.
+- B19. `finals.js` counts CLEARED_TO_LAND as airborne, so the PAR keeps the flight to touchdown (5-12-8).
+- B20. "Airborne" for other returns is the flight runtime's track view (`trackView.viewOf(id).airborne`): reuse. A track
+  the view has not seen yet is not drawn.
+- B21. A calm field wind gives the course as the needed heading.
+- B22. One sphere: `nav.js`'s 6,371,000 m (was 6,371,008.8 m); the measured numbers are unchanged to the foot.
+- B23. The old cite "5-13-1" for PAR monitoring is CA/MCI in the current order; `finals.js`'s "any approach type" is
+  [SOURCE-DEFINED].
+- B24. The wire surface records the frame's keys and its approach and flight key lists (a `par` section). Protocol 11.
+- B25. `inUse` on the wire is boolean or null.
+- B26. The panel's header is left alone while a value is typed; everything else redraws on each frame and every 500 ms.
+- B27. No "no aircraft" note: with no approach the panel is empty; with no flight it shows the header and empty scopes.
+- B28. `flight-client-no-rules.test.mjs` scans `panels/par/` with its own allow list (SVG and data-attribute digits, the
+  `VS` label), each with its reason.
+- B29. The EL readout is `0.2° ↑ 35 ft` (angle and feet), as the mockup.
+- B30. A value refusal shows the server's refusal words under the field, grey.
+- B31. ADRs 0112 and 0130 are marked superseded by 0190, 0116 in part (its carrier half stands).
+- B32. Prod's `state/` (read 2026-12-21) has no `par.json` and no facility copy: the release needs no state change for
+  the PAR (`infra/RUNBOOK.md`).
+- B33. The `e2e/par-walk.spec.js` is written, not run; the try-out gate (task 9) is a human's run of `npm run try-out`
+  signed on as AP and PAR, nothing in the try-out tools changed.
+
+**Not built: task 11.** `crc-sync/src/app/par-wiring.js` takes `fieldWindOf` and `inUseOf`, both `() => null` now (no
+needed heading, no in-use mark, order without the in-use step). After `v26-wx` merges, pass the two functions as §4.9
+says; `tests/par-headings.test.mjs` and `tests/par-wire.test.mjs` already cover both answers.

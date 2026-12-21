@@ -1,3 +1,5 @@
+> **Superseded** by [0190](0190-the-par-on-the-state-model.md) (2026-12-21): the values are the place fact `parApproach` on the runway end; the limits carry over, and a mission load resets them.
+
 # 0130: The PAR controller sets the approach values, held per runway end on the server
 
 **Status.** Built (lane U-PAR-VALUES, 2026-10-17). Ruling: decisions.md **H153** (the LTAG PAR plate values are the

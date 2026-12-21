@@ -12,7 +12,10 @@
 - **CD's face:** CRUS ALT sits on the bottom row with the other non-CRAFT items
 - **A tower without approach control** takes the Center's arrival handoff directly
 - **Drop on a tab:** a Strip dropped on a Bay tab or a Position tab goes to the Bay and Rack the rules pick for it, the same for every controller
-- **No silent picks:** dot commands, undo, frequency edits and airspace actions ask which Position when you hold more than one; PAR asks you to pick a final when there are several
+- **No silent picks:** dot commands, undo, frequency edits and airspace actions ask which Position when you hold more than one
+- **The PAR is back** (PANELS → PAR, for the PAR Position): approach announces `PA 05` and hands the flight on; the final controller sees it on the elevation and azimuth scopes with its range, deviations and the heading to fly. Other aircraft the PAR sees are grey squares. `BD` puts it on the glidepath (ALT reads `GP`)
+- **PAR values** (TDZE, TCH, DH, GPA) are set in the PAR panel's header and go back to the facility's values at every new mission
+- **The landing clearance on a PAR final:** get it from the tower by landline, then type `LD 05` (or `TG 05`, `LA 05`) on the strip; the tower keeps the flight on its list until it is off the runway. After landing hand it to ground or tower, after a missed approach to approach
 - This release changes the wire protocol: update CRC, an older version shows "Update required"
 
 ### Changed in 2.4.0
