@@ -54,6 +54,7 @@ const { createServerResources } = require('./server-resources');
 const { createFeedHandlers } = require('./app/feed-handlers');
 const { wireMissionReset } = require('./app/archive');
 const { createAirportWeather } = require('./app/airport-weather');
+const { createParWiring } = require('./app/par-wiring');
 const { indicatedAltFt } = require('./altimetry');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
@@ -211,9 +212,13 @@ function createApp(deps = {}) {
     createConnection: deps.relayConnection,
   });
 
+  // ── The PAR (docs/adr/0190): its sampler over the records, the tracks and the terrain, and its wire; the weather seams
+  // stay null until v26-wx is wired (app/par-wiring.js) ──
+  const par = createParWiring({ directory, flight, trackStore, terrainStore: radarPicture.terrainStore, theaterContext, hatsOf, wallClock, missionClock });
+
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
-    trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
+    trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, parWire: par.wire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
     wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, aptConfig, atisFrequencies, pendingSignOffs,
     timeTick: serverResources.time,
     alerts: monitors.alerts, // docs/adr/0145: a controller's suppress of one alert
@@ -238,7 +243,7 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    airportWeather, flightTickers: flight.tickers, missionState, clockPolled: () => sim.polling(),
+    airportWeather, flightTickers: flight.tickers, missionState, clockPolled: () => sim.polling(), par,
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,

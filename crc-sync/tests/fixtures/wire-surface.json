@@ -51,6 +51,7 @@
       "flight-suggestions",
       "game-time",
       "init",
+      "par-picture",
       "radio-link-groups-ack",
       "radio-relay-status",
       "snapshot",
@@ -256,6 +257,34 @@
         "flightId",
         "inside",
         "waiting"
+      ]
+    },
+    "par": {
+      "frame": [
+        "approaches",
+        "at",
+        "type",
+        "version"
+      ],
+      "approach": [
+        "courseMagneticDeg",
+        "courseTrueDeg",
+        "daFt",
+        "field",
+        "flights",
+        "id",
+        "inUse",
+        "others",
+        "sensor",
+        "values"
+      ],
+      "flight": [
+        "flightId",
+        "headings",
+        "plot",
+        "plotAgeMs",
+        "positionId",
+        "trail"
       ]
     }
   }

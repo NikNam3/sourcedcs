@@ -2,7 +2,7 @@
 
 // Every timer the service runs, by name. start() (app.js) installs them, stop() clears them; the tests drive them by name
 // instead of by clock. The Board's tickers (the NLA and obligations sweep, plan posting, correlation, handoff control, the
-// transit sweep, the carrier, PAR, the TOFI regime, conformance, metrics and the archiver) are gone with the Board
+// transit sweep, the carrier, the old PAR monitor, the TOFI regime, conformance, metrics and the archiver) are gone with the Board
 // (STATE-MODEL-PLAN-S2 Task 14, docs/wip/state-model-s2/cut-list.md): the flight runtime's two take their place.
 
 const log = require('../log').logger('app');
@@ -18,12 +18,14 @@ const COVERAGE_TICK_MS = 250;
  *   missionClock, wallClock, picture (`{sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink}`), monitors
  *   (monitors.js: the conflict alert and broadcastEfspAlerts), airportWeather, `flightTickers` (the flight
  *   runtime's flight-recheck and flight-plans, src/flight-runtime/index.js), `missionState` (`{ lastMissionData }`, kept by
- *   the gRPC handlers), `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock)
+ *   the gRPC handlers), `clockPolled` (`() => boolean`, true while app/sim-wiring.js really polls sim.time into the clock),
+ *   `par` (app/par-wiring.js: `{ sampler, sampleMs }`, docs/adr/0190)
  * @returns {{name: string, periodMs: number, tick: Function}[]}
  */
-function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, flightTickers, missionState, clockPolled = () => false }) {
+function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance, theaterContext, missionClock, wallClock, picture, monitors, airportWeather, flightTickers, missionState, clockPolled = () => false, par }) {
   if (!wallClock || typeof wallClock.now !== 'function') throw new Error('buildTickers needs the injected wallClock (rule 5)');
   if (!Array.isArray(flightTickers)) throw new Error('buildTickers needs the flight runtime\'s tickers');
+  if (!par) throw new Error('buildTickers needs the PAR (app/par-wiring.js)');
   const { alerts, broadcastEfspAlerts } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
 
@@ -74,6 +76,8 @@ function buildTickers({ wsHub, trackStore, collabStore, atisStore, surveillance,
     ...flightTickers,
     // What ended, started or moved in the airspaces since: each session's own delta (src/airspace/wire.js).
     { name: 'airspace', periodMs: 1000, tick: () => wsHub.sendAirspace() },
+    // The PAR picture (docs/adr/0190): measured, then each PAR session its frame (src/par/; H115: under a second).
+    { name: 'par', periodMs: par.sampleMs, tick: () => { par.sampler.tick(); wsHub.sendPar(); } },
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
     // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
     { name: 'conflict-alert', periodMs: 1000, tick: () => { if (alerts.tick(wallClock.now())) broadcastEfspAlerts(); } },

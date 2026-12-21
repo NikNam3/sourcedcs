@@ -8,7 +8,8 @@
 // What it covers: message types (the hub's, the kept EFSP families', sign-on and resync, the radio relay's, the flight
 // wire's, the airspaces'); each kept store family's op kinds, keyed by its message type; the SFA pool's frequency uses; the
 // top-level keys of the hub frames, of every store delta and of the flight wire's frames
-// (src/flight-runtime/wire/, STATE-MODEL-PLAN-S2 Task 15), and of the airspace frames with their areas and rows. Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
+// (src/flight-runtime/wire/, STATE-MODEL-PLAN-S2 Task 15), of the airspace frames with their areas and rows, and of the
+// PAR picture with its approaches and flights (src/par/wire.js, docs/adr/0190). Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
 // flight record, a relation, a request, a place, a section or another store's record, ack payloads, and the EFSP
 // snapshot's fixed keys.
 
@@ -19,6 +20,7 @@ const SRC = path.join(__dirname, '..', 'src');
 const EFSP = path.join(SRC, 'efsp');
 const FLIGHT_WIRE = path.join(SRC, 'flight-runtime', 'wire');
 const AIRSPACE = path.join(SRC, 'airspace');
+const PAR = path.join(SRC, 'par');
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
@@ -57,7 +59,8 @@ function messageTypes() {
     ...walk(path.join(EFSP, 'wire'))];
   for (const f of [...efspFiles, path.join(SRC, 'ws-hub.js')]) for (const t of grab(read(f), /type: '(efsp-[a-z-]+)'/g)) outbound.add(t);
   for (const f of families.FAMILIES) { outbound.delete(f.type); for (const t of [f.ackType, f.deltaType]) if (t) outbound.add(t); }
-  for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES]) outbound.add(t);
+  const parWire = require(path.join(PAR, 'wire.js'));
+  for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES, ...parWire.FRAME_TYPES]) outbound.add(t);
   // The radio relay family (docs/adr/0160): its own file under src/radio/, its frames in wire/kept-frames.js.
   const relayWire = read(path.join(SRC, 'radio', 'relay-wire.js'));
   const relayIn = grab(relayWire, /const [A-Z_]+ = '(radio-[a-z-]+)'/g);
@@ -125,6 +128,12 @@ function airspaceKeys() {
   return { area: uniq(areas.flatMap(Object.keys)), row: keys(rows[0]), callsign: keys(rows[0].callsigns[0]) };
 }
 
+/** The PAR picture: the frame, an approach and a worked flight (src/par/wire.js's key lists, which approachFor builds). */
+function parKeys() {
+  const w = require(path.join(PAR, 'wire.js'));
+  return { frame: keys(w.pictureFrame(0, [])), approach: uniq(w.APPROACH_KEYS), flight: uniq(w.FLIGHT_KEYS) };
+}
+
 function frameKeys() {
   const WsHub = require(path.join(SRC, 'ws-hub.js'));
   const TrackStore = require(path.join(SRC, 'tracks.js'));
@@ -175,6 +184,7 @@ function computeSurface() {
     sfaUses: keys(SFA_USE),
     frameKeys: frameKeys(),
     airspace: airspaceKeys(),
+    par: parKeys(),
   };
 }
 

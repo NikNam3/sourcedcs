@@ -169,14 +169,15 @@ test('a flight-entry over a real WebSocket gets its ack and delta', async (t) =>
   assert.equal(beat.flightEpoch, app.flight.store.epoch);
 });
 
-test('the ticker list has flight-recheck', (t) => {
+test('the ticker list has flight-recheck, and the PAR\'s at its sample rate (ADR 0190)', (t) => {
   quiet(t);
   const p = appPaths();
   t.after(() => p.restore());
   const app = createApp({ ...fakes(), sot: null, env: p.env });
   const names = app.tickers.map(x => [x.name, x.periodMs]);
   assert.ok(names.some(([n, ms]) => n === 'flight-recheck' && ms === 1000), JSON.stringify(names));
-  for (const gone of ['plan-post', 'correlation', 'handoff-control', 'carrier', 'par', 'tofi-regime', 'efsp-metrics', 'efsp-archiver']) {
+  assert.ok(names.some(([n, ms]) => n === 'par' && ms === 500), JSON.stringify(names));
+  for (const gone of ['plan-post', 'correlation', 'handoff-control', 'carrier', 'tofi-regime', 'efsp-metrics', 'efsp-archiver']) {
     assert.ok(!names.some(([n]) => n === gone), `${gone} is no longer a ticker`);
   }
 });
@@ -232,5 +233,6 @@ test('createApp requires no CUT or REBUILT module of the cut list', () => {
   const found = closure.filter(f => bad.some(b => (b.endsWith('/*.js') ? f.startsWith(b.slice(0, -4)) : f === b)));
   assert.ok(bad.length > 100, `the cut list names ${bad.length} retired files`);
   assert.deepStrictEqual(found, []);
-  for (const gone of ['surveillance/par-monitor.js']) assert.ok(!closure.includes(gone), `${gone} is not required`);
+  for (const gone of ['surveillance/par-monitor.js', 'surveillance/par.js', 'surveillance/par-tuning.js']) assert.ok(!closure.includes(gone), `${gone} is not required`);
+  for (const kept of ['par/sampler.js', 'par/wire.js', 'app/par-wiring.js']) assert.ok(closure.includes(kept), `${kept} is required (ADR 0190)`);
 });
