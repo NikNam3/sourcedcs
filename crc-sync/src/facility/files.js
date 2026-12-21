@@ -20,7 +20,7 @@ const OLD_ENV_PREFIX = 'CRCSYNC_EFSP_FACILITY_CONFIG_PATH';
 const MOVED_TO_SOT = [
   { file: 'efsp-frequencies.json', env: null, now: 'frequencies live in the SOT (docs/adr/0171); delete it after the import' },
   { file: 'efsp-stereo-routes.json', env: 'CRCSYNC_EFSP_STEREO_ROUTES_PATH',
-    now: 'stereo routes live in the SOT (routes.stereo, docs/wip/DES-STEREO.md); delete it after the put' },
+    now: 'stereo routes live in the SOT (routes.stereo, docs/adr/0187); delete it after the put' },
 ];
 
 /** The directory facility files are read from first and written to. */
