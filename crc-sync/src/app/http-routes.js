@@ -16,14 +16,12 @@ const rateLimit = require('express-rate-limit');
 
 const auth = require('../auth');
 const { dirs } = require('../state-paths');
-const { toLookupSeed } = require('../efsp/flight-plan-lookup');
 const authLog = require('../log').logger('auth');
-const fplLog = require('../log').logger('efsp:flight-plan-lookup');
 
 // ── CORS, scoped — only /api/auth/token is ever called cross-origin, from
 // crc-desktop's Electron renderer at http://localhost:<wsPort>. Everything
 // else on this API is called server-to-server (crc-desktop's local server
-// proxies it) or called by the service-token holders (sourcedcs-web). ────────
+// proxies it). ──────────────────────────────────────────────────────────────
 const LOCALHOST_ORIGIN_RE = /^http:\/\/localhost:\d+$/;
 function corsForLocalhost(req, res, next) {
   const origin = req.headers.origin;
@@ -133,22 +131,16 @@ function mountAuthRoutes(app, { env }) {
   });
 }
 
-// An old answer's marks, for a flight-plan route's body.
-const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
-
 /**
  * @param {import('express').Express} app
  * @param {object} deps
- * @param {{lookup: Function, list: Function}} deps.flightPlans the DD1801 reader (app/sot-collections.js)
- * @param {{now: () => number}} deps.missionClock the mission clock; the lookup seed's departure HHMM is on it
- * @param {{now: () => number}} deps.wallClock the wall clock (the plan's time is real-world)
  * @param {object} deps.grpcClient GET /api/srs-clients
  * @param {object} deps.theaterContext
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  * @param {(end: string) => number|null} [deps.runwayHeadingTrue] a facility file's runway end (`LTAG/05`) by its true
  *   heading, null when no file has that end (facility/directory.js endGeometry)
  */
-function mountApiRoutes(app, { flightPlans, missionClock, wallClock, grpcClient, theaterContext, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
+function mountApiRoutes(app, { grpcClient, theaterContext, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
   // The ATIS is crc-sync's own (docs/adr/0189, app/atis-wiring.js): no client transmits it, so there is no ATIS route.
 
@@ -156,22 +148,6 @@ function mountApiRoutes(app, { flightPlans, missionClock, wallClock, grpcClient,
     grpcClient.getSrsClients()
       .then(data => res.json(data))
       .catch(err => res.status(503).json({ error: err.message }));
-  });
-
-  // EFSP CreateStrip pre-fill: the DD1801 plans the SOT holds, read from the collection follower's
-  // kept answer (efsp/flight-plan-lookup.js, app/sot-collections.js), so nothing here waits on the network. The seed's
-  // departure HHMM is the plan's real-world time on the mission clock (toLookupSeed, DES-V26 §3.2). An old answer
-  // (the SOT unreachable) is still served, marked `old` with its `asOf`. Still wrapped, so a bug there answers 503
-  // instead of throwing out of the handler.
-  app.get('/api/flight-plan-lookup/:callsign', auth.requireAuth, (req, res) => {
-    try {
-      const result = flightPlans.lookup(req.params.callsign);
-      if (!result.found) return res.status(404).json({ found: false, reason: result.reason });
-      res.json({ found: true, seed: toLookupSeed(result.plan, wallClock.now(), missionClock.now()), ...ageOf(result) });
-    } catch (err) {
-      fplLog.error('unexpected error, responding 503 instead of crashing', { err });
-      res.status(503).json({ found: false, reason: 'lookup failed unexpectedly' });
-    }
   });
 
   // A typed magnetic heading, course or radial → true, at a position, on the

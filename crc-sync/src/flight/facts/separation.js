@@ -15,7 +15,7 @@
 //   6. otherwise ATC by the control holder (nobody when nobody holds it; P/CG TRANSFER OF CONTROL)
 // USING_AGENCY (7610.14 8-1-10 c) and DUE_REGARD come with the tactical machine (DES §10b); no rule answers them yet.
 
-const { ROLES } = require('../../efsp/authority/roles.js');
+const { ROLES } = require('../../facility/roles.js');
 const { compareIds } = require('../requests.js');
 
 const REGIMES = Object.freeze(['ATC', 'VISUAL', 'MARSA', 'VFR', 'USING_AGENCY', 'DUE_REGARD']);

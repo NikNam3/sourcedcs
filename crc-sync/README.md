@@ -22,7 +22,8 @@ npm run freeze   # opt-in golden-replay suite (tests/freeze/); not part of npm t
 - `src/collab-store.js` — the collaborative overlay: manual IFF declarations and tags, shared across every connected client.
 - `src/surveillance/` — what a controller is told about a contact (`docs/adr/0059`): the transponder model (`transponder.js`), who a contact is (`identity.js`, `track-numbers.js`), the datalink feed (`datalink.js`), IFF (`iff.js`), and `presentation.js`, the single function that builds the wire track from the sensors of one controller's Positions. `CRCSYNC_COALITION` env var (`2`=RED, `3`=BLUE, default BLUE) sets which DCS coalition counts as "own".
 - `src/collab-wiring.js` — hooks the overlay to the mission session; it persists to `state/collab-overlay.json` (ADR 0094).
-- `src/efsp/` — the EFSP server half: `board-store.js` (the `BoardStore` facade) over `board/` and `board/ops/`, `wire/` and `wire/families/`, `sync/`, `authority/`; see the root `CLAUDE.md` and `docs/adr/0095`.
+- `src/flight/`, `src/flight-runtime/`, `src/facility/` — the state model (ADR 0177): the pure flight machines, their runtime and wire, and the facility files' directory (`facility/directory.js`, the one place a facility question is answered).
+- `src/positions/`, `src/frequencies/`, `src/codes/`, `src/aircraft/` — sign-on and coverage, the station frequencies, the beacon code allocator, Block 3; `src/efsp/` composes them and builds the `efsp-*` frames. Every request/answer wire answers in one shape (`src/wire/answer.js`, `src/wire/refusals.js`); see the root `CLAUDE.md`.
 - `src/ws-hub.js` — the `/feed` WebSocket: ticket-gated connection (`verifyClient`), one 500ms hub tick that sends each session what its sensors returned (`updated`), whose identity changed (`relabeled`) and what left (`gone`), and the rest of the message protocol.
 
 ## Deploy

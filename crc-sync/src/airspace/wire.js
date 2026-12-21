@@ -6,7 +6,7 @@
 const { viewFor } = require('./view.js');
 const { timesAt } = require('./times.js');
 const { CHANGE, isWellFormed, ackFrame, snapshotFrame, deltaFrame } = require('./messages.js');
-const { createReplayCache } = require('../flight-runtime/wire/replay.js');
+const { createAnsweredOnce } = require('../wire/replay.js');
 
 const MALFORMED = Object.freeze({ ok: false, refusal: { refusal: 'BAD_ARGS', detail: 'not an airspace change' } });
 
@@ -22,8 +22,7 @@ const MALFORMED = Object.freeze({ ok: false, refusal: { refusal: 'BAD_ARGS', det
  */
 function createAirspaceWire({ areas, changes, hatsOf, world, pointOf, clock, wallClock }) {
   const sent = new WeakMap();        // session -> { whole, rest }: what its last frames were built from
-  const answered = createReplayCache({ wallClock });
-  const underWay = new Map();        // controller and clientMutationId -> the promise of its outcome
+  const answerOnce = createAnsweredOnce({ wallClock });
 
   function look(session) {
     const hats = hatsOf(session);
@@ -47,16 +46,7 @@ function createAirspaceWire({ areas, changes, hatsOf, world, pointOf, clock, wal
   }
 
   /** The outcome of a change, made once however often it is sent (docs/adr/0081). */
-  function outcomeOf(session, { clientMutationId, change }) {
-    const who = session.controllerId;
-    const key = JSON.stringify([who, clientMutationId]);
-    const known = answered.get(who, clientMutationId) ?? underWay.get(key);
-    if (known) return known;
-    const making = changes.run(session, change).then((outcome) => { answered.set(who, clientMutationId, outcome); return outcome; })
-      .finally(() => underWay.delete(key));
-    underWay.set(key, making);
-    return making;
-  }
+  const outcomeOf = (session, { clientMutationId, change }) => answerOnce(session.controllerId, clientMutationId, () => changes.run(session, change));
 
   return {
     handles: (type) => type === CHANGE,

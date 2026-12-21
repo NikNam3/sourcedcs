@@ -18,8 +18,14 @@
 //  mayCreate(pos) · mayFile(pos) (DES-STEREO §5) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped
 //  as today's modules read them) · calmWindEnd(field) (the end named by facility directive, 3-5-1 a, or null) ·
 //  atisObservationMin(field) (the routine observation interval, 60 when the file names none; null: not a field)
+// The radar picture's and the alerts' (the kept keys): positionClassOf(pos) (guide §4.1's class, null: none) ·
+//  radarSelectorsOf(pos) (docs/adr/0043; [] for a Position with no scope) · modeCIntruderOf(facilityId) (docs/adr/0118, the
+//  terminal default where the file names none) · positionLetters() / airportSurfacePositions() (every Facility's, by id:
+//  the EFSP snapshot, docs/adr/0088, H162)
+// The station frequencies' (docs/adr/0171; the values are the SOT's, frequencies/service-frequencies.js): frequencyOwnersOf(facilityId)
+//  · positionServicesOf(facilityId) ({ <Position>: [key] }) · sfaOf(facilityId) (the file's singleFrequencyApproach, null: none)
 
-const { OPTIONAL_KEPT, REQUIRED_KEPT, planFieldsOf: filePlanFields } = require('./schema-kept.js');
+const { OPTIONAL_KEPT, REQUIRED_KEPT, MCI_DEFAULT, planFieldsOf: filePlanFields } = require('./schema-kept.js');
 
 const KEPT_KEYS = Object.freeze(['facility', 'displayOrder', 'positions', 'positionRoles', 'consolidation',
   ...Object.keys(REQUIRED_KEPT), ...OPTIONAL_KEPT]);
@@ -82,6 +88,15 @@ function createDirectory(files) {
     return { threshold: { lat: threshold.lat, lon: threshold.lon }, headingTrue, fafNm };
   }
 
+  /** `{ <facilityId>: <the file's key>, … }` over every Facility, each `fallback` where its file has none. */
+  const perFacility = (key, fallback) => Object.fromEntries(configs.map(c => [c.facility, copy(c[key]) ?? fallback()]));
+  const ofFacility = (facilityId, key, fallback) => (byId.has(facilityId) ? copy(byId.get(facilityId)[key]) ?? fallback() : fallback());
+
+  function modeCIntruderOf(facilityId) {
+    const mci = (byId.get(facilityId) || {}).modeCIntruder || MCI_DEFAULT;
+    return { baseAltitudeFt: mci.baseAltitudeFt, reference: mci.reference, highTerrainAglFt: mci.highTerrainAglFt ?? null, inhibitedPositions: [...(mci.inhibitedPositions || [])] };
+  }
+
   function kept(facilityId) {
     const c = byId.get(facilityId);
     if (!c) return null;
@@ -122,6 +137,14 @@ function createDirectory(files) {
     atisObservationMin: (field) => (fieldAt.has(field) ? fieldEntry(field).field.atisObservationMin ?? ATIS_OBSERVATION_MIN : null),
     planFieldsOf: (facilityId) => (byId.has(facilityId) ? filePlanFields(byId.get(facilityId)) : []),
     kept,
+    positionClassOf: (pos) => (isPosition(pos) ? configOf(pos).positionClasses?.[pos] ?? null : null),
+    radarSelectorsOf: (pos) => (isPosition(pos) ? copy(configOf(pos).positionRadars?.[pos]) ?? [] : []),
+    modeCIntruderOf,
+    positionLetters: () => perFacility('positionLetters', () => ({})),
+    airportSurfacePositions: () => perFacility('airportSurfacePositions', () => []),
+    frequencyOwnersOf: (facilityId) => ofFacility(facilityId, 'frequencyOwners', () => []),
+    positionServicesOf: (facilityId) => ofFacility(facilityId, 'positionServices', () => ({})),
+    sfaOf: (facilityId) => ofFacility(facilityId, 'singleFrequencyApproach', () => null),
   };
 }
 

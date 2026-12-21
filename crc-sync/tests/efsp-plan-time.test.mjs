@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { realDepartureMs, toMissionMs, toRealMs, toMissionHhmm, RESHIFT_MS } = require('../src/efsp/plan-post/plan-time.js');
+const { realDepartureMs, toMissionMs, toRealMs, toMissionHhmm, RESHIFT_MS } = require('../src/flight-runtime/plans/plan-time.js');
 
 const at = (h, m, d = 3) => Date.UTC(2026, 11, d, h, m);
 const iso = (ms) => new Date(ms).toISOString();

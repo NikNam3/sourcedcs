@@ -1,11 +1,11 @@
 'use strict';
 
 // A picture track as the field alerts read it (STATE-MODEL-PLAN-S4-ALERTS Tasks 12, 14): where it is, its height above
-// the field whose footprint holds it (efsp/airborne.js footprintElevationM; null beyond every footprint), whether that
+// the field whose footprint holds it (surveillance/airborne.js footprintElevationM; null beyond every footprint), whether that
 // is above LOW_AGL_FT, its ground speed in knots and its true course (grid + the theater's convergence; null without
 // one). Unknown is null, never a guess.
 
-const { footprintElevationM } = require('../efsp/airborne.js');
+const { footprintElevationM } = require('../surveillance/airborne.js');
 const { norm } = require('../flight-runtime/nav.js');
 
 const M_PER_FT = 0.3048;

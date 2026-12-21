@@ -16,8 +16,8 @@
 //                     The store's code reconcile then gives the code to the new flight; a refused create gives it back.
 // `leaving`: the flight a re-route or a rename is judging the post without (it ends in the same decision).
 
-const { realDepartureMs } = require('../../efsp/plan-post/plan-time.js');
-const { designatorFor, isWakeCategory } = require('../../efsp/aircraft-data.js');
+const { realDepartureMs } = require('./plan-time.js');
+const { designatorFor, isWakeCategory } = require('../../aircraft/aircraft-data.js');
 const { callsignOf, callsignHolder } = require('../../flight/engine/callsigns.js');
 const { POSTED_RULES, planIdOfPlan, planRefFor } = require('./plan-ref.js');
 

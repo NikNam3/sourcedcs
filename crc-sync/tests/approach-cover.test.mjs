@@ -15,7 +15,7 @@ const { createLookups } = require('../src/flight-runtime/lookups.js');
 const { createStaffing } = require('../src/flight-runtime/staffing.js');
 const { createTrackView } = require('../src/flight-runtime/track-view.js');
 const { createDirectory } = require('../src/facility/directory.js');
-const { PositionStore } = require('../src/efsp/position-store.js');
+const { PositionStore } = require('../src/positions/position-store.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 const { newFlight } = require('../src/flight/record.js');
 

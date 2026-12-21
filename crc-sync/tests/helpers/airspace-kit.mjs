@@ -11,7 +11,7 @@ const { createAirspace } = require('../../src/airspace/index.js');
 const { createChanges } = require('../../src/airspace/changes.js');
 const { createAirspaceWire } = require('../../src/airspace/wire.js');
 const { airspaceLookups } = require('../../src/flight-runtime/airspace-lookups.js');
-const { ROLES } = require('../../src/efsp/authority/roles.js');
+const { ROLES } = require('../../src/facility/roles.js');
 
 const HOUR = 3600_000;
 /** The real instant of a mission time of the test day. */

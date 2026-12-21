@@ -22,7 +22,7 @@
 // docs/adr/0042 — two controllers at one board now see the same picture,
 // which is what lets a Strip's correlated track mean the same thing to both.
 
-const { checkOnGround, haversineM } = require('./geo');
+const { checkOnGround, haversineM, bearingDeg } = require('./geo');
 
 // Beam half-width, for the client's debug overlay only. Detection does not use
 // it — see this module's header.
@@ -48,14 +48,6 @@ function signedDeltaDeg(a, b) {
   let d = normaliseDeg(a - b);
   if (d > 180) d -= 360;
   return d;
-}
-
-function bearingDeg(lat1, lon1, lat2, lon2) {
-  const phi1 = (lat1 * Math.PI) / 180, phi2 = (lat2 * Math.PI) / 180;
-  const dLambda = ((lon2 - lon1) * Math.PI) / 180;
-  const y = Math.sin(dLambda) * Math.cos(phi2);
-  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
-  return normaliseDeg((Math.atan2(y, x) * 180) / Math.PI);
 }
 
 /**
@@ -306,6 +298,6 @@ class CoverageEngine {
 
 module.exports = {
   CoverageEngine,
-  lastCrossing, lastIllumination, bearingDeg, signedDeltaDeg, normaliseDeg,
+  lastCrossing, lastIllumination, signedDeltaDeg, normaliseDeg,
   SWEEP_BEAM_DEG,
 };

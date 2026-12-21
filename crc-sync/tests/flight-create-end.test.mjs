@@ -114,6 +114,19 @@ test('a create with a beacon another flight holds is CODE_IN_USE, a world postin
   assert.equal(beaconOf(step(w0, create('CD', { ...VIPER, beacon: null }), ctx)), null);
 });
 
+test('a controller\'s beacon the aircraft selects itself is CODE_NOT_ASSIGNED; 7700 is taken; a posted plan is never refused for it (JO 7110.65BB 5-2-3..5-2-6)', () => {
+  const ctx = engineCtx();
+  const w0 = engineWorld();
+  for (const code of ['7400', '7500', '7600', '7777', '0000']) {
+    const got = refused(w0, create('CD', { ...VIPER, beacon: code }), ctx, 'CODE_NOT_ASSIGNED');
+    assert.match(got.detail, new RegExp(`^${code} `));
+  }
+  const beaconOf = (got) => got.world.flights[got.item.cause.subjectId].beacon;
+  assert.equal(beaconOf(step(w0, create('CD', { ...VIPER, beacon: '7700' }), ctx)), '7700');
+  const posted = step(w0, worldCreate({ callsign: 'VIPER12', rules: 'IFR', planRef: 'dd1801/7', holder: 'CD', plan: 'FILED', beacon: '7600' }), ctx);
+  assert.equal(beaconOf(posted), '7600', 'the plan posts; nothing the controller typed');
+});
+
 test('world create files the plan in the same item: plan FILED, planRef dd1801/7, control HELD by the target (H193, S3, S4)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld();

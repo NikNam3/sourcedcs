@@ -10,7 +10,7 @@ import { fixtureLookups, INCIRLIK_ROUTES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const { evaluateRule } = require('../src/flight/writer-rules.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const route = (pick) => INCIRLIK_ROUTES.find(pick);
 const AP_LC = route(r => r.from === 'AP' && r.to === 'LC' && !r.when);               // CHECK_IN, contact

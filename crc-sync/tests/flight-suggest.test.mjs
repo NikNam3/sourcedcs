@@ -14,7 +14,7 @@ const { suggestFor, suggestLine, dryRun } = require('../src/flight/suggest/index
 const { retype } = require('../src/flight/suggest/retype.js');
 const { newPlace } = require('../src/flight/record.js');
 const { foldLine } = require('../src/flight/line/fold.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const FILED = { filedPlan: (id) => (id === 'f1' ? { departure: 'LTAG', destination: 'LTAG', route: 'TARSU KEMER' } : null) };
 const TRACKED = { track: () => ({ airborne: true, altFt: 5000, aglFt: 4800, turning: false, finalNm: () => null, fafNm: () => null }) };

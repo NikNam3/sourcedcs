@@ -14,7 +14,7 @@ const { createAirspace } = require('../src/airspace/index.js');
 const { airspaceLookups } = require('../src/flight-runtime/airspace-lookups.js');
 const { createWorldFeed } = require('../src/flight-runtime/world-feed/ticker.js');
 const { createWorldSend } = require('../src/flight-runtime/world-feed/world-send.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const high = { floor: msl(16000), ceiling: msl(25000) };
 const booked = (id, block, from, to, callsigns) => bookingRecord(id, 'MOAE', block.floor, block.ceiling, at(from), at(to), callsigns);

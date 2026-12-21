@@ -8,7 +8,7 @@
 // The inputs are made once per field and kept, so a redraw never takes away what the controller is typing.
 
 import { sendToSync } from '../../sync.js';
-import { refusalSentence } from '../efsp/panel/refusal.js';
+import { refusalWords } from '../flight/refusal-words.js';
 import { element } from '../flight/element.js';
 import { flightPlaces } from '../flight/flight-store.js';
 import { atisOffReason } from './airport-state.js';
@@ -60,7 +60,7 @@ export function applyAptAtisFrequencyAck(msg) {
   const sent = msg && _sends.get(msg.requestId);
   if (!sent) return;
   _sends.delete(msg.requestId);
-  if (msg.ok) _refused.delete(sent.input); else _refused.set(sent.input, refusalSentence(msg.reason, msg.detail));
+  if (msg.ok) _refused.delete(sent.input); else _refused.set(sent.input, refusalWords(msg.refusal, { whole: true }));
   markInput(sent.input, sent.band);
 }
 

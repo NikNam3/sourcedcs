@@ -7,7 +7,7 @@
 // Positions of the fields of both ends; audible.
 
 const { finalNm } = require('../flight-runtime/track-geometry.js');
-const { ROLES } = require('../efsp/authority/roles.js');
+const { ROLES } = require('../facility/roles.js');
 const { targetOf } = require('./target.js');
 
 /** The end the flight is cleared to land on, else the end of its approach clearance, else null. */

@@ -31,10 +31,12 @@
 //   airspace(id) classB() irRoutes() hotAirspaces()   airspace-lookups.js
 //   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
 //                           read by world-reads.js codeHeldBy
+//   neverAssignedWhy(code)  why a controller may not assign the code, or null (us-special-codes.js NEVER_ASSIGNED;
+//                           JO 7110.65BB 5-2-3..5-2-6), read by the clearance and the create (CODE_NOT_ASSIGNED)
 
 const { daylight: sunDaylight } = require('../flight/sun.js');
 const { crossFacilityRoutes } = require('../flight/receivers.js');
-const { isSharedCode } = require('../efsp/us-special-codes.js');
+const { isSharedCode, neverAssignedWhy } = require('../codes/us-special-codes.js');
 const { createStaffing } = require('./staffing.js');
 const { createApproachCover, withCover } = require('./approach-cover.js');
 const { airspaceLookups } = require('./airspace-lookups.js');
@@ -139,6 +141,7 @@ function createLookups(deps) {
       inAirspace,
       classAt,
       isSharedCode,
+      neverAssignedWhy,
     };
   };
 }

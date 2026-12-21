@@ -1,53 +1,17 @@
 'use strict';
 
 // The refusal and warning lines (#efsp-mutation-error, #efsp-mutation-warning, in the FREQUENCIES panel's markup): where a
-// frequency or alert-suppress answer no form took is shown (the FILE popup words its own refusals with refusalSentence), so a refused request is never silent. The flight and airspace
-// refusals are worded by panels/flight/refusal-words.js and shown where the controller typed.
+// frequency or alert-suppress answer no form took is shown, so a refused request is never silent. Every refusal is worded
+// by panels/flight/refusal-words.js; a flight or airspace refusal is shown where the controller typed.
 //
-// docs/ui-findings F-103: the line says the reason in a sentence, names what it was about, and keeps the machine code
-// on its `title` and `data-reason`, so it is still greppable against the server.
+// docs/ui-findings F-103: the line names what it was about and keeps the machine code and the server's whole detail on
+// its `title` and `data-reason`, so it is still greppable against the server.
+
+import { refusalWords } from '../../flight/refusal-words.js';
 
 // How long a refusal stays on screen (F-103 found 6 s gone before a controller who had looked away came back). The line
 // is also click-to-dismiss.
 export const MUTATION_ERROR_VISIBLE_MS = 30000;
-
-// Reason codes as something a controller can act on. One entry per code in crc-sync's KEPT_CODES
-// (src/efsp/refusal-codes.js); tests/refusal-sentence.test.mjs fails when the server gains one this table lacks.
-//
-// `null` means "the server always writes the whole sentence into `detail` for this one" — VALIDATION_ERROR's detail IS
-// the message, and a canned prefix would only talk over it.
-export const MUTATION_ERROR_MESSAGES = {
-  VALIDATION_ERROR: null,
-  NOT_FOUND: 'That record no longer exists',
-  NOT_HOLDING_POSITION: 'You are not Primary at that Position',
-  PERMISSION_DENIED: 'Your Position is not allowed to do that',
-  NOT_STAFFED: 'Nobody is Primary at that Position',
-  ALREADY_PRIMARY: 'You are already Primary at that Position',
-  NOT_OBSERVER: 'You are not an observer at that Position',
-  FREQUENCY_IN_USE: 'A flight is on that frequency — hand it off or move it first',
-  CODE_IN_USE: 'Another flight has that code', // V26-PLAN-1 Task 2b: the detail is that flight's callsign
-  FACILITY_MISMATCH: 'That Position belongs to another Facility — act as one of this Facility\'s Positions',
-  SOT_UNAVAILABLE: 'SOT unavailable: not sent.', // docs/wip/DES-SSOT-P05-FREQ.md §5.3: the SOT did not answer
-  // crc-sync docs/wip/DES-STEREO.md §5: OPS's stereo filing; the detail is the Position or the route's name.
-  MAY_NOT_FILE: 'Your Position does not file flight plans',
-  UNKNOWN_STEREO: 'No stereo route by that name',
-  STEREO_INACTIVE: 'That stereo route is not in use',
-  INTERNAL_ERROR: 'crc-sync hit an internal error handling that — check it before trying again, and report it if it repeats',
-  // Not server codes: the client's own answers when the request never got one (efsp-ws.js sendEfsp / orphanEfspAcks).
-  NOT_CONNECTED: 'Not connected to crc-sync — nothing was sent',
-  CONNECTION_LOST: 'The connection to crc-sync dropped before it answered — check whether that went through',
-};
-
-/** The sentence a refusal is shown with: the canned wording for its code, with the server's detail; a panel that shows
- * a refusal in place (the FREQUENCIES panel's row) uses it too. */
-export function refusalSentence(reason, detail) {
-  const canned = Object.prototype.hasOwnProperty.call(MUTATION_ERROR_MESSAGES, reason)
-    ? MUTATION_ERROR_MESSAGES[reason]
-    : undefined;
-  if (canned && detail) return `${canned} (${detail})`;
-  if (canned) return canned;
-  return detail || reason || 'Rejected';
-}
 
 // Looked up when shown, not cached: the panel's markup may be mounted after this module loads.
 const _errorEl = () => document.getElementById('efsp-mutation-error');
@@ -60,14 +24,17 @@ let _mutationWarningClearTimer = null;
 const _wired = new WeakSet();
 
 /**
- * Shows a refusal. `context.subject` is an already-formatted name for what it was about ('frequency'); null shows the sentence alone.
+ * Shows a refusal, `{ code, detail? }` as the answer carries it. `context.subject` is an already-formatted name for what
+ * it was about ('frequency'); null shows the words alone.
  */
-export function _showMutationError(reason, detail, context) {
+export function _showMutationError(refusal, context) {
+  const reason = (refusal && refusal.code) || null;
+  const detail = (refusal && refusal.detail) || null;
   const label = (context && context.subject) || '';
-  const sentence = refusalSentence(reason, detail);
+  const sentence = refusalWords(refusal || { code: 'REFUSED' }, { whole: true });
   _currentRefusal = {
-    reason: reason || null,
-    detail: detail || null,
+    reason,
+    detail,
     message: label ? `${label} — ${sentence}` : sentence,
     at: Date.now(),
   };

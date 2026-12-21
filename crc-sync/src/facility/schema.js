@@ -28,7 +28,7 @@
 // Optional (Q22; their status as the old facility-schema.js had it): airportSurfacePositions, frequencyOwners,
 //  positionServices, singleFrequencyApproach, modeCIntruder, planFields, planPostLeadMin, planPurgeMin (schema-kept.js).
 
-const { isRole, ROLE_NAMES } = require('../efsp/authority/roles.js');
+const { isRole, ROLE_NAMES } = require('./roles.js');
 const { checkFields, surfaceOwnersOf, runwayOwnersOf } = require('./schema-fields.js');
 const { checkTransfers, checkHalves } = require('./schema-transfers.js');
 const { REQUIRED_KEPT, OPTIONAL_KEPT, checkKept } = require('./schema-kept.js');

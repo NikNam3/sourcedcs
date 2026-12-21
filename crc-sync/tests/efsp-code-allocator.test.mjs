@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { CodeAllocator, isReserved, isMonitorSet, isValidCodeFormat, RESERVED_CODES } =
-  await import('../src/efsp/code-allocator.js');
+  await import('../src/codes/code-allocator.js');
 
 test('isValidCodeFormat accepts exactly 4 octal digits, rejects everything else', () => {
   assert.equal(isValidCodeFormat('1234'), true);
@@ -69,50 +69,6 @@ test('release() frees a code so it can be auto-allocated again', () => {
   alloc.release(code);
   assert.equal(alloc.isAllocated(code), false);
   assert.equal(alloc.holderOf(code), null);
-});
-
-test('validateAssignment rejects malformed input as VALIDATION_ERROR', () => {
-  const alloc = new CodeAllocator();
-  assert.deepEqual(alloc.validateAssignment('99AB', 'flight-data-1'), { ok: false, reason: 'VALIDATION_ERROR' });
-  assert.deepEqual(alloc.validateAssignment('123', 'flight-data-1'), { ok: false, reason: 'VALIDATION_ERROR' });
-});
-
-test('validateAssignment rejects every reserved code as VALIDATION_ERROR, including 7777', () => {
-  const alloc = new CodeAllocator();
-  for (const c of RESERVED_CODES) {
-    assert.deepEqual(alloc.validateAssignment(c, 'flight-data-1'), { ok: false, reason: 'VALIDATION_ERROR' }, c);
-  }
-});
-
-test('validateAssignment never blocks 7777 differently than other reserved codes — it is never offered as an assignment (§3.10.2 rule 5)', () => {
-  const alloc = new CodeAllocator();
-  const result = alloc.validateAssignment('7777', 'flight-data-1');
-  assert.equal(result.ok, false);
-});
-
-test('validateAssignment accepts an unallocated, non-reserved code cleanly', () => {
-  const alloc = new CodeAllocator();
-  assert.deepEqual(alloc.validateAssignment('1234', 'flight-data-1'), { ok: true });
-});
-
-test('validateAssignment accepts 4000 as a valid manual override target (first-class assignable, §3.10.2 rule 6)', () => {
-  const alloc = new CodeAllocator();
-  assert.deepEqual(alloc.validateAssignment('4000', 'flight-data-1'), { ok: true });
-});
-
-test('validateAssignment flags — but does not block — a code already held by a different flight data (duplicate, defect D23)', () => {
-  const alloc = new CodeAllocator();
-  alloc.reassign('flight-data-1', '1234', null);
-  const result = alloc.validateAssignment('1234', 'flight-data-2');
-  assert.equal(result.ok, true);
-  assert.equal(result.warning, 'DUPLICATE_IGNORED_WARNING');
-});
-
-test('validateAssignment does not flag a duplicate warning when the code is already held by the SAME flight data', () => {
-  const alloc = new CodeAllocator();
-  alloc.reassign('flight-data-1', '1234', null);
-  const result = alloc.validateAssignment('1234', 'flight-data-1');
-  assert.deepEqual(result, { ok: true });
 });
 
 test('reassign() releases the flight data\'s previous code and takes the new one', () => {

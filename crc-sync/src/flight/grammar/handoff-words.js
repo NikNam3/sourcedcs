@@ -7,7 +7,7 @@
 
 const { refuse } = require('../refusal.js');
 const { atWord } = require('./time.js');
-const { ROLES } = require('../../efsp/authority/roles.js');
+const { ROLES } = require('../../facility/roles.js');
 const { knownReceiver, WHEN_WORDS } = require('../route-pick.js');
 
 const ADVISORY = 'ADVISORY';

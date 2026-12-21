@@ -66,7 +66,7 @@ function boot(env) {
     stdio: 'ignore',
     env: {
       ...process.env, PORT: String(port), CRCSYNC_EFSP_STORES_PATH: path.join(dir, 's.json'),
-      CRCSYNC_EFSP_MUTATION_LOG_PATH: path.join(dir, 'm.jsonl'), CRCSYNC_TERRAIN_CACHE_DIR: path.join(dir, 't'),
+      CRCSYNC_TERRAIN_CACHE_DIR: path.join(dir, 't'),
       DCS_GRPC_HOST: '127.0.0.1:1', SRS_HOST: '127.0.0.1', SRS_PORT: '1', CRCSYNC_TEST_RESET: undefined, ...env,
     },
   });

@@ -12,7 +12,7 @@ import { fixtureCtx, fixtureLookups, INCIRLIK_ROLES } from './helpers/flight-loo
 const require = createRequire(import.meta.url);
 const { checkRunway } = require('../src/flight/effects/runway-checks.js');
 const { newPlace } = require('../src/flight/record.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 const { REFUSALS, isRefusal } = require('../src/flight/refusal.js');
 
 const surface = (kind, args, extra = {}) => ({ source: 'controller', hat: 'LC', sessionHats: ['LC'], subjectId: 'f1', fact: 'surface',

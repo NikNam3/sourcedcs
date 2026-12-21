@@ -690,7 +690,7 @@ the facility copies (list above) first.
    It must be the new image (its `tools/split-board.js` and its shipped facility files). It also carries each old
    runway status (CLOSED, works, inspection) onto its runway place, keeping only the state (who closed it and why, the
    last inspection and the PAR values are not carried); and copies the old audit log (`efsp-mutations.jsonl` and its day segments) unchanged to
-   `flight-archive/efsp-mutations-pre-0177/` (the live log stays: the kept stores append to it). It prints the REQUIRED
+   `flight-archive/efsp-mutations-pre-0177/` (the live log stays where it is; nothing writes it any more). It prints the REQUIRED
    ends, the runway statuses carried and the audit files copied; read that output before step 4.
    It refuses, writing nothing and never touching the old file:
    - when a target exists (`efsp-stores.json`, `flight-world.json`, `flight-archive/efsp-mutations-pre-0177/`) or

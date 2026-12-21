@@ -9,7 +9,9 @@ const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
-const { alertSuppressAck, alertInhibitAck } = require('./efsp/wire/kept-frames');
+const { alertSuppressAck, alertInhibitAck } = require('./efsp/frames');
+const { refused } = require('./wire/refusals');
+const { wireRefusal } = require('./wire/answer');
 const log = require('./log').logger('ws-hub');
 
 // The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1.
@@ -272,7 +274,7 @@ class WsHub {
 
   /**
    * THE way an EFSP frame leaves the hub (ARCH-S #3). Every producer hands over FINISHED frames (the kept wire's,
-   * efsp/wire/kept-frames.js, or the flight wire's change frames); the hub builds none. Each frame goes through
+   * efsp/frames.js, or the flight wire's change frames); the hub builds none. Each frame goes through
    * `_broadcastEfsp` (the flight wire's per-session view), and when anything was sent the post-change hook runs.
    * @param {{broadcasts?: object[]}} out
    */
@@ -287,17 +289,22 @@ class WsHub {
     }
   }
 
+  /** The request/answer wire of a message type, or null. An airspace change sends what it changed to everyone before the ack. */
+  _answerWireFor(type) {
+    if (this._airspaceWire && this._airspaceWire.handles(type)) return { wire: this._airspaceWire, after: () => this.sendAirspace() };
+    const wire = ((this._efsp && this._efsp.answerWires) || []).find(w => w.handles(type));
+    return wire ? { wire } : null;
+  }
+
   /**
-   * A round trip that settles later (wire/skeleton.js's applyAsync, a change the SOT decides): its ack goes to the
-   * sender if the socket is still open, else it is dropped (a replay gets it from the cache); its broadcasts are
-   * delivered either way, through `_deliver` like any round trip's.
+   * A request/answer wire's message (the airspace's, the frequency change's, OPS's filing): its answer comes when the SOT
+   * has answered. `after` runs first (what the change sent to everyone), then the ack goes to the sender if its socket is
+   * still open, else it is dropped (a replay gets it from the wire's replay cache).
    */
-  _settleEfsp(ws, later) {
-    later.then((out) => {
-      if (!out) return;
-      if (out.ack && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(out.ack));
-      this._deliver(out);
-    }).catch((err) => { log.error('EFSP round trip failed', { err }); });
+  async _answer(ws, session, wire, msg, after = () => {}) {
+    const ack = await wire.handle(session, msg);
+    after();
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(ack));
   }
 
   /** Server-originated EFSP frames (the flight wire's sink, the frequencies answer): one or a list. */
@@ -314,12 +321,6 @@ class WsHub {
     if (frame) ws.send(JSON.stringify(frame));
   }
 
-  /** An airspace change (its ack comes after the SOT's answer): first what it changed, to everyone, then the ack to the sender. */
-  async _changeAirspace(ws, session, msg) {
-    const ack = await this._airspaceWire.handle(session, msg);
-    this.sendAirspace();
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(ack));
-  }
 
   // Message shapes below keep the type names, field names and the connect-time
   // send order of _onConnect, so the renderer's message switch in app.js reads
@@ -358,7 +359,8 @@ class WsHub {
   async _setAtisFrequency(ws, session, msg) {
     const outcome = await this._atisFrequencies.set(msg, { sub: session.controllerId, name: session.controllerId });
     if (ws.readyState !== WebSocket.OPEN) return;
-    ws.send(JSON.stringify({ version: VERSION, type: 'apt-atis-frequency-ack', requestId: msg.requestId ?? null, ...outcome }));
+    ws.send(JSON.stringify({ version: VERSION, type: 'apt-atis-frequency-ack', requestId: msg.requestId ?? null, ok: outcome.ok,
+      ...(outcome.ok ? {} : { refusal: wireRefusal(outcome.refusal) }) }));
   }
   _initMsg() {
     return {
@@ -751,19 +753,19 @@ class WsHub {
       return;
     }
 
-    if (this._airspaceWire && this._airspaceWire.handles(msg.type)) {
-      this._changeAirspace(ws, session, msg).catch(err => log.error('airspace change failed', { error: err && err.message }));
+    // The request/answer wires (airspace, frequency change, OPS's filing).
+    const answering = this._answerWireFor(msg.type);
+    if (answering) {
+      this._answer(ws, session, answering.wire, msg, answering.after).catch(err => log.error('a change failed', { type: msg.type, error: err && err.message }));
       return;
     }
 
-    // The kept EFSP messages (sign-on, frequencies): the ack to the sender, the broadcasts
-    // to everyone at once (docs/adr/0004), not on the 500 ms track tick.
+    // Sign-on: the ack to the sender, the broadcasts to everyone at once (docs/adr/0004), not on the 500 ms track tick.
     if (this._efsp) {
       const result = this._efsp.handleMessage(session, msg);
       if (result) {
         if (result.ack) ws.send(JSON.stringify(result.ack));
         this._deliver(result);
-        if (result.later) this._settleEfsp(ws, result.later);
         // Declaring a different signed-on set is what changes a controller's coverage (docs/adr/0042) and its hats: the
         // coverage is the connection's, so it is re-resolved here, and the sender gets its flight world as its hats see it
         // now (the others' follow on the wire's next 1 Hz check, Review Focus 3).
@@ -785,7 +787,7 @@ class WsHub {
     // S4 Task 13: the tower's runway safety inhibits (alerts/inhibit-wire.js, through the monitors' composer).
     if (msg.type === 'efsp-alert-inhibit') {
       const a = this._efspAlerts || {};
-      const result = typeof a.alertInhibit === 'function' ? a.alertInhibit(session, msg) : { ok: false, reason: 'VALIDATION_ERROR', detail: 'this server raises no runway alerts' };
+      const result = typeof a.alertInhibit === 'function' ? a.alertInhibit(session, msg) : refused('VALIDATION_ERROR', 'this server raises no runway alerts');
       ws.send(JSON.stringify(alertInhibitAck(msg, result)));
       if (result.ok) this.broadcastEfspAlerts(this._efspAlerts);
       return;
@@ -832,7 +834,7 @@ class WsHub {
    * flashing at once rather than on the next tick.
    */
   _alertSuppress(session, msg) {
-    const refuse = (reason, detail) => alertSuppressAck(msg, { ok: false, reason, detail });
+    const refuse = (code, detail) => alertSuppressAck(msg, refused(code, detail));
     if (typeof msg.alertId !== 'string' || typeof msg.suppress !== 'boolean' || typeof msg.actingPositionId !== 'string') {
       return refuse('VALIDATION_ERROR', 'an alert suppress names the alert, the acting Position and suppress true or false');
     }

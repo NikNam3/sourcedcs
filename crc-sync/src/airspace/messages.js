@@ -8,7 +8,8 @@
 //   { kind: 'callsign', bookingId, from, to } | { kind: 'entry', airspaceId, from, to } (a row without a booking: a prohibited area's,
 //   H307) | { kind: 'book', airspaceId, block, end }
 
-const VERSION = 1;
+const { VERSION, answerFrame } = require('../wire/answer.js');
+
 const CHANGE = 'airspace-change';
 const ACK = 'airspace-ack';
 const SNAPSHOT = 'airspace-snapshot';
@@ -37,12 +38,7 @@ const isChange = (x) => CHANGES.has(x?.kind) && has(x, { kind: isText, ...CHANGE
 const isWellFormed = (msg) => has(msg, { type: (t) => t === CHANGE, version: (v) => v === VERSION, clientMutationId: isId, change: isChange });
 
 /** @param {{ ok: true } | { ok: false, refusal: object }} outcome changes.js's */
-function ackFrame(clientMutationId, outcome) {
-  const head = { version: VERSION, type: ACK, clientMutationId, ok: outcome.ok };
-  if (outcome.ok) return head;
-  const { refusal: code, ...more } = outcome.refusal;
-  return { ...head, refusal: { code, ...more } };
-}
+const ackFrame = (clientMutationId, outcome) => answerFrame(ACK, clientMutationId, outcome);
 const snapshotFrame = (view) => ({ version: VERSION, type: SNAPSHOT, ...view });
 const deltaFrame = ({ state, rows, words }) => ({ version: VERSION, type: DELTA, state, rows, words });
 

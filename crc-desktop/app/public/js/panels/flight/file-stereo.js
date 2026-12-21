@@ -9,7 +9,7 @@ import { mayFile } from '../efsp/facility-topology.js';
 import { registerEfspMessage } from '../efsp/efsp-message-registry.js';
 import { markEfspChanged } from '../efsp/efsp-change-bus.js';
 import { sendPlanFile, settleEfspAck } from '../efsp/efsp-ws.js';
-import { refusalSentence } from '../efsp/panel/refusal.js';
+import { refusalWords } from './refusal-words.js';
 import { setStereoRoutes, stereoRoutes } from '../efsp/stereo-routes.js';
 import { focusCommandLine } from './command-line-view.js';
 import { element } from './element.js';
@@ -44,7 +44,7 @@ export function openFileStereo(anchor) {
     if (spec.hat === null) { said.textContent = 'which Position?'; return; }
     if (spec.stereo === null) { said.textContent = stereoRoutes().length ? 'which stereo?' : 'no stereo routes'; return; }
     const ack = await sendPlanFile(spec.hat, { ...filing, stereo: spec.stereo });
-    if (!ack.ok) { said.textContent = refusalSentence(ack.refusal.code, ack.refusal.detail); return; }
+    if (!ack.ok) { said.textContent = refusalWords(ack.refusal, { whole: true }); return; }
     closePopup(own);
   }
 

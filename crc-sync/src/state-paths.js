@@ -10,7 +10,7 @@
 // survived the deployment. Seven separate things were affected, not one:
 //
 //   efsp-board.json       the whole Board — Strips, flight data, correlation
-//   efsp-mutations.jsonl  the entire audit trail
+//   efsp-mutations.jsonl  the entire audit trail (no longer written: the flight history is the record now)
 //   squawk-map.json       squadron squawk->callsign edits (since removed, docs/adr/0059)
 //   theater-settings.json transition altitude, heading correction (since removed, docs/adr/0085)
 //   apt-config.json       per-airport ATIS frequency/runway/info/manual weather (since removed, docs/adr/0189)

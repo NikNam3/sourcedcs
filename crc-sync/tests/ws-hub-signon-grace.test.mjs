@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { withPaths, STORES, MUTATION_LOG } from './helpers/with-paths.mjs';
+import { withPaths, STORES } from './helpers/with-paths.mjs';
 
 // A closed session keeps its sign-ons for a grace (config/sign-on-grace.json signOnGraceMs). docs/wip/DESK-SIGNON.md.
-const paths = withPaths('signon-grace-', { ...STORES, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
+const paths = withPaths('signon-grace-', { ...STORES, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const tmpDir = paths.dir;
 const { createEfsp } = await import('../src/efsp/index.js');
 const { loadFacilities } = await import('../src/facility/load.js');

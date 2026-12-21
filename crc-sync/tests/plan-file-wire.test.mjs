@@ -13,7 +13,6 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plan-file-wire-'));
 for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
   CRCSYNC_EFSP_STORES_PATH: 'stores.json',
-  CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
 })) process.env[k] = path.join(tmpDir, v);
 
 const { createEfsp } = await import('../src/efsp/index.js');
@@ -54,16 +53,16 @@ async function fresh(sotOpts, { staffed = { OPS: 'INCIRLIK', CD: 'INCIRLIK' }, w
 }
 
 function file(efsp, member, positionId, fields, clientMutationId = crypto.randomUUID()) {
-  return efsp.handleMessage(member.session, {
+  return efsp.answerWires.find(w => w.handles('efsp-plan-file')).handle(member.session, {
     version: 1, type: 'efsp-plan-file', clientMutationId, actingPositionId: positionId,
     callsign: 'VIPER11', aircraft: 'F16', stereo: 'KEMER1', ...fields,
   });
 }
 
-/** The settled ack (the ack waits for the SOT), or the refusal answered at once. */
-async function ackOf(result) {
-  if (result.ack) return result.ack;
-  return (await result.later).ack;
+/** The ack, once answered, with its refusal's code and detail as `reason` and `detail` for short assertions. */
+async function ackOf(answer) {
+  const ack = await answer;
+  return ack.refusal ? { ...ack, reason: ack.refusal.code, detail: ack.refusal.detail } : ack;
 }
 
 test('OPS files KEMER1: the DD1801 goes to the SOT, filed by the controller, acked with its id', async () => {

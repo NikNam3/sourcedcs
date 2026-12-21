@@ -52,12 +52,12 @@ function mciFloorFt(mci, groundFt) {
  * Whether an MCI with this intruder is shown at this Position: an ATC Position, MCI not inhibited there, and the
  * intruder above its Facility's base altitude. Where terrain is not known (no cache, docs/adr/0133) the ground is sea
  * level (ours); the high-terrain rule applies only where it is known.
- * @param {{facility:object, isAtcPosition:(id:string)=>boolean, terrainStore?:{elevationAt:Function}|null}} deps
+ * @param {{directory:object, isAtcPosition:(id:string)=>boolean, terrainStore?:{elevationAt:Function}|null}} deps
  */
-function mciShownAtFor({ facility, isAtcPosition, terrainStore = null }) {
+function mciShownAtFor({ directory, isAtcPosition, terrainStore = null }) {
   return (intruder, facilityId, positionId) => {
     if (!isAtcPosition(positionId)) return false;
-    const mci = facility.getModeCIntruder(facilityId);
+    const mci = directory.modeCIntruderOf(facilityId);
     if (mci.inhibitedPositions.includes(positionId)) return false;
     if (!intruder || !Number.isFinite(intruder.alt)) return false;
     const altFt = intruder.alt * FT_PER_M;

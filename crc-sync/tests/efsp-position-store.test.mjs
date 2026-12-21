@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { PositionStore } = await import('../src/efsp/position-store.js');
+const { PositionStore } = await import('../src/positions/position-store.js');
 
 const POSITIONS = ['OPS', 'CD', 'GC', 'LC'];
 const CONSOLIDATION = { consolidation: { CD: ['GC', 'LC'], GC: ['LC'] } }; // who is offered whose hat, in order (docs/adr/0110); OPS and LC have nobody
@@ -54,42 +54,6 @@ test('D18: many controllers racing to claim the same Position never resolves to 
   assert.equal(primaryCount, 1);
   // Everyone who isn't Primary is an Observer, not silently dropped.
   assert.equal(all.observers.length, controllerIds.length - 1);
-});
-
-test('a handoff (Primary A -> Primary B for the same Position) is purely an staffing change — PositionStore itself never touches Strip data (it has none to touch)', () => {
-  const store = freshStore();
-  store.setSignedOnPositions('c1', 'Alice', ['GC']);
-  store.setSignedOnPositions('c2', 'Bob', ['GC']);
-  const req = store.requestPrimary('c2', 'GC');
-  assert.equal(req.ok, true);
-  const release = store.releasePrimaryTo('GC', 'c2');
-  assert.equal(release.ok, true);
-  assert.equal(store.primaryOf('GC'), 'c2');
-  assert.deepEqual(store.observersOf('GC').map(o => o.controllerId), ['c1']); // old Primary demoted to Observer, not dropped
-});
-
-test('requestPrimary is refused for a non-Observer (not currently holding that Position at all)', () => {
-  const store = freshStore();
-  store.setSignedOnPositions('c1', 'Alice', ['GC']);
-  const result = store.requestPrimary('c2', 'GC');
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, 'NOT_OBSERVER');
-});
-
-test('requestPrimary is refused for the Position\'s own current Primary', () => {
-  const store = freshStore();
-  store.setSignedOnPositions('c1', 'Alice', ['GC']);
-  const result = store.requestPrimary('c1', 'GC');
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, 'ALREADY_PRIMARY');
-});
-
-test('releasePrimaryTo requires the target to actually be an Observer', () => {
-  const store = freshStore();
-  store.setSignedOnPositions('c1', 'Alice', ['GC']);
-  const result = store.releasePrimaryTo('GC', 'c2');
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, 'NOT_OBSERVER');
 });
 
 // ── Vacate / consolidation chain (defect D19) ────────────────────────────────────

@@ -9,7 +9,7 @@ import { demo } from './helpers/flight-kit-fakes.mjs';
 
 const require = createRequire(import.meta.url);
 const { defineFact } = require('../src/flight/fact-kit.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 
 test('emptyWorld', () => {

@@ -33,11 +33,11 @@ test('an LC turns its arrival alerts off; towerState says so to a session holdin
 
 test('refusals: not an LC, not Primary, a target not in the picture, a bad message', () => {
   const runway = fakeRunway();
-  assert.equal(alertInhibit(session('GND1'), msg({ actingPositionId: 'GND1' }), { runway, roleOf }).reason, 'PERMISSION_DENIED');
-  assert.equal(alertInhibit(session('TWR1', false), msg(), { runway, roleOf }).reason, 'NOT_HOLDING_POSITION');
-  assert.equal(alertInhibit(session('TWR1'), msg({ trackId: '9' }), { runway, roleOf }).reason, 'NOT_FOUND');
-  assert.equal(alertInhibit(session('TWR1'), msg({ what: 'ALL' }), { runway, roleOf }).reason, 'VALIDATION_ERROR');
-  assert.equal(alertInhibit(session('TWR1'), msg(), { runway: null, roleOf }).reason, 'VALIDATION_ERROR');
+  assert.equal(alertInhibit(session('GND1'), msg({ actingPositionId: 'GND1' }), { runway, roleOf }).refusal.refusal, 'PERMISSION_DENIED');
+  assert.equal(alertInhibit(session('TWR1', false), msg(), { runway, roleOf }).refusal.refusal, 'NOT_HOLDING_POSITION');
+  assert.equal(alertInhibit(session('TWR1'), msg({ trackId: '9' }), { runway, roleOf }).refusal.refusal, 'NOT_FOUND');
+  assert.equal(alertInhibit(session('TWR1'), msg({ what: 'ALL' }), { runway, roleOf }).refusal.refusal, 'VALIDATION_ERROR');
+  assert.equal(alertInhibit(session('TWR1'), msg(), { runway: null, roleOf }).refusal.refusal, 'VALIDATION_ERROR');
 });
 
 test('LA: the per-track inhibit, by a Position with track control of it (S4 Task 15)', () => {
@@ -47,6 +47,6 @@ test('LA: the per-track inhibit, by a Position with track control of it (S4 Task
   const la = (over) => msg({ what: 'LA', ...over });
   assert.deepEqual(alertInhibit(session('TWR1'), la(), { runway: null, lowAltitude, roleOf, controlsTrack }), { ok: true });
   assert.deepEqual([...inhibited], ['7']);
-  assert.equal(alertInhibit(session('TWR1'), la({ trackId: '8' }), { runway: null, lowAltitude, roleOf, controlsTrack }).reason, 'PERMISSION_DENIED');
-  assert.equal(alertInhibit(session('TWR1'), la(), { runway: null, lowAltitude: null, roleOf, controlsTrack }).reason, 'VALIDATION_ERROR');
+  assert.equal(alertInhibit(session('TWR1'), la({ trackId: '8' }), { runway: null, lowAltitude, roleOf, controlsTrack }).refusal.refusal, 'PERMISSION_DENIED');
+  assert.equal(alertInhibit(session('TWR1'), la(), { runway: null, lowAltitude: null, roleOf, controlsTrack }).refusal.refusal, 'VALIDATION_ERROR');
 });

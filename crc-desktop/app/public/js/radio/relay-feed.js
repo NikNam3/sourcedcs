@@ -53,7 +53,7 @@ export function onRelayStatusChanged(fn) {
 }
 
 registerEfspMessage('radio-relay-status', (msg) => setStatus(msg));
-registerEfspMessage('radio-link-groups-ack', (msg) => { if (!msg.ok) console.warn('[radio] link groups refused:', msg.reason, msg.detail); });
+registerEfspMessage('radio-link-groups-ack', (msg) => { if (!msg.ok) console.warn('[radio] link groups refused:', msg.refusal && msg.refusal.code, msg.refusal && msg.refusal.detail); });
 
 /** Once, from the radio panel's init. */
 export function initRelayFeed({ setInterval: every = setInterval } = {}) {

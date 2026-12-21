@@ -147,10 +147,9 @@ function createApp(deps = {}) {
     // stereo routes' delta. OPS files a stereo plan through `sot`.
     onFrames: (frames) => hubLink.get().deliverEfsp(frames), sot,
   });
-  const facilityConfig = efsp.facility;
 
   // ── The radar picture (docs/adr/0042) and what a controller is told about a contact (docs/adr/0059) ───────────────
-  const radarPicture = buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilityConfig, ownCoalition, collabStore, srsClient, grpcClient, theaterContext });
+  const radarPicture = buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directory, ownCoalition, collabStore, srsClient, grpcClient, theaterContext });
   const { picture, surveillance } = radarPicture;
 
   // ── Airspace (docs/wip/DES-AIRSPACE.md): definitions and bookings from the SOT, one reader for everyone who asks ──
@@ -216,10 +215,10 @@ function createApp(deps = {}) {
 
   // ── The mission picture ────────────────────────────────────────────────────
   // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater.
-  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore });
+  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, directory, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
-  mountApiRoutes(app, { flightPlans: collections.flightPlans, missionClock, wallClock, grpcClient, theaterContext, terrainStore: radarPicture.terrainStore, serverResources,
+  mountApiRoutes(app, { grpcClient, theaterContext, terrainStore: radarPicture.terrainStore, serverResources,
     runwayHeadingTrue: (end) => directory.endGeometry(end)?.headingTrue ?? null });
 
   // Test-only (Playwright harness); mounts nothing unless CRCSYNC_TEST_RESET=1, see src/test-reset.js.

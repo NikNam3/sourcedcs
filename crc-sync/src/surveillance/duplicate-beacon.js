@@ -6,7 +6,7 @@
 // described track (ws-hub.js _refreshLabels); presentation.js marks `ssr.duplicate` on a track whose code is in it, so
 // only a session that sees the code is told.
 
-const { isSharedCode } = require('../efsp/us-special-codes.js');
+const { isSharedCode } = require('../codes/us-special-codes.js');
 
 /**
  * @param {Iterable<{ transponder: { code: string|null }|null }>} described Surveillance#describe() of each track

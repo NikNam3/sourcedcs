@@ -14,7 +14,7 @@
 // file names none (ADR 0175 §2; AIM 5-1-13: "a minimum of 2 hours after the proposed departure time"; JO 7210.3 ¶8-1-4:
 // the time is a facility setting). Read per call. Rules name roles (ROLES.X), never a Position or Facility id.
 
-const { ROLES } = require('../../efsp/authority/roles.js');
+const { ROLES } = require('../../facility/roles.js');
 const { CATCH_ALL } = require('../../facility/schema-kept.js');
 
 const LEAD_MIN = 45;

@@ -1,6 +1,6 @@
 'use strict';
 
-// Who holds which hat (STATE-MODEL-PLAN-S2 Task 8): the sign-on picture of the position stores (src/efsp/position-store.js,
+// Who holds which hat (STATE-MODEL-PLAN-S2 Task 8): the sign-on picture of the position stores (src/positions/position-store.js,
 // one per Facility, built from the directory's consolidation, P3), read when asked so a sign-on shows at once.
 //   staffed(pos)          someone is Primary there or covers it (consolidatedAt): who can answer there (guide §4.5;
 //                         release-position.js isPresent). A Position no store holds is nobody's.

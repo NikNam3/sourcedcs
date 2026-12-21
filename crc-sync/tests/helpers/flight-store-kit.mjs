@@ -12,7 +12,7 @@ import { fixtureLookups, INCIRLIK_POSITIONS } from './flight-lookups.mjs';
 const require = createRequire(import.meta.url);
 const { createFlightStore } = require('../../src/flight-runtime/store/flight-store.js');
 const { createDirectory } = require('../../src/facility/directory.js');
-const { CodeAllocator } = require('../../src/efsp/code-allocator.js');
+const { CodeAllocator } = require('../../src/codes/code-allocator.js');
 
 const FIXTURES = path.join(import.meta.dirname, '../fixtures/facility-s2');
 export const GRACE_MS = 15000;

@@ -10,13 +10,11 @@ import { withPaths } from './helpers/with-paths.mjs';
 
 const require = createRequire(import.meta.url);
 const { loadFacilities } = require('../src/facility/load.js');
-const { createKeptFacility } = require('../src/efsp/kept-facility.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const FIXTURES = path.join(import.meta.dirname, '../../crc-desktop/e2e/fixtures/facilities');
 const paths = withPaths('e2e-facility-fixtures-');
 const { directory } = loadFacilities({ env: { ...paths.env, CRCSYNC_STATE_DIR: paths.file('state'), CRCSYNC_EFSP_FACILITY_DIR: FIXTURES } });
-const kept = createKeptFacility({ directory });
 
 test('the fixture directory holds facility files only', () => {
   const names = fs.readdirSync(FIXTURES);
@@ -27,7 +25,6 @@ test('the fixture directory holds facility files only', () => {
 test('KONYA starts beside the shipped Facilities, after them', () => {
   const shipped = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
   assert.deepEqual(directory.facilityIds(), [...shipped, 'KONYA']);
-  assert.deepEqual(kept.getFacilityIds(), [...shipped, 'KONYA']);
 });
 
 test('KONYA is its own Facility: its own fields and frequency owner, nothing of Incirlik\'s', () => {

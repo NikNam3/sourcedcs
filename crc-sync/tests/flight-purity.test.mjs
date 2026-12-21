@@ -1,7 +1,7 @@
 // The flight machines are pure (docs/wip/DES-STATE-MODEL.md §2 goal 3, §8; STATE-MODEL-PLAN-S1 global constraints):
 // every .js under crc-sync/src/flight/** is scanned with its comments stripped and fails on
 //   - a require( whose argument is not a string literal, or a relative path leaving src/flight/, other than
-//     src/efsp/authority/roles.js (the role vocabulary) reached at the right depth; a dynamic import( likewise;
+//     src/facility/roles.js (the role vocabulary) reached at the right depth; a dynamic import( likewise;
 //   - Date, Math.random, setTimeout, setInterval, setImmediate, process. or performance. (time is ctx.now, ids come
 //     from ctx.nextId, and nothing schedules or reads the host).
 // A hit reads `<file>: <word>`.
@@ -12,7 +12,8 @@ import path from 'node:path';
 
 const SRC = path.join(import.meta.dirname, '../src');
 const FLIGHT = path.join(SRC, 'flight');
-const ROLES = path.join(SRC, 'efsp/authority/roles.js');
+const ROLES = path.join(SRC, 'facility/roles.js');
+const GEO = path.join(SRC, 'geo.js'); // pure sphere maths, requires nothing
 
 const WORDS = [
   [/\bDate\b/, 'Date'],
@@ -88,7 +89,7 @@ function stripComments(src) {
 function allowedRequire(abs, spec) {
   if (!spec.startsWith('./') && !spec.startsWith('../')) return false;
   const target = path.resolve(path.dirname(abs), spec);
-  return target === ROLES || target.startsWith(FLIGHT + path.sep);
+  return target === ROLES || target === GEO || target.startsWith(FLIGHT + path.sep);
 }
 
 /** Every hit in one file's source, `<rel>: <word>`; `abs` places it (its requires resolve from there). */
@@ -122,9 +123,9 @@ test('the guard sees what it must and nothing in comments or strings that only l
   assert.deepEqual(hits('facts/x.js', "require('../../../config/x.json')"), ["flight/facts/x.js: require('../../../config/x.json')"]);
   assert.deepEqual(hits('facts/x.js', 'require(name)'), ['flight/facts/x.js: require(<expression>)']);
   assert.deepEqual(hits('facts/x.js', 'require(`./${n}.js`)'), ['flight/facts/x.js: require(<expression>)']);
-  assert.deepEqual(hits('x.js', "require('../efsp/authority/roles.js')"), []);
-  assert.deepEqual(hits('facts/x.js', "require('../../efsp/authority/roles.js')"), []);
-  assert.deepEqual(hits('x.js', "require('../../efsp/authority/roles.js')"), ["flight/x.js: require('../../efsp/authority/roles.js')"]);
+  assert.deepEqual(hits('x.js', "require('../facility/roles.js')"), []);
+  assert.deepEqual(hits('facts/x.js', "require('../../facility/roles.js')"), []);
+  assert.deepEqual(hits('x.js', "require('../../facility/roles.js')"), ["flight/x.js: require('../../facility/roles.js')"]);
   assert.deepEqual(hits('facts/x.js', "require('../fact-kit.js'); require('./place/y.js')"), []);
   assert.deepEqual(hits('x.js', 'const t = Date.now();'), ['flight/x.js: Date']);
   assert.deepEqual(hits('x.js', 'new Date(0)'), ['flight/x.js: Date']);

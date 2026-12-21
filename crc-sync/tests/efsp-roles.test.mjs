@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { ROLES, ROLE_NAMES, isRole } = require('../src/efsp/authority/roles.js');
+const { ROLES, ROLE_NAMES, isRole } = require('../src/facility/roles.js');
 
 const EXPECTED = ['OPS', 'CD', 'GC', 'LC', 'LOCAL_ASSIST', 'AP', 'PAR', 'CTR', 'TAC_C2', 'AIC', 'GCI', 'JTAC',
   'CV_MARSHAL', 'CV_PRIFLY', 'CV_APP', 'CV_DEP'];

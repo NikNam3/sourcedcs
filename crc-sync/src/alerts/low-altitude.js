@@ -7,7 +7,7 @@
 // MVA charts and no obstacle file, so all three numbers are SOURCE-DEFINED. Unknown terrain is no floor (never a
 // guess). Pure: `elevationAt(lon, lat)` is the terrain store's.
 
-const { projectPos } = require('../terrain.js');
+const { projectPos } = require('../geo.js');
 
 const M_PER_FT = 0.3048;
 const M_PER_NM = 1852;

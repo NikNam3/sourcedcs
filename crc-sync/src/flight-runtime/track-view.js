@@ -29,7 +29,7 @@
 //   fafNm(end)     the FAF's distance from the threshold of `end`, from the directory (questions.md Q7)
 //   highAltApproach, belowMissedAlt: null (no data yet)
 
-const { instantPhase, footprintElevationM, PHASES } = require('../efsp/airborne.js');
+const { instantPhase, footprintElevationM, PHASES } = require('../surveillance/airborne.js');
 const { MS_PER_KT } = require('../units');
 const { norm, angleDiff } = require('./nav.js');
 const G = require('./track-geometry.js');

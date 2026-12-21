@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { fixtureLookups, INCIRLIK_ROLES } from './flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
-const { ROLES } = require('../../src/efsp/authority/roles.js');
+const { ROLES } = require('../../src/facility/roles.js');
 const { DAY } = require('../../src/flight/scenario/clock.js');
 
 const KEYS = ['filedDeparture', 'towered', 'planTarget', 'staffed', 'inAirspace', 'roles', 'extraRoutes', 'fixes', 'daylight'];

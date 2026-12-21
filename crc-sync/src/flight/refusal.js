@@ -33,8 +33,8 @@ const CODES = [
   'NO_CREATE_GRANT', 'CALLSIGN_IN_USE',
   // permission to enter an airspace (DES-AIRSPACE §3.3; 9-3-1)
   'UNKNOWN_AIRSPACE', 'AIRSPACE_COLD', 'NO_PERMISSION_NEEDED',
-  // beacon codes (ADR 0175 §7: a code another flight holds; questions.md Q35)
-  'CODE_IN_USE',
+  // beacon codes (ADR 0175 §7: a code another flight holds, questions.md Q35; one a controller never assigns, 5-2-3..5-2-6)
+  'CODE_IN_USE', 'CODE_NOT_ASSIGNED',
 ];
 
 /** code -> code, frozen: name a refusal as REFUSALS.X or by its string through refuse(). */

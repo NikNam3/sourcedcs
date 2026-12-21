@@ -13,7 +13,7 @@
 // and the approach's airspace counts as the Center's (inAirspace). Read from the facility files and the SOT's areas, so
 // nothing here names a Position.
 
-const { ROLES } = require('../efsp/authority/roles.js');
+const { ROLES } = require('../facility/roles.js');
 
 /**
  * @param {{ directory, airspaces: { ownersAround(pos): string[] }, staffed: (pos: string) => boolean }} deps

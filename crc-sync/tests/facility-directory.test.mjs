@@ -9,9 +9,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createDirectory } = require('../src/facility/directory.js');
 const { loadFacilities } = require('../src/facility/load.js');
-const { createKeptFacility } = require('../src/efsp/kept-facility.js');
-const { wireTopology } = require('../src/efsp/facility-topology.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { wireTopology } = require('../src/facility/wire-topology.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures/facility-s2');
 const read = (name) => JSON.parse(fs.readFileSync(path.join(FIXTURES, `efsp-facility-${name}.json`), 'utf8'));
@@ -178,7 +177,7 @@ test('Konya: two fields, two towers (the satellite case)', () => {
 test('the snapshot topology says each Position\'s sections, whether it may make a strip and where one starts (H281)', () => {
   const nowhere = path.join(import.meta.dirname, 'no-such-state');
   const { directory } = loadFacilities({ env: { CRCSYNC_STATE_DIR: nowhere, CRCSYNC_EFSP_FACILITY_DIR: nowhere } });
-  const topology = wireTopology(createKeptFacility({ directory }), directory);
+  const topology = wireTopology(directory);
   const at = Object.fromEntries(topology.flatMap(f => f.positions).map(p => [p.positionId, p]));
   assert.deepEqual(at.LC.sections, ['outbound', 'inbound', 'transit']);
   assert.deepEqual(at.PAR.sections, ['inbound']);

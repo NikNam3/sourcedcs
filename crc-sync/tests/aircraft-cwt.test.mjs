@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 /* The CWT table (STATE-MODEL-PLAN-S4-ALERTS Task 18; JO 7360.1K Appendix A). */
 
 const require = createRequire(import.meta.url);
-const { CWT_BY_TYPE, cwtOf } = require('../src/efsp/aircraft-cwt.js');
-const { WAKE_BY_TYPE } = require('../src/efsp/aircraft-data.js');
+const { CWT_BY_TYPE, cwtOf } = require('../src/aircraft/aircraft-cwt.js');
+const { WAKE_BY_TYPE } = require('../src/aircraft/aircraft-data.js');
 
 test('every designator with an ICAO wake category has a CWT, and no other', () => {
   assert.deepEqual(Object.keys(WAKE_BY_TYPE).filter(t => !CWT_BY_TYPE[t]), [], 'add the type to aircraft-cwt.js from JO 7360.1 Appendix A');

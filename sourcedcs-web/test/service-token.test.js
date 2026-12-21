@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const { requireServiceToken } = require('../service-token.js');
 const table = require('./fixtures/service-token-table.json');
 
-/* The same table runs in crc-sync/tests/service-token.test.mjs; infra/tests keeps both copies identical. */
 function run(mw, header) {
   const out = { status: null, nexted: false };
   const res = { status(s) { out.status = s; return this; }, json(b) { out.body = b; return this; } };

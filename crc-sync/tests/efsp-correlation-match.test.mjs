@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
  * not the DCS callsign either (H165).
  */
 
-const matcher = await import('../src/efsp/correlation-match.js');
+const matcher = await import('../src/flight-runtime/world-feed/correlation-match.js');
 const { buildTrackIndices } = matcher;
 const { octalCode } = await import('../src/surveillance/transponder.js');
 // The fixtures' `squawk` stands for the code the transponder is sending.

@@ -16,8 +16,9 @@ import crcLog from '../src/log.js';
 
 const {
   EFFECTIVE_EARTH_RADIUS_M, losSightLineHeightM, losProfileBlocked,
-  TerrainStore, bearingDeg, projectPos, LOS_SAMPLE_COUNT,
+  TerrainStore, LOS_SAMPLE_COUNT,
 } = await import('../src/terrain.js');
+const { bearingDeg, projectPos } = await import('../src/geo.js');
 const {
   planGrid, encodeGrid, decodeGrid, cacheFileName, findCacheFile, shippedTerrainDir, readCacheFile, UNSAMPLED, FORMAT,
 } = await import('../src/terrain-grid.js');

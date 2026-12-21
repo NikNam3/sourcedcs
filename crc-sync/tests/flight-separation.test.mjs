@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { computeSeparation, REGIMES } = require('../src/flight/facts/separation.js');
 const { newFlight } = require('../src/flight/record.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const CONTROL_EMPTY = { holder: null, receiving: null, route: null, trigger: null, restrictions: null, released: false,
   altAtAgree: null, movedVia: null, outside: null };

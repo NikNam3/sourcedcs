@@ -138,7 +138,7 @@ test('the SOT away: a change is refused, the panel says OLD, and a booked time s
   await bookAirspace('MOAE', { fromS: 50, toS: 3600 });
   await expect(row(ops, 'MOAE')).toBeVisible();
   await withSotAway(async () => {
-    await ops.refused('MOAN HOT', 'no airspace data now, not changed');
+    await ops.refused('MOAN HOT', 'no SOT answer, not changed');
     await expect(ops.page.locator('.air-old')).toBeVisible({ timeout: 60000 });
     await expect(row(ops, 'MOAE')).toHaveClass(/is-hot/, { timeout: 60000 });
   });
