@@ -10,6 +10,7 @@ import { applyMapTheme } from './map-style.js';
 import { mountAirspaceMenuButton, refreshAirspaceLayers } from './airspace-layer.js';
 import { mountScopeLists } from './scope-lists/index.js';
 import { addRunwayAlertLayer } from './alerts-layer.js';
+import { addAtpaLayer } from './atpa-layer.js';
 import { maptilerKey, onMaptilerKey, transformMaptilerRequest } from './maptiler-key.js';
 import { createBasemapFallback } from './basemap-fallback.js';
 import { _setMap, _setMapReady, map, mapReady } from './map-handle.js';
@@ -88,6 +89,7 @@ export function initMap(container) {
 
     addOverlayLayers();
     addRunwayAlertLayer();
+    addAtpaLayer();
     addTrackLayers();
     addGestureLayers();
     wireMapInteractions();

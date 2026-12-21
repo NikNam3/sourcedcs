@@ -7,6 +7,7 @@ import { aroundOf, contactFacts } from './panels/flight/contact-facts.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
 import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
+import { atpaBlockSeg } from './atpa-display.js';
 import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
 import { map, mapReady } from './map-handle.js';
 import { settings } from './settings.js';
@@ -277,14 +278,16 @@ export function atcDisplay(id, t, now = Date.now()) {
     if (speedMs > 0) [lat, lon] = projectPos(t.lat, t.lon, heading, speedMs * (sinceReturn / 1000));
   }
 
-  const alerts = alertsForTrack(id).map(a => ({ id: a.id, kind: a.kind, suppressed: isAlertSuppressed(a) }));
+  const forTrack = alertsForTrack(id);
+  const alerts = forTrack.map(a => ({ id: a.id, kind: a.kind, suppressed: isAlertSuppressed(a) }));
   const facts = contactFacts(record);
   const view = atcView(t, rel, { palette, now, alerts, flightMark: facts.flightMark, flashMs: alertFlashMs(), coast });
 
   const speedKt = kinematics(hist).speedKt;
   const rc = receivedKey(t, facts.assignedCode);
   const receivedFlash = rc && !_atcAcked.has(rc) ? palette.own : null;
-  const lines = atcBlockLines(t, view, { speedKt, ...facts, receivedFlash, white: palette.own, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  const atpa = atpaBlockSeg(forTrack.map(a => ({ ...a, suppressed: isAlertSuppressed(a) })), id, palette);
+  const lines = atcBlockLines(t, view, { speedKt, ...facts, receivedFlash, atpa, white: palette.own, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };
 }
 

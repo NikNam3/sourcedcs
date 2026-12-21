@@ -95,6 +95,13 @@
    "atcView",
    "coastingTracks"
   ],
+  "atpa-display.js": [
+   "atpaBlockSeg",
+   "atpaFeatures"
+  ],
+  "atpa-layer.js": [
+   "addAtpaLayer"
+  ],
   "basemap-fallback.js": [
    "BASEMAP_SOURCE",
    "FALLBACK_ATTRIBUTION",
