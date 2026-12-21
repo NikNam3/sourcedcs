@@ -1,5 +1,6 @@
 // The flight-plans domain (DES-SSOT-P04 §5.1): item dd1801, every DD1801 plan, one open plan per callsign. Two
-// senders, per operation (DES-STATE-MODEL §5.9): sourcedcs-web files, amends (DES-V26 §3: same id, filer and filing
+// senders, per operation (DES-STATE-MODEL §5.9): sourcedcs-web files (and crc-sync, for OPS's stereo filing,
+// DES-STEREO §5), amends (DES-V26 §3: same id, filer and filing
 // time kept, amendedAt set) or deletes one plan; crc-sync sends one plan's status (status.ts: status and statusAt
 // set, amendedAt never). Only a submitted plan is amended: once ATC holds it, activated or ended, the website no
 // longer changes it (ATC amends an active plan by clearance, not by a refile; supervisor ruling). A delete is
@@ -42,7 +43,12 @@ export function createFlightPlansDomain({ now }: { now: () => Date }): Domain {
   const dd1801: ItemDef = {
     senders: new Set([WEB, CRC_SYNC]),
     ops: PLAN_OPS,
-    opSenders: { file: new Set([WEB]), amend: new Set([WEB]), delete: new Set([WEB]), status: new Set([CRC_SYNC]) },
+    opSenders: {
+      file: new Set([WEB, CRC_SYNC]),
+      amend: new Set([WEB]),
+      delete: new Set([WEB]),
+      status: new Set([CRC_SYNC]),
+    },
     validate: validateFlightPlanChange,
     async apply(tx, value) {
       const change = value as FlightPlanChange;

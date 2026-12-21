@@ -59,7 +59,7 @@ test('the item has two senders and names each op’s', () => {
   assert.ok(def !== undefined);
   assert.deepEqual([...def.senders].sort(), [CRC, WEB]);
   assert.deepEqual(Object.fromEntries(Object.entries(def.opSenders ?? {}).map(([op, apps]) => [op, [...apps]])), {
-    file: [WEB],
+    file: [WEB, CRC],
     amend: [WEB],
     delete: [WEB],
     status: [CRC],
@@ -90,10 +90,23 @@ test('sourcedcs-web may not send status', () =>
     assert.equal((await onlyPlan(def, db)).status, 'submitted');
   }));
 
-test('crc-sync may not file, amend or delete', () =>
+test('crc-sync files a plan (DES-STEREO §5: OPS files a stereo from CRC), filed by the plan’s own submittedBy', () =>
   withDb(async (db, def) => {
-    for (const op of ['file', 'amend', 'delete']) {
-      const body = op === 'file' ? { op, plan: plan() } : op === 'amend' ? { op, id: 1, plan: plan() } : { op, id: 1 };
+    assert.deepEqual(await send(db, def, CRC, { op: 'file', plan: plan() }), {
+      status: 200,
+      seq: 1,
+      result: { id: 1 },
+    });
+    const stored = await onlyPlan(def, db);
+    assert.equal(stored.status, 'submitted');
+    assert.deepEqual(stored.submittedBy, BY);
+  }));
+
+test('crc-sync may not amend or delete', () =>
+  withDb(async (db, def) => {
+    await send(db, def, WEB, { op: 'file', plan: plan() });
+    for (const op of ['amend', 'delete']) {
+      const body = op === 'amend' ? { op, id: 1, plan: plan() } : { op, id: 1 };
       assert.deepEqual(await send(db, def, CRC, body), {
         status: 403,
         error: `app crc-sync may not send ${op} to flight-plans.dd1801`,

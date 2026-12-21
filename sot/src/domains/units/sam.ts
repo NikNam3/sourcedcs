@@ -5,7 +5,8 @@
 
 import type { Db } from '../../db/db.ts';
 import { DomainRefusal } from '../../domain-refusal.ts';
-import { type Checked, fail, isInteger, isText, type KindEntry, unknownKey } from './validate.ts';
+import { type Checked, fail, isInteger, isText, unknownKey } from '../checks.ts';
+import type { KindEntry } from './validate.ts';
 
 export type Sam = {
   kind: 'SAM';
