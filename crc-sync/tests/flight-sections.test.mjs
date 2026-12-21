@@ -127,8 +127,30 @@ test('sortKey: phase rank, then the id number zero-padded (Q28): f2 before f10',
   assert.deepStrictEqual(keys, ['05:000000010', '05:000000002']);
   assert.deepStrictEqual([...keys].sort(), ['05:000000002', '05:000000010']);
   // a state the outbound order does not name ranks after the named ones (Ruling (lane B))
-  // (an arrival for LTAG lined up at another field: LUAW, rank 6 + its index 3 in the surface states)
-  const away = deepFreeze(engineWorld({ f1: { surface: ['LUAW', S({ runwayEnd: 'LTAN/05' })], clearance: cleared({ destination: 'LTAG' }),
-    control: ['HELD', { holder: 'AP' }] } }));
+  // (an arrival for LTAG lined up at another field: LUAW, rank 6 + its index 3 in the surface states; nobody holds it,
+  // as AP holding it would make it AP's departure, ADR 0191 §3)
+  const away = deepFreeze(engineWorld({ f1: { surface: ['LUAW', S({ runwayEnd: 'LTAN/05' })], clearance: cleared({ destination: 'LTAG' }) } }));
   assert.deepStrictEqual(sectionOf(away, 'f1', 'AP', engineCtx(), SECTIONS.AP), sec('inbound', '09:000000001'));
+});
+
+// A pickup (V26-PLAN-PICKUPS §4.2, ADR 0191 §3): step 2b, on the ground, not arriving, worked by the Position (it holds
+// control, or is the plan target while control is NONE): outbound, at a Center and at AP alike.
+test('a pickup on the ground is outbound where it is worked; airborne at the Center it is transit; a landed arrival is not outbound', () => {
+  const CTR_LIST = ['inbound', 'outbound', 'transit'];
+  const centerWorksNoField = { ...CTR_ROLES, fieldsOf: (id) => (id === 'CTR' ? [] : ['LTAG']) };
+  const pickup = { filedPlan: () => ({ departure: 'LTXS', destination: 'LTAG', route: null }), ...centerWorksNoField };
+  const at = (setup, pos, list, over = pickup) => sectionOf(deepFreeze(engineWorld(setup)), 'f1', pos, engineCtx(over), list);
+  assert.deepStrictEqual(at({ f1: { control: ['HELD', { holder: 'CTR' }] } }, 'CTR', CTR_LIST), sec('outbound', '00:000000001'),
+    'FILED, PARKED, HELD by the Center');
+  assert.deepStrictEqual(at({ f1: { clearance: cleared({ destination: 'LTAG', release: 'HOLD_FOR_RELEASE' }), control: ['HELD', { holder: 'AP' }] } },
+    'AP', SECTIONS.AP), sec('outbound', '00:000000001'), 'at AP, bound for its own field: still outbound on the ground');
+  assert.deepStrictEqual(at({ f1: {} }, 'AP', SECTIONS.AP, { ...pickup, planTarget: () => 'AP' }), sec('outbound', '00:000000001'),
+    'the plan target while control is NONE');
+  assert.deepStrictEqual(at({ f1: { surface: ['AIRBORNE', S()], control: ['HELD', { holder: 'CTR' }] } }, 'CTR', CTR_LIST),
+    sec('transit', '00:000000001'), 'B7: airborne the Center keeps it in transit');
+  assert.deepStrictEqual(at({ f1: { surface: ['LANDED', S({ afterLanding: true })], control: ['HELD', { holder: 'CTR' }] } }, 'CTR', CTR_LIST,
+    centerWorksNoField), sec('transit', '00:000000001'), 'a landed arrival at an untowered field is not outbound');
+  assert.deepStrictEqual(at({ f1: { control: ['HELD', { holder: 'CTR' }] } }, 'NIC', CTR_LIST,
+    { ...pickup, roles: { ...CTR_ROLES.roles, NIC: 'CTR' }, fieldsOf: () => [], planTarget: () => 'NIC' }),
+    sec('transit', '00:000000001'), 'held by another Position, the plan target does not count');
 });
