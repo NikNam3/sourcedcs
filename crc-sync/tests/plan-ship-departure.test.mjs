@@ -1,4 +1,4 @@
-// A plan from a ship (V26-PLAN-PICKUPS §11 Q5, ADR 0191 §6): field 13 ZZZZ and field 18 DEP/ naming a ship (an aviation
+// A plan from a ship (V26-PLAN-PICKUPS §11 Q5, ADR 0191 §8): field 13 ZZZZ and field 18 DEP/ naming a ship (an aviation
 // ship's hull number, a naval type crc-sync knows, or a ship unit of the running mission). Such a plan posts nowhere in
 // v2.6.0; anything else (ZZZZ with no DEP/, an unknown DEP/, a typo) is not a ship and goes to the catch-all.
 import test from 'node:test';

@@ -22,7 +22,7 @@ const { ROLES } = require('../efsp/authority/roles.js');
 function createApproachCover({ directory, airspaces, staffed }) {
   if (!directory || !airspaces || typeof staffed !== 'function') throw new Error('createApproachCover: needs directory, airspaces, staffed');
 
-  /** The Centers that take `pos`'s airspace while it is empty, held or not: [] unless it is an approach (ADR 0191 §4.7). */
+  /** The Centers that take `pos`'s airspace while it is empty, held or not: [] unless it is an approach (ADR 0191 §2, §5). */
   function centersOf(pos) {
     if (directory.roleOf(pos) !== ROLES.AP) return [];
     const home = directory.facilityOf(pos);

@@ -6,7 +6,7 @@
 //                     event re-reads the plans: an `active` plan is never posted again), `flightRules` I or Y (Z departs
 //                     VFR and never posts, H193, Q38; V never), not linked yet (store.planLinks: a plan posted, adopted or
 //                     consumed in this session never posts again, but after a re-route's drop, ADR 0175 §9), not a
-//                     ship's (answered `ship`, which the caller logs once: FACSFAC's, deferred, ADR 0191 §6), routed
+//                     ship's (answered `ship`, which the caller logs once: FACSFAC's, deferred, ADR 0191 §8), routed
 //                     (routing.js: an own field or a pickup, ADR 0191 §1-2; not yet while the field's owner is unknown),
 //                     its real P-time datable
 //                     (plan-time.js) and the wall clock inside the window: `leadMin` before it until `purgeMin` after it

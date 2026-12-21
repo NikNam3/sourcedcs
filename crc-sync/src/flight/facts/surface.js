@@ -15,11 +15,12 @@
 //               (STATE-MODEL-PLAN-S2 Task 5, questions.md Q26: the departure field after takeoff)
 // The from-states are the controller's (the brief's table, plus Q15's airborne from CLEARED_TO_LAND and taxi from
 // LUAW). A world event follows the world (Q14): `airborne`, `holdShort` and `park` from any ground state and `landed`
-// from AIRBORNE too; the "departed without clearance" alert is stage 4's. At a field without an operating tower (or none
-// known, Q13) a controller's `airborne` comes from any ground state too: the pilot's "airborne" call, entered by the
-// clearance issuer (ADR 0191 §6; JO 7110.65 2-3 strip fields 14, 18: the actual departure time; 4-3-10). Only the world's `landed` names `runwayEnd`
+// from AIRBORNE too; the "departed without clearance" alert is stage 4's. Only the world's `landed` names `runwayEnd`
 // and `landingType` (the track stopped there, Q36); a controller's LND takes them from the landing clearance. `field` is the Position-resolving argument
 // the grammar adds to a kind without a runway token (Q13); the transition only checks it is a name.
+// At a field without an operating tower (or none known, Q13) a controller's `airborne` comes from any ground state too:
+// the pilot's "airborne" call, entered by the clearance issuer (ADR 0191 §6; JO 7110.65 2-3 strip fields 14, 18: the
+// actual departure time; 4-3-10).
 // A flight on the ground at a known field takes no entry naming another field (surface-field.js; STATE-MODEL-PLAN-S2
 // S11, questions.md Q4 rule 2): BAD_ARGS, from any source but the world (the world follows the world, Q14). land and
 // continue may name another field's runway (a divert, S11).

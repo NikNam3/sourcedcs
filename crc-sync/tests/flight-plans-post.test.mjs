@@ -238,7 +238,7 @@ test('routing: the one CD working the field, OPS beside it or not; the catch-all
   assert.deepStrictEqual(noOps.routeField('LTAG'), { facilityId: 'INCIRLIK', positionId: 'CD', pickup: false, leadMin: 45, purgeMin: 90 });
 });
 
-// --- pickups (V26-PLAN-PICKUPS §4.1, §11 Q1, Q5; ADR 0191 §1, §6) ---------------------------------------------------
+// --- pickups (V26-PLAN-PICKUPS §4.1, §11 Q1, Q5; ADR 0191 §1, §8) ---------------------------------------------------
 
 const config = (name) => JSON.parse(fs.readFileSync(new URL(`./fixtures/facility-s2/efsp-facility-${name}.json`, import.meta.url), 'utf8'));
 const shipped = (name) => JSON.parse(fs.readFileSync(new URL(`../config/efsp-facility-${name}.json`, import.meta.url), 'utf8'));

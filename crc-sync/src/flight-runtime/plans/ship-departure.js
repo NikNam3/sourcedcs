@@ -1,6 +1,6 @@
 'use strict';
 
-// A plan that departs from a ship (V26-PLAN-PICKUPS §11 Q5, ADR 0191 §6): FACSFAC's work, deferred to the carrier
+// A plan that departs from a ship (V26-PLAN-PICKUPS §11 Q5, ADR 0191 §8): FACSFAC's work, deferred to the carrier
 // machine (H204), so in v2.6.0 it posts nowhere and is never the catch-all's. How a ship departure reads in a DD1801:
 // field 13 holds an aerodrome location indicator, four letters at most (the website's form and the SOT both cut it to
 // 4), and a ship has none, so the pilot files `ZZZZ` and names the ship in field 18 `DEP/` (ICAO Doc 4444 App 2, items

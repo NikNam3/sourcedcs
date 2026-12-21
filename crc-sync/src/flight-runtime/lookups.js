@@ -146,7 +146,7 @@ function createLookups(deps) {
       isSharedCode,
     };
   };
-  // The cover outside a world (ADR 0191 §2, §4.7): the plan link posts an empty approach's pickup HELD by its Center
+  // The cover outside a world (ADR 0191 §2, §5): the plan link posts an empty approach's pickup HELD by its Center
   lookupsFor.cover = { coverOf: cover.coverOf, centersOf: cover.centersOf };
   return lookupsFor;
 }
