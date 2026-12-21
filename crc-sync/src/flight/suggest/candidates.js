@@ -96,9 +96,11 @@ function routeWord(flight, options, fix) {
   return open(pick[0], fix && `${pick[0]}${fix}`, pick[1]);
 }
 
+/** On the ground the clearance, and with its release where the release is the clearance's (ADR 0191 §4; dry-run keeps them there). */
 function clearanceWords(flight, f, options) {
   const t = soon(f.now);
-  return [...(f.ground ? closed('C') : []), routeWord(flight, options, f.fixes[0]),
+  return [...(f.ground ? [...closed('C', 'C REL'), open('C REL VOID ', `C REL VOID ${t}`), open('C HFR ', 'C HFR 5M')] : []),
+    routeWord(flight, options, f.fixes[0]),
     ...(f.ground ? [...closed('REL'), open('REL @', `REL @${t}`), open('VOID ', `VOID ${t}`), open('HFR ', 'HFR 5M')] : [])];
 }
 

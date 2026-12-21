@@ -788,8 +788,11 @@ Facility's own towered field becomes, inside its window (45 min before the propo
 `planPurgeMin` past it), a flight HELD by the field's CD, with a minted beacon code. The plan's status
 goes back to the SOT (`active`, `closed`, `cancelled`, `purged`) from the outbox in `state/flight-world.json` (ADR 0169,
 amendment 2026-12-08). Every field a Facility receives plans for (its `planFields`, else every towered field) needs
-exactly one file naming `"*"` (shipped: the Center), checked at start-up. Plans from any other field are routed but
-post nothing until pickups (DES-V26 §4) are built. The OPS card queue (`filed-plans` view, `ops-filed` Bay) went with
+exactly one file naming `"*"` (shipped: the Center), checked at start-up. Plans from any other field are pickups
+(ADR 0191): HELD by the receiving file's one AP, else its one CTR; a field no file names goes to the owner of the
+airspace over it (from the loaded mission and the areas, so nothing posts before both are known), else the `"*"` file;
+a ship's plan (`ZZZZ`, `DEP/` a ship) posts nowhere and is logged once. A `state/` facility file that receives a field
+it does not tower, or `"*"`, without exactly one AP (or, with none, exactly one CTR) stops start-up. The OPS card queue (`filed-plans` view, `ops-filed` Bay) went with
 the old format: a copy that still has a Bay is an old-format file and stops start-up. After a restart nothing posts or
 purges until the SOT answers.
 

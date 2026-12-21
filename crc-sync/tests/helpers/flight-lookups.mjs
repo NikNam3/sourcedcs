@@ -81,6 +81,7 @@ export function fixtureLookups(over = {}) {
     releaseOwner: (end) => (isEnd(end) ? 'AP' : null),
     planTarget: () => null,
     filedPlan: () => null,                                 // no filed plan (the late-bound plan reader)
+    adoptablePlan: () => null,                             // no plan to adopt (the late-bound adoption reader, ADR 0191 §7)
     luawRules: () => ({ nightIntersections: [], notVisible: [], departurePointVisible: true }),
     daylight: () => 'DAY',
     track: () => null,

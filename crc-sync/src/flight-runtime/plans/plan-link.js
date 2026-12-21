@@ -15,33 +15,39 @@
 //                     eobtMission }` (the real P-time and the same instant on the mission clock, plan-time.js, ADR 0079),
 //                     or null
 //   planNoteOf(flightId)  'CHANGED' | 'CANCELLED' | null (notes.js, Q39: derived, never stored)
+//   adoptablePlanOf(flightId, hat, world?)  the planRef a flight with no plan adopts on hat's IFR clearance or `IFR`
+//                     (adopt.js adoptableFor; Lookups.adoptablePlan, effect rows 11, 36; ADR 0191 §7), else null
 // The store's onChange drives the rest: the statuses the store queued with the item (an item moving a planRef'd plan
 // fact to ACTIVE, CLOSED, CANCELLED or PURGED, store/status-moves.js) are sent to the SOT; a record made with a planRef is linked (`consumed` when a controller made it: adopted, H193);
 // a hand-made flight that adopted nothing consumes its plan (I6); a REROUTED end marks the link `rerouted` (ADR 0175 §9);
-// an undone create unlinks; a controller item on a linked flight acknowledges its note (I2). Every write goes through
+// an undone create unlinks; a plan fact change that sets a planRef links it, one that takes it away unlinks (VFR to IFR
+// and its undo, ADR 0191 §7); a controller item on a linked flight acknowledges its note (I2). Every write goes through
 // `store.apply` as a world input or through `store.planLinks`; nothing here waits for the SOT.
 
 const { createFiledCache } = require('./filed-cache.js');
 const { createStatusOutbox } = require('./status-outbox.js');
 const { postDecision, post } = require('./post.js');
-const { adoptCreate, consumption } = require('./adopt.js');
+const { adoptCreate, adoptableFor, consumption } = require('./adopt.js');
 const { purgeDue } = require('./purge.js');
 const { linkedAction } = require('./linked.js');
 const { GONE, versionOf, sameVersion, noteOf, noteOnAnswer, noteOnEntry } = require('./notes.js');
-const { flightPlanId } = require('./plan-ref.js');
+const { flightPlanId, planIdOf } = require('./plan-ref.js');
 const { realDepartureMs, toMissionMs } = require('./plan-time.js');
 
 const DEPS = ['store', 'routing', 'codes', 'clock', 'wallClock', 'log'];
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
 const unlinked = (flightId) => ({ flightId, noted: null, acked: null, rerouted: false, consumed: false });
 
+const NO_COVER = Object.freeze({ coverOf: () => [], centersOf: () => [] });
+
 /**
  * @param {{ store, routing, sot: { send }|null, codes: CodeAllocator, clock: { now() }, wallClock: { now() },
- *           log: { warn } }} deps `routing` plans/routing.js's; `sot` null: nothing is sent
+ *           log: { warn }, cover?: { coverOf, centersOf } }} deps `routing` plans/routing.js's; `sot` null: nothing is
+ *           sent; `cover` approach-cover.js's (lookups.js `lookupsFor.cover`; none: no approach is covered)
  */
 function createPlanLink(deps) {
   for (const k of DEPS) if (!deps[k]) throw new Error(`createPlanLink: ${k} is required`);
-  const { store, routing, sot = null, codes, clock, wallClock, log } = deps;
+  const { store, routing, sot = null, codes, clock, wallClock, log, cover = NO_COVER } = deps;
   const links = store.planLinks;
   const cache = createFiledCache();
   const outbox = createStatusOutbox({ store, sot, wallClock, log });
@@ -74,8 +80,18 @@ function createPlanLink(deps) {
     const planId = flightPlanId(to);
     if (planId !== null) return links.set(planId, { ...unlinked(to.id), consumed: item.source === 'controller' });
     if (item.source !== 'controller') return;
-    const consumed = consumption(to, item.hat, { cache, routing, links });
+    const consumed = consumption(to, item.hat, { cache, routing, links, cover });
     if (consumed !== null) links.set(consumed, { ...unlinked(to.id), consumed: true });
+  }
+
+  /** A plan fact change that moves its planRef (row 11 or 36 adopting, or its undo): the link follows (ADR 0191 §7). */
+  function onPlanFact(change) {
+    const before = planIdOf(change.from?.values?.planRef ?? null);
+    const after = planIdOf(change.to?.values?.planRef ?? null);
+    const flightId = change.ref.subjectId;
+    if (before === after) return;
+    if (before !== null && links.get(before)?.flightId === flightId) links.remove(before);
+    if (after !== null && links.get(after)?.flightId !== flightId) links.set(after, { ...unlinked(flightId), consumed: true });
   }
 
   function onRerouted(change) {
@@ -95,6 +111,7 @@ function createPlanLink(deps) {
     for (const change of item.changes) {
       if (change.ref.type === 'record') onRecord(change, item);
       else if (change.ref.type === 'life') onRerouted(change);
+      else if (change.ref.type === 'fact' && change.ref.fact === 'plan') onPlanFact(change);
     }
     if (item.source !== 'controller') return;
     for (const flight of flightsOf(item)) {
@@ -120,7 +137,7 @@ function createPlanLink(deps) {
   }
 
   function postIt(decision) {
-    const out = post(decision, { store, codes, wallClock });
+    const out = post(decision, { store, codes, wallClock, cover });
     if (out.refusal) warnOnce(`post ${decision.planId}`, 'filed plan not posted', { planId: decision.planId, ...out.refusal });
   }
 
@@ -138,7 +155,7 @@ function createPlanLink(deps) {
   function follow() {
     for (const { flight, l } of linkedLive(store.world())) {
       const entry = cache.get(l.planId);
-      const act = linkedAction({ flight, entry, touched: controllerItems(flight.id).length > 0, routing });
+      const act = linkedAction({ flight, entry, touched: controllerItems(flight.id).length > 0, routing, cover });
       if (act === null) continue;
       if (act.kind === 'end') end(flight, act.reason);
       else if (act.kind === 'repost') repost(flight, l, entry);
@@ -153,6 +170,7 @@ function createPlanLink(deps) {
       const decision = postDecision(plan, { links, routing, world: store.world(), wallNow });
       if (decision === null) continue;
       if (decision.kind === 'passed') warnOnce(`passed ${decision.planId}`, 'filed plan past its time: not posted', { planId: decision.planId });
+      else if (decision.kind === 'ship') warnOnce(`ship ${decision.planId}`, 'filed plan from a ship: not posted (FACSFAC, deferred)', { planId: decision.planId });
       else postIt(decision);
     }
   }
@@ -190,7 +208,7 @@ function createPlanLink(deps) {
   function planTargetOf(flightId, world) {
     const flight = flightOf(flightId, world);
     const plan = flight && flight.facts.plan.state === 'FILED' ? planOf(flightId, world) : null;
-    return plan ? routing.routeField(plan.depAerodrome)?.positionId ?? null : null;
+    return plan ? routing.routePlan(plan)?.positionId ?? null : null;
   }
 
   function filedPlanOf(flightId, world) {
@@ -212,10 +230,12 @@ function createPlanLink(deps) {
     return l ? noteOf(l.link) : null;
   }
 
-  const adopt = (made) => adoptCreate(made, { cache, routing, links, wallNow: wallClock.now() });
+  const adopt = (made) => adoptCreate(made, { cache, routing, links, cover, wallNow: wallClock.now() });
+  const adoptablePlanOf = (flightId, hat, world) => adoptableFor(flightOf(flightId, world), hat,
+    { cache, routing, links, cover, wallNow: wallClock.now() });
 
   outbox.kick();   // entries a restart kept (Review Focus 4)
-  return { onPlans, tick, adopt, planTargetOf, filedPlanOf, filedOf, planNoteOf };
+  return { onPlans, tick, adopt, adoptablePlanOf, planTargetOf, filedPlanOf, filedOf, planNoteOf };
 }
 
 module.exports = { createPlanLink };

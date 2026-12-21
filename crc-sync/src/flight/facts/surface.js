@@ -18,6 +18,9 @@
 // from AIRBORNE too; the "departed without clearance" alert is stage 4's. Only the world's `landed` names `runwayEnd`
 // and `landingType` (the track stopped there, Q36); a controller's LND takes them from the landing clearance. `field` is the Position-resolving argument
 // the grammar adds to a kind without a runway token (Q13); the transition only checks it is a name.
+// At a field without an operating tower (or none known, Q13) a controller's `airborne` comes from any ground state too:
+// the pilot's "airborne" call, entered by the clearance issuer (ADR 0191 §6; JO 7110.65 2-3 strip fields 14, 18: the
+// actual departure time; 4-3-10).
 // A flight on the ground at a known field takes no entry naming another field (surface-field.js; STATE-MODEL-PLAN-S2
 // S11, questions.md Q4 rule 2): BAD_ARGS, from any source but the world (the world follows the world, Q14). land and
 // continue may name another field's runway (a divert, S11).
@@ -25,10 +28,11 @@
 const { defineFact, checkArgs, knownEnd } = require('../fact-kit.js');
 const { refuse } = require('../refusal.js');
 const { LANDING_TYPES, GROUND, base, check } = require('./surface-values.js');
-const { groundField, otherFieldProblem } = require('./surface-field.js');
+const { groundField, otherFieldProblem, filedDeparture } = require('./surface-field.js');
 const mao = { by: 'movementAreaOwner' };
 const ro = { by: 'runwayOwner' };
 const world = { by: 'world' };
+const untowered = { by: 'clearanceIssuer', untowered: true };
 
 const bad = (detail) => refuse('BAD_ARGS', { detail });
 
@@ -94,8 +98,15 @@ function takeoff(fact, { runwayEnd }, ctx) {
   return { state: 'CLEARED_FOR_TAKEOFF', values: base({ runwayEnd, intersection: keep, before: fact.state === 'LUAW' ? 'LUAW' : 'HOLDING_SHORT' }) };
 }
 
+/** A controller's from-states for `airborne` at a towered field; at one without (or unknown, Q13) any ground state. */
+const AIRBORNE_FROM = ['CLEARED_FOR_TAKEOFF', 'LANDED', 'CLEARED_TO_LAND'];
+
 function airborne(fact, args, ctx) {
   const v = fact.values;
+  if (ctx.source !== 'world' && !AIRBORNE_FROM.includes(fact.state)) {
+    const field = groundField(fact, ctx.subjectId, ctx.lookups) ?? filedDeparture(ctx.subjectId, ctx.lookups) ?? args.field;
+    if (typeof field === 'string' && ctx.lookups.towered(field) === true) return refuse('BAD_TRANSITION', { detail: `from ${fact.state}` });
+  }
   if (ctx.source !== 'world' && fact.state === 'LANDED' && v.landingType === 'FULL_STOP') {
     return refuse('BAD_TRANSITION', { detail: 'landed for a full stop' });
   }
@@ -138,7 +149,7 @@ const transitions = {
   takeoff: kind({ required: ['runwayEnd'] }, ['TAXIING', 'HOLDING_SHORT', 'LUAW'], null, takeoff),
   cancelTakeoff: kind(FIELD_ONLY, ['CLEARED_FOR_TAKEOFF'], null,
     (fact) => ({ state: fact.values.before, values: base({ runwayEnd: fact.values.runwayEnd, intersection: fact.values.intersection }) })),
-  airborne: kind(FIELD_ONLY, ['CLEARED_FOR_TAKEOFF', 'LANDED', 'CLEARED_TO_LAND'], [...GROUND, 'CLEARED_TO_LAND'], airborne),
+  airborne: kind(FIELD_ONLY, [...GROUND, 'CLEARED_TO_LAND'], null, airborne),
   land: kind({ required: ['runwayEnd', 'landingType'], optional: ['restrictedLowApproach'] }, ['AIRBORNE', 'CLEARED_TO_LAND'], null, land),
   continue: kind({ required: ['runwayEnd'] }, ['AIRBORNE'], null,
     (fact, { runwayEnd }) => ({ state: 'AIRBORNE', values: base({ runwayEnd, continue: true, departedFrom: fact.values.departedFrom }) })),
@@ -156,7 +167,7 @@ module.exports = defineFact({
   },
   transitions,
   writers: {
-    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world], land: ro,
+    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world, untowered], land: ro,
     continue: ro, landed: [ro, world], park: [mao, world],
   },
   cites: {
@@ -165,7 +176,7 @@ module.exports = defineFact({
     luaw: '3-9-4',
     takeoff: '3-9-10, 3-9-11',
     cancelTakeoff: '3-9-11',
-    airborne: 'DES §5.2 surface; 3-8-2 (touch-and-go); P/CG GO AROUND, 3-8-1 (go-around)',
+    airborne: 'DES §5.2 surface; 3-8-2 (touch-and-go); P/CG GO AROUND, 3-8-1 (go-around); untowered: 2-3 fields 14, 18, 4-3-10 (ADR 0191)',
     land: '3-10-5, 3-8-1, TBL 2-3-11 L; 3-10-10 (altitude-restricted low approach)',
     continue: '3-10-5, 3-9-4 (no safety logic)',
     landed: '3-10-5, 3-8-2; the world names the end and the type: 3-10-5, 5-1-9 b (questions.md Q36)',

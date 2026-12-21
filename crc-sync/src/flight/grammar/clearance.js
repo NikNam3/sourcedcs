@@ -1,13 +1,14 @@
 'use strict';
 
 // The clearance fact's typed tokens (STATE-MODEL-PLAN-S1 Task 5; questions.md Q12 c):
-//   C [REL [@hhmm]|HFR] [VOID hhmm]                cleared as filed (TBL 2-3-11), the untowered release with it (4-3-4)
-//   C VIA <route…> [REL [@hhmm]|HFR] [VOID hhmm]   cleared via a route (local); DCT and the route's own aerodromes are
+//   C [REL [@hhmm] [VOID hhmm]|HFR <n>M]           cleared as filed (TBL 2-3-11), the untowered release with it (4-3-4
+//                                                  a, c, f), or the hold with its expected delay (4-3-4 b 2; ADR 0191 §4)
+//   C VIA <route…> [REL …|HFR <n>M]                cleared via a route (local); DCT and the route's own aerodromes are
 //                                                  left out (route-words.js)
 //   C <ICAO> / C <FIX>                             clearance limit: an airport (also the destination) or a fix (TBL
 //                                                  2-3-11 A, F); a name the map knows as a fix is the fix. On a flight
 //                                                  with no clearance yet it is the clearance itself, as filed to that limit
-//   C <LIMIT> [VIA <route…>] [REL …|HFR] [VOID hhmm]  cleared to a limit, via a route or as filed (4-2-1 a, b: "cleared
+//   C <LIMIT> [VIA <route…>] [REL …|HFR <n>M]      cleared to a limit, via a route or as filed (4-2-1 a, b: "cleared
 //                                                  to (limit) via (route)"), in one entry
 //   REL [@hhmm] [VOID hhmm]                        the release owner's release, earliest time, void time (4-3-4 a, c, f)
 //   VOID hhmm                                      a release with a void time (local)
@@ -36,14 +37,19 @@ function voidOf(hhmm, releaseAt, ctx) {
   return ms === null ? bad(`not a time: ${hhmm}`) : ms;
 }
 
+const DELAY = /^(\d{1,3})M$/;
+
 /**
- * The release words `words` consists of, in their order: `REL`, `REL @hhmm` or `HFR`, then `VOID hhmm`.
- * @returns {{ release?: 'REL'|'HFR', at?: number, voidAt?: number } | { refusal }} BAD_ARGS for any other word
+ * The release words `words` consists of, in their order: `REL`, `REL @hhmm` or `HFR`, then `VOID hhmm`; in a clearance
+ * (`withDelay`) `HFR <n>M` too, the expected delay (4-3-4 b 2). The fact judges what goes with what.
+ * @returns {{ release?: 'REL'|'HFR', at?: number, voidAt?: number, expectedDelay?: number } | { refusal }} BAD_ARGS for
+ *   any other word
  */
-function releaseWords(words, ctx) {
+function releaseWords(words, ctx, withDelay = false) {
   const out = {};
   let i = 0;
   if (words[i] === 'REL' || words[i] === 'HFR') out.release = words[i++];
+  if (withDelay && out.release === 'HFR' && DELAY.test(words[i] ?? '')) out.expectedDelay = Number(DELAY.exec(words[i++])[1]);
   if (out.release === 'REL' && words[i]?.startsWith('@')) {
     const t = timeOf(words[i++].slice(1), ctx);
     if (isRefusal(t)) return t;
@@ -75,7 +81,7 @@ function cleared(words, ctx) {
   const tail = words.findIndex((w, i) => i >= start && RELEASE_HEADS.includes(w));
   const end = tail < 0 ? words.length : tail;
   if (!via && end > start) return noMoreThan(words, start);
-  const release = releaseWords(words.slice(end), ctx);
+  const release = releaseWords(words.slice(end), ctx, true);
   if (isRefusal(release)) return release;
   const { at, ...rest } = release;
   const args = { ...(to ? to.args : {}), ...rest, ...(at === undefined ? {} : { releaseAt: at }) };
@@ -98,7 +104,7 @@ function released(words, ctx) {
 }
 
 function held(words) {
-  const m = /^(\d{1,3})M$/.exec(words[1] ?? '');
+  const m = DELAY.exec(words[1] ?? '');
   return noMoreThan(words, 2) ?? (m ? { kind: 'holdRelease', args: { expectedDelay: Number(m[1]) } } : bad('HFR needs the expected delay, as 10M'));
 }
 

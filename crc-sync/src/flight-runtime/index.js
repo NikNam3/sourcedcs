@@ -6,7 +6,8 @@
 //   lookups     every question the machines ask of the world outside it (lookups.js, Task 8)
 //   store       the flight world, its history and its file (store/flight-store.js, Task 9)
 //   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
-//   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11)
+//   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11), routed
+//               by plans/routing.js with the airspace owner over a field and the ship test (ADR 0191)
 //   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
 //   tickers     flight-recheck (the feed, then the wire's 1 Hz check) and flight-plans (the plan link)
@@ -19,6 +20,8 @@ const { createStaffing } = require('./staffing.js');
 const { createFlightStore } = require('./store/flight-store.js');
 const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
 const { createPlanRouting } = require('./plans/routing.js');
+const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
+const { createShipTest } = require('./plans/ship-departure.js');
 const { createPlanLink } = require('./plans/plan-link.js');
 const { createFlightWire } = require('./wire/index.js');
 const { createProbeView } = require('./probe-view.js');
@@ -27,7 +30,34 @@ const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
 const { buildPointIndex } = require('../airspace/geometry/point-index.js');
 const { loadHintsConfig, CONFIG_NAME } = require('../surveillance/hints-config');
-const { readPath } = require('../state-paths');
+const { readPath, dirs } = require('../state-paths');
+const fs = require('fs');
+const path = require('path');
+
+const SHIP = 4; // a track's DCS group category (grpc-client.js)
+
+/** config/naval-types.json, or null (logged): the ship test then knows hull numbers and the mission's ships only. */
+function navalTypesOf(env, log) {
+  const file = path.join(dirs(env).configDir, 'naval-types.json');
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {
+    log.warn('naval types not read: a plan from a ship is known by its hull number or mission unit only', { file, error: e.message });
+    return null;
+  }
+}
+
+/** Plan routing (plans/routing.js) with the field owner over the mission and the airspace reader, and the ship test. */
+function planRoutingOf({ env, directory, airspaces, trackStore, missionData, log }) {
+  const fieldOwner = createFieldOwner({
+    fieldAt: (icao) => missionFieldAt(missionData(), icao),
+    jurisdictionAt: (point) => airspaces.jurisdictionAt(point),
+    ready: () => !!missionData() && airspaces.state() !== 'NONE',
+    isPosition: directory.isPosition,
+    stamp: () => [missionData(), airspaces.version()],
+  });
+  const fromShip = createShipTest({ navalTypes: navalTypesOf(env, log),
+    missionShips: () => trackStore.getAll().filter(t => t.category === SHIP).map(t => t.name).filter(Boolean) });
+  return createPlanRouting(directory, { fieldOwner, fromShip, log });
+}
 
 /** The point index (airspace/geometry/point-index.js) of the loaded mission and the routes' fixes, rebuilt when either moves. */
 function pointIndexOf(missionData, airspaces) {
@@ -71,10 +101,12 @@ function createFlightRuntime(d) {
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
   const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
-    filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null) });
+    filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
+    adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
   const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, airspaces, clock, wallClock, log });
-  planLink = createPlanLink({ store, routing: createPlanRouting(directory), sot: d.sot, codes, clock, wallClock, log });
+  const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });
+  planLink = createPlanLink({ store, routing, sot: d.sot, codes, clock, wallClock, log, cover: lookupsFor.cover });
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });

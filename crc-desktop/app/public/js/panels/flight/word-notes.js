@@ -41,6 +41,7 @@ const PATTERNS = [
   [/^\d{3}[AB]? @/, 'cross a fix at an altitude'], [/^\d{3}$/, 'altitude'], [/^\d{3}B\d{3}$/, 'altitude block'],
   [/^S\d{3}[+-]?$/, 'speed'], [/^M\d{2}[+-]?$/, 'Mach number'], [/^#\d{1,2}$/, 'sequence number'],
   [/^L\d{3}( |$)/, 'turn left heading'], [/^R\d{3}( |$)/, 'turn right heading'], [/^H\d{3}( |$)/, 'fly heading'],
+  [/^C (REL|VOID)( |$)/, 'cleared and released'], [/^C HFR( |$)/, 'cleared, held for release'],
 ];
 /** The letter a value starts with, offered to be typed on. */
 const STARTS = { L: 'turn left heading', R: 'turn right heading', H: 'fly heading', S: 'speed', M: 'Mach number', '#': 'sequence number' };

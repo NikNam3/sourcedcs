@@ -210,6 +210,18 @@ test('clearanceIssuer, releaseOwner (H202; M6: 4-3-4 a, b)', (t) => authorityTab
     fact('AP', 'clearance', 'released'), { refusal: 'NOT_WRITER', by: 'CD' }],
 ]));
 
+test('airborne at a field without an operating tower: the clearance issuer (ADR 0191 §6; 2-3 fields 14, 18; 4-3-10)', (t) => authorityTable(t, [
+  ['2-3 field 14', 'the control holder at an untowered field', { f1: { control: held('AP') } }, fact('AP', 'surface', 'airborne', {}), null,
+    { filedPlan: () => ({ departure: 'LTXS', destination: null }), towered: (f) => ({ LTAG: true, LTXS: false }[f] ?? null) }],
+  ['2-3 field 14; Q13', 'the plan target, no field known', {}, fact('AP', 'surface', 'airborne', {}), null, { planTarget: () => 'AP' }],
+  ['2-3 field 14', 'approach\'s satellite pickup: the filed field, not approach\'s own', { f1: { control: held('AP') } },
+    fact('AP', 'surface', 'airborne', { field: 'LTAG' }), null, { filedPlan: () => ({ departure: 'LTXS', destination: null }) }],
+  ['3-9-10', 'at LTAG approach does not: the tower\'s', { f1: { control: held('AP') } }, fact('AP', 'surface', 'airborne', { field: 'LTAG' }),
+    { refusal: 'NOT_WRITER', by: 'LC' }, TOWERED],
+  ['2-3 field 14', 'another Position at the untowered field', { f1: { control: held('AP') } }, fact('GC', 'surface', 'airborne', {}),
+    { refusal: 'NOT_WRITER', by: 'AP' }],
+]));
+
 test('frequencyAddressee, anyPosition, world, lists', (t) => authorityTable(t, [
   ['H205; DES §5.2 frequency', 'the Position the flight was sent to confirms', { f1: { control: held('AP'), frequency: ['SENT', { position: 'LC', mode: 'CONTACT' }] } },
     fact('LC', 'frequency', 'confirm'), null],

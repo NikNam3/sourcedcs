@@ -74,8 +74,8 @@ One call is one line. Type the actions one after the other, with a space between
 | `05 HFR` | every departure off runway 05 needs a release |
 | `05 X HFR` | departures off runway 05 are released by themselves |
 
-`REL`, `VOID` and `HFR` are approach's. At a field without a tower add them to the clearance: `C REL`, `C HFR`,
-`C REL VOID 1245`.
+`REL`, `VOID` and `HFR` are approach's. At a field without a tower add them to the clearance: `C REL`,
+`C REL VOID 1245`, `C REL @1230`, `C HFR 10M` (a hold names its expected delay).
 
 ## Handoff and frequency
 
@@ -105,7 +105,7 @@ One call is one line. Type the actions one after the other, with a space between
 | `W 05 @B2` | the same, at intersection B2 |
 | `TO 05` | cleared for takeoff |
 | `X TO` | cancels the takeoff clearance |
-| `AB` | airborne, when the radar did not see it |
+| `AB` | airborne, when the radar did not see it; at a field without a tower the pilot's call, by whoever gave the clearance |
 | `LD 05` | cleared to land |
 | `TG 05` | cleared touch-and-go |
 | `SG 05` | cleared stop-and-go |
@@ -189,8 +189,8 @@ is straight-in, `CIR` circling, `SS` sidestep.
 |---|---|
 | `RC` | radar contact |
 | `X RC` | radar service terminated |
-| `IFR` | now IFR |
-| `X IFR` | IFR cancelled |
+| `IFR` | now IFR; a flight with no plan takes its callsign's filed plan |
+| `X IFR` | IFR cancelled; before the clearance it cancels the filed plan |
 | `INIT` | reported initial |
 | `SVFR` | special VFR |
 | `X SVFR` | special VFR ended |

@@ -103,6 +103,13 @@ two reviews and an FAA walk before it is built.
 
 ## 4. Piece 1b: the pickup clearance at an uncontrolled field
 
+**Built on the state model (2026-12-21): ADR 0191 and `docs/wip/V26-PLAN-PICKUPS.md` replace this section.** What
+changed from the text below: no pickups Bay and no strip lifecycle (a pickup is a flight record, HELD by its target);
+a field no file names goes to the owner of the airspace over it; the clearance carries the release (`C REL VOID t`,
+`C HFR 10M`); the time check is the topbar clock; no overdue alarm and no field-blocked mark (the human's Q2); the
+clearance issuer enters `AB` at a field without a tower (Q3); VFR to IFR adopts the plan (Q4); a ship's plan posts
+nowhere (Q5). The text below is the earlier design, kept for the record.
+
 From JO 7110.65 ¶4-3-4 (departure release, hold for release, release times, void times).
 
 - The plan posts as a **DEPARTURE** in **PENDING_CLEARANCE** at the Facility's AP, else CTR, in a new **pickups** Bay

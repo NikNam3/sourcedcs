@@ -28,11 +28,14 @@ function arrivalField(world, id, lookups) {
 }
 
 module.exports = [
-  // 3-10-12 d (IFR ends at the overhead's initial point) and AIM 5-1-15 (the pilot cancels): the plan is cancelled.
-  row('3', '3-10-12 d, AIM 5-1-15', (c, world) => (
-    factChange(c, 'rules', ['vfr']) && ['cancel', 'initial'].includes(c.args.reason)
-      && ['ACTIVE', 'AWAITING_CANCEL'].includes(stateOf(world, c.subjectId, 'plan'))
-      ? [input(c.subjectId, 'plan', 'cancel')] : [])),
+  // 3-10-12 d (IFR ends at the overhead's initial point) and AIM 5-1-15 (the pilot cancels): the plan is cancelled. A
+  // FILED plan the pilot cancels before the clearance too (ADR 0191 §7), so the website keeps no live plan.
+  row('3', '3-10-12 d, AIM 5-1-15; ADR 0191 §7', (c, world) => {
+    if (!factChange(c, 'rules', ['vfr']) || !['cancel', 'initial'].includes(c.args.reason)) return [];
+    const plan = stateOf(world, c.subjectId, 'plan');
+    const open = ['ACTIVE', 'AWAITING_CANCEL'].includes(plan) || (plan === 'FILED' && c.args.reason === 'cancel');
+    return open ? [input(c.subjectId, 'plan', 'cancel')] : [];
+  }),
 
   // 5-1-9 b 2: radar service is terminated automatically when the aircraft "has landed or has been instructed to change
   // to advisory frequency"; VFR service with it (DES §5.2 vfrService).

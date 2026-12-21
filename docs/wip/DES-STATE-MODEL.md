@@ -107,7 +107,9 @@ clock, SRS, transponder), "R" = request from another party (§5.4). Every transi
 - SVFR gets no radar separation, only nonradar or visual (7-5-3 a): an input to `separation`.
 
 **plan** — NONE · FILED · ACTIVE · AWAITING CANCEL · CLOSED · CANCELLED · PURGED
-- FILED from the SOT (posting, piece 1); ACTIVE on the first IFR clearance; CLOSED on landing at a towered field.
+- FILED from the SOT (posting, piece 1; a pickup too, ADR 0191); ACTIVE on the first IFR clearance; CLOSED on landing
+  at a towered field. A flight with no plan adopts the callsign's filed plan on its first IFR clearance (ACTIVE) or on
+  `IFR` typed (FILED), effect rows 11 and 36 (H193; ADR 0191 §7). `X IFR` cancels a FILED plan too (AIM 5-1-15).
 - ACTIVE, CLOSED, CANCELLED and PURGED are **sent back to the SOT's `flight-plans.dd1801`** as the plan's status
   (H211); nothing else of the flight leaves crc-sync.
 - **AWAITING CANCEL**: IFR arrival to a field without an operating tower after communications release (4-8-8,

@@ -48,7 +48,7 @@ the buttons; `⋯`.
 | bright left bar | you hold control. Hover the bar for who does |
 | `P1430` | filed departure time, until the flight moves |
 | `T A B 05`, `HS 05`, `W 05`, `TO 05`, `LD 05` | where it is on the ground or the runway, in the words you type |
-| `C`, `C VIA`, `… REL`, `… HFR` | the clearance and its release. Amber: held for release, or the void time passed |
+| `C`, `C VIA`, `… REL`, `… HFR 10M` | the clearance and its release. Amber: held for release, or the void time passed |
 | an altitude or speed struck out | the value before this one |
 | a dim altitude | the filed one, not assigned |
 | bold text before the route | the last instruction: `DCT KEMER`, `H090`, `ILS 05` |
@@ -123,6 +123,14 @@ with the blue button or Space, and the flight changes frequency. `CI` says it ca
 Approach decides, per runway end. **Automatic** (the normal case): a clearance is also the release. **Required** (`05 HFR`, the
 runway chip reads `05 HFR` in amber): a flight at the runway asks approach by itself, approach gets a blue `REL`, and the tower
 cannot clear it for takeoff before. Approach may also answer `REL @1230`, `VOID 1245` or `HFR 10M`.
+
+### Pickups
+
+A plan from a field without your tower (a satellite, an uncontrolled field) shows on the ground in your **OUTBOUND**,
+held by you: approach, or the Center covering an empty approach or owning the airspace over the field. Clear and release
+in one entry: `C REL VOID 1245`, `C REL @1240` or `C HFR 10M`; on the pilot's call `REL VOID 1300`. A passed void time
+turns the release amber; overdue (void + 30) is yours to act on, nothing alerts. When the radar did not see the
+departure, `AB` enters the pilot's airborne call. A flight that departs without its release shows it in amber.
 
 ### Runways
 

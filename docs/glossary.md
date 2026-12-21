@@ -101,6 +101,7 @@ route). "Facilities may use designators other than those listed to accommodate l
 | **CRC, `crc-sync`, `crc-desktop`** | the project's names; the hostname `asacs.sourcedcs.page` is kept |
 | **MRU and Navy vocabulary** | `ON_STATION`, Marshal, PriFly, Case I/II/III and the rest are not ATC terms and are not renamed |
 | **hand back** | the tactical Positions' way of returning a line; kept |
+| **pickup** | a filed IFR departure from a field without the receiving Facility's tower (a satellite, an uncontrolled field), cleared by radio or telephone with its release in the clearance (ADR 0191). Not the strip command `PU`, which takes control of a flight nobody controls |
 
 ## 4. Words retired after the live test (2026-10-11, ADRs 0117-0119)
 

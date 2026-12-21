@@ -180,6 +180,18 @@ const ACROSS = [
   ['no CD working a towered field (Q21)', (s) => {
     s.konya.fields.LTAZ.positions = s.konya.fields.LTAZ.positions.filter(p => p !== 'KONYA_CD');
   }, /^k\.json fields\.LTAZ: plans post to the one CD working it; it has 0/],
+  ['two AP receiving a field they do not tower (ADR 0191)', (s) => {
+    s.konya.planFields = ['LTAN', 'LTAZ', 'LTXS'];
+    s.konya.positions.push('KONYA_AP2');
+    s.konya.positionRoles.KONYA_AP2 = 'AP';
+  }, /^k\.json planFields LTXS: a pickup posts to the one AP, else the one CTR; it has 2 AP \(KONYA_AP, KONYA_AP2\)/],
+  ['a catch-all with no AP and two CTR (ADR 0191)', (s) => {
+    s.center.positions.push('CTR2');
+    s.center.positionRoles.CTR2 = 'CTR';
+  }, /^c\.json planFields "\*": a pickup posts to the one AP, else the one CTR; it has no AP and 2 CTR \(CTR, CTR2\)/],
+  ['a catch-all with no AP and no CTR (ADR 0191)', (s) => {
+    s.center.positionRoles.CTR = 'OPS';
+  }, /^c\.json planFields "\*": .* it has no AP and 0 CTR \(ADR 0191\)$/],
 ];
 
 for (const [name, mutate, want] of ACROSS) {
@@ -189,6 +201,12 @@ for (const [name, mutate, want] of ACROSS) {
     assert.match(String(checkAcross(loaded(s))?.reason), want);
   });
 }
+
+test('a file receiving a satellite with its one AP passes (ADR 0191)', () => {
+  const s = base();
+  s.incirlik.planFields = ['LTAG', 'LTXS'];
+  assert.equal(checkAcross(loaded(s)), null);
+});
 
 test('a towered field no file receives plans for needs no posting target', () => {
   const s = base();

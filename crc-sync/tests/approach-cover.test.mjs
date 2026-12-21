@@ -114,3 +114,12 @@ test('the Center gives the release and has the approach\'s airspace while approa
   assert.equal(lookupsWith(['LC', 'CTR'], worldWithTrack()).inAirspace('f1', 'CTR'), true);
   assert.equal(lookupsWith(['LC', 'CTR', 'AP'], worldWithTrack()).inAirspace('f1', 'CTR'), false);
 });
+
+test('the lookups factory exposes the cover: coverOf now, centersOf whether held or not (ADR 0191 §2: cover at post, re-route)', () => {
+  const lookupsFor = (signedOn) => createLookups({ directory: DIRECTORY, positionStores: storesWith(...signedOn), trackStore: { get: () => null },
+    trackView: { viewOf: () => null }, airspaces: readerOf(AREAS), pointIndex: () => null, planTargetOf: () => null, filedPlanOf: () => null });
+  assert.deepEqual(lookupsFor(['LC']).cover.coverOf('AP'), ['CTR']);
+  assert.deepEqual(lookupsFor(['LC', 'AP']).cover.coverOf('AP'), []);
+  assert.deepEqual(lookupsFor(['LC', 'AP']).cover.centersOf('AP'), ['CTR']);
+  assert.deepEqual(coverWith([]).centersOf('LC'), [], 'never a tower\'s');
+});

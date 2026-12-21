@@ -17,24 +17,27 @@ const { ROLES } = require('../facility/roles.js');
 
 /**
  * @param {{ directory, airspaces: { ownersAround(pos): string[] }, staffed: (pos: string) => boolean }} deps
- * @returns {{ coverOf(pos): string[], covered(): Array<{ approach: string, centers: string[] }> }}
+ * @returns {{ coverOf(pos): string[], centersOf(pos): string[], covered(): Array<{ approach: string, centers: string[] }> }}
  */
 function createApproachCover({ directory, airspaces, staffed }) {
   if (!directory || !airspaces || typeof staffed !== 'function') throw new Error('createApproachCover: needs directory, airspaces, staffed');
 
-  /** The Centers covering `pos` now: [] unless it is an empty approach with an area some other Facility's area cuts out. */
-  function coverOf(pos) {
-    if (directory.roleOf(pos) !== ROLES.AP || staffed(pos)) return [];
+  /** The Centers that take `pos`'s airspace while it is empty, held or not: [] unless it is an approach (ADR 0191 §2, §5). */
+  function centersOf(pos) {
+    if (directory.roleOf(pos) !== ROLES.AP) return [];
     const home = directory.facilityOf(pos);
     return airspaces.ownersAround(pos).filter(p => directory.facilityOf(p) !== null && directory.facilityOf(p) !== home);
   }
+
+  /** The Centers covering `pos` now: [] unless it is an empty approach with an area some other Facility's area cuts out. */
+  const coverOf = (pos) => (staffed(pos) ? [] : centersOf(pos));
 
   /** Every empty approach that is covered, with its Centers. */
   function covered() {
     return directory.positionsWithRole(ROLES.AP).map(approach => ({ approach, centers: coverOf(approach) })).filter(c => c.centers.length > 0);
   }
 
-  return { coverOf, covered };
+  return { coverOf, centersOf, covered };
 }
 
 /**

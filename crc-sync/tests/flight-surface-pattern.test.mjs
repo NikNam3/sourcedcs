@@ -26,6 +26,10 @@ const mao = { by: 'movementAreaOwner' };
 const ro = { by: 'runwayOwner' };
 const world = { by: 'world' };
 
+/** A filed plan from `dep`, LTXS a directory field without an operating tower. */
+const UNTOWERED_PLAN = (dep) => ({ filedPlan: () => ({ departure: dep, destination: null }),
+  towered: (f) => ({ LTAG: true, LTXS: false }[f] ?? null) });
+
 test('surface and pattern are registered, start where the spec says, and name their writers', () => {
   assert.equal(FLIGHT_FACTS.surface, surface);
   assert.equal(FLIGHT_FACTS.pattern, pattern);
@@ -35,8 +39,8 @@ test('surface and pattern are registered, start where the spec says, and name th
   assert.throws(() => surface.initial({ airborne: 'yes' }), /airborne/);
   assert.deepEqual(pattern.initial(), { state: 'NONE', values: { leg: null, seq: null, reports: [] } });
   assert.deepEqual({ ...surface.writers }, {
-    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world], land: ro,
-    continue: ro, landed: [ro, world], park: [mao, world],
+    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world, { by: 'clearanceIssuer', untowered: true }],
+    land: ro, continue: ro, landed: [ro, world], park: [mao, world],
   });
   assert.deepEqual({ ...pattern.writers }, {
     inbound: ro, enter: ro, leg: ro, sequence: ro, goAround: [ro, world], closed: ro, depart: [ro, world], report: ro,
@@ -115,7 +119,18 @@ test('surface transitions', (t) => factTable(t, surface, [
     ['AIRBORNE', S()]],
   ['P/CG GO AROUND; Q26 (it never touched down: departedFrom kept)', ['CLEARED_TO_LAND', S({ runwayEnd: E05, landingType: 'FULL_STOP',
     departedFrom: 'LTAG' })], 'airborne', {}, ['AIRBORNE', S({ departedFrom: 'LTAG' })]],
-  ['DES §5.2 surface (a controller keeps the sequence: not from taxiing; Q14)', ['TAXIING', S({ taxiRoute: ['A'] })], 'airborne', {}, 'BAD_TRANSITION'],
+  ['DES §5.2 surface (a controller keeps the sequence at a towered field: not from taxiing; Q14)', ['TAXIING', S({ taxiRoute: ['A'] })], 'airborne',
+    { field: 'LTAG' }, 'BAD_TRANSITION'],
+  ['3-9-10 (at a towered field the takeoff clearance comes first)', ['PARKED', S()], 'airborne', {}, 'BAD_TRANSITION', { lookups: fixtureLookups(UNTOWERED_PLAN('LTAG')) }],
+  // a field without an operating tower: the pilot's "airborne" call, entered by the clearance issuer (ADR 0191 §6; the human's Q3;
+  // JO 7110.65 2-3 strip fields 14, 18: the actual departure time; 4-3-10)
+  ['2-3 field 14; 4-3-10 (untowered, a directory field: departedFrom it)', ['PARKED', S()], 'airborne', {}, ['AIRBORNE', S({ departedFrom: 'LTXS' })],
+    { lookups: fixtureLookups(UNTOWERED_PLAN('LTXS')) }],
+  ['2-3 field 14; Q13 (no field known reads as untowered)', ['PARKED', S()], 'airborne', {}, ['AIRBORNE', S()]],
+  ['2-3 field 14 (a filed departure no file names wins over the Position\'s field)', ['PARKED', S()], 'airborne', { field: 'LTAG' }, ['AIRBORNE', S()],
+    { lookups: fixtureLookups(UNTOWERED_PLAN('LTQQ')) }],
+  ['2-3 field 14 (from any ground state there)', ['TAXIING', S({ taxiRoute: ['A'] })], 'airborne', {}, ['AIRBORNE', S({ departedFrom: 'LTXS' })],
+    { lookups: fixtureLookups(UNTOWERED_PLAN('LTXS')) }],
   ['DES §5.2 surface ("AIRBORNE E (track)": the world from any ground state; Q14)', ['TAXIING', S({ taxiRoute: ['A'] })], 'airborne', {},
     ['AIRBORNE', S()], WORLD],
   ['DES §5.2 surface (the world: a full stop that took off; Q14)', ['LANDED', S({ runwayEnd: E05, landingType: 'FULL_STOP' })], 'airborne', {},

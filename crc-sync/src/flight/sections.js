@@ -19,6 +19,9 @@
 //      A sortie back to the field it left (airborne, its arrival field its departure field: out-and-back, a return, a
 //      VFR pattern) is placed by the route flow of 4 first; with no flow, by this step as before (mid review R1 I3; DES
 //      §6.1 "computed from its facts and the transfer routes (flow)").
+//   2b. not arriving, on the ground, and the Position works it (holds its control, or is its plan target while control
+//      is NONE): outbound (ADR 0191 §3, a pickup: a flight on the ground a Position works that is not coming in is
+//      leaving from it; DES §6.1 "computed from its facts"). A Center works no field, and AP's pickup leaves another field
 //   3. the arrival field is the Position's: inbound (the brief: "the clearance limit or plan destination").
 //   4. the flow of the transfer route that brings control to this Position (`receiving` while TRANSFER_AGREED, an
 //      open `control agree` request to it), else of the route it hands the flight on as the holder (TRANSFER_AGREED's
@@ -109,6 +112,12 @@ function heldWithin(fl, positionId, lookups) {
 const openOffer = (world, fl, end, positionId) => Object.values(world.requests).find(r => r.subjectId === fl.id && isOpen(r)
   && r.fact === 'control' && r[end] === positionId && r.transition.kind === 'agree');
 
+/** `positionId` holds the flight's control, or is its plan target while control is NONE (see the head, 2b). */
+function worksOnGround(fl, positionId, lookups) {
+  const c = fl.facts.control;
+  return c.state === 'NONE' ? lookups.planTarget(fl.id) === positionId : c.values.holder === positionId;
+}
+
 /** The flow of the route that brings control to `positionId`, or that it hands the flight on (see the head, 4), or null. */
 function routeFlow(world, fl, positionId) {
   const c = fl.facts.control;
@@ -139,6 +148,7 @@ function placement(world, fl, positionId, lookups) {
   const flow = routeFlow(world, fl, positionId);
   if (flow && !onGround(fl) && isText(departure) && departure === arrival) return flow;
   if (isMine(departure) && (onGround(fl) || heldWithin(fl, positionId, lookups))) return 'outbound';
+  if (!comingIn && onGround(fl) && worksOnGround(fl, positionId, lookups)) return 'outbound';
   if (isMine(arrival)) return 'inbound';
   if (flow) return flow;
   const unread = comingIn ? !isText(arrival) : !isText(departure);

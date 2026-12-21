@@ -36,6 +36,9 @@ const TOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookup
 const BY_HAND = { subjectId: 'F1', world: parked(['F1']), hat: 'CD', lookups: fixtureLookups({ filedPlan: () => null }) };
 const BY_HAND_OF_TWO = { ...BY_HAND, lookups: fixtureLookups({ filedPlan: () => null, fieldsOf: () => ['LTAG', 'LTAN'] }) };
 const UNTOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookups({ ...FROM_LTAG, towered: () => false }) };
+// AP_PICKUP: a plan from a satellite no facility file names, cleared by approach, whose one field is LTAG (ADR 0191 §4)
+const AP_PICKUP = { subjectId: 'F1', world: parked(['F1']), hat: 'AP',
+  lookups: fixtureLookups({ filedPlan: () => ({ departure: 'LTXS', destination: 'LTAG' }) }) };
 /** A world holding F1 with a surface fact in `state`; a ctx at `now`. */
 const onSurface = (state, now, track = null) => {
   const world = emptyWorld();
@@ -79,6 +82,8 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
       'RELEASE_NOT_STATED'],
     ['4-3-4; STATE-MODEL-PLAN-S3 T8 (no plan: the one field the clearing Position works)', ['NONE', NONE], 'clear', { route: ['TARSU'] },
       ['CLEARED', { route: ['TARSU'], release: null }], BY_HAND],
+    ['4-3-4; ADR 0191 §4 (a filed departure no file names is not the clearing Position\'s field)', ['NONE', NONE], 'clear', { asFiled: true },
+      'RELEASE_NOT_STATED', AP_PICKUP],
     ['4-3-4 (no plan and two fields: not known which)', ['NONE', NONE], 'clear', { route: ['TARSU'] }, 'RELEASE_NOT_STATED', BY_HAND_OF_TWO],
     ['4-3-4 (a void time alone is no release)', ['NONE', NONE], 'clear', { asFiled: true, voidAt: 9000 }, 'RELEASE_NOT_STATED',
       UNTOWERED],
@@ -86,8 +91,17 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
       ['RELEASED', { release: 'REL', releaseAt: null, voidAt: 9000 }], UNTOWERED],
     ['4-3-4 c; questions.md Q11', ['NONE', NONE], 'clear', { asFiled: true, releaseAt: 5000, voidAt: 9000 },
       ['RELEASED', { release: 'REL', releaseAt: 5000, voidAt: 9000 }], UNTOWERED],
-    ['4-3-4 b; questions.md Q11', ['NONE', NONE], 'clear', { asFiled: true, release: 'HFR' },
-      ['HOLD_FOR_RELEASE', { release: 'HFR' }], UNTOWERED],
+    ['4-3-4 b; questions.md Q11; ADR 0191 §4 (one entry with the expected delay)', ['NONE', NONE], 'clear',
+      { asFiled: true, release: 'HFR', expectedDelay: 10 }, ['HOLD_FOR_RELEASE', { release: 'HFR', expectedDelay: 10 }], UNTOWERED],
+    ['4-3-4 b 2 (hold for release includes departure delay information)', ['NONE', NONE], 'clear', { asFiled: true, release: 'HFR' },
+      'BAD_ARGS', UNTOWERED],
+    ['4-3-4 b 2 (an expected delay is with a hold only)', ['NONE', NONE], 'clear', { asFiled: true, release: 'REL', expectedDelay: 10 },
+      'BAD_ARGS', UNTOWERED],
+    ['4-3-4 b 2', ['NONE', NONE], 'clear', { asFiled: true, release: 'HFR', expectedDelay: -1 }, 'BAD_ARGS', UNTOWERED],
+    ['4-3-4 b 1, f (a hold carries no void time: the later release does)', ['NONE', NONE], 'clear',
+      { asFiled: true, release: 'HFR', expectedDelay: 10, voidAt: 9000 }, 'BAD_ARGS', UNTOWERED],
+    ['H202 (at a towered field the hold is the release owner\'s)', ['NONE', NONE], 'clear',
+      { asFiled: true, release: 'HFR', expectedDelay: 10 }, 'BAD_ARGS', TOWERED],
     ['4-3-4 b, c (held is not a release time)', ['NONE', NONE], 'clear', { asFiled: true, release: 'HFR', releaseAt: 5000 },
       'BAD_ARGS', UNTOWERED],
     ['4-3-4 f (the void time is after the release time)', ['NONE', NONE], 'clear',
@@ -225,7 +239,11 @@ test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
       { kind: 'clear', args: { asFiled: true, release: 'REL', releaseAt: at('1205'), voidAt: at('1215') } }],
     ['4-3-4 c, f (the void time belongs to its release time)', 'C REL @2350 VOID 0010',
       { kind: 'clear', args: { asFiled: true, release: 'REL', releaseAt: at('2350'), voidAt: at('2350') + 20 * 60_000 } }],
-    ['TBL 2-3-11; 4-3-4 b', 'C hfr', { kind: 'clear', args: { asFiled: true, release: 'HFR' } }],
+    ['TBL 2-3-11; 4-3-4 b 2; ADR 0191 §4', 'C hfr 10m', { kind: 'clear', args: { asFiled: true, release: 'HFR', expectedDelay: 10 } }],
+    ['4-3-4 b 2 (the delay is the fact\'s to require)', 'C HFR', { kind: 'clear', args: { asFiled: true, release: 'HFR' } }],
+    ['4-3-4 a, b', 'C REL HFR', 'BAD_ARGS'],
+    ['4-3-4 b 2 (a delay belongs to the hold)', 'C REL 10M', 'BAD_ARGS'],
+    ['local', 'C HFR 10', 'BAD_ARGS'],
     ['local', 'C VIA TARSU UA1 KEMER', { kind: 'clear', args: { route: ['TARSU', 'UA1', 'KEMER'] } }],
     ['local; 4-3-4 a', 'C VIA TARSU REL VOID 1210', { kind: 'clear', args: { route: ['TARSU'], release: 'REL', voidAt: at('1210') } }],
     ['local', 'C VIA', 'BAD_ARGS'],
@@ -234,7 +252,7 @@ test('clearance: the grammar (TBL 2-3-11; questions.md Q12 c)', (t) => {
     ['TBL 2-3-11 F; 4-3-4 (to a limit as filed, released)', 'C TARSU REL', { kind: 'clear', args: { asFiled: true, limit: 'TARSU', release: 'REL' } }],
     ['4-2-1 a, b ("cleared to (limit) via (route)")', 'C LTAC VIA TARSU KEMER',
       { kind: 'clear', args: { route: ['TARSU', 'KEMER'], limit: 'LTAC', destination: 'LTAC' } }],
-    ['4-2-1 a, b; 4-3-4 b', 'C KEMER VIA TARSU HFR', { kind: 'clear', args: { route: ['TARSU'], limit: 'KEMER', release: 'HFR' } }],
+    ['4-2-1 a, b; 4-3-4 b', 'C KEMER VIA TARSU HFR 5M', { kind: 'clear', args: { route: ['TARSU'], limit: 'KEMER', release: 'HFR', expectedDelay: 5 } }],
     ['4-2-1 a (no clearance yet: the limit is the clearance, as filed)', 'C LTAC',
       { kind: 'clear', args: { asFiled: true, limit: 'LTAC', destination: 'LTAC' } }, withFlight({ clearance: { state: 'NONE' } })],
     ['TBL 2-3-11 A (a clearance stands: the limit is amended)', 'C LTAC',
