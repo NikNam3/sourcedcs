@@ -15,6 +15,7 @@ const { createRunwayKind } = require('../alerts/runway-kind');
 const { alertInhibit, towerState } = require('../alerts/inhibit-wire');
 const { createArrivalRunwayKind } = require('../alerts/arrival-runway');
 const { createLowAltitudeKind } = require('../alerts/low-altitude-kind');
+const { createAtpaKind } = require('../alerts/atpa-kind');
 const { indicatedAltFt } = require('../altimetry');
 const { ATC_CLASSES } = require('../efsp/position-coverage');
 const { loadAlertingConfig } = require('../alerting-config');
@@ -65,6 +66,10 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
     missionData: () => hubLink.get().getMissionData(), convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
     config: { lowAltitude: alertingConfig.lowAltitude, approachPath: alertingConfig.approachPath },
   }) : null;
+  // ATPA (alerts/atpa-kind.js): the CWT wake and radar minima on every final, at the follower's track control.
+  const atpa = createAtpaKind({ directory, flightOfTrack: (id) => flight.identity.flightOfTrack(id),
+    missionData: () => hubLink.get().getMissionData(), convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
+    config: alertingConfig.atpa });
   const trackControlOf = (flightId) => flight.flightControlOf(flightId).map(positionId => ({ facilityId: facility.facilityOf(positionId), positionId }));
   const controlsTrack = (positionId, trackId) => {
     const f = flight.identity.flightOfTrack(trackId);
@@ -72,7 +77,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
   };
   const alerts = createAlerts({
     trackStore,
-    kinds: [runway, arrivalRunway, ...(lowAltitude ? [lowAltitude] : [])],
+    kinds: [runway, arrivalRunway, atpa, ...(lowAltitude ? [lowAltitude] : [])],
     config: alertingConfig.conflictAlert,
     trackedFlights: () => flight.identity.trackedFlights(),
     // Formation members and MARSA participants are never compared (alerts/inhibits.js, from the relations; H207).
