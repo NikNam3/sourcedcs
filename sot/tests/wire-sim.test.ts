@@ -27,7 +27,13 @@ function rig() {
     observeClock: () => (calls.push('tracker.observeClock'), Promise.resolve()),
     noteLoad: (t: string, f: string | null) => (calls.push(`tracker.noteLoad ${t} ${String(f)}`), Promise.resolve()),
   };
-  wireSim({ link, clock, tracker });
+  const weather = {
+    noteLoad: (raw: unknown) => (
+      calls.push(`weather.noteLoad ${raw === undefined ? 'undefined' : JSON.stringify(raw)}`),
+      Promise.resolve()
+    ),
+  };
+  wireSim({ link, clock, tracker, weather });
   return { calls, fire };
 }
 
@@ -53,6 +59,21 @@ test('load sets the theater, then notes the load with its fingerprint; a null th
     `tracker.noteLoad Syria ${String(missionFingerprint('Syria', fields))}`,
     'clock.setTheater null',
   ]);
+});
+
+test("a load's weather is noted after the tracker has noted the load; a failed Eval notes undefined", async () => {
+  const { calls, fire } = rig();
+  fire('load', 'Syria', { sortie: 'Op One', weather: { qnh: 760 } });
+  fire('load', 'Syria', null);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    calls.filter((c) => c.startsWith('weather')),
+    ['weather.noteLoad {"qnh":760}', 'weather.noteLoad undefined'],
+  );
+  assert.ok(
+    calls.indexOf('weather.noteLoad {"qnh":760}') >
+      calls.indexOf(`tracker.noteLoad Syria ${String(missionFingerprint('Syria', { sortie: 'Op One' }))}`),
+  );
 });
 
 test('link sets the clock link', () => {
