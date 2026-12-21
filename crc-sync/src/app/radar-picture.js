@@ -27,7 +27,7 @@ const { createSurveillance } = require('../surveillance');
  *   mission is read through the link at call time
  * @param {object} deps.trackStore
  * @param {object} deps.efsp the kept stores: `positionStoreFor`
- * @param {object} deps.facilityConfig the kept facility view (efsp/kept-facility.js)
+ * @param {object} deps.directory the facility directory (facility/directory.js)
  * @param {{get: () => object}} deps.flightLink the flight runtime (late-binding.js), read when a contact is identified
  * @param {number} deps.ownCoalition
  * @param {object} deps.collabStore
@@ -35,7 +35,7 @@ const { createSurveillance } = require('../surveillance');
  * @param {object} deps.grpcClient
  * @param {object} deps.theaterContext
  */
-function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilityConfig, ownCoalition, collabStore, srsClient, grpcClient, theaterContext }) {
+function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directory, ownCoalition, collabStore, srsClient, grpcClient, theaterContext }) {
   const sensorSpecs  = loadSensorSpecs(undefined, env);
   const terrainStore = new TerrainStore({ env });
   const coverageEngine = new CoverageEngine({ terrain: terrainStore });
@@ -51,7 +51,7 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilit
   }
 
   const positionCoverage = new PositionCoverage({
-    facilityConfig,
+    directory,
     positionStoreFor: efsp.positionStoreFor,
     radars: currentRadars,
     ownCoalition,

@@ -24,18 +24,16 @@ function stripsAt(positionId, directory) {
 }
 
 /**
- * @param {object} facility the kept facility view (kept-facility.js): getFacilityIds, getFacilityConfig, roleOf
- * @param {object} directory the facility directory (facility/load.js): consolidationOf, sectionsOf, …
+ * @param {object} directory the facility directory (facility/directory.js)
  * @returns {object[]}
  */
-function wireTopology(facility, directory) {
-  return facility.getFacilityIds().map((facilityId) => {
-    const config = facility.getFacilityConfig(facilityId);
-    const positions = [...(config.positions || [])];
+function wireTopology(directory) {
+  return directory.facilityIds().map((facilityId) => {
+    const positions = directory.positionsOf(facilityId);
     return {
       facilityId,
-      displayOrder: config.displayOrder,
-      positions: positions.map(positionId => ({ positionId, role: facility.roleOf(positionId), receives: [], ...stripsAt(positionId, directory) })),
+      displayOrder: directory.kept(facilityId).displayOrder,
+      positions: positions.map(positionId => ({ positionId, role: directory.roleOf(positionId), receives: [], ...stripsAt(positionId, directory) })),
       consolidation: Object.fromEntries(positions.map(p => [p, directory.consolidationOf(p)]).filter(([, list]) => list.length)),
     };
   });

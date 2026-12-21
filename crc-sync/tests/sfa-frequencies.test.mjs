@@ -12,13 +12,12 @@ import { frequencyAnswer, SHIPPED } from './helpers/frequency-answer.mjs';
 const require = createRequire(import.meta.url);
 const { sfaProblem, nextSfaKey, isSfaKey, watchHandChanges } = require('../src/efsp/sfa-frequencies.js');
 const { loadFacilities } = require('../src/facility/load.js');
-const { createKeptFacility } = require('../src/efsp/kept-facility.js');
 const { createServiceFrequencies } = require('../src/efsp/service-frequencies.js');
 const log = require('../src/log.js');
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfa-frequencies-'));
 // The kept facility getters over the shipped files (STATE-MODEL-PLAN-S2 Task 14, P3).
-const facilityConfig = () => createKeptFacility({ directory: loadFacilities({ env: { CRCSYNC_STATE_DIR: stateDir } }).directory });
+const directoryOf = () => loadFacilities({ env: { CRCSYNC_STATE_DIR: stateDir } }).directory;
 
 const PREFIX = 'LTAG/SFA-';
 const USES = { 1: 'INITIAL_CONTACT', 2: 'ROTATION', 3: 'ROTATION', 4: 'ROTATION', 5: 'SPARE' };
@@ -87,7 +86,7 @@ test('nextSfaKey after SFA-1..5 is SFA-6', () => {
 });
 
 test('isSfaKey: a key under the Facility\'s pool prefix with a number', () => {
-  const fc = facilityConfig();
+  const fc = directoryOf();
   assert.equal(isSfaKey('INCIRLIK', 'LTAG/SFA-2', fc), true);
   assert.equal(isSfaKey('INCIRLIK', 'LTAG/SFA-9', fc), true);
   assert.equal(isSfaKey('INCIRLIK', 'LTAG/SFA-', fc), false);
@@ -115,8 +114,7 @@ test('watchHandChanges warns for a changed or gone frequency a flight is on', ()
 test('a hand change under a flight warns once and refuses nothing', () => {
   const cap = log.capture();
   try {
-    const fc = facilityConfig();
-    const sf = createServiceFrequencies({ facilityConfig: fc, flightsOn: (f, mhz) => (f === 'INCIRLIK' && mhz === 233.1 ? ['VIPER11'] : []) });
+    const sf = createServiceFrequencies({ directory: directoryOf(), flightsOn: (f, mhz) => (f === 'INCIRLIK' && mhz === 233.1 ? ['VIPER11'] : []) });
     sf.noteAnswer(frequencyAnswer(SHIPPED));
     assert.equal(cap.records.filter(r => r.level === 'warn').length, 0, 'the first answer is no change');
     const moved = { ...SHIPPED, 'LTAG/SFA-2': 240.1 };
@@ -127,7 +125,7 @@ test('a hand change under a flight warns once and refuses nothing', () => {
     assert.equal(warns[0].message, 'SFA frequency changed under a flight');
     assert.deepEqual(warns[0].ctx, { rackId: 'freq-2', key: 'LTAG/SFA-2', flights: ['VIPER11'] });
     assert.equal(sf.recordOf('LTAG/SFA-2').mhz, 240.1, 'the SOT has changed: the answer is taken whole');
-    assert.equal(fc.getSingleFrequencyApproach('INCIRLIK').pool.find(p => p.rackId === 'freq-2').mhz, 240.1);
+    assert.equal(sf.sfaOf('INCIRLIK').pool.find(p => p.rackId === 'freq-2').mhz, 240.1);
 
     cap.clear();
     const { 'LTAG/SFA-2': _gone, ...without } = moved;

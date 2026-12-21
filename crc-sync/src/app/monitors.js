@@ -38,10 +38,9 @@ const { loadAlertingConfig } = require('../alerting-config');
  */
 function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams = {}, terrainStore = null }) {
   const { transponders, identity } = surveillance;
-  const facility = efsp.facility;
   const alertingConfig = loadAlertingConfig();
 
-  const isAtcPosition = (positionId) => ATC_CLASSES.has(facility.getPositionClass(positionId));
+  const isAtcPosition = (positionId) => ATC_CLASSES.has(directory.positionClassOf(positionId));
   // docs/adr/0118 (H134 LT-RQ16 a, H136 VQ7 a, VQ8 a): CA between tracked (bound) contacts, MCI between a tracked one and
   // an untracked one that reports altitude, nothing between two untracked (src/alerts/).
   const inhibits = createInhibits(flightStore);
@@ -70,7 +69,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
   const atpa = createAtpaKind({ directory, flightOfTrack: (id) => flight.identity.flightOfTrack(id),
     missionData: () => hubLink.get().getMissionData(), convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
     config: alertingConfig.atpa });
-  const trackControlOf = (flightId) => flight.flightControlOf(flightId).map(positionId => ({ facilityId: facility.facilityOf(positionId), positionId }));
+  const trackControlOf = (flightId) => flight.flightControlOf(flightId).map(positionId => ({ facilityId: directory.facilityOf(positionId), positionId }));
   const controlsTrack = (positionId, trackId) => {
     const f = flight.identity.flightOfTrack(trackId);
     return !!f && trackControlOf(f.id).some(c => c.positionId === positionId);
@@ -84,7 +83,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
     ...inhibits,
     // A transponder that replies is Mode C here (surveillance/transponder.js); a test's seam answers with a code.
     reportsAltitude: trackSeams.beacon ? ((track) => trackSeams.beacon(track) != null) : ((track) => !!transponders.transponderOf(track)),
-    mciShownAt: mciShownAtFor({ facility, isAtcPosition, terrainStore }),
+    mciShownAt: mciShownAtFor({ directory, isAtcPosition, terrainStore }),
     mciInhibited: classDInhibitFor({ airspaces, weather: () => grpcClient.getWeather(), transitionAltFt: () => theaterContext.transitionAltFt() }),
     // docs/adr/0145: only an ATC Position is shown an alert, so only one suppresses it; stamped in mission time.
     isAtcPosition,

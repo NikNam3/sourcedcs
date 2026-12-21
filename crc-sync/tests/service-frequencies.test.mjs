@@ -11,16 +11,15 @@ import { frequencyAnswer, SHIPPED } from './helpers/frequency-answer.mjs';
 
 const require = createRequire(import.meta.url);
 const { loadFacilities } = require('../src/facility/load.js');
-const { createKeptFacility } = require('../src/efsp/kept-facility.js');
 const { createServiceFrequencies } = require('../src/efsp/service-frequencies.js');
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'service-frequencies-'));
 // The kept facility getters over the shipped files (STATE-MODEL-PLAN-S2 Task 14, P3).
-const facilityConfig = () => createKeptFacility({ directory: loadFacilities({ env: { CRCSYNC_STATE_DIR: stateDir } }).directory });
+const directoryOf = () => loadFacilities({ env: { CRCSYNC_STATE_DIR: stateDir } }).directory;
 
 function build({ sot = null, onChange = () => {} } = {}) {
-  const fc = facilityConfig();
-  return { fc, sf: createServiceFrequencies({ sot, facilityConfig: fc, onChange }) };
+  const sf = createServiceFrequencies({ sot, directory: directoryOf(), onChange });
+  return { sf };
 }
 
 const ALL = { ...SHIPPED, 'LTAG/RAPCON': 289.4, 'LTAG/CD': 251.65, 'LTAA/CTR': 254.6, 'CVN-72/MRSHL': 264.4, 'LTAF/TWR': 122.1, 'LTAG/ATIS': 377.15 };
@@ -52,51 +51,51 @@ test('an owner no Facility lists is OTHER, facilityId null', () => {
 });
 
 test('the overlay: a Position\'s frequencies are its services\' records, a key with no record left out', () => {
-  const { fc, sf } = build();
+  const { sf } = build();
   sf.noteAnswer(frequencyAnswer(ALL));
-  const p = fc.getPositionFrequencies('INCIRLIK');
+  const p = sf.positionFrequencies('INCIRLIK');
   assert.deepEqual(p, { GC: [{ label: 'GND', mhz: 275.8 }], LC: [{ label: 'TWR', mhz: 251 }], AP: [{ label: 'RAPCON', mhz: 289.4 }], CD: [{ label: 'CD', mhz: 251.65 }] });
-  assert.deepEqual(fc.getPositionFrequencies('ANKARA'), { CTR: [{ label: 'CTR', mhz: 254.6 }] });
+  assert.deepEqual(sf.positionFrequencies('ANKARA'), { CTR: [{ label: 'CTR', mhz: 254.6 }] });
 });
 
 test('LTAG/SFA-9 is a SPARE Rack freq-9', () => {
-  const { fc, sf } = build();
+  const { sf } = build();
   sf.noteAnswer(frequencyAnswer({ ...SHIPPED, 'LTAG/SFA-9': 239.1 }));
-  const pool = fc.getSingleFrequencyApproach('INCIRLIK').pool;
+  const pool = sf.sfaOf('INCIRLIK').pool;
   assert.deepEqual(pool.at(-1), { rackId: 'freq-9', mhz: 239.1, use: 'SPARE', key: 'LTAG/SFA-9' });
   assert.deepEqual(pool.map(r => r.rackId), ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'freq-5', 'freq-9']);
   assert.equal(sf.rowsFor('INCIRLIK').find(r => r.key === 'LTAG/SFA-9').use, 'SPARE');
 });
 
 test('a uses number with no record is a Rack with mhz null', () => {
-  const { fc, sf } = build();
+  const { sf } = build();
   const some = { ...SHIPPED };
   delete some['LTAG/SFA-3'];
   sf.noteAnswer(frequencyAnswer(some));
-  const sfa = fc.getSingleFrequencyApproach('INCIRLIK');
+  const sfa = sf.sfaOf('INCIRLIK');
   assert.deepEqual(sfa.pool.find(r => r.rackId === 'freq-3'), { rackId: 'freq-3', mhz: null, use: 'ROTATION', key: 'LTAG/SFA-3' });
   assert.deepEqual(sfa.pool.find(r => r.rackId === 'freq-1'), { rackId: 'freq-1', mhz: 232.1, use: 'INITIAL_CONTACT', key: 'LTAG/SFA-1' });
 });
 
-test('no answer: state NONE, no rows, getPositionFrequencies {}', () => {
-  const { fc, sf } = build();
+test('no answer: state NONE, no rows, positionFrequencies {}', () => {
+  const { sf } = build();
   assert.equal(sf.state(), 'NONE');
   assert.deepEqual(sf.getAll(), []);
   assert.deepEqual(sf.rowsFor('INCIRLIK'), []);
-  assert.deepEqual(fc.getPositionFrequencies('INCIRLIK'), {});
-  assert.deepEqual(fc.getSingleFrequencyApproach('INCIRLIK').pool.map(r => r.mhz), [null, null, null, null, null], 'the Racks stay, with no frequency');
+  assert.deepEqual(sf.positionFrequencies('INCIRLIK'), {});
+  assert.deepEqual(sf.sfaOf('INCIRLIK').pool.map(r => r.mhz), [null, null, null, null, null], 'the Racks stay, with no frequency');
   sf.noteAnswer({ state: 'NONE', reason: 'UNREACHABLE' });
   assert.equal(sf.state(), 'NONE');
   assert.deepEqual(sf.getAll(), []);
 });
 
 test('an OLD answer marks every row OLD', () => {
-  const { fc, sf } = build();
+  const { sf } = build();
   sf.noteAnswer(frequencyAnswer(ALL, { old: true }));
   assert.equal(sf.state(), 'OLD');
   assert.ok(sf.getAll().length > 0);
   assert.ok(sf.getAll().every(r => r.state === 'OLD'));
-  assert.deepEqual(fc.getPositionFrequencies('INCIRLIK').GC, [{ label: 'GND', mhz: 275.8 }], 'the last values still serve');
+  assert.deepEqual(sf.positionFrequencies('INCIRLIK').GC, [{ label: 'GND', mhz: 275.8 }], 'the last values still serve');
 });
 
 test('a late answer calls onChange with every Facility that gained rows', async () => {
@@ -107,7 +106,7 @@ test('a late answer calls onChange with every Facility that gained rows', async 
     get: async (domain, item) => { assert.deepEqual([domain, item], ['frequencies', 'all']); return answer; },
     subscribe: (topics, h) => { assert.deepEqual(topics, ['frequencies.all']); handlers = h; return { close() {} }; },
   };
-  const { fc, sf } = build({ sot, onChange: (ids) => calls.push(ids) });
+  const { sf } = build({ sot, onChange: (ids) => calls.push(ids) });
   handlers.onState('live');
   await new Promise(r => setImmediate(r));
   assert.deepEqual(calls, [], 'a NONE answer before any other changes nothing');
@@ -116,7 +115,7 @@ test('a late answer calls onChange with every Facility that gained rows', async 
   await new Promise(r => setImmediate(r));
   assert.equal(calls.length, 1);
   for (const id of ['INCIRLIK', 'ANKARA', null]) assert.ok(calls[0].includes(id), `${id} gained rows`);
-  assert.deepEqual(fc.getPositionFrequencies('INCIRLIK').GC, [{ label: 'GND', mhz: 275.8 }]);
+  assert.deepEqual(sf.positionFrequencies('INCIRLIK').GC, [{ label: 'GND', mhz: 275.8 }]);
   handlers.onResync();
   await new Promise(r => setImmediate(r));
   assert.equal(calls.length, 1, 'the same answer again is no change');

@@ -32,17 +32,11 @@ const OLD_FORM = Object.freeze(['positionId', 'label', 'rackId']);
 
 const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 
-/** The Facility of a Position (its ids are unique across Facilities, docs/adr/0132 §1), or null. */
-function homeOf(facility, positionId) {
-  return facility.getFacilityIds().find(f => facility.getPositionSet(f).includes(positionId)) || null;
-}
-
 /** The Positions, of every Facility, whose positionServices name `key`. */
-function positionsWorking(facility, key) {
+function positionsWorking(directory, key) {
   const out = [];
-  for (const f of facility.getFacilityIds()) {
-    const services = facility.getFacilityConfig(f).positionServices || {};
-    for (const [positionId, keys] of Object.entries(services)) if (Array.isArray(keys) && keys.includes(key)) out.push(positionId);
+  for (const f of directory.facilityIds()) {
+    for (const [positionId, keys] of Object.entries(directory.positionServicesOf(f))) if (Array.isArray(keys) && keys.includes(key)) out.push(positionId);
   }
   return out;
 }
@@ -52,34 +46,34 @@ function positionsWorking(facility, key) {
  * key's owner in the acting Position's Facility's frequencyOwners (else FACILITY_MISMATCH, docs/adr/0138 §3), the SFA
  * rules, then on a remove a Position's own service.
  */
-function plan({ facility, serviceFrequencies }, msg) {
+function plan({ directory, serviceFrequencies }, msg) {
   const op = opOf(msg);
   const no = (code, detail) => ({ outcome: refused(code, detail) });
   if (!OP_KINDS.includes(op.kind) || OLD_FORM.some(k => op[k] !== undefined)) return no('VALIDATION_ERROR', 'unknown frequency op');
-  const home = homeOf(facility, msg.actingPositionId);
+  // A Position id is unique across Facilities (docs/adr/0132 §1).
+  const home = directory.facilityOf(msg.actingPositionId);
   if (!home) return no('FACILITY_MISMATCH', `${msg.actingPositionId} is no Position of any Facility`);
-  const config = facility.getFacilityConfig(home);
-  const sfa = facility.getSingleFrequencyApproach(home);
+  const sfa = serviceFrequencies.sfaOf(home);
   const sfaAdd = op.kind === 'AddFrequency' && op.sfa === true;
   let key = op.key;
   if (sfaAdd) {
     if (op.key !== undefined) return no('VALIDATION_ERROR', 'an SFA frequency is added with { sfa: true, mhz }: crc-sync names its key');
     if (!sfa) return no('NOT_FOUND', `${home} has no single frequency approach`);
-    const pool = config.singleFrequencyApproach.pool;
+    const pool = directory.sfaOf(home).pool;
     key = nextSfaKey(sfa.pool, pool.servicePrefix, pool.uses);
   }
   const split = splitKey(key);
   if (!split) return no('VALIDATION_ERROR', `key ${JSON.stringify(key)} is not <owner>/<service>`);
   if (isAtisKey(key)) return no('VALIDATION_ERROR', `${key} is an ATIS frequency: set it on the APRT panel`);
-  if (!(config.frequencyOwners || []).includes(split.owner)) {
+  if (!directory.frequencyOwnersOf(home).includes(split.owner)) {
     return no('FACILITY_MISMATCH', `${key}: ${split.owner} is not one of ${home}'s frequency owners; set it from a Position of its own Facility`);
   }
-  if (sfaAdd || isSfaKey(home, key, facility)) {
+  if (sfaAdd || isSfaKey(home, key, directory)) {
     const problem = sfaProblem({ facilityId: home, op, pool: sfa.pool, inUse: serviceFrequencies.inUse });
     if (problem) return { outcome: { ok: false, refusal: problem } };
   }
   if (op.kind === 'RemoveFrequency') {
-    const working = positionsWorking(facility, key);
+    const working = positionsWorking(directory, key);
     if (working.length) return no('VALIDATION_ERROR', `${key} is worked by ${working.join(' ')}: only a service no Position works is removed; change its frequency instead`);
     return { key, body: { op: 'delete', key } };
   }
@@ -88,13 +82,13 @@ function plan({ facility, serviceFrequencies }, msg) {
 
 /**
  * @param {object} d
- * @param {object} d.facility the kept facility getters (kept-facility.js)
+ * @param {object} d.directory the facility directory (facility/directory.js)
  * @param {object} d.serviceFrequencies service-frequencies.js
  * @param {(controllerId: string) => string[]} d.hatsOf the Positions a controller works (flight-runtime/staffing.js)
  * @param {{ now() }} d.wallClock the replay window's clock
  * @returns {{ handles(type): boolean, handle(session, msg): Promise<object> }}
  */
-function createFrequencyWire({ facility, serviceFrequencies, hatsOf, wallClock }) {
+function createFrequencyWire({ directory, serviceFrequencies, hatsOf, wallClock }) {
   const answerOnce = createAnsweredOnce({ wallClock });
 
   /** The outcome, with the key it was about. */
@@ -102,7 +96,7 @@ function createFrequencyWire({ facility, serviceFrequencies, hatsOf, wallClock }
     if (!hatsOf(session.controllerId).includes(msg.actingPositionId)) {
       return { ...refused('NOT_HOLDING_POSITION', `you do not work ${msg.actingPositionId}: sign on to a Position before setting frequencies`), key: opOf(msg).key ?? null };
     }
-    const planned = plan({ facility, serviceFrequencies }, msg);
+    const planned = plan({ directory, serviceFrequencies }, msg);
     if (planned.outcome) return { ...planned.outcome, key: opOf(msg).key ?? null };
     const answer = await sendOwnChange(serviceFrequencies, planned.key, planned.body, { sub: session.controllerId, name: session.controllerId });
     return { ...outcomeOf(answer), key: planned.key };

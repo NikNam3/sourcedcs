@@ -10,13 +10,8 @@ import CollaborativeStore from '../src/collab-store.js';
 // docs/wip/DES-SSOT-P05-FREQ.md §5.4, docs/adr/0158 §5: an airport's ATIS frequencies are the SOT records <ICAO>/ATIS
 // (UHF) and <ICAO>/ATIS-VHF (optional). The APRT panel's aptAtisFrequencySet sends the change; aptConfig carries them.
 
-/** A facility-config.js stand-in with no Facility: every record is OTHER's. */
-const noFacilities = {
-  getFacilityIds: () => [],
-  getFacilityConfig: () => null,
-  getSingleFrequencyApproach: () => null,
-  setFrequencyOverlay() {},
-};
+/** A facility directory stand-in with no Facility: every record is OTHER's. */
+const noFacilities = { facilityIds: () => [], sfaOf: () => null, frequencyOwnersOf: () => [], positionServicesOf: () => ({}) };
 
 /** A sot-client that follows nothing and answers each send with `answer(body)`. */
 function fakeSot(answer = () => ({ ok: true, seq: 1 })) {
@@ -31,7 +26,7 @@ function fakeSot(answer = () => ({ ok: true, seq: 1 })) {
 
 function setup(answer) {
   const sot = fakeSot(answer);
-  const serviceFrequencies = createServiceFrequencies({ facilityConfig: noFacilities });
+  const serviceFrequencies = createServiceFrequencies({ directory: noFacilities });
   serviceFrequencies.start(sot);
   const changes = [];
   const atis = createAtisFrequencies({ serviceFrequencies, onChange: () => changes.push(atis.view()) });

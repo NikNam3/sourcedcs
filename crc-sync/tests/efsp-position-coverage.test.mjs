@@ -20,10 +20,9 @@ const tmpDir = paths.dir;
 // back to the defaults — the pattern every other EFSP test file uses.
 
 const { loadFacilities } = await import('../src/facility/load.js');
-const { createKeptFacility } = await import('../src/efsp/kept-facility.js');
 const { checkKept } = await import('../src/facility/schema-kept.js');
-// The kept facility getters over the shipped files (STATE-MODEL-PLAN-S2 Task 14, P3).
-const facilityConfig = createKeptFacility({ directory: loadFacilities({ env: process.env }).directory });
+// The facility directory over the shipped files.
+const { directory } = loadFacilities({ env: process.env });
 const { PositionStore } = await import('../src/efsp/position-store.js');
 const { PositionCoverage, selectorMatches, resolveSelectors } = await import('../src/efsp/position-coverage.js');
 const { DEFAULT_OWN_COALITION: USER_COALITION } = await import('../src/surveillance/iff.js');
@@ -45,14 +44,9 @@ const RADARS = [
 function build(radars = RADARS) {
   const radarsNow = typeof radars === 'function' ? radars : () => radars;
   const stores = new Map();
-  for (const facilityId of facilityConfig.getFacilityIds()) {
-    stores.set(facilityId, new PositionStore(
-      facilityConfig.getPositionSet(facilityId),
-      facilityConfig.getConsolidation(facilityId),
-    ));
-  }
+  for (const facilityId of directory.facilityIds()) stores.set(facilityId, new PositionStore(directory.positionsOf(facilityId)));
   const coverage = new PositionCoverage({
-    facilityConfig,
+    directory,
     positionStoreFor: (facilityId) => stores.get(facilityId) || null,
     radars: radarsNow,
   });
@@ -253,8 +247,8 @@ test('an unresolvable-but-well-formed selector is accepted — the same config h
   assert.equal(checkRadars({ ...SHIPPED_INCIRLIK.positionRadars, AP: [{ kind: 'approach', airport: 'EGLL' }] }), null);
 });
 
-test('radarBearingPositionIds names the Positions that have a scope at all', () => {
-  const ids = facilityConfig.radarBearingPositionIds();
+test('the Positions with a scope are those with radar selectors', () => {
+  const ids = directory.facilityIds().flatMap(f => directory.positionsOf(f)).filter(p => directory.radarSelectorsOf(p).length);
   for (const positionId of ['LC', 'AP', 'CTR']) {
     assert.ok(ids.includes(positionId), `${positionId} should be a radar Position`);
   }

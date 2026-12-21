@@ -32,7 +32,7 @@ function bandProblem(mhz) {
  * @param {object} d
  * @param {string} d.facilityId
  * @param {object} d.op
- * @param {{rackId: string, mhz: number|null, use: string, key: string}[]} d.pool getSingleFrequencyApproach's pool
+ * @param {{rackId: string, mhz: number|null, use: string, key: string}[]} d.pool service-frequencies.js sfaOf's pool
  * @param {(facilityId: string, mhz: number) => boolean} d.inUse whether a live Strip of the Facility has a flight on `mhz`
  */
 function sfaProblem({ facilityId, op, pool, inUse }) {
@@ -58,7 +58,7 @@ function sfaProblem({ facilityId, op, pool, inUse }) {
 /**
  * The key an SFA ADD puts: `<servicePrefix><n>`, n the lowest number above the highest `uses` number that no Rack of the
  * pool holds a record on.
- * @param {{key: string, mhz: number|null}[]} pool getSingleFrequencyApproach's pool
+ * @param {{key: string, mhz: number|null}[]} pool service-frequencies.js sfaOf's pool
  * @param {string} servicePrefix
  * @param {object} uses the facility file's pool `uses`
  */
@@ -70,9 +70,8 @@ function nextSfaKey(pool, servicePrefix, uses) {
 }
 
 /** Whether `key` is a service of the Facility's SFA pool (`<servicePrefix><n>`). */
-function isSfaKey(facilityId, key, facilityConfig) {
-  if (!facilityConfig.getFacilityIds().includes(facilityId)) return false;
-  const sfa = facilityConfig.getFacilityConfig(facilityId).singleFrequencyApproach;
+function isSfaKey(facilityId, key, directory) {
+  const sfa = directory.sfaOf(facilityId);
   return !!(sfa && sfa.pool && frequencyConfig.rackNumber(key, sfa.pool.servicePrefix));
 }
 

@@ -92,15 +92,15 @@ function resolveSelectors(selectors, radars, opts) {
 class PositionCoverage {
   /**
    * @param {object} deps
-   * @param {object} deps.facilityConfig
+   * @param {object} deps.directory the facility directory (facility/directory.js)
    * @param {(facilityId:string)=>object|null} deps.positionStoreFor
    * @param {()=>Array} deps.radars — the live radar list. A function rather
    *   than an array because the list changes every time an AWACS takes off,
    *   and this object outlives any one of them.
    */
-  constructor({ facilityConfig, positionStoreFor, radars, ownCoalition = DEFAULT_OWN_COALITION }) {
+  constructor({ directory, positionStoreFor, radars, ownCoalition = DEFAULT_OWN_COALITION }) {
     this._ownCoalition = ownCoalition;
-    this._facilityConfig = facilityConfig;
+    this._directory = directory;
     this._positionStoreFor = positionStoreFor;
     this._radars = radars;
   }
@@ -111,7 +111,7 @@ class PositionCoverage {
    */
   signedOnPositions(controllerId) {
     const signedOn = [];
-    for (const facilityId of this._facilityConfig.getFacilityIds()) {
+    for (const facilityId of this._directory.facilityIds()) {
       const store = this._positionStoreFor(facilityId);
       if (!store) continue;
       for (const positionId of store.signedOnBy(controllerId)) {
@@ -143,8 +143,8 @@ class PositionCoverage {
     const radarBearingPositions = [];
     let datalink = false;
 
-    for (const { facilityId, positionId } of signedOn) {
-      const selectors = this._facilityConfig.getPositionRadars(positionId, facilityId);
+    for (const { positionId } of signedOn) {
+      const selectors = this._directory.radarSelectorsOf(positionId);
       if (!selectors.length) continue;
       if (selectors.some(s => s.kind === 'datalink')) datalink = true;
       radarBearingPositions.push(positionId);
@@ -170,7 +170,7 @@ class PositionCoverage {
       signedOnPositions: signedOn,
       radarBearingPositions,
       datalink,
-      conflictAlert: signedOn.some(p => ATC_CLASSES.has(this._facilityConfig.getPositionClass(p.positionId))),
+      conflictAlert: signedOn.some(p => ATC_CLASSES.has(this._directory.positionClassOf(p.positionId))),
     };
   }
 
@@ -184,12 +184,12 @@ class PositionCoverage {
     const opts = { ownCoalition: this._ownCoalition };
     const wanted = new Set();
 
-    for (const facilityId of this._facilityConfig.getFacilityIds()) {
+    for (const facilityId of this._directory.facilityIds()) {
       const store = this._positionStoreFor(facilityId);
       if (!store) continue;
-      for (const positionId of this._facilityConfig.getPositionSet(facilityId)) {
+      for (const positionId of this._directory.positionsOf(facilityId)) {
         if (!store.isStaffed(positionId)) continue;
-        const selectors = this._facilityConfig.getPositionRadars(positionId, facilityId);
+        const selectors = this._directory.radarSelectorsOf(positionId);
         for (const radarId of resolveSelectors(selectors, radars, opts)) wanted.add(radarId);
       }
     }
@@ -207,12 +207,11 @@ class PositionCoverage {
  * a DEM. This is "could anyone ever look through it in this theater", which in
  * a 225-airfield map is a handful rather than 450.
  */
-function assignableRadars(facilityConfig, radars, opts) {
+function assignableRadars(directory, radars, opts) {
   const wanted = new Set();
-  for (const facilityId of facilityConfig.getFacilityIds()) {
-    const config = facilityConfig.getFacilityConfig(facilityId);
-    for (const selectors of Object.values(config.positionRadars || {})) {
-      for (const radarId of resolveSelectors(selectors, radars, opts)) wanted.add(radarId);
+  for (const facilityId of directory.facilityIds()) {
+    for (const positionId of directory.positionsOf(facilityId)) {
+      for (const radarId of resolveSelectors(directory.radarSelectorsOf(positionId), radars, opts)) wanted.add(radarId);
     }
   }
   return (radars || []).filter(r => wanted.has(r.id));
@@ -232,12 +231,11 @@ function assignableRadars(facilityConfig, radars, opts) {
  * selector naming an airfield this map lacks is legitimate config, since the
  * same file has to work across theaters.
  */
-function reportUnresolvedSelectors(facilityConfig, radars, opts) {
+function reportUnresolvedSelectors(directory, radars, opts) {
   const unresolved = [];
-  for (const facilityId of facilityConfig.getFacilityIds()) {
-    const config = facilityConfig.getFacilityConfig(facilityId);
-    for (const [positionId, selectors] of Object.entries(config.positionRadars || {})) {
-      for (const selector of selectors) {
+  for (const facilityId of directory.facilityIds()) {
+    for (const positionId of directory.positionsOf(facilityId)) {
+      for (const selector of directory.radarSelectorsOf(positionId)) {
         if (selector.kind === 'datalink') continue; // a network, not a radar in the theater
         if (resolveSelectors([selector], radars, opts).size > 0) continue;
         const where = selector.airport ? ` at ${selector.airport}` : '';

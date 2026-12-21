@@ -152,14 +152,12 @@ function createApp(deps = {}) {
     // stereo routes' delta. OPS files a stereo plan through `sot`.
     onFrames: (frames) => hubLink.get().deliverEfsp(frames), sot,
   });
-  const facilityConfig = efsp.facility;
-
   // The airports' ATIS frequencies are SOT records (docs/wip/DES-SSOT-P05-FREQ.md §5.4): an answer that changes them sends the
   // apt-config message again.
   const atisFrequencies = createAtisFrequencies({ serviceFrequencies: efsp.serviceFrequencies, onChange: () => hubLink.get().broadcastAptConfig() });
 
   // ── The radar picture (docs/adr/0042) and what a controller is told about a contact (docs/adr/0059) ───────────────
-  const radarPicture = buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilityConfig, ownCoalition, collabStore, srsClient, grpcClient, theaterContext });
+  const radarPicture = buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directory, ownCoalition, collabStore, srsClient, grpcClient, theaterContext });
   const { picture, surveillance } = radarPicture;
 
   // ── Airspace (docs/wip/DES-AIRSPACE.md): definitions and bookings from the SOT, one reader for everyone who asks ──
@@ -224,7 +222,7 @@ function createApp(deps = {}) {
   // ── Weather ────────────────────────────────────────────────────────────────
   const missionState = { lastMissionData: null }; // the last mission loaded (app/feed-handlers.js writes it)
   // The mission load joined with the SOT's theater; ready, it re-derives all that belonged to the theater.
-  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, facilityConfig, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather });
+  const missionPicture = wireMissionPicture({ references: collections.references, airfields, wsHub, theaterContext, directory, currentRadars: radarPicture.currentRadars, terrainStore: radarPicture.terrainStore, airportWeather });
 
   // ── HTTP: the on-demand RPC proxy endpoints (per-action, not shared streams) ─────────────────────────
   mountApiRoutes(app, { atisStore, atisFrequencies, grpcClient, wsHub, theaterContext, airportWeather, terrainStore: radarPicture.terrainStore, serverResources,

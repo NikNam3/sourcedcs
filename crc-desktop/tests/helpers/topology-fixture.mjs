@@ -9,22 +9,20 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { loadFacilities } = require('../../../crc-sync/src/facility/load.js');
-const { createKeptFacility } = require('../../../crc-sync/src/efsp/kept-facility.js');
 const { wireTopology } = require('../../../crc-sync/src/efsp/facility-topology.js');
 
 let _shipped = null;
 
-/** crc-sync's facility directory and its kept-facility view over the shipped files only (built once). */
+/** crc-sync's facility directory over the shipped files only (built once). */
 export function shippedFacility() {
   if (!_shipped) {
     const nowhere = path.join(os.tmpdir(), `crc-topology-fixture-no-state-${process.pid}`);
     const { directory } = loadFacilities({ env: { CRCSYNC_STATE_DIR: nowhere, CRCSYNC_EFSP_FACILITY_DIR: nowhere } });
-    _shipped = { directory, facility: createKeptFacility({ directory }) };
+    _shipped = { directory };
   }
   return _shipped;
 }
 
 export function shippedTopology() {
-  const { directory, facility } = shippedFacility();
-  return wireTopology(facility, directory);
+  return wireTopology(shippedFacility().directory);
 }

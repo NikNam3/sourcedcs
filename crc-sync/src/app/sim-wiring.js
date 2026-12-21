@@ -96,7 +96,7 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
  * @param {object|null} d.airfields src/airfields.js's index
  * @param {object} d.wsHub setMissionData, broadcastGameTime, broadcastTheater
  * @param {{setMission: Function}} d.theaterContext
- * @param {object} d.facilityConfig
+ * @param {object} d.directory the facility directory: the radar selectors reported unresolved at mission load
  * @param {() => object[]} d.currentRadars
  * @param {{loadTheater: Function}} d.terrainStore
  * @param {{reset: Function, refresh: Function}} d.airportWeather
@@ -104,7 +104,7 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
  *   and airfields again (docs/wip/DES-SSOT-P05.md §5.4); a new answer comes back through noteReference
  * @returns {{noteLoad: Function, noteTheater: Function, noteReference: Function, last: () => object|null}}
  */
-function wireMissionPicture({ references = { refresh: async () => {} }, airfields, wsHub, theaterContext, facilityConfig, currentRadars, terrainStore, airportWeather }) {
+function wireMissionPicture({ references = { refresh: async () => {} }, airfields, wsHub, theaterContext, directory, currentRadars, terrainStore, airportWeather }) {
   const picture = createMissionPicture({
     airfields,
     // crc-sync's own data reaches the clients with no SOT theater yet (DES-SSOT rule 3); nothing theater-dependent runs.
@@ -117,7 +117,7 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
       // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
       // selector naming an airfield the map lacks is legitimate config.
-      reportUnresolvedSelectors(facilityConfig, currentRadars());
+      reportUnresolvedSelectors(directory, currentRadars());
       // The theater's terrain cache (docs/adr/0133): a local file the build command wrote, read here and nowhere else.
       // No file means one log line and no masking; nothing asks DCS or the web for terrain.
       terrainStore.loadTheater(mission.theatre);

@@ -1,8 +1,9 @@
 'use strict';
 
 // The station frequencies crc-sync works with are the SOT's frequencies.all (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md
-// §5.2): followed with sim/collection-follower.js, each answer becomes the frequency overlay facility-config.js serves
-// (a Position's frequencies, the SFA pool's Racks) and the rows the FREQUENCIES panel draws, per Facility. crc-sync keeps
+// §5.2): followed with sim/collection-follower.js, each answer is joined with the facility files (the directory's
+// frequencyOwnersOf, positionServicesOf, sfaOf) into a Position's frequencies (positionFrequencies), the SFA pool's Racks
+// (sfaOf) and the rows the FREQUENCIES panel draws, per Facility. crc-sync keeps
 // no frequency of its own: the last answer, in memory, is all there is. With no answer there are no rows, no Position has
 // a frequency and the SFA Racks have none; an answer the sot-client marks `old` (the SOT unreachable) still serves its
 // values, every row marked OLD.
@@ -48,15 +49,15 @@ function recordsOf(known) {
 /**
  * One Facility's rows (or OTHER's, `facilityId` null) from the records.
  * @param {string|null} facilityId
- * @param {object|null} config the facility file (null for OTHER)
+ * @param {{ positionServices: object, singleFrequencyApproach: object|null }} config its file's frequency keys (none for OTHER)
  * @param {string[]} keys the records' keys that belong here
  */
 function buildRows(facilityId, config, keys, records, state) {
-  const services = Object.entries((config && config.positionServices) || {}).filter(([positionId]) => positionId !== '_comment');
+  const services = Object.entries(config.positionServices).filter(([positionId]) => positionId !== '_comment');
   const ordered = [];
   for (const [, list] of services) for (const key of list) if (keys.includes(key) && !ordered.includes(key)) ordered.push(key);
   for (const key of [...keys].sort(byKey)) if (!ordered.includes(key)) ordered.push(key);
-  const pool = config && config.singleFrequencyApproach ? config.singleFrequencyApproach.pool : null;
+  const pool = config.singleFrequencyApproach ? config.singleFrequencyApproach.pool : null;
   return ordered.map((key) => {
     const { owner, service } = frequencyConfig.splitKey(key);
     const record = records.get(key);
@@ -72,7 +73,7 @@ function buildRows(facilityId, config, keys, records, state) {
 /**
  * @param {object} d
  * @param {{get: Function, subscribe: Function, send: Function}|null} [d.sot] the sot-client (src/sot.js); null follows nothing until start()
- * @param {object} d.facilityConfig facility-config.js's instance, whose frequency overlay this sets
+ * @param {object} d.directory the facility directory (facility/directory.js): facilityIds, frequencyOwnersOf, positionServicesOf, sfaOf
  * @param {(facilityIds: (string|null)[]) => void} [d.onChange] the Facilities (null: OTHER) whose rows or state an answer changed
  * @param {(facilityId: string, mhz: number) => boolean} [d.inUse] whether a live Strip of the Facility has a flight on `mhz`
  *   (the SFA rules, docs/wip/DES-SSOT-P05-FREQ.md §5.2a), handed on as `inUse`
@@ -80,11 +81,12 @@ function buildRows(facilityId, config, keys, records, state) {
  *   the hand-change warning
  * @returns {{ start: (sot: object|null) => void, noteAnswer: (known: object|null) => void, rowsFor: (facilityId: string|null) => object[],
  *   getAll: () => object[], state: () => 'OK'|'OLD'|'NONE', recordOf: (key: string) => object|null, inUse: Function,
+ *   positionFrequencies: (facilityId: string) => object, sfaOf: (facilityId: string) => object|null,
  *   sendChange: (body: object, actor: object) => Promise<object>, noteOwnChange: (key: string) => void,
  *   dropOwnChange: (key: string) => void, watch: (fn: () => void) => () => void, stop: () => void }}
  *   `watch(fn)` calls fn after every answer (and returns the unwatch): a reader of its own records compares them itself.
  */
-function createServiceFrequencies({ sot = null, facilityConfig, onChange = () => {}, inUse = () => false, flightsOn = () => [] } = {}) {
+function createServiceFrequencies({ sot = null, directory, onChange = () => {}, inUse = () => false, flightsOn = () => [] } = {}) {
   let follower = null;
   let client = null;
   let state = 'NONE';
@@ -94,11 +96,28 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
   const ownPending = new Set(); // keys crc-sync has sent a change to, until an answer changes them
   const watchers = new Set(); // other readers told of every answer (atis-frequencies.js)
 
-  const groups = () => [...facilityConfig.getFacilityIds(), null];
+  const groups = () => [...directory.facilityIds(), null];
+  const fileOf = (facilityId) => (facilityId === null ? { positionServices: {}, singleFrequencyApproach: null }
+    : { positionServices: directory.positionServicesOf(facilityId), singleFrequencyApproach: directory.sfaOf(facilityId) });
 
-  /** Every Facility's SFA Racks as the overlay serves them now, `{ facilityId, rackId, key, mhz }`. */
-  const sfaRacks = () => facilityConfig.getFacilityIds().flatMap((facilityId) => {
-    const sfa = facilityConfig.getSingleFrequencyApproach(facilityId);
+  /**
+   * A Facility's Position frequencies, `{ <Position>: [ { label: service, mhz } ] }`: its positionServices joined with
+   * the answer; `{}` with none (frequency-config.js).
+   */
+  const positionFrequencies = (facilityId) => frequencyConfig.positionFrequencies(fileOf(facilityId), records);
+
+  /**
+   * A Facility's single frequency approach (docs/adr/0117), its pool as Racks `[{ rackId: 'freq-<n>', mhz, use, key }]`
+   * from the answer (frequency-config.js's sfaPool: `mhz: null` for a number with no record), or null when it has none.
+   */
+  function sfaOf(facilityId) {
+    const sfa = directory.sfaOf(facilityId);
+    return sfa ? { ...sfa, pool: frequencyConfig.sfaPool(sfa.pool, records) } : null;
+  }
+
+  /** Every Facility's SFA Racks as the answer gives them now, `{ facilityId, rackId, key, mhz }`. */
+  const sfaRacks = () => directory.facilityIds().flatMap((facilityId) => {
+    const sfa = sfaOf(facilityId);
     return sfa ? sfa.pool.map(p => ({ facilityId, rackId: p.rackId, key: p.key, mhz: p.mhz })) : [];
   });
 
@@ -113,23 +132,19 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     return own;
   }
 
-  /** One answer: the overlay, the rows, and onChange with every group whose delta would now say something else. */
+  /** One answer: the records, the rows, and onChange with every group whose delta would now say something else. */
   function noteAnswer(known) {
     const prevRecords = records;
     const prevRacks = prevRecords ? sfaRacks() : null;
     state = stateOf(known);
     records = recordsOf(known);
-    facilityConfig.setFrequencyOverlay(records);
     // No answer is no hand change (the SOT unreachable), and the first answer changes nothing.
     if (prevRecords && records) {
       watchHandChanges({ before: prevRacks, after: sfaRacks(), flightsOn, log, own: consumeOwn(prevRecords, records) });
     }
     const ownerOf = new Map();
-    const configs = new Map();
-    for (const facilityId of facilityConfig.getFacilityIds()) {
-      const config = facilityConfig.getFacilityConfig(facilityId);
-      configs.set(facilityId, config);
-      for (const owner of config.frequencyOwners || []) ownerOf.set(owner, facilityId);
+    for (const facilityId of directory.facilityIds()) {
+      for (const owner of directory.frequencyOwnersOf(facilityId)) ownerOf.set(owner, facilityId);
     }
     const keysOf = new Map(groups().map(id => [id, []]));
     for (const key of records ? records.keys() : []) {
@@ -141,7 +156,7 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     const nextSaid = new Map();
     const changed = [];
     for (const id of groups()) {
-      const list = records ? buildRows(id, configs.get(id) || null, keysOf.get(id), records, state) : [];
+      const list = records ? buildRows(id, fileOf(id), keysOf.get(id), records, state) : [];
       next.set(id, list);
       const now = JSON.stringify([state, list]);
       nextSaid.set(id, now);
@@ -173,7 +188,6 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     return client.send(DOMAIN, ITEM, body, actor);
   }
 
-  facilityConfig.setFrequencyOverlay(null);
   if (sot) start(sot);
 
   return {
@@ -185,6 +199,8 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
     state: () => state,
     recordOf: (key) => (records && records.has(key) ? { ...records.get(key) } : null),
     inUse,
+    positionFrequencies,
+    sfaOf,
     sendChange,
     noteOwnChange: (key) => { ownPending.add(key); },
     watch: (fn) => { watchers.add(fn); return () => watchers.delete(fn); },
