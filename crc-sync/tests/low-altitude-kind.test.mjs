@@ -49,3 +49,9 @@ test('the per-track inhibit; no terrain cache: LA is off', () => {
   assert.equal(off.off(), true);
   assert.deepEqual(find(track({ lat: 37.3, lon: 35.9 }, 400, 0), { kind: off }), []);
 });
+
+test('review: a departure climbing out past the far threshold is inside the airport\'s inhibit area, no LA', () => {
+  const T23 = { lat: 37.01027, lon: 35.43963 };
+  const past23 = { lat: T23.lat + 0.5 * (1 / 60) * Math.cos(H), lon: T23.lon + 0.5 * (1 / 60) * Math.sin(H) / Math.cos(37 * Math.PI / 180) };
+  assert.deepEqual(find(track(past23, FIELD_M / 0.3048 + 300)), []);
+});
