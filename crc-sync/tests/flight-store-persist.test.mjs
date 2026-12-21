@@ -218,6 +218,8 @@ test('a PAR end carries parApproach: added at start, set by the PAR, read back; 
   ok(store, entry(store, 'PAR', 'LTAG/05', 'parApproach', 'set', { field: 'gpaDeg', value: 3.06 }));
   const again = kit.make({ directory: withPar(['05', '23']) });
   assert.equal(again.world().places['LTAG/05'].facts.parApproach.values.gpaDeg, 3.06);
+  again.resetForMission('M2');
+  assert.equal(again.world().places['LTAG/05'].facts.parApproach.state, 'DEFAULTS', 'a mission load gives the file\'s values back (Q4)');
   assert.throws(() => kit.make({ directory: withPar(['23']) }),
     (e) => e instanceof FlightFileError && /place LTAG\/05 carries the fact parApproach/.test(e.reason));
 });
