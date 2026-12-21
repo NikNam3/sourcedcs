@@ -298,6 +298,22 @@ export function atcTargetClick(id, now = Date.now()) {
   });
 }
 
+/**
+ * The ATC contacts with their coasting state, for the Coast/Suspend list: callsign, whether this controller works it,
+ * whether it coasts, and the time since its last radar return.
+ * @returns {{ id:string, callsign:string, mine:boolean, coast:boolean, sinceMs:number }[]}
+ */
+export function coastingTracks(now = Date.now()) {
+  const out = [];
+  for (const [id, t] of tracks) {
+    if (t.scheme !== 'ATC') continue;
+    const { rel } = _flightOf(id, now);
+    const sinceMs = now - (lastSweepMs.get(id) || now);
+    out.push({ id, callsign: t.label?.callsign || t.label?.trackNumber || id, mine: !!rel.mine, coast: !!rel.associated && sinceMs > atcCoastAfterMs(), sinceMs });
+  }
+  return out;
+}
+
 /** atcTargetClick's decision, with the effects passed in (testable). */
 export function atcApplyClick(t, rel, now, { alerts = [], flightMark = '', accept = () => {} } = {}) {
   const id = String(t.id);

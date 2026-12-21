@@ -87,7 +87,8 @@
    "atcPalette",
    "atcTargetClick",
    "atcTick",
-   "atcView"
+   "atcView",
+   "coastingTracks"
   ],
   "basemap-fallback.js": [
    "BASEMAP_SOURCE",
@@ -345,7 +346,8 @@
    "conflictName",
    "conflictTag",
    "getAllEfspConflicts",
-   "isAlertSuppressed"
+   "isAlertSuppressed",
+   "lowAltitudeOff"
   ],
   "panels/efsp/combination-rules.js": [
    "formatFrequencies",
@@ -1037,6 +1039,25 @@
    "getLeaderIconGap",
    "getScale",
    "getTextSizePx"
+  ],
+  "scope-lists/alert-list.js": [
+   "alertListRows",
+   "alertListTitle",
+   "mountAlertList"
+  ],
+  "scope-lists/coast-list.js": [
+   "COAST_LIST_AFTER_MS",
+   "coastListRows",
+   "mountCoastList"
+  ],
+  "scope-lists/index.js": [
+   "mountScopeLists"
+  ],
+  "scope-lists/list-frame.js": [
+   "clampPlace",
+   "listShown",
+   "mountListFrame",
+   "setListShown"
   ],
   "settings-registry.js": [
    "getSetting",

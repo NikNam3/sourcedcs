@@ -6,12 +6,17 @@
 
 let efspAlerts = [];
 let flashMs = null; // crc-sync's alerting.json display.flashSec, as the frame says it
+let laOff = false;  // crc-sync says LA is off (no terrain cache for the theater)
 
 /** Applies an efsp-alerts message: the complete current list. */
 export function applyEfspAlerts(msg) {
   efspAlerts = (msg && Array.isArray(msg.alerts)) ? msg.alerts : [];
   if (msg && Number.isFinite(msg.flashSec)) flashMs = msg.flashSec * 1000;
+  laOff = !!msg && msg.lowAltitude === 'OFF';
 }
+
+/** Whether crc-sync's low-altitude alert is off (the LA/CA/MCI list's `LA OFF`). */
+export function lowAltitudeOff() { return laOff; }
 
 /** How long a new line-0 item flashes, in ms, or undefined before the server said (the scope's own default). */
 export function alertFlashMs() { return flashMs ?? undefined; }
@@ -63,4 +68,5 @@ export function isAlertSuppressed(a) {
 export function _resetAlertsState() {
   efspAlerts = [];
   flashMs = null;
+  laOff = false;
 }
