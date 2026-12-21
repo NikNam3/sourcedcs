@@ -17,6 +17,11 @@
 //                answers null, engine/end.js) (DES §5.5)
 //   plan         it is `lookups.planTarget(flightId)` while nobody controls the flight (plan posting, ADR 0175: a filed
 //                plan is never unseen). Once somebody holds it, the target has given it on and lists it no more
+//   runway       it owns the runway of the end the flight is CLEARED_TO_LAND or LANDED on (`lookups.runwayOwner` of the
+//                end's field): "a clearance to land means that appropriate separation on the landing runway will be
+//                ensured" (3-10-5 g NOTE), the tower's, whoever issued it. A PAR arrival's clearance comes from the tower
+//                by landline and is recorded by the final controller (ADR 0190), so the tower keeps it in its list until
+//                it is off the runway (V26-PLAN-PAR Q6)
 // An ENDED flight, a place and an unknown id have no party. `partiesOf` is "party by the facts" (Q27): a Facility's
 // dismissal is the store's view mark and is applied above it (Task 10's no-party check, Task 12's session view).
 //
@@ -64,9 +69,17 @@ function factLinks(fl) {
   return out;
 }
 
+/** The runway owner of the end `fl` is cleared to land or landed on (the `runway` reason, see the head). */
+function runwayLinks(fl, lookups) {
+  const s = fl.facts.surface;
+  if (!s || !['CLEARED_TO_LAND', 'LANDED'].includes(s.state) || !isText(s.values.runwayEnd)) return [];
+  const field = lookups.fieldOf(s.values.runwayEnd);
+  return isText(field) ? [[lookups.runwayOwner(field), 'runway']] : [];
+}
+
 /**
  * Why each Position is a party of an ACTIVE flight: `{ positionId, reason }`, one per link, sorted. A reason names the
- * link: `radarId`, `control`, `receiving`, `frequency`, `request <id>`, `relation <id>`, `plan`. The store compares
+ * link: `radarId`, `control`, `receiving`, `frequency`, `request <id>`, `relation <id>`, `plan`, `runway`. The store compares
  * them before and after an item (questions.md Q27: a dismissal is cleared by a party reason the Position did not have
  * before, such as a new request).
  * @returns {{ positionId: string, reason: string }[]}
@@ -80,6 +93,7 @@ function partyLinks(world, flightId, ctx) {
     ...openRequestsOn(world, flightId).flatMap(r => [[r.to, `request ${r.id}`], [r.from, `request ${r.id}`]]),
     ...liveRelationsOf(world, flightId).flatMap(r => r.parties.map(p => [p.positionId, `relation ${r.id}`])),
     ...(fl.facts.control.state === 'NONE' ? [[lookups.planTarget(flightId), 'plan']] : []),
+    ...runwayLinks(fl, lookups),
   ];
   const seen = new Set();
   const out = [];

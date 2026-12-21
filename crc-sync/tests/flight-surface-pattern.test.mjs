@@ -35,7 +35,7 @@ test('surface and pattern are registered, start where the spec says, and name th
   assert.throws(() => surface.initial({ airborne: 'yes' }), /airborne/);
   assert.deepEqual(pattern.initial(), { state: 'NONE', values: { leg: null, seq: null, reports: [] } });
   assert.deepEqual({ ...surface.writers }, {
-    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world], land: ro,
+    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world], land: [ro, { by: 'radarFinal' }],
     continue: ro, landed: [ro, world], park: [mao, world],
   });
   assert.deepEqual({ ...pattern.writers }, {

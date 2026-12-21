@@ -18,6 +18,7 @@ const IS = Object.freeze({
   frequencyAddressee: 'was called',
   role: 'has the role',
   fieldRole: 'works the field',
+  radarFinal: 'works the radar final',
   anyPosition: 'may',
   party: 'is a party',
 });

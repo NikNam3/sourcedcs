@@ -31,7 +31,7 @@
 
 /** The writer rules of the shared shapes (DES §5.6, H212); a relation adds its own (relation-kit.js). */
 const WRITER_BYS = Object.freeze(['controlHolder', 'movementAreaOwner', 'runwayOwner', 'clearanceIssuer', 'releaseOwner',
-  'frequencyAddressee', 'role', 'fieldRole', 'anyPosition', 'world']);
+  'frequencyAddressee', 'role', 'fieldRole', 'radarFinal', 'anyPosition', 'world']);
 
 const { refuse } = require('./refusal.js');
 

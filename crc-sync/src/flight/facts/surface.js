@@ -29,6 +29,8 @@ const { groundField, otherFieldProblem } = require('./surface-field.js');
 const mao = { by: 'movementAreaOwner' };
 const ro = { by: 'runwayOwner' };
 const world = { by: 'world' };
+// The final controller of a radar approach records the tower's clearance it obtained by landline (5-10-13 a, ADR 0190).
+const radar = { by: 'radarFinal' };
 
 const bad = (detail) => refuse('BAD_ARGS', { detail });
 
@@ -156,7 +158,7 @@ module.exports = defineFact({
   },
   transitions,
   writers: {
-    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world], land: ro,
+    taxi: mao, holdShort: [mao, ro, world], luaw: ro, takeoff: ro, cancelTakeoff: ro, airborne: [ro, world], land: [ro, radar],
     continue: ro, landed: [ro, world], park: [mao, world],
   },
   cites: {
@@ -166,7 +168,7 @@ module.exports = defineFact({
     takeoff: '3-9-10, 3-9-11',
     cancelTakeoff: '3-9-11',
     airborne: 'DES §5.2 surface; 3-8-2 (touch-and-go); P/CG GO AROUND, 3-8-1 (go-around)',
-    land: '3-10-5, 3-8-1, TBL 2-3-11 L; 3-10-10 (altitude-restricted low approach)',
+    land: '3-10-5, 3-8-1, TBL 2-3-11 L; 3-10-10 (altitude-restricted low approach); 5-10-13 a (a radar final controller issues the tower\'s clearance)',
     continue: '3-10-5, 3-9-4 (no safety logic)',
     landed: '3-10-5, 3-8-2; the world names the end and the type: 3-10-5, 5-1-9 b (questions.md Q36)',
     park: 'DES §5.1 life',
