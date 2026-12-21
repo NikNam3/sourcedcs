@@ -4,7 +4,6 @@
     "clientToServer": [
       "airspace-change",
       "aptAtisFrequencySet",
-      "aptConfigSet",
       "clearDeclare",
       "clearRename",
       "declare",
@@ -25,12 +24,11 @@
       "rename"
     ],
     "serverToClient": [
+      "airport-state",
       "airspace-ack",
       "airspace-delta",
       "airspace-snapshot",
       "apt-atis-frequency-ack",
-      "apt-config",
-      "atis",
       "coverage",
       "delta",
       "efsp-alert-inhibit-ack",
@@ -99,17 +97,14 @@
         "version",
         "zuluMs"
       ],
-      "atis": [
-        "active",
-        "type",
-        "version"
-      ],
-      "apt-config": [
-        "airports",
+      "airport-state": [
         "atis",
+        "atisOff",
         "atisState",
+        "observations",
         "type",
-        "version"
+        "version",
+        "weather"
       ],
       "init": [
         "airports",

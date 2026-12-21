@@ -142,7 +142,7 @@ test('config/server-resources.json loads; a state copy layers key by key; a bad 
 // ── the app's two readers ──
 
 function fakes() {
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null });
   return { grpcClient, srsClient: new EventEmitter() };
 }
 const SHAPE = ['sampledAt', 'windowMs', 'samples', 'cpu', 'memory', 'eventLoop', 'tickers', 'sessions', 'tracks', 'thresholds', 'warn'];

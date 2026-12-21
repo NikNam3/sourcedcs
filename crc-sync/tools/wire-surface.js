@@ -141,8 +141,7 @@ function frameKeys() {
     'status': keys(hub._statusMsg()),
     'weather': keys(hub._weatherMsg()),
     'game-time': keys(hub._gameTimeMsg()),
-    'atis': keys(hub._atisMsg()),
-    'apt-config': keys(hub._aptConfigMsg()),
+    'airport-state': keys(hub._airportStateMsg()),
     'init': keys(hub._initMsg()),
     'update-required': keys(new WsHub({ trackStore: new TrackStore(), collabStore: new Collab(), downloadUrl: 'x' })._updateRequiredMsg(1)),
     // The alert state (docs/adr/0119 added `airspaceEntry`): its slices are its top-level keys.

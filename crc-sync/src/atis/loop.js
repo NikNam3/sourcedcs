@@ -9,7 +9,7 @@
 //     the next letter (letter.js) and its text (text.js) go into the field's atis fact (world `broadcast`); the
 //     transmitter (transmitter.js) keeps playing the fact's text on the field's frequencies;
 //   - off the air: the fact goes OFF_AIR (world `offAir`, the wall time for the 12-hour rule) and the transmitter stops.
-// view() is each off-air field's reason (the airport frame), onChange(fn) when it changes. A refused input is warned
+// view() is each off-air field's reason (the airport-state message). A refused input is warned
 // once (flight-runtime/world-inputs.js); an out-of-band VHF record once per problem.
 
 const { offAirReason } = require('./on-air.js');
@@ -36,7 +36,6 @@ function createAtisLoop(d) {
   const { directory, store, staffing, frequencies, observations, transmitter, clock, wallClock, log } = d;
   const applier = createWorldApplier({ apply: (input) => store.apply(input), log, what: 'ATIS' });
   const problems = new Set();
-  const listeners = new Set();
   let reasons = {};
 
   const facilityOf = (field) => directory.facilityIds().find(f => directory.fieldsOfFacility(f).includes(field)) ?? null;
@@ -77,15 +76,12 @@ function createAtisLoop(d) {
       const { lat, lon, elev } = observations.airportOf(field);
       transmitter.keep(field, { text: fact.text, hz: p.hz, position: { lat, lon, alt: elev ?? 0 } });
     }
-    if (JSON.stringify(next) === JSON.stringify(reasons)) return;
     reasons = next;
-    for (const fn of listeners) fn();
   }
 
   return {
     tick,
     view: () => ({ ...reasons }),
-    onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
   };
 }
 

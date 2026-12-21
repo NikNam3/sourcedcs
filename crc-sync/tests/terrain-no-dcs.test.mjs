@@ -52,7 +52,7 @@ test('createApp: a mission load and every ticker never call Eval for terrain nor
   const cap = crcLog.capture(); t.after(() => cap.stop());
   writeCache();
   const evals = [];
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async (lua) => { evals.push(lua); return null; }, getAptWeather: async () => ({}) });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async (lua) => { evals.push(lua); return null; } });
   const realFetch = globalThis.fetch;
   const fetched = [];
   globalThis.fetch = async (url, ...rest) => { fetched.push(String(url)); return realFetch(url, ...rest); };
@@ -70,7 +70,7 @@ test('createApp: a mission load and every ticker never call Eval for terrain nor
 
 async function serve(t, theatre) {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}) });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null });
   const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot: theatre ? fakeSot(theatre) : null, env: { ...paths.env } });
   app.start();
   if (theatre) {

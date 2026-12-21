@@ -77,8 +77,6 @@ test('a runway change is a new letter', () => {
 
 test('off the air: OFF_AIR with the wall time, the transmitter stopped, the reason in the view; back within 12 h, same letter', () => {
   const { s, w, loop } = kit();
-  const changes = [];
-  loop.onChange(() => changes.push(loop.view()));
   loop.tick();
   s.staffed = false; s.wall = 1000;
   loop.tick();
@@ -87,11 +85,10 @@ test('off the air: OFF_AIR with the wall time, the transmitter stopped, the reas
   assert.equal(w.places.LTAG.facts.atis.values.offAirAt, 1000);
   assert.deepEqual(s.stops, ['LTAG', 'LTAG']);
   assert.deepEqual(loop.view(), { LTAG: 'NOT_STAFFED' });
-  assert.deepEqual(changes, [{ LTAG: 'NOT_STAFFED' }]);
   s.staffed = true; s.wall = 2000;
   loop.tick();
   assert.deepEqual(s.applied.at(-1), 'broadcast A');
-  assert.deepEqual(changes.at(-1), {});
+  assert.deepEqual(loop.view(), {});
 });
 
 test('back after more than 12 h off: ALFA again; each reason in turn', () => {

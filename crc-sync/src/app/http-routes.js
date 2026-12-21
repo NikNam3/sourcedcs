@@ -15,9 +15,7 @@ const zlib = require('zlib');
 const rateLimit = require('express-rate-limit');
 
 const auth = require('../auth');
-const { createAtisTransmitHandler } = require('../atis-transmit');
 const { dirs } = require('../state-paths');
-const { haversineM } = require('../geo');
 const { toLookupSeed } = require('../efsp/flight-plan-lookup');
 const authLog = require('../log').logger('auth');
 const fplLog = require('../log').logger('efsp:flight-plan-lookup');
@@ -42,17 +40,6 @@ function corsForLocalhost(req, res, next) {
 // ── Auth: code exchange (browser-facing, cross-origin from crc-desktop) ────
 const MAX_AUTH_CODE_LEN    = 512;
 const MAX_REDIRECT_URI_LEN = 512;
-
-function nearestAirport(lat, lon, missionData) {
-  if (!missionData || !missionData.airports) return null;
-  let best = null, bestDist = Infinity;
-  for (const ap of missionData.airports) {
-    if (ap.lat == null || ap.lon == null) continue;
-    const d = haversineM(lat, lon, ap.lat, ap.lon);
-    if (d < bestDist) { bestDist = d; best = ap; }
-  }
-  return best;
-}
 
 /** One shipped config file, parsed; a missing or broken file is an error naming it. */
 function readConfigJson(name, env) {
@@ -156,22 +143,16 @@ const ageOf = (result) => (result.old ? { old: true, asOf: result.asOf } : {});
  * @param {{lookup: Function, list: Function}} deps.flightPlans the DD1801 reader (app/sot-collections.js)
  * @param {{now: () => number}} deps.missionClock the mission clock; the lookup seed's departure HHMM is on it
  * @param {{now: () => number}} deps.wallClock the wall clock (the plan's time is real-world)
- * @param {object} deps.atisStore
- * @param {object} deps.atisFrequencies atis-frequencies.js: the frequencies the ATIS loop transmits on
- * @param {object} deps.grpcClient
- * @param {object} deps.wsHub `setAtisActive`, `getMissionData`
+ * @param {object} deps.grpcClient GET /api/srs-clients
  * @param {object} deps.stereoRoutes
  * @param {object} deps.theaterContext
- * @param {{get:(airportName:string)=>object|undefined}} deps.airportWeather
  * @param {object} [deps.serverResources] server-resources.js (docs/adr/0141): GET /api/server/resources
  * @param {(end: string) => number|null} [deps.runwayHeadingTrue] a facility file's runway end (`LTAG/05`) by its true
  *   heading, null when no file has that end (facility/directory.js endGeometry)
  */
-function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, atisFrequencies, grpcClient, wsHub, stereoRoutes, theaterContext, airportWeather, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
+function mountApiRoutes(app, { flightPlans, missionClock, wallClock, grpcClient, stereoRoutes, theaterContext, terrainStore, serverResources = null, runwayHeadingTrue = () => null }) {
   // ── On-demand RPC proxy endpoints (per-action, not shared streams) ─────────
-  // ATIS on the airport's one or two frequency records (docs/adr/0158 §5, docs/wip/DES-SSOT-P05-FREQ.md §5.4); ownership per
-  // frequency, see src/atis-store.js and src/atis-transmit.js.
-  app.post('/api/atis-transmit', auth.requireAuth, createAtisTransmitHandler({ atisStore, grpcClient, wsHub, atisFrequencies }));
+  // The ATIS is crc-sync's own (docs/adr/0187, app/atis-wiring.js): no client transmits it, so there is no ATIS route.
 
   app.get('/api/srs-clients', auth.requireAuth, (_req, res) => {
     grpcClient.getSrsClients()
@@ -225,25 +206,6 @@ function mountApiRoutes(app, { flightPlans, missionClock, wallClock, atisStore, 
     const trueDeg = theaterContext.magneticToTrue(magDeg, lat, lon);
     if (trueDeg == null) return res.status(503).json({ error: 'magnetic variation unknown here' });
     res.json({ trueDeg, variationDeg });
-  });
-
-  app.get('/api/apt-weather', auth.requireAuth, (req, res) => {
-    const missionData = wsHub.getMissionData();
-    const { lat, lon, name } = req.query;
-    let airport = null;
-    if (name) {
-      airport = (missionData?.airports || []).find(a => a.name === name);
-    } else if (lat != null && lon != null) {
-      airport = nearestAirport(parseFloat(lat), parseFloat(lon), missionData);
-    }
-    if (!airport) return res.status(404).json({ error: 'airport not found' });
-    const w = airportWeather.get(airport.name);
-    if (!w) return res.status(503).json({ error: 'weather not yet available for this airport' });
-    // The wind leaves here in both frames, named (decisions.md H76): tower and
-    // ATIS readouts use windFromMagnetic, METAR-style text windFromTrue. The raw
-    // `windFrom` is not sent, so no client can show it without saying which.
-    const { windFrom, ...rest } = w;
-    res.json({ airport: airport.name, ...rest, ...theaterContext.windFrom(windFrom, airport.lat, airport.lon) });
   });
 
   // docs/adr/0141: the process's own CPU, memory, event-loop delay and ticker cost, the rolling window.

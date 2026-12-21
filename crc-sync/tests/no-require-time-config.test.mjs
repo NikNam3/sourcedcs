@@ -9,11 +9,11 @@ import { spawnSync } from 'node:child_process';
 // each of these with config and state directories that do not exist must succeed and touch nothing; a module that
 // read a file or an env value at require time would throw (a missing shipped file is a start-up error) or create a path.
 const MODULES = [
-  'state-paths', 'efsp/mutation-log', 'efsp/stereo-routes', 'apt-config', 'alerting-config', 'airspace/index',
+  'state-paths', 'efsp/mutation-log', 'efsp/stereo-routes', 'alerting-config', 'airspace/index',
   'radars', 'terrain', 'surveillance/iff', 'efsp/index', 'theaters', 'tuning-file', 'efsp/instrumentation-config',
   'efsp/surveillance-hints-config', 'theater-context', 'surveillance/index', 'ws-hub', 'facility/files', 'facility/load', 'flight-runtime/store/flight-store',
   'flight-runtime/index', 'flight-runtime/old-state-guard', 'efsp/stores', 'efsp/kept-facility', 'efsp/position-stores', 'app/monitors',
-  'app/tickers', 'app/archive', 'app',
+  'app/tickers', 'app/archive', 'app/atis-wiring', 'app',
 ];
 
 test('requiring the config-reading modules reads no file and no environment', () => {

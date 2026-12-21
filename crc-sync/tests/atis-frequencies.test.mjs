@@ -8,7 +8,7 @@ import TrackStore from '../src/tracks.js';
 import CollaborativeStore from '../src/collab-store.js';
 
 // docs/wip/DES-SSOT-P05-FREQ.md §5.4, docs/adr/0158 §5: an airport's ATIS frequencies are the SOT records <ICAO>/ATIS
-// (UHF) and <ICAO>/ATIS-VHF (optional). The APRT panel's aptAtisFrequencySet sends the change; aptConfig carries them.
+// (UHF) and <ICAO>/ATIS-VHF (optional). The airport panel's aptAtisFrequencySet sends the change; the airport-state message carries them.
 
 /** A facility-config.js stand-in with no Facility: every record is OTHER's. */
 const noFacilities = {
@@ -87,14 +87,14 @@ test('the SOT\'s refusals are the frequency ops\' reasons', async () => {
   }
 });
 
-test('aptConfig carries atis from the answer', () => {
+test('the airport-state message carries atis from the answer, and goes to everyone only when it says something new', () => {
   const { serviceFrequencies, atis, changes } = setup();
-  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), aptConfig: { getAptConfig: () => ({}) }, atisFrequencies: atis });
-  assert.deepEqual(hub._aptConfigMsg().atis, {});
-  assert.equal(hub._aptConfigMsg().atisState, 'NONE');
+  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), atisFrequencies: atis });
+  assert.deepEqual(hub._airportStateMsg().atis, {});
+  assert.equal(hub._airportStateMsg().atisState, 'NONE');
 
   serviceFrequencies.noteAnswer(frequencyAnswer({ 'LTAG/ATIS': 251.15, 'LTAG/ATIS-VHF': 121.5, 'UGKO/ATIS-VHF': 119.1, 'LTAG/GND': 275.8 }));
-  const msg = hub._aptConfigMsg();
+  const msg = hub._airportStateMsg();
   assert.deepEqual(msg.atis, { LTAG: { uhf: 251.15, vhf: 121.5 }, UGKO: { uhf: null, vhf: 119.1 } });
   assert.equal(msg.atisState, 'OK');
   assert.equal(changes.length, 1, 're-broadcast once');
@@ -104,14 +104,20 @@ test('aptConfig carries atis from the answer', () => {
 
   serviceFrequencies.noteAnswer(frequencyAnswer({ 'LTAG/ATIS': 251.15, 'LTAG/ATIS-VHF': 121.5, 'UGKO/ATIS-VHF': 119.1 }, { old: true }));
   assert.equal(changes.length, 2);
-  assert.equal(hub._aptConfigMsg().atisState, 'OLD');
+  assert.equal(hub._airportStateMsg().atisState, 'OLD');
   assert.equal(atis.mhzOf('LTAG').uhf, 251.15);
   assert.deepEqual(atis.mhzOf('XXXX'), { uhf: null, vhf: null });
+
+  const sent = [];
+  hub._broadcast = (m) => sent.push(m);
+  hub.noteAirportState();
+  hub.noteAirportState();
+  assert.deepEqual(sent.map(m => [m.type, m.observations, m.weather, m.atisOff]), [['airport-state', {}, null, {}]]);
 });
 
 test('the hub answers aptAtisFrequencySet to the sender with its requestId', async () => {
   const { sot, atis } = setup();
-  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), aptConfig: { getAptConfig: () => ({}) }, atisFrequencies: atis });
+  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), atisFrequencies: atis });
   const out = [];
   const ws = { readyState: 1, send: (s) => out.push(JSON.parse(s)) };
   const session = { who: 'Viper', controllerId: 'Viper' };

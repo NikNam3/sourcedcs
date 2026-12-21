@@ -17,13 +17,13 @@ const { createApp } = await import('../src/app.js');
 // Today's timers, by name and period: the kept ones, the flight runtime's two (src/flight-runtime/index.js) and CA
 // (STATE-MODEL-PLAN-S2 Task 14: the Board's tickers are gone).
 const EXPECTED = [
-  ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000], ['airport-weather', 60000],
-  ['stale-reaper', 5000], ['flight-recheck', 1000], ['flight-plans', 1000], ['airspace', 1000], ['conflict-alert', 1000],
+  ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000],
+  ['stale-reaper', 5000], ['flight-recheck', 1000], ['flight-plans', 1000], ['atis', 1000], ['airspace', 1000], ['conflict-alert', 1000],
 ];
 
 function fakes() {
   const grpcClient = Object.assign(new EventEmitter(), {
-    getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}),
+    getWeather: () => ({}), evalLua: async () => null,
   });
   const srsClient = new EventEmitter();
   return { grpcClient, srsClient };
@@ -74,8 +74,6 @@ test('createApp: the express app serves /js/config.js without listening', async 
 test('createApp: no SOT theater and one load: the hub has the mission data with null ICAO; terrain and theater untouched', async (t) => {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   const { grpcClient, srsClient } = fakes();
-  let weatherAsks = 0;
-  grpcClient.getAptWeather = async () => { weatherAsks++; return {}; };
   const app = createApp({ grpcClient, srsClient, sot: null, env: { ...paths.env } });
   app.start();
   t.after(() => app.stop());
@@ -85,7 +83,6 @@ test('createApp: no SOT theater and one load: the hub has the mission data with 
   assert.equal(md.theatre, null);
   assert.deepEqual(md.airports, [{ name: 'Incirlik AB', icao: null, coalition: 2, lat: 37, lon: 35.4, elev: 70 }]);
   assert.equal(app.theaterContext.theatre, null, 'theaterContext not set');
-  assert.equal(weatherAsks, 0, 'no airport weather, no runway derivation');
   const srv = await new Promise((r) => { const s = app.http.listen(0, '127.0.0.1', () => r(s)); });
   t.after(() => srv.close());
   const jwt = 'x.' + Buffer.from(JSON.stringify({ name: 'ctrl' })).toString('base64url') + '.y';

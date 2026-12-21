@@ -9,11 +9,10 @@ const { wireCollabSession } = require('../collab-wiring');
 
 /**
  * @param {object} d
- * @param {{lastMissionData: object|null}} d.missionState written here on every mission load, read by the airport-weather ticker
  * @param {{noteLoad: Function}} d.missionPicture sim/mission-picture.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionState, missionPicture }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
   const unsubscribe = []; // the mission session's listeners, removed by detach() too
@@ -27,7 +26,6 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
     on(grpcClient, 'gone', (id) => { trackStore.remove(id); transponders.release(id); });
 
     on(grpcClient, 'mission-load', (missionData) => {
-      missionState.lastMissionData = missionData;
       trackStore.clear();
       surveillance.clear();
       // collabStore is NOT cleared here: a mission-load that does not roll the mission

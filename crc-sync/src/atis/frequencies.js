@@ -2,11 +2,11 @@
 
 // An airport's ATIS frequencies are SOT records (docs/wip/DES-SSOT-P05-FREQ.md §5.4, docs/adr/0158 §5): `<ICAO>/ATIS`, the
 // UHF one, and `<ICAO>/ATIS-VHF`, the optional VHF one, in frequencies.all, read from service-frequencies.js's last
-// answer. crc-sync keeps none of its own: apt-config.js no longer has them.
+// answer. crc-sync keeps none of its own.
 //
-// The APRT panel sets them with `aptAtisFrequencySet { icao, band, mhz, requestId }` (ws-hub.js): `mhz` a number puts the
-// record (no `expect`: set and add are one), null deletes it (a 404 is done: the record is gone either way). It keeps
-// aptConfigSet's gate, any connected session, not the Facility rule (§5.4). APRT is their only editor: the frequency
+// The airport panel sets them with `aptAtisFrequencySet { icao, band, mhz, requestId }` (ws-hub.js): `mhz` a number puts
+// the record (no `expect`: set and add are one), null deletes it (a 404 is done: the record is gone either way). Any
+// connected session may, not the Facility rule (§5.4). The airport panel is their only editor: the frequency
 // family refuses an ATIS key (isAtisKey) and the FREQUENCIES panel shows the rows read-only. The VHF one must be in the
 // VHF band (radio/bands.js, atisBandProblem) and is refused before the SOT otherwise; the SOT checks only the channel
 // rule. The answer's reasons are the frequency ops' (efsp/frequency-send.js).
