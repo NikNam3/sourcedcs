@@ -74,8 +74,8 @@ One call is one line. Type the actions one after the other, with a space between
 | `05 HFR` | every departure off runway 05 needs a release |
 | `05 X HFR` | departures off runway 05 are released by themselves |
 
-`REL`, `VOID` and `HFR` are approach's. At a field without a tower add them to the clearance: `C REL`, `C HFR`,
-`C REL VOID 1245`.
+`REL`, `VOID` and `HFR` are approach's. At a field without a tower add them to the clearance: `C REL`,
+`C REL VOID 1245`, `C REL @1230`, `C HFR 10M` (a hold names its expected delay).
 
 ## Handoff and frequency
 

@@ -210,3 +210,17 @@ test('the words that name another flight are offered with the nearest callsigns 
   // no track of its own: nothing near
   assert.ok(!texts(ask(w, 'AP')).includes(`MARSA ${near}`));
 });
+
+test('a pickup at a field without a tower: the clearance with its release in one entry, never at a towered field (ADR 0191 §4)', () => {
+  const center = { roles: { ...INCIRLIK_ROLES, CTR: ROLES.CTR }, fieldsOf: (id) => (id === 'CTR' ? [] : ['LTAG']),
+    filedPlan: () => ({ departure: 'LTXS', destination: 'LTAG', route: 'TARSU KEMER' }) };
+  const w = engineWorld({ f1: held('CTR') });
+  const words = ask(w, 'CTR', { lookups: center });
+  const t = texts(words);
+  for (const want of ['C REL', 'C REL VOID ', 'C HFR ']) assert.ok(t.includes(want), `${want} in ${t.join(', ')}`);
+  assert.ok(!t.includes('C'), 'C alone is refused there (RELEASE_NOT_STATED)');
+  assert.deepEqual(words.find(x => x.text === 'C HFR '), { text: 'C HFR ', open: true, fact: 'clearance' });
+  allTaken(w, 'CTR', words, { lookups: center });
+  const tower = texts(ask(runway(engineWorld({ f1: held('CD') })), 'CD'));
+  for (const no of ['C REL', 'C REL VOID ', 'C HFR ']) assert.ok(!tower.includes(no), no);
+});

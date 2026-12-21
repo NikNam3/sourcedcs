@@ -7,6 +7,8 @@
 //    lets it (H202).
 //  - At a field without an operating tower (or none known: Q13, the conservative reading) the release is never silent
 //    (4-3-4): `clear` carries REL, HFR or a release time; REL or a release time is RELEASED, HFR is HOLD_FOR_RELEASE.
+//    HFR names its expected delay (4-3-4 b 2: "include departure delay information"; ADR 0191 §4, one entry) and no void
+//    time (4-3-4 b 1: not valid until released; the later release carries the void time, f).
 //  - An airborne flight (a pop-up or airborne pickup, 4-2-8) is not a departure: 4-3-4 binds "Departures from an
 //    airport without an operating control tower", so its clearance states no release and is CLEARED; a typed release
 //    or its times are BAD_ARGS (final review 1 #1).
@@ -68,17 +70,24 @@ function airborne(ctx) {
  * time (4-3-4 f: void times are for fields without an operating tower; the release owner's `released` would overwrite
  * it, mid review B5).
  */
+function holdProblem({ release, releaseAt, voidAt, expectedDelay }) {
+  if (release !== 'HFR') return expectedDelay === undefined ? null : refuse('BAD_ARGS', { detail: 'an expected delay goes with a hold for release (4-3-4 b 2)' });
+  if (releaseAt !== undefined) return refuse('BAD_ARGS', { detail: 'hold for release with a release time' });
+  if (voidAt !== undefined) return refuse('BAD_ARGS', { detail: 'hold for release with a void time: the release carries it (4-3-4 b 1, f)' });
+  return Number.isInteger(expectedDelay) && expectedDelay >= 0 ? null
+    : refuse('BAD_ARGS', { detail: 'hold for release names the expected delay, as HFR 10M (4-3-4 b 2)' });
+}
+
 function releaseProblem(args, ctx) {
-  const { release, releaseAt, voidAt } = args;
+  const { release, releaseAt, voidAt, expectedDelay } = args;
   if (release !== undefined && !RELEASES.includes(release)) return refuse('BAD_ARGS', { detail: `release ${release} is not REL or HFR` });
-  if (release === 'HFR' && releaseAt !== undefined) return refuse('BAD_ARGS', { detail: 'hold for release with a release time' });
-  const stated = release !== undefined || releaseAt !== undefined || voidAt !== undefined;
+  const stated = release !== undefined || releaseAt !== undefined || voidAt !== undefined || expectedDelay !== undefined;
   if (airborne(ctx)) return stated ? refuse('BAD_ARGS', { detail: 'airborne: a release is for a departure (4-3-4)' }) : null;
   if (towered(ctx)) {
     return stated
       ? refuse('BAD_ARGS', { detail: 'at a towered field the release and its times are the release owner\'s (H202, 4-3-4 f)' }) : null;
   }
-  return release !== undefined || releaseAt !== undefined ? null
+  return release !== undefined || releaseAt !== undefined ? holdProblem(args)
     : refuse('RELEASE_NOT_STATED', { detail: 'a field without an operating tower: REL, HFR or a release time (4-3-4)' });
 }
 
@@ -94,7 +103,8 @@ function codeProblem(code, ctx) {
 }
 
 function clear(fact, args, ctx) {
-  const bad = checkArgs(args, { optional: ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt', 'voidAt'] })
+  const bad = checkArgs(args, { optional: ['asFiled', 'route', 'limit', 'destination', 'depFreq', 'code', 'expectAlt', 'release', 'releaseAt',
+    'voidAt', 'expectedDelay'] })
     ?? notFrom(fact, ['NONE', 'CLEARED'], 'clear');
   if (bad) return bad;
   const asFiled = args.asFiled === true;
@@ -109,7 +119,7 @@ function clear(fact, args, ctx) {
   const state = rel === 'HFR' ? 'HOLD_FOR_RELEASE' : (rel === 'REL' ? 'RELEASED' : 'CLEARED');
   return { state, values: { ...EMPTY, destination: args.destination ?? fact.values.destination, asFiled, route: args.route ?? null,
     limit: args.limit ?? null, depFreq: args.depFreq ?? null, code: args.code ?? null, expectAlt: args.expectAlt ?? null,
-    release: rel, releaseAt: args.releaseAt ?? null, voidAt: args.voidAt ?? null } };
+    release: rel, releaseAt: args.releaseAt ?? null, voidAt: args.voidAt ?? null, expectedDelay: args.expectedDelay ?? null } };
 }
 
 function limit(fact, args, ctx) {
@@ -214,7 +224,7 @@ module.exports = defineFact({
     voidPassed: { by: 'world' },
   },
   cites: {
-    clear: '4-2-1, 4-3-2, 3-9-3 a 1; the release at a field without an operating tower: 4-3-4; a held code: ADR 0175 §7',
+    clear: '4-2-1, 4-3-2, 3-9-3 a 1; the release at a field without an operating tower: 4-3-4 (the hold\'s delay b 2); a held code: ADR 0175 §7',
     limit: 'TBL 2-3-11 A, F; DES §5.2 lateral (divert)',
     holdForRelease: '4-3-4 b, H202; questions.md Q2 (a standing release taken back)',
     released: '4-3-4 a, c, f; the standing release names its end: 4-3-4 b, H202 (R1 I1)',
