@@ -37,6 +37,7 @@ registerSettingsTab('par', [
 let _root = null;
 let _els = null;
 let _timer = null;
+let _resize = null;            // the scopes' ResizeObserver, one at a time
 let _view = { ...DEFAULT_VIEW };
 let _paused = false;
 let _shownKey = null;           // approach and flight last drawn: a new one resumes autoscale
@@ -83,10 +84,11 @@ function build() {
   scopes.append(elScope.box, azScope.box);
   _root.replaceChildren(header, readout, scopes);
   _els = { header, readout, scopes, el: elScope, az: azScope };
+  _resize?.disconnect();
   if (typeof ResizeObserver === 'function') {
-    const ro = new ResizeObserver(() => renderParPanel());
-    ro.observe(elScope.box);
-    ro.observe(azScope.box);
+    _resize = new ResizeObserver(() => renderParPanel());
+    _resize.observe(elScope.box);
+    _resize.observe(azScope.box);
   }
 }
 
