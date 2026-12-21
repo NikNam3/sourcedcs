@@ -63,6 +63,8 @@ function buildAtis(d) {
   return {
     weather,
     frequencies,
+    /** The field's observation (sim/field-weather.js), or null: the PAR's wind (app/par-wiring.js). */
+    observationOf: (field) => observations.of(field),
     airportState: () => ({ observations: observations.all(), weather: weather.reason(), atisOff: loop.view() }),
     ticker: { name: 'atis', periodMs: ATIS_TICK_MS, tick: () => { runwayFromWind.run(); loop.tick(); note(); } },
   };

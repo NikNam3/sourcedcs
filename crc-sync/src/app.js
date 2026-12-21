@@ -206,7 +206,8 @@ function createApp(deps = {}) {
 
   // ── The PAR (docs/adr/0190): its sampler over the records, the tracks and the terrain, and its wire; the weather seams
   // stay null until v26-wx is wired (app/par-wiring.js) ──
-  const par = createParWiring({ directory, flight, trackStore, terrainStore: radarPicture.terrainStore, theaterContext, hatsOf, wallClock, missionClock });
+  const par = createParWiring({ directory, flight, trackStore, terrainStore: radarPicture.terrainStore, theaterContext, hatsOf, wallClock, missionClock,
+    observationOf: atis.observationOf });
 
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({

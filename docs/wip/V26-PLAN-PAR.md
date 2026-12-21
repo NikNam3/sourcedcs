@@ -554,9 +554,9 @@ Tasks 1–10 built; task 11 (the seams' wiring) waits for `v26-wx` (below). Each
 - B33. The `e2e/par-walk.spec.js` is written, not run; the try-out gate (task 9) is a human's run of `npm run try-out`
   signed on as AP and PAR, nothing in the try-out tools changed.
 
-**Not built: task 11.** `crc-sync/src/app/par-wiring.js` takes `fieldWindOf` and `inUseOf`, both `() => null` now (no
-needed heading, no in-use mark, order without the in-use step). After `v26-wx` merges, pass the two functions as §4.9
-says; `tests/par-headings.test.mjs` and `tests/par-wire.test.mjs` already cover both answers.
+**Task 11 built at the merge into `sm-s3` (supervisor, 2026-12-21):** `app/par-wiring.js` reads the wind from the ATIS's
+field observations (`atis.observationOf`, calm = 0 kt) and the in-use mark from the end's `runwayUse` (ARRIVALS or
+BOTH), as §4.9 says; test `tests/par-wiring.test.mjs`.
 
 **Supervisor's review, 2026-12-21:** a heading typed during the talk-down (`H048`) makes lateral VECTORED and the flight
 leaves the PAR scope while PAR still holds control; the same after `MA … R230`. **The human: B, leave it.** Talk-down
