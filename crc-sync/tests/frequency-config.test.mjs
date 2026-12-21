@@ -73,7 +73,7 @@ test('a state/efsp-frequencies.json stops start-up, naming the file', () => {
 test('a state/efsp-stereo-routes.json stops start-up, naming the file (DES-STEREO §5)', () => {
   const b = build({}, { stateFile: 'efsp-stereo-routes.json' });
   assert.throws(b.make, (err) => err.message.includes(path.join(b.stateDir, 'efsp-stereo-routes.json'))
-    && err.message.includes('efsp-stereo-routes.json is no longer read: stereo routes live in the SOT (routes.stereo, docs/wip/DES-STEREO.md); delete it after the put'));
+    && err.message.includes('efsp-stereo-routes.json is no longer read: stereo routes live in the SOT (routes.stereo, docs/adr/0187); delete it after the put'));
 });
 
 test('a CRCSYNC_EFSP_STEREO_ROUTES_PATH still set stops start-up (DES-STEREO §5)', () => {
