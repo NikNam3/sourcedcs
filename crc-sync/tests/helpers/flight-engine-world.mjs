@@ -29,7 +29,7 @@ const ENDS = ['LTAG/05', 'LTAG/23'];
 export function withRunwayEnds(w, switches = {}, ends = ENDS) {
   for (const end of [...new Set([...ends, ...Object.keys(switches)])]) {
     if (switches[end] === null) { delete w.places[end]; continue; }  // null: no such place (no switch known)
-    w.places[end] = newPlace({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch'] });
+    w.places[end] = newPlace({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
     if (switches[end] !== undefined) w.places[end].facts.releaseSwitch.state = switches[end];
   }
   return w;

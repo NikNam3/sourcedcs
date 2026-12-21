@@ -90,7 +90,7 @@ test('the release request rides on AP, oldest first (DES §5.4, §5.7; 4-3-4)', 
 test('place facts on a runway end and a runway (questions.md Q9; DES §5.10; H202)', () => {
   const world = authorityWorld();
   const ap = opts(world, 'LTAG/05', 'AP');
-  assert.deepStrictEqual(Object.keys(ap), ['releaseSwitch', 'requests']);
+  assert.deepStrictEqual(Object.keys(ap), ['releaseSwitch', 'runwayUse', 'requests']);
   assert.deepStrictEqual(ap.releaseSwitch, { fact: 'releaseSwitch', writable: true, shape: 'choice', choices: ['AUTO', 'REQUIRED'],
     tokens: tokensFor('releaseSwitch'), version: 0 });
   assert.ok(ap.releaseSwitch.tokens.length > 0);
@@ -103,6 +103,15 @@ test('place facts on a runway end and a runway (questions.md Q9; DES §5.10; H20
   assert.equal(runway.runwayStatus.writable, true);
   assert.deepStrictEqual(runway.runwayStatus.choices, ['OPEN', 'CLOSED', 'SUSPENDED_WORKS', 'SUSPENDED_INSPECTION']);
   assert.equal(opts(world, 'LTAG/05-23', 'AP').runwayStatus.reason, 'LC owns the runway');
+});
+
+test('the runway in use: the runway owner types it on an end, with its words; nobody else (V26-PLAN-4A, 3-5-1)', () => {
+  const world = authorityWorld();
+  const lc = opts(world, 'LTAG/05', 'LC').runwayUse;
+  assert.equal(lc.writable, true, JSON.stringify(lc));
+  assert.equal(lc.shape, 'text');
+  assert.deepStrictEqual(lc.tokens, tokensFor('runwayUse'));
+  assert.equal(opts(world, 'LTAG/05', 'AP').runwayUse.reason, 'LC owns the runway');
 });
 
 test('an airborne arrival: the field-owner probe tries the hat\'s fields (questions.md Q29; 3-10-5)', () => {

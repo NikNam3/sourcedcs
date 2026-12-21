@@ -20,7 +20,12 @@ const LEGS = require('../facts/pattern-legs.js');
 
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
 const APPROACHES = ['ILS', 'TAC', 'VA', 'PA', 'SA', 'CT'];
-const PLACE_WORDS = { runwayEnd: ['HFR', 'X HFR'], runway: ['OPEN', 'CLSD', 'WORKS', 'INSP'] };
+// A runway end: its release switch, and the runway in use (grammar/runway-use.js) with the offered approaches. A runway:
+// its status.
+const PLACE_WORDS = {
+  runwayEnd: ['HFR', 'X HFR', 'USE', ...APPROACHES.map(a => `USE ${a}`), 'ARR', ...APPROACHES.map(a => `ARR ${a}`), 'DEP', 'X USE'],
+  runway: ['OPEN', 'CLSD', 'WORKS', 'INSP'],
+};
 /** How many of the nearest other flights the words that name a flight (VS, MARSA, FLW, FORM) offer whole. */
 const NEARBY = 3;
 const DAY_MIN = 24 * 60;

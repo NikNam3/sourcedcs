@@ -41,7 +41,8 @@ export function authorityWorld(setup = {}) {
     w.flights[id] = withFacts(fl, setup[id]);
   }
   for (const id of setup.ended ?? []) w.flights[id] = { ...w.flights[id], life: { state: 'ENDED', reason: 'JOINED' } };
-  w.places['LTAG/05'] = newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['releaseSwitch'] });
+  w.places['LTAG/05'] = newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
+  w.places['LTAG/23'] = newPlace({ id: 'LTAG/23', placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
   w.places['LTAG/05-23'] = newPlace({ id: 'LTAG/05-23', placeKind: 'runway', values: { ends: ['LTAG/05', 'LTAG/23'] },
     facts: ['runwayStatus'] });
   for (const r of setup.requests ?? []) w.requests[r.id] = r;
