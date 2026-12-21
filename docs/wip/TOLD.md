@@ -570,7 +570,7 @@ Part 2) is plan 2's.
 6. As in step 0: the extractor's asserts per spec, `data:check`, gitignored overlays without sign-off, 90 % line
    coverage on `src/core/`.
 
-**Process.** The lanes run the extraction on this machine (`PERF_PDF=/home/nklx/dev/other/HAF-F16-Supplement.pdf`,
+**Process.** The lanes run the extraction on this machine (`PERF_PDF=/home/nklx/dev/personal/sourcedcs-files/other/HAF-F16-Supplement.pdf`,
 `nix develop`), as in step 0.
 
 | Task | Content | After |

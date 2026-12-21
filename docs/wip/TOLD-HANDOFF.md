@@ -26,7 +26,7 @@ Work in the worktree `/home/nklx/dev/personal/sourcedcs-perf`. Never switch the 
     rulings Q1 to Q20); page evidence `docs/wip/TOLD-STEP2-P1-EVIDENCE.md`. The ledger and lane reports are in
     `.superpowers/sdd/TOLD-STEP2-P1/` in the perf worktree.
   - Commands, layout and every spec key: `perf/README.md`.
-- The manual PDF is at `/home/nklx/dev/other/HAF-F16-Supplement.pdf` (SHA-256 verified against the pin). Export it as
+- The manual PDF is at `/home/nklx/dev/personal/sourcedcs-files/other/HAF-F16-Supplement.pdf` (SHA-256 verified against the pin). Export it as
   `PERF_PDF`; Python runs inside `nix develop` from the worktree root.
 
 ## Next

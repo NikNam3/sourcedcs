@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Every constraint of `TOLD-STEP0.md` "Global Constraints" holds (worktree and branch, `nice -n 19`, Node ≥ 22.18, the tsconfig and ESLint rules, `src/core/` purity, units in names, `OutOfChart` instead of extrapolation or throwing, `python3 -I` inside `nix develop`, `perf/data/` written only by the extractor, the commit trailer).
-- `PERF_PDF=/home/nklx/dev/other/HAF-F16-Supplement.pdf`. The extractor refuses any other SHA-256.
+- `PERF_PDF=/home/nklx/dev/personal/sourcedcs-files/other/HAF-F16-Supplement.pdf`. The extractor refuses any other SHA-256.
 - Lane worktrees: `../sourcedcs-told-p1-t<N>` on `lane/told-p1-t<N>` off `perf-told`.
 - An extraction lane runs `cd perf && nix develop .. -c python3 -I extraction/extract.py "$PERF_PDF" <its ids>`; the close-out runs it with no ids.
 - A conflict in `perf/data/f16c-f110-129/manifest.json` is resolved by re-running the extractor on the merged tree, never by hand. Commit order: extractor change, re-run, data.

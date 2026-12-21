@@ -14,7 +14,7 @@
 
 - Every constraint of `TOLD-STEP0.md` and `TOLD-STEP1-P1.md` "Global Constraints" holds (`nice -n 19`, Node ≥ 22.18, the tsconfig and ESLint rules, `src/core/` purity, units in names, `OutOfChart` instead of throwing, `python3 -I` inside `nix develop`, `perf/data/` written only by the extractor, the commit trailer).
 - Base branch `perf-step2`. Lane worktrees `../sourcedcs-told2-p1-t<N>` on `lane/told2-p1-t<N>` off `perf-step2`.
-- `PERF_PDF=/home/nklx/dev/other/HAF-F16-Supplement.pdf`. An extraction lane runs `cd perf && nix develop .. -c python3 -I extraction/extract.py "$PERF_PDF" <its ids>`; the close-out runs it with no ids.
+- `PERF_PDF=/home/nklx/dev/personal/sourcedcs-files/other/HAF-F16-Supplement.pdf`. An extraction lane runs `cd perf && nix develop .. -c python3 -I extraction/extract.py "$PERF_PDF" <its ids>`; the close-out runs it with no ids.
 - Commit order per figure: spec, then the extractor run's data, then figure function and tests. A conflict in `manifest.json` is resolved by re-running the extractor on the merged tree, never by hand.
 - `perf/extraction/checkpoints/*.yaml` are written by Task 2 only.
 - New Python goes into new modules (`extraction/grid.py`, `extraction/layouts.py`); `panels.py` (868 lines) only gains the registration lines. No file above about 300 new lines.
