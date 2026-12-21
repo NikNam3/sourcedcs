@@ -74,10 +74,22 @@ function endsInUse(world, ends) {
   return ends.map(end => ({ end, ...runwayUseOf(world, end) })).filter(e => e.use !== undefined && e.use !== 'NONE');
 }
 
+/**
+ * @returns {Array<{ runway: string, status: string }>} the runways all of whose ends are in `ends` (a field's) and whose
+ *   status is not OPEN, in id order: the closures the ATIS names (7110.65 2-9-3)
+ */
+function runwaysNotOpen(world, ends) {
+  return Object.values(world.places)
+    .filter(p => p.placeKind === 'runway' && Array.isArray(p.values?.ends) && p.values.ends.length > 0 && p.values.ends.every(e => ends.includes(e)))
+    .map(p => ({ runway: p.id, status: p.facts?.runwayStatus?.state ?? null }))
+    .filter(r => r.status !== null && r.status !== 'OPEN')
+    .sort((a, b) => a.runway.localeCompare(b.runway));
+}
+
 /** @returns {{ state, letter, key, observedAt, text, offAirAt }|null} field `field`'s ATIS (facts/place/atis.js) */
 function atisOf(world, field) {
   const fact = own(world.places, field)?.facts?.atis;
   return fact ? { state: fact.state, ...fact.values } : null;
 }
 
-module.exports = { codeHeldBy, releaseSwitchOf, runwayStatusOf, runwayUseOf, endsInUse, atisOf, departureFieldOf, destinationFieldOf };
+module.exports = { codeHeldBy, releaseSwitchOf, runwayStatusOf, runwayUseOf, endsInUse, runwaysNotOpen, atisOf, departureFieldOf, destinationFieldOf };

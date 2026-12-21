@@ -23,6 +23,7 @@ function kit() {
   w.places.LTAG = newPlace({ id: 'LTAG', placeKind: 'field', facts: ['atis'] });
   for (const end of ['LTAG/05', 'LTAG/23']) w.places[end] = newPlace({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
   w.places['LTAG/23'].facts.runwayUse.state = 'BOTH';
+  w.places['LTAG/05-23'] = newPlace({ id: 'LTAG/05-23', placeKind: 'runway', values: { ends: ['LTAG/05', 'LTAG/23'] }, facts: ['runwayStatus'] });
   const s = { mhz: { uhf: 251.1, vhf: null }, obs: OBS, zulu: Date.UTC(2016, 5, 21, 10, 5), wall: 0, plays: [], stops: [], applied: [] };
   const store = {
     world: () => w,
@@ -64,6 +65,18 @@ test('on the air with nobody signed on: broadcast ALFA once and keep playing it;
   loop.tick();
   assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
   assert.deepEqual(loop.view(), {});
+});
+
+test('a runway closure is a new letter and is said; open again, the next letter (2-9-2, 2-9-3)', () => {
+  const { s, w, loop } = kit();
+  loop.tick();
+  w.places['LTAG/05-23'].facts.runwayStatus.state = 'SUSPENDED_INSPECTION';
+  loop.tick();
+  assert.match(s.plays.at(-1).text, /\nRUNWAY ZERO FIVE TWO THREE CLOSED FOR INSPECTION\.\n/);
+  w.places['LTAG/05-23'].facts.runwayStatus.state = 'OPEN';
+  loop.tick();
+  assert.deepEqual(s.applied, ['broadcast A', 'broadcast B', 'broadcast C']);
+  assert.doesNotMatch(s.plays.at(-1).text, /CLOSED/);
 });
 
 test('a runway change is a new letter', () => {

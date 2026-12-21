@@ -72,13 +72,24 @@ model's `activeRunway`.
   tower set.
 - The letter (`atis/letter.js`, ¶2-9-1 b, ¶2-9-2 b):
   - A new letter on a new observation slot (`atisObservationMin` per field, 15-180 minutes of mission time, 60 by
-    default), a new observation, or a change of the ends in use.
-  - The letters run A to Z and wrap. After more than 12 hours of wall time off the air, back to A.
-  - A mission reset starts at A.
-- The text (`atis/text.js`) follows ¶2-9-3's order: name and letter, time, wind, visibility and weather, sky, temperature,
-  altimeter, approaches and runways in use, and "advise on initial contact". It is spoken words (NINER, ALFA).
-  - There is no dew point (DCS has none), no transition altitude and no hPa: the FAA format has neither.
-  - The NOTAM and bird-watch slots wait for §7.4.
+    default), a new observation, a change of the ends in use, or a runway closed or opened (¶2-9-2: "a change in any
+    other pertinent data").
+  - The letters run A to Z and wrap "without regard to the beginning of a new day". After more than 12 hours of wall
+    time off the air, back to A.
+  - A mission reset keeps the letter: the `atis` fact is defined `acrossReset` (`fact-kit.js`), the one place fact that
+    survives a reset, and the new mission's content takes the next letter.
+- The text (`atis/text.js`) follows ¶2-9-3's order, in spoken words (NINER, ALFA):
+  1. name and letter, the time of the weather;
+  2. wind (magnetic), visibility with obstructions to vision and present weather, sky, temperature, altimeter;
+  3. with a thunderstorm, the remarks ¶2-9-3 always wants: "LIGHTNING. CUMULONIMBUS." (DCS gives no direction);
+  4. approaches and runways in use;
+  5. each runway not open (`world-reads.js` `runwaysNotOpen`): "other closures which impact airport operations";
+  6. "READ BACK ALL RUNWAY HOLD SHORT INSTRUCTIONS";
+  7. "advise on initial contact".
+
+  - There is no dew point (DCS has no humidity), no transition altitude and no hPa: the FAA format has neither.
+  - Not modelled: density altitude advisory, MANPADS, laser events, shortened runways, runway condition codes, low
+    level wind shear. NOTAMs, PIREPs, bird activity and the hazardous weather statement wait for §7.4.
 - `atis/transmitter.js` plays it through DCS-gRPC's SRS `Transmit` on each frequency at once, then waits 5 s after
   every play has finished. Each field is a client named `<ICAO> ATIS`. A failure is warned once per field.
 

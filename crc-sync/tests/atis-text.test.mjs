@@ -30,6 +30,7 @@ test('the whole broadcast, in the order of 2-9-3', () => {
     'TEMPERATURE ONE EIGHT.',
     'ALTIMETER TWO NINER NINER TWO.',
     'I L S RUNWAY TWO THREE APPROACH IN USE.',
+    'READ BACK ALL RUNWAY HOLD SHORT INSTRUCTIONS.',
     'ADVISE ON INITIAL CONTACT YOU HAVE INFORMATION CHARLIE.',
   ].join('\n'));
 });
@@ -53,7 +54,7 @@ test('visibility, present weather, a clear and an obscured sky, a negative tempe
 });
 
 test('runways: approaches in use, landing runways without one, departure runways only when they differ (2-9-3 e, f)', () => {
-  const runways = (ends) => atisText({ name: 'X', letter: 'A', observedAt: AT, observation: OBS, ends }).split('\n').slice(7, -1);
+  const runways = (ends) => atisText({ name: 'X', letter: 'A', observedAt: AT, observation: OBS, ends }).split('\n').slice(7, -2);
   assert.deepEqual(runways([{ end: 'LTAG/05', use: 'BOTH', approach: null }]), ['LANDING AND DEPARTING RUNWAY ZERO FIVE.']);
   assert.deepEqual(runways([{ end: 'OXXX/28R', use: 'ARRIVALS', approach: 'TAC' }, { end: 'OXXX/28L', use: 'DEPARTURES', approach: null }]),
     ['TACAN RUNWAY TWO EIGHT RIGHT APPROACH IN USE.', 'DEPARTING RUNWAY TWO EIGHT LEFT.']);
@@ -67,4 +68,23 @@ test('heights and visibilities as said', () => {
   assert.equal(spokenVisibility({ sm: 1.25, less: false }), 'ONE AND ONE QUARTER');
   assert.equal(spokenVisibility({ sm: 2.75, less: false }), 'TWO AND THREE QUARTERS');
   assert.equal(spokenVisibility({ sm: 0.5, less: false }), 'ONE HALF');
+});
+
+test('a thunderstorm: the remarks of lightning and cumulonimbus, always, after the altimeter (2-9-3)', () => {
+  const lines = atisText({ name: 'X', letter: 'A', observedAt: AT, ends: [], observation: { ...OBS, presentWeather: ['THUNDERSTORM'] } }).split('\n');
+  assert.equal(lines[3], 'VISIBILITY ONE ZERO, THUNDERSTORM.');
+  assert.deepEqual(lines.slice(6, 8), ['ALTIMETER TWO NINER NINER TWO.', 'LIGHTNING. CUMULONIMBUS.']);
+  assert.doesNotMatch(atisText({ name: 'X', letter: 'A', observedAt: AT, ends: [], observation: { ...OBS, presentWeather: ['RAIN'] } }), /CUMULONIMBUS/);
+});
+
+test('closures that impact airport operations: each runway not open, after the runways in use (2-9-3)', () => {
+  const lines = atisText({ name: 'X', letter: 'A', observedAt: AT, observation: OBS,
+    ends: [{ end: 'OXXX/28R', use: 'BOTH', approach: null }],
+    closed: [{ runway: 'OXXX/10L-28R', status: 'CLOSED' }, { runway: 'OXXX/05-23', status: 'SUSPENDED_WORKS' }, { runway: 'OXXX/01-19', status: 'SUSPENDED_INSPECTION' }] }).split('\n');
+  assert.deepEqual(lines.slice(7, -2), [
+    'LANDING AND DEPARTING RUNWAY TWO EIGHT RIGHT.',
+    'RUNWAY ONE ZERO LEFT TWO EIGHT RIGHT CLOSED.',
+    'RUNWAY ZERO FIVE TWO THREE CLOSED, WORK IN PROGRESS.',
+    'RUNWAY ZERO ONE ONE NINER CLOSED FOR INSPECTION.',
+  ]);
 });

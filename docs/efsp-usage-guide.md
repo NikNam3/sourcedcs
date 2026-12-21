@@ -131,8 +131,8 @@ then on it is the tower's: click the runway chip, or type `05 USE`, `05 USE ILS`
 reads `▶05`, `▶05 ARR ILS`, … Both ends of one runway are never in use at once, and a runway must be open to be in use.
 
 The ATIS is the server's: it is on the air, whether or not anybody works the field, while it has a frequency, the weather and
-a runway in use. A new letter comes every observation (hourly unless the facility file says otherwise) and on each runway
-change. **PANELS → AIRPORT** shows your fields: RUNWAY (the ends in use, the wind on each), WEATHER (amber in IFR, orange
+a runway in use. A new letter comes every observation (hourly unless the facility file says otherwise), on each runway
+change and when a runway closes or opens; a new mission carries on from the last letter. **PANELS → AIRPORT** shows your fields: RUNWAY (the ends in use, the wind on each), WEATHER (amber in IFR, orange
 in LIFR) and ATIS (the letter, the text, the two ATIS frequencies to set). When the ATIS is off the air the line says why,
 in amber.
 

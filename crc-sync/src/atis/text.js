@@ -2,13 +2,17 @@
 
 // The ATIS broadcast (V26-PLAN-4A step 5, ADR 0189), in the order of 7110.65 2-9-3, words as spoken (numbers digit by
 // digit, 2-4-17; the phonetic alphabet, 2-4-16; heights in thousands and hundreds). One text: crc-sync sends it to the
-// DCS-gRPC text-to-speech and the airport panel shows it. Pure.
-//   a  the field and the letter, the observation time, wind, visibility with present weather, sky, temperature,
-//      altimeter. No dew point (DCS has no humidity) and no transition altitude (the FAA format has none).
-//   e  the approaches in use ("<approach> RUNWAY <r> APPROACH IN USE"), and the landing runways that have none
-//   f  the departure runways, only where they differ from the landing ones
-//   l  "ADVISE ON INITIAL CONTACT YOU HAVE INFORMATION <letter>"
-// The NOTAM and bird-watch items (2-9-3 h) come with DES-V26 §7.4. Every input is known here: the on-air rule
+// DCS-gRPC text-to-speech and the airport panel shows it. Pure. In 2-9-3's order:
+//   - the field and the letter, the time of the weather, wind, visibility with the obstructions to vision and present
+//     weather, sky, temperature, altimeter, then the remarks it must always carry: with a thunderstorm, "LIGHTNING.
+//     CUMULONIMBUS." (DCS gives no direction, so none is said). No dew point (DCS has no humidity) and no transition
+//     altitude (the FAA format has none);
+//   - the approaches in use ("<approach> RUNWAY <r> APPROACH IN USE"), the landing runways that have none, and the
+//     departure runways only where they differ from the landing ones;
+//   - the closures that impact airport operations: each runway not OPEN (runway-status.js);
+//   - the statement to read back hold short instructions;
+//   - "ADVISE ON INITIAL CONTACT YOU HAVE INFORMATION <letter>".
+// The NOTAM, PIREP and bird-activity items come with DES-V26 §7.4. Every input is known here: the on-air rule
 // (on-air.js) keeps an ATIS with an unknown wind, sky or runway off the air.
 
 const DIGITS = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINER'];
@@ -26,6 +30,8 @@ const APPROACHES = Object.freeze({
   NDB: 'N D B', VR: 'V O R', BC: 'BACK COURSE', FMS: 'F M S VISUAL',
 });
 const FRACTIONS = Object.freeze({ 0.25: 'ONE QUARTER', 0.5: 'ONE HALF', 0.75: 'THREE QUARTERS' });
+// A runway that is not open, as the ATIS says it (runway-status.js's states).
+const CLOSURES = Object.freeze({ CLOSED: 'CLOSED', SUSPENDED_WORKS: 'CLOSED, WORK IN PROGRESS', SUSPENDED_INSPECTION: 'CLOSED FOR INSPECTION' });
 
 /** Each digit of `n` (a non-negative integer, or digits as text) as a word. */
 const digits = (n) => String(n).split('').map(d => DIGITS[Number(d)]).join(' ');
@@ -72,7 +78,16 @@ function skyLine(sky) {
   return `${layers.join(', ')}.`;
 }
 
-/** 2-9-3 e and f: approaches in use, landing runways without one, departure runways where they differ. */
+/** `LTAG/10L-28R` (a runway place) -> "ONE ZERO LEFT TWO EIGHT RIGHT". */
+function spokenPavement(runway) {
+  const [field, ends] = runway.split('/');
+  return ends.split('-').map(e => spokenRunway(`${field}/${e}`)).join(' ');
+}
+
+/** The remarks 2-9-3 always wants: lightning and cumulonimbus with a thunderstorm. */
+const remarkLines = (o) => (o.presentWeather.includes('THUNDERSTORM') ? ['LIGHTNING. CUMULONIMBUS.'] : []);
+
+/** The approaches in use, landing runways without one, departure runways where they differ (2-9-3). */
 function runwayLines(ends) {
   const lines = [];
   for (const { end, use, approach } of ends) {
@@ -86,11 +101,12 @@ function runwayLines(ends) {
 
 /**
  * @param {{ name: string, letter: string, observedAt: number, observation: object,
- *   ends: Array<{ end: string, use: string, approach: string|null }> }} i observation: field-weather.js's observeField;
- *   ends: world-reads.js endsInUse; observedAt: the observation's mission time (Zulu ms)
+ *   ends: Array<{ end: string, use: string, approach: string|null }>,
+ *   closed?: Array<{ runway: string, status: string }> }} i observation: field-weather.js's observeField; ends:
+ *   world-reads.js endsInUse; closed: world-reads.js runwaysNotOpen; observedAt: the observation's mission time (Zulu ms)
  * @returns {string} one line per item
  */
-function atisText({ name, letter, observedAt, observation: o, ends }) {
+function atisText({ name, letter, observedAt, observation: o, ends, closed = [] }) {
   const at = new Date(observedAt);
   const hhmm = `${String(at.getUTCHours()).padStart(2, '0')}${String(at.getUTCMinutes()).padStart(2, '0')}`;
   const weather = o.presentWeather.map(w => WEATHER[w]);
@@ -102,7 +118,10 @@ function atisText({ name, letter, observedAt, observation: o, ends }) {
     skyLine(o.sky),
     `TEMPERATURE ${signed(o.temperatureC)}.`,
     `ALTIMETER ${digits(o.altimeterInHg.toFixed(2).replace('.', ''))}.`,
+    ...remarkLines(o),
     ...runwayLines(ends),
+    ...closed.map(c => `RUNWAY ${spokenPavement(c.runway)} ${CLOSURES[c.status]}.`),
+    'READ BACK ALL RUNWAY HOLD SHORT INSTRUCTIONS.',
     `ADVISE ON INITIAL CONTACT YOU HAVE INFORMATION ${PHONETIC[letter]}.`,
   ].join('\n');
 }

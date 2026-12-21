@@ -65,6 +65,12 @@ test('defineFact refuses a kind without writer or cite', () => {
   assert.throws(() => defineFact({ ...base(), cites: { go: 'local', gone: 'local' } }), /x.*gone/);
 });
 
+test('defineFact: acrossReset is true or false, and only on a place fact (ADR 0189)', () => {
+  assert.doesNotThrow(() => defineFact({ ...base(), placeKinds: ['field'], acrossReset: true }));
+  assert.throws(() => defineFact({ ...base(), placeKinds: ['field'], acrossReset: 'yes' }), /x.*acrossReset/);
+  assert.throws(() => defineFact({ ...base(), acrossReset: true }), /x.*acrossReset.*place/);
+});
+
 test('defineFact checks names, initial and persist', () => {
   assert.throws(() => defineFact({ ...base(), initial: () => ({ state: 'B', values: {} }) }), /x.*initial.*B/);
   assert.throws(() => defineFact({ ...base(), persist: { version: 0, check: () => null } }), /x.*persist\.version/);

@@ -2,9 +2,11 @@
 
 // The ATIS loop (V26-PLAN-4A step 6, ADR 0189): crc-sync's automatic ATIS for every field of every facility file. Each
 // tick, per field:
-//   - on or off the air (on-air.js), staffed or not, from its `<ICAO>/ATIS` record (frequencies.js), its observation (sim/field-observations.js) and the runway ends in use (runwayUse);
+//   - on or off the air (on-air.js), staffed or not, from its `<ICAO>/ATIS` record (frequencies.js), its observation
+//     (sim/field-observations.js) and the runway ends in use (runwayUse);
 //   - on the air: the broadcast's content is its observation slot (letter.js observationSlot, the field's
-//     atisObservationMin), its observation and its ends in use. When that changes, or the field comes back on the air,
+//     atisObservationMin), its observation, its ends in use and its runways not open (2-9-2: a change in pertinent
+//     data). When that changes, or the field comes back on the air,
 //     the next letter (letter.js) and its text (text.js) go into the field's atis fact (world `broadcast`); the
 //     transmitter (transmitter.js) keeps playing the fact's text on the field's frequencies;
 //   - off the air: the fact goes OFF_AIR (world `offAir`, the wall time for the 12-hour rule) and the transmitter stops.
@@ -15,7 +17,7 @@ const { offAirReason } = require('./on-air.js');
 const { letterFor, observationSlot } = require('./letter.js');
 const { atisText } = require('./text.js');
 const { transmitHz } = require('./frequencies.js');
-const { atisOf, endsInUse } = require('../flight/world-reads.js');
+const { atisOf, endsInUse, runwaysNotOpen } = require('../flight/world-reads.js');
 const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
 
 /**
@@ -40,7 +42,9 @@ function createAtisLoop(d) {
   /** One field: its input (or null) and, on the air, its frequencies. */
   function plan(world, field) {
     const observation = observations.of(field);
-    const ends = endsInUse(world, directory.endsOfField(field));
+    const fieldEnds = directory.endsOfField(field);
+    const ends = endsInUse(world, fieldEnds);
+    const closed = runwaysNotOpen(world, fieldEnds);
     const { hz, problem } = transmitHz(field, frequencies.mhzOf(field));
     if (problem && !problems.has(problem)) { problems.add(problem); log.warn('ATIS: not transmitting on it', { problem }); }
     const reason = offAirReason({ hasFrequency: hz.length > 0, observation, weatherReason: d.weatherReason(), ends });
@@ -49,10 +53,10 @@ function createAtisLoop(d) {
       return { reason, input: fact.state === 'ON_AIR' ? input(field, 'offAir', { at: wallClock.now() }) : null };
     }
     const slot = observationSlot(clock.now(), directory.atisObservationMin(field));
-    const key = JSON.stringify({ slot, observation, ends });
+    const key = JSON.stringify({ slot, observation, ends, closed });
     if (fact.state === 'ON_AIR' && fact.key === key) return { reason, input: null, hz };
     const letter = letterFor({ prev: fact.letter === null ? null : fact, key, nowWall: wallClock.now() });
-    const text = atisText({ name: observations.airportOf(field).name, letter, observedAt: slot, observation, ends });
+    const text = atisText({ name: observations.airportOf(field).name, letter, observedAt: slot, observation, ends, closed });
     return { reason, input: input(field, 'broadcast', { letter, key, observedAt: slot, text }), hz };
   }
 

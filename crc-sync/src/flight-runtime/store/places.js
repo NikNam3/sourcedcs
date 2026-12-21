@@ -8,7 +8,8 @@
 //               pavement, questions.md Q22 of stage 1)
 //   runway end  id `<ICAO>/<end>` (LTAG/05, the machines' name), placeKind 'runwayEnd', facts releaseSwitch (DES §6.2)
 //               and runwayUse (the runway in use, V26-PLAN-4A)
-// each fact at its initial (atis OFF_AIR, runwayStatus OPEN, releaseSwitch AUTO, runwayUse NONE), version 0.
+// each fact at its initial (atis OFF_AIR, runwayStatus OPEN, releaseSwitch AUTO, runwayUse NONE), version 0. At a mission
+// reset a fact defined `acrossReset` (atis: the letters run on, 7110.65 2-9-1) is kept as the old world had it.
 // At start (merge): a place on disk the directory no longer names stops start-up ("place <id> is not in any facility
 // file"); one whose kind or values differ from the directory's, or that carries a fact the directory's place does not,
 // stops it too; a directory place missing on disk is made initial, and a fact of the directory's place missing on disk
@@ -39,9 +40,19 @@ function placeSpecs(directory) {
   return specs;
 }
 
-/** @returns {Record<string, object>} every directory place at its initial (a fresh world, a mission reset) */
-function initialPlaces(directory) {
-  return Object.fromEntries(placeSpecs(directory).map(s => [s.id, newPlace(s)]));
+/**
+ * @param {Record<string, object>} [previous] the old world's places (a mission reset): their `acrossReset` facts are kept
+ * @returns {Record<string, object>} every directory place at its initial (a fresh world, a mission reset)
+ */
+function initialPlaces(directory, previous = {}) {
+  return Object.fromEntries(placeSpecs(directory).map(s => {
+    const place = newPlace(s);
+    const old = Object.hasOwn(previous, s.id) ? previous[s.id] : null;
+    for (const name of s.facts) {
+      if (REGISTRY.place[name].acrossReset === true && old?.facts?.[name]) place.facts[name] = old.facts[name];
+    }
+    return [s.id, place];
+  }));
 }
 
 /**
