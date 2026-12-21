@@ -66,6 +66,8 @@ test('row 3: IFR cancelled or ended at initial cancels the plan (3-10-12 d, AIM 
     { fact: 'rules', kind: 'vfr', args: { reason: 'initial' } }, [eff('plan', 'cancel')]],
   ['3-10-12 d (guard, Q28)', '3', 'plan FILED', { f1: { rules: ['VFR'], plan: ['FILED', { planRef: 'p1' }] } },
     { fact: 'rules', kind: 'vfr', args: { reason: 'initial' } }, []],
+  ['AIM 5-1-15; ADR 0191 §7 (cancelled before the clearance)', '3', 'cancel, plan FILED', { f1: { rules: ['VFR'], plan: ['FILED', { planRef: 'p1' }] } },
+    { fact: 'rules', kind: 'vfr', args: { reason: 'cancel' } }, [eff('plan', 'cancel')]],
   ['7-5-6 (SVFR ends: no IFR plan)', '3', 'left the surface area', { f1: { rules: ['VFR'], plan: ['ACTIVE'] } },
     { fact: 'rules', kind: 'vfr', args: { reason: 'leftSurfaceArea' } }, []],
 ]));
@@ -173,6 +175,19 @@ test('rows 10, 11: a clearance makes the flight IFR and activates its plan (4-2-
     { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'CD' }, []],
   ['4-2-8', '11', 'a limit is not a clearance', { f1: { rules: ['VFR'], clearance: ['CLEARED', { limit: 'TARSU' }] } },
     { fact: 'clearance', kind: 'limit', args: { limit: 'TARSU' }, hat: 'CD' }, []],
+  ['H193; ADR 0191 §7 (VFR to IFR adopts the callsign\'s filed plan)', '11', 'plan NONE, a plan to adopt',
+    { f1: { clearance: ['CLEARED'] } }, { fact: 'clearance', kind: 'clear', args: { asFiled: true }, hat: 'AP' },
+    [eff('plan', 'activate', { planRef: 'dd1801/17' })], { adoptablePlan: (id, hat) => (id === 'f1' && hat === 'AP' ? 'dd1801/17' : null) }],
+]));
+
+test('row 36: IFR typed adopts the filed plan, FILED until the clearance (H193; ADR 0191 §7)', (t) => effectsTable(t, [
+  ['H193; ADR 0191 §7', '36', 'IFR typed, plan NONE, a plan to adopt', { f1: { rules: ['IFR'] } },
+    { fact: 'rules', kind: 'ifr', hat: 'AP' }, [eff('plan', 'file', { planRef: 'dd1801/17' })], { adoptablePlan: () => 'dd1801/17' }],
+  ['H193', '36', 'no plan to adopt', { f1: { rules: ['IFR'] } }, { fact: 'rules', kind: 'ifr', hat: 'AP' }, []],
+  ['H193 (guard, Q28)', '36', 'plan already FILED', { f1: { rules: ['IFR'], plan: ['FILED', { planRef: 'p1' }] } },
+    { fact: 'rules', kind: 'ifr', hat: 'AP' }, [], { adoptablePlan: () => 'dd1801/17' }],
+  ['4-2-8 (the clearance\'s own IFR: row 11 adopts)', '36', 'IFR by the clearance', { f1: { rules: ['IFR'] } },
+    { fact: 'rules', kind: 'ifr', source: 'effect' }, [], { adoptablePlan: () => 'dd1801/17' }],
 ]));
 
 test('rows 10 and 11 together: one clearance, VFR flight with a filed plan', () => {
@@ -301,5 +316,5 @@ test('every row has an id, a cite and a derive; ids are unique and row 9 is gone
     assert.equal(typeof r.derive, 'function', r.id);
   }
   for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '16', '17', '19', '20',
-    '21', '23', '24', '25', '26', '27', '33', '34', '35']) assert.ok(ids.includes(n), `row ${n}`);
+    '21', '23', '24', '25', '26', '27', '33', '34', '35', '36']) assert.ok(ids.includes(n), `row ${n}`);
 });

@@ -1,11 +1,11 @@
 'use strict';
 
-// Effect rows on the clearance: the rules and plan an IFR clearance makes, and the release in the runway queue
-// (docs/wip/DES-STATE-MODEL.md §5.2 rules, plan, clearance, §5.8, §6.2; STATE-MODEL-PLAN-S1 Task 13; H202; questions.md
+// Effect rows on the clearance: the rules and plan an IFR clearance (or `IFR` typed, row 36) makes, and the release in
+// the runway queue (docs/wip/DES-STATE-MODEL.md §5.2 rules, plan, clearance, §5.8, §6.2; STATE-MODEL-PLAN-S1 Task 13; H202; questions.md
 // Q12). Rows 30 and 31 follow the runway end's release switch (STATE-MODEL-PLAN-S2 S12; questions.md Q2, Q3): the
 // change is the place fact's, its subject the runway end.
 
-const { stateOf, factOf, factChange, input, row } = require('./kit.js');
+const { stateOf, factOf, factChange, controllerHat, input, row } = require('./kit.js');
 const { compareIds } = require('../requests.js');
 const { releaseSwitchOf } = require('../world-reads.js');
 const { routeRefusal } = require('../facts/lateral-route.js');
@@ -47,6 +47,13 @@ function awaitsSwitch(clearance, end) {
 /** The standing release of `end` (AUTO): the switch, so it names the end (R1 I1; 4-3-4 a; H202). */
 const standingAt = (flightId, end) => input(flightId, 'clearance', 'released', { standing: true, runwayEnd: end });
 
+/** The plan a controller's change lets the flight adopt (lookups.adoptablePlan, plans/adopt.js), or null. */
+function adoptable(c, ctx) {
+  const hat = controllerHat(c);
+  const planRef = hat === null ? null : ctx.lookups.adoptablePlan(c.subjectId, hat);
+  return typeof planRef === 'string' && planRef ? planRef : null;
+}
+
 /** The route a `clear` change clears: the one it names, or the filed one; [] when there is none. */
 function clearedRoute(c, ctx) {
   if (Array.isArray(c.args.route)) return c.args.route;
@@ -60,10 +67,24 @@ module.exports = [
     factChange(c, 'clearance', ['clear']) && ['VFR', 'SVFR'].includes(stateOf(world, c.subjectId, 'rules'))
       ? [input(c.subjectId, 'rules', 'ifr')] : [])),
 
-  // DES §5.2 plan: the plan is ACTIVE on the first IFR clearance (every `clear` is an IFR clearance).
-  row('11', 'DES §5.2 plan', (c, world) => (
-    factChange(c, 'clearance', ['clear']) && ['NONE', 'FILED'].includes(stateOf(world, c.subjectId, 'plan'))
-      ? [input(c.subjectId, 'plan', 'activate')] : [])),
+  // DES §5.2 plan: the plan is ACTIVE on the first IFR clearance (every `clear` is an IFR clearance). A flight with no
+  // plan adopts the callsign's one free filed plan its Facility receives (H193, B12; ADR 0191 §7: VFR to IFR).
+  row('11', 'DES §5.2 plan; H193', (c, world, ctx) => {
+    if (!factChange(c, 'clearance', ['clear'])) return [];
+    const plan = stateOf(world, c.subjectId, 'plan');
+    if (plan === 'FILED') return [input(c.subjectId, 'plan', 'activate')];
+    if (plan !== 'NONE') return [];
+    const planRef = adoptable(c, ctx);
+    return [input(c.subjectId, 'plan', 'activate', planRef === null ? {} : { planRef })];
+  }),
+
+  // H193, B12; ADR 0191 §7: `IFR` typed by a controller on a flight with no plan files the callsign's one free filed plan
+  // its Facility receives; the clearance then activates it (row 11). The clearance's own IFR (row 10) is row 11's.
+  row('36', 'H193; ADR 0191 §7', (c, world, ctx) => {
+    if (!factChange(c, 'rules', ['ifr']) || stateOf(world, c.subjectId, 'plan') !== 'NONE') return [];
+    const planRef = adoptable(c, ctx);
+    return planRef === null ? [] : [input(c.subjectId, 'plan', 'file', { planRef })];
+  }),
 
   // 4-3-4 a, b; H202; local (DES §5.8: the request opens when the tower holds the flight in the runway queue). At a
   // towered field the runway end's switch decides: AUTO is a standing release (CLEARED implies RELEASED); REQUIRED

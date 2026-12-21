@@ -27,6 +27,14 @@ test('activate sends active (DES §5.2 plan; Task 4)', async () => {
   assert.deepStrictEqual(store.outbox.list(), []);
 });
 
+test('X IFR on a FILED plan sends cancelled: the pilot cancels before the clearance (AIM 5-1-15; ADR 0191 §7)', async () => {
+  const { store, a, sends } = posted();
+  ok(store, entry(store, 'CD', a, 'rules', 'vfr', { reason: 'cancel' }));
+  assert.equal(store.world().flights[a].facts.plan.state, 'CANCELLED');
+  await flush();
+  assert.deepStrictEqual(SENDS(sends), [['flight-plans', 'dd1801', { op: 'status', id: 17, status: 'cancelled' }]]);
+});
+
 test('the status is queued in the item\'s own world write, never a second one (end review R3a M2)', () => {
   const { store, a, kit } = posted();
   const writes = [];

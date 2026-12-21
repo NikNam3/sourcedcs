@@ -101,7 +101,8 @@ function createFlightRuntime(d) {
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
   const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces,
     planTargetOf: (id, w) => (planLink ? planLink.planTargetOf(id, w) : null),
-    filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null) });
+    filedPlanOf: (id, w) => (planLink ? planLink.filedPlanOf(id, w) : null),
+    adoptablePlanOf: (id, hat, w) => (planLink ? planLink.adoptablePlanOf(id, hat, w) : null) });
   const store = createFlightStore({ env, clock, wallClock, directory, lookupsFor, log, signOnGraceMs: d.signOnGraceMs, codeAllocator: codes });
   const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, airspaces, clock, wallClock, log });
   const routing = planRoutingOf({ env, directory, airspaces, trackStore, missionData: d.missionData, log });

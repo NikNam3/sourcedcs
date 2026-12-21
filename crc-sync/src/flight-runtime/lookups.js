@@ -22,6 +22,8 @@
 //                           nobody's (Class G, Task 16), so the areas reader answers no area there
 //   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
 //   filedPlan(id)           filedPlanOf (late-bound): the filed plan's `{ departure, destination, route }`, null without one
+//   adoptablePlan(id, hat)  adoptablePlanOf (late-bound, optional): the planRef of the one filed plan the flight with no
+//                           plan adopts on `hat`'s IFR clearance or `IFR` (plans/adopt.js, H193; ADR 0191 §7), else null
 //   daylight(field, now)    sun.js at the field's first runway threshold, mission time
 //   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
 //                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
@@ -67,6 +69,7 @@ function createLookups(deps) {
   const missing = DEPS.filter(k => deps[k] === undefined || deps[k] === null);
   if (missing.length) throw new Error(`createLookups: missing ${missing.join(', ')}`);
   const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
+  const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
   const staffing = createStaffing({ directory: D, positionStores });
   const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
   const areas = areasOf(airspaces, D.facilityOf);
@@ -135,6 +138,7 @@ function createLookups(deps) {
       luawRules: D.luawRules,
       planTarget: (id) => (flight(id) ? planTargetOf(id, world) ?? null : null),
       filedPlan: (id) => filedPlanOf(id, world) ?? null,
+      adoptablePlan: (id, hat) => (flight(id) ? adoptablePlanOf(id, hat, world) ?? null : null),
       daylight,
       track,
       inAirspace,

@@ -42,7 +42,8 @@ export function planKit({ names = ['incirlik', 'center', 'konya'], sendAnswer = 
   const kit = given ?? storeKit({ directory: directory ?? directoryOf(names), wall: WALL0 });
   const roles = { ...INCIRLIK_ROLES, KONYA_OPS: ROLES.OPS, KONYA_CD: ROLES.CD, KONYA_AP: ROLES.AP, CTR: ROLES.CTR };
   let link = null;
-  const lookupsFor = () => fixtureLookups({ roles, planTarget: (id) => link.planTargetOf(id), filedPlan: (id) => link.filedPlanOf(id) });
+  const lookupsFor = (world) => fixtureLookups({ roles, planTarget: (id) => link.planTargetOf(id), filedPlan: (id) => link.filedPlanOf(id),
+    adoptablePlan: (id, hat) => link.adoptablePlanOf(id, hat, world) });
   const store = kit.make({ lookupsFor });
   const sends = [];
   const sot = { send: (domain, item, body) => { sends.push({ domain, item, body }); return sendAnswer(body, sends.length); } };
