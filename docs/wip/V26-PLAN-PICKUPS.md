@@ -504,3 +504,6 @@ Rulings and assumptions for H numbering (each with its cost if wrong):
     none known.
 20. Row 36 fires only on a controller's `IFR`; the clearance's own IFR is row 11's. `X IFR` cancels a FILED plan only
     for the pilot's cancel, not at the initial point. Cost: none.
+21. Final review (self-review): the `AB` writer at a field without a tower also reaches `airborne` from CLEARED_TO_LAND
+    there (a missed approach the pilot reports), which before had no writer at such a field. Kept: the issuer records
+    what the pilot reports (2-3). Cost: none known.
