@@ -176,7 +176,7 @@ every hat you hold.
 - **CA**: two flights predicted to come within 3 NM and 1,000 ft. **MCI**: a flight against an aircraft without a strip
   that reports its altitude, above 500 ft AGL at Incirlik and 5,000 ft at Center; never inside the control zone.
   Formation and MARSA silence it. Settings → RADAR → Conflict Alert switches the predicted paths.
-- **LA**: below the terrain plus 500 ft within 1 NM, now or in 30 s; on an ILS final, more than 0.75° under the
+- **LA**: below the terrain plus 500 ft within 1 NM, now or in 30 s, more than 2 NM from a runway end; on an ILS final, more than 0.75° under the
   glidepath between 10 NM and 1 NM. The track panel's **LA INHIBIT** stops it for that track. No terrain for the theater:
   the list says `LA OFF`.
 - **RWY** (ARV): lined up with another runway than the one the flight is cleared to.
