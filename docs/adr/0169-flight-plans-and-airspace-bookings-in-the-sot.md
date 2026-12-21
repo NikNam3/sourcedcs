@@ -237,3 +237,6 @@ operations:
 
 §5's follower and `flight-plan-lookup.js` (`GET /api/flight-plan-lookup`) stay; the follower's answer now also feeds the
 plan link (`src/flight-runtime/plans/`), which posts plans onto flight records (ADR 0175 on records).
+
+**Amended by [0187](0187-stereo-routes-in-the-sot-ops-files-them.md)** (2026-12-21): `file` has a second sender,
+crc-sync, for OPS's stereo filing (`opSenders.file`: `sourcedcs-web`, `crc-sync`). Amend and delete stay the website's.

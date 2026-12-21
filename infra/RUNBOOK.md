@@ -589,6 +589,32 @@ delete and the last put the Center has no air.
 To go back: delete the 17 areas (`tools/send.ts`, one `delete` each), then put the saved record again without its
 `origin` and `handSet` (`{"op":"put","key":"Syria/ANKARA-FIR","record":<the file's record>}`).
 
+## Stereo routes (ADR 0187): with the v2.6.0 release
+
+The squadron's stereo routes are SOT records (`routes.stereo`); crc-sync no longer reads a file. Do it before crc-sync's
+recreate: a `state/efsp-stereo-routes.json` in the `crc-sync-state` volume stops its start-up.
+
+1. **Put the four routes** (as admin; the values are the ones `sot/tests/fixtures/routes/stereo-routes.json` holds,
+   which also carries each route's description, optional, never shown or filed):
+   ```bash
+   cd /opt/sourcedcs/infra
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts routes stereo '{"op":"put","key":"KEMER1","record":{"route":"DCT KEMER DCT ERGEP/D1+00 ERGEP DCT KEMER DCT DAN LTAG","departure":"LTAG","destination":"LTAG","altitude":{"unit":"F","value":"220"},"active":true}}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts routes stereo '{"op":"put","key":"MANAZ2","record":{"route":"DCT MANAZ DCT ERGEP/D1+00 ERGEP DCT MANAZ DCT DAN LTAG","departure":"LTAG","destination":"LTAG","altitude":{"unit":"F","value":"220"},"active":true}}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts routes stereo '{"op":"put","key":"MANAZ3","record":{"route":"DCT MANAZ DCT MUT/D1+00 MUT DCT MANAZ DCT DAN LTAG","departure":"LTAG","destination":"LTAG","altitude":{"unit":"F","value":"220"},"active":true}}'
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts routes stereo '{"op":"put","key":"TARSU4","record":{"route":"DCT TARSU DCT MUT/D1+00 MUT DCT TARSU DCT DAN LTAG","departure":"LTAG","destination":"LTAG","altitude":{"unit":"F","value":"220"},"active":true}}'
+   ```
+   Each prints `seq <n>`. A change later is the same `put` with the new record; `"active": false` keeps a route and stops
+   offering it; `{"op":"delete","key":"KEMER1"}` removes it.
+2. **Delete crc-sync's old file**, if the volume has one:
+   ```bash
+   docker compose run --rm --no-deps --entrypoint sh crc-sync -c 'rm -f /app/state/efsp-stereo-routes.json'
+   ```
+   Unset `CRCSYNC_EFSP_STEREO_ROUTES_PATH` in `infra/.env` if it is there: set, it too stops the start-up.
+3. **Every Incirlik facility copy in `state/` needs the `file` key** (`"file": ["OPS"]` beside `create`): a copy
+   without it stops start-up, naming the file. The shipped file has it.
+4. **Check**: in CRC, signed on at OPS, FILE in the STRIPS head offers the four; a filing shows in the website's
+   flight plan list, and at CD 45 minutes before its time.
+
 ## State-model switch-over (crc-sync ADR 0177): before the release
 
 The state-model crc-sync (ADR 0177, v2.6.0, protocol 11) runs a new flight store and refuses the old model's files.

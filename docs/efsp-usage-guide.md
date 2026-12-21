@@ -26,7 +26,8 @@ does not cover an empty approach yet.
 
 Open **STRIPS** from the PANELS list. From top to bottom:
 
-- **The header**: the Positions you work (covered ones too), a chip per runway end, and **`+`** for a new strip.
+- **The header**: the Positions you work (covered ones too), a chip per runway end, **FILE** at `OPS` (a stereo route)
+  and **`+`** for a new strip.
 - **The strips**, in at most three sections per Position: **OUTBOUND**, **INBOUND**, **TRANSIT**. With several Positions
   the heading names the Position. `LC`'s outbound strips are grouped by runway.
 - **The command line**, with the words that are valid now as chips above it.
@@ -99,6 +100,11 @@ whoever covers it. A later change of the plan is marked, never written over what
 
 **By hand:** `+`, then callsign and type (`VIPER11 F16`), VFR or IFR, on the ground or airborne. `CD`, `LC`, `AP`
 and `CTR` may.
+
+**A stereo route, at `OPS`:** FILE, then callsign, type and a time if not now (`VIPER11 2/F16 1430`, mission Zulu),
+and the route (its route is the button's tooltip). It files an ordinary IFR plan with the route's route, level and
+airports, as if filed on the website; it posts at `CD` 45 minutes before its time, like any plan. A callsign with an
+open plan is refused: delete that one on the website first.
 
 ### Handing a flight on
 

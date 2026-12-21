@@ -47,3 +47,23 @@ test('the count and a typed wake category are kept; with none typed, the type\'s
   assert.equal(plan({ aircraft: { count: 1, type: 'K35R', wake: 'H' } }).wtc, 'H');
   assert.equal(plan({ aircraft: { count: 1, type: 'ZZZ1', wake: '' } }).wtc, '', 'an unknown type gets none, never a guess');
 });
+
+// The SOT's own check of a filed plan (sot/src/domains/flight-plans/validate.ts) takes what crc-sync builds from each of
+// the squadron's routes (the one copy of them, sot/tests/fixtures/routes/stereo-routes.json) unchanged, and the plan
+// posts at its time: the body is never tried against a fake alone.
+test('the SOT takes the plan of each shipped route unchanged, and its time reads back as filed', async () => {
+  const { validateFlightPlanChange } = await import('../../sot/src/domains/flight-plans/validate.ts');
+  const { realDepartureMs } = await import('../src/efsp/plan-post/plan-time.js');
+  const fs = await import('node:fs');
+  const routes = JSON.parse(fs.readFileSync(new URL('../../sot/tests/fixtures/routes/stereo-routes.json', import.meta.url), 'utf8'));
+  assert.equal(routes.length, 4);
+  for (const { key, record } of routes) {
+    const filed = stereoPlan(record, { callsign: 'VIPER11', aircraft: { count: 2, type: 'F16', wake: '' }, atMs: null, user: USER, wallNow: WALL, missionNow: MISSION });
+    const checked = validateFlightPlanChange({ op: 'file', plan: filed });
+    assert.equal(checked.ok, true, `${key}: ${checked.detail}`);
+    for (const field of ['aircraftId', 'route', 'depAerodrome', 'destAerodrome', 'levelUnit', 'levelValue', 'depTime', 'otherInfo']) {
+      assert.equal(checked.value.plan[field], filed[field], `${key}: ${field}`);
+    }
+    assert.equal(realDepartureMs(checked.value.plan), WALL, key);
+  }
+});

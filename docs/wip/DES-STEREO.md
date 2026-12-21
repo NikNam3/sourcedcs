@@ -1,7 +1,7 @@
 # Stereo routes on the new model (design)
 
-Written 2026-12-21 on branch `sm-s3-stereo` (cut from `sm-s3`), worktree `../sourcedcs-stereo`. ADR 0187 to come
-(0186 is the alerts', check the number at merge).
+Written 2026-12-21 on branch `sm-s3-stereo` (cut from `sm-s3`), worktree `../sourcedcs-stereo`. **Built** 2026-12-21:
+ADR 0187 (0186 is the alerts', check the number at merge). §10 lists where the build differs from §5 and §6.
 
 ## 1. Intent
 
@@ -125,7 +125,22 @@ crc-desktop: `panels/flight/{file-stereo,stereo-routes}.js`, `head-view.js`, `fa
 Docs: ADR 0187, ADR 0169 note, `infra/RUNBOOK.md` "Stereo routes", `docs/efsp-usage-guide.md` ("New strips"),
 `CLAUDE.md` (the SOT's domains, crc-sync's config list).
 
-## 10. Left to the builder
+## 10. As built (2026-12-21)
+
+- The message is the kept EFSP family **`efsp-plan-file`** (`src/efsp/wire/families/plan-file.js`, ack
+  `efsp-plan-file-ack`), not `plan-file` on the flight wire: the flight wire answers synchronously and the filing waits
+  for the SOT; the family skeleton gives the gate, replay, audit and the late ack, as the frequencies use it.
+  `{ actingPositionId, callsign, aircraft, stereo, at? }`; `aircraft` is Block 3 as typed (`F16`, `2/F16`, read by
+  `aircraft-data.js`'s `parseAircraftData`), not `2F16`. A Position not held is `NOT_HOLDING_POSITION` (the existing
+  code), not `NOT_YOUR_POSITION`; a malformed callsign, type or time `VALIDATION_ERROR`.
+- The follower is `src/efsp/stereo-routes.js`, built by `createEfsp` beside the frequencies'; a change sends
+  `efsp-stereo-delta { stereoRoutes }` through the same sink (`createEfsp`'s `onFrames`). The SOT-answer mapping is
+  `src/efsp/sot-outcome.js`, shared with the frequencies.
+- The client's list is the leaf `panels/efsp/stereo-routes.js` (EFSP snapshot state, beside `frequency-state.js`); the
+  popup words refusals with `panel/refusal.js`'s `refusalSentence` (kept codes), and the time is typed on the one line.
+- `crc-sync/tests/file-stereo.test.mjs` runs the SOT's own plan check over the body built for each shipped route.
+
+## 11. Left to the builder
 
 The migration's shape (as `sot_units`); the SSE topic wiring; the exact frame name for a changed list; test names.
 Wire protocol stays 11 (`npm run wire:record`).

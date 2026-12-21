@@ -390,6 +390,10 @@ changed while its client was away.
 
 ## 3E. Stereo routes
 
+**Now (2026-12-21, ADR 0187):** the table is the SOT's `routes.stereo`, OPS files a stereo from the STRIPS head's
+FILE (`efsp-plan-file`, an ordinary DD1801 in the SOT), and the plan posts like any other. Everything below is the old
+Board's and history: `stereo-routes.js`'s file, Block `9F`, `.stereo` and the picker are gone.
+
 §9.10's canned-route table, WP6's cheap deliverable (`0050`). `stereo-routes.js` is squadron config
 on `0048`'s `config/`-vs-`state/` split; `createFlightData()` expands a short name into a complete flight data
 **server-side**; Block `9F` (`STEREO`) carries the name and writing it re-files the flight; a
@@ -830,8 +834,8 @@ The one new stored input is `flightData.timeInputs.flightPlanDepartureUtc` (from
 by the mission clock; `restore()` seeds `timeInputs`). `flightData.ato.departure.timeUtc` feeds the P-time
 chain. `ZULU_HHMM_BLOCKS` now covers `M6`/`M7` (the set is derived from the Block Maps by a test), and
 `resolveZuluHhmmAfter` dates the vul end. `time-chains.js` loads before `strip-template.js`.
-- Opt-in `E2E_STEREO_ROUTES` makes the e2e harness install a stereo table (fixture
-  `e2e/fixtures/l16-stereo-routes.json`).
+- (Gone: `E2E_STEREO_ROUTES` and its fixture. The harness puts the four routes into its SOT from
+  `sot/tests/fixtures/routes/stereo-routes.json`, ADR 0187.)
 - Open: the state-transition source for takeoff (needs a hook in `board/strip-ops.js` [then `board-store.js`] and a flight data broadcast on
   a state-only Mutation, would be the takeoff chain's next source); **W2** TAXI/TAKEOFF are on no face
   (a GC controller must expand the Strip; owner: the field lists); **W3** a typed TAXI does not follow
@@ -1271,8 +1275,7 @@ spec files, and one real regression: `.efsp-strip .efsp-ind` used `all: unset` (
 CDNs, and installs a `_freshField` fixture that walks INCIRLIK back to OPEN on the first test of each
 file); **a spec must retire every Strip it creates** (the Board and crc-sync live for the whole run, so
 `l1-touch-targets`' VIPER11, `l1-popovers`' `L####` Strips and alert-scramble's scramble were visible to later
-files); `playwright.config.js` installs `e2e/fixtures/l16-stereo-routes.json` by default
-(`E2E_STEREO_ROUTES=none` skips L16's spec); a run killed by `timeout` leaves the lane's web servers
+files); the harness puts the stereo routes into its SOT (`e2e/helpers/sync-supervisor.js`, ADR 0187; `E2E_STEREO_ROUTES` is gone); a run killed by `timeout` leaves the lane's web servers
 listening (ports 3019/3119), stop them by PID. Remaining fragility: l15's traffic count and l1-popovers'
 correlation redraw are load-sensitive.
 
@@ -1297,7 +1300,7 @@ the human chose to leave (AC-2).
 ### crc-sync (SERVER-SEAMS-1/2, SEAMS, SERVER-TIDY)
 
 - **Config is read when built, not when required.** `facility-config.js` is `createFacilityConfig({ env })` (eager, strict, no module state);
-  `stereo-routes.js` `createStereoRoutes({ env })`, `apt-config.js` `createAptConfig({ env })`, `iff.js` `ownCoalitionFrom(env)`;
+  `apt-config.js` `createAptConfig({ env })`, `iff.js` `ownCoalitionFrom(env)`;
   `state-paths.js` `dirs(env)` and an optional trailing `env` on `readPath`/`writePath`/`statePaths` (`CONFIG_DIR`/`STATE_DIR` are gone);
   `permission.js` is `createPermission({ classOf })` (module-level `permission.canMutate` no longer exists; wire families use `ctx.permission`).
   **`createApp({ env })` means it: the injected env is the whole environment**, so a test that passed `env: {}` and relied on `process.env`
