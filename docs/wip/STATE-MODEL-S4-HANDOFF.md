@@ -78,7 +78,7 @@ Each alert is a pure function over facts, relations and the world, and lands on 
 | Airspace | the predictive airspace conflict, the no-permission alert (inside or about to be, without `airspaceEntry`) | ask `src/airspace/areas.js` what is hot and who is inside, `flight/airspace-reads.js` who may enter |
 | Control and time | handoff not accepted near the boundary, not checked in, control uncovered, void time passed, EFC and clearance limit, time chains | DES §6.3 |
 | Runway | who closed it and why, inspection, the active runway from the wind, the runway change; ATIS reads it | `app/sim-wiring.js`; the place's fact has only its state |
-| SFA and PAR | the pool and its frequency on a flight; the PAR scope | `efsp/index.js`; FREQUENCIES offers ADD SFA only to a Facility that already has an SFA record, so a fresh SOT needs the snapshot to say who has a pool |
+| SFA | the pool and its frequency on a flight (the PAR scope is back: ADR 0190, `src/par/`, v2.6.0) | `efsp/index.js`; FREQUENCIES offers ADD SFA only to a Facility that already has an SFA record, so a fresh SOT needs the snapshot to say who has a pool |
 | Numbers | METRICS panel, traffic counts | `GET /api/server/resources` still answers |
 | The rest | alert scramble, stereo routes as entries, surveillance hints | `stores.js`, `stereo-routes.js` |
 

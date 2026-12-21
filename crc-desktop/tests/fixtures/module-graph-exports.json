@@ -705,6 +705,63 @@
    "hideLosProfile",
    "showLosProfile"
   ],
+  "panels/par/par-header.js": [
+   "approachChips",
+   "entryText",
+   "fixedCells",
+   "flightChips",
+   "parHeaderEditing",
+   "renderHeader",
+   "valueCells",
+   "valueEditor",
+   "valueText"
+  ],
+  "panels/par/par-messages.js": [],
+  "panels/par/par-model.js": [
+   "AUTOSCALE_FLOOR_NM",
+   "DEFAULT_VIEW",
+   "FT_PER_NM",
+   "LIMITS",
+   "NO_PLOT_MS",
+   "PAR_DEFAULTS",
+   "PHI",
+   "ZOOM_STEP",
+   "autoscaleView",
+   "azAxisLabel",
+   "clampTo",
+   "gpHeightFt",
+   "headingsModel",
+   "niceStep",
+   "noPlotState",
+   "plotAgeNow",
+   "rangeAtDaNm",
+   "readoutModel",
+   "sensorReasonText",
+   "severity",
+   "shownApproach",
+   "shownFlight",
+   "valuesOf",
+   "zoomPausesAutoscale",
+   "zoomView"
+  ],
+  "panels/par/par-panel.js": [
+   "initParPanel",
+   "renderParPanel"
+  ],
+  "panels/par/par-readout.js": [
+   "renderReadout"
+  ],
+  "panels/par/par-scope.js": [
+   "drawScope"
+  ],
+  "panels/par/par-store.js": [
+   "applyParPicture",
+   "clearParPicture",
+   "parPicks",
+   "parPicture",
+   "pickParApproach",
+   "pickParFlight"
+  ],
   "panels/radar-panel.js": [
    "initRadarPanel",
    "isRadarListExpanded",

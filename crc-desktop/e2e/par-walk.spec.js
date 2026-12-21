@@ -1,0 +1,94 @@
+'use strict';
+
+/* The PAR walk (crc-sync docs/adr/0190, V26-PLAN-PAR §4.1, Task 9): approach announces a PAR approach and hands the
+   flight to the final controller, who sees it on the PAR scope, sets the glidepath angle, says BEGIN DESCENT, records the
+   tower's landing clearance obtained by landline (the human's ruling Q1: no flow in the system) and, on the roll-out,
+   hands it to ground; and a missed approach back to approach. Keyboard only, one window per controller. */
+
+const { test, expect } = require('./helpers/test');
+const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
+const { makeFlight } = require('./helpers/flights');
+const { walker } = require('./helpers/walk');
+
+test.describe.configure({ timeout: 120000 });
+const dcs = useFakeDcs(test, { units: true });
+
+const _walkers = [];
+async function sit(browser, hats, name, opts) {
+  const c = await walker(browser, test.info().project.use.baseURL, hats, name, opts);
+  _walkers.push(c);
+  return c;
+}
+test.afterEach(async () => {
+  const all = _walkers.splice(0);
+  const errors = all.flatMap(c => c.errors());
+  for (const c of all) await c.context.close().catch(() => {});
+  expect(errors).toEqual([]);
+});
+
+/** North of approach's airspace, flying into it. */
+const INBOUND = { id: 11, name: 'VIPER11', lat: 38.1, lon: 35.42, altM: 5000, heading: 180, speed: 150 };
+/** On LTAG 05's final on a 3.00° glidepath through 50 ft: 6 and 5 NM from the threshold (crc-sync src/par/geometry.js). */
+const FINAL_6 = { ...INBOUND, lat: 36.93322, lon: 35.31310, altM: 670, heading: 53, speed: 72 };
+const FINAL_5 = { ...FINAL_6, lat: 36.94333, lon: 35.32966, altM: 573 };
+const ON_RUNWAY = { ...FINAL_6, lat: 36.99382, lon: 35.41255, altM: 70, speed: 40 };
+
+/** The Center's inbound to approach, a PAR approach announced, and the handoff to the final controller. */
+async function toThePar(ctr, ap, par) {
+  dcs().setUnit(INBOUND);
+  await waitForTheater(ctr.page, expect);
+  const id = await makeFlight(ctr.page, 'CTR', 'VIPER11', { airborne: true });
+  await expect.poll(async () => (await ctr.page.evaluate(([i]) => crc.flightWs.sendBind('CTR', i, '11'), [id])).ok).toBe(true);
+  await ctr.type('V11 AP');
+  await ap.take('VIPER11');
+  await ap.type('PA 05');
+  await ap.type('PAR');
+  await par.take('VIPER11');
+  await par.page.evaluate(() => crc.dock.toggleDockPanel('par', true));
+  dcs().setUnit(FINAL_6);
+  dcs().setUnit(FINAL_5);
+}
+
+test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the tower\'s clearance, ground', async ({ browser }) => {
+  const ctr = await sit(browser, ['CTR'], 'p-ctr', { facilityId: 'ANKARA' });
+  const [ap, par, gc] = [await sit(browser, ['AP'], 'p-ap'), await sit(browser, ['PAR'], 'p-par'), await sit(browser, ['GC'], 'p-gc')];
+  await toThePar(ctr, ap, par);
+  const panel = par.page.locator('#par-panel');
+  await expect(panel.locator('[data-par="callsign"]')).toHaveText('VIPER11', { timeout: 20000 });
+  await expect(panel.locator('[data-par-plot="el"]')).toHaveCount(1);
+  await expect(panel.locator('[data-par="range"]')).toHaveText(/^[45]\.\d$/);
+  await expect(panel.locator('[data-par-value="gpaDeg"]')).toHaveText('3.00');
+
+  await panel.locator('[data-par-value="gpaDeg"]').click();
+  const input = panel.locator('[data-par-input="gpaDeg"]');
+  await input.fill('3.1');
+  await input.press('Enter');
+  await expect(panel.locator('[data-par-value="gpaDeg"]')).toHaveText('3.10');
+  await expect(panel.locator('[data-par-value="gpaDeg"]')).toHaveClass(/par-set/);
+
+  await par.line.focus();
+  await par.type('BD');
+  await expect(par.field('VIPER11', 'vertical')).toContainText('GP');
+  await par.type('LD 05');
+  await expect(par.field('VIPER11', 'surface')).toContainText('05');
+  dcs().setUnit(ON_RUNWAY);
+  await expect(par.field('VIPER11', 'surface')).toContainText('LND 05', { timeout: 20000 });
+  await par.type('GC');
+  await gc.take('VIPER11');
+  await expect(gc.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
+  await par.page.screenshot({ path: test.info().outputPath('par-full-stop.png') });
+});
+
+test('a PAR missed approach goes back to approach', async ({ browser }) => {
+  const ctr = await sit(browser, ['CTR'], 'm-ctr', { facilityId: 'ANKARA' });
+  const [ap, par] = [await sit(browser, ['AP'], 'm-ap'), await sit(browser, ['PAR'], 'm-par')];
+  await toThePar(ctr, ap, par);
+  await par.line.focus();
+  await par.type('BD');
+  await par.type('MA');
+  await par.type('040');
+  dcs().setUnit({ ...FINAL_5, altM: 1300 });
+  await par.type('AP');
+  await ap.take('VIPER11');
+  await expect(ap.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
+});

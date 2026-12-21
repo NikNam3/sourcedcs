@@ -215,3 +215,24 @@ test('a one- or two-digit altitude is refused with the three digits it takes', (
   assert.deepEqual(verticalGrammar.parse(['60'], IFR), { refusal: 'BAD_ARGS', detail: 'altitude in three digits: 060' });
   assert.deepEqual(verticalGrammar.parse(['6A'], IFR), { refusal: 'BAD_ARGS', detail: 'altitude in three digits: 006A' });
 });
+
+// 5-12-3 "BEGIN DESCENT" on a PAR approach: the glidepath, not an altitude, is the reference (ADR 0190)
+const onApproach = (type) => withFlight({ lateral: { state: 'APPROACH_CLEARED', values: { approach: { type, runwayEnd: 'LTAG/05' } } } });
+test('beginDescent: GLIDEPATH from a PA approach only; an altitude leaves it (5-12-3)', (t) => factTable(t, vertical, [
+  ['5-12-3', ['ASSIGNED', V({ alt: 30, crossings: [TARSU_AT], expectAlt: 50 })], 'beginDescent', {}, ['GLIDEPATH', V()], onApproach('PA')],
+  ['5-12-3', ['CLIMB_VIA', V({ alt: 30 })], 'beginDescent', {}, ['GLIDEPATH', V()], onApproach('PA')],
+  ['5-12-3 (a PAR approach\'s: an ILS has no BEGIN DESCENT)', ['ASSIGNED', V({ alt: 30 })], 'beginDescent', {}, 'BAD_TRANSITION', onApproach('ILS')],
+  ['5-12-3 (in section 12, Precision Approach Radar: not a surveillance approach)', ['ASSIGNED', V({ alt: 30 })], 'beginDescent', {}, 'BAD_TRANSITION', onApproach('SA')],
+  ['5-12-3 (no approach)', ['ASSIGNED', V({ alt: 30 })], 'beginDescent', {}, 'BAD_TRANSITION', withFlight({ lateral: { state: 'VECTORED', values: {} } })],
+  ['5-12-3', ['GLIDEPATH', V()], 'beginDescent', {}, 'BAD_TRANSITION', onApproach('PA')],
+  ['5-12-3', ['ASSIGNED', V({ alt: 30 })], 'beginDescent', { alt: 20 }, 'BAD_ARGS', onApproach('PA')],
+  ['5-10-14, 5-10-11 (the missed approach\'s altitude leaves the glidepath)', ['GLIDEPATH', V()], 'maintain', { alt: 40 }, ['ASSIGNED', V({ alt: 40 })], onApproach('PA')],
+]));
+
+test('beginDescent: the word BD, the writer, the stored shape', () => {
+  assert.deepEqual(verticalGrammar.parse(['BD'], {}), { kind: 'beginDescent', args: {} });
+  assert.equal(verticalGrammar.parse(['BD', '030'], {}).refusal, 'BAD_ARGS');
+  assert.equal(vertical.cites.beginDescent, '5-12-3');
+  assert.equal(vertical.persist.check({ state: 'GLIDEPATH', values: V() }), null);
+  assert.notEqual(vertical.persist.check({ state: 'GLIDEPATH', values: V({ alt: 30 }) }), null);
+});

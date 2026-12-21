@@ -157,6 +157,8 @@ const UNIQUENESS = {
   relations: { '^PO$': ['PO'], '^MARSA$': ['MARSA'], '^X MARSA$': ['X MARSA'], '^FORM$': ['FORM'], '^X FORM$': ['X FORM'], '^VS$': ['VS'],
     '^X VS$': ['X VS'], '^FLW$': ['FLW'], '^X FLW$': ['X FLW'] },
   releaseSwitch: { '^HFR$': ['HFR'], '^X HFR$': ['X HFR'] },
+  parApproach: { '^TDZE$': ['TDZE'], '^X TDZE$': ['X TDZE'], '^TCH$': ['TCH'], '^X TCH$': ['X TCH'], '^DH$': ['DH'], '^X DH$': ['X DH'],
+    '^GPA$': ['GPA'], '^X GPA$': ['X GPA'] },
   runwayStatus: { '^OPEN$': ['OPEN'], '^CLSD$': ['CLSD'], '^WORKS$': ['WORKS'], '^INSP$': ['INSP'] },
   runwayUse: { '^USE$': ['USE'], '^ARR$': ['ARR'], '^DEP$': ['DEP'], '^X USE$': ['X USE'] },
   rules: { '^IFR$': ['IFR'], '^X IFR$': ['X IFR'], '^INIT$': ['INIT'], '^SVFR$': ['SVFR'], '^X SVFR$': ['X SVFR'] },
@@ -164,7 +166,7 @@ const UNIQUENESS = {
   surface: { '^T$': ['T'], '^HS$': ['HS'], '^W$': ['W'], '^TO$': ['TO'], '^X TO$': ['X TO'], '^AB$': ['AB'],
     '^(LD|TG|SG|LA|OPT)$': ['LD', 'TG', 'SG', 'LA', 'OPT'], '^CONT$': ['CONT'], '^LND$': ['LND'], '^PRK$': ['PRK'] },
   vertical: { '^\\d{3}[AB]?$': ['120', '005', '120A', '120B'], '^\\d{1,2}[AB]?$': ['60', '5', '60A'], '^\\d{3}B\\d{3}$': ['080B120'], '^CRZ$': ['CRZ'], '^SID$': ['SID'], '^STAR$': ['STAR'],
-    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'] },
+    '^OTP$': ['OTP'], '^VFRC$': ['VFRC'], '^PD$': ['PD'], '^E$': ['E'], '^X E$': ['X E'], '^BD$': ['BD'] },
   vfrService: { '^FF$': ['FF'], '^X FF$': ['X FF'], '^ROS$': ['ROS'], '^X ROS$': ['X ROS'] },
 };
 
@@ -197,7 +199,7 @@ test('uniqueness table: every token pattern of every module has examples, and ea
 
 test('every module the router holds is registered once: each fact grammar, the relations and the answers', () => {
   const names = GRAMMARS.map(g => g.name).sort();
-  assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'pattern', 'radarId',
+  assert.deepStrictEqual(names, ['airspaceEntry', 'answer', 'clearance', 'control', 'emergency', 'frequency', 'lateral', 'parApproach', 'pattern', 'radarId',
     'relations', 'releaseSwitch', 'rules', 'runwayStatus', 'runwayUse', 'speed', 'surface', 'vertical', 'vfrService']);
 });
 

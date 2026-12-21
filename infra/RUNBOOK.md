@@ -642,6 +642,13 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
   `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
   `docker logs sot 2>&1 | grep weather` names the field).
 
+## The PAR (crc-sync ADR 0190): with the v2.6.0 release
+
+`config/par.json` lost `defaultGlideslopeDeg` (the glidepath angle is each runway end's `par` in the facility file), and
+an unknown key in a tuning layer stops start-up: a `state/par.json` that still carries it must be corrected or deleted.
+A `state/efsp-facility-incirlik.json` copy needs the ends' `par` and the routes `PAR → GC`, `PAR → LC`, `PAR → AP`, or
+Incirlik has no PAR. Checked 2026-12-21 (read only): prod's `state/` has neither file, so nothing to do.
+
 ## State-model switch-over (crc-sync ADR 0177): before the release
 
 The state-model crc-sync (ADR 0177, v2.6.0, protocol 11) runs a new flight store and refuses the old model's files.

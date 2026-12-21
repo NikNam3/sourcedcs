@@ -1,0 +1,42 @@
+{
+  "name": "par-missed-approach",
+  "note": "A PAR missed approach (V26-PLAN-PAR §4.1 M, ADR 0190): the final controller issues the missed approach and its altitude (5-10-14, 5-10-11) and hands the flight back to approach for another approach on the new route PAR->AP. With the approach missed there is no landing clearance to record.",
+  "cites": ["5-12-3", "5-10-14", "5-10-11", "5-10-13 a", "5-4-5", "4-7-4", "2-1-15"],
+  "facility": "incirlik-example",
+  "now": "16:00:00",
+  "fixture": { "extraRoutes": [
+    { "from": "PAR", "to": "GC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "AP", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" }
+  ] },
+  "flights": [
+    { "id": "F1", "callsign": "VIPER51", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "PAR", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "PAR" }], "frequency": ["ON_FREQUENCY", { "position": "PAR", "mode": "CONTACT" }],
+                 "lateral": ["APPROACH_CLEARED", { "approach": { "type": "PA", "runwayEnd": "LTAG/05", "straightIn": false, "circling": false, "sidestep": false, "maintainUntilEstablished": null } }],
+                 "vertical": ["ASSIGNED", { "alt": 30 }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 2500, "aglFt": 2300, "turning": false, "finalNm": { "LTAG/05": 6 } } },
+  "steps": [
+    { "cite": "5-12-3", "as": ["PAR"], "on": "F1", "enter": "BD", "expect": { "F1.vertical": "GLIDEPATH" } },
+
+    { "cite": "5-10-14", "note": "too high for a safe approach: EXECUTE MISSED APPROACH, CLIMB AND MAINTAIN 4,000", "at": "16:03:00", "as": ["PAR"], "on": "F1", "enter": "MA",
+      "expect": { "F1.lateral": ["MISSED_APPROACH", { "approach": { "type": "PA", "runwayEnd": "LTAG/05" } }] } },
+
+    { "cite": "5-10-11", "note": "the altitude leaves the glidepath", "as": ["PAR"], "on": "F1", "enter": "040",
+      "expect": { "F1.vertical": ["ASSIGNED", { "alt": 40 }] } },
+
+    { "cite": "5-10-13 a", "note": "no landing clearance off a missed approach: only a flight on the radar approach takes one from its final controller",
+      "as": ["PAR"], "on": "F1", "enter": "LD 05", "refuse": "NOT_WRITER" },
+
+    { "cite": "5-4-5", "note": "back to approach for another approach, climbing through 3,800 ft above the ground (4-7-4 allows the change)",
+      "track": { "F1": { "altFt": 4000, "aglFt": 3800 } }, "as": ["PAR"], "on": "F1", "enter": "AP",
+      "expect": { "F1.request": ["OPEN", { "from": "PAR", "to": "AP", "transition": { "args": { "trigger": "CHECK_IN" } } }] } },
+
+    { "cite": "5-4-5", "as": ["AP"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["TRANSFER_AGREED", { "holder": "PAR", "receiving": { "position": "AP" } }], "F1.frequency": ["SENT", { "position": "AP" }] } },
+
+    { "cite": "2-1-15", "at": "16:04:00", "as": ["AP"], "on": "F1", "enter": "CI",
+      "expect": { "F1.control": ["HELD", { "holder": "AP" }], "F1.frequency": ["ON_FREQUENCY", { "position": "AP" }] } }
+  ]
+}

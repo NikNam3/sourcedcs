@@ -28,6 +28,7 @@ export const EFSP_TOPICS = Object.freeze({
   airspace: 'the airspaces changed: their rows, an area, or whether the SOT answers',
   stereoRoutes: 'the stereo routes OPS may file changed',
   airport: 'the airport-state message or the theater changed: the airport panel redraws',
+  par: 'a PAR picture arrived (crc-sync src/par/wire.js)',
 });
 
 /** Subscriber order within one flush. */

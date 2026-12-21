@@ -63,6 +63,7 @@ const ROWS = [
   ['vertical', 'VFR_ON_TOP', { alt: 85 }, T, 'OTP 085'],
   ['vertical', 'VFR_CLIMB_DESCENT', { alt: 100 }, T, 'VFRC 100'],
   ['vertical', 'PILOT_DISCRETION', { alt: 50 }, T, 'PD 050'],
+  ['vertical', 'GLIDEPATH', { alt: null }, T, 'GP'], // 5-12-3 begin descent (ADR 0190)
   ['speed', 'NONE', {}, T, ''],
   ['speed', 'ASSIGNED', { kt: 250, mod: '+' }, T, 'S250+'],
   ['speed', 'ASSIGNED', { mach: 0.82 }, T, 'M82'],
@@ -217,7 +218,7 @@ test('every word the server offers, and every word of the grammar that stands al
   for (const [word, want] of [['TO 05', 'cleared for takeoff'], ['240', 'altitude'], ['050B070', 'altitude block'], ['S250+', 'speed'], ['M82', 'Mach number'],
     ['L270', 'turn left heading'], ['#2', 'sequence number'], ['REL @1432', 'released at a time'], ['VOID 1445', 'release void time'], ['X ILS', 'cancel ILS approach'], ['X HFR', 'automatic release'], ['USE', 'runway in use'], ['ARR ILS', 'arrival runway, with the approach in use'], ['X USE', 'runway out of use'],
     ['HFR', 'releases required'], ['HFR 10M', 'held for release'], ['120A @KEMER', 'cross a fix at an altitude'], ['C LTAG', 'cleared to'], ['C REL', 'cleared and released'], ['C REL VOID 1245', 'cleared and released'], ['C HFR 10M', 'cleared, held for release'], ['R KEMER', 'report'], ['DOWNWIND', 'pattern leg'], ['SID 240', 'climb via'],
-    ['E 310', 'expect altitude'], ['C VIA ', 'cleared via a route']]) assert.equal(wordNote(word), want, word);
+    ['E 310', 'expect altitude'], ['C VIA ', 'cleared via a route'], ['GPA 3.06', 'glidepath angle'], ['X TDZE', 'TDZE from the file']]) assert.equal(wordNote(word), want, word);
   assert.equal(wordNote('VIPER11'), '');
   for (const [word, want] of [['L', 'turn left heading'], ['H', 'fly heading'], ['H ', 'hold'], ['R ', 'report'], ['#', 'sequence number']]) assert.equal(wordNote(word, { open: true }), want, word);
   assert.equal(wordNote('KEMER', { fact: 'lateral' }), 'direct');

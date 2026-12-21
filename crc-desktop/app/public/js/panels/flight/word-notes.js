@@ -21,7 +21,7 @@ const NOTES = {
   ...each(LEGS, () => 'pattern leg'), GA: 'go around', CL: 'closed traffic', R: 'report',
   RC: 'radar contact', 'X RC': 'radar service terminated',
   IFR: 'IFR', SVFR: 'special VFR', 'X SVFR': 'special VFR over', 'X IFR': 'cancel IFR', INIT: 'reported initial',
-  'X S': 'resume normal speed', E: 'expect altitude', 'X E': 'altitude no longer expected',
+  'X S': 'resume normal speed', E: 'expect altitude', BD: 'begin descent', 'X E': 'altitude no longer expected',
   T: 'taxi', HS: 'hold short', W: 'line up and wait', TO: 'cleared for takeoff', 'X TO': 'cancel takeoff clearance', AB: 'airborne',
   LD: 'cleared to land', TG: 'cleared touch-and-go', SG: 'cleared stop-and-go', LA: 'cleared low approach', OPT: 'cleared for the option',
   CONT: 'continue', LND: 'landed', PRK: 'parked',
@@ -33,6 +33,8 @@ const NOTES = {
   UN: 'unable', SB: 'stand by',
   HFR: 'releases required', 'X HFR': 'automatic release', OPEN: 'runway open', CLSD: 'runway closed', WORKS: 'suspended, works', INSP: 'suspended, inspection',
   USE: 'runway in use', ARR: 'arrival runway', DEP: 'departure runway', 'X USE': 'runway out of use',
+  TDZE: 'touchdown zone elevation', TCH: 'threshold crossing height', DH: 'decision height', GPA: 'glidepath angle',
+  'X TDZE': 'TDZE from the file', 'X TCH': 'TCH from the file', 'X DH': 'DH from the file', 'X GPA': 'GPA from the file',
 };
 
 /** Entries whose meaning the head alone does not tell, and the values. */

@@ -12,6 +12,7 @@ const require = createRequire(import.meta.url);
 const { FlightFileError } = require('../src/flight-runtime/store/persist.js');
 const { openRequest } = require('../src/flight/requests.js');
 const { numberOf } = require('../src/flight-runtime/store/ids.js');
+const { createDirectory } = require('../src/facility/directory.js');
 
 /** A store with one flight carrying a binding, a view mark, an open handoff request, an outbox entry and a plan link. */
 function busyStore(kit) {
@@ -202,4 +203,24 @@ test('the world is persisted before the history line (S4; mid-review R2 I1)', (t
   };
   const item = ok(store, create('CD', 'VIPER11'));
   assert.deepStrictEqual(seen, [[item.id, [item.id]]]);
+});
+
+test('a PAR end carries parApproach: added at start, set by the PAR, read back; a stored one on an end without a PAR stops start-up (ADR 0190)', () => {
+  const withPar = (ends) => {
+    const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'fixtures/facility-s2/efsp-facility-incirlik.json'), 'utf8'));
+    for (const e of ends) config.fields.LTAG.runways[0].ends[e].par = { tdzeFt: null, tchFt: 50, dhFt: 200, angleDeg: 3 };
+    return createDirectory([{ config }]);
+  };
+  const kit = storeKit({ directory: directoryOf(['incirlik']) });
+  ok(kit.make(), create('CD', 'VIPER11'));   // a world file without the fact
+  const store = kit.make({ directory: withPar(['05', '23']) });
+  assert.deepStrictEqual(store.world().places['LTAG/05'].facts.parApproach,
+    { state: 'DEFAULTS', values: { tdzeFt: null, tchFt: null, dhFt: null, gpaDeg: null }, version: 0 });
+  ok(store, entry(store, 'PAR', 'LTAG/05', 'parApproach', 'set', { field: 'gpaDeg', value: 3.06 }));
+  const again = kit.make({ directory: withPar(['05', '23']) });
+  assert.equal(again.world().places['LTAG/05'].facts.parApproach.values.gpaDeg, 3.06);
+  again.resetForMission('M2');
+  assert.equal(again.world().places['LTAG/05'].facts.parApproach.state, 'DEFAULTS', 'a mission load gives the file\'s values back (Q4)');
+  assert.throws(() => kit.make({ directory: withPar(['23']) }),
+    (e) => e instanceof FlightFileError && /place LTAG\/05 carries the fact parApproach/.test(e.reason));
 });

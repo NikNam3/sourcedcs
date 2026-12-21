@@ -186,3 +186,17 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayFile), ['OPS'], 'only OPS files a plan (DES-STEREO §5)');
 });
+
+test('parOf and parEndsOf: an end\'s PAR, the field\'s ends that have one (V26-PLAN-PAR Task 1)', () => {
+  const config = read('incirlik');
+  config.fields.LTAG.runways[0].ends['23'].par = { tdzeFt: null, tchFt: 50, dhFt: 200, angleDeg: 3 };
+  const d = createDirectory([{ id: 'INCIRLIK', config }]);
+  assert.deepEqual(d.parOf('LTAG/23'), { tdzeFt: null, tchFt: 50, dhFt: 200, angleDeg: 3 });
+  assert.equal(d.parOf('LTAG/05'), null, 'an end without a PAR');
+  assert.equal(d.parOf('X/05'), null);
+  assert.deepEqual(d.parEndsOf('LTAG'), ['LTAG/23']);
+  assert.deepEqual(d.parEndsOf('X'), []);
+  d.parOf('LTAG/23').tchFt = 0;
+  assert.equal(d.parOf('LTAG/23').tchFt, 50, 'a copy');
+  assert.deepEqual(INCIRLIK.parEndsOf('LTAG'), [], 'the fixture has no PAR');
+});

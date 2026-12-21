@@ -29,6 +29,7 @@ const PLACE_FACTS = registry('place', [
   require('./place/release-switch.js'),
   require('./place/runway-use.js'),
   require('./place/atis.js'),
+  require('./place/par-approach.js'),
 ]);
 
 module.exports = { FLIGHT_FACTS, PLACE_FACTS };

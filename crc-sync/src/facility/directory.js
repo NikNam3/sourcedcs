@@ -14,6 +14,8 @@
 //  (null: not a field) · runwayOwner(field) / movementAreaOwner(field) (null when untowered, Q17) · releaseOwner(end) (the
 //  `to` of the one release route from the field's runway owner, Q19) · luawRules(end) · endGeometry(end) ·
 //  glidepathOf(end) (the published glidepath { angleDeg, tchFt }, or null: the APM, S4 Task 16) ·
+//  parOf(end) (the end's PAR { tdzeFt, tchFt, dhFt, angleDeg }, or null: ADR 0190) · parEndsOf(field) (its ends with a
+//  PAR, in endsOfField order) ·
 //  fieldLayout(field) (its runways with width and ends, and its taxiways: the runway safety logic, S4 Task 12) ·
 //  mayCreate(pos) · mayFile(pos) (DES-STEREO §5) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped
 //  as today's modules read them) · calmWindEnd(field) (the end named by facility directive, 3-5-1 a, or null) ·
@@ -117,6 +119,9 @@ function createDirectory(files) {
     inboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).inbound[pos]) ?? null : null),
     fieldIds: () => [...fieldAt.keys()],
     glidepathOf: (end) => copy(endAt.get(end)?.end.glidepath) ?? null,
+    parOf: (end) => copy(endAt.get(end)?.end.par) ?? null,
+    parEndsOf: (field) => (fieldAt.has(field)
+      ? fieldEntry(field).field.runways.flatMap(r => Object.keys(r.ends).sort().filter(e => own(r.ends[e], 'par')).map(e => `${field}/${e}`)) : []),
     fieldLayout: (id) => (fieldAt.has(id)
       ? { runways: copy(fieldEntry(id).field.runways), taxiways: copy(fieldEntry(id).field.taxiways) ?? [] } : null),
     fieldsOfFacility: (facilityId) => (byId.has(facilityId) ? Object.keys(byId.get(facilityId).fields) : []),

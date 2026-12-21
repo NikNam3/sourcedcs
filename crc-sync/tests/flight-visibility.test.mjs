@@ -41,6 +41,15 @@ const ROWS = [
   ['DES §5.4: a request on another flight', { requests: [request({ subjectId: 'f2' })] }, 'AP', [], false],
   ['DES §5.5: a Position party of a live relation', { relations: [pointOut('PROPOSED')] }, 'PAR', ['AP', 'PAR'], true],
   ['DES §5.5: an ended relation is no link', { relations: [pointOut('ENDED')] }, 'PAR', [], false],
+  // 3-10-5 g NOTE (V26-PLAN-PAR Q6, ADR 0190): the runway owner keeps an arrival cleared onto, or landed on, its runway
+  ['3-10-5 g NOTE: cleared to land on its runway (by the PAR)', { f1: { control: ['HELD', { holder: 'PAR' }], surface: ['CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }] } },
+    'LC', ['LC', 'PAR'], true],
+  ['3-10-5 g NOTE: landed on its runway', { f1: { control: ['HELD', { holder: 'PAR' }], surface: ['LANDED', { runwayEnd: 'LTAG/23', landingType: 'FULL_STOP' }] } },
+    'LC', ['LC', 'PAR'], true],
+  ['3-10-5 g NOTE: off the runway, taxiing in, no longer', { f1: { control: ['HELD', { holder: 'GC' }], surface: ['TAXIING', { afterLanding: true }] } },
+    'LC', ['GC'], false],
+  ['3-10-5 g NOTE: a missed approach (airborne again) is no longer the tower\'s', { f1: { control: ['HELD', { holder: 'PAR' }], surface: ['AIRBORNE'] } },
+    'LC', ['PAR'], false],
   ['DES §5.1: a non-party sees nothing', { f1: { control: ['HELD', { holder: 'GC' }] } }, 'OPS', ['GC'], false],
   ['DES §5.1 life: an ENDED flight has no party', { f1: { control: ['HELD', { holder: 'GC' }] }, ended: ['f1'] }, 'GC', [], false],
 ];
@@ -124,4 +133,10 @@ test('dimmed (R1 M1, DES §6.1): not while the flight is on the ground at a fiel
   // airborne, the flight has left the tower: dimmed until control moves (Q25)
   const airborne = deepFreeze(engineWorld({ f1: { surface: ['AIRBORNE', S({ departedFrom: 'LTAG' })], control: agreed({ position: 'AP' }) } }));
   assert.equal(dimmedAt(airborne, 'f1', 'LC', ctx), true);
+});
+
+test('3-10-5 g NOTE: the runway owner of another field\'s end, and an end nobody owns (untowered), name nobody', () => {
+  const w = deepFreeze(engineWorld({ f1: { surface: ['CLEARED_TO_LAND', { runwayEnd: 'LTAG/05', landingType: 'FULL_STOP' }] } }));
+  assert.deepStrictEqual(partiesOf(w, 'f1', engineCtx({ runwayOwner: () => null })), []);
+  assert.deepStrictEqual(partiesOf(w, 'f1', engineCtx({ fieldOf: () => null })), []);
 });

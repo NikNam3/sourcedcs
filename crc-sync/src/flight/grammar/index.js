@@ -43,6 +43,7 @@ const MODULES = [
   require('./release-switch.js'),
   require('./runway-status.js'),
   require('./runway-use.js'),
+  require('./par-approach.js'),
 ];
 
 const CW = 'CW';

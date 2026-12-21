@@ -39,6 +39,7 @@ const SHAPES = Object.freeze({
   releaseSwitch: choice('AUTO', 'REQUIRED'),
   runwayUse: text,                                                              // USE|ARR [approach], DEP, X USE
   atis: none,                                                                   // the world's (src/atis/loop.js)
+  parApproach: text,                                                            // TDZE|TCH|DH|GPA <n>, X <word> (ADR 0190)
 });
 
 /** The load-time check (see the head of this file). */

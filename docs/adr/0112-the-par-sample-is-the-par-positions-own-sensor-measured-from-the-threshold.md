@@ -1,3 +1,5 @@
+> **Superseded** by [0190](0190-the-par-on-the-state-model.md) (2026-12-21): the PAR on the state model; the measurement and the scopes carry over, the Board parts are gone.
+
 # 0112: The PAR sample is the PAR Position's own sensor, measured from the threshold or the moving touchdown point
 
 **Status.** Built (lane PAR-1, 2026-10-11). Rulings: decisions.md **H115** (the PAR panel design), **H116** (default glideslope

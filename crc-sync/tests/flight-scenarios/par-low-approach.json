@@ -1,0 +1,40 @@
+{
+  "name": "par-low-approach",
+  "note": "A PAR low approach (V26-PLAN-PAR §4.1 L, ADR 0190): the final controller records the tower's low-approach clearance it obtained by landline (5-10-13 a names land, touch-and-go and low approach; a stop-and-go stays the tower's), the aircraft passes over the runway, PAR gives the climb-out altitude and hands it to approach (5-10-12).",
+  "cites": ["5-10-13 a", "3-10-5", "5-10-12", "5-4-5"],
+  "facility": "incirlik-example",
+  "now": "17:00:00",
+  "fixture": { "extraRoutes": [
+    { "from": "PAR", "to": "GC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "AP", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" }
+  ] },
+  "flights": [
+    { "id": "F1", "callsign": "VIPER61", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "PAR", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "PAR" }], "frequency": ["ON_FREQUENCY", { "position": "PAR", "mode": "CONTACT" }],
+                 "lateral": ["APPROACH_CLEARED", { "approach": { "type": "PA", "runwayEnd": "LTAG/05", "straightIn": false, "circling": false, "sidestep": false, "maintainUntilEstablished": null } }],
+                 "vertical": ["GLIDEPATH"] } },
+    { "id": "F2", "callsign": "VIPER62", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "facts": { "surface": ["HOLDING_SHORT", { "runwayEnd": "LTAG/05" }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 1500, "aglFt": 1300, "turning": false, "finalNm": { "LTAG/05": 4 } } },
+  "steps": [
+    { "cite": "5-10-13 a", "note": "a stop-and-go is not one 5-10-13 a names: the tower's", "as": ["PAR"], "on": "F1", "enter": "SG 05", "refuse": "NOT_WRITER" },
+
+    { "cite": "5-10-13 a", "as": ["PAR"], "on": "F1", "enter": "LA 05",
+      "expect": { "F1.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05", "landingType": "LOW_APPROACH" }] } },
+
+    { "cite": "3-10-5", "note": "the runway checks are the tower's own: no line-up while an arrival is cleared on the runway (3-9-4)",
+      "as": ["LC"], "on": "F2", "enter": "W 05", "refuse": "LUAW_CONFLICT" },
+
+    { "cite": "5-10-12", "note": "over the runway and climbing", "at": "17:02:00", "event": { "on": "F1", "fact": "surface", "kind": "airborne" },
+      "expect": { "F1.surface": "AIRBORNE" } },
+
+    { "cite": "5-10-12", "note": "climb-out: a specific altitude (and heading, said with it)", "as": ["PAR"], "on": "F1", "enter": "040",
+      "expect": { "F1.vertical": ["ASSIGNED", { "alt": 40 }] } },
+
+    { "cite": "5-4-5", "as": ["PAR"], "on": "F1", "enter": "AP",
+      "expect": { "F1.request": ["OPEN", { "from": "PAR", "to": "AP" }] } }
+  ]
+}

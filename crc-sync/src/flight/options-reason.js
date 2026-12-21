@@ -17,6 +17,8 @@ const IS = Object.freeze({
   areaAgency: 'has the airspace',
   frequencyAddressee: 'was called',
   role: 'has the role',
+  fieldRole: 'works the field',
+  radarFinal: 'works the radar final',
   anyPosition: 'may',
   party: 'is a party',
 });

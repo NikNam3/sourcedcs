@@ -44,6 +44,7 @@ class WsHub {
    * @param {object} [deps.flightWire]   the flight wire, src/flight-runtime/wire/index.js (STATE-MODEL-PLAN-S2 Task 12, 14): every
    *   `flight-*` message, its ack and the per-session deltas
    * @param {object} [deps.airspaceWire] the airspace wire, src/airspace/wire.js: each session's own frames, asked for here
+   * @param {object} [deps.parWire]      the PAR picture, src/par/wire.js (docs/adr/0190): each PAR session's frame, asked for here
    * @param {object} [deps.picture]      the radar picture (docs/adr/0042):
    *   { coverageFor(controllerId), illuminated(), radars() }. Without one,
    *   nobody sees anything — there is no "send everything" mode any more.
@@ -70,7 +71,7 @@ class WsHub {
    * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
    *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
    */
-  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE }) {
+  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, parWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE }) {
     this._alerts = alerts;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
     this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the airport-state message
@@ -87,6 +88,7 @@ class WsHub {
     this._efsp        = efsp;
     this._flightWire  = flightWire;
     this._airspaceWire = airspaceWire;
+    this._parWire     = parWire;
     this._picture     = picture || NO_PICTURE;
     this._surv        = surveillance || createSurveillance({ collab: collabStore });
     this._wss         = null;
@@ -314,6 +316,15 @@ class WsHub {
   sendAirspace() {
     if (!this._airspaceWire) return;
     for (const [ws, session] of this._controllerSessions()) this._sendAirspaceTo(ws, session);
+  }
+
+  /** Each PAR session its PAR picture (src/par/wire.js, docs/adr/0190): asked every sampleMs by the `par` ticker. */
+  sendPar() {
+    if (!this._parWire) return;
+    for (const [ws, session] of this._controllerSessions()) {
+      const frame = ws.readyState === WebSocket.OPEN ? this._parWire.frameFor(session) : null;
+      if (frame) ws.send(JSON.stringify(frame));
+    }
   }
 
   _sendAirspaceTo(ws, session) {

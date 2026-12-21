@@ -9,6 +9,7 @@
 //   E 350 [@<FIX>|@<hhmm>|<n>M]   expect (local; <n>M = n minutes after departure, 4-3-2 e 3). Before departure it needs a time or a
 //                                 fix (4-3-2 e, 14 CFR 91.185): with none typed it is ten minutes after it, the order's example (H301)
 //   X E                 nothing is expected any more (local)
+//   BD                  beginDescent: "BEGIN DESCENT" on a PAR approach (5-12-3; local word)
 //   60                  refused, naming the three digits it takes (`060`): STARS and ERAM take an altitude as three digits,
 //                       and a shorter number is a runway's (`ILS 05`), so it is never read as an altitude
 // An @ word is resolved here (time.js atWord).
@@ -93,4 +94,5 @@ module.exports = grammarOf('vertical', {
   '^PD$': withAlt('pd', { needed: true }),
   '^E$': expect,
   '^X E$': single('expectOver'),
+  '^BD$': single('beginDescent'),
 });

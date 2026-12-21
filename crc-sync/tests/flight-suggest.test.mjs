@@ -118,6 +118,22 @@ test('a runway end: the runway owner is offered the runway in use, and out of us
   assert.ok(!texts(ask(w, 'AP', { id: 'LTAG/05' })).some(t => USE_WORDS.includes(t) || t === 'X USE'), 'only the runway owner');
 });
 
+test('an end with a PAR: the PAR gets the approach value words, open for the number, and X for a set one (ADR 0190)', () => {
+  const w = runway(engineWorld());
+  w.places['LTAG/05'] = newPlace({ id: 'LTAG/05', placeKind: 'runwayEnd', facts: ['releaseSwitch', 'parApproach'] });
+  w.places['LTAG/05'].facts.parApproach = { state: 'SET', values: { tdzeFt: null, tchFt: null, dhFt: null, gpaDeg: 3.06 }, version: 1 };
+  const words = ask(w, 'PAR', { id: 'LTAG/05' });
+  assert.deepEqual(words.filter(x => x.open).map(x => x.text), ['TDZE ', 'TCH ', 'DH ', 'GPA ']);
+  assert.deepEqual(texts(words.filter(x => !x.open)), ['X GPA']);
+  assert.ok(!texts(ask(w, 'LC', { id: 'LTAG/05' })).some(t => /GPA|TDZE/.test(t)), 'not the tower\'s');
+});
+
+test('BD is offered on a PAR approach only (5-12-3)', () => {
+  const on = (type) => texts(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach: { type, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null } }] } }), 'AP', { lookups: TRACKED }));
+  assert.ok(on('PA').includes('BD'));
+  assert.ok(!on('ILS').includes('BD'));
+});
+
 const bothFields = { fieldsOf: (p) => (p === 'AP' ? ['LTAG', 'LTAN'] : ['LTAG']), routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from) };
 const inbound = () => withRunwayEnds(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } }), {}, ['LTAN/05', 'LTAN/23']);
 

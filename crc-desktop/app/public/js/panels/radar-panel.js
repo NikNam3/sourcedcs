@@ -168,6 +168,7 @@ function panelControlRows() {
     { id: 'radio2',   label: PANEL_TITLES.radio2 },
     { id: 'airspace', label: PANEL_TITLES.airspace },
     { id: 'frequencies', label: PANEL_TITLES.frequencies },
+    { id: 'par',      label: PANEL_TITLES.par },
   ];
 }
 

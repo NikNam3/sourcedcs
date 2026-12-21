@@ -156,7 +156,7 @@ One call is one line. Type the actions one after the other, with a space between
 | `ILS 05` | cleared ILS approach |
 | `ILS 05 030` | the same, maintain 3,000 ft until established |
 | `VA 05` | cleared visual approach |
-| `PA 05` | cleared precision approach (PAR) |
+| `PA 05` | this will be a PAR approach to 05 (a radar approach is announced, not cleared: an assigned speed stays) |
 | `TAC 05` | cleared TACAN approach |
 | `X ILS` | cancels the approach clearance |
 | `MA` | missed approach |
@@ -164,6 +164,22 @@ One call is one line. Type the actions one after the other, with a space between
 
 The other approaches: `SA` surveillance, `CT` contact, `RNAV`, `GPS`, `NDB`, `VR` VOR, `BC` back course, `FMS`. Behind the runway `SI`
 is straight-in, `CIR` circling, `SS` sidestep.
+
+## PAR
+
+The approach values are the runway's, typed on its line by the PAR. Each is the facility file's until set.
+
+| Command | What it does |
+|---|---|
+| `BD` | begin descent: on the glidepath, no altitude assigned until the next one |
+| `05 GPA 3.06` | glidepath angle 3.06° |
+| `05 TCH 50` | threshold crossing height 50 ft |
+| `05 DH 200` | decision height 200 ft (DA is TDZE plus DH) |
+| `05 TDZE 238` | touchdown zone elevation 238 ft |
+| `05 X GPA` | back to the file's value; `X TCH`, `X DH`, `X TDZE` the same |
+
+On a PAR or surveillance approach the final controller gets the tower's clearance by landline and types it on the strip:
+`LD 05`, `TG 05` or `LA 05`, for the approach's runway only. The PAR panel sends the values as these same lines.
 
 ## Speed
 

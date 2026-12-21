@@ -1,7 +1,7 @@
 {
   "name": "outside-lso",
   "note": "An agency no CRC screen staffs (H213): the facility names a route from AP to the LSO, control at 0.75 NM final. HO LSO agrees at once (nobody in CRC accepts), control is released outside CRC at the trigger and separation names the agency; AP picks the flight up again (a wave-off).",
-  "cites": ["4-8-1", "H213", "H199", "P/CG TRANSFER OF CONTROL"],
+  "cites": ["5-10-2 b 1", "H213", "H199", "P/CG TRANSFER OF CONTROL"],
   "facility": "incirlik-example",
   "now": "16:00:00",
   "fixture": { "extraRoutes": [ { "from": "AP", "outside": "LSO", "flow": "inbound", "controlAt": { "onFinalNm": 0.75 } } ] },
@@ -12,7 +12,7 @@
   ],
   "track": { "F1": { "airborne": true, "altFt": 2000, "aglFt": 1800, "turning": false, "finalNm": { "LTAG/05": 6 } } },
   "steps": [
-    { "cite": "4-8-1", "as": ["AP"], "on": "F1", "enter": "PA 05", "expect": { "F1.lateral": "APPROACH_CLEARED" } },
+    { "cite": "5-10-2 b 1", "as": ["AP"], "on": "F1", "enter": "PA 05", "expect": { "F1.lateral": "APPROACH_CLEARED" } },
 
     { "cite": "H213", "note": "no request: the outside agency is not asked; control agreed at once to it",
       "as": ["AP"], "on": "F1", "enter": "HO LSO",

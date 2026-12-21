@@ -35,6 +35,13 @@
 //                       controller's to give; from an agency that is not, an exact block only names the block
 //   frequencyAddressee  the Position the flight was sent to (frequency.values.position)
 //   role                roleOf(hat) === rule.role
+//   radarFinal          the control holder of a flight on a radar approach (PA, SA, lateral APPROACH_CLEARED) to a towered
+//                       field, for a clearance 5-10-13 a names (land, touch-and-go, low approach) to the approach's own
+//                       end. The final controller obtains it from the tower by landline (the LOA's; no flow in the
+//                       system, V26-PLAN-PAR Q1) and records the result; the runway checks run as for the tower's own
+//                       entry (runway-checks.js, ADR 0190)
+//   fieldRole           a place: the hat has rule.role and works the place's field (fieldsOf, Q16): a PAR sets its own
+//                       field's PAR values, not another field's (ADR 0190)
 //   anyPosition         every Position
 //   world               never a controller
 //   party (R5, M4)      a Position party is the hat, or the hat may instruct an ACTIVE flight party (controlRule). The
@@ -48,6 +55,7 @@ const { APPROVAL_FACTS, notWriter, controlRule, instructs } = require('./writer-
 const { otherFieldProblem, filedDeparture } = require('./facts/surface-field.js');
 const { airspaceOf, isBlock, agenciesOf } = require('./airspace-reads.js');
 const { departureFieldOf } = require('./world-reads.js');
+const { RADAR_APPROACHES } = require('./facts/lateral-args.js');
 const { refuse } = require('./refusal.js');
 
 const isFlight = (x) => Boolean(x) && x.kind === 'flight';
@@ -184,6 +192,28 @@ function party(rule, q) {
   return oneOf([notWriter(positions), ...answers]);
 }
 
+/** The clearances a final controller obtains from the tower and issues (5-10-13 a). */
+const TOWER_CLEARANCES = Object.freeze(['FULL_STOP', 'TOUCH_AND_GO', 'LOW_APPROACH']);
+
+function radarFinal(rule, q) {
+  const flight = isFlight(q.subject) ? q.subject : null;
+  const lateral = flight ? flight.facts.lateral : undefined;
+  const approach = lateral && lateral.state === 'APPROACH_CLEARED' ? lateral.values.approach : null;
+  if (!approach || !RADAR_APPROACHES.includes(approach.type)) return notWriter([], 'not on a radar approach (PA, SA)');
+  if (!TOWER_CLEARANCES.includes(q.args.landingType)) return notWriter([], 'a final controller issues a landing, touch-and-go or low approach clearance (5-10-13 a)');
+  if (q.args.runwayEnd !== approach.runwayEnd) return notWriter([], `the radar approach is to ${approach.runwayEnd}`);
+  if (q.lookups.towered(q.lookups.fieldOf(approach.runwayEnd)) !== true) return notWriter([], 'no tower: no landing clearance to obtain (5-10-13)');
+  return controlRule(flight, q, needsApproval(q));
+}
+
+/** A place's field's Positions with the rule's role (Q16: the field's `positions`); the hat must be one. */
+function fieldRole(rule, q) {
+  const field = isPlace(q.subject) ? placeField(q.subject, q.lookups) : null;
+  if (!known(field)) return notWriter([], 'not a place of a field');
+  const who = q.lookups.positionsWithRole(rule.role).filter(p => q.lookups.fieldsOf(p).includes(field));
+  return who.includes(q.hat) ? null : notWriter(who, `${field}: no ${rule.role} works the field`);
+}
+
 const EVALUATORS = Object.freeze({
   controlHolder: (rule, q) => controlRule(controlFlight(q), q, needsApproval(q)),
   movementAreaOwner: fieldOwner('movementAreaOwner'),
@@ -193,6 +223,8 @@ const EVALUATORS = Object.freeze({
   areaAgency,
   frequencyAddressee,
   role: (rule, q) => (q.lookups.roleOf(q.hat) === rule.role ? null : notWriter(q.lookups.positionsWithRole(rule.role), 'nobody has the role')),
+  fieldRole,
+  radarFinal,
   anyPosition: () => null,
   world: () => notWriter([], 'the world writes this, not a controller'),
   party,

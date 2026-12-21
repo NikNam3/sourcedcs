@@ -17,6 +17,7 @@ const { typedName } = require('../grammar/index.js');
 const { entriesOf, blockWord } = require('../airspace-reads.js');
 const { destinationFieldOf } = require('../world-reads.js');
 const LEGS = require('../facts/pattern-legs.js');
+const { WORDS: PAR_WORDS, CLEAR_WORDS: PAR_CLEAR_WORDS } = require('../grammar/par-approach.js');
 
 /** Offered approaches: the common ones; every other type (TBL 2-3-12) is typed. */
 const APPROACHES = ['ILS', 'TAC', 'VA', 'PA', 'SA', 'CT'];
@@ -32,6 +33,13 @@ const DAY_MIN = 24 * 60;
 
 const closed = (...texts) => texts.map(text => ({ text }));
 const open = (text, sample, fact, by = fact) => ({ text, open: true, ...(sample ? { sample } : { fact, by }) });
+
+/** A place's words: its kind's, and on an end with a PAR the approach values' (each typed with its number, ADR 0190). */
+function placeWords(place) {
+  const par = Object.hasOwn(place.facts, 'parApproach')
+    ? [...Object.values(PAR_WORDS).map(w => open(`${w} `, null, 'parApproach')), ...closed(...Object.values(PAR_CLEAR_WORDS))] : [];
+  return [...closed(...(PLACE_WORDS[place.placeKind] ?? [])), ...par];
+}
 
 /** `hhmm` half an hour from now: a time no rule calls past. */
 function soon(now) {
@@ -112,7 +120,7 @@ function groundWords(f) {
 function airWords(f) {
   return [...['LD', 'TG', 'SG', 'LA', 'OPT', 'CONT'].flatMap(w => f.ends.map(endWord(w))), ...(f.tracked ? [] : closed('LND')),
     ...closed('GA', 'CL'), ...closed(...LEGS), open('#', '#2'), open('R ', 'R KEMER'),
-    ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed(...(f.approach ? [`X ${f.approach}`] : []), 'MA'), open('CO ', 'CO X'),
+    ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed(...(f.approach ? [`X ${f.approach}`] : []), 'MA', 'BD'), open('CO ', 'CO X'),
     ...closed(...f.fixes.map(x => f.named(x, 'lateral'))),
     open('H ', f.fixes[0] && `H ${f.fixes[0]} NDE`, 'lateral'), ...closed('RON'),
     ...closed('STAR', 'OTP'), open('PD ', 'PD 050'), open('CRZ ', 'CRZ 050'),
@@ -157,7 +165,7 @@ function relationWords(world, flight, f) {
  * @returns {object[]} Candidate[] in the order they are offered
  */
 function candidatesFor(world, subject, hat, options, ctx) {
-  if (subject.kind === 'place') return closed(...(PLACE_WORDS[subject.placeKind] ?? []));
+  if (subject.kind === 'place') return placeWords(subject);
   const f = factsOf(world, subject, hat, ctx);
   return [...clearanceWords(subject, f, options), ...(f.ground ? groundWords(f) : airWords(f)), ...bothWords(f),
     ...serviceWords(subject), ...relationWords(world, subject, f)];

@@ -11,7 +11,7 @@ magnetic.
 
 | Works | Off until stage 4 | Off until its own rework |
 |---|---|---|
-| Strips at Incirlik (`CD` `GC` `LC` `AP` `PAR`) and Center (`CTR`), airspace for `OPS` and `CTR`, handoffs, releases, point-outs, filed plans, VFR service, MARSA, formations, runway status, the ATC scope with Conflict Alert and Mode C intruder | heading and altitude conformance, the airspace-entry alert, the PAR panel and the single frequency approach's own list, METRICS, stereo routes, alert scramble, flights on the airspace cards, silencing a conflict alert from an ATC Position | the carrier, then the tactical Positions and TOFI |
+| Strips at Incirlik (`CD` `GC` `LC` `AP` `PAR`) and Center (`CTR`), airspace for `OPS` and `CTR`, handoffs, releases, point-outs, filed plans, VFR service, MARSA, formations, runway status, the ATC scope with Conflict Alert and Mode C intruder, the PAR panel | heading and altitude conformance, the airspace-entry alert, the single frequency approach's own list, METRICS, stereo routes, alert scramble, flights on the airspace cards, silencing a conflict alert from an ATC Position | the carrier, then the tactical Positions and TOFI |
 
 ## 2. Sign on
 
@@ -298,3 +298,24 @@ source is unreachable: booked times still run and `ENT` still works, but no area
 
 `cd crc-desktop && npm run try-out` starts a server of its own with flying aircraft, three filed departures, two arrivals and
 a played Center, one airspace hot and one booked, and opens a window. `npm run try-out -- BOB` opens another controller's window on it. Ctrl-C ends it.
+
+## 10. The PAR
+
+**PANELS → PAR** is the final controller's scope, for a `PAR` Position (or whoever covers it). It shows the PAR
+approaches of your fields and the flights you work on them.
+
+- **A flight comes to you** when approach announces it (`PA 05`) and hands it on (`PAR`): it is on the scope from your
+  accept until control leaves you or it is on the ground. `BD` puts it on the glidepath (ALT reads `GP`).
+- **The landing clearance** you get from the tower by landline; then type `LD 05` (or `TG 05`, `LA 05`) on the strip.
+  The tower has the flight on its list from then until it is off the runway. On the roll-out, `GC` or `LC` as the LOA
+  says; after a missed approach, `AP`.
+- **The approach chips** pick the runway; the flight chips show when you work more than one. The strip you select is
+  the one shown, when it is on your final.
+- **The values** (`TDZE`, `TCH`, `DH`, `GPA`): click one, type, Enter. Empty goes back to the file's value; a set one is
+  underlined. A new mission resets them all.
+- **The scopes**: elevation over azimuth, touchdown on the left. Red is outside your tolerance above DA; amber `NO PLOT`
+  is three seconds without one; `EL INOP` or `AZ INOP` says that part is out. Grey squares are other aircraft the PAR sees.
+  The wheel zooms the range, Shift+wheel the height or the angle; a double-click goes back to autoscale.
+- **Settings → PAR**: autoscale and your three tolerances.
+- **Talk-down headings are spoken, not typed.** A heading typed on the strip (`H048`, or `MA 040 R230`) vectors the
+  flight off the approach and it leaves your scope.

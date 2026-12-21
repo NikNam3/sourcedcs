@@ -9,6 +9,12 @@ const { keysProblem } = require('./values-check.js');
 
 /** TBL 2-3-12's approach abbreviations (the Task 3 brief's list). */
 const APPROACH_TYPES = Object.freeze(['ILS', 'PA', 'SA', 'VA', 'CT', 'TAC', 'RNAV', 'GPS', 'NDB', 'VR', 'BC', 'FMS']);
+/**
+ * The radar approaches (TBL 2-3-12 PA, SA): flown on a radar controller's guidance, so they are announced, not cleared
+ * (7110.65 5-9-4 c: "approach clearance except when conducting a radar approach"; 5-10-2 b 1: "THIS WILL BE A P-A-R/
+ * SURVEILLANCE APPROACH TO …").
+ */
+const RADAR_APPROACHES = Object.freeze(['PA', 'SA']);
 const DIRECTIONS = Object.freeze(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
 const TURNS = ['L', 'R'];
 
@@ -70,4 +76,4 @@ function storedProblem(kind, value) {
   return isRefusal(got) ? `${kind}: ${got.detail || got.refusal}` : null;
 }
 
-module.exports = { APPROACH_TYPES, DIRECTIONS, holdOf, approachOf, storedProblem };
+module.exports = { APPROACH_TYPES, RADAR_APPROACHES, DIRECTIONS, holdOf, approachOf, storedProblem };

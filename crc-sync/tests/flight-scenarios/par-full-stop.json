@@ -1,0 +1,56 @@
+{
+  "name": "par-full-stop",
+  "note": "A PAR approach to a full stop (V26-PLAN-PAR §4.1, ADR 0190). Approach vectors the arrival, announces the PAR approach and hands it to the final controller by an ordinary radar handoff; PAR talks it down, records the tower's landing clearance it obtained by landline (the human's ruling Q1: no flow in the system) and, on the roll-out, sends it to ground.",
+  "cites": ["5-9-1", "5-10-2 b 1", "5-4-5", "5-4-6", "2-1-15", "5-12-3", "5-10-13 a", "5-12-8", "5-12-9"],
+  "facility": "incirlik-example",
+  "now": "15:00:00",
+  "fixture": { "extraRoutes": [
+    { "from": "PAR", "to": "GC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "AP", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" }
+  ] },
+  "flights": [
+    { "id": "F1", "callsign": "VIPER41", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "AP", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "frequency": ["ON_FREQUENCY", { "position": "AP", "mode": "CONTACT" }],
+                 "vertical": ["ASSIGNED", { "alt": 50 }], "speed": ["ASSIGNED", { "kt": 200, "mach": null, "mod": null }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 5000, "aglFt": 4800, "turning": false, "finalNm": { "LTAG/05": 14 } } },
+  "steps": [
+    { "cite": "5-9-1", "note": "vectors to the final, at an altitude not above the glidepath", "as": ["AP"], "on": "F1", "enter": "L020 030",
+      "expect": { "F1.lateral": ["VECTORED", { "heading": 20 }], "F1.vertical": ["ASSIGNED", { "alt": 30 }] } },
+
+    { "cite": "5-10-2 b 1", "note": "THIS WILL BE A P-A-R APPROACH TO RUNWAY 05: announced, not cleared (5-9-4 c), so the assigned speed stays",
+      "as": ["AP"], "on": "F1", "enter": "PA 05",
+      "expect": { "F1.lateral": ["APPROACH_CLEARED", { "approach": { "type": "PA", "runwayEnd": "LTAG/05" } }], "F1.speed": ["ASSIGNED", { "kt": 200 }] } },
+
+    { "cite": "5-4-5", "note": "the radar handoff to the final controller, on the existing route AP->PAR", "at": "15:02:00", "as": ["AP"], "on": "F1", "enter": "PAR",
+      "expect": { "F1.request": ["OPEN", { "from": "AP", "to": "PAR", "transition": { "args": { "trigger": "CHECK_IN" } } }] } },
+
+    { "cite": "5-4-6", "note": "PAR accepts; approach says CONTACT INCIRLIK FINAL CONTROLLER (5-9-4 d 3, 5-10-8)", "as": ["PAR"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["TRANSFER_AGREED", { "holder": "AP", "receiving": { "position": "PAR" }, "trigger": "CHECK_IN" }] } },
+
+    { "cite": "2-1-15", "note": "HOW DO YOU HEAR ME (5-10-9): the check-in completes the handoff and the frequency change", "at": "15:03:00", "as": ["PAR"], "on": "F1", "enter": "CI",
+      "expect": { "F1.control": ["HELD", { "holder": "PAR" }], "F1.frequency": ["ON_FREQUENCY", { "position": "PAR" }] } },
+
+    { "cite": "5-12-3", "note": "BEGIN DESCENT: the glidepath is the reference, no altitude assigned", "at": "15:04:00", "as": ["PAR"], "on": "F1", "enter": "BD",
+      "expect": { "F1.vertical": ["GLIDEPATH", { "alt": null }] } },
+
+    { "cite": "5-10-13 a", "note": "PAR obtained the clearance from the tower by landline and issues it with the wind: it records the result; nothing goes to LC",
+      "at": "15:06:00", "as": ["PAR"], "on": "F1", "enter": "LD 05",
+      "expect": { "F1.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05", "landingType": "FULL_STOP" }], "F1.control": ["HELD", { "holder": "PAR" }] } },
+
+    { "cite": "5-12-8", "note": "touchdown: the pilot stays on the final controller's frequency until then",
+      "at": "15:08:00", "event": { "on": "F1", "fact": "surface", "kind": "landed", "args": { "runwayEnd": "LTAG/05", "landingType": "FULL_STOP" } },
+      "expect": { "F1.surface": ["LANDED", { "runwayEnd": "LTAG/05" }] } },
+
+    { "cite": "5-12-9", "note": "CONTACT GROUND AFTER LANDING, on the roll-out: an ordinary handoff on the new route PAR->GC", "as": ["PAR"], "on": "F1", "enter": "GC",
+      "expect": { "F1.request": ["OPEN", { "from": "PAR", "to": "GC" }] } },
+
+    { "cite": "5-12-9", "as": ["GC"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["TRANSFER_AGREED", { "holder": "PAR", "receiving": { "position": "GC" } }], "F1.frequency": ["SENT", { "position": "GC" }] } },
+
+    { "cite": "2-1-15", "at": "15:09:00", "as": ["GC"], "on": "F1", "enter": "CI",
+      "expect": { "F1.control": ["HELD", { "holder": "GC" }], "F1.frequency": ["ON_FREQUENCY", { "position": "GC" }] } }
+  ]
+}

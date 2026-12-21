@@ -20,10 +20,10 @@ const load = (file) => JSON.parse(fs.readFileSync(path.join(DIR, file), 'utf8'))
 const report = (result) => result.steps.filter(r => !r.ok && r.pending === undefined)
   .map(r => `step ${r.i}${r.label ? ` (${r.label})` : ''}: ${r.mismatches.join('; ')}`).join('\n');
 
-test('the eleven walks are there, one file each, named as they say', () => {
+test('the walks are there, one file each, named as they say', () => {
   assert.deepStrictEqual(FILES.map(f => f.replace(/\.json$/, '')), ['arrival-5-9-5', 'arrival-sfa', 'departure-auto',
     'departure-release-required', 'go-around-hand-back', 'lost-comms-emergency', 'luaw-conflicts', 'outside-lso',
-    'pickup-untowered', 'strict-handover', 'undo-with-effects']);
+    'par-full-stop', 'par-low-approach', 'par-missed-approach', 'pickup-untowered', 'strict-handover', 'undo-with-effects']);
   for (const f of FILES) {
     const s = load(f);
     assert.equal(s.name, f.replace(/\.json$/, ''), f);

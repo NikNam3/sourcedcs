@@ -7,6 +7,7 @@ import { initAirportPanel } from './panels/airport/index.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
+import { initParPanel } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
 import { map } from './map-handle.js';
@@ -52,6 +53,7 @@ const PANEL_COMPONENTS = {
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
   airspace:    () => mountExistingPanel('airspace-panel', () => initAirspacePanel(document.getElementById('airspace-panel'))),
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
+  par:         () => mountExistingPanel('par-panel', initParPanel),
 };
 
 export function initDock() {
@@ -189,7 +191,7 @@ function addMissingRequiredPanels() {
 // (it lands wherever the active group happens to be, sometimes merging
 // into completely the wrong group — both reproduced firsthand while
 // building this). `excludeId` leaves out the panel currently being placed.
-const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies'];
+const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies', 'par'];
 
 function leftGroupAnchor(excludeId) {
   return LEFT_CLUSTER.filter(id => id !== excludeId).find(id => dock.api.getPanel(id));
@@ -200,7 +202,7 @@ function leftGroupAnchor(excludeId) {
 // panel. `map` isn't listed: it never closes, so it never needs a
 // remembered size to come back to.
 const PANEL_SIDE = {
-  track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left',
+  track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left', par: 'left',
   settings: 'right',
   radio2: 'bottom',
   strips: 'strips',   // its own column: its width is never the left cluster's
@@ -309,6 +311,14 @@ const DOCKABLE_PANELS = {
     const anchor = leftGroupAnchor('frequencies');
     return withRememberedPlacement('frequencies', {
       id: 'frequencies', component: 'frequencies', title: PANEL_TITLES.frequencies,
+      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+    }, !anchor);
+  },
+  // The PAR scope (crc-sync docs/adr/0190): the final controller's, in the left cluster.
+  par: () => {
+    const anchor = leftGroupAnchor('par');
+    return withRememberedPlacement('par', {
+      id: 'par', component: 'par', title: PANEL_TITLES.par,
       position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
     }, !anchor);
   },
