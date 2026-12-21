@@ -7,10 +7,13 @@
 //     "towered": true,                                    tower operating (false: no tower, DES §6.4 G2)
 //     "positions": ["OPS", ...],                          the Positions working the field (Q16): fieldsOf is a lookup
 //     "surface": { "movementArea": "<pos>", "runways": "<pos>" },   towered only (Q17): GC's and LC's halves
-//     "runways": [ { "id": "05/23", "ends": { "05": End, "23": End } } ] } }
+//     "runways": [ { "id": "05/23", "widthFt": 148, "ends": { "05": End, "23": End } } ],
+//     "taxiways": [ { "id": "A", "widthFt": 75, "line": [ { "lat", "lon" }, ... ] } ] } }   optional (S4 Task 11)
 //   End = { "threshold": { "lat", "lon" },                the landing threshold, degrees
 //           "headingTrue": 52.7,                          the runway's true heading off this end, [0, 360)
 //           "fafNm": null,                                the final approach fix's distance from the threshold (S10), or null
+//           "glidepath": { "angleDeg": 3.0, "tchFt": 50 },  optional: the published approach's glidepath and threshold
+//                                                         crossing height (the ILS, never the VGSI); none, no APM
 //           "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true } }   towered only
 //
 // `luaw` is 7110.65 3-9-4's local rules for the end: whether the departure point is visible from the tower (3-9-4 e),
@@ -20,14 +23,21 @@
 // headings within END_PAIR.headingDeg of reciprocal and thresholds at least END_PAIR.apartM apart, or onRunway and
 // finalNm (track-geometry.js) and the pavement (places.js) answer for the wrong end. `fields` may be `{}` (Q22). A field a file names, no other
 // file names (checks.js). Every Position works at least one field when the file has any (Q16).
+// A runway's `widthFt` is its published width (the ASDE-X occupancy of S4 Task 12). A taxiway is its centreline, every
+// point within TAXIWAY_REACH_M of one of the field's thresholds (a typo in a coordinate lands far away); none, no
+// taxiway-landing alert (S4 Task 12).
 
 const { haversineM } = require('../geo.js');
 
 const FIELD_ID = /^[A-Z0-9][A-Z0-9_-]{0,31}$/;
 const END_ID = /^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/;
-const FIELD_KEYS = Object.freeze(['towered', 'positions', 'surface', 'runways']);
+const FIELD_KEYS = Object.freeze(['towered', 'positions', 'surface', 'runways', 'taxiways']);
 const SURFACE_KEYS = Object.freeze(['movementArea', 'runways']);
-const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'luaw']);
+const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'glidepath', 'luaw']);
+const RUNWAY_KEYS = Object.freeze(['id', 'widthFt', 'ends']);
+const TAXIWAY_KEYS = Object.freeze(['id', 'widthFt', 'line']);
+const TAXIWAY_REACH_M = 5000;
+const GLIDEPATH = Object.freeze({ maxAngleDeg: 10, maxTchFt: 200 });
 const LUAW_LISTS = Object.freeze(['nightIntersections', 'notVisible']);
 const LUAW_KEYS = Object.freeze([...LUAW_LISTS, 'departurePointVisible']);
 
@@ -70,6 +80,38 @@ function checkLuaw(at, luaw) {
   return null;
 }
 
+function checkGlidepath(at, g) {
+  if (!isPlainObject(g) || strayOf(g, ['angleDeg', 'tchFt'])) return `${at}: must be { angleDeg, tchFt }`;
+  if (!(Number.isFinite(g.angleDeg) && g.angleDeg > 0 && g.angleDeg <= GLIDEPATH.maxAngleDeg)) return `${at}.angleDeg: must be degrees above 0, at most ${GLIDEPATH.maxAngleDeg}`;
+  if (!(Number.isFinite(g.tchFt) && g.tchFt > 0 && g.tchFt <= GLIDEPATH.maxTchFt)) return `${at}.tchFt: must be feet above 0, at most ${GLIDEPATH.maxTchFt}`;
+  return null;
+}
+
+const isPoint = (p) => isPlainObject(p) && !strayOf(p, ['lat', 'lon']) && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+const isWidth = (w) => Number.isFinite(w) && w > 0;
+
+/** The field's taxiway centrelines (optional; see the head), or null. */
+function checkTaxiways(at, field) {
+  if (!own(field, 'taxiways')) return null;
+  if (!Array.isArray(field.taxiways)) return `${at}.taxiways: must be a list of { ${TAXIWAY_KEYS.join(', ')} }`;
+  const thresholds = field.runways.flatMap(r => Object.values(r.ends).map(e => e.threshold));
+  const ids = new Set();
+  for (const [i, t] of field.taxiways.entries()) {
+    const tat = `${at}.taxiways[${i}]`;
+    if (!isPlainObject(t)) return `${tat}: must be { ${TAXIWAY_KEYS.join(', ')} }`;
+    const stray = strayOf(t, TAXIWAY_KEYS);
+    if (stray) return `${tat}: unknown key ${stray}`;
+    if (typeof t.id !== 'string' || !t.id) return `${tat}.id: must be the taxiway's name`;
+    if (ids.has(t.id)) return `${tat}.id: ${t.id} names two taxiways`;
+    ids.add(t.id);
+    if (!isWidth(t.widthFt)) return `${tat}.widthFt: must be the taxiway's width in feet`;
+    if (!Array.isArray(t.line) || t.line.length < 2 || !t.line.every(isPoint)) return `${tat}.line: must be at least two { lat, lon } points`;
+    const far = t.line.findIndex(p => !thresholds.some(h => haversineM(p.lat, p.lon, h.lat, h.lon) <= TAXIWAY_REACH_M));
+    if (far >= 0) return `${tat}.line[${far}]: more than ${TAXIWAY_REACH_M} m from every threshold of the field`;
+  }
+  return null;
+}
+
 function checkEnd(at, end, towered) {
   if (!isPlainObject(end)) return `${at}: must be { ${END_KEYS.join(', ')} }`;
   const stray = strayOf(end, END_KEYS);
@@ -80,6 +122,10 @@ function checkEnd(at, end, towered) {
   if (!Number.isFinite(end.headingTrue) || end.headingTrue < 0 || end.headingTrue >= 360) return `${at}.headingTrue: must be degrees true, 0 to under 360`;
   if (!own(end, 'fafNm')) return `${at}.fafNm: missing (null when the end has no final approach fix)`;
   if (end.fafNm !== null && !(Number.isFinite(end.fafNm) && end.fafNm > 0)) return `${at}.fafNm: must be a distance in NM or null`;
+  if (own(end, 'glidepath')) {
+    const problem = checkGlidepath(`${at}.glidepath`, end.glidepath);
+    if (problem) return problem;
+  }
   if (!towered) return own(end, 'luaw') ? `${at}.luaw: refused on an untowered field (no tower issues LUAW, 3-9-4)` : null;
   if (!own(end, 'luaw')) return `${at}.luaw: required on a towered field`;
   return checkLuaw(`${at}.luaw`, end.luaw);
@@ -103,9 +149,10 @@ function checkRunways(at, field) {
   const seen = new Set();
   for (const [i, runway] of field.runways.entries()) {
     const rat = `${at}.runways[${i}]`;
-    if (!isPlainObject(runway)) return `${rat}: must be { id, ends }`;
-    const stray = strayOf(runway, ['id', 'ends']);
+    if (!isPlainObject(runway)) return `${rat}: must be { ${RUNWAY_KEYS.join(', ')} }`;
+    const stray = strayOf(runway, RUNWAY_KEYS);
     if (stray) return `${rat}: unknown key ${stray}`;
+    if (!isWidth(runway.widthFt)) return `${rat}.widthFt: must be the runway's width in feet`;
     if (!isPlainObject(runway.ends) || !Object.keys(runway.ends).length) return `${rat}.ends: must be { <end>: End }`;
     const ends = Object.keys(runway.ends).sort(); // "23" is an integer key, so JSON order is lost: ends sort as text
     const bad = ends.find(e => !END_ID.test(e));
@@ -129,7 +176,7 @@ function checkField(at, field, positions) {
   const stray = strayOf(field, FIELD_KEYS);
   if (stray) return `${at}: unknown key ${stray}`;
   if (typeof field.towered !== 'boolean') return `${at}.towered: must be true or false`;
-  return checkPositions(at, field, positions) || checkSurface(at, field, positions) || checkRunways(at, field);
+  return checkPositions(at, field, positions) || checkSurface(at, field, positions) || checkRunways(at, field) || checkTaxiways(at, field);
 }
 
 /** @returns {string|null} the first problem of `c.fields`, or null */
@@ -155,4 +202,4 @@ function runwayOwnersOf(c) {
   return Object.values(c.fields).filter(f => f.towered).map(f => f.surface.runways);
 }
 
-module.exports = { FIELD_ID, END_ID, END_PAIR, checkFields, surfaceOwnersOf, runwayOwnersOf };
+module.exports = { FIELD_ID, END_ID, END_PAIR, TAXIWAY_REACH_M, checkFields, surfaceOwnersOf, runwayOwnersOf };

@@ -20,17 +20,20 @@
       "runways": [
         {
           "id": "05/23",
+          "widthFt": 148,
           "ends": {
             "05": {
               "threshold": { "lat": 36.99382, "lon": 35.41255 },
               "headingTrue": 52.7,
               "fafNm": null,
+              "glidepath": { "angleDeg": 3, "tchFt": 50 },
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
             },
             "23": {
               "threshold": { "lat": 37.01027, "lon": 35.43963 },
               "headingTrue": 232.7,
               "fafNm": null,
+              "glidepath": { "angleDeg": 3, "tchFt": 50 },
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
             }
           }

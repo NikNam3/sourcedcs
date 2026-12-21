@@ -25,6 +25,7 @@
       "runways": [
         {
           "id": "05/23",
+          "widthFt": 148,
           "ends": {
             "05": {
               "threshold": { "lat": 36.99382, "lon": 35.41255 },
@@ -49,6 +50,7 @@
       "runways": [
         {
           "id": "02/20",
+          "widthFt": 98,
           "ends": {
             "02": {
               "threshold": { "lat": 37.10000, "lon": 35.30000 },

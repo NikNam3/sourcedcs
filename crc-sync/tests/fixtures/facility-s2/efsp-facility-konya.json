@@ -25,6 +25,7 @@
       "runways": [
         {
           "id": "05/23",
+          "widthFt": 148,
           "ends": {
             "05": {
               "threshold": { "lat": 36.99382, "lon": 35.41255 },
@@ -39,6 +40,24 @@
               "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
             }
           }
+        },
+        {
+          "id": "18/36",
+          "widthFt": 98,
+          "ends": {
+            "18": {
+              "threshold": { "lat": 37.0141, "lon": 35.42609 },
+              "headingTrue": 180,
+              "fafNm": null,
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            },
+            "36": {
+              "threshold": { "lat": 36.99, "lon": 35.42609 },
+              "headingTrue": 0,
+              "fafNm": null,
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+            }
+          }
         }
       ]
     },
@@ -49,6 +68,7 @@
       "runways": [
         {
           "id": "02/20",
+          "widthFt": 98,
           "ends": {
             "02": {
               "threshold": { "lat": 37.10000, "lon": 35.30000 },

@@ -118,6 +118,18 @@ const ROWS = [
   ['luaw missing on a towered field', (j) => { delete END05(j).luaw; }, /^fields.LTAG.runways\[0\].ends.05.luaw: required on a towered field/],
   ['luaw without departurePointVisible', (j) => { delete END05(j).luaw.departurePointVisible; }, /^fields.LTAG.runways\[0\].ends.05.luaw.departurePointVisible: must be true or false/],
   ['luaw intersections not names', (j) => { END05(j).luaw.notVisible = [3]; }, /^fields.LTAG.runways\[0\].ends.05.luaw.notVisible: must be a list of unique intersection names/],
+  // S4 Task 11: runway width, glidepath, taxiways
+  ['a runway without a width', (j) => { delete LTAG(j).runways[0].widthFt; }, /^fields.LTAG.runways\[0\].widthFt: must be the runway's width in feet/],
+  ['a runway width of 0', (j) => { LTAG(j).runways[0].widthFt = 0; }, /^fields.LTAG.runways\[0\].widthFt: must be the runway's width in feet/],
+  ['a glidepath with a stray key', (j) => { END05(j).glidepath = { angleDeg: 3, tchFt: 50, gs: 1 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath: must be \{ angleDeg, tchFt \}/],
+  ['a glidepath angle out of range', (j) => { END05(j).glidepath = { angleDeg: 12, tchFt: 50 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.angleDeg: must be degrees above 0, at most 10/],
+  ['a glidepath without a TCH', (j) => { END05(j).glidepath = { angleDeg: 3 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.tchFt: must be feet above 0, at most 200/],
+  ['taxiways not a list', (j) => { LTAG(j).taxiways = {}; }, /^fields.LTAG.taxiways: must be a list of \{ id, widthFt, line \}/],
+  ['a taxiway of one point', (j) => { LTAG(j).taxiways = [{ id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }] }]; }, /^fields.LTAG.taxiways\[0\].line: must be at least two \{ lat, lon \} points/],
+  ['a taxiway outside the field', (j) => { LTAG(j).taxiways = [{ id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }, { lat: 38, lon: 35.42 }] }]; },
+    /^fields.LTAG.taxiways\[0\].line\[1\]: more than 5000 m from every threshold of the field/],
+  ['two taxiways with one id', (j) => { const t = { id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }, { lat: 37.001, lon: 35.421 }] }; LTAG(j).taxiways = [t, t]; },
+    /^fields.LTAG.taxiways\[1\].id: A names two taxiways/],
   ['luaw on an untowered field', (j) => { LTAG(j).towered = false; delete LTAG(j).surface; delete j.airportSurfacePositions; j.transfers = j.transfers.filter(r => !r.release); },
     /^fields.LTAG.runways\[0\].ends.05.luaw: refused on an untowered field/],
   // transfers
@@ -180,6 +192,20 @@ test('the old-format message is the one the plan names', () => {
 
 test('not an object', () => {
   assert.match(String(validateFacility([])), /must be an object/);
+});
+
+test('a glidepath and taxiways validate; the Konya fixture has two crossing runways (S4 Task 11)', () => {
+  const j = structuredClone(INCIRLIK);
+  END05(j).glidepath = { angleDeg: 3, tchFt: 50 };
+  LTAG(j).taxiways = [{ id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }, { lat: 37.001, lon: 35.421 }] }];
+  assert.equal(validateFacility(j), null);
+  assert.equal(read('konya').fields.LTAN.runways.length, 2);
+});
+
+test('the shipped LTAG has its width and both ILS glidepaths (3.00°, TCH 50 ft: the charts, 2026-12-21)', () => {
+  const ltag = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../config/efsp-facility-incirlik.json'), 'utf8')).fields.LTAG;
+  assert.equal(ltag.runways[0].widthFt, 148);
+  for (const e of ['05', '23']) assert.deepEqual(ltag.runways[0].ends[e].glidepath, { angleDeg: 3, tchFt: 50 });
 });
 
 test('a runway\'s ends up to 10° off reciprocal validate (R2 M2: the bound is inclusive)', () => {
