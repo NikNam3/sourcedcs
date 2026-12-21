@@ -33,11 +33,14 @@ test('a partial layer of known keys still overrides key by key', () => {
   assert.equal(c.conflictAlert.verticalFt, JSON.parse(fs.readFileSync(path.join(CONFIG, 'alerting.json'), 'utf8')).conflictAlert.verticalFt);
 });
 
-// Sections whose readers went with the old model (STATE-MODEL-PLAN-S2 Task 15): conformance and the airspace-entry alert
-// come back on facts in stage 4 (1A), the TOFI regime is tactical (H204), `handoff` was the Strip HANDOFF's. They stay
-// loadable: a section dropped from the shipped file makes any state/alerting.json that overrides it stop start-up (strict
-// layers, tuning-file.js), which wants prod's state checked first.
-const UNREAD_SECTIONS = new Set(['conformance', 'airspaceEntry', 'tofiRegime', 'handoff']);
+// The sections whose readers went with the old model (conformance, airspaceEntry, tofiRegime, handoff) are gone
+// (STATE-MODEL-PLAN-S4-ALERTS Task 3): a state/alerting.json that still overrides one stops start-up, naming it.
+test('a state/alerting.json with a pre-stage-4 section stops start-up, naming the section', () => {
+  for (const old of ['conformance', 'airspaceEntry', 'tofiRegime', 'handoff']) {
+    const p = layer(`old-${old}.json`, { [old]: {} });
+    assert.throws(() => loadAlertingConfig(p), new RegExp(`unknown key "${old}"`), old);
+  }
+});
 
 test('the shipped config/alerting.json holds only keys the code knows: its sections are what loadAlertingConfig returns, and every threshold is read in src/', () => {
   const shipped = JSON.parse(fs.readFileSync(path.join(CONFIG, 'alerting.json'), 'utf8'));
@@ -45,7 +48,7 @@ test('the shipped config/alerting.json holds only keys the code knows: its secti
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
   const code = walk(SRC).map(f => fs.readFileSync(f, 'utf8')).join('\n');
   for (const [section, keys] of Object.entries(shipped)) {
-    if (section.startsWith('_') || UNREAD_SECTIONS.has(section)) continue;
+    if (section.startsWith('_')) continue;
     for (const k of Object.keys(keys)) assert.match(code, new RegExp(`\\b${k}\\b`), `config/alerting.json ${section}.${k} is read nowhere in src/`);
   }
 });

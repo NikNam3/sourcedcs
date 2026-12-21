@@ -605,8 +605,9 @@ Start-up stops, naming the file, on each of these:
   `handBack`, `runwayStatus`, `receivers`, `standingReleases`, … : "old facility format (ADR 0177): rewrite the file"):
   delete it (the shipped file applies) or rewrite it ("Adding or removing a Facility" below). The carrier and tactical
   files are gone (H204): a copy of either stops start-up too.
-- **a `state/alerting.json` layer** is still read; its `conformance`, `airspaceEntry`, `tofiRegime` and `handoff`
-  sections stay in the shipped file, unread until stage 4.
+- **a `state/alerting.json` layer** with a `conformance`, `airspaceEntry`, `tofiRegime` or `handoff` section (gone
+  since the stage 4 alerts) stops start-up naming the key: delete the section, or the file if nothing else is in it.
+  Check before the deploy: `docker compose exec crc-sync cat /app/state/alerting.json` (no file: nothing to do).
 
 The switch-over: the running crc-sync writes `efsp-board.json` on every change, so it is stopped and split only
 once the release's Deploy run is waiting for approval ("Approving a deploy"). **crc-sync is down from step 3 until you
