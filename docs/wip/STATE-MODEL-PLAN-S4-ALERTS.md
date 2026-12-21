@@ -126,7 +126,7 @@ draggable list frame), `geojson-alerts.js` (octagons, ATPA cones), `panels/efsp/
 |---|---|---|---|
 | CWT per aircraft type | JO 7360.1 Appendix A | `efsp/aircraft-cwt.js`, every designator `WAKE_BY_TYPE` knows (guard test) | all types |
 | runway width | the airport's published runway data | facility file, `runways[].widthFt` (required) | LTAG, Konya fixture |
-| glidepath per end | the published approach (GPA, TCH) | `ends[E].glidepath { angleDeg, tchFt }` (optional: none, no APM) | LTAG: **open point A** |
+| glidepath per end | the published approach (GPA, TCH) | `ends[E].glidepath { angleDeg, tchFt }` (optional: none, no APM) | LTAG: 05 and 23 both 3.00° / TCH 50 ft (the ILS charts, answered 2026-12-21) |
 | taxiway centrelines | the airport diagram | `fields[F].taxiways[] { id, widthFt, line }` (optional: none, no taxiway-landing alert) | LTAG: **open point B** |
 | threshold elevation | DCS's terrain cache (ADR 0133), not a file | read through `terrain.elevationAt` | every end |
 | final approach course | the end's `headingTrue` (exists) | unchanged | LTAG has it |
@@ -205,8 +205,8 @@ code. Line 2 shows white `DB`. Tests: `duplicate-beacon`, `presentation`, `track
 ### Part 3: the runway (group 3)
 
 **Task 11: data.** Schema: `runways[].widthFt` required, `ends[E].glidepath` and `fields[F].taxiways` optional, each
-checked (a taxiway line of at least two points inside the field). Fill LTAG's width; glidepath and taxiways per open
-points A and B. Konya fixture gets two crossing runways. Tests: `facility-schema`.
+checked (a taxiway line of at least two points inside the field). Fill LTAG's width; glidepath 05 `{ angleDeg: 3.00, tchFt: 50 }`
+and 23 `{ angleDeg: 3.00, tchFt: 50 }` (open point A); taxiways per open point B. Konya fixture gets two crossing runways. Tests: `facility-schema`.
 
 **Task 12: ASDE-X safety logic.** `runway-occupancy.js` classifies each track per runway from the picture (on the
 runway segment, arriving within `runwaySafety.arrivalSec` of the threshold aligned with the end, rolling) and the
@@ -240,7 +240,11 @@ frame says `lowAltitude: 'OFF'`. STARS's per-track LA inhibit, by the controllin
 
 **Task 16: the approach path monitor.** `approach-path.js`: a flight aligned with an end that has a glidepath, between
 its FAF (`fafNm`, else `approachPath.fromNm`) and `approachPath.toNm`, below the glidepath by more than
-`approachPath.belowDeg` (`glidepathFt` from the threshold's DCS elevation plus TCH). Same `LA` tag. Tests:
+`approachPath.belowDeg` (`glidepathFt` from the threshold's DCS elevation plus TCH). Same `LA` tag. The reference is
+the ILS glidepath, never the VGSI's (LTAG's charts: "VGSI and descent angles not coincident", PAPI TCH 79/67 ft). Both
+numbers are `SOURCE-DEFINED` and must let a jet aiming at the threshold pass: it flies ~50 ft under the glidepath, about
+0.4° low at 1 NM and 0.7° at 0.5 NM, so `toNm` is at least 1 NM and `belowDeg` well beyond 0.4° (never PAR's 0.5°
+lower safe limit, a different job). A test flies that jet down the final and expects no alert. Tests:
 `approach-path`. Commit group 4.
 
 ### Part 5: the airspace probe (group 5)
@@ -275,9 +279,9 @@ committed), `soak:selfcheck` (ws-hub changed), Playwright on 2 lanes. Then the h
 
 ## Open points (answer with the go)
 
-- **A. Glidepath for LTAG 05 and 23.** (a) The human gives GPA and TCH from the chart the squadron flies (best: the
-  FAA's source is the published procedure; costs the human five minutes). (b) Leave them empty: no approach path
-  monitor at LTAG until someone adds them (no cost now, LA stays without its final part). Recommendation: (a).
+- **A. Glidepath for LTAG 05 and 23. ANSWERED 2026-12-21** from the ILS charts: ILS 05 GS 3.00° TCH 50 ft, ILS 23
+  GS 3.00° TCH 50 ft. (The charts' VGSI values, 3.00°/TCH 79 ft on 05 and 3.00°/TCH 67 ft on 23, are the PAPI's and
+  not used. `par.json`'s `defaultGlideslopeDeg` 3.06 is not LTAG's ILS angle.)
 - **B. Taxiway lines for LTAG.** (a) I trace the centrelines from the DCS map's coordinates (F10 or the mission
   editor) with the human checking them (best: the alert works the FAA way; costs a session of tracing). (b) Leave them
   out: no taxiway-landing alert, every other ASDE-X case works (no cost). (c) OpenStreetMap's taxiways (fast, but the
