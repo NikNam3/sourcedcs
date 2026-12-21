@@ -46,7 +46,7 @@ function viewWith(over = {}) {
   const view = createTrackView({
     directory, missionData: () => MISSION, pointIndex: () => INDEX, airspaces: airspacesOf(), phaseConfig: PHASE,
     transponders: { transponderOf: () => ({ code: '4621', ident: false, emergency: null }) },
-    convergenceAt: () => 0, now: () => t, ...over,
+    convergenceAt: () => 0, pressureAltFt: (altM) => altM / M_PER_FT + 100, now: () => t, ...over,
   });
   return { view, at: (ms) => { t = ms; } };
 }
@@ -181,4 +181,14 @@ test('inSurfaceArea: what the airspace reader says of the track\'s point, its al
 
 test('deps are required (a programming error, not a default)', () => {
   assert.throws(() => createTrackView({}), /createTrackView: /);
+});
+
+test('modeCFt is the altimeter\'s reading with the transponder on, null with it off; verticalFpm from DCS m/s (S4 Task 8)', () => {
+  const { view } = viewWith();
+  const t = view.trackOf({ ...trk(THR05, { altFt: 9000 }), verticalSpeed: 5 });
+  assert.ok(Math.abs(t.modeCFt - 9100) < 0.01, `modeCFt ${t.modeCFt}`);
+  assert.ok(Math.abs(t.verticalFpm - 5 * 60 / M_PER_FT) < 0.01);
+  const off = viewWith({ transponders: { transponderOf: () => null } }).view.trackOf(trk(THR05));
+  assert.equal(off.modeCFt, null);
+  assert.equal(viewWith({ pressureAltFt: () => null }).view.trackOf(trk(THR05)).modeCFt, null, 'no transition altitude');
 });

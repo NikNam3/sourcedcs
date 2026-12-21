@@ -4,7 +4,8 @@
 // Q9, Q27). A session holds hats (staffing.hatsOf); its view is computed from the store's world, never stored apart:
 //   flights   a flight is shown when one of the hats is a party of it (visibility.js partiesOf, "party by the facts")
 //             and that hat's Facility has not dismissed it (Q27: the dismissal is applied here, above partiesOf). Each
-//             record carries the plan link's `filed` block and `planNote` (Task 11; ADR 0175 §4)
+//             record carries the plan link's `filed` block and `planNote` (Task 11; ADR 0175 §4), and `altMark`, ERAM's
+//             field B character between the assigned altitude and the bound track's Mode C (altitude-mark.js; S4 Task 8)
 //   places    every place of the fields of the hats' Facilities (Q9; directory fieldsOfFacility): the field, its
 //             runways and their ends
 //   relations every relation in force (its module still has an end step for it, as end.js and visibility.js read it)
@@ -24,6 +25,7 @@ const { optionsFor } = require('../../flight/options.js');
 const { RELATIONS } = require('../../flight/relations/index.js');
 const { isOpen, compareIds } = require('../../flight/requests.js');
 const { scopedItem } = require('./item-scope.js');
+const { altitudeMark } = require('./altitude-mark.js');
 
 const ITEMS_PER_SUBJECT = 50;
 
@@ -78,7 +80,8 @@ function sessionView(q) {
   const ctx = { now: q.now, lookups: q.lookups };
   const seers = seersOf(world, hats, marks, directory, ctx);
   const flights = [...seers.keys()].map(id => world.flights[id]);
-  const records = tableOf(flights.map(f => ({ ...f, filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id) })));
+  const records = tableOf(flights.map(f => ({ ...f, filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id),
+    altMark: altitudeMark(f, q.lookups.track(f.id)) })));
   const facilities = [...new Set(hats.map(h => directory.facilityOf(h)).filter(Boolean))];
   const fieldIds = [...new Set(facilities.flatMap(f => directory.fieldsOfFacility(f)))];
   const places = tableOf([...new Map(fieldIds.flatMap(f => placesOfField(world, directory, f)).map(p => [p.id, p])).values()]);

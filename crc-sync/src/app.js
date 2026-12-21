@@ -55,6 +55,7 @@ const { createServerResources } = require('./server-resources');
 const { createFeedHandlers } = require('./app/feed-handlers');
 const { wireMissionReset } = require('./app/archive');
 const { createAirportWeather } = require('./app/airport-weather');
+const { indicatedAltFt } = require('./altimetry');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture } = require('./app/sim-wiring');
@@ -172,6 +173,7 @@ function createApp(deps = {}) {
   const flight = createFlightRuntime({
     env, directory, kept: efsp, airspaces: airspace.areas, trackStore, transponders: surveillance.transponders,
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
+    pressureAltFt: (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt()),
     missionData: () => hubLink.get().getMissionData(),
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });

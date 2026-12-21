@@ -513,6 +513,7 @@
    "element"
   ],
   "panels/flight/fact-text.js": [
+   "altFieldText",
    "endName",
    "factText",
    "instructionText",

@@ -58,7 +58,7 @@ function lookupsWith(signedOn, world = emptyWorld()) {
   const airspaces = { ...readerOf(AREAS), jurisdictionAt: () => inRapcon, inSurfaceArea: () => null };
   const trackView = createTrackView({ directory: DIRECTORY, missionData: () => ({ airports: [] }), pointIndex: () => null,
     airspaces, phaseConfig: { minGroundSpeedKt: 50, minAglFt: 200 }, transponders: { transponderOf: () => null },
-    convergenceAt: () => 0, now: () => 0 });
+    convergenceAt: () => 0, pressureAltFt: () => null, now: () => 0 });
   const track = { id: 7, lat: 36.5, lon: 35.5, altFt: 6000, speedMs: 120, heading: 90 };
   trackView.trackOf(track);
   return createLookups({ directory: DIRECTORY, positionStores: storesWith(...signedOn), trackStore: { get: (id) => (String(id) === '7' ? track : null) },

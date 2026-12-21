@@ -102,6 +102,22 @@ const TEXT = {
 };
 
 /** @returns {string} the fact as strip text, '' when there is nothing to say */
+/**
+ * ERAM field B (STATE-MODEL-PLAN-S4-ALERTS Task 8; research §5.3): the assigned altitude, crc-sync's character
+ * (`record.altMark`, src/flight-runtime/wire/altitude-mark.js) and the reported Mode C hundreds of the data block.
+ * `C` alone when it conforms; `XXXX` when this scope has no Mode C of it; `VFR/` with what it reports.
+ * @param {string} assigned the vertical fact's text
+ * @param {string|null} mark
+ * @param {string} reported '240', '' when this scope's data block has no Mode C
+ */
+export function altFieldText(assigned, mark, reported) {
+  if (!mark) return assigned;
+  if (mark === 'VFR/') return reported ? `VFR/${reported}` : 'VFR';
+  if (mark === 'C') return `${assigned}C`;
+  if (mark === 'XXXX' || !reported) return `${assigned}XXXX`;
+  return `${assigned}${mark}${reported}`;
+}
+
 export function factText(fact, record) { return TEXT[fact]?.(record.facts[fact]) ?? ''; }
 
 const ON_GROUND = ['PARKED', 'TAXIING', 'HOLDING_SHORT', 'LUAW', 'CLEARED_FOR_TAKEOFF', 'LANDED'];

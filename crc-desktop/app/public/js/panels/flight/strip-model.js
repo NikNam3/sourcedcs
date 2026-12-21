@@ -5,12 +5,20 @@
 // hat may write it; whether it may, and why not, is the server's (`options`, crc-sync src/flight/options.js).
 
 import { facilityOfPosition } from '../efsp/facility-topology.js';
-import { factText, instructionText, onGround, previousText, proposedText, routeText } from './fact-text.js';
+import { altFieldText, factText, instructionText, onGround, previousText, proposedText, routeText } from './fact-text.js';
 import { fieldTone, marksOf, requestButton, sentHere } from './strip-marks.js';
+import { tracks } from '../../picture.js';
+import { altitudeShort } from '../../track-label.js';
 import { flightRecord, itemsOf, openRequestsFor, optionsAt, relationsOf, sectionAt, viewMarksAt } from './flight-store.js';
 
 /** The facts whose last value stays readable, struck out, beside the new one (2-3-1: an item is never erased). */
 const STRUCK = ['vertical', 'speed'];
+
+/** The bound track's Mode C hundreds as this scope's data block has it, '' without one (field B). */
+function reportedModeC(record) {
+  const t = tracks.get(String(record.bindings?.track ?? ''));
+  return t?.altitude?.source === 'MODE_C' ? altitudeShort(t) : '';
+}
 
 const filedAltitude = (record) => (record.filed?.altitude ?? '').replace(/^FL?(?=\d)/, '');
 
@@ -19,14 +27,15 @@ function fieldList(record, ground) {
   return [
     { fact: 'surface', label: ground ? 'TAXI' : 'RWY' },
     ...(ground ? [{ fact: 'clearance', label: 'CLNC' }] : []),
-    { fact: 'vertical', label: 'ALT', filed: ground ? filedAltitude(record) : '' },
+    { fact: 'vertical', label: 'ALT', filed: ground ? filedAltitude(record) : '', fieldB: !ground },
     ...(ground ? [] : [{ fact: 'speed', label: 'SPD' }]),
   ];
 }
 
 /** Says nothing and cannot be written: null. */
-function fieldOf({ fact, label, filed = '' }, record, options, dimmed, items) {
-  const text = factText(fact, record);
+function fieldOf({ fact, label, filed = '', fieldB = false }, record, options, dimmed, items) {
+  const assigned = factText(fact, record);
+  const text = fieldB && assigned ? altFieldText(assigned, record.altMark ?? null, reportedModeC(record)) : assigned;
   const writable = options?.[fact]?.writable === true && !dimmed;
   if (!text && !filed && !writable) return null;
   return { fact, label, text, filed: text ? '' : filed, writable, tone: fieldTone(fact, record), tip: writable ? label : options?.[fact]?.reason ?? label,

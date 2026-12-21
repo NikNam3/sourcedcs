@@ -16,6 +16,10 @@
 //   courseDeg      true: grid course + the grid convergence (magnetic.js); no convergence known, null (the theater facts
 //                  are never guessed, ADR 0170)
 //   code           the Mode 3/A code the transponder model gives (surveillance/transponder.js), null when it is off
+//   modeCFt        the Mode C report: the pressure altitude as the altimeter reads it (`pressureAltFt`, altimetry.js
+//                  over the DCS weather and the theater's transition altitude); null with the transponder off or no
+//                  transition altitude known
+//   verticalFpm    feet per minute from the DCS vertical speed (+ up), null when DCS gives none
 //   turning        the course changed by more than 3° over the last 2 s (local); null with no earlier sample in the 2 s
 //                  (measured on the grid course: a difference needs no convergence)
 //   inClassA       from 18,000 ft MSL to and including FL600 (14 CFR 71.33 a)
@@ -36,20 +40,21 @@ const TURN_WINDOW_MS = 2000;
 const CLASS_A_FLOOR_FT = 18000;
 const CLASS_A_CEILING_FT = 60000; // FL600
 
-const DEPS = ['directory', 'missionData', 'pointIndex', 'airspaces', 'phaseConfig', 'transponders', 'convergenceAt', 'now'];
+const DEPS = ['directory', 'missionData', 'pointIndex', 'airspaces', 'phaseConfig', 'transponders', 'convergenceAt', 'pressureAltFt', 'now'];
+const FPM_PER_MS = 60 / M_PER_FT;
 const finite = (x) => typeof x === 'number' && Number.isFinite(x);
 const AIRBORNE = { [PHASES.AIRBORNE]: true, [PHASES.ON_GROUND]: false };
 
 /**
  * @param {{ directory, missionData: () => object|null, pointIndex: () => object|null, airspaces,
  *   phaseConfig: { minGroundSpeedKt, minAglFt }, transponders: { transponderOf(track) },
- *   convergenceAt: (lat, lon) => number|null, now: () => number }} deps `missionData` and `pointIndex` are read when
+ *   convergenceAt: (lat, lon) => number|null, pressureAltFt: (altM) => number|null, now: () => number }} deps `missionData` and `pointIndex` are read when
  *   asked (they change at a mission load); `now` is the clock the 2 s turn window is measured on
  */
 function createTrackView(deps) {
   const missing = DEPS.filter(k => deps[k] === undefined || deps[k] === null);
   if (missing.length) throw new Error(`createTrackView: missing ${missing.join(', ')}`);
-  const { directory, missionData, pointIndex, airspaces, phaseConfig, transponders, convergenceAt, now } = deps;
+  const { directory, missionData, pointIndex, airspaces, phaseConfig, transponders, convergenceAt, pressureAltFt, now } = deps;
   const samples = new Map(); // trackId -> [{ at, course }] within the turn window, oldest first
   const views = new Map();   // trackId -> the last Track
 
@@ -78,6 +83,8 @@ function createTrackView(deps) {
     const courseDeg = known ? trueOf(track.course, pos) : null;
     const facing = known ? trueOf(track.heading, pos) ?? courseDeg : null;
     const airborne = AIRBORNE[instantPhase(track, md, phaseConfig)] ?? null;
+    const xpdr = transponders.transponderOf(track);
+    const modeC = xpdr && finite(track.alt) ? pressureAltFt(track.alt) : null;
     return {
       trackId: track.id,
       lat: track.lat,
@@ -87,7 +94,9 @@ function createTrackView(deps) {
       airborne,
       groundSpeedKt: finite(track.groundSpeed) ? track.groundSpeed / MS_PER_KT : null,
       courseDeg,
-      code: transponders.transponderOf(track)?.code ?? null,
+      code: xpdr?.code ?? null,
+      modeCFt: finite(modeC) ? modeC : null,
+      verticalFpm: finite(track.verticalSpeed) ? track.verticalSpeed * FPM_PER_MS : null,
       turning,
       inClassA: altFt === null ? null : altFt >= CLASS_A_FLOOR_FT && altFt <= CLASS_A_CEILING_FT,
       inSurfaceArea: known ? airspaces.inSurfaceArea({ ...pos, altFt }) : null,

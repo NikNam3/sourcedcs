@@ -51,6 +51,7 @@ function pointIndexOf(missionData, airspaces) {
  * @param {object} d.trackStore src/tracks.js
  * @param {{ transponderOf(track) }} d.transponders the transponder model (surveillance/transponder.js)
  * @param {(lat, lon) => number|null} d.convergenceAt the theater's grid convergence (theater-context.js)
+ * @param {(altM) => number|null} d.pressureAltFt what the altimeter reads at a true altitude (altimetry.js; Mode C)
  * @param {() => object|null} d.missionData the loaded mission (the hub's)
  * @param {{ now() }} d.clock the mission clock (ADR 0079); d.wallClock wall time
  * @param {number} d.signOnGraceMs the H190 grace (config/sign-on-grace.json)
@@ -63,7 +64,7 @@ function createFlightRuntime(d) {
   const pointIndex = pointIndexOf(d.missionData, airspaces);
   const phaseConfig = loadHintsConfig(readPath(CONFIG_NAME, env.CRCSYNC_EFSP_SURVEILLANCE_HINTS_PATH, env)).airborne;
   const trackView = createTrackView({ directory, missionData: d.missionData, pointIndex, airspaces, phaseConfig,
-    transponders: d.transponders, convergenceAt: d.convergenceAt, now: () => clock.now() });
+    transponders: d.transponders, convergenceAt: d.convergenceAt, pressureAltFt: d.pressureAltFt, now: () => clock.now() });
 
   let planLink = null; // bound below (P4): until then no flight has a plan target or a filed plan
   const lookupsFor = createLookups({ directory, positionStores: kept.positionStores, trackStore, trackView, pointIndex, airspaces,

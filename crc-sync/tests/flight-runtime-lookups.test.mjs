@@ -45,7 +45,7 @@ const trackStoreOf = (...tracks) => ({ get: (id) => tracks.find(t => String(t.id
 const airspacesOf = ({ at = () => null } = {}) => ({ jurisdictionAt: at, inSurfaceArea: () => null, ownersAround: () => [] });
 const viewOf = (directory, airspaces) => createTrackView({ directory, missionData: () => ({ airports: [] }),
   pointIndex: () => null, airspaces, phaseConfig: { minGroundSpeedKt: 50, minAglFt: 200 },
-  transponders: { transponderOf: () => null }, convergenceAt: () => 0, now: () => 0 });
+  transponders: { transponderOf: () => null }, convergenceAt: () => 0, pressureAltFt: () => null, now: () => 0 });
 const INDEX = { navPoints: new Map([['TARSU', { lat: 37.1, lon: 35.6 }]]), airports: new Map([['LTAG', THR05]]),
   routeFixes: new Map([['KEMER', { lat: 37.3, lon: 35.9 }]]) };
 

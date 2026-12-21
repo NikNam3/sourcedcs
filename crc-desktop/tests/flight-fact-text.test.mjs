@@ -4,7 +4,7 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { factText, instructionText, previousText, routeText } from '../app/public/js/panels/flight/fact-text.js';
+import { altFieldText, factText, instructionText, previousText, routeText } from '../app/public/js/panels/flight/fact-text.js';
 import { marksOf, requestButton } from '../app/public/js/panels/flight/strip-marks.js';
 import { wordNote } from '../app/public/js/panels/flight/word-notes.js';
 import { wireKit } from '../../crc-sync/tests/helpers/flight-wire-kit.mjs';
@@ -211,4 +211,14 @@ test('every word the server offers, and every word of the grammar that stands al
   for (const [word, want] of [['L', 'turn left heading'], ['H', 'fly heading'], ['H ', 'hold'], ['R ', 'report'], ['#', 'sequence number']]) assert.equal(wordNote(word, { open: true }), want, word);
   assert.equal(wordNote('KEMER', { fact: 'lateral' }), 'direct');
   assert.equal(wordNote('AP', { fact: 'frequency' }), 'contact, with the handoff');
+});
+
+test('field B: assigned, crc-sync\'s character, the reported Mode C (S4 Task 8)', () => {
+  assert.equal(altFieldText('240', null, '240'), '240');
+  assert.equal(altFieldText('240', 'C', '241'), '240C');
+  assert.equal(altFieldText('240', '↑', '185'), '240↑185');
+  assert.equal(altFieldText('240', '+', '251'), '240+251');
+  assert.equal(altFieldText('240', 'XXXX', ''), '240XXXX');
+  assert.equal(altFieldText('240', '↓', ''), '240XXXX', 'this scope has no Mode C of it');
+  assert.equal(altFieldText('085', 'VFR/', '085'), 'VFR/085');
 });
