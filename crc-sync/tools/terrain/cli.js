@@ -6,6 +6,9 @@
 //                               [--out <dir>] [--dry-run] [--max-chunks <n>]
 //   npm run terrain:validate -- --theater Syria --extent xMin,xMax,zMin,zMax [--spacings 1000,500,250] [--pairs 200]
 //                               [--seed 1] [--pause 500]
+//   npm run terrain:surface  -- --theater Syria --box latMin,lonMin,latMax,lonMax --out <file> [--spacing 5]
+//                               [--chunk 8000] [--pause 500]
+//     (land.getSurfaceType over one airfield's box, for tracing its taxiways: tools/terrain/surface-core.js)
 // --extent is the DCS map rectangle in its own metres (x north, z east): pydcs dcs/terrain/<map>/<map>.py
 // `bounds = mapping.Rectangle(top, left, bottom, right)`, so xMin = bottom, xMax = top, zMin = left, zMax = right. The
 // same values go into the theater's SOT record (`terrainExtent`) with sot/tools/send.ts (infra/RUNBOOK.md,
@@ -18,6 +21,7 @@ const { validTerrainExtent } = require('../../src/theaters');
 const { terrainCacheDir } = require('../../src/terrain-grid');
 const { buildTerrain, DEFAULTS: BUILD } = require('./build-core');
 const { validateTerrain, DEFAULTS: VALIDATE } = require('./validate-core');
+const { sampleSurface, parseBox, DEFAULTS: SURFACE } = require('./surface-core');
 
 function parseArgs(argv) {
   const out = {};
@@ -52,6 +56,25 @@ const int = (v, name) => {
 async function main([command, ...rest], env = process.env) {
   const args = parseArgs(rest);
   if (!args.theater || args.theater === 'true') throw new Error('--theater <name> is required (the name DCS-gRPC GetTheatre returns, e.g. Syria)');
+  if (command === 'surface') {
+    if (!args.box || args.box === 'true') throw new Error('--box latMin,lonMin,latMax,lonMax is required');
+    if (!args.out || args.out === 'true') throw new Error('--out <file> is required');
+    const box = parseBox(args.box);
+    const { createEvalClient } = require('./eval-client');
+    const client = createEvalClient(env);
+    process.stdout.write(`DCS-gRPC at ${client.host}\n`);
+    try {
+      await sampleSurface({
+        evalLua: client.evalLua, theater: args.theater, box, out: args.out,
+        spacingM: args.spacing !== undefined ? Number(args.spacing) : SURFACE.spacingM,
+        chunkPoints: int(args.chunk, 'chunk') ?? SURFACE.chunkPoints,
+        pauseMs: int(args.pause, 'pause') ?? SURFACE.pauseMs,
+      });
+    } finally {
+      client.close();
+    }
+    return;
+  }
   if (args.extent === undefined || args.extent === 'true') throw Object.assign(new Error(NO_EXTENT), { exitCode: 2 });
   const extent = parseExtent(args.extent);
   const { createEvalClient } = require('./eval-client');
@@ -75,7 +98,7 @@ async function main([command, ...rest], env = process.env) {
         pairs: int(args.pairs, 'pairs'), seed: int(args.seed, 'seed'), pauseMs: int(args.pause, 'pause'),
       });
     } else {
-      throw new Error('usage: cli.js build|validate --theater <name> ...');
+      throw new Error('usage: cli.js build|validate|surface --theater <name> ...');
     }
   } finally {
     client.close();

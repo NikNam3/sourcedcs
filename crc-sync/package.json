@@ -9,7 +9,8 @@
     "test": "node --import ./tests/helpers/isolate-state.mjs --test tests/*.test.mjs",
     "wire:record": "node tools/wire-record.js",
     "terrain:build": "node tools/terrain/cli.js build",
-    "terrain:validate": "node tools/terrain/cli.js validate"
+    "terrain:validate": "node tools/terrain/cli.js validate",
+    "terrain:surface": "node tools/terrain/cli.js surface"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.0",

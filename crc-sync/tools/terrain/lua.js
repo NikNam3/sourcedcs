@@ -1,6 +1,6 @@
 'use strict';
 
-// The Lua the terrain commands send through DCS-gRPC's CustomService.Eval (docs/adr/0133), and the parsers for what it
+// The Lua the terrain and surface commands send through DCS-gRPC's CustomService.Eval (docs/adr/0133), and the parsers for what it
 // returns. Only tools/terrain/ uses this: a running crc-sync never asks DCS for terrain (tests/terrain-no-dcs.test.mjs).
 //
 // Each script returns one net.lua2json table, which Eval JSON-encodes again (grpc-client.js evalLua parses twice too).
@@ -150,4 +150,38 @@ function parseVisibility(res, { theater, pairCount, pointCount }) {
   return { pairs, points, ms: Number.isFinite(res.ms) ? res.ms : -1 };
 }
 
-module.exports = { probeLua, parseProbe, heightsLua, parseHeights, visibilityLua, parseVisibility, num, UNSAMPLED };
+/**
+ * Surface types for whole grid rows [row0, row0 + rows): coord.LLtoLO then land.getSurfaceType (1 land, 2 shallow
+ * water, 3 water, 4 road, 5 runway; DCS's paved airfield surfaces), row-major, west to east, one digit each.
+ */
+function surfaceLua({ latMin, lonMin, latStep, lonStep, cols }, row0, rows) {
+  return `
+${CLOCK_START}
+local LAT0, LON0, DLAT, DLON = ${num(latMin)}, ${num(lonMin)}, ${num(latStep)}, ${num(lonStep)}
+local R0, NR, NC = ${row0}, ${rows}, ${cols}
+local out, n = {}, 0
+for r = R0, R0 + NR - 1 do
+  local lat = LAT0 + r * DLAT
+  for c = 0, NC - 1 do
+    local p = coord.LLtoLO(lat, LON0 + c * DLON, 0)
+    n = n + 1
+    out[n] = string.format('%d', land.getSurfaceType({x = p.x, y = p.z}) or 0)
+  end
+end
+${CLOCK_MS}
+return net.lua2json({theatre = ${THEATRE}, r0 = R0, rows = NR, cols = NC, ms = __ms, t = table.concat(out)})
+`.trim();
+}
+
+/** @returns {string} one digit per sample; strict: wrong rows, columns, count, theater or a non-digit throws */
+function parseSurface(res, { theater, row0, rows, cols }) {
+  if (!res || typeof res !== 'object') throw new Error('the surface answer is not an object');
+  if (res.theatre !== theater) throw new Error(`DCS is now running ${JSON.stringify(res.theatre)}, not ${theater}: stopped`);
+  if (res.r0 !== row0 || res.rows !== rows || res.cols !== cols) throw new Error(`asked rows ${row0}+${rows}x${cols}, answered ${res.r0}+${res.rows}x${res.cols}`);
+  const t = typeof res.t === 'string' ? res.t : '';
+  if (t.length !== rows * cols) throw new Error(`expected ${rows * cols} surface types, got ${t.length}`);
+  if (!/^[0-9]*$/.test(t)) throw new Error('the answer holds a value that is not a surface type');
+  return t;
+}
+
+module.exports = { probeLua, parseProbe, heightsLua, parseHeights, visibilityLua, parseVisibility, surfaceLua, parseSurface, num, UNSAMPLED };
