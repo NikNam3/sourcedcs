@@ -27,7 +27,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { ROLES } = require('../../src/facility/roles.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
-const { isSharedCode } = require('../../src/codes/us-special-codes.js');
+const { isSharedCode, neverAssignedWhy } = require('../../src/codes/us-special-codes.js');
 
 /** Members that read the world, gone from the Lookups (R2 M6): a test that still names one is wrong. */
 const WORLD_READS = ['departureField', 'destinationField', 'releaseSwitch', 'codeHeldBy', 'world'];
@@ -93,6 +93,7 @@ export function fixtureLookups(over = {}) {
     mayCreate: (id) => id === 'CD',                        // the Facility's `create` list (S1; STATE-MODEL-PLAN-S2 Task 2)
     facilityOf: (id) => (isPos(id) ? INCIRLIK_FACILITY : null),
     isSharedCode,                                          // us-special-codes.js (world-reads.js codeHeldBy, Q35)
+    neverAssignedWhy,                                      // us-special-codes.js (CODE_NOT_ASSIGNED, 5-2-3..5-2-6)
     ...members,
   };
 }

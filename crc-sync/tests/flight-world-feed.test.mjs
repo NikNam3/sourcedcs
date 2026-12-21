@@ -112,9 +112,9 @@ test('R3a M4: several tracks on one code bind the one that leads their DCS group
   ok(k.store, create('CD', 'VIPER31', { beacon: '6666' }));
   k.put('W1', { code: '6666', group: 9, numberInGroup: 1 });
   k.put('X1', { code: '6666', group: 10, numberInGroup: 1 });
-  ok(k.store, create('CD', 'VIPER41', { beacon: '7777' }));
-  k.put('Y1', { code: '7777', group: 11, numberInGroup: 1 });
-  k.put('Y2', { code: '7777' });
+  ok(k.store, create('CD', 'VIPER41', { beacon: '7654' }));
+  k.put('Y1', { code: '7654', group: 11, numberInGroup: 1 });
+  k.put('Y2', { code: '7654' });
   k.feed.tick();
   for (const cs of ['VIPER21', 'VIPER31', 'VIPER41']) assert.equal(k.fl(cs).bindings.track, undefined, cs);
   assert.equal(k.warned(/two tracks squawk/).length, 3);

@@ -59,6 +59,7 @@ const WORDS = {
   NO_CREATE_GRANT: always('this position makes no strips'),
   CALLSIGN_IN_USE: always('callsign in use'),
   CODE_IN_USE: naming('code in use'),
+  CODE_NOT_ASSIGNED: (r) => r.detail ?? 'not an assignable code',
   INTERNAL_ERROR: always('server error, nothing changed'),
   NOT_YOURS: (r) => (who(r) ? `${who(r)} may, not you` : 'not yours to change'),
   NOT_BOOKABLE: (r) => `${r.detail ?? 'it'} is never hot or cold`,

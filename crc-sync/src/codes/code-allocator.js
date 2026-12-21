@@ -6,13 +6,13 @@
 // controller override, and applies the doctrine below — it never mints.
 //
 // Doctrine implemented here, from EFSPImplementationGuide.md §3.10.2/§3.10.4:
-//   - reserved codes are hard validation errors, never assignable (rule 4)
+//   - RESERVED_CODES are never minted, and no synthetic block may hold one; a controller may not
+//     type one of them except 7700 (us-special-codes.js NEVER_ASSIGNED, CODE_NOT_ASSIGNED)
 //   - duplicates raise a warning, never a hard block — defect D23 (rule 7) —
 //     except a code a controller types that another flight holds: CODE_IN_USE
 //     (V26-PLAN-1 Task 2b, human 2026-12-03)
 //   - 7777 is never offered as an assignment (rule 5) — a controller can
-//     only ever *observe* it, never mint or override to it; it's in
-//     RESERVED_CODES so both allocate() and validateAssignment() refuse it
+//     only ever *observe* it, never mint or type it
 //   - 4000 MUST be a first-class assignable (rule 6) but is never auto-minted,
 //     so ordinary departures don't silently consume it — it stays available
 //     for a deliberate override
@@ -31,9 +31,10 @@
 // correlates. The guide has no such block.
 
 const { WALL_CLOCK } = require('../mission-clock');
-const { isUsSpecialCode } = require('./us-special-codes');
+const { isUsSpecialCode, NEVER_ASSIGNED } = require('./us-special-codes');
 
-const RESERVED_CODES = new Set(['0000', '7500', '7600', '7700', '7400', '7777']);
+// The codes no synthetic block may swallow: those a controller never assigns, and 7700 (5-2-3).
+const RESERVED_CODES = new Set([...Object.keys(NEVER_ASSIGNED), '7700']);
 const MONITOR_SET     = new Set(['1200', '1202', '1203', '1255', '1277']);
 // A released code waits this long before it is drawn again while any other code is free (V26-PLAN-1 Task 2): the
 // aircraft that had it may still squawk it on the ramp or in the pattern.

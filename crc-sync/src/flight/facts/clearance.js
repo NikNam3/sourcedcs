@@ -83,12 +83,15 @@ function releaseProblem(args, ctx) {
 }
 
 /**
- * The typed code is held by another ACTIVE flight (ADR 0175 §7, CODE_IN_USE; questions.md Q35). world-reads.js
- * `codeHeldBy` answers the holder of a bound code and null for a shared code, which no flight holds
- * (`lookups.isSharedCode`, us-special-codes.js SHARED_CODES).
+ * The typed code is one a controller never assigns (CODE_NOT_ASSIGNED, `lookups.neverAssignedWhy`, 5-2-3..5-2-6), or
+ * is held by another ACTIVE flight (ADR 0175 §7, CODE_IN_USE; questions.md Q35). world-reads.js `codeHeldBy` answers
+ * the holder of a bound code and null for a shared code, which no flight holds (`lookups.isSharedCode`,
+ * us-special-codes.js SHARED_CODES).
  */
 function codeProblem(code, ctx) {
   if (code === undefined) return null;
+  const why = ctx.lookups.neverAssignedWhy(code);
+  if (why !== null) return refuse('CODE_NOT_ASSIGNED', { detail: why });
   const holder = codeHeldBy(ctx.world, code, ctx.lookups);
   return holder === null || holder === ctx.subjectId ? null : refuse('CODE_IN_USE', { detail: `${code} is held by ${holder}` });
 }

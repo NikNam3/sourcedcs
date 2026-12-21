@@ -4,7 +4,7 @@
 //
 // Source: the FAA JO 7110.66 national beacon code allocation, as summarised on Wikipedia, "List of transponder codes",
 // United States section, read 2026-12-03. Only the codes a US facility may not hand out as a discrete code are here; the
-// hand-entry refusals stay code-allocator.js's RESERVED_CODES, a subset of this table.
+// codes a controller may not assign at all are NEVER_ASSIGNED, below.
 //
 // Every non-discrete code (the last two digits 00, "xx00") is excluded as well, by rule rather than by row.
 
@@ -40,4 +40,22 @@ function isSharedCode(code) {
   return parseInt(code, 8) % 0o100 === 0 || SHARED_CODES.includes(code);
 }
 
-module.exports = { US_SPECIAL_RANGES, SHARED_CODES, isUsSpecialCode, isSharedCode };
+// The codes a controller never assigns (JO 7110.65BB Change 3, 5-2-3..5-2-6, read 2026-12-21 on the pointsixtyfive
+// mirror; the US code list above): the aircraft selects them itself, or they are no discrete code. 7700 is not here:
+// 5-2-3 1 assigns it to an emergency aircraft that is not radar identified. A code a controller typed into a clearance
+// or a new strip is refused with CODE_NOT_ASSIGNED (flight/facts/clearance.js, flight/engine/create.js); a posted plan
+// is never refused for its code.
+const NEVER_ASSIGNED = Object.freeze({
+  '0000': 'is no discrete code',                   // the US code list
+  '7400': 'is the UAS lost-link code',             // 5-2-6
+  '7500': 'is the hijack code',                    // 5-2-5
+  '7600': 'is the radio failure code',             // 5-2-4
+  '7777': 'is for military interceptor operations', // the US code list: monitor only
+});
+
+/** Why a controller may not assign `code` ("<code> is ..."), or null when it may. */
+function neverAssignedWhy(code) {
+  return Object.hasOwn(NEVER_ASSIGNED, code) ? `${code} ${NEVER_ASSIGNED[code]}` : null;
+}
+
+module.exports = { US_SPECIAL_RANGES, SHARED_CODES, NEVER_ASSIGNED, isUsSpecialCode, isSharedCode, neverAssignedWhy };

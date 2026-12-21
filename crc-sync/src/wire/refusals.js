@@ -14,8 +14,6 @@ const CODES = Object.freeze([
   'FACILITY_MISMATCH',
   // docs/wip/DES-SSOT-P05-FREQ.md §5.3: a change crc-sync sends to the SOT that the SOT did not answer.
   'SOT_UNAVAILABLE',
-  // V26-PLAN-1 Task 2b: a code a controller typed that another flight holds (the detail names it); the flight's too.
-  'CODE_IN_USE',
   // docs/wip/DES-STEREO.md §5: OPS's stereo filing (plan-file-wire.js).
   'MAY_NOT_FILE', 'UNKNOWN_STEREO', 'STEREO_INACTIVE',
 ]);

@@ -111,10 +111,13 @@ Behaviour that changed on purpose:
 - A throw inside a frequency or FILE change is answered `INTERNAL_ERROR` and is not remembered, so a repeat is tried
   again (the flight wire's rule).
 
-Found and not fixed (a decision for the human): a beacon code typed on the flight wire is checked only for
-`OCTAL_CODE` and `CODE_IN_USE`. The old allocator's checks against reserved codes (7500/7600/7700 and the other US
-special codes) and the synthetic block run nowhere now. The dead `validateAssignment` that held them was removed in
-step 2.
+Found, then fixed (human 2026-12-21, option a): a beacon code typed on the flight wire was checked only for
+`OCTAL_CODE` and `CODE_IN_USE`, the old allocator's reserved-code check having died with `validateAssignment`. Now a
+controller's typed code (a clearance's `code`, a new strip's `beacon`) that the controller never assigns is
+`CODE_NOT_ASSIGNED`: 0000, 7400 (5-2-6), 7500 (5-2-5), 7600 (5-2-4) and 7777 (us-special-codes.js `NEVER_ASSIGNED`,
+read through `lookups.neverAssignedWhy`). 7700 is assignable (5-2-3 1: to an emergency aircraft not radar identified).
+A posted plan is never refused for its code. The synthetic block needs no check: a controller may type an AI
+aircraft's code to correlate it (ADR 0142). The allocator's `RESERVED_CODES` is built from the same table plus 7700.
 
 **Merging.** Merge `sm-s3-tidy` into `sm-s3` after `v26-wx` merges. The wx lane is now committed (V26-PLAN-4A, merge
 base `9652d1b8`); its code no longer cites ADR 0187 (it uses 0188/0189). Where the two overlap, all small:

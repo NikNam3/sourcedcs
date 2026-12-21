@@ -178,6 +178,19 @@ test('clearance: a code another ACTIVE flight holds is CODE_IN_USE (ADR 0175 §7
   ]);
 });
 
+test('clearance: a code the aircraft selects itself is never assigned; 7700 is (JO 7110.65BB 5-2-3..5-2-6)', (t) => {
+  const CODES = { subjectId: 'F1', world: parked(['F1', '5123']), lookups: fixtureLookups(FROM_LTAG) };
+  factTable(t, clearance, [
+    ['5-2-4 (7600: the aircraft squawks it)', ['NONE', NONE], 'clear', { asFiled: true, code: '7600' }, 'CODE_NOT_ASSIGNED', CODES],
+    ['5-2-5 (7500: observed, never assigned)', ['NONE', NONE], 'clear', { asFiled: true, code: '7500' }, 'CODE_NOT_ASSIGNED', CODES],
+    ['5-2-6 (7400: the UAS transmits it)', ['NONE', NONE], 'clear', { asFiled: true, code: '7400' }, 'CODE_NOT_ASSIGNED', CODES],
+    ['US code list (7777: interceptor operations)', ['NONE', NONE], 'clear', { asFiled: true, code: '7777' }, 'CODE_NOT_ASSIGNED', CODES],
+    ['US code list (0000: no discrete code)', ['NONE', NONE], 'clear', { asFiled: true, code: '0000' }, 'CODE_NOT_ASSIGNED', CODES],
+    ['5-2-3 1 (7700: assigned to an emergency not radar identified)', ['NONE', NONE], 'clear', { asFiled: true, code: '7700' },
+      ['CLEARED', { code: '7700' }], CODES],
+  ]);
+});
+
 test('clearance: writers (DES §5.6, H202) and no kind for the tower to hold its own release', () => {
   assert.deepEqual(clearance.writers.clear, { by: 'clearanceIssuer' });
   assert.deepEqual(clearance.writers.limit, { by: 'controlHolder' });

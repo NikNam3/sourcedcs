@@ -10,7 +10,8 @@
 //   world       { source: 'world', create: { callsign, rules, planRef, holder, plan: 'FILED', airborne?, aircraft?,
 //               beacon? } }: a plan posting (ADR 0175). `airborne` absent is false: a plan posts to its departure field
 //               before it departs (Ruling (lane B): a posted plan is on the ground, ADR 0175 §1; not a default field).
-// A beacon is four octal digits, and one another ACTIVE flight binds is CODE_IN_USE (ADR 0175 §7, Q35).
+// A beacon is four octal digits, and one another ACTIVE flight binds is CODE_IN_USE (ADR 0175 §7, Q35); a controller's
+// beacon the aircraft selects itself is CODE_NOT_ASSIGNED (5-2-3..5-2-6), a posted plan's never is.
 // The callsign is trimmed and upper-cased; another live flight with it, case-blind, is CALLSIGN_IN_USE (local: one
 // live record per callsign, DES §5.1; a JOINED formation's member counts, through its lead, 2-1-13; the refusal's
 // `heldBy` names that flight, never `subjectId`, which an ack carries for its own subject: mid review R1 M7b). Control starts HELD by the making
@@ -74,8 +75,10 @@ function specProblem(spec, source, lookups) {
  * mid review R1 M4), as `clear` refuses it (facts/clearance.js). world-reads.js `codeHeldBy` over the world the create
  * is made in answers null for a shared code.
  */
-function codeProblem(beacon, world, ctx) {
+function codeProblem(beacon, world, ctx, source) {
   if (beacon === undefined || beacon === null) return null;
+  const why = source === 'controller' ? ctx.lookups.neverAssignedWhy(beacon) : null;
+  if (why !== null) return refuse('CODE_NOT_ASSIGNED', { detail: why });
   const holder = codeHeldBy(world, beacon, ctx.lookups);
   return holder === null ? null : refuse('CODE_IN_USE', { detail: `${beacon} is held by ${holder}` });
 }
@@ -103,7 +106,7 @@ function viaCreate(world, input, env) {
   const callsign = callsignOf(spec.callsign);
   const holderOfCallsign = callsignHolder(world, callsign);
   if (holderOfCallsign) return refuse('CALLSIGN_IN_USE', { heldBy: holderOfCallsign, detail: callsign });
-  const code = codeProblem(spec.beacon, world, env.ctx);
+  const code = codeProblem(spec.beacon, world, env.ctx, input.source);
   if (code) return code;
   const id = freshId(env.ctx, 'f', world.flights);
   const holder = input.source === 'world' ? spec.holder : input.hat;
