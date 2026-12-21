@@ -144,6 +144,13 @@ test('SECOND_LUAW: two in position only by day with local assist staffed (3-9-4)
     { ...withAssist, daylight: () => null }],
 ]));
 
+test('LUAW_LC_COMBINED: no LUAW while local control is combined with a Position other than local assist (7210.3 10-3-8)', (t) => checkTable(t, [
+  ['7210.3 10-3-8', 'LC worked alone', {}, luaw('LTAG/05'), null, { holderHats: () => ['LC'] }],
+  ['7210.3 10-3-8', 'LC combined with GC', {}, luaw('LTAG/05'), 'LUAW_LC_COMBINED', { holderHats: (p) => (p === 'LC' ? ['GC', 'LC'] : [p]) }],
+  ['7210.3 10-3-8 (local assist may be combined)', 'LC combined with local assist', {}, luaw('LTAG/05'), null,
+    { ...withAssist, holderHats: (p) => (p === 'LC' ? ['LC', 'LA'] : [p]) }],
+]));
+
 test('LUAW at an intersection: at night only where the file allows it, never where it is not visible (3-9-4)', (t) => checkTable(t, [
   ['3-9-4: intersection LUAW between sunset and sunrise only as a facility directive authorizes', 'night, not allowed',
     {}, luaw('LTAG/05', 'B'), 'LUAW_NIGHT_INTERSECTION', NIGHT],

@@ -16,7 +16,7 @@ const { finalNm } = require('../flight-runtime/track-geometry.js');
 const { angleDiff, M_PER_NM } = require('../flight-runtime/nav.js');
 const { along, nearestOnLine } = require('./runway-layout.js');
 
-const LOW_AGL_FT = 100;
+const { LOW_AGL_FT } = require('./target.js');
 const MARGIN_M = 10;
 const ARRIVAL_AGL_FT = 3000;
 const TAXIWAY_LANDING_KT = 50;
@@ -77,4 +77,4 @@ function occupancy(layout, targets, cfg) {
   return { onRunway, arriving, taxiwayLandings };
 }
 
-module.exports = { occupancy, LOW_AGL_FT };
+module.exports = { occupancy };

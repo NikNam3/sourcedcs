@@ -10,7 +10,7 @@
 //
 //   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
 //   movementAreaOwner luawRules   the directory (facility files)
-//   staffed(pos)            staffing.js
+//   staffed(pos) holderHats(pos)  staffing.js
 //   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
 //                           H284)
 //   isFix(name)             a mission nav point or a ROUTE fix of the point index; not an airport
@@ -116,6 +116,7 @@ function createLookups(deps) {
       facilityOf: D.facilityOf,
       mayCreate: D.mayCreate,
       staffed: staffing.staffed,
+      holderHats: staffing.holderHats,
       routes,
       isFix: (name) => fixAt(pointIndex(), name) !== null,
       isAirport: (name) => typeof name === 'string' && (pointIndex()?.airports.has(name.trim().toUpperCase()) ?? false),

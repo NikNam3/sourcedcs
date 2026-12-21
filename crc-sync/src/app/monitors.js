@@ -13,6 +13,7 @@ const { mciShownAtFor, classDInhibitFor } = require('../alerts/conflict-roles');
 const { createInhibits } = require('../alerts/inhibits');
 const { createRunwayKind } = require('../alerts/runway-kind');
 const { runwayInhibit, towerState } = require('../alerts/runway-wire');
+const { createArrivalRunwayKind } = require('../alerts/arrival-runway');
 const { ATC_CLASSES } = require('../efsp/position-coverage');
 const { loadAlertingConfig } = require('../alerting-config');
 
@@ -48,9 +49,14 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
     callsignFor: (track) => (track ? (trackSeams.callsign || ((t) => identity.labelFor(t.id)))(track) : null),
     config: alertingConfig.runwaySafety, clock: missionClock,
   });
+  // STARS ARV (alerts/arrival-runway.js): lined up with another runway than the one cleared to.
+  const arrivalRunway = createArrivalRunwayKind({
+    directory, flightOfTrack: (id) => flight.identity.flightOfTrack(id), missionData: () => hubLink.get().getMissionData(),
+    convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon), config: alertingConfig.arrivalRunway,
+  });
   const alerts = createAlerts({
     trackStore,
-    kinds: [runway],
+    kinds: [runway, arrivalRunway],
     config: alertingConfig.conflictAlert,
     trackedFlights: () => flight.identity.trackedFlights(),
     // Formation members and MARSA participants are never compared (alerts/inhibits.js, from the relations; H207).

@@ -68,6 +68,7 @@ export function fixtureLookups(over = {}) {
     roleOf: (id) => (isPos(id) ? roles[id] : null),
     positionsWithRole: (role) => Object.keys(roles).filter(p => roles[p] === role),
     staffed: (id) => isPos(id),
+    holderHats: (id) => (isPos(id) ? [id] : []),           // each Position its own controller (staffing.js holderHats)
     routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from).map(r => structuredClone(r)),
     isFix: (name) => INCIRLIK_FIXES.includes(name) || fixes.includes(name),
     isAirport: (name) => ['LTAG', 'LTAF', 'LCRA'].includes(name),

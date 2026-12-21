@@ -126,6 +126,11 @@ test('staffed: someone holds or covers the Position (today\'s isPresent); hatsOf
   assert.deepEqual(staffing.hatsOf('u2'), ['LC', 'AP', 'PAR'], 'in the order of the file, the way a flight goes');
   assert.deepEqual(staffing.hatsOf('nobody'), []);
   assert.deepEqual(staffing.hatsOf(null), []);
+  // S4 Task 14 (7210.3 10-3-8): what the controller working a Position also works, covered Positions included.
+  assert.deepEqual(staffing.holderHats('LC'), ['LC', 'AP', 'PAR']);
+  assert.deepEqual(staffing.holderHats('CD'), ['CD', 'GC'], 'covered by GC: GC\'s controller');
+  assert.deepEqual(staffing.holderHats('OPS'), [], 'nobody works it');
+  assert.equal(L.holderHats('LC').length, 3, 'the lookup is the staffing one');
 });
 
 test('hatsOf across Facilities: in their display order', () => {

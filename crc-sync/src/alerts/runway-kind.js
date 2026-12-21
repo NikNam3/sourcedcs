@@ -11,15 +11,13 @@
 // the hub's "sees every track" filter does not apply (tracks: []).
 
 const { ROLES } = require('../efsp/authority/roles.js');
-const { footprintElevationM } = require('../efsp/airborne.js');
-const { distanceM, norm } = require('../flight-runtime/nav.js');
+const { distanceM } = require('../flight-runtime/nav.js');
+const { targetOf } = require('./target.js');
 const { runwayStatusOf } = require('../flight/world-reads.js');
 const { runwayLayout } = require('./runway-layout.js');
-const { occupancy, LOW_AGL_FT } = require('./runway-occupancy.js');
+const { occupancy } = require('./runway-occupancy.js');
 const { runwaySafety } = require('./runway-safety.js');
 
-const M_PER_FT = 0.3048;
-const KT_PER_MS = 3600 / 1852;
 const NEAR_FIELD_M = 10000;
 
 /**
@@ -41,27 +39,16 @@ function createRunwayKind(deps) {
   const inhibited = new Set();
   const arrivalsOffUntil = new Map(); // positionId -> mission ms
 
-  function targetOf(track) {
-    const elev = footprintElevationM(track, missionData());
-    const aglFt = elev === null || !Number.isFinite(track.alt) ? null : (track.alt - elev) / M_PER_FT;
-    const gamma = Number.isFinite(track.course) ? convergenceAt(track.lat, track.lon) : null;
-    return {
-      trackId: String(track.id), lat: track.lat, lon: track.lon, aglFt,
-      airborne: aglFt === null ? null : aglFt > LOW_AGL_FT,
-      groundSpeedKt: Number.isFinite(track.groundSpeed) ? track.groundSpeed * KT_PER_MS : null,
-      courseTrue: Number.isFinite(gamma) ? norm(track.course + gamma) : null,
-    };
-  }
-
   return {
     find(tracks) {
       const air = tracks.filter(t => t.category === 1 || t.category === 2 || t.category === 4); // aircraft and ground vehicles
       const excluded = new Set([...inhibited, ...formationMemberTracks().keys()]);
       const byId = new Map(air.map(t => [String(t.id), t]));
       const now = clock.now();
+      const md = missionData();
       const out = [];
       for (const [fieldId, layout] of layouts) {
-        const near = air.filter(t => Number.isFinite(t.lat) && distanceM(t, layout.origin) <= NEAR_FIELD_M).map(targetOf);
+        const near = air.filter(t => Number.isFinite(t.lat) && distanceM(t, layout.origin) <= NEAR_FIELD_M).map(t => targetOf(t, { missionData: md, convergenceAt }));
         const found = runwaySafety(layout, occupancy(layout, near, config), {
           statusOf: (end) => runwayStatusOf(world(), end),
           callsignOf: (id) => callsignFor(byId.get(id)) || id,

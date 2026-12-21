@@ -41,6 +41,7 @@ const WORDS = {
   SECOND_LUAW: always('another aircraft is lined up there'),
   LUAW_NIGHT_INTERSECTION: always('not from an intersection at night'),
   LUAW_NOT_VISIBLE: always('that point cannot be seen from the tower'),
+  LUAW_LC_COMBINED: always('local control is combined with another position'),
   RUNWAY_NOT_OPEN: always('the runway is not open'),
   NOT_RELEASED: always('not released'),
   SPEED_INSIDE_5NM: always('inside 5 miles final'),
