@@ -10,8 +10,8 @@
 //     controller's account. The stereo's name is never filed: it is local symbology (the old guide §4A), the plan carries
 //     the route it stands for.
 
-const { toRealMs } = require('../../efsp/plan-post/plan-time.js');
-const { designatorFor, wakeCategoryForType } = require('../../efsp/aircraft-data.js');
+const { toRealMs } = require('./plan-time.js');
+const { designatorFor, wakeCategoryForType } = require('../../aircraft/aircraft-data.js');
 
 const two = (n) => String(n).padStart(2, '0');
 

@@ -9,7 +9,7 @@ import { fixtureCtx, fixtureLookups, INCIRLIK_ROLES } from './helpers/flight-loo
 
 const require = createRequire(import.meta.url);
 const { parseEntry, GRAMMARS } = require('../src/flight/grammar/index.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 const { headed } = require('../src/flight/grammar/words.js');
 const { foldLine } = require('../src/flight/line/fold.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');

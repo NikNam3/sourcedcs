@@ -30,7 +30,7 @@
 //               kept (no lost/regained pair, a hand binding stays one) unless it was seen since and then dropped by
 //               the store (it really left).
 
-const { buildTrackIndices } = require('../../efsp/correlation-match.js');
+const { buildTrackIndices } = require('./correlation-match.js');
 const { codeHeldBy } = require('../../flight/world-reads.js');
 const { compareIds } = require('../../flight/requests.js');
 const { refuse } = require('../../flight/refusal.js');

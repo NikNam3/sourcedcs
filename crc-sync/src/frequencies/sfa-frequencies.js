@@ -14,7 +14,7 @@ const { SFA_MIN_MHZ, SFA_MAX_MHZ } = require('../facility/schema-kept');
 const { SFA_USE } = require('./sfa');
 const frequencyConfig = require('./frequency-config');
 
-const { no: refuse } = require('./refusals');
+const { no: refuse } = require('../wire/refusals');
 const fmt = (mhz) => mhz.toFixed(3);
 
 /** Null when `mhz` may be an SFA frequency (UHF, docs/adr/0117), else the problem. */

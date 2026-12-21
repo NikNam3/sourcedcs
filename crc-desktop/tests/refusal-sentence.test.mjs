@@ -28,8 +28,8 @@ async function load() {
 
 test('every code crc-sync can refuse with has its words, and an unknown one still renders', async () => {
   const { refusal, refusalWords, banner } = await load();
-  // The server's whole list (crc-sync/src/efsp/refusals.js REFUSAL_CODES: the kept, the flight's and the airspace's).
-  const { REFUSAL_CODES } = createRequire(import.meta.url)('../../crc-sync/src/efsp/refusals.js');
+  // The server's whole list (crc-sync/src/wire/refusals.js REFUSAL_CODES: the kept, the flight's and the airspace's).
+  const { REFUSAL_CODES } = createRequire(import.meta.url)('../../crc-sync/src/wire/refusals.js');
   const missing = REFUSAL_CODES.filter(code => refusalWords({ code }) === 'refused');
   assert.deepEqual(missing, [], 'add words for these to panels/flight/refusal-words.js');
   refusal._showMutationError({ code: 'SOMETHING_NEW' }, null);

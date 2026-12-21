@@ -10,8 +10,8 @@ const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
-const { alertSuppressAck, alertInhibitAck } = require('./efsp/wire/kept-frames');
-const { refused } = require('./efsp/refusals');
+const { alertSuppressAck, alertInhibitAck } = require('./efsp/frames');
+const { refused } = require('./wire/refusals');
 const { wireRefusal } = require('./wire/answer');
 const log = require('./log').logger('ws-hub');
 
@@ -270,7 +270,7 @@ class WsHub {
 
   /**
    * THE way an EFSP frame leaves the hub (ARCH-S #3). Every producer hands over FINISHED frames (the kept wire's,
-   * efsp/wire/kept-frames.js, or the flight wire's change frames); the hub builds none. Each frame goes through
+   * efsp/frames.js, or the flight wire's change frames); the hub builds none. Each frame goes through
    * `_broadcastEfsp` (the flight wire's per-session view), and when anything was sent the post-change hook runs.
    * @param {{broadcasts?: object[]}} out
    */

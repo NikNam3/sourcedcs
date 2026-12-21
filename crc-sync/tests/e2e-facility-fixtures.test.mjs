@@ -10,7 +10,7 @@ import { withPaths } from './helpers/with-paths.mjs';
 
 const require = createRequire(import.meta.url);
 const { loadFacilities } = require('../src/facility/load.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const FIXTURES = path.join(import.meta.dirname, '../../crc-desktop/e2e/fixtures/facilities');
 const paths = withPaths('e2e-facility-fixtures-');

@@ -9,16 +9,16 @@
 // aptConfigSet's gate, any connected session, not the Facility rule (§5.4). APRT is their only editor: the frequency
 // family refuses an ATIS key (isAtisKey) and the FREQUENCIES panel shows the rows read-only. The VHF one must be in the
 // VHF band (radio/bands.js, atisBandProblem) and is refused before the SOT otherwise; the SOT checks only the channel
-// rule. The answer's refusals are the frequency change's (efsp/sot-outcome.js).
+// rule. The answer's refusals are the frequency change's (wire/sot-outcome.js).
 //
 // view() is what the apt-config message carries, `{ atis: { <ICAO>: { uhf, vhf } }, atisState }`; onChange is called
 // when an answer changes it. mhzOf(icao) is what the ATIS loop transmits on (atis-transmit.js).
 
 const { BANDS, bandOf } = require('./radio/bands');
-const { splitKey } = require('./efsp/frequency-config');
-const { sendOwnChange } = require('./efsp/frequency-send');
-const { outcomeOf } = require('./efsp/sot-outcome');
-const { refused } = require('./efsp/refusals');
+const { splitKey } = require('./frequencies/frequency-config');
+const { sendOwnChange } = require('./frequencies/frequency-send');
+const { outcomeOf } = require('./wire/sot-outcome');
+const { refused } = require('./wire/refusals');
 
 const SERVICE = Object.freeze({ UHF: 'ATIS', VHF: 'ATIS-VHF' });
 const BAND_OF_SERVICE = Object.freeze({ ATIS: 'uhf', 'ATIS-VHF': 'vhf' });

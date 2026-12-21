@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
  * to what a typed time resolves to fails here. */
 const here = path.dirname(fileURLToPath(import.meta.url));
 const g = JSON.parse(fs.readFileSync(path.join(here, 'fixtures/zulu-time-golden.json'), 'utf8'));
-const { parseZuluHhmm, resolveZuluHhmm, resolveZuluHhmmAfter, formatZuluHhmm } = await import('../src/efsp/zulu-time.js');
+const { parseZuluHhmm, resolveZuluHhmm, resolveZuluHhmmAfter, formatZuluHhmm } = await import('../src/flight-runtime/plans/zulu-time.js');
 
 // The fixture is JSON, which has no undefined / NaN / Infinity.
 const un = (v) => (v && typeof v === 'object' && 'undef' in v ? undefined : v && typeof v === 'object' && 'num' in v ? Number(v.num) : v);
@@ -28,7 +28,7 @@ test('formatZuluHhmm answers as captured', () => {
 });
 
 test('resolveTypedTime: numbers pass, empty clears, text is dated, junk is refused', async () => {
-  const { resolveTypedTime } = await import('../src/efsp/zulu-time.js');
+  const { resolveTypedTime } = await import('../src/flight-runtime/plans/zulu-time.js');
   const now = Date.UTC(2016, 5, 21, 23, 50);
   assert.deepEqual(resolveTypedTime(123456, now), { ok: true, value: 123456 });
   assert.deepEqual(resolveTypedTime('  ', now), { ok: true, value: null });

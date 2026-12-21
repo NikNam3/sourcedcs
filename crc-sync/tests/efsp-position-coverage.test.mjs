@@ -23,8 +23,8 @@ const { loadFacilities } = await import('../src/facility/load.js');
 const { checkKept } = await import('../src/facility/schema-kept.js');
 // The facility directory over the shipped files.
 const { directory } = loadFacilities({ env: process.env });
-const { PositionStore } = await import('../src/efsp/position-store.js');
-const { PositionCoverage, selectorMatches, resolveSelectors } = await import('../src/efsp/position-coverage.js');
+const { PositionStore } = await import('../src/positions/position-store.js');
+const { PositionCoverage, selectorMatches, resolveSelectors } = await import('../src/positions/position-coverage.js');
 const { DEFAULT_OWN_COALITION: USER_COALITION } = await import('../src/surveillance/iff.js');
 
 const ENEMY_COALITION = USER_COALITION === 3 ? 2 : 3;

@@ -11,7 +11,7 @@
 // The purge is the world end PURGED (engine/end.js, Q15): the plan FILED -> PURGED and the life ENDED in one item, so
 // the outbox sends `purged`. It needs no fresh SOT answer (a stale one still purges). Pure.
 
-const { realDepartureMs } = require('../../efsp/plan-post/plan-time.js');
+const { realDepartureMs } = require('./plan-time.js');
 
 const MIN = 60000;
 const EDIT_GRACE_MS = 5 * MIN;

@@ -1,9 +1,7 @@
 'use strict';
 
-/* Shared-secret bearer gate for server-to-server routes (release CI, flight-plan
-   service, airspace service). A HAND COPY lives at crc-sync/src/service-token.js;
-   infra/tests/service-token-parity.test.js keeps the two files and the shared
-   test table (tests/fixtures/service-token-table.json) byte-identical.
+/* Shared-secret bearer gate for server-to-server routes (release CI). The only
+   copy: crc-sync's went with its last service route.
 
    Status policy: no token configured -> 503 "not configured" (an operator
    problem, never mistaken for a bad caller); missing or wrong -> 401.

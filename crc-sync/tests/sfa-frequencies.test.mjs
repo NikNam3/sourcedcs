@@ -10,9 +10,9 @@ import { frequencyAnswer, SHIPPED } from './helpers/frequency-answer.mjs';
  * 0131 §4-§5, 0138 §1), and the warning when an admin hand change moves a frequency a flight is on. */
 
 const require = createRequire(import.meta.url);
-const { sfaProblem, nextSfaKey, isSfaKey, watchHandChanges } = require('../src/efsp/sfa-frequencies.js');
+const { sfaProblem, nextSfaKey, isSfaKey, watchHandChanges } = require('../src/frequencies/sfa-frequencies.js');
 const { loadFacilities } = require('../src/facility/load.js');
-const { createServiceFrequencies } = require('../src/efsp/service-frequencies.js');
+const { createServiceFrequencies } = require('../src/frequencies/service-frequencies.js');
 const log = require('../src/log.js');
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfa-frequencies-'));

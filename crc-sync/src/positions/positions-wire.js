@@ -7,8 +7,8 @@
 // one can change who covers another's, docs/adr/0132 §5). There is no default Facility (docs/adr/0172): the message
 // names its own, and every Position it signs on must be that Facility's.
 
-const { positionsFrame, positionsAck } = require('./wire/kept-frames');
-const { no } = require('./refusals');
+const { positionsFrame, positionsAck } = require('../efsp/frames');
+const { no } = require('../wire/refusals');
 
 /**
  * Every Position entry of a Facility as the wire carries it: the store's own (Primary, Observers, frequencies), its

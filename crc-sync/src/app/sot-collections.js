@@ -22,7 +22,7 @@ const said = (known) => JSON.stringify(known ? [known.state, known.value, known.
  * @param {() => void} [d.onReference] runs after a theaters or airfields answer that says something new
  * @param {object} [d.references] a reader of src/reference-reader.js's shape to use instead of one built on start (a test's)
  * @param {() => Array<{start: (sot: object|null) => void, stop: () => void}>} [d.followers] other followers started and
- *   stopped with these, with the same client: the EFSP's frequencies (efsp/service-frequencies.js). Read at start().
+ *   stopped with these, with the same client: the EFSP's frequencies (frequencies/service-frequencies.js). Read at start().
  * @returns {{flightPlanAnswer: () => object|null, 
  *   references: {theaters: () => object|null, airfields: () => object|null, refresh: () => Promise<void>},
  *   start: (sot: object|null) => void, stop: () => void}}

@@ -34,7 +34,7 @@
 
 const { daylight: sunDaylight } = require('../flight/sun.js');
 const { crossFacilityRoutes } = require('../flight/receivers.js');
-const { isSharedCode } = require('../efsp/us-special-codes.js');
+const { isSharedCode } = require('../codes/us-special-codes.js');
 const { createStaffing } = require('./staffing.js');
 const { createApproachCover, withCover } = require('./approach-cover.js');
 const { airspaceLookups } = require('./airspace-lookups.js');

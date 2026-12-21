@@ -2,7 +2,7 @@
 
 // A persisted shape: every key a strict file may hold, as one data structure (H88 item 8, decisions.md S-RENA2).
 // A key the build does not know stops start-up, naming the file and the key path. The kept stores' file
-// (efsp/stores.js's checkPersistedShape) uses it.
+// (codes/stores.js's checkPersistedShape) uses it.
 // A leaf: it requires nothing.
 //
 //   true          any value, not looked into

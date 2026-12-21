@@ -17,7 +17,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { ROLE_NAMES } = require('../src/efsp/authority/roles.js');
+const { ROLE_NAMES } = require('../src/facility/roles.js');
 
 // All of crc-sync/src (keyed 'src/<rel>') and the client's renderer js (keyed 'public/js/<rel>'), DES-ROLES §7 (slice 7 P4).
 const SRC = path.join(import.meta.dirname, '../src');
@@ -35,7 +35,7 @@ const SCHEME_WORDS = {
   'public/js/panels/radar-panel.js': [['CARRIER'], 'a radar type\'s label in the radar list (a carrier\'s radar), not the CARRIER Facility'],
 };
 const ALLOW = {
-  'src/efsp/authority/roles.js': 'the role vocabulary: the one place a role is written as a string',
+  'src/facility/roles.js': 'the role vocabulary: the one place a role is written as a string',
 };
 // file (relative to src/efsp, or 'panels/efsp/<rel>' for the client) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {

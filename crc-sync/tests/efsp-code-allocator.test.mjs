@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { CodeAllocator, isReserved, isMonitorSet, isValidCodeFormat, RESERVED_CODES } =
-  await import('../src/efsp/code-allocator.js');
+  await import('../src/codes/code-allocator.js');
 
 test('isValidCodeFormat accepts exactly 4 octal digits, rejects everything else', () => {
   assert.equal(isValidCodeFormat('1234'), true);

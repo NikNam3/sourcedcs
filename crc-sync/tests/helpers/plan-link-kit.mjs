@@ -10,7 +10,7 @@ import { fixtureLookups, INCIRLIK_ROLES } from './flight-lookups.mjs';
 const require = createRequire(import.meta.url);
 const { createPlanLink } = require('../../src/flight-runtime/plans/plan-link.js');
 const { createPlanRouting } = require('../../src/flight-runtime/plans/routing.js');
-const { ROLES } = require('../../src/efsp/authority/roles.js');
+const { ROLES } = require('../../src/facility/roles.js');
 
 export const WALL0 = Date.UTC(2026, 11, 8, 12, 0);
 export const MIN = 60000;

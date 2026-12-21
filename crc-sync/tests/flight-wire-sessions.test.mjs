@@ -9,7 +9,7 @@ import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const IFR = { rules: 'IFR', airborne: false };
 const INCIRLIK_PLACES = ['LTAG', 'LTAG/05', 'LTAG/23', 'LTAG/05-23'];   // id order (requests.js compareIds)

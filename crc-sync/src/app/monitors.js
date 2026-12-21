@@ -17,7 +17,7 @@ const { createArrivalRunwayKind } = require('../alerts/arrival-runway');
 const { createLowAltitudeKind } = require('../alerts/low-altitude-kind');
 const { createAtpaKind } = require('../alerts/atpa-kind');
 const { indicatedAltFt } = require('../altimetry');
-const { ATC_CLASSES } = require('../efsp/position-coverage');
+const { ATC_CLASSES } = require('../positions/position-coverage');
 const { loadAlertingConfig } = require('../alerting-config');
 
 /**

@@ -20,7 +20,7 @@
 //  radarSelectorsOf(pos) (docs/adr/0043; [] for a Position with no scope) · modeCIntruderOf(facilityId) (docs/adr/0118, the
 //  terminal default where the file names none) · positionLetters() / airportSurfacePositions() (every Facility's, by id:
 //  the EFSP snapshot, docs/adr/0088, H162)
-// The station frequencies' (docs/adr/0171; the values are the SOT's, efsp/service-frequencies.js): frequencyOwnersOf(facilityId)
+// The station frequencies' (docs/adr/0171; the values are the SOT's, frequencies/service-frequencies.js): frequencyOwnersOf(facilityId)
 //  · positionServicesOf(facilityId) ({ <Position>: [key] }) · sfaOf(facilityId) (the file's singleFrequencyApproach, null: none)
 
 const { OPTIONAL_KEPT, REQUIRED_KEPT, MCI_DEFAULT, planFieldsOf: filePlanFields } = require('./schema-kept.js');

@@ -15,7 +15,7 @@ const { findConflicts } = require('./conflict');
 const { conflictRoles } = require('./conflict-roles');
 const { createAudience } = require('./audience');
 const { createSuppression } = require('./suppression');
-const { refused } = require('../efsp/refusals');
+const { refused } = require('../wire/refusals');
 
 /** CA and MCI (conflict.js, conflict-roles.js) as one kind. */
 function conflictKind(deps) {

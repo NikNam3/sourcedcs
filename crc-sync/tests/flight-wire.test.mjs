@@ -9,7 +9,7 @@ import { wireKit } from './helpers/flight-wire-kit.mjs';
 import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const IFR = { rules: 'IFR', airborne: false };
 

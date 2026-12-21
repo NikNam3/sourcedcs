@@ -5,7 +5,7 @@
 // null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
 //
 // An entry as kept here is `{ facilityId, displayOrder, positions: [{ positionId, role, sections, mayCreate, mayFile, startsAirborne }] }`
-// (the last four are the strip panel's: crc-sync efsp/facility-topology.js).
+// (the last four are the strip panel's: crc-sync facility/wire-topology.js).
 
 let _entries = [];
 let _home = new Map(); // positionId -> its position entry, with its facilityId

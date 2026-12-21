@@ -1,10 +1,10 @@
 // V26-PLAN-1 Task 2: beacon codes are drawn at random from the US-assignable discrete codes, never a US special code
-// (src/efsp/us-special-codes.js), and a code released less than an hour ago waits while another is free.
+// (src/codes/us-special-codes.js), and a code released less than an hour ago waits while another is free.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { CodeAllocator, isAutoAssignable, isSynthetic, isValidCodeFormat } = await import('../src/efsp/code-allocator.js');
-const { REGISTRY, SHAPE } = await import('../src/efsp/stores.js');
+const { CodeAllocator, isAutoAssignable, isSynthetic, isValidCodeFormat } = await import('../src/codes/code-allocator.js');
+const { REGISTRY, SHAPE } = await import('../src/codes/stores.js');
 const { checkShape } = await import('../src/persisted-shape.js');
 const CODES = REGISTRY.find((e) => e.key === 'codes'); // state/efsp-stores.json's codes part (STATE-MODEL-PLAN-S2 Task 14)
 

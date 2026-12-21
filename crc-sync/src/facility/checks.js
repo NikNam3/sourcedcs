@@ -11,7 +11,7 @@
 //  - Q21: every towered field a file receives plans for has one posting target, the one CD working it, so posting
 //    never chooses at run time (H303)
 
-const { ROLES } = require('../efsp/authority/roles.js');
+const { ROLES } = require('./roles.js');
 const { CATCH_ALL, planFieldsOf } = require('./schema-kept.js');
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

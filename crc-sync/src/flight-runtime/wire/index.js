@@ -12,7 +12,7 @@
 //                              ack; a shape or hat refusal is not remembered.
 //                              A refusal is scoped to what the session sees (refusal-scope.js; end review R3b M2). Every
 //                              message runs under one guard (R3b M3, the old Board's S-ARCH-7): a throw is logged and
-//                              answered INTERNAL_ERROR (a kept code, efsp/refusals.js), never remembered, and the
+//                              answered INTERNAL_ERROR (a kept code, wire/refusals.js), never remembered, and the
 //                              frames the store raised before it are delivered after the ack all the same; the process
 //                              stays up
 //   snapshotFor(session)       the session's flight-snapshot; it becomes the session's base for the next delta

@@ -2,7 +2,7 @@
 
 // The one shape of an answer on every request/answer wire (the flight, airspace, frequency, FILE, sign-on, alert and
 // radio link wires). A refusal is made inside crc-sync as `{ refusal: CODE, ...extra }` (flight/refusal.js refuse,
-// airspace/refusal.js no, efsp/refusals.js no) and goes on the wire as `refusal: { code, ...extra }`; the client words
+// airspace/refusal.js no, wire/refusals.js no) and goes on the wire as `refusal: { code, ...extra }`; the client words
 // every code with one table (crc-desktop panels/flight/refusal-words.js). An answer is
 //   { version: 1, type, clientMutationId, ...head, ok: true, ...extra }  or  { ..., ok: false, refusal: { code, ... } }
 

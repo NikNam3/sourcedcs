@@ -10,7 +10,7 @@ class Transponders extends RawTransponders {
   constructor(deps = {}) { super({ ...deps, config: { ...SHIPPED, ...(deps.config || {}) } }); }
 }
 const { DEFAULT_OWN_COALITION: USER_COALITION } = await import('../src/surveillance/iff.js');
-const { isSynthetic, CodeAllocator } = await import('../src/efsp/code-allocator.js');
+const { isSynthetic, CodeAllocator } = await import('../src/codes/code-allocator.js');
 
 const HOSTILE = USER_COALITION === 3 ? 2 : 3;
 

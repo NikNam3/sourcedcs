@@ -31,7 +31,7 @@ const { loadFacilities } = require('../src/facility/load');
 const { initialPlaces } = require('../src/flight-runtime/store/places');
 const { emptyWorld } = require('../src/flight/engine/world');
 const worldFile = require('../src/flight-runtime/store/persist');
-const storesFile = require('../src/efsp/stores');
+const storesFile = require('../src/codes/stores');
 const { states: RUNWAY_STATES } = require('../src/flight/facts/place/runway-status');
 
 const OLD = 'efsp-board.json';

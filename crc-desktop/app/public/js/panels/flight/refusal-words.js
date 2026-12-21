@@ -2,7 +2,7 @@
 
 // Any refusal crc-sync answers, as one short line: the flight wire's, the airspace's, and the kept wires' (frequencies,
 // OPS's filing, sign-on, alerts, radio links). The codes are crc-sync's src/flight/refusal.js, src/airspace/refusal.js and
-// src/efsp/refusals.js; tests/refusal-sentence.test.mjs fails when the server gains one this table lacks. It says what
+// src/wire/refusals.js; tests/refusal-sentence.test.mjs fails when the server gains one this table lacks. It says what
 // stood in the way, never what to do next. `by` is who may, `detail` the server's word or sentence.
 
 const MAX = 60;

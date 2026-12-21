@@ -1,4 +1,4 @@
-// A refusal code the server can send must be listed in src/efsp/refusals.js, the flight's or the airspace's list (and so
+// A refusal code the server can send must be listed in src/wire/refusals.js, the flight's or the airspace's list (and so
 // worded by the client).
 // The scan reads source: a code in an `ok: false` object, or passed to a refuse/fail helper.
 import test from 'node:test';
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { CODES: KEPT_CODES, REFUSAL_CODES } = require('../src/efsp/refusals.js');
+const { CODES: KEPT_CODES, REFUSAL_CODES } = require('../src/wire/refusals.js');
 const { REFUSALS } = require('../src/flight/refusal.js');
 const { CODES } = require('../src/airspace/refusal.js');
 
@@ -46,7 +46,7 @@ test('every refusal code in source is in REFUSAL_CODES', () => {
   const found = scan();
   assert.ok(found.size >= 10, 'the scan finds the codes at all');
   const missing = [...found].filter(([c]) => !REFUSAL_CODES.includes(c)).map(([c, at]) => `${c} (${at})`);
-  assert.deepEqual(missing, [], 'add these to src/efsp/refusals.js (or the flight or airspace list) and to crc-desktop panels/flight/refusal-words.js');
+  assert.deepEqual(missing, [], 'add these to src/wire/refusals.js (or the flight or airspace list) and to crc-desktop panels/flight/refusal-words.js');
 });
 
 test('REFUSAL_CODES is the kept families\' codes plus every flight and airspace refusal', () => {

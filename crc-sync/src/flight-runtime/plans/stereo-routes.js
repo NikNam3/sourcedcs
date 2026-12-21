@@ -10,7 +10,7 @@
 //                         description, which is shown and filed nowhere, H138 U4)
 //   byName(name)          the record with its `active` flag, or null: "unknown" and "inactive" are two refusals
 
-const { followCollection } = require('../sim/collection-follower');
+const { followCollection } = require('../../sim/collection-follower');
 
 const DOMAIN = 'routes';
 const ITEM = 'stereo';

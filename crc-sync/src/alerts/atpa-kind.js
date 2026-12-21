@@ -8,10 +8,10 @@
 // (STARS's ATPA has none).
 
 const { finalNm } = require('../flight-runtime/track-geometry.js');
-const { designatorFor } = require('../efsp/aircraft-data.js');
-const { cwtOf } = require('../efsp/aircraft-cwt.js');
+const { designatorFor } = require('../aircraft/aircraft-data.js');
+const { cwtOf } = require('../aircraft/aircraft-cwt.js');
 const { targetOf } = require('./target.js');
-const { footprintElevationM } = require('../efsp/airborne.js');
+const { footprintElevationM } = require('../surveillance/airborne.js');
 
 const M_PER_FT = 0.3048;
 const FT_PER_NM = 6076.12;

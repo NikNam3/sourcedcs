@@ -16,7 +16,7 @@
 const { buildRadars, loadSensorSpecs } = require('../radars');
 const { TerrainStore } = require('../terrain');
 const { CoverageEngine } = require('../coverage');
-const { PositionCoverage } = require('../efsp/position-coverage');
+const { PositionCoverage } = require('../positions/position-coverage');
 const { DatalinkFeed } = require('../surveillance/datalink');
 const { createSurveillance } = require('../surveillance');
 

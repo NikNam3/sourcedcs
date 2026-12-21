@@ -18,8 +18,8 @@
 const { sfaProblem, nextSfaKey, isSfaKey } = require('./sfa-frequencies');
 const { splitKey } = require('./frequency-config');
 const { sendOwnChange } = require('./frequency-send');
-const { outcomeOf } = require('./sot-outcome');
-const { refused } = require('./refusals');
+const { outcomeOf } = require('../wire/sot-outcome');
+const { refused } = require('../wire/refusals');
 const { isAtisKey } = require('../atis-frequencies');
 const { answerFrame } = require('../wire/answer');
 const { createAnsweredOnce } = require('../wire/replay');

@@ -29,7 +29,7 @@ const { purgeDue } = require('./purge.js');
 const { linkedAction } = require('./linked.js');
 const { GONE, versionOf, sameVersion, noteOf, noteOnAnswer, noteOnEntry } = require('./notes.js');
 const { flightPlanId } = require('./plan-ref.js');
-const { realDepartureMs, toMissionMs } = require('../../efsp/plan-post/plan-time.js');
+const { realDepartureMs, toMissionMs } = require('./plan-time.js');
 
 const DEPS = ['store', 'routing', 'codes', 'clock', 'wallClock', 'log'];
 const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);

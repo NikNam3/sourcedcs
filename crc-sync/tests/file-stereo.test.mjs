@@ -53,7 +53,7 @@ test('the count and a typed wake category are kept; with none typed, the type\'s
 // posts at its time: the body is never tried against a fake alone.
 test('the SOT takes the plan of each shipped route unchanged, and its time reads back as filed', async () => {
   const { validateFlightPlanChange } = await import('../../sot/src/domains/flight-plans/validate.ts');
-  const { realDepartureMs } = await import('../src/efsp/plan-post/plan-time.js');
+  const { realDepartureMs } = await import('../src/flight-runtime/plans/plan-time.js');
   const fs = await import('node:fs');
   const routes = JSON.parse(fs.readFileSync(new URL('../../sot/tests/fixtures/routes/stereo-routes.json', import.meta.url), 'utf8'));
   assert.equal(routes.length, 4);

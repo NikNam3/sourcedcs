@@ -1,10 +1,10 @@
 'use strict';
 
-// The frames of the kept EFSP wires (STATE-MODEL-PLAN-S2 Task 14, P3): the station frequencies, the stereo routes, the
+// The `efsp-*` frames (STATE-MODEL-PLAN-S2 Task 14, P3): the station frequencies, the stereo routes, the
 // Positions (sign-on), and the answers other wires build with the same envelope (the alert suppress and inhibit, the radio
 // relay's). Every answer is src/wire/answer.js's shape: `ok`, and on a refusal `refusal: { code, detail }`.
 
-const { VERSION, answerFrame, wireRefusal } = require('../../wire/answer');
+const { VERSION, answerFrame, wireRefusal } = require('../wire/answer');
 
 /** One Facility's station frequency rows (docs/adr/0171); `facilityId` null is OTHER (no Facility owns them). */
 function frequencyDelta(serviceFrequencies, facilityId) {

@@ -26,7 +26,7 @@ test('the wire surface matches the recorded fixture', () => {
 });
 
 test('the frequency change\'s op kinds are on the wire surface', () => {
-  const { MESSAGE } = require('../src/efsp/frequency-wire.js');
+  const { MESSAGE } = require('../src/frequencies/frequency-wire.js');
   assert.ok((fixture.surface.storeOpKinds[MESSAGE] || []).length, `${MESSAGE} has no op kinds on the surface: add its list to storeOpKinds in tools/wire-surface.js`);
 });
 

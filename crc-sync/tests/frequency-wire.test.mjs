@@ -6,7 +6,7 @@ import path from 'path';
 import crypto from 'crypto';
 
 /* The frequency ops are SOT changes (docs/wip/DES-SSOT-P05-FREQ.md §5.3, docs/adr/0171), on their own request/answer wire
- * (src/efsp/frequency-wire.js): crc-sync checks the gate, an ATIS key, the key's owner, the SFA rules (§5.2a) and a
+ * (src/frequencies/frequency-wire.js): crc-sync checks the gate, an ATIS key, the key's owner, the SFA rules (§5.2a) and a
  * Position's own service on a remove, sends the change with the controller as the actor, and acks with the SOT's answer.
  * The ack carries no row: the delta follows the re-read. */
 

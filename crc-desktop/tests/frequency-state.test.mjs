@@ -63,7 +63,7 @@ test('the ops are the ones crc-sync takes: by key, no reset', () => {
   assert.deepEqual(fs.addFrequencyOp({ owner: 'LTAG', service: 'CLR' }, 251.65), { kind: 'AddFrequency', key: 'LTAG/CLR', mhz: 251.65 });
   assert.deepEqual(fs.addFrequencyOp(null, 237.1), { kind: 'AddFrequency', sfa: true, mhz: 237.1 });
   assert.equal(fs.resetFrequencyOp, undefined);
-  const { OP_KINDS } = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/frequency-wire.js'));
+  const { OP_KINDS } = require(path.join(import.meta.dirname, '../../crc-sync/src/frequencies/frequency-wire.js'));
   for (const op of [fs.setFrequencyOp(row('LTAG/GND'), 1), fs.removeFrequencyOp(row('LTAG/GND')), fs.addFrequencyOp(null, 1)]) assert.ok(OP_KINDS.includes(op.kind));
 });
 

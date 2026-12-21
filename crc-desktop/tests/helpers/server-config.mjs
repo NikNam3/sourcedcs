@@ -8,7 +8,7 @@ import { SHIPPED, frequencyAnswer } from '../../../crc-sync/tests/helpers/freque
 import { shippedFacility } from './topology-fixture.mjs';
 
 const require = createRequire(import.meta.url);
-const { createServiceFrequencies } = require('../../../crc-sync/src/efsp/service-frequencies.js');
+const { createServiceFrequencies } = require('../../../crc-sync/src/frequencies/service-frequencies.js');
 
 const { directory } = shippedFacility();
 export const classOf = directory.positionClassOf;

@@ -9,8 +9,8 @@
 //                     (low-altitude-kind.js inhibitTrack)
 // Answers the ack's result; the hub sends every session its alerts again on success.
 
-const { ROLES } = require('../efsp/authority/roles.js');
-const { refused } = require('../efsp/refusals');
+const { ROLES } = require('../facility/roles.js');
+const { refused } = require('../wire/refusals');
 
 const WHAT = ['TARGET', 'ARRIVALS', 'LA'];
 

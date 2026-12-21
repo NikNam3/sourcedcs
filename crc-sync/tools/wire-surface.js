@@ -17,6 +17,8 @@ const path = require('path');
 
 const SRC = path.join(__dirname, '..', 'src');
 const EFSP = path.join(SRC, 'efsp');
+const FREQUENCIES = path.join(SRC, 'frequencies');
+const PLANS = path.join(SRC, 'flight-runtime', 'plans');
 const FLIGHT_WIRE = path.join(SRC, 'flight-runtime', 'wire');
 const AIRSPACE = path.join(SRC, 'airspace');
 
@@ -36,8 +38,8 @@ function fnBody(text, head, end = '\n  }\n') {
 
 function messageTypes() {
   const hub = read(path.join(SRC, 'ws-hub.js'));
-  const keptWire = read(path.join(EFSP, 'kept-wire.js'));
-  const answerWires = [require(path.join(EFSP, 'frequency-wire.js')), require(path.join(EFSP, 'plan-file-wire.js'))];
+  const keptWire = read(path.join(EFSP, 'wire.js'));
+  const answerWires = [require(path.join(FREQUENCIES, 'frequency-wire.js')), require(path.join(PLANS, 'plan-file-wire.js'))];
   const flightMessages = require(path.join(FLIGHT_WIRE, 'messages.js'));
   const flightFrames = require(path.join(FLIGHT_WIRE, 'frames.js'));
   const airspaceMessages = require(path.join(AIRSPACE, 'messages.js'));
@@ -53,20 +55,20 @@ function messageTypes() {
   ]);
 
   const outbound = new Set(grab(hub, /version:\s*VERSION,\s*type:\s*'([A-Za-z-]+)'/g));
-  const efspFiles = [...fs.readdirSync(EFSP).filter(f => f.endsWith('.js')).map(f => path.join(EFSP, f)),
-    ...walk(path.join(EFSP, 'wire'))];
-  for (const f of [...efspFiles, path.join(SRC, 'ws-hub.js')]) {
+  // Every server file: a frame type is found wherever it is built.
+  const serverFiles = walk(SRC);
+  for (const f of serverFiles) {
     for (const t of grab(read(f), /type: '(efsp-[a-z-]+)'/g)) outbound.add(t);
     // An answer built by src/wire/answer.js names its type as answerFrame's first argument.
     for (const t of grab(read(f), /answerFrame\('((?:efsp|radio)-[a-z-]+)'/g)) outbound.add(t);
   }
   for (const w of answerWires) { outbound.delete(w.MESSAGE); outbound.add(w.ACK); }
   for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES]) outbound.add(t);
-  // The radio relay family (docs/adr/0160): its own file under src/radio/, its frames in wire/kept-frames.js.
+  // The radio relay family (docs/adr/0160): its own file under src/radio/, its frames in efsp/frames.js.
   const relayWire = read(path.join(SRC, 'radio', 'relay-wire.js'));
   const relayIn = grab(relayWire, /const [A-Z_]+ = '(radio-[a-z-]+)'/g);
   if (!relayIn.length) throw new Error('wire-surface: no radio- message type in src/radio/relay-wire.js; update tools/wire-surface.js');
-  for (const f of efspFiles) for (const t of grab(read(f), /type: '(radio-[a-z-]+)'/g)) outbound.add(t);
+  for (const f of serverFiles) for (const t of grab(read(f), /type: '(radio-[a-z-]+)'/g)) outbound.add(t);
   return { clientToServer: uniq([...clientToServer, ...relayIn]), serverToClient: uniq([...outbound]) };
 }
 
@@ -133,7 +135,7 @@ function frameKeys() {
   const WsHub = require(path.join(SRC, 'ws-hub.js'));
   const TrackStore = require(path.join(SRC, 'tracks.js'));
   const Collab = require(path.join(SRC, 'collab-store.js'));
-  const frames = require(path.join(EFSP, 'wire', 'kept-frames.js'));
+  const frames = require(path.join(EFSP, 'frames.js'));
   const flight = flightWireOnEmptyWorld();
   const hub = new WsHub({
     trackStore: new TrackStore(), collabStore: new Collab(), flightWire: flight.wire,
@@ -153,7 +155,7 @@ function frameKeys() {
     'efsp-alerts': keys(hub._efspAlertsMsg(null)),
     // The heartbeat: the flight world's sequence.
     'efsp-heartbeat': keys(hub._heartbeat()),
-    // Every store delta, from the builder the server sends it with (kept-frames.js).
+    // Every store delta, from the builder the server sends it with (efsp/frames.js).
     'efsp-frequency-delta': keys(frames.frequencyDelta({ state: () => 'OK', rowsFor: () => [] }, 'F')),
     'efsp-positions': keys(frames.positionsFrame('F', [])),
     ...airspaceFrameKeys(),
@@ -165,13 +167,13 @@ function frameKeys() {
 function storeOpKinds() {
   return {
     'airspace-change': uniq(require(path.join(AIRSPACE, 'messages.js')).CHANGE_KINDS),
-    'efsp-frequency-mutation': uniq(require(path.join(EFSP, 'frequency-wire.js')).OP_KINDS), // docs/adr/0131, 0171
+    'efsp-frequency-mutation': uniq(require(path.join(FREQUENCIES, 'frequency-wire.js')).OP_KINDS), // docs/adr/0131, 0171
   };
 }
 
 function computeSurface() {
   const { clientToServer, serverToClient } = messageTypes();
-  const { SFA_USE } = require(path.join(EFSP, 'sfa.js'));
+  const { SFA_USE } = require(path.join(FREQUENCIES, 'sfa.js'));
   return {
     clientToServer, serverToClient,
     storeOpKinds: storeOpKinds(),

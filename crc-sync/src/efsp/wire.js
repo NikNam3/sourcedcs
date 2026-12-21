@@ -1,16 +1,16 @@
 'use strict';
 
-// The kept EFSP wire (STATE-MODEL-PLAN-S2 Task 14, P3): sign-on (positions-wire.js), the snapshot a session gets at
-// connect, and the frequency frames. The frequency change and OPS's filing are request/answer wires of their own
-// (frequency-wire.js, plan-file-wire.js). Every flight message is the flight wire's (src/flight-runtime/wire/); nothing
+// The `efsp-*` wire (STATE-MODEL-PLAN-S2 Task 14, P3): sign-on (positions/positions-wire.js), the snapshot a session
+// gets at connect, and the frequency frames. The frequency change and OPS's filing are request/answer wires of their own
+// (frequencies/frequency-wire.js, flight-runtime/plans/plan-file-wire.js). Every flight message is the flight wire's (src/flight-runtime/wire/); nothing
 // here knows a flight.
 //
 // handleMessage returns `{ ack, broadcasts }` for `efsp-set-positions`, or null for any other message: `ack` to the
 // sender, `broadcasts` to every session.
 
-const { VERSION, frequencyDelta } = require('./wire/kept-frames');
-const { allPositions, setPositions, positionsFrames } = require('./positions-wire');
-const { wireTopology } = require('./facility-topology');
+const { VERSION, frequencyDelta } = require('./frames');
+const { allPositions, setPositions, positionsFrames } = require('../positions/positions-wire');
+const { wireTopology } = require('../facility/wire-topology');
 
 function snapshotMessage(ctx, session = null) {
   const { directory } = ctx;
@@ -18,7 +18,7 @@ function snapshotMessage(ctx, session = null) {
   return {
     version: VERSION, type: 'efsp-snapshot',
     facilities: facilityIds,
-    // The client's Facility directory (facility-topology.js): Positions, roles, display order, consolidation.
+    // The client's Facility directory (facility/wire-topology.js): Positions, roles, display order, consolidation.
     facilityTopology: wireTopology(directory),
     positionLetters: directory.positionLetters(),
     airportSurfacePositions: directory.airportSurfacePositions(),

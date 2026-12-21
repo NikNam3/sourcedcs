@@ -1,26 +1,27 @@
 'use strict';
 
-// The kept EFSP stores (STATE-MODEL-PLAN-S2 Task 14, P3): what the state model still reads of the old EFSP subsystem.
-//   codeAllocator      the beacon codes (Q35); the flight store reconciles it from the world, this file persists it
-//   positionStoreFor   one PositionStore per Facility (position-stores.js): sign-on, Primary, Observer
-//   serviceFrequencies the SOT's frequencies.all, followed (docs/adr/0171)
-//   stereoRoutes       the SOT's routes.stereo, followed (DES-STEREO §5)
-// The codes persist in state/efsp-stores.json (stores.js). Their wire: sign-on and the snapshot (kept-wire.js; the
-// snapshot's facilityTopology, facility-topology.js), and two request/answer wires (`answerWires`), the station frequencies'
-// change (frequency-wire.js) and OPS's stereo filing (plan-file-wire.js). Every flight is the flight
+// The composition of what the state model still keeps beside the flights (STATE-MODEL-PLAN-S2 Task 14, P3), and its
+// `efsp-*` wire:
+//   codeAllocator      the beacon codes (Q35, src/codes/); the flight store reconciles it from the world, this file persists it
+//   positionStoreFor   one PositionStore per Facility (src/positions/position-stores.js): sign-on, Primary, Observer
+//   serviceFrequencies the SOT's frequencies.all, followed (src/frequencies/, docs/adr/0171)
+//   stereoRoutes       the SOT's routes.stereo, followed (src/flight-runtime/plans/stereo-routes.js, DES-STEREO §5)
+// The codes persist in state/efsp-stores.json (codes/stores.js). Their wire: sign-on and the snapshot (wire.js; the
+// snapshot's facilityTopology, facility/wire-topology.js), and two request/answer wires (`answerWires`), the station
+// frequencies' change (frequencies/frequency-wire.js) and OPS's stereo filing (flight-runtime/plans/plan-file-wire.js). Every flight is the flight
 // runtime's (src/flight-runtime/index.js): the Board, its monitors and its stores are gone (docs/wip/state-model-s2/cut-list.md).
 
-const { CodeAllocator } = require('./code-allocator');
-const { createPositionStores } = require('./position-stores');
-const { createServiceFrequencies } = require('./service-frequencies');
-const { createStereoRoutes } = require('./stereo-routes');
+const { CodeAllocator } = require('../codes/code-allocator');
+const { createPositionStores } = require('../positions/position-stores');
+const { createServiceFrequencies } = require('../frequencies/service-frequencies');
+const { createStereoRoutes } = require('../flight-runtime/plans/stereo-routes');
 const { createStaffing } = require('../flight-runtime/staffing');
-const { stereoDelta } = require('./wire/kept-frames');
-const { createFrequencyWire } = require('./frequency-wire');
-const { createPlanFileWire } = require('./plan-file-wire');
-const { REGISTRY, readStoresFile, restoreStores, bodyOf, writeStoresFile } = require('./stores');
-const wire = require('./kept-wire');
-const { signOff } = require('./positions-wire');
+const { stereoDelta } = require('./frames');
+const { createFrequencyWire } = require('../frequencies/frequency-wire');
+const { createPlanFileWire } = require('../flight-runtime/plans/plan-file-wire');
+const { REGISTRY, readStoresFile, restoreStores, bodyOf, writeStoresFile } = require('../codes/stores');
+const wire = require('./wire');
+const { signOff } = require('../positions/positions-wire');
 const { statePaths } = require('../state-paths');
 const { WALL_CLOCK } = require('../mission-clock');
 const log = require('../log').logger('efsp');

@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createFlightStore } = require('../src/flight-runtime/store/flight-store.js');
 const { loadFacilities } = require('../src/facility/load.js');
-const { CodeAllocator } = require('../src/efsp/code-allocator.js');
+const { CodeAllocator } = require('../src/codes/code-allocator.js');
 const { readWorldFile } = require('../src/flight-runtime/store/persist.js');
 
 const TOOL = path.join(import.meta.dirname, '../tools/split-board.js');

@@ -50,7 +50,7 @@
 // that never guesses (ADR 0172 §6). An end the lookups do not know passes here; the transition refuses it.
 
 const { refuse } = require('../refusal.js');
-const { ROLES } = require('../../efsp/authority/roles.js');
+const { ROLES } = require('../../facility/roles.js');
 const { releaseSwitchOf, runwayStatusOf } = require('../world-reads.js');
 
 const KINDS = ['luaw', 'land', 'takeoff'];

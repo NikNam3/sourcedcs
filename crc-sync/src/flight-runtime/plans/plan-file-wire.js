@@ -12,13 +12,13 @@
 // (UNKNOWN_STEREO) or do not offer (STEREO_INACTIVE). The SOT's own (an open plan holds the callsign) come back with its
 // words (sot-outcome.js). The offered routes ride the snapshot (`stereoRoutes`); a change of them is efsp-stereo-delta.
 
-const { parseAircraftData } = require('./aircraft-data');
-const { outcomeOf } = require('./sot-outcome');
-const { refused } = require('./refusals');
-const { hhmmToMs } = require('../flight/grammar/time.js');
-const { stereoPlan } = require('../flight-runtime/plans/file-stereo.js');
-const { answerFrame } = require('../wire/answer');
-const { createAnsweredOnce } = require('../wire/replay');
+const { parseAircraftData } = require('../../aircraft/aircraft-data');
+const { outcomeOf } = require('../../wire/sot-outcome');
+const { refused } = require('../../wire/refusals');
+const { hhmmToMs } = require('../../flight/grammar/time.js');
+const { stereoPlan } = require('./file-stereo.js');
+const { answerFrame } = require('../../wire/answer');
+const { createAnsweredOnce } = require('../../wire/replay');
 
 const MESSAGE = 'efsp-plan-file';
 const ACK = 'efsp-plan-file-ack';

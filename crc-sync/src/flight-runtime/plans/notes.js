@@ -11,7 +11,7 @@
 //             plan comes back to `acked` or a controller item acknowledges it
 // Pure.
 
-const { realDepartureMs } = require('../../efsp/plan-post/plan-time.js');
+const { realDepartureMs } = require('./plan-time.js');
 
 const KEYS = Object.freeze(['realDepUtc', 'aircraftId', 'amendedAt', 'gone']);
 const GONE = Object.freeze({ realDepUtc: null, aircraftId: null, amendedAt: null, gone: true });

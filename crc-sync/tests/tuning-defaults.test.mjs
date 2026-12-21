@@ -19,7 +19,7 @@ function load(script, configDir) {
 const CASES = [
   ['alerting', "require('./src/alerting-config').loadAlertingConfig()", 'alerting.json'],
   ['session', "require('./src/session-config').loadSessionConfig()", 'sign-on-grace.json'],
-  ['surveillance hints', "require('./src/efsp/surveillance-hints-config').getHintsConfig()", 'efsp-surveillance-hints.json'],
+  ['surveillance hints', "require('./src/surveillance/hints-config').getHintsConfig()", 'efsp-surveillance-hints.json'],
   ['PAR', "require('./src/surveillance/par-tuning').loadParTuning()", 'par.json'],
   ['sensor specs', "require('./src/radars').loadSensorSpecs()", 'sensor-specs.json'],
   ['server resources', "require('./src/server-resources').loadServerResourcesConfig()", 'server-resources.json'],

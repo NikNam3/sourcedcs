@@ -10,7 +10,7 @@ import { INCIRLIK_ROLES } from './helpers/flight-lookups.mjs';
 
 const require = createRequire(import.meta.url);
 const { undoneSince } = require('../src/flight-runtime/store/undo-pick.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 const { numberOf } = require('../src/flight-runtime/store/ids.js');
 
 const PLACES = ['LTAG', 'LTAG/05', 'LTAG/05-23', 'LTAG/23'];

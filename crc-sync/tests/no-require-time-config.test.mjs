@@ -11,8 +11,8 @@ import { spawnSync } from 'node:child_process';
 const MODULES = [
   'state-paths', 'apt-config', 'alerting-config', 'airspace/index',
   'radars', 'terrain', 'surveillance/iff', 'efsp/index', 'theaters', 'tuning-file',
-  'efsp/surveillance-hints-config', 'theater-context', 'surveillance/index', 'ws-hub', 'facility/files', 'facility/load', 'flight-runtime/store/flight-store',
-  'flight-runtime/index', 'flight-runtime/old-state-guard', 'efsp/stores', 'efsp/position-stores', 'app/monitors',
+  'surveillance/hints-config', 'theater-context', 'surveillance/index', 'ws-hub', 'facility/files', 'facility/load', 'flight-runtime/store/flight-store',
+  'flight-runtime/index', 'flight-runtime/old-state-guard', 'codes/stores', 'positions/position-stores', 'app/monitors',
   'app/tickers', 'app/archive', 'app',
 ];
 

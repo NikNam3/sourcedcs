@@ -5,7 +5,7 @@
 // clock. The Board shows mission time (docs/adr/0079): missionMs = realMs + (missionNow - wallNow), recomputed when that
 // offset moves by RESHIFT_MS or more (a pause, a mission time jump). Pure: callers pass both clocks' now.
 
-const { parseZuluHhmm } = require('../zulu-time');
+const { parseZuluHhmm } = require('./zulu-time');
 
 /** The offset change that re-shifts a posted plan's mission-time P-time. */
 const RESHIFT_MS = 60000;

@@ -10,7 +10,7 @@
 // `tracks`: ASDE-X is the tower's own surveillance, so the record names its targets with their positions instead and
 // the hub's "sees every track" filter does not apply (tracks: []).
 
-const { ROLES } = require('../efsp/authority/roles.js');
+const { ROLES } = require('../facility/roles.js');
 const { distanceM } = require('../flight-runtime/nav.js');
 const { targetOf } = require('./target.js');
 const { runwayStatusOf } = require('../flight/world-reads.js');
@@ -23,7 +23,7 @@ const NEAR_FIELD_M = 10000;
 /**
  * @param {object} deps
  * @param {object} deps.directory the facility directory (fieldIds, towered, fieldLayout, positionsWithRole, fieldsOf)
- * @param {() => object|null} deps.missionData the airports' elevations (efsp/airborne.js footprintElevationM)
+ * @param {() => object|null} deps.missionData the airports' elevations (surveillance/airborne.js footprintElevationM)
  * @param {(lat, lon) => number|null} deps.convergenceAt grid to true
  * @param {() => object} deps.world the flight store's world (the runway's status)
  * @param {(track) => string|null} deps.callsignFor

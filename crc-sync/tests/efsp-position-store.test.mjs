@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { PositionStore } = await import('../src/efsp/position-store.js');
+const { PositionStore } = await import('../src/positions/position-store.js');
 
 const POSITIONS = ['OPS', 'CD', 'GC', 'LC'];
 const CONSOLIDATION = { consolidation: { CD: ['GC', 'LC'], GC: ['LC'] } }; // who is offered whose hat, in order (docs/adr/0110); OPS and LC have nobody

@@ -74,7 +74,7 @@ export function isAtisRow(row) { return !!row && ATIS_SERVICES.includes(row.serv
 export function isFrequencyEditable(row) { return !!row && !isAtisRow(row); }
 
 /**
- * REMOVE: a row no Position works and no ATIS row; on an SFA row only a SPARE (crc-sync src/efsp/frequency-wire.js,
+ * REMOVE: a row no Position works and no ATIS row; on an SFA row only a SPARE (crc-sync src/frequencies/frequency-wire.js,
  * sfa-frequencies.js). A Position's own service is changed, never removed.
  */
 export function isFrequencyRemovable(row) {

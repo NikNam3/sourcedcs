@@ -11,7 +11,7 @@ import { frequencyAnswer, SHIPPED } from './helpers/frequency-answer.mjs';
 
 const require = createRequire(import.meta.url);
 const { loadFacilities } = require('../src/facility/load.js');
-const { createServiceFrequencies } = require('../src/efsp/service-frequencies.js');
+const { createServiceFrequencies } = require('../src/frequencies/service-frequencies.js');
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'service-frequencies-'));
 // The kept facility getters over the shipped files (STATE-MODEL-PLAN-S2 Task 14, P3).

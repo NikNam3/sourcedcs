@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeSot } from './helpers/fake-sot.mjs';
 
-const { createStereoRoutes } = await import('../src/efsp/stereo-routes.js');
+const { createStereoRoutes } = await import('../src/flight-runtime/plans/stereo-routes.js');
 
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
 const KEMER1 = { route: 'DCT KEMER DCT DAN LTAG', departure: 'LTAG', destination: 'LTAG', altitude: { unit: 'F', value: '220' }, active: true, description: 'note' };

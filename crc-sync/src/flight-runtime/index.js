@@ -26,7 +26,7 @@ const { loadAlertingConfig } = require('../alerting-config');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
 const { buildPointIndex } = require('../airspace/geometry/point-index.js');
-const { loadHintsConfig, CONFIG_NAME } = require('../efsp/surveillance-hints-config');
+const { loadHintsConfig, CONFIG_NAME } = require('../surveillance/hints-config');
 const { readPath } = require('../state-paths');
 
 /** The point index (airspace/geometry/point-index.js) of the loaded mission and the routes' fixes, rebuilt when either moves. */

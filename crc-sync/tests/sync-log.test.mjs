@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-// The sync counter every synced store follows (src/efsp/sync/sync-log.js) and the kept families' replay cache. The
+// The sync counter every synced store follows (src/flight-runtime/store/sync-log.js) and the kept families' replay cache. The
 // Board's ring, touched set and delta resync went with the Board (STATE-MODEL-PLAN-S2 Task 15).
 const require = createRequire(import.meta.url);
 const crypto = require('crypto');
-const { SyncLog } = require('../src/efsp/sync/sync-log.js');
+const { SyncLog } = require('../src/flight-runtime/store/sync-log.js');
 
 test('advance moves the seq by one and answers it; a log that asked for no epoch has none and mints none', () => {
   const orig = crypto.randomUUID;

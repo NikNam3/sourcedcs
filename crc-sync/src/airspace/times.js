@@ -3,7 +3,7 @@
 // Bookings are real time, controllers read and type mission time (ADR 0079; docs/wip/DES-AIRSPACE.md §3.1). The conversion is
 // plan-time.js's; here it is bound to both clocks' now.
 
-const { toMissionMs, toRealMs, toMissionHhmm } = require('../efsp/plan-post/plan-time.js');
+const { toMissionMs, toRealMs, toMissionHhmm } = require('../flight-runtime/plans/plan-time.js');
 const { hhmmToMs } = require('../flight/grammar/time.js');
 
 /**

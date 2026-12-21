@@ -14,7 +14,7 @@ const { airspaceLookups } = require('../src/flight-runtime/airspace-lookups.js')
 const { foldLine } = require('../src/flight/line/fold.js');
 const { GRAMMARS } = require('../src/flight/grammar/index.js');
 const { RELATIONS } = require('../src/flight/relations/index.js');
-const { ROLES } = require('../src/efsp/authority/roles.js');
+const { ROLES } = require('../src/facility/roles.js');
 const { apply } = require('../src/flight/engine/apply.js');
 
 const ROLES_HERE = { ...INCIRLIK_ROLES, CTR: ROLES.CTR };

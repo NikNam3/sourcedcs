@@ -25,9 +25,9 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { ROLES } = require('../../src/efsp/authority/roles.js');
+const { ROLES } = require('../../src/facility/roles.js');
 const { emptyWorld } = require('../../src/flight/engine/world.js');
-const { isSharedCode } = require('../../src/efsp/us-special-codes.js');
+const { isSharedCode } = require('../../src/codes/us-special-codes.js');
 
 /** Members that read the world, gone from the Lookups (R2 M6): a test that still names one is wrong. */
 const WORLD_READS = ['departureField', 'destinationField', 'releaseSwitch', 'codeHeldBy', 'world'];

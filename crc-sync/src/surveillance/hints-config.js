@@ -12,7 +12,7 @@
 const fs = require('fs');
 const { readPath } = require('../state-paths');
 const { readShipped } = require('../tuning-file');
-const log = require('../log').logger('efsp:surveillance-hints-config');
+const log = require('../log').logger('surveillance:hints-config');
 
 const CONFIG_NAME = 'efsp-surveillance-hints.json';
 

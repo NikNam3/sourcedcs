@@ -11,7 +11,7 @@ const { createSot } = require('../sot');
 const { startSimTimePoll } = require('../sim/sim-time-poll');
 const { followMission } = require('../sim/mission-follower');
 const { createMissionPicture } = require('../sim/mission-picture');
-const { reportUnresolvedSelectors } = require('../efsp/position-coverage');
+const { reportUnresolvedSelectors } = require('../positions/position-coverage');
 const log = require('../log').logger('app');
 
 const fresh = (known) => Boolean(known && known.state === 'OK' && !known.old);
