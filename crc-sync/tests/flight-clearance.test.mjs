@@ -36,6 +36,9 @@ const TOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookup
 const BY_HAND = { subjectId: 'F1', world: parked(['F1']), hat: 'CD', lookups: fixtureLookups({ filedPlan: () => null }) };
 const BY_HAND_OF_TWO = { ...BY_HAND, lookups: fixtureLookups({ filedPlan: () => null, fieldsOf: () => ['LTAG', 'LTAN'] }) };
 const UNTOWERED = { subjectId: 'F1', world: parked(['F1']), lookups: fixtureLookups({ ...FROM_LTAG, towered: () => false }) };
+// AP_PICKUP: a plan from a satellite no facility file names, cleared by approach, whose one field is LTAG (ADR 0191 §4)
+const AP_PICKUP = { subjectId: 'F1', world: parked(['F1']), hat: 'AP',
+  lookups: fixtureLookups({ filedPlan: () => ({ departure: 'LTXS', destination: 'LTAG' }) }) };
 /** A world holding F1 with a surface fact in `state`; a ctx at `now`. */
 const onSurface = (state, now, track = null) => {
   const world = emptyWorld();
@@ -79,6 +82,8 @@ test('clearance: clear (4-2-1, 4-3-2, 3-9-3 a 1) and the release at an untowered
       'RELEASE_NOT_STATED'],
     ['4-3-4; STATE-MODEL-PLAN-S3 T8 (no plan: the one field the clearing Position works)', ['NONE', NONE], 'clear', { route: ['TARSU'] },
       ['CLEARED', { route: ['TARSU'], release: null }], BY_HAND],
+    ['4-3-4; ADR 0191 §4 (a filed departure no file names is not the clearing Position\'s field)', ['NONE', NONE], 'clear', { asFiled: true },
+      'RELEASE_NOT_STATED', AP_PICKUP],
     ['4-3-4 (no plan and two fields: not known which)', ['NONE', NONE], 'clear', { route: ['TARSU'] }, 'RELEASE_NOT_STATED', BY_HAND_OF_TWO],
     ['4-3-4 (a void time alone is no release)', ['NONE', NONE], 'clear', { asFiled: true, voidAt: 9000 }, 'RELEASE_NOT_STATED',
       UNTOWERED],

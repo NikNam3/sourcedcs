@@ -105,7 +105,7 @@ One call is one line. Type the actions one after the other, with a space between
 | `W 05 @B2` | the same, at intersection B2 |
 | `TO 05` | cleared for takeoff |
 | `X TO` | cancels the takeoff clearance |
-| `AB` | airborne, when the radar did not see it |
+| `AB` | airborne, when the radar did not see it; at a field without a tower the pilot's call, by whoever gave the clearance |
 | `LD 05` | cleared to land |
 | `TG 05` | cleared touch-and-go |
 | `SG 05` | cleared stop-and-go |

@@ -26,6 +26,9 @@
 //                       of args.runwayEnd, else of the end its clearance awaits, else of the end it holds short of
 //                       (H202); from a field without an operating tower, or none known, the clearance issuer (M6,
 //                       4-3-4 a, b: the IFR controller who issued the hold gives the release)
+//                       `untowered: true` narrows it to a departure field without an operating tower, or none known
+//                       (Q13): at a towered one nobody by this rule (ADR 0191 §6: the pilot's "airborne" off an
+//                       uncontrolled field, JO 7110.65 2-3 strip fields 14, 18, 4-3-10; so AP never writes it at LTAG)
 //   areaAgency          who may let a flight into a relation's airspace (H302, H306; airspace-reads.js agenciesOf): for a block its using and its controlling Position (14
 //                       CFR 73.13, 73.15 (c), 73.17), for a prohibited area the using one alone (73.83); Class B and an IR route
 //                       are the flight's controller's clearance (7-9-2, 9-2-6): controlRule. An altitude said with it is that
@@ -42,7 +45,7 @@
 //                       records: H205, ownership never moves as a side effect; final review 2 #2, #9).
 
 const { APPROVAL_FACTS, notWriter, controlRule, instructs } = require('./writer-control.js');
-const { otherFieldProblem } = require('./facts/surface-field.js');
+const { otherFieldProblem, filedDeparture } = require('./facts/surface-field.js');
 const { airspaceOf, isBlock, agenciesOf } = require('./airspace-reads.js');
 const { departureFieldOf } = require('./world-reads.js');
 const { refuse } = require('./refusal.js');
@@ -111,8 +114,16 @@ function oneOf(refusals) {
   return refusals.find(r => r.refusal !== 'NOT_WRITER') ?? refusals[0];
 }
 
+/** The departure field has an operating tower (`untowered: true` rules it out, ADR 0191 §6). */
+function toweredField(flight, q) {
+  const field = (flight ? departureFieldOf(q.world, flight.id, q.lookups) ?? filedDeparture(flight.id, q.lookups) : null) ?? q.args.field;
+  return known(field) && q.lookups.towered(field) === true ? field : null;
+}
+
 function clearanceIssuer(rule, q) {
   const flight = controlFlight(q);
+  const towered = rule.untowered === true ? toweredField(flight, q) : null;
+  if (towered !== null) return notWriter([], `${towered} has a tower`);
   const target = flight ? q.lookups.planTarget(flight.id) : null;
   if (known(target) && target === q.hat) return null;
   const ctl = controlRule(flight, q, needsApproval(q));

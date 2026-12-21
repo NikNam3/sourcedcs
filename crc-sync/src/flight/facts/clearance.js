@@ -30,6 +30,7 @@ const { refuse } = require('../refusal.js');
 const { keysProblem, oneOfOrNull, textOrNull, numberOrNull, firstProblem } = require('./values-check.js');
 const A = require('./clearance-args.js');
 const { GROUND } = require('./surface-values.js');
+const { filedDeparture } = require('./surface-field.js');
 const { subjectFact, subjectTrack } = require('../read-subject.js');
 const { codeHeldBy, departureFieldOf } = require('../world-reads.js');
 
@@ -50,10 +51,11 @@ function hatsField(ctx) {
 
 /**
  * The departure field is towered (Q13: not known means untowered): world-reads.js's, over the world the transition sees,
- * else, for a strip made by hand without a plan, the one field the clearing Position works.
+ * else the plan's departure as filed (a satellite no file names, ADR 0191 §4), else, for a strip made by hand without a
+ * plan, the one field the clearing Position works.
  */
 function towered(ctx) {
-  const field = departureFieldOf(ctx.world, ctx.subjectId, ctx.lookups) ?? hatsField(ctx);
+  const field = departureFieldOf(ctx.world, ctx.subjectId, ctx.lookups) ?? filedDeparture(ctx.subjectId, ctx.lookups) ?? hatsField(ctx);
   return field !== null && field !== undefined && ctx.lookups.towered(field) === true;
 }
 

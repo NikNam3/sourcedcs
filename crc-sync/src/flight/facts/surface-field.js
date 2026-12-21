@@ -44,6 +44,15 @@ function filedDepartureField(flightId, lookups) {
   return towered === null || towered === undefined ? null : dep;
 }
 
+/**
+ * The departure aerodrome as filed, whether a directory field or not (a satellite no file names, ZZZZ), else null: what
+ * decides "towered" for a filed flight before the Position's own field does (ADR 0191 §4: approach's satellite pickup).
+ */
+function filedDeparture(flightId, lookups) {
+  const dep = lookups.filedPlan(flightId)?.departure;
+  return known(dep) ? dep : null;
+}
+
 /** groundFieldOf over the flight's surface fact (see the head). */
 function groundField(surface, flightId, lookups) {
   if (!surface || !GROUND.includes(surface.state)) return null;
@@ -98,4 +107,4 @@ function surfaceDepartureField(surface, lookups) {
   return known(v.departedFrom) ? v.departedFrom : null;
 }
 
-module.exports = { groundFieldOf, groundField, otherFieldProblem, surfaceDepartureField, filedDepartureField };
+module.exports = { filedDeparture, groundFieldOf, groundField, otherFieldProblem, surfaceDepartureField, filedDepartureField };
