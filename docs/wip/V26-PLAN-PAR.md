@@ -557,3 +557,7 @@ Tasks 1–10 built; task 11 (the seams' wiring) waits for `v26-wx` (below). Each
 **Not built: task 11.** `crc-sync/src/app/par-wiring.js` takes `fieldWindOf` and `inUseOf`, both `() => null` now (no
 needed heading, no in-use mark, order without the in-use step). After `v26-wx` merges, pass the two functions as §4.9
 says; `tests/par-headings.test.mjs` and `tests/par-wire.test.mjs` already cover both answers.
+
+**Supervisor's review, 2026-12-21:** a heading typed during the talk-down (`H048`) makes lateral VECTORED and the flight
+leaves the PAR scope while PAR still holds control; the same after `MA … R230`. **The human: B, leave it.** Talk-down
+headings are spoken, not typed (5-12-4); documented as a known limit.
