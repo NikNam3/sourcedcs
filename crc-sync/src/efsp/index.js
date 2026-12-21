@@ -14,6 +14,8 @@ const { MutationLog } = require('./mutation-log');
 const { createKeptFacility } = require('./kept-facility');
 const { createPositionStores } = require('./position-stores');
 const { createServiceFrequencies } = require('./service-frequencies');
+const { createStereoRoutes } = require('./stereo-routes');
+const { stereoDelta } = require('./wire/kept-frames');
 const { ReplayCache } = require('./sync/replay-cache');
 const { REGISTRY, readStoresFile, restoreStores, bodyOf, writeStoresFile } = require('./stores');
 const wire = require('./kept-wire');
@@ -30,10 +32,12 @@ const log = require('../log').logger('efsp');
  * @param {{now:()=>number}} [deps.wallClock] wall time: the code allocator's hour (V26-PLAN-1 Task 2), persistedWallAt
  * @param {(controllerId:string) => boolean} [deps.isAbsent] a closed connection still within the sign-on grace (the hub's)
  * @param {() => void} [deps.onStaffingChanged] after every sign-on or sign-off (the flight store's staffingChanged, P5)
- * @param {(frames:object[]) => void} [deps.onFrequencyFrames] a frequencies answer's frames (the hub's deliverEfsp)
+ * @param {(frames:object[]) => void} [deps.onFrames] the frames a SOT answer raises: the frequencies' and the stereo routes' (the
+ *   hub's deliverEfsp)
+ * @param {{send: Function}|null} [deps.sot] the sot-client OPS files a stereo plan through (DES-STEREO §5); null: none
  */
 function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallClock = WALL_CLOCK,
-  isAbsent = () => false, onStaffingChanged = () => {}, onFrequencyFrames = () => {} } = {}) {
+  isAbsent = () => false, onStaffingChanged = () => {}, onFrames = () => {}, sot = null } = {}) {
   if (!directory) throw new Error('createEfsp: directory is required');
   const storesPath = statePaths('efsp-stores.json', env.CRCSYNC_EFSP_STORES_PATH, env).write;
   const saved = readStoresFile(storesPath);
@@ -56,8 +60,10 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
   // 1A: SFA is gone until stage 4, so no pool frequency is in use by a flight and an admin change names none.
   const serviceFrequencies = createServiceFrequencies({
     facilityConfig: facility,
-    onChange: (changed) => { if (ctx) onFrequencyFrames(wire.frequencyChangeFrames(ctx, changed)); },
+    onChange: (changed) => { if (ctx) onFrames(wire.frequencyChangeFrames(ctx, changed)); },
   });
+  // The stereo routes OPS files from (DES-STEREO §5): the SOT's routes.stereo; a change sends the offered list again.
+  const stereoRoutes = createStereoRoutes({ onChange: () => { if (ctx) onFrames([stereoDelta(stereoRoutes.active())]); } });
 
   let lastBody = null;
   function persist() {
@@ -72,13 +78,13 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
   }
 
   ctx = {
-    directory, facility, facilityConfig: facility, serviceFrequencies, clock, mutationLog,
+    directory, facility, facilityConfig: facility, serviceFrequencies, stereoRoutes, sot, clock, wallClock, mutationLog,
     positionStoreFor, onStaffingChanged,
     replayCache: new ReplayCache(), // idempotency for the frequency path (docs/adr/0081), memory only
   };
 
   return {
-    facility, facilityConfig: facility, codeAllocator, positionStores, positionStoreFor, serviceFrequencies,
+    facility, facilityConfig: facility, codeAllocator, positionStores, positionStoreFor, serviceFrequencies, stereoRoutes,
     mutationLog, clock, wallClock,
     /** The controllerId of a /feed user: the hub's own fallback chain, one identity scheme (docs/adr/0029). */
     controllerIdFor: (user) => user.name || user.preferred_username || user.sub || 'unknown',

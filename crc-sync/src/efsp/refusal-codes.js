@@ -19,6 +19,8 @@ const KEPT_CODES = Object.freeze([
   'SOT_UNAVAILABLE',
   // V26-PLAN-1 Task 2b: a code a controller typed that another flight holds (the detail names it); the flight's too.
   'CODE_IN_USE',
+  // docs/wip/DES-STEREO.md §5: OPS's stereo filing (wire/families/plan-file.js).
+  'MAY_NOT_FILE', 'UNKNOWN_STEREO', 'STEREO_INACTIVE',
 ]);
 
 const REFUSAL_CODES = Object.freeze([...new Set([...KEPT_CODES, ...Object.keys(REFUSALS), ...AIRSPACE_CODES])]);

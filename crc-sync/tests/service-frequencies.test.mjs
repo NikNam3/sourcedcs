@@ -135,7 +135,7 @@ test('in the EFSP, a late answer sends each changed Facility\'s delta and its Po
   const { createEfsp } = require('../src/efsp/index.js');
   const sent = [];
   const env = { CRCSYNC_STATE_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'service-frequencies-efsp-')) };
-  const efsp = createEfsp({ directory: loadFacilities({ env }).directory, env, onFrequencyFrames: (frames) => sent.push(...frames) });
+  const efsp = createEfsp({ directory: loadFacilities({ env }).directory, env, onFrames: (frames) => sent.push(...frames) });
   assert.deepEqual(efsp.positionStoreFor('INCIRLIK').frequenciesOf('GC'), [], 'no answer, no frequency');
   assert.equal(efsp.frequencyFrames().find(f => f.facilityId === 'INCIRLIK').state, 'NONE');
   efsp.serviceFrequencies.noteAnswer(frequencyAnswer(ALL));

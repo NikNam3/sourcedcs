@@ -1,7 +1,7 @@
 'use strict';
 
 // The refusal and warning lines (#efsp-mutation-error, #efsp-mutation-warning, in the FREQUENCIES panel's markup): where a
-// frequency or alert-suppress answer no form took is shown, so a refused request is never silent. The flight and airspace
+// frequency or alert-suppress answer no form took is shown (the FILE popup words its own refusals with refusalSentence), so a refused request is never silent. The flight and airspace
 // refusals are worded by panels/flight/refusal-words.js and shown where the controller typed.
 //
 // docs/ui-findings F-103: the line says the reason in a sentence, names what it was about, and keeps the machine code
@@ -27,7 +27,11 @@ export const MUTATION_ERROR_MESSAGES = {
   FREQUENCY_IN_USE: 'A flight is on that frequency — hand it off or move it first',
   CODE_IN_USE: 'Another flight has that code', // V26-PLAN-1 Task 2b: the detail is that flight's callsign
   FACILITY_MISMATCH: 'That Position belongs to another Facility — act as one of this Facility\'s Positions',
-  SOT_UNAVAILABLE: 'Frequencies unavailable: not sent.', // docs/wip/DES-SSOT-P05-FREQ.md §5.3: the SOT did not answer
+  SOT_UNAVAILABLE: 'SOT unavailable: not sent.', // docs/wip/DES-SSOT-P05-FREQ.md §5.3: the SOT did not answer
+  // crc-sync docs/wip/DES-STEREO.md §5: OPS's stereo filing; the detail is the Position or the route's name.
+  MAY_NOT_FILE: 'Your Position does not file flight plans',
+  UNKNOWN_STEREO: 'No stereo route by that name',
+  STEREO_INACTIVE: 'That stereo route is not in use',
   INTERNAL_ERROR: 'crc-sync hit an internal error handling that — check it before trying again, and report it if it repeats',
   // Not server codes: the client's own answers when the request never got one (efsp-ws.js sendEfsp / orphanEfspAcks).
   NOT_CONNECTED: 'Not connected to crc-sync — nothing was sent',

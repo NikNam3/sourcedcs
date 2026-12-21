@@ -11,14 +11,14 @@ const families = require('../src/efsp/wire/families');
 const { ReplayCache } = require('../src/efsp/sync/replay-cache.js');
 
 test('the replay cache accepts exactly the kinds the registry declares', () => {
-  assert.deepEqual([...families.REPLAY_KINDS].sort(), ['frequency']);
+  assert.deepEqual([...families.REPLAY_KINDS].sort(), ['frequency', 'planFile']);
   const cache = new ReplayCache();
   for (const kind of families.REPLAY_KINDS) cache.set(kind, 'c1', { ok: true });
   assert.throws(() => cache.set('nope', 'c1', { ok: true }), /unknown kind/);
 });
 
 test('the registry is in snapshot key order and every family has a unique request type', () => {
-  assert.deepEqual(families.FAMILIES.filter(f => f.snapshotKey).map(f => f.snapshotKey), ['frequencies']);
+  assert.deepEqual(families.FAMILIES.filter(f => f.snapshotKey).map(f => f.snapshotKey), ['frequencies', 'stereoRoutes']);
   assert.equal(new Set(families.FAMILIES.map(f => f.type)).size, families.FAMILIES.length);
 });
 
@@ -57,6 +57,7 @@ test('each kept mutation family\'s gate refusal is logged once, with its subject
   const session = { controllerId: 'nobody' }; // holds no Position, so every gate refuses it
   const cases = [
     ['efsp-frequency-mutation', { op: { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 } }, 'facilityId', 'INCIRLIK'], // docs/adr/0131, 0171
+    ['efsp-plan-file', { callsign: 'VIPER11', aircraft: 'F16', stereo: 'KEMER1' }, 'facilityId', 'INCIRLIK'], // DES-STEREO §5
   ];
   assert.equal(cases.length, families.FAMILIES.filter(f => f.replayKind).length, 'every mutation family is covered');
   for (const [type, extra, key, value] of cases) {

@@ -16,7 +16,8 @@
 
 const { BANDS, bandOf } = require('./radio/bands');
 const { splitKey } = require('./efsp/frequency-config');
-const { outcomeOf, sendOwnChange } = require('./efsp/frequency-send');
+const { sendOwnChange } = require('./efsp/frequency-send');
+const { outcomeOf } = require('./efsp/sot-outcome');
 
 const SERVICE = Object.freeze({ UHF: 'ATIS', VHF: 'ATIS-VHF' });
 const BAND_OF_SERVICE = Object.freeze({ ATIS: 'uhf', 'ATIS-VHF': 'vhf' });

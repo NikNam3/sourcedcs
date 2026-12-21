@@ -2,7 +2,8 @@
 
 const { sfaProblem, nextSfaKey, isSfaKey } = require('../../sfa-frequencies');
 const { splitKey } = require('../../frequency-config');
-const { outcomeOf, sendOwnChange } = require('../../frequency-send');
+const { sendOwnChange } = require('../../frequency-send');
+const { outcomeOf } = require('../../sot-outcome');
 const { isAtisKey } = require('../../../atis-frequencies');
 
 const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});

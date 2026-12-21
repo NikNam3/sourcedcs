@@ -33,7 +33,6 @@ const { loadFacilities } = require('./facility/load');
 const { createFlightRuntime } = require('./flight-runtime');
 const { checkNoOldBoard } = require('./flight-runtime/old-state-guard');
 const { createSot } = require('./sot');
-const { createStereoRoutes } = require('./flight-runtime/plans/stereo-routes');
 const { createAptConfig } = require('./apt-config');
 const { createAtisFrequencies } = require('./atis-frequencies');
 const { loadSessionConfig } = require('./session-config');
@@ -117,7 +116,7 @@ function createApp(deps = {}) {
   const atisStore   = new AtisStore();
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, airspace, stereoRoutes] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -141,8 +140,6 @@ function createApp(deps = {}) {
   // Configuration that used to be read when a module was required is read here, once, from `env` (ADR 0095 §4).
   // The facility directory (ADR 0177): every efsp-facility-*.json, strict (an old-format file stops start-up).
   const { directory } = loadFacilities({ env });
-  // The stereo routes OPS files from (DES-STEREO §5): the SOT's routes.stereo, followed with the collections above.
-  const stereoRoutes = createStereoRoutes({ onChange: () => {} });
   const aptConfig = createAptConfig({ env });
   const ownCoalition = ownCoalitionFrom(env);
   const sessionConfig = loadSessionConfig();
@@ -151,8 +148,9 @@ function createApp(deps = {}) {
     directory, env, clock: missionClock, wallClock,
     isAbsent: (controllerId) => pendingSignOffs.has(controllerId),
     onStaffingChanged: () => flightLink.get().store.staffingChanged(),
-    // docs/adr/0171: a frequencies answer's deltas and the Positions whose frequencies it changed.
-    onFrequencyFrames: (frames) => hubLink.get().deliverEfsp(frames),
+    // docs/adr/0171: a frequencies answer's deltas and the Positions whose frequencies it changed; DES-STEREO §5: the
+    // stereo routes' delta. OPS files a stereo plan through `sot`.
+    onFrames: (frames) => hubLink.get().deliverEfsp(frames), sot,
   });
   const facilityConfig = efsp.facility;
 

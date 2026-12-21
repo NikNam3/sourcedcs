@@ -1,6 +1,6 @@
 'use strict';
 
-// The frames of the kept EFSP families (STATE-MODEL-PLAN-S2 Task 14, P3): the station frequencies, the Positions (sign-on), and the frames other wires build with the same envelope (the conflict-suppress ack, the
+// The frames of the kept EFSP families (STATE-MODEL-PLAN-S2 Task 14, P3): the station frequencies, the stereo routes, the Positions (sign-on), and the frames other wires build with the same envelope (the conflict-suppress ack, the
 // radio relay's). The Board's frames are gone with the Board (the flight wire, src/flight-runtime/wire/frames.js, is
 // the new model's). Pure: no require, nothing read.
 
@@ -10,6 +10,11 @@ const VERSION = 1;
 /** One Facility's station frequency rows (docs/adr/0171); `facilityId` null is OTHER (no Facility owns them). */
 function frequencyDelta(serviceFrequencies, facilityId) {
   return { version: VERSION, type: 'efsp-frequency-delta', facilityId, state: serviceFrequencies.state(), frequencies: serviceFrequencies.rowsFor(facilityId) };
+}
+
+/** The stereo routes OPS may file (docs/wip/DES-STEREO.md §5), whole each time: the snapshot's `stereoRoutes` after a change. */
+function stereoDelta(stereoRoutes) {
+  return { version: VERSION, type: 'efsp-stereo-delta', stereoRoutes };
 }
 
 /** Every Position of one Facility as the wire carries it (positions-wire.js builds the entries), whole each time. */
@@ -50,4 +55,4 @@ function relayStatusFrame({ networks, connected, error }) {
   return { version: VERSION, type: 'radio-relay-status', networks, connected, ...(error ? { error } : {}) };
 }
 
-module.exports = { VERSION, frequencyDelta, positionsFrame, positionsAck, alertSuppressAck, linkGroupsAck, relayStatusFrame };
+module.exports = { VERSION, frequencyDelta, stereoDelta, positionsFrame, positionsAck, alertSuppressAck, linkGroupsAck, relayStatusFrame };
