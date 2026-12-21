@@ -7,6 +7,9 @@
 //              clearance or the VFR-on-top floor (null when none was given); null in BLOCK, which has lo and hi
 //   crossings  crossing restrictions (4-5-7), mode AT | AT_OR_ABOVE | AT_OR_BELOW
 //   expectAlt  "expect (altitude) (time or fix)" (4-3-2 e 3); expectAt { atFix } | { atTime } | { afterDepartureMin }
+// GLIDEPATH (beginDescent, 5-12-3 "BEGIN DESCENT"): on a PAR approach the glidepath is the reference from then on, not
+// an altitude, so every value is empty; any altitude assignment leaves it (a missed approach's). Only while the lateral
+// fact is APPROACH_CLEARED with a PA approach (ADR 0190).
 // Rulings (questions.md): every altitude-assigning kind empties `crossings` ("maintain (altitude)" alone cancels
 // previously issued altitude restrictions, 4-3-2 e note, 4-5-7 note) and keeps `expectAlt` until it is assigned or passed
 // (Q7 as amended by H301); speed is another fact
@@ -20,7 +23,7 @@ const { refuse } = require('../refusal.js');
 const { subjectFact, subjectTrack, assignedLevel, subjectLevel } = require('../read-subject.js');
 const { keysProblem, sameValues } = require('./values-check.js');
 
-const STATES = ['ASSIGNED', 'BLOCK', 'CRUISE', 'CLIMB_VIA', 'DESCEND_VIA', 'VFR_ON_TOP', 'VFR_CLIMB_DESCENT', 'PILOT_DISCRETION'];
+const STATES = ['ASSIGNED', 'BLOCK', 'CRUISE', 'CLIMB_VIA', 'DESCEND_VIA', 'VFR_ON_TOP', 'VFR_CLIMB_DESCENT', 'PILOT_DISCRETION', 'GLIDEPATH'];
 const MODES = ['AT', 'AT_OR_ABOVE', 'AT_OR_BELOW'];
 const KEYS = ['alt', 'lo', 'hi', 'crossings', 'expectAlt', 'expectAt'];
 const ctl = { by: 'controlHolder' };
@@ -121,6 +124,18 @@ function expectOver(fact, args) {
   return { state: fact.state, values: { ...fact.values, ...NOTHING_EXPECTED } };
 }
 
+/** BEGIN DESCENT on a PAR approach (5-12-3; see the head). */
+function beginDescent(fact, args, ctx) {
+  const bad = checkArgs(args, {});
+  if (bad) return bad;
+  const lateral = subjectFact(ctx, 'lateral');
+  if (lateral?.state !== 'APPROACH_CLEARED' || lateral.values.approach?.type !== 'PA') {
+    return refuse('BAD_TRANSITION', { detail: 'begin descent is a PAR approach\'s (5-12-3): PA <runway> first' });
+  }
+  if (fact.state === 'GLIDEPATH') return refuse('BAD_TRANSITION', { detail: 'already GLIDEPATH' });
+  return { state: 'GLIDEPATH', values: { ...fact.values, alt: null, lo: null, hi: null, crossings: [], ...NOTHING_EXPECTED } };
+}
+
 /** The stored shape (DES §5.9): every key, each of its type, a block only in BLOCK. */
 function check({ state, values: v }) {
   const keys = keysProblem(v, KEYS);
@@ -133,6 +148,7 @@ function check({ state, values: v }) {
   for (const c of v.crossings) {
     if (!isPlain(c) || typeof c.fix !== 'string' || !isAlt(c.alt) || !MODES.includes(c.mode) || Object.keys(c).length !== 3) return 'crossing';
   }
+  if (state === 'GLIDEPATH' && (v.alt !== null || v.crossings.length > 0 || v.expectAlt !== null)) return 'GLIDEPATH carries no altitude';
   if (v.expectAlt !== null && !isAlt(v.expectAlt)) return 'expectAlt';
   if (v.expectAt !== null && atRefusal(v.expectAt, null)) return 'expectAt';
   return null;
@@ -154,8 +170,9 @@ module.exports = defineFact({
     restrict,
     expect,
     expectOver,
+    beginDescent,
   },
-  writers: { maintain: ctl, block: ctl, cruise: ctl, climbVia: ctl, descendVia: ctl, otp: ctl, vfrClimb: ctl, pd: ctl, restrict: ctl, expect: ctl, expectOver: ctl },
+  writers: { maintain: ctl, block: ctl, cruise: ctl, climbVia: ctl, descendVia: ctl, otp: ctl, vfrClimb: ctl, pd: ctl, restrict: ctl, expect: ctl, expectOver: ctl, beginDescent: ctl },
   cites: {
     maintain: '4-3-2 e (a bare maintain cancels SID/STAR restrictions; 4-5-7 note)',
     block: 'P/CG BLOCK ALTITUDE',
@@ -168,6 +185,7 @@ module.exports = defineFact({
     restrict: '4-5-7',
     expect: '4-3-2 e 3',
     expectOver: 'local',
+    beginDescent: '5-12-3',
   },
   persist: { version: 1, check },
 });

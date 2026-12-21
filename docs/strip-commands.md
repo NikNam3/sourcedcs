@@ -151,7 +151,7 @@ One call is one line. Type the actions one after the other, with a space between
 | `ILS 05` | cleared ILS approach |
 | `ILS 05 030` | the same, maintain 3,000 ft until established |
 | `VA 05` | cleared visual approach |
-| `PA 05` | cleared precision approach (PAR) |
+| `PA 05` | this will be a PAR approach to 05 (a radar approach is announced, not cleared: an assigned speed stays) |
 | `TAC 05` | cleared TACAN approach |
 | `X ILS` | cancels the approach clearance |
 | `MA` | missed approach |
@@ -166,6 +166,7 @@ The approach values are the runway's, typed on its line by the PAR. Each is the 
 
 | Command | What it does |
 |---|---|
+| `BD` | begin descent: on the glidepath, no altitude assigned until the next one |
 | `05 GPA 3.06` | glidepath angle 3.06° |
 | `05 TCH 50` | threshold crossing height 50 ft |
 | `05 DH 200` | decision height 200 ft (DA is TDZE plus DH) |

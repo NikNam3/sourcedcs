@@ -45,6 +45,7 @@ const VERTICAL = {
   VFR_ON_TOP: (v) => words('OTP', alt(v)),
   VFR_CLIMB_DESCENT: (v) => words('VFRC', alt(v)),
   PILOT_DISCRETION: (v) => words('PD', alt(v)),
+  GLIDEPATH: () => 'GP',
 };
 
 const CROSSING = { AT: '', AT_OR_ABOVE: 'A', AT_OR_BELOW: 'B' };

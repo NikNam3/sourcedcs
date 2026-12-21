@@ -168,7 +168,7 @@ module.exports = defineFact({
     runwayHeading: 'TBL 2-3-12 RH; 4-3-2 c 1 (a)',
     resume: 'P/CG RESUME OWN NAVIGATION',
     hold: '4-6-1, 4-6-4, TBL 2-3-11 H',
-    approach: '4-8-1, 4-8-6, 4-8-7, 7-4-1',
+    approach: '4-8-1, 4-8-6, 4-8-7, 7-4-1; a radar approach (PA, SA) is announced, not cleared: 5-10-2 b 1, 5-9-4 c',
     cancelApproach: '4-8-1 (cancel approach clearance)',
     missed: 'AIM 5-4-21, TBL 2-3-12 MA',
     climbOut: '4-8-12',

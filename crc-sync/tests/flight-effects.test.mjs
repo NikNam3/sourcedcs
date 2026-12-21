@@ -54,6 +54,9 @@ test('row 2: an approach or a via clearance cancels an assigned speed unless res
     { fact: 'vertical', kind: 'descendVia', args: { alt: 60, speedRestated: true } }, []],
   ['5-7-1 (guard: only when ASSIGNED, Q28)', '2', 'climb via, no speed', { f1: { vertical: ['CLIMB_VIA'] } },
     { fact: 'vertical', kind: 'climbVia' }, []],
+  ...['PA', 'SA'].map(type => ['5-7-1 d; 5-9-4 c, 5-10-2 b 1: a radar approach is announced, not cleared', '2', `${type} keeps the speed`,
+    { f1: { lateral: ['APPROACH_CLEARED', { approach: { ...ILS05, type } }], speed: SPEED } },
+    { fact: 'lateral', kind: 'approach', args: { type, runwayEnd: 'LTAG/05' } }, []]),
   ['5-7-1', '2', 'a plain maintain keeps the speed (4-5-7 note)', { f1: { vertical: ['ASSIGNED', { alt: 60 }], speed: SPEED } },
     { fact: 'vertical', kind: 'maintain', args: { alt: 60 } }, []],
 ]));

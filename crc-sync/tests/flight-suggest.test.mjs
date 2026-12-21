@@ -114,6 +114,12 @@ test('an end with a PAR: the PAR gets the approach value words, open for the num
   assert.ok(!texts(ask(w, 'LC', { id: 'LTAG/05' })).some(t => /GPA|TDZE/.test(t)), 'not the tower\'s');
 });
 
+test('BD is offered on a PAR approach only (5-12-3)', () => {
+  const on = (type) => texts(ask(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'], lateral: ['APPROACH_CLEARED', { approach: { type, runwayEnd: 'LTAG/05', straightIn: false, circling: false, sidestep: false, maintainUntilEstablished: null } }] } }), 'AP', { lookups: TRACKED }));
+  assert.ok(on('PA').includes('BD'));
+  assert.ok(!on('ILS').includes('BD'));
+});
+
 const bothFields = { fieldsOf: (p) => (p === 'AP' ? ['LTAG', 'LTAN'] : ['LTAG']), routes: (from) => INCIRLIK_ROUTES.filter(r => r.from === from) };
 const inbound = () => withRunwayEnds(engineWorld({ f1: { ...held('AP'), surface: ['AIRBORNE'] } }), {}, ['LTAN/05', 'LTAN/23']);
 

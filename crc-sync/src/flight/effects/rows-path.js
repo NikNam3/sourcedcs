@@ -4,6 +4,7 @@
 // §5.3; STATE-MODEL-PLAN-S1 Task 13; questions.md Q8).
 
 const { factOf, factChange, input, row } = require('./kit.js');
+const { RADAR_APPROACHES } = require('../facts/lateral-args.js');
 
 const known = (x) => x !== null && x !== undefined;
 
@@ -23,9 +24,11 @@ module.exports = [
     return out;
   }),
 
-  // 5-7-1: an approach clearance or a climb/descend via cancels an assigned speed unless the speed is restated.
-  row('2', '5-7-1', (c, world) => {
-    const cancels = factChange(c, 'lateral', ['approach']) || factChange(c, 'vertical', ['climbVia', 'descendVia']);
+  // 5-7-1 d: an approach clearance or a climb/descend via cancels an assigned speed unless the speed is restated. A radar
+  // approach (PA, SA) is announced, not cleared (5-9-4 c, 5-10-2 b 1): the final controller keeps the speed it assigned.
+  row('2', '5-7-1 d', (c, world) => {
+    const approach = factChange(c, 'lateral', ['approach']) && !RADAR_APPROACHES.includes(c.args.type);
+    const cancels = approach || factChange(c, 'vertical', ['climbVia', 'descendVia']);
     if (!cancels || c.args.speedRestated === true) return [];
     return factOf(world, c.subjectId, 'speed')?.state === 'ASSIGNED' ? [input(c.subjectId, 'speed', 'clear')] : [];
   }),

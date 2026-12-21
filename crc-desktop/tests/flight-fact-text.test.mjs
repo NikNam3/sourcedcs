@@ -63,6 +63,7 @@ const ROWS = [
   ['vertical', 'VFR_ON_TOP', { alt: 85 }, T, 'OTP 085'],
   ['vertical', 'VFR_CLIMB_DESCENT', { alt: 100 }, T, 'VFRC 100'],
   ['vertical', 'PILOT_DISCRETION', { alt: 50 }, T, 'PD 050'],
+  ['vertical', 'GLIDEPATH', { alt: null }, T, 'GP'], // 5-12-3 begin descent (ADR 0190)
   ['speed', 'NONE', {}, T, ''],
   ['speed', 'ASSIGNED', { kt: 250, mod: '+' }, T, 'S250+'],
   ['speed', 'ASSIGNED', { mach: 0.82 }, T, 'M82'],

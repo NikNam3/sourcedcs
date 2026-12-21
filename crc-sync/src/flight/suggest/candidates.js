@@ -113,7 +113,7 @@ function groundWords(f) {
 function airWords(f) {
   return [...['LD', 'TG', 'SG', 'LA', 'OPT', 'CONT'].flatMap(w => f.ends.map(endWord(w))), ...(f.tracked ? [] : closed('LND')),
     ...closed('GA', 'CL'), ...closed(...LEGS), open('#', '#2'), open('R ', 'R KEMER'),
-    ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed(...(f.approach ? [`X ${f.approach}`] : []), 'MA'), open('CO ', 'CO X'),
+    ...APPROACHES.flatMap(w => f.all.map(endWord(w))), ...closed(...(f.approach ? [`X ${f.approach}`] : []), 'MA', 'BD'), open('CO ', 'CO X'),
     ...closed(...f.fixes.map(x => f.named(x, 'lateral'))),
     open('H ', f.fixes[0] && `H ${f.fixes[0]} NDE`, 'lateral'), ...closed('RON'),
     ...closed('STAR', 'OTP'), open('PD ', 'PD 050'), open('CRZ ', 'CRZ 050'),
