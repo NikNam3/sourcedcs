@@ -28,14 +28,16 @@
               "headingTrue": 52.7,
               "fafNm": null,
               "glidepath": { "angleDeg": 3, "tchFt": 50 },
-              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },
+              "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3 }
             },
             "23": {
               "threshold": { "lat": 37.01027, "lon": 35.43963 },
               "headingTrue": 232.7,
               "fafNm": null,
               "glidepath": { "angleDeg": 3, "tchFt": 50 },
-              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true }
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },
+              "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3 }
             }
           }
         }
@@ -49,6 +51,9 @@
     { "from": "AP", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
     { "from": "AP", "to": "LC", "flow": "inbound", "when": "SFA", "controlAt": { "onFinalNm": 3 }, "frequency": "stays" },
     { "from": "AP", "to": "PAR", "flow": "inbound", "controlAt": "CHECK_IN" },
+    { "from": "PAR", "to": "GC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "AP", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
     { "from": "LC", "to": "GC", "flow": "inbound" },
     { "from": "LC", "to": "AP", "flow": "inbound", "when": "GO_AROUND", "controlAt": "CHECK_IN" }
   ],

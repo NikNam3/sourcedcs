@@ -14,6 +14,7 @@ const read = (name) => JSON.parse(fs.readFileSync(path.join(FIXTURES, `efsp-faci
 const INCIRLIK = read('incirlik');
 const LTAG = (j) => j.fields.LTAG;
 const END05 = (j) => LTAG(j).runways[0].ends['05'];
+const PAR = Object.freeze({ tdzeFt: null, tchFt: 50, dhFt: 200, angleDeg: 3 });
 const route = (j, from, to, when) => j.transfers.find(r => r.from === from && r.to === to && r.when === when);
 
 test('the three fixtures validate', () => {
@@ -129,6 +130,13 @@ const ROWS = [
   ['a glidepath with a stray key', (j) => { END05(j).glidepath = { angleDeg: 3, tchFt: 50, gs: 1 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath: must be \{ angleDeg, tchFt \}/],
   ['a glidepath angle out of range', (j) => { END05(j).glidepath = { angleDeg: 12, tchFt: 50 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.angleDeg: must be degrees above 0, at most 10/],
   ['a glidepath without a TCH', (j) => { END05(j).glidepath = { angleDeg: 3 }; }, /^fields.LTAG.runways\[0\].ends.05.glidepath.tchFt: must be feet above 0, at most 200/],
+  // V26-PLAN-PAR Task 1: a PAR on a runway end (ADR 0190)
+  ['a par with a stray key', (j) => { END05(j).par = { ...PAR, gs: 1 }; }, /^fields.LTAG.runways\[0\].ends.05.par: must be \{ tdzeFt, tchFt, dhFt, angleDeg \}/],
+  ['a par without a DH', (j) => { const { dhFt, ...p } = PAR; END05(j).par = p; }, /^fields.LTAG.runways\[0\].ends.05.par.dhFt: must be from 100 to 1000 ft/],
+  ['a par angle out of range', (j) => { END05(j).par = { ...PAR, angleDeg: 3.6 }; }, /^fields.LTAG.runways\[0\].ends.05.par.angleDeg: must be from 2.5 to 3.5 deg/],
+  ['a par angle past hundredths', (j) => { END05(j).par = { ...PAR, angleDeg: 3.001 }; }, /^fields.LTAG.runways\[0\].ends.05.par.angleDeg: must be from 2.5 to 3.5 deg, to 0.01/],
+  ['a par TCH out of range', (j) => { END05(j).par = { ...PAR, tchFt: 201 }; }, /^fields.LTAG.runways\[0\].ends.05.par.tchFt: must be from 0 to 200 ft/],
+  ['a par TDZE not whole feet', (j) => { END05(j).par = { ...PAR, tdzeFt: 238.5 }; }, /^fields.LTAG.runways\[0\].ends.05.par.tdzeFt: must be from -1500 to 15000 ft, to 1, or null/],
   ['taxiways not a list', (j) => { LTAG(j).taxiways = {}; }, /^fields.LTAG.taxiways: must be a list of \{ id, widthFt, line \}/],
   ['a taxiway of one point', (j) => { LTAG(j).taxiways = [{ id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }] }]; }, /^fields.LTAG.taxiways\[0\].line: must be at least two \{ lat, lon \} points/],
   ['a taxiway outside the field', (j) => { LTAG(j).taxiways = [{ id: 'A', widthFt: 75, line: [{ lat: 37, lon: 35.42 }, { lat: 38, lon: 35.42 }] }]; },
@@ -216,5 +224,29 @@ test('the shipped LTAG has its width and both ILS glidepaths (3.00°, TCH 50 ft:
 test('a runway\'s ends up to 10° off reciprocal validate (R2 M2: the bound is inclusive)', () => {
   const j = structuredClone(INCIRLIK);
   LTAG(j).runways[0].ends['23'].headingTrue = (END05(j).headingTrue + 190) % 360;
+  assert.equal(validateFacility(j), null);
+});
+
+test('a PAR on an end validates, towered or not; a TDZE may be a number or null (V26-PLAN-PAR Task 1)', () => {
+  const j = structuredClone(INCIRLIK);
+  END05(j).par = { ...PAR, tdzeFt: 238 };
+  LTAG(j).runways[0].ends['23'].par = { ...PAR };
+  assert.equal(validateFacility(j), null);
+  const u = structuredClone(j);
+  LTAG(u).towered = false;
+  delete LTAG(u).surface;
+  for (const end of Object.values(LTAG(u).runways[0].ends)) delete end.luaw;
+  delete u.airportSurfacePositions;
+  u.transfers = u.transfers.filter(r => !r.release);
+  assert.equal(validateFacility(u), null, 'an untowered field may have a PAR');
+});
+
+test('the shipped LTAG has a PAR on both ends (Q5: 3.00°, TCH 50, DH 200, TDZE from the terrain) and the routes from PAR', () => {
+  const j = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../config/efsp-facility-incirlik.json'), 'utf8'));
+  for (const e of ['05', '23']) assert.deepEqual(j.fields.LTAG.runways[0].ends[e].par, { tdzeFt: null, tchFt: 50, dhFt: 200, angleDeg: 3 });
+  for (const to of ['GC', 'LC', 'AP']) {
+    assert.deepEqual(j.transfers.find(r => r.from === 'PAR' && r.to === to),
+      { from: 'PAR', to, flow: 'inbound', controlAt: 'CHECK_IN', frequency: 'contact' }, to);
+  }
   assert.equal(validateFacility(j), null);
 });

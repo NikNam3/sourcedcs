@@ -14,7 +14,11 @@
 //           "fafNm": null,                                the final approach fix's distance from the threshold (S10), or null
 //           "glidepath": { "angleDeg": 3.0, "tchFt": 50 },  optional: the published approach's glidepath and threshold
 //                                                         crossing height (the ILS, never the VGSI); none, no APM
-//           "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true } }   towered only
+//           "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },   towered only
+//           "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3.00 } }   optional: the end has a precision
+//                                                         approach radar (ADR 0190); the values a PAR approach is measured
+//                                                         against until the PAR controller sets others (par-values.js
+//                                                         limits); tdzeFt null: the threshold's DCS terrain elevation
 //
 // `luaw` is 7110.65 3-9-4's local rules for the end: whether the departure point is visible from the tower (3-9-4 e),
 // the intersections LUAW may use between sunset and sunrise by facility directive (3-9-4 f), and those the tower cannot
@@ -28,12 +32,13 @@
 // taxiway-landing alert (S4 Task 12).
 
 const { haversineM } = require('../geo.js');
+const { PAR_VALUE_FIELDS, FILE_KEY, fileValueProblem } = require('../flight/facts/place/par-values.js');
 
 const FIELD_ID = /^[A-Z0-9][A-Z0-9_-]{0,31}$/;
 const END_ID = /^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/;
 const FIELD_KEYS = Object.freeze(['towered', 'positions', 'surface', 'runways', 'taxiways']);
 const SURFACE_KEYS = Object.freeze(['movementArea', 'runways']);
-const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'glidepath', 'luaw']);
+const END_KEYS = Object.freeze(['threshold', 'headingTrue', 'fafNm', 'glidepath', 'luaw', 'par']);
 const RUNWAY_KEYS = Object.freeze(['id', 'widthFt', 'ends']);
 const TAXIWAY_KEYS = Object.freeze(['id', 'widthFt', 'line']);
 const TAXIWAY_REACH_M = 5000;
@@ -87,6 +92,19 @@ function checkGlidepath(at, g) {
   return null;
 }
 
+const PAR_KEYS = Object.freeze(PAR_VALUE_FIELDS.map(f => FILE_KEY[f]));
+
+/** An end's PAR (ADR 0190): every value present, each within par-values.js's limits; only the TDZE may be null. */
+function checkPar(at, par) {
+  if (!isPlainObject(par) || strayOf(par, PAR_KEYS)) return `${at}: must be { ${PAR_KEYS.join(', ')} }`;
+  for (const field of PAR_VALUE_FIELDS) {
+    const key = FILE_KEY[field];
+    const problem = fileValueProblem(field, own(par, key) ? par[key] : undefined, { nullable: field === 'tdzeFt' });
+    if (problem) return `${at}.${key}: ${problem}`;
+  }
+  return null;
+}
+
 const isPoint = (p) => isPlainObject(p) && !strayOf(p, ['lat', 'lon']) && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
 const isWidth = (w) => Number.isFinite(w) && w > 0;
 
@@ -124,6 +142,10 @@ function checkEnd(at, end, towered) {
   if (end.fafNm !== null && !(Number.isFinite(end.fafNm) && end.fafNm > 0)) return `${at}.fafNm: must be a distance in NM or null`;
   if (own(end, 'glidepath')) {
     const problem = checkGlidepath(`${at}.glidepath`, end.glidepath);
+    if (problem) return problem;
+  }
+  if (own(end, 'par')) {
+    const problem = checkPar(`${at}.par`, end.par);
     if (problem) return problem;
   }
   if (!towered) return own(end, 'luaw') ? `${at}.luaw: refused on an untowered field (no tower issues LUAW, 3-9-4)` : null;
