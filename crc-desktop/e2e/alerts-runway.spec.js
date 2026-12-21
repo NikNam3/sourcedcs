@@ -31,7 +31,8 @@ test('the tower sees 05 OCC with an octagon per target; ACK silences it; an inhi
   await waitForTheater(page, expect);
   await expect.poll(() => runwayAlerts(page), { timeout: 20000 }).toEqual(['05 OCC']);
   const box = page.locator('.scope-list[data-list="runway"]');
-  await expect(box.locator('.scope-list-row')).toHaveText(['05/23 VIPER11 TUG3 05 OCC']);
+  // Neither has a strip, so each is named by its track number (identity, docs/adr/0059): never the DCS unit name.
+  await expect(box.locator('.scope-list-row')).toHaveText([/^05\/23 TN\d+ TN\d+ 05 OCC$/]);
   await expect(box.locator('.scope-list-row-new')).toHaveCount(1);
   await box.locator('.scope-list-key', { hasText: 'ACK' }).click();
   await expect(box.locator('.scope-list-row-new')).toHaveCount(0);
