@@ -10,7 +10,7 @@ const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
-const { alertSuppressAck, runwayInhibitAck } = require('./efsp/wire/kept-frames');
+const { alertSuppressAck, alertInhibitAck } = require('./efsp/wire/kept-frames');
 const log = require('./log').logger('ws-hub');
 
 // The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1.
@@ -779,11 +779,11 @@ class WsHub {
       ws.send(JSON.stringify(this._alertSuppress(session, msg)));
       return;
     }
-    // S4 Task 13: the tower's runway safety inhibits (alerts/runway-wire.js, through the monitors' composer).
-    if (msg.type === 'efsp-runway-inhibit') {
+    // S4 Task 13: the tower's runway safety inhibits (alerts/inhibit-wire.js, through the monitors' composer).
+    if (msg.type === 'efsp-alert-inhibit') {
       const a = this._efspAlerts || {};
-      const result = typeof a.runwayInhibit === 'function' ? a.runwayInhibit(session, msg) : { ok: false, reason: 'VALIDATION_ERROR', detail: 'this server raises no runway alerts' };
-      ws.send(JSON.stringify(runwayInhibitAck(msg, result)));
+      const result = typeof a.alertInhibit === 'function' ? a.alertInhibit(session, msg) : { ok: false, reason: 'VALIDATION_ERROR', detail: 'this server raises no runway alerts' };
+      ws.send(JSON.stringify(alertInhibitAck(msg, result)));
       if (result.ok) this.broadcastEfspAlerts(this._efspAlerts);
       return;
     }

@@ -42,7 +42,7 @@ registerEfspMessage('efsp-alert-suppress-ack', (msg) => {
 });
 
 // The tower's runway safety inhibit (S4 Task 13): the state comes back in the efsp-alerts that follows.
-registerEfspMessage('efsp-runway-inhibit-ack', (msg) => {
+registerEfspMessage('efsp-alert-inhibit-ack', (msg) => {
   if (settleEfspAck(msg)) return;
   if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, null);
 });

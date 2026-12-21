@@ -24,11 +24,19 @@ test('the box: one row per RUNWAY alert, runway then callsigns then text', () =>
   assert.deepEqual(runwayBoxRows([ALERT, { id: 'c', kind: 'CA' }]).map(r => r.text), ['05/23 VIPER11 TUG3 05 OCC']);
 });
 
-import { runwayInhibitAction } from '../app/public/js/panels/runway-inhibit.js';
+import { laInhibitAction, runwayInhibitAction } from '../app/public/js/panels/alert-inhibits.js';
 
 test('the track panel offers the target inhibit only at a tower Position this controller acts at', () => {
   assert.deepEqual(runwayInhibitAction('7', { tower: ['TWR1'], acting: ['TWR1'], inhibited: false }), { label: 'RWY INHIBIT', on: true, at: 'TWR1' });
   assert.deepEqual(runwayInhibitAction('7', { tower: ['TWR1'], acting: ['TWR1'], inhibited: true }), { label: 'RWY ALERTS ON', on: false, at: 'TWR1' });
   assert.equal(runwayInhibitAction('7', { tower: ['TWR1'], acting: ['APP1'], inhibited: false }), null);
   assert.equal(runwayInhibitAction('7', { tower: [], acting: ['APP1'], inhibited: false }), null);
+});
+
+test('the LA key: where an LA alert of the track is shown at an acting Position; LA ON once inhibited (S4 Task 15)', () => {
+  const la = [{ id: 'LA:7', kind: 'LA', shownAt: ['APP1'] }];
+  assert.deepEqual(laInhibitAction('7', { acting: ['APP1'], alerts: la, inhibited: false }), { label: 'LA INHIBIT', on: true, at: 'APP1' });
+  assert.equal(laInhibitAction('7', { acting: ['TWR1'], alerts: la, inhibited: false }), null, 'not shown here');
+  assert.equal(laInhibitAction('7', { acting: ['APP1'], alerts: [], inhibited: false }), null, 'no LA alert');
+  assert.deepEqual(laInhibitAction('7', { acting: ['APP1'], alerts: [], inhibited: true }), { label: 'LA ON', on: false, at: 'APP1' });
 });

@@ -38,9 +38,9 @@ function alertSuppressAck(msg, result) {
  * The answer to the tower's runway safety inhibit (S4 Task 13): a target's (`what: 'TARGET'`, `trackId`) or the acting
  * Position's arrival alerts (`what: 'ARRIVALS'`). The state goes out in the next efsp-alerts.
  */
-function runwayInhibitAck(msg, result) {
+function alertInhibitAck(msg, result) {
   return {
-    version: VERSION, type: 'efsp-runway-inhibit-ack', clientMutationId: msg.clientMutationId, what: msg.what, on: msg.on, ok: result.ok,
+    version: VERSION, type: 'efsp-alert-inhibit-ack', clientMutationId: msg.clientMutationId, what: msg.what, on: msg.on, ok: result.ok,
     ...(result.ok ? {} : { reason: result.reason, detail: result.detail }),
   };
 }
@@ -61,4 +61,4 @@ function relayStatusFrame({ networks, connected, error }) {
   return { version: VERSION, type: 'radio-relay-status', networks, connected, ...(error ? { error } : {}) };
 }
 
-module.exports = { VERSION, frequencyDelta, positionsFrame, positionsAck, alertSuppressAck, runwayInhibitAck, linkGroupsAck, relayStatusFrame };
+module.exports = { VERSION, frequencyDelta, positionsFrame, positionsAck, alertSuppressAck, alertInhibitAck, linkGroupsAck, relayStatusFrame };

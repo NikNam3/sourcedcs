@@ -6,7 +6,7 @@
 // this controller's tower Positions (towerPositions); elsewhere the box does not exist.
 
 import { alertsOfKind, arrivalAlertsOffAt, towerPositions } from '../panels/efsp/alerts-state.js';
-import { getActingPositions, sendRunwayInhibit } from '../panels/efsp/efsp-ws.js';
+import { getActingPositions, sendAlertInhibit } from '../panels/efsp/efsp-ws.js';
 import { mountListFrame } from './list-frame.js';
 
 const acked = new Set();
@@ -30,7 +30,7 @@ export function mountRunwayBox(container) {
       const off = arrivalAlertsOffAt().length > 0;
       return [
         { label: 'ACK', title: 'Silence', onClick: () => { for (const a of alertsOfKind('RUNWAY')) acked.add(a.id); } },
-        ...(at ? [{ label: off ? 'ARR ON' : 'ARR OFF', title: off ? 'Arrival alerts back on' : 'Arrival alerts off for a while', onClick: () => sendRunwayInhibit(at, 'ARRIVALS', !off) }] : []),
+        ...(at ? [{ label: off ? 'ARR ON' : 'ARR OFF', title: off ? 'Arrival alerts back on' : 'Arrival alerts off for a while', onClick: () => sendAlertInhibit(at, 'ARRIVALS', !off) }] : []),
       ];
     },
   });

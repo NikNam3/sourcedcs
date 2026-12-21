@@ -12,8 +12,10 @@ const { createAlerts } = require('../alerts');
 const { mciShownAtFor, classDInhibitFor } = require('../alerts/conflict-roles');
 const { createInhibits } = require('../alerts/inhibits');
 const { createRunwayKind } = require('../alerts/runway-kind');
-const { runwayInhibit, towerState } = require('../alerts/runway-wire');
+const { alertInhibit, towerState } = require('../alerts/inhibit-wire');
 const { createArrivalRunwayKind } = require('../alerts/arrival-runway');
+const { createLowAltitudeKind } = require('../alerts/low-altitude-kind');
+const { indicatedAltFt } = require('../altimetry');
 const { ATC_CLASSES } = require('../efsp/position-coverage');
 const { loadAlertingConfig } = require('../alerting-config');
 
@@ -54,9 +56,23 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
     directory, flightOfTrack: (id) => flight.identity.flightOfTrack(id), missionData: () => hubLink.get().getMissionData(),
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon), config: alertingConfig.arrivalRunway,
   });
+  // STARS MSAW (alerts/low-altitude-kind.js): the general terrain monitor and the approach path monitor, LA in line 0.
+  const lowAltitude = terrainStore ? createLowAltitudeKind({
+    terrainStore, directory, flightOfTrack: (id) => flight.identity.flightOfTrack(id),
+    modeCFt: trackSeams.beacon
+      ? (track) => (trackSeams.beacon(track) != null ? track.alt / 0.3048 : null)
+      : (track) => (transponders.transponderOf(track) && Number.isFinite(track.alt) ? indicatedAltFt(track.alt, grpcClient.getWeather() || {}, theaterContext.transitionAltFt()) : null),
+    missionData: () => hubLink.get().getMissionData(), convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
+    config: { lowAltitude: alertingConfig.lowAltitude, approachPath: alertingConfig.approachPath },
+  }) : null;
+  const trackControlOf = (flightId) => flight.flightControlOf(flightId).map(positionId => ({ facilityId: facility.facilityOf(positionId), positionId }));
+  const controlsTrack = (positionId, trackId) => {
+    const f = flight.identity.flightOfTrack(trackId);
+    return !!f && trackControlOf(f.id).some(c => c.positionId === positionId);
+  };
   const alerts = createAlerts({
     trackStore,
-    kinds: [runway, arrivalRunway],
+    kinds: [runway, arrivalRunway, ...(lowAltitude ? [lowAltitude] : [])],
     config: alertingConfig.conflictAlert,
     trackedFlights: () => flight.identity.trackedFlights(),
     // Formation members and MARSA participants are never compared (alerts/inhibits.js, from the relations; H207).
@@ -69,7 +85,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
     isAtcPosition,
     clock: missionClock,
     // docs/adr/0147 (H176): shown only at the Positions with track control of the aircraft (the flight's control fact).
-    trackControlOf: (flightId) => flight.flightControlOf(flightId).map(positionId => ({ facilityId: facility.facilityOf(positionId), positionId })),
+    trackControlOf,
     // Alert text names each aircraft the way identity does (docs/adr/0059).
     callsignFor: trackSeams.callsign || ((track) => identity.labelFor(track.id)),
     // A VFR flight with no code is not on flight following: it alerts as untracked (alerts/conflict-roles.js).
@@ -85,10 +101,15 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
       alertFor: (alert, positions) => alerts.deliverableTo(alert, positions),
       // docs/adr/0145: how it is shown to the session, `suppressedAt` its own Positions where a controller suppressed it.
       alertAs: (alert, positions) => alerts.presentFor(alert, positions),
-      // S4 Task 13: the tower's inhibited targets and arrival-alerts-off, to a session holding an LC (alerts/runway-wire.js).
-      extraFor: (positions) => towerState(runway, directory.roleOf, positions),
+      // S4 Task 13: the tower's inhibited targets and arrival-alerts-off, to a session holding an LC (alerts/inhibit-wire.js).
+      // S4 Task 15: LA off without terrain (the list's LA OFF), and the tracks whose LA a controller inhibited.
+      extraFor: (positions) => ({
+        ...towerState(runway, directory.roleOf, positions),
+        ...(!lowAltitude || lowAltitude.off() ? { lowAltitude: 'OFF' } : {}),
+        ...(lowAltitude && lowAltitude.inhibitedTracks().length ? { laInhibited: lowAltitude.inhibitedTracks() } : {}),
+      }),
       // The tower's runway inhibit message, answered here so the hub only routes it.
-      runwayInhibit: (session, msg) => runwayInhibit(session, msg, { runway, roleOf: directory.roleOf }),
+      alertInhibit: (session, msg) => alertInhibit(session, msg, { runway, lowAltitude, roleOf: directory.roleOf, controlsTrack }),
     });
   }
 

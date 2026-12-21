@@ -172,10 +172,10 @@ export function sendEfspAlertSuppress(actingPositionId, alertId, suppress, { onA
   }, { onAck });
 }
 
-/** The tower's runway safety inhibit (crc-sync alerts/runway-wire.js): a target's (`trackId`) or the arrival alerts'. */
-export function sendRunwayInhibit(actingPositionId, what, on, trackId = undefined, { onAck } = {}) {
+/** The tower's runway safety inhibit (crc-sync alerts/inhibit-wire.js): a target's (`trackId`) or the arrival alerts'. */
+export function sendAlertInhibit(actingPositionId, what, on, trackId = undefined, { onAck } = {}) {
   return sendEfsp({
-    version: 1, type: 'efsp-runway-inhibit',
+    version: 1, type: 'efsp-alert-inhibit',
     clientMutationId: efspClientMutationId(),
     what, on, actingPositionId, ...(trackId !== undefined ? { trackId: String(trackId) } : {}),
   }, { onAck });

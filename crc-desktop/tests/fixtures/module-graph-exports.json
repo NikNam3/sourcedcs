@@ -299,6 +299,12 @@
   "panels/airspace/row-view.js": [
    "rowElement"
   ],
+  "panels/alert-inhibits.js": [
+   "laInhibitAction",
+   "runwayInhibitAction",
+   "toggleLaInhibit",
+   "toggleRunwayInhibit"
+  ],
   "panels/aprt-airport.js": [
    "APRT_SAVED_INPUT_IDS",
    "applyAprtEditable",
@@ -353,6 +359,7 @@
    "conflictTag",
    "getAllEfspConflicts",
    "isAlertSuppressed",
+   "isLaInhibited",
    "isRunwayInhibited",
    "lowAltitudeOff",
    "runwayInhibitedTargets",
@@ -409,12 +416,12 @@
    "noteEfspPositionsAck",
    "orphanEfspAcks",
    "redeclareEfspPositions",
+   "sendAlertInhibit",
    "sendEfsp",
    "sendEfspAlertSuppress",
    "sendEfspFrequencyMutation",
    "sendEfspSetPositions",
    "sendForAnswer",
-   "sendRunwayInhibit",
    "setEfspSender",
    "setSignOnNoticeListener",
    "settleEfspAck"
@@ -678,10 +685,6 @@
    "renderPositionControls",
    "setRadarListExpanded",
    "updateRadarBadge"
-  ],
-  "panels/runway-inhibit.js": [
-   "runwayInhibitAction",
-   "toggleRunwayInhibit"
   ],
   "panels/settings-panel.js": [
    "applyBullseyePick",

@@ -13,6 +13,7 @@
 //  each runway's ends sorted; Task 8's daylight and onRunway) · fieldOf(end) · runwayEnds(end) (every end of the same pavement, Q27) · fieldsOf(pos) (Q16) · towered(field)
 //  (null: not a field) · runwayOwner(field) / movementAreaOwner(field) (null when untowered, Q17) · releaseOwner(end) (the
 //  `to` of the one release route from the field's runway owner, Q19) · luawRules(end) · endGeometry(end) ·
+//  glidepathOf(end) (the published glidepath { angleDeg, tchFt }, or null: the APM, S4 Task 16) ·
 //  fieldLayout(field) (its runways with width and ends, and its taxiways: the runway safety logic, S4 Task 12) ·
 //  mayCreate(pos) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped as today's modules read them)
 
@@ -96,6 +97,7 @@ function createDirectory(files) {
     outboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).outbound[pos]) ?? null : null),
     inboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).inbound[pos]) ?? null : null),
     fieldIds: () => [...fieldAt.keys()],
+    glidepathOf: (end) => copy(endAt.get(end)?.end.glidepath) ?? null,
     fieldLayout: (id) => (fieldAt.has(id)
       ? { runways: copy(fieldEntry(id).field.runways), taxiways: copy(fieldEntry(id).field.taxiways) ?? [] } : null),
     fieldsOfFacility: (facilityId) => (byId.has(facilityId) ? Object.keys(byId.get(facilityId).fields) : []),
