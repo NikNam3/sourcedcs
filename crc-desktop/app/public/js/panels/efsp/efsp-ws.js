@@ -47,7 +47,7 @@ export function sendEfsp(msg, { onAck } = {}) {
   if (onAck) _acks.set(id, { onAck });
   if (_sendEfsp(msg) === false && onAck) {
     // Nothing went out, so no ack will ever come: answer the continuation now, but after the caller has stored the id.
-    queueMicrotask(() => settleEfspAck({ clientMutationId: id, ok: false, reason: 'NOT_CONNECTED', detail: 'not connected to crc-sync' }));
+    queueMicrotask(() => settleEfspAck({ clientMutationId: id, ok: false, refusal: { code: 'NOT_CONNECTED', detail: 'not connected to crc-sync' } }));
   }
   return id;
 }
@@ -59,7 +59,7 @@ export function sendEfsp(msg, { onAck } = {}) {
 export function sendForAnswer(msg) {
   return new Promise((resolve) => {
     sendEfsp({ ...msg, clientMutationId: efspClientMutationId() }, { onAck: ({ version, type, clientMutationId, ...answer }) => {
-      resolve(answer.ok === false && !answer.refusal ? { ok: false, refusal: { code: answer.reason, detail: answer.detail } } : answer);
+      resolve(answer);
       return true;
     } });
   });
@@ -79,7 +79,7 @@ export function settleEfspAck(ack) {
  */
 export function orphanEfspAcks() {
   for (const id of [..._acks.keys()]) {
-    settleEfspAck({ clientMutationId: id, ok: false, reason: 'CONNECTION_LOST', detail: 'the connection to crc-sync dropped before the answer came' });
+    settleEfspAck({ clientMutationId: id, ok: false, refusal: { code: 'CONNECTION_LOST', detail: 'the connection to crc-sync dropped before the answer came' } });
   }
 }
 

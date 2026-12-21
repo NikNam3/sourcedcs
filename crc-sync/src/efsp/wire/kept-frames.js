@@ -1,11 +1,10 @@
 'use strict';
 
-// The frames of the kept EFSP families (STATE-MODEL-PLAN-S2 Task 14, P3): the station frequencies, the stereo routes, the Positions (sign-on), and the frames other wires build with the same envelope (the conflict-suppress ack, the
-// radio relay's). The Board's frames are gone with the Board (the flight wire, src/flight-runtime/wire/frames.js, is
-// the new model's). Pure: no require, nothing read.
+// The frames of the kept EFSP wires (STATE-MODEL-PLAN-S2 Task 14, P3): the station frequencies, the stereo routes, the
+// Positions (sign-on), and the answers other wires build with the same envelope (the alert suppress and inhibit, the radio
+// relay's). Every answer is src/wire/answer.js's shape: `ok`, and on a refusal `refusal: { code, detail }`.
 
-// The envelope version on every frame; not the wire protocol (src/wire-protocol.js, docs/adr/0103). Stays 1.
-const VERSION = 1;
+const { VERSION, answerFrame, wireRefusal } = require('../../wire/answer');
 
 /** One Facility's station frequency rows (docs/adr/0171); `facilityId` null is OTHER (no Facility owns them). */
 function frequencyDelta(serviceFrequencies, facilityId) {
@@ -22,9 +21,10 @@ function positionsFrame(facilityId, positions) {
   return { version: VERSION, type: 'efsp-positions', facilityId, positions };
 }
 
-/** The answer to a sign-on (`efsp-set-positions`): what was signed on, or the refusal. */
-function positionsAck(facilityId, { signedOn = [], monitoring = [], reason, detail } = {}) {
-  return { version: VERSION, type: 'efsp-positions-ack', facilityId, signedOn, warnings: [], monitoring, ...(reason ? { reason, detail } : {}) };
+/** The answer to a sign-on (`efsp-set-positions`): what was signed on, or the refusal (`{ refusal: CODE, detail }`). */
+function positionsAck(facilityId, { signedOn = [], monitoring = [], refusal = null } = {}) {
+  return { version: VERSION, type: 'efsp-positions-ack', facilityId, signedOn, warnings: [], monitoring, ok: !refusal,
+    ...(refusal ? { refusal: wireRefusal(refusal) } : {}) };
 }
 
 /**
@@ -32,11 +32,7 @@ function positionsAck(facilityId, { signedOn = [], monitoring = [], reason, deta
  * out in the next efsp-alerts, with `suppressedAt` the Positions of the receiving session where it is suppressed.
  */
 function alertSuppressAck(msg, result) {
-  return {
-    version: VERSION, type: 'efsp-alert-suppress-ack', clientMutationId: msg.clientMutationId,
-    alertId: msg.alertId, suppress: msg.suppress, ok: result.ok,
-    ...(result.ok ? {} : { reason: result.reason, detail: result.detail }),
-  };
+  return answerFrame('efsp-alert-suppress-ack', msg.clientMutationId, result, { alertId: msg.alertId, suppress: msg.suppress });
 }
 
 /**
@@ -44,18 +40,12 @@ function alertSuppressAck(msg, result) {
  * Position's arrival alerts (`what: 'ARRIVALS'`). The state goes out in the next efsp-alerts.
  */
 function alertInhibitAck(msg, result) {
-  return {
-    version: VERSION, type: 'efsp-alert-inhibit-ack', clientMutationId: msg.clientMutationId, what: msg.what, on: msg.on, ok: result.ok,
-    ...(result.ok ? {} : { reason: result.reason, detail: result.detail }),
-  };
+  return answerFrame('efsp-alert-inhibit-ack', msg.clientMutationId, result, { what: msg.what, on: msg.on });
 }
 
 /** The answer to a session's link groups (docs/adr/0160). The relay's state goes out in `radio-relay-status`. */
 function linkGroupsAck(msg, result) {
-  return {
-    version: VERSION, type: 'radio-link-groups-ack', clientMutationId: msg.clientMutationId, ok: result.ok,
-    ...(result.ok ? {} : { reason: result.reason, detail: result.detail }),
-  };
+  return answerFrame('radio-link-groups-ack', msg.clientMutationId, result);
 }
 
 /**

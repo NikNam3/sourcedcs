@@ -53,14 +53,14 @@ test('a send the socket could not carry answers NOT_CONNECTED, after the caller 
   await Promise.resolve();
   assert.equal(heard.clientMutationId, id);
   assert.equal(heard.ok, false);
-  assert.equal(heard.reason, 'NOT_CONNECTED');
+  assert.equal(heard.refusal.code, 'NOT_CONNECTED');
 });
 
 test('a (re)connect answers CONNECTION_LOST to every request in flight', async () => {
   const { ws } = await load();
   const heard = {};
-  const a = ws.sendEfspAlertSuppress('CTR', 'c1', true, { onAck: (x) => { heard.suppress = x.reason; } });
-  ws.sendEfspFrequencyMutation('GC', 'INCIRLIK', { kind: 'X' }, { onAck: (x) => { heard.frequency = x.reason; } });
+  const a = ws.sendEfspAlertSuppress('CTR', 'c1', true, { onAck: (x) => { heard.suppress = x.refusal.code; } });
+  ws.sendEfspFrequencyMutation('GC', 'INCIRLIK', { kind: 'X' }, { onAck: (x) => { heard.frequency = x.refusal.code; } });
   ws.redeclareEfspPositions();
   assert.deepEqual(heard, { suppress: 'CONNECTION_LOST', frequency: 'CONNECTION_LOST' });
   assert.equal(ws.settleEfspAck({ clientMutationId: a, ok: true }), false, 'the orphaned one is gone');

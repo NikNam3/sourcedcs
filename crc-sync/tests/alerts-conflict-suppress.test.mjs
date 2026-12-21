@@ -78,8 +78,8 @@ test('refused: an ended alert (NOT_FOUND), a Position that is not ATC (PERMISSIO
   const tracks = [track(1, { lat: 37, course: 0 }), track(2, { lat: 37 + 10 * NM_LAT, course: 180 })];
   const m = monitor(tracks);
   m.tick(NOW);
-  assert.equal(m.setSuppressed('1|9', AP, true).reason, 'NOT_FOUND');
-  assert.equal(m.setSuppressed('1|2', GND, true).reason, 'PERMISSION_DENIED');
+  assert.equal(m.setSuppressed('1|9', AP, true).refusal.refusal, 'NOT_FOUND');
+  assert.equal(m.setSuppressed('1|2', GND, true).refusal.refusal, 'PERMISSION_DENIED');
   assert.equal(m.suppression.size(), 0);
 });
 
@@ -124,10 +124,10 @@ test('over the wire, refused: not Primary at the acting Position, not in the pic
     hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-alert-suppress', clientMutationId: 'x', alertId: '1|2', actingPositionId: AP.positionId, suppress: true, ...over }));
     return ws.of('efsp-alert-suppress-ack').pop();
   };
-  assert.equal(send({}).reason, 'NOT_HOLDING_POSITION', 'signed on but not Primary');
-  assert.equal(send({ actingPositionId: 'P_OTHER' }).reason, 'NOT_HOLDING_POSITION');
+  assert.equal(send({}).refusal.code, 'NOT_HOLDING_POSITION', 'signed on but not Primary');
+  assert.equal(send({ actingPositionId: 'P_OTHER' }).refusal.code, 'NOT_HOLDING_POSITION');
   session.lastSent.delete('2');
-  assert.equal(send({ actingPositionId: DEP.positionId }).reason, 'NOT_FOUND', 'the other aircraft is not in this picture');
-  assert.equal(send({ suppress: 'yes' }).reason, 'VALIDATION_ERROR');
+  assert.equal(send({ actingPositionId: DEP.positionId }).refusal.code, 'NOT_FOUND', 'the other aircraft is not in this picture');
+  assert.equal(send({ suppress: 'yes' }).refusal.code, 'VALIDATION_ERROR');
   assert.equal(m.suppression.size(), 0, 'nothing was suppressed');
 });

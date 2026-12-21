@@ -1,7 +1,7 @@
 'use strict';
 
 // The single frequency approach rules (docs/wip/DES-SSOT-P05-FREQ.md §5.2a). The SOT checks only the channel rule; these
-// need the Board, so crc-sync checks them before it sends a change to an SFA service:
+// need the flights, so crc-sync checks them before it sends a change to an SFA service:
 //  - an SFA frequency is UHF, 225 to 399.975 MHz, and unique within the pool (docs/adr/0117, 0131 §4);
 //  - a change or removal while a live Strip's flight is on that frequency is FREQUENCY_IN_USE (docs/adr/0131 §5): the
 //    Rack is that frequency (sfa.js), and the flight's working frequency stays as cleared;
@@ -14,7 +14,7 @@ const { SFA_MIN_MHZ, SFA_MAX_MHZ } = require('../facility/schema-kept');
 const { SFA_USE } = require('./sfa');
 const frequencyConfig = require('./frequency-config');
 
-const refuse = (reason, detail) => ({ reason, detail });
+const { no: refuse } = require('./refusals');
 const fmt = (mhz) => mhz.toFixed(3);
 
 /** Null when `mhz` may be an SFA frequency (UHF, docs/adr/0117), else the problem. */
@@ -26,7 +26,7 @@ function bandProblem(mhz) {
 }
 
 /**
- * Null when `op` on the SFA pool may go to the SOT, else `{ reason, detail }`. Ops: `SetFrequency { key, mhz }`,
+ * Null when `op` on the SFA pool may go to the SOT, else the refusal `{ refusal, detail }`. Ops: `SetFrequency { key, mhz }`,
  * `RemoveFrequency { key }` and `AddFrequency { key, mhz }` on an SFA key, `AddFrequency { sfa: true, mhz }`. A Set or
  * Remove on a key with no record is left to the SOT (its NOT_FOUND).
  * @param {object} d

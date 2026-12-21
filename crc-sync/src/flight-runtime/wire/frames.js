@@ -23,6 +23,7 @@
 // session may not see.
 
 const { VERSION } = require('./messages.js');
+const { answerFrame } = require('../../wire/answer.js');
 
 const ACK = 'flight-ack';
 const SNAPSHOT = 'flight-snapshot';
@@ -32,23 +33,12 @@ const FRAME_TYPES = Object.freeze([ACK, SNAPSHOT, DELTA, SUGGESTIONS]);
 
 const CHANGE = Symbol('flight-change');
 const CHANGE_KINDS = Object.freeze(['change', 'tick', 'reset']);
-const REFUSAL_KEYS = Object.freeze(['detail', 'by', 'candidates', 'heldBy', 'entries', 'action']);
-
-/** The ack's refusal: the code and the keys a client reads, each copied (see the head). */
-function refusalOf(r) {
-  const out = { code: r.refusal };
-  for (const k of REFUSAL_KEYS) if (r[k] !== undefined) out[k] = r[k];
-  return out;
-}
-
 /**
  * @param {string|null} clientMutationId
  * @param {{ ok: true, itemId?: string, note?: string } | { ok: false, refusal: object }} outcome
  */
 function ackFrame(clientMutationId, outcome) {
-  const head = { version: VERSION, type: ACK, clientMutationId, ok: outcome.ok };
-  if (!outcome.ok) return { ...head, refusal: refusalOf(outcome.refusal) };
-  return { ...head, ...(outcome.itemId ? { itemId: outcome.itemId } : {}), ...(outcome.note ? { note: outcome.note } : {}) };
+  return answerFrame(ACK, clientMutationId, outcome, {}, { ...(outcome.itemId ? { itemId: outcome.itemId } : {}), ...(outcome.note ? { note: outcome.note } : {}) });
 }
 
 /** @param {{ seq, epoch, missionId }} sync @param {object} body session-view.js snapshotBody */

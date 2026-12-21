@@ -42,7 +42,7 @@ const STEREO_FIXTURE = path.join(SOT_DIR, 'tests', 'fixtures', 'routes', 'stereo
 // grid there before its fake DCS loads the mission (terrain-contours.spec.js, which removes it again).
 /** The SOT's process id, in the state directory: the supervisor writes it, a spec pauses the SOT with it (helpers/sot.js). */
 const SOT_PID_FILE = 'sot.pid';
-const KEEP = [SOT_PID_FILE, 'efsp-instrumentation.json', 'terrain'];
+const KEEP = [SOT_PID_FILE, 'terrain'];
 
 // The facility directory inside the state directory (CRCSYNC_EFSP_FACILITY_DIR). Not kept across a reset: a spec may write a
 // Facility there (setFacilityConfig persists to it), so a reset deletes it and copies the fixtures in again.
@@ -75,13 +75,12 @@ function syncEnv(stateDir, port) {
   return {
     PORT: String(port),
     // The whole state directory is the harness's (ROLES-PLAN-S7 Review Focus 3): every file crc-sync reads from state/
-    // first or writes (facility copies, efsp-carriers.json, apt-config.json, the collab overlay, tuning layers) is the
+    // first or writes (facility copies, apt-config.json, the collab overlay, tuning layers) is the
     // throwaway one, never the developer's crc-sync/state/. The facility directory is inside it; seedState and wipeState
     // fill it from E2E_FACILITY_FIXTURES.
     CRCSYNC_STATE_DIR: stateDir,
     CRCSYNC_EFSP_FACILITY_DIR: stateFile(FACILITY_DIR_NAME),
-    // state-paths.js's override short-circuits BOTH the read and the write, so these also escape the `config/` fallback.
-    CRCSYNC_EFSP_MUTATION_LOG_PATH: stateFile('efsp-mutations.jsonl'),
+    // state-paths.js's override short-circuits BOTH the read and the write, so this also escapes the `config/` fallback.
     CRCSYNC_TERRAIN_CACHE_DIR: stateFile('terrain'),
     CRCSYNC_TERRAIN_SHIPPED_DIR: '', // the shipped data/terrain/ caches would mask the harness's radars
     // No MapTiler key. server.js runs dotenv, and dotenv never overrides a key already set, so an empty value here keeps
@@ -89,8 +88,6 @@ function syncEnv(stateDir, port) {
     // re-asked for every failed tile on each coverage tick, against the real account's quota.
     CRCSYNC_MAPTILER_KEY: '',
     CRCSYNC_MAPTILER_CLIENT_KEY: '',
-    // The instrumentation config is read-only, so it points at a copy of the shipped default, never at a stale state/ override.
-    CRCSYNC_EFSP_INSTRUMENTATION_CONFIG_PATH: stateFile('efsp-instrumentation.json'),
     // No DCS, no SRS. Both clients retry forever and neither blocks the EFSP subsystem, so a closed port keeps the run hermetic
     // and fails fast instead of hanging on a real host. crc-sync reads CRCSYNC_* first and the unprefixed names second
     // (grpc-client.js / srs-client.js), and dotenv never overrides a key already set, so both are set here: a CRCSYNC_* key
@@ -140,7 +137,6 @@ function importEnv(syncPort) {
  */
 function seedState(stateDir, { facilities } = {}) {
   seedFacilities(stateDir, facilities);
-  fs.copyFileSync(path.join(SYNC_DIR, 'config', 'efsp-instrumentation.json'), path.join(stateDir, 'efsp-instrumentation.json'));
 }
 
 /**

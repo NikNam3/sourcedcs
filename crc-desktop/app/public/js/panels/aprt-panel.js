@@ -9,7 +9,7 @@ import {
   atisFreqProblem, atisFrequencySetMessage, atisInputText, atisInUseElsewhere, atisInUseText, atisRecordHz, atisRecordOf,
   atisRecordsMark,
 } from './aprt-atis-freqs.js';
-import { refusalSentence } from './efsp/panel/refusal.js';
+import { refusalWords } from './flight/refusal-words.js';
 import { applyAprtEditable, aprtKeyOf, reselectAirports } from './aprt-airport.js';
 
 import { atisActive, missionData } from '../picture.js';
@@ -99,7 +99,7 @@ export function applyAptAtisFrequencyAck(msg) {
   const sent = msg && _atisFreqSends.get(msg.requestId);
   if (!sent) return;
   _atisFreqSends.delete(msg.requestId);
-  _markAtisFreqProblem(sent.$el, sent.band, msg.ok ? null : refusalSentence(msg.reason, msg.detail));
+  _markAtisFreqProblem(sent.$el, sent.band, msg.ok ? null : refusalWords(msg.refusal, { whole: true }));
 }
 
 /** Shows the selected airport's ATIS records in the inputs, skipping the one being typed in. */

@@ -60,7 +60,7 @@ test('a refusal stays in the popup with the server\'s words', async () => {
   p.file().fire('click');
   p.press('KEMER1');
   await p.enter('VIPER11 F16');
-  await p.ack({ ok: false, reason: 'VALIDATION_ERROR', detail: 'An open flight plan (submitted) already exists for callsign VIPER11 (FPL-3).' });
+  await p.ack({ ok: false, refusal: { code: 'VALIDATION_ERROR', detail: 'An open flight plan (submitted) already exists for callsign VIPER11 (FPL-3).' } });
   assert.ok(p.popup());
   assert.match(p.text(p.popup()), /already exists for callsign VIPER11/);
 });

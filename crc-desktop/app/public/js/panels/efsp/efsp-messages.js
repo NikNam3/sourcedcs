@@ -29,7 +29,7 @@ registerEfspMessage('efsp-positions', (msg) => {
 
 registerEfspMessage('efsp-positions-ack', (msg) => {
   noteEfspPositionsAck(msg); // the server's signedOn is the truth (adopted)
-  if (msg.reason) console.warn('[efsp] efsp-set-positions refused:', msg.reason, msg.detail || '');
+  if (msg.refusal) console.warn('[efsp] efsp-set-positions refused:', msg.refusal.code, msg.refusal.detail || '');
   renderPositionControls();
   markEfspChanged('positions');
 });
@@ -38,13 +38,13 @@ registerEfspMessage('efsp-positions-ack', (msg) => {
 // efsp-alerts that follows; only a refusal has something to show.
 registerEfspMessage('efsp-alert-suppress-ack', (msg) => {
   if (settleEfspAck(msg)) return;
-  if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, null);
+  if (!msg.ok) _showMutationError(msg.refusal, null);
 });
 
 // The tower's runway safety inhibit (S4 Task 13): the state comes back in the efsp-alerts that follows.
 registerEfspMessage('efsp-alert-inhibit-ack', (msg) => {
   if (settleEfspAck(msg)) return;
-  if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, null);
+  if (!msg.ok) _showMutationError(msg.refusal, null);
 });
 
 // Every alert crc-sync raises for this session, one list (STATE-MODEL-PLAN-S4-ALERTS Task 2), sent when it changes and

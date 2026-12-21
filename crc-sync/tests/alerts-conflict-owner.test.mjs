@@ -64,7 +64,7 @@ test('nobody works either aircraft: shown nowhere', () => {
   const m = monitor({});
   const ca = m.getAll()[0];
   assert.equal(m.deliverableTo(ca, [P_A, P_B, P_C]), false);
-  assert.equal(m.setSuppressed(ca.id, P_A, true).reason, 'NOT_FOUND', 'nor suppressed there');
+  assert.equal(m.setSuppressed(ca.id, P_A, true).refusal.refusal, 'NOT_FOUND', 'nor suppressed there');
 });
 
 test('an MCI is shown only at the tracked aircraft\'s Position, and there only where its Facility lets it through', () => {
@@ -140,7 +140,7 @@ test('over the wire, two controllers: both are sent it, a third is not; each sup
   assert.deepEqual(lastAlerts(a.ws).map(x => x.shownAt), [['P_A']]);
   assert.deepEqual(lastAlerts(b.ws).map(x => x.shownAt), [['P_B']]);
   assert.deepEqual(lastAlerts(c.ws), [], 'C works neither aircraft');
-  assert.equal(suppress(hub, c, 'P_C').reason, 'NOT_FOUND', 'C cannot suppress what it is not shown');
+  assert.equal(suppress(hub, c, 'P_C').refusal.code, 'NOT_FOUND', 'C cannot suppress what it is not shown');
 
   assert.equal(suppress(hub, a, 'P_A').ok, true);
   assert.deepEqual(lastAlerts(a.ws)[0].suppressedAt, ['P_A']);

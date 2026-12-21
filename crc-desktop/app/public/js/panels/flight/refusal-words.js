@@ -1,8 +1,9 @@
 'use strict';
 
-// A refusal of the flight or the airspace wire as one short line (crc-sync src/flight/refusal.js and src/airspace/refusal.js have the
-// codes; a change of an area can be refused with either's). It says what stood in the way, never what to do next. `by` is who may, `detail` the word that was not
-// understood; both come from the server.
+// Any refusal crc-sync answers, as one short line: the flight wire's, the airspace's, and the kept wires' (frequencies,
+// OPS's filing, sign-on, alerts, radio links). The codes are crc-sync's src/flight/refusal.js, src/airspace/refusal.js and
+// src/efsp/refusals.js; tests/refusal-sentence.test.mjs fails when the server gains one this table lacks. It says what
+// stood in the way, never what to do next. `by` is who may, `detail` the server's word or sentence.
 
 const MAX = 60;
 
@@ -57,7 +58,7 @@ const WORDS = {
   EFFECT_LOOP: always('server error, nothing changed'),
   NO_CREATE_GRANT: always('this position makes no strips'),
   CALLSIGN_IN_USE: always('callsign in use'),
-  CODE_IN_USE: always('code in use'),
+  CODE_IN_USE: naming('code in use'),
   INTERNAL_ERROR: always('server error, nothing changed'),
   NOT_YOURS: (r) => (who(r) ? `${who(r)} may, not you` : 'not yours to change'),
   NOT_BOOKABLE: (r) => `${r.detail ?? 'it'} is never hot or cold`,
@@ -68,14 +69,28 @@ const WORDS = {
   NO_STRIP: naming('no strip'),
   CONFLICT: ({ conflict: c }) => (c ? `${c.block} booked ${c.start}–${c.end} ${c.callsigns.join(' ')}`.trimEnd() : 'already booked'),
   OVER: always('that booking is over'),
-  SOT_UNAVAILABLE: always('no airspace data now, not changed'),
-  SOT_REFUSED: (r) => r.detail ?? 'refused',
+  SOT_UNAVAILABLE: always('no SOT answer, not changed'),
+  SOT_REFUSED: (r) => r.detail ?? 'the SOT refused',
+  VALIDATION_ERROR: (r) => r.detail ?? 'not valid',
+  NOT_FOUND: (r) => r.detail ?? 'no longer there',
+  NOT_HOLDING_POSITION: always('you do not work that position'),
+  PERMISSION_DENIED: (r) => r.detail ?? 'your position may not',
+  FREQUENCY_IN_USE: (r) => r.detail ?? 'a flight is on that frequency',
+  FACILITY_MISMATCH: always('another facility\'s'),
+  MAY_NOT_FILE: always('your position files no plans'),
+  UNKNOWN_STEREO: naming('no such stereo route'),
+  STEREO_INACTIVE: naming('stereo route not in use'),
   NOT_CONNECTED: always('not connected'),
   CONNECTION_LOST: always('connection lost, no answer'),
 };
 
-/** @param {{ code: string, detail?: string, by?: string|string[], candidates?: string[], conflict?: object }} refusal @returns {string} at most 60 characters */
-export function refusalWords(refusal) {
+/**
+ * @param {{ code: string, detail?: string, by?: string|string[], candidates?: string[], conflict?: object }} refusal
+ * @param {{ whole?: boolean }} [o] `whole`: never shortened, for a place with room for the server's whole sentence (a
+ *   popup, a panel row); else at most 60 characters, the strip's line
+ * @returns {string}
+ */
+export function refusalWords(refusal, { whole = false } = {}) {
   const text = (WORDS[refusal.code] ?? always('refused'))(refusal);
-  return text.length > MAX ? `${text.slice(0, MAX - 1)}…` : text;
+  return !whole && text.length > MAX ? `${text.slice(0, MAX - 1)}…` : text;
 }

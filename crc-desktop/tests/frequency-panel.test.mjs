@@ -123,8 +123,8 @@ test('a refusal stays in its row in amber', async () => {
   input._listeners.keydown[0]({ key: 'Enter', preventDefault() {} });
   const m = sent.find(x => x.type === 'efsp-frequency-mutation');
   const registry = await g.import('panels/efsp/efsp-message-registry.js');
-  registry.dispatchEfspMessage({ type: 'efsp-frequency-ack', clientMutationId: m.clientMutationId, ok: false, reason: 'SOT_UNAVAILABLE' });
-  assert.deepEqual(texts(rowOf(list, 'LTAG/GND'), 'freq-error'), ['SOT unavailable: not sent.']);
+  registry.dispatchEfspMessage({ type: 'efsp-frequency-ack', clientMutationId: m.clientMutationId, ok: false, refusal: { code: 'SOT_UNAVAILABLE' } });
+  assert.deepEqual(texts(rowOf(list, 'LTAG/GND'), 'freq-error'), ['no SOT answer, not changed']);
 });
 
 test('ADD: owner (the Facility\'s frequencyOwners) and service, or SFA where the Facility has a pool; then the MHz', async () => {

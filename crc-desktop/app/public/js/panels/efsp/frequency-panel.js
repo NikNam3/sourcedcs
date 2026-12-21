@@ -3,7 +3,8 @@ import { registerEfspMessage } from './efsp-message-registry.js';
 import { markEfspChanged, onEfspChanged } from './efsp-change-bus.js';
 import { applyEfspFrequencyDelta } from './efsp-state.js';
 import { sendEfspFrequencyMutation, settleEfspAck } from './efsp-ws.js';
-import { _showMutationError, refusalSentence } from './panel/refusal.js';
+import { _showMutationError } from './panel/refusal.js';
+import { refusalWords } from '../flight/refusal-words.js';
 import { SFA_TARGET, frequencyAddLine } from './frequency-add-line.js';
 import { freqActing, freqAsSelect, freqHeld } from './frequency-as.js';
 import {
@@ -70,7 +71,7 @@ function _freqSend(row, op) {
       _freqPending.delete(key);
       if (!ack.ok) {
         // Keep what was typed, and say why it was refused, in the row (the only amber in the panel).
-        const why = refusalSentence(ack.reason, ack.detail);
+        const why = refusalWords(ack.refusal, { whole: true });
         if (_freqEdit && _freqEdit.key === key) _freqEdit.error = why;
         else _freqErrors.set(key, why);
       } else if (_freqEdit && _freqEdit.key === key) {
@@ -189,7 +190,7 @@ function _freqCommitAdd() {
     onAck: (ack) => {
       if (_freqAdd === a) {
         a.pending = false;
-        if (ack.ok) _freqAdd = null; else a.error = refusalSentence(ack.reason, ack.detail);
+        if (ack.ok) _freqAdd = null; else a.error = refusalWords(ack.refusal, { whole: true });
       }
       renderFrequencyPanel();
       return true;
@@ -282,7 +283,7 @@ registerEfspMessage('efsp-frequency-delta', (msg) => {
 
 registerEfspMessage('efsp-frequency-ack', (msg) => {
   if (settleEfspAck(msg)) return;
-  if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, { subject: 'frequency' });
+  if (!msg.ok) _showMutationError(msg.refusal, { subject: 'frequency' });
 });
 
 onEfspChanged(['snapshot', 'positions'], renderFrequencyPanel);

@@ -64,15 +64,15 @@ test('a non-VHF VHF value is refused and nothing is sent', async () => {
   for (const mhz of [251, 117.975, 137, '121.5', NaN]) {
     const out = await atis.set({ icao: 'LTAG', band: 'VHF', mhz }, ACTOR);
     assert.equal(out.ok, false, `refused: ${mhz}`);
-    assert.equal(out.reason, 'VALIDATION_ERROR');
+    assert.equal(out.refusal.refusal, 'VALIDATION_ERROR');
   }
   for (const bad of [{ icao: 'LTAG', band: 'HF', mhz: 5 }, { icao: 'x', band: 'UHF', mhz: 251 }, { icao: 'LTAG', band: 'UHF' }]) {
-    assert.equal((await atis.set(bad, ACTOR)).reason, 'VALIDATION_ERROR', JSON.stringify(bad));
+    assert.equal((await atis.set(bad, ACTOR)).refusal.refusal, 'VALIDATION_ERROR', JSON.stringify(bad));
   }
   assert.equal(sot.sent.length, 0);
 });
 
-test('the SOT\'s refusals are the frequency ops\' reasons', async () => {
+test('the SOT\'s refusals are the frequency change\'s', async () => {
   const cases = [
     [{ ok: false, status: 400, error: 'bad', detail: 'not a channel' }, { ok: false, reason: 'VALIDATION_ERROR', detail: 'not a channel' }],
     [{ ok: false, status: 0, error: 'ECONNREFUSED' }, { ok: false, reason: 'SOT_UNAVAILABLE' }],
@@ -81,9 +81,8 @@ test('the SOT\'s refusals are the frequency ops\' reasons', async () => {
     const { atis } = setup(() => answer);
     const out = await atis.set({ icao: 'LTAG', band: 'UHF', mhz: 251.15 }, ACTOR);
     assert.equal(out.ok, want.ok);
-    assert.equal(out.reason, want.reason);
-    if (want.detail) assert.equal(out.detail, want.detail);
-    assert.equal('unaudited' in out, false, 'the APRT ack carries no tap flag');
+    assert.equal(out.refusal.refusal, want.reason);
+    if (want.detail) assert.equal(out.refusal.detail, want.detail);
   }
 });
 

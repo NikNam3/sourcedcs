@@ -5,15 +5,15 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 
-/* The frequency ops are SOT changes (docs/wip/DES-SSOT-P05-FREQ.md §5.3, docs/adr/0171): crc-sync checks the gate, an ATIS
- * key, the key's owner, the SFA rules (§5.2a) and a Position's own service on a remove, sends the change with the controller as the actor, and acks with the SOT's
- * answer. The ack carries no row and the round trip no broadcast: the delta follows the re-read. */
+/* The frequency ops are SOT changes (docs/wip/DES-SSOT-P05-FREQ.md §5.3, docs/adr/0171), on their own request/answer wire
+ * (src/efsp/frequency-wire.js): crc-sync checks the gate, an ATIS key, the key's owner, the SFA rules (§5.2a) and a
+ * Position's own service on a remove, sends the change with the controller as the actor, and acks with the SOT's answer.
+ * The ack carries no row: the delta follows the re-read. */
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'frequency-wire-'));
 for (const [k, v] of Object.entries({
   CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
   CRCSYNC_EFSP_STORES_PATH: 'stores.json',
-  CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
 })) process.env[k] = path.join(tmpDir, v);
 
 const { createEfsp } = await import('../src/efsp/index.js');
@@ -50,19 +50,22 @@ function fresh(answer) {
   return { efsp, c, sot };
 }
 
+const wireOf = (efsp) => efsp.answerWires.find(w => w.handles('efsp-frequency-mutation'));
+
+/** The promise of one op's ack. */
 function freqOp(efsp, member, positionId, op, clientMutationId = crypto.randomUUID()) {
-  return efsp.handleMessage(member.session, {
+  return wireOf(efsp).handle(member.session, {
     version: 1, type: 'efsp-frequency-mutation', clientMutationId, facilityId: member.facilityId, actingPositionId: positionId, op,
   });
 }
 
-/** The settled ack of one op (the round trip's `later`). */
-async function settled(result) {
-  assert.equal(result.ack, null, 'the ack waits for the SOT');
-  assert.deepEqual(result.broadcasts, []);
-  const out = await result.later;
-  return out;
+/** `{ ack }` once the op is answered. */
+async function settled(answer) {
+  return { ack: await answer };
 }
+
+const code = (ack) => ack.refusal && ack.refusal.code;
+const detail = (ack) => ack.refusal && ack.refusal.detail;
 
 test('Set sends put with expect present and acks ok when the SOT answers', async () => {
   const { efsp, c, sot } = fresh();
@@ -72,7 +75,6 @@ test('Set sends put with expect present and acks ok when the SOT answers', async
   assert.equal(out.ack.ok, true);
   assert.equal(out.ack.key, 'LTAG/GND');
   assert.equal('row' in out.ack, false, 'no row: the delta follows the re-read');
-  assert.deepEqual(out.broadcasts, []);
 });
 
 test('Add puts expect absent and Remove deletes', async () => {
@@ -89,8 +91,8 @@ test('Add on an existing key acks VALIDATION_ERROR Frequency already exists', as
   const { efsp, c } = fresh(() => ({ ok: false, status: 409, error: 'Frequency already exists' }));
   const out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'AddFrequency', key: 'LTAG/GND', mhz: 276 }));
   assert.equal(out.ack.ok, false);
-  assert.equal(out.ack.reason, 'VALIDATION_ERROR');
-  assert.equal(out.ack.detail, 'Frequency already exists');
+  assert.equal(code(out.ack), 'VALIDATION_ERROR');
+  assert.equal(detail(out.ack), 'Frequency already exists');
 });
 
 test('a 400 is VALIDATION_ERROR with the SOT\'s detail, a 404 NOT_FOUND', async () => {
@@ -100,18 +102,17 @@ test('a 400 is VALIDATION_ERROR with the SOT\'s detail, a 404 NOT_FOUND', async 
   ];
   const { efsp, c } = fresh(() => answers.shift());
   const bad = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 118.01 }));
-  assert.deepEqual([bad.ack.reason, bad.ack.detail], ['VALIDATION_ERROR', '118.01 MHz is not a channel']);
+  assert.deepEqual([code(bad.ack), detail(bad.ack)], ['VALIDATION_ERROR', '118.01 MHz is not a channel']);
   const gone = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'RemoveFrequency', key: 'LTAG/NOPE' }));
-  assert.deepEqual([gone.ack.reason, gone.ack.detail], ['NOT_FOUND', 'Frequency not found']);
+  assert.deepEqual([code(gone.ack), detail(gone.ack)], ['NOT_FOUND', 'Frequency not found']);
 });
 
 test('an owner outside the Facility is FACILITY_MISMATCH and sends nothing', async () => {
   const { efsp, c, sot } = fresh();
   const cmid = crypto.randomUUID();
   const out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAA/CTR', mhz: 254.6 }, cmid));
-  assert.equal(out.ack.reason, 'FACILITY_MISMATCH');
-  assert.match(out.ack.detail, /LTAA/);
-  assert.equal(out.unaudited, true, 'crc-sync\'s own refusal goes to the Mutation log (the metrics tap)');
+  assert.equal(code(out.ack), 'FACILITY_MISMATCH');
+  assert.match(detail(out.ack), /LTAA/);
   assert.deepEqual(sot.sent, []);
 });
 
@@ -124,9 +125,8 @@ test('an ATIS key is VALIDATION_ERROR on Set, Add and Remove, before the SOT: AP
     { kind: 'RemoveFrequency', key: 'LTAG/ATIS' },
   ]) {
     const out = await settled(freqOp(efsp, c.GC, 'GC', op));
-    assert.equal(out.ack.reason, 'VALIDATION_ERROR', JSON.stringify(op));
-    assert.equal(out.ack.detail, `${op.key} is an ATIS frequency: set it on the APRT panel`);
-    assert.equal(out.unaudited, true, 'crc-sync\'s own refusal');
+    assert.equal(code(out.ack), 'VALIDATION_ERROR', JSON.stringify(op));
+    assert.equal(detail(out.ack), `${op.key} is an ATIS frequency: set it on the APRT panel`);
   }
   assert.deepEqual(sot.sent, []);
 });
@@ -134,9 +134,8 @@ test('an ATIS key is VALIDATION_ERROR on Set, Add and Remove, before the SOT: AP
 test('Remove of a service a Position works is VALIDATION_ERROR before the SOT; change it instead', async () => {
   const { efsp, c, sot } = fresh();
   const out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'RemoveFrequency', key: 'LTAG/GND' }));
-  assert.equal(out.ack.reason, 'VALIDATION_ERROR');
-  assert.match(out.ack.detail, /^LTAG\/GND is worked by \S*GC\S*.*: only a service no Position works is removed; change its frequency instead$/);
-  assert.equal(out.unaudited, true, 'crc-sync\'s own refusal');
+  assert.equal(code(out.ack), 'VALIDATION_ERROR');
+  assert.match(detail(out.ack), /^LTAG\/GND is worked by \S*GC\S*.*: only a service no Position works is removed; change its frequency instead$/);
   assert.deepEqual(sot.sent, []);
 });
 
@@ -151,8 +150,7 @@ test('an unreachable SOT is SOT_UNAVAILABLE, and the own change is dropped', asy
     sf.dropOwnChange = (k) => { dropped.push(k); drop(k); };
     const out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 }));
     assert.equal(out.ack.ok, false);
-    assert.equal(out.ack.reason, 'SOT_UNAVAILABLE');
-    assert.equal(out.unaudited, true, 'crc-sync\'s own refusal: the SOT never took it, so the Mutation log has it');
+    assert.equal(code(out.ack), 'SOT_UNAVAILABLE');
     assert.deepEqual([noted, dropped], [['LTAG/GND'], ['LTAG/GND']]);
   }
 });
@@ -160,9 +158,7 @@ test('an unreachable SOT is SOT_UNAVAILABLE, and the own change is dropped', asy
 test('with no SOT client every op is SOT_UNAVAILABLE', async () => {
   const { efsp, c } = freshEfsp(createEfsp, STAFFED, { currentTheater: () => 'Test' });
   const out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 }));
-  assert.equal(out.ack.reason, 'SOT_UNAVAILABLE');
-  assert.equal(out.unaudited, true);
-  assert.equal('unaudited' in out.ack, false, 'the tap\'s flag, not the wire\'s');
+  assert.equal(code(out.ack), 'SOT_UNAVAILABLE');
 });
 
 test('an own change that the SOT took is not dropped', async () => {
@@ -184,18 +180,18 @@ test('SFA add sends LTAG/SFA-6', async () => {
 test('the SFA rules refuse before the send', async () => {
   const { efsp, c, sot } = fresh();
   const vhf = await settled(freqOp(efsp, c.AP, 'AP', { kind: 'AddFrequency', sfa: true, mhz: 124.1 }));
-  assert.deepEqual([vhf.ack.reason, vhf.unaudited], ['VALIDATION_ERROR', true]);
+  assert.equal(code(vhf.ack), 'VALIDATION_ERROR');
   const twice = await settled(freqOp(efsp, c.AP, 'AP', { kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 232.1 }));
-  assert.match(twice.ack.detail, /already the SFA pool's freq-1/);
+  assert.match(detail(twice.ack), /already the SFA pool's freq-1/);
   const initial = await settled(freqOp(efsp, c.AP, 'AP', { kind: 'RemoveFrequency', key: 'LTAG/SFA-1' }));
-  assert.match(initial.ack.detail, /only a SPARE is removed/);
+  assert.match(detail(initial.ack), /only a SPARE is removed/);
   assert.deepEqual(sot.sent, []);
 });
 
 test('an SFA add on a Facility with no single frequency approach is NOT_FOUND', async () => {
   const { efsp, c, sot } = fresh();
   const out = await settled(freqOp(efsp, c.CTR, 'CTR', { kind: 'AddFrequency', sfa: true, mhz: 240.1 }));
-  assert.deepEqual([out.ack.reason, out.ack.detail], ['NOT_FOUND', 'ANKARA has no single frequency approach']);
+  assert.deepEqual([code(out.ack), detail(out.ack)], ['NOT_FOUND', 'ANKARA has no single frequency approach']);
   assert.deepEqual(sot.sent, []);
 });
 
@@ -207,7 +203,7 @@ test('ResetFrequency is VALIDATION_ERROR', async () => {
     { kind: 'SetFrequency', rackId: 'freq-2', mhz: 233.2 },
   ]) {
     const out = await settled(freqOp(efsp, c.GC, 'GC', op));
-    assert.deepEqual([out.ack.reason, out.ack.detail], ['VALIDATION_ERROR', 'unknown frequency op'], JSON.stringify(op));
+    assert.deepEqual([code(out.ack), detail(out.ack)], ['VALIDATION_ERROR', 'unknown frequency op'], JSON.stringify(op));
   }
   assert.deepEqual(sot.sent, []);
 });
@@ -220,33 +216,29 @@ test('a replayed clientMutationId while pending gets the same ack and sends once
   const first = freqOp(efsp, c.GC, 'GC', op, cmid);
   await new Promise(setImmediate);
   const replay = freqOp(efsp, c.GC, 'GC', op, cmid);
-  assert.equal(replay.ack, null);
   release({ ok: false, status: 409, error: 'Frequency already exists' });
-  const [a, b] = await Promise.all([first.later, replay.later]);
-  assert.deepEqual(b.ack, a.ack);
-  assert.equal(a.ack.reason, 'VALIDATION_ERROR');
-  assert.deepEqual(b.broadcasts, []);
-  // Settled: a later replay answers from the cache at once.
-  const after = freqOp(efsp, c.GC, 'GC', op, cmid);
-  assert.deepEqual(after.ack, a.ack);
+  const [a, b] = await Promise.all([first, replay]);
+  assert.deepEqual(b, a);
+  assert.equal(code(a), 'VALIDATION_ERROR');
+  // Settled: a later replay answers from the cache.
+  assert.deepEqual(await freqOp(efsp, c.GC, 'GC', op, cmid), a);
   assert.equal(sot.sent.length, 1);
 });
 
-test('a Position with no Primary is refused at once, before the SOT', () => {
+test('a Position the session does not work is refused before the SOT', async () => {
   const { efsp, sot } = fresh();
-  const r = efsp.handleMessage({ controllerId: 'nobody' }, { version: 1, type: 'efsp-frequency-mutation', clientMutationId: 'x1', actingPositionId: 'GC', op: { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 } });
-  assert.equal(r.ack.reason, 'NOT_HOLDING_POSITION');
-  assert.equal(r.later, undefined);
+  const ack = await wireOf(efsp).handle({ controllerId: 'nobody' }, { version: 1, type: 'efsp-frequency-mutation', clientMutationId: 'x1', actingPositionId: 'GC', op: { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 } });
+  assert.equal(code(ack), 'NOT_HOLDING_POSITION');
   assert.deepEqual(sot.sent, []);
 });
 
-test('a throw inside applyAsync still acks with the op\'s key', async () => {
+test('a throw inside the change still acks with the op\'s key, and is not remembered', async () => {
   const { efsp, c, sot } = fresh();
   efsp.serviceFrequencies.noteOwnChange = () => { throw new Error('boom'); };
   const crcLog = (await import('../src/log.js')).default;
   const cap = crcLog.capture();
   let out;
   try { out = await settled(freqOp(efsp, c.GC, 'GC', { kind: 'SetFrequency', key: 'LTAG/GND', mhz: 276 })); } finally { cap.stop(); }
-  assert.deepEqual([out.ack.ok, out.ack.reason, out.ack.key, out.unaudited], [false, 'INTERNAL_ERROR', 'LTAG/GND', true]);
+  assert.deepEqual([out.ack.ok, code(out.ack), out.ack.key], [false, 'INTERNAL_ERROR', 'LTAG/GND']);
   assert.deepEqual(sot.sent, []);
 });

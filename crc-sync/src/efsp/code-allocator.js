@@ -31,7 +31,7 @@
 // correlates. The guide has no such block.
 
 const { WALL_CLOCK } = require('../mission-clock');
-const { isUsSpecialCode, isSharedCode } = require('./us-special-codes');
+const { isUsSpecialCode } = require('./us-special-codes');
 
 const RESERVED_CODES = new Set(['0000', '7500', '7600', '7700', '7400', '7777']);
 const MONITOR_SET     = new Set(['1200', '1202', '1203', '1255', '1277']);
@@ -141,36 +141,8 @@ class CodeAllocator {
   }
 
   /**
-   * Validates a controller-entered override for Block 5 (§3.10.2):
-   *   - malformed or reserved → hard VALIDATION_ERROR, never assignable
-   *   - in the synthetic block → accepted only when a controller typed it
-   *     (`controllerEntered`, docs/adr/0142): an AI aircraft's code read off
-   *     the scope. Any other source (an ATO's Mode 3) is refused.
-   *   - already allocated to a *different* flight data:
-   *       - typed by a controller (`controllerEntered`) → CODE_IN_USE, the
-   *         detail naming the flight that holds it (`callsignOf`; V26-PLAN-1
-   *         Task 2b, human 2026-12-03), unless it is a shared code
-   *         (us-special-codes.js isSharedCode: xx00, 1200, 1202, 1255, 1277,
-   *         4000), which many aircraft squawk at once and nobody holds
-   *       - any other source (the ATO's Mode 3) → accepted, but flagged as
-   *         DUPLICATE_IGNORED_WARNING (defect D23: the system paths that share a
-   *         code on purpose, ADR 0023 and 0099, keep sharing)
-   */
-  validateAssignment(code, flightDataId, { controllerEntered = false, callsignOf = (id) => id } = {}) {
-    if (!isValidCodeFormat(code)) return { ok: false, reason: 'VALIDATION_ERROR' };
-    if (isReserved(code))         return { ok: false, reason: 'VALIDATION_ERROR' };
-    if (isSynthetic(code) && !controllerEntered) return { ok: false, reason: 'VALIDATION_ERROR', detail: `reserved for AI aircraft (crc-sync's synthetic block ${syntheticBlock().SYNTHETIC_BLOCK_LABEL})` };
-    const holder = this._allocated.get(code);
-    if (holder && holder !== flightDataId) {
-      if (controllerEntered && !isSharedCode(code)) return { ok: false, reason: 'CODE_IN_USE', detail: callsignOf(holder) };
-      return { ok: true, warning: 'DUPLICATE_IGNORED_WARNING' };
-    }
-    return { ok: true };
-  }
-
-  /**
-   * Records a controller override as the new holder of `newCode`, after
-   * validateAssignment() has already approved it. Releases the flight data's prior
+   * Records `flightDataId` as the new holder of `newCode` (the flight store's reconcile, flight-runtime/store/codes.js).
+   * Releases the flight data's prior
    * discrete code first, if it held a different one — the flight data holds at most
    * one code at a time.
    */

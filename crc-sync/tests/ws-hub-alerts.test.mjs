@@ -56,7 +56,7 @@ test('efsp-alert-suppress: by alert id; an unknown id is NOT_FOUND, the old mess
   assert.equal(ws.of('efsp-alert-suppress-ack').pop().ok, true);
   assert.deepEqual(ws.of('efsp-alerts').pop().alerts[0].suppressedAt, [AP.positionId]);
   hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-alert-suppress', clientMutationId: 'd', alertId: 'nope', actingPositionId: AP.positionId, suppress: true }));
-  assert.equal(ws.of('efsp-alert-suppress-ack').pop().reason, 'NOT_FOUND');
+  assert.equal(ws.of('efsp-alert-suppress-ack').pop().refusal.code, 'NOT_FOUND');
   hub._onMessage(ws, session, JSON.stringify({ type: 'efsp-conflict-suppress', clientMutationId: 'e', conflictId: '1|2', actingPositionId: AP.positionId, suppress: false }));
   assert.equal(ws.of('efsp-conflict-suppress-ack').length, 0);
 });

@@ -7,12 +7,9 @@
 // pure per-user Casdoor OAuth with no role selection, and CRCSYNC_COALITION
 // is one global env var, not per-controller (see surveillance/iff.js).
 //
-// Deliberately ephemeral, like TrackStore/CollaborativeStore — NOT part of
-// the durable persistence this Phase adds for Board/flight data state (ADR 0002).
-// Guide §4.8.2 rule 5 is explicit: "Primary status is presence state...
-// and it MUST NOT enter the durable Mutation log." What IS durable is
-// `actingPositionId` stamped onto each Mutation by the Board (board/audit.js) and
-// mutation-log.js — never this store's own state.
+// Deliberately ephemeral, like TrackStore/CollaborativeStore: never persisted (guide §4.8.2 rule 5, "Primary status is
+// presence state"). What is durable is the hat a flight entry names, in the flight history
+// (flight-runtime/store/history-log.js).
 //
 // Positions are NOT signed on from or derived from radar-station selection in
 // this implementation (guide's D-9 talks about radar stations, but Ground/
@@ -40,9 +37,9 @@ class PositionStore {
     this._clock = clock;
     this._positionIds = new Set(positionIds);
     this._consolidation = consolidation;
-    this._state = new Map(); // positionId -> { primary, observers:[], pendingPrimaryRequest }
+    this._state = new Map(); // positionId -> { primary, observers:[] }
     for (const id of positionIds) {
-      this._state.set(id, { primary: null, observers: [], pendingPrimaryRequest: null });
+      this._state.set(id, { primary: null, observers: [] });
     }
     this._sessions = new Map(); // controllerId -> Set(positionId) currently signed on
     // Whether a controller's connection is closed but still within the sign-on grace (ws-hub.js). Such a Primary keeps
@@ -138,7 +135,6 @@ class PositionStore {
       combinedWith: this.combinedWith(positionId),
       primary: s.primary,
       observers: [...s.observers],
-      pendingPrimaryRequest: s.pendingPrimaryRequest,
     }));
   }
 
@@ -182,7 +178,7 @@ class PositionStore {
   /**
    * Declaring a Position this controller already observes, when it has no Primary, makes them its Primary (guide §4.8.2
    * rule 2; docs/adr/0110 §3, finding F1: an Observer left behind by a normal sign-off had no way to take over). Never when
-   * there is a Primary: that is a request (requestPrimary), not a declaration.
+   * there is a Primary: then the Observer stays one until the Primary signs off.
    */
   _promoteObserver(controllerId, positionId, now) {
     const s = this._state.get(positionId);
@@ -191,7 +187,6 @@ class PositionStore {
     if (!me) return;
     s.observers = s.observers.filter(o => o !== me);
     s.primary = { controllerId, controllerName: me.controllerName, since: now };
-    s.pendingPrimaryRequest = null;
   }
 
   _signOn(controllerId, controllerName, positionId, now) {
@@ -216,31 +211,6 @@ class PositionStore {
     // s.primary.controllerId === controllerId already: idempotent re-sign-on, no-op.
   }
 
-  /** An Observer requests Primary (guide §4.8.2 rule 3) — delivered to the current Primary; requires their release via releasePrimaryTo(). Never auto-promotes. */
-  requestPrimary(controllerId, positionId, now = this._clock.now()) {
-    const s = this._state.get(positionId);
-    if (!s || !s.primary) return { ok: false, reason: 'NOT_STAFFED' };
-    if (s.primary.controllerId === controllerId) return { ok: false, reason: 'ALREADY_PRIMARY' };
-    if (!s.observers.some(o => o.controllerId === controllerId)) return { ok: false, reason: 'NOT_OBSERVER' };
-    s.pendingPrimaryRequest = { controllerId, requestedAt: now };
-    return { ok: true };
-  }
-
-  /** The current Primary explicitly releases Primary to a requesting Observer — a prompt, never automatic (guide §4.8.6 rule 1). */
-  releasePrimaryTo(positionId, toControllerId, now = this._clock.now()) {
-    const s = this._state.get(positionId);
-    if (!s || !s.primary) return { ok: false, reason: 'NOT_STAFFED' };
-    const observer = s.observers.find(o => o.controllerId === toControllerId);
-    if (!observer) return { ok: false, reason: 'NOT_OBSERVER' };
-
-    const oldPrimary = s.primary;
-    s.observers = s.observers.filter(o => o.controllerId !== toControllerId);
-    s.observers.push({ controllerId: oldPrimary.controllerId, controllerName: oldPrimary.controllerName, since: now });
-    s.primary = { controllerId: observer.controllerId, controllerName: observer.controllerName, since: now };
-    s.pendingPrimaryRequest = null;
-    return { ok: true };
-  }
-
   /**
    * @param {{abrupt:boolean}} opts — abrupt=true (disconnect) auto-promotes
    *   the longest-waiting Observer (guide §4.8.6 rule 1 exception);
@@ -258,12 +228,8 @@ class PositionStore {
       } else {
         s.primary = null;
       }
-      s.pendingPrimaryRequest = null;
     } else {
       s.observers = s.observers.filter(o => o.controllerId !== controllerId);
-      if (s.pendingPrimaryRequest && s.pendingPrimaryRequest.controllerId === controllerId) {
-        s.pendingPrimaryRequest = null;
-      }
     }
   }
 

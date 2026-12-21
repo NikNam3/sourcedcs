@@ -8,6 +8,7 @@
 // names its own, and every Position it signs on must be that Facility's.
 
 const { positionsFrame, positionsAck } = require('./wire/kept-frames');
+const { no } = require('./refusals');
 
 /**
  * Every Position entry of a Facility as the wire carries it: the store's own (Primary, Observers, frequencies), its
@@ -29,7 +30,7 @@ function positionsFrames(ctx) {
 
 function setPositions(ctx, session, msg) {
   const facilityId = typeof msg.facilityId === 'string' ? msg.facilityId : null;
-  const refuse = (reason, detail) => ({ ack: positionsAck(facilityId, { reason, detail }), broadcasts: [] });
+  const refuse = (code, detail) => ({ ack: positionsAck(facilityId, { refusal: no(code, detail) }), broadcasts: [] });
   if (!facilityId) return refuse('VALIDATION_ERROR', 'efsp-set-positions names its Facility');
   const positionStore = ctx.positionStoreFor(facilityId);
   if (!positionStore) return refuse('VALIDATION_ERROR', `unknown facilityId: ${facilityId}`);

@@ -487,14 +487,12 @@
    "setFrequencyOp"
   ],
   "panels/efsp/panel/refusal.js": [
-   "MUTATION_ERROR_MESSAGES",
    "MUTATION_ERROR_VISIBLE_MS",
    "_setCurrentRefusalForTest",
    "_showMutationError",
    "_showMutationWarning",
    "dismissEfspRefusal",
-   "getCurrentEfspRefusal",
-   "refusalSentence"
+   "getCurrentEfspRefusal"
   ],
   "panels/efsp/signed-on-state.js": [
    "getActingPositions",

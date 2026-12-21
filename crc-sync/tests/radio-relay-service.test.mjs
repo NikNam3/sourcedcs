@@ -107,7 +107,7 @@ test('the wire: a malformed message is refused, a good one acked then answered w
     const [r] = wire.handle('a', { type: LINK_GROUPS, clientMutationId: 'm', groups });
     assert.equal(r.frame.type, 'radio-link-groups-ack');
     assert.equal(r.frame.ok, false);
-    assert.equal(r.frame.reason, 'VALIDATION_ERROR');
+    assert.equal(r.frame.refusal.code, 'VALIDATION_ERROR');
   }
   const out = wire.handle('a', { type: LINK_GROUPS, clientMutationId: 'm', groups: [{ id: 'g', channels: [F1, F2, F1] }] });
   assert.deepEqual(out.map(o => o.frame.type), ['radio-link-groups-ack', 'radio-relay-status']);

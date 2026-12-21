@@ -36,9 +36,9 @@ const check = (op, inUse = nobody, p = pool()) => sfaProblem({ facilityId: 'INCI
 test('a non-UHF SFA frequency is VALIDATION_ERROR', () => {
   for (const mhz of [224.975, 400, 251.1 - 130, NaN, '233.1']) {
     const set = check({ kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz });
-    assert.equal(set && set.reason, 'VALIDATION_ERROR', `Set ${mhz}`);
+    assert.equal(set && set.refusal, 'VALIDATION_ERROR', `Set ${mhz}`);
     assert.match(set.detail, /UHF, 225 to 399\.975 MHz/);
-    assert.equal(check({ kind: 'AddFrequency', sfa: true, mhz }).reason, 'VALIDATION_ERROR', `Add ${mhz}`);
+    assert.equal(check({ kind: 'AddFrequency', sfa: true, mhz }).refusal, 'VALIDATION_ERROR', `Add ${mhz}`);
   }
   assert.equal(check({ kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 225 }), null);
   assert.equal(check({ kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 399.975 }), null);
@@ -47,28 +47,28 @@ test('a non-UHF SFA frequency is VALIDATION_ERROR', () => {
 
 test('a frequency already in the pool is VALIDATION_ERROR', () => {
   const set = check({ kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 234.1 });
-  assert.deepEqual(set, { reason: 'VALIDATION_ERROR', detail: "234.100 is already the SFA pool's freq-3" });
-  assert.equal(check({ kind: 'AddFrequency', sfa: true, mhz: 236.1 }).reason, 'VALIDATION_ERROR');
-  assert.equal(check({ kind: 'AddFrequency', key: 'LTAG/SFA-6', mhz: 232.1 }).reason, 'VALIDATION_ERROR', 'an Add on an SFA key too');
+  assert.deepEqual(set, { refusal: 'VALIDATION_ERROR', detail: "234.100 is already the SFA pool's freq-3" });
+  assert.equal(check({ kind: 'AddFrequency', sfa: true, mhz: 236.1 }).refusal, 'VALIDATION_ERROR');
+  assert.equal(check({ kind: 'AddFrequency', key: 'LTAG/SFA-6', mhz: 232.1 }).refusal, 'VALIDATION_ERROR', 'an Add on an SFA key too');
   assert.equal(check({ kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 233.1 }), null, 'its own frequency is no clash');
 });
 
 test('a change under a live flight is FREQUENCY_IN_USE', () => {
   const on = (facilityId, mhz) => facilityId === 'INCIRLIK' && mhz === 233.1;
   const set = check({ kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 240.1 }, on);
-  assert.equal(set.reason, 'FREQUENCY_IN_USE');
+  assert.equal(set.refusal, 'FREQUENCY_IN_USE');
   assert.match(set.detail, /a flight is on 233\.100/);
   assert.equal(check({ kind: 'SetFrequency', key: 'LTAG/SFA-2', mhz: 233.1 }, on), null, 'the same frequency changes nothing under the flight');
   assert.equal(check({ kind: 'SetFrequency', key: 'LTAG/SFA-3', mhz: 240.1 }, on), null, 'nobody on SFA-3');
   const spare = pool([{ rackId: 'freq-6', mhz: 237.1, use: 'SPARE', key: 'LTAG/SFA-6' }]);
   const onSpare = (f, mhz) => mhz === 237.1;
-  assert.equal(check({ kind: 'RemoveFrequency', key: 'LTAG/SFA-6' }, onSpare, spare).reason, 'FREQUENCY_IN_USE', 'a removal too');
+  assert.equal(check({ kind: 'RemoveFrequency', key: 'LTAG/SFA-6' }, onSpare, spare).refusal, 'FREQUENCY_IN_USE', 'a removal too');
 });
 
 test('removing an INITIAL_CONTACT or ROTATION service is VALIDATION_ERROR', () => {
   for (const key of ['LTAG/SFA-1', 'LTAG/SFA-2']) {
     const r = check({ kind: 'RemoveFrequency', key });
-    assert.equal(r.reason, 'VALIDATION_ERROR', key);
+    assert.equal(r.refusal, 'VALIDATION_ERROR', key);
     assert.match(r.detail, /only a SPARE is removed/);
   }
 });

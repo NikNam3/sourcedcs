@@ -10,6 +10,7 @@
 // Answers the ack's result; the hub sends every session its alerts again on success.
 
 const { ROLES } = require('../efsp/authority/roles.js');
+const { refused } = require('../efsp/refusals');
 
 const WHAT = ['TARGET', 'ARRIVALS', 'LA'];
 
@@ -18,10 +19,10 @@ const WHAT = ['TARGET', 'ARRIVALS', 'LA'];
  * @param {object} msg
  * @param {{ runway: object|null, lowAltitude?: object|null, roleOf: (positionId) => string|null,
  *   controlsTrack?: (positionId, trackId) => boolean }} deps
- * @returns {{ ok: true }|{ ok: false, reason: string, detail: string }}
+ * @returns {{ ok: true }|{ ok: false, refusal: { refusal: string, detail: string } }}
  */
 function alertInhibit(session, msg, { runway, lowAltitude = null, roleOf, controlsTrack = () => false }) {
-  const refuse = (reason, detail) => ({ ok: false, reason, detail });
+  const refuse = refused;
   if (!WHAT.includes(msg.what) || typeof msg.on !== 'boolean' || typeof msg.actingPositionId !== 'string'
     || (msg.what !== 'ARRIVALS' && typeof msg.trackId !== 'string')) {
     return refuse('VALIDATION_ERROR', 'an inhibit names what (TARGET or LA with a trackId, or ARRIVALS), on true or false and the acting Position');

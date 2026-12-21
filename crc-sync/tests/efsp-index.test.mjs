@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
-import { withPaths, STORES, MUTATION_LOG } from './helpers/with-paths.mjs';
+import { withPaths, STORES } from './helpers/with-paths.mjs';
 
 // The kept EFSP facade (src/efsp/index.js, STATE-MODEL-PLAN-S2 Task 14, P3): the code allocator,
 // the position stores and the station frequencies, over the facility directory. The flight world is the flight runtime's
 // (tests/flight-runtime-app.test.mjs).
-const paths = withPaths('efsp-index-test-', { ...STORES, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
+const paths = withPaths('efsp-index-test-', { ...STORES, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 
 const { createEfsp } = await import('../src/efsp/index.js');
 const { loadFacilities } = await import('../src/facility/load.js');
@@ -22,7 +22,7 @@ test('createEfsp returns the kept facade', () => {
   assert.ok(efsp.positionStoreFor('INCIRLIK'));
   assert.equal(efsp.positionStoreFor('NOPE'), null);
   assert.throws(() => efsp.positionStoreFor(undefined), /needs a facilityId/);
-  assert.ok(efsp.mutationLog);
+  assert.deepEqual(efsp.answerWires.map(w => ['efsp-frequency-mutation', 'efsp-plan-file'].filter(t => w.handles(t))), [['efsp-frequency-mutation'], ['efsp-plan-file']]);
   assert.ok(efsp.serviceFrequencies);
   for (const fn of ['handleMessage', 'persist', 'onDisconnect', 'snapshotFor', 'frequencyFrames', 'controllerIdFor']) {
     assert.equal(typeof efsp[fn], 'function', fn);

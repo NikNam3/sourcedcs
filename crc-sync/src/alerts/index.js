@@ -15,6 +15,7 @@ const { findConflicts } = require('./conflict');
 const { conflictRoles } = require('./conflict-roles');
 const { createAudience } = require('./audience');
 const { createSuppression } = require('./suppression');
+const { refused } = require('../efsp/refusals');
 
 /** CA and MCI (conflict.js, conflict-roles.js) as one kind. */
 function conflictKind(deps) {
@@ -89,16 +90,16 @@ function createAlerts(deps) {
   /**
    * Suppress (or restore) one alert at the acting Position; `alsoAt`: the session's other Positions it is Primary at
    * (docs/adr/0147, one person, one acknowledgement), applied where the alert is shown, skipped where not.
-   * @returns {{ok:true, alert:object, positionIds:string[]}|{ok:false, reason:string, detail:string}}
+   * @returns {{ok:true, alert:object, positionIds:string[]}|{ok:false, refusal:{refusal:string, detail:string}}}
    */
   function setSuppressed(alertId, position, suppress, by = null, { alsoAt = [] } = {}) {
     if (!audience.isAtc(position.positionId)) {
-      return { ok: false, reason: 'PERMISSION_DENIED', detail: `${position.positionId} is not an ATC Position, so it is shown no alert` };
+      return refused('PERMISSION_DENIED', `${position.positionId} is not an ATC Position, so it is shown no alert`);
     }
     const alert = alerts.find(a => a.id === alertId);
-    if (!alert) return { ok: false, reason: 'NOT_FOUND', detail: 'that alert has ended' };
+    if (!alert) return refused('NOT_FOUND', 'that alert has ended');
     if (!shownAt(alert, position)) {
-      return { ok: false, reason: 'NOT_FOUND', detail: `that alert is not shown at ${position.positionId}: no aircraft of it is worked there` };
+      return refused('NOT_FOUND', `that alert is not shown at ${position.positionId}: no aircraft of it is worked there`);
     }
     const targets = [position, ...(alsoAt || []).filter(p => p && p.positionId !== position.positionId && shownAt(alert, p))];
     suppression.set(alertId, targets, suppress, by);

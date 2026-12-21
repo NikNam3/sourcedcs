@@ -38,7 +38,7 @@ const OLD = 'efsp-board.json';
 const STORES = 'efsp-stores.json';
 const WORLD = 'flight-world.json';
 const AUDIT = path.join('flight-archive', 'efsp-mutations-pre-0177');
-// The old audit log: the live file and its day segments (src/efsp/mutation-log.js's names).
+// The old audit log: the live file and its day segments (the old model's efsp-mutations.jsonl; nothing writes it now).
 const AUDIT_FILE = /^efsp-mutations(?:\.\d{4}-\d{2}-\d{2}(?:\.\d+)?)?\.jsonl$/;
 const MODES = new Set(['AUTO', 'ON_REQ']);
 

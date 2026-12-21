@@ -5,19 +5,21 @@
 //   codeAllocator      the beacon codes (Q35); the flight store reconciles it from the world, this file persists it
 //   positionStoreFor   one PositionStore per Facility (position-stores.js): sign-on, Primary, Observer
 //   serviceFrequencies the SOT's frequencies.all, followed (docs/adr/0171)
-// persisted together in state/efsp-stores.json (stores.js), and their wire (kept-wire.js; the snapshot's facilityTopology,
-// facility-topology.js). Every flight is the flight
+//   stereoRoutes       the SOT's routes.stereo, followed (DES-STEREO §5)
+// The codes persist in state/efsp-stores.json (stores.js). Their wire: sign-on and the snapshot (kept-wire.js; the
+// snapshot's facilityTopology, facility-topology.js), and two request/answer wires (`answerWires`), the station frequencies'
+// change (frequency-wire.js) and OPS's stereo filing (plan-file-wire.js). Every flight is the flight
 // runtime's (src/flight-runtime/index.js): the Board, its monitors and its stores are gone (docs/wip/state-model-s2/cut-list.md).
 
 const { CodeAllocator } = require('./code-allocator');
-const { MutationLog } = require('./mutation-log');
 const { createKeptFacility } = require('./kept-facility');
 const { createPositionStores } = require('./position-stores');
 const { createServiceFrequencies } = require('./service-frequencies');
 const { createStereoRoutes } = require('./stereo-routes');
 const { createStaffing } = require('../flight-runtime/staffing');
 const { stereoDelta } = require('./wire/kept-frames');
-const { ReplayCache } = require('./sync/replay-cache');
+const { createFrequencyWire } = require('./frequency-wire');
+const { createPlanFileWire } = require('./plan-file-wire');
 const { REGISTRY, readStoresFile, restoreStores, bodyOf, writeStoresFile } = require('./stores');
 const wire = require('./kept-wire');
 const { signOff } = require('./positions-wire');
@@ -45,7 +47,6 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
 
   const facility = createKeptFacility({ directory });
 
-  const mutationLog = new MutationLog(undefined, { clock, env });
   const codeAllocator = new CodeAllocator({ clock: wallClock }); // a release is timed in wall ms (V26-PLAN-1 Task 2)
   const stores = {};
   for (const entry of REGISTRY) stores[entry.key] = entry.build({ codeAllocator });
@@ -80,18 +81,18 @@ function createEfsp({ directory, env = process.env, clock = WALL_CLOCK, wallCloc
     }
   }
 
-  ctx = {
-    directory, facility, facilityConfig: facility, serviceFrequencies, stereoRoutes, sot, hatsOf, clock, wallClock, mutationLog,
-    positionStoreFor, onStaffingChanged,
-    replayCache: new ReplayCache(), // idempotency for the frequency path (docs/adr/0081), memory only
-  };
+  ctx = { directory, facility, serviceFrequencies, stereoRoutes, positionStoreFor, onStaffingChanged };
+  const answerWires = [
+    createFrequencyWire({ facility, serviceFrequencies, hatsOf, wallClock }),
+    createPlanFileWire({ directory, stereoRoutes, sot, hatsOf, clock, wallClock }),
+  ];
 
   return {
     facility, facilityConfig: facility, codeAllocator, positionStores, positionStoreFor, serviceFrequencies, stereoRoutes,
-    mutationLog, clock, wallClock,
+    clock, wallClock, answerWires,
     /** The controllerId of a /feed user: the hub's own fallback chain, one identity scheme (docs/adr/0029). */
     controllerIdFor: (user) => user.name || user.preferred_username || user.sub || 'unknown',
-    handleMessage: (session, msg) => wire.handleMessage(ctx, session, msg, persist),
+    handleMessage: (session, msg) => wire.handleMessage(ctx, session, msg),
     persist,
     /** A closed session past its grace: signed off every Facility. `{ broadcasts }` for the hub. */
     onDisconnect: (session) => signOff(ctx, session.controllerId),

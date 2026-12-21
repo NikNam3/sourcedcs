@@ -1,7 +1,7 @@
 'use strict';
 
 // One change to the SOT's frequencies.all and the outcome its answer gives (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md
-// §5.3). Shared by the frequency ops (wire/families/frequency.js) and the APRT panel's ATIS frequencies
+// §5.3). Shared by the frequency change (frequency-wire.js) and the airport panel's ATIS frequencies
 // (atis-frequencies.js); the SOT's answer becomes an outcome in sot-outcome.js.
 
 const log = require('../log').logger('efsp:frequency-send');

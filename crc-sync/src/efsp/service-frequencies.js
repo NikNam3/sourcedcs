@@ -17,7 +17,7 @@
 // one warning naming the Rack and the flights (sfa-frequencies.js's watchHandChanges, §5.2a). crc-sync's own sends are
 // told apart by noteOwnChange(key), called before the send and consumed by the next answer that changes that key
 // (dropOwnChange(key) when the send fails). The frequency ops send their change with sendChange (the wire family,
-// wire/families/frequency.js), through the client this follows with.
+// frequency-wire.js), through the client this follows with.
 
 const { followCollection } = require('../sim/collection-follower');
 const frequencyConfig = require('./frequency-config');
