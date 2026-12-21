@@ -33,7 +33,7 @@ function isAtisKey(key) {
 /**
  * The ATIS band rule (docs/adr/0158 §5), the one owner of it: a refusal detail when `key` is an airport's VHF ATIS
  * (`<ICAO>/ATIS-VHF`) and `mhz` is not in the VHF band, else null. Every other key: null. The APRT path (plan below)
- * and the ATIS loop (atis-transmit.js) ask it.
+ * and the ATIS loop (atis/loop.js) ask it.
  */
 function atisBandProblem(key, mhz) {
   const split = splitKey(key);

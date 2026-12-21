@@ -32,11 +32,12 @@ const NOTES = {
   ENT: 'may enter the airspace', 'X ENT': 'may no longer enter it',
   UN: 'unable', SB: 'stand by',
   HFR: 'releases required', 'X HFR': 'automatic release', OPEN: 'runway open', CLSD: 'runway closed', WORKS: 'suspended, works', INSP: 'suspended, inspection',
+  USE: 'runway in use', ARR: 'arrival runway', DEP: 'departure runway', 'X USE': 'runway out of use',
 };
 
 /** Entries whose meaning the head alone does not tell, and the values. */
 const PATTERNS = [
-  [/^C VIA( |$)/, 'cleared via a route'], [/^C (?!REL|HFR|VOID)./, 'cleared to'], [/^REL @/, 'released at a time'], [/^HFR ./, 'held for release'], [/^HFR $/, 'held for release'],
+  [/^USE [A-Z]+$/, 'runway in use, with the approach in use'], [/^ARR [A-Z]+$/, 'arrival runway, with the approach in use'], [/^C VIA( |$)/, 'cleared via a route'], [/^C (?!REL|HFR|VOID)./, 'cleared to'], [/^REL @/, 'released at a time'], [/^HFR ./, 'held for release'], [/^HFR $/, 'held for release'],
   [/^\d{3}[AB]? @/, 'cross a fix at an altitude'], [/^\d{3}$/, 'altitude'], [/^\d{3}B\d{3}$/, 'altitude block'],
   [/^S\d{3}[+-]?$/, 'speed'], [/^M\d{2}[+-]?$/, 'Mach number'], [/^#\d{1,2}$/, 'sequence number'],
   [/^L\d{3}( |$)/, 'turn left heading'], [/^R\d{3}( |$)/, 'turn right heading'], [/^H\d{3}( |$)/, 'fly heading'],

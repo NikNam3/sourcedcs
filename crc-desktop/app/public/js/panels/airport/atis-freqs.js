@@ -1,11 +1,11 @@
 'use strict';
-// The APRT panel's ATIS frequencies (crc-sync docs/adr/0158 §5, docs/wip/DES-SSOT-P05-FREQ.md §5.4): an airport's UHF one
-// and its optional VHF one are the SOT's records `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`, which crc-sync's `apt-config`
-// message carries (`atis: { <ICAO>: { uhf, vhf } }`, `atisState`) and the ATIS loop transmits on. The last message is
-// kept here, in memory only (no frequency in localStorage); the inputs show it and send `aptAtisFrequencySet`. The rest
-// is pure: what is wrong with an input, the message an input sends, and a frequency another controller's ATIS holds.
-// aprt-panel.js does the DOM and the loop.
-import { bandOf } from '../radio/bands.js';
+// A field's ATIS frequencies (crc-sync docs/adr/0158 §5, 0187; docs/wip/DES-SSOT-P05-FREQ.md §5.4): its UHF one and its
+// optional VHF one are the SOT's records `<ICAO>/ATIS` and `<ICAO>/ATIS-VHF`, which crc-sync's `airport-state` message
+// carries (`atis: { <ICAO>: { uhf, vhf } }`, `atisState`) and crc-sync's ATIS transmits on. The last message is kept
+// here, in memory only (no frequency in localStorage); the ATIS section's inputs show it and send
+// `aptAtisFrequencySet`. The rest is pure: what is wrong with an input, and the message an input sends.
+// atis-section.js does the DOM.
+import { bandOf } from '../../radio/bands.js';
 
 const MHZ_RE = /^\d{1,3}(\.\d{1,3})?$/;
 const NO_RECORD = Object.freeze({ uhf: null, vhf: null });
@@ -18,7 +18,7 @@ function mhzOf(value) {
   return MHZ_RE.test(t) ? Number(t) : null;
 }
 
-/** An `apt-config` message: its `atis` and `atisState` replace what was kept. */
+/** An `airport-state` message: its `atis` and `atisState` replace what was kept. */
 export function setAtisRecords(msg) {
   const atis = msg && msg.atis && typeof msg.atis === 'object' ? msg.atis : {};
   _atis = Object.fromEntries(Object.entries(atis).map(([icao, r]) => [icao, { uhf: r && Number.isFinite(r.uhf) ? r.uhf : null, vhf: r && Number.isFinite(r.vhf) ? r.vhf : null }]));
@@ -48,7 +48,7 @@ export function atisInputText(mhz) { return Number.isFinite(mhz) ? mhz.toFixed(3
 
 /**
  * What is wrong with an ATIS frequency input, or null when nothing is. Empty is fine (it clears the record). The UHF
- * input only hints: crc-sync does not band-check it; a VHF value outside VHF is refused by crc-sync (atis-frequencies.js)
+ * input only hints: crc-sync does not band-check it; a VHF value outside VHF is refused by crc-sync (atis/frequencies.js)
  * and is not sent.
  * @param {string} value
  * @param {'UHF'|'VHF'} band
@@ -74,29 +74,3 @@ export function atisFrequencySetMessage(icao, band, text, requestId) {
   if (band === 'VHF' && atisFreqProblem(t, band)) return null;
   return { type: 'aptAtisFrequencySet', icao, band, mhz: t === '' ? null : mhz, requestId };
 }
-
-/** The frequencies an airport's ATIS transmits on, in Hz: its UHF record, then its VHF one, with no repeat. */
-export function atisRecordHz(icao) {
-  const { uhf, vhf } = atisRecordOf(icao);
-  const out = [];
-  for (const mhz of [uhf, vhf]) {
-    if (mhz == null) continue;
-    const hz = Math.round(mhz * 1e6);
-    if (!out.includes(hz)) out.push(hz);
-  }
-  return out;
-}
-
-/** The first of `freqsHz` another owner's ATIS is on, from crc-sync's `atis` list, or null. */
-export function atisInUseElsewhere(active, freqsHz, ownerId) {
-  for (const hz of freqsHz) {
-    if ((active || []).some(a => a.frequency === hz && a.ownerId !== ownerId)) return hz;
-  }
-  return null;
-}
-
-/** `251.000` for 251000000 Hz. */
-export function atisMhzText(hz) { return (hz / 1e6).toFixed(3); }
-
-/** The status line for a frequency another controller's ATIS holds. */
-export function atisInUseText(hz) { return `IN USE ${atisMhzText(hz)} (another client)`; }

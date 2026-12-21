@@ -24,17 +24,24 @@ export function writersOf(placeId, hats) {
   return hats.filter(hat => Object.values(optionsAt(placeId, hat) ?? {}).some(o => o.writable === true));
 }
 
+/**
+ * A runway end's chip (strip-marks.js runwayChip): a button where one of this session's hats may change the end or its
+ * runway, else a label. The strips panel's header and the airport panel's RUNWAY section both draw it.
+ * @param {{ end, runway, name }} e @param {string} cls @param {(end, runway, name, anchor) => void} onOpen
+ */
+export function runwayChipElement({ end, runway, name }, cls, onOpen) {
+  const { text, tone } = runwayChip(end, runway, name);
+  const writable = [end, runway].some(p => p && writersOf(p.id, flightHats()).length > 0);
+  const chip = element(writable ? 'button' : 'span', [cls, tone].filter(Boolean).join(' '), text, `runway ${name}`);
+  chip.dataset.runwayEnd = end.id;
+  if (writable) chip.addEventListener('click', () => onOpen(end, runway, name, chip));
+  return chip;
+}
+
 /** @param {HTMLElement} head @param {{ runway: (end, runway, name, anchor) => void, add: (anchor) => void }} on */
 export function renderHead(head, on) {
   const hats = flightHats();
-  const chips = runwayEnds().map(({ end, runway, name }) => {
-    const { text, tone } = runwayChip(end, runway, name);
-    const writable = [end, runway].some(p => p && writersOf(p.id, hats).length > 0);
-    const chip = element(writable ? 'button' : 'span', ['strips-runway', tone].filter(Boolean).join(' '), text, `runway ${name}`);
-    chip.dataset.runwayEnd = end.id;
-    if (writable) chip.addEventListener('click', () => on.runway(end, runway, name, chip));
-    return chip;
-  });
+  const chips = runwayEnds().map(e => runwayChipElement(e, 'strips-runway', on.runway));
   head.replaceChildren(element('span', 'strips-hats', hats.join(' ')), ...chips);
   if (!hats.some(mayCreate)) return;
   const add = element('button', 'strips-add', '+', 'new strip');

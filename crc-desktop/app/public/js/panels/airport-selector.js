@@ -1,18 +1,34 @@
 'use strict';
 import { markEfspChanged } from './efsp/efsp-change-bus.js';
-import { _syncAuthHeaders } from '../sync.js';
 import { escapeHtml } from '../html-escape.js';
 import { requestTrueFromMagnetic } from '../magnetic.js';
 
 import { $aptDisplay, updateAptDisplay, updateTopbarUI } from './topbar.js';
 import { _setApproachRwyCourse, _setApproachRwyCourseTrue, _setSelectedApt, approachRwyCourse, selectedApt } from '../view-state.js';
 import { missionData } from '../picture.js';
+import { observationOf, weatherReason } from './airport/airport-state.js';
+import { reasonText, weatherLine } from './airport/weather-text.js';
 
 // ── Airport selector (topbar dropdown + runway course input) and the
 // airport-weather popup shown when left-clicking an airport label on the
 // map. Split out of the former ui.js "god file" (history).
 
 const HELIPAD_PATTERN = /helipad|farp|fob/i;
+
+/** `selected` found again by its name in `airports`; the old object when the list does not have it (or nothing is selected). */
+function reselectByName(selected, airports) {
+  if (!selected) return selected;
+  const found = (airports || []).find(a => a && a.name === selected.name);
+  return found || selected;
+}
+
+/**
+ * New mission data: the topbar's airport is looked up again by its name, so an ICAO a later message fills in (crc-sync
+ * can send the airports before the SOT names the theater, every `icao` null) is picked up.
+ */
+export function reselectTopbarAirport(airports) {
+  _setSelectedApt(reselectByName(selectedApt, airports));
+}
 
 function populateAptDropdown($dd) {
   const $list  = document.getElementById('apt-list');
@@ -121,16 +137,18 @@ export function initRwyInput() {
 }
 
 // ── Airport weather popup ─────────────────────────────────────────────────
-// Shown when the user left-clicks an airport label on the map.
+// Shown when the user left-clicks an airport label on the map: crc-sync's observation of the airport (its ICAO), from
+// the mission's weather (the airport-state message, panels/airport/airport-state.js; docs/adr/0187), in the airport
+// panel's words (weather-text.js). An airport without an ICAO, or no weather: why, in grey.
 
-export function showAptWeatherPanel(label, lat, lon, elevM, clientX, clientY) {
+export function showAptWeatherPanel(label, icao, clientX, clientY) {
   const panel = document.getElementById('apt-weather-panel');
   if (!panel) return;
 
   panel.innerHTML =
     `<div class="awp-header"><span class="awp-label">${escapeHtml(label)}</span>` +
     `<button class="awp-close" id="awp-close">✕</button></div>` +
-    `<div class="awp-body" id="awp-body"><div class="awp-loading">FETCHING…</div></div>`;
+    `<div class="awp-body" id="awp-body"></div>`;
 
   // Position near click, keep inside viewport
   const W = 170, H = 120;
@@ -144,27 +162,17 @@ export function showAptWeatherPanel(label, lat, lon, elevM, clientX, clientY) {
 
   document.getElementById('awp-close').addEventListener('click', closeAptWeatherPanel);
 
-  fetch(`/api/apt-weather?lat=${lat}&lon=${lon}&alt=${elevM}`, { headers: _syncAuthHeaders() })
-    .then(r => r.json())
-    .then(d => {
-      const body = document.getElementById('awp-body');
-      if (!body) return;
-      if (d.error) {
-        body.innerHTML = `<div class="awp-err">${escapeHtml(d.error)}</div>`;
-        return;
-      }
-      const inhg  = (d.pressureHpa / 33.8639).toFixed(2);
-      // Tower/ATIS wind: magnetic, converted by crc-sync (decisions H76).
-      const windDir = d.windFromMagnetic == null ? '---' : String(d.windFromMagnetic).padStart(3, '0');
-      body.innerHTML =
-        `<div class="awp-row"><span class="awp-k">QNH</span><span class="awp-v">${escapeHtml(d.pressureHpa)} hPa / ${escapeHtml(inhg)} inHg</span></div>` +
-        `<div class="awp-row"><span class="awp-k">TEMP</span><span class="awp-v">${escapeHtml(d.tempC)}°C</span></div>` +
-        `<div class="awp-row"><span class="awp-k">WIND</span><span class="awp-v">${escapeHtml(windDir)}°M @ ${escapeHtml(d.windKt)} kt</span></div>`;
-    })
-    .catch(() => {
-      const body = document.getElementById('awp-body');
-      if (body) body.innerHTML = '<div class="awp-err">UNAVAILABLE</div>';
-    });
+  const body = document.getElementById('awp-body');
+  const o = observationOf(icao);
+  const row = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; return d; };
+  if (!o) {
+    const reason = weatherReason();
+    const why = !icao ? 'no ICAO' : reason === null || reason === 'OK' ? 'no weather' : reasonText(reason);
+    body.replaceChildren(row('awp-err', why.toUpperCase()));
+    return;
+  }
+  const line = weatherLine(o);
+  body.replaceChildren(row('awp-row awp-v', line.value), row('awp-row awp-v', line.extra));
 }
 
 export function closeAptWeatherPanel() {

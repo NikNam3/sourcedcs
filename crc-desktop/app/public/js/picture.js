@@ -38,11 +38,9 @@ export function getAllTracks() { return [...latestFromServer.values()]; }
 // Static reference data loaded at startup, and the mission as the last `init` frame stated it
 export let aircraftTypes = {};
 export let missionData      = null;
-export let atisActive       = []; // [{ frequency, ownerId }] — who's currently transmitting ATIS where, from crc-sync
 
 export function setAircraftTypes(v) { aircraftTypes = v; }
 export function setMissionData(v) { missionData = v; }
-export function setAtisActive(v) { atisActive = v; }
 
 // ── Coverage ──────────────────────────────────────────────────────────────
 // What this controller is looking through, as crc-sync's `coverage` message

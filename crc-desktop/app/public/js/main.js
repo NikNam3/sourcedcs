@@ -23,7 +23,7 @@ import './panels/los-panel.js';
 import './panels/airport-selector.js';
 import './panels/track-panel.js';
 import './panels/tools-panel.js';
-import './panels/aprt-panel.js';
+import './panels/airport/index.js';
 import './panels/efsp/efsp-state.js';
 import './panels/efsp/efsp-ws.js';
 import './panels/efsp/frequency-panel.js';

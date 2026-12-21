@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { altFieldText, factText, instructionText, previousText, routeText } from '../app/public/js/panels/flight/fact-text.js';
-import { marksOf, requestButton } from '../app/public/js/panels/flight/strip-marks.js';
+import { marksOf, requestButton, runwayChip } from '../app/public/js/panels/flight/strip-marks.js';
 import { stripReceivedCode } from '../app/public/js/panels/flight/strip-model.js';
 import { wordNote } from '../app/public/js/panels/flight/word-notes.js';
 import { wireKit } from '../../crc-sync/tests/helpers/flight-wire-kit.mjs';
@@ -191,6 +191,16 @@ test('a plan changed or cancelled after the strip was made', () => {
   assert.equal(said(flight({}, { planNote: 'CANCELLED' })), 'PLAN CXLD (attn)');
 });
 
+test('a runway end chip: ▶ when in use, how it is used and the approach; amber only for a release or a runway not open (V26-PLAN-4A)', () => {
+  const end = (state, approach = null, release = 'AUTO') => ({ facts: { runwayUse: { state, values: { approach } }, releaseSwitch: { state: release } } });
+  const open = { facts: { runwayStatus: { state: 'OPEN' } } };
+  assert.deepEqual(runwayChip(end('NONE'), open, '05'), { text: '05', tone: '' });
+  assert.deepEqual(runwayChip(end('BOTH'), open, '23'), { text: '▶23', tone: '' });
+  assert.deepEqual(runwayChip(end('ARRIVALS', 'ILS'), open, '23'), { text: '▶23 ARR ILS', tone: '' });
+  assert.deepEqual(runwayChip(end('BOTH', 'TAC', 'REQUIRED'), open, '23'), { text: '▶23 TAC HFR', tone: 'attn' });
+  assert.deepEqual(runwayChip(end('DEPARTURES'), { facts: { runwayStatus: { state: 'CLOSED' } } }, '05'), { text: '▶05 DEP CLSD', tone: 'attn' });
+});
+
 test('the request button', () => {
   assert.deepEqual(requestButton(req({ fact: 'control', from: 'GC' })), { label: 'GC ▸', tip: 'handoff from GC' });
   assert.deepEqual(requestButton(req({ fact: 'control', from: 'GC', transition: { kind: 'agree', args: { trigger: 'CHECK_IN' } } })),
@@ -205,7 +215,7 @@ test('every word the server offers, and every word of the grammar that stands al
   assert.ok(alone.length > 40);
   for (const word of alone) assert.ok(wordNote(word), `${word} has no note`);
   for (const [word, want] of [['TO 05', 'cleared for takeoff'], ['240', 'altitude'], ['050B070', 'altitude block'], ['S250+', 'speed'], ['M82', 'Mach number'],
-    ['L270', 'turn left heading'], ['#2', 'sequence number'], ['REL @1432', 'released at a time'], ['VOID 1445', 'release void time'], ['X ILS', 'cancel ILS approach'], ['X HFR', 'automatic release'],
+    ['L270', 'turn left heading'], ['#2', 'sequence number'], ['REL @1432', 'released at a time'], ['VOID 1445', 'release void time'], ['X ILS', 'cancel ILS approach'], ['X HFR', 'automatic release'], ['USE', 'runway in use'], ['ARR ILS', 'arrival runway, with the approach in use'], ['X USE', 'runway out of use'],
     ['HFR', 'releases required'], ['HFR 10M', 'held for release'], ['120A @KEMER', 'cross a fix at an altitude'], ['C LTAG', 'cleared to'], ['C REL', 'cleared as filed'], ['R KEMER', 'report'], ['DOWNWIND', 'pattern leg'], ['SID 240', 'climb via'],
     ['E 310', 'expect altitude'], ['C VIA ', 'cleared via a route']]) assert.equal(wordNote(word), want, word);
   assert.equal(wordNote('VIPER11'), '');

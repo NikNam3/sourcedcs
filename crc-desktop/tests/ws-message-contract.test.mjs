@@ -72,7 +72,7 @@ test('every type the client handles is one the server actually sends', () => {
 });
 
 // ── client -> server ────────────────────────────────────────────────────────
-const CLIENT_SEND_FILES = ['panels/efsp/efsp-ws.js', 'panels/flight/flight-ws.js', 'panels/airspace/airspace-ws.js', 'panels/aprt-panel.js', 'panels/aprt-atis-freqs.js', 'geo.js', 'iff.js'];
+const CLIENT_SEND_FILES = ['panels/efsp/efsp-ws.js', 'panels/flight/flight-ws.js', 'panels/airspace/airspace-ws.js', 'panels/airport/atis-section.js', 'panels/airport/atis-freqs.js', 'geo.js', 'iff.js'];
 const SENT_BY_CLIENT = [...new Set([
   ...matchAll(CLIENT_SEND_FILES.map(readClient).join('\n'), /type:\s*'([A-Za-z-]+)'/g),
   ...matchAll(readClient('panels/flight/flight-ws.js'), /request\('([a-z-]+)'/g),
