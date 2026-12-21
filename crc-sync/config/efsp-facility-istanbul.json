@@ -5,6 +5,7 @@
   "positionRoles": { "IST": "CTR" },
   "sections": { "IST": ["inbound", "outbound", "transit"] },
   "create": ["IST"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "IST": { "released": true, "frequency": "contact" } },

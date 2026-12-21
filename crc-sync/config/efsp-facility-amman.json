@@ -5,6 +5,7 @@
   "positionRoles": { "AMM": "CTR" },
   "sections": { "AMM": ["inbound", "outbound", "transit"] },
   "create": ["AMM"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "AMM": { "released": true, "frequency": "contact" } },

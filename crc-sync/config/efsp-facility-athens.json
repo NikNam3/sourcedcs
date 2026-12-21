@@ -5,6 +5,7 @@
   "positionRoles": { "ATH": "CTR" },
   "sections": { "ATH": ["inbound", "outbound", "transit"] },
   "create": ["ATH"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "ATH": { "released": true, "frequency": "contact" } },

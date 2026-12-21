@@ -5,6 +5,7 @@
   "positionRoles": { "BEY": "CTR" },
   "sections": { "BEY": ["inbound", "outbound", "transit"] },
   "create": ["BEY"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "BEY": { "released": true, "frequency": "contact" } },

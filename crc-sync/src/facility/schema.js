@@ -17,6 +17,8 @@
 //                 builds: DES §6.1's AP-by-SFA-frequency waits for SFA, deleted in stage 2 by 1A). `[]`: the Position works no
 //                 strips (OPS files flight plans, H303), so it makes, sends, takes and covers none and owns no surface
 //  create         the Positions that may make a flight by hand (S1, S3); may be empty
+//  file           the Positions that may file a flight plan (DES-STEREO §5: OPS files a stereo route); may be empty. A
+//                 Position that works no strips may: filing makes a plan, which posts where the plan routes it
 //  fields         schema-fields.js; may be {} (Q22)
 //  transfers, outbound, inbound   schema-transfers.js; outbound and inbound may be {}
 //  consolidation  who is offered an unstaffed Position's hat, in order (docs/adr/0110; JO 7210.3 2-2-3, 2-6-5):
@@ -39,7 +41,7 @@ const OLD_KEYS = Object.freeze(['bays', 'hiddenBlocks', 'dataOnly', 'aitAuthoriz
   'standingReleases', 'positionFrequencies']);
 const REQUIRED = Object.freeze({
   facility: 'string', displayOrder: 'number', positions: 'array', positionRoles: 'object', sections: 'object',
-  create: 'array', fields: 'object', transfers: 'array', outbound: 'object', inbound: 'object', consolidation: 'object',
+  create: 'array', file: 'array', fields: 'object', transfers: 'array', outbound: 'object', inbound: 'object', consolidation: 'object',
   ...REQUIRED_KEPT,
 });
 const KNOWN = Object.freeze([...Object.keys(REQUIRED), ...OPTIONAL_KEPT]);
@@ -163,7 +165,8 @@ function checkConsolidation(c) {
 function validateFacility(c) {
   if (!isPlainObject(c)) return 'a facility file must be an object';
   const first = checkOldFormat(c) || checkKeys(c) || checkRoles(c) || checkSections(c)
-    || positionListProblem('create', c.create, c.positions) || checkConsolidation(c) || checkFields(c);
+    || positionListProblem('create', c.create, c.positions) || positionListProblem('file', c.file, c.positions)
+    || checkConsolidation(c) || checkFields(c);
   if (first) return first;
   return checkTransfers(c, { runwayOwners: runwayOwnersOf(c) }) || checkHalves(c) || checkStripless(c)
     || checkKept(c, { surfaceOwners: surfaceOwnersOf(c) });

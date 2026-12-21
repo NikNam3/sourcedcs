@@ -5,6 +5,7 @@
   "positionRoles": { "CTR": "CTR" },
   "sections": { "CTR": ["inbound", "outbound", "transit"] },
   "create": ["CTR"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "CTR": { "released": true, "frequency": "contact" } },

@@ -45,6 +45,7 @@ test('sections, create and consolidation', () => {
   assert.equal(d.mayCreate('CD'), true);
   assert.equal(d.mayCreate('GC'), false);
   assert.equal(d.mayCreate('X'), false);
+  assert.deepEqual([d.mayFile('OPS'), d.mayFile('CD'), d.mayFile('X')], [true, false, false], 'OPS files plans (DES-STEREO §5)');
   assert.deepEqual(d.consolidationOf('CD'), ['GC', 'LC', 'AP']);
   assert.deepEqual(d.consolidationOf('AP'), []);
   assert.deepEqual(d.consolidationOf('X'), []);
@@ -172,4 +173,5 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   const centers = ['CTR', 'IST', 'NIC', 'ERC', 'ATH', 'DAM', 'BEY', 'TLV', 'AMM', 'BAG']; // one per ACC (DES-OPENAIP §5)
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayCreate), ['CD', 'LC', 'AP', ...centers]);
   assert.deepEqual(Object.keys(at).filter(p => at[p].startsAirborne), ['LC', 'AP', ...centers]);
+  assert.deepEqual(Object.keys(at).filter(p => at[p].mayFile), ['OPS'], 'only OPS files a plan (DES-STEREO §5)');
 });

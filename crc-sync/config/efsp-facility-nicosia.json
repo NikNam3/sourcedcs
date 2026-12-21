@@ -5,6 +5,7 @@
   "positionRoles": { "NIC": "CTR" },
   "sections": { "NIC": ["inbound", "outbound", "transit"] },
   "create": ["NIC"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "NIC": { "released": true, "frequency": "contact" } },

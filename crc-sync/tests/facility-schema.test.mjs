@@ -18,6 +18,7 @@ const route = (j, from, to, when) => j.transfers.find(r => r.from === from && r.
 
 test('the three fixtures validate', () => {
   for (const name of ['incirlik', 'center', 'konya']) assert.equal(validateFacility(read(name)), null, name);
+  assert.equal(validateFacility({ ...read('incirlik'), file: [] }), null, 'file may be empty');
 });
 
 test('an untowered field has no surface owners and no LUAW rules (Q17)', () => {
@@ -81,6 +82,10 @@ const ROWS = [
   // create and consolidation
   ['create names an unknown Position', (j) => { j.create.push('X'); }, /^create: names unknown Position X/],
   ['create names a Position twice', (j) => { j.create.push('CD'); }, /^create: names CD twice/],
+  // file: the Positions that may file a plan (DES-STEREO §5); a Position that works no strips may (OPS, H303)
+  ['a missing file', (j) => { delete j.file; }, /^file: missing required key/],
+  ['file names an unknown Position', (j) => { j.file.push('X'); }, /^file: names unknown Position X/],
+  ['file names a Position twice', (j) => { j.file.push('OPS'); }, /^file: names OPS twice/],
   ['consolidation names an unknown Position', (j) => { j.consolidation.X = ['AP']; }, /^consolidation: names unknown Position X/],
   ['consolidation names another file\'s Position (Q18)', (j) => { j.consolidation.AP = ['CTR']; }, /^consolidation.AP: names unknown Position CTR/],
   ['consolidation names the Position itself', (j) => { j.consolidation.LC = ['LC']; }, /^consolidation.LC: names itself/],

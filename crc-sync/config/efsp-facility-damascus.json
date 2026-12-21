@@ -5,6 +5,7 @@
   "positionRoles": { "DAM": "CTR" },
   "sections": { "DAM": ["inbound", "outbound", "transit"] },
   "create": ["DAM"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "DAM": { "released": true, "frequency": "contact" } },

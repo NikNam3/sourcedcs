@@ -5,6 +5,7 @@
   "positionRoles": { "TLV": "CTR" },
   "sections": { "TLV": ["inbound", "outbound", "transit"] },
   "create": ["TLV"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "TLV": { "released": true, "frequency": "contact" } },

@@ -17,6 +17,7 @@
     "KONYA_PAR": ["inbound"]
   },
   "create": ["KONYA_CD"],
+  "file": [],
   "fields": {
     "LTAN": {
       "towered": true,

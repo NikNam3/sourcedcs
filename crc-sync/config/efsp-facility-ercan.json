@@ -5,6 +5,7 @@
   "positionRoles": { "ERC": "CTR" },
   "sections": { "ERC": ["inbound", "outbound", "transit"] },
   "create": ["ERC"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "ERC": { "released": true, "frequency": "contact" } },

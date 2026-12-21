@@ -5,6 +5,7 @@
   "positionRoles": { "BAG": "CTR" },
   "sections": { "BAG": ["inbound", "outbound", "transit"] },
   "create": ["BAG"],
+  "file": [],
   "fields": {},
   "transfers": [],
   "outbound": { "BAG": { "released": true, "frequency": "contact" } },

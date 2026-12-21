@@ -13,7 +13,7 @@
 //  each runway's ends sorted; Task 8's daylight and onRunway) · fieldOf(end) · runwayEnds(end) (every end of the same pavement, Q27) · fieldsOf(pos) (Q16) · towered(field)
 //  (null: not a field) · runwayOwner(field) / movementAreaOwner(field) (null when untowered, Q17) · releaseOwner(end) (the
 //  `to` of the one release route from the field's runway owner, Q19) · luawRules(end) · endGeometry(end) ·
-//  mayCreate(pos) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped as today's modules read them)
+//  mayCreate(pos) · mayFile(pos) (DES-STEREO §5) · planFieldsOf(facilityId) (Q21) · kept(facilityId) (the kept keys, shaped as today's modules read them)
 
 const { OPTIONAL_KEPT, REQUIRED_KEPT, planFieldsOf: filePlanFields } = require('./schema-kept.js');
 
@@ -108,6 +108,7 @@ function createDirectory(files) {
     luawRules: (end) => copy(endAt.get(end)?.end.luaw) ?? null,
     endGeometry,
     mayCreate: (pos) => isPosition(pos) && configOf(pos).create.includes(pos),
+    mayFile: (pos) => isPosition(pos) && configOf(pos).file.includes(pos),
     planFieldsOf: (facilityId) => (byId.has(facilityId) ? filePlanFields(byId.get(facilityId)) : []),
     kept,
   };
