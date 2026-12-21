@@ -7,6 +7,7 @@ import { altitudeLong, tagEditable, trackName, typeText } from '../track-label.j
 import { dock, ensureTrackPanel } from '../dock-handle.js';
 import { alertRestoreTargets, alertSuppressTargets, restoreAlert, suppressAlert } from './efsp/alert-suppress.js';
 import { alertsForTrack, isAlertSuppressed } from './efsp/efsp-state.js';
+import { laInhibitAction, runwayInhibitAction, toggleLaInhibit, toggleRunwayInhibit } from './alert-inhibits.js';
 import { getActingPositions } from './efsp/efsp-ws.js';
 import { history, tracks } from '../picture.js';
 import { settings } from '../settings.js';
@@ -185,6 +186,17 @@ function _refreshTrackAlerts(trackId) {
       div.appendChild(btn);
     }
     $alerts.appendChild(div);
+  }
+  const keys = [
+    [runwayInhibitAction(trackId), 'tp-runway-inhibit', () => toggleRunwayInhibit(trackId), 'Out of the runway safety logic', 'Back in the runway safety logic'],
+    [laInhibitAction(trackId), 'tp-la-inhibit', () => toggleLaInhibit(trackId), 'No low-altitude alert for this track', 'Low-altitude alerts again'],
+  ];
+  for (const [a, cls, onClick, offTip, onTip] of keys) {
+    if (!a) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = `tp-alert-suppress ${cls}`; btn.textContent = a.label; btn.title = a.on ? offTip : onTip;
+    btn.addEventListener('click', onClick);
+    $alerts.appendChild(btn);
   }
 }
 

@@ -232,3 +232,13 @@ test('the strip shows the received code beside the assigned one while they diffe
   assert.equal(stripReceivedCode({ beacon: null, bindings: {} }, { ssr: { code: '4521' } }), '', 'no assigned code');
   assert.equal(stripReceivedCode(rec, undefined), '', 'no bound track in the picture');
 });
+
+test('the airspace probe is an amber mark on the strip (S4 Task 17)', () => {
+  const w = wireKit();
+  const cd = w.session('alice', ['CD']);
+  w.ok(cd, 'flight-create', { hat: 'CD', callsign: 'VIPER11', rules: 'IFR', airborne: false });
+  const record = w.store.world().flights[w.flightNamed('VIPER11').id];
+  const m = marks({ ...record, probe: { airspace: 'R2501', minutes: 4 } }).find(x => x.text === 'R2501 4 MIN');
+  assert.deepEqual([m.text, m.tone], ['R2501 4 MIN', 'attn']);
+  assert.equal(marks({ ...record, probe: null }).some(x => /MIN$/.test(x.text)), false);
+});

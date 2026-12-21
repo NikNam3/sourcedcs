@@ -172,12 +172,32 @@ the third line (`A060↓ H250`), behind the code while the aircraft squawks a wr
 - After the receiver accepts, your block carries their letter, and the strip still says who holds control.
 - **Settings → ATC Map Background** off gives a black STARS scope while all your radars are ATC radars.
 
-### Conflict Alert and Mode C intruder
+### Alerts
 
-`CA` is between two aircraft that both have a strip, when they are predicted to come within 3 NM and 1,000 ft. `MCI` is a
-flight with a strip against an aircraft without one that reports its altitude, above 500 ft AGL at Incirlik and 5,000 ft at Center;
-never inside the control zone. A VFR strip without a code counts as no strip. It shows at the Position that has
-control. MARSA and formations do not silence it yet. Settings → RADAR → Conflict Alert switches the predicted paths.
+crc-sync raises them, the FAA's own (ADR 0186); you see one where you have track control of the flight. A new one
+flashes red above the block (`CA`, `MCI`, `LA`, `RWY`); **one click on the target** acknowledges it and it stays steady.
+The track panel's **SUPPRESS** takes it off your display (RESTORE brings it back); suppressing it at one hat does it at
+every hat you hold.
+
+- **CA**: two flights predicted to come within 3 NM and 1,000 ft. **MCI**: a flight against an aircraft without a strip
+  that reports its altitude, above 500 ft AGL at Incirlik and 5,000 ft at Center; never inside the control zone.
+  Formation and MARSA silence it. Settings → RADAR → Conflict Alert switches the predicted paths.
+- **LA**: below the terrain plus 500 ft within 1 NM, now or in 30 s, more than 2 NM from a runway end; on an ILS final, more than 0.75° under the
+  glidepath between 10 NM and 1 NM. The track panel's **LA INHIBIT** stops it for that track. No terrain for the theater:
+  the list says `LA OFF`.
+- **RWY** (ARV): lined up with another runway than the one the flight is cleared to.
+- **ATPA**: on final, the distance to the aircraft ahead ends line 3, yellow 45 s and red 24 s before the wake or radar
+  minimum is lost, with a cone toward the leader.
+- **Lists**: the scope's **Lists** button shows the LA/CA/MCI list and the Coast/Suspend list; drag them where you like.
+
+On the block: a received code that is not the assigned one flashes white on line 3 until a click; `DB` in white is a
+code two aircraft squawk. On the strip: the altitude field's character (`C` conforming, `↑`/`↓` climbing or descending to
+it, `+`/`-` off it, `XXXX` no Mode C), the received code in the tab, and an amber `R2501 4 MIN` for an active airspace
+ahead you have no permission for.
+
+**At the tower (LC):** the runway box lists the field's runway alerts (`05 OCC`, `05 CLSD`, `ARR CONV`, `DEP OCC`, …),
+red octagons mark the targets; **ACK** silences a row, **ARR OFF** stops the arrival alerts for three minutes, and the
+track panel's **RWY INHIBIT** takes one target out (a square marks it).
 
 ### Colours off the ATC scope
 

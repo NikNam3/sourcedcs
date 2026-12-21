@@ -21,6 +21,8 @@ const { createWorldFeed, TICK_MS } = require('./world-feed/ticker.js');
 const { createPlanRouting } = require('./plans/routing.js');
 const { createPlanLink } = require('./plans/plan-link.js');
 const { createFlightWire } = require('./wire/index.js');
+const { createProbeView } = require('./probe-view.js');
+const { loadAlertingConfig } = require('../alerting-config');
 const { identityFeed } = require('./adapters/identity.js');
 const { trackControlOf, flightControlOf, alertsAsTracked } = require('./adapters/track-control.js');
 const { buildPointIndex } = require('../airspace/geometry/point-index.js');
@@ -74,7 +76,9 @@ function createFlightRuntime(d) {
   const feed = createWorldFeed({ store, trackStore, trackView, lookupsFor, airspaces, clock, wallClock, log });
   planLink = createPlanLink({ store, routing: createPlanRouting(directory), sot: d.sot, codes, clock, wallClock, log });
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
-  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed });
+  // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
+  const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe });
 
   const identity = identityFeed(store);
   const adapters = {

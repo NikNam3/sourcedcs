@@ -7,6 +7,8 @@
 //   hatsOf(controllerId)  the Positions a controller works: the ones they are Primary at plus every unstaffed Position
 //                         those cover (consolidation, docs/adr/0110), in the order of the Facilities and of their files'
 //                         `positions`, the way a flight goes (H304).
+//   holderHats(pos)       the hats of the controller working `pos` (Primary there, else Primary where it is covered):
+//                         what LC is combined with (7210.3 10-3-8; S4 Task 14). [] when nobody works it.
 
 /**
  * @param {{ directory, positionStores: Map<string, PositionStore> }} deps the stores keyed by Facility id
@@ -33,7 +35,14 @@ function createStaffing({ directory, positionStores } = {}) {
     });
   }
 
-  return { staffed, hatsOf };
+  function holderHats(pos) {
+    const store = storeOf(pos);
+    if (!store) return [];
+    const controller = store.primaryOf(pos) ?? (store.consolidatedAt(pos) ? store.primaryOf(store.consolidatedAt(pos)) : null);
+    return controller ? hatsOf(controller) : [];
+  }
+
+  return { staffed, hatsOf, holderHats };
 }
 
 module.exports = { createStaffing };

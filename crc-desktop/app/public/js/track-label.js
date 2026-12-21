@@ -302,7 +302,8 @@ export function atcType(t) {
  *   highlight: the correlated Strip's HIGHLIGHT colour, for the callsign;
  *   remarks: the owned Strip's remarks (panels/efsp/track-remarks.js), the FDB's last line in remarksColor() (docs/adr/0165);
  *   typePhase: the half of the time-share that shows the type instead of the speed;
- *   assignedCode: the flight's assigned beacon code, for the received code on line 3 (receivedCodeText)
+ *   assignedCode: the flight's assigned beacon code, for the received code on line 3 (receivedCodeText);
+ *   atpa: `{ text, color }`, the ATPA distance to the leader, last on line 3 (atpa-display.js; S4 Task 20)
  * @returns {Array<Array<{text:string,color:string|null,blink:boolean}>>}
  */
 export function atcBlockLines(t, v, info = {}) {
@@ -355,7 +356,8 @@ export function atcBlockLines(t, v, info = {}) {
   // A full data block is a flight's, which always has an assigned code (the Strip's BEACON); without one, no pair.
   const received = info.assignedCode && t.label && t.label.callsign ? receivedCodeText(t, info.assignedCode) : '';
   // A new received code flashes white until a click acknowledges it (`info.receivedFlash`, the colour; S4 Task 9).
-  const l3 = [...(received ? [seg(received, info.receivedFlash || null, !!info.receivedFlash)] : []), ...(asg ? [seg(asg)] : [])];
+  const l3 = [...(received ? [seg(received, info.receivedFlash || null, !!info.receivedFlash)] : []), ...(asg ? [seg(asg)] : []),
+    ...(info.atpa ? [seg(info.atpa.text, info.atpa.color)] : [])];
   if (l3.length) lines.push(l3.flatMap((s, i) => (i ? [seg(' '), s] : [s])));
   const rmk = remarksLabelText(info.remarks);
   if (rmk) lines.push([seg(rmk, remarksColor())]);

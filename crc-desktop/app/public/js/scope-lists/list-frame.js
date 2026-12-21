@@ -27,14 +27,19 @@ export function setListShown(key, on) { store(key, { on: !!on }); }
 
 /**
  * @param {HTMLElement} container the map's container
- * @param {{ key:string, title:() => string, rows:() => {text:string}[], fallback:{x:number,y:number} }} spec
+ * @param {{ key:string, title:() => string, rows:() => {text:string, cls?:string}[], fallback:{x:number,y:number},
+ *   buttons?: () => {label:string, title:string, onClick:() => void}[], present?: () => boolean }} spec `present`: the
+ *   list exists for this controller at all (the runway box only at a tower); `buttons` sit on the title line
  * @returns {{ refresh: () => void }}
  */
-export function mountListFrame(container, { key, title, rows, fallback }) {
+export function mountListFrame(container, { key, title, rows, fallback, buttons = () => [], present = () => true }) {
   const box = document.createElement('div'); box.className = 'scope-list'; box.dataset.list = key;
+  const bar = document.createElement('div'); bar.className = 'scope-list-bar';
   const head = document.createElement('div'); head.className = 'scope-list-title';
+  const keys = document.createElement('span'); keys.className = 'scope-list-keys';
+  bar.append(head, keys);
   const body = document.createElement('div'); body.className = 'scope-list-rows';
-  box.append(head, body);
+  box.append(bar, body);
   container.appendChild(box);
 
   const place = () => {
@@ -54,10 +59,15 @@ export function mountListFrame(container, { key, title, rows, fallback }) {
   });
 
   function refresh() {
-    box.hidden = !listShown(key);
+    box.hidden = !present() || !listShown(key);
     if (box.hidden) return;
     head.textContent = title();
-    body.replaceChildren(...rows().map(r => { const d = document.createElement('div'); d.className = 'scope-list-row'; d.textContent = r.text; return d; }));
+    keys.replaceChildren(...buttons().map(b => {
+      const k = document.createElement('button'); k.type = 'button'; k.className = 'scope-list-key'; k.textContent = b.label; k.title = b.title;
+      k.addEventListener('click', (e) => { e.stopPropagation(); b.onClick(); refresh(); });
+      return k;
+    }));
+    body.replaceChildren(...rows().map(r => { const d = document.createElement('div'); d.className = `scope-list-row${r.cls ? ` ${r.cls}` : ''}`; d.textContent = r.text; return d; }));
     place();
   }
   refresh();

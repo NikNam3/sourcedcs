@@ -38,4 +38,4 @@ function segmentDistanceM(p, a, b) {
   return Math.hypot(q.x - t * e.x, q.y - t * e.y);
 }
 
-module.exports = { M_PER_NM, norm, angleDiff, bearingDeg, distanceM, segmentDistanceM };
+module.exports = { M_PER_NM, norm, angleDiff, bearingDeg, distanceM, localM, segmentDistanceM };

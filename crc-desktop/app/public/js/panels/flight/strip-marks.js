@@ -101,6 +101,9 @@ function relationMark(r, flightId, nameOf) {
  *   requests and relations; `nameOf` answers null for a flight this session does not see
  * @returns {{ text: string, tone: 'quiet'|'attn'|'bad', tip: string }[]}
  */
+/** ERAM's airspace probe (crc-sync alerts/airspace-probe.js; 9-3-2): `R2501 4 MIN`, amber, on the holder's strip. */
+const probeMark = (p) => (p ? mark(`${p.airspace} ${p.minutes} MIN`, 'attn', 'active airspace ahead, no permission (9-3-2)') : null);
+
 export function marksOf(record, hat, { requests, relations, nameOf }) {
   const F = record.facts;
   return [
@@ -108,6 +111,7 @@ export function marksOf(record, hat, { requests, relations, nameOf }) {
     frequencyMark({ state: F.frequency.state, values: F.frequency.values }, hat),
     RADAR[F.radarId.state],
     PLAN_NOTE[record.planNote],
+    probeMark(record.probe),
     controlMark(F.control, hat, requests.some(r => r.to === hat && r.fact === 'control')),
     ...requests.filter(r => r.to !== hat).map(askedMark),
     F.plan.state === 'AWAITING_CANCEL' && quiet('IFR OPEN', 'landed, the IFR plan is not cancelled yet'),

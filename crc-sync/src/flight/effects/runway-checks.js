@@ -8,7 +8,11 @@
 //   luaw, takeoff, land E (land: not a low approach, which 3-3-2 does not name)
 //               RUNWAY_NOT_OPEN      the runway is closed or suspended (world-reads.js runwayStatusOf): "inform him/her
 //                                    that a clearance cannot be issued" (3-3-2). Asked before every other check
-//   luaw E      LUAW_CONFLICT        another flight cleared to land (any landing type) on the runway (3-9-4)
+//   luaw E      LUAW_LC_COMBINED     the controller working the field's runways (runwayOwner) also works a Position whose
+//                                    role is neither LC nor LOCAL_ASSIST (lookups.holderHats): "LUAW operations ... must
+//                                    not be conducted ... when the local control position is combined with any other
+//                                    position except local assist/local monitor" (7210.3 10-3-8; S4 Task 14)
+//               LUAW_CONFLICT        another flight cleared to land (any landing type) on the runway (3-9-4)
 //               LUAW_NOT_VISIBLE     its intersection is one luawRules(E).notVisible names (3-9-4), any time; or, with
 //                                    no intersection, the full-length departure point is not visible from the tower
 //                                    (luawRules(E).departurePointVisible not true): "Do not authorize an aircraft to
@@ -66,8 +70,17 @@ function assistStaffed(lookups, field) {
   return lookups.positionsWithRole(ROLES.LOCAL_ASSIST).some(p => lookups.fieldsOf(p).includes(field) && lookups.staffed(p) === true);
 }
 
+/** The Positions besides LC and local assist that the field's runway owner's controller also works (7210.3 10-3-8). */
+function combinedWith(lookups, field) {
+  const owner = lookups.runwayOwner(field);
+  if (!owner) return [];
+  return lookups.holderHats(owner).filter(h => ![ROLES.LC, ROLES.LOCAL_ASSIST].includes(lookups.roleOf(h)));
+}
+
 function checkLuaw(args, ends, field, world, ctx) {
   const { lookups } = ctx;
+  const combined = combinedWith(lookups, field);
+  if (combined.length) return refuse('LUAW_LC_COMBINED', { detail: `local control is combined with ${combined.join(', ')} (7210.3 10-3-8)` });
   const landing = onRunway(world, ctx.subjectId, ends, ['CLEARED_TO_LAND']);
   if (landing.length > 0) return refuse('LUAW_CONFLICT', { detail: `cleared to land: ${names(landing)} (3-9-4)` });
   const day = lookups.daylight(field, ctx.now) === 'DAY';

@@ -26,6 +26,11 @@ backup at `0191e230`.
 renamed `ANKARA`), their areas built by `tools/fir_outlines/` and put by `sot/tools/import-outlines.ts`, H284 built.
 Committed and pushed (`65f869bd`); the production import and the nine ACC frequencies are human-run runbook steps.
 
+**2026-12-21, the alerts** (ADR 0186, `STATE-MODEL-PLAN-S4-ALERTS.md`, rulings in its ledger): CA/MCI, LA with the
+approach path monitor, ASDE-X runway safety, ARV, ATPA, ERAM field B, the received code, the duplicate beacon, the
+airspace probe, the scope lists. BUILT and committed on `sm-s3`, not pushed. Open: LTAG's taxiway lines (the human runs
+`terrain:surface`), the human's walk-through.
+
 **Next, as offered to the human 2026-12-18 (no answer yet; ask, recommend A):**
 A. Their try-out of the openAIP round in CRC: a local stack with the outlines imported
 (`/home/nklx/dev/personal/openaip-cache/fir-outlines-Syria.json`, `import-outlines.ts --replace` the hand Center); one

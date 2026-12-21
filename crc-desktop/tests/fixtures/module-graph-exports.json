@@ -43,6 +43,11 @@
    "corridorRing",
    "ringOf"
   ],
+  "alerts-layer.js": [
+   "OCTAGON_M",
+   "addRunwayAlertLayer",
+   "runwayAlertFeatures"
+  ],
   "altimetry.js": [
    "H_TROP",
    "ISA_EXP",
@@ -89,6 +94,13 @@
    "atcTick",
    "atcView",
    "coastingTracks"
+  ],
+  "atpa-display.js": [
+   "atpaBlockSeg",
+   "atpaFeatures"
+  ],
+  "atpa-layer.js": [
+   "addAtpaLayer"
   ],
   "basemap-fallback.js": [
    "BASEMAP_SOURCE",
@@ -294,6 +306,12 @@
   "panels/airspace/row-view.js": [
    "rowElement"
   ],
+  "panels/alert-inhibits.js": [
+   "laInhibitAction",
+   "runwayInhibitAction",
+   "toggleLaInhibit",
+   "toggleRunwayInhibit"
+  ],
   "panels/aprt-airport.js": [
    "APRT_SAVED_INPUT_IDS",
    "applyAprtEditable",
@@ -342,12 +360,17 @@
    "alertsForTrack",
    "alertsOfKind",
    "applyEfspAlerts",
+   "arrivalAlertsOffAt",
    "conflictAlertsForTrack",
    "conflictName",
    "conflictTag",
    "getAllEfspConflicts",
    "isAlertSuppressed",
-   "lowAltitudeOff"
+   "isLaInhibited",
+   "isRunwayInhibited",
+   "lowAltitudeOff",
+   "runwayInhibitedTargets",
+   "towerPositions"
   ],
   "panels/efsp/combination-rules.js": [
    "formatFrequencies",
@@ -400,6 +423,7 @@
    "noteEfspPositionsAck",
    "orphanEfspAcks",
    "redeclareEfspPositions",
+   "sendAlertInhibit",
    "sendEfsp",
    "sendEfspAlertSuppress",
    "sendEfspFrequencyMutation",
@@ -1069,6 +1093,10 @@
    "listShown",
    "mountListFrame",
    "setListShown"
+  ],
+  "scope-lists/runway-box.js": [
+   "mountRunwayBox",
+   "runwayBoxRows"
   ],
   "settings-registry.js": [
    "getSetting",

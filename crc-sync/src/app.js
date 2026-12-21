@@ -200,7 +200,7 @@ function createApp(deps = {}) {
 
   // ── The monitors, and the one place efsp-alerts is composed ────────────────────────────────────────
   const monitors = buildMonitors({
-    efsp, airspaces: airspace.areas, flight: flight.adapters, flightStore: flight.store, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams,
+    efsp, airspaces: airspace.areas, directory, flight: flight.adapters, flightStore: flight.store, missionClock, trackStore, surveillance, theaterContext, grpcClient, hubLink, trackSeams,
     terrainStore: radarPicture.terrainStore,
   });
 
