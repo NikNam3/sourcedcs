@@ -116,11 +116,19 @@ Found and not fixed (a decision for the human): a beacon code typed on the fligh
 special codes) and the synthetic block run nowhere now. The dead `validateAssignment` that held them was removed in
 step 2.
 
-**Merging.** Merge `sm-s3-tidy` into `sm-s3` after `v26-wx` merges. Expected conflicts, all from `v26-wx`:
-`families/frequency.js` (deleted here: carry its change into `frequencies/frequency-wire.js`), `frequency-send.js` and
-`service-frequencies.js` (moved to `frequencies/`; git follows the rename), `ws-hub.js`, `http-routes.js`,
-`proxy-routes.js`, `state-paths.js`. Its ATIS frequency input then moves to `sendForAnswer` and `refusalWords`, and the
-`apt-atis-frequency-ack` it reads already carries `refusal: { code, detail }`.
+**Merging.** Merge `sm-s3-tidy` into `sm-s3` after `v26-wx` merges. The wx lane is now committed (V26-PLAN-4A, merge
+base `9652d1b8`); its code no longer cites ADR 0187 (it uses 0188/0189). Where the two overlap, all small:
+- `atis-frequencies.js` → wx moves it to `atis/frequencies.js` and changes it; this branch changed its refusal shape
+  (`refused`, `outcomeOf` without `unaudited`). Keep wx's file and path, apply the shape change there, and point
+  `frequencies/frequency-wire.js`'s `isAtisKey` require at `../atis/frequencies`.
+- `efsp/wire/families/frequency.js`: deleted here; wx only renamed a require in it (above).
+- `frequency-send.js`, `service-frequencies.js`: wx changed one comment each; here they live in `frequencies/`.
+- `facility/directory.js`: both add members (wx `calmWindEnd`, `atisObservationMin`; here the kept keys). Keep both.
+- `ws-hub.js`, `http-routes.js`, `sim-wiring.js`, `state-paths.js`, `proxy-routes.js`: hand-merge; wx's
+  `apt-atis-frequency-ack` must carry `refusal: { code, detail }` (as `_setAtisFrequency` does here), and its client
+  input words it with `refusalWords`.
+- A refusal code wx added to `flight/refusal.js` needs its words in `refusal-words.js`; `flight-ws.test.mjs` fails
+  until it has them.
 
 ## 7. Rules for the lanes still to come (`v26-par`, `v26-pickups`, and `v26-wx` before it merges)
 
