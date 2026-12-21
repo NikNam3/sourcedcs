@@ -7,6 +7,8 @@
 //   NO_MISSION           no current mission
 //   NO_WEATHER           nothing read for the current mission yet
 //   WEATHER_UNREADABLE   the mission's weather lacks a field the SOT reads (logged with the field)
+//   NO_UTC_OFFSET        the mission has fog, and its theater's UTC offset is not known: its keys are the theater's
+//                        local time and are answered in Zulu (`atZuluMs`), never guessed
 // A cloud-presets change can change the sky of the stored weather, so it is announced as a sim.weather change too:
 // readers follow one topic. Each event's payload is `{ missionId }`; readers read the answer again.
 // Calls run one at a time, in the order they were made.
@@ -19,17 +21,25 @@ import { PRESETS_ITEM, readPresets, WEATHER_DOMAIN } from '../../domains/weather
 import { topicOf } from '../../domains/registry.ts';
 import { describeError } from '../../error-log.ts';
 import type { Hub } from '../../stream/hub.ts';
-import { type MissionWeather, parseMissionWeather } from './mission-weather.ts';
+import { type FogKey, type MissionWeather, parseMissionWeather } from './mission-weather.ts';
 import { resolveSky, type Sky } from './sky.ts';
 import { type StoredWeather, weatherStore } from './weather-store.ts';
 
 export const WEATHER_TOPIC = 'sim.weather';
 
-export type SimWeather = Omit<MissionWeather, 'clouds'> & { missionId: string; sky: Sky };
+export type AnsweredFogKey = Omit<FogKey, 'atLocalMs'> & { atZuluMs: number };
+export type SimWeather = Omit<MissionWeather, 'clouds' | 'fog'> & {
+  missionId: string;
+  fog: { keys: AnsweredFogKey[] } | null;
+  sky: Sky;
+};
+
+const HOUR_MS = 3_600_000;
 
 export type WeatherTracker = {
-  /** The load's `weather` field (undefined when the Eval failed), for the mission current now. */
-  noteLoad(raw: unknown): Promise<void>;
+  /** The load's `weather` field (undefined when the Eval failed) and its `{ date, start_time }`, which date the
+   *  fog's keys, for the mission current now. */
+  noteLoad(raw: unknown, start?: unknown): Promise<void>;
   answer(): Promise<Answer<SimWeather>>;
   /** Resolves once every call made so far has run (tests). */
   settled(): Promise<void>;
@@ -40,6 +50,8 @@ export type WeatherDeps = {
   db: Db;
   hub: Pick<Hub, 'publish' | 'subscribe'>;
   missionId: () => string | null;
+  /** The current mission's theater's UTC offset in hours (local = Z + offset), or null when not known. */
+  utcOffsetHours?: () => number | null;
   wallNow?: () => number;
 };
 
@@ -57,7 +69,13 @@ function canonical(value: unknown): unknown {
 
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
-export function createWeatherTracker({ db, hub, missionId, wallNow = () => Date.now() }: WeatherDeps): WeatherTracker {
+export function createWeatherTracker({
+  db,
+  hub,
+  missionId,
+  utcOffsetHours = () => null,
+  wallNow = () => Date.now(),
+}: WeatherDeps): WeatherTracker {
   let queue: Promise<void> = Promise.resolve();
   const run = (what: string, fn: () => Promise<void>): Promise<void> => {
     queue = queue.then(fn).catch((error: unknown) => {
@@ -79,10 +97,10 @@ export function createWeatherTracker({ db, hub, missionId, wallNow = () => Date.
       hub,
     });
 
-  async function load(raw: unknown): Promise<void> {
+  async function load(raw: unknown, start: unknown): Promise<void> {
     const id = missionId();
     if (id === null || raw === undefined) return;
-    const parsed = parseMissionWeather(raw);
+    const parsed = parseMissionWeather(raw, start);
     const readWallAt = new Date(wallNow()).toISOString();
     const next: StoredWeather = parsed.ok
       ? { missionId: id, weather: parsed.value, problem: null, readWallAt }
@@ -111,16 +129,24 @@ export function createWeatherTracker({ db, hub, missionId, wallNow = () => Date.
   });
 
   return {
-    noteLoad: (raw) => run('a load', () => load(raw)),
+    noteLoad: (raw, start) => run('a load', () => load(raw, start)),
     async answer() {
       const id = missionId();
       if (id === null) return none('NO_MISSION');
       const stored = await weatherStore.load(db);
       if (stored === null || stored.missionId !== id) return none('NO_WEATHER');
       if (stored.weather === null) return none('WEATHER_UNREADABLE');
-      const { clouds, ...rest } = stored.weather;
+      const { clouds, fog, ...rest } = stored.weather;
+      let answeredFog: SimWeather['fog'] = null;
+      if (fog !== null) {
+        const offset = utcOffsetHours();
+        if (offset === null) return none('NO_UTC_OFFSET');
+        answeredFog = {
+          keys: fog.keys.map(({ atLocalMs, ...key }) => ({ atZuluMs: atLocalMs - offset * HOUR_MS, ...key })),
+        };
+      }
       const sky = resolveSky(clouds, await readPresets(db));
-      return ok({ missionId: id, ...rest, sky }, new Date(stored.readWallAt));
+      return ok({ missionId: id, ...rest, fog: answeredFog, sky }, new Date(stored.readWallAt));
     },
     settled: () => queue,
     stop: unsubscribe,

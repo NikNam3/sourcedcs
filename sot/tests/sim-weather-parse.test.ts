@@ -25,17 +25,96 @@ test('the wind direction wraps: blowing to 270 comes from 090', () => {
   assert.equal(r.value.wind.fromDegTrue, 90);
 });
 
-test('fog and dust are read only when they are switched on', () => {
-  const r = parseMissionWeather({
-    ...RAW,
-    enable_fog: true,
-    fog: { thickness: 150, visibility: 800 },
-    enable_dust: true,
-    dust_density: 2000,
-  });
+// env.mission's date and start_time: 27 August 2026, 07:00 local (the server's STT_v21.2.7 mission).
+const START = { date: { Day: 27, Year: 2026, Month: 8 }, start_time: 25200 };
+const START_LOCAL_MS = Date.UTC(2026, 7, 27, 7, 0, 0);
+
+test('the older fog and dust are read only when they are switched on; the fog is one key at the start', () => {
+  const r = parseMissionWeather(
+    { ...RAW, enable_fog: true, fog: { thickness: 150, visibility: 800 }, enable_dust: true, dust_density: 2000 },
+    START,
+  );
   assert.ok(r.ok);
-  assert.deepEqual(r.value.fog, { visibilityM: 800, thicknessM: 150 });
+  assert.deepEqual(r.value.fog, { keys: [{ atLocalMs: START_LOCAL_MS, visibilityM: 800, thicknessM: 150 }] });
   assert.deepEqual(r.value.dust, { visibilityM: 2000 });
+});
+
+test("the editor's manual fog (fog2 mode 4) is its keys in time order, each dated from the mission's start", () => {
+  const manual = [
+    { thickness: 260, time: 1200, visibility: 27000 },
+    { thickness: 310, time: 0, visibility: 12000 },
+    { thickness: 0, time: 4800, visibility: 100000 },
+  ];
+  const r = parseMissionWeather({ ...RAW, fog2: { mode: 4, manual } }, START);
+  assert.ok(r.ok);
+  assert.deepEqual(r.value.fog, {
+    keys: [
+      { atLocalMs: START_LOCAL_MS, visibilityM: 12000, thicknessM: 310 },
+      { atLocalMs: START_LOCAL_MS + 1_200_000, visibilityM: 27000, thicknessM: 260 },
+      { atLocalMs: START_LOCAL_MS + 4_800_000, visibilityM: 100000, thicknessM: 0 },
+    ],
+  });
+});
+
+test('a fog2 mode with no keys (1 off, 2) is no fog, unless the older fog is on; manual fog wins over the older', () => {
+  for (const mode of [1, 2]) {
+    const r = parseMissionWeather({ ...RAW, fog2: { mode } }, START);
+    assert.ok(r.ok);
+    assert.equal(r.value.fog, null, `mode ${String(mode)}`);
+  }
+  const older = parseMissionWeather(
+    { ...RAW, fog2: { mode: 2 }, enable_fog: true, fog: { thickness: 100, visibility: 500 } },
+    START,
+  );
+  assert.ok(older.ok);
+  assert.equal(older.value.fog?.keys[0]?.visibilityM, 500);
+  const both = parseMissionWeather(
+    {
+      ...RAW,
+      enable_fog: true,
+      fog: { thickness: 100, visibility: 500 },
+      fog2: { mode: 4, manual: [{ thickness: 50, time: 0, visibility: 3000 }] },
+    },
+    START,
+  );
+  assert.ok(both.ok);
+  assert.equal(both.value.fog?.keys[0]?.visibilityM, 3000);
+});
+
+test('a fog whose keys or start cannot be read is refused with the field', () => {
+  for (const [field, raw, start] of [
+    ['fog2.manual', { ...RAW, fog2: { mode: 4 } }, START],
+    ['fog2.manual', { ...RAW, fog2: { mode: 4, manual: [] } }, START],
+    ['fog2.manual[0].visibility', { ...RAW, fog2: { mode: 4, manual: [{ time: 0, thickness: 10 }] } }, START],
+    [
+      'fog2.manual[1].time',
+      {
+        ...RAW,
+        fog2: {
+          mode: 4,
+          manual: [
+            { time: 0, thickness: 10, visibility: 9 },
+            { thickness: 1, visibility: 2 },
+          ],
+        },
+      },
+      START,
+    ],
+    [
+      'start_time',
+      { ...RAW, fog2: { mode: 4, manual: [{ time: 0, thickness: 10, visibility: 9 }] } },
+      { date: START.date },
+    ],
+    ['date.Year', { ...RAW, enable_fog: true, fog: { thickness: 1, visibility: 2 } }, undefined],
+  ] as const) {
+    const r = parseMissionWeather(raw, start);
+    assert.ok(!r.ok, field);
+    assert.ok(r.detail.includes(field), `${field}: ${r.detail}`);
+  }
+});
+
+test('a mission without fog needs no start', () => {
+  assert.ok(parseMissionWeather(RAW).ok);
 });
 
 test('a preset names the preset and keeps the mission base', () => {

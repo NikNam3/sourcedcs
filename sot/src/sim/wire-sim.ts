@@ -60,7 +60,16 @@ export function buildSim({
     wallNow,
     newId: randomUUID,
   });
-  const weather = createWeatherTracker({ db, hub, missionId: () => tracker.current()?.id ?? null, wallNow });
+  const weather = createWeatherTracker({
+    db,
+    hub,
+    missionId: () => tracker.current()?.id ?? null,
+    utcOffsetHours: () => {
+      const theater = tracker.current()?.theater;
+      return theater === undefined ? null : (offsets().get(theater) ?? null);
+    },
+    wallNow,
+  });
   return { clock, tracker, weather, domain: createSimDomain({ clock, tracker, weather }) };
 }
 
@@ -87,7 +96,7 @@ export function wireSim({ link, clock, tracker, weather }: WireSimDeps): void {
     // The weather belongs to the mission the load is part of, so it is noted once the tracker has noted the load.
     tracker
       .noteLoad(theater, missionFingerprint(theater, fields))
-      .then(() => weather.noteLoad(fields?.weather))
+      .then(() => weather.noteLoad(fields?.weather, { date: fields?.date, start_time: fields?.start_time }))
       .catch(logFailure('a mission load'));
   });
   link.on('link', (up) => {

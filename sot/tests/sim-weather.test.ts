@@ -16,6 +16,7 @@ type Rig = {
   weather: WeatherTracker;
   events: ChangeEvent[];
   setMission: (id: string | null) => void;
+  setOffset: (hours: number | null) => void;
 };
 
 async function withRig(fn: (rig: Rig) => Promise<void>): Promise<void> {
@@ -26,14 +27,16 @@ async function withRig(fn: (rig: Rig) => Promise<void>): Promise<void> {
     const events: ChangeEvent[] = [];
     hub.subscribe([WEATHER_TOPIC], (e) => events.push(e));
     let mission: string | null = 'm1';
+    let offset: number | null = 3;
     const weather = createWeatherTracker({
       db,
       hub,
       missionId: () => mission,
+      utcOffsetHours: () => offset,
       wallNow: () => Date.parse('2026-12-21T10:00:00Z'),
     });
     try {
-      await fn({ db, hub, weather, events, setMission: (id) => (mission = id) });
+      await fn({ db, hub, weather, events, setMission: (id) => (mission = id), setOffset: (h) => (offset = h) });
     } finally {
       weather.stop();
     }
@@ -123,5 +126,32 @@ test('a preset sky is unknown until its record is sent, and the send is announce
       precipitation: 'NONE',
     });
     assert.equal(events.length, 2);
+  });
+});
+
+test("the fog's keys are answered in Zulu by the theater's offset; an unknown offset answers NONE NO_UTC_OFFSET", async () => {
+  await withRig(async ({ weather, setOffset }) => {
+    const start = { date: { Day: 27, Year: 2026, Month: 8 }, start_time: 25200 };
+    await weather.noteLoad(
+      { ...RAW, fog2: { mode: 4, manual: [{ thickness: 310, time: 1200, visibility: 12000 }] } },
+      start,
+    );
+    const a = await weather.answer();
+    assert.ok(a.state === 'OK');
+    assert.deepEqual(a.value.fog, {
+      keys: [{ atZuluMs: Date.parse('2026-08-27T04:20:00Z'), visibilityM: 12000, thicknessM: 310 }],
+    });
+    setOffset(null);
+    assert.deepEqual(await weather.answer(), { state: 'NONE', reason: 'NO_UTC_OFFSET' });
+  });
+});
+
+test('a mission without fog answers with no offset known', async () => {
+  await withRig(async ({ weather, setOffset }) => {
+    setOffset(null);
+    await weather.noteLoad(RAW);
+    const a = await weather.answer();
+    assert.ok(a.state === 'OK');
+    assert.equal(a.value.fog, null);
   });
 });

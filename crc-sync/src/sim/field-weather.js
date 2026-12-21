@@ -1,12 +1,14 @@
 'use strict';
 
 // The weather at one field (V26-PLAN-4A step 3, DES-V26 §7.2): the mission's weather (the SOT's sim.weather, one for
-// the whole map, true, SI units, heights above mean sea level) as an observer at the field reports it. Pure: the field's
+// the whole map, true, SI units, heights above mean sea level, its fog the one of this moment: fog-at.js) as an
+// observer at the field reports it. Pure: the field's
 // elevation and position come from the mission picture's airport, the magnetic conversion from the theater context.
 //   wind         magnetic, from; calm under 3 kt; a gust only when the peak is 10 kt or more above the mean (FMH-1)
 //   visibility   the least of the mission's visibility, the fog when the field is below the fog's top, the dust, and
 //                "less than 1/4" when the field is inside a BKN or OVC layer; rounded down to a reportable value
-//   present wx   the sky's precipitation; fog under 5/8 SM (FG), else mist (BR); dust (DU)
+//   present wx   the sky's precipitation; an obscuration only while the visibility is under 7 SM (FMH-1 8.3.4): fog
+//                under 5/8 SM (FG), else mist (BR); dust (DU)
 //   sky          layers above the field, height AGL to the nearest reportable value (FMH-1, a tie down); in a BKN
 //                or OVC layer the sky is obscured, ceiling 0; a layer wholly below the field is not in its sky
 //   temperature  at the field's elevation (the standard lapse, 1.98 °C per 1,000 ft); DCS has no dew point
@@ -21,6 +23,7 @@ const LAPSE_C_PER_FT = 0.00198;
 const CALM_KT = 3;
 const GUST_MIN_KT = 10;
 const FOG_MAX_SM = 5 / 8;
+const OBSCURATION_BELOW_SM = 7;
 const OBSCURING_COVERS = Object.freeze(['BKN', 'OVC']);
 // The reportable visibilities from 1/4 SM up (FMH-1 table 6-1, the values a tower reads); below 1/4 is "less than".
 const VISIBILITIES_SM = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 4, 5, 6, 7, 8, 9, 10]);
@@ -79,10 +82,11 @@ function observeField(weather, field, magneticOf) {
   if (inFog) metres.push(weather.fog.visibilityM);
   if (weather.dust !== null) metres.push(weather.dust.visibilityM);
   const visibility = sky.obscured ? { sm: VISIBILITIES_SM[0], less: true } : reportableVisibility(Math.min(...metres));
+  const obscures = (m) => m / M_PER_SM < OBSCURATION_BELOW_SM;
   const presentWeather = [];
   if (weather.sky.state === 'OK' && weather.sky.precipitation !== 'NONE') presentWeather.push(weather.sky.precipitation);
-  if (inFog) presentWeather.push(weather.fog.visibilityM / M_PER_SM < FOG_MAX_SM ? 'FOG' : 'MIST');
-  if (weather.dust !== null) presentWeather.push('DUST');
+  if (inFog && obscures(weather.fog.visibilityM)) presentWeather.push(weather.fog.visibilityM / M_PER_SM < FOG_MAX_SM ? 'FOG' : 'MIST');
+  if (weather.dust !== null && obscures(weather.dust.visibilityM)) presentWeather.push('DUST');
   const elevFt = elevM * FT_PER_M;
   const qfeHpa = weather.qnhHpa * Math.pow(1 - (0.0065 * elevM) / 288.15, 5.2559);
   return {

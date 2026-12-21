@@ -18,6 +18,7 @@
       "towered": true,
       "positions": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
       "surface": { "movementArea": "GC", "runways": "LC" },
+      "calmWindEnd": "05",
       "runways": [
         {
           "id": "05/23",

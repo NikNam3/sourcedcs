@@ -25,6 +25,13 @@ clients could tell pilots two different things.
 - The answer is `OK` with the weather and its resolved sky, or `NONE` with `NO_MISSION`, `NO_WEATHER` or `WEATHER_UNREADABLE`.
   Readers follow the topic `sim.weather`.
 - DCS's dynamic weather is not modelled. The static briefing weather is the observation.
+- **The fog** (H314, 2026-12-21) is a list of keys, each with its time, visibility and thickness:
+  - the mission editor's manual fog (`fog2`, mode 4): its keys, each `time` seconds after the mission's start;
+  - else the older fog (`enable_fog`): one key at the start;
+  - a `fog2` mode without keys (1 off, 2) is no fog: only numbers DCS gives are reported.
+
+  The keys are stored in the theater's local time (the mission's `date` and `start_time`) and answered in Zulu
+  (`atZuluMs`); with the theater's UTC offset unknown, a mission with fog answers NONE, `NO_UTC_OFFSET`.
 - The SOT stays true and per mission. What the weather means at a field (temperature at its elevation, fog against its
   height, the ceiling above it, magnetic wind) is crc-sync's (§3): the SOT has no field elevations.
 
@@ -36,6 +43,11 @@ clients could tell pilots two different things.
   base, at most six layers, covers FEW/SCT/BKN/OVC (`domains/weather/validate.ts`).
 - A mission whose preset has no record answers its sky as UNKNOWN, `NO_PRESET_RECORD`. The rest of the weather still
   answers, but nothing is made up for the sky.
+- The 34 presets DCS offers are shipped (H314): `sot/tools/cloud-presets/` converts DCS's `Config/Effects/clouds.lua`
+  into `shipped.json`, and `sot/tools/import-cloud-presets.ts` puts them (shared sending: `tools/record-import.ts`).
+  - The mission's base is the bottom of the preset's first layer, the stack moving with it.
+  - A layer with coverage 0 is no cloud; the cover is FEW below 0.40, SCT below 0.47, BKN below 0.65, else OVC.
+  - `precipitationPower` above 0 is rain.
 - A mission with the older, non-preset clouds needs no record.
 - A change to a preset announces a `sim.weather` change, so readers follow one topic.
 
@@ -44,8 +56,9 @@ clients could tell pilots two different things.
 - `src/sim/weather-follower.js` follows `sim.weather`.
 - `src/sim/field-weather.js` (pure) works out one field's observation:
   - wind: magnetic, calm under 3 kt, a gust only at 10 kt or more above the mean;
-  - visibility: reportable values, "less than 1/4" inside a BKN or OVC layer;
-  - present weather;
+  - visibility: reportable values, "less than 1/4" inside a BKN or OVC layer; the fog is the one of the mission clock's
+    moment, slid between its keys (`src/sim/fog-at.js`);
+  - present weather: an obscuration (mist, fog, dust) only under 7 SM;
   - sky: layers above the field at reportable heights, and the ceiling;
   - temperature at the field;
   - altimeter: inches truncated to hundredths, QNH and QFE in hPa.
@@ -55,17 +68,22 @@ clients could tell pilots two different things.
   the airport panel and the map popup.
 - `getAptWeather`, `app/airport-weather.js`, its ticker and `GET /api/apt-weather` are removed.
 
-## Hand checks (open)
+## Hand checks
 
-Three readings of the mission format are DCS's and are checked by hand against one mission's briefing screen:
-- `wind.atGround.dir` is read as the direction the wind blows **to** (from = dir + 180);
-- `groundTurbulence` is read as m/s added to the wind for its peak;
-- only the older fog (`enable_fog`, `fog`) is read, not `fog2`; the fog's thickness is read as a height above sea level.
+Done on the server on 2026-12-21 (H314), with its mission `STT_v21.2.7_DAY_CAVOK`:
+- `wind.atGround.dir` is the direction the wind blows **to** (from = dir + 180): `dir` 300 was seen from 120. Right.
+- The manual fog follows its keys from the mission's start, sliding between them. Right.
+- `Preset9` at base 2600 m: the reported layer starts at 8,500 ft; its visible bottom was near 9,500 ft. To refine
+  later (DCS makes a layer denser from its bottom up).
+
+Still open: `groundTurbulence` as m/s added to the wind for its peak; the fog's thickness as a height above sea level;
+the rain presets' lower visibility (DCS's titles say 3-5 km), which is not modelled.
 
 ## Consequences
 
 - Every reader agrees on one weather, and the ATIS (ADR 0189) needs no client.
-- A preset sky waits for its record. Until the human sends one (`infra/RUNBOOK.md`, "Cloud presets"), the ATIS of a
-  preset mission stays off the air with `NO_PRESET_RECORD`.
+- A preset sky waits for its record. Until the shipped presets are put (`infra/RUNBOOK.md`, "Cloud presets"), the
+  ATIS of a preset mission stays off the air with `NO_PRESET_RECORD`.
 - A wrong reading of the mission format is wrong everywhere at once, and is fixed in one place.
-- The weather does not change inside a mission. A dynamic-weather mission shows its briefing weather.
+- The weather does not change inside a mission, but for the manual fog's timeline. A dynamic-weather mission shows its
+  briefing weather.

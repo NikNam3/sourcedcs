@@ -1,4 +1,4 @@
-// A SOT on PGlite for the tests of the hand tools (import-airspaces.ts, import-outlines.ts): the app listening on a free
+// A SOT on PGlite for the tests of the hand tools (import-airspaces.ts, import-outlines.ts, import-cloud-presets.ts): the app listening on a free
 // port with app admin's key, theater Syria stored, a tool run as a child process against it, and the item read and
 // changed over HTTP as the tool would.
 
@@ -25,9 +25,9 @@ export type Result = { code: number; stdout: string; stderr: string };
 export type ToolSot = {
   /** The tool at `path` with `args`, against this SOT. */
   tool: (path: string, args: string[]) => Promise<Result>;
-  stored: (domain?: string) => Promise<Row[]>;
-  /** One change to `<domain>/all` as app admin; the HTTP status. */
-  send: (domain: string, change: Obj) => Promise<number>;
+  stored: (domain?: string, item?: string) => Promise<Row[]>;
+  /** One change to `<domain>/<item>` (default `all`) as app admin; the HTTP status. */
+  send: (domain: string, change: Obj, item?: string) => Promise<number>;
   /** `value` as a JSON file in a directory removed afterwards; its path. */
   write: (value: unknown) => string;
 };
@@ -58,12 +58,12 @@ export async function withToolSot(fn: (sot: ToolSot) => Promise<void>): Promise<
           return { code, stdout, stderr };
         }
       },
-      stored: async (domain = 'airspaces') => {
-        const response = await fetch(`${url}/v1/${domain}/all`, { headers });
+      stored: async (domain = 'airspaces', item = 'all') => {
+        const response = await fetch(`${url}/v1/${domain}/${item}`, { headers });
         return ((await response.json()) as { value: Row[] }).value;
       },
-      send: async (domain, change) => {
-        const response = await fetch(`${url}/v1/${domain}/all`, {
+      send: async (domain, change, item = 'all') => {
+        const response = await fetch(`${url}/v1/${domain}/${item}`, {
           method: 'POST',
           headers,
           body: JSON.stringify(change),

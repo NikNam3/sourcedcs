@@ -14,9 +14,9 @@ const WEATHER = {
 const AIRPORTS = [{ name: 'Incirlik', icao: 'LTAG', lat: 37, lon: 35.4, elev: 60 }, { name: 'Strip', icao: null, lat: 36, lon: 36, elev: 0 }];
 
 function kit() {
-  const s = { weather: WEATHER, airports: AIRPORTS, now: 0, calls: 0 };
+  const s = { weather: WEATHER, airports: AIRPORTS, now: 0, mission: 0, calls: 0 };
   const obs = createFieldObservations({
-    weather: () => s.weather, airports: () => s.airports, wallClock: { now: () => s.now },
+    weather: () => s.weather, airports: () => s.airports, wallClock: { now: () => s.now }, missionClock: { now: () => s.mission },
     magneticAt: (trueDeg) => { s.calls += 1; return trueDeg - 5; },
   });
   return { s, obs };
@@ -46,4 +46,21 @@ test('worked out again on a new weather, new airports or after a minute, not on 
   assert.equal(s.calls, 3);
   s.airports = [...AIRPORTS]; obs.of('LTAG');
   assert.equal(s.calls, 4);
+});
+
+test("the fog is the one of the mission clock's moment: it slides between keys and is gone after a key of no thickness", () => {
+  const { s, obs } = kit();
+  s.weather = { ...WEATHER, fog: { keys: [
+    { atZuluMs: 0, visibilityM: 800, thicknessM: 300 },
+    { atZuluMs: 1_200_000, visibilityM: 12_000, thicknessM: 300 },
+    { atZuluMs: 2_400_000, visibilityM: 12_000, thicknessM: 0 },
+  ] } };
+  assert.deepEqual(obs.of('LTAG').presentWeather, ['FOG']);
+  assert.equal(obs.of('LTAG').visibility.sm, 0.25); // 800 m is 0.497 SM, rounded down
+  s.mission = 600_000; s.now = 60_000; // halfway: 6,400 m, mist
+  assert.deepEqual(obs.of('LTAG').presentWeather, ['MIST']);
+  assert.equal(obs.of('LTAG').visibility.sm, 3);
+  s.mission = 2_400_000; s.now = 120_000;
+  assert.deepEqual(obs.of('LTAG').presentWeather, []);
+  assert.equal(obs.of('LTAG').visibility.sm, 10);
 });

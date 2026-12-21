@@ -625,19 +625,25 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
 - **A leftover `state/apt-config.json`** is not read; crc-sync logs one warning naming it
   (`docker logs crc-sync 2>&1 | grep apt-config.json`). Its frequencies were moved to the SOT (ADR 0171); delete the file
   when convenient.
-- **Cloud presets.** A mission with a DCS cloud preset (`Preset7`, `RainyPreset1`, …) has its sky unknown until the
-  preset has a record, and its ATIS stays off the air with `no preset record`. The human sends one per preset, layers
-  relative to the mission's cloud base (cover `FEW`/`SCT`/`BKN`/`OVC`, metres), precipitation `NONE`, `RAIN`,
-  `THUNDERSTORM`, `SNOW` or `SNOWSTORM`:
+- **Cloud presets** (once, after the first deploy of v2.6.0). A mission with a DCS cloud preset (`Preset7`,
+  `RainyPreset1`, …) has its sky unknown until the preset has a record, and its ATIS stays off the air with
+  `no preset record`. The 34 presets DCS offers are shipped, converted from DCS's own `Config/Effects/clouds.lua`
+  (H314); put them all:
+  ```bash
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-cloud-presets.ts
+  ```
+  It prints `weather.cloud-presets 34`. It runs only into an empty item (exit 2 otherwise, nothing sent); `--resume`
+  finishes a run that stopped part way. One preset changed later by hand (layers relative to the mission's cloud base,
+  cover `FEW`/`SCT`/`BKN`/`OVC`, metres; precipitation `NONE`, `RAIN`, `THUNDERSTORM`, `SNOW` or `SNOWSTORM`):
   ```bash
   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts weather cloud-presets \
     '{"op":"put","key":"Preset7","record":{"layers":[{"cover":"SCT","baseOffsetM":0,"thicknessM":300},{"cover":"BKN","baseOffsetM":1200,"thicknessM":600}],"precipitation":"NONE"}}'
-  docker compose exec sot node tools/send.ts weather cloud-presets '{"op":"delete","key":"Preset7"}'
   ```
+  When DCS changes its presets, a developer converts the new file
+  (`node tools/cloud-presets/from-clouds-lua.ts <clouds.lua> > tools/cloud-presets/shipped.json` in `sot/`) and ships it.
   Missions with the older (non-preset) clouds need none.
-- **Hand check after the first deploy** (ADR 0188): open one mission's briefing screen and compare the airport panel's
-  WEATHER line: the wind's direction (the SOT reads DCS's `dir` as where the wind blows to), the gusts, fog and the cloud
-  heights. A wind 180° off means the reading is the other way round; tell the developer, do not change records.
+- **Hand checks, done 2026-12-21 on the server** (ADR 0188): the wind's direction is read right, the manual fog follows
+  its timeline. Still to refine: the visible cloud bottom sits about 1,000 ft above what the ATIS reports (`Preset9`).
 - **A field's ATIS off the air** says why in the airport panel: `no frequency`, `no preset record`,
   `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
   `docker logs sot 2>&1 | grep weather` names the field).

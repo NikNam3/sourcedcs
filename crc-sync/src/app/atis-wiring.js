@@ -44,6 +44,7 @@ function buildAtis(d) {
     airports: () => hubLink.get().getMissionData()?.airports ?? [],
     magneticAt: (trueDeg, lat, lon) => d.theaterContext.trueToMagnetic(trueDeg, lat, lon),
     wallClock,
+    missionClock: d.missionClock,
   });
   const frequencies = createAtisFrequencies({ serviceFrequencies: d.serviceFrequencies, onChange: note });
   const windOf = (field) => {

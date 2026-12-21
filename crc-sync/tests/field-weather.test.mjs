@@ -70,6 +70,15 @@ test('fog covers a field below its top; under 5/8 mile it is fog, above it mist'
   assert.deepEqual(at({ visibilityM: 800, thicknessM: 200 }).visibility, { sm: 10, less: false });
 });
 
+test('fog or dust is present weather only while it brings the visibility under 7 SM (FMH-1 8.3.4)', () => {
+  const fog = (visibilityM) => observeField({ ...WEATHER, fog: { visibilityM, thicknessM: 500 } }, FIELD, magneticOf);
+  assert.deepEqual(fog(11_000).presentWeather, ['MIST'], '6.8 SM');
+  assert.deepEqual(fog(12_000).presentWeather, [], '7.5 SM: reported as visibility 7, no obscuration');
+  assert.deepEqual(fog(27_000).presentWeather, []);
+  const dust = observeField({ ...WEATHER, dust: { visibilityM: 20_000 } }, FIELD, magneticOf);
+  assert.deepEqual(dust.presentWeather, []);
+});
+
 test('dust and precipitation are present weather; dust brings the visibility down', () => {
   const o = observeField({ ...WEATHER, dust: { visibilityM: 2000 }, sky: { ...WEATHER.sky, precipitation: 'RAIN' } }, FIELD, magneticOf);
   assert.deepEqual(o.presentWeather, ['RAIN', 'DUST']);
