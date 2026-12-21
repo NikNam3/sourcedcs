@@ -13,6 +13,7 @@ import path from 'node:path';
 const SRC = path.join(import.meta.dirname, '../src');
 const FLIGHT = path.join(SRC, 'flight');
 const ROLES = path.join(SRC, 'efsp/authority/roles.js');
+const GEO = path.join(SRC, 'geo.js'); // pure sphere maths, requires nothing
 
 const WORDS = [
   [/\bDate\b/, 'Date'],
@@ -88,7 +89,7 @@ function stripComments(src) {
 function allowedRequire(abs, spec) {
   if (!spec.startsWith('./') && !spec.startsWith('../')) return false;
   const target = path.resolve(path.dirname(abs), spec);
-  return target === ROLES || target.startsWith(FLIGHT + path.sep);
+  return target === ROLES || target === GEO || target.startsWith(FLIGHT + path.sep);
 }
 
 /** Every hit in one file's source, `<rel>: <word>`; `abs` places it (its requires resolve from there). */

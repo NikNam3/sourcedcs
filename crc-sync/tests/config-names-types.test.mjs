@@ -18,11 +18,3 @@ test('every radar and carrierRadar type of sensor-specs is a known aircraft or n
   const unknown = named.filter((t) => !Object.hasOwn(aircraft, t) && !Object.hasOwn(naval, t));
   assert.deepEqual(unknown, []);
 });
-
-test('every efsp-carriers hull matched by type names a known naval type', () => {
-  const naval = config('naval-types.json').types;
-  const typed = config('efsp-carriers.json').hulls.filter((h) => h.match && h.match.type !== undefined);
-  assert.ok(typed.length > 0);
-  const unknown = typed.filter((h) => !Object.hasOwn(naval, h.match.type)).map((h) => `${h.hullId}: ${h.match.type}`);
-  assert.deepEqual(unknown, []);
-});

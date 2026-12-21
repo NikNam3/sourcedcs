@@ -55,7 +55,6 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, facilit
     positionStoreFor: efsp.positionStoreFor,
     radars: currentRadars,
     ownCoalition,
-    hulls: () => [], // no carrier Facility (H204)
   });
 
   const picture = {

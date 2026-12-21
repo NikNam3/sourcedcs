@@ -106,14 +106,6 @@ test('convergence: true = grid + γ, γ = (lon − lon0)·sin(lat); unknown proj
   assert.equal(M.convergenceAt(35, 36, null), null);
 });
 
-test('same sign as the carrier model: angles.js gridToTrue(grid, convergenceAt(...)) is the true heading', async () => {
-  const { gridToTrue } = await import('../src/efsp/carrier/angles.js');
-  const syria = { tmCentralMeridianDeg: 39 };
-  const gamma = M.convergenceAt(35, 36, syria); // west of the meridian: grid north lies west of true north
-  assert.ok(gamma < 0);
-  assert.ok(Math.abs(gridToTrue(90, gamma) - (90 + gamma)) < 1e-12);
-});
-
 // ── refdata/theaters.json, as the SOT answers it ─────────────────────────────────────────────────
 
 const SHIPPED = path.join(import.meta.dirname, '../../refdata/theaters.json');

@@ -5,7 +5,6 @@
 // (query string included) when the route forwards it unchanged.
 const exact  = (p) => (url) => url === p;
 const prefix = (p) => (url) => url.startsWith(p);
-const exactOrQuery = (p) => (url) => url === p || url.startsWith(p + '?');
 
 const PROXY_ROUTES = [
   { match: exact('/api/ws-ticket'),                method: 'POST', path: '/api/ws-ticket' },
@@ -17,11 +16,6 @@ const PROXY_ROUTES = [
   // A typed magnetic heading to true (crc-sync docs/adr/0085): the client
   // never converts a typed magnetic value itself.
   { match: prefix('/api/magnetic/to-true'),                       path: null },
-  // EFSP CreateStrip pre-fill (crc-sync/src/efsp/flight-plan-lookup.js).
-  { match: prefix('/api/flight-plan-lookup/'),                    path: null },
-  // WP8's metrics and traffic count (crc-sync docs/adr/0065), for curl and scripts.
-  { match: exactOrQuery('/api/efsp/metrics'),                     path: null },
-  { match: exactOrQuery('/api/efsp/traffic-count'),               path: null },
   // The theater's DCS height grid and its status (crc-sync docs/adr/0133; public/js/terrain-grid.js).
   { match: exact('/api/terrain/grid'),             method: 'GET',  path: '/api/terrain/grid' },
   { match: exact('/api/terrain/status'),           method: 'GET',  path: '/api/terrain/status' },

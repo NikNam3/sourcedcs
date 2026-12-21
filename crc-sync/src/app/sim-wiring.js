@@ -117,7 +117,7 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
       // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
       // selector naming an airfield the map lacks is legitimate config.
-      reportUnresolvedSelectors(facilityConfig, currentRadars(), { hulls: [] }); // no carrier Facility (H204)
+      reportUnresolvedSelectors(facilityConfig, currentRadars());
       // The theater's terrain cache (docs/adr/0133): a local file the build command wrote, read here and nowhere else.
       // No file means one log line and no masking; nothing asks DCS or the web for terrain.
       terrainStore.loadTheater(mission.theatre);

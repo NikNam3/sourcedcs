@@ -7,7 +7,7 @@
 // (6 NM above FL600), vertically 500 ft (1,000 ft above FL290). Pure: `inOutline(id, point)` is the area's outline
 // (airspace/areas.js isInside at a height inside it).
 
-const { projectPos } = require('../terrain.js');
+const { projectPos } = require('../geo.js');
 
 const M_PER_NM = 1852;
 const MS_PER_KT = M_PER_NM / 3600;

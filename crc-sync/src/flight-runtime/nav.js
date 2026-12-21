@@ -3,9 +3,9 @@
 // Plane navigation for the track view (STATE-MODEL-PLAN-S2 Task 8): bearings, distances and the distance to a runway
 // segment, on the sphere geo.js measures with. Pure. Angles in degrees true, distances in metres.
 
-const { haversineM } = require('../geo');
+const geo = require('../geo');
 
-const R_M = 6371000; // geo.js haversineM's earth radius
+const R_M = geo.EARTH_RADIUS_M;
 const RAD = Math.PI / 180;
 const M_PER_NM = 1852;
 
@@ -16,14 +16,9 @@ const norm = (deg) => ((deg % 360) + 360) % 360;
 const angleDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
 /** The initial great-circle bearing from `a` to `b`. */
-function bearingDeg(a, b) {
-  const p1 = a.lat * RAD; const p2 = b.lat * RAD; const dl = (b.lon - a.lon) * RAD;
-  const y = Math.sin(dl) * Math.cos(p2);
-  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
-  return norm(Math.atan2(y, x) / RAD);
-}
+const bearingDeg = (a, b) => geo.bearingDeg(a.lat, a.lon, b.lat, b.lon);
 
-const distanceM = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon);
+const distanceM = (a, b) => geo.haversineM(a.lat, a.lon, b.lat, b.lon);
 
 /** `p` in metres east (x) and north (y) of `origin` (equirectangular: good to a few metres over a runway's length). */
 function localM(origin, p) {

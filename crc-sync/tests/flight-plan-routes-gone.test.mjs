@@ -1,5 +1,5 @@
-// The two DD1801 routes (src/app/http-routes.js) on createApp with a fake SOT: they serve the follower's kept answer,
-// with `old` and `asOf` when the SOT client kept it while the SOT was unreachable.
+// crc-sync serves no DD1801 route: the flight runtime reads the plans itself (flight-runtime/plans/), and the old
+// Board's routes stay gone. On createApp with a fake SOT that holds a plan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -47,40 +47,8 @@ async function boot(t, answer, clocks = {}) {
   };
 }
 
-test('GET /api/flight-plan-lookup/:cs answers the seed of the filed plan, unmarked when fresh', async (t) => {
-  const get = await boot(t, { state: 'OK', value: [PLAN], asOf: AS_OF });
-  const r = await get('/api/flight-plan-lookup/viper1');
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.body, {
-    found: true,
-    seed: { route: 'DCT', requestedAltitude: '250', departureAirport: 'LTAG', destinationAirport: 'LTAC', remarks: '', aircraftType: 'F16', wakeCategory: 'M', flightPlanDepartureTimeHhmm: '1300' },
-  });
-  const missing = await get('/api/flight-plan-lookup/GHOST1');
-  assert.deepEqual([missing.status, missing.body], [404, { found: false, reason: 'no active flight plan for this callsign' }]);
-});
-
-test('the lookup\'s departure HHMM is on the mission clock: the plan\'s real 13:00Z at mission 06:00Z / wall 12:00Z is 0700', async (t) => {
-  const clock = { t: Date.UTC(2026, 10, 30, 6, 0), source: 'MISSION', now() { return this.t; } };
-  const wallClock = { now: () => Date.UTC(2026, 10, 30, 12, 0) };
-  const get = await boot(t, { state: 'OK', value: [PLAN], asOf: AS_OF }, { clock, wallClock });
-  const r = await get('/api/flight-plan-lookup/VIPER1');
-  assert.equal(r.status, 200);
-  assert.equal(r.body.seed.flightPlanDepartureTimeHhmm, '0700');
-});
-
-test('an old answer: the lookup carries old and asOf', async (t) => {
-  const get = await boot(t, { state: 'OK', value: [PLAN], asOf: AS_OF, old: true });
-  const lookup = await get('/api/flight-plan-lookup/VIPER1');
-  assert.equal(lookup.status, 200);
-  assert.deepEqual([lookup.body.found, lookup.body.old, lookup.body.asOf], [true, true, AS_OF]);
-});
-
-test('no OK answer: the lookup is 404 "flight plans unavailable"', async (t) => {
-  const get = await boot(t, { state: 'NONE', reason: 'NOT_CONFIGURED' });
-  assert.deepEqual(await get('/api/flight-plan-lookup/VIPER1'), { status: 404, body: { found: false, reason: 'flight plans unavailable' } });
-});
-
-test('the filed-plan list route is gone (DES-V26 §3)', async (t) => {
+test('the old Board\'s plan routes are gone: the filed-plan list (DES-V26 §3) and the CreateStrip lookup', async (t) => {
   const get = await boot(t, { state: 'OK', value: [PLAN], asOf: AS_OF });
   assert.equal((await get('/api/flight-plan-list')).status, 404);
+  assert.equal((await get('/api/flight-plan-lookup/VIPER1')).status, 404);
 });

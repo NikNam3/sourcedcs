@@ -12,8 +12,9 @@ import assert from 'node:assert/strict';
  */
 
 const {
-  CoverageEngine, lastCrossing, lastIllumination, signedDeltaDeg, normaliseDeg, bearingDeg,
+  CoverageEngine, lastCrossing, lastIllumination, signedDeltaDeg, normaliseDeg,
 } = await import('../src/coverage.js');
+const { bearingDeg } = await import('../src/geo.js');
 
 const DISH = { id: 'apt:X', sweepMs: 2000, angleFromNose: 360 };
 const NOSE = { id: 'crc:1', sweepMs: 4000, angleFromNose: 120, heading: 0 };

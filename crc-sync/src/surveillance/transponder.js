@@ -160,4 +160,4 @@ class Transponders {
   }
 }
 
-module.exports = { Transponders, octalCode, };
+module.exports = { Transponders, octalCode, hashId };

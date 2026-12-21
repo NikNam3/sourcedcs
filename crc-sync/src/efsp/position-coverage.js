@@ -29,7 +29,6 @@
 // radars it looks through.
 
 const { DEFAULT_OWN_COALITION } = require('../surveillance/iff');
-const { radarIsHull } = require('./carrier/hull-config');
 const log = require('../log').logger('efsp:position-coverage');
 
 // The Position classes that separate traffic and so get short-term conflict
@@ -64,12 +63,11 @@ function selectorMatches(selector, radar, opts = {}) {
 
   if (selector.coalition === 'own' && radar.coalition !== ownCoalition) return false;
 
-  // docs/adr/0074: a carrier selector may name which of the ship's two radars
-  // (`radar: 'search' | 'approach'`) and which hull (`hull: 'CVN-72'`), so an
-  // Approach Position sees the CVN's approach radar and not every ship's.
+  // docs/adr/0074: a carrier selector may name which of the ship's two radars (`radar: 'search' | 'approach'`). A `hull`
+  // selector matches nothing: there is no carrier Facility and no hull list until the carrier comes back (H204).
   if (selector.kind === 'carrier') {
     if (selector.radar && radar.carrierRadar !== selector.radar) return false;
-    if (selector.hull && !radarIsHull(opts.hulls, selector.hull, radar, opts.radars, { ownCoalition })) return false;
+    if (selector.hull) return false;
   }
 
   return true;
@@ -83,8 +81,6 @@ function selectorMatches(selector, radar, opts = {}) {
  */
 function resolveSelectors(selectors, radars, opts) {
   const out = new Set();
-  // a hull selector is matched against the ships in this same list (hull-config.js radarIsHull)
-  opts = { ...opts, radars };
   for (const selector of selectors || []) {
     for (const radar of radars || []) {
       if (selectorMatches(selector, radar, opts)) out.add(radar.id);
@@ -101,12 +97,9 @@ class PositionCoverage {
    * @param {()=>Array} deps.radars — the live radar list. A function rather
    *   than an array because the list changes every time an AWACS takes off,
    *   and this object outlives any one of them.
-   * @param {()=>object[]} [deps.hulls] the configured carrier hulls (the carrier store's `hulls()`), which a `hull` selector
-   *   names; none: a hull selector matches nothing
    */
-  constructor({ facilityConfig, positionStoreFor, radars, ownCoalition = DEFAULT_OWN_COALITION, hulls = () => [] }) {
+  constructor({ facilityConfig, positionStoreFor, radars, ownCoalition = DEFAULT_OWN_COALITION }) {
     this._ownCoalition = ownCoalition;
-    this._hulls = hulls;
     this._facilityConfig = facilityConfig;
     this._positionStoreFor = positionStoreFor;
     this._radars = radars;
@@ -144,7 +137,7 @@ class PositionCoverage {
     const radars = this._radars() || [];
     const byId = new Map(radars.map(r => [r.id, r]));
     const signedOn = this.signedOnPositions(controllerId);
-    const opts = { ownCoalition: this._ownCoalition, hulls: this._hulls() };
+    const opts = { ownCoalition: this._ownCoalition };
 
     const grantedBy = new Map(); // radarId -> [positionId]
     const radarBearingPositions = [];
@@ -188,7 +181,7 @@ class PositionCoverage {
    */
   activeRadars() {
     const radars = this._radars() || [];
-    const opts = { ownCoalition: this._ownCoalition, hulls: this._hulls() };
+    const opts = { ownCoalition: this._ownCoalition };
     const wanted = new Set();
 
     for (const facilityId of this._facilityConfig.getFacilityIds()) {

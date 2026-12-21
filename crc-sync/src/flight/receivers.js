@@ -17,23 +17,19 @@
 // fields (`fieldsOfFacility`), else `outbound` (DES §6.4: "along the route (outbound) or around the destination
 // (inbound)"; supervisor ruling on the Task 7 report, concern 2).
 
+const { projectPos } = require('../geo.js');
+
 /** How far ahead the flight is projected, and the step (S2, `local`). */
 const PROJECT_NM = 60;
 const STEP_NM = 1;
 const NM_M = 1852;
-const EARTH_RADIUS_M = 6371000; // src/geo.js's sphere
-const RAD = Math.PI / 180;
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** The point `nm` along the great circle from `{ lat, lon }` on true course `courseDeg`. */
 function along({ lat, lon }, courseDeg, nm) {
-  const d = (nm * NM_M) / EARTH_RADIUS_M;
-  const phi1 = lat * RAD;
-  const theta = courseDeg * RAD;
-  const phi2 = Math.asin(Math.sin(phi1) * Math.cos(d) + Math.cos(phi1) * Math.sin(d) * Math.cos(theta));
-  const lambda = Math.atan2(Math.sin(theta) * Math.sin(d) * Math.cos(phi1), Math.cos(d) - Math.sin(phi1) * Math.sin(phi2));
-  return { lat: phi2 / RAD, lon: ((lon + lambda / RAD + 540) % 360) - 180 };
+  const [lat2, lon2] = projectPos(lat, lon, courseDeg, nm * NM_M);
+  return { lat: lat2, lon: lon2 };
 }
 
 /** The owners of the first foreign area along the course, `{ to, facilityId }` (reader's order, each once), or []. */
