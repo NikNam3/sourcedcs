@@ -346,6 +346,8 @@ export function atcBlockLines(t, v, info = {}) {
   const type = atcType(t);
   if (ident) l2.push(seg('ID', null, true));
   else l2.push(seg(info.typePhase && type ? type : gs));
+  // STARS: a duplicate beacon (crc-sync surveillance/duplicate-beacon.js) is a white DB on line 2 (S4 Task 10).
+  if (t.ssr && t.ssr.duplicate) l2.push(seg(' '), seg('DB', info.white || null));
   lines.push(l2);
   const currentFt = t.altitude && t.altitude.source === 'MODE_C' ? t.altitude.ft : null;
   const asg = atcAssignedText(info.assigned, currentFt);

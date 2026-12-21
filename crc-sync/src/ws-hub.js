@@ -3,6 +3,7 @@
 const { WebSocketServer, WebSocket } = require('ws');
 const { presentTrack, presentable, labelPart } = require('./surveillance/presentation');
 const { createSurveillance } = require('./surveillance');
+const { duplicateCodes } = require('./surveillance/duplicate-beacon');
 const { createAptConfig } = require('./apt-config');
 const { createAtisFrequencies } = require('./atis-frequencies');
 const { consumeTicket } = require('./auth');
@@ -98,6 +99,7 @@ class WsHub {
     this._labels = new Map();
     // trackId -> describe() output, rebuilt each tick.
     this._described = new Map();
+    this._duplicates = new Set(); // duplicate-beacon.js, per tick
     // The whole EFSP alert state (docs/adr/0058), empty until a monitor
     // reports — so a client connecting to a freshly started server is told
     // "nothing is wrong" rather than keeping what it had. Only the short-term
@@ -398,6 +400,7 @@ class WsHub {
     }
     for (const id of [...this._labels.keys()]) if (!described.has(id)) this._labels.delete(id);
     this._described = described;
+    this._duplicates = duplicateCodes(described.values());
   }
 
   /**
@@ -452,7 +455,7 @@ class WsHub {
     return presentTrack(track, {
       at: hit.at, radars: hit.radars, dl,
       who: d.who, mode4: d.mode4, iffOverride: d.iffOverride, transponder: d.transponder,
-      env: this._surv.env(), missionData: this._missionData,
+      env: this._surv.env(), missionData: this._missionData, duplicates: this._duplicates,
       atcSession: !!(session && session.coverage && session.coverage.conflictAlert),
       tacticalSession: false, // no tactical Facility (H204)
     });

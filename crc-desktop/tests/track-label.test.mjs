@@ -66,6 +66,17 @@ test('the received code flashes white until acknowledged, then stays steady in t
   assert.deepEqual([seg3({}).color, seg3({}).blink], [null, false]);
 });
 
+test('a duplicate beacon shows a white DB on line 2 of the full data block (S4 Task 10)', () => {
+  const t = contact({ ssr: { code: '4521', duplicate: true }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
+  const v = { kind: 'FDB', line0: [], l1Suffix: [] };
+  const l2 = L.atcBlockLines(t, v, { speedKt: 280, white: '#FFFFFF' })[1];
+  const db = l2.find(s => s.text === 'DB');
+  assert.ok(db, l2.map(s => s.text).join(''));
+  assert.equal(db.color, '#FFFFFF');
+  const plain = L.atcBlockLines(contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } }), v, { speedKt: 280 })[1];
+  assert.equal(plain.some(s => s.text === 'DB'), false);
+});
+
 test('the ATC full data block\'s callsign takes the Strip\'s HIGHLIGHT colour, nothing else on the block does', () => {
   const t = contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
   const v = { kind: 'FDB', line0: [], l1Suffix: [] };

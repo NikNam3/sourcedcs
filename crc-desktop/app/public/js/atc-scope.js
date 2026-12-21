@@ -284,7 +284,7 @@ export function atcDisplay(id, t, now = Date.now()) {
   const speedKt = kinematics(hist).speedKt;
   const rc = receivedKey(t, facts.assignedCode);
   const receivedFlash = rc && !_atcAcked.has(rc) ? palette.own : null;
-  const lines = atcBlockLines(t, view, { speedKt, ...facts, receivedFlash, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
+  const lines = atcBlockLines(t, view, { speedKt, ...facts, receivedFlash, white: palette.own, typePhase: Math.floor(now / ATC_TIMESHARE_MS) % 2 === 1 });
   return { id, lat, lon, rel, view, palette, lines };
 }
 
