@@ -5,7 +5,7 @@ import { getSignedOnPositions, observerKeys, setObserverKeys, setSignedOnAt } fr
 
 export { getActingPositions, getSignedOnPositions, isObserverAt } from './signed-on-state.js';
 
-// Client-side EFSP WebSocket helpers: the efsp-set-positions, frequency and alert-suppress messages, and the one way every
+// Client-side EFSP WebSocket helpers: the efsp-set-positions, frequency, alert-suppress and stereo-filing messages, and the one way every
 // request gets its answer (`sendEfsp`, `sendForAnswer`), which the flight and airspace wires use too.
 
 // WP4A (docs/adr/0013): keyed by facilityId. What the server has this session signed on at lives in signed-on-state.js.
@@ -59,7 +59,7 @@ export function sendEfsp(msg, { onAck } = {}) {
 export function sendForAnswer(msg) {
   return new Promise((resolve) => {
     sendEfsp({ ...msg, clientMutationId: efspClientMutationId() }, { onAck: ({ version, type, clientMutationId, ...answer }) => {
-      resolve(answer.ok === false && !answer.refusal ? { ok: false, refusal: { code: answer.reason } } : answer);
+      resolve(answer.ok === false && !answer.refusal ? { ok: false, refusal: { code: answer.reason, detail: answer.detail } } : answer);
       return true;
     } });
   });
@@ -183,6 +183,15 @@ export function sendEfspFrequencyMutation(actingPositionId, facilityId, op, { on
     clientMutationId: efspClientMutationId(),
     facilityId, actingPositionId, op,
   }, { onAck });
+}
+
+/**
+ * Files a stereo flight plan (crc-sync docs/wip/DES-STEREO.md §5) from `actingPositionId`, a Position whose `mayFile` is
+ * true: `{ callsign, aircraft, stereo, at? }`, `aircraft` as typed (`F16`, `2/F16`), `at` a mission hhmm. Its answer as
+ * sendForAnswer gives it, the plan's id in `planId`.
+ */
+export function sendPlanFile(actingPositionId, filing) {
+  return sendForAnswer({ version: 1, type: 'efsp-plan-file', actingPositionId, ...filing });
 }
 
 // ESM-1: replaces one of the senders for every importer (live binding). The classic page let a caller assign the

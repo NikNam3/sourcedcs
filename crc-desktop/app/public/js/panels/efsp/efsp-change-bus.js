@@ -26,6 +26,7 @@ export const EFSP_TOPICS = Object.freeze({
   atcBackground: 'the black ATC scope background must be re-applied',
   scope: 'the scope was redrawn; what shows its numbers (topbar, radar badge, track panel) refreshes',
   airspace: 'the airspaces changed: their rows, an area, or whether the SOT answers',
+  stereoRoutes: 'the stereo routes OPS may file changed',
 });
 
 /** Subscriber order within one flush. */

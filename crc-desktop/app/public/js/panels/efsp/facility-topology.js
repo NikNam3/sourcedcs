@@ -4,8 +4,8 @@
 // the wire sends it. There is no seed and no static table: before the first snapshot every question answers empty or
 // null, and the panels show "connecting" (acting-as-model.js). A leaf module: it imports nothing.
 //
-// An entry as kept here is `{ facilityId, displayOrder, positions: [{ positionId, role, sections, mayCreate, startsAirborne }] }`
-// (the last three are the strip panel's: crc-sync efsp/facility-topology.js).
+// An entry as kept here is `{ facilityId, displayOrder, positions: [{ positionId, role, sections, mayCreate, mayFile, startsAirborne }] }`
+// (the last four are the strip panel's: crc-sync efsp/facility-topology.js).
 
 let _entries = [];
 let _home = new Map(); // positionId -> its position entry, with its facilityId
@@ -15,7 +15,7 @@ const _list = (v) => (Array.isArray(v) ? v : []);
 
 const _position = (p) => ({
   positionId: p.positionId, role: typeof p.role === 'string' ? p.role : null,
-  sections: _list(p.sections), mayCreate: p.mayCreate === true, startsAirborne: p.startsAirborne === true,
+  sections: _list(p.sections), mayCreate: p.mayCreate === true, mayFile: p.mayFile === true, startsAirborne: p.startsAirborne === true,
 });
 
 function _entry(raw) {
@@ -68,6 +68,9 @@ export function sectionsOf(positionId) { return [...(_home.get(positionId)?.sect
 
 /** May this Position make a strip by hand? */
 export function mayCreate(positionId) { return _home.get(positionId)?.mayCreate === true; }
+
+/** May this Position file a stereo flight plan (crc-sync docs/wip/DES-STEREO.md §5)? */
+export function mayFile(positionId) { return _home.get(positionId)?.mayFile === true; }
 
 /** Does a strip made at this Position start in the air? */
 export function startsAirborne(positionId) { return _home.get(positionId)?.startsAirborne === true; }

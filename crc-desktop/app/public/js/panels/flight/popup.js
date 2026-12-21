@@ -2,7 +2,7 @@
 
 // The strip panel's one popup (STATE-MODEL-PLAN-S3 Task 10). Esc wherever the focus is and a press outside cancel it, the
 // press acting on nothing under it; its owner closes it on a commit. It closes by itself when what it is about is gone
-// (`stays`), and redraws its content when the flights or the valid words change. Nothing is sent by closing it. An answer
+// (`stays`), and redraws its content when the flights, the valid words or the stereo routes change. Nothing is sent by closing it. An answer
 // that comes late closes only the popup it was sent from (`closePopup(handle)`), never one opened since.
 
 import { ORDER, onEfspChanged } from '../efsp/efsp-change-bus.js';
@@ -57,7 +57,7 @@ document.addEventListener('keydown', (e) => {
   closePopup();
 }, true);
 
-onEfspChanged(['flights', 'stripWords', 'snapshot'], () => {
+onEfspChanged(['flights', 'stripWords', 'snapshot', 'stereoRoutes'], () => {
   if (!_open) return;
   if (!_open.stays()) closePopup(); else if (_open.redraw) _open.redraw();
 }, { order: ORDER.VIEW });

@@ -2,6 +2,7 @@
 import { _resetAlertsState } from './alerts-state.js';
 import { setAirportSurfacePositions } from '../../airport-surface.js';
 import { setFacilityTopology } from './facility-topology.js';
+import { setStereoRoutes } from './stereo-routes.js';
 import { applyFrequencyDelta, getFrequencyRows, positionFrequenciesOf, replaceFrequencyRows } from './frequency-state.js';
 
 // The stores split out of this file (DESK-SPLIT) keep their public names here, so importers read them from one place.
@@ -29,6 +30,7 @@ export function applyEfspSnapshot(msg) {
   setAirportSurfacePositions(msg.airportSurfacePositions); // who sees the airport surface, per Facility (H162)
   if (msg.self) efspSelf = msg.self;
   replaceFrequencyRows(msg.frequencies, { state: msg.frequencyState, owners: msg.frequencyOwnersByFacility }); // crc-sync docs/adr/0131, 0171
+  setStereoRoutes(msg.stereoRoutes); // crc-sync docs/wip/DES-STEREO.md §5
 }
 
 /**

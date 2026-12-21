@@ -11,6 +11,7 @@ import { element } from './element.js';
 import { flightHats, flightRecords, openRequestsFor, sectionAt, viewMarksAt } from './flight-store.js';
 import { openFieldEditor } from './field-editor.js';
 import { renderHead } from './head-view.js';
+import { openFileStereo } from './file-stereo.js';
 import { openNewStrip } from './new-strip.js';
 import { openRunwayMenu } from './runway-menu.js';
 import { createSectionView } from './section-view.js';
@@ -64,7 +65,7 @@ export function initStripsPanel() {
     if (_moved) { _moved = false; if (_held) { _held = null; _held = shownKeys(); } }
     const s = selectedStrip(); renderStrips(shownRows(), stripModel, s && `${s.id}@${s.hat}`);
   };
-  const drawHead = () => renderHead(head, { runway: openRunwayMenu, add: openNewStrip });
+  const drawHead = () => renderHead(head, { runway: openRunwayMenu, file: openFileStereo, add: openNewStrip });
   const drawLine = () => { line.textContent = stripLine(); };
   const draw = () => { drawHead(); drawStrips(); drawLine(); };
 

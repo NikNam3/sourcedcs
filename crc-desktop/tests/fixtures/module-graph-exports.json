@@ -405,6 +405,7 @@
    "sendEfspFrequencyMutation",
    "sendEfspSetPositions",
    "sendForAnswer",
+   "sendPlanFile",
    "setEfspSender",
    "setSignOnNoticeListener",
    "settleEfspAck"
@@ -414,6 +415,7 @@
    "facilityOfPosition",
    "hasTopology",
    "mayCreate",
+   "mayFile",
    "positionsOf",
    "positionsWithRole",
    "roleOf",
@@ -479,6 +481,10 @@
    "setSignedOnAt",
    "signedOnFacilityIds"
   ],
+  "panels/efsp/stereo-routes.js": [
+   "setStereoRoutes",
+   "stereoRoutes"
+  ],
   "panels/flight/bind-pick.js": [
    "bindingStrip",
    "startBinding",
@@ -527,6 +533,9 @@
   "panels/flight/field-editor.js": [
    "fieldEntry",
    "openFieldEditor"
+  ],
+  "panels/flight/file-stereo.js": [
+   "openFileStereo"
   ],
   "panels/flight/flight-messages.js": [],
   "panels/flight/flight-store.js": [

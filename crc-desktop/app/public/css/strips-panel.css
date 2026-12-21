@@ -28,6 +28,9 @@
 #strips-panel .strips-runway.attn { color: var(--efsp-attn); }
 #strips-panel .strips-add { margin-left: auto; padding: 0 8px; font-size: 16px; line-height: 20px; color: var(--efsp-muted); }
 #strips-panel .strips-add:hover { color: #fff; }
+#strips-panel .strips-file { margin-left: auto; padding: 0 6px; font-size: 11px; line-height: 20px; color: var(--efsp-muted); }
+#strips-panel .strips-file:hover { color: #fff; }
+#strips-panel .strips-file + .strips-add { margin-left: 0; }
 
 /* ── list ── */
 .strips-list { flex: 1; min-height: 0; overflow: hidden auto; padding: 2px 6px 20px; }

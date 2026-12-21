@@ -40,10 +40,10 @@ test('a lost connection answers CONNECTION_LOST and keeps what is known; a dead 
   dispatch((await airspaceFrames()).frame('OPS'));
   const open = send({ kind: 'line', text: 'MOAE HOT' });
   ws.redeclareEfspPositions();
-  assert.deepEqual(await open, { ok: false, refusal: { code: 'CONNECTION_LOST' } });
+  assert.deepEqual(await open, { ok: false, refusal: { code: 'CONNECTION_LOST', detail: 'the connection to crc-sync dropped before the answer came' } });
   assert.equal(store.airspaceAreas().length, 12);
   ws.setEfspSender('_sendEfsp', () => false);
-  assert.deepEqual(await send({ kind: 'line', text: 'MOAE HOT' }), { ok: false, refusal: { code: 'NOT_CONNECTED' } });
+  assert.deepEqual(await send({ kind: 'line', text: 'MOAE HOT' }), { ok: false, refusal: { code: 'NOT_CONNECTED', detail: 'not connected to crc-sync' } });
 });
 
 test('every airspace refusal has a short sentence', async () => {

@@ -1,10 +1,10 @@
 'use strict';
 
 // The panel's header (STATE-MODEL-PLAN-S3 Task 8): the Positions the server covers with this session, the runway ends of
-// their Facilities, and `+` where one of them may make a strip. A runway end is amber when a departure off it needs a
+// their Facilities, FILE where one of them may file a stereo plan (crc-sync DES-STEREO §5), and `+` where one may make a strip. A runway end is amber when a departure off it needs a
 // release or its runway is not open; it is a button where one of the hats may change either.
 
-import { mayCreate } from '../efsp/facility-topology.js';
+import { mayCreate, mayFile } from '../efsp/facility-topology.js';
 import { element } from './element.js';
 import { endName } from './fact-text.js';
 import { flightHats, flightPlaces, optionsAt } from './flight-store.js';
@@ -24,7 +24,7 @@ export function writersOf(placeId, hats) {
   return hats.filter(hat => Object.values(optionsAt(placeId, hat) ?? {}).some(o => o.writable === true));
 }
 
-/** @param {HTMLElement} head @param {{ runway: (end, runway, name, anchor) => void, add: (anchor) => void }} on */
+/** @param {HTMLElement} head @param {{ runway: (end, runway, name, anchor) => void, file: (anchor) => void, add: (anchor) => void }} on */
 export function renderHead(head, on) {
   const hats = flightHats();
   const chips = runwayEnds().map(({ end, runway, name }) => {
@@ -36,8 +36,11 @@ export function renderHead(head, on) {
     return chip;
   });
   head.replaceChildren(element('span', 'strips-hats', hats.join(' ')), ...chips);
-  if (!hats.some(mayCreate)) return;
-  const add = element('button', 'strips-add', '+', 'new strip');
-  add.addEventListener('click', () => on.add(add));
-  head.append(add);
+  const button = (className, text, title, open) => {
+    const b = element('button', className, text, title);
+    b.addEventListener('click', () => open(b));
+    head.append(b);
+  };
+  if (hats.some(mayFile)) button('strips-file', 'FILE', 'file a stereo flight plan', on.file);
+  if (hats.some(mayCreate)) button('strips-add', '+', 'new strip', on.add);
 }

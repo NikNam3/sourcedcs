@@ -37,11 +37,11 @@ export function textField(tag, label, value, onEnter) {
   return field;
 }
 
-/** One of several, as a row of buttons. @param {[value, label][]} options */
+/** One of several, as a row of buttons. @param {[value, label, title?][]} options */
 export function segmentRow(options, value, onPick) {
   const row = element('div', 'strips-segment');
-  const buttons = options.map(([v, label]) => {
-    const b = element('button', v === value ? 'is-on' : '', label);
+  const buttons = options.map(([v, label, title]) => {
+    const b = element('button', v === value ? 'is-on' : '', label, title);
     b.addEventListener('click', () => { for (const x of buttons) x.className = x === b ? 'is-on' : ''; onPick(v); });
     return b;
   });

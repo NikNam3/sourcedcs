@@ -76,9 +76,9 @@ test('a dead socket answers at once; a dropped one answers what was open (Review
   const { ws, efsp } = await load();
   const open = ws.sendEntry('CD', 'f1', '240', { facts: {}, relations: {} });
   efsp.orphanEfspAcks();
-  assert.deepEqual(await open, { ok: false, refusal: { code: 'CONNECTION_LOST' } });
+  assert.deepEqual(await open, { ok: false, refusal: { code: 'CONNECTION_LOST', detail: 'the connection to crc-sync dropped before the answer came' } });
   efsp.setEfspSender('_sendEfsp', () => false);
-  assert.deepEqual(await ws.sendUndo('CD', 'f1'), { ok: false, refusal: { code: 'NOT_CONNECTED' } });
+  assert.deepEqual(await ws.sendUndo('CD', 'f1'), { ok: false, refusal: { code: 'NOT_CONNECTED', detail: 'not connected to crc-sync' } });
 });
 
 test('a missed change or another lifetime asks for one resync, and for no second while it is under way', async () => {
