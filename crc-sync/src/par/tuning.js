@@ -1,6 +1,8 @@
 'use strict';
 
-// PAR tuning (docs/adr/0112): the default glidepath angle, the sample rate, the trail length and the PAR's coverage volume.
+// PAR tuning (docs/adr/0112, 0190): the sample rate, the trail length and the PAR's coverage volume. The glidepath angle is
+// no tuning any more: every PAR end's file carries its own (`ends[E].par.angleDeg`), so a state/par.json that still has
+// `defaultGlideslopeDeg` stops start-up as an unknown key (tuning-file.js checkLayerKeys).
 // A tuning file (decisions P5, H88): the shipped config/par.json is the only source of defaults, a missing or invalid one
 // stops start-up naming it, a copy in state/ layers over it key by key, and nothing writes it. Read at start-up, not at
 // require time.
@@ -23,7 +25,6 @@ function loadParTuning(override) {
   const m = { ...shipped, ...layer, coverage: { ...(shipped.coverage || {}), ...(layer.coverage || {}) } };
   const c = m.coverage;
   const tuning = {
-    defaultGlideslopeDeg: _num(m.defaultGlideslopeDeg, 'defaultGlideslopeDeg', { min: 2, max: 4.5 }),
     sampleMs: _num(m.sampleMs, 'sampleMs', { min: 100, max: 1000, integer: true }),
     trailPlots: _num(m.trailPlots, 'trailPlots', { min: 0, max: 60, integer: true }),
     coverage: Object.freeze({
