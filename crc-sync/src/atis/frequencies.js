@@ -11,12 +11,12 @@
 // VHF band (radio/bands.js, atisBandProblem) and is refused before the SOT otherwise; the SOT checks only the channel
 // rule. The answer's reasons are the frequency ops' (efsp/frequency-send.js).
 //
-// view() is what the apt-config message carries, `{ atis: { <ICAO>: { uhf, vhf } }, atisState }`; onChange is called
-// when an answer changes it. mhzOf(icao) is what the ATIS loop transmits on (atis-transmit.js).
+// view() is what the airport frame carries, `{ atis: { <ICAO>: { uhf, vhf } }, atisState }`; onChange is called
+// when an answer changes it. mhzOf(icao) is what the ATIS loop transmits on, in Hz through transmitHz (atis/loop.js).
 
-const { BANDS, bandOf } = require('./radio/bands');
-const { splitKey } = require('./efsp/frequency-config');
-const { outcomeOf, sendOwnChange } = require('./efsp/frequency-send');
+const { BANDS, bandOf } = require('../radio/bands');
+const { splitKey } = require('../efsp/frequency-config');
+const { outcomeOf, sendOwnChange } = require('../efsp/frequency-send');
 
 const SERVICE = Object.freeze({ UHF: 'ATIS', VHF: 'ATIS-VHF' });
 const BAND_OF_SERVICE = Object.freeze({ ATIS: 'uhf', 'ATIS-VHF': 'vhf' });
@@ -108,4 +108,19 @@ function createAtisFrequencies({ serviceFrequencies, onChange = () => {} }) {
   return { view, mhzOf, set };
 }
 
-module.exports = { createAtisFrequencies, atisBandProblem, isAtisKey };
+/**
+ * An airport's ATIS frequencies as transmitted, in Hz, UHF first: none without a UHF record. A VHF record outside the
+ * VHF band (an admin hand change, which skips crc-sync's check) is skipped, never transmitted, and named in `problem`.
+ * One record equal to the other is one transmit.
+ * @param {string} icao
+ * @param {{ uhf: number|null, vhf: number|null }} mhz mhzOf's answer
+ * @returns {{ hz: number[], problem: string|null }}
+ */
+function transmitHz(icao, { uhf, vhf }) {
+  if (uhf == null) return { hz: [], problem: null };
+  const problem = vhf == null ? null : atisBandProblem(`${icao}/ATIS-VHF`, vhf);
+  const hzOf = (m) => Math.round(m * 1e6);
+  return { hz: [...new Set(vhf != null && !problem ? [hzOf(uhf), hzOf(vhf)] : [hzOf(uhf)])], problem };
+}
+
+module.exports = { createAtisFrequencies, atisBandProblem, isAtisKey, transmitHz };

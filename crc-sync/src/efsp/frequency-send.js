@@ -2,7 +2,7 @@
 
 // One change to the SOT's frequencies.all and the outcome its answer gives (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md
 // §5.3). Shared by the frequency ops (wire/families/frequency.js) and the APRT panel's ATIS frequencies
-// (atis-frequencies.js), so both map the SOT's answers to the same refusal reasons.
+// (atis/frequencies.js), so both map the SOT's answers to the same refusal reasons.
 
 const log = require('../log').logger('efsp:frequency-send');
 

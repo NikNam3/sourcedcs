@@ -158,8 +158,9 @@ test('place not in any facility file stops start-up; a new directory place is ma
   const again = kit.make();
   assert.deepStrictEqual(again.world().places['LTAZ/02'].facts.releaseSwitch, { state: 'AUTO', values: {}, version: 0 });
   assert.equal(again.world().places['LTAG/05'].facts.releaseSwitch.state, 'REQUIRED');
-  // a place whose kind differs from the files' stops start-up
-  json.records.find(r => r.id === 'LTAN').placeKind = 'ship';
+  // a place whose kind differs from the files' stops start-up (no facts, so the record itself is valid: a field's atis
+  // fact on a ship is refused by the record check before the merge)
+  Object.assign(json.records.find(r => r.id === 'LTAN'), { placeKind: 'ship', facts: {} });
   fs.writeFileSync(kit.files.world, JSON.stringify(json));
   assert.throws(() => kit.make(), (e) => e instanceof FlightFileError && /place LTAN is a ship/.test(e.reason));
 });

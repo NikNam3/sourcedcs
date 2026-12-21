@@ -92,7 +92,7 @@ function createServiceFrequencies({ sot = null, facilityConfig, onChange = () =>
   let rows = new Map(); // facilityId (null: OTHER) -> rows
   let said = new Map(); // facilityId -> what its delta said last (state and rows)
   const ownPending = new Set(); // keys crc-sync has sent a change to, until an answer changes them
-  const watchers = new Set(); // other readers told of every answer (atis-frequencies.js)
+  const watchers = new Set(); // other readers told of every answer (atis/frequencies.js)
 
   const groups = () => [...facilityConfig.getFacilityIds(), null];
 

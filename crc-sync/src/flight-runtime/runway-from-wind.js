@@ -5,9 +5,10 @@
 // `fromWind` kind. "Not set this mission" is every end's runwayUse at version 0: a mission reset starts the places at
 // their initial (store/reset.js), and a crc-sync restart keeps the versions, so the tower's choice is never overwritten.
 // A field without wind (no sim.weather for the mission) waits. The flight runtime's 1 Hz tick runs it; it is a scan of
-// the fields' ends, and a refused input (an end whose runway is closed, say) is warned once per field and refusal code.
+// the fields' ends, and a refused input (an end whose runway is closed, say) is warned once (world-inputs.js).
 
 const { endIntoWind } = require('../flight/suggest/into-wind.js');
+const { createWorldApplier } = require('./world-inputs.js');
 
 const unset = (world, end) => world.places[end]?.facts?.runwayUse?.version === 0;
 
@@ -36,18 +37,8 @@ function fromWindInputs(world, directory, windOf) {
  * @returns {{ run: () => void }}
  */
 function createRunwayFromWind({ store, directory, windOf, log }) {
-  const warned = new Map(); // end -> refusal code
-  return {
-    run() {
-      for (const input of fromWindInputs(store.world(), directory, windOf)) {
-        const out = store.apply(input);
-        if (out.ok) { warned.delete(input.subjectId); continue; }
-        if (warned.get(input.subjectId) === out.refusal.refusal) continue;
-        warned.set(input.subjectId, out.refusal.refusal);
-        log.warn('runway in use from the wind refused', { end: input.subjectId, refusal: out.refusal.refusal, detail: out.refusal.detail });
-      }
-    },
-  };
+  const applier = createWorldApplier({ apply: (input) => store.apply(input), log, what: 'runway in use from the wind' });
+  return { run: () => { applier.run(fromWindInputs(store.world(), directory, windOf)); } };
 }
 
 module.exports = { fromWindInputs, createRunwayFromWind };

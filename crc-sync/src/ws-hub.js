@@ -5,7 +5,7 @@ const { presentTrack, presentable, labelPart } = require('./surveillance/present
 const { createSurveillance } = require('./surveillance');
 const { duplicateCodes } = require('./surveillance/duplicate-beacon');
 const { createAptConfig } = require('./apt-config');
-const { createAtisFrequencies } = require('./atis-frequencies');
+const { createAtisFrequencies } = require('./atis/frequencies');
 const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
@@ -61,7 +61,7 @@ class WsHub {
    * @param {(name:string, fn:Function, periodMs:number) => *} [deps.timeTick] times the 500 ms feed tick as `hub-feed` (server-resources.js, docs/adr/0141).
    * @param {{setSuppressed: Function, byId: Function}} [deps.alerts] the alerts (src/alerts/), for a controller's suppress
    *   (docs/adr/0145). Absent: every suppress is refused.
-   * @param {object} [deps.atisFrequencies] atis-frequencies.js: the airports' ATIS frequency records the apt-config message
+   * @param {object} [deps.atisFrequencies] atis/frequencies.js: the airports' ATIS frequency records the apt-config message
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
    */
   constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
@@ -344,13 +344,13 @@ class WsHub {
   // mission load or mission day, and `game-time` goes out every 5 s.
   _theaterMsg() { return { version: VERSION, type: 'theater', ...this._theater.wireBody() }; }
   // The airports' runway, info letter and manual weather (apt-config.js), and their ATIS frequencies from the SOT's records
-  // (atis-frequencies.js: `atis`, and `atisState` OK, OLD or NONE).
+  // (atis/frequencies.js: `atis`, and `atisState` OK, OLD or NONE).
   _aptConfigMsg() { return { version: VERSION, type: 'apt-config', airports: this._aptConfig.getAptConfig(), ...this._atisFrequencies.view() }; }
 
   /** The apt-config message again, to everyone: the composition root calls it when an answer changes the ATIS records. */
   broadcastAptConfig() { this._broadcast(this._aptConfigMsg()); }
 
-  /** One aptAtisFrequencySet (atis-frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
+  /** One aptAtisFrequencySet (atis/frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
   async _setAtisFrequency(ws, session, msg) {
     const outcome = await this._atisFrequencies.set(msg, { sub: session.controllerId, name: session.controllerId });
     if (ws.readyState !== WebSocket.OPEN) return;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServiceFrequencies } from '../src/efsp/service-frequencies.js';
-import { createAtisFrequencies, isAtisKey } from '../src/atis-frequencies.js';
+import { createAtisFrequencies, isAtisKey } from '../src/atis/frequencies.js';
 import { frequencyAnswer } from './helpers/frequency-answer.mjs';
 import WsHub from '../src/ws-hub.js';
 import TrackStore from '../src/tracks.js';

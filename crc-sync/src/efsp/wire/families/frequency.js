@@ -3,7 +3,7 @@
 const { sfaProblem, nextSfaKey, isSfaKey } = require('../../sfa-frequencies');
 const { splitKey } = require('../../frequency-config');
 const { outcomeOf, sendOwnChange } = require('../../frequency-send');
-const { isAtisKey } = require('../../../atis-frequencies');
+const { isAtisKey } = require('../../../atis/frequencies');
 
 const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 
@@ -13,7 +13,7 @@ const opOf = (msg) => (msg.op && typeof msg.op === 'object' ? msg.op : {});
 //   AddFrequency { sfa: true, mhz }  the next free SFA service of the acting Facility's pool, expect 'absent' (§5.2a)
 //   RemoveFrequency { key }          { op: 'delete', key }; never a Position's own service (a key any facility file's
 //                                    positionServices names): its frequency is changed instead
-// An ATIS key (<ICAO>/ATIS, <ICAO>/ATIS-VHF) is refused by all three: APRT is its only editor (atis-frequencies.js).
+// An ATIS key (<ICAO>/ATIS, <ICAO>/ATIS-VHF) is refused by all three: APRT is its only editor (atis/frequencies.js).
 // ResetFrequency and the table's `positionId`/`label`/`rackId` forms are gone.
 const OP_KINDS = Object.freeze(['SetFrequency', 'AddFrequency', 'RemoveFrequency']);
 const OLD_FORM = Object.freeze(['positionId', 'label', 'rackId']);

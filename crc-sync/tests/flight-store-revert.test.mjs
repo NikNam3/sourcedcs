@@ -15,7 +15,7 @@ engine.apply = (world, input, ctx, deps) => (refusing.code && input.kind === 're
   ? refuse(refusing.code, { detail: 'test' }) : realApply(world, input, ctx, deps));
 const { storeKit, entry, ok, GRACE_MS } = await import('./helpers/flight-store-kit.mjs');
 
-const warnings = (kit) => kit.logs.filter(l => l[0] === 'warn' && l[1] === 'release revert refused').map(l => [l[2].end, l[2].refusal]);
+const warnings = (kit) => kit.logs.filter(l => l[0] === 'warn' && l[1] === 'release revert refused').map(l => [l[2].subject, l[2].refusal]);
 
 test('a refused revert is warned once per end and code (mid-review R2 M9)', () => {
   const kit = storeKit();
