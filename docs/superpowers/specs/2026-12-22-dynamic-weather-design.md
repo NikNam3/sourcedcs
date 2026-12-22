@@ -58,8 +58,8 @@ website shows it to pilots, and lets admins set the next restart by hand.
   and has to change the mission file under a running DCS.
 
 **Who plans it.** The SOT stores and checks, it does not plan **(human)**.
-- **A (picked by the human): a new small service, `weather`.** Does nothing else, and may be down for two days without
-  anyone noticing at a restart. One more container.
+- **A (picked by the human): a new small service, `weather`.** Does nothing else, and restarts never need it to
+  be up. One more container.
 - **B: crc-sync.** Has the per-field rules, but reports what DCS does; planned and real weather would sit side by side.
 - **C: sourcedcs-web.** Has the admin panel, but is no place for weather rules.
 
@@ -92,6 +92,9 @@ SOT, works out the plan, and sends it back. After a restart it carries on from w
 - **Days.** One plan per mission day, 06:00Z to 06:00Z real time. The service keeps today and the next two in the SOT,
   checks hourly and at start-up for a missing one, and changes a stored one only for an admin's change. The restart hour
   is one setting.
+- **When no new day comes (human).** Restarts work for ever without the weather service; the weather just stops changing.
+  The rule for every reader: after the last planned day, that day repeats, with the right date and sunset. When the
+  service is back, it plans on from there.
 - **How a day is made (my call).** Each day is in one of four patterns: settled, fair, unsettled, frontal. The next
   day's pattern depends on this one's and on the month, so weather lasts a few days and turns. Pattern and month give
   the ranges for wind (ground, 2,000 m, 8,000 m), gusts, pressure, temperature, cloud preset and base, haze and fog.
@@ -117,7 +120,7 @@ SOT, works out the plan, and sends it back. After a restart it carries on from w
 | `weather.request` | the admin's change for the next restart: an id, the values, a re-roll or "back to automatic", who and when | sourcedcs-web |
 | `weather.plan` | the days, and whether DCS runs what was planned | weather |
 | `weather.forecast` | what a forecaster would believe now (§6) | weather |
-| `weather.package` | the finished starts for DCS (§7), and the id of the request in them | weather |
+| `weather.package` | what DCS needs to start at any time (§7), and the id of the request in it | weather |
 | `weather.start` | the last start DCS reported: when, which package, which request | sourcedcs-web, for the DCS machine |
 | `weather.fields` | per ICAO: observation, METAR, TAF, ATIS | crc-sync |
 
@@ -141,23 +144,27 @@ be deleted, so no two writers can get in each other's way.
 
 - The PC reboots at 06:00Z (`shutdown.exe` as a scheduled task) and logs in by itself; `start-dcs.ps1` runs from the
   Startup folder. After a crash nothing restarts DCS by itself, as today: whoever starts it uses the same script.
-- `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**: a finished start for
-  every hour of the next 48, each with its start time, date and `["weather"]` table (fog keys count from the start). The
-  weather service writes them, the SOT stores them (`weather.package`), the website only hands them on.
+- `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**. The weather service
+  writes it, the SOT stores it (`weather.package`), the website only hands it on. It never expires and holds:
+  - for each planned day, 24 finished `["weather"]` tables, one per hour of start (fog keys count from the start);
+  - the sunset at LTAG for every day of the year, so the tool can work out time and date by itself (§4);
+  - an open request, if there is one: its 24 tables, and its start time and date when the admin set them.
 - New `tools/dcs-host/prepare-mission.ps1`, called by `start-dcs.ps1` between the repair and DCS:
   1. takes the newest `.miz` in `Missions\Template` as the original, which it never changes;
-  2. asks for a new package, for at most 20 seconds, else uses the saved one; takes the start nearest to now and
-     corrects its time to the minute (the fog is then at most 30 minutes off);
+  2. asks for a new package, for at most 20 seconds, else uses the saved one, however old;
+     takes the table of today and the nearest hour (the fog is then at most 30 minutes off), after the last planned day
+     that day's; and works out start time and date for this minute;
   3. refuses an answer that is anything but a plain table of numbers, texts and true/false: DCS runs this file as code;
   4. writes `Missions\Today\SOURCE_today.miz`: the original with `weather`, `start_time` and `date` replaced and
      nothing else, reads it back, and only then puts it in place of the old one;
   5. puts that file first in `serverSettings.lua` and makes it the one that starts;
   6. reports the start (`POST /api/dcs-host/start`, stored as `weather.start`).
-- **No answer:** the saved package covers 48 hours, and a scheduled task renews it at 05:45Z. With none that covers now,
-  or if anything else fails, DCS starts with the file of the last start. A report that could not be sent goes with the
-  next one. Every case is logged.
+- **No answer:** the saved package goes on for ever, first with the days it holds, then repeating the last one. A
+  scheduled task renews it at 05:45Z. If there never was one, or anything else fails, DCS starts with the file of the
+  last start, or the original. A report that could not be sent goes with the next one. Every case is logged.
 - **An admin's change** is taken by the next start, planned or not, and then becomes that day's plan. **Any other
-  unplanned restart** keeps the day's plan, an admin's included, with the clock and the fog where they should be by now.
+  unplanned restart** keeps the day's plan, an admin's included, with the clock and the fog where they should be by now. The
+  tool remembers which request it used, so this also holds while the service is down, and none is used for a second day.
 - **To fly a new mission version**, drop it into `Missions\Template`. A mission picked by hand in the server's own list
   runs as it is until the next restart, which goes back to `SOURCE_today.miz` **(my call)**.
 - **Did it arrive?** The weather service compares `sim.weather` with `weather.start`. A difference shows on the admin
@@ -206,9 +213,9 @@ The METAR on the page is this same observation. ADR 0189 is amended, and crc-syn
 
 | What fails | What happens |
 | --- | --- |
-| The website or the SOT, at a restart | DCS starts with the saved package (§7) |
+| The website or the SOT, at a restart | DCS starts with the saved package, however old (§7) |
 | The new mission file is damaged | It is not used; yesterday's file runs |
-| The weather service | The stored days and package go on for up to 48 hours; an admin's change waits and the panel says so |
+| The weather service, for however long | Restarts go on. The planned days run out, then the last one repeats; an admin's change waits and the panel says so |
 | The SOT, during the day | ATIS and page keep the last answer, marked old |
 | crc-sync | The page shows the last reports with their time |
 | DCS runs another mission | ATIS and METAR follow DCS as today; the TAF is amended; the admin panel says so |
