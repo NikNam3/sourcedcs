@@ -26,7 +26,7 @@ The spec's §9 has the search. What the plan adds:
 | The next Center ahead | The search in `flight/receivers.js`, given a list of points: along the course as today, along the route for the automatic Center. Not a second search. |
 | Who works a Position | `flight-runtime/who-works.js`, on `staffing.js` and `approach-cover.js`. `staffed()` keeps its meaning, "a human can answer". |
 | `traffic/fly.js` | Moved out of the try-out's `pilot.js`, which then requires it. |
-| `traffic/fleet.js` | Only what no strip knows: place, height, heading, speed. Type and callsign are read from the strip. |
+| `traffic/fleet.js` | Only what no strip knows: place, height, heading, speed, what it has flown over. Type and callsign are read from the strip. |
 | Track fields `squawk`, `simulated` | Two fields in `tracks.js`. No second binding path: flights bind by code as today. |
 | Long-range radars | A fifth field-radar kind through `radars.js`, not a second list. |
 | Made-up points | Records of `points.published` with their own `source`, sent with the points plan's `import-points.ts`. |
@@ -87,7 +87,7 @@ A tidy-up with no change in behaviour: the existing tests pass unedited.
 - `createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed })` with `enter`, `answer`, `undo`, `create`,
   `end`, `bind`, `view`, each `({ hat, sessionHats, … }) => { ok: true, itemId } | { ok: false, refusal }`; `create` also gives
   `flightId`
-- `assignedAltFt(facts): number|null`; `routeLeft(route, at, pointOf): string[]`: the fixes still ahead, from the place alone. The
+- `assignedAltFt(facts): number|null`; `routeLeft(route, at, pointOf): string[]`: the fixes still ahead, from the place alone (**wrong, replaced after the first test run**: ADR 0194 point 5, `flownOn`). The
   nearest leg's far end is next; a fix within 1.5 NM counts as passed; airways and unknown names are left out
 - `clearedPath(facts, at, pointOf): { headingMag: number|null, fixes: string[], hold: object|null, altFt, kt }`
 - `nextOwners(points, fromFacility, areas): { to, facilityId }[]`, exported; `crossFacilityRoutes` gives it the points along the course

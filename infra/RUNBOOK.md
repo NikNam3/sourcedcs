@@ -724,7 +724,7 @@ DCS, so for now switch them on for a test, not for a flying evening.
 **Off again**: `"flights": 0` (or delete the file) and restart. Flights in the air go on to the edge and end there. To have them
 gone at once, stop crc-sync, delete `state/traffic-flights.json` too, start it, and drop the strips that are left by hand.
 
-`state/traffic-flights.json` is where the aircraft are. It is strict like the other state files: a broken one stops start-up,
+`state/traffic-flights.json` is where the aircraft are and what they have flown over. It is strict like the other state files: a broken one stops start-up,
 naming it. Delete it then; the strips left without an aircraft are dropped by hand.
 
 ## The PAR (crc-sync ADR 0190): with the v2.6.0 release

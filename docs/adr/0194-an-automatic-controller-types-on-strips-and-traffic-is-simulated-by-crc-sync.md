@@ -24,9 +24,13 @@ transports that cross the Centers, talk to whoever works there and need a contro
    (`src/automation/center-duties.js`), so a restart or a sign-off loses nothing. It works simulated flights only.
 4. **It hands off as a controller does**: it offers, and a flight whose offer nobody takes holds at the last fix on this side,
    with an EFC that is given again. The offer is withdrawn before the path changes (5-4-5). An UNABLE is respected until the
-   next EFC.
+   next EFC. A Center that took a flight early, still in its neighbour's airspace, looks for the next one from its own airspace on:
+   otherwise the neighbour would be next, and the two would hand the flight back and forth.
 5. **What a strip says is read in one place** (`src/flight/cleared-path.js`), by the simulated pilot, the automatic Center, the
-   airspace probe and the try-out.
+   airspace probe and the try-out. Which fixes are still ahead no strip says and the place alone cannot tell, so each aircraft
+   remembers what it has flown over since its lateral clearance (`flown`: that fact's version and the part of the route behind).
+   It is held once, by the aircraft in `src/traffic/fleet.js` and its file, and shown on its track; the pilot, the automatic Center
+   and the drawing of new flights read it through that one reader. A new clearance starts it anew.
 6. **A simulated aircraft is marked** (`simulated` on the track) and squawks its strip's code, so it binds as a player's does and
    radar, codes and alerts work unchanged. No other AI unit changes.
 7. **A flight ends at the outer edge** of the Centers' airspace: its strip ends `LEFT_AREA`, also under a human. A strip that ends
