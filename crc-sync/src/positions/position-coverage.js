@@ -43,6 +43,9 @@ const ATC_CLASSES = new Set(['MILITARY_ATC', 'CIVIL_ATC']);
  * Selectors name what a radar IS, never its id — a radar id is derived from
  * whatever mission is loaded, so a persisted id list would be the inclusion
  * list docs/adr/0041 condemned, in a new costume.
+ *
+ * @param {{ownCoalition?: number, facilityId?: string}} opts `facilityId` the Facility of the Position that looks: a
+ *   long-range (`enroute`) radar is its own Facility's
  */
 function selectorMatches(selector, radar, opts = {}) {
   const ownCoalition = opts.ownCoalition ?? DEFAULT_OWN_COALITION;
@@ -60,6 +63,8 @@ function selectorMatches(selector, radar, opts = {}) {
       if (icao !== wanted && name !== wanted) return false;
     }
   }
+
+  if (radar.type === 'enroute' && radar.facilityId !== opts.facilityId) return false;
 
   if (selector.coalition === 'own' && radar.coalition !== ownCoalition) return false;
 
@@ -143,12 +148,12 @@ class PositionCoverage {
     const radarBearingPositions = [];
     let datalink = false;
 
-    for (const { positionId } of signedOn) {
+    for (const { facilityId, positionId } of signedOn) {
       const selectors = this._directory.radarSelectorsOf(positionId);
       if (!selectors.length) continue;
       if (selectors.some(s => s.kind === 'datalink')) datalink = true;
       radarBearingPositions.push(positionId);
-      for (const radarId of resolveSelectors(selectors, radars, opts)) {
+      for (const radarId of resolveSelectors(selectors, radars, { ...opts, facilityId })) {
         const list = grantedBy.get(radarId);
         if (list) list.push(positionId);
         else grantedBy.set(radarId, [positionId]);
@@ -190,7 +195,7 @@ class PositionCoverage {
       for (const positionId of this._directory.positionsOf(facilityId)) {
         if (!store.isStaffed(positionId)) continue;
         const selectors = this._directory.radarSelectorsOf(positionId);
-        for (const radarId of resolveSelectors(selectors, radars, opts)) wanted.add(radarId);
+        for (const radarId of resolveSelectors(selectors, radars, { ...opts, facilityId })) wanted.add(radarId);
       }
     }
 
@@ -211,7 +216,7 @@ function assignableRadars(directory, radars, opts) {
   const wanted = new Set();
   for (const facilityId of directory.facilityIds()) {
     for (const positionId of directory.positionsOf(facilityId)) {
-      for (const radarId of resolveSelectors(directory.radarSelectorsOf(positionId), radars, opts)) wanted.add(radarId);
+      for (const radarId of resolveSelectors(directory.radarSelectorsOf(positionId), radars, { ...opts, facilityId })) wanted.add(radarId);
     }
   }
   return (radars || []).filter(r => wanted.has(r.id));
@@ -237,7 +242,7 @@ function reportUnresolvedSelectors(directory, radars, opts) {
     for (const positionId of directory.positionsOf(facilityId)) {
       for (const selector of directory.radarSelectorsOf(positionId)) {
         if (selector.kind === 'datalink') continue; // a network, not a radar in the theater
-        if (resolveSelectors([selector], radars, opts).size > 0) continue;
+        if (resolveSelectors([selector], radars, { ...opts, facilityId }).size > 0) continue;
         const where = selector.airport ? ` at ${selector.airport}` : '';
         unresolved.push(`${facilityId}/${positionId} wants ${selector.kind}${where}`);
       }

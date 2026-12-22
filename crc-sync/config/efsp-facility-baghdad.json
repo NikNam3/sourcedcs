@@ -13,7 +13,11 @@
   "consolidation": {},
   "positionClasses": { "BAG": "CIVIL_ATC" },
   "positionLetters": { "BAG": "R" },
-  "positionRadars": { "BAG": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "BAG": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "ORBB-1", "name": "BAGHDAD WEST", "lat": 33.4, "lon": 42.6, "elevM": 180 },
+    { "id": "ORBB-2", "name": "BAGHDAD CENTRAL", "lat": 33.3, "lon": 44.3, "elevM": 40 }
+  ],
   "frequencyOwners": ["ORBB"],
   "positionServices": { "BAG": ["ORBB/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

@@ -13,7 +13,10 @@
   "consolidation": {},
   "positionClasses": { "TLV": "CIVIL_ATC" },
   "positionLetters": { "TLV": "L" },
-  "positionRadars": { "TLV": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "TLV": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "LLLL-1", "name": "TEL AVIV CENTRAL", "lat": 32.0, "lon": 34.9, "elevM": 50 }
+  ],
   "frequencyOwners": ["LLLL"],
   "positionServices": { "TLV": ["LLLL/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

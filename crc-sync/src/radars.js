@@ -33,12 +33,12 @@ const { readShipped, checkLayerKeys } = require('./tuning-file');
 const { validateDatalinkConfig, validateTransponderConfig } = require('./surveillance/sensor-config');
 const log = require('./log').logger('radars');
 
-// Field radars (airport, approach, carrier approach) and the ship antenna height
+// Field radars (airport, approach, a Center's long-range `enroute`, carrier approach) and the ship antenna height
 // are `fieldRadar` / `shipRadarHeightM` in config/sensor-specs.json (DATA-3, H88):
 // [SOURCE-DEFINED], DCS models none of it and no figure is any real facility's.
 const M_PER_NM = 1852;
 
-const RADAR_TYPES = ['airport', 'approach', 'awacs', 'fighter', 'carrier'];
+const RADAR_TYPES = ['airport', 'approach', 'enroute', 'awacs', 'fighter', 'carrier'];
 
 // What each kind of radar can measure beyond a position (docs/adr/0059).
 //   height — a height-finding (3D) radar gives an altitude with no help
@@ -122,7 +122,7 @@ function loadSensorSpecs(specsPath, env = process.env) {
   return out;
 }
 
-const FIELD_RADAR_KINDS = ['airport', 'approach', 'carrierApproach'];
+const FIELD_RADAR_KINDS = ['airport', 'approach', 'enroute', 'carrierApproach'];
 
 /** Throws naming the file and the key when a field radar figure or the ship antenna height is missing or not a sane number (DATA-3). */
 function validateFieldRadar(specs, file) {
@@ -153,13 +153,15 @@ function isRadarSite(apt) {
  * @param {{airports?:Array}|null} args.missionData
  * @param {Array} args.tracks — TrackStore.getAll()
  * @param {{radar:object, carrierRadar:object}} args.radarSpecs
+ * @param {Array<{facilityId:string, id:string, name:string, lat:number, lon:number, elevM:number}>} [args.sites] the Centers'
+ *   long-range radars (facility/directory.js radarSites): places of their own, on or off the map
  * @returns {Array<object>} radar records
  *
  * An airborne or ship radar is labelled with its unit's own DCS callsign. A
  * radar is a sensor the controller is working through — their own AWACS,
  * their own carrier — not a contact they are identifying.
  */
-function buildRadars({ missionData, tracks, radarSpecs }) {
+function buildRadars({ missionData, tracks, radarSpecs, sites = [] }) {
   const specs = radarSpecs || loadSensorSpecs();
   const label = (t) => t.callsign;
   const radars = [];
@@ -189,6 +191,17 @@ function buildRadars({ missionData, tracks, radarSpecs }) {
       seesShips: false, noGroundAircraft: true,
       angleFromNose: 360, heading: 0,
       caps: capsFor('approach', null, specs), presentation: presentationFor('approach', specs),
+    });
+  }
+
+  for (const site of sites) {
+    radars.push({
+      id: `enr:${site.id}`, type: 'enroute', label: site.name, facilityId: site.facilityId,
+      lat: site.lat, lon: site.lon, elevM: site.elevM + specs.fieldRadar.enroute.heightM,
+      rangeM: specs.fieldRadar.enroute.rangeNm * M_PER_NM, sweepMs: specs.fieldRadar.enroute.sweepMs,
+      seesShips: false, noGroundAircraft: true,
+      angleFromNose: 360, heading: 0,
+      caps: capsFor('enroute', null, specs), presentation: presentationFor('enroute', specs),
     });
   }
 

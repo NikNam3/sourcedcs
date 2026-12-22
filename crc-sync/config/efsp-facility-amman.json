@@ -13,7 +13,10 @@
   "consolidation": {},
   "positionClasses": { "AMM": "CIVIL_ATC" },
   "positionLetters": { "AMM": "J" },
-  "positionRadars": { "AMM": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "AMM": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "OJAC-1", "name": "AMMAN NORTH", "lat": 31.9, "lon": 35.9, "elevM": 900 }
+  ],
   "frequencyOwners": ["OJAC"],
   "positionServices": { "AMM": ["OJAC/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

@@ -13,7 +13,10 @@
   "consolidation": {},
   "positionClasses": { "BEY": "CIVIL_ATC" },
   "positionLetters": { "BEY": "B" },
-  "positionRadars": { "BEY": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "BEY": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "OLBB-1", "name": "BEIRUT EAST", "lat": 33.9, "lon": 35.7, "elevM": 900 }
+  ],
   "frequencyOwners": ["OLBB"],
   "positionServices": { "BEY": ["OLBB/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

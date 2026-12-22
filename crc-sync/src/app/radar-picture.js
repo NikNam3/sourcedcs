@@ -3,7 +3,7 @@
 // The radar picture (docs/adr/0042): radars, their sweep phase, terrain masking and who may look through what all live in
 // crc-sync rather than in each renderer. The chain is:
 //
-//   sensor-specs.json + missionData + tracks  ->  buildRadars()
+//   sensor-specs.json + missionData + tracks + the Centers' radar sites  ->  buildRadars()
 //   PositionCoverage    which Positions grant which of those radars
 //   CoverageEngine     what each of those radars is illuminating, one phase for everybody, terrain included
 //   WsHub              each session gets only what its Positions can see
@@ -40,6 +40,8 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directo
   const terrainStore = new TerrainStore({ env });
   const coverageEngine = new CoverageEngine({ terrain: terrainStore });
 
+  const sites = directory.radarSites();
+
   // The radar list is rebuilt per tick rather than cached: it depends on live tracks (an AWACS taking off is a new radar)
   // and the cost is a walk over the airfield list plus the tracks, which the sweep does anyway.
   function currentRadars() {
@@ -47,6 +49,7 @@ function buildRadarPicture({ env, hubLink, flightLink, trackStore, efsp, directo
       missionData: hubLink.get().getMissionData(),
       tracks: trackStore.getAll(),
       radarSpecs: sensorSpecs,
+      sites,
     });
   }
 

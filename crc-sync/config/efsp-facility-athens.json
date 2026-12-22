@@ -13,7 +13,11 @@
   "consolidation": {},
   "positionClasses": { "ATH": "CIVIL_ATC" },
   "positionLetters": { "ATH": "H" },
-  "positionRadars": { "ATH": [{ "kind": "approach", "airport": "*" }] },
+  "positionRadars": { "ATH": [{ "kind": "approach", "airport": "*" }, { "kind": "enroute" }] },
+  "radarSites": [
+    { "id": "LGGG-1", "name": "ATHENS EAST", "lat": 36.2, "lon": 28.0, "elevM": 600 },
+    { "id": "LGGG-2", "name": "ATHENS SOUTH", "lat": 35.2, "lon": 24.9, "elevM": 800 }
+  ],
   "frequencyOwners": ["LGGG"],
   "positionServices": { "ATH": ["LGGG/CTR"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }

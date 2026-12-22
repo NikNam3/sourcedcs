@@ -5,6 +5,7 @@
 // it on every valid file. In order:
 //  - one Facility id, displayOrder and Position id per file (docs/adr/0132 §1)
 //  - a field named by one file (a field's surface owners are one Facility's)
+//  - a radar site id in one file
 //  - a frequency owner in one file (docs/adr/0171)
 //  - an outside agency never spelled like a Position of any file (route-pick's knownReceiver asks isPosition first)
 //  - ADR 0175 §1 / DES-V26 §3.1: a plan field received by one file, one "*" catch-all whenever any file receives a field
@@ -92,6 +93,7 @@ function checkAcross(loaded) {
     || unique(loaded, (c) => [c.displayOrder], (n) => `displayOrder ${n}`)
     || unique(loaded, (c) => c.positions, (p) => `Position ${p}`)
     || unique(loaded, (c) => Object.keys(c.fields), (f) => `field ${f}`)
+    || unique(loaded, (c) => (c.radarSites ?? []).map(s => s.id), (id) => `radar site ${id}`)
     || frequencyOwners(loaded)
     || outsideNames(loaded)
     || planFieldsAcross(loaded)
