@@ -40,7 +40,7 @@ const isReady = (conn) => notReadyReason(conn.state()) === null;
  * @param {object} o
  * @param {string} o.host @param {number} o.port
  * @param {ReturnType<import('./own-guids').createOwnGuids>} o.guids one per app run
- * @param {string} o.name @param {number} [o.coalition]
+ * @param {string} o.name until setName @param {number} [o.coalition]
  * @param {(state:object) => void} o.onState
  * @param {(rx:{header:object, opus:Buffer}) => void} o.onRx
  * @param {boolean} [o.debug] CRC_SRS_DEBUG=1 (srs-route.js)
@@ -51,13 +51,13 @@ function createSrsSession(o) {
   const deps = o.deps || {};
   const log = o.log || (() => {});
   const now = deps.now || Date.now; // housekeeping: the dedupe window
-  let slots = [], invalid = [];
+  let name = o.name, slots = [], invalid = [];
   let pttDown = false, tx = NO_TX, sender = null, pttError = null;
   let packetNumber = 0, unmatched = 0, duplicates = 0, unitId = SHARED_INTERCOM_UNIT_ID;
   const dedupe = createRxDedupe();
   const clients = createClientList({ isOwn: o.guids.has });
 
-  const nameOf = (index) => (index === 0 ? o.name : `${o.name} ${index + 1}`);
+  const nameOf = (index) => (index === 0 ? name : `${name} ${index + 1}`);
 
   function radioInfo(index, channels) {
     const own = slotsOf(slots, channels);
@@ -145,7 +145,7 @@ function createSrsSession(o) {
     };
   }
   function emit() { o.onState(state()); }
-  /** The slots, the selection or the unit id changed: each connection tells the server what is new on it. */
+  /** The name, the slots, the selection or the unit id changed: each connection tells the server what is new on it. */
   function changed() {
     for (const c of pool.connections()) c.refresh();
     emit();
@@ -171,6 +171,8 @@ function createSrsSession(o) {
       }
       changed();
     },
+    /** The name in the SRS client list; the connections stay up. */
+    setName(next) { name = next; changed(); },
     /** Join another client's intercom by taking its unit id; null for the shared default. */
     setIntercomUnit(id) {
       const next = Number.isInteger(id) && id > 0 ? id : SHARED_INTERCOM_UNIT_ID;

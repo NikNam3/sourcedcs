@@ -9,6 +9,7 @@
 //
 // Messages, renderer to server (text JSON):
 //   {type:'hello', name}                       starts the SRS session; `name` is shown in the SRS client list
+//   {type:'name', name}                        a new name, on the same session
 //   {type:'radios', radios:[{id, mhz, modulation, label}]}
 //   {type:'ptt', down, radioIds}
 //   {type:'intercom-unit', unitId}             join that client's intercom (null: the shared default)
@@ -23,6 +24,8 @@ const { createSrsSession } = require('./srs-session');
 const PATH = '/srs';
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const DEFAULT_NAME = 'CRC';
+
+const cleanName = (name) => (typeof name === 'string' && name.trim() ? name.trim().slice(0, 64) : DEFAULT_NAME);
 
 /** @returns {boolean} */
 function isAllowed(req, port) {
@@ -80,12 +83,14 @@ function attachSrsRoute(server, o) {
       if (msg.type === 'hello' && !session) {
         session = makeSession({
           host: o.srsHost, port: o.srsPort, guids, debug: process.env.CRC_SRS_DEBUG === '1',
-          name: typeof msg.name === 'string' && msg.name.trim() ? msg.name.trim().slice(0, 64) : DEFAULT_NAME,
+          name: cleanName(msg.name),
           onState: (s) => sendState(s),
           onRx: ({ header, opus }) => { if (ws.readyState === ws.OPEN) ws.send(encodeFrame(header, opus)); },
           log,
         });
         session.start();
+      } else if (msg.type === 'name' && session) {
+        session.setName(cleanName(msg.name));
       } else if (msg.type === 'radios' && session) {
         session.setRadios(Array.isArray(msg.radios) ? msg.radios : []);
       } else if (msg.type === 'intercom-unit' && session) {

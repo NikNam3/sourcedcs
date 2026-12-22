@@ -17,7 +17,7 @@ async function serve(opts) {
     port, srsHost: 'srs', srsPort: 5002, log() {}, ...opts,
     createSession(o) {
       hooks = o; calls.push(['create', o.name, o.guids.app]);
-      return { start: () => calls.push(['start']), stop: () => calls.push(['stop']), setRadios: (r) => calls.push(['radios', r]),
+      return { start: () => calls.push(['start']), stop: () => calls.push(['stop']), setRadios: (r) => calls.push(['radios', r]), setName: (n) => calls.push(['name', n]),
         ptt: (d, ids) => calls.push(['ptt', d, ids]), txFrame: (b) => calls.push(['tx', [...b]]) };
     },
   });
@@ -70,6 +70,22 @@ test('hello starts a session; radios, ptt and binary frames reach it; rx and sta
   assert.deepEqual(msgs[1].header, { radioIds: ['A'] });
   ws.close();
   await until(() => s.calls.some(c => c[0] === 'stop'));
+  s.close();
+});
+
+test('the route cleans the name as in hello', async () => {
+  const s = await serve();
+  const { ws } = await open(s.port);
+  const say = (msg) => ws.send(JSON.stringify(msg));
+  say({ type: 'name', name: 'too early' });
+  say({ type: 'hello', name: 'CRC' });
+  say({ type: 'name', name: '  CRC LC+GC ' });
+  say({ type: 'name', name: 'x'.repeat(80) });
+  say({ type: 'name', name: ' ' });
+  await until(() => s.calls.filter(c => c[0] === 'name').length === 3);
+  assert.deepEqual(s.calls.filter(c => c[0] === 'name').map(c => c[1]), ['CRC LC+GC', 'x'.repeat(64), 'CRC']);
+  assert.equal(s.calls.filter(c => c[0] === 'create').length, 1);
+  ws.close();
   s.close();
 });
 

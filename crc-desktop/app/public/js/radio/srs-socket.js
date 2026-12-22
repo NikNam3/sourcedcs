@@ -43,8 +43,6 @@ export function createSrsSocket(o) {
   return {
     open() { closed = false; if (!ws) connect(); },
     close() { closed = true; if (ws) { const s = ws; ws = null; s.close(); if (o.onClose) o.onClose(); } },
-    /** Drops the connection and makes a new one (a new SRS session on the server, the same GUID). */
-    reconnect() { if (ws) ws.close(); else if (!closed) connect(); },
     send(msg) { if (isOpen()) ws.send(JSON.stringify(msg)); },
     sendFrame(opus) { if (isOpen()) ws.send(encodeFrame({}, opus)); },
     isOpen,

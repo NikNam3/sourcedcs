@@ -284,3 +284,14 @@ test('both connections fill one client list, none of ours in it, empty when all 
   tcp[1].emit('close');
   assert.deepEqual(states.at(-1).srsClients, []);
 });
+
+test('setName sends one RADIO_UPDATE with the new name on each connection and opens no socket', () => {
+  const { s, tcp, udp } = twoConnections();
+  const before = tcp.map(t => t.written.length);
+  s.setName('CRC LC');
+  assert.deepEqual(tcp.map((t, i) => t.written.slice(before[i]).map(m => [m.MsgType, m.Client.Name])),
+    [[[MsgType.RADIO_UPDATE, 'CRC LC']], [[MsgType.RADIO_UPDATE, 'CRC LC 2']]]);
+  assert.equal(udp.length, 2);
+  s.setName('CRC LC');
+  assert.equal(tcp[0].written.length, before[0] + 1, 'the same name again sends nothing');
+});
