@@ -1,26 +1,28 @@
 'use strict';
-// One SRS client for one renderer connection (ADR 0158 §1): the sync link, the voice link and the radio slots,
-// put together. It holds no audio: Opus frames come in from the renderer and go out to it as they are.
+// The SRS side of one renderer connection (ADR 0158 §1, 0195): the radio slots, the push-to-talk and the state, once,
+// on as many SRS connections as the slots need (connection-pool.js). It holds no audio: Opus frames come in from the
+// renderer and go out to it as they are.
 //
 // Transmit: `ptt(true, radioIds)` names the radios; every Opus frame then goes out as one packet carrying every
-// frequency of them (ADR 0158 §4, controller side), both GUIDs our own, retransmissionCount 0, as client.py. A press
-// while UDP is not ready is refused in the state (S-RADIO-1 RQ4).
-// Receive: a packet is handed on with the radios it matches (radio-slots.js). One that matches none is dropped and
-// counted: the server sent something we did not tune.
+// frequency of them (ADR 0158 §4, controller side), retransmissionCount 0, as client.py. One connection sends it, also
+// for frequencies another one is tuned to: the SRS server does not look at the sender's radios, and a packet per
+// connection would be heard twice by a listener tuned to both. The first ready connection keeps the whole transmission;
+// when it drops, the next frame leaves on another. With none ready a press is refused in the state (S-RADIO-1 RQ4).
+// Receive: a packet is handed on with every radio it matches (radio-slots.js), whichever connection heard it. One that
+// matches none is dropped and counted: the server sent something we did not tune. Two things are dropped:
+//  - a packet whose `originalGuid` is one of ours: our own voice, back on another of our connections or relayed by
+//    crc-sync (docs/adr/0160) onto a frequency we hear. No echo;
+//  - a further copy of a packet (rx-dedupe.js): heard by two connections, or the relay's copy of a pilot heard directly.
 // Intercom (H183, client.py add_intercom/set_intercom_unit): SRS routes an intercom packet to the clients with the
 // sender's unit id. Joining another client's intercom is taking its unit id as our own, `setIntercomUnit(id)`; null
-// goes back to the shared intercom, SHARED_INTERCOM_UNIT_ID (docs/adr/0166). The SRS client list (other clients with a
-// unit id, as client.py's snapshot) is in the state as `srsClients`, for the picker.
-// The relay is crc-sync's (docs/adr/0160), not ours. Two things on receive come from it: a packet whose
-// `originalGuid` is ours is our own voice relayed onto a frequency we also listen on, and is dropped (no echo); and
-// the relay's copy of a pilot we already heard directly (same original, same packet number) is dropped by
-// rx-dedupe.js, so a controller tuned to two frequencies of one network hears the pilot once.
+// goes back to the shared intercom, SHARED_INTERCOM_UNIT_ID (docs/adr/0166). Only the connection with the intercom radio
+// reports the unit id, so a controller is in the others' intercom picker once.
 
-const { createSyncLink } = require('./sync-link');
-const { createVoiceLink } = require('./voice-link');
-const { radioInfoDict, MsgType, Modulation } = require('./sync-message');
-const { buildSlots, matchRadioIds, txChannels, selectedSlot } = require('./radio-slots');
-const { encodeVoicePacket } = require('./voice-packet');
+const { createSrsConnection, notReadyReason } = require('./srs-connection');
+const { createConnectionPool, MAX_CHANNELS } = require('./connection-pool');
+const { radioInfoDict, Modulation } = require('./sync-message');
+const { buildSlots, slotsOf, matchRadioIds, txChannels, selectedSlot } = require('./radio-slots');
+const { createClientList } = require('./srs-client-list');
 const { createRxDedupe } = require('./rx-dedupe');
 
 /**
@@ -31,146 +33,161 @@ const { createRxDedupe } = require('./rx-dedupe');
  */
 const SHARED_INTERCOM_UNIT_ID = 100000001;
 
+const NO_TX = Object.freeze({ frequencies: [], modulations: [], encryptions: [], radioIds: [] });
+const isReady = (conn) => notReadyReason(conn.state()) === null;
+
 /**
  * @param {object} o
- * @param {string} o.host @param {number} o.port @param {string} o.guid one per app run
+ * @param {string} o.host @param {number} o.port
+ * @param {ReturnType<import('./own-guids').createOwnGuids>} o.guids one per app run
  * @param {string} o.name @param {number} [o.coalition]
  * @param {(state:object) => void} o.onState
  * @param {(rx:{header:object, opus:Buffer}) => void} o.onRx
+ * @param {boolean} [o.debug] CRC_SRS_DEBUG=1 (srs-route.js)
  * @param {object} [o.deps] {net, dgram, timers, now} for tests
  * @param {(msg:string) => void} [o.log]
  */
 function createSrsSession(o) {
   const deps = o.deps || {};
   const log = o.log || (() => {});
-  let slots = [], slotError = null, invalid = [], overflow = [];
-  let pttDown = false, tx = { frequencies: [], modulations: [], encryptions: [], radioIds: [] };
-  let packetNumber = 0, unmatched = 0, pttError = null, unitId = SHARED_INTERCOM_UNIT_ID, duplicates = 0;
   const now = deps.now || Date.now; // housekeeping: the dedupe window
+  let slots = [], invalid = [];
+  let pttDown = false, tx = NO_TX, sender = null, pttError = null;
+  let packetNumber = 0, unmatched = 0, duplicates = 0, unitId = SHARED_INTERCOM_UNIT_ID;
   const dedupe = createRxDedupe();
-  // CRC_SRS_DEBUG=1 (server.js): one log line per received transmission, to see whose audio arrives on what.
+  const clients = createClientList({ isOwn: o.guids.has });
+
+  const nameOf = (index) => (index === 0 ? o.name : `${o.name} ${index + 1}`);
+
+  function radioInfo(index, channels) {
+    const own = slotsOf(slots, channels);
+    const intercom = own.some(s => s.modulation === Modulation.INTERCOM);
+    return radioInfoDict({
+      radios: own.map(s => ({
+        hz: s.hz, modulation: s.modulation, name: s.name, model: 'crc',
+        intercomUnitId: s.modulation === Modulation.INTERCOM ? unitId : 0,
+      })),
+      unit: nameOf(index), unitId: intercom ? unitId : 0, selected: selectedSlot(own, tx.radioIds),
+    });
+  }
+
+  const pool = createConnectionPool({
+    minConnections: 1, // in the SRS client list also with no radio
+    createConnection: (index) => createSrsConnection({
+      host: o.host, port: o.port, guid: index === 0 ? o.guids.app : o.guids.fresh(),
+      getName: () => nameOf(index), coalition: o.coalition || 0,
+      radioInfo: (channels) => radioInfo(index, channels),
+      onPacket, onState, onMessage: (m) => { if (clients.heard(m)) emit(); },
+      deps, log,
+    }),
+  });
+
+  function onState() {
+    if (!pool.connections().some(c => c.state().connected)) clients.clear();
+    emit();
+  }
+
+  // One log line per received transmission, to see whose audio arrives on what.
   const traced = new Map();
   function traceRx(p) {
     const key = `${p.originalGuid}|${p.guid}`, t = now();
     if (t - (traced.get(key) || 0) > 2000) {
-      log(`rx from=${p.guid} original=${p.originalGuid}${p.originalGuid === o.guid ? ' (OURS)' : ''} rt=${p.retransmissionCount} unit=${p.unitId} freqs=${p.frequencies.map(f => (f / 1e6).toFixed(3)).join(',')}`);
+      log(`rx from=${p.guid} original=${p.originalGuid}${o.guids.has(p.originalGuid) ? ' (OURS)' : ''} rt=${p.retransmissionCount} unit=${p.unitId} freqs=${p.frequencies.map(f => (f / 1e6).toFixed(3)).join(',')}`);
     }
     traced.set(key, t);
   }
-  const clients = new Map(); // guid -> {name, unitId}
 
-  const radioInfo = () => radioInfoDict({
-    radios: slots.map(s => ({
-      hz: s.hz, modulation: s.modulation, name: s.name, model: 'crc',
-      intercomUnitId: s.modulation === Modulation.INTERCOM ? unitId : 0,
-    })),
-    unit: o.name, unitId, selected: selectedSlot(slots, tx.radioIds),
-  });
-
-  function noteClient(c) {
-    if (!c || !c.ClientGuid || c.ClientGuid === o.guid) return false;
-    const next = { name: c.Name || '', unitId: (c.RadioInfo && c.RadioInfo.unitId) || 0 };
-    const prev = clients.get(c.ClientGuid);
-    if (prev && prev.name === next.name && prev.unitId === next.unitId) return false;
-    clients.set(c.ClientGuid, next);
-    return true;
-  }
-  function onMessage(m) {
-    let changed = false;
-    if (m.MsgType === MsgType.CLIENT_DISCONNECT) changed = clients.delete(m.Client && m.Client.ClientGuid);
-    else if ([MsgType.UPDATE, MsgType.RADIO_UPDATE, MsgType.SYNC].includes(m.MsgType)) {
-      changed = noteClient(m.Client);
-      for (const c of m.Clients || []) changed = noteClient(c) || changed;
-    }
-    if (changed) emit();
+  function onPacket(p) {
+    if (o.debug) traceRx(p);
+    if (o.guids.has(p.originalGuid)) return;
+    const radioIds = matchRadioIds(slots, p.frequencies, p.modulations, p.encryptions);
+    if (!radioIds.length) { unmatched++; return; }
+    if (!dedupe.first(p, now())) { duplicates++; return; }
+    o.onRx({
+      header: { radioIds, guid: p.guid, originalGuid: p.originalGuid, packetNumber: p.packetNumber, retransmissionCount: p.retransmissionCount },
+      opus: p.audio,
+    });
   }
 
-  let lastConnected = false;
-  const sync = createSyncLink({
-    host: o.host, port: o.port, guid: o.guid, getName: () => o.name, coalition: o.coalition || 0, getRadioInfo: radioInfo,
-    onState: (s) => {
-      if (s.connected && !lastConnected) voice.reopen();
-      if (!s.connected) clients.clear();
-      lastConnected = s.connected; emit();
-    },
-    onMessage,
-    net: deps.net, timers: deps.timers, now: deps.now, log,
-  });
+  /** The connection this transmission leaves on: the one it began on while that works, else the first ready one, or null. */
+  function currentSender() {
+    const open = pool.connections();
+    if (!sender || !open.includes(sender) || !isReady(sender)) sender = open.find(isReady) || null;
+    return sender;
+  }
 
-  const voice = createVoiceLink({
-    host: o.host, port: o.port, guid: o.guid, dgram: deps.dgram, timers: deps.timers, log,
-    onReady: () => emit(),
-    onEcho: () => sync.heard(),
-    onPacket: (p) => {
-      if (o.debug) traceRx(p);
-      if (p.originalGuid === o.guid) return; // our own voice, relayed by crc-sync onto another frequency we hear
-      const radioIds = matchRadioIds(slots, p.frequencies, p.modulations, p.encryptions);
-      if (!radioIds.length) { unmatched++; return; }
-      if (!dedupe.first(p, now())) { duplicates++; return; }
-      o.onRx({
-        header: { radioIds, guid: p.guid, originalGuid: p.originalGuid, packetNumber: p.packetNumber, retransmissionCount: p.retransmissionCount },
-        opus: p.audio,
-      });
-    },
-  });
+  const namesOn = (channels) => slotsOf(slots, channels).map(s => s.name).join(', ');
+
+  function connectionError(open) {
+    const down = open.filter(c => !isReady(c));
+    if (!down.length) return null;
+    if (down.length === open.length) return down[0].state().error;
+    return `not receiving ${down.map(c => namesOn(c.channels())).join(', ')}: ${notReadyReason(down[0].state())}`;
+  }
 
   function state() {
-    const s = sync.state();
+    const open = pool.connections();
+    const states = open.map(c => c.state());
+    const untuned = pool.untuned();
     return {
-      connected: s.connected,
-      udpReady: voice.isReady(),
-      versionMismatch: s.versionMismatch,
-      error: slotError || pttError || s.error || null,
+      connected: states.some(s => s.connected),
+      udpReady: open.some(isReady),
+      versionMismatch: states.some(s => s.versionMismatch),
+      error: (untuned.length ? `more than ${MAX_CHANNELS} channels; not tuned: ${namesOn(untuned)}` : null)
+        || pttError || connectionError(open),
       invalidRadioIds: invalid,
-      overflowRadioIds: overflow,
       txRadioIds: pttDown ? tx.radioIds : [],
       unmatchedPackets: unmatched,
-      droppedPackets: voice.droppedPackets(),
+      droppedPackets: states.reduce((n, s) => n + s.droppedPackets, 0),
       duplicatePackets: duplicates,
       unitId,
-      srsClients: [...clients.values()].filter(c => c.unitId > 0).sort((a, b) => a.name.localeCompare(b.name)),
+      srsClients: clients.list(),
     };
   }
   function emit() { o.onState(state()); }
+  /** The slots, the selection or the unit id changed: each connection tells the server what is new on it. */
+  function changed() {
+    for (const c of pool.connections()) c.refresh();
+    emit();
+  }
 
   return {
-    start() { sync.start(); },
-    stop() { sync.stop(); voice.close(); },
+    start() { pool.setChannels(slots.map(s => s.key)); },
+    stop() { pool.stop(); },
     /** @param {Array<{id:string, mhz:number, modulation?:string, label?:string}>} radios */
     setRadios(radios) {
-      const b = buildSlots(radios);
-      slots = b.slots; slotError = b.error; invalid = b.invalid; overflow = b.overflow;
+      ({ slots, invalid } = buildSlots(radios));
       if (pttDown) tx = txChannels(slots, tx.radioIds);
-      sync.radiosChanged();
-      emit();
+      pool.setChannels(slots.map(s => s.key));
+      changed();
     },
     ptt(down, radioIds) {
       if (down) {
         tx = txChannels(slots, radioIds || []);
-        pttError = !voice.isReady() ? 'SRS voice link not ready: not transmitting' : (!tx.frequencies.length ? 'no tuned radio to transmit on' : null);
+        pttError = !currentSender() ? 'SRS voice link not ready: not transmitting' : (!tx.frequencies.length ? 'no tuned radio to transmit on' : null);
         pttDown = !pttError;
       } else {
-        pttDown = false; pttError = null;
+        pttDown = false; pttError = null; sender = null;
       }
-      sync.radiosChanged();
-      emit();
+      changed();
     },
     /** Join another client's intercom by taking its unit id; null for the shared default. */
     setIntercomUnit(id) {
       const next = Number.isInteger(id) && id > 0 ? id : SHARED_INTERCOM_UNIT_ID;
       if (next === unitId) return;
       unitId = next;
-      sync.radiosChanged();
-      emit();
+      changed();
     },
     /** One Opus frame from the renderer's encoder. Sent only while the key is down. */
     txFrame(opus) {
       if (!pttDown || !tx.frequencies.length) return false;
       packetNumber++;
-      return voice.send(encodeVoicePacket({
+      const conn = currentSender();
+      if (!conn) return false;
+      return conn.send({
         audio: opus, frequencies: tx.frequencies, modulations: tx.modulations, encryptions: tx.encryptions,
-        unitId, packetNumber, retransmissionCount: 0, originalGuid: o.guid, guid: o.guid,
-      }));
+        unitId, packetNumber, retransmissionCount: 0, originalGuid: conn.guid, guid: conn.guid,
+      });
     },
     state,
   };

@@ -16,7 +16,7 @@ async function serve(opts) {
   const route = attachSrsRoute(server, {
     port, srsHost: 'srs', srsPort: 5002, log() {}, ...opts,
     createSession(o) {
-      hooks = o; calls.push(['create', o.name, o.guid]);
+      hooks = o; calls.push(['create', o.name, o.guids.app]);
       return { start: () => calls.push(['start']), stop: () => calls.push(['stop']), setRadios: (r) => calls.push(['radios', r]),
         ptt: (d, ids) => calls.push(['ptt', d, ids]), txFrame: (b) => calls.push(['tx', [...b]]) };
     },
@@ -57,7 +57,7 @@ test('hello starts a session; radios, ptt and binary frames reach it; rx and sta
   ws.send(JSON.stringify({ type: 'hello', name: '  VIPER CTL ' }));
   await until(() => s.calls.some(c => c[0] === 'start'));
   assert.deepEqual(s.calls[0].slice(0, 2), ['create', 'VIPER CTL']);
-  assert.equal(s.calls[0][2], s.route.guid);
+  assert.equal(s.calls[0][2], s.route.guids.app);
   ws.send(JSON.stringify({ type: 'radios', radios: [{ id: 'A', mhz: 251 }] }));
   ws.send(JSON.stringify({ type: 'ptt', down: true, radioIds: ['A'] }));
   ws.send(Buffer.from(encodeFrame({}, new Uint8Array([4, 5]))));

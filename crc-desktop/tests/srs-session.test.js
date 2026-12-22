@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createSrsSession, SHARED_INTERCOM_UNIT_ID } = require('../app/srs/srs-session');
+const { createOwnGuids } = require('../app/srs/own-guids');
 const { encodeVoicePacket, decodeVoicePacket } = require('../app/srs/voice-packet');
 const { MsgType } = require('../app/srs/sync-message');
 
@@ -11,18 +12,20 @@ const G = '0123456789abcdefghijkl';
 const OTHER = 'ZYXWVUTSRQPONMLKJIHGFE';
 
 function rig() {
-  const tcp = [], udp = [];
+  const tcp = [], udp = [], timeouts = [];
+  let made = 0; // our GUIDs: G for the first connection, then SECOND, ...
+  const guids = createOwnGuids(() => (made++ === 0 ? G : `${made}`.padStart(22, 's')));
   const deps = {
     net: { createConnection() { const s = new EventEmitter(); s.written = []; s.write = (b) => s.written.push(JSON.parse(b)); s.destroy = () => s.emit('close'); tcp.push(s); return s; } },
     dgram: { createSocket() { const s = new EventEmitter(); s.sent = []; s.connect = (p, h, cb) => cb(); s.send = (b) => s.sent.push(Buffer.from(b)); s.close = () => {}; udp.push(s); return s; } },
-    timers: { setTimeout: () => ({}), clearTimeout() {}, setInterval: () => ({}), clearInterval() {} },
+    timers: { setTimeout: (fn) => { timeouts.push(fn); return fn; }, clearTimeout() {}, setInterval: () => ({}), clearInterval() {} },
     now: () => 0,
   };
   const states = [], rx = [];
-  const s = createSrsSession({ host: 'srs', port: 5002, guid: G, name: 'VIPER CTL', onState: (x) => states.push(x), onRx: (x) => rx.push(x), deps });
+  const s = createSrsSession({ host: 'srs', port: 5002, guids, name: 'VIPER CTL', onState: (x) => states.push(x), onRx: (x) => rx.push(x), deps });
   s.start();
   tcp[0].emit('connect');
-  return { s, tcp, udp, states, rx, echo: () => udp.at(-1).emit('message', Buffer.from(G)) };
+  return { s, tcp, udp, states, rx, timeouts, echo: () => udp.at(-1).emit('message', Buffer.from(G)) };
 }
 
 const RADIOS = [
@@ -107,10 +110,10 @@ test('crc-sync\'s relay (ADR 0160): its copy of a pilot already heard plays once
   assert.equal(states.at(-1).duplicatePackets, 1);
 });
 
-test('more than eleven channels: the rest is an error in the state', () => {
+test('more than 88 channels: the rest is an error in the state', () => {
   const { s, states } = rig();
-  s.setRadios(Array.from({ length: 12 }, (_, i) => ({ id: `M${i}`, mhz: 250 + i })));
-  assert.match(states.at(-1).error, /11/);
+  s.setRadios(Array.from({ length: 89 }, (_, i) => ({ id: `M${i}`, mhz: 250 + i })));
+  assert.match(states.at(-1).error, /88 channels; not tuned: M88/);
 });
 
 test('intercom: the unit id follows setIntercomUnit into RADIO_UPDATE and packets; the client list is in the state', () => {
@@ -146,4 +149,138 @@ test('intercom: the shared unit is SRS\'s own for clients outside DCS, 100000001
   assert.deepEqual([ri.unitId, ri.radios[0].IntercomUnitId], [100000001, 100000001]);
   s.ptt(true, ['IC']); s.txFrame(Buffer.from([1]));
   assert.equal(decodeVoicePacket(udp[0].sent.at(-1)).unitId, 100000001);
+});
+
+// ── More than eleven channels: further connections (docs/adr/0195) ───────────
+
+const SECOND = '2'.padStart(22, 's');
+const MANY = Array.from({ length: 14 }, (_, i) => ({ id: `R${i}`, mhz: 250 + i, modulation: 'AM', label: `P${i}` }));
+const voice = (sock) => sock.sent.filter(b => b.length > 22).map(decodeVoicePacket);
+const packet = (freqs, o) => encodeVoicePacket({ audio: Buffer.from([1]), frequencies: freqs, modulations: freqs.map(() => 0),
+  encryptions: freqs.map(() => 0), unitId: 5, packetNumber: 3, retransmissionCount: 0, originalGuid: OTHER, guid: OTHER, ...o });
+
+/** Two connections, both ready: tcp[0]/udp[0] with R0 to R10, tcp[1]/udp[1] with R11 to R13. */
+function twoConnections(radios = MANY) {
+  const r = rig();
+  r.echo();
+  r.s.setRadios(radios);
+  r.tcp[1].emit('connect');
+  r.echo();
+  return r;
+}
+
+test('14 radios: two connections with 11 and 3 radios, named "X" and "X 2", two GUIDs', () => {
+  const { tcp, states } = twoConnections();
+  assert.equal(tcp.length, 2);
+  const clients = tcp.map(t => t.written.at(-1).Client);
+  assert.deepEqual(clients.map(c => c.Name), ['VIPER CTL', 'VIPER CTL 2']);
+  assert.deepEqual(clients.map(c => c.ClientGuid), [G, SECOND]);
+  const tuned = clients.map(c => c.RadioInfo.radios.filter(r => r.freq > 1).map(r => r.freq / 1e6));
+  assert.deepEqual(tuned, [MANY.slice(0, 11).map(r => r.mhz), MANY.slice(11).map(r => r.mhz)]);
+  assert.deepEqual([states.at(-1).connected, states.at(-1).udpReady, states.at(-1).error], [true, true, null]);
+});
+
+test('a group on both transmits one packet with every frequency, on the first connection only', () => {
+  const { s, udp, states } = twoConnections();
+  s.ptt(true, MANY.map(r => r.id));
+  s.txFrame(Buffer.from([7]));
+  assert.equal(voice(udp[1]).length, 0);
+  const [p, ...rest] = voice(udp[0]);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(p.frequencies, MANY.map(r => r.mhz * 1e6));
+  assert.deepEqual([p.guid, p.originalGuid], [G, G]);
+  assert.deepEqual(states.at(-1).txRadioIds, MANY.map(r => r.id));
+});
+
+test('our packet arriving on the other connection is dropped; so is the relay\'s copy of it', () => {
+  const { udp, rx } = twoConnections();
+  udp[1].emit('message', packet([261e6], { originalGuid: G, guid: G }));
+  udp[1].emit('message', packet([262e6], { originalGuid: G, guid: 'R'.repeat(22), retransmissionCount: 1 }));
+  udp[0].emit('message', packet([250e6], { originalGuid: SECOND, guid: SECOND }));
+  assert.equal(rx.length, 0);
+});
+
+test('a pilot\'s packet on two connections plays once and lights every radio it matches', () => {
+  const { s, udp, rx, states } = twoConnections();
+  udp[1].emit('message', packet([250e6, 263e6]));
+  udp[0].emit('message', packet([250e6, 263e6]));
+  assert.equal(rx.length, 1);
+  assert.deepEqual(rx[0].header.radioIds, ['R0', 'R13'], 'also the radio that sits on the other connection');
+  s.setRadios(MANY);
+  assert.equal(states.at(-1).duplicatePackets, 1);
+});
+
+test('the unit id is on the connection with the intercom only; intercom packets still carry it', () => {
+  const { s, tcp, udp } = twoConnections([...MANY, { id: 'IC', mhz: 0, modulation: 'INTERCOM', label: 'Intercom' }]);
+  const infos = () => tcp.map(t => t.written.at(-1).Client.RadioInfo);
+  assert.deepEqual(infos().map(i => i.unitId), [SHARED_INTERCOM_UNIT_ID, 0]);
+  assert.equal(infos()[0].radios[0].modulation, 2);
+  s.setIntercomUnit(4242);
+  assert.deepEqual(infos().map(i => i.unitId), [4242, 0]);
+  s.ptt(true, ['IC']);
+  s.txFrame(Buffer.from([1]));
+  assert.deepEqual([voice(udp[0]).at(-1).unitId, voice(udp[0]).at(-1).modulations], [4242, [2]]);
+});
+
+test('second connection down: connected, error names its radios, a group still goes out on every frequency', () => {
+  const { s, tcp, udp, states } = twoConnections();
+  tcp[1].emit('close');
+  assert.equal(states.at(-1).connected, true);
+  assert.equal(states.at(-1).udpReady, true);
+  assert.equal(states.at(-1).error, 'not receiving P11, P12, P13: not connected to SRS');
+  s.ptt(true, MANY.map(r => r.id));
+  s.txFrame(Buffer.from([7]));
+  assert.equal(voice(udp[0])[0].frequencies.length, 14);
+  s.ptt(false);
+  assert.match(states.at(-1).error, /^not receiving P11/, 'still said after the call');
+});
+
+test('first connection drops with the key down: the next frame goes out on the second, the numbers go on', () => {
+  const { s, tcp, udp, states } = twoConnections();
+  s.ptt(true, ['R0', 'R13']);
+  s.txFrame(Buffer.from([1]));
+  tcp[0].emit('close');
+  assert.equal(s.txFrame(Buffer.from([2])), true);
+  const p = voice(udp[1])[0];
+  assert.deepEqual([p.packetNumber, p.guid, p.originalGuid, p.frequencies], [2, SECOND, SECOND, [250e6, 263e6]]);
+  assert.deepEqual(states.at(-1).txRadioIds, ['R0', 'R13']);
+});
+
+test('it comes back with the key still down: the call stays where it is', () => {
+  const { s, tcp, udp, timeouts, echo } = twoConnections();
+  s.ptt(true, ['R0']);
+  tcp[0].emit('close');
+  s.txFrame(Buffer.from([1]));
+  timeouts.at(-1)();
+  tcp[2].emit('connect');
+  echo();
+  s.txFrame(Buffer.from([2]));
+  assert.deepEqual(voice(udp[1]).map(p => p.packetNumber), [1, 2]);
+  s.ptt(false);
+  s.ptt(true, ['R0']);
+  s.txFrame(Buffer.from([3]));
+  assert.deepEqual(voice(udp[2]).map(p => [p.packetNumber, p.guid]), [[3, G]], 'the next call is the first connection\'s again');
+});
+
+test('all down: not connected, transmission refused as today', () => {
+  const { s, tcp, states } = twoConnections();
+  tcp[0].emit('close');
+  tcp[1].emit('close');
+  assert.deepEqual([states.at(-1).connected, states.at(-1).udpReady, states.at(-1).error], [false, false, null]);
+  s.ptt(true, ['R0']);
+  assert.match(states.at(-1).error, /not ready/);
+  assert.equal(s.txFrame(Buffer.from([1])), false);
+});
+
+test('both connections fill one client list, none of ours in it, empty when all are down', () => {
+  const { tcp, states } = twoConnections();
+  const say = (t, ...clients) => t.emit('data', Buffer.from(`${JSON.stringify({ MsgType: MsgType.SYNC, Clients: clients })}\n`));
+  const pilot = { ClientGuid: OTHER, Name: 'Viper 1-1', RadioInfo: { unitId: 4242 } };
+  say(tcp[0], pilot, { ClientGuid: SECOND, Name: 'us', RadioInfo: { unitId: 7 } });
+  say(tcp[1], pilot, { ClientGuid: G, Name: 'us', RadioInfo: { unitId: 7 } });
+  assert.deepEqual(states.at(-1).srsClients, [{ name: 'Viper 1-1', unitId: 4242 }]);
+  tcp[0].emit('close');
+  assert.equal(states.at(-1).srsClients.length, 1, 'the other connection still hears the server');
+  tcp[1].emit('close');
+  assert.deepEqual(states.at(-1).srsClients, []);
 });

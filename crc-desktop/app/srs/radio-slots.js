@@ -1,14 +1,13 @@
 'use strict';
 // The renderer's radios as SRS radio slots, and back (pure; ADR 0158 §1, §4; S-RADIO-1 RQ5, RQ13).
 //
-// SRS knows a client's radios as eleven numbered slots; the renderer knows them by radio identity
+// SRS knows a client's radios as numbered slots; the renderer knows them by radio identity
 // (`POSITION:<positionId>:UHF`, `GUARD:VHF`, `MANUAL:<id>`, docs/parallel/radio/README.md). Radios on the same
 // frequency and modulation share one slot (two radios on 243.000 AM are one SRS radio), and a received packet maps
-// back to every radio of its slot. Past eleven distinct channels the first eleven are tuned and the rest reported as an
-// error (the backstop of S-RADIO-1 RQ13: radio-set.js already marks those radios as conflicting, so reaching this is a
-// bug upstream, and losing the first eleven over it would be worse).
+// back to every radio of its slot. There are as many slots as distinct channels: a slot's `key` is what
+// connection-pool.js spreads over the SRS connections, eleven to each (docs/adr/0195).
 
-const { MAX_RADIOS, Modulation } = require('./sync-message');
+const { Modulation } = require('./sync-message');
 
 /**
  * Two frequencies closer than this are the same channel. It is SRS's own closeness test as remembered from
@@ -25,19 +24,20 @@ const MODULATIONS = Object.freeze({ AM: Modulation.AM, FM: Modulation.FM, INTERC
 
 /**
  * The intercom radio's frequency: client.py's make_radio(100.0). SRS routes intercom by unit id, not frequency. There
- * is at most one, it takes slot 0 as client.py puts it, and it is never part of a transmission on other radios (H183).
+ * is at most one, it comes first in its connection as client.py puts it, and it is never part of a transmission on other
+ * radios (H183).
  */
 const INTERCOM_HZ = 100;
+const INTERCOM_KEY = 'INTERCOM';
 
 const sameChannel = (s, hz, modulation) => Math.abs(s.hz - hz) < MATCH_TOLERANCE_HZ && s.modulation === modulation;
 
 /**
  * @param {Array<{id:string, mhz:number, modulation?:string, label?:string}>} radios
- * @returns {{slots:Array<{radioIds:string[], hz:number, modulation:number, name:string}>, overflow:string[],
- *   invalid:string[], error:string|null}}
+ * @returns {{slots:Array<{key:string, radioIds:string[], hz:number, modulation:number, name:string}>, invalid:string[]}}
  */
 function buildSlots(radios) {
-  const slots = [], invalid = [], overflow = [];
+  const slots = [], invalid = [];
   const seen = new Set();
   for (const r of radios || []) {
     if (!r || typeof r.id !== 'string' || seen.has(r.id)) continue;
@@ -45,19 +45,24 @@ function buildSlots(radios) {
     const modulation = MODULATIONS[String(r.modulation || 'AM').toUpperCase()];
     if (modulation === Modulation.INTERCOM) {
       if (slots.some(s => s.modulation === Modulation.INTERCOM)) { invalid.push(r.id); continue; }
-      if (slots.length >= MAX_RADIOS) { overflow.push(r.id); continue; }
-      slots.unshift({ radioIds: [r.id], hz: INTERCOM_HZ, modulation, name: r.label || 'intercom' });
+      slots.unshift({ key: INTERCOM_KEY, radioIds: [r.id], hz: INTERCOM_HZ, modulation, name: r.label || 'intercom' });
       continue;
     }
     const hz = mhzToHz(r.mhz);
     if (!(hz > 0) || modulation === undefined) { invalid.push(r.id); continue; }
     const shared = slots.find(s => sameChannel(s, hz, modulation));
     if (shared) { shared.radioIds.push(r.id); continue; }
-    if (slots.length >= MAX_RADIOS) { overflow.push(r.id); continue; }
-    slots.push({ radioIds: [r.id], hz, modulation, name: r.label || r.id });
+    slots.push({ key: `${hz}/${modulation}`, radioIds: [r.id], hz, modulation, name: r.label || r.id });
   }
-  const error = overflow.length ? `SRS has ${MAX_RADIOS} radio slots; not tuned: ${overflow.join(', ')}` : null;
-  return { slots, overflow, invalid, error };
+  return { slots, invalid };
+}
+
+/** The slots of one connection, for the keys it is tuned to and in their order, the intercom first. */
+function slotsOf(slots, keys) {
+  const byKey = new Map(slots.map(s => [s.key, s]));
+  const own = keys.map(k => byKey.get(k)).filter(Boolean);
+  const intercom = own.filter(s => s.modulation === Modulation.INTERCOM);
+  return [...intercom, ...own.filter(s => s.modulation !== Modulation.INTERCOM)];
 }
 
 /**
@@ -94,10 +99,10 @@ function txChannels(slots, radioIds) {
   return { frequencies, modulations, encryptions, radioIds: used };
 }
 
-/** The slot SRS should show as selected (`radioIndex`): the first transmitting radio's, else 0. */
+/** Of one connection's slots, the one SRS should show as selected (`radioIndex`): the first transmitting radio's, else 0. */
 function selectedSlot(slots, radioIds) {
   const i = slots.findIndex(s => s.radioIds.some(id => radioIds.includes(id)));
   return i < 0 ? 0 : i;
 }
 
-module.exports = { MATCH_TOLERANCE_HZ, MODULATIONS, INTERCOM_HZ, mhzToHz, buildSlots, matchRadioIds, txChannels, selectedSlot };
+module.exports = { MATCH_TOLERANCE_HZ, MODULATIONS, INTERCOM_HZ, mhzToHz, buildSlots, slotsOf, matchRadioIds, txChannels, selectedSlot };

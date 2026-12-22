@@ -4,8 +4,8 @@
 // Who may connect (S-RADIO-1 RQ10): only a socket from loopback whose Origin is this server's own page
 // (http://localhost:<port> or http://127.0.0.1:<port>). The local server listens on every interface, so without this a
 // LAN neighbour could key the controller's frequencies.
-// One renderer, one SRS client: a new connection replaces the old one. The SRS GUID is made once per app run, so a
-// reload is the same client to the SRS server (RQ4).
+// One renderer, one SRS session: a new connection replaces the old one. The first SRS connection's GUID is made once per
+// app run, so a reload is the same client to the SRS server (RQ4; own-guids.js).
 //
 // Messages, renderer to server (text JSON):
 //   {type:'hello', name}                       starts the SRS session; `name` is shown in the SRS client list
@@ -16,7 +16,7 @@
 // Server to renderer: text {type:'state', ...} and binary srs-frame.js frames of received audio.
 
 const { WebSocketServer } = require('ws');
-const { makeSrsGuid } = require('./srs-guid');
+const { createOwnGuids } = require('./own-guids');
 const { encodeFrame, decodeFrame } = require('./srs-frame');
 const { createSrsSession } = require('./srs-session');
 
@@ -42,7 +42,7 @@ function isAllowed(req, port) {
 function attachSrsRoute(server, o) {
   const log = o.log || ((m) => console.log(`[srs] ${m}`));
   const makeSession = o.createSession || createSrsSession;
-  const guid = makeSrsGuid();
+  const guids = createOwnGuids();
   const wss = new WebSocketServer({ noServer: true });
   let current = null;
 
@@ -79,7 +79,7 @@ function attachSrsRoute(server, o) {
       try { msg = JSON.parse(data.toString('utf8')); } catch { return; }
       if (msg.type === 'hello' && !session) {
         session = makeSession({
-          host: o.srsHost, port: o.srsPort, guid, debug: process.env.CRC_SRS_DEBUG === '1',
+          host: o.srsHost, port: o.srsPort, guids, debug: process.env.CRC_SRS_DEBUG === '1',
           name: typeof msg.name === 'string' && msg.name.trim() ? msg.name.trim().slice(0, 64) : DEFAULT_NAME,
           onState: (s) => sendState(s),
           onRx: ({ header, opus }) => { if (ws.readyState === ws.OPEN) ws.send(encodeFrame(header, opus)); },
@@ -101,7 +101,7 @@ function attachSrsRoute(server, o) {
     });
   }
 
-  return { guid, close: () => { if (current) current.close(); wss.close(); } };
+  return { guids, close: () => { if (current) current.close(); wss.close(); } };
 }
 
 module.exports = { attachSrsRoute, isAllowed, PATH };
