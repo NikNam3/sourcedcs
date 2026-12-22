@@ -40,6 +40,10 @@ website shows it to pilots, and lets admins set the next restart by hand.
 | `weather.cloud-presets` (SOT) | **Extended** with the visibility in rain and the allowed cloud base (§5). |
 | `field-weather.js`, `fog-at.js` (crc-sync) | **Reused** for the TAF: a forecast for a field is the same observation, worked out for a later time. No second set of per-field rules. |
 | `sun.js` (crc-sync) | **Copied** to the weather service, with a parity test: the two are separate images with no common library. |
+| `into-wind.js` (crc-sync) | **Reused** for the runway of each forecast hour: the same rule that picks the runway in use. |
+| `windComponents` (perf, TypeScript in the browser) | **Same formula, second home** in crc-sync, with perf's test values: headwind from the steady wind, crosswind from the gust. perf is a static app nothing can import from. |
+| Flight category (crc-desktop's panel tones, atobrief's decoder) | **Stays separate**: both colour their own text in the browser. The page's category is worked out once, in crc-sync. |
+| Wind barbs, side view of the clouds | **New**: nothing in the repo draws them. |
 | `weather-text.js` (crc-desktop) | **Stays separate**: the panel's short line, not a METAR. The METAR text is new and has one home, crc-sync. |
 | atobrief's METAR/TAF decoder | **Not used**: it reads typed text. The page gets numbers and the finished text. |
 | `tools/miztoyaml` | **Not used**: it only reads missions, in Python, and is ignored (ADR 0170). |
@@ -122,7 +126,7 @@ SOT, works out the plan, and sends it back. After a restart it carries on from w
 | `weather.forecast` | what a forecaster would believe now (§6) | weather |
 | `weather.package` | what DCS needs to start at any time (§7), and the id of the request in it | weather |
 | `weather.start` | the last start DCS reported: when, which package, which request | sourcedcs-web, for the DCS machine |
-| `weather.fields` | per ICAO: observation, METAR, TAF, ATIS | crc-sync |
+| `weather.fields` | per ICAO: observation, METAR, TAF, ATIS, the 24 forecast hours; and the area forecast (§8) | crc-sync |
 
 A request is open until a `weather.start` names it; then it is used up and its weather is that day's plan. Nothing has to
 be deleted, so no two writers can get in each other's way.
@@ -137,8 +141,8 @@ be deleted, so no two writers can get in each other's way.
 - An admin's change, or a mission that is not the planned one, gives an amended TAF (`TAF AMD`) at once.
 - The daily restart is one FM group, since everything but fog changes there in one step.
 - When an admin has set another start time or date, the in-game clock jumps at the restart. The TAF then ends there, and
-  the page shows the next mission's weather as a separate line.
-- Times are in-game Zulu, the clock pilots fly by. The page shows real time beside them.
+  the page's hours after it stay empty until the new mission runs.
+- Times are in-game Zulu, the clock pilots fly by. The page adds a row with the same hours on the pilot's own clock.
 
 ## 7. Getting it into DCS
 
@@ -172,32 +176,53 @@ be deleted, so no two writers can get in each other's way.
 
 ## 8. The website
 
-**`/weather.html`, public, no login (my call).** One card per airport:
+The human approved the look of both pages on 2026-12-22. The pictures in `2026-12-22-dynamic-weather-mockups/` are the
+reference for layout, wording and colours, in the site's PROF and MFD themes; their weather and frequencies are made up.
 
-```
- INCIRLIK  LTAG                                     VFR   in-game 0712Z  1012L
- METAR LTAG 230700Z 04008KT 5SM BR SCT045 11/ A3002                real 1705Z
- Wind 040/8    Visibility 5 SM, mist    Ceiling none    11 °C    30.02
- NEXT 24 HOURS   ####LIFR####==IFR==--------------VFR--------------|restart|--MVFR--
- TAF LTAG 230600Z 2306/2406 04008KT 1/2SM FG OVC045
-     BECMG 2307/2309 6SM BR SCT045  FM232025 22014G24KT 4SM RA BKN020
- ATIS  information KILO, on the air 251.000 / 128.050
-     (the full text of the current broadcast)
-```
+**Rules for both pages (human)**
+- They read like a real aviation weather product: **fields, codes and values, never sentences**. What a page says, the
+  system can fill in by itself (`APCH VISUAL RWY 05`, not "expect a visual approach").
+- The weather page says nothing of DCS, a server or a restart. New weather after a restart is a front in the TAF.
+- Every table has a header row that stands out, and ruled columns.
+- Colour marks what limits a pilot, and only that: blue MVFR (ceiling 1,000 to 3,000 ft or 3 to 5 SM), red IFR (below
+  1,000 ft or 3 SM), purple, in MFD pink, LIFR (below 500 ft or 1 SM). VFR has none. The legend is on the page.
 
-- **The current ATIS is there to read in full (human)**: letter, frequencies and the text as broadcast, without a click. It
-  changes on the page when the broadcast changes. Off the air, the page says so.
-- With no answer, or an old one, the page says so and gives the time of the last. It never shows a default.
-- The API gives out `weather.fields` and nothing of the plan.
+**`/weather.html`, public, no login (my call).** One airport at a time, with a picker once there is more than one. The
+question it answers: can I take off, and can I get back in?
+1. **Now.** A compass with the airport's runways to true heading and a wind barb on the rim, with an arrowhead that
+   points the way the wind blows; wind, runway in use, head and crosswind. Category, time of the observation, next
+   change. Visibility, ceiling, altimeter, temperature. The METAR.
+   **The current ATIS in full (human)**: letter, frequencies and the text as broadcast, without a click.
+2. **Departure and arrival.** The pilot picks ETD and ETA, any two hours of the next 24; the page gives the ETE. One row
+   each: time, category, wind, runway, headwind, crosswind, visibility, weather, sky, altimeter, day or night. Below:
+   - `ALTN REQUIRED` when, from an hour before the ETA to an hour after, the ceiling is below 2,000 ft or the visibility
+     below 3 SM, PROB30 and TEMPO groups included;
+   - `APCH VISUAL` when the arrival is VFR, else the airport's instrument approaches. The facility file gains a list of
+     them, as today it holds only PAR data **(my call)**;
+   - `ARR PROB30`, or NIL.
+3. **The next 24 hours.** A side view from the ground to 30,000 ft: cloud layers with their tops, fog, rain, night, wind
+   barbs at two heights, the flight marked on it. Under it, in the same columns, a table by the hour: UTC, the pilot's
+   own time, ceiling, visibility, weather, wind, runway, crosswind. A click on an hour sets the ETD.
+4. **Area forecast** (one for the map): wind at FL260 and 6,500 ft, the heights DCS has, cloud tops and bases, at four
+   valid times. **TAF** in full.
+
+- crc-sync works out every number, the page only arranges them. The browser does what depends on the pilot's choice: the
+  two rows, the ETE and the three lines under them, in one module with its own tests.
+- All of it is the forecast of §6, never the plan. The API gives out `weather.fields` and nothing else.
+- With no answer, or an old one, the page says so and gives the time of the last. Off the air, the ATIS says so. It
+  never shows a default.
+- On a phone the boxes stack, and the wide tables scroll sideways in their box.
 
 **`/weather-admin.html`, for the site's `admin` role.**
-- Shows the next restart: real time, in-game time and date, the weather, a preview of the TAF, and the two days after.
-- **Re-roll** makes other weather. **Set** changes any value: a ready-made start (clear, scattered, low overcast, rain,
-  morning fog), then wind, gusts, cloud preset and base, visibility and fog times, temperature, pressure, start time and
-  date. **Back to automatic** undoes it.
-- A change counts for one restart, then all is automatic again. The panel says who made it and when.
-- Values DCS cannot show are refused with the reason, by the SOT.
-- Until the weather service has worked a change into the package, the panel says "not planned yet".
+- On top: the next restart in real time, the time left, and whether the active mission is as planned.
+- **Next restart**: source (`AUTO`, `RE-ROLL` or `ADMIN` with the time; who, on the same line), the weather as a table,
+  start time and date, the TAF. **Re-roll** makes other weather, **Clear override** goes back to automatic.
+- **Outlook**: the two days after.
+- **Override**: a ready-made start (clear, scattered, low overcast, rain, morning fog), then any value: wind, gusts, cloud
+  preset and base, visibility and fog times, temperature, altimeter, start time and date.
+- An override counts for one restart, then all is automatic again.
+- Values DCS cannot show are refused with the allowed range, by the SOT; the form checks the same range first.
+- Until the weather service has worked a change into the package, the panel says `PENDING`.
 
 ## 9. The ATIS, checked
 
@@ -218,7 +243,7 @@ The METAR on the page is this same observation. ADR 0189 is amended, and crc-syn
 | --- | --- |
 | The website or the SOT, at a restart | DCS starts with the saved package, however old (§7) |
 | The new mission file is damaged | It is not used; yesterday's file runs |
-| The weather service, for however long | Restarts go on. The planned days run out, then the last one repeats; an admin's change waits and the panel says so |
+| The weather service, for however long | Restarts go on. The planned days run out, then the last one repeats; an admin's change waits and the panel says `PENDING` |
 | The SOT, during the day | ATIS and page keep the last answer, marked old |
 | crc-sync | The page shows the last reports with their time |
 | DCS runs another mission | ATIS and METAR follow DCS as today; the TAF is amended; the admin panel says so |
@@ -230,11 +255,10 @@ Each step ships alone and is useful alone.
 2. **The weather service** with plan and forecast, the SOT items, its image, deploy and key, and the ten-year test.
 3. **The tool** on the DCS machine and its route. From here the weather changes daily.
 4. **METAR and TAF** in crc-sync.
-5. **The weather page**, then **the admin panel**. Their look is agreed with the human on mockups first.
+5. **The weather page**, then **the admin panel**, as in the approved mockups.
 
-**To check by hand on the server, at step 3 at the latest:** fog keys 24 hours after the start; that DCS
-takes a mission with our table; whether fog thickness
-counts from sea level (LTAG is at 240 ft); visibility in a rain preset; gusts from `groundTurbulence`; a low cloud base
+**To check by hand on the server, at step 3 at the latest:** fog keys 24 hours after the start; that DCS takes a mission
+with our table; whether fog thickness counts from sea level (LTAG is at 240 ft); visibility in a rain preset; gusts from `groundTurbulence`; a low cloud base
 in each preset used for IFR.
 
 ## 12. Left to the builder
