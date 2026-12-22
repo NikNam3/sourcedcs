@@ -87,7 +87,7 @@ const engine = () => parts || build();
 function onServerState(m) {
   setEngineState({
     connected: !!m.connected, udpReady: !!m.udpReady, error: m.error || null,
-    overflowRadioIds: m.overflowRadioIds || [], invalidRadioIds: m.invalidRadioIds || [],
+    invalidRadioIds: m.invalidRadioIds || [],
     srsClients: m.srsClients || [], intercomUnitId: m.unitId || null,
   });
   if (m.connected) openMic(); else closeMic();

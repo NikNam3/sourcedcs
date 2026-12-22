@@ -4,10 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildRadioSet, positionRadios, rowsWithoutRadio, positionsWithoutRow, guardRadios, manualRadios, positionRowsOf, GUARDS,
-  assignSlots, slotKeyOf,
 } from '../app/public/js/radio/radio-set.js';
 import {
-  AUTO_GROUP_ID, NO_SLOT_CONFLICT, SRS_SLOTS, mayTransmit, assignLinkGroups, createGroup, renameGroup, deleteGroup, moveRadio, forgetRadio,
+  AUTO_GROUP_ID, mayTransmit, assignLinkGroups, createGroup, renameGroup, deleteGroup, moveRadio, forgetRadio,
   nextGroupName, groupNameProblem, transmitRadioIds, resolvePttTarget, intendedGroupOf,
 } from '../app/public/js/radio/link-groups.js';
 
@@ -297,34 +296,17 @@ test('a staffed Position with no frequency row is listed for the panel\'s grey l
   assert.deepEqual(positionsWithoutRow(staff('P3'), ROWS), []); // a row, but outside both bands: the other note
 });
 
-// ── SRS slots (RQ13) ─────────────────────────────────────────────────────────
+// ── Many radios (docs/adr/0195) ─────────────────────────────────────────────
 
-test('one SRS slot per distinct frequency and modulation: duplicates share a slot', () => {
-  assert.equal(slotKeyOf({ mhz: 0.1 + 118.2, modulation: 'AM' }), slotKeyOf({ mhz: 118.3, modulation: 'AM' }));
-  assert.notEqual(slotKeyOf({ mhz: 118.3, modulation: 'AM' }), slotKeyOf({ mhz: 118.3, modulation: 'FM' }));
-  const manual = Array.from({ length: 12 }, (_, i) => ({ id: `d${i}`, mhz: 243.0 })); // all on guard
-  const set = buildRadioSet({ manual });
-  assert.ok(set.radios.every(r => r.conflict === null));
-});
-
-test('past 11 slots the overflow radios get the grey conflict: guards first, then Positions, then manual', () => {
-  const rows = Array.from({ length: 5 }, (_, i) => [row(`Q${i}`, 'U', 250 + i), row(`Q${i}`, 'V', 120 + i)]).flat();
-  const staffed = staff('Q0', 'Q1', 'Q2', 'Q3', 'Q4'); // 10 Position radios + 2 guards = 12 slots
-  const manual = [{ id: 'm1', mhz: 300.0 }];
-  const set = buildRadioSet({ staffed, rows, manual });
-  assert.equal(SRS_SLOTS, 11);
-  assert.equal(radio(set, 'GUARD:UHF').conflict, null);
-  assert.equal(radio(set, 'GUARD:VHF').conflict, null);
-  assert.equal(radio(set, 'POSITION:Q3:VHF').conflict, null);
-  assert.equal(radio(set, 'POSITION:Q4:UHF').conflict, null); // the 11th
-  assert.equal(radio(set, 'POSITION:Q4:VHF').conflict, NO_SLOT_CONFLICT);
-  assert.equal(radio(set, 'POSITION:Q4:VHF').groupId, null);
-  assert.equal(radio(set, 'MANUAL:m1').conflict, NO_SLOT_CONFLICT);
-  assert.equal(mayTransmit(radio(set, 'MANUAL:m1')), false);
-  assert.ok(!group(set, AUTO_GROUP_ID).radioIds.includes('POSITION:Q4:VHF'));
-  // a radio sharing a frequency already in a slot is never refused
-  const shared = assignSlots([...set.radios.map(r => ({ ...r, conflict: null })), { id: 'MANUAL:x', kind: 'MANUAL', mhz: 250, modulation: 'AM' }]);
-  assert.equal(shared.find(r => r.id === 'MANUAL:x').conflict, null);
+test('six Positions with UHF and VHF: 14 radios, none in conflict, all twelve Position radios linked and keyed together', () => {
+  const rows = Array.from({ length: 6 }, (_, i) => [row(`Q${i}`, 'U', 250 + i), row(`Q${i}`, 'V', 122 + i)]).flat();
+  const set = buildRadioSet({ staffed: staff('Q0', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5'), rows });
+  assert.equal(set.radios.length, 14);
+  assert.ok(set.radios.every(r => r.conflict === null && mayTransmit(r)));
+  const positions = set.radios.filter(r => r.kind === 'POSITION').map(r => r.id);
+  assert.equal(positions.length, 12);
+  assert.deepEqual(group(set, AUTO_GROUP_ID).radioIds, positions);
+  assert.deepEqual(transmitRadioIds(set, 'POSITION:Q5:VHF'), positions);
 });
 
 test('a manual radio may be FM (RQ18); anything else is AM', () => {
