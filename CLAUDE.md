@@ -15,6 +15,7 @@ SOURCE DCS is an open-source monorepo for a virtual aviation squadron. It contai
 - **sot-client** — the CommonJS package apps talk to the SOT with (`get` with the last OK answer kept in memory and marked `old` while the SOT is unreachable, `send`, `subscribe` with `Last-Event-ID` catch-up). A failed `send` is `{ok: false, status, error}`, with `detail` when the SOT's 400 had one. A `file:` dependency; crc-sync (`src/sot.js`), sourcedcs-web (`sot.js`) and atobrief (`sot.js`) use it, and their images get it through a named build context `sotclient`.
 - **dcs-grpc-protos** — the DCS-gRPC `.proto` files, one copy for crc-sync and the SOT. Each reads `<service root>/../dcs-grpc-protos`, or `DCS_GRPC_PROTO_PATH`.
 - **tools/miztoyaml** — Python CLI that converts DCS `.miz` mission files to ATO brief YAML
+- **tools/dcs-host** — PowerShell scripts for the Windows machine DCS runs on: they repair `MissionScripting.lua` before every DCS start (a DCS update resets it) and give it an "Update DCS" icon. Installed by hand with `install.ps1`; see its README
 - **perf** — F-16 performance calculator, TOLD first (takeoff and landing data from the flight manual's charts, exact and conservative). Static TypeScript app, all calculation in the browser, public without login. Plan `docs/wip/TOLD.md`, ADRs 0148–0153; step 1 (TOLD, figure and Limitations pages) built, served at `https://perf.sourcedcs.page/f16/` as a static nginx image.
 
 Infrastructure (Nginx, MariaDB, Casdoor OAuth, MediaWiki) lives in `infra/` as a Docker Compose stack.
