@@ -1,4 +1,21 @@
-### Unreleased
+### Changed in 2.6.0
+- **New flight strips.** The Bays and Racks are gone. **STRIPS** lists your flights as OUTBOUND, INBOUND and TRANSIT; a strip moves by itself as the flight goes on, and a blue button shows when somebody asks you for something. Every flight starts fresh with this version
+- **The command line:** click a strip or its aircraft, type what you told the pilot, press Enter: `L090 060 S210`. Suggestions show what is valid now, Space on an empty line takes the next thing that waits for you, Ctrl+Z takes the last line back. Everything also works with the mouse: click a field
+- **Filed flight plans post themselves:** an IFR plan filed on the website becomes a strip at CD, or whoever covers it, 45 minutes before its proposed time. If the plan changes after that, the strip is marked and what you assigned stays
+- **Pickups:** a plan from a field without your tower posts at the approach or Center that owns the airspace over it. Clear and release in one entry: `C REL VOID 1245`
+- **Stereo routes:** FILE in the STRIPS header, at OPS
+- **Departure releases:** automatic, or required per runway end (`05 HFR`). When required, the flight asks approach by itself and the tower cannot clear it for takeoff before
+- **Ten Centers on the Syria map,** each with its real airspace and frequency: Ankara, Istanbul, Nicosia, Ercan, Beirut, Damascus, Tel Aviv, Amman, Baghdad and Athens
+- **The ATIS runs by itself,** staffed or not, from the mission's weather and the runway in use. **PANELS → AIRPORT** replaces APRT and shows the runways, the weather and the ATIS text, or why it is off the air
+- **Runway in use:** the wind picks it at the start of a mission, then it is the tower's: click the runway chip or type `05 USE ILS`
+- **The PAR is new** (PANELS → PAR): elevation and azimuth scopes, range, deviations and the heading to fly. Approach announces `PA 05` and hands the flight on; `BD` begins the descent. Get the landing clearance from the tower by landline, then type `LD 05`
+- **New alerts on the scope:** low altitude (LA), lined up with the wrong runway (RWY), and the distance to the aircraft ahead on final (ATPA), beside conflict alert and Mode C intruder. One click on the target acknowledges; SUPPRESS in the track panel takes one off your display
+- **Runway safety for the tower:** a runway box with occupied, closed and converging alerts
+- **Airspace:** PANELS → AIRSPACE lists what is hot, booked and who may enter. Areas go hot and cold by themselves at the booked times and in the booked block; `ENT` lets a flight in. Areas are drawn on the website, bookings are made there or here
+- **Not in this version:** the carrier, the tactical Positions and TOFI, the SFA list, METRICS, and the heading and altitude gestures on the scope (Ctrl + right-drag, Alt + wheel)
+- This release changes the wire protocol: update CRC, an older version shows "Update required"
+
+### Changed in 2.5.0
 - **Departure releases on request:** each runway is AUTO (released automatically, the default) or ON REQ, set by departure (AP, or the Center for a field that hands straight to it). On ON REQ the request goes by itself when LC takes the Strip; departure answers on a card in its departures Bay: RELEASED, REL AT or HOLD (expect N min), with an optional heading, altitude and void time
 - **The hold is on the takeoff clearance,** not the push or the taxi. LUAW and CTO stand side by side in the runway queue; CTO says why when it is held
 - **RELEASE on the Strip** shows only when it says something (RELL, RELL 1432, REL 1440, HOLD +10, EDCT, CFR), amber when void or taken back; it is no longer on AP's and CTR's Strips
@@ -6,18 +23,11 @@
 - **PUSHBACK is READY,** and the HELD state is gone from departures
 - **Pick the receiver:** where a handoff or a transfer can go to more than one Position, you pick the Facility, then the Position, in the same popover as before. The hand-on buttons name the Position they go to
 - **Any number of carriers and tactical Facilities:** the carrier panels and the carrier picker work for every carrier on the server
-- **Filed flight plans post themselves:** an IFR plan filed on the website becomes a Strip 45 minutes before its proposed time (real-world UTC) when it departs from a Facility's own tower field, at Clearance Delivery or whoever covers it. The card queue is gone
-- **Pickups:** a plan from a field without your tower posts too, held by the approach (or the Center) that owns the airspace over the field. Clear and release in one entry: `C REL VOID 1245`, `C REL @1240` or `C HFR 10M`. `AB` enters the pilot's airborne call there when the radar did not see it
-- **A plan follows the flight:** a VFR flight that goes IFR takes the callsign's filed plan with its clearance or `IFR`; `X IFR` before the clearance cancels the plan on the website too
-- **PLAN CHANGED / PLAN CANCELLED:** once a Strip is cleared, a changed or cancelled plan only marks it (amber) and nothing is overwritten. Before that, an amended plan updates the Strip and a cancelled one removes it. Pilots amend their plan on the website
-- **Beacon codes are random,** drawn from the assignable set. A code you type is refused when another flight holds it; on an IFR Strip, clear Block 5 for a NEW CODE
+- **Filed flight plans:** the filed-plan queue works for any field whose Facility has one, and each card acts as its own Bay's Position
 - **CD's face:** CRUS ALT sits on the bottom row with the other non-CRAFT items
 - **A tower without approach control** takes the Center's arrival handoff directly
 - **Drop on a tab:** a Strip dropped on a Bay tab or a Position tab goes to the Bay and Rack the rules pick for it, the same for every controller
-- **No silent picks:** dot commands, undo, frequency edits and airspace actions ask which Position when you hold more than one
-- **The PAR is back** (PANELS → PAR, for the PAR Position): approach announces `PA 05` and hands the flight on; the final controller sees it on the elevation and azimuth scopes with its range, deviations and the heading to fly. Other aircraft the PAR sees are grey squares. `BD` puts it on the glidepath (ALT reads `GP`)
-- **PAR values** (TDZE, TCH, DH, GPA) are set in the PAR panel's header and go back to the facility's values at every new mission
-- **The landing clearance on a PAR final:** get it from the tower by landline, then type `LD 05` (or `TG 05`, `LA 05`) on the strip; the tower keeps the flight on its list until it is off the runway. After landing hand it to ground or tower, after a missed approach to approach
+- **No silent picks:** dot commands, undo, frequency edits and airspace actions ask which Position when you hold more than one; PAR asks you to pick a final when there are several
 - This release changes the wire protocol: update CRC, an older version shows "Update required"
 
 ### Changed in 2.4.0
