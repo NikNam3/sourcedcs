@@ -181,9 +181,12 @@ be deleted, so no two writers can get in each other's way.
  NEXT 24 HOURS   ####LIFR####==IFR==--------------VFR--------------|restart|--MVFR--
  TAF LTAG 230600Z 2306/2406 04008KT 1/2SM FG OVC045
      BECMG 2307/2309 6SM BR SCT045  FM232025 22014G24KT 4SM RA BKN020
- ATIS  information KILO, on the air 251.000 / 128.050          [show the text]
+ ATIS  information KILO, on the air 251.000 / 128.050
+     (the full text of the current broadcast)
 ```
 
+- **The current ATIS is there to read in full (human)**: letter, frequencies and the text as broadcast, without a click. It
+  changes on the page when the broadcast changes. Off the air, the page says so.
 - With no answer, or an old one, the page says so and gives the time of the last. It never shows a default.
 - The API gives out `weather.fields` and nothing of the plan.
 
