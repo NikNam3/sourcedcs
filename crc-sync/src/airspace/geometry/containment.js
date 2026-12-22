@@ -24,10 +24,26 @@ function distToSegment(p, a, b) {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
+/** An outline ready to ask, by its points: they are the SOT's record, replaced as a whole when it changes. */
+const PREPARED = new WeakMap();
+
+/** The projection about the outline, its ring in it, and the box round the ring, its edge included. */
+function prepared(points) {
+  let shape = PREPARED.get(points);
+  if (!shape) {
+    const to = projector([mean(points, 0), mean(points, 1)]);
+    const ring = points.map(to);
+    const [xs, ys] = [ring.map(q => q.x), ring.map(q => q.y)];
+    shape = { to, ring, minX: Math.min(...xs) - EDGE_NM, maxX: Math.max(...xs) + EDGE_NM, minY: Math.min(...ys) - EDGE_NM, maxY: Math.max(...ys) + EDGE_NM };
+    PREPARED.set(points, shape);
+  }
+  return shape;
+}
+
 function inPolygon(point, points) {
-  const to = projector([mean(points, 0), mean(points, 1)]);
+  const { to, ring, minX, maxX, minY, maxY } = prepared(points);
   const p = to(point);
-  const ring = points.map(to);
+  if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) return false;
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const a = ring[i];
