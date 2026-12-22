@@ -102,7 +102,7 @@ test('a callsign drawn that a player already has: another is drawn, the player\'
   assert.ok(k.run(HOUR, () => first !== null));
 
   let other = null;
-  const again = trafficKit({ seed: 7, made: (id) => { other ??= id; } });
+  const again = trafficKit({ seed: 7, made: (id) => { other = id; } }); // the player's own is told first
   const player = again.flight.commands.create({ hat: 'CTR_NORTH', sessionHats: ['CTR_NORTH'], callsign: first, rules: 'IFR', airborne: true });
   const before = structuredClone(again.record(player.flightId));
   assert.ok(again.run(HOUR, () => other !== null && other !== player.flightId));
