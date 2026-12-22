@@ -285,8 +285,8 @@ test("the shipped presets carry DCS's allowed base, and the rain ones a visibili
 
 **Files:**
 - Modify: `sot/src/sim/weather/sky.ts`, `sot/src/sim/weather/weather-tracker.ts`
-- Modify: `sot/tools/record-import.ts`, `sot/tools/import-cloud-presets.ts`, and every other caller of `recordsToSend`
-  (`git grep -n recordsToSend sot`)
+- Modify: `sot/tools/record-import.ts` and its two callers, `sot/tools/import-cloud-presets.ts` and
+  `sot/tools/import-reference.ts` (the airspace and frequency imports have their own function of the same name: leave them)
 - Modify: `infra/RUNBOOK.md` ("Cloud presets"), `docs/adr/0188-the-missions-weather-lives-in-the-sot.md`
 - Test: `sot/tests/sim-weather.test.ts`, `sot/tests/import-cloud-presets.test.ts`
 
