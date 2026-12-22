@@ -93,6 +93,7 @@ cd ../sot-client && npm test
 ### piper (Python 3.13, port 5000)
 ```bash
 python3 piper/tests/test_server.py   # needs only Python
+python3 piper/tests/test_sound.py    # needs numpy
 docker build -t piper piper          # fetches the voice models (155 MB)
 ```
 

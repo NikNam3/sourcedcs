@@ -46,9 +46,14 @@ pilot could say.
 8. **The speech is made in a container of its own** (`piper/`), GPL-3.0 and Python, asked over HTTP one call at a time while the pilot
    "thinks". Only crc-sync reaches it, on a network of their own without a way out. Down, slow or wrong is silence, logged once
    until it answers. Without `CRCSYNC_PIPER_URL` there are no voices.
-9. **Settings are `config/voices.json`**, not part of `traffic.json`: the model and speed of civil and military voices (the military
-   talk faster), the delays, what callsign letters and Facilities are called. The speaker comes from the flight's id, so a
-   flight sounds the same after a restart.
+9. **Settings are `config/voices.json`**, not part of `traffic.json`: the model, speakers, speed and sound of civil and military
+   voices, the delays, what callsign letters and Facilities are called. The speaker comes from the flight's id, so a flight
+   sounds the same after a restart: one of the list, or of all the model has where there is none.
+10. **The sound was chosen by ear** (human, 2026-12-23). For everybody, constants in `piper/`: Piper's random sound lengths are off
+    (they made pilots hesitate inside an instruction), a pause inside a call is at most 0.07 s, and the melody varies more than
+    Piper's default (0.9 instead of 0.333). The military talk faster (1.35), with one of sixteen speakers, and `hard`:
+    high-pass, a lift around 3 kHz, compressor and limiter, like a cockpit radio. The request names the sound; the container
+    knows no military. It is done in numpy there, so the image needs no ffmpeg.
 
 ## Does it duplicate anything?
 
