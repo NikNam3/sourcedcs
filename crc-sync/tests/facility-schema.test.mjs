@@ -110,6 +110,7 @@ const ROWS = [
   ['a runway id that is not its ends', (j) => { LTAG(j).runways[0].id = '06/24'; }, /^fields.LTAG.runways\[0\]: id 06\/24 does not name its ends 05\/23/],
   ['a bad runway end', (j) => { const r = LTAG(j).runways[0]; r.id = '05/99'; r.ends['99'] = r.ends['23']; delete r.ends['23']; }, /^fields.LTAG.runways\[0\].ends: "99" is not a runway end/],
   ['an end on two runways', (j) => { LTAG(j).runways.push(structuredClone(LTAG(j).runways[0])); }, /^fields.LTAG.runways\[1\]: end 05 is on two runways/],
+  ['approaches that are none', (j) => { END05(j).approaches = ['ILS', 'PA']; }, /^fields.LTAG.runways\[0\].ends.05.approaches: must be a list of ILS, /],
   ['an end key unknown', (j) => { END05(j).elevationFt = 200; }, /^fields.LTAG.runways\[0\].ends.05: unknown key elevationFt/],
   ['a threshold off the globe', (j) => { END05(j).threshold.lat = 91; }, /^fields.LTAG.runways\[0\].ends.05.threshold: must be \{ lat, lon \} in degrees/],
   ['a heading out of range', (j) => { END05(j).headingTrue = 360; }, /^fields.LTAG.runways\[0\].ends.05.headingTrue: must be degrees true/],

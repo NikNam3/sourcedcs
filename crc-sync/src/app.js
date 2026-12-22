@@ -51,6 +51,7 @@ const { createServerResources } = require('./server-resources');
 const { createFeedHandlers } = require('./app/feed-handlers');
 const { wireMissionReset } = require('./app/archive');
 const { buildAtis } = require('./app/atis-wiring');
+const { buildReports } = require('./app/reports-wiring');
 const { createParWiring } = require('./app/par-wiring');
 const { indicatedAltFt } = require('./altimetry');
 const { createRadioRelayWire } = require('./radio/relay-wire');
@@ -113,7 +114,7 @@ function createApp(deps = {}) {
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, reports.follower] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -177,6 +178,8 @@ function createApp(deps = {}) {
   // ── The mission's weather and the automatic ATIS (docs/adr/0188, 0189): app/atis-wiring.js ──────────────────────
   const atis = buildAtis({ env, grpcClient, missionSession, flight, directory, serviceFrequencies: efsp.serviceFrequencies, theaterContext,
     hubLink, missionClock, wallClock, ownCoalition, log: require('./log').logger('atis') });
+  // The airports' METAR, TAF, ATIS and hourly forecast for the website, through the SOT (docs/adr/0192).
+  const reports = buildReports({ directory, atis, store: flight.store, missionClock, wallClock, log: require('./log').logger('reports') });
 
   // What a controller is sent of the airspaces, and the changes a controller makes to them.
   const hatsOf = (session) => (session.controllerId ? [...flight.staffing.hatsOf(session.controllerId)] : []);
@@ -235,7 +238,7 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    flightTickers: flight.tickers, atisTicker: atis.ticker, clockPolled: () => sim.polling(), par,
+    flightTickers: flight.tickers, atisTicker: atis.ticker, reportsTicker: reports.ticker, clockPolled: () => sim.polling(), par,
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,

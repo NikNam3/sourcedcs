@@ -14,6 +14,7 @@
 //  (null: not a field) · runwayOwner(field) / movementAreaOwner(field) (null when untowered, Q17) · releaseOwner(end) (the
 //  `to` of the one release route from the field's runway owner, Q19) · luawRules(end) · endGeometry(end) ·
 //  glidepathOf(end) (the published glidepath { angleDeg, tchFt }, or null: the APM, S4 Task 16) ·
+//  approachesOf(end) (the instrument approaches to it, best first, the PAR last; the weather page) ·
 //  parOf(end) (the end's PAR { tdzeFt, tchFt, dhFt, angleDeg }, or null: ADR 0190) · parEndsOf(field) (its ends with a
 //  PAR, in endsOfField order) ·
 //  fieldLayout(field) (its runways with width and ends, and its taxiways: the runway safety logic, S4 Task 12) ·
@@ -119,6 +120,10 @@ function createDirectory(files) {
     inboundOf: (pos) => (isPosition(pos) ? copy(configOf(pos).inbound[pos]) ?? null : null),
     fieldIds: () => [...fieldAt.keys()],
     glidepathOf: (end) => copy(endAt.get(end)?.end.glidepath) ?? null,
+    approachesOf: (end) => {
+      const e = endAt.get(end)?.end;
+      return e ? [...(e.approaches ?? []), ...(own(e, 'par') ? ['PA'] : [])] : [];
+    },
     parOf: (end) => copy(endAt.get(end)?.end.par) ?? null,
     parEndsOf: (field) => (fieldAt.has(field)
       ? fieldEntry(field).field.runways.flatMap(r => Object.keys(r.ends).sort().filter(e => own(r.ends[e], 'par')).map(e => `${field}/${e}`)) : []),

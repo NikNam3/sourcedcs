@@ -18,6 +18,7 @@ const { createAtisFrequencies } = require('../atis/frequencies');
 const { createTransmitter } = require('../atis/transmitter');
 const { createOfficialObservations } = require('../atis/official-observations');
 const { createAtisLoop } = require('../atis/loop');
+const { unobservedReason } = require('../atis/on-air');
 const { createRunwayFromWind } = require('../flight-runtime/runway-from-wind');
 
 const OLD_APT_CONFIG = 'apt-config.json';
@@ -69,6 +70,11 @@ function buildAtis(d) {
   return {
     weather,
     frequencies,
+    airportOf: (field) => observations.airportOf(field),
+    /** The field's official observation, the one the ATIS says, or null while none can be reported (reports-wiring.js). */
+    officialOf: (field) => (unobservedReason({ observation: observations.of(field), weatherReason: weather.reason(),
+      hasMissionTime: d.missionClock.source !== 'WALL' }) === null ? official.of(field) : null),
+    offReasons: () => loop.view(),
     /** The field's observation (sim/field-weather.js), or null: the PAR's wind (app/par-wiring.js). */
     observationOf: (field) => observations.of(field),
     airportState: () => ({ observations: observations.all(), weather: weather.reason(), atisOff: loop.view() }),
