@@ -38,7 +38,7 @@ function getEffectiveConn() {
 
 // Applies any stored overrides to the in-page globals (so the rest of this
 // file just reads CRCSYNC_URL/CASDOOR_* as usual) and pushes them to the
-// local server so its crc-sync proxies (ws-ticket, atis-transmit, ...) stay
+// local server so its crc-sync proxies (ws-ticket, srs-clients, ...) stay
 // consistent with what the renderer is actually using. Runs once at load.
 export async function applyConnOverrides() {
   const eff = getEffectiveConn();

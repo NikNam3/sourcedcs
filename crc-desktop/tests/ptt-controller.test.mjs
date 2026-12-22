@@ -53,10 +53,22 @@ test('keyup releases even when focus is now in an input (was ignored)', () => {
   assert.equal(r.posts.at(-1), '/ptt/stop');
 });
 
-test('keydown inside an input does not transmit', () => {
-  const r = rig({ typing: true });
-  r.key('keydown');
-  assert.deepEqual(r.posts, []);
+test('keydown inside an input does not transmit when the key types there', () => {
+  for (const code of ['Space', 'KeyT', 'Digit5', 'Numpad0', 'Enter', 'ArrowUp', 'Slash']) {
+    const r = rig({ typing: true, pttKey: code });
+    r.key('keydown', code);
+    assert.deepEqual(r.posts, [], code);
+  }
+});
+
+test('a PTT key that types nothing transmits from a text field too (the strip command line has the focus)', () => {
+  for (const code of ['F1', 'ScrollLock', 'Pause', 'ControlRight', 'AltRight', 'Insert']) {
+    const r = rig({ typing: true, pttKey: code });
+    r.key('keydown', code);
+    assert.deepEqual(r.posts, ['/ptt/start'], code);
+    r.key('keyup', code);
+    assert.deepEqual(r.posts, ['/ptt/start', '/ptt/stop'], code);
+  }
 });
 
 test('window blur and a hidden page release (alt-tab: the keyup never arrives)', () => {

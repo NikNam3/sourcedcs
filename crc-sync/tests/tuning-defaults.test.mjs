@@ -19,10 +19,8 @@ function load(script, configDir) {
 const CASES = [
   ['alerting', "require('./src/alerting-config').loadAlertingConfig()", 'alerting.json'],
   ['session', "require('./src/session-config').loadSessionConfig()", 'sign-on-grace.json'],
-  ['surveillance hints', "require('./src/efsp/surveillance-hints-config').getHintsConfig()", 'efsp-surveillance-hints.json'],
-  ['carrier hulls', "require('./src/efsp/carrier/hull-config').loadHulls()", 'efsp-carriers.json'],
-  ['carrier recovery', "require('./src/efsp/carrier/recovery-tuning').loadRecoveryTuning()", 'efsp-carrier-recovery.json'],
-  ['PAR', "require('./src/surveillance/par-tuning').loadParTuning()", 'par.json'],
+  ['surveillance hints', "require('./src/surveillance/hints-config').getHintsConfig()", 'efsp-surveillance-hints.json'],
+  ['PAR', "require('./src/par/tuning').loadParTuning()", 'par.json'],
   ['sensor specs', "require('./src/radars').loadSensorSpecs()", 'sensor-specs.json'],
   ['server resources', "require('./src/server-resources').loadServerResourcesConfig()", 'server-resources.json'],
 ];
@@ -40,9 +38,23 @@ test('the shipped files load: the defaults are the JSON values', () => {
   const r = load(`
     const a = require('./src/alerting-config').loadAlertingConfig();
     const s = require('./src/radars').loadSensorSpecs();
-    const h = require('./src/efsp/carrier/hull-config').loadHulls()[0];
-    console.log(JSON.stringify([a.conflictAlert.lateralNm, s.shipRadarDefault, s.defaultCaps.awacs, h.hullId]));
+    console.log(JSON.stringify([a.conflictAlert.lateralNm, s.shipRadarDefault, s.defaultCaps.awacs]));
   `, path.join(ROOT, 'config'));
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [3, { rangeNm: 40, sweepMs: 5000 }, { height: true, ssr: true, mode4: true }, 'CVN-72']);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [3, { rangeNm: 40, sweepMs: 5000 }, { height: true, ssr: true, mode4: true }]);
+});
+
+test('PAR: a state/par.json that still carries defaultGlideslopeDeg stops start-up (the angle is each end\'s own, ADR 0190)', () => {
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'tuning-state-'));
+  fs.writeFileSync(path.join(state, 'par.json'), JSON.stringify({ defaultGlideslopeDeg: 3.06 }));
+  const r = spawnSync(process.execPath, ['-e', "require('./src/par/tuning').loadParTuning()"], {
+    cwd: ROOT, encoding: 'utf8', env: { ...process.env, CRCSYNC_CONFIG_DIR: path.join(ROOT, 'config'), CRCSYNC_STATE_DIR: state },
+  });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /unknown key "defaultGlideslopeDeg"/);
+  const ok = spawnSync(process.execPath, ['-e', "console.log(JSON.stringify(require('./src/par/tuning').loadParTuning()))"], {
+    cwd: ROOT, encoding: 'utf8', env: { ...process.env, CRCSYNC_CONFIG_DIR: path.join(ROOT, 'config'), CRCSYNC_STATE_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'tuning-state-')) },
+  });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.deepEqual(Object.keys(JSON.parse(ok.stdout)), ['sampleMs', 'trailPlots', 'coverage']);
 });

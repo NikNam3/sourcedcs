@@ -2,7 +2,8 @@
 //   GetTheatre                the theater (settable);
 //   GetScenarioCurrentTime    the datetime (settable); silence() holds every answer, as DCS does in a pause;
 //   StreamEvents              missionStart() pushes a mission_start to every open stream;
-//   CustomService.Eval        the fingerprint fields (settable), double-encoded as DCS-gRPC answers net.lua2json.
+//   CustomService.Eval        the load fields (the fingerprint's and the weather, settable), double-encoded as DCS-gRPC
+//                             answers net.lua2json.
 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +13,7 @@ import * as protoLoader from '@grpc/proto-loader';
 
 export const PROTO_ROOT = fileURLToPath(new URL('../../../dcs-grpc-protos', import.meta.url));
 
-type Fields = { sortie?: unknown; date?: unknown; start_time?: unknown };
+type Fields = { sortie?: unknown; date?: unknown; start_time?: unknown; weather?: unknown };
 type TimeCallback = grpc.sendUnaryData<{ datetime: string }>;
 
 export type FakeDcs = {

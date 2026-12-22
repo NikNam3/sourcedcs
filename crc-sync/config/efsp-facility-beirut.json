@@ -1,0 +1,20 @@
+{
+  "facility": "BEIRUT",
+  "displayOrder": 8,
+  "positions": ["BEY"],
+  "positionRoles": { "BEY": "CTR" },
+  "sections": { "BEY": ["inbound", "outbound", "transit"] },
+  "create": ["BEY"],
+  "file": [],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "BEY": { "released": true, "frequency": "contact" } },
+  "inbound": { "BEY": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "BEY": "CIVIL_ATC" },
+  "positionLetters": { "BEY": "B" },
+  "positionRadars": { "BEY": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["OLBB"],
+  "positionServices": { "BEY": ["OLBB/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

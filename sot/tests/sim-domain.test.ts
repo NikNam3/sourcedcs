@@ -11,6 +11,7 @@ import { buildSim, wireSim, type Sim } from '../src/sim/wire-sim.ts';
 import { createHub } from '../src/stream/hub.ts';
 import { BASE_ENV } from './helpers/env.ts';
 import { PROTO_ROOT, startFakeDcs, type FakeDcs } from './helpers/fake-dcs.ts';
+import { RAW } from './helpers/mission-weather.ts';
 import { readStream, waitFor } from './helpers/sse-harness.ts';
 
 const ENV = { ...BASE_ENV, SOT_KEY_READER: 'rk' };
@@ -66,6 +67,22 @@ test('GET /v1/sim/time answers OK RUNNING Syria', () =>
     assert.equal(body.state, 'OK');
     const value = body.value ?? {};
     assert.deepEqual([value['state'], value['theater']], ['RUNNING', 'Syria']);
+  }));
+
+test("GET /v1/sim/weather answers the load's weather for the current mission", () =>
+  withSim(async ({ base, dcs, sim }) => {
+    assert.ok(await waitFor(() => sim.tracker.current() !== null));
+    assert.equal((await getJson(`${base}/v1/sim/weather`)).state, 'NONE');
+    dcs.setFields({ sortie: 'Op One', date: { Year: 2016, Month: 6, Day: 21 }, start_time: 9000, weather: RAW });
+    dcs.missionStart();
+    let body = await getJson(`${base}/v1/sim/weather`);
+    for (let i = 0; i < 100 && body.state !== 'OK'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      body = await getJson(`${base}/v1/sim/weather`);
+    }
+    assert.equal(body.state, 'OK');
+    assert.equal(body.value?.['missionId'], sim.tracker.current()?.id);
+    assert.deepEqual(body.value?.['wind'], { fromDegTrue: 270, speedMps: 5, turbulenceMps: 2 });
   }));
 
 test('POST /v1/sim/time is 403', () =>

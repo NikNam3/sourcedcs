@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initToolsTab } from '../app/public/js/panels/tools-panel.js';
 import { buildExtendedCenterline } from '../app/public/js/geojson.js';
-import { _setAprtRunwayForTest } from '../app/public/js/panels/aprt-panel.js';
+import { _setAirportPanelApt, _setAirportPanelRwyTrueDeg } from '../app/public/js/view-state.js';
 import { _setCoverageRadars } from '../app/public/js/picture.js';
 
 test('the Tools tab altitude calculator runs: 10,000 ft indicated at QNH 29.92 and 15 C is about 10,000 ft true', () => {
@@ -31,7 +31,8 @@ test('the Tools tab altitude calculator runs: 10,000 ft indicated at QNH 29.92 a
 test('the extended centreline draws with its ticks, and each tick is perpendicular to the runway', () => {
   const apt = { name: 'Incirlik', lat: 37.0, lon: 35.42 };
   const RWY_TRUE = 50;
-  _setAprtRunwayForTest(apt, RWY_TRUE);
+  _setAirportPanelApt(apt);
+  _setAirportPanelRwyTrueDeg(RWY_TRUE);
   _setCoverageRadars([{ id: 'app:Incirlik', type: 'approach', airport: 'Incirlik' }]);
   try {
     const fc = buildExtendedCenterline();
@@ -49,7 +50,8 @@ test('the extended centreline draws with its ticks, and each tick is perpendicul
       assert.ok(Math.abs(cos) < 0.01, `tick is not perpendicular to the runway (cos ${cos})`);
     }
   } finally {
-    _setAprtRunwayForTest(null, null);
+    _setAirportPanelApt(null);
+    _setAirportPanelRwyTrueDeg(null);
     _setCoverageRadars([]);
   }
 });

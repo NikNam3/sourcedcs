@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withPaths, BOARD, MUTATION_LOG } from './helpers/with-paths.mjs';
+import { withPaths, STORES } from './helpers/with-paths.mjs';
 
 // A radio-only /feed session (`&role=radio`, docs/adr/0161, decisions S-RO-1 RO1) is never the controller.
-withPaths('radio-only-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
+withPaths('radio-only-', { ...STORES, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const { createEfsp } = await import('../src/efsp/index.js');
+const { loadFacilities } = await import('../src/facility/load.js');
 const { default: WsHub } = await import('../src/ws-hub.js');
 const { default: TrackStore } = await import('../src/tracks.js');
 const { default: CollaborativeStore } = await import('../src/collab-store.js');
@@ -16,7 +17,7 @@ const HELD_COVERAGE = { radars: [{ id: 'R1' }], radarIds: new Set(['R1']), signe
 function rig({ radioRelay = null } = {}) {
   let wall = 1_000_000;
   const pendingSignOffs = new Map();
-  const efsp = giveFrequencies(createEfsp({ isAbsent: (id) => pendingSignOffs.has(id) }));
+  const efsp = giveFrequencies(createEfsp({ directory: loadFacilities({ env: process.env }).directory, env: process.env, isAbsent: (id) => pendingSignOffs.has(id) }));
   const picture = { coverageFor: () => HELD_COVERAGE, illuminated: () => new Map(), radars: () => [] };
   const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp, picture, wallClock: { now: () => wall }, signOnGraceMs: GRACE, pendingSignOffs, radioRelay });
   hub._wss = { clients: new Set() };
@@ -111,10 +112,9 @@ test('rule 4: no tick, no alerts; a broadcast reaches it only if it is status', 
   const crc = r.connect('bob');
   radio.sent.length = 0; crc.sent.length = 0;
   r.hub._tickAll();
-  r.hub.broadcastEfspAlerts({ conformance: [], conflictAlert: [], obligations: [], surveillance: [], tofiRegime: [] });
+  r.hub.broadcastEfspAlerts({ conflictAlert: [] });
   r.hub.setWeather({ pressurePa: 101325, tempK: 288 });
   r.hub.broadcastGameTime();
-  r.hub.sendParSamples([{ facilityId: 'INCIRLIK', positionId: 'LC' }]);
   assert.deepEqual(radio.sent, []);
   assert.ok(types(crc).includes('efsp-heartbeat') && types(crc).includes('weather'), 'a controller still gets them');
   r.hub.setGrpcStatus('connected');
@@ -126,8 +126,8 @@ test('rule 4: deliverEfsp carries nothing to it but the frequency rows', () => {
   const radio = r.connect('alice', RADIO);
   const crc = r.connect('bob');
   radio.sent.length = 0; crc.sent.length = 0;
-  r.hub.deliverEfsp({ version: 1, type: 'efsp-board-delta', facilityId: 'INCIRLIK', strips: { updated: [], gone: [] }, flightDataList: { updated: [] } });
-  r.hub.deliverEfsp({ version: 1, type: 'efsp-airspace-delta', airspaces: { updated: [] } });
+  r.hub.deliverEfsp({ version: 1, type: 'efsp-positions', facilityId: 'INCIRLIK', positions: [] });
+  r.hub.deliverEfsp({ version: 1, type: 'efsp-positions', facilityId: 'CENTER', positions: [] });
   assert.deepEqual(radio.sent, []);
   assert.equal(crc.sent.length, 2);
   r.hub.deliverEfsp(r.efsp.frequencyFrames()[0]);

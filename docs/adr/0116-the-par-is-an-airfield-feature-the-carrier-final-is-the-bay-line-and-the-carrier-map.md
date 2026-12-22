@@ -1,3 +1,5 @@
+> Superseded in part by [0190](0190-the-par-on-the-state-model.md) (2026-12-21): the PAR is a runway end's `par` in the facility file; the carrier parts stand.
+
 # 0116: The PAR is an airfield feature; the carrier final is the Bay line, the DIST Block and the carrier map
 
 **Status.** Built (lane CARRIER-FOLLOWUP, 2026-10-11). Rulings: decisions.md **H125** ("precision approach radar PAR is an

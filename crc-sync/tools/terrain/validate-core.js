@@ -12,7 +12,8 @@
 // both are counted: "flat" compares like with like (resolution only), "4/3 earth" is what the server will answer.
 
 const { planGrid } = require('../../src/terrain-grid');
-const { losSamplePoints, losProfileBlocked, projectPos } = require('../../src/terrain');
+const { losSamplePoints, losProfileBlocked } = require('../../src/terrain');
+const { projectPos } = require('../../src/geo');
 const { visibilityLua, parseVisibility } = require('./lua');
 const { probe } = require('./build-core');
 

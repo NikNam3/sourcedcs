@@ -52,3 +52,7 @@ role-based Positions of ADR 0132. Nothing of these is briefed yet.
   be. v3: a real primary-only tracker (predict each bound contact's position, re-associate a returning or swapped contact
   within a gate, warn when the association is uncertain), as an ADR beside 0142. Today this matters for carrier Case II/III
   flights checked in from the CARRIER MAP without a squawk (ADR 0156: the warning there names it).
+
+## Release checks moved past v2.6.0 (H311, 2026-12-21)
+- **Before v3:** rebuild the soak (`crc-sync/tools/soak/`, the manual four-hour workflow) and the freeze goldens (`tests/freeze/`, from the scenario format) on the flight wire. Both were deleted with the old Board (H236); v2.6.0 ships without them.
+- Skipped for v2.6.0 and not yet rebuilt on the state model: SFA, the METRICS panel, traffic counts, the alert scramble, surveillance hints (`docs/wip/STATE-MODEL-S4-HANDOFF.md` §3).

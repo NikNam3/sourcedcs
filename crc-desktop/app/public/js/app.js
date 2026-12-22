@@ -2,15 +2,15 @@
 import { _setSyncSocket, getSyncFeedUrl, getSyncToken, _syncAuthHeaders } from './sync.js';
 import { loadMaptilerKey } from './maptiler-key.js';
 import { loadTerrainGrid } from './terrain-grid.js';
-import { noteCoveragePositions, redeclareEfspPositions } from './panels/efsp/efsp-ws.js';
+import { noteCoveragePositions, orphanEfspAcks, redeclareEfspPositions } from './panels/efsp/efsp-ws.js';
 import { UPDATE_REQUIRED_CLOSE, hideUpdateRequired, isUpdateRequiredShown, showUpdateRequired } from './update-required.js';
 import { kinematics } from './geo.js';
-import { settings, saveSettings, loadSettings } from './settings.js';
+import { settings, loadSettings } from './settings.js';
 import { map, mapReady, updateZoomLimits } from './map-handle.js';
 import { FADE_DURATION_MS, HISTORY_MAX } from './scope-constants.js';
 import {
   coverageDatalink, coverageRadars, coverageSignedOnPositions, history, labelOffsets, lastSweepMs, latestFromServer,
-  setAircraftTypes, setAtisActive, setCoverage, setMissionData, tracks, zeroSpeedSinceMs
+  setAircraftTypes, setCoverage, setMissionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
 import {
   _pulseBright, grpcStatus, noRadarsActive, selectedRef, setGrpcStatus, setLastUpdateMs, setNoRadarsActive, setPulseBright,
@@ -30,12 +30,13 @@ import { applyLightMode } from './panels/settings-panel.js';
 import {
   refreshRadarPanelData, updateRadarBadge
 } from './panels/radar-panel.js';
-import { initAptSelector, initRwyInput, resolveApproachCourse } from './panels/airport-selector.js';
-import {
-  _updateAprtRefCard, _updateAprtRwyHeading, applyAptAtisFrequencyAck, refreshAprtAptList, refreshAprtSelectedApt, refreshAprtTheaterFacts
-} from './panels/aprt-panel.js';
-import { setAtisRecords } from './panels/aprt-atis-freqs.js';
+import { initAptSelector, initRwyInput, reselectTopbarAirport, resolveApproachCourse } from './panels/airport-selector.js';
+import { setAirportState } from './panels/airport/airport-state.js';
+import { applyAptAtisFrequencyAck } from './panels/airport/atis-section.js';
+import { setAtisRecords } from './panels/airport/atis-freqs.js';
+import { forgetCenterline } from './panels/airport/centerline.js';
 import { dispatchEfspMessage } from './panels/efsp/efsp-message-registry.js';
+import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import './panels/efsp/efsp-messages.js';
 
 // Radar sweep
@@ -337,58 +338,39 @@ async function connect() {
         // after this. Redraw what we have in the meantime.
         refreshRadarPanelData();
         updateRadarBadge();
-        // Refresh APRT panel airport list if panel is open
-        refreshAprtAptList();
+        // The topbar's airport picks up an ICAO a later message filled in; the airport panel redraws with the airports.
+        reselectTopbarAirport(msg.airports || []);
+        markEfspChanged('airport');
         break;
       }
       case 'theater':
         // The map's fixed facts (crc-sync's theater-context.js, docs/adr/
         // 0085): transition altitude and the magnetic variation grid every
         // displayed bearing goes through. On connect, mission load and a new
-        // mission day. A typed magnetic value was converted with the old
-        // model, so both runway entries are converted again.
+        // mission day. A magnetic value was converted with the old model, so
+        // the topbar's runway course and the airport panel's centreline are
+        // converted again.
         applyTheaterFacts(msg);
         // The theater's DCS height grid, for the contours and the radar-debug LOS (crc-sync docs/adr/0133).
         loadTerrainGrid(msg.theatre || null, _syncAuthHeaders());
         settings.transitionAltFt = msg.transitionAltFt;
         resolveApproachCourse();
-        _updateAprtRwyHeading();
+        forgetCenterline();
         updateMap();
-        _updateAprtRefCard();
-        refreshAprtTheaterFacts();
+        markEfspChanged('airport');
         break;
-      case 'atis':
-        // Live "who's transmitting ATIS on which frequency" list — pushed
-        // on connect, on every /api/atis-transmit start/stop, and on a
-        // periodic tick so a crashed client's entry still clears for
-        // everyone once it goes stale (see crc-sync's AtisStore.getActive()).
-        setAtisActive(msg.active || []);
-        _updateAprtRefCard();
-        break;
-      case 'apt-config':
-        // Squadron-wide config (crc-sync/src/apt-config.js): per-airport
-        // saved ATIS runway/info-letter/manual-wx, same deal as
-        // 'squawk-map' — pushed on connect and whenever any client edits an
-        // airport's setup from the Airport panel, authoritative over this
-        // client's cache, so every controller sees the same runway/wx
-        // for a given airport instead of only whoever last edited it. The
-        // ATIS frequencies are the SOT's records (`atis`, `atisState`), kept
-        // in memory only (panels/aprt-atis-freqs.js).
+      case 'airport-state':
+        // The airports (crc-sync docs/adr/0189): each one's observation from the mission's weather, why there is none,
+        // each field's reason its ATIS is off the air, and the ATIS frequency records (`atis`, `atisState`, the SOT's,
+        // kept in memory only: panels/airport/atis-freqs.js). The ATIS itself is crc-sync's: its letter and text are the
+        // field's place fact. Pushed on connect and whenever it says something new.
         setAtisRecords(msg);
-        settings.aprtAtisRwy  = {};
-        settings.aprtAtisInfo = {};
-        settings.aprtManualWx = {};
-        for (const [key, entry] of Object.entries(msg.airports || {})) {
-          settings.aprtAtisRwy[key]  = entry.rwy  || '';
-          settings.aprtAtisInfo[key] = entry.info || '';
-          settings.aprtManualWx[key] = entry.manualWx || { vis: '', clouds: [] };
-        }
-        saveSettings();
-        refreshAprtSelectedApt();
+        setAirportState(msg);
+        markEfspChanged('airport');
         break;
       case 'apt-atis-frequency-ack':
-        // crc-sync's answer to an ATIS frequency input's aptAtisFrequencySet (atis-frequencies.js): the outcome only;
-        // the record comes with the next apt-config message.
+        // crc-sync's answer to an ATIS frequency input's aptAtisFrequencySet (atis/frequencies.js): the outcome only;
+        // the record comes with the next airport-state message.
         applyAptAtisFrequencyAck(msg);
         break;
       // Which radars the Positions we are signed on to let us look through. Arrives before
@@ -417,6 +399,7 @@ async function connect() {
 
   ws.onclose = (event) => {
     if (_ws === ws) { _ws = null; _setSyncSocket(null); }
+    orphanEfspAcks(); // nothing sent on this socket will be answered: a waiting form hears it now, not at the reconnect
     setGrpcStatus('disconnected');
     setSrsStatus('disconnected');
     updateStatusUI();

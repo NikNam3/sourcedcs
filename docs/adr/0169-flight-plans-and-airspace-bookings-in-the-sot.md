@@ -1,5 +1,8 @@
 # 0169: Flight plans and airspace bookings in the SOT
 
+> Amended by [0182](0182-airspace-lives-in-the-sot.md) (2026-12-16): an airspace booking is a block with callsigns, the
+> 999 ft rule and the website's check with crc-sync are gone.
+
 **Status.** Accepted (2026-11-30). [SOURCE-DEFINED]: `docs/wip/DES-SSOT-P04.md`, approved by the human on
 2026-11-30 (its **(human)** marks: re-read a collection on every change, a nightly backup kept 14 days, no data moved,
 the range migration retired); the builder's calls are in `docs/wip/SSOT-PLAN-P04.md` and were refined during the
@@ -184,3 +187,56 @@ moved it past the released 8 (`crc-desktop-v2.3.2`), and a number ahead of the r
 - **The deploy needs a client release** (protocol 9, the same one phase 3 needs). Until it ships, the deploy gate
   holds the old crc-sync, whose plan and booking pulls then find nothing (the routes are gone). It fails closed.
 - The next ADR in the SSOT series (phase 5) is 0170.
+
+## Amendment (2026-12-03): amend a plan in one change
+
+`docs/wip/DES-V26.md` §3. A pilot who changed a filed plan had to delete it and file again, and a reader following
+the topic saw the delete as a cancellation. `flight-plans.dd1801` takes a third change:
+
+- `amend {id, plan}`: the plan gets the `file` field rules and replaces the stored fields in one transaction. The
+  record keeps its `id`, `submittedBy`, `submittedAt` and `status`, and gets `amendedAt` (wall time). An unknown id
+  is 404; an `aircraftId` another plan holds is 409 (its own callsign is no conflict, and the old one is free again).
+  The event is `{op: 'amend', id}` with the same id; the result is `{id}`.
+- sourcedcs-web: `PUT /api/fpl1801/:id` reads the plan, checks owner, controller or admin (DELETE's rule), then
+  sends `amend` with the plan's own filer, and answers the re-read plan. An `OLD` read is 503. The page's AMEND
+  button on each of the pilot's own plans loads it into the form, whose SUBMIT then amends.
+
+Refiling no longer needs delete + file; §1's `delete` stays for a cancelled flight.
+
+## Amendment (2026-12-08): senders per operation, crc-sync's `status`
+
+State model stage 2 (ADR 0177; H211, H233, H251; `docs/wip/STATE-MODEL-PLAN-S2.md` Task 4). crc-sync now holds the
+flight records, and the plan's status goes back to the SOT, so `flight-plans.dd1801` has two senders, each for its own
+operations:
+
+- **Per-operation senders in the SOT core.** An `ItemDef` may carry `ops` (every op its `validate` accepts) and
+  `opSenders` (`op → apps`), always together. `submitChange` checks them after `validate`: an op from an app outside its
+  set is 403 "app <app> may not send <op> to <topic>" and nothing is written. At start-up `checkOpSenders`
+  (`sot/src/domains/op-senders.ts`) refuses an item whose `opSenders` keys differ from `ops`, whose op set is empty, or
+  whose op set names an app outside `senders`. The internal `expire` op (app `sot`) is not in `ops`.
+- **`flight-plans.dd1801`:** senders `sourcedcs-web` and `crc-sync`; `file`, `amend`, `delete` are sourcedcs-web's,
+  **`status` is crc-sync's only**. `{op: 'status', id, status}` with `status` one of `active`, `closed`, `cancelled`,
+  `purged` sets the record's `status` and `statusAt` (wall time); the event is `{op: 'status', id}`, with no result.
+  404 for an unknown id; 409 "status <s> cannot follow <t>" outside `submitted → active | purged` and
+  `active → closed | cancelled` (a repeated status included). Cites (`sot/src/domains/flight-plans/status.ts`): ACTIVE at
+  the first IFR clearance, CLOSED on landing at a towered field or when the record ends (H254), CANCELLED on the
+  pilot's cancel (AIM 5-1-15), PURGED when never activated (AIM 5-1-13).
+- **The SOT guards a plan ATC holds:** `amend` is 409 "plan is <status>" unless the plan is `submitted`; `delete` is 409
+  while it is `active` (an active IFR plan is closed or cancelled through ATC, AIM 5-1-15) and allowed otherwise.
+- **One open plan per callsign** (replaces §1's "one active plan per callsign"): the unique index is partial,
+  `plans_open_callsign (aircraft_id) where status in ('submitted', 'active')` (migration
+  `0002_open_plan_callsign.sql`), so a closed, cancelled or purged plan stays readable and frees its callsign. The
+  conflict says "An open flight plan (<status>) already exists for callsign X (FPL-n)", with "delete it first" only when
+  the open plan is `submitted`.
+- **crc-sync** sends the status from its outbox (`src/flight-runtime/plans/status-outbox.js`): one at a time, in order,
+  persisted in `state/flight-world.json`; 0, 403 and 5xx are retried every 30 s, 400, 404 and 409 dropped with one log
+  line. An entry never waits for the SOT. It follows the item as before, and posts only a plan whose status is
+  `submitted`.
+- **sourcedcs-web** passes the SOT's 409 through on DELETE as on PUT, shows the four new statuses, and offers AMEND
+  only on a `submitted` plan and DELETE never on an `active` one.
+
+§5's follower and `flight-plan-lookup.js` (`GET /api/flight-plan-lookup`) stay; the follower's answer now also feeds the
+plan link (`src/flight-runtime/plans/`), which posts plans onto flight records (ADR 0175 on records).
+
+**Amended by [0187](0187-stereo-routes-in-the-sot-ops-files-them.md)** (2026-12-21): `file` has a second sender,
+crc-sync, for OPS's stereo filing (`opSenders.file`: `sourcedcs-web`, `crc-sync`). Amend and delete stay the website's.

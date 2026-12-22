@@ -2,7 +2,7 @@
 
 // The EFSP change bus (DESK-GRAPH; docs/wip/ARCH-C.md 3.1). A message handler (or a panel that changed something) says
 // WHAT changed, with `markEfspChanged('alerts')`; each renderer says what it DEPENDS on, with
-// `onEfspChanged(['board', 'alerts'], render)`. Neither imports the other, so a low module no longer imports a renderer
+// `onEfspChanged(['snapshot', 'alerts'], render)`. Neither imports the other, so a low module no longer imports a renderer
 // to ask for a redraw, and a new feature subscribes instead of finding every handler that changes its input.
 //
 // A leaf on purpose (it imports nothing), like efsp-message-registry.js: every renderer imports it to subscribe, so it
@@ -11,29 +11,24 @@
 // Flush rule: state first, render second. `dispatchEfspMessage` runs a handler inside `batchEfspChanges`, so the marks a
 // handler makes are flushed once, after the handler has finished applying state. Outside a batch (a click, a timer) a mark
 // flushes at once. A subscriber that appears under several marked topics runs once per flush, and the subscribers run in
-// `order` (a highlight that a Strip reads while it is built is RESOLVE; the panel chrome, the Bays and the map follow),
-// then in the order they subscribed. A subscriber that marks another topic is flushed after the current pass.
+// `order`, then in the order they subscribed. A subscriber that marks another topic is flushed after the current pass.
 
 /** The topics, by what changed. Marking or subscribing to a name not listed here throws, so a typo cannot go silent. */
 export const EFSP_TOPICS = Object.freeze({
-  snapshot: 'a Board snapshot arrived (connect, reconnect, a new Board lifetime)',
-  board: 'the Board\'s Strips changed (snapshot, delta, a Mutation ack that moved one)',
-  ack: 'a Mutation ack arrived; the Bays redraw (the Strip may have changed under a pending state)',
-  panel: 'the EFSP panel\'s own chrome (tab counts, arrivals line, create-Strip availability)',
+  snapshot: 'an EFSP snapshot arrived (connect, reconnect)',
   positions: 'the signed-on Positions changed',
-  correlations: 'a correlation record changed',
-  marsa: 'a MARSA relation changed',
-  alerts: 'the conformance / conflict / obligation / surveillance picture changed',
-  bays: 'the open Bays must redraw (a popover closed, a Strip moved, a refusal landed)',
+  flights: 'the flights this session is shown changed',
+  selection: 'another strip is selected, or none',
+  stripWords: 'the words valid for the selected strip arrived',
+  stripLine: 'the strip panel has something to say, or nothing any more',
+  alerts: 'the conflict picture changed',
   map: 'the scope must redraw',
   atcBackground: 'the black ATC scope background must be re-applied',
   scope: 'the scope was redrawn; what shows its numbers (topbar, radar badge, track panel) refreshes',
-  tabs: 'the active Position or Bay tab changed; the tab chrome and the open Bay redraw',
-  airspace: 'the airspace cards must redraw (an inline form or a menu opened or closed)',
-  selection: 'the selected Strip changed (the highlights re-resolve, then the Bays redraw)',
-  releases: 'a release request or a runway\'s release switch changed (crc-sync docs/adr/0174)',
-  par: 'a PAR sample arrived (crc-sync docs/adr/0112: the aircraft on the finals this controller works)',
-  carrierFocus: 'the carrier the carrier panels are for changed (carrier-focus.js: picked, or the only choice)',
+  airspace: 'the airspaces changed: their rows, an area, or whether the SOT answers',
+  stereoRoutes: 'the stereo routes OPS may file changed',
+  airport: 'the airport-state message or the theater changed: the airport panel redraws',
+  par: 'a PAR picture arrived (crc-sync src/par/wire.js)',
 });
 
 /** Subscriber order within one flush. */

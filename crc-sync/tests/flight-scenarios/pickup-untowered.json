@@ -1,0 +1,60 @@
+{
+  "name": "pickup-untowered",
+  "note": "A pickup at LTXS, a field without an operating tower that no facility file names (ADR 0191). Its plan routes to approach (the plan target), empty, so it posted HELD by the Center covering it (H284). The Center clears it with a hold for release and the expected delay (4-3-4 b 2), releases it with a void time (4-3-4 f), the void time passes on the ground (4-3-4 f note: the clearance stays), a new release lifts it and the track takes it airborne; the Center keeps control. A second flight departs while held for release: AIRBORNE with its HFR, shown as it is, never corrected. A third flight the radar did not see: the pilot's airborne call, entered by the clearance issuer (2-3 fields 14, 18; 4-3-10).",
+  "cites": ["4-3-4 b 2", "4-3-4 f", "4-3-4 f note", "2-3 field 14", "ADR 0191 §6"],
+  "facility": "incirlik-example",
+  "now": "12:00:00",
+  "fixture": {
+    "roles": { "CTR": "CTR" },
+    "filedDeparture": { "F1": "LTXS", "F2": "LTXS", "F3": "LTXS" },
+    "towered": { "LTXS": false },
+    "planTarget": { "F1": "AP", "F2": "AP", "F3": "AP" },
+    "staffed": { "AP": false }
+  },
+  "flights": [
+    { "id": "F1", "callsign": "PICK1", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "CTR", "surface": "PARKED", "facts": { "plan": ["FILED", { "planRef": "dd1801/3" }] } },
+    { "id": "F2", "callsign": "PICK2", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "CTR", "surface": "PARKED", "facts": { "plan": ["FILED", { "planRef": "dd1801/4" }] } },
+    { "id": "F3", "callsign": "PICK3", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "CTR", "surface": "PARKED", "facts": { "plan": ["FILED", { "planRef": "dd1801/5" }] } }
+  ],
+  "track": { "F1": { "airborne": false, "altFt": 300, "aglFt": 0 }, "F2": { "airborne": false, "altFt": 300, "aglFt": 0 } },
+  "steps": [
+    { "cite": "4-3-4 b 2", "note": "clearance with hold for release: 'expect (time) departure delay'; the plan is ACTIVE on the first IFR clearance",
+      "as": ["CTR"], "on": "F1", "enter": "C HFR 10M",
+      "expect": { "F1.clearance": ["HOLD_FOR_RELEASE", { "asFiled": true, "release": "HFR", "expectedDelay": 10 }], "F1.plan": "ACTIVE" } },
+
+    { "cite": "4-3-4 f", "note": "released with a void time 12:10 (43 800 000 ms on the scenario day)",
+      "at": "12:05:00", "as": ["CTR"], "on": "F1", "enter": "REL VOID 1210",
+      "expect": { "F1.clearance": ["RELEASED", { "release": "REL", "voidAt": 43800000, "expectedDelay": null }] } },
+
+    { "cite": "4-3-4 f note", "note": "past the void time, still on the ground: VOID_PASSED; the clearance itself stays",
+      "at": "12:11:00", "event": { "on": "F1", "fact": "clearance", "kind": "voidPassed" },
+      "expect": { "F1.clearance": ["VOID_PASSED", { "asFiled": true, "voidAt": 43800000 }], "F1.surface": "PARKED" } },
+
+    { "cite": "4-3-4 f note", "note": "a new release lifts it",
+      "at": "12:12:00", "as": ["CTR"], "on": "F1", "enter": "REL VOID 1220",
+      "expect": { "F1.clearance": ["RELEASED", { "voidAt": 44400000 }] } },
+
+    { "cite": "2-3 field 14", "note": "the track takes it airborne; the Center keeps control",
+      "at": "12:14:00", "track": { "F1": { "airborne": true, "altFt": 1200, "aglFt": 900 } },
+      "event": { "on": "F1", "fact": "surface", "kind": "airborne" },
+      "expect": { "F1.surface": "AIRBORNE", "F1.control": ["HELD", { "holder": "CTR" }], "F1.clearance": "RELEASED" } },
+
+    { "cite": "4-3-4 b 2", "as": ["CTR"], "on": "F2", "enter": "C HFR 5M",
+      "expect": { "F2.clearance": ["HOLD_FOR_RELEASE", { "expectedDelay": 5 }] } },
+
+    { "cite": "ADR 0191 §6", "note": "it departs without its release: AIRBORNE with the hold, shown as it is",
+      "at": "12:16:00", "track": { "F2": { "airborne": true, "altFt": 1200, "aglFt": 900 } },
+      "event": { "on": "F2", "fact": "surface", "kind": "airborne" },
+      "expect": { "F2.surface": "AIRBORNE", "F2.clearance": ["HOLD_FOR_RELEASE", { "expectedDelay": 5 }],
+                  "F2.control": ["HELD", { "holder": "CTR" }] } },
+
+    { "cite": "ADR 0191 §6", "note": "a third flight, cleared and released",
+      "as": ["CTR"], "on": "F3", "enter": "C REL VOID 1230", "expect": { "F3.clearance": "RELEASED" } },
+    { "cite": "2-3 field 14", "note": "the radar did not see it: the pilot's 'airborne', the actual departure time",
+      "at": "12:18:00", "as": ["CTR"], "on": "F3", "enter": "AB",
+      "expect": { "F3.surface": "AIRBORNE", "F3.control": ["HELD", { "holder": "CTR" }] } }
+  ]
+}

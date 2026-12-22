@@ -3,18 +3,18 @@
 const { WebSocketServer, WebSocket } = require('ws');
 const { presentTrack, presentable, labelPart } = require('./surveillance/presentation');
 const { createSurveillance } = require('./surveillance');
-const { createAptConfig } = require('./apt-config');
-const { createAtisFrequencies } = require('./atis-frequencies');
+const { duplicateCodes } = require('./surveillance/duplicate-beacon');
+const { createAtisFrequencies } = require('./atis/frequencies');
 const { consumeTicket } = require('./auth');
 const { WALL_CLOCK } = require('./mission-clock');
 const { WIRE_PROTOCOL } = require('./wire-protocol');
 const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
-const { conflictSuppressAck } = require('./efsp/wire/frames');
-const { ROLES } = require('./efsp/authority/roles');
+const { alertSuppressAck, alertInhibitAck } = require('./efsp/frames');
+const { refused } = require('./wire/refusals');
+const { wireRefusal } = require('./wire/answer');
 const log = require('./log').logger('ws-hub');
 
-// The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1:
-// the soak matches the literal prefix '{"version":1,"type":...' to inject faults.
+// The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1.
 const VERSION  = 1;
 const UPDATE_REQUIRED_CLOSE = 4426;
 const TICK_MS  = 500; // delta broadcast rate, one timer for every session
@@ -26,28 +26,25 @@ function parseProtocol(raw) {
   return /^[1-9][0-9]{0,8}$/.test(raw || '') ? Number(raw) : 1;
 }
 
+// The airport-state message's own part without the ATIS wiring (a test's hub): nothing known.
+const NO_AIRPORT_STATE = () => ({ observations: {}, weather: null, atisOff: {} });
+
 const NO_PICTURE = {
   coverageFor: () => ({ radars: [], radarIds: new Set(), signedOnPositions: [], radarBearingPositions: [], datalink: false }),
   illuminated: () => new Map(),
   radars: () => [],
 };
 
-/**
- * Does this session hold a Position of a tactical Facility (docs/adr/0156: a carrier flight's name reaches the tactical
- * controllers only)? A tactical Facility is one with a TAC_C2 Position (DES-ROLES §4.3: a property, any number of them).
- */
-function _holdsTactical(session, facilityConfig) {
-  const held = session && session.coverage && session.coverage.signedOnPositions;
-  if (!Array.isArray(held) || !facilityConfig || typeof facilityConfig.hasRole !== 'function') return false;
-  return held.some(p => p && p.facilityId && facilityConfig.hasRole(p.facilityId, ROLES.TAC_C2));
-}
-
 class WsHub {
   /**
    * @param {object} deps
    * @param {object} deps.trackStore
    * @param {object} deps.collabStore
-   * @param {object} [deps.efsp]         EFSP facade, src/efsp/index.js
+   * @param {object} [deps.efsp]         the kept EFSP stores, src/efsp/index.js (sign-on, frequencies)
+   * @param {object} [deps.flightWire]   the flight wire, src/flight-runtime/wire/index.js (STATE-MODEL-PLAN-S2 Task 12, 14): every
+   *   `flight-*` message, its ack and the per-session deltas
+   * @param {object} [deps.airspaceWire] the airspace wire, src/airspace/wire.js: each session's own frames, asked for here
+   * @param {object} [deps.parWire]      the PAR picture, src/par/wire.js (docs/adr/0190): each PAR session's frame, asked for here
    * @param {object} [deps.picture]      the radar picture (docs/adr/0042):
    *   { coverageFor(controllerId), illuminated(), radars() }. Without one,
    *   nobody sees anything — there is no "send everything" mode any more.
@@ -67,16 +64,19 @@ class WsHub {
    *   op, a monitor's delta, the carrier tick and the archiver alike and a re-cleared Strip's badge clears with the Mutation that cleared it
    *   (docs/adr/0067). It closes the hub <-> alert-monitor cycle, which is why it is a dependency and not something the hub builds.
    * @param {(name:string, fn:Function, periodMs:number) => *} [deps.timeTick] times the 500 ms feed tick as `hub-feed` (server-resources.js, docs/adr/0141).
-   * @param {{setSuppressed: Function}} [deps.conflictAlert] the CA/MCI monitor (conflict-alert.js), for a controller's suppress
+   * @param {{setSuppressed: Function, byId: Function}} [deps.alerts] the alerts (src/alerts/), for a controller's suppress
    *   (docs/adr/0145). Absent: every suppress is refused.
-   * @param {object} [deps.atisFrequencies] atis-frequencies.js: the airports' ATIS frequency records the apt-config message
+   * @param {object} [deps.atisFrequencies] atis/frequencies.js: the airports' ATIS frequency records the airport-state message
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
+   * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
+   *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
    */
-  constructor({ trackStore, collabStore, efsp = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, aptConfig = createAptConfig(), pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), conflictAlert = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }) }) {
-    this._conflictAlert = conflictAlert;
+  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, parWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE }) {
+    this._alerts = alerts;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
-    this._aptConfig = aptConfig; // per-airport ATIS config, built by the composition root
-    this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the apt-config message
+    this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the airport-state message
+    this._airportState = airportState; // observations, the weather answer, the ATIS off the air (docs/adr/0189)
+    this._airportStateSaid = null; // the last airport-state message sent to everyone, as JSON
     this._wall = wallClock;
     this._signOnGraceMs = signOnGraceMs;
     this._pendingSignOff = pendingSignOffs; // controllerId -> { session, dueAt } (wall time): a closed session still holding its Positions
@@ -86,6 +86,9 @@ class WsHub {
     this._trackStore  = trackStore;
     this._collabStore = collabStore;
     this._efsp        = efsp;
+    this._flightWire  = flightWire;
+    this._airspaceWire = airspaceWire;
+    this._parWire     = parWire;
     this._picture     = picture || NO_PICTURE;
     this._surv        = surveillance || createSurveillance({ collab: collabStore });
     this._wss         = null;
@@ -98,17 +101,19 @@ class WsHub {
     this._theater     = theater;
     this._grpcStatus  = 'disconnected';
     this._srsStatus   = 'disconnected';
-    this._atisActive  = []; // [{ frequency, ownerId }] — see setAtisActive()
     // trackId -> { fp, rev }: bumped when anything about who the contact is
     // changes (its flight, tag or IFF declaration), so every session relabels
     // it on the next tick without waiting for a sweep. See _refreshLabels().
     this._labels = new Map();
     // trackId -> describe() output, rebuilt each tick.
     this._described = new Map();
-    // The whole EFSP alert state (docs/adr/0058, 0067), empty until a
-    // monitor reports — so a client connecting to a freshly started server
-    // is told "nothing is wrong" rather than keeping what it had.
-    this._efspAlerts = { conformance: [], conflictAlert: [], obligations: [], surveillance: [], tofiRegime: [] };
+    this._duplicates = new Set(); // duplicate-beacon.js, per tick
+    // The whole EFSP alert state (docs/adr/0058), empty until a monitor
+    // reports — so a client connecting to a freshly started server is told
+    // "nothing is wrong" rather than keeping what it had. Only the short-term
+    // conflict alert is left: the Board's slices are gone until stage 4
+    // rebuilds them on facts (STATE-MODEL-PLAN-S2 1A, Task 16).
+    this._efspAlerts = { alerts: [] };
     this._onEfspChange = onEfspChange;
     this._timeTick = timeTick;
     this._inEfspChange = false;
@@ -146,8 +151,8 @@ class WsHub {
 
   /**
    * The wire protocol handshake (docs/adr/0103). Exact match, or the client gets one `update-required` frame and close
-   * 4426: no session, no coverage, no snapshot. Runs in the connection listener, not in `_onConnect`, which tests and the
-   * soak call directly.
+   * 4426: no session, no coverage, no snapshot. Runs in the connection listener, not in `_onConnect`, which tests call
+   * directly.
    * @returns {boolean} whether the client was admitted
    */
   _admit(ws, req) {
@@ -205,17 +210,16 @@ class WsHub {
   setSrsStatus(s)     { this._srsStatus = s; this._broadcastStatus(); }
 
   /**
-   * docs/adr/0058 — the WHOLE current alert state, conformance and short-term
-   * conflict, each time it changes. Full state rather than a delta: it is
-   * small (only flights with something wrong are in it), it clears itself by
-   * simply no longer listing a flight, and a connecting client needs exactly
-   * this message anyway.
+   * docs/adr/0058 — the WHOLE current alert state (the short-term conflict
+   * alert and MCI), each time it changes. Full state rather than a delta: it
+   * is small (only flights with something wrong are in it), it clears itself
+   * by simply no longer listing a flight, and a connecting client needs
+   * exactly this message anyway.
    *
-   * Scoped per session (docs/adr/0059). Conformance is about a flight and
-   * goes to everybody, like the correlation it rides on. A short-term
-   * conflict goes only to a controller at an ATC Position with track control
-   * of one of the aircraft (docs/adr/0147, asked of the monitor), and only when
-   * both aircraft are in their own picture.
+   * Scoped per session (docs/adr/0059): a short-term conflict goes only to a
+   * controller at an ATC Position with track control of one of the aircraft
+   * (docs/adr/0147, asked of the monitor), and only when both aircraft are in
+   * their own picture.
    */
   broadcastEfspAlerts(alerts) {
     this._efspAlerts = alerts;
@@ -228,35 +232,27 @@ class WsHub {
     const a = this._efspAlerts || {};
     const seen = (session && session.lastSent) || new Map();
     // docs/adr/0147: one of the session's Positions works one of the aircraft; docs/adr/0118: an MCI also needs that
-    // Position's Facility to let the intruder through (base altitude, inhibit).
+    // Position's Facility to let the intruder through (base altitude, inhibit). Only while the session sees every track.
     const positions = (session && session.coverage && session.coverage.signedOnPositions) || [];
-    const forSession = typeof a.conflictAlertFor === 'function' ? (c) => a.conflictAlertFor(c, positions) : () => true;
+    const forSession = typeof a.alertFor === 'function' ? (x) => a.alertFor(x, positions) : () => true;
     // docs/adr/0145: shown as suppressed where one of the session's own Positions suppressed it.
-    const asForSession = typeof a.conflictAlertAs === 'function' ? (c) => a.conflictAlertAs(c, positions) : (c) => c;
-    const conflictAlert = session && session.coverage && session.coverage.conflictAlert
-      ? (a.conflictAlert || []).filter(c => seen.has(String(c.a)) && seen.has(String(c.b)) && forSession(c)).map(asForSession)
+    const asForSession = typeof a.alertAs === 'function' ? (x) => a.alertAs(x, positions) : (x) => x;
+    const alerts = session && session.coverage && session.coverage.conflictAlert
+      ? (a.alerts || []).filter(x => (x.tracks || []).every(id => seen.has(String(id))) && forSession(x)).map(asForSession)
       : [];
-    // Obligations (docs/adr/0067) and conformance are about flights, so a
-    // session that reads only what it owns (docs/adr/0080) gets its own
-    // flights' alerts and nobody else's.
-    // docs/adr/0119: an airspace-entry alert goes only to a session holding the airspace's controlling Position or a
-    // Position working the flight (asked of the monitor, never sent).
-    const airspaceEntry = typeof a.airspaceEntryFor === 'function' ? (a.airspaceEntry || []).filter(x => a.airspaceEntryFor(x, positions)) : [];
-    // docs/adr/0124 §1: the airspace card's flight list, for the airspaces this session's Positions may approve entry into.
-    const airspaceTraffic = typeof a.airspaceTrafficFor === 'function' ? a.airspaceTrafficFor(positions) : [];
-    // docs/adr/0134: the Strips this session holds whose flight is airborne inside the Strip's approved airspace.
-    const airspaceInside = typeof a.airspaceInsideFor === 'function' ? a.airspaceInsideFor(positions) : [];
-    // docs/adr/0136: the Strips this session holds whose flight is filed through an ACTIVE SUA with nothing coordinated.
-    const airspaceCoordinate = typeof a.airspaceCoordinateFor === 'function' ? a.airspaceCoordinateFor(positions) : [];
-    const msg = { version: VERSION, type: 'efsp-alerts', conformance: a.conformance || [], tofiRegime: a.tofiRegime || [], conflictAlert, airspaceEntry, airspaceTraffic, airspaceInside, airspaceCoordinate, obligations: a.obligations || [], surveillance: a.surveillance || [] };
+    const extra = typeof a.extraFor === 'function' && session && session.coverage && session.coverage.conflictAlert ? a.extraFor(positions) : {};
+    const msg = { version: VERSION, type: 'efsp-alerts', alerts, ...(Number.isFinite(a.flashSec) ? { flashSec: a.flashSec } : {}), ...extra };
     return this._efspFilter(session, msg) || msg;
   }
 
-  /** What `session` is sent for an EFSP message: the same object, a filtered copy, or null (docs/adr/0080). */
+  /**
+   * What `session` is sent for an EFSP message: the same object, the session's own frame, or null. A flight store change is
+   * turned into the session's flight-delta (or flight-snapshot) by the flight wire (Q41); every other frame goes as it came.
+   * No session (a socket not yet or no longer one): nothing.
+   */
   _efspFilter(session, msg) {
-    return session && this._efsp && typeof this._efsp.filterForSession === 'function'
-      ? this._efsp.filterForSession(session, msg)
-      : msg;
+    if (!session) return null;
+    return this._flightWire ? this._flightWire.filterForSession(session, msg) : msg;
   }
 
   /**
@@ -275,28 +271,19 @@ class WsHub {
       let payload = encoded.get(out);
       if (payload === undefined) { payload = JSON.stringify(out); encoded.set(out, payload); }
       client.send(payload);
-      // A filtered board delta may carry a Strip that has only now become this
-      // session's: its correlation and MARSA records come with it.
-      if (out !== msg && msg.type === 'efsp-board-delta' && this._efsp && typeof this._efsp.supplementFor === 'function') {
-        for (const extra of this._efsp.supplementFor(this._sessions.get(client), out)) client.send(JSON.stringify(extra));
-      }
     }
   }
 
   /**
-   * THE way an EFSP frame leaves the hub (ARCH-S #3). Every producer hands over FINISHED frames, built in wire/frames.js
-   * or by its family; the hub builds none. Each frame goes through the read scope (`_broadcastEfsp`, docs/adr/0080), and
-   * when anything was sent the post-change hook runs, so the obligation re-check follows a controller's op, a monitor's
-   * delta, the carrier tick, the archiver and the HTTP airspace path alike. A round trip's `directed` frames go between
-   * the broadcasts and the hook.
-   * @param {{broadcasts?: object[], directed?: object[]}} out
+   * THE way an EFSP frame leaves the hub (ARCH-S #3). Every producer hands over FINISHED frames (the kept wire's,
+   * efsp/frames.js, or the flight wire's change frames); the hub builds none. Each frame goes through
+   * `_broadcastEfsp` (the flight wire's per-session view), and when anything was sent the post-change hook runs.
+   * @param {{broadcasts?: object[]}} out
    */
-  _deliver({ broadcasts, directed } = {}) {
+  _deliver({ broadcasts } = {}) {
     const frames = broadcasts || [];
     for (const frame of frames) this._broadcastEfsp(frame);
-    // docs/adr/0100 §6: an Undo's panel message, after its Board event, to the sessions signed on to the voided Position.
-    this._sendDirected(directed);
-    // After the broadcasts, so a client sees the Strip change before the alert change. Guarded: a monitor bug must
+    // After the broadcasts, so a client sees the flight change before the alert change. Guarded: a monitor bug must
     // never cost the sender's round trip. Not re-entered: the hook may itself send frames.
     if (this._onEfspChange && frames.length > 0 && !this._inEfspChange) {
       this._inEfspChange = true;
@@ -304,65 +291,47 @@ class WsHub {
     }
   }
 
-  /**
-   * A round trip that settles later (wire/skeleton.js's applyAsync, a change the SOT decides): its ack goes to the
-   * sender if the socket is still open, else it is dropped (a replay gets it from the cache); its broadcasts are
-   * delivered either way, through `_deliver` like any round trip's.
-   */
-  _settleEfsp(ws, later) {
-    later.then((out) => {
-      if (!out) return;
-      if (out.ack && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(out.ack));
-      this._deliver(out);
-    }).catch((err) => { log.error('EFSP round trip failed', { err }); });
+  /** The request/answer wire of a message type, or null. An airspace change sends what it changed to everyone before the ack. */
+  _answerWireFor(type) {
+    if (this._airspaceWire && this._airspaceWire.handles(type)) return { wire: this._airspaceWire, after: () => this.sendAirspace() };
+    const wire = ((this._efsp && this._efsp.answerWires) || []).find(w => w.handles(type));
+    return wire ? { wire } : null;
   }
 
-  /** Server-originated EFSP frames (a monitor, the carrier tick, the archiver, the HTTP airspace path): one frame or a list. */
+  /**
+   * A request/answer wire's message (the airspace's, the frequency change's, OPS's filing): its answer comes when the SOT
+   * has answered. `after` runs first (what the change sent to everyone), then the ack goes to the sender if its socket is
+   * still open, else it is dropped (a replay gets it from the wire's replay cache).
+   */
+  async _answer(ws, session, wire, msg, after = () => {}) {
+    const ack = await wire.handle(session, msg);
+    after();
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(ack));
+  }
+
+  /** Server-originated EFSP frames (the flight wire's sink, the frequencies answer): one or a list. */
   deliverEfsp(frames) { this._deliver({ broadcasts: [].concat(frames || []).filter(Boolean) }); }
 
-  /**
-   * The PAR sample (docs/adr/0112): one frame per session per PAR tick, carrying only the samples of the finals worked by a
-   * Position this session is signed on to (Primary or Observer), never anyone else's, and the approach each of those finals'
-   * next aircraft flies (`approaches`, ParMonitor#finalApproaches), so the PAR controller can set its values with nobody on
-   * the final (decisions H156 PV-Q1 a, H161 V2-Q1 a). A session that had either and now has neither is sent one empty frame,
-   * so its panel clears; a session that never had any is sent nothing. Not an EFSP frame: it is a sensor's output, like the
-   * track `delta`, with no sequence, no resync and nothing to audit, so it does not go through `deliverEfsp` (whose
-   * post-change hook would re-run the obligation check twice a second for nothing).
-   * @param {object[]} samples ParMonitor#tick()'s entries
-   * @param {object[]} [approaches] ParMonitor#finalApproaches()'s entries
-   */
-  sendParSamples(samples, approaches = []) {
-    if (!this._efsp) return;
-    const list = samples || [];
-    const finals = approaches || [];
-    const facilities = [...new Set([...list, ...finals].map(s => s.facilityId))];
+  /** Each session what changed for it in the airspaces (src/airspace/wire.js): asked every second and after an answer or a change. */
+  sendAirspace() {
+    if (!this._airspaceWire) return;
+    for (const [ws, session] of this._controllerSessions()) this._sendAirspaceTo(ws, session);
+  }
+
+  /** Each PAR session its PAR picture (src/par/wire.js, docs/adr/0190): asked every sampleMs by the `par` ticker. */
+  sendPar() {
+    if (!this._parWire) return;
     for (const [ws, session] of this._controllerSessions()) {
-      if (ws.readyState !== WebSocket.OPEN) continue;
-      const held = new Set();
-      for (const facilityId of facilities) {
-        const store = this._efsp.positionStoreFor(facilityId);
-        for (const positionId of store ? store.signedOnBy(session.controllerId) : []) held.add(`${facilityId}:${positionId}`);
-      }
-      const isMine = (s) => held.has(`${s.facilityId}:${s.positionId}`);
-      const mine = list.filter(isMine);
-      const mineFinals = finals.filter(isMine);
-      const any = mine.length > 0 || mineFinals.length > 0;
-      if (!any && !session.parSampled) continue;
-      session.parSampled = any;
-      ws.send(JSON.stringify(this._parSampleMsg(mine, mineFinals)));
+      const frame = ws.readyState === WebSocket.OPEN ? this._parWire.frameFor(session) : null;
+      if (frame) ws.send(JSON.stringify(frame));
     }
   }
 
-  _parSampleMsg(samples, approaches = []) { return { version: VERSION, type: 'par-sample', at: this._clock.now(), samples, approaches }; }
+  _sendAirspaceTo(ws, session) {
+    const frame = this._airspaceWire && ws.readyState === WebSocket.OPEN ? this._airspaceWire.frameFor(session) : null;
+    if (frame) ws.send(JSON.stringify(frame));
+  }
 
-  /** The booking calendar (docs/adr/0098 §9): information, the same for everyone; the last one is also sent on connect. */
-  broadcastAirspaceCalendar(msg) { this._calendarMsg = msg; this._broadcast(msg); }
-
-  // Live "who's transmitting ATIS on which frequency" list, from
-  // AtisStore.getActive() — called by server.js after every
-  // /api/atis-transmit mutation and on a periodic tick, so every connected
-  // client sees it (not just the next one to collide with it via a 409).
-  setAtisActive(list) { this._atisActive = list; this._broadcast(this._atisMsg()); }
 
   // Message shapes below keep the type names, field names and the connect-time
   // send order of _onConnect, so the renderer's message switch in app.js reads
@@ -378,24 +347,31 @@ class WsHub {
     const reason = source === 'WALL' ? (this._clock.reason ?? null) : null;
     return { version: VERSION, type: 'game-time', zuluMs: this._clock.now(), source, reason };
   }
-  _atisMsg()      { return { version: VERSION, type: 'atis', active: this._atisActive }; }
   // What the map is (docs/adr/0085): transition altitude, and the magnetic
   // variation grid every true bearing is shown through. Its own message, not a
   // field of `game-time`: it is a few hundred numbers that change once per
   // mission load or mission day, and `game-time` goes out every 5 s.
   _theaterMsg() { return { version: VERSION, type: 'theater', ...this._theater.wireBody() }; }
-  // The airports' runway, info letter and manual weather (apt-config.js), and their ATIS frequencies from the SOT's records
-  // (atis-frequencies.js: `atis`, and `atisState` OK, OLD or NONE).
-  _aptConfigMsg() { return { version: VERSION, type: 'apt-config', airports: this._aptConfig.getAptConfig(), ...this._atisFrequencies.view() }; }
+  // The airports (docs/adr/0189): each mission airport's observation, the weather answer's reason, each field's reason its
+  // ATIS is off the air (app/atis-wiring.js), and the ATIS frequencies from the SOT's records (atis/frequencies.js:
+  // `atis`, and `atisState` OK, OLD or NONE). The broadcast itself, its letter and text, is the field's atis place fact.
+  _airportStateMsg() { return { version: VERSION, type: 'airport-state', ...this._airportState(), ...this._atisFrequencies.view() }; }
 
-  /** The apt-config message again, to everyone: the composition root calls it when an answer changes the ATIS records. */
-  broadcastAptConfig() { this._broadcast(this._aptConfigMsg()); }
+  /** The airport-state message to everyone, when it says something new (the ATIS tick and the ATIS records call it). */
+  noteAirportState() {
+    const msg = this._airportStateMsg();
+    const json = JSON.stringify(msg);
+    if (json === this._airportStateSaid) return;
+    this._airportStateSaid = json;
+    this._broadcast(msg);
+  }
 
-  /** One aptAtisFrequencySet (atis-frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
+  /** One aptAtisFrequencySet (atis/frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
   async _setAtisFrequency(ws, session, msg) {
     const outcome = await this._atisFrequencies.set(msg, { sub: session.controllerId, name: session.controllerId });
     if (ws.readyState !== WebSocket.OPEN) return;
-    ws.send(JSON.stringify({ version: VERSION, type: 'apt-atis-frequency-ack', requestId: msg.requestId ?? null, ...outcome }));
+    ws.send(JSON.stringify({ version: VERSION, type: 'apt-atis-frequency-ack', requestId: msg.requestId ?? null, ok: outcome.ok,
+      ...(outcome.ok ? {} : { refusal: wireRefusal(outcome.refusal) }) }));
   }
   _initMsg() {
     return {
@@ -435,13 +411,14 @@ class WsHub {
       const d = this._surv.describe(track);
       described.set(id, d);
       const w = d.who;
-      const fp = [d.iffOverride, w.flightDataId, w.correlation, w.flightDataCallsign, w.flightDataType, w.carrierFlight, w.tag].join('|');
+      const fp = [d.iffOverride, w.flightId, w.correlation, w.callsign, w.type, w.tag].join('|');
       const prev = this._labels.get(id);
       if (!prev) this._labels.set(id, { fp, rev: 1 });
       else if (prev.fp !== fp) this._labels.set(id, { fp, rev: prev.rev + 1 });
     }
     for (const id of [...this._labels.keys()]) if (!described.has(id)) this._labels.delete(id);
     this._described = described;
+    this._duplicates = duplicateCodes(described.values());
   }
 
   /**
@@ -496,9 +473,9 @@ class WsHub {
     return presentTrack(track, {
       at: hit.at, radars: hit.radars, dl,
       who: d.who, mode4: d.mode4, iffOverride: d.iffOverride, transponder: d.transponder,
-      env: this._surv.env(), missionData: this._missionData,
+      env: this._surv.env(), missionData: this._missionData, duplicates: this._duplicates,
       atcSession: !!(session && session.coverage && session.coverage.conflictAlert),
-      tacticalSession: _holdsTactical(session, this._efsp && this._efsp.facilityConfig),
+      tacticalSession: false, // no tactical Facility (H204)
     });
   }
 
@@ -542,8 +519,7 @@ class WsHub {
     const next = this._picture.coverageFor(session.controllerId);
     // `conflictAlert` is whether an ATC Position is held, which decides the draw scheme
     // of every contact (docs/adr/0088) — a change of it re-sends the picture too.
-    const key = (c) => [...c.radars.map(r => r.id)].sort().join(',') + (c.datalink ? '+DL' : '') + (c.conflictAlert ? '+ATC' : '')
-      + (_holdsTactical({ coverage: c }, this._efsp && this._efsp.facilityConfig) ? '+TAC' : '');
+    const key = (c) => [...c.radars.map(r => r.id)].sort().join(',') + (c.datalink ? '+DL' : '') + (c.conflictAlert ? '+ATC' : '');
     const before = key(session.coverage);
     const after = key(next);
     this._setCoverage(session, next);
@@ -623,8 +599,7 @@ class WsHub {
     if (this._weather)     ws.send(JSON.stringify(this._weatherMsg()));
     ws.send(JSON.stringify(this._gameTimeMsg()));
     if (this._theater) ws.send(JSON.stringify(this._theaterMsg()));
-    ws.send(JSON.stringify(this._aptConfigMsg()));
-    ws.send(JSON.stringify(this._atisMsg()));
+    ws.send(JSON.stringify(this._airportStateMsg()));
     // Before the track snapshot, so a client knows what it is about to be
     // given a picture through — and, when that list is empty, why the picture
     // is empty too.
@@ -632,10 +607,12 @@ class WsHub {
     this._refreshLabels();
     ws.send(JSON.stringify(this._pictureSnapshot(session)));
     if (this._efsp) ws.send(JSON.stringify(this._efsp.snapshotFor(session)));
-    if (this._calendarMsg) ws.send(JSON.stringify(this._calendarMsg));
-    // The current conformance, conflict and obligation alerts (docs/adr/0058,
-    // 0067) — always, even when empty — so a client
-    // that connects mid-conflict sees it without waiting for the next change.
+    // The flight world as this session's hats see it (Task 12): its base for every flight-delta after.
+    if (this._flightWire) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
+    if (this._airspaceWire) ws.send(JSON.stringify(this._airspaceWire.snapshotFor(session)));
+    // The current conflict alerts (docs/adr/0058) — always, even when empty —
+    // so a client that connects mid-conflict sees it without waiting for the
+    // next change.
     ws.send(JSON.stringify(this._efspAlertsMsg(session)));
 
     ws.on('message', (raw) => this._onMessage(ws, session, raw));
@@ -669,23 +646,14 @@ class WsHub {
   }
 
   /**
-   * A closed session's sign-off, with the effects of an explicit one: the repaired Boards, the Positions and the GC offer
-   * are sent the way _onMessage sends a round trip, and the other sessions' coverage follows.
+   * A closed session's sign-off, with the effects of an explicit one: the Positions are sent the way _onMessage sends a
+   * round trip, and the other sessions' coverage follows (their flight views on the flight wire's next 1 Hz check).
    */
   _signOff(session) {
     if (!this._efsp) return;
     const result = this._efsp.onDisconnect(session) || {};
     this._deliver(result);
     this._refreshOthersIfStaffingChanged();
-  }
-
-  _sendDirected(directed) {
-    for (const d of directed || []) {
-      for (const [client, s] of this._controllerSessions()) {
-        const frame = this._efsp.directedFor ? this._efsp.directedFor(s, d) : null;
-        if (frame && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(frame));
-      }
-    }
   }
 
   /** Another controller's sign-off or sign-on can promote this session's Observer to Primary: tell it. */
@@ -697,20 +665,24 @@ class WsHub {
     }
   }
 
+  /** The efsp-heartbeat, the same for every session. */
+  _heartbeat() {
+    return { version: VERSION, type: 'efsp-heartbeat', ...(this._flightWire ? this._flightWire.heartbeat() : {}) };
+  }
+
   /** One hub tick: describe every contact once, then serve each session. */
   _tickAll() {
     if (this._surv.datalink) this._surv.datalink.tick();
     this._refreshLabels();
-    const boards = this._efsp ? this._efsp.heartbeatBoardsAll() : null;
-    const stores = this._efsp ? this._efsp.heartbeatStores() : null;
-    for (const [ws, session] of this._controllerSessions()) this._tick(ws, session, true, boards, stores);
+    const beat = this._heartbeat();
+    for (const [ws, session] of this._controllerSessions()) this._tick(ws, session, true, beat);
   }
 
   /**
    * One session's tick. `labelsFresh` is false when called on its own (tests),
    * so the contacts are re-described first.
    */
-  _tick(ws, session, labelsFresh = false, boardsAll = null, storesAll = null) {
+  _tick(ws, session, labelsFresh = false, beat = null) {
     if (ws.readyState !== WebSocket.OPEN) return;
     if (!labelsFresh) this._refreshLabels();
 
@@ -719,12 +691,9 @@ class WsHub {
     // client needs a genuine periodic signal to detect staleness; "no message
     // arrived" on an idle Board would otherwise be indistinguishable from a
     // dead connection.
-    if (this._efsp) {
-      // Names every Board this session is sent (docs/adr/0104): seq and epoch per Facility.
-      // `stores` names every other store's seq and epoch by snapshot key (docs/adr/0106). `type` stays the second key.
-      const all = boardsAll || this._efsp.heartbeatBoardsAll();
-      ws.send(JSON.stringify({ version: VERSION, type: 'efsp-heartbeat', boards: this._efsp.heartbeatBoardsFor(session, all), stores: storesAll || this._efsp.heartbeatStores() }));
-    }
+    // `flightSeq` and `flightEpoch` are the
+    // flight store's (Task 12: a client behind by two beats sends flight-resync). `type` stays the second key.
+    if (this._efsp || this._flightWire) ws.send(JSON.stringify(beat || this._heartbeat()));
 
     const lastSent = session.lastSent || (session.lastSent = new Map());
     const labelRevs = session.labelRevs || (session.labelRevs = new Map());
@@ -786,61 +755,56 @@ class WsHub {
     }
     if (session.radioOnly) return; // the link groups are all a radio-only session may say (decisions S-RO-1 RO1)
 
-    // EFSP messages (efsp-mutation/efsp-resync/efsp-set-positions) — ack
-    // goes to the sender only, broadcast (when present) goes to everyone
-    // immediately, not on the 500ms track-delta tick (see efsp-ws.js's
-    // module comment / docs/adr/0004-immediate-board-broadcast.md).
+    // The flight wire (Task 12; questions.md Q41): the ack to the sender, then the round trip's change frames through the
+    // one delivery path, which turns each into every session's own delta.
+    if (this._flightWire && this._flightWire.handles(msg.type)) {
+      const { ack, frames } = this._flightWire.handle(session, msg);
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(ack));
+      this._deliver({ broadcasts: frames });
+      return;
+    }
+
+    // The request/answer wires (airspace, frequency change, OPS's filing).
+    const answering = this._answerWireFor(msg.type);
+    if (answering) {
+      this._answer(ws, session, answering.wire, msg, answering.after).catch(err => log.error('a change failed', { type: msg.type, error: err && err.message }));
+      return;
+    }
+
+    // Sign-on: the ack to the sender, the broadcasts to everyone at once (docs/adr/0004), not on the 500 ms track tick.
     if (this._efsp) {
-      // What this session may see of the flights before and after: declaring a
-      // different held set can change it (docs/adr/0080).
-      const scopeBefore = msg.type === 'efsp-set-positions' && this._efsp.readScopeKey ? this._efsp.readScopeKey(session) : null;
       const result = this._efsp.handleMessage(session, msg);
       if (result) {
         if (result.ack) ws.send(JSON.stringify(result.ack));
-        // One round trip's frames, in the order efsp-ws.js's skeleton fixed (wire/skeleton.js SLOT_ORDER): the
-        // primary delta, the PEER Facility's, the MARSA relation's, the carrier's. Each is a delta a
-        // different store owns and no Board sequence can carry (docs/adr/0022 peer replica, 0051 MARSA void,
-        // 0074 carrier), sent immediately on the same round trip, never left for the next op.
-        // Not every handler goes through the skeleton: the metrics report/request and the resync answers
-        // return `{ ack }` alone, which means nothing to broadcast.
         this._deliver(result);
-        if (result.later) this._settleEfsp(ws, result.later);
-        // Declaring a different signed-on set is what changes a controller's
-        // coverage (docs/adr/0042) — signing on to AP gives you the RAPCON's
-        // scopes, signing off takes them away again. Done here rather than
-        // inside efsp-ws.js because coverage is a property of the connection,
-        // not of the Board, and efsp-ws.js has no session concept beyond the
-        // controllerId it is handed.
+        // Declaring a different signed-on set is what changes a controller's coverage (docs/adr/0042) and its hats: the
+        // coverage is the connection's, so it is re-resolved here, and the sender gets its flight world as its hats see it
+        // now (the others' follow on the wire's next 1 Hz check, Review Focus 3).
         if (msg.type === 'efsp-set-positions') {
           this._refreshCoverage(ws, session);
           this._refreshOthersIfStaffingChanged(session);
-          // Giving up TAC_C2 while keeping JTAC narrows what this session may
-          // see, and taking it back widens it: the Board it already holds is
-          // wrong either way, so it gets a fresh snapshot of what it may see
-          // now (and the alerts scoped the same way).
-          if (scopeBefore !== null && this._efsp.readScopeKey(session) !== scopeBefore && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify(this._efsp.snapshotFor(session)));
-            ws.send(JSON.stringify(this._efspAlertsMsg(session)));
-          }
+          if (this._flightWire && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(this._flightWire.snapshotFor(session)));
+          this._sendAirspaceTo(ws, session);
         }
         return;
       }
     }
 
-    // docs/adr/0145 (H173 VQ-A): a controller suppresses one conflict alert at the Position they act as, or restores it.
-    if (msg.type === 'efsp-conflict-suppress') {
-      ws.send(JSON.stringify(this._conflictSuppress(session, msg)));
+    // docs/adr/0145 (H173 VQ-A): a controller suppresses one alert at the Position they act as, or restores it.
+    if (msg.type === 'efsp-alert-suppress') {
+      ws.send(JSON.stringify(this._alertSuppress(session, msg)));
+      return;
+    }
+    // S4 Task 13: the tower's runway safety inhibits (alerts/inhibit-wire.js, through the monitors' composer).
+    if (msg.type === 'efsp-alert-inhibit') {
+      const a = this._efspAlerts || {};
+      const result = typeof a.alertInhibit === 'function' ? a.alertInhibit(session, msg) : refused('VALIDATION_ERROR', 'this server raises no runway alerts');
+      ws.send(JSON.stringify(alertInhibitAck(msg, result)));
+      if (result.ok) this.broadcastEfspAlerts(this._efspAlerts);
       return;
     }
 
-    // Per-airport ATIS config (runway / info letter / manual wx) —
-    // same squadron-wide-config deal, keyed by airport (msg.key) instead of
-    // a single flat object.
-    if (msg.type === 'aptConfigSet') {
-      if (this._aptConfig.setAptConfig(msg.key, msg)) this._broadcast(this._aptConfigMsg());
-      return;
-    }
-    // An airport's ATIS frequency (docs/wip/DES-SSOT-P05-FREQ.md §5.4): aptConfigSet's gate, any connected session.
+    // An airport's ATIS frequency (docs/wip/DES-SSOT-P05-FREQ.md §5.4): any connected session.
     if (msg.type === 'aptAtisFrequencySet') {
       this._setAtisFrequency(ws, session, msg).catch(err => log.error('ATIS frequency set failed', { error: err && err.message }));
       return;
@@ -880,21 +844,22 @@ class WsHub {
    * acknowledgement), never at another session's. On success every session is sent its alerts again, so the alert stops
    * flashing at once rather than on the next tick.
    */
-  _conflictSuppress(session, msg) {
-    const refuse = (reason, detail) => conflictSuppressAck(msg, { ok: false, reason, detail });
-    if (typeof msg.conflictId !== 'string' || typeof msg.suppress !== 'boolean' || typeof msg.actingPositionId !== 'string') {
-      return refuse('VALIDATION_ERROR', 'a conflict suppress names the conflict, the acting Position and suppress true or false');
+  _alertSuppress(session, msg) {
+    const refuse = (code, detail) => alertSuppressAck(msg, refused(code, detail));
+    if (typeof msg.alertId !== 'string' || typeof msg.suppress !== 'boolean' || typeof msg.actingPositionId !== 'string') {
+      return refuse('VALIDATION_ERROR', 'an alert suppress names the alert, the acting Position and suppress true or false');
     }
-    if (!this._conflictAlert) return refuse('VALIDATION_ERROR', 'this server raises no conflict alerts');
+    if (!this._alerts) return refuse('VALIDATION_ERROR', 'this server raises no alerts');
     const positions = (session && session.coverage && session.coverage.signedOnPositions) || [];
     const position = positions.find(p => p.positionId === msg.actingPositionId && p.isPrimary);
     if (!position) return refuse('NOT_HOLDING_POSITION', `you are not Primary at ${msg.actingPositionId}, select it before suppressing an alert`);
     const seen = (session && session.lastSent) || new Map();
-    if (!msg.conflictId.split('|').every(id => seen.has(id))) return refuse('NOT_FOUND', 'that conflict alert is not in your picture');
+    const alert = this._alerts.byId(msg.alertId);
+    if (alert && !(alert.tracks || []).every(id => seen.has(String(id)))) return refuse('NOT_FOUND', 'that alert is not in your picture');
     const alsoAt = positions.filter(p => p.isPrimary && p !== position).map(p => ({ facilityId: p.facilityId, positionId: p.positionId }));
-    const result = this._conflictAlert.setSuppressed(msg.conflictId, { facilityId: position.facilityId, positionId: position.positionId }, msg.suppress, session.who || session.controllerId || null, { alsoAt });
+    const result = this._alerts.setSuppressed(msg.alertId, { facilityId: position.facilityId, positionId: position.positionId }, msg.suppress, session.who || session.controllerId || null, { alsoAt });
     if (result.ok) this.broadcastEfspAlerts(this._efspAlerts);
-    return conflictSuppressAck(msg, result);
+    return alertSuppressAck(msg, result);
   }
 
   /** Frames directed at single sessions (radio/relay-service.js): [{session, frame}]. A closed session is skipped. */

@@ -20,7 +20,7 @@ const members = Object.keys(read('members.json') || {});
 const who = { admin: jwt({ sub: accounts.includes('u-admin') ? 'u-admin' : accounts[0], name: 'Admin Name', roles: ['admin'] }), nobody: null };
 /* every known account as a plain member, 12 at most */
 accounts.slice(0, 12).forEach((sub, i) => { who['member' + i] = jwt({ sub, name: (read('pilot-registry.json')[sub] || {}).name, roles: [] }); });
-const paths = ['/health', '/releases/latest', '/applications', '/booking-resources', '/bookings', '/discord-roles', '/events', '/flight-plans', '/flight-plans/config', '/fpl1801', '/gallery', '/hero-image', '/grading-requests', '/members', '/my-squadron', '/role-labels', '/role-sort-order', '/roster', '/skill-grades', '/skill-pilots', '/skill-pilots-squadrons', '/skill-tree', '/squadrons', '/airspaces/theaters',
+const paths = ['/health', '/releases/latest', '/applications', '/booking-resources', '/bookings', '/discord-roles', '/events', '/flight-plans', '/flight-plans/config', '/fpl1801', '/gallery', '/hero-image', '/grading-requests', '/members', '/my-squadron', '/role-labels', '/role-sort-order', '/roster', '/skill-grades', '/skill-pilots', '/skill-pilots-squadrons', '/skill-tree', '/squadrons', '/airspaces',
   ...['daily', 'weekly', 'hourly', 'x'].flatMap(m => [30, 90, 365].map(r => '/voice-activity/overview?mode=' + m + '&range=' + r)),
   ...(read('squadrons.json') || []).map(s => '/squadrons/' + s.id), '/squadrons/nope'];
 const perMember = [...members, 'nope'].flatMap(id => ['/activity-score/' + id, '/voice-activity/member/' + id]);

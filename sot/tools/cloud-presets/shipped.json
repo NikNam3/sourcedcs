@@ -1,0 +1,572 @@
+{
+  "NEWRAINPRESET4": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 1260,
+        "thicknessM": 1680
+      }
+    ],
+    "precipitation": "RAIN"
+  },
+  "Preset1": {
+    "layers": [
+      {
+        "cover": "FEW",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 2520,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset2": {
+    "layers": [
+      {
+        "cover": "SCT",
+        "baseOffsetM": 0,
+        "thicknessM": 920
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 5040,
+        "thicknessM": 840
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset3": {
+    "layers": [
+      {
+        "cover": "SCT",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 3780,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset4": {
+    "layers": [
+      {
+        "cover": "SCT",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 5040,
+        "thicknessM": 1001
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset5": {
+    "layers": [
+      {
+        "cover": "SCT",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 3780,
+        "thicknessM": 840
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset6": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 840
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset7": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 4200,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset8": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 5460,
+        "thicknessM": 1680
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset9": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 3780,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset10": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 4200,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset11": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 4200,
+        "thicknessM": 840
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset12": {
+    "layers": [
+      {
+        "cover": "SCT",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 2940,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset13": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 4620,
+        "thicknessM": 840
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset14": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 2520,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset15": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 2940,
+        "thicknessM": 1680
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset16": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 4200,
+        "thicknessM": 1680
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset17": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 3780,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 7560,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset18": {
+    "layers": [
+      {
+        "cover": "OVC",
+        "baseOffsetM": 0,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 3780,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 7980,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset19": {
+    "layers": [
+      {
+        "cover": "OVC",
+        "baseOffsetM": 0,
+        "thicknessM": 2520
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 4200,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 7060,
+        "thicknessM": 1340
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset20": {
+    "layers": [
+      {
+        "cover": "OVC",
+        "baseOffsetM": 0,
+        "thicknessM": 2520
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 4620,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 8400,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset21": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 2940,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset22": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 2940,
+        "thicknessM": 1680
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset23": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 2100,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 6720,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset24": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 4200,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 9660,
+        "thicknessM": 840
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset25": {
+    "layers": [
+      {
+        "cover": "OVC",
+        "baseOffsetM": 0,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 3360,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 8820,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset26": {
+    "layers": [
+      {
+        "cover": "OVC",
+        "baseOffsetM": 0,
+        "thicknessM": 2520
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 4200,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 7060,
+        "thicknessM": 1340
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "Preset27": {
+    "layers": [
+      {
+        "cover": "OVC",
+        "baseOffsetM": 0,
+        "thicknessM": 3360
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 5040,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 8400,
+        "thicknessM": 840
+      }
+    ],
+    "precipitation": "NONE"
+  },
+  "RainyPreset1": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2940
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 5880,
+        "thicknessM": 1680
+      }
+    ],
+    "precipitation": "RAIN"
+  },
+  "RainyPreset2": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2520
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 3780,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 7560,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "RAIN"
+  },
+  "RainyPreset3": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 3360
+      },
+      {
+        "cover": "OVC",
+        "baseOffsetM": 3360,
+        "thicknessM": 2520
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 7560,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "RAIN"
+  },
+  "RainyPreset4": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 4200,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "RAIN"
+  },
+  "RainyPreset5": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "SCT",
+        "baseOffsetM": 3780,
+        "thicknessM": 1680
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 7560,
+        "thicknessM": 1260
+      }
+    ],
+    "precipitation": "RAIN"
+  },
+  "RainyPreset6": {
+    "layers": [
+      {
+        "cover": "BKN",
+        "baseOffsetM": 0,
+        "thicknessM": 2100
+      },
+      {
+        "cover": "BKN",
+        "baseOffsetM": 4200,
+        "thicknessM": 1260
+      },
+      {
+        "cover": "FEW",
+        "baseOffsetM": 7060,
+        "thicknessM": 1340
+      }
+    ],
+    "precipitation": "RAIN"
+  }
+}

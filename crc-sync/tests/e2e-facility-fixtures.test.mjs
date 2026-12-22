@@ -9,11 +9,12 @@ import { createRequire } from 'node:module';
 import { withPaths } from './helpers/with-paths.mjs';
 
 const require = createRequire(import.meta.url);
-const { createFacilityConfig } = require('../src/efsp/facility-config.js');
+const { loadFacilities } = require('../src/facility/load.js');
+const { ROLES } = require('../src/facility/roles.js');
 
 const FIXTURES = path.join(import.meta.dirname, '../../crc-desktop/e2e/fixtures/facilities');
 const paths = withPaths('e2e-facility-fixtures-');
-const config = createFacilityConfig({ env: { ...paths.env, CRCSYNC_STATE_DIR: paths.file('state'), CRCSYNC_EFSP_FACILITY_DIR: FIXTURES } });
+const { directory } = loadFacilities({ env: { ...paths.env, CRCSYNC_STATE_DIR: paths.file('state'), CRCSYNC_EFSP_FACILITY_DIR: FIXTURES } });
 
 test('the fixture directory holds facility files only', () => {
   const names = fs.readdirSync(FIXTURES);
@@ -21,29 +22,21 @@ test('the fixture directory holds facility files only', () => {
   for (const n of names) assert.match(n, /^efsp-facility-[a-z0-9-]+\.json$/, n);
 });
 
-test('KONYA starts beside the shipped Facilities, after them, RANGES last', () => {
-  assert.deepEqual(config.getFacilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'KONYA', 'RANGES']);
-  assert.equal(config.getFacilityConfig('KONYA').displayOrder, 100);
+test('KONYA starts beside the shipped Facilities, after them', () => {
+  const shipped = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+  assert.deepEqual(directory.facilityIds(), [...shipped, 'KONYA']);
 });
 
-test('KONYA is its own field: ICAO LTAN, its own frequency owner, nothing of Incirlik\'s', () => {
-  const konya = config.getFacilityConfig('KONYA');
-  assert.equal(konya.runwayStatus.airportIcao, 'LTAN');
-  assert.deepEqual(konya.frequencyOwners, ['LTAN']);
-  assert.ok(!JSON.stringify(konya).includes('LTAG'), 'no Incirlik ICAO left in the copy');
-  assert.ok(konya.positions.every(p => p.startsWith('KONYA_')));
+test('KONYA is its own Facility: its own fields and frequency owner, nothing of Incirlik\'s', () => {
+  assert.deepEqual(directory.fieldsOfFacility('KONYA'), ['LTAN', 'LTAZ']);
+  assert.deepEqual(directory.kept('KONYA').frequencyOwners, ['LTAN', 'LTAZ']);
+  const file = fs.readFileSync(path.join(FIXTURES, 'efsp-facility-konya.json'), 'utf8');
+  assert.ok(!file.includes('LTAG'), 'no Incirlik ICAO left in the copy');
+  assert.ok(directory.positionsOf('KONYA').every(p => p.startsWith('KONYA_')));
 });
 
-test('KONYA has two GC, and every sender to GC names both as its receivers (the controller picks)', () => {
-  assert.deepEqual(config.positionsWithRole('KONYA', 'GC'), ['KONYA_GC1', 'KONYA_GC2']);
-  for (const from of ['KONYA_CD', 'KONYA_LC']) {
-    assert.deepEqual(config.receiverFor('KONYA', from, 'GC'), { choices: ['KONYA_GC1', 'KONYA_GC2'] }, from);
-  }
-});
-
-test('KONYA\'s topology: its AP hands departures to CTR and takes CTR\'s arrivals; its hat is CTR\'s', () => {
-  assert.deepEqual(config.topology.handoffTargetsFor('KONYA_AP', 'DEPARTURE'), [{ facilityId: 'CENTER', positionId: 'CTR' }]);
-  assert.ok(config.topology.handoffTargetsFor('CTR', 'ARRIVAL').some(t => t.positionId === 'KONYA_AP'));
-  assert.deepEqual(config.topology.hatCandidatesOf('KONYA_AP'), ['CTR']);
-  assert.deepEqual(config.topology.handoffTargetsFor('KONYA_LC', 'DEPARTURE'), [], 'no Konya departure is offered to Incirlik');
+test('KONYA has two GC, one per field', () => {
+  assert.deepEqual(directory.positionsWithRole(ROLES.GC, 'KONYA'), ['KONYA_GC1', 'KONYA_GC2']);
+  assert.equal(directory.movementAreaOwner('LTAN'), 'KONYA_GC1');
+  assert.equal(directory.movementAreaOwner('LTAZ'), 'KONYA_GC2');
 });

@@ -70,3 +70,7 @@ The optional-rule shape (`this._rules.liveStripsForFdr ? ... : 0`) matches every
 - **The stale-replica problem is now visible rather than merely latent.** Because a forgotten sender-side Strip pins the code, it is no longer free for that flight to be re-created cleanly. That is a real operational cost of the guide's own replica model (§4.6: each holder retires its own Strip on its own schedule), and it is why the client grew a shared-FDR badge in the same session — a Strip whose flight has siblings elsewhere now says so.
 - The `Undo`-of-a-Drop path (docs/adr/0027) re-claims through `FdrStore.reacquireFdr`, which is the mirror of this decision at the individual-FDR level: it too refuses to act when the code has moved on.
 - A future work package that introduces per-Facility code pools (guide §3.10's fuller named-pool model, explicitly out of scope in `code-allocator.js`'s header) would make the global scan wrong and needs its own ADR — at that point "which pool does this FDR's code belong to" becomes a real question rather than a degenerate one.
+
+**Note, 2026-12-03 (V26-PLAN-1 Task 2b):** a code a controller types into Block 5 that another flight holds is no longer
+a D23 warning: it is refused with `CODE_IN_USE` (see the note at the end of ADR 0081). The system paths keep D23's
+warning.

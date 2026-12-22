@@ -87,6 +87,8 @@ two reviews and an FAA walk before it is built.
 - **Amended plan:** updates the Strip's filed data while it is PROPOSED or PENDING_CLEARANCE (the FAA reprints an
   amended strip). Once CLEARED or later, the change goes through the controller: the Strip shows that the filed plan
   changed (amber, needs-attention) and nothing is overwritten **(my call)**.
+- **Pinned:** a controller's edit of Block 1 (callsign), 3, 3A or 3B (aircraft data, type, wake), any filed field or
+  the P-time pins the Strip: its plan no longer reshifts it or overwrites a field (`planRef.pinned`, `plan-ref.js`).
 - **Cancelled plan** (deleted in the SOT): removes the Strip while it is PROPOSED or PENDING_CLEARANCE; later, the
   same needs-attention note.
 - **Purge:** a posted Strip still PROPOSED or PENDING_CLEARANCE **2 h after its proposed time**, or after its EDCT
@@ -100,6 +102,13 @@ two reviews and an FAA walk before it is built.
   posting **(my call)**.
 
 ## 4. Piece 1b: the pickup clearance at an uncontrolled field
+
+**Built on the state model (2026-12-21): ADR 0191 and `docs/wip/V26-PLAN-PICKUPS.md` replace this section.** What
+changed from the text below: no pickups Bay and no strip lifecycle (a pickup is a flight record, HELD by its target);
+a field no file names goes to the owner of the airspace over it; the clearance carries the release (`C REL VOID t`,
+`C HFR 10M`); the time check is the topbar clock; no overdue alarm and no field-blocked mark (the human's Q2); the
+clearance issuer enters `AB` at a field without a tower (Q3); VFR to IFR adopts the plan (Q4); a ship's plan posts
+nowhere (Q5). The text below is the earlier design, kept for the record.
 
 From JO 7110.65 ¶4-3-4 (departure release, hold for release, release times, void times).
 

@@ -93,6 +93,31 @@ router.post('/fpl1801', writeOpsLimiter, auth.requireAuth, route(async (req, res
   );
 }));
 
+/* PUT /api/fpl1801/:id: amend the plan in one SOT change (DES-V26 section 3),
+   so it keeps its id and is never a delete and a new filing. The owner rule
+   is DELETE's. The filer stays the plan's (the SOT keeps the stored one). */
+router.put('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
+  const b = req.body;
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'Invalid request body' });
+  const id = Number(req.params.id);
+  const read = await readPlans();
+  if (!read || read.old) return res.status(503).json(UNAVAILABLE);
+  const current = read.plans.find(fp => fp.id === id);
+  if (!current) return res.status(404).json({ error: 'Flight plan not found' });
+  if (!isOwner(req, current) && !(await maySeeAll(req))) return res.status(403).json({ error: 'Access denied' });
+
+  const { id: _id, submittedAt: _at, status: _status, amendedAt: _amended, ...fields } = b;
+  const actor = actorOf(req);
+  const body = { op: 'amend', id, plan: { ...fields, submittedBy: current.submittedBy } };
+  const sent = await getSot().send(DOMAIN, ITEM, body, actor);
+  if (!sent.ok) return refuse(res, sent, [400, 404, 409]);
+  log.debug('[fpl1801] Plan ' + id + ' amended by ' + actor.name);
+
+  const after = await readPlans();
+  const plan = after && after.plans.find(fp => fp.id === id);
+  res.json(plan || { id, aircraftId: typeof fields.aircraftId === 'string' ? fields.aircraftId : undefined });
+}));
+
 /* DELETE /api/fpl1801/:id */
 router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, route(async (req, res) => {
   const id = Number(req.params.id);
@@ -103,7 +128,8 @@ router.delete('/fpl1801/:id', writeOpsLimiter, auth.requireAuth, route(async (re
   if (!isOwner(req, plan) && !(await maySeeAll(req))) return res.status(403).json({ error: 'Access denied' });
 
   const sent = await getSot().send(DOMAIN, ITEM, { op: 'delete', id }, actorOf(req));
-  if (!sent.ok) return refuse(res, sent, [404]);
+  /* 409: the SOT keeps an active plan (ATC closes or cancels it, AIM 5-1-15). */
+  if (!sent.ok) return refuse(res, sent, [404, 409]);
   log.debug('[fpl1801] Plan ' + id + ' deleted by ' + (req.user.name || req.user.sub));
   res.json({ ok: true });
 }));

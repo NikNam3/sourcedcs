@@ -5,12 +5,11 @@ const HELP = `wire:record (docs/adr/0103)
 
 Usage: npm run wire:record [-- --bump] [-- --help]
 
-Run it after any change to the wire: a message type; an op kind (the Board's op table, or any store family's: airspace, ATO,
-carrier stack and SetCarrierState, correlation, MARSA, runway status); a carrier value or key (handoff names, trigger types,
-Case, SetCarrierState fields, stack and stack-entry keys, the hull view's and a derived entry's keys, the carrier flight fields);
-a PAR final conversion or call name, or an SFA frequency use; a synced store's seq/epoch/delta names; the top-level keys of a hub frame or a store delta.
-tests/wire-protocol.test.mjs fails until you do. What the scan does not see (keys inside a Strip or another store's record, ack
-payloads, the snapshot's fixed keys) needs --bump. It:
+Run it after any change to the wire: a message type (the hub's, a kept EFSP family's, the radio relay's, the flight wire's); an
+kind of airspace change and op kind of the frequency family; an SFA frequency use; the top-level
+keys of a hub frame, a store delta or a flight frame (flight-ack, flight-snapshot, flight-delta).
+tests/wire-protocol.test.mjs fails until you do. What the scan does not see (keys inside a flight record or another store's
+record, ack payloads, the EFSP snapshot's fixed keys) needs --bump. It:
   1. re-records the wire surface into tests/fixtures/wire-surface.json;
   2. reads the protocol of the last released client: the newest 'crc-desktop-v*' tag, then
      crc-desktop/app/public/js/wire-protocol.js at that tag;

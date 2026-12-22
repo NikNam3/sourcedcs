@@ -16,22 +16,18 @@
   <link rel="stylesheet" href="./css/radar-panel.css"/>
   <link rel="stylesheet" href="./css/los-panel.css"/>
   <link rel="stylesheet" href="./css/airport-selector.css"/>
-  <link rel="stylesheet" href="./css/aprt-panel.css"/>
+  <link rel="stylesheet" href="./css/airport-panel.css"/>
   <link rel="stylesheet" href="./css/track-panel.css"/>
   <link rel="stylesheet" href="./css/settings-panel.css"/>
   <link rel="stylesheet" href="./css/overlays.css"/>
   <link rel="stylesheet" href="./css/radio-panel.css"/>
   <link rel="stylesheet" href="./css/efsp-panel.css"/>
-  <link rel="stylesheet" href="./css/airspace-panel.css"/>
-  <link rel="stylesheet" href="./css/airspace-geometry.css"/>
-  <link rel="stylesheet" href="./css/efsp-pattern-final.css"/>
-  <link rel="stylesheet" href="./css/runway-status-panel.css"/>
-  <link rel="stylesheet" href="./css/carrier-management-panel.css"/>
-  <link rel="stylesheet" href="./css/marshal-panel.css"/>
-  <link rel="stylesheet" href="./css/carrier-map-panel.css"/>
-  <link rel="stylesheet" href="./css/par-panel.css"/>
-  <link rel="stylesheet" href="./css/metrics-panel.css"/>
+  <link rel="stylesheet" href="./css/strips-panel.css"/>
+  <link rel="stylesheet" href="./css/airspace.css"/>
+  <link rel="stylesheet" href="./css/airspace-layer-menu.css"/>
+  <link rel="stylesheet" href="./css/scope-lists.css"/>
   <link rel="stylesheet" href="./css/frequency-panel.css"/>
+  <link rel="stylesheet" href="./css/par-panel.css"/>
 </head>
 <body>
 
@@ -57,7 +53,6 @@
        (H171 FT-Q11). -->
   <div class="radar-panel-title">Acting As</div>
   <div id="efsp-position-controls"></div>
-  <div id="efsp-position-warnings"></div>
 
   <div class="radar-panel-title" style="margin-top: 14px;">Panels</div>
   <div id="panel-controls"></div>
@@ -100,10 +95,8 @@
     <span class="tp-key">SPD</span>   <span class="tp-val" id="tp-spd">—</span>
     <span class="tp-key">SQWK</span>  <span class="tp-val" id="tp-sqwk">—</span>
     <span class="tp-key">IFF</span>   <span class="tp-val" id="tp-iff-state">—</span>
-    <!-- docs/adr/0058: what the flight was cleared to, from its Strip -->
-    <span class="tp-key" id="tp-asgn-key" hidden>ASGN</span> <span class="tp-val" id="tp-asgn" hidden></span>
   </div>
-  <!-- docs/adr/0058: conflict and conformance alerts; empty while nothing is wrong -->
+  <!-- crc-sync docs/adr/0118, 0145: the conflict alerts; empty while nothing is wrong -->
   <div id="tp-alerts"></div>
   <div class="tp-section">
     <div class="tp-section-label">Override IFF</div>
@@ -121,27 +114,6 @@
              autocomplete="off" spellcheck="false" />
       <button class="tp-rename-btn" id="tp-rename-set">SET</button>
       <button class="tp-rename-btn tp-rename-clr" id="tp-rename-clr">CLR</button>
-    </div>
-  </div>
-  <!-- crc-sync docs/adr/0146: tag a VFR on a contact with no strip (shown only where it applies) -->
-  <div class="tp-section" id="tp-ff-section" hidden>
-    <div class="tp-section-label">Tag VFR</div>
-    <div class="tp-ff-at" id="tp-ff-at"></div>
-    <div class="tp-rename-row">
-      <input type="text" class="tp-rename-input" id="tp-ff-callsign" maxlength="7" placeholder="callsign"
-             autocomplete="off" spellcheck="false" />
-      <input type="text" class="tp-rename-input" id="tp-ff-type" maxlength="12" placeholder="type (optional)"
-             autocomplete="off" spellcheck="false" />
-      <button class="tp-rename-btn" id="tp-ff-start">TAG</button>
-    </div>
-    <div class="tp-ff-msg" id="tp-ff-msg"></div>
-  </div>
-  <div class="tp-section" id="tp-fpl-section">
-    <div class="tp-section-label">Flight Plan</div>
-    <pre class="tp-fpl-pre" id="tp-fpl-msg"></pre>
-    <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
-      <button class="tp-rename-btn" id="tp-fpl-route-btn">OVERLAY ROUTE</button>
-      <span class="tp-fpl-status" id="tp-fpl-route-status"></span>
     </div>
   </div>
 </div>
@@ -200,245 +172,29 @@
   <div id="no-awacs-msg">NO RADAR COVERAGE — HOLD A RADAR POSITION</div>
 </div>
 
-<!-- Electronic Flight Strip Panel — see app/public/js/panels/efsp/. Which
-     Position(s) a controller is acting as is set from the radars-panel's
-     Panels section (radar-panel.js), not from here. -->
-<div id="efsp-panel" class="dock-unmounted">
-  <div class="efsp-toolbar">
-    <input type="text" id="efsp-new-strip-callsign" placeholder="Callsign" maxlength="7" autocomplete="off" />
-    <!-- Origin (Position + strip type) picker (docs/adr/0023) — shown only when
-         2+ origins are simultaneously reachable, i.e. a combined-Position
-         controller (guide §4.8.1: "under low manning the combined case is
-         the normal case"), e.g. signed on to OPS+AP+CTR at once. Options are
-         built dynamically by efsp-panel.js's _refreshCreateStripAvailability
-         from whichever Positions the controller is actually signed on to right now — nothing
-         static here. Hidden by default via the native `hidden` attribute. -->
-    <select id="efsp-create-strip-type" hidden></select>
-    <!-- File by §9.10 short name (docs/adr/0050). Options come from
-         crc-sync's GET /api/stereo-routes at panel init; disabled and empty
-         while that list is empty, which is the shipped state (H134). Hidden
-         for the ARRIVAL/MISSION origins, which have no filed-route concept a
-         canned route could seed. -->
-    <select id="efsp-create-strip-stereo" hidden></select>
-    <select id="efsp-create-strip-bind" hidden></select>
-    <button id="efsp-create-strip-btn">+ New Strip</button>
-    <!-- crc-sync docs/adr/0143: the VFR departure form's toggle, shown only at a Position that makes one (CD). -->
-    <span id="efsp-create-strip-msg"></span>
-  </div>
-  <div id="efsp-scramble-line" hidden></div>
-  <div id="efsp-connection-banner"></div>
-  <!-- The correlation rate (guide §6.6 rule 6 / §11.5), reported as one
-       number. Deliberately not a dashboard: the acceptance criterion is
-       "reported and >= 95%", and WP8 owns the real metric set. -->
-  <div id="efsp-correlation-rate"></div>
-  <div id="efsp-mutation-error"></div>
-  <div id="efsp-mutation-warning"></div>
-  <!-- docs/adr/0100 §10: the one undo slot (button + outcome) and the messages to a controller whose change an Undo voided -->
-  <!-- docs/adr/0101: "coordinated with" asked of the controller when a control instruction is written before control transfers -->
-  <div id="efsp-control-attest" hidden></div>
-  <!-- crc-sync docs/adr/0105: LC combined with GC/CD, and the offer to take GC as well -->
-  <div id="efsp-combination" hidden></div>
-  <div id="efsp-undo-slot" hidden></div>
-  <div id="efsp-undo-voided" hidden></div>
-  <!-- crc-sync docs/adr/0174: a runway's release switch moved, told once to the field's tower and CD -->
-  <div id="efsp-release-notice" hidden></div>
-  <div id="efsp-carrier-banner" class="carrier-banner" hidden></div>
-  <div class="efsp-position-tabs" id="efsp-position-tabs"></div>
-  <div class="efsp-bay-tabs" id="efsp-bay-tabs"></div>
-  <div id="efsp-bay-content"></div>
-  <div class="efsp-dot-command-row">
-    <input type="text" id="efsp-dot-command-input" placeholder=".verb args" autocomplete="off" />
-  </div>
-  <div id="efsp-dot-command-preview"></div>
-</div>
+<!-- The flight strips (panels/flight/strips-panel.js builds everything in it). -->
+<div id="strips-panel" class="dock-unmounted"></div>
 
-<!-- Airspace board (guide §4.2 — "not a strip rack"). Its own panel rather
-     than a tab in the Strip panel: it holds no Strips, and a controller
-     running a range alongside an ATC Position wants both open at once. -->
-<div id="airspace-panel" class="dock-unmounted">
-  <div id="airspace-empty" class="efsp-empty">No airspaces configured.</div>
-  <div id="airspace-list"></div>
-</div>
+<!-- The PAR scope (panels/par/par-panel.js builds everything in it; crc-sync docs/adr/0190). -->
+<div id="par-panel" class="dock-unmounted"></div>
 
-<!-- Runway status (guide §9.7, crc-sync docs/adr/0061). Its own panel: runways and gear are
-     not Strips, so this is not the ops-runway-status Bay (docs/adr/0068). -->
-<div id="runway-status-panel" class="dock-unmounted">
-  <div id="runway-status-empty" class="efsp-empty">No runway status at any Facility you can see.</div>
-  <div id="runway-status-list"></div>
-</div>
-
-<!-- Carrier management (crc-sync docs/adr/0113): the ship's state, each value with its source; PriFly and the Marshal type over it,
-     the approach lanes read. Its own panel, like the runway status. -->
-<div id="carrier-mgmt-panel" class="dock-unmounted">
-  <div id="carrier-mgmt-empty" class="efsp-empty">No carrier.</div>
-  <div id="carrier-mgmt-body" hidden></div>
-</div>
-
-<!-- MARSHAL (crc-sync docs/adr/0114): the recovery board, every recovering aircraft in landing order beside the Case III picture.
-     Everyone at the carrier reads it; the Marshal sequences. Its own panel, like the carrier panel. -->
-<div id="marshal-panel" class="dock-unmounted">
-  <div id="marshal-empty" class="efsp-empty">No carrier.</div>
-  <div id="marshal-body" hidden></div>
-</div>
-
-<!-- CARRIER MAP (docs/wip/CARRIER-MAP.md, decisions H119, S-ARCH-36, H121): a radar picture fixed on the ship, north-up, with the
-     marshal stack, the centreline and the patterns while occupied. Everyone reads it. Its own panel, like the MARSHAL panel. -->
-<div id="carrier-map-panel" class="dock-unmounted">
-  <div id="carrier-map-empty" class="efsp-empty">No carrier.</div>
-  <div id="carrier-map-body" hidden></div>
-</div>
-
-<!-- PAR (docs/wip/PAR-2.md, decisions H115, H116, crc-sync docs/adr/0112): the precision approach radar picture of the aircraft on
-     the final this controller works, from the server's PAR sample. Its own panel; the FINAL Bay lists the flights and picks one. -->
-<div id="par-panel" class="dock-unmounted">
-  <div id="par-empty" class="efsp-empty">No aircraft on your final.</div>
-  <div id="par-body" hidden></div>
-</div>
-
-<!-- METRICS (guide §11.5 + §11.4 traffic count, docs/adr/0072). Read-only;
-     open to anyone signed in, no Position needed. -->
-<div id="metrics-panel" class="dock-unmounted">
-  <div id="metrics-content"></div>
-</div>
+<!-- The airspaces (panels/airspace/airspace-panel.js builds everything in it). -->
+<div id="airspace-panel" class="dock-unmounted"></div>
 
 <!-- FREQUENCIES (crc-sync docs/adr/0131): the station frequencies the controllers set; any Primary edits. -->
 <div id="frequency-panel" class="dock-unmounted">
   <div id="frequency-empty" class="efsp-empty">No station frequencies.</div>
   <div id="frequency-list"></div>
+  <!-- what a frequency or conflict-suppress answer falls back to (panel/refusal.js) -->
+  <div id="efsp-mutation-error"></div>
+  <div id="efsp-mutation-warning"></div>
 </div>
 
 <!-- Airport weather panel (floating, click on map airport) -->
 <div id="apt-weather-panel"></div>
 
-<!-- Airport / Theater manager panel -->
-<div id="aprt-panel" class="dock-unmounted">
-
-  <!-- ── Airport selection ── -->
-  <div class="aprt-section-label">Airport</div>
-  <input type="text" id="aprt-search" placeholder="Search…" autocomplete="off" spellcheck="false" />
-  <div id="aprt-apt-list"></div>
-
-  <!-- ── Reference card (shown once an airport is selected) ── -->
-  <div id="aprt-ref-card">
-    <div class="aprt-ref-header">
-      <span id="aprt-ref-name" class="aprt-ref-name">—</span>
-      <span id="aprt-ref-icao" class="aprt-ref-icao-badge"></span>
-    </div>
-    <hr class="aprt-ref-sep">
-    <div class="aprt-ref-row"><span class="aprt-ref-k">WIND</span><span id="aprt-ref-wind" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">QNH</span><span id="aprt-ref-qnh" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">TEMP</span><span id="aprt-ref-temp" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">VIS</span><span id="aprt-ref-vis" class="aprt-ref-v dim">—</span></div>
-    <div id="aprt-ref-cld-rows"></div>
-    <hr class="aprt-ref-sep">
-    <div class="aprt-ref-row"><span class="aprt-ref-k">RWY</span><span id="aprt-ref-rwy" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">INFO</span><span id="aprt-ref-info" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">FREQ</span><span id="aprt-ref-freq" class="aprt-ref-v dim">—</span></div>
-    <div class="aprt-ref-row"><span class="aprt-ref-k">TA</span><span id="aprt-ref-ta" class="aprt-ref-v dim">—</span></div>
-  </div>
-
-  <!-- ── Collapsible edit section ── -->
-  <div class="aprt-edit-toggle" id="aprt-edit-toggle">
-    <span class="aprt-edit-caret">▶</span>
-    <span>Edit / ATIS</span>
-  </div>
-  <div id="aprt-edit-body">
-
-    <!-- Weather entry -->
-    <div id="aprt-weather-block" style="padding:0 14px 8px">
-      <div style="font-size:9px;letter-spacing:0.1em;color:var(--ui-text-dim);text-transform:uppercase;margin-bottom:6px">Manual Weather</div>
-      <div class="aprt-wx-row">
-        <span class="aprt-wx-k">VIS</span>
-        <input type="number" id="aprt-wx-vis" placeholder="10" min="0" max="99" step="0.5"
-               style="width:60px;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:10px;padding:2px 5px;outline:none" />
-        <span style="font-size:10px;color:var(--ui-text-dim)">km</span>
-      </div>
-      <div class="aprt-wx-row" style="margin-top:3px">
-        <span class="aprt-wx-k">CLD 1</span>
-        <select id="aprt-cld-1-cov" class="aprt-cld-cover">
-          <option value="">—</option><option value="SKC">SKC</option><option value="FEW">FEW</option>
-          <option value="SCT">SCT</option><option value="BKN">BKN</option><option value="OVC">OVC</option>
-        </select>
-        <input type="number" id="aprt-cld-1-base" class="aprt-cld-base" placeholder="ft" min="0" max="50000" step="100" />
-      </div>
-      <div class="aprt-wx-row" style="margin-top:3px">
-        <span class="aprt-wx-k">CLD 2</span>
-        <select id="aprt-cld-2-cov" class="aprt-cld-cover">
-          <option value="">—</option><option value="SKC">SKC</option><option value="FEW">FEW</option>
-          <option value="SCT">SCT</option><option value="BKN">BKN</option><option value="OVC">OVC</option>
-        </select>
-        <input type="number" id="aprt-cld-2-base" class="aprt-cld-base" placeholder="ft" min="0" max="50000" step="100" />
-      </div>
-      <div class="aprt-wx-row" style="margin-top:3px">
-        <span class="aprt-wx-k">CLD 3</span>
-        <select id="aprt-cld-3-cov" class="aprt-cld-cover">
-          <option value="">—</option><option value="SKC">SKC</option><option value="FEW">FEW</option>
-          <option value="SCT">SCT</option><option value="BKN">BKN</option><option value="OVC">OVC</option>
-        </select>
-        <input type="number" id="aprt-cld-3-base" class="aprt-cld-base" placeholder="ft" min="0" max="50000" step="100" />
-      </div>
-    </div>
-
-    <div class="aprt-hr" style="margin:4px 0 8px"></div>
-
-    <!-- ATIS -->
-    <div style="padding:0 14px">
-      <div style="font-size:9px;letter-spacing:0.1em;color:var(--ui-text-dim);text-transform:uppercase;margin-bottom:6px">ATIS</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:6px">
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">UHF (MHz)</div>
-          <input type="text" id="aprt-atis-freq" placeholder="251.000" maxlength="10"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none" autocomplete="off" />
-        </div>
-        <!-- Optional: the ATIS transmits on both (crc-sync docs/adr/0158 §5). -->
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">VHF (MHz)</div>
-          <input type="text" id="aprt-atis-vhf-freq" placeholder="optional" maxlength="10"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none" autocomplete="off" />
-        </div>
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">INFO</div>
-          <input type="text" id="aprt-atis-info" placeholder="A" maxlength="1"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none;text-transform:uppercase;text-align:center" autocomplete="off" />
-        </div>
-        <div>
-          <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">RUNWAY</div>
-          <input type="text" id="aprt-atis-rwy" placeholder="28R" maxlength="4"
-                 style="width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:inherit;font-size:11px;padding:3px 5px;outline:none;text-transform:uppercase" autocomplete="off" />
-        </div>
-      </div>
-      <div style="font-size:9px;color:var(--ui-text-dim);letter-spacing:0.08em;margin-bottom:3px">COMMENT</div>
-      <textarea id="aprt-atis-comment" placeholder="Optional remark…" rows="2" spellcheck="false"
-                style="display:block;width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.04em;padding:4px 6px;outline:none;resize:vertical;line-height:1.5;margin-bottom:6px"></textarea>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-        <button id="aprt-atis-build" class="aprt-btn">BUILD</button>
-        <button id="aprt-atis-tx" class="aprt-btn">TRANSMIT</button>
-        <span id="aprt-atis-status" class="aprt-atis-status"></span>
-      </div>
-      <textarea id="aprt-atis-text" placeholder="ATIS text (auto-filled by BUILD or edit manually)…" rows="5" spellcheck="false"
-                style="display:block;width:100%;background:var(--ui-bg-input);border:1px solid var(--ui-border-2);color:var(--ui-text-input);font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.04em;padding:5px 7px;outline:none;resize:vertical;line-height:1.5;margin-bottom:8px"></textarea>
-    </div>
-
-    <div class="aprt-hr" style="margin:4px 0 8px"></div>
-
-    <!-- Theater facts: read-only, from the source of truth's theaters (via crc-sync) and
-         the World Magnetic Model (its docs/adr/0085). Nothing here is a
-         controller setting. -->
-    <div style="padding:0 14px 14px">
-      <div style="font-size:9px;letter-spacing:0.1em;color:var(--ui-text-dim);text-transform:uppercase;margin-bottom:6px">Theater</div>
-      <div class="aprt-row">
-        <span class="aprt-k">Transition alt</span>
-        <span id="aprt-theater-ta" class="aprt-ref-v">—</span>
-      </div>
-      <div class="aprt-row">
-        <span class="aprt-k">Mag variation</span>
-        <span id="aprt-theater-var" class="aprt-ref-v">—</span>
-      </div>
-    </div>
-
-  </div><!-- #aprt-edit-body -->
-
-</div>
+<!-- The airport panel: panels/airport/index.js draws it -->
+<div id="airport-panel" class="dock-unmounted"></div>
 
 <!-- Settings panel -->
 <div id="settings-panel" class="dock-unmounted">
@@ -599,19 +355,6 @@
       </div>
     </div>
 
-
-    <div class="hr"></div>
-    <div class="setting-label">Coordinates</div>
-    <div class="setting-group">
-      <div class="setting-row">
-        <span>Format shown (input accepts all)</span>
-        <select id="set-coord-format">
-          <option value="DMS">DMS</option>
-          <option value="DM">DM</option>
-          <option value="MGRS">MGRS</option>
-        </select>
-      </div>
-    </div>
 
     <div class="hr"></div>
     <div class="setting-label">Airspaces on the map</div>

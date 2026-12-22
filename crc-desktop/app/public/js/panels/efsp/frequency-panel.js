@@ -1,9 +1,10 @@
 'use strict';
 import { registerEfspMessage } from './efsp-message-registry.js';
 import { markEfspChanged, onEfspChanged } from './efsp-change-bus.js';
-import { applyEfspFrequencyDelta, getEfspBays } from './efsp-state.js';
+import { applyEfspFrequencyDelta } from './efsp-state.js';
 import { sendEfspFrequencyMutation, settleEfspAck } from './efsp-ws.js';
-import { _showMutationError, refusalSentence } from './panel/refusal.js';
+import { _showMutationError } from './panel/refusal.js';
+import { refusalWords } from '../flight/refusal-words.js';
 import { SFA_TARGET, frequencyAddLine } from './frequency-add-line.js';
 import { freqActing, freqAsSelect, freqHeld } from './frequency-as.js';
 import {
@@ -29,7 +30,7 @@ import {
 //
 // The ack is the outcome only: the row and its value come with the delta, before or after the ack.
 //
-// The airspace working and control frequencies stay in the airspace editor (they belong to the airspace record).
+// An airspace's working and control frequencies belong to its record, which the website edits.
 //
 // Element references are cached in initFrequencyPanel(), never looked up per render: dockview detaches an inactive panel.
 
@@ -49,9 +50,9 @@ function _freqEl(tag, className, text) {
   return node;
 }
 
-/** Whether the Facility has an SFA pool: its SFA Bay (crc-sync docs/adr/0117). */
+/** Whether the Facility has an SFA pool (crc-sync docs/adr/0117): it has SFA rows (the snapshot carries no Bays any more). */
 function _freqHasSfa(facilityId) {
-  return getEfspBays().some(b => b.view === 'sfa-freqs' && b.facilityId === facilityId);
+  return getFrequencyRows(facilityId).some(r => r.kind === 'SFA');
 }
 
 function _freqSend(row, op) {
@@ -70,7 +71,7 @@ function _freqSend(row, op) {
       _freqPending.delete(key);
       if (!ack.ok) {
         // Keep what was typed, and say why it was refused, in the row (the only amber in the panel).
-        const why = refusalSentence(ack.reason, ack.detail);
+        const why = refusalWords(ack.refusal, { whole: true });
         if (_freqEdit && _freqEdit.key === key) _freqEdit.error = why;
         else _freqErrors.set(key, why);
       } else if (_freqEdit && _freqEdit.key === key) {
@@ -189,7 +190,7 @@ function _freqCommitAdd() {
     onAck: (ack) => {
       if (_freqAdd === a) {
         a.pending = false;
-        if (ack.ok) _freqAdd = null; else a.error = refusalSentence(ack.reason, ack.detail);
+        if (ack.ok) _freqAdd = null; else a.error = refusalWords(ack.refusal, { whole: true });
       }
       renderFrequencyPanel();
       return true;
@@ -272,18 +273,17 @@ export function initFrequencyPanel() {
   return { onShow: () => renderFrequencyPanel() };
 }
 
-// The family's wire handlers. A delta also moves the Positions' frequencies and the SFA Bay's pool (efsp-state.js), so
-// the Bays and the Position controls redraw.
+// The family's wire handlers. A delta also moves the Positions' frequencies (efsp-state.js), so the Position controls
+// redraw.
 registerEfspMessage('efsp-frequency-delta', (msg) => {
   applyEfspFrequencyDelta(msg);
   renderFrequencyPanel();
   markEfspChanged('positions');
-  markEfspChanged('bays');
 });
 
 registerEfspMessage('efsp-frequency-ack', (msg) => {
   if (settleEfspAck(msg)) return;
-  if (!msg.ok) _showMutationError(msg.reason || 'Rejected', msg.detail, { subject: 'frequency' });
+  if (!msg.ok) _showMutationError(msg.refusal, { subject: 'frequency' });
 });
 
 onEfspChanged(['snapshot', 'positions'], renderFrequencyPanel);

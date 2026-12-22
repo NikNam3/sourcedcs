@@ -59,6 +59,12 @@ function makeElement(tag) {
         next.parentNode = this.parentNode;
       }
     },
+    /** Runs the listeners of `type` on this element and then on its parents, as a real event bubbles. */
+    fire(type, event = {}) {
+      const e = { target: this, key: undefined, preventDefault() {}, stopPropagation() { this._stopped = true; }, ...event };
+      for (let n = this; n && !e._stopped; n = n.parentNode) for (const fn of n._listeners[type] || []) fn(e);
+      return e;
+    },
     closest() { return null; },
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
     removeEventListener() {},
@@ -74,7 +80,8 @@ function makeElement(tag) {
       return this.children.reduce((found, c) => found || hit(c), null);
     },
     getBoundingClientRect() { return { top: 0, bottom: 10, left: 0, right: 10, height: 10, width: 10 }; },
-    focus() { if (globalThis.document) globalThis.document.activeElement = this; }, select() {}, setAttribute() {}, removeAttribute() {},
+    focus() { if (globalThis.document) globalThis.document.activeElement = this; }, select() { this.selected = true; },
+    setSelectionRange(from, to) { this.selectionStart = from; this.selectionEnd = to; }, setAttribute() {}, removeAttribute() {},
     set innerHTML(v) { if (v === '') this.children = []; },
     get innerHTML() { return ''; },
   };

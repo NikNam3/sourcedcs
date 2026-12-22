@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import par from '../src/surveillance/par.js';
+import par from '../src/par/geometry.js';
+import { distanceM } from '../src/flight-runtime/nav.js';
 
-// docs/adr/0112: the PAR sample's geometry (surveillance/par.js). Range along the final approach course from the
+// docs/adr/0112, 0190: the PAR sample's geometry (src/par/geometry.js, its distances nav.js's). Range along the final approach course from the
 // reference point, height above TDZE, the glidepath through TCH over the reference point at the GPA.
 
 const FT_PER_NM = 6076.12;
@@ -86,24 +87,13 @@ test('coverage: 20 NM, 15 degrees either side, -1 to +7 degrees from an antenna 
   assert.equal(par.inCoverage(RWY, at(RWY, -3), COV), false, 'behind the antenna');
 });
 
-test('validateParApproaches: every key checked, ends must exist, null TDZE and null GPA allowed', () => {
-  const ok = { label: 'PAR RWY 05', thresholdLat: 37, thresholdLon: 35, courseTrueDeg: 52.7, tdzeFt: null, tchFt: 50, decisionHeightFt: 200, glideslopeDeg: null };
-  assert.equal(par.validateParApproaches({ _comment: 'x', '05': ok }, ['05', '23']), null);
-  assert.equal(par.validateParApproaches({ '05': { ...ok, tdzeFt: 238, glideslopeDeg: 3 } }, ['05']), null);
-  assert.match(par.validateParApproaches({ '09': ok }, ['05', '23']), /no runway end 09/);
-  assert.match(par.validateParApproaches({ '05': { ...ok, gpa: 3 } }, ['05']), /unknown key gpa/);
-  assert.match(par.validateParApproaches({ '05': { ...ok, glideslopeDeg: 5 } }, ['05']), /glideslopeDeg/);
-  assert.match(par.validateParApproaches({ '05': { ...ok, courseTrueDeg: 360 } }, ['05']), /courseTrueDeg/);
-  assert.match(par.validateParApproaches({ '05': { ...ok, thresholdLat: undefined } }, ['05']), /thresholdLat/);
-  assert.match(par.validateParApproaches([], ['05']), /object keyed by runway end/);
+test('offsetPoint and nav.js measure on one sphere: a point 5 NM out is 5 NM by distanceM, to the centimetre', () => {
+  const p = par.offsetPoint(RWY.refLat, RWY.refLon, 232.7, 5 * 1852);
+  assert.ok(Math.abs(distanceM({ lat: RWY.refLat, lon: RWY.refLon }, p) - 5 * 1852) < 0.01);
 });
 
-test('the shipped Incirlik facility config validates with its parApproaches, and a broken one is refused', async () => {
-  const { validateFacilityConfig } = await import('../src/efsp/facility-schema.js');
-  const fs = await import('fs');
-  const cfg = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(cfg.parApproaches).filter(k => !k.startsWith('_')).sort(), ['05', '23']);
-  assert.equal(validateFacilityConfig(cfg, 'INCIRLIK').ok, true);
-  const bad = { ...cfg, parApproaches: { ...cfg.parApproaches, '05': { ...cfg.parApproaches['05'], tchFt: -1 } } };
-  assert.match(validateFacilityConfig(bad, 'INCIRLIK').detail, /parApproaches\.05\.tchFt/);
+test('rangeAtDaNm: where the glidepath reaches DA, the client\'s formula', () => {
+  const r = par.rangeAtDaNm({ dhFt: 200, tchFt: 50, gpaDeg: 3.06 });
+  assert.ok(Math.abs(r - 150 / (FT_PER_NM * Math.tan(3.06 * Math.PI / 180))) < 1e-12);
+  assert.equal(par.rangeAtDaNm({ dhFt: null, tchFt: 50, gpaDeg: 3 }), 0);
 });

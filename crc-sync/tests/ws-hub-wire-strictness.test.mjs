@@ -65,7 +65,7 @@ test('correlating the contact relabels it on the next tick, without a position u
   hub._tick(ws, session);
   assert.equal(ws.sent[0].updated[0].label.callsign, null);
 
-  records.push({ trackId: '7', flightDataId: 'f1', state: 'CORRELATED' });
+  records.push({ trackId: '7', flightId: 'f1', state: 'CORRELATED' });
   hub._tick(ws, session);
   const delta = ws.sent[1];
   assert.deepEqual(delta.updated, []);
@@ -82,7 +82,7 @@ test('a tag relabels too, and the flight callsign still beats it', () => {
   collabStore.rename('7', 'bandit', 'c1');
   hub._tick(ws, session);
   assert.equal(ws.sent[1].relabeled[0].label.callsign, 'BANDIT');
-  records.push({ trackId: '7', flightDataId: 'f1', state: 'CORRELATED' });
+  records.push({ trackId: '7', flightId: 'f1', state: 'CORRELATED' });
   hub._tick(ws, session);
   assert.equal(ws.sent[2].relabeled[0].label.callsign, 'VIPER11');
   assert.equal(ws.sent[2].relabeled[0].label.tag, 'BANDIT');
@@ -142,30 +142,29 @@ test('a ground vehicle is never sent, and a datalink lock on one is dropped (doc
   assert.deepEqual(snap.tracks[0].dl, { lock: null }, 'the lock does not name the vehicle');
 });
 
-test('CA reaches only an ATC Position, and only when both aircraft are in its picture', () => {
+test('an alert reaches only an ATC Position, and only when all its aircraft are in its picture', () => {
   const { hub, session } = setup();
   const sent = [];
   const ws = { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) };
   hub._sessions.set(ws, session);
   hub._tick(ws, session); // contact 7 now in this picture
-  const conflict = (a, b) => ({ id: `${a}|${b}`, a, b, aCallsign: 'A', bCallsign: 'B', timeToCpaSec: 40, minNm: 1, vertFt: 0 });
-  const alerts = { conformance: [{ flightDataId: 'f1', alerts: [] }], conflictAlert: [conflict('7', '8')] };
+  const conflict = (a, b) => ({ id: `${a}|${b}`, kind: 'CA', a, b, tracks: [a, b], aCallsign: 'A', bCallsign: 'B', timeToCpaSec: 40, minNm: 1, vertFt: 0 });
+  const alerts = { alerts: [conflict('7', '8')] };
 
   session.coverage = { ...session.coverage, conflictAlert: true };
   hub.broadcastEfspAlerts(alerts);
   let msg = sent.filter(m => m.type === 'efsp-alerts').pop();
-  assert.deepEqual(msg.conflictAlert, [], 'the other aircraft is not in this picture');
-  assert.equal(msg.conformance.length, 1, 'conformance is about the flight, and goes to everybody');
+  assert.deepEqual(msg.alerts, [], 'the other aircraft is not in this picture');
 
   session.lastSent.set('8', 1);
   hub.broadcastEfspAlerts(alerts);
   msg = sent.filter(m => m.type === 'efsp-alerts').pop();
-  assert.equal(msg.conflictAlert.length, 1);
+  assert.equal(msg.alerts.length, 1);
 
   session.coverage = { ...session.coverage, conflictAlert: false };
   hub.broadcastEfspAlerts(alerts);
   msg = sent.filter(m => m.type === 'efsp-alerts').pop();
-  assert.deepEqual(msg.conflictAlert, [], 'a tactical Position gets no conflict alerts');
+  assert.deepEqual(msg.alerts, [], 'a tactical Position gets no alerts');
 });
 
 // ── IFF from interrogation, per session (docs/adr/0066) ────────────────────
@@ -262,26 +261,26 @@ test('no aircraft is hidden on the ground any more: a parked hostile is a bogey,
   for (const t of snap.tracks) assert.ok(['friendly', 'neutral', 'bogey'].includes(t.iffState), t.iffState);
 });
 
-// docs/adr/0067 — obligations are state in efsp-alerts, beside conformance and CA.
+// STATE-MODEL-PLAN-S2 Task 16 (1A): the slices only the Board fed (conformance, the obligations, the TOFI regime, the
+// airspace entry, traffic, inside and coordinate lists, the surveillance hints) are not on the frame until stage 4.
 
-test('obligations reach every session, including a tactical one that gets no CA', () => {
+test('efsp-alerts carries only the alert list: a Board slice a caller still passes is not sent', () => {
   const { hub, session } = setup();
   const sent = [];
   const ws = { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) };
   hub._sessions.set(ws, session);
   const obligation = { facilityId: 'INCIRLIK', stripId: 's1', obligationType: 'VOID_TIME_EXPIRED', severity: 'OVERDUE', dueAt: 1, since: 1 };
-  session.coverage = { ...session.coverage, conflictAlert: false };
-  hub.broadcastEfspAlerts({ conformance: [], conflictAlert: [], obligations: [obligation] });
+  hub.broadcastEfspAlerts({ alerts: [], obligations: [obligation], conformance: [{ flightDataId: 'f1', alerts: [] }] });
   const msg = sent.filter(m => m.type === 'efsp-alerts').pop();
-  assert.deepEqual(msg.obligations, [obligation]);
-  assert.deepEqual(msg.conflictAlert, []);
+  assert.deepEqual(Object.keys(msg).sort(), ['alerts', 'type', 'version']);
 });
 
-test('a fresh hub already has an efsp-alerts message with all three keys empty — what a connecting client is sent', () => {
+test('a fresh hub already has an efsp-alerts message with the alert list empty — what a connecting client is sent', () => {
   const { hub, session } = setup();
   const msg = hub._efspAlertsMsg(session);
   assert.equal(msg.type, 'efsp-alerts');
-  assert.deepEqual([msg.conformance, msg.conflictAlert, msg.obligations], [[], [], []]);
+  assert.deepEqual(Object.keys(msg).sort(), ['alerts', 'type', 'version']);
+  assert.deepEqual(msg.alerts, []);
 });
 
 test('onEfspChange fires after an EFSP message that broadcast, not after one that only acked, and a throw is contained', () => {

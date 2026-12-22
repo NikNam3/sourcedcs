@@ -1,17 +1,43 @@
 'use strict';
 
-// Plain geometry shared by the radar picture and the surveillance layer.
+// Plain geometry on one sphere, shared by everything server-side that measures the earth: distance, the initial bearing,
+// and the point at a bearing and distance. Degrees true, metres.
 
 const GROUND_RADIUS_M = 5000;
 const GROUND_AGL_M    = 50;
 
+const EARTH_RADIUS_M = 6371000;
+const RAD = Math.PI / 180;
+
 function haversineM(lat1, lon1, lat2, lon2) {
-  const R  = 6371000;
+  const R  = EARTH_RADIUS_M;
   const phi1 = lat1 * Math.PI / 180, phi2 = lat2 * Math.PI / 180;
   const dPhi = (lat2 - lat1) * Math.PI / 180;
   const dLambda = (lon2 - lon1) * Math.PI / 180;
   const a = Math.sin(dPhi / 2) ** 2 + Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** The initial great-circle bearing from the first point to the second, [0, 360). */
+function bearingDeg(lat1, lon1, lat2, lon2) {
+  const phi1 = lat1 * RAD, phi2 = lat2 * RAD;
+  const dLambda = (lon2 - lon1) * RAD;
+  const y = Math.sin(dLambda) * Math.cos(phi2);
+  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
+  return ((Math.atan2(y, x) / RAD) % 360 + 360) % 360;
+}
+
+/** The great-circle destination `distM` from a point on true bearing `bearing`: [lat, lon]. */
+function projectPos(lat, lon, bearing, distM) {
+  const phi1 = lat * RAD, lambda1 = lon * RAD;
+  const theta = bearing * RAD;
+  const delta = distM / EARTH_RADIUS_M;
+  const phi2 = Math.asin(Math.sin(phi1) * Math.cos(delta) + Math.cos(phi1) * Math.sin(delta) * Math.cos(theta));
+  const lambda2 = lambda1 + Math.atan2(
+    Math.sin(theta) * Math.sin(delta) * Math.cos(phi1),
+    Math.cos(delta) - Math.sin(phi1) * Math.sin(phi2),
+  );
+  return [phi2 / RAD, ((lambda2 / RAD + 540) % 360) - 180];
 }
 
 /**
@@ -32,4 +58,4 @@ function checkOnGround(track, missionData) {
   return false;
 }
 
-module.exports = { haversineM, checkOnGround };
+module.exports = { EARTH_RADIUS_M, haversineM, bearingDeg, projectPos, checkOnGround };

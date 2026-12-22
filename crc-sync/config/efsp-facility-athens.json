@@ -1,0 +1,20 @@
+{
+  "facility": "ATHENS",
+  "displayOrder": 6,
+  "positions": ["ATH"],
+  "positionRoles": { "ATH": "CTR" },
+  "sections": { "ATH": ["inbound", "outbound", "transit"] },
+  "create": ["ATH"],
+  "file": [],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "ATH": { "released": true, "frequency": "contact" } },
+  "inbound": { "ATH": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "ATH": "CIVIL_ATC" },
+  "positionLetters": { "ATH": "H" },
+  "positionRadars": { "ATH": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["LGGG"],
+  "positionServices": { "ATH": ["LGGG/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

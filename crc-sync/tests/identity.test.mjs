@@ -8,7 +8,7 @@ const { TrackNumbers } = await import('../src/surveillance/track-numbers.js');
 function setup({ correlations = [], flightDataList = {}, tags = {} } = {}) {
   const records = correlations;
   const identity = new Identity({
-    correlationStore: { trackIndex: () => new Map(records.map(r => [r.trackId, { flightDataId: r.flightDataId, state: r.state }])) },
+    correlationStore: { trackIndex: () => new Map(records.map(r => [r.trackId, { flightId: r.flightId, state: r.state }])) },
     flightDataStore: { getFlightData: (id) => flightDataList[id] || null },
     collab: { get: (id) => (tags[id] ? { rename: { value: tags[id] } } : null) },
     trackNumbers: new TrackNumbers(),
@@ -19,23 +19,23 @@ function setup({ correlations = [], flightDataList = {}, tags = {} } = {}) {
 const FDR = { f1: { identity: { callsign: 'VIPER11', aircraftType: 'F16' } } };
 
 test('a correlated contact is its flight', () => {
-  const { identity } = setup({ correlations: [{ trackId: '1', flightDataId: 'f1', state: 'CORRELATED' }], flightDataList: FDR });
+  const { identity } = setup({ correlations: [{ trackId: '1', flightId: 'f1', state: 'CORRELATED' }], flightDataList: FDR });
   const who = identity.identify(1);
-  assert.equal(who.flightDataCallsign, 'VIPER11');
-  assert.equal(who.flightDataType, 'F16');
+  assert.equal(who.callsign, 'VIPER11');
+  assert.equal(who.type, 'F16');
   assert.equal(who.correlation, 'CORRELATED');
   assert.equal(identity.labelFor(1), 'VIPER11');
 });
 
 test('only a CORRELATED record names a contact (there is no provisional state, docs/adr/0142)', () => {
-  const { identity } = setup({ correlations: [{ trackId: '1', flightDataId: 'f1', state: 'UNCORRELATED' }], flightDataList: FDR });
+  const { identity } = setup({ correlations: [{ trackId: '1', flightId: 'f1', state: 'UNCORRELATED' }], flightDataList: FDR });
   assert.equal(identity.identify('1').correlation, null);
-  assert.equal(identity.identify('1').flightDataCallsign, null);
+  assert.equal(identity.identify('1').callsign, null);
 });
 
 test("the flight's callsign beats a controller's tag; the tag names what nothing else does", () => {
   const { identity } = setup({
-    correlations: [{ trackId: '1', flightDataId: 'f1', state: 'CORRELATED' }], flightDataList: FDR,
+    correlations: [{ trackId: '1', flightId: 'f1', state: 'CORRELATED' }], flightDataList: FDR,
     tags: { 1: 'BANDIT', 2: 'TANKER' },
   });
   assert.equal(identity.labelFor('1'), 'VIPER11');
@@ -44,9 +44,9 @@ test("the flight's callsign beats a controller's tag; the tag names what nothing
 });
 
 test('an ambiguous or uncorrelated record names nobody; every contact has a track number', () => {
-  const { identity } = setup({ correlations: [{ trackId: '1', flightDataId: 'f1', state: 'AMBIGUOUS_BEACON' }], flightDataList: FDR });
+  const { identity } = setup({ correlations: [{ trackId: '1', flightId: 'f1', state: 'AMBIGUOUS_BEACON' }], flightDataList: FDR });
   const who = identity.identify('1');
-  assert.equal(who.flightDataCallsign, null);
+  assert.equal(who.callsign, null);
   assert.match(who.trackNumber, /^TN\d{5}$/);
   assert.equal(identity.labelFor('1'), who.trackNumber);
   assert.equal(identity.identify('1').trackNumber, who.trackNumber, 'stable');
@@ -54,10 +54,10 @@ test('an ambiguous or uncorrelated record names nobody; every contact has a trac
 
 test('a correlation made after the index was built shows on the next tick', () => {
   const { identity, records } = setup({ flightDataList: FDR });
-  assert.equal(identity.identify('1').flightDataCallsign, null);
-  records.push({ trackId: '1', flightDataId: 'f1', state: 'CORRELATED' });
+  assert.equal(identity.identify('1').callsign, null);
+  records.push({ trackId: '1', flightId: 'f1', state: 'CORRELATED' });
   identity.indexTick();
-  assert.equal(identity.identify('1').flightDataCallsign, 'VIPER11');
+  assert.equal(identity.identify('1').callsign, 'VIPER11');
 });
 
 test('track numbers: sequential, released when the contact leaves, reset on reload', () => {

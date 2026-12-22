@@ -4,22 +4,24 @@ import { updateMap } from './geojson.js';
 import { hideBullseyeCursor, updateBullseyeCursor, updateMeasureLine } from './panels/topbar.js';
 import { applyBullseyePick } from './panels/settings-panel.js';
 import { closeAptWeatherPanel, showAptWeatherPanel } from './panels/airport-selector.js';
+import { bindingStrip } from './panels/flight/bind-pick.js';
+import { bindContact, selectContact } from './panels/flight/contact-click.js';
+import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { closeTrackPanel, showTrackPanel } from './panels/track-panel.js';
-import { selectStripForTrack } from './panels/efsp/correlation-highlight.js';
-import { openLabelMenu } from './panels/efsp/label-menu.js';
 import { getTextSizePx, TEXT_OFFSET_EM } from './scope-constants.js';
 import { createLabelDragGate } from './label-drag-gate.js';
 import { _drag, _measure, _setDrag, _setMeasure, map } from './map-handle.js';
 import { bullseyePickTarget } from './view-state.js';
 import { coverageAtc, labelOffsets, missionData, tracks } from './picture.js';
-import { isHdgDragPress, startHdgDrag } from './scope-gestures/hdg-drag.js';
-import { wireAltWheel } from './scope-gestures/alt-wheel.js';
 
 // The scope's pointer handling (DESK-SPLIT, split out of map-setup.js's initMap): label drag and click, ATC target clicks, airport
 // and track clicks, the combined mouse-move (BRA, label drag, measure line) and the right-click measure line. Run once, from 'load'.
 export function wireMapInteractions() {
   // ── Cursor ───────────────────────────────────────────────────────────
-  map.getCanvas().style.cursor = 'crosshair';
+  // A strip waits for its target (the menu's Bind): the next click on a contact is that.
+  const _cursor = () => { map.getCanvas().style.cursor = bindingStrip() ? 'cell' : 'crosshair'; };
+  _cursor();
+  onEfspChanged('map', _cursor);
 
   // ── Label drag / click ────────────────────────────────────────────────
   // Labels are dragged to reposition them; a click (no real movement) opens
@@ -30,7 +32,6 @@ export function wireMapInteractions() {
   const _labelGate = createLabelDragGate();
 
   const _onLabelMouseDown = (e) => {
-    if (startHdgDrag(e)) return; // Ctrl + right drag: a heading, not a label drag (docs/adr/0164)
     if (e.originalEvent.button !== 0) return;
     // No e.preventDefault() here — we need the click event to fire later.
     _labelGate.down();
@@ -63,17 +64,12 @@ export function wireMapInteractions() {
     map.dragPan.disable();
   };
 
-  // A click on a contact (its label, its target or its tactical square). The controller who owns the contact's
-  // correlated Strip gets the assignment menu (HDG / SPEED / ALT, docs/adr/0140), with SUPPRESS for its conflict alerts
-  // (crc-sync's docs/adr/0145, 0147), the VFR actions and the tag (docs/adr/0146). The track info panel is the tactical
-  // controller's (H71 default 7): an ATC controller (signed on to an ATC Position) never gets it, not as a fallback, not
-  // on Shift+click, not as the menu's TRACK item; a tactical one gets it where there is no menu, on Shift+click, and as
-  // TRACK.
-  const _openContact = (id, ev) => {
-    const trackPanel = !coverageAtc;
-    if (ev && !(ev.shiftKey && trackPanel)
-      && openLabelMenu(id, ev.clientX, ev.clientY, trackPanel ? { onTrackInfo: () => showTrackPanel(id) } : {})) return;
-    if (trackPanel) showTrackPanel(id);
+  // A click on a contact (its label, its target or its tactical square) selects its strip. It also opens the track info
+  // panel, the tactical controller's (H71 default 7): an ATC controller (signed on to an ATC Position) never gets it.
+  const _openContact = (id) => {
+    if (bindContact(id)) return;
+    selectContact(id);
+    if (!coverageAtc) showTrackPanel(id);
   };
 
   // Click on a label, unless the mouse was dragged.
@@ -83,8 +79,7 @@ export function wireMapInteractions() {
     e.preventDefault();
     if (!_labelGate.takeClick()) return;
     const id = String(e.features[0].properties.id);
-    _selectStripForTrackIfAny(id);
-    _openContact(id, e.originalEvent);
+    _openContact(id);
   };
   // An ATC block drags and clicks exactly like a tactical one.
   for (const layer of ['unit-labels', 'atc-labels']) {
@@ -106,17 +101,10 @@ export function wireMapInteractions() {
     if (_atcLastClick === e.originalEvent) return;
     _atcLastClick = e.originalEvent;
     const id = String(feat.properties.id);
-    atcTargetClick(id);
-    // The target (disc, or `+` for primary only) then jumps to the Strip and opens what a label click opens
-    // (docs/wip/STRIP-JUMP.md). After the STARS gesture, so an accepted handoff lands on its Strip and its menu.
-    _selectStripForTrackIfAny(id);
-    _openContact(id, e.originalEvent);
+    if (!bindingStrip()) atcTargetClick(id);
+    _openContact(id);
     updateMap();
   };
-  // Ctrl + right drag from a target or a tactical square assigns a heading, as from the label (docs/adr/0164).
-  for (const layer of ['atc-targets', 'atc-symbols', 'unit-squares']) map.on('mousedown', layer, startHdgDrag);
-  // Alt + wheel over a contact moves its assigned altitude (docs/adr/0164).
-  wireAltWheel();
 
   map.on('click', 'atc-targets', _onAtcTargetClick);
   map.on('click', 'atc-symbols', _onAtcTargetClick);
@@ -127,22 +115,11 @@ export function wireMapInteractions() {
     e.preventDefault();
     const feat = e.features && e.features[0];
     if (!feat) return;
-    const coords = feat.geometry.coordinates;
     const label  = feat.properties.label;
     const apt    = missionData && missionData.airports &&
       missionData.airports.find(a => (a.icao || a.name) === label);
-    showAptWeatherPanel(label, coords[1], coords[0], apt ? apt.elev : 0,
-                        e.originalEvent.clientX, e.originalEvent.clientY);
+    showAptWeatherPanel(label, apt ? apt.icao : null, e.originalEvent.clientX, e.originalEvent.clientY);
   });
-
-  // Contact -> Strip, the other half of guide §6.6 rule 4's coupled
-  // selection. A contact with no Strip deliberately leaves the current Strip
-  // selection alone rather than clearing it — see
-  // correlation-highlight.js's selectStripForTrack.
-  // eslint-disable-next-line no-inner-declarations
-  function _selectStripForTrackIfAny(id) {
-    selectStripForTrack(id);
-  }
 
   // ── Left-click on track icon ─────────────────────────────────────────
   // Aircraft and ships: as a label click (_openContact)
@@ -152,8 +129,7 @@ export function wireMapInteractions() {
     if (!feat) return;
     e.preventDefault();
     const id  = String(feat.properties.id);
-    _selectStripForTrackIfAny(id);
-    _openContact(id, e.originalEvent);
+    _openContact(id);
   });
 
   // Refreshes the extended centerline's zoom-dependent tick spacing as soon
@@ -206,13 +182,12 @@ export function wireMapInteractions() {
     if (!_drag) return;
     _setDrag(null);
     map.dragPan.enable();
-    map.getCanvas().style.cursor = 'crosshair';
+    _cursor();
   });
 
   // ── Right-click measure line ─────────────────────────────────────────
   map.getCanvas().addEventListener('mousedown', (e) => {
     if (e.button !== 2) return;
-    if (isHdgDragPress(e)) return; // Ctrl + right drag on your own contact is a heading (docs/adr/0164), not a measure
     e.preventDefault();
     const rect   = map.getCanvas().getBoundingClientRect();
     const point  = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);

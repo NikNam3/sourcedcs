@@ -13,6 +13,12 @@ export type ApplyContext = { actor: Actor };
 
 export type ItemDef = {
   senders: ReadonlySet<string>; // app ids allowed to send changes
+  // Per-operation senders, optional and always together: `ops` names every op the item's validate accepts (the
+  // validated value's `op`), `opSenders` the apps of `senders` that may send each one. A send of an op by an app
+  // outside its set is refused 403 after validate (changes.ts); start-up refuses an item whose two lists disagree
+  // (op-senders.ts, checked in served.ts).
+  ops?: readonly string[];
+  opSenders?: Readonly<Record<string, ReadonlySet<string>>>;
   validate(body: unknown): { ok: true; value: unknown } | { ok: false; detail: string };
   // Writes the domain row(s). It may throw a DomainRefusal (domain-refusal.ts) to refuse the change.
   apply(tx: Db, value: unknown, ctx: ApplyContext): Promise<ApplyOutcome>;

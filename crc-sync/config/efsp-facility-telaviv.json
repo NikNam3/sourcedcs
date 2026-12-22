@@ -1,0 +1,20 @@
+{
+  "facility": "TELAVIV",
+  "displayOrder": 9,
+  "positions": ["TLV"],
+  "positionRoles": { "TLV": "CTR" },
+  "sections": { "TLV": ["inbound", "outbound", "transit"] },
+  "create": ["TLV"],
+  "file": [],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "TLV": { "released": true, "frequency": "contact" } },
+  "inbound": { "TLV": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "TLV": "CIVIL_ATC" },
+  "positionLetters": { "TLV": "L" },
+  "positionRadars": { "TLV": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["LLLL"],
+  "positionServices": { "TLV": ["LLLL/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

@@ -13,7 +13,12 @@ class TrackStore {
   constructor() {
     this._tracks   = new Map(); // id → track
     this._lastSeen = new Map(); // id → Date.now()
+    this._clears   = 0;         // clear() calls: the flight runtime's world feed counts no silence until a refill
   }
+
+  // How many times the store was cleared (a gRPC connect, a mission load). The flight runtime's world feed reads it to
+  // know the picture is refilling, not silent (flight-runtime/world-feed/bindings.js; end review R3a I3).
+  get clears() { return this._clears; }
 
   // Remove tracks whose last update is older than STALE_MS.
   // Returns the number of tracks expired.
@@ -53,6 +58,10 @@ class TrackStore {
       firstSeenAt: (prev && prev.firstSeenAt) || Date.now(),
       player:    unitData.player,
       category:  unitData.category,
+      // The DCS group id and the unit's number in it, null when DCS sent none: the group's lead is its live unit with
+      // the lowest number (flight-runtime/world-feed/bindings.js; end review R3a M4).
+      group:         Number.isSafeInteger(unitData.group) ? unitData.group : null,
+      numberInGroup: Number.isSafeInteger(unitData.numberInGroup) ? unitData.numberInGroup : null,
     };
     this._tracks.set(unitData.id, track);
     this._lastSeen.set(unitData.id, Date.now());
@@ -67,6 +76,7 @@ class TrackStore {
   clear() {
     this._tracks.clear();
     this._lastSeen.clear();
+    this._clears += 1;
   }
 
   getAll() { return [...this._tracks.values()]; }

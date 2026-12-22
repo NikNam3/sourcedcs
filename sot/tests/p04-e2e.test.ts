@@ -17,6 +17,8 @@ import type { Domain } from '../src/domains/registry.ts';
 import { servedRegistry } from '../src/domains/served.ts';
 import { createHub } from '../src/stream/hub.ts';
 import { BASE_ENV } from './helpers/env.ts';
+import { SYRIA } from './helpers/airspace-harness.ts';
+import { MOAE } from './helpers/airspace-records.ts';
 import { waitFor } from './helpers/sse-harness.ts';
 
 type SotClient = typeof import('../../sot-client/index.js');
@@ -25,14 +27,16 @@ type Change = import('../../sot-client/index.js').Change;
 const require = createRequire(import.meta.url);
 const { createSotClient } = require('../../sot-client/index.js') as SotClient;
 
-const ENV = { ...BASE_ENV, SOT_KEY_SOURCEDCS_WEB: 'web', SOT_KEY_CRC_SYNC: 'crc' };
+const ENV = { ...BASE_ENV, SOT_KEY_SOURCEDCS_WEB: 'web', SOT_KEY_CRC_SYNC: 'crc', SOT_KEY_ADMIN: 'admin' };
 const NOW = new Date('2026-11-30T12:00:00.000Z');
 const BY = { sub: 'u1', name: 'Viper' };
 const SIM_STUB: Domain = { name: 'sim', items: {} };
 const PLAN = { aircraftId: 'viper11', depAerodrome: 'olba', destAerodrome: 'llbg', submittedBy: BY };
 const BOOKING = {
-  airspaceRef: { theater: 'Syria', airspaceId: 'R-1' },
-  altitudeFt: 20000,
+  airspaceRef: { theater: 'Syria', airspaceId: 'MOAE' },
+  floor: { value: 5000, unit: 'MSL' },
+  ceiling: { value: 150, unit: 'FL' },
+  callsigns: ['VIPER 1'],
   startUtc: '2026-11-30T14:00:00.000Z',
   endUtc: '2026-11-30T16:00:00.000Z',
   bookedBy: BY,
@@ -91,7 +95,7 @@ test('a filed plan is streamed as { op, id }, read back, and a duplicate is refu
       const duplicate = await web.send('flight-plans', 'dd1801', { op: 'file', plan: PLAN });
       assert.ok(!duplicate.ok);
       assert.equal(duplicate.status, 409);
-      // crc-sync may read but not send.
+      // crc-sync sends only the plan status: a delete is refused.
       const refused = await crc.send('flight-plans', 'dd1801', { op: 'delete', id: 1 });
       assert.equal(refused.ok ? 0 : refused.status, 403);
     } finally {
@@ -102,6 +106,9 @@ test('a filed plan is streamed as { op, id }, read back, and a duplicate is refu
 test('a booking is sent, read back, and a conflicting one is refused with 409', () =>
   withApp(async (baseUrl) => {
     const web = createSotClient({ baseUrl, appKey: 'web' });
+    const admin = createSotClient({ baseUrl, appKey: 'admin' });
+    assert.ok((await admin.send('theaters', 'all', { op: 'put', key: 'Syria', record: SYRIA })).ok);
+    assert.ok((await web.send('airspaces', 'all', { op: 'put', key: 'Syria/MOAE', record: MOAE })).ok);
     assert.deepEqual(await web.send('bookings', 'airspace', { op: 'book', booking: BOOKING }), {
       ok: true,
       seq: 1,
@@ -110,8 +117,13 @@ test('a booking is sent, read back, and a conflicting one is refused with 409', 
     const read = await web.get('bookings', 'airspace');
     assert.ok(read.state === 'OK');
     assert.equal((read.value as unknown[]).length, 1);
-    const clash = await web.send('bookings', 'airspace', { op: 'book', booking: { ...BOOKING, altitudeFt: 20500 } });
-    assert.equal(clash.ok ? 0 : clash.status, 409);
+    const { startUtc, endUtc, floor, ceiling, callsigns } = BOOKING;
+    assert.deepEqual(await web.send('bookings', 'airspace', { op: 'book', booking: BOOKING }), {
+      ok: false,
+      status: 409,
+      error: 'Already booked',
+      conflict: { id: 1, startUtc, endUtc, floor, ceiling, callsigns },
+    });
   }));
 
 test('the expiry schedule publishes an expire on each run, and stop ends it', () =>

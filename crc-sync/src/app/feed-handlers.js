@@ -9,11 +9,10 @@ const { wireCollabSession } = require('../collab-wiring');
 
 /**
  * @param {object} d
- * @param {{lastMissionData: object|null}} d.missionState written here on every mission load, read by the airport-weather ticker
  * @param {{noteLoad: Function}} d.missionPicture sim/mission-picture.js
  * @returns {{attach: () => void, detach: () => void}}
  */
-function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, correlationReconciler, coverageEngine, collabStore, missionState, missionPicture }) {
+function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub, coverageEngine, collabStore, missionPicture }) {
   const { transponders } = surveillance;
   const attached = []; // [emitter, event, fn], so detach() removes exactly these
   const unsubscribe = []; // the mission session's listeners, removed by detach() too
@@ -27,7 +26,6 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
     on(grpcClient, 'gone', (id) => { trackStore.remove(id); transponders.release(id); });
 
     on(grpcClient, 'mission-load', (missionData) => {
-      missionState.lastMissionData = missionData;
       trackStore.clear();
       surveillance.clear();
       // collabStore is NOT cleared here: a mission-load that does not roll the mission
@@ -35,16 +33,13 @@ function createFeedHandlers({ grpcClient, srsClient, trackStore, surveillance, m
       // Every radar id, sweep phase and line-of-sight answer belonged to the
       // theater that just went away.
       coverageEngine.reset();
-      // And so did every track id. This is defect D1 in its most brutal form —
-      // nothing about any airframe changed and every contact was re-minted — so
-      // every Strip's correlation is dropped with a warning naming why, and the
-      // next tick re-binds each one on its beacon code. §6.6 rule 3 permits
-      // exactly two outcomes on an identity change; this does both, in order,
-      // rather than leaving a stale binding pointing at a contact that is gone.
-      correlationReconciler.resetPicture('MISSION_RELOAD');
-      // Do NOT add efsp.boardStore.clear()/efsp.flightDataStore.clear() here — EFSP
-      // Strips are durably persisted and a bare mission-load (every gRPC connect) MUST NOT clear them (docs/adr/0002). The Board is
-      // cleared only by the mission reset, which mission-session.js decides and app.js wires (docs/adr/0108).
+      // The track store counts the clear (tracks.js `clears`): the flight runtime's world feed keeps every binding
+      // while the picture refills, STALE_MS after DCS's first update, and only then is a bound track still missing
+      // gone (`radarId lost`, unbound, bound again on its code; world-feed/bindings.js, S5; end review R3a I3). A
+      // mission-load keeps the DCS unit ids (docs/adr/0094), so the same contacts come back bound.
+      // Do NOT clear the flight store here: flights are durably persisted and a bare mission-load (every gRPC connect)
+      // MUST NOT end them (docs/adr/0002). They end only at the mission reset, which mission-session.js decides and
+      // app/archive.js wires (S6, docs/adr/0108).
       // The theater-dependent half waits for the SOT's theater (sim/mission-picture.js).
       missionPicture.noteLoad(missionData);
     });

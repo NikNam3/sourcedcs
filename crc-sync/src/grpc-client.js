@@ -360,6 +360,10 @@ class GrpcClient extends EventEmitter {
           verticalSpeed: u.velocity && u.velocity.velocity ? u.velocity.velocity.y : null,
           player:    u.player_name || null,
           category:  catNum, // 1=airplane 2=helicopter 4=ship
+          // The DCS group and the unit's number in it (1 leads; it does not change as units are destroyed): the flight
+          // runtime binds a formation by its lead (flight-runtime/world-feed/bindings.js; end review R3a M4).
+          group:         u.group && u.group.id ? u.group.id : null,
+          numberInGroup: u.number_in_group || null,
         };
         this._lastUnits.set(payload.id, payload);
         this.emit('unit', payload);
@@ -800,8 +804,8 @@ return net.lua2json(result)
   // Transmit ATIS text via SRS TTS.
   // opts: { text, frequencyHz, coalition, lat, lon, alt, clientName }
   // Returns { call, promise } rather than just a promise — the caller (the
-  // /api/atis-transmit handler) needs the ClientUnaryCall handle to be able
-  // to cancel an in-flight transmit when a client sends a stop signal.
+  // ATIS transmitter, atis/transmitter.js) needs the ClientUnaryCall handle to
+  // cancel an in-flight transmit when the field's ATIS goes off the air.
   transmitAtis(opts) {
     if (!this._srsSvc) return { call: null, promise: Promise.reject(new Error('not connected')) };
     const coalMap = { 2: 2, 3: 3 }; // red=2, blue=3
@@ -817,12 +821,13 @@ return net.lua2json(result)
     if (pos.lat != null && pos.lon != null) {
       req.position = { lat: pos.lat, lon: pos.lon, alt: pos.alt || 0 };
     }
-    srsLog.info('Transmit req', { req });
+    // Debug only: the ATIS transmitter (atis/transmitter.js) plays every field again and again and warns a failure once.
+    srsLog.debug('Transmit req', { req });
     let call;
     const promise = new Promise((resolve, reject) => {
       call = this._srsSvc.Transmit(req, (err, res) => {
-        if (err) { srsLog.error('Transmit error', { error: err.message }); return reject(err); }
-        srsLog.info('Transmit ok', { res });
+        if (err) { srsLog.debug('Transmit error', { error: err.message }); return reject(err); }
+        srsLog.debug('Transmit ok', { res });
         resolve(res);
       });
     });
@@ -841,37 +846,6 @@ return net.lua2json(result)
           frequencies: (c.frequencies || []).map(f => Number(f)),
         }));
         resolve(clients);
-      });
-    });
-  }
-
-  // Fetch wind + temp/pressure at a specific lat/lon/alt (metres MSL).
-  // Returns a promise resolving to { windFrom, windKt, tempC, pressureHpa }.
-  getAptWeather(lat, lon, alt) {
-    if (!this._atmSvc) return Promise.reject(new Error('not connected'));
-    // Wind at field elevation; temp/pressure at alt=0 (sea level) for QNH.
-    const windPos = { position: { lat, lon, alt: alt || 0 } };
-    const slPos   = { position: { lat, lon, alt: 0 } };
-    return new Promise((resolve, reject) => {
-      let wind = null, tp = null, done = 0;
-      const tryResolve = () => {
-        if (++done < 2) return;
-        if (!wind || !tp) return reject(new Error('weather fetch failed'));
-        const MPS_TO_KT = 1.94384;
-        resolve({
-          windFrom:    Math.round((wind.heading * 180 / Math.PI + 270) % 360),
-          windKt:      Math.round(wind.strength * MPS_TO_KT),
-          tempC:       Math.round(tp.temperature - 273.15),
-          pressureHpa: Math.round(tp.pressure / 100),
-        });
-      };
-      this._atmSvc.GetWind(windPos, (err, res) => {
-        if (!err && res) wind = res;
-        tryResolve();
-      });
-      this._atmSvc.GetTemperatureAndPressure(slPos, (err, res) => {
-        if (!err && res) tp = res;
-        tryResolve();
       });
     });
   }

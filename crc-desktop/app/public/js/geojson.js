@@ -2,31 +2,25 @@
 import { NM_M, haversineM, kinematics, projectPos, verticalFpm } from './geo.js';
 import { getIff, iffColor } from './iff.js';
 import {
-  assignedPreviewText, emergencyColor, infoLine, isAir, remarksColor, remarksLabelText, shouldLabel, trackCodeTag, trackEmergency, trackIsIdent, trackName
+  atcAssignedText, emergencyColor, infoLine, isAir, remarksColor, remarksLabelText, shouldLabel, trackCodeTag, trackEmergency, trackIsIdent, trackName
 } from './track-label.js';
 import { boxEdgeDistPx, labelBoxPx, labelNudgePx } from './label-box.js';
-import { trackRemarks } from './panels/efsp/track-remarks.js';
-import { withAltPreview } from './scope-gestures/alt-preview.js';
 import { atcDisplay, atcPalette } from './atc-scope.js';
+import { contactFacts, selectedRoute, selectedTrack } from './panels/flight/contact-facts.js';
+import { flightByTrack } from './panels/flight/flight-store.js';
+import { routeLine } from './route-line.js';
 import { losVisibleRangeM } from './los.js';
-import { isAltitudeLimit } from './altitude-limit.js';
-import {
-  conformanceAlertsForFlightData, getAllEfspConflicts, getEfspFlightData, getEfspStrip, conflictAlertsForTrack, isConflictSuppressed, stripIdsForTrackId, refuelingAlertText, airspaceEntryAlertsForTrack
-} from './panels/efsp/efsp-state.js';
-import { getCorrelatedHighlightTrackId } from './panels/efsp/correlation-highlight.js';
-import { buildCarrierFinalLine } from './panels/efsp/carrier-panel.js';
-import { trackHighlightColor } from './panels/efsp/track-highlight.js';
-import { getActingPositions } from './panels/efsp/efsp-ws.js';
+import { getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed } from './panels/efsp/efsp-state.js';
 import {
   CRC_RANGE_M, FADE_DURATION_MS, getLabelHalfW, getLeaderIconGap, getScale, getTextSizePx, HISTORY_MAX, LABEL_EDGE_MARGIN, MIN_SPD_KT_PPL, STALE_MS, TEXT_OFFSET_EM
 } from './scope-constants.js';
-import { _aprtRwyTrueDeg, _aprtSelectedApt, _pulseBright, approachRwyCourse, approachRwyCourseTrue, grpcStatus, lastUpdateMs, selectedApt, selectedRef } from './view-state.js';
+import { _airportPanelRwyTrueDeg, _airportPanelApt, _pulseBright, approachRwyCourse, approachRwyCourseTrue, grpcStatus, lastUpdateMs, selectedApt, selectedRef } from './view-state.js';
 import {
   coverageApproachFor, getActiveRadars, getBullseye, history, labelOffsets, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
 import { map, mapReady, updateZoomLimits } from './map-handle.js';
 import { settings } from './settings.js';
-import { drawingGeometry } from './drawing-highlight.js';
+import { drawingGeometry } from './drawing-geometry.js';
 import { markEfspChanged, onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 
 // ── GeoJSON builders ───────────────────────────────────────────────────────
@@ -53,50 +47,16 @@ const ALERT_COLOR_BAD = '#ff8a4c';
 const ALERT_COLOR_ATTN = '#e0a83c';
 const ALERT_COLOR_SUPPRESSED = '#8c8c8c'; // crc-sync's docs/adr/0145: a suppressed CA, grey (atc-scope.js's ATC_DIM_GRAY)
 
-/** The Strip-side flight record for a track, if it is correlated to one. */
-export function _flightDataForTrack(trackId) {
-  for (const stripId of stripIdsForTrackId(trackId)) {
-    const strip = getEfspStrip(stripId);
-    const flightData = strip && getEfspFlightData(strip.flightDataId);
-    if (flightData) return flightData;
-  }
-  return null;
-}
-
-/** "A180 H050": the flight's assigned altitude (hundreds of feet) and heading, when it has them. */
-function buildAssignedLine(flightData, trackId) {
-  if (!flightData || !flightData.clearance) return '';
-  const active = (cell) => cell && cell.entries.find(e => e.status === 'ACTIVE');
-  const alt = active(flightData.clearance.altitude);
-  const hdg = active(flightData.clearance.heading);
-  const parts = [];
-  const h = (ft) => String(Math.round(ft / 100)).padStart(3, '0');
-  const preview = withAltPreview(trackId, null); // docs/adr/0164: an Alt+wheel preview stands in for the altitude
-  if (preview) parts.push(assignedPreviewText(preview));
-  else if (alt && isAltitudeLimit(alt.block)) parts.push(String(alt.value || '')); // '<080', crc-sync docs/adr/0163
-  else if (alt && alt.block) parts.push(`A${h(alt.block.lowFt)}B${h(alt.block.highFt)}`);
-  else if (alt && Number.isFinite(alt.parsed)) parts.push('A' + h(alt.parsed));
-  if (hdg && Number.isFinite(hdg.parsed)) parts.push('H' + String(hdg.parsed).padStart(3, '0'));
-  return parts.join(' ');
-}
-
-/** The one alert tag a data block leads with: a conflict first, then conformance. */
-function buildAlertTag(trackId, flightData) {
+/**
+ * The one alert tag a data block leads with: the short-term conflict (crc-sync docs/adr/0118, 0145; a suppressed one
+ * keeps a grey tag). The conformance, refueling and airspace-entry tags went with the old Board (stage 2; stage 4
+ * rebuilds them on facts, ruling 1A).
+ */
+function buildAlertTag(trackId) {
   const all = conflictAlertsForTrack(trackId);
-  // crc-sync's docs/adr/0145: a suppressed alert keeps a grey tag, after every live alert.
   const conflicts = all.filter(c => !c.suppressed);
   // crc-sync's docs/adr/0118: an MCI is shown like a CA, named MCI; a CA wins when the track is in both.
   if (conflicts.length) return { tag: conflicts.every(c => c.kind === 'MCI') ? 'MCI' : 'CA', color: ALERT_COLOR_BAD };
-  const alerts = flightData ? conformanceAlertsForFlightData(flightData.flightDataId) : [];
-  const bad = alerts.find(a => a.kind !== 'HEADING');
-  const ar = bad && refuelingAlertText(bad);
-  if (ar) return { tag: ar.text.replace(' ', ''), color: ALERT_COLOR_BAD };
-  if (bad && bad.kind === 'LEVEL_BUST') return { tag: `BUST${bad.deviationFt > 0 ? '+' : '−'}${Math.abs(bad.deviationFt)}`, color: ALERT_COLOR_BAD };
-  if (bad && bad.kind === 'WRONG_WAY') return { tag: `ALT${bad.fpm < 0 ? '↓' : '↑'}`, color: ALERT_COLOR_BAD };
-  // crc-sync's docs/adr/0119: inside an active airspace it may not be in (amber, after the red alerts).
-  if (airspaceEntryAlertsForTrack(trackId).length) return { tag: 'SAA', color: ALERT_COLOR_ATTN };
-  const hdg = alerts.find(a => a.kind === 'HEADING');
-  if (hdg) return { tag: `HDG${String(hdg.actual).padStart(3, '0')}`, color: ALERT_COLOR_ATTN };
   if (all.length) return { tag: all.every(c => c.kind === 'MCI') ? 'MCI' : 'CA', color: ALERT_COLOR_SUPPRESSED };
   return { tag: '', color: ALERT_COLOR_ATTN };
 }
@@ -115,7 +75,7 @@ export function buildConflictAlertOverlay() {
   const marker = settings.conflictAlertMarker === true;
   for (const c of conflicts) {
     // crc-sync's docs/adr/0145: a suppressed alert draws nothing on the scope; its grey tag is on the labels.
-    if (isConflictSuppressed(c)) continue;
+    if (isAlertSuppressed(c)) continue;
     const a = paths && now(c.a);
     const b = paths && now(c.b);
     if (a) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [c.aAt.lon, c.aAt.lat]] }, properties: { kind: 'path' } });
@@ -471,15 +431,11 @@ export function buildLabels() {
     const csOnly   = !air || t.onGround;
     const infoLine = csOnly ? '' : infoLine_(t, hist);
 
-    // docs/adr/0058: what the flight was told, and anything it is doing wrong.
-    const flightData = air ? _flightDataForTrack(id) : null;
-    const code     = trackCodeTag(t, flightData && flightData.identity ? flightData.identity.beaconAssigned : null);
-    const { tag: alertTag, color: alertColor } = buildAlertTag(id, flightData);
-    const asgnLine = csOnly ? '' : buildAssignedLine(flightData, id);
-    const strips   = air ? stripIdsForTrackId(id).map(getEfspStrip) : [];
-    const acting   = air ? getActingPositions() : [];
-    // docs/adr/0165: the owned Strip's remarks, the label's last line in their own colour.
-    const rmkLine  = air ? remarksLabelText(trackRemarks(strips, acting, getEfspFlightData)) : '';
+    const told     = contactFacts(flightByTrack(id)); // docs/adr/0058, 0165: what the flight was told, its strip's remarks
+    const code     = trackCodeTag(t, told.assignedCode);
+    const { tag: alertTag, color: alertColor } = buildAlertTag(id);
+    const asgnLine = csOnly ? '' : atcAssignedText(told.assigned, null);
+    const rmkLine  = remarksLabelText(told.remarks);
     const callsign = trackName(t);
     const lines = [`${alertTag ? `${alertTag} ` : ''}${callsign}`, infoLine, code.text, asgnLine, rmkLine].filter(Boolean);
     const textOffset = _noteLabelBox(id, lines, map.project([t.lon, t.lat]), map.project(coords), textSizePx);
@@ -489,7 +445,7 @@ export function buildLabels() {
       geometry: { type: 'Point', coordinates: coords },
       properties: {
         id, scheme: 'TACTICAL', callsign, infoLine,
-        csColor: (air && trackHighlightColor(strips, acting)) || color,
+        csColor: told.highlight ?? color,
         sqTag: code.text, sqColor: code.color || color,
         color, opacity, textOffset, alertTag, alertColor, asgnLine,
         rmkLine, rmkColor: remarksColor(),
@@ -537,7 +493,7 @@ function dcsColorToCss(colorStr) {
 }
 
 /** The DCS shape drawings (not the text boxes). Empty when the controller has switched "DCS drawings" off (Settings →
- *  Declutter, on by default); the airspace editor's picker highlight does not depend on it (drawing-highlight.js). */
+ *  Declutter, on by default). */
 export function buildDrawings() {
   if (settings.drawingsEnabled === false || !missionData || !missionData.drawings || !missionData.drawings.length)
     return { type: 'FeatureCollection', features: [] };
@@ -545,60 +501,11 @@ export function buildDrawings() {
   const color     = settings.lightMode ? 'rgba(40,40,40,0.85)' : 'rgba(255,255,255,0.75)';
   const fillColor = 'rgba(0,0,0,0)';
   const features = [];
-  missionData.drawings.forEach((d, idx) => {
+  missionData.drawings.forEach((d) => {
     const geometry = drawingGeometry(d); // a text box has none: buildTextMarks() renders it
-    // idx: the drawing's place in missionData.drawings, which airspace-layer.js's filter hides by (T28)
-    if (geometry) features.push({ type: 'Feature', geometry, properties: { color, fillColor, idx } });
+    if (geometry) features.push({ type: 'Feature', geometry, properties: { color, fillColor } });
   });
   return { type: 'FeatureCollection', features };
-}
-
-// The filed route of a flight record, as points on the map: departure →
-// route tokens → destination, each resolved against the mission's navpoints
-// and airports by name/ICAO. Airway identifiers (e.g. "UL9") simply match
-// nothing and are dropped — there is no airway geometry to plot them against.
-export function parseFiledRouteWaypoints(filed) {
-  if (!filed) return { points: [], matched: 0, total: 0 };
-
-  const byName = new Map();
-  for (const w of (missionData && missionData.waypoints) || []) {
-    if (w.name) byName.set(w.name.toUpperCase(), w);
-  }
-  for (const a of (missionData && missionData.airports) || []) {
-    if (a.icao) byName.set(a.icao.toUpperCase(), a);
-    if (a.name) byName.set(a.name.toUpperCase(), a);
-  }
-
-  const resolve = (tok) => {
-    const hit = byName.get(tok.toUpperCase());
-    return hit && hit.lat != null && hit.lon != null ? { lat: hit.lat, lon: hit.lon } : null;
-  };
-
-  const tokens = [];
-  if (filed.departureAirport) tokens.push(filed.departureAirport);
-  for (const t of String(filed.route || '').trim().split(/\s+/)) {
-    if (t && t.toUpperCase() !== 'DCT') tokens.push(t);
-  }
-  if (filed.destinationAirport) tokens.push(filed.destinationAirport);
-
-  const points = [];
-  for (const tok of tokens) {
-    const p = resolve(tok);
-    if (p) points.push(p);
-  }
-  return { points, matched: points.length, total: tokens.length };
-}
-
-export function buildFiledRoute(points) {
-  if (!points || points.length < 2) return { type: 'FeatureCollection', features: [] };
-  return {
-    type: 'FeatureCollection',
-    features: [{
-      type: 'Feature',
-      geometry: { type: 'LineString', coordinates: points.map(p => [p.lon, p.lat]) },
-      properties: {},
-    }],
-  };
 }
 
 // DCS mission-editor "Text" objects (primitiveType TextBox). Kept as its own
@@ -651,11 +558,11 @@ function buildApproachVector() {
 }
 
 // Extended centerline for AP-control: independent of the topbar-driven
-// buildApproachVector() above (different airport-selection state — the APRT
-// panel's _aprtSelectedApt, not the topbar's selectedApt/approachRwyCourse —
+// buildApproachVector() above (different airport-selection state — the airport
+// panel's field, _airportPanelApt, not the topbar's selectedApt/approachRwyCourse —
 // and no real runway geometry exists to unify them on). Only drawn when an
-// AP radar for the APRT panel's airport is enabled and a runway heading has
-// been entered there.
+// AP radar for the airport panel's field is enabled and one of its ends is in
+// use for landing (panels/airport/centerline.js).
 // Distance-tick spacing in nm, coarser at low zoom so ticks don't merge into
 // noise once the centerline's whole length is only a few screen pixels long.
 // majorNm is always a multiple of minorNm, marking the round-number distances
@@ -668,27 +575,26 @@ function _extCenterlineTickPlan(zoom) {
 }
 
 export function buildExtendedCenterline() {
-  if (!_aprtSelectedApt || _aprtRwyTrueDeg == null) return { type: 'FeatureCollection', features: [] };
+  if (!_airportPanelApt || _airportPanelRwyTrueDeg == null) return { type: 'FeatureCollection', features: [] };
   // Only drawn for an airfield whose approach radar we are actually looking
   // through. Asked by airport rather than by radar id, because the id used to
   // be built here as `'app:' + name` and crc-sync's CVN approach radars once
   // shared that prefix (its docs/adr/0042 renamed them `cvapp:`).
-  if (!coverageApproachFor(_aprtSelectedApt.name)) return { type: 'FeatureCollection', features: [] };
+  if (!coverageApproachFor(_airportPanelApt.name)) return { type: 'FeatureCollection', features: [] };
 
-  // True: the runway end's own true heading from the Facility's runway-status
-  // record where one describes the field (crc-sync docs/adr/0139), else the
-  // runway number as magnetic, converted by crc-sync (aprt-panel.js
-  // _updateAprtRwyHeading).
-  const reciprocal  = (_aprtRwyTrueDeg + 180) % 360;
+  // True: the runway end's own true heading from the Facility's file, which
+  // crc-sync answers for an end it knows (docs/adr/0139), else the runway
+  // number as magnetic, converted by crc-sync (panels/airport/centerline.js).
+  const reciprocal  = (_airportPanelRwyTrueDeg + 180) % 360;
 
   const lengthNm = settings.extCenterlineNm || 25;
   const lengthM  = lengthNm * NM_M;
-  const [startLat, startLon] = projectPos(_aprtSelectedApt.lat, _aprtSelectedApt.lon, reciprocal, lengthM);
+  const [startLat, startLon] = projectPos(_airportPanelApt.lat, _airportPanelApt.lon, reciprocal, lengthM);
   const color = settings.lightMode ? 'rgba(40,40,40,0.7)' : 'rgba(255,255,255,0.5)';
 
   const features = [{
     type: 'Feature',
-    geometry: { type: 'LineString', coordinates: [[startLon, startLat], [_aprtSelectedApt.lon, _aprtSelectedApt.lat]] },
+    geometry: { type: 'LineString', coordinates: [[startLon, startLat], [_airportPanelApt.lon, _airportPanelApt.lat]] },
     properties: { color, kind: 'centerline' },
   }];
 
@@ -701,9 +607,9 @@ export function buildExtendedCenterline() {
     const d       = i * minorNm;
     const isMajor = (i * minorNm) % majorNm === 0; // majorNm is always a multiple of minorNm
     const halfWidthM = isMajor ? MAJOR_HALF_WIDTH_M : MINOR_HALF_WIDTH_M;
-    const [tLat, tLon] = projectPos(_aprtSelectedApt.lat, _aprtSelectedApt.lon, reciprocal, d * NM_M);
-    const [aLat, aLon] = projectPos(tLat, tLon, (_aprtRwyTrueDeg + 90) % 360, halfWidthM);
-    const [bLat, bLon] = projectPos(tLat, tLon, (_aprtRwyTrueDeg + 270) % 360, halfWidthM);
+    const [tLat, tLon] = projectPos(_airportPanelApt.lat, _airportPanelApt.lon, reciprocal, d * NM_M);
+    const [aLat, aLon] = projectPos(tLat, tLon, (_airportPanelRwyTrueDeg + 90) % 360, halfWidthM);
+    const [bLat, bLon] = projectPos(tLat, tLon, (_airportPanelRwyTrueDeg + 270) % 360, halfWidthM);
     features.push({
       type: 'Feature',
       geometry: { type: 'LineString', coordinates: [[aLon, aLat], [bLon, bLat]] },
@@ -757,43 +663,17 @@ export function buildRangeRing() {
   return { type: 'FeatureCollection', features };
 }
 
-// Small selection ring around the reference track icon
-function buildRefDot() {
-  if (!selectedRef) return { type: 'FeatureCollection', features: [] };
-  const ref = tracks.get(selectedRef);
-  if (!ref) return { type: 'FeatureCollection', features: [] };
+// Small ring around the reference track's icon and around the selected strip's contact. An ATC contact's ring goes where
+// its symbol is drawn (a coasting one moves on, atc-scope.js).
+export function buildRefDot() {
+  const ids = new Set([selectedRef, selectedTrack()].filter(id => tracks.has(id)));
   return {
     type: 'FeatureCollection',
-    features: [{
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [ref.lon, ref.lat] },
-      properties: {},
-    }],
-  };
-}
-
-/**
- * The ring "Show on map" draws around a Strip's contact (H129; the Strip's ⋯
- * menu, correlation-highlight.js). A near-copy of buildRefDot above, with one deliberate difference:
- * it falls back to `latestFromServer` when the contact is not in the
- * sweep-gated `tracks` map — the same fix buildRangeRing already carries.
- *
- * That matters. `tracks` only holds contacts inside the fade window, so a
- * just-appeared or between-sweeps contact would render no ring and look like a
- * broken highlight. A correlation is flight-data truth, not a radar return.
- */
-function buildEfspCorrelationRing() {
-  const trackId = getCorrelatedHighlightTrackId();
-  if (!trackId) return { type: 'FeatureCollection', features: [] };
-  const t = tracks.get(trackId) || latestFromServer.get(trackId);
-  if (!t) return { type: 'FeatureCollection', features: [] };
-  return {
-    type: 'FeatureCollection',
-    features: [{
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [t.lon, t.lat] },
-      properties: {},
-    }],
+    features: [...ids].map((id) => {
+      const t = tracks.get(id);
+      const at = _isAtc(t) ? _atcDisplayFor(id, t) : t;
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [at.lon, at.lat] }, properties: {} };
+    }),
   };
 }
 
@@ -956,7 +836,7 @@ function _doUpdateMap() {
   if (!mapReady) return;
   map.getSource('range-ring').setData(buildRangeRing());
   map.getSource('ref-dot').setData(buildRefDot());
-  map.getSource('efsp-correlation').setData(buildEfspCorrelationRing());
+  map.getSource('filed-route').setData(routeLine(selectedRoute(), missionData));
   if (map.getSource('conflictAlert')) map.getSource('conflictAlert').setData(buildConflictAlertOverlay());
   map.getSource('trails').setData(buildTrails());
   map.getSource('ppl').setData(buildPPL());
@@ -967,7 +847,6 @@ function _doUpdateMap() {
   map.getSource('bullseye').setData(buildBullseye());
   map.getSource('approach-vec').setData(buildApproachVector());
   map.getSource('ext-centerline').setData(buildExtendedCenterline());
-  if (map.getSource('carrier-final')) map.getSource('carrier-final').setData(buildCarrierFinalLine()); // crc-sync docs/adr/0074
   map.getSource('datalink-locks').setData(buildDatalinkLines());
   if (!settings.radarDebug) {
     map.getSource('radar-debug').setData({ type: 'FeatureCollection', features: [] });
@@ -979,5 +858,5 @@ function _doUpdateMap() {
 // ESM-1 (S-ESM1b): the unit tests replaced the global updateMap to count calls; this is that seam.
 export function _setUpdateMapForTest(fn) { updateMap = fn; }
 
-// The scope follows a snapshot, a correlation change, an alert change and a direct 'map' request (efsp-change-bus.js).
-onEfspChanged(['snapshot', 'correlations', 'alerts', 'map'], () => updateMap());
+// The scope follows a snapshot, an alert change, the flights, the selected strip and a direct 'map' request.
+onEfspChanged(['snapshot', 'alerts', 'flights', 'selection', 'map'], () => updateMap());

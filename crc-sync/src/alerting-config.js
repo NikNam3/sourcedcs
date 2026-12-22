@@ -1,13 +1,11 @@
 'use strict';
 
-// Thresholds for conformance monitoring and short-term conflict alerting
-// (docs/adr/0058). Shipped defaults in config/alerting.json; a copy in
-// state/alerting.json overrides them key by key, so they can be tuned on the
-// server without a release.
+// The alerts' thresholds (docs/wip/STATE-MODEL-PLAN-S4-ALERTS.md), one section per kind. Shipped defaults in
+// config/alerting.json; a copy in state/alerting.json overrides them key by key, so they can be tuned on the server
+// without a release; an unknown key stops start-up (tuning-file.js).
 //
-// Read ONCE, at startup, and never written by code: a change takes effect on
-// the next restart and never mid-session (docs/adr/0058 "Notes"). Do not add a
-// setter, an API or a re-read without revisiting that note.
+// Read ONCE, at startup, and never written by code: a change takes effect on the next restart and never mid-session
+// (docs/adr/0058 "Notes"). Do not add a setter, an API or a re-read without revisiting that note.
 
 const { readShipped, readLayer } = require('./tuning-file');
 
@@ -21,13 +19,12 @@ const NAME = 'alerting.json';
 function loadAlertingConfig(override) {
   const shipped = readShipped(NAME);
   const layer = readLayer(NAME, override, shipped) || {};
-  return {
-    conformance: { ...shipped.conformance, ...(layer.conformance || {}) },
-    conflictAlert: { ...shipped.conflictAlert, ...(layer.conflictAlert || {}) },
-    tofiRegime: { ...shipped.tofiRegime, ...(layer.tofiRegime || {}) }, // docs/adr/0102
-    airspaceEntry: { ...shipped.airspaceEntry, ...(layer.airspaceEntry || {}) }, // docs/adr/0119
-    handoff: { ...shipped.handoff, ...(layer.handoff || {}) }, // docs/adr/0122
-  };
+  const out = {};
+  for (const [section, values] of Object.entries(shipped)) {
+    if (section.startsWith('_')) continue;
+    out[section] = { ...values, ...(layer[section] || {}) };
+  }
+  return out;
 }
 
 module.exports = { loadAlertingConfig };

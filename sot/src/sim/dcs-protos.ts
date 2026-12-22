@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 
-import type { FingerprintFields } from './fingerprint.ts';
+import type { LoadFields } from './load-lua.ts';
 
 export type ClientCtor<C> = new (address: string, credentials: grpc.ChannelCredentials, options: object) => C;
 
@@ -38,7 +38,7 @@ export function ctor<C>(protoRoot: string, file: string, path: string[]): Client
 }
 
 // Eval answers the JSON of what the Lua returned; net.lua2json returned a JSON string, so it is parsed twice.
-export function parseFields(json: string | undefined): FingerprintFields | null {
+export function parseFields(json: string | undefined): LoadFields | null {
   if (json === undefined) return null;
   try {
     const parsed: unknown = JSON.parse(JSON.parse(json) as string);

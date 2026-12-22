@@ -25,7 +25,8 @@ a Strip. With the callsign rungs gone, an AI flight could only ever be bound by 
    Mode 3/A code the contact's transponder is sending, matched to the flight's assigned code. Nothing else is evidence.
    A Strip with neither is `NO TRK`. Two contacts on its code is `AMBIGUOUS_BEACON` (`TRK ×n`, bind one), as before.
    A duplicate assignment is still accepted with `DUPLICATE_IGNORED_WARNING`; the first flight in sweep order takes the
-   contact and the other's NO TRK names it.
+   contact and the other's NO TRK names it. (Since V26-PLAN-1 Task 2b, 2026-12-03, a code a controller types that another
+   flight holds is refused, `CODE_IN_USE`, ADR 0081's last note; the system paths still share.)
 2. **A controller may enter a synthetic code.** `validateAssignment(code, flightDataId, { controllerEntered })`: the
    synthetic block is accepted when `controllerEntered` is true, which only `setBeaconAssigned` (SetBlock on the beacon
    cell) passes. The allocator still never hands one out, and an ATO's Mode 3 in the block is still refused. So: the

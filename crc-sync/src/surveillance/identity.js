@@ -19,7 +19,7 @@ class Identity {
   /**
    * @param {object} deps
    * @param {{trackIndex:()=>Map}} deps.correlationStore
-   * @param {{getFlightData:(flightDataId:string)=>object|null}} deps.flightDataStore
+   * @param {{getFlightData:(flightId:string)=>object|null}} deps.flightDataStore
    * @param {{get:(trackId:string)=>object|null}} deps.collab
    * @param {{get:(trackId:string)=>string}} deps.trackNumbers
    */
@@ -49,34 +49,34 @@ class Identity {
   }
 
   /**
-   * @returns {{flightDataId:string|null, correlation:'CORRELATED'|null,
-   *            flightDataCallsign:string|null, flightDataType:string|null, carrierFlight:boolean, tag:string|null, trackNumber:string}}
+   * @returns {{flightId:string|null, correlation:'CORRELATED'|null,
+   *            callsign:string|null, type:string|null, carrierFlight:boolean, tag:string|null, trackNumber:string}}
    */
   identify(trackId) {
     const id = String(trackId);
     const hit = this._correlationOf(id);
-    const flightData = hit ? this._flightDataList.getFlightData(hit.flightDataId) : null;
+    const flightData = hit ? this._flightDataList.getFlightData(hit.flightId) : null;
     const entry = this._collab.get(id);
     return {
-      flightDataId: flightData ? hit.flightDataId : null,
+      flightId: flightData ? hit.flightId : null,
       correlation: flightData ? hit.state : null,
-      flightDataCallsign: (flightData && flightData.identity && flightData.identity.callsign) || null,
-      flightDataType: (flightData && flightData.identity && flightData.identity.aircraftType) || null,
-      carrierFlight: !!flightData && this._carrier.has(hit.flightDataId),
+      callsign: (flightData && flightData.identity && flightData.identity.callsign) || null,
+      type: (flightData && flightData.identity && flightData.identity.aircraftType) || null,
+      carrierFlight: !!flightData && this._carrier.has(hit.flightId),
       tag: (entry && entry.rename && entry.rename.value) || null,
       trackNumber: this._trackNumbers.get(id),
     };
   }
 
   /** Does a live carrier Strip hold this flight (as of the last indexTick)? docs/adr/0156. */
-  isCarrierFlight(flightDataId) {
-    return this._carrier.has(flightDataId);
+  isCarrierFlight(flightId) {
+    return this._carrier.has(flightId);
   }
 
   /** The one name for a contact where there is no per-session picture: alert text. */
   labelFor(trackId) {
     const who = this.identify(trackId);
-    return who.flightDataCallsign || who.tag || who.trackNumber;
+    return who.callsign || who.tag || who.trackNumber;
   }
 }
 

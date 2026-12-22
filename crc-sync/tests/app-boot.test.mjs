@@ -6,26 +6,24 @@ import os from 'node:os';
 import path from 'node:path';
 import crcLog from '../src/log.js';
 import { withPaths, APP_PATHS } from './helpers/with-paths.mjs';
-import { airspaceFile } from './helpers/airspace-file.mjs';
 
-// createApp (src/app.js) with fakes: what server.js, the soak host and these tests share.
+// createApp (src/app.js) with fakes: what server.js and these tests share.
 // Every path points into a temp dir BEFORE anything under src/ is required.
 const paths = withPaths('app-boot-', APP_PATHS, { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined } }).apply();
 const tmpDir = paths.dir;
-fs.writeFileSync(paths.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
 
 const { createApp } = await import('../src/app.js');
 
-// Today's timers, by name and period (server.js before AP had these as 11 bare setIntervals).
+// Today's timers, by name and period: the kept ones, the flight runtime's two (src/flight-runtime/index.js) and CA
+// (STATE-MODEL-PLAN-S2 Task 14: the Board's tickers are gone).
 const EXPECTED = [
-  ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000], ['airport-weather', 60000], ['airspace-calendar', 60000],
-  ['efsp-metrics', 60000], ['efsp-archiver', 60000], ['stale-reaper', 5000], ['obligations-nla', 15000],
-  ['correlation', 1000], ['handoff-control', 1000], ['airspace-transits', 5000], ['carrier', 1000], ['par', 500], ['tofi-regime', 1000], ['conformance-conflict-alert', 1000],
+  ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000],
+  ['stale-reaper', 5000], ['flight-recheck', 1000], ['flight-plans', 1000], ['atis', 1000], ['airspace', 1000], ['par', 500], ['conflict-alert', 1000],
 ];
 
 function fakes() {
   const grpcClient = Object.assign(new EventEmitter(), {
-    getWeather: () => ({}), evalLua: async () => null, getAptWeather: async () => ({}),
+    getWeather: () => ({}), evalLua: async () => null,
   });
   const srsClient = new EventEmitter();
   return { grpcClient, srsClient };
@@ -34,9 +32,8 @@ const timeouts = () => process.getActiveResourcesInfo().filter((r) => r === 'Tim
 
 test('createApp: ticker names and periods are the ones server.js had', async (t) => {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
-  const { correlation } = await import('../src/efsp/correlation-reconciler.js').then((m) => ({ correlation: m.CORRELATION_TICK_MS }));
   const app = createApp({ ...fakes(), env: { ...paths.env } });
-  assert.deepEqual(app.tickers.map((x) => [x.name, x.periodMs]), EXPECTED.map(([n, p]) => [n, n === 'correlation' ? correlation : p]));
+  assert.deepEqual(app.tickers.map((x) => [x.name, x.periodMs]), EXPECTED);
 });
 
 test('createApp: every ticker runs once, start() installs and stop() clears timers and handlers', async (t) => {
@@ -77,8 +74,6 @@ test('createApp: the express app serves /js/config.js without listening', async 
 test('createApp: no SOT theater and one load: the hub has the mission data with null ICAO; terrain and theater untouched', async (t) => {
   { const cap = crcLog.capture(); t.after(() => cap.stop()); }
   const { grpcClient, srsClient } = fakes();
-  let weatherAsks = 0;
-  grpcClient.getAptWeather = async () => { weatherAsks++; return {}; };
   const app = createApp({ grpcClient, srsClient, sot: null, env: { ...paths.env } });
   app.start();
   t.after(() => app.stop());
@@ -88,7 +83,6 @@ test('createApp: no SOT theater and one load: the hub has the mission data with 
   assert.equal(md.theatre, null);
   assert.deepEqual(md.airports, [{ name: 'Incirlik AB', icao: null, coalition: 2, lat: 37, lon: 35.4, elev: 70 }]);
   assert.equal(app.theaterContext.theatre, null, 'theaterContext not set');
-  assert.equal(weatherAsks, 0, 'no airport weather, no runway derivation');
   const srv = await new Promise((r) => { const s = app.http.listen(0, '127.0.0.1', () => r(s)); });
   t.after(() => srv.close());
   const jwt = 'x.' + Buffer.from(JSON.stringify({ name: 'ctrl' })).toString('base64url') + '.y';

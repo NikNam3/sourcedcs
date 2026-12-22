@@ -1,5 +1,5 @@
-// U-SCOPE-SMALL (live test 2026-10-20): Settings → Declutter's "DCS drawings" and "Airport surface" switches, the airspace
-// editor picker's drawing highlight, and the airport surface layers of the scope style.
+// U-SCOPE-SMALL (live test 2026-10-20): Settings → Declutter's "DCS drawings" and "Airport surface" switches, and the
+// airport surface layers of the scope style.
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,35 +36,13 @@ test('the drawings and airport surface switches are on by default, in the Declut
   assert.equal(html.match(/id="set-text-marks"/g).length, 1);
 });
 
-test('drawings on: every shape is drawn with its index (T28 hides by it); a text box is not a shape', async () => {
+test('drawings on: every shape is drawn; a text box is not a shape', async () => {
   const fc = await drawingsWith(undefined);
-  assert.deepEqual(fc.features.map(f => [f.properties.idx, f.geometry.type]), [[0, 'Polygon'], [2, 'LineString'], [3, 'Polygon']]);
+  assert.deepEqual(fc.features.map(f => f.geometry.type), ['Polygon', 'LineString', 'Polygon']);
 });
 
 test('drawings off: no shape is drawn', async () => {
   assert.deepEqual((await drawingsWith(false)).features, []);
-});
-
-test('the highlight is the drawing\'s outline as one closed line; a text box or a bad index gives none', async () => {
-  const { buildDrawingHighlight, highlightBounds } = await freshGraph().import('drawing-highlight.js');
-  const box = buildDrawingHighlight(DRAWINGS, 0);
-  assert.equal(box.features.length, 1);
-  assert.equal(box.features[0].geometry.type, 'LineString');
-  assert.deepEqual(box.features[0].geometry.coordinates, [[35, 36], [36, 36], [36, 37], [35, 37], [35, 36]]);
-  assert.deepEqual(highlightBounds(box), [[35, 36], [36, 37]]);
-  assert.deepEqual(buildDrawingHighlight(DRAWINGS, 2).features[0].geometry.coordinates, [[35, 36], [36, 37]]);
-  const ring = buildDrawingHighlight(DRAWINGS, 3).features[0].geometry.coordinates;
-  assert.equal(ring.length, 65);
-  for (const i of [1, 9, undefined, -1]) assert.deepEqual(buildDrawingHighlight(DRAWINGS, i).features, []);
-  assert.equal(highlightBounds(buildDrawingHighlight(DRAWINGS, 1)), null);
-});
-
-test('the highlight does not follow the drawings switch', async () => {
-  const g = freshGraph();
-  const { settings } = await g.import('settings.js');
-  settings.drawingsEnabled = false;
-  const { buildDrawingHighlight } = await g.import('drawing-highlight.js');
-  assert.equal(buildDrawingHighlight(DRAWINGS, 0).features.length, 1);
 });
 
 test('airport surface: shown when on and a surface Position is held, on any background (H162); off or not held hides it', async () => {

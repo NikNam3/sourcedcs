@@ -178,6 +178,19 @@ test('send keeps the SOT\'s detail on a 400', async () => {
   }
 });
 
+test('send keeps the conflict of a 409 when it is an object', async () => {
+  let conflict = { id: 7, callsigns: ['VIPER 1'] };
+  const sot = await fakeSot((req, res) => json(res, 409, { error: 'Already booked', conflict }));
+  try {
+    const client = createSotClient({ baseUrl: sot.baseUrl, appKey: 'k1' });
+    const refused = { ok: false, status: 409, error: 'Already booked' };
+    assert.deepEqual(await client.send('test', 'note', {}), { ...refused, conflict });
+    for (conflict of ['text', null, [1]]) assert.deepEqual(await client.send('test', 'note', {}), refused);
+  } finally {
+    await sot.stop();
+  }
+});
+
 test('send without an actor sends no actor header', async () => {
   const sot = await fakeSot((req, res) => json(res, 200, { seq: 1 }));
   try {

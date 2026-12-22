@@ -11,16 +11,13 @@ import * as state from '../app/public/js/panels/efsp/efsp-state.js';
 import { serverFrequencyRows } from './helpers/server-config.mjs';
 
 const require = createRequire(import.meta.url);
-const airspaceSchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/airspace-schema.js'));
-const facilitySchema = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/facility-schema.js'));
+const facilitySchema = require(path.join(import.meta.dirname, '../../crc-sync/src/facility/schema-kept.js'));
 
 const SERVER = serverFrequencyRows({ 'LTAG/SFA-9': 238.1, 'UGTB/ATIS': 270.1, 'LTAA/CTR': 300.1, 'LTAG/ATIS-VHF': 121.1, 'LTAG/CLR': 251.65 });
 const ROWS = SERVER.rows;
 const row = (key) => ROWS.find(r => r.key === key);
 
-test('the limits are crc-sync\'s', () => {
-  assert.equal(fs.FREQUENCY_LIMITS.min, airspaceSchema.MIN_FREQUENCY_MHZ);
-  assert.equal(fs.FREQUENCY_LIMITS.max, airspaceSchema.MAX_FREQUENCY_MHZ);
+test('the SFA limits are crc-sync\'s (the others are held by sot/tests/frequency-channel-parity.test.ts)', () => {
   assert.equal(fs.FREQUENCY_LIMITS.sfaMin, facilitySchema.SFA_MIN_MHZ);
   assert.equal(fs.FREQUENCY_LIMITS.sfaMax, facilitySchema.SFA_MAX_MHZ);
 });
@@ -66,8 +63,8 @@ test('the ops are the ones crc-sync takes: by key, no reset', () => {
   assert.deepEqual(fs.addFrequencyOp({ owner: 'LTAG', service: 'CLR' }, 251.65), { kind: 'AddFrequency', key: 'LTAG/CLR', mhz: 251.65 });
   assert.deepEqual(fs.addFrequencyOp(null, 237.1), { kind: 'AddFrequency', sfa: true, mhz: 237.1 });
   assert.equal(fs.resetFrequencyOp, undefined);
-  const family = require(path.join(import.meta.dirname, '../../crc-sync/src/efsp/wire/families/frequency.js'));
-  for (const op of [fs.setFrequencyOp(row('LTAG/GND'), 1), fs.removeFrequencyOp(row('LTAG/GND')), fs.addFrequencyOp(null, 1)]) assert.ok(family.opKinds.includes(op.kind));
+  const { OP_KINDS } = require(path.join(import.meta.dirname, '../../crc-sync/src/frequencies/frequency-wire.js'));
+  for (const op of [fs.setFrequencyOp(row('LTAG/GND'), 1), fs.removeFrequencyOp(row('LTAG/GND')), fs.addFrequencyOp(null, 1)]) assert.ok(OP_KINDS.includes(op.kind));
 });
 
 test('REMOVE: a service row no Position works, an SFA row only when SPARE', () => {
@@ -96,7 +93,7 @@ test('the note: who and when, Zulu (the SOT stamps wall time)', () => {
 
 test('sections: Facility in file order, then owner; OTHER last', () => {
   const sections = fs.frequencySections(ROWS, SERVER.owners);
-  assert.deepEqual(sections.map(s => s.facilityId), ['INCIRLIK', 'CENTER', null]);
+  assert.deepEqual(sections.map(s => s.facilityId), ['INCIRLIK', 'ANKARA', null]);
   assert.deepEqual(sections[0].owners.map(o => o.owner), ['LTAG']);
   assert.ok(sections[0].owners[0].rows.some(r => r.key === 'LTAG/SFA-9'));
   assert.deepEqual(sections[2].owners.map(o => [o.owner, o.rows.map(r => r.key)]), [['UGTB', ['UGTB/ATIS']]]);
@@ -116,34 +113,18 @@ test('state: the snapshot\'s, then each delta\'s; a delta for OTHER (facilityId 
   assert.equal(fs.getFrequencyState(), 'NONE');
 });
 
-test('a delta moves the Positions\' frequencies and keeps the SFA Bay in step: an added SPARE is a Rack, a removed one goes', () => {
+test('a delta moves the Positions\' frequencies; no answer leaves none', () => {
   state._resetEfspStateForTest();
   const shipped = serverFrequencyRows();
   state.applyEfspSnapshot({
     facilities: ['INCIRLIK'],
     positions: [{ positionId: 'GC', facilityId: 'INCIRLIK', frequencies: [{ label: 'GND', mhz: 275.8 }] }],
-    bays: [shipped.bays.find(b => b.view === 'sfa-freqs')],
     frequencies: shipped.rows, frequencyState: 'OK', frequencyOwnersByFacility: shipped.owners,
   });
-  assert.deepEqual(state.getEfspBays()[0].rackIds, ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'freq-5']);
-  const added = serverFrequencyRows({ 'LTAG/SFA-9': 238.1, 'LTAG/GND': 275.925 });
+  const added = serverFrequencyRows({ 'LTAG/GND': 275.925 });
   state.applyEfspFrequencyDelta({ type: 'efsp-frequency-delta', facilityId: 'INCIRLIK', state: 'OK', frequencies: added.rows.filter(r => r.facilityId === 'INCIRLIK') });
   assert.deepEqual(state.getEfspPosition('GC').frequencies, [{ label: 'GND', mhz: 275.925 }]);
-  const bay = state.getEfspBays()[0];
-  assert.deepEqual(bay.rackIds, ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'freq-5', 'freq-9']);
-  assert.deepEqual(bay.sfaPool.find(p => p.rackId === 'freq-9'), { rackId: 'freq-9', mhz: 238.1, use: 'SPARE', key: 'LTAG/SFA-9' });
-  // The server's descriptor for the same answer says the same.
-  const server = added.bays.find(b => b.view === 'sfa-freqs');
-  assert.deepEqual(bay.rackIds, server.rackIds);
-  assert.deepEqual(bay.sfaPool, server.sfaPool);
-  // freq-9 removed, and freq-5 (a file Rack, SPARE) too: freq-9 goes, freq-5 stays with no frequency.
-  const removed = serverFrequencyRows().rows.filter(r => r.facilityId === 'INCIRLIK' && r.key !== 'LTAG/SFA-5');
-  state.applyEfspFrequencyDelta({ type: 'efsp-frequency-delta', facilityId: 'INCIRLIK', state: 'OK', frequencies: removed });
-  assert.deepEqual(state.getEfspBays()[0].rackIds, ['freq-1', 'freq-2', 'freq-3', 'freq-4', 'freq-5']);
-  assert.equal(state.getEfspBays()[0].sfaPool.find(p => p.rackId === 'freq-5').mhz, null);
-  // No answer: every Rack stays, with no frequency; no Position has one.
   state.applyEfspFrequencyDelta({ type: 'efsp-frequency-delta', facilityId: 'INCIRLIK', state: 'NONE', frequencies: [] });
-  assert.deepEqual(state.getEfspBays()[0].sfaPool.map(p => p.mhz), [null, null, null, null, null]);
   assert.deepEqual(state.getEfspPosition('GC').frequencies, []);
   state._resetEfspStateForTest();
   assert.deepEqual(fs.getFrequencyRows(), []);

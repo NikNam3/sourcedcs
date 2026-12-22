@@ -195,3 +195,34 @@ serialising takes 17.3 ms pretty-printed and 7.3 ms compact on the same machine.
   `CALLSIGN_EXACT` to the lingering aircraft of an earlier flight with the same callsign.
 - The last serialised snapshot body is held in memory for the dirty check. It is bounded by the
   snapshot size, which L24's retention bounds.
+
+## Note, 2026-12-03 (V26-PLAN-1 Task 2): the code cursor is replaced
+
+The rotating code cursor above is gone. crc-sync now mints a code for every posted flight plan 45 min before its
+time, and the human asked for random codes, never a US special code. `CodeAllocator#allocate` draws uniformly
+(an injected `random`) from the free codes `isAutoAssignable` accepts: no non-discrete `xx00` code, none of the US
+special codes in `crc-sync/src/efsp/us-special-codes.js` (FAA JO 7110.66 as summarised on Wikipedia, "List of
+transponder codes", read 2026-12-03), none of the synthetic block. The cursor's purpose, keeping a landed flight's code
+out of circulation, is now kept by time: a released code is not drawn for 60 min (wall clock) while any other code
+is free; when only recently released ones are free, the one released longest ago; with none free, `null`. The
+snapshot carries `recentlyReleased: [{code, at}]` instead of `codeCursor`; an older snapshot's `codeCursor` is
+accepted, ignored and dropped on the next save. The hand-entry rules (`RESERVED_CODES`, `validateAssignment`) are
+unchanged.
+
+## Note, 2026-12-03 (V26-PLAN-1 Task 2b): the controller's own code, and NEW CODE
+
+The human ruled that a controller may type their own code into Block 5 and is **refused when another flight holds
+it**: `validateAssignment(..., { controllerEntered: true })` returns `CODE_IN_USE` (a new refusal code) with the
+holding flight's callsign as the detail, and the Strip keeps its code. This replaces D23's `DUPLICATE_IGNORED_WARNING`
+for a controller-typed code only (Block 5, a carrier Strip's typed squawk). The system paths that share a code on
+purpose keep sharing with the warning: ADR 0023's pop-up return leg, ADR 0099's formation split and join, the ATO's
+Mode 3 and an Undo's re-claim. By hand only `RESERVED_CODES` are refused by value (a controller may still type 1200 or
+4000), and a shared code (`us-special-codes.js` `isSharedCode`: every non-discrete `xx00` code, 1200, 1202, 1255,
+1277, 4000) is never refused for being held, since many aircraft squawk it at once; every other code, a US special one
+included (1203-1272, 4401-4477, 5061, 5062), is refused when held like any discrete code. The Task 2 exclusions govern
+the random draw only. A controller may also ask for a new
+random code, the Board op `NewCode` (`board/ops/new-code.js`, same permission as editing the beacon block, refused on
+a VFR Strip, whose code comes from StartFlightFollowing or CODE): the new code
+is drawn while the old one is still held, so it differs, and then the old one is released (it waits 60 min). There is
+no button or menu entry for it: clearing Block 5 and pressing Enter sends `NewCode` on an IFR Strip and, as before,
+`CancelFlightFollowing` on a VFR Strip (ADR 0146); the empty input's grey placeholder reads `NEW CODE` or `VFR`.

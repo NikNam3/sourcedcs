@@ -99,7 +99,7 @@ app.on('ready', async () => {
         if (isCasdoorLoginUrl(url, localServer.getSyncConfig().casdoorEndpoint)) {
             return { action: 'allow', overrideBrowserWindowOptions: { width: 480, height: 640, parent: win, modal: true, webPreferences: { ...CASDOOR_POPUP_WEB_PREFERENCES } } };
         }
-        // The one link that leaves the app (S-2PA0): the airspace booking page, and only on the origin crc-sync named.
+        // The one link that leaves the app: the update's download page, and only on the origin crc-sync named.
         if (externalLinks.canOpen(url)) shell.openExternal(url);
         return { action: 'deny' };
     });
@@ -214,9 +214,8 @@ ipcMain.handle('update-check-now', async () => {
     }
     return { state: updateInFlight ? 'checking' : 'idle' };
 });
-// The renderer reports the booking page crc-sync sent (efsp-airspace-calendar.bookingUrl); only that origin may open.
+// The renderer reports the download page crc-sync named (the `update-required` frame); only that origin may open.
 const externalLinks = createExternalLinkGate();
-ipcMain.on('external-link-allow', (_event, bookingUrl) => { externalLinks.allow(bookingUrl); });
 ipcMain.on('external-link-allow-download', (_event, downloadUrl) => { externalLinks.allowDownload(downloadUrl); });
 ipcMain.handle('get-app-version', () => app.getVersion());
 

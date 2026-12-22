@@ -111,6 +111,7 @@ function schemeOf(radars, at, datalink, atcSession) {
  * @param {{code:string|null, ident:boolean, emergency:string|null}|null} ctx.transponder
  * @param {{weather:object, transitionAltFt:number}} ctx.env
  * @param {object|null} ctx.missionData
+ * @param {Set<string>} [ctx.duplicates]  the duplicated discrete codes of the picture (duplicate-beacon.js)
  * @param {boolean} [ctx.atcSession]  the session is signed on to an ATC Position (docs/adr/0088)
  * @param {boolean} [ctx.tacticalSession]  the session holds a Position of the TACTICAL Facility (docs/adr/0156)
  * @returns {object|null} the wire track, or null when the controller must not be told about it
@@ -152,7 +153,7 @@ function presentTrack(track, ctx) {
   // docs/adr/0156: a carrier Strip's flight is named from its Strip only on the tactical datalink picture; every other scope
   // sees what its sensors give (the carrier map labels it by side number itself, client side).
   const named = who.correlation === 'CORRELATED' && (!who.carrierFlight || !!ctx.tacticalSession);
-  if (who.flightDataCallsign && named) { callsign = who.flightDataCallsign; source = 'FLIGHT_DATA'; }
+  if (who.callsign && named) { callsign = who.callsign; source = 'FLIGHT_DATA'; }
   else if (dl && dl.callsign) { callsign = dl.callsign; source = 'DATALINK'; }
   else if (who.tag) { callsign = who.tag; source = 'TAG'; }
 
@@ -167,8 +168,9 @@ function presentTrack(track, ctx) {
     iffState,
     iffOverride: ctx.iffOverride || null,
     label: { callsign, source, tag: who.tag || null, trackNumber: who.trackNumber },
-    type: (named && who.flightDataType) || (dl && dl.type) || null,
-    ssr: squawking ? { code: ctx.transponder.code, ident: ctx.transponder.ident, emergency: ctx.transponder.emergency } : null,
+    type: (named && who.type) || (dl && dl.type) || null,
+    ssr: squawking ? { code: ctx.transponder.code, ident: ctx.transponder.ident, emergency: ctx.transponder.emergency,
+      ...(ctx.duplicates?.has(ctx.transponder.code) ? { duplicate: true } : {}) } : null,
     altitude,
     dl: dl ? { lock: dl.lock || null } : null,
     scheme: schemeOf(ctx.radars, ctx.at, !!dl, !!ctx.atcSession),

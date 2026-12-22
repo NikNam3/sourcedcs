@@ -309,6 +309,12 @@ textarea.fp-cell { resize: none; min-height: 42px; display: block; }
 .fp-plan-status--submitted { color: var(--amber); border-color: var(--amber); }
 .fp-plan-status--approved  { color: var(--green); border-color: var(--green); }
 :root.movie .fp-plan-status--approved { color: var(--accent); border-color: var(--accent); }
+/* The DD1801 statuses crc-sync sends back (the SOT's status op): active is flying, the rest are done. */
+.fp-plan-status--active    { color: var(--green); border-color: var(--green); }
+:root.movie .fp-plan-status--active { color: var(--accent); border-color: var(--accent); }
+.fp-plan-status--closed,
+.fp-plan-status--cancelled,
+.fp-plan-status--purged    { color: var(--text-3); border-color: var(--text-3); }
 
 .fp-plans-empty {
   font-size: 11px;

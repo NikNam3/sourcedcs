@@ -1,22 +1,7 @@
 {
-  "_comment": "Conformance, Conflict Alert (CA) and Mode C Intruder (MCI) thresholds (docs/adr/0058, 0118). [SOURCE-DEFINED]: our own choices, not doctrine. formationLateralNm/formationVerticalFt: how close an uncorrelated target must be to a formation flight to count as one of its members (ADR 0118, ours; P/CG gives 1 mile and 100 ft for a standard formation). refueling*: the air refueling block relative to the tanker (ADR 0118). airspaceEntry: the airspace-entry alert ignores a track slower or younger than these (ADR 0119, ours). Override by placing a copy in state/alerting.json; missing keys fall back to these. glidepath*: the PAR final's one alert (ADR 0139, H164 FT-Q8): after Begin descent and above DA, the PAR plot more than glidepathAboveDeg above or glidepathBelowDeg below the glidepath for glidepathPersistSec (the PAR panel's default tolerance lines, ADR 0123: +1 degree, and 0.5 degree below, the FAA lower safe limit; the persistence is ours). headingTurnRateDegPerSec/headingTurnMaxBankDeg/headingGraceMarginSec: the heading grace is the turn at standard rate or at that bank, whichever is slower, plus the margin (H163; the rate and bank follow the AIM's holding turns, 5-3-8, sub-paragraph unchecked; the margin is ours). handoff: notCheckedInSec is how long a receiver may have an accepted HANDOFF without marking the aircraft checked in before its Strip asks for attention (ADR 0122, ours).",
-  "conformance": {
-    "minGroundSpeedKt": 50,
-    "headingToleranceDeg": 5,
-    "headingTurnRateDegPerSec": 3,
-    "headingTurnMaxBankDeg": 25,
-    "headingGraceMarginSec": 15,
-    "headingPersistSec": 10,
-    "atAltitudeBandFt": 400,
-    "levelBustFt": 500,
-    "levelBustPersistSec": 3,
-    "wrongWayFpm": 500,
-    "wrongWayPersistSec": 5,
-    "refuelingBlockFt": 1000,
-    "refuelingLateralNm": 3,
-    "glidepathAboveDeg": 1,
-    "glidepathBelowDeg": 0.5,
-    "glidepathPersistSec": 2
+  "_comment": "The alerts crc-sync raises, the FAA's systems' own (docs/wip/STATE-MODEL-PLAN-S4-ALERTS.md), one section per kind. Every value is [SOURCE-DEFINED] unless its line says otherwise: in the FAA's systems these are site adaptation, so they are ours. conflictAlert (CA, MCI; docs/adr/0058, 0118; P/CG CONFLICT ALERT, MODE C INTRUDER ALERT; JO 7110.65BB 5-14-6): lateralNm/verticalFt/lookAheadSec/stepSec the straight-line prediction, minGroundSpeedKt/minTrackAgeSec the tracks not alerted on. Formation members and MARSA participants are never compared (src/alerts/inhibits.js, from the relations, H207). Read once at start-up; a copy in state/alerting.json overrides it key by key, and an unknown key (an older build's section such as conformance, airspaceEntry, tofiRegime or handoff) stops start-up. display (TC-17-61): flashSec, how long a new line-0 alert flashes before turning steady (the order says \"for a limited amount of time\"; the number is ours) or until it is acknowledged. runwaySafety (ASDE-X/ASSC runway safety logic, src/alerts/runway-*.js; JO 7110.65 3-6-2): arrivalSec, an airborne target on final this many seconds from the threshold is an arrival; alignDeg, how far off a runway's heading still counts as along it; rollingKt, a target on the runway at least this fast along it is a departure; arrivalsOffSec, how long the tower's arrival-alerts-off lasts. arrivalRunway (STARS ARV, src/alerts/arrival-runway.js): volumeNm, how far out a flight lined up with another runway than the one it is cleared to is alerted. lowAltitude (STARS MSAW general terrain monitor, src/alerts/low-altitude.js; P/CG LOW ALTITUDE ALERT, 5-15-6): lookAheadSec/stepSec the straight-ahead prediction, radiusNm the circle whose highest DCS terrain is the floor, marginFt above it (no MVA chart, no obstacle file: all ours). approachPath (STARS APM, src/alerts/approach-path.js): fromNm where it starts without a FAF, toNm where it stops (at least 1 NM), belowDeg how far under the published ILS glidepath (never the VGSI) alerts: a jet aiming at the threshold flies ~0.5 deg low at 1 NM and must pass, and PAR's 0.5 deg safe limit is another job. airspaceProbe (ERAM's probe, src/alerts/airspace-probe.js; 9-3-2): lookAheadMin, how far ahead along the flight's path an active airspace it has no permission for is shown on its strip. atpa (ATPA, src/alerts/atpa.js; P/CG, 5-5-4 g): volumeNm, how far out on a final the pairs are monitored; radarNm, the radar minimum (5-5-4 a, 3 NM) the wake minimum of TBL 5-5-4 is compared with; aboveGlidepathFt, how high above a 3 deg path from the threshold a track still counts (the volume's top, SOURCE-DEFINED). The 45 s and 24 s are the P/CG's, not tuning.",
+  "display": {
+    "flashSec": 5
   },
   "conflictAlert": {
     "lateralNm": 3,
@@ -24,18 +9,34 @@
     "lookAheadSec": 120,
     "stepSec": 2,
     "minGroundSpeedKt": 50,
-    "minTrackAgeSec": 10,
-    "formationLateralNm": 1,
-    "formationVerticalFt": 1000
-  },
-  "tofiRegime": {
-    "regimeExitGraceS": 10
-  },
-  "airspaceEntry": {
-    "minGroundSpeedKt": 50,
     "minTrackAgeSec": 10
   },
-  "handoff": {
-    "notCheckedInSec": 60
+  "runwaySafety": {
+    "arrivalSec": 45,
+    "alignDeg": 30,
+    "rollingKt": 40,
+    "arrivalsOffSec": 180
+  },
+  "arrivalRunway": {
+    "volumeNm": 6
+  },
+  "lowAltitude": {
+    "lookAheadSec": 30,
+    "stepSec": 10,
+    "radiusNm": 1,
+    "marginFt": 500
+  },
+  "approachPath": {
+    "fromNm": 10,
+    "toNm": 1,
+    "belowDeg": 0.75
+  },
+  "airspaceProbe": {
+    "lookAheadMin": 5
+  },
+  "atpa": {
+    "volumeNm": 10,
+    "radarNm": 3,
+    "aboveGlidepathFt": 2000
   }
 }

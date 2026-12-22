@@ -74,7 +74,7 @@ export function isAtisRow(row) { return !!row && ATIS_SERVICES.includes(row.serv
 export function isFrequencyEditable(row) { return !!row && !isAtisRow(row); }
 
 /**
- * REMOVE: a row no Position works and no ATIS row; on an SFA row only a SPARE (crc-sync wire/families/frequency.js,
+ * REMOVE: a row no Position works and no ATIS row; on an SFA row only a SPARE (crc-sync src/frequencies/frequency-wire.js,
  * sfa-frequencies.js). A Position's own service is changed, never removed.
  */
 export function isFrequencyRemovable(row) {
@@ -177,27 +177,6 @@ export function positionFrequenciesOf(rows, facilityId) {
     for (const p of r.positions || []) (out[p] || (out[p] = [])).push({ label: r.service, mhz: r.mhz });
   }
   return out;
-}
-
-const rackNumber = (rackId) => Number(String(rackId).replace(/^\D+/, ''));
-
-/**
- * The SFA Bay in step with its Facility's SFA rows (crc-sync facility-config.js getAllBays, docs/adr/0117, 0171): the
- * file's Racks (`poolRackIds`) always, with no frequency when they have no record, then a Rack for every other record
- * (an added SPARE), in number order. A Rack that loses its record and is not a file Rack goes.
- */
-export function sfaBayInStep(bay, rows) {
-  const sfa = rows.filter(r => r.kind === 'SFA');
-  const base = Array.isArray(bay.poolRackIds) ? bay.poolRackIds : (bay.rackIds || []);
-  const extra = sfa.map(r => r.rackId).filter(r => !base.includes(r)).sort((a, b) => rackNumber(a) - rackNumber(b));
-  const before = new Map((bay.sfaPool || []).map(p => [p.rackId, p]));
-  const sfaPool = [...base, ...extra].sort((a, b) => rackNumber(a) - rackNumber(b)).map((rackId) => {
-    const r = sfa.find(x => x.rackId === rackId);
-    if (r) return { rackId, mhz: r.mhz, use: r.use, key: r.key };
-    const was = before.get(rackId) || {};
-    return { rackId, mhz: null, use: was.use, key: was.key };
-  });
-  return { ...bay, sfaPool, rackIds: [...base, ...extra] };
 }
 
 /** Tests only. */

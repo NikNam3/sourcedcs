@@ -3,15 +3,10 @@
 // Which links the renderer may hand to the user's own browser (S-2PA0), pulled out of main.js so it can be unit tested
 // without Electron (the lxsrs-setup.js pattern: `require('electron')` outside a running Electron process is a path string).
 //
-// The window-open handler denies every `window.open`. The one thing it opens is the booking page crc-sync names in
-// `efsp-airspace-calendar.bookingUrl`: the renderer reports that URL (`allow`), and only a URL whose ORIGIN equals its
-// origin is opened (`canOpen`). Anything else (another origin, a lookalike host such as sourcedcs.page.evil.com, a
-// `javascript:`, `file:` or `data:` URL, userinfo tricks, a malformed string) stays denied. With no booking URL
-// known, nothing is opened.
-//
-// The "Update required" overlay (crc-sync docs/adr/0103) shows the download page named in the `update-required` frame
-// (`CRCSYNC_DOWNLOAD_URL`). The renderer reports that URL too (`allowDownload`), and its exact origin joins the booking
-// origin. The two are held separately, so a new booking URL never forgets the download origin or the reverse.
+// The window-open handler denies every `window.open`. The one thing it opens is the download page the "Update required" overlay shows
+// (crc-sync docs/adr/0103), named in the `update-required` frame (`CRCSYNC_DOWNLOAD_URL`): the renderer reports that URL
+// (`allowDownload`), and only a URL whose ORIGIN equals its origin is opened (`canOpen`). Anything else (another origin, a lookalike
+// host such as sourcedcs.page.evil.com, a `javascript:`, `file:` or `data:` URL, userinfo tricks, a malformed string) stays denied.
 
 /** The origin of an http(s) URL string, or null for anything else (a bad string, another scheme). */
 function httpOriginOf(url) {
@@ -22,21 +17,17 @@ function httpOriginOf(url) {
   return parsed.origin;
 }
 
-/** A gate holding the origins the renderer has reported: the booking page's and the update download page's. */
+/** A gate holding the origin of the update's download page, as the renderer reported it. */
 function createExternalLinkGate() {
-  let allowedOrigin = null;
   let downloadOrigin = null;
   return {
-    /** Remember the booking URL's origin; a value that is not an http(s) URL clears it (nothing opens). */
-    allow(bookingUrl) { allowedOrigin = httpOriginOf(bookingUrl); return allowedOrigin; },
     /** Remember the origin of the `update-required` frame's download URL; a non-http(s) value (or none) clears it. */
     allowDownload(downloadUrl) { downloadOrigin = httpOriginOf(downloadUrl); return downloadOrigin; },
-    /** May this URL be opened in the external browser? Exact origin match against either remembered origin. */
+    /** May this URL be opened in the external browser? Exact origin match. */
     canOpen(url) {
       const origin = httpOriginOf(url);
-      return !!(origin && (origin === allowedOrigin || origin === downloadOrigin));
+      return origin !== null && origin === downloadOrigin;
     },
-    allowedOrigin() { return allowedOrigin; },
     downloadOrigin() { return downloadOrigin; },
   };
 }

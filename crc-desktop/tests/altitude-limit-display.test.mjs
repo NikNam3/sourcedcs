@@ -8,16 +8,15 @@ import assert from 'node:assert/strict';
 
 import './helpers/client-env.mjs';
 import * as LIM from '../app/public/js/altitude-limit.js';
-import * as A from '../app/public/js/atc-scope.js';
 import * as L from '../app/public/js/track-label.js';
-import * as F from '../app/public/js/panels/efsp/formation-rules.js';
 import { settings } from '../app/public/js/settings.js';
 
 settings.transitionAltFt = 18000;
 
 const AOB = { lowFt: null, highFt: 8000 };
 const AOA = { lowFt: 24000, highFt: null };
-const flight = (value, block) => ({ clearance: { altitude: { entries: [{ status: 'ACTIVE', value, parsed: null, block }] }, heading: { entries: [] } } });
+// The assigned values as the data block is handed them: a limit's canonical text with its open-ended block.
+const assigned = (altText, altBlock) => ({ altFt: null, altBlock, altText, hdg: null });
 
 test('altitude-limit.js tells a limit from a block and says its words', () => {
   assert.equal(LIM.isAltitudeLimit(AOB), true);
@@ -33,12 +32,11 @@ test('altitude-limit.js tells a limit from a block and says its words', () => {
 });
 
 test('the data block shows the strip\'s text, with an arrow only past the limit', () => {
-  const a = A.atcAssigned(flight('<080', AOB));
-  assert.deepEqual([a.altFt, a.altText], [null, '<080']);
+  const a = assigned('<080', AOB);
   assert.equal(L.atcAssignedText(a, 5000), '<080', 'below the limit: conforming, no arrow');
   assert.equal(L.atcAssignedText(a, 8100), '<080', 'inside the slack');
   assert.equal(L.atcAssignedText(a, 9000), '<080↓');
-  const b = A.atcAssigned(flight('>FL240', AOA));
+  const b = assigned('>FL240', AOA);
   assert.equal(L.atcAssignedText(b, 30000), '>FL240');
   assert.equal(L.atcAssignedText({ ...b, hdg: 90 }, 20000), '>FL240↑ H090');
   // Without the text (an older frame), the feet are written as the track panel writes an altitude.
@@ -52,10 +50,3 @@ test('assignedBlockText keeps the typed text for a limit and the block form for 
   assert.equal(L.assignedBlockText({ lowFt: 22000, highFt: 24000 }, 'FL220-FL240'), 'FL220-FL240');
 });
 
-test('a formation split takes a limit as its altitude assignment', () => {
-  assert.deepEqual(F.parseAssignmentValue('ALTITUDE', '<080'), { kind: 'ALTITUDE', value: '<080' });
-  assert.deepEqual(F.parseAssignmentValue('ALTITUDE', '>FL240'), { kind: 'ALTITUDE', value: '>FL240' });
-  assert.equal(F.parseAssignmentValue('ALTITUDE', '<<080'), null);
-  assert.deepEqual(F.parseAssignmentToken('<A080'), { kind: 'ALTITUDE', value: '<A080' });
-  assert.deepEqual(F.parseAssignmentToken('>FL240'), { kind: 'ALTITUDE', value: '>FL240' });
-});

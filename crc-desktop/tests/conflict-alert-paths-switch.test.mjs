@@ -9,7 +9,7 @@ import path from 'node:path';
 import { freshGraph, CLIENT_JS } from './helpers/fresh-graph.mjs';
 
 const CONFLICT = {
-  id: 'ca1', kind: 'CA', a: '1', b: '2', aCallsign: 'VIPER11', bCallsign: 'COLT21', timeToCpaSec: 75, minNm: 1.2, vertFt: 400,
+  id: 'ca1', kind: 'CA', a: '1', b: '2', tracks: ['1', '2'], aCallsign: 'VIPER11', bCallsign: 'COLT21', timeToCpaSec: 75, minNm: 1.2, vertFt: 400,
   aAt: { lat: 37.1, lon: 35.1 }, bAt: { lat: 37.11, lon: 35.11 },
 };
 
@@ -23,7 +23,7 @@ async function overlay(conflictAlertPaths, conflictAlertMarker) {
   if (conflictAlertMarker !== undefined) settings.conflictAlertMarker = conflictAlertMarker;
   picture.tracks.set('1', { id: '1', lat: 37.0, lon: 35.0 });
   picture.tracks.set('2', { id: '2', lat: 37.2, lon: 35.2 });
-  alerts.applyEfspAlerts({ conflictAlert: [CONFLICT] });
+  alerts.applyEfspAlerts({ alerts: [CONFLICT] });
   return buildConflictAlertOverlay().features.map(f => f.properties.kind);
 }
 

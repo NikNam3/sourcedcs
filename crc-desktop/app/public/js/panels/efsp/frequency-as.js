@@ -1,12 +1,11 @@
 'use strict';
 import { getActingPositions } from './efsp-ws.js';
 import { pickActing } from './acting-pick.js';
-import { _clickedPositionTab } from './panel/state.js';
 
 // Whom the FREQUENCIES panel sends an edit as (DES-ROLES §8b, ROLES-PLAN-S6 C4a): any Position held at the row's Facility
 // may edit it, and the change goes as one of them, picked by acting-pick.js: the section's grey "as" select (shown only
-// when two or more are held there, nothing chosen until the controller picks), else the Position tab clicked, else the
-// only one, else refused in the row. Split from frequency-panel.js.
+// when two or more are held there, nothing chosen until the controller picks), else the only one, else refused in the
+// row. (The Position tab clicked was the second choice; it went with the FLIGHT STRIPS panel, Task 17.) Split from frequency-panel.js.
 
 const _as = new Map(); // facilityId -> the Position picked in the section's "as" select
 
@@ -17,7 +16,7 @@ export function freqHeld(facilityId) {
 
 /** `{ positionId }` or `{ refused, choices }` for an edit of `facilityId`'s rows. */
 export function freqActing(facilityId) {
-  return pickActing({ held: freqHeld(facilityId), prefer: _as.get(facilityId) || null, clicked: _clickedPositionTab });
+  return pickActing({ held: freqHeld(facilityId), prefer: _as.get(facilityId) || null, clicked: null });
 }
 
 const _el = (tag, className, text) => {

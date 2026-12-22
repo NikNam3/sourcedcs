@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-const { frequencyForRack, rackForFrequency, isSfaBay, rackWithoutFrequency } = createRequire(import.meta.url)('../src/efsp/sfa.js');
+const { frequencyForRack, rackForFrequency, isSfaBay, rackWithoutFrequency } = createRequire(import.meta.url)('../src/frequencies/sfa.js');
 
 // The SFA lookups the Board's rules forward to (facility-rules.js sfaFrequencyFor/sfaRackFor), pure.
 const SFA = { pool: [{ rackId: 'R1', mhz: 134.1 }, { rackId: 'R2', mhz: 134.2 }] };

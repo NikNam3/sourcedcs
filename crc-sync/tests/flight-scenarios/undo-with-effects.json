@@ -1,0 +1,37 @@
+{
+  "name": "undo-with-effects",
+  "note": "Undo is the inverse of the controller's own entry with all its effects, one item (DES §7, H211): a vector off a SID cancels the SID and assigns the via clearance's top altitude (4-3-2 c 1 (a)); undo brings both back. Once someone else has changed a fact the entry touched, the undo is refused whole (H95). Control goes AP -> LC before LC's entry (questions.md Q30).",
+  "cites": ["4-3-2 c 1 (a)", "DES §7", "H95", "H214", "H205", "2-1-15", "4-3-2 e"],
+  "facility": "incirlik-example",
+  "now": "10:00:00",
+  "flights": [
+    { "id": "F1", "callsign": "VIPER81", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "AP", "surface": "AIRBORNE",
+      "facts": { "lateral": ["ROUTE", { "route": ["TARSU", "KEMER"], "sid": "BLUE1" }], "vertical": ["CLIMB_VIA", { "alt": 150 }],
+                 "radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "frequency": ["ON_FREQUENCY", { "position": "AP", "mode": "CONTACT" }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 6000, "aglFt": 5800, "turning": false } },
+  "steps": [
+    { "cite": "4-3-2 c 1 (a)", "note": "the vector cancels the SID and assigns the top altitude of the climb via",
+      "as": ["AP"], "on": "F1", "enter": "H090",
+      "expect": { "F1.lateral": ["VECTORED", { "heading": 90, "sid": null, "route": ["TARSU", "KEMER"] }],
+                  "F1.vertical": ["ASSIGNED", { "alt": 150 }] } },
+
+    { "cite": "DES §7", "note": "undo: the heading and its effects come back as one",
+      "as": ["AP"], "on": "F1", "undo": "last",
+      "expect": { "F1.lateral": ["ROUTE", { "sid": "BLUE1", "heading": null }], "F1.vertical": ["CLIMB_VIA", { "alt": 150 }] } },
+
+    { "cite": "4-3-2 c 1 (a)", "label": "vector", "at": "10:02:00", "as": ["AP"], "on": "F1", "enter": "H090",
+      "expect": { "F1.lateral": ["VECTORED", { "sid": null }], "F1.vertical": ["ASSIGNED", { "alt": 150 }] } },
+
+    { "cite": "H214", "as": ["AP"], "on": "F1", "enter": "LC" },
+    { "cite": "H205", "as": ["LC"], "answer": "grant", "request": "last", "expect": { "F1.control": "TRANSFER_AGREED" } },
+    { "cite": "2-1-15", "as": ["LC"], "on": "F1", "enter": "CI", "expect": { "F1.control": ["HELD", { "holder": "LC" }] } },
+
+    { "cite": "4-3-2 e", "at": "10:03:00", "as": ["LC"], "on": "F1", "enter": "120", "expect": { "F1.vertical": ["ASSIGNED", { "alt": 120 }] } },
+
+    { "cite": "H95", "note": "LC changed the altitude the vector assigned: AP's undo of the vector is refused, nothing restored, not even the heading",
+      "as": ["AP"], "on": "F1", "undo": "vector", "refuse": "UNDO_SUPERSEDED",
+      "expect": { "F1.vertical": ["ASSIGNED", { "alt": 120 }], "F1.lateral": ["VECTORED", { "heading": 90, "sid": null }] } }
+  ]
+}

@@ -1,0 +1,72 @@
+'use strict';
+
+/* The airport panel (V26-PLAN-4A step 9, crc-sync docs/adr/0189): the mission's weather (a fake DCS load with weather,
+   through the SOT's sim.weather), the runway picked into the wind at the mission load, and crc-sync's own ATIS on
+   LTAG's ATIS record. The tower takes the runway out of use: the ATIS goes off the air and says why; it puts the other
+   end in use: the ATIS comes back with the next letter (JO 7110.65 ¶2-9-2 b). */
+
+const { test, expect } = require('./helpers/test');
+const { useFakeDcs, waitForTheater } = require('./helpers/fake-dcs');
+const { stripsController } = require('./helpers/flights');
+
+// 8 m/s at the ground, 6 km visibility, a 2,000 ft scattered layer: VFR, a wind well over 5 kt, so an end is picked.
+const WEATHER = {
+  wind: { atGround: { speed: 8, dir: 230 }, at2000: { speed: 10, dir: 240 }, at8000: { speed: 20, dir: 250 } },
+  groundTurbulence: 0, season: { temperature: 22 }, qnh: 760, visibility: { distance: 80000 },
+  enable_fog: false, fog: { thickness: 0, visibility: 0 }, enable_dust: false, dust_density: 0,
+  clouds: { base: 700, thickness: 300, density: 4, iprecptns: 0 }, name: 'E2E',
+};
+useFakeDcs(test, { weather: WEATHER });
+
+const section = (page, id) => page.locator(`#airport-panel .ap-sec[data-section="${id}"]`);
+const value = (page, id) => section(page, id).locator('.ap-v');
+
+test('the tower reads the weather, the runway in use and the ATIS; a runway change takes the next letter', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'ap-lc');
+  await waitForTheater(page, expect);
+  await page.evaluate(() => crc.dock.toggleDockPanel('airport', true));
+  await expect(page.locator('#airport-panel .ap-id')).toHaveText('LTAG');
+
+  await expect(value(page, 'wx')).toHaveText(/^\d{3}\/\d+ VIS 10 (FEW|SCT|BKN)0\d\d$/, { timeout: 20000 });
+  await expect(section(page, 'wx')).not.toHaveClass(/attn|bad/);
+  await expect(value(page, 'rwy')).toHaveText(/^▶(05|23)$/, { timeout: 20000 });
+  const first = (await value(page, 'rwy').textContent()).slice(1);
+  const other = first === '05' ? '23' : '05';
+
+  await expect(value(page, 'atis')).toHaveText(/^A \d{4}Z · on air$/, { timeout: 20000 });
+  await expect(section(page, 'atis').locator('.ap-x')).toHaveText('377.475 / 129.750');
+  await expect(section(page, 'atis').locator('.ap-pre')).toContainText('INCIRLIK INFORMATION ALFA');
+  await expect(section(page, 'atis').locator('.ap-pre')).toContainText('LANDING AND DEPARTING RUNWAY');
+
+  // RUNWAY open: each end a chip; the in-use one out of use, then the other in use.
+  await section(page, 'rwy').locator('.ap-sh').click();
+  await section(page, 'rwy').locator(`.ap-chip[data-runway-end="LTAG/${first}"]`).click();
+  await page.locator('.strips-popup button', { hasText: `${first} X USE` }).click();
+  await expect(value(page, 'rwy')).toHaveText('NO RUNWAY IN USE');
+  await expect(section(page, 'rwy')).toHaveClass(/attn/);
+  await expect(value(page, 'atis')).toHaveText('OFF AIR · no runway in use');
+  await expect(section(page, 'atis')).toHaveClass(/attn/);
+
+  await section(page, 'rwy').locator(`.ap-chip[data-runway-end="LTAG/${other}"]`).click();
+  await page.locator('.strips-popup button', { hasText: `${other} USE` }).first().click();
+  await expect(value(page, 'rwy')).toHaveText(`▶${other}`);
+  await expect(value(page, 'atis')).toHaveText(/^B \d{4}Z · on air$/);
+  await expect(section(page, 'atis').locator('.ap-pre')).toContainText('INFORMATION BRAVO');
+  expect(errors()).toEqual([]);
+});
+
+test('a redraw never takes an ATIS frequency the controller is typing (V26-PLAN-4A review)', async ({ browser, baseURL }) => {
+  const { page, errors } = await stripsController(browser, baseURL, ['LC'], 'ap-typing');
+  await waitForTheater(page, expect);
+  await page.evaluate(() => crc.dock.toggleDockPanel('airport', true));
+  await expect(value(page, 'atis')).toHaveText(/on air$/, { timeout: 20000 });
+  const vhf = section(page, 'atis').locator('input[aria-label="LTAG ATIS VHF"]');
+  await vhf.fill('12');
+  await page.evaluate(() => crc.changeBus.markEfspChanged('airport', 'flights'));
+  await expect(vhf).toBeFocused();
+  await expect(vhf).toHaveValue('12');
+  await vhf.fill('129.775');
+  await vhf.press('Tab');
+  await expect(section(page, 'atis').locator('.ap-x')).toHaveText('377.475 / 129.775');
+  expect(errors()).toEqual([]);
+});

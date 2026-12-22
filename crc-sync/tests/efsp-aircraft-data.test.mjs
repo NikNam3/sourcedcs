@@ -1,9 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { airspaceFile } from './helpers/airspace-file.mjs';
 
 /* Block 3, the aircraft data (live test T7, decisions.md H134 LT-RQ1 c / LT-RQ2 b).
  *
@@ -11,19 +7,8 @@ import { airspaceFile } from './helpers/airspace-file.mjs';
  * the ICAO category L/M/H/J, derived from the type where aircraft-data.js's table has it, and a typed one overrides.
  * `M/F16` (the wake first) is read the same way. A type that is not a designator shape is refused. */
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'efsp-aircraft-data-'));
-for (const [k, v] of Object.entries({
-  CRCSYNC_EFSP_FACILITY_DIR: 'facilities',
-  CRCSYNC_EFSP_BOARD_SNAPSHOT_PATH: 'board.json',
-  CRCSYNC_EFSP_MUTATION_LOG_PATH: 'mutations.jsonl',
-  CRCSYNC_EFSP_AIRSPACES_PATH: 'airspaces.json',
-})) process.env[k] = path.join(tmpDir, v);
-fs.writeFileSync(process.env.CRCSYNC_EFSP_AIRSPACES_PATH, airspaceFile({ fallbackFacility: 'CENTER', theaters: {} }));
-
 const { parseAircraftData, wakeCategoryForType, normalizeAircraftType, normalizeWakeCategory, WAKE_BY_TYPE, WAKE_CATEGORIES } =
-  await import('../src/efsp/aircraft-data.js');
-const { createEfsp } = await import('../src/efsp/index.js');
-const { freshEfsp, act, mustAct } = await import('./helpers/efsp-scenario.mjs');
+  await import('../src/aircraft/aircraft-data.js');
 
 // ── the parser ──────────────────────────────────────────────────────────────
 
@@ -90,72 +75,11 @@ test('3A and 3B normalise on their own', () => {
   assert.equal(normalizeWakeCategory('D').ok, false);
 });
 
-// ── through the Board ──────────────────────────────────────────────────────
+// Block 3 on a Strip (SetBlock, CreateStrip) went with the Board (STATE-MODEL-PLAN-S2 Task 15); the flight record's
+// aircraft fact reads designatorFor and isWakeCategory (Task 11).
 
-const ATC = { OPS: 'INCIRLIK', CD: 'INCIRLIK' };
-
-function setup(flightData = {}) {
-  const { efsp, c } = freshEfsp(createEfsp, ATC);
-  const strip = mustAct(efsp, c.OPS, 'OPS', null, {
-    kind: 'CreateStrip', bayId: 'ops-proposed', rackId: 'main', stripType: 'DEPARTURE',
-    flightData: { callsign: 'VIPER1', aircraftType: 'F16', departureAirport: 'LTAG', destinationAirport: 'LTAG', ...flightData },
-  });
-  const fd = () => efsp.flightDataStore.getFlightData(strip.flightDataId);
-  return { efsp, c, strip, fd };
-}
-
-test('a new Strip takes its wake from the type; a plan\'s ICAO wake is kept; a non-ICAO one is replaced', () => {
-  let { fd } = setup();
-  assert.equal(fd().identity.wakeCategory, 'M');
-  assert.equal(fd().provenance['identity.wakeCategory'], 'COMPUTER_GENERATED');
-  ({ fd } = setup({ aircraftType: 'F16', wakeCategory: 'h' }));
-  assert.equal(fd().identity.wakeCategory, 'H', 'the DD-1801 WTC wins');
-  assert.equal(fd().provenance['identity.wakeCategory'], undefined);
-  ({ fd } = setup({ aircraftType: 'F16', wakeCategory: 'D' }));
-  assert.equal(fd().identity.wakeCategory, 'M');
-  ({ fd } = setup({ aircraftType: 'ZZZ9' }));
-  assert.equal(fd().identity.wakeCategory, '', 'no row, no wake: nothing made up');
-});
-
-test('SetBlock 3 writes count, type and wake together; with no wake typed the type gives it', () => {
-  const { efsp, c, strip, fd } = setup();
-  let s = mustAct(efsp, c.OPS, 'OPS', strip, { kind: 'SetBlock', blockId: '3', value: '2/K35R' });
-  assert.deepEqual([fd().identity.flightSize, fd().identity.aircraftType, fd().identity.wakeCategory], [2, 'K35R', 'H']);
-  assert.equal(fd().provenance['identity.wakeCategory'], 'COMPUTER_GENERATED');
-  s = mustAct(efsp, c.OPS, 'OPS', s, { kind: 'SetBlock', blockId: '3', value: 'm/f16' });
-  assert.deepEqual([fd().identity.flightSize, fd().identity.aircraftType, fd().identity.wakeCategory], [1, 'F16', 'M']);
-  assert.equal(fd().provenance['identity.wakeCategory'], 'CONTROLLER_ENTERED', 'a typed wake is the override');
-  s = mustAct(efsp, c.OPS, 'OPS', s, { kind: 'SetBlock', blockId: '3', value: 'F16/H' });
-  assert.equal(fd().identity.wakeCategory, 'H', 'the controller may override the table');
-});
-
-test('SetBlock 3 with a bad type is refused and leaves the flight data as it was', () => {
-  const { efsp, c, strip, fd } = setup();
-  const rev = fd().rev;
-  const ack = act(efsp, c.OPS, 'OPS', strip, { kind: 'SetBlock', blockId: '3', value: 'F-16C' });
-  assert.equal(ack.ok, false);
-  assert.equal(ack.reason, 'VALIDATION_ERROR');
-  assert.match(ack.detail, /not an aircraft type designator/);
-  assert.equal(fd().rev, rev);
-  assert.equal(fd().identity.aircraftType, 'F16');
-});
-
-test('3A re-derives the wake for the new type; 3B is the override and takes only L/M/H/J', () => {
-  const { efsp, c, strip, fd } = setup();
-  let s = mustAct(efsp, c.OPS, 'OPS', strip, { kind: 'SetBlock', blockId: '3B', value: 'l' });
-  assert.equal(fd().identity.wakeCategory, 'L');
-  s = mustAct(efsp, c.OPS, 'OPS', s, { kind: 'SetBlock', blockId: '3A', value: 'c17' });
-  assert.deepEqual([fd().identity.aircraftType, fd().identity.wakeCategory], ['C17', 'H']);
-  const bad = act(efsp, c.OPS, 'OPS', s, { kind: 'SetBlock', blockId: '3B', value: 'D' });
-  assert.equal(bad.ok, false);
-  assert.match(bad.detail, /L, M, H or J/);
-  const badType = act(efsp, c.OPS, 'OPS', s, { kind: 'SetBlock', blockId: '3A', value: 'F-16' });
-  assert.equal(badType.ok, false);
-});
-
-// S-ARCH-53: an ATO's or a DD-1801's type name becomes the ICAO Doc 8643 designator where it enters.
 test('designatorFor: military names map to their Doc 8643 designator, designators stay, the unknown is kept as given', async () => {
-  const { designatorFor, wakeCategoryForType } = await import('../src/efsp/aircraft-data.js');
+  const { designatorFor, wakeCategoryForType } = await import('../src/aircraft/aircraft-data.js');
   const cases = {
     'F-16C': 'F16', 'F-16CM': 'F16', 'F/A-18C': 'F18H', 'FA-18C': 'F18H', 'F/A-18E': 'F18S', 'F-15E': 'F15', 'F-15C': 'F15',
     'KC-135R': 'K35R', KC135: 'K35R', 'C-130J': 'C130', 'E-3A': 'E3TF', E3: 'E3TF', 'A-10C': 'A10', 'AV-8B': 'HAR',
@@ -168,7 +92,7 @@ test('designatorFor: military names map to their Doc 8643 designator, designator
 });
 
 test('the wake table and the name map hold only designator shapes, and every mapped designator has a wake', async () => {
-  const { WAKE_BY_TYPE, DESIGNATOR_BY_NAME, isDesignatorShape, isWakeCategory } = await import('../src/efsp/aircraft-data.js');
+  const { WAKE_BY_TYPE, DESIGNATOR_BY_NAME, isDesignatorShape, isWakeCategory } = await import('../src/aircraft/aircraft-data.js');
   for (const [d, w] of Object.entries(WAKE_BY_TYPE)) {
     assert.ok(isDesignatorShape(d), d);
     assert.ok(isWakeCategory(w), `${d}: ${w}`);

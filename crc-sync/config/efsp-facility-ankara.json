@@ -1,0 +1,21 @@
+{
+  "facility": "ANKARA",
+  "displayOrder": 2,
+  "positions": ["CTR"],
+  "positionRoles": { "CTR": "CTR" },
+  "sections": { "CTR": ["inbound", "outbound", "transit"] },
+  "create": ["CTR"],
+  "file": [],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "CTR": { "released": true, "frequency": "contact" } },
+  "inbound": { "CTR": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "CTR": "CIVIL_ATC" },
+  "positionLetters": { "CTR": "C" },
+  "positionRadars": { "CTR": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["LTAA"],
+  "positionServices": { "CTR": ["LTAA/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] },
+  "planFields": ["*"]
+}

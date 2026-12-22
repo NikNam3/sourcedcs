@@ -17,13 +17,19 @@ test('migrate applies the shipped migrations once, core first, and the epoch is 
     assert.deepEqual(await migrate(db), [
       'core/0001_core.sql',
       'airfields/0001_airfields.sql',
+      'airspaces/0001_airspaces.sql',
       'bookings/0001_bookings.sql',
+      'bookings/0002_blocks.sql',
       'flight-plans/0001_flight_plans.sql',
+      'flight-plans/0002_open_plan_callsign.sql',
       'frequencies/0001_frequencies.sql',
+      'routes/0001_routes_stereo.sql',
       'sim/0001_sim.sql',
+      'sim/0002_weather.sql',
       'theaters/0001_theaters.sql',
       'units/0001_units.sql',
       'weapons/0001_weapons.sql',
+      'weather/0001_weather.sql',
     ]);
     assert.deepEqual(await migrate(db), []);
     const { rows } = await db.query<{ value: string }>("select value from sot_core.meta where key='epoch'");

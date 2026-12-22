@@ -3,20 +3,16 @@ import { initMap } from './map-setup.js';
 import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
 import { initTrackPanel } from './panels/track-panel.js';
-import { initAprtPanel } from './panels/aprt-panel.js';
-import { initEfspPanel } from './panels/efsp/efsp-panel.js';
-import { initAirspacePanel } from './panels/efsp/airspace-panel.js';
-import { initRunwayStatusPanel } from './panels/efsp/runway-status-panel.js';
-import { initCarrierManagementPanel } from './panels/efsp/carrier-management-panel.js';
-import { initMarshalPanel } from './panels/efsp/marshal-panel.js';
-import { initCarrierMapPanel } from './panels/efsp/carrier-map-panel.js';
-import { initParPanel } from './panels/efsp/par-panel.js';
-import { initMetricsPanel } from './panels/metrics-panel.js';
+import { initAirportPanel } from './panels/airport/index.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
+import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
+import { initStripsPanel } from './panels/flight/strips-panel.js';
+import { initParPanel } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
 import { map } from './map-handle.js';
 import { PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
+import { pruneDockLayout } from './dock-layout-prune.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned });
 
@@ -45,30 +41,30 @@ const DOCK_LAYOUT_KEY = 'crc-desktop-dock-layout-v2';
 
 let dock = null;
 
+// Every panel component this build can make, by dockview component name. A saved layout naming any other is pruned
+// before it is restored (dock-layout-prune.js).
+const PANEL_COMPONENTS = {
+  map:         () => createMapPanel(),
+  track:       () => mountExistingPanel('track-panel', initTrackPanel),
+  settings:    () => mountExistingPanel('settings-panel', initSettings),
+  airport:     () => mountExistingPanel('airport-panel', initAirportPanel),
+  radars:      () => mountExistingPanel('radars-panel', initRadarPanel),
+  radio2:      () => mountExistingPanel('radio-panel', initRadioPanel),
+  strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
+  airspace:    () => mountExistingPanel('airspace-panel', () => initAirspacePanel(document.getElementById('airspace-panel'))),
+  frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
+  par:         () => mountExistingPanel('par-panel', initParPanel),
+};
+
 export function initDock() {
   const root = document.getElementById('dock-root');
 
   dock = new DockviewCore.DockviewComponent(root, {
     className: 'dockview-theme-abyss',
     createComponent(options) {
-      switch (options.name) {
-        case 'map':      return createMapPanel();
-        case 'track':    return mountExistingPanel('track-panel', initTrackPanel);
-        case 'settings': return mountExistingPanel('settings-panel', initSettings);
-        case 'airport':  return mountExistingPanel('aprt-panel', initAprtPanel);
-        case 'radars':   return mountExistingPanel('radars-panel', initRadarPanel);
-        case 'radio2':   return mountExistingPanel('radio-panel', initRadioPanel);
-        case 'efsp':     return mountExistingPanel('efsp-panel', initEfspPanel);
-        case 'airspace': return mountExistingPanel('airspace-panel', initAirspacePanel);
-        case 'runwayStatus': return mountExistingPanel('runway-status-panel', initRunwayStatusPanel);
-        case 'carrier':  return mountExistingPanel('carrier-mgmt-panel', initCarrierManagementPanel);
-        case 'marshal':  return mountExistingPanel('marshal-panel', initMarshalPanel);
-        case 'carrierMap': return mountExistingPanel('carrier-map-panel', initCarrierMapPanel);
-        case 'par':      return mountExistingPanel('par-panel', initParPanel);
-        case 'metrics':  return mountExistingPanel('metrics-panel', initMetricsPanel);
-        case 'frequencies': return mountExistingPanel('frequency-panel', initFrequencyPanel);
-        default: throw new Error(`[dock] unknown panel component: ${options.name}`);
-      }
+      const make = Object.hasOwn(PANEL_COMPONENTS, options.name) && PANEL_COMPONENTS[options.name];
+      if (!make) throw new Error(`[dock] unknown panel component: ${options.name}`);
+      return make();
     },
     createTabComponent(options) {
       switch (options.name) {
@@ -195,7 +191,7 @@ function addMissingRequiredPanels() {
 // (it lands wherever the active group happens to be, sometimes merging
 // into completely the wrong group — both reproduced firsthand while
 // building this). `excludeId` leaves out the panel currently being placed.
-const LEFT_CLUSTER = ['track', 'radars', 'airport', 'efsp', 'airspace', 'runwayStatus', 'carrier', 'marshal', 'carrierMap', 'par', 'metrics', 'frequencies'];
+const LEFT_CLUSTER = ['track', 'radars', 'airport', 'airspace', 'frequencies', 'par'];
 
 function leftGroupAnchor(excludeId) {
   return LEFT_CLUSTER.filter(id => id !== excludeId).find(id => dock.api.getPanel(id));
@@ -206,10 +202,10 @@ function leftGroupAnchor(excludeId) {
 // panel. `map` isn't listed: it never closes, so it never needs a
 // remembered size to come back to.
 const PANEL_SIDE = {
-  track: 'left', radars: 'left', airport: 'left', efsp: 'left', airspace: 'left',
-  runwayStatus: 'left', carrier: 'left', marshal: 'left', carrierMap: 'left', par: 'left', metrics: 'left', frequencies: 'left',
+  track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left', par: 'left',
   settings: 'right',
   radio2: 'bottom',
+  strips: 'strips',   // its own column: its width is never the left cluster's
 };
 
 // Track Info's reopen path: clicking a track on the map (showTrackPanel, in
@@ -279,9 +275,16 @@ function toggleOrFocusPanel(id, addOptionsFn) {
 // initRadarPanel() in panels/radar-panel.js) — off by default so the map keeps maximum
 // space until the user actually asks for one. Airport is additionally
 // driven by radar coverage (see notifyCoverageChanged) — Settings/Squawk C/S
-// have no radar tie and are purely manual. Future dockable panels (flight
-// strips, PAR scope, marshal stack, LSO, chat) register here too.
+// have no radar tie and are purely manual. Future dockable panels (the new
+// PAR scope, marshal stack, LSO, chat) register here too.
 const DOCKABLE_PANELS = {
+  // The flight strips (STATE-MODEL-PLAN-S3 Task 8): a column of its own beside the map, never a tab of the left cluster,
+  // so the strips stay in view whatever else is open. 480 is the first-ever-launch width.
+  strips: () => withRememberedPlacement('strips', {
+    id: 'strips', component: 'strips', title: PANEL_TITLES.strips,
+    position: { referencePanel: 'map', direction: 'left' },
+    initialWidth: 480,
+  }, true),
   // Always a fresh split off map (nothing else ever anchors to its own
   // right side) — safe to unconditionally size from memory, see
   // withRememberedPlacement's `allowGridSize` comment below.
@@ -296,64 +299,10 @@ const DOCKABLE_PANELS = {
       position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
     }, !anchor);
   },
-  efsp: () => {
-    const anchor = leftGroupAnchor('efsp');
-    return withRememberedPlacement('efsp', {
-      id: 'efsp', component: 'efsp', title: PANEL_TITLES.efsp,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
   airspace: () => {
     const anchor = leftGroupAnchor('airspace');
     return withRememberedPlacement('airspace', {
       id: 'airspace', component: 'airspace', title: PANEL_TITLES.airspace,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  runwayStatus: () => {
-    const anchor = leftGroupAnchor('runwayStatus');
-    return withRememberedPlacement('runwayStatus', {
-      id: 'runwayStatus', component: 'runwayStatus', title: PANEL_TITLES.runwayStatus,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The carrier's state, each value with its source (crc-sync docs/adr/0113). Everyone reads; PriFly and the Marshal type.
-  carrier: () => {
-    const anchor = leftGroupAnchor('carrier');
-    return withRememberedPlacement('carrier', {
-      id: 'carrier', component: 'carrier', title: PANEL_TITLES.carrier,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The recovery board (crc-sync docs/adr/0114). Everyone at the carrier reads it; the Marshal sequences.
-  marshal: () => {
-    const anchor = leftGroupAnchor('marshal');
-    return withRememberedPlacement('marshal', {
-      id: 'marshal', component: 'marshal', title: PANEL_TITLES.marshal,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The carrier map (docs/wip/CARRIER-MAP.md): fixed on the ship, north-up. Everyone reads it.
-  carrierMap: () => {
-    const anchor = leftGroupAnchor('carrierMap');
-    return withRememberedPlacement('carrierMap', {
-      id: 'carrierMap', component: 'carrierMap', title: PANEL_TITLES.carrierMap,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // The PAR picture (docs/wip/PAR-2.md, H115): the final this controller works.
-  par: () => {
-    const anchor = leftGroupAnchor('par');
-    return withRememberedPlacement('par', {
-      id: 'par', component: 'par', title: PANEL_TITLES.par,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
-    }, !anchor);
-  },
-  // §11.5 metrics + §11.4 traffic count (docs/adr/0072). Needs no Position.
-  metrics: () => {
-    const anchor = leftGroupAnchor('metrics');
-    return withRememberedPlacement('metrics', {
-      id: 'metrics', component: 'metrics', title: PANEL_TITLES.metrics,
       position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
     }, !anchor);
   },
@@ -362,6 +311,14 @@ const DOCKABLE_PANELS = {
     const anchor = leftGroupAnchor('frequencies');
     return withRememberedPlacement('frequencies', {
       id: 'frequencies', component: 'frequencies', title: PANEL_TITLES.frequencies,
+      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+    }, !anchor);
+  },
+  // The PAR scope (crc-sync docs/adr/0190): the final controller's, in the left cluster.
+  par: () => {
+    const anchor = leftGroupAnchor('par');
+    return withRememberedPlacement('par', {
+      id: 'par', component: 'par', title: PANEL_TITLES.par,
       position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
     }, !anchor);
   },
@@ -399,8 +356,10 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
   if (open) {
     if (!existing) {
       const previousActive = preserveFocus ? dock.api.activePanel : null;
+      const typedIn = preserveFocus ? document.activeElement : null;
       dock.addPanel(optionsFn());
       if (previousActive && dock.api.getPanel(previousActive.id)) previousActive.api.setActive();
+      typedIn?.focus(); // setActive() renders the panel anew, which takes the keyboard out of its field
     }
   } else if (existing) {
     dock.api.removePanel(existing);
@@ -452,7 +411,7 @@ function toggleDockPanel(id, open, { preserveFocus } = {}) {
 // reopened.
 const PANEL_FLOAT_KEY = 'crc-desktop-panel-float';
 const SIDE_SIZE_KEY = 'crc-desktop-side-size';
-const PLACEMENT_TRACKED_IDS = ['track', 'radars', 'settings', 'airport', 'calls', 'radio2'];
+const PLACEMENT_TRACKED_IDS = ['track', 'radars', 'settings', 'airport', 'calls', 'radio2', 'strips'];
 
 function _loadJSON(key) {
   try {
@@ -818,8 +777,10 @@ function saveDockLayout() {
 function loadDockLayout() {
   try {
     const raw = localStorage.getItem(DOCK_LAYOUT_KEY);
-    if (raw) {
-      dock.fromJSON(JSON.parse(raw));
+    const { layout, dropped } = raw ? pruneDockLayout(JSON.parse(raw), new Set(Object.keys(PANEL_COMPONENTS))) : { layout: null, dropped: [] };
+    if (dropped.length) console.warn(`[dock] the saved layout's ${dropped.join(', ')} no longer exist${dropped.length === 1 ? 's' : ''}: left out`);
+    if (layout) {
+      dock.fromJSON(layout);
       return;
     }
   } catch (err) {

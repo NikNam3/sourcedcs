@@ -1,21 +1,21 @@
 'use strict';
 
-// The radio relay's wire family (docs/adr/0160). Not an EFSP store family (no seq, no snapshot, no audit, no replay: the
-// groups live in memory and a reconnecting client sends them again), so it is not in efsp/wire/families/ and is bound
-// into the hub as `radioRelay`.
+// The radio relay's wire (docs/adr/0160): no seq, no snapshot, no replay (the groups live in memory and a reconnecting
+// client sends them again); bound into the hub as `radioRelay`. Its answer is src/wire/answer.js's shape.
 //
 //   client -> server  {type:'radio-link-groups', clientMutationId, groups:[{id, channels:['251000:AM', ...]}]}
 //                     every link group of the session now, whole; [] withdraws them all. The client leaves out the
 //                     intercom, receive-only radios and unlinked ones.
-//   server -> client  {type:'radio-link-groups-ack', clientMutationId, ok, reason?, detail?}   to the sender
+//   server -> client  {type:'radio-link-groups-ack', clientMutationId, ok, refusal?: {code, detail}}   to the sender
 //                     {type:'radio-relay-status', networks:[{channels}], connected, error?}    to the sender after
 //                     every message, and to any session whose networks or relay state changed
 //
-// The frames are built in efsp/wire/frames.js and leave through the hub's directed send (ADR 0159 D2). Any connected
+// The frames are built in efsp/frames.js and leave through the hub's directed send (ADR 0159 D2). Any connected
 // session may send groups: a group can hold guards and manual radios, which no Position gates.
 
 const { isChannelKey } = require('./link-networks');
-const { linkGroupsAck } = require('../efsp/wire/frames');
+const { linkGroupsAck } = require('../efsp/frames');
+const { refused } = require('../wire/refusals');
 
 const LINK_GROUPS = 'radio-link-groups';
 /** Per session: a controller's panel has a handful of groups; an SRS client has 11 radios. */
@@ -47,7 +47,7 @@ function createRadioRelayWire({ service }) {
     /** @returns {Array<{session:object, frame:object}>} the frames to send, the sender's ack first */
     handle(session, msg) {
       const problem = groupsProblem(msg.groups);
-      if (problem) return [{ session, frame: linkGroupsAck(msg, { ok: false, reason: 'VALIDATION_ERROR', detail: problem }) }];
+      if (problem) return [{ session, frame: linkGroupsAck(msg, refused('VALIDATION_ERROR', problem)) }];
       const groups = msg.groups.map(g => ({ id: g.id, channels: [...new Set(g.channels)].sort() }));
       return [{ session, frame: linkGroupsAck(msg, { ok: true }) }, ...service.setGroups(session, groups)];
     },

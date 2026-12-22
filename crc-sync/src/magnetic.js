@@ -196,7 +196,7 @@ function variationSource(override) {
 
 /**
  * Grid convergence γ, degrees: true = grid + γ (positive when grid north lies
- * east of true north — the same sign as efsp/carrier/angles.js gridToTrue).
+ * east of true north).
  * @param {number} lat
  * @param {number} lon
  * @param {{tmCentralMeridianDeg?:number}|null} theater the theater's entry in the theater table (src/theaters.js)

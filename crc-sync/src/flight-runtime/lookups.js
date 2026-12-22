@@ -1,0 +1,157 @@
+'use strict';
+
+// The real Lookups (STATE-MODEL-PLAN-S2 Task 8; the S2 handoff's table; questions.md Q16, Q26, Q30, Q32, Q35): every
+// question the flight machines ask, answered from the facility directory, the position stores, the radar picture
+// through the track view, the airspace reader and the point index. They answer only for what is outside the world
+// (mid review R2 M6): a read of the world the machines hold is src/flight/world-reads.js, over the world the caller
+// passes. `createLookups(deps)` answers `(world) => Lookups`; the bound world is read only for a flight's track binding
+// (`bindings.track`, which only the world's bind items change) and handed to the late-bound plan readers. Every lookup
+// of an unknown id answers null, [] or false.
+//
+//   isPosition roleOf positionsWithRole facilityOf mayCreate fieldOf runwayEnds fieldsOf towered runwayOwner
+//   movementAreaOwner luawRules   the directory (facility files)
+//   staffed(pos) holderHats(pos)  staffing.js
+//   releaseOwner(end)       the directory's, or the Center covering it while it is an empty approach (approach-cover.js,
+//                           H284)
+//   isFix(name)             a mission nav point or a ROUTE fix of the point index; not an airport
+//   isAirport(name)         an airport of the mission by its ICAO (the point index): a direct may go to one (4-4-6)
+//   routes(from, flightId, destinationField)  the file's transfers with an empty approach's worked by the Center covering
+//                           it (approach-cover.js, H284), then with a flight and its track the cross-Facility
+//                           routes by the next airspace (receivers.js, S2), their flow by `destinationField` (the
+//                           caller's world-reads.js destinationFieldOf; null: unknown); outside every area is
+//                           nobody's (Class G, Task 16), so the areas reader answers no area there
+//   planTarget(id)          planTargetOf (late-bound, P4; null until Task 14 binds it)
+//   filedPlan(id)           filedPlanOf (late-bound): the filed plan's `{ departure, destination, route }`, null without one
+//   adoptablePlan(id, hat)  adoptablePlanOf (late-bound, optional): the planRef of the one filed plan the flight with no
+//                           plan adopts on `hat`'s IFR clearance or `IFR` (plans/adopt.js, H193; ADR 0191 §7), else null
+//   daylight(field, now)    sun.js at the field's first runway threshold, mission time
+//   track(id)               the flight's bound track (S5 `bindings.track`) as the track view saw it at its last update;
+//                           null until Task 10's feed has passed the track to `trackOf` (a lookup takes no sample, R2 M11)
+//   inAirspace(id, pos)     the Position owns the area at the track's point (the IN_AIRSPACE trigger), by the same
+//                           reader as `routes` (Q30, R2 M8), or covers an empty approach that owns it (H284)
+//   classAt(id)             the airspace class at the track's point (3-2-1), null where none, unclassified or no track
+//   airspace(id) classB() irRoutes() hotAirspaces()   airspace-lookups.js
+//   isSharedCode(code)      a code no flight holds as its own (us-special-codes.js SHARED_CODES; ADR 0175 §7, Q35),
+//                           read by world-reads.js codeHeldBy
+//   neverAssignedWhy(code)  why a controller may not assign the code, or null (us-special-codes.js NEVER_ASSIGNED;
+//                           JO 7110.65BB 5-2-3..5-2-6), read by the clearance and the create (CODE_NOT_ASSIGNED)
+
+const { daylight: sunDaylight } = require('../flight/sun.js');
+const { crossFacilityRoutes } = require('../flight/receivers.js');
+const { isSharedCode, neverAssignedWhy } = require('../codes/us-special-codes.js');
+const { createStaffing } = require('./staffing.js');
+const { createApproachCover, withCover } = require('./approach-cover.js');
+const { airspaceLookups } = require('./airspace-lookups.js');
+const { fixAt } = require('./track-geometry.js');
+
+const DEPS = ['directory', 'positionStores', 'trackStore', 'trackView', 'pointIndex', 'airspaces', 'planTargetOf', 'filedPlanOf'];
+const own = (table, id) => (typeof id === 'string' && Object.hasOwn(table, id) ? table[id] : null);
+
+/**
+ * The airspace reader (src/airspace/areas.js) as receivers.js reads it (Q30): the area at a point, one entry per Facility its
+ * owners sit in; none outside every area (Class G).
+ */
+const areasOf = (airspaces, facilityOf) => ({
+  areaAt(point) {
+    const owners = new Map();
+    for (const id of airspaces.jurisdictionAt(point)?.positionIds ?? []) owners.set(facilityOf(id), [...(owners.get(facilityOf(id)) ?? []), id]);
+    return [...owners].map(([facilityId, ownerPositionIds]) => ({ facilityId, ownerPositionIds }));
+  },
+});
+
+/**
+ * @param {{ directory, positionStores: Map<string, PositionStore>, trackStore: { get(id) }, trackView, pointIndex:
+ *   () => object|null, airspaces, planTargetOf: (flightId, world) => string|null, filedPlanOf: (flightId, world) =>
+ *   { departure: string|null, destination: string|null, route: string|null }|null }} deps `planTargetOf` and `filedPlanOf` are bound late
+ *   (`() => null` until the plan link exists, P4)
+ * @returns {((world: object) => object) & { cover: { coverOf(pos): string[], centersOf(pos): string[] } }} Lookups bound
+ *   to `world`; `cover` approach-cover.js's, for the plan link
+ */
+function createLookups(deps) {
+  const missing = DEPS.filter(k => deps[k] === undefined || deps[k] === null);
+  if (missing.length) throw new Error(`createLookups: missing ${missing.join(', ')}`);
+  const { directory: D, positionStores, trackStore, trackView, pointIndex, airspaces, planTargetOf, filedPlanOf } = deps;
+  const adoptablePlanOf = deps.adoptablePlanOf ?? (() => null);
+  const staffing = createStaffing({ directory: D, positionStores });
+  const cover = createApproachCover({ directory: D, airspaces, staffed: staffing.staffed });
+  const areas = areasOf(airspaces, D.facilityOf);
+  const ofAirspace = airspaceLookups(airspaces);
+
+  const lookupsFor = (world) => {
+    const flight = (id) => own(world.flights, id);
+
+    function track(id) {
+      const trackId = flight(id)?.bindings?.track;
+      if (trackId === undefined || trackId === null) return null;
+      // a lookup is a read: the view Task 10's feed built at the last update, none before it (R2 M11; Q32 b)
+      return trackStore.get(trackId) ? trackView.viewOf(trackId) ?? null : null;
+    }
+
+    function routes(from, flightId, destinationField = null) {
+      const mine = withCover(from, D.transfersFrom, cover);
+      const t = flightId === undefined || flightId === null ? null : track(flightId);
+      if (!t) return mine;
+      return [...mine, ...crossFacilityRoutes({ from, fromFacility: D.facilityOf(from), track: t, areas,
+        outboundOf: D.outboundOf, inboundOf: D.inboundOf, destinationField,
+        fieldsOfFacility: D.fieldsOfFacility })];
+    }
+
+    function daylight(field, now) {
+      const end = D.endsOfField(field)[0];
+      const at = end === undefined ? null : D.endGeometry(end).threshold;
+      return at && Number.isFinite(now) ? sunDaylight(at.lat, at.lon, now) : null;
+    }
+
+    const pointOf = (t) => ({ lat: t.lat, lon: t.lon, altFt: t.altFt });
+
+    function inAirspace(id, pos) {
+      const t = track(id);
+      return !!t && areas.areaAt(pointOf(t)).some(a => a.ownerPositionIds.some(o => o === pos || cover.coverOf(o).includes(pos)));
+    }
+
+    function classAt(id) {
+      const t = track(id);
+      return t ? airspaces.jurisdictionAt(pointOf(t))?.airspaceClass ?? null : null;
+    }
+
+    return {
+      ...ofAirspace,
+      isPosition: D.isPosition,
+      roleOf: D.roleOf,
+      positionsWithRole: D.positionsWithRole,
+      facilityOf: D.facilityOf,
+      mayCreate: D.mayCreate,
+      staffed: staffing.staffed,
+      holderHats: staffing.holderHats,
+      routes,
+      isFix: (name) => fixAt(pointIndex(), name) !== null,
+      isAirport: (name) => typeof name === 'string' && (pointIndex()?.airports.has(name.trim().toUpperCase()) ?? false),
+      fieldOf: D.fieldOf,
+      runwayEnds: D.runwayEnds,
+      fieldsOf: D.fieldsOf,
+      towered: D.towered,
+      runwayOwner: D.runwayOwner,
+      movementAreaOwner: D.movementAreaOwner,
+      releaseOwner(end) {
+        const owner = D.releaseOwner(end);
+        const centers = owner === null ? [] : cover.coverOf(owner);
+        return centers.length === 1 ? centers[0] : owner;
+      },
+      luawRules: D.luawRules,
+      planTarget: (id) => (flight(id) ? planTargetOf(id, world) ?? null : null),
+      filedPlan: (id) => filedPlanOf(id, world) ?? null,
+      adoptablePlan: (id, hat) => (flight(id) ? adoptablePlanOf(id, hat, world) ?? null : null),
+      daylight,
+      track,
+      inAirspace,
+      classAt,
+      isSharedCode,
+      neverAssignedWhy,
+    };
+  };
+  // The cover outside a world (ADR 0191 §2, §5): the plan link posts an empty approach's pickup HELD by its Center
+  lookupsFor.cover = { coverOf: cover.coverOf, centersOf: cover.centersOf };
+  return lookupsFor;
+}
+
+module.exports = { createLookups };

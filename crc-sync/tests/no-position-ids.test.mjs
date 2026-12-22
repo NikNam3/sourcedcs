@@ -5,7 +5,7 @@
 // scanned with its comments stripped (all of both since slice 7 P4; slices 2-6 scanned src/efsp and panels/efsp). A hit is:
 //   - a quoted Position id of any shipped facility file, or a quoted role name ('X', "X", `X`);
 //   - an unquoted object key `X:` with X as above (outside strings);
-//   - a quoted Facility id of a shipped file, or 'RANGES';
+//   - a quoted Facility id of a shipped file;
 //   - a quoted Bay id of a shipped file (a Bay's job is its `view`, never its id: DES-ROLES §4.3, slice 6).
 // A line carrying the marker "not a Position id" (in a comment) is skipped: a string that only looks like one says so.
 // ALLOW is the role vocabulary itself. PENDING held the sites later slices removed; it is empty since slice 6 and must
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { ROLE_NAMES } = require('../src/efsp/authority/roles.js');
+const { ROLE_NAMES } = require('../src/facility/roles.js');
 
 // All of crc-sync/src (keyed 'src/<rel>') and the client's renderer js (keyed 'public/js/<rel>'), DES-ROLES §7 (slice 7 P4).
 const SRC = path.join(import.meta.dirname, '../src');
@@ -32,12 +32,10 @@ const SCHEME_WORDS = {
   'src/radars.js': [['TACTICAL'], 'a radar kind\'s draw scheme (ATC or TACTICAL, ADR 0088), not the TACTICAL Facility'],
   'src/surveillance/presentation.js': [['TACTICAL'], 'the contact\'s draw scheme (ADR 0088), not the TACTICAL Facility'],
   'public/js/geojson.js': [['TACTICAL'], 'the contact\'s draw scheme on the map feature (ADR 0088)'],
-  'public/js/dock-handle.js': [['CARRIER', 'PAR'], 'the dock panel titles (the CARRIER and PAR panels), not a Facility or a Position'],
   'public/js/panels/radar-panel.js': [['CARRIER'], 'a radar type\'s label in the radar list (a carrier\'s radar), not the CARRIER Facility'],
 };
 const ALLOW = {
-  'src/efsp/authority/roles.js': 'the role vocabulary: the one place a role is written as a string',
-  'public/js/panels/efsp/roles.js': 'the client mirror of the role vocabulary',
+  'src/facility/roles.js': 'the role vocabulary: the one place a role is written as a string',
 };
 // file (relative to src/efsp, or 'panels/efsp/<rel>' for the client) -> [hits, the slice that removes them (docs/wip/DES-ROLES.md §6)]
 const PENDING = {
@@ -46,7 +44,7 @@ const PENDING = {
 const files = fs.readdirSync(CONFIG).filter(f => /^efsp-facility-.*\.json$/.test(f))
   .map(f => JSON.parse(fs.readFileSync(path.join(CONFIG, f), 'utf8')));
 const POSITION_IDS = [...new Set(files.flatMap(f => f.positions))];
-const FACILITY_IDS = [...new Set([...files.map(f => f.facility), 'RANGES'])];
+const FACILITY_IDS = [...new Set(files.map(f => f.facility))];
 const BAY_IDS = [...new Set(files.flatMap(f => Object.values(f.bays || {}).flat().map(b => b.bayId)))];
 const NAMES = [...new Set([...POSITION_IDS, ...ROLE_NAMES])];
 const alt = (xs) => xs.map(x => x.replace(/[$]/g, '\\$&')).join('|');
@@ -163,10 +161,12 @@ function scan() {
 }
 
 test('the scan reads its names from the shipped files and the role vocabulary', () => {
-  for (const id of ['LC', 'CV_APP1', 'CV_APP2', 'TAC_C2', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
-  assert.ok(NAMES.includes('CV_APP') && NAMES.includes('RANGE'));
-  for (const f of ['INCIRLIK', 'CARRIER', 'CENTER', 'TACTICAL', 'RANGES']) assert.ok(FACILITY_IDS.includes(f), f);
-  for (const b of ['ops-filed', 'lc-coordination', 'ap-sfa']) assert.ok(BAY_IDS.includes(b), b);
+  // STATE-MODEL-PLAN-S2 Task 14: the shipped files are ADR 0177's (no carrier or tactical Facility, H204; no Bays: a
+  // Position's `sections` name view kinds, not ids). The role vocabulary still holds every role name.
+  for (const id of ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR', 'CTR']) assert.ok(POSITION_IDS.includes(id), id);
+  assert.ok(NAMES.includes('CV_APP'));
+  for (const f of ['INCIRLIK', 'ANKARA']) assert.ok(FACILITY_IDS.includes(f), f);
+  assert.deepEqual(BAY_IDS, []);
 });
 
 test('the pending list is empty and stays so (DES-ROLES slice 6)', () => {

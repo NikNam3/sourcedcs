@@ -1,54 +1,82 @@
 {
   "facility": "INCIRLIK",
   "displayOrder": 1,
-  "positions": [
-    "OPS",
-    "CD",
-    "GC",
-    "LC",
-    "AP",
-    "PAR"
+  "positions": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
+  "positionRoles": { "OPS": "OPS", "CD": "CD", "GC": "GC", "LC": "LC", "AP": "AP", "PAR": "PAR" },
+  "sections": {
+    "OPS": [],
+    "CD": ["outbound"],
+    "GC": ["outbound", "inbound"],
+    "LC": [{ "outbound": { "groupBy": "runwayEnd" } }, "inbound", "transit"],
+    "AP": ["inbound", "outbound", "transit"],
+    "PAR": ["inbound"]
+  },
+  "create": ["CD", "LC", "AP"],
+  "file": ["OPS"],
+  "fields": {
+    "LTAG": {
+      "towered": true,
+      "positions": ["OPS", "CD", "GC", "LC", "AP", "PAR"],
+      "surface": { "movementArea": "GC", "runways": "LC" },
+      "calmWindEnd": "05",
+      "runways": [
+        {
+          "id": "05/23",
+          "widthFt": 148,
+          "ends": {
+            "05": {
+              "threshold": { "lat": 36.99382, "lon": 35.41255 },
+              "headingTrue": 52.7,
+              "fafNm": null,
+              "glidepath": { "angleDeg": 3, "tchFt": 50 },
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },
+              "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3 }
+            },
+            "23": {
+              "threshold": { "lat": 37.01027, "lon": 35.43963 },
+              "headingTrue": 232.7,
+              "fafNm": null,
+              "glidepath": { "angleDeg": 3, "tchFt": 50 },
+              "luaw": { "nightIntersections": [], "notVisible": [], "departurePointVisible": true },
+              "par": { "tdzeFt": null, "tchFt": 50, "dhFt": 200, "angleDeg": 3 }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "transfers": [
+    { "from": "CD", "to": "GC", "flow": "outbound" },
+    { "from": "GC", "to": "LC", "flow": "outbound" },
+    { "from": "LC", "to": "AP", "flow": "outbound", "controlAt": "AIRBORNE", "frequency": "contact", "release": true },
+    { "from": "AP", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "AP", "to": "LC", "flow": "inbound", "when": "SFA", "controlAt": { "onFinalNm": 3 }, "frequency": "stays" },
+    { "from": "AP", "to": "PAR", "flow": "inbound", "controlAt": "CHECK_IN" },
+    { "from": "PAR", "to": "GC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "LC", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "PAR", "to": "AP", "flow": "inbound", "controlAt": "CHECK_IN", "frequency": "contact" },
+    { "from": "LC", "to": "GC", "flow": "inbound" },
+    { "from": "LC", "to": "AP", "flow": "inbound", "when": "GO_AROUND", "controlAt": "CHECK_IN" }
   ],
+  "outbound": { "AP": { "released": true, "frequency": "contact" } },
+  "inbound": { "AP": { "controlAt": "CHECK_IN" } },
+  "consolidation": { "CD": ["GC", "LC", "AP"], "GC": ["LC", "AP"], "LC": ["AP"], "PAR": ["AP"] },
   "positionClasses": {
-    "OPS": "BASOPS",
-    "CD": "MILITARY_ATC",
-    "GC": "MILITARY_ATC",
-    "LC": "MILITARY_ATC",
-    "AP": "MILITARY_ATC",
+    "OPS": "BASOPS", "CD": "MILITARY_ATC", "GC": "MILITARY_ATC", "LC": "MILITARY_ATC", "AP": "MILITARY_ATC",
     "PAR": "MILITARY_ATC"
   },
-  "positionRoles": {
-    "OPS": "OPS",
-    "CD": "CD",
-    "GC": "GC",
-    "LC": "LC",
-    "AP": "AP",
-    "PAR": "PAR"
+  "positionLetters": { "OPS": "O", "CD": "D", "GC": "G", "LC": "T", "AP": "A", "PAR": "P" },
+  "positionRadars": {
+    "OPS": [],
+    "CD": [],
+    "GC": [],
+    "LC": [{ "kind": "airport", "airport": "LTAG" }],
+    "AP": [{ "kind": "approach", "airport": "LTAG" }, { "kind": "airport", "airport": "LTAG" }],
+    "PAR": [{ "kind": "approach", "airport": "LTAG" }]
   },
-  "positionLetters": {
-    "OPS": "O",
-    "CD": "D",
-    "GC": "G",
-    "LC": "T",
-    "AP": "A",
-    "PAR": "P"
-  },
-  "airportSurfacePositions": [
-    "GC",
-    "LC"
-  ],
-  "consolidation": {
-    "CD": ["GC", "LC", "AP"],
-    "GC": ["LC", "AP"],
-    "LC": ["AP"],
-    "PAR": ["AP"]
-  },
-  "departureHandoff": { "AP": "CTR" },
-  "arrivalFrom": { "AP": ["CTR"] },
-  "handBack": {},
+  "airportSurfacePositions": ["GC", "LC"],
   "frequencyOwners": ["LTAG"],
   "positionServices": {
-    "_comment": "Who works which station frequency (docs/adr/0171, docs/wip/DES-SSOT-P05-FREQ.md 5.1). The values are not here: they are the SOT records frequencies.all, keyed <owner>/<service>. frequencyOwners: the owners whose services this Facility's controllers may add, change and remove (an owner is in one Facility at most). positionServices: the services each Position works, in display order; every key's owner is one of frequencyOwners. A record no Facility owns is shown read-only under OTHER.",
     "GC": ["LTAG/GND"],
     "LC": ["LTAG/TWR"],
     "AP": ["LTAG/RAPCON"],
@@ -56,306 +84,11 @@
     "CD": ["LTAG/CD"],
     "OPS": ["LTAG/OPS"]
   },
-  "positionRadars": {
-    "OPS": [],
-    "CD": [],
-    "GC": [],
-    "LC": [
-      {
-        "kind": "airport",
-        "airport": "LTAG"
-      }
-    ],
-    "AP": [
-      {
-        "kind": "approach",
-        "airport": "LTAG"
-      },
-      {
-        "kind": "airport",
-        "airport": "LTAG"
-      }
-    ],
-    "PAR": [
-      {
-        "kind": "approach",
-        "airport": "LTAG"
-      }
-    ]
-  },
-  "modeCIntruder": {
-    "baseAltitudeFt": 500,
-    "reference": "AGL",
-    "inhibitedPositions": []
-  },
-  "hiddenBlocks": {},
-  "bays": {
-    "OPS": [
-      {
-        "bayId": "ops-proposed",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "PROPOSED"
-      },
-      {
-        "bayId": "ops-filed",
-        "rackIds": [
-          "main"
-        ],
-        "view": "filed-plans"
-      },
-      {
-        "bayId": "ops-runway-status",
-        "rackIds": [
-          "main"
-        ]
-      },
-      {
-        "bayId": "ops-coordination",
-        "rackIds": [
-          "main"
-        ],
-        "view": "coordination"
-      }
-    ],
-    "CD": [
-      {
-        "bayId": "cd-pending-clearance",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "PENDING_CLEARANCE"
-      },
-      {
-        "bayId": "cd-cleared",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "CLEARED",
-        "vfr": true
-      },
-      {
-        "bayId": "cd-coordination",
-        "rackIds": [
-          "main"
-        ],
-        "view": "coordination"
-      }
-    ],
-    "GC": [
-      {
-        "bayId": "gc-pushback",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "READY"
-      },
-      {
-        "bayId": "gc-taxi-out",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "TAXI",
-        "vfr": true
-      },
-      {
-        "bayId": "gc-taxi-in",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "TAXI_IN"
-      },
-      {
-        "bayId": "gc-coordination",
-        "rackIds": [
-          "main"
-        ],
-        "view": "coordination"
-      }
-    ],
-    "LC": [
-      {
-        "bayId": "lc-runway-queue",
-        "rackIds": [
-          "rwy-05",
-          "rwy-23"
-        ],
-        "impliesState": "RUNWAY_QUEUE",
-        "vfr": true
-      },
-      {
-        "bayId": "lc-airborne",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "DEPARTED"
-      },
-      {
-        "bayId": "lc-arrivals",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "HANDED_TO_TOWER"
-      },
-      {
-        "bayId": "lc-pattern",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "TRAFFIC_PATTERN"
-      },
-      {
-        "bayId": "lc-final",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "FINAL"
-      },
-      {
-        "bayId": "lc-landed",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "LANDED"
-      },
-      {
-        "bayId": "lc-coordination",
-        "rackIds": [
-          "main"
-        ],
-        "view": "coordination"
-      }
-    ],
-    "AP": [
-      {
-        "bayId": "ap-inbound",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "INBOUND"
-      },
-      {
-        "bayId": "ap-sfa",
-        "rackIds": [
-          "freq-1",
-          "freq-2",
-          "freq-3",
-          "freq-4",
-          "freq-5"
-        ],
-        "impliesState": "INBOUND",
-        "view": "sfa-freqs"
-      },
-      {
-        "bayId": "ap-departures",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "HANDED_OFF"
-      },
-      {
-        "bayId": "ap-overflight",
-        "rackIds": [
-          "main"
-        ],
-        "holdsStripType": "OVERFLIGHT",
-        "vfr": true
-      },
-      {
-        "bayId": "ap-coordination",
-        "rackIds": [
-          "main"
-        ],
-        "view": "coordination"
-      }
-    ],
-    "PAR": [
-      {
-        "bayId": "par-final",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "ON_FINAL",
-        "view": "final",
-        "replacesRacks": true,
-        "capacity": 1
-      },
-      {
-        "bayId": "par-missed",
-        "rackIds": [
-          "main"
-        ],
-        "impliesState": "BOLTER_WAVEOFF"
-      }
-    ]
-  },
   "singleFrequencyApproach": {
-    "jurisdiction": "AP",
     "pool": {
-      "_comment": "The SFA pool (docs/adr/0117, 0171): service <servicePrefix><n> is Rack freq-<n>; uses says what each number is for, and a record whose number is not in uses is a SPARE. The values are the SOT records; a number with no record is a Rack with no frequency.",
       "servicePrefix": "LTAG/SFA-",
       "uses": { "1": "INITIAL_CONTACT", "2": "ROTATION", "3": "ROTATION", "4": "ROTATION", "5": "SPARE" }
     }
   },
-  "dataOnly": false,
-  "aitAuthorized": false,
-  "runwayStatus": {
-    "airportIcao": "LTAG",
-    "runways": [
-      {
-        "runwayId": "05/23",
-        "ends": [
-          "05",
-          "23"
-        ],
-        "endHeadingsTrue": {
-          "23": 232.7,
-          "05": 52.7
-        },
-        "rackIds": {
-          "23": "rwy-23",
-          "05": "rwy-05"
-        },
-        "arrestingGear": []
-      }
-    ],
-    "runwayChangeAcknowledgers": [
-      "OPS",
-      "AP"
-    ],
-    "inspectionAuthorityPositionId": "OPS",
-    "pads": {
-      "hotCargo": {
-        "name": "Hot cargo pad"
-      },
-      "alert": {
-        "name": "Alert pad",
-        "accessRoute": "ALERT ACCESS TAXIWAY"
-      }
-    }
-  },
-  "parApproaches": {
-    "_comment": "PAR approaches per runway end (docs/adr/0112), read once at start-up, never written by code (P5). EVERY VALUE IS [SOURCE-DEFINED] and only a DEFAULT: the PAR controller sets TDZE, TCH, decision height and glidepath angle at run time per runway end (docs/adr/0130, decisions H153; no LTAG plate is owed). thresholdLat/Lon: the landing threshold as DCS places it: the squadron mission's RW05 and RW23 nav points (STT v21, DCS x/z 220339.7/-36479.7 and 222075.4/-34001.1) through the Syria Transverse Mercator projection; they agree to about 35 m with the real thresholds (36.9937 N 35.4122 E, 37.0103 N 35.4395 E). courseTrueDeg: the final approach course, degrees TRUE, the geodesic bearing threshold to threshold (52.7, reciprocal 232.7; the real runway is 52.9 true), equal to the runway's endHeadingsTrue and shown magnetic through the theater's variation (U-LTAG-COURSE: the earlier 56 was the runway number read as magnetic, 3.3 degrees off the pavement). tdzeFt: touchdown zone elevation, feet MSL; null takes the DCS airfield's elevation, which is what the aircraft fly over in DCS (the real LTAG is 238 ft). tchFt: threshold crossing height (50 ft, the usual figure). decisionHeightFt: decision height above TDZE (200 ft, HAT; DA = TDZE + this). glideslopeDeg: the published glidepath angle, or null for none, in which case par.json's defaultGlideslopeDeg applies (H116: 3.06).",
-    "05": {
-      "label": "PAR RWY 05",
-      "thresholdLat": 36.99382,
-      "thresholdLon": 35.41255,
-      "courseTrueDeg": 52.7,
-      "tdzeFt": null,
-      "tchFt": 50,
-      "decisionHeightFt": 200,
-      "glideslopeDeg": null
-    },
-    "23": {
-      "label": "PAR RWY 23",
-      "thresholdLat": 37.01027,
-      "thresholdLon": 35.43963,
-      "courseTrueDeg": 232.7,
-      "tdzeFt": null,
-      "tchFt": 50,
-      "decisionHeightFt": 200,
-      "glideslopeDeg": null
-    }
-  }
+  "modeCIntruder": { "baseAltitudeFt": 500, "reference": "AGL", "inhibitedPositions": [] }
 }

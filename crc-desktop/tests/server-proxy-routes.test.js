@@ -28,21 +28,15 @@ const CASES = [
   ['GET', '/api/client-config', '/api/client-config'],
   ['POST', '/api/client-config', null],
   ['GET', '/api/ws-ticket', null],
-  ['POST', '/api/atis-transmit', '/api/atis-transmit'],
-  ['GET', '/api/atis-transmit', null],
+  ['POST', '/api/atis-transmit', null], // crc-sync transmits the ATIS itself (its docs/adr/0189)
   ['GET', '/api/srs-clients', '/api/srs-clients'],
   ['GET', '/api/srs-clients?x=1', null],
-  ['GET', '/api/apt-weather?icao=OJAI', '/api/apt-weather?icao=OJAI'],
+  ['GET', '/api/apt-weather?icao=OJAI', null], // the weather comes with the airport-state message
   ['GET', '/api/magnetic/to-true?mag=90&lat=1&lon=2', '/api/magnetic/to-true?mag=90&lat=1&lon=2'],
-  ['GET', '/api/flight-plan-lookup/ABC12', '/api/flight-plan-lookup/ABC12'],
-  ['GET', '/api/flight-plan-list', '/api/flight-plan-list'],
-  ['GET', '/api/flight-plan-list?a=1', null],
-  ['GET', '/api/stereo-routes', '/api/stereo-routes'],
-  ['GET', '/api/efsp/metrics', '/api/efsp/metrics'],
-  ['GET', '/api/efsp/metrics?window=5', '/api/efsp/metrics?window=5'],
-  ['GET', '/api/efsp/metricsX', null],
-  ['GET', '/api/efsp/traffic-count', '/api/efsp/traffic-count'],
-  ['GET', '/api/efsp/traffic-count?w=1', '/api/efsp/traffic-count?w=1'],
+  ['GET', '/api/flight-plan-lookup/ABC12', null], // the old Board's CreateStrip pre-fill is gone
+  ['GET', '/api/efsp/metrics', null], // the metrics are gone (v2.6.0 skips them)
+  ['GET', '/api/flight-plan-list', null], // the OPS card queue is gone (crc-sync DES-V26 §3)
+  ['GET', '/api/stereo-routes', null], // the stereo routes ride the snapshot (crc-sync DES-STEREO §6)
   ['GET', '/api/terrain/grid', '/api/terrain/grid'],
   ['GET', '/api/terrain/status', '/api/terrain/status'],
   ['POST', '/api/terrain/grid', null],
@@ -126,7 +120,7 @@ test('server.js proxies each route upstream with the same headers; 502 when crc-
 
   // crc-sync unreachable: 502 with the same JSON body.
   await new Promise((r) => upstream.close(r));
-  const down = await request(port, 'GET', '/api/stereo-routes');
+  const down = await request(port, 'GET', '/api/srs-clients');
   assert.equal(down.status, 502);
   assert.deepEqual(JSON.parse(down.body), { error: 'crc-sync unreachable' });
 });

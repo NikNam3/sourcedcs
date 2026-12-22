@@ -203,9 +203,7 @@ services:
       - GRADING_CHANNEL_ID=${GRADING_CHANNEL_ID}
       - CASDOOR_CLIENT_SECRET=${CASDOOR_CLIENT_SECRET}
       - RELEASE_UPLOAD_TOKEN=${RELEASE_UPLOAD_TOKEN}
-      - AIRSPACE_SERVICE_TOKEN=${AIRSPACE_SERVICE_TOKEN}
-      - SOURCEDCS_CRCSYNC_URL=http://crc-sync:3000
-      # The SOT (docs/wip/DES-SSOT-P04.md): DD1801 plans and airspace bookings are written there. Its key must match
+      # The SOT (docs/wip/DES-SSOT-P04.md): DD1801 plans, airspaces and their bookings are written there. Its key must match
       # the sot service's SOT_KEY_SOURCEDCS_WEB.
       - SOURCEDCS_SOT_URL=http://sot:3100
       - SOT_KEY_SOURCEDCS_WEB=${SOT_KEY_SOURCEDCS_WEB:-}
@@ -292,8 +290,6 @@ services:
       - CRCSYNC_SRS_HOST=${CRCSYNC_SRS_HOST:-server.sourcedcs.page}
       - CRCSYNC_SRS_PORT=${CRCSYNC_SRS_PORT:-5002}
       - CRCSYNC_COALITION=${CRCSYNC_COALITION:-3}
-      - AIRSPACE_SERVICE_TOKEN=${AIRSPACE_SERVICE_TOKEN}
-      - CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL=${CRCSYNC_SOURCEDCS_WEB_PUBLIC_URL:-https://sourcedcs.page}
       # MapTiler is the client basemap only (crc-sync docs/adr/0133); terrain is the DCS height cache in
       # CRCSYNC_TERRAIN_CACHE_DIR, built by hand with `npm run terrain:build`. This key is only the fallback for
       # CRCSYNC_MAPTILER_CLIENT_KEY.
@@ -316,7 +312,7 @@ services:
     volumes:
       # EVERYTHING crc-sync writes, and nothing else. Mounted at /app/state,
       # deliberately NOT over /app/config (shipped squadron data: facility,
-      # airspace, sensor specs) and NOT over /app/data (shipped
+      # sensor specs) and NOT over /app/data (shipped
       # reference tables: the airfield name-to-ICAO map). A named volume starts
       # empty, so mounting it over either would shadow those files and present
       # as every one of them having reset to defaults.

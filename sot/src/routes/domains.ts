@@ -1,6 +1,6 @@
 // GET /v1/:domain/:item answers the item's current Answer (200 for OK and for NONE); POST sends a change to it
 // through the change pipeline, which publishes it to the stream hub: 200 { seq, result } (result only when the domain
-// gave one), or a refusal's status with { error }. An item the registry does not hold is 404. Mounted behind
+// gave one), or a refusal's status with { error, conflict? }. An item the registry does not hold is 404. Mounted behind
 // requireApp, which names the calling app in res.locals.app. Errors (a DatabaseError among them) go to the app's error handler.
 
 import express, { Router } from 'express';

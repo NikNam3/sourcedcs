@@ -163,17 +163,12 @@ export function renderCoverageList() {
 function panelControlRows() {
   return [
     { id: 'settings', label: PANEL_TITLES.settings },
+    { id: 'strips',   label: PANEL_TITLES.strips },
     { id: 'airport',  label: PANEL_TITLES.airport },
     { id: 'radio2',   label: PANEL_TITLES.radio2 },
-    { id: 'efsp',     label: PANEL_TITLES.efsp },
     { id: 'airspace', label: PANEL_TITLES.airspace },
-    { id: 'runwayStatus', label: PANEL_TITLES.runwayStatus },
-    { id: 'carrier',  label: PANEL_TITLES.carrier },
-    { id: 'marshal',  label: PANEL_TITLES.marshal },
-    { id: 'carrierMap', label: PANEL_TITLES.carrierMap },
-    { id: 'par',      label: PANEL_TITLES.par },
-    { id: 'metrics',  label: PANEL_TITLES.metrics },
     { id: 'frequencies', label: PANEL_TITLES.frequencies },
+    { id: 'par',      label: PANEL_TITLES.par },
   ];
 }
 
@@ -243,11 +238,9 @@ export function renderPanelControls() {
 // panel is called from app.js's async WS message handler (an
 // efsp-positions-ack can arrive while the user has switched to a
 // different tab), and dockview detaches an inactive tab's DOM from
-// `document` (see efsp-panel.js's module comment for the full story —
-// this is the exact same bug class, in the other direction: the Panels
-// tab going inactive while the Strip panel is what's showing).
+// `document`, so a lookup made while this tab is in the background finds
+// nothing.
 let _positionControlsEl = null;
-let _positionWarningsEl = null;
 
 function _selfId() { const me = getEfspSelf(); return me ? me.controllerId : null; }
 
@@ -334,23 +327,6 @@ export function renderPositionControls() {
   }
 }
 
-// Rendered from the efsp-positions-ack's `warnings` array (app.js) —
-// "warn, do not block" (guide §4.8.6 rule 5): the position change has
-// already been committed by the time this renders, this is purely the
-// count/destination notice, never a confirmation gate.
-export function renderPositionWarnings(warnings) {
-  if (!_positionWarningsEl) return;
-  const $el = _positionWarningsEl;
-  if (!warnings || warnings.length === 0) { $el.textContent = ''; return; }
-  $el.textContent = warnings.map(w => {
-    if (w.routedTo) return `${w.count} Strip(s) from ${w.positionId} routed to ${w.routedTo}`; // a TACTICAL hand-back
-    const runway = w.onRunway ? ` (${w.onRunway} on the runway)` : '';
-    return w.offeredTo
-      ? `${w.count} Strip(s)${runway} stay with ${w.positionId}; ${w.offeredTo} is offered ${w.positionId} (nobody has taken it yet)`
-      : `${w.count} Strip(s)${runway} stay with ${w.positionId} until someone signs on to it (nobody is offered it)`;
-  }).join(' · ');
-}
-
 // Updates the topbar Panels-control button's badge (number of active radars)
 export function updateRadarBadge() {
   const $badge = document.getElementById('radar-count-badge');
@@ -364,7 +340,6 @@ export function updateRadarBadge() {
 // class toggling or outside-click handling needed here any more.
 export function initRadarPanel() {
   _positionControlsEl = document.getElementById('efsp-position-controls');
-  _positionWarningsEl = document.getElementById('efsp-position-warnings');
   document.getElementById('radar-list-header')?.addEventListener('click', toggleRadarList);
 
   renderCoverageList();
@@ -387,4 +362,4 @@ export function initRadarPanel() {
 
 onEfspChanged(['scope'], () => updateRadarBadge()); // the scope was redrawn (efsp-change-bus.js)
 // A colleague signing on or off rides the Board delta and the snapshot: redraw the Acting As list when who holds what changed.
-onEfspChanged(['snapshot', 'board', 'positions'], () => { if (_positionControlsEl && _heldSignature() !== _heldSig) renderPositionControls(); });
+onEfspChanged(['snapshot', 'positions'], () => { if (_positionControlsEl && _heldSignature() !== _heldSig) renderPositionControls(); });

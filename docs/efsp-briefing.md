@@ -1,5 +1,10 @@
 # EFSP — relief briefing for whoever picks up EFSP work next
 
+> **Old model (2026-12-08).** The Board, Strips, Bays, NLA and the FLIGHT STRIPS panel this file describes were cut in
+> state-model stage 2 (ADR 0177, H232): crc-sync runs flight records, and the new client is stage 3
+> (ADR 0178). **Start from `docs/wip/STATE-MODEL-S4-HANDOFF.md`**; the controller's guide is `docs/efsp-usage-guide.md`. Read this file
+> as history; the frequency and sign-on parts still hold. Airspace is ADR 0183 (`crc-sync/src/airspace/`).
+
 Entry point for the next agent or session. Read this, then the part of `EFSPImplementationGuide.md`
 your work names, then write a plan before writing code. This is a handoff, not a build order.
 
@@ -132,7 +137,7 @@ crc-sync/src/efsp/ato/                    USMTF ATO parser: text -> mission line
 crc-sync/src/efsp/carrier/                pure carrier model: carrier state (carrier-state.js), stack + Delta + marks (marshal-stack.js), ship banner, handoffs, sun, hull config (0064, 0074, 0113-0115)
 crc-sync/src/efsp/carrier-store.js        CarrierStore: SetCarrierState, the stack ops, handoffs; its own wire messages (L17, 0074, 0113)
 crc-sync/config/efsp-carrier-recovery.json  carrier tuning: firstFixDme 21, pushSpacingSec 60, fixToRampSec 360 (ours), tanker defaults (0113)
-crc-sync/src/surveillance/par.js, par-monitor.js  the PAR sample, airfield final Bays only, `par-sample` frame outside deliverEfsp (0112, 0116); PAR_VALUE_LIMITS, measured against the values in force (0130)
+crc-sync/src/par/                         the PAR as a sensor on the state model (0190): approach, finals, headings, sampler, geometry, tuning; `par-picture` frame outside deliverEfsp (wire.js, app/par-wiring.js); the values are the place fact `parApproach` (flight/facts/place/)
 crc-sync/src/efsp/carrier-tick.js         the ship-state tick from the hull's track (L17)
 crc-sync/config/efsp-carriers.json        the hulls (`hullId`, `label`, `facility` (its carrier Facility, DES-ROLES §4.3a), `match` {`unitName`, `type`, `coalition`}, `angledDeckDeg`; an unknown key refuses start-up, H127)
 crc-sync/src/efsp/airborne.js, surveillance-hints.js  "detected airborne" phase and the suggestion/staleness monitor (L19, 0076)
@@ -141,7 +146,8 @@ crc-sync/src/efsp/block-map.js            the Block Maps, the interlock tags, MI
 crc-sync/tools/soak/                      the WP8 soak harness (npm run soak / soak:smoke / soak:selfcheck)
 crc-sync/src/state-paths.js               shipped defaults (config/) vs runtime state (state/)
 crc-desktop/app/public/js/                leaves (settings, map-handle, picture, view-state, ...), no import cycle (bound 0), no window globals (§3K)
-crc-desktop/app/public/js/panels/efsp/    the Strip panel, the change bus, sync-cursor, facility-topology, the airspace board (+ airspace-entry-list 0124, jurisdiction-section 0125, transit-rules/transit-actions 0128), correlation-highlight, control-release-rules (0122), pattern-rules (0126), frequency-panel + frequency-state (0131/0138), carrier-state/carrier-panel (L17), carrier-management-panel (0113), marshal-panel + marshal-board-model (0114/0115), carrier-map-panel + carrier-map-model, carrier-final-distance (DIST), par-panel + par-model (0112/0116/0123/0130), bay-views (the carrier FINAL Bay line; the airfield PAR final is ordinary Strips)
+crc-desktop/app/public/js/panels/efsp/    the Strip panel, the change bus, sync-cursor, facility-topology, the airspace board (+ airspace-entry-list 0124, jurisdiction-section 0125, transit-rules/transit-actions 0128), correlation-highlight, control-release-rules (0122), pattern-rules (0126), frequency-panel + frequency-state (0131/0138), carrier-state/carrier-panel (L17), carrier-management-panel (0113), marshal-panel + marshal-board-model (0114/0115), carrier-map-panel + carrier-map-model, carrier-final-distance (DIST), bay-views (the carrier FINAL Bay line; the airfield PAR final is ordinary Strips)
+crc-desktop/app/public/js/panels/par/      the PAR panel on the `par-picture` frame: store, messages, model, header, scope, readout, panel (0190)
 crc-desktop/app/public/js/basemap-fallback.js  MapTiler -> OpenFreeMap basemap fallback; terrain-grid.js the DCS height grid for contours and debug LOS; drawing-highlight.js, airport-surface.js (U-SCOPE-SMALL)
 crc-desktop/app/glyph-route.js            the bundled glyphs at /fonts/, a font stack answered merged (U-GLYPHS)
 crc-desktop/app/public/js/settings-registry.js  registerSettingsTab: one Settings tab per panel (SETTINGS-TABS)
@@ -236,7 +242,7 @@ Two things about the shape before extending it:
 
 `crc-sync/config/efsp-airspaces.json` ships **empty** — the real MOAs, ranges, owning authorities and
 frequencies are squadron data. `tests/efsp-scenario-airspace.test.mjs` writes its own fixture, which
-is the working reference for the config shape. `docs/efsp-usage-guide.md` §8A is the
+is the working reference for the config shape. `docs/archive/efsp-usage-guide-old-model.md` §8A is the
 controller-facing version.
 
 ## 3B. The radar picture is server-authoritative now
@@ -384,6 +390,10 @@ once, resync inside and outside the ring-buffer window, and a replay against a S
 changed while its client was away.
 
 ## 3E. Stereo routes
+
+**Now (2026-12-21, ADR 0187):** the table is the SOT's `routes.stereo`, OPS files a stereo from the STRIPS head's
+FILE (`efsp-plan-file`, an ordinary DD1801 in the SOT), and the plan posts like any other. Everything below is the old
+Board's and history: `stereo-routes.js`'s file, Block `9F`, `.stereo` and the picker are gone.
 
 §9.10's canned-route table, WP6's cheap deliverable (`0050`). `stereo-routes.js` is squadron config
 on `0048`'s `config/`-vs-`state/` split; `createFlightData()` expands a short name into a complete flight data
@@ -825,8 +835,8 @@ The one new stored input is `flightData.timeInputs.flightPlanDepartureUtc` (from
 by the mission clock; `restore()` seeds `timeInputs`). `flightData.ato.departure.timeUtc` feeds the P-time
 chain. `ZULU_HHMM_BLOCKS` now covers `M6`/`M7` (the set is derived from the Block Maps by a test), and
 `resolveZuluHhmmAfter` dates the vul end. `time-chains.js` loads before `strip-template.js`.
-- Opt-in `E2E_STEREO_ROUTES` makes the e2e harness install a stereo table (fixture
-  `e2e/fixtures/l16-stereo-routes.json`).
+- (Gone: `E2E_STEREO_ROUTES` and its fixture. The harness puts the four routes into its SOT from
+  `sot/tests/fixtures/routes/stereo-routes.json`, ADR 0187.)
 - Open: the state-transition source for takeoff (needs a hook in `board/strip-ops.js` [then `board-store.js`] and a flight data broadcast on
   a state-only Mutation, would be the takeoff chain's next source); **W2** TAXI/TAKEOFF are on no face
   (a GC controller must expand the Strip; owner: the field lists); **W3** a typed TAXI does not follow
@@ -1266,8 +1276,7 @@ spec files, and one real regression: `.efsp-strip .efsp-ind` used `all: unset` (
 CDNs, and installs a `_freshField` fixture that walks INCIRLIK back to OPEN on the first test of each
 file); **a spec must retire every Strip it creates** (the Board and crc-sync live for the whole run, so
 `l1-touch-targets`' VIPER11, `l1-popovers`' `L####` Strips and alert-scramble's scramble were visible to later
-files); `playwright.config.js` installs `e2e/fixtures/l16-stereo-routes.json` by default
-(`E2E_STEREO_ROUTES=none` skips L16's spec); a run killed by `timeout` leaves the lane's web servers
+files); the harness puts the stereo routes into its SOT (`e2e/helpers/sync-supervisor.js`, ADR 0187; `E2E_STEREO_ROUTES` is gone); a run killed by `timeout` leaves the lane's web servers
 listening (ports 3019/3119), stop them by PID. Remaining fragility: l15's traffic count and l1-popovers'
 correlation redraw are load-sensitive.
 
@@ -1292,7 +1301,7 @@ the human chose to leave (AC-2).
 ### crc-sync (SERVER-SEAMS-1/2, SEAMS, SERVER-TIDY)
 
 - **Config is read when built, not when required.** `facility-config.js` is `createFacilityConfig({ env })` (eager, strict, no module state);
-  `stereo-routes.js` `createStereoRoutes({ env })`, `apt-config.js` `createAptConfig({ env })`, `iff.js` `ownCoalitionFrom(env)`;
+  `apt-config.js` `createAptConfig({ env })`, `iff.js` `ownCoalitionFrom(env)`;
   `state-paths.js` `dirs(env)` and an optional trailing `env` on `readPath`/`writePath`/`statePaths` (`CONFIG_DIR`/`STATE_DIR` are gone);
   `permission.js` is `createPermission({ classOf })` (module-level `permission.canMutate` no longer exists; wire families use `ctx.permission`).
   **`createApp({ env })` means it: the injected env is the whole environment**, so a test that passed `env: {}` and relied on `process.env`
@@ -1858,7 +1867,8 @@ No Facility, Position or Bay id is written in `crc-sync/src/efsp/**` or `panels/
    `bay/target-picker.js`, `par-finals.js`).
 
 Known limits (`docs/wip/ROLES-S6-S7-QUESTIONS.md` Q1, Q2, Q5, Q6): scope letters may repeat across Facilities; one
-fallback for every theater; the filed-plan queue is unfiltered; runway status and frequencies show every Facility.
+fallback for every theater; runway status and frequencies show every Facility. The filed-plan queue is gone: plans
+post themselves by adaptation (`docs/wip/DES-V26.md` §3, `docs/adr/0175`).
 
 ## 4. What's left, and the known bugs
 

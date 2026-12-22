@@ -1,0 +1,43 @@
+{
+  "name": "go-around-hand-back",
+  "note": "An IFR arrival goes around: the go-around leaves the landing clearance (P/CG GO AROUND, 3-8-1; questions.md Q15) and, on the ILS, is the missed approach (ruling M19); then the tower's FC AP picks the route the go-around implies, LC->AP when GO_AROUND (route-pick.js, Q18), control at check-in. The tower says 'contact departure' once the jet climbs through 2,500 AGL (4-7-4).",
+  "cites": ["3-10-5", "P/CG GO AROUND", "H205", "H214", "4-7-4", "2-1-15"],
+  "facility": "incirlik-example",
+  "now": "13:00:00",
+  "flights": [
+    { "id": "F1", "callsign": "VIPER15", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "LC", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "LC" }], "frequency": ["ON_FREQUENCY", { "position": "LC", "mode": "CONTACT" }],
+                 "lateral": ["APPROACH_CLEARED", { "approach": { "type": "ILS", "runwayEnd": "LTAG/05", "straightIn": false, "circling": false,
+                   "sidestep": false, "maintainUntilEstablished": null } }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 1200, "aglFt": 1000, "turning": false, "finalNm": { "LTAG/05": 3 } } },
+  "steps": [
+    { "cite": "3-10-5", "as": ["LC"], "on": "F1", "enter": "LD 05", "expect": { "F1.surface": ["CLEARED_TO_LAND", { "runwayEnd": "LTAG/05" }] } },
+
+    { "cite": "P/CG GO AROUND", "note": "go around: off the landing clearance in the same item, so the runway is free again",
+      "at": "13:01:00", "track": { "F1": { "altFt": 500, "aglFt": 300, "finalNm": { "LTAG/05": 0.5 } } },
+      "as": ["LC"], "on": "F1", "enter": "GA",
+      "expect": { "F1.pattern": "GO_AROUND", "F1.surface": ["AIRBORNE", { "runwayEnd": null }] } },
+
+    { "cite": "P/CG GO AROUND", "note": "an IFR flight on an instrument approach flies the published missed approach (ruling M19), in the go-around's own item",
+      "expect": { "F1.lateral": ["MISSED_APPROACH", { "approach": { "type": "ILS", "runwayEnd": "LTAG/05" } }] } },
+
+    { "cite": "H205", "note": "climbing through 2,600 AGL the tower hands it back: FC AP takes the GO_AROUND route the go-around implies",
+      "at": "13:02:00", "track": { "F1": { "altFt": 2800, "aglFt": 2600, "finalNm": { "LTAG/05": null } } },
+      "as": ["LC"], "on": "F1", "enter": "AP",
+      "expect": { "F1.request": ["OPEN", { "from": "LC", "to": "AP", "transition": { "kind": "agree", "args": {
+                    "trigger": "CHECK_IN", "route": { "from": "LC", "to": "AP", "flow": "inbound", "when": "GO_AROUND" },
+                    "frequency": { "mode": "CONTACT", "at": null } } } }],
+                  "F1.frequency": ["ON_FREQUENCY", { "position": "LC" }] } },
+
+    { "cite": "H214", "as": ["AP"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["TRANSFER_AGREED", { "holder": "LC", "receiving": { "position": "AP" }, "trigger": "CHECK_IN" }],
+                  "F1.frequency": ["SENT", { "position": "AP" }] } },
+
+    { "cite": "2-1-15", "at": "13:02:30", "as": ["AP"], "on": "F1", "enter": "CI",
+      "expect": { "F1.frequency": ["ON_FREQUENCY", { "position": "AP" }],
+                  "F1.control": ["HELD", { "holder": "AP", "movedVia": { "when": "GO_AROUND" } }],
+                  "F1.separation": ["ATC", { "responsible": "AP" }] } }
+  ]
+}

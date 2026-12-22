@@ -9,38 +9,24 @@
  * open exactly as with no cache; the file is removed again in afterAll.
  */
 
-const fs = require('fs');
-const path = require('path');
-const { createRequire } = require('module');
 const { test, expect } = require('./helpers/test');
 const { openPanel } = require('./helpers/app');
 const { startFakeDcs, fakeDcsPort } = require('./helpers/fake-dcs');
-
-const syncRequire = createRequire(path.join(__dirname, '..', '..', 'crc-sync', 'package.json'));
-const { planGrid, encodeGrid, cacheFileName, FORMAT } = syncRequire('./src/terrain-grid.js');
+const { writeTerrainGrid, removeTerrainGrid } = require('./helpers/terrain');
 
 test.describe.configure({ timeout: 90000 });
 test.use({ resetScope: 'file' });
 
 const LANE = Number(process.env.E2E_LANE || 0);
-const DIR = path.join(process.env.E2E_STATE_DIR, 'terrain');
-const FILE = path.join(DIR, cacheFileName('Syria', 1000));
 const CONE = { lat: 33.5, lon: 38.5 };
 
-function writeGrid() {
-  const plan = planGrid({ latMin: 33.3, latMax: 33.7, lonMin: 38.3, lonMax: 38.7 }, 1000);
-  const heights = new Int16Array(plan.rows * plan.cols);
-  for (let r = 0; r < plan.rows; r++) for (let c = 0; c < plan.cols; c++) {
-    const dKm = Math.hypot((plan.latMin + r * plan.latStep - CONE.lat) * 111.32, (plan.lonMin + c * plan.lonStep - CONE.lon) * 92.8);
-    heights[r * plan.cols + c] = Math.max(0, Math.round(3000 - dKm * 150));
-  }
-  fs.mkdirSync(DIR, { recursive: true });
-  fs.writeFileSync(FILE, encodeGrid({ format: FORMAT, theater: 'Syria', spacingM: 1000, ...plan, builtAt: '2026-10-21T00:00:00.000Z', dcsVersion: 'e2e' }, heights));
-}
+const writeGrid = () => writeTerrainGrid({ latMin: 33.3, latMax: 33.7, lonMin: 38.3, lonMax: 38.7 }, (lat, lon) =>
+  Math.max(0, 3000 - Math.hypot((lat - CONE.lat) * 111.32, (lon - CONE.lon) * 92.8) * 150));
 
 let fake;
-test.beforeAll(async () => { writeGrid(); fake = await startFakeDcs(fakeDcsPort(3010 + LANE)); });
-test.afterAll(async () => { if (fake) await fake.stop(); fs.rmSync(FILE, { force: true }); });
+let file;
+test.beforeAll(async () => { file = writeGrid(); fake = await startFakeDcs(fakeDcsPort(3010 + LANE)); });
+test.afterAll(async () => { if (fake) await fake.stop(); removeTerrainGrid(file); });
 
 test('the contour overlay is traced from the DCS grid crc-sync serves, with no MapTiler terrain request', async ({ page }) => {
   const terrainUrls = [];

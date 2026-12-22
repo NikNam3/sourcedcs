@@ -9,13 +9,12 @@
 // docs/adr/0041 went to some trouble to make `_persist` atomic; neither
 // survived the deployment. Seven separate things were affected, not one:
 //
-//   efsp-board.json       the whole Board — Strips, flight data, airspace, correlation
-//   efsp-mutations.jsonl  the entire audit trail
+//   efsp-board.json       the whole Board — Strips, flight data, correlation
+//   efsp-mutations.jsonl  the entire audit trail (no longer written: the flight history is the record now)
 //   squawk-map.json       squadron squawk->callsign edits (since removed, docs/adr/0059)
 //   theater-settings.json transition altitude, heading correction (since removed, docs/adr/0085)
-//   apt-config.json       per-airport ATIS frequency/runway/info/manual weather
+//   apt-config.json       per-airport ATIS frequency/runway/info/manual weather (since removed, docs/adr/0189)
 //   efsp-facility-*.json  facility config edits
-//   efsp-airspaces.json   the MOA and range definitions
 //
 // Two of them were also COMMITTED TO GIT, which is worse than losing them: a
 // deploy shipped an old snapshot of somebody's board into the image, and a

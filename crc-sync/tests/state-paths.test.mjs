@@ -115,8 +115,6 @@ test('every runtime-written file resolves under the state directory, and nothing
   const runtimeFiles = [
     'efsp-board.json',
     'efsp-mutations.jsonl',
-    'apt-config.json',
-    'efsp-airspaces.json',
     'efsp-facility-incirlik.json',
     'efsp-facility-center.json',
     'efsp-facility-tactical.json',

@@ -1,0 +1,62 @@
+'use strict';
+
+// The list of strips (STATE-MODEL-PLAN-S3 Task 8): a heading per section (or per runway end of one), its strips under it.
+// Keyed by strip and by heading: a strip whose model did not change keeps its element, so the focus, the scroll and an
+// open popup's anchor survive a change elsewhere. A replaced strip gives the focus to the same field of the new one.
+
+import { element } from './element.js';
+import { endName } from './fact-text.js';
+import { stripElement } from './strip-view.js';
+
+const headingText = (row, several) => [several && row.hat, row.section.toUpperCase(), row.group && endName(row.group)].filter(Boolean).join(' ');
+
+/** The children of `parent` become `nodes`, moving only what is not in place. */
+function arrange(parent, nodes) {
+  nodes.forEach((node, i) => { if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] ?? null); });
+  for (const extra of [...parent.children].slice(nodes.length)) extra.remove();
+}
+
+/** The focus was in `old`: give it to what stands at the same place in `node`. */
+function keepFocus(old, node) {
+  const active = document.activeElement;
+  if (!active || !old.contains(active)) return;
+  const same = active.dataset.fact ? node.querySelector(`[data-fact="${active.dataset.fact}"]`) : node.querySelector(`.${active.className}`);
+  if (same) same.focus();
+}
+
+/** @param {HTMLElement} list @param {object} on strip-view.js's */
+export function createSectionView(list, on) {
+  let drawn = new Map(); // strip key -> { sig, node }
+  let headings = new Map(); // text -> node
+
+  /**
+   * @param {object[]} rows strip-rows.js
+   * @param {(row) => object} modelOf strip-model.js
+   * @param {string|null} selectedKey
+   */
+  return function render(rows, modelOf, selectedKey) {
+    const several = new Set(rows.map(r => r.hat)).size > 1;
+    const next = new Map();
+    const nextHeadings = new Map();
+    const replaced = [];
+    const nodes = rows.flatMap(row => {
+      const text = headingText(row, several);
+      const heading = headings.get(text) ?? element('div', 'strips-section', text);
+      nextHeadings.set(text, heading);
+      return [heading, ...row.strips.map(s => {
+        const model = modelOf(s);
+        const sig = JSON.stringify(model);
+        const was = drawn.get(s.key);
+        const entry = was?.sig === sig ? was : { sig, node: stripElement(model, on) };
+        if (was && entry !== was) replaced.push([was.node, entry.node]);
+        entry.node.dataset.selected = String(s.key === selectedKey);
+        next.set(s.key, entry);
+        return entry.node;
+      })];
+    });
+    for (const [old, node] of replaced) if (old.parentNode === list) { old.replaceWith(node); keepFocus(old, node); }
+    arrange(list, nodes);
+    drawn = next;
+    headings = nextHeadings;
+  };
+}

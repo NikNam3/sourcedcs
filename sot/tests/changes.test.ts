@@ -228,6 +228,27 @@ test('a DomainRefusal in apply rolls back and returns its status', (t) =>
     assert.equal(logged.mock.callCount(), 0);
   }));
 
+test('a refusal names the booking in the way, and may be a 400', () =>
+  withDb(async (db) => {
+    const refusedWith = (refusal: DomainRefusal) =>
+      submitChange(db, {
+        domain: 'test',
+        item: 'note',
+        def: { ...noteItem, apply: () => Promise.reject(refusal) },
+        app: 'writer',
+        actor: ACTOR,
+        body: { text: 'a' },
+        hub: { publish: () => undefined },
+      });
+    assert.deepEqual(await refusedWith(new DomainRefusal(409, 'Already booked', { id: 7 })), {
+      status: 409,
+      error: 'Already booked',
+      conflict: { id: 7 },
+    });
+    assert.deepEqual(await refusedWith(new DomainRefusal(400, 'too high')), { status: 400, error: 'too high' });
+    await assertNothingWritten(db);
+  }));
+
 test('a result reaches the sender', () =>
   withDb(async (db) => {
     const published: unknown[] = [];

@@ -58,6 +58,25 @@ test('¶5-4-6 e NOTE in the ATC full data block: line 3 carries the received cod
   assert.equal(line3({}), '', 'no assigned code known: nothing to compare');
 });
 
+test('the received code flashes white until acknowledged, then stays steady in the block\'s colour (S4 Task 9)', () => {
+  const t = contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
+  const v = { kind: 'FDB', line0: [], l1Suffix: [] };
+  const seg3 = (info) => L.atcBlockLines(t, v, { speedKt: 280, assignedCode: '0041', ...info })[2][0];
+  assert.deepEqual([seg3({ receivedFlash: '#FFFFFF' }).text, seg3({ receivedFlash: '#FFFFFF' }).color, seg3({ receivedFlash: '#FFFFFF' }).blink], ['4521', '#FFFFFF', true]);
+  assert.deepEqual([seg3({}).color, seg3({}).blink], [null, false]);
+});
+
+test('a duplicate beacon shows a white DB on line 2 of the full data block (S4 Task 10)', () => {
+  const t = contact({ ssr: { code: '4521', duplicate: true }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
+  const v = { kind: 'FDB', line0: [], l1Suffix: [] };
+  const l2 = L.atcBlockLines(t, v, { speedKt: 280, white: '#FFFFFF' })[1];
+  const db = l2.find(s => s.text === 'DB');
+  assert.ok(db, l2.map(s => s.text).join(''));
+  assert.equal(db.color, '#FFFFFF');
+  const plain = L.atcBlockLines(contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } }), v, { speedKt: 280 })[1];
+  assert.equal(plain.some(s => s.text === 'DB'), false);
+});
+
 test('the ATC full data block\'s callsign takes the Strip\'s HIGHLIGHT colour, nothing else on the block does', () => {
   const t = contact({ ssr: { code: '4521' }, altitude: MODE_C, label: { callsign: 'VIPER11', source: 'FLIGHT_DATA', trackNumber: 'TN1' } });
   const v = { kind: 'FDB', line0: [], l1Suffix: [] };
@@ -187,4 +206,9 @@ test('an Alt+wheel preview of an at-or-below / at-or-above limit keeps its sign 
   assert.equal(L.assignedPreviewText({ altFt: 9000, altBlock: null, altPrefix: '<', altPreview: true }), '<090?');
   assert.equal(L.assignedPreviewText({ altFt: 25000, altBlock: null, altPrefix: '>', altPreview: true }), '>250?');
   assert.equal(L.assignedPreviewText({ altFt: 9000, altBlock: null, altPreview: true }), 'A090?');
+});
+
+test('ATC emergency tags: EM, RF, HJ, and LL for 7400, MI for 7777 (TC-17-61)', () => {
+  const t = (emergency) => ({ ssr: { code: '1234', emergency } });
+  assert.deepEqual(['GENERAL', 'RADIO', 'HIJACK', 'LOST_LINK', 'INTERCEPT'].map(e => L.atcEmergencyTag(t(e))), ['EM', 'RF', 'HJ', 'LL', 'MI']);
 });

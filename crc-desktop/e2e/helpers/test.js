@@ -38,6 +38,12 @@ async function serveCdnFromNodeModules(context) {
 
 const PATCHED = Symbol('cdn-patched');
 
+// The windows a spec opens by hand during a test (browser.newContext/newPage). The browser outlives the test, so a window
+// left open keeps its socket: it reconnects to every later crc-sync on the lane, signs on again and holds Positions another
+// spec's window then cannot (alerts-ca's AP once took the PAR walk's). `_closeWindows` closes them when the test ends;
+// closing one the spec already closed does nothing.
+const _testWindows = new Set();
+
 const LANE = Number(process.env.E2E_LANE || 0);
 const SYNC_URL = `http://127.0.0.1:${3010 + LANE}`;
 // Which spec file the running crc-sync process was last reset for: "<bootId>|<file>". The boot id
@@ -86,17 +92,25 @@ const test = base.test.extend({
       const orig = browser.newContext.bind(browser);
       browser.newContext = async (...args) => {
         const ctx = await orig(...args);
+        _testWindows.add(ctx);
         await serveCdnFromNodeModules(ctx);
         return ctx;
       };
       const origPage = browser.newPage.bind(browser);
       browser.newPage = async (...args) => {
         const page = await origPage(...args);
+        _testWindows.add(page.context());
         await serveCdnFromNodeModules(page.context());
         return page;
       };
     }
     await use();
+  }, { auto: true }],
+  _closeWindows: [async ({}, use) => {
+    _testWindows.clear();
+    await use();
+    for (const ctx of _testWindows) await ctx.close().catch(() => {});
+    _testWindows.clear();
   }, { auto: true }],
   // 'test' (the default): every test starts on a new crc-sync, so a failure never leaks into the next test. A file whose
   // tests build on each other (runway-status's serial walk) says `test.use({ resetScope: 'file' })` and gets one reset per file.

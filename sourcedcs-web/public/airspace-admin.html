@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Airspaces — Admin — SOURCE DCS</title>
-  <meta name="description" content="Manage the airspace registry per theater.">
+  <meta name="description" content="The airspaces of each theater.">
   <link rel="icon" href="sourcelogobg.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/bookings.css">
@@ -42,8 +42,7 @@
 <section class="bk-hero">
   <div class="bk-hero-inner">
     <div class="section-label">FLIGHT OPERATIONS</div>
-    <h1 class="bk-title">AIRSPACE REGISTRY</h1>
-    <p class="bk-sub">Per theater &middot; crc-sync holds the definitions, this page edits them there &middot; Altitudes in indicated feet</p>
+    <h1 class="bk-title">AIRSPACES</h1>
   </div>
 </section>
 
@@ -57,11 +56,6 @@
       <label class="form-label" for="aaTheater">THEATER</label>
       <select class="form-select" id="aaTheater"></select>
     </div>
-    <div class="form-group">
-      <label class="form-label" for="aaNewTheater">OTHER THEATER (A NAME DCS REPORTS)</label>
-      <input class="form-input" id="aaNewTheater" type="text" maxlength="64" placeholder="e.g. Syria" autocomplete="off">
-    </div>
-    <button class="btn btn-ghost" id="aaUseTheater">USE</button>
     <button class="btn btn-ghost" id="aaReload">RELOAD</button>
     <button class="btn btn-primary" id="aaCreate">+ NEW AIRSPACE</button>
   </div>
@@ -75,13 +69,18 @@
   <div class="footer-inner">
     <div class="footer-brand-area"><img class="footer-logo" src="sourcelogobg.png" alt="SOURCE"><span class="footer-brand">SOURCEDCS</span></div>
     <div class="footer-links-row"><a class="footer-link" href="/">Home</a><span class="footer-sep">&middot;</span><a class="footer-link" href="/bookings.html">Bookings</a></div>
-    <div class="footer-copy"><span class="footer-text">&copy; 2025 SOURCEDCS</span><span class="footer-sep">&middot;</span><span class="footer-text">MIT License</span></div>
+    <div class="footer-copy"><span class="footer-text">&copy; 2025 SOURCEDCS</span><span class="footer-sep">&middot;</span><span class="footer-text">MIT License</span><span class="footer-sep">&middot;</span><span class="footer-text">Airspace data &copy; <a class="footer-link" href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a></span></div>
   </div>
 </footer>
 
 <script src="/js/config.js"></script>
 <script src="/js/auth.js"></script>
 <script src="/js/airspace-coords.js"></script>
-<script src="/js/airspace-admin.js"></script>
+<script src="/js/airspace-limits.js"></script>
+<script src="/js/booking-conflict.js"></script>
+<script src="/js/airspace-admin/form-model.js"></script>
+<script src="/js/airspace-admin/geometry-view.js"></script>
+<script src="/js/airspace-admin/form-view.js"></script>
+<script src="/js/airspace-admin/page.js"></script>
 </body>
 </html>

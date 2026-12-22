@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { withPaths, BOARD, MUTATION_LOG } from './helpers/with-paths.mjs';
+import { withPaths, STORES } from './helpers/with-paths.mjs';
 
 // A closed session keeps its sign-ons for a grace (config/sign-on-grace.json signOnGraceMs). docs/wip/DESK-SIGNON.md.
-const paths = withPaths('signon-grace-', { ...BOARD, ...MUTATION_LOG, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
+const paths = withPaths('signon-grace-', { ...STORES, CRCSYNC_EFSP_FACILITY_DIR: 'facilities' }).apply();
 const tmpDir = paths.dir;
 const { createEfsp } = await import('../src/efsp/index.js');
+const { loadFacilities } = await import('../src/facility/load.js');
 const { default: WsHub } = await import('../src/ws-hub.js');
 const { default: TrackStore } = await import('../src/tracks.js');
 const { default: CollaborativeStore } = await import('../src/collab-store.js');
@@ -18,7 +19,7 @@ const GRACE = 15000;
 function rig() {
   let wall = 1_000_000;
   const pendingSignOffs = new Map(); // shared with the PositionStores through createEfsp's isAbsent
-  const efsp = createEfsp({ isAbsent: (id) => pendingSignOffs.has(id) });
+  const efsp = createEfsp({ directory: loadFacilities({ env: process.env }).directory, env: process.env, isAbsent: (id) => pendingSignOffs.has(id) });
   const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp, wallClock: { now: () => wall }, signOnGraceMs: GRACE, pendingSignOffs });
   const ps = efsp.positionStoreFor('INCIRLIK');
   function connect(sub) {

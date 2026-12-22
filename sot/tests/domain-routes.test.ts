@@ -306,6 +306,18 @@ test('a POST that the domain refuses answers its status with the error, and noth
   assert.equal(logged.mock.callCount(), 0);
 });
 
+test('a POST refused with a conflict answers it beside the error', () => {
+  const refusing = {
+    ...noteItem,
+    apply: () => Promise.reject(new DomainRefusal(409, 'Already booked', { id: 7 })),
+  };
+  return withItem(refusing, async (call) => {
+    const reply = await call('POST', '/v1/test/note', { key: 'wk', body: '{"text":"x"}' });
+    assert.equal(reply.status, 409);
+    assert.deepEqual(reply.body, { error: 'Already booked', conflict: { id: 7 } });
+  });
+});
+
 test('a POST whose apply has a result answers its seq and the result', () => {
   const withResult = {
     ...noteItem,

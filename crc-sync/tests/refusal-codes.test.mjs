@@ -1,4 +1,5 @@
-// A refusal code the server can send must be listed in src/efsp/refusal-codes.js (and so worded by the client).
+// A refusal code the server can send must be listed in src/wire/refusals.js, the flight's or the airspace's list (and so
+// worded by the client).
 // The scan reads source: a code in an `ok: false` object, or passed to a refuse/fail helper.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { REFUSAL_CODES } = require('../src/efsp/refusal-codes.js');
+const { CODES: KEPT_CODES, REFUSAL_CODES } = require('../src/wire/refusals.js');
+const { REFUSALS } = require('../src/flight/refusal.js');
+const { CODES } = require('../src/airspace/refusal.js');
 
 const SRC = new URL('../src/', import.meta.url).pathname;
 function walk(d, out = []) {
@@ -23,6 +26,8 @@ function scan() {
     /ok: ?false[^\n]*reason: ?'([A-Z][A-Z_]{3,})'/g,
     /reason: ?'([A-Z][A-Z_]{3,})'[^\n]*ok: ?false/g,
     /\b_?(?:refuse|_fail|fail|verr|reject|refusal)\w*\([^)]*'([A-Z][A-Z_]{3,})'/g,
+    /\b(?:no|refused)\('([A-Z][A-Z_]{3,})'/g,
+    /\brefusal: ?'([A-Z][A-Z_]{3,})'/g,
   ];
   for (const f of walk(SRC)) {
     fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
@@ -41,11 +46,26 @@ test('every refusal code in source is in REFUSAL_CODES', () => {
   const found = scan();
   assert.ok(found.size >= 10, 'the scan finds the codes at all');
   const missing = [...found].filter(([c]) => !REFUSAL_CODES.includes(c)).map(([c, at]) => `${c} (${at})`);
-  assert.deepEqual(missing, [], 'add these to src/efsp/refusal-codes.js and to crc-desktop panel/refusal.js MUTATION_ERROR_MESSAGES');
+  assert.deepEqual(missing, [], 'add these to src/wire/refusals.js (or the flight or airspace list) and to crc-desktop panels/flight/refusal-words.js');
 });
 
-test('every code in REFUSAL_CODES is still sent somewhere', () => {
+test('REFUSAL_CODES is the kept families\' codes plus every flight and airspace refusal', () => {
+  assert.deepEqual([...REFUSAL_CODES].sort(), [...new Set([...KEPT_CODES, ...Object.keys(REFUSALS), ...CODES])].sort());
+});
+
+test('every kept code is still sent somewhere', () => {
+  // The flight's codes are REFUSALS' own list (src/flight/refusal.js); some are built from a variable the scan cannot read.
   const found = scan();
-  // UNDO_* are built by a helper the scan reads as a plain literal too; INTERNAL_ERROR by board-store's catch.
-  assert.deepEqual(REFUSAL_CODES.filter(c => !found.has(c)), []);
+  assert.deepEqual(KEPT_CODES.filter(c => !found.has(c)), []);
+});
+
+test('the old Board\'s codes are gone with it', () => {
+  for (const c of ['NLA_INHIBITED', 'NO_RECEIVING_POSITION', 'NOT_OWNER', 'ASSIGNMENT_REQUIRED', 'BAY_FULL', 'UNDO_UNAVAILABLE',
+    'RECEIVER_REQUIRED', 'NOT_A_RECEIVER', 'NOT_IN_TOPOLOGY', 'RELEASE_REQUIRED', 'RELEASE_VOID', 'NOT_RELEASE_POSITION']) {
+    assert.equal(REFUSAL_CODES.includes(c), false, c);
+  }
+});
+
+test('the carrier store\'s undo guard is gone with the carrier runtime (H204, STATE-MODEL-PLAN-S2 Task 16)', () => {
+  assert.equal(REFUSAL_CODES.includes('UNDO_BLOCKED'), false);
 });

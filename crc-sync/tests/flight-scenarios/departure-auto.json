@@ -1,0 +1,76 @@
+{
+  "name": "departure-auto",
+  "note": "An IFR F-16 departs Incirlik with the standing release (switch AUTO): every route is a handoff (H205), FC X is the offer and the frequency changes at the accept (H214), control moves at the accept where the route names no controlAt and at AIRBORNE to departure (2-1-15 a 1, H199).",
+  "cites": ["4-3-2", "TBL 2-3-11", "H205", "H214", "AIM 4-3-18", "3-7-2", "4-3-4 a", "3-9-4", "3-9-3", "3-9-10", "2-1-15", "H199", "5-3-7"],
+  "facility": "incirlik-example",
+  "now": "12:00:00",
+  "fixture": { "filedDeparture": { "F1": "LTAG" } },
+  "runwayEnds": { "LTAG/05": "AUTO", "LTAG/23": "AUTO" },
+  "flights": [
+    { "id": "F1", "callsign": "VIPER11", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "CD", "surface": "PARKED" }
+  ],
+  "track": { "F1": { "airborne": false, "altFt": 200, "aglFt": 0 } },
+  "steps": [
+    { "cite": "TBL 2-3-11", "note": "CAF at a towered field: cleared, the release is the runway's (4-3-4, H202)",
+      "at": "12:01:00", "as": ["CD"], "on": "F1", "enter": "C",
+      "expect": { "F1.clearance": ["CLEARED", { "asFiled": true, "release": null }], "F1.plan": "ACTIVE", "F1.rules": "IFR" } },
+
+    { "cite": "H214", "note": "FC GC is only the offer: the frequency stays, control stays with CD",
+      "as": ["CD"], "on": "F1", "enter": "GC",
+      "expect": { "F1.frequency": "NONE", "F1.control": ["HELD", { "holder": "CD" }],
+                  "F1.request": ["OPEN", { "from": "CD", "to": "GC", "fact": "control",
+                    "transition": { "kind": "agree", "args": { "receiving": { "position": "GC" }, "trigger": null,
+                      "frequency": { "mode": "CONTACT", "at": null } } } }] } },
+
+    { "cite": "H205", "note": "GC accepts: the route CD->GC has no controlAt, so control moves at the accept, and the contact goes out with it",
+      "as": ["GC"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["HELD", { "holder": "GC", "movedVia": { "from": "CD", "to": "GC" } }],
+                  "F1.frequency": ["SENT", { "position": "GC", "mode": "CONTACT" }], "F1.request": "GRANTED" } },
+
+    { "cite": "3-7-2", "note": "GC's first instruction is the check-in (H205 local reading)",
+      "at": "12:03:00", "as": ["GC"], "on": "F1", "enter": "T A B 05",
+      "expect": { "F1.surface": ["TAXIING", { "taxiRoute": ["A", "B"], "holdShort": ["LTAG/05"] }],
+                  "F1.frequency": ["ON_FREQUENCY", { "position": "GC" }] } },
+
+    { "cite": "4-3-4 a", "note": "in the runway queue the switch AUTO is the standing release: CLEARED implies RELEASED",
+      "at": "12:06:00", "as": ["GC"], "on": "F1", "enter": "HS 05",
+      "expect": { "F1.surface": ["HOLDING_SHORT", { "runwayEnd": "LTAG/05" }], "F1.clearance": ["RELEASED", { "release": "REL" }] } },
+
+    { "cite": "H214", "as": ["GC"], "on": "F1", "enter": "LC",
+      "expect": { "F1.frequency": ["ON_FREQUENCY", { "position": "GC" }], "F1.request": ["OPEN", { "from": "GC", "to": "LC" }] } },
+
+    { "cite": "H205", "as": ["LC"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["HELD", { "holder": "LC" }], "F1.frequency": ["SENT", { "position": "LC" }] } },
+
+    { "cite": "3-9-4", "at": "12:07:00", "as": ["LC"], "on": "F1", "enter": "W 05",
+      "expect": { "F1.surface": ["LUAW", { "runwayEnd": "LTAG/05" }], "F1.frequency": ["ON_FREQUENCY", { "position": "LC" }] } },
+
+    { "cite": "H214", "note": "LC offers departure: the outbound route LC->AP, control at AIRBORNE, released",
+      "as": ["LC"], "on": "F1", "enter": "AP",
+      "expect": { "F1.control": ["HELD", { "holder": "LC" }],
+                  "F1.request": ["OPEN", { "from": "LC", "to": "AP", "transition": { "kind": "agree", "args": {
+                    "trigger": "AIRBORNE", "released": true, "route": { "flow": "outbound", "controlAt": "AIRBORNE" } } } }] } },
+
+    { "cite": "3-9-3", "note": "AP accepts: control agreed, moves when airborne; the military jet is told 'change to departure' before takeoff (3-9-3 a 2)",
+      "as": ["AP"], "answer": "grant", "request": "last",
+      "expect": { "F1.control": ["TRANSFER_AGREED", { "holder": "LC", "receiving": { "position": "AP" }, "trigger": "AIRBORNE" }],
+                  "F1.frequency": ["SENT", { "position": "AP" }] } },
+
+    { "cite": "2-1-15", "note": "before the transfer point the receiver gives no instruction (2-1-15 a 1)",
+      "as": ["AP"], "on": "F1", "enter": "RH", "refuse": ["NOT_WRITER", { "by": "LC" }] },
+
+    { "cite": "3-9-10", "at": "12:08:00", "as": ["LC"], "on": "F1", "enter": "TO 05",
+      "expect": { "F1.surface": ["CLEARED_FOR_TAKEOFF", { "runwayEnd": "LTAG/05", "before": "LUAW" }], "F1.control": "TRANSFER_AGREED" } },
+
+    { "cite": "H199", "note": "airborne: the trigger is met and control moves to departure in the same item",
+      "at": "12:08:40", "track": { "F1": { "airborne": true, "altFt": 900, "aglFt": 700 } },
+      "event": { "on": "F1", "fact": "surface", "kind": "airborne" },
+      "expect": { "F1.surface": "AIRBORNE", "F1.control": ["HELD", { "holder": "AP", "movedVia": { "from": "LC", "to": "AP" } }],
+                  "F1.separation": ["ATC", { "responsible": "AP" }] } },
+
+    { "cite": "5-3-7", "note": "radar contact; AP's instruction is also the check-in",
+      "at": "12:09:00", "as": ["AP"], "on": "F1", "enter": "RC",
+      "expect": { "F1.radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "F1.frequency": ["ON_FREQUENCY", { "position": "AP" }] } }
+  ]
+}

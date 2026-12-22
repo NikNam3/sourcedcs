@@ -13,6 +13,9 @@ import magnetic from '../src/magnetic.js';
 import { loadTheatersFile as loadTheaters } from './helpers/reference-answers.mjs';
 
 const CFG = JSON.parse(fs.readFileSync(new URL('../config/efsp-facility-incirlik.json', import.meta.url), 'utf8'));
+// The runway ends of the facility file (ADR 0177 format, STATE-MODEL-PLAN-S2 Task 3): threshold and true heading per end.
+const ENDS = CFG.fields.LTAG.runways.find(r => r.id === '05/23').ends;
+const end = (id) => ({ thresholdLat: ENDS[id].threshold.lat, thresholdLon: ENDS[id].threshold.lon, courseTrueDeg: ENDS[id].headingTrue });
 const THEATERS = loadTheaters(new URL('../../refdata/theaters.json', import.meta.url).pathname);
 const MISSION_DATE = Date.UTC(2026, 7, 27);
 const LTAG = { lat: 37.0021, lon: 35.4259 };
@@ -36,24 +39,21 @@ const DCS_RW23 = { lat: 37.01027, lon: 35.43963 };
 const REAL_RW05 = { lat: 36.9937, lon: 35.4122 };
 const REAL_RW23 = { lat: 37.0103, lon: 35.4395 };
 
-test('the PAR thresholds are where DCS puts the runway ends', () => {
-  const a = CFG.parApproaches;
+test('the runway thresholds are where DCS puts the runway ends', () => {
+  const a = { '05': end('05'), '23': end('23') };
   assert.ok(distM(a['05'].thresholdLat, a['05'].thresholdLon, DCS_RW05.lat, DCS_RW05.lon) < 5);
   assert.ok(distM(a['23'].thresholdLat, a['23'].thresholdLon, DCS_RW23.lat, DCS_RW23.lon) < 5);
   assert.ok(distM(DCS_RW05.lat, DCS_RW05.lon, REAL_RW05.lat, REAL_RW05.lon) < 50);
   assert.ok(distM(DCS_RW23.lat, DCS_RW23.lon, REAL_RW23.lat, REAL_RW23.lon) < 50);
 });
 
-test('each final course is the threshold-to-threshold bearing, the same in the runway inventory', () => {
-  const a = CFG.parApproaches;
+test('each end\'s true heading is the threshold-to-threshold bearing', () => {
+  const a = { '05': end('05'), '23': end('23') };
   const b05 = bearingTrue(a['05'].thresholdLat, a['05'].thresholdLon, a['23'].thresholdLat, a['23'].thresholdLon);
   const b23 = bearingTrue(a['23'].thresholdLat, a['23'].thresholdLon, a['05'].thresholdLat, a['05'].thresholdLon);
   assert.ok(Math.abs(b05 - 52.72) < 0.05, `05 bearing ${b05}`);
   assert.ok(Math.abs(a['05'].courseTrueDeg - b05) < 0.1);
   assert.ok(Math.abs(a['23'].courseTrueDeg - b23) < 0.1);
-  const inv = CFG.runwayStatus.runways.find(r => r.runwayId === '05/23');
-  assert.equal(inv.endHeadingsTrue['05'], a['05'].courseTrueDeg);
-  assert.equal(inv.endHeadingsTrue['23'], a['23'].courseTrueDeg);
 });
 
 test('at LTAG on the mission date: grid 055.0 is 052.7 true and 047 magnetic', () => {
@@ -62,8 +62,8 @@ test('at LTAG on the mission date: grid 055.0 is 052.7 true and 047 magnetic', (
   const v = magnetic.variationAt(LTAG.lat, LTAG.lon, MISSION_DATE);
   assert.ok(Math.abs(v - 5.74) < 0.01, `variation ${v}`);
   const trueFromGrid = 55.0 + gamma; // DCS x/z bearing of 3IN05..9IN05 → RW05
-  assert.ok(Math.abs(trueFromGrid - CFG.parApproaches['05'].courseTrueDeg) < 0.2);
-  assert.equal(Math.round(magnetic.trueToMagnetic(CFG.parApproaches['05'].courseTrueDeg, v)), 47);
+  assert.ok(Math.abs(trueFromGrid - end('05').courseTrueDeg) < 0.2);
+  assert.equal(Math.round(magnetic.trueToMagnetic(end('05').courseTrueDeg, v)), 47);
   // DCS's ruler: grid minus its own variation, so it differs from ours by the convergence plus the model gap.
   assert.ok(Math.abs((55.0 - 49.6) - v) < 0.4, 'the declination DCS implies is within 0.4 of WMM2025');
 });

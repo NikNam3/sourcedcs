@@ -1,0 +1,36 @@
+{
+  "name": "lost-comms-emergency",
+  "note": "Radar contact and communications lost together is an emergency at once (10-3-1 b), in either order. 7600 is lost communications (5-2-4): the frequency fact's lost event, never an emergency squawk (carry.md M11). Either loss alone is no emergency.",
+  "cites": ["5-3-7", "5-2-4", "10-3-1 b", "2-1-17"],
+  "facility": "incirlik-example",
+  "now": "11:00:00",
+  "flights": [
+    { "id": "F1", "callsign": "VIPER91", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "AP", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "frequency": ["ON_FREQUENCY", { "position": "AP", "mode": "CONTACT" }] } },
+    { "id": "F2", "callsign": "VIPER92", "aircraft": { "type": "F16", "wake": "L", "military": true },
+      "rules": "IFR", "control": "AP", "surface": "AIRBORNE",
+      "facts": { "radarId": ["IDENTIFIED", { "identifiedBy": "AP" }], "frequency": ["ON_FREQUENCY", { "position": "AP", "mode": "CONTACT" }] } }
+  ],
+  "track": { "F1": { "airborne": true, "altFt": 15000, "aglFt": 14000 }, "F2": { "airborne": true, "altFt": 16000, "aglFt": 15000 } },
+  "steps": [
+    { "cite": "5-3-7", "note": "VIPER91: radar contact lost; alone, no emergency",
+      "at": "11:01:00", "event": { "on": "F1", "fact": "radarId", "kind": "lost" },
+      "expect": { "F1.radarId": ["CONTACT_LOST", { "identifiedBy": "AP" }], "F1.emergency": "NORMAL" } },
+
+    { "cite": "5-2-4", "note": "7600 is not an emergency squawk", "event": { "on": "F1", "fact": "emergency", "kind": "squawk", "args": { "code": "7600" } },
+      "refuse": "BAD_ARGS", "expect": { "F1.emergency": "NORMAL" } },
+
+    { "cite": "10-3-1 b", "note": "7600: communications lost too, so the emergency is declared at once, by the system",
+      "at": "11:01:30", "event": { "on": "F1", "fact": "frequency", "kind": "lost", "args": { "cause": "7600" } },
+      "expect": { "F1.frequency": "LOST", "F1.emergency": ["DISTRESS", { "cause": "lostContact", "declaredBy": "system" }] } },
+
+    { "cite": "2-1-17", "note": "VIPER92: 7600 first; radar still has it, no emergency",
+      "at": "11:02:00", "event": { "on": "F2", "fact": "frequency", "kind": "lost", "args": { "cause": "7600" } },
+      "expect": { "F2.frequency": "LOST", "F2.emergency": "NORMAL", "F1.emergency": "DISTRESS" } },
+
+    { "cite": "10-3-1 b", "note": "then radar contact lost: both, the emergency",
+      "at": "11:03:00", "event": { "on": "F2", "fact": "radarId", "kind": "lost" },
+      "expect": { "F2.radarId": "CONTACT_LOST", "F2.emergency": ["DISTRESS", { "cause": "lostContact", "declaredBy": "system" }] } }
+  ]
+}

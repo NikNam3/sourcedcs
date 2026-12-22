@@ -16,7 +16,7 @@
 // as visible. Going spuriously blind is worse than seeing slightly too much.
 
 
-const { haversineM } = require('./geo');
+const { EARTH_RADIUS_M, haversineM, bearingDeg, projectPos } = require('./geo');
 const { decodeGrid, terrainCacheDir, shippedTerrainDir, readCacheFile, findCacheFile } = require('./terrain-grid');
 const log = require('./log').logger('terrain');
 
@@ -25,7 +25,7 @@ const LOS_SAMPLE_COUNT = 24;
 // Earth curvature plus typical atmospheric refraction bend the ray back down
 // slightly, modelled as line of sight over an effective earth 4/3 the true
 // radius. Standard radar-horizon approximation.
-const EFFECTIVE_EARTH_RADIUS_M = (4 / 3) * 6371000;
+const EFFECTIVE_EARTH_RADIUS_M = (4 / 3) * EARTH_RADIUS_M;
 
 // ── pure geometry (ported verbatim; covered by tests/terrain.test.mjs) ──────
 
@@ -46,28 +46,6 @@ function losProfileBlocked(samples, radarAltM, targetAltM, D) {
     if (terrainM > losSightLineHeightM(radarAltM, targetAltM, d, D)) return true;
   }
   return false;
-}
-
-function bearingDeg(lat1, lon1, lat2, lon2) {
-  const phi1 = (lat1 * Math.PI) / 180, phi2 = (lat2 * Math.PI) / 180;
-  const dLambda = ((lon2 - lon1) * Math.PI) / 180;
-  const y = Math.sin(dLambda) * Math.cos(phi2);
-  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-}
-
-/** Great-circle destination from a point, given a bearing and a distance. */
-function projectPos(lat, lon, bearing, distM) {
-  const R = 6371000;
-  const phi1 = (lat * Math.PI) / 180, lambda1 = (lon * Math.PI) / 180;
-  const theta = (bearing * Math.PI) / 180;
-  const delta = distM / R;
-  const phi2 = Math.asin(Math.sin(phi1) * Math.cos(delta) + Math.cos(phi1) * Math.sin(delta) * Math.cos(theta));
-  const lambda2 = lambda1 + Math.atan2(
-    Math.sin(theta) * Math.sin(delta) * Math.cos(phi1),
-    Math.cos(delta) - Math.sin(phi1) * Math.sin(phi2),
-  );
-  return [(phi2 * 180) / Math.PI, (((lambda2 * 180) / Math.PI + 540) % 360) - 180];
 }
 
 /** The 24 path samples between two points: [{ d, lat, lon }], radar end excluded, target end excluded. */
@@ -189,6 +167,6 @@ class TerrainStore {
 module.exports = {
   TerrainStore,
   // pure, and covered by tests/terrain.test.mjs
-  losSightLineHeightM, losProfileBlocked, lineOfSight, losSamplePoints, bearingDeg, projectPos,
+  losSightLineHeightM, losProfileBlocked, lineOfSight, losSamplePoints,
   EFFECTIVE_EARTH_RADIUS_M, LOS_SAMPLE_COUNT,
 };

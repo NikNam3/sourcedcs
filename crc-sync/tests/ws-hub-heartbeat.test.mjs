@@ -9,25 +9,24 @@ import { fakeWs } from './helpers/ws.mjs';
 // The picture itself is ws-hub-coverage.test.mjs.
 
 
-function fakeEfsp(currentSeq, boardsFor = (all) => all) {
-  const all = { INCIRLIK: { seq: currentSeq, epoch: 'e-I' }, CENTER: { seq: currentSeq + 1, epoch: 'e-C' } };
-  return { heartbeatBoardsAll: () => all, heartbeatBoardsFor: (session, a) => boardsFor(a, session), heartbeatStores: () => ({ airspaces: { seq: 3, epoch: 'e-A' } }) };
-}
+const fakeEfsp = () => ({});
+const fakeFlightWire = (flightSeq) => ({ heartbeat: () => ({ flightSeq, flightEpoch: 'e-F' }) });
 
-test('_tick sends an efsp-heartbeat with the current Board sequence when EFSP is present', () => {
-  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp: fakeEfsp(7) });
+test('_tick sends an efsp-heartbeat with the flight world\'s seq and epoch', () => {
+  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp: fakeEfsp(), flightWire: fakeFlightWire(7) });
   const ws = fakeWs();
   hub._tick(ws, {});
 
   const heartbeat = ws.sent.find(m => m.type === 'efsp-heartbeat');
   assert.ok(heartbeat, 'no efsp-heartbeat message was sent');
-  assert.deepEqual(heartbeat.boards, { INCIRLIK: { seq: 7, epoch: 'e-I' }, CENTER: { seq: 8, epoch: 'e-C' } });
-  assert.deepEqual(heartbeat.stores, { airspaces: { seq: 3, epoch: 'e-A' } });
-  assert.equal(Object.keys(heartbeat)[1], 'type', 'type stays the second key (soak and freeze prefix matchers)');
+  assert.equal(heartbeat.flightSeq, 7);
+  assert.equal(heartbeat.flightEpoch, 'e-F');
+  assert.equal('boards' in heartbeat, false, 'the Board sequences went with the Board');
+  assert.equal(Object.keys(heartbeat)[1], 'type', 'type stays the second key');
 });
 
 test('_tick sends a heartbeat on an otherwise-quiet tick — EFSP heartbeat is NOT gated on the track/collab early-return', () => {
-  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp: fakeEfsp(0) });
+  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp: fakeEfsp() });
   const ws = fakeWs();
   hub._tick(ws, {});
 
@@ -44,7 +43,7 @@ test('_tick sends no efsp-heartbeat when EFSP is absent (existing tracks-only ca
 });
 
 test('_tick sends nothing at all on a closed WebSocket, EFSP included', () => {
-  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp: fakeEfsp(1) });
+  const hub = new WsHub({ trackStore: new TrackStore(), collabStore: new CollaborativeStore(), efsp: fakeEfsp() });
   const ws = { readyState: 3 /* CLOSED */, send: () => { throw new Error('must not send on a closed socket'); } };
   hub._tick(ws, {});
 });

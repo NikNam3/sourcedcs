@@ -20,12 +20,7 @@
 
 const { DEFAULT_OWN_COALITION } = require('./iff');
 const { validateDatalinkConfig } = require('./sensor-config');
-
-function hashId(id) {
-  let h = 0;
-  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h;
-}
+const { hashId } = require('./transponder'); // one stable unit-id hash for both
 
 /** A string as a Lua literal. */
 function luaString(s) {

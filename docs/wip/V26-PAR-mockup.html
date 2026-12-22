@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v2.6.0: the PAR panel on the state model (mockup v1)</title>
+<meta name="claude:search" content="A clickable mockup of a precision approach radar (PAR) controller panel in a dark radar-console style. It shows elevation and azimuth scopes with a glidepath, tolerance lines and an approaching aircraft, editable approach values, and flight strips beside it. Buttons switch between approach situations and step through a landing walk.">
+
+<style>
+:root{
+  --bg:#0d0d0d;--panel:#14181c;--well:#0b0e11;--strip:#1c2228;--line:#2e3740;--line2:#4a5560;
+  --text:#d8e0e6;--muted:#8c9aa6;--faint:#56616c;--attn:#e0a83c;--attn-t:#ffe0a8;--bad:#ff8a4c;--danger:#ff5c5c;
+  --grid:#181e24;--track:#ff4fd8;--blue:#2f6fb0;
+  --mono:'Consolas','DejaVu Sans Mono',ui-monospace,monospace;
+  color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:13px/1.45 system-ui,sans-serif;padding:18px 16px 60px}
+.page{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:270px minmax(0,640px) minmax(0,1fr);gap:18px;align-items:start}
+h1{font-size:18px;font-weight:600;margin-bottom:6px}
+.note{color:var(--muted);font-size:12.5px}
+.note p{margin:0 0 9px}
+.note b{color:var(--text);font-weight:600}
+fieldset{border:1px solid var(--line);background:#161b20;margin:0 0 10px;padding:6px 9px 8px}
+legend{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 4px}
+.ctl button{display:block;width:100%;text-align:left;font:inherit;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:3px 8px;margin:3px 0;cursor:pointer;border-radius:2px}
+.ctl button[aria-pressed="true"]{color:#fff;border-color:var(--line2);background:var(--strip)}
+.ctl label{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer;margin:2px 0}
+.sent{font-family:var(--mono);font-size:11px;color:#9fc6ff;white-space:pre-wrap;min-height:3em;border:1px dashed var(--line);padding:4px 6px;margin-top:6px}
+
+/* ===== product: everything inside .dock ===== */
+.dock{border:1px solid var(--line);background:var(--panel);font:11px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:var(--text);user-select:none}
+.dtab{background:#0e1114;border-bottom:1px solid var(--line);padding:3px 8px;color:var(--muted);font-size:10.5px;letter-spacing:.06em;display:flex;gap:12px}
+.dtab span.on{color:#fff}
+.row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:4px 8px;border-bottom:1px solid var(--line)}
+.chip{border:1px solid var(--line);padding:0 6px;color:var(--muted);cursor:pointer;border-radius:2px;background:var(--strip)}
+.chip.on{color:#fff;border-color:var(--line2)}
+.chip .use{color:var(--text);margin-left:4px}
+.vals{gap:2px 14px}
+.val{cursor:default;white-space:nowrap}
+.val .k{color:var(--faint);font-size:10px;margin-right:3px}
+.val .n{color:var(--text)}
+.val.w{cursor:text}
+.val.w:hover .n{outline:1px solid var(--line2);outline-offset:1px}
+.val.set .n{text-decoration:underline dotted var(--muted);text-underline-offset:3px}
+.val.set .n::after{content:'•';color:var(--faint);margin-left:2px;font-size:9px;vertical-align:top}
+.val input{width:54px;font:inherit;color:var(--text);background:var(--well);border:1px solid var(--line2);padding:0 3px}
+.refuse{flex-basis:100%;color:var(--muted);font-size:10.5px}
+.cs{color:#fff;font-size:14px;cursor:pointer}
+.cs:hover{text-decoration:underline}
+.dim{color:var(--muted)}
+.range{font-size:22px;color:#fff;line-height:1;margin-left:auto}
+.range small{font-size:10.5px;color:var(--muted);margin-left:3px}
+.flag{font-size:10px;padding:0 5px;border:1px solid;border-radius:2px;letter-spacing:.04em}
+.flag.attn{color:var(--attn);border-color:var(--attn)}
+.flag.bad{color:var(--bad);border-color:var(--bad)}
+.dev{display:flex;flex-wrap:wrap;gap:2px 16px;padding:3px 8px;border-bottom:1px solid var(--line);color:var(--muted)}
+.dev b{font-weight:400;color:var(--text)}
+.dev .red,.dev .red b{color:var(--danger)}
+.scopes{display:grid;gap:4px;padding:5px 8px 7px}
+.scope{position:relative;background:var(--well);border:1px solid var(--line)}
+.scope.inop{border-color:var(--bad)}
+.scope svg{display:block;width:100%}
+.scope .cap{position:absolute;left:5px;top:2px;color:var(--faint);font-size:10px;letter-spacing:.06em;pointer-events:none}
+.scope .win{position:absolute;right:5px;top:2px;color:var(--faint);font-size:10px;pointer-events:none}
+.scope .why{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--bad);font-size:11.5px;letter-spacing:.05em;pointer-events:none}
+
+/* ===== context: the strips, existing UI, sketched ===== */
+.ctx{display:grid;gap:12px}
+.spanel{border:1px solid var(--line);background:var(--panel);font:11px/1.4 var(--mono)}
+.spanel .dtab{justify-content:space-between}
+.sec{color:var(--faint);font-size:10px;letter-spacing:.08em;padding:3px 8px;border-bottom:1px solid var(--line)}
+.strip{display:grid;grid-template-columns:96px repeat(4,auto) 1fr;gap:2px 10px;align-items:baseline;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--strip);border-left:3px solid var(--line)}
+.strip.sel{border-left-color:#8ec7ff}
+.strip.dimmed{opacity:.45}
+.strip .cs2{color:#fff}
+.strip .f{color:var(--text)}
+.strip .f.wait{color:var(--attn-t)}
+.strip .f small{color:var(--faint);font-size:9.5px;margin-right:3px}
+.strip .req{justify-self:end;background:var(--blue);color:#fff;border:0;font:inherit;padding:1px 8px;border-radius:2px;cursor:pointer}
+.cline{display:flex;gap:6px;padding:5px 8px;align-items:center}
+.cline input{flex:1;font:inherit;color:var(--text);background:var(--well);border:1px solid var(--line2);padding:2px 5px}
+.said{padding:0 8px 6px;color:var(--muted);min-height:1.4em}
+.said.attn{color:var(--attn-t)}
+.kbd{color:var(--faint);font-size:10px}
+.setp{border:1px solid var(--line);background:var(--panel);font:11px/1.4 var(--mono)}
+.sbody{display:flex;flex-wrap:wrap;gap:6px 16px;padding:7px 9px;color:var(--muted)}
+.sbody label{display:flex;gap:5px;align-items:center}
+.sbody input[type=number]{width:52px;font:inherit;color:var(--text);background:var(--well);border:1px solid var(--line2);padding:0 3px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="note">
+  <h1>PAR panel, state model</h1>
+  <p>Mockup v1 for v2.6.0 (plan <code>V26-PLAN-PAR.md</code>). The middle box is the panel; the right column sketches the
+  existing STRIPS panel for context. Everything else is notes. Numbers are examples.</p>
+  <div class="ctl">
+    <fieldset><legend>Situation</legend>
+      <button data-s="fly">▶ fly the approach</button>
+      <button data-s="ongp" aria-pressed="true">on glidepath, 4.6 NM</button>
+      <button data-s="slight">slightly above, left</button>
+      <button data-s="low07">0.7° low (past the lower safe limit)</button>
+      <button data-s="right">right, outside tolerance</button>
+      <button data-s="belowda">below DA, off centre</button>
+      <button data-s="noplot">no plot for 4 s</button>
+      <button data-s="empty">empty final</button>
+    </fieldset>
+    <fieldset><legend>Also</legend>
+      <label><input type="checkbox" id="two"> a second flight on the final</label>
+      <label><input type="checkbox" id="other" checked> traffic ahead on the final (not ours)</label>
+      <label><input type="checkbox" id="nowind"> no field wind (before the weather merge)</label>
+      <label><input type="checkbox" id="notdze"> no TDZE (no terrain cache, file null)</label>
+      <label><input type="checkbox" id="ro"> as LC (may not set the values)</label>
+    </fieldset>
+    <fieldset><legend>The walk (strips)</legend>
+      <button id="walk">next step ▸</button>
+      <div id="walkat" class="kbd" style="margin-top:4px"></div>
+    </fieldset>
+  </div>
+  <p><b>Sent to crc-sync</b> (what the click or the line would send):</p>
+  <div class="sent" id="sent"></div>
+</div>
+
+<div>
+  <section class="dock" aria-label="PAR panel">
+    <div class="dtab"><span>STRIPS</span><span class="on">PAR</span><span>AIRSPACE</span></div>
+    <div class="row" id="apprRow"></div>
+    <div class="row" id="flightRow"></div>
+    <div class="row vals" id="valRow"></div>
+    <div class="row" id="idRow"></div>
+    <div class="dev" id="devRow"></div>
+    <div class="scopes">
+      <div class="scope" id="elScope"><span class="cap">ELEVATION</span><span class="win" id="elWin"></span><svg id="elSvg" viewBox="0 0 620 190"></svg><div class="why" id="elWhy"></div></div>
+      <div class="scope" id="azScope"><span class="cap">AZIMUTH</span><span class="win" id="azWin"></span><svg id="azSvg" viewBox="0 0 620 158"></svg><div class="why" id="azWhy"></div></div>
+    </div>
+  </section>
+  <div class="note" style="margin-top:10px">
+    <p><b>Header:</b> the approach chips (every PAR end of the fields your PAR hat works; <code>●</code> = in use, once the
+    weather branch is merged), the flight chips when more than one flight is yours, then the values. Click a value to set
+    it (Enter sends, empty resets to the default, Esc cancels). A set value is dotted with its default in the tooltip.</p>
+    <p><b>Scopes:</b> wheel zooms the range, Shift+wheel the height or the angle, double-click resets. Magenta: the flight
+    you watch, with its trail. Grey diamond: your other flight. Grey square: a return that is not yours.</p>
+    <p><b>Calls</b> (<code>BD</code>, <code>LD 05</code>, <code>MA …</code>, <code>GC</code>) are typed on the strip line;
+    the panel has no call buttons. A click on the callsign selects the strip.</p>
+  </div>
+</div>
+
+<div class="ctx">
+  <section class="spanel" aria-label="PAR strips (context)">
+    <div class="dtab"><span class="on">STRIPS · PAR</span><span class="dim">context, existing UI</span></div>
+    <div class="sec">INBOUND</div>
+    <div id="parStrips"></div>
+    <div class="cline"><span class="kbd">▸</span><input id="parLine" placeholder="" autocomplete="off" spellcheck="false"></div>
+    <div class="said" id="parSaid"></div>
+  </section>
+  <section class="spanel" aria-label="LC strips (context)">
+    <div class="dtab"><span class="on">STRIPS · LC</span><span class="dim">the tower, another controller</span></div>
+    <div class="sec">INBOUND</div>
+    <div id="lcStrips"></div>
+  </section>
+  <section class="setp" aria-label="Settings PAR tab">
+    <div class="dtab"><span>General</span><span>Radar</span><span class="on">PAR</span><span>SRS</span></div>
+    <div class="sbody">
+      <label><input type="checkbox" id="autoscale" checked> Autoscale</label>
+      <label>Elevation tolerance above <input type="number" id="tolHi" value="1.0" step="0.1" min="0.1" max="3"> °</label>
+      <label>Elevation tolerance below <input type="number" id="tolLo" value="0.5" step="0.1" min="0.1" max="3"> °</label>
+      <label>Azimuth tolerance ± <input type="number" id="tolAz" value="1.0" step="0.1" min="0.1" max="5"> °</label>
+    </div>
+  </section>
+  <div class="note">
+    <p><b>The walk:</b> AP offers (PAR's strip has the blue accept) → accepted, the flight is on the PAR scope → check-in →
+    <code>BD</code> (ALT reads <code>GP</code>) → landline call to the tower (LOA; nothing is typed) → <code>LD 05</code>
+    records the clearance and LC has the flight on its list → touchdown, the flight leaves the scope → <code>GC</code>
+    after landing. Type in the line, or press "next step". <code>MA 040 R230 AP</code> instead sends it back to approach.</p>
+  </div>
+</div>
+</div>
+
+<script>
+'use strict';
+const FT_PER_NM = 6076.12, RAD = Math.PI / 180;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (name, attrs, text) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; return e; };
+
+// ---- the frame crc-sync would send (par-picture), as the mockup's state ----
+const LIMITS = { tdzeFt: [-1500, 15000, 0], tchFt: [0, 200, 0], dhFt: [100, 1000, 0], gpaDeg: [2.5, 3.5, 2] };
+const WORD = { tdzeFt: 'TDZE', tchFt: 'TCH', dhFt: 'DH', gpaDeg: 'GPA' };
+const UNIT = { tdzeFt: 'ft', tchFt: 'ft', dhFt: 'ft', gpaDeg: 'deg' };
+function approach(end, course) {
+  return { id: 'LTAG/' + end, end, field: 'LTAG', courseMag: course, inUse: end === '05',
+    defaults: { tdzeFt: 238, tchFt: 50, dhFt: 200, gpaDeg: 3.00 }, set: {} };
+}
+const APPROACHES = [approach('05', 49), approach('23', 229)];
+let shownAppr = 0;
+const valueOf = (a, k) => (k in a.set ? a.set[k] : a.defaults[k]);
+
+const S = { situation: 'ongp', t: 0, flying: false, noplotSince: null, trail: [], editing: null, refusal: null,
+  view: { rMax: 10, hMax: 3500, azMax: 3 }, paused: false, walk: 3 };
+const FL = { cs: 'VIPER11', type: 'F16C', code: '4521', gs: 152, vs: -780 };
+
+// ---- one plot from (range, height above glidepath in deg, az deg) ----
+function plotFor(rangeNm, elDevDeg, azDeg) {
+  const a = APPROACHES[shownAppr];
+  const gpa = valueOf(a, 'gpaDeg'), tch = valueOf(a, 'tchFt');
+  const h = tch + rangeNm * FT_PER_NM * Math.tan((gpa + elDevDeg) * RAD);
+  return { rangeNm, heightFt: Math.round(h), elDevDeg, elDevFt: Math.round(h - (tch + rangeNm * FT_PER_NM * Math.tan(gpa * RAD))), azDeg };
+}
+const SITUATIONS = {
+  ongp: () => plotFor(4.6, 0.02, 0.05),
+  slight: () => plotFor(3.9, 0.35, -0.55),
+  low07: () => plotFor(3.2, -0.7, 0.1),
+  right: () => plotFor(5.4, 0.1, 1.4),
+  belowda: () => plotFor(0.4, -0.9, 1.6),
+  noplot: () => plotFor(4.1, 0.1, 0.2),
+  empty: () => null,
+};
+function trailFor(p) {
+  if (!p) return [];
+  const out = [];
+  for (let i = 12; i >= 1; i--) { const r = p.rangeNm + i * 0.04; out.push(plotFor(r, p.elDevDeg * (1 - i / 20) + Math.sin(i) * 0.04, p.azDeg * (1 - i / 16))); }
+  return out;
+}
+function currentPlot() {
+  if (S.walk < 2 || S.walk >= 7) return null; // not yet accepted, or landed
+  if (S.flying) {
+    const r = Math.max(0.05, 9.5 - S.t * 0.12);
+    return plotFor(r, 0.25 * Math.sin(S.t / 6) - (r < 2 ? 0.15 : 0), 0.6 * Math.sin(S.t / 9 + 1));
+  }
+  return SITUATIONS[S.situation]();
+}
+
+// ---- display models (par-model.js, restored) ----
+const tol = () => ({ hi: +$('tolHi').value, lo: +$('tolLo').value, az: +$('tolAz').value });
+function rangeAtDaNm(a) { const dh = valueOf(a, 'dhFt'), tch = valueOf(a, 'tchFt'), gpa = valueOf(a, 'gpaDeg'); return Math.max(0, (dh - tch) / (FT_PER_NM * Math.tan(gpa * RAD))); }
+function severity(p, a) {
+  if (!p || p.rangeNm <= rangeAtDaNm(a)) return { el: '', az: '' };
+  const t = tol();
+  return { el: (p.elDevDeg > t.hi || p.elDevDeg < -t.lo) ? 'red' : '', az: Math.abs(p.azDeg) > t.az ? 'red' : '' };
+}
+function autoscale(p) {
+  if (!$('autoscale').checked || S.paused || !p) return;
+  const r = Math.max(10, Math.min(40, p.rangeNm / 0.618));
+  S.view.rMax = r <= 10 ? 10 : Math.ceil(r);
+  const a = APPROACHES[shownAppr];
+  S.view.hMax = Math.max(800, Math.ceil((valueOf(a, 'tchFt') + S.view.rMax * FT_PER_NM * Math.tan((valueOf(a, 'gpaDeg') + 1.2) * RAD)) / 100) * 100);
+}
+
+// ---- header ----
+function renderAppr() {
+  const row = $('apprRow'); row.replaceChildren();
+  APPROACHES.forEach((a, i) => {
+    const c = el('span', 'chip' + (i === shownAppr ? ' on' : ''), `${a.end} ${a.field}`);
+    if (a.inUse) c.append(el('span', 'use', '●'));
+    c.title = a.inUse ? 'in use' : '';
+    c.onclick = () => { shownAppr = i; S.editing = null; S.refusal = null; render(); };
+    row.append(c);
+  });
+}
+function renderFlights(p) {
+  const row = $('flightRow'); row.replaceChildren();
+  const two = $('two').checked && shownAppr === 0 && !!p;
+  row.style.display = two ? '' : 'none';
+  if (!two) return;
+  for (const [cs, on] of [[FL.cs, true], ['COLT21', false]]) row.append(el('span', 'chip' + (on ? ' on' : ''), cs));
+}
+function fmt(k, v) { return k === 'gpaDeg' ? v.toFixed(2) : String(v); }
+function renderValues() {
+  const row = $('valRow');
+  if (S.editing && row.querySelector('input')) return; // typing in progress: the redraw leaves the field alone
+  row.replaceChildren();
+  const a = APPROACHES[shownAppr];
+  const writable = !$('ro').checked;
+  for (const k of ['tdzeFt', 'tchFt', 'dhFt', 'gpaDeg']) {
+    const isSet = k in a.set;
+    const cell = el('span', 'val' + (writable ? ' w' : '') + (isSet ? ' set' : ''));
+    cell.append(el('span', 'k', WORD[k]));
+    if (S.editing === k) {
+      const inp = el('input'); inp.value = fmt(k, valueOf(a, k));
+      inp.onkeydown = (e) => {
+        if (e.key === 'Escape') { S.editing = null; S.refusal = null; $('valRow').replaceChildren(); render(); }
+        if (e.key === 'Enter') commitValue(a, k, inp.value.trim());
+        e.stopPropagation();
+      };
+      cell.append(inp); inp.focus(); inp.select();
+    } else {
+      const n = el('span', 'n', k === 'tdzeFt' && $('notdze').checked && !isSet ? '—' : fmt(k, valueOf(a, k)));
+      cell.append(n);
+      cell.title = writable ? (isSet ? `default ${fmt(k, a.defaults[k])}` : '') : 'PAR sets it';
+      if (writable) cell.onclick = () => { S.editing = k; S.refusal = null; $('valRow').replaceChildren(); render(); };
+    }
+    row.append(cell);
+  }
+  const tdzeKnown = !($('notdze').checked && !('tdzeFt' in a.set));
+  const da = tdzeKnown ? valueOf(a, 'tdzeFt') + valueOf(a, 'dhFt') : null;
+  const d = el('span', 'val'); d.append(el('span', 'k', 'DA'), el('span', 'n', da === null ? '—' : String(da))); row.append(d);
+  const c = el('span', 'val'); c.append(el('span', 'k', 'CRS'), el('span', 'n', String(a.courseMag).padStart(3, '0'))); row.append(c);
+  if (S.refusal) row.append(el('span', 'refuse', S.refusal));
+}
+function commitValue(a, k, text) {
+  const word = WORD[k];
+  if (text === '') { send(`flight-entry { hat: 'PAR', subjectId: '${a.id}', text: 'X ${word}' }`); delete a.set[k]; S.editing = null; S.refusal = null; render(); return; }
+  send(`flight-entry { hat: 'PAR', subjectId: '${a.id}', text: '${word} ${text}' }`);
+  const v = Number(text);
+  const [lo, hi] = LIMITS[k];
+  if (!Number.isFinite(v) || v < lo || v > hi) { S.refusal = `${word} ${lo} to ${hi} ${UNIT[k]}`; $('valRow').replaceChildren(); render(); return; }
+  a.set[k] = k === 'gpaDeg' ? Math.round(v * 100) / 100 : Math.round(v);
+  if (a.set[k] === a.defaults[k]) delete a.set[k];
+  S.editing = null; S.refusal = null; render();
+}
+
+// ---- readout ----
+function renderReadout(p, noPlot) {
+  const id = $('idRow'), dev = $('devRow'); id.replaceChildren(); dev.replaceChildren();
+  const a = APPROACHES[shownAppr];
+  if (!p || shownAppr !== 0) { id.style.display = 'none'; dev.style.display = 'none'; return; }
+  id.style.display = ''; dev.style.display = '';
+  const cs = el('span', 'cs', FL.cs); cs.title = 'select the strip'; cs.onclick = () => { selectStrip(); };
+  id.append(cs, el('span', 'dim', `${FL.type}  ${FL.code}`), el('span', 'dim', `GS ${FL.gs}  VS ${FL.vs}`));
+  if (noPlot) id.append(el('span', 'flag attn', `NO PLOT ${noPlot}s`));
+  const r = el('span', 'range', p.rangeNm.toFixed(1)); r.append(el('small', '', 'NM')); id.append(r);
+  const sev = severity(p, a);
+  const elTxt = $('notdze').checked && !('tdzeFt' in a.set) ? '—'
+    : (Math.abs(p.elDevDeg) < 0.05 ? 'ON GP' : `${Math.abs(p.elDevDeg).toFixed(1)}° ${p.elDevDeg > 0 ? '↑' : '↓'} ${Math.abs(p.elDevFt)} ft`);
+  const azTxt = Math.abs(p.azDeg) < 0.05 ? '0.0°' : `${Math.abs(p.azDeg).toFixed(1)}° ${p.azDeg < 0 ? 'L' : 'R'}`;
+  const elS = el('span', sev.el); elS.append('EL ', el('b', '', elTxt));
+  const azS = el('span', sev.az); azS.append('AZ ', el('b', '', azTxt));
+  const wind = !$('nowind').checked;
+  const hdg = el('span'); hdg.append('FIN HDG ', el('b', '', wind ? '051' : '—'), '  HDG ', el('b', '', p.azDeg > 0.5 ? '044' : '053'));
+  dev.append(elS, azS, hdg);
+}
+
+// ---- scopes ----
+const PAD = { L: 38, R: 8, T: 14, B: 18 };
+function frame(svg, W, H, top = PAD.T) { svg.replaceChildren(); return { W, H, L: PAD.L, R: W - PAD.R, T: top, B: H - PAD.B }; }
+function rangeGrid(svg, f) {
+  const step = S.view.rMax > 20 ? 5 : (S.view.rMax > 10 ? 2 : 1);
+  for (let r = 0; r <= S.view.rMax + 1e-9; r += step) {
+    const x = f.L + (r / S.view.rMax) * (f.R - f.L);
+    svg.append(sv('line', { x1: x, x2: x, y1: f.T, y2: f.B, stroke: 'var(--grid)' }));
+    svg.append(sv('text', { x, y: f.H - 5, fill: 'var(--faint)', 'font-size': 10, 'text-anchor': 'middle' }, r === 0 ? 'TD' : String(r)));
+  }
+}
+const xr = (f, r) => f.L + (Math.min(r, S.view.rMax) / S.view.rMax) * (f.R - f.L);
+function drawElevation(p, others, a) {
+  const svg = $('elSvg'), f = frame(svg, 620, 190);
+  const inop = $('notdze').checked && !('tdzeFt' in a.set);
+  $('elScope').classList.toggle('inop', inop); $('elWhy').textContent = inop ? 'NO ELEVATION DATA · NO TDZE' : '';
+  $('elWin').textContent = `${S.view.rMax} NM · ${S.view.hMax} ft`;
+  rangeGrid(svg, f);
+  if (inop) return;
+  const yh = (h) => f.B - (Math.max(0, Math.min(h, S.view.hMax)) / S.view.hMax) * (f.B - f.T);
+  for (let h = 0; h <= S.view.hMax; h += S.view.hMax > 2000 ? 1000 : 500) {
+    svg.append(sv('line', { x1: f.L, x2: f.R, y1: yh(h), y2: yh(h), stroke: 'var(--grid)' }));
+    svg.append(sv('text', { x: f.L - 4, y: yh(h) + 3, fill: 'var(--faint)', 'font-size': 10, 'text-anchor': 'end' }, String(h)));
+  }
+  const gpa = valueOf(a, 'gpaDeg'), tch = valueOf(a, 'tchFt'), rDa = rangeAtDaNm(a), t = tol();
+  const line = (off, r0) => `M${xr(f, r0)},${yh(tch + r0 * FT_PER_NM * Math.tan((gpa + off) * RAD))} L${xr(f, S.view.rMax)},${yh(tch + S.view.rMax * FT_PER_NM * Math.tan((gpa + off) * RAD))}`;
+  svg.append(sv('path', { d: line(0, 0), stroke: 'var(--muted)', 'stroke-width': 1.2, fill: 'none' }));
+  svg.append(sv('path', { d: line(t.hi, rDa), stroke: 'var(--line2)', 'stroke-dasharray': '4 4', fill: 'none' }));
+  svg.append(sv('path', { d: line(-t.lo, rDa), stroke: 'var(--line2)', 'stroke-dasharray': '4 4', fill: 'none' }));
+  const xDa = xr(f, rDa);
+  svg.append(sv('line', { x1: xDa, x2: xDa, y1: yh(valueOf(a, 'dhFt')) - 6, y2: yh(valueOf(a, 'dhFt')) + 6, stroke: 'var(--muted)' }));
+  svg.append(sv('text', { x: xDa + 3, y: yh(valueOf(a, 'dhFt')) + 14, fill: 'var(--faint)', 'font-size': 9 }, 'DA'));
+  for (const o of others) svg.append(sv('rect', { x: xr(f, o.rangeNm) - 3, y: yh(o.heightFt) - 3, width: 6, height: 6, fill: 'none', stroke: 'var(--muted)' }));
+  if (!p) return;
+  const sev = severity(p, a);
+  S.trail.forEach((q, i) => svg.append(sv('circle', { cx: xr(f, q.rangeNm), cy: yh(q.heightFt), r: 1.6, fill: 'var(--track)', opacity: 0.15 + 0.6 * i / S.trail.length })));
+  diamond(svg, xr(f, p.rangeNm), yh(p.heightFt), sev.el ? 'var(--danger)' : 'var(--track)', 5);
+  if ($('two').checked && shownAppr === 0) { const q = plotFor(p.rangeNm + 3.1, 0.1, 0.3); diamond(svg, xr(f, q.rangeNm), yh(q.heightFt), 'var(--muted)', 3.5); svg.append(sv('text', { x: xr(f, q.rangeNm) + 6, y: yh(q.heightFt) - 5, fill: 'var(--muted)', 'font-size': 9.5 }, 'COLT21')); }
+}
+function drawAzimuth(p, others, a) {
+  const svg = $('azSvg'), f = frame(svg, 620, 158, 26);
+  $('azScope').classList.remove('inop'); $('azWhy').textContent = '';
+  $('azWin').textContent = `±${S.view.azMax}°`;
+  rangeGrid(svg, f);
+  const mid = (f.T + f.B) / 2, half = (f.B - f.T) / 2;
+  const ya = (d) => mid - (Math.max(-S.view.azMax, Math.min(S.view.azMax, d)) / S.view.azMax) * half;
+  for (const d of [-S.view.azMax, -S.view.azMax / 2, 0, S.view.azMax / 2, S.view.azMax]) {
+    svg.append(sv('line', { x1: f.L, x2: f.R, y1: ya(d), y2: ya(d), stroke: d === 0 ? 'var(--muted)' : 'var(--grid)', 'stroke-width': d === 0 ? 1.2 : 1 }));
+    svg.append(sv('text', { x: f.L - 4, y: ya(d) + 3, fill: 'var(--faint)', 'font-size': 10, 'text-anchor': 'end' }, d === 0 ? '0°' : `${Math.abs(d)}°${d < 0 ? 'L' : 'R'}`));
+  }
+  const t = tol(), rDa = rangeAtDaNm(a);
+  for (const s of [1, -1]) svg.append(sv('line', { x1: xr(f, rDa), x2: f.R, y1: ya(s * t.az), y2: ya(s * t.az), stroke: 'var(--line2)', 'stroke-dasharray': '4 4' }));
+  // the heading tick: a ±10° scale at the top middle
+  const cx = (f.L + f.R) / 2, tw = 120;
+  if (p) {
+    svg.append(sv('line', { x1: cx - tw / 2, x2: cx + tw / 2, y1: f.T - 6, y2: f.T - 6, stroke: 'var(--line2)' }));
+    if (!$('nowind').checked) { svg.append(sv('line', { x1: cx + (2 / 10) * tw / 2, x2: cx + (2 / 10) * tw / 2, y1: f.T - 11, y2: f.T - 1, stroke: 'var(--muted)', 'stroke-width': 2 })); }
+    const off = p.azDeg > 0.5 ? -7 : 2;
+    svg.append(sv('line', { x1: cx + (off / 10) * tw / 2, x2: cx + (off / 10) * tw / 2, y1: f.T - 11, y2: f.T - 1, stroke: 'var(--track)', 'stroke-width': 2 }));
+  }
+  for (const o of others) svg.append(sv('rect', { x: xr(f, o.rangeNm) - 3, y: ya(o.azDeg) - 3, width: 6, height: 6, fill: 'none', stroke: 'var(--muted)' }));
+  if (!p) return;
+  const sev = severity(p, a);
+  S.trail.forEach((q, i) => svg.append(sv('circle', { cx: xr(f, q.rangeNm), cy: ya(q.azDeg), r: 1.6, fill: 'var(--track)', opacity: 0.15 + 0.6 * i / S.trail.length })));
+  const edge = Math.abs(p.azDeg) > S.view.azMax;
+  diamond(svg, xr(f, p.rangeNm), ya(p.azDeg), sev.az ? 'var(--danger)' : 'var(--track)', 5, edge);
+  if ($('two').checked && shownAppr === 0) { const q = plotFor(p.rangeNm + 3.1, 0.1, 0.3); diamond(svg, xr(f, q.rangeNm), ya(q.azDeg), 'var(--muted)', 3.5); }
+}
+function diamond(svg, x, y, col, r, hollow = false) {
+  svg.append(sv('path', { d: `M${x},${y - r} L${x + r},${y} L${x},${y + r} L${x - r},${y} Z`, fill: hollow ? 'none' : col, stroke: col }));
+}
+
+// ---- the strips (context) ----
+const W = ['offered by AP', 'accepted, frequency sent', 'checked in', 'BD', 'landline to LC (nothing typed)', 'LD 05 recorded by PAR', 'landed', 'GC offered'];
+function stripFields() {
+  const alt = S.walk >= 4 ? 'GP' : '030';
+  let ld = '', wait = false;
+  if (S.walk === 6) ld = 'LD 05'; else if (S.walk >= 7) ld = 'LANDED 05';
+  return { alt, appr: S.missed ? 'MA' : 'PA 05', ld, wait };
+}
+function renderStrips() {
+  const box = $('parStrips'); box.replaceChildren();
+  const f = stripFields();
+  const s = el('div', 'strip sel' + (S.walk >= 8 || S.missed ? ' dimmed' : ''));
+  s.append(el('span', 'cs2', FL.cs));
+  const fa = el('span', 'f'); fa.append(el('small', '', 'ALT'), S.missed ? '040' : f.alt);
+  const fl = el('span', 'f'); fl.append(el('small', '', 'LAT'), S.missed ? 'R230' : f.appr);
+  const fs = el('span', 'f' + (f.wait ? ' wait' : '')); fs.append(el('small', '', 'RWY'), f.ld || '—');
+  const fq = el('span', 'f'); fq.append(el('small', '', 'FREQ'), S.walk === 1 ? 'PAR?' : (S.walk >= 2 ? 'PAR' : 'AP'));
+  s.append(fa, fl, fs, fq);
+  if (S.walk === 1) { const b = el('button', 'req', 'AC'); b.title = 'accept the handoff from AP (Space)'; b.onclick = () => step(2); s.append(b); }
+  else if (S.walk === 2) { const b = el('button', 'req', 'CI'); b.title = 'the pilot called (Space)'; b.onclick = () => step(3); s.append(b); }
+  else s.append(el('span'));
+  box.append(s);
+  const lc = $('lcStrips'); lc.replaceChildren();
+  if (S.walk === 6 || S.walk === 7) {
+    const r = el('div', 'strip');
+    r.append(el('span', 'cs2', FL.cs), el('span', 'f', 'F16C'), el('span', 'f', S.walk === 6 ? 'LD 05' : 'LANDED 05'), el('span', 'f', ''), el('span', 'f', ''));
+    r.append(el('span'));
+    lc.append(r);
+  } else lc.append(el('div', 'said', ''));
+  $('walkat').textContent = S.missed ? 'missed approach, offered to AP' : `${S.walk}. ${W[S.walk - 1] || ''}`;
+}
+function step(n) {
+  S.walk = n;
+  const lines = { 2: "flight-answer { hat: 'PAR', requestId: 'r12', answer: 'grant' }", 3: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'CI' }",
+    4: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'BD' }", 5: '(landline: PAR asks the tower, the tower clears; nothing is sent)',
+    6: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'LD 05' }", 7: '(the world: landed on 05)', 8: "flight-entry { hat: 'PAR', subjectId: 'f7', text: 'GC' }" };
+  if (lines[n]) send(lines[n]);
+  $('parSaid').className = 'said';
+  $('parSaid').textContent = '';
+  render();
+}
+function selectStrip() { $('parLine').focus(); }
+$('parLine').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const t = e.target.value.trim().toUpperCase(); e.target.value = '';
+  if (t === '' ) { if (S.walk < 3) step(S.walk + 1); return; }
+  if (t === 'BD' && S.walk === 3) return step(4);
+  if (/^LD( 05)?$/.test(t) && (S.walk === 4 || S.walk === 5)) return step(6);
+  if (/^MA\b/.test(t) && S.walk >= 3 && S.walk < 7) { S.missed = true; send(`flight-entry { hat: 'PAR', subjectId: 'f7', text: '${t}' }`); $('parSaid').textContent = ''; return render(); }
+  if (/^(GC|LC)$/.test(t) && S.walk === 7) return step(8);
+  send(`flight-entry { hat: 'PAR', subjectId: 'f7', text: '${t}' }`);
+  $('parSaid').className = 'said'; $('parSaid').textContent = `${t}: not in this walk`;
+});
+$('walk').onclick = () => { if (S.missed) { S.missed = false; S.walk = 1; } else S.walk = S.walk >= 8 ? 1 : S.walk + 1; step(S.walk); };
+
+// ---- sent log ----
+function send(line) { const box = $('sent'); box.textContent = (line + '\n' + box.textContent).split('\n').slice(0, 6).join('\n'); }
+
+// ---- render ----
+function render() {
+  const a = APPROACHES[shownAppr];
+  let p = shownAppr === 0 ? currentPlot() : null;
+  if (S.missed) p = null;
+  renderAppr(); renderFlights(p); renderValues();
+  if (p && S.situation !== 'noplot') S.trail = trailFor(p);
+  if (!p) S.trail = [];
+  const noPlot = p && S.situation === 'noplot' && !S.flying ? 4 : null;
+  autoscale(p);
+  const others = $('other').checked && shownAppr === 0 ? [plotFor(1.7, 0.05, -0.2)].map(o => ({ ...o })) : [];
+  renderReadout(p, noPlot);
+  drawElevation(p, others, a);
+  drawAzimuth(p, others, a);
+  renderStrips();
+}
+
+// ---- controls ----
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  b.setAttribute('aria-pressed', 'true');
+  S.flying = b.dataset.s === 'fly'; S.t = 0;
+  if (!S.flying) S.situation = b.dataset.s;
+  if (S.walk < 3 || S.walk >= 7) { S.walk = 3; S.missed = false; }
+  if (S.flying) S.situation = 'ongp';
+  if (b.dataset.s === 'belowda') S.view.rMax = 2; else if (S.paused === false) S.view.rMax = 10;
+  render();
+});
+['two', 'other', 'nowind', 'notdze', 'ro', 'autoscale', 'tolHi', 'tolLo', 'tolAz'].forEach(id => $(id).addEventListener('input', render));
+for (const [id, kind] of [['elScope', 'el'], ['azScope', 'az']]) {
+  $(id).addEventListener('wheel', (e) => {
+    e.preventDefault(); const k = e.deltaY > 0 ? 1.15 : 1 / 1.15;
+    if (e.shiftKey) { if (kind === 'el') S.view.hMax = Math.max(150, Math.round(S.view.hMax * k / 50) * 50); else S.view.azMax = Math.max(0.25, Math.min(15, Math.round(S.view.azMax * k * 4) / 4)); if (kind === 'el') S.paused = true; }
+    else { S.view.rMax = Math.max(0.5, Math.min(40, Math.round(S.view.rMax * k * 2) / 2)); S.paused = true; }
+    render();
+  }, { passive: false });
+  $(id).addEventListener('dblclick', () => { S.paused = false; S.view.azMax = 3; S.view.rMax = 10; render(); });
+}
+setInterval(() => { if (S.flying) { S.t += 1; if (9.5 - S.t * 0.12 <= 0.05) { S.flying = false; S.situation = 'belowda'; } render(); } }, 500);
+render();
+</script>
+</body>
+</html>

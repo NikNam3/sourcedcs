@@ -1,6 +1,5 @@
 'use strict';
 import { registerAirspaceLayers } from './airspace-layer.js';
-import { registerDrawingHighlightLayer } from './drawing-highlight.js';
 import { TEXT_SIZE_PX } from './scope-constants.js';
 import { map } from './map-handle.js';
 
@@ -111,12 +110,10 @@ export function addOverlayLayers() {
     },
   });
 
-  // ── Airspace outlines (AIRSP-2P-B): below the tracks, above the drawings ──
+  // ── Airspace outlines: below the tracks, above the drawings ──
   registerAirspaceLayers();
-  // The airspace editor's picker highlight (drawing-highlight.js): above the drawings and the outlines, below the tracks.
-  registerDrawingHighlightLayer();
 
-  // ── Filed route overlay (from the track panel's FPL section) ───────────
+  // ── The selected strip's route (route-line.js) ───────────────────
   map.addSource('filed-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'filed-route-line', type: 'line', source: 'filed-route',
@@ -163,24 +160,6 @@ export function addOverlayLayers() {
       'circle-radius': 10, 'circle-color': 'transparent',
       'circle-stroke-color': '#8aaa6a', 'circle-stroke-width': 1.5,
       'circle-opacity': 0, 'circle-stroke-opacity': 0.85,
-    },
-  });
-
-  // ── Ring around a Strip's contact, from "Show on map" (H129) ─────────
-  // A SECOND source, deliberately not `ref-dot`. That one is the BRA
-  // reference track — a different, simultaneously-meaningful selection that
-  // buildRangeRing also reads — so overloading it would make "Show on map"
-  // silently move the controller's bullseye reference. Wider radius
-  // and a distinct stroke so both rings can sit on one contact and still
-  // read as two different things; not the attention red, which guide §7.7
-  // rule 4 reserves.
-  map.addSource('efsp-correlation', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: 'efsp-correlation-ring', type: 'circle', source: 'efsp-correlation',
-    paint: {
-      'circle-radius': 15, 'circle-color': 'transparent',
-      'circle-stroke-color': '#c8b46a', 'circle-stroke-width': 2,
-      'circle-opacity': 0, 'circle-stroke-opacity': 0.9,
     },
   });
 
@@ -288,19 +267,6 @@ export function addOverlayLayers() {
   map.addLayer({
     id: 'ext-centerline-ticks', type: 'line', source: 'ext-centerline',
     filter: ['==', ['get', 'kind'], 'tick'],
-    paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.8, 'line-width': 1.5 },
-  });
-
-  // ── The carrier's final-bearing line (crc-sync docs/adr/0074; carrier-panel.js) ──
-  map.addSource('carrier-final', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: 'carrier-final-line', type: 'line', source: 'carrier-final',
-    filter: ['==', ['get', 'kind'], 'carrier-final'],
-    paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.8, 'line-width': 1.5, 'line-dasharray': [8, 4] },
-  });
-  map.addLayer({
-    id: 'carrier-final-ticks', type: 'line', source: 'carrier-final',
-    filter: ['==', ['get', 'kind'], 'carrier-final-tick'],
     paint: { 'line-color': ['get', 'color'], 'line-opacity': 0.8, 'line-width': 1.5 },
   });
 

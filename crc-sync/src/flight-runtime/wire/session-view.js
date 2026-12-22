@@ -1,0 +1,145 @@
+'use strict';
+
+// What one session is sent (STATE-MODEL-PLAN-S2 Task 12; docs/wip/DES-STATE-MODEL.md §5.1, §5.7, §6.1; questions.md
+// Q9, Q27). A session holds hats (staffing.hatsOf); its view is computed from the store's world, never stored apart:
+//   flights   a flight is shown when one of the hats is a party of it (visibility.js partiesOf, "party by the facts")
+//             and that hat's Facility has not dismissed it (Q27: the dismissal is applied here, above partiesOf). Each
+//             record carries the plan link's `filed` block and `planNote` (Task 11; ADR 0175 §4), and `altMark`, ERAM's
+//             field B character between the assigned altitude and the bound track's Mode C (altitude-mark.js; S4 Task 8),
+//             and, to a session one of whose hats holds its control, `probe` (the airspace probe's `{ airspace, minutes }`,
+//             probe-view.js; S4 Task 17) or null
+//   places    every place of the fields of the hats' Facilities (Q9; directory fieldsOfFacility): the field, its
+//             runways and their ends
+//   relations every relation in force (its module still has an end step for it, as end.js and visibility.js read it)
+//             with a shown flight, a shown place or one of the hats as a party (DES §5.5)
+//   requests  every open request on a shown subject (DES §5.4)
+//   views     the marks of the hats' Facilities on the shown flights (DES §5.1 View; store.views)
+//   sections  per shown flight, per hat that sees it: sectionOf (Task 5) over the hat's file list; a flight a hat's
+//             list does not place has no entry there (the record is still sent: the hat is a party)
+//   options   per shown subject, per hat: optionsFor (Task 6) with the session's real hats
+//   items     the last ITEMS_PER_SUBJECT items of each shown subject (store.items), each once, oldest first, each
+//             keeping only the changes the session is shown (item-scope.js)
+// Every list is in id order (requests.js compareIds), so two equal worlds give equal views.
+
+const { partiesOf } = require('../../flight/visibility.js');
+const { sectionOf } = require('../../flight/sections.js');
+const { optionsFor } = require('../../flight/options.js');
+const { RELATIONS } = require('../../flight/relations/index.js');
+const { isOpen, compareIds } = require('../../flight/requests.js');
+const { scopedItem } = require('./item-scope.js');
+const { altitudeMark } = require('./altitude-mark.js');
+
+const ITEMS_PER_SUBJECT = 50;
+
+const byId = (a, b) => compareIds(a.id, b.id);
+/** An entry the diff compares: the object and its JSON, made once. */
+const entryOf = (obj) => ({ obj, json: JSON.stringify(obj) });
+const tableOf = (list) => new Map([...list].sort(byId).map(o => [o.id, entryOf(o)]));
+
+/** The relation is in force: its module still has an end step for one of its flights. */
+function inForce(rel) {
+  const first = rel.parties.find(p => typeof p.flightId === 'string');
+  return Boolean(first) && RELATIONS[rel.kind].onFlightEnded(rel, first.flightId) !== null;
+}
+
+/** The places of `fieldId`: the field, its runway ends and the runways all of whose ends are its. */
+function placesOfField(world, directory, fieldId) {
+  const ends = new Set(directory.endsOfField(fieldId));
+  return Object.values(world.places).filter(p => p.id === fieldId
+    || (p.placeKind === 'runwayEnd' && ends.has(p.id))
+    || (p.placeKind === 'runway' && Array.isArray(p.values?.ends) && p.values.ends.length > 0 && p.values.ends.every(e => ends.has(e))));
+}
+
+/**
+ * The hats that see flight `id` (see the head): a party whose Facility has not dismissed it. Empty for an id that is no
+ * flight. The flight wire also asks it for one flight (a view write, a refusal's scope: end review R3b M2).
+ * @param {{ now: number, lookups }} ctx
+ */
+function hatsSeeing(world, id, hats, marks, directory, ctx) {
+  if (!Object.hasOwn(world.flights, id)) return [];
+  const parties = partiesOf(world, id, ctx);
+  return hats.filter(h => parties.includes(h) && marks[directory.facilityOf(h)]?.[id]?.dismissed !== true);
+}
+
+/** flightId -> the hats that see it. */
+function seersOf(world, hats, marks, directory, ctx) {
+  const out = new Map();
+  for (const id of Object.keys(world.flights)) {
+    const seers = hatsSeeing(world, id, hats, marks, directory, ctx);
+    if (seers.length) out.set(id, seers);
+  }
+  return out;
+}
+
+/**
+ * @param {{ world, hats: string[], marks: object, lookups, now: number, directory, planLink }} q `marks` is
+ *   store.views(); `planLink` answers filedOf(flightId) and planNoteOf(flightId); `probeOf(world, flightId)` the airspace
+ *   probe (optional: none, no probe)
+ * @returns {object} View: `{ hats, records, places, relations, requests` (each Map id -> { obj, json }) `, views, sections,
+ *   options, subjects` (the shown flight and place ids) `}`
+ */
+function sessionView(q) {
+  const { world, hats, marks, directory, planLink } = q;
+  const ctx = { now: q.now, lookups: q.lookups };
+  const seers = seersOf(world, hats, marks, directory, ctx);
+  const flights = [...seers.keys()].map(id => world.flights[id]);
+  const probeOf = (f) => (q.probeOf && hats.includes(f.facts.control?.values?.holder) ? q.probeOf(world, f.id) : null);
+  const records = tableOf(flights.map(f => ({ ...f, filed: planLink.filedOf(f.id), planNote: planLink.planNoteOf(f.id),
+    altMark: altitudeMark(f, q.lookups.track(f.id)), probe: probeOf(f) })));
+  const facilities = [...new Set(hats.map(h => directory.facilityOf(h)).filter(Boolean))];
+  const fieldIds = [...new Set(facilities.flatMap(f => directory.fieldsOfFacility(f)))];
+  const places = tableOf([...new Map(fieldIds.flatMap(f => placesOfField(world, directory, f)).map(p => [p.id, p])).values()]);
+  const subjects = new Set([...records.keys(), ...places.keys()]);
+
+  const touches = (p) => (p.flightId && subjects.has(p.flightId)) || (p.positionId && hats.includes(p.positionId));
+  const relations = tableOf(Object.values(world.relations).filter(r => inForce(r) && r.parties.some(touches)));
+  const requests = tableOf(Object.values(world.requests).filter(r => isOpen(r) && subjects.has(r.subjectId)));
+
+  const views = {};
+  for (const fac of facilities) {
+    for (const id of records.keys()) {
+      const m = marks[fac]?.[id];
+      if (m) (views[fac] ??= {})[id] = m;
+    }
+  }
+  const sections = {};
+  for (const [id, list] of seers) {
+    for (const hat of list) {
+      const s = sectionOf(world, id, hat, ctx, directory.sectionsOf(hat));
+      if (s) (sections[id] ??= {})[hat] = s;
+    }
+  }
+  const options = {};
+  for (const id of subjects) {
+    for (const hat of hats) {
+      const o = optionsFor(world, id, hat, hats, ctx);
+      if (o) (options[id] ??= {})[hat] = o;
+    }
+  }
+  return { hats: [...hats], records, places, relations, requests, views, sections, options, subjects };
+}
+
+/** The last ITEMS_PER_SUBJECT items of each subject `view` shows, each once, oldest first, scoped (item-scope.js). */
+function recentItems(view, itemsOf) {
+  const out = new Map();
+  for (const id of view.subjects) for (const it of itemsOf(id).slice(-ITEMS_PER_SUBJECT)) out.set(it.id, it);
+  return scope([...out.values()], view);
+}
+
+/**
+ * The items a delta carries, scoped to `next` (item-scope.js): the change's own items with a change the session is
+ * shown, and the recent items of every subject it is shown now and was not before.
+ */
+function deltaItems(changeItems, prev, next, itemsOf) {
+  const out = new Map(changeItems.map(it => [it.id, it]));
+  const fresh = [...next.subjects].filter(id => !prev.subjects.has(id));
+  for (const id of fresh) for (const it of itemsOf(id).slice(-ITEMS_PER_SUBJECT)) out.set(it.id, it);
+  return scope([...out.values()], next);
+}
+
+/** The items as the view's session may see them, oldest first, those with nothing left dropped. */
+function scope(items, view) {
+  return items.map(it => scopedItem(it, view)).filter(Boolean).sort(byId);
+}
+
+module.exports = { ITEMS_PER_SUBJECT, sessionView, hatsSeeing, recentItems, deltaItems };

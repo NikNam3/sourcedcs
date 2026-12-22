@@ -12,11 +12,13 @@ import type { Db } from '../src/db/db.ts';
 import { migrate } from '../src/db/migrate.ts';
 import { createPgDb } from '../src/db/pg.ts';
 import { createAirfieldsDomain } from '../src/domains/airfields/domain.ts';
+import { createAirspacesDomain } from '../src/domains/airspaces/domain.ts';
 import { createBookingsDomain } from '../src/domains/bookings/domain.ts';
 import { createFlightPlansDomain } from '../src/domains/flight-plans/domain.ts';
 import type { Domain, ItemDef } from '../src/domains/registry.ts';
 import { createTheatersDomain } from '../src/domains/theaters/domain.ts';
 import { createWeaponsDomain } from '../src/domains/weapons/domain.ts';
+import { MOAE } from './helpers/airspace-records.ts';
 import { createNotesTable } from './helpers/fake-domain.ts';
 import {
   ACTOR,
@@ -96,19 +98,58 @@ async function twoAtOnce(db: Db, domain: Domain, item: string, seed: unknown, bo
 
 test('Postgres: two book sends for one block at once give one 200 and one 409, and one row more', { skip }, () =>
   withFreshDatabase(async (db) => {
-    const booking = {
-      airspaceRef: { theater: 'Syria', airspaceId: 'R-1' },
-      altitudeFt: 20000,
-      startUtc: '2026-11-30T14:00:00.000Z',
-      endUtc: '2026-11-30T16:00:00.000Z',
-      bookedBy: BY,
-    };
     const domain = createBookingsDomain({ now: () => NOW });
-    const seed = { op: 'book', booking: { ...booking, airspaceRef: { theater: 'Syria', airspaceId: 'R-2' } } };
-    assert.deepEqual(await twoAtOnce(db, domain, 'airspace', seed, { op: 'book', booking }), [200, 409]);
+    await withMoa(db);
+    const seed = { op: 'book', booking: { ...BOOKING, startUtc: BOOKING.endUtc, endUtc: '2026-11-30T17:00:00.000Z' } };
+    assert.deepEqual(await twoAtOnce(db, domain, 'airspace', seed, { op: 'book', booking: BOOKING }), [200, 409]);
     assert.equal(await count(db, 'sot_bookings.airspace'), 2);
   }),
 );
+
+// The area-row races (DES-SSOT-P05-AIRSPACE §5.4): a booking and a change of its area at once, on two topics, so only
+// the area row's lock orders them. Whichever is first is accepted, and the other sees it.
+async function bookAndChangeAtOnce(
+  db: Db,
+  first: 'book' | 'change',
+  change: unknown,
+): Promise<{ book: number; change: number }> {
+  const airspaces = createAirspacesDomain({ now: () => NOW });
+  const bookings = createBookingsDomain({ now: () => NOW });
+  await withMoa(db);
+  const item = bookings.items['airspace'] ?? assert.fail('bookings has no item airspace');
+  const [booked, changed] = await Promise.all([
+    submitChange(db, {
+      domain: 'bookings',
+      item: 'airspace',
+      def: (first === 'book' ? holding : late)(item),
+      app: 'crc-sync',
+      actor: ACTOR,
+      body: { op: 'book', booking: BOOKING },
+      hub: QUIET_HUB,
+    }),
+    sendAll(db, airspaces, change, (first === 'change' ? holding : late)(itemAll(airspaces))),
+  ]);
+  return { book: booked.status, change: changed.status };
+}
+
+const LOWER = { op: 'put', key: 'Syria/MOAE', record: { ...MOAE, ceiling: { value: 120, unit: 'FL' } } };
+const DELETE = { op: 'delete', key: 'Syria/MOAE' };
+
+for (const [what, change, tooLate] of [
+  ['a lower ceiling', LOWER, 400],
+  ['a delete', DELETE, 404],
+] as const) {
+  test(`Postgres: a booking first, then ${what} of its area, gives 200 and 409`, { skip }, () =>
+    withFreshDatabase(async (db) => {
+      assert.deepEqual(await bookAndChangeAtOnce(db, 'book', change), { book: 200, change: 409 });
+    }),
+  );
+  test(`Postgres: ${what} of an area first, then a booking of it, gives 200 and a refusal`, { skip }, () =>
+    withFreshDatabase(async (db) => {
+      assert.deepEqual(await bookAndChangeAtOnce(db, 'change', change), { book: tooLate, change: 200 });
+    }),
+  );
+}
 
 // The theater-row races: a theater change and an airfield put for that theater at once, on two topics, so only the
 // theater row's lock orders them. The first send holds its lock until it commits (its pause comes after its apply);
@@ -160,6 +201,22 @@ async function withSyria(db: Db): Promise<void> {
   assert.equal((await sendAll(db, createTheatersDomain(), { op: 'put', key: 'Syria', record: SYRIA })).status, 200);
   await Promise.all([db.query('select pg_sleep(0.05)'), db.query('select pg_sleep(0.05)')]);
 }
+
+// Syria with MOAE, 5000 MSL to FL250.
+async function withMoa(db: Db): Promise<void> {
+  await withSyria(db);
+  const put = { op: 'put', key: 'Syria/MOAE', record: MOAE };
+  assert.equal((await sendAll(db, createAirspacesDomain({ now: () => NOW }), put)).status, 200);
+}
+
+const BOOKING = {
+  airspaceRef: { theater: 'Syria', airspaceId: 'MOAE' },
+  startUtc: '2026-11-30T14:00:00.000Z',
+  endUtc: '2026-11-30T16:00:00.000Z',
+  floor: null,
+  ceiling: { value: 150, unit: 'FL' },
+  bookedBy: BY,
+};
 
 async function orphans(db: Db): Promise<number> {
   const { rows } = await db.query<{ n: number }>(

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// docs/adr/0103: the wire protocol number cannot be forgotten. The wire surface (message types, EFSP and store op kinds, the carrier's values and keys, top-level
-// frame keys) is compared with tests/fixtures/wire-surface.json; a change without `npm run wire:record` fails here.
+// docs/adr/0103: the wire protocol number cannot be forgotten. The wire surface (message types, the kept store families' op kinds,
+// top-level frame keys, the flight wire's types and frames) is compared with tests/fixtures/wire-surface.json; a change without
+// `npm run wire:record` fails here.
 
 const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -25,38 +25,23 @@ test('the wire surface matches the recorded fixture', () => {
   }
 });
 
-// The carrier half was once missing from the scan (S-ARCH-41): a stack op kind, a stack-entry key or a carrier handoff added
-// to the server's own list must change the surface, so the comparison above fails until `npm run wire:record`. Run in a
-// child process so the patched module is the one every requirer sees, and this process's modules stay real.
-test('a carrier stack op kind, stack-entry key or handoff added on the server changes the wire surface', () => {
-  const probe = `
-    const path = require('path');
-    const efsp = path.join(${JSON.stringify(path.join(HERE, '..', 'src', 'efsp'))});
-    const patch = (rel, fn) => { const p = require.resolve(path.join(efsp, rel)); require(p); require.cache[p].exports = fn(require.cache[p].exports); };
-    patch('carrier/marshal-stack.js', (m) => ({ ...m, STACK_OP_KINDS: Object.freeze([...m.STACK_OP_KINDS, 'WireProbeOp']), ENTRY_KEYS: Object.freeze([...m.ENTRY_KEYS, 'wireProbeKey']) }));
-    patch('carrier/handoffs.js', (m) => ({ ...m, CARRIER_HANDOFFS: Object.freeze({ ...m.CARRIER_HANDOFFS, WIRE_PROBE: m.CARRIER_HANDOFFS.RETURN_TO_STACK }) }));
-    process.stdout.write(JSON.stringify(require(${JSON.stringify(path.join(HERE, '..', 'tools', 'wire-surface.js'))}).computeSurface()));`;
-  const patched = JSON.parse(execFileSync(process.execPath, ['-e', probe], { encoding: 'utf8' }));
-  assert.ok(patched.storeOpKinds['efsp-carrier-mutation'].includes('WireProbeOp'), 'a new STACK_OP_KINDS entry reaches the surface');
-  assert.ok(patched.carrier.entryKeys.includes('wireProbeKey'), 'a new ENTRY_KEYS entry reaches the surface');
-  assert.ok(patched.carrier.handoffs.includes('WIRE_PROBE'), 'a new CARRIER_HANDOFFS row reaches the surface');
-  for (const key of ['storeOpKinds', 'carrier']) assert.notDeepEqual(patched[key], fixture.surface[key], `${key} would no longer match the fixture`);
+test('the frequency change\'s op kinds are on the wire surface', () => {
+  const { MESSAGE } = require('../src/frequencies/frequency-wire.js');
+  assert.ok((fixture.surface.storeOpKinds[MESSAGE] || []).length, `${MESSAGE} has no op kinds on the surface: add its list to storeOpKinds in tools/wire-surface.js`);
 });
 
-test('every store family and every synced store is on the wire surface', () => {
-  const { FAMILIES } = require('../src/efsp/wire/families');
-  const { STORE_SYNC } = require('../src/efsp/stores.js');
+// STATE-MODEL-PLAN-S2 Task 15: the flight wire (src/flight-runtime/wire/) is the scan's, every message and frame type and
+// the keys of its frames, and the heartbeat carries the flight world's sequence.
+test('every flight message and frame type is on the wire surface, with its frame keys', () => {
+  const { MESSAGE_TYPES } = require('../src/flight-runtime/wire/messages.js');
+  const { FRAME_TYPES } = require('../src/flight-runtime/wire/frames.js');
   const surface = fixture.surface;
-  for (const f of FAMILIES.filter(f => f.type.endsWith('-mutation'))) {
-    assert.ok((surface.storeOpKinds[f.type] || []).length, `${f.type} has no op kinds on the surface: add its store's list to storeOpKinds in tools/wire-surface.js`);
+  for (const t of MESSAGE_TYPES) assert.ok(surface.clientToServer.includes(t), t);
+  for (const t of FRAME_TYPES) {
+    assert.ok(surface.serverToClient.includes(t), t);
+    assert.ok(surface.frameKeys[t], `${t} has no frame keys on the surface`);
   }
-  for (const s of STORE_SYNC) {
-    assert.ok(surface.frameKeys[s.deltaType], `${s.deltaType} has no frame keys on the surface: build it in frameKeys in tools/wire-surface.js`);
-    assert.ok(surface.storeSync.some(e => e.key === s.key), s.key);
-  }
-  assert.ok(surface.frameKeys['efsp-board-delta']);
-  const table = require('../src/efsp/board/ops').map(m => m.kind);
-  for (const kind of table) assert.ok(surface.efspOpKinds.includes(kind), `Board op ${kind} is not on the surface`);
+  for (const k of ['flightSeq', 'flightEpoch']) assert.ok(surface.frameKeys['efsp-heartbeat'].includes(k), k);
 });
 
 test('the fixture was recorded at the current WIRE_PROTOCOL', () => {
@@ -68,7 +53,7 @@ test('WIRE_PROTOCOL is a positive integer and update-required is on the wire sur
   assert.ok(fixture.surface.serverToClient.includes('update-required'));
 });
 
-test('the per-frame envelope version stays 1 (the soak matches the literal)', () => {
+test('the per-frame envelope version stays 1', () => {
   for (const [type, keys] of Object.entries(fixture.surface.frameKeys)) assert.ok(keys.includes('version'), type);
   assert.match(fs.readFileSync(path.join(HERE, '..', 'src', 'ws-hub.js'), 'utf8'), /^const VERSION  = 1;/m);
 });

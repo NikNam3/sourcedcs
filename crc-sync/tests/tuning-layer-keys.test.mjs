@@ -33,6 +33,15 @@ test('a partial layer of known keys still overrides key by key', () => {
   assert.equal(c.conflictAlert.verticalFt, JSON.parse(fs.readFileSync(path.join(CONFIG, 'alerting.json'), 'utf8')).conflictAlert.verticalFt);
 });
 
+// The sections whose readers went with the old model (conformance, airspaceEntry, tofiRegime, handoff) are gone
+// (STATE-MODEL-PLAN-S4-ALERTS Task 3): a state/alerting.json that still overrides one stops start-up, naming it.
+test('a state/alerting.json with a pre-stage-4 section stops start-up, naming the section', () => {
+  for (const old of ['conformance', 'airspaceEntry', 'tofiRegime', 'handoff']) {
+    const p = layer(`old-${old}.json`, { [old]: {} });
+    assert.throws(() => loadAlertingConfig(p), new RegExp(`unknown key "${old}"`), old);
+  }
+});
+
 test('the shipped config/alerting.json holds only keys the code knows: its sections are what loadAlertingConfig returns, and every threshold is read in src/', () => {
   const shipped = JSON.parse(fs.readFileSync(path.join(CONFIG, 'alerting.json'), 'utf8'));
   assert.deepEqual(Object.keys(shipped).filter(k => !k.startsWith('_')).sort(), Object.keys(loadAlertingConfig()).sort());

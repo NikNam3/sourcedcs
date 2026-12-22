@@ -56,7 +56,7 @@ route). "Facilities may use designators other than those listed to accommodate l
 
 | Facility | Old id | New id | Long name | Citation / note |
 |---|---|---|---|---|
-| INCIRLIK | `OPS` | `OPS` (kept) | Airfield Operations (BASOPS/AMOPS) | project/USAF name; no FAA ATC position takes flight-plan intake at a military field |
+| INCIRLIK | `OPS` | `OPS` (kept) | Airfield Operations (BASOPS/AMOPS) | project/USAF name; files flight plans and uses the areas, works no strips (H303) |
 | INCIRLIK | `CD` | `CD` | Clearance Delivery | TBL 10-1-1 #5 |
 | INCIRLIK | `GND` | **`GC`** | Ground Control | TBL 10-1-1 #12 |
 | INCIRLIK | `TWR` | **`LC`** | Local Control | TBL 10-1-1 #13 |
@@ -67,7 +67,6 @@ route). "Facilities may use designators other than those listed to accommodate l
 | CENTER | `CTR` | `CTR` (kept) | Center (R), the Radar Controller | TBL 6-1-1 names the sector's radar position `R`; kept (RP-1) |
 | TACTICAL | `TAC_C2`, `AIC`, `GCI`, `JTAC` | kept | MRU positions | JO 7610.14 para 8-1-1: an MRU is not an ATC facility |
 | CARRIER | `CV_MARSHAL`, `CV_PRIFLY`, `CV_APP1`, `CV_APP2` | kept | Marshal, PriFly, approach lanes 1 and 2 | CV NATOPS (Navy) |
-| RANGES | derived from `efsp-airspaces.json` | kept | range control | using/controlling agency, not ATC |
 
 **Consolidation after the rename:** `{ CD: 'GC', GC: 'LC', LC: 'AP', SFA: 'AP', PAR: 'AP' }`.
 
@@ -86,7 +85,7 @@ route). "Facilities may use designators other than those listed to accommodate l
 | **Bay** | a named container of Strips inside a Position's tab (for example `lc-airborne`). Kept (H98; revisit if a TFDM manual names it) |
 | **Rack** | an ordered stack of Strips inside a Bay. Kept (H98) |
 | **Position** | an operating position of a Facility that a controller signs on to |
-| **Facility** | the top-level container: `INCIRLIK`, `CENTER`, `RANGES`, `TACTICAL`, `CARRIER` |
+| **Facility** | the top-level container: `INCIRLIK`, `CENTER`, `TACTICAL`, `CARRIER` |
 | **Board** | the set of Strips, Bays and Racks of one Facility, replicated to clients |
 | **Block** | one numbered field of a Strip (Block 5 beacon code, Block 25 strip state) |
 | **Primary / Observer** | the controller "signed on and responsible" for a Position (JO 7210.3 para 2-2-3) versus one watching it. `requestPrimary`, `releasePrimaryTo` keep their names |
@@ -102,6 +101,7 @@ route). "Facilities may use designators other than those listed to accommodate l
 | **CRC, `crc-sync`, `crc-desktop`** | the project's names; the hostname `asacs.sourcedcs.page` is kept |
 | **MRU and Navy vocabulary** | `ON_STATION`, Marshal, PriFly, Case I/II/III and the rest are not ATC terms and are not renamed |
 | **hand back** | the tactical Positions' way of returning a line; kept |
+| **pickup** | a filed IFR departure from a field without the receiving Facility's tower (a satellite, an uncontrolled field), cleared by radio or telephone with its release in the clearance (ADR 0191). Not the strip command `PU`, which takes control of a flight nobody controls |
 
 ## 4. Words retired after the live test (2026-10-11, ADRs 0117-0119)
 
@@ -140,7 +140,7 @@ Older ADRs (0075, 0101, 0120, 0127) and notes use the left-hand words; the livin
 |---|---|---|---|
 | provisional correlation, `PROVISIONAL`, `TRK?`, the label `?`, callsign match (exact/fuzzy), `AMBIGUOUS_CALLSIGN`, `confidence` | gone: a flight is **correlated** by its beacon code or a controller's binding, or it is `NO TRK` | JO 7110.65BB ¶5-3-3 d, ¶5-3-4 | ADR 0142 |
 | — (new) | **synthetic code**: a Mode 3/A code from crc-sync's block (6000-6777) that an AI aircraft squawks; a controller may type one into Block 5, crc-sync never assigns one. **`CODE_REISSUED`**: that code now sits on a different AI aircraft | ours | ADR 0059, 0142 |
-| `RANGE`, `DANGER` (airspace types) | gone: the area types are **MOA**, **restricted**, **prohibited**, **warning** (FAA special use airspace); a range is a using agency (its Position stays), not an airspace type | 14 CFR 73, JO 7400.2R | ADR 0144 |
+| `RANGE`, `DANGER` (airspace types) | gone: the area types are **MOA**, **restricted**, **prohibited**, **warning** (FAA special use airspace); a range is not an airspace type (its Position went too, ADR 0183) | 14 CFR 73, JO 7400.2R | ADR 0144 |
 | — (new) | **IN FORCE**: a prohibited area's state word; always in force, no schedule, activation or release (`inForce`) | JO 7400.2R ¶22-1-4 | ADR 0144 |
 | — (new) | **Transit complete** (`EndTransit`): ends an approved transit by hand; by the Strip's holder it leaves a grey `transit complete` line for the decider to **Acknowledge** | ours | ADR 0144 |
 | the RAPCON's "Class C", a required `airspaceClass` | **unclassified** airspace (the RAPCON is the Adana **MTMA**) with a **VFR service**: *VFR separated from IFR and VFR*, *IFR separated from VFR; VFR to VFR traffic advisories*, *VFR: traffic advisories, no separation* (`vfrService` `ALL_SEPARATED`/`IFR_SEPARATED`/`ADVISORY`; a class implies one) | JO 7110.65BB ¶7-9-4, ¶7-8-2, ¶7-6-1; AIP Türkiye | ADR 0143 |
@@ -148,3 +148,14 @@ Older ADRs (0075, 0101, 0120, 0127) and notes use the left-hand words; the livin
 | "altitude checked until Begin descent" on a PAR final | **no clearance alerts once the final Position holds the flight**; the **glidepath alert** (`GLIDESLOPE`, `GP ↓/↑`) after Begin descent; **FIN HDG**, the heading that holds the final course in the wind | ¶5-12-3 | ADR 0139 |
 | the carrier's TO PATTERN, the pattern's DROP, Case I's CV_PATTERN, `alsoHandoff`, Bay `cv-prifly-pattern` | **TRAPPED** / **BOLTER** (carrier handoffs `TRAPPED`, `BOLTER`, `CASE_I_TRAPPED`, `CASE_I_BOLTER`); Case I's **SIGNAL CHARLIE** (`SIGNAL_CHARLIE`, PriFly's "cleared to land", Bay `cv-prifly-charlie`); the buttons beside the NLA, **`strip.nla.also`** | CV NATOPS (Signal Charlie) | ADR 0157. A trap makes the Strip PriFly's launch ON DECK in place; CV_PATTERN is the lanes' bolter pattern only |
 | `headingGraceSec` (30 s to turn) | the **turn time**: the turn ÷ the turn rate (3°/s, or 25° of bank at ground speed) + 15 s, with a continuity check | AIM ¶5-3-8 | U-FT-SMALL |
+
+## 7. One airspace system (ADR 0183)
+
+| Old word or name | Now | Source | Note |
+|---|---|---|---|
+| SCHEDULED, PENDING, ACTIVE, RELEASED, RETURNED, **IN FORCE**, `suaStatus` | **hot** while a booking of the area runs, in its block; else **cold**. A prohibited area is always hot | 14 CFR 73.15, JO 7400.2R | worked out, never stored |
+| a transit (Request, Approve, Acknowledge, complete), `COORD`, entry approval, `PART`, `IN`, `CLB` | **`ENT`**, the relation `airspaceEntry`: this flight may enter | JO 7110.65BB 9-3-1, 7-9-2, 9-2-6 | says nothing about being inside |
+| `CLC` (Class C service) | gone: the answered call is enough, the class is read from the position | JO 7110.65BB 5-1-9 b 1 | `X ROS` takes back `ROS` |
+| the RANGES Facility, range control Positions | gone | | military level (H293) |
+| airspace registry, standing list `efsp-airspaces.json`, the airspace editor | **definitions** in the SOT (`airspaces.all`), edited on the website | | ADR 0182 |
+| an area's id and its name on the map | the **code** (`MOAE`, `W-12`), one word, also its id | | |

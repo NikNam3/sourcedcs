@@ -1,0 +1,20 @@
+{
+  "facility": "NICOSIA",
+  "displayOrder": 4,
+  "positions": ["NIC"],
+  "positionRoles": { "NIC": "CTR" },
+  "sections": { "NIC": ["inbound", "outbound", "transit"] },
+  "create": ["NIC"],
+  "file": [],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "NIC": { "released": true, "frequency": "contact" } },
+  "inbound": { "NIC": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "NIC": "CIVIL_ATC" },
+  "positionLetters": { "NIC": "N" },
+  "positionRadars": { "NIC": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["LCCC"],
+  "positionServices": { "NIC": ["LCCC/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

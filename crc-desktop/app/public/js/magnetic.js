@@ -85,9 +85,10 @@ export function gridConvergenceDeg(lat, lon) {
  * A magnetic value a controller typed → true, converted by crc-sync.
  * @returns {Promise<number|null>} null when crc-sync cannot say (no variation, not reachable)
  */
-export function requestTrueFromMagnetic(magDeg, lat, lon) {
+export function requestTrueFromMagnetic(magDeg, lat, lon, runwayEnd = null) {
   if (![magDeg, lat, lon].every(Number.isFinite)) return Promise.resolve(null);
-  const q = `magDeg=${encodeURIComponent(magDeg)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
+  const end = runwayEnd ? `&runwayEnd=${encodeURIComponent(runwayEnd)}` : '';
+  const q = `magDeg=${encodeURIComponent(magDeg)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}${end}`;
   return fetch(`/api/magnetic/to-true?${q}`, { headers: _syncAuthHeaders() })
     .then(r => (r.ok ? r.json() : null))
     .then(d => (d && Number.isFinite(d.trueDeg) ? d.trueDeg : null))

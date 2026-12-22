@@ -10,7 +10,7 @@ class Transponders extends RawTransponders {
   constructor(deps = {}) { super({ ...deps, config: { ...SHIPPED, ...(deps.config || {}) } }); }
 }
 const { DEFAULT_OWN_COALITION: USER_COALITION } = await import('../src/surveillance/iff.js');
-const { isSynthetic, CodeAllocator } = await import('../src/efsp/code-allocator.js');
+const { isSynthetic, CodeAllocator } = await import('../src/codes/code-allocator.js');
 
 const HOSTILE = USER_COALITION === 3 ? 2 : 3;
 
@@ -36,11 +36,15 @@ test('a player squawks what SRS says; no SRS client, or switched off, is no tran
     Maverick: { squawk: 4521, squawkStatus: 1 },
     Goose: { squawk: 4522, squawkStatus: 0 },
     Iceman: { squawk: 7700, squawkStatus: 2 },
+    Rooster: { squawk: 7400, squawkStatus: 1 },
+    Phoenix: { squawk: 7777, squawkStatus: 1 },
   }) });
   assert.deepEqual(t.transponderOf(air(1, { player: 'Maverick' })), { code: '4521', ident: false, emergency: null });
   assert.equal(t.transponderOf(air(2, { player: 'Goose' })), null, 'switched off');
   assert.equal(t.transponderOf(air(3, { player: 'Viper' })), null, 'no SRS client at all');
   assert.deepEqual(t.transponderOf(air(4, { player: 'Iceman' })), { code: '7700', ident: true, emergency: 'GENERAL' });
+  assert.equal(t.transponderOf(air(5, { player: 'Rooster' })).emergency, 'LOST_LINK', '7400 (TC-17-61 LL)');
+  assert.equal(t.transponderOf(air(6, { player: 'Phoenix' })).emergency, 'INTERCEPT', '7777 (TC-17-61 MI)');
 });
 
 test('own and neutral AI squawk a stable synthetic code; hostile AI does not squawk', () => {
@@ -72,19 +76,13 @@ test('ships and ground vehicles have no transponder', () => {
   assert.equal(t.transponderOf(air(21, { category: 3 })), null);
 });
 
-test('the allocator never hands out, and refuses from anyone but a controller, a code from the synthetic block', () => {
+test('the allocator never hands out a code from the synthetic block', () => {
   const alloc = new CodeAllocator();
   for (let i = 0; i < 0o7000; i++) {
-    const r = alloc.allocate(`f${i}`);
-    if (r.error) break;
-    assert.equal(isSynthetic(r.code), false, `allocated ${r.code}`);
+    const code = alloc.allocate(`f${i}`);
+    if (code === null) break;
+    assert.equal(isSynthetic(code), false, `allocated ${code}`);
   }
-  const refused = new CodeAllocator().validateAssignment('6123', 'f1');
-  assert.equal(refused.ok, false);
-  assert.match(refused.detail, /reserved for AI aircraft/);
-  // docs/adr/0142: a controller types an AI aircraft's code off the scope to correlate it.
-  const typed = new CodeAllocator().validateAssignment('6123', 'f1', { controllerEntered: true });
-  assert.deepEqual(typed, { ok: true });
 });
 
 // docs/adr/0066 — a valid Mode 4/5 reply needs our crypto.

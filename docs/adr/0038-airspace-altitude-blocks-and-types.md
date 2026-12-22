@@ -64,3 +64,6 @@ The two mechanisms compose, and that is the point. A flight left in a released b
 - **`type` remains unused by any logic.** That is the intended end state, not an omission — a future reader looking for where `DANGER` changes behaviour should find nothing, and the comment above the set says so.
 - Airspace vertical limits are optional and most entries will likely omit them, in which case `_validateAltitudeBlock` only checks internal consistency. An airspace that does publish limits gets the stricter check for free, which is a reason to fill them in.
 - `occupancyFor` is a scan over every Strip on every Board per release. That is the same cost profile as `liveStripsForFdr` and runs on a controller action rather than a tick, so it is not worth indexing until a Board is orders of magnitude larger than a squadron's.
+
+**Note, 2026-12-03 (V26-PLAN-1 Task 2b):** the beacon-code comparison above no longer holds for a code a controller
+types: one another flight holds is refused with `CODE_IN_USE` (ADR 0081's last note). Altitude blocks still only record.

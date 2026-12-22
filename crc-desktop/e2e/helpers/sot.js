@@ -9,7 +9,8 @@
 const fs = require('fs');
 const path = require('path');
 const { createSotClient } = require('../../../sot-client');
-const { SOT_WEB_KEY, SOT_ADMIN_KEY, FREQUENCY_FIXTURES, sotPort, syncPortOf } = require('./harness-env');
+const { bookingOp } = require('./airspaces');
+const { SOT_WEB_KEY, SOT_ADMIN_KEY, SOT_PID_FILE, FREQUENCY_FIXTURES, sotPort, syncPortOf } = require('./harness-env');
 
 const baseUrl = `http://127.0.0.1:${sotPort(syncPortOf(Number(process.env.E2E_LANE || 0)))}`;
 const sot = createSotClient({ baseUrl, appKey: SOT_WEB_KEY });
@@ -25,6 +26,22 @@ async function seedSot(domain, item, body) {
   const sent = await sot.send(domain, item, body, { sub: 'e2e-harness', name: 'E2E HARNESS' });
   if (!sent.ok) throw new Error(`seedSot ${domain}.${item}: ${sent.status} ${sent.error}${sent.detail ? ` (${sent.detail})` : ''}`);
   return sent.result;
+}
+
+/** Books an area as the website does, times in seconds from now (helpers/airspaces.js). @returns {Promise<{ id: number }>} */
+const bookAirspace = (airspaceId, slot) => seedSot('bookings', 'airspace', bookingOp(airspaceId, slot));
+
+/** Takes every booking away that is not over, so the next test finds no area hot or booked. */
+async function clearBookings() {
+  const { value = [] } = await sot.get('bookings', 'airspace');
+  for (const { id, endUtc } of value) if (Date.parse(endUtc) > Date.now()) await seedSot('bookings', 'airspace', { op: 'cancel', id });
+}
+
+/** Runs `during` while the SOT's process stands still: it answers nobody, and goes on after it. */
+async function withSotAway(during) {
+  const pid = Number(fs.readFileSync(path.join(process.env.E2E_STATE_DIR, SOT_PID_FILE), 'utf8'));
+  process.kill(pid, 'SIGSTOP');
+  try { await during(); } finally { process.kill(pid, 'SIGCONT'); }
 }
 
 /**
@@ -56,4 +73,4 @@ function importedFrequencyText(positionId, label, facilityId = 'INCIRLIK') {
   return `${label} ${row.mhz.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0')}`;
 }
 
-module.exports = { seedSot, restoreFrequencies, importedFrequencyText };
+module.exports = { seedSot, bookAirspace, clearBookings, withSotAway, restoreFrequencies, importedFrequencyText };

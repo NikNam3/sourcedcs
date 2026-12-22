@@ -4,7 +4,7 @@
  * supervisor imports sot/tests/fixtures/frequencies/: LTAG/GND 371.350, the SFA pool 232.100 to 236.100). A controller
  * sets GND in place and another sees it at once with a grey note (who, and when: the SOT stamps wall time); GND, a
  * Position's own service, has no REMOVE, and the ATIS rows are read-only (APRT is their editor); a refused value
- * stays in the row with its reason; the SFA pool's new frequency reaches the SFA Bay. Rows added
+ * stays in the row with its reason. Rows added
  * and removed at run time, and another Facility's rows read-only (crc-sync docs/adr/0138). There is no RESET: the SOT
  * outlives crc-sync's resets, so every test sets back or removes what it changed. Run on one E2E_LANE. Screenshots go
  * to test-results/.
@@ -106,36 +106,9 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
   expect(appErrors(lc.consoleErrors)).toEqual([]);
 });
 
-test('an SFA pool frequency set in the panel reaches the SFA Bay', async ({ browser }) => {
-  const ap = await controller(browser, ['AP'], 'freq-ap');
-  await openFrequencies(ap.page);
-  const row = rowOf(ap.page, 'LTAG/SFA-5');
-  await expect(row.locator('.freq-value')).toHaveText('236.100');
-  await row.locator('.freq-value').click();
-  // A frequency another pool Rack has is refused here.
-  await row.locator('.freq-input').fill('233.100');
-  await row.locator('.freq-input').press('Enter');
-  await expect(row.locator('.freq-error')).toContainText('already freq-2');
-  await row.locator('.freq-input').fill('241.000');
-  await row.locator('.freq-input').press('Enter');
-  await expect(row.locator('.freq-value')).toHaveText('241.000');
-  const rack5 = () => ap.page.evaluate(() => crc.state.getEfspBays().find(b => b.view === 'sfa-freqs').sfaPool.find(p => p.rackId === 'freq-5').mhz);
-  await expect.poll(rack5).toBe(241);
-  await shot(ap.page, 'freq-sfa-set');
-  await row.locator('.freq-value').click();
-  await row.locator('.freq-input').fill('236.100');
-  await row.locator('.freq-input').press('Enter');
-  await expect(row.locator('.freq-value')).toHaveText('236.100');
-  await expect.poll(rack5).toBe(236.1);
-  // A pool frequency with a use other than SPARE is changed, never removed.
-  await expect(rowOf(ap.page, 'LTAG/SFA-2').locator('.freq-remove')).toHaveCount(0);
-  await expect(row.locator('.freq-remove')).toHaveText('REMOVE');
-  expect(appErrors(ap.consoleErrors)).toEqual([]);
-});
-
 test('a service is added and removed; another Facility\'s controller sees it read-only', async ({ browser }) => {
   const gc = await controller(browser, ['GC'], 'freq-add-gc');
-  const ctr = await controller(browser, ['CTR'], 'freq-add-ctr', 'CENTER');
+  const ctr = await controller(browser, ['CTR'], 'freq-add-ctr', 'ANKARA');
   await openFrequencies(gc.page);
   await openFrequencies(ctr.page);
 
@@ -161,13 +134,13 @@ test('a service is added and removed; another Facility\'s controller sees it rea
   await expect.poll(() => gc.page.evaluate(() => crc.state.getEfspPosition('CD').frequencies)).toEqual([{ label: 'CD', mhz: 372.45 }]);
   await shot(gc.page, 'freq-added');
 
-  // CENTER's controller sees INCIRLIK's new row, with no way to edit, add or remove it, and no text saying why.
+  // ANKARA's controller sees INCIRLIK's new row, with no way to edit, add or remove it, and no text saying why.
   const seen = rowOf(ctr.page, 'LTAG/CLR');
   await expect(seen.locator('.freq-value')).toHaveText('251.650');
   await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"] button')).toHaveCount(0);
   await expect(ctr.page.locator('#frequency-panel .freq-readonly')).toHaveCount(0);
   // Its own Facility can be added to.
-  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="CENTER"] .freq-add')).toBeVisible();
+  await expect(ctr.page.locator('#frequency-panel .freq-facility[data-facility-id="ANKARA"] .freq-add')).toBeVisible();
   await expect(rowOf(ctr.page, 'LTAA/CTR').locator('.freq-value')).toHaveText('380.250');
   await shot(ctr.page, 'freq-other-facility');
 
@@ -178,27 +151,3 @@ test('a service is added and removed; another Facility\'s controller sees it rea
   expect(appErrors(ctr.consoleErrors)).toEqual([]);
 });
 
-test('an SFA frequency added in the panel is a new Rack of the SFA Bay, and goes with REMOVE', async ({ browser }) => {
-  const ap = await controller(browser, ['AP'], 'freq-add-ap');
-  await openFrequencies(ap.page);
-  const box = ap.page.locator('#frequency-panel .freq-facility[data-facility-id="INCIRLIK"]');
-  await box.locator('.freq-add').click();
-  await box.locator('.freq-add-where').selectOption('');
-  await expect(box.locator('.freq-add-service')).toBeHidden();
-  await box.locator('.freq-add-mhz').fill('233.100');
-  await box.locator('.freq-add-mhz').press('Enter');
-  await expect(box.locator('.freq-add-line .freq-error')).toContainText('already freq-2');
-  await box.locator('.freq-add-mhz').fill('237.100');
-  await box.locator('.freq-add-mhz').press('Enter');
-  // crc-sync names the key: the pool's next free number.
-  const row = rowOf(ap.page, 'LTAG/SFA-6');
-  await expect(row.locator('.freq-name')).toHaveText('SFA-6');
-  await expect(row.locator('.freq-who')).toHaveText('freq-6 SPARE');
-  await expect(row.locator('.freq-value')).toHaveText('237.100');
-  await expect.poll(() => ap.page.evaluate(() => crc.state.getEfspBays().find(b => b.view === 'sfa-freqs').rackIds)).toContain('freq-6');
-  await shot(ap.page, 'freq-sfa-added');
-  await row.locator('.freq-remove').click();
-  await expect(row).toHaveCount(0);
-  await expect.poll(() => ap.page.evaluate(() => crc.state.getEfspBays().find(b => b.view === 'sfa-freqs').rackIds)).not.toContain('freq-6');
-  expect(appErrors(ap.consoleErrors)).toEqual([]);
-});

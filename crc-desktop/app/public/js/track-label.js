@@ -20,7 +20,7 @@ import { aircraftTypes } from './picture.js';
 import { settings } from './settings.js';
 import { isAltitudeLimit, limitFt, limitTrend } from './altitude-limit.js';
 
-const EMERGENCY_TAG = { HIJACK: 'HIJ', RADIO: 'RDF', GENERAL: 'EMR' };
+const EMERGENCY_TAG = { HIJACK: 'HIJ', RADIO: 'RDF', GENERAL: 'EMR', LOST_LINK: 'LLK', INTERCEPT: 'INT' };
 
 function _settings() {
   return settings || {};
@@ -31,7 +31,7 @@ export function emergencyColor(kind) {
   const s = _settings();
   if (kind === 'HIJACK')  return s.colEmergHijack || '#cc6600';
   if (kind === 'RADIO')   return s.colEmergRadio  || '#b8a000';
-  if (kind === 'GENERAL') return s.colEmergGen    || '#cc2222';
+  if (kind === 'GENERAL' || kind === 'LOST_LINK' || kind === 'INTERCEPT') return s.colEmergGen || '#cc2222';
   return '';
 }
 
@@ -220,10 +220,10 @@ export function tagEditable(t) {
 //     digits (a STARS `*` means pilot-reported);
 //   - ground speed is in tens of knots (`28`, not `G280`), time-shared with
 //     the aircraft type;
-//   - emergencies are two letters (`EM`/`RF`/`HJ`);
+//   - emergencies are two letters (`EM`/`RF`/`HJ`/`LL`/`MI`, TC-17-61);
 //   - an assigned altitude carries a trend arrow toward it: `A060↓ H250`.
 
-export const ATC_EMERGENCY_TAG = { HIJACK: 'HJ', RADIO: 'RF', GENERAL: 'EM' };
+export const ATC_EMERGENCY_TAG = { HIJACK: 'HJ', RADIO: 'RF', GENERAL: 'EM', LOST_LINK: 'LL', INTERCEPT: 'MI' };
 
 /** The ATC scheme's emergency text for a contact, or '' (two letters, red on line 0). */
 export function atcEmergencyTag(t) {
@@ -302,7 +302,8 @@ export function atcType(t) {
  *   highlight: the correlated Strip's HIGHLIGHT colour, for the callsign;
  *   remarks: the owned Strip's remarks (panels/efsp/track-remarks.js), the FDB's last line in remarksColor() (docs/adr/0165);
  *   typePhase: the half of the time-share that shows the type instead of the speed;
- *   assignedCode: the flight's assigned beacon code, for the received code on line 3 (receivedCodeText)
+ *   assignedCode: the flight's assigned beacon code, for the received code on line 3 (receivedCodeText);
+ *   atpa: `{ text, color }`, the ATPA distance to the leader, last on line 3 (atpa-display.js; S4 Task 20)
  * @returns {Array<Array<{text:string,color:string|null,blink:boolean}>>}
  */
 export function atcBlockLines(t, v, info = {}) {
@@ -346,14 +347,18 @@ export function atcBlockLines(t, v, info = {}) {
   const type = atcType(t);
   if (ident) l2.push(seg('ID', null, true));
   else l2.push(seg(info.typePhase && type ? type : gs));
+  // STARS: a duplicate beacon (crc-sync surveillance/duplicate-beacon.js) is a white DB on line 2 (S4 Task 10).
+  if (t.ssr && t.ssr.duplicate) l2.push(seg(' '), seg('DB', info.white || null));
   lines.push(l2);
   const currentFt = t.altitude && t.altitude.source === 'MODE_C' ? t.altitude.ft : null;
   const asg = atcAssignedText(info.assigned, currentFt);
   // STARS line 3 (¶5-4-6 e NOTE): the received code while it is not the assigned one, before the assigned values.
   // A full data block is a flight's, which always has an assigned code (the Strip's BEACON); without one, no pair.
   const received = info.assignedCode && t.label && t.label.callsign ? receivedCodeText(t, info.assignedCode) : '';
-  const l3 = [received, asg].filter(Boolean).join(' ');
-  if (l3) lines.push([seg(l3)]);
+  // A new received code flashes white until a click acknowledges it (`info.receivedFlash`, the colour; S4 Task 9).
+  const l3 = [...(received ? [seg(received, info.receivedFlash || null, !!info.receivedFlash)] : []), ...(asg ? [seg(asg)] : []),
+    ...(info.atpa ? [seg(info.atpa.text, info.atpa.color)] : [])];
+  if (l3.length) lines.push(l3.flatMap((s, i) => (i ? [seg(' '), s] : [s])));
   const rmk = remarksLabelText(info.remarks);
   if (rmk) lines.push([seg(rmk, remarksColor())]);
   return lines;

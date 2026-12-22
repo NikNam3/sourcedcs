@@ -1,0 +1,20 @@
+{
+  "facility": "ERCAN",
+  "displayOrder": 5,
+  "positions": ["ERC"],
+  "positionRoles": { "ERC": "CTR" },
+  "sections": { "ERC": ["inbound", "outbound", "transit"] },
+  "create": ["ERC"],
+  "file": [],
+  "fields": {},
+  "transfers": [],
+  "outbound": { "ERC": { "released": true, "frequency": "contact" } },
+  "inbound": { "ERC": { "controlAt": "CHECK_IN" } },
+  "consolidation": {},
+  "positionClasses": { "ERC": "CIVIL_ATC" },
+  "positionLetters": { "ERC": "E" },
+  "positionRadars": { "ERC": [{ "kind": "approach", "airport": "*" }] },
+  "frequencyOwners": ["ERCAN"],
+  "positionServices": { "ERC": ["ERCAN/CTR"] },
+  "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] }
+}

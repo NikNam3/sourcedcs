@@ -16,13 +16,10 @@ test('before any topology: empty answers, nulls, nothing throws', () => {
   topo.setFacilityTopology(undefined);
   assert.equal(topo.hasTopology(), false);
   assert.deepEqual(topo.facilityIds(), []);
-  assert.deepEqual(topo.allFacilityIds(), []);
   assert.deepEqual(topo.positionsOf('INCIRLIK'), []);
   assert.equal(topo.facilityOfPosition('AP'), null);
   assert.equal(topo.roleOf('AP'), null);
   assert.deepEqual(topo.positionsWithRole('CARRIER', 'CV_APP'), []);
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL'), []);
-  assert.deepEqual(topo.tofiPartnersOf('CTR'), []);
 });
 
 test('the acting-as list with no topology is connecting, and the radio inputs still build', () => {
@@ -53,59 +50,40 @@ test('a Facility signed on before the topology is kept, and the radio inputs lis
   setSignedOnAt('INCIRLIK', []);
 });
 
+// The shipped Facilities in display order: Incirlik, then one per ACC on the Syria map (DES-OPENAIP §5).
+const SHIPPED = ['INCIRLIK', 'ANKARA', 'ISTANBUL', 'NICOSIA', 'ERCAN', 'ATHENS', 'DAMASCUS', 'BEIRUT', 'TELAVIV', 'AMMAN', 'BAGHDAD'];
+
 test('the shipped topology: Facilities in display order, roles, positions', () => {
   topo.setFacilityTopology(shippedTopology());
   assert.equal(topo.hasTopology(), true);
-  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER']);
-  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'RANGES']);
-  assert.equal(topo.roleOf('CV_APP2'), 'CV_APP');
+  assert.deepEqual(topo.facilityIds(), SHIPPED);
   assert.equal(topo.roleOf('AP'), 'AP');
   assert.equal(topo.facilityOfPosition('AP'), 'INCIRLIK');
-  assert.equal(topo.facilityOfPosition('RNG1'), null, 'no RANGES guess for an unknown id');
-  assert.deepEqual(topo.positionsWithRole('CARRIER', 'CV_APP'), ['CV_APP1', 'CV_APP2']);
-  assert.deepEqual(topo.positionsOf('CENTER'), ['CTR']);
+  assert.equal(topo.facilityOfPosition('RNG1'), null, 'no guess for an unknown id');
+  assert.deepEqual(topo.positionsWithRole('INCIRLIK', 'AP'), ['AP']);
+  assert.deepEqual(topo.positionsOf('ANKARA'), ['CTR']);
 });
 
-test('handoff targets follow the server rule', () => {
-  topo.setFacilityTopology(shippedTopology());
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL'),
-    [{ facilityId: 'INCIRLIK', positionId: 'AP' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
-  assert.deepEqual(topo.handoffTargetsFor('AP', 'ARRIVAL'),
-    [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
-  assert.deepEqual(topo.handoffTargetsFor('AP', 'DEPARTURE'), [{ facilityId: 'CENTER', positionId: 'CTR' }]);
-  assert.deepEqual(topo.handoffTargetsFor('AP', 'BOTH'),
-    [{ facilityId: 'CENTER', positionId: 'CTR' }, { facilityId: 'CARRIER', positionId: 'CV_MARSHAL' }]);
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'BOTH'), topo.handoffTargetsFor('CTR', 'ARRIVAL'));
-  assert.deepEqual(topo.handoffTargetsFor('LC', 'ARRIVAL'), []);
-  assert.deepEqual(topo.handoffTargetsFor('AP', null), []);
-  assert.deepEqual(topo.tofiPartnersOf('CTR'),
-    [{ facilityId: 'TACTICAL', positionId: 'TAC_C2' }, { facilityId: 'TACTICAL', positionId: 'GCI' }]);
-});
-
-test('an added Facility (KONYA, display order 5) shows after CARRIER, RANGES still last, no code change', () => {
-  const list = shippedTopology({ ranges: ['RNG1'] });
-  list.splice(list.length - 1, 0, {
-    facilityId: 'KONYA', displayOrder: 5, positions: [{ positionId: 'KNY_TWR', role: 'LC' }],
-    departureHandoff: {}, arrivalFrom: { KNY_TWR: ['CTR'] }, tofiPartners: {}, consolidation: {}, receivers: {},
+test('an added Facility (KONYA, display order 100) shows in its place, no code change', () => {
+  const list = shippedTopology();
+  list.unshift({
+    facilityId: 'KONYA', displayOrder: 100, positions: [{ positionId: 'KNY_TWR', role: 'LC', receives: [] }], consolidation: {},
   });
   topo.setFacilityTopology(list);
-  assert.deepEqual(topo.facilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'KONYA']);
-  assert.deepEqual(topo.allFacilityIds(), ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'KONYA', 'RANGES']);
+  assert.deepEqual(topo.facilityIds(), [...SHIPPED, 'KONYA']);
   assert.equal(topo.roleOf('KNY_TWR'), 'LC');
-  assert.equal(topo.roleOf('RNG1'), 'RANGE');
   assert.deepEqual(topo.positionsWithRole('KONYA', 'LC'), ['KNY_TWR']);
-  assert.deepEqual(topo.handoffTargetsFor('CTR', 'ARRIVAL').map(t => t.positionId), ['AP', 'CV_MARSHAL', 'KNY_TWR']);
   const model = actingAsModel();
   assert.equal(model.state, 'ready');
-  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], ['INCIRLIK', 'CENTER', 'TACTICAL', 'CARRIER', 'KONYA', 'RANGES']);
+  assert.deepEqual([...new Set(model.positions.map(p => p.facilityId))], [...SHIPPED, 'KONYA']);
 });
 
-test('the acting-as list leaves out a Facility with no Position (RANGES with no range)', () => {
-  topo.setFacilityTopology(shippedTopology());
+test('the acting-as list leaves out a Facility with no Position', () => {
+  topo.setFacilityTopology([...shippedTopology(), { facilityId: 'EMPTY', displayOrder: 9, positions: [] }]);
   const model = actingAsModel();
   assert.equal(model.state, 'ready');
-  assert.ok(!model.positions.some(p => p.facilityId === 'RANGES'));
-  assert.deepEqual(model.positions.filter(p => p.facilityId === 'CENTER'), [{ facilityId: 'CENTER', positionId: 'CTR' }]);
+  assert.ok(!model.positions.some(p => p.facilityId === 'EMPTY'));
+  assert.deepEqual(model.positions.filter(p => p.facilityId === 'ANKARA'), [{ facilityId: 'ANKARA', positionId: 'CTR' }]);
 });
 
 test('a snapshot sets the directory; one without facilityTopology leaves it as it was', () => {
@@ -116,33 +94,11 @@ test('a snapshot sets the directory; one without facilityTopology leaves it as i
   assert.equal(topo.facilityOfPosition('GC'), 'INCIRLIK');
 });
 
-// Final review (slice 4): a positions entry with no `receives` is a wire error. It receives nothing (no fallback) and the
-// console says so, once per Position however many snapshots repeat it.
-test('a Position sent without receives warns once, per Position, across snapshots', (t) => {
-  const warned = [];
-  t.mock.method(console, 'warn', (...args) => { warned.push(args.join(' ')); });
-  const list = () => [{
-    facilityId: 'NORECV', displayOrder: 9, positions: [{ positionId: 'NR_A', role: 'AP' }, { positionId: 'NR_B', role: 'AP' }, { positionId: 'NR_C', role: 'AP', receives: [] }],
-    departureHandoff: {}, arrivalFrom: {}, tofiPartners: {}, consolidation: {}, receivers: {},
-  }];
-  topo.setFacilityTopology(list());
-  topo.setFacilityTopology(list());
-  assert.equal(warned.length, 2, warned.join('\n'));
-  assert.match(warned[0], /NR_A/);
-  assert.match(warned[1], /NR_B/);
-  assert.equal(topo.receivesStripType('NR_A', 'ARRIVAL'), false);
-});
-
-test('a derived Facility is the one the wire marks `derived` (DES-ROLES §4.3, slice 6), not a known id', () => {
-  const entry = (facilityId, displayOrder, derived, positionId, role) => ({
-    facilityId, displayOrder, derived, positions: [{ positionId, role, receives: [] }],
-    departureHandoff: {}, arrivalFrom: {}, tofiPartners: {}, consolidation: {}, receivers: {},
-  });
-  topo.setFacilityTopology([entry('FIELD', 1, false, 'F_TWR', 'LC'), entry('PLAYGROUND', null, true, 'PG1', 'RANGE')]);
-  assert.equal(topo.isDerivedFacility('PLAYGROUND'), true);
-  assert.equal(topo.isDerivedFacility('FIELD'), false);
-  assert.equal(topo.isDerivedFacility('RANGES'), false, 'an id the directory does not name is not derived');
-  assert.equal(topo.isDerivedFacility(null), false);
-  topo.setFacilityTopology([{ ...entry('OLD', null, undefined, 'O1', 'RANGE') }]);
-  assert.equal(topo.isDerivedFacility('OLD'), false, 'only `derived: true` marks one (no guess from displayOrder)');
+test('a Position\'s strip sections, whether it may make a strip, and where one starts', () => {
+  topo.setFacilityTopology(shippedTopology());
+  assert.deepEqual(topo.sectionsOf('GC'), ['outbound', 'inbound']);
+  assert.deepEqual(['CD', 'GC', 'LC'].map(p => [topo.mayCreate(p), topo.startsAirborne(p)]), [[true, false], [false, false], [true, true]]);
+  assert.deepEqual([topo.sectionsOf('X'), topo.mayCreate('X'), topo.startsAirborne('X')], [[], false, false]);
+  topo.setFacilityTopology(null);
+  assert.deepEqual(topo.sectionsOf('GC'), []);
 });
