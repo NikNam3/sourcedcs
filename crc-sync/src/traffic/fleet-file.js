@@ -27,11 +27,13 @@ function aircraftProblem(ac) {
 function createFleetFile({ env, log }) {
   const file = writePath('traffic-flights.json', undefined, env);
   const bad = (reason) => new Error(`[traffic] ${file}: ${reason}`);
-  let written = null;
+  const bodyOf = (aircraft) => JSON.stringify({ v: VERSION, aircraft });
+  let written = bodyOf([]); // no file is no traffic: none is written for it
 
   /** @returns {object[]} the aircraft as last written */
   function read() {
     if (!fs.existsSync(file)) return [];
+    written = null;
     let json;
     try { json = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw bad(`unreadable: ${e.message}`); }
     if (json === null || typeof json !== 'object' || json.v !== VERSION || !Array.isArray(json.aircraft)) throw bad(`not version ${VERSION} of the traffic's aircraft`);
@@ -42,7 +44,7 @@ function createFleetFile({ env, log }) {
 
   /** Writes them, unless the file holds them already. A failed write is logged and tried again with the next one. */
   function write(aircraft) {
-    const body = JSON.stringify({ v: VERSION, aircraft });
+    const body = bodyOf(aircraft);
     if (body === written) return;
     try {
       writeAtomic(file, body);

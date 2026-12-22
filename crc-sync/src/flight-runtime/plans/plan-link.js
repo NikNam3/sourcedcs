@@ -17,6 +17,7 @@
 //   planNoteOf(flightId)  'CHANGED' | 'CANCELLED' | null (notes.js, Q39: derived, never stored)
 //   adoptablePlanOf(flightId, hat, world?)  the planRef a flight with no plan adopts on hat's IFR clearance or `IFR`
 //                     (adopt.js adoptableFor; Lookups.adoptablePlan, effect rows 11, 36; ADR 0191 §7), else null
+//   hasOpenPlan(callsign)  whether an open filed plan has the callsign: the traffic draws another then (src/traffic/spawner.js)
 // The store's onChange drives the rest: the statuses the store queued with the item (an item moving a planRef'd plan
 // fact to ACTIVE, CLOSED, CANCELLED or PURGED, store/status-moves.js) are sent to the SOT; a record made with a planRef is linked (`consumed` when a controller made it: adopted, H193);
 // a hand-made flight that adopted nothing consumes its plan (I6); a REROUTED end marks the link `rerouted` (ADR 0175 §9);
@@ -234,8 +235,10 @@ function createPlanLink(deps) {
   const adoptablePlanOf = (flightId, hat, world) => adoptableFor(flightOf(flightId, world), hat,
     { cache, routing, links, cover, wallNow: wallClock.now() });
 
+  const hasOpenPlan = (callsign) => cache.byCallsign(callsign).length > 0;
+
   outbox.kick();   // entries a restart kept (Review Focus 4)
-  return { onPlans, tick, adopt, adoptablePlanOf, planTargetOf, filedPlanOf, filedOf, planNoteOf };
+  return { onPlans, tick, adopt, adoptablePlanOf, planTargetOf, filedPlanOf, filedOf, planNoteOf, hasOpenPlan };
 }
 
 module.exports = { createPlanLink };

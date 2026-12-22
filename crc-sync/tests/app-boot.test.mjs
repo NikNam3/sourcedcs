@@ -19,6 +19,7 @@ const { createApp } = await import('../src/app.js');
 const EXPECTED = [
   ['signon-grace', 1000], ['datalink-locks', 2000], ['coverage', 250], ['clock-source', 5000],
   ['stale-reaper', 5000], ['flight-recheck', 1000], ['flight-plans', 1000], ['atis', 1000], ['airspace', 1000], ['par', 500], ['conflict-alert', 1000],
+  ['traffic-fleet', 1000], ['automation', 1000], ['traffic-new', 1000],
 ];
 
 function fakes() {

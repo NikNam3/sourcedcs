@@ -46,14 +46,26 @@ export const POINTS = Object.freeze([
   ['EASTA', 35, 36], ['OUTER', 35, 39],
 ].map(([name, lat, lon]) => Object.freeze({ name, lat, lon, boundary: false, entry: null, exit: null })));
 
+/** The facility file of an invented Center, as createDirectory takes it. */
 const fileOf = (name, i) => {
   const pos = `CTR_${name}`;
-  return { config: { facility: `C_${name}`, displayOrder: i, positions: [pos], positionRoles: { [pos]: 'CTR' },
+  return { config: { facility: `C_${name}`, displayOrder: i + 1, positions: [pos], positionRoles: { [pos]: 'CTR' },
     sections: { [pos]: ['inbound', 'outbound', 'transit'] }, create: [pos], file: [], fields: {}, transfers: [],
     outbound: { [pos]: { released: true, frequency: 'contact' } }, inbound: { [pos]: { controlAt: 'CHECK_IN' } },
     consolidation: {}, positionClasses: { [pos]: 'CIVIL_ATC' }, positionLetters: { [pos]: name[0] }, positionRadars: { [pos]: [] },
     frequencyOwners: [], positionServices: { [pos]: [] }, planFields: [] } };
 };
+
+/** The facility files' contents, one per Center. */
+export const facilityFiles = () => BOXES.map(([name], i) => fileOf(name, i).config);
+
+/** The Centers' airspace as the SOT's records. */
+export const airspaceRecords = () => BOXES.map(([name, s, n, w, e]) => {
+  const airspaceId = `C-${name}`;
+  return { key: `Syria/${airspaceId}`, version: 1, record: { airspaceId, theater: 'Syria', kind: 'JURISDICTION', name, controllingPositionId: null,
+    sourceText: null, origin: { from: 'HAND', id: null }, handSet: [], airspaceClass: null, vfrService: null, floor: null, ceiling: null,
+    geometry: { source: 'POLYGON', points: [[s, w], [s, e], [n, e], [n, w]] }, ownerPositionIds: [`CTR_${name}`], excludes: [] } };
+});
 
 /** The one airspace reader's answers over the boxes. */
 const AIRSPACES = Object.freeze({

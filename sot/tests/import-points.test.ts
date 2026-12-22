@@ -2,6 +2,7 @@
 // another source's points, and refuses a file that would remove too many. Names and places are invented.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { withToolSot, type Obj, type ToolSot } from './helpers/tool-sot.ts';
 
 const TOOL = fileURLToPath(new URL('../tools/import-points.ts', import.meta.url));
+const MADE_UP = fileURLToPath(new URL('../tools/points/made-up.json', import.meta.url));
 const LIMIT = { timeout: 120_000 };
 const P = { lat: 37.5, lon: 35.25, boundary: false, entry: null, exit: null };
 
@@ -154,5 +156,20 @@ test('a file with a point the check refuses sends nothing', LIMIT, () =>
     assert.match(result.stderr, /^qq: key must/m);
     assert.deepEqual(await stored(sot), []);
     assert.equal((await send(sot, { points: [] }, '--go')).code, 2);
+  }),
+);
+
+test("the made-up points: every record passes the SOT's check and stays beside a real cycle", LIMIT, () =>
+  withToolSot(async (sot) => {
+    const { points } = JSON.parse(readFileSync(MADE_UP, 'utf8')) as { points: Record<string, Obj> };
+    assert.equal((await send(sot, fileOf(TEN), '--go')).code, 0);
+    const result = await sot.tool(TOOL, [MADE_UP, '--go']);
+    assert.equal(result.code, 0, result.stderr);
+    const rows = (await stored(sot)).filter(({ record }) => record['source'] === 'MADE-UP');
+    assert.deepEqual(
+      rows.map((row) => row.key),
+      Object.keys(points).sort(),
+    );
+    assert.equal((await stored(sot)).length, 10 + rows.length);
   }),
 );

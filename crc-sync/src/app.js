@@ -9,6 +9,7 @@
 //   app/http-routes.js    the HTTP routes             app/radar-picture.js  radars, coverage, surveillance
 //   app/monitors.js       the monitors + efsp-alerts  app/tickers.js        every timer, by name
 //   app/feed-handlers.js  the gRPC/SRS event wiring   app/archive.js        the mission reset of the flight world
+//   app/traffic-wiring.js the overflights: their aircraft, the automatic Center, the new flights (ADR 0194)
 //   app/atis-wiring.js    the mission's weather, the runway in use from the wind and the automatic ATIS (ADR 0188, 0189)
 //   app/sim-wiring.js     the SOT's sim.time and sim.mission into the clock, the mission picture and the session
 //   app/sot-collections.js the SOT collections (DD1801 flight plans) the plan link and routes read
@@ -52,6 +53,7 @@ const { createFeedHandlers } = require('./app/feed-handlers');
 const { wireMissionReset } = require('./app/archive');
 const { buildAtis } = require('./app/atis-wiring');
 const { createParWiring } = require('./app/par-wiring');
+const { createTrafficWiring } = require('./app/traffic-wiring');
 const { indicatedAltFt } = require('./altimetry');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
@@ -73,6 +75,7 @@ const FT_PER_M = 3.28084;
  * @param {{now:()=>number}} [deps.wallClock] the wall clock (default WALL_CLOCK, real time); tests only
  * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
  *   (app/sim-wiring.js). An injected clock (a test's) is not polled
+ * @param {() => number} [deps.random] the traffic's random numbers (default Math.random); tests only
  * @param {object|null} [deps.sot] the SOT client; default createSot(env) (src/sot.js), null without CRCSYNC_SOT_URL or SOT_KEY_CRC_SYNC.
  *   Built here, not on start(): the plan link sends with it (Task 11), the followers start with it
  *
@@ -83,7 +86,7 @@ const FT_PER_M = 3.28084;
  *   read: `beacon(track)` the code it squawks (default the transponder model), `callsign(track)` its label in an alert
  *   (default the identity model), `gridToMagnetic(deg, lat, lon)` (default the theater's)
  *
- * @returns {{ http, server, wsHub, efsp, airspace, flight, monitors, tickers, serverResources, start: Function, stop: Function }}
+ * @returns {{ http, server, wsHub, efsp, airspace, flight, traffic, monitors, tickers, serverResources, start: Function, stop: Function }}
  *   `flight` is the flight runtime (src/flight-runtime/index.js), `efsp` the kept stores (src/efsp/index.js).
  *   `http` is the express app, `server` the http.Server (never listening: server.js calls listen); `tickers` is
  *   [{ name, periodMs, tick }], installed by start() and cleared by stop().
@@ -164,11 +167,14 @@ function createApp(deps = {}) {
   // The AIRAC cycle's waypoints (docs/adr/0193): names a route may use behind the mission's and the squadron routes'.
   const publishedPoints = createPublishedPoints({ onChange: () => hubLink.get().sendPublishedPoints() });
 
+  // What an altimeter reads at a true altitude (altimetry.js): Mode C, and how high a simulated aircraft is at its level.
+  const pressureAltFt = (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt());
+
   // ── The flight records (ADR 0176, STATE-MODEL-PLAN-S2 Tasks 8-13) ─────────────────────────────────────────────
   const flight = createFlightRuntime({
     env, directory, kept: efsp, airspaces: airspace.areas, publishedPoints, trackStore, transponders: surveillance.transponders,
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
-    pressureAltFt: (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt()),
+    pressureAltFt,
     missionData: () => hubLink.get().getMissionData(),
     clock: missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, sot, log: require('./log').logger('flight'),
   });
@@ -214,6 +220,10 @@ function createApp(deps = {}) {
   const par = createParWiring({ directory, flight, trackStore, terrainStore: radarPicture.terrainStore, theaterContext, hatsOf, wallClock, missionClock,
     observationOf: atis.observationOf });
 
+  // ── The overflights (docs/adr/0194): none as shipped (config/traffic.json) ──────────────────────────────────────
+  const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, theaterContext, pressureAltFt,
+    missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, random: deps.random, log: require('./log').logger('traffic') });
+
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, parWire: par.wire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
@@ -240,7 +250,7 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    flightTickers: flight.tickers, atisTicker: atis.ticker, clockPolled: () => sim.polling(), par,
+    flightTickers: flight.tickers, atisTicker: atis.ticker, clockPolled: () => sim.polling(), par, trafficTickers: traffic.tickers,
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
@@ -270,10 +280,11 @@ function createApp(deps = {}) {
     feed.detach();
     wsHub.stop();
     relayService.stop();
+    traffic.stop();
   }
 
   return {
-    http: app, server, wsHub, efsp, airspace, flight, tickers, serverResources, relayService, start, stop,
+    http: app, server, wsHub, efsp, airspace, flight, traffic, tickers, serverResources, relayService, start, stop,
     monitors: { alerts: monitors.alerts },
     // The stores and models the tests read and drive directly.
     trackStore, collabStore, surveillance, theaterContext, missionClock, missionSession, grpcClient, srsClient,

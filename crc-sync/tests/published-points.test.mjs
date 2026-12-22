@@ -35,10 +35,10 @@ test('no SOT, or no answer: no points', async () => {
   assert.equal(points.version(), 0);
 });
 
-test('an answer gives name, place and whether it is on a boundary; an old one still serves', async () => {
+test('an answer gives name, place, whether it is on a boundary and its entry and exit; an old one still serves', async () => {
   const { points, say } = followed(answer({ QQAAA: RECORD }));
   await settle();
-  const all = [{ name: 'QQAAA', lat: 37.5, lon: 35.25, boundary: true }];
+  const all = [{ name: 'QQAAA', lat: 37.5, lon: 35.25, boundary: true, entry: 'ODD', exit: null }];
   assert.deepEqual(points.all(), all);
   await say(answer({ QQAAA: RECORD }, { old: true }));
   assert.deepEqual(points.all(), all);

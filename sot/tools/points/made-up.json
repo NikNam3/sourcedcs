@@ -1,0 +1,30 @@
+{
+  "source": "MADE-UP",
+  "cycle": "2026-12-22",
+  "points": {
+    "AXUVO": { "lat": 32.4, "lon": 36, "boundary": false, "entry": null, "exit": null },
+    "BUZEK": { "lat": 33.9, "lon": 35.4, "boundary": false, "entry": null, "exit": null },
+    "DUZOX": { "lat": 33.9, "lon": 36.9, "boundary": false, "entry": null, "exit": null },
+    "DYMOX": { "lat": 36, "lon": 29.85, "boundary": false, "entry": null, "exit": null },
+    "FEXUR": { "lat": 36.4, "lon": 40.2, "boundary": false, "entry": null, "exit": null },
+    "GAVEX": { "lat": 34.2, "lon": 33.4, "boundary": false, "entry": null, "exit": null },
+    "HYZEM": { "lat": 35.3, "lon": 36.7, "boundary": false, "entry": null, "exit": null },
+    "IXOLU": { "lat": 33.6, "lon": 40.9, "boundary": false, "entry": null, "exit": null },
+    "JUKEZ": { "lat": 32.45, "lon": 38, "boundary": false, "entry": null, "exit": null },
+    "KUVEZ": { "lat": 35.55, "lon": 31.6, "boundary": false, "entry": null, "exit": null },
+    "LYVOK": { "lat": 34.4, "lon": 35.4, "boundary": false, "entry": null, "exit": null },
+    "MYZAK": { "lat": 35, "lon": 41.8, "boundary": false, "entry": null, "exit": null },
+    "NYXOT": { "lat": 34.4, "lon": 31.6, "boundary": false, "entry": null, "exit": null },
+    "OZBIX": { "lat": 35.6, "lon": 33.3, "boundary": false, "entry": null, "exit": null },
+    "PUXAL": { "lat": 35.45, "lon": 35, "boundary": false, "entry": null, "exit": null },
+    "QAVIZ": { "lat": 35.6, "lon": 38.9, "boundary": false, "entry": null, "exit": null },
+    "RUVEX": { "lat": 36.2, "lon": 41.7, "boundary": false, "entry": null, "exit": null },
+    "SUXOV": { "lat": 34.6, "lon": 37.8, "boundary": false, "entry": null, "exit": null },
+    "TEZOK": { "lat": 36.75, "lon": 30, "boundary": false, "entry": null, "exit": null },
+    "TIZEX": { "lat": 33, "lon": 35, "boundary": false, "entry": null, "exit": null },
+    "VOSUK": { "lat": 37.15, "lon": 29.9, "boundary": false, "entry": null, "exit": null },
+    "WEKLU": { "lat": 33.3, "lon": 32.6, "boundary": false, "entry": null, "exit": null },
+    "YOVUM": { "lat": 32.5, "lon": 34.6, "boundary": false, "entry": null, "exit": null },
+    "ZEFAK": { "lat": 35.4, "lon": 29.9, "boundary": false, "entry": null, "exit": null }
+  }
+}

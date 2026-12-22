@@ -1,0 +1,23 @@
+{
+  "_comment": "The IFR overflights (docs/adr/0194). `flights`: about how many are inside the Facility `inside` at once, 0 for none. `airlines` and `militaryCallsigns` are what a callsign starts with; a type's levels are flight levels. A copy in state/ overrides it key by key.",
+  "flights": 0,
+  "inside": "ANKARA",
+  "militaryShare": 0.2,
+  "airlines": ["THY", "PGT", "SXS", "MEA", "RJA", "ELY", "UAE", "QTR", "ETD", "DLH", "BAW", "AFR", "KLM", "WZZ"],
+  "civilTypes": [
+    { "type": "A320", "cruiseKt": 450, "minFl": 310, "maxFl": 390 },
+    { "type": "A321", "cruiseKt": 450, "minFl": 300, "maxFl": 370 },
+    { "type": "B738", "cruiseKt": 455, "minFl": 310, "maxFl": 400 },
+    { "type": "A333", "cruiseKt": 470, "minFl": 330, "maxFl": 400 },
+    { "type": "A359", "cruiseKt": 485, "minFl": 350, "maxFl": 410 },
+    { "type": "B77W", "cruiseKt": 485, "minFl": 310, "maxFl": 390 },
+    { "type": "B789", "cruiseKt": 485, "minFl": 350, "maxFl": 410 }
+  ],
+  "militaryTypes": [
+    { "type": "C17", "cruiseKt": 450, "minFl": 290, "maxFl": 370 },
+    { "type": "C5M", "cruiseKt": 450, "minFl": 290, "maxFl": 340 },
+    { "type": "K35R", "cruiseKt": 455, "minFl": 290, "maxFl": 390 },
+    { "type": "A400", "cruiseKt": 400, "minFl": 290, "maxFl": 350 }
+  ],
+  "militaryCallsigns": ["RCH", "RRR", "CTM", "GAF", "IAM"]
+}

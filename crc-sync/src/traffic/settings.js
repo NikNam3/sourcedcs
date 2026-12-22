@@ -1,0 +1,52 @@
+'use strict';
+
+// The traffic's settings (docs/superpowers/specs/2026-12-22-center-overflights-design.md §5): how many flights, where, and what
+// they are drawn from. A tuning file: the shipped config/traffic.json, a copy in state/ layered over it key by key. Read at
+// start-up; a value that cannot be flown stops it naming the key.
+
+const { readShipped, readLayer } = require('../tuning-file');
+const { readPath } = require('../state-paths');
+const { isDesignatorShape } = require('../aircraft/aircraft-data');
+
+const NAME = 'traffic.json';
+const PREFIX_RE = /^[A-Z]{2,4}$/;
+const TYPE_KEYS = Object.freeze(['type', 'cruiseKt', 'minFl', 'maxFl']);
+
+const isWithin = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+const isLevel = (v) => Number.isInteger(v) && isWithin(v, 200, 450);
+const isFull = (list) => Array.isArray(list) && list.length > 0;
+const isPrefixes = (list) => isFull(list) && list.every(p => PREFIX_RE.test(p));
+
+function isType(t) {
+  return t !== null && typeof t === 'object' && Object.keys(t).every(k => TYPE_KEYS.includes(k)) && isDesignatorShape(t.type)
+    && isWithin(t.cruiseKt, 200, 550) && isLevel(t.minFl) && isLevel(t.maxFl) && t.maxFl - t.minFl >= 20;
+}
+const isTypes = (list) => isFull(list) && list.every(isType);
+
+const CHECKS = Object.freeze({
+  flights: [(v) => Number.isInteger(v) && isWithin(v, 0, 50), 'a whole number from 0 to 50'],
+  inside: [(v) => typeof v === 'string' && v !== '', 'a Facility id'],
+  militaryShare: [(v) => isWithin(v, 0, 1), 'a number from 0 to 1'],
+  airlines: [isPrefixes, 'a list of 2 to 4 capital letters each'],
+  militaryCallsigns: [isPrefixes, 'a list of 2 to 4 capital letters each'],
+  // 20 flight levels apart there is one of either direction
+  civilTypes: [isTypes, 'a list of { type, cruiseKt 200-550, minFl, maxFl }, levels 200 to 450 and 20 or more apart'],
+  militaryTypes: [isTypes, 'a list of { type, cruiseKt 200-550, minFl, maxFl }, levels 200 to 450 and 20 or more apart'],
+});
+
+/**
+ * @param {{ env: object, facilityIds: string[] }} d
+ * @returns {{ flights: number, inside: string, militaryShare: number, airlines: string[], militaryCallsigns: string[],
+ *   civilTypes: object[], militaryTypes: object[] }}
+ */
+function loadTrafficSettings({ env, facilityIds }) {
+  const shipped = readShipped(NAME);
+  const settings = { ...shipped, ...(readLayer(NAME, readPath(NAME, undefined, env), shipped) ?? {}) };
+  for (const [key, [fits, what]] of Object.entries(CHECKS)) {
+    if (!fits(settings[key])) throw new Error(`[tuning] ${NAME}: ${key} must be ${what}`);
+  }
+  if (settings.flights > 0 && !facilityIds.includes(settings.inside)) throw new Error(`[tuning] ${NAME}: inside names no Facility: ${settings.inside}`);
+  return settings;
+}
+
+module.exports = { loadTrafficSettings };
