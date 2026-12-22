@@ -57,4 +57,6 @@ test('the image takes its models from one revision, each checked', () => {
   // What crc-sync asks for is what the image has.
   const voices = JSON.parse(fs.readFileSync(path.join(repo, 'crc-sync/config/voices.json'), 'utf8'));
   assert.deepStrictEqual([voices.civil.model, voices.military.model].sort(), [...new Set(models.map((m) => m[2]))].sort());
+  const sounds = /^SOUNDS\b.*= \{(.+)\}$/m.exec(fs.readFileSync(path.join(repo, 'piper/sound.py'), 'utf8'))[1];
+  for (const { sound } of [voices.civil, voices.military]) assert.ok(sounds.includes(`"${sound}":`), sound);
 });

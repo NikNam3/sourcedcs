@@ -21,18 +21,19 @@ _lib.opus_encoder_destroy.argtypes = [ctypes.c_void_p]
 _lib.opus_encode.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_int32]
 
 
-def resample(pcm: np.ndarray, rate: int) -> np.ndarray:
-    """`pcm` (int16) at `rate`, brought to 48 kHz through its spectrum; a little silence behind it keeps the end off the start."""
-    padded = np.concatenate([pcm.astype(np.float32), np.zeros(rate // 20, np.float32)])
+def resample(sound: np.ndarray, rate: int) -> np.ndarray:
+    """`sound` at `rate`, brought to 48 kHz through its spectrum; a little silence behind it keeps the end off the start."""
+    padded = np.concatenate([sound, np.zeros(rate // 20)])
     size = round(len(padded) * RATE / rate)
-    sound = np.fft.irfft(np.fft.rfft(padded), size) * (size / len(padded))
-    return np.clip(np.round(sound), -32768, 32767).astype(np.int16)
+    return np.fft.irfft(np.fft.rfft(padded), size) * (size / len(padded))
 
 
-def encode(pcm: np.ndarray, rate: int) -> list[bytes]:
-    """The Opus frames of `pcm` (int16, mono) at `rate`; the last one is filled up with silence."""
-    sound = pcm if rate == RATE else resample(pcm, rate)
-    sound = np.pad(sound, (0, -len(sound) % FRAME)).astype(np.int16)
+def encode(sound: np.ndarray, rate: int) -> list[bytes]:
+    """The Opus frames of `sound` (float, mono, full scale 1) at `rate`; the last one is filled up with silence."""
+    sound = sound if rate == RATE else resample(sound, rate)
+    sound = np.pad(sound, (0, -len(sound) % FRAME))
+    # Between two samples of the old rate the sound can be higher than either: made quieter as a whole, not clipped.
+    pcm = np.round(sound * 32767 / max(1, np.abs(sound).max())).astype(np.int16)
     error = ctypes.c_int()
     encoder = _lib.opus_encoder_create(RATE, 1, _APPLICATION_VOIP, ctypes.byref(error))
     if error.value != _OK:
@@ -41,8 +42,8 @@ def encode(pcm: np.ndarray, rate: int) -> list[bytes]:
         _lib.opus_encoder_ctl(ctypes.c_void_p(encoder), _SET_BITRATE, ctypes.c_int(BITRATE))
         out = ctypes.create_string_buffer(MAX_BYTES)
         frames = []
-        for at in range(0, len(sound), FRAME):
-            size = _lib.opus_encode(encoder, sound[at : at + FRAME].tobytes(), FRAME, out, MAX_BYTES)
+        for at in range(0, len(pcm), FRAME):
+            size = _lib.opus_encode(encoder, pcm[at : at + FRAME].tobytes(), FRAME, out, MAX_BYTES)
             if size < 0:
                 raise RuntimeError(f"opus_encode: {size}")
             frames.append(out.raw[:size])

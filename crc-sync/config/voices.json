@@ -1,7 +1,7 @@
 {
-  "_comment": "How the simulated pilots talk (docs/adr/0196). civil / military: the Piper voice model, how fast it speaks (1 = as the model does, 1.14 = 14 % faster) and which band the pilots talk on first. readbackS: seconds from an instruction to its readback, drawn between the two. checkInS: seconds from the frequency change to the first call. gapS: how long a frequency must have been quiet. giveUpS: a call that found no gap for this long is not said. telephony: what a callsign's letters are called; without a name they are spelled. facilities: a Facility's name where it is not its id. A copy in state/ is layered over it. Read once at start-up.",
-  "civil": { "model": "en_US-l2arctic-medium", "speed": 1.14, "band": "VHF" },
-  "military": { "model": "en_US-libritts_r-medium", "speed": 1.3, "band": "UHF" },
+  "_comment": "How the simulated pilots talk (docs/adr/0196). civil / military: the Piper voice model; its speakers, each chosen by ear, or null for every one (a flight's id picks one of them, and keeps it while the list stays the same); how fast it speaks (1 = as the model does, 1.14 = 14 % faster); its sound, plain or hard as over a cockpit radio; which band the pilots talk on first. readbackS: seconds from an instruction to its readback, drawn between the two. checkInS: seconds from the frequency change to the first call. gapS: how long a frequency must have been quiet. giveUpS: a call that found no gap for this long is not said. telephony: what a callsign's letters are called; without a name they are spelled. facilities: a Facility's name where it is not its id. A copy in state/ is layered over it. Read once at start-up.",
+  "civil": { "model": "en_US-l2arctic-medium", "speakers": null, "speed": 1.14, "sound": "plain", "band": "VHF" },
+  "military": { "model": "en_US-libritts_r-medium", "speakers": [623, 238, 420, 343, 42, 182, 735, 574, 112, 644, 147, 70, 476, 231, 861, 350], "speed": 1.35, "sound": "hard", "band": "UHF" },
   "readbackS": [2, 4],
   "checkInS": [5, 9],
   "gapS": 1.5,

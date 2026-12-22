@@ -21,7 +21,7 @@ function framesOf(body) {
 
 /**
  * @param {{ url: string, fetch?: typeof fetch, log: { warn, info } }} d
- * @returns {{ isBusy(): boolean, speak({ text, model, speaker, speed }): Promise<Buffer[]|null> }}
+ * @returns {{ isBusy(): boolean, speak({ text, model, speaker, speed, sound }): Promise<Buffer[]|null> }}
  */
 function createPiper({ url, fetch = globalThis.fetch, log }) {
   let isBusy = false;

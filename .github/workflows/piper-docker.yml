@@ -1,6 +1,6 @@
 name: Build and Push piper Docker Image
 
-# test: the requests over a fake voice, then the image built and asked for one call, on every push touching piper/.
+# test: the requests over a fake voice, the sound on made-up tones, then the image built and asked for one call, on every push touching piper/.
 # build-and-push: only on main, dev and v* tags, like the other docker-image services; deploy.yml listens to this
 # workflow's name.
 on:
@@ -33,7 +33,10 @@ jobs:
           python-version: '3.13'
 
       - name: Tests
-        run: python piper/tests/test_server.py
+        run: |
+          pip install "$(grep '^numpy==' piper/requirements.txt)"
+          python piper/tests/test_server.py
+          python piper/tests/test_sound.py
 
       - name: The image speaks
         run: |
@@ -42,7 +45,7 @@ jobs:
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:5000/healthz
           for model in en_US-l2arctic-medium en_US-libritts_r-medium; do
             curl -sf -o frames http://127.0.0.1:5000/speak -H 'content-type: application/json' \
-              -d "{\"text\": \"Climb and maintain flight level three seven zero.\", \"model\": \"$model\", \"speaker\": 1, \"speed\": 1}"
+              -d "{\"text\": \"Climb and maintain flight level three seven zero.\", \"model\": \"$model\", \"speaker\": 1, \"speed\": 1, \"sound\": \"hard\"}"
             test "$(stat -c %s frames)" -gt 5000
           done
 

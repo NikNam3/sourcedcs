@@ -19,7 +19,7 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(setIm
 
 export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...options } = {}) {
   const k = flyingKit(options);
-  const asked = []; // what the text to speech was asked, `{ text, model, speaker, speed }`
+  const asked = []; // what the text to speech was asked, `{ text, model, speaker, speed, sound }`
   const piper = { isUp: true, frames: FRAMES, takesMs: 0 };
   const conns = [];
   const sent = []; // every packet the fake connections sent

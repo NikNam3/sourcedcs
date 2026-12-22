@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from server import MAX_TEXT, handler_of, problem_of  # noqa: E402
 
-CALL = {"text": "Hello.", "model": "a", "speaker": 3, "speed": 1.1}
+CALL = {"text": "Hello.", "model": "a", "speaker": 3, "speed": 1.1, "sound": "plain"}
 
 
 class ServerTest(unittest.TestCase):
@@ -30,7 +30,7 @@ class ServerTest(unittest.TestCase):
                 raise RuntimeError("no")
             return [b"\x01", b"\x02" * 300]
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler_of(["a", "b"], speak))
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler_of(["a", "b"], ["plain"], speak))
         self.server.RequestHandlerClass.log_error = lambda *_: None
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -69,11 +69,12 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.ask("/speak", json.dumps(CALL).encode())[0], 200)
 
     def test_problems(self) -> None:
-        self.assertIsNone(problem_of(CALL, ["a"]))
+        self.assertIsNone(problem_of(CALL, ["a"], ["plain"]))
         bad = [None, {}, {**CALL, "more": 1}, {**CALL, "text": " "}, {**CALL, "text": "x" * (MAX_TEXT + 1)}, {**CALL, "model": "c"},
-               {**CALL, "speaker": -1}, {**CALL, "speaker": True}, {**CALL, "speaker": 1.5}, {**CALL, "speed": 3}, {**CALL, "speed": "1"}]
+               {**CALL, "speaker": -1}, {**CALL, "speaker": True}, {**CALL, "speaker": 1.5}, {**CALL, "speed": 3}, {**CALL, "speed": "1"},
+               {**CALL, "sound": "loud"}, {**CALL, "sound": ["plain"]}]
         for call in bad:
-            self.assertIsNotNone(problem_of(call, ["a"]), call)
+            self.assertIsNotNone(problem_of(call, ["a"], ["plain"]), call)
 
 
 if __name__ == "__main__":

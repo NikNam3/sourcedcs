@@ -11,10 +11,11 @@ import { bodyOf, voicesKit } from './helpers/voices-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { createPiper, framesOf } = require('../src/voices/piper.js');
+const { speakerOf } = require('../src/voices/speaker.js');
 const { loadVoiceSettings } = require('../src/voices/settings.js');
 const { createVoicesWiring } = require('../src/app/voices-wiring.js');
 
-const CALL = { text: 'Hello.', model: 'm', speaker: 3, speed: 1.1 };
+const CALL = { text: 'Hello.', model: 'm', speaker: 3, speed: 1.1, sound: 'plain' };
 
 async function server(t, answer) {
   const asked = [];
@@ -64,6 +65,14 @@ test('only whole frames are an answer', () => {
   for (const bad of [[], [0], [0, 2, 1], [0, 0]]) assert.throws(() => framesOf(Buffer.from(bad)));
 });
 
+test('a flight keeps its speaker: one of the list, every one of the list is used, and without a list any number', () => {
+  const ids = Array.from({ length: 200 }, (_, i) => `flight-${i}`);
+  const list = [623, 238, 42];
+  assert.deepEqual([...new Set(ids.map(id => speakerOf(id, list)))].sort(), [...list].sort());
+  assert.deepEqual(ids.map(id => speakerOf(id, list)), ids.map(id => speakerOf(id, list)));
+  assert.equal(new Set(ids.map(id => speakerOf(id, null))).size, ids.length);
+});
+
 test('settings: a copy in state/ changes what it names; a value that cannot be used stops start-up', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voices-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -72,8 +81,12 @@ test('settings: a copy in state/ changes what it names; a value that cannot be u
   const shipped = loadVoiceSettings({ env });
   const mine = withLayer({ military: { speed: 1.5 }, telephony: { ZZZ: 'Zebra' } });
   assert.deepEqual(mine.military, { ...shipped.military, speed: 1.5 });
+  assert.deepEqual(withLayer({ military: { speakers: [7] } }).military, { ...shipped.military, speakers: [7] }, 'a list replaces the list');
+  assert.equal(withLayer({ military: { speakers: null } }).military.speakers, null);
   assert.deepEqual([mine.telephony.ZZZ, mine.telephony.THY], ['Zebra', 'Turkish']);
-  for (const [layer, key] of [[{ civil: { speed: 9 } }, /civil/], [{ civil: { band: 'FM' } }, /civil/], [{ readbackS: [4, 2] }, /readbackS/],
+  for (const [layer, key] of [[{ civil: { speed: 9 } }, /civil/], [{ civil: { band: 'FM' } }, /civil/], [{ civil: { sound: 'loud' } }, /civil/],
+    [{ military: { speakers: [] } }, /military/], [{ military: { speakers: [1.5] } }, /military/], [{ military: { speakers: 623 } }, /military/],
+    [{ readbackS: [4, 2] }, /readbackS/],
     [{ gapS: 0 }, /gapS/], [{ telephony: { THY: '' } }, /telephony/], [{ sped: 1 }, /unknown key "sped"/]]) {
     assert.throws(() => withLayer(layer), key);
   }
