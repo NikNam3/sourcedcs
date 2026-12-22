@@ -2,9 +2,11 @@
 
 // The automatic controllers (docs/superpowers/specs/2026-12-22-center-overflights-design.md §4): once a second, for every
 // traffic flight, the first duty that is due at a Position nobody human works, typed or answered through the same commands a
-// controller's client uses (flight-runtime/commands.js). It decides from the strips, their requests and the tracks alone and
-// keeps nothing but which refusals it has logged. One act per flight and tick: whoever answers sees each step.
-//   - only a flight whose track is simulated: a player's flight offered to an empty Center waits, nobody there hears a player
+// controller's client uses (flight-runtime/commands.js). It decides from the strips, their requests and the tracks alone, and
+// from the traffic's word that an aircraft is lost: a missing track does not say why it is missing. It keeps nothing but which
+// refusals it has logged. One act per flight and tick: whoever answers sees each step.
+//   - only a flight whose track is simulated: a player's flight offered to an empty Center waits, nobody there hears a player;
+//     or one the traffic says is lost, which has no track any more
 //   - the Positions that may act on it, in this order: the ones it is offered to, the one it was sent to, its holder
 //   - what a duty needs from the way ahead is worked out when it asks: that walk is the slow part
 //   - a refused act is logged once per flight and refusal, and tried again on the next tick
@@ -23,17 +25,18 @@ const DUTIES = Object.freeze({ [ROLES.CTR]: centerDuty });
 /**
  * @param {object} d
  * @param {(pos) => 'HUMAN'|'AUTOMATIC'|'NOBODY'} d.whoWorks flight-runtime/who-works.js
- * @param {{ enter, answer }} d.commands flight-runtime/commands.js
+ * @param {{ enter, answer, end }} d.commands flight-runtime/commands.js
  * @param {(world) => object} d.lookupsFor flight-runtime/lookups.js
  * @param {{ world(), items(subjectId) }} d.store the flight store
  * @param {(name) => { lat, lon }|null} d.pointOf
  * @param {{ areaAt(point) }} d.areas lookupsFor.areas
+ * @param {(flightId) => number|null} d.lostS the seconds since the flight's aircraft was lost, null when it is not (traffic/fleet.js)
  * @param {{ now(): number }} d.clock the mission clock
  * @param {{ warn }} d.log
  * @param {object} [d.duties] role -> its duty function
  * @returns {{ tick(): void }}
  */
-function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, clock, log, duties = DUTIES }) {
+function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, lostS, clock, log, duties = DUTIES }) {
   for (const role of AUTOMATIC_ROLES) if (typeof duties[role] !== 'function') throw new Error(`src/automation: role ${role} is automatic and has no duties`);
   const warnings = createInputWarnings();
 
@@ -56,7 +59,7 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
   function dueFor(flight, requests, track, world, lookups) {
     for (const pos of actorsOf(flight, requests)) {
       if (whoWorks(pos) !== 'AUTOMATIC') continue;
-      const act = duties[lookups.roleOf(pos)]({ pos, flight, requests, items: store.items(flight.id),
+      const act = duties[lookups.roleOf(pos)]({ pos, flight, requests, items: store.items(flight.id), lostS: lostS(flight.id),
         way: () => wayOf({ facts: flight.facts, track, pointOf, areas, fromFacility: lookups.facilityOf(pos) }),
         offers: (to) => lookups.routes(pos, flight.id, destinationFieldOf(world, flight.id, lookups)).some(r => r.to === to),
         now: clock.now() });
@@ -67,11 +70,12 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
 
   function perform(flight, { pos, act }) {
     const by = { hat: pos, sessionHats: [pos] };
-    const out = act.enter !== undefined ? commands.enter({ ...by, subjectId: flight.id, text: act.enter })
-      : commands.answer({ ...by, requestId: act.requestId, answer: act.answer });
+    const out = act.end ? commands.end({ ...by, subjectId: flight.id })
+      : act.enter !== undefined ? commands.enter({ ...by, subjectId: flight.id, text: act.enter })
+        : commands.answer({ ...by, requestId: act.requestId, answer: act.answer });
     if (out.ok) warnings.passed(flight.id);
     else if (warnings.first(flight.id, out.refusal.refusal)) {
-      log.warn('automatic controller refused', { position: pos, callsign: flight.callsign, act: act.enter ?? act.answer,
+      log.warn('automatic controller refused', { position: pos, callsign: flight.callsign, act: act.end ? 'end' : act.enter ?? act.answer,
         refusal: out.refusal.refusal, detail: out.refusal.detail });
     }
   }
@@ -84,7 +88,8 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
       const world = store.world();
       const lookups = lookupsFor(world);
       const track = lookups.track(flight.id);
-      const due = track?.simulated ? dueFor(flight, requests.get(flight.id) ?? [], track, world, lookups) : null;
+      const isTraffics = track?.simulated || lostS(flight.id) !== null;
+      const due = isTraffics ? dueFor(flight, requests.get(flight.id) ?? [], track, world, lookups) : null;
       if (due) perform(flight, due);
     }
   }

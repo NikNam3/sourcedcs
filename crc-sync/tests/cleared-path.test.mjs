@@ -72,9 +72,10 @@ test('a heading and a hold: what is left of the route', () => {
 
 test('clearedPath in ROUTE, VECTORED and HOLDING', () => {
   const says = (facts) => clearedPath(facts, null, pointOf);
-  const none = { headingMag: null, fixes: [], hold: null, altFt: null, kt: null };
+  const none = { headingMag: null, fixes: [], hold: null, altFt: null, kt: null, mach: null };
   assert.deepEqual(says({ ...lateral('ROUTE'), vertical: { values: { alt: 350 } }, speed: { values: { kt: 420 } } }),
     { ...none, fixes: ['AAA', 'BBB', 'CCC', 'DDD'], altFt: 35000, kt: 420 });
+  assert.equal(says({ speed: { values: { kt: null, mach: 0.78 } } }).mach, 0.78);
   assert.deepEqual(says(lateral('VECTORED', { heading: 40 })), { ...none, headingMag: 40 });
   assert.deepEqual(says(lateral('VECTORED', { heading: 'RH' })), none, 'nothing says where to: it keeps its heading');
   assert.deepEqual(says(lateral('HOLDING', { hold: HOLD })), { ...none, hold: HOLD, fixes: ['BBB'] });

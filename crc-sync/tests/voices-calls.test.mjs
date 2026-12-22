@@ -42,6 +42,19 @@ test('several instructions, on one line or typed while the pilot thinks, are one
   assert.equal(k.heard().length, 1);
 });
 
+test('shot down before it is said, and after: the pilot is silent', async () => {
+  const k = await atWork();
+  k.type('370');
+  await k.pass(1);
+  k.vanish(k.id);
+  await k.pass(10);
+  k.type('390');
+  k.type(`FC ${MID}`);
+  k.signOn(MID);
+  await k.pass(20);
+  assert.deepEqual(k.sent, []);
+});
+
 test('undone before it is said: silence; undone in part: the rest', async () => {
   const k = await atWork();
   k.type('370');

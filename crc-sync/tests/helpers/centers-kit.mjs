@@ -129,7 +129,8 @@ export function flyingKit(options) {
     return out;
   };
   const automation = createAutomation({ whoWorks: k.whoWorks, commands: { enter: recorded('enter', c => c.text), answer: recorded('answer', c => c.answer) },
-    lookupsFor: k.flight.lookupsFor, store: k.flight.store, pointOf: k.pointOf, areas: k.flight.lookupsFor.areas, clock: k.clock, log: k.log });
+    lookupsFor: k.flight.lookupsFor, store: k.flight.store, pointOf: k.pointOf, areas: k.flight.lookupsFor.areas,
+    lostS: () => null, clock: k.clock, log: k.log });
 
   const must = (out) => { if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out; };
 
@@ -163,5 +164,7 @@ export function flyingKit(options) {
     return false;
   }
 
-  return { ...k, acts, over, automation, fly, run, acOf: (id) => aircraft.get(id).ac };
+  return { ...k, acts, over, automation, fly, run, acOf: (id) => aircraft.get(id).ac,
+    /** The aircraft is no more, its strip stays. */
+    vanish(id) { k.trackStore.remove(`sim:${aircraft.get(id).ac.id}`); aircraft.delete(id); } };
 }

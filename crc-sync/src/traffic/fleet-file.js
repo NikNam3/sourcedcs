@@ -1,9 +1,9 @@
 'use strict';
 
-// state/traffic-flights.json: where every simulated aircraft is and what it has flown over, so a restart goes on with it. Its
-// strip is the flight store's (flight-world.json); `flightId` ties the two. Strict like the other state files (ADR 0095): bad
-// JSON, an unknown or missing key or a value that is no place in the sky stops start-up naming the file. A missing file is no
-// traffic.
+// state/traffic-flights.json: where every aircraft of the traffic is, what it has flown over and for how long it has been lost in DCS, so a
+// restart goes on with it. Its strip is the flight store's (flight-world.json); `flightId` ties the two. Strict like the other
+// state files (ADR 0095): bad JSON, an unknown or missing key or a value that is no place in the sky stops start-up naming the
+// file. A missing file is no traffic.
 
 const fs = require('fs');
 const { writePath } = require('../state-paths');
@@ -11,8 +11,9 @@ const { checkShape, anyOf, arrayOf } = require('../persisted-shape');
 const { writeAtomic } = require('../flight-runtime/store/atomic-write.js');
 
 const VERSION = 1;
-const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'outsideS']);
-const AIRCRAFT = Object.freeze(['id', 'flightId', 'entered', ...NUMBERS]);
+const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'course', 'groundKt', 'fuelKg', 'outsideS'])
+const TEXTS = Object.freeze(['id', 'flightId', 'dcsType', 'paint']);
+const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS']);
 const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix') }) });
 
 /** flight/cleared-path.js's Flown, null before the first step. */
@@ -26,11 +27,12 @@ function flownProblem(flown) {
 
 function aircraftProblem(ac) {
   if (ac === null || typeof ac !== 'object') return 'not an aircraft';
-  const text = ['id', 'flightId'].find(k => typeof ac[k] !== 'string' || !ac[k]);
+  const text = TEXTS.find(k => typeof ac[k] !== 'string' || !ac[k]);
   if (text) return `${text} is not text`;
   const number = NUMBERS.find(k => !Number.isFinite(ac[k]));
   if (number) return `${number} is not a number`;
   if (typeof ac.entered !== 'boolean') return 'entered is not true or false';
+  if (ac.lostS !== null && !Number.isFinite(ac.lostS)) return 'lostS is not a number or null';
   return flownProblem(ac.flown);
 }
 

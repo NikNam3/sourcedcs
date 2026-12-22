@@ -9,6 +9,7 @@
 //   - its first Center is one an automatic controller works; NEAR_NM around its place nobody is at its level
 //   - no flight goes where flights hold, and none that would make more than one over `settings.flights` in the Center: with one
 //     over allowed their mean is about the number asked for
+//   - a flight lost in DCS has no track and counts no more, whoever still holds its strip
 //   - with no mission, no airspace or no points there is no traffic; that is logged once until a flight was made again
 
 const { haversineM } = require('../geo.js');
@@ -100,7 +101,8 @@ function createSpawner({ settings, commands, store, lookupsFor, fleet, trackStor
     if (!flight || !isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt)) return false;
     const flightId = stripAt(owners[0], flight, route);
     if (flightId === null) return false;
-    fleet.add({ id: flightId, flightId, cruiseKt: flight.cruiseKt, ...route.start, levelFt: flight.level * 100, hdg: route.startHdg, kt: flight.cruiseKt });
+    fleet.add({ id: flightId, flightId, cruiseKt: flight.cruiseKt, ...route.start, levelFt: flight.level * 100, hdg: route.startHdg, kt: flight.cruiseKt,
+      dcsType: flight.dcsType, paint: flight.paint, fuelKg: flight.fuelKg });
     return true;
   }
 

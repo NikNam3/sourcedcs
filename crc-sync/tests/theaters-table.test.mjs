@@ -7,7 +7,9 @@ const { theatersAnswer } = await import('./helpers/reference-answers.mjs');
 
 test('the record\'s tm.lon0 becomes tmCentralMeridianDeg', () => {
   assert.equal(theaterTable(theatersAnswer()).Syria.tmCentralMeridianDeg, 39);
-  assert.equal('tm' in theaterTable(theatersAnswer()).Syria, false);
+  assert.deepEqual(Object.keys(theaterTable(theatersAnswer()).Syria.tm).sort(), ['fe', 'fn', 'k0', 'lon0'], 'the whole projection stays');
+  const half = { state: 'OK', asOf: 't', value: [{ key: 'Kola', record: { utcOffsetHours: 3, tm: { lon0: 21 } } }] };
+  assert.equal('tm' in theaterTable(half).Kola, false, 'an incomplete one does not');
 });
 
 test('there is no default transition altitude (D10): a record without one has none', () => {

@@ -222,9 +222,10 @@ function createApp(deps = {}) {
   const par = createParWiring({ directory, flight, trackStore, terrainStore: radarPicture.terrainStore, theaterContext, hatsOf, wallClock, missionClock,
     observationOf: atis.observationOf });
 
-  // ── The overflights (docs/adr/0194): none as shipped (config/traffic.json) ──────────────────────────────────────
+  // ── The overflights (docs/adr/0194, 0197): none as shipped (config/traffic.json) ──────────────────────────────────────
   const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, theaterContext, pressureAltFt,
-    missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, random: deps.random, log: require('./log').logger('traffic') });
+    grpcClient, weather: atis.weather.weather, missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs,
+    random: deps.random, log: require('./log').logger('traffic') });
   // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.
   const voices = createVoicesWiring({ env, flight, whoWorks: traffic.whoWorks, serviceFrequencies: efsp.serviceFrequencies, theaterContext, ownCoalition,
     missionClock, wallClock, random: deps.random, createConnection: deps.pilotConnection, log: require('./log').logger('voices') });
@@ -259,7 +260,7 @@ function createApp(deps = {}) {
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
-    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture,
+    coverageEngine: radarPicture.coverageEngine, collabStore, missionPicture, traffic,
   });
 
   const sim = createSimWiring({ env, sot, pollClock: !deps.clock, followSession: !deps.missionSession, missionClock, missionPicture, missionSession, wsHub, theaterContext, collections });

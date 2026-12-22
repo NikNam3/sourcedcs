@@ -113,7 +113,7 @@ One answer per Position, worked out when asked and never stored. The first that 
 - The aircraft is on the neutral side. **To test in DCS**: whether AI air defence leaves it alone, how well it flies a hold, and
   whether a spawn at cruise speed is stable.
 - Types come from the civil aircraft mod, which players must have (brainstorm §2). Which mod is still open; step 2 needs it.
-- Shot down: the target disappears and the strip stays until its controller ends it.
+- Shot down: the target disappears and the strip stays until its controller ends it, the automatic Center after 5 minutes.
 - After a crc-sync restart, it finds its aircraft by the group's name.
 
 ## 7. Long-range radars for the Centers (human)
