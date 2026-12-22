@@ -125,6 +125,23 @@ the first deploy that names it. Order:
 `docker compose pull` (`denied` or `manifest unknown` for `sot`), and that blocks the other services' deploys too.
 The fix is step 3 (or a successful `sot-docker.yml` run), then re-run the Deploy workflow.
 
+## weather: first deploy
+
+The weather service (`weather/`, ADR 0192) runs inside the stack only (no port, no vhost, no volume). As with `sot`, its image
+must exist and its GHCR package must be public before a deploy pulls it. Order:
+
+1. In the server's `infra/.env`: `SOT_KEY_WEATHER` and `DCS_HOST_TOKEN`, each `openssl rand -hex 32`. The second goes into the
+   DCS machine's token file too (`tools/dcs-host/README.md`), never into a chat or the repo.
+2. Merge, and wait for `weather-docker.yml` to push `ghcr.io/niknam3/sourcedcs/weather`. Do not approve a deploy yet.
+3. On GitHub, Packages, `sourcedcs/weather`, **Package settings**, **Change visibility**, Public. Check as for `sot` above.
+4. Approve the newest Deploy. Then `docker logs weather` shows `sent weather.package`, `weather.plan` and `weather.forecast`, and
+   `https://sourcedcs.page/weather.html` shows the forecast within a minute while a mission runs.
+5. Only then install the scripts on the DCS machine (`tools/dcs-host/README.md`): before, they have nothing to fetch.
+
+**Afterwards:** the weather service down means the same weather goes on; restart it with `docker compose restart weather`. What the
+last DCS start used is on the admin page (`Last start`): `PACKAGE` fetched, `SAVED` the copy on the DCS machine, `FALLBACK` the
+mission as it was built, with the reason in `weather.start`.
+
 ## sot: health, logs, restart, database password
 
 - Health (`/healthz` is `503 DB_UNAVAILABLE` while sot-postgres is down; compose runs the same probe every 30 s):

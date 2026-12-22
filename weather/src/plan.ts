@@ -1,4 +1,4 @@
-// The plan (design §5): one weather per mission day, today and the next two, and the admin's open request worked out for
+// The plan (design §5): one weather per mission day, today and the next three, and the admin's open request worked out for
 // the next start. A stored day never changes, but for a request: when the DCS machine reports a start with it, it becomes
 // that day. Nothing is deleted and no item has two writers. Pure: the service reads, calls and sends.
 
@@ -19,7 +19,7 @@ import {
 } from './time.ts';
 import type { Day, FogKey, Plan, Presets, Request, Running, SimWeather, Start, Weather } from './types.ts';
 
-const DAYS_AHEAD = 2;
+const DAYS_AHEAD = 3; // the next restart's and two after it, the admin page's outlook
 const ADMIN_FOG_THICKNESS_M = 250;
 
 export type PlanInput = {
@@ -153,7 +153,9 @@ export function makePlan(input: PlanInput): Plan {
       ? open
       : requestedDay(request, tomorrow, previous, input);
 
-  const plan: Plan = { restartHourZ, days: planned, next, usedRequestId, running: 'UNKNOWN' };
+  const realMs = nextRestart(nowMs, restartHourZ);
+  const nextStart = { realMs, zuluMs: realMs + plannedOffset(realMs), utcOffsetHours: PLACE.utcOffsetHours };
+  const plan: Plan = { restartHourZ, nextStart, days: planned, next, usedRequestId, running: 'UNKNOWN' };
   return { ...plan, running: runningOf(flownDay(plan, start, nowMs), input) };
 }
 

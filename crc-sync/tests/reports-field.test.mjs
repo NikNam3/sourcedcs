@@ -70,7 +70,7 @@ function wired() {
       endGeometry: (end) => ({ headingTrue: end.endsWith('05') ? 52.7 : 232.7 }) },
     atis: { airportOf: () => AIRPORT, officialOf: () => ({ observedAt: z('22T06:00'), observation }), offReasons: () => s.off,
       frequencies: { mhzOf: () => ({ uhf: 251, vhf: null }) }, weather: { weather: () => null } },
-    store: { world: () => world }, wallClock: { now: () => s.wall },
+    store: { world: () => world }, theaterContext: { entry: () => ({ utcOffsetHours: 3 }) }, wallClock: { now: () => s.wall },
     missionClock: { now: () => s.now, get source() { return s.source; } }, log: { warn: (text, more) => s.warned.push(more.reason) },
   });
   const sot = { get: async () => ({ state: 'OK', value: forecast(), asOf: 'x' }), subscribe: (topics, handlers) => { handlers.onState('LIVE'); return { close() {} }; },
@@ -88,7 +88,7 @@ test('sent when it says something new, not every time; tried again after a refus
   await ticker.tick();
   const [{ domain, item, body }] = s.sent;
   assert.deepEqual([domain, item, body.op, body.value.atZuluMs, body.value.offsetMs], ['weather', 'fields', 'set', s.now, s.now - s.wall]);
-  assert.equal(body.value.fields.LTAG.atis.letter, 'K');
+  assert.deepEqual([body.value.fields.LTAG.atis.letter, body.value.fields.LTAG.utcOffsetHours], ['K', 3]);
   assert.ok(body.value.fields.LTAG.taf);
   s.now += 10_000; s.wall += 10_000;
   await ticker.tick();

@@ -40,7 +40,14 @@ export const DOCUMENTS = {
     },
     start: { date: '2026-12-22', localTime: '23:25' },
   },
-  plan: { restartHourZ: 6, days: [DAY], next: null, usedRequestId: null, running: 'UNKNOWN' },
+  plan: {
+    restartHourZ: 6,
+    nextStart: { realMs: 1, zuluMs: 1, utcOffsetHours: 3 },
+    days: [DAY],
+    next: null,
+    usedRequestId: null,
+    running: 'UNKNOWN',
+  },
   forecast: {
     issuedAtZuluMs: 1000,
     amendedAtZuluMs: null,

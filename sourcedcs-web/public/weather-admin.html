@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather admin — SOURCE DCS</title>
+  <meta name="description" content="The weather and time of the next restart.">
+  <link rel="icon" href="sourcelogobg.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/weather.css">
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<header>
+  <a class="header-logo-link" href="/">
+    <img class="header-logo" src="sourcelogobg.png" alt="SOURCE logo">
+    <div class="header-title">SOURCEDCS</div>
+  </a>
+  <nav class="header-nav" id="mainNav" aria-label="Main navigation">
+    <a class="nav-link" href="/schedule.html">SCHEDULE</a>
+    <a class="nav-link" href="/bookings.html">BOOKINGS</a>
+    <a class="nav-link" href="/weather.html">WEATHER</a>
+    <a class="nav-link active-nav" href="/weather-admin.html" aria-current="page" id="wxAdminLink" hidden>WEATHER ADMIN</a>
+  </nav>
+  <div class="header-spacer"></div>
+  <div class="header-right">
+    <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle menu" aria-expanded="false">
+      <span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span>
+    </button>
+    <button class="login-btn" id="loginBtn" onclick="loginWithCasdoor()">LOGIN</button>
+    <div class="hdr-toggle-group">
+      <span class="hdr-toggle-label">DISPLAY</span>
+      <div class="theme-toggle">
+        <button class="theme-btn active" data-theme="pro"   onclick="setTheme('pro')">PROF</button>
+        <button class="theme-btn"        data-theme="movie" onclick="setTheme('movie')">MFD</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wx wx-admin">
+  <div class="wx-top"><h1>Weather admin</h1><div class="wx-facts" id="wxFacts"></div></div>
+  <p class="wx-notice" id="wxNotice" role="status"></p>
+  <p id="wxDenied" hidden>Admin access required. <a href="/weather.html">Weather</a></p>
+  <div class="wx-panels" id="wxPanels" hidden>
+    <section class="wx-card wx-next" aria-label="Next restart">
+      <div class="wx-title"><h2>Next restart</h2><span class="wx-badge" id="wxBadge"></span></div>
+      <div id="wxNext" aria-live="polite"></div>
+      <div class="wx-block" id="wxTafs"></div>
+      <div class="wx-block wx-buttons"><button type="button" class="wx-btn" id="wxReroll">Re-roll</button><button type="button" class="wx-btn" id="wxClear" hidden>Clear override</button></div>
+      <h2>Outlook</h2>
+      <div class="wx-scroll" id="wxOutlook"></div>
+    </section>
+    <section class="wx-card" style="flex: 2 1 560px" aria-label="Override">
+      <form class="wx-override" id="wxForm" novalidate>
+        <h2>Override</h2>
+        <div class="wx-buttons" id="wxReady" role="group" aria-label="Start from"></div>
+        <fieldset>
+          <legend>Wind</legend>
+          <div class="wx-fields">
+            <label>From, °<input name="dir" type="number" step="any"></label>
+            <label>Speed, kt<input name="kt" type="number" step="any"></label>
+            <label>Gusts, kt<input name="gust" type="number" step="any"><span>0 = NIL</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Clouds</legend>
+          <div class="wx-fields">
+            <label class="wx-wide">Cloud preset<select name="preset"></select></label>
+            <label>Base MSL, ft<input name="base" type="number" step="100"><span id="wxBaseRange"></span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Visibility and fog</legend>
+          <div class="wx-fields">
+            <label>Minimum VIS, SM<input name="vis" type="number" step="0.25"></label>
+            <label>FG from, Z<input name="fogFrom" type="time"></label>
+            <label>FG until, Z<input name="fogUntil" type="time"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Temperature and pressure</legend>
+          <div class="wx-fields">
+            <label>Temperature, °C<input name="temp" type="number" step="any"></label>
+            <label>Altimeter, inHg<input name="altimeter" type="number" step="0.01"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Time and date</legend>
+          <div class="wx-fields">
+            <label>Start, local<input name="time" type="time"><span id="wxDefault"></span></label>
+            <label>Date<input name="date" type="date"></label>
+          </div>
+        </fieldset>
+        <div class="wx-buttons wx-apply">
+          <button class="wx-btn wx-btn--main" id="wxApply">Apply to next restart</button>
+          <span><span class="wx-dim">Validity</span> <strong>1 RESTART</strong></span>
+          <strong class="wx-alert" id="wxProblem" role="alert"></strong>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand-area"><img class="footer-logo" src="sourcelogobg.png" alt="SOURCE"><span class="footer-brand">SOURCEDCS</span></div>
+    <div class="footer-links-row"><a class="footer-link" href="/">Home</a><span class="footer-sep">&middot;</span><a class="footer-link" href="/bookings.html">Bookings</a></div>
+    <div class="footer-copy"><span class="footer-text">&copy; 2025 SOURCEDCS</span><span class="footer-sep">&middot;</span><span class="footer-text">MIT License</span></div>
+  </div>
+</footer>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/weather/codes.js"></script>
+<script src="/js/weather/draw.js"></script>
+<script src="/js/weather/flight.js"></script>
+<script src="/js/weather/view.js"></script>
+<script src="/js/weather/form.js"></script>
+<script src="/js/weather/header.js"></script>
+<script src="/js/weather/admin.js"></script>
+</body>
+</html>

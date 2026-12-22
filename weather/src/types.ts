@@ -43,6 +43,8 @@ export type Day = {
 export type Running = 'AS_PLANNED' | 'OTHER' | 'UNKNOWN';
 export type Plan = {
   restartHourZ: number;
+  // The next start by the sunset rule, for the admin's page; a day's own `anchor` goes before it.
+  nextStart: { realMs: number; zuluMs: number; utcOffsetHours: number };
   days: Day[];
   next: Day | null;
   usedRequestId: string | null;

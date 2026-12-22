@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather — SOURCE DCS</title>
+  <meta name="description" content="Current and forecast weather of the airports, with the ATIS.">
+  <link rel="icon" href="sourcelogobg.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/weather.css">
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<header>
+  <a class="header-logo-link" href="/">
+    <img class="header-logo" src="sourcelogobg.png" alt="SOURCE logo">
+    <div class="header-title">SOURCEDCS</div>
+  </a>
+  <nav class="header-nav" id="mainNav" aria-label="Main navigation">
+    <a class="nav-link" href="/schedule.html">SCHEDULE</a>
+    <a class="nav-link" href="/bookings.html">BOOKINGS</a>
+    <a class="nav-link active-nav" href="/weather.html" aria-current="page">WEATHER</a>
+    <a class="nav-link" href="/weather-admin.html" id="wxAdminLink" hidden>WEATHER ADMIN</a>
+  </nav>
+  <div class="header-spacer"></div>
+  <div class="header-right">
+    <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle menu" aria-expanded="false">
+      <span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span>
+    </button>
+    <button class="login-btn" id="loginBtn" onclick="loginWithCasdoor()">LOGIN</button>
+    <div class="hdr-toggle-group">
+      <span class="hdr-toggle-label">DISPLAY</span>
+      <div class="theme-toggle">
+        <button class="theme-btn active" data-theme="pro"   onclick="setTheme('pro')">PROF</button>
+        <button class="theme-btn"        data-theme="movie" onclick="setTheme('movie')">MFD</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wx">
+  <p class="wx-notice" id="wxNotice" role="status"></p>
+  <div class="wx-stack" id="wxBody" hidden>
+    <div class="wx-top">
+      <div class="wx-line"><h1 id="wxName"></h1><select id="wxAirport" aria-label="Airport" hidden></select></div>
+      <div class="wx-clock" id="wxClock"></div>
+    </div>
+    <section class="wx-card wx-now" id="wxNow" aria-label="Now"></section>
+    <section class="wx-card" id="wxFlight" aria-label="Departure and arrival"></section>
+    <section class="wx-card wx-two" id="wxArea" aria-label="Area forecast and TAF"></section>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand-area"><img class="footer-logo" src="sourcelogobg.png" alt="SOURCE"><span class="footer-brand">SOURCEDCS</span></div>
+    <div class="footer-links-row"><a class="footer-link" href="/">Home</a><span class="footer-sep">&middot;</span><a class="footer-link" href="/bookings.html">Bookings</a></div>
+    <div class="footer-copy"><span class="footer-text">&copy; 2025 SOURCEDCS</span><span class="footer-sep">&middot;</span><span class="footer-text">MIT License</span></div>
+  </div>
+</footer>
+
+<script src="/js/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/weather/codes.js"></script>
+<script src="/js/weather/draw.js"></script>
+<script src="/js/weather/flight.js"></script>
+<script src="/js/weather/view.js"></script>
+<script src="/js/weather/header.js"></script>
+<script src="/js/weather/page.js"></script>
+</body>
+</html>

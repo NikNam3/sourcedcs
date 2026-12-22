@@ -21,9 +21,10 @@ const SAME_CLOCK_MS = 60_000;
  * @param {{ world(): object }} d.store the flight store
  * @param {{ now(): number, source: string }} d.missionClock
  * @param {{ now(): number }} d.wallClock
+ * @param {{ entry(): object|null }} d.theaterContext
  * @param {{ warn }} d.log
  */
-function buildReports({ directory, atis, store, missionClock, wallClock, log }) {
+function buildReports({ directory, atis, store, missionClock, wallClock, theaterContext, log }) {
   let sot = null;
   let forecast = null;
   let offsetMs = null;
@@ -46,7 +47,7 @@ function buildReports({ directory, atis, store, missionClock, wallClock, log }) 
     const off = atis.offReasons()[icao] ?? null;
     const calmWindEnd = directory.calmWindEnd(icao);
     return fieldReport({
-      icao, airport, source, now,
+      icao, airport, source, now, utcOffsetHours: theaterContext.entry()?.utcOffsetHours ?? null,
       ends: ends.map(end => ({ id: idOf(end), headingTrue: directory.endGeometry(end).headingTrue, approaches: directory.approachesOf(end) })),
       calmWindEnd: calmWindEnd && idOf(calmWindEnd),
       inUse: endsInUse(world, ends).filter(e => e.use !== 'DEPARTURES').map(e => idOf(e.end)),

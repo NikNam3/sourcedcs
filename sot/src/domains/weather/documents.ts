@@ -128,6 +128,7 @@ export type Day = {
 };
 export type Plan = {
   restartHourZ: number;
+  nextStart: { realMs: number; zuluMs: number; utcOffsetHours: number };
   days: Day[];
   next: Day | null;
   usedRequestId: string | null;
@@ -147,6 +148,7 @@ const day = shape<Day>({
 });
 const plan = shape<Plan>({
   restartHourZ: number(0, 23),
+  nextStart: shape({ realMs: instant, zuluMs: instant, utcOffsetHours: number(-14, 14) }),
   days: listOf(day, 1, 8),
   next: orNull(day),
   usedRequestId: orNull(id),

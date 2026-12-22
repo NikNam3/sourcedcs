@@ -50,13 +50,17 @@ const started = (over: Partial<Start>): Start => ({
 });
 const withStart = (date: string, localTime: string): Request => ({ ...REQUEST, start: { date, localTime } });
 
-test('today and the next two days are planned once and then stand', () => {
+test('today and the next three days are planned once and then stand', () => {
   const first = plan();
-  assert.deepEqual(dates(first), ['2026-12-22', '2026-12-23', '2026-12-24']);
+  assert.deepEqual(dates(first), ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
   assert.deepEqual(plan({ stored: first }), first);
   const later = plan({ stored: first, nowMs: at('2026-12-23T06:00:00Z') });
-  assert.deepEqual(dates(later), ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
-  assert.deepEqual(later.days.slice(0, 3), first.days);
+  assert.deepEqual(dates(later), ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
+  assert.deepEqual(later.days.slice(0, 4), first.days);
+  const zuluMs = at('2026-12-22T20:25:00Z');
+  assert.ok(
+    first.nextStart.realMs === at('2026-12-23T06:00:00Z') && Math.abs(first.nextStart.zuluMs - zuluMs) < 90_000,
+  );
 });
 
 test('after the last planned day that day repeats, its fog on the right date', () => {
@@ -159,7 +163,7 @@ test('the package is small enough for the SOT and names the days from today on',
   );
   assert.deepEqual(
     pack.days.map((day) => day.date),
-    ['2026-12-23', '2026-12-24', '2026-12-25'],
+    ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'],
   );
   assert.ok(JSON.stringify(pack).length < 50_000);
 });

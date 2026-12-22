@@ -179,7 +179,7 @@ function createApp(deps = {}) {
   const atis = buildAtis({ env, grpcClient, missionSession, flight, directory, serviceFrequencies: efsp.serviceFrequencies, theaterContext,
     hubLink, missionClock, wallClock, ownCoalition, log: require('./log').logger('atis') });
   // The airports' METAR, TAF, ATIS and hourly forecast for the website, through the SOT (docs/adr/0192).
-  const reports = buildReports({ directory, atis, store: flight.store, missionClock, wallClock, log: require('./log').logger('reports') });
+  const reports = buildReports({ directory, atis, store: flight.store, missionClock, wallClock, theaterContext, log: require('./log').logger('reports') });
 
   // What a controller is sent of the airspaces, and the changes a controller makes to them.
   const hatsOf = (session) => (session.controllerId ? [...flight.staffing.hatsOf(session.controllerId)] : []);

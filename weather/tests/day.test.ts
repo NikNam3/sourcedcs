@@ -62,8 +62,10 @@ test('what DCS can show: bases in their range, low ceilings without rain, fog in
     const from = start + plannedOffset(start);
     fog.keys.forEach((key, i) => {
       assert.ok(key.atZuluMs > (fog.keys[i - 1]?.atZuluMs ?? 0), 'in order');
-      assert.ok(key.atZuluMs > from - 2 * HOUR_MS && key.atZuluMs < from + DAY_MS, `${date} within its mission day`);
     });
+    // It may be there before the mission starts (summer nights are short); it lifts on its own mission day.
+    const [first, last] = [fog.keys[0]?.atZuluMs ?? 0, fog.keys.at(-1)?.atZuluMs ?? 0];
+    assert.ok(first > from - 6 * HOUR_MS && last > from && last < from + DAY_MS, `${date} on its mission day`);
   }
   assert.ok(fogs > 100);
 });

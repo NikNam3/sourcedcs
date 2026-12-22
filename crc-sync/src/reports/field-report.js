@@ -6,6 +6,7 @@
 
 const { endIntoWind } = require('../flight/suggest/into-wind.js');
 const { daylight, sunTimes } = require('../flight/sun.js');
+const { reportableHeightFt } = require('../sim/field-weather.js');
 const { category, miles, skyCode, tens, weatherCodes } = require('./codes.js');
 const { chanceAt, forecastAt, forecastWeather } = require('./forecast-at.js');
 const { metarText } = require('./metar.js');
@@ -43,7 +44,7 @@ function heights(weather, observation, elevM) {
   const inFog = observation.presentWeather.some(kind => kind === 'FOG' || kind === 'MIST');
   return {
     clouds: weather.sky.layers.filter(l => l.baseM + l.thicknessM > elevM)
-      .map(l => ({ cover: l.cover, baseFt: Math.max(0, aboveField(l.baseM, elevM)), topFt: aboveField(l.baseM + l.thicknessM, elevM) })),
+      .map(l => ({ cover: l.cover, baseFt: l.baseM > elevM ? reportableHeightFt((l.baseM - elevM) * FT_PER_M) : 0, topFt: aboveField(l.baseM + l.thicknessM, elevM) })),
     fogTopFt: inFog ? aboveField(weather.fog.thicknessM, elevM) : null,
   };
 }
@@ -84,14 +85,16 @@ function sunAfter(field, from) {
  * @param {{ observedAt: number, observation: object }|null} i.official
  * @param {{ letter, text, uhf, vhf, off }} i.atis `off` why it is off the air, or null
  * @param {{ forecast: object|null, simWeather: object|null }} i.source
+ * @param {number|null} i.utcOffsetHours the theater's, for the local time
  * @param {number} i.now mission Zulu ms
  */
-function fieldReport({ icao, airport, ends, calmWindEnd, inUse, official, atis, source, now }) {
+function fieldReport({ icao, airport, ends, calmWindEnd, inUse, official, atis, source, utcOffsetHours, now }) {
   const field = { elevM: airport.elev ?? 0, lat: airport.lat, lon: airport.lon };
   const from = Math.floor(now / HOUR_MS) * HOUR_MS;
   const taf = tafOf(icao, source, field, now);
   return {
     name: airport.name,
+    utcOffsetHours,
     ends,
     observation: official && { atZuluMs: official.observedAt, ...cells(official.observation, ends.find(e => e.id === inUse[0]) ?? null) },
     metar: official && metarText(icao, official),

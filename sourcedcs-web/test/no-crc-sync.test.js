@@ -7,7 +7,9 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const SKIP = new Set(['node_modules', 'test', 'data']);
-const GONE = ['crcsync-client', 'SOURCEDCS_CRCSYNC_URL', 'AIRSPACE_SERVICE_TOKEN', 'airspace-registry'];
+const GONE = ['crcsync-client', 'SOURCEDCS_CRCSYNC_URL', 'AIRSPACE_SERVICE_TOKEN', 'airspace-registry',
+  // The SOT is the hub: the weather service is reached through it (docs/adr/0192).
+  'WEATHER_URL', 'http://weather'];
 
 function* files(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -242,6 +242,7 @@ question it answers: can I take off, and can I get back in?
 - **Override**: a ready-made start (clear, scattered, low overcast, rain, morning fog), then any value: wind, gusts, cloud
   preset and base, visibility and fog times, temperature, altimeter, start time and date.
 - An override counts for one restart, then all is automatic again.
+- Cloud heights on this page are above sea level, as DCS takes them; the reports' are above the field.
 - Values DCS cannot show are refused with the allowed range, by the SOT; the form checks the same range first.
 - Until the weather service has worked a change into the package, the panel says `PENDING`.
 
