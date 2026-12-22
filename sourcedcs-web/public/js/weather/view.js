@@ -39,7 +39,7 @@
   }
   function leg(name, h) {
     return [name, Codes.dayTime(h.atZuluMs), badge(h.category), Codes.wind(h.wind), dash(h.runway), dash(h.headwindKt), h.crosswindKt === null ? '-' : Math.abs(h.crosswindKt), miles(h),
-      dash(h.weather.join(' ')), h.sky, h.altimeter, h.light === 'NIGHT' ? 'Night' : 'Day'];
+      dash(h.weather.join(' ')), esc(h.sky).replace(/ /g, '<br>'), h.altimeter, h.light === 'NIGHT' ? 'Night' : 'Day'];
   }
 
   function hourOptions(hours, at, kind) {
