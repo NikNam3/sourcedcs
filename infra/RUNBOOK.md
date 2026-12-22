@@ -698,6 +698,35 @@ nobody is controlling.
    published ones; the mission's place is used.
 7. **Remove the copies**: `rm /tmp/points-tr.json` and `docker compose exec -u root sot rm -f /tmp/points-tr.json`.
 
+## The traffic (crc-sync ADR 0194): switching the overflights on
+
+Simulated airliners and military transports cross the Centers. As shipped there are none. They are on the scope only, not in
+DCS, so for now switch them on for a test, not for a flying evening.
+
+1. **The points.** The published points must be in the SOT (above). Then add the made-up ones for the neighbours' airspace; the
+   file is in the image. Look first, then send:
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-points.ts tools/points/made-up.json
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-points.ts tools/points/made-up.json --go
+   ```
+   They have the source `MADE-UP`, so a new AIRAC cycle never touches them. A real list of a neighbour's points replaces them one
+   day: delete them then, with `tools/send.ts`.
+2. **Facility copies.** The Centers see at cruise through the `radarSites` of the shipped facility files and the selector
+   `{ "kind": "enroute" }` in `positionRadars`. A copy `state/efsp-facility-<name>.json` replaces the shipped file whole: add
+   both to it, or delete the copy.
+3. **The setting.** Write `/app/state/traffic.json` in the `crc-sync-state` volume with what differs from `config/traffic.json`,
+   for example `{ "flights": 6 }`, and `docker compose restart crc-sync`. `flights` is about how many are inside the Facility
+   `inside` at once. An unknown key, a value that cannot be flown or an `inside` that is no Facility stops start-up, naming it.
+4. **Check.** The first flight comes after about a minute, the number after about half an hour. `docker compose logs crc-sync | grep "no traffic"`
+   says why there is none: no mission, no airspace, no transition altitude, or no route from the points.
+   `automatic controller refused` is a word the automatic Center typed that was refused: once per flight and reason.
+
+**Off again**: `"flights": 0` (or delete the file) and restart. Flights in the air go on to the edge and end there. To have them
+gone at once, stop crc-sync, delete `state/traffic-flights.json` too, start it, and drop the strips that are left by hand.
+
+`state/traffic-flights.json` is where the aircraft are. It is strict like the other state files: a broken one stops start-up,
+naming it. Delete it then; the strips left without an aircraft are dropped by hand.
+
 ## The PAR (crc-sync ADR 0190): with the v2.6.0 release
 
 `config/par.json` lost `defaultGlideslopeDeg` (the glidepath angle is each runway end's `par` in the facility file), and
@@ -810,7 +839,7 @@ the snapshot. Start from a shipped file (`config/efsp-facility-incirlik.json` fo
     for a sender, `{ "<pos>": { controlAt } }` for a receiver. No file names another Facility: the receiver is the owner
     (with an `inbound` half) of the next jurisdiction area along the track (the areas are in the SOT, ADR 0182).
   - `consolidation`: who is offered an unstaffed Position's hat, in order, **this file's Positions only**.
-  - `positionClasses`, `positionLetters`, `positionRadars`; optional `airportSurfacePositions` (must equal the union of
+  - `positionClasses`, `positionLetters`, `positionRadars`; optional `radarSites` (the Center's long-range radars, `{ id, name, lat, lon, elevM }`), `airportSurfacePositions` (must equal the union of
     the fields' surface owners), `frequencyOwners`, `positionServices`, `singleFrequencyApproach`, `modeCIntruder`,
     `planFields` (absent: every towered field), `planPostLeadMin`, `planPurgeMin`.
 - **Across files** start-up refuses: one id, `displayOrder` or Position id in two files; one field or frequency owner
