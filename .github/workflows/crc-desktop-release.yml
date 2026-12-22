@@ -65,6 +65,11 @@ jobs:
         working-directory: crc-desktop/app
         run: npm ci
 
+      - name: Install crc-sync dependencies
+        # The message contract test (tests/ws-message-contract.test.mjs) loads crc-sync's own code, which requires 'ws'.
+        working-directory: crc-sync
+        run: npm ci
+
       - name: Run tests
         run: npm test
 
