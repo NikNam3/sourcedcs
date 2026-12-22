@@ -243,7 +243,7 @@ test('with control NONE a Position the flight is visible to may end it; anyone e
 test('the world ends a record with its reasons; PURGED moves the plan FILED -> PURGED in the same item (Q15; AIM 5-1-13)', () => {
   const ctx = engineCtx();
   const w0 = engineWorld({ f1: { plan: ['FILED', { planRef: 'dd1801/7' }] } });
-  for (const reason of ['NO_PARTY', 'PLAN_GONE', 'REROUTED', 'MISSION_RESET']) {
+  for (const reason of ['NO_PARTY', 'PLAN_GONE', 'REROUTED', 'MISSION_RESET', 'LEFT_AREA']) {
     const got = step(w0, worldEnd('f1', reason), ctx);
     assert.deepStrictEqual(got.world.flights.f1.life, { state: 'ENDED', reason });
     assert.deepStrictEqual([got.item.source, got.item.hat, got.item.cause], ['world', null, { subjectId: 'f1', kind: 'end', reason }]);

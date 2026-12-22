@@ -26,7 +26,7 @@
 //               ticker.js). No silence is counted while the track source is not live (end review R3a I3): from the
 //               feed's start or a track-store clear (tracks.js `clears`: a gRPC connect, a mission load, which keep
 //               the DCS unit ids, ADR 0094) until the picture has refilled, STALE_MS after the first pass that has any
-//               track again (the source's first update; local). Until then a bound track missing from the picture is
+//               track again (the source's first update; local; simulated aircraft are not the source's). Until then a bound track missing from the picture is
 //               kept (no lost/regained pair, a hand binding stays one) unless it was seen since and then dropped by
 //               the store (it really left).
 
@@ -80,7 +80,7 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
   const ambiguous = new Set();     // `${flightId} ${code}` logged
   const everSeen = new Set();      // track ids seen in the picture during the refill window
   let clears = null;               // trackStore.clears at the last pass (null: no pass yet)
-  let refillFrom = null;           // wall ms of the first pass with a track since the start or the last clear
+  let refillFrom = null;           // wall ms of the first pass with a DCS track since the start or the last clear
 
   const drop = (id) => { store.bind(id, { track: null, byHand: null }); };
   const bindAuto = (id, trackId) => { store.bind(id, { track: trackId, byHand: null }); };
@@ -92,7 +92,7 @@ function createBindings({ store, trackStore, lookupsFor, wallClock, log }) {
       refillFrom = null;
       everSeen.clear();
     }
-    if (refillFrom === null && tracks.length > 0) refillFrom = now;
+    if (refillFrom === null && tracks.some(t => t.simulated !== true)) refillFrom = now;
     return refillFrom !== null && now - refillFrom >= STALE_MS;
   }
 
