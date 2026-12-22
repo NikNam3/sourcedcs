@@ -19,7 +19,7 @@
     { "id": "LTAA-2", "name": "ANKARA EAST", "lat": 37.9, "lon": 40.2, "elevM": 700 }
   ],
   "frequencyOwners": ["LTAA"],
-  "positionServices": { "CTR": ["LTAA/CTR"] },
+  "positionServices": { "CTR": ["LTAA/CTR", "LTAA/CTR-VHF"] },
   "modeCIntruder": { "baseAltitudeFt": 5000, "reference": "MSL", "highTerrainAglFt": 1500, "inhibitedPositions": [] },
   "planFields": ["*"]
 }

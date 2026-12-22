@@ -714,6 +714,8 @@ on the scope only; to have them in DCS too, see the end of this section.
 2. **Facility copies.** The Centers see at cruise through the `radarSites` of the shipped facility files and the selector
    `{ "kind": "enroute" }` in `positionRadars`. A copy `state/efsp-facility-<name>.json` replaces the shipped file whole: add
    both to it, or delete the copy.
+   **Ankara's VHF.** Airliners call on VHF, and Ankara's own (`LTAA/CTR-VHF`) is a record of its own beside the UHF one. Put it once:
+   `docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts frequencies all '{"op":"put","key":"LTAA/CTR-VHF","record":{"mhz":119.425},"expect":"absent"}'`
 3. **The setting.** Write `/app/state/traffic.json` in the `crc-sync-state` volume with what differs from `config/traffic.json`,
    for example `{ "flights": 6 }`, and `docker compose restart crc-sync`. `flights` is about how many are inside the Facility
    `inside` at once. An unknown key, a value that cannot be flown or an `inside` that is no Facility stops start-up, naming it.
