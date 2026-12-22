@@ -17,6 +17,7 @@ import { withPaths } from './helpers/with-paths.mjs';
 const require = createRequire(import.meta.url);
 const { createApp } = require('../src/app.js');
 const { createAutomation } = require('../src/automation/index.js');
+const { createFakeAircraft } = require('./helpers/fake-dcs-aircraft.js');
 const { fixAt } = require('../src/flight-runtime/track-geometry.js');
 
 const TICKERS = ['traffic-fleet', 'flight-recheck', 'automation', 'traffic-new'];
@@ -27,8 +28,8 @@ const SOT_ANSWERS = Object.freeze({
   'points.published': ok(TRAFFIC_POINTS.map(({ name, ...record }) => ({ key: name, record: { ...record, source: 'TEST', cycle: '2026-12-22' } }))),
 });
 
-/** The app on the invented Centers. `settings` is state/traffic.json, null none; without `sot` or `mission` it has none. */
-async function trafficApp(t, { settings = null, sot = fakeSot('Syria', { answers: SOT_ANSWERS }), mission = true, seed = 1 } = {}) {
+/** The app on the invented Centers. `dcs` is what DCS answers to an Eval, with the link up. `settings` is state/traffic.json, null none; without `sot` or `mission` it has none. */
+async function trafficApp(t, { settings = null, dcs = null, sot = fakeSot('Syria', { answers: SOT_ANSWERS }), mission = true, seed = 1 } = {}) {
   const cap = crcLog.capture();
   const paths = withPaths('traffic-app-', { CRCSYNC_CONFIG_DIR: 'config-empty', CRCSYNC_TERRAIN_CACHE_DIR: 'terrain', CRCSYNC_MISSION_SESSION_PATH: 'session.json' },
     { stateDir: true, shippedConfig: true, extraEnv: { CRCSYNC_TEST_RESET: undefined, CRCSYNC_SOT_URL: undefined, SOT_KEY_CRC_SYNC: undefined,
@@ -39,7 +40,7 @@ async function trafficApp(t, { settings = null, sot = fakeSot('Syria', { answers
   if (settings) fs.writeFileSync(paths.file('traffic.json'), JSON.stringify(settings));
   const clock = { t: START, now() { return this.t; }, source: 'SOT' };
   const wallClock = { t: START, now() { return this.t; } };
-  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async () => null });
+  const grpcClient = Object.assign(new EventEmitter(), { getWeather: () => ({}), evalLua: async (lua) => dcs?.evalLua(lua) ?? null, linkState: dcs ? 'connected' : 'disconnected' });
   const app = createApp({ grpcClient, srsClient: new EventEmitter(), sot, env: paths.env, clock, wallClock, random: seeded(seed) });
   app.start(); // the SOT's answers; its timers get no turn while a test drives the ticks
   t.after(() => { app.stop(); app.server.close(); cap.stop(); paths.restore(); });
@@ -68,7 +69,7 @@ async function trafficApp(t, { settings = null, sot = fakeSot('Syria', { answers
       for (const x of ticks.slice(1)) x.tick();
     }
   }
-  return { app, clock, active, simulated, inside, run, logged: (text) => cap.lines.filter(l => l.includes(text)) };
+  return { app, clock, grpcClient, active, simulated, inside, run, logged: (text) => cap.lines.filter(l => l.includes(text)) };
 }
 
 test('as shipped: no flight, no track, no strip', async (t) => {
@@ -83,6 +84,33 @@ test('with flights 6: after 40 minutes 5 to 7 inside, every strip held by a Cent
   assert.ok(k.inside() >= 5 && k.inside() <= 7, String(k.inside()));
   assert.ok(k.active().length >= k.inside());
   for (const f of k.active()) assert.ok(CENTERS.includes(f.facts.control.values.holder), f.callsign);
+});
+
+test('with a DCS: inside its map it flies them, one track a flight, and a unit it had before is never a target', async (t) => {
+  const dcs = createFakeAircraft();
+  const k = await trafficApp(t, { settings: { flights: 6, inside: INSIDE, dcsGroups: 'CRC' }, dcs });
+  k.grpcClient.emit('unit', { id: 5, name: 'CRC-before-1', category: 1, coalition: 1, type: 'A_320', lat: 35, lon: 36, alt: 9000 });
+  k.grpcClient.emit('unit', { id: 6, name: 'Pilot #1', category: 1, coalition: 1, type: 'F-16C_50', lat: 35, lon: 36, alt: 9000 });
+  assert.deepEqual(k.app.trackStore.getAll().map(x => x.id), [6]);
+  k.grpcClient.emit('gone', 6);
+
+  const seen = new Set();
+  let most = 0;
+  for (let i = 0; i < 40 * MINUTE; i++) {
+    const now = dcs.step(1);
+    for (const id of seen) if (!now.some(a => a.id === id)) { seen.delete(id); k.grpcClient.emit('gone', id); }
+    for (const a of now) { seen.add(a.id); k.grpcClient.emit('unit', { ...a, category: 1, coalition: 1, player: null }); }
+    k.run(1);
+    const newest = k.active().map(f => `sim:${f.id}`).find(id => !k.app.trackStore.get(id)) ?? null; // made after the fleet's tick
+    await new Promise(setImmediate);
+    most = Math.max(most, dcs.aircraft.size);
+    const flights = k.active().map(f => `sim:${f.id}`).filter(id => id !== newest);
+    assert.deepEqual(k.app.trackStore.getAll().map(x => x.id).filter(id => id !== newest).sort(), flights.sort(), `second ${i}`);
+  }
+  assert.deepEqual(dcs.asked[0], ['remove', 'CRC-before']);
+  assert.ok(most >= 2, `${most} in DCS at once`);
+  assert.ok(dcs.asked.length < 40 * 3, `${dcs.asked.length} orders in 40 minutes`);
+  assert.deepEqual(k.logged('did not appear in DCS'), []);
 });
 
 test('no mission, no SOT, no points: none, and one log line', async (t) => {

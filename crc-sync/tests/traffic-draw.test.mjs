@@ -3,6 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import { centerAt } from './helpers/centers-kit.mjs';
 import { INSIDE, TRAFFIC_POINTS, ownersAt, seeded, trafficKit } from './helpers/traffic-kit.mjs';
@@ -43,6 +45,35 @@ test('1000 drawn routes each cross two Centers, enter and leave where the rules 
     const [lat, lon] = projectPos(route.start.lat, route.start.lon, (route.startHdg + 180) % 360, 5 * NM);
     assert.ok(centerAt(route.start) !== null && centerAt({ lat, lon }) === null, `starts at the outer edge: ${what}`);
   }
+});
+
+test('an airline flies only a type it has, in its own paint', () => {
+  const random = seeded(5);
+  const types = [...SETTINGS.civilTypes, ...SETTINGS.militaryTypes];
+  const flown = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const f = drawFlight({ random, settings: SETTINGS, route: { level: 'ANY' }, taken: () => false });
+    const type = types.find(t => t.type === f.type);
+    assert.deepEqual([f.dcsType, f.fuelKg, f.paint], [type.dcsType, type.fuelKg, type.paints[f.callsign.slice(0, 3)]], f.callsign);
+    flown.add(f.type);
+  }
+  assert.equal(flown.size, types.length, 'every type flies');
+});
+
+test('settings that name an airline without a type, a paint without an airline or a bad DCS name stop start-up', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'traffic-settings-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const load = (layer) => {
+    fs.writeFileSync(path.join(dir, 'traffic.json'), JSON.stringify(layer));
+    return loadTrafficSettings({ env: { CRCSYNC_STATE_DIR: dir }, facilityIds: [] });
+  };
+  assert.equal(SETTINGS.dcsGroups, null, 'as shipped DCS flies none');
+  assert.equal(load({ dcsGroups: 'CRC' }).dcsGroups, 'CRC');
+  assert.throws(() => load({ dcsGroups: 'CRC-1' }), /dcsGroups must be/);
+  assert.throws(() => load({ airlines: [...SETTINGS.airlines, 'XYZ'] }), /no type has a paint for XYZ/);
+  assert.throws(() => load({ airlines: SETTINGS.airlines.slice(1) }), /a paint for THY/);
+  const [first, ...rest] = SETTINGS.civilTypes;
+  assert.throws(() => load({ civilTypes: [{ ...first, dcsType: 'A"320' }, ...rest] }), /civilTypes must be/);
 });
 
 test('no entry point, or no made-up point: null', () => {

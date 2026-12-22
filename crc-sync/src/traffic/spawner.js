@@ -100,7 +100,8 @@ function createSpawner({ settings, commands, store, lookupsFor, fleet, trackStor
     if (!flight || !isClear(route.start, flight.level * 100) || !hasRoom(route, flight.cruiseKt)) return false;
     const flightId = stripAt(owners[0], flight, route);
     if (flightId === null) return false;
-    fleet.add({ id: flightId, flightId, cruiseKt: flight.cruiseKt, ...route.start, levelFt: flight.level * 100, hdg: route.startHdg, kt: flight.cruiseKt });
+    fleet.add({ id: flightId, flightId, cruiseKt: flight.cruiseKt, ...route.start, levelFt: flight.level * 100, hdg: route.startHdg, kt: flight.cruiseKt,
+      dcsType: flight.dcsType, paint: flight.paint, fuelKg: flight.fuelKg });
     return true;
   }
 

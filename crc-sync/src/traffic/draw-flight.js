@@ -1,7 +1,7 @@
 'use strict';
 
-// Who flies a route (docs/superpowers/specs/2026-12-22-center-overflights-design.md §5): airliner or military transport, a type
-// that flies the route's levels, a callsign nobody has. Pure but for the random numbers it is given.
+// Who flies a route (docs/superpowers/specs/2026-12-22-center-overflights-design.md §5): airliner or military transport, whose it
+// is, a type that they have in their paint and that flies the route's levels, a callsign nobody has. Pure but for the random numbers it is given.
 
 const TRIES = 50;
 
@@ -22,17 +22,19 @@ function levelsOf({ minFl, maxFl }, rule) {
  * @param {object} d.settings settings.js
  * @param {{ level: 'ODD'|'EVEN'|'ANY' }} d.route draw-route.js's
  * @param {(callsign: string) => boolean} d.taken whether somebody has the callsign
- * @returns {{ callsign: string, type: string, military: boolean, cruiseKt: number, level: number }|null} `level` in hundreds of
+ * @returns {{ callsign: string, type: string, military: boolean, cruiseKt: number, level: number,
+ *   dcsType: string, fuelKg: number, paint: string }|null} `level` in hundreds of
  *   feet; null when TRIES callsigns were all taken
  */
 function drawFlight({ random, settings, route, taken }) {
   const military = random() < settings.militaryShare;
-  const { type, cruiseKt, ...limits } = pick(random, military ? settings.militaryTypes : settings.civilTypes);
-  const level = pick(random, levelsOf(limits, route.level));
-  const prefixes = military ? settings.militaryCallsigns : settings.airlines;
+  const [prefixes, types] = military ? [settings.militaryCallsigns, settings.militaryTypes] : [settings.airlines, settings.civilTypes];
   for (let i = 0; i < TRIES; i++) {
-    const callsign = `${pick(random, prefixes)}${100 + Math.floor(random() * 900)}`;
-    if (!taken(callsign)) return { callsign, type, military, cruiseKt, level };
+    const prefix = pick(random, prefixes);
+    const callsign = `${prefix}${100 + Math.floor(random() * 900)}`;
+    if (taken(callsign)) continue;
+    const { type, cruiseKt, dcsType, fuelKg, paints, ...limits } = pick(random, types.filter(t => Object.hasOwn(t.paints, prefix)));
+    return { callsign, type, military, cruiseKt, level: pick(random, levelsOf(limits, route.level)), dcsType, fuelKg, paint: paints[prefix] };
   }
   return null;
 }

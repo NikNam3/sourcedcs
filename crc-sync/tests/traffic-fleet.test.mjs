@@ -23,14 +23,14 @@ function fleetKit(options) {
   const k = centersKit(options);
   const ready = { is: true };
   const fleet = createFleet({ store: k.flight.store, trackStore: k.trackStore, file: createFleetFile({ env: k.env, log: k.log }), clock: k.clock, log: k.log,
-    geometry: { ready: () => ready.is, pointOf: k.pointOf, magVarAt: () => 0, convergenceAt: () => 0, pressureAltFt: (altM) => altM / 0.3048,
+    geometry: { ready: () => ready.is, pointOf: k.pointOf, magVarAt: () => 0, convergenceAt: () => 0, altMFor: (levelFt) => levelFt * 0.3048,
       insideCenters: insideCentersOf(k.flight.lookupsFor.areas) } });
   /** A strip at `pos` over `route` and its aircraft. */
   function fly({ callsign = 'TEST1', pos = WEST, route = ['WESTA', 'MIDAA', 'EASTA'], at = { lat: 35, lon: 27 }, hdg = 90 } = {}) {
     const out = k.flight.commands.create({ hat: pos, sessionHats: [pos], callsign, rules: 'IFR', airborne: true, aircraft: { type: 'A320' } });
     assert.equal(out.ok, true, JSON.stringify(out.refusal));
     for (const text of [`C VIA ${route.join(' ')}`, '350']) assert.equal(k.type(pos, out.flightId, text).ok, true, text);
-    fleet.add({ id: callsign, flightId: out.flightId, cruiseKt: 480, ...at, levelFt: 35000, hdg, kt: 480 });
+    fleet.add({ id: callsign, flightId: out.flightId, cruiseKt: 480, ...at, levelFt: 35000, hdg, kt: 480, dcsType: 'A_320', paint: 'Clean', fuelKg: 19000 });
     return out.flightId;
   }
   function run(seconds, done = () => false) {
@@ -206,6 +206,7 @@ test('a file it cannot read stops start-up, naming it', () => {
   for (const [text, why] of [['{', /unreadable/], ['{"v":2,"aircraft":[]}', /version 1/], [JSON.stringify({ ...good, more: 1 }), /unknown key more/],
     [JSON.stringify({ v: 1, aircraft: [{ ...ac, colour: 'red' }] }), /unknown key aircraft\[\]\.colour/],
     [JSON.stringify({ v: 1, aircraft: [noHeading] }), /aircraft\[0\]: hdg is not a number/],
+    [JSON.stringify({ v: 1, aircraft: [{ ...ac, lost: 1 }] }), /lost is not true or false/], [JSON.stringify({ v: 1, aircraft: [{ ...ac, paint: '' }] }), /paint is not text/],
     [flown({ more: 1 }), /unknown key aircraft\[\]\.flown\.more/], [flown({ behind: 'WESTA' }), /aircraft\[0\]: flown\.behind is not/], [flown({ version: 'one' }), /flown\.version is not/]]) {
     fs.writeFileSync(k.file, text);
     assert.throws(() => fleetKit({ dir: k.dir }), (e) => e.message.includes(k.file) && why.test(e.message), text);

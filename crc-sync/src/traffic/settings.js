@@ -10,33 +10,53 @@ const { isDesignatorShape } = require('../aircraft/aircraft-data');
 
 const NAME = 'traffic.json';
 const PREFIX_RE = /^[A-Z]{2,4}$/;
-const TYPE_KEYS = Object.freeze(['type', 'cruiseKt', 'minFl', 'maxFl']);
+const TYPE_KEYS = Object.freeze(['type', 'dcsType', 'fuelKg', 'cruiseKt', 'minFl', 'maxFl', 'paints']);
+const DCS_NAME_RE = /^[\w .,'()+-]{1,60}$/; // a type, a paint: the name of a folder
+const GROUP_RE = /^[A-Za-z][A-Za-z0-9]{1,11}$/;
 
 const isWithin = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
 const isLevel = (v) => Number.isInteger(v) && isWithin(v, 200, 450);
 const isFull = (list) => Array.isArray(list) && list.length > 0;
 const isPrefixes = (list) => isFull(list) && list.every(p => PREFIX_RE.test(p));
 
+const isDcsName = (v) => typeof v === 'string' && DCS_NAME_RE.test(v);
+const isPaints = (v) => v !== null && typeof v === 'object' && Object.keys(v).length > 0
+  && Object.entries(v).every(([prefix, paint]) => PREFIX_RE.test(prefix) && isDcsName(paint));
+
 function isType(t) {
   return t !== null && typeof t === 'object' && Object.keys(t).every(k => TYPE_KEYS.includes(k)) && isDesignatorShape(t.type)
-    && isWithin(t.cruiseKt, 200, 550) && isLevel(t.minFl) && isLevel(t.maxFl) && t.maxFl - t.minFl >= 20;
+    && isWithin(t.cruiseKt, 200, 550) && isLevel(t.minFl) && isLevel(t.maxFl) && t.maxFl - t.minFl >= 20
+    && isDcsName(t.dcsType) && isWithin(t.fuelKg, 1000, 300000) && isPaints(t.paints);
 }
 const isTypes = (list) => isFull(list) && list.every(isType);
+
+const TYPE = 'a list of { type, dcsType, fuelKg 1000-300000, cruiseKt 200-550, minFl, maxFl, paints }, levels 200 to 450 and 20 or more apart, '
+  + 'paints the DCS paint by callsign letters';
 
 const CHECKS = Object.freeze({
   flights: [(v) => Number.isInteger(v) && isWithin(v, 0, 50), 'a whole number from 0 to 50'],
   inside: [(v) => typeof v === 'string' && v !== '', 'a Facility id'],
+  dcsGroups: [(v) => v === null || (typeof v === 'string' && GROUP_RE.test(v)), 'null, or 2 to 12 letters and digits, a letter first'],
   militaryShare: [(v) => isWithin(v, 0, 1), 'a number from 0 to 1'],
   airlines: [isPrefixes, 'a list of 2 to 4 capital letters each'],
   militaryCallsigns: [isPrefixes, 'a list of 2 to 4 capital letters each'],
   // 20 flight levels apart there is one of either direction
-  civilTypes: [isTypes, 'a list of { type, cruiseKt 200-550, minFl, maxFl }, levels 200 to 450 and 20 or more apart'],
-  militaryTypes: [isTypes, 'a list of { type, cruiseKt 200-550, minFl, maxFl }, levels 200 to 450 and 20 or more apart'],
+  civilTypes: [isTypes, TYPE],
+  militaryTypes: [isTypes, TYPE],
 });
+
+/** Every callsign needs a type it flies, and every paint a callsign it belongs to. */
+function pairsProblem(prefixes, types) {
+  const flown = new Set(types.flatMap(t => Object.keys(t.paints)));
+  const idle = prefixes.find(p => !flown.has(p));
+  if (idle) return `no type has a paint for ${idle}`;
+  const stray = [...flown].find(p => !prefixes.includes(p));
+  return stray ? `a paint for ${stray}, which is no callsign of the list` : null;
+}
 
 /**
  * @param {{ env: object, facilityIds: string[] }} d
- * @returns {{ flights: number, inside: string, militaryShare: number, airlines: string[], militaryCallsigns: string[],
+ * @returns {{ flights: number, inside: string, dcsGroups: string|null, militaryShare: number, airlines: string[], militaryCallsigns: string[],
  *   civilTypes: object[], militaryTypes: object[] }}
  */
 function loadTrafficSettings({ env, facilityIds }) {
@@ -44,6 +64,10 @@ function loadTrafficSettings({ env, facilityIds }) {
   const settings = { ...shipped, ...(readLayer(NAME, readPath(NAME, undefined, env), shipped) ?? {}) };
   for (const [key, [fits, what]] of Object.entries(CHECKS)) {
     if (!fits(settings[key])) throw new Error(`[tuning] ${NAME}: ${key} must be ${what}`);
+  }
+  for (const [callsigns, types] of [['airlines', 'civilTypes'], ['militaryCallsigns', 'militaryTypes']]) {
+    const problem = pairsProblem(settings[callsigns], settings[types]);
+    if (problem) throw new Error(`[tuning] ${NAME}: ${callsigns} and ${types}: ${problem}`);
   }
   if (settings.flights > 0 && !facilityIds.includes(settings.inside)) throw new Error(`[tuning] ${NAME}: inside names no Facility: ${settings.inside}`);
   return settings;
