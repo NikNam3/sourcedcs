@@ -97,7 +97,7 @@ function windowText(kind, autoscale) {
   return `0–${_view.rMax.toFixed(1)} NM · ${span}${autoscale ? (_paused ? ' · AUTO paused' : ' · AUTO') : ''}`;
 }
 
-/** The header, redrawn on every frame unless a value is being typed (`force`: the editor asked for it). */
+/** The header, left alone while a value is being typed (`force`: the editor asked for it). */
 function drawHeader(approaches, approach, flight, force) {
   if (parHeaderEditing() && !force) return;
   const editor = valueEditor(approach.id, flightHats(), optionsAt);

@@ -76,6 +76,7 @@ export function valueEditor(placeId, hats, optionsAt) {
 // ── The DOM ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 let _editing = null; // { approachId, key, refusal, typed? } while a value is being typed
+const _said = new WeakMap(); // root -> what its header says: a press must find the same element at its release
 
 function el(tag, className, text) {
   const n = document.createElement(tag);
@@ -121,20 +122,29 @@ function editField(cell, approach, on) {
 }
 
 /**
+ * Draws the header, and only when it says something new: the panel redraws several times a second, and a chip or value
+ * replaced between the press and the release loses the click.
  * @param {HTMLElement} root
  * @param {object} m { approaches, approach, flight, nameOf, editor }
  * @param {object} on { pickApproach(id), pickFlight(id), send(hat, placeId, text) => Promise<ack>, refusalText(ack), redraw(), editor }
  */
 export function renderHeader(root, m, on) {
   if (_editing && (!m.approach || _editing.approachId !== m.approach.id || !m.editor.hat)) _editing = null;
+  const chips = approachChips(m.approaches, m.approach?.id);
+  const flightsShown = flightChips(m.approach, m.flight?.flightId, m.nameOf);
+  const cells = valueCells(m.approach, m.editor);
+  const fixed = fixedCells(m.approach);
+  const says = _editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, chips, flightsShown, cells, fixed]);
+  if (says !== null && _said.get(root) === says) return valuesOf(m.approach);
+  _said.set(root, says);
   const approaches = el('div', 'par-chips');
-  for (const c of approachChips(m.approaches, m.approach?.id)) {
+  for (const c of chips) {
     approaches.append(chip(c.text, c.shown, () => on.pickApproach(c.id), c.inUse ? ' par-in-use' : ''));
   }
   const flights = el('div', 'par-chips');
-  for (const c of flightChips(m.approach, m.flight?.flightId, m.nameOf)) flights.append(chip(c.text, c.shown, () => on.pickFlight(c.flightId)));
+  for (const c of flightsShown) flights.append(chip(c.text, c.shown, () => on.pickFlight(c.flightId)));
   const values = el('div', 'par-values');
-  for (const c of valueCells(m.approach, m.editor)) {
+  for (const c of cells) {
     const item = el('span', 'par-value-item');
     item.append(el('span', 'par-k', c.word));
     if (_editing && _editing.key === c.key) {
@@ -149,7 +159,7 @@ export function renderHeader(root, m, on) {
     }
     values.append(item);
   }
-  for (const c of fixedCells(m.approach)) {
+  for (const c of fixed) {
     const item = el('span', 'par-value-item');
     item.append(el('span', 'par-k', c.label), el('span', 'par-v', c.text));
     item.dataset.parFixed = c.key;

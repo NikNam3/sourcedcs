@@ -68,7 +68,8 @@ test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the t
   await expect(panel.locator('[data-par="range"]')).toHaveText(/^[45]\.\d$/);
   await expect(panel.locator('[data-par-value="gpaDeg"]')).toHaveText('3.00');
 
-  await panel.locator('[data-par-value="gpaDeg"]').click();
+  // A slow press: the panel redraws twice a second and on every frame meanwhile, and the click still counts.
+  await panel.locator('[data-par-value="gpaDeg"]').click({ delay: 1500 });
   const input = panel.locator('[data-par-input="gpaDeg"]');
   await input.fill('3.1');
   await input.press('Enter');
