@@ -700,8 +700,8 @@ nobody is controlling.
 
 ## The traffic (crc-sync ADR 0194): switching the overflights on
 
-Simulated airliners and military transports cross the Centers. As shipped there are none. They are on the scope only, not in
-DCS, so for now switch them on for a test, not for a flying evening.
+Simulated airliners and military transports cross the Centers. As shipped there are none. As shipped they are
+on the scope only; to have them in DCS too, see the end of this section.
 
 1. **The points.** The published points must be in the SOT (above). Then add the made-up ones for the neighbours' airspace; the
    file is in the image. Look first, then send:
@@ -726,6 +726,22 @@ gone at once, stop crc-sync, delete `state/traffic-flights.json` too, start it, 
 
 `state/traffic-flights.json` is where the aircraft are and what they have flown over. It is strict like the other state files: a broken one stops start-up,
 naming it. Delete it then; the strips left without an aircraft are dropped by hand.
+
+### The overflights as aircraft in DCS (ADR 0197)
+
+Inside the map (`terrainExtent` of the theater's SOT record) DCS can fly them, so that players see them.
+
+1. **The mod.** The DCS server needs the Civil Aircraft Mod. A player without it can join and sees another aircraft in its place.
+2. **The setting.** Add `"dcsGroups": "CRC"` to `state/traffic.json` and restart crc-sync. The groups are then named `CRC-<id>`.
+   **Every crc-sync on the same DCS server needs a name of its own**: one removes groups of its name it does not know. A local
+   test stack never takes the production name.
+3. **Check.** `docker compose logs crc-sync | grep "traffic flight"`: `is in DCS`, `left DCS`, `was lost in DCS` (shot down: the
+   strip stays until it is dropped by hand). `did not appear in DCS` means the spawn failed; `DCS did not do it` before it says
+   why. Usually the type is unknown there: the mod is missing or was renamed (`dcsType` in `config/traffic.json`). The flight goes
+   on simulated and is tried again.
+
+**Simulated only again**: first set `flights` to 0 and leave `dcsGroups` until the last flight has left, then set `dcsGroups` to
+null. With the name gone, crc-sync no longer knows aircraft left in DCS: they stay until the mission restarts.
 
 ## The pilots' voices (crc-sync ADR 0196): before the first deploy
 
