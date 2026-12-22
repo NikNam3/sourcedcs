@@ -1,0 +1,211 @@
+# Dynamic weather: a new weather every restart, its forecast, and the weather page
+
+**Status.** Draft for the human's approval, 2026-12-22. Builds on ADR 0188 (the mission's weather in the SOT), ADR 0189
+(the automatic ATIS) and pull request 160 (`tools/dcs-host`, the scripts that start DCS). "**(human)**" marks what the
+human decided; "**(my call)**" what this document proposes.
+
+## 1. Intent
+
+The server flies the same weather every day. Each daily restart shall bring other weather, fog shall move during the
+day, and pilots shall plan with a forecast that is good but not perfect: "more TAF work than METAR" **(human)**. The
+website shows it to pilots, and lets admins set the next restart by hand.
+
+**Goals**
+1. Every restart starts a mission with new, plausible weather and the right time and date, with no hand work.
+2. Fog that forms and clears during the mission.
+3. A public page: current weather, TAF and ATIS of every airport a facility file has.
+4. An admin panel for the weather, time and date of the next restart **(human)**.
+5. An ATIS that stays right with moving fog.
+
+**Non-goals**
+- Real-world weather, and different weather per airport: DCS has one weather for the whole map.
+- Wind, clouds, pressure or temperature that change during a mission: DCS has no known way. Only fog moves.
+- Thunderstorms and snow: DCS's cloud presets have neither.
+- Fields in the ten facility files without one. The page shows a field once its file has it; today that is LTAG.
+
+**Anti-goals (it fails even if it works)**
+- A website or SOT outage keeps DCS from starting.
+- The ATIS says something the pilot does not see out of the window.
+- The public page or its API gives away how the forecast will really turn out.
+- The weather is bad so often that people stop flying.
+
+## 2. What exists, and what is new
+
+"Does this duplicate any existing or new system?", answered by searching the code:
+
+| Piece | Verdict |
+| --- | --- |
+| `sim.weather` (SOT) | **Kept as it is**: what DCS is running, read from DCS. The plan is separate, "what comes next"; neither replaces the other (`docs/wip/SSOT.md` §4.3, intent and actual). |
+| `parseMissionWeather`, `resolveSky` (SOT) | **Reused**: the plan stores the `MissionWeather` shape plus the winds at 2,000 and 8,000 m, which the parser learns to read too; the new mission writer is tested by reading its output back with it. |
+| `weather.cloud-presets` (SOT) | **Extended** with the visibility in rain and the allowed cloud base (§5). |
+| `field-weather.js`, `fog-at.js` (crc-sync) | **Reused** for the TAF: a forecast for a field is the same observation, worked out for a later time. No second set of per-field rules. |
+| `sun.js` (crc-sync) | **Copied** to the SOT in TypeScript, with a parity test, as the repo does for other code shared across services. The two packages have no common library. |
+| `weather-text.js` (crc-desktop) | **Stays separate**: the panel's short line, not a METAR. The METAR text is new and has one home, crc-sync. |
+| atobrief's METAR/TAF decoder | **Not used**: it reads typed text. The page gets numbers and the finished text. |
+| `tools/miztoyaml` | **Not used**: it only reads missions, in Python, and is ignored (ADR 0170). |
+| `tools/dcs-host/start-dcs.ps1` | **Extended**: the one place that runs before DCS. |
+| `requireAdmin`, `requireServiceToken`, `sot.js` (web) | **Reused**. |
+
+## 3. Approaches
+
+- **A (picked by the human): the SOT plans, a small tool on the DCS machine fetches it before DCS starts.** Works with
+  any restart; needs a script on the Windows machine.
+- **B: DCS Real Weather fed with our weather.** Less writing code, but it has no fog timeline and no chosen start time,
+  so our own step stays anyway.
+- **C: push it through DCS-gRPC.** Nothing to install, but it makes the network's power to run code in DCS a feature,
+  and has to change the mission file under a running DCS.
+
+## 4. Time and date
+
+- **In-game sunset at LTAG is at 00:00Z real time (human).** The date is today's **(human)**: the in-game date at that
+  sunset is the real UTC date on which DCS started.
+- So `in-game time = sunset(today) - (next 00:00Z - now)`, worked out when DCS starts, not when it was planned. A late
+  restart or a crash at 15:00Z still puts sunset at 00:00Z.
+- At the 06:00Z restart the mission therefore starts 18 hours before sunset:
+
+| Date | In-game start (local) | Sunrise, real time | Sunset, real time |
+| --- | --- | --- | --- |
+| 22 Dec | 23:25 the evening before | 14:23Z | 00:00Z |
+| 21 Jun | 02:01 | 09:17Z | 00:00Z |
+
+- One mission ends where the next begins, to within two minutes, so the forecast runs on across the restart.
+- An admin can set another start time and date for one restart (§8).
+- This holds because the server never pauses when empty (`pause_without_clients = false`, read on the server 2026-12-22).
+  If someone pauses it, everything on the page still follows the in-game clock, and the next start puts it right.
+- In-game local time is Zulu + 3 all year (the SOT's theater record), as today.
+
+## 5. The weather plan (SOT)
+
+New module `sot/src/weather-plan/`, pure but for its store and its hourly run.
+
+- **Days.** One plan per mission day, 06:00Z to 06:00Z real time. The SOT always has today and the next two, makes a
+  missing one at start-up and hourly, and never changes a stored one by itself. The restart hour is one setting.
+- **How a day is made (my call).** Each day is in one of four patterns: settled, fair, unsettled, frontal. The next
+  day's pattern depends on this one's and on the month, so weather lasts a few days and turns. Pattern and month give
+  the ranges for wind (ground, 2,000 m, 8,000 m), gusts, pressure, temperature, cloud preset and base, haze and fog.
+  The numbers are in one tuning file, for Syria only; another theater answers `NO_CLIMATE` and its mission keeps the
+  weather it was built with.
+- **How often it is bad (my call).** At LTAG, over a year, between 15:00Z and 03:00Z real time (when people
+  fly): about 80 % VFR, 12 % MVFR, 6 % IFR, 2 % LIFR, more in winter, almost none in summer. A test simulates ten years and checks it within 3 points.
+- **Fog.** Keys on the in-game clock, up to 24 h, turned into seconds after the start when the mission is written.
+  Radiation fog forms late at night in light wind and clear sky, and burns off one to four hours after sunrise. Mist of 3 to
+  6 SM comes and goes on other days. All of it is DCS fog, so the ATIS says mist or fog with no new rule. In winter in-game sunrise is 14:23Z, so the fog lifts in the European
+  afternoon.
+- **What DCS can show.** The cloud base stays inside the range DCS allows for the preset (`presetAltMin`/`Max` in
+  `clouds.lua`, added to the preset records). Only Preset17 to 20 may go below 1,000 ft above LTAG, so an IFR ceiling is
+  one of those four, without rain; the rain presets start at 1,140 ft or higher. DCS shows 3 to 5 km in its rain presets while our ATIS would say 10 SM: the preset record gains
+  `visibilityM`, and `sim.weather` applies it.
+- **Chance.** The random numbers come from a seed stored with the day, so a test can repeat any day.
+
+**Items of the `weather` domain**
+
+| Item | Holds | Written by |
+| --- | --- | --- |
+| `weather.plan` | the days, the admin's change for the next restart, what was last taken by DCS | the SOT; ops `set`, `reroll`, `clear`, `take` from sourcedcs-web |
+| `weather.forecast` | what a forecaster would believe now (§6) | the SOT only |
+| `weather.fields` | per ICAO: observation, METAR, TAF, ATIS | crc-sync |
+
+## 6. The forecast
+
+- **A good forecast, not a perfect one (human, 3A).** `weather.forecast` is the plan with errors added: fog up to 90
+  minutes early or late, wind up to 20° and 4 kt off, cloud base up to 20 % off, and now and then a PROB30 or TEMPO
+  group for fog that does not come. The errors shrink as the time comes nearer, and come from the day's seed.
+- **crc-sync writes the TAFs**, one per field: `field-weather.js` over the forecast at each hour, changes put into
+  FM, BECMG, TEMPO and PROB30 groups. Issued at 00, 06, 12 and 18Z in-game time, valid for 24 hours.
+- An admin's change, or a mission that is not the planned one, gives an amended TAF (`TAF AMD`) at once.
+- The daily restart is one FM group, since everything but fog changes there in one step.
+- When an admin has set another start time or date, the in-game clock jumps at the restart. The TAF then ends there, and
+  the page shows the next mission's weather as a separate line.
+- Times are in-game Zulu, the clock pilots fly by. The page shows real time beside them.
+
+## 7. Getting it into DCS
+
+- The PC reboots at 06:00Z (`shutdown.exe` as a scheduled task) and logs in by itself; `start-dcs.ps1` runs from the
+  Startup folder. After a crash nothing restarts DCS by itself, as today: whoever starts it uses the same script.
+- `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**: a finished start for every
+  hour of the next 48, each with its start time, date and `["weather"]` table (fog keys count from the start). The SOT
+  writes the tables.
+- New `tools/dcs-host/prepare-mission.ps1`, called by `start-dcs.ps1` between the repair and DCS:
+  1. takes the newest `.miz` in `Missions\Template` as the original, which it never changes;
+  2. asks for a new package, for at most 20 seconds, else uses the saved one; takes the start nearest to now and
+     corrects its time to the minute (the fog is then at most 30 minutes off);
+  3. refuses an answer that is anything but a plain table of numbers, texts and true/false: DCS runs this file as code;
+  4. writes `Missions\Today\SOURCE_today.miz`: the original with `weather`, `start_time` and `date` replaced and
+     nothing else, reads it back, and only then puts it in place of the old one;
+  5. puts that file first in `serverSettings.lua` and makes it the one that starts;
+  6. reports the start (`take`).
+- **No answer:** the saved package covers 48 hours, and a scheduled task renews it at 05:45Z. With none that covers now,
+  or if anything else fails, DCS starts with the file of the last start. A `take` that could not be sent goes with the
+  next one. Every case is logged.
+- **An admin's change** is taken by the next start, planned or not, and then becomes that day's plan. **Any other
+  unplanned restart** keeps the day's plan, an admin's included, with the clock and the fog where they should be by now.
+- **To fly a new mission version**, drop it into `Missions\Template`. A mission picked by hand in the server's own list
+  runs as it is until the next restart, which goes back to `SOURCE_today.miz` **(my call)**.
+- **Did it arrive?** The SOT compares `sim.weather` with what was taken. A difference shows on the admin panel.
+
+## 8. The website
+
+**`/weather.html`, public, no login (my call).** One card per airport:
+
+```
+ INCIRLIK  LTAG                                     VFR   in-game 0712Z  1012L
+ METAR LTAG 230700Z 04008KT 5SM BR SCT045 11/ A3002                real 1705Z
+ Wind 040/8    Visibility 5 SM, mist    Ceiling none    11 °C    30.02
+ NEXT 24 HOURS   ####LIFR####==IFR==--------------VFR--------------|restart|--MVFR--
+ TAF LTAG 230600Z 2306/2406 04008KT 1/2SM FG OVC045
+     BECMG 2307/2309 6SM BR SCT045  FM232025 22014G24KT 4SM RA BKN020
+ ATIS  information KILO, on the air 251.000 / 128.050          [show the text]
+```
+
+- With no answer, or an old one, the page says so and gives the time of the last. It never shows a default.
+- The API gives out `weather.fields` and nothing of the plan.
+
+**`/weather-admin.html`, for the site's `admin` role.**
+- Shows the next restart: real time, in-game time and date, the weather, a preview of the TAF, and the two days after.
+- **Re-roll** makes other weather. **Set** changes any value: a ready-made start (clear, scattered, low overcast, rain,
+  morning fog), then wind, gusts, cloud preset and base, visibility and fog times, temperature, pressure, start time and
+  date. **Back to automatic** undoes it.
+- A change counts for one restart, then all is automatic again. The panel says who made it and when.
+- Values DCS cannot show are refused with the reason, by the SOT.
+
+## 9. The ATIS, checked
+
+Its rules and tests are right for weather that does not move (52 tests pass). With moving fog:
+1. **Wrong time.** It says the time of the hourly observation even when the visibility changed after it. An observation
+   shall carry the time it was made.
+2. **Too many letters.** Every small step of visibility gives a new letter. Between hourly observations a new one is made
+   only when a special observation is due (FMH-1): visibility through 3, 2, 1 or 1/2 SM, ceiling through 3,000, 1,500,
+   1,000 or 500 ft, or a kind of weather starting or ending. A runway change gives a new letter at once, as now.
+3. **Rain.** Visibility in the rain presets (§5).
+
+The METAR on the page is this same observation. ADR 0189 is amended, and crc-sync sends the fields' reports to
+`weather.fields` whenever they change.
+
+## 10. Failures
+
+| What fails | What happens |
+| --- | --- |
+| The website or the SOT, at a restart | DCS starts with the saved package (§7) |
+| The new mission file is damaged | It is not used; yesterday's file runs |
+| The SOT, during the day | ATIS and page keep the last answer, marked old |
+| crc-sync | The page shows the last reports with their time |
+| DCS runs another mission | ATIS and METAR follow DCS as today; the TAF is amended; the admin panel says so |
+
+## 11. Order of work
+
+Each step ships alone and is useful alone.
+1. **ATIS:** the three fixes of §9 (crc-sync, SOT).
+2. **Plan and forecast** in the SOT, with the ten-year test.
+3. **The tool** on the DCS machine and its route. From here the weather changes daily.
+4. **METAR and TAF** in crc-sync.
+5. **The weather page**, then **the admin panel**. Their look is agreed with the human on mockups first.
+
+**To check by hand on the server, at step 3 at the latest:** fog keys 24 hours after the start; that DCS
+takes a mission with our table; whether fog thickness
+counts from sea level (LTAG is at 240 ft); visibility in a rain preset; gusts from `groundTurbulence`; a low cloud base
+in each preset used for IFR.
+
+## 12. Left to the builder
+
+The climate numbers within §5's shares, the table layouts, the exact TAF grouping, the page's code structure, and test
+layout.
