@@ -35,7 +35,7 @@ const MID = { lat: (THR05.lat + THR23.lat) / 2, lon: (THR05.lon + THR23.lon) / 2
 
 const MISSION = { airports: [{ icao: 'LTAG', lat: MID.lat, lon: MID.lon, elev: ELEV_M }] };
 const PHASE = { minGroundSpeedKt: 50, minAglFt: 200 };
-const INDEX = { navPoints: new Map([['KEMER', { lat: 37.2, lon: 35.8 }]]), airports: new Map(), routeFixes: new Map() };
+const INDEX = { navPoints: new Map([['KEMER', { lat: 37.2, lon: 35.8 }]]), airports: new Map(), routeFixes: new Map(), published: new Map() };
 
 /** The airspace reader as the view asks it. */
 const airspacesOf = (inSurfaceArea = () => null) => ({ inSurfaceArea });

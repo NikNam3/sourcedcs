@@ -57,6 +57,7 @@ const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture } = require('./app/sim-wiring');
 const { createSotCollections } = require('./app/sot-collections');
+const { createPublishedPoints } = require('./points/published-points');
 
 const FT_PER_M = 3.28084;
 
@@ -113,7 +114,7 @@ function createApp(deps = {}) {
   const collabStore = new CollaborativeStore({ env, persist: true, identityOf: (id) => trackStore.get(id) });
   // The SOT collections and the theaters and airfields reader (app/sot-collections.js); a new reference answer redoes the
   // mission picture (built below; called only once start() runs).
-  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather] });
+  const collections = createSotCollections({ onFlightPlans: () => flight.planLink.onPlans(collections.flightPlanAnswer()), onReference: () => missionPicture.noteReference(), references: deps.references, followers: () => [efsp.serviceFrequencies, efsp.stereoRoutes, airspace, atis.weather, publishedPoints] });
   // The one airfield ICAO index (the SOT's airfields, src/airfields.js): the mission picture tags airports with it, the Boards
   // name a typed divert destination through it.
   const airfields   = deps.airfields || createAirfieldIndex({ answer: collections.references.airfields });
@@ -159,9 +160,12 @@ function createApp(deps = {}) {
     groundFt: (lat, lon) => { const m = radarPicture.terrainStore.elevationAt(lon, lat); return m === null ? null : m * FT_PER_M; },
   });
 
+  // The AIRAC cycle's waypoints (docs/adr/0192): names a route may use behind the mission's and the squadron routes'.
+  const publishedPoints = createPublishedPoints({ onChange: () => {} });
+
   // ── The flight records (ADR 0176, STATE-MODEL-PLAN-S2 Tasks 8-13) ─────────────────────────────────────────────
   const flight = createFlightRuntime({
-    env, directory, kept: efsp, airspaces: airspace.areas, trackStore, transponders: surveillance.transponders,
+    env, directory, kept: efsp, airspaces: airspace.areas, publishedPoints, trackStore, transponders: surveillance.transponders,
     convergenceAt: (lat, lon) => theaterContext.convergenceAt(lat, lon),
     pressureAltFt: (altM) => indicatedAltFt(altM, grpcClient.getWeather() || {}, theaterContext.transitionAltFt()),
     missionData: () => hubLink.get().getMissionData(),

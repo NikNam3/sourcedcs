@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const { insideOutline, legsHolding } = require('../src/airspace/geometry/containment.js');
 const { areaAt } = require('../src/airspace/geometry/jurisdiction.js');
 const { buildPointIndex } = require('../src/airspace/geometry/point-index.js');
+const { fixAt } = require('../src/flight-runtime/track-geometry.js');
 
 const polygon = (points) => ({ source: 'POLYGON', points });
 const BOX = polygon([[36, 35], [36, 36], [37, 36], [37, 35]]);
@@ -68,4 +69,35 @@ test('the point index: nav points, airports by ICAO and the fixes of the routes,
   assert.deepEqual([...index.airports], [['LTAG', { lat: 37, lon: 35.4 }]]);
   assert.deepEqual([...index.routeFixes], [['ALFA', { lat: 36.72, lon: 33.45 }]]);
   assert.deepEqual([...buildPointIndex(null, []).navPoints], []);
+});
+
+// docs/adr/0192: the published points of the AIRAC cycle, behind the mission and the squadron routes. Invented places.
+const QQAAA = { name: 'QQAAA', lat: 37.5, lon: 35.25, boundary: true };
+
+test('a name in both lists is the mission\'s point, and is not in `published`', () => {
+  const index = buildPointIndex({ waypoints: [{ name: 'manaz', lat: 36, lon: 34 }] }, [], [{ ...QQAAA, name: 'MANAZ' }, QQAAA]);
+  assert.deepEqual([...index.published], [['QQAAA', { lat: 37.5, lon: 35.25, boundary: true }]]);
+  assert.deepEqual(fixAt(index, 'Manaz'), { lat: 36, lon: 34 });
+});
+
+test('a squadron route fix gives a published name its place', () => {
+  const index = buildPointIndex(null, [{ name: 'qqaaa', lat: 36.72, lon: 33.45 }], [QQAAA]);
+  assert.deepEqual(index.published.get('QQAAA'), { lat: 36.72, lon: 33.45, boundary: true });
+  assert.deepEqual(fixAt(index, 'QQAAA'), { lat: 36.72, lon: 33.45 });
+});
+
+test('fixAt finds a name only the published list has, in any letter case', () => {
+  const index = buildPointIndex({ waypoints: [] }, [], [QQAAA]);
+  for (const name of ['QQAAA', 'qqaaa', ' QqAaA ']) assert.equal(fixAt(index, name)?.lat, 37.5, name);
+  assert.equal(fixAt(index, 'QQBBB'), null);
+  assert.equal(fixAt(buildPointIndex(null, []), 'QQAAA'), null);
+});
+
+test('more than 1 NM apart is reported once', () => {
+  const off = (nm) => [{ name: 'qqaaa', lat: 37.5 + nm / 60, lon: 35.25 }];
+  const twice = { waypoints: [...off(1.2), ...off(1.2)] };
+  const [apart, ...more] = buildPointIndex(twice, [], [QQAAA]).apart;
+  assert.deepEqual(more, []);
+  assert.deepEqual({ ...apart, nm: Number(apart.nm.toFixed(1)) }, { name: 'QQAAA', nm: 1.2 });
+  assert.deepEqual(buildPointIndex({ waypoints: off(0.8) }, [], [QQAAA]).apart, []);
 });
