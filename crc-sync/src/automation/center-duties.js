@@ -54,28 +54,32 @@ function unableStands(items, pos, to) {
 }
 
 /** Duties 3 and 4: control is agreed to another Center. */
-function handOver({ frequency, lateral }, to, way, waiting) {
-  if (waiting && way.rest.length) return { enter: `VIA ${way.rest.join(' ')} CW ${to}` };
+function handOver({ frequency, lateral }, to, way) {
+  const rest = ['HOLDING', 'VECTORED'].includes(lateral.state) ? way().rest : [];
+  if (rest.length) return { enter: `VIA ${rest.join(' ')} CW ${to}` };
   const sent = ['SENT', 'ON_FREQUENCY'].includes(frequency.state) && frequency.values.position === to;
   return sent ? null : { enter: `FC ${to}` };
 }
 
 /** Duties 5 to 10: this Center holds control. */
-function keep({ pos, facts, requests, items, way, now }) {
+function keep({ pos, facts, requests, items, way, offers, now }) {
   const { state, values: { hold } } = facts.lateral;
   const holding = state === 'HOLDING';
-  const offers = requests.filter(r => isOffer(r) && r.from === pos);
-  const open = offers.find(isOpen);
-  const due = holding ? hold.efc === null || hold.efc - now <= NEAR_MIN * MINUTE_MS : near(way.minutesToLastFix);
-  const onward = way.rest.length ? { enter: `VIA ${way.rest.join(' ')}` } : null;
+  const made = requests.filter(r => isOffer(r) && r.from === pos);
+  const open = made.find(isOpen);
+  const efcNear = holding && (hold.efc === null || hold.efc - now <= NEAR_MIN * MINUTE_MS);
+  if (holding && open) return efcNear ? { answer: 'withdraw', requestId: open.id } : null;
+  const { next, lastFix, minutesToLastFix, side, rest } = way();
+  const due = holding ? efcNear : near(minutesToLastFix);
   if (open) return due ? { answer: 'withdraw', requestId: open.id } : null;
-  if (holding && way.next === null) return onward;
+  const onward = rest.length ? { enter: `VIA ${rest.join(' ')}` } : null;
+  if (holding && next === null) return onward;
   if (holding && due) return { enter: sameHold(hold, now) };
   if (state === 'VECTORED' && onward) return onward;
-  if (way.next === null) return null;
-  const inVain = offers.some(r => r.to === way.next && ['REFUSED', 'WITHDRAWN'].includes(r.state));
-  if (!holding && due && inVain) return { enter: holdText({ fix: way.lastFix, side: way.side }, now) };
-  return way.offerable && !unableStands(items, pos, way.next) ? { enter: `HO ${way.next}` } : null;
+  if (next === null) return null;
+  const inVain = made.some(r => r.to === next && ['REFUSED', 'WITHDRAWN'].includes(r.state));
+  if (!holding && due && inVain) return { enter: holdText({ fix: lastFix, side }, now) };
+  return !unableStands(items, pos, next) && offers(next) ? { enter: `HO ${next}` } : null;
 }
 
 /**
@@ -84,12 +88,12 @@ function keep({ pos, facts, requests, items, way, now }) {
  * @param {object} q.flight its Flight
  * @param {object[]} q.requests the flight's requests, open and closed
  * @param {object[]} q.items the flight's history items, oldest first (the store's)
- * @param {object|null} q.way way-ahead.js's wayOf with `offerable`: `next` is a route the strips offer now; null when this
- *   Center does not hold control
+ * @param {() => object} q.way way-ahead.js's wayOf, asked only when a duty needs it
+ * @param {(to: string) => boolean} q.offers whether the strips offer the Position a handoff now
  * @param {number} q.now mission ms
  * @returns {{ enter: string } | { answer: string, requestId: string } | null} the first duty due, or null
  */
-function centerDuty({ pos, flight, requests, items, way, now }) {
+function centerDuty({ pos, flight, requests, items, way, offers, now }) {
   const { facts } = flight;
   const offered = requests.find(r => isOffer(r) && isOpen(r) && r.to === pos);
   if (offered) return { answer: 'grant', requestId: offered.id };
@@ -97,8 +101,8 @@ function centerDuty({ pos, flight, requests, items, way, now }) {
   const { state, values } = facts.control;
   if (values.holder !== pos) return null;
   const to = state === 'TRANSFER_AGREED' ? values.receiving.position ?? null : null;
-  if (to !== null) return handOver(facts, to, way, ['HOLDING', 'VECTORED'].includes(facts.lateral.state));
-  return state === 'HELD' ? keep({ pos, facts, requests, items, way, now }) : null;
+  if (to !== null) return handOver(facts, to, way);
+  return state === 'HELD' ? keep({ pos, facts, requests, items, way, offers, now }) : null;
 }
 
 module.exports = { centerDuty };

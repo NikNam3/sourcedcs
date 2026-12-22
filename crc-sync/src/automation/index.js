@@ -6,6 +6,7 @@
 // keeps nothing but which refusals it has logged. One act per flight and tick: whoever answers sees each step.
 //   - only a flight whose track is simulated: a player's flight offered to an empty Center waits, nobody there hears a player
 //   - the Positions that may act on it, in this order: the ones it is offered to, the one it was sent to, its holder
+//   - what a duty needs from the way ahead is worked out when it asks: that walk is the slow part
 //   - a refused act is logged once per flight and refusal, and tried again on the next tick
 // Its duties are one small pure module per role (center-duties.js); a role of who-works.js without one stops start-up.
 
@@ -36,7 +37,13 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
   for (const role of AUTOMATIC_ROLES) if (typeof duties[role] !== 'function') throw new Error(`src/automation: role ${role} is automatic and has no duties`);
   const warnings = createInputWarnings();
 
-  const requestsOf = (world, id) => Object.values(world.requests).filter(r => r.subjectId === id).sort((a, b) => compareIds(a.id, b.id));
+  /** The requests by the flight they are about, oldest first. */
+  function requestsBySubject(world) {
+    const by = new Map();
+    for (const r of Object.values(world.requests)) by.set(r.subjectId, [...(by.get(r.subjectId) ?? []), r]);
+    for (const list of by.values()) list.sort((a, b) => compareIds(a.id, b.id));
+    return by;
+  }
 
   /** Who may have something to do for the flight, in order, each once. */
   function actorsOf(flight, requests) {
@@ -45,22 +52,14 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
     return [...new Set([...offered, frequency.values.position, control.values.holder])].filter(p => p !== null);
   }
 
-  /** The way ahead of a flight `pos` holds, and whether the strips offer the next Center now. */
-  function wayFrom(pos, flight, track, world, lookups) {
-    if (flight.facts.control.values.holder !== pos) return null;
-    const way = wayOf({ facts: flight.facts, track, pointOf, areas, fromFacility: lookups.facilityOf(pos) });
-    const offerable = way.next !== null
-      && lookups.routes(pos, flight.id, destinationFieldOf(world, flight.id, lookups)).some(r => r.to === way.next);
-    return { ...way, offerable };
-  }
-
   /** The first act due for the flight, `{ pos, act }`, or null. */
-  function dueFor(flight, track, world, lookups) {
-    const requests = requestsOf(world, flight.id);
+  function dueFor(flight, requests, track, world, lookups) {
     for (const pos of actorsOf(flight, requests)) {
       if (whoWorks(pos) !== 'AUTOMATIC') continue;
       const act = duties[lookups.roleOf(pos)]({ pos, flight, requests, items: store.items(flight.id),
-        way: wayFrom(pos, flight, track, world, lookups), now: clock.now() });
+        way: () => wayOf({ facts: flight.facts, track, pointOf, areas, fromFacility: lookups.facilityOf(pos) }),
+        offers: (to) => lookups.routes(pos, flight.id, destinationFieldOf(world, flight.id, lookups)).some(r => r.to === to),
+        now: clock.now() });
       if (act) return { pos, act };
     }
     return null;
@@ -80,11 +79,12 @@ function createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, area
   function tick() {
     const flights = Object.values(store.world().flights).filter(f => f.life.state === 'ACTIVE');
     warnings.keepOnly(flights.map(f => f.id));
+    const requests = requestsBySubject(store.world()); // an act changes only the requests about its own flight
     for (const flight of flights) {
       const world = store.world();
       const lookups = lookupsFor(world);
       const track = lookups.track(flight.id);
-      const due = track?.simulated ? dueFor(flight, track, world, lookups) : null;
+      const due = track?.simulated ? dueFor(flight, requests.get(flight.id) ?? [], track, world, lookups) : null;
       if (due) perform(flight, due);
     }
   }
