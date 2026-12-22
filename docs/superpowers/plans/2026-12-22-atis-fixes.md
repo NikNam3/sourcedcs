@@ -6,9 +6,9 @@
 **Goal:** The automatic ATIS stays right while the weather moves: it says when its observation was made, takes a new
 letter only when a new observation is due, and reports the lower visibility of DCS's rain presets.
 
-**Architecture:** crc-sync's ATIS loop broadcasts an *official observation*: the live one, frozen when it is made and
-replaced on the routine interval or when an FMH-1 special is due. The frozen observation is kept in the `atis` fact's
-`key`, which already holds it, so a restart needs no new storage. The rain visibility is part of the SOT's
+**Architecture:** One chain: `sim.weather` -> live observation (`field-observations.js`, as today) -> **official
+observation** (new: frozen when made, replaced on the routine interval or when an FMH-1 special is due) -> ATIS text,
+and in plan 4 the METAR. The official observation is kept in memory only. The rain visibility is part of the SOT's
 `weather.cloud-presets` record and is applied in `sim.weather`, so crc-sync needs no rule for it.
 
 **Tech Stack:** crc-sync: CommonJS, `node:test` (`.mjs`). SOT: TypeScript with Node type stripping, `node:test`, PGlite.
@@ -20,11 +20,16 @@ Steps 2 to 5 of §11 (weather service, tool on the DCS machine, METAR and TAF, t
 
 | Piece | Verdict |
 | --- | --- |
-| `atis/official-observation.js` (new) | Nothing else decides when an observation is made. It uses `observationSlot` (`letter.js`) and the observation of `field-observations.js`; it works out no weather. Plan 4's METAR reads the same observation. |
-| `field-observations.js` (live, each minute) | Stays: the airport panel, the PAR and the runway pick need the wind of now. |
-| `letterFor` | Kept unchanged: it still turns a changed key into the next letter. |
-| Rain visibility | Goes into the existing preset record and the existing `sim.weather.visibilityM`; no new item, no new field on the wire. |
-| `--add-fields` for the preset import | A third mode of the existing `recordsToSend`, not a second tool. |
+| `atis/official-observations.js` (new) | The one place that decides when an observation is made. It takes `observationSlot` over from `letter.js` (its only user) and works out no weather. Plan 4's METAR asks it too, whether the ATIS is on the air or not. |
+| `field-observations.js` (live, each minute) | Stays, and is the only source of the official one. The airport panel, the PAR and the runway pick need the wind of now. |
+| `letterFor`, the `atis` fact | Unchanged: a changed key is the next letter. |
+| Rain visibility | Goes into the existing preset record and the existing `sim.weather.visibilityM`; no new item, no new field on the wire, no change in crc-sync. |
+| Updating the live preset records | The existing `--resume` (check), `delete` and import. No new import mode. |
+
+**Review goals (human, 2026-12-22), for this plan and for the review of the branch:**
+1. No duplicated structure: one place per rule and per stored value.
+2. No unnecessarily complicated wiring: data goes one way, no service calls another, and nothing is unpacked from a
+   place that was made for something else.
 
 ## Global Constraints
 
@@ -40,27 +45,29 @@ Steps 2 to 5 of §11 (weather service, tool on the DCS machine, METAR and TAF, t
 
 ## Review Focus
 
-1. crc-sync restarts at 10:20 while the 10:00 observation is on the air: same letter, same time (Task 2).
-2. The mission restarts within the same hour with other weather: a new observation, never the old mission's (Task 1).
-3. The mission clock is corrected back a second just after the hour: no extra letters (Task 1).
-4. The first start after the upgrade finds a `key` in the old form: one new observation, no crash (Task 2).
-5. A preset record that was changed by hand on the server: the update refuses and names it, never overwrites (Task 4).
+1. The mission restarts within the same hour with other weather: a new observation, never the old mission's (Task 1).
+2. The mission clock is corrected back a second just after the hour: no extra letters (Task 1).
+3. crc-sync restarts while the ATIS is on the air: the next letter with an observation of now, no throw (Task 2).
+4. The mission time is lost and comes back: the same letter, and no observation made on wall time (Task 2).
+5. A preset record from before the new fields: still valid, and the ATIS says the mission's visibility (Tasks 3, 4).
 
 ---
 
 ### Task 1: When an observation is made
 
 **Files:**
-- Create: `crc-sync/src/atis/official-observation.js`
-- Test: `crc-sync/tests/atis-official-observation.test.mjs`
+- Create: `crc-sync/src/atis/official-observations.js`
+- Modify: `crc-sync/src/atis/letter.js` (`observationSlot` and its comment move out)
+- Test: `crc-sync/tests/atis-official-observations.test.mjs`; the slot test moves there from `tests/atis-letter.test.mjs`
 
 **Interfaces:**
-- Consumes: `observationSlot(zuluMs, minutes)` from `./letter.js`; an observation as `observeField` returns it.
+- Consumes: `observations.of(icao)` (`field-observations.js`), `directory.atisObservationMin(icao)`.
 - Produces:
+  - `observationSlot(zuluMs, minutes)`, moved unchanged
   - `specialDue(before: Observation, now: Observation): boolean`
-  - `officialObservation({ held, current, missionId, nowZulu, minutes }): Held`, where
-    `Held = { missionId: string, observedAt: number, observation: Observation }` and `held` is `Held | null`.
-    It returns `held` itself when nothing is due.
+  - `createOfficialObservations({ observations, directory, missionId: () => string|null, clock }).of(icao)`:
+    `{ observedAt: number, observation: Observation } | null`, null without a live observation. While nothing is due it
+    returns the same object. Ask it only while there is mission time.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -70,7 +77,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { specialDue, officialObservation } = require('../src/atis/official-observation.js');
+const { specialDue, createOfficialObservations } = require('../src/atis/official-observations.js');
 
 const obs = ({ sm = 10, less = false, ceilingFt = null, wx = [], speedKt = 5 } = {}) => ({
   wind: { calm: false, fromTrue: 230, fromMagnetic: 225, speedKt, gustKt: null }, visibility: { sm, less },
@@ -78,9 +85,14 @@ const obs = ({ sm = 10, less = false, ceilingFt = null, wx = [], speedKt = 5 } =
   temperatureC: 20, altimeterInHg: 29.92, qnhHpa: 1013, qfeHpa: 1006,
 });
 const T = (h, m, s = 0) => Date.UTC(2026, 11, 22, h, m, s);
-const take = (over) => officialObservation({
-  held: { missionId: 'm1', observedAt: T(10, 0), observation: obs() }, current: obs(), missionId: 'm1', nowZulu: T(10, 20), minutes: 60, ...over,
-});
+/** A keeper that made its first observation at 10:00, with what it reads. */
+function kit({ at = T(10, 0), minutes = 60 } = {}) {
+  const s = { now: at, live: obs(), mission: 'm1' };
+  const keeper = createOfficialObservations({
+    observations: { of: () => s.live }, directory: { atisObservationMin: () => minutes }, missionId: () => s.mission, clock: { now: () => s.now },
+  });
+  return { s, first: keeper.of('LTAG'), of: () => keeper.of('LTAG') };
+}
 
 test('a special is due when the visibility passes 3, 2, 1 or 1/2 SM, down or up', () => {
   const vis = (a, b) => specialDue(obs({ sm: a }), obs({ sm: b }));
@@ -102,65 +114,78 @@ test('a special is due when a kind of weather starts or ends; wind and temperatu
   assert.equal(specialDue(obs({ speedKt: 5 }), obs({ speedKt: 15 })), false);
 });
 
-test('the first observation carries the whole minute it is made in', () => {
-  assert.deepEqual(take({ held: null, nowZulu: T(10, 5, 42) }), { missionId: 'm1', observedAt: T(10, 5), observation: obs() });
+test('the first observation carries the whole minute it is made in; no live one, none', () => {
+  const { s, first, of } = kit({ at: T(10, 5, 42) });
+  assert.deepEqual(first, { observedAt: T(10, 5), observation: obs() });
+  s.live = null;
+  assert.equal(of(), null);
 });
 
-test('nothing due: the held observation itself, though the live one moved a step', () => {
-  const held = { missionId: 'm1', observedAt: T(10, 0), observation: obs({ sm: 2.75 }) };
-  assert.equal(take({ held, current: obs({ sm: 2.5 }) }), held);
+test('nothing due: the same object, though the live one moved a step', () => {
+  const { s, first, of } = kit();
+  s.now = T(10, 20); s.live = obs({ sm: 4 });
+  assert.equal(of(), first);
 });
 
 test('a special, or the next routine time, is a new observation of now', () => {
-  assert.equal(take({ current: obs({ sm: 2 }) }).observedAt, T(10, 20));
-  assert.equal(take({ nowZulu: T(11, 0, 1) }).observedAt, T(11, 0));
-  assert.equal(take({ nowZulu: T(10, 31), minutes: 30 }).observedAt, T(10, 31));
+  const a = kit(); a.s.now = T(10, 20); a.s.live = obs({ sm: 2 });
+  assert.deepEqual(a.of(), { observedAt: T(10, 20), observation: obs({ sm: 2 }) });
+  const b = kit(); b.s.now = T(11, 0, 1);
+  assert.equal(b.of().observedAt, T(11, 0));
+  const c = kit({ minutes: 30 }); c.s.now = T(10, 31);
+  assert.equal(c.of().observedAt, T(10, 31));
 });
 
-test('another mission never keeps the last one\'s observation, in the same hour too', () => {
-  const next = take({ missionId: 'm2', current: obs({ speedKt: 15 }) });
-  assert.deepEqual(next, { missionId: 'm2', observedAt: T(10, 20), observation: obs({ speedKt: 15 }) });
+test("another mission never keeps the last one's observation, in the same hour too", () => {
+  const { s, of } = kit();
+  s.now = T(10, 20); s.mission = 'm2'; s.live = obs({ speedKt: 15 });
+  assert.deepEqual(of(), { observedAt: T(10, 20), observation: obs({ speedKt: 15 }) });
 });
 
 test('a clock corrected back by up to a minute changes nothing; further back is a new observation', () => {
-  const held = { missionId: 'm1', observedAt: T(11, 0), observation: obs() };
-  assert.equal(take({ held, nowZulu: T(10, 59, 59) }), held);
-  assert.equal(take({ held, nowZulu: T(10, 58, 59) }).observedAt, T(10, 58));
+  const { s, first, of } = kit({ at: T(11, 0) });
+  s.now = T(10, 59, 59);
+  assert.equal(of(), first);
+  s.now = T(10, 58, 59);
+  assert.equal(of().observedAt, T(10, 58));
 });
 ```
 
 - [ ] **Step 2: Run them, see them fail**
 
-Run in `crc-sync/`: `node --import ./tests/helpers/isolate-state.mjs --test tests/atis-official-observation.test.mjs`
-Expected: FAIL, `Cannot find module '../src/atis/official-observation.js'`
+Run in `crc-sync/`: `node --import ./tests/helpers/isolate-state.mjs --test tests/atis-official-observations.test.mjs`
+Expected: FAIL, `Cannot find module '../src/atis/official-observations.js'`
 
-- [ ] **Step 3: Implement both functions** in `crc-sync/src/atis/official-observation.js`, pure, with a header comment
-  citing FMH-1 and the spec. A value has passed a limit when the number of limits *above* it (`value < limit`) differs;
+- [ ] **Step 3: Implement** `crc-sync/src/atis/official-observations.js` with a header comment citing FMH-1 and the spec,
+  one held observation per field with the mission it was made in. A value has passed a limit when the number of limits *above* it (`value < limit`) differs;
   `less` counts as 0 SM and a `null` ceiling as Infinity. A new one is due when: none is held; the mission differs; the
   slot of now is *later* than the slot of `observedAt`; now is more than 60,000 ms before `observedAt`; or
   `specialDue`.
 
-- [ ] **Step 4: Run them, see them pass** (same command; 8 pass)
+- [ ] **Step 4: Run them, see them pass** (same command; 9 pass with the moved slot test). `loop.js` now takes
+  `observationSlot` from the new file; `npm test` has 0 fail.
 
-- [ ] **Step 5: Commit** both files: `feat(atis): when an official observation is made (FMH-1 routine and special)`
+- [ ] **Step 5: Commit** by path: `feat(atis): when an official observation is made (FMH-1 routine and special)`
 
 ### Task 2: The ATIS broadcasts the official observation
 
 **Files:**
 - Modify: `crc-sync/src/atis/loop.js`, `crc-sync/src/app/atis-wiring.js`
-- Modify: header comments of `crc-sync/src/atis/letter.js` ("there are no special observations" is no longer true)
 - Modify: `docs/adr/0189-the-runway-in-use-and-the-automatic-atis.md` (the letter bullets), `CLAUDE.md` (`src/atis/`)
 - Test: `crc-sync/tests/atis-loop.test.mjs`
 
 **Interfaces:**
-- Consumes: `officialObservation` (Task 1).
-- Produces: `createAtisLoop(d)` takes one more dependency, `d.missionId: () => string|null`. The fact's `key` is
-  `JSON.stringify({ missionId, observedAt, observation, ends, closed })`; plan 4 reads the official observation there.
+- Consumes: `createOfficialObservations` (Task 1).
+- Produces: `createAtisLoop(d)` takes one more dependency, `d.official: { of(icao) }`, and reads the live `observations`
+  only for on or off the air and the airport. The fact's `key` is
+  `JSON.stringify({ observedAt, observation, ends, closed })`; nothing ever reads it back.
 
-- [ ] **Step 1: Change and add the tests.** In `kit()` add `mission: 'm1'` to `s` and `missionId: () => s.mission` to
-  the loop's dependencies; make the loop from a function `newLoop()` that `kit()` also returns, so a test can start a
-  second one on the same world. In the first test the time is now `ONE ZERO ZERO FIVE ZULU` and `observedAt`
-  `Date.UTC(2016, 5, 21, 10, 5)`. Add:
+- [ ] **Step 1: Change and add the tests.** `kit()` builds the real `createOfficialObservations` from its own stand-ins
+  (`missionId: () => 'm1'`) and passes it as `official`. Building keeper and loop is a function `newLoop()` that `kit()`
+  also returns, so a test can start a second one on the same world. In the first test the time is now
+  `ONE ZERO ZERO FIVE ZULU` and `observedAt` `Date.UTC(2016, 5, 21, 10, 5)`. In the mission-time test the clock also
+  jumps to `Date.UTC(2026, 11, 22, 20, 0)` while the source is `WALL` and back with `MISSION_HELD`; its assertions stay.
+  Add:
 
 ```js
 const MIN = 60_000;
@@ -188,46 +213,27 @@ test('a runway change between observations is a new letter with the same observa
   assert.match(s.plays.at(-1).text, /\nONE ZERO ZERO FIVE ZULU\.\n[^]*VISIBILITY ONE ZERO\./);
 });
 
-test('a crc-sync restart within the hour goes on with the same letter, time and text', () => {
+test('after a crc-sync restart the ATIS goes on with the next letter and an observation of now', () => {
   const { s, loop, newLoop } = kit();
   loop.tick();
   s.zulu += 10 * MIN; s.obs = vis(4);
   newLoop().tick();
-  assert.deepEqual(s.applied, ['broadcast A']);
-  assert.equal(s.plays[1].text, s.plays[0].text);
-});
-
-test('another mission in the same hour is the next letter with its own observation', () => {
-  const { s, loop } = kit();
-  loop.tick();
-  s.mission = 'm2'; s.zulu += 10 * MIN; s.obs = vis(4); loop.tick();
   assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
-  assert.match(s.plays.at(-1).text, /VISIBILITY FOUR\./);
-});
-
-test('a key from before this change, or one that is no JSON, is no observation: the next letter, no throw', () => {
-  for (const key of ['{"slot":1,"observation":{},"ends":[],"closed":[]}', 'k1']) {
-    const { s, w, loop } = kit();
-    loop.tick();
-    w.places.LTAG.facts.atis.values.key = key;
-    loop.tick();
-    assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
-  }
+  assert.match(s.plays.at(-1).text, /\nONE ZERO ONE FIVE ZULU\.\n[^]*VISIBILITY FOUR\./);
 });
 ```
 
 - [ ] **Step 2: Run `tests/atis-loop.test.mjs`** (command as in Task 1). Expected: the changed first test and the new
   tests FAIL.
 
-- [ ] **Step 3: Implement.** In `loop.js` add `heldFrom(fact): Held|null` (parses `fact.key`; null without a key, on
-  invalid JSON, or without a numeric `observedAt`). `plan()` still judges on or off the air from the live observation;
-  on the air it calls `officialObservation` and uses the result for the key, `observedAt` and the text. Pass
-  `missionId: () => d.missionSession.missionId()` in `atis-wiring.js`.
+- [ ] **Step 3: Implement.** In `plan()`, after the on-air decision, take `official.of(field)` for the key, `observedAt`
+  and the text. `atis-wiring.js` builds the keeper with `missionId: () => d.missionSession.missionId()` and the mission
+  clock, and passes it to the loop.
 
 - [ ] **Step 4: Run crc-sync's whole suite:** `npm test`. Expected: 0 fail.
 
 - [ ] **Step 5: Amend ADR 0189 and `CLAUDE.md`:** the routine interval, the specials and their limits, the time said is
-  the time made, the panel still shows the live observation, the key now carries the mission. Date it 2026-12-22.
+  the time made, the panel still shows the live observation, a crc-sync restart makes a new one. Date it 2026-12-22.
 
 - [ ] **Step 6: Commit** by path: `fix(atis): the ATIS says when its observation was made, and takes a new letter only when one is due`
 
@@ -281,67 +287,38 @@ test("the shipped presets carry DCS's allowed base, and the rain ones a visibili
 
 - [ ] **Step 5: Commit** by path: `feat(sot): cloud presets carry the rain's visibility and the allowed cloud base`
 
-### Task 4: `sim.weather` applies it, and the live records can be updated
+### Task 4: `sim.weather` applies it
 
 **Files:**
 - Modify: `sot/src/sim/weather/sky.ts`, `sot/src/sim/weather/weather-tracker.ts`
-- Modify: `sot/tools/record-import.ts` and its two callers, `sot/tools/import-cloud-presets.ts` and
-  `sot/tools/import-reference.ts` (the airspace and frequency imports have their own function of the same name: leave them)
 - Modify: `infra/RUNBOOK.md` ("Cloud presets"), `docs/adr/0188-the-missions-weather-lives-in-the-sot.md`
-- Test: `sot/tests/sim-weather.test.ts`, `sot/tests/import-cloud-presets.test.ts`
+- Test: `sot/tests/sim-weather.test.ts`
 
 **Interfaces:**
 - Consumes: `CloudPreset.visibilityM` (Task 3).
 - Produces:
   - `presetVisibilityM(clouds: MissionClouds, presets: ReadonlyMap<string, CloudPreset>): number | null` in `sky.ts`
   - `sim.weather`'s `visibilityM` is the smaller of the mission's and the preset's. Its shape does not change.
-  - `recordsToSend(conn, records, items, mode: 'empty' | 'resume' | 'add-fields')`, replacing the boolean.
 
 - [ ] **Step 1: Write the failing tests**
-  - `sim-weather.test.ts`: with a stored RainyPreset1 record that has `visibilityM: 4000`, a mission of
+  With a stored RainyPreset1 record that has `visibilityM: 4000`, a mission of
     `visibilityM` 80000 answers 4000 and a mission of 2000 answers 2000; with a record without the field, the
     mission's own. (Send the record as the existing preset test does; set the mission's visibility through `RAW`'s own
     field for it, `tests/helpers/mission-weather.ts`.)
-  - `import-cloud-presets.test.ts`, with `old` = the shipped records less `visibilityM`, `baseMinM` and `baseMaxM`:
 
-```ts
-test('--add-fields completes records from before the new fields, and is done when run again', { timeout: 120_000 }, () =>
-  withToolSot(async (sot) => {
-    assert.equal((await sot.tool(TOOL, [sot.write(old)])).code, 0);
-    const added = await sot.tool(TOOL, ['--add-fields']);
-    assert.equal(added.code, 0, added.stderr);
-    assert.equal(added.stdout, 'weather.cloud-presets 34, sent 34\n');
-    const rows = await sot.stored('weather', 'cloud-presets');
-    assert.deepEqual(rows.find((r) => r.key === 'RainyPreset1')?.record, shipped['RainyPreset1']);
-    assert.equal((await sot.tool(TOOL, ['--add-fields'])).stdout, 'weather.cloud-presets 34, sent 0\n');
-  }),
-);
+- [ ] **Step 2: Run it, see the new test FAIL** (`node --test tests/sim-weather.test.ts` in `sot/`).
 
-test('--add-fields refuses a record changed by hand, names it and sends nothing', { timeout: 120_000 }, () =>
-  withToolSot(async (sot) => {
-    const byHand = { ...old, Preset9: { ...old['Preset9'], precipitation: 'SNOW' } };
-    assert.equal((await sot.tool(TOOL, [sot.write(byHand)])).code, 0);
-    const added = await sot.tool(TOOL, ['--add-fields']);
-    assert.equal(added.code, 2);
-    assert.match(added.stderr, /weather\.cloud-presets Preset9: precipitation differs from the file's/);
-    const rows = await sot.stored('weather', 'cloud-presets');
-    assert.deepEqual(rows.find((r) => r.key === 'RainyPreset1')?.record, old['RainyPreset1']);
-  }),
-);
-```
-
-- [ ] **Step 2: Run both files, see the new tests FAIL.**
-
-- [ ] **Step 3: Implement.** `add-fields`: every field a stored record has must deep-equal the file's, else a fault
-  naming key and field; a stored key that is not in the file is a fault, as with `resume`; records that already equal
-  the file's are not sent. Only this mode prints `, sent N`.
+- [ ] **Step 3: Implement** `presetVisibilityM` and use it in the tracker's `answer()`; read the presets once there.
 
 - [ ] **Step 4: Run the SOT's whole check:** `npm test && npm run typecheck && npm run lint && npm run format:check`.
   Expected: 0 fail.
 
-- [ ] **Step 5: Docs.** RUNBOOK: after the deploy, once,
-  `docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-cloud-presets.ts --add-fields`; until then
-  the ATIS says the mission's visibility in rain, as today. ADR 0188: the three fields, where the visibility comes from,
+- [ ] **Step 5: Docs.** RUNBOOK, updating records that are already stored, with the tools that exist: **before** the
+  deploy `import-cloud-presets.ts --resume` must print `weather.cloud-presets 34` (a record changed by hand is named
+  and stops here: decide on it first). **After** the deploy, delete the 34 with `send.ts weather cloud-presets
+  '{"op":"delete","key":"<name>"}'` in a shell loop over the keys of `shipped.json`, then import as the first time.
+  For that minute the ATIS of a preset mission is off the air (`no preset record`). Until it is done, the ATIS says the
+  mission's own visibility in rain, as today. ADR 0188: the three fields, where the visibility comes from,
   that `sim.weather` applies it, and that it is not yet checked on the server.
 
 - [ ] **Step 6: Run the other suites:** `npm test` in `crc-sync/`, and crc-desktop's unit suite. Expected: 0 fail.
@@ -350,5 +327,5 @@ test('--add-fields refuses a record changed by hand, names it and sends nothing'
 
 ## After the last task
 
-A review of the whole branch, then a pull request for the human. **With the human's approval only:** the deploy, then the
-RUNBOOK's `--add-fields` line. **By hand on the server:** the visibility seen in a rain preset against the ATIS.
+A review of the whole branch, then a pull request for the human. **With the human's approval only:** the check, the deploy and
+the renewal of the preset records (RUNBOOK). **By hand on the server:** the visibility seen in a rain preset against the ATIS.
