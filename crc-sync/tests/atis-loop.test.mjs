@@ -24,7 +24,7 @@ function kit() {
   for (const end of ['LTAG/05', 'LTAG/23']) w.places[end] = newPlace({ id: end, placeKind: 'runwayEnd', facts: ['releaseSwitch', 'runwayUse'] });
   w.places['LTAG/23'].facts.runwayUse.state = 'BOTH';
   w.places['LTAG/05-23'] = newPlace({ id: 'LTAG/05-23', placeKind: 'runway', values: { ends: ['LTAG/05', 'LTAG/23'] }, facts: ['runwayStatus'] });
-  const s = { mhz: { uhf: 251.1, vhf: null }, obs: OBS, zulu: Date.UTC(2016, 5, 21, 10, 5), wall: 0, plays: [], stops: [], applied: [] };
+  const s = { mhz: { uhf: 251.1, vhf: null }, obs: OBS, zulu: Date.UTC(2016, 5, 21, 10, 5), source: 'MISSION', wall: 0, plays: [], stops: [], applied: [] };
   const store = {
     world: () => w,
     apply(input) {
@@ -46,7 +46,7 @@ function kit() {
     observations: { of: () => s.obs, airportOf: () => ({ name: 'Incirlik', icao: 'LTAG', lat: 37, lon: 35.4, elev: 60 }) },
     weatherReason: () => 'OK',
     transmitter: { keep: (field, play) => s.plays.push({ field, ...play }), stop: (field) => s.stops.push(field) },
-    clock: { now: () => s.zulu }, wallClock: { now: () => s.wall }, log: { warn() {} },
+    clock: { now: () => s.zulu, get source() { return s.source; } }, wallClock: { now: () => s.wall }, log: { warn() {} },
   });
   return { s, w, loop };
 }
@@ -65,6 +65,20 @@ test('on the air with nobody signed on: broadcast ALFA once and keep playing it;
   loop.tick();
   assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
   assert.deepEqual(loop.view(), {});
+});
+
+test('the mission time gone (the clock on wall time): off the air, never wall time said as Zulu; back with nothing new, the same letter', () => {
+  const { s, w, loop } = kit();
+  loop.tick();
+  s.source = 'WALL';
+  loop.tick();
+  assert.deepEqual(loop.view(), { LTAG: 'NO_MISSION_TIME' });
+  assert.equal(w.places.LTAG.facts.atis.state, 'OFF_AIR');
+  assert.deepEqual(s.stops, ['LTAG']);
+  s.source = 'MISSION_HELD';
+  loop.tick();
+  assert.deepEqual(loop.view(), {});
+  assert.equal(s.applied.at(-1), 'broadcast A');
 });
 
 test('a runway closure is a new letter and is said; open again, the next letter (2-9-2, 2-9-3)', () => {

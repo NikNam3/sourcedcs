@@ -4,7 +4,8 @@
 // the whole map, true, SI units, heights above mean sea level, its fog the one of this moment: fog-at.js) as an
 // observer at the field reports it. Pure: the field's
 // elevation and position come from the mission picture's airport, the magnetic conversion from the theater context.
-//   wind         magnetic, from; calm under 3 kt; a gust only when the peak is 10 kt or more above the mean (FMH-1)
+//   wind         magnetic, from, 001 to 360 (north is 360, never 000); calm under 3 kt; a gust only when the peak is
+//                10 kt or more above the mean (FMH-1)
 //   visibility   the least of the mission's visibility, the fog when the field is below the fog's top, the dust, and
 //                "less than 1/4" when the field is inside a BKN or OVC layer; rounded down to a reportable value
 //   present wx   the sky's precipitation; an obscuration only while the visibility is under 7 SM (FMH-1 8.3.4): fog
@@ -44,15 +45,18 @@ function reportableHeightFt(ft) {
   return Math.ceil(ft / stepFt - 0.5) * stepFt;
 }
 
+/** A direction in whole degrees, 1 to 360. */
+const direction = (deg) => Math.round(deg) % 360 || 360;
+
 function windAt(wind, magneticOf) {
   const speedKt = Math.round(wind.speedMps * KT_PER_MPS);
   const peakKt = Math.round((wind.speedMps + wind.turbulenceMps) * KT_PER_MPS);
-  const fromTrue = Math.round(wind.fromDegTrue) % 360;
+  const fromTrue = direction(wind.fromDegTrue);
   const magnetic = magneticOf(wind.fromDegTrue);
   return {
     calm: speedKt < CALM_KT,
     fromTrue,
-    fromMagnetic: magnetic == null ? null : Math.round(magnetic) % 360,
+    fromMagnetic: magnetic == null ? null : direction(magnetic),
     speedKt,
     gustKt: peakKt - speedKt >= GUST_MIN_KT ? peakKt : null,
   };

@@ -55,7 +55,7 @@ clients could tell pilots two different things.
 
 - `src/sim/weather-follower.js` follows `sim.weather`.
 - `src/sim/field-weather.js` (pure) works out one field's observation:
-  - wind: magnetic, calm under 3 kt, a gust only at 10 kt or more above the mean;
+  - wind: magnetic, 001 to 360 (north is 360), calm under 3 kt, a gust only at 10 kt or more above the mean;
   - visibility: reportable values, "less than 1/4" inside a BKN or OVC layer; the fog is the one of the mission clock's
     moment, slid between its keys (`src/sim/fog-at.js`);
   - present weather: an obscuration (mist, fog, dust) only under 7 SM;
@@ -85,5 +85,11 @@ the rain presets' lower visibility (DCS's titles say 3-5 km), which is not model
 - A preset sky waits for its record. Until the shipped presets are put (`infra/RUNBOOK.md`, "Cloud presets"), the
   ATIS of a preset mission stays off the air with `NO_PRESET_RECORD`.
 - A wrong reading of the mission format is wrong everywhere at once, and is fixed in one place.
+- **Two pressures, on purpose** (accepted by the human, 2026-12-22). The ATIS, the airport panel and the map popup give the briefing QNH.
+  Mode C altitudes on the scope, and with them CA and MCI, are corrected with DCS's live sea-level pressure
+  (`grpc-client.js`, once a minute at the mission's first airport, ISA until the first answer).
+  - With static weather they are the same (1015.58 hPa both, on the server, 2026-12-21).
+  - They can differ with DCS's dynamic weather, which §1 does not model, or while the live reading is missing.
+  - Taking the scope's setting from the field's observation is the later step ADR 0189 names for the altimetry readout.
 - The weather does not change inside a mission, but for the manual fog's timeline. A dynamic-weather mission shows its
   briefing weather.

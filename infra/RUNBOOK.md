@@ -645,7 +645,7 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
 - **Hand checks, done 2026-12-21 on the server** (ADR 0188): the wind's direction is read right, the manual fog follows
   its timeline. Still to refine: the visible cloud bottom sits about 1,000 ft above what the ATIS reports (`Preset9`).
 - **A field's ATIS off the air** says why in the airport panel: `no frequency`, `no preset record`,
-  `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
+  `no mission time`, `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
   `docker logs sot 2>&1 | grep weather` names the field).
 
 ## The PAR (crc-sync ADR 0190): with the v2.6.0 release

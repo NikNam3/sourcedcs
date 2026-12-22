@@ -64,9 +64,11 @@ model's `activeRunway`.
   1. `NO_FREQUENCY` (the SOT records `<ICAO>/ATIS`, `<ICAO>/ATIS-VHF`)
   2. the weather's reason
   3. `NOT_IN_MISSION`
-  4. `NO_VARIATION` (wind not calm and the variation unknown)
-  5. the sky's reason (`NO_PRESET_RECORD`)
-  6. `NO_RUNWAY_IN_USE`
+  4. `NO_MISSION_TIME` (the mission clock runs on wall time, ADR 0079: the broadcast would say it as Zulu, and take the
+     fog of the wrong moment)
+  5. `NO_VARIATION` (wind not calm and the variation unknown)
+  6. the sky's reason (`NO_PRESET_RECORD`)
+  7. `NO_RUNWAY_IN_USE`
 
   With no reason, it broadcasts. On an unstaffed field the runway in use is the one the wind picked, or the last one a
   tower set.

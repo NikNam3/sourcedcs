@@ -25,6 +25,14 @@ test('the wind is magnetic, in knots, and calm under 3 kt', () => {
   assert.deepEqual(calm.wind, { calm: true, fromTrue: 90, fromMagnetic: 85, speedKt: 2, gustKt: null });
 });
 
+test('a wind from north is 360, never 000 (true and magnetic)', () => {
+  const from = (fromDegTrue) => observeField({ ...WEATHER, wind: { fromDegTrue, speedMps: 5, turbulenceMps: 0 } }, FIELD, magneticOf).wind;
+  assert.equal(from(5).fromMagnetic, 360);
+  assert.equal(from(4.6).fromMagnetic, 360); // 359.6 rounds up to north
+  assert.equal(from(0).fromTrue, 360);
+  assert.equal(from(6).fromMagnetic, 1);
+});
+
 test('a gust is reported only when its peak is 10 kt or more above the mean', () => {
   const gusts = (turbulenceMps) => observeField({ ...WEATHER, wind: { fromDegTrue: 270, speedMps: 5, turbulenceMps } }, FIELD, magneticOf).wind.gustKt;
   assert.equal(gusts(4), null);

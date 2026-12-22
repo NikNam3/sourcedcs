@@ -28,7 +28,7 @@ const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
  * @param {{ of(icao): object|null, airportOf(icao): object|null }} d.observations sim/field-observations.js
  * @param {() => string} d.weatherReason sim/weather-follower.js reason()
  * @param {{ keep(field, play): void, stop(field): void }} d.transmitter atis/transmitter.js
- * @param {{ now(): number }} d.clock the mission clock; d.wallClock wall time
+ * @param {{ now(): number, source: string }} d.clock the mission clock; d.wallClock wall time
  * @param {{ warn }} d.log
  */
 function createAtisLoop(d) {
@@ -47,7 +47,9 @@ function createAtisLoop(d) {
     const closed = runwaysNotOpen(world, fieldEnds);
     const { hz, problem } = transmitHz(field, frequencies.mhzOf(field));
     if (problem && !problems.has(problem)) { problems.add(problem); log.warn('ATIS: not transmitting on it', { problem }); }
-    const reason = offAirReason({ hasFrequency: hz.length > 0, observation, weatherReason: d.weatherReason(), ends });
+    const reason = offAirReason({
+      hasFrequency: hz.length > 0, observation, weatherReason: d.weatherReason(), hasMissionTime: clock.source !== 'WALL', ends,
+    });
     const fact = atisOf(world, field);
     if (reason !== null) {
       return { reason, input: fact.state === 'ON_AIR' ? input(field, 'offAir', { at: wallClock.now() }) : null };

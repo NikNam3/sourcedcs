@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const { offAirReason } = require('../src/atis/on-air.js');
 
 const OBS = { wind: { calm: false, fromMagnetic: 265 }, sky: { state: 'OK' } };
-const ON = { hasFrequency: true, observation: OBS, weatherReason: 'OK', ends: [{ end: 'LTAG/23', use: 'BOTH', approach: null }] };
+const ON = { hasFrequency: true, observation: OBS, weatherReason: 'OK', hasMissionTime: true, ends: [{ end: 'LTAG/23', use: 'BOTH', approach: null }] };
 
 test('everything there: on the air', () => {
   assert.equal(offAirReason(ON), null);
@@ -24,6 +24,7 @@ test('the first missing input is the reason', () => {
   assert.equal(offAirReason({ ...ON, hasFrequency: false }), 'NO_FREQUENCY');
   assert.equal(offAirReason({ ...ON, observation: null, weatherReason: 'OTHER_MISSION' }), 'OTHER_MISSION');
   assert.equal(offAirReason({ ...ON, observation: null, weatherReason: 'OK' }), 'NOT_IN_MISSION');
+  assert.equal(offAirReason({ ...ON, hasMissionTime: false }), 'NO_MISSION_TIME');
   assert.equal(offAirReason({ ...ON, observation: { ...OBS, wind: { calm: false, fromMagnetic: null } } }), 'NO_VARIATION');
   assert.equal(offAirReason({ ...ON, observation: { ...OBS, sky: { state: 'UNKNOWN', reason: 'NO_PRESET_RECORD' } } }), 'NO_PRESET_RECORD');
   assert.equal(offAirReason({ ...ON, ends: [] }), 'NO_RUNWAY_IN_USE');
