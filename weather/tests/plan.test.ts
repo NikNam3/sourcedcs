@@ -57,10 +57,8 @@ test('today and the next three days are planned once and then stand', () => {
   const later = plan({ stored: first, nowMs: at('2026-12-23T06:00:00Z') });
   assert.deepEqual(dates(later), ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
   assert.deepEqual(later.days.slice(0, 4), first.days);
-  const zuluMs = at('2026-12-22T20:25:00Z');
-  assert.ok(
-    first.nextStart.realMs === at('2026-12-23T06:00:00Z') && Math.abs(first.nextStart.zuluMs - zuluMs) < 90_000,
-  );
+  const zuluMs = at('2026-12-22T20:00:00Z');
+  assert.ok(first.nextStart.realMs === at('2026-12-23T06:00:00Z') && first.nextStart.zuluMs === zuluMs);
 });
 
 test('after the last planned day that day repeats, its fog on the right date', () => {
@@ -186,7 +184,7 @@ test('a forecast covers at least 24 hours and changes at the restart, on the in-
   const f = forecast(plan());
   const offset = plannedOffset(at('2026-12-22T06:00:00Z'));
   assert.equal(f.offsetMs, offset);
-  assert.equal(new Date(f.issuedAtZuluMs).toISOString(), '2026-12-22T06:00:00.000Z');
+  assert.equal(new Date(f.issuedAtZuluMs).toISOString(), '2026-12-22T00:00:00.000Z');
   assert.equal(f.segments[1]?.fromZuluMs, at('2026-12-23T06:00:00Z') + offset);
   assert.ok(f.untilZuluMs >= f.issuedAtZuluMs + 24 * HOUR_MS);
 });

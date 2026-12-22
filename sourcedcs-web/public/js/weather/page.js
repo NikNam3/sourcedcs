@@ -9,7 +9,8 @@
   var zone = (new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(new Date()).find(function (p) { return p.type === 'timeZoneName'; }) || { value: 'Local' }).value;
 
   function own(ms) { var d = new Date(ms); return Codes.pad(d.getHours()) + ':' + Codes.pad(d.getMinutes()); }
-  function realOf(zuluMs) { return own(zuluMs - data.offsetMs); }
+  // To five minutes: DCS never takes exactly as long to load as was allowed for.
+  function realOf(zuluMs) { return own(Math.round((zuluMs - data.offsetMs) / 300000) * 300000); }
 
   /** Replaces an element's inside only when it says something else, and gives the focus back. */
   function put(id, html) {

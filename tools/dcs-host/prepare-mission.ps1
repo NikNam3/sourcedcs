@@ -4,14 +4,16 @@
 #   -RenewOnly   only fetch the package and send a report that is still owed (the 05:45Z task)
 # The website's answer (weather/src/package.ts in the repository) is saved and never expires: each planned day's weather and
 # its fog on the in-game clock, an admin's open request, and the sunset of every day of the year. After the last planned
-# day, that day repeats. In-game sunset is at 00:00Z real time; the fog is counted from the start this script works out.
+# day, that day repeats. The in-game clock runs whole hours away from real time, with
+# sunset at about 00:00Z, and allows for the time DCS takes to load; the fog is counted from the start this script works out.
 param(
   [switch]$RenewOnly,
   [string]$Saved = "$env:USERPROFILE\Saved Games\DCS.dcs_serverrelease",
   [string]$Data = "$env:LOCALAPPDATA\SOURCE DCS",
   [string]$Url = 'https://sourcedcs.page/api/dcs-host',
   [long]$NowS = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(),
-  [int]$FetchSeconds = 20
+  [int]$FetchSeconds = 20,
+  [int]$LoadSeconds = 100   # from here until the mission runs, after the daily restart (dcs.log)
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -137,7 +139,7 @@ function Format-Date([long]$seconds) { (Get-Utc $seconds).ToString('yyyy-MM-dd',
 function Select-Mission($package, $used) {
   $dayMidnight = $NowS - $NowS % $DayS
   $sunset = [long]$package.sunset.((Get-Utc $NowS).ToString('MM-dd', [Globalization.CultureInfo]::InvariantCulture))
-  $bySunset = $sunset + $NowS - $DayS   # sunset is at the next 00:00Z
+  $bySunset = $sunset + $NowS + $LoadSeconds - $DayS   # that hour is at the next 00:00Z
   $today = Format-Date ($NowS - 3600 * $package.restartHourZ)
   $move = { param($mission) (Get-DateS $today) - (Get-DateS $mission.date) }
 

@@ -202,7 +202,7 @@ describe('prepare-mission.ps1', { skip: hasPwsh ? false : 'no PowerShell here', 
       await host.start('2026-12-22T06:00:00Z');
       const [day] = plan.days;
       const { weather, startZulu } = host.mission();
-      assert.equal(startZulu, '2026-12-21T20:25', host.log);
+      assert.equal(startZulu, '2026-12-21T20:01', host.log);
       assert.ok(Math.abs(weather.wind.fromDegTrue - (day?.weather.wind.fromDegTrue ?? NaN)) < 0.01);
       assert.ok(Math.abs(weather.qnhHpa - (day?.weather.qnhHpa ?? NaN)) < 0.01);
 
@@ -238,7 +238,7 @@ describe('prepare-mission.ps1', { skip: hasPwsh ? false : 'no PowerShell here', 
       await host.start('2027-01-05T06:00:00Z', { online: false });
       const keys = dayFor(plan.days, '2027-01-05')?.weather.fog?.keys ?? [];
       const { fog, startZulu } = host.mission();
-      assert.ok(startZulu.startsWith('2027-01-04T20:3'), startZulu);
+      assert.ok(startZulu.startsWith('2027-01-04T21:01'), startZulu);
       assert.deepEqual(
         fog.slice(-keys.length).map((key) => [key.at, key.visibilityM]),
         keys.map((key) => [
@@ -257,7 +257,7 @@ describe('prepare-mission.ps1', { skip: hasPwsh ? false : 'no PowerShell here', 
       host.answer.body = pack(planOf());
       await host.start('2026-12-23T02:00:00Z');
       assert.equal(host.answer.reports[0]?.date, '2026-12-22');
-      assert.equal(host.mission().startZulu, '2026-12-22T16:26');
+      assert.equal(host.mission().startZulu, '2026-12-22T16:01');
     }));
 
   test("an admin's request with its own time: taken once, kept through a crash, gone the next day", () =>
@@ -278,7 +278,7 @@ describe('prepare-mission.ps1', { skip: hasPwsh ? false : 'no PowerShell here', 
       assert.equal(first?.requestAt, at('2026-12-22T15:00:00Z'));
       assert.equal(second?.requestAt, first.requestAt);
       await host.start('2026-12-23T06:00:00Z');
-      assert.equal(host.mission().startZulu, '2026-12-22T20:26');
+      assert.equal(host.mission().startZulu, '2026-12-22T20:01');
       assert.equal(host.answer.reports.at(-1)?.requestId, 'r-1');
       assert.ok(Math.abs(host.mission().weather.qnhHpa - (plan.days[1]?.weather.qnhHpa ?? 0)) < 0.01);
     }));

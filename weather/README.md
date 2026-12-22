@@ -10,7 +10,7 @@ down, restarts go on with the package the SOT (or the DCS machine) holds; after 
 | File                                     | What it does                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------ |
 | `src/climate.ts`                         | **The tuning file**: patterns, winds, clouds, fog, the forecast's errors       |
-| `src/time.ts`, `src/sun.ts`              | The mission day and the in-game clock (sunset at 00:00Z real)                  |
+| `src/time.ts`, `src/sun.ts`              | The mission day and the in-game clock (sunset about 00:00Z real, whole hours)  |
 | `src/day.ts`                             | One day's weather from its seed                                                |
 | `src/plan.ts`                            | Today and the next three days, the admin's request, whether DCS flies the plan |
 | `src/forecast.ts`                        | The plan with errors, issued at 00, 06, 12 and 18Z in-game                     |
