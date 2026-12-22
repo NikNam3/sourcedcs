@@ -4,22 +4,22 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { step } = require('../src/traffic/fly.js');
-const { clearedPath } = require('../src/flight/cleared-path.js');
+const { follow } = require('../src/traffic/fly.js');
 const { haversineM, projectPos } = require('../src/geo.js');
 
 const POINTS = { AAAAA: { lat: 38, lon: 31 }, BBBBB: { lat: 38, lon: 32 }, CCCCC: { lat: 38.8, lon: 32.6 }, OFFFF: { lat: 37, lon: 31.5 } };
 const pointOf = (name) => POINTS[name] ?? null;
 const ENV = { pointOf, magVarAt: () => 5 };
 const nmTo = (ac, p) => haversineM(ac.lat, ac.lon, p.lat, p.lon) / 1852;
-const AC = Object.freeze({ id: 1, flightId: 'f1', cruiseKt: 450, lat: 38, lon: 30, levelFt: 35000, hdg: 90, kt: 450 });
-const lateral = (state, values = {}) => ({ lateral: { state, values: { route: ['AAAAA', 'BBBBB', 'CCCCC'], fix: null, heading: null, hold: null, ...values } } });
+const AC = Object.freeze({ id: 1, flightId: 'f1', cruiseKt: 450, lat: 38, lon: 30, levelFt: 35000, hdg: 90, kt: 450, flown: null });
+/** `version` 2 is another clearance than 1. */
+const lateral = (state, values = {}, version = 1) => ({ lateral: { version, state, values: { route: ['AAAAA', 'BBBBB', 'CCCCC'], fix: null, heading: null, hold: null, ...values } } });
 const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 
 /** `ac` after `seconds` of doing what `facts` says; `each` sees it every second. */
 function fly(ac, facts, seconds, each = () => {}) {
   let at = ac;
-  for (let t = 0; t < seconds; t++) { at = step(at, clearedPath(facts, at, pointOf), ENV, 1); each(at, t); }
+  for (let t = 0; t < seconds; t++) { at = follow(at, facts, ENV, 1); each(at, t); }
   return at;
 }
 
@@ -84,7 +84,28 @@ test('a hold is joined from any side, and one without a side is flown too', () =
 
 test('leaves the hold when cleared onward', () => {
   const holding = fly({ ...AC, lon: 31.5 }, holdAt('R'), 700);
-  assert.equal(visited(holding, lateral('ROUTE', { route: ['BBBBB', 'CCCCC'] }), 900).at(-1), 'CCCCC');
+  assert.equal(visited(holding, lateral('ROUTE', { route: ['BBBBB', 'CCCCC'] }, 2), 900).at(-1), 'CCCCC');
+});
+
+test('a route of one fix: over it and straight on, never back', () => {
+  const only = lateral('ROUTE', { route: ['AAAAA'] });
+  let lon = AC.lon;
+  const end = fly(AC, only, 1500, (at) => { assert.ok(at.lon > lon, `back at ${at.lon}`); lon = at.lon; });
+  assert.ok(end.lon > 32.5 && angle(end.hdg, 90) < 3, `${end.lon} on ${end.hdg}`);
+  assert.deepEqual(visited(AC, only, 1500).filter(n => n === 'AAAAA'), ['AAAAA']);
+});
+
+test('a new clearance to a fix behind turns back to it once, then the route goes on', () => {
+  const past = fly(AC, lateral('ROUTE'), 500);
+  assert.ok(past.lon > 31.1, `${past.lon}`);
+  const direct = lateral('ROUTE', { instruction: { kind: 'direct', fix: 'AAAAA' } }, 2);
+  assert.deepEqual(visited(past, direct, 1500), ['AAAAA', 'BBBBB', 'CCCCC']);
+});
+
+test('resuming its own navigation after a heading never turns back to a fix it was vectored past', () => {
+  const south = fly({ ...AC, lon: 30.8 }, lateral('VECTORED', { heading: 105 }), 200); // magnetic, 110 true: past AAAAA, never over it
+  assert.ok(south.lon > 31.2 && south.lat < 37.9, `${south.lat} ${south.lon}`);
+  assert.deepEqual(visited(south, lateral('ROUTE', {}, 2), 900), ['BBBBB', 'CCCCC']);
 });
 
 test('no way onward: keeps its heading', () => {
@@ -99,7 +120,7 @@ test('a 900 NM leg ends within 1 NM of the fix', () => {
   let ac = { ...AC, lat: 38, lon: 20, hdg: 80 };
   let nearest = Infinity;
   for (let t = 0; t < 7600; t++) {
-    ac = step(ac, clearedPath(lateral('ROUTE', { route: ['FARRR'] }), ac, () => far), { pointOf: () => far, magVarAt: () => 0 }, 1);
+    ac = follow(ac, lateral('ROUTE', { route: ['FARRR'] }), { pointOf: () => far, magVarAt: () => 0 }, 1);
     nearest = Math.min(nearest, nmTo(ac, far));
   }
   assert.ok(nearest < 1, `${nearest}`);

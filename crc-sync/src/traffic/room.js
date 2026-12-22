@@ -15,11 +15,11 @@ const STEP_NM = 10;
 const SLOWEST_KT = 100;
 
 /**
- * @param {{ facts, track: { lat, lon, altFt, courseDeg, groundSpeedKt }, pointOf(name), ownersAt(point) }} q
+ * @param {{ facts, track: { lat, lon, altFt, courseDeg, groundSpeedKt, flown }, pointOf(name), ownersAt(point) }} q
  * @returns {Array<{ facilityId: string, fromS: number, toS: number }>} the Centers ahead in order, seconds from now
  */
 function aheadOf({ facts, track, pointOf, ownersAt }) {
-  const places = onwardFixes(facts, track, pointOf).map(pointOf).filter(Boolean);
+  const places = onwardFixes(facts, track.flown, pointOf).map(pointOf).filter(Boolean);
   const sPerNm = 3600 / Math.max(track.groundSpeedKt ?? 0, SLOWEST_KT);
   return [...stretches(legsOver(track, places, track.courseDeg), track.altFt, ownersAt, AHEAD_NM, STEP_NM)]
     .filter(s => s.facilityId !== null).map(s => ({ facilityId: s.facilityId, fromS: s.fromNm * sPerNm, toS: s.toNm * sPerNm }));

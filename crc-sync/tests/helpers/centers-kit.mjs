@@ -19,8 +19,7 @@ const { CodeAllocator } = require('../../src/codes/code-allocator.js');
 const { PositionStore } = require('../../src/positions/position-store.js');
 const TrackStore = require('../../src/tracks.js');
 const { createAutomation } = require('../../src/automation/index.js');
-const { clearedPath } = require('../../src/flight/cleared-path.js');
-const { step } = require('../../src/traffic/fly.js');
+const { follow } = require('../../src/traffic/fly.js');
 const { asTrack } = require('../../src/traffic/as-track.js');
 
 export const GRACE_MS = 15_000;
@@ -139,7 +138,7 @@ export function flyingKit(options) {
     const id = must(k.flight.commands.create({ hat: pos, sessionHats: [pos], callsign, rules: 'IFR', airborne: true })).flightId;
     must(k.type(pos, id, `C VIA ${route.join(' ')}`));
     must(k.type(pos, id, String(level)));
-    aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt } });
+    aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt, flown: null } });
     return id;
   }
 
@@ -149,7 +148,7 @@ export function flyingKit(options) {
     for (const [id, a] of aircraft) {
       const f = k.record(id);
       if (!f || f.life.state !== 'ACTIVE') { aircraft.delete(id); continue; }
-      a.ac = step(a.ac, clearedPath(f.facts, a.ac, k.pointOf), { pointOf: k.pointOf, magVarAt: () => 0 }, 1);
+      a.ac = follow(a.ac, f.facts, { pointOf: k.pointOf, magVarAt: () => 0 }, 1);
       const track = asTrack(a.ac, { callsign: f.callsign, type: 'A320', code: f.beacon, convergenceAt: () => 0, altMFor: (ft) => ft / FT_PER_M });
       if (a.player) { k.playerCodes.set(track.id, f.beacon); track.simulated = false; }
       k.trackStore.update(track);

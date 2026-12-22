@@ -1,8 +1,9 @@
 'use strict';
 
-// state/traffic-flights.json: where every simulated aircraft is, so a restart goes on with it. Its strip is the flight
-// store's (flight-world.json); `flightId` ties the two. Strict like the other state files (ADR 0095): bad JSON, an unknown or
-// missing key or a value that is no place in the sky stops start-up naming the file. A missing file is no traffic.
+// state/traffic-flights.json: where every simulated aircraft is and what it has flown over, so a restart goes on with it. Its
+// strip is the flight store's (flight-world.json); `flightId` ties the two. Strict like the other state files (ADR 0095): bad
+// JSON, an unknown or missing key or a value that is no place in the sky stops start-up naming the file. A missing file is no
+// traffic.
 
 const fs = require('fs');
 const { writePath } = require('../state-paths');
@@ -12,7 +13,16 @@ const { writeAtomic } = require('../flight-runtime/store/atomic-write.js');
 const VERSION = 1;
 const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'outsideS']);
 const AIRCRAFT = Object.freeze(['id', 'flightId', 'entered', ...NUMBERS]);
-const SHAPE = Object.freeze({ v: true, aircraft: arrayOf(anyOf(...AIRCRAFT)) });
+const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix') }) });
+
+/** flight/cleared-path.js's Flown, null before the first step. */
+function flownProblem(flown) {
+  if (flown === null) return null;
+  if (typeof flown !== 'object') return 'flown is not what it has flown over';
+  if (flown.version !== null && !Number.isInteger(flown.version)) return 'flown.version is not a version';
+  if (!Array.isArray(flown.behind) || !flown.behind.every(n => typeof n === 'string' && n)) return 'flown.behind is not a list of names';
+  return typeof flown.fix === 'boolean' ? null : 'flown.fix is not true or false';
+}
 
 function aircraftProblem(ac) {
   if (ac === null || typeof ac !== 'object') return 'not an aircraft';
@@ -20,7 +30,8 @@ function aircraftProblem(ac) {
   if (text) return `${text} is not text`;
   const number = NUMBERS.find(k => !Number.isFinite(ac[k]));
   if (number) return `${number} is not a number`;
-  return typeof ac.entered === 'boolean' ? null : 'entered is not true or false';
+  if (typeof ac.entered !== 'boolean') return 'entered is not true or false';
+  return flownProblem(ac.flown);
 }
 
 /** @param {{ env: object, log: { error } }} d */

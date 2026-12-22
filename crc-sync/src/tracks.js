@@ -63,8 +63,9 @@ class TrackStore {
       // the lowest number (flight-runtime/world-feed/bindings.js; end review R3a M4).
       group:         Number.isSafeInteger(unitData.group) ? unitData.group : null,
       numberInGroup: Number.isSafeInteger(unitData.numberInGroup) ? unitData.numberInGroup : null,
-      // Only a simulated aircraft has these: that it is one, and the code its transponder sends (null before it has one).
-      ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null } : {}),
+      // Only a simulated aircraft has these: that it is one, the code its transponder sends (null before it has one) and what
+      // it has flown over (flight/cleared-path.js).
+      ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null, flown: unitData.flown ?? null } : {}),
     };
     this._tracks.set(unitData.id, track);
     this._lastSeen.set(unitData.id, Date.now());

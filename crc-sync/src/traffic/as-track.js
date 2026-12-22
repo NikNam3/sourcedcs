@@ -1,8 +1,9 @@
 'use strict';
 
 // A simulated aircraft as the track store holds it (src/tracks.js): one more unit beside those DCS reports, a neutral
-// aircraft without a player whose transponder sends its flight's code. An aircraft keeps true directions and the level
-// its altimeter shows; a track has grid directions and metres above the sea, as DCS gives them.
+// aircraft without a player whose transponder sends its flight's code. `flown`, what it has flown over, is there for whoever
+// works out its way (flight/cleared-path.js). An aircraft keeps true directions and the level its altimeter shows; a track has
+// grid directions and metres above the sea, as DCS gives them.
 
 const { MS_PER_KT } = require('../units');
 
@@ -47,7 +48,7 @@ function asTrack(ac, { callsign, type, code, convergenceAt, altMFor: altM }) {
   const grid = Number.isFinite(gamma) ? norm(ac.hdg - gamma) : null;
   return { id: trackIdOf(ac), callsign, name: null, coalition: NEUTRAL, type, category: AIRCRAFT, player: null,
     lat: ac.lat, lon: ac.lon, alt: altM(ac.levelFt) ?? ac.levelFt * M_PER_FT,
-    heading: grid, course: grid, groundSpeed: ac.kt * MS_PER_KT, squawk: code, simulated: true };
+    heading: grid, course: grid, groundSpeed: ac.kt * MS_PER_KT, squawk: code, simulated: true, flown: ac.flown };
 }
 
 module.exports = { trackIdOf, altMFor, asTrack };

@@ -86,17 +86,14 @@ test('a flight appears only in an automatic Center, never within 15 NM of anothe
 
 test('none starts whose route leads into a Center that flights hold for', () => {
   const made = [];
-  const k = trafficKit({ flights: 10, made: (id) => made.push(id) });
+  const k = trafficKit({ flights: 10, made: (id) => made.push(k.record(id).facts.clearance.values.route) });
   k.signOn('CTR_EAST'); // and never answers
   const holdsForEast = () => k.active().some(f => f.facts.lateral.state === 'HOLDING' && f.facts.control.values.holder !== 'CTR_EAST');
   assert.ok(k.run(4 * HOUR, holdsForEast));
   made.length = 0;
   k.run(HOUR / 2);
   assert.ok(holdsForEast());
-  for (const id of made) {
-    const fixes = k.record(id).facts.clearance.values.route;
-    assert.ok(fixes.every(n => centerAt(POINT.get(n)) !== 'CTR_EAST'), fixes.join(' '));
-  }
+  for (const fixes of made) assert.ok(fixes.every(n => centerAt(POINT.get(n)) !== 'CTR_EAST'), fixes.join(' '));
 });
 
 test('a callsign drawn that a player already has: another is drawn, the player\'s strip is untouched', () => {

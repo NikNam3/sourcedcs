@@ -2,16 +2,18 @@
 
 // How a simulated aircraft flies (docs/superpowers/specs/2026-12-22-center-overflights-design.md §3): towards what its
 // strip says (flight/cleared-path.js), a turn, a climb and a change of speed at the rates of an airliner. Pure: an
-// aircraft goes in, a new one comes out. It keeps nothing but where it is and where it points, so a restart, a new
-// clearance or a missed second changes nothing about how it goes on.
-//   Aircraft { id, flightId, cruiseKt, lat, lon, levelFt, hdg, kt }   `hdg` true, `levelFt` what its altimeter shows,
-//                                                                     `kt` over the ground (no wind)
+// aircraft goes in, a new one comes out. It keeps where it is, where it points and what it has flown over, so a restart or a
+// missed second changes nothing about how it goes on.
+//   Aircraft { id, flightId, cruiseKt, lat, lon, levelFt, hdg, kt, flown }
+//     `hdg` true; `levelFt` what its altimeter shows; `kt` over the ground (no wind); `flown` cleared-path.js's Flown, null
+//     before its first step
 // The hold (4-6-1; AIM 5-3-8) is a racetrack read from place and heading alone: inbound to the fix, a turn to the
 // assigned side over it, outbound for the leg, the same turn back in. `dir` is the side of the fix it holds on; a hold
 // without one is flown south of the fix. A leg in minutes is flown at the present speed; with neither, the AIM's one
 // minute, one and a half above 14,000 ft.
 
 const { bearingDeg, haversineM, projectPos } = require('../geo.js');
+const { clearedPath, flownOn } = require('../flight/cleared-path.js');
 
 const M_PER_NM = 1852;
 const RATES = Object.freeze({ ftPerS: 2000 / 60, ktPerS: 4, degPerS: 3 });
@@ -70,7 +72,7 @@ function pathCourse(ac, path, { pointOf, magVarAt }) {
 
 /**
  * @param {object} ac an Aircraft (see the head)
- * @param {{ headingMag, fixes, hold, altFt, kt }} path flight/cleared-path.js's answer for the aircraft's place
+ * @param {{ headingMag, fixes, hold, altFt, kt }} path flight/cleared-path.js's answer for the aircraft
  * @param {{ pointOf: (name) => { lat, lon }|null, magVarAt: (lat, lon) => number|null, rates?: object }} env an unknown
  *   variation flies an assigned heading as true
  * @param {number} dtS seconds
@@ -81,4 +83,10 @@ function step(ac, path, env, dtS) {
   return steer(ac, want, dtS, env.rates);
 }
 
-module.exports = { RATES, step, steer };
+/** The aircraft after `dtS` of doing what its strip says: `step` along the path its facts clear it on, `flown` kept up. */
+function follow(ac, facts, env, dtS) {
+  const flown = flownOn(facts, ac.flown, ac, env.pointOf);
+  return { ...step(ac, clearedPath(facts, flown, env.pointOf), env, dtS), flown };
+}
+
+module.exports = { RATES, follow, step, steer };

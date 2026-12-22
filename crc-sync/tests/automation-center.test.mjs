@@ -20,6 +20,8 @@ const MINUTE = 60;
 const facts = (k, id) => k.record(id).facts;
 const holder = (k, id) => facts(k, id).control.values.holder;
 const texts = (k) => k.acts.map(([, what]) => what);
+/** The acts of a handoff nobody delays. */
+const handoff = (from, to) => [[from, `HO ${to}`], [to, 'grant'], [from, `FC ${to}`], [to, 'CI']];
 /** Nothing it typed was refused, above all no path change under an open offer (5-4-5 b). */
 const clean = (k) => assert.deepStrictEqual(k.refusals(), []);
 
@@ -27,11 +29,37 @@ test('accepted at once: HO, contact, CI at the next Center, and it holds control
   const k = flyingKit();
   const id = k.fly(ACROSS);
   assert.ok(k.run(20 * MINUTE, () => holder(k, id) === MID));
-  assert.deepStrictEqual(k.acts, [[WEST, `HO ${MID}`], [MID, 'grant'], [WEST, `FC ${MID}`], [MID, 'CI']]);
+  assert.deepStrictEqual(k.acts, handoff(WEST, MID));
   assert.equal(facts(k, id).lateral.state, 'ROUTE');
   k.acts.length = 0;
   assert.ok(k.run(40 * MINUTE, () => holder(k, id) === EAST), 'and so on over the next boundary');
   assert.deepStrictEqual(texts(k), [`HO ${EAST}`, 'grant', `FC ${EAST}`, 'CI']);
+  clean(k);
+});
+
+test('a whole crossing is four acts a boundary and no more; a fix is never flown back to', () => {
+  const k = flyingKit();
+  const id = k.fly(ACROSS);
+  let lon = 0;
+  assert.ok(k.run(90 * MINUTE, () => {
+    assert.ok(k.acOf(id).lon > lon, `back at ${k.acOf(id).lon}`);
+    lon = k.acOf(id).lon;
+    return lon > 39.5;                   // past OUTER, its last fix
+  }));
+  assert.deepStrictEqual(k.acts, [...handoff(WEST, MID), ...handoff(MID, EAST)]);
+  clean(k);
+});
+
+test('a human\'s direct to the last fix, well before the next boundary: flown over, straight on, handed off as ever', () => {
+  const k = flyingKit();
+  k.signOn(WEST);
+  const id = k.fly({ ...ACROSS, route: ['WESTA', 'WESTB', 'MIDAA'] });
+  k.run(MINUTE);
+  assert.equal(k.type(WEST, id, 'DCT MIDAA').ok, true);
+  k.signOff(WEST);
+  assert.ok(k.run(80 * MINUTE, () => k.acOf(id).lon > 37));
+  assert.deepStrictEqual(k.acts, [...handoff(WEST, MID), ...handoff(MID, EAST)]);
+  assert.equal(facts(k, id).lateral.state, 'ROUTE');
   clean(k);
 });
 
@@ -138,7 +166,7 @@ test('a human signs on after each single act: no further act, and every act a hu
 test('a human signs off with a flight on a heading at FL310: VIA the rest of its route, still FL310', () => {
   const k = flyingKit();
   k.signOn(WEST);
-  const id = k.fly({ ...ACROSS, at: { lat: 35, lon: 28.1 } });
+  const id = k.fly({ ...ACROSS, at: { lat: 35, lon: 27.98 } });
   k.run(2);
   assert.equal(k.type(WEST, id, 'L060 310').ok, true);
   k.run(2 * MINUTE);
@@ -162,13 +190,13 @@ test('an offer goes to the next Center on the route, not to one the nose points 
     return holder(k, id) === MID;
   }));
   assert.equal(north, true, 'the strips would have offered it to the north');
-  assert.deepStrictEqual(k.acts, [[WEST, `HO ${MID}`], [MID, 'grant'], [WEST, `FC ${MID}`], [MID, 'CI']]);
+  assert.deepStrictEqual(k.acts, handoff(WEST, MID));
 });
 
 test('a player\'s flight offered to an automatic Center: no act', () => {
   const k = flyingKit();
   k.signOn(WEST);
-  const id = k.fly({ ...ACROSS, at: { lat: 35, lon: 29 }, player: true });
+  const id = k.fly({ ...ACROSS, route: ROUTE.slice(1), at: { lat: 35, lon: 29 }, player: true });
   k.run(3);
   assert.equal(k.type(WEST, id, `HO ${MID}`).ok, true);
   k.run(2 * MINUTE);
@@ -178,7 +206,7 @@ test('a player\'s flight offered to an automatic Center: no act', () => {
 
 test('a refused act is logged once per flight and code, and tried again', () => {
   const k = flyingKit();
-  k.fly({ ...ACROSS, at: { lat: 35, lon: 29 } });
+  k.fly({ ...ACROSS, route: ROUTE.slice(1), at: { lat: 35, lon: 29 } });
   k.over.refuse = 'NO_ROUTE';
   k.run(10);
   assert.ok(k.over.tries >= 8, `${k.over.tries} tries`);

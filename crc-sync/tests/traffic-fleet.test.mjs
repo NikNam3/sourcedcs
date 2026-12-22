@@ -86,7 +86,7 @@ test('a flight binds to its own strip by its code', () => {
 test('past the outer edge the target goes and the strip ends LEFT_AREA, also under a human', () => {
   const k = fleetKit();
   k.signOn(EAST);
-  const id = k.fly({ pos: EAST, route: ['EASTA', 'OUTER'], at: { lat: 35, lon: 37.8 } });
+  const id = k.fly({ pos: EAST, route: ['OUTER'], at: { lat: 35, lon: 37.8 } });
   assert.ok(k.run(180, () => k.record(id).life.state === 'ENDED'));
   assert.deepStrictEqual(k.record(id).life, { state: 'ENDED', reason: 'LEFT_AREA' });
   assert.equal(k.at('TEST1'), null);
@@ -143,6 +143,38 @@ test('a restart: same places, same strips, no second aircraft', () => {
     k.flight.store.items(id).filter(i => i.changes.some(c => c.ref.fact === 'radarId')).length, 'never lost on the way');
 });
 
+test('past its last fix it flies straight on and leaves at the outer edge', () => {
+  const k = fleetKit();
+  const id = k.fly({ pos: EAST, route: ['EASTA'], at: { lat: 35, lon: 35.8 } });
+  assert.ok(k.run(30 * 60, () => k.record(id).life.state === 'ENDED'));
+  assert.equal(k.record(id).life.reason, 'LEFT_AREA');
+});
+
+test('a direct to a fix behind turns back once; a restart just after a passed fix does not', () => {
+  const k = fleetKit();
+  const id = k.fly({ at: { lat: 35, lon: 27.9 } });
+  k.run(2 * 60);
+  assert.ok(k.at('TEST1').lon > 28.1);
+  k.fleet.stop();
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(k.file, 'utf8')).aircraft[0].flown.behind, ['WESTA']);
+
+  const again = fleetKit({ dir: k.dir, now: k.t.now, wall: k.t.wall });
+  let lon = 28;
+  again.run(60, () => { assert.ok(again.at('TEST1').lon > lon); lon = again.at('TEST1').lon; return false; });
+
+  assert.equal(again.type(WEST, id, 'DCT WESTA').ok, true);
+  const WESTA = again.pointOf('WESTA');
+  let over = 0; let was = false;
+  again.run(15 * 60, () => {
+    const is = nm(again.at('TEST1'), WESTA) < 2;
+    if (is && !was) over += 1;
+    was = is;
+    return false;
+  });
+  assert.equal(over, 1);
+  assert.ok(again.at('TEST1').lon > 28.5, 'and on along its route');
+});
+
 test('a DCS mission load keeps them; a mission reset clears them', () => {
   const k = fleetKit();
   const id = k.fly();
@@ -170,9 +202,11 @@ test('a file it cannot read stops start-up, naming it', () => {
   const good = JSON.parse(fs.readFileSync(k.file, 'utf8'));
   const [ac] = good.aircraft;
   const { hdg: _hdg, ...noHeading } = ac;
+  const flown = (over) => JSON.stringify({ v: 1, aircraft: [{ ...ac, flown: { version: 1, behind: ['WESTA'], fix: false, ...over } }] });
   for (const [text, why] of [['{', /unreadable/], ['{"v":2,"aircraft":[]}', /version 1/], [JSON.stringify({ ...good, more: 1 }), /unknown key more/],
     [JSON.stringify({ v: 1, aircraft: [{ ...ac, colour: 'red' }] }), /unknown key aircraft\[\]\.colour/],
-    [JSON.stringify({ v: 1, aircraft: [noHeading] }), /aircraft\[0\]: hdg is not a number/]]) {
+    [JSON.stringify({ v: 1, aircraft: [noHeading] }), /aircraft\[0\]: hdg is not a number/],
+    [flown({ more: 1 }), /unknown key aircraft\[\]\.flown\.more/], [flown({ behind: 'WESTA' }), /aircraft\[0\]: flown\.behind is not/], [flown({ version: 'one' }), /flown\.version is not/]]) {
     fs.writeFileSync(k.file, text);
     assert.throws(() => fleetKit({ dir: k.dir }), (e) => e.message.includes(k.file) && why.test(e.message), text);
   }

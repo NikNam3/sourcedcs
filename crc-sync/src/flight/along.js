@@ -31,14 +31,14 @@ function legsOver(from, over, courseDeg = null) {
   return legs;
 }
 
-/** A point `{ lat, lon, nm }` every `stepNm` along `legs`, the first where they start, the last at `maxNm` or their end. */
-function* pointsAlong(legs, stepNm, maxNm) {
+/** A point `{ lat, lon, nm }` every `stepNm` along `legs`, the first at `fromNm`, the last at `maxNm` or their end. */
+function* pointsAlong(legs, stepNm, maxNm, fromNm = 0) {
   let i = 0;
-  for (let nm = 0; nm <= maxNm; nm += stepNm) {
+  for (let nm = fromNm; nm <= maxNm; nm += stepNm) {
     while (i < legs.length && legs[i].toNm < nm) i += 1;
     if (i === legs.length) return;
-    const { from, courseDeg, fromNm } = legs[i];
-    const [lat, lon] = projectPos(from.lat, from.lon, courseDeg, (nm - fromNm) * M_PER_NM);
+    const { from, courseDeg, fromNm: startNm } = legs[i];
+    const [lat, lon] = projectPos(from.lat, from.lon, courseDeg, (nm - startNm) * M_PER_NM);
     yield { lat, lon, nm };
   }
 }

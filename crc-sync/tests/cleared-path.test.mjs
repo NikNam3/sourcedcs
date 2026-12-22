@@ -1,45 +1,80 @@
-// What a strip tells the aircraft (src/flight/cleared-path.js): the fixes still ahead from the place alone, and one
-// answer for each way a flight can be cleared.
+// What a strip tells the aircraft (src/flight/cleared-path.js): what it has flown over since its clearance, the fixes still
+// ahead after that, and one answer for each way a flight can be cleared.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { assignedAltFt, directFix, routeLeft, clearedPath } = require('../src/flight/cleared-path.js');
+const { assignedAltFt, directFix, flownOn, clearedPath, onwardFixes } = require('../src/flight/cleared-path.js');
 
-// AAA, BBB, CCC eastbound along 38 N, then DDD to the north of CCC; OFFFF lies off the route.
-const POINTS = { AAA: { lat: 38, lon: 30 }, BBB: { lat: 38, lon: 31 }, CCC: { lat: 38, lon: 32 }, DDD: { lat: 39, lon: 32 }, OFFFF: { lat: 37, lon: 31 } };
+// AAA, BBB, CCC eastbound along 38 N, then DDD to the north of CCC; OFFFF lies off the route, south of the leg BBB-CCC.
+const POINTS = { AAA: { lat: 38, lon: 30 }, BBB: { lat: 38, lon: 31 }, CCC: { lat: 38, lon: 32 }, DDD: { lat: 39, lon: 32 }, OFFFF: { lat: 37, lon: 31.3 } };
 const pointOf = (name) => POINTS[name] ?? null;
 const ROUTE = ['AAA', 'UL333', 'BBB', 'ZZZZZ', 'CCC', 'DDD'];
-const left = (lat, lon, route = ROUTE) => routeLeft(route, { lat, lon }, pointOf);
-
-test('routeLeft: before the first fix, on a leg, at a turn, after a heading off the route, after the last fix', () => {
-  assert.deepEqual(left(38, 29), ['AAA', 'BBB', 'CCC', 'DDD'], 'airways and unknown names are left out');
-  assert.deepEqual(left(38, 30.5), ['BBB', 'CCC', 'DDD']);
-  assert.deepEqual(left(38, 30.98), ['CCC', 'DDD'], 'within 1.5 NM a fix is passed');
-  assert.deepEqual(left(38.01, 31.98), ['DDD'], 'at the turn');
-  assert.deepEqual(left(37.95, 32.06), ['DDD'], 'round the outside of the turn');
-  assert.deepEqual(left(38.4, 31.4), ['CCC', 'DDD'], 'off to the side: the nearest leg');
-  assert.deepEqual(left(39.5, 32), [], 'after the last');
-  assert.deepEqual(left(39, 32), []);
-  assert.deepEqual(left(38, 29, ['BBB']), ['BBB'], 'one fix');
-  assert.deepEqual(left(38, 29, []), []);
-  assert.deepEqual(left(38, 29, undefined), []);
-});
-
-const lateral = (state, values = {}) => ({ lateral: { state, values: { route: ROUTE, fix: null, heading: null, hold: null, ...values } } });
+const lateral = (state, values = {}, version = 1) =>
+  ({ lateral: { version, state, values: { route: ROUTE, instruction: null, fix: null, heading: null, hold: null, ...values } } });
 const HOLD = { fix: 'BBB', dir: 'W', legNm: 10, legMin: null, turns: 'R', efc: 1, noDelay: false, via: null };
 
-test('clearedPath in ROUTE, DIRECT, VECTORED and HOLDING', () => {
-  const at = { lat: 38, lon: 30.5 };
-  const says = (facts, p = at) => clearedPath(facts, p, pointOf);
+/** The Flown after being at each place in turn. */
+const over = (facts, places, flown = null) => places.reduce((f, at) => flownOn(facts, f, typeof at === 'string' ? POINTS[at] : at, pointOf), flown);
+const ahead = (facts, flown) => clearedPath(facts, flown, pointOf).fixes;
+
+test('the fixes ahead are those not flown over yet, wherever the aircraft is', () => {
+  const route = lateral('ROUTE');
+  assert.deepEqual(ahead(route, null), ['AAA', 'BBB', 'CCC', 'DDD'], 'airways and unknown names are left out');
+  assert.deepEqual(ahead(route, over(route, [{ lat: 38, lon: 30.5 }])), ['AAA', 'BBB', 'CCC', 'DDD'], 'beside the route nothing is flown over');
+  assert.deepEqual(ahead(route, over(route, [{ lat: 38, lon: 29.98 }])), ['BBB', 'CCC', 'DDD'], 'within 1.5 NM a fix is passed');
+  assert.deepEqual(ahead(route, over(route, ['AAA', 'CCC'])), ['BBB', 'CCC', 'DDD'], 'in order: only the next one counts');
+  assert.deepEqual(ahead(route, over(route, ['AAA', 'BBB', 'CCC', 'DDD', { lat: 40, lon: 32 }])), [], 'after the last');
+  const one = lateral('ROUTE', { route: ['BBB'] });
+  assert.deepEqual(ahead(one, over(one, ['AAA'])), ['BBB']);
+  assert.deepEqual(ahead(one, over(one, ['BBB', { lat: 38, lon: 31.6 }])), [], 'a route of one fix is over too');
+  assert.deepEqual(ahead(lateral('ROUTE', { route: [] }), null), []);
+  const there = lateral('ROUTE', { route: ['AAA', 'BBB', 'AAA'] });
+  assert.deepEqual(ahead(there, over(there, ['AAA', 'BBB'])), ['AAA'], 'a fix named twice');
+});
+
+test('a new clearance starts anew; a route that begins with what is behind goes on', () => {
+  const flown = over(lateral('ROUTE'), ['AAA', 'BBB']);
+  assert.deepEqual(flown, { version: 1, behind: ['AAA', 'UL333', 'BBB'], fix: false });
+  const on = (facts) => ahead(facts, flown);
+  assert.deepEqual(on(lateral('ROUTE', {}, 2)), ['CCC', 'DDD'], 'own navigation resumed');
+  assert.deepEqual(on(lateral('ROUTE', { route: ['AAA', 'UL333', 'BBB', 'OFFFF'] }, 2)), ['OFFFF'], 'its end amended');
+  assert.deepEqual(on(lateral('ROUTE', { route: ['BBB', 'CCC'] }, 2)), ['BBB', 'CCC'], 'another route');
+  const back = lateral('ROUTE', { route: ['AAA', 'UL333', 'BBB', 'CCC'], instruction: { kind: 'direct', fix: 'AAA' } }, 2);
+  assert.deepEqual(on(back), ['AAA', 'BBB', 'CCC'], 'direct to a fix behind');
+  assert.deepEqual(ahead(back, over(back, [{ lat: 38, lon: 31.2 }, 'AAA'], flown)), ['BBB', 'CCC'], 'and once there, on');
+});
+
+test('DIRECT off the route: the fix, then the route from there on', () => {
+  const direct = lateral('DIRECT', { fix: 'OFFFF' }, 2);
+  assert.deepEqual(ahead(direct, null), ['OFFFF', 'CCC', 'DDD'], 'AAA and BBB are abeam or behind it');
+  assert.deepEqual(ahead(direct, over(direct, [{ lat: 38, lon: 30.5 }])), ['OFFFF', 'CCC', 'DDD']);
+  const flown = over(direct, ['OFFFF', { lat: 37.5, lon: 31.7 }]);
+  assert.deepEqual(ahead(direct, flown), ['CCC', 'DDD'], 'flown over');
+  assert.deepEqual(ahead(direct, over(direct, ['CCC'], flown)), ['DDD']);
+  assert.deepEqual(ahead(lateral('DIRECT', { fix: 'OFFFF' }, 3), flown), ['OFFFF', 'CCC', 'DDD'], 'told again: flown again');
+  assert.deepEqual(ahead(lateral('DIRECT', { fix: 'NOWHERE' }), null), ['AAA', 'BBB', 'CCC', 'DDD'], 'a fix without a place is left out');
+});
+
+test('a heading and a hold: what is left of the route', () => {
+  const onward = (facts, flown) => onwardFixes(facts, flown, pointOf);
+  const flown = over(lateral('ROUTE'), ['AAA']);
+  const heading = lateral('VECTORED', { heading: 40 }, 2);
+  assert.deepEqual(onward(heading, over(heading, [{ lat: 38.3, lon: 30.6 }], flown)), ['BBB', 'CCC', 'DDD']);
+  assert.deepEqual(onward(heading, over(heading, [{ lat: 38.1, lon: 31.2 }], flown)), ['CCC', 'DDD'], 'vectored past BBB');
+  const hold = lateral('HOLDING', { hold: HOLD }, 2);
+  assert.deepEqual(onward(hold, over(hold, ['BBB', { lat: 38, lon: 30.8 }, 'BBB'], flown)), ['BBB', 'CCC', 'DDD'], 'ahead as long as it holds there');
+  assert.deepEqual(onward(lateral('HOLDING', { hold: { ...HOLD, fix: 'DDD' } }, 2), flown), ['DDD']);
+  assert.deepEqual(onward(lateral('HOLDING', { hold: { ...HOLD, fix: 'OFFFF' } }, 2), flown), ['CCC', 'DDD'], 'off the route: from there');
+  assert.deepEqual(onward(lateral('HOLDING', { route: [], hold: HOLD }, 2), flown), ['BBB'], 'no route left: on from the fix');
+});
+
+test('clearedPath in ROUTE, VECTORED and HOLDING', () => {
+  const says = (facts) => clearedPath(facts, null, pointOf);
   const none = { headingMag: null, fixes: [], hold: null, altFt: null, kt: null };
-  assert.deepEqual(says(lateral('ROUTE')), { ...none, fixes: ['BBB', 'CCC', 'DDD'] });
   assert.deepEqual(says({ ...lateral('ROUTE'), vertical: { values: { alt: 350 } }, speed: { values: { kt: 420 } } }),
-    { ...none, fixes: ['BBB', 'CCC', 'DDD'], altFt: 35000, kt: 420 });
-  assert.deepEqual(says(lateral('DIRECT', { fix: 'OFFFF' })).fixes, ['OFFFF', 'CCC', 'DDD'], 'the fix, then the route from there');
-  assert.deepEqual(says(lateral('DIRECT', { fix: 'OFFFF' }), POINTS.OFFFF).fixes, ['CCC', 'DDD'], 'passed');
-  assert.deepEqual(says(lateral('DIRECT', { fix: 'OFFFF' }), { lat: 37.5, lon: 31.5 }).fixes, ['CCC', 'DDD'], 'on its way back to the route');
+    { ...none, fixes: ['AAA', 'BBB', 'CCC', 'DDD'], altFt: 35000, kt: 420 });
   assert.deepEqual(says(lateral('VECTORED', { heading: 40 })), { ...none, headingMag: 40 });
   assert.deepEqual(says(lateral('VECTORED', { heading: 'RH' })), none, 'nothing says where to: it keeps its heading');
   assert.deepEqual(says(lateral('HOLDING', { hold: HOLD })), { ...none, hold: HOLD, fixes: ['BBB'] });

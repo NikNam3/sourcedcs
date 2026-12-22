@@ -30,6 +30,10 @@ test('a track has grid directions, no player, and the strip\'s names', () => {
   const t = store.get('sim:3');
   assert.deepEqual([t.callsign, t.type, t.category, t.coalition, t.player, t.simulated, t.squawk], ['THY123', 'A320', 1, 1, null, true, '2345']);
   assert.deepEqual([t.heading, t.course], [88, 88]);
+  assert.equal(t.flown, null);
+  const flown = { version: 3, behind: ['AAAAA'], fix: false };
+  store.update(asTrack({ ...AC, flown }, said()));
+  assert.deepEqual(store.get('sim:3').flown, flown, 'what it has flown over is on its track');
   store.update(asTrack(AC, said({ convergenceAt: () => null })));
   assert.equal(store.get('sim:3').course, null, 'no convergence known: never a guess');
 });

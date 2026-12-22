@@ -1,10 +1,10 @@
 'use strict';
 
 /* One pilot of the try-out: does what the flight record says it was told, a second at a time. Pure but for `ac`, the
-   aircraft it moves: { lat, lon, altFt, hdg (true), kt, missed }. In the air it flies as crc-sync's own traffic does
+   aircraft it moves: { lat, lon, altFt, hdg (true), kt, missed, flown }. In the air it flies as crc-sync's own traffic does
    (crc-sync/src/traffic/fly.js, what the strip says from flight/cleared-path.js); taxi, takeoff and approach are here. */
 
-const { clearedPath } = require('../../../../crc-sync/src/flight/cleared-path');
+const { clearedPath, flownOn } = require('../../../../crc-sync/src/flight/cleared-path');
 const { step: flyPath, steer } = require('../../../../crc-sync/src/traffic/fly');
 const { ahead, to, turn } = require('./geo');
 const { ends, ramp, FIELD_FT, FAF_NM } = require('./field');
@@ -69,7 +69,8 @@ function fly(ac, { deg, altFt, kt }, dt) {
 /** En route: what the strip says, climbing to 5,000 ft until it says an altitude. */
 function flyStrip(ac, facts, points, dt) {
   const pointOf = (name) => points[name] ?? null;
-  const path = clearedPath(facts, ac, pointOf);
+  ac.flown = flownOn(facts, ac.flown, ac, pointOf);
+  const path = clearedPath(facts, ac.flown, pointOf);
   const altFt = ac.missed ? 2500 : path.altFt ?? Math.max(5000, ac.altFt);
   become(ac, flyPath({ ...ac, levelFt: ac.altFt, cruiseKt: ac.altFt < 10000 ? 300 : 420 }, { ...path, altFt },
     { pointOf, magVarAt: () => MAG_VAR, rates: RATES }, dt));

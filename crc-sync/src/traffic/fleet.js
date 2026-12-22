@@ -1,9 +1,9 @@
 'use strict';
 
 // The traffic's aircraft (docs/superpowers/specs/2026-12-22-center-overflights-design.md §5). Once a second each one flies on
-// as its strip says (flight/cleared-path.js, fly.js) and its target goes into the track store beside DCS's; the world feed
+// as its strip says (fly.js) and its target goes into the track store beside DCS's; the world feed
 // then binds the two by the beacon code, as for any aircraft. The strips are read, never written: there is nothing here a
-// strip does not say, only where the aircraft is.
+// strip does not say, only where the aircraft is and what it has flown over (`flown`, cleared-path.js; its track shows it).
 //   - it squawks the code its clearance gave (store/codes.js boundCode)
 //   - past the outer edge (edge.js) the strip ends LEFT_AREA, whoever holds the flight, and the aircraft with it, after EDGE_S
 //     outside: two outlines need not meet exactly. A new aircraft starts outside and has WAIT_S to come in
@@ -13,10 +13,9 @@
 //   - kept in state/traffic-flights.json (fleet-file.js), written on every coming and going, every SAVE_TICKS and at stop; the
 //     store's mission reset clears it, a DCS mission load does not
 
-const { clearedPath } = require('../flight/cleared-path.js');
 const { boundCode } = require('../flight-runtime/store/codes.js');
 const { createWorldApplier } = require('../flight-runtime/world-inputs.js');
-const { step } = require('./fly.js');
+const { follow } = require('./fly.js');
 const { asTrack, altMFor, trackIdOf } = require('./as-track.js');
 
 const STEP_S = 5;
@@ -54,7 +53,7 @@ function createFleet({ store, trackStore, file, clock, geometry, log }) {
 
   /** The aircraft after `dtS`, and whether it is past the outer edge. */
   function flown(ac, flight, dtS) {
-    const next = step(ac, clearedPath(flight.facts, ac, geometry.pointOf), geometry, dtS);
+    const next = follow(ac, flight.facts, geometry, dtS);
     const inside = geometry.insideCenters({ lat: next.lat, lon: next.lon, altFt: next.levelFt });
     const entered = ac.entered || inside;
     const outsideS = inside ? 0 : ac.outsideS + dtS;
@@ -99,7 +98,7 @@ function createFleet({ store, trackStore, file, clock, geometry, log }) {
   return {
     /** @param {{ id, flightId, cruiseKt, lat, lon, levelFt, hdg, kt }} ac fly.js's Aircraft, its strip made already */
     add(ac) {
-      aircraft.set(ac.id, { ...ac, entered: false, outsideS: 0 });
+      aircraft.set(ac.id, { ...ac, flown: null, entered: false, outsideS: 0 });
       save();
     },
     tick,

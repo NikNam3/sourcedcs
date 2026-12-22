@@ -1,31 +1,98 @@
 'use strict';
 
 // What a strip tells the aircraft: where to fly, how high and how fast, read from the flight's facts (vertical, lateral,
-// speed). The one reader of that: the airspace probe, the automatic Center and the simulated pilots ask here. Pure, and
-// without a memory: which fixes of the route are still ahead follows from the aircraft's place alone.
+// speed). The one reader of that: the airspace probe, the automatic Center and the simulated pilots ask here. Pure.
+//
+// Which fixes are still ahead no strip says, and the aircraft's place alone cannot tell (is a flight beyond its last fix, or
+// not there yet?). So a simulated aircraft remembers what it has flown over, and whoever asks here passes it in:
+//   Flown { version, behind, fix }
+//     version  the lateral fact's version it belongs to
+//     behind   the beginning of the cleared route that lies behind the aircraft, as the route says it
+//     fix      true once a DIRECT's fix off the route is flown over
+// `flownOn` is the only writer; it runs with every step an aircraft flies and is kept with the aircraft (src/traffic/fleet.js,
+// shown on its track as `flown`). A new clearance starts it anew: a route or a direct with a fix behind turns back to it. Only
+// a route that begins with all that is behind goes on: own navigation resumed, a route's end amended, a heading, a hold.
+// A Flown of an older version than the strip is read as that clearance leaves it, so a reader need not wait for the next step.
+//   on its route     a fix is behind once the aircraft was within PASSED_NM of it
+//   on a heading     also once it is nearer to the fix after it than the fix itself is; the last fix once abeam
+//   holding          what comes before the hold's fix; the fix is ahead as long as it holds
+//   direct or a hold off the route: the route goes on from there with the first fix that is not abeam or behind
 
-const { haversineM, bearingDeg, EARTH_RADIUS_M } = require('../geo.js');
+const { haversineM, bearingDeg } = require('../geo.js');
 
 const M_PER_NM = 1852;
-const RAD = Math.PI / 180;
 /** A fix this near counts as passed: about where a jet starts the turn onto its next leg. */
 const PASSED_NM = 1.5;
-/** After a DIRECT's fix the flight is on its way back to the route while it is this near that leg. */
-const JOINING_NM = 4;
+
+const NOTHING_FLOWN = Object.freeze({ version: null, behind: Object.freeze([]), fix: false });
 
 const nmBetween = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / M_PER_NM;
+const course = (a, b) => bearingDeg(a.lat, a.lon, b.lat, b.lon);
 
-/** Where `at` is against the great-circle leg `a`-`b`: `offNm` from its nearest point, and whether it is before `a` or
- *  after `b`. */
-function fromLeg(at, a, b) {
-  const d = haversineM(a.lat, a.lon, at.lat, at.lon) / EARTH_RADIUS_M;
-  const angle = (bearingDeg(a.lat, a.lon, at.lat, at.lon) - bearingDeg(a.lat, a.lon, b.lat, b.lon)) * RAD;
-  if (Math.cos(angle) <= 0) return { offNm: nmBetween(at, a), before: true, after: false };
-  const across = Math.asin(Math.sin(d) * Math.sin(angle));
-  const along = Math.acos(Math.min(1, Math.cos(d) / Math.cos(across)));
-  const length = haversineM(a.lat, a.lon, b.lat, b.lon) / EARTH_RADIUS_M;
-  if (along >= length) return { offNm: nmBetween(at, b), before: false, after: true };
-  return { offNm: Math.abs(across) * EARTH_RADIUS_M / M_PER_NM, before: false, after: false };
+const routeOf = (lateral) => lateral.values.route ?? [];
+
+/** Is `at` abeam of `fix` or beyond it, along the leg flown from it, or to it at the route's end? */
+function isBeyond(at, before, fix, after) {
+  if (!before && !after) return false;
+  const along = after ? course(fix, after) : course(before, fix);
+  return Math.cos((course(fix, at) - along) * Math.PI / 180) >= 0;
+}
+
+/** `behind` and the known fixes of the route after it for as long as `isBehind(fix, before, after)` holds, places all three. */
+function behindWhile(route, behind, pointOf, isBehind) {
+  const known = route.map((name, i) => ({ i, p: pointOf(name) })).filter(f => f.p);
+  const next = known.findIndex(f => f.i >= behind.length);
+  if (next < 0) return behind;
+  let k = next;
+  while (k < known.length && isBehind(known[k].p, known[k - 1]?.p, known[k + 1]?.p)) k += 1;
+  return k === next ? behind : route.slice(0, known[k - 1].i + 1);
+}
+
+/** What is behind on the route for a flight that comes from `place` off it. */
+const behindFrom = (place, route, behind, pointOf) =>
+  behindWhile(route, behind, pointOf, (fix, before, after) => isBeyond(place, before, fix, after));
+
+/** `flown` under the lateral clearance as it is now (see the head). */
+function flownUnder(lateral, flown, pointOf) {
+  const { instruction, hold } = lateral.values;
+  const route = routeOf(lateral);
+  const was = flown ?? NOTHING_FLOWN;
+  const version = lateral.version ?? null;
+  if (was.version === version && lateral.state !== 'HOLDING') return was;
+  const toldDirect = lateral.state === 'ROUTE' && instruction?.kind === 'direct';
+  const behind = !toldDirect && was.behind.every((name, i) => name === route[i]) ? was.behind : [];
+  if (lateral.state !== 'HOLDING') return { version, behind, fix: false };
+  if (route.includes(hold.fix)) return { version, behind: route.slice(0, route.indexOf(hold.fix)), fix: false };
+  const place = pointOf(hold.fix);
+  return { version, behind: place ? behindFrom(place, route, behind, pointOf) : behind, fix: false };
+}
+
+/** Where a DIRECT off the route still leads, or null. */
+const directAhead = (lateral, now, pointOf) => (lateral.state === 'DIRECT' && !now.fix ? pointOf(lateral.values.fix) : null);
+
+const namesLeft = (route, behind, pointOf) => route.slice(behind.length).filter(name => pointOf(name));
+
+/**
+ * What the aircraft has flown over, now that it is at `at`.
+ * @param {object} facts the flight's facts
+ * @param {object|null} flown the Flown so far, null for none
+ * @param {{ lat, lon }} at the aircraft
+ * @param {(name: string) => { lat, lon }|null} pointOf
+ * @returns {object} a Flown
+ */
+function flownOn(facts, flown, at, pointOf) {
+  const lateral = facts?.lateral;
+  if (!lateral) return flown ?? NOTHING_FLOWN;
+  const now = flownUnder(lateral, flown, pointOf);
+  if (lateral.state === 'HOLDING') return now;
+  const route = routeOf(lateral);
+  const isOver = (fix) => nmBetween(at, fix) <= PASSED_NM;
+  const direct = directAhead(lateral, now, pointOf);
+  if (direct) return isOver(direct) ? { ...now, behind: behindFrom(direct, route, now.behind, pointOf), fix: true } : now;
+  const isLeftAside = (fix, before, after) => (after ? nmBetween(at, after) < nmBetween(fix, after) : isBeyond(at, before, fix));
+  const behind = behindWhile(route, now.behind, pointOf,
+    (fix, before, after) => isOver(fix) || (lateral.state === 'VECTORED' && isLeftAside(fix, before, after)));
+  return behind === now.behind ? now : { ...now, behind };
 }
 
 /** The assigned altitude in feet: the one altitude, else the top of a block; null with none. */
@@ -38,55 +105,31 @@ function assignedAltFt(facts) {
 /** The fix of a DIRECT off the route, else null. */
 const directFix = (facts) => (facts?.lateral?.state === 'DIRECT' ? facts.lateral.values.fix : null);
 
-/**
- * The fixes of `route` still ahead of `at`. The far end of the nearest leg is next (of two legs as near, the later one:
- * the flight is rounding their corner); before the first leg it is the first fix; a fix within PASSED_NM is passed.
- * @param {string[]} route fixes and airways; an airway, and a name with no known place, is left out
- * @param {{ lat, lon }} at
- * @param {(name: string) => { lat, lon }|null} pointOf
- * @returns {string[]}
- */
-function routeLeft(route, at, pointOf) {
-  const known = (route ?? []).map(name => ({ name, p: pointOf(name) })).filter(x => x.p);
-  let next = 0;
-  let nearest = Infinity;
-  for (let i = 0; i + 1 < known.length; i++) {
-    const leg = fromLeg(at, known[i].p, known[i + 1].p);
-    if (leg.offNm > nearest + 0.01) continue;
-    nearest = leg.offNm;
-    if (leg.before && i === 0) next = 0;
-    else next = leg.after ? i + 2 : i + 1;
-  }
-  while (next < known.length && nmBetween(at, known[next].p) <= PASSED_NM) next += 1;
-  return known.slice(next).map(x => x.name);
-}
-
-/** DIRECT to a fix off the route: that fix, then the route from there on. */
-function directLeft(fix, route, at, pointOf) {
-  const p = pointOf(fix);
-  if (!p) return routeLeft(route, at, pointOf);
-  const rest = routeLeft(route, p, pointOf);
-  const leg = rest.length ? fromLeg(at, p, pointOf(rest[0])) : null;
-  const passed = nmBetween(at, p) <= PASSED_NM || (leg !== null && !leg.before && !leg.after && leg.offNm <= JOINING_NM);
-  return passed ? rest : [fix, ...rest];
+/** The fixes ahead on the route or a DIRECT, in order: known ones only, airways left out. */
+function fixesAhead(lateral, flown, pointOf) {
+  const route = routeOf(lateral);
+  const now = flownUnder(lateral, flown, pointOf);
+  const direct = directAhead(lateral, now, pointOf);
+  if (!direct) return namesLeft(route, now.behind, pointOf);
+  return [lateral.values.fix, ...namesLeft(route, behindFrom(direct, route, now.behind, pointOf), pointOf)];
 }
 
 /**
  * @param {object} facts the flight's facts (a missing one says nothing)
- * @param {{ lat, lon }} at the aircraft
+ * @param {object|null} flown what the aircraft has flown over (the head)
  * @param {(name: string) => { lat, lon }|null} pointOf
  * @returns {{ headingMag: number|null, fixes: string[], hold: object|null, altFt: number|null, kt: number|null }} a heading
  *   (VECTORED), else a hold (lateral-args.js holdOf's value) with its fix, else the fixes in order; none of them: nothing
  *   says where to go. `altFt` and `kt` null: not assigned
  */
-function clearedPath(facts, at, pointOf) {
+function clearedPath(facts, flown, pointOf) {
   const lateral = facts?.lateral;
-  const v = lateral?.values ?? {};
   const said = { headingMag: null, fixes: [], hold: null, altFt: assignedAltFt(facts), kt: facts?.speed?.values?.kt ?? null };
-  if (lateral?.state === 'VECTORED') return { ...said, headingMag: Number.isInteger(v.heading) ? v.heading : null };
-  if (lateral?.state === 'HOLDING') return { ...said, hold: v.hold, fixes: [v.hold.fix] };
-  const direct = directFix(facts);
-  return { ...said, fixes: direct ? directLeft(direct, v.route, at, pointOf) : routeLeft(v.route, at, pointOf) };
+  if (!lateral) return said;
+  const { heading, hold } = lateral.values;
+  if (lateral.state === 'VECTORED') return { ...said, headingMag: Number.isInteger(heading) ? heading : null };
+  if (lateral.state === 'HOLDING') return { ...said, hold, fixes: [hold.fix] };
+  return { ...said, fixes: fixesAhead(lateral, flown, pointOf) };
 }
 
 /**
@@ -94,11 +137,10 @@ function clearedPath(facts, at, pointOf) {
  * what it is flying now. A hold at the end of the route goes on from its fix.
  * @returns {string[]} [] when the strip names no way on
  */
-function onwardFixes(facts, at, pointOf) {
-  const { state, values } = facts.lateral;
-  if (state !== 'HOLDING' && state !== 'VECTORED') return clearedPath(facts, at, pointOf).fixes;
-  const left = routeLeft(values.route, at, pointOf);
-  return left.length || state !== 'HOLDING' ? left : [values.hold.fix];
+function onwardFixes(facts, flown, pointOf) {
+  const { lateral } = facts;
+  const ahead = fixesAhead(lateral, flown, pointOf);
+  return ahead.length || lateral.state !== 'HOLDING' ? ahead : [lateral.values.hold.fix];
 }
 
-module.exports = { PASSED_NM, assignedAltFt, directFix, routeLeft, clearedPath, onwardFixes };
+module.exports = { PASSED_NM, NOTHING_FLOWN, flownOn, assignedAltFt, directFix, clearedPath, onwardFixes };
