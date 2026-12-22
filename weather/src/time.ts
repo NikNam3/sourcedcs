@@ -1,7 +1,7 @@
 // The two clocks (design §4). A mission day runs from one restart hour to the next in real time and is named by its first
-// date. The in-game clock has its sunset at 00:00Z real: on the real UTC date D the in-game Zulu is
-// sunset(D) - (next 00:00Z - now), so in-game is real plus one offset a day. The DCS machine works the same out by itself
-// (tools/dcs-host/prepare-mission.ps1) from the sunsets in the package.
+// date. The in-game clock has its sunset at about 00:00Z real, and runs whole hours away from real time, so both clocks
+// show the same minutes: at 00:00Z real it reads the full hour nearest to the sunset of the real UTC date just over. The
+// DCS machine works the same out by itself (tools/dcs-host/prepare-mission.ps1) from the package's `sunset` table.
 
 import { sunTimes } from './sun.ts';
 
@@ -21,10 +21,10 @@ export const missionStart = (date: string, restartHourZ: number): number => date
 
 export const sunOf = (date: string): { riseMs: number; setMs: number } => sunTimes(PLACE.lat, PLACE.lon, dateMs(date));
 
-/** In-game Zulu minus real time, for a mission that starts on the real UTC date of `realMs`. */
+/** In-game Zulu minus real time, in whole hours, for a mission that starts on the real UTC date of `realMs`. */
 export function plannedOffset(realMs: number): number {
   const date = dateOf(realMs);
-  return sunOf(date).setMs - (dateMs(date) + DAY_MS);
+  return Math.round((sunOf(date).setMs - (dateMs(date) + DAY_MS)) / HOUR_MS) * HOUR_MS;
 }
 
 /** The first instant at or after `from` when the clock reads `time` (HH:MM, Zulu). */
@@ -33,13 +33,13 @@ export function nextAt(time: string, from: number): number {
   return at >= from ? at : at + DAY_MS;
 }
 
-/** The sunset of every day of a year, seconds after that day's 00:00Z, by MM-DD (29 February too). */
+/** The full hour nearest to the sunset of every day of a year, seconds after that day's 00:00Z, by MM-DD (29 February too). */
 export function sunsets(): Record<string, number> {
   const from = dateMs('2028-01-01');
   return Object.fromEntries(
     Array.from({ length: 366 }, (_, i) => {
       const date = dateOf(from + i * DAY_MS);
-      return [date.slice(5), Math.round((sunOf(date).setMs - dateMs(date)) / 1000)];
+      return [date.slice(5), (plannedOffset(dateMs(date)) + DAY_MS) / 1000];
     }),
   );
 }

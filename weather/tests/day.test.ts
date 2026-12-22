@@ -2,28 +2,45 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { makeWeather } from '../src/day.ts';
-import { addDays, DAY_MS, HOUR_MS, missionDate, missionStart, plannedOffset, sunOf, sunsets } from '../src/time.ts';
+import {
+  addDays,
+  dateMs,
+  DAY_MS,
+  HOUR_MS,
+  missionDate,
+  missionStart,
+  plannedOffset,
+  sunOf,
+  sunsets,
+} from '../src/time.ts';
 import { PRESETS } from './helpers.ts';
 
 const at = (text: string): number => Date.parse(text);
 const minutes = (ms: number): number => Math.round(ms / 60_000);
 
-test("the in-game clock has its sunset at 00:00Z real, whenever DCS starts (design §4's table)", () => {
+test("the in-game clock has its sunset within half an hour of 00:00Z real and shows the same minutes, whenever DCS starts (design §4's table)", () => {
   const local = (real: string): string =>
     new Date(at(real) + plannedOffset(at(real)) + 3 * HOUR_MS).toISOString().slice(0, 16);
-  assert.equal(local('2026-12-22T06:00:00Z'), '2026-12-21T23:25');
-  assert.equal(local('2026-06-21T06:00:00Z'), '2026-06-21T02:01');
+  assert.equal(local('2026-12-22T06:00:00Z'), '2026-12-21T23:00');
+  assert.equal(local('2026-06-21T06:00:00Z'), '2026-06-21T02:00');
   for (const real of ['2026-12-22T06:00:00Z', '2026-12-22T15:00:00Z', '2026-12-22T00:10:00Z', '2026-12-22T23:59:00Z']) {
     const midnight = at('2026-12-23T00:00:00Z');
-    assert.equal(midnight + plannedOffset(at(real)), sunOf('2026-12-22').setMs);
+    assert.equal(midnight + plannedOffset(at(real)), at('2026-12-22T14:00:00Z'));
   }
 });
 
-test('one mission ends where the next begins, to within two minutes, all year', () => {
+test('one mission ends where the next begins, but for a few days a year when the clock moves by one hour', () => {
+  let moves = 0;
   for (let i = 0, date = '2026-01-01'; i < 365; i++, date = addDays(date, 1)) {
     const start = missionStart(date, 6);
-    assert.ok(Math.abs(minutes(plannedOffset(start + DAY_MS) - plannedOffset(start))) <= 2, date);
+    const offset = plannedOffset(start);
+    assert.ok(Number.isInteger(offset / HOUR_MS), date);
+    assert.ok(Math.abs(minutes(dateMs(date) + DAY_MS + offset - sunOf(date).setMs)) <= 30, date);
+    const moved = Math.abs(minutes(plannedOffset(start + DAY_MS) - offset));
+    assert.ok(moved === 0 || moved === 60, date);
+    if (moved === 60) moves++;
   }
+  assert.ok(moves <= 8, String(moves));
 });
 
 test('a mission day runs from restart to restart', () => {
@@ -31,10 +48,10 @@ test('a mission day runs from restart to restart', () => {
   assert.equal(missionDate(at('2026-12-22T06:00:00Z'), 6), '2026-12-22');
 });
 
-test('the package names the sunset of each of the 366 days', () => {
+test('the package names the hour of the sunset of each of the 366 days', () => {
   const all = sunsets();
   assert.equal(Object.keys(all).length, 366);
-  assert.ok(Math.abs((all['12-22'] ?? 0) - 51_900) < 120, String(all['12-22']));
+  assert.equal(all['12-22'], 14 * 3600);
 });
 
 test('a seed gives its day again, and another seed another', () => {
