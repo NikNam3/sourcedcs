@@ -41,7 +41,7 @@ website shows it to pilots, and lets admins set the next restart by hand.
 | `field-weather.js`, `fog-at.js` (crc-sync) | **Reused** for the TAF: a forecast for a field is the same observation, worked out for a later time. No second set of per-field rules. |
 | `sun.js` (crc-sync) | **Copied** to the weather service, with a parity test: the two are separate images with no common library. |
 | `into-wind.js` (crc-sync) | **Reused** for the runway of each forecast hour: the same rule that picks the runway in use. |
-| `windComponents` (perf, TypeScript in the browser) | **Same formula, second home** in crc-sync, with perf's test values: headwind from the steady wind, crosswind from the gust. perf is a static app nothing can import from. |
+| `windComponents` (perf, TypeScript in the browser) | **Same formula, copied** into crc-sync with perf's test values, no call to perf: headwind from the steady wind, crosswind from the gust. perf is a static app nothing can import from. |
 | Flight category (crc-desktop's panel tones, atobrief's decoder) | **Stays separate**: both colour their own text in the browser. The page's category is worked out once, in crc-sync. |
 | Wind barbs, side view of the clouds | **New**: nothing in the repo draws them. |
 | `weather-text.js` (crc-desktop) | **Stays separate**: the panel's short line, not a METAR. The METAR text is new and has one home, crc-sync. |
@@ -131,6 +131,26 @@ SOT, works out the plan, and sends it back. After a restart it carries on from w
 A request is open until a `weather.start` names it; then it is used up and its weather is that day's plan. Nothing has to
 be deleted, so no two writers can get in each other's way.
 
+### Wiring: the SOT is the hub (human)
+
+Every service reads from the SOT and writes to the SOT. **No service calls another service.**
+
+| Who | Reads from the SOT | Writes to the SOT |
+| --- | --- | --- |
+| weather | `weather.request`, `weather.start`, `weather.cloud-presets`, `sim.weather` | `weather.plan`, `weather.forecast`, `weather.package` |
+| crc-sync | `sim.weather`, `weather.forecast` | `weather.fields` |
+| sourcedcs-web | `weather.fields` (public page); `weather.plan`, `weather.package` (admin panel, DCS machine) | `weather.request`, `weather.start` |
+| perf (the F-16 app) | nothing | nothing |
+
+- The DCS machine talks to sourcedcs-web only, because the SOT is not reachable from outside. The website passes the
+  package on as stored and works nothing out.
+- The longest way is: weather writes the forecast, crc-sync reads it and writes the TAF, the page reads that. crc-sync is
+  in it because it alone has the airports' rules and the ATIS; the other way would be a second copy of them.
+- Every number is worked out in one place and stored once. A shared formula (wind components, sun times) is copied code,
+  never a call.
+- A test keeps it so: the weather service's only address is the SOT's, and neither it nor sourcedcs-web names another
+  service's address, as `no-crc-sync.test.js` does for the website today.
+
 ## 6. The forecast
 
 - **A good forecast, not a perfect one (human, 3A).** `weather.forecast` is the plan with errors added: fog up to 90
@@ -167,8 +187,9 @@ be deleted, so no two writers can get in each other's way.
   scheduled task renews it at 05:45Z. If there never was one, or anything else fails, DCS starts with the file of the
   last start, or the original. A report that could not be sent goes with the next one. Every case is logged.
 - **An admin's change** is taken by the next start, planned or not, and then becomes that day's plan. **Any other
-  unplanned restart** keeps the day's plan, an admin's included, with the clock and the fog where they should be by now. The
-  tool remembers which request it used, so this also holds while the service is down, and none is used for a second day.
+  unplanned restart** keeps the day's plan, an admin's included, with the clock and the fog where they should be by now.
+  The tool remembers which request it used, so this also holds while the service is down, and none is used for a second
+  day.
 - **To fly a new mission version**, drop it into `Missions\Template`. A mission picked by hand in the server's own list
   runs as it is until the next restart, which goes back to `SOURCE_today.miz` **(my call)**.
 - **Did it arrive?** The weather service compares `sim.weather` with `weather.start`. A difference shows on the admin
