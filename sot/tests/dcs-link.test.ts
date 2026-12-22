@@ -8,9 +8,12 @@ import { waitFor } from './helpers/sse-harness.ts';
 
 type Seen = { kind: string; detail?: unknown };
 
-async function withLink(fn: (dcs: FakeDcs, link: DcsLink, seen: Seen[]) => Promise<void>): Promise<void> {
+async function withLink(
+  fn: (dcs: FakeDcs, link: DcsLink, seen: Seen[]) => Promise<void>,
+  token: string | null = null,
+): Promise<void> {
   const dcs = await startFakeDcs();
-  const link = createDcsLink({ host: dcs.host, protoRoot: PROTO_ROOT, pollMs: 50 });
+  const link = createDcsLink({ host: dcs.host, token, protoRoot: PROTO_ROOT, pollMs: 50 });
   const seen: Seen[] = [];
   link.on('link', (up) => seen.push({ kind: 'link', detail: up }));
   link.on('time', (datetime) => seen.push({ kind: 'time', detail: datetime }));
@@ -123,3 +126,12 @@ test('the reconnect backoff doubles from 1 s to the cap, jittered to 50-100 % an
     1000,
   );
 });
+
+for (const token of ['s3cret', null]) {
+  test(`every call carries ${token === null ? 'no X-API-Key without a token' : 'the token as X-API-Key'}`, () =>
+    withLink(async (dcs) => {
+      const methods = ['GetTheatre', 'GetScenarioCurrentTime', 'StreamEvents', 'Eval'];
+      assert.ok(await waitFor(() => methods.every((m) => dcs.tokens.has(m))));
+      for (const method of methods) assert.equal(dcs.tokens.get(method), token, method);
+    }, token));
+}

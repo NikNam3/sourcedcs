@@ -20,6 +20,7 @@ import * as grpc from '@grpc/grpc-js';
 
 import { describeError } from '../error-log.ts';
 import { backoffMs, BACKOFF_CAP_MS, ctor, parseFields } from './dcs-protos.ts';
+import { tokenOptions } from './dcs-token.ts';
 import { LOAD_LUA, type LoadFields } from './load-lua.ts';
 
 export type DcsLinkEvents = {
@@ -37,6 +38,8 @@ export type DcsLink = {
 
 export type DcsLinkOptions = {
   host: string;
+  /** The DCS-gRPC login token, sent with every call; null (the default) sends none. */
+  token?: string | null;
   protoRoot: string;
   /** How often the scenario time is asked for. */
   pollMs?: number;
@@ -82,6 +85,7 @@ type Connection = {
 
 export function createDcsLink({
   host,
+  token = null,
   protoRoot,
   pollMs = 5000,
   random = Math.random,
@@ -121,7 +125,7 @@ export function createDcsLink({
   function open(): void {
     const credentials = grpc.credentials.createInsecure();
     const channel = new grpc.Channel(host, credentials, CHANNEL_OPTS);
-    const options = { channelOverride: channel };
+    const options = { channelOverride: channel, ...tokenOptions(token) };
     const c: Connection = {
       channel,
       mission: new ctors.mission(host, credentials, options),

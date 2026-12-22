@@ -162,6 +162,11 @@ test('sot reads the sim from the same DCS-gRPC host as crc-sync', () => {
   );
 });
 
+test('crc-sync and sot send DCS-gRPC the same login token', () => {
+  assert.ok(listOf(service('crc-sync'), 'environment').includes('CRCSYNC_DCS_GRPC_TOKEN=${CRCSYNC_DCS_GRPC_TOKEN:-}'));
+  assert.ok(listOf(service('sot'), 'environment').includes('SOT_DCS_GRPC_TOKEN=${CRCSYNC_DCS_GRPC_TOKEN:-}'));
+});
+
 // Flight plans and bookings come from the SOT (docs/wip/DES-SSOT-P04.md §6): crc-sync no longer pulls them from the web.
 test('crc-sync has no web pull env (CRCSYNC_SOURCEDCS_WEB_URL, FLIGHT_PLAN_SERVICE_TOKEN)', () => {
   const env = listOf(service('crc-sync'), 'environment');

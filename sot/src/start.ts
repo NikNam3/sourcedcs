@@ -35,10 +35,11 @@ export async function startSot({ env, openDb, backoffCapMs }: StartOptions): Pro
   let expiry: { stop(): void } | undefined;
   try {
     db = await openDb();
-    const { dcsHost } = readConfig(env);
+    const { dcsHost, dcsToken } = readConfig(env);
     // Missing protos are a start-up error, before anything is served.
     link = createDcsLink({
       host: dcsHost,
+      token: dcsToken,
       protoRoot: dcsProtoRoot(env),
       ...(backoffCapMs === undefined ? {} : { backoffCapMs }),
     });

@@ -6,6 +6,7 @@ export type SotConfig = {
   port: number;
   databaseUrl: string;
   dcsHost: string;
+  dcsToken: string | null;
   appKeys: ReadonlyMap<string, string>;
 };
 
@@ -22,6 +23,7 @@ export function readConfig(env: Env): SotConfig {
     port: readPort(env),
     databaseUrl: readDatabaseUrl(env),
     dcsHost: readDcsHost(env),
+    dcsToken: readDcsToken(env),
     appKeys: readAppKeys(env),
   };
 }
@@ -31,6 +33,12 @@ export function readDcsHost(env: Env): string {
   const host = env['SOT_DCS_GRPC_HOST'];
   if (host === undefined || host === '') throw new Error('SOT_DCS_GRPC_HOST is not set');
   return host;
+}
+
+// The DCS-gRPC login token (sim/dcs-token.ts), or null: a server without its `auth` setting needs none.
+function readDcsToken(env: Env): string | null {
+  const token = env['SOT_DCS_GRPC_TOKEN'];
+  return token === undefined || token === '' ? null : token;
 }
 
 // server.ts needs these two before createApp (to build the Db and to listen); they are readConfig's own parsers.

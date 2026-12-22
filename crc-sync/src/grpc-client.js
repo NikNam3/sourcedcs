@@ -3,6 +3,7 @@ const EventEmitter = require('events');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
 const path = require('path');
+const { tokenOptions } = require('./dcs-grpc-token');
 const log = require('./log').logger('grpc');
 const srsLog = require('./log').logger('srs');
 
@@ -168,7 +169,7 @@ class GrpcClient extends EventEmitter {
     const { missionPkg, coalPkg, worldPkg, customPkg, atmPkg, timerPkg, srsPkg, unitPkg } = this._protos;
     const creds   = grpc.credentials.createInsecure();
     const channel = new grpc.Channel(dcsHost, creds, CHANNEL_OPTS);
-    const opts    = { channelOverride: channel };
+    const opts    = { channelOverride: channel, ...tokenOptions(this._env) };
     this._channel    = channel;
     this._missionSvc = new missionPkg.dcs.mission.v0.MissionService(dcsHost, creds, opts);
     this._coalSvc    = new coalPkg.dcs.coalition.v0.CoalitionService(dcsHost, creds, opts);
