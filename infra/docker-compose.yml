@@ -306,7 +306,10 @@ services:
       # match the sot service's SOT_KEY_CRC_SYNC; unset, crc-sync runs without the SOT and shows the wall clock.
       - CRCSYNC_SOT_URL=http://sot:3100
       - SOT_KEY_CRC_SYNC=${SOT_KEY_CRC_SYNC:-}
+      # The simulated pilots' text to speech (piper below, crc-sync docs/adr/0196). Empty in infra/.env: they are silent.
+      - CRCSYNC_PIPER_URL=${CRCSYNC_PIPER_URL-http://piper:5000}
     # Plain depends_on (started, not service_healthy): an unhealthy SOT must not fail a deploy (see sot below).
+    # Not on piper: crc-sync starts and runs without it.
     depends_on:
       - sot
     volumes:
@@ -328,6 +331,7 @@ services:
       - crc-sync-state:/app/state
     networks:
       - web
+      - voices
 
   # ─────────────────────────────────────────
   # SOT-POSTGRES (the single source of truth's database)
@@ -441,12 +445,38 @@ services:
       - web
       - internal
 
+  # ─────────────────────────────────────────
+  # PIPER (the simulated pilots' text to speech, crc-sync docs/adr/0196)
+  # Only crc-sync reaches it, on a network of their own without a way out. No state, no key, no port. It may be down:
+  # the pilots are silent then. The low CPU weight lets everything else on the server go first.
+  # ─────────────────────────────────────────
+  piper:
+    image: ghcr.io/niknam3/sourcedcs/piper:${TAG:-latest}
+    container_name: piper
+    restart: unless-stopped
+    logging: *default-logging
+    read_only: true
+    cpu_shares: 128
+    # About 300 MB with both voices loaded and speaking.
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=4)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - voices
+
 networks:
   web:
     driver: bridge
   internal:
     driver: bridge
     internal: true   # mariadb and sot-postgres never exposed to internet
+  voices:
+    driver: bridge
+    internal: true   # crc-sync and piper only
 
 volumes:
   mariadb-data:

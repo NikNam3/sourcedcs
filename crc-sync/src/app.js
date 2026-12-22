@@ -54,6 +54,7 @@ const { wireMissionReset } = require('./app/archive');
 const { buildAtis } = require('./app/atis-wiring');
 const { createParWiring } = require('./app/par-wiring');
 const { createTrafficWiring } = require('./app/traffic-wiring');
+const { createVoicesWiring } = require('./app/voices-wiring');
 const { indicatedAltFt } = require('./altimetry');
 const { createRadioRelayWire } = require('./radio/relay-wire');
 const { createRelayService } = require('./radio/relay-service');
@@ -71,6 +72,7 @@ const FT_PER_M = 3.28084;
  * @param {object} [deps.srsClient] the SRS client (default: a new, unconnected SrsClient)
  * @param {object} [deps.airfields] the airfield ICAO index, src/airfields.js (default: one on the SOT's airfields answer)
  * @param {object} [deps.references] the theaters and airfields reader, src/reference-reader.js's shape (default: one on the SOT)
+ * @param {Function} [deps.pilotConnection] the simulated pilots' SRS connection factory (app/voices-wiring.js; docs/adr/0196)
  * @param {Function} [deps.relayConnection] the relay's SRS connection factory (default radio/relay-srs-client.js; docs/adr/0160)
  * @param {{now:()=>number}} [deps.wallClock] the wall clock (default WALL_CLOCK, real time); tests only
  * @param {{now:()=>number, source:string}} [deps.clock] the mission clock; default a MissionClock fed by the SOT's sim.time
@@ -223,6 +225,9 @@ function createApp(deps = {}) {
   // ── The overflights (docs/adr/0194): none as shipped (config/traffic.json) ──────────────────────────────────────
   const traffic = createTrafficWiring({ env, flight, trackStore, airspaces: airspace.areas, publishedPoints, theaterContext, pressureAltFt,
     missionClock, wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, random: deps.random, log: require('./log').logger('traffic') });
+  // Their pilots' voices (docs/adr/0196): none without CRCSYNC_PIPER_URL.
+  const voices = createVoicesWiring({ env, flight, whoWorks: traffic.whoWorks, serviceFrequencies: efsp.serviceFrequencies, theaterContext, ownCoalition,
+    missionClock, wallClock, random: deps.random, createConnection: deps.pilotConnection, log: require('./log').logger('voices') });
 
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
@@ -250,7 +255,7 @@ function createApp(deps = {}) {
   // Every ticker is timed (server-resources.js); the tests drive these same ticks by name.
   const tickers = buildTickers({
     wsHub, trackStore, collabStore, surveillance, theaterContext, missionClock, wallClock, picture: radarPicture, monitors,
-    flightTickers: flight.tickers, atisTicker: atis.ticker, clockPolled: () => sim.polling(), par, trafficTickers: traffic.tickers,
+    flightTickers: flight.tickers, atisTicker: atis.ticker, clockPolled: () => sim.polling(), par, trafficTickers: [...traffic.tickers, ...voices.tickers],
   }).map(serverResources.timed);
   const feed = createFeedHandlers({
     grpcClient, srsClient, trackStore, surveillance, missionSession, wsHub,
@@ -280,6 +285,7 @@ function createApp(deps = {}) {
     feed.detach();
     wsHub.stop();
     relayService.stop();
+    voices.stop();
     traffic.stop();
   }
 

@@ -14,6 +14,7 @@ crc-desktop/      DCS GCI/datalink desktop client — Electron
 tools/miztoyaml/  .miz → YAML converter — Python 3
 tools/missile_simulation/  Browser-based air-to-air missile flyout simulator
 sot/              Single source of truth for shared run-time data — TypeScript / Express + Postgres
+piper/            The simulated pilots' text to speech — Python / Piper, its own container
 sot-client/       The package the apps talk to the SOT with
 perf/             F-16 performance calculator (TOLD) — TypeScript, static
 infra/            Docker Compose production stack (Nginx, MariaDB, Casdoor, MediaWiki) and the NixOS host (infra/nixos/)
@@ -166,12 +167,13 @@ with NixOS in `infra/nixos/`. Two layers, each with one job:
 | atobrief | `atobrief` |
 | perf | `perf`, the F-16 performance calculator (static) |
 | crc-sync | `crc-sync`, the backend crc-desktop connects to |
+| piper | The simulated pilots' text to speech, for crc-sync alone |
 | sot, sot-postgres, sot-backup | The single source of truth, its database and its nightly dump |
 | casdoor | SSO identity provider (OAuth 2.0 / JWT) |
 | mediawiki, mediawiki-jobs | Squadron wiki and its job runner (the one locally built image) |
 | mariadb | Database for MediaWiki and Casdoor |
 
-`main-website`, `atobrief`, `perf`, `crc-sync` and `sot` are built and pushed to `ghcr.io` by their own GitHub
+`main-website`, `atobrief`, `perf`, `crc-sync`, `sot` and `piper` are built and pushed to `ghcr.io` by their own GitHub
 Actions workflows on push to `main`/`dev`; `deploy.yml` then SSHes in as `deploy` and redeploys. A change under
 `infra/nixos/` is applied by `infra-nixos.yml` (`nixos-rebuild switch`, built on GitHub's runner, never on the
 server). Read `CLAUDE.md`'s "How the docker-image services deploy" before changing either pipeline: there are

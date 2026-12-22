@@ -1,0 +1,103 @@
+// What a simulated pilot says (docs/adr/0196): the words of 7110.65 and the AIM, from the strip's facts.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { readbackOf, checkInOf } = require('../src/voices/phrases.js');
+const W = require('../src/voices/words.js');
+const { loadVoiceSettings } = require('../src/voices/settings.js');
+const { readShipped } = require('../src/tuning-file.js');
+const { ROLES } = require('../src/facility/roles.js');
+
+const SETTINGS = loadVoiceSettings({ env: process.env });
+const vertical = (alt, state = 'ASSIGNED', o = {}) => ({ state, values: { alt, lo: null, hi: null, crossings: [], expectAlt: null, expectAt: null, ...o } });
+const lateral = (state = 'ROUTE', o = {}) => ({ state, values: { route: ['KEMER', 'UL609', 'MUT'], instruction: null, sid: null, heading: null, fix: null, hold: null, approach: null, ...o } });
+const speed = (o) => (o ? { state: 'ASSIGNED', values: { kt: null, mach: null, mod: null, ...o } } : { state: 'NONE', values: {} });
+const frequency = (state = 'NONE', o = {}) => ({ state, values: { position: null, outside: null, mode: null, at: null, ...o } });
+const clearance = (o = {}) => ({ state: 'CLEARED', values: { asFiled: false, route: null, limit: null, code: null, ...o } });
+const FACTS = { vertical: vertical(350), lateral: lateral(), speed: speed(), frequency: frequency(), clearance: clearance() };
+const heading = (h, turn) => lateral('VECTORED', { heading: h, instruction: { kind: 'heading', heading: h, turn, alt: null } });
+
+const ctx = { transitionAltFt: 10_000, altFt: 35_000, callsign: 'TURKISH SIX FOUR THREE', nameOf: (p) => `${p} CENTER`, mhzOf: () => 120.3 };
+/** The readback without the identification at its end. */
+const said = (now, before = {}, o = {}) => {
+  const was = Object.fromEntries(Object.keys(now).map(f => [f, Object.hasOwn(before, f) ? before[f] : FACTS[f]]));
+  const { text, wordless } = readbackOf(was, { ...FACTS, ...now }, { ...ctx, ...o });
+  if (text !== null) assert.match(text, /, turkish six four three\.$/);
+  return wordless.length ? { wordless } : text && text.replace(', turkish six four three.', '').toLowerCase();
+};
+
+test('altitudes: 4-5-7, 2-4-17', () => {
+  assert.equal(said({ vertical: vertical(370) }), 'climb and maintain flight level three seven zero');
+  assert.equal(said({ vertical: vertical(90) }), 'descend and maintain niner thousand');
+  assert.equal(said({ vertical: vertical(179) }, {}, { transitionAltFt: 18_000 }), 'descend and maintain one seven thousand niner hundred');
+  assert.equal(said({ vertical: vertical(100) }), 'descend and maintain flight level one zero zero');
+  assert.equal(said({ vertical: vertical(350) }, { vertical: null }), 'maintain flight level three five zero');
+  assert.equal(said({ vertical: vertical(null, 'BLOCK', { lo: 350, hi: 370 }) }), 'maintain block flight level three five zero through flight level three seven zero');
+  assert.equal(said({ vertical: vertical(240, 'PILOT_DISCRETION') }), "descend at pilot's discretion, maintain flight level two four zero");
+  assert.equal(said({ vertical: vertical(350, 'ASSIGNED', { crossings: [{ fix: 'KEMER', alt: 330, mode: 'AT_OR_BELOW' }] }) }), 'cross kemer at or below flight level three three zero');
+  assert.equal(said({ vertical: vertical(350, 'ASSIGNED', { expectAlt: 390, expectAt: { atFix: 'KEMER' } }) }), 'expect flight level three niner zero at kemer');
+});
+
+test('route, headings, holds: 4-2-1, 4-4-6, 5-6-2, 4-6-1, 4-6-4', () => {
+  assert.equal(said({ lateral: lateral() }, { lateral: null }), 'cleared via kemer, uniform lima six zero niner, mike uniform tango');
+  assert.equal(said({ lateral: lateral(), clearance: clearance({ route: ['KEMER'], limit: 'OUTER' }) }, { lateral: null }), 'cleared to outer via kemer');
+  assert.equal(said({ lateral: lateral('ROUTE', { route: ['KEMER'], instruction: { kind: 'direct', fix: 'KEMER' } }) }), 'cleared direct kemer');
+  assert.equal(said({ lateral: heading(5, 'L') }), 'turn left heading zero zero five');
+  assert.equal(said({ lateral: heading(360, null) }), 'fly heading three six zero');
+  assert.equal(said({ lateral: lateral() }, { lateral: heading(5, 'L') }), 'resume own navigation');
+  const hold = { fix: 'KEMER', dir: 'W', legNm: 7, legMin: null, turns: 'L', efc: Date.UTC(2026, 11, 16, 19, 20), noDelay: false, via: null };
+  assert.equal(said({ lateral: lateral('HOLDING', { hold, instruction: { kind: 'hold' } }) }), 'hold west at kemer, seven mile leg, left turns, expect further clearance one niner two zero');
+  assert.equal(said({ lateral: lateral('HOLDING', { hold: { ...hold, legNm: null, dir: null, turns: 'R', efc: null, noDelay: true }, instruction: { kind: 'hold' } }) }), 'hold at kemer, no delay expected');
+});
+
+test('speeds: 5-7-2, 5-7-4', () => {
+  assert.equal(said({ speed: speed({ kt: 250, mod: '+' }) }), 'maintain two five zero knots or greater');
+  assert.equal(said({ speed: speed({ kt: 250, mod: '-' }) }), 'do not exceed two five zero knots');
+  assert.equal(said({ speed: speed({ mach: 0.8 }) }), 'maintain mach point eight zero');
+  assert.equal(said({ speed: speed() }, { speed: speed({ kt: 250 }) }), 'resume normal speed');
+  assert.equal(said({ speed: speed(), vertical: vertical(230, 'CLIMB_VIA') }, { speed: speed({ kt: 250 }) }), 'climb via sid except maintain flight level two three zero', 'the clearance cancels the speed itself (5-7-1 e)');
+});
+
+test('frequency changes: 2-1-17', () => {
+  const sent = { position: 'BEIRUT', mode: 'CONTACT' };
+  assert.equal(said({ frequency: frequency('SENT', sent) }), 'contact beirut center, one two zero point three');
+  assert.equal(said({ frequency: frequency('SENT', { ...sent, at: { atFix: 'KEMER' } }) }), 'contact beirut center, one two zero point three at kemer');
+  assert.equal(said({ frequency: frequency('ON_FREQUENCY', { ...sent, mode: 'MONITOR' }) }), 'monitor beirut center, one two zero point three');
+  assert.equal(said({ frequency: frequency('ON_FREQUENCY', sent) }, { frequency: frequency('SENT', sent) }), null, 'only confirmed');
+});
+
+test('several instructions are one call; nothing changed is none; no words is named, never made up', () => {
+  assert.equal(said({ lateral: heading(90, 'R'), vertical: vertical(370), speed: speed({ kt: 280 }), clearance: clearance({ code: '4512' }) }),
+    'turn right heading zero niner zero, climb and maintain flight level three seven zero, maintain two eight zero knots, squawk four five one two');
+  assert.equal(said({ vertical: vertical(350) }), null);
+  assert.deepEqual(said({ vertical: vertical(null, 'DESCEND_VIA') }), { wordless: ['vertical DESCEND_VIA'] });
+  assert.deepEqual(said({ lateral: lateral('APPROACH_CLEARED', { instruction: { kind: 'approach' } }) }), { wordless: ['lateral approach'] });
+});
+
+test('the first call: AIM 5-3-1 b 2', () => {
+  const call = (alt, altFt) => checkInOf('MID', { ...FACTS, vertical: vertical(alt) }, { ...ctx, altFt });
+  assert.equal(call(350, 35_040), 'Mid center, turkish six four three, level flight level three five zero.');
+  assert.equal(call(370, 35_640), 'Mid center, turkish six four three, leaving flight level three five six, climbing to flight level three seven zero.');
+  assert.equal(call(90, 35_000), 'Mid center, turkish six four three, leaving flight level three five zero, descending to niner thousand.');
+  assert.equal(call(350, null), null);
+});
+
+test('names and numbers: 2-4-16 to 2-4-20, 2-5-1, 2-5-2', () => {
+  const sign = (callsign, wake = 'M') => W.spokenCallsign({ callsign, aircraft: { wake } }, SETTINGS.telephony);
+  assert.equal(sign('THY643'), 'TURKISH SIX FOUR THREE');
+  assert.equal(sign('RCH342', 'H'), 'REACH THREE FOUR TWO HEAVY');
+  assert.equal(sign('UAE12K', 'J'), 'EMIRATES ONE TWO KILO SUPER');
+  assert.equal(sign('QQQ9'), 'QUEBEC QUEBEC QUEBEC NINER');
+  assert.deepEqual([369, 135.275, 121.5, 132.85, 120.05].map(W.spokenFrequency), ['THREE SIX NINER POINT ZERO', 'ONE THREE FIVE POINT TWO SEVEN',
+    'ONE TWO ONE POINT FIVE', 'ONE THREE TWO POINT EIGHT FIVE', 'ONE TWO ZERO POINT ZERO FIVE']);
+  assert.equal(W.spokenPosition({ facilityId: 'TELAVIV', role: ROLES.CTR }, SETTINGS.facilities), 'TEL AVIV CENTER');
+  assert.equal(W.spokenPosition({ facilityId: 'BEIRUT', role: ROLES.CTR }, SETTINGS.facilities), 'BEIRUT CENTER');
+  assert.equal(W.asSentence('K L M ONE'), 'K L M one.');
+});
+
+test('every callsign the traffic can have has a name', () => {
+  const { airlines, militaryCallsigns } = readShipped('traffic.json');
+  assert.deepEqual([...airlines, ...militaryCallsigns].filter(p => !SETTINGS.telephony[p]), []);
+});

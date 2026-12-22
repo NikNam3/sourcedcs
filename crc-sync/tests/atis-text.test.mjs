@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { atisText, spokenHeight, spokenVisibility } = require('../src/atis/text.js');
+const { atisText, spokenVisibility } = require('../src/atis/text.js');
+const { spokenHeight } = require('../src/spoken.js');
 
 const OBS = {
   wind: { calm: false, fromTrue: 270, fromMagnetic: 265, speedKt: 10, gustKt: null },

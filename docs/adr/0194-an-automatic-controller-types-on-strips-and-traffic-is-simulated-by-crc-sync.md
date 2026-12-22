@@ -49,4 +49,4 @@ transports that cross the Centers, talk to whoever works there and need a contro
 - A human who takes no handoff gets flights holding at the boundary, and no new ones on that way.
 - The numbers are a mean: with `flights` 6 there are mostly 5 to 7 in the Center, 4 to 8 with humans about.
 - Asking whose airspace a place is in is slow over the real outlines, so the drawing makes one try a second, not all at once.
-- Not in it: DCS aircraft inside the map, voices, arrivals and departures, real schedules, any role but the Center.
+- Not in it: DCS aircraft inside the map, voices (since built, [0196](0196-the-simulated-pilots-talk-on-srs-from-what-their-strips-say.md)), arrivals and departures, real schedules, any role but the Center.

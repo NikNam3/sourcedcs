@@ -58,6 +58,18 @@ function onFinal(flight, n, track) {
 }
 
 /**
+ * A time, fix or altitude reached: a trigger's, or the `at` of a frequency change (2-1-17 b 3).
+ * @param {{ atTime } | { atFix } | { atAltFt }} t
+ * @param {{ now: number, track: object|null, fromAltFt?: number|null }} d fromAltFt: how high the flight was when it was agreed
+ */
+function conditionMet(t, { now, track, fromAltFt = null }) {
+  if (Object.hasOwn(t, 'atTime')) return now >= t.atTime;
+  if (!track) return false;
+  if (Object.hasOwn(t, 'atFix')) return typeof track.passed === 'function' && track.passed(t.atFix) === true;
+  return Object.hasOwn(t, 'atAltFt') && altitudeReached(t.atAltFt, fromAltFt, track.altFt);
+}
+
+/**
  * @param {object} flight a Flight whose control is TRANSFER_AGREED (any other state: false)
  * @param {{ now: number, lookups: object }} ctx
  * @returns {boolean}
@@ -73,13 +85,9 @@ function triggerMet(flight, ctx) {
   if (t === 'AIRBORNE') return stateOf(flight, 'surface') === 'AIRBORNE';
   if (t === 'RELEASE_GRANTED') return stateOf(flight, 'clearance') === 'RELEASED';
   if (!isPlain(t)) return false;
-  if (Object.hasOwn(t, 'atTime')) return ctx.now >= t.atTime;
   const track = ctx.lookups.track(flight.id);
-  if (!track) return false;
-  if (Object.hasOwn(t, 'atFix')) return typeof track.passed === 'function' && track.passed(t.atFix) === true;
-  if (Object.hasOwn(t, 'atAltFt')) return altitudeReached(t.atAltFt, v.altAtAgree, track.altFt);
-  if (Object.hasOwn(t, 'onFinalNm')) return onFinal(flight, t.onFinalNm, track);
-  return false;
+  if (Object.hasOwn(t, 'onFinalNm')) return track ? onFinal(flight, t.onFinalNm, track) : false;
+  return conditionMet(t, { now: ctx.now, track, fromAltFt: v.altAtAgree });
 }
 
-module.exports = { TRIGGER_WORDS: WORDS, triggerProblem, triggerMet };
+module.exports = { TRIGGER_WORDS: WORDS, triggerProblem, conditionMet, triggerMet };
