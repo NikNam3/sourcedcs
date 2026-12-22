@@ -727,6 +727,30 @@ gone at once, stop crc-sync, delete `state/traffic-flights.json` too, start it, 
 `state/traffic-flights.json` is where the aircraft are and what they have flown over. It is strict like the other state files: a broken one stops start-up,
 naming it. Delete it then; the strips left without an aircraft are dropped by hand.
 
+## The pilots' voices (crc-sync ADR 0196): before the first deploy
+
+The simulated pilots talk on SRS where a human works a Position. `piper/` makes the speech; without traffic nobody talks.
+
+1. **The image first.** As with `sot`, it must exist and its GHCR package must be public before a deploy pulls it, or the whole
+   deploy fails. Merge, wait for `piper-docker.yml` to push `ghcr.io/niknam3/sourcedcs/piper`, do not approve the deploy yet. On
+   GitHub: Packages, `sourcedcs/piper`, **Package settings**, **Change visibility**, Public. Then approve the newest Deploy.
+2. **Room.** The image is about 790 MB on the disk; the container is held to 512 MB of memory and uses about 300. `free -m` and
+   `df -h` first.
+3. **Frequencies.** Civil pilots talk on the Position's VHF frequency, military ones on UHF, both on the only one there is. Each
+   Center needs its VHF frequency in the FREQUENCIES panel, or airliners talk on UHF. A Position with none has silent pilots
+   (`no frequency for the pilots`).
+4. **Check.** `docker inspect --format '{{.State.Health.Status}}' piper` is `healthy`. Sign on at a Center with traffic: `CRC PILOTS`
+   is in the SRS client list, a flight sent to you calls, and a typed altitude is read back a few seconds later. With two
+   linked frequencies the call is on both, once.
+
+**Off:** `CRCSYNC_PIPER_URL=` (empty) in `infra/.env`, then re-run the Deploy workflow. **Settings:** `/app/state/voices.json` in the
+`crc-sync-state` volume with what differs from `config/voices.json` (for example `{ "military": { "speed": 1.4 } }`), then
+`docker compose restart crc-sync`. An unknown key or a value that cannot be used stops start-up, naming it. A new airline in
+`traffic.json` needs its spoken name under `telephony`, or its letters are spelled.
+
+**Silent?** `docker compose logs crc-sync | grep voices`: `no text to speech` (piper down), `no gap on the frequency, or no SRS`,
+`no frequency for the pilots`, `no words for an instruction`. Each is logged once, until it works again.
+
 ## The PAR (crc-sync ADR 0190): with the v2.6.0 release
 
 `config/par.json` lost `defaultGlideslopeDeg` (the glidepath angle is each runway end's `par` in the facility file), and
