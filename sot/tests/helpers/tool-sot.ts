@@ -23,8 +23,9 @@ export type Obj = Record<string, unknown>;
 export type Row = { key: string; record: Obj };
 export type Result = { code: number; stdout: string; stderr: string };
 export type ToolSot = {
-  /** The tool at `path` with `args`, against this SOT. */
-  tool: (path: string, args: string[]) => Promise<Result>;
+  /** The tool at `path` with `args`, against this SOT, or against `at` (a stand-in in front of it). */
+  tool: (path: string, args: string[], at?: string) => Promise<Result>;
+  url: string;
   stored: (domain?: string, item?: string) => Promise<Row[]>;
   /** One change to `<domain>/<item>` (default `all`) as app admin; the HTTP status. */
   send: (domain: string, change: Obj, item?: string) => Promise<number>;
@@ -49,8 +50,9 @@ export async function withToolSot(fn: (sot: ToolSot) => Promise<void>): Promise<
       'x-sot-actor': JSON.stringify({ sub: null, name: 'tool test' }),
     };
     const sot: ToolSot = {
-      tool: async (path, args) => {
-        const env = { ...process.env, SOT_URL: url, SOT_KEY_ADMIN: 'adm', SOT_ACTOR_NAME: 'tool test' };
+      url,
+      tool: async (path, args, at = url) => {
+        const env = { ...process.env, SOT_URL: at, SOT_KEY_ADMIN: 'adm', SOT_ACTOR_NAME: 'tool test' };
         try {
           return { code: 0, ...(await run(process.execPath, [path, ...args], { env })) };
         } catch (error) {
