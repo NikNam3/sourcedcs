@@ -8,6 +8,7 @@
 //   feed        track bindings, track events and the 1 Hz recheck (world-feed/ticker.js, Task 10)
 //   planLink    filed plans into flight records, plan status back to the SOT (plans/plan-link.js, Task 11), routed
 //               by plans/routing.js with the airspace owner over a field and the ship test (ADR 0191)
+//   commands    the one way to type on a strip (commands.js): the wire's, the automatic controller's, the traffic's
 //   wire        the flight-* messages, their acks and deltas (wire/index.js, Task 12)
 //   adapters    what the old consumers read of the records: identity and the conflict alert (adapters/, Task 13)
 //   pointIndex  what a name on a route means (points/current-index.js); the map's published points come from it too
@@ -24,6 +25,7 @@ const { createPlanRouting } = require('./plans/routing.js');
 const { createFieldOwner, missionFieldAt } = require('./plans/field-owner.js');
 const { createShipTest } = require('./plans/ship-departure.js');
 const { createPlanLink } = require('./plans/plan-link.js');
+const { createCommands } = require('./commands.js');
 const { createFlightWire } = require('./wire/index.js');
 const { createProbeView } = require('./probe-view.js');
 const { loadAlertingConfig } = require('../alerting-config');
@@ -97,7 +99,8 @@ function createFlightRuntime(d) {
   const staffing = createStaffing({ directory, positionStores: kept.positionStores });
   // ERAM's airspace probe (S4 Task 17) on the strip of the flight's holder.
   const probe = createProbeView({ areas: airspaces, pointIndex, lookupsFor, clock, config: loadAlertingConfig().airspaceProbe });
-  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe });
+  const commands = createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed });
+  const wire = createFlightWire({ store, staffing, directory, planLink, codes, lookupsFor, clock, wallClock, feed, probe, commands });
 
   const identity = identityFeed(store);
   const adapters = {
@@ -110,7 +113,7 @@ function createFlightRuntime(d) {
     { name: 'flight-recheck', periodMs: TICK_MS, tick: () => { feed.tick(); wire.tick(); } },
     { name: 'flight-plans', periodMs: TICK_MS, tick: () => planLink.tick() },
   ];
-  return { directory, trackView, lookupsFor, store, feed, planLink, staffing, wire, adapters, tickers, pointIndex };
+  return { directory, trackView, lookupsFor, store, feed, planLink, staffing, commands, wire, adapters, tickers, pointIndex };
 }
 
 module.exports = { createFlightRuntime };
