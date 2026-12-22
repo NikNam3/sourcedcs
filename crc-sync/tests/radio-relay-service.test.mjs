@@ -99,11 +99,33 @@ test('a packet heard on two connections is relayed once (pool dedupe), and the 1
   assert.equal(f.conns.flatMap(c => c.sent).length, 1);
 });
 
+test('a network of 14 channels: one relayed packet per pilot packet, with the other 13 frequencies', () => {
+  const { s, f } = service();
+  const many = Array.from({ length: 14 }, (_, i) => `${251000 + i * 25}:AM`);
+  s.setGroups('a', [{ id: 'g', channels: many }]);
+  assert.deepEqual(f.open().map(c => c.channels.length), [11, 3]);
+  f.open()[1].hear([many[13]]);
+  f.open()[0].hear([many[0]], { packetNumber: 2 });
+  assert.deepEqual(f.conns.map(c => c.sent.length), [1, 1], 'each leaves on the connection that heard it');
+  assert.deepEqual(f.conns[1].sent[0].frequencies.sort(), many.slice(0, 13).map(hz).sort());
+  assert.deepEqual(f.conns[0].sent[0].frequencies.sort(), many.slice(1).map(hz).sort());
+});
+
+test('a group of 14 channels is taken; one of 89 is refused', () => {
+  const { s } = service();
+  const wire = createRadioRelayWire({ service: s });
+  const group = (n) => [{ id: 'g', channels: Array.from({ length: n }, (_, i) => `${251000 + i * 25}:AM`) }];
+  const ack = (n) => wire.handle('a', { type: LINK_GROUPS, clientMutationId: 'm', groups: group(n) })[0].frame;
+  assert.equal(ack(14).ok, true);
+  assert.equal(ack(88).ok, true);
+  assert.equal(ack(89).refusal.code, 'VALIDATION_ERROR');
+});
+
 test('the wire: a malformed message is refused, a good one acked then answered with the status', () => {
   const { s } = service();
   const wire = createRadioRelayWire({ service: s });
   assert.equal(wire.handles(LINK_GROUPS), true);
-  for (const groups of [null, [{ id: '', channels: [] }], [{ id: 'g', channels: ['251.000'] }], [{ id: 'g', channels: Array(12).fill(F1) }]]) {
+  for (const groups of [null, [{ id: '', channels: [] }], [{ id: 'g', channels: ['251.000'] }], [{ id: 'g', channels: Array(89).fill(F1) }]]) {
     const [r] = wire.handle('a', { type: LINK_GROUPS, clientMutationId: 'm', groups });
     assert.equal(r.frame.type, 'radio-link-groups-ack');
     assert.equal(r.frame.ok, false);

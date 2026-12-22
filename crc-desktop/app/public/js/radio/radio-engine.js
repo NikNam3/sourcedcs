@@ -87,7 +87,7 @@ const engine = () => parts || build();
 function onServerState(m) {
   setEngineState({
     connected: !!m.connected, udpReady: !!m.udpReady, error: m.error || null,
-    overflowRadioIds: m.overflowRadioIds || [], invalidRadioIds: m.invalidRadioIds || [],
+    invalidRadioIds: m.invalidRadioIds || [],
     srsClients: m.srsClients || [], intercomUnitId: m.unitId || null,
   });
   if (m.connected) openMic(); else closeMic();
@@ -164,7 +164,7 @@ export function setIdentity(id) {
   const next = id && typeof id.name === 'string' && id.name.trim() ? id.name.trim() : 'CRC';
   if (next === name) return;
   name = next;
-  if (parts) parts.socket.reconnect(); // the SRS name is sent in SYNC: a new session, the same GUID
+  if (parts) parts.socket.send({ type: 'name', name }); // not open yet: hello says it
 }
 
 export function setIntercomUnit(unitId) {

@@ -221,7 +221,7 @@ export function initRadioPanel({ engine: injected, radioOnly = false } = {}) {
   if (!_root) return null;
   if (injected) engine = injected;
   _radioOnly = radioOnly;
-  if (_radioOnly && engine.setIdentity) engine.setIdentity({ name: RADIO_ONLY_SRS_NAME }); // before the socket opens: no reconnect
+  if (_radioOnly && engine.setIdentity) engine.setIdentity({ name: RADIO_ONLY_SRS_NAME }); // before the socket opens
   _sync = createEngineSync(engine);
   _relay = createRelaySync({ onStatusChanged: () => render() });
   setRadioPanelIsClient(true); // the only radio client (ADR 0173)

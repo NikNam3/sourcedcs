@@ -12,15 +12,15 @@
 // positionServices order, then by key). Further rows of the band stay in the FREQUENCIES panel. A row outside both bands gets no
 // radio (`rowsWithoutRadio`), nor does a Position with no row (`positionsWithoutRow`); the panel notes both in grey.
 //
-// SRS slots (RQ13): the engine tunes one SRS slot per distinct frequency and modulation, 11 at most. Past 11, the
-// overflow radios get `conflict: NO_SLOT_CONFLICT`, in the order guards, the intercom, Position radios, manual radios.
+// However many radios there are, they are all tuned: the local server opens one SRS connection per eleven distinct
+// channels (app/srs/connection-pool.js, docs/adr/0195).
 //
 // The output is the contract with the radio engine (docs/parallel/radio/README.md, amended by S-RADIO-1):
 // `{ radios: [{ id, kind, positionId, band, mhz, modulation, label, groupId, conflict, receiveOnly }], groups: [...] }`,
 // `kind` POSITION | GUARD | MANUAL | INTERCOM, `modulation` AM | FM | INTERCOM (H183).
 
 import { bandOf } from './bands.js';
-import { NO_SLOT_CONFLICT, SRS_SLOTS, assignLinkGroups } from './link-groups.js';
+import { assignLinkGroups } from './link-groups.js';
 
 export const MODULATIONS = Object.freeze(['AM', 'FM']);
 export const GUARDS = Object.freeze([
@@ -101,29 +101,11 @@ export function intercomRadios(intercom) {
   }];
 }
 
-/** The SRS slot a radio takes: one per distinct frequency (to the kHz) and modulation; the intercom its own. */
-export function slotKeyOf(radio) { return radio.kind === 'INTERCOM' ? 'INTERCOM' : `${Math.round(radio.mhz * 1000)}/${radio.modulation}`; }
-
-/** Sets `conflict: NO_SLOT_CONFLICT` on the radios past the 11th distinct slot, guards first, then the rest in order. */
-export function assignSlots(radios, slots = SRS_SLOTS) {
-  const first = ['GUARD', 'INTERCOM', 'POSITION'];
-  const order = [...first.flatMap(k => radios.filter(r => r.kind === k)), ...radios.filter(r => !first.includes(r.kind))];
-  const used = new Set();
-  const refused = new Set();
-  for (const r of order) {
-    const key = slotKeyOf(r);
-    if (used.has(key)) continue;
-    if (used.size < slots) used.add(key);
-    else refused.add(r.id);
-  }
-  return radios.map(r => ({ ...r, conflict: refused.has(r.id) ? NO_SLOT_CONFLICT : null }));
-}
-
 /**
  * The whole radio set. The radios come in the order Position radios, guards, manual radios, the intercom, which is also the
  * precedence of the one-frequency-per-group rule. `groups` and `membership` are the controller's (radio-prefs.js).
  */
 export function buildRadioSet({ staffed = [], rows = [], manual = [], intercom = null, groups = [], membership = {} } = {}) {
-  const radios = assignSlots([...positionRadios(staffed, rows), ...guardRadios(), ...manualRadios(manual), ...intercomRadios(intercom)]);
+  const radios = [...positionRadios(staffed, rows), ...guardRadios(), ...manualRadios(manual), ...intercomRadios(intercom)];
   return assignLinkGroups(radios, { groups, membership });
 }

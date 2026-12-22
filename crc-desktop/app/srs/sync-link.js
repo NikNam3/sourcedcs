@@ -23,7 +23,8 @@ const BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
 
 /**
  * @param {object} o
- * @param {string} o.host @param {number} o.port @param {string} o.guid @param {string} o.name @param {number} [o.coalition]
+ * @param {string} o.host @param {number} o.port @param {string} o.guid @param {number} [o.coalition]
+ * @param {() => string} o.getName the name in the SRS client list now; the server takes a new one from a RADIO_UPDATE
  * @param {() => object} o.getRadioInfo the current RadioInfo (sync-message radioInfoDict)
  * @param {(s:{connected:boolean, versionMismatch:boolean, error:string|null}) => void} [o.onState]
  * @param {(m:object) => void} [o.onMessage] every decoded message, for whoever wants the client list
@@ -42,7 +43,7 @@ function createSyncLink(o) {
 
   const emit = () => { if (o.onState) o.onState({ ...state }); };
   const line = (type) => encodeSyncMessage(type, clientDict({
-    guid: o.guid, name: o.name, coalition: o.coalition || 0, radioInfo: o.getRadioInfo(),
+    guid: o.guid, name: o.getName(), coalition: o.coalition || 0, radioInfo: o.getRadioInfo(),
   }), SRS_VERSION);
   const send = (buf) => { if (socket && state.connected) socket.write(buf); };
 
@@ -119,7 +120,7 @@ function createSyncLink(o) {
       if (ping) { t.clearInterval(ping); ping = null; }
       if (socket) { const s = socket; socket = null; state.connected = false; s.destroy(); emit(); }
     },
-    /** Call when the radios or the selection changed. Sends RADIO_UPDATE if the message is different. */
+    /** Call when the radios, the selection or the name changed. Sends RADIO_UPDATE if the message is different. */
     radiosChanged() {
       if (!state.connected) return;
       const next = line(MsgType.RADIO_UPDATE);

@@ -900,6 +900,15 @@ purges until the SOT answers.
 - After the release, controllers add their Positions' VHF frequencies in the FREQUENCIES panel (H183); a Position
   with none gets UHF only.
 
+## More than eleven radios (ADR 0195): before the release
+
+- **Deploy crc-sync first, then tag crc-desktop.** The protocol number does not change, so the deploy gate does not see it: an
+  older crc-sync refuses the link groups of a controller with more than eleven linked channels, and nobody is relayed for them.
+- One controller can now be several clients in the SRS list: `CRC LC+GC`, `CRC LC+GC 2`. That is no stuck connection.
+- Check on the SRS server, with a crc-desktop of 14 radios and a stock SRS client tuned to one frequency of each connection:
+  it hears the controller once, on both; it reads the name; the intercom works both ways; going from 14 radios to 9 while it
+  talks loses no word; linked frequencies are relayed as before; staffing a Position during a call does not cut it.
+
 ## 2026-10 — crc-sync / crc-desktop vocabulary and structure release: before the deploy
 
 Every EFSP wire name changed, so **ship the client (a crc-desktop release) and the crc-sync image together**; an old
