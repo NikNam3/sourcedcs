@@ -28,14 +28,17 @@ function validTerrainExtent(e) {
   return [e.xMin, e.xMax, e.zMin, e.zMax].every(Number.isFinite) && e.xMin < e.xMax && e.zMin < e.zMax;
 }
 
+/** The whole Transverse Mercator block, where every constant is a number: DCS's map projection (transverse-mercator.js). */
+const isTm = (tm) => Boolean(tm) && [tm.lon0, tm.fe, tm.fn, tm.k0].every(Number.isFinite);
+
 /**
  * The theater table from a `theaters/all` answer.
  * @param {{state:string, value?:Array<{key:string, record:object}>}|null} known a sot-client Known, or null
- * @returns {Record<string, {utcOffsetHours:number, transitionAltFt?:number, tmCentralMeridianDeg?:number,
+ * @returns {Record<string, {utcOffsetHours:number, transitionAltFt?:number, tmCentralMeridianDeg?:number, tm?:object,
  *   magneticVariation?:{fixedDeg?:number, offsetDeg?:number}, terrainExtent?:{xMin:number, xMax:number, zMin:number, zMax:number}}>}
  *   `{}` with no OK answer. Only entries with a finite offset; an invalid optional field is dropped with a warning, the
- *   rest of the entry kept. The record's `tm` block is reduced to `tmCentralMeridianDeg` (its `lon0`), the one
- *   projection constant crc-sync uses.
+ *   rest of the entry kept. The record's `tm` block gives `tmCentralMeridianDeg` (its `lon0`, for the convergence) and,
+ *   when complete, stays as `tm`: where the map's edge is (traffic/map-edge.js).
  */
 function theaterTable(known) {
   const out = {};
@@ -44,7 +47,7 @@ function theaterTable(known) {
     if (typeof name !== 'string' || !record || typeof record !== 'object') continue;
     const { tm, ...rest } = record;
     delete rest.tmCentralMeridianDeg; // the record carries it only inside tm
-    const clean = tm === undefined ? rest : { ...rest, tmCentralMeridianDeg: tm && tm.lon0 };
+    const clean = tm === undefined ? rest : { ...rest, tmCentralMeridianDeg: tm && tm.lon0, ...(isTm(tm) ? { tm } : {}) };
     if (!Number.isFinite(clean.utcOffsetHours)) {
       log.warn('no numeric utcOffsetHours — ignored', { theater: name });
       continue;

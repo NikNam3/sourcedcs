@@ -12,7 +12,8 @@ const { ends, ramp, FIELD_FT, FAF_NM } = require('./field');
 const TAXI_KT = 25;
 const ROTATE_KT = 150;
 const APPROACH_KT = 160;
-const RATES = { ftPerS: 60, ktPerS: 4, degPerS: 3 }; // a fighter's climb
+const CLIMB_FT_S = 60; // a fighter's
+const RATES = { upFtPerS: () => CLIMB_FT_S, downFtPerS: () => CLIMB_FT_S, ktPerS: 4, degPerS: () => 3, minKt: 100, maxMach: 1.5 };
 const GLIDE_FT_NM = 318;
 const JOIN_NM = 5;   // final is joined no closer in than this
 const DECIDE_NM = 1; // no landing clearance by here: go around
@@ -38,7 +39,7 @@ function takeOff(ac, end, dt) {
   if (!onIt) return;
   ac.rolling = true; ac.hdg = end.course;
   ac.kt = Math.min(ROTATE_KT, ac.kt + 8 * dt);
-  if (ac.kt >= ROTATE_KT) ac.altFt += RATES.ftPerS * dt;
+  if (ac.kt >= ROTATE_KT) ac.altFt += CLIMB_FT_S * dt;
   move(ac, dt);
 }
 

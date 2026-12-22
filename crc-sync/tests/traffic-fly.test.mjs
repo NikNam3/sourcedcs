@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { follow } = require('../src/traffic/fly.js');
 const { haversineM, projectPos } = require('../src/geo.js');
+const { trueOfIndicated, trueOfMach } = require('../src/airspeed.js');
 
 const POINTS = { AAAAA: { lat: 38, lon: 31 }, BBBBB: { lat: 38, lon: 32 }, CCCCC: { lat: 38.8, lon: 32.6 }, OFFFF: { lat: 37, lon: 31.5 } };
 const pointOf = (name) => POINTS[name] ?? null;
@@ -39,19 +40,52 @@ test('an assigned heading is magnetic', () => {
   assert.equal(fly(AC, lateral('VECTORED', { heading: 40 }), 60).hdg, 45);
 });
 
-test('climbs and slows no faster than 2000 ft/min and 4 kt/s, turns 3 deg/s', () => {
-  const facts = { ...lateral('VECTORED', { heading: 355 }), vertical: { values: { alt: 390 } }, speed: { values: { kt: 300 } } };
+test('climbs, slows and turns as an airliner at its level does', () => {
+  const facts = { ...lateral('VECTORED', { heading: 355 }), vertical: { values: { alt: 390 } }, speed: { values: { kt: 250, mach: null } } };
   let before = AC;
-  const end = fly(AC, facts, 180, (at) => {
-    assert.ok(at.levelFt - before.levelFt <= 2000 / 60 + 1e-6 && before.kt - at.kt <= 4 + 1e-9 && angle(at.hdg, before.hdg) <= 3 + 1e-9);
+  const end = fly(AC, facts, 400, (at) => {
+    const ftMin = (at.levelFt - before.levelFt) * 60;
+    assert.ok(ftMin <= (before.levelFt < 36000 ? 1000 : 700) + 1e-6 && Math.abs(before.kt - at.kt) <= 1 + 1e-9 && angle(at.hdg, before.hdg) <= 1.9, `${ftMin} ${at.hdg}`);
     before = at;
   });
-  assert.deepEqual([end.levelFt, end.kt, end.hdg], [39000, 300, 0]);
+  assert.deepEqual([end.levelFt, end.hdg], [39000, 0]);
+  assert.ok(Math.abs(end.kt - trueOfIndicated(250, 39000)) < 1 && end.kt > 450, 'the speed on the strip is indicated');
+  const down = fly(AC, { vertical: { values: { alt: 100 } } }, 60);
+  assert.ok(Math.abs(35000 - down.levelFt - 1800) < 1);
   assert.equal(AC.levelFt, 35000, 'a new object each time');
-  assert.equal(fly({ ...AC, kt: 300 }, lateral('ROUTE'), 60).kt, 450, 'with no speed assigned it goes back to its cruise');
+  assert.equal(fly({ ...AC, kt: 400 }, lateral('ROUTE'), 60).kt, 450, 'with no speed assigned it goes back to its cruise');
+  const told = (values) => fly(AC, { speed: { values: { kt: null, mach: null, ...values } } }, 400).kt;
+  assert.ok(Math.abs(told({ mach: 0.8 }) - trueOfMach(0.8, 35000)) < 1);
+  assert.ok(Math.abs(told({ kt: 90 }) - trueOfIndicated(200, 35000)) < 1, 'never slower than it can fly');
 });
 
 const holdAt = (turns, dir = 'W') => lateral('HOLDING', { hold: { fix: 'BBBBB', dir, legNm: 10, legMin: null, turns, efc: 1, noDelay: false, via: null } });
+
+const NORTHERLY = Object.freeze({ eastKt: 0, northKt: -89 });
+
+test('in wind: a heading is held by the nose, a fix is flown to straight', () => {
+  const windy = { ...ENV, windOver: () => NORTHERLY };
+  let ac = { ...AC };
+  for (let t = 0; t < 120; t++) ac = follow(ac, lateral('VECTORED', { heading: 85 }), windy, 1);
+  assert.equal(ac.hdg, 90);
+  assert.ok(Math.abs(ac.course - 101.2) < 0.2 && Math.abs(ac.groundKt - 458.7) < 0.5, `${ac.course} ${ac.groundKt}`);
+  ac = { ...AC };
+  let aside = 0;
+  for (let t = 0; t < 300; t++) { ac = follow(ac, lateral('ROUTE'), windy, 1); aside = Math.max(aside, Math.abs(ac.lat - 38) * 60); }
+  assert.ok(aside < 0.6 && Math.abs(ac.hdg - 78.6) < 0.5, `${aside} NM aside on ${ac.hdg}`);
+  ac = { ...AC, lon: 31.5 };
+  let farthest = 0;
+  for (let t = 0; t < 3600; t++) { ac = follow(ac, holdAt('R'), windy, 1); if (t > 300) farthest = Math.max(farthest, nmTo(ac, POINTS.BBBBB)); }
+  assert.ok(farthest < 20, `a hold in the wind: ${farthest}`);
+});
+
+test('a fix inside its turn is not circled: it flies on until the turn leads there', () => {
+  const [lat, lon] = projectPos(38, 30, 0, 4 * 1852);
+  const beside = { pointOf: () => ({ lat, lon }), magVarAt: () => 0 };
+  let ac = { ...AC };
+  for (let t = 0; t < 420 && !ac.flown?.behind.length; t++) ac = follow(ac, lateral('ROUTE', { route: ['BESID'] }), beside, 1);
+  assert.deepEqual(ac.flown.behind, ['BESID']);
+});
 
 test('holds at the fix: after 30 minutes it is still within 15 NM of it', () => {
   for (const turns of ['R', 'L']) {

@@ -118,13 +118,15 @@ function fixesAhead(lateral, flown, pointOf) {
  * @param {object} facts the flight's facts (a missing one says nothing)
  * @param {object|null} flown what the aircraft has flown over (the head)
  * @param {(name: string) => { lat, lon }|null} pointOf
- * @returns {{ headingMag: number|null, fixes: string[], hold: object|null, altFt: number|null, kt: number|null }} a heading
+ * @returns {{ headingMag: number|null, fixes: string[], hold: object|null, altFt: number|null,
+ *   kt: number|null, mach: number|null }} a heading
  *   (VECTORED), else a hold (lateral-args.js holdOf's value) with its fix, else the fixes in order; none of them: nothing
- *   says where to go. `altFt` and `kt` null: not assigned
+ *   says where to go. `altFt`, `kt` (indicated) and `mach` null: not assigned
  */
 function clearedPath(facts, flown, pointOf) {
   const lateral = facts?.lateral;
-  const said = { headingMag: null, fixes: [], hold: null, altFt: assignedAltFt(facts), kt: facts?.speed?.values?.kt ?? null };
+  const said = { headingMag: null, fixes: [], hold: null, altFt: assignedAltFt(facts),
+    kt: facts?.speed?.values?.kt ?? null, mach: facts?.speed?.values?.mach ?? null };
   if (!lateral) return said;
   const { heading, hold } = lateral.values;
   if (lateral.state === 'VECTORED') return { ...said, headingMag: Number.isInteger(heading) ? heading : null };
