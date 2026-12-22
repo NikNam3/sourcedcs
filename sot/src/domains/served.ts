@@ -27,7 +27,7 @@ export function servedRegistry(sim: Domain, now: () => Date): DomainRegistry {
       createAirfieldsDomain(),
       createWeaponsDomain(),
       createUnitsDomain(),
-      createWeatherDomain(),
+      createWeatherDomain({ now }),
       createFrequenciesDomain({ now }),
       createRoutesDomain(),
     ],

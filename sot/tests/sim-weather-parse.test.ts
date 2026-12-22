@@ -10,6 +10,7 @@ test('a mission weather reads into SI units, the wind as the direction it blows 
   assert.ok(r.ok);
   assert.deepEqual(r.value, {
     wind: { fromDegTrue: 270, speedMps: 5, turbulenceMps: 2 },
+    aloft: { at2000: { fromDegTrue: 280, speedMps: 10 }, at8000: { fromDegTrue: 300, speedMps: 20 } },
     visibilityM: 80000,
     fog: null,
     dust: null,
@@ -20,7 +21,7 @@ test('a mission weather reads into SI units, the wind as the direction it blows 
 });
 
 test('the wind direction wraps: blowing to 270 comes from 090', () => {
-  const r = parseMissionWeather({ ...RAW, wind: { atGround: { speed: 3, dir: 270 } } });
+  const r = parseMissionWeather({ ...RAW, wind: { ...RAW.wind, atGround: { speed: 3, dir: 270 } } });
   assert.ok(r.ok);
   assert.equal(r.value.wind.fromDegTrue, 90);
 });

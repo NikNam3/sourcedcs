@@ -27,8 +27,12 @@ export type MissionClouds =
 
 export type FogKey = { atLocalMs: number; visibilityM: number; thicknessM: number };
 
+/** The wind DCS has at 2,000 and at 8,000 m above sea level. */
+export type WindAloft = { fromDegTrue: number; speedMps: number };
+
 export type MissionWeather = {
   wind: { fromDegTrue: number; speedMps: number; turbulenceMps: number };
+  aloft: { at2000: WindAloft; at8000: WindAloft };
   visibilityM: number;
   fog: { keys: FogKey[] } | null;
   dust: { visibilityM: number } | null;
@@ -69,6 +73,13 @@ function numberAt(root: unknown, path: string, under?: string): number {
 /** The mission's `dir` is where the wind blows to (see the head); a wind comes from the opposite direction. */
 export function windFrom(dir: number): number {
   return (((dir + 180) % 360) + 360) % 360;
+}
+
+function windAloft(raw: unknown, level: 'at2000' | 'at8000'): WindAloft {
+  return {
+    fromDegTrue: windFrom(numberAt(raw, `wind.${level}.dir`)),
+    speedMps: numberAt(raw, `wind.${level}.speed`),
+  };
 }
 
 /** The mission's start, local wall-face epoch ms, from env.mission's `date` and `start_time`. */
@@ -140,6 +151,7 @@ export function parseMissionWeather(raw: unknown, start?: unknown): Checked<Miss
           speedMps: numberAt(raw, 'wind.atGround.speed'),
           turbulenceMps: numberAt(raw, 'groundTurbulence'),
         },
+        aloft: { at2000: windAloft(raw, 'at2000'), at8000: windAloft(raw, 'at8000') },
         visibilityM: numberAt(raw, 'visibility.distance'),
         fog: fogOf(raw, start),
         dust: isObject(raw) && raw.enable_dust === true ? { visibilityM: numberAt(raw, 'dust_density') } : null,

@@ -137,7 +137,7 @@ Every service reads from the SOT and writes to the SOT. **No service calls anoth
 
 | Who | Reads from the SOT | Writes to the SOT |
 | --- | --- | --- |
-| weather | `weather.request`, `weather.start`, `weather.cloud-presets`, `sim.weather` | `weather.plan`, `weather.forecast`, `weather.package` |
+| weather | `weather.request`, `weather.start`, `weather.cloud-presets`, `sim.weather`, `sim.time` | `weather.plan`, `weather.forecast`, `weather.package` |
 | crc-sync | `sim.weather`, `weather.forecast` | `weather.fields` |
 | sourcedcs-web | `weather.fields` (public page); `weather.plan`, `weather.package` (admin panel, DCS machine) | `weather.request`, `weather.start` |
 | perf (the F-16 app) | nothing | nothing |
@@ -170,14 +170,14 @@ Every service reads from the SOT and writes to the SOT. **No service calls anoth
   Startup folder. After a crash nothing restarts DCS by itself, as today: whoever starts it uses the same script.
 - `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**. The weather service
   writes it, the SOT stores it (`weather.package`), the website only hands it on. It never expires and holds:
-  - for each planned day, 24 finished `["weather"]` tables, one per hour of start (fog keys count from the start);
+  - for each planned day, its finished `["weather"]` table, and its fog keys on the in-game clock;
   - the sunset at LTAG for every day of the year, so the tool can work out time and date by itself (§4);
-  - an open request, if there is one: its 24 tables, and its start time and date when the admin set them.
+  - an open request, if there is one: the same, and its start time and date when the admin set them.
 - New `tools/dcs-host/prepare-mission.ps1`, called by `start-dcs.ps1` between the repair and DCS:
   1. takes the newest `.miz` in `Missions\Template` as the original, which it never changes;
   2. asks for a new package, for at most 20 seconds, else uses the saved one, however old;
-     takes the table of today and the nearest hour (the fog is then at most 30 minutes off), after the last planned day
-     that day's; and works out start time and date for this minute;
+     takes today's table, after the last planned day that day's; works out start time and date for this minute, and
+     counts the fog keys from there;
   3. refuses an answer that is anything but a plain table of numbers, texts and true/false: DCS runs this file as code;
   4. writes `Missions\Today\SOURCE_today.miz`: the original with `weather`, `start_time` and `date` replaced and
      nothing else, reads it back, and only then puts it in place of the old one;
@@ -242,6 +242,7 @@ question it answers: can I take off, and can I get back in?
 - **Override**: a ready-made start (clear, scattered, low overcast, rain, morning fog), then any value: wind, gusts, cloud
   preset and base, visibility and fog times, temperature, altimeter, start time and date.
 - An override counts for one restart, then all is automatic again.
+- Cloud heights on this page are above sea level, as DCS takes them; the reports' are above the field.
 - Values DCS cannot show are refused with the allowed range, by the SOT; the form checks the same range first.
 - Until the weather service has worked a change into the package, the panel says `PENDING`.
 

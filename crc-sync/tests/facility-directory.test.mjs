@@ -187,6 +187,12 @@ test('the snapshot topology says each Position\'s sections, whether it may make 
   assert.deepEqual(Object.keys(at).filter(p => at[p].mayFile), ['OPS'], 'only OPS files a plan (DES-STEREO §5)');
 });
 
+test("approachesOf: the end's published ones, and the PAR last (docs/adr/0192)", () => {
+  const { directory: shipped } = loadFacilities({ env: {} });
+  assert.deepEqual(shipped.approachesOf('LTAG/05'), ['ILS', 'TAC', 'PA']);
+  assert.deepEqual(shipped.approachesOf('LTAG/99'), []);
+});
+
 test('parOf and parEndsOf: an end\'s PAR, the field\'s ends that have one (V26-PLAN-PAR Task 1)', () => {
   const config = read('incirlik');
   config.fields.LTAG.runways[0].ends['23'].par = { tdzeFt: null, tchFt: 50, dhFt: 200, angleDeg: 3 };
