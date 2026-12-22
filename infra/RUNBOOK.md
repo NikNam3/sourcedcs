@@ -663,6 +663,41 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
   `no mission time`, `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
   `docker logs sot 2>&1 | grep weather` names the field).
 
+## The published points (ADR 0192): once after the first deploy, then at a new AIRAC cycle
+
+The waypoints of AIP Türkiye are SOT records (`points.published`). Until the first import there are none, and routes know only
+the mission's points, as before. The data never goes into the repo: keep the PDF and the JSON file outside it. Send a cycle when
+nobody is controlling.
+
+1. **Download ENR 4.4** (the English PDF) of the cycle in force from the AIP Türkiye website.
+2. **Read it**, on your machine, in the repo root:
+   ```bash
+   nix develop -c python3 -I tools/airac_points/read.py ~/aip/LT_ENR_4_4_en.pdf ~/aip/points-tr.json
+   ```
+   It prints the number of points, how many are on a boundary, and the cycle: check the cycle against the PDF. A row it cannot
+   read stops it, naming the row (exit 1, no file written): the document has a form the reader does not know yet, and
+   `rows.py` must learn it.
+3. **Copy the file into the sot container**:
+   ```bash
+   scp ~/aip/points-tr.json sdcs-prod:/tmp/points-tr.json
+   ssh sdcs-prod
+   cd /opt/sourcedcs/infra
+   docker compose cp /tmp/points-tr.json sot:/tmp/points-tr.json
+   ```
+4. **Compare.** This sends nothing:
+   ```bash
+   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-points.ts /tmp/points-tr.json
+   ```
+   It lists every point added, moved (with the distance), changed and removed, then the totals. `<name> held by <source>` is a
+   point another source has already: it stays as it is. A file that removes more than a fifth of the points stops with exit 2:
+   look for a broken read first; `--allow-removals` lets it through.
+5. **Send it**: the same command with `--go`. It ends with `sent <n> changes`. At the SOT's first refusal it stops (exit 1); run
+   it again for the rest.
+6. **Check**: in CRC, Airspaces, tick Points: the points are on the map.
+   `docker compose logs crc-sync | grep "published point"` names the mission's points that are more than 1 NM from the
+   published ones; the mission's place is used.
+7. **Remove the copies**: `rm /tmp/points-tr.json` and `docker compose exec -u root sot rm -f /tmp/points-tr.json`.
+
 ## The PAR (crc-sync ADR 0190): with the v2.6.0 release
 
 `config/par.json` lost `defaultGlideslopeDeg` (the glidepath angle is each runway end's `par` in the facility file), and
