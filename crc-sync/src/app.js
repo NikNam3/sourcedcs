@@ -161,7 +161,7 @@ function createApp(deps = {}) {
     groundFt: (lat, lon) => { const m = radarPicture.terrainStore.elevationAt(lon, lat); return m === null ? null : m * FT_PER_M; },
   });
 
-  // The AIRAC cycle's waypoints (docs/adr/0192): names a route may use behind the mission's and the squadron routes'.
+  // The AIRAC cycle's waypoints (docs/adr/0193): names a route may use behind the mission's and the squadron routes'.
   const publishedPoints = createPublishedPoints({ onChange: () => hubLink.get().sendPublishedPoints() });
 
   // ── The flight records (ADR 0176, STATE-MODEL-PLAN-S2 Tasks 8-13) ─────────────────────────────────────────────

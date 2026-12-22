@@ -1,7 +1,7 @@
 // The domains the running SOT serves, in this order: the sim (built with its clock and tracker, wire-sim.ts), then
 // flight-plans, airspaces and bookings, then the reference domains theaters, airfields, weapons, units and weather, then
 // frequencies (stamped with the wall clock, DES-SSOT-P05-FREQ §4), then routes (DES-STEREO), then points
-// (docs/adr/0192). start.ts registers exactly this list. An item whose ops and per-operation senders disagree stops
+// (docs/adr/0193). start.ts registers exactly this list. An item whose ops and per-operation senders disagree stops
 // start-up here (op-senders.ts).
 
 import { createAirfieldsDomain } from './airfields/domain.ts';

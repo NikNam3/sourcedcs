@@ -1,4 +1,4 @@
-# 0192: Published points live in the SOT, and one index says what a name means
+# 0193: Published points live in the SOT, and one index says what a name means
 
 **Status.** Accepted (2026-12-22). [SOURCE-DEFINED]: `docs/superpowers/specs/2026-12-22-published-points-design.md`,
 approved by the human on 2026-12-22. Built on branch `traffic`. **Amends** [0128](0128-a-transit-through-active-sua-is-a-request-to-the-side-that-separates-its-users-restrictions-are-ordinary-strip-assignments.md) §5:

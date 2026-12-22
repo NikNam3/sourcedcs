@@ -277,7 +277,7 @@ test('the Points switch draws the published points, and a name the mission has t
 ### Task 6: Papers and the whole check
 
 **Files:**
-- Create: `docs/adr/0192-published-points.md`
+- Create: `docs/adr/0193-published-points.md`
 - Modify: `infra/RUNBOOK.md` ("The published points": a new cycle, step by step), `CLAUDE.md` (sot, crc-sync, crc-desktop)
 
 - [ ] **Step 1:** Write the ADR (one index, who wins a name, why not in `init`, why the data is not in the repo) and the
@@ -287,5 +287,5 @@ test('the Points switch draws the published points, and a name the mission has t
 - [ ] **Step 3:** `git diff origin/main --stat`, and search the diff for names from the real list. Expected: none that were not
   in the repo before.
 - [ ] **Step 4:** One review of the whole branch against the spec and the Review Focus. Fix, and run the affected files again.
-- [ ] **Step 5:** Commit: `docs: published points, ADR 0192 and the runbook`. Then stop: pushing, releasing and the import into the
+- [ ] **Step 5:** Commit: `docs: published points, ADR 0193 and the runbook`. Then stop: pushing, releasing and the import into the
   live SOT are the human's to approve.

@@ -113,7 +113,7 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       wsHub.broadcastGameTime();
       theaterContext.setMission(mission);
       wsHub.broadcastTheater();
-      wsHub.sendPublishedPoints(); // the theater's squadron routes place some of them (docs/adr/0192)
+      wsHub.sendPublishedPoints(); // the theater's squadron routes place some of them (docs/adr/0193)
       log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
       // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
       // selector naming an airfield the map lacks is legitimate config.

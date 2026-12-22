@@ -1,6 +1,6 @@
 'use strict';
 
-// The published points (docs/adr/0192): the SOT's points.published, the waypoints of the real AIRAC cycle, followed with
+// The published points (docs/adr/0193): the SOT's points.published, the waypoints of the real AIRAC cycle, followed with
 // sim/collection-follower.js and kept in memory. With no answer there are none, and an answer the sot-client marks `old`
 // still serves. It only holds them: which place a name means is airspace/geometry/point-index.js's.
 //   start(sot) / stop()   follow, stop following (app/sot-collections.js's followers)

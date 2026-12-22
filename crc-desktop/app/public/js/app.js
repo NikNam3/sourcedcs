@@ -346,7 +346,7 @@ async function connect() {
         break;
       }
       case 'published-points':
-        // The AIRAC cycle's points the mission has no point of (crc-sync docs/adr/0192): after every init and on a change.
+        // The AIRAC cycle's points the mission has no point of (crc-sync docs/adr/0193): after every init and on a change.
         setPublishedPoints(msg.points);
         refreshPublishedPoints();
         updateMap();

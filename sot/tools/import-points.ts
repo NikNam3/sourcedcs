@@ -1,4 +1,4 @@
-// A cycle of published points into points.published (docs/adr/0192), from the file tools/airac_points/read.py made. By
+// A cycle of published points into points.published (docs/adr/0193), from the file tools/airac_points/read.py made. By
 // hand inside the sot container (infra/RUNBOOK.md, "The published points"):
 //   docker compose exec -e SOT_ACTOR_NAME=<name> sot node tools/import-points.ts <file> [--go] [--allow-removals]
 // It prints what the file adds, moves, changes and removes, and sends that only with --go: the puts, then the deletes, as

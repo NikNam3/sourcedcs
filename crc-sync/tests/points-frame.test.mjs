@@ -1,4 +1,4 @@
-// The published points on the wire (docs/adr/0192): the point index's `published`, so a point the mission has is not in it
+// The published points on the wire (docs/adr/0193): the point index's `published`, so a point the mission has is not in it
 // and a squadron route's fix is where the routes have it. The names and places are invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

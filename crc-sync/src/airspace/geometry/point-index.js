@@ -1,6 +1,6 @@
 'use strict';
 
-// The named points a typed or filed route may use (docs/adr/0128 §5, 0192, H152): the DCS mission's nav points, its airports
+// The named points a typed or filed route may use (docs/adr/0128 §5, 0193, H152): the DCS mission's nav points, its airports
 // by ICAO, the fixes of the theater's routes and the published points of the AIRAC cycle. Names in upper case, the first
 // of a name wins. The one place that decides what a name means: a published name the mission has is the mission's point
 // and left out of `published`; one that is a route's fix takes the fix's place. Pure.

@@ -1,6 +1,6 @@
 'use strict';
 
-// The published points of the AIRAC cycle (crc-sync docs/adr/0192) as the last `published-points` frame gave them. crc-sync
+// The published points of the AIRAC cycle (crc-sync docs/adr/0193) as the last `published-points` frame gave them. crc-sync
 // leaves out every name the mission has and says where each one is, so nothing is compared here. A mission's own points hold
 // one copy per coalition: `oncePerName` keeps the first.
 

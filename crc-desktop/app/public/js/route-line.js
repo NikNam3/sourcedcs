@@ -1,7 +1,7 @@
 'use strict';
 
 // The selected strip's route as a line on the map: its names looked up among the mission's airports and navpoints, then the
-// published points (crc-sync docs/adr/0192). The first of a name wins, as on the server. An airway or a fix nobody has is
+// published points (crc-sync docs/adr/0193). The first of a name wins, as on the server. An airway or a fix nobody has is
 // left out: there is nothing to draw it against.
 
 /**

@@ -1,4 +1,4 @@
-// A published point record's checks (docs/adr/0192). The key is the waypoint's name. The record is where it is, whether it
+// A published point record's checks (docs/adr/0193). The key is the waypoint's name. The record is where it is, whether it
 // is on an FIR boundary, the flight levels at which free route traffic may enter or leave there (null: it may not), the
 // publication it is from and the AIRAC date it last changed. Any other key is refused by name.
 

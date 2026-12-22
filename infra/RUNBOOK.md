@@ -663,7 +663,7 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
   `no mission time`, `no variation`, `no runway in use`, `not in mission`, or the weather's reason (`no weather`, `weather unreadable`:
   `docker logs sot 2>&1 | grep weather` names the field).
 
-## The published points (ADR 0192): once after the first deploy, then at a new AIRAC cycle
+## The published points (ADR 0193): once after the first deploy, then at a new AIRAC cycle
 
 The waypoints of AIP Türkiye are SOT records (`points.published`). Until the first import there are none, and routes know only
 the mission's points, as before. The data never goes into the repo: keep the PDF and the JSON file outside it. Send a cycle when

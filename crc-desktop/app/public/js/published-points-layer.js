@@ -1,6 +1,6 @@
 'use strict';
 
-// The published points on the scope map (crc-sync docs/adr/0192): the mission points' triangle, font and colour, so a point
+// The published points on the scope map (crc-sync docs/adr/0193): the mission points' triangle, font and colour, so a point
 // looks the same wherever it comes from. A boundary point has its name at every zoom, the others from closer in. The layer
 // menu's Points switch shows them (airspace-layer.js).
 

@@ -71,7 +71,7 @@ class WsHub {
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
    * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
    *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
-   * @param {() => object} [deps.publishedPoints] the published-points frame (points/points-frame.js, docs/adr/0192). Absent: no point.
+   * @param {() => object} [deps.publishedPoints] the published-points frame (points/points-frame.js, docs/adr/0193). Absent: no point.
    */
   constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, parWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE, publishedPoints = () => pointsFrame(null) }) {
     this._alerts = alerts;
@@ -79,7 +79,7 @@ class WsHub {
     this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the airport-state message
     this._airportState = airportState; // observations, the weather answer, the ATIS off the air (docs/adr/0189)
     this._airportStateSaid = null; // the last airport-state message sent to everyone, as JSON
-    this._publishedPoints = publishedPoints; // the published points beside the mission's (docs/adr/0192)
+    this._publishedPoints = publishedPoints; // the published points beside the mission's (docs/adr/0193)
     this._publishedPointsSaid = null; // the last published-points frame sent to everyone, as JSON
     this._wall = wallClock;
     this._signOnGraceMs = signOnGraceMs;
@@ -372,7 +372,7 @@ class WsHub {
     this._broadcast(msg);
   }
 
-  /** The published points to everyone, when they or the places they take differ from the last frame (docs/adr/0192). */
+  /** The published points to everyone, when they or the places they take differ from the last frame (docs/adr/0193). */
   sendPublishedPoints() {
     const frame = this._publishedPoints();
     const json = JSON.stringify(frame);

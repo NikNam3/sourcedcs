@@ -1,4 +1,4 @@
-// The published points crc-sync knows (docs/adr/0192): the SOT's points.published, followed and kept in memory, and the point
+// The published points crc-sync knows (docs/adr/0193): the SOT's points.published, followed and kept in memory, and the point
 // index they go into. The names and places are invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

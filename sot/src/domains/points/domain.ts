@@ -1,4 +1,4 @@
-// The points domain (docs/adr/0192): item published, the waypoints of the real AIRAC cycle, one record per name. Only app
+// The points domain (docs/adr/0193): item published, the waypoints of the real AIRAC cycle, one record per name. Only app
 // admin sends it (record-ops.ts), through tools/import-points.ts. A put has no rule beyond the record's check, a delete
 // none beyond the 404. crc-sync follows it and lets routes use the names.
 

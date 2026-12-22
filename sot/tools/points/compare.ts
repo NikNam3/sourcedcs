@@ -1,4 +1,4 @@
-// What a cycle's file changes in the published points the SOT holds (docs/adr/0192). Pure. Only the records of the file's
+// What a cycle's file changes in the published points the SOT holds (docs/adr/0193). Pure. Only the records of the file's
 // own source are compared: a name another source holds stays with it. A record that differs in its cycle alone is
 // unchanged, so `cycle` says when a point last changed. Every list is in name order.
 

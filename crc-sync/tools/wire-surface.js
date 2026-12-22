@@ -10,7 +10,7 @@
 // top-level keys of the hub frames, of every store delta and of the flight wire's frames
 // (src/flight-runtime/wire/, STATE-MODEL-PLAN-S2 Task 15), of the airspace frames with their areas and rows, and of the
 // PAR picture with its approaches and flights (src/par/wire.js, docs/adr/0190), and of the published points
-// (src/points/points-frame.js, docs/adr/0192). Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
+// (src/points/points-frame.js, docs/adr/0193). Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
 // flight record, a relation, a request, a place, a section or another store's record, ack payloads, and the EFSP
 // snapshot's fixed keys.
 

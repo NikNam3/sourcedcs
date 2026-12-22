@@ -1,4 +1,4 @@
-// The points domain, item published (docs/adr/0192): the waypoints of the AIRAC cycle, one record per name, sent by admin
+// The points domain, item published (docs/adr/0193): the waypoints of the AIRAC cycle, one record per name, sent by admin
 // only. The names and places here are invented.
 
 import assert from 'node:assert/strict';

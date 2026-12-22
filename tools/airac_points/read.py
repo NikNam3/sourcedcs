@@ -1,4 +1,4 @@
-"""Reads the waypoints of AIP Türkiye, ENR 4.4, into a JSON file for sot/tools/import-points.ts (docs/adr/0192).
+"""Reads the waypoints of AIP Türkiye, ENR 4.4, into a JSON file for sot/tools/import-points.ts (docs/adr/0193).
 
     nix develop -c python3 -I tools/airac_points/read.py <LT_ENR_4_4_en.pdf> <out.json>
 

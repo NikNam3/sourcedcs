@@ -71,7 +71,7 @@ test('the point index: nav points, airports by ICAO and the fixes of the routes,
   assert.deepEqual([...buildPointIndex(null, []).navPoints], []);
 });
 
-// docs/adr/0192: the published points of the AIRAC cycle, behind the mission and the squadron routes. Invented places.
+// docs/adr/0193: the published points of the AIRAC cycle, behind the mission and the squadron routes. Invented places.
 const QQAAA = { name: 'QQAAA', lat: 37.5, lon: 35.25, boundary: true };
 
 test('a name in both lists is the mission\'s point, and is not in `published`', () => {

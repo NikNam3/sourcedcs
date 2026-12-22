@@ -1,6 +1,6 @@
 'use strict';
 
-/* The published points on the scope map (crc-sync docs/adr/0192), from the real SOT through crc-sync: the layer menu's Points
+/* The published points on the scope map (crc-sync docs/adr/0193), from the real SOT through crc-sync: the layer menu's Points
  * switch draws them, and a name the mission has too is drawn once, where the mission has it. Names and places are invented. */
 
 const { test, expect } = require('./helpers/test');

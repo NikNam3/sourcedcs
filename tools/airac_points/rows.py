@@ -1,4 +1,4 @@
-"""The AIP's table of waypoints (ENR 4.4), row by row, to points (docs/adr/0192). Pure: cells in, points out.
+"""The AIP's table of waypoints (ENR 4.4), row by row, to points (docs/adr/0193). Pure: cells in, points out.
 
 A row is [name, coordinates, routes, remarks]. The remarks say how free route traffic uses the point, one part per use:
 FRA (I) inside, (A), (D) and (AD) for arrivals and departures of the airports named, (E) entry, (X) exit, (EX) both, the

@@ -1,4 +1,4 @@
-/* The published points on the map (crc-sync docs/adr/0192): what the frame holds as GeoJSON, and a mission's points once per
+/* The published points on the map (crc-sync docs/adr/0193): what the frame holds as GeoJSON, and a mission's points once per
    name. Invented names and places. */
 import './helpers/client-env.mjs';
 import test from 'node:test';

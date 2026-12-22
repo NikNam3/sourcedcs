@@ -1,6 +1,6 @@
 'use strict';
 
-// The `published-points` frame (docs/adr/0192): the published points the map draws beside the mission's, straight from the
+// The `published-points` frame (docs/adr/0193): the published points the map draws beside the mission's, straight from the
 // point index the routes read, so a name is in one place on both. A name the mission has is not in it.
 
 const TYPE = 'published-points';
