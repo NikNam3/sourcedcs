@@ -155,6 +155,8 @@ Searched 2026-12-22.
 |---|---|
 | Who works a Position | **Extends** `staffing.js` and `approach-cover.js`; no second list of who is on |
 | Automatic controller's rules | **Reuses** the flight store, the grammar, `may()` and the requests. It only chooses what to type |
+| What a strip tells the aircraft (rest of the route, heading, level) | **One reader** for the pilot, the automatic Center, the airspace probe and the try-out. No new strip fact, state or machine |
+| Typing on a strip | **One way in**, taken out of the flight wire's message handlers; the client, the automatic Center and the new flights use it |
 | Try-out's `pilot.js` | **Move**: how an aircraft flies (heading, level, speed, route, hold) comes into crc-sync, and the try-out uses it from there. Its taxi, takeoff and approach stay |
 | Try-out's `center.js` | **Stays** until arrivals are automated: it makes arrivals for Incirlik, which the automatic Center does not do yet |
 | Simulated targets | **Reuse** the track store, so radar, codes and alerts work unchanged. They are marked as simulated and come through one new source |

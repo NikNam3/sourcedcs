@@ -6,9 +6,8 @@
 **Goal:** IFR flights cross the ten Centers on the scope, worked by a human Center or, with none, by an automatic one.
 Silent, simulated only, and switched off as shipped.
 
-**Architecture:** `src/traffic/` makes and flies the aircraft and puts them into the track store as tracks. `src/automation/`
-decides who works a Position and does the Center's duties by typing on strips. The two meet only in the flight world: the
-pilot reads what the strip says, the controller reads the strip and the track.
+**Architecture:** Two hubs that exist today, the flight store (strips) and the track store (targets). `src/traffic/` puts targets
+in and reads strips; `src/automation/` reads strips and targets and types on strips. Neither knows the other.
 
 **Tech Stack:** crc-sync: CommonJS, `node:test` (`.mjs`). A JSON data file and one follower field for the SOT's points.
 
@@ -21,13 +20,32 @@ The spec's §9 has the search. What the plan adds:
 
 | Piece | Verdict |
 | --- | --- |
-| `automation/who-works.js` | New question on top of `staffing.js`. `staffed()` keeps its meaning, "a human can answer". |
-| `automation/hands.js` | No writer of its own: it calls `flight-runtime/wire/handle.js` `HANDLERS`, the same code a client's message runs. |
-| `traffic/fly.js` | Moved out of the try-out's `pilot.js`, which then requires it. On `src/geo.js`, not the try-out's flat-earth `geo.js`. |
-| `traffic/fleet.js` | The aircraft's own state (place, speed). Strips stay the flight store's; nothing on a strip is copied into it. |
-| Track field `squawk` | One field in `tracks.js`; the transponder model answers it. No second binding path: flights bind by code as today. |
+| Strip state | **None added.** No new fact, state or machine. Offered, agreed, sent, holding are read from the strip each tick; the duties table holds no state and does not check what is legal, the strips refuse. |
+| Typing on a strip | One way in: `flight-runtime/commands.js`, taken out of `wire/handle.js`. The client's messages, the automatic Center and the new flights all call it. |
+| What a strip tells the aircraft | `flight/cleared-path.js`, one reader. Today `probe-view.js` and the try-out's `pilot.js` each work it out; the simulated pilot and the automatic Center would have been a third and a fourth. |
+| The next Center ahead | The search in `flight/receivers.js`, given a list of points: along the course as today, along the route for the automatic Center. Not a second search. |
+| Who works a Position | `flight-runtime/who-works.js`, on `staffing.js` and `approach-cover.js`. `staffed()` keeps its meaning, "a human can answer". |
+| `traffic/fly.js` | Moved out of the try-out's `pilot.js`, which then requires it. |
+| `traffic/fleet.js` | Only what no strip knows: place, height, heading, speed. Type and callsign are read from the strip. |
+| Track fields `squawk`, `simulated` | Two fields in `tracks.js`. No second binding path: flights bind by code as today. |
 | Long-range radars | A fifth field-radar kind through `radars.js`, not a second list. |
 | Made-up points | Records of `points.published` with their own `source`, sent with the points plan's `import-points.ts`. |
+
+## Wiring
+
+| Part | Reads | Writes |
+| --- | --- | --- |
+| Aircraft (`traffic/fleet.js`) | strips | targets; `LEFT_AREA` on a strip |
+| Automatic Center (`automation/index.js`) | strips, targets, who works | commands |
+| New flights (`traffic/spawner.js`) | strips, targets, who works, points | commands; its first place to the fleet |
+
+- Three tickers of their own, `traffic-fleet`, `automation`, `traffic-new`. None calls another; each works from what the hubs
+  hold, so the order does not matter.
+- `src/automation` and `src/traffic` never require each other (a test pins it). The spawner and the fleet are both traffic.
+- One file, `app/traffic-wiring.js`, builds all three from the runtime `app.js` already has. No late binding, no callback
+  passed through a third part.
+- Nothing types on a strip from inside a store's change event, only from its own tick.
+- Later steps join the same way: the DCS aircraft write targets, the voices listen to the strips' changes.
 
 ## Global Constraints
 
@@ -54,7 +72,42 @@ The spec's §9 has the search. What the plan adds:
 
 ---
 
-### Task 1: Long-range radars for the Centers
+### Task 1: One of each, before anything new
+
+A tidy-up with no change in behaviour: the existing tests pass unedited.
+
+**Files:**
+- Create: `crc-sync/src/flight-runtime/commands.js`, `crc-sync/src/flight/cleared-path.js` (pure)
+- Modify: `crc-sync/src/flight-runtime/wire/handle.js` (message to command, nothing else), `wire/index.js`,
+  `crc-sync/src/flight-runtime/index.js` (builds the commands once, gives them to the wire and returns them),
+  `crc-sync/src/flight/receivers.js`, `crc-sync/src/flight-runtime/probe-view.js`
+- Test: `crc-sync/tests/flight-commands.test.mjs`, `crc-sync/tests/cleared-path.test.mjs`, one case in `flight-receivers.test.mjs`
+
+**Interfaces:**
+- `createCommands({ store, directory, planLink, codes, lookupsFor, clock, feed })` with `enter`, `answer`, `undo`, `create`,
+  `end`, `bind`, `view`, each `({ hat, sessionHats, … }) => { ok: true, itemId } | { ok: false, refusal }`; `create` also gives
+  `flightId`
+- `assignedAltFt(facts): number|null`; `routeLeft(route, at, pointOf): string[]`: the fixes still ahead, from the place alone. The
+  nearest leg's far end is next; a fix within 1.5 NM counts as passed; airways and unknown names are left out
+- `clearedPath(facts, at, pointOf): { headingMag: number|null, fixes: string[], hold: object|null, altFt, kt }`
+- `nextOwners(points, fromFacility, areas): { to, facilityId }[]`, exported; `crossFacilityRoutes` gives it the points along the course
+
+- [ ] **Step 1: Failing tests**
+
+```js
+test('a command makes the same history item as the same text over the wire, and the clients get its delta');
+test('a hand-made IFR flight gets a code, and gives it back when refused');
+test('routeLeft: before the first fix, on a leg, at a turn, after a heading off the route, after the last fix');
+test('clearedPath in ROUTE, DIRECT, VECTORED and HOLDING');
+test('nextOwners along a bent route names the Center on the route, not the one straight ahead');
+```
+
+- [ ] **Step 2:** `cd crc-sync && nice -n 19 node --test` on the three files. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4:** Run them with every `flight-*` and `probe*` test. Expected: PASS, no old test edited.
+- [ ] **Step 5:** Commit: `refactor(crc-sync): one way to type on a strip, one reader of what it says`.
+
+### Task 2: Long-range radars for the Centers
 
 **Files:**
 - Modify: `crc-sync/config/sensor-specs.json`, `crc-sync/src/radars.js`, `crc-sync/src/facility/schema-kept.js`,
@@ -84,21 +137,20 @@ test('every shipped Center file has 1 to 3 sites');
 - [ ] **Step 4:** Run it again with the existing `radars`, `coverage`, `facility` and `position-coverage` test files. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(crc-sync): long-range radars for the Centers`.
 
-### Task 2: A simulated aircraft on the scope
+### Task 3: A simulated aircraft on the scope
 
 **Files:**
 - Create: `crc-sync/src/traffic/fly.js` (pure), `crc-sync/src/traffic/as-track.js` (aircraft to track)
 - Modify: `crc-sync/src/tracks.js` (keeps `squawk`), `crc-sync/src/surveillance/transponder.js`,
-  `crc-desktop/e2e/tools/try-out/pilot.js` (requires `fly.js`; keeps taxi, takeoff, approach)
+  `crc-desktop/e2e/tools/try-out/pilot.js` (requires `fly.js` and `cleared-path.js`; keeps taxi, takeoff, approach)
 - Test: `crc-sync/tests/traffic-fly.test.mjs`, `crc-sync/tests/traffic-as-track.test.mjs`, the existing
   `crc-desktop/tests/try-out-pilot.test.js`
 
 **Interfaces:**
-- An aircraft: `{ id, flightId, type, cruiseKt, lat, lon, levelFt, hdg, kt, passed: string[] }`; `hdg` true, `levelFt` as its
-  altimeter shows it
-- `step(ac, facts, { pointOf(name), magVarAt(lat, lon) }, dtS): ac`, a new object
-- `asTrack(ac, { code, convergenceAt, altMFor }): unitData` for `trackStore.update`, id `sim:<ac.id>`, category 1, neutral,
-  `player: null`, `squawk: code`; `altMFor(levelFt, pressureAltFt): number|null`
+- An aircraft: `{ id, flightId, cruiseKt, lat, lon, levelFt, hdg, kt }`; `hdg` true, `levelFt` as its altimeter shows it
+- `step(ac, path, { pointOf(name), magVarAt(lat, lon) }, dtS): ac`, a new object; `path` is `clearedPath`'s answer
+- `asTrack(ac, { callsign, type, code, convergenceAt, altMFor }): unitData` for `trackStore.update`, id `sim:<ac.id>`, category 1, neutral,
+  `player: null`, `squawk: code`, `simulated: true` (the track view passes it on); `altMFor(levelFt, pressureAltFt): number|null`
 
 - [ ] **Step 1: Failing tests**
 
@@ -120,48 +172,24 @@ test('a track with a squawk answers that code, null before it has one; other AI 
 - [ ] **Step 4:** Run both, the transponder and track tests, and `try-out-pilot.test.js`. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(crc-sync): simulated aircraft fly what their strip says`.
 
-### Task 3: Who works a Position, and the hands
-
-**Files:**
-- Create: `crc-sync/src/automation/who-works.js`, `crc-sync/src/automation/hands.js`
-- Test: `crc-sync/tests/automation-who-works.test.mjs`, `crc-sync/tests/automation-hands.test.mjs`
-
-**Interfaces:**
-- `createWhoWorks({ staffed(pos), coverOf(pos), roleOf(pos), automaticRoles: Set, graceOver(): boolean })`, answering
-  `(pos) => 'HUMAN' | 'AUTOMATIC' | 'NOBODY'`
-- `createHands({ env })`, `env` being the flight wire's handler env: `enter(pos, flightId, text)`, `answer(pos, requestId, answer)`,
-  `create(pos, { callsign, type, military })`, each `{ ok, refusal? }`; `create` also gives `flightId`
-
-- [ ] **Step 1: Failing tests**
-
-```js
-test('signed on, covered by the ladder, or an empty approach under a human Center: HUMAN');
-test('nobody there and the role has duties: AUTOMATIC; no duties: NOBODY');
-test('an empty approach under an automatic Center is NOBODY');
-test('a lost connection stays HUMAN for the grace, then AUTOMATIC');
-test('after a restart nothing is AUTOMATIC until the grace is over');
-test('the hands\' entry makes the same history item as the same text over the wire');
-test('a hand-made IFR flight gets a code, and gives it back when refused');
-```
-
-- [ ] **Step 2:** Run both. Expected: FAIL.
-- [ ] **Step 3: Implement.** `hands.enter` passes the versions it read as `basedOn`, and only the acting Position as the session's hats.
-- [ ] **Step 4:** Run both. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(crc-sync): who works a Position, and an automatic controller's hands`.
-
 ### Task 4: The Center's duties
 
 **Files:**
-- Create: `crc-sync/src/automation/center-duties.js` (pure), `crc-sync/src/automation/way-ahead.js` (pure: the rest of a route, the
-  next Center on it, the last fix before it, the time to it), `crc-sync/src/automation/index.js` (the ticker)
-- Test: `crc-sync/tests/automation-center.test.mjs`, `crc-sync/tests/automation-way-ahead.test.mjs`
+- Create: `crc-sync/src/flight-runtime/who-works.js`, `crc-sync/src/automation/center-duties.js` (pure),
+  `crc-sync/src/automation/way-ahead.js` (pure: Task 1's `routeLeft` and `nextOwners` put together, with the last fix before the
+  boundary and the time to it), `crc-sync/src/automation/index.js` (the ticker)
+- Test: `crc-sync/tests/who-works.test.mjs`, `crc-sync/tests/automation-center.test.mjs`, `crc-sync/tests/automation-way-ahead.test.mjs`
 
 **Interfaces:**
-- `wayAhead({ track, route, limit, pointOf, ownersAt(point), from }): { next: string|null, boundaryNm, lastFix, minutesToLastFix }`
+- `createWhoWorks({ staffed, coverOf, roleOf, startGraceOver })`: `(pos) => 'HUMAN' | 'AUTOMATIC' | 'NOBODY'`. The automatic roles are one
+  list in this file, today `ROLES.CTR`. The grace after a restart is `release-revert.js`'s `graceOver`; a lost connection
+  already counts as staffed for its grace
+- `wayAhead({ track, fixes, pointOf, areas, fromFacility }): { next: string|null, boundaryNm, lastFix, minutesToLastFix }`
 - `centerDuty({ pos, flight, requests, track, way, now }): { enter: text } | { answer, requestId } | null`: the first duty that is due
-- `createAutomation({ whoWorks, hands, dutiesByRole, world, isTraffic(flightId), … }): { tick() }`: at most one act per flight and tick
+- `createAutomation({ whoWorks, commands, lookupsFor, store, pointOf, areas, clock, log }): { tick() }`: at most one act per flight and
+  tick, only on flights whose track is `simulated`. A role in the automatic list with no duties stops start-up
 
-The duties, first match wins (`P` = the acting Center, `N` = `way.next`):
+The duties hold no state: every condition is a reading of the strip, its requests and the track. First match wins (`P` = the acting Center, `N` = `way.next`):
 
 | # | When | Act |
 | --- | --- | --- |
@@ -176,10 +204,12 @@ The duties, first match wins (`P` = the acting Center, `N` = `way.next`):
 | 9 | N is a route the strips offer now, no offer open, none refused since the last hold | `HO N` |
 | 10 | no N ahead, holding or on a heading | `VIA <rest of the route>` |
 
-- [ ] **Step 1: Failing tests** on a real flight store with two Centers, tracks from Task 2 and a clock the test moves. Each lists the
+- [ ] **Step 1: Failing tests** on a real flight store with two Centers, tracks from Task 3 and a clock the test moves. Each lists the
   acts in order:
 
 ```js
+test('who works: signed on, covered, a lost connection in its grace, or an empty approach under a human Center: HUMAN');
+test('who works: nobody there and an automatic role: AUTOMATIC, but not before the grace after a restart; other roles: NOBODY');
 test('accepted at once: HO, contact, CI at the next Center, and it holds control');
 test('no answer: withdraw, hold at the last fix, HO again; accepted: VIA … CW, contact');
 test('UNABLE: hold, and no new offer until 5 minutes before the EFC');
@@ -192,10 +222,10 @@ test('a player\'s flight offered to an automatic Center: no act');
 test('a refused act is logged once per flight and code, and tried again');
 ```
 
-- [ ] **Step 2:** Run both. Expected: FAIL.
+- [ ] **Step 2:** Run the three. Expected: FAIL.
 - [ ] **Step 3: Implement.** If a flight-world rule makes a row impossible as written, keep the spec's order of events and note it in
   the report. A flight with no `lastFix` on P's side holds at its present position's next fix.
-- [ ] **Step 4:** Run both, plus `tests/no-position-ids.test.mjs`. Expected: PASS.
+- [ ] **Step 4:** Run the three, plus `tests/no-position-ids.test.mjs`. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(crc-sync): an automatic Center works the traffic`.
 
 ### Task 5: The fleet
@@ -208,7 +238,7 @@ test('a refused act is logged once per flight and code, and tried again');
 - Test: `crc-sync/tests/traffic-fleet.test.mjs`
 
 **Interfaces:**
-- `createFleet({ store, trackStore, file, clock, geometry, log }): { add(ac), tick(), has(flightId), all(), clear() }`
+- `createFleet({ store, trackStore, file, clock, geometry, log }): { add(ac), tick() }`. It clears itself on the store's `onReset`
 - `insideCenters(point): boolean`, true when a Position of role CTR owns the airspace there
 
 - [ ] **Step 1: Failing tests**
@@ -218,14 +248,14 @@ test('each tick moves every aircraft by the mission time passed, 5 s at most, ne
 test('a flight binds to its own strip by its code');
 test('past the outer edge the target goes and the strip ends LEFT_AREA, also under a human');
 test('a flight on a forgotten heading ends there too');
-test('a strip that ended takes its aircraft with it');
+test('a strip that ended takes its aircraft with it: read from the strips each tick, no message needed');
 test('a restart: same places, same strips, no second aircraft');
 test('a DCS mission load keeps them; a mission reset clears them');
 test('a file it cannot read stops start-up, naming it');
 ```
 
 - [ ] **Step 2:** Run it. Expected: FAIL.
-- [ ] **Step 3: Implement.** The file is written once every 5 s and at stop, through the store's `atomic-write.js`; its shape check is
+- [ ] **Step 3: Implement.** `LEFT_AREA` goes through `createWorldApplier`, as the ATIS does. The file is written once every 5 s and at stop, through the store's `atomic-write.js`; its shape check is
   `persisted-shape.js`'s. A new aircraft counts as inside until it has been inside once, 5 minutes at most.
 - [ ] **Step 4:** Run it with the flight-store and `end` tests. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(crc-sync): the traffic's aircraft, kept over a restart`.
@@ -233,11 +263,11 @@ test('a file it cannot read stops start-up, naming it');
 ### Task 6: New flights, and everything connected
 
 **Files:**
-- Create: `crc-sync/config/traffic.json`, `crc-sync/src/traffic/{settings,draw-route,draw-flight,spawner,index}.js`,
+- Create: `crc-sync/config/traffic.json`, `crc-sync/src/traffic/{settings,draw-route,draw-flight,spawner}.js`,
   `crc-sync/src/app/traffic-wiring.js`, `sot/tools/points/made-up.json`
 - Modify: `crc-sync/src/points/published-points.js` (keeps `entry` and `exit` too; the frame does not carry them),
   `crc-sync/src/app.js`, `crc-sync/src/app/tickers.js`
-- Test: `crc-sync/tests/traffic-draw.test.mjs`, `crc-sync/tests/traffic-app.test.mjs`, one case in `sot/tests/import-points.test.ts`
+- Test: `crc-sync/tests/traffic-draw.test.mjs`, `crc-sync/tests/traffic-app.test.mjs`, `crc-sync/tests/traffic-wiring.test.mjs`, one case in `sot/tests/import-points.test.ts`
 
 **Interfaces:**
 - `config/traffic.json`, layered by `state/traffic.json` as other tuning files:
@@ -260,6 +290,8 @@ test('about one in five is military; a callsign in use is never drawn');
 test('a flight appears only in an automatic Center, never within 15 NM of another at its level');
 test('none starts whose route leads into a Center that flights hold for');
 test('made-up points: names of five letters, source MADE-UP, every record passes the SOT\'s check');
+// traffic-wiring
+test('automation and traffic never require each other; both write strips through commands only, but for the fleet\'s LEFT_AREA');
 // traffic-app: createApp with a fake SOT and invented points, clock moved by hand
 test('as shipped: no flight, no track, no strip');
 test('with flights 6: after 40 minutes 5 to 7 inside, every strip held by a Center');
@@ -268,13 +300,13 @@ test('24 hours in fast motion, humans signing on and off at random');
 //   no strip older than its flight, no flight unseen by its strip, no act on a human's Position, 4 to 8 inside in 95 % of the minutes
 ```
 
-- [ ] **Step 2:** Run both. Expected: FAIL.
-- [ ] **Step 3: Implement.** One ticker `traffic`, 1 Hz: fleet, automation, spawner. The spawner makes at most one flight every 60 s of
-  mission time, by `hands.create`, `C VIA …`, `C <last fix>` and the level; if one of these is refused, it drops the strip and
+- [ ] **Step 2:** Run the three. Expected: FAIL.
+- [ ] **Step 3: Implement.** The three tickers of "Wiring", 1 Hz each. The spawner makes at most one flight every 60 s of
+  mission time, by `commands.create`, `C VIA …`, `C <last fix>` and the level; if one of these is refused, it drops the strip and
   logs. Two local checks before committing: no made-up name is
   one of the real 620, and with the real outlines every Center but the inside one holds two or more made-up points, and 1000
   routes can be drawn from the real points.
-- [ ] **Step 4:** Run both with `tests/app-boot.test.mjs` and the ticker tests. The 24 h test must take under 60 s. Expected: PASS.
+- [ ] **Step 4:** Run the three with `tests/app-boot.test.mjs` and the ticker tests. The 24 h test must take under 60 s. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(crc-sync): IFR overflights cross the Centers`.
 
 ### Task 7: Papers and the whole check
