@@ -2,8 +2,9 @@
 
 // The weather and the automatic ATIS, composed (V26-PLAN-4A, docs/adr/0188, 0189): the SOT's sim.weather for this mission
 // (sim/weather-follower.js, started with the other SOT followers), every mission airport's observation
-// (sim/field-observations.js), the ATIS frequency records (atis/frequencies.js), the runway in use from the wind once a
-// mission (flight-runtime/runway-from-wind.js) and the ATIS loop with its transmitter (atis/loop.js, atis/transmitter.js).
+// (sim/field-observations.js) and the official one the ATIS says (atis/official-observations.js), the ATIS frequency
+// records (atis/frequencies.js), the runway in use from the wind once a mission (flight-runtime/runway-from-wind.js) and
+// the ATIS loop with its transmitter (atis/loop.js, atis/transmitter.js).
 // One ticker, `atis`, runs the wind pick, then the loop, then sends the airport-state message when it says something new.
 // A `state/apt-config.json` left from the client's ATIS (the old APRT runway, letter and manual weather) is not read: it
 // is warned about once at start, never refused (nothing in it is needed).
@@ -15,6 +16,7 @@ const { createWeatherFollower } = require('../sim/weather-follower');
 const { createFieldObservations } = require('../sim/field-observations');
 const { createAtisFrequencies } = require('../atis/frequencies');
 const { createTransmitter } = require('../atis/transmitter');
+const { createOfficialObservations } = require('../atis/official-observations');
 const { createAtisLoop } = require('../atis/loop');
 const { createRunwayFromWind } = require('../flight-runtime/runway-from-wind');
 
@@ -46,6 +48,9 @@ function buildAtis(d) {
     wallClock,
     missionClock: d.missionClock,
   });
+  const official = createOfficialObservations({
+    observations, directory, missionId: () => d.missionSession.missionId(), clock: d.missionClock,
+  });
   const frequencies = createAtisFrequencies({ serviceFrequencies: d.serviceFrequencies, onChange: note });
   const windOf = (field) => {
     const o = observations.of(field);
@@ -53,7 +58,7 @@ function buildAtis(d) {
   };
   const runwayFromWind = createRunwayFromWind({ store: flight.store, directory, windOf, log });
   const loop = createAtisLoop({
-    directory, store: flight.store, frequencies, observations, weatherReason: () => weather.reason(),
+    directory, store: flight.store, frequencies, observations, official, weatherReason: () => weather.reason(),
     transmitter: createTransmitter({ grpcClient: d.grpcClient, coalition: d.ownCoalition, wallClock, log }),
     clock: d.missionClock, wallClock, log,
   });
