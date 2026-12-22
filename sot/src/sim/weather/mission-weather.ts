@@ -7,6 +7,8 @@
 // field means is DCS's mission format (ADR 0188):
 //   wind.atGround.dir      the direction the wind blows TO, so it comes FROM dir + 180 (windFrom below); checked by
 //                          hand on the server 2026-12-21 (dir 300 seen from 120)
+//   wind.at2000, at8000    the winds aloft, at 2,000 and 8,000 m above the sea, `dir` as at the ground. Nothing on the
+//                          ground needs them, so a mission without one is not refused: its windsAloft is null
 //   groundTurbulence       m/s added to the wind for its peak (still on the hand-check list)
 //   fog2 (mode 4)          the mission editor's manual fog: a timeline of keys, each `time` seconds after the mission's
 //                          start (start_time), with its visibility and thickness in metres; DCS slides between them
@@ -27,8 +29,12 @@ export type MissionClouds =
 
 export type FogKey = { atLocalMs: number; visibilityM: number; thicknessM: number };
 
+/** The wind at a height above the sea. */
+export type WindAloft = { altM: number; fromDegTrue: number; speedMps: number };
+
 export type MissionWeather = {
   wind: { fromDegTrue: number; speedMps: number; turbulenceMps: number };
+  windsAloft: WindAloft[] | null;
   visibilityM: number;
   fog: { keys: FogKey[] } | null;
   dust: { visibilityM: number } | null;
@@ -69,6 +75,22 @@ function numberAt(root: unknown, path: string, under?: string): number {
 /** The mission's `dir` is where the wind blows to (see the head); a wind comes from the opposite direction. */
 export function windFrom(dir: number): number {
   return (((dir + 180) % 360) + 360) % 360;
+}
+
+const ALOFT_M = [2000, 8000] as const;
+
+/** The winds aloft, lowest first, or null when the mission lacks one (see the head). */
+function windsAloftOf(raw: unknown): WindAloft[] | null {
+  try {
+    return ALOFT_M.map((altM) => ({
+      altM,
+      fromDegTrue: windFrom(numberAt(raw, `wind.at${String(altM)}.dir`)),
+      speedMps: numberAt(raw, `wind.at${String(altM)}.speed`),
+    }));
+  } catch (error) {
+    if (error instanceof Missing) return null;
+    throw error;
+  }
 }
 
 /** The mission's start, local wall-face epoch ms, from env.mission's `date` and `start_time`. */
@@ -140,6 +162,7 @@ export function parseMissionWeather(raw: unknown, start?: unknown): Checked<Miss
           speedMps: numberAt(raw, 'wind.atGround.speed'),
           turbulenceMps: numberAt(raw, 'groundTurbulence'),
         },
+        windsAloft: windsAloftOf(raw),
         visibilityM: numberAt(raw, 'visibility.distance'),
         fog: fogOf(raw, start),
         dust: isObject(raw) && raw.enable_dust === true ? { visibilityM: numberAt(raw, 'dust_density') } : null,

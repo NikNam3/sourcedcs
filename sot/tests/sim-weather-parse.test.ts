@@ -10,6 +10,10 @@ test('a mission weather reads into SI units, the wind as the direction it blows 
   assert.ok(r.ok);
   assert.deepEqual(r.value, {
     wind: { fromDegTrue: 270, speedMps: 5, turbulenceMps: 2 },
+    windsAloft: [
+      { altM: 2000, fromDegTrue: 280, speedMps: 10 },
+      { altM: 8000, fromDegTrue: 300, speedMps: 20 },
+    ],
     visibilityM: 80000,
     fog: null,
     dust: null,
@@ -23,6 +27,7 @@ test('the wind direction wraps: blowing to 270 comes from 090', () => {
   const r = parseMissionWeather({ ...RAW, wind: { atGround: { speed: 3, dir: 270 } } });
   assert.ok(r.ok);
   assert.equal(r.value.wind.fromDegTrue, 90);
+  assert.equal(r.value.windsAloft, null, 'a mission without winds aloft is read all the same');
 });
 
 // env.mission's date and start_time: 27 August 2026, 07:00 local (the server's STT_v21.2.7 mission).
