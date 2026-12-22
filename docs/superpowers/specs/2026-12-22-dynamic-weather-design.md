@@ -1,6 +1,6 @@
 # Dynamic weather: a new weather every restart, its forecast, and the weather page
 
-**Status.** Draft for the human's approval, 2026-12-22. Builds on ADR 0188 (the mission's weather in the SOT), ADR 0189
+**Status.** Approved by the human, 2026-12-22. Builds on ADR 0188 (the mission's weather in the SOT), ADR 0189
 (the automatic ATIS) and pull request 160 (`tools/dcs-host`, the scripts that start DCS). "**(human)**" marks what the
 human decided; "**(my call)**" what this document proposes.
 
