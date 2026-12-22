@@ -24,7 +24,7 @@ website shows it to pilots, and lets admins set the next restart by hand.
 - Fields in the ten facility files without one. The page shows a field once its file has it; today that is LTAG.
 
 **Anti-goals (it fails even if it works)**
-- A website or SOT outage keeps DCS from starting.
+- An outage of the website, the SOT or the weather service keeps DCS from starting.
 - The ATIS says something the pilot does not see out of the window.
 - The public page or its API gives away how the forecast will really turn out.
 - The weather is bad so often that people stop flying.
@@ -36,24 +36,32 @@ website shows it to pilots, and lets admins set the next restart by hand.
 | Piece | Verdict |
 | --- | --- |
 | `sim.weather` (SOT) | **Kept as it is**: what DCS is running, read from DCS. The plan is separate, "what comes next"; neither replaces the other (`docs/wip/SSOT.md` §4.3, intent and actual). |
-| `parseMissionWeather`, `resolveSky` (SOT) | **Reused**: the plan stores the `MissionWeather` shape plus the winds at 2,000 and 8,000 m, which the parser learns to read too; the new mission writer is tested by reading its output back with it. |
+| `parseMissionWeather`, `resolveSky` (SOT) | **Reused**: the plan has the `MissionWeather` shape plus the winds at 2,000 and 8,000 m, which the parser learns to read too. The mission writer (weather service) is tested by reading its output back with this parser. |
 | `weather.cloud-presets` (SOT) | **Extended** with the visibility in rain and the allowed cloud base (§5). |
 | `field-weather.js`, `fog-at.js` (crc-sync) | **Reused** for the TAF: a forecast for a field is the same observation, worked out for a later time. No second set of per-field rules. |
-| `sun.js` (crc-sync) | **Copied** to the SOT in TypeScript, with a parity test, as the repo does for other code shared across services. The two packages have no common library. |
+| `sun.js` (crc-sync) | **Copied** to the weather service, with a parity test: the two are separate images with no common library. |
 | `weather-text.js` (crc-desktop) | **Stays separate**: the panel's short line, not a METAR. The METAR text is new and has one home, crc-sync. |
 | atobrief's METAR/TAF decoder | **Not used**: it reads typed text. The page gets numbers and the finished text. |
 | `tools/miztoyaml` | **Not used**: it only reads missions, in Python, and is ignored (ADR 0170). |
+| `weather/`, the new service | **New**: nothing in the repo generates weather. `docs/wip/SSOT.md` §4.3 already planned a separate service for it. It talks to the SOT with `sot-client`, **reused**, and keeps nothing itself. |
 | `tools/dcs-host/start-dcs.ps1` | **Extended**: the one place that runs before DCS. |
 | `requireAdmin`, `requireServiceToken`, `sot.js` (web) | **Reused**. |
 
 ## 3. Approaches
 
-- **A (picked by the human): the SOT plans, a small tool on the DCS machine fetches it before DCS starts.** Works with
-  any restart; needs a script on the Windows machine.
+**How the weather gets into DCS**
+- **A (picked by the human): a small tool on the DCS machine fetches it before DCS starts.** Works with any restart;
+  needs a script on the Windows machine.
 - **B: DCS Real Weather fed with our weather.** Less writing code, but it has no fog timeline and no chosen start time,
   so our own step stays anyway.
 - **C: push it through DCS-gRPC.** Nothing to install, but it makes the network's power to run code in DCS a feature,
   and has to change the mission file under a running DCS.
+
+**Who plans it.** The SOT stores and checks, it does not plan **(human)**.
+- **A (picked by the human): a new small service, `weather`.** Does nothing else, and may be down for two days without
+  anyone noticing at a restart. One more container.
+- **B: crc-sync.** Has the per-field rules, but reports what DCS does; planned and real weather would sit side by side.
+- **C: sourcedcs-web.** Has the admin panel, but is no place for weather rules.
 
 ## 4. Time and date
 
@@ -70,40 +78,51 @@ website shows it to pilots, and lets admins set the next restart by hand.
 
 - One mission ends where the next begins, to within two minutes, so the forecast runs on across the restart.
 - An admin can set another start time and date for one restart (§8).
-- This holds because the server never pauses when empty (`pause_without_clients = false`, read on the server 2026-12-22).
-  If someone pauses it, everything on the page still follows the in-game clock, and the next start puts it right.
+- This holds because the server never pauses when empty (`pause_without_clients = false`, read on the server
+  2026-12-22). If someone pauses it, everything on the page still follows the in-game clock, and the next start puts it
+  right.
 - In-game local time is Zulu + 3 all year (the SOT's theater record), as today.
 
-## 5. The weather plan (SOT)
+## 5. The weather plan (the `weather` service)
 
-New module `sot/src/weather-plan/`, pure but for its store and its hourly run.
+A new folder `weather/`: one TypeScript service built like the SOT's (Node type stripping, no framework needed), app id
+`weather` at the SOT, only on the internal network, with no public route and no database. It reads its inputs from the
+SOT, works out the plan, and sends it back. After a restart it carries on from what the SOT holds.
 
-- **Days.** One plan per mission day, 06:00Z to 06:00Z real time. The SOT always has today and the next two, makes a
-  missing one at start-up and hourly, and never changes a stored one by itself. The restart hour is one setting.
+- **Days.** One plan per mission day, 06:00Z to 06:00Z real time. The service keeps today and the next two in the SOT,
+  checks hourly and at start-up for a missing one, and changes a stored one only for an admin's change. The restart hour
+  is one setting.
 - **How a day is made (my call).** Each day is in one of four patterns: settled, fair, unsettled, frontal. The next
   day's pattern depends on this one's and on the month, so weather lasts a few days and turns. Pattern and month give
   the ranges for wind (ground, 2,000 m, 8,000 m), gusts, pressure, temperature, cloud preset and base, haze and fog.
   The numbers are in one tuning file, for Syria only; another theater answers `NO_CLIMATE` and its mission keeps the
   weather it was built with.
-- **How often it is bad (my call).** At LTAG, over a year, between 15:00Z and 03:00Z real time (when people
-  fly): about 80 % VFR, 12 % MVFR, 6 % IFR, 2 % LIFR, more in winter, almost none in summer. A test simulates ten years and checks it within 3 points.
+- **How often it is bad (my call).** At LTAG, over a year, between 15:00Z and 03:00Z real time (when people fly): about
+  80 % VFR, 12 % MVFR, 6 % IFR, 2 % LIFR, more in winter, almost none in summer. A test simulates ten years and checks
+  it within 3 points.
 - **Fog.** Keys on the in-game clock, up to 24 h, turned into seconds after the start when the mission is written.
-  Radiation fog forms late at night in light wind and clear sky, and burns off one to four hours after sunrise. Mist of 3 to
-  6 SM comes and goes on other days. All of it is DCS fog, so the ATIS says mist or fog with no new rule. In winter in-game sunrise is 14:23Z, so the fog lifts in the European
-  afternoon.
+  Radiation fog forms late at night in light wind and clear sky, and burns off one to four hours after sunrise. Mist of
+  3 to 6 SM comes and goes on other days. All of it is DCS fog, so the ATIS says mist or fog with no new rule. In winter
+  in-game sunrise is 14:23Z, so the fog lifts in the European afternoon.
 - **What DCS can show.** The cloud base stays inside the range DCS allows for the preset (`presetAltMin`/`Max` in
   `clouds.lua`, added to the preset records). Only Preset17 to 20 may go below 1,000 ft above LTAG, so an IFR ceiling is
-  one of those four, without rain; the rain presets start at 1,140 ft or higher. DCS shows 3 to 5 km in its rain presets while our ATIS would say 10 SM: the preset record gains
-  `visibilityM`, and `sim.weather` applies it.
+  one of those four, without rain; the rain presets start at 1,140 ft or higher. DCS shows 3 to 5 km in its rain presets
+  while our ATIS would say 10 SM: the preset record gains `visibilityM`, and `sim.weather` applies it.
 - **Chance.** The random numbers come from a seed stored with the day, so a test can repeat any day.
 
-**Items of the `weather` domain**
+**Items of the SOT's `weather` domain.** The SOT checks shape and ranges and stores; every item has one writer.
 
 | Item | Holds | Written by |
 | --- | --- | --- |
-| `weather.plan` | the days, the admin's change for the next restart, what was last taken by DCS | the SOT; ops `set`, `reroll`, `clear`, `take` from sourcedcs-web |
-| `weather.forecast` | what a forecaster would believe now (§6) | the SOT only |
+| `weather.request` | the admin's change for the next restart: an id, the values, a re-roll or "back to automatic", who and when | sourcedcs-web |
+| `weather.plan` | the days, and whether DCS runs what was planned | weather |
+| `weather.forecast` | what a forecaster would believe now (§6) | weather |
+| `weather.package` | the finished starts for DCS (§7), and the id of the request in them | weather |
+| `weather.start` | the last start DCS reported: when, which package, which request | sourcedcs-web, for the DCS machine |
 | `weather.fields` | per ICAO: observation, METAR, TAF, ATIS | crc-sync |
+
+A request is open until a `weather.start` names it; then it is used up and its weather is that day's plan. Nothing has to
+be deleted, so no two writers can get in each other's way.
 
 ## 6. The forecast
 
@@ -122,9 +141,9 @@ New module `sot/src/weather-plan/`, pure but for its store and its hourly run.
 
 - The PC reboots at 06:00Z (`shutdown.exe` as a scheduled task) and logs in by itself; `start-dcs.ps1` runs from the
   Startup folder. After a crash nothing restarts DCS by itself, as today: whoever starts it uses the same script.
-- `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**: a finished start for every
-  hour of the next 48, each with its start time, date and `["weather"]` table (fog keys count from the start). The SOT
-  writes the tables.
+- `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**: a finished start for
+  every hour of the next 48, each with its start time, date and `["weather"]` table (fog keys count from the start). The
+  weather service writes them, the SOT stores them (`weather.package`), the website only hands them on.
 - New `tools/dcs-host/prepare-mission.ps1`, called by `start-dcs.ps1` between the repair and DCS:
   1. takes the newest `.miz` in `Missions\Template` as the original, which it never changes;
   2. asks for a new package, for at most 20 seconds, else uses the saved one; takes the start nearest to now and
@@ -133,15 +152,16 @@ New module `sot/src/weather-plan/`, pure but for its store and its hourly run.
   4. writes `Missions\Today\SOURCE_today.miz`: the original with `weather`, `start_time` and `date` replaced and
      nothing else, reads it back, and only then puts it in place of the old one;
   5. puts that file first in `serverSettings.lua` and makes it the one that starts;
-  6. reports the start (`take`).
+  6. reports the start (`POST /api/dcs-host/start`, stored as `weather.start`).
 - **No answer:** the saved package covers 48 hours, and a scheduled task renews it at 05:45Z. With none that covers now,
-  or if anything else fails, DCS starts with the file of the last start. A `take` that could not be sent goes with the
+  or if anything else fails, DCS starts with the file of the last start. A report that could not be sent goes with the
   next one. Every case is logged.
 - **An admin's change** is taken by the next start, planned or not, and then becomes that day's plan. **Any other
   unplanned restart** keeps the day's plan, an admin's included, with the clock and the fog where they should be by now.
 - **To fly a new mission version**, drop it into `Missions\Template`. A mission picked by hand in the server's own list
   runs as it is until the next restart, which goes back to `SOURCE_today.miz` **(my call)**.
-- **Did it arrive?** The SOT compares `sim.weather` with what was taken. A difference shows on the admin panel.
+- **Did it arrive?** The weather service compares `sim.weather` with `weather.start`. A difference shows on the admin
+  panel.
 
 ## 8. The website
 
@@ -167,15 +187,16 @@ New module `sot/src/weather-plan/`, pure but for its store and its hourly run.
   date. **Back to automatic** undoes it.
 - A change counts for one restart, then all is automatic again. The panel says who made it and when.
 - Values DCS cannot show are refused with the reason, by the SOT.
+- Until the weather service has worked a change into the package, the panel says "not planned yet".
 
 ## 9. The ATIS, checked
 
 Its rules and tests are right for weather that does not move (52 tests pass). With moving fog:
 1. **Wrong time.** It says the time of the hourly observation even when the visibility changed after it. An observation
    shall carry the time it was made.
-2. **Too many letters.** Every small step of visibility gives a new letter. Between hourly observations a new one is made
-   only when a special observation is due (FMH-1): visibility through 3, 2, 1 or 1/2 SM, ceiling through 3,000, 1,500,
-   1,000 or 500 ft, or a kind of weather starting or ending. A runway change gives a new letter at once, as now.
+2. **Too many letters.** Every small step of visibility gives a new letter. Between hourly observations a new one is
+   made only when a special observation is due (FMH-1): visibility through 3, 2, 1 or 1/2 SM, ceiling through 3,000,
+   1,500, 1,000 or 500 ft, or a kind of weather starting or ending. A runway change gives a new letter at once, as now.
 3. **Rain.** Visibility in the rain presets (§5).
 
 The METAR on the page is this same observation. ADR 0189 is amended, and crc-sync sends the fields' reports to
@@ -187,6 +208,7 @@ The METAR on the page is this same observation. ADR 0189 is amended, and crc-syn
 | --- | --- |
 | The website or the SOT, at a restart | DCS starts with the saved package (§7) |
 | The new mission file is damaged | It is not used; yesterday's file runs |
+| The weather service | The stored days and package go on for up to 48 hours; an admin's change waits and the panel says so |
 | The SOT, during the day | ATIS and page keep the last answer, marked old |
 | crc-sync | The page shows the last reports with their time |
 | DCS runs another mission | ATIS and METAR follow DCS as today; the TAF is amended; the admin panel says so |
@@ -195,7 +217,7 @@ The METAR on the page is this same observation. ADR 0189 is amended, and crc-syn
 
 Each step ships alone and is useful alone.
 1. **ATIS:** the three fixes of §9 (crc-sync, SOT).
-2. **Plan and forecast** in the SOT, with the ten-year test.
+2. **The weather service** with plan and forecast, the SOT items, its image, deploy and key, and the ten-year test.
 3. **The tool** on the DCS machine and its route. From here the weather changes daily.
 4. **METAR and TAF** in crc-sync.
 5. **The weather page**, then **the admin panel**. Their look is agreed with the human on mockups first.
