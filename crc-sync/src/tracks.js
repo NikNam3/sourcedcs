@@ -1,6 +1,7 @@
 'use strict';
 
-// Every DCS unit crc-sync knows about, as DCS reports it: ground truth.
+// Every DCS unit crc-sync knows about, as DCS reports it, and the simulated traffic beside them (src/traffic/as-track.js):
+// ground truth.
 //
 // None of this goes to a client as-is. What a controller is told about a
 // track is decided by surveillance/presentation.js from what their sensors
@@ -62,6 +63,8 @@ class TrackStore {
       // the lowest number (flight-runtime/world-feed/bindings.js; end review R3a M4).
       group:         Number.isSafeInteger(unitData.group) ? unitData.group : null,
       numberInGroup: Number.isSafeInteger(unitData.numberInGroup) ? unitData.numberInGroup : null,
+      // Only a simulated aircraft has these: that it is one, and the code its transponder sends (null before it has one).
+      ...(unitData.simulated === true ? { simulated: true, squawk: unitData.squawk ?? null } : {}),
     };
     this._tracks.set(unitData.id, track);
     this._lastSeen.set(unitData.id, Date.now());
