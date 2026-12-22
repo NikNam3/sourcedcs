@@ -280,7 +280,7 @@ test("the shipped presets carry DCS's allowed base, and the rain ones a visibili
   Expected: the new assertions FAIL.
 
 - [ ] **Step 3: Implement** the three fields in `validatePreset` and `convertPreset`, then regenerate:
-  `node tools/cloud-presets/from-clouds-lua.ts /home/nklx/dev/personal/dcs-data/extracted/clouds.lua > /tmp/p.json && mv /tmp/p.json tools/cloud-presets/shipped.json`
+  `node tools/cloud-presets/from-clouds-lua.ts <DCS World>/Config/Effects/clouds.lua > /tmp/p.json && mv /tmp/p.json tools/cloud-presets/shipped.json`
   (expected on stderr: `34 presets`). `git diff` shows added fields only, no changed layer.
 
 - [ ] **Step 4: Run them again.** Expected: PASS. Then `npm run typecheck && npm run lint && npm run format:check`.
