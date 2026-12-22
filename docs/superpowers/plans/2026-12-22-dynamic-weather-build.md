@@ -34,6 +34,7 @@ The design's §2 holds. What the build adds to it:
 | Single-value items | New `document-item.ts` in the SOT: `record-ops.ts` is for lists of records by key. All six items use the one. |
 | Sun times | Copied into `weather/` with a parity test against crc-sync's. The page gets night and day from crc-sync. |
 | Flight category | crc-sync's `category.js` for the page. The climate test counts its own days with the same limits, in the test only. |
+| The fog in the package | Once, on the in-game clock. The first design had 24 finished sets a day, by hour of start; the tool subtracts its start time instead, which is exact and also fits an admin's own start time. |
 | The tool's rule for "which day" | Only in `prepare-mission.ps1`, since it must work alone. The service never works it out again; it reads the start report. |
 
 ## The items (Task 1 fixes them, all later tasks use them)
@@ -48,11 +49,11 @@ qnhHpa }`. The SOT answers it with `sky` and without `clouds`' record lookup lef
 | `weather.request` | `{ id, kind: 'SET' \| 'REROLL' \| 'AUTO', weather?: RequestWeather, start?: { date, localTime } }`, stamped `at`, `by` |
 | `weather.plan` | `{ restartHourZ, days: [Day], next: Day \| null, usedRequestId, running: 'AS_PLANNED' \| 'OTHER' \| 'UNKNOWN' }` |
 | `weather.forecast` | `{ issuedAtZuluMs, amendedAtZuluMs, offsetMs, untilZuluMs, segments: [{ fromZuluMs, weather }], chances: [{ kind, fromZuluMs, untilZuluMs, visibilityM, thicknessM }], basis }` |
-| `weather.package` | `{ version: 1, restartHourZ, utcOffsetHours, sunset: { 'MM-DD': seconds }, days: [{ date, requestId, anchor, table, fog: [24] }], request: { id, startZuluS, table, fog: [24] } \| null }` |
+| `weather.package` | `{ version: 1, restartHourZ, utcOffsetHours, sunset: { 'MM-DD': seconds }, days: [{ date, requestId, anchor, table, fog }], request: { id, date, startZuluS, table, fog } \| null }`, with `theater` and `fog: [{ zuluS, visibilityM, thicknessM }]` |
 | `weather.start` | `{ at, date, requestId, requestAt, mode: 'PACKAGE' \| 'SAVED' \| 'FALLBACK', detail }` |
 | `weather.fields` | `{ offsetMs, atZuluMs, fields: { ICAO: Report }, area }` |
 
-`Day` = `{ date, seed, pattern, source: 'AUTO' | 'REROLL' | 'ADMIN', requestId, by, at, startZuluMs, weather }`.
+`Day` = `{ date, seed, pattern, source: 'AUTO' | 'REROLL' | 'ADMIN', requestId, by, at, anchor, weather }`.
 `RequestWeather` = `{ wind, clouds, visibilityM, fog: { fromZ, untilZ, visibilityM } | null, temperatureSeaLevelC, qnhHpa }`.
 `requestId` in `weather.start` is the last request the tool ever used, so one is never used twice.
 

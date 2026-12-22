@@ -9,18 +9,26 @@ $PowerShell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $DcsExe = 'C:\Program Files\Eagle Dynamics\DCS World Server\bin\DCS_server.exe'
 function Script-Args([string]$name, [string]$window) { "-NoProfile -ExecutionPolicy Bypass -WindowStyle $window -File `"$Dir\$name`"" }
 
-New-Item -ItemType Directory -Force $Dir, "$Data\backup" | Out-Null
-foreach ($name in 'repair-mission-scripting.ps1', 'start-dcs.ps1', 'update-dcs.ps1') { Copy-Item "$From\$name" $Dir -Force }
+New-Item -ItemType Directory -Force $Dir, "$Data\backup", "$env:USERPROFILE\Saved Games\DCS.dcs_serverrelease\Missions\Template" | Out-Null
+foreach ($name in 'repair-mission-scripting.ps1', 'prepare-mission.ps1', 'start-dcs.ps1', 'update-dcs.ps1') { Copy-Item "$From\$name" $Dir -Force }
 
-function Add-Task([string]$name, [string]$script, [string]$level) {
-  $action = New-ScheduledTaskAction -Execute $PowerShell -Argument (Script-Args $script 'Hidden')
+function Add-Task([string]$name, [string]$script, [string]$level, [string]$dailyZulu = '') {
+  $file, $switches = $script -split ' ', 2
+  $action = New-ScheduledTaskAction -Execute $PowerShell -Argument "$(Script-Args $file 'Hidden') $switches".Trim()
   $principal = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$env:USERNAME" -LogonType Interactive -RunLevel $level
   # Priority 4 is normal; the default, 7, would start DCS below normal, since it inherits the task's priority.
   $settings = New-ScheduledTaskSettingsSet -Priority 4 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-  Register-ScheduledTask -TaskName $name -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+  $task = @{ TaskName = $name; Action = $action; Principal = $principal; Settings = $settings }
+  if ($dailyZulu) {
+    $task.Trigger = New-ScheduledTaskTrigger -Daily -At '00:00'
+    $task.Trigger.StartBoundary = "2026-01-01T${dailyZulu}:00Z"   # a time with a Z does not move with daylight saving
+  }
+  Register-ScheduledTask @task -Force | Out-Null
 }
 Add-Task 'SOURCE DCS - Repair MissionScripting' 'repair-mission-scripting.ps1' 'Highest'
 Add-Task 'SOURCE DCS - Start DCS server' 'start-dcs.ps1' 'Limited'
+# The daily restart is at 06:00Z: the package it needs is there even if the website is not.
+Add-Task 'SOURCE DCS - Renew weather' 'prepare-mission.ps1 -RenewOnly' 'Limited' '05:45'
 
 $shell = New-Object -ComObject WScript.Shell
 function Add-Shortcut([string]$path, [string]$arguments) {

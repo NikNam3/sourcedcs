@@ -127,6 +127,27 @@ test('every deploy pull names sot and never postgres or sot-postgres', () => {
   }
 });
 
+// The weather service (ADR 0192): the SOT is its only address, nobody can reach it, and the deploy pulls it.
+test('weather reaches the SOT with its own key and nothing else, and publishes no port', () => {
+  const weather = service('weather');
+  const env = listOf(weather, 'environment');
+  assert.ok(env.includes('SOURCEDCS_SOT_URL=http://sot:3100'), 'weather needs SOURCEDCS_SOT_URL');
+  assert.ok(env.includes('SOT_KEY_WEATHER=${SOT_KEY_WEATHER:-}'), 'weather needs SOT_KEY_WEATHER');
+  assert.deepStrictEqual(env.filter((e) => /https?:/.test(e)), ['SOURCEDCS_SOT_URL=http://sot:3100']);
+  assert.ok(listOf(service('sot'), 'environment').includes('SOT_KEY_WEATHER=${SOT_KEY_WEATHER:-}'), 'sot needs the same key');
+  assert.ok(!keysOf(weather).includes('ports'), 'weather must not publish a port');
+  assert.ok(keysOf(weather).includes('mem_limit'), 'weather needs mem_limit');
+  assert.deepStrictEqual(listOf(weather, 'depends_on'), ['sot']);
+  for (const line of deploy.split('\n').filter((l) => /^\s*docker compose pull\b/.test(l))) {
+    assert.ok(line.trim().split(/\s+/).includes('weather'), `pull does not name weather: ${line.trim()}`);
+  }
+  assert.ok(deploy.includes('"Build and Push weather Docker Image"'), 'deploy.yml does not listen to the weather image');
+});
+
+test('main-website gets the token the DCS machine shows it', () => {
+  assert.ok(listOf(service('main-website'), 'environment').includes('DCS_HOST_TOKEN=${DCS_HOST_TOKEN:-}'));
+});
+
 test('no nginx template routes to sot:3100', () => {
   const dir = path.join(repo, 'infra/nginx/templates');
   for (const f of fs.readdirSync(dir)) {

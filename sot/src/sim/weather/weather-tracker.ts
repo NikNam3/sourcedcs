@@ -22,7 +22,7 @@ import { topicOf } from '../../domains/registry.ts';
 import { describeError } from '../../error-log.ts';
 import type { Hub } from '../../stream/hub.ts';
 import { type FogKey, type MissionWeather, parseMissionWeather } from './mission-weather.ts';
-import { presetVisibilityM, resolveSky, type Sky } from './sky.ts';
+import { type Sky, skyAndVisibility } from './sky.ts';
 import { type StoredWeather, weatherStore } from './weather-store.ts';
 
 export const WEATHER_TOPIC = 'sim.weather';
@@ -145,10 +145,8 @@ export function createWeatherTracker({
           keys: fog.keys.map(({ atLocalMs, ...key }) => ({ atZuluMs: atLocalMs - offset * HOUR_MS, ...key })),
         };
       }
-      const presets = await readPresets(db);
-      const sky = resolveSky(clouds, presets);
-      const visibilityM = Math.min(rest.visibilityM, presetVisibilityM(clouds, presets) ?? Infinity);
-      return ok({ missionId: id, ...rest, visibilityM, fog: answeredFog, sky }, new Date(stored.readWallAt));
+      const seen = skyAndVisibility(clouds, rest.visibilityM, await readPresets(db));
+      return ok({ missionId: id, ...rest, ...seen, fog: answeredFog }, new Date(stored.readWallAt));
     },
     settled: () => queue,
     stop: unsubscribe,

@@ -21,7 +21,7 @@ function coverOf(density: number): Cover | null {
 }
 
 /** The visibility in the preset's rain, or null: no preset, no record, or a record that gives none. */
-export function presetVisibilityM(clouds: MissionClouds, presets: ReadonlyMap<string, CloudPreset>): number | null {
+function presetVisibilityM(clouds: MissionClouds, presets: ReadonlyMap<string, CloudPreset>): number | null {
   return clouds.preset === null ? null : (presets.get(clouds.preset)?.visibilityM ?? null);
 }
 
@@ -42,4 +42,15 @@ export function resolveSky(clouds: MissionClouds, presets: ReadonlyMap<string, C
     })),
     precipitation: record.precipitation,
   };
+}
+
+/** A weather's sky, and its visibility no better than the preset's rain leaves; no clouds at all is a clear sky. */
+export function skyAndVisibility(
+  clouds: MissionClouds | null,
+  visibilityM: number,
+  presets: ReadonlyMap<string, CloudPreset>,
+): { sky: Sky; visibilityM: number } {
+  if (clouds === null) return { sky: { state: 'OK', layers: [], precipitation: 'NONE' }, visibilityM };
+  const inRain = presetVisibilityM(clouds, presets) ?? Infinity;
+  return { sky: resolveSky(clouds, presets), visibilityM: Math.min(visibilityM, inRain) };
 }
