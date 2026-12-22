@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import networksMod from '../src/radio/link-networks.js';
 import decisionMod from '../src/radio/relay-decision.js';
-import poolMod from '../src/radio/relay-pool.js';
+import poolMod from '../src/radio/srs/connection-pool.js';
 import packetMod from '../src/radio/srs/voice-packet.js';
 
 // docs/adr/0160: the relay's networks (union-find over every session's groups), what it re-sends and where, and the
@@ -106,7 +106,7 @@ test('the round trip: the relay\'s output, encoded and fed back in, sends nothin
   assert.equal(decideRelay(back, { ...ctx, sendGuid: RELAY2 }).relay, false, 'heard on another pool connection');
 });
 
-test('the split: 11 channels per connection, stable, and closed when empty', () => {
+test('the split: 11 channels per connection, stable, and never more connections than needed', () => {
   const ch = Array.from({ length: 25 }, (_, i) => `${251000 + i * 25}:AM`).sort();
   const a = splitChannels([], ch);
   assert.deepEqual(a.split.map(s => s.length), [11, 11, 3]);
@@ -118,9 +118,9 @@ test('the split: 11 channels per connection, stable, and closed when empty', () 
   const b = splitChannels(a.split, [...fewer, extra].sort());
   assert.deepEqual(b.split[1], a.split[1], 'the second connection is not retuned');
   assert.ok(b.split[0].includes(extra));
-  // everything on the second goes: its slot is empty (closed)
+  // everything on the second goes: 14 channels are left, so the third closes and its three move to the second
   const c = splitChannels(a.split, ch.filter(x => !a.split[1].includes(x)));
-  assert.deepEqual(c.split[1], []);
+  assert.deepEqual(c.split, [a.split[0], a.split[2]]);
   // past the connection limit
   const many = Array.from({ length: MAX_CONNECTIONS * 11 + 2 }, (_, i) => `${200000 + i * 25}:AM`).sort();
   assert.equal(splitChannels([], many).untuned.length, 2);

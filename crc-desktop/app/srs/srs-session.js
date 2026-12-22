@@ -87,7 +87,7 @@ function createSrsSession(o) {
 
   let lastConnected = false;
   const sync = createSyncLink({
-    host: o.host, port: o.port, guid: o.guid, name: o.name, coalition: o.coalition || 0, getRadioInfo: radioInfo,
+    host: o.host, port: o.port, guid: o.guid, getName: () => o.name, coalition: o.coalition || 0, getRadioInfo: radioInfo,
     onState: (s) => {
       if (s.connected && !lastConnected) voice.reopen();
       if (!s.connected) clients.clear();

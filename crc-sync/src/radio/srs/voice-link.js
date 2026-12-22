@@ -65,6 +65,8 @@ function createVoiceLink(o) {
     close,
     /** Re-open with a fresh socket (after the sync link reconnects): the server learns our address again. */
     reopen() { close(); open(); },
+    /** The GUID once more, now: the server stores our address only for a client it already knows. */
+    ping,
     /** @returns {boolean} false when not ready, nothing sent */
     send(buf) { if (!ready || !socket) return false; socket.send(buf); return true; },
     isReady: () => ready,
