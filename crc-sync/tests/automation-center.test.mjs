@@ -1,0 +1,193 @@
+// The automatic Center (src/automation/), over the real flight store, lookups, bindings and commands, with four invented
+// Centers and aircraft that fly what their strips say (helpers/centers-kit.mjs). Each test lists the acts in order.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { flyingKit } from './helpers/centers-kit.mjs';
+
+const require = createRequire(import.meta.url);
+const { createAutomation } = require('../src/automation/index.js');
+
+const WEST = 'CTR_WEST';
+const MID = 'CTR_MID';
+const EAST = 'CTR_EAST';
+const NORTH = 'CTR_NORTH';
+const ROUTE = ['WESTA', 'WESTB', 'MIDAA', 'MIDBB', 'EASTA', 'OUTER'];
+const ACROSS = Object.freeze({ pos: WEST, route: ROUTE, at: { lat: 35, lon: 27.5 } });
+const HOLD = /^H WESTB W 10NM EFC \d{4}$/;
+const MINUTE = 60;
+
+const facts = (k, id) => k.record(id).facts;
+const holder = (k, id) => facts(k, id).control.values.holder;
+const texts = (k) => k.acts.map(([, what]) => what);
+/** Nothing it typed was refused, above all no path change under an open offer (5-4-5 b). */
+const clean = (k) => assert.deepStrictEqual(k.refusals(), []);
+
+test('accepted at once: HO, contact, CI at the next Center, and it holds control', () => {
+  const k = flyingKit();
+  const id = k.fly(ACROSS);
+  assert.ok(k.run(20 * MINUTE, () => holder(k, id) === MID));
+  assert.deepStrictEqual(k.acts, [[WEST, `HO ${MID}`], [MID, 'grant'], [WEST, `FC ${MID}`], [MID, 'CI']]);
+  assert.equal(facts(k, id).lateral.state, 'ROUTE');
+  k.acts.length = 0;
+  assert.ok(k.run(40 * MINUTE, () => holder(k, id) === EAST), 'and so on over the next boundary');
+  assert.deepStrictEqual(texts(k), [`HO ${EAST}`, 'grant', `FC ${EAST}`, 'CI']);
+  clean(k);
+});
+
+test('no answer: withdraw, hold at the last fix, HO again; accepted: VIA … CW, contact', () => {
+  const k = flyingKit();
+  k.signOn(MID);
+  const id = k.fly(ACROSS);
+  assert.ok(k.run(30 * MINUTE, () => k.acts.length === 4));
+  assert.deepStrictEqual(texts(k).filter(x => !HOLD.test(x)), [`HO ${MID}`, 'withdraw', `HO ${MID}`]);
+  assert.match(texts(k)[2], HOLD);
+  k.run(5 * MINUTE);
+  assert.equal(k.acts.length, 4, 'then it waits');
+  assert.equal(facts(k, id).lateral.state, 'HOLDING');
+  assert.equal(k.answer(MID, k.offer(id).id, 'grant').ok, true);
+  k.run(3);
+  const [via, contact] = texts(k).slice(4);
+  assert.match(via, new RegExp(`^VIA (WESTB )?MIDAA MIDBB EASTA OUTER CW ${MID}$`));
+  assert.equal(contact, `FC ${MID}`);
+  assert.equal(k.acts.length, 6, 'the check-in is the human\'s');
+  assert.equal(k.type(MID, id, 'CI').ok, true);
+  assert.equal(holder(k, id), MID);
+  clean(k);
+});
+
+test('UNABLE: hold, and no new offer until 5 minutes before the EFC', () => {
+  const k = flyingKit();
+  k.signOn(MID);
+  const id = k.fly(ACROSS);
+  assert.ok(k.run(20 * MINUTE, () => k.acts.length === 1));
+  assert.equal(k.answer(MID, k.offer(id).id, 'unable').ok, true);
+  assert.ok(k.run(10 * MINUTE, () => k.acts.length === 2));
+  assert.match(texts(k)[1], HOLD);
+  const { efc } = facts(k, id).lateral.values.hold;
+  assert.ok(k.run(20 * MINUTE, () => k.acts.length === 3));
+  assert.match(texts(k)[2], HOLD, 'the hold given again first');
+  assert.ok(Math.abs(efc - k.t.now - 5 * MINUTE * 1000) <= 2000, 'five minutes before the EFC');
+  assert.equal(facts(k, id).lateral.values.hold.efc, efc + 15 * MINUTE * 1000);
+  assert.ok(k.run(10 * MINUTE, () => k.acts.length === 4));
+  assert.equal(texts(k)[3], `HO ${MID}`);
+  clean(k);
+});
+
+test('accepted with restrictions: contact', () => {
+  const k = flyingKit();
+  k.signOn(MID);
+  const id = k.fly(ACROSS);
+  assert.ok(k.run(20 * MINUTE, () => k.offer(id)));
+  assert.equal(k.answer(MID, k.offer(id).id, 'grantWithRestrictions', { restrictions: 'cross the boundary at FL330' }).ok, true);
+  k.run(5);
+  assert.deepStrictEqual(texts(k), [`HO ${MID}`, `FC ${MID}`]);
+  clean(k);
+});
+
+test('never a path change while an offer is open', () => {
+  const k = flyingKit();
+  k.signOn(MID);
+  const id = k.fly(ACROSS);
+  const PATH = /^(H|VIA) /;
+  let open = false;
+  let changed = 0;
+  // an hour of a human who never answers: offers, withdrawals and holds in turn
+  k.run(60 * MINUTE, () => {
+    for (const what of texts(k).splice(changed)) {
+      if (PATH.test(what)) assert.equal(open, false, `${what} under an open offer`);
+      changed += 1;
+    }
+    open = Boolean(k.offer(id));
+    return false;
+  });
+  assert.ok(texts(k).filter(x => PATH.test(x)).length >= 4);
+  assert.equal(facts(k, id).control.values.holder, WEST);
+  clean(k);
+});
+
+test('a human signs on after each single act: no further act, and every act a human could type is still taken', () => {
+  for (let n = 1; n <= 6; n++) {
+    const k = flyingKit();
+    const answers = n > 3;               // the longer way: a human at the next Center who answers late
+    if (answers) k.signOn(MID);
+    const id = k.fly(ACROSS);
+    const late = () => {
+      if (answers && k.acts.length === 4 && k.offer(id)) k.answer(MID, k.offer(id).id, 'grant');
+      return k.acts.length >= n;
+    };
+    assert.ok(k.run(40 * MINUTE, late), `${n} acts`);
+    k.signOn(WEST, MID, EAST, NORTH);
+    const done = k.acts.length;
+    k.run(30);
+    assert.equal(k.acts.length, done, `after ${texts(k).join(', ')}`);
+
+    const by = holder(k, id);
+    const open = k.offer(id);
+    if (open) assert.equal(k.answer(by, open.id, 'withdraw').ok, true);
+    const agreed = facts(k, id).control.values.receiving?.position;
+    const cw = agreed ? ` CW ${agreed}` : '';
+    for (const text of ['H090', '330', 'VIA MIDAA EASTA']) {
+      const out = k.type(by, id, `${text}${cw}`);
+      assert.equal(out.ok, true, `${text}${cw} after ${done} acts: ${JSON.stringify(out.refusal)}`);
+    }
+    clean(k);
+  }
+});
+
+test('a human signs off with a flight on a heading at FL310: VIA the rest of its route, still FL310', () => {
+  const k = flyingKit();
+  k.signOn(WEST);
+  const id = k.fly({ ...ACROSS, at: { lat: 35, lon: 28.1 } });
+  k.run(2);
+  assert.equal(k.type(WEST, id, 'L060 310').ok, true);
+  k.run(2 * MINUTE);
+  assert.deepStrictEqual(k.acts, []);
+  k.signOff(WEST);
+  k.run(2);
+  assert.deepStrictEqual(k.acts[0], [WEST, 'VIA WESTB MIDAA MIDBB EASTA OUTER']);
+  assert.equal(facts(k, id).lateral.state, 'ROUTE');
+  assert.equal(facts(k, id).vertical.values.alt, 310);
+  assert.ok(k.run(20 * MINUTE, () => holder(k, id) === MID));
+  assert.equal(facts(k, id).vertical.values.alt, 310);
+  clean(k);
+});
+
+test('an offer goes to the next Center on the route, not to one the nose points at in a turn', () => {
+  const k = flyingKit();
+  const id = k.fly({ pos: WEST, route: ['WTURN', 'MIDAA', 'EASTA'], at: { lat: 35.8, lon: 28.9 }, hdg: 0 });
+  let north = false;
+  assert.ok(k.run(30 * MINUTE, () => {
+    north ||= k.flight.lookupsFor(k.flight.store.world()).routes(WEST, id, null).some(r => r.to === NORTH);
+    return holder(k, id) === MID;
+  }));
+  assert.equal(north, true, 'the strips would have offered it to the north');
+  assert.deepStrictEqual(k.acts, [[WEST, `HO ${MID}`], [MID, 'grant'], [WEST, `FC ${MID}`], [MID, 'CI']]);
+});
+
+test('a player\'s flight offered to an automatic Center: no act', () => {
+  const k = flyingKit();
+  k.signOn(WEST);
+  const id = k.fly({ ...ACROSS, at: { lat: 35, lon: 29 }, player: true });
+  k.run(3);
+  assert.equal(k.type(WEST, id, `HO ${MID}`).ok, true);
+  k.run(2 * MINUTE);
+  assert.deepStrictEqual(k.acts, []);
+  assert.equal(k.offer(id).state, 'OPEN');
+});
+
+test('a refused act is logged once per flight and code, and tried again', () => {
+  const k = flyingKit();
+  k.fly({ ...ACROSS, at: { lat: 35, lon: 29 } });
+  k.over.refuse = 'NO_ROUTE';
+  k.run(10);
+  assert.ok(k.over.tries >= 8, `${k.over.tries} tries`);
+  assert.deepStrictEqual(k.refusals(), ['NO_ROUTE']);
+  k.over.refuse = null;
+  k.run(1);
+  assert.equal(k.acts.length, 1);
+});
+
+test('an automatic role without duties stops start-up', () => {
+  assert.throws(() => createAutomation({ duties: {} }), /automatic and has no duties/);
+});

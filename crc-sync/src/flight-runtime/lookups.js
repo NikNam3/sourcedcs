@@ -64,8 +64,8 @@ const areasOf = (airspaces, facilityOf) => ({
  *   () => object|null, airspaces, planTargetOf: (flightId, world) => string|null, filedPlanOf: (flightId, world) =>
  *   { departure: string|null, destination: string|null, route: string|null }|null }} deps `planTargetOf` and `filedPlanOf` are bound late
  *   (`() => null` until the plan link exists, P4)
- * @returns {((world: object) => object) & { cover: { coverOf(pos): string[], centersOf(pos): string[] } }} Lookups bound
- *   to `world`; `cover` approach-cover.js's, for the plan link
+ * @returns {((world: object) => object) & { cover: { coverOf(pos): string[], centersOf(pos): string[] }, areas: {
+ *   areaAt(point) } }} Lookups bound to `world`; `cover` approach-cover.js's, for the plan link; `areas` areasOf's
  */
 function createLookups(deps) {
   const missing = DEPS.filter(k => deps[k] === undefined || deps[k] === null);
@@ -151,6 +151,8 @@ function createLookups(deps) {
   };
   // The cover outside a world (ADR 0191 §2, §5): the plan link posts an empty approach's pickup HELD by its Center
   lookupsFor.cover = { coverOf: cover.coverOf, centersOf: cover.centersOf };
+  // The areas reader the routes between Facilities use: whose airspace a point is in (src/automation/, src/traffic/)
+  lookupsFor.areas = areas;
   return lookupsFor;
 }
 

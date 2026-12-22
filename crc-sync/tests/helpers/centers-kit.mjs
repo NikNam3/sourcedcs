@@ -1,0 +1,156 @@
+// Invented Centers with the real flight runtime behind them, for the automatic Center and the traffic (src/automation/,
+// src/traffic/). Four Centers cut the sky by longitude, from the ground up: WEST 26-30, MID 30-34, EAST 34-38, all between
+// 30 and 37 north, and NORTH above them (26-38, 37-40). Outside is nobody's. One degree of longitude at 35 north is 49 NM,
+// about 6 minutes at 480 kt.
+// `centersKit()` is the runtime on a temp state directory with clocks the test moves; `dir` starts it again on the same
+// files. `flyingKit()` adds pilots and the automatic controller: `fly()` makes a strip and its aircraft, `run(s)` lets a
+// number of seconds pass, `acts` lists what the automatic controller did, `[position, what]`.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { createDirectory } = require('../../src/facility/directory.js');
+const { createFlightRuntime } = require('../../src/flight-runtime/index.js');
+const { fixAt } = require('../../src/flight-runtime/track-geometry.js');
+const { createWhoWorks } = require('../../src/flight-runtime/who-works.js');
+const { CodeAllocator } = require('../../src/codes/code-allocator.js');
+const { PositionStore } = require('../../src/positions/position-store.js');
+const TrackStore = require('../../src/tracks.js');
+const { createAutomation } = require('../../src/automation/index.js');
+const { clearedPath } = require('../../src/flight/cleared-path.js');
+const { step } = require('../../src/traffic/fly.js');
+const { asTrack } = require('../../src/traffic/as-track.js');
+
+export const GRACE_MS = 15_000;
+export const START = Date.UTC(2026, 11, 16, 10, 0);
+const FT_PER_M = 1 / 0.3048;
+
+const BOXES = [
+  ['WEST', 30, 37, 26, 30],
+  ['MID', 30, 37, 30, 34],
+  ['EAST', 30, 37, 34, 38],
+  ['NORTH', 37, 40, 26, 38],
+];
+export const CENTERS = BOXES.map(([name]) => `CTR_${name}`);
+
+/** The Center whose airspace holds the point, or null. */
+export const centerAt = ({ lat, lon }) => {
+  const box = BOXES.find(([, s, n, w, e]) => lat >= s && lat < n && lon >= w && lon < e);
+  return box ? `CTR_${box[0]}` : null;
+};
+
+export const POINTS = Object.freeze([
+  ['WESTA', 35, 28], ['WESTB', 35, 29.9], ['WTURN', 36.5, 28.9], ['MIDAA', 35, 32], ['MIDBB', 35, 33.9],
+  ['EASTA', 35, 36], ['OUTER', 35, 39],
+].map(([name, lat, lon]) => Object.freeze({ name, lat, lon, boundary: false, entry: null, exit: null })));
+
+const fileOf = (name, i) => {
+  const pos = `CTR_${name}`;
+  return { config: { facility: `C_${name}`, displayOrder: i, positions: [pos], positionRoles: { [pos]: 'CTR' },
+    sections: { [pos]: ['inbound', 'outbound', 'transit'] }, create: [pos], file: [], fields: {}, transfers: [],
+    outbound: { [pos]: { released: true, frequency: 'contact' } }, inbound: { [pos]: { controlAt: 'CHECK_IN' } },
+    consolidation: {}, positionClasses: { [pos]: 'CIVIL_ATC' }, positionLetters: { [pos]: name[0] }, positionRadars: { [pos]: [] },
+    frequencyOwners: [], positionServices: { [pos]: [] }, planFields: [] } };
+};
+
+/** The one airspace reader's answers over the boxes. */
+const AIRSPACES = Object.freeze({
+  state: () => 'OK', version: () => 'boxes', all: () => [], get: () => null, running: () => [], coming: () => [], booking: () => null,
+  isInside: () => null, inSurfaceArea: () => false, routeFixes: () => [], ownersAround: () => [],
+  jurisdictionAt(p) {
+    const pos = centerAt(p);
+    return pos && { airspaceId: pos, name: pos, positionIds: [pos], airspaceClass: null };
+  },
+});
+
+export function centersKit({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'centers-')), now = START, wall = 1_000_000, points = POINTS } = {}) {
+  const t = { now, wall };
+  const logs = [];
+  const log = { warn: (m, d) => logs.push([m, d]), error: (m, d) => logs.push([m, d]), info: (m, d) => logs.push([m, d]) };
+  const directory = createDirectory(BOXES.map(([name], i) => fileOf(name, i)));
+  const wallClock = { now: () => t.wall };
+  const clock = { now: () => t.now, source: 'SOT' };
+  const positionStores = new Map(directory.facilityIds().map(f => [f, new PositionStore(directory.positionsOf(f))]));
+  const codeAllocator = new CodeAllocator({ clock: wallClock });
+  const trackStore = new TrackStore();
+  const playerCodes = new Map();
+  const mission = { current: { airports: [], waypoints: [] } };
+  const published = { points };
+  const env = { CRCSYNC_STATE_DIR: dir };
+  const flight = createFlightRuntime({ env, directory, kept: { positionStores, codeAllocator }, airspaces: AIRSPACES,
+    publishedPoints: { version: () => published.points.length, all: () => published.points }, trackStore,
+    transponders: { transponderOf: (tr) => { const code = tr.simulated ? tr.squawk : playerCodes.get(tr.id); return code ? { code } : null; } },
+    convergenceAt: () => 0, pressureAltFt: (altM) => altM * FT_PER_M, missionData: () => mission.current, clock, wallClock,
+    signOnGraceMs: GRACE_MS, sot: null, log });
+  const startedWall = wall;
+  const whoWorks = createWhoWorks({ staffed: flight.staffing.staffed, coverOf: flight.lookupsFor.cover.coverOf, roleOf: directory.roleOf,
+    startGraceOver: () => t.wall >= startedWall + GRACE_MS });
+  const signedOn = (pos, on) => positionStores.get(directory.facilityOf(pos)).setSignedOnPositions(`user ${pos}`, `user ${pos}`, on ? [pos] : []);
+  return {
+    dir, env, t, logs, log, clock, wallClock, directory, positionStores, trackStore, playerCodes, mission, published, flight, whoWorks,
+    pointOf: (name) => fixAt(flight.pointIndex(), name),
+    signOn: (...posns) => posns.forEach(p => signedOn(p, true)),
+    signOff: (...posns) => posns.forEach(p => signedOn(p, false)),
+    /** What a controller at `pos` types on the flight. */
+    type: (pos, subjectId, text) => flight.commands.enter({ hat: pos, sessionHats: [pos], subjectId, text }),
+    answer: (pos, requestId, answer, args) => flight.commands.answer({ hat: pos, sessionHats: [pos], requestId, answer, args }),
+    record: (id) => flight.store.world().flights[id],
+    /** The flight's open handoff offer, or undefined. */
+    offer: (id) => Object.values(flight.store.world().requests).find(r => r.subjectId === id && r.fact === 'control' && ['OPEN', 'STANDING_BY'].includes(r.state)),
+    /** The refusals logged of what the automatic controller typed. */
+    refusals: () => logs.filter(([m]) => m === 'automatic controller refused').map(([, d]) => d.refusal),
+  };
+}
+
+/** The kit after the start's grace, with pilots and the automatic controller (see the head). */
+export function flyingKit(options) {
+  const k = centersKit(options);
+  k.t.wall += GRACE_MS;
+  const acts = [];
+  const aircraft = new Map(); // flight id -> { ac, player }
+  const over = { refuse: null, tries: 0 };
+  const recorded = (kind, what) => (c) => {
+    over.tries += 1;
+    const out = over.refuse ? { ok: false, refusal: { refusal: over.refuse } } : k.flight.commands[kind](c);
+    if (out.ok) acts.push([c.hat, what(c)]);
+    return out;
+  };
+  const automation = createAutomation({ whoWorks: k.whoWorks, commands: { enter: recorded('enter', c => c.text), answer: recorded('answer', c => c.answer) },
+    lookupsFor: k.flight.lookupsFor, store: k.flight.store, pointOf: k.pointOf, areas: k.flight.lookupsFor.areas, clock: k.clock, log: k.log });
+
+  const must = (out) => { if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out; };
+
+  /** A strip at `pos` cleared over `route`, and its aircraft at `at` on heading `hdg`. */
+  function fly({ callsign = 'TEST1', pos, route, at, hdg = 90, level = 350, kt = 480, player = false }) {
+    const id = must(k.flight.commands.create({ hat: pos, sessionHats: [pos], callsign, rules: 'IFR', airborne: true })).flightId;
+    must(k.type(pos, id, `C VIA ${route.join(' ')}`));
+    must(k.type(pos, id, String(level)));
+    aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt } });
+    return id;
+  }
+
+  function second() {
+    k.t.now += 1000;
+    k.t.wall += 1000;
+    for (const [id, a] of aircraft) {
+      const f = k.record(id);
+      if (!f || f.life.state !== 'ACTIVE') { aircraft.delete(id); continue; }
+      a.ac = step(a.ac, clearedPath(f.facts, a.ac, k.pointOf), { pointOf: k.pointOf, magVarAt: () => 0 }, 1);
+      const track = asTrack(a.ac, { callsign: f.callsign, type: 'A320', code: f.beacon, convergenceAt: () => 0, altMFor: (ft) => ft / FT_PER_M });
+      if (a.player) { k.playerCodes.set(track.id, f.beacon); track.simulated = false; }
+      k.trackStore.update(track);
+    }
+    k.flight.feed.tick();
+    automation.tick();
+  }
+
+  /** `s` seconds pass, or fewer: until `done()` holds. @returns {boolean} whether it held */
+  function run(s, done = () => false) {
+    for (let i = 0; i < s; i++) { second(); if (done()) return true; }
+    return false;
+  }
+
+  return { ...k, acts, over, automation, fly, run, acOf: (id) => aircraft.get(id).ac };
+}
