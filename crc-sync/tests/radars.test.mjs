@@ -239,7 +239,7 @@ test('sensor-specs.json `presentation` overrides a kind, and an unknown value is
 test('the shipped sensor-specs.json classifies every radar kind', async () => {
   const shipped = loadSensorSpecs(path.join(path.dirname(new URL(import.meta.url).pathname), '../config/sensor-specs.json'));
   assert.deepEqual(shipped.presentation, {
-    airport: 'ATC', approach: 'ATC', carrierApproach: 'ATC', awacs: 'TACTICAL', fighter: 'TACTICAL', carrier: 'TACTICAL',
+    airport: 'ATC', approach: 'ATC', enroute: 'ATC', carrierApproach: 'ATC', awacs: 'TACTICAL', fighter: 'TACTICAL', carrier: 'TACTICAL',
   });
 });
 
@@ -247,6 +247,7 @@ test('field radar figures and the ship antenna height come from sensor-specs.jso
   assert.deepEqual(SPECS.fieldRadar, {
     airport: { rangeNm: 40, sweepMs: 2000, heightM: 15 },
     approach: { rangeNm: 80, sweepMs: 3000, heightM: 15 },
+    enroute: { rangeNm: 250, sweepMs: 12000, heightM: 20 },
     carrierApproach: { rangeNm: 50, sweepMs: 4000, heightM: 45 },
   });
   assert.equal(SPECS.shipRadarHeightM, 40);
