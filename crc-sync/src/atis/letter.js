@@ -7,8 +7,7 @@
 //     The caller folds all of it into one `key`; same key, same letter;
 //   - "the first resumed broadcast message" after "a broadcast interruption of more than 12 hours" is A (2-9-1 b).
 //     Interruption is wall time: a real outage, not mission time.
-// observationSlot: the routine observation a mission time falls in, every `minutes` from midnight Zulu; a new slot is a
-// new official observation (DCS weather does not change within a mission, so there are no special observations).
+// When a new official observation is made: official-observations.js.
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const RESTART_AFTER_MS = 12 * 3600_000;
@@ -24,10 +23,4 @@ function letterFor({ prev, key, nowWall }) {
   return LETTERS[(LETTERS.indexOf(prev.letter) + 1) % LETTERS.length];
 }
 
-/** @returns {number} the start (mission ms) of the `minutes` observation slot `zuluMs` falls in */
-function observationSlot(zuluMs, minutes) {
-  const step = minutes * 60_000;
-  return Math.floor(zuluMs / step) * step;
-}
-
-module.exports = { letterFor, observationSlot, LETTERS };
+module.exports = { letterFor, LETTERS };

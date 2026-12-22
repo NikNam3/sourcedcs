@@ -73,9 +73,19 @@ model's `activeRunway`.
   With no reason, it broadcasts. On an unstaffed field the runway in use is the one the wind picked, or the last one a
   tower set.
 - The letter (`atis/letter.js`, ¶2-9-1 b, ¶2-9-2 b):
-  - A new letter on a new observation slot (`atisObservationMin` per field, 15-180 minutes of mission time, 60 by
-    default), a new observation, a change of the ends in use, or a runway closed or opened (¶2-9-2: "a change in any
-    other pertinent data").
+  - A new letter on a new official observation, a change of the ends in use, or a runway closed or opened (¶2-9-2: "a
+    change in any other pertinent data").
+  - **Amended 2026-12-22** (`docs/superpowers/specs/2026-12-22-dynamic-weather-design.md` §9; before it, every step of
+    moving fog was a letter, and the time said was the full hour's). The official observation
+    (`atis/official-observations.js`) is the live one frozen when it is made, with that time, and that time is what the
+    ATIS says. A new one is made:
+    - at the routine time (`atisObservationMin` per field, 15-180 minutes of mission time, 60 by default);
+    - on an FMH-1 special: the visibility through 3, 2, 1 or 1/2 SM, the ceiling through 3,000, 1,500, 1,000 or 500 ft,
+      or a kind of weather starting or ending;
+    - for another mission.
+
+    It is held in memory: after a crc-sync restart the ATIS goes on with the next letter and an observation of now. The
+    airport panel, the PAR and the runway pick keep the live observation, so the panel can differ from the ATIS.
   - The letters run A to Z and wrap "without regard to the beginning of a new day". After more than 12 hours of wall
     time off the air, back to A.
   - A mission reset keeps the letter: the `atis` fact is defined `acrossReset` (`fact-kit.js`), the one place fact that

@@ -38,6 +38,12 @@ test('a cloud preset record is checked and rebuilt', () => {
   );
   assert.match(refused('Preset7', { ...PRESET, layers: [...PRESET.layers].reverse() }) ?? '', /lowest first/);
   assert.match(refused('Preset7', { ...PRESET, precipitation: 'HAIL' }) ?? '', /precipitation/);
+  const full = { ...PRESET, visibilityM: 4000, baseMinM: 420, baseMaxM: 2940 };
+  assert.deepEqual(validatePreset('Preset7', full), { ok: true, value: full });
+  assert.match(refused('Preset7', { ...PRESET, visibilityM: 0 }) ?? '', /visibilityM/);
+  assert.match(refused('Preset7', { ...PRESET, baseMinM: -1, baseMaxM: 10 }) ?? '', /baseMinM/);
+  assert.match(refused('Preset7', { ...PRESET, baseMinM: 500, baseMaxM: 400 }) ?? '', /baseMinM/);
+  assert.match(refused('Preset7', { ...PRESET, baseMinM: 0 }) ?? '', /baseMaxM/);
 });
 
 test('admin puts a preset and it is read back by name; another app may not', async () => {

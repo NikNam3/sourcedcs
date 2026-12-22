@@ -21,13 +21,14 @@ clouds =
 			visibleInGUI = true,
 			readableName = '09 ##'.._('Two Layer Broken/Scattered \\nMETAR: BKN 7.5/10'),
 			precipitationPower = -1.00,
+			presetAltMin = 420.00, presetAltMax = 2940.00,
 			layers = {
 				${layer(2520, 3780, 0.527)}
 				${layer(6300, 7560, 0.462)}
 				${layer(10500, 12180, 0.0)}
 			}
 		},
-		RainyPreset1 = { visibleInGUI = true, precipitationPower = 0.30, layers = { ${layer(2940, 5880, 0.612)} } },
+		RainyPreset1 = { visibleInGUI = true, readableName = '28 ##'.._('Overcast with Rain \\nMETAR: VIS 3-5KM RA'), precipitationPower = 0.30, presetAltMin = 420.00, presetAltMax = 2940.00, layers = { ${layer(2940, 5880, 0.612)} } },
 	}
 }
 
@@ -59,8 +60,11 @@ test('a preset is its layers with cloud, offset from the first layer, with the c
       { cover: 'SCT', baseOffsetM: 3780, thicknessM: 1260 },
     ],
     precipitation: 'NONE',
+    baseMinM: 420,
+    baseMaxM: 2940,
   });
   assert.equal(records['RainyPreset1']?.precipitation, 'RAIN');
+  assert.equal(records['RainyPreset1'].visibilityM, 4000);
 });
 
 test('the cover cut-offs: FEW below 0.40, SCT below 0.47, BKN below 0.65, else OVC', () => {
@@ -83,4 +87,12 @@ test('a layer with cloud below the first, or a preset with no cloud, is a fault 
   assert.match(below.faults[0] ?? '', /P\.layers\[2\] is below the first layer/);
   const empty = convertPresets(readLuaAssignment(file(layer(2000, 3000, 0)), 'clouds'));
   assert.deepEqual(empty.faults, ['P has no layer with any cloud']);
+});
+
+test('rain without a visibility in its title has 5,000 m; a preset without its base range is a fault', () => {
+  const file = (range: string): string =>
+    `clouds = { presets = { P = { visibleInGUI = true, readableName = 'Light', precipitationPower = 0.5, ${range} layers = { ${layer(2000, 3000, 0.5)} } } } }`;
+  const read = convertPresets(readLuaAssignment(file('presetAltMin = 840, presetAltMax = 2520,'), 'clouds'));
+  assert.equal(read.records['P']?.visibilityM, 5000);
+  assert.deepEqual(convertPresets(readLuaAssignment(file(''), 'clouds')).faults, ['P.presetAltMin must be a number']);
 });

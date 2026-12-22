@@ -41,6 +41,10 @@ clients could tell pilots two different things.
   names it (`Preset7`, `RainyPreset1`); the only sender is `admin`.
 - A record is `{layers: [{cover, baseOffsetM, thicknessM}], precipitation}`: each layer relative to the mission's cloud
   base, at most six layers, covers FEW/SCT/BKN/OVC (`domains/weather/validate.ts`).
+- **Amended 2026-12-22.** Three optional fields, in metres: `visibilityM`, the visibility in the preset's rain, and
+  `baseMinM`/`baseMaxM`, the cloud base DCS allows with the preset (`presetAltMin`/`Max`). `sim.weather` answers the
+  worse of the mission's visibility and the preset's, so no reader needs a rule for it. The shipped `visibilityM` is the
+  middle of DCS's own title ("VIS 3-5KM" is 4,000), and 5,000 for a rain preset whose title gives none.
 - A mission whose preset has no record answers its sky as UNKNOWN, `NO_PRESET_RECORD`. The rest of the weather still
   answers, but nothing is made up for the sky.
 - The 34 presets DCS offers are shipped (H314): `sot/tools/cloud-presets/` converts DCS's `Config/Effects/clouds.lua`
@@ -77,7 +81,7 @@ Done on the server on 2026-12-21 (H314), with its mission `STT_v21.2.7_DAY_CAVOK
   later (DCS makes a layer denser from its bottom up).
 
 Still open: `groundTurbulence` as m/s added to the wind for its peak; the fog's thickness as a height above sea level;
-the rain presets' lower visibility (DCS's titles say 3-5 km), which is not modelled.
+the rain presets' visibility, taken from DCS's titles and not yet compared with what is seen.
 
 ## Consequences
 

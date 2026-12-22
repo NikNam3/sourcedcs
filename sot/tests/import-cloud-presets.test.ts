@@ -23,6 +23,23 @@ test("the shipped file is every preset a mission maker can pick, each passing th
   for (const [key, record] of Object.entries(shipped)) assert.ok(validatePreset(key, record).ok, key);
 });
 
+test("the shipped presets carry DCS's allowed base, and the rain ones a visibility", () => {
+  const vis = Object.fromEntries(
+    Object.entries(shipped).flatMap(([k, r]) => ('visibilityM' in r ? [[k, r['visibilityM']]] : [])),
+  );
+  assert.deepEqual(vis, {
+    NEWRAINPRESET4: 5000,
+    RainyPreset1: 4000,
+    RainyPreset2: 3000,
+    RainyPreset3: 4000,
+    RainyPreset4: 5000,
+    RainyPreset5: 5000,
+    RainyPreset6: 5000,
+  });
+  for (const [key, r] of Object.entries(shipped)) assert.ok('baseMinM' in r && 'baseMaxM' in r, key);
+  assert.equal(shipped['RainyPreset1']?.['baseMinM'], 420);
+});
+
 test('importing puts every shipped preset, and a second run refuses and sends nothing', { timeout: 120_000 }, () =>
   withToolSot(async (sot) => {
     const first = await sot.tool(TOOL, []);

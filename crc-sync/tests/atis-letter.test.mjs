@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { letterFor, observationSlot } = require('../src/atis/letter.js');
+const { letterFor } = require('../src/atis/letter.js');
 
 const H = 3600_000;
 
@@ -25,10 +25,4 @@ test('back on the air: within 12 h the sequence goes on; after more than 12 h it
   assert.equal(letterFor({ prev, key: 'k1', nowWall: 22 * H }), 'K');
   assert.equal(letterFor({ prev, key: 'k2', nowWall: 22 * H }), 'L');
   assert.equal(letterFor({ prev, key: 'k1', nowWall: 22 * H + 1 }), 'A');
-});
-
-test('the observation slot: the routine observation the time falls in, by the field interval', () => {
-  const at = Date.UTC(2016, 5, 21, 10, 47);
-  assert.equal(observationSlot(at, 60), Date.UTC(2016, 5, 21, 10, 0));
-  assert.equal(observationSlot(at, 30), Date.UTC(2016, 5, 21, 10, 30));
 });

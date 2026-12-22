@@ -155,3 +155,32 @@ test('a mission without fog answers with no offset known', async () => {
     assert.equal(a.value.fog, null);
   });
 });
+
+test("the visibility is the worse of the mission's and the preset's rain; a record that gives none leaves the mission's", async () => {
+  await withRig(async ({ db, hub, weather }) => {
+    const def = createWeatherDomain().items['cloud-presets'];
+    assert.ok(def !== undefined);
+    const record = { layers: [{ cover: 'OVC', baseOffsetM: 0, thicknessM: 900 }], precipitation: 'RAIN' };
+    const put = (value: Record<string, unknown>) =>
+      submitChange(db, {
+        domain: 'weather',
+        item: 'cloud-presets',
+        def,
+        app: 'admin',
+        actor: { sub: null, name: 'admin' },
+        body: { op: 'put', key: 'RainyPreset1', record: value },
+        hub,
+      });
+    const seen = async (distance: number): Promise<number> => {
+      await weather.noteLoad({ ...RAW, visibility: { distance }, clouds: { base: 1000, preset: 'RainyPreset1' } });
+      const a = await weather.answer();
+      assert.ok(a.state === 'OK');
+      return a.value.visibilityM;
+    };
+    assert.equal((await put(record)).status, 200);
+    assert.equal(await seen(80_000), 80_000);
+    assert.equal((await put({ ...record, visibilityM: 4000 })).status, 200);
+    assert.equal(await seen(80_000), 4000);
+    assert.equal(await seen(2000), 2000);
+  });
+});

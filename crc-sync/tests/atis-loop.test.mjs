@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { createAtisLoop } = require('../src/atis/loop.js');
+const { createOfficialObservations } = require('../src/atis/official-observations.js');
 const { newPlace } = require('../src/flight/record.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 const atisFact = require('../src/flight/facts/place/atis.js');
@@ -40,15 +41,18 @@ function kit() {
     fieldIds: () => ['LTAG'], facilityIds: () => ['INCIRLIK'], fieldsOfFacility: () => ['LTAG'], positionsOf: () => ['LC', 'GC'],
     endsOfField: () => ['LTAG/05', 'LTAG/23'], atisObservationMin: () => 60,
   };
-  const loop = createAtisLoop({
-    directory, store,
+  const observations = { of: () => s.obs, airportOf: () => ({ name: 'Incirlik', icao: 'LTAG', lat: 37, lon: 35.4, elev: 60 }) };
+  const clock = { now: () => s.zulu, get source() { return s.source; } };
+  // What a crc-sync start builds; the world outlives it.
+  const newLoop = () => createAtisLoop({
+    directory, store, observations,
+    official: createOfficialObservations({ observations, directory, missionId: () => 'm1', clock }),
     frequencies: { mhzOf: () => s.mhz },
-    observations: { of: () => s.obs, airportOf: () => ({ name: 'Incirlik', icao: 'LTAG', lat: 37, lon: 35.4, elev: 60 }) },
     weatherReason: () => 'OK',
     transmitter: { keep: (field, play) => s.plays.push({ field, ...play }), stop: (field) => s.stops.push(field) },
-    clock: { now: () => s.zulu, get source() { return s.source; } }, wallClock: { now: () => s.wall }, log: { warn() {} },
+    clock, wallClock: { now: () => s.wall }, log: { warn() {} },
   });
-  return { s, w, loop };
+  return { s, w, loop: newLoop(), newLoop };
 }
 
 test('on the air with nobody signed on: broadcast ALFA once and keep playing it; a new observation hour is BRAVO', () => {
@@ -57,10 +61,10 @@ test('on the air with nobody signed on: broadcast ALFA once and keep playing it;
   loop.tick();
   assert.deepEqual(s.applied, ['broadcast A']);
   assert.equal(s.plays.length, 2);
-  assert.match(s.plays[0].text, /^INCIRLIK INFORMATION ALFA\.\nONE ZERO ZERO ZERO ZULU\./);
+  assert.match(s.plays[0].text, /^INCIRLIK INFORMATION ALFA\.\nONE ZERO ZERO FIVE ZULU\./);
   assert.deepEqual(s.plays[0].hz, [251100000]);
   assert.deepEqual(s.plays[0].position, { lat: 37, lon: 35.4, alt: 60 });
-  assert.equal(w.places.LTAG.facts.atis.values.observedAt, Date.UTC(2016, 5, 21, 10, 0));
+  assert.equal(w.places.LTAG.facts.atis.values.observedAt, Date.UTC(2016, 5, 21, 10, 5));
   s.zulu += H;
   loop.tick();
   assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
@@ -70,12 +74,13 @@ test('on the air with nobody signed on: broadcast ALFA once and keep playing it;
 test('the mission time gone (the clock on wall time): off the air, never wall time said as Zulu; back with nothing new, the same letter', () => {
   const { s, w, loop } = kit();
   loop.tick();
-  s.source = 'WALL';
+  const mission = s.zulu;
+  s.source = 'WALL'; s.zulu = Date.UTC(2026, 11, 22, 20, 0);
   loop.tick();
   assert.deepEqual(loop.view(), { LTAG: 'NO_MISSION_TIME' });
   assert.equal(w.places.LTAG.facts.atis.state, 'OFF_AIR');
   assert.deepEqual(s.stops, ['LTAG']);
-  s.source = 'MISSION_HELD';
+  s.source = 'MISSION_HELD'; s.zulu = mission;
   loop.tick();
   assert.deepEqual(loop.view(), {});
   assert.equal(s.applied.at(-1), 'broadcast A');
@@ -130,4 +135,38 @@ test('back after more than 12 h off: ALFA again; each reason in turn', () => {
   s.obs = null;
   loop.tick();
   assert.deepEqual(loop.view(), { LTAG: 'NOT_IN_MISSION' });
+});
+
+const MIN = 60_000;
+const vis = (sm) => ({ ...OBS, visibility: { sm, less: false } });
+
+test('visibility sliding between limits keeps the letter and the text; through 3 SM it is a new one, with its own time', () => {
+  const { s, loop } = kit();
+  loop.tick();
+  s.zulu += 10 * MIN; s.obs = vis(4); loop.tick();
+  assert.deepEqual(s.applied, ['broadcast A']);
+  assert.match(s.plays.at(-1).text, /VISIBILITY ONE ZERO\./);
+  s.zulu += 5 * MIN; s.obs = vis(2.75); loop.tick();
+  assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
+  assert.match(s.plays.at(-1).text, /\nONE ZERO TWO ZERO ZULU\.\n/);
+  assert.match(s.plays.at(-1).text, /VISIBILITY TWO AND THREE QUARTERS\./);
+});
+
+test('a runway change between observations is a new letter with the same observation and time', () => {
+  const { s, w, loop } = kit();
+  loop.tick();
+  s.zulu += 10 * MIN; s.obs = vis(4);
+  w.places['LTAG/23'].facts.runwayUse.values.approach = 'ILS';
+  loop.tick();
+  assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
+  assert.match(s.plays.at(-1).text, /\nONE ZERO ZERO FIVE ZULU\.\n[^]*VISIBILITY ONE ZERO\./);
+});
+
+test('after a crc-sync restart the ATIS goes on with the next letter and an observation of now', () => {
+  const { s, loop, newLoop } = kit();
+  loop.tick();
+  s.zulu += 10 * MIN; s.obs = vis(4);
+  newLoop().tick();
+  assert.deepEqual(s.applied, ['broadcast A', 'broadcast B']);
+  assert.match(s.plays.at(-1).text, /\nONE ZERO ONE FIVE ZULU\.\n[^]*VISIBILITY FOUR\./);
 });
