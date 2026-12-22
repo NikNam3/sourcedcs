@@ -1,6 +1,6 @@
 # Center IFR overflights: the first dynamic air traffic
 
-**Status.** Waiting for the human's approval. Built on `docs/wip/TRAFFIC-BRAINSTORM.md` and the published points
+**Status.** Approved by the human, 2026-12-22. Built on `docs/wip/TRAFFIC-BRAINSTORM.md` and the published points
 (ADR 0193). "**(human)**" marks what the human decided on 2026-12-22, "**(my call)**" what this document proposes.
 
 ## 1. Intent
@@ -66,16 +66,20 @@ One answer per Position, worked out when asked and never stored. The first that 
 |---|---|
 | An offer arrives | accepts it |
 | The flight calls | takes the check-in |
-| About 10 minutes before the boundary **(my call)** | offers it to the next Center |
+| The next Center is within 60 NM on its route, about 8 minutes | offers it to that Center |
 | The offer is accepted | sends the flight to the next frequency |
 | No answer 5 minutes before the last fix on its side **(my call)**, or UNABLE | withdraws the offer, clears the flight to hold at that fix with an EFC, offers again |
 | A holding flight is accepted | clears it onward, then sends it to the frequency |
 | The flight has no way onward | clears it onward |
-| The flight leaves the last Center | ends the strip |
 
 - The offer is withdrawn *before* the hold: JO 7110.65 5-4-5 b allows no change of the flight path while a handoff is
   open, unless the receiver approves, and `writer-control.js` enforces that.
-- An acceptance with free-text restrictions counts as "not accepted yet": it cannot read them.
+- 60 NM is how far ahead the strips look for the next Center (`flight/receivers.js`), so an offer cannot go out earlier.
+- An acceptance with free-text restrictions is an acceptance: the flight goes to the receiver's frequency, and the receiver
+  applies its restriction when it checks in. The automatic Center cannot read the text, and an acceptance cannot be taken back.
+- After an UNABLE it offers again 5 minutes before the hold's EFC, not at once.
+- It works the traffic's flights only. A player's flight offered to an empty Center waits, as today: nobody there can hear
+  the player.
 - While flights hold for a Center, no new flight starts whose way leads into it.
 
 ## 5. The flights
@@ -86,7 +90,8 @@ One answer per Position, worked out when asked and never stored. The first that 
 - **Number**: about 6 inside Ankara at once, one setting **(my call)**. 0 switches the traffic off. That is how it ships until step 2
   is proven.
 - **Life**: appears at cruise at the outer edge of the Centers' airspace, only in a Center with no human. That Center makes
-  and clears the strip. It ends at the outer edge on the far side.
+  and clears the strip. At the outer edge on the far side the target and the
+  strip end by themselves, whoever holds the flight.
 - **Fixes in the neighbours' airspace**: a few invented ones, stored as `points.published` records with the source
   `MADE-UP`, until an official list is found.
 - **The pilot** does what its strip says and never writes a fact. It squawks the code its clearance gave.
@@ -150,7 +155,8 @@ Searched 2026-12-22.
 |---|---|
 | Who works a Position | **Extends** `staffing.js` and `approach-cover.js`; no second list of who is on |
 | Automatic controller's rules | **Reuses** the flight store, the grammar, `may()` and the requests. It only chooses what to type |
-| Try-out's `center.js`, `pilot.js`, `traffic.js` | **Move**: the pilot's flying and the Center's steps come into crc-sync, and the try-out then uses those. Not kept twice |
+| Try-out's `pilot.js` | **Move**: how an aircraft flies (heading, level, speed, route, hold) comes into crc-sync, and the try-out uses it from there. Its taxi, takeoff and approach stay |
+| Try-out's `center.js` | **Stays** until arrivals are automated: it makes arrivals for Incirlik, which the automatic Center does not do yet |
 | Simulated targets | **Reuse** the track store, so radar, codes and alerts work unchanged. They are marked as simulated and come through one new source |
 | Made-up transponder codes for AI (`transponder.js`) | **Stays** for other AI units. A traffic flight answers with its strip's code instead |
 | Fixes | **Reuse** `points.published` and the point index |
