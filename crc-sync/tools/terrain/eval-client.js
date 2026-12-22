@@ -7,11 +7,12 @@ const path = require('path');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
 const { dcsHostOf, PROTO_ROOT } = require('../../src/grpc-client');
+const { tokenOptions } = require('../../src/dcs-grpc-token');
 
 function createEvalClient(env = process.env, { timeoutMs = 60000 } = {}) {
   const pkg = grpc.loadPackageDefinition(protoLoader.loadSync(path.join(PROTO_ROOT, 'dcs/custom/v0/custom.proto'), { keepCase: true, includeDirs: [PROTO_ROOT] }));
   const host = dcsHostOf(env);
-  const client = new pkg.dcs.custom.v0.CustomService(host, grpc.credentials.createInsecure());
+  const client = new pkg.dcs.custom.v0.CustomService(host, grpc.credentials.createInsecure(), tokenOptions(env));
   return {
     host,
     evalLua(lua) {

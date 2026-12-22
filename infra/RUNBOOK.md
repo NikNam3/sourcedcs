@@ -236,6 +236,20 @@ The per-frame `version: 1` is unrelated and stays 1.
 - Clients installed before the handshake send no protocol: they are refused and keep reconnecting every 2 s with the topbar showing
   disconnected, until electron-updater installs the new release on their next launch. This is a one-time, accepted cost.
 
+## DCS-gRPC: the firewall and the login token
+
+DCS-gRPC is for our own services only. Two protections, both kept on:
+
+1. **The Windows firewall** on the DCS machine lets only the web server reach TCP 50051 (rule `DCS-gRPC: web server
+   only`). The connection is not encrypted, so the token does not replace it. From a development machine, tunnel through
+   the web server: `ssh -L 50051:server.sourcedcs.page:50051 sdcs-prod`, then use `localhost:50051`.
+2. **The token.** Services first, DCS second (a server with the login off ignores the token):
+   - put `CRCSYNC_DCS_GRPC_TOKEN=<token>` in `infra/.env` and re-run the Deploy workflow;
+   - then, in `Saved Games\<DCS folder>\Config\dcs-grpc.lua`, set `auth.enabled = true` and
+     `auth.tokens = { { client = "sourcedcs", token = "<token>" } }`, and restart DCS.
+   - Check: `Logs\gRPC.log` says `Authentication enabled: true`, and the topbar clock in crc-desktop is not `WALL`. To go
+     back, set `auth.enabled = false` and restart DCS.
+
 ## Sim time from the SOT (ADR 0168): before the deploy
 
 crc-sync now gets the mission time, the theater and the mission identity from the SOT only. This is wire protocol 9

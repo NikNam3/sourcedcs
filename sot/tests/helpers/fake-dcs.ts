@@ -29,6 +29,8 @@ export type FakeDcs = {
   answerHeld(n: number, datetime: string): void;
   held(): number;
   timeRequests(): number;
+  /** The X-API-Key each method's last call carried, by method name; null without one. */
+  tokens: ReadonlyMap<string, string | null>;
   missionStart(): void;
   streams(): number;
   stop(): Promise<void>;
@@ -50,21 +52,28 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
   let silent = false;
   let requests = 0;
   const held: TimeCallback[] = [];
+  const tokens = new Map<string, string | null>();
+  const note = (method: string, call: { metadata: grpc.Metadata }): void => {
+    tokens.set(method, call.metadata.get('x-api-key')[0]?.toString() ?? null);
+  };
   const streams = new Set<grpc.ServerWritableStream<unknown, unknown>>();
 
   const server = new grpc.Server();
   server.addService(service('dcs/world/v0/world.proto', ['dcs', 'world', 'v0', 'WorldService']).service, {
-    GetTheatre: (_call: unknown, cb: grpc.sendUnaryData<{ theatre: string }>) => {
+    GetTheatre: (call: grpc.ServerUnaryCall<unknown, unknown>, cb: grpc.sendUnaryData<{ theatre: string }>) => {
+      note('GetTheatre', call);
       cb(null, { theatre: theater });
     },
   });
   server.addService(service('dcs/mission/v0/mission.proto', ['dcs', 'mission', 'v0', 'MissionService']).service, {
-    GetScenarioCurrentTime: (_call: unknown, cb: TimeCallback) => {
+    GetScenarioCurrentTime: (call: grpc.ServerUnaryCall<unknown, unknown>, cb: TimeCallback) => {
+      note('GetScenarioCurrentTime', call);
       requests += 1;
       if (silent) held.push(cb);
       else cb(null, { datetime: time });
     },
     StreamEvents: (call: grpc.ServerWritableStream<unknown, unknown>) => {
+      note('StreamEvents', call);
       streams.add(call);
       const drop = (): void => {
         streams.delete(call);
@@ -75,7 +84,8 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
     },
   });
   server.addService(service('dcs/custom/v0/custom.proto', ['dcs', 'custom', 'v0', 'CustomService']).service, {
-    Eval: (_call: unknown, cb: grpc.sendUnaryData<{ json: string }>) => {
+    Eval: (call: grpc.ServerUnaryCall<unknown, unknown>, cb: grpc.sendUnaryData<{ json: string }>) => {
+      note('Eval', call);
       cb(null, { json: JSON.stringify(JSON.stringify(fields)) });
     },
   });
@@ -109,6 +119,7 @@ export async function startFakeDcs(opts: { theater?: string; time?: string; fiel
     },
     held: () => held.length,
     timeRequests: () => requests,
+    tokens,
     missionStart() {
       for (const call of streams) call.write({ time: 0, mission_start: {} });
     },
