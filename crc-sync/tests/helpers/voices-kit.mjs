@@ -20,7 +20,7 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(setIm
 export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...options } = {}) {
   const k = flyingKit(options);
   const asked = []; // what the text to speech was asked, `{ text, model, speaker, speed }`
-  const piper = { isUp: true, frames: FRAMES };
+  const piper = { isUp: true, frames: FRAMES, takesMs: 0 };
   const conns = [];
   const sent = []; // every packet the fake connections sent
   const timers = [];
@@ -38,6 +38,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
   const voices = createVoices({
     piper: { url: 'http://piper.test', fetch: async (_url, { body }) => {
       asked.push(JSON.parse(body));
+      if (piper.takesMs) await new Promise(done => { timers.push({ fn: done, at: k.t.wall + piper.takesMs }); });
       if (!piper.isUp) throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
       return new Response(bodyOf(piper.frames));
     } },

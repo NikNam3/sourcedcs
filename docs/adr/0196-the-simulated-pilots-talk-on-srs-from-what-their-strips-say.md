@@ -22,6 +22,8 @@ pilot could say.
    to the strip as it is, worked out each tick until the moment the call goes on the air. So an instruction undone is no
    difference and is not said, a replaced one is said as it is now, and several on one line, or typed while the pilot "thinks",
    are one call. An instruction given again as it was is said again: only an undo unsays.
+   How high the aircraft is, the pilot says as last looked at, at most 30 s ago: a climb alone does not change the words, or
+   their sound would never be ready.
 3. **Only where a human works** (`who-works.js`, the one answer to that): a readback to the Position that gave the instruction, a
    first call to the Position the flight is SENT to. Automatic or nobody, silence. A sign-off drops what waits; a call on the
    air is finished. A first call is made once per frequency change, not at all when the Position confirms the flight first,

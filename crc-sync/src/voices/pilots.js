@@ -6,7 +6,7 @@
 //   isHeard      a human works there (flight-runtime/who-works.js); a pilot talks to nobody else
 //   channelOf    that Position's frequency for the pilot: civil and military each on the band of the settings, with one band only
 //                on that one; null when the SOT has none for it
-//   wordsFor     what phrases.js wants to know about the flight
+//   wordsFor     what phrases.js wants to know about the flight, `altFt` the altitude the pilot speaks of
 
 const { bandOf } = require('../radio/bands');
 const { spokenCallsign, spokenPosition } = require('./words.js');
@@ -41,9 +41,13 @@ function createPilots({ store, lookupsFor, directory, whoWorks, positionFrequenc
       const mhz = mhzOf(flight, pos);
       return mhz === null ? null : `${Math.round(mhz * 1000)}:AM`;
     },
-    wordsFor(flight) {
+    /** How high the altimeter shows the aircraft, null when that is not known. */
+    altFtOf(flight) {
       const track = trackOf(flight.id);
-      return { transitionAltFt: transitionAltFt(), altFt: track?.modeCFt ?? track?.altFt ?? null,
+      return track?.modeCFt ?? track?.altFt ?? null;
+    },
+    wordsFor(flight, altFt) {
+      return { transitionAltFt: transitionAltFt(), altFt,
         callsign: spokenCallsign(flight, settings.telephony), mhzOf: (pos) => mhzOf(flight, pos),
         nameOf: (pos) => spokenPosition({ facilityId: directory.facilityOf(pos), role: directory.roleOf(pos) }, settings.facilities) };
     },

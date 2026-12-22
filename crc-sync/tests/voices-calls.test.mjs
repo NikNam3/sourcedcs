@@ -249,3 +249,56 @@ test('a first call is dropped when the new Position confirms the flight before i
   await k.pass(20);
   assert.deepEqual(k.heard(), [120300]);
 });
+
+/** The aircraft climbs 6,000 ft a minute from `fromFt`, whatever its strip says: call it every quarter second. */
+function climbing(k, id, fromFt) {
+  const start = k.t.wall;
+  return () => { k.acOf(id).levelFt = fromFt + (k.t.wall - start) / 10; };
+}
+const levelIn = (text) => Number(text.match(/leaving flight level (\w+) (\w+) (\w+)/).slice(1).map(w => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner'].indexOf(w)).join(''));
+
+/** A flight in a fast climb to FL410 that was just sent to Mid; the text to speech takes 5 s a call. */
+async function sentInAClimb() {
+  const k = await sentOn({ humans: [WEST, MID] });
+  const climb = climbing(k, k.id, 12_000);
+  k.type(WEST, k.id, '410');
+  k.type(WEST, k.id, 'HO CTR_MID');
+  k.answer(MID, k.offer(k.id).id, 'grant');
+  await k.pass(8, climb);
+  k.piper.takesMs = 5000;
+  k.asked.length = 0;
+  k.type(WEST, k.id, 'FC CTR_MID');
+  return { ...k, climb, checkIns: () => k.texts().filter(x => x.startsWith('Mid center')), saidOnMid: () => k.heard().filter(khz => khz === 132850).length };
+}
+
+test('a fast climb and a slow text to speech: the first call goes out once, on time, and its sound is made once', async () => {
+  const k = await sentInAClimb();
+  await k.pass(20, k.climb); // readback after 5 s of making it, first call 5 s later
+  assert.equal(k.saidOnMid(), 1);
+  assert.equal(k.checkIns().length, 1);
+  await k.pass(30, k.climb);
+  assert.deepEqual([k.saidOnMid(), k.checkIns().length], [1, 1]);
+});
+
+test('a first call that waits long for a gap says a newer altitude', async () => {
+  const k = await sentInAClimb();
+  await k.pass(50, () => { k.climb(); k.conns.forEach(c => c.hear(132850)); });
+  assert.equal(k.saidOnMid(), 0);
+  await k.pass(10, k.climb);
+  assert.equal(k.saidOnMid(), 1);
+  const texts = k.checkIns();
+  assert.equal(texts.length, 2, 'made anew once, not every hundred feet');
+  assert.ok(levelIn(texts[1]) - levelIn(texts[0]) >= 25, texts.join(' '));
+});
+
+test('a readback while the aircraft reaches the altitude: its words stay, and its sound is made once', async () => {
+  const k = await atWork();
+  k.piper.takesMs = 5000;
+  const climb = climbing(k, k.id, 36_500);
+  climb();
+  await k.pass(1);
+  k.type('370');
+  await k.pass(12, climb);
+  assert.deepEqual(k.texts(), ['Climb and maintain flight level three seven zero, turkish six four three.']);
+  assert.equal(k.heard().length, 1);
+});

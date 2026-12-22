@@ -11,6 +11,9 @@
 //                without a call (CI, or any instruction). One per frequency change; after a restart the pilots still SENT
 //                call again. A MONITOR gets none (2-1-17 e).
 // A readback that found no gap in `giveUpS` is dropped; a check-in is tried again.
+// Where the aircraft is, a call says as the pilot last looked (`seen`), not as it is this instant: a climb alone must not change the
+// text, or its sound would never be ready. The pilot looks again when a controller changes the strip, and after SEEN_MS.
+//
 // Only a controller's items are instructions, whoever the controller is; the pilot answers only where a human works.
 
 const { sameValues } = require('../flight/facts/values-check.js');
@@ -19,6 +22,8 @@ const { createInputWarnings } = require('../flight-runtime/world-inputs.js');
 const { QUIET, isSame, readbackOf, checkInOf } = require('./phrases.js');
 
 const SECOND_MS = 1000;
+/** Longer than the text to speech may take (piper.js TIMEOUT_MS), so that a sound is ready before its text changes. */
+const SEEN_MS = 30_000;
 
 /** The flights an item changed, each with its facts' `{ fact, from, to }`. */
 function factsByFlight(changes) {
@@ -42,8 +47,8 @@ const isInstruction = ({ fact, from, to }) => !QUIET.includes(fact)
  * @param {() => number} d.random @param {{ warn }} d.log
  */
 function createCalls({ pilots, settings, clock, wallClock, random, log }) {
-  const readbacks = new Map(); // "<flight> <pos>" -> { id, flightId, pos, dueAt, was: Map(fact -> before), again: Set(fact) }
-  const checkIns = new Map();  // flight id -> { id, flightId, pos, dueAt, version, isSaid }
+  const readbacks = new Map(); // "<flight> <pos>" -> { id, flightId, pos, dueAt, was: Map(fact -> before), again: Set(fact), seen }
+  const checkIns = new Map();  // flight id -> { id, flightId, pos, dueAt, version, isSaid, seen }
   const warnings = createInputWarnings();
   let made = 0;
 
@@ -78,6 +83,7 @@ function createCalls({ pilots, settings, clock, wallClock, random, log }) {
       const flight = pilots.get(flightId);
       if (!flight) continue;
       if (cause?.undo) unsay(flightId, facts); else instructed(flight, facts);
+      for (const call of [...readbacksOf(flightId), checkIns.get(flightId)]) if (call) call.seen = null;
     }
   }
 
@@ -101,11 +107,18 @@ function createCalls({ pilots, settings, clock, wallClock, random, log }) {
   const isWithNext = ({ facts: { frequency: f } }, pos) => f.state === 'ON_FREQUENCY' && f.values.mode === 'CONTACT'
     && f.values.position !== pos && pilots.isHeard(f.values.position);
 
+  /** What the words are made of, with the altitude the pilot last looked at. */
+  function wordsOf(call, flight) {
+    const now = wallClock.now();
+    if (!call.seen || call.seen.altFt === null || now - call.seen.at > SEEN_MS) call.seen = { at: now, altFt: pilots.altFtOf(flight) };
+    return pilots.wordsFor(flight, call.seen.altFt);
+  }
+
   /** The readback as it is said now, null when there is nothing to say (any more). */
   function readbackNow(call, flight) {
     if (!pilots.isHeard(call.pos) || isWithNext(flight, call.pos)) return null;
     const before = Object.fromEntries([...call.was].map(([fact, was]) => [fact, call.again.has(fact) ? null : was]));
-    const { text, wordless } = readbackOf(before, flight.facts, pilots.wordsFor(flight));
+    const { text, wordless } = readbackOf(before, flight.facts, wordsOf(call, flight));
     if (wordless.length && warnings.first(flight.id, wordless.join(', '))) log.warn('no words for an instruction, not read back', { flight: flight.callsign, instruction: wordless.join(', ') });
     return text;
   }
@@ -145,7 +158,7 @@ function createCalls({ pilots, settings, clock, wallClock, random, log }) {
     lookForCheckIns();
     const open = [...checkIns.values()].filter(c => !c.isSaid);
     for (const call of open) if (isTooLate(call)) call.dueAt = later(settings.checkInS);
-    return open.map(call => asSaid(call, (c, flight) => checkInOf(c.pos, flight.facts, pilots.wordsFor(flight)))).filter(Boolean);
+    return open.map(call => asSaid(call, (c, flight) => checkInOf(c.pos, flight.facts, wordsOf(c, flight)))).filter(Boolean);
   }
 
   return {
