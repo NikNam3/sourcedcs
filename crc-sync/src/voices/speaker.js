@@ -7,8 +7,14 @@
 
 const { createHash } = require('node:crypto');
 
-/** The flight's voice: always the same one, of any number of speakers. */
-const speakerOf = (flightId) => createHash('sha256').update(flightId).digest().readUInt32BE(0);
+/**
+ * The flight's speaker, always the same one: of the list, or with none a number of which the text to speech makes one of its
+ * model's.
+ */
+function speakerOf(flightId, speakers) {
+  const n = createHash('sha256').update(flightId).digest().readUInt32BE(0);
+  return speakers ? speakers[n % speakers.length] : n;
+}
 
 /**
  * @param {object} d
@@ -21,8 +27,8 @@ function createSpeaker({ calls, pilots, piper, radio, settings, wallClock }) {
   const isReady = (call) => sounds.get(call.id)?.text === call.text;
 
   async function makeSound({ id, text, flight }) {
-    const { model, speed } = pilots.voiceOf(flight);
-    const frames = await piper.speak({ text, model, speaker: speakerOf(flight.id), speed });
+    const { model, speakers, speed, sound } = pilots.voiceOf(flight);
+    const frames = await piper.speak({ text, model, speaker: speakerOf(flight.id, speakers), speed, sound });
     if (frames) sounds.set(id, { text, frames }); else calls.over(id, { isSaid: false });
   }
 

@@ -11,11 +11,15 @@ const NAME = 'voices.json';
 const NAME_LISTS = Object.freeze(['telephony', 'facilities']);
 
 const isWithin = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
-const isVoice = (v) => typeof v.model === 'string' && /^[\w-]+$/.test(v.model) && isWithin(v.speed, 0.5, 2) && Object.hasOwn(BANDS, v.band);
+/** What the text to speech can do to a voice (piper/sound.py SOUNDS). */
+const SOUNDS = Object.freeze(['plain', 'hard']);
+const isSpeakers = (v) => v === null || (Array.isArray(v) && v.length > 0 && v.every(n => Number.isInteger(n) && n >= 0));
+const isVoice = (v) => typeof v.model === 'string' && /^[\w-]+$/.test(v.model) && isSpeakers(v.speakers) && isWithin(v.speed, 0.5, 2)
+  && SOUNDS.includes(v.sound) && Object.hasOwn(BANDS, v.band);
 const isRange = (v) => Array.isArray(v) && v.length === 2 && v.every(s => isWithin(s, 0, 60)) && v[0] <= v[1];
 const isNames = (v) => Object.values(v).every(n => typeof n === 'string' && n.trim() !== '');
 
-const VOICE = 'a { model, speed 0.5 to 2, band VHF or UHF }';
+const VOICE = 'a { model, speakers a list of numbers or null, speed 0.5 to 2, sound plain or hard, band VHF or UHF }';
 const RANGE = 'two numbers of seconds from 0 to 60, the smaller first';
 const CHECKS = Object.freeze({
   civil: [isVoice, VOICE],
