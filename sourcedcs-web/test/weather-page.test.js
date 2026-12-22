@@ -65,6 +65,7 @@ test('the page: colours only what limits, says what is missing, escapes what it 
   assert.match(html, /<td class="wx-mvfr">2,500<\/td>/);
   assert.match(html, /<td class="wx-lifr">\[0\.5\]<\/td>/);
   assert.equal((html.match(/data-hour=/g) || []).length, 23);
+  assert.match(View.flight(field({ hours: day({ 3: { sky: 'BKN044 BKN180 FEW280' } }) }), { dep: 1, arr: 3 }, () => '12:00', 'CET'), /<td>BKN044<br>BKN180<br>FEW280<\/td>/);
   assert.match(View.flight(field(), null), /NO FORECAST/);
   assert.match(View.now(field({ observation: null, metar: null })), /NO OBSERVATION/);
   assert.match(View.now(field({ atis: { letter: null, text: null, uhf: null, vhf: null, off: 'NO_FREQUENCY' } })), /OFF AIR<\/strong><br>NO FREQUENCY/);
