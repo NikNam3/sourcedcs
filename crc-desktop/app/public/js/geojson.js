@@ -9,6 +9,8 @@ import { atcDisplay, atcPalette } from './atc-scope.js';
 import { contactFacts, selectedRoute, selectedTrack } from './panels/flight/contact-facts.js';
 import { flightByTrack } from './panels/flight/flight-store.js';
 import { routeLine } from './route-line.js';
+import { oncePerName, publishedPoints } from './published-points.js';
+import { PUBLISHED_NAME_LAYERS } from './published-points-layer.js';
 import { losVisibleRangeM } from './los.js';
 import { getAllEfspConflicts, conflictAlertsForTrack, isAlertSuppressed } from './panels/efsp/efsp-state.js';
 import {
@@ -463,7 +465,7 @@ export function buildNavpoints() {
     return { type: 'FeatureCollection', features: [] };
   return {
     type: 'FeatureCollection',
-    features: missionData.waypoints
+    features: oncePerName(missionData.waypoints)
       .filter(w => {
         if (!w.lat || !w.lon) return false;
         if (settings.navDeclutter  && /\d/.test(w.name || '')) return false;
@@ -818,6 +820,7 @@ export function applyScale() {
   map.setLayoutProperty('unit-emerg-square', 'icon-size',     s);
   map.setLayoutProperty('unit-labels',       'text-size',     getTextSizePx());
   map.setLayoutProperty('navpt-labels',      'text-size',     9 * s);
+  for (const id of PUBLISHED_NAME_LAYERS) map.setLayoutProperty(id, 'text-size', 9 * s);
   map.setPaintProperty('trail-dots',         'circle-radius', 1.5 * s);
   map.setPaintProperty('leader-lines',       'line-width',    0.75 * s);
   map.setPaintProperty('ppl-lines',          'line-width',    s);
@@ -836,7 +839,7 @@ function _doUpdateMap() {
   if (!mapReady) return;
   map.getSource('range-ring').setData(buildRangeRing());
   map.getSource('ref-dot').setData(buildRefDot());
-  map.getSource('filed-route').setData(routeLine(selectedRoute(), missionData));
+  map.getSource('filed-route').setData(routeLine(selectedRoute(), missionData, publishedPoints()));
   if (map.getSource('conflictAlert')) map.getSource('conflictAlert').setData(buildConflictAlertOverlay());
   map.getSource('trails').setData(buildTrails());
   map.getSource('ppl').setData(buildPPL());

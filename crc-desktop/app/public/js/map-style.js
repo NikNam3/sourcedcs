@@ -4,6 +4,7 @@ import { ATC_DIM_GRAY, atcBackgroundDirty, atcBlackScope } from './atc-scope.js'
 import { buildDrawings, buildTextMarks, updateMap } from './geojson.js';
 import { createNavpointIcon, updateIcons, updateIffIcons } from './icons.js';
 import { refreshAirspaceLayers } from './airspace-layer.js';
+import { PUBLISHED_NAME_LAYERS } from './published-points-layer.js';
 import { map, mapReady } from './map-handle.js';
 import { settings } from './settings.js';
 import { missionData } from './picture.js';
@@ -30,6 +31,7 @@ export function applyColors() {
   // Navpoints
   map.updateImage('navpt', createNavpointIcon(nav));
   map.setPaintProperty('navpt-labels',   'text-color', nav);
+  for (const id of PUBLISHED_NAME_LAYERS) map.setPaintProperty(id, 'text-color', nav);
   map.setPaintProperty('airport-labels', 'text-color', nav);
 
   // IFF + emergency icon images

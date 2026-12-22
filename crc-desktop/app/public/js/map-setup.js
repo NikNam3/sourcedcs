@@ -8,6 +8,7 @@ import { wireMapInteractions } from './map-interactions.js';
 import { initElevationContours } from './elevation.js';
 import { applyMapTheme } from './map-style.js';
 import { mountAirspaceMenuButton, refreshAirspaceLayers } from './airspace-layer.js';
+import { refreshPublishedPoints } from './published-points-layer.js';
 import { mountScopeLists } from './scope-lists/index.js';
 import { addRunwayAlertLayer } from './alerts-layer.js';
 import { addAtpaLayer } from './atpa-layer.js';
@@ -105,6 +106,7 @@ export function initMap(container) {
       map.getSource('drawings').setData(buildDrawings());
       map.getSource('text-marks').setData(buildTextMarks());
     }
+    refreshPublishedPoints();
     mountAirspaceMenuButton();
     mountScopeLists(map.getContainer());
     refreshAirspaceLayers();

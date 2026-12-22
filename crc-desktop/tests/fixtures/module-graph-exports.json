@@ -836,6 +836,18 @@
    "createPttController",
    "typesText"
   ],
+  "published-points-layer.js": [
+   "PUBLISHED_NAME_LAYERS",
+   "refreshPublishedPoints",
+   "registerPublishedPointLayers",
+   "showPublishedPoints"
+  ],
+  "published-points.js": [
+   "oncePerName",
+   "publishedPoints",
+   "publishedPointsGeoJson",
+   "setPublishedPoints"
+  ],
   "radio/bands.js": [
    "BANDS",
    "bandOf"

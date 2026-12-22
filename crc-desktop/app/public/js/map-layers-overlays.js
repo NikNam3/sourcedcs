@@ -1,5 +1,6 @@
 'use strict';
 import { registerAirspaceLayers } from './airspace-layer.js';
+import { registerPublishedPointLayers } from './published-points-layer.js';
 import { TEXT_SIZE_PX } from './scope-constants.js';
 import { map } from './map-handle.js';
 
@@ -89,6 +90,9 @@ export function addOverlayLayers() {
       'line-opacity': 0.85,
     },
   });
+
+  // ── The published points: below everything with a text, so no name of theirs takes the place of a mission's or an airspace's ──
+  registerPublishedPointLayers();
 
   // ── DCS mission-editor text marks (TextBox drawings) ───────────────────
   map.addSource('text-marks', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
