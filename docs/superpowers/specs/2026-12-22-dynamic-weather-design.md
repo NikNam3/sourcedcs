@@ -137,7 +137,7 @@ Every service reads from the SOT and writes to the SOT. **No service calls anoth
 
 | Who | Reads from the SOT | Writes to the SOT |
 | --- | --- | --- |
-| weather | `weather.request`, `weather.start`, `weather.cloud-presets`, `sim.weather` | `weather.plan`, `weather.forecast`, `weather.package` |
+| weather | `weather.request`, `weather.start`, `weather.cloud-presets`, `sim.weather`, `sim.time` | `weather.plan`, `weather.forecast`, `weather.package` |
 | crc-sync | `sim.weather`, `weather.forecast` | `weather.fields` |
 | sourcedcs-web | `weather.fields` (public page); `weather.plan`, `weather.package` (admin panel, DCS machine) | `weather.request`, `weather.start` |
 | perf (the F-16 app) | nothing | nothing |
@@ -170,7 +170,8 @@ Every service reads from the SOT and writes to the SOT. **No service calls anoth
   Startup folder. After a crash nothing restarts DCS by itself, as today: whoever starts it uses the same script.
 - `GET /api/dcs-host/mission` (sourcedcs-web, bearer `DCS_HOST_TOKEN`) answers the **package**. The weather service
   writes it, the SOT stores it (`weather.package`), the website only hands it on. It never expires and holds:
-  - for each planned day, 24 finished `["weather"]` tables, one per hour of start (fog keys count from the start);
+  - for each planned day, its finished `["weather"]` table with 24 sets of fog keys, one per hour of start (they count
+    from the start);
   - the sunset at LTAG for every day of the year, so the tool can work out time and date by itself (§4);
   - an open request, if there is one: its 24 tables, and its start time and date when the admin set them.
 - New `tools/dcs-host/prepare-mission.ps1`, called by `start-dcs.ps1` between the repair and DCS:
