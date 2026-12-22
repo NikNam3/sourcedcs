@@ -20,6 +20,11 @@ function coverOf(density: number): Cover | null {
   return 'OVC';
 }
 
+/** The visibility in the preset's rain, or null: no preset, no record, or a record that gives none. */
+export function presetVisibilityM(clouds: MissionClouds, presets: ReadonlyMap<string, CloudPreset>): number | null {
+  return clouds.preset === null ? null : (presets.get(clouds.preset)?.visibilityM ?? null);
+}
+
 export function resolveSky(clouds: MissionClouds, presets: ReadonlyMap<string, CloudPreset>): Sky {
   if (clouds.preset === null) {
     const cover = coverOf(clouds.density);

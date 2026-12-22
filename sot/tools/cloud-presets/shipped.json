@@ -12,7 +12,10 @@
         "thicknessM": 1680
       }
     ],
-    "precipitation": "RAIN"
+    "precipitation": "RAIN",
+    "visibilityM": 5000,
+    "baseMinM": 840,
+    "baseMaxM": 5174.4
   },
   "Preset1": {
     "layers": [
@@ -27,7 +30,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 840,
+    "baseMaxM": 4200
   },
   "Preset2": {
     "layers": [
@@ -42,7 +47,9 @@
         "thicknessM": 840
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1260,
+    "baseMaxM": 2520
   },
   "Preset3": {
     "layers": [
@@ -57,7 +64,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 840,
+    "baseMaxM": 2520
   },
   "Preset4": {
     "layers": [
@@ -72,7 +81,9 @@
         "thicknessM": 1001
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1260,
+    "baseMaxM": 2520
   },
   "Preset5": {
     "layers": [
@@ -87,7 +98,9 @@
         "thicknessM": 840
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1260,
+    "baseMaxM": 4620
   },
   "Preset6": {
     "layers": [
@@ -97,7 +110,9 @@
         "thicknessM": 840
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1260,
+    "baseMaxM": 4200
   },
   "Preset7": {
     "layers": [
@@ -112,7 +127,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1680,
+    "baseMaxM": 5040
   },
   "Preset8": {
     "layers": [
@@ -127,7 +144,9 @@
         "thicknessM": 1680
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 3780,
+    "baseMaxM": 5460
   },
   "Preset9": {
     "layers": [
@@ -142,7 +161,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1680,
+    "baseMaxM": 3780
   },
   "Preset10": {
     "layers": [
@@ -157,7 +178,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1260,
+    "baseMaxM": 4200
   },
   "Preset11": {
     "layers": [
@@ -172,7 +195,9 @@
         "thicknessM": 840
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 2520,
+    "baseMaxM": 5460
   },
   "Preset12": {
     "layers": [
@@ -187,7 +212,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1680,
+    "baseMaxM": 3360
   },
   "Preset13": {
     "layers": [
@@ -202,7 +229,9 @@
         "thicknessM": 840
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1680,
+    "baseMaxM": 3360
   },
   "Preset14": {
     "layers": [
@@ -217,7 +246,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1680,
+    "baseMaxM": 3360
   },
   "Preset15": {
     "layers": [
@@ -232,7 +263,9 @@
         "thicknessM": 1680
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 840,
+    "baseMaxM": 5040
   },
   "Preset16": {
     "layers": [
@@ -247,7 +280,9 @@
         "thicknessM": 1680
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1260,
+    "baseMaxM": 4200
   },
   "Preset17": {
     "layers": [
@@ -267,7 +302,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 0,
+    "baseMaxM": 2520
   },
   "Preset18": {
     "layers": [
@@ -287,7 +324,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 0,
+    "baseMaxM": 3780
   },
   "Preset19": {
     "layers": [
@@ -307,7 +346,9 @@
         "thicknessM": 1340
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 0,
+    "baseMaxM": 2940
   },
   "Preset20": {
     "layers": [
@@ -327,7 +368,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 0,
+    "baseMaxM": 3780
   },
   "Preset21": {
     "layers": [
@@ -342,7 +385,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 1260,
+    "baseMaxM": 4200
   },
   "Preset22": {
     "layers": [
@@ -357,7 +402,9 @@
         "thicknessM": 1680
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 420,
+    "baseMaxM": 4200
   },
   "Preset23": {
     "layers": [
@@ -377,7 +424,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 840,
+    "baseMaxM": 3360
   },
   "Preset24": {
     "layers": [
@@ -397,7 +446,9 @@
         "thicknessM": 840
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 420,
+    "baseMaxM": 2520
   },
   "Preset25": {
     "layers": [
@@ -417,7 +468,9 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 420,
+    "baseMaxM": 3360
   },
   "Preset26": {
     "layers": [
@@ -437,7 +490,9 @@
         "thicknessM": 1340
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 420,
+    "baseMaxM": 2940
   },
   "Preset27": {
     "layers": [
@@ -457,7 +512,9 @@
         "thicknessM": 840
       }
     ],
-    "precipitation": "NONE"
+    "precipitation": "NONE",
+    "baseMinM": 420,
+    "baseMaxM": 2520
   },
   "RainyPreset1": {
     "layers": [
@@ -472,7 +529,10 @@
         "thicknessM": 1680
       }
     ],
-    "precipitation": "RAIN"
+    "precipitation": "RAIN",
+    "visibilityM": 4000,
+    "baseMinM": 420,
+    "baseMaxM": 2940
   },
   "RainyPreset2": {
     "layers": [
@@ -492,7 +552,10 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "RAIN"
+    "precipitation": "RAIN",
+    "visibilityM": 3000,
+    "baseMinM": 840,
+    "baseMaxM": 2520
   },
   "RainyPreset3": {
     "layers": [
@@ -512,7 +575,10 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "RAIN"
+    "precipitation": "RAIN",
+    "visibilityM": 4000,
+    "baseMinM": 840,
+    "baseMaxM": 2520
   },
   "RainyPreset4": {
     "layers": [
@@ -527,7 +593,10 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "RAIN"
+    "precipitation": "RAIN",
+    "visibilityM": 5000,
+    "baseMinM": 1260,
+    "baseMaxM": 4200
   },
   "RainyPreset5": {
     "layers": [
@@ -547,7 +616,10 @@
         "thicknessM": 1260
       }
     ],
-    "precipitation": "RAIN"
+    "precipitation": "RAIN",
+    "visibilityM": 5000,
+    "baseMinM": 1260,
+    "baseMaxM": 2520
   },
   "RainyPreset6": {
     "layers": [
@@ -567,6 +639,9 @@
         "thicknessM": 1340
       }
     ],
-    "precipitation": "RAIN"
+    "precipitation": "RAIN",
+    "visibilityM": 5000,
+    "baseMinM": 1260,
+    "baseMaxM": 2940
   }
 }

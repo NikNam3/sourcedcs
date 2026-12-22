@@ -639,6 +639,21 @@ records. No client loop, no `POST /api/atis-transmit`, no `apt-config`.
   docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts weather cloud-presets \
     '{"op":"put","key":"Preset7","record":{"layers":[{"cover":"SCT","baseOffsetM":0,"thicknessM":300},{"cover":"BKN","baseOffsetM":1200,"thicknessM":600}],"precipitation":"NONE"}}'
   ```
+  **Presets stored before 2026-12-22** lack the rain's visibility and the allowed cloud base (ADR 0188); until they are
+  renewed, the ATIS says the mission's own visibility in rain. Before the deploy, check that none was changed by hand
+  (it prints `weather.cloud-presets 34`; it names a changed one, which must be decided on first):
+  ```bash
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-cloud-presets.ts --resume
+  ```
+  After the deploy, delete them and import again. Meanwhile a preset mission's ATIS is off the air (`no preset record`):
+  ```bash
+  for p in $(docker compose exec -T sot node -p \
+      "Object.keys(JSON.parse(fs.readFileSync('tools/cloud-presets/shipped.json'))).join(' ')"); do
+    docker compose exec -T -e SOT_ACTOR_NAME=<your name> sot node tools/send.ts weather cloud-presets \
+      "{\"op\":\"delete\",\"key\":\"$p\"}" || break
+  done
+  docker compose exec -e SOT_ACTOR_NAME=<your name> sot node tools/import-cloud-presets.ts
+  ```
   When DCS changes its presets, a developer converts the new file
   (`node tools/cloud-presets/from-clouds-lua.ts <clouds.lua> > tools/cloud-presets/shipped.json` in `sot/`) and ships it.
   Missions with the older (non-preset) clouds need none.

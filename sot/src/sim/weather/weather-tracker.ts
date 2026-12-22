@@ -1,6 +1,6 @@
 // sim.weather (V26-PLAN-4A step 1, ADR 0188): the current mission's weather, read at every load (wire-sim.ts calls
 // noteLoad after the mission tracker's), stored with the mission it belongs to, and answered with its sky resolved
-// against the weather.cloud-presets records.
+// against the weather.cloud-presets records, its visibility no better than the preset's rain leaves.
 //
 // A load commits only when the mission or the weather differs from the stored row; a failed Eval (no fields) changes
 // nothing. The answer is NONE with a reason, never another mission's weather or a default:
@@ -22,7 +22,7 @@ import { topicOf } from '../../domains/registry.ts';
 import { describeError } from '../../error-log.ts';
 import type { Hub } from '../../stream/hub.ts';
 import { type FogKey, type MissionWeather, parseMissionWeather } from './mission-weather.ts';
-import { resolveSky, type Sky } from './sky.ts';
+import { presetVisibilityM, resolveSky, type Sky } from './sky.ts';
 import { type StoredWeather, weatherStore } from './weather-store.ts';
 
 export const WEATHER_TOPIC = 'sim.weather';
@@ -145,8 +145,10 @@ export function createWeatherTracker({
           keys: fog.keys.map(({ atLocalMs, ...key }) => ({ atZuluMs: atLocalMs - offset * HOUR_MS, ...key })),
         };
       }
-      const sky = resolveSky(clouds, await readPresets(db));
-      return ok({ missionId: id, ...rest, fog: answeredFog, sky }, new Date(stored.readWallAt));
+      const presets = await readPresets(db);
+      const sky = resolveSky(clouds, presets);
+      const visibilityM = Math.min(rest.visibilityM, presetVisibilityM(clouds, presets) ?? Infinity);
+      return ok({ missionId: id, ...rest, visibilityM, fog: answeredFog, sky }, new Date(stored.readWallAt));
     },
     settled: () => queue,
     stop: unsubscribe,

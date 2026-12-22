@@ -10,6 +10,9 @@
 //              that it agrees with DCS's own METAR words where they agree with each other; DCS names two layers of one
 //              coverage differently (Preset12), so its words cannot be the rule.
 //   rain       precipitationPower above 0 is RAIN, else NONE (DCS has no other kind in a preset)
+//   visibility only with rain, which DCS draws with less of it: the middle of the title's "VIS 3-5KM", 5,000 m when the
+//              title gives none (to be checked by hand on the server)
+//   base range presetAltMin and presetAltMax, the lowest and highest clouds.base DCS allows with the preset
 // A preset this cannot read, or a layer below the first, is a fault naming it; the caller sends nothing then.
 
 import type { LuaValue } from './lua-table.ts';
@@ -22,6 +25,9 @@ const COVER_FROM: readonly { below: number; cover: Cover }[] = [
   { below: Infinity, cover: 'OVC' },
 ];
 
+const TITLE_VISIBILITY = /VIS (\d+)-(\d+)KM/;
+const RAIN_VISIBILITY_M = 5000;
+
 type Obj = { [key: string]: LuaValue };
 const isObj = (v: LuaValue | undefined): v is Obj => typeof v === 'object' && !Array.isArray(v);
 
@@ -33,6 +39,11 @@ function num(obj: Obj, key: string, at: string): number {
   const v = obj[key];
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`${at}.${key} must be a number`);
   return v;
+}
+
+function rainVisibilityM(title: LuaValue | undefined): number {
+  const [, from, to] = TITLE_VISIBILITY.exec(typeof title === 'string' ? title : '') ?? [];
+  return from === undefined || to === undefined ? RAIN_VISIBILITY_M : ((Number(from) + Number(to)) / 2) * 1000;
 }
 
 function convertPreset(name: string, preset: Obj): CloudPreset {
@@ -58,7 +69,14 @@ function convertPreset(name: string, preset: Obj): CloudPreset {
     })
     .sort((a, b) => a.baseOffsetM - b.baseOffsetM);
   if (kept.length === 0) throw new Error(`${name} has no layer with any cloud`);
-  return { layers: kept, precipitation: num(preset, 'precipitationPower', name) > 0 ? 'RAIN' : 'NONE' };
+  const rain = num(preset, 'precipitationPower', name) > 0;
+  return {
+    layers: kept,
+    precipitation: rain ? 'RAIN' : 'NONE',
+    ...(rain ? { visibilityM: rainVisibilityM(preset['readableName']) } : {}),
+    baseMinM: num(preset, 'presetAltMin', name),
+    baseMaxM: num(preset, 'presetAltMax', name),
+  };
 }
 
 /** The records by preset name, in name order, and the faults (each a preset that could not be read). */
