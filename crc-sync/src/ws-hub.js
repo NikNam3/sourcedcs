@@ -12,6 +12,7 @@ const { isRadioOnlyRequest, mayReceive } = require('./radio/radio-session');
 const { alertSuppressAck, alertInhibitAck } = require('./efsp/frames');
 const { refused } = require('./wire/refusals');
 const { wireRefusal } = require('./wire/answer');
+const { pointsFrame } = require('./points/points-frame');
 const log = require('./log').logger('ws-hub');
 
 // The ENVELOPE version on every frame. It is not the wire protocol (src/wire-protocol.js, docs/adr/0103) and must stay 1.
@@ -70,13 +71,16 @@ class WsHub {
    *   carries, and aptAtisFrequencySet's change (docs/wip/DES-SSOT-P05-FREQ.md §5.4). Absent: none, and every set is SOT_UNAVAILABLE.
    * @param {() => object} [deps.airportState] the rest of the airport-state message (app/atis-wiring.js, docs/adr/0189):
    *   `{ observations, weather, atisOff }`. Absent: no observation, no weather answer, no ATIS off the air.
+   * @param {() => object} [deps.publishedPoints] the published-points frame (points/points-frame.js, docs/adr/0192). Absent: no point.
    */
-  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, parWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE }) {
+  constructor({ trackStore, collabStore, efsp = null, flightWire = null, airspaceWire = null, parWire = null, picture = null, surveillance = null, clock = WALL_CLOCK, theater = null, wireProtocol = WIRE_PROTOCOL, downloadUrl = null, wallClock = WALL_CLOCK, signOnGraceMs = 0, pendingSignOffs = new Map(), onEfspChange = null, timeTick = (name, fn) => fn(), alerts = null, radioRelay = null, atisFrequencies = createAtisFrequencies({ serviceFrequencies: null }), airportState = NO_AIRPORT_STATE, publishedPoints = () => pointsFrame(null) }) {
     this._alerts = alerts;
     this._radioRelay = radioRelay; // docs/adr/0160: the relay's link groups family (radio/relay-wire.js)
     this._atisFrequencies = atisFrequencies; // the ATIS frequency records (SOT), joined into the airport-state message
     this._airportState = airportState; // observations, the weather answer, the ATIS off the air (docs/adr/0189)
     this._airportStateSaid = null; // the last airport-state message sent to everyone, as JSON
+    this._publishedPoints = publishedPoints; // the published points beside the mission's (docs/adr/0192)
+    this._publishedPointsSaid = null; // the last published-points frame sent to everyone, as JSON
     this._wall = wallClock;
     this._signOnGraceMs = signOnGraceMs;
     this._pendingSignOff = pendingSignOffs; // controllerId -> { session, dueAt } (wall time): a closed session still holding its Positions
@@ -182,6 +186,8 @@ class WsHub {
     this._missionData = data;
     this._missionId    = Date.now().toString(36) + Math.random().toString(36).slice(2);
     this._broadcast(this._initMsg());
+    this._publishedPointsSaid = null; // an init is always followed by the points beside it
+    this.sendPublishedPoints();
     // A new theater means a new set of airfields, so every airfield-selector
     // resolves to something different. Nobody's coverage survives a mission
     // change untouched.
@@ -364,6 +370,15 @@ class WsHub {
     if (json === this._airportStateSaid) return;
     this._airportStateSaid = json;
     this._broadcast(msg);
+  }
+
+  /** The published points to everyone, when they or the places they take differ from the last frame (docs/adr/0192). */
+  sendPublishedPoints() {
+    const frame = this._publishedPoints();
+    const json = JSON.stringify(frame);
+    if (json === this._publishedPointsSaid) return;
+    this._publishedPointsSaid = json;
+    this._broadcast(frame);
   }
 
   /** One aptAtisFrequencySet (atis/frequencies.js): the SOT's answer, acked to the sender only. The records' change re-broadcasts. */
@@ -596,6 +611,7 @@ class WsHub {
     // send order, not a separate/independent path.
     ws.send(JSON.stringify(this._statusMsg()));
     if (this._missionData) ws.send(JSON.stringify(this._initMsg()));
+    ws.send(JSON.stringify(this._publishedPoints()));
     if (this._weather)     ws.send(JSON.stringify(this._weatherMsg()));
     ws.send(JSON.stringify(this._gameTimeMsg()));
     if (this._theater) ws.send(JSON.stringify(this._theaterMsg()));

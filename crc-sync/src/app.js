@@ -58,6 +58,7 @@ const { createRelayService } = require('./radio/relay-service');
 const { createSimWiring, wireMissionPicture } = require('./app/sim-wiring');
 const { createSotCollections } = require('./app/sot-collections');
 const { createPublishedPoints } = require('./points/published-points');
+const { pointsFrame } = require('./points/points-frame');
 
 const FT_PER_M = 3.28084;
 
@@ -161,7 +162,7 @@ function createApp(deps = {}) {
   });
 
   // The AIRAC cycle's waypoints (docs/adr/0192): names a route may use behind the mission's and the squadron routes'.
-  const publishedPoints = createPublishedPoints({ onChange: () => {} });
+  const publishedPoints = createPublishedPoints({ onChange: () => hubLink.get().sendPublishedPoints() });
 
   // ── The flight records (ADR 0176, STATE-MODEL-PLAN-S2 Tasks 8-13) ─────────────────────────────────────────────
   const flight = createFlightRuntime({
@@ -188,7 +189,7 @@ function createApp(deps = {}) {
     store: flight.store, hatsOf, clock: missionClock, wallClock, sot, log: require('./log').logger('airspace') });
   const airspaceWire = createAirspaceWire({ areas: airspace.areas, changes: airspaceChanges, hatsOf, world: () => flight.store.world(),
     pointOf: (flightId) => flight.lookupsFor(flight.store.world()).track(flightId), clock: missionClock, wallClock });
-  airspace.areas.onChange(() => hubLink.get().sendAirspace());
+  airspace.areas.onChange(() => { hubLink.get().sendAirspace(); hubLink.get().sendPublishedPoints(); }); // a squadron route's fix places a published point
 
   // ── What the process itself costs (docs/adr/0141): CPU, memory, event-loop delay, each ticker's run time ─────────────
   const serverResources = createServerResources({
@@ -216,7 +217,7 @@ function createApp(deps = {}) {
   // ── The hub ────────────────────────────────────────────────────────────────
   const wsHub = new WsHub({
     trackStore, collabStore, efsp, flightWire: flight.wire, airspaceWire, parWire: par.wire, picture, surveillance, clock: missionClock, theater: theaterContext, downloadUrl: env.CRCSYNC_DOWNLOAD_URL || null,
-    wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, atisFrequencies: atis.frequencies, airportState: atis.airportState, pendingSignOffs,
+    wallClock, signOnGraceMs: sessionConfig.signOnGraceMs, atisFrequencies: atis.frequencies, airportState: atis.airportState, publishedPoints: () => pointsFrame(flight.pointIndex()), pendingSignOffs,
     timeTick: serverResources.time,
     alerts: monitors.alerts, // docs/adr/0145: a controller's suppress of one alert
     radioRelay: createRadioRelayWire({ service: relayService }), // docs/adr/0160: the link groups the relay works from

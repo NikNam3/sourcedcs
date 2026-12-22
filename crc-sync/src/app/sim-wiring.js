@@ -94,7 +94,7 @@ function createSimWiring({ env, sot: sotDep, pollClock, followSession, missionCl
  * with no theater known goes to the hub as it is (theatre and ICAO null). The load's own half (clearing tracks, coverage and correlations) stays on the gRPC mission load (app/feed-handlers.js).
  * @param {object} d
  * @param {object|null} d.airfields src/airfields.js's index
- * @param {object} d.wsHub setMissionData, broadcastGameTime, broadcastTheater
+ * @param {object} d.wsHub setMissionData, broadcastGameTime, broadcastTheater, sendPublishedPoints
  * @param {{setMission: Function}} d.theaterContext
  * @param {object} d.directory the facility directory: the radar selectors reported unresolved at mission load
  * @param {() => object[]} d.currentRadars
@@ -113,6 +113,7 @@ function wireMissionPicture({ references = { refresh: async () => {} }, airfield
       wsHub.broadcastGameTime();
       theaterContext.setMission(mission);
       wsHub.broadcastTheater();
+      wsHub.sendPublishedPoints(); // the theater's squadron routes place some of them (docs/adr/0192)
       log.info('mission init', { airports: mission.airports.length, theater: mission.theatre });
       // Which selectors found nothing in THIS theater: the only point at which that question has an answer, since a
       // selector naming an airfield the map lacks is legitimate config.

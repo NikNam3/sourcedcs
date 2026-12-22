@@ -9,7 +9,8 @@
 // wire's, the airspaces'); each kept answer wire's op kinds, keyed by its message type; the SFA pool's frequency uses; the
 // top-level keys of the hub frames, of every store delta and of the flight wire's frames
 // (src/flight-runtime/wire/, STATE-MODEL-PLAN-S2 Task 15), of the airspace frames with their areas and rows, and of the
-// PAR picture with its approaches and flights (src/par/wire.js, docs/adr/0190). Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
+// PAR picture with its approaches and flights (src/par/wire.js, docs/adr/0190), and of the published points
+// (src/points/points-frame.js, docs/adr/0192). Not covered (docs/wip/WIRE-RECORD.md): the keys inside a
 // flight record, a relation, a request, a place, a section or another store's record, ack payloads, and the EFSP
 // snapshot's fixed keys.
 
@@ -23,6 +24,7 @@ const PLANS = path.join(SRC, 'flight-runtime', 'plans');
 const FLIGHT_WIRE = path.join(SRC, 'flight-runtime', 'wire');
 const AIRSPACE = path.join(SRC, 'airspace');
 const PAR = path.join(SRC, 'par');
+const POINTS = path.join(SRC, 'points');
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
@@ -66,7 +68,8 @@ function messageTypes() {
   }
   for (const w of answerWires) { outbound.delete(w.MESSAGE); outbound.add(w.ACK); }
   const parWire = require(path.join(PAR, 'wire.js'));
-  for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES, ...parWire.FRAME_TYPES]) outbound.add(t);
+  const pointsFrames = require(path.join(POINTS, 'points-frame.js'));
+  for (const t of [...flightFrames.FRAME_TYPES, ...airspaceMessages.FRAME_TYPES, ...parWire.FRAME_TYPES, ...pointsFrames.FRAME_TYPES]) outbound.add(t);
   // The radio relay family (docs/adr/0160): its own file under src/radio/, its frames in efsp/frames.js.
   const relayWire = read(path.join(SRC, 'radio', 'relay-wire.js'));
   const relayIn = grab(relayWire, /const [A-Z_]+ = '(radio-[a-z-]+)'/g);
@@ -140,6 +143,13 @@ function parKeys() {
   return { frame: keys(w.pictureFrame(0, [])), approach: uniq(w.APPROACH_KEYS), flight: uniq(w.FLIGHT_KEYS) };
 }
 
+/** The published points: the frame and a point in it (src/points/points-frame.js). */
+function publishedPointsKeys() {
+  const { pointsFrame } = require(path.join(POINTS, 'points-frame.js'));
+  const frame = pointsFrame({ published: new Map([['A', { lat: 0, lon: 0, boundary: false }]]) });
+  return { frame: keys(frame), point: keys(frame.points[0]) };
+}
+
 function frameKeys() {
   const WsHub = require(path.join(SRC, 'ws-hub.js'));
   const TrackStore = require(path.join(SRC, 'tracks.js'));
@@ -190,6 +200,7 @@ function computeSurface() {
     frameKeys: frameKeys(),
     airspace: airspaceKeys(),
     par: parKeys(),
+    publishedPoints: publishedPointsKeys(),
   };
 }
 
