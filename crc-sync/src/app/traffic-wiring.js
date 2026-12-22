@@ -64,7 +64,8 @@ function createTrafficWiring({ env, flight, trackStore, airspaces, publishedPoin
     : createDcsAircraft({ prefix: settings.dcsGroups, evalLua: (lua) => grpcClient.evalLua(lua), linkUp, wallClock, log });
   const dcs = dcsAircraft && createDcsPilot({ dcs: dcsAircraft, linkUp, geometry, wallClock, log });
   const fleet = createFleet({ store, trackStore, file: createFleetFile({ env, log }), clock: missionClock, geometry, dcs, log });
-  const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas, clock: missionClock, log });
+  const automation = createAutomation({ whoWorks, commands, lookupsFor, store, pointOf: geometry.pointOf, areas,
+    lostS: fleet.lostS, clock: missionClock, log });
   const spawner = createSpawner({ settings, commands, store, lookupsFor, fleet,
     trackStore, whoWorks, hasOpenPlan: planLink.hasOpenPlan, points: publishedPoints.all, geometry, clock: missionClock, random, log });
   return {

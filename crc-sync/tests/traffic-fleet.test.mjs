@@ -206,7 +206,7 @@ test('a file it cannot read stops start-up, naming it', () => {
   for (const [text, why] of [['{', /unreadable/], ['{"v":2,"aircraft":[]}', /version 1/], [JSON.stringify({ ...good, more: 1 }), /unknown key more/],
     [JSON.stringify({ v: 1, aircraft: [{ ...ac, colour: 'red' }] }), /unknown key aircraft\[\]\.colour/],
     [JSON.stringify({ v: 1, aircraft: [noHeading] }), /aircraft\[0\]: hdg is not a number/],
-    [JSON.stringify({ v: 1, aircraft: [{ ...ac, lost: 1 }] }), /lost is not true or false/], [JSON.stringify({ v: 1, aircraft: [{ ...ac, paint: '' }] }), /paint is not text/],
+    [JSON.stringify({ v: 1, aircraft: [{ ...ac, lostS: false }] }), /lostS is not a number or null/], [JSON.stringify({ v: 1, aircraft: [{ ...ac, paint: '' }] }), /paint is not text/],
     [flown({ more: 1 }), /unknown key aircraft\[\]\.flown\.more/], [flown({ behind: 'WESTA' }), /aircraft\[0\]: flown\.behind is not/], [flown({ version: 'one' }), /flown\.version is not/]]) {
     fs.writeFileSync(k.file, text);
     assert.throws(() => fleetKit({ dir: k.dir }), (e) => e.message.includes(k.file) && why.test(e.message), text);

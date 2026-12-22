@@ -9,7 +9,7 @@
 //   way    the points of look-ahead.js, sent anew when the strip's path, level or speed changed, and before they run out
 //   silent no report for SILENT_S (the link): crc-sync flies on for the time it missed; the next report counts again
 //   lost   shot down, crashed: DCS says it is no more, and in LOST_S neither the link broke nor a mission was loaded. The strip
-//          stays for its controller, without a target
+//          stays for its controller, without a target (the automatic Center ends its own, automation/center-duties.js)
 // With no map known nothing is inside. Nothing here moves an aircraft of its own: fly.js does.
 
 const { flownOn } = require('../flight/cleared-path.js');

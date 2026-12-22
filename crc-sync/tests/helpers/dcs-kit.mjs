@@ -9,6 +9,7 @@ const { createFleet } = require('../../src/traffic/fleet.js');
 const { createFleetFile } = require('../../src/traffic/fleet-file.js');
 const { createDcsAircraft } = require('../../src/traffic/dcs-aircraft.js');
 const { createDcsPilot } = require('../../src/traffic/dcs-pilot.js');
+const { createAutomation } = require('../../src/automation/index.js');
 const { insideCentersOf } = require('../../src/traffic/edge.js');
 const { haversineM } = require('../../src/geo.js');
 const { STILL } = require('../../src/wind.js');
@@ -20,8 +21,8 @@ export const MAP_EAST = 37;
 const FT = 0.3048;
 export const nm = (a, b) => haversineM(a.lat, a.lon, b.lat, b.lon) / 1852;
 
-/** @param {{ dcs?, wind?, ...centersKit }} options `dcs`: the fake of a kit before, a crc-sync restart */
-export function dcsKit({ wind = STILL, dcs = createFakeAircraft({ wind }), ...options } = {}) {
+/** @param {{ dcs?, wind?, automatic?, ...centersKit }} options `dcs`: the fake of a kit before, a crc-sync restart; `automatic`: with the automatic Center */
+export function dcsKit({ wind = STILL, dcs = createFakeAircraft({ wind }), automatic = false, ...options } = {}) {
   const k = centersKit(options);
   // `answers`: 'yes', 'no' (a refused spawn), 'never', 'lies' (says ok, nothing appears); `reports`: whether DCS's stream runs
   const link = { up: true, answers: 'yes', reports: true };
@@ -32,12 +33,15 @@ export function dcsKit({ wind = STILL, dcs = createFakeAircraft({ wind }), ...op
     return Promise.resolve(dcs.evalLua(lua));
   };
   const onMap = ({ lat, lon }) => Math.min((lon - MAP_WEST) * 60 * Math.cos(lat * Math.PI / 180), (MAP_EAST - lon) * 60 * Math.cos(lat * Math.PI / 180), (lat - 25) * 60, (45 - lat) * 60);
-  const geometry = { ready: () => true, pointOf: k.pointOf, magVarAt: () => 0, convergenceAt: () => 0, pressureAltFt: (altM) => altM / FT,
+  const sky = { isKnown: true }; // whether crc-sync knows the mission's airspace and points
+  const geometry = { ready: () => sky.isKnown, pointOf: k.pointOf, magVarAt: () => 0, convergenceAt: () => 0, pressureAltFt: (altM) => altM / FT,
     altMFor: (levelFt) => levelFt * FT, windOver: () => wind, insideCenters: insideCentersOf(k.flight.lookupsFor.areas), insideMapNm: onMap };
   const linkUp = () => link.up;
   const ours = createDcsAircraft({ prefix: 'CRC', evalLua, linkUp, wallClock: k.wallClock, log: k.log });
   const pilot = createDcsPilot({ dcs: ours, linkUp, geometry, wallClock: k.wallClock, log: k.log });
   const fleet = createFleet({ store: k.flight.store, trackStore: k.trackStore, file: createFleetFile({ env: k.env, log: k.log }), clock: k.clock, geometry, dcs: pilot, log: k.log });
+  const automation = automatic && createAutomation({ whoWorks: k.whoWorks, commands: k.flight.commands, lookupsFor: k.flight.lookupsFor, store: k.flight.store,
+    pointOf: k.pointOf, areas: k.flight.lookupsFor.areas, lostS: fleet.lostS, clock: k.clock, log: k.log });
 
   /** A strip at `pos` over `route` and its aircraft. */
   function fly({ callsign = 'TEST1', pos = WEST, route = ['MIDAA', 'EASTA', 'OUTER'], at = { lat: 35, lon: 30.5 }, hdg = 90, level = 350 } = {}) {
@@ -57,6 +61,7 @@ export function dcsKit({ wind = STILL, dcs = createFakeAircraft({ wind }), ...op
     for (const a of dcs.step(1)) if (link.up && link.reports) { const u = toStream(a); if (!ours.takes(u)) k.trackStore.update(u); }
     fleet.tick();
     k.flight.feed.tick();
+    if (automation) automation.tick();
     await new Promise(setImmediate); // the Evals' answers
   }
 
@@ -83,7 +88,7 @@ export function dcsKit({ wind = STILL, dcs = createFakeAircraft({ wind }), ...op
     return false;
   }
 
-  return { ...k, dcs, link, ours, pilot, fleet, fly, run, trackOf, file: path.join(k.dir, 'traffic-flights.json'),
+  return { ...k, dcs, link, sky, ours, pilot, fleet, fly, run, trackOf, file: path.join(k.dir, 'traffic-flights.json'),
     inDcs: (callsign = 'TEST1') => dcs.aircraft.has(`CRC-${callsign}`),
     orders: (what) => dcs.asked.filter(([w]) => w === what).length };
 }

@@ -1,6 +1,6 @@
 'use strict';
 
-// state/traffic-flights.json: where every aircraft of the traffic is, what it has flown over and whether it was lost in DCS, so a
+// state/traffic-flights.json: where every aircraft of the traffic is, what it has flown over and for how long it has been lost in DCS, so a
 // restart goes on with it. Its strip is the flight store's (flight-world.json); `flightId` ties the two. Strict like the other
 // state files (ADR 0095): bad JSON, an unknown or missing key or a value that is no place in the sky stops start-up naming the
 // file. A missing file is no traffic.
@@ -13,8 +13,7 @@ const { writeAtomic } = require('../flight-runtime/store/atomic-write.js');
 const VERSION = 1;
 const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'course', 'groundKt', 'fuelKg', 'outsideS'])
 const TEXTS = Object.freeze(['id', 'flightId', 'dcsType', 'paint']);
-const FLAGS = Object.freeze(['entered', 'lost']);
-const AIRCRAFT = Object.freeze([...TEXTS, ...FLAGS, ...NUMBERS]);
+const AIRCRAFT = Object.freeze([...TEXTS, ...NUMBERS, 'entered', 'lostS']);
 const SHAPE = Object.freeze({ v: true, aircraft: arrayOf({ ...anyOf(...AIRCRAFT), flown: anyOf('version', 'behind', 'fix') }) });
 
 /** flight/cleared-path.js's Flown, null before the first step. */
@@ -32,8 +31,8 @@ function aircraftProblem(ac) {
   if (text) return `${text} is not text`;
   const number = NUMBERS.find(k => !Number.isFinite(ac[k]));
   if (number) return `${number} is not a number`;
-  const flag = FLAGS.find(k => typeof ac[k] !== 'boolean');
-  if (flag) return `${flag} is not true or false`;
+  if (typeof ac.entered !== 'boolean') return 'entered is not true or false';
+  if (ac.lostS !== null && !Number.isFinite(ac.lostS)) return 'lostS is not a number or null';
   return flownProblem(ac.flown);
 }
 

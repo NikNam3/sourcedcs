@@ -3,6 +3,7 @@
 // What an automatic Center does for an overflight (docs/superpowers/specs/2026-12-22-center-overflights-design.md §4): the
 // first duty that is due, read from the strip, its requests and history, and the way ahead. Pure and without a memory, so a
 // restart, a sign-on or a sign-off loses nothing. The acts are what a controller types (docs/strip-commands.md) or answers.
+//   0  the flight's aircraft is lost (shot down, crashed)            nothing, and ends the strip after DROP_S
 //   1  an offer to this Center                                     accepts it
 //   2  the flight was sent to this Center                          CI
 //   3  accepted by the next Center, holding or on a heading        VIA <the rest of the route> CW <it>
@@ -13,6 +14,7 @@
 //   8  holding, as near to the EFC                                 H … EFC 15 minutes later
 //   9  on a heading; holding with no other Center ahead            VIA <the rest of the route>
 //  10  the next Center is one the strip offers now, not asked in vain since (below)   HO <it>
+// The time of 0 is `local`: 10-3-1 gives an unreported aircraft 30 minutes, but of this one it is certain. Only the holder ends it.
 // An offer goes back before the path changes (5-4-5 b: no change while a handoff is open, unless the receiver approves).
 // An UNABLE stands until the hold after it was given again: no new offer before 5 minutes before the EFC (4-6-1).
 // 6 waits until somebody was asked: a flight whose last fix is near when the next Center comes into reach is offered first.
@@ -22,6 +24,7 @@ const { isOpen } = require('../flight/requests.js');
 const NEAR_MIN = 5;
 const HOLD_MIN = 15;
 const MINUTE_MS = 60_000;
+const DROP_S = 5 * 60;
 const LEG = '10NM';
 
 const isOffer = (r) => r.fact === 'control' && r.transition.kind === 'agree';
@@ -88,13 +91,15 @@ function keep({ pos, facts, requests, items, way, offers, now }) {
  * @param {object} q.flight its Flight
  * @param {object[]} q.requests the flight's requests, open and closed
  * @param {object[]} q.items the flight's history items, oldest first (the store's)
+ * @param {number|null} q.lostS the seconds since its aircraft was lost, null when it is not
  * @param {() => object} q.way way-ahead.js's wayOf, asked only when a duty needs it
  * @param {(to: string) => boolean} q.offers whether the strips offer the Position a handoff now
  * @param {number} q.now mission ms
- * @returns {{ enter: string } | { answer: string, requestId: string } | null} the first duty due, or null
+ * @returns {{ enter: string } | { end: true } | { answer: string, requestId: string } | null} the first duty due, or null
  */
-function centerDuty({ pos, flight, requests, items, way, offers, now }) {
+function centerDuty({ pos, flight, requests, items, lostS, way, offers, now }) {
   const { facts } = flight;
+  if (lostS !== null) return lostS >= DROP_S && facts.control.values.holder === pos ? { end: true } : null;
   const offered = requests.find(r => isOffer(r) && isOpen(r) && r.to === pos);
   if (offered) return { answer: 'grant', requestId: offered.id };
   if (facts.frequency.state === 'SENT' && facts.frequency.values.position === pos) return { enter: 'CI' };

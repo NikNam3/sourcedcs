@@ -11,7 +11,8 @@
 //   - a strip that ended, however, takes its aircraft with it on the next tick
 //   - time is the mission's: what passed since the last tick, STEP_S at most (a clock set, a pause) and never back
 //   - with no mission or no airspace known (a start, a mission load) they stand still and give no target
-//   - one that is lost in DCS has no target any more; its strip stays for its controller, and nobody flies it again
+//   - one that is lost in DCS has no target any more; its strip stays for its controller, and nobody flies it again.
+//     `lostS`, for how long, is the one place that says so: null until dcs-pilot.js is certain, and the wiring lets others read it
 //   - kept in state/traffic-flights.json (fleet-file.js), written on every coming and going, every SAVE_TICKS and at stop; the
 //     store's mission reset clears it, a DCS mission load does not
 
@@ -36,7 +37,7 @@ const SAVE_TICKS = 5;
  *   insideCenters(point): boolean }} d.geometry `ready` whether the loaded mission's points and airspace are known
  * @param {{ fly(ac, facts), tick(ids) }|null} [d.dcs] dcs-pilot.js, null: crc-sync flies them all
  * @param {{ warn }} d.log
- * @returns {{ add(aircraft): void, tick(): void, stop(): void }}
+ * @returns {{ add(aircraft): void, tick(): void, lostS(flightId): number|null, stop(): void }}
  */
 function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log }) {
   const aircraft = new Map(file.read().map(ac => [ac.id, ac]));
@@ -64,11 +65,11 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log
 
   /** The aircraft after `dtS`: where it is, whether it has a target, whether it is past the outer edge. */
   function moved(ac, flight, dtS) {
-    if (ac.lost) return { ac, isThere: false, left: false };
+    if (ac.lostS !== null) return { ac: { ...ac, lostS: ac.lostS + dtS }, isThere: false, left: false };
     const { by, ac: at, missedS, lost } = dcs?.fly(ac, flight.facts) ?? { by: 'CRC', ac, missedS: null };
     if (by === 'NOBODY') {
       if (lost) log.warn('a traffic flight was lost in DCS', { callsign: flight.callsign });
-      return { ac: { ...ac, lost }, isThere: false, left: false };
+      return { ac: { ...ac, lostS: lost ? 0 : null }, isThere: false, left: false };
     }
     const next = by === 'DCS' ? at : flyOn(at, flight.facts, missedS ?? dtS);
     // One that falls out of the sky in DCS falls below the airspace, not out of it
@@ -86,7 +87,7 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log
 
   function flyAll(dtS) {
     const ends = [];
-    dcs?.tick(new Set([...aircraft.values()].filter(ac => !ac.lost && flightOf(ac)).map(ac => ac.id)));
+    dcs?.tick(new Set([...aircraft.values()].filter(ac => ac.lostS === null && flightOf(ac)).map(ac => ac.id)));
     for (const ac of [...aircraft.values()]) {
       const flight = flightOf(ac);
       if (!flight) { drop(ac); continue; }
@@ -121,10 +122,12 @@ function createFleet({ store, trackStore, file, clock, geometry, dcs = null, log
      *   show, `{ dcsType, paint, fuelKg }` (settings.js)
      */
     add(ac) {
-      aircraft.set(ac.id, { ...ac, course: ac.hdg, groundKt: ac.kt, flown: null, entered: false, outsideS: 0, lost: false });
+      aircraft.set(ac.id, { ...ac, course: ac.hdg, groundKt: ac.kt, flown: null, entered: false, outsideS: 0, lostS: null });
       save();
     },
     tick,
+    /** @returns {number|null} the seconds since the flight's aircraft was lost in DCS; null: it is not, or is none of the fleet's */
+    lostS: (flightId) => [...aircraft.values()].find(ac => ac.flightId === flightId)?.lostS ?? null,
     stop: save,
   };
 }

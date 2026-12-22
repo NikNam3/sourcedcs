@@ -86,6 +86,15 @@ test('with flights 6: after 40 minutes 5 to 7 inside, every strip held by a Cent
   for (const f of k.active()) assert.ok(CENTERS.includes(f.facts.control.values.holder), f.callsign);
 });
 
+/** One second in which DCS moves and reports, then every ticker runs; `seen` are the units it reported before. */
+async function dcsSecond(k, dcs, seen) {
+  const now = dcs.step(1);
+  for (const id of seen) if (!now.some(a => a.id === id)) { seen.delete(id); k.grpcClient.emit('gone', id); }
+  for (const a of now) { seen.add(a.id); k.grpcClient.emit('unit', { ...a, category: 1, coalition: 1, player: null }); }
+  k.run(1);
+  await new Promise(setImmediate); // the Evals' answers
+}
+
 test('with a DCS: inside its map it flies them, one track a flight, and a unit it had before is never a target', async (t) => {
   const dcs = createFakeAircraft();
   const k = await trafficApp(t, { settings: { flights: 6, inside: INSIDE, dcsGroups: 'CRC' }, dcs });
@@ -97,12 +106,8 @@ test('with a DCS: inside its map it flies them, one track a flight, and a unit i
   const seen = new Set();
   let most = 0;
   for (let i = 0; i < 40 * MINUTE; i++) {
-    const now = dcs.step(1);
-    for (const id of seen) if (!now.some(a => a.id === id)) { seen.delete(id); k.grpcClient.emit('gone', id); }
-    for (const a of now) { seen.add(a.id); k.grpcClient.emit('unit', { ...a, category: 1, coalition: 1, player: null }); }
-    k.run(1);
+    await dcsSecond(k, dcs, seen);
     const newest = k.active().map(f => `sim:${f.id}`).find(id => !k.app.trackStore.get(id)) ?? null; // made after the fleet's tick
-    await new Promise(setImmediate);
     most = Math.max(most, dcs.aircraft.size);
     const flights = k.active().map(f => `sim:${f.id}`).filter(id => id !== newest);
     assert.deepEqual(k.app.trackStore.getAll().map(x => x.id).filter(id => id !== newest).sort(), flights.sort(), `second ${i}`);
@@ -129,8 +134,41 @@ test('no mission, no SOT, no points: none, and one log line', async (t) => {
 function humansOf({ app, clock }, commands) {
   const { flight, traffic } = app;
   return createAutomation({ whoWorks: (pos) => (traffic.whoWorks(pos) === 'HUMAN' ? 'AUTOMATIC' : 'NOBODY'), commands, lookupsFor: flight.lookupsFor,
-    store: flight.store, pointOf: (name) => fixAt(flight.pointIndex(), name), areas: flight.lookupsFor.areas, clock, log: { warn() {} } });
+    store: flight.store, pointOf: (name) => fixAt(flight.pointIndex(), name), areas: flight.lookupsFor.areas,
+    lostS: () => null, clock, log: { warn() {} } });
 }
+
+test('flights shot down with a human are not counted, so new ones come; once the human is gone their strips go', async (t) => {
+  const FLIGHTS = 3;
+  const MID = 'CTR_MID';
+  const dcs = createFakeAircraft();
+  const k = await trafficApp(t, { settings: { flights: FLIGHTS, inside: INSIDE, dcsGroups: 'CRC' }, dcs });
+  const { flight, efsp } = k.app;
+  const signOn = (posns) => efsp.positionStoreFor(INSIDE).setSignedOnPositions('human', 'human', posns);
+  signOn([MID]);
+  const human = humansOf(k, { ...flight.commands });
+  const [seen, lost] = [new Set(), new Set()];
+  const strips = () => k.active().filter(f => lost.has(f.id));
+  async function run(minutes, each = () => {}) {
+    for (let i = 0; i < minutes * MINUTE; i++) { await dcsSecond(k, dcs, seen); human.tick(); each(); }
+  }
+
+  await run(90, () => {
+    for (const f of k.active()) {
+      const at = k.app.trackStore.get(`sim:${f.id}`);
+      if (lost.size > FLIGHTS || lost.has(f.id) || f.facts.control.values.holder !== MID || !at || at.lon < 31.5 || !dcs.aircraft.has(`CRC-${f.id}`)) continue;
+      lost.add(f.id);
+      dcs.kill(`CRC-${f.id}`);
+    }
+  });
+  assert.ok(lost.size > FLIGHTS, `${lost.size} shot down: more than may be in the sky`);
+  await run(30);
+  assert.deepEqual(strips().map(f => f.facts.control.values.holder), [...lost].map(() => MID), 'the human keeps them');
+  assert.ok(k.inside() >= 1, 'and there is traffic');
+  signOn([]);
+  await run(2);
+  assert.equal(strips().length, 0);
+});
 
 test('24 hours in fast motion, humans signing on and off at random', async (t) => {
   const k = await trafficApp(t, { settings: { flights: 6, inside: INSIDE }, seed: 3 });

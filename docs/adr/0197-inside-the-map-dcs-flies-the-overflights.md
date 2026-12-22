@@ -40,6 +40,14 @@ reach far beyond it.
    that shows no aircraft in 20 s is taken back and tried again after 1, 2, 4 ... 15 minutes.
 8. **Lost in DCS** (shot down, crashed): DCS says the unit is no more, and in 30 s neither the link broke nor a mission was
    loaded. The target goes at once, the strip stays for its controller, and no new aircraft flies it, also after a restart.
+   - **A missing target does not say why it is missing**: a restart, a mission load, a lost link or an airspace not known yet
+     look the same. So the fleet's aircraft says it, in one place: `lostS`, the seconds of mission time since it was certain, kept in
+     `state/traffic-flights.json`. The wiring lets the automatic Center read it; neither requires the other.
+   - **The automatic Center ends the strip after 5 minutes** (`center-duties.js`, duty 0), as a controller drops one, and does
+     nothing else with the flight before that. Only the holder does it, so with a human there the strip stays theirs; when
+     they sign off it goes. The time is `local`: 7110.65 10-3-1 waits 30 minutes for an unreported aircraft, but of this one
+     it is certain.
+   - The flight has no track, so its pilot is silent, and new flights are drawn as if it were not there, whoever holds the strip.
 9. **Types that DCS has.** `config/traffic.json` holds the DCS name, fuel and paint by callsign letters beside the ICAO type; an
    airline is drawn only with a type that has a paint for it. Stops start-up when the two do not fit.
 10. **`dcsGroups`** is the name of our groups, or null: simulated only, as shipped. It is a name and not a switch because two
@@ -55,8 +63,7 @@ reach far beyond it.
 
 ## Consequences
 
-- The controller of a flight that was shot down has to drop its strip. Where the automatic Center holds it, nobody does: it
-  stays until a human drops it or the mission is reset.
+- A human who holds a flight that was shot down has to drop its strip.
 - While the link to DCS is down crc-sync flies on; when it is back, the target goes to where DCS has the aircraft.
 - crc-sync counts the link as up only once DCS reported a unit. In a mission without any unit, no aircraft is made.
 - Two crc-syncs on one DCS with the same `dcsGroups` remove each other's aircraft.

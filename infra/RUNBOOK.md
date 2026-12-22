@@ -735,8 +735,8 @@ Inside the map (`terrainExtent` of the theater's SOT record) DCS can fly them, s
 2. **The setting.** Add `"dcsGroups": "CRC"` to `state/traffic.json` and restart crc-sync. The groups are then named `CRC-<id>`.
    **Every crc-sync on the same DCS server needs a name of its own**: one removes groups of its name it does not know. A local
    test stack never takes the production name.
-3. **Check.** `docker compose logs crc-sync | grep "traffic flight"`: `is in DCS`, `left DCS`, `was lost in DCS` (shot down: the
-   strip stays until it is dropped by hand). `did not appear in DCS` means the spawn failed; `DCS did not do it` before it says
+3. **Check.** `docker compose logs crc-sync | grep "traffic flight"`: `is in DCS`, `left DCS`, `was lost in DCS` (shot down: its
+   controller drops the strip, the automatic Center after 5 minutes). `did not appear in DCS` means the spawn failed; `DCS did not do it` before it says
    why. Usually the type is unknown there: the mod is missing or was renamed (`dcsType` in `config/traffic.json`). The flight goes
    on simulated and is tried again.
 
