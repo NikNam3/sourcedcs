@@ -134,8 +134,8 @@ export function flyingKit(options) {
   const must = (out) => { if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out; };
 
   /** A strip at `pos` cleared over `route`, and its aircraft at `at` on heading `hdg`. */
-  function fly({ callsign = 'TEST1', pos, route, at, hdg = 90, level = 350, kt = 480, player = false }) {
-    const id = must(k.flight.commands.create({ hat: pos, sessionHats: [pos], callsign, rules: 'IFR', airborne: true })).flightId;
+  function fly({ callsign = 'TEST1', pos, route, at, hdg = 90, level = 350, kt = 480, player = false, aircraft: kind }) {
+    const id = must(k.flight.commands.create({ hat: pos, sessionHats: [pos], callsign, rules: 'IFR', airborne: true, ...(kind ? { aircraft: kind } : {}) })).flightId;
     must(k.type(pos, id, `C VIA ${route.join(' ')}`));
     must(k.type(pos, id, String(level)));
     aircraft.set(id, { player, ac: { id: callsign, flightId: id, cruiseKt: kt, ...at, levelFt: level * 100, hdg, kt, flown: null } });

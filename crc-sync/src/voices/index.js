@@ -1,0 +1,47 @@
+'use strict';
+
+// The voices of the simulated pilots (docs/adr/0196): a hub that reads the flight store and sends sound. It writes no fact and
+// keeps no strip state. One way through: the strips (pilots.js, calls.js, phrases.js) -> the text to speech (piper.js) -> SRS
+// (radio.js), driven by speaker.js on one ticker.
+
+const { createPilots } = require('./pilots.js');
+const { createCalls } = require('./calls.js');
+const { createPiper } = require('./piper.js');
+const { createPilotRadio } = require('./radio.js');
+const { createSpeaker } = require('./speaker.js');
+
+/**
+ * @param {object} d
+ * @param {{ url: string, fetch? }} d.piper @param {object} d.settings settings.js
+ * @param {{ store, lookupsFor, directory }} d.flight the flight runtime @param {(pos) => string} d.whoWorks
+ * @param {(facilityId) => object} d.positionFrequencies @param {() => number|null} d.transitionAltFt
+ * @param {Function} d.createConnection radio.js's @param {{ now() }} d.clock mission time @param {{ now() }} d.wallClock
+ * @param {() => number} d.random @param {object} [d.timers] @param {{ warn, info }} d.log
+ * @returns {{ tick(): void, stop(): void }}
+ */
+function createVoices({ piper, settings, flight, whoWorks, positionFrequencies, transitionAltFt, createConnection, clock, wallClock, random, timers, log }) {
+  const { store, lookupsFor, directory } = flight;
+  const pilots = createPilots({ store, lookupsFor, directory, whoWorks, positionFrequencies, transitionAltFt, settings });
+  const calls = createCalls({ pilots, settings, clock, wallClock, random, log });
+  const radio = createPilotRadio({ createConnection, wallClock, timers });
+  const speaker = createSpeaker({ calls, pilots, piper: createPiper({ ...piper, log }), radio, settings, wallClock });
+
+  store.onChange(({ items }) => items.forEach(calls.note));
+  store.onReset(calls.clear);
+
+  /** The frequencies the pilots listen on: each one's, where a human works. */
+  const channels = () => pilots.all().map(f => [f, pilots.positionOf(f.facts)]).filter(([, pos]) => pilots.isHeard(pos))
+    .map(([f, pos]) => pilots.channelOf(f, pos)).filter(Boolean);
+
+  return {
+    tick() {
+      if (transitionAltFt() === null) return; // no theater: no altitude can be said
+      const waiting = calls.waiting();
+      radio.tune([...channels(), ...waiting.map(c => c.channel)]);
+      speaker.say(waiting);
+    },
+    stop: radio.stop,
+  };
+}
+
+module.exports = { createVoices };
