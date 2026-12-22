@@ -36,6 +36,8 @@ The spec's §9 has the search. What the plan adds:
 - "It names no Position and no Facility" (`tests/no-position-ids.test.mjs`). Names live in `config/`.
 - Nothing happens as shipped: `config/traffic.json` has `"flights": 0`.
 - No real AIP data in the repo. Made-up names must not be real ones.
+- The Centers' real outlines are not in the repo either (openAIP's data). Committed tests use invented Centers. Local checks
+  read `/home/nklx/dev/personal/openaip-cache/fir-outlines-Syria.json`; its content is never committed.
 - `src/traffic` and `src/automation` get their clock and random numbers injected.
 - Files stay under about 300 lines, one job each. Tests with `nice -n 19`, only the named files; full suites once, in Task 7.
 - Nothing is pushed, deployed or sent to a live SOT without the human's approval.
@@ -72,13 +74,13 @@ test('a Center sees a target 200 NM from its site, outside the map');     // ter
 test('it does not see one 260 NM away, nor a ground vehicle');
 test('the selector matches the own Facility\'s sites only');
 test('a site with a wrong latitude, a double id or an unknown key stops start-up, naming the file');
-test('every shipped Center file has 1 to 3 sites, and together they cover its areas at FL300');
-//   sample each Center's outline from sot/tools/airspaces-shipped.json (or the file that holds the outlines) every 0.25 deg
+test('every shipped Center file has 1 to 3 sites');
 ```
 
 - [ ] **Step 2:** `cd crc-sync && nice -n 19 node --test tests/enroute-radars.test.mjs`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Caps as the approach radar's, with SSR and height; it sees no ships and nothing on the ground. The Centers
-  keep their `approach` selector. Sites are approximate places, chosen so that the coverage test passes.
+  keep their `approach` selector. Sites are approximate places. Check them locally
+  against the real outlines (see Global Constraints): at FL300 a Center's sites reach its whole area, sampled every 0.25 degrees.
 - [ ] **Step 4:** Run it again with the existing `radars`, `coverage`, `facility` and `position-coverage` test files. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(crc-sync): long-range radars for the Centers`.
 
@@ -257,7 +259,7 @@ test('no entry point, or no made-up point: null');
 test('about one in five is military; a callsign in use is never drawn');
 test('a flight appears only in an automatic Center, never within 15 NM of another at its level');
 test('none starts whose route leads into a Center that flights hold for');
-test('made-up points: 2 or more in each Center but the inside one, names of five letters, source MADE-UP');
+test('made-up points: names of five letters, source MADE-UP, every record passes the SOT\'s check');
 // traffic-app: createApp with a fake SOT and invented points, clock moved by hand
 test('as shipped: no flight, no track, no strip');
 test('with flights 6: after 40 minutes 5 to 7 inside, every strip held by a Center');
@@ -269,7 +271,9 @@ test('24 hours in fast motion, humans signing on and off at random');
 - [ ] **Step 2:** Run both. Expected: FAIL.
 - [ ] **Step 3: Implement.** One ticker `traffic`, 1 Hz: fleet, automation, spawner. The spawner makes at most one flight every 60 s of
   mission time, by `hands.create`, `C VIA …`, `C <last fix>` and the level; if one of these is refused, it drops the strip and
-  logs. Compare the made-up names with the real 620 locally before committing.
+  logs. Two local checks before committing: no made-up name is
+  one of the real 620, and with the real outlines every Center but the inside one holds two or more made-up points, and 1000
+  routes can be drawn from the real points.
 - [ ] **Step 4:** Run both with `tests/app-boot.test.mjs` and the ticker tests. The 24 h test must take under 60 s. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(crc-sync): IFR overflights cross the Centers`.
 
