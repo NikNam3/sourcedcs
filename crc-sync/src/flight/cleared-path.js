@@ -89,4 +89,16 @@ function clearedPath(facts, at, pointOf) {
   return { ...said, fixes: direct ? directLeft(direct, v.route, at, pointOf) : routeLeft(v.route, at, pointOf) };
 }
 
-module.exports = { PASSED_NM, assignedAltFt, directFix, routeLeft, clearedPath };
+/**
+ * The fixes a flight is to fly once nothing holds it back: on a heading or in a hold those of its route still ahead, else
+ * what it is flying now. A hold at the end of the route goes on from its fix.
+ * @returns {string[]} [] when the strip names no way on
+ */
+function onwardFixes(facts, at, pointOf) {
+  const { state, values } = facts.lateral;
+  if (state !== 'HOLDING' && state !== 'VECTORED') return clearedPath(facts, at, pointOf).fixes;
+  const left = routeLeft(values.route, at, pointOf);
+  return left.length || state !== 'HOLDING' ? left : [values.hold.fix];
+}
+
+module.exports = { PASSED_NM, assignedAltFt, directFix, routeLeft, clearedPath, onwardFixes };

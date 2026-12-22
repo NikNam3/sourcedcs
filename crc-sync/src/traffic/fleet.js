@@ -5,8 +5,8 @@
 // then binds the two by the beacon code, as for any aircraft. The strips are read, never written: there is nothing here a
 // strip does not say, only where the aircraft is.
 //   - it squawks the code its clearance gave (store/codes.js boundCode)
-//   - past the outer edge (edge.js) the strip ends LEFT_AREA, whoever holds the flight, and the aircraft with it; a new
-//     aircraft starts outside and counts as inside until it was, WAIT_S at most
+//   - past the outer edge (edge.js) the strip ends LEFT_AREA, whoever holds the flight, and the aircraft with it, after EDGE_S
+//     outside: two outlines need not meet exactly. A new aircraft starts outside and has WAIT_S to come in
 //   - a strip that ended, however, takes its aircraft with it on the next tick
 //   - time is the mission's: what passed since the last tick, STEP_S at most (a clock set, a pause) and never back
 //   - with no mission or no airspace known (a start, a mission load) they stand still and give no target
@@ -21,6 +21,7 @@ const { asTrack, altMFor, trackIdOf } = require('./as-track.js');
 
 const STEP_S = 5;
 const WAIT_S = 5 * 60;
+const EDGE_S = 30;
 const SAVE_TICKS = 5;
 
 /**
@@ -56,8 +57,8 @@ function createFleet({ store, trackStore, file, clock, geometry, log }) {
     const next = step(ac, clearedPath(flight.facts, ac, geometry.pointOf), geometry, dtS);
     const inside = geometry.insideCenters({ lat: next.lat, lon: next.lon, altFt: next.levelFt });
     const entered = ac.entered || inside;
-    const waitedS = entered ? 0 : ac.waitedS + dtS;
-    return { ac: { ...next, entered, waitedS }, left: !inside && (entered || waitedS > WAIT_S) };
+    const outsideS = inside ? 0 : ac.outsideS + dtS;
+    return { ac: { ...next, entered, outsideS }, left: outsideS > (entered ? EDGE_S : WAIT_S) };
   }
 
   function show(ac, flight) {
@@ -98,7 +99,7 @@ function createFleet({ store, trackStore, file, clock, geometry, log }) {
   return {
     /** @param {{ id, flightId, cruiseKt, lat, lon, levelFt, hdg, kt }} ac fly.js's Aircraft, its strip made already */
     add(ac) {
-      aircraft.set(ac.id, { ...ac, entered: false, waitedS: 0 });
+      aircraft.set(ac.id, { ...ac, entered: false, outsideS: 0 });
       save();
     },
     tick,

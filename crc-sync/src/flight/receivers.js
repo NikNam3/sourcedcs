@@ -20,24 +20,17 @@
 // The search itself (`nextOwners`) takes the points: the course here, the route for the automatic Center
 // (src/automation/way-ahead.js).
 
-const { projectPos } = require('../geo.js');
+const { legsOver, pointsAlong } = require('./along.js');
 
 /** How far ahead the flight is projected, and the step (S2, `local`). */
 const PROJECT_NM = 60;
 const STEP_NM = 1;
-const NM_M = 1852;
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** The point `nm` along the great circle from `{ lat, lon }` on true course `courseDeg`. */
-function along({ lat, lon }, courseDeg, nm) {
-  const [lat2, lon2] = projectPos(lat, lon, courseDeg, nm * NM_M);
-  return { lat: lat2, lon: lon2 };
-}
-
 /** The points ahead of `track` on its course, one at a time (see the head). */
 function* courseAhead(track) {
-  for (let nm = 0; nm <= PROJECT_NM; nm += STEP_NM) yield { ...along(track, track.courseDeg, nm), altFt: track.altFt };
+  for (const { lat, lon } of pointsAlong(legsOver(track, [], track.courseDeg), STEP_NM, PROJECT_NM)) yield { lat, lon, altFt: track.altFt };
 }
 
 /**

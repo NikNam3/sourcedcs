@@ -10,7 +10,7 @@ const { checkShape, anyOf, arrayOf } = require('../persisted-shape');
 const { writeAtomic } = require('../flight-runtime/store/atomic-write.js');
 
 const VERSION = 1;
-const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'waitedS']);
+const NUMBERS = Object.freeze(['cruiseKt', 'lat', 'lon', 'levelFt', 'hdg', 'kt', 'outsideS']);
 const AIRCRAFT = Object.freeze(['id', 'flightId', 'entered', ...NUMBERS]);
 const SHAPE = Object.freeze({ v: true, aircraft: arrayOf(anyOf(...AIRCRAFT)) });
 
