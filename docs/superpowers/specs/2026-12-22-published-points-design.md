@@ -1,6 +1,6 @@
 # Published points: AIRAC waypoints in the SOT
 
-**Status.** Waiting for the human's approval. First piece of dynamic air traffic (`docs/wip/TRAFFIC-BRAINSTORM.md`):
+**Status.** Approved by the human, 2026-12-22, with the mockup. First piece of dynamic air traffic (`docs/wip/TRAFFIC-BRAINSTORM.md`):
 Center overflights need real names to fly between. Useful without traffic. "**(human)**" marks what the human decided
 on 2026-12-22, "**(my call)**" what this document proposes.
 
@@ -40,16 +40,18 @@ fetching a cycle automatically, anything of the traffic itself.
   - `boundary`: true for a point on an FIR boundary.
   - `entry`, `exit`: null when flights may not enter or leave Turkish free route airspace there, else `ODD`, `EVEN` or
     `ANY` flight levels (ENR 4.4's `FRA (E)`, `(X)`, `(EX)`). Overflights pick their route and level from these.
-  - `source`: `AIP-TR`. `cycle`: the AIRAC date, `YYYY-MM-DD`.
+  - `source`: `AIP-TR`. `cycle`: the AIRAC date the point last changed, `YYYY-MM-DD`.
 - A neighbour's list later is another `source`. The importer touches only the records of the source it imports.
 
 ## 4. The import
 
-Run by hand, two steps, both in `sot/tools/points/`:
-1. **Read**: the PDF's text (`pdftotext -layout`) to a JSON file, kept outside the repo. It fails, naming the line, on a
-   row it cannot read, a name twice, a coordinate outside the region or a level rule it does not know. It never guesses.
-2. **Send**: compares the file with the SOT and prints what is added, moved (with the distance), changed and removed.
-   With `--go` it sends that. It stops at the first refusal; running it again finishes the rest.
+Run by hand, two steps:
+1. **Read** (`tools/airac_points/`, Python): the PDF's tables, cell by cell, to a JSON file kept outside the repo. Not its
+   text: there, a wrapped remark can end up beside the wrong name. It fails, naming the row, on a row it cannot read, a
+   name twice, a coordinate outside the region or a level rule it does not know. It never guesses.
+2. **Send** (`sot/tools/import-points.ts`): compares the file with the SOT and prints what is added, moved (with the
+   distance), changed and removed. With `--go` it sends that. It stops at the first refusal; running it again finishes
+   the rest. A point that differs only in its cycle is unchanged. A name another source holds stays with that source.
 - It refuses to remove more than a fifth of a source's points without `--allow-removals`: that is a broken read, not a
   new cycle **(my call)**.
 
@@ -62,7 +64,7 @@ Run by hand, two steps, both in `sot/tools/points/`:
   coalitions' copies of one mission point count once as well. When a mission point is more than 1 NM from the published
   point of the same name, crc-sync logs it once per mission load.
 - `fixAt` (routes, direct, holds, "passed the fix") reads that list. The order: mission, squadron route fixes,
-  published.
+  published. A published name that is also a squadron route fix takes the fix's place, on the map too.
 - **The mission data stays untouched.** `missionFingerprint` is made from the mission's point names, so a merge there
   would look like a new mission at every cycle.
 - **On the wire**: a frame `published-points` after `init` and whenever the list changes, with only the points that have
