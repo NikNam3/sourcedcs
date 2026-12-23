@@ -5,7 +5,8 @@
 //                                                            receiver alone says it, FC where it means something else too
 //   MON <POS|agency>                                        monitor (2-1-17 e)
 //   CI                                                      check-in confirmed (local, DES §5.8)
-// The receiver is kept as typed (upper case). Along a route the engine makes the entry the handoff offer (H214).
+// The receiver is kept as typed (upper case), a sector's number as its Position id (sector-word.js). Along a route the
+// engine makes the entry the handoff offer (H214).
 
 const { grammarOf, single } = require('./words.js');
 const { receiverWord, optionWords, receivers } = require('./handoff-words.js');

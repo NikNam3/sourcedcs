@@ -2,7 +2,8 @@
 import { markEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { kinematics, projectPos, verticalFpm } from './geo.js';
 import { atcBlockLines, atcEmergencyTag, receivedCodeText } from './track-label.js';
-import { getEfspPositionLetter, alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
+import { alertsForTrack, isAlertSuppressed, alertFlashMs } from './panels/efsp/efsp-state.js';
+import { scopeSymbolOf } from './panels/efsp/scope-symbol.js';
 import { aroundOf, contactFacts, destinationOf, flowOf } from './panels/flight/contact-facts.js';
 import { crossingTexts } from './panels/flight/fact-text.js';
 import { flightByTrack, flightHats } from './panels/flight/flight-store.js';
@@ -196,7 +197,8 @@ export function atcPalette() { return atcBlackScope() ? ATC_PALETTES.BLACK : ATC
 /** The contact's flight as this session sees it, or null, and this controller's relation to it. */
 function _flightOf(id, now) {
   const record = flightByTrack(String(id));
-  const rel = atcRelation(record, aroundOf(record), new Set(flightHats()), getEfspPositionLetter);
+  const hats = flightHats();
+  const rel = atcRelation(record, aroundOf(record), new Set(hats), (p) => scopeSymbolOf(p, hats));
   return { record, rel: noteOwnership(rel, now) };
 }
 

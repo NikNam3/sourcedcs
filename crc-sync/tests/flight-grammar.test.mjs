@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const { parseEntry, tokensFor, claimsOf, typedName, GRAMMARS, routerOf, splitAttest, wordsOf, parseWords } = require('../src/flight/grammar/index.js');
 const { isExtraWord } = require('../src/flight/grammar/words.js');
 const { APPROACH_TYPES } = require('../src/flight/facts/lateral-args.js');
+const { ROLES } = require('../src/facility/roles.js');
 const LEGS = require('../src/flight/facts/pattern-legs.js');
 const { emptyWorld } = require('../src/flight/engine/world.js');
 
@@ -29,6 +30,20 @@ test('unknown position: FC XYZ is UNKNOWN_POSITION, never a guessed one (Review 
   assert.equal(got.refusal, 'UNKNOWN_POSITION');
   assert.equal(got.detail, 'XYZ');
   assert.equal(parseEntry('ho  xyz', ctxOf()).refusal, 'UNKNOWN_POSITION');
+});
+
+test('a sector of the hat\'s own Center by its number; another Center\'s only whole (ADR 0198)', () => {
+  const roles = { S14L: ROLES.CTR, S15L: ROLES.CTR, N15L: ROLES.CTR, AP: ROLES.AP, A15L: ROLES.CTR };
+  const facilityOf = (id) => ({ S14L: 'SOUTH', S15L: 'SOUTH', N15L: 'NORTH', AP: 'FIELD', A15L: 'EAST' })[id] ?? null;
+  const at = (hat, text) => parseEntry(text, fixtureCtx({ hat, lookups: fixtureLookups({ roles, facilityOf }) }));
+  assert.equal(at('S14L', 'HO 15L').args.to, 'S15L');
+  assert.equal(at('S14L', 'HO N15L').args.to, 'N15L');
+  assert.equal(at('S14L', 'FC 15L').args.position, 'S15L');
+  assert.equal(at('S14L', 'MON 15L').args.position, 'S15L');
+  assert.equal(at('S14L', 'PO 15L').args.to, 'S15L');
+  assert.equal(at('N15L', 'HO 14L').refusal, 'UNKNOWN_POSITION', 'no sector 14 in the north');
+  for (const verb of ['HO', 'PO']) assert.deepEqual([at('AP', `${verb} 15L`).refusal, at('AP', `${verb} 15L`).detail], ['UNKNOWN_POSITION', '15L'], 'from outside a number names no Center');
+  assert.notEqual(at('S14L', '15L').fact, 'frequency', 'alone it is a runway');
 });
 
 test('a word no module claims is UNKNOWN_TOKEN naming it; nothing typed is BAD_ARGS', () => {

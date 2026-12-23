@@ -33,6 +33,7 @@ const { checkFields, surfaceOwnersOf, runwayOwnersOf } = require('./schema-field
 const { checkTransfers, checkHalves } = require('./schema-transfers.js');
 const { REQUIRED_KEPT, OPTIONAL_KEPT, checkKept } = require('./schema-kept.js');
 const { checkCombines } = require('./schema-combines.js');
+const { checkSectorNames } = require('./sector-names.js');
 
 const OLD_FORMAT = 'old facility format (ADR 0177): rewrite the file';
 // DES §6.4 "Removed", the handoff's list, and two keys the old loader already refused (standingReleases, ADR 0174;
@@ -170,7 +171,7 @@ function validateFacility(c) {
     || checkConsolidation(c) || checkFields(c);
   if (first) return first;
   return checkTransfers(c, { runwayOwners: runwayOwnersOf(c) }) || checkHalves(c) || checkStripless(c)
-    || checkKept(c, { surfaceOwners: surfaceOwnersOf(c) }) || checkCombines(c);
+    || checkKept(c, { surfaceOwners: surfaceOwnersOf(c) }) || checkCombines(c) || checkSectorNames(c);
 }
 
 module.exports = { OLD_FORMAT, OLD_KEYS, FACILITY_ID, SECTIONS, GROUP_BYS, validateFacility };

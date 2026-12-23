@@ -26,6 +26,7 @@
 const { refuse, isRefusal } = require('../refusal.js');
 const { compareIds } = require('../requests.js');
 const { hatField, fieldWord } = require('./runway-token.js');
+const { positionWord } = require('./sector-word.js');
 
 const up = (w) => String(w).toUpperCase();
 
@@ -66,8 +67,9 @@ const entry = (relation, kind, args, relationId) => (relationId === undefined ? 
 
 function pointOut(rest, ctx) {
   if (rest.length !== 1) return badArgs('PO <POSITION>');
-  if (!ctx.lookups.isPosition(rest[0])) return refuse('UNKNOWN_POSITION', { detail: rest[0] });
-  return entry('pointOut', 'propose', { to: rest[0] });
+  const to = positionWord(rest[0], ctx);
+  if (!ctx.lookups.isPosition(to)) return refuse('UNKNOWN_POSITION', { detail: rest[0] });
+  return entry('pointOut', 'propose', { to });
 }
 
 function marsaRecord(rest, ctx) {

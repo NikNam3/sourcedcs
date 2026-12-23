@@ -13,7 +13,7 @@ function ho(words, ctx) {
   const opt = optionWords(words.slice(2), ctx, { at: true, nr: true, when: true });
   if (opt.refusal) return opt;
   const { at, ...rest } = opt;
-  return { kind: 'offer', args: { to: words[1], ...(at ? { trigger: at } : {}), ...rest } };
+  return { kind: 'offer', args: { to: to.position ?? to.outside, ...(at ? { trigger: at } : {}), ...rest } };
 }
 
 module.exports = grammarOf('control', {

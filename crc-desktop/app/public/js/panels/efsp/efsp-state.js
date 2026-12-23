@@ -64,9 +64,6 @@ export function getEfspSelf() { return efspSelf; }
 
 export function getAllEfspPositions() { return [...efspPositions.values()]; }
 
-/** facilityId -> { positionId -> its letters }, as the snapshot has them. */
-export function positionLetters() { return efspPositionLetters; }
-
 /** The ATC-scope letter for a Position (docs/adr/0088), searched across Facilities; null when none is configured. */
 export function getEfspPositionLetter(positionId) {
   for (const letters of Object.values(efspPositionLetters)) {
