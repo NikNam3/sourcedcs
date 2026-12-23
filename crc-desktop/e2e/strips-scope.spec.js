@@ -23,10 +23,10 @@ test.afterEach(() => clearInterval(_flying));
 
 /** Clicks the target on the map, once the radar shows it. */
 async function clickTarget(page) {
-  await page.waitForFunction(() => crc.picture.tracks.size === 1 && crc.mapHandle.mapReady);
+  await page.waitForFunction(() => crc.picture.tracks.size === 1 && !!crc.maps.lastUsedView());
   const at = await page.evaluate(async () => {
     const [t] = crc.picture.tracks.values();
-    const { map } = crc.mapHandle;
+    const { map } = crc.maps.lastUsedView();
     map.jumpTo({ center: [t.lon, t.lat], zoom: 9 });
     crc.geojson.updateMap();
     await new Promise(resolve => map.once('idle', resolve));
@@ -53,10 +53,10 @@ test('bind by a click, select from either side, accept a handoff on the target',
   // bound by Center's menu and a click; Esc would have let it go
   await strip(ctr.page, 'VIPER11', 'S15L').locator('.strip-menu').click();
   await ctr.page.getByRole('button', { name: 'Bind' }).click();
-  await expect.poll(() => ctr.page.evaluate(() => crc.mapHandle.map.getCanvas().style.cursor)).toBe('cell');
+  await expect.poll(() => ctr.page.evaluate(() => crc.maps.lastUsedView().map.getCanvas().style.cursor)).toBe('cell');
   await clickTarget(ctr.page);
   await expect.poll(() => ctr.page.evaluate((i) => crc.flights.flightRecord(i).bindings.track ?? null, id)).not.toBeNull();
-  await expect.poll(() => ctr.page.evaluate(() => crc.mapHandle.map.getCanvas().style.cursor)).toBe('crosshair');
+  await expect.poll(() => ctr.page.evaluate(() => crc.maps.lastUsedView().map.getCanvas().style.cursor)).toBe('crosshair');
   await enter(ctr.page, 'S15L', id, '060');
   await expect.poll(async () => (await display(ctr.page)).text.at(-1)).toMatch(/A060/);
   expect((await display(ctr.page)).mine).toBe(true);

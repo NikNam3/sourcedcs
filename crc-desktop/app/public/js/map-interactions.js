@@ -10,18 +10,24 @@ import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { closeTrackPanel, showTrackPanel } from './panels/track-panel.js';
 import { getTextSizePx, TEXT_OFFSET_EM } from './scope-constants.js';
 import { createLabelDragGate } from './label-drag-gate.js';
-import { _drag, _measure, _setDrag, _setMeasure, map } from './map-handle.js';
+import { readyViews, useView } from './maps/views.js';
 import { bullseyePickTarget } from './view-state.js';
-import { coverageAtc, labelOffsets, missionData, tracks } from './picture.js';
+import { coverageAtc, missionData, tracks } from './picture.js';
 
 // The scope's pointer handling (DESK-SPLIT, split out of map-setup.js's initMap): label drag and click, ATC target clicks, airport
-// and track clicks, the combined mouse-move (BRA, label drag, measure line) and the right-click measure line. Run once, from 'load'.
-export function wireMapInteractions() {
+// and track clicks, the combined mouse-move (BRA, label drag, measure line) and the right-click measure line. Run once per map,
+// from its 'load'. A drag or a measure line belongs to its map (maps/views.js).
+
+const _setCursor = ({ map }) => { map.getCanvas().style.cursor = bindingStrip() ? 'cell' : 'crosshair'; };
+onEfspChanged('map', () => readyViews().forEach(_setCursor));
+
+export function wireMapInteractions(view) {
+  const { map, labelOffsets } = view;
+  map.getCanvas().addEventListener('mousedown', () => useView(view));
+
   // ── Cursor ───────────────────────────────────────────────────────────
   // A strip waits for its target (the menu's Bind): the next click on a contact is that.
-  const _cursor = () => { map.getCanvas().style.cursor = bindingStrip() ? 'cell' : 'crosshair'; };
-  _cursor();
-  onEfspChanged('map', _cursor);
+  _setCursor(view);
 
   // ── Label drag / click ────────────────────────────────────────────────
   // Labels are dragged to reposition them; a click (no real movement) opens
@@ -56,11 +62,11 @@ export function wireMapInteractions() {
     }
 
     const startMouse = map.unproject([e.point.x, e.point.y]);
-    _setDrag({
+    view.drag = {
       id, startX: e.point.x, startY: e.point.y,
       startMouseLat: startMouse.lat, startMouseLon: startMouse.lng,
       startRelLat, startRelLon, moved: false,
-    });
+    };
     map.dragPan.disable();
   };
 
@@ -151,27 +157,27 @@ export function wireMapInteractions() {
 
   // ── Combined mousemove: BRA + label drag + measure line ───────────────
   map.getCanvas().addEventListener('mousemove', (e) => {
-    updateBullseyeCursor(e);
+    updateBullseyeCursor(map, e);
 
-    if (_drag) {
+    if (view.drag) {
       const rect  = map.getCanvas().getBoundingClientRect();
       const px    = e.clientX - rect.left;
       const py    = e.clientY - rect.top;
       // Only move the label once the mouse has travelled LABEL_DRAG_THRESHOLD_PX
-      const dist  = Math.hypot(px - _drag.startX, py - _drag.startY);
+      const dist  = Math.hypot(px - view.drag.startX, py - view.drag.startY);
       if (!_labelGate.move(dist)) return;
-      _drag.moved    = true;
+      view.drag.moved    = true;
       const mouse = map.unproject([px, py]);
-      const dLat  = mouse.lat - _drag.startMouseLat;
-      const dLon  = mouse.lng - _drag.startMouseLon;
-      labelOffsets.set(_drag.id, [_drag.startRelLat + dLat, _drag.startRelLon + dLon]);
+      const dLat  = mouse.lat - view.drag.startMouseLat;
+      const dLon  = mouse.lng - view.drag.startMouseLon;
+      labelOffsets.set(view.drag.id, [view.drag.startRelLat + dLat, view.drag.startRelLon + dLon]);
       updateMap();
     }
 
-    if (_measure) {
+    if (view.measure) {
       const rect  = map.getCanvas().getBoundingClientRect();
       const point = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
-      updateMeasureLine(_measure.startLng, _measure.startLat, point.lng, point.lat);
+      updateMeasureLine(map, view.measure.startLng, view.measure.startLat, point.lng, point.lat);
     }
   });
 
@@ -179,10 +185,10 @@ export function wireMapInteractions() {
   map.getCanvas().addEventListener('mouseleave', () => hideBullseyeCursor());
 
   map.getCanvas().addEventListener('mouseup', () => {
-    if (!_drag) return;
-    _setDrag(null);
+    if (!view.drag) return;
+    view.drag = null;
     map.dragPan.enable();
-    _cursor();
+    _setCursor(view);
   });
 
   // ── Right-click measure line ─────────────────────────────────────────
@@ -191,15 +197,15 @@ export function wireMapInteractions() {
     e.preventDefault();
     const rect   = map.getCanvas().getBoundingClientRect();
     const point  = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
-    _setMeasure({ startLng: point.lng, startLat: point.lat });
+    view.measure = { startLng: point.lng, startLat: point.lat };
     map.dragPan.disable();
   });
 
   map.getCanvas().addEventListener('contextmenu', (e) => e.preventDefault());
 
   map.getCanvas().addEventListener('mouseup', (e) => {
-    if (e.button !== 2 || !_measure) return;
-    _setMeasure(null);
+    if (e.button !== 2 || !view.measure) return;
+    view.measure = null;
     map.dragPan.enable();
     map.getSource('measure').setData({ type: 'FeatureCollection', features: [] });
   });

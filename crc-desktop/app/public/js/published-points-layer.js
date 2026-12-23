@@ -4,7 +4,7 @@
 // looks the same wherever it comes from. A boundary point has its name at every zoom, the others from closer in. The layer
 // menu's Points switch shows them (airspace-layer.js).
 
-import { map, mapReady } from './map-handle.js';
+import { readyViews, setSourceData } from './maps/views.js';
 import { publishedPoints, publishedPointsGeoJson } from './published-points.js';
 
 const SOURCE = 'published-points';
@@ -21,7 +21,7 @@ const nameLayer = (id, filter, more = {}) => ({
 });
 
 /** One registration line in map-layers-overlays.js. A later layer's name is placed first: a boundary point's before the others'. */
-export function registerPublishedPointLayers() {
+export function registerPublishedPointLayers(map) {
   map.addSource(SOURCE, { type: 'geojson', data: publishedPointsGeoJson([]) });
   map.addLayer({ id: 'pubpt-icons', type: 'symbol', source: SOURCE,
     layout: { visibility: 'none', 'icon-image': 'navpt', 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': 0.85 } });
@@ -31,9 +31,9 @@ export function registerPublishedPointLayers() {
 
 /** Redraw from the last frame. */
 export function refreshPublishedPoints() {
-  if (mapReady) map.getSource(SOURCE).setData(publishedPointsGeoJson(publishedPoints()));
+  setSourceData(SOURCE, publishedPointsGeoJson(publishedPoints()));
 }
 
 export function showPublishedPoints(on) {
-  for (const id of LAYERS) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  for (const { map } of readyViews()) for (const id of LAYERS) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }

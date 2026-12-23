@@ -65,12 +65,8 @@
     }
 
     /* ── No AWACS overlay ── */
-    /* Absolute, not fixed: this is scoped to the map panel (dock.js adopts it
-       into #map, which is position:relative for exactly this). It used to be
-       fixed/inset-0 and washed out the whole application — including every
-       panel that had plenty to show — whenever the Positions the controller is signed on to granted no
-       radar. The message is about the scope; so is the overlay. */
-    #no-awacs-overlay {
+    /* On each map (maps/map-panel.js), not on the window: only the scope has nothing to show. */
+    .no-coverage {
       position: absolute;
       inset: 0;
       background: rgba(0,0,0,0.5);
@@ -82,12 +78,12 @@
       opacity: 0;
       transition: opacity 0.3s;
     }
-    #no-awacs-overlay.visible { opacity: 1; }
+    body.no-radar .no-coverage { opacity: 1; }
     /* Same F-106 correction as #disc-msg above, same reasoning about the
        tokens: #4a6a9a was 3.56:1 against its own box composited on black,
        #6a9ad8 is 6.74:1. The hue is unchanged (214°) — this stays the blue
        "no picture" state and never reads as the red alarm above it. */
-    #no-awacs-msg {
+    .no-coverage-text {
       color: #6a9ad8;
       font-size: 13px;
       letter-spacing: 0.15em;
@@ -96,4 +92,6 @@
       background: rgba(13,13,13,0.9);
     }
 
-
+    /* The basemap note (map-setup.js): grey, in the map's corner. */
+    .basemap-notice { position: absolute; left: 8px; bottom: 48px; z-index: 5; padding: 2px 6px; font: 10px monospace; letter-spacing: .06em; color: #8a8a8a; background: rgba(0,0,0,.55); border: 1px solid #333; pointer-events: none; }
+    .basemap-notice[hidden] { display: none; }

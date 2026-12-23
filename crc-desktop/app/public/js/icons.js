@@ -1,6 +1,6 @@
 'use strict';
 import { COALITION_COLOR, LIGHT_COALITION_COLOR } from './scope-constants.js';
-import { map, mapReady } from './map-handle.js';
+import { readyViews } from './maps/views.js';
 import { settings } from './settings.js';
 
 // ── Track icon factories ───────────────────────────────────────────────────
@@ -144,7 +144,7 @@ export function createNavpointIcon(color, size = 11) {
   return ctx.getImageData(0, 0, size, size);
 }
 
-export function initIcons() {
+export function initIcons(map) {
   map.addImage('sq-neutral',   createSquareIcon('#888888'));
   map.addImage('sq-red',       createSquareIcon('#cc4444'));
   map.addImage('sq-blue',      createSquareIcon('#4488cc'));
@@ -159,12 +159,12 @@ export function initIcons() {
   map.addImage('navpt', createNavpointIcon((settings && settings.colNavpoint) || '#3a5a3a'));
 
   // ── IFF state icons — colours read from settings at init time ────────────
-  _registerIffIcons('add');
+  _registerIffIcons(map, 'add');
 }
 
 // Registers or updates all IFF + emergency icons using current settings.
 // mode: 'add' (first load) | 'update' (after colour change)
-function _registerIffIcons(mode) {
+function _registerIffIcons(map, mode) {
   const fn = mode === 'add'
     ? (name, data) => map.addImage(name, data)
     : (name, data) => map.updateImage(name, data);
@@ -201,15 +201,17 @@ function _registerIffIcons(mode) {
 
 // Called whenever IFF / emergency colours change.
 export function updateIffIcons() {
-  if (!mapReady) return;
-  _registerIffIcons('update');
+  for (const { map } of readyViews()) _registerIffIcons(map, 'update');
 }
 
 // Re-colour theme-sensitive icons when switching light / dark mode.
 // Icon images in MapLibre have baked-in colors; we must re-register them.
 export function updateIcons(lightMode) {
   const ac  = lightMode ? LIGHT_COALITION_COLOR : COALITION_COLOR;
+  for (const { map } of readyViews()) _recolourIcons(map, ac);
+}
 
+function _recolourIcons(map, ac) {
   map.updateImage('sq-neutral',   createSquareIcon(ac[1]));
   map.updateImage('sq-red',       createSquareIcon(ac[2]));
   map.updateImage('sq-blue',      createSquareIcon(ac[3]));

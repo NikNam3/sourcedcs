@@ -219,17 +219,6 @@
    "requestTrueFromMagnetic",
    "toMagneticDisplay"
   ],
-  "map-handle.js": [
-   "_drag",
-   "_measure",
-   "_setDrag",
-   "_setMap",
-   "_setMapReady",
-   "_setMeasure",
-   "map",
-   "mapReady",
-   "updateZoomLimits"
-  ],
   "map-interactions.js": [
    "wireMapInteractions"
   ],
@@ -246,13 +235,39 @@
   ],
   "map-setup.js": [
    "basemapState",
-   "initMap"
+   "drawMission",
+   "openMapView"
   ],
   "map-style.js": [
    "applyAirportSurface",
    "applyAtcBackground",
    "applyColors",
    "applyMapTheme"
+  ],
+  "maps/map-panel.js": [
+   "createMapPanel"
+  ],
+  "maps/saved-maps.js": [
+   "MAX_MAPS",
+   "cleanPlace",
+   "isMapId",
+   "mapTitle",
+   "migrateMapPanels",
+   "nextMapId"
+  ],
+  "maps/views.js": [
+   "addView",
+   "createView",
+   "forgetLabel",
+   "forgetLabels",
+   "lastUsedView",
+   "readyViews",
+   "removeView",
+   "setSourceData",
+   "useView"
+  ],
+  "maps/zoom-limits.js": [
+   "updateZoomLimits"
   ],
   "maptiler-key.js": [
    "_resetMaptilerKeyForTest",
@@ -893,7 +908,6 @@
    "getBullseye",
    "getLatestTrack",
    "history",
-   "labelOffsets",
    "lastSweepMs",
    "latestFromServer",
    "missionData",

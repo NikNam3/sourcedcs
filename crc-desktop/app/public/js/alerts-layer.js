@@ -7,7 +7,7 @@
 import { alertsOfKind, runwayInhibitedTargets } from './panels/efsp/alerts-state.js';
 import { onEfspChanged } from './panels/efsp/efsp-change-bus.js';
 import { tracks } from './picture.js';
-import { map, mapReady } from './map-handle.js';
+import { setSourceData } from './maps/views.js';
 
 export const OCTAGON_M = 150;
 const SQUARE_M = 120;
@@ -45,18 +45,16 @@ export function runwayAlertFeatures(alerts, inhibited, posOf) {
   return { type: 'FeatureCollection', features };
 }
 
-/** Adds the source and its line layer (map-setup.js, at load) and keeps them current. */
-export function addRunwayAlertLayer() {
+/** Adds the source and its line layer to a map (map-setup.js, at load). */
+export function addRunwayAlertLayer(map) {
   map.addSource('runway-alerts', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'runway-alerts', type: 'line', source: 'runway-alerts',
     paint: { 'line-width': 2, 'line-color': ['match', ['get', 'shape'], 'OCTAGON', '#FF3C3C', '#E6E6E6'] },
   });
-  const refresh = () => {
-    if (!mapReady || !map.getSource('runway-alerts')) return;
-    const posOf = (id) => { const t = tracks.get(String(id)); return t ? { lat: t.lat, lon: t.lon } : null; };
-    map.getSource('runway-alerts').setData(runwayAlertFeatures(alertsOfKind('RUNWAY'), runwayInhibitedTargets(), posOf));
-  };
-  onEfspChanged('alerts', refresh);
-  onEfspChanged('map', refresh);
 }
+
+onEfspChanged(['alerts', 'map'], () => {
+  const posOf = (id) => { const t = tracks.get(String(id)); return t ? { lat: t.lat, lon: t.lon } : null; };
+  setSourceData('runway-alerts', runwayAlertFeatures(alertsOfKind('RUNWAY'), runwayInhibitedTargets(), posOf));
+});

@@ -1,5 +1,4 @@
 'use strict';
-import { initMap } from './map-setup.js';
 import { initSignOn } from './panels/sign-on/start.js';
 import { initSettings } from './panels/settings-panel.js';
 import { initRadarPanel, renderPanelControls } from './panels/radar-panel.js';
@@ -11,27 +10,18 @@ import { initStripsPanel } from './panels/flight/strips-panel.js';
 import { initParPanel } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
-import { map } from './map-handle.js';
+import { createMapPanel } from './maps/map-panel.js';
+import { MAX_MAPS, isMapId, mapTitle, migrateMapPanels, nextMapId } from './maps/saved-maps.js';
+import { lastUsedView } from './maps/views.js';
 import { PANEL_TITLES, registerDockActions, setDock } from './dock-handle.js';
 import { pruneDockLayout } from './dock-layout-prune.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned });
 
 // ── Dockview bootstrap ────────────────────────────────────────────────────
-// Owns the dockview grid that replaces individually hand-positioned
-// `position:fixed` panels and their individual topbar/floating toggle
-// buttons. Map is the one permanently-present panel (see REQUIRED_PANELS —
-// it has no reopen affordance of any kind). Track Info, Radars (the
-// radars-panel's internal id — see PANEL_TITLES for its current "PANELS"
-// label), Settings, Airport, Squawk C/S, and Radio are all closable: Track
-// Info reopens by clicking a track on the map (ensureTrackPanel), the
-// Panels control via its own topbar button (wireRadarsPanelButton/
-// toggleOrFocusPanel), and Settings/Airport/Squawk C/S/Radio via that
-// control's own Panels section (wired in panels/radar-panel.js's initRadarPanel()) — which
-// is why their old dedicated topbar/floating buttons (#btn-settings,
-// #btn-calls, #btn-aprt) were removed rather than rewired, and the
-// connection-settings ("SYNC") button moved into the Settings panel's
-// Tools tab instead of floating above Radio's old fixed position.
+// Owns the dockview grid. Every panel is closable. The maps (up to MAX_MAPS) open with the topbar's `+ MAP`, Track Info by a click on
+// a track (ensureTrackPanel), the Panels control by its own topbar button (wireRadarsPanelButton/toggleOrFocusPanel), and the others
+// by that control's Panels section (wired in panels/radar-panel.js's initRadarPanel()).
 //
 // The UMD bundle's global is the literal (hyphenated) string "dockview-core",
 // not a valid bare identifier, hence the bracket access below.
@@ -45,7 +35,7 @@ let dock = null;
 // Every panel component this build can make, by dockview component name. A saved layout naming any other is pruned
 // before it is restored (dock-layout-prune.js).
 const PANEL_COMPONENTS = {
-  map:         () => createMapPanel(),
+  map:         (id) => createMapPanel(id),
   track:       () => mountExistingPanel('track-panel', initTrackPanel),
   settings:    () => mountExistingPanel('settings-panel', initSettings),
   airport:     () => mountExistingPanel('airport-panel', initAirportPanel),
@@ -65,13 +55,7 @@ export function initDock() {
     createComponent(options) {
       const make = Object.hasOwn(PANEL_COMPONENTS, options.name) && PANEL_COMPONENTS[options.name];
       if (!make) throw new Error(`[dock] unknown panel component: ${options.name}`);
-      return make();
-    },
-    createTabComponent(options) {
-      switch (options.name) {
-        case 'no-close': return createNoCloseTab();
-        default: throw new Error(`[dock] unknown tab component: ${options.name}`);
-      }
+      return make(options.id);
     },
   });
   setDock(dock);
@@ -91,6 +75,8 @@ export function initDock() {
   // once more here, now that the whole restore has settled, fixes that.
   renderPanelControls();
   wireRadarsPanelButton();
+  wireAddMapButton();
+  initSignOn(root);
 
   let saveTimer = null;
   function scheduleSave() {
@@ -102,19 +88,8 @@ export function initDock() {
   }
 
   dock.api.onDidLayoutChange(() => {
-    // IMPORTANT: never call addPanel()/removePanel() synchronously from
-    // inside this callback. onDidLayoutChange can fire while dockview is
-    // still mid-mutation — e.g. removing a group that just emptied out, or
-    // partway through fromJSON() rebuilding a whole saved layout — and a
-    // reentrant addPanel() call in that window previously froze the app:
-    // dockview would still report the panel "missing" on the very next
-    // change event that same synchronous mutation produced, so the re-add
-    // fired again, and again, pegging the renderer in an infinite loop
-    // (reproduced with 100% certainty by closing every left-group tab).
-    // Deferring past the current synchronous call stack — and coalescing
-    // bursts of change events into a single check — sidesteps this
-    // entirely: by the time it runs, dockview's internal state has settled.
-    scheduleEnsureRequiredPanels();
+    // Never call addPanel()/removePanel() synchronously from here: it can fire while dockview is still mid-mutation, and a
+    // reentrant addPanel() once pegged the renderer in an endless loop.
     hideStrayLegacyPanels();
     // The radars-panel's Panels section (panels/radar-panel.js) mirrors dock state in its
     // own checkboxes/status text, but only re-renders on its own tab
@@ -125,6 +100,7 @@ export function initDock() {
     // just do unconditionally rather than trying to detect "was it a
     // close".
     renderPanelControls();
+    drawAddMapButton();
     scheduleSave();
   });
 
@@ -148,39 +124,42 @@ export function initDock() {
   setInterval(scheduleSave, 2000);
 }
 
-// Panels with no dedicated reopen UI — always re-added if closed. Track Info
-// deliberately is NOT here: it has its own reopen path (clicking a track on
-// the map — see ensureTrackPanel/showTrackPanel), so it's free to stay
-// closed like any other optional panel. Map is the one panel with no
-// reopen affordance of any kind, so it alone gets force-restored.
-//
-// `options` may be a plain object or a function computing it at re-add
-// time — needed here because the right place for Map to land depends on
-// whether anything else is currently docked: with no position at all,
-// dockview drops a re-added panel into whichever group happens to be
-// active, which previously meant Map got merged as a tab into the left
-// group instead of restored to its own column the moment it — and only
-// it — was closed.
-const REQUIRED_PANELS = [
-  {
-    id: 'map',
-    options: () => {
-      const anchor = dock.api.panels.map(p => p.id).find(id => id !== 'map');
-      const base = { id: 'map', component: 'map', tabComponent: 'no-close' };
-      return anchor
-        ? { ...base, position: { referencePanel: anchor, direction: 'right' } }
-        : base;
-    },
-  },
-];
+// ── The maps ──────────────────────────────────────────────────────────────
+const openMapIds = () => dock.api.panels.map(p => p.id).filter(isMapId);
 
-// Safe to call directly (synchronously adds whatever's missing) as long as
-// the caller isn't itself running from inside an onDidLayoutChange callback
-// — see scheduleEnsureRequiredPanels below for that case.
-function addMissingRequiredPanels() {
-  for (const { id, options } of REQUIRED_PANELS) {
-    if (!dock.api.getPanel(id)) dock.addPanel(typeof options === 'function' ? options() : options);
-  }
+/** A place at the side of the map last worked on; with no map open, at that side of the whole grid. */
+function besideMap(direction) {
+  const used = lastUsedView()?.id;
+  const map = used && dock.api.getPanel(used) ? used : openMapIds()[0];
+  return map ? { referencePanel: map, direction } : { direction };
+}
+
+/** Where a new map lands: right of the newest map, else right of a side column, else above the radio. */
+function mapPosition() {
+  const newest = openMapIds().at(-1);
+  if (newest) return { referencePanel: newest, direction: 'right' };
+  const column = dock.api.getPanel('strips') ? 'strips' : leftGroupAnchor();
+  if (column) return { referencePanel: column, direction: 'right' };
+  return dock.api.getPanel('radio2') ? { referencePanel: 'radio2', direction: 'above' } : undefined;
+}
+
+function addMap() {
+  const id = nextMapId(openMapIds());
+  if (!id) return;
+  const position = mapPosition();
+  dock.addPanel({ id, component: 'map', title: mapTitle(id), ...(position && { position }) });
+}
+
+const addMapButton = () => document.getElementById('btn-add-map');
+function wireAddMapButton() {
+  addMapButton()?.addEventListener('click', addMap);
+  drawAddMapButton();
+}
+function drawAddMapButton() {
+  const btn = addMapButton();
+  if (!btn) return;
+  btn.disabled = openMapIds().length >= MAX_MAPS;
+  btn.title = btn.disabled ? `At most ${MAX_MAPS} maps` : 'Open another map';
 }
 
 // Shared "where should this land" logic for every panel that belongs in the
@@ -200,8 +179,7 @@ function leftGroupAnchor(excludeId) {
 
 // Which "side" each closable panel belongs to — see the big comment above
 // PANEL_SIDE_SIZES below for why sizing is tracked per side rather than per
-// panel. `map` isn't listed: it never closes, so it never needs a
-// remembered size to come back to.
+// panel. The maps aren't listed: they take the room the others leave.
 const PANEL_SIDE = {
   track: 'left', radars: 'left', airport: 'left', airspace: 'left', frequencies: 'left', par: 'left',
   settings: 'right',
@@ -210,27 +188,15 @@ const PANEL_SIDE = {
 };
 
 // Track Info's reopen path: clicking a track on the map (showTrackPanel, in
-// panels/track-panel.js) calls this to get-or-create the panel before activating it, rather
-// than relying on a permanent required-panel restore.
+// panels/track-panel.js) calls this to get-or-create the panel before activating it.
 function ensureTrackPanel() {
   const existing = dock.api.getPanel('track');
   if (existing) return existing;
   const anchor = leftGroupAnchor('track');
   return dock.addPanel(withRememberedPlacement('track', {
     id: 'track', component: 'track', title: PANEL_TITLES.track,
-    position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+    position: anchor ? { referencePanel: anchor } : besideMap('left'),
   }, !anchor));
-}
-
-let _ensureRequiredPanelsQueued = false;
-
-function scheduleEnsureRequiredPanels() {
-  if (_ensureRequiredPanelsQueued) return;
-  _ensureRequiredPanelsQueued = true;
-  setTimeout(() => {
-    _ensureRequiredPanelsQueued = false;
-    addMissingRequiredPanels();
-  }, 0);
 }
 
 // The Radars/Panels control itself — reached only via the topbar button
@@ -242,7 +208,7 @@ function radarsPanelOptions() {
   const anchor = leftGroupAnchor('radars');
   return withRememberedPlacement('radars', {
     id: 'radars', component: 'radars', title: PANEL_TITLES.radars,
-    position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+    position: anchor ? { referencePanel: anchor } : besideMap('left'),
   }, !anchor);
 }
 
@@ -283,7 +249,7 @@ const DOCKABLE_PANELS = {
   // so the strips stay in view whatever else is open. 480 is the first-ever-launch width.
   strips: () => withRememberedPlacement('strips', {
     id: 'strips', component: 'strips', title: PANEL_TITLES.strips,
-    position: { referencePanel: 'map', direction: 'left' },
+    position: besideMap('left'),
     initialWidth: 480,
   }, true),
   // Always a fresh split off map (nothing else ever anchors to its own
@@ -291,20 +257,20 @@ const DOCKABLE_PANELS = {
   // withRememberedPlacement's `allowGridSize` comment below.
   settings: () => withRememberedPlacement('settings', {
     id: 'settings', component: 'settings', title: PANEL_TITLES.settings,
-    position: { referencePanel: 'map', direction: 'right' },
+    position: besideMap('right'),
   }, true),
   airport: () => {
     const anchor = leftGroupAnchor('airport');
     return withRememberedPlacement('airport', {
       id: 'airport', component: 'airport', title: PANEL_TITLES.airport,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+      position: anchor ? { referencePanel: anchor } : besideMap('left'),
     }, !anchor);
   },
   airspace: () => {
     const anchor = leftGroupAnchor('airspace');
     return withRememberedPlacement('airspace', {
       id: 'airspace', component: 'airspace', title: PANEL_TITLES.airspace,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+      position: anchor ? { referencePanel: anchor } : besideMap('left'),
     }, !anchor);
   },
   // The station frequencies the controllers set (crc-sync docs/adr/0131). Everyone reads; any Primary edits.
@@ -312,7 +278,7 @@ const DOCKABLE_PANELS = {
     const anchor = leftGroupAnchor('frequencies');
     return withRememberedPlacement('frequencies', {
       id: 'frequencies', component: 'frequencies', title: PANEL_TITLES.frequencies,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+      position: anchor ? { referencePanel: anchor } : besideMap('left'),
     }, !anchor);
   },
   // The PAR scope (crc-sync docs/adr/0190): the final controller's, in the left cluster.
@@ -320,7 +286,7 @@ const DOCKABLE_PANELS = {
     const anchor = leftGroupAnchor('par');
     return withRememberedPlacement('par', {
       id: 'par', component: 'par', title: PANEL_TITLES.par,
-      position: anchor ? { referencePanel: anchor } : { referencePanel: 'map', direction: 'left' },
+      position: anchor ? { referencePanel: anchor } : besideMap('left'),
     }, !anchor);
   },
   // The radio (docs/adr/0158). No referencePanel/referenceGroup at all — dockview interprets a bare
@@ -454,8 +420,7 @@ function captureOpenPanelPlacements() {
         // write-only) and withRememberedPlacement keeps reapplying it on
         // every future reopen, so a panel the user re-docked and closed
         // normally comes back floating — unexpectedly, and "sometimes on
-        // startup" specifically for panels force-restored (see
-        // REQUIRED_PANELS/DOCKABLE_PANELS) before this function has ever
+        // startup" (see DOCKABLE_PANELS) before this function has ever
         // run this session to notice they're docked.
         delete _panelFloats[id];
         floatsChanged = true;
@@ -581,91 +546,6 @@ export function notifyCoverageChanged() {
   }
 }
 
-// ── Map panel ──────────────────────────────────────────────────────────────
-// initMap() (map-setup.js) is handed this panel's own container element
-// directly rather than looking one up by DOM id, since dockview's attach
-// timing relative to init() isn't something to depend on (see layout() below).
-//
-// Like mountExistingPanel's _legacyPanelState, `started` and `element` are
-// cached at module level, NOT per createComponent() call. The map's tab has
-// no close button (see createNoCloseTab below) so there's no direct UI path
-// to trigger this, but re-closing/reopening it by any other means would
-// otherwise call createMapPanel() again, constructing a *second* MapLibre
-// instance while the shared `mapReady` flag (map-setup.js) stays stuck at
-// true from the first instance's already-completed load — every source
-// lookup against the new, not-yet-loaded map then crashes with "Cannot read
-// properties of undefined (reading 'setData')" the moment any periodic
-// update fires. One persistent MapLibre instance for the app's lifetime
-// avoids the whole class of problem.
-let _mapPanelElement = null;
-let _mapPanelStarted = false;
-
-function createMapPanel() {
-  if (!_mapPanelElement) {
-    _mapPanelElement = document.createElement('div');
-    _mapPanelElement.id = 'map';
-    // The no-coverage overlay belongs to the MAP, not to the window. It ships
-    // in index.html at document top level and was `position: fixed; inset: 0`,
-    // so an empty scope greyed out the entire application — the Strip panel,
-    // the radio, the airport panel, everything — when the only thing that had
-    // nothing to show was the map. Adopted into the map panel here (rather
-    // than duplicated into the markup) so it covers exactly the surface whose
-    // emptiness it is explaining. app.js toggles it by id, which is unaffected
-    // by where it lives.
-    const noCoverage = document.getElementById('no-awacs-overlay');
-    if (noCoverage) _mapPanelElement.appendChild(noCoverage);
-  }
-
-  return {
-    element: _mapPanelElement,
-    init() {},
-    layout() {
-      // MapLibre measures its container synchronously at construction time,
-      // so it must already have real (attached, non-zero) layout dimensions
-      // — init() fires before dockview has necessarily attached `element`
-      // to the document, but layout(width, height) only fires once it
-      // actually has a rendered box. Constructing lazily on the first
-      // layout() call sidesteps relying on dockview's exact attach/init
-      // ordering.
-      if (!_mapPanelStarted) {
-        _mapPanelStarted = true;
-        initMap(_mapPanelElement);
-        initSignOn(_mapPanelElement);
-        return;
-      }
-      if (typeof map !== 'undefined' && map && typeof map.resize === 'function') {
-        map.resize();
-      }
-    },
-  };
-}
-
-// Tab renderer for the map panel — identical to dockview's built-in default
-// tab (same classes, so it's styled the same) minus the close-button action
-// element, so there's no way to close the one panel with no reopen UI at
-// all. Mirrors DefaultTab's own approach (title text + reacting to
-// api.onDidTitleChange) rather than dockview's undocumented internals.
-function createNoCloseTab() {
-  const element = document.createElement('div');
-  element.className = 'dv-default-tab';
-  const content = document.createElement('div');
-  content.className = 'dv-default-tab-content';
-  element.appendChild(content);
-  let titleChangeDisposable = null;
-  return {
-    element,
-    init(params) {
-      content.textContent = params.title || '';
-      titleChangeDisposable = params.api.onDidTitleChange((event) => {
-        content.textContent = event.title || '';
-      });
-    },
-    dispose() {
-      if (titleChangeDisposable) titleChangeDisposable.dispose();
-    },
-  };
-}
-
 // ── Legacy-panel adapter ───────────────────────────────────────────────────
 // Wraps an existing static DOM subtree (still declared in index.html, still
 // referenced internally via its own document.getElementById lookups) as a
@@ -759,9 +639,9 @@ function buildDefaultDockLayout() {
   // initDock()) — safe to add panels synchronously here. Track Info and
   // Radio are part of the default layout (nice to see on first launch,
   // matching what used to always be visible) even though neither is
-  // force-restored later — ensureTrackPanel() and the checkbox in the
+  // restored later — ensureTrackPanel() and the checkbox in the
   // radars-panel's Panels section cover reopening them respectively.
-  addMissingRequiredPanels();
+  addMap();
   ensureTrackPanel();
   toggleDockPanel('radio2', true);
   // Settings/Airport/Squawk C/S intentionally NOT added here — they start
@@ -779,7 +659,7 @@ function saveDockLayout() {
 function loadDockLayout() {
   try {
     const raw = localStorage.getItem(DOCK_LAYOUT_KEY);
-    const { layout, dropped } = raw ? pruneDockLayout(JSON.parse(raw), new Set(Object.keys(PANEL_COMPONENTS))) : { layout: null, dropped: [] };
+    const { layout, dropped } = raw ? pruneDockLayout(migrateMapPanels(JSON.parse(raw)), new Set(Object.keys(PANEL_COMPONENTS))) : { layout: null, dropped: [] };
     if (dropped.length) console.warn(`[dock] the saved layout's ${dropped.join(', ')} no longer exist${dropped.length === 1 ? 's' : ''}: left out`);
     if (layout) {
       dock.fromJSON(layout);

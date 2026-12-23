@@ -1,10 +1,10 @@
 'use strict';
 
-// When the sign-on map stands in the place of the scope: with no Position signed on (after the login, after signing off all of
+// When the sign-on map stands over the panels: with no Position signed on (after the login, after signing off all of
 // them), and when the controller opens it with the POSITIONS button. A lost connection never opens it: the Positions are
 // declared again by themselves (efsp-ws.js). It is made at its first opening.
 
-import { map } from '../../map-handle.js';
+import { lastUsedView } from '../../maps/views.js';
 import { onEfspChanged } from '../efsp/efsp-change-bus.js';
 import { hasTopology } from '../efsp/facility-topology.js';
 import { element } from '../flight/element.js';
@@ -16,7 +16,7 @@ import { boundsOf } from './map-layers.js';
 import { clearPicks, focused, followAsks, followStaffing, pendingChanges, pick, pickLast, pickLine, pickOnly, picked, places, resetPicks, setFocus, signedOnNow, submitPicks, watch } from './picks.js';
 import { namesOf } from './view.js';
 
-let host = null;    // the scope's panel
+let host = null;    // the dock's root: signing on needs no map panel
 let parts = null;   // { root, chart, column }
 let byHand = false; // opened with the button
 let shown = false;
@@ -39,7 +39,7 @@ function submit() {
   byHand = false;
   const bounds = taken.length ? boundsOf(places().filter(p => p.positions.some(id => taken.includes(id)))) : null;
   refresh();
-  if (bounds && map) map.fitBounds(bounds, { padding: 40, maxZoom: 9, animate: false });
+  if (bounds) lastUsedView()?.map.fitBounds(bounds, { padding: 40, maxZoom: 9, animate: false });
 }
 
 function make() {
@@ -89,9 +89,9 @@ export function openSignOn() { byHand = true; refresh(); }
 /** Back to the scope without a change; with no Position there is no scope to go back to. */
 export function closeSignOn() { byHand = false; refresh(); }
 
-/** @param {HTMLElement} scopePanel */
-export function initSignOn(scopePanel) {
-  host = scopePanel;
+/** @param {HTMLElement} dockRoot */
+export function initSignOn(dockRoot) {
+  host = dockRoot;
   document.getElementById('btn-positions')?.addEventListener('click', () => (shown && isSignedOn() ? closeSignOn() : openSignOn()));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shown && isSignedOn()) closeSignOn(); });
   onEfspChanged(['snapshot', 'positions'], () => { if (shown) followStaffing(); refresh(); });

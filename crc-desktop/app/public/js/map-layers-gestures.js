@@ -1,13 +1,12 @@
 'use strict';
-import { map } from './map-handle.js';
 
 // The scope gestures' own drawing (docs/adr/0164): the Ctrl + right-drag heading line from the contact to the cursor and its
-// magnetic heading at the cursor. Grey-white like the measure line (dark cockpit). Run once, from the map's 'load',
+// magnetic heading at the cursor. Grey-white like the measure line (dark cockpit). Run once per map, from its 'load',
 // after the track layers so it draws on top.
 
 export const GESTURE_SOURCE = 'scope-gesture';
 
-export function addGestureLayers() {
+export function addGestureLayers(map) {
   map.addSource(GESTURE_SOURCE, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'scope-gesture-line', type: 'line', source: GESTURE_SOURCE,
@@ -28,8 +27,8 @@ export function addGestureLayers() {
 }
 
 /** Draws the heading line and readout, or clears it with null. */
-export function setGestureDrawing(from, to, label) {
-  const src = map && map.getSource(GESTURE_SOURCE);
+export function setGestureDrawing(map, from, to, label) {
+  const src = map.getSource(GESTURE_SOURCE);
   if (!src) return;
   if (!from) { src.setData({ type: 'FeatureCollection', features: [] }); return; }
   src.setData({

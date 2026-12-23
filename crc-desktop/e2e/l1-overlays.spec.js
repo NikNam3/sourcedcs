@@ -5,8 +5,8 @@
  * F-106 in docs/ui-findings/lane1.md, fixed — both messages now measure over
  * 4.5:1 and these are ordinary passing tests.
  *
- * Scope was walked too and is NOT a finding: #no-awacs-overlay is adopted into
- * #map (dock.js) and covers only the map; #disc-overlay covers the whole
+ * Scope was walked too and is NOT a finding: the no-coverage note is in each
+ * map (maps/map-panel.js) and covers only the map; #disc-overlay covers the whole
  * window, but crc-sync only reports gRPC `disconnected` before its first
  * report or on a proto-load failure — a live crc-sync with DCS down reports
  * `reconnecting`, which does not show it. In practice it appears when the
@@ -36,7 +36,7 @@ async function contrastOf(page, selector) {
   });
 }
 
-for (const [selector, what] of [['#disc-msg', 'the disconnect message'], ['#no-awacs-msg', 'the no-coverage message']]) {
+for (const [selector, what] of [['#disc-msg', 'the disconnect message'], ['.no-coverage-text', 'the no-coverage message']]) {
   test(`${what} is legible — at least 4.5:1`, async ({ page }) => {
     await openPanel(page, { signedOn: ['OPS'] });
     const c = await contrastOf(page, selector);

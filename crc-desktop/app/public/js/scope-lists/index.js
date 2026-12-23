@@ -1,6 +1,6 @@
 'use strict';
 
-// The STARS lists on the scope (Task 7), mounted once on the map with a small "Lists" button that turns each on or
+// The STARS lists on the scope (Task 7), mounted on each map with a small "Lists" button that turns each on or
 // off. Refreshed when the alerts change and on the ATC scope's beat (coasting moves with time).
 
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
@@ -11,6 +11,10 @@ import { mountRunwayBox } from './runway-box.js';
 
 const LISTS = [['alerts', 'LA/CA/MCI'], ['coast', 'Coast/Suspend'], ['runway', 'Runway safety']];
 
+const mounted = new Set(); // each map's refresh
+onEfspChanged(['alerts', 'map'], () => { for (const refresh of mounted) refresh(); });
+
+/** Returns the lists' removal, for a map that closes. */
 export function mountScopeLists(container) {
   const frames = [mountAlertList(container), mountCoastList(container), mountRunwayBox(container)];
   const refresh = () => frames.forEach(f => f.refresh());
@@ -25,7 +29,6 @@ export function mountScopeLists(container) {
   }
   btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.textContent = `Lists ${pop.hidden ? '▾' : '▴'}`; });
   container.append(btn, pop);
-  onEfspChanged('alerts', refresh);
-  onEfspChanged('map', refresh);
-  return { refresh };
+  mounted.add(refresh);
+  return () => mounted.delete(refresh);
 }

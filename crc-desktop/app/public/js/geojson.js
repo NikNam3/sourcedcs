@@ -18,9 +18,10 @@ import {
 } from './scope-constants.js';
 import { _airportPanelRwyTrueDeg, _airportPanelApt, _pulseBright, approachRwyCourse, approachRwyCourseTrue, grpcStatus, lastUpdateMs, selectedApt, selectedRef } from './view-state.js';
 import {
-  coverageApproachFor, getActiveRadars, getBullseye, history, labelOffsets, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
+  coverageApproachFor, getActiveRadars, getBullseye, history, lastSweepMs, latestFromServer, missionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
-import { map, mapReady, updateZoomLimits } from './map-handle.js';
+import { readyViews, setSourceData } from './maps/views.js';
+import { updateZoomLimits } from './maps/zoom-limits.js';
 import { settings } from './settings.js';
 import { drawingGeometry } from './drawing-geometry.js';
 import { markEfspChanged, onEfspChanged } from './panels/efsp/efsp-change-bus.js';
@@ -147,14 +148,11 @@ function _atcSegmentProps(d) {
   return props;
 }
 
-/** Each drawn block's estimated box and sideways nudge, from buildLabels, for buildLeaders (docs/adr/0165). */
-const _labelBoxes = new Map(); // id → { halfW, halfH, nudgePx }
-
-/** The block's box, and the nudge that keeps its track-facing side where a base-width block's would be. */
-function _noteLabelBox(id, lines, iconPx, anchorPx, textSizePx) {
+/** The block's box, kept on the view for buildLeaders (docs/adr/0165), and the nudge that keeps its track-facing side where a base-width block's would be. */
+function _noteLabelBox(view, id, lines, iconPx, anchorPx, textSizePx) {
   const box = labelBoxPx(lines, textSizePx);
   const nudgePx = labelNudgePx(box.halfW, getLabelHalfW(), anchorPx.x - iconPx.x);
-  _labelBoxes.set(id, { ...box, nudgePx });
+  view.labelBoxes.set(id, { ...box, nudgePx });
   return [nudgePx / textSizePx, 0]; // text-offset is in ems
 }
 
@@ -284,8 +282,8 @@ function buildPPL() {
 // Leader lines — pixel-space clipping so gaps are screen-stable at any zoom.
 // Start: LEADER_ICON_GAP px from the track icon.
 // End:   LABEL_HALF_W px from the label anchor (clears the text).
-function buildLeaders() {
-  if (!mapReady) return { type: 'FeatureCollection', features: [] };
+function buildLeaders(view) {
+  const { map, labelOffsets } = view;
   const features  = [];
   const baseOp    = trackOpacity();
   const iconGapPx = getLeaderIconGap();
@@ -311,7 +309,7 @@ function buildLeaders() {
     const iconPx  = map.project([at.lon, at.lat]);
     const labelPx = map.project([at.lon + dLon, at.lat + dLat]);
     // docs/adr/0165: aim at the drawn block's centre (its nudge) and stop at its edge when it is bigger than the base.
-    const box = _labelBoxes.get(id);
+    const box = view.labelBoxes.get(id);
     if (box) labelPx.x += box.nudgePx;
     const dx  = labelPx.x - iconPx.x;
     const dy  = labelPx.y - iconPx.y;
@@ -379,13 +377,13 @@ function getDeclutteredIds() {
 // Dragged tracks: labelOffsets already holds the geo offset set by the drag interaction.
 // The rendered text is placed at the geo coordinate directly; its textOffset is only the sideways nudge that
 // keeps a wide block's track-facing side in place (label-box.js, docs/adr/0165), [0,0] for a base-width block.
-export function buildLabels() {
-  if (!mapReady) return { type: 'FeatureCollection', features: [] };
+export function buildLabels(view) {
+  const { map, labelOffsets } = view;
   const features    = [];
   const baseOp      = trackOpacity();
   const textSizePx  = getTextSizePx();
   const decluttered = getDeclutteredIds();
-  _labelBoxes.clear();
+  view.labelBoxes.clear();
 
   for (const [id, t] of tracks) {
     if (!settings.shipsEnabled && t.domain === 'SEA') continue;
@@ -410,7 +408,7 @@ export function buildLabels() {
       // docs/adr/0088: the STARS block, from atc-scope.js / track-label.js.
       const blink = atc.view.blinkBlock && !_pulseBright ? 0.15 : 1;
       const anchor = [atc.lon + relOff[1], atc.lat + relOff[0]];
-      const textOffset = _noteLabelBox(id, _atcLineTexts(atc), map.project([atc.lon, atc.lat]), map.project(anchor), textSizePx);
+      const textOffset = _noteLabelBox(view, id, _atcLineTexts(atc), map.project([atc.lon, atc.lat]), map.project(anchor), textSizePx);
       features.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: anchor },
@@ -440,7 +438,7 @@ export function buildLabels() {
     const rmkLine  = remarksLabelText(told.remarks);
     const callsign = trackName(t);
     const lines = [`${alertTag ? `${alertTag} ` : ''}${callsign}`, infoLine, code.text, asgnLine, rmkLine].filter(Boolean);
-    const textOffset = _noteLabelBox(id, lines, map.project([t.lon, t.lat]), map.project(coords), textSizePx);
+    const textOffset = _noteLabelBox(view, id, lines, map.project([t.lon, t.lat]), map.project(coords), textSizePx);
 
     features.push({
       type: 'Feature',
@@ -576,7 +574,7 @@ function _extCenterlineTickPlan(zoom) {
   return { minorNm: 10, majorNm: 20 };
 }
 
-export function buildExtendedCenterline() {
+export function buildExtendedCenterline(zoom) {
   if (!_airportPanelApt || _airportPanelRwyTrueDeg == null) return { type: 'FeatureCollection', features: [] };
   // Only drawn for an airfield whose approach radar we are actually looking
   // through. Asked by airport rather than by radar id, because the id used to
@@ -600,7 +598,6 @@ export function buildExtendedCenterline() {
     properties: { color, kind: 'centerline' },
   }];
 
-  const zoom = (typeof map !== 'undefined' && map.getZoom) ? map.getZoom() : 8;
   const { minorNm, majorNm } = _extCenterlineTickPlan(zoom);
   const MINOR_HALF_WIDTH_M = 350; // ~0.19 nm each side — fine in-between ticks
   const MAJOR_HALF_WIDTH_M = 700; // ~0.38 nm each side — round-number ticks (5, 10, ...)
@@ -814,8 +811,11 @@ function buildDatalinkLines() {
 let _mapRafId = null;
 
 export function applyScale() {
-  if (!mapReady) return;
-  const s = getScale();
+  for (const { map } of readyViews()) _scaleMap(map, getScale());
+  updateMap();
+}
+
+function _scaleMap(map, s) {
   map.setLayoutProperty('unit-squares',      'icon-size',     s);
   map.setLayoutProperty('unit-emerg-square', 'icon-size',     s);
   map.setLayoutProperty('unit-labels',       'text-size',     getTextSizePx());
@@ -824,7 +824,6 @@ export function applyScale() {
   map.setPaintProperty('trail-dots',         'circle-radius', 1.5 * s);
   map.setPaintProperty('leader-lines',       'line-width',    0.75 * s);
   map.setPaintProperty('ppl-lines',          'line-width',    s);
-  updateMap();
 }
 
 export function updateMap() {
@@ -836,25 +835,26 @@ export function updateMap() {
 }
 
 function _doUpdateMap() {
-  if (!mapReady) return;
-  map.getSource('range-ring').setData(buildRangeRing());
-  map.getSource('ref-dot').setData(buildRefDot());
-  map.getSource('filed-route').setData(routeLine(selectedRoute(), missionData, publishedPoints()));
-  if (map.getSource('conflictAlert')) map.getSource('conflictAlert').setData(buildConflictAlertOverlay());
-  map.getSource('trails').setData(buildTrails());
-  map.getSource('ppl').setData(buildPPL());
-  // buildLabels first — it populates labelOffsets which buildLeaders depends on
-  map.getSource('labels').setData(buildLabels());
-  map.getSource('leaders').setData(buildLeaders());
-  map.getSource('units').setData(buildDots());
-  map.getSource('bullseye').setData(buildBullseye());
-  map.getSource('approach-vec').setData(buildApproachVector());
-  map.getSource('ext-centerline').setData(buildExtendedCenterline());
-  map.getSource('datalink-locks').setData(buildDatalinkLines());
-  if (!settings.radarDebug) {
-    map.getSource('radar-debug').setData({ type: 'FeatureCollection', features: [] });
+  const views = readyViews();
+  if (!views.length) return;
+  setSourceData('range-ring', buildRangeRing());
+  setSourceData('ref-dot', buildRefDot());
+  setSourceData('filed-route', routeLine(selectedRoute(), missionData, publishedPoints()));
+  setSourceData('conflictAlert', buildConflictAlertOverlay());
+  setSourceData('trails', buildTrails());
+  setSourceData('ppl', buildPPL());
+  setSourceData('units', buildDots());
+  setSourceData('bullseye', buildBullseye());
+  setSourceData('approach-vec', buildApproachVector());
+  setSourceData('datalink-locks', buildDatalinkLines());
+  if (!settings.radarDebug) setSourceData('radar-debug', { type: 'FeatureCollection', features: [] });
+  for (const view of views) { // what stands at a distance in pixels, so differs with the zoom
+    // buildLabels first — it fills the view's labelOffsets, which buildLeaders depends on
+    view.map.getSource('labels').setData(buildLabels(view));
+    view.map.getSource('leaders').setData(buildLeaders(view));
+    view.map.getSource('ext-centerline').setData(buildExtendedCenterline(view.map.getZoom()));
+    updateZoomLimits(view);
   }
-  updateZoomLimits();
   markEfspChanged('scope'); // the topbar, the radar badge and the track panel follow (efsp-change-bus.js)
 }
 

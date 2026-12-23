@@ -32,17 +32,17 @@ test('the contour overlay is traced from the DCS grid crc-sync serves, with no M
   const terrainUrls = [];
   page.on('request', (r) => { if (/terrain-rgb|\/api\/terrain\//.test(r.url())) terrainUrls.push(r.url()); });
   await openPanel(page);
-  await page.waitForFunction(() => crc.mapHandle.mapReady === true, null, { timeout: 20000 });
+  await page.waitForFunction(() => !!crc.maps.lastUsedView(), null, { timeout: 20000 });
   await expect.poll(() => page.evaluate(() => crc.terrainGrid.terrainGridState()), { timeout: 30000, message: 'the grid arrives with the theater' })
     .toMatchObject({ loaded: true, theater: 'Syria', status: 'loaded' });
   expect(await page.evaluate(([lat, lon]) => crc.terrainGrid.terrainHeightAt(lat, lon), [CONE.lat, CONE.lon])).toBeGreaterThan(2900);
 
   await page.evaluate(([lat, lon]) => {
     crc.settings.settings.showElevation = true;
-    crc.mapHandle.map.jumpTo({ center: [lon, lat], zoom: 10 });
+    crc.maps.lastUsedView().map.jumpTo({ center: [lon, lat], zoom: 10 });
     return crc.elevation.updateElevationContours();
   }, [CONE.lat, CONE.lon]);
-  const features = await page.evaluate(() => crc.mapHandle.map.getSource('elevation-contours')._data.features.length);
+  const features = await page.evaluate(() => crc.maps.lastUsedView().map.getSource('elevation-contours')._data.features.length);
   expect(features, 'contour levels traced around the cone').toBeGreaterThan(5);
 
   expect(terrainUrls.filter((u) => /terrain-rgb/.test(u)), 'nothing asks MapTiler for terrain').toEqual([]);

@@ -6,10 +6,11 @@ import { noteCoveragePositions, orphanEfspAcks, redeclareEfspPositions } from '.
 import { UPDATE_REQUIRED_CLOSE, hideUpdateRequired, isUpdateRequiredShown, showUpdateRequired } from './update-required.js';
 import { kinematics } from './geo.js';
 import { settings, loadSettings } from './settings.js';
-import { map, mapReady, updateZoomLimits } from './map-handle.js';
+import { forgetLabel, forgetLabels, readyViews, setSourceData } from './maps/views.js';
+import { updateZoomLimits } from './maps/zoom-limits.js';
 import { FADE_DURATION_MS, HISTORY_MAX } from './scope-constants.js';
 import {
-  coverageDatalink, coverageRadars, coverageSignedOnPositions, history, labelOffsets, lastSweepMs, latestFromServer,
+  coverageDatalink, coverageRadars, coverageSignedOnPositions, history, lastSweepMs, latestFromServer,
   setAircraftTypes, setCoverage, setMissionData, tracks, zeroSpeedSinceMs
 } from './picture.js';
 import {
@@ -22,9 +23,8 @@ import { refreshPublishedPoints } from './published-points-layer.js';
 import { applyTheaterFacts } from './magnetic.js';
 import { getUserCoalition, loadUserCoalition, toggleUserCoalition } from './iff.js';
 import { trackEmergency, trackIsIdent } from './track-label.js';
-import {
-  buildAirports, buildBullseye, buildDrawings, buildNavpoints, buildRadarDebug, buildTextMarks, updateMap
-} from './geojson.js';
+import { buildRadarDebug, updateMap } from './geojson.js';
+import { drawMission } from './map-setup.js';
 import { initDock, notifyCoverageChanged } from './dock.js';
 import { checkStale, initUpdateStatus, initZuluClock, updateNoAwacsUI, updateStatusUI, updateTopbarUI } from './panels/topbar.js';
 import { updateGameTime } from './mission-clock.js';
@@ -54,7 +54,7 @@ const FADE_TICK_MS    = 250;
 
 // ── State ─────────────────────────────────────────────────────────────────
 
-// The picture, the map handle, the settings and the small view state live in leaf modules (picture.js, map-handle.js,
+// The picture, the open maps, the settings and the small view state live in leaf modules (picture.js, maps/views.js,
 // settings.js, view-state.js); this module writes them from the socket.
 export let _ws              = null;
 
@@ -137,7 +137,7 @@ setInterval(() => {
       tracks.delete(id);
       zeroSpeedSinceMs.delete(id);
       history.delete(id);
-      labelOffsets.delete(id);
+      forgetLabel(id);
       if (id === selectedRef) setSelectedRef(null);
       changed = true;
     }
@@ -151,9 +151,7 @@ setInterval(() => {
   // The debug beam overlay draws from the radar geometry in the coverage
   // message, which carries the server's own sweep phase — so the beam it
   // draws is where the beam actually is.
-  if (settings.radarDebug && mapReady) {
-    map.getSource('radar-debug').setData(buildRadarDebug(coverageRadars));
-  }
+  if (settings.radarDebug) setSourceData('radar-debug', buildRadarDebug(coverageRadars));
 }, FADE_TICK_MS);
 }
 
@@ -167,7 +165,7 @@ function resetDisplayedTracks() {
   lastSweepMs.clear();
   zeroSpeedSinceMs.clear();
   history.clear();
-  labelOffsets.clear();
+  forgetLabels();
   setSelectedRef(null);
   updateMap();
 }
@@ -261,7 +259,7 @@ export function applyCoverage(msg) {
 
   refreshRadarPanelData();
   updateRadarBadge();
-  updateZoomLimits();
+  readyViews().forEach(updateZoomLimits);
   // Taking Tower or Approach is what opens the Airport panel now — see
   // dock.js's notifyCoverageChanged.
   notifyCoverageChanged();
@@ -328,14 +326,8 @@ async function connect() {
         }
         setMissionData(msg);
         markEfspChanged('mission');
-        if (mapReady) {
-          map.getSource('airports').setData(buildAirports());
-          map.getSource('bullseye').setData(buildBullseye());
-          map.getSource('navpoints').setData(buildNavpoints());
-          map.getSource('drawings').setData(buildDrawings());
-          map.getSource('text-marks').setData(buildTextMarks());
-          refreshAirspaceLayers();
-        }
+        drawMission();
+        refreshAirspaceLayers();
         // The airfields changed, so the coverage list the server resolves for
         // us will too — it sends a fresh `coverage` message of its own right
         // after this. Redraw what we have in the meantime.
@@ -443,9 +435,7 @@ setInterval(() => {
     if (hasIdent && hasEmerg) break;
   }
   if (hasIdent || hasEmerg) updateMap();
-  if (mapReady) {
-    map.setPaintProperty('unit-emerg-square', 'icon-opacity', _pulseBright ? 0.95 : 0.12);
-  }
+  for (const { map } of readyViews()) map.setPaintProperty('unit-emerg-square', 'icon-opacity', _pulseBright ? 0.95 : 0.12);
 }, 500);
 }
 

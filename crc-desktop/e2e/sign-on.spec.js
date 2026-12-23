@@ -47,7 +47,7 @@ test('two sectors by a click each, nothing sent before SIGN ON, then the scope o
   await expect(page.locator('#sign-on')).toBeHidden();
   await expect.poll(() => acked(page)).toEqual(['S14L', 'S14U', 'S15L', 'S15U']);
   await expect(page.locator('#btn-positions')).toHaveText(/POSITIONS\s+14 15/);
-  const seen = await page.evaluate(() => { const b = crc.mapHandle.map.getBounds(); return [b.getWest(), b.getEast()]; });
+  const seen = await page.evaluate(() => { const b = crc.maps.lastUsedView().map.getBounds(); return [b.getWest(), b.getEast()]; });
   expect(seen[0]).toBeLessThan(36.1);
   expect(seen[1]).toBeGreaterThan(40.9);
   await page.locator('#btn-positions').click();

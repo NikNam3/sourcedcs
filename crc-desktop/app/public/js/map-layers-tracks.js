@@ -1,11 +1,10 @@
 'use strict';
 import { ATC_MAX_SEGMENTS } from './geojson.js';
 import { TEXT_SIZE_PX } from './scope-constants.js';
-import { map } from './map-handle.js';
 
 // The scope's track sources and layers (DESK-SPLIT, split out of map-setup.js's initMap): leader lines, track icons, the emergency
-// square, ATC targets, labels and ATC data blocks. Run once, from the map's 'load', after the overlays.
-export function addTrackLayers() {
+// square, ATC targets, labels and ATC data blocks. Run once per map, from its 'load', after the overlays.
+export function addTrackLayers(map) {
   // ── Leader lines ─────────────────────────────────────────────────────
   map.addSource('leaders', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({

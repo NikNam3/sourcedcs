@@ -25,13 +25,13 @@ const MISSION = () => ({
 
 const SURFACE = ['Airport pavement', 'Taxiway', 'Runway designators', 'Taxiway labels', 'Apron labels', 'Airport gate'];
 const drawingData = (page) => page.evaluate(() => {
-  const d = crc.mapHandle.map.getSource('drawings')._data;
+  const d = crc.maps.lastUsedView().map.getSource('drawings')._data;
   return typeof d === 'string' ? 0 : d.features.length;
 });
 
 async function boot(page, signedOn = ['AP']) {
   await openPanel(page, { signedOn, facilityId: 'INCIRLIK' });
-  await page.waitForFunction(() => crc.mapHandle.mapReady === true, null, { timeout: 20000 });
+  await page.waitForFunction(() => !!crc.maps.lastUsedView(), null, { timeout: 20000 });
   await page.evaluate((m) => crc.app._ws.onmessage({ data: JSON.stringify(m) }), MISSION());
 }
 async function declutter(page) {
@@ -58,14 +58,14 @@ test('DCS drawings: on by default; the switch hides and shows the drawing layers
 
 test('Airport surface: on by default; the switch sets the surface layers\' visibility, the runways stay', async ({ page }) => {
   await boot(page, ['GC']);
-  const vis = () => page.evaluate((ids) => ids.map(id => crc.mapHandle.map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
+  const vis = () => page.evaluate((ids) => ids.map(id => crc.maps.lastUsedView().map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'visible'));
   const panel = await declutter(page);
   const sw = panel.locator('#set-airport-surface');
   await expect(sw).toBeChecked();
   await sw.evaluate(el => el.click());
   await expect.poll(vis).toEqual(SURFACE.map(() => 'none'));
-  expect(await page.evaluate(() => crc.mapHandle.map.getLayoutProperty('Aeroway', 'visibility') || 'visible')).toBe('visible');
+  expect(await page.evaluate(() => crc.maps.lastUsedView().map.getLayoutProperty('Aeroway', 'visibility') || 'visible')).toBe('visible');
   await sw.evaluate(el => el.click());
   await expect.poll(vis).toEqual(SURFACE.map(() => 'visible'));
 });
@@ -83,13 +83,13 @@ const signOn = async (page, facilityId, list) => {
     return JSON.stringify(held) === JSON.stringify([...l].sort());
   }, [facilityId, list]);
 };
-const paintOf = (page, id, prop) => page.evaluate(([i, p]) => crc.mapHandle.map.getPaintProperty(i, p), [id, prop]);
+const paintOf = (page, id, prop) => page.evaluate(([i, p]) => crc.maps.lastUsedView().map.getPaintProperty(i, p), [id, prop]);
 
 test('Airport surface follows GC/LC held, also on the black scope in grey; only AP and a Center sector held hide it (H162)', async ({ page }) => {
   await boot(page, ['GC', 'AP']);
   await signOn(page, 'ANKARA', ['S15L']);
-  const vis = () => page.evaluate((ids) => ids.map(id => crc.mapHandle.map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
-  const black = () => page.evaluate(() => crc.mapHandle.map.getPaintProperty('Background', 'background-color') === '#000000');
+  const vis = () => page.evaluate((ids) => ids.map(id => crc.maps.lastUsedView().map.getLayoutProperty(id, 'visibility') || 'visible'), SURFACE);
+  const black = () => page.evaluate(() => crc.maps.lastUsedView().map.getPaintProperty('Background', 'background-color') === '#000000');
   await page.evaluate(() => { crc.settings.settings.atcMapBackground = false; });
   await atcOnly(page);
   await expect.poll(black).toBe(true);
@@ -103,7 +103,7 @@ test('Airport surface follows GC/LC held, also on the black scope in grey; only 
   await signOn(page, 'INCIRLIK', ['AP']);
   await atcOnly(page);
   await expect.poll(vis).toEqual(SURFACE.map(() => 'none'));
-  expect(await page.evaluate(() => crc.mapHandle.map.getLayoutProperty('Aeroway', 'visibility') || 'visible')).toBe('visible');
+  expect(await page.evaluate(() => crc.maps.lastUsedView().map.getLayoutProperty('Aeroway', 'visibility') || 'visible')).toBe('visible');
 
   // LC held: back, still black
   await signOn(page, 'INCIRLIK', ['LC', 'AP']);

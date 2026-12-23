@@ -1,26 +1,11 @@
 'use strict';
-import { getActiveRadars } from './picture.js';
-
-// The MapLibre map and the two pointer-tool states that go with it. A leaf (DESK-GRAPH): `map-setup.js` creates the map and
-// hands it over through the setters; everything else reads `map` / `mapReady` from here instead of from `app.js`.
-// An imported binding is read-only, so the assignment lives behind the setters (ESM-1).
-
-export let mapReady         = false;
-export let map;
-export let _drag            = null;
-export let _measure         = null;
-
-export function _setMap(v) { map = v; }
-export function _setMapReady(v) { mapReady = v; }
-export function _setDrag(v) { _drag = v; }
-export function _setMeasure(v) { _measure = v; }
+import { getActiveRadars } from '../picture.js';
 
 // ── Zoom + pan limits ─────────────────────────────────────────────────────
 // Computes the bounding rectangle of all active radar coverage areas (each
 // radar treated as a square), then enforces that rectangle as the map bounds
 // and sets minZoom so the full coverage area is always visible.
-export function updateZoomLimits() {
-  if (!mapReady) return;
+export function updateZoomLimits({ map }) {
   const radars = getActiveRadars();
 
   if (radars.length === 0) {

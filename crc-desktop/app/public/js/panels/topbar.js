@@ -8,7 +8,7 @@ import { escapeHtml } from '../html-escape.js';
 import { STALE_MS } from '../scope-constants.js';
 import { getBullseye } from '../picture.js';
 import { grpcStatus, lastUpdateMs, noRadarsActive, selectedApt, srsStatus } from '../view-state.js';
-import { map, mapReady } from '../map-handle.js';
+import { setSourceData } from '../maps/views.js';
 import { settings } from '../settings.js';
 import { atcOnlySession } from '../atc-scope.js';
 
@@ -29,9 +29,7 @@ export function updateAptDisplay() {
     $aptDisplay.textContent = `APT: ${selectedApt.icao || selectedApt.name}`;
     $aptDisplay.classList.add('active');
   }
-  if (mapReady) {
-    map.getSource('range-ring').setData(buildRangeRing());
-  }
+  setSourceData('range-ring', buildRangeRing());
 }
 
 // Update topbar visibility based on active radar types.
@@ -63,9 +61,8 @@ export function updateStatusUI() {
   $discOver.classList.toggle('visible', grpcStatus === 'disconnected');
 }
 
-const $noAwacsOver = document.getElementById('no-awacs-overlay');
 export function updateNoAwacsUI() {
-  $noAwacsOver.classList.toggle('visible', !!noRadarsActive);
+  document.body.classList.toggle('no-radar', !!noRadarsActive); // each map's note (maps/map-panel.js)
 }
 
 // ── Update status (electron-updater, via preload IPC bridge) ──────────────
@@ -163,7 +160,7 @@ export function hideBullseyeCursor() {
  * is ATC-only (atc-scope.js atcOnlySession(), H163), and only while the cursor
  * is over the map (map-interactions.js hides it on the canvas's mouseleave).
  */
-export function updateBullseyeCursor(e) {
+export function updateBullseyeCursor(map, e) {
   const bulls = getBullseye();
   const be = bulls.blue || bulls.red;
   if (!be || atcOnlySession()) { hideBullseyeCursor(); return; }
@@ -185,8 +182,7 @@ export function updateBullseyeCursor(e) {
 
 // ── Measure line ──────────────────────────────────────────────────────────
 
-export function updateMeasureLine(lng1, lat1, lng2, lat2) {
-  if (!mapReady) return;
+export function updateMeasureLine(map, lng1, lat1, lng2, lat2) {
   const distNm  = Math.round(haversineM(lat1, lng1, lat2, lng2) / NM_M);
   const bearing = magneticText(bearingDeg(lat1, lng1, lat2, lng2), lat1, lng1);
   const label   = `${bearing} / ${distNm.toString().padStart(3,'0')}`;

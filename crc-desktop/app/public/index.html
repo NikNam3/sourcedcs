@@ -133,6 +133,7 @@
        for panel names) rather than hardcoded here. -->
   <!-- The sign-on map (panels/sign-on/start.js): the one place a Position is taken. -->
   <button id="btn-positions">POSITIONS <span></span></button>
+  <button id="btn-add-map">+ MAP</button>
   <button id="btn-radars"><span id="btn-radars-label"></span> <span id="radar-count-badge">0</span></button>
   <span class="sep">|</span>
   <button id="btn-coalition">BLUE</button>
@@ -159,12 +160,6 @@
   <div id="disc-msg">GRD DISCONNECTED</div>
 </div>
 
-<!-- No coverage overlay. Shown when the Positions this controller holds grant
-     no radar at all — including when they hold none. An empty scope is a real
-     state with a real cause, so it says the cause rather than going blank. -->
-<div id="no-awacs-overlay">
-  <div id="no-awacs-msg">NO RADAR COVERAGE — HOLD A RADAR POSITION</div>
-</div>
 
 <!-- The flight strips (panels/flight/strips-panel.js builds everything in it). -->
 <div id="strips-panel" class="dock-unmounted"></div>

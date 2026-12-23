@@ -1,8 +1,8 @@
     /* Dockview grid fills everything below the topbar; the map is just its
        default center panel now, sized to whatever the grid gives it. */
     #dock-root { position: fixed; top: 32px; left: 0; right: 0; bottom: 0; }
-    /* position:relative so #no-awacs-overlay (overlays.css) scopes to the map. */
-    #map { width: 100%; height: 100%; position: relative; }
+    /* position:relative so .no-coverage (overlays.css) scopes to the map. */
+    .map-panel { width: 100%; height: 100%; position: relative; }
     /* Legacy panel content (track/calls/settings/aprt/radars) used to hide
        itself via position:fixed + transform:translateX(-100%) before it was
        migrated into dockview — now that they're plain in-flow divs sized to
@@ -21,4 +21,7 @@
        panel), Settings (its tab body scrolls under the fixed tabs) and the Strip panel (its Bay scrolls under the toolbar and
        tabs, and the panel itself scrolls only once the Bay is at its minimum height). */
     .dock-panel { width: 100%; height: 100%; overflow: auto; }
-
+    /* The maps' credits: small and dark, since they stand on every map (openAIP and OpenStreetMap ask for the link). */
+    .map-panel .maplibregl-ctrl-attrib { background: rgba(0,0,0,.55); color: #777; font-size: 10px; line-height: 14px; }
+    .map-panel .maplibregl-ctrl-attrib a { color: #999; }
+    .map-panel .maplibregl-ctrl-attrib-button { filter: invert(.6); }

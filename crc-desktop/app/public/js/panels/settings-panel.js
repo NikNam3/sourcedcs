@@ -8,7 +8,7 @@ import { initToolsTab } from './tools-panel.js';
 import { applyScale } from '../geojson.js';
 import { _setBullseyePickTarget, bullseyePickTarget } from '../view-state.js';
 import { history, missionData } from '../picture.js';
-import { map, mapReady } from '../map-handle.js';
+import { setSourceData } from '../maps/views.js';
 import { saveSettings, settings } from '../settings.js';
 import { mountAirspaceMenuInSettings } from '../airspace-layer.js';
 import { getSetting, onSettingsTabsChanged, setSetting, settingsTabs } from '../settings-registry.js';
@@ -129,7 +129,7 @@ export function initSettings() {
     saveSettings();
     // Text marks are static (mission-derived), unlike the continuously
     // re-rendered per-tick layers persist() feeds — update the source directly.
-    if (missionData) map.getSource('text-marks').setData(buildTextMarks());
+    if (missionData) setSourceData('text-marks', buildTextMarks());
   });
 
   // ── Bullseye override ────────────────────────────────────────────────
@@ -264,7 +264,7 @@ export function applyBullseyePick(side, lat, lon) {
   if ($lat) $lat.value  = lat.toFixed(4);
   if ($lon) $lon.value  = lon.toFixed(4);
   saveSettings();
-  if (mapReady) map.getSource('bullseye').setData(buildBullseye());
+  setSourceData('bullseye', buildBullseye());
   cancelBullseyePick();
 }
 
@@ -290,7 +290,7 @@ function initBullseyeSettings() {
 
     const refreshBullseye = () => {
       saveSettings();
-      if (mapReady) map.getSource('bullseye').setData(buildBullseye());
+      setSourceData('bullseye', buildBullseye());
     };
 
     $en.addEventListener('change', () => {
@@ -410,7 +410,7 @@ function initColorSettings() {
     $drawings.addEventListener('change', () => {
       settings.drawingsEnabled = $drawings.checked;
       saveSettings();
-      if (mapReady && missionData) map.getSource('drawings').setData(buildDrawings());
+      if (missionData) setSourceData('drawings', buildDrawings());
     });
   }
   if ($airportSurface) {
@@ -436,7 +436,7 @@ function initColorSettings() {
     $navDecl.addEventListener('change', () => {
       settings.navDeclutter = $navDecl.checked;
       saveSettings();
-      if (mapReady && missionData) map.getSource('navpoints').setData(buildNavpoints());
+      if (missionData) setSourceData('navpoints', buildNavpoints());
     });
   }
 
@@ -445,7 +445,7 @@ function initColorSettings() {
     $navDecl5.addEventListener('change', () => {
       settings.navDeclutter5 = $navDecl5.checked;
       saveSettings();
-      if (mapReady && missionData) map.getSource('navpoints').setData(buildNavpoints());
+      if (missionData) setSourceData('navpoints', buildNavpoints());
     });
   }
 

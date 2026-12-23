@@ -21,18 +21,17 @@ const bra = document.getElementById('cursor-bra');
 
 const { updateBullseyeCursor, hideBullseyeCursor } = await import('../app/public/js/panels/topbar.js');
 const picture = await import('../app/public/js/picture.js');
-const { _setMap } = await import('../app/public/js/map-handle.js');
 const { markEfspChanged } = await import('../app/public/js/panels/efsp/efsp-change-bus.js');
 
-_setMap({
+const map = {
   getCanvas: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0 }) }),
   unproject: () => ({ lat: 37.2, lng: 35.6 }),
-});
+};
 picture.setMissionData({ bullseye: { blue: { lat: 37.0, lon: 35.4 } } });
 
 const ATC = { id: 'r-atc', presentation: 'ATC' };
 const TAC = { id: 'r-tac', presentation: 'TACTICAL' };
-const move = () => updateBullseyeCursor({ clientX: 200, clientY: 200 });
+const move = () => updateBullseyeCursor(map, { clientX: 200, clientY: 200 });
 const shown = () => bra.classList.contains('visible');
 const session = (radars, datalink = false) => { picture._setCoverageRadars(radars); picture._setCoverageDatalink(datalink); };
 

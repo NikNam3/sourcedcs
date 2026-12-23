@@ -35,7 +35,7 @@ test('the extended centreline draws with its ticks, and each tick is perpendicul
   _setAirportPanelRwyTrueDeg(RWY_TRUE);
   _setCoverageRadars([{ id: 'app:Incirlik', type: 'approach', airport: 'Incirlik' }]);
   try {
-    const fc = buildExtendedCenterline();
+    const fc = buildExtendedCenterline(8);
     const line = fc.features.filter(f => f.properties.kind === 'centerline');
     const ticks = fc.features.filter(f => f.properties.kind === 'tick');
     assert.equal(line.length, 1, 'the centreline itself is drawn');

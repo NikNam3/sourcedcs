@@ -43,6 +43,6 @@ test('the follower\'s block shows the red distance and a red cone points at the 
     return { text: last[last.length - 1].text, red: last[last.length - 1].color === d.palette.alert };
   }, VIPER.id);
   await expect.poll(line3End).toEqual({ text: '4.0', red: true });
-  const cones = () => page.evaluate(() => crc.mapHandle.map.getSource('atpa-cones')._data.features.map(f => `${f.properties.follower} ${f.properties.level}`));
+  const cones = () => page.evaluate(() => crc.maps.lastUsedView().map.getSource('atpa-cones')._data.features.map(f => `${f.properties.follower} ${f.properties.level}`));
   await expect.poll(cones).toEqual(['32 WARNING']);
 });

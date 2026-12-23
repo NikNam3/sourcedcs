@@ -9,7 +9,7 @@ import { grantRequest } from './panels/flight/strip-actions.js';
 import { atcRelation } from './atc-relation.js';
 import { atpaBlockSeg } from './atpa-display.js';
 import { coverageDatalink, coverageRadars, history, lastSweepMs, tracks } from './picture.js';
-import { map, mapReady } from './map-handle.js';
+import { readyViews } from './maps/views.js';
 import { settings } from './settings.js';
 
 // The ATC scope in the STARS scheme (crc-sync's docs/adr/0088; decisions H5,
@@ -371,7 +371,7 @@ export function _resetAtcScopeForTest() {
 let _atcBlackApplied = null;
 
 export function atcTick() {
-  if (!mapReady) return;
+  if (!readyViews().length) return;
   const black = atcBlackScope();
   if (black !== _atcBlackApplied) {
     // Set after applying: restoring the theme marks the background dirty
@@ -381,7 +381,8 @@ export function atcTick() {
   }
   // The block follows the app's label scale (applyScale sets it on the
   // tactical label layer only).
-  if (typeof map !== 'undefined' && map.getLayer && map.getLayer('atc-labels') && map.getLayer('unit-labels')) {
+  for (const { map } of readyViews()) {
+    if (!map.getLayer('atc-labels') || !map.getLayer('unit-labels')) continue;
     const size = map.getLayoutProperty('unit-labels', 'text-size');
     if (size !== map.getLayoutProperty('atc-labels', 'text-size')) {
       map.setLayoutProperty('atc-labels', 'text-size', size);
