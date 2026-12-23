@@ -61,7 +61,7 @@ export function buildRadarAirspace(areas, rows, { hats, show, now, worksAirports
     const ring = ringFor(area);
     if (!ring) continue;
     const closed = [...ring, ring[0]].map(lonLat);
-    if (area.kind === 'JURISDICTION' && area.owners.some(p => hats.includes(p))) own.push(feature('Polygon', [closed], { id: area.id }));
+    if (area.kind === 'JURISDICTION' && area.owners.some(p => hats.includes(p))) own.push(feature('Polygon', [closed], { id: area.id, owners: area.owners }));
     const layer = layerOf(area, worksAirports);
     const state = stateOf(area, rows, now);
     if (!shows(layer, state, show)) continue;

@@ -75,5 +75,6 @@
       padding: 2px 6px; cursor: pointer;
     }
     .panel-pin-btn:hover { border-color: var(--ui-text-bright); color: var(--ui-text-bright); }
+    .panel-pin-btn:disabled { opacity: 0.4; cursor: default; }
     .panel-pin-btn.pinned { border-color: var(--ui-active); color: var(--ui-active); }
 

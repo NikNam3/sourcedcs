@@ -25,7 +25,7 @@ test('a second map shows the same picture at its own place, and both come back a
   await ready(page, 1);
   await page.evaluate(() => crc.dock.addMap({ type: 'APPROACH' }));
   await ready(page, 2);
-  expect(await tabs(page)).toEqual(['GROUND LTAG', 'APPROACH']);
+  expect(await tabs(page)).toEqual(['GROUND LTAG', 'APPROACH INCIRLIK']);
   const drawn = () => page.evaluate(() => crc.maps.readyViews().map(({ map }) => map.getSource('airports')._data.features.length));
   await expect.poll(async () => { const [a, b] = await drawn(); return a > 0 && a === b; }, 'the airports are on both').toBe(true);
 
@@ -38,6 +38,27 @@ test('a second map shows the same picture at its own place, and both come back a
   await ready(page, 2);
   expect([await placeOf(page, 0), await placeOf(page, 1)].sort()).toEqual(before.sort());
   expect(consoleErrors.filter(e => /TypeError|ReferenceError|is not a|undefined/.test(e))).toEqual([]);
+});
+
+test('a layout saved by 2.9.0 comes back: its Approach map keeps its place and learns whose it is', async ({ page }) => {
+  await openPanel(page, { signedOn: ['LC'], map: null });
+  await waitForTheater(page, expect);
+  await ready(page, 1);
+  await page.evaluate(() => crc.dock.addMap({ type: 'APPROACH' }));
+  await ready(page, 2);
+  await page.evaluate(() => crc.maps.readyViews().find(v => v.type === 'APPROACH').map.jumpTo({ center: [35.5, 37.1], zoom: 11 }));
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) ?? '', LAYOUT_KEY), { timeout: 8000 }).toContain('"zoom":11');
+  await page.addInitScript((key) => { // as 2.9.0 wrote it
+    const layout = JSON.parse(localStorage.getItem(key));
+    for (const panel of Object.values(layout.panels)) if (panel.params?.facility) { delete panel.params.facility; panel.title = 'APPROACH'; }
+    localStorage.setItem(key, JSON.stringify(layout));
+  }, LAYOUT_KEY);
+  await page.reload();
+  await installAppModules(page);
+  await ready(page, 2);
+  await expect.poll(async () => (await tabs(page)).sort()).toEqual(['APPROACH INCIRLIK', 'GROUND LTAG']);
+  const at = () => page.evaluate(() => { const v = crc.maps.readyViews().find(o => o.type === 'APPROACH'); return [v.facility, Math.round(v.map.getZoom() * 100) / 100]; });
+  await expect.poll(at).toEqual(['INCIRLIK', 11]);
 });
 
 test('every map can be closed: the picture goes on without one, signing on works, and opening one brings it back whole', async ({ page }) => {
