@@ -10,7 +10,7 @@ import { replaceFrequencyRows } from '../app/public/js/panels/efsp/frequency-sta
 import { markEfspChanged } from '../app/public/js/panels/efsp/efsp-change-bus.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { initRadioPanel } from '../app/public/js/radio/radio-panel.js';
-import { getRadioPrefs } from '../app/public/js/radio/radio-prefs.js';
+import { getRadioPrefs, updateRadioPrefs, withPttTarget } from '../app/public/js/radio/radio-prefs.js';
 import * as fakeEngine from './helpers/fake-radio-engine.mjs';
 const { _stubInspect, _stubReceive, _stubSrsClients } = fakeEngine;
 import { settings } from '../app/public/js/settings.js';
@@ -177,4 +177,35 @@ test('two sectors fold into one row; a click opens it, reception lights it', () 
   assert.ok(rowOf('POSITION:A1:VHF') && rowOf('POSITION:A2:VHF'));
   fire(within(byClass('radio-fold')[0], 'radio-fold-toggle'), 'click');
   assert.equal(rowOf('POSITION:A1:VHF'), undefined);
+});
+
+test('an airport\'s radios fold too, each Facility on its own row; a closed row names who is received, and PTT keys the same radios', () => {
+  const fac = (facilityId, displayOrder, ids) => ({ facilityId, displayOrder, positions: ids.map(positionId => ({ positionId, role: 'X' })) });
+  setFacilityTopology([fac('FAC2', 1, ['B1', 'B9']), fac('ACC', 2, ['A1', 'A2'])]);
+  const row = (facilityId, p, mhz) => ({ facilityId, kind: 'SERVICE', key: `${facilityId}/${p}`, owner: facilityId, service: p, mhz, positions: [p], state: 'OK' });
+  replaceFrequencyRows([row('FAC2', 'B1', 275.8), row('FAC2', 'B9', 122.1), row('ACC', 'A1', 130), row('ACC', 'A2', 131)]);
+  noteEfspPositionsAck({ facilityId: 'FAC2', signedOn: ['B1', 'B9'] });
+  markEfspChanged('positions');
+  const folds = () => byClass('radio-fold');
+  const foldOf = (facility) => folds().find(f => within(f, 'radio-label').textContent.startsWith(`${facility} `));
+  assert.deepEqual(folds().map(f => within(f, 'radio-label').textContent), ['FAC2 · 2', 'ACC · 2']);
+  assert.equal(rowOf('POSITION:B9:VHF'), undefined, 'closed to begin with');
+
+  _stubReceive(['POSITION:B9:VHF']);
+  assert.equal(within(foldOf('FAC2'), 'radio-fold-heard').textContent, 'B9 122.100');
+  assert.equal(foldOf('FAC2').classList.contains('radio-row-rx'), true);
+  assert.equal(within(foldOf('ACC'), 'radio-fold-heard').textContent, '');
+  assert.equal(foldOf('ACC').classList.contains('radio-row-rx'), false);
+  _stubReceive([]);
+  assert.equal(within(foldOf('FAC2'), 'radio-fold-heard').textContent, '');
+
+  const keyed = () => { fire(byClass('radio-ptt')[0], 'mousedown'); const ids = _stubInspect().txRadioIds; fire(byClass('radio-ptt')[0], 'mouseup'); return ids; };
+  updateRadioPrefs(p => withPttTarget(p, 'POSITION:B9:VHF'));
+  const closed = keyed();
+  assert.ok(closed.includes('POSITION:B9:VHF'));
+  fire(within(foldOf('FAC2'), 'radio-fold-toggle'), 'click');
+  assert.ok(rowOf('POSITION:B9:VHF'), 'open');
+  assert.equal(rowOf('POSITION:A1:VHF'), undefined, 'the other Facility stays closed');
+  assert.deepEqual(keyed(), closed);
+  fire(within(foldOf('FAC2'), 'radio-fold-toggle'), 'click');
 });

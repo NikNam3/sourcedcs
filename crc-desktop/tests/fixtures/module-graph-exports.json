@@ -622,6 +622,10 @@
    "initFrequencyPanel",
    "renderFrequencyPanel"
   ],
+  "panels/efsp/frequency-sections.js": [
+   "drawnSections",
+   "hasSfaPool"
+  ],
   "panels/efsp/frequency-state.js": [
    "FREQUENCY_LIMITS",
    "_resetFrequencyStateForTest",
@@ -1105,10 +1109,14 @@
    "pickDevice"
   ],
   "radio/fold-row.js": [
-   "buildFoldRow"
+   "buildFoldRow",
+   "paintFoldHeard"
   ],
   "radio/fold-rows.js": [
    "foldRows"
+  ],
+  "radio/fold-toggle.js": [
+   "foldToggle"
   ],
   "radio/frequency-picks.js": [
    "buildFrequencyPickSelect",
