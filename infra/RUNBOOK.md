@@ -797,6 +797,17 @@ repo. Send it when nobody is controlling.
 5. **Check**: sign on in CRC again; a Center map has the TMAs and navaids, and the airways with SETTINGS, MAPS, Airways.
 6. **Remove the copies** from the server and the container.
 
+### Minimum altitudes (ADR 0209)
+
+An approach's minimum vectoring altitudes are a picture in the AIP (`AD 2 <ICAO> MRVC`), so they are typed in by hand, once per new chart. The SOT must know the kind
+`MINIMUM_ALTITUDES` first: deploy, then import.
+
+1. **Type the chart** into a file outside the repo; `tools/aip_charts/mva.py` says how. Radials as printed, with the variation printed on the chart.
+2. **Make it**: `python3 -I tools/aip_charts/mva.py ~/aip/ltag.json ~/aip/mva.json`. It stops at an overlap, a hole or a number outside its sector, and prints what each
+   altitude leaves over DCS's ground. A published chart may leave less than 1,000 ft beside a sector's edge: that is marked, not refused.
+3. **Import** `mva.json` as `charts.json` in steps 3 and 4 above.
+4. **Check** in CRC: an Approach map shows the sectors with their numbers in hundreds of feet. Compare them with the PDF.
+
 ## The traffic (crc-sync ADR 0194): switching the overflights on
 
 Simulated airliners and military transports cross the Centers. As shipped there are none. As shipped they are

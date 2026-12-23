@@ -1,6 +1,7 @@
 # Minimum vectoring altitudes on the maps
 
-**Status.** Proposal, 2026-12-23. Research and design only; nothing is built. The map panels design had left MVAs out as a non-goal
+**Status.** Step 1 built 2026-12-24 (ADR 0209). The chart turned out to have 16 sectors, not 17: no line is drawn on R-268 between 12 and 18 NM, so the two
+`3000` are one. The map panels design had left MVAs out as a non-goal
 (`docs/superpowers/specs/2026-12-23-map-panels-design.md` §1); the human now asked for them.
 
 **In short.** Incirlik's real chart is published, and it fits DCS's terrain. Import it as a drawn chart (the SOT's `charts`, ADR 0202), show it
