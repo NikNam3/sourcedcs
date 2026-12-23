@@ -114,11 +114,11 @@ test('the value of an opened label under the pointer', () => {
   assert.deepEqual(fieldAt(label, { x: 72, y: 60 }, () => 0.5), { field: 'heading', left: 70, right: 90, top: 56, bottom: 68 });
 });
 
-const types = (maps) => maps.map(m => [m.type, m.field].filter(Boolean).join(' '));
+const types = (maps) => maps.map(m => [m.type, m.field, m.facility].filter(Boolean).join(' '));
 test('the maps offered are those the held Positions work on, each once', () => {
   setFacilityTopology(shippedTopology());
-  assert.deepEqual(types(offeredMaps(['GC', 'LC'])), ['GROUND LTAG', 'APPROACH']);
-  assert.deepEqual(types(offeredMaps(['S15L', 'AP'])), ['CENTER', 'APPROACH']);
+  assert.deepEqual(types(offeredMaps(['GC', 'LC'])), ['GROUND LTAG', 'APPROACH INCIRLIK']);
+  assert.deepEqual(types(offeredMaps(['S15L', 'AP'])), ['CENTER', 'APPROACH INCIRLIK']);
   assert.deepEqual(offeredMaps([]), []);
 });
 
@@ -126,8 +126,8 @@ test('the PANELS panel has a row for each map offered, open or not, and keeps th
   setFacilityTopology(shippedTopology());
   const ground = { id: 'map', type: 'GROUND', field: 'LTAG' };
   const rows = rowMaps([], ['LC'], [ground, { ...ground, id: 'map-2' }]);
-  assert.deepEqual(types(rows), ['GROUND LTAG', 'APPROACH']);
-  assert.deepEqual(types(rowMaps(rows, [], [])), ['GROUND LTAG', 'APPROACH']);
+  assert.deepEqual(types(rows), ['GROUND LTAG', 'APPROACH INCIRLIK']);
+  assert.deepEqual(types(rowMaps(rows, [], [])), ['GROUND LTAG', 'APPROACH INCIRLIK']);
   assert.deepEqual(types(rowMaps(rows, ['S15L'], [])), ['CENTER']);
 });
 

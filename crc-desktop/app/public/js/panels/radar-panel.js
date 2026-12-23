@@ -148,8 +148,8 @@ export function renderCoverageList() {
 const PANEL_ROWS = ['settings', 'strips', 'airport', 'radio2', 'airspace', 'frequencies', 'par'];
 const PINNABLE = 'airport'; // the one panel the coverage opens and closes by itself (dock.js notifyCoverageChanged)
 
-/** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. */
-function openRow(name, { open, full = false, set, pin = null }) {
+/** A row: its name and a slider that is on while it is open. Both do the same. A row never goes by its own slider. `buttons` stand before it. */
+function openRow(name, { open, full = false, set, buttons = [] }) {
   const row = document.createElement('div'); row.className = 'panel-ctrl-row'; row.dataset.panel = name;
   const label = document.createElement('span'); label.className = 'panel-ctrl-label'; label.textContent = name;
   const toggle = document.createElement('label'); toggle.className = 'toggle';
@@ -159,7 +159,7 @@ function openRow(name, { open, full = false, set, pin = null }) {
   label.addEventListener('click', () => { if (!full) change(!open); });
   on.addEventListener('change', () => change(on.checked));
   toggle.append(on, slider);
-  row.append(label, ...(pin ? [pin] : []), toggle);
+  row.append(label, ...buttons, toggle);
   return row;
 }
 
@@ -169,6 +169,16 @@ function pinButton(id) {
   pin.title = 'Keep open regardless of radar state';
   pin.addEventListener('click', () => { setPanelPinned(id, !isPanelPinned(id)); renderPanelControls(); });
   return pin;
+}
+
+/** The number of a map's further copy, lit while that one is open: a click opens it or closes it. */
+function copyButton(map, { copy, open }, full) {
+  const button = document.createElement('button'); button.type = 'button'; button.textContent = String(copy);
+  button.className = 'panel-pin-btn' + (open ? ' pinned' : '');
+  button.title = open ? `Close map ${copy}` : `Open map ${copy}, with a view of its own`;
+  button.disabled = full && !open;
+  button.addEventListener('click', () => { showMap({ ...map, copy }, !open); renderPanelControls(); });
+  return button;
 }
 
 let drawn = '';
@@ -183,9 +193,9 @@ export function renderPanelControls() {
   drawn = now;
   const title = document.createElement('div'); title.className = 'radar-panel-title panel-maps-title'; title.textContent = 'Maps';
   box.replaceChildren(
-    ...PANEL_ROWS.map(id => openRow(PANEL_TITLES[id], { open: isDockPanelOpen(id), set: (on) => toggleDockPanel(id, on), pin: id === PINNABLE ? pinButton(id) : null })),
+    ...PANEL_ROWS.map(id => openRow(PANEL_TITLES[id], { open: isDockPanelOpen(id), set: (on) => toggleDockPanel(id, on), buttons: id === PINNABLE ? [pinButton(id)] : [] })),
     ...(maps.length ? [title] : []),
-    ...maps.map(({ map, label, open, full }) => openRow(label, { open, full, set: (on) => showMap(map, on) })));
+    ...maps.map(({ map, label, open, full, copies }) => openRow(label, { open, full: full && !open, set: (on) => showMap(map, on), buttons: copies.map(c => copyButton(map, c, full)) })));
 }
 
 // Now a normal dockview panel, reached via the topbar Panels-control button

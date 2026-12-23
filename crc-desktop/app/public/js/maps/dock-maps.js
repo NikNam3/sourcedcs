@@ -5,9 +5,8 @@
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { hasTopology } from '../panels/efsp/facility-topology.js';
 import { getSignedOnPositions } from '../panels/efsp/signed-on-state.js';
-import { mapsAfter, rowMaps, sameMap } from './position-maps.js';
-import { cleanType } from './map-types.js';
-import { isMapId, mapLabel, mapTitle, MAX_MAPS, nextMapId } from './saved-maps.js';
+import { copiesOf, mapsAfter, rowMaps, withFacility } from './position-maps.js';
+import { cleanMap, freeCopy, isMapId, mapLabel, mapParams, mapTitle, MAX_MAPS, nextMapId, sameMap } from './saved-maps.js';
 import { lastUsedView } from './views.js';
 
 /**
@@ -18,33 +17,52 @@ import { lastUsedView } from './views.js';
 export function createDockMaps(dock, { sideColumn, onFirst }) {
   const panels = () => dock.api.panels.filter(p => isMapId(p.id));
   const openIds = () => panels().map(p => p.id);
-  const asMap = ({ id, params }) => ({ id, type: cleanType(params?.type), field: params?.field });
+  const opened = () => panels().map(({ id, params }) => ({ id, ...cleanMap(params) }));
   let held = [];
   let rows = [];
 
-  /** Right of the newest map, else right of a side column, else above the radio. */
-  function position() {
-    const newest = openIds().at(-1);
-    if (newest) return { referencePanel: newest, direction: 'right' };
+  const areaOf = ({ api }) => api.group.api.width * api.group.api.height;
+  /** Beside its other copy, else the largest map, on that one's longer side; without a map right of a side column, else above the radio. */
+  function position(twin) {
+    const inGrid = panels().filter(p => p.api.location.type === 'grid'); // a floating map has no side to stand at
+    const by = inGrid.find(p => p.id === twin?.id) ?? inGrid.reduce((a, b) => (a && areaOf(a) > areaOf(b) ? a : b), null);
+    if (by) return { referencePanel: by.id, direction: by.api.group.api.height > by.api.group.api.width ? 'below' : 'right' };
     const column = sideColumn();
     if (column) return { referencePanel: column, direction: 'right' };
     return dock.api.getPanel('radio2') ? { referencePanel: 'radio2', direction: 'above' } : undefined;
   }
 
-  function add({ type, field }, at = position()) {
+  /** @param {{ type: string, field?: string, facility?: string, copy?: number }} wanted a further copy opens where the other one looks, with its switches */
+  function add(wanted, at) {
     const id = nextMapId(openIds());
     if (!id) return;
-    const first = openIds().length === 0;
-    dock.addPanel({ id, component: 'map', title: mapTitle(id, type, field), params: { type, ...(field && { field }) }, ...(at && { position: at }) });
-    if (first) onFirst();
+    const open = opened(), of = withFacility(wanted, getSignedOnPositions());
+    const map = { ...of, copy: wanted.copy ?? freeCopy(of, open) };
+    const twin = open.find(o => sameMap(o, map));
+    const { place, show } = (twin && dock.api.getPanel(twin.id).params) ?? {};
+    const to = at ?? position(twin);
+    dock.addPanel({ id, component: 'map', title: mapTitle(id, map), params: { ...mapParams(map), ...(place && { place }), ...(show && { show: { ...show } }) }, ...(to && { position: to }) });
+    if (!open.length) onFirst();
   }
 
   function close(id) { const panel = dock.api.getPanel(id); if (panel) dock.api.removePanel(panel); }
 
+  /** A map from a layout that did not say its Facility. */
+  function nameFacilities(positions) {
+    for (const { id, ...map } of opened()) {
+      const { facility } = withFacility(map, positions);
+      if (facility === map.facility) continue;
+      const { api } = dock.api.getPanel(id);
+      api.updateParameters({ facility });
+      api.setTitle(mapTitle(id, { ...map, facility }));
+    }
+  }
+
   function follow() {
     if (!hasTopology()) return; // which maps a Position works on is not known yet
     const now = getSignedOnPositions();
-    const change = mapsAfter(held, now, panels().map(asMap));
+    nameFacilities(now);
+    const change = mapsAfter(held, now, opened());
     held = now;
     if (!change.open.length && !change.close.length) return;
     const typedIn = document.activeElement;
@@ -57,7 +75,8 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
   }
   onEfspChanged(['positions', 'snapshot'], follow);
 
-  const idsOf = (map) => panels().map(asMap).filter(o => sameMap(o, map)).map(o => o.id);
+  /** The ids of a map's open copies, or of the one it names. */
+  const idsOf = (map) => opened().filter(o => sameMap(o, map) && (map.copy === undefined || o.copy === map.copy)).map(o => o.id);
   function show(map, on) {
     const ids = idsOf(map);
     if (!on) ids.forEach(close);
@@ -73,11 +92,11 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
       return map ? { referencePanel: map, direction } : { direction };
     },
     list: () => panels().map(({ id, title }) => ({ id, title })),
-    /** The PANELS panel's rows, open or not; `full`: it cannot be opened, there are too many. */
+    /** The PANELS panel's rows, open or not, each with its copies; `full`: no more can be opened. */
     rows() {
-      rows = rowMaps(rows, getSignedOnPositions(), panels().map(asMap));
-      const full = openIds().length >= MAX_MAPS;
-      return rows.map(map => { const open = idsOf(map).length > 0; return { map, label: mapLabel(map), open, full: full && !open }; });
+      const open = opened(), full = open.length >= MAX_MAPS;
+      rows = rowMaps(rows, getSignedOnPositions(), open);
+      return rows.map(map => ({ map, label: mapLabel(map), open: open.some(o => sameMap(o, map)), full, copies: copiesOf(map, open) }));
     },
   };
 }

@@ -284,6 +284,11 @@
    "groundPlace",
    "openGroundMap"
   ],
+  "maps/ground-names.js": [
+   "followGroundNames",
+   "groundNames",
+   "piecesOf"
+  ],
   "maps/ground-symbols.js": [
    "groundBox",
    "groundSymbol",
@@ -329,6 +334,7 @@
    "cleanType",
    "hasLists",
    "hasSwitch",
+   "isFacilityType",
    "isGroundType",
    "isRadarType",
    "isTacticalType",
@@ -337,10 +343,11 @@
    "typedLevel"
   ],
   "maps/position-maps.js": [
+   "copiesOf",
    "mapsAfter",
    "offeredMaps",
    "rowMaps",
-   "sameMap"
+   "withFacility"
   ],
   "maps/radar-charts.js": [
    "airwayLines",
@@ -360,6 +367,7 @@
    "registerRadarLayers"
   ],
   "maps/radar-map.js": [
+   "airspaceToFit",
    "drawRadarMap",
    "fitOwnAirspace"
   ],
@@ -370,12 +378,16 @@
   ],
   "maps/saved-maps.js": [
    "MAX_MAPS",
+   "cleanMap",
    "cleanPlace",
+   "freeCopy",
    "isMapId",
    "mapLabel",
+   "mapParams",
    "mapTitle",
    "migrateMapPanels",
-   "nextMapId"
+   "nextMapId",
+   "sameMap"
   ],
   "maps/top-bar-cells.js": [
    "mountMapCells"
@@ -392,8 +404,9 @@
    "useView"
   ],
   "maps/zoom-limits.js": [
-   "updateZoomLimits",
-   "zoomForReach"
+   "approachLimits",
+   "approachRadars",
+   "updateZoomLimits"
   ],
   "maptiler-key.js": [
    "_resetMaptilerKeyForTest",
