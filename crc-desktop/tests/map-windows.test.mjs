@@ -1,8 +1,8 @@
-/* A map moved to another window hears the end of a drag there and takes that window's pixel ratio (maps/map-window.js). */
+/* A map moved to another window hears the end of a drag there and takes that window's pixel ratio (maps/map-windows.js). */
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { followWindow } from '../app/public/js/maps/map-window.js';
+import { followWindow } from '../app/public/js/maps/map-windows.js';
 
 const target = () => { const on = new Map(); return { on, addEventListener: (t, f) => on.set(t, f), removeEventListener: (t) => on.delete(t) }; };
 const windowAt = (ratio) => { const win = { ...target(), devicePixelRatio: ratio }; win.document = { ...target(), defaultView: win }; return win; };

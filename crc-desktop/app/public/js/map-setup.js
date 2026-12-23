@@ -26,7 +26,7 @@ import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
 import { DRAG_PX } from './maps/label-machine.js';
 import { windowOf } from './windows.js';
-import { followWindow } from './maps/map-window.js';
+import { followWindow } from './maps/map-windows.js';
 
 // ── Map initialisation ────────────────────────────────────────────────────
 // Sets up all MapLibre sources, layers, and event handlers.

@@ -5,13 +5,14 @@ import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stripsPanel } from './helpers/strips-panel-kit.mjs';
+import { shippedTopology } from './helpers/topology-fixture.mjs';
 
 const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(r => setImmediate(r)); };
 const KEMER1 = { name: 'KEMER1', route: 'DCT KEMER DCT DAN LTAG', departure: 'LTAG', destination: 'LTAG', altitude: { unit: 'F', value: '220' } };
 const MANAZ2 = { ...KEMER1, name: 'MANAZ2', route: 'DCT MANAZ DCT LTAG' };
 
-async function ops(routes = [KEMER1, MANAZ2], hats = ['OPS']) {
-  const p = await stripsPanel(hats);
+async function ops(routes = [KEMER1, MANAZ2], hats = ['OPS'], opts = {}) {
+  const p = await stripsPanel(hats, opts);
   p.dispatch({ version: 1, type: 'efsp-stereo-delta', stereoRoutes: routes });
   await tick();
   const file = () => p.all().find(e => e.className === 'strips-file');
@@ -23,7 +24,9 @@ async function ops(routes = [KEMER1, MANAZ2], hats = ['OPS']) {
 
 test('FILE is there only where a hat may file', async () => {
   assert.ok((await ops()).file());
-  assert.equal((await ops(undefined, ['CD'])).file(), undefined);
+  assert.ok((await ops(undefined, ['CD'])).file(), 'every Position of the shipped Facilities may');
+  const topology = shippedTopology().map(f => ({ ...f, positions: f.positions.map(p => ({ ...p, mayFile: p.positionId === 'OPS' })) }));
+  assert.equal((await ops(undefined, ['CD'], { topology })).file(), undefined);
 });
 
 test('the route picked and the line typed are the filing; its ack closes the popup', async () => {

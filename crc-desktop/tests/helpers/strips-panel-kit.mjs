@@ -10,7 +10,7 @@ const { makeElement, descendants } = createRequire(import.meta.url)('./dom-stub.
 export { descendants };
 const wire = (f) => JSON.parse(JSON.stringify(f));
 
-export async function stripsPanel(hats, { answering = false, ...opts } = {}) {
+export async function stripsPanel(hats, { answering = false, topology = shippedTopology(), ...opts } = {}) {
   const g = freshGraph();
   const root = makeElement('div');
   document.getElementById = (id) => (id === 'strips-panel' ? root : null);
@@ -19,7 +19,7 @@ export async function stripsPanel(hats, { answering = false, ...opts } = {}) {
   const keyListeners = [];
   document.addEventListener = (type, fn) => { if (type === 'keydown') keyListeners.push(fn); };
   const efsp = await g.import('panels/efsp/efsp-ws.js');
-  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(shippedTopology());
+  (await g.import('panels/efsp/facility-topology.js')).setFacilityTopology(topology);
   const { dispatchEfspMessage } = await g.import('panels/efsp/efsp-message-registry.js');
   await g.import('panels/flight/flight-messages.js');
   await g.import('panels/airspace/airspace-messages.js');

@@ -41,7 +41,7 @@ test('a map pops out, draws and pans there, and comes back', async ({ page }) =>
   await win.mouse.move(x + 60, y + 40, { steps: 5 });
   await win.mouse.up();
   await expect.poll(async () => (await placeOf(page))[0]).not.toBeCloseTo(before[0], 3);
-  await page.waitForTimeout(700); // the pan's own run-out
+  await expect.poll(() => page.evaluate(() => crc.maps.readyViews()[0].map.isMoving())).toBe(false); // the pan's own run-out
   const after = await placeOf(page);
   await win.mouse.move(x - 80, y - 80, { steps: 4 });
   expect(await placeOf(page), 'the button was let go: moving on does not pan').toEqual(after);

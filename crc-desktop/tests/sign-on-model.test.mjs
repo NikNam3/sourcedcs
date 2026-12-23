@@ -59,7 +59,7 @@ test('find: a number, an airport with a Position, a Facility', () => {
   assert.deepEqual(ids('15'), ['S15L', 'S15U']);
   assert.deepEqual(ids('15u'), ['S15U']);
   assert.deepEqual(ids('s15u'), ['S15U']);
-  assert.deepEqual(ids('ankara 14'), ['S14L']);
+  assert.deepEqual(ids('ankara 14'), ['S14L', 'S14U'], 'its layer with no airspace here too');
   assert.deepEqual(ids('ltag lc'), ['LC']);
   assert.deepEqual(ids('INC'), ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
   assert.deepEqual(ids('nic'), ['NIC']);

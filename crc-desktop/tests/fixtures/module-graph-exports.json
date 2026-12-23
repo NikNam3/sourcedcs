@@ -123,9 +123,13 @@
    "contactState",
    "noteOwnership"
   ],
+  "dock-copies.js": [
+   "createDockCopies"
+  ],
   "dock-handle.js": [
    "PANEL_TITLES",
    "addMap",
+   "besidePanel",
    "closeMap",
    "dock",
    "ensureTrackPanel",
@@ -134,10 +138,12 @@
    "isPanelPinned",
    "mapRows",
    "openMaps",
+   "panelNumbers",
    "registerDockActions",
    "setDock",
    "setPanelPinned",
    "showMap",
+   "showPanelCopy",
    "toggleDockPanel"
   ],
   "dock-layout-popouts.js": [
@@ -335,9 +341,9 @@
    "sharedShow"
   ],
   "maps/map-types.js": [
+   "FIRST_TYPE",
    "MAP_TYPES",
    "MAX_LEVEL",
-   "FIRST_TYPE",
    "SWITCHES",
    "cleanShow",
    "cleanType",
@@ -351,7 +357,7 @@
    "stepped",
    "typedLevel"
   ],
-  "maps/map-window.js": [
+  "maps/map-windows.js": [
    "followWindow"
   ],
   "maps/position-maps.js": [
@@ -437,6 +443,11 @@
    "missionNow",
    "updateGameTime",
    "wallClockTitle"
+  ],
+  "panel-copies.js": [
+   "copyIds",
+   "copyNumbers",
+   "freeNumber"
   ],
   "panels/airport-selector.js": [
    "closeAptWeatherPanel",
@@ -967,8 +978,7 @@
    "zoomView"
   ],
   "panels/par/par-panel.js": [
-   "initParPanel",
-   "renderParPanel"
+   "createParPanel"
   ],
   "panels/par/par-readout.js": [
    "renderReadout"
@@ -979,10 +989,8 @@
   "panels/par/par-store.js": [
    "applyParPicture",
    "clearParPicture",
-   "parPicks",
-   "parPicture",
-   "pickParApproach",
-   "pickParFlight"
+   "openParPicks",
+   "parPicture"
   ],
   "panels/radar-panel.js": [
    "initRadarPanel",

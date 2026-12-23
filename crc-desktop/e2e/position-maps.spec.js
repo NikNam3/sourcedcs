@@ -63,8 +63,12 @@ test('the names on a Ground map stand on its taxiways and aprons at every zoom',
   await openPanel(page, { signedOn: ['GC'], map: null });
   await expect.poll(() => page.evaluate(() => crc.maps.readyViews().length), { timeout: 20000 }).toBe(1);
   for (const zoom of [13.2, 14.2, 15.5, 17]) {
-    await page.evaluate((z) => crc.maps.readyViews()[0].map.jumpTo({ center: [35.4256, 37.0], zoom: z }), zoom);
-    await page.waitForTimeout(1500); // the basemap's tiles, where the machine has a network
+    // idle: every tile is there or has failed (a machine with no network)
+    await page.evaluate((z) => new Promise((done) => {
+      const { map } = crc.maps.readyViews()[0];
+      map.once('idle', () => done());
+      map.jumpTo({ center: [35.4256, 37.0], zoom: z });
+    }), zoom);
     await page.screenshot({ path: test.info().outputPath(`names-${zoom}.png`) });
   }
 });

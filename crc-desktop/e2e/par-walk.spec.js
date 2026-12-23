@@ -102,3 +102,17 @@ test('a PAR missed approach goes back to approach', async ({ browser }) => {
   await ap.take('VIPER11');
   await expect(ap.strip('VIPER11').locator('.strip-bar')).toHaveClass(/is-mine/);
 });
+
+test('two PAR panels, each on an approach of its own', async ({ browser }) => {
+  const par = await sit(browser, ['PAR'], 't-par');
+  const { page } = par;
+  await page.evaluate(() => crc.dock.toggleDockPanel('par', true));
+  await page.evaluate(() => crc.dock.showPanelCopy('par', 2, true));
+  const panels = page.locator('.par-panel');
+  await expect(panels).toHaveCount(2);
+  const shown = (i) => panels.nth(i).locator('.par-chips').first().locator('[aria-pressed="true"]');
+  await expect(shown(0)).toHaveCount(1);
+  await expect(shown(1)).toHaveCount(1);
+  expect(await shown(0).textContent()).not.toBe(await shown(1).textContent());
+  await page.screenshot({ path: test.info().outputPath('two-par.png') });
+});
