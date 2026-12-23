@@ -1,17 +1,19 @@
 'use strict';
 
 // Where a flight's cleared route leads within the next 60 NM (docs/superpowers/specs/2026-12-22-center-overflights-design.md
-// §4): the next Center on it, how far its airspace is, and the last fix before it, the place to hold. Pure: the route left
+// §4): the next Center or sector on it, how far its airspace is, and the last fix before it, the place to hold. Pure: the route left
 // (flight/cleared-path.js), walked (flight/along.js) to the owners of the next airspace (flight/receivers.js).
 // The strips' own offers look along the course instead (receivers.js crossFacilityRoutes); the route is what the flight will
 // fly, also in a turn or on a heading. Past its last fix a flight flies straight on, and so does the way here.
 // A Center has a flight up to 60 NM before its own airspace: whoever it came from is not ahead of it then. So the way counts
-// from where it comes into the Center's own airspace; only one that never does (OWN_NM) counts from the flight.
+// from where it comes into the Center's own airspace (`isOwn`, lookups.js ownAreas); only one that never does (OWN_NM) counts from the flight.
 // Whose airspace a place is in is the slow question: it is asked every LOOK_NM, and every STEP_NM only where it changes.
 
 const { legsOver, pointsAlong } = require('../flight/along.js');
+const { heightAhead } = require('../flight/height-ahead.js');
 const { onwardFixes } = require('../flight/cleared-path.js');
 const { PROJECT_NM, STEP_NM, nextOwners } = require('../flight/receivers.js');
+const { clearedFtFrom } = require('../flight/read-subject.js');
 const { DIRECTIONS } = require('../flight/facts/lateral-args.js');
 
 const OWN_NM = 2 * PROJECT_NM;
@@ -22,30 +24,31 @@ const NONE = Object.freeze({ next: null, boundaryNm: null, lastFix: null, minute
 /** The side of its fix a flight coming in on `course` holds on (TBL 2-3-11 H: the holding direction from the fix). */
 const sideFor = (course) => DIRECTIONS[Math.round((((course + 180) % 360) / 360) * DIRECTIONS.length) % DIRECTIONS.length];
 
-/** The way's points around where it first comes into another Facility's airspace (see the head), every STEP_NM; none within
+/** The way's points around where it first comes into somebody else's airspace (see the head), every STEP_NM; none within
  *  PROJECT_NM: []. */
-function pointsToNext(legs, altFt, fromFacility, areas) {
-  const facilitiesAt = (p) => (areas.areaAt({ lat: p.lat, lon: p.lon, altFt }) ?? []).map(a => a.facilityId);
-  const first = (points, holds) => { for (const p of points) if (holds(facilitiesAt(p))) return p.nm; return null; };
-  const ownNm = first(pointsAlong(legs, LOOK_NM, OWN_NM), (ids) => ids.includes(fromFacility)) ?? 0;
-  const nextNm = first(pointsAlong(legs, LOOK_NM, PROJECT_NM, ownNm), (ids) => ids.some(id => id !== fromFacility));
+function pointsToNext(legs, heightAt, isOwn, areas) {
+  const areasAt = (p) => areas.areaAt({ lat: p.lat, lon: p.lon, altFt: heightAt(p.nm) }) ?? [];
+  const first = (points, holds) => { for (const p of points) if (holds(areasAt(p))) return p.nm; return null; };
+  const ownNm = first(pointsAlong(legs, LOOK_NM, OWN_NM), (met) => met.some(isOwn)) ?? 0;
+  const nextNm = first(pointsAlong(legs, LOOK_NM, PROJECT_NM, ownNm), (met) => met.some(a => !isOwn(a)));
   return nextNm === null ? [] : [...pointsAlong(legs, STEP_NM, nextNm, Math.max(ownNm, nextNm - LOOK_NM))];
 }
 
 /**
  * @param {{ track: { lat, lon, altFt, courseDeg, groundSpeedKt }, fixes: string[], pointOf: (name) => { lat, lon }|null,
- *   areas: { areaAt(point) }, fromFacility: string }} q
+ *   areas: { areaAt(point) }, isOwn: (area) => boolean, clearedFt: number|null }} q
  * @returns {{ next: string|null, boundaryNm: number|null, lastFix: string|null, minutesToLastFix: number|null,
- *   side: string|null }} `next` the owner of the first airspace of another Facility, null with none or more than one (never a
+ *   side: string|null }} `next` the owner of the first airspace that is not its own, null with none or more than one (never a
  *   first match); `lastFix` the last fix before it, else the next one the flight meets; `side` the holding side there
  */
-function wayAhead({ track, fixes, pointOf, areas, fromFacility }) {
+function wayAhead({ track, fixes, pointOf, areas, isOwn, clearedFt = null }) {
   const over = fixes.map(name => ({ name, ...pointOf(name) })).filter(p => Number.isFinite(p.lat));
   const legs = legsOver(track, over, track.courseDeg);
+  const heightAt = heightAhead({ ...track, clearedFt });
   let last = null;
-  const points = pointsToNext(legs, track.altFt, fromFacility, areas);
-  function* watched() { for (const p of points) { last = p; yield { ...p, altFt: track.altFt }; } }
-  const owners = nextOwners(watched(), (area) => area.facilityId === fromFacility, areas);
+  const points = pointsToNext(legs, heightAt, isOwn, areas);
+  function* watched() { for (const p of points) { last = p; yield { ...p, altFt: heightAt(p.nm) }; } }
+  const owners = nextOwners(watched(), isOwn, areas);
   if (owners.length !== 1) return { ...NONE };
   const toFixes = legs.filter(l => l.to !== null);
   const leg = toFixes.filter(l => l.toNm < last.nm).at(-1) ?? toFixes[0] ?? null;
@@ -67,11 +70,12 @@ function vantage(facts, track, rest, pointOf) {
 
 /**
  * wayAhead of a flight by its strip and what it has flown over (`track.flown`), and `rest`, its onward fixes.
- * @param {{ facts, track, pointOf, areas, fromFacility }} q
+ * @param {{ facts, track, pointOf, areas, isOwn }} q
  */
-function wayOf({ facts, track, pointOf, areas, fromFacility }) {
+function wayOf({ facts, track, pointOf, areas, isOwn }) {
   const rest = onwardFixes(facts, track.flown, pointOf);
-  return { ...wayAhead({ ...vantage(facts, track, rest, pointOf), pointOf, areas, fromFacility }), rest };
+  return { ...wayAhead({ ...vantage(facts, track, rest, pointOf), pointOf, areas, isOwn,
+    clearedFt: clearedFtFrom(track.altFt, facts.vertical) }), rest };
 }
 
 module.exports = { wayAhead, wayOf };

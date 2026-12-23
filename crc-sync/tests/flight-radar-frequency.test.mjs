@@ -126,7 +126,7 @@ test('frequency: confirm, lost, regained', (t) => {
     ['10-4-4', ['LOST', LOST], 'regained', {}, ['ON_FREQUENCY', SENT_GC]],
     ['10-4-4', ['SENT', SENT_GC], 'regained', {}, 'BAD_TRANSITION'],
   ]);
-  assert.deepEqual(frequency.writers.send, { by: 'controlHolder' });
+  assert.deepEqual(frequency.writers.send, [{ by: 'controlHolder' }, { by: 'world' }]);
   assert.deepEqual(frequency.writers.confirm, [{ by: 'frequencyAddressee' }, { by: 'world' }]);
   assert.deepEqual(frequency.writers.lost, [{ by: 'controlHolder' }, { by: 'world' }]);
   assert.deepEqual(frequency.writers.regained, { by: 'controlHolder' });
