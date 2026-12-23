@@ -18,6 +18,7 @@ const { keysProblem, textOrNull, oneOfOrNull, firstProblem } = require('./values
 const { triggerProblem } = require('../control-triggers.js');
 const { WHENS } = require('../route-pick.js');
 const { subjectFlight, subjectTrack } = require('../read-subject.js');
+const { isSinglePilotedJet } = require('./single-piloted.js');
 
 const STATES = ['NONE', 'SENT', 'ON_FREQUENCY', 'LOST'];
 const MODES = ['CONTACT', 'MONITOR', 'STAYS'];
@@ -31,9 +32,10 @@ function atProblem(at) {
   return p ? refuse('BAD_ARGS', { detail: `at: ${p}` }) : null;
 }
 
-/** The track proves a military flight may not change frequency now. */
+/** The track proves a military single-piloted jet may not change frequency now. */
 function restrictedChange(ctx) {
-  if (subjectFlight(ctx)?.aircraft?.military !== true) return false;
+  const { military, type } = subjectFlight(ctx)?.aircraft ?? {};
+  if (military !== true || !isSinglePilotedJet(type)) return false;
   const tr = subjectTrack(ctx);
   if (!tr || tr.airborne !== true) return false;
   return (Number.isFinite(tr.aglFt) && tr.aglFt < LOW_AGL_FT) || tr.turning === true || tr.highAltApproach === true

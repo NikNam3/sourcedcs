@@ -94,6 +94,7 @@ function runwayHeading(fact, args, ctx) {
 function resume(fact, args) {
   const refusal = checkArgs(args, {});
   if (refusal) return refusal;
+  if (fact.state === 'HOLDING') return refuse('IN_A_HOLD');
   return ['VECTORED', 'DIRECT'].includes(fact.state) ? next(fact, 'ROUTE', {}) : wrongState(fact, 'resume');
 }
 

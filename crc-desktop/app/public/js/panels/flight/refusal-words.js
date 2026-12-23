@@ -50,6 +50,7 @@ const WORDS = {
   OTP_NOT_IFR: always('not IFR'),
   OTP_CLASS_A: always('class A airspace'),
   SVFR_OUTSIDE_SURFACE_AREA: always('outside the surface area'),
+  IN_A_HOLD: always('in a hold: give a fix, a route or a heading'),
   HOLD_NEEDS_EFC: always('EFC or NDE is missing'),
   RELEASE_NOT_STATED: always('the release is not stated'),
   SPEED_IN_HOLDING: always('in a hold'),

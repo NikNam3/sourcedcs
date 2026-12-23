@@ -26,7 +26,7 @@ const CODES = [
   'NOT_RELEASED',
   // instructions (5-7-1 c 4, c 3, 4-7-4, 7-3-1, 7-5-1, 4-6-1 c, 4-3-4 a)
   'SPEED_INSIDE_5NM', 'FREQ_CHANGE_RESTRICTED', 'OTP_NOT_IFR', 'OTP_CLASS_A', 'SVFR_OUTSIDE_SURFACE_AREA', 'HOLD_NEEDS_EFC',
-  'RELEASE_NOT_STATED', 'SPEED_IN_HOLDING',
+  'RELEASE_NOT_STATED', 'SPEED_IN_HOLDING', 'IN_A_HOLD',
   // undo and the effect depth guard (DES §5.3, §7)
   'NOT_UNDOABLE', 'UNDO_SUPERSEDED', 'EFFECT_LOOP',
   // making a flight (DES §5.1, S1 `create`; local: one ACTIVE record per callsign)

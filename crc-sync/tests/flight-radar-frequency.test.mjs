@@ -58,9 +58,9 @@ const F0 = { position: null, outside: null, mode: null, at: null };
 const SENT_GC = { position: 'GC', outside: null, mode: 'CONTACT', at: null };
 /** F1 in the world, military or not, and a track. */
 /** A flight with that track; the source is an effect's, since the fact leaves a controller's send to effect row 13. */
-function flying(military, track, source = 'effect') {
+function flying(military, track, source = 'effect', type = 'F16') {
   const world = emptyWorld();
-  world.flights.F1 = { kind: 'flight', id: 'F1', aircraft: { type: 'F16', wake: 'L', equipment: null, military }, facts: {} };
+  world.flights.F1 = { kind: 'flight', id: 'F1', aircraft: { type, wake: 'L', equipment: null, military }, facts: {} };
   return { subjectId: 'F1', world, lookups: fixtureLookups({ track: () => track }), source };
 }
 const LOW = { airborne: true, aglFt: 2000, turning: false, highAltApproach: false, belowMissedAlt: false };
@@ -93,6 +93,8 @@ test('frequency: send (2-1-17) and the military restrictions (4-7-4, 3-9-3 b 2, 
       'FREQ_CHANGE_RESTRICTED', flying(true, LOW)],
     ['4-7-4 (in a turn)', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' }, 'FREQ_CHANGE_RESTRICTED',
       flying(true, { ...HIGH, turning: true })],
+    ...['C130', 'C17', 'K35R'].map(type => ['4-7-4 (single-piloted turbojets only)', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' }, ['SENT'],
+      flying(true, { ...HIGH, turning: true }, 'effect', type)]),
     ['4-7-4 (after a high altitude approach begins)', ['ON_FREQUENCY', SENT_GC], 'send', { position: 'AP', mode: 'CONTACT' },
       'FREQ_CHANGE_RESTRICTED', flying(true, { ...HIGH, highAltApproach: true })],
     ['4-7-4 (missed approach, before the missed approach altitude)', ['ON_FREQUENCY', SENT_GC], 'send',
