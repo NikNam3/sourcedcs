@@ -7,8 +7,9 @@
 //   else the general terrain monitor (low-altitude.js), unless the track is on final to the end it is cleared to (the
 //     approach path monitor's place) or inside an airport's inhibit area, within INHIBIT_NM of any runway end (STARS
 //     adapts MSAW inhibit areas round its airports, or every departure and pattern alerts): `LA:<track>`
-// Shown at the flight's track control (audience.js), audible, `LA` in line 0. STARS's per-track inhibit by the
-// controlling Position (inhibitTrack; inhibit-wire.js). No terrain cache for the theater: no LA at all, and `off()`
+// Shown at the flight's track control (audience.js), audible, `LA` in line 0. A flight that is not IFR raises none, unless
+// its pilot asks for it (JO 7110.65 5-14-7 a). The controlling Position switches one track off, or a VFR one on, as STARS
+// does per track (inhibitTrack; inhibit-wire.js). No terrain cache for the theater: no LA at all, and `off()`
 // says so (the frame's `lowAltitude: 'OFF'`, the LA/CA/MCI list's `LA OFF`).
 
 const { finalNm } = require('../flight-runtime/track-geometry.js');
@@ -20,6 +21,7 @@ const { approachPathOf } = require('./approach-path.js');
 
 const M_PER_FT = 0.3048;
 const INHIBIT_NM = 2; // SOURCE-DEFINED: the inhibit area round each runway end
+const VISUAL = ['VFR', 'SVFR'];
 
 /**
  * @param {object} deps
@@ -36,7 +38,9 @@ function createLowAltitudeKind(deps) {
   const allEnds = directory.fieldIds().flatMap(f => directory.endsOfField(f));
   const glidepathEnds = allEnds.filter(e => directory.glidepathOf(e));
   const thresholds = allEnds.map(e => directory.endGeometry(e)?.threshold).filter(Boolean);
-  const inhibited = new Set();
+  const chosen = new Map(); // track id -> inhibited, as a controller said; else the flight's rules say
+  let inhibited = new Set(); // of the tracks last looked at
+  const isInhibited = (id, flight) => chosen.get(id) ?? VISUAL.includes(flight.facts.rules?.state);
   const elevationAt = (lon, lat) => terrainStore.elevationAt(lon, lat);
 
   function apm(t, modeC, flight) {
@@ -61,13 +65,14 @@ function createLowAltitudeKind(deps) {
   return {
     off: () => !terrainStore.grid,
     find(tracks) {
+      inhibited = new Set([...chosen].filter(([, off]) => off).map(([id]) => id));
       if (!terrainStore.grid) return [];
       const md = missionData();
       const out = [];
       for (const track of tracks) {
         const id = String(track.id);
-        if (inhibited.has(id)) continue;
         const flight = flightOfTrack(track.id);
+        if (flight && isInhibited(id, flight)) { inhibited.add(id); continue; }
         const modeC = flight ? modeCFt(track) : null;
         if (!flight || !Number.isFinite(modeC)) continue;
         const t = targetOf(track, { missionData: md, convergenceAt });
@@ -83,8 +88,12 @@ function createLowAltitudeKind(deps) {
       return out;
     },
     inhibitedTracks: () => [...inhibited],
-    inhibitTrack(trackId, on) { if (on) inhibited.add(String(trackId)); else inhibited.delete(String(trackId)); },
-    forget(liveIds) { for (const id of [...inhibited]) if (!liveIds.has(id)) inhibited.delete(id); },
+    inhibitTrack(trackId, on) {
+      const id = String(trackId);
+      chosen.set(id, on);
+      if (on) inhibited.add(id); else inhibited.delete(id); // said again before the next look
+    },
+    forget(liveIds) { for (const id of [...chosen.keys()]) if (!liveIds.has(id)) chosen.delete(id); },
   };
 }
 

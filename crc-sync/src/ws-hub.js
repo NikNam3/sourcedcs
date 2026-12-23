@@ -247,6 +247,7 @@ class WsHub {
       ? (a.alerts || []).filter(x => (x.tracks || []).every(id => seen.has(String(id))) && forSession(x)).map(asForSession)
       : [];
     const extra = typeof a.extraFor === 'function' && session && session.coverage && session.coverage.conflictAlert ? a.extraFor(positions) : {};
+    if (extra.laInhibited) extra.laInhibited = extra.laInhibited.filter(id => seen.has(id));
     const msg = { version: VERSION, type: 'efsp-alerts', alerts, ...(Number.isFinite(a.flashSec) ? { flashSec: a.flashSec } : {}), ...extra };
     return this._efspFilter(session, msg) || msg;
   }

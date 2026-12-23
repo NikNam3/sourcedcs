@@ -30,7 +30,7 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
   if (!reportsTicker) throw new Error('buildTickers needs the weather reports\' ticker (app/reports-wiring.js)');
   if (!par) throw new Error('buildTickers needs the PAR (app/par-wiring.js)');
   if (!Array.isArray(trafficTickers)) throw new Error('buildTickers needs the traffic\'s tickers (app/traffic-wiring.js)');
-  const { alerts, broadcastEfspAlerts } = monitors;
+  const { alerts, broadcastEfspAlerts, inhibitsChanged } = monitors;
   const { sensorSpecs, coverageEngine, positionCoverage, currentRadars, datalink } = picture;
 
   // The radar list itself changes under everyone — an AWACS takes off or lands, a ship spawns — and until this existed nothing
@@ -83,7 +83,7 @@ function buildTickers({ wsHub, trackStore, collabStore, surveillance, theaterCon
     { name: 'par', periodMs: par.sampleMs, tick: () => { par.sampler.tick(); wsHub.sendPar(); } },
     // CA stays on the wall clock: it only compares track ages, which tracks.js stamps in wall time, and shows no time of day.
     // Conformance, the hints and the airspace-entry alert are gone until stage 4 (1A).
-    { name: 'conflict-alert', periodMs: 1000, tick: () => { if (alerts.tick(wallClock.now())) broadcastEfspAlerts(); } },
+    { name: 'conflict-alert', periodMs: 1000, tick: () => { const alerted = alerts.tick(wallClock.now()); if (inhibitsChanged() || alerted) broadcastEfspAlerts(); } },
     // The overflights: the aircraft, the automatic Center and the new flights, each on its own (docs/adr/0194).
     ...trafficTickers,
   ];

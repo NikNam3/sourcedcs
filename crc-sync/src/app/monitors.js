@@ -106,7 +106,7 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
       // docs/adr/0145: how it is shown to the session, `suppressedAt` its own Positions where a controller suppressed it.
       alertAs: (alert, positions) => alerts.presentFor(alert, positions),
       // S4 Task 13: the tower's inhibited targets and arrival-alerts-off, to a session holding an LC (alerts/inhibit-wire.js).
-      // S4 Task 15: LA off without terrain (the list's LA OFF), and the tracks whose LA a controller inhibited.
+      // S4 Task 15: LA off without terrain (the list's LA OFF), and the tracks whose LA is inhibited, by a controller or as VFR.
       extraFor: (positions) => ({
         ...towerState(runway, directory.roleOf, positions),
         ...(!lowAltitude || lowAltitude.off() ? { lowAltitude: 'OFF' } : {}),
@@ -117,7 +117,16 @@ function buildMonitors({ efsp, airspaces, directory, flight, flightStore, missio
     });
   }
 
-  return { alerts, runway, broadcastEfspAlerts };
+  // A flight that becomes VFR or IFR is switched off or on with no alert to say so.
+  let saidInhibited = '';
+  function inhibitsChanged() {
+    const now = lowAltitude ? lowAltitude.inhibitedTracks().join() : '';
+    const changed = now !== saidInhibited;
+    saidInhibited = now;
+    return changed;
+  }
+
+  return { alerts, runway, broadcastEfspAlerts, inhibitsChanged };
 }
 
 module.exports = { buildMonitors };
