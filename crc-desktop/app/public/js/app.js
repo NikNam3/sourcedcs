@@ -2,6 +2,7 @@
 import { _setSyncSocket, getSyncFeedUrl, getSyncToken, _syncAuthHeaders } from './sync.js';
 import { loadMaptilerKey } from './maptiler-key.js';
 import { loadTerrainGrid } from './terrain-grid.js';
+import { loadCharts } from './maps/charts.js';
 import { noteCoveragePositions, orphanEfspAcks, redeclareEfspPositions } from './panels/efsp/efsp-ws.js';
 import { UPDATE_REQUIRED_CLOSE, hideUpdateRequired, isUpdateRequiredShown, showUpdateRequired } from './update-required.js';
 import { kinematics } from './geo.js';
@@ -354,6 +355,7 @@ async function connect() {
         applyTheaterFacts(msg);
         // The theater's DCS height grid, for the contours and the radar-debug LOS (crc-sync docs/adr/0133).
         loadTerrainGrid(msg.theatre || null, _syncAuthHeaders());
+        loadCharts(msg.theatre || null, _syncAuthHeaders);
         settings.transitionAltFt = msg.transitionAltFt;
         resolveApproachCourse();
         forgetCenterline();

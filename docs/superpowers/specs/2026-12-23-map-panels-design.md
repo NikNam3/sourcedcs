@@ -1,6 +1,6 @@
 # Several maps, a real Center look and an own ground map
 
-**Status.** Approved 2026-12-23. Parts 1 (ADR 0199) and 2 (ADR 0200) are built; parts 3 and 4 are not. Not built of part 2: changing a level, heading or speed by a click in the label, and the COLOURS tab as a registered one. The look was approved on the mockup
+**Status.** Approved 2026-12-23. Built: parts 1 to 3 (ADR 0199 to 0202). Not built: part 4 (the traced LTAG ground chart and drawing an AIRFIELD chart), and the COLOURS tab as a registered one. The published files are kept outside the repo, not in it (ADR 0202 §5). The look was approved on the mockup
 (https://claude.ai/artifact/NwgrMy2gfbxzNk5Sv1DC2U, private; source `/home/nklx/dev/personal/scratch/map-mockup/`).
 "**(human)**" was decided by the human, "**(my call)**" is proposed here.
 
@@ -163,4 +163,4 @@ two maps with one selection; close and reopen; a layout saved before the update.
 ## 10. Open
 
 A published R or D area that is always active is only outlined and gives no warning unless somebody books it; prohibited areas do warn.
-Should permanent R and D areas warn too? Recommendation: yes, as a "permanent" mark on the area. It is part of plan 3 only.
+Should permanent R and D areas warn too? Recommendation: yes, as a "permanent" mark on the area. Built so (ADR 0202 §3); the human has not answered yet.

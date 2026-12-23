@@ -13,6 +13,7 @@ export const RADAR_COLOURS = {
   hotName: '#c3a3bd',
   water: '#2e4459',
   border: '#43523a',
+  airway: '#2a2e2d',   // the faintest: a net under everything else
   symbol: '#777b79',
   text: '#868b89',
 };

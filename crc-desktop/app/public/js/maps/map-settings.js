@@ -21,7 +21,7 @@ registerSettingsTab('maps', TYPES.flatMap(type => sharedOf(type).map((s, i) => f
 
 /** What the settings say for a type. A select's value is stored as its text. */
 export function sharedShow(type) {
-  return Object.fromEntries(sharedOf(type).map(({ key }) => { const v = getSetting(keyOf(type, key)); return [key, typeof v === 'string' ? Number(v) : v]; }));
+  return Object.fromEntries(sharedOf(type).map(({ key, values }) => { const v = getSetting(keyOf(type, key)); return [key, values.find(x => String(x) === String(v))]; }));
 }
 
 /** @param {(type: string) => void} fn a setting of that type changed @returns {() => void} stops it */

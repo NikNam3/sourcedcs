@@ -181,6 +181,7 @@
    "escapeHtml"
   ],
   "icons.js": [
+   "createNavaidIcon",
    "createNavpointIcon",
    "initIcons",
    "updateIcons",
@@ -259,6 +260,11 @@
    "centerSymbol",
    "serveCenterSymbols"
   ],
+  "maps/charts.js": [
+   "chartFeatures",
+   "loadCharts",
+   "onCharts"
+  ],
   "maps/dock-maps.js": [
    "createDockMaps"
   ],
@@ -302,6 +308,7 @@
    "SWITCHES",
    "cleanShow",
    "cleanType",
+   "hasLists",
    "hasSwitch",
    "isGroundType",
    "isRadarType",
@@ -314,6 +321,11 @@
    "mapsAfter",
    "offeredMaps",
    "sameMap"
+  ],
+  "maps/radar-charts.js": [
+   "airwayLines",
+   "chartOutlines",
+   "legInside"
   ],
   "maps/radar-colours.js": [
    "RADAR_COLOURS"
@@ -1025,6 +1037,7 @@
    "typesText"
   ],
   "published-points-layer.js": [
+   "NAVAID_LAYERS",
    "PUBLISHED_NAME_LAYERS",
    "PUBLISHED_POINT_LAYERS",
    "refreshPublishedPoints",

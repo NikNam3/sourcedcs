@@ -57,6 +57,8 @@ test('a Center map beside the tactical one', async ({ browser, baseURL }) => {
   expect(c.units.every(u => u.disc === false && u.symbol.startsWith('center/'))).toBe(true);
   expect((await seen(page, 'TACTICAL')).units.every(u => u.symbol === '')).toBe(true);
 
+  await expect(page.locator('.scope-lists-btn'), 'the STARS lists are not on a Center map').toHaveCount(1);
+
   // the top bar's cells are the Center map's: the last one opened, until another is clicked
   const high = page.locator('[data-level="high"]');
   await high.fill('050'); await high.press('Enter');

@@ -19,7 +19,7 @@ import { addView, createView, removeView, setSourceData, useView } from './maps/
 import { wireBorderTooltip } from './maps/border-tooltip.js';
 import { serveCenterSymbols } from './maps/center-symbols.js';
 import { drawGroundMap, openGroundMap } from './maps/ground-map.js';
-import { isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
+import { hasLists, isGroundType, isRadarType, isTacticalType } from './maps/map-types.js';
 import { drawRadarMap, fitOwnAirspace } from './maps/radar-map.js';
 import { applyScale, updateMap } from './geojson.js';
 import { missionData } from './picture.js';
@@ -128,7 +128,7 @@ export function openMapView({ id, container, type, field = null, show, place, fr
     if (radar) wireBorderTooltip(view);
     if (radar && fresh) fitOwnAirspace(view);
     if (isTacticalType(type)) undo.push(mountAirspaceMenuButton(view));
-    if (!isGroundType(type)) undo.push(mountScopeLists(container));
+    if (hasLists(type)) undo.push(mountScopeLists(container));
     refreshAirspaceLayers();
     if (draw) view.refresh();
     markEfspChanged('alerts', 'map'); // a map opened later has the alerts of now

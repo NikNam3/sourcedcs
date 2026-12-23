@@ -3,16 +3,17 @@
 // The radar maps' own layers, and their background: what a Center or Approach map shows and hides of the layers every map has.
 
 import { AIRSPACE_ATTRIBUTION } from '../airspace-attribution.js';
-import { createNavpointIcon } from '../icons.js';
-import { PUBLISHED_POINT_LAYERS } from '../published-points-layer.js';
+import { createNavaidIcon, createNavpointIcon } from '../icons.js';
+import { NAVAID_LAYERS, PUBLISHED_POINT_LAYERS } from '../published-points-layer.js';
 import { RADAR_COLOURS } from './radar-colours.js';
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const LINE_PX = 1; // every line has one width (human)
 const FONT = ['Roboto Regular', 'Noto Sans Regular'];
 /** The lines the border tooltip looks for; hot areas have theirs too, unseen. */
-export const RADAR_BORDER_LAYERS = ['radar-lines', 'radar-lines-dashed', 'radar-lines-hot'];
-export const RADAR_POINT_LAYERS = ['pubpt-icons', 'navpt-icons'];
+export const RADAR_BORDER_LAYERS = ['radar-lines', 'radar-lines-dashed', 'radar-lines-hot', 'radar-airways'];
+const FIX_LAYERS = ['pubpt-icons', 'navpt-icons'];
+export const RADAR_POINT_LAYERS = [NAVAID_LAYERS.icons, ...FIX_LAYERS];
 
 const line = (id, filter, paint = {}) => ({ id, type: 'line', source: 'radar-lines', filter, paint: { 'line-color': ['get', 'colour'], 'line-width': LINE_PX, ...paint } });
 
@@ -20,6 +21,11 @@ const line = (id, filter, paint = {}) => ({ id, type: 'line', source: 'radar-lin
 export function registerRadarLayers(map) {
   for (const id of ['radar-own', 'radar-fills', 'radar-lines', 'radar-names']) map.addSource(id, { type: 'geojson', data: EMPTY, attribution: AIRSPACE_ATTRIBUTION });
   map.addLayer({ id: 'radar-own', type: 'fill', source: 'radar-own', paint: { 'fill-color': RADAR_COLOURS.own, 'fill-antialias': false } }, 'Water');
+  map.addSource('radar-airways', { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'radar-airways', type: 'line', source: 'radar-airways', paint: { 'line-color': RADAR_COLOURS.airway, 'line-width': LINE_PX } }, 'Water');
+  map.addLayer({ id: 'radar-airway-names', type: 'symbol', source: 'radar-airways',
+    layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'tip'], 'text-font': FONT, 'text-size': 10, 'text-rotation-alignment': 'viewport' },
+    paint: { 'text-color': RADAR_COLOURS.text } });
   map.addLayer({ id: 'radar-fills', type: 'fill', source: 'radar-fills', paint: { 'fill-color': RADAR_COLOURS.hot, 'fill-antialias': false } });
   map.addLayer(line('radar-lines', ['all', ['!', ['get', 'dashed']], ['!', ['get', 'hot']]]));
   map.addLayer(line('radar-lines-dashed', ['all', ['get', 'dashed'], ['!', ['get', 'hot']]], { 'line-dasharray': [7, 5] }));
@@ -40,8 +46,11 @@ export function paintRadarMap({ map, show }) {
   see([...LAND, ...TACTICAL_ONLY], false);
   see(['Water'], show.water);
   see(['Country border'], show.borders);
-  see(RADAR_POINT_LAYERS, show.points);
+  see(FIX_LAYERS, show.points);
   see(FIX_NAMES, show.points && show.names);
+  see([NAVAID_LAYERS.icons], show.navaids);
+  see([NAVAID_LAYERS.names], show.navaids && show.names);
+  see(['radar-airway-names'], show.names);
   map.setPaintProperty('Background', 'background-color', RADAR_COLOURS.outside);
   map.setPaintProperty('Water', 'fill-color', 'rgba(0,0,0,0)');
   map.setPaintProperty('Water', 'fill-outline-color', RADAR_COLOURS.water);
@@ -49,6 +58,7 @@ export function paintRadarMap({ map, show }) {
   map.setPaintProperty('Country border', 'line-width', LINE_PX);
   map.setPaintProperty('Aeroway', 'line-color', RADAR_COLOURS.text);
   map.updateImage('navpt', createNavpointIcon(RADAR_COLOURS.symbol));
+  map.updateImage('navaid', createNavaidIcon(RADAR_COLOURS.symbol));
   map.setPaintProperty('ref-dot-ring', 'circle-stroke-color', '#ffffff');
-  for (const id of ['airport-labels', ...FIX_NAMES]) map.setPaintProperty(id, 'text-color', RADAR_COLOURS.text);
+  for (const id of ['airport-labels', ...FIX_NAMES, NAVAID_LAYERS.names]) map.setPaintProperty(id, 'text-color', RADAR_COLOURS.text);
 }

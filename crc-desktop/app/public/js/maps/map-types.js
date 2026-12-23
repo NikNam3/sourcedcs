@@ -6,6 +6,7 @@
 
 const MAX_LEVEL = 600; // hundreds of feet
 const ON_OFF = [false, true];
+const AIRWAYS = ['Off', 'Low', 'High'];
 
 /** Every switch a map can have; a type has those its defaults name. `own`: each map keeps its own, in the top bar; the others are settings (map-settings.js). */
 export const SWITCHES = [
@@ -18,6 +19,8 @@ export const SWITCHES = [
   { key: 'ctr', label: 'CTR', values: ON_OFF, title: 'Control zones' },
   { key: 'areas', label: 'P/R/D', values: ON_OFF, title: 'Areas that are hot, hot within the hour or always active' },
   { key: 'training', label: 'Training', values: ON_OFF, title: 'Training areas and military routes, also while they are cold' },
+  { key: 'routes', label: 'Airways', values: AIRWAYS, title: 'On a Center map inside your own airspace' },
+  { key: 'navaids', label: 'Navaids', values: ON_OFF },
   { key: 'points', label: 'Fixes', values: ON_OFF },
   { key: 'water', label: 'Water', values: ON_OFF },
   { key: 'borders', label: 'Borders', values: ON_OFF },
@@ -25,7 +28,7 @@ export const SWITCHES = [
   { key: 'names', label: 'Names', values: ON_OFF },
 ];
 
-const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, areas: true, training: false, water: true, borders: false, names: false };
+const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, areas: true, training: false, routes: 'Off', navaids: true, water: true, borders: false, names: false };
 
 export const MAP_TYPES = {
   TACTICAL: { label: 'TACTICAL', defaults: {} },
@@ -43,6 +46,8 @@ export const isTacticalType = (type) => type === FIRST_TYPE;
 export const isGroundType = (type) => type === 'GROUND';
 /** Does the pointer on a contact open its label? */
 export const opensLabels = (type) => MAP_TYPES[type].opens === true;
+/** The STARS lists belong to the STARS look; a Center label carries its alerts itself. */
+export const hasLists = (type) => isTacticalType(type) || type === 'APPROACH';
 /** Has the type a switch of this name? */
 export const hasSwitch = (type, key) => key in MAP_TYPES[type].defaults;
 

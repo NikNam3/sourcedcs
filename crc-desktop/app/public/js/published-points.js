@@ -9,13 +9,13 @@ import { haversineM, NM_M } from './geo.js';
 const APART_M = NM_M; // same-named mission points farther apart than this are two points
 
 let points = [];
-/** @param {{ name: string, lat: number, lon: number, boundary: boolean }[]} next */
+/** @param {{ name: string, lat: number, lon: number, boundary: boolean, navaid: string|null }[]} next */
 export function setPublishedPoints(next) { points = next; }
 export const publishedPoints = () => points;
 
 export const publishedPointsGeoJson = (list) => ({
   type: 'FeatureCollection',
-  features: list.map(({ name, lat, lon, boundary }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { name, boundary } })),
+  features: list.map(({ name, lat, lon, boundary, navaid }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { name, boundary, navaid: navaid ?? '', ...(navaid && { tip: `${name} ${navaid}` }) } })),
 });
 
 /** The mission's points without a later one of a name at the same place. */

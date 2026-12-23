@@ -2,7 +2,7 @@
 import { AIRPORT_SURFACE_LAYERS, airportSurfaceHeld, airportSurfacePaint, airportSurfaceVisibility, getAirportSurfacePositions } from './airport-surface.js';
 import { ATC_DIM_GRAY, atcBackgroundDirty, atcBlackScope } from './atc-scope.js';
 import { buildDrawings, buildTextMarks, updateMap } from './geojson.js';
-import { createNavpointIcon, updateIcons, updateIffIcons } from './icons.js';
+import { createNavaidIcon, createNavpointIcon, updateIcons, updateIffIcons } from './icons.js';
 import { refreshAirspaceLayers } from './airspace-layer.js';
 import { PUBLISHED_NAME_LAYERS } from './published-points-layer.js';
 import { isRadarType, isTacticalType } from './maps/map-types.js';
@@ -45,6 +45,7 @@ function paintColors(map, ring, nav) {
 
   // Navpoints
   map.updateImage('navpt', createNavpointIcon(nav));
+  map.updateImage('navaid', createNavaidIcon(nav));
   map.setPaintProperty('navpt-labels',   'text-color', nav);
   for (const id of PUBLISHED_NAME_LAYERS) map.setPaintProperty(id, 'text-color', nav);
   map.setPaintProperty('airport-labels', 'text-color', nav);

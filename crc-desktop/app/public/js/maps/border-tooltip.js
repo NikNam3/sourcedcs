@@ -1,7 +1,7 @@
 'use strict';
 
-// The name and limits of what is under the pointer on a radar map: near an area's border only, not all over its inside (human), and at a
-// fix.
+// The name and limits of what is under the pointer on a radar map: near an area's border only, not all over its inside (human), at an
+// airway, a navaid and a fix.
 
 import { RADAR_BORDER_LAYERS, RADAR_POINT_LAYERS } from './radar-layers.js';
 
@@ -9,7 +9,7 @@ const NEAR_PX = 7;
 const BESIDE_PX = 14;
 
 const around = ({ x, y }) => [[x - NEAR_PX, y - NEAR_PX], [x + NEAR_PX, y + NEAR_PX]];
-const texts = (features, key) => [...new Set(features.map(f => f.properties[key]).filter(Boolean))];
+const texts = (features) => [...new Set(features.map(({ properties: { tip, name } }) => tip ?? name).filter(Boolean))];
 
 export function wireBorderTooltip({ map, container }) {
   const tip = document.createElement('div');
@@ -19,8 +19,8 @@ export function wireBorderTooltip({ map, container }) {
   map.on('mousemove', (e) => {
     if (e.originalEvent.buttons) { hide(); return; }
     const at = around(e.point);
-    const [fix] = texts(map.queryRenderedFeatures(at, { layers: RADAR_POINT_LAYERS }), 'name');
-    tip.textContent = fix ?? texts(map.queryRenderedFeatures(at, { layers: RADAR_BORDER_LAYERS }), 'tip').join('\n');
+    const [fix] = texts(map.queryRenderedFeatures(at, { layers: RADAR_POINT_LAYERS }));
+    tip.textContent = fix ?? texts(map.queryRenderedFeatures(at, { layers: RADAR_BORDER_LAYERS })).join('\n');
     tip.hidden = !tip.textContent;
     if (tip.hidden) return;
     const right = e.point.x + BESIDE_PX + tip.offsetWidth > container.clientWidth;
