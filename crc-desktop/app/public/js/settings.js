@@ -16,6 +16,7 @@ const DEFAULTS = {
   extCenterlineNm: 25, // extended AP-radar centerline length
   scale:         1.0,
   lightMode:     false,
+  blackWhite:    false, // one ground and one text colour instead of greys (css/theme.css)
   showElevation: false, // computed contour lines + height labels (elevation.js), zoom-independent
   fadeGraceMs:    10000, // ms at full brightness after last sweep before fading starts
   navDeclutter:    false, // hide navpoints whose names contain digits (off: H70)

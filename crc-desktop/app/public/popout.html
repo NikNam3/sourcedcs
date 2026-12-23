@@ -12,5 +12,10 @@
     }
   </script>
 </head>
-<body></body>
+<body>
+  <!-- The main window's two warnings, shown by the body's class, which every window has (js/windows.js). -->
+  <script>
+    for (const node of window.opener ? window.opener.document.querySelectorAll('#stale-banner, #disc-overlay') : []) document.body.append(document.importNode(node, true));
+  </script>
+</body>
 </html>

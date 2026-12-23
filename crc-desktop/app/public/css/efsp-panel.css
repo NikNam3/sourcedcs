@@ -1,30 +1,10 @@
 /* What the EFSP panels still share since the FLIGHT STRIPS panel was removed (state model stage 2, Task 17; stage 3
-   builds the new one): the dark tokens the AIRSPACE and FREQUENCIES panels read, the empty-list line, the refusal and
+   builds the new one): the empty-list line, the refusal and
    warning lines (panel/refusal.js). */
-
-/* Tokens are on :root so a popover portalled to <body> reads them too. Colour carries meaning or nothing: everything is
-   grey; amber is "waiting on you / blocked", orange-red is "something failed", one blue for the one filled button. */
-:root {
-  --efsp-strip: #1c2228;
-  --efsp-strip-2: #232a32;
-  --efsp-tab: #20272e;
-  --efsp-line: #2e3740;
-  --efsp-line-2: #4a5560;
-  --efsp-text: #d8e0e6;
-  --efsp-muted: #8c9aa6;   /* 5.57:1 on --efsp-strip */
-  --efsp-faint: #56616c;   /* off / disabled only */
-  --efsp-attn: #e0a83c;
-  --efsp-attn-text: #ffe0a8;
-  --efsp-bad: #ff8a4c;
-  --efsp-bad-text: #ffd2bd;
-  --efsp-go: #4a7dbf;
-  --efsp-danger: #ff5c5c;
-  --efsp-tap: 44px;        /* F-105 */
-}
 
 .efsp-empty {
   padding: 12px;
-  color: #6a7580;
+  color: var(--text-dim);
   font-style: italic;
 }
 
@@ -35,8 +15,8 @@
   font-size: 11px;
   padding: 4px 8px;
   min-height: 16px;
-  border-top: 1px solid #2a3038;
+  border-top: 1px solid var(--line);
 }
-#efsp-mutation-error { color: #ff5c5c; }
-#efsp-mutation-warning { color: #e0a83c; }
+#efsp-mutation-error { color: var(--danger); }
+#efsp-mutation-warning { color: var(--attn); }
 #efsp-mutation-error:empty, #efsp-mutation-warning:empty { display: none; }

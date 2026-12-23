@@ -1461,12 +1461,14 @@
    "LIGHT_COALITION_COLOR",
    "MIN_SPD_KT_PPL",
    "STALE_MS",
+   "STAR",
    "TEXT_OFFSET_EM",
    "TEXT_SIZE_PX",
    "getLabelHalfW",
    "getLeaderIconGap",
    "getScale",
-   "getTextSizePx"
+   "getTextSizePx",
+   "symbolTextSize"
   ],
   "scope-lists/alert-list.js": [
    "alertListRows",

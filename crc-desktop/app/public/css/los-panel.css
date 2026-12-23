@@ -4,9 +4,9 @@
     #los-profile-panel {
       position: fixed;
       width: 300px;
-      background: var(--ui-bg-solid);
-      border-right: 1px solid var(--ui-border);
-      border-bottom: 1px solid var(--ui-border);
+      background: var(--bg);
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
       z-index: 31;
       padding: 10px 12px 12px;
       display: none;
@@ -15,18 +15,18 @@
     .los-profile-title {
       font-size: 10px;
       letter-spacing: 0.08em;
-      color: var(--ui-text-dim);
+      color: var(--text-dim);
       text-transform: uppercase;
       margin-bottom: 8px;
     }
-    .los-profile-title span { color: var(--ui-text-bright); }
+    .los-profile-title span { color: var(--text); }
     #los-profile-canvas { display: block; width: 100%; height: 130px; }
     .los-profile-legend {
       display: flex;
       gap: 12px;
       font-size: 9px;
       letter-spacing: 0.05em;
-      color: var(--ui-text-dim);
+      color: var(--text-dim);
       margin-top: 6px;
     }
     .los-swatch {

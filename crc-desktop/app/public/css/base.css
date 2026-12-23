@@ -1,71 +1,21 @@
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-    :root {
-      --ui-bg:          rgba(20,25,29,0.88);
-      --ui-bg-solid:    rgba(20,25,29,0.97);
-      --ui-bg-input:    #0e1215;
-      --ui-border:      #2e3740;
-      --ui-border-2:    #3c4751;
-      --ui-border-3:    #4a5560;
-      --ui-border-4:    #262e35;
-      --ui-text:        #8c9aa6;
-      --ui-text-dim:    #74828e;
-      --ui-text-bright: #b8c4cd;
-      --ui-text-hi:     #d8e0e6;
-      --ui-text-input:  #d8e0e6;
-      --ui-title:       #b8c4cd;
-      --ui-active:      #eef3f6;
-      --ui-hover-bg:    #232a32;
-      --ui-option-text: #8c9aa6;
-      --ui-sep:         #2e3740;
-    }
-    body.light {
-      --ui-bg:          rgba(237,236,234,0.92);
-      --ui-bg-solid:    rgba(237,236,234,0.98);
-      --ui-bg-input:    #f4f3f0;
-      --ui-border:      #c8c5bf;
-      --ui-border-2:    #9a9690;
-      --ui-border-3:    #9a9690;
-      --ui-border-4:    #c8c5bf;
-      --ui-text:        #4a4845;
-      --ui-text-dim:    #7a7875;
-      --ui-text-bright: #1a1917;
-      --ui-text-hi:     #1a1917;
-      --ui-text-input:  #1a1917;
-      --ui-title:       #1a1917;
-      --ui-active:      #1a5c2e;
-      --ui-hover-bg:    #e5e4e0;
-      --ui-option-text: #4a4845;
-      --ui-sep:         #9a9690;
-    }
-
     /* Scrollbars (H138 U13): one app-wide look, thin, a dark track and a grey thumb that brightens on hover, never the
-       browser's white default. The colours are the EFSP grey ramp (efsp-panel.css :root; the fallbacks are its values), the
-       light theme's are its own --ui-* ramp. Chromium 121+ (Electron) and Firefox draw the standard scrollbar-width /
+       browser's white default. The colours are the theme's. Chromium 121+ (Electron) and Firefox draw the standard scrollbar-width /
        scrollbar-color, and once those are set Chromium ignores ::-webkit-scrollbar, so the thumb brightens while the pointer
        is over the scrolling element (the standard properties have no thumb :hover); the ::-webkit-scrollbar rules below are
        the same look for an engine without the standard properties. */
-    :root {
-      --ui-scroll-track:       var(--efsp-strip, #1c2228);
-      --ui-scroll-thumb:       var(--efsp-line-2, #4a5560);
-      --ui-scroll-thumb-hover: var(--efsp-muted, #8c9aa6);
-    }
-    body.light {
-      --ui-scroll-track:       var(--ui-bg-input);
-      --ui-scroll-thumb:       var(--ui-border-2);
-      --ui-scroll-thumb-hover: var(--ui-text);
-    }
-    * { scrollbar-width: thin; scrollbar-color: var(--ui-scroll-thumb) var(--ui-scroll-track); }
-    *:hover { scrollbar-color: var(--ui-scroll-thumb-hover) var(--ui-scroll-track); }
+    * { scrollbar-width: thin; scrollbar-color: var(--line-2) var(--bg-2); }
+    *:hover { scrollbar-color: var(--text-dim) var(--bg-2); }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--ui-scroll-track); }
-    ::-webkit-scrollbar-thumb { background: var(--ui-scroll-thumb); border-radius: 4px; border: 2px solid var(--ui-scroll-track); }
-    ::-webkit-scrollbar-thumb:hover { background: var(--ui-scroll-thumb-hover); }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--bg-2); }
+    ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; border: 2px solid var(--bg-2); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
 
     body {
-      background: #000;
+      background: var(--bg);
       font-family: 'Courier New', monospace;
-      color: var(--ui-text);
+      color: var(--text-dim);
       overflow: hidden;
     }
 

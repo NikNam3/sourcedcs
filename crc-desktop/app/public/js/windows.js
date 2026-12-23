@@ -83,7 +83,7 @@ export function focusAcross(el) {
   el.focus();
 }
 
-const copyBodyClass = (win) => { win.document.body.className = document.body.className; }; // light, no-radar
+const copyBodyClass = (win) => { win.document.body.className = document.body.className; }; // light, black-white, no-radar, data-stale, dcs-gone
 
 /** A popped-out window has loaded, before anything is moved to it. */
 export function windowOpened(win) {

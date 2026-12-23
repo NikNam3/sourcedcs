@@ -66,12 +66,12 @@ export function drawMission() {
 
 /**
  * Opens a map in a container that has its size. Each map panel has one (maps/map-panel.js).
- * @param {{ id: string, container: HTMLElement, type: string, field: string|null, facility: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
+ * @param {{ id: string, container: HTMLElement, buttons: HTMLElement, type: string, field: string|null, facility: string|null, show: object, fresh: boolean, place: {center, zoom}|null, onPlace: (place) => void,
  *   save: () => void }} o `onPlace`: the controller moved the map; `fresh`: it has no
  *   place of its own yet, so a radar map shows the controller's airspace; `save` keeps `show`, which is changed in place
  * @returns {{ resize: () => void, refresh: () => void, setFacility: (facility: string|null) => void, close: () => void }} `refresh`: a switch changed
  */
-export function openMapView({ id, container, type, field = null, facility = null, show, place, fresh = false, onPlace, save }) {
+export function openMapView({ id, container, buttons, type, field = null, facility = null, show, place, fresh = false, onPlace, save }) {
   const map = new maplibregl.Map({
     container,
     style: '/crc-desktop-scope-style.json',
@@ -83,7 +83,7 @@ export function openMapView({ id, container, type, field = null, facility = null
     // dropped the click of a press that moved 3-7 px, which was then too short to drag the label either.
     clickTolerance: DRAG_PX,
   });
-  const view = createView({ id, container, map, type, field, facility, show, save });
+  const view = createView({ id, container, buttons, map, type, field, facility, show, save });
   const radar = isRadarType(type);
   const draw = radar ? drawRadarMap : isGroundType(type) ? drawGroundMap : null; // the tactical map follows the theme
   addView(view);

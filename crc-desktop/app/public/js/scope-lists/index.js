@@ -21,7 +21,7 @@ onEfspChanged(['alerts', 'map'], () => { for (const refresh of mounted) refresh(
 
 /** @param {object} view the map (maps/views.js) @returns {() => void} the lists' removal, for a map that closes */
 export function mountScopeLists(view) {
-  const { container, type } = view;
+  const { container, buttons, type } = view;
   container.dataset.mapType = type;
   const keys = listsOf(type);
   const frames = keys.map(key => LISTS[key].mount(view));
@@ -36,7 +36,8 @@ export function mountScopeLists(view) {
     pop.appendChild(l);
   }
   btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.textContent = `Lists ${pop.hidden ? '▾' : '▴'}`; refresh(); });
-  container.append(btn, pop);
+  buttons.append(btn);
+  container.append(pop);
   mounted.add(refresh);
   return () => mounted.delete(refresh);
 }

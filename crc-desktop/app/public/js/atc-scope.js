@@ -16,7 +16,7 @@ import { centerBlockLines } from './maps/center-label.js';
 import { groundBox } from './maps/ground-symbols.js';
 import { boxColour, groundBlockLines } from './maps/ground-traffic.js';
 import { readyViews } from './maps/views.js';
-import { getScale } from './scope-constants.js';
+import { getScale, symbolTextSize } from './scope-constants.js';
 import { settings } from './settings.js';
 
 // The ATC scope in the STARS scheme (crc-sync's docs/adr/0088; decisions H5,
@@ -344,7 +344,7 @@ export function atcTick() {
     const size = map.getLayoutProperty('unit-labels', 'text-size');
     if (size !== map.getLayoutProperty('atc-labels', 'text-size')) {
       map.setLayoutProperty('atc-labels', 'text-size', size);
-      map.setLayoutProperty('atc-symbols', 'text-size', size);
+      map.setLayoutProperty('atc-symbols', 'text-size', symbolTextSize(size));
       map.setLayoutProperty('center-targets', 'icon-size', getScale());
     }
   }

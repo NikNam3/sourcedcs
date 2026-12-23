@@ -2,7 +2,7 @@
     /* Position/visibility now owned by dockview (dock.js) — this is a tab in
        the left group, sized to whatever the grid gives that group. */
     #track-panel {
-      background: var(--ui-bg-solid);
+      background: var(--bg);
       width: 100%; height: 100%;
       overflow-y: auto;
       font-size: 11px;
@@ -11,28 +11,28 @@
     .tp-header {
       display: flex; align-items: baseline; gap: 6px;
       padding: 10px 12px 6px;
-      border-bottom: 1px solid var(--ui-border-4);
+      border-bottom: 1px solid var(--line);
     }
     .tp-callsign {
       font-size: 13px; font-weight: bold;
-      color: var(--ui-text-hi); letter-spacing: 0.12em;
+      color: var(--text); letter-spacing: 0.12em;
       flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .tp-type-label {
-      font-size: 9px; color: var(--ui-text-dim); letter-spacing: 0.1em;
+      font-size: 9px; color: var(--text-dim); letter-spacing: 0.1em;
     }
     .tp-props {
       padding: 8px 12px;
       display: grid;
       grid-template-columns: max-content 1fr;
       row-gap: 4px; column-gap: 12px;
-      border-bottom: 1px solid var(--ui-border-4);
+      border-bottom: 1px solid var(--line);
     }
     .tp-key {
-      font-size: 9px; letter-spacing: 0.1em; color: var(--ui-text-dim);
+      font-size: 9px; letter-spacing: 0.1em; color: var(--text-dim);
       text-transform: uppercase; padding-top: 1px;
     }
-    .tp-val { color: var(--ui-text-bright); }
+    .tp-val { color: var(--text); }
     .tp-iff-state {
       display: inline-block;
       padding: 1px 6px;
@@ -42,11 +42,11 @@
     }
     .tp-section {
       padding: 6px 12px 8px;
-      border-bottom: 1px solid var(--ui-border-4);
+      border-bottom: 1px solid var(--line);
     }
     .tp-section:last-child { border-bottom: none; }
     .tp-section-label {
-      font-size: 9px; letter-spacing: 0.1em; color: var(--ui-text-dim);
+      font-size: 9px; letter-spacing: 0.1em; color: var(--text-dim);
       text-transform: uppercase; margin-bottom: 6px;
     }
     .tp-iff-btns { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -56,44 +56,44 @@
       letter-spacing: 0.07em; padding: 3px 6px; cursor: pointer;
     }
     .tp-iff-btn:hover { filter: brightness(1.3); }
-    .tp-iff-btn.iff-active { background: rgba(255,255,255,0.08); }
+    .tp-iff-btn.iff-active { background: var(--bg-3); }
     .tp-iff-clr {
-      background: none; border: 1px solid var(--ui-border-4);
-      color: var(--ui-text-dim); font-family: 'Courier New', monospace;
+      background: none; border: 1px solid var(--line);
+      color: var(--text-dim); font-family: 'Courier New', monospace;
       font-size: 9px; letter-spacing: 0.07em; padding: 3px 6px; cursor: pointer;
       margin-left: auto;
     }
-    .tp-iff-clr:hover { color: var(--ui-text-bright); border-color: var(--ui-border-2); }
+    .tp-iff-clr:hover { color: var(--text); border-color: var(--line-2); }
     .tp-rename-row { display: flex; gap: 4px; margin-top: 6px; }
     .tp-rename-input {
-      flex: 1; background: var(--ui-bg-input); border: 1px solid var(--ui-border-2);
-      color: var(--ui-text-input); font-family: 'Courier New', monospace;
+      flex: 1; background: var(--bg); border: 1px solid var(--line-2);
+      color: var(--text); font-family: 'Courier New', monospace;
       font-size: 10px; letter-spacing: 0.06em; padding: 2px 5px;
       outline: none; text-transform: uppercase; min-width: 0;
     }
-    .tp-rename-input:focus { border-color: var(--ui-text-bright); }
-    .tp-rename-input::placeholder { color: var(--ui-text-dim); text-transform: none; }
+    .tp-rename-input:focus { border-color: var(--text); }
+    .tp-rename-input::placeholder { color: var(--text-dim); text-transform: none; }
     .tp-rename-btn {
-      background: none; border: 1px solid var(--ui-border-3); color: var(--ui-text-bright);
+      background: none; border: 1px solid var(--line-2); color: var(--text);
       font-family: 'Courier New', monospace; font-size: 9px; letter-spacing: 0.06em;
       padding: 2px 7px; cursor: pointer; flex-shrink: 0;
     }
-    .tp-rename-btn:hover { border-color: var(--ui-text-bright); color: var(--ui-active); }
-    .tp-rename-clr { border-color: var(--ui-border-4); color: var(--ui-text-dim); }
+    .tp-rename-btn:hover { border-color: var(--text); color: var(--text-hi); }
+    .tp-rename-clr { border-color: var(--line); color: var(--text-dim); }
     .tp-rename-clr:hover { color: #cc4444; border-color: #cc4444; }
 
     /* docs/adr/0058 — conflict and conformance alerts; nothing while conforming */
     #tp-alerts { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
-    #tp-alerts:not(:empty) { padding: 8px 12px; border-bottom: 1px solid var(--ui-border-4); }
+    #tp-alerts:not(:empty) { padding: 8px 12px; border-bottom: 1px solid var(--line); }
     .tp-alert {
-      padding: 5px 8px; border: 1px solid #ff8a4c; border-radius: 2px;
-      color: #ffd2bd; background: rgba(255, 138, 76, 0.1); font-size: 11px; letter-spacing: 0.02em;
+      padding: 5px 8px; border: 1px solid var(--bad); border-radius: 2px;
+      color: var(--bad-text); background: rgba(255, 138, 76, 0.1); font-size: 11px; letter-spacing: 0.02em;
     }
-    .tp-alert.tp-alert-attn { border-color: #e0a83c; color: #ffe0a8; background: rgba(224, 168, 60, 0.1); }
+    .tp-alert.tp-alert-attn { border-color: var(--attn); color: var(--attn-text); background: rgba(224, 168, 60, 0.1); }
     /* crc-sync's docs/adr/0145: a suppressed conflict alert stays listed, grey; SUPPRESS / RESTORE on the row */
-    .tp-alert.tp-alert-off { border-color: var(--ui-border-3); color: var(--ui-text-dim); background: transparent; }
+    .tp-alert.tp-alert-off { border-color: var(--line-2); color: var(--text-dim); background: transparent; }
     .tp-alert { display: flex; align-items: center; gap: 6px; }
     .tp-alert-suppress {
-      margin-left: auto; flex: none; background: none; border: 1px solid var(--ui-border); color: var(--ui-text);
+      margin-left: auto; flex: none; background: none; border: 1px solid var(--line); color: var(--text-dim);
       font: inherit; font-size: 10px; cursor: pointer; padding: 0 4px;
     }

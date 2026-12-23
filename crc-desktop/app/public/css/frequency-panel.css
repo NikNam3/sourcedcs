@@ -1,10 +1,10 @@
 /* The FREQUENCIES panel (crc-sync docs/adr/0131, 0171). Dark cockpit (H115-H119): grey throughout; only a refusal is amber
-   (--efsp-attn). An OLD answer greys the values further; no answer is one grey line. Colours are efsp-panel.css's tokens. */
+   (--attn). An OLD answer greys the values further; no answer is one grey line. Colours are theme.css's. */
 
 #frequency-panel {
   overflow-y: auto;
   padding: 8px;
-  color: var(--efsp-text, #d8e0e6);
+  color: var(--text);
   font-size: 12px;
   overflow-wrap: break-word;
 }
@@ -16,26 +16,26 @@
   padding: 3px 6px;
   font: inherit;
   text-transform: uppercase;
-  background: var(--efsp-strip-2, #232a32);
-  color: var(--efsp-text, #d8e0e6);
-  border: 1px solid var(--efsp-line, #2e3740);
+  background: var(--bg-3);
+  color: var(--text);
+  border: 1px solid var(--line);
 }
-#frequency-find:focus { outline: none; border-color: var(--efsp-line-2, #4a5560); }
+#frequency-find:focus { outline: none; border-color: var(--line-2); }
 
-.freq-readonly { color: var(--efsp-muted, #8c9aa6); font-size: 11px; margin-bottom: 6px; }
-.freq-unavailable { color: var(--efsp-muted, #8c9aa6); font-size: 11px; letter-spacing: 0.05em; }
+.freq-readonly { color: var(--text-dim); font-size: 11px; margin-bottom: 6px; }
+.freq-unavailable { color: var(--text-dim); font-size: 11px; letter-spacing: 0.05em; }
 
 /* the rows below take their layout from the Facility's width, not the window's */
 .freq-facility { margin-bottom: 10px; container-type: inline-size; }
 .freq-facility-id { font-weight: 600; letter-spacing: 0.05em; margin-bottom: 4px; }
 
 .freq-group {
-  border: 1px solid var(--efsp-line, #2e3740);
-  background: var(--efsp-strip, #1c2228);
+  border: 1px solid var(--line);
+  background: var(--bg-2);
   padding: 4px 8px;
   margin-top: 4px;
 }
-.freq-group-id { color: var(--efsp-muted, #8c9aa6); font-size: 11px; margin-bottom: 2px; }
+.freq-group-id { color: var(--text-dim); font-size: 11px; margin-bottom: 2px; }
 
 .freq-row {
   display: grid;
@@ -45,22 +45,22 @@
   gap: 1px 8px;
   padding: 2px 0;
 }
-.freq-name { color: var(--efsp-muted, #8c9aa6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.freq-name { color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .freq-value-cell { min-width: 0; }
 .freq-value {
   font-family: inherit;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: var(--efsp-text, #d8e0e6);
+  color: var(--text);
   background: transparent;
   border: 1px solid transparent;
   padding: 1px 4px;
   text-align: left;
 }
 button.freq-value { cursor: text; }
-button.freq-value:hover:not(:disabled) { border-color: var(--efsp-line, #2e3740); }
-button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
+button.freq-value:hover:not(:disabled) { border-color: var(--line); }
+button.freq-value:disabled { color: var(--text-off); }
 
 .freq-input {
   width: 80px;
@@ -68,32 +68,32 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
   font-family: inherit;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  background: var(--efsp-strip-2, #232a32);
-  color: var(--efsp-text, #d8e0e6);
-  border: 1px solid var(--efsp-line, #2e3740);
+  background: var(--bg-3);
+  color: var(--text);
+  border: 1px solid var(--line);
   padding: 1px 4px;
 }
-.freq-error { grid-column: 2 / -1; color: var(--efsp-attn, #e0a83c); font-size: 11px; }
+.freq-error { grid-column: 2 / -1; color: var(--attn); font-size: 11px; }
 
 .freq-tail { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 /* too narrow for both: who set it goes first, then who works it */
-.freq-who { flex: 0 1 auto; min-width: 0; color: var(--efsp-muted, #8c9aa6); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.freq-note { flex: 0 100 auto; min-width: 0; color: var(--efsp-muted, #8c9aa6); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.freq-who { flex: 0 1 auto; min-width: 0; color: var(--text-dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.freq-note { flex: 0 100 auto; min-width: 0; color: var(--text-dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .freq-old {
-  color: var(--efsp-muted, #8c9aa6);
-  border: 1px solid var(--efsp-line, #2e3740);
+  color: var(--text-dim);
+  border: 1px solid var(--line);
   padding: 0 3px;
   font-size: 10px;
   letter-spacing: 0.05em;
 }
-.freq-row-old .freq-value, .freq-row-old button.freq-value { color: var(--efsp-faint, #56616c); }
+.freq-row-old .freq-value, .freq-row-old button.freq-value { color: var(--text-off); }
 .freq-remove {
   flex: none;
   margin-left: auto;
   font-size: 10px;
   background: transparent;
-  color: var(--efsp-muted, #8c9aa6);
-  border: 1px solid var(--efsp-line, #2e3740);
+  color: var(--text-dim);
+  border: 1px solid var(--line);
   padding: 0 4px;
   cursor: pointer;
 }
@@ -115,14 +115,14 @@ button.freq-value:disabled { color: var(--efsp-faint, #56616c); }
 .freq-add {
   font-size: 10px;
   background: transparent;
-  color: var(--efsp-muted, #8c9aa6);
-  border: 1px solid var(--efsp-line, #2e3740);
+  color: var(--text-dim);
+  border: 1px solid var(--line);
   padding: 0 4px;
   cursor: pointer;
 }
-.freq-add:disabled { color: var(--efsp-faint, #56616c); cursor: default; }
+.freq-add:disabled { color: var(--text-off); cursor: default; }
 .freq-add-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0 4px; }
 .freq-add-line .freq-error { flex-basis: 100%; }
 /* radio-panel.css's .radio-select, at the size of the inputs beside it */
-.freq-add-line .freq-add-where { font-size: 12px; color: var(--efsp-text, #d8e0e6); padding: 1px 4px; max-width: 100%; }
+.freq-add-line .freq-add-where { font-size: 12px; color: var(--text); padding: 1px 4px; max-width: 100%; }
 .freq-add-service { width: 7em; text-transform: uppercase; }

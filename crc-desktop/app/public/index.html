@@ -10,6 +10,7 @@
        exports to the (hyphenated, bracket-access-only) global `dockview-core`
        and injects its own base CSS on load. -->
   <script src="https://cdn.jsdelivr.net/npm/dockview-core@5.1.0/dist/dockview-core.js"></script>
+  <link rel="stylesheet" href="./css/theme.css"/>
   <link rel="stylesheet" href="./css/base.css"/>
   <link rel="stylesheet" href="./css/layout.css"/>
   <link rel="stylesheet" href="./css/topbar.css"/>
@@ -183,6 +184,13 @@
         <span>Light Mode</span>
         <label class="toggle">
           <input type="checkbox" id="set-light-mode" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <span>Black and White</span>
+        <label class="toggle">
+          <input type="checkbox" id="set-black-white" />
           <span class="toggle-slider"></span>
         </label>
       </div>
@@ -458,7 +466,7 @@
         </label>
       </div>
     </div>
-    <div style="font-size:10px; color:var(--ui-text-dim); line-height:1.6; margin-top:4px;">
+    <div style="font-size:10px; color:var(--text-dim); line-height:1.6; margin-top:4px;">
       Airport surface: aprons, taxiways, runway numbers and taxiway names, zoomed in on a field.
     </div>
 
@@ -473,10 +481,10 @@
         </label>
       </div>
     </div>
-    <div style="font-size:10px; color:var(--ui-text-dim); line-height:1.6; margin-top:4px;">
+    <div style="font-size:10px; color:var(--text-dim); line-height:1.6; margin-top:4px;">
       When aircraft squawks are sequential (e.g. 1101, 1102, 1103) and each
-      aircraft is within <b style="color:var(--ui-text)">0.5 nm</b> horizontally and
-      <b style="color:var(--ui-text)">1 000 ft</b> vertically of the previous,
+      aircraft is within <b style="color:var(--text-dim)">0.5 nm</b> horizontally and
+      <b style="color:var(--text-dim)">1 000 ft</b> vertically of the previous,
       labels for followers are hidden. Lead aircraft (1101) always shows its label.
     </div>
 
@@ -498,7 +506,7 @@
         </label>
       </div>
     </div>
-    <div style="font-size:10px; color:var(--ui-text-dim); line-height:1.6; margin-top:4px;">
+    <div style="font-size:10px; color:var(--text-dim); line-height:1.6; margin-top:4px;">
       Numbered: hides navpoints whose names contain digits (e.g. WP1, NAV003).<br>
       5-letter: hides navpoints whose names are not exactly 5 characters (e.g. KARAX, DOSAD).
     </div>
@@ -533,7 +541,7 @@
         </label>
       </div>
     </div>
-    <div style="font-size:10px; color:var(--ui-text-dim); line-height:1.6; margin-top:4px;">
+    <div style="font-size:10px; color:var(--text-dim); line-height:1.6; margin-top:4px;">
       The dashed paths to the closest point and the line between them, and the orange
       circle at the closest point with its countdown. The CA in the data block always shows.
     </div>
@@ -546,7 +554,7 @@
         <input type="number" id="set-ext-centerline-nm" min="1" max="100" step="1" style="width:60px" placeholder="25" />
       </div>
     </div>
-    <div style="font-size:10px; color:var(--ui-text-dim); line-height:1.6; margin-top:4px;">
+    <div style="font-size:10px; color:var(--text-dim); line-height:1.6; margin-top:4px;">
       Drawn from the APRT panel's runway when an APP radar for that airport is enabled.
     </div>
 
@@ -612,8 +620,8 @@
         <button class="setting-btn" id="tool-alt-calc">CALCULATE</button>
       </div>
       <div class="setting-row" style="margin-top:4px">
-        <span style="color:var(--ui-text-dim)">API Altitude (ft)</span>
-        <span id="tool-alt-result" style="color:var(--ui-active);font-size:13px;font-weight:600">—</span>
+        <span style="color:var(--text-dim)">API Altitude (ft)</span>
+        <span id="tool-alt-result" style="color:var(--text-hi);font-size:13px;font-weight:600">—</span>
       </div>
     </div>
 

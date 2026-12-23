@@ -27,6 +27,6 @@
     .map-panel .maplibregl-ctrl-attrib-button { filter: invert(.6); }
     /* The button at the right of a group's header: the panel into a window of its own, or back (dock-popouts.js). */
     .dock-window-btn { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 8px; border: 0;
-      background: none; color: var(--ui-text-dim); cursor: pointer; }
-    .dock-window-btn:hover { background: var(--ui-hover-bg); color: var(--ui-text-hi); }
+      background: none; color: var(--text-dim); cursor: pointer; }
+    .dock-window-btn:hover { background: var(--bg-3); color: var(--text); }
     .dock-window-btn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.2; }

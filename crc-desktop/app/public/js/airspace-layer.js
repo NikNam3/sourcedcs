@@ -139,7 +139,7 @@ const BUTTON_TEXT = { NONE: 'NO AIRSPACE DATA', OLD: 'Airspaces OLD' };
 
 /** The small "Airspaces" button on a map, which also says when there is no airspace data; it opens the same menu. Returns its removal. */
 export function mountAirspaceMenuButton(view) {
-  const { container } = view;
+  const { container, buttons } = view;
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'airspace-menu-map-btn';
   const pop = document.createElement('div'); pop.className = 'airspace-menu-pop'; pop.hidden = true;
   const say = () => {
@@ -149,7 +149,8 @@ export function mountAirspaceMenuButton(view) {
   btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; say(); });
   say();
   _buttons.add(say);
-  container.append(btn, pop);
+  buttons.append(btn);
+  container.append(pop);
   const menu = _mount(pop, view);
   return () => { _buttons.delete(say); _menus.delete(menu); };
 }

@@ -46,14 +46,12 @@ export function updateTopbarUI() {
 const $dotGrpc  = document.getElementById('dot-grpc');
 const $dotSrs   = document.getElementById('dot-srs');
 const $lblGrpc  = document.getElementById('lbl-grpc');
-const $discOver = document.getElementById('disc-overlay');
-const $stale    = document.getElementById('stale-banner');
 
 export function updateStatusUI() {
   $dotGrpc.className   = 'dot ' + grpcStatus;
   $dotSrs.className    = 'dot ' + srsStatus;
   $lblGrpc.textContent = grpcStatus === 'connected' ? 'DCS' : `DCS ${grpcStatus.toUpperCase()}`;
-  $discOver.classList.toggle('visible', grpcStatus === 'disconnected');
+  document.body.classList.toggle('dcs-gone', grpcStatus === 'disconnected'); // on the body: every window has it (windows.js)
 }
 
 export function updateNoAwacsUI() {
@@ -134,8 +132,8 @@ export function checkStale() {
   const isStale  = grpcStatus === 'reconnecting'
     && lastUpdateMs != null
     && Date.now() - lastUpdateMs > STALE_MS;
-  const wasStale = $stale.classList.contains('visible');
-  $stale.classList.toggle('visible', isStale);
+  const wasStale = document.body.classList.contains('data-stale');
+  document.body.classList.toggle('data-stale', isStale);
   if (isStale !== wasStale) markEfspChanged('map');
 }
 

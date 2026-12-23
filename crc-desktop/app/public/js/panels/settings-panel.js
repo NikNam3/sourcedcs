@@ -45,6 +45,7 @@ export function initSettings() {
     scale:          everyDocument.getElementById('set-scale'),
     scaleVal:       everyDocument.getElementById('set-scale-val'),
     lightMode:      everyDocument.getElementById('set-light-mode'),
+    blackWhite:     everyDocument.getElementById('set-black-white'),
     elevation:      everyDocument.getElementById('set-elevation'),
     atcMapBackground: everyDocument.getElementById('set-atc-map-background'),
   };
@@ -62,6 +63,7 @@ export function initSettings() {
   els.scale.value        = settings.scale;
   els.scaleVal.textContent = parseFloat(settings.scale).toFixed(1) + '×';
   els.lightMode.checked  = settings.lightMode;
+  els.blackWhite.checked = settings.blackWhite;
   els.elevation.checked  = settings.showElevation;
   // crc-sync's docs/adr/0088: on unless turned off (an older install has no key).
   if (els.atcMapBackground) els.atcMapBackground.checked = settings.atcMapBackground !== false;
@@ -100,6 +102,11 @@ export function initSettings() {
     els.scaleVal.textContent = settings.scale.toFixed(1) + '×';
     saveSettings();
     applyScale();
+  });
+  els.blackWhite.addEventListener('change', () => {
+    settings.blackWhite = els.blackWhite.checked;
+    saveSettings();
+    applyLightMode();
   });
   els.lightMode.addEventListener('change', () => {
     settings.lightMode = els.lightMode.checked;
@@ -480,5 +487,6 @@ function initColorSettings() {
 
 export function applyLightMode() {
   document.body.classList.toggle('light', !!settings.lightMode);
+  document.body.classList.toggle('black-white', !!settings.blackWhite);
   applyMapTheme();
 }
