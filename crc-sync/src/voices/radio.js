@@ -12,6 +12,8 @@ const { notReadyReason } = require('../radio/srs/srs-connection');
 const { channelOf, segmentKey, RELAY_UNIT_ID } = require('../radio/relay-decision');
 
 const FRAME_MS = 40;
+/** Later than this the rest of a call moves back; sent all at once, the late frames would play over each other. */
+const MAX_LATE_MS = 80;
 
 /**
  * @param {object} d
@@ -58,10 +60,12 @@ function createPilotRadio({ createConnection, wallClock, timers = { setTimeout, 
     isOnAir: () => onAir !== null,
     /** Sends the Opus frames in real time. A connection lost meanwhile ends the call there. */
     transmit(channel, frames) {
-      const start = wallClock.now();
+      let start = wallClock.now();
       let next = 0;
       const step = () => {
         onAir = null;
+        const lateMs = wallClock.now() - (start + next * FRAME_MS);
+        if (lateMs > MAX_LATE_MS) start += lateMs;
         while (next < frames.length && start + next * FRAME_MS <= wallClock.now()) if (!frame(channel, frames[next++])) return;
         if (quietSince.has(channel)) quietSince.set(channel, wallClock.now());
         // the last frame is heard for its 40 ms before another call may start

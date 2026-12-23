@@ -43,6 +43,20 @@ test('the worklet cutter makes fixed blocks out of 128-sample quanta', () => {
   assert.notEqual(blocks[0].buffer, blocks[1].buffer, 'each block owns its buffer (it is transferred)');
 });
 
+test('playout schedule: the frames held up by a stall play one after the other, none over another', () => {
+  for (const stallS of [0.1, 0.3, 0.4, 0.6, 1, 3]) {
+    const s = createPlayoutSchedule();
+    const at = [];
+    for (let n = 0; n < 150; n++) {
+      const due = 10 + n * 0.04;
+      at.push(s.place(n + 1, 0.04, due > 11 && due < 11 + stallS ? 11 + stallS : due));
+    }
+    const played = at.filter(t => t !== null);
+    assert.ok(played.length >= 145, `${played.length} played`);
+    for (let i = 1; i < played.length; i++) assert.ok(played[i] - played[i - 1] > 0.0399, `stall ${stallS}: frame ${i} over the one before`);
+  }
+});
+
 test('playout: a stream starts 80 ms late and plays back to back; reorder, loss and lateness', () => {
   const s = createPlayoutSchedule();
   const d = 0.04;
@@ -61,7 +75,7 @@ test('playout: a gap of 450 ms is a new transmission; drifting 200 ms behind res
   assert.ok(Math.abs(s.place(500, 0.04, 0.5) - 0.58) < 1e-9, 'after the gap, restarted');
   // the network stalls, then delivers late: 0.5 s behind its slot
   assert.ok(Math.abs(s.place(510, 0.04, 1.4) - 1.48) < 1e-9, 'too far behind: restarted at this frame');
-  assert.ok(Math.abs(s.place(5000, 0.04, 1.42) - 1.50) < 1e-9, 'a wild jump ahead also restarts');
+  assert.ok(Math.abs(s.place(5000, 0.04, 1.42) - 1.52) < 1e-9, 'a wild jump ahead also restarts, once 510 has played');
 });
 
 test('a press transmits on the pressed radio\'s group, or on it alone; never on a receive-only radio', () => {

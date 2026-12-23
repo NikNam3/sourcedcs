@@ -177,6 +177,23 @@ test('two calls on one frequency go one after the other with a gap between', asy
   assert.match(k.texts()[1], /cedar jet niner/);
 });
 
+test('a stall while a call goes out moves the rest of it back, nothing is sent in a burst', async () => {
+  const k = await atWork();
+  k.piper.frames = Array.from({ length: 50 }, (_, i) => Buffer.from([i]));
+  const at = [];
+  const send = k.sent.push.bind(k.sent);
+  k.sent.push = (p) => { at.push(k.t.wall); return send(p); };
+  k.type('370');
+  await k.pass(3);
+  assert.ok(at.length > 5 && at.length < 45, `${at.length} sent before the stall`);
+  k.t.wall += 700;
+  k.voices.tick();
+  k.stall();
+  await k.pass(5);
+  assert.equal(at.length, 50);
+  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 40, `frame ${i} came ${at[i] - at[i - 1]} ms after the one before`);
+});
+
 test('no gap for a minute: the call is given up, logged once', async () => {
   const k = await atWork();
   k.type('370');

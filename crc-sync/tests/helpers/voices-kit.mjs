@@ -48,13 +48,21 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
     timers: { setTimeout: (fn, ms) => { const x = { fn, at: k.t.wall + ms }; timers.push(x); return x; }, clearTimeout: (x) => { timers.splice(timers.indexOf(x), 1); } },
     log: k.log });
 
+  /** Every timer due by now, each at its own time. */
   function fire() {
+    const now = k.t.wall;
     for (;;) {
-      const due = timers.findIndex(x => x.at <= k.t.wall);
-      if (due < 0) return;
-      timers.splice(due, 1)[0].fn();
+      const x = timers.filter(t => t.at <= now).sort((a, b) => a.at - b.at)[0];
+      if (!x) break;
+      timers.splice(timers.indexOf(x), 1);
+      k.t.wall = x.at;
+      x.fn();
     }
+    k.t.wall = now;
   }
+
+  /** The process did nothing until now: what was due meanwhile runs late. */
+  const stall = () => { for (const x of timers) x.at = Math.max(x.at, k.t.wall); };
 
   async function pass(s, each = () => {}) {
     for (let i = 0; i < s; i++) {
@@ -72,7 +80,7 @@ export function voicesKit({ createConnection, frequencies = FREQUENCIES, ...opti
   /** The calls sent, as `[khz, text]`: a call is as many packets as the answer has frames. */
   const heard = () => sent.filter((_, i) => i % piper.frames.length === 0).map(p => p.frequencies[0] / 1000);
 
-  return { ...k, voices, asked, piper, conns, sent, heard, pass, settings,
+  return { ...k, voices, asked, piper, conns, sent, heard, pass, stall, settings,
     texts: () => asked.map(a => a.text),
     undo: (pos, id) => k.flight.commands.undo({ hat: pos, sessionHats: [pos], subjectId: id }),
     warned: (text) => k.logs.filter(([m]) => m.includes(text)) };
