@@ -631,6 +631,33 @@ After a stop, the same command with `--resume` finishes it; an area already as t
 To go back: delete the 17 areas (`tools/send.ts`, one `delete` each), then put the saved record again without its
 `origin` and `handSet` (`{"op":"put","key":"Syria/ANKARA-FIR","record":<the file's record>}`).
 
+### Ankara's sectors (ADR 0198)
+
+The Center `CTR` becomes 48 sector Positions and Istanbul's Center goes. Do it with nobody controlling and no open strip: a strip held by `CTR` or `IST`
+would be held by a Position that no longer exists. Between the deploy and step 3 Ankara has no airspace. The wire protocol changes, so the order is
+the usual one: merge, tag, approve the Deploy ("Wire protocol and the deploy gate"). Then, on the server in `/opt/sourcedcs/infra`:
+
+1. **Copy the areas** (`openaip-cache/sectors-2026-12-23/fir-outlines-Syria.json` on the maintainer's machine, 82 areas; the file of the build before it is the way back):
+   ```bash
+   scp /home/nklx/dev/personal/openaip-cache/sectors-2026-12-23/fir-outlines-Syria.json sdcs-prod:/tmp/   # on your machine
+   docker compose cp /tmp/fir-outlines-Syria.json sot:/tmp/fir-outlines-Syria.json
+   ```
+2. **Dry run.** The replaced areas are the 17 of the build before (every Center area now stored):
+   ```bash
+   R=$(docker compose exec -T sot node -e "fetch('http://127.0.0.1:3100/v1/airspaces/all',{headers:{authorization:'Bearer '+process.env.SOT_KEY_ADMIN}}).then(r=>r.json()).then(a=>console.log(a.value.filter(x=>x.record.kind==='JURISDICTION'&&!['ADANA-MTMA','INCIRLIK-CTR'].includes(x.record.airspaceId)).map(x=>'--replace '+x.record.airspaceId).join(' ')))")
+   docker compose exec -T sot node tools/import-outlines.ts --file /tmp/fir-outlines-Syria.json $R        # 17 deletes, 82 puts, sends nothing
+   ```
+3. **Import**: the same command with `-e SOT_ACTOR_NAME=<your name>` after `exec -T` and `--go` at the end. `--resume` finishes a stopped one.
+4. **The frequencies**: 57 records; one that is stored already is kept. `S15L` keeps `LTAA/CTR` and `LTAA/CTR-VHF`.
+   ```bash
+   docker compose exec -T sot node tools/import-station-frequencies.ts tools/frequencies-ankara.json
+   docker compose exec -T -e SOT_ACTOR_NAME=<your name> sot node tools/import-station-frequencies.ts tools/frequencies-ankara.json --go
+   ```
+   Istanbul's `LTBB/CTR` is read by nobody now: delete it (`tools/send.ts frequencies all '{"op":"delete","key":"LTBB/CTR"}'`).
+5. **Check** in CRC: the sign-on map shows 21 numbered sectors; sign on at 15, and the RADIO panel shows 119.425 and 380.250.
+
+To go back: the older release of crc-sync and CRC, and step 2 and 3 with the file before (its 17 areas in, the 82 out).
+
 ## Stereo routes (ADR 0187): with the v2.6.0 release
 
 The squadron's stereo routes are SOT records (`routes.stereo`); crc-sync no longer reads a file. Do it before crc-sync's
