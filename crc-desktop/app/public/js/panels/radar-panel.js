@@ -1,7 +1,7 @@
 'use strict';
 import { NM_M } from '../geo.js';
 import { everyDocument } from '../windows.js';
-import { PANEL_TITLES, isDockPanelOpen, isPanelPinned, mapRows, setPanelPinned, showMap, toggleDockPanel } from '../dock-handle.js';
+import { PANEL_TITLES, isDockPanelOpen, isPanelPinned, mapRows, panelNumbers, setPanelPinned, showMap, showPanelCopy, toggleDockPanel } from '../dock-handle.js';
 import { hideLosProfile, showLosProfile } from './los-panel.js';
 import { coverageSignedOnPositions, getActiveRadars } from '../picture.js';
 
@@ -172,13 +172,13 @@ function pinButton(id) {
   return pin;
 }
 
-/** The number of a map's further copy, lit while that one is open: a click opens it or closes it. */
-function copyButton(map, { copy, open }, full) {
+/** The number of a further copy of a map or panel, lit while that one is open: a click opens it or closes it (`set`). */
+function copyButton({ copy, open }, { what, set, full = false }) {
   const button = document.createElement('button'); button.type = 'button'; button.textContent = String(copy);
   button.className = 'panel-pin-btn' + (open ? ' pinned' : '');
-  button.title = open ? `Close map ${copy}` : `Open map ${copy}, with a view of its own`;
+  button.title = open ? `Close ${what} ${copy}` : `Open ${what} ${copy}, with a view of its own`;
   button.disabled = full && !open;
-  button.addEventListener('click', () => { showMap({ ...map, copy }, !open); renderPanelControls(); });
+  button.addEventListener('click', () => { set(copy, !open); renderPanelControls(); });
   return button;
 }
 
@@ -189,14 +189,14 @@ export function renderPanelControls() {
   if (!box) return;
   const maps = mapRows();
   // Asked at every layout change: rows made anew under the pointer would lose a click.
-  const now = JSON.stringify([PANEL_ROWS.map(id => [isDockPanelOpen(id), isPanelPinned(id)]), maps]);
+  const now = JSON.stringify([PANEL_ROWS.map(id => [isDockPanelOpen(id), isPanelPinned(id), panelNumbers(id)]), maps]);
   if (now === drawn) return;
   drawn = now;
   const title = document.createElement('div'); title.className = 'radar-panel-title panel-maps-title'; title.textContent = 'Maps';
   box.replaceChildren(
-    ...PANEL_ROWS.map(id => openRow(PANEL_TITLES[id], { open: isDockPanelOpen(id), set: (on) => toggleDockPanel(id, on), buttons: id === PINNABLE ? [pinButton(id)] : [] })),
+    ...PANEL_ROWS.map(id => openRow(PANEL_TITLES[id], { open: isDockPanelOpen(id), set: (on) => toggleDockPanel(id, on), buttons: id === PINNABLE ? [pinButton(id)] : panelNumbers(id).map(c => copyButton(c, { what: PANEL_TITLES[id], set: (n, on) => showPanelCopy(id, n, on) })) })),
     ...(maps.length ? [title] : []),
-    ...maps.map(({ map, label, open, full, copies }) => openRow(label, { open, full: full && !open, set: (on) => showMap(map, on), buttons: copies.map(c => copyButton(map, c, full)) })));
+    ...maps.map(({ map, label, open, full, copies }) => openRow(label, { open, full: full && !open, set: (on) => showMap(map, on), buttons: copies.map(c => copyButton(c, { what: 'map', full, set: (copy, on) => showMap({ ...map, copy }, on) })) })));
 }
 
 // Now a normal dockview panel, reached via the topbar Panels-control button

@@ -50,9 +50,10 @@ test('a click opens the field, and Esc brings the same value back', () => {
   valueOf(root).fire('click');
   const input = descendants(root).find(n => n.dataset.parInput === 'gpaDeg');
   assert.ok(input);
-  assert.equal(parEditedApproach(), 'LTAG/05');
+  assert.equal(parEditedApproach(root), 'LTAG/05');
+  assert.equal(parEditedApproach(makeElement('div')), null, 'typed in this panel only');
   input.fire('keydown', { key: 'Escape' });
-  assert.equal(parEditedApproach(), null);
+  assert.equal(parEditedApproach(root), null);
   assert.equal(valueOf(root).textContent, '3.00');
 });
 
@@ -64,7 +65,7 @@ test('a field open for an approach that went is closed: nothing is typed for one
   const other = model();
   other.approach.id = 'LTAN/19';
   renderHeader(root, other, handlers());
-  assert.equal(parEditedApproach(), null);
+  assert.equal(parEditedApproach(root), null);
   assert.ok(!descendants(root).some(n => n.dataset.parInput));
 });
 

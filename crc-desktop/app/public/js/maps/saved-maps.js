@@ -2,11 +2,12 @@
 
 // What the dock layout keeps of the maps: their panel ids and titles, and each one's place. Pure.
 
+import { copyIds, freeNumber } from '../panel-copies.js';
 import { cleanType, FIRST_TYPE, isTacticalType, MAP_TYPES } from './map-types.js';
 
 export const MAX_MAPS = 8;
 const FIRST = 'map'; // the id the one map had before there were several, so a saved layout still finds it
-const IDS = Array.from({ length: MAX_MAPS }, (_, i) => (i === 0 ? FIRST : `${FIRST}-${i + 1}`));
+const IDS = copyIds(FIRST, MAX_MAPS);
 const MAX_ZOOM = 22;
 
 export const isMapId = (id) => IDS.includes(id);
@@ -24,12 +25,7 @@ export function cleanMap(params) {
 /** What of a map goes into its panel's parameters. */
 export const mapParams = ({ type, field, facility, copy = 1 }) => ({ type, ...(field && { field }), ...(facility && { facility }), ...(copy > 1 && { copy }) });
 /** The lowest number no open copy of this map has. */
-export function freeCopy(map, open) {
-  const taken = open.filter(o => sameMap(o, map)).map(o => o.copy);
-  let copy = 1;
-  while (taken.includes(copy)) copy++;
-  return copy;
-}
+export const freeCopy = (map, open) => freeNumber(open.filter(o => sameMap(o, map)).map(o => o.copy));
 
 /** `GROUND LTAG`, `APPROACH INCIRLIK`, `CENTER` */
 export const mapLabel = ({ type, field, facility }) => [MAP_TYPES[type].label, field, facility].filter(Boolean).join(' ');

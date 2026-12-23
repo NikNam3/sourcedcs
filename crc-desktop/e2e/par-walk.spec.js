@@ -62,7 +62,7 @@ test('a PAR approach to a full stop: the scope, a set glidepath angle, BD, the t
   const ctr = await sit(browser, ['S15L'], 'p-ctr', { facilityId: 'ANKARA' });
   const [ap, par, gc] = [await sit(browser, ['AP'], 'p-ap'), await sit(browser, ['PAR'], 'p-par'), await sit(browser, ['GC'], 'p-gc')];
   await toThePar(ctr, ap, par);
-  const panel = par.page.locator('#par-panel');
+  const panel = par.page.locator('.par-panel');
   await expect(panel.locator('[data-par="callsign"]')).toHaveText('VIPER11', { timeout: 20000 });
   await expect(panel.locator('[data-par-plot="el"]')).toHaveCount(1);
   await expect(panel.locator('[data-par="range"]')).toHaveText(/^[45]\.\d$/);

@@ -2,7 +2,7 @@
 
 // The maps in the dock (docs/adr/0199, 0201): opening and closing one, where it lands, and the ones that follow the held Positions.
 
-import { inMainWindow } from '../dock-handle.js';
+import { besidePanel, inMainWindow } from '../dock-handle.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { hasTopology } from '../panels/efsp/facility-topology.js';
 import { getSignedOnPositions } from '../panels/efsp/signed-on-state.js';
@@ -29,7 +29,7 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
   function position(twin) {
     const inGrid = panels().filter(p => p.api.location.type === 'grid'); // a floating map, or one in its own window, has no side to stand at
     const by = inGrid.find(p => p.id === twin?.id) ?? inGrid.reduce((a, b) => (a && areaOf(a) > areaOf(b) ? a : b), null);
-    if (by) return { referencePanel: by.id, direction: by.api.group.api.height > by.api.group.api.width ? 'below' : 'right' };
+    if (by) return besidePanel(by);
     const column = sideColumn();
     if (column) return { referencePanel: column, direction: 'right' };
     if (inMainWindow(dock.api.getPanel('radio2'))) return { referencePanel: 'radio2', direction: 'above' };

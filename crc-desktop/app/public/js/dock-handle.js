@@ -29,6 +29,9 @@ export const PANEL_TITLES = {
 /** The panel is open in the main window: another can be placed beside it. One in a window of its own (dock-popouts.js) is not. */
 export const inMainWindow = (panel) => !!panel && panel.api.location.type !== 'popout';
 
+/** The place beside a panel of the grid, on its longer side. */
+export const besidePanel = ({ id, api }) => ({ referencePanel: id, direction: api.group.api.height > api.group.api.width ? 'below' : 'right' });
+
 export let dock = null;
 export function setDock(d) { dock = d; }
 
@@ -45,6 +48,9 @@ export function toggleDockPanel(...args) { return act('toggleDockPanel')(...args
 export function isPanelPinned(...args) { return act('isPanelPinned')(...args); }
 export function openMaps(...args) { return act('openMaps')(...args); }
 export function addMap(...args) { return act('addMap')(...args); }
+/** The numbers beside a panel's row, for one that may be open several times (panel-copies.js). */
+export function panelNumbers(...args) { return act('panelNumbers')(...args); }
+export function showPanelCopy(...args) { return act('showPanelCopy')(...args); }
 export function mapRows(...args) { return act('mapRows')(...args); }
 export function showMap(...args) { return act('showMap')(...args); }
 export function closeMap(...args) { return act('closeMap')(...args); }

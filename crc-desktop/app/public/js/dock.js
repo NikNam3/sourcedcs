@@ -7,9 +7,10 @@ import { initAirportPanel } from './panels/airport/index.js';
 import { initFrequencyPanel } from './panels/efsp/frequency-panel.js';
 import { initAirspacePanel } from './panels/airspace/airspace-panel.js';
 import { initStripsPanel } from './panels/flight/strips-panel.js';
-import { initParPanel } from './panels/par/par-panel.js';
+import { createParPanel } from './panels/par/par-panel.js';
 import { initRadioPanel } from './radio/radio-panel.js';
 import { getActiveRadars } from './picture.js';
+import { createDockCopies } from './dock-copies.js';
 import { createDockMaps } from './maps/dock-maps.js';
 import { createMapPanel } from './maps/map-panel.js';
 import { migrateMapPanels } from './maps/saved-maps.js';
@@ -21,6 +22,7 @@ import { everyDocument, focusAcross } from './windows.js';
 
 registerDockActions({ ensureTrackPanel, isDockPanelOpen, toggleDockPanel, isPanelPinned, setPanelPinned,
   openMaps: () => _maps.list(), addMap: (map) => _maps.add(map), closeMap: (id) => _maps.close(id),
+  panelNumbers: (id) => COPIES[id]?.numbers() ?? [], showPanelCopy: (id, n, on) => COPIES[id].show(n, on),
   mapRows: () => _maps.rows(), showMap: (map, on) => _maps.show(map, on) });
 
 // ── Dockview bootstrap ────────────────────────────────────────────────────
@@ -55,7 +57,7 @@ const PANEL_COMPONENTS = {
   strips:      () => mountExistingPanel('strips-panel', initStripsPanel),
   airspace:    () => mountExistingPanel('airspace-panel', () => initAirspacePanel(document.getElementById('airspace-panel'))),
   frequencies: () => mountExistingPanel('frequency-panel', initFrequencyPanel),
-  par:         () => mountExistingPanel('par-panel', initParPanel),
+  par:         () => createParPanel(),
 };
 
 export function initDock() {
@@ -297,8 +299,12 @@ const DOCKABLE_PANELS = {
   }, true),
 };
 
+/** The panels that may be open several times, each with a view of its own. Another one is an entry here. */
+const COPIES = { par: createDockCopies(() => dock, 'par', { max: 8, first: DOCKABLE_PANELS.par }) };
+
 function isDockPanelOpen(id) {
-  return !!(dock && dock.api.getPanel(id));
+  if (!dock) return false;
+  return COPIES[id] ? COPIES[id].isOpen() : !!dock.api.getPanel(id);
 }
 
 // `preserveFocus`: dockview's addPanel() focuses whatever it just added by
@@ -311,7 +317,8 @@ function isDockPanelOpen(id) {
 function toggleDockPanel(id, open, { preserveFocus } = {}) {
   const optionsFn = DOCKABLE_PANELS[id];
   if (!optionsFn) return;
-  const existing = dock.api.getPanel(id);
+  if (!open && COPIES[id]) { COPIES[id].closeAll(); return; }
+  const existing = COPIES[id] ? COPIES[id].isOpen() : dock.api.getPanel(id);
   if (open) {
     if (!existing) {
       const previousActive = preserveFocus ? dock.api.activePanel : null;

@@ -2,12 +2,12 @@
    (--efsp-danger) outside the controller's tolerance above DA; amber (--efsp-attn) only for no plot; orange-red (--efsp-bad)
    for an INOP scope. The track is style E (magenta, drawn in par-scope.js). The font is the app's own. */
 
-#par-panel {
+.par-panel {
   display: flex; flex-direction: column; height: 100%; overflow: auto;
   color: var(--efsp-text, #d8e0e6); background: #14181c;
   font-family: 'Consolas', 'DejaVu Sans Mono', monospace; font-size: 11px; font-variant-numeric: tabular-nums;
 }
-#par-panel [hidden] { display: none; }
+.par-panel [hidden] { display: none; }
 
 .par-head { border-bottom: 1px solid var(--efsp-line, #2e3740); }
 .par-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px 0; }

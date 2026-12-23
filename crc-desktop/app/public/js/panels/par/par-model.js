@@ -39,15 +39,19 @@ export function valuesOf(approach) {
  * The approach the scopes show: the controller's pick while the frame still has it. With none, the one shown before
  * (`keptId`) as long as it has a flight, so an arrival at another field never takes the scopes from the one being talked
  * down; when it has none, the first with a flight, else the first of the same field (the server's order: the end in use).
+ * @param {{ shown: string[], taken: string[] }} [others] what the other PAR panels show: a new choice is none of it while there
+ *   is another; and what of it is theirs (picked there, or in a panel opened before this one), which this one gives up
  */
-export function shownApproach(approaches, pickId, keptId = null) {
-  const list = approaches ?? [];
+export function shownApproach(approaches, pickId, keptId = null, others = { shown: [], taken: [] }) {
+  const all = approaches ?? [];
   const has = (a) => a.flights?.length > 0;
-  const picked = list.find(a => a.id === pickId);
+  const picked = all.find(a => a.id === pickId);
   if (picked) return picked;
-  const kept = list.find(a => a.id === keptId);
-  if (!kept || has(kept)) return kept ?? list[0] ?? null;
-  return list.find(has) ?? list.find(a => a.field === kept.field);
+  const free = all.filter(a => !others.shown.includes(a.id));
+  const list = free.length ? free : all;
+  const kept = all.find(a => a.id === keptId);
+  if (kept && has(kept) && !(free.length && others.taken.includes(keptId))) return kept;
+  return list.find(has) ?? (kept && list.find(a => a.field === kept.field)) ?? list[0] ?? null;
 }
 
 /**

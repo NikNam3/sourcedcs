@@ -77,7 +77,7 @@ export function valueEditor(placeId, hats, optionsAt) {
 
 // ── The DOM ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-let _editing = null; // { approachId, key, refusal, typed? } while a value is being typed
+const _typing = new WeakMap(); // root -> { approachId, key, refusal, typed? } while a value is being typed in that header
 const _said = new WeakMap(); // root -> what its header says: a press must find the same element at its release
 
 function el(tag, className, text) {
@@ -96,27 +96,29 @@ function chip(text, pressed, onClick, extra = '') {
 }
 
 function editField(cell, approach, on) {
+  const { root } = on, editing = _typing.get(root);
   const box = el('span', 'par-edit');
   const input = el('input', 'par-input');
   input.type = 'text';
   input.size = 6;
-  input.value = _editing.typed ?? (cell.text === '—' ? '' : cell.text);
+  input.value = editing.typed ?? (cell.text === '—' ? '' : cell.text);
   input.dataset.parInput = cell.key;
   input.setAttribute('aria-label', cell.word);
-  const refusal = el('span', 'par-refusal', _editing.refusal || '');
+  const refusal = el('span', 'par-refusal', editing.refusal || '');
   input.addEventListener('keydown', async (e) => {
     e.stopPropagation(); // the app's shortcuts must not see the typing
-    if (e.key === 'Escape') { e.preventDefault(); _editing = null; on.redraw(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); _typing.delete(root); on.redraw(); return; }
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const ack = await on.send(on.editor.hat, approach.id, entryText(cell, input.value));
-    if (!_editing || _editing.key !== cell.key) return;
-    if (ack?.ok) _editing = null;
-    else Object.assign(_editing, { refusal: on.refusalText(ack), typed: input.value });
+    const now = _typing.get(root);
+    if (now?.key !== cell.key) return;
+    if (ack?.ok) _typing.delete(root);
+    else Object.assign(now, { refusal: on.refusalText(ack), typed: input.value });
     on.redraw();
   });
   input.addEventListener('blur', () => setTimeout(() => {
-    if (_editing && _editing.key === cell.key && !isActiveElement(input)) { _editing = null; on.redraw(); }
+    if (_typing.get(root)?.key === cell.key && !isActiveElement(input)) { _typing.delete(root); on.redraw(); }
   }, 0));
   box.append(input, refusal);
   setTimeout(() => { input.focus(); input.select(); }, 0);
@@ -131,12 +133,14 @@ function editField(cell, approach, on) {
  * @param {object} on { pickApproach(id), pickFlight(id), send(hat, placeId, text) => Promise<ack>, refusalText(ack), redraw(), editor }
  */
 export function renderHeader(root, m, on) {
-  if (_editing && (!m.approach || _editing.approachId !== m.approach.id || !m.editor.hat)) _editing = null;
+  const typed = _typing.get(root);
+  if (typed && (!m.approach || typed.approachId !== m.approach.id || !m.editor.hat)) _typing.delete(root);
+  const editing = _typing.get(root);
   const chips = approachChips(m.approaches, m.approach?.id, m.nameOf);
   const flightsShown = flightChips(m.approach, m.flight?.flightId, m.nameOf);
   const cells = valueCells(m.approach, m.editor);
   const fixed = fixedCells(m.approach);
-  const says = _editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, chips, flightsShown, cells, fixed]);
+  const says = editing ? null : JSON.stringify([m.approach?.id, m.editor.hat, chips, flightsShown, cells, fixed]);
   if (says !== null && _said.get(root) === says) return valuesOf(m.approach);
   _said.set(root, says);
   const approaches = el('div', 'par-chips');
@@ -149,14 +153,14 @@ export function renderHeader(root, m, on) {
   for (const c of cells) {
     const item = el('span', 'par-value-item');
     item.append(el('span', 'par-k', c.word));
-    if (_editing && _editing.key === c.key) {
-      item.append(editField(c, m.approach, { ...on, editor: m.editor }));
+    if (editing?.key === c.key) {
+      item.append(editField(c, m.approach, { ...on, root, editor: m.editor }));
     } else {
       const v = el('span', `par-v par-value${c.set ? ' par-set' : ''}`, c.text);
       v.dataset.parValue = c.key;
       v.dataset.editable = c.editable ? '1' : '';
       if (c.title) v.title = c.title;
-      if (c.editable) v.addEventListener('click', () => { _editing = { approachId: m.approach.id, key: c.key, refusal: '' }; on.redraw(); });
+      if (c.editable) v.addEventListener('click', () => { _typing.set(root, { approachId: m.approach.id, key: c.key, refusal: '' }); on.redraw(); });
       item.append(v);
     }
     values.append(item);
@@ -172,5 +176,5 @@ export function renderHeader(root, m, on) {
   return valuesOf(m.approach);
 }
 
-/** The approach a value is being typed for, or null: the panel stays on it and leaves the header alone between frames. */
-export const parEditedApproach = () => _editing?.approachId ?? null;
+/** The approach a value is being typed for in this header, or null: its panel stays on it and leaves the header alone between frames. */
+export const parEditedApproach = (root) => _typing.get(root)?.approachId ?? null;
