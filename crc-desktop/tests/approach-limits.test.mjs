@@ -1,8 +1,9 @@
-/* How far out an Approach map goes and whose radars it keeps to (maps/zoom-limits.js). */
+/* How far out an Approach map goes and whose radars it keeps to (maps/zoom-limits.js, approach-radars.js). */
 import './helpers/client-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { approachLimits, approachRadars, updateZoomLimits } from '../app/public/js/maps/zoom-limits.js';
+import { approachRadars } from '../app/public/js/maps/approach-radars.js';
+import { approachLimits, updateZoomLimits } from '../app/public/js/maps/zoom-limits.js';
 import { setFacilityTopology } from '../app/public/js/panels/efsp/facility-topology.js';
 import { _setCoverageRadars } from '../app/public/js/picture.js';
 

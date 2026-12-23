@@ -115,3 +115,23 @@ test('at most eight maps, and opening and closing one thirty times leaves nothin
   await page.locator('#btn-radars').click();
   await expect(page.locator('[data-panel="GROUND LTAG"] input')).toBeDisabled();
 });
+
+test('Ctrl+Tab goes through maps stacked in one place and leaves the keyboard where it was', async ({ page }) => {
+  await openPanel(page, { signedOn: ['LC'], map: null });
+  await waitForTheater(page, expect);
+  await ready(page, 1);
+  await page.evaluate(() => {
+    crc.dock.addMap({ type: 'APPROACH' });
+    const { api } = crc.dock.dock, [first, second] = api.panels.filter(p => /^map(-\d+)?$/.test(p.id));
+    second.api.moveTo({ group: first.group, position: 'center' });
+  });
+  await ready(page, 2);
+  const inFront = () => page.evaluate(() => crc.dock.dock.api.panels.find(p => p.id === 'map').group.activePanel.title);
+  await expect.poll(inFront).toBe('APPROACH INCIRLIK');
+  await page.evaluate(() => { const i = document.createElement('input'); i.id = 'typing'; i.style.cssText = 'position:fixed;top:0;left:0;z-index:9999'; document.body.append(i); i.focus(); });
+  for (const [key, title] of [['Control+Tab', 'GROUND LTAG'], ['Control+Tab', 'APPROACH INCIRLIK'], ['Control+Shift+Tab', 'GROUND LTAG']]) {
+    await page.keyboard.press(key);
+    await expect.poll(inFront).toBe(title);
+    await expect(page.locator('#typing')).toBeFocused();
+  }
+});

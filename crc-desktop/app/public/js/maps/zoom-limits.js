@@ -1,6 +1,7 @@
 'use strict';
-import { facilityOfPosition, groundOf } from '../panels/efsp/facility-topology.js';
+import { groundOf } from '../panels/efsp/facility-topology.js';
 import { getActiveRadars } from '../picture.js';
+import { approachRadars } from './approach-radars.js';
 import { isFacilityType, isGroundType } from './map-types.js';
 
 const GROUND_MIN_ZOOM = 12;   // about 8 NM across: the airfield, its pattern, and the surface radar's 4 NM round it
@@ -17,14 +18,6 @@ function limitGround(map, at) {
 const APPROACH_REACH_M = 60 * 1852; // the furthest out: 60 NM each way round the radars
 const M_PER_DEG = 111320, TILE_PX = 512;
 const SLACK = 1.001; // bounds of exactly the panel's size would nudge the zoom at every rounding
-
-/** The radars an Approach map keeps to: its Facility's approach radars, else what else that Facility looks through (a tower has no approach
- * radar), whatever a Center or another approach control held beside it sees. A map that names no Facility goes by the kind alone. */
-export function approachRadars(radars, facility) {
-  const its = facility ? radars.filter(r => (r.grantedBy ?? []).some(p => facilityOfPosition(p) === facility)) : radars;
-  const approach = its.filter(r => r.type === 'approach' || r.carrierRadar === 'approach');
-  return approach.length ? approach : its;
-}
 
 // The world as MapLibre lays it out: a square of side 1, y from the north.
 const xOf = (lon) => (lon + 180) / 360, lonOf = (x) => x * 360 - 180;

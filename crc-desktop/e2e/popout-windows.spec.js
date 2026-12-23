@@ -60,7 +60,7 @@ test('the strips work in their own window: their popup opens there and Esc close
   await page.evaluate(() => crc.dock.toggleDockPanel('strips', true));
   const win = await popOut(page, /^STRIPS$/);
   expect(await win.evaluate(() => getComputedStyle(document.querySelector('#strips-panel')).display)).not.toBe('none');
-  await win.locator('#strips-panel button').first().click();
+  await win.locator('.strips-add').click();
   await expect(win.locator('.strips-popup')).toBeVisible();
   await expect(page.locator('.strips-popup')).toHaveCount(0);
   await win.keyboard.press('Escape');

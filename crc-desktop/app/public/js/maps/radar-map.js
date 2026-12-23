@@ -1,6 +1,6 @@
 'use strict';
 
-// Keeps the airspace and the airways of every Center and Approach map as the server says they are: at each airspace frame, when the
+// Keeps the airspace, the airways and the minimum altitudes of every Center and Approach map as the server says they are: at each airspace frame, when the
 // charts come, at a change of my Positions, at a switch, and once a minute because "hot within the hour" moves with the clock.
 
 import { airspaceAreas, airspaceRows } from '../panels/airspace/airspace-store.js';
@@ -8,10 +8,13 @@ import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { facilityOfPosition, facilityTopology } from '../panels/efsp/facility-topology.js';
 import { flightHats } from '../panels/flight/flight-store.js';
 import { missionNow } from '../mission-clock.js';
-import { chartFeatures, onCharts } from './charts.js';
+import { getActiveRadars } from '../picture.js';
+import { approachRadars } from './approach-radars.js';
+import { chartFeatures, chartsOf, onCharts } from './charts.js';
 import { isRadarType } from './map-types.js';
 import { airwayLines, chartOutlines } from './radar-charts.js';
 import { buildRadarAirspace } from './radar-features.js';
+import { minimumFeatures } from './radar-minimums.js';
 import { paintRadarMap } from './radar-layers.js';
 import { readyViews } from './views.js';
 
@@ -36,7 +39,8 @@ function drawAirspace(view) {
   const drawn = buildRadarAirspace(airspaceAreas(), airspaceRows(), { hats: flightHats(), show, now, worksAirports });
   const charted = chartOutlines(chartFeatures('AIRSPACE'), show);
   drawn.lines.features.unshift(...charted.lines); drawn.names.features.push(...charted.names);
-  for (const part of ['own', 'fills', 'lines', 'names']) map.getSource(`radar-${part}`).setData(drawn[part]);
+  for (const part of ['fills', 'lines', 'names']) map.getSource(`radar-${part}`).setData(drawn[part]);
+  map.getSource('radar-minimums').setData(minimumFeatures(show.minimums ? chartsOf('MINIMUM_ALTITUDES') : [], view.type, approachRadars(getActiveRadars(), view.facility)));
   // A Center map shows the airways its controller works; with none held yet, all of them.
   const own = drawn.own.features.map(f => f.geometry.coordinates[0]);
   map.getSource('radar-airways').setData(airwayLines(chartFeatures('AIRWAYS'), show.routes, view.type === 'CENTER' && own.length ? own : null));

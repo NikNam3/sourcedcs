@@ -18,6 +18,7 @@ export const SWITCHES = [
   { key: 'sectors', label: 'Sectors', values: ON_OFF },
   { key: 'tma', label: 'TMA', values: ON_OFF, title: 'Approach airspace' },
   { key: 'ctr', label: 'CTR', values: ON_OFF, title: 'Control zones' },
+  { key: 'minimums', label: 'MVA', values: ON_OFF, title: 'Lowest altitudes to vector an IFR flight at, in hundreds of feet' },
   { key: 'areas', label: 'P/R/D', values: ON_OFF, title: 'Areas that are hot, hot within the hour or always active' },
   { key: 'training', label: 'Training', values: ON_OFF, title: 'Training areas and military routes, also while they are cold' },
   { key: 'routes', label: 'Airways', values: AIRWAYS, title: 'On a Center map inside your own airspace' },
@@ -33,8 +34,8 @@ const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, a
 
 export const MAP_TYPES = {
   TACTICAL: { label: 'TACTICAL', lists: ['alerts', 'coast', 'runway'], defaults: {} },
-  CENTER: { label: 'CENTER', radar: true, opens: true, lists: ['alerts', 'coast'], defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
-  APPROACH: { label: 'APPROACH', radar: true, perFacility: true, opens: true, lists: ['alerts', 'coast', 'runway'], defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
+  CENTER: { label: 'CENTER', radar: true, opens: true, lists: ['alerts', 'coast'], defaults: { ...RADAR, vector: 60, ctr: false, minimums: false, points: true } },
+  APPROACH: { label: 'APPROACH', radar: true, perFacility: true, opens: true, lists: ['alerts', 'coast', 'runway'], defaults: { ...RADAR, vector: 0, ctr: true, minimums: true, points: false } },
   GROUND: { label: 'GROUND', opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types

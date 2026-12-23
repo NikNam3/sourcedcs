@@ -90,9 +90,10 @@ test('set GND in place; the other controller sees it, with a grey note; a bad va
   await expect(lcGnd.locator('.freq-value')).toHaveText('371.375');
   await expect(lcGnd.locator('.freq-note')).toContainText('freq-gc');
   await expect.poll(() => lc.page.evaluate(() => crc.state.getEfspPosition('GC').frequencies[0].mhz)).toBe(371.375);
-  // Grey, not a colour: the note is the muted text token.
-  const color = await lcGnd.locator('.freq-note').evaluate(el => getComputedStyle(el).color);
-  expect(color).toBe('rgb(140, 154, 166)');
+  // Grey, not a colour: the note is the muted text token, a mix (`color(srgb r g b)`).
+  const [r, g, b] = await lcGnd.locator('.freq-note').evaluate(el => getComputedStyle(el).color.match(/[\d.]+/g).map(Number));
+  expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(0.1);
+  expect(r).toBeLessThan(0.7);
   await shot(lc.page, 'freq-set-seen');
 
   // Back to the imported value (no RESET: the SOT keeps one value), from the other Position of the Facility.

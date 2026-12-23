@@ -269,6 +269,9 @@
    "applyColors",
    "applyMapTheme"
   ],
+  "maps/approach-radars.js": [
+   "approachRadars"
+  ],
   "maps/border-tooltip.js": [
    "wireBorderTooltip"
   ],
@@ -282,6 +285,7 @@
   ],
   "maps/charts.js": [
    "chartFeatures",
+   "chartsOf",
    "loadCharts",
    "onCharts"
   ],
@@ -360,6 +364,10 @@
   "maps/map-windows.js": [
    "followWindow"
   ],
+  "maps/next-map.js": [
+   "listenForNextMap",
+   "nextMap"
+  ],
   "maps/position-maps.js": [
    "copiesOf",
    "mapsAfter",
@@ -370,6 +378,7 @@
   "maps/radar-charts.js": [
    "airwayLines",
    "chartOutlines",
+   "isInside",
    "legInside"
   ],
   "maps/radar-colours.js": [
@@ -388,6 +397,9 @@
    "airspaceToFit",
    "drawRadarMap",
    "fitOwnAirspace"
+  ],
+  "maps/radar-minimums.js": [
+   "minimumFeatures"
   ],
   "maps/route-times.js": [
    "routeAheadOf",
@@ -423,7 +435,6 @@
   ],
   "maps/zoom-limits.js": [
    "approachLimits",
-   "approachRadars",
    "updateZoomLimits"
   ],
   "maptiler-key.js": [

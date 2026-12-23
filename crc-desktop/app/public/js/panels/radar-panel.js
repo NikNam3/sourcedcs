@@ -192,7 +192,7 @@ export function renderPanelControls() {
   const now = JSON.stringify([PANEL_ROWS.map(id => [isDockPanelOpen(id), isPanelPinned(id), panelNumbers(id)]), maps]);
   if (now === drawn) return;
   drawn = now;
-  const title = document.createElement('div'); title.className = 'radar-panel-title panel-maps-title'; title.textContent = 'Maps';
+  const title = document.createElement('div'); title.className = 'radar-panel-title panel-maps-title'; title.textContent = 'Maps'; title.title = 'Ctrl+Tab: the next of the maps stacked in one place';
   box.replaceChildren(
     ...PANEL_ROWS.map(id => openRow(PANEL_TITLES[id], { open: isDockPanelOpen(id), set: (on) => toggleDockPanel(id, on), buttons: id === PINNABLE ? [pinButton(id)] : panelNumbers(id).map(c => copyButton(c, { what: PANEL_TITLES[id], set: (n, on) => showPanelCopy(id, n, on) })) })),
     ...(maps.length ? [title] : []),
