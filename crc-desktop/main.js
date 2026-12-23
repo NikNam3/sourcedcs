@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, screen, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const { spawn } = require('child_process');
 const http = require('http');
@@ -9,6 +9,7 @@ const fs   = require('fs');
 
 const config = require('./config.json');
 const { createExternalLinkGate, isCasdoorLoginUrl, isLocalAppUrl, CASDOOR_POPUP_WEB_PREFERENCES } = require('./external-link');
+const { isPopoutUrl, popoutWindowOptions, watchPopouts } = require('./popout-window');
 const { writePendingPatchNotes, readAndClearPendingPatchNotes, readLastPatchNotes } = require('./patch-notes');
 const { RADIO, launchModePath, resolveLaunchMode, windowFor, switchLaunchMode } = require('./launch-mode');
 
@@ -25,6 +26,9 @@ app.on('second-instance', () => {
 
 let nodeProc = null;
 let win      = null;
+
+const NO_OUTLINE = '* { outline: none !important; }';
+const screenAreas = () => [screen.getPrimaryDisplay(), ...screen.getAllDisplays()].map(d => d.workArea);
 
 // ── App lifecycle ─────────────────────────────────────────────────────────
 
@@ -92,17 +96,21 @@ app.on('ready', async () => {
     }
 
     // Allow the renderer to pop up a Casdoor login window (app/public/js/sync.js
-    // calls window.open on the Casdoor authorize URL) — everything else stays
+    // calls window.open on the Casdoor authorize URL), and a dock panel into
+    // a window of its own (popout-window.js) — everything else stays
     // blocked, matching Electron's secure-by-default posture.
-    win.webContents.setWindowOpenHandler(({ url }) => {
+    win.webContents.setWindowOpenHandler(({ url, features }) => {
         // The endpoint is read live from the local server: the connection widget changes it at runtime.
         if (isCasdoorLoginUrl(url, localServer.getSyncConfig().casdoorEndpoint)) {
             return { action: 'allow', overrideBrowserWindowOptions: { width: 480, height: 640, parent: win, modal: true, webPreferences: { ...CASDOOR_POPUP_WEB_PREFERENCES } } };
         }
+        if (isPopoutUrl(url, config.wsPort)) return { action: 'allow', overrideBrowserWindowOptions: popoutWindowOptions(features, screenAreas()) };
         // The one link that leaves the app: the update's download page, and only on the origin crc-sync named.
         if (externalLinks.canOpen(url)) shell.openExternal(url);
         return { action: 'deny' };
     });
+
+    watchPopouts(win, { port: config.wsPort, throttled: launchMode !== RADIO, css: NO_OUTLINE });
 
     // The main window never leaves the local server (a redirect or a link would otherwise load a remote page next to the
     // preload bridge); anything else that wants to navigate is dropped, and external pages open only via the gate above.
@@ -121,7 +129,7 @@ app.on('ready', async () => {
     }
 
     win.webContents.on('did-finish-load', () => {
-        win.webContents.insertCSS('* { outline: none !important; }');
+        win.webContents.insertCSS(NO_OUTLINE);
         // Replay current status so a renderer that attaches its listener
         // after checkForUpdates() already fired (or after a page reload)
         // doesn't miss whatever state we're already in.
