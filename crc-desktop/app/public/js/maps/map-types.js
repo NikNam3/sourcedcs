@@ -31,9 +31,9 @@ export const SWITCHES = [
 const RADAR = { history: 5, low: 0, high: MAX_LEVEL, sectors: true, tma: true, areas: true, training: false, routes: 'Off', navaids: true, water: true, borders: false, names: false };
 
 export const MAP_TYPES = {
-  TACTICAL: { label: 'TACTICAL', defaults: {} },
-  CENTER: { label: 'CENTER', radar: true, opens: true, defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
-  APPROACH: { label: 'APPROACH', radar: true, opens: true, defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
+  TACTICAL: { label: 'TACTICAL', lists: ['alerts', 'coast', 'runway'], defaults: {} },
+  CENTER: { label: 'CENTER', radar: true, opens: true, lists: ['alerts', 'coast'], defaults: { ...RADAR, vector: 60, ctr: false, points: true } },
+  APPROACH: { label: 'APPROACH', radar: true, opens: true, lists: ['alerts', 'coast', 'runway'], defaults: { ...RADAR, vector: 0, ctr: true, points: false } },
   GROUND: { label: 'GROUND', opens: true, defaults: { history: 3, centrelines: true, names: true } }, // one airfield's
 };
 export const FIRST_TYPE = 'TACTICAL'; // what the one map was before there were types
@@ -46,8 +46,8 @@ export const isTacticalType = (type) => type === FIRST_TYPE;
 export const isGroundType = (type) => type === 'GROUND';
 /** Does the pointer on a contact open its label? */
 export const opensLabels = (type) => MAP_TYPES[type].opens === true;
-/** The STARS lists belong to the STARS look; a Center label carries its alerts itself. */
-export const hasLists = (type) => isTacticalType(type) || type === 'APPROACH';
+/** The lists on a map of this type (scope-lists/): a label shows its own alert, a list also the one off the screen. */
+export const listsOf = (type) => MAP_TYPES[type].lists ?? [];
 /** Has the type a switch of this name? */
 export const hasSwitch = (type, key) => key in MAP_TYPES[type].defaults;
 

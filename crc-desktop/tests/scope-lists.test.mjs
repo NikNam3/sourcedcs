@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 
 import { alertListRows, alertListTitle } from '../app/public/js/scope-lists/alert-list.js';
 import { coastListRows, COAST_LIST_AFTER_MS } from '../app/public/js/scope-lists/coast-list.js';
-import { clampPlace } from '../app/public/js/scope-lists/list-frame.js';
+import { listsOf } from '../app/public/js/maps/map-types.js';
+import { boxDrawn, clampPlace, listShown, setListShown } from '../app/public/js/scope-lists/list-frame.js';
 
 test('LA/CA/MCI: one row per alert of those kinds shown here, kind then callsigns; suppressed ones are gone', () => {
   const rows = alertListRows([
@@ -38,4 +39,29 @@ test('Coast/Suspend: own tracks coasting 30 s or more, oldest first, with the ti
 test('a frame\'s place is kept inside the map', () => {
   assert.deepEqual(clampPlace({ x: -10, y: 5000 }, { width: 800, height: 600 }, { width: 120, height: 40 }), { x: 0, y: 560 });
   assert.deepEqual(clampPlace(null, { width: 800, height: 600 }, { width: 120, height: 40 }, { x: 8, y: 8 }), { x: 8, y: 8 });
+});
+
+test('an empty list is not drawn, unless its title says something or the Lists menu is open to place it', () => {
+  const at = { present: true, shown: true, rowCount: 0, keepsEmpty: false, placing: false };
+  assert.equal(boxDrawn(at), false);
+  assert.equal(boxDrawn({ ...at, rowCount: 1 }), true);
+  assert.equal(boxDrawn({ ...at, keepsEmpty: true }), true);
+  assert.equal(boxDrawn({ ...at, placing: true }), true);
+  assert.equal(boxDrawn({ ...at, rowCount: 1, shown: false }), false);
+  assert.equal(boxDrawn({ ...at, rowCount: 1, present: false }), false);
+});
+
+test('each map keeps its own lists', () => {
+  let saves = 0;
+  const one = { show: {}, save: () => { saves += 1; } }, two = { show: {}, save() {} };
+  setListShown(one, 'alerts', false);
+  assert.equal(listShown(one, 'alerts'), false);
+  assert.equal(listShown(two, 'alerts'), true);
+  assert.equal(saves, 1);
+});
+
+test('the lists by map type: alerts and coast on every radar map, the runway box not at a Center, none on a Ground map', () => {
+  assert.deepEqual(listsOf('CENTER'), ['alerts', 'coast']);
+  assert.deepEqual(listsOf('APPROACH'), ['alerts', 'coast', 'runway']);
+  assert.deepEqual(listsOf('GROUND'), []);
 });

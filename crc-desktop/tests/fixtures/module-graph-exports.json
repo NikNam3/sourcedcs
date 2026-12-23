@@ -327,11 +327,11 @@
    "SWITCHES",
    "cleanShow",
    "cleanType",
-   "hasLists",
    "hasSwitch",
    "isGroundType",
    "isRadarType",
    "isTacticalType",
+   "listsOf",
    "opensLabels",
    "stepped",
    "typedLevel"
@@ -1417,6 +1417,7 @@
    "mountScopeLists"
   ],
   "scope-lists/list-frame.js": [
+   "boxDrawn",
    "clampPlace",
    "listShown",
    "mountListFrame",
