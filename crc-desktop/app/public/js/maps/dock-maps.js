@@ -6,6 +6,7 @@ import { besidePanel, inMainWindow } from '../dock-handle.js';
 import { onEfspChanged } from '../panels/efsp/efsp-change-bus.js';
 import { hasTopology } from '../panels/efsp/facility-topology.js';
 import { getSignedOnPositions } from '../panels/efsp/signed-on-state.js';
+import { listenForNextMap } from './next-map.js';
 import { copiesOf, mapsAfter, rowMaps, withFacility } from './position-maps.js';
 import { cleanMap, freeCopy, isMapId, mapLabel, mapParams, mapTitle, MAX_MAPS, nextMapId, sameMap } from './saved-maps.js';
 import { lastUsedView } from './views.js';
@@ -78,6 +79,7 @@ export function createDockMaps(dock, { sideColumn, onFirst }) {
     focusAcross(typedIn);
   }
   onEfspChanged(['positions', 'snapshot'], follow);
+  listenForNextMap(dock);
 
   /** The ids of a map's open copies, or of the one it names. */
   const idsOf = (map) => opened().filter(o => sameMap(o, map) && (map.copy === undefined || o.copy === map.copy)).map(o => o.id);
