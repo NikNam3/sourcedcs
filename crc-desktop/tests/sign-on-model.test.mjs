@@ -1,0 +1,79 @@
+/* What can be picked on the sign-on map and what is picked (panels/sign-on/model.js), over the shipped Facilities. */
+import './helpers/client-env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { shippedTopology, shippedFacility } from './helpers/topology-fixture.mjs';
+import { changesOf, find, layersOf, placesOf, startDraft, toggle } from '../app/public/js/panels/sign-on/model.js';
+
+const topology = shippedTopology();
+const letters = shippedFacility().directory.positionLetters();
+const ring = (n) => ({ source: 'POLYGON', points: [[n, 30], [n + 1, 30], [n + 1, 31]] });
+const area = (id, owners, geometry, floorFt, limits) => ({ id, kind: 'JURISDICTION', owners, geometry, floorFt, limits });
+const areas = [
+  area('LTAA-15U-C', ['S15U'], ring(1), 32500, 'FL325–FL660'), area('LTAA-15L-C', ['S15L'], ring(1), 24500, 'FL245–FL325'),
+  area('LTAA-15L-E', ['S15L'], ring(1), 0, 'GND–FL245'), area('LTAA-14L-C', ['S14L'], ring(2), 0, 'GND–FL325'),
+  area('ADANA-MTMA', ['AP'], ring(3), 0, 'GND–FL245'), area('LCCC-C', ['NIC'], ring(4), 0, 'GND–UNL'),
+  { id: 'MOAE', kind: 'AREA', geometry: ring(5), limits: '5000–15000' },
+];
+const airports = [{ name: 'Incirlik', icao: 'LTAG', lat: 37, lon: 35.4 }, { name: 'Adana', icao: 'LTAF', lat: 36.9, lon: 35.2 }];
+const places = placesOf({ topology, letters, areas, airports });
+const place = (id) => places.find(p => p.id === id);
+
+test('the places: the layers of one outline are one, an airport has its Positions, what has neither is still there', () => {
+  assert.deepEqual([place('15').kind, place('15').facilityId, place('15').positions], ['AIRSPACE', 'ANKARA', ['S15L', 'S15U']]);
+  assert.deepEqual(place('14').positions, ['S14L']);
+  assert.deepEqual([place('NIC').kind, place('NIC').outlines], ['AIRSPACE', [ring(4)]]);
+  assert.equal(place('15').outlines.length, 1);
+  const ltag = place('LTAG');
+  assert.deepEqual([ltag.kind, ltag.facilityId, ltag.name, ltag.at, ltag.positions], ['AIRPORT', 'INCIRLIK', 'Incirlik', { lat: 37, lon: 35.4 }, ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']]);
+  assert.deepEqual(ltag.outlines, [ring(3)], 'an approach\'s airspace belongs to its airport');
+  assert.equal(places.some(p => p.kind === 'AIRSPACE' && p.positions.includes('AP')), false);
+  assert.equal(place('LTAF'), undefined, 'an airport nobody works is none');
+  const all = topology.flatMap(f => f.positions.map(p => p.positionId));
+  assert.deepEqual(places.flatMap(p => p.positions).sort(), [...all].sort(), 'every Position once');
+});
+
+test('the layers of a place, from the ground up, each with its letter and its limits', () => {
+  assert.deepEqual(layersOf(place('15')), [{ positionId: 'S15L', letter: 'L', limits: 'GND–FL325' }, { positionId: 'S15U', letter: 'U', limits: 'FL325–FL660' }]);
+});
+
+test('with no areas and no airports every Position is still found', () => {
+  const bare = placesOf({ topology, letters, areas: [], airports: [] });
+  assert.deepEqual(find(bare, 'S15').map(f => f.positionId), ['S15L', 'S15U']);
+  assert.deepEqual(find(bare, 'LTAG LC').map(f => f.positionId), ['LC']);
+  assert.equal(find(bare, '').length, 0);
+});
+
+test('find: a number, an airport with a Position, a Facility', () => {
+  const ids = (text) => find(places, text).map(f => f.positionId);
+  assert.deepEqual(ids('15'), ['S15L', 'S15U']);
+  assert.deepEqual(ids('15u'), ['S15U']);
+  assert.deepEqual(ids('ltag lc'), ['LC']);
+  assert.deepEqual(ids('INC'), ['OPS', 'CD', 'GC', 'LC', 'AP', 'PAR']);
+  assert.deepEqual(ids('nic'), ['NIC']);
+  assert.deepEqual(ids('nowhere'), []);
+});
+
+test('toggle: what the server says may be added or left out; free where it has no say', () => {
+  const answer = { addable: ['S15L'], droppable: ['S14L'] };
+  assert.deepEqual(toggle(['S14L'], ['S16L'], answer), ['S14L']);
+  assert.deepEqual(toggle(['S14L'], ['S15L', 'S15U'], answer), ['S14L', 'S15L', 'S15U'], 'a whole sector on one of its layers');
+  assert.deepEqual(toggle(['S14L', 'S15L'], ['S15L'], answer), ['S14L', 'S15L'], 'it would cut the rest in two');
+  assert.deepEqual(toggle(['S14L', 'S15L', 'S15U'], ['S15L', 'S15U'], answer), ['S14L'], 'several at once: the server judges the rest');
+  assert.deepEqual(toggle([], ['AP'], null), ['AP']);
+  assert.deepEqual(toggle(['AP'], ['AP'], null), []);
+});
+
+test('only the Facilities that changed are declared', () => {
+  assert.deepEqual(changesOf({ ANKARA: ['S15L'], INCIRLIK: ['AP'] }, { ANKARA: ['S15L'], INCIRLIK: ['AP', 'LC'], NICOSIA: ['NIC'] }),
+    [{ facilityId: 'INCIRLIK', signedOn: ['AP', 'LC'] }, { facilityId: 'NICOSIA', signedOn: ['NIC'] }]);
+  assert.deepEqual(changesOf({ ANKARA: ['S15L', 'S15U'] }, { ANKARA: ['S15U', 'S15L'] }), []);
+  assert.deepEqual(changesOf({ ANKARA: ['S15L'] }, {}), [{ facilityId: 'ANKARA', signedOn: [] }]);
+});
+
+test('a start picks the last Positions, without one somebody holds or that is gone', () => {
+  const positions = [{ positionId: 'S15L', facilityId: 'ANKARA', primary: null }, { positionId: 'S15U', facilityId: 'ANKARA', primary: { controllerId: 'me' } },
+    { positionId: 'S14L', facilityId: 'ANKARA', primary: { controllerId: 'bob' } }];
+  assert.deepEqual(startDraft({ ANKARA: ['S15L', 'S15U', 'S14L', 'CTR'], GONE: ['X'] }, positions, 'me'), { ANKARA: ['S15L', 'S15U'] });
+  assert.deepEqual(startDraft(null, positions, 'me'), {});
+});

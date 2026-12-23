@@ -26,7 +26,7 @@ function wired(k = centersKit({ sectors: true })) {
     const send = (type, more) => wire.handle(session, { type, clientMutationId: `${who}-${n++}`, ...more });
     return {
       set: (positions, facilityId = F) => setPositions(ctx, session, { facilityId, signedOn: positions }).ack,
-      draft: (positions, facilityId = F) => send('efsp-position-draft', { facilityId, positions }),
+      draft: (positions, facilityId = F, more = {}) => send('efsp-position-draft', { facilityId, positions, ...more }),
       ask: (positions, facilityId = F) => send('efsp-position-ask', { facilityId, positions }),
       answer: (askId, answer, more = {}) => send('efsp-position-answer', { askId, answer, ...more }),
       asks: () => asks.of(who),
@@ -44,6 +44,7 @@ test('Positions that do not hang together are refused, and nothing changes', () 
   assert.equal(ann.set([A, B]).ok, true);
   const ack = ann.set([A, C]);
   assert.deepEqual([ack.ok, ack.refusal.code], [false, 'NOT_ADJACENT']);
+  assert.deepEqual(ack.signedOn, [A, B], 'the answer says what is still held');
   assert.deepEqual([primary(A), primary(B), primary(C)], ['ann', 'ann', null]);
   assert.equal(ann.set([A, B, C]).ok, true);
   assert.equal(as('bob').set(['CTR_WEST'], 'C_WEST').ok, true, 'a Facility without the rule has none');
@@ -80,6 +81,10 @@ test('a draft says what may be added and left out, and applies nothing', async (
   const not = await ann.draft([A, C]);
   assert.deepEqual([not.ok, not.refusal.code], [false, 'NOT_ADJACENT']);
   assert.equal(primary(A), null);
+  const kept = await ann.draft([A, C, B], F, { trim: true });
+  assert.deepEqual(kept.positions, [A, C, B]);
+  const largest = await ann.draft([A, C], F, { trim: true });
+  assert.deepEqual([largest.ok, largest.positions, largest.addable], [true, [A], [B]], 'trimmed to the largest part that hangs together');
   assert.equal((await ann.draft([A], 'NOPE')).refusal.code, 'VALIDATION_ERROR');
 });
 

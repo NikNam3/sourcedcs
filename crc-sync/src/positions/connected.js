@@ -17,6 +17,16 @@ function partsOf(combines, positions) {
   return parts;
 }
 
+/** The part of a set that stays when it must hang together: the largest; of equal ones the first held. */
+const largestOf = (parts) => parts.reduce((best, part) => (best && best.length >= part.length ? best : part), null);
+
+/** `positions` without what does not hang together with the largest part. @returns {string[]} in their order */
+function trimmed(combines, positions) {
+  const parts = partsOf(combines, positions);
+  const goes = new Set(parts.filter(part => part !== largestOf(parts)).flat());
+  return positions.filter(p => !goes.has(p));
+}
+
 /** @param {object|null} combines @param {string[]} positions @returns {boolean} */
 const isConnected = (combines, positions) => partsOf(combines, positions).length <= 1;
 
@@ -25,10 +35,9 @@ const isConnected = (combines, positions) => partsOf(combines, positions).length
  * @returns {string[]} in the order held
  */
 function cutOff(combines, held, given) {
-  const parts = partsOf(combines, held.filter(p => !given.includes(p)));
-  const stays = parts.reduce((best, part) => (best && best.length >= part.length ? best : part), null);
-  const goes = new Set(parts.filter(part => part !== stays).flat());
-  return held.filter(p => goes.has(p));
+  const rest = held.filter(p => !given.includes(p));
+  const stays = trimmed(combines, rest);
+  return rest.filter(p => !stays.includes(p));
 }
 
-module.exports = { isConnected, cutOff };
+module.exports = { isConnected, trimmed, cutOff };

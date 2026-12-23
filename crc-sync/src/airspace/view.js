@@ -3,7 +3,8 @@
 // What one controller is sent of the airspaces (docs/wip/DES-AIRSPACE.md §3.4): the rows ready to show, the outlines, and the words an
 // area takes now, so a client works nothing out. Pure.
 //   AreaView  { id, name, kind, type, airspaceClass, limits, alwaysHot, bookable, mayChange, geometry }; a route has `legs`
-//             ({ fix, widthNm, limits }) and defaultWidthNm for its geometry, and no limits of its own
+//             ({ fix, widthNm, limits }) and defaultWidthNm for its geometry, and no limits of its own; a jurisdiction area has
+//             its `owners` and `floorFt`, its layer's place among the others (the sign-on map)
 //   RowView   { key, airspaceId, bookingId, hot, block, start, end, callsigns, mayChange }; `hot` is null for a place without
 //             bookings that a flight has a permission for, and for a prohibited area its using Position always has (H307, its
 //             `+`; mayChange there: may let flights in and out); times are mission time, `1845`
@@ -27,6 +28,7 @@ function areaView(area, hats) {
     ? { defaultWidthNm: area.defaultWidthNm, legs: area.legs.map(l => ({ fix: l.fix, widthNm: l.widthNm, limits: bandText(l) })) }
     : { geometry: area.geometry };
   return { id: area.airspaceId, name: area.name, kind: area.kind, type: area.type ?? null, airspaceClass: area.airspaceClass ?? null,
+    ...(area.kind === 'JURISDICTION' && { owners: area.ownerPositionIds, floorFt: floorFt(area) }),
     limits: isRoute ? null : bandText(area), alwaysHot: isAlwaysHot(area), bookable: isBookable(area), mayChange: mayChange(area, hats), ...outline };
 }
 

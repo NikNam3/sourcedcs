@@ -110,6 +110,8 @@ test('an area is sent with its limits in words and its outline; a route with its
   const { areas } = view(await airspaceKit(), 'OPS');
   assert.deepEqual(areas.find(a => a.id === 'MOAE'), { id: 'MOAE', name: 'MOA EAST', kind: 'AREA', type: 'MOA', airspaceClass: null, limits: '5000–FL300', alwaysHot: false,
     bookable: true, mayChange: true, geometry: MOAE.geometry });
+  const { owners, floorFt } = areas.find(x => x.kind === 'JURISDICTION');
+  assert.ok(owners.length > 0 && Number.isFinite(floorFt), 'the sign-on map needs who owns an area and which layer it is');
   const p7 = areas.find(a => a.id === 'P-7');
   assert.deepEqual([p7.alwaysHot, p7.bookable, p7.mayChange, p7.limits], [true, false, false, 'GND–UNL']);
   assert.equal(areas.find(a => a.id === 'LTAN-B').airspaceClass, 'B');

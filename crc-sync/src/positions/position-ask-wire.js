@@ -1,13 +1,14 @@
 'use strict';
 
 // The three questions about Positions beside the sign-on itself (positions-wire.js), each answered by its `-ack`:
-//   efsp-position-draft  { facilityId, positions }   changes nothing: may these be held together, and which one more or one less
-//                                                    (`addable`, `droppable`). The rule is here alone; the client asks.
+//   efsp-position-draft  { facilityId, positions, trim? }   changes nothing: may these be held together, and which one more or one
+//                                                    less (`addable`, `droppable`). The rule is here alone; the client asks. With
+//                                                    `trim` it answers for the largest part that hangs together (`positions`).
 //   efsp-position-ask    { facilityId, positions }   asks their holders for them (position-ask.js); none withdraws
 //   efsp-position-answer { askId, answer }           the holder's GIVE or KEEP
 // The open asks go to the two they concern as `efsp-position-asks`, whole each time (ws-hub.js sendPositionAsks).
 
-const { isConnected } = require('./connected');
+const { isConnected, trimmed } = require('./connected');
 const { connectionRefusal } = require('./position-ask');
 const { answerFrame } = require('../wire/answer');
 const { createAnsweredOnce } = require('../wire/replay');
@@ -36,12 +37,13 @@ function placeRefusal(directory, { facilityId, positions }) {
 function createPositionAskWire({ directory, asks, wallClock, onAsks, onGiven }) {
   const answerOnce = createAnsweredOnce({ wallClock });
 
-  function draft({ facilityId, positions }) {
-    const set = [...new Set(positions)];
+  function draft({ facilityId, positions, trim }) {
+    const all = [...new Set(positions)];
+    const set = trim === true ? trimmed(directory.combinesWith(facilityId), all) : all;
     const refusal = connectionRefusal(directory, facilityId, set);
     if (refusal) return { ok: false, refusal };
     const holds = (some) => isConnected(directory.combinesWith(facilityId), some);
-    return { ok: true,
+    return { ok: true, positions: set,
       addable: directory.positionsOf(facilityId).filter(p => !set.includes(p) && holds([...set, p])),
       droppable: set.filter(p => holds(set.filter(x => x !== p))) };
   }
@@ -68,8 +70,8 @@ function createPositionAskWire({ directory, asks, wallClock, onAsks, onGiven }) 
     async handle(session, msg) {
       const id = typeof msg.clientMutationId === 'string' ? msg.clientMutationId : null;
       const outcome = await answerOnce(session.controllerId, id, () => make(session, msg));
-      const { addable, droppable } = outcome;
-      return answerFrame(`${msg.type}-ack`, id, outcome, msg.facilityId ? { facilityId: msg.facilityId } : {}, addable ? { addable, droppable } : {});
+      const { positions, addable, droppable } = outcome;
+      return answerFrame(`${msg.type}-ack`, id, outcome, msg.facilityId ? { facilityId: msg.facilityId } : {}, addable ? { positions, addable, droppable } : {});
     },
   };
 }

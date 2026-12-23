@@ -52,7 +52,7 @@ function setPositions(ctx, session, msg) {
     return refuse('FACILITY_MISMATCH', foreign.map(id => `${id} is a Position of ${ctx.directory.facilityOf(id)}, not ${facilityId}`).join('; '));
   }
   const apart = connectionRefusal(ctx.directory, facilityId, asked);
-  if (apart) return refuse(apart.refusal, apart.detail);
+  if (apart) return { ack: positionsAck(facilityId, { refusal: apart, signedOn: positionStore.signedOnBy(session.controllerId) }), broadcasts: [] };
   if (!asked.length) ctx.asks.leave(session.controllerId, facilityId);
   const { signedOn } = positionStore.setSignedOnPositions(session.controllerId, session.who, asked);
   positionStore.drainTakenOver(); // a takeover is a sign-off of that Position: the staffing change below covers it
